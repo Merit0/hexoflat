@@ -1,6 +1,6 @@
 ---
 name: hexoflat-phase
-description: How work is executed in this repo — one planned phase per chat, dedicated branch, characterization tests before refactoring, ask before every commit, and record progress back into the plan doc. Use at the start of any task that references a phase from docs/GAMEPLAY-VERTICAL-SLICE-PLAN.md, docs/MIGRATION-PLAN.md, docs/refactoring/GOD-CLASS-REFACTORING-PLAN.md or docs/WORLD-MAP-BOARDS-PLAN.md or docs/BOARD-GENERATOR-PLAN.md or docs/shop/SHOP-PLAN.md, or any multi-step refactoring or feature task in this repo.
+description: How work is executed in this repo — one planned phase per chat, on the branch Oleh checked out, characterization tests before refactoring, no commits by the agent, and progress recorded in the plan's journal. Use at the start of any task that references a phase from docs/GAMEPLAY-VERTICAL-SLICE-PLAN.md, docs/MIGRATION-PLAN.md, docs/refactoring/GOD-CLASS-REFACTORING-PLAN.md or docs/WORLD-MAP-BOARDS-PLAN.md or docs/BOARD-GENERATOR-PLAN.md or docs/shop/SHOP-PLAN.md, or any multi-step refactoring or feature task in this repo.
 ---
 
 # How work is run in hexoflat
@@ -24,15 +24,15 @@ description: How work is executed in this repo — one planned phase per chat, d
 
 **One phase per chat.** Do not mix phases in one conversation. If a task turns out to need work from another phase, say so and stop rather than silently widening scope.
 
-**Dedicated branch, always.** Create or switch to a task-scoped branch before editing files. Never edit on whatever branch happens to be checked out.
+**The branch is Oleh's.** Work on the branch Oleh checked out. Never create or switch a branch.
 
-**Ask before every `git commit`** — not just before push. This applies to every commit in a multi-commit phase.
+**Never run or offer `git commit`.** Oleh commits. Hand over a ready commit title and body.
 
-**One extraction per commit** during refactoring, so a regression can be bisected to a single move.
+**One extraction per step** during refactoring, so Oleh can commit it separately and a regression can be bisected to a single move.
 
-**Characterization tests first.** When changing existing behaviour-bearing code, write tests that pin the current behaviour _before_ moving anything. Never mix a refactor and a behaviour change in the same commit — otherwise it is impossible to say what broke.
+**Characterization tests first.** When changing existing behaviour-bearing code, write tests that pin the current behaviour _before_ moving anything. Never mix a refactor and a behaviour change in the same step — otherwise it is impossible to say what broke.
 
-**Record progress in the doc.** When a phase is finished, add `[DONE — date]` to its heading and update any before/after table in that doc. The plan file is the source of truth for what is done.
+**Record progress in the plan's journal.** Add a row to the journal file of the plan (dungeon work: `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`) and mark the phase as done in the plan: `[DONE — date]` in its heading, or the status table. Update any before/after table in that doc. The plan file is the source of truth for what is done. Never record progress in `CLAUDE.md`.
 
 ## Scope discipline
 
@@ -47,13 +47,12 @@ These are the failure modes that have actually cost this project time:
 ## Definition of done
 
 - [ ] Scope stayed inside the one phase
-- [ ] Work done on a dedicated branch
+- [ ] No branch created, no commit made
 - [ ] `pnpm lint`, `pnpm typecheck`, `pnpm test` pass; no threshold raised
 - [ ] No new import cycle
 - [ ] Behaviour unchanged, unless the task was explicitly to change it
-- [ ] Plan doc updated with `[DONE — date]` and refreshed numbers
-- [ ] Project skills (`.claude/skills/*/SKILL.md`) and `CLAUDE.md` updated with what this feature added or changed
-- [ ] Commit permission asked for, not assumed
+- [ ] Plan marked done with refreshed numbers; journal row added
+- [ ] Project skills (`SKILL.md` or `references/`) and the one phase line in `AGENTS.md` updated with what this feature added or changed
 
 ## Originality constraint (applies to all content work)
 

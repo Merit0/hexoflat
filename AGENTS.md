@@ -1,21 +1,235 @@
-# Hexoflat instructions for Codex
+# hexoflat (Path of Will)
 
-Project guidance is shared with Claude Code. Read `CLAUDE.md` before changing code, especially its architecture and workflow rules. Read relevant current-status sections when working on an existing subsystem; verify historical status against the current code.
+Original cooperative tactical fantasy game: turn-based combat on a hex map, campaign, math-driven Will.
+Never copy names, texts, art, terms or balance of other games (Frosthaven included); `docs/design/` is inspiration only.
+pnpm + Turborepo: `packages/engine` (rules, pure TS), `apps/web` (Vue 3, Pinia, PixiJS), `apps/api` (NestJS, Drizzle, Postgres), `apps/playwright`.
+The server owns hero and world; the web sends commands and draws a projection. Single-player now, drop-in co-op later.
+Owner: Oleh. Reply in Ukrainian. References to Claude in project docs mean any coding agent.
 
-## Project skills
+**Dungeon work: read `docs/architecture/DUNGEON-GENERATOR-PLAN.md` §7 first.** Journal: `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`.
 
-Before working in a matching area, read its canonical skill:
+## Invariants
 
-| Task                                                                           | Skill                                        |
-| ------------------------------------------------------------------------------ | -------------------------------------------- |
-| Game rules, commands, events, content, seeded randomness, `packages/engine/**` | `.claude/skills/hexoflat-engine/SKILL.md`    |
-| Pinia, composables, services, frontend state and interactions                  | `.claude/skills/hexoflat-web-state/SKILL.md` |
-| PixiJS layers, canvas, hex geometry, board camera and readiness                | `.claude/skills/hexoflat-render/SKILL.md`    |
-| Playwright, UI flows, test hooks, selectors and E2E failures                   | `.claude/skills/hexoflat-e2e/SKILL.md`       |
-| Planned phases and multi-step feature or refactoring work                      | `.claude/skills/hexoflat-phase/SKILL.md`     |
+- Work on the branch Oleh checked out. No new branches, no `git commit`. Read-only git: `git --no-optional-locks ...`. This beats any skill text.
+- Game rules only in `packages/engine` (no Vue, browser, NestJS, DB). The server computes; web sends commands and draws.
+- State changes only through Zod-validated commands that emit domain events. Randomness only through the seeded RNG.
+- Hidden server data (seed, secret, answers) never reaches the client.
+- No `CONTENT_VERSION` bump without Oleh. Content is data, validated, apart from runtime state.
+- UI text only through i18n (`uk`, `en`). Selectors only in Components (`src/components/*.component.ts`); specs call Features only, no `page`, locators or `waitForTimeout`.
+- Every mechanic has a `tableRule`: one sentence for the physical table.
+- Changing behaviour starts with characterization tests. Never raise lint or coverage thresholds.
+- No code comments. Every button/input/select/textarea has a `data-testid`.
 
-Codex discovery entrypoints live in `.agents/skills/`. The `.claude` skill files remain the single source of truth: update them when a feature changes the documented workflow. Interpret references to Claude as the coding agent role, using available Codex tools. Current user instructions and execution permissions take precedence.
+## Commands
 
-For browser E2E, use `sh scripts/pre-push-e2e.sh <spec> [options]`: it starts the current code on dedicated ports with test hooks. A plain Playwright run may reuse a dev server without hooks. Keep spec files selector-free and use the existing Feature/Page/Component layers.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` from the root. One engine test: `cd packages/engine && pnpm exec vitest run <path>`.
+- Web and e2e read `packages/engine/dist`: `pnpm build` after engine edits.
+- E2E only via `sh scripts/pre-push-e2e.sh <spec> --workers=2`; slow: prefix `E2E_INCLUDE_SLOW=1`. Never stop the dev stack.
 
-Do not commit without the user's authorization. Preserve existing uncommitted work.
+## Tests
+
+- A contract test title has its id (`REQ-DELVE-007`); a pipeline piece or effect test has `STAGE:id` or the effect id.
+- API tests use real Postgres (`hexoflat_test`). Only named e2e specs; rerun only the failed ones.
+
+## Tokens
+
+1. A finished phase = one line here. Read only the 2 newest journal rows.
+2. Web phases are two chats: engine + API, then web + e2e.
+3. Load only skills the prompt names. Read plan sections by number, code by grep and line ranges.
+4. Report = table done / tests / questions + journal row.
+
+## Skills
+
+"Load skills: X" means: read `.agents/skills/X/SKILL.md` (symlink to `.claude/skills`).
+`hexoflat-engine` engine; `hexoflat-web-state` stores, composables, services; `hexoflat-render` PixiJS; `hexoflat-e2e` Playwright; `hexoflat-phase` only if named. Then read only the `references/<topic>.md` you need (table in SKILL.md).
+After a feature update the skill files it changed (details go to `references/`, SKILL.md <= 25 KB) and this file.
+
+## Journal
+
+Row: `| date | phase | result <= 2 sentences | deviations | debts |`, newest first, <= 400 characters. Questions to Oleh in one list at the end; decide technical details yourself and journal them.
+
+## Stop and report when
+
+- The prompt conflicts with code or plan.
+- `CONTENT_VERSION` or a rule outside the phase must change.
+- A test finds a real bug outside the phase: give seed and `file:line`.
+
+## Run before reporting
+
+No project hooks exist (`.claude/settings*.json` has none). Run by hand:
+
+1. `git --no-optional-locks status -sb` and `git --no-optional-locks rev-list --left-right --count HEAD...origin/main` (user SessionStart hook: branch divergence).
+2. `pnpm lint`, `pnpm typecheck`, `pnpm test`.
+3. `pnpm format:check` (husky pre-commit: eslint + prettier), `pnpm e2e:map:check`.
+4. Commit title for Oleh: conventional (husky commit-msg). Pre-push runs e2e for affected groups.
+
+## Standing rules
+
+**Area rules: docs/STANDING-RULES.md - read the section of the area you touch.** More: the skills and `docs/PROJECT-STATUS.md`; battle: `docs/battle-system/BATTLE-HANDOFF.md` first.
+
+Product
+
+- Never change Oleh's UI design unasked. Messages only through `heroToolStore.setActionMessage` (banner).
+- Shared logic is written once and reused on every map; state and components are shared across desktop, tablet, mobile. Board kinds: `switch` with `assertNever`.
+- Hexobjects act only through the tool hex (e2e: `tool-action-button`), one top-priority action; never by click. No SNEAK. Hands are equal.
+- Quest board opens only from its hex. Hover card of gear: name, description, token type only. Coins have no rarity.
+- A lost battle left open is closed at login (`settleDefeat`); half a heart is alive; health bonuses never heal.
+- Demonic and Angelic skill nodes stay priced above capacity. Seeker UI never reveals the hidden trail.
+
+Will and delves
+
+- Zero Will is never a defeat. Will changes only via `grantWill`/`spendWill`; costs come from content, never from a payload. Capacity <= 500; day = 500 spent Will.
+- Only `ENTER_DELVE` → `createDelveWorld` builds a cave; `LEAVE_DELVE` is free; death closes for `cooldownDays`; low Will asks for a confirm (R24). A drawn entrance needs `overrides.delveProfileId`.
+- Gate arrival: free hex beside the destination's entry object, not the last position.
+
+Server and web
+
+- Command envelope `{ commandId, heroId, aggregate, expectedRevision, command }`, idempotent, revision-checked, journaled in one transaction.
+- `swapActiveMap` is the only map writer; a late answer drops the render, never the server's effect. Tickers only via `subscribeTicker`.
+- New verbs/headers go to `apps/api/src/cors.ts`. `DEV_*` needs `e2eFixturesEnabled()`. Expedition documents: 3 MB each.
+- Tools: `pnpm --filter @hexoflat/api seed-hero|hero-history|hero-rollback`. SQL `0009_retire_shared_caves.sql` is run by hand.
+- Stack decisions: Drizzle, custom JWT, Playwright, REST + WebSocket; no Prisma, Keycloak, Cypress. No new import cycles (`KNOWN_CYCLE_FILES` is frozen).
+- E2E groups and tags: `apps/playwright/README.md`; a new feature folder goes to a group's `roots` in `impact-map.ts`.
+
+Tokens and economy
+
+- Vocabulary: `dimension` = world, `tokenType` = Spark/Idol/Gloom/Alien, `tier` = base/unique, `light` = glow.
+- No read-time key translation, no token id with a seed; ids via `tokenSourceIdOf`; gear needs `TokenSupply`. Prices divisible by 20, read from the token; `loot-economy.test.ts` stays in band.
+- Attributes: only weapons, shields, armor, boots, gloves, helmets; no generator growth; no second Wisdom (A06); A07 deferred, Focus last (A16); AG7 on request.
+- LG5d, LG5e steps 4–5 wait for Oleh. Battle balance tests stay skipped until shields are reworked.
+
+Roadmap
+
+- Migration phases 11–12 paused; co-op after release (`docs/release/FIRST-RELEASE-CHECKLIST.md`).
+- Read first. Exploration: `docs/EXPLORATION-SLICE-WORKFLOW.md` §3. Maps: `docs/WORLD-MAP-BOARDS-PLAN.md` Part 2. Quests: `docs/quest-board/Q0-AUDIT.md` §11, §13. Persistence: `docs/player-persistence-plan.md`, last sections.
+
+## Finished phases (doc, then one line per phase)
+
+`docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
+
+- D2c-2: effort step panel on the map
+- D2c-1: effort step in engine and API
+- D2b: delves end to end per entrance
+- D2a: `DelveRecord`; day = 500 Will
+- D1: delve profiles, linter, entrance tier
+- D0: board generator hardened, REQ-BOARD tests
+
+`docs/audits/dimensions-audit-plan.md`
+
+- DA6: immutable `heroes.data.origin`
+- DA4b: independent unique instances
+- DA4: sprite validator, `resolveBaseSprites`
+- DA3b: one vocabulary
+- DA3a: `DIMENSIONS` record
+
+`docs/DIMENSIONS-PLAN.md`
+
+- D0–D6: dimension ownership everywhere
+
+`docs/audits/attribute-generator-audit-2026-11-23.md`
+
+- AG1–AG6: equipment rules unified; base crit 5%
+- Weapon crit: striking weapon only
+
+`docs/quest-board/QUEST-GENERATOR-PLAN.md`
+
+- 5: `camp-lectern`, generator v2 (manual pilot left)
+- 4: web shows offers
+- 3: server board lifecycle
+- 2: deterministic offers, 14 variants
+- 1: shared game-day rule
+
+`docs/architecture/equipment-attributes-plan.md`
+
+- A10: `shield` block sides (partial absorption left)
+- Heal-on-block: blocked strike heals, cap 4
+- A09: `trophy` grave draws
+- A08: `yield` harvest
+- A05: `wisdom` extra Will
+- A04: `smart-step` free Nth step
+- A03: `deft-hands` use price
+- A02: `will` capacity
+- A01: `fog` sight
+- EA5: battle loadout tokens, crit
+- EA4: `resolveHeroStats`
+- EA0–EA3: attribute registry and generator
+
+`.claude/skills/hexoflat-e2e/SKILL.md`
+
+- Equipment test fixes: waits, fixtures
+
+`docs/architecture/loot-generator-plan.md`
+
+- Token hardening: ceilings, `TokenSupply` (`loot-generator-audit-2026-11-18.md`)
+- LG0–LG5g: gear is minted tokens (5c, 5d partial)
+- Token names: replaced by EA3
+
+`docs/loot-plan.md`
+
+- L0–L5: chest and grave loot
+- CH-P0–CH-P7: one container model (`docs/architecture/container-open-audit.md`)
+
+`docs/architecture/map-architecture-improvement-plan.md`
+
+- Map audit: one-board design kept
+- M1–M3: safe tick, `WORLD_ENTER`
+- MAPFIX-1: server projection owns position (web-state skill)
+- MAPFIX-2: `expectedMapId`
+- MAPFIX-3, 3b: clean unmount
+- MAPFIX-4, 4b: one map writer
+- MAPFIX-5: exhaustive board kinds
+- MAPFIX-6: single recovery
+- MAPFIX-7: latest request wins
+- MAPFIX-M8: stale battle replies ignored
+- WHEEL-1: wheel on the board only
+
+`docs/quest-board/`
+
+- Active board host: one mounted board (`active-map-refactor-plan.md`)
+- Map object transitions (`map-object-transitions-plan.md`)
+- Seeker world entry (`world-entry-plan.md`)
+- Seeker cloned field (engine skill)
+- Seeker run fixes (web-state skill)
+- Exit and victory tool fixes (`docs/architecture/transition-scenarios-audit.md`)
+- Seeker chest QC1–QC2b (`more-detailed-treasure-seeker-plan.md`)
+- Q0–Q6, QB1–QB3 (same doc; Q5 ambush not built)
+- QBU2, QBU3 redesign (`QUEST-BOARD-AUDIT.md`; QBU1, QBU4 not built)
+
+`docs/player-persistence-plan.md`
+
+- D1–D4b-6: server owns hero and world
+
+`docs/shop/SHOP-PLAN.md`
+
+- SG, SH0–SH6: camp trader
+- R1–R7: board redesign (`shop-board-redesign-spec.md`)
+
+`docs/INVENTORY-ENGINE-MIGRATION-PLAN.md`
+
+- I0–I6: engine inventory
+
+`docs/stash/stash-board-spec-doc-ref.md`
+
+- S1–S6: stash board
+
+`docs/battle-system/BATTLE-HANDOFF.md`
+
+- B0–B7, B6b: battle v2.1 on squad tokens
+
+`docs/PROJECT-STATUS.md`
+
+- Camp map and stash
+- Hex hover card
+- Login screen
+- App cursors (web-state skill)
+
+Other docs under `docs/`
+
+- Will W0: start 50/50 (`will/WILL-CAPACITY-W0.md`)
+- R1, R3: rarity, renamed by DA3b (`RARITY-REALMS-PLAN.md`)
+- S1–S5: Skill Tree (`SKILL-TREE-V2-PLAN.md`)
+- T1–T4: Return Scroll (`RETURN-SCROLL-PLAN.md`)
+- V0–V7: board generator, V7 reverted (`BOARD-GENERATOR-PLAN.md`)
+- C0–C2b: drawn boards, editor (`WORLD-MAP-BOARDS-PLAN.md`)
+- G0–G6: God Class split (`refactoring/GOD-CLASS-REFACTORING-PLAN.md`)
+- Migration 1–10 (`MIGRATION-PLAN.md`)
