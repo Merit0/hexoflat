@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import type { IHexCoordinates } from '../../../map/interfaces/hex-tile-config-interface';
-import { axialToOffset, hexDistance, offsetToAxial } from '../../../utils/hex-utils';
+import {
+  axialToOffset,
+  coordinateKey,
+  getHexNeighbors,
+  hexDistance,
+  offsetToAxial,
+} from '../../../utils/hex-utils';
 import { hexLineAxial } from '../../../utils/hex-line';
 import type { SeededRandom } from '../../../utils/random-seeded';
 import { intOrRange, intRange } from '../piece-schemas';
@@ -124,11 +130,32 @@ function chooseEdges(
     connected.add(tip);
   }
 
-  if (mode === 'loop') {
-    const closing = edges.find((edge) => !chosen.includes(edge));
-    if (closing) chosen.push(closing);
-  }
   return chosen;
+}
+
+function touchesNeck(cell: IHexCoordinates, necks: ReadonlySet<string>): boolean {
+  return [cell, ...getHexNeighbors(cell)].some((near) => necks.has(coordinateKey(near)));
+}
+
+function closingEdge(
+  draft: BoardDraft,
+  edges: Edge[],
+  chosen: Edge[],
+  necks: ReadonlySet<string>,
+): Edge | undefined {
+  return edges.find(
+    (edge) =>
+      !chosen.includes(edge) &&
+      edge.line.every((cell) => !!draft.cellMap.get(cell)?.regionId || !touchesNeck(cell, necks)),
+  );
+}
+
+function neckCells(draft: BoardDraft): Set<string> {
+  return new Set(
+    [...draft.cellMap.entries()]
+      .filter(([, cell]) => cell.exists && !cell.regionId)
+      .map(([key]) => key),
+  );
 }
 
 function graphDistances(blobCount: number, edges: Edge[], entry: number): number[] {
@@ -163,6 +190,7 @@ function carveNeck(
   radius: number,
   neck: BlobsParams['neck'],
   rng: SeededRandom,
+  keepApartFrom: ReadonlySet<string> = new Set(),
 ): void {
   const width = intBetween(Math.min(...neck), Math.max(...neck), rng);
   const sideDirection = intBetween(0, 5, rng);
@@ -186,7 +214,12 @@ function carveNeck(
       (other, index) =>
         index !== edge.a && index !== edge.b && hexDistance(side, other.center) <= radius + 1,
     );
-    if (inFrame(draft, side) && !intrudes && !draft.cellMap.has(side)) {
+    if (
+      inFrame(draft, side) &&
+      !intrudes &&
+      !touchesNeck(side, keepApartFrom) &&
+      !draft.cellMap.has(side)
+    ) {
       draft.cellMap.set(side, GROUND_CELL);
     }
   }
@@ -196,7 +229,7 @@ export const formBlobs: Piece<BlobsParams> = {
   id: 'blobs',
   schema: BlobsParams,
   tableRule:
-    'Lay down a few round rooms of the same size with a wall between them, then join them with narrow passages: in a line, as a tree, or as a tree plus one loop.',
+    'Lay down a few round rooms of the same size with a wall between them, then join them with narrow passages: in a line, as a tree, or as a tree plus one loop whose passage keeps a wall between itself and the others.',
   run(draft, params, ctx) {
     const { rng } = ctx;
     const wanted = Array.isArray(params.count)
@@ -214,7 +247,8 @@ export const formBlobs: Piece<BlobsParams> = {
       .map((blob, index) => ({ index, far: hexDistance(blob.center, middle) }))
       .filter((blob) => blob.far === outermost);
     const entry = rim[intBetween(0, rim.length - 1, rng)].index;
-    const edges = chooseEdges(buildEdges(blobs, params.radius), blobs.length, entry, params.link);
+    const allEdges = buildEdges(blobs, params.radius);
+    const edges = chooseEdges(allEdges, blobs.length, entry, params.link);
     const distances = graphDistances(blobs.length, edges, entry);
     const reachable = distances.filter((distance) => distance !== Infinity);
     const maxDistance = Math.max(...reachable);
@@ -236,5 +270,21 @@ export const formBlobs: Piece<BlobsParams> = {
       carveNeck(draft, edge, blobs, params.radius, params.neck, rng);
       draft.links.push({ from: blobs[edge.a].id, to: blobs[edge.b].id });
     }
+
+    if (params.link !== 'loop') return;
+    const necks = neckCells(draft);
+    const closing = closingEdge(draft, allEdges, edges, necks);
+    if (!closing) {
+      draft.trace.recordShortfall({
+        ruleId: 'blobs:loop',
+        wanted: 1,
+        placed: 0,
+        reason: 'no passage can close the loop without touching another passage',
+        required: true,
+      });
+      return;
+    }
+    carveNeck(draft, closing, blobs, params.radius, params.neck, rng, necks);
+    draft.links.push({ from: blobs[closing.a].id, to: blobs[closing.b].id });
   },
 };

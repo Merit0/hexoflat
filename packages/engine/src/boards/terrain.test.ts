@@ -13,14 +13,14 @@ describe('TERRAIN registry', () => {
     expect(new Set(symbols).size).toBe(symbols.length);
   });
 
-  it('TERRAIN battle reliefs cannot be drawn and stay passable', () => {
+  it('TERRAIN:rubble, TERRAIN:ledge, TERRAIN:oil and TERRAIN:saw cannot be drawn and stay passable', () => {
     for (const id of ['rubble', 'ledge', 'oil', 'saw'] as const) {
       expect(TERRAIN[id].symbol).toBeNull();
       expect(isTerrainPassable(id)).toBe(true);
     }
   });
 
-  it('TERRAIN only ground is passable; undefined means ground', () => {
+  it('TERRAIN:ground is passable and the default; TERRAIN:mountain and TERRAIN:water block', () => {
     expect(isTerrainPassable(undefined)).toBe(true);
     expect(isTerrainPassable(DEFAULT_TERRAIN)).toBe(true);
     expect(isTerrainPassable('mountain')).toBe(false);

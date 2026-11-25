@@ -12,12 +12,6 @@
 export type RandomNumberGenerator = () => number;
 
 /**
- * The unseeded default. Used by the app for ordinary play, where variety
- * matters and reproducibility does not.
- */
-export const defaultRandom: RandomNumberGenerator = () => Math.random();
-
-/**
  * Picks one item at random. Returns null for an empty list so callers branch
  * on "nothing available" rather than on an undefined element.
  */

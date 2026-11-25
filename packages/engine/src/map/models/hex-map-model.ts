@@ -6,6 +6,7 @@ import { IHexCoordinates } from '../interfaces/hex-tile-config-interface';
 import { EHexobjectGroup, THexobject } from '../../abstraction/hexobject-abstraction';
 import { HexObjectFactory } from '../../factory/hex-object-factory';
 import { normalizeHealthValue } from '../../utils/combat/health-format';
+import { deriveStream } from '../../utils/random-seeded';
 import type { RouteName } from '../route-name';
 import type { IHexResourceSpawner } from '../../abstraction/hex-resource-spawner';
 import type { IPendingTileAction } from '../../abstraction/hex-tile-abstraction';
@@ -171,7 +172,9 @@ export default class HexMapModel implements IWorldMap {
 
         tile.hexBackgroundImagePath = tileConfig.initialTileImage?.length
           ? tileConfig.initialTileImage[
-              Math.floor(Math.random() * tileConfig.initialTileImage.length)
+              Math.floor(
+                deriveStream(key, 'tile-background')() * tileConfig.initialTileImage.length,
+              )
             ]
           : '';
       }

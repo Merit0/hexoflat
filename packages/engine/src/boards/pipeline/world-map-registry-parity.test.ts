@@ -2,15 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { MapRegistry } from '../../registry/world-map-registry';
 import { buildStaticBoard } from '../build-static-board';
 import { CAMPING_BOARD } from '../../content/boards/static/camping';
+import { SILESIA_NORTH_BOARD } from '../../content/boards/static/silesia-north';
 import { SILESIA_BOARD } from '../../content/boards/static/silesia';
+import { StaticBoardDrawingSchema } from '../../content/boards/schemas';
+import type { LocationKey } from '../../registry/location-key';
 import { hashStaticDrawing } from '../drawing-hash';
 
-describe('MapRegistry static locations built through the pipeline', () => {
+describe('REQ-BOARD-003 MapRegistry static locations built through the pipeline', () => {
   it.each([
     ['camping', CAMPING_BOARD, 'ALL_REVEALED' as const],
     ['silesia', SILESIA_BOARD, 'FOG' as const],
-  ])('%s is identical to the direct buildStaticBoard result', (key, drawing, fog) => {
-    const created = MapRegistry.get(key as 'camping' | 'silesia').create({ seed: 'any' });
+    ['silesia-north', SILESIA_NORTH_BOARD, 'FOG' as const],
+  ])('REQ-BOARD-003 %s is identical to the direct buildStaticBoard result', (key, drawing, fog) => {
+    const created = MapRegistry.get(key as LocationKey).create({ seed: 'any' });
     const legacy = buildStaticBoard(drawing, fog);
 
     expect(created.map.toJSON()).toEqual(legacy.map.toJSON());
@@ -22,9 +26,27 @@ describe('MapRegistry static locations built through the pipeline', () => {
     });
   });
 
-  it('does not depend on the seed', () => {
-    const first = MapRegistry.get('silesia').create({ seed: 'a' });
-    const second = MapRegistry.get('silesia').create({ seed: 'b' });
-    expect(first.map.toJSON()).toEqual(second.map.toJSON());
-  });
+  it.each(['camping', 'silesia', 'silesia-north'] as const)(
+    'REQ-BOARD-003 %s is the same board after any number of entries with any seed',
+    (key) => {
+      const first = MapRegistry.get(key).create({ seed: 'entry-0' }).map.toJSON();
+      for (let entry = 1; entry <= 20; entry += 1) {
+        const again = MapRegistry.get(key).create({ seed: `entry-${entry}` });
+        expect(again.map.toJSON()).toEqual(first);
+      }
+    },
+  );
+
+  it.each([CAMPING_BOARD, SILESIA_BOARD, SILESIA_NORTH_BOARD])(
+    'REQ-BOARD-003 drawing $id holds only fixed cells: plain legend entries and no random pieces',
+    (drawing) => {
+      const recipe = MapRegistry.get(drawing.id as LocationKey).recipe;
+      expect(recipe.kind).toBe('static');
+      expect(StaticBoardDrawingSchema.strict().safeParse(drawing).success).toBe(true);
+      const kinds = Object.values(recipe.stages)
+        .flat()
+        .map((piece) => piece.kind);
+      expect(kinds.filter((kind) => !['drawing', 'exits', 'void'].includes(kind))).toEqual([]);
+    },
+  );
 });
