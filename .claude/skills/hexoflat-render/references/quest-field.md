@@ -14,6 +14,6 @@ The quest field uses the same `board-overlay-layer.vue` and `tool-hex-anchor.vue
 
 - Treasure Seeker world entry (2026-11-15): the field draws a camping-door object at `questExitHex(start)`. Camera bounds include one neighbouring ring outside the radius-6 field so that door remains visible. It is not part of the generated number trail. The field model's `exit` supplies hover/tool geometry; click still only walks, the hand enters the portal.
 
-- Gate lock labels resolve the shared object action destination (legacy `enter` remains supported), so action-defined WORLD destinations use the same sealing countdown.
+- Gate lock labels resolve the shared object action destination (legacy `enter` remains supported).
 
 - Quest borders (2026-11-15): `QuestFieldModel.border` is a radius-7 ring outside the radius-6 numbered field, using existing tree/rock sprites with one camping-door replacement. Preload border assets. All quest tiles report pointer hover; only walkable cells report taps. Border blockers are informational and do not dispatch resource actions.

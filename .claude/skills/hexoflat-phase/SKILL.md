@@ -1,6 +1,6 @@
 ---
 name: hexoflat-phase
-description: How work is executed in this repo — one planned phase per chat, on the branch Oleh checked out, characterization tests before refactoring, no commits by the agent, and progress recorded in the plan's journal. Use at the start of any task that references a phase from docs/GAMEPLAY-VERTICAL-SLICE-PLAN.md, docs/MIGRATION-PLAN.md, docs/refactoring/GOD-CLASS-REFACTORING-PLAN.md or docs/WORLD-MAP-BOARDS-PLAN.md or docs/BOARD-GENERATOR-PLAN.md or docs/shop/SHOP-PLAN.md, or any multi-step refactoring or feature task in this repo.
+description: How work is executed in this repo — one planned phase per chat, on the branch Oleh checked out, characterization tests before refactoring, no commits by the agent, and progress recorded in the plan's journal. Use at the start of any task that references a phase from docs/EXPLORATION-SLICE-WORKFLOW.md, docs/MIGRATION-PLAN.md, docs/refactoring/GOD-CLASS-REFACTORING-PLAN.md or docs/WORLD-MAP-BOARDS-PLAN.md or docs/BOARD-GENERATOR-PLAN.md or docs/shop/SHOP-PLAN.md, or any multi-step refactoring or feature task in this repo.
 ---
 
 # How work is run in hexoflat
@@ -9,7 +9,7 @@ description: How work is executed in this repo — one planned phase per chat, o
 
 | Doc                                              | What it covers                                                                                                                                                                                                                 |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `docs/GAMEPLAY-VERTICAL-SLICE-PLAN.md`           | Gameplay content and tactical mechanics — the active track                                                                                                                                                                     |
+| `docs/EXPLORATION-SLICE-WORKFLOW.md`             | Gameplay content and tactical mechanics: Exploration Vertical Slice, phases E0–E9 — the active track (supersedes `docs/GAMEPLAY-VERTICAL-SLICE-PLAN.md`, kept as decision history)                                             |
 | `docs/refactoring/GOD-CLASS-REFACTORING-PLAN.md` | God Class diagnosis, phases G0–G6, and the target store contract in Part 6                                                                                                                                                     |
 | `docs/WORLD-MAP-BOARDS-PLAN.md`                  | Location maps: static drawings, dungeon assembly from chunks, in-game editor — phases C0–C4                                                                                                                                    |
 | `docs/BOARD-GENERATOR-PLAN.md`                   | Board generator: 6-stage pipeline, part registries, measurer, atlas — phases V0–V7                                                                                                                                             |
