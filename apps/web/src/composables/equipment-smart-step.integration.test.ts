@@ -68,20 +68,22 @@ describe('A04 Smart Step preview and server projection', () => {
     expect(hero.paidSteps).toBe(4);
     expect(hero.planFreeRoamRoute(map, TARGET).affordable).toBe(true);
     expect(preview.reachable.value).toBe(true);
+    expect(preview.effort.value).toBe(false);
     applyProgress({ revision: 2, state: { paidSteps: 5, knowledge: hero.knowledge } });
     expect(hero.planFreeRoamRoute(map, TARGET).affordable).toBe(false);
-    expect(preview.reachable.value).toBe(false);
+    expect(preview.effort.value).toBe(true);
   });
 
   it('reacts to bag/equipment swaps without resetting the server counter', () => {
     const { hero, inventory, map, preview } = setup();
     inventory.items[0].slotKey = 'bag:0';
     expect(hero.planFreeRoamRoute(map, TARGET).affordable).toBe(false);
-    expect(preview.reachable.value).toBe(false);
+    expect(preview.effort.value).toBe(true);
     inventory.items[0].slotKey = 'eq:shield';
     expect(preview.reachable.value).toBe(true);
+    expect(preview.effort.value).toBe(false);
     inventory.items[0].token!.attributes = [{ key: 'smart-step', value: 3 }];
-    expect(preview.reachable.value).toBe(false);
+    expect(preview.effort.value).toBe(true);
     expect(hero.paidSteps).toBe(4);
     hero.resetHero();
     expect(hero.paidSteps).toBe(0);

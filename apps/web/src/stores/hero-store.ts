@@ -34,6 +34,7 @@ import { portalLinkSchema, type PortalLink } from '@hexoflat/engine/portal/porta
 import { portalLocation } from '@/services/world/portal-service';
 import { portalFxBusy } from '@/render/portal-fx';
 import { isBlockedStep, landStep, logWalk } from '@/services/hero-movement/land-step';
+import { walkNeedsWill, walkShortageText } from '@/services/hero-movement/will-shortage';
 import { executeMovementRoute } from '@/services/hero-movement/movement-executor';
 import { readBlob, writeBlob } from '@/services/persistence/world-blob-store';
 import { HERO_STORE_BLOB, restorableHeroState } from '@/stores/hero-store-blob';
@@ -458,7 +459,9 @@ export const useHeroStore = defineStore('hero', {
 
       const plan = this.planFreeRoamRoute(map, target);
       const route = plan.route;
-      if (!plan.affordable) return warn(i18n.global.t('moveBlocked.noWill'), 'will');
+      const will = { current: this.knowledge?.current ?? 0, zone: this.willZoneContext };
+      if (!plan.affordable || (!route && walkNeedsWill(map, this.heroCoordinates, target, will)))
+        return warn(walkShortageText(will.current), 'will');
       if (!route) return warn(i18n.global.t('moveBlocked.tooFar'));
 
       let stepsTaken = 0;
@@ -477,7 +480,9 @@ export const useHeroStore = defineStore('hero', {
           if (!stepped.ok) {
             const blocked = isBlockedStep(stepped.code);
             heroToolStore.setActionMessage(
-              i18n.global.t(blocked ? 'moveBlocked.blockedTile' : 'moveBlocked.noWill'),
+              blocked
+                ? i18n.global.t('moveBlocked.blockedTile')
+                : walkShortageText(this.knowledge?.current ?? 0),
               blocked ? null : 'will',
             );
             return false;

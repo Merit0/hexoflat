@@ -166,3 +166,7 @@ Light frames (DA3a, 2026-11-24): the frame URL of a token or light name comes fr
 The exceptional token family/light tone is ALIEN (`alien`, `alien-unique`), replacing God Executor. Keep the existing red frame asset. Render tokens from their own family/identity, not their generic catalogue key. Saved legacy family normalization belongs to the engine token reader.
 
 Sprite fallback (DA4, 2026-11-24): `tokenSpriteUrl` is the engine `resolveTokenSprite(manifest, token)`. Never read `token.sprite` to draw: it is `null` for a fallback and absent on a unique. The light comes from the token itself. Do not write another fallback in a layer.
+
+## Move preview look (D2c-2, 2026-11-25)
+
+Colour and outline come from the pure `movePreviewStyle({ reachable, effort })` (`layers/move-preview-style.ts`); an effort step has the reachable colour plus the dashes of `dashedHexOutline` (Pixi has no dashed stroke). The battle board always passes `effort: false`.

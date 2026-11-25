@@ -21,8 +21,8 @@ export class WillEconomyFeature extends BaseFeature {
     await this.map.hexBoard.waitForReady();
   }
 
-  async verifyStuckWithoutWill(): Promise<void> {
-    await this.step('A hero with no Will cannot walk away', async () => {
+  async verifyClickAloneMovesNobodyWithoutWill(): Promise<void> {
+    await this.step('A click alone never moves a hero with no Will', async () => {
       await this.enterSilesia(0);
       const before = await this.map.hexBoard.requireHeroCoordinates();
       await this.map.hexBoard.tryStepAndVerifyBlocked();

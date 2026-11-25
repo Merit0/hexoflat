@@ -100,6 +100,7 @@ const Board = defineComponent({
         segments: computed(() => []),
         markerCoord: computed(() => null),
         reachable: computed(() => false),
+        effort: computed(() => false),
         markerKind: computed(() => 'move' as const),
       },
       squadWatched: computed(() => []),

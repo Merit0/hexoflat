@@ -1173,6 +1173,7 @@
   },
   "effort": {
     "willRequired": "Will required",
+    "longRoute": "Will required. Without Will — one step per example",
     "title": "Effort step",
     "answer": "Answer",
     "submit": "Step",

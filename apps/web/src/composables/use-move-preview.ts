@@ -9,6 +9,7 @@ import { EHexCollision, EHexobjectGroup } from '@hexoflat/engine/abstraction/hex
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { watchingSquad } from '@hexoflat/engine/squads/squad-state';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
+import { needsEffortStep } from '@/composables/use-effort-step';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useBattleStore } from '@/stores/battle-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
@@ -82,13 +83,16 @@ export function useMovePreview(deps: UseMovePreviewDeps) {
     );
 
     const route = path?.slice(1) ?? [];
-    const reachable = isTraversableTarget && route.length > 0 && route.length <= moveSteps;
+    const affordable = isTraversableTarget && route.length > 0 && route.length <= moveSteps;
+    const effort = !affordable && !targetTile.hexobject && needsEffortStep(hoveredTileCoord);
+    const reachable = affordable || effort;
     const map = worldStore.map as HexMapModel;
     const seen = reachable && route.some((step) => !!watchingSquad(map, step));
 
     return {
       path,
       reachable,
+      effort,
       markerCoord: isTraversableTarget ? hoveredTileCoord : null,
       markerKind: seen ? ('seen' as const) : ('move' as const),
     };
@@ -103,7 +107,8 @@ export function useMovePreview(deps: UseMovePreviewDeps) {
 
   const markerCoord = computed(() => movePreview.value?.markerCoord ?? null);
   const reachable = computed(() => movePreview.value?.reachable ?? false);
+  const effort = computed(() => movePreview.value?.effort ?? false);
   const markerKind = computed(() => movePreview.value?.markerKind ?? 'move');
 
-  return { segments, markerCoord, reachable, markerKind };
+  return { segments, markerCoord, reachable, effort, markerKind };
 }

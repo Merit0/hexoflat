@@ -44,6 +44,7 @@ export interface UseHexBoardOptions {
     segments: ComputedRef<IHexCoordinates[]>;
     markerCoord: ComputedRef<IHexCoordinates | null>;
     reachable: ComputedRef<boolean>;
+    effort: ComputedRef<boolean>;
     markerKind: ComputedRef<'move' | 'seen'>;
   };
   squadWatched: ComputedRef<IHexCoordinates[]>;
@@ -225,12 +226,14 @@ export function useHexBoard(opts: UseHexBoardOptions) {
           opts.movePreview.segments,
           opts.movePreview.markerCoord,
           opts.movePreview.reachable,
+          opts.movePreview.effort,
           opts.movePreview.markerKind,
         ],
         () => {
           const params: MovePreviewSyncParams = {
             segments: opts.movePreview.segments.value,
             reachable: opts.movePreview.reachable.value,
+            effort: opts.movePreview.effort.value,
             markerCoord: opts.movePreview.markerCoord.value,
             markerKind: opts.movePreview.markerKind.value,
           };

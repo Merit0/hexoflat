@@ -2,8 +2,8 @@ import { test } from '@fixtures';
 import { WillEconomyFeature } from '@features/world/will-economy.feature';
 
 test.describe('will economy', { tag: ['@camp'] }, () => {
-  test('A hero without Will cannot walk away from the Camp', async () => {
-    await new WillEconomyFeature().verifyStuckWithoutWill();
+  test('A click alone never moves a hero without Will in Silesia', async () => {
+    await new WillEconomyFeature().verifyClickAloneMovesNobodyWithoutWill();
   });
 
   test('A paid entrance is locked with a warning when Will is short', async () => {
