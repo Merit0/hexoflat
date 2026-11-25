@@ -57,7 +57,7 @@ describe('REQ-SRV-RSP-001 a defeated hero is respawned in the camp by the server
     if (!out.ok) throw new Error(out.code);
     expect(out.progress.portal).toBeNull();
     expect(out.events.map((event) => event.type)).toEqual(['PORTAL_CLOSED', 'HERO_RESPAWNED']);
-    expect(out.replaced).toBeNull();
+    expect(out.removed).toEqual(['cave-1']);
     expect(out.destination.locationKey).toBe('camping');
     expect(out.progress.presence).toMatchObject({ locationKey: 'camping', mapId: 'camp-1' });
     expect(out.progress.health.current).toBe(1);
@@ -72,7 +72,7 @@ describe('REQ-SRV-RSP-001 a defeated hero is respawned in the camp by the server
     const will = run.progress.knowledge.current;
     const out = respawnWorld(run);
     if (!out.ok) throw new Error(out.code);
-    expect(out.replaced).toBeNull();
+    expect(out.removed).toEqual([]);
     expect(out.progress.knowledge.current).toBe(will);
     expect(out.progress.knowledge.skills).toEqual({ a_crest: 1, a_teleport: 6 });
     expect(out.events.map((event) => event.type)).toEqual(['HERO_RESPAWNED']);
@@ -91,6 +91,6 @@ describe('REQ-SRV-RSP-001 a defeated hero is respawned in the camp by the server
     const out = respawnWorld(runIn(camp, camp));
     if (!out.ok) throw new Error(out.code);
     expect(out.destination).toBe(camp);
-    expect(out.replaced).toBeNull();
+    expect(out.removed).toEqual([]);
   });
 });

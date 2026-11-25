@@ -25,6 +25,12 @@ export interface TestHexCoordinates {
   rowIndex: number;
 }
 
+export interface TestDelveEntrance {
+  status: 'FREE' | 'OPEN' | 'CLOSED';
+  closedUntilDay?: number;
+  recommendedCapacity: number;
+}
+
 export interface TestTileFraction {
   fx: number;
   fy: number;
@@ -255,6 +261,8 @@ export interface HexoflatTestApi {
   findTilesWithKey(key: string): TestHexCoordinates[];
   findTilesWithKeyIn(locationKey: string, key: string): TestHexCoordinates[];
   getRenderStats(): TestRenderStats;
+  getDelveEntrances(): Record<string, TestDelveEntrance>;
+  getHeldMapId(): string | null;
 
   getInventoryItemAmount(key: string): number;
   grantInventoryItem(key: string, amount: number): void;

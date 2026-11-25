@@ -18,6 +18,14 @@ export class HexInfoTooltipComponent extends BaseComponent {
     await expect(this.page.getByTestId('hex-info-seal')).toHaveAttribute('data-state', state);
   }
 
+  async verifyNote(note: RegExp): Promise<void> {
+    await expect(this.page.getByTestId('hex-info-note')).toHaveText(note);
+  }
+
+  async verifyTag(label: RegExp): Promise<void> {
+    await expect(this.tooltip).toContainText(label);
+  }
+
   async verifyIconIsShown(): Promise<void> {
     await expect(this.tooltip).toBeVisible();
     await expect(this.page.getByTestId('hex-info-icon')).toBeVisible();

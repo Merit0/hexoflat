@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../db/db.module';
 import { expeditionBlobs, expeditionMembers, expeditions } from '../db/schema';
 import type { Executor, Tx } from '../player/aggregate-store';
@@ -103,6 +103,20 @@ export async function deleteServerDocument(
   await tx
     .delete(expeditionBlobs)
     .where(and(eq(expeditionBlobs.expeditionId, expeditionId), eq(expeditionBlobs.key, key)));
+}
+
+export async function deleteServerDocuments(
+  tx: Tx,
+  expeditionId: string,
+  keys: readonly string[],
+): Promise<void> {
+  if (keys.some((key) => !SERVER_KEY_PATTERN.test(key))) throw new ExpeditionError('BAD_KEY');
+  if (keys.length === 0) return;
+  await tx
+    .delete(expeditionBlobs)
+    .where(
+      and(eq(expeditionBlobs.expeditionId, expeditionId), inArray(expeditionBlobs.key, [...keys])),
+    );
 }
 
 export async function lockExpedition(tx: Tx, expeditionId: string): Promise<void> {

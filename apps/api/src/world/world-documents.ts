@@ -6,6 +6,7 @@ import {
   staleWorldOf,
   type ServerWorld,
 } from '@hexoflat/engine';
+import { isSurfaceLocation } from '@hexoflat/engine/content/delves/index';
 import {
   expeditionSeed,
   readServerDocument,
@@ -30,6 +31,10 @@ export async function loadWorldDocument(
   const parsed: unknown = JSON.parse(raw);
   const stale = staleWorldOf(parsed);
   if (!stale) return deserializeWorld(parsed, input.now);
+  if (!isSurfaceLocation(stale.locationKey)) {
+    logger.warn(`Stale delve level ${stale.mapId} is lost`);
+    return null;
+  }
   logger.warn(
     `Stale world ${stale.mapId} (${stale.locationKey}, content version ${String(stale.found)}) replaced by a fresh map`,
   );

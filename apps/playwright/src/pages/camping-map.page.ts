@@ -1,3 +1,4 @@
+import { DelveEntryComponent } from '@components/delve-entry.component';
 import { DimensionItemsComponent } from '@components/dimension-items.component';
 import { EquipmentUseComponent } from '@components/equipment-use.component';
 import { KnowledgeBoardComponent } from '@components/knowledge-board.component';
@@ -50,6 +51,7 @@ export class CampingMapPage extends BasePage {
   readonly lootBoard = new LootBoardComponent();
   readonly pageErrors = new PageErrorsComponent();
   readonly activeBoard = new ActiveBoardComponent();
+  readonly delveEntry = new DelveEntryComponent();
   readonly equipmentFog = new EquipmentFogComponent();
   readonly equipmentUse = new EquipmentUseComponent();
   readonly equipmentWill = new EquipmentWillComponent();

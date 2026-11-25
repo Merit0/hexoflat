@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { emptyProgressState, type ProgressState } from '../aggregates/progress-state';
+import { leadsToDelve } from '../content/delves/validate-delves';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { trackGameDay } from '../game-day/game-day';
 import { emptyInventoryState } from '../inventory/inventory-state';
@@ -43,7 +44,11 @@ function freeBeside(world: ServerWorld) {
 
 function placeBeside(world: ServerWorld, key: THexobjectKey) {
   const tile = freeBeside(world);
-  tile.hexobject = HexObjectFactory.create(key, tile.coordinates);
+  tile.hexobject = HexObjectFactory.create(
+    key,
+    tile.coordinates,
+    leadsToDelve(key) ? { delveProfileId: 'silesia-cave-north' } : undefined,
+  );
   tile.isRevealed = true;
   return tile.coordinates;
 }
@@ -70,8 +75,7 @@ describe('characterization: the cave', () => {
     const out = travelWorld(run, { kind: 'gate', coordinates: spot });
     if (!out.ok) throw new Error(out.code);
     expect(create).not.toHaveBeenCalled();
-    expect(out.replaced).toBeNull();
-    expect(out.progress.sealedUntil).toEqual({});
+    expect(out.removed).toEqual(['cave-1']);
     expect(out.progress.knowledge.current).toBe(50);
   });
 
@@ -83,7 +87,7 @@ describe('characterization: the cave', () => {
     const out = respawnWorld(run);
     if (!out.ok) throw new Error(out.code);
     expect(create).not.toHaveBeenCalled();
-    expect(out.replaced).toBeNull();
+    expect(out.removed).toEqual(['cave-1']);
     expect(out.progress.health.current).toBe(1);
     expect(out.events.map(({ type }) => type)).toEqual(['HERO_RESPAWNED']);
   });

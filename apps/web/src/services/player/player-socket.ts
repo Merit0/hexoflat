@@ -34,11 +34,7 @@ export interface WorldCommandResponse extends PlayerCommandResponse {
   steps?: { events: { type: string; payload?: unknown }[]; battle: unknown }[];
   serverNowMs?: number;
   touched?: { locationKey: string; world: unknown }[];
-  travel?: {
-    locationKey: string;
-    world: unknown;
-    refreshed: { locationKey: string; world: unknown } | null;
-  };
+  travel?: { locationKey: string; world: unknown };
   hero: {
     locationKey: string;
     mapId: string;

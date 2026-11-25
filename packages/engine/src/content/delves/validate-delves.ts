@@ -5,7 +5,7 @@ import { isSquadKey } from '../squad-keys';
 import { STATIC_DRAWINGS, type LegendEntry, type StaticBoardDrawing } from '../boards';
 import { BOARD_MODELS } from '../boards/models';
 import { parseBoardRows } from '../../boards/board-rows';
-import { DELVE_PROFILES, DelveProfileSchema, SHARED_CAVE_PROFILES, type DelveProfile } from '.';
+import { DELVE_LOCATION, DELVE_PROFILES, DelveProfileSchema, type DelveProfile } from '.';
 
 function squadProblems(profile: DelveProfile, squad: string): string[] {
   if (!isSquadKey(squad)) return [`"${squad}" is not a squad`];
@@ -37,7 +37,7 @@ export function delveProfileProblems(raw: unknown): string[] {
 
 export function leadsToDelve(key: THexobjectKey): boolean {
   const { enter } = CONTENT[key];
-  return enter?.type === 'WORLD' && enter.locationKey in SHARED_CAVE_PROFILES;
+  return enter?.type === 'WORLD' && enter.locationKey === DELVE_LOCATION;
 }
 
 function entranceProblem(entry: LegendEntry, knownIds: ReadonlySet<string>): string | null {
@@ -65,7 +65,6 @@ export function delveContentFailures(
   drawings: readonly StaticBoardDrawing[] = STATIC_DRAWINGS,
 ): string[] {
   const ids = profiles.map(({ id }) => id);
-  const knownIds = new Set(ids);
   return [
     ...ids
       .filter((id, index) => ids.indexOf(id) !== index)
@@ -73,9 +72,6 @@ export function delveContentFailures(
     ...profiles.flatMap((profile) =>
       delveProfileProblems(profile).map((problem) => `[delve ${profile.id}] ${problem}`),
     ),
-    ...Object.entries(SHARED_CAVE_PROFILES)
-      .filter(([, id]) => !knownIds.has(id))
-      .map(([location, id]) => `[location ${location}] unknown delve profile "${id}"`),
     ...drawings.flatMap((drawing) =>
       delveEntranceProblems(drawing, profiles).map(
         (problem) => `[drawing ${drawing.id}] ${problem}`,

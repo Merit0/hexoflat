@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { restoreQuestEntrances, type QuestEntranceAssociations } from '../quests/quest-map-state';
-import { delveProfileForBoard } from '../content/delves';
 import { CONTENT_VERSION, isReadableContentVersion } from '../content/content-version';
 import { BASE_FOG_RADIUS, initFog, revealAroundHero, revealEntryTile } from '../map/fog-service';
 import { installCampBook } from '../knowledge/camp-book';
 import { createChestContainers } from '../chests/create-chest-containers';
 import { installCampFacilities } from './camp-facilities';
+import { installDelveEntrances } from './delve-entrances';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
 import { findTilesMissingSpawners } from '../map/resource-hydration';
@@ -140,6 +140,7 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
   const parsed = serializedWorldSchema.parse(upcastWorldContent(raw));
   const map = HexMapModel.fromJSON(parsed.map, now, { keepUseActions: true });
   if (parsed.locationKey === 'camping') installCampFacilities(map, parsed.heroCoordinates);
+  installDelveEntrances(map, parsed.locationKey, parsed.heroCoordinates);
   const dropContext =
     parsed.dropContext ??
     locationDropContext(parsed.locationKey, parsed.descriptor as BoardDescriptor | null);
@@ -164,14 +165,9 @@ export function createServerWorld(
   mapId: string,
   expeditionSeed: string,
   heroId: string,
-  entranceProfileId?: string,
 ): ServerWorld {
   const worldSeed = `${expeditionSeed}:${mapId}`;
-  const profile = delveProfileForBoard(locationKey, entranceProfileId);
-  const created = MapRegistry.get(locationKey).create({
-    seed: worldSeed,
-    ...(profile ? { params: { tier: profile.tier } } : {}),
-  });
+  const created = MapRegistry.get(locationKey).create({ seed: worldSeed });
   return buildServerWorld(
     { locationKey, mapId, worldSeed, recipe: MapRegistry.get(locationKey).recipe, heroId },
     created,

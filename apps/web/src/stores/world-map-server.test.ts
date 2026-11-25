@@ -248,7 +248,9 @@ describe('travel through the server', () => {
       (t) =>
         t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
     )!;
-    gate.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.CAVE_ENTRANCE, spot);
+    gate.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.CAVE_ENTRANCE, spot, {
+      delveProfileId: 'silesia-cave-north',
+    });
     gate.isRevealed = true;
     holdServedWorld(silesia);
     fakeStandIn('silesia');

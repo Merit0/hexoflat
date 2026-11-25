@@ -1,4 +1,10 @@
 import { z } from 'zod';
+import type { ProgressState } from '../aggregates/progress-state';
+import { DELVE_PROFILES, delveProfileOf } from '../content/delves';
+import { leadsToDelve } from '../content/delves/validate-delves';
+import { drawnDelveEntrances } from '../content/boards/delve-entrance-spots';
+import { executeDelveCommand } from '../delves/delve-commands';
+import { delveEntranceId, type DelveRecord } from '../delves/delve-record';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { isEnterableTile } from '../hero-movement/move-planner';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
@@ -6,6 +12,7 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { LOCATION_KEYS } from '../registry/location-key';
 import { isTokenType, mintBaseToken, tokenSourceIdOf } from '../tokens/game-tokens';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
+import { gameDayAt } from '../game-day/game-day';
 import { worldDropContext, type ServerWorld } from './server-world';
 import { diffTiles, snapshotTiles, type TileDiff } from './tile-diff';
 
@@ -59,9 +66,40 @@ export function applyWorldFixture(
         0,
       )
     : undefined;
-  tile.hexobject = HexObjectFactory.create(key, spot, token ? { token } : undefined);
+  const entrance = leadsToDelve(key) ? { delveProfileId: DELVE_PROFILES[0].id } : {};
+  tile.hexobject = HexObjectFactory.create(key, spot, { ...(token ? { token } : {}), ...entrance });
   return {
     coordinates: { columnIndex: spot.columnIndex, rowIndex: spot.rowIndex },
     tileDiffs: diffTiles(before, world.map),
   };
+}
+
+export interface DelveFixtureRun {
+  progress: ProgressState;
+  surface: ServerWorld;
+  now: number;
+  holdsLevel(mapId: string): boolean;
+}
+
+export function enterDelveFixture(
+  run: DelveFixtureRun,
+): { progress: ProgressState; record: DelveRecord; fresh: boolean } | null {
+  const { progress, surface, now } = run;
+  const [entrance] = drawnDelveEntrances(surface.locationKey);
+  if (!entrance) return null;
+  const { heroId } = progress.knowledge;
+  const entranceId = delveEntranceId(surface.locationKey, entrance.hex);
+  const outcome = executeDelveCommand(
+    progress.delves,
+    { type: 'ENTER_DELVE', payload: { heroId, entranceId } },
+    {
+      dayId: gameDayAt(progress.day, now).day.id,
+      mapId: surface.mapId,
+      secret: surface.worldSeed,
+      profile: delveProfileOf(entrance.profileId),
+      holdsLevel: (mapId) => run.holdsLevel(mapId),
+    },
+  );
+  if (!outcome.ok || !outcome.entered) return null;
+  return { progress: { ...progress, delves: outcome.delves }, ...outcome.entered };
 }

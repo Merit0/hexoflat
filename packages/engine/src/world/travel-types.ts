@@ -15,7 +15,7 @@ export interface TravelArrival {
   ok: true;
   departed: ServerWorld;
   destination: ServerWorld;
-  replaced: ServerWorld | null;
+  removed: string[];
   touched: ServerWorld[];
   progress: ProgressState;
   inventory: InventoryState;

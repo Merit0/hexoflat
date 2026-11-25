@@ -1,4 +1,8 @@
 import {
+  applyDelveProjection,
+  type DelveProgressProjection,
+} from '@/services/delves/delve-projection';
+import {
   applyQuestProjection,
   resetQuestProjection,
   type QuestProgressProjection,
@@ -14,8 +18,6 @@ import type { HexEngineCommand } from '@hexoflat/engine/commands/hex-engine-comm
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { getAuthToken } from '@/api/auth-token';
-import { apiClient } from '@/api/client';
-import { LOCATION_KEYS } from '@hexoflat/engine/registry/location-key';
 import type { Engagement } from '@hexoflat/engine/squads/engagement';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import type { TileDiff } from '@hexoflat/engine/world/tile-diff';
@@ -33,7 +35,8 @@ import {
   type ProjectedAggregate,
   type WorldCommandResponse,
 } from '@/services/player/player-socket';
-import { cacheServerWorld, resetWorldSync } from '@/services/player/world-sync';
+import { reloadWorldCache, reloadWorldDocument } from '@/services/player/world-cache';
+import { resetWorldSync } from '@/services/player/world-sync';
 import { refusedWorldCommand, type WorldCommandResult } from './world-command-result';
 import {
   flushExpedition,
@@ -117,9 +120,11 @@ export function applyProgress(projection: ProjectedAggregate | undefined): void 
   if (!projection) return;
   const progress = projection.state as Partial<Omit<ProgressState, 'quests' | 'traders'>> &
     QuestProgressProjection &
+    DelveProgressProjection &
     Partial<TraderProjection>;
   applyTraderProjection(progress);
   applyQuestProjection(progress);
+  applyDelveProjection(progress);
   inventorySession.claimedRewards = progress.claimedRewards ?? [];
   inventorySession.progressRevision = projection.revision;
   inventorySession.knowledge = progress.knowledge ?? null;
@@ -127,7 +132,6 @@ export function applyProgress(projection: ProjectedAggregate | undefined): void 
   inventorySession.steps = progress.steps ?? 0;
   inventorySession.paidSteps = progress.paidSteps ?? 0;
   paidStepsListener?.(inventorySession.paidSteps);
-  inventorySession.sealedUntil = progress.sealedUntil ?? {};
   inventorySession.portal = progress.portal ?? null;
   portalListener?.(inventorySession.portal);
   inventorySession.graveExitWarningAcknowledged = progress.graveExitWarningAcknowledged ?? false;
@@ -250,7 +254,7 @@ export async function startPlayerSession(heroId: string): Promise<boolean> {
     applySnapshot(snapshot.aggregates);
     inventorySession.sessionToken = snapshot.sessionToken ?? null;
     await startExpeditionSync();
-    await loadWorldCache();
+    await reloadWorldCache();
     await restoreQuestRun();
     inventorySession.status = 'live';
     onExpeditionTakenOver(() => lost(new PlayerSocketError('SESSION_TAKEN_OVER')));
@@ -269,6 +273,7 @@ export function endPlayerSession(): void {
   resetInventorySession();
   resetTraderProjection();
   resetQuestProjection();
+  applyDelveProjection({});
   resetQuestRun();
   dismissQuestResult();
 }
@@ -422,18 +427,7 @@ export async function ensurePresence(
   return false;
 }
 
-async function ensureWorldDocument(locationKey: string): Promise<void> {
-  const headers = { 'X-Player-Session': inventorySession.sessionToken ?? '' };
-  const world = await apiClient.post<unknown>('/player/world/ensure', { locationKey }, { headers });
-  cacheServerWorld(locationKey, JSON.stringify(world));
-}
-
-async function loadWorldCache(): Promise<void> {
-  for (const locationKey of LOCATION_KEYS) await ensureWorldDocument(locationKey);
-}
-
-export const reloadWorldCache = loadWorldCache;
-export const reloadWorldDocument = ensureWorldDocument;
+export { reloadWorldCache, reloadWorldDocument };
 
 export { refusedWorldCommand, type WorldCommandResult };
 

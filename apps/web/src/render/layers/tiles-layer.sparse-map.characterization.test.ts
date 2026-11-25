@@ -27,7 +27,6 @@ describe('tiles-layer sparse map characterization', () => {
     const deps: TilesLayerDeps = {
       worldContainer,
       getTileSize: () => ({ w: 60, h: 60 }),
-      worldStore: {} as TilesLayerDeps['worldStore'],
       onTileHover: () => {},
       onTileClick: () => {},
     };
@@ -50,7 +49,6 @@ describe('tiles-layer background path', () => {
     const layer = createTilesLayer({
       worldContainer: new Container(),
       getTileSize: () => ({ w: 60, h: 60 }),
-      worldStore: {} as TilesLayerDeps['worldStore'],
       onTileHover: () => {},
       onTileClick: () => {},
     });
@@ -65,7 +63,6 @@ describe('tiles-layer hidden tiles', () => {
     const layer = createTilesLayer({
       worldContainer: new Container(),
       getTileSize: () => ({ w: 60, h: 60 }),
-      worldStore: {} as TilesLayerDeps['worldStore'],
       onTileHover: () => {},
       onTileClick: () => {},
       getFogLook: () => look,

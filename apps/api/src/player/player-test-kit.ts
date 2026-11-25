@@ -52,3 +52,9 @@ export function envelope(
     command: { type, payload: { heroId, revision: expectedRevision, ...payload } },
   };
 }
+
+export function withoutDelveEntrances<T>(projected: T): T {
+  const stored = { ...projected } as T & { delveEntrances?: unknown };
+  delete stored.delveEntrances;
+  return stored;
+}

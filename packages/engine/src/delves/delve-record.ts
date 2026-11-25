@@ -3,10 +3,11 @@ import type { DomainEvent } from '../commands/types';
 import { CONTENT_VERSION } from '../content/content-version';
 import { BOARD_MODELS } from '../content/boards/models';
 import { delveProfileOf, type DelveProfile } from '../content/delves';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { sha256Hex } from '../utils/hash/sha256';
 import { deriveStream } from '../utils/random-seeded';
 
-export const DELVE_CLOSE_REASONS = ['DEATH', 'EXHAUSTED', 'BOSS', 'FLEE'] as const;
+export const DELVE_CLOSE_REASONS = ['DEATH', 'BOSS', 'FLEE'] as const;
 export type DelveCloseReason = (typeof DELVE_CLOSE_REASONS)[number];
 
 export type DelveStatus = 'FREE' | 'OPEN' | 'CLOSED';
@@ -19,10 +20,8 @@ export const delveLevelSchema = z.strictObject({
   kind: z.enum(['entry', 'cave', 'boss']),
   mapId: z.string().min(1).max(80),
   recipeVersion: count,
-  arrival: z.strictObject({ columnIndex: z.number().int(), rowIndex: z.number().int() }).optional(),
 });
 export type DelveLevel = z.infer<typeof delveLevelSchema>;
-export type DelveHex = NonNullable<DelveLevel['arrival']>;
 
 export const delveRecordSchema = z.strictObject({
   entranceId: entranceIdSchema,
@@ -58,6 +57,14 @@ export function delveEntranceId(
   { columnIndex, rowIndex }: { columnIndex: number; rowIndex: number },
 ): string {
   return `${locationKey}.${columnIndex}-${rowIndex}`;
+}
+
+export function delveEntranceHex(entranceId: string): IHexCoordinates {
+  const [columnIndex, rowIndex] = entranceId
+    .slice(entranceId.lastIndexOf('.') + 1)
+    .split('-')
+    .map(Number);
+  return { columnIndex, rowIndex };
 }
 
 export function delveSeed(
@@ -116,33 +123,24 @@ export function openDelveAt(
   );
 }
 
+export function openDelveLevels(delves: DelvesState | undefined): Record<string, string[]> {
+  return Object.fromEntries(
+    Object.values(delves?.records ?? {})
+      .filter(({ status }) => status === 'OPEN')
+      .map((record) => [record.entranceId, mapIdsOf(record)]),
+  );
+}
+
+export function releasedLevels(events: readonly DomainEvent[]): string[] {
+  return events
+    .filter(({ type }) => type === 'DELVE_CLOSED' || type === 'DELVE_FREED')
+    .flatMap(({ payload }) => (payload as { mapIds: string[] }).mapIds);
+}
+
 export function currentLevelOf(record: DelveRecord): DelveLevel {
   const level = record.levels.find(({ index }) => index === record.currentLevel);
   if (!level) throw new Error(`Delve ${record.entranceId} has no level ${record.currentLevel}`);
   return level;
-}
-
-export function arriveAtLevel(
-  delves: DelvesState,
-  { entranceId, currentLevel }: DelveRecord,
-  { columnIndex, rowIndex }: DelveHex,
-): DelvesState {
-  const record = delves.records[entranceId];
-  const levels = record.levels.map((level) =>
-    level.index === currentLevel ? { ...level, arrival: { columnIndex, rowIndex } } : level,
-  );
-  return { ...delves, records: { ...delves.records, [entranceId]: { ...record, levels } } };
-}
-
-export function standsAtFreeExit(
-  record: DelveRecord,
-  mapId: string,
-  hex: DelveHex | null,
-): boolean {
-  const first = record.levels.find(({ index }) => index === 0);
-  if (!hex || !first?.arrival || first.mapId !== mapId) return false;
-  const { columnIndex, rowIndex } = first.arrival;
-  return hex.columnIndex === columnIndex && hex.rowIndex === rowIndex;
 }
 
 function isDue(record: DelveRecord, dayId: number): boolean {

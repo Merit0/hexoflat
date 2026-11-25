@@ -405,7 +405,6 @@ function applyCrossExit(
 
   const plan = planBoardCrossing(state.map, hero.coordinates, from, {
     combatActive: ctx.worldMap.combatActive,
-    isLocationSealed: (locationKey) => ctx.worldMap.isLocationRespawning(locationKey),
   });
   if (!plan.ok) return { type: 'BOARD_EXIT_REJECTED', payload: { heroId, reason: plan.reason } };
 

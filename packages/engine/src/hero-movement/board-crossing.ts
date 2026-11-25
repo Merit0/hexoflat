@@ -6,7 +6,7 @@ import { findFreeHexNearExit } from '../map/free-hex-finder';
 import type { LocationKey } from '../registry/location-key';
 import { coordinateKey } from '../utils/hex-utils';
 
-export type BoardCrossingRejection = 'NOT_ON_EXIT' | 'NO_NEIGHBOUR' | 'SEALED' | 'IN_COMBAT';
+export type BoardCrossingRejection = 'NOT_ON_EXIT' | 'NO_NEIGHBOUR' | 'IN_COMBAT';
 
 export interface BoardCrossing {
   from: LocationKey;
@@ -18,7 +18,6 @@ export interface BoardCrossing {
 
 export interface BoardCrossingRules {
   combatActive: boolean;
-  isLocationSealed: (locationKey: LocationKey) => boolean;
 }
 
 export function planBoardCrossing(
@@ -35,7 +34,6 @@ export function planBoardCrossing(
 
   const to = atlasNeighbour(from, exitSide);
   if (!to) return { ok: false, reason: 'NO_NEIGHBOUR' };
-  if (rules.isLocationSealed(to)) return { ok: false, reason: 'SEALED' };
 
   return {
     ok: true,

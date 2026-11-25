@@ -1,0 +1,54 @@
+import { expect, test } from '@fixtures';
+import { DelveFeature } from '@features/world/delve.feature';
+
+test.describe('delves behind the cave entrances', { tag: ['@board'] }, () => {
+  test.beforeEach(async () => {
+    test.setTimeout(120_000);
+    await new DelveFeature().standInSilesia();
+  });
+
+  test('an entrance shows its state and asks before a hero with little Will enters', async () => {
+    const delve = new DelveFeature();
+    await delve.verifyEntranceCard('caveEntrance', {
+      recommended: /^(Recommended: 80 Will|Рекомендовано: 80 Волі)$/,
+      state: /Free to enter|Вільно/,
+    });
+    await delve.cancelEntry(
+      'caveEntrance',
+      /You have \d+ Will\. Recommended 80\. Enter\?|У тебе \d+ Волі\. Рекомендовано 80\. Увійти\?/,
+    );
+  });
+
+  test('REQ-DELVE-004 leaving frees the entrance and the next entry opens a new cave', async () => {
+    const delve = new DelveFeature();
+    const first = await delve.enter('caveEntrance');
+    await delve.verifyEntranceState('caveEntrance', 'OPEN');
+    await delve.leaveThroughTheEntrance('caveEntrance');
+    await delve.verifyEntranceState('caveEntrance', 'FREE');
+    const second = await delve.enter('caveEntrance');
+    expect(second.mapId).not.toBe(first.mapId);
+  });
+
+  test('REQ-DELVE-003 two entrances hold two independent delves', async () => {
+    const delve = new DelveFeature();
+    const north = await delve.enter('caveEntrance');
+    await delve.goBackToSilesiaLeavingTheDelveOpen();
+    const west = await delve.enter('caveEntranceWest');
+    expect(west.mapId).not.toBe(north.mapId);
+    await delve.verifyEntranceState('caveEntrance', 'OPEN');
+    await delve.verifyEntranceState('caveEntranceWest', 'OPEN');
+    await delve.leaveThroughTheEntrance('caveEntranceWest');
+    await delve.verifyEntranceState('caveEntranceWest', 'FREE');
+    await delve.verifyEntranceState('caveEntrance', 'OPEN');
+    expect((await delve.enter('caveEntrance')).mapId).toBe(north.mapId);
+  });
+
+  test('REQ-DELVE-008 a reload inside a cave keeps the cave and the hex', async () => {
+    const delve = new DelveFeature();
+    await delve.enter('caveEntrance');
+    const visit = await delve.stepInside();
+    await delve.reload();
+    await delve.verifyStandsIn(visit);
+    await delve.verifyEntranceState('caveEntrance', 'OPEN');
+  });
+});

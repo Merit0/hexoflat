@@ -2,8 +2,6 @@ import { Container, Graphics, Sprite, Text, Texture, type FederatedPointerEvent 
 import type { IHexTile } from '@hexoflat/engine/map/models/hex-tile-model';
 import { calcHexPixelPosition, coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
-import { objectActionDestination } from '@hexoflat/engine/map/object-transition';
-import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { applyCoverFit, createHexHitArea, createHexMask, drawHexMask } from '@/render/hex-geometry';
 import { getTexture, onTextureReady } from '@/render/texture-cache';
@@ -12,11 +10,9 @@ import { terrainLook } from '@/render/terrain-look';
 import { hiddenTileLook, type FogLook } from '@/render/fog-look';
 import { getObjectLightName, LIGHT_NAME_FRAME_URLS } from '@/render/light';
 import { tokenLightUrl, tokenSpriteUrl } from '@/render/token-look';
-import type { useWorldMapStore } from '@/stores/world-map-store';
 
 const DEFAULT_BG_URL = '/hex-assets/placement-hex.png';
 export const EMPTY_CHEST_ALPHA = 0.45;
-type WorldStore = ReturnType<typeof useWorldMapStore>;
 
 export interface TileAnchor {
   centerX: number;
@@ -33,7 +29,6 @@ export interface TilePointer {
 export interface TilesLayerDeps {
   worldContainer: Container;
   getTileSize(): { w: number; h: number };
-  worldStore: WorldStore;
   onTileHover: (tile: IHexTile, point: TilePointer) => void;
   onTileMove?: (tile: IHexTile, point: TilePointer) => void;
   onTileLeave?: (tile: IHexTile) => void;
@@ -70,29 +65,14 @@ export interface TilesLayer {
    * covers *mutated* tiles, not additions/removals.
    */
   syncTiles(tiles: IHexTile[], dirtyKeys?: Set<string>): void;
-  syncLockChips(tiles: IHexTile[], nowTick: number): void;
+  syncLockChips(tiles: IHexTile[]): void;
   destroy(): void;
 }
 
-function constructionLockLabel(
-  tile: IHexTile,
-  nowTick: number,
-  worldStore: WorldStore,
-): string | null {
+function constructionLockLabel(tile: IHexTile): string | null {
   const hexobject = tile.hexobject;
   if (!tile.isRevealed || !hexobject) return null;
   if (hexobject.groupType !== EHexobjectGroup.CONSTRUCTION) return null;
-
-  const enterCfg = objectActionDestination(hexobject, EHexActionType.ENTER);
-  if (enterCfg?.type === 'WORLD') {
-    const remainingMs = worldStore.getLocationRespawnRemainingMs(enterCfg.locationKey);
-    if (remainingMs > 0) {
-      const totalSeconds = Math.ceil(remainingMs / 1000);
-      const minutes = Math.floor(totalSeconds / 60);
-      const seconds = totalSeconds % 60;
-      return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
-    }
-  }
 
   if (!hexobject.isInteractable && hexobject.construction.isLocked) {
     return 'locked';
@@ -283,12 +263,12 @@ export function createTilesLayer(deps: TilesLayerDeps): TilesLayer {
     }
   }
 
-  function syncLockChips(tiles: IHexTile[], nowTick: number) {
+  function syncLockChips(tiles: IHexTile[]) {
     for (const tile of tiles) {
       const node = nodes.get(coordinateKey(tile.coordinates));
       if (!node) continue;
 
-      const label = constructionLockLabel(tile, nowTick, deps.worldStore);
+      const label = constructionLockLabel(tile);
       const { w, h } = deps.getTileSize();
 
       if (!label) {

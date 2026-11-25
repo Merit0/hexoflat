@@ -22,7 +22,7 @@ import { sellPriceOf } from '@hexoflat/engine/trade/price-of';
 import { walletCoins } from '@hexoflat/engine/trade/trader-view';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { heroAggregates, itemLedger } from '../db/schema';
-import { createTestKit, envelope, type TestKit } from './player-test-kit';
+import { createTestKit, envelope, type TestKit, withoutDelveEntrances } from './player-test-kit';
 
 type Player = { userId: string; heroId: string };
 
@@ -65,7 +65,7 @@ describe.skipIf(!inject('dbAvailable'))('DA5c: unique buy-back (real Postgres)',
     return {
       inventory: aggregates.inventory!.state as InventoryState,
       inventoryRevision: aggregates.inventory!.revision,
-      progress: aggregates.progress!.state as ProgressState,
+      progress: withoutDelveEntrances(aggregates.progress!.state as ProgressState),
       progressRevision: aggregates.progress!.revision,
     };
   };

@@ -2,7 +2,11 @@ import { nextTick } from 'vue';
 import { LOCATION_KEYS, type LocationKey } from '@hexoflat/engine/registry/location-key';
 import { apiClient } from '@/api/client';
 import { inventorySession } from '@/services/inventory/inventory-session';
-import { applyProgress, settleInventorySync } from '@/services/inventory/inventory-sync';
+import {
+  applyProgress,
+  reloadWorldDocument,
+  settleInventorySync,
+} from '@/services/inventory/inventory-sync';
 import { replaceLocationRoute } from '@/services/world/location-navigator';
 import { readCachedWorld } from '@/services/world/served-world';
 import { useWorldMapStore } from '@/stores/world-map-store';
@@ -24,6 +28,7 @@ export async function relocateHero(raw: string): Promise<void> {
     { headers: { 'X-Player-Session': inventorySession.sessionToken ?? '' } },
   );
   applyProgress(answer.aggregates.progress);
+  await reloadWorldDocument(locationKey);
   await replaceLocationRoute(locationKey);
   await nextTick();
   const worldStore = useWorldMapStore();

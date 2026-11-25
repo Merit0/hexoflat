@@ -6,6 +6,7 @@ import { findPortalSpot, placeReturnPortal } from '../portal/portal-placement';
 import type { PortalLink } from '../portal/portal-state';
 import { revealAroundHero, revealEntryTile } from '../map/fog-service';
 import { findFreeHexNear } from '../map/free-hex-finder';
+import { isSurfaceLocation } from '../content/delves';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { LocationKey } from '../registry/location-key';
 import { createRecordingPorts } from './server-ports';
@@ -86,7 +87,8 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
   };
   const destination =
     (to === 'camping' ? run.loadStored('camping') : toMapId ? run.loadById(toMapId) : null) ??
-    run.create(to);
+    (isSurfaceLocation(to) ? run.create(to) : null);
+  if (!destination) return { ok: false, code: 'NO_PORTAL', events: [], effects: [] };
   const closed = events.some((event) => event.type === 'PORTAL_CLOSED');
   const link: PortalLink | null = hero.portal ?? null;
   let anchor = arrivalNear;
@@ -121,7 +123,7 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
     ok: true,
     departed: world,
     destination,
-    replaced: null,
+    removed: [],
     touched,
     progress,
     inventory: run.inventory,

@@ -19,7 +19,6 @@ import type { SquadWorld } from '../squads/squad-actions';
 import { beginBattle, closeBattle, heroBattleCreature } from '../squads/squad-battle';
 import { heroModelOf, heroOf } from './world-commands';
 import { respawnWorld } from './respawn-world';
-import { isExhausted } from './exhaustion';
 import type { TravelArrival, TravelRun } from './travel-types';
 import { restoreHandTokens, syncHandsToInventory } from './battle-hands-sync';
 import { syncEquipmentWill } from '../knowledge/equipment-will';
@@ -222,17 +221,13 @@ function closeBattleWorld(session: Session): BattleWorldOutcome {
   session.steps.push({ events: outcome.events, battle: null });
   const done = finish(session, before, null);
   const defeated = (closed?.payload as { outcome?: string } | undefined)?.outcome === 'defeat';
-  if (!done.ok) return done;
-  if (!defeated && !isExhausted(session.world, session.progress)) return done;
-  const respawn = respawnWorld(
-    {
-      ...session.run,
-      world: session.world,
-      progress: session.progress,
-      inventory: session.inventory,
-    },
-    defeated ? 'DEATH' : 'EXHAUSTED',
-  );
+  if (!done.ok || !defeated) return done;
+  const respawn = respawnWorld({
+    ...session.run,
+    world: session.world,
+    progress: session.progress,
+    inventory: session.inventory,
+  });
   if (!respawn.ok) return { ok: false, code: respawn.code, events: respawn.events };
   return {
     ...done,

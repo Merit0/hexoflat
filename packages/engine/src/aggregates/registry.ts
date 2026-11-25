@@ -14,6 +14,8 @@ import { emptyListings } from '../trade/listing-state';
 import { emptyProgressState, progressStateSchema, type ProgressState } from './progress-state';
 import { tradersForClient } from '../trade/trader-view';
 import { expireUniqueBuyback } from '../trade/unique-buyback';
+import { projectDelves } from '../delves/delve-projection';
+import { upcastDelves } from '../delves/upcast-delves';
 import { projectQuestBoard } from '../quests/quest-board-projection';
 
 export interface AggregateServerState {
@@ -30,6 +32,7 @@ function projectProgress(state: ProgressState, server: AggregateServerState, now
   delete visible.delves;
   return {
     ...visible,
+    delveEntrances: projectDelves(state.delves, day.id),
     quests,
     uniqueBuyback: expireUniqueBuyback(state.uniqueBuyback, day.id).held,
     traders: tradersForClient(state, server.rngSeed),
@@ -65,7 +68,7 @@ const LEGACY_GRAVE_EXIT_REWARD = 'grave-exit-warning-acknowledged';
 
 const progressDefinition: IAggregateDefinition<ProgressState> = {
   kind: 'progress',
-  schemaVersion: 14,
+  schemaVersion: 15,
   schema: progressStateSchema,
   upcasters: {
     1: (old, { heroId }) => ({
@@ -74,7 +77,7 @@ const progressDefinition: IAggregateDefinition<ProgressState> = {
       presence: null,
       steps: 0,
     }),
-    2: (old) => ({ ...(old as object), sealedUntil: {}, portal: null }),
+    2: (old) => ({ ...(old as object), portal: null }),
     3: (old) => ({ ...(old as object), health: { current: 3, bonus: 0, debt: 0 } }),
     4: (old) => ({ ...(old as object), kills: 0 }),
     5: (old) => ({ ...(old as object), trips: 0, traders: {} }),
@@ -97,6 +100,11 @@ const progressDefinition: IAggregateDefinition<ProgressState> = {
       return rest;
     },
     13: (old) => ({ ...(old as object), uniqueBuyback: {} }),
+    14: (old) => {
+      const rest = { ...(old as Record<string, unknown>) };
+      delete rest.sealedUntil;
+      return upcastDelves(rest);
+    },
   },
   createInitial: ({ heroId }) => emptyProgressState(heroId),
   project: projectProgress,

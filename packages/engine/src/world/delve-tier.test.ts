@@ -74,23 +74,13 @@ describe('the tier of an entrance (REQ-DELVE-002)', () => {
   );
 
   it('REQ-DELVE-002 the tier and its drop context survive a save', () => {
-    const saved = serializeWorld(
-      createServerWorld('cave', 'cave-1', SEED, HERO, 'silesia-cave-south'),
-    );
-    const loaded = deserializeWorld(JSON.parse(JSON.stringify(saved)), NOW);
+    const { world, gate } = besideEntrance('silesia-cave-south');
+    const outcome = travelWorld(runOf(world).run, { kind: 'gate', coordinates: gate.coordinates });
+    if (!outcome.ok) throw new Error(outcome.code);
+    const saved = JSON.parse(JSON.stringify(serializeWorld(outcome.destination))) as unknown;
+    const loaded = deserializeWorld(saved, NOW);
     expect(paramsOf(loaded)).toEqual({ tier: 3 });
     expect(worldDropContext(loaded).mapTier).toBe(3);
-  });
-
-  it('REQ-DELVE-002 a cave built before an entrance is chosen takes the shared profile of tier 1', () => {
-    const cave = createServerWorld('cave', 'cave-1', SEED, HERO);
-    expect(paramsOf(cave)).toEqual({ tier: 1 });
-    expect(worldDropContext(cave).mapTier).toBe(1);
-  });
-
-  it('REQ-DELVE-002 a location that is no delve gets no params', () => {
-    const world = createServerWorld('silesia', 'silesia-1', SEED, HERO, 'silesia-cave-south');
-    expect(world.descriptor?.kind).toBe('STATIC');
   });
 
   it('the cave board does not depend on the tier yet: same seed, same map', () => {
@@ -110,11 +100,16 @@ describe('the profile on the entrance object', () => {
     expect(ids.sort()).toEqual(DELVE_PROFILES.map(({ id }) => id).sort());
   });
 
-  it('an entrance of an older save without a profile still opens the cave with the shared profile', () => {
+  it('an entrance without a profile leads nowhere: nothing is charged and no cave is built', () => {
     const { world, gate } = besideEntrance('silesia-cave-south');
     gate.hexobject = HexObjectFactory.create('cave-entrance', gate.coordinates);
-    const outcome = travelWorld(runOf(world).run, { kind: 'gate', coordinates: gate.coordinates });
-    if (!outcome.ok) throw new Error(outcome.code);
-    expect(paramsOf(outcome.destination)).toEqual({ tier: 1 });
+    const { run, create } = runOf(world);
+    const before = structuredClone(run.progress);
+    expect(travelWorld(run, { kind: 'gate', coordinates: gate.coordinates })).toMatchObject({
+      ok: false,
+      code: 'NOT_A_DELVE',
+    });
+    expect(run.progress).toEqual(before);
+    expect(create).not.toHaveBeenCalled();
   });
 });

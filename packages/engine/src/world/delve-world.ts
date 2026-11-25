@@ -1,21 +1,20 @@
 import type { ProgressState } from '../aggregates/progress-state';
 import { BOARD_MODELS } from '../content/boards/models';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
-import { delveProfileOf } from '../content/delves';
+import { DELVE_LOCATION, delveProfileOf } from '../content/delves';
 import {
   closeDelve,
   currentLevelOf,
   delveLevelSeed,
   openDelveAt,
+  releasedLevels,
   type DelveCloseReason,
   type DelveRecord,
+  type DelvesState,
 } from '../delves/delve-record';
 import type { DomainEvent } from '../commands/types';
 import { gameDayAt } from '../game-day/game-day';
-import type { LocationKey } from '../registry/location-key';
 import { buildServerWorld, type ServerWorld } from './server-world';
-
-export const DELVE_LOCATION: LocationKey = 'cave';
 
 export function createDelveWorld(record: DelveRecord, heroId: string): ServerWorld {
   const profile = delveProfileOf(record.profileId);
@@ -43,4 +42,17 @@ export function closeDelveAt(
   const closed = closeDelve(delves, record, { heroId, dayId, reason });
   progress.delves = closed.delves;
   return closed.events;
+}
+
+export function removedWorlds(
+  departed: ServerWorld,
+  delves: DelvesState | undefined,
+  events: readonly DomainEvent[],
+): string[] {
+  const released = releasedLevels(events);
+  const ownerless =
+    departed.locationKey === DELVE_LOCATION &&
+    !openDelveAt(delves, departed.mapId) &&
+    !released.includes(departed.mapId);
+  return ownerless ? [...released, departed.mapId] : released;
 }

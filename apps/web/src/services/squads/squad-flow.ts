@@ -1,3 +1,4 @@
+import { announceDelveClosed } from '@/services/delves/delve-messages';
 import { watch } from 'vue';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
@@ -90,6 +91,7 @@ async function settleClosed(reply: BattleReply): Promise<void> {
   closeHeroOverlays();
   if (outcome === 'defeat' && result?.travel) {
     await world.respawnHeroAtCamping(result);
+    announceDelveClosed(result.events);
     return;
   }
   if (result) world.applyWorldResult(result);

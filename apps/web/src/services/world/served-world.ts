@@ -1,4 +1,5 @@
 import { CONTENT_VERSION } from '@hexoflat/engine';
+import { DELVE_LOCATION } from '@hexoflat/engine/content/delves/index';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { BoardDescriptor } from '@hexoflat/engine/boards/board-descriptors';
@@ -248,10 +249,9 @@ export async function travelOnServer(
 export function installTravelledWorlds(result: WorldCommandResult): LocationKey | null {
   if (!result.ok) return null;
   const { travel } = result;
-  const entries = [travel, travel?.refreshed, ...(result.touched ?? [])];
-  for (const entry of entries) {
-    if (!entry) continue;
-    cacheServerWorld(entry.locationKey, JSON.stringify(entry.world));
+  if (travel) forgetServerWorld(DELVE_LOCATION);
+  for (const entry of [travel, ...(result.touched ?? [])]) {
+    if (entry) cacheServerWorld(entry.locationKey, JSON.stringify(entry.world));
   }
   return travel ? (travel.locationKey as LocationKey) : null;
 }

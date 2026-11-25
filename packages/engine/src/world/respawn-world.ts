@@ -1,19 +1,19 @@
 import { heroFogRadius } from '../map/hero-fog';
 import { revealAroundHero, revealEntryTile } from '../map/fog-service';
-import type { DelveCloseReason } from '../delves/delve-record';
+import type { ProgressState } from '../aggregates/progress-state';
+import type { DomainEvent } from '../commands/types';
+import { freeDelve, openDelveAt, releasedLevels } from '../delves/delve-record';
 import { closePortalIfOpen } from '../portal/apply-portal';
 import type { ServerWorld } from './server-world';
 import { removeClosedPortals } from './world-leave';
 import { heroOf } from './world-commands';
-import { closeDelveAt } from './delve-world';
+import { closeDelveAt, removedWorlds } from './delve-world';
 import type { TravelOutcome, TravelRun } from './travel-types';
 
-const RESPAWN_LOCATION = 'camping';
+export const RESPAWN_LOCATION = 'camping';
 const RESPAWN_HEARTS = 1;
 
-export type RespawnReason = Extract<DelveCloseReason, 'DEATH' | 'EXHAUSTED'>;
-
-export function respawnWorld(run: TravelRun, reason: RespawnReason = 'DEATH'): TravelOutcome {
+export function respawnWorld(run: TravelRun): TravelOutcome {
   const { world: departed } = run;
   const progress = structuredClone(run.progress);
   const hero = heroOf({ ...run, progress });
@@ -38,7 +38,7 @@ export function respawnWorld(run: TravelRun, reason: RespawnReason = 'DEATH'): T
   revealAroundHero(destination.map, destination.heroCoordinates, heroFogRadius(run.inventory));
   revealEntryTile(destination.map);
 
-  if (reason === 'DEATH') progress.health.current = RESPAWN_HEARTS;
+  progress.health.current = RESPAWN_HEARTS;
   progress.presence = {
     locationKey: RESPAWN_LOCATION,
     mapId: destination.mapId,
@@ -46,7 +46,7 @@ export function respawnWorld(run: TravelRun, reason: RespawnReason = 'DEATH'): T
   };
   const events = [
     ...closure,
-    ...closeDelveAt(progress, departed.mapId, run.now, reason),
+    ...closeDelveAt(progress, departed.mapId, run.now, 'DEATH'),
     {
       type: 'HERO_RESPAWNED',
       payload: { heroId: run.heroId, from: departed.locationKey, to: RESPAWN_LOCATION },
@@ -56,11 +56,35 @@ export function respawnWorld(run: TravelRun, reason: RespawnReason = 'DEATH'): T
     ok: true,
     departed,
     destination,
-    replaced: null,
+    removed: removedWorlds(departed, progress.delves, events),
     touched,
     progress,
     inventory: run.inventory,
     events,
     effects: [],
+  };
+}
+
+export function leaveLostLevel(
+  progress: ProgressState,
+  camp: ServerWorld,
+): { progress: ProgressState; events: DomainEvent[]; removed: string[] } {
+  const lost = progress.presence?.mapId ?? '';
+  const record = openDelveAt(progress.delves, lost);
+  const { heroId } = progress.knowledge;
+  const freed =
+    progress.delves && record
+      ? freeDelve(progress.delves, record, { heroId, reason: 'LEVEL_LOST' })
+      : { delves: progress.delves, events: [] };
+  const coordinates = { ...(camp.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 }) };
+  return {
+    progress: {
+      ...progress,
+      ...(freed.delves ? { delves: freed.delves } : {}),
+      portal: progress.portal?.originMapId === lost ? null : progress.portal,
+      presence: { locationKey: RESPAWN_LOCATION, mapId: camp.mapId, coordinates },
+    },
+    events: freed.events,
+    removed: releasedLevels(freed.events),
   };
 }

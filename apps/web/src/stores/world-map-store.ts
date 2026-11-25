@@ -42,10 +42,6 @@ import {
 } from '@hexoflat/engine/map/fog-service';
 import { hydrateSpawners } from '@/services/world/hydrate-spawners';
 import { findEntryHex } from '@/services/world/hero-placement';
-import {
-  getLocationRespawnRemainingMs as getRespawnRemainingMs,
-  isLocationRespawning as isRespawning,
-} from '@/services/world/respawn-schedule';
 import { useBattleStore } from '@/stores/battle-store';
 import { initialLocationKey, MAP_ORIGIN, servedEngagement } from '@/stores/world-map-store-helpers';
 
@@ -91,7 +87,7 @@ export const useWorldMapStore = defineStore('world-map-store', {
     /**
      * Builds the port context @hexoflat/engine's applyCommand needs. The
      * `worldMap` port reads whether a battle is open from battle-store;
-     * navigation (isLocationRespawning/goToLocation) stays here — tracked
+     * navigation (goToLocation) stays here — tracked
      * follow-up debt per docs/MIGRATION-PLAN.md Phase 2 (staged scope) to
      * move this off Pinia stores entirely.
      */
@@ -101,9 +97,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
         get combatActive() {
           return battleStore.inBattle;
         },
-        isLocationRespawning: (locationKey) => this.isLocationRespawning(locationKey),
-        getLocationRespawnRemainingMs: (locationKey) =>
-          this.getLocationRespawnRemainingMs(locationKey),
         goToLocation: (locationKey) => this.goToLocation(locationKey),
       };
 
@@ -184,14 +177,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
       );
     },
 
-    getLocationRespawnRemainingMs(locationKey: LocationKey) {
-      return getRespawnRemainingMs(locationKey);
-    },
-
-    isLocationRespawning(locationKey: LocationKey) {
-      return isRespawning(locationKey);
-    },
-
     hasGraveMarker() {
       if (!this.map) return false;
       const map = this.map as HexMapModel;
@@ -222,15 +207,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
     },
 
     goToLocation(locationKey: LocationKey) {
-      if (locationKey !== this.currentLocationKey && this.isLocationRespawning(locationKey)) {
-        useGameEventsStore().push(
-          'World',
-          `${MapRegistry.get(locationKey).title} is sealed for now.`,
-          'INFO',
-        );
-        return;
-      }
-
       this.loadLocationMap(locationKey);
     },
 

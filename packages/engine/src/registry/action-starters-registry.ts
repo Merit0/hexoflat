@@ -323,13 +323,6 @@ export const ACTION_STARTERS: Record<EHexActionType, ActionStarter> = {
     const destination = meta?.subtitle ?? key;
 
     if (target.type === 'WORLD') {
-      if (worldStore.isLocationRespawning(target.locationKey)) {
-        const remainingSeconds = Math.ceil(
-          worldStore.getLocationRespawnRemainingMs(target.locationKey) / 1000,
-        );
-        return { ok: false, message: `Opens in ${remainingSeconds}s` };
-      }
-
       gameEventsStore.push(heroName, `navigated to ${destination}!`, 'NAVIGATION');
 
       worldStore.goToLocation(target.locationKey);

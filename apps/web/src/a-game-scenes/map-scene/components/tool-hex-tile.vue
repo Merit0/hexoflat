@@ -64,6 +64,8 @@ import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstract
 import { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
 import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
 import { applySquadEvents } from '@/services/squads/squad-flow';
+import { confirmDelveEntry } from '@/composables/use-delve-entry';
+import { announceDelveClosed, delveRefusalText } from '@/services/delves/delve-messages';
 import { lootRefusalText } from '@/services/loot/loot-rejection';
 import { asSquad } from '@hexoflat/engine/squads/squad-state';
 import { objectActionDestination } from '@hexoflat/engine/map/object-transition';
@@ -143,13 +145,7 @@ function actionsForTool(tool: THeroToolKey, tile: HexTileModel | null): Resolved
   if (!tile?.hexobject) return [];
 
   if (tile.hexobject.groupType === EHexobjectGroup.CONSTRUCTION) {
-    const enterCfg = objectActionDestination(tile.hexobject, EHexActionType.ENTER);
-    if (
-      !tile.hexobject.isInteractable ||
-      (enterCfg?.type === 'WORLD' && worldMapStore.isLocationRespawning(enterCfg.locationKey))
-    ) {
-      return [];
-    }
+    if (!tile.hexobject.isInteractable) return [];
   }
 
   return resolveActions(tool, tile.hexobject);
@@ -417,15 +413,22 @@ async function executeAction() {
     return;
   }
 
+  if (!(await confirmDelveEntry(tile, actionType))) return;
+
   const onSquad = !!asSquad(tile.hexobject);
   const res = await worldMapStore.executeHexAction(tile, actionType, activeToolKey.value);
   const squadRejection = onSquad ? applySquadEvents(res.events) : null;
-  const lootRejection = lootRefusalText(res.events, t);
+  const refusal =
+    squadRejection ??
+    delveRefusalText(res.events, t) ??
+    lootRefusalText(res.events, t) ??
+    res.message;
 
-  if (!res.ok && (squadRejection ?? lootRejection ?? res.message)) {
+  if (!res.ok && refusal) {
     flashDenied();
-    heroToolStore.setActionMessage(squadRejection ?? lootRejection ?? res.message ?? '');
+    heroToolStore.setActionMessage(refusal);
   }
+  announceDelveClosed(res.events);
 }
 </script>
 

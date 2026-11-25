@@ -3,7 +3,6 @@ import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { SILESIA_BOARD } from '../content/boards/static/silesia';
 import { DELVE_PROFILES } from '../content/delves';
 import { walledForBoardWalk } from '../content/squad-keys';
-import { findEntryHex } from '../world/hero-placement';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import { buildStaticBoard } from './build-static-board';
 import { isTerrainPassable } from './terrain';
@@ -71,10 +70,5 @@ describe('silesia cave entrances', () => {
     for (const hex of getHexNeighbors(gate.coordinates)) {
       expect(open.has(coordinateKey(hex)), coordinateKey(hex)).toBe(true);
     }
-  });
-
-  it('a hero who leaves the shared cave still comes back beside the first entrance', () => {
-    const arrival = findEntryHex(map, 'silesia', () => 0, 'cave')!;
-    expect(hexDistance(arrival, at('silesia-cave-north').coordinates)).toBe(1);
   });
 });

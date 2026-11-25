@@ -4,6 +4,7 @@ import {
   ConflictException,
   Controller,
   ForbiddenException,
+  NotFoundException,
   Get,
   Headers,
   Inject,
@@ -170,7 +171,9 @@ export class PlayerController {
       .strict()
       .safeParse(body);
     if (!parsed.success) throw new BadRequestException({ code: 'INVALID_COMMAND' });
-    return this.world.ensure(request.user.sub, hero.id, parsed.data.locationKey);
+    const world = await this.world.ensure(request.user.sub, hero.id, parsed.data.locationKey);
+    if (!world) throw new NotFoundException({ code: 'NO_WORLD' });
+    return world;
   }
 
   @Get('snapshot')

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
+import { leadsToDelve } from '../content/delves/validate-delves';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { emptyInventoryState } from '../inventory/inventory-state';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
@@ -44,7 +45,11 @@ function placeBeside(world: ServerWorld, key: THexobjectKey) {
     (t) =>
       t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
   )!;
-  tile.hexobject = HexObjectFactory.create(key, spot);
+  tile.hexobject = HexObjectFactory.create(
+    key,
+    spot,
+    leadsToDelve(key) ? { delveProfileId: 'silesia-cave-north' } : undefined,
+  );
   tile.isRevealed = true;
   return spot;
 }
@@ -69,7 +74,7 @@ describe('a crossing of the board edge on the server', () => {
       coordinates: outcome.destination.heroCoordinates,
     });
     expect(outcome.destination.map.tiles.some((t) => t.isRevealed)).toBe(true);
-    expect(outcome.replaced).toBeNull();
+    expect(outcome.removed).toEqual([]);
     expect(outcome.progress.trips).toBe(0);
     expect(outcome.events.map((e) => e.type)).toContain('WORLD_TRAVELLED');
   });
@@ -195,7 +200,7 @@ describe('a gate on the server', () => {
     expect(outcome.progress.knowledge.current).toBe(48);
     expect(outcome.destination.mapId).not.toBe('cave-1');
     expect(outcome.destination.locationKey).toBe('cave');
-    expect(outcome.replaced).toBeNull();
+    expect(outcome.removed).toEqual([]);
   });
 
   it('counts a trip each time the hero enters the cave, and never when he leaves it', () => {
@@ -243,7 +248,7 @@ describe('a gate on the server', () => {
     if (!outcome.ok) throw new Error(outcome.code);
     expect(outcome.progress.knowledge.current).toBe(50);
     expect(outcome.destination.locationKey).toBe('silesia');
-    expect(outcome.replaced).toBeNull();
+    expect(outcome.removed).toEqual(['cave-1']);
   });
 });
 

@@ -31,8 +31,6 @@ export function createServerActionContext(): HexEngineActionContext {
     },
     worldMap: {
       combatActive: false,
-      isLocationRespawning: () => false,
-      getLocationRespawnRemainingMs: () => 0,
       goToLocation: () => {},
     },
   };

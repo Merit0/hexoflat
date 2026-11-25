@@ -42,15 +42,6 @@ describe('useWorldMapStore: leaving a location', () => {
     expect(hero.heroCoordinates).toEqual({ columnIndex: 1, rowIndex: 1 });
     expect(stopSpy).toHaveBeenCalled();
   });
-
-  it('reads the seal of a location from the server progress', () => {
-    const worldStore = useWorldMapStore();
-    inventorySession.sealedUntil = { cave: Date.now() + 60_000 };
-
-    expect(worldStore.isLocationRespawning('cave')).toBe(true);
-    expect(worldStore.isLocationRespawning('camping')).toBe(false);
-    expect(worldStore.getLocationRespawnRemainingMs('cave')).toBeGreaterThan(0);
-  });
 });
 
 describe('useWorldMapStore', () => {

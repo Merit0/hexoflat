@@ -44,6 +44,7 @@ export type DelveOutcome =
       delves: DelvesState;
       events: DomainEvent[];
       entered: { record: DelveRecord; fresh: boolean } | null;
+      left: string | null;
     }
   | { ok: false; code: string; events: DomainEvent[] };
 
@@ -71,7 +72,7 @@ function enter(
   if (status === 'CLOSED')
     return refuse(heroId, 'DELVE_CLOSED', { entranceId, closedUntilDay: known.closedUntilDay });
   if (status === 'OPEN' && ctx.holdsLevel(currentLevelOf(known).mapId))
-    return { ok: true, delves, events: [], entered: { record: known, fresh: false } };
+    return { ok: true, delves, events: [], entered: { record: known, fresh: false }, left: null };
   const freed = known
     ? freeDelve(delves, known, {
         heroId,
@@ -84,6 +85,7 @@ function enter(
     delves: opened.delves,
     events: [...freed.events, ...opened.events],
     entered: { record: opened.record, fresh: true },
+    left: null,
   };
 }
 
@@ -92,7 +94,12 @@ function leave(delves: DelvesState, heroId: string, ctx: DelveContext): DelveOut
   if (!record) return refuse(heroId, 'NOT_IN_DELVE');
   if (record.levels.find(({ mapId }) => mapId === ctx.mapId)?.index !== 0)
     return refuse(heroId, 'NOT_AT_ENTRANCE', { entranceId: record.entranceId });
-  return { ok: true, ...leaveDelve(delves, record, { heroId, dayId: ctx.dayId }), entered: null };
+  return {
+    ok: true,
+    ...leaveDelve(delves, record, { heroId, dayId: ctx.dayId }),
+    entered: null,
+    left: record.entranceId,
+  };
 }
 
 export function executeDelveCommand(

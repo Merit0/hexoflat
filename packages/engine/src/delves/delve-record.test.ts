@@ -25,7 +25,7 @@ import { HERO, NORTH, PROFILE, SECRET, WEST, enter, types } from './delve-test-s
 describe('REQ-DELVE-005 the cooldown', () => {
   function closedOnDay(dayId: number) {
     const { delves } = enter(undefined);
-    return closeDelve(delves, delves.records[NORTH], { heroId: HERO, dayId, reason: 'EXHAUSTED' })
+    return closeDelve(delves, delves.records[NORTH], { heroId: HERO, dayId, reason: 'DEATH' })
       .delves;
   }
 

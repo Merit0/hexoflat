@@ -4,12 +4,13 @@ import { SILESIA_BOARD } from '../boards/static/silesia';
 import type { StaticBoardDrawing } from '../boards/schemas';
 import { validateContent } from '../validate-content';
 import {
+  DELVE_LOCATION,
   DELVE_PROFILES,
   DelveProfileSchema,
-  delveProfileForBoard,
   delveProfileOf,
+  isSurfaceLocation,
   MAX_DELVE_WILL,
-  type DelveProfile,
+  SURFACE_LOCATION_KEYS,
 } from '.';
 import {
   delveContentFailures,
@@ -36,16 +37,20 @@ describe('delve profiles (REQ-DELVE-001)', () => {
   });
 
   it.each([
-    ['silesia-cave-north', 1, 100, [100, 160]],
-    ['silesia-cave-west', 2, 200, [200, 300]],
-    ['silesia-cave-south', 3, 300, [300, 450]],
-  ])('REQ-DELVE-001 %s is tier %i with the decided Will numbers', (id, tier, capacity, target) => {
-    const profile = delveProfileOf(id);
-    expect(profile.tier).toBe(tier);
-    expect(profile.recommendedCapacity).toBe(capacity);
-    expect(profile.willTarget).toEqual(target);
-    expect(profile.boss.squad).toBe('bone-court');
-  });
+    ['silesia-cave-north', 1, 80, [50, 90], [0, 1]],
+    ['silesia-cave-west', 2, 150, [100, 180], [1, 2]],
+    ['silesia-cave-south', 3, 250, [180, 300], [2, 3]],
+  ])(
+    'REQ-DELVE-001 %s is tier %i with the decided numbers',
+    (id, tier, capacity, target, caves) => {
+      const profile = delveProfileOf(id);
+      expect(profile.tier).toBe(tier);
+      expect(profile.recommendedCapacity).toBe(capacity);
+      expect(profile.willTarget).toEqual(target);
+      expect(profile.caveLevels).toEqual(caves);
+      expect(profile.boss.squad).toBe('bone-court');
+    },
+  );
 
   it('REQ-DELVE-001 the NOWHERE dimension is rejected', () => {
     expect(delveProfileProblems(changed({ dimension: EDimension.NOWHERE }))).not.toEqual([]);
@@ -113,13 +118,9 @@ describe('delve profiles (REQ-DELVE-001)', () => {
     expect(delveProfileProblems(changed({ squads: ['ghost-army'] }))).not.toEqual([]);
   });
 
-  it('REQ-DELVE-001 reports a profile listed twice and a shared cave without its profile', () => {
+  it('REQ-DELVE-001 reports a profile listed twice', () => {
     expect(delveContentFailures([...DELVE_PROFILES, VALID], [])).toEqual([
       `[delve ${VALID.id}] listed twice`,
-    ]);
-    const others: DelveProfile[] = DELVE_PROFILES.filter(({ id }) => id !== VALID.id);
-    expect(delveContentFailures(others, [])).toEqual([
-      `[location cave] unknown delve profile "${VALID.id}"`,
     ]);
   });
 
@@ -139,9 +140,12 @@ describe('delve profiles (REQ-DELVE-001)', () => {
     expect(delveEntranceProblems(withLegend('V', entry))).toEqual([problem]);
   });
 
-  it('REQ-DELVE-001 an unknown profile id throws and a location outside delves has none', () => {
-    expect(() => delveProfileForBoard('cave', 'nope')).toThrow('unknown delve profile "nope"');
-    expect(delveProfileForBoard('silesia')).toBeNull();
-    expect(delveProfileForBoard('cave')?.id).toBe('silesia-cave-north');
+  it('REQ-DELVE-001 an unknown profile id throws', () => {
+    expect(() => delveProfileOf('nope')).toThrow('unknown delve profile "nope"');
+  });
+
+  it('REQ-DELVE-001 only the cave location holds delves', () => {
+    expect(SURFACE_LOCATION_KEYS).toEqual(['camping', 'silesia', 'silesia-north']);
+    expect(isSurfaceLocation(DELVE_LOCATION)).toBe(false);
   });
 });

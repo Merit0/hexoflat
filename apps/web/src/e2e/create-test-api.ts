@@ -33,6 +33,7 @@ import { inventoryTestApi } from './inventory-hooks';
 import { harvestTestApi } from './harvest-hooks';
 import { fogTestApi } from './fog-hooks';
 import { eventsTestApi } from './events-hooks';
+import { delveTestApi } from './delve-hooks';
 import { findTilesWithKeyIn, relocateHero } from './relocate-hooks';
 import { renderStats } from '@/render/render-stats';
 import type {
@@ -284,6 +285,7 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
 
     ...inventoryTestApi,
     ...fogTestApi,
+    ...delveTestApi,
     ...eventsTestApi,
     ...stashTestApi,
     ...shopTestApi,

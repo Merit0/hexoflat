@@ -120,7 +120,6 @@ export function useHexBoard(opts: UseHexBoardOptions) {
     tilesLayer = createTilesLayer({
       worldContainer: board.worldContainer,
       getTileSize,
-      worldStore,
       onTileHover: opts.onTileHover,
       onTileMove: opts.onTileMove,
       onTileLeave: opts.onTileLeave,
@@ -191,7 +190,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
           tilesLayer?.syncTiles(opts.tiles.value, hasFullySynced ? dirtyKeys : undefined);
           portalLayer?.sync(portalCoordinates(opts.tiles.value), opts.boardKey.value);
           hasFullySynced = true;
-          tilesLayer?.syncLockChips(opts.tiles.value, opts.healTickerNow.value);
+          tilesLayer?.syncLockChips(opts.tiles.value);
         },
         { immediate: true },
       ),
@@ -212,9 +211,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       }),
     );
 
-    stopWatchers.push(
-      watch(opts.healTickerNow, (now) => tilesLayer?.syncLockChips(opts.tiles.value, now)),
-    );
+    stopWatchers.push(watch(opts.healTickerNow, () => tilesLayer?.syncLockChips(opts.tiles.value)));
 
     stopWatchers.push(
       watch(opts.heroCoordinates, () => heroLayer?.syncHero(opts.heroCoordinates.value), {

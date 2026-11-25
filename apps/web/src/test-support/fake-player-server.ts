@@ -357,8 +357,8 @@ function fakeFinders(current: ServerWorld) {
       const held = storedWorlds.get(mapId) ?? null;
       return held === current ? null : held;
     },
-    create: (location: Parameters<typeof createServerWorld>[0], profileId?: string) =>
-      createServerWorld(location, crypto.randomUUID(), 'fake-seed', store!.heroId, profileId),
+    create: (location: Parameters<typeof createServerWorld>[0]) =>
+      createServerWorld(location, crypto.randomUUID(), 'fake-seed', store!.heroId),
   };
 }
 
@@ -382,11 +382,11 @@ function travelFake(
       aggregates: snapshot().aggregates,
     };
   }
-  const { departed, destination, replaced, touched } = outcome;
+  const { departed, destination, removed, touched } = outcome;
   for (const [mapId, held] of storedWorlds) {
     if (held.locationKey === departed.locationKey) storedWorlds.delete(mapId);
   }
-  storedWorlds.set((replaced ?? departed).mapId, replaced ?? departed);
+  if (!removed.includes(departed.mapId)) storedWorlds.set(departed.mapId, departed);
   storedWorlds.set(destination.mapId, destination);
   for (const other of touched) storedWorlds.set(other.mapId, other);
   world = destination;
@@ -400,17 +400,13 @@ function travelFake(
     effects: outcome.effects,
     result: 'applied' as const,
     hero: null,
-    touched: [...(replaced ? [] : [departed]), ...touched].map((other) => ({
-      locationKey: other.locationKey,
-      world: serializeWorld(other),
-    })),
-    travel: {
-      locationKey: destination.locationKey,
-      world: serializeWorld(destination),
-      refreshed: replaced
-        ? { locationKey: replaced.locationKey, world: serializeWorld(replaced) }
-        : null,
-    },
+    touched: [departed, ...touched]
+      .filter((other) => !removed.includes(other.mapId))
+      .map((other) => ({
+        locationKey: other.locationKey,
+        world: serializeWorld(other),
+      })),
+    travel: { locationKey: destination.locationKey, world: serializeWorld(destination) },
     aggregates: snapshot().aggregates,
   };
 }
@@ -435,28 +431,24 @@ function battleFake(
   }
   let nextWorld = outcome.world;
   const respawn = outcome.respawn;
-  let travel: { locationKey: string; world: unknown; refreshed: unknown } | undefined;
+  let travel: { locationKey: string; world: unknown } | undefined;
   let touched: { locationKey: string; world: unknown }[] = [];
   if (respawn) {
-    const { departed, destination, replaced } = respawn;
+    const { departed, destination, removed } = respawn;
     for (const [mapId, held] of storedWorlds) {
       if (held.locationKey === departed.locationKey) storedWorlds.delete(mapId);
     }
-    storedWorlds.set((replaced ?? departed).mapId, replaced ?? departed);
+    if (!removed.includes(departed.mapId)) storedWorlds.set(departed.mapId, departed);
     storedWorlds.set(destination.mapId, destination);
     for (const other of respawn.touched) storedWorlds.set(other.mapId, other);
     nextWorld = destination;
-    travel = {
-      locationKey: destination.locationKey,
-      world: serializeWorld(destination),
-      refreshed: replaced
-        ? { locationKey: replaced.locationKey, world: serializeWorld(replaced) }
-        : null,
-    };
-    touched = respawn.touched.map((other) => ({
-      locationKey: other.locationKey,
-      world: serializeWorld(other),
-    }));
+    travel = { locationKey: destination.locationKey, world: serializeWorld(destination) };
+    touched = [departed, ...respawn.touched]
+      .filter((other) => !removed.includes(other.mapId))
+      .map((other) => ({
+        locationKey: other.locationKey,
+        world: serializeWorld(other),
+      }));
   } else {
     storedWorlds.set(outcome.world.mapId, outcome.world);
   }

@@ -592,7 +592,6 @@ describe.skipIf(!dbAvailable)('player command pipeline (real Postgres)', () => {
     expect(progress.state).toMatchObject({
       claimedRewards: ['camp-first-chest'],
       steps: 0,
-      sealedUntil: {},
       portal: null,
       health: { current: 3, bonus: 0, debt: 0 },
       trips: 0,
@@ -608,7 +607,7 @@ describe.skipIf(!dbAvailable)('player command pipeline (real Postgres)', () => {
       .select()
       .from(heroAggregates)
       .where(and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'progress')));
-    expect(row.schemaVersion).toBe(14);
+    expect(row.schemaVersion).toBe(15);
   });
 
   it('takes a snapshot every 50 revisions', async () => {

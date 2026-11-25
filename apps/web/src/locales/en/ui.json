@@ -1148,5 +1148,27 @@
     "earth": "Earth",
     "underworld": "Underworld",
     "nowhere": "Nowhere"
+  },
+  "delve": {
+    "recommended": "Recommended: {n} Will",
+    "state": {
+      "FREE": "Free to enter",
+      "OPEN": "Delve in progress",
+      "CLOSED": "Closed until day {n}"
+    },
+    "reject": {
+      "DELVE_CLOSED": "Closed until day {n}",
+      "NOT_A_DELVE": "This entrance leads nowhere"
+    },
+    "closed": {
+      "DEATH": "Delve closed: the hero fell. It opens on day {n}",
+      "BOSS": "Delve closed: the boss is defeated. It opens on day {n}",
+      "FLEE": "Delve closed: the hero fled. It opens on day {n}"
+    },
+    "confirm": {
+      "question": "You have {will} Will. Recommended {n}. Enter?",
+      "enter": "Enter",
+      "cancel": "Cancel"
+    }
   }
 }

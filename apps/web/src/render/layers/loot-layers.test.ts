@@ -33,7 +33,6 @@ function tilesLayerOn(world: Container, extra: Partial<TilesLayerDeps> = {}) {
   return createTilesLayer({
     worldContainer: world,
     getTileSize: () => SIZE,
-    worldStore: {} as TilesLayerDeps['worldStore'],
     onTileHover: () => {},
     onTileClick: () => {},
     ...extra,
