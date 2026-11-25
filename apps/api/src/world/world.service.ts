@@ -377,7 +377,8 @@ export class WorldService {
     const finders = {
       loadStored: (key: LocationKey) => stored[key] ?? null,
       loadById: (mapId: string) => byMap.get(mapId) ?? null,
-      create: (key: LocationKey) => createServerWorld(key, randomUUID(), seed, heroId),
+      create: (key: LocationKey, entranceProfileId?: string) =>
+        createServerWorld(key, randomUUID(), seed, heroId, entranceProfileId),
     };
     if (command.type === 'WORLD_TRAVEL' || command.type === 'WORLD_PORTAL_ENTER') {
       const travelRun: TravelRun & PortalRun = { ...run, ...finders };

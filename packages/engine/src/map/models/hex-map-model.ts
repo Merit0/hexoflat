@@ -295,6 +295,9 @@ export default class HexMapModel implements IWorldMap {
         overrides.durabilityMax = saved.tool.durabilityMax;
     }
 
+    if (saved.groupType === EHexobjectGroup.CONSTRUCTION)
+      overrides.delveProfileId = saved.construction?.delveProfileId;
+
     const built = HexObjectFactory.create(saved.hexobjectKey, coord, overrides);
     restoreObjectIdentity(saved, built);
 

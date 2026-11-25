@@ -3,7 +3,7 @@
 **Гілка:** `dungeons-generator-implementation` (Олег уже створив). Жодна фаза не створює гілок і не робить `git commit`.
 **Одна фаза = один чат Claude Code** з промптом із §9.
 **Спирається на:** `docs/BOARD-GENERATOR-PLAN.md` (V0–V7), звіт розвідки R0 (25.11.2026), брейншторм (редакція 8).
-**Як покласти в репозиторій:** Олег зберігає цей файл як `docs/DUNGEON-GENERATOR-PLAN.md` перед фазою D0.
+**Як покласти в репозиторій:** Олег зберігає цей файл як `docs/architecture/DUNGEON-GENERATOR-PLAN.md` перед фазою D0.
 
 ---
 
@@ -20,26 +20,30 @@
 
 ## 1. Рішення Олега (24–25.11.2026)
 
-| #   | Рішення                                                                                                                                                                   |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| R1  | Похід має 3 рівні за замовчуванням: загадка входу, печера, печера з босом. Кількість рівнів випадкова: деякі походи після загадки одразу ведуть до боса.                  |
-| R2  | Перший рівень — завжди загадка або квест входу. Поки без ворогів. Квест входу може сам запустити бій.                                                                     |
-| R3  | Герой заходить лише з головної карти виміру. Вхід — об'єкт: двері, діра, дупло.                                                                                           |
-| R4  | Зараз один тип походу — печера. На `silesia` кілька входів, кожен зі своїми ворогами й босом.                                                                             |
-| R5  | Підземелля належать лише до Underworld. Earth = **Гайок / Grove**, Heaven = **Святилище / Sanctum** — це пізніше. Nowhere не має ні карт, ні походів.                     |
-| R6  | Рівень походу задає вхід. Вкладені рівні не ростуть або ростуть мало.                                                                                                     |
-| R7  | Жетони не рухаються. Жетон-вартовий має зону видимості: герой входить у зону → бій починається автоматично. Кілька активованих вартових зливаються в **один бій**.        |
-| R8  | Туман працює як на всіх картах: радіус відкриття, речі можуть його збільшувати. Не по регіонах.                                                                           |
-| R9  | Ключ і двері — так. Скриня може мати охорону: щоб її відкрити, герой мусить перемогти всіх охоронців. На рівні максимум одна скриня.                                      |
-| R10 | Вихід: назад через вхід, або через портал після боса. Сувій повернення працює завжди. Смерть → кемпінг.                                                                   |
-| R11 | Воля платна. Відпочинок — лише біля вогнища в кемпінгу.                                                                                                                   |
-| R12 | Вихід через вхід → похід видаляється. Телепорт поза боєм → похід лишається `OPEN`, і герой повертається в те саме місце. Телепорт у бою = **втеча** → похід закривається. |
-| R13 | Смерть, втеча й перемога над босом → `CLOSED` на 1 ігровий день. Потім вхід генерує новий похід.                                                                          |
-| R14 | Ігровий день = 500 витраченої Волі.                                                                                                                                       |
-| R15 | Ліміту відкритих походів немає. Кількість обмежує Воля.                                                                                                                   |
-| R16 | Перехід між рівнями — об'єкт `descent`. Він схожий на вхід у печеру, але має інший спрайт. Квест на переході трапляється рідко й залежить від сценарію.                   |
-| R17 | Генератор сам не ставить мобів чужого виміру. Творець може дозволити їх явно.                                                                                             |
-| R18 | Втрати при смерті не належать до генератора. Зараз інвентар і Воля лишаються.                                                                                             |
+| #   | Рішення                                                                                                                                                                                                                        |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| R1  | Похід має 3 рівні за замовчуванням: загадка входу, печера, печера з босом. Кількість рівнів випадкова: деякі походи після загадки одразу ведуть до боса.                                                                       |
+| R2  | Перший рівень — завжди загадка або квест входу. Поки без ворогів. Квест входу може сам запустити бій.                                                                                                                          |
+| R3  | Герой заходить лише з головної карти виміру. Вхід — об'єкт: двері, діра, дупло.                                                                                                                                                |
+| R4  | Зараз один тип походу — печера. На `silesia` кілька входів, кожен зі своїми ворогами й босом.                                                                                                                                  |
+| R5  | Підземелля належать лише до Underworld. Earth = **Гайок / Grove**, Heaven = **Святилище / Sanctum** — це пізніше. Nowhere не має ні карт, ні походів.                                                                          |
+| R6  | Рівень походу задає вхід. Вкладені рівні не ростуть або ростуть мало.                                                                                                                                                          |
+| R7  | Жетони не рухаються. Жетон-вартовий має зону видимості: герой входить у зону → бій починається автоматично. Кілька активованих вартових зливаються в **один бій**.                                                             |
+| R8  | Туман працює як на всіх картах: радіус відкриття, речі можуть його збільшувати. Не по регіонах.                                                                                                                                |
+| R9  | Ключ і двері — так. Скриня може мати охорону: щоб її відкрити, герой мусить перемогти всіх охоронців. На рівні максимум одна скриня.                                                                                           |
+| R10 | Вихід: назад через вхід, або через портал після боса. Сувій повернення працює завжди. Смерть → кемпінг.                                                                                                                        |
+| R11 | Воля платна. Відпочинок — лише біля вогнища в кемпінгу.                                                                                                                                                                        |
+| R12 | Вихід через вхід → похід видаляється. Телепорт поза боєм → похід лишається `OPEN`, і герой повертається в те саме місце. Телепорт у бою = **втеча** → похід закривається.                                                      |
+| R13 | Смерть, втеча й перемога над босом → `CLOSED` на 1 ігровий день. Потім вхід генерує новий похід.                                                                                                                               |
+| R14 | Ігровий день = 500 витраченої Волі.                                                                                                                                                                                            |
+| R15 | Ліміту відкритих походів немає. Кількість обмежує Воля.                                                                                                                                                                        |
+| R16 | Перехід між рівнями — об'єкт `descent`. Він схожий на вхід у печеру, але має інший спрайт. Квест на переході трапляється рідко й залежить від сценарію.                                                                        |
+| R17 | Генератор сам не ставить мобів чужого виміру. Творець може дозволити їх явно.                                                                                                                                                  |
+| R18 | Втрати при смерті не належать до генератора. Зараз інвентар і Воля лишаються.                                                                                                                                                  |
+| R19 | Бюджет Волі — міра складності, а не гарантія. Суть гри — прогрес: герой росте (Path, речі, квести), щоб проходити дорожчі підземелля. Похід може коштувати більше за запас героя; герой виходить сувоєм і повертається.        |
+| R20 | Максимальний запас Волі героя = 500 (поки що). Другий шлях прогресу — речі, що знижують вартість кроку й взаємодії у світі та в бою.                                                                                           |
+| R21 | Телепорт (сувій повернення) уже працює. Це навичка, яку герой відкриває в Path; використання коштує Волі. Генератор його лише перевикористовує, нічого в ньому не змінює. Герой-новачок телепорта не має.                      |
+| R22 | Підземелля — про думати, а не про легко. Спершу герой досліджує світ. Він може спробувати підземелля, програти, зрозуміти, чого бракує, піти вдосконалюватися і повернутися. Поразка — частина навчання, а не помилка дизайну. |
 
 ---
 
@@ -94,6 +98,8 @@ DelveProfile {
   chestChance: '1/2',               // ≤1 скриня на рівень (R9)
   guardedChestChance: '1/3',
   cooldownDays: 1,                  // R13
+  recommendedCapacity: 100,         // R19: запас, з яким вхід розумно проходити; показується біля входу
+  willTarget: [100, 160],           // R19: сумарна вартість походу (номінальна Воля)
   allowForeign: [],                 // явний дозвіл чужих мобів (R17)
 }
 ```
@@ -129,6 +135,7 @@ DelveRecord {
 | Сувій поза боєм                   | `OPEN`; портал назад веде на збережену позицію                     | ні     |
 | Сувій у бою (втеча)               | `CLOSED`; усі рівні видаляються                                    | так    |
 | Смерть                            | `CLOSED`; усі рівні видаляються; герой → кемпінг                   | так    |
+| Виснаження (Воля = 0)             | `CLOSED {EXHAUSTED}`; усі рівні видаляються; герой → кемпінг       | так    |
 | Бос переможений → будь-який вихід | `CLOSED`; усі рівні видаляються                                    | так    |
 
 Усі зміни стану йдуть через команди engine і доменні події (`DELVE_OPENED`, `DELVE_LEVEL_BUILT`, `DELVE_CLOSED { reason }`, `DELVE_FREED`).
@@ -166,25 +173,41 @@ DelveRecord {
 
 ## 5. Контракти (REQ-DELVE)
 
-| ID            | Контракт                                                                                     | Рівень тесту                        |
-| ------------- | -------------------------------------------------------------------------------------------- | ----------------------------------- |
-| REQ-DELVE-001 | Профіль валідний за Zod; `NOWHERE` → помилка; моб чужого виміру без `allowForeign` → помилка | engine Vitest                       |
-| REQ-DELVE-002 | `tier` профілю доходить до `runBoardPipeline` (`params.tier`)                                | engine Vitest                       |
-| REQ-DELVE-003 | Стан на вхід: два входи → два незалежні записи                                               | engine + API integration            |
-| REQ-DELVE-004 | Таблиця §3.3: кожен рядок — тест                                                             | engine Vitest                       |
-| REQ-DELVE-005 | `CLOSED` вхід відмовляє до `closedUntilDay`; після — `FREE` і новий сід                      | engine Vitest                       |
-| REQ-DELVE-006 | Той самий `(seed, profile, version)` → ті самі рівні й та сама кількість рівнів              | engine Vitest, 500 сидів            |
-| REQ-DELVE-007 | Кількість печер ∈ `caveLevels`; обидва краї діапазону трапляються на 500 сидах               | engine Vitest                       |
-| REQ-DELVE-008 | Reload на будь-якому рівні відновлює рівень і позицію                                        | API integration + 1 Playwright spec |
-| REQ-DELVE-009 | Сувій поза боєм → повернення на ту саму позицію; у бою → `CLOSED (FLEE)`                     | engine Vitest                       |
-| REQ-DELVE-010 | Зона вартового не покриває гекс появи героя і гекс прибуття на рівень                        | engine Vitest, 500 сидів            |
-| REQ-DELVE-011 | Крок у зону → бій з **усіма** загонами, чия зона покриває гекс                               | engine Vitest                       |
-| REQ-DELVE-012 | Квест входу завершено → ефекти виконано → `descent` видимий і досяжний                       | engine Vitest                       |
-| REQ-DELVE-013 | ≤ 1 скриня на рівень; скриня з охороною не відкривається, поки охоронці живі                 | engine Vitest                       |
-| REQ-DELVE-014 | Ключ завжди досяжний, не проходячи замкнений `descent`                                       | engine Vitest, 500 сидів            |
-| REQ-DELVE-015 | Бос переможений → портал виходу видимий і досяжний                                           | engine Vitest                       |
-| REQ-DELVE-016 | Кожен ефект `EFFECTS` має схему, `tableRule`, тест з id                                      | engine Vitest                       |
-| REQ-DELVE-017 | Ігровий день закінчується за правилом Q1; подія `GAME_DAY_ENDED`                             | engine Vitest                       |
+| ID                                    | Контракт                                                                                                                                                         | Рівень тесту                        |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| REQ-DELVE-001                         | Профіль валідний за Zod; `NOWHERE` → помилка; моб чужого виміру без `allowForeign` → помилка                                                                     | engine Vitest                       |
+| REQ-DELVE-002                         | `tier` профілю доходить до `runBoardPipeline` (`params.tier`)                                                                                                    | engine Vitest                       |
+| REQ-DELVE-003                         | Стан на вхід: два входи → два незалежні записи                                                                                                                   | engine + API integration            |
+| REQ-DELVE-004                         | Таблиця §3.3: кожен рядок — тест                                                                                                                                 | engine Vitest                       |
+| REQ-DELVE-005                         | `CLOSED` вхід відмовляє до `closedUntilDay`; після — `FREE` і новий сід                                                                                          | engine Vitest                       |
+| REQ-DELVE-006                         | Той самий `(seed, profile, version)` → ті самі рівні й та сама кількість рівнів                                                                                  | engine Vitest, 500 сидів            |
+| REQ-DELVE-007                         | Кількість печер ∈ `caveLevels`; обидва краї діапазону трапляються на 500 сидах                                                                                   | engine Vitest                       |
+| REQ-DELVE-008                         | Reload на будь-якому рівні відновлює рівень і позицію                                                                                                            | API integration + 1 Playwright spec |
+| REQ-DELVE-009                         | Сувій поза боєм → повернення на ту саму позицію; у бою → `CLOSED (FLEE)`                                                                                         | engine Vitest                       |
+| REQ-DELVE-010                         | Зона вартового не покриває гекс появи героя і гекс прибуття на рівень                                                                                            | engine Vitest, 500 сидів            |
+| REQ-DELVE-011                         | Крок у зону → бій з **усіма** загонами, чия зона покриває гекс                                                                                                   | engine Vitest                       |
+| REQ-DELVE-012                         | Квест входу завершено → ефекти виконано → `descent` видимий і досяжний                                                                                           | engine Vitest                       |
+| REQ-DELVE-013                         | ≤ 1 скриня на рівень; скриня з охороною не відкривається, поки охоронці живі                                                                                     | engine Vitest                       |
+| REQ-DELVE-014                         | Ключ завжди досяжний, не проходячи замкнений `descent`                                                                                                           | engine Vitest, 500 сидів            |
+| REQ-DELVE-015                         | Бос переможений → портал виходу видимий і досяжний                                                                                                               | engine Vitest                       |
+| REQ-DELVE-016                         | Кожен ефект `EFFECTS` має схему, `tableRule`, тест з id                                                                                                          | engine Vitest                       |
+| REQ-DELVE-017                         | Ігровий день закінчується за правилом Q1; подія `GAME_DAY_ENDED`                                                                                                 | engine Vitest                       |
+| REQ-DELVE-018                         | Сумарна номінальна вартість походу (кроки + дії + SCOUT/ATTACK загонів на найкоротшому маршруті вхід → бос) ∈ `willTarget` на 500 сидах                          | engine Vitest (D9)                  |
+| REQ-DELVE-019                         | Лише «можна спробувати»: кемп → вхід → прибуття на рівень 1 → назад у кемп ≤ 50 номінальної Волі для кожного входу. Квест входу й далі новачкові не гарантуються | engine Vitest                       |
+| REQ-DELVE-020                         | Воля = 0 усередині походу → поразка: герой → кемпінг, похід `CLOSED {reason: EXHAUSTED}`, відкат 1 день. Глухого кута немає                                      | engine Vitest                       |
+| REQ-BOARD-008 (нове формулювання, D3) | Кожен відрізок (прибуття на рівень → наступний `descent`, з загонами на маршруті) ≤ `recommendedCapacity` у номінальній Волі                                     | engine Vitest, 500 сидів            |
+
+**Номінальна Воля** = вартість без знижок від речей і навичок. Генератор і контракти рахують лише номінальну Волю. Знижки — це прогрес героя, вони роблять той самий похід дешевшим.
+
+**Чернетка порогів (виміряє D9):**
+
+| Вхід   | `recommendedCapacity` | `willTarget` |
+| ------ | --------------------- | ------------ |
+| tier 1 | 100                   | 100–160      |
+| tier 2 | 200                   | 200–300      |
+| tier 3 | 300                   | 300–450      |
+
+Ліміт зверху — максимальний запас 500 (R20).
 
 ---
 
@@ -193,7 +216,7 @@ DelveRecord {
 | Фаза                       | Що                                                                                                                                                   | Межі                             | Чатів |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- | ----- |
 | **D0** [DONE — 25.11.2026] | Зміцнення генератора: тести REQ-BOARD, `tableRule` для `TERRAIN`, мертвий код, сідований фон, REQ-008 з ATTACK/SCOUT, план синхронізовано            | без змін у грі                   | 1     |
-| **D1**                     | Профіль входу + лінтер вимірів + `tier` → конвеєр; 3 входи на `silesia`                                                                              | контент + engine; печера та сама | 1     |
+| **D1** [DONE — 25.11.2026] | Профіль входу + лінтер вимірів + `tier` → конвеєр; 3 входи на `silesia`                                                                              | контент + engine; печера та сама | 1     |
 | **D2**                     | Стан походу на вхід: `DelveRecord`, `FREE/OPEN/CLOSED`, створення під час входу, вихід, смерть, відкат за ігровим днем, видалення 60 с запечатування | engine + API                     | 2     |
 | **D3**                     | Рівні: `entry` / `cave` / `boss`, `descent`, кидок кількості, видалення всіх рівнів разом                                                            | engine + API + web               | 1–2   |
 | **D4**                     | Сувій: двосторонній портал із походу; сувій у бою = втеча                                                                                            | engine + web                     | 1     |
@@ -224,11 +247,16 @@ DelveRecord {
 
 ## 8. Питання перед D2 (D0 і D1 можна починати)
 
-| #   | Питання                                                                                                                                                                                                               | Мій варіант                                                                                                               |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Q1  | Зараз ігровий день закінчується за будь-якою з умов: UTC-північ, 150 Волі, 5 квестів або 3 печери. Ти вирішив: 500 Волі. Чи прибираємо інші три умови? Від дня залежать дошка квестів, ціна Refresh і викуп унікалів. | Так, лише 500 Волі. Північ, квести й печери прибираємо. Так працює за столом                                              |
-| Q2  | Скільки входів на `silesia` і які загони в них?                                                                                                                                                                       | 3 входи: tier 1, 2, 3; загони — наявні (`skeleton-pack`, `lone-skeleton`); бос — `bone-court`. Творець потім змінить дані |
-| Q3  | Втеча (сувій у бою): що з серцями героя?                                                                                                                                                                              | Серця лишаються як є, похід `CLOSED`                                                                                      |
+| #   | Питання                                                                                                                                                                                                                                                      | Мій варіант                                                                                                               |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| Q1  | **Рішення Олега (25.11):** ігровий день закінчується лише після 500 витраченої Волі. UTC-північ, 5 квестів і 3 печери прибираємо. Дошка квестів, ціна Refresh і викуп унікалів працюють від нового дня                                                       | —                                                                                                                         |
+| Q2  | Скільки входів на `silesia` і які загони в них?                                                                                                                                                                                                              | 3 входи: tier 1, 2, 3; загони — наявні (`skeleton-pack`, `lone-skeleton`); бос — `bone-court`. Творець потім змінить дані |
+| Q3  | Втеча (сувій у бою): що з серцями героя?                                                                                                                                                                                                                     | Серця лишаються як є, похід `CLOSED`                                                                                      |
+| W2  | Герой-новачок проходить tier 1 з телепортом? Так (Олег). Але новачок телепорта не має (R21) → див. W5                                                                                                                                                        | —                                                                                                                         |
+| W3  | Ціна телепорта: навичка з Path, використання коштує Волі, перевикористати як є (R21)                                                                                                                                                                         | —                                                                                                                         |
+| W4  | Нижня межа знижок: скільки мінімум коштує крок чи дія з усіма знижками?                                                                                                                                                                                      | Не менше 1 Волі за дію; крок — не менше 1 (або 0.5, якщо Воля дробова)                                                    |
+| W5  | **Рішення Олега:** новачок і не має пройти tier 1. Йому досить зайти, пройти квест входу, подивитися, на скільки кроків вистачає Волі, відкрити частину карти, можливо знайти скриню без охорони. Повне проходження — після прогресу (запас, речі, телепорт) | —                                                                                                                         |
+| W6  | **Рішення (25.11):** виснаження Волі в поході = поразка, як смерть (REQ-DELVE-020). Як нуль Волі працює зараз — перевіряє D2a                                                                                                                                | —                                                                                                                         |
 
 ---
 
@@ -237,12 +265,12 @@ DelveRecord {
 ### D0 — Зміцнення генератора
 
 ```text
-Phase D0 - docs/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
+Phase D0 - docs/architecture/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
 Branch dungeons-generator-implementation is already checked out by Oleh. Do NOT create branches. Do NOT run git commit.
 Reply to Oleh in Ukrainian.
 
 Load skills: hexoflat-phase, hexoflat-engine.
-Read first: docs/DUNGEON-GENERATOR-PLAN.md §0, §2, §6 D0, §7; docs/BOARD-GENERATOR-PLAN.md §7, §9, §13, journal §15.
+Read first: docs/architecture/DUNGEON-GENERATOR-PLAN.md §0, §2, §6 D0, §7; docs/BOARD-GENERATOR-PLAN.md §7, §9, §13, journal §15.
 
 Goal: the board generator passes its own contracts fully; no gameplay change.
 
@@ -268,18 +296,18 @@ Acceptance:
 - pnpm lint, typecheck, test green; no threshold raised. No e2e.
 
 If blocked: a test exposes a real generator bug -> stop, report seed and file:line.
-Report: journal row in docs/DUNGEON-GENERATOR-PLAN.md §10; list of changed files; deleted symbols; open questions. Stop.
+Report: journal row in docs/architecture/DUNGEON-GENERATOR-PLAN.md §10; list of changed files; deleted symbols; open questions. Stop.
 ```
 
 ### D1 — Профіль входу
 
 ```text
-Phase D1 - docs/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
+Phase D1 - docs/architecture/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
 Branch dungeons-generator-implementation is already checked out by Oleh. Do NOT create branches. Do NOT run git commit.
 Reply to Oleh in Ukrainian.
 
 Load skills: hexoflat-phase, hexoflat-engine.
-Read first: docs/DUNGEON-GENERATOR-PLAN.md §1, §3.1, §5 (REQ-DELVE-001, 002), §6 D1, §7, §8 Q2, journal §10.
+Read first: docs/architecture/DUNGEON-GENERATOR-PLAN.md §1, §3.1, §5 (REQ-DELVE-001, 002), §6 D1, §7, §8 Q2, journal §10.
 Starting points: boards/board-dimension.ts, world/server-world.ts:167, content/boards/models/cave.ts, content/boards/static/silesia.ts, the CAVE_ENTRANCE object content.
 
 Goal: every cave entrance has a validated DelveProfile and its tier reaches the board pipeline; the cave plays as before.
@@ -308,12 +336,12 @@ Report: journal row §10; profile ids and entrance coordinates; open questions. 
 Поділ: **D2a** (engine) і **D2b** (API + web). Кожна частина — окремий чат.
 
 ```text
-Phase D2a - docs/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
+Phase D2a - docs/architecture/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
 Branch dungeons-generator-implementation is already checked out by Oleh. Do NOT create branches. Do NOT run git commit.
 Reply to Oleh in Ukrainian.
 
 Load skills: hexoflat-phase, hexoflat-engine.
-Read first: docs/DUNGEON-GENERATOR-PLAN.md §1 R12-R15, §3.2, §3.3, §5 (003-006, 017), §6 D2, §8 Q1 (Oleh's answer is in journal §10), journal §10.
+Read first: docs/architecture/DUNGEON-GENERATOR-PLAN.md §1 R12-R15, §3.2, §3.3, §5 (003-006, 017, 020), §6 D2, §8 Q1 and W6, journal §10.
 Starting points: world/world-leave.ts:47-63, world/respawn-world.ts, world/travel.ts:162,185, game-day/game-day.ts, content/game-day.content.ts, knowledge/will.ts.
 
 Goal: the engine models one DelveRecord per entrance with FREE/OPEN/CLOSED and game-day cooldown.
@@ -321,26 +349,26 @@ Goal: the engine models one DelveRecord per entrance with FREE/OPEN/CLOSED and g
 Do:
 1. Characterization tests first: current leave, respawn, travel into cave, game-day end.
 2. delves/delve-record.ts: DelveRecord type (§3.2) + pure transitions for every row of §3.3 except portal and flee rows (D4) and descent (D3). One level only in D2 (index 0, kind 'cave') - levels come in D3.
-3. Commands + events: ENTER_DELVE, LEAVE_DELVE; DELVE_OPENED, DELVE_CLOSED {reason: DEATH|BOSS|FLEE}, DELVE_FREED. Seed = derive(heroId, entranceId, openCounter) via seeded RNG.
+3. Commands + events: ENTER_DELVE, LEAVE_DELVE; DELVE_OPENED, DELVE_CLOSED {reason: DEATH|EXHAUSTED|BOSS|FLEE}, DELVE_FREED. Seed = derive(heroId, entranceId, openCounter) via seeded RNG.
 4. Create the cave on entry, not on leave (remove creation from world-leave.ts:60).
 5. Remove the 60 s sealing stub (world/world-leave.ts:56 path) and its tests; replaced by CLOSED.
-6. Game day per Q1 answer: day ends by the agreed rule; emit GAME_DAY_ENDED; CLOSED -> FREE when currentDay >= closedUntilDay. Keep quest board and unique buy-back working on the new day (adjust their tests only if Q1 changes the rule).
+6. Game day per §8 Q1: the day ends only after 500 spent Will; emit GAME_DAY_ENDED; CLOSED -> FREE when currentDay >= closedUntilDay. Keep quest board and unique buy-back working on the new day (adjust their tests to the new rule).
 7. Open delve never rebuilds on recipe.version change; a new delve uses the current recipe.
 
 Do not: API/persistence/web (D2b), portal, battle, levels.
 
-Acceptance: REQ-DELVE-003 (engine part), 004 (rows in scope), 005, 006, 017 green; characterization tests green or updated with reason; pnpm lint, typecheck, test green.
-If blocked: Q1 answer missing from journal -> stop and ask.
+Acceptance: REQ-DELVE-003 (engine part), 004 (rows in scope), 005, 006, 017, 020 green; characterization tests green or updated with reason; pnpm lint, typecheck, test green.
+If blocked: current zero-Will behaviour contradicts W6 -> stop and ask.
 Report: journal row §10; events added; behaviour changes vs characterization. Stop.
 ```
 
 ```text
-Phase D2b - docs/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
+Phase D2b - docs/architecture/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
 Branch dungeons-generator-implementation is already checked out by Oleh. Do NOT create branches. Do NOT run git commit.
 Reply to Oleh in Ukrainian.
 
 Load skills: hexoflat-phase, hexoflat-web-state, hexoflat-e2e.
-Read first: docs/DUNGEON-GENERATOR-PLAN.md §3.2, §3.3, §5 (003, 008), journal §10 (D2a row).
+Read first: docs/architecture/DUNGEON-GENERATOR-PLAN.md §3.2, §3.3, §5 (003, 008), journal §10 (D2a row).
 Starting points: apps/api/src/world/world.service.ts:105,299,399,691, apps/api/src/world/world-documents.ts, apps/api/src/expedition/expedition-store.ts, world/client-projection.ts.
 
 Goal: the server stores DelveRecords per entrance and level documents per delve; the client shows entrance state.
@@ -362,12 +390,12 @@ Report: journal row §10; document ids; migration note for old saves (Oleh is th
 ### D3 — Рівні походу
 
 ```text
-Phase D3 - docs/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
+Phase D3 - docs/architecture/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
 Branch dungeons-generator-implementation is already checked out by Oleh. Do NOT create branches. Do NOT run git commit.
 Reply to Oleh in Ukrainian.
 
 Load skills: hexoflat-phase, hexoflat-engine, hexoflat-render, hexoflat-e2e.
-Read first: docs/DUNGEON-GENERATOR-PLAN.md §1 R1, R16, §3.3, §3.4, §5 (006-008), journal §10.
+Read first: docs/architecture/DUNGEON-GENERATOR-PLAN.md §1 R1, R16, §3.3, §3.4, §5 (006-008, 019, REQ-BOARD-008), journal §10.
 Starting points: delves/delve-record.ts, content/boards/models/cave.ts, boards/pipeline/pieces (entry, exits), world/travel.ts.
 
 Goal: a delve has levels entry -> 0..N cave -> boss, connected by descent objects.
@@ -383,19 +411,19 @@ Do:
 
 Do not: quest logic, watchers, chests, boss portal reveal, flee.
 
-Acceptance: REQ-DELVE-006/007/008 green; REQ-BOARD-* green for new recipes (add them to the 500-seed tests); pnpm lint, typecheck, test green.
+Acceptance: REQ-DELVE-006/007/008/019 green; REQ-BOARD-008 in its new wording (§5, per-level segment <= recommendedCapacity) green over 500 seeds; REQ-BOARD-* green for new recipes (add them to the 500-seed tests); pnpm lint, typecheck, test green.
 Report: journal row §10; new recipe ids; sprite keys Oleh must provide. Stop.
 ```
 
 ### D4 — Сувій і втеча
 
 ```text
-Phase D4 - docs/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
+Phase D4 - docs/architecture/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
 Branch dungeons-generator-implementation is already checked out by Oleh. Do NOT create branches. Do NOT run git commit.
 Reply to Oleh in Ukrainian.
 
 Load skills: hexoflat-phase, hexoflat-engine, hexoflat-web-state.
-Read first: docs/DUNGEON-GENERATOR-PLAN.md §1 R10, R12, §3.3 (portal, flee rows), §5 (009), §8 Q3 answer in journal §10.
+Read first: docs/architecture/DUNGEON-GENERATOR-PLAN.md §1 R10, R12, §3.3 (portal, flee rows), §5 (009), §8 Q3 answer in journal §10.
 Starting points: portal/portal-rules.ts:56,64,66,93, portal/apply-portal.ts:60-112, world/portal-world.ts:87.
 
 Goal: the return scroll keeps an open delve and returns the hero to the same spot; using it in battle is a flee that closes the delve.
@@ -415,12 +443,12 @@ Report: journal row §10. Stop.
 ### D5 — Вартові
 
 ```text
-Phase D5 - docs/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
+Phase D5 - docs/architecture/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
 Branch dungeons-generator-implementation is already checked out by Oleh. Do NOT create branches. Do NOT run git commit.
 Reply to Oleh in Ukrainian.
 
 Load skills: hexoflat-phase, hexoflat-engine, hexoflat-render.
-Read first: docs/DUNGEON-GENERATOR-PLAN.md §1 R7, R8, §5 (010, 011), journal §10.
+Read first: docs/architecture/DUNGEON-GENERATOR-PLAN.md §1 R7, R8, §5 (010, 011), journal §10.
 Starting points: squads/apply-squad.ts:80,85, hero-movement/apply-move-hero.ts:38, squads/squad-actions.ts:55,62, squads/squad-battle.ts:81,148, content/creatures.content.ts (visionRange).
 
 Goal: squad tokens in a delve have a vision zone; entering any zone starts one battle with every squad whose zone covers that hex.
@@ -443,12 +471,12 @@ Report: journal row §10; zone radii per squad. Stop.
 Поділ: **D6a** (реєстр `EFFECTS`) і **D6b** (квест на рівні 1).
 
 ```text
-Phase D6a - docs/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
+Phase D6a - docs/architecture/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
 Branch dungeons-generator-implementation is already checked out by Oleh. Do NOT create branches. Do NOT run git commit.
 Reply to Oleh in Ukrainian.
 
 Load skills: hexoflat-phase, hexoflat-engine.
-Read first: docs/DUNGEON-GENERATOR-PLAN.md §3.5, §5 (016), journal §10.
+Read first: docs/architecture/DUNGEON-GENERATOR-PLAN.md §3.5, §5 (016), journal §10.
 
 Goal: a registry of board effects that any trigger can run.
 
@@ -464,12 +492,12 @@ Report: journal row §10. Stop.
 ```
 
 ```text
-Phase D6b - docs/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
+Phase D6b - docs/architecture/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
 Branch dungeons-generator-implementation is already checked out by Oleh. Do NOT create branches. Do NOT run git commit.
 Reply to Oleh in Ukrainian.
 
 Load skills: hexoflat-phase, hexoflat-engine, hexoflat-web-state.
-Read first: docs/DUNGEON-GENERATOR-PLAN.md §1 R2, §3.4 (entry), §5 (012), journal §10 (D6a row).
+Read first: docs/architecture/DUNGEON-GENERATOR-PLAN.md §1 R2, §3.4 (entry), §5 (012), journal §10 (D6a row).
 Starting points: quests/seeker-actions.ts:180-198, quests/seeker-commands.ts, quests/cloned-field.ts:38, quests/resolve-seeker-path.ts:17,50-58, quests/world-entrances.ts:61,78, apps/api/src/world/world.service.ts:299.
 
 Goal: the entry level holds a quest from profile.entryQuests; completing it runs its effects and reveals the descent.
@@ -490,12 +518,12 @@ Report: journal row §10. Stop.
 ### D7 — Скриня, охорона, ключ
 
 ```text
-Phase D7 - docs/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
+Phase D7 - docs/architecture/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
 Branch dungeons-generator-implementation is already checked out by Oleh. Do NOT create branches. Do NOT run git commit.
 Reply to Oleh in Ukrainian.
 
 Load skills: hexoflat-phase, hexoflat-engine.
-Read first: docs/DUNGEON-GENERATOR-PLAN.md §1 R9, §3.1 (chestChance, guardedChestChance), §5 (013, 014), journal §10.
+Read first: docs/architecture/DUNGEON-GENERATOR-PLAN.md §1 R9, §3.1 (chestChance, guardedChestChance), §5 (013, 014), journal §10.
 Starting points: chests/create-chest-containers.ts:10, content/constructions.content.ts:227, quests/seeker-content.ts:17, CAVE_MODEL objects.
 
 Goal: a cave level has at most one chest, sometimes guarded; a guarded chest may hold the key that unlocks the descent.
@@ -515,12 +543,12 @@ Report: journal row §10. Stop.
 ### D8 — Рівень боса
 
 ```text
-Phase D8 - docs/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
+Phase D8 - docs/architecture/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
 Branch dungeons-generator-implementation is already checked out by Oleh. Do NOT create branches. Do NOT run git commit.
 Reply to Oleh in Ukrainian.
 
 Load skills: hexoflat-phase, hexoflat-engine.
-Read first: docs/DUNGEON-GENERATOR-PLAN.md §1 R10, R13, §3.3 (boss row), §3.4 (boss), §5 (015), journal §10.
+Read first: docs/architecture/DUNGEON-GENERATOR-PLAN.md §1 R10, R13, §3.3 (boss row), §3.4 (boss), §5 (015), journal §10.
 Starting points: content/loot-tables.content.ts:82-89, battle/collect.ts, squads/squad-battle.ts:193.
 
 Goal: defeating the boss squad reveals the exit portal; any exit after that closes the delve.
@@ -540,12 +568,12 @@ Report: journal row §10. Stop.
 ### D9 — Симулятор для Творця
 
 ```text
-Phase D9 - docs/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
+Phase D9 - docs/architecture/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
 Branch dungeons-generator-implementation is already checked out by Oleh. Do NOT create branches. Do NOT run git commit.
 Reply to Oleh in Ukrainian.
 
 Load skills: hexoflat-phase, hexoflat-engine.
-Read first: docs/DUNGEON-GENERATOR-PLAN.md §3, §5, journal §10.
+Read first: docs/architecture/DUNGEON-GENERATOR-PLAN.md §3, §5, journal §10.
 
 Goal: Oleh can see the statistics of 500 delves per profile without playing them.
 
@@ -556,7 +584,7 @@ Do:
 4. Test: simulation is deterministic for the same seeds.
 
 Do not: change generation.
-Acceptance: script runs for the 3 silesia profiles in under 30 s; test green; pnpm lint, typecheck, test green.
+Acceptance: script runs for the 3 silesia profiles in under 30 s; test green; REQ-DELVE-018 checked over 500 seeds - if a profile is outside willTarget, report the measured numbers and ask Oleh, do not change generation or thresholds; pnpm lint, typecheck, test green.
 Report: journal row §10 with the table for the 3 profiles. Stop.
 ```
 
@@ -564,7 +592,11 @@ Report: journal row §10 with the table for the 3 profiles. Stop.
 
 ## 10. Журнал прогресу
 
-| Дата       | Фаза | Результат                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ---------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 25.11.2026 | R0   | Розвідка: генератор V0–V6 робочий, V7 відкочено; 358 тестів зелених; печера 72–99 прохідних, 4.2 сусіди. План D0–D9 створено                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| 25.11.2026 | D0   | REQ-BOARD-001…011 мають тести зі своїм id; 10 деталей і `TERRAIN` отримали тести, `TERRAIN` — `tableRule`. REQ-BOARD-008 рахує SCOUT 1 + ATTACK 2 за кожен загін на найкоротшому маршруті: найгірший похід 48 з 50 на 500 сидах тесту (було 44 без загонів; загін на маршруті в 161 сиді), 50 з 50 на 5000 сидах; `CAVE_MODEL` не змінено. Рішення Олега: REQ-BOARD-002 дозволяє гори в кутах (`silesia-north`); `loop` виправлено зараз (замикальний перешийок не торкається інших, `pieces/blobs.ts`). Виходи всіх дощок гри збігаються з попередніми (sha256: 500 сидів × 3 моделі + 3 креслення). Видалено: `DungeonBoardDescriptor`, `boardSeed`, `GENERATION_VERSION`, `defaultRandom`. Фон тайла в `HexMapModel.generateTiles` береться від координат. Відкрите: `initialTileImage` — рядок, а код бере з нього один символ; шлях `generateTiles` використовує лише `WorldGenerator`, якого D0 не чіпає |
+| Дата       | Фаза                   | Результат                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ---------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 25.11.2026 | R0                     | Розвідка: генератор V0–V6 робочий, V7 відкочено; 358 тестів зелених; печера 72–99 прохідних, 4.2 сусіди. План D0–D9 створено                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| 25.11.2026 | D0                     | REQ-BOARD-001…011 мають тести зі своїм id; 10 деталей і `TERRAIN` отримали тести, `TERRAIN` — `tableRule`. REQ-BOARD-008 рахує SCOUT 1 + ATTACK 2 за кожен загін на найкоротшому маршруті: найгірший похід 48 з 50 на 500 сидах тесту (було 44 без загонів; загін на маршруті в 161 сиді), 50 з 50 на 5000 сидах; `CAVE_MODEL` не змінено. Рішення Олега: REQ-BOARD-002 дозволяє гори в кутах (`silesia-north`); `loop` виправлено зараз (замикальний перешийок не торкається інших, `pieces/blobs.ts`). Виходи всіх дощок гри збігаються з попередніми (sha256: 500 сидів × 3 моделі + 3 креслення). Видалено: `DungeonBoardDescriptor`, `boardSeed`, `GENERATION_VERSION`, `defaultRandom`. Фон тайла в `HexMapModel.generateTiles` береться від координат. Відкрите: `initialTileImage` — рядок, а код бере з нього один символ; шлях `generateTiles` використовує лише `WorldGenerator`, якого D0 не чіпає                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 25.11.2026 | D0, рішення Олега      | (1) Бюджет Волі 50 з 50 зараз не змінюємо. Межу «шлях до `descent` ≤ 40» замінило нове REQ-BOARD-008 (§5, R19): відрізок рівня ≤ `recommendedCapacity`; D5 і D7 тримають бюджет, якщо не сходиться — правимо дані моделі, а не правило. (2) REQ-BOARD-004: дерево досяжне, якщо до нього можна дорубатися; `barrier` не рахуємо. (3) REQ-BOARD-005: 19 гексів — підлога до розстановки обʼєктів; вільні гекси з камінням (14–19) — діагностика, не контракт. (4) Борг поза підземеллями, не чіпаємо: `initialTileImage` — рядок, а `HexMapModel.generateTiles` бере з нього один символ. (5) План лежить у `docs/architecture/DUNGEON-GENERATOR-PLAN.md`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 25.11.2026 | План                   | Додано R19–R22, REQ-DELVE-018…020, нове REQ-BOARD-008, пороги, відповідь Q1, W2–W6, виснаження (§3.3). Промпти D2a, D3, D9 узгоджено з ними                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 25.11.2026 | Рішення Олега після D0 | (1) Бюджет Волі — міра складності, а не гарантія проходження (R19, R22). Базовий герой (50 Волі, без телепорту) не мусить пройти жоден похід. Максимальний запас 500 (R20). Телепорт — навичка Path, перевикористовуємо як є (R21). Бюджету рівня ≤ 40 немає. (2) Контракти рахують номінальну Волю, без знижок від речей і навичок. (3) REQ-DELVE-019 (D6): кемп → вхід → прибуття на рівень 1 → кемп ≤ 50 номінальної Волі для кожного входу. (4) REQ-BOARD-008 перевизначає D3 (кожен відрізок ≤ `recommendedCapacity`); поточний тест до D3 не змінюємо. (5) Q1: ігровий день закінчується лише після 500 витраченої Волі (робить D2a). (6) Відповіді на питання D0: дерева всередині лісу досяжні, бо їх можна рубати, гори-барʼєри — ні; 19 прохідних гексів — підлога до розстановки обʼєктів; `initialTileImage` — рядок боргу; план лежить у `docs/architecture/`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| 25.11.2026 | D1                     | `content/delves/`: `DelveProfileSchema` (§3.1, strict, `recommendedCapacity` 1…500, `willTarget` min ≤ max ≤ 500), три профілі в `silesia.ts`, linter `validate-delves.ts` (викликає `validateContent`). REQ-DELVE-001 і REQ-DELVE-002 зелені. Входи на `silesia` (кроків від `camping-entrance`): `silesia-cave-north` tier 1 — (10,3), 0; `silesia-cave-west` tier 2 — (8,6), 0; `silesia-cave-south` tier 3 — (10,7), 0. Перший вхід не переміщено, тому дані e2e не змінено і e2e не запускалися. Поле входу — `construction.delveProfileId` (з `overrides` креслення, зберігається в карті). `tier` іде так: `travelWorld` → `create(location, entranceProfileId)` → `createServerWorld` → `params { tier }` → дескриптор дошки → `DropContext.mapTier`. Дошка печери від `tier` не залежить (той самий сід — та сама карта). `CONTENT_VERSION` не змінено. **Відомі обмеження до D2:** (1) три входи ведуть в один збережений стан печери; (2) печера створюється до вибору входу (логін, вихід, смерть) зі спільним профілем `SHARED_CAVE_PROFILES` (`silesia-cave-north`, tier 1), тому в грі всі три входи дають печеру tier 1, а `tier` входу діє лише там, де печеру створює сам вхід; (3) вихід із печери ставить героя біля першого входу (10,3); (4) збережені карти `silesia` не перебудовуються: у старого героя один вхід без `delveProfileId` (працює зі спільним профілем), нові входи має лише новий герой. **Відкрите:** `seq-path-01` з §3.1 не існує, тому `entryQuests` = `seeker-1`/`seeker-2`/`seeker-3`; нові входи для старих карт (п. 4); редактор дошок у dev ставить вхід без профілю, це ловить лише `validateContent` |

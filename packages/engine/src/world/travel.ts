@@ -1,3 +1,4 @@
+import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
 import { gateConnects } from '../dimensions/world-connections';
 import { LOCATION_DIMENSIONS } from '../registry/location-key';
 import { heroFogRadius } from '../map/hero-fog';
@@ -75,6 +76,7 @@ export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
   let to: LocationKey;
   let arrivalSide: ExitSide | null = null;
   let resting: IHexCoordinates | null = null;
+  let entranceProfileId: string | undefined;
 
   if (via.kind === 'exit') {
     const plan = planBoardCrossing(world.map, position, world.locationKey, {
@@ -103,6 +105,7 @@ export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
     );
     if (blocked) return refuse(blocked);
     to = enter.locationKey;
+    entranceProfileId = delveProfileIdOf(tile.hexobject);
     if (!gateConnects(world.locationKey, to, tile.hexobject!.hexobjectKey))
       return refuse('DIMENSION_RELATION_FORBIDDEN');
     if (isSealed(progress, to, now)) return refuse('SEALED');
@@ -138,7 +141,8 @@ export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
   const due = progress.sealedUntil[to];
   if (due !== undefined && due <= now) delete progress.sealedUntil[to];
 
-  const destination = (due === undefined ? run.loadStored(to) : null) ?? run.create(to);
+  const destination =
+    (due === undefined ? run.loadStored(to) : null) ?? run.create(to, entranceProfileId);
   const touched = removeClosedPortals(closure, [departed, destination], run);
   departed.heroCoordinates = { ...(resting ?? position) };
 
@@ -180,6 +184,12 @@ export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
     events,
     effects,
   };
+}
+
+function delveProfileIdOf(object: THexobject | null | undefined): string | undefined {
+  return object?.groupType === EHexobjectGroup.CONSTRUCTION
+    ? object.construction.delveProfileId
+    : undefined;
 }
 
 function countsAsTrip(kind: BoardKind): boolean {

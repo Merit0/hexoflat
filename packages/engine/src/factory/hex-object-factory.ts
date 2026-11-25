@@ -56,5 +56,12 @@ export class HexObjectFactory {
       if (typeof overrides.durabilityMax === 'number')
         obj.tool.durabilityMax = overrides.durabilityMax;
     }
+
+    if (
+      obj.groupType === EHexobjectGroup.CONSTRUCTION &&
+      typeof overrides.delveProfileId === 'string'
+    ) {
+      obj.construction.delveProfileId = overrides.delveProfileId;
+    }
   }
 }

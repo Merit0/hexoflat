@@ -357,8 +357,8 @@ function fakeFinders(current: ServerWorld) {
       const held = storedWorlds.get(mapId) ?? null;
       return held === current ? null : held;
     },
-    create: (location: Parameters<typeof createServerWorld>[0]) =>
-      createServerWorld(location, crypto.randomUUID(), 'fake-seed', store!.heroId),
+    create: (location: Parameters<typeof createServerWorld>[0], profileId?: string) =>
+      createServerWorld(location, crypto.randomUUID(), 'fake-seed', store!.heroId, profileId),
   };
 }
 

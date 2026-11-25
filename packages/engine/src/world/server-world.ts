@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { restoreQuestEntrances, type QuestEntranceAssociations } from '../quests/quest-map-state';
+import { delveProfileForBoard } from '../content/delves';
 import { CONTENT_VERSION, isReadableContentVersion } from '../content/content-version';
 import { BASE_FOG_RADIUS, initFog, revealAroundHero, revealEntryTile } from '../map/fog-service';
 import { installCampBook } from '../knowledge/camp-book';
@@ -162,9 +163,14 @@ export function createServerWorld(
   mapId: string,
   expeditionSeed: string,
   heroId: string,
+  entranceProfileId?: string,
 ): ServerWorld {
   const worldSeed = `${expeditionSeed}:${mapId}`;
-  const created = MapRegistry.get(locationKey).create({ seed: worldSeed });
+  const profile = delveProfileForBoard(locationKey, entranceProfileId);
+  const created = MapRegistry.get(locationKey).create({
+    seed: worldSeed,
+    ...(profile ? { params: { tier: profile.tier } } : {}),
+  });
   const { map } = created;
   initFog(map);
 

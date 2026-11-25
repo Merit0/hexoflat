@@ -11,7 +11,7 @@ import type { ServerWorld } from './server-world';
 export interface WorldFinders {
   loadStored(locationKey: LocationKey): ServerWorld | null;
   loadById(mapId: string): ServerWorld | null;
-  create(locationKey: LocationKey): ServerWorld;
+  create(locationKey: LocationKey, entranceProfileId?: string): ServerWorld;
 }
 
 interface Removal {

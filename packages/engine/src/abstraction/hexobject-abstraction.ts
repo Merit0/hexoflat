@@ -116,6 +116,7 @@ export interface IConstruction {
   isLocked?: boolean;
   chestType?: EChestType;
   lootTableId?: string;
+  delveProfileId?: string;
 }
 
 export interface IWeapon {
