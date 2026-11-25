@@ -1,25 +1,20 @@
 import type { ProgressState } from '../aggregates/progress-state';
 import type { DomainEvent } from '../commands/types';
 import { GAME_DAY_RULES } from '../content/game-day.content';
+import { freeDueDelves } from '../delves/delve-record';
 import { questBoardForDay } from '../quests/quest-board-state';
 import { expireUniqueBuyback } from '../trade/unique-buyback';
 import type { GameDay } from './game-day-state';
 
-const UTC_DAY_MS = 86_400_000;
+type DayStartReason = 'first-action' | 'will-spent';
 
-type DayStartReason = 'first-action' | 'utc' | 'will-spent' | 'quests-completed' | 'cave-trips';
-
-function startReason(day: GameDay | undefined, now: number): DayStartReason | null {
+function startReason(day: GameDay | undefined): DayStartReason | null {
   if (!day) return 'first-action';
-  if (Math.floor(now / UTC_DAY_MS) > Math.floor(day.startedAt / UTC_DAY_MS)) return 'utc';
-  if (day.willSpent >= GAME_DAY_RULES.willSpent) return 'will-spent';
-  if (day.questsCompleted >= GAME_DAY_RULES.questsCompleted) return 'quests-completed';
-  if (day.caveTrips >= GAME_DAY_RULES.caveTrips) return 'cave-trips';
-  return null;
+  return day.willSpent >= GAME_DAY_RULES.willSpent ? 'will-spent' : null;
 }
 
 export function gameDayAt(previous: GameDay | undefined, now: number) {
-  const reason = startReason(previous, now);
+  const reason = startReason(previous);
   const day =
     !reason && previous
       ? previous
@@ -35,10 +30,8 @@ export function gameDayAt(previous: GameDay | undefined, now: number) {
 
 function willSpent(event: DomainEvent, heroId: string): number {
   if (event.type !== 'WILL_SPENT') return 0;
-  const spend = event.payload as { heroId: string; amount: number; reason: string };
-  if (spend.heroId !== heroId || spend.reason === 'combat-boost' || spend.reason === 'equipment')
-    return 0;
-  return spend.amount;
+  const spend = event.payload as { heroId: string; amount: number };
+  return spend.heroId === heroId ? spend.amount : 0;
 }
 
 function questCompletions(
@@ -67,6 +60,16 @@ function caveTrips(before: ProgressState, after: ProgressState, events: readonly
     const trip = event.payload as { heroId: string; to: string };
     return trip.heroId === before.knowledge.heroId && trip.to === 'cave';
   }).length;
+}
+
+function freeClosedDelves(
+  progress: ProgressState,
+  dayId: number,
+): { progress: ProgressState; events: DomainEvent[] } {
+  if (!progress.delves) return { progress, events: [] };
+  const { heroId } = progress.knowledge;
+  const { delves, events } = freeDueDelves(progress.delves, { heroId, dayId });
+  return events.length ? { progress: { ...progress, delves }, events } : { progress, events };
 }
 
 function closeTraderDay(
@@ -105,6 +108,7 @@ export function trackGameDay<T extends { progress: ProgressState; events: Domain
   };
   const played = { ...outcome.progress, day };
   const closed = reason ? closeTraderDay(played, day.id) : { progress: played, events: [] };
+  const freed = reason ? freeClosedDelves(closed.progress, day.id) : closed;
   const events = reason
     ? [
         {
@@ -112,10 +116,11 @@ export function trackGameDay<T extends { progress: ProgressState; events: Domain
           payload: { heroId, dayId: day.id, startedAt: day.startedAt, reason },
         },
         ...closed.events,
+        ...freed.events,
         ...outcome.events,
       ]
     : outcome.events;
-  const { progress } = closed;
+  const { progress } = freed;
   return {
     ...outcome,
     progress: progress.quests.board ? questBoardForDay(progress, day.id) : progress,

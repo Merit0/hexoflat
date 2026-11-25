@@ -12,6 +12,7 @@ import {
   vi,
 } from 'vitest';
 import { TRADERS, type ProgressState } from '@hexoflat/engine';
+import { GAME_DAY_RULES } from '@hexoflat/engine/content/game-day.content';
 import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spot';
 import { mintItem, type InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
@@ -83,6 +84,17 @@ describe.skipIf(!inject('dbAvailable'))('DA5c: unique buy-back (real Postgres)',
       .where(and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'progress')));
     return (row.state as ProgressState).uniqueBuyback;
   };
+
+  async function endDay(heroId: string) {
+    const [row] = await kit.db
+      .select()
+      .from(heroAggregates)
+      .where(and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'progress')));
+    const state = row.state as ProgressState;
+    await writeState(heroId, 'progress', {
+      state: { ...state, day: { ...state.day!, willSpent: GAME_DAY_RULES.willSpent } },
+    });
+  }
 
   async function atStall(token?: ItemToken): Promise<Player> {
     const player = await kit.newPlayer();
@@ -158,7 +170,7 @@ describe.skipIf(!inject('dbAvailable'))('DA5c: unique buy-back (real Postgres)',
     const [token, fresh] = [unique(0), unique(1)];
     const player = await atStall(token);
     await sell(player, token);
-    clock.mockReturnValue(MIDNIGHT);
+    await endDay(player.heroId);
 
     const late = await kit.service.execute(player.userId, await buyBack(player, token));
     expect(late).toMatchObject({ result: 'rejected', code: 'BUY_BACK_GONE' });
@@ -177,15 +189,15 @@ describe.skipIf(!inject('dbAvailable'))('DA5c: unique buy-back (real Postgres)',
     });
   });
 
-  it('DA5c-2: after midnight a read hides the entry and the stored state keeps it until a command', async () => {
+  it('DA5c-2: after the spent Will of a day (D2a, Q1: not midnight) a read hides the entry and the stored state keeps it until a command', async () => {
     const token = unique();
     const player = await atStall(token);
     const price = await sell(player, token);
     const stored = { ilva: [{ token, price, dayId: 1 }] };
-    clock.mockReturnValue(MIDNIGHT - 1);
+    clock.mockReturnValue(MIDNIGHT);
     expect((await read(player)).progress.uniqueBuyback).toEqual(stored);
 
-    clock.mockReturnValue(MIDNIGHT);
+    await endDay(player.heroId);
     const seen = await read(player);
     expect(seen.progress.uniqueBuyback).toEqual({});
     expect(seen.progress.day).toMatchObject({ id: 1 });

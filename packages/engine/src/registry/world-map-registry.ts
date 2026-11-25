@@ -39,12 +39,6 @@ export type MapDefinition = {
   willZone?: WillZone;
   safeZoneRadius?: number;
   fogPolicy?: TFogPolicy;
-  /**
-   * How long this location stays sealed after the hero clears it and leaves,
-   * before its map is thrown away and regenerated. Omitted means the
-   * location never regenerates — its map persists as the hero left it.
-   */
-  respawnAfterClearedMs?: number;
 };
 
 function staticLocation(
@@ -91,7 +85,6 @@ export class MapRegistry {
       entryHexobjectKey: CAVE_MODEL.entryObject,
       safeZoneRadius: 1,
       fogPolicy: CAVE_MODEL.fog,
-      respawnAfterClearedMs: 60_000,
     },
   };
 

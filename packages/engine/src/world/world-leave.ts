@@ -1,17 +1,13 @@
 import type { DomainEvent } from '../commands/types';
-import type { ProgressState } from '../aggregates/progress-state';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { removeReturnPortal } from '../portal/portal-placement';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import type { BoardKind } from '../registry/board-kind';
-import { MapRegistry, type LocationKey } from '../registry/world-map-registry';
-import { assertNever } from '../utils/assert-never';
+import type { LocationKey } from '../registry/location-key';
 import type { ServerWorld } from './server-world';
 
 export interface WorldFinders {
   loadStored(locationKey: LocationKey): ServerWorld | null;
   loadById(mapId: string): ServerWorld | null;
-  create(locationKey: LocationKey, entranceProfileId?: string): ServerWorld;
+  create(locationKey: LocationKey): ServerWorld;
 }
 
 interface Removal {
@@ -42,31 +38,4 @@ export function removeClosedPortals(
     }
   }
   return touched;
-}
-
-export function leaveDepartedWorld(
-  finders: Pick<WorldFinders, 'create'>,
-  progress: ProgressState,
-  departed: ServerWorld,
-  now: number,
-): ServerWorld | null {
-  const definition = MapRegistry.get(departed.locationKey);
-  if (
-    definition.respawnAfterClearedMs &&
-    departed.map.tiles.some((tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.GRAVE)
-  ) {
-    progress.sealedUntil[departed.locationKey] = now + definition.respawnAfterClearedMs;
-  }
-  return freshAfterLeave(definition.boardKind) ? finders.create(departed.locationKey) : null;
-}
-
-function freshAfterLeave(kind: BoardKind): boolean {
-  switch (kind) {
-    case 'DUNGEON':
-      return true;
-    case 'STATIC':
-      return false;
-    default:
-      return assertNever(kind);
-  }
 }

@@ -11,8 +11,8 @@ import type { LocationKey } from '../registry/location-key';
 import { createRecordingPorts } from './server-ports';
 import type { ServerWorld } from './server-world';
 import { diffTiles, snapshotTiles } from './tile-diff';
-import type { TravelOutcome } from './travel';
-import { leaveDepartedWorld, removeClosedPortals, type WorldFinders } from './world-leave';
+import type { TravelOutcome } from './travel-types';
+import { removeClosedPortals, type WorldFinders } from './world-leave';
 import {
   heroOf,
   locationOf,
@@ -60,7 +60,7 @@ export function openPortalWorld(run: WorldRun, target: IHexCoordinates): WorldOu
 }
 
 export function enterPortalWorld(run: PortalRun): TravelOutcome {
-  const { world, now } = run;
+  const { world } = run;
   const progress = structuredClone(run.progress);
   const hero = heroOf({ ...run, progress });
   if (!hero) return { ok: false, code: 'NO_POSITION', events: [], effects: [] };
@@ -84,7 +84,6 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
     toMapId: string | null;
     arrivalNear: IHexCoordinates | null;
   };
-  const replaced = leaveDepartedWorld(run, progress, world, now);
   const destination =
     (to === 'camping' ? run.loadStored('camping') : toMapId ? run.loadById(toMapId) : null) ??
     run.create(to);
@@ -122,7 +121,7 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
     ok: true,
     departed: world,
     destination,
-    replaced,
+    replaced: null,
     touched,
     progress,
     inventory: run.inventory,

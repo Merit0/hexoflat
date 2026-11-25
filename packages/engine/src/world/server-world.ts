@@ -10,7 +10,8 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
 import { findTilesMissingSpawners } from '../map/resource-hydration';
 import { LOCATION_KEYS, type LocationKey } from '../registry/location-key';
-import { MapRegistry } from '../registry/world-map-registry';
+import { MapRegistry, type CreatedBoard } from '../registry/world-map-registry';
+import type { BoardRecipeInput } from '../content/boards/recipe-schema';
 import { locationDropContext } from '../registry/location-drop-context';
 import { upcastDimensionVocabulary } from '../dimensions/upcast-vocabulary';
 import { dropContextSchema, type DropContext } from '../tokens/drop-context';
@@ -171,13 +172,30 @@ export function createServerWorld(
     seed: worldSeed,
     ...(profile ? { params: { tier: profile.tier } } : {}),
   });
+  return buildServerWorld(
+    { locationKey, mapId, worldSeed, recipe: MapRegistry.get(locationKey).recipe, heroId },
+    created,
+  );
+}
+
+export function buildServerWorld(
+  input: {
+    locationKey: LocationKey;
+    mapId: string;
+    worldSeed: string;
+    recipe: BoardRecipeInput;
+    heroId: string;
+  },
+  created: CreatedBoard,
+): ServerWorld {
+  const { locationKey, mapId, worldSeed, recipe, heroId } = input;
   const { map } = created;
   initFog(map);
 
   const { ctx } = createRecordingPorts();
   for (const { tile, hexobject } of findTilesMissingSpawners(map)) {
     applyCommand(
-      { map, heroes: {}, placementScope: MapRegistry.get(locationKey).recipe },
+      { map, heroes: {}, placementScope: recipe },
       {
         type: 'ADD_RESOURCE_SPAWNER',
         payload: { heroId, coordinates: tile.coordinates, hexobject },

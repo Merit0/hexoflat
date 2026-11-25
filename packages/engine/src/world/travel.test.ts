@@ -78,28 +78,6 @@ describe('a crossing of the board edge on the server', () => {
     const startWorld = createServerWorld('silesia', 'silesia-1', SEED, HERO);
     expect(travelWorld(runOf(startWorld), EXIT)).toMatchObject({ ok: false, code: 'NOT_ON_EXIT' });
   });
-
-  it('refuses a sealed neighbour, and builds a fresh one once the seal has run out', () => {
-    const startWorld = createServerWorld('silesia', 'silesia-1', SEED, HERO);
-    standOnExit(startWorld);
-    const probe = travelWorld(runOf(startWorld), EXIT);
-    if (!probe.ok) throw new Error(probe.code);
-    const neighbour = probe.destination.locationKey;
-
-    const again = createServerWorld('silesia', 'silesia-1', SEED, HERO);
-    standOnExit(again);
-    const sealed = runOf(again, {}, 1_000);
-    sealed.progress.sealedUntil[neighbour] = 5_000;
-    expect(travelWorld(sealed, EXIT)).toMatchObject({ ok: false, code: 'SEALED' });
-
-    const stored = createServerWorld(neighbour, 'old-map', SEED, HERO);
-    const lapsed = runOf(again, { [neighbour]: stored }, 9_000);
-    lapsed.progress.sealedUntil[neighbour] = 5_000;
-    const outcome = travelWorld(lapsed, EXIT);
-    if (!outcome.ok) throw new Error(outcome.code);
-    expect(outcome.destination.mapId).not.toBe('old-map');
-    expect(outcome.progress.sealedUntil[neighbour]).toBeUndefined();
-  });
 });
 
 describe('gate arrival with an active quest', () => {
@@ -205,7 +183,7 @@ describe('a gate on the server', () => {
     });
     expect(run.progress).toEqual(before);
   });
-  it('charges the Will printed on the gate, takes the stored map and leaves a static board as it is', () => {
+  it('charges the Will printed on the gate, opens the delve and leaves a static board as it is', () => {
     const startWorld = createServerWorld('silesia', 'silesia-1', SEED, HERO);
     const spot = placeBeside(startWorld, HEXOBJECT_KEYS.CAVE_ENTRANCE);
     const stored = createServerWorld('cave', 'cave-1', SEED, HERO);
@@ -215,7 +193,8 @@ describe('a gate on the server', () => {
     });
     if (!outcome.ok) throw new Error(outcome.code);
     expect(outcome.progress.knowledge.current).toBe(48);
-    expect(outcome.destination.mapId).toBe('cave-1');
+    expect(outcome.destination.mapId).not.toBe('cave-1');
+    expect(outcome.destination.locationKey).toBe('cave');
     expect(outcome.replaced).toBeNull();
   });
 
@@ -238,7 +217,7 @@ describe('a gate on the server', () => {
     expect(left.progress.trips).toBe(4);
   });
 
-  it('refuses with too little Will, a hex that is no gate, a gate that is too far and a sealed one', () => {
+  it('refuses with too little Will and a hex that is no gate', () => {
     const startWorld = createServerWorld('silesia', 'silesia-1', SEED, HERO);
     const spot = placeBeside(startWorld, HEXOBJECT_KEYS.CAVE_ENTRANCE);
     const poor = runOf(startWorld);
@@ -253,15 +232,9 @@ describe('a gate on the server', () => {
         coordinates: { columnIndex: 0, rowIndex: 0 },
       }),
     ).toMatchObject({ ok: false, code: 'NOT_A_GATE' });
-    const sealed = runOf(startWorld, {}, 1_000);
-    sealed.progress.sealedUntil.cave = 9_000;
-    expect(travelWorld(sealed, { kind: 'gate', coordinates: spot })).toMatchObject({
-      ok: false,
-      code: 'SEALED',
-    });
   });
 
-  it('replaces a left dungeon with a fresh one, and seals it when the hero cleared it', () => {
+  it('leaves a dungeon for free and creates no other one, cleared or not', () => {
     const cave = createServerWorld('cave', 'cave-1', SEED, HERO);
     const spot = placeBeside(cave, HEXOBJECT_KEYS.CAVE_EXIT);
     const grave = placeBeside(cave, HEXOBJECT_KEYS.GRAVE);
@@ -270,9 +243,7 @@ describe('a gate on the server', () => {
     if (!outcome.ok) throw new Error(outcome.code);
     expect(outcome.progress.knowledge.current).toBe(50);
     expect(outcome.destination.locationKey).toBe('silesia');
-    expect(outcome.replaced?.locationKey).toBe('cave');
-    expect(outcome.replaced?.mapId).not.toBe('cave-1');
-    expect(outcome.progress.sealedUntil.cave).toBeGreaterThan(1_000);
+    expect(outcome.replaced).toBeNull();
   });
 });
 

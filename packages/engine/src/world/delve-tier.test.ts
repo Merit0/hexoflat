@@ -23,9 +23,7 @@ const SEED = 'seed';
 const NOW = 1_000;
 
 function runOf(world: ServerWorld, stored: ServerWorld | null = null) {
-  const create = vi.fn((key: LocationKey, entranceProfileId?: string) =>
-    createServerWorld(key, 'fresh', SEED, HERO, entranceProfileId),
-  );
+  const create = vi.fn((key: LocationKey) => createServerWorld(key, 'fresh', SEED, HERO));
   const run: TravelRun = {
     world,
     progress: emptyProgressState(HERO),
@@ -69,7 +67,7 @@ describe('the tier of an entrance (REQ-DELVE-002)', () => {
       const { run, create } = runOf(world);
       const outcome = travelWorld(run, { kind: 'gate', coordinates: gate.coordinates });
       if (!outcome.ok) throw new Error(outcome.code);
-      expect(create).toHaveBeenCalledWith('cave', id);
+      expect(create).not.toHaveBeenCalled();
       expect(paramsOf(outcome.destination)).toEqual({ tier });
       expect(worldDropContext(outcome.destination).mapTier).toBe(tier);
     },
@@ -100,17 +98,6 @@ describe('the tier of an entrance (REQ-DELVE-002)', () => {
     for (const { tier } of DELVE_PROFILES) {
       const built = runBoardPipeline(CAVE_MODEL, { seed: 'same', params: { tier } });
       expect(built.map.toJSON()).toEqual(plain);
-    }
-  });
-
-  it('all three entrances lead to the one stored cave until D2', () => {
-    for (const { id } of DELVE_PROFILES) {
-      const { world, gate } = besideEntrance(id);
-      const { run, create } = runOf(world, createServerWorld('cave', 'cave-1', SEED, HERO));
-      const outcome = travelWorld(run, { kind: 'gate', coordinates: gate.coordinates });
-      if (!outcome.ok) throw new Error(outcome.code);
-      expect(outcome.destination.mapId).toBe('cave-1');
-      expect(create).not.toHaveBeenCalled();
     }
   });
 });

@@ -26,8 +26,10 @@ function projectProgress(state: ProgressState, server: AggregateServerState, now
   const quests = { active, done, ...(placementActivations ? { placementActivations } : {}) };
   const questBoard = projectQuestBoard(state.quests);
   const { day } = gameDayAt(state.day, now);
+  const visible = { ...state };
+  delete visible.delves;
   return {
-    ...state,
+    ...visible,
     quests,
     uniqueBuyback: expireUniqueBuyback(state.uniqueBuyback, day.id).held,
     traders: tradersForClient(state, server.rngSeed),

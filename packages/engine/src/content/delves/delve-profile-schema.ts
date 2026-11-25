@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import { locationDimensionSchema } from '../../dimensions/dimensions';
+import { KNOWLEDGE_RULES } from '../../knowledge/math';
 import { mapTierSchema } from '../../tokens/token-keys';
 import { hexobjectKeySchema } from '../content-schema';
 
-export const MAX_DELVE_WILL = 500;
+export const MAX_DELVE_WILL = KNOWLEDGE_RULES.maxCapacity;
 
 const CHANCE = /^(0|[1-9]\d*)\/([1-9]\d*)$/;
 

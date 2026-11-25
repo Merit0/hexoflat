@@ -4,6 +4,8 @@ import { SILESIA_DELVES } from './silesia';
 
 export { DelveProfileSchema, MAX_DELVE_WILL, type DelveProfile } from './delve-profile-schema';
 
+export { DELVE_TABLE_RULES } from './delve-rules.content';
+
 export const DELVE_PROFILES: readonly DelveProfile[] = [...SILESIA_DELVES];
 
 export const SHARED_CAVE_PROFILES: Partial<Record<LocationKey, string>> = {

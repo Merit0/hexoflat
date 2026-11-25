@@ -4,6 +4,7 @@ import type { ProgressState } from '@hexoflat/engine';
 import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spot';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
+import { loadAggregatesForUpdate, saveAggregate } from './aggregate-store';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
 
 const dbAvailable = inject('dbAvailable');
@@ -26,6 +27,14 @@ describe.skipIf(!dbAvailable)('the quest board on the server (real Postgres)', (
     ((await progressOf(userId, heroId)).state as ProgressState).quests;
   const dayOf = async (userId: string, heroId: string) =>
     ((await progressOf(userId, heroId)).state as ProgressState).day;
+
+  async function setDay(heroId: string, day: NonNullable<ProgressState['day']>) {
+    await kit.db.transaction(async (tx) => {
+      const { progress } = await loadAggregatesForUpdate(tx, heroId, ['progress']);
+      const state = { ...progress!.state, day };
+      await saveAggregate(tx, heroId, 'progress', progress!.revision, state);
+    });
+  }
 
   async function heroAt(at: typeof NEAR) {
     const { userId, heroId } = await kit.newPlayer();
@@ -74,7 +83,7 @@ describe.skipIf(!dbAvailable)('the quest board on the server (real Postgres)', (
     expect((await questsOf(userId, heroId)).active).toEqual([]);
   });
 
-  it('rolls over on the first applied command after midnight and preserves taken quests', async () => {
+  it('rolls over on the first applied command after 500 spent Will, not at midnight, and preserves taken quests (D2a, Q1)', async () => {
     const midnight = Date.UTC(2026, 10, 24);
     const clock = vi.spyOn(Date, 'now').mockReturnValue(midnight - 1);
     try {
@@ -83,19 +92,21 @@ describe.skipIf(!dbAvailable)('the quest board on the server (real Postgres)', (
       expect((await kit.service.execute(userId, command)).result).toBe('applied');
       const previous = await dayOf(userId, heroId);
       clock.mockReturnValue(midnight);
+      const spentOut = { ...previous!, willSpent: 500 };
+      await setDay(heroId, spentOut);
 
       const replay = await kit.service.execute(userId, command);
       expect(replay.replayed).toBe(true);
       const revision = command.expectedRevision;
       const claim = envelope(heroId, 'QUEST_CLAIM', { questId: 'woodcutter' }, revision);
       expect(await kit.service.execute(userId, claim)).toMatchObject({ result: 'rejected' });
-      expect(await dayOf(userId, heroId)).toEqual(previous);
+      expect(await dayOf(userId, heroId)).toEqual(spentOut);
 
       const take = envelope(heroId, 'QUEST_ACCEPT', { questId: 'stonebreaker' }, revision);
       const result = await kit.service.execute(userId, take);
       expect(result.events).toContainEqual({
         type: 'GAME_DAY_STARTED',
-        payload: { heroId, dayId: 2, startedAt: midnight, reason: 'utc' },
+        payload: { heroId, dayId: 2, startedAt: midnight, reason: 'will-spent' },
       });
       expect(await dayOf(userId, heroId)).toMatchObject({ id: 2, willSpent: 5 });
       expect((await questsOf(userId, heroId)).active.map((quest) => quest.questId)).toEqual([

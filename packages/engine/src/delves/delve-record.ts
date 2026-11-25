@@ -1,0 +1,232 @@
+import { z } from 'zod';
+import type { DomainEvent } from '../commands/types';
+import { CONTENT_VERSION } from '../content/content-version';
+import { BOARD_MODELS } from '../content/boards/models';
+import { delveProfileOf, type DelveProfile } from '../content/delves';
+import { sha256Hex } from '../utils/hash/sha256';
+import { deriveStream } from '../utils/random-seeded';
+
+export const DELVE_CLOSE_REASONS = ['DEATH', 'EXHAUSTED', 'BOSS', 'FLEE'] as const;
+export type DelveCloseReason = (typeof DELVE_CLOSE_REASONS)[number];
+
+export type DelveStatus = 'FREE' | 'OPEN' | 'CLOSED';
+
+const count = z.number().int().nonnegative();
+const entranceIdSchema = z.string().min(1).max(64);
+
+export const delveLevelSchema = z.strictObject({
+  index: count,
+  kind: z.enum(['entry', 'cave', 'boss']),
+  mapId: z.string().min(1).max(80),
+  recipeVersion: count,
+});
+export type DelveLevel = z.infer<typeof delveLevelSchema>;
+
+export const delveRecordSchema = z.strictObject({
+  entranceId: entranceIdSchema,
+  profileId: z.string().min(1),
+  profileVersion: z.number().int().positive(),
+  contentVersion: z.number().int().positive(),
+  seed: z.string().min(1),
+  status: z.enum(['OPEN', 'CLOSED']),
+  closedUntilDay: z.number().int().positive().optional(),
+  levels: z.array(delveLevelSchema),
+  currentLevel: count,
+  bossDefeated: z.boolean(),
+});
+export type DelveRecord = z.infer<typeof delveRecordSchema>;
+
+export const delvesStateSchema = z.strictObject({
+  opened: z.record(entranceIdSchema, z.number().int().positive()),
+  records: z.record(entranceIdSchema, delveRecordSchema),
+});
+export type DelvesState = z.infer<typeof delvesStateSchema>;
+
+export interface DelveChange {
+  delves: DelvesState;
+  events: DomainEvent[];
+}
+
+export function emptyDelves(): DelvesState {
+  return { opened: {}, records: {} };
+}
+
+export function delveEntranceId(
+  locationKey: string,
+  { columnIndex, rowIndex }: { columnIndex: number; rowIndex: number },
+): string {
+  return `${locationKey}.${columnIndex}-${rowIndex}`;
+}
+
+export function delveSeed(
+  secret: string,
+  heroId: string,
+  entranceId: string,
+  openCounter: number,
+): string {
+  return deriveStream(secret, `delve:${heroId}:${entranceId}:${openCounter}`).state.seed;
+}
+
+export function delveLevelSeed(seed: string, index: number): string {
+  return deriveStream(seed, `level:${index}`).state.seed;
+}
+
+export function delveMapId(
+  heroId: string,
+  entranceId: string,
+  openCounter: number,
+  index: number,
+): string {
+  const hex = sha256Hex(`delve-map:${heroId}:${entranceId}:${openCounter}:${index}`);
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20, 32),
+  ].join('-');
+}
+
+export function planDelveLevels(
+  profile: DelveProfile,
+  mapIdOf: (index: number) => string,
+): DelveLevel[] {
+  const recipeVersion = BOARD_MODELS[profile.caveRecipe].version;
+  return [{ index: 0, kind: 'cave', mapId: mapIdOf(0), recipeVersion }];
+}
+
+export function delveStatus(
+  delves: DelvesState | undefined,
+  entranceId: string,
+  dayId: number,
+): DelveStatus {
+  const record = delves?.records[entranceId];
+  if (!record || isDue(record, dayId)) return 'FREE';
+  return record.status;
+}
+
+export function openDelveAt(
+  delves: DelvesState | undefined,
+  mapId: string,
+): DelveRecord | undefined {
+  return Object.values(delves?.records ?? {}).find(
+    (record) => record.status === 'OPEN' && record.levels.some((level) => level.mapId === mapId),
+  );
+}
+
+export function currentLevelOf(record: DelveRecord): DelveLevel {
+  const level = record.levels.find(({ index }) => index === record.currentLevel);
+  if (!level) throw new Error(`Delve ${record.entranceId} has no level ${record.currentLevel}`);
+  return level;
+}
+
+function isDue(record: DelveRecord, dayId: number): boolean {
+  return record.status === 'CLOSED' && dayId >= (record.closedUntilDay ?? 0);
+}
+
+function without(delves: DelvesState, entranceId: string): DelvesState {
+  const records = { ...delves.records };
+  delete records[entranceId];
+  return { ...delves, records };
+}
+
+function mapIdsOf(record: DelveRecord): string[] {
+  return record.levels.map(({ mapId }) => mapId);
+}
+
+export function openDelve(
+  delves: DelvesState,
+  input: { heroId: string; entranceId: string; secret: string; profile: DelveProfile },
+): DelveChange & { record: DelveRecord } {
+  const { heroId, entranceId, secret, profile } = input;
+  const openCounter = (delves.opened[entranceId] ?? 0) + 1;
+  const record: DelveRecord = {
+    entranceId,
+    profileId: profile.id,
+    profileVersion: profile.version,
+    contentVersion: CONTENT_VERSION,
+    seed: delveSeed(secret, heroId, entranceId, openCounter),
+    status: 'OPEN',
+    levels: planDelveLevels(profile, (index) => delveMapId(heroId, entranceId, openCounter, index)),
+    currentLevel: 0,
+    bossDefeated: false,
+  };
+  return {
+    record,
+    delves: {
+      opened: { ...delves.opened, [entranceId]: openCounter },
+      records: { ...delves.records, [entranceId]: record },
+    },
+    events: [
+      {
+        type: 'DELVE_OPENED',
+        payload: { heroId, entranceId, profileId: profile.id, mapIds: mapIdsOf(record) },
+      },
+    ],
+  };
+}
+
+export function closeDelve(
+  delves: DelvesState,
+  record: DelveRecord,
+  input: { heroId: string; dayId: number; reason: DelveCloseReason },
+): DelveChange {
+  const { heroId, dayId, reason } = input;
+  const { entranceId } = record;
+  const closedUntilDay = dayId + delveProfileOf(record.profileId).cooldownDays;
+  const closed: DelveRecord = { ...record, status: 'CLOSED', closedUntilDay, levels: [] };
+  return {
+    delves: { ...delves, records: { ...delves.records, [entranceId]: closed } },
+    events: [
+      {
+        type: 'DELVE_CLOSED',
+        payload: { heroId, entranceId, reason, closedUntilDay, mapIds: mapIdsOf(record) },
+      },
+    ],
+  };
+}
+
+export function freeDelve(
+  delves: DelvesState,
+  record: DelveRecord,
+  input: { heroId: string; reason: 'LEFT' | 'COOLDOWN' | 'LEVEL_LOST' },
+): DelveChange {
+  const { entranceId } = record;
+  return {
+    delves: without(delves, entranceId),
+    events: [
+      {
+        type: 'DELVE_FREED',
+        payload: { ...input, entranceId, mapIds: mapIdsOf(record) },
+      },
+    ],
+  };
+}
+
+export function leaveDelve(
+  delves: DelvesState,
+  record: DelveRecord,
+  input: { heroId: string; dayId: number },
+): DelveChange {
+  return record.bossDefeated
+    ? closeDelve(delves, record, { ...input, reason: 'BOSS' })
+    : freeDelve(delves, record, { heroId: input.heroId, reason: 'LEFT' });
+}
+
+export function freeDueDelves(
+  delves: DelvesState,
+  input: { heroId: string; dayId: number },
+): DelveChange {
+  return Object.values(delves.records)
+    .filter((record) => isDue(record, input.dayId))
+    .reduce<DelveChange>(
+      (change, record) => {
+        const freed = freeDelve(change.delves, record, {
+          heroId: input.heroId,
+          reason: 'COOLDOWN',
+        });
+        return { delves: freed.delves, events: [...change.events, ...freed.events] };
+      },
+      { delves, events: [] },
+    );
+}
