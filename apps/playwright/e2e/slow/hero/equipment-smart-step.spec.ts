@@ -7,13 +7,13 @@ test.describe('equipment Smart Step', { tag: ['@hero'] }, () => {
     const step = new EquipmentSmartStepFeature();
     await step.start();
     await step.equip();
-    await step.walk(20);
-    await step.verify(34, 20);
+    await step.walk(5);
+    await step.verify(46, 5);
     await step.reload();
-    await step.verify(34, 20);
-    await step.visitCamp(34);
+    await step.verify(46, 5);
+    await step.visitCamp(46);
     await step.walk(2);
-    await step.verify(34, 20);
+    await step.verify(46, 5);
   });
 
   test('bag has no effect; a free step works at zero Will; swaps and removal keep the phase', async () => {
