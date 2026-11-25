@@ -1170,5 +1170,14 @@
       "enter": "Enter",
       "cancel": "Cancel"
     }
+  },
+  "effort": {
+    "willRequired": "Will required",
+    "title": "Effort step",
+    "answer": "Answer",
+    "submit": "Step",
+    "cancel": "Cancel",
+    "wrong": "Not quite. Try again",
+    "gone": "This example is gone. Click the next hex again"
   }
 }

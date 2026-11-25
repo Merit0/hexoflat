@@ -280,3 +280,7 @@ Hero base crit override (2026-11-23, Oleh): when a combat spec's flow depends on
 ## Delve specs (D2b, 2026-11-25)
 
 `DelveFeature` / `e2e/slow/board/delve.spec.ts`; locators in `DelveEntryComponent` (`delve-entry`, `delve-entry-question|confirm|cancel`). A hero with Will below the entrance's `recommendedCapacity` (80 at (10,3)) always meets the question, so every Feature that enters a drawn cave entrance must call `map.delveEntry.confirm()` after `triggerAction()`. Hooks: `getDelveEntrances()` (public states by entrance id) and `getHeldMapId()` (the server level id, to compare two caves). `prepareKnowledgeWorld(n, 'cave')` opens a real delve at the north entrance; with `silesia` it leaves an open delve OPEN.
+
+## Effort step spec (D2c-2, 2026-11-25)
+
+`EffortStepFeature` / `e2e/board/effort-step.spec.ts`; locators in `EffortStepComponent` (`effort-step` with `data-challenge`, `effort-step-question|answer|submit|cancel`). The test solves the example it reads from the panel, as a player does; no hook tells the answer. The hex comes from the hook `findWorldStep`. A step at 0 Will outside the camp now opens the panel, so a Feature that walks must have Will.

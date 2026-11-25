@@ -351,7 +351,7 @@ async function executeAction() {
   if (!tile || !best || !activeToolKey.value) return;
   if (!canAffordBest.value) {
     flashDenied();
-    heroToolStore.setActionMessage(t('knowledge.insufficientWill'), 'will', bestActionCost.value);
+    heroToolStore.setActionMessage(pricing.shortageText(), 'will', bestActionCost.value);
     return;
   }
 

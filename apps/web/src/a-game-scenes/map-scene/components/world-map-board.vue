@@ -26,6 +26,7 @@
         />
       </board-overlay-layer>
       <delve-entry-confirm />
+      <effort-step-panel />
     </div>
     <component
       :is="StaticBoardEditorPanel"
@@ -50,6 +51,7 @@ import { useDevBoardPanelStore } from '@/stores/dev-board-panel-store';
 import { useStaticBoardEditorStore } from '@/stores/static-board-editor-store';
 import BoardOverlayLayer from '@/components/gui/board/board-overlay-layer.vue';
 import DelveEntryConfirm from './delve-entry-confirm.vue';
+import EffortStepPanel from './effort-step-panel.vue';
 import ToolHexTile from './tool-hex-tile.vue';
 import { resolveActions } from '@hexoflat/engine/game-resolvers/interactions-resolver';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';

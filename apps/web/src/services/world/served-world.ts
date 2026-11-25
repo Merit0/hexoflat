@@ -80,27 +80,35 @@ export function serverWorldJson(view: ServedWorldView): string {
 export interface ServerStepOutcome {
   ok: boolean;
   code?: string;
+  moved: boolean;
   ambush: Engagement | null;
   changed: IHexCoordinates[];
 }
 
-export async function stepOnServerWorld(
+export type WalkCommand =
+  | { type: 'WORLD_STEP' | 'REQUEST_EFFORT_STEP'; payload: { target: IHexCoordinates } }
+  | { type: 'ANSWER_EFFORT_STEP'; payload: { challengeId: string; answer: number } };
+
+export function refusedStep(code: string | undefined): ServerStepOutcome {
+  return { ok: false, code, moved: false, ambush: null, changed: [] };
+}
+
+export async function walkOnServerWorld(
   at: { locationKey: LocationKey; mapId: string; map: HexMapModel; holds: () => boolean },
-  target: IHexCoordinates,
+  { type, payload }: WalkCommand,
 ): Promise<ServerStepOutcome> {
-  if (!(await ensurePresence(at))) {
-    return { ok: false, code: HERO_ELSEWHERE, ambush: null, changed: [] };
-  }
-  const result = await sendWorldCommand('WORLD_STEP', { expectedMapId: at.mapId, target });
-  if (!result.ok) return { ok: false, code: result.code, ambush: null, changed: [] };
+  if (!(await ensurePresence(at))) return refusedStep(HERO_ELSEWHERE);
+  const result = await sendWorldCommand(type, { expectedMapId: at.mapId, ...payload });
+  if (!result.ok) return refusedStep(result.code);
   if (!at.holds()) {
     evictStaleServerWorld(at.locationKey, at.mapId);
     keepStaleAnswer(result);
-    return { ok: false, code: MAP_MISMATCH, ambush: null, changed: [] };
+    return refusedStep(MAP_MISMATCH);
   }
   const changed = applyTileDiffs(at.map, result.tileDiffs, Date.now());
   const ambushed = result.events.some((event) => event.type === 'AMBUSH');
-  return { ok: true, ambush: ambushed ? result.engagement : null, changed };
+  const moved = result.events.some((event) => event.type === 'HERO_MOVED');
+  return { ok: true, moved, ambush: ambushed ? result.engagement : null, changed };
 }
 
 export interface ReplayDeps {

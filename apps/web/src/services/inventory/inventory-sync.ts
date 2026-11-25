@@ -3,6 +3,10 @@ import {
   type DelveProgressProjection,
 } from '@/services/delves/delve-projection';
 import {
+  applyEffortProjection,
+  type EffortProgressProjection,
+} from '@/services/effort/effort-projection';
+import {
   applyQuestProjection,
   resetQuestProjection,
   type QuestProgressProjection,
@@ -37,7 +41,11 @@ import {
 } from '@/services/player/player-socket';
 import { reloadWorldCache, reloadWorldDocument } from '@/services/player/world-cache';
 import { resetWorldSync } from '@/services/player/world-sync';
-import { refusedWorldCommand, type WorldCommandResult } from './world-command-result';
+import {
+  refusedWorldCommand,
+  type TWorldCommand,
+  type WorldCommandResult,
+} from './world-command-result';
 import {
   flushExpedition,
   onExpeditionTakenOver,
@@ -121,10 +129,12 @@ export function applyProgress(projection: ProjectedAggregate | undefined): void 
   const progress = projection.state as Partial<Omit<ProgressState, 'quests' | 'traders'>> &
     QuestProgressProjection &
     DelveProgressProjection &
+    EffortProgressProjection &
     Partial<TraderProjection>;
   applyTraderProjection(progress);
   applyQuestProjection(progress);
   applyDelveProjection(progress);
+  applyEffortProjection(progress);
   inventorySession.claimedRewards = progress.claimedRewards ?? [];
   inventorySession.progressRevision = projection.revision;
   inventorySession.knowledge = progress.knowledge ?? null;
@@ -274,6 +284,7 @@ export function endPlayerSession(): void {
   resetTraderProjection();
   resetQuestProjection();
   applyDelveProjection({});
+  applyEffortProjection({});
   resetQuestRun();
   dismissQuestResult();
 }
@@ -432,16 +443,7 @@ export { reloadWorldCache, reloadWorldDocument };
 export { refusedWorldCommand, type WorldCommandResult };
 
 export function sendWorldCommand(
-  type:
-    | 'WORLD_ENTER'
-    | 'WORLD_STEP'
-    | 'WORLD_ACTION'
-    | 'WORLD_TICK'
-    | 'WORLD_TRAVEL'
-    | 'WORLD_PORTAL_OPEN'
-    | 'WORLD_PORTAL_ENTER'
-    | 'WORLD_PORTAL_CLOSE'
-    | 'WORLD_BATTLE',
+  type: TWorldCommand,
   payload: Record<string, unknown>,
 ): Promise<WorldCommandResult> {
   const mapId = typeof payload.expectedMapId === 'string' ? { mapId: payload.expectedMapId } : {};

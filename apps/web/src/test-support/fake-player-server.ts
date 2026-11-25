@@ -12,10 +12,12 @@ import {
 } from '@hexoflat/engine';
 import {
   actWorld,
+  answerEffortStep,
   battleWorld,
   closePortalWorld,
   enterPortalWorld,
   openPortalWorld,
+  requestEffortStep,
   createServerWorld,
   serializeWorld,
   travelWorld,
@@ -283,6 +285,8 @@ function handleWorld(envelope: PlayerEnvelope) {
     coordinates: { columnIndex: number; rowIndex: number };
     actionType: never;
     toolKey: string;
+    challengeId: string;
+    answer: number;
     client?: WorldClientHint;
   };
   const run = {
@@ -302,19 +306,23 @@ function handleWorld(envelope: PlayerEnvelope) {
   const outcome =
     type === 'WORLD_STEP'
       ? stepWorld(run, payload.target)
-      : type === 'WORLD_ACTION'
-        ? actWorld(run, {
-            heroId: s.heroId,
-            coordinates: payload.coordinates,
-            actionType: payload.actionType,
-            toolKey: payload.toolKey,
-            now: run.now,
-          })
-        : type === 'WORLD_PORTAL_OPEN'
-          ? openPortalWorld(run, payload.target)
-          : type === 'WORLD_PORTAL_CLOSE'
-            ? closePortalWorld({ ...run, ...finders })
-            : tickWorld(run);
+      : type === 'REQUEST_EFFORT_STEP'
+        ? requestEffortStep(run, payload.target)
+        : type === 'ANSWER_EFFORT_STEP'
+          ? answerEffortStep(run, payload)
+          : type === 'WORLD_ACTION'
+            ? actWorld(run, {
+                heroId: s.heroId,
+                coordinates: payload.coordinates,
+                actionType: payload.actionType,
+                toolKey: payload.toolKey,
+                now: run.now,
+              })
+            : type === 'WORLD_PORTAL_OPEN'
+              ? openPortalWorld(run, payload.target)
+              : type === 'WORLD_PORTAL_CLOSE'
+                ? closePortalWorld({ ...run, ...finders })
+                : tickWorld(run);
   if (!outcome.ok) {
     return {
       ...base,

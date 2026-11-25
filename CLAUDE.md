@@ -40,8 +40,9 @@ Inspired by general tactical dungeon-crawler concepts (including Frosthaven), bu
 
 ## Current status vs. target
 
-Finished phases, newest first. Open work: the dungeon generator plan ([plan](docs/architecture/DUNGEON-GENERATOR-PLAN.md), next D2c-2, web).
+Finished phases, newest first. Open work: the dungeon generator plan ([plan](docs/architecture/DUNGEON-GENERATOR-PLAN.md), next D3).
 
+- Dungeon D2c-2: effort step panel on the map, "Will required" for actions at 0 Will (details: docs/architecture/DUNGEON-GENERATOR-JOURNAL.md)
 - Dungeon D2c-1: effort step on engine and API: at 0 Will one hex per correct answer (details: docs/architecture/DUNGEON-GENERATOR-JOURNAL.md)
 - Dungeon D2b: delves work end to end on server and web, per entrance (details: docs/architecture/DUNGEON-GENERATOR-JOURNAL.md)
 - Dungeon D2a: one `DelveRecord` per cave entrance; game day = 500 spent Will (details: docs/architecture/DUNGEON-GENERATOR-JOURNAL.md)

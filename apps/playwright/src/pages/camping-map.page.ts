@@ -1,5 +1,6 @@
 import { DelveEntryComponent } from '@components/delve-entry.component';
 import { DimensionItemsComponent } from '@components/dimension-items.component';
+import { EffortStepComponent } from '@components/effort-step.component';
 import { EquipmentUseComponent } from '@components/equipment-use.component';
 import { KnowledgeBoardComponent } from '@components/knowledge-board.component';
 import { expect } from '@playwright/test';
@@ -52,6 +53,7 @@ export class CampingMapPage extends BasePage {
   readonly pageErrors = new PageErrorsComponent();
   readonly activeBoard = new ActiveBoardComponent();
   readonly delveEntry = new DelveEntryComponent();
+  readonly effortStep = new EffortStepComponent();
   readonly equipmentFog = new EquipmentFogComponent();
   readonly equipmentUse = new EquipmentUseComponent();
   readonly equipmentWill = new EquipmentWillComponent();

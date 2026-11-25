@@ -5,7 +5,12 @@ import {
   reloadWorldDocument,
   type WorldCommandResult,
 } from '@/services/inventory/inventory-sync';
-import { installTravelledWorlds, readCachedWorld } from '@/services/world/served-world';
+import {
+  installTravelledWorlds,
+  readCachedWorld,
+  type ServerStepOutcome,
+  type WalkCommand,
+} from '@/services/world/served-world';
 import { takeServerBattleView } from '@/services/battle/battle-server';
 import type { Engagement } from '@hexoflat/engine/squads/engagement';
 import { defineStore } from 'pinia';
@@ -56,7 +61,7 @@ import {
   refetchWorldAction,
   serverTickAction,
   serverWorldJsonOfHost,
-  stepOnServerAction,
+  walkOnServerAction,
 } from '@/stores/server-world-actions';
 import { claimMapSwap, swapActiveMap, type MapSwap } from '@/stores/active-map-swap';
 import { respawnHeroAtCampingAction } from '@/stores/camp-respawn-action';
@@ -273,8 +278,12 @@ export const useWorldMapStore = defineStore('world-map-store', {
       return serverWorldJsonOfHost(this, useHeroStore().heroCoordinates, held);
     },
 
-    stepOnServer(coordinates: IHexCoordinates) {
-      return stepOnServerAction(this, useHeroStore(), coordinates);
+    stepOnServer(coordinates: IHexCoordinates): Promise<ServerStepOutcome> {
+      return this.walkOnServer({ type: 'WORLD_STEP', payload: { target: coordinates } });
+    },
+
+    walkOnServer(command: WalkCommand): Promise<ServerStepOutcome> {
+      return walkOnServerAction(this, useHeroStore(), command);
     },
 
     devRegenerateDungeon(params: DevRecipeParams = {}) {

@@ -8,6 +8,7 @@ import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
 import { useTraderStore } from '@/stores/trader-store';
 import { useHeroStore } from '@/stores/hero-store';
+import { askEffortStep, needsEffortStep } from '@/composables/use-effort-step';
 import { crossExitIfStanding } from '@/composables/use-board-crossing';
 
 function describeHexobject(hexobject: THexobject): string {
@@ -80,6 +81,11 @@ export function useTileClick() {
     }
 
     if (tile.hexobject) return;
+
+    if (needsEffortStep(tile.coordinates)) {
+      await askEffortStep(tile.coordinates);
+      return;
+    }
 
     const moved = await heroStore.moveHeroTo(tile.coordinates);
     if (moved) await crossExitIfStanding();
