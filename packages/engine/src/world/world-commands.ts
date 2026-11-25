@@ -10,14 +10,15 @@ import {
   serverKnowledgeContext,
 } from '../aggregates/execute-progress-command';
 import type { PlayerCommand } from '../aggregates/player-commands';
-import type { ProgressState } from '../aggregates/progress-state';
+import type { Presence, ProgressState } from '../aggregates/progress-state';
 import { HERO_BASE_HEALTH, HeroModel } from '../models/hero-model';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { revealAroundHero } from '../map/fog-service';
 import { MapRegistry } from '../registry/world-map-registry';
 import { hexDistance } from '../utils/hex-utils';
 import { createRecordingPorts, type WorldClientHint, type WorldEffect } from './server-ports';
 import { worldDropContext, type ServerWorld } from './server-world';
-import { diffTiles, snapshotTiles, type TileDiff } from './tile-diff';
+import { diffTiles, snapshotTiles, type TileDiff, type TileSnapshot } from './tile-diff';
 
 export interface WorldRun {
   world: ServerWorld;
@@ -74,16 +75,11 @@ export function locationOf(world: ServerWorld) {
 }
 
 export function stateOf(run: WorldRun, hero: HeroState): HexEngineState {
-  const presence = {
-    locationKey: run.world.locationKey,
-    mapId: run.world.mapId,
-    coordinates: { ...hero.coordinates },
-  };
   return {
     map: run.world.map,
     heroes: { [run.heroId]: hero },
     knowledge: run.progress.knowledge,
-    knowledgeContext: serverKnowledgeContext(presence),
+    knowledgeContext: serverKnowledgeContext(presenceAt(run.world, hero)),
     location: locationOf(run.world),
     placementScope: MapRegistry.get(run.world.locationKey).recipe,
     inventory: run.inventory,
@@ -119,35 +115,78 @@ export function tickWorld(run: WorldRun): WorldOutcome {
   };
 }
 
-export function stepWorld(
-  run: WorldRun,
-  target: { columnIndex: number; rowIndex: number },
-): WorldOutcome {
-  if (run.world.battle) return refuse('BATTLE_OPEN');
-  const hero = heroOf(run);
-  if (!hero) return refuse('NO_POSITION');
-  if (hexDistance(hero.coordinates, target) !== 1) return refuse('INVALID_STEP');
-  if (!isEnterableTile(run.world.map, target)) return refuse('BLOCKED');
+export function presenceAt(world: ServerWorld, hero: HeroState): Presence {
+  return {
+    locationKey: world.locationKey,
+    mapId: world.mapId,
+    coordinates: { ...hero.coordinates },
+  };
+}
 
+export function stepRefusal(
+  world: ServerWorld,
+  hero: HeroState,
+  target: IHexCoordinates,
+): 'INVALID_STEP' | 'BLOCKED' | null {
+  if (hexDistance(hero.coordinates, target) !== 1) return 'INVALID_STEP';
+  return isEnterableTile(world.map, target) ? null : 'BLOCKED';
+}
+
+export type HexMove =
+  | { ok: true; before: TileSnapshot; engagement: ServerWorld['engagement']; events: DomainEvent[] }
+  | { ok: false; code: string; events: DomainEvent[] };
+
+export function moveOneHex(run: WorldRun, hero: HeroState, target: IHexCoordinates): HexMove {
   const before = snapshotTiles(run.world.map);
   const planning: HexEngineState = {
     map: run.world.map,
     heroes: { [run.heroId]: { ...hero, coordinates: { ...hero.coordinates } } },
     engagement: run.world.engagement ?? undefined,
   };
-  const { events: moved } = applyCommand(
+  const { events } = applyCommand(
     planning,
     { type: 'MOVE_HERO', payload: { heroId: run.heroId, target } },
     createRecordingPorts().ctx,
   );
-  if (!moved.some((event) => event.type === 'HERO_MOVED')) return refuse('UNREACHABLE', moved);
+  if (!events.some((event) => event.type === 'HERO_MOVED'))
+    return { ok: false, code: 'UNREACHABLE', events };
+  return { ok: true, before, engagement: planning.engagement ?? run.world.engagement, events };
+}
+
+export function arriveAt(
+  run: WorldRun,
+  target: IHexCoordinates,
+  move: Extract<HexMove, { ok: true }>,
+  paid: { progress: ProgressState; events: DomainEvent[] },
+): WorldOutcome {
+  const world: ServerWorld = {
+    ...run.world,
+    heroCoordinates: { ...target },
+    engagement: move.engagement,
+  };
+  revealAroundHero(world.map, target, heroFogRadius(run.inventory));
+  return {
+    ok: true,
+    world,
+    progress: paid.progress,
+    inventory: run.inventory,
+    events: [...move.events, ...paid.events],
+    tileDiffs: diffTiles(move.before, world.map),
+    effects: [],
+  };
+}
+
+export function stepWorld(run: WorldRun, target: IHexCoordinates): WorldOutcome {
+  if (run.world.battle) return refuse('BATTLE_OPEN');
+  const hero = heroOf(run);
+  if (!hero) return refuse('NO_POSITION');
+  const blocked = stepRefusal(run.world, hero, target);
+  if (blocked) return refuse(blocked);
+  const move = moveOneHex(run, hero, target);
+  if (!move.ok) return refuse(move.code, move.events);
 
   const progress = structuredClone(run.progress);
-  progress.presence = {
-    locationKey: run.world.locationKey,
-    mapId: run.world.mapId,
-    coordinates: { ...hero.coordinates },
-  };
+  progress.presence = presenceAt(run.world, hero);
   const stepCommand = {
     type: 'KNOWLEDGE',
     payload: {
@@ -159,22 +198,7 @@ export function stepWorld(
   const paid = executeProgressCommand(progress, stepCommand, false, run.inventory);
   if (!paid || !paid.ok)
     return refuse(paid && !paid.ok ? paid.code : 'REJECTED', paid?.events ?? []);
-
-  const world: ServerWorld = {
-    ...run.world,
-    heroCoordinates: { ...target },
-    engagement: planning.engagement ?? run.world.engagement,
-  };
-  revealAroundHero(world.map, target, heroFogRadius(run.inventory));
-  return {
-    ok: true,
-    world,
-    progress: paid.progress,
-    inventory: run.inventory,
-    events: [...moved, ...paid.events],
-    tileDiffs: diffTiles(before, world.map),
-    effects: [],
-  };
+  return arriveAt(run, target, move, paid);
 }
 
 export function actWorld(run: WorldRun, command: StartHexActionCommand['payload']): WorldOutcome {

@@ -5,6 +5,7 @@ import {
   AGGREGATE_KINDS,
   WORLD_COMMAND_SCHEMAS,
   actWorld,
+  answerEffortStep,
   installQuestEntrances,
   parseQuestRunDoc,
   battleWorld,
@@ -12,6 +13,7 @@ import {
   isWorldCommandType,
   projectDiffsForClient,
   projectWorldForClient,
+  requestEffortStep,
   serializeWorld,
   stepWorld,
   tickWorld,
@@ -554,19 +556,23 @@ export class WorldService {
       progress.state,
       command.type === 'WORLD_STEP'
         ? stepWorld(run, command.payload.target)
-        : command.type === 'WORLD_ACTION'
-          ? actWorld(run, {
-              heroId: command.payload.heroId,
-              coordinates: command.payload.coordinates,
-              actionType: command.payload.actionType,
-              toolKey: command.payload.toolKey,
-              now,
-            })
-          : command.type === 'WORLD_PORTAL_OPEN'
-            ? openPortalWorld(run, command.payload.target)
-            : command.type === 'WORLD_PORTAL_CLOSE'
-              ? closePortalWorld({ ...run, ...finders })
-              : tickWorld(run),
+        : command.type === 'REQUEST_EFFORT_STEP'
+          ? requestEffortStep(run, command.payload.target)
+          : command.type === 'ANSWER_EFFORT_STEP'
+            ? answerEffortStep(run, command.payload)
+            : command.type === 'WORLD_ACTION'
+              ? actWorld(run, {
+                  heroId: command.payload.heroId,
+                  coordinates: command.payload.coordinates,
+                  actionType: command.payload.actionType,
+                  toolKey: command.payload.toolKey,
+                  now,
+                })
+              : command.type === 'WORLD_PORTAL_OPEN'
+                ? openPortalWorld(run, command.payload.target)
+                : command.type === 'WORLD_PORTAL_CLOSE'
+                  ? closePortalWorld({ ...run, ...finders })
+                  : tickWorld(run),
       now,
     );
     if (!outcome.ok) {

@@ -40,8 +40,9 @@ Inspired by general tactical dungeon-crawler concepts (including Frosthaven), bu
 
 ## Current status vs. target
 
-Finished phases, newest first. Open work: the dungeon generator plan ([plan](docs/architecture/DUNGEON-GENERATOR-PLAN.md), next D2c).
+Finished phases, newest first. Open work: the dungeon generator plan ([plan](docs/architecture/DUNGEON-GENERATOR-PLAN.md), next D2c-2, web).
 
+- Dungeon D2c-1: effort step on engine and API: at 0 Will one hex per correct answer (details: docs/architecture/DUNGEON-GENERATOR-JOURNAL.md)
 - Dungeon D2b: delves work end to end on server and web, per entrance (details: docs/architecture/DUNGEON-GENERATOR-JOURNAL.md)
 - Dungeon D2a: one `DelveRecord` per cave entrance; game day = 500 spent Will (details: docs/architecture/DUNGEON-GENERATOR-JOURNAL.md)
 - Dungeon D1: `DelveProfileSchema`, three silesia profiles, linter, entrance tier reaches the cave (details: docs/architecture/DUNGEON-GENERATOR-JOURNAL.md)
@@ -120,7 +121,7 @@ Finished phases, newest first. Open work: the dungeon generator plan ([plan](doc
 
 **Delves and boards**
 
-- Zero Will is never a defeat and never closes a delve (R23; the Effort step is D2c); an entry needs only its price, Will below `recommendedCapacity` asks for a confirm (R24).
+- Zero Will is never a defeat and never closes a delve (R23; at 0 Will the hero moves by effort steps, `progress.effort` with the answer stays on the server); an entry needs only its price, Will below `recommendedCapacity` asks for a confirm (R24).
 - Nothing but `createDelveWorld` builds a cave for play; `POST /player/world/ensure` for `cave` without an open delve answers 404 `NO_WORLD`.
 - Run SQL migration `0009_retire_shared_caves.sql` by hand on a `db:push` database (optional cleanup of orphan caves).
 - **Delves:** This supersedes every older text about sealing, `sealedUntil`, `respawn-schedule`, `SHARED_CAVE_PROFILES`, exhaustion and fresh dungeons.

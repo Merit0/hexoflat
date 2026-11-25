@@ -8,6 +8,7 @@ import { emptyListings, listingsSchema } from '../trade/listing-state';
 import { tradersStateSchema } from '../trade/trade-state';
 import { uniqueBuybackSchema } from '../trade/unique-buyback';
 import { delvesStateSchema } from '../delves/delve-record';
+import { effortStateSchema } from '../effort/effort-state';
 import { gameDaySchema } from '../game-day/game-day-state';
 
 export const CAMP_FIRST_CHEST_REWARD = 'camp-first-chest';
@@ -49,6 +50,7 @@ export const progressStateSchema = z
     quests: questLogSchema,
     day: gameDaySchema.optional(),
     delves: delvesStateSchema.optional(),
+    effort: effortStateSchema.optional(),
     graveExitWarningAcknowledged: z.boolean(),
   })
   .strict();

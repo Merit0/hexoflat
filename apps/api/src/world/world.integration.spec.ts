@@ -248,6 +248,8 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
 
     const MAP_BOUND_SAMPLES: [string, Record<string, unknown>][] = [
       ['WORLD_STEP', { target: { columnIndex: 1, rowIndex: 1 } }],
+      ['REQUEST_EFFORT_STEP', { target: { columnIndex: 1, rowIndex: 1 } }],
+      ['ANSWER_EFFORT_STEP', { challengeId: 'effort:hero:1', answer: 12 }],
       [
         'WORLD_ACTION',
         {

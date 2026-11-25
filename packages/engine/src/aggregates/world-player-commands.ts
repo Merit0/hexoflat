@@ -44,6 +44,24 @@ export const WORLD_COMMAND_SCHEMAS = {
       payload: z.object({ ...onMap, target: coordinates.strict() }).strict(),
     })
     .strict(),
+  REQUEST_EFFORT_STEP: z
+    .object({
+      type: z.literal('REQUEST_EFFORT_STEP'),
+      payload: z.object({ ...onMap, target: coordinates.strict() }).strict(),
+    })
+    .strict(),
+  ANSWER_EFFORT_STEP: z
+    .object({
+      type: z.literal('ANSWER_EFFORT_STEP'),
+      payload: z
+        .object({
+          ...onMap,
+          challengeId: z.string().min(1).max(160),
+          answer: z.number().int().min(0).max(1_000_000),
+        })
+        .strict(),
+    })
+    .strict(),
   WORLD_ACTION: z
     .object({
       type: z.literal('WORLD_ACTION'),
@@ -109,6 +127,8 @@ export type WorldPlayerCommand = z.infer<(typeof WORLD_COMMAND_SCHEMAS)[TWorldCo
 
 export const MAP_BOUND_WORLD_COMMANDS = [
   'WORLD_STEP',
+  'REQUEST_EFFORT_STEP',
+  'ANSWER_EFFORT_STEP',
   'WORLD_ACTION',
   'WORLD_TICK',
   'WORLD_TRAVEL',

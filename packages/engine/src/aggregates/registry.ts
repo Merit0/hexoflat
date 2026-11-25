@@ -16,6 +16,7 @@ import { tradersForClient } from '../trade/trader-view';
 import { expireUniqueBuyback } from '../trade/unique-buyback';
 import { projectDelves } from '../delves/delve-projection';
 import { upcastDelves } from '../delves/upcast-delves';
+import { projectEffortChallenge } from '../effort/effort-projection';
 import { projectQuestBoard } from '../quests/quest-board-projection';
 
 export interface AggregateServerState {
@@ -30,6 +31,8 @@ function projectProgress(state: ProgressState, server: AggregateServerState, now
   const { day } = gameDayAt(state.day, now);
   const visible = { ...state };
   delete visible.delves;
+  delete visible.effort;
+  const effortChallenge = projectEffortChallenge(state);
   return {
     ...visible,
     delveEntrances: projectDelves(state.delves, day.id),
@@ -37,6 +40,7 @@ function projectProgress(state: ProgressState, server: AggregateServerState, now
     uniqueBuyback: expireUniqueBuyback(state.uniqueBuyback, day.id).held,
     traders: tradersForClient(state, server.rngSeed),
     ...(questBoard ? { questBoard } : {}),
+    ...(effortChallenge ? { effortChallenge } : {}),
   };
 }
 
