@@ -5,7 +5,12 @@ import {
   type DelveContext,
   type DelveOutcome,
 } from '../delves/delve-commands';
-import { currentLevelOf, delveEntranceId, openDelveAt } from '../delves/delve-record';
+import {
+  arriveAtLevel,
+  currentLevelOf,
+  delveEntranceId,
+  openDelveAt,
+} from '../delves/delve-record';
 import { gateConnects } from '../dimensions/world-connections';
 import { LOCATION_DIMENSIONS } from '../registry/location-key';
 import { heroFogRadius } from '../map/hero-fog';
@@ -204,6 +209,12 @@ export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
   destination.heroCoordinates = arrivalHex(run, route, destination);
   revealAroundHero(destination.map, destination.heroCoordinates, heroFogRadius(inventory));
   revealEntryTile(destination.map);
+  if (route.entered?.fresh && progress.delves)
+    progress.delves = arriveAtLevel(
+      progress.delves,
+      route.entered.record,
+      destination.heroCoordinates,
+    );
 
   if (countsAsTrip(MapRegistry.get(to).boardKind)) progress.trips += 1;
   progress.presence = {

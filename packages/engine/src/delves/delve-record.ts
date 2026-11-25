@@ -19,8 +19,10 @@ export const delveLevelSchema = z.strictObject({
   kind: z.enum(['entry', 'cave', 'boss']),
   mapId: z.string().min(1).max(80),
   recipeVersion: count,
+  arrival: z.strictObject({ columnIndex: z.number().int(), rowIndex: z.number().int() }).optional(),
 });
 export type DelveLevel = z.infer<typeof delveLevelSchema>;
+export type DelveHex = NonNullable<DelveLevel['arrival']>;
 
 export const delveRecordSchema = z.strictObject({
   entranceId: entranceIdSchema,
@@ -118,6 +120,29 @@ export function currentLevelOf(record: DelveRecord): DelveLevel {
   const level = record.levels.find(({ index }) => index === record.currentLevel);
   if (!level) throw new Error(`Delve ${record.entranceId} has no level ${record.currentLevel}`);
   return level;
+}
+
+export function arriveAtLevel(
+  delves: DelvesState,
+  { entranceId, currentLevel }: DelveRecord,
+  { columnIndex, rowIndex }: DelveHex,
+): DelvesState {
+  const record = delves.records[entranceId];
+  const levels = record.levels.map((level) =>
+    level.index === currentLevel ? { ...level, arrival: { columnIndex, rowIndex } } : level,
+  );
+  return { ...delves, records: { ...delves.records, [entranceId]: { ...record, levels } } };
+}
+
+export function standsAtFreeExit(
+  record: DelveRecord,
+  mapId: string,
+  hex: DelveHex | null,
+): boolean {
+  const first = record.levels.find(({ index }) => index === 0);
+  if (!hex || !first?.arrival || first.mapId !== mapId) return false;
+  const { columnIndex, rowIndex } = first.arrival;
+  return hex.columnIndex === columnIndex && hex.rowIndex === rowIndex;
 }
 
 function isDue(record: DelveRecord, dayId: number): boolean {

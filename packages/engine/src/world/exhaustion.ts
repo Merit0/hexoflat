@@ -1,5 +1,5 @@
 import type { ProgressState } from '../aggregates/progress-state';
-import { openDelveAt } from '../delves/delve-record';
+import { openDelveAt, standsAtFreeExit } from '../delves/delve-record';
 import type { ServerWorld } from './server-world';
 import { respawnWorld } from './respawn-world';
 import type { TravelArrival, TravelRun } from './travel-types';
@@ -8,7 +8,8 @@ import type { WorldOutcome } from './world-commands';
 export function isExhausted(world: ServerWorld, progress: ProgressState): boolean {
   if (progress.knowledge.current > 0 || world.battle || world.engagement) return false;
   if (world.map.tiles.some((tile) => tile.pendingAction)) return false;
-  return openDelveAt(progress.delves, world.mapId) !== undefined;
+  const record = openDelveAt(progress.delves, world.mapId);
+  return !!record && !standsAtFreeExit(record, world.mapId, world.heroCoordinates);
 }
 
 export type SettledOutcome =

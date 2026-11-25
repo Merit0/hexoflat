@@ -216,31 +216,19 @@ describe('REQ-DELVE-020 exhaustion', () => {
   it('REQ-DELVE-020 a pending action, an engagement or a battle is resolved first', () => {
     const { run } = inside();
     run.progress.knowledge.current = 0;
-    expect(isExhausted(run.world, run.progress)).toBe(true);
-    const busy = (patch: object) => ({ ...run.world, ...patch });
+    const world = { ...run.world, heroCoordinates: freeBeside(run.world).coordinates };
+    expect(isExhausted(world, run.progress)).toBe(true);
+    const busy = (patch: object) => ({ ...world, ...patch });
     expect(isExhausted(busy({ engagement: {} }), run.progress)).toBe(false);
     expect(isExhausted(busy({ battle: {} }), run.progress)).toBe(false);
     freeBeside(run.world).pendingAction = { completesAt: 9 } as never;
-    expect(isExhausted(run.world, run.progress)).toBe(false);
-  });
-
-  it('REQ-DELVE-020 entering with exactly the entry price exhausts the hero on arrival', () => {
-    const { run } = game();
-    const gate = entrance(run.world, NORTH);
-    run.progress.knowledge.current = 2;
-    const out = travel(run, gate.coordinates);
-    expect(out.destination.locationKey).toBe('camping');
-    expect(out.departed.locationKey).toBe('silesia');
-    expect(out.progress.presence?.locationKey).toBe('camping');
-    expect(out.progress.delves?.records[gate.id].status).toBe('CLOSED');
-    expect(types(out)).toEqual(
-      expect.arrayContaining(['DELVE_OPENED', 'DELVE_CLOSED', 'HERO_RESPAWNED']),
-    );
+    expect(isExhausted(world, run.progress)).toBe(false);
   });
 
   it('REQ-DELVE-020 the hero stands in the camp inside the board and the delve is no longer open', () => {
     const { run } = inside();
     run.progress.knowledge.current = 0;
+    run.world = { ...run.world, heroCoordinates: freeBeside(run.world).coordinates };
     const out = settleExhaustion(run, tickWorld(run));
     if (!out.ok || !out.respawn) throw new Error('not exhausted');
     const camp = out.respawn.destination;
@@ -249,4 +237,96 @@ describe('REQ-DELVE-020 exhaustion', () => {
     ).toBe(true);
     expect(openDelveAt(out.progress.delves, run.world.mapId)).toBeUndefined();
   });
+});
+
+describe('REQ-DELVE-020 the free exit of the first level', () => {
+  it('REQ-DELVE-020 entering with the last Will exhausts nobody: the hero stands at the free exit', () => {
+    const { run, save } = game();
+    const gate = entrance(run.world, NORTH);
+    run.progress.knowledge.current = 2;
+    const out = travel(run, gate.coordinates);
+    save(out.destination);
+    expect(out.destination.locationKey).toBe('cave');
+    expect(out.progress.knowledge.current).toBe(0);
+    expect(out.progress.delves?.records[gate.id]).toMatchObject({
+      status: 'OPEN',
+      levels: [{ arrival: out.destination.heroCoordinates }],
+    });
+    expect(types(out)).not.toContain('DELVE_CLOSED');
+
+    const waiting: TravelRun = { ...run, world: out.destination, progress: out.progress };
+    expect(settleExhaustion(waiting, tickWorld(waiting))).toMatchObject({
+      ok: true,
+      respawn: null,
+    });
+    const exit = getHexNeighbors(out.destination.heroCoordinates!).find((hex) =>
+      out.destination.map.tiles.some(
+        (tile) =>
+          coordinateKey(tile.coordinates) === coordinateKey(hex) &&
+          tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
+      ),
+    )!;
+    const left = travel(waiting, exit);
+    expect(left.destination.locationKey).toBe('silesia');
+    expect(left.progress.delves?.records).toEqual({});
+    expect(types(left)).toContain('DELVE_FREED');
+  });
+
+  it('REQ-DELVE-020 coming back to the arrival hex with the last Will is safe, one hex further is not', () => {
+    const { run } = inside();
+    const arrival = { ...run.world.heroCoordinates! };
+    const away = freeBeside(run.world).coordinates;
+    const at = (hex: typeof arrival) => ({ ...run.world, heroCoordinates: hex });
+    run.progress.knowledge.current = 1;
+    const back = settleExhaustion(run, stepWorld({ ...run, world: at(away) }, arrival));
+    expect(back).toMatchObject({
+      ok: true,
+      respawn: null,
+      progress: { knowledge: { current: 0 } },
+    });
+    run.progress.knowledge.current = 0;
+    expect(isExhausted(at(arrival), run.progress)).toBe(false);
+    expect(isExhausted(at(away), run.progress)).toBe(true);
+  });
+
+  it('REQ-DELVE-020 only the arrival hex of the first level is safe', () => {
+    const { run, gate } = inside();
+    run.progress.knowledge.current = 0;
+    const record = run.progress.delves!.records[gate.id];
+    const deep = { ...record.levels[0], index: 1 };
+    record.levels = [{ ...record.levels[0], mapId: 'first-level' }, deep];
+    record.currentLevel = 1;
+    expect(isExhausted(run.world, run.progress)).toBe(true);
+  });
+
+  it('REQ-DELVE-020 coming back into an OPEN delve with the last Will, away from the exit, exhausts', () => {
+    const { run, gate, docs } = inside();
+    const away = { ...run.world, heroCoordinates: freeBeside(run.world).coordinates };
+    docs.set(away.mapId, away);
+    run.progress.knowledge.current = 2;
+    const out = travel({ ...run, world: docs.get('silesia-1')! }, gate.coordinates);
+    expect(out.destination.locationKey).toBe('camping');
+    expect(out.progress.delves?.records[gate.id].status).toBe('CLOSED');
+  });
+
+  it('REQ-DELVE-020 500 seeds: the exit is always beside the arrival hex', () => {
+    const surface = createServerWorld('silesia', 'silesia-1', SEED, HERO);
+    const gate = entrance(surface, NORTH);
+    for (let n = 0; n < 500; n += 1) {
+      const { run } = game();
+      const world = { ...surface, worldSeed: `surface-${n}` };
+      const profile = DELVE_PROFILES[n % DELVE_PROFILES.length].id;
+      const tile = world.map.tiles.find(
+        ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(gate.coordinates),
+      )!;
+      (tile.hexobject as { construction?: object }).construction = { delveProfileId: profile };
+      const { destination } = travel({ ...run, world }, gate.coordinates);
+      const exits = destination.map.tiles.filter(
+        ({ hexobject }) => hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
+      );
+      expect(
+        exits.some((exit) => hexDistance(exit.coordinates, destination.heroCoordinates!) === 1),
+      ).toBe(true);
+    }
+  }, 120_000);
 });
