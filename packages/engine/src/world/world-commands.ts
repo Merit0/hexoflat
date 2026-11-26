@@ -5,6 +5,7 @@ import type { DomainEvent } from '../commands/types';
 import type { HeroState } from '../hero-movement/hero-state';
 import { isEnterableTile } from '../hero-movement/move-planner';
 import type { InventoryState } from '../inventory/inventory-state';
+import { DELVE_LOCATION } from '../content/delves';
 import {
   executeProgressCommand,
   serverKnowledgeContext,
@@ -141,6 +142,7 @@ export function moveOneHex(run: WorldRun, hero: HeroState, target: IHexCoordinat
   const planning: HexEngineState = {
     map: run.world.map,
     heroes: { [run.heroId]: { ...hero, coordinates: { ...hero.coordinates } } },
+    location: locationOf(run.world),
     engagement: run.world.engagement ?? undefined,
   };
   const { events } = applyCommand(
@@ -176,8 +178,14 @@ export function arriveAt(
   };
 }
 
+export function worldBattleOpen(world: ServerWorld): boolean {
+  return (
+    !!world.battle || (world.locationKey === DELVE_LOCATION && world.engagement?.ambush === true)
+  );
+}
+
 export function stepWorld(run: WorldRun, target: IHexCoordinates): WorldOutcome {
-  if (run.world.battle) return refuse('BATTLE_OPEN');
+  if (worldBattleOpen(run.world)) return refuse('BATTLE_OPEN');
   const hero = heroOf(run);
   if (!hero) return refuse('NO_POSITION');
   const blocked = stepRefusal(run.world, hero, target);
@@ -202,7 +210,7 @@ export function stepWorld(run: WorldRun, target: IHexCoordinates): WorldOutcome 
 }
 
 export function actWorld(run: WorldRun, command: StartHexActionCommand['payload']): WorldOutcome {
-  if (run.world.battle) return refuse('BATTLE_OPEN');
+  if (worldBattleOpen(run.world)) return refuse('BATTLE_OPEN');
   const hero = heroOf(run);
   if (!hero) return refuse('NO_POSITION');
   if (hexDistance(hero.coordinates, command.coordinates) > 1) return refuse('TOO_FAR');

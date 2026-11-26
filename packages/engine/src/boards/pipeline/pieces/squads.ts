@@ -1,11 +1,13 @@
 import { z } from 'zod';
 import { objectKeysWithTag } from '../../../content/content-accessors';
 import { isSquadKey } from '../../../content/squad-keys';
+import { squadKeyVisionRange, squadSees } from '../../../squads/squad-vision';
 import type { IHexCoordinates } from '../../../map/interfaces/hex-tile-config-interface';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../../../utils/hex-utils';
 import { parseCoordinateKey } from '../../board-cell-map';
 import { isFloor, shuffled } from '../piece-utils';
 import type { BoardDraft, Piece } from '../types';
+import { protectedGateHexes } from '../protected-gate-hexes';
 import { findEntryCoord, floorStepsFrom, openNeighbourCount } from './rules';
 import { CHEST_MIN_OPEN_NEIGHBOURS } from '../../../chests/chest-room';
 import type { THexobjectKey } from '../../../registry/hexobjects-registry';
@@ -117,11 +119,17 @@ export const objectsSquads: Piece<Params> = {
     const entry = findEntryCoord(draft);
     if (!entry) return;
     const steps = floorStepsFrom(draft, entry);
+    const protectedHexes = ctx.recipe.stages.checks.some(({ kind }) => kind === 'zones-clear')
+      ? protectedGateHexes(draft, entry)
+      : [];
     const placed: IHexCoordinates[] = [];
     for (const placement of params.place) {
       const squad = squadKeyOf(placement, ctx.params);
-      const candidates = freeCells(draft, steps, placement).filter((cell) =>
-        placed.every((other) => hexDistance(other, cell) > params.spacing),
+      const range = squadKeyVisionRange(squad);
+      const candidates = freeCells(draft, steps, placement).filter(
+        (cell) =>
+          placed.every((other) => hexDistance(other, cell) > params.spacing) &&
+          !protectedHexes.some((at) => squadSees(cell, range, at)),
       );
       const cell = pickCell(draft, placement, candidates, steps, ctx.rng);
       if (!cell) {

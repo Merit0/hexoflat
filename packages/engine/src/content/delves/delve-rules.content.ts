@@ -11,6 +11,8 @@ export const DELVE_TABLE_RULES = Object.freeze({
     'Use the Return Scroll outside battle to go to camp and use its matching portal to return to the same hex on the saved level.',
   flee: 'Use the Return Scroll during a delve battle to go to camp with your current hearts and no loot, then put the cave away and lock its entrance until the marked day.',
   boss: 'Read the loot of the boss one map tier higher than the rest of its cave.',
+  watchers:
+    'When you step within N hexes of a squad token, stop and fight every squad whose zone covers your hex.',
   death: 'When the hero falls, put the cave back in the box and lock its entrance.',
   cooldown: 'A locked entrance opens again on the game day written on its lock.',
   gameDay: 'A game day ends when you have spent 500 Will during it.',

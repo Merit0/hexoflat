@@ -1,5 +1,5 @@
 import { EDimension } from '../../dimensions/dimensions';
-import type { BoardRecipeInput } from '../../content/boards/recipe-schema';
+import { RecipeSchema, type BoardRecipeInput } from '../../content/boards/recipe-schema';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../../registry/hexobjects-registry';
 import { deriveStream } from '../../utils/random-seeded';
 import { BoardCellMap } from '../board-cell-map';
@@ -46,7 +46,7 @@ export function draftFrom(rows: string[]): BoardDraft {
 
 export function pieceContext(seed: string): PieceContext {
   return {
-    recipe: {} as PieceContext['recipe'],
+    recipe: RecipeSchema.parse(probeRecipe({ form: [] })),
     seed,
     params: {},
     rng: deriveStream(seed, 'piece-test'),

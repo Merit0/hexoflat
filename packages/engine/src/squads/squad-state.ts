@@ -12,6 +12,8 @@ import { getMeta } from '../content/content-accessors';
 import { isTraversableTile } from '../hero-movement/movement-grid';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import { squadThreat, type Threat, type ThreatProfile } from '../battle/threat';
+import { squadIdsOf, type EngagementSquads } from './engagement';
+import { squadSees, squadVisionRange } from './squad-vision';
 
 export type SquadObject = Extract<THexobject, { groupType: EHexobjectGroup.CREATURE }> & {
   creature: ICreature & { squad: ISquad };
@@ -33,6 +35,7 @@ export interface SquadView {
   members: (string | null)[];
   threat: Threat;
   watcher: boolean;
+  zoneRadius: number;
   boss: boolean;
 }
 
@@ -50,6 +53,15 @@ export function placedSquads(map: HexMapModel): PlacedSquad[] {
 
 export function findSquad(map: HexMapModel, squadId: string): PlacedSquad | null {
   return placedSquads(map).find((p) => p.squad.id === squadId) ?? null;
+}
+
+export function engagedSquads(
+  map: HexMapModel,
+  engagement: EngagementSquads,
+): PlacedSquad[] | null {
+  const placed = new Map(placedSquads(map).map((group) => [group.squad.id, group]));
+  const groups = squadIdsOf(engagement).map((id) => placed.get(id));
+  return groups.every((group) => group !== undefined) ? groups : null;
 }
 
 export function isAdjacent(a: IHexCoordinates, b: IHexCoordinates): boolean {
@@ -75,6 +87,7 @@ export function viewSquad(placed: PlacedSquad, hero: ThreatProfile): SquadView {
     members: def.members.map((kind, i) => (known || i === 0 ? kind : null)),
     threat: squadThreat(def.members, hero),
     watcher: def.watcher,
+    zoneRadius: squad.creature.visionRange ?? squadVisionRange(def.members),
     boss: def.boss,
   };
 }
@@ -102,4 +115,10 @@ export function watchedHexes(map: HexMapModel): IHexCoordinates[] {
 
 export function watchingSquad(map: HexMapModel, at: IHexCoordinates): PlacedSquad | null {
   return watchers(map).find((p) => isAdjacent(p.tile.coordinates, at)) ?? null;
+}
+
+export function squadsSeeing(map: HexMapModel, at: IHexCoordinates): PlacedSquad[] {
+  return placedSquads(map).filter(({ tile, squad }) =>
+    squadSees(tile.coordinates, squadVisionRange(squad.creature.squad.members), at),
+  );
 }

@@ -11,6 +11,7 @@ import {
 import { boundsVoid, boundsWall } from './pieces/bounds';
 import { reliefLake, reliefRidge, reliefSea } from './pieces/relief';
 import { checkReachable, checkRequired, checkShape } from './pieces/checks';
+import { checkZonesClear } from './pieces/zones-clear';
 import { formBlobs } from './pieces/blobs';
 import { objectsRules } from './pieces/rules';
 import { gatesDescent } from './pieces/descent';
@@ -62,6 +63,7 @@ export const CHECKS: PieceRegistry<CheckResult> = {
   shape: checkShape,
   required: checkRequired,
   'tactical-budget': checkTacticalBudget,
+  'zones-clear': checkZonesClear,
 };
 
 export const STAGE_REGISTRIES: Record<StageName, PieceRegistry<unknown>> = {

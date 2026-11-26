@@ -19,4 +19,6 @@ The portal is server-held: `openPortalWorld`, `enterPortalWorld` and `closePorta
 
 D4 uses `fleePortalWorld` for the map-bound `WORLD_PORTAL_FLEE`. It verifies the battle id and the cooldown day from the hero's public delve projection. The normal scroll payment, battle consumables, `DELVE_CLOSED`, level deletion and arrival in camp are saved in the same transaction, including the item ledger. The hero's existing hearts remain in `progress.health`.
 
+D5a: `moveOneHex` passes the held location into the shared `MOVE_HERO` path for paid and effort steps. The landing hex starts one ambush for all watching squads. `worldBattleOpen` blocks another world step or escape through a gate or portal while the delve ambush waits for battle start.
+
 Health is in `progress.health` (`{ current, bonus, debt }`, base `HERO_BASE_HEALTH`): world commands build a `HeroModel` from it (`heroModelOf`) and write it back, the fire's heal therefore needs no client hint; `executePlayerCommand` re-derives `bonus` from the equipped items after every inventory change, which is why every inventory command lists `'progress'` in `PLAYER_COMMAND_AGGREGATES` (a command that may change another aggregate must lock it, or the change is lost). `DEV_SET_HEALTH` is an e2e fixture only (gated like every `DEV_*`).

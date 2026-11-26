@@ -45,7 +45,7 @@ import type { WorldEffect } from './server-ports';
 import { closePortalIfOpen } from '../portal/apply-portal';
 import type { TravelOutcome, TravelRun, TravelVia } from './travel-types';
 import { removeClosedPortals } from './world-leave';
-import { actWorld } from './world-commands';
+import { actWorld, worldBattleOpen } from './world-commands';
 
 export type { TravelOutcome, TravelRun, TravelVia } from './travel-types';
 
@@ -206,7 +206,7 @@ export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
   const { world: departed, heroId } = run;
   const position = departed.heroCoordinates;
   if (!position) return refuse('NO_POSITION');
-  if (departed.battle) return refuse('BATTLE_OPEN');
+  if (worldBattleOpen(departed)) return refuse('BATTLE_OPEN');
   const route =
     via.kind === 'exit' ? crossEdge(run, position) : passGate(run, position, via.coordinates);
   if (!route.ok) return route;

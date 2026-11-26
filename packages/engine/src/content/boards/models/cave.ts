@@ -5,7 +5,7 @@ export const CAVE_MODEL = {
   id: 'cave',
   dimension: EDimension.UNDERWORLD,
   foreignPlacements: ['chest', 'rock', 'stone-wall'],
-  version: 2,
+  version: 3,
   kind: 'generated',
   frame: { columns: 18, rows: 17 },
   biome: 'CAVE',
@@ -45,6 +45,7 @@ export const CAVE_MODEL = {
       { kind: 'shape', minRegions: 4, minRegionHexes: 19 },
       { kind: 'reachable' },
       { kind: 'required' },
+      { kind: 'zones-clear' },
     ],
   },
 } satisfies BoardRecipeInput;

@@ -1,6 +1,7 @@
 import { sha256Hex } from '../utils/hash/sha256';
 import type { SerializedWorld } from './server-world';
 import type { TileDiff } from './tile-diff';
+import { squadVisionRange } from '../squads/squad-vision';
 
 interface SquadBlock {
   members: string[];
@@ -36,11 +37,14 @@ function withoutContainer<T extends object>(tile: T): T {
 export function projectTileForClient<T extends object>(tile: T): T {
   const clean = withoutContainer(withoutLootTable(tile));
   const found = squadOf(clean);
-  if (!found || found.creature.scouted === true || found.squad.members.length <= 1) return clean;
+  if (!found) return clean;
   const copy = structuredClone(clean);
-  const hidden = squadOf(copy)!.squad;
-  const leader = hidden.members[0];
-  hidden.members = hidden.members.map(() => leader);
+  const { creature, squad } = squadOf(copy)!;
+  creature.visionRange = squadVisionRange(squad.members);
+  if (creature.scouted !== true && squad.members.length > 1) {
+    const leader = squad.members[0];
+    squad.members = squad.members.map(() => leader);
+  }
   return copy;
 }
 

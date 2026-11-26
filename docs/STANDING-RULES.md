@@ -37,6 +37,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - **Delves:** This supersedes every older text about sealing, `sealedUntil`, `respawn-schedule`, `SHARED_CAVE_PROFILES`, exhaustion and fresh dungeons.
 - Only `ENTER_DELVE` (level 1) and `DESCEND_DELVE` (next level, first arrival) create a delve level, from the profile of the entrance; `LEAVE_DELVE` and `ASCEND_DELVE` are free (R25); death closes the delve for `cooldownDays`.
 - A Return Scroll outside battle keeps a delve `OPEN`; the camp portal returns to the saved level and hex. A confirmed scroll during an active delve battle triggers `WORLD_PORTAL_FLEE`, keeps current hearts, closes the delve for `cooldownDays` and releases its levels. Outside a delve, battle still blocks the scroll.
+- A step in a delve stops in the first squad zone it reaches, including an effort step. One battle includes all squads watching that hex through fog. `CHECKS:zones-clear` protects fresh arrivals and both gate hexes.
 - A game day ends only after 500 spent Will, every reason counts; UTC midnight, 5 quests and 3 caves no longer end a day. Will capacity is at most 500.
 - A cave entrance in a drawing needs `overrides.delveProfileId` (`construction.delveProfileId`)
 - **Board generator:** each piece and `TERRAIN` entry needs a `tableRule` and a test title with `STAGE:id`

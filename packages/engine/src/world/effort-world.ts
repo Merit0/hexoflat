@@ -13,6 +13,7 @@ import {
   presenceAt,
   refuse,
   stepRefusal,
+  worldBattleOpen,
   type WorldOutcome,
   type WorldRun,
 } from './world-commands';
@@ -33,7 +34,7 @@ function refuseEffort(heroId: string, reason: TEffortRefusal): WorldOutcome {
 }
 
 function effortHero(run: WorldRun): HeroState | TEffortRefusal {
-  if (run.world.battle) return 'BATTLE_OPEN';
+  if (worldBattleOpen(run.world)) return 'BATTLE_OPEN';
   const hero = heroOf(run);
   if (!hero) return 'NO_POSITION';
   if (!willZoneCharges(serverKnowledgeContext(presenceAt(run.world, hero)))) return 'IN_CAMPING';

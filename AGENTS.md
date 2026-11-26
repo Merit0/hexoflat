@@ -107,6 +107,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- D5a: delve squad vision zones and shared ambush battles
 - D4: Return Scroll portal pairing and confirmed battle flee
 - D3b: delve levels in the browser and Playwright
 - D3a: delve levels in engine and API

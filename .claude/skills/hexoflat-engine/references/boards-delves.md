@@ -33,6 +33,13 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 - Projection: an OPEN entrance has `level { number, total }`, and `inside: true` when the hero stands in it; no map id. The answer of a travel never lists in `touched` a world of the location the hero arrives at.
 - `BOARD_MODELS` files must be byte-identical to `serializeBoardModel`: a model cannot spread another one. Tests: `delve-world-test-setup.ts` (`inside`, `through`, `rich`), API `standBesideObject`. The `cave` fixture puts the hero on the entry level, which has no chest and no squad.
 
+## Delve watchers (D5a, 2026-11-26)
+
+- `visionRange` comes from each member in `BATTLE_CREATURES`. `squadVisionRange` takes their maximum. Current cave squads and `archer-watch` have radius 2. `squadSees` uses hex distance through fog.
+- `OBJECTS:squads` avoids covering gate hexes and any free arrival beside the way up when the recipe enables `CHECKS:zones-clear`. The check rejects invalid boards after placement. Recipes `cave` v3 and `cave-boss` v2 use it. Existing level documents keep their layouts.
+- `REQ-DELVE-010` checks 500 seeds per profile for each recipe. `REQ-BOARD-008` counts each squad whose zone the route crosses, once per token. The descent leg still uses the content prices for SCOUT, ATTACK and ENTER.
+- For D5b, `projectTileForClient` computes the range before masking unscouted members. `projectSquads` gives revealed tokens with `SquadView.zoneRadius`, and `squadSees` tests zone coverage at any hex.
+
 ## Effort step (D2c-1, 2026-11-25)
 
 - At 0 Will outside the camp a hero moves one hex per correct answer. Rules: `world/effort-world.ts` (`requestEffortStep`, `answerEffortStep`), `effort/issue-challenge.ts`, `effort/effort-state.ts`; table sentence `EFFORT_TABLE_RULES`. Commands `REQUEST_EFFORT_STEP` / `ANSWER_EFFORT_STEP` are map-bound world commands.

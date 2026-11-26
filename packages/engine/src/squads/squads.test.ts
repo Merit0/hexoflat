@@ -150,7 +150,7 @@ describe('squad watcher', () => {
     watched.heroes[HERO].heroSteps = 200;
     const seen = moveHero(watched, { columnIndex: 3, rowIndex: 5 });
     expect(eventTypes(seen)).toEqual(['HERO_MOVED', 'AMBUSH', 'BATTLE_REQUESTED']);
-    expect(seen[1].payload).toEqual({ squadId: watchAt });
+    expect(seen[1].payload).toEqual({ squadId: watchAt, squadIds: [watchAt] });
     const stoppedAt = heroAt(watched);
     expect(watchedHexes(watched.map)).toContainEqual(stoppedAt);
     const path = (seen[0].payload as { path: unknown[] }).path;

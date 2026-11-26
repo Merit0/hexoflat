@@ -5,7 +5,7 @@ export const CAVE_BOSS_MODEL = {
   id: 'cave-boss',
   dimension: EDimension.UNDERWORLD,
   foreignPlacements: ['chest', 'rock', 'stone-wall'],
-  version: 1,
+  version: 2,
   kind: 'generated',
   frame: { columns: 18, rows: 17 },
   biome: 'CAVE',
@@ -51,6 +51,7 @@ export const CAVE_BOSS_MODEL = {
       { kind: 'shape', minRegions: 4, minRegionHexes: 19 },
       { kind: 'reachable' },
       { kind: 'required' },
+      { kind: 'zones-clear' },
     ],
   },
 } satisfies BoardRecipeInput;

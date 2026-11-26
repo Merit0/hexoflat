@@ -7,7 +7,9 @@ import { getMeta } from '../content/content-accessors';
 import { EHexActionType } from '../enums/hex-action-type';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { isSquadKey, walledForBoardWalk } from '../content/squad-keys';
+import { walledForBoardWalk } from '../content/squad-keys';
+import { asSquad, type SquadObject } from '../squads/squad-state';
+import { squadSees, squadVisionRange } from '../squads/squad-vision';
 import { DELVE_PROFILES } from '../content/delves';
 import { DELVE_LEVEL_KINDS, delveLevelBoard } from '../delves/delve-levels';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -21,12 +23,24 @@ function actionCost(key: THexobjectKey, action: EHexActionType): number {
 
 interface Route {
   steps: number;
-  squads: THexobjectKey[];
+  squads: SquadObject[];
 }
 
-function squadOn(tile: HexTileModel): THexobjectKey[] {
-  const key = tile.hexobject?.hexobjectKey;
-  return key && isSquadKey(key) ? [key] : [];
+function zonesByTile(tiles: HexTileModel[]): Map<HexTileModel, SquadObject[]> {
+  const zones = tiles.flatMap((tile) => {
+    const squad = asSquad(tile.hexobject);
+    return squad
+      ? [{ squad, from: tile.coordinates, range: squadVisionRange(squad.creature.squad.members) }]
+      : [];
+  });
+  return new Map(
+    tiles.map((tile) => [
+      tile,
+      zones
+        .filter(({ from, range }) => squadSees(from, range, tile.coordinates))
+        .map(({ squad }) => squad),
+    ]),
+  );
 }
 
 function shorter(a: Route, b: Route): boolean {
@@ -37,6 +51,7 @@ function shortestRoute(
   tiles: HexTileModel[],
   start: IHexCoordinates,
   to: THexobjectKey,
+  zones: Map<HexTileModel, SquadObject[]>,
 ): Route | null {
   const open = new Map(
     tiles
@@ -46,7 +61,7 @@ function shortestRoute(
   const first = open.get(coordinateKey(start));
   if (!first) return null;
   const best = new Map<HexTileModel, Route>();
-  const origin: Route = { steps: 0, squads: squadOn(first) };
+  const origin: Route = { steps: 0, squads: zones.get(first) ?? [] };
   const queue = [{ tile: first, route: origin }];
   while (queue.length) {
     const { tile, route } = queue.shift()!;
@@ -56,7 +71,7 @@ function shortestRoute(
     for (const hex of getHexNeighbors(tile.coordinates)) {
       const next = open.get(coordinateKey(hex));
       if (!next) continue;
-      const squads = [...route.squads, ...squadOn(next)];
+      const squads = [...new Set([...route.squads, ...(zones.get(next) ?? [])])];
       queue.push({ tile: next, route: { steps: route.steps + 1, squads } });
     }
   }
@@ -82,14 +97,18 @@ function fightCost(squads: readonly THexobjectKey[]): number {
 }
 
 function legCosts(tiles: HexTileModel[], to: THexobjectKey, extra: readonly THexobjectKey[]) {
+  const zones = zonesByTile(tiles);
   return besideObject(tiles, HEXOBJECT_KEYS.CAVE_EXIT)
-    .map((arrival) => shortestRoute(tiles, arrival, to))
+    .map((arrival) => shortestRoute(tiles, arrival, to, zones))
     .filter((route): route is Route => !!route)
     .map(({ steps, squads }) => ({
       fights: squads.length,
       will:
         steps +
-        fightCost([...squads, ...extra.filter((squad) => !squads.includes(squad))]) +
+        fightCost([
+          ...squads.map(({ hexobjectKey }) => hexobjectKey),
+          ...extra.filter((key) => !squads.some(({ hexobjectKey }) => hexobjectKey === key)),
+        ]) +
         actionCost(to, EHexActionType.ENTER),
     }));
 }

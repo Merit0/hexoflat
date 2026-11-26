@@ -4,7 +4,7 @@ import { containerStateSchema } from '../containers/container';
 import { refineTokenEntry } from '../tokens/token-entry';
 import { itemTokenSchema } from '../tokens/token-schema';
 import { dropContextSchema } from '../tokens/drop-context';
-import { basisPointsSchema } from '../tokens/token-keys';
+import { basisPointsSchema, mapTierSchema } from '../tokens/token-keys';
 
 export const axialSchema = z.object({ q: z.number().int(), r: z.number().int() });
 export type BattleHex = z.infer<typeof axialSchema>;
@@ -185,6 +185,7 @@ export const battleStateSchema = z.object({
   fallen: z.array(z.string()).optional(),
   collect: collectSchema.optional(),
   dropContext: dropContextSchema.optional(),
+  enemyLootTiers: z.record(z.string(), mapTierSchema).optional(),
   tokenSecret: battleTokenSecretSchema,
   critOverride: z.strictObject({ heroBaseCrit: z.number().int().min(0).max(100) }).optional(),
   uniqueDropOverride: z.strictObject({ chanceBp: basisPointsSchema }).optional(),
