@@ -74,7 +74,8 @@ export function planPortalOpening(
   }
   if (tile.exit) return { ok: false, reason: 'EXIT_HEX' };
   const occupiedByHero = Object.values(heroes).some((h) => coordinateKey(h.coordinates) === key);
-  if (tile.hexobject || occupiedByHero) return { ok: false, reason: 'TILE_OCCUPIED' };
+  if (tile.hexobject || tile.movementBlocked || occupiedByHero)
+    return { ok: false, reason: 'TILE_OCCUPIED' };
 
   return {
     ok: true,

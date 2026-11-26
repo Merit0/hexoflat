@@ -1,0 +1,115 @@
+import { z } from 'zod';
+import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
+import type { DomainEvent } from '../commands/types';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import type { HexTileModel } from '../map/models/hex-tile-model';
+import type { Engagement } from '../squads/engagement';
+import { planBattleRequest, type SquadWorld } from '../squads/squad-actions';
+import { asSquad } from '../squads/squad-state';
+
+interface EffectParameters {
+  target: IHexCoordinates;
+  heroId?: string;
+}
+
+interface EffectContext {
+  tile: Readonly<HexTileModel>;
+  world: Readonly<Pick<SquadWorld, 'battle' | 'engagement' | 'heroes'>>;
+}
+
+type TileChange = Partial<
+  Pick<HexTileModel, 'hexobject' | 'hiddenObject' | 'isRevealed' | 'pendingAction'>
+>;
+
+type EffectChange = { tile: TileChange } | { engagement: Engagement; events: DomainEvent[] };
+
+const target = z.strictObject({ columnIndex: z.number().int(), rowIndex: z.number().int() });
+
+function targeted<const Id extends string>(id: Id) {
+  return z.strictObject({ effectId: z.literal(id), target });
+}
+
+function defineEffect<const Id extends string, Schema extends z.ZodType<EffectParameters>>(
+  id: Id,
+  schema: Schema,
+  tableRule: string,
+  change: (context: EffectContext, effect: EffectParameters) => EffectChange | null,
+) {
+  return {
+    id,
+    schema,
+    tableRule,
+    run(context: EffectContext, effect: EffectParameters) {
+      const result = change(context, effect);
+      if (!result) return null;
+      const events = 'events' in result ? result.events : [];
+      return {
+        ...result,
+        events: [
+          ...events,
+          { type: 'EFFECT_APPLIED', payload: { effectId: id, target: effect.target } },
+        ],
+      };
+    },
+  };
+}
+
+export const EFFECTS = {
+  'reveal-object': defineEffect(
+    'reveal-object',
+    targeted('reveal-object'),
+    'Replace the cover, if any, with the object hidden on the marked hex.',
+    ({ tile }) =>
+      tile.hiddenObject
+        ? { tile: { hexobject: tile.hiddenObject, hiddenObject: null, pendingAction: null } }
+        : null,
+  ),
+  'remove-object': defineEffect(
+    'remove-object',
+    targeted('remove-object'),
+    'Take the object and any cover off the marked hex.',
+    ({ tile }) =>
+      tile.hexobject || tile.hiddenObject
+        ? { tile: { hexobject: null, hiddenObject: null, pendingAction: null } }
+        : null,
+  ),
+  'clear-fog': defineEffect(
+    'clear-fog',
+    targeted('clear-fog'),
+    'Lift the fog from the marked hex.',
+    ({ tile }) => (tile.isRevealed ? null : { tile: { isRevealed: true } }),
+  ),
+  'start-battle': defineEffect(
+    'start-battle',
+    targeted('start-battle').extend({ heroId: z.string().min(1) }),
+    'Set up a fight between the named hero and the squad on the marked hex.',
+    ({ tile, world }, { heroId }) => {
+      if (!heroId || world.battle || world.engagement) return null;
+      const hero = Object.hasOwn(world.heroes, heroId) ? world.heroes[heroId] : undefined;
+      const squad = asSquad(tile.hexobject);
+      return hero && squad ? planBattleRequest(world.heroes, [{ tile, squad }], hero, false) : null;
+    },
+  ),
+  unlock: defineEffect(
+    'unlock',
+    targeted('unlock'),
+    'Unlock the object on the marked hex, leaving its cover in place if it is hidden.',
+    ({ tile }) => {
+      const object = tile.hiddenObject ?? tile.hexobject;
+      if (object?.groupType !== EHexobjectGroup.CONSTRUCTION || !object.construction.isLocked)
+        return null;
+      const unlocked = { ...object, construction: { ...object.construction, isLocked: false } };
+      return { tile: tile.hiddenObject ? { hiddenObject: unlocked } : { hexobject: unlocked } };
+    },
+  ),
+};
+
+export const effectSchema = z.discriminatedUnion('effectId', [
+  EFFECTS['reveal-object'].schema,
+  EFFECTS['remove-object'].schema,
+  EFFECTS['clear-fog'].schema,
+  EFFECTS['start-battle'].schema,
+  EFFECTS.unlock.schema,
+]);
+
+export type Effect = z.infer<typeof effectSchema>;

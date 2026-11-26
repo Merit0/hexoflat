@@ -8,7 +8,11 @@ export interface ResolvedCell {
   terrain?: TerrainId;
   exit?: ExitSide;
   regionId?: string;
-  hexobject?: { hexobjectKey: THexobjectKey; overrides?: Record<string, unknown> };
+  hexobject?: {
+    hexobjectKey: THexobjectKey;
+    overrides?: Record<string, unknown>;
+    cover?: THexobjectKey;
+  };
 }
 
 export const VOID_CELL: ResolvedCell = { exists: false };

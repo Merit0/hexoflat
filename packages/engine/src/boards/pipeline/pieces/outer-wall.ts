@@ -39,11 +39,12 @@ export function setInWall(
   cell: IHexCoordinates,
   hexobjectKey: THexobjectKey,
   pieceId: string,
+  cover?: THexobjectKey,
 ): void {
   draft.cellMap.set(cell, {
     ...draft.cellMap.get(cell),
     exists: true,
-    hexobject: { hexobjectKey },
+    hexobject: { hexobjectKey, ...(cover ? { cover } : {}) },
   });
   draft.trace.record(cell, { stage: 'gates', pieceId, note: hexobjectKey });
 }

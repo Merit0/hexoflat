@@ -48,23 +48,28 @@ function activeTarget(world: SquadWorld, input: SquadInput): Target | SquadRejec
   return { hero, placed };
 }
 
-function heroesAround(world: SquadWorld, at: IHexCoordinates): string[] {
-  return Object.values(world.heroes)
+function heroesAround(heroes: SquadWorld['heroes'], at: IHexCoordinates): string[] {
+  return Object.values(heroes)
     .filter((hero) => isAdjacent(hero.coordinates, at))
     .map((hero) => hero.id);
 }
 
-export function requestBattle(
-  world: SquadWorld,
-  squads: readonly [PlacedSquad, ...PlacedSquad[]],
+type BattleTarget = {
+  squad: PlacedSquad['squad'];
+  tile: { coordinates: IHexCoordinates };
+};
+
+export function planBattleRequest(
+  heroes: SquadWorld['heroes'],
+  squads: readonly [BattleTarget, ...BattleTarget[]],
   hero: HeroState,
   ambush: boolean,
-): DomainEvent[] {
+): { engagement: Engagement; events: DomainEvent[] } {
   const [placed] = squads;
   const squadId = placed.squad.id;
   const squadIds = squads.map(({ squad }) => squad.id);
-  const heroIds = heroesAround(world, placed.tile.coordinates);
-  world.engagement = {
+  const heroIds = heroesAround(heroes, placed.tile.coordinates);
+  const engagement: Engagement = {
     squadId,
     squadIds,
     ambush,
@@ -77,8 +82,21 @@ export function requestBattle(
     type: 'BATTLE_REQUESTED',
     payload: { squadId, squadIds, ambush, approachDir: approach },
   };
-  if (!ambush) return [requested];
-  return [{ type: 'AMBUSH', payload: { squadId, squadIds } }, requested];
+  const events = ambush
+    ? [{ type: 'AMBUSH', payload: { squadId, squadIds } }, requested]
+    : [requested];
+  return { engagement, events };
+}
+
+export function requestBattle(
+  world: SquadWorld,
+  squads: readonly [PlacedSquad, ...PlacedSquad[]],
+  hero: HeroState,
+  ambush: boolean,
+): DomainEvent[] {
+  const { engagement, events } = planBattleRequest(world.heroes, squads, hero, ambush);
+  world.engagement = engagement;
+  return events;
 }
 
 export function attackSquad(world: SquadWorld, input: SquadInput): Outcome {

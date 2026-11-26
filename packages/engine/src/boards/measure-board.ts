@@ -54,7 +54,7 @@ export function measureBoard(
   const tiles = map.tiles;
   const passable = new Set<string>();
   for (const tile of tiles) {
-    const key = tile.hexobject?.hexobjectKey;
+    const key = (tile.hiddenObject ?? tile.hexobject)?.hexobjectKey;
     const solid = !!key && walledForBoardWalk(key);
     if (!solid && isTerrainPassable(tile.terrain)) {
       passable.add(coordinateKey(tile.coordinates));
@@ -72,7 +72,9 @@ export function measureBoard(
     if (degree <= LOW_DEGREE_MAX_NEIGHBOURS) lowDegree += 1;
   }
 
-  const entryTile = tiles.find((tile) => tile.hexobject?.hexobjectKey === entryHexobjectKey);
+  const entryTile = tiles.find(
+    (tile) => (tile.hiddenObject ?? tile.hexobject)?.hexobjectKey === entryHexobjectKey,
+  );
   const steps = entryTile
     ? bfsSteps(passable, getHexNeighbors(entryTile.coordinates))
     : new Map<string, number>();
@@ -80,7 +82,7 @@ export function measureBoard(
   const stepsToObject: Record<string, number | null> = {};
   let willCostTotal = 0;
   for (const tile of tiles) {
-    const key = tile.hexobject?.hexobjectKey;
+    const key = (tile.hiddenObject ?? tile.hexobject)?.hexobjectKey;
     if (!key) continue;
     willCostTotal += objectWillCost(key);
     if (key === HEXOBJECT_KEYS.STONE_WALL || !mustBeReachable(key)) continue;

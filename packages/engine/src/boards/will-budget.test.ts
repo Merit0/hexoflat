@@ -84,7 +84,8 @@ function shortestRoute(
 
 function besideObject(tiles: HexTileModel[], key: THexobjectKey): IHexCoordinates[] {
   return getHexNeighbors(
-    tiles.find(({ hexobject }) => hexobject?.hexobjectKey === key)!.coordinates,
+    tiles.find(({ hexobject, hiddenObject }) => (hiddenObject ?? hexobject)?.hexobjectKey === key)!
+      .coordinates,
   );
 }
 

@@ -1,0 +1,90 @@
+import { expect, it } from 'vitest';
+import { EHexActionType } from '../enums/hex-action-type';
+import { HexObjectFactory } from '../factory/hex-object-factory';
+import { isEnterableTile } from '../hero-movement/move-planner';
+import HexMapModel from '../map/models/hex-map-model';
+import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+import { getHexNeighbors, coordinateKey } from '../utils/hex-utils';
+import { projectDiffsForClient, projectWorldForClient } from '../world/client-projection';
+import { inside } from '../world/delve-world-test-setup';
+import { deserializeWorld, serializeWorld } from '../world/server-world';
+import { applyTileDiffs, diffTiles, snapshotTiles } from '../world/tile-diff';
+import { travelWorld } from '../world/travel';
+import { actWorld } from '../world/world-commands';
+import { applyEffectsCommand } from './apply-effects';
+
+it('reveal-object makes the saved descent visible and usable through the ordinary gate command', () => {
+  const { run } = inside();
+  run.world = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0);
+  const { world } = run;
+  const tile = world.map.tiles.find(({ hiddenObject }) => hiddenObject)!;
+  const coordinates = tile.coordinates;
+  const near = getHexNeighbors(coordinates).map(coordinateKey);
+  world.heroCoordinates = world.map.tiles.find(
+    (candidate) => near.includes(coordinateKey(candidate.coordinates)) && !candidate.hexobject,
+  )!.coordinates;
+  tile.isRevealed = true;
+  const via = { kind: 'gate', coordinates } as const;
+  const before = snapshotTiles(world.map);
+  const sent = projectWorldForClient(serializeWorld(world));
+  expect(JSON.stringify(sent)).not.toContain(HEXOBJECT_KEYS.DELVE_DESCENT);
+  expect(travelWorld(run, via)).toMatchObject({ ok: false, code: 'NOT_A_GATE' });
+  expect(
+    actWorld(run, {
+      actionType: EHexActionType.ENTER,
+      toolKey: HEXOBJECT_KEYS.HAND,
+      coordinates,
+      heroId: run.heroId,
+      now: run.now,
+    }).ok,
+  ).toBe(false);
+
+  applyEffectsCommand(
+    { map: world.map, heroes: {} },
+    {
+      type: 'APPLY_EFFECTS',
+      payload: { effects: [{ effectId: 'reveal-object', target: coordinates }] },
+    },
+  );
+
+  const diffs = projectDiffsForClient(diffTiles(before, world.map));
+  expect(diffs).toMatchObject([
+    { coordinates, tile: { hexobject: { hexobjectKey: HEXOBJECT_KEYS.DELVE_DESCENT } } },
+  ]);
+  expect(diffs[0].tile).not.toHaveProperty('hiddenObject');
+  expect(travelWorld(run, via).ok).toBe(true);
+});
+
+it('hidden objects without a cover block movement in snapshots and tile diffs without exposing the object', () => {
+  const { run } = inside();
+  const tile = run.world.map.tiles.find(
+    (candidate) => candidate.isRevealed && !candidate.hexobject,
+  )!;
+  const { coordinates } = tile;
+  const before = snapshotTiles(run.world.map);
+  const clientMap = HexMapModel.fromJSON(projectWorldForClient(serializeWorld(run.world)).map, 0);
+  expect(isEnterableTile(clientMap, coordinates)).toBe(true);
+
+  tile.hiddenObject = HexObjectFactory.create(HEXOBJECT_KEYS.SWORD, coordinates);
+  expect(isEnterableTile(run.world.map, coordinates)).toBe(false);
+  const blocked = projectDiffsForClient(diffTiles(before, run.world.map));
+  expect(blocked).toMatchObject([
+    { coordinates, tile: { hexobject: null, movementBlocked: true } },
+  ]);
+  expect(blocked[0].tile).not.toHaveProperty('hiddenObject');
+  applyTileDiffs(clientMap, blocked, 0);
+  expect(isEnterableTile(clientMap, coordinates)).toBe(false);
+  const projected = HexMapModel.fromJSON(projectWorldForClient(serializeWorld(run.world)).map, 0);
+  expect(isEnterableTile(projected, coordinates)).toBe(false);
+
+  const beforeRemoval = snapshotTiles(run.world.map);
+  applyEffectsCommand(
+    { map: run.world.map, heroes: {} },
+    {
+      type: 'APPLY_EFFECTS',
+      payload: { effects: [{ effectId: 'remove-object', target: coordinates }] },
+    },
+  );
+  applyTileDiffs(clientMap, projectDiffsForClient(diffTiles(beforeRemoval, run.world.map)), 0);
+  expect(isEnterableTile(clientMap, coordinates)).toBe(true);
+});

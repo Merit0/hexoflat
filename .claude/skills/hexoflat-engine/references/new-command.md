@@ -26,6 +26,8 @@ All game-state changes go through validated commands that produce domain events.
 
 Current commands, for reference (engine `applyCommand`; player commands such as `SHOP_*` live in `PLAYER_COMMAND_SCHEMAS`): `START_HEX_ACTION`, `FINISH_PENDING_ACTIONS`, `WORLD_TICK`, `ADD_RESOURCE_SPAWNER`, `MOVE_HERO`, `CROSS_EXIT`, `KNOWLEDGE`, `SACRIFICE_TO_SKILL`, `RESET_SKILLS`, `OPEN_PORTAL`, `ENTER_PORTAL`, `BATTLE`.
 
+`APPLY_EFFECTS` is handled by `effects/apply-effects.ts` and validates its whole batch with `ApplyEffectsCommandSchema`. Keep it out of `HEX_ENGINE_COMMAND_SCHEMAS` and `PLAYER_COMMAND_SCHEMAS`, which are read by the client gateways.
+
 **`apps/web` and `apps/playwright` import the built `packages/engine/dist`** (git-ignored), not `src`. After any engine change run `pnpm build` in `packages/engine` before web typecheck, web tests or e2e, or they will see the old engine.
 
 Skills and portals follow the same recipe: pure rules in `src/skills/` and `src/portal/` (e.g. `resolvePortalCost`, `applySacrifice`, `getSacrificeOptions`), amounts and prices are computed by the engine from state and **never** read from the command payload. Additive `KnowledgeState` fields (like `skillProgress`) use `.default(...)` and need no `CONTENT_VERSION` bump.

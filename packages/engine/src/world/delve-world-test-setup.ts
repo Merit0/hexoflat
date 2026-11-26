@@ -3,6 +3,7 @@ import { emptyProgressState } from '../aggregates/progress-state';
 import { DELVE_PROFILES } from '../content/delves';
 import { delveEntranceId } from '../delves/delve-record';
 import { HexObjectFactory } from '../factory/hex-object-factory';
+import { applyEffectsCommand } from '../effects/apply-effects';
 import { emptyInventoryState } from '../inventory/inventory-state';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import type { LocationKey } from '../registry/location-key';
@@ -83,7 +84,17 @@ export function inside(profileId = NORTH) {
 export const types = ({ events }: { events: { type: string }[] }) => events.map(({ type }) => type);
 
 export function gateOf(world: ServerWorld, key: THexobjectKey) {
-  const gate = world.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === key)!;
+  const gate = world.map.tiles.find(
+    ({ hexobject, hiddenObject }) => (hiddenObject ?? hexobject)?.hexobjectKey === key,
+  )!;
+  if (gate.hiddenObject)
+    applyEffectsCommand(
+      { map: world.map, heroes: {} },
+      {
+        type: 'APPLY_EFFECTS',
+        payload: { effects: [{ effectId: 'reveal-object', target: gate.coordinates }] },
+      },
+    );
   gate.isRevealed = true;
   return gate.coordinates;
 }

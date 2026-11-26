@@ -7,6 +7,8 @@ import {
   type DelveLevelKind,
 } from '../../../delves/delve-levels';
 import { objectDestinationAction } from '../../../map/object-transition';
+import { isEnterableTile } from '../../../hero-movement/move-planner';
+import { projectTileForClient } from '../../../world/client-projection';
 import { HEXOBJECT_KEYS } from '../../../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../../../utils/hex-utils';
 import { DELVE_PROFILES } from '../../delves';
@@ -30,10 +32,15 @@ function eachBoard(kind: DelveLevelKind, check: (built: PipelineBoard, seed: str
 }
 
 const keysOf = ({ map }: PipelineBoard) =>
-  map.tiles.flatMap(({ hexobject }) => (hexobject ? [hexobject.hexobjectKey] : []));
+  map.tiles.flatMap(({ hiddenObject, hexobject }) => {
+    const object = hiddenObject ?? hexobject;
+    return object ? [object.hexobjectKey] : [];
+  });
 
 function tileOf({ map }: PipelineBoard, key: string) {
-  return map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === key)!;
+  return map.tiles.find(
+    ({ hiddenObject, hexobject }) => (hiddenObject ?? hexobject)?.hexobjectKey === key,
+  )!;
 }
 
 function cellsOf({ regions }: PipelineBoard, role: string): Set<string> {
@@ -131,11 +138,16 @@ describe('what stands on each level', () => {
     expect([...rooms].sort()).toEqual([2, 3]);
   });
 
-  it('entry-level descent is visible until D6 hides it', () => {
+  it('entry-level descent stays hidden behind an impassable wall until an effect reveals it', () => {
     eachBoard('entry', (built, seed) => {
-      const { hexobject } = tileOf(built, HEXOBJECT_KEYS.DELVE_DESCENT);
-      expect(hexobject, seed).toMatchObject({ isInteractable: true });
-      expect(JSON.stringify(hexobject), seed).not.toContain('hidden');
+      const tile = tileOf(built, HEXOBJECT_KEYS.DELVE_DESCENT);
+      tile.isRevealed = true;
+      expect(tile.hexobject?.hexobjectKey, seed).toBe(HEXOBJECT_KEYS.STONE_WALL);
+      expect(tile.hiddenObject?.hexobjectKey, seed).toBe(HEXOBJECT_KEYS.DELVE_DESCENT);
+      expect(isEnterableTile(built.map, tile.coordinates), seed).toBe(false);
+      const saved = built.map.toJSON().tiles.find(({ hiddenObject }) => hiddenObject)!;
+      expect(projectTileForClient(saved), seed).not.toHaveProperty('hiddenObject');
+      expect(JSON.stringify(built.map.config), seed).not.toContain(HEXOBJECT_KEYS.DELVE_DESCENT);
     });
   });
 

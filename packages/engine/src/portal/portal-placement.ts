@@ -17,6 +17,7 @@ function isFreeGround(tile: HexTileModel, occupied: Set<string>): boolean {
     tile.terrain === 'ground' &&
     !tile.exit &&
     !tile.hexobject &&
+    !tile.movementBlocked &&
     !occupied.has(coordinateKey(tile.coordinates))
   );
 }

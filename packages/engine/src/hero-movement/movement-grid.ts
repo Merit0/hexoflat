@@ -8,6 +8,7 @@ import { isTerrainPassable, type TerrainId } from '../boards/terrain';
 export type TileLike = {
   coordinates: IHexCoordinates;
   isRevealed: boolean;
+  movementBlocked?: boolean;
   hexobject: THexobject | null;
   terrain?: TerrainId;
 };
@@ -29,7 +30,7 @@ export function buildTileIndex(map: TileMapLike): TileIndex {
 
 export function isTraversableTile(tile: TileLike | null | undefined): tile is TileLike {
   if (!tile) return false;
-  if (!tile.isRevealed) return false;
+  if (!tile.isRevealed || tile.movementBlocked) return false;
   if (!isTerrainPassable(tile.terrain)) return false;
   if (tile.hexobject?.collision === EHexCollision.SOLID) return false;
   if (tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAMPING_ENTRANCE) return false;

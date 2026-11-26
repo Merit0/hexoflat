@@ -10,6 +10,7 @@ export interface IHexTile {
   tileId: string;
   hexBackgroundImagePath: string;
   isRevealed: boolean;
+  movementBlocked?: boolean;
   coordinates: IHexCoordinates;
   coordinatesToString(): string;
   hexobject: THexobject | null;
@@ -21,6 +22,8 @@ export interface IHexTile {
 }
 
 export class HexTileModel implements IHexTile {
+  hiddenObject: THexobject | null = null;
+  private _movementBlocked = false;
   private _tileId = '';
   private _tileKey: RouteName | null = null;
   private _isRevealed = false;
@@ -39,6 +42,14 @@ export class HexTileModel implements IHexTile {
 
   set hexobject(hexobject: THexobject | null) {
     this._hexobject = hexobject;
+  }
+
+  get movementBlocked(): boolean {
+    return this._movementBlocked || this.hiddenObject !== null;
+  }
+
+  set movementBlocked(blocked: boolean) {
+    this._movementBlocked = blocked;
   }
 
   get tileId(): string {

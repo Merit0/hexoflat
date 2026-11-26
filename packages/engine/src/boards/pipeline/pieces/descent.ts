@@ -10,6 +10,7 @@ import { pickOutermost, setInWall, wallsOfRegion } from './outer-wall';
 const DescentParams = z.object({
   kind: z.literal('descent'),
   hexobject: hexobjectKeySchema.default(HEXOBJECT_KEYS.DELVE_DESCENT),
+  hidden: z.boolean().optional(),
 });
 
 function wallsOnlyOf(draft: BoardDraft, region: BoardRegion): IHexCoordinates[] {
@@ -30,7 +31,13 @@ export const gatesDescent: Piece<z.infer<typeof DescentParams>> = {
       .flatMap((region) => wallsOnlyOf(draft, region));
     const cell = walls.length ? pickOutermost(draft, walls, ctx.rng) : undefined;
     if (cell) {
-      setInWall(draft, cell, params.hexobject, 'descent');
+      setInWall(
+        draft,
+        cell,
+        params.hexobject,
+        'descent',
+        params.hidden ? HEXOBJECT_KEYS.STONE_WALL : undefined,
+      );
       return;
     }
     draft.trace.recordShortfall({

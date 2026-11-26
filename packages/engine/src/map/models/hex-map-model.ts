@@ -39,6 +39,8 @@ export interface ISerializedHexTile {
   q?: number;
   isRevealed?: boolean;
   hexobject?: THexobject | null;
+  hiddenObject?: THexobject;
+  movementBlocked?: boolean;
   resourceSpawner?: IHexResourceSpawner | null;
   pendingAction?: IPendingTileAction | null;
   terrain?: TerrainId;
@@ -195,6 +197,8 @@ export default class HexMapModel implements IWorldMap {
         coordinates: t.coordinates,
         isRevealed: t.isRevealed,
         hexobject: t.hexobject,
+        ...(t.hiddenObject ? { hiddenObject: t.hiddenObject } : {}),
+        ...(!t.hiddenObject && t.movementBlocked ? { movementBlocked: true } : {}),
         resourceSpawner: t.resourceSpawner,
         pendingAction: t.pendingAction,
         ...(t.terrain === DEFAULT_TERRAIN ? {} : { terrain: t.terrain }),
@@ -224,6 +228,8 @@ export default class HexMapModel implements IWorldMap {
       tile.coordinates = t.coordinates ?? { rowIndex: t.r ?? 0, columnIndex: t.q ?? 0 };
 
       tile.hexobject = this.restoreHexobject(t, tile.coordinates);
+      tile.hiddenObject = this.restoreHexobject({ hexobject: t.hiddenObject }, tile.coordinates);
+      tile.movementBlocked = t.movementBlocked ?? false;
 
       tile.resourceSpawner = t.resourceSpawner ?? null;
       tile.pendingAction = t.pendingAction ?? null;
@@ -243,6 +249,7 @@ export default class HexMapModel implements IWorldMap {
       const s = tile.resourceSpawner;
       if (
         !tile.hexobject &&
+        !tile.movementBlocked &&
         s?.enabled &&
         typeof s.nextSpawnAt === 'number' &&
         now >= s.nextSpawnAt

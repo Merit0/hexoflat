@@ -5,7 +5,7 @@ export const DELVE_ENTRY_MODEL = {
   id: 'delve-entry',
   dimension: EDimension.UNDERWORLD,
   foreignPlacements: ['stone-wall'],
-  version: 1,
+  version: 2,
   kind: 'generated',
   frame: { columns: 18, rows: 17 },
   biome: 'CAVE',
@@ -18,7 +18,7 @@ export const DELVE_ENTRY_MODEL = {
   stages: {
     form: [{ kind: 'blobs', count: [2, 3], radius: 2, link: 'chain' }],
     bounds: [{ kind: 'wall', enclose: true }],
-    gates: [{ kind: 'entry' }, { kind: 'descent' }],
+    gates: [{ kind: 'entry' }, { kind: 'descent', hidden: true }],
     checks: [
       { kind: 'shape', minRegions: 2, minRegionHexes: 19 },
       { kind: 'reachable' },

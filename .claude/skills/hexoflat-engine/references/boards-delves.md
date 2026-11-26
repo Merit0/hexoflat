@@ -40,6 +40,12 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 - `REQ-DELVE-010` checks 500 seeds per profile for each recipe. `REQ-BOARD-008` counts each squad whose zone the route crosses, once per token. The descent leg still uses the content prices for SCOUT, ATTACK and ENTER.
 - For D5b, `projectTileForClient` computes the range before masking unscouted members. `projectSquads` gives revealed tokens with `SquadView.zoneRadius`, and `squadSees` tests zone coverage at any hex.
 
+## Board effects and hidden objects (D6a, 2026-11-26)
+
+- `effects/registry.ts` defines each effect's schema, pure `run` and `tableRule`. `applyEffectsCommand` applies the validated changes in order. Each applied effect emits `EFFECT_APPLIED { effectId, target }`. Targets are board coordinates. `clear-fog` reveals one tile, and `start-battle` uses the existing squad engagement for the named hero.
+- `delve-entry` v2 uses `GATES:descent { hidden: true }`. The draft uses the real object for reachability and metrics. Assembly puts it in `tile.hiddenObject` and keeps the stone wall in `tile.hexobject` and the map config. `reveal-object` replaces the cover with the saved object.
+- Saves keep `hiddenObject`. World and tile diff projections drop it. With no solid cover, clients receive only `movementBlocked: true`. Normal fog and interaction read the visible object. Existing level documents keep their layout.
+
 ## Effort step (D2c-1, 2026-11-25)
 
 - At 0 Will outside the camp a hero moves one hex per correct answer. Rules: `world/effort-world.ts` (`requestEffortStep`, `answerEffortStep`), `effort/issue-challenge.ts`, `effort/effort-state.ts`; table sentence `EFFORT_TABLE_RULES`. Commands `REQUEST_EFFORT_STEP` / `ANSWER_EFFORT_STEP` are map-bound world commands.

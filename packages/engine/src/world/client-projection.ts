@@ -2,6 +2,7 @@ import { sha256Hex } from '../utils/hash/sha256';
 import type { SerializedWorld } from './server-world';
 import type { TileDiff } from './tile-diff';
 import { squadVisionRange } from '../squads/squad-vision';
+import { EHexCollision } from '../abstraction/hexobject-abstraction';
 
 interface SquadBlock {
   members: string[];
@@ -34,8 +35,18 @@ function withoutContainer<T extends object>(tile: T): T {
   return copy;
 }
 
+function withoutHiddenObject<T extends object>(tile: T): T {
+  if (!('hiddenObject' in tile)) return tile;
+  const copy = { ...tile };
+  const visible = copy as { hiddenObject?: unknown; hexobject?: { collision?: EHexCollision } };
+  delete visible.hiddenObject;
+  return visible.hexobject?.collision === EHexCollision.SOLID
+    ? copy
+    : { ...copy, movementBlocked: true };
+}
+
 export function projectTileForClient<T extends object>(tile: T): T {
-  const clean = withoutContainer(withoutLootTable(tile));
+  const clean = withoutHiddenObject(withoutContainer(withoutLootTable(tile)));
   const found = squadOf(clean);
   if (!found) return clean;
   const copy = structuredClone(clean);

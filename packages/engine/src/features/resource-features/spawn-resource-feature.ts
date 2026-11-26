@@ -15,7 +15,7 @@ export class SpawnResourceFeature {
     for (const tile of this.map.tiles) {
       const s = tile.resourceSpawner;
       if (!s?.enabled) continue;
-      if (tile.hexobject) continue;
+      if (tile.hexobject || tile.movementBlocked) continue;
 
       if (typeof s.nextSpawnAt === 'number' && now >= s.nextSpawnAt) {
         if (scope) assertBoardPlacement(scope, s.proto.hexobjectKey);

@@ -136,6 +136,7 @@ function finalize(
   if (draft.drawing) assertDrawingDimension(recipe, draft.drawing);
   for (const tile of map.tiles) {
     if (tile.hexobject) assertBoardPlacement(recipe, tile.hexobject.hexobjectKey);
+    if (tile.hiddenObject) assertBoardPlacement(recipe, tile.hiddenObject.hexobjectKey);
   }
   return {
     map,
