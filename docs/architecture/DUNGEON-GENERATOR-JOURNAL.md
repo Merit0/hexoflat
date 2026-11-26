@@ -6,6 +6,7 @@
 
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 25.11.2026 | D3a | Рівні походу в рушії й API: `entry` → 0..N `cave` → `boss`, `descent`, безкоштовний відступ. Рецепти `delve-entry` v1, `cave-boss` v1, `cave` v2. | `bone-court` знято з `cave` (§3.1: «без боса»); `i18n` 2 об'єктів і 1 веб-знімок — у web | спрайти `delve-descent`, `delve-exit-portal`; деталі нижче |
 | 25.11.2026 | H2 | Скіли: `SKILL.md` ≤ 11 КБ, деталі в `references/`; `docs/STANDING-RULES.md`; перевірка втрат 0. | `TODO(D6)` у D3a/D6a замінено на журнал + тест (Олег); 19 рядків скілів узгоджено з `AGENTS.md` | — |
 | 25.11.2026 | H1 | План rev. 2 злито; правила в `AGENTS.md`, `CLAUDE.md` = імпорт; `.agents/skills` — симлінк. | §0 і §4 лишилися з репозиторію; пари prettier-ignore в плані й журналі; промпти виконаних фаз — лише в git | закрито в H2 |
 | 25.11.2026 | D2c-2 | Крок зусиллям у вебі: панель на мапі, «Потрібна Воля», передперегляд досяжного гекса. | Smart Step e2e: 5 кроків замість 20, тест поділено на 2 (прийняв Олег) | API-фікстура `paidSteps` + гекс героя |
@@ -28,6 +29,12 @@
 
 Порядок той самий: новіші зверху.
 
+- **D3a, спрайти для Олега:** ключі об'єктів `delve-descent`, `delve-exit-portal`; заглушки — `cave-entrance-token-image.png` і `hero-portal/portal-runes-frame.png`. Очікувані файли: `hex-constructs/delve-descent-token-image.png`, `delve-exit-portal-token-image.png`.
+- **D3a, D6/D8:** `descent` рівня входу видимий до D6; тест «entry-level descent is visible until D6 hides it» (`delve-level-models.test.ts`) змінює D6a. `delve-exit-portal` видимий, без дій; вмикає D8.
+- **D3a, команди й події:** `DESCEND_DELVE`, `ASCEND_DELVE`; `DELVE_LEVEL_BUILT`, `DELVE_LEVEL_ENTERED`; відмови `NO_SUCH_LEVEL`, `NOT_IN_DELVE`. Втрачений сусідній рівень → `LEVEL_LOST`, герой біля входу. Зміна рівня — не похід (`trips`).
+- **D3a, REQ-BOARD-008:** найгірший відрізок на 500 сидах: entry 25, cave 29, boss 32 (межі 80/150/250); дані не змінено. Рядок 008 у `BOARD-GENERATOR-PLAN.md` описує старе правило.
+- **D3a, для D3b:** проєкція `delveEntrances` має `level { number, total }` і `inside`, без `mapId`; `touched` не містить рівня тієї самої локації. Фікстура `cave` ставить героя на рівень `entry` (без скрині й загонів). E2E у D3a не запускали.
+- **D3a, tier боса:** `tier + 1` (до 4) лише для бою з `profile.boss.squad`: `params.bossTier` → `fightDropContext`. `progress` v15 і `CONTENT_VERSION` не змінено: `levels[].mapId`, `recipeVersion` необов'язкові.
 - **D2c-2, вхід:** `use-tile-click.ts` питає `needsEffortStep` (Воля 0, платна зона, сусідній гекс, крок не безкоштовний); `composables/use-effort-step.ts`, `effort-step-panel.vue`, `services/effort/effort-projection.ts`.
 - **D2c-2, панель:** той самий гекс — той самий приклад, інший — новий. Закривають Скасувати, Escape, рука, крок, мапа, бій, Воля > 0; після reload закрита. «Не так. Спробуй ще» — загальний банер.
 - **D2c-2, спільне:** `walkOnServer(WalkCommand)`, `landStep`/`logWalk` (`services/hero-movement/land-step.ts`), одна `mathExpression`.

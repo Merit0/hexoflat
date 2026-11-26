@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { CAVE_MODEL } from '../content/boards/models/cave';
+import { DELVE_ENTRY_MODEL } from '../content/boards/models/delve-entry';
 import { BOARD_MODELS } from '../content/boards/models';
 import { DELVE_PROFILES, DELVE_TABLE_RULES } from '../content/delves';
 import { emptyProgressState } from '../aggregates/progress-state';
@@ -12,14 +12,17 @@ import { serializeWorld, worldDropContext } from '../world/server-world';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import {
   closeDelve,
-  delveLevelSeed,
+  currentLevelOf,
   delveSeed,
   delveStatus,
+  delvesStateSchema,
   emptyDelves,
+  enterDelveLevel,
   freeDueDelves,
   openDelve,
-  planDelveLevels,
+  openDelveLevels,
 } from './delve-record';
+import { delveLevelBoard, delveLevelSeed, planDelveLevels } from './delve-levels';
 import { HERO, NORTH, PROFILE, SECRET, WEST, enter, types } from './delve-test-setup';
 
 describe('REQ-DELVE-005 the cooldown', () => {
@@ -35,7 +38,7 @@ describe('REQ-DELVE-005 the cooldown', () => {
     expect(delveStatus(delves, NORTH, 7)).toBe('CLOSED');
     expect(delveStatus(delves, NORTH, 8)).toBe('FREE');
     const out = enter(delves, NORTH, { dayId: 8 });
-    expect(types(out)).toEqual(['DELVE_FREED', 'DELVE_OPENED']);
+    expect(types(out)).toEqual(['DELVE_FREED', 'DELVE_OPENED', 'DELVE_LEVEL_BUILT']);
     expect(out.events[0].payload).toMatchObject({ reason: 'COOLDOWN' });
     expect(out.delves.records[NORTH].seed).not.toBe(old.seed);
     expect(out.delves.opened[NORTH]).toBe(2);
@@ -83,38 +86,48 @@ describe('REQ-DELVE-005 the cooldown', () => {
 });
 
 describe('REQ-DELVE-006 the same inputs give the same delve', () => {
-  it('REQ-DELVE-006 500 seeds: the same seed, profile and version give the same levels', () => {
+  it('REQ-DELVE-006 500 seeds: the same seed, profile and version give the same levels and the same boards', () => {
     for (let n = 1; n <= 500; n += 1) {
       const profile = DELVE_PROFILES[n % DELVE_PROFILES.length];
       const input = { heroId: HERO, entranceId: NORTH, secret: `secret-${n}`, profile };
       const [first, second] = [0, 1].map(() => openDelve(emptyDelves(), input).record);
       expect(second).toEqual(first);
-      const planned = planDelveLevels(profile, () => first.levels[0].mapId);
-      expect(planned).toEqual(first.levels);
-      const params = { tier: profile.tier };
-      const seed = delveLevelSeed(first.seed, 0);
-      const [board, again] = [0, 1].map(() => runBoardPipeline(CAVE_MODEL, { seed, params }));
-      expect(JSON.stringify(again.map.toJSON())).toBe(JSON.stringify(board.map.toJSON()));
-      expect(again.descriptor).toEqual(board.descriptor);
+      expect(planDelveLevels(profile, first.seed)).toEqual(
+        first.levels.map(({ index, kind }) => ({ index, kind })),
+      );
+      for (const { index, kind } of first.levels) {
+        const { recipe, params } = delveLevelBoard(profile, kind);
+        const seed = delveLevelSeed(first.seed, index);
+        const [board, again] = [0, 1].map(() => runBoardPipeline(recipe, { seed, params }));
+        expect(JSON.stringify(again.map.toJSON())).toBe(JSON.stringify(board.map.toJSON()));
+        expect(again.descriptor).toEqual(board.descriptor);
+      }
     }
   }, 120_000);
 
   it('REQ-DELVE-006 the built level is the same too, with its chests and drop context', () => {
     for (const profile of DELVE_PROFILES) {
-      const { record } = openDelve(emptyDelves(), {
+      const opened = openDelve(emptyDelves(), {
         heroId: HERO,
         entranceId: NORTH,
         secret: SECRET,
         profile,
       });
-      const [first, second] = [0, 1].map(() => createDelveWorld(record, HERO));
-      expect(JSON.stringify(serializeWorld(second))).toBe(JSON.stringify(serializeWorld(first)));
-      expect(worldDropContext(first).mapTier).toBe(profile.tier);
-      expect(first.mapId).toBe(record.levels[0].mapId);
-      expect(first.descriptor).toMatchObject({
-        recipeId: profile.caveRecipe,
-        params: { tier: profile.tier },
-      });
+      let { delves, record } = opened;
+      for (const { index, kind } of opened.record.levels) {
+        if (index > 0)
+          ({ delves, record } = enterDelveLevel(delves, record, { heroId: HERO, index }));
+        const level = record;
+        const [first, second] = [0, 1].map(() => createDelveWorld(level, HERO));
+        expect(JSON.stringify(serializeWorld(second))).toBe(JSON.stringify(serializeWorld(first)));
+        expect(worldDropContext(first).mapTier).toBe(profile.tier);
+        expect(first.mapId).toBe(currentLevelOf(record).mapId);
+        const { recipe, params } = delveLevelBoard(profile, kind);
+        expect(first.descriptor).toMatchObject({ recipeId: recipe.id, params });
+      }
+      const mapIds = record.levels.map(({ mapId }) => mapId);
+      expect(new Set(mapIds).size).toBe(record.levels.length);
+      expect(mapIds).not.toContain(undefined);
     }
   });
 
@@ -131,7 +144,7 @@ describe('REQ-DELVE-006 the same inputs give the same delve', () => {
       });
       delves = opened.delves;
       seeds.add(opened.record.seed);
-      mapIds.add(opened.record.levels[0].mapId);
+      mapIds.add(currentLevelOf(opened.record).mapId);
     }
     expect(seeds.size).toBe(500);
     expect(mapIds.size).toBe(500);
@@ -150,22 +163,57 @@ describe('REQ-DELVE-006 the same inputs give the same delve', () => {
   });
 });
 
+describe('REQ-DELVE-007 the number of caves', () => {
+  it.each(DELVE_PROFILES.map((profile) => [profile.id, profile] as const))(
+    'REQ-DELVE-007 %s: 500 seeds stay inside caveLevels and reach both ends',
+    (_id, profile) => {
+      const seen = new Set<number>();
+      for (let n = 0; n < 500; n += 1) {
+        const levels = planDelveLevels(profile, `caves-${n}`);
+        const kinds = levels.map(({ kind }) => kind);
+        const caves = kinds.slice(1, -1);
+        seen.add(caves.length);
+        expect(kinds[0]).toBe('entry');
+        expect(kinds.at(-1)).toBe('boss');
+        expect(new Set(caves).size).toBeLessThanOrEqual(1);
+        expect(caves.every((kind) => kind === 'cave')).toBe(true);
+        expect(levels.map(({ index }) => index)).toEqual(levels.map((_level, index) => index));
+      }
+      const [min, max] = profile.caveLevels;
+      expect(Math.min(...seen)).toBe(min);
+      expect(Math.max(...seen)).toBe(max);
+    },
+  );
+});
+
 describe('the recipe version', () => {
   afterEach(() => {
-    BOARD_MODELS.cave = CAVE_MODEL;
+    BOARD_MODELS['delve-entry'] = DELVE_ENTRY_MODEL;
   });
 
-  it('an open delve is never rebuilt after the recipe version changes; a new delve uses it', () => {
+  it('a built level is never rebuilt after the recipe version changes; a new delve uses it', () => {
     const { delves } = enter(undefined);
-    BOARD_MODELS.cave = { ...CAVE_MODEL, version: CAVE_MODEL.version + 1 };
+    const version = DELVE_ENTRY_MODEL.version + 1;
+    BOARD_MODELS['delve-entry'] = { ...DELVE_ENTRY_MODEL, version };
     const again = enter(delves);
     expect(again.entered?.fresh).toBe(false);
-    expect(again.delves.records[NORTH].levels[0].recipeVersion).toBe(CAVE_MODEL.version);
+    expect(again.delves.records[NORTH].levels[0].recipeVersion).toBe(DELVE_ENTRY_MODEL.version);
     const other = enter(delves, WEST);
-    expect(other.entered?.record.levels[0].recipeVersion).toBe(CAVE_MODEL.version + 1);
-    expect(createDelveWorld(other.entered!.record, HERO).descriptor).toMatchObject({
-      version: CAVE_MODEL.version + 1,
-    });
+    expect(other.entered?.record.levels[0].recipeVersion).toBe(version);
+    expect(createDelveWorld(other.entered!.record, HERO).descriptor).toMatchObject({ version });
+  });
+});
+
+describe('a delve saved before levels (D2)', () => {
+  it('keeps its one cave level and loads without a change', () => {
+    const { delves } = enter(undefined);
+    const record = delves.records[NORTH];
+    const levels = [{ index: 0, kind: 'cave' as const, mapId: 'old-cave', recipeVersion: 1 }];
+    const old = { ...delves, records: { [NORTH]: { ...record, levels } } };
+    expect(delvesStateSchema.parse(old)).toEqual(old);
+    const again = enter(old);
+    expect(again.entered).toMatchObject({ fresh: false, record: { levels } });
+    expect(openDelveLevels(old)).toEqual({ [NORTH]: ['old-cave'] });
   });
 });
 

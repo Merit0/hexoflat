@@ -1,4 +1,4 @@
-import { delveLevelSchema } from './delve-record';
+import { delveLevelSchema } from './delve-levels';
 
 type StoredRecord = { levels: Record<string, unknown>[] };
 

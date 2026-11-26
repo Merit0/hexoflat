@@ -16,6 +16,9 @@ import {
   type BattleProjection,
 } from '../battle/projection';
 import type { SquadWorld } from '../squads/squad-actions';
+import { findSquad } from '../squads/squad-state';
+import { tierOfSquad } from '../registry/location-drop-context';
+import type { DropContext } from '../tokens/drop-context';
 import { beginBattle, closeBattle, heroBattleCreature } from '../squads/squad-battle';
 import { heroModelOf, heroOf } from './world-commands';
 import { respawnWorld } from './respawn-world';
@@ -182,6 +185,13 @@ function squadWorldOf(session: Session): SquadWorld | null {
   };
 }
 
+function fightDropContext(world: ServerWorld): DropContext {
+  const context = worldDropContext(world);
+  const squad = world.engagement ? findSquad(world.map, world.engagement.squadId) : null;
+  const mapTier = tierOfSquad(world.descriptor, squad?.squad.hexobjectKey);
+  return mapTier ? { ...context, mapTier } : context;
+}
+
 function startBattleWorld(session: Session): BattleWorldOutcome {
   if (session.world.battle) return fail(session, 'BATTLE_OPEN');
   if (!session.world.engagement) return fail(session, 'NO_ENGAGEMENT');
@@ -199,7 +209,7 @@ function startBattleWorld(session: Session): BattleWorldOutcome {
   const outcome = beginBattle(squadWorld, [hero], session.rules);
   if (!outcome.ok) return fail(session, outcome.reason);
   const battle = squadWorld.battle!;
-  battle.dropContext = worldDropContext(session.world);
+  battle.dropContext = fightDropContext(session.world);
   session.world.engagement = squadWorld.engagement ?? null;
   record(session, null, battle, outcome.events);
   return finish(session, null, null);

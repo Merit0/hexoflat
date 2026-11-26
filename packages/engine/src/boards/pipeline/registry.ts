@@ -13,6 +13,7 @@ import { reliefLake, reliefRidge, reliefSea } from './pieces/relief';
 import { checkReachable, checkRequired, checkShape } from './pieces/checks';
 import { formBlobs } from './pieces/blobs';
 import { objectsRules } from './pieces/rules';
+import { gatesDescent } from './pieces/descent';
 import { gatesEntry } from './pieces/entry';
 import { objectsSquads } from './pieces/squads';
 import {
@@ -46,6 +47,7 @@ export const BOUNDS: PieceRegistry = {
 export const GATES: PieceRegistry = {
   drawing: gatesDrawing,
   entry: gatesEntry,
+  descent: gatesDescent,
   exits: gatesExits,
   'seeker-camp': gatesSeekerCamp,
 };

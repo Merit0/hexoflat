@@ -6,6 +6,7 @@ import {
   currentLevelOf,
   delveStatus,
   emptyDelves,
+  enterDelveLevel,
   freeDelve,
   leaveDelve,
   openDelve,
@@ -23,6 +24,14 @@ export const DELVE_COMMAND_SCHEMAS = {
   }),
   LEAVE_DELVE: z.strictObject({
     type: z.literal('LEAVE_DELVE'),
+    payload: z.strictObject(hero),
+  }),
+  DESCEND_DELVE: z.strictObject({
+    type: z.literal('DESCEND_DELVE'),
+    payload: z.strictObject(hero),
+  }),
+  ASCEND_DELVE: z.strictObject({
+    type: z.literal('ASCEND_DELVE'),
     payload: z.strictObject(hero),
   }),
 } as const;
@@ -89,10 +98,50 @@ function enter(
   };
 }
 
+function levelAt(record: DelveRecord, mapId: string): number | undefined {
+  return record.levels.find((level) => level.mapId === mapId)?.index;
+}
+
+function changeLevel(
+  delves: DelvesState,
+  heroId: string,
+  ctx: DelveContext,
+  step: 1 | -1,
+): DelveOutcome {
+  const record = openDelveAt(delves, ctx.mapId);
+  const here = record && levelAt(record, ctx.mapId);
+  if (!record || here === undefined) return refuse(heroId, 'NOT_IN_DELVE');
+  const { entranceId } = record;
+  const target = record.levels.find(({ index }) => index === here + step);
+  if (!target) return refuse(heroId, 'NO_SUCH_LEVEL', { entranceId });
+  if (target.mapId !== undefined && !ctx.holdsLevel(target.mapId))
+    return {
+      ok: true,
+      ...freeDelve(delves, record, { heroId, reason: 'LEVEL_LOST' }),
+      entered: null,
+      left: entranceId,
+    };
+  const {
+    record: entered,
+    fresh,
+    ...change
+  } = enterDelveLevel(delves, { ...record, currentLevel: here }, { heroId, index: target.index });
+  return { ok: true, ...change, entered: { record: entered, fresh }, left: null };
+}
+
+export function upwardCommandAt(
+  delves: DelvesState | undefined,
+  mapId: string,
+): 'LEAVE_DELVE' | 'ASCEND_DELVE' | null {
+  const record = openDelveAt(delves, mapId);
+  if (!record) return null;
+  return levelAt(record, mapId) === 0 ? 'LEAVE_DELVE' : 'ASCEND_DELVE';
+}
+
 function leave(delves: DelvesState, heroId: string, ctx: DelveContext): DelveOutcome {
   const record = openDelveAt(delves, ctx.mapId);
   if (!record) return refuse(heroId, 'NOT_IN_DELVE');
-  if (record.levels.find(({ mapId }) => mapId === ctx.mapId)?.index !== 0)
+  if (levelAt(record, ctx.mapId) !== 0)
     return refuse(heroId, 'NOT_AT_ENTRANCE', { entranceId: record.entranceId });
   return {
     ok: true,
@@ -114,6 +163,10 @@ export function executeDelveCommand(
       return enter(delves, command.payload, ctx);
     case 'LEAVE_DELVE':
       return leave(delves, command.payload.heroId, ctx);
+    case 'DESCEND_DELVE':
+      return changeLevel(delves, command.payload.heroId, ctx, 1);
+    case 'ASCEND_DELVE':
+      return changeLevel(delves, command.payload.heroId, ctx, -1);
     default:
       return assertNever(command);
   }

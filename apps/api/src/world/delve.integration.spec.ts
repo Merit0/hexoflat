@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { LOCATION_KEYS } from '@hexoflat/engine/registry/location-key';
 import { getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
@@ -17,11 +17,13 @@ import {
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
 import {
+  DESCENT,
   EHexActionTypeForTests,
   deserializeWorld,
   onHeldMap,
   placeHeroIn,
   serializeWorld,
+  standBesideObject,
 } from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
 
@@ -269,8 +271,14 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect(northMap).not.toBe(southMap);
       expect((await indexOf(player)).delves).toEqual({ [NORTH]: [northMap], [SOUTH]: [southMap] });
       const { delveEntrances } = await progressOf(player);
-      expect(delveEntrances[NORTH]).toEqual({ status: 'OPEN', recommendedCapacity: 80 });
-      expect(delveEntrances[SOUTH]).toEqual({ status: 'OPEN', recommendedCapacity: 250 });
+      const level = { number: 1, total: expect.any(Number) as number };
+      expect(delveEntrances[NORTH]).toEqual({ status: 'OPEN', recommendedCapacity: 80, level });
+      expect(delveEntrances[SOUTH]).toEqual({
+        status: 'OPEN',
+        recommendedCapacity: 250,
+        inside: true,
+        level,
+      });
       expect(delveEntrances[WEST]).toEqual({ status: 'FREE', recommendedCapacity: 150 });
       expect((await enterThrough(player, NORTH_GATE)).hero!.mapId).toBe(northMap);
     });
@@ -395,6 +403,114 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       await world.settleDefeat(player.userId, player.heroId);
       expect((await progressOf(player)).presence.locationKey).toBe('camping');
       expect(await worldKeys(player)).not.toContain(`srv-world:${mapId}`);
+    });
+  });
+
+  describe('REQ-DELVE-008 the levels of a delve', () => {
+    async function passThrough(player: Player, key: THexobjectKey) {
+      const held = (await heldWorld(player))!;
+      const coordinates = standBesideObject(held, key);
+      await saveWorld(player, held);
+      const passed = await send(player, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates } });
+      expect(passed.result).toBe('applied');
+      return passed;
+    }
+
+    it('REQ-DELVE-008 a reload on level 2 restores level 2 and the hero hex, and level 1 waits', async () => {
+      const player = await newHero();
+      const first = (await enterThrough(player, SOUTH_GATE)).hero!.mapId;
+      const down = await passThrough(player, DESCENT);
+      const second = down.hero!.mapId;
+      expect(second).not.toBe(first);
+      expect(down.events.map(({ type }) => type)).toContain('DELVE_LEVEL_BUILT');
+      expect(down.travel?.locationKey).toBe('cave');
+      expect(down.touched).toEqual([]);
+      expect((await indexOf(player)).delves).toEqual({ [SOUTH]: [first, second] });
+      const target = await freeBeside(player);
+      expect((await send(player, 'WORLD_STEP', { target })).result).toBe('applied');
+      const keys = (await worldKeys(player)).sort();
+
+      const reloaded = new WorldService(kit.db, kit.heroes);
+      await reloaded.settleDefeat(player.userId, player.heroId);
+      expect(await reloaded.snapshot(player.userId, player.heroId)).toMatchObject({
+        locationKey: 'cave',
+        mapId: second,
+        heroCoordinates: target,
+      });
+      expect(await reloaded.ensure(player.userId, player.heroId, 'cave')).toMatchObject({
+        mapId: second,
+      });
+      expect((await worldKeys(player)).sort()).toEqual(keys);
+      const { delveEntrances, presence } = await progressOf(player);
+      expect(presence).toMatchObject({ mapId: second, coordinates: target });
+      expect(delveEntrances[SOUTH]).toMatchObject({ inside: true, level: { number: 2 } });
+      expect(delveEntrances[SOUTH].level!.total).toBeGreaterThanOrEqual(4);
+    });
+
+    it('REQ-DELVE-008 the entrance and the way up lead back to the saved hexes of their levels', async () => {
+      const player = await newHero();
+      await enterThrough(player, SOUTH_GATE);
+      const down = await passThrough(player, DESCENT);
+      const below = down.hero!;
+      expect((await enterThrough(player, SOUTH_GATE)).hero).toEqual(below);
+      const above = (await heldWorld(player, (await indexOf(player)).delves[SOUTH][0]))!;
+      const up = await passThrough(player, HEXOBJECT_KEYS.CAVE_EXIT);
+      expect(up.hero).toMatchObject({
+        mapId: above.mapId,
+        coordinates: above.heroCoordinates,
+      });
+    });
+
+    it('REQ-DELVE-021 at 0 Will the hero walks up and out, and every level document is gone', async () => {
+      const player = await newHero();
+      await enterThrough(player, SOUTH_GATE);
+      await passThrough(player, DESCENT);
+      await passThrough(player, DESCENT);
+      const levels = (await indexOf(player)).delves[SOUTH];
+      expect(levels).toHaveLength(3);
+      await rewriteProgress(player, (state) => {
+        state.knowledge.current = 0;
+      });
+      for (const locationKey of ['cave', 'cave', 'silesia']) {
+        const up = await passThrough(player, HEXOBJECT_KEYS.CAVE_EXIT);
+        expect(up.travel?.locationKey).toBe(locationKey);
+      }
+      const after = await progressOf(player);
+      expect(after.knowledge.current).toBe(0);
+      expect(hexDistance(after.presence.coordinates, SOUTH_GATE)).toBe(1);
+      expect((await indexOf(player)).delves).toEqual({});
+      const keys = await worldKeys(player);
+      for (const mapId of levels) expect(keys).not.toContain(`srv-world:${mapId}`);
+    });
+
+    it('REQ-DELVE-004 a descent without Will is refused and builds nothing', async () => {
+      const player = await newHero();
+      const { mapId } = (await enterThrough(player, SOUTH_GATE)).hero!;
+      await rewriteProgress(player, (state) => {
+        state.knowledge.current = 1;
+      });
+      const held = (await heldWorld(player))!;
+      const coordinates = standBesideObject(held, DESCENT);
+      await saveWorld(player, held);
+      const refused = await send(player, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates } });
+      expect(refused.result).toBe('rejected');
+      expect((await indexOf(player)).delves).toEqual({ [SOUTH]: [mapId] });
+    });
+
+    it('no answer of a descent carries a seed or the map id of a level not yet built', async () => {
+      const player = await newHero();
+      await enterThrough(player, SOUTH_GATE);
+      const down = await passThrough(player, DESCENT);
+      const held = (await heldWorld(player))!;
+      const answers = JSON.stringify([
+        down,
+        await world.snapshot(player.userId, player.heroId),
+        (await kit.service.snapshot(player.userId, player.heroId)).aggregates.progress,
+      ]);
+      const record = (await storedProgress(player)).delves!.records[SOUTH];
+      expect(answers).not.toContain(record.seed);
+      expect(answers).not.toContain(held.worldSeed);
+      expect(record.levels.slice(2).every(({ mapId }) => mapId === undefined)).toBe(true);
     });
   });
 

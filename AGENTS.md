@@ -79,8 +79,8 @@ Product
 Will and delves
 
 - Zero Will is never a defeat. Will changes only via `grantWill`/`spendWill`; costs come from content, never from a payload. Capacity <= 500; day = 500 spent Will.
-- Only `ENTER_DELVE` → `createDelveWorld` builds a cave; `LEAVE_DELVE` is free; death closes for `cooldownDays`; low Will asks for a confirm (R24). A drawn entrance needs `overrides.delveProfileId`.
-- Gate arrival: free hex beside the destination's entry object, not the last position.
+- Only `ENTER_DELVE` and `DESCEND_DELVE` → `createDelveWorld` build a level; `LEAVE_DELVE` and `ASCEND_DELVE` are free; death closes for `cooldownDays`; low Will asks for a confirm (R24). A drawn entrance needs `overrides.delveProfileId`.
+- Gate arrival: free hex beside the destination's entry object, not the last position; a built delve level keeps its remembered hex.
 
 Server and web
 
@@ -107,6 +107,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- D3a: delve levels in engine and API (web is D3b)
 - D2c-2: effort step panel on the map
 - D2c-1: effort step in engine and API
 - D2b: delves end to end per entrance

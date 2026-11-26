@@ -525,6 +525,7 @@ export class WorldService {
         ...respond('applied', undefined, travelled.events, [], destination, travelled.effects),
         touched: [departed, ...touched]
           .filter((other) => !removed.includes(other.mapId))
+          .filter((other) => other.locationKey !== destination.locationKey)
           .map((other) => ({ locationKey: other.locationKey, world: clientWorld(other) })),
         travel: { locationKey: destination.locationKey, world: clientWorld(destination) },
         aggregates: { inventory: projectAggregate(inventory), ...travelAggregates },

@@ -158,6 +158,16 @@
       "title": "Bone Court",
       "tableRule": "The skeleton king with two warriors. The king strikes hard."
     },
+    "delveDescent": {
+      "title": "Way Down",
+      "subtitle": "Deeper into the cave",
+      "description": "Steps that lead to the next level."
+    },
+    "delveExitPortal": {
+      "title": "Sealed Portal",
+      "subtitle": "Way out",
+      "description": "A portal that sleeps. It leads out of the cave."
+    },
     "treasureMap": {
       "title": "Treasure Map",
       "subtitle": "Treasure Seeker",

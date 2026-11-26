@@ -3,13 +3,14 @@ import { buildStaticBoard } from './build-static-board';
 import { measureBoard } from './measure-board';
 import { runBoardPipeline } from './pipeline/run-board-pipeline';
 import { SILESIA_BOARD } from '../content/boards/static/silesia';
-import { CAVE_MODEL } from '../content/boards/models/cave';
 import { getMeta } from '../content/content-accessors';
 import { EHexActionType } from '../enums/hex-action-type';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { isSquadKey, walledForBoardWalk } from '../content/squad-keys';
-import { KNOWLEDGE_RULES } from '../knowledge/math';
+import { DELVE_PROFILES } from '../content/delves';
+import { DELVE_LEVEL_KINDS, delveLevelBoard } from '../delves/delve-levels';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 
 const SEEDS = 500;
@@ -32,19 +33,21 @@ function shorter(a: Route, b: Route): boolean {
   return a.steps < b.steps || (a.steps === b.steps && a.squads.length < b.squads.length);
 }
 
-function shortestRoute(tiles: HexTileModel[], from: THexobjectKey, to: THexobjectKey): Route {
+function shortestRoute(
+  tiles: HexTileModel[],
+  start: IHexCoordinates,
+  to: THexobjectKey,
+): Route | null {
   const open = new Map(
     tiles
       .filter(({ hexobject }) => !hexobject || !walledForBoardWalk(hexobject.hexobjectKey))
       .map((tile) => [coordinateKey(tile.coordinates), tile]),
   );
-  const around = (key: THexobjectKey) =>
-    getHexNeighbors(tiles.find((tile) => tile.hexobject?.hexobjectKey === key)!.coordinates)
-      .map((hex) => open.get(coordinateKey(hex)))
-      .filter((tile): tile is HexTileModel => !!tile);
-
+  const first = open.get(coordinateKey(start));
+  if (!first) return null;
   const best = new Map<HexTileModel, Route>();
-  const queue = around(from).map((tile) => ({ tile, route: { steps: 0, squads: squadOn(tile) } }));
+  const origin: Route = { steps: 0, squads: squadOn(first) };
+  const queue = [{ tile: first, route: origin }];
   while (queue.length) {
     const { tile, route } = queue.shift()!;
     const known = best.get(tile);
@@ -57,14 +60,41 @@ function shortestRoute(tiles: HexTileModel[], from: THexobjectKey, to: THexobjec
       queue.push({ tile: next, route: { steps: route.steps + 1, squads } });
     }
   }
-
-  return around(to)
-    .map((tile) => best.get(tile))
+  return besideObject(tiles, to)
+    .map((hex) => open.get(coordinateKey(hex)))
+    .map((tile) => tile && best.get(tile))
     .filter((route): route is Route => !!route)
-    .reduce((a, b) => (shorter(b, a) ? b : a));
+    .reduce<Route | null>((a, b) => (!a || shorter(b, a) ? b : a), null);
 }
 
-describe('Will budget of the silesia + cave trip (REQ-BOARD-008)', () => {
+function besideObject(tiles: HexTileModel[], key: THexobjectKey): IHexCoordinates[] {
+  return getHexNeighbors(
+    tiles.find(({ hexobject }) => hexobject?.hexobjectKey === key)!.coordinates,
+  );
+}
+
+function fightCost(squads: readonly THexobjectKey[]): number {
+  return squads.reduce(
+    (will, squad) =>
+      will + actionCost(squad, EHexActionType.SCOUT) + actionCost(squad, EHexActionType.ATTACK),
+    0,
+  );
+}
+
+function legCosts(tiles: HexTileModel[], to: THexobjectKey, extra: readonly THexobjectKey[]) {
+  return besideObject(tiles, HEXOBJECT_KEYS.CAVE_EXIT)
+    .map((arrival) => shortestRoute(tiles, arrival, to))
+    .filter((route): route is Route => !!route)
+    .map(({ steps, squads }) => ({
+      fights: squads.length,
+      will:
+        steps +
+        fightCost([...squads, ...extra.filter((squad) => !squads.includes(squad))]) +
+        actionCost(to, EHexActionType.ENTER),
+    }));
+}
+
+describe('Will budget of a delve (REQ-BOARD-008)', () => {
   const silesia = measureBoard(
     buildStaticBoard(SILESIA_BOARD).map,
     HEXOBJECT_KEYS.CAMPING_ENTRANCE,
@@ -85,30 +115,35 @@ describe('Will budget of the silesia + cave trip (REQ-BOARD-008)', () => {
       expect(actionCost(squad, EHexActionType.SCOUT)).toBe(1);
       expect(actionCost(squad, EHexActionType.ATTACK)).toBe(2);
     }
+    expect(actionCost(HEXOBJECT_KEYS.DELVE_DESCENT, EHexActionType.ENTER)).toBe(
+      actionCost(HEXOBJECT_KEYS.CAVE_ENTRANCE, EHexActionType.ENTER),
+    );
   });
 
-  it(`REQ-BOARD-008 a round trip to the cave treasure, scouting and attacking every squad on the route, fits the Will capacity on all ${SEEDS} seeds`, () => {
-    const enterCost = actionCost(HEXOBJECT_KEYS.CAVE_ENTRANCE, EHexActionType.ENTER);
-    const chestCost = actionCost(HEXOBJECT_KEYS.CHEST, EHexActionType.OPEN);
-    let routesWithSquads = 0;
-
-    for (let i = 0; i < SEEDS; i += 1) {
-      const seed = `budget-${i}`;
-      const cave = runBoardPipeline(CAVE_MODEL, { seed });
-      const route = shortestRoute(cave.map.tiles, HEXOBJECT_KEYS.CAVE_EXIT, HEXOBJECT_KEYS.CHEST);
-      expect(route.steps, seed).toBe(cave.measures?.stepsToObject[HEXOBJECT_KEYS.CHEST]);
-
-      const fights = route.squads.reduce(
-        (will, squad) =>
-          will + actionCost(squad, EHexActionType.SCOUT) + actionCost(squad, EHexActionType.ATTACK),
-        0,
-      );
-      if (fights > 0) routesWithSquads += 1;
-
-      const trip = 2 * toCave + enterCost + 2 * route.steps + fights + chestCost;
-      expect(trip, seed).toBeLessThanOrEqual(KNOWLEDGE_RULES.capacity);
-    }
-
-    expect(routesWithSquads).toBeGreaterThan(0);
-  });
+  it.each(DELVE_PROFILES.map((profile) => [profile.id, profile] as const))(
+    `REQ-BOARD-008 %s: on ${SEEDS} seeds every leg from an arrival hex to the next descent fits recommendedCapacity`,
+    (_id, profile) => {
+      let fought = 0;
+      for (let i = 0; i < SEEDS; i += 1) {
+        for (const kind of DELVE_LEVEL_KINDS) {
+          const { recipe, params } = delveLevelBoard(profile, kind);
+          const seed = `budget-${kind}-${i}`;
+          const { tiles } = runBoardPipeline(recipe, { seed, params }).map;
+          const boss = kind === 'boss';
+          const legs = legCosts(
+            tiles,
+            boss ? HEXOBJECT_KEYS.DELVE_EXIT_PORTAL : HEXOBJECT_KEYS.DELVE_DESCENT,
+            boss ? [profile.boss.squad] : [],
+          );
+          expect(legs.length, seed).toBeGreaterThan(0);
+          for (const { will, fights } of legs) {
+            expect(will, seed).toBeLessThanOrEqual(profile.recommendedCapacity);
+            fought += fights;
+          }
+        }
+      }
+      expect(fought).toBeGreaterThan(0);
+    },
+    120_000,
+  );
 });

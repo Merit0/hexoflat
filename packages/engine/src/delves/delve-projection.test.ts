@@ -3,7 +3,7 @@ import { emptyProgressState } from '../aggregates/progress-state';
 import { AGGREGATES, upcastAggregate } from '../aggregates/registry';
 import { closeDelve, delveEntranceHex, delveEntranceId, openDelveLevels } from './delve-record';
 import { projectDelves } from './delve-projection';
-import { HERO, NORTH, SECRET, WEST, enter } from './delve-test-setup';
+import { DESCEND, HERO, NORTH, SECRET, WEST, enter, mapOf, move } from './delve-test-setup';
 
 const SOUTH = delveEntranceId('silesia', { columnIndex: 10, rowIndex: 7 });
 
@@ -18,7 +18,18 @@ describe('the public view of the delve entrances', () => {
 
   it('shows OPEN, then CLOSED with the day, then FREE again on that day', () => {
     const { delves } = enter(undefined);
-    expect(projectDelves(delves, 1)[NORTH]).toEqual({ status: 'OPEN', recommendedCapacity: 80 });
+    const { length: total } = delves.records[NORTH].levels;
+    expect(projectDelves(delves, 1)[NORTH]).toEqual({
+      status: 'OPEN',
+      recommendedCapacity: 80,
+      level: { number: 1, total },
+    });
+    const down = move(delves, DESCEND).delves;
+    expect(projectDelves(down, 1, mapOf(down))).toMatchObject({
+      [NORTH]: { inside: true, level: { number: 2, total } },
+    });
+    expect(projectDelves(down, 1, mapOf(down))[WEST]).not.toHaveProperty('inside');
+    expect(projectDelves(down, 1, 'camp-1')[NORTH]).not.toHaveProperty('inside');
     const closed = closeDelve(delves, delves.records[NORTH], {
       heroId: HERO,
       dayId: 3,
@@ -39,8 +50,8 @@ describe('the public view of the delve entrances', () => {
     const projected = JSON.stringify(
       AGGREGATES.progress.project(progress, { rngSeed: 'rng-secret' }, 1),
     );
-    const { seed, levels } = delves.records[NORTH];
-    for (const secret of [seed, levels[0].mapId, SECRET, 'rng-secret', 'opened', 'records'])
+    const { seed } = delves.records[NORTH];
+    for (const secret of [seed, mapOf(delves), SECRET, 'rng-secret', 'opened', 'records'])
       expect(projected).not.toContain(secret);
     expect(projected).toContain('"recommendedCapacity":80');
   });

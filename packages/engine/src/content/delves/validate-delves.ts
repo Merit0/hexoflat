@@ -1,4 +1,4 @@
-import type { THexobjectKey } from '../../registry/hexobjects-registry';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '../../registry/hexobjects-registry';
 import { ALL_QUESTS } from '../../quests/all-quests';
 import { CONTENT } from '../content-map';
 import { isSquadKey } from '../squad-keys';
@@ -36,6 +36,7 @@ export function delveProfileProblems(raw: unknown): string[] {
 }
 
 export function leadsToDelve(key: THexobjectKey): boolean {
+  if (key === HEXOBJECT_KEYS.DELVE_DESCENT) return false;
   const { enter } = CONTENT[key];
   return enter?.type === 'WORLD' && enter.locationKey === DELVE_LOCATION;
 }

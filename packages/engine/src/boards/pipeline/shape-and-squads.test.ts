@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { HEXOBJECT_KEYS } from '../../registry/hexobjects-registry';
 import { getHexNeighbors, hexDistance, coordinateKey } from '../../utils/hex-utils';
 import { isSquadKey } from '../../content/squad-keys';
 import { CAVE_MODEL } from '../../content/boards/models/cave';
+import { CAVE_BOSS_MODEL } from '../../content/boards/models/cave-boss';
 import { parseCoordinateKey } from '../board-cell-map';
 import { boundsVoid } from './pieces/bounds';
 import { checkShape } from './pieces/checks';
@@ -144,20 +146,54 @@ describe('OBJECTS:squads', () => {
     ]);
   });
 
-  it('OBJECTS:squads keeps the cave squads apart and at their minimum distance from the entrance', () => {
-    for (let i = 0; i < SEEDS; i += 1) {
-      const seed = `cave-squads-${i}`;
-      const { map, measures } = runBoardPipeline(CAVE_MODEL, { seed });
-      const squads = map.tiles.filter(
-        ({ hexobject }) => hexobject && isSquadKey(hexobject.hexobjectKey),
-      );
-      expect(squads, seed).toHaveLength(3);
-      for (const a of squads) {
-        for (const b of squads) {
-          if (a !== b) expect(hexDistance(a.coordinates, b.coordinates), seed).toBeGreaterThan(3);
+  it.each([
+    [CAVE_MODEL, 2],
+    [CAVE_BOSS_MODEL, 3],
+  ] as const)(
+    'OBJECTS:squads keeps the cave squads apart and at their minimum distance from the entrance (%#)',
+    (model, count) => {
+      for (let i = 0; i < SEEDS; i += 1) {
+        const seed = `cave-squads-${i}`;
+        const { map, measures } = runBoardPipeline(model, { seed });
+        const squads = map.tiles.filter(
+          ({ hexobject }) => hexobject && isSquadKey(hexobject.hexobjectKey),
+        );
+        expect(squads, seed).toHaveLength(count);
+        for (const a of squads) {
+          for (const b of squads) {
+            if (a !== b) expect(hexDistance(a.coordinates, b.coordinates), seed).toBeGreaterThan(3);
+          }
         }
+        if (count === 3)
+          expect(measures!.stepsToObject['bone-court'], seed).toBeGreaterThanOrEqual(4);
       }
-      expect(measures!.stepsToObject['bone-court'], seed).toBeGreaterThanOrEqual(4);
-    }
+    },
+  );
+
+  it('OBJECTS:squads takes the squad from a board parameter and never leaves the bound room', () => {
+    const draft = draftFrom(ROOM);
+    const cells = [
+      { columnIndex: 2, rowIndex: 3 },
+      { columnIndex: 3, rowIndex: 3 },
+    ];
+    draft.regions.push({ id: 'cellar', role: 'cellar', cells });
+    const place = {
+      squad: { param: 'boss', default: HEXOBJECT_KEYS.BONE_COURT },
+      spot: 'deep' as const,
+      region: 'cellar',
+      minSteps: 1,
+    };
+    const run = (params: Record<string, unknown>) =>
+      objectsSquads.run(
+        draft,
+        { kind: 'squads', spacing: 1, place: [place] },
+        { ...pieceContext('param'), params },
+      );
+    expect(() => run({ boss: 'chest' })).toThrow('names no squad');
+    run({ boss: 'lone-skeleton' });
+    const isSquad = (cell: { hexobject?: { hexobjectKey: string } }) =>
+      cell.hexobject?.hexobjectKey === 'lone-skeleton';
+    const [spot] = cellKeys(draft, isSquad);
+    expect(cells.map(coordinateKey)).toContain(spot);
   });
 });

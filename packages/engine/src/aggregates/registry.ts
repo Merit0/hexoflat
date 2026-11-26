@@ -35,7 +35,7 @@ function projectProgress(state: ProgressState, server: AggregateServerState, now
   const effortChallenge = projectEffortChallenge(state);
   return {
     ...visible,
-    delveEntrances: projectDelves(state.delves, day.id),
+    delveEntrances: projectDelves(state.delves, day.id, state.presence?.mapId),
     quests,
     uniqueBuyback: expireUniqueBuyback(state.uniqueBuyback, day.id).held,
     traders: tradersForClient(state, server.rngSeed),

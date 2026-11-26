@@ -44,6 +44,8 @@ const OWNERS = {
     'archer-watch',
     'bone-court',
     'cave-exit',
+    'delve-descent',
+    'delve-exit-portal',
     'grave',
   ],
   heaven: ['return-scroll', 'return-portal'],

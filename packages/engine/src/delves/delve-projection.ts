@@ -1,14 +1,33 @@
 import { DELVE_PROFILES } from '../content/delves';
 import { drawnDelveEntrances } from '../content/boards/delve-entrance-spots';
-import { delveEntranceId, delveStatus, type DelvesState, type DelveStatus } from './delve-record';
+import {
+  currentLevelOf,
+  delveEntranceId,
+  delveStatus,
+  openDelveAt,
+  type DelveRecord,
+  type DelvesState,
+  type DelveStatus,
+} from './delve-record';
+
+export interface DelveLevelView {
+  number: number;
+  total: number;
+}
 
 export interface DelveEntranceView {
   status: DelveStatus;
   closedUntilDay?: number;
   recommendedCapacity: number;
+  inside?: true;
+  level?: DelveLevelView;
 }
 
 export type DelvesProjection = Record<string, DelveEntranceView>;
+
+function levelView(record: DelveRecord): DelveLevelView {
+  return { number: currentLevelOf(record).index + 1, total: record.levels.length };
+}
 
 function profileIdsByEntrance(delves: DelvesState | undefined): Map<string, string> {
   return new Map([
@@ -21,17 +40,24 @@ function profileIdsByEntrance(delves: DelvesState | undefined): Map<string, stri
   ]);
 }
 
-export function projectDelves(delves: DelvesState | undefined, dayId: number): DelvesProjection {
+export function projectDelves(
+  delves: DelvesState | undefined,
+  dayId: number,
+  heroMapId?: string,
+): DelvesProjection {
+  const held = heroMapId === undefined ? undefined : openDelveAt(delves, heroMapId)?.entranceId;
   return Object.fromEntries(
     [...profileIdsByEntrance(delves)].flatMap(([entranceId, profileId]) => {
       const profile = DELVE_PROFILES.find(({ id }) => id === profileId);
       if (!profile) return [];
       const status = delveStatus(delves, entranceId, dayId);
-      const closedUntilDay = delves?.records[entranceId]?.closedUntilDay;
+      const record = delves?.records[entranceId];
       const view: DelveEntranceView = {
         status,
-        ...(status === 'CLOSED' ? { closedUntilDay } : {}),
+        ...(status === 'CLOSED' ? { closedUntilDay: record?.closedUntilDay } : {}),
         recommendedCapacity: profile.recommendedCapacity,
+        ...(entranceId === held ? { inside: true as const } : {}),
+        ...(status === 'OPEN' && record ? { level: levelView(record) } : {}),
       };
       return [[entranceId, view]];
     }),

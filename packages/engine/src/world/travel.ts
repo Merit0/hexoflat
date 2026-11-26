@@ -7,6 +7,7 @@ import {
 } from '../content/delves';
 import {
   executeDelveCommand,
+  upwardCommandAt,
   type DelveContext,
   type DelveOutcome,
 } from '../delves/delve-commands';
@@ -14,7 +15,7 @@ import {
   currentLevelOf,
   delveEntranceHex,
   delveEntranceId,
-  openDelveAt,
+  delveEntranceLocation,
 } from '../delves/delve-record';
 import { gateConnects } from '../dimensions/world-connections';
 import { LOCATION_DIMENSIONS } from '../registry/location-key';
@@ -114,13 +115,20 @@ function passDelveGate(run: TravelRun, tile: HexTileModel, to: LocationKey): Del
     profile: entranceProfile(tile.hexobject),
     holdsLevel: (mapId) => run.loadById(mapId) !== null,
   };
-  if (to === DELVE_LOCATION) {
+  if (to === DELVE_LOCATION && isSurfaceLocation(world.locationKey)) {
     const entranceId = delveEntranceId(world.locationKey, tile.coordinates);
     const command = { type: 'ENTER_DELVE', payload: { heroId, entranceId } } as const;
     return executeDelveCommand(progress.delves, command, ctx);
   }
-  if (!openDelveAt(progress.delves, world.mapId)) return null;
-  return executeDelveCommand(progress.delves, { type: 'LEAVE_DELVE', payload: { heroId } }, ctx);
+  const type =
+    to === DELVE_LOCATION ? 'DESCEND_DELVE' : upwardCommandAt(progress.delves, world.mapId);
+  return type ? executeDelveCommand(progress.delves, { type, payload: { heroId } }, ctx) : null;
+}
+
+function reachedLocation(gate: LocationKey, delve: DelveOutcome | null): LocationKey {
+  if (!delve?.ok) return gate;
+  if (delve.entered) return DELVE_LOCATION;
+  return delve.left ? delveEntranceLocation(delve.left) : gate;
 }
 
 function passGate(
@@ -158,7 +166,7 @@ function passGate(
   if (!charge.ok) return refuse(charge.code, charge.events, charge.effects);
   return {
     ok: true,
-    to,
+    to: reachedLocation(to, delve),
     arrivalSide: null,
     resting: null,
     entered: delve?.entered ?? null,
@@ -182,6 +190,7 @@ function arrivalHex(
   destination: ServerWorld,
 ): IHexCoordinates {
   const random = () => deriveStream(destination.worldSeed, `arrive:${progress.steps}`);
+  const cameFrom = run.world.locationKey === to ? undefined : run.world.locationKey;
   const beside = left ? findFreeHexNear(destination.map, delveEntranceHex(left), random()) : null;
   const resumed = entered && !entered.fresh ? destination.heroCoordinates : null;
   const found =
@@ -189,7 +198,7 @@ function arrivalHex(
     resumed ??
     (arrivalSide
       ? findArrivalHex(destination.map, arrivalSide, random())
-      : findEntryHex(destination.map, to, random(), run.world.locationKey));
+      : findEntryHex(destination.map, to, random(), cameFrom));
   return { ...(found ?? destination.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 }) };
 }
 
@@ -218,7 +227,8 @@ export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
   revealAroundHero(destination.map, destination.heroCoordinates, heroFogRadius(inventory));
   revealEntryTile(destination.map);
 
-  if (countsAsTrip(MapRegistry.get(to).boardKind)) progress.trips += 1;
+  if (departed.locationKey !== to && countsAsTrip(MapRegistry.get(to).boardKind))
+    progress.trips += 1;
   progress.presence = {
     locationKey: to,
     mapId: destination.mapId,

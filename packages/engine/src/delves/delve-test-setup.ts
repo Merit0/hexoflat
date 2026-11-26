@@ -5,7 +5,7 @@ import {
   type DelveContext,
   type DelveOutcome,
 } from './delve-commands';
-import { delveEntranceId, type DelvesState } from './delve-record';
+import { currentLevelOf, delveEntranceId, type DelvesState } from './delve-record';
 
 export const HERO = 'hero-1';
 export const SECRET = 'server-secret';
@@ -40,3 +40,20 @@ export function enter(delves: DelvesState | undefined, entranceId = NORTH, patch
 }
 
 export const types = ({ events }: { events: { type: string }[] }) => events.map(({ type }) => type);
+
+export const DESCEND: DelveCommand = { type: 'DESCEND_DELVE', payload: { heroId: HERO } };
+export const ASCEND: DelveCommand = { type: 'ASCEND_DELVE', payload: { heroId: HERO } };
+
+export function mapOf(delves: DelvesState, entranceId = NORTH): string {
+  return currentLevelOf(delves.records[entranceId]).mapId;
+}
+
+export function move(delves: DelvesState, command: DelveCommand, patch = {}) {
+  return accepted(
+    executeDelveCommand(
+      delves,
+      command,
+      context({ mapId: mapOf(delves), profile: null, ...patch }),
+    ),
+  );
+}

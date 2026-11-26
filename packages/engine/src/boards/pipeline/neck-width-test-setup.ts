@@ -8,6 +8,8 @@ import type { PipelineBoard } from './run-board-pipeline';
 const NOT_FLOOR: ReadonlySet<string> = new Set([
   HEXOBJECT_KEYS.STONE_WALL,
   HEXOBJECT_KEYS.CAVE_EXIT,
+  HEXOBJECT_KEYS.DELVE_DESCENT,
+  HEXOBJECT_KEYS.DELVE_EXIT_PORTAL,
 ]);
 
 export function floorKeys(built: PipelineBoard): Set<string> {

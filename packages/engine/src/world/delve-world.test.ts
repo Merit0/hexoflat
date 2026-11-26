@@ -1,90 +1,26 @@
-import { describe, expect, it, vi } from 'vitest';
-import { emptyProgressState } from '../aggregates/progress-state';
+import { describe, expect, it } from 'vitest';
 import { drawnDelveEntrances } from '../content/boards/delve-entrance-spots';
 import { DELVE_PROFILES, delveProfileOf } from '../content/delves';
-import { delveEntranceId } from '../delves/delve-record';
 import { EHexActionType } from '../enums/hex-action-type';
-import { HexObjectFactory } from '../factory/hex-object-factory';
-import { emptyInventoryState } from '../inventory/inventory-state';
-import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
-import type { LocationKey } from '../registry/location-key';
+import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
+import {
+  HERO,
+  NORTH,
+  SEED,
+  WEST,
+  entrance,
+  freeBeside,
+  game,
+  inside,
+  place,
+  travel,
+  types,
+} from './delve-world-test-setup';
 import { leaveLostLevel, respawnWorld } from './respawn-world';
-import { createServerWorld, worldDropContext, type ServerWorld } from './server-world';
+import { createServerWorld, worldDropContext } from './server-world';
 import { travelWorld, type TravelRun } from './travel';
 import { actWorld, stepWorld, tickWorld } from './world-commands';
-
-const HERO = 'hero-1';
-const SEED = 'seed';
-const [NORTH, WEST] = DELVE_PROFILES.map(({ id }) => id);
-
-function game() {
-  const docs = new Map<string, ServerWorld>();
-  const index: Partial<Record<LocationKey, string>> = {};
-  const save = (world: ServerWorld) => {
-    docs.set(world.mapId, world);
-    index[world.locationKey] = world.mapId;
-  };
-  for (const key of ['camping', 'silesia'] as const)
-    save(createServerWorld(key, `${key}-1`, SEED, HERO));
-  const create = vi.fn((key: LocationKey) => createServerWorld(key, `fresh-${key}`, SEED, HERO));
-  const run: TravelRun = {
-    world: docs.get('silesia-1')!,
-    progress: emptyProgressState(HERO),
-    inventory: emptyInventoryState(HERO),
-    heroId: HERO,
-    now: 1_000,
-    loadStored: (key) => docs.get(index[key] ?? '') ?? null,
-    loadById: (mapId) => docs.get(mapId) ?? null,
-    create,
-  };
-  return { docs, run, create, save };
-}
-
-function freeBeside(world: ServerWorld) {
-  return world.map.tiles.find(
-    (tile) =>
-      getHexNeighbors(world.heroCoordinates!).some(
-        (hex) => coordinateKey(hex) === coordinateKey(tile.coordinates),
-      ) &&
-      !tile.hexobject &&
-      tile.terrain === 'ground',
-  )!;
-}
-
-function place(world: ServerWorld, key: THexobjectKey, profileId?: string) {
-  const tile = freeBeside(world);
-  tile.hexobject = HexObjectFactory.create(key, tile.coordinates);
-  if (profileId)
-    (tile.hexobject as { construction?: object }).construction = {
-      ...(tile.hexobject as { construction?: object }).construction,
-      delveProfileId: profileId,
-    };
-  tile.isRevealed = true;
-  return tile.coordinates;
-}
-
-function entrance(world: ServerWorld, profileId: string) {
-  const coordinates = place(world, HEXOBJECT_KEYS.CAVE_ENTRANCE, profileId);
-  return { coordinates, id: delveEntranceId('silesia', coordinates) };
-}
-
-function travel(run: TravelRun, coordinates: { columnIndex: number; rowIndex: number }) {
-  const out = travelWorld(run, { kind: 'gate', coordinates });
-  if (!out.ok) throw new Error(out.code);
-  return out;
-}
-
-function inside(profileId = NORTH) {
-  const table = game();
-  const gate = entrance(table.run.world, profileId);
-  const out = travel(table.run, gate.coordinates);
-  table.save(out.destination);
-  const run: TravelRun = { ...table.run, world: out.destination, progress: out.progress };
-  return { ...table, gate, out, run };
-}
-
-const types = ({ events }: { events: { type: string }[] }) => events.map(({ type }) => type);
 
 describe('REQ-DELVE-003 the entrances of one location', () => {
   it('REQ-DELVE-003 two entrances open two caves with their own map and tier', () => {

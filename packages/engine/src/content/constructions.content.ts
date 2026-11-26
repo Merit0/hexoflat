@@ -3,6 +3,7 @@ import { EChestType, EHexCollision, EHexobjectGroup } from '../abstraction/hexob
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { EHexActionType } from '../enums/hex-action-type';
 import type { TContentDefinition } from './content-schema';
+import { DELVE_CONSTRUCTION_CONTENT } from './delve-constructions.content';
 import { CAVE_CHEST_TABLE_ID } from './loot-tables.content';
 import { TREASURE_SEEKER_MAP_KEY } from '../registry/quest-map-key';
 
@@ -74,51 +75,7 @@ export const CONSTRUCTION_CONTENT: Record<TConstructionKeys, TContentDefinition>
     enter: { type: 'WORLD', locationKey: 'camping' },
   },
 
-  [HEXOBJECT_KEYS.CAVE_ENTRANCE]: {
-    hexobjectKey: HEXOBJECT_KEYS.CAVE_ENTRANCE,
-    dimension: EDimension.EARTH,
-    tags: ['portal'],
-    groupType: EHexobjectGroup.CONSTRUCTION,
-    isInteractable: true,
-    title: 'Cave Entrance',
-    subtitle: 'Forgotten Cave',
-    description: 'This is the Cave',
-    collision: EHexCollision.SOLID,
-    spritePath: `/hex-assets/hex-constructs/${HEXOBJECT_KEYS.CAVE_ENTRANCE}-token-image.png`,
-    construction: { integrity: 1000, isLocked: false },
-    actions: {
-      [EHexActionType.ENTER]: {
-        label: 'Enter',
-        durationMs: 400,
-        requiredTool: HEXOBJECT_KEYS.HAND,
-        willCost: 2,
-      },
-    },
-    enter: { type: 'WORLD', locationKey: 'cave' },
-  },
-
-  [HEXOBJECT_KEYS.CAVE_EXIT]: {
-    hexobjectKey: HEXOBJECT_KEYS.CAVE_EXIT,
-    dimension: EDimension.UNDERWORLD,
-    tags: ['portal'],
-    groupType: EHexobjectGroup.CONSTRUCTION,
-    isInteractable: true,
-    title: 'Cave Exit',
-    subtitle: 'Silesia',
-    description: 'A way back out of the cave',
-    collision: EHexCollision.SOLID,
-    spritePath: `/hex-assets/hex-constructs/${HEXOBJECT_KEYS.CAVE_EXIT}-token-image.png`,
-    construction: { integrity: 1000, isLocked: false },
-    actions: {
-      [EHexActionType.ENTER]: {
-        label: 'Enter',
-        durationMs: 400,
-        requiredTool: HEXOBJECT_KEYS.HAND,
-        willCost: 0,
-      },
-    },
-    enter: { type: 'WORLD', locationKey: 'silesia' },
-  },
+  ...DELVE_CONSTRUCTION_CONTENT,
 
   [HEXOBJECT_KEYS.HOMELAND_GATE]: {
     hexobjectKey: HEXOBJECT_KEYS.HOMELAND_GATE,

@@ -1,11 +1,17 @@
 import { z } from 'zod';
 import type { DomainEvent } from '../commands/types';
 import { CONTENT_VERSION } from '../content/content-version';
-import { BOARD_MODELS } from '../content/boards/models';
 import { delveProfileOf, type DelveProfile } from '../content/delves';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { sha256Hex } from '../utils/hash/sha256';
+import { LOCATION_KEYS, type LocationKey } from '../registry/location-key';
 import { deriveStream } from '../utils/random-seeded';
+import {
+  buildDelveLevel,
+  delveLevelSchema,
+  isBuilt,
+  planDelveLevels,
+  type BuiltDelveLevel,
+} from './delve-levels';
 
 export const DELVE_CLOSE_REASONS = ['DEATH', 'BOSS', 'FLEE'] as const;
 export type DelveCloseReason = (typeof DELVE_CLOSE_REASONS)[number];
@@ -14,14 +20,6 @@ export type DelveStatus = 'FREE' | 'OPEN' | 'CLOSED';
 
 const count = z.number().int().nonnegative();
 const entranceIdSchema = z.string().min(1).max(64);
-
-export const delveLevelSchema = z.strictObject({
-  index: count,
-  kind: z.enum(['entry', 'cave', 'boss']),
-  mapId: z.string().min(1).max(80),
-  recipeVersion: count,
-});
-export type DelveLevel = z.infer<typeof delveLevelSchema>;
 
 export const delveRecordSchema = z.strictObject({
   entranceId: entranceIdSchema,
@@ -59,6 +57,13 @@ export function delveEntranceId(
   return `${locationKey}.${columnIndex}-${rowIndex}`;
 }
 
+export function delveEntranceLocation(entranceId: string): LocationKey {
+  const name = entranceId.slice(0, entranceId.lastIndexOf('.'));
+  const location = LOCATION_KEYS.find((key) => key === name);
+  if (!location) throw new Error(`Delve entrance ${entranceId} is on no known location`);
+  return location;
+}
+
 export function delveEntranceHex(entranceId: string): IHexCoordinates {
   const [columnIndex, rowIndex] = entranceId
     .slice(entranceId.lastIndexOf('.') + 1)
@@ -74,34 +79,6 @@ export function delveSeed(
   openCounter: number,
 ): string {
   return deriveStream(secret, `delve:${heroId}:${entranceId}:${openCounter}`).state.seed;
-}
-
-export function delveLevelSeed(seed: string, index: number): string {
-  return deriveStream(seed, `level:${index}`).state.seed;
-}
-
-export function delveMapId(
-  heroId: string,
-  entranceId: string,
-  openCounter: number,
-  index: number,
-): string {
-  const hex = sha256Hex(`delve-map:${heroId}:${entranceId}:${openCounter}:${index}`);
-  return [
-    hex.slice(0, 8),
-    hex.slice(8, 12),
-    hex.slice(12, 16),
-    hex.slice(16, 20),
-    hex.slice(20, 32),
-  ].join('-');
-}
-
-export function planDelveLevels(
-  profile: DelveProfile,
-  mapIdOf: (index: number) => string,
-): DelveLevel[] {
-  const recipeVersion = BOARD_MODELS[profile.caveRecipe].version;
-  return [{ index: 0, kind: 'cave', mapId: mapIdOf(0), recipeVersion }];
 }
 
 export function delveStatus(
@@ -137,9 +114,10 @@ export function releasedLevels(events: readonly DomainEvent[]): string[] {
     .flatMap(({ payload }) => (payload as { mapIds: string[] }).mapIds);
 }
 
-export function currentLevelOf(record: DelveRecord): DelveLevel {
+export function currentLevelOf(record: DelveRecord): BuiltDelveLevel {
   const level = record.levels.find(({ index }) => index === record.currentLevel);
-  if (!level) throw new Error(`Delve ${record.entranceId} has no level ${record.currentLevel}`);
+  if (!level || !isBuilt(level))
+    throw new Error(`Delve ${record.entranceId} has no built level ${record.currentLevel}`);
   return level;
 }
 
@@ -154,7 +132,7 @@ function without(delves: DelvesState, entranceId: string): DelvesState {
 }
 
 function mapIdsOf(record: DelveRecord): string[] {
-  return record.levels.map(({ mapId }) => mapId);
+  return record.levels.filter(isBuilt).map(({ mapId }) => mapId);
 }
 
 export function openDelve(
@@ -163,17 +141,19 @@ export function openDelve(
 ): DelveChange & { record: DelveRecord } {
   const { heroId, entranceId, secret, profile } = input;
   const openCounter = (delves.opened[entranceId] ?? 0) + 1;
-  const record: DelveRecord = {
+  const seed = delveSeed(secret, heroId, entranceId, openCounter);
+  const planned: DelveRecord = {
     entranceId,
     profileId: profile.id,
     profileVersion: profile.version,
     contentVersion: CONTENT_VERSION,
-    seed: delveSeed(secret, heroId, entranceId, openCounter),
+    seed,
     status: 'OPEN',
-    levels: planDelveLevels(profile, (index) => delveMapId(heroId, entranceId, openCounter, index)),
+    levels: planDelveLevels(profile, seed),
     currentLevel: 0,
     bossDefeated: false,
   };
+  const { record, events } = buildDelveLevel(planned, { heroId, openCounter, index: 0 });
   return {
     record,
     delves: {
@@ -185,6 +165,31 @@ export function openDelve(
         type: 'DELVE_OPENED',
         payload: { heroId, entranceId, profileId: profile.id, mapIds: mapIdsOf(record) },
       },
+      ...events,
+    ],
+  };
+}
+
+export function enterDelveLevel(
+  delves: DelvesState,
+  record: DelveRecord,
+  input: { heroId: string; index: number },
+): DelveChange & { record: DelveRecord; fresh: boolean } {
+  const { heroId, index } = input;
+  const { entranceId, currentLevel: from } = record;
+  const target = record.levels.find((level) => level.index === index);
+  const fresh = !!target && !isBuilt(target);
+  const built = fresh
+    ? buildDelveLevel(record, { heroId, openCounter: delves.opened[entranceId], index })
+    : { record, events: [] };
+  const entered: DelveRecord = { ...built.record, currentLevel: index };
+  return {
+    record: entered,
+    fresh,
+    delves: { ...delves, records: { ...delves.records, [entranceId]: entered } },
+    events: [
+      ...built.events,
+      { type: 'DELVE_LEVEL_ENTERED', payload: { heroId, entranceId, from, to: index } },
     ],
   };
 }

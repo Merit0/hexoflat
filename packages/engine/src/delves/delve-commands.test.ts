@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { CAVE_MODEL } from '../content/boards/models/cave';
+import { DELVE_ENTRY_MODEL } from '../content/boards/models/delve-entry';
 import { CONTENT_VERSION } from '../content/content-version';
 import { delveProfileOf } from '../content/delves';
 import { DELVE_COMMAND_SCHEMAS, executeDelveCommand } from './delve-commands';
 import {
   DELVE_CLOSE_REASONS,
   closeDelve,
+  currentLevelOf,
   delveStatus,
   leaveDelve,
   openDelveAt,
+  openDelveLevels,
+  releasedLevels,
 } from './delve-record';
 import {
   HERO,
@@ -18,13 +21,17 @@ import {
   WEST,
   accepted,
   context,
+  mapOf,
+  move,
+  ASCEND,
+  DESCEND,
   enter,
   enterAt,
   types,
 } from './delve-test-setup';
 
 describe('REQ-DELVE-004 transitions of one entrance', () => {
-  it('REQ-DELVE-004 entering a FREE entrance opens a delve with one cave level', () => {
+  it('REQ-DELVE-004 entering a FREE entrance opens a delve with a planned chain and builds only its entry level', () => {
     const out = enter(undefined);
     const record = out.delves.records[NORTH];
     expect(record).toMatchObject({
@@ -35,8 +42,17 @@ describe('REQ-DELVE-004 transitions of one entrance', () => {
       status: 'OPEN',
       currentLevel: 0,
       bossDefeated: false,
-      levels: [{ index: 0, kind: 'cave', recipeVersion: CAVE_MODEL.version }],
+      levels: expect.any(Array) as unknown,
     });
+    const { mapId } = currentLevelOf(record);
+    expect(record.levels[0]).toEqual({
+      index: 0,
+      kind: 'entry',
+      mapId,
+      recipeVersion: DELVE_ENTRY_MODEL.version,
+    });
+    expect(record.levels.slice(1).every((level) => level.mapId === undefined)).toBe(true);
+    expect(record.levels.at(-1)?.kind).toBe('boss');
     expect(out.entered).toEqual({ record, fresh: true });
     expect(out.delves.opened).toEqual({ [NORTH]: 1 });
     expect(out.events).toEqual([
@@ -46,8 +62,12 @@ describe('REQ-DELVE-004 transitions of one entrance', () => {
           heroId: HERO,
           entranceId: NORTH,
           profileId: PROFILE.id,
-          mapIds: [record.levels[0].mapId],
+          mapIds: [mapId],
         },
+      },
+      {
+        type: 'DELVE_LEVEL_BUILT',
+        payload: { heroId: HERO, entranceId: NORTH, index: 0, kind: 'entry', mapId },
       },
     ]);
   });
@@ -86,7 +106,7 @@ describe('REQ-DELVE-004 transitions of one entrance', () => {
 
   it('REQ-DELVE-004 leaving through the entrance removes the record without a cooldown', () => {
     const { delves } = enter(undefined);
-    const [{ mapId }] = delves.records[NORTH].levels;
+    const mapId = mapOf(delves);
     const left = accepted(executeDelveCommand(delves, LEAVE, context({ mapId, profile: null })));
     expect(left.delves).toEqual({ opened: { [NORTH]: 1 }, records: {} });
     expect(left.events).toEqual([
@@ -123,14 +143,6 @@ describe('REQ-DELVE-004 transitions of one entrance', () => {
       ]);
     },
   );
-
-  it('REQ-DELVE-004 leaving after the boss fell closes the delve with the reason BOSS', () => {
-    const { delves } = enter(undefined);
-    const beaten = { ...delves.records[NORTH], bossDefeated: true };
-    const left = leaveDelve(delves, beaten, { heroId: HERO, dayId: 2 });
-    expect(left.events[0]).toMatchObject({ type: 'DELVE_CLOSED', payload: { reason: 'BOSS' } });
-    expect(left.delves.records[NORTH]).toMatchObject({ status: 'CLOSED', closedUntilDay: 3 });
-  });
 });
 
 describe('REQ-DELVE-004 refusals and lost levels', () => {
@@ -158,7 +170,7 @@ describe('REQ-DELVE-004 refusals and lost levels', () => {
   it('an OPEN delve whose level document is gone starts a new delve with a new seed', () => {
     const first = enter(undefined);
     const again = enter(first.delves, NORTH, { holdsLevel: () => false });
-    expect(types(again)).toEqual(['DELVE_FREED', 'DELVE_OPENED']);
+    expect(types(again)).toEqual(['DELVE_FREED', 'DELVE_OPENED', 'DELVE_LEVEL_BUILT']);
     expect(again.delves.opened[NORTH]).toBe(2);
     expect(again.delves.records[NORTH].seed).not.toBe(first.delves.records[NORTH].seed);
   });
@@ -181,6 +193,91 @@ describe('REQ-DELVE-004 refusals and lost levels', () => {
   });
 });
 
+describe('REQ-DELVE-004 the end after the boss', () => {
+  it('REQ-DELVE-004 leaving after the boss fell closes the delve with the reason BOSS', () => {
+    const { delves } = enter(undefined);
+    const beaten = { ...delves.records[NORTH], bossDefeated: true };
+    const left = leaveDelve(delves, beaten, { heroId: HERO, dayId: 2 });
+    expect(left.events[0]).toMatchObject({ type: 'DELVE_CLOSED', payload: { reason: 'BOSS' } });
+    expect(left.delves.records[NORTH]).toMatchObject({ status: 'CLOSED', closedUntilDay: 3 });
+  });
+});
+
+describe('REQ-DELVE-004 the levels of an open delve', () => {
+  const SOUTH = { profile: delveProfileOf('silesia-cave-south') };
+
+  it('REQ-DELVE-004 DESCEND_DELVE builds the next level once, on the first arrival', () => {
+    const first = enter(undefined);
+    const down = move(first.delves, DESCEND);
+    const record = down.delves.records[NORTH];
+    expect(down.entered).toEqual({ record, fresh: true });
+    expect(record.currentLevel).toBe(1);
+    expect(down.events).toEqual([
+      {
+        type: 'DELVE_LEVEL_BUILT',
+        payload: {
+          heroId: HERO,
+          entranceId: NORTH,
+          index: 1,
+          kind: record.levels[1].kind,
+          mapId: mapOf(down.delves),
+        },
+      },
+      {
+        type: 'DELVE_LEVEL_ENTERED',
+        payload: { heroId: HERO, entranceId: NORTH, from: 0, to: 1 },
+      },
+    ]);
+    expect(record.levels[0]).toEqual(first.delves.records[NORTH].levels[0]);
+    const again = move(move(down.delves, ASCEND).delves, DESCEND);
+    expect(again.entered?.fresh).toBe(false);
+    expect(types(again)).toEqual(['DELVE_LEVEL_ENTERED']);
+    expect(mapOf(again.delves)).toBe(mapOf(down.delves));
+  });
+
+  it('REQ-DELVE-004 ASCEND_DELVE goes one level up and re-entering finds the current level', () => {
+    const down = move(move(enter(undefined, NORTH, SOUTH).delves, DESCEND).delves, DESCEND);
+    const up = move(down.delves, ASCEND);
+    expect(up.delves.records[NORTH].currentLevel).toBe(1);
+    expect(up.entered?.fresh).toBe(false);
+    const again = enter(up.delves);
+    expect(again.entered).toEqual({ record: up.delves.records[NORTH], fresh: false });
+  });
+
+  it('REQ-DELVE-004 there is nothing above the entry level and nothing below the boss', () => {
+    let { delves } = enter(undefined, NORTH, SOUTH);
+    const top = context({ mapId: mapOf(delves) });
+    expect(executeDelveCommand(delves, ASCEND, top)).toMatchObject({ code: 'NO_SUCH_LEVEL' });
+    const { length } = delves.records[NORTH].levels;
+    for (let index = 1; index < length; index += 1) delves = move(delves, DESCEND).delves;
+    const deepest = context({ mapId: mapOf(delves) });
+    expect(executeDelveCommand(delves, DESCEND, deepest)).toMatchObject({ code: 'NO_SUCH_LEVEL' });
+    expect(executeDelveCommand(delves, DESCEND, context())).toMatchObject({ code: 'NOT_IN_DELVE' });
+  });
+
+  it('REQ-DELVE-004 leaving, dying and boss each release every built level', () => {
+    const down = move(move(enter(undefined, NORTH, SOUTH).delves, DESCEND).delves, DESCEND).delves;
+    const record = down.records[NORTH];
+    const built = record.levels.flatMap(({ mapId }) => (mapId ? [mapId] : []));
+    expect(built).toHaveLength(3);
+    expect(openDelveLevels(down)).toEqual({ [NORTH]: built });
+    for (const reason of DELVE_CLOSE_REASONS)
+      expect(
+        releasedLevels(closeDelve(down, record, { heroId: HERO, dayId: 1, reason }).events),
+      ).toEqual(built);
+    const top = move(move(down, ASCEND).delves, ASCEND).delves;
+    expect(releasedLevels(move(top, LEAVE).events)).toEqual(built);
+  });
+
+  it('REQ-DELVE-004 a lost neighbour level ends the delve and sends the hero to its entrance', () => {
+    const down = move(enter(undefined).delves, DESCEND);
+    const out = move(down.delves, ASCEND, { holdsLevel: () => false });
+    expect(out).toMatchObject({ entered: null, left: NORTH });
+    expect(out.events).toMatchObject([{ type: 'DELVE_FREED', payload: { reason: 'LEVEL_LOST' } }]);
+    expect(out.delves.records).toEqual({});
+  });
+});
+
 describe('REQ-DELVE-003 one record per entrance', () => {
   it('REQ-DELVE-003 two entrances hold two independent records', () => {
     const first = enter(undefined).delves;
@@ -195,7 +292,7 @@ describe('REQ-DELVE-003 one record per entrance', () => {
     expect(closed.records[WEST]).toEqual(west);
     expect(delveStatus(closed, NORTH, 1)).toBe('CLOSED');
     expect(delveStatus(closed, WEST, 1)).toBe('OPEN');
-    expect(openDelveAt(closed, north.levels[0].mapId)).toBeUndefined();
+    expect(openDelveAt(closed, mapOf(both))).toBeUndefined();
   });
 
   it('REQ-DELVE-003 two entrances of one profile are still independent', () => {

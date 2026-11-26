@@ -5,6 +5,7 @@ const GATES = [
   { from: 'silesia', to: 'camping', key: 'camping-entrance' },
   { from: 'silesia', to: 'cave', key: 'cave-entrance' },
   { from: 'cave', to: 'silesia', key: 'cave-exit' },
+  { from: 'cave', to: 'cave', key: 'delve-descent' },
 ] as const;
 
 /** A cross-dimension gate is an explicit endpoint relation, independent of item sharing. */
