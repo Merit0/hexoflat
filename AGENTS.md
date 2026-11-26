@@ -107,6 +107,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- D5b: visible squad zones tinted on the delve board
 - D5a: delve squad vision zones and shared ambush battles
 - D4: Return Scroll portal pairing and confirmed battle flee
 - D3b: delve levels in the browser and Playwright

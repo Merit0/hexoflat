@@ -103,7 +103,7 @@ const Board = defineComponent({
         effort: computed(() => false),
         markerKind: computed(() => 'move' as const),
       },
-      squadWatched: computed(() => []),
+      squadWatched: computed(() => ({ hexes: [], inDelve: false })),
       lootFlight: lootFlightRequest,
       onTileHover: () => {},
       onTileClick: () => {},

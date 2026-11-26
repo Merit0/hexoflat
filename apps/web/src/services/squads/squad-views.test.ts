@@ -1,0 +1,85 @@
+import { describe, expect, it, vi } from 'vitest';
+import { shallowReactive } from 'vue';
+import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
+import HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
+import { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
+import type { LocationKey } from '@hexoflat/engine/registry/location-key';
+import { asSquad } from '@hexoflat/engine/squads/squad-state';
+import { useSquadViews } from './squad-views';
+
+const world = shallowReactive<{
+  map: HexMapModel;
+  currentLocationKey: LocationKey;
+  dirtyTick: number;
+}>({
+  map: new HexMapModel(),
+  currentLocationKey: 'silesia',
+  dirtyTick: 0,
+});
+
+vi.mock('@/stores/world-map-store', () => ({ useWorldMapStore: () => world }));
+
+function tile(columnIndex: number, rowIndex: number, key?: THexobjectKey): HexTileModel {
+  const tile = new HexTileModel();
+  tile.coordinates = { columnIndex, rowIndex };
+  tile.isRevealed = true;
+  if (key) tile.hexobject = HexObjectFactory.create(key, tile.coordinates);
+  return tile;
+}
+
+function board(location: LocationKey, tiles: HexTileModel[]) {
+  const map = new HexMapModel();
+  map.tiles = tiles;
+  world.map = map;
+  world.currentLocationKey = location;
+  return useSquadViews().watched;
+}
+
+describe('squad watch overlay data', () => {
+  it('keeps the adjacent passable watch hexes for a surface archer', () => {
+    const archer = tile(2, 2, HEXOBJECT_KEYS.ARCHER_WATCH);
+    const adjacent = tile(3, 2);
+    const distant = tile(4, 2);
+    const wall = tile(2, 3, HEXOBJECT_KEYS.STONE_WALL);
+    const watched = board('silesia', [archer, adjacent, distant, wall]);
+
+    expect(watched.value).toEqual({ inDelve: false, hexes: [adjacent.coordinates] });
+  });
+
+  it('adds and clears the zone as its token is revealed and removed', () => {
+    const squad = tile(2, 2, HEXOBJECT_KEYS.SKELETON_PACK);
+    const adjacent = tile(3, 2);
+    const distant = tile(4, 2);
+    const watched = board('cave', [squad, adjacent, distant]);
+    squad.isRevealed = false;
+    asSquad(squad.hexobject)!.creature.visionRange = 1;
+
+    expect(watched.value).toEqual({ inDelve: true, hexes: [] });
+
+    squad.isRevealed = true;
+    world.dirtyTick += 1;
+    expect(watched.value.hexes).toEqual([squad.coordinates, adjacent.coordinates]);
+
+    squad.hexobject = null;
+    world.dirtyTick += 1;
+    expect(watched.value.hexes).toEqual([]);
+  });
+
+  it('paints the union of revealed squads’ zones on existing hexes through fog', () => {
+    const west = tile(2, 2, HEXOBJECT_KEYS.LONE_SKELETON);
+    const east = tile(6, 2, HEXOBJECT_KEYS.BONE_COURT);
+    const overlap = tile(4, 2);
+    const hiddenArcher = tile(10, 2, HEXOBJECT_KEYS.ARCHER_WATCH);
+    const nearHiddenArcher = tile(9, 2);
+    overlap.isRevealed = false;
+    hiddenArcher.isRevealed = false;
+    const watched = board('cave', [west, east, overlap, hiddenArcher, nearHiddenArcher]);
+
+    expect(watched.value.hexes).toEqual([west.coordinates, east.coordinates, overlap.coordinates]);
+
+    west.hexobject = null;
+    world.dirtyTick += 1;
+    expect(watched.value.hexes).toEqual([east.coordinates, overlap.coordinates]);
+  });
+});

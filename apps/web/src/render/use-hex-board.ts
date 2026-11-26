@@ -12,7 +12,11 @@ import {
   type MovePreviewLayer,
   type MovePreviewSyncParams,
 } from '@/render/layers/move-preview-layer';
-import { createSquadWatchLayer, type SquadWatchLayer } from '@/render/layers/squad-watch-layer';
+import {
+  createSquadWatchLayer,
+  type SquadWatchLayer,
+  type SquadWatchLayerData,
+} from '@/render/layers/squad-watch-layer';
 import { createPortalLayer, type PortalLayer } from '@/render/layers/portal-layer';
 import { createLootFlightLayer, type LootFlightLayer } from '@/render/layers/loot-flight-layer';
 import type { LootFlightRequest } from '@/services/loot/loot-flight';
@@ -47,7 +51,7 @@ export interface UseHexBoardOptions {
     effort: ComputedRef<boolean>;
     markerKind: ComputedRef<'move' | 'seen'>;
   };
-  squadWatched: ComputedRef<IHexCoordinates[]>;
+  squadWatched: ComputedRef<SquadWatchLayerData>;
   lootFlight: ComputedRef<LootFlightRequest | null>;
   onTileHover: (tile: IHexTile, point: TilePointer) => void;
   onTileMove?: (tile: IHexTile, point: TilePointer) => void;

@@ -3,15 +3,22 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import { calcHexPixelPosition } from '@hexoflat/engine/utils/hex-utils';
 import { buildHexPolygon } from '@/render/hex-geometry';
 
-const WATCHED_HEX = { fill: 0x2a1719, stroke: 0x7a2a24, alpha: 0.55, scale: 0.94 };
+const SURFACE_FILL = { color: 0x2a1719, alpha: 0.55 };
+const DELVE_FILL = { color: 0x7a2a24, alpha: 0.28 };
+const WATCHED_HEX_SCALE = 0.94;
 
 export interface SquadWatchLayerDeps {
   worldContainer: Container;
   getTileSize(): { w: number; h: number };
 }
 
+export interface SquadWatchLayerData {
+  hexes: IHexCoordinates[];
+  inDelve: boolean;
+}
+
 export interface SquadWatchLayer {
-  sync(watched: IHexCoordinates[]): void;
+  sync(data: SquadWatchLayerData): void;
   destroy(): void;
 }
 
@@ -27,15 +34,15 @@ export function createSquadWatchLayer(deps: SquadWatchLayerDeps): SquadWatchLaye
   layer.eventMode = 'none';
   deps.worldContainer.addChild(layer);
 
-  function sync(watched: IHexCoordinates[]) {
+  function sync({ hexes, inDelve }: SquadWatchLayerData) {
     const { w, h } = deps.getTileSize();
     layer.clear();
-    for (const coord of watched) {
+    for (const coord of hexes) {
       const { x, y } = calcHexPixelPosition({ coordinates: coord }, w, h);
       layer
-        .poly(scaledPolygon(w, h, WATCHED_HEX.scale, x, y))
-        .fill({ color: WATCHED_HEX.fill, alpha: WATCHED_HEX.alpha })
-        .stroke({ color: WATCHED_HEX.stroke, width: 2 });
+        .poly(scaledPolygon(w, h, WATCHED_HEX_SCALE, x, y))
+        .fill(inDelve ? DELVE_FILL : SURFACE_FILL)
+        .stroke({ color: 0x7a2a24, width: 2, alpha: inDelve ? 0.38 : 1 });
     }
   }
 

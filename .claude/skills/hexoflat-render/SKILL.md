@@ -22,7 +22,7 @@ layers/
   tiles-layer.ts          the board itself (hover/move callbacks get a `TilePointer`: cursor x/y plus an `anchor` {centerX, top, bottom} of the hex in screen px, camera included; the hex hover card positions itself from it)
   hero-layer.ts
   move-preview-layer.ts
-  squad-watch-layer.ts     thin highlight of the hexes a watcher squad sees (squads themselves are hexobjects drawn by tiles-layer with the `creature` fit)
+  squad-watch-layer.ts     watch highlight on the surface, soft tint for revealed squad zones in delves
   camp-heal-layer.ts
 ```
 
@@ -49,6 +49,8 @@ Deep-watching the whole tiles array on every mutation is too expensive, so the b
 Use `markAllTilesDirty()` as the safety net whenever the exact changed set is not cheaply knowable (fresh map, load from storage, a `WORLD_TICK` reporting `changed` with no per-tile detail, location switch).
 
 > Direction of travel: `dirtyTick` is a lossy re-derivation of information the engine already emits as domain events, and the plan is to drive the renderer from the event stream instead. Until that happens, keep marking tiles.
+
+`useSquadViews` also reads `dirtyTick` so revealing or removing a squad refreshes the watch layer. In delves the layer receives the union of existing board hexes within the projected vision radius of revealed squads, including hexes under fog.
 
 ## Sizing: world units + a camera
 
