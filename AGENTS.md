@@ -107,7 +107,8 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
-- D3a: delve levels in engine and API (web is D3b)
+- D3b: delve levels in the browser and Playwright
+- D3a: delve levels in engine and API
 - D2c-2: effort step panel on the map
 - D2c-1: effort step in engine and API
 - D2b: delves end to end per entrance
