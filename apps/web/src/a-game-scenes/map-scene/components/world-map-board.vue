@@ -8,6 +8,10 @@
         :data-ready="isBoardReady && !lootFlying ? '1' : undefined"
       />
 
+      <div v-if="activeDelveLevel" class="delve-level" data-testid="delve-level">
+        {{ t('delve.level', { n: activeDelveLevel.number, total: activeDelveLevel.total }) }}
+      </div>
+
       <board-overlay-layer data-testid="hex-map-inner" :camera="camera" :frame-rect="frameRect">
         <tool-hex-tile
           v-if="heroToolStore.isDragging && activeTool"
@@ -36,10 +40,12 @@
 </template>
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch, toRef } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useHeroStore } from '@/stores/hero-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useSquadViews } from '@/services/squads/squad-views';
+import { activeDelveLevel } from '@/services/delves/delve-projection';
 import { lootFlightRequest, lootFlying } from '@/services/loot/loot-flight-state';
 import { useHexBoard } from '@/render/use-hex-board';
 import { useTileClick } from '@/composables/use-tile-click';
@@ -60,6 +66,7 @@ import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import type { TilePointer } from '@/render/layers/tiles-layer';
 
 const props = defineProps<{ stageElement: HTMLElement | null }>();
+const { t } = useI18n();
 const worldStore = useWorldMapStore();
 const heroStore = useHeroStore();
 const heroToolStore = useHeroToolStore();
@@ -226,5 +233,17 @@ defineExpose({ camera, canvasSize, isBoardReady });
   top: 0;
   left: 0;
   display: block;
+}
+.delve-level {
+  position: absolute;
+  inset: 12px auto auto 12px;
+  z-index: 1;
+  padding: 6px 10px;
+  border: 1px solid #3a3226;
+  border-radius: 8px;
+  background: #0e0c09;
+  color: #f2e6cf;
+  font-size: 0.875rem;
+  pointer-events: none;
 }
 </style>

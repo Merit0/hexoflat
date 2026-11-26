@@ -16,7 +16,7 @@ import {
 } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { delveEntranceAt } from '@/services/delves/delve-projection';
+import { activeDelveLevel, delveEntranceAt } from '@/services/delves/delve-projection';
 import { withDelveEntrance } from '@/services/delves/delve-messages';
 import { buildHexInfo } from '@/services/hex-info/build-hex-info';
 import { tokenDescription } from '@/services/tokens/token-text';
@@ -55,6 +55,19 @@ const view = computed(() => {
   const object = activeMap.value.objectAt({ columnIndex, rowIndex });
   if (!object) return null;
   const built = buildHexInfo(object, t(`itemTooltip.group.${object.groupType}`), t, te);
+  if (
+    activeMap.value.kind === 'world' &&
+    object.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT &&
+    activeDelveLevel.value &&
+    activeDelveLevel.value.number > 1
+  ) {
+    return {
+      ...built,
+      title: t('delve.ascent.title'),
+      subtitle: null,
+      description: t('delve.ascent.description'),
+    };
+  }
   const entrance = entranceAt(object, { columnIndex, rowIndex });
   const info = entrance ? withDelveEntrance(built, entrance, t) : built;
   if (object.groupType !== EHexobjectGroup.TOOL && object.groupType !== EHexobjectGroup.EQUIPMENT) {

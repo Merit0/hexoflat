@@ -26,6 +26,10 @@ export class HexInfoTooltipComponent extends BaseComponent {
     await expect(this.tooltip).toContainText(label);
   }
 
+  async verifyActionCost(cost: RegExp): Promise<void> {
+    await expect(this.tooltip.getByTestId('hex-info-action-cost')).toHaveText(cost);
+  }
+
   async verifyIconIsShown(): Promise<void> {
     await expect(this.tooltip).toBeVisible();
     await expect(this.page.getByTestId('hex-info-icon')).toBeVisible();

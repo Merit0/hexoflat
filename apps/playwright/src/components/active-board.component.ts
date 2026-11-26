@@ -5,6 +5,14 @@ import type { TestRenderStats } from '@framework/test-api';
 type BoardKind = 'world' | 'quest' | 'battle';
 
 export class ActiveBoardComponent extends BaseComponent {
+  async verifyDelveLevel(text: RegExp): Promise<void> {
+    await expect(this.page.getByTestId('delve-level')).toHaveText(text);
+  }
+
+  async verifyDelveLevelIsHidden(): Promise<void> {
+    await expect(this.page.getByTestId('delve-level')).toBeHidden();
+  }
+
   async verifyOnly(kind: BoardKind): Promise<void> {
     const world = this.page.getByTestId('hex-board-canvas');
     const quest = this.page.getByTestId('quest-field').locator('canvas');

@@ -1,10 +1,14 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { StartHexActionCommand } from '@hexoflat/engine/commands/hex-engine-commands';
-import { actOnServerWorld, travelOnServer } from '@/services/world/served-world';
+import {
+  actOnServerWorld,
+  installTravelledWorlds,
+  travelOnServer,
+} from '@/services/world/served-world';
 import { dispatchHexAction, type KnowledgeHost } from './knowledge-controller';
 import { inventorySession } from '@/services/inventory/inventory-session';
 import type { KnowledgeState } from '@hexoflat/engine/knowledge/state';
@@ -25,10 +29,15 @@ const GATE = { columnIndex: 2, rowIndex: 2 };
 const TREE = { columnIndex: 3, rowIndex: 2 };
 const EMPTY_RESULT = { ok: true, events: [], tileDiffs: [], effects: [] };
 
-function host(): Omit<KnowledgeHost, 'state'> {
+function host(
+  gate:
+    | typeof HEXOBJECT_KEYS.CAVE_ENTRANCE
+    | typeof HEXOBJECT_KEYS.CAVE_EXIT = HEXOBJECT_KEYS.CAVE_ENTRANCE,
+  locationKey = 'silesia',
+): Omit<KnowledgeHost, 'state'> {
   const map = {
     tiles: [
-      { coordinates: GATE, hexobject: HexObjectFactory.create(HEXOBJECT_KEYS.CAVE_ENTRANCE, GATE) },
+      { coordinates: GATE, hexobject: HexObjectFactory.create(gate, GATE) },
       { coordinates: TREE, hexobject: HexObjectFactory.create(HEXOBJECT_KEYS.TREE, TREE) },
     ],
   } as unknown as HexMapModel;
@@ -36,11 +45,11 @@ function host(): Omit<KnowledgeHost, 'state'> {
     heroId: 'hero',
     map,
     context: {
-      locationKey: 'silesia',
-      mapId: 'silesia-map',
+      locationKey,
+      mapId: `${locationKey}-map`,
       coordinates: { columnIndex: 2, rowIndex: 3 },
     },
-    engineContext: {},
+    engineContext: { navigate: vi.fn() },
     hero: { coordinates: { columnIndex: 2, rowIndex: 3 } },
     location: {},
     isCurrent: () => true,
@@ -49,6 +58,31 @@ function host(): Omit<KnowledgeHost, 'state'> {
     travelTo: vi.fn(),
   } as unknown as Omit<KnowledgeHost, 'state'>;
 }
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  inventorySession.knowledge = { current: 10 } as KnowledgeState;
+});
+
+describe('the destination of a world gate', () => {
+  it.each([
+    ['enter a cave', HEXOBJECT_KEYS.CAVE_ENTRANCE, 'silesia', 'cave'],
+    ['leave a cave', HEXOBJECT_KEYS.CAVE_EXIT, 'cave', 'silesia'],
+    ['REQ-DELVE-004 ascend inside a cave', HEXOBJECT_KEYS.CAVE_EXIT, 'cave', 'cave'],
+  ] as const)('uses the server destination to %s', async (_name, gate, from, to) => {
+    vi.mocked(travelOnServer).mockResolvedValue({
+      ...EMPTY_RESULT,
+      events: [{ type: 'HEX_ACTION_STARTED', payload: {} }],
+    } as never);
+    vi.mocked(installTravelledWorlds).mockReturnValue(to);
+    const target = host(gate, from);
+
+    await dispatchHexAction(target, command(GATE, EHexActionType.ENTER));
+
+    expect(target.travelTo).toHaveBeenCalledExactlyOnceWith(to);
+    expect(target.engineContext.navigate).toHaveBeenCalledExactlyOnceWith(to);
+  });
+});
 
 function command(coordinates: typeof GATE, actionType: EHexActionType): StartHexActionCommand {
   return {
@@ -59,7 +93,6 @@ function command(coordinates: typeof GATE, actionType: EHexActionType): StartHex
 
 describe('hex actions while a map transition is in flight', () => {
   it('still sends an ordinary action and ignores only a second transition', async () => {
-    inventorySession.knowledge = { current: 10 } as KnowledgeState;
     let release!: () => void;
     vi.mocked(travelOnServer).mockReturnValue(
       new Promise((done) => {

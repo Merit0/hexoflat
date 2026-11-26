@@ -81,14 +81,53 @@ export class DelveFeature extends BaseFeature {
     });
   }
 
+  async verifyLevel(n: number): Promise<void> {
+    await this.step(`The board shows delve level ${n}`, () =>
+      this.map.activeBoard.verifyDelveLevel(new RegExp(`^(Level ${n} of|Рівень ${n} з) \\d+$`)),
+    );
+  }
+
+  async descend(): Promise<DelveVisit> {
+    return this.step('Use the way down and enter level 2', async () => {
+      const gate = await this.map.hexBoard.requireSingleTileWithKey('delve-descent');
+      await this.map.hexBoard.walkAdjacentTo(gate);
+      const departure = await this.readVisit();
+      const will = await this.readWill();
+      await this.useGate(gate);
+      await this.verifyLevel(2);
+      await this.map.activeBoard.waitForReady();
+      expect(await this.readWill()).toBe(will - 2);
+      expect((await this.readVisit()).mapId).not.toBe(departure.mapId);
+      return departure;
+    });
+  }
+
+  async ascend(): Promise<void> {
+    await this.step('Use the free way up and return to level 1', async () => {
+      const gate = await this.map.hexBoard.requireSingleTileWithKey('cave-exit');
+      await this.map.hexBoard.walkAdjacentTo(gate);
+      await this.map.hexBoard.hoverTileForInfo(gate);
+      await this.map.hexInfoTooltip.verifyTitle(/^(Way Up|Шлях нагору)$/);
+      await this.map.hexInfoTooltip.verifyActionCost(/^(Free|Безкоштовно)$/);
+      const will = await this.readWill();
+      await this.useGate(gate);
+      await this.verifyLevel(1);
+      await this.map.activeBoard.waitForReady();
+      expect(await this.readWill()).toBe(will);
+    });
+  }
+
   async leaveThroughTheEntrance(entrance: DelveEntranceToken): Promise<void> {
     await this.step(`Leave the delve and stand beside "${entrance}"`, async () => {
-      await new UseHeroToolFeature(Tool.HAND).use();
-      await this.map.hexBoard.hoverNeighborWithKey('cave-exit');
-      await this.map.toolActionOverlay.triggerAction();
+      const gate = await this.map.hexBoard.requireSingleTileWithKey('cave-exit');
+      await this.map.hexBoard.walkAdjacentTo(gate);
+      const will = await this.readWill();
+      await this.useGate(gate);
       await this.map.verifyUrlMatches(/\/world\/silesia$/);
       await this.map.activeBoard.waitForReady();
       await this.map.hexBoard.verifyHeroBesideTile(tokenCoordinates(entrance));
+      await this.map.activeBoard.verifyDelveLevelIsHidden();
+      expect(await this.readWill()).toBe(will);
     });
   }
 
@@ -129,6 +168,10 @@ export class DelveFeature extends BaseFeature {
   private async tryToEnter(entrance: DelveEntranceToken): Promise<void> {
     const at = tokenCoordinates(entrance);
     await this.map.hexBoard.moveAdjacentTo(at);
+    await this.useGate(at);
+  }
+
+  private async useGate(at: TestHexCoordinates): Promise<void> {
     await new UseHeroToolFeature(Tool.HAND).use();
     await this.map.hexBoard.hoverTile(at);
     await this.map.toolActionOverlay.triggerAction();

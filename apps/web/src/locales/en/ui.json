@@ -1150,6 +1150,11 @@
     "nowhere": "Nowhere"
   },
   "delve": {
+    "level": "Level {n} of {total}",
+    "ascent": {
+      "title": "Way Up",
+      "description": "Steps that lead to the previous level."
+    },
     "recommended": "Recommended: {n} Will",
     "state": {
       "FREE": "Free to enter",

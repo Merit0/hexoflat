@@ -1155,6 +1155,11 @@
     "nowhere": "Ніде"
   },
   "delve": {
+    "level": "Рівень {n} з {total}",
+    "ascent": {
+      "title": "Шлях нагору",
+      "description": "Сходи на попередній рівень."
+    },
     "recommended": "Рекомендовано: {n} Волі",
     "state": {
       "FREE": "Вільно",

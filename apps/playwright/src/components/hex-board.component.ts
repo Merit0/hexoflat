@@ -389,6 +389,29 @@ export class HexBoardComponent extends BaseComponent {
     throw new Error(`Did not reach a tile adjacent to the target within ${maxSteps} steps.`);
   }
 
+  async walkAdjacentTo(target: TestHexCoordinates): Promise<void> {
+    const from = await this.requireHeroCoordinates();
+    if ((await this.getDistance(from, target)) === 1) return;
+
+    const approach = await this.page.evaluate((at) => {
+      const api = window.__HEXOFLAT_TEST__!;
+      return api
+        .getNeighbors(at)
+        .flatMap((neighbor) => {
+          const route = api.getWalkRoute(neighbor);
+          return route?.length ? [{ neighbor, steps: route.length }] : [];
+        })
+        .sort((a, b) => a.steps - b.steps)[0]?.neighbor;
+    }, target);
+    if (!approach) {
+      throw new Error(`No walkable route beside (${target.columnIndex}, ${target.rowIndex}).`);
+    }
+
+    await this.walkTo(approach);
+    const targetKey = coordinateKey(approach);
+    await this.waitForHeroCoordinates((coordinates) => coordinateKey(coordinates) === targetKey);
+  }
+
   async walkTo(target: TestHexCoordinates): Promise<void> {
     const route = await this.page.evaluate(
       (to) => window.__HEXOFLAT_TEST__!.getWalkRoute(to),
