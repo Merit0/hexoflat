@@ -15,6 +15,7 @@ export type TWorldCommand =
   | 'WORLD_PORTAL_OPEN'
   | 'WORLD_PORTAL_ENTER'
   | 'WORLD_PORTAL_CLOSE'
+  | 'WORLD_PORTAL_FLEE'
   | 'WORLD_BATTLE';
 
 export interface WorldCommandResult {

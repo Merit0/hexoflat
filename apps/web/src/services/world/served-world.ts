@@ -274,7 +274,7 @@ type PortalAt = { locationKey: LocationKey; mapId: string; from: IHexCoordinates
 
 export async function portalCommandOnServer(
   at: PortalAt,
-  type: 'WORLD_PORTAL_OPEN' | 'WORLD_PORTAL_ENTER' | 'WORLD_PORTAL_CLOSE',
+  type: 'WORLD_PORTAL_OPEN' | 'WORLD_PORTAL_ENTER' | 'WORLD_PORTAL_CLOSE' | 'WORLD_PORTAL_FLEE',
   payload: Record<string, unknown> = {},
 ): Promise<WorldCommandResult> {
   if (!(await ensurePresence(at))) return refusedWorldCommand(HERO_ELSEWHERE, at.mapId);

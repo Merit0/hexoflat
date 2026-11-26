@@ -194,6 +194,10 @@ export function enterDelveLevel(
   };
 }
 
+export function delveCooldownEnd(record: DelveRecord, dayId: number): number {
+  return dayId + delveProfileOf(record.profileId).cooldownDays;
+}
+
 export function closeDelve(
   delves: DelvesState,
   record: DelveRecord,
@@ -201,7 +205,7 @@ export function closeDelve(
 ): DelveChange {
   const { heroId, dayId, reason } = input;
   const { entranceId } = record;
-  const closedUntilDay = dayId + delveProfileOf(record.profileId).cooldownDays;
+  const closedUntilDay = delveCooldownEnd(record, dayId);
   const closed: DelveRecord = { ...record, status: 'CLOSED', closedUntilDay, levels: [] };
   return {
     delves: { ...delves, records: { ...delves.records, [entranceId]: closed } },

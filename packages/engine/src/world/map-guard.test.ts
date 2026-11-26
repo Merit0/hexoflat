@@ -26,6 +26,7 @@ const payloads: Record<(typeof MAP_BOUND_WORLD_COMMANDS)[number], Record<string,
   WORLD_PORTAL_OPEN: { target: hex },
   WORLD_PORTAL_ENTER: {},
   WORLD_PORTAL_CLOSE: {},
+  WORLD_PORTAL_FLEE: { battleId: 'battle-1', closedUntilDay: 2 },
 };
 
 const parse = (type: TWorldCommandType, payload: Record<string, unknown>) =>

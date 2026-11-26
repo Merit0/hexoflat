@@ -14,6 +14,10 @@ export const RESPAWN_LOCATION = 'camping';
 const RESPAWN_HEARTS = 1;
 
 export function respawnWorld(run: TravelRun): TravelOutcome {
+  return leaveBattleForCamp(run, 'DEATH');
+}
+
+export function leaveBattleForCamp(run: TravelRun, reason: 'DEATH' | 'FLEE'): TravelOutcome {
   const { world: departed } = run;
   const progress = structuredClone(run.progress);
   const hero = heroOf({ ...run, progress });
@@ -22,7 +26,7 @@ export function respawnWorld(run: TravelRun): TravelOutcome {
   const closure = closePortalIfOpen(
     { map: departed.map, heroes: { [run.heroId]: hero } },
     run.heroId,
-    { kind: 'DEATH' },
+    { kind: reason },
   );
   progress.portal = hero.portal ?? null;
   departed.battle = null;
@@ -38,7 +42,7 @@ export function respawnWorld(run: TravelRun): TravelOutcome {
   revealAroundHero(destination.map, destination.heroCoordinates, heroFogRadius(run.inventory));
   revealEntryTile(destination.map);
 
-  progress.health.current = RESPAWN_HEARTS;
+  if (reason === 'DEATH') progress.health.current = RESPAWN_HEARTS;
   progress.presence = {
     locationKey: RESPAWN_LOCATION,
     mapId: destination.mapId,
@@ -46,11 +50,21 @@ export function respawnWorld(run: TravelRun): TravelOutcome {
   };
   const events = [
     ...closure,
-    ...closeDelveAt(progress, departed.mapId, run.now, 'DEATH'),
-    {
-      type: 'HERO_RESPAWNED',
-      payload: { heroId: run.heroId, from: departed.locationKey, to: RESPAWN_LOCATION },
-    },
+    ...closeDelveAt(progress, departed.mapId, run.now, reason),
+    reason === 'DEATH'
+      ? {
+          type: 'HERO_RESPAWNED',
+          payload: { heroId: run.heroId, from: departed.locationKey, to: RESPAWN_LOCATION },
+        }
+      : {
+          type: 'WORLD_TRAVELLED',
+          payload: {
+            heroId: run.heroId,
+            from: departed.locationKey,
+            to: RESPAWN_LOCATION,
+            via: 'portal',
+          },
+        },
   ];
   return {
     ok: true,

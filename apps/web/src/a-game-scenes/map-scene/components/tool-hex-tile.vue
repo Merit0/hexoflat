@@ -363,7 +363,6 @@ async function executeAction() {
   if (isScrollTool.value) {
     const preview = portalPreview.value;
     const previewCost = preview?.cost ?? null;
-    const oneWay = !!preview?.ok && preview.oneWay;
     const opened = await portal.openPortal(tile.coordinates);
     if (!opened.ok && opened.reason) {
       flashDenied();
@@ -372,8 +371,6 @@ async function executeAction() {
         opened.reason === 'INSUFFICIENT_WILL' ? 'will' : null,
         opened.reason === 'INSUFFICIENT_WILL' ? previewCost : null,
       );
-    } else if (opened.ok && oneWay) {
-      heroToolStore.setActionMessage(t('portal.oneWay'));
     }
     return;
   }

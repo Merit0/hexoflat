@@ -263,6 +263,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       ['WORLD_PORTAL_OPEN', { target: { columnIndex: 1, rowIndex: 1 } }],
       ['WORLD_PORTAL_ENTER', {}],
       ['WORLD_PORTAL_CLOSE', {}],
+      ['WORLD_PORTAL_FLEE', { battleId: 'battle-1', closedUntilDay: 2 }],
     ];
 
     it('REQ-2: refuses every map-bound command naming the left map, and stores nothing', async () => {

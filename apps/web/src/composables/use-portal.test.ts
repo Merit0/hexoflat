@@ -1,12 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import {
+  battleWith,
+  hero as battleHero,
+  skeleton,
+} from '@hexoflat/engine/battle/battle-test-setup';
+import { projectBattleForViewer } from '@hexoflat/engine/battle/projection';
 import { CAMP_PORTAL_SPOT } from '@hexoflat/engine/content/boards/camp-portal-spot';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { MapRegistry } from '@hexoflat/engine/registry/world-map-registry';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { coordinateKey, getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
+import { serializeWorld } from '@hexoflat/engine/world/server-world';
+import { i18n } from '@/i18n';
+import { applyDelveProjection } from '@/services/delves/delve-projection';
+import { refusedWorldCommand } from '@/services/inventory/world-command-result';
+import * as servedWorld from '@/services/world/served-world';
 import { fakePlaceHero, fakeStoredWorldOf } from '@/test-support/fake-player-server';
 import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
+import { useBattleStore } from '@/stores/battle-store';
+import { testDeploy } from '@/stores/battle-store.fixture';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroStore } from '@/stores/hero-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
@@ -36,36 +49,36 @@ function storedPortalHexes(locationKey: 'camping' | 'silesia') {
   return saved.tiles.filter((tile) => tile.hexobject?.hexobjectKey === PORTAL).length;
 }
 
+beforeEach(() => {
+  setActivePinia(createPinia());
+  vi.stubGlobal('navigator', { locks: { request: (_key: string, run: () => unknown) => run() } });
+});
+
+function startInSilesia(
+  will = 20,
+  scrolls = 5,
+  skills: Record<string, number> = { a_crest: 1, a_teleport: 6 },
+) {
+  const hero = useHeroStore();
+  const world = useWorldMapStore();
+  const inventory = useHeroInventoryStore();
+  hero.hero.id = 'hero-1';
+  seedFakeSession('hero-1', { will, skills });
+  hero.loadKnowledge();
+  inventory.hydrate();
+  if (scrolls) inventory.putToInventory(SCROLL, scrolls);
+
+  fakeStandIn('silesia');
+  world.goToLocation('silesia');
+  const map = world.map as HexMapModel;
+  const target = getHexNeighbors(hero.heroCoordinates!).find((c) => {
+    const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(c));
+    return tile?.terrain === 'ground' && !tile.hexobject && !tile.exit;
+  })!;
+  return { hero, world, inventory, target, startHex: { ...hero.heroCoordinates! } };
+}
+
 describe('usePortal', () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
-    vi.stubGlobal('navigator', { locks: { request: (_key: string, run: () => unknown) => run() } });
-  });
-
-  function startInSilesia(
-    will = 20,
-    scrolls = 5,
-    skills: Record<string, number> = { a_crest: 1, a_teleport: 6 },
-  ) {
-    const hero = useHeroStore();
-    const world = useWorldMapStore();
-    const inventory = useHeroInventoryStore();
-    hero.hero.id = 'hero-1';
-    seedFakeSession('hero-1', { will, skills });
-    hero.loadKnowledge();
-    inventory.hydrate();
-    if (scrolls) inventory.putToInventory(SCROLL, scrolls);
-
-    fakeStandIn('silesia');
-    world.goToLocation('silesia');
-    const map = world.map as HexMapModel;
-    const target = getHexNeighbors(hero.heroCoordinates!).find((c) => {
-      const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(c));
-      return tile?.terrain === 'ground' && !tile.hexobject && !tile.exit;
-    })!;
-    return { hero, world, inventory, target, startHex: { ...hero.heroCoordinates! } };
-  }
-
   it('opens a portal: spends 5 Will and one scroll, places the portal, stores the link', async () => {
     const { hero, world, inventory, target } = startInSilesia(20, 2);
     const scrollsBefore = inventory.countItem(SCROLL);
@@ -209,7 +222,7 @@ describe('usePortal', () => {
     expect(storedPortalHexes('silesia')).toBe(0);
   });
 
-  it('a dungeon origin is one-way: no camp hex and no camp portal on arrival', async () => {
+  it('REQ-DELVE-009 the camp portal returns to the same hex in the dungeon', async () => {
     const hero = useHeroStore();
     const world = useWorldMapStore();
     const inventory = useHeroInventoryStore();
@@ -221,6 +234,8 @@ describe('usePortal', () => {
     expect(MapRegistry.get('cave').boardKind).toBe('DUNGEON');
     fakeStandIn('cave');
     world.goToLocation('cave');
+    const startHex = hero.heroCoordinates;
+    const mapId = world.currentMapId;
     const map = world.map as HexMapModel;
     const target = getHexNeighbors(hero.heroCoordinates!).find((c) => {
       const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(c));
@@ -228,13 +243,65 @@ describe('usePortal', () => {
     })!;
     const portal = usePortal();
 
-    expect(portal.previewOpen(target)).toMatchObject({ ok: true, oneWay: true });
+    expect(portal.previewOpen(target)).toMatchObject({ ok: true, oneWay: false });
     await portal.openPortal(target);
-    expect(hero.portal!.campHex).toBeNull();
+    expect(hero.portal!.campHex).not.toBeNull();
 
     await portal.enterPortal();
 
     expect(world.currentLocationKey).toBe('camping');
-    expect(portalHexes(world.map as HexMapModel)).toEqual([]);
+    expect(portalHexes(world.map as HexMapModel)).toHaveLength(1);
+
+    expect((await portal.enterPortal()).ok).toBe(true);
+    expect(world.currentMapId).toBe(mapId);
+    expect(hero.heroCoordinates).toEqual(startHex);
   });
+});
+
+it('REQ-DELVE-009 asks about the projected cooldown before sending a flee', async () => {
+  const { hero, world, inventory } = startInSilesia(20, 1);
+  fakeStandIn('cave');
+  world.goToLocation('cave');
+  const caveId = world.currentMapId!;
+  applyDelveProjection({
+    delveEntrances: {
+      'silesia.10-3': { status: 'OPEN', inside: true, fleeUntilDay: 2, recommendedCapacity: 80 },
+    },
+  });
+  const fight = battleWith([
+    battleHero({ q: 0, r: 0 }, { id: hero.hero.id }),
+    skeleton('enemy', { q: 1, r: 0 }),
+  ]);
+  const battle = useBattleStore();
+  battle.deploy = testDeploy(fight.creatures);
+  battle.projection = projectBattleForViewer(fight, 'heroes');
+  const send = vi.spyOn(servedWorld, 'portalCommandOnServer').mockResolvedValue({
+    ...refusedWorldCommand('', caveId),
+    ok: true,
+    travel: { locationKey: 'camping', world: serializeWorld(fakeStoredWorldOf('camping')!) },
+  });
+  const portal = usePortal();
+  const confirm = vi.fn().mockReturnValueOnce(false).mockReturnValueOnce(true);
+  vi.stubGlobal('confirm', confirm);
+
+  try {
+    expect(await portal.fleeDelve()).toEqual({ ok: false });
+    expect(confirm).toHaveBeenCalledWith(i18n.global.t('delve.fleeConfirm', { n: 2 }));
+    expect(send).not.toHaveBeenCalled();
+    expect(battle.isOpen).toBe(true);
+    expect(inventory.countItem(SCROLL)).toBe(1);
+
+    expect(await portal.fleeDelve()).toEqual({ ok: true });
+    expect(world.currentLocationKey).toBe('camping');
+    expect(battle.isOpen).toBe(false);
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ mapId: caveId }),
+      'WORLD_PORTAL_FLEE',
+      { battleId: fight.id, closedUntilDay: 2 },
+    );
+  } finally {
+    send.mockRestore();
+    vi.unstubAllGlobals();
+    applyDelveProjection({});
+  }
 });

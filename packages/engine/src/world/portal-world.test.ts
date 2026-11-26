@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
-import { HexObjectFactory } from '../factory/hex-object-factory';
+import { battleWith, hero, skeleton } from '../battle/battle-test-setup';
+import { DESCEND, enter, move, NORTH } from '../delves/delve-test-setup';
 import { toAggregate } from '../inventory/inventory-adapter';
 import { grantToDraft } from '../inventory/apply-stock';
 import { emptyInventoryState } from '../inventory/inventory-state';
@@ -8,6 +9,8 @@ import { countItem } from '../inventory/plan-stock';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
+import { createDelveWorld } from './delve-world';
+import { fleePortalWorld } from './flee-portal-world';
 import {
   closePortalWorld,
   enterPortalWorld,
@@ -53,6 +56,136 @@ function portalHexes(world: ServerWorld) {
     .filter((tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL)
     .map((tile) => coordinateKey(tile.coordinates));
 }
+
+function inDelve(): PortalRun {
+  const entry = enter(undefined);
+  const down = move(entry.delves, DESCEND);
+  const upper = createDelveWorld(entry.delves.records[NORTH], HERO);
+  const cave = createDelveWorld(down.delves.records[NORTH], HERO);
+  const camp = createServerWorld('camping', 'camp-1', 'seed', HERO);
+  const run = baseRun(cave);
+  run.progress.delves = down.delves;
+  return { ...run, ...finders([upper, cave, camp]) };
+}
+
+function withBattle(run: PortalRun): PortalRun {
+  run.world.battle = battleWith([
+    hero({ q: 0, r: 0 }, { id: HERO, hp: 5 }),
+    skeleton('enemy', { q: 1, r: 0 }),
+  ]);
+  run.progress.health.current = 2.5;
+  return run;
+}
+
+describe('REQ-DELVE-004 Return Scroll', () => {
+  it.each([false, true])(
+    'REQ-DELVE-009 returns to the saved level and hex (old link: %s)',
+    (oldLink) => {
+      const run = inDelve();
+      const { mapId, heroCoordinates } = run.world;
+      const target = freeBeside(run.world);
+      const opened = openPortalWorld(run, target);
+      if (!opened.ok) throw new Error(opened.code);
+      expect(opened.progress.portal?.campHex).not.toBeNull();
+      if (oldLink) opened.progress.portal!.campHex = null;
+
+      const there = enterPortalWorld({ ...run, ...opened });
+      if (!there.ok) throw new Error(there.code);
+      expect(there.destination.locationKey).toBe('camping');
+      expect(there.removed).toEqual([]);
+      expect(there.progress.delves?.records[NORTH].status).toBe('OPEN');
+      expect(portalHexes(there.destination)).toHaveLength(1);
+
+      const back = enterPortalWorld({ ...run, ...there, world: there.destination });
+      if (!back.ok) throw new Error(back.code);
+      expect(back.destination).toMatchObject({ mapId, heroCoordinates });
+      expect(back.progress.presence).toMatchObject({ mapId, coordinates: heroCoordinates });
+      expect(back.progress.portal).toBeNull();
+      expect(back.progress.delves?.records[NORTH]).toEqual(run.progress.delves?.records[NORTH]);
+      expect(portalHexes(back.destination)).toEqual([]);
+      expect(portalHexes(there.destination)).toEqual([]);
+    },
+  );
+
+  it.each(['cave', 'silesia'] as const)('refuses a scroll during a battle in %s', (location) => {
+    const run =
+      location === 'cave' ? inDelve() : baseRun(createServerWorld(location, 'land', 'seed', HERO));
+    run.world.battle = battleWith([hero({ q: 0, r: 0 }), skeleton('enemy', { q: 1, r: 0 })]);
+
+    expect(openPortalWorld(run, freeBeside(run.world))).toMatchObject({
+      ok: false,
+      code: 'BATTLE_OPEN',
+    });
+    expect(countItem(toAggregate(run.inventory), HEXOBJECT_KEYS.RETURN_SCROLL)).toBe(2);
+    expect(run.progress.knowledge.current).toBe(50);
+  });
+
+  it('REQ-DELVE-009 fleeing keeps the hearts, closes the delve and releases every level', () => {
+    const run = withBattle(inDelve());
+    const battle = run.world.battle!;
+    const opened = run.progress.delves!.records[NORTH];
+    const out = fleePortalWorld(run, { battleId: battle.id, closedUntilDay: 2 });
+    if (!out.ok) throw new Error(out.code);
+
+    expect(out.destination.locationKey).toBe('camping');
+    expect(out.progress.presence?.mapId).toBe(out.destination.mapId);
+    expect(out.progress.health.current).toBe(2.5);
+    expect(out.progress.knowledge.current).toBe(45);
+    expect(countItem(toAggregate(out.inventory), HEXOBJECT_KEYS.RETURN_SCROLL)).toBe(1);
+    expect(out.progress.delves?.records[NORTH]).toMatchObject({
+      status: 'CLOSED',
+      closedUntilDay: 2,
+      levels: [],
+    });
+    expect(out.removed).toEqual(opened.levels.flatMap(({ mapId }) => (mapId ? [mapId] : [])));
+    expect(out.departed).toMatchObject({ battle: null, engagement: null });
+    expect(portalHexes(out.destination)).toEqual([]);
+    expect(out.events.find(({ type }) => type === 'BATTLE_CLOSED')?.payload).toMatchObject({
+      outcome: 'flee',
+      kills: 0,
+    });
+    expect(out.events.find(({ type }) => type === 'DELVE_CLOSED')?.payload).toMatchObject({
+      reason: 'FLEE',
+      closedUntilDay: 2,
+    });
+    expect(out.events.some(({ type }) => type === 'CREATURE_FELL' || type === 'LOOT_DROPPED')).toBe(
+      false,
+    );
+  });
+
+  it('REQ-DELVE-009 refuses a stale quote, a finished battle and a battle outside a delve', () => {
+    const run = withBattle(inDelve());
+    const battle = run.world.battle!;
+    const quote = { battleId: battle.id, closedUntilDay: 2 };
+    expect(fleePortalWorld(run, { ...quote, closedUntilDay: 1 })).toMatchObject({
+      ok: false,
+      code: 'FLEE_DAY_CHANGED',
+    });
+
+    const surface = createServerWorld('silesia', 'silesia-1', 'seed', HERO);
+    surface.battle = battle;
+    expect(fleePortalWorld({ ...run, world: surface }, quote)).toMatchObject({
+      ok: false,
+      code: 'NOT_IN_DELVE',
+    });
+
+    battle.phase = 'ended';
+    expect(fleePortalWorld(run, quote)).toMatchObject({ ok: false, code: 'BATTLE_CHANGED' });
+    expect(countItem(toAggregate(run.inventory), HEXOBJECT_KEYS.RETURN_SCROLL)).toBe(2);
+    expect(run.progress.knowledge.current).toBe(50);
+  });
+
+  it('REQ-DELVE-009 cannot flee without Teleport and enough Will for the scroll', () => {
+    const run = withBattle(inDelve());
+    const quote = { battleId: run.world.battle!.id, closedUntilDay: 2 };
+    run.progress.knowledge.current = 4;
+    expect(fleePortalWorld(run, quote)).toMatchObject({ ok: false, code: 'INSUFFICIENT_WILL' });
+    run.progress.knowledge.skills = {};
+    expect(fleePortalWorld(run, quote)).toMatchObject({ ok: false, code: 'NOT_AN_ANGEL' });
+    expect(run.progress.delves?.records[NORTH].status).toBe('OPEN');
+    expect(countItem(toAggregate(run.inventory), HEXOBJECT_KEYS.RETURN_SCROLL)).toBe(2);
+  });
+});
 
 describe('a portal on the server', () => {
   it('opens beside the hero: a scroll and the Will go, the link is kept in the progress', () => {

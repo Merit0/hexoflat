@@ -12,7 +12,7 @@ export const portalLinkSchema = z.object({
 });
 export type PortalLink = z.infer<typeof portalLinkSchema>;
 
-export type PortalCloseReason = 'RETURNED' | 'OTHER_GATE' | 'DEATH';
+export type PortalCloseReason = 'RETURNED' | 'OTHER_GATE' | 'DEATH' | 'FLEE';
 
 export function heroPortal(hero: HeroState): PortalLink | null {
   return hero.portal ?? null;

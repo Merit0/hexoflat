@@ -10,7 +10,6 @@ import { getPortalAbility, type SkillRanks } from '../skills/skill-rules';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { heroPortal, type PortalCloseReason, type PortalLink } from './portal-state';
 import type { BoardKind } from '../registry/board-kind';
-import { assertNever } from '../utils/assert-never';
 
 export type { BoardKind };
 
@@ -83,20 +82,9 @@ export function planPortalOpening(
       originLocationKey: location.locationKey,
       originMapId: location.mapId,
       originHex: { ...target },
-      campHex: campHexFor(location.boardKind),
+      campHex: { ...CAMP_PORTAL_SPOT },
     },
   };
-}
-
-function campHexFor(kind: BoardKind): IHexCoordinates | null {
-  switch (kind) {
-    case 'DUNGEON':
-      return null;
-    case 'STATIC':
-      return { ...CAMP_PORTAL_SPOT };
-    default:
-      return assertNever(kind);
-  }
 }
 
 export interface PortalDestination {
@@ -170,7 +158,7 @@ function isPairPortal(link: PortalLink, location: PortalLocation, at: IHexCoordi
 }
 
 export interface LocationTransition {
-  kind: 'ENTER_PORTAL' | 'GATE' | 'DEATH';
+  kind: 'ENTER_PORTAL' | 'GATE' | 'DEATH' | 'FLEE';
 }
 
 export function closePortalOnTransition(
@@ -181,7 +169,7 @@ export function closePortalOnTransition(
   if (!link || transition.kind === 'ENTER_PORTAL') return { closes: false };
   return {
     closes: true,
-    reason: transition.kind === 'DEATH' ? 'DEATH' : 'OTHER_GATE',
+    reason: transition.kind === 'GATE' ? 'OTHER_GATE' : transition.kind,
     link,
   };
 }

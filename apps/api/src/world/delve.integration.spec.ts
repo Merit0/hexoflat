@@ -8,7 +8,7 @@ import { getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { DelvesProjection } from '@hexoflat/engine/delves/delve-projection';
 import { delveEntranceId } from '@hexoflat/engine/delves/delve-record';
-import { expeditionBlobs } from '../db/schema';
+import { expeditionBlobs, itemLedger } from '../db/schema';
 import {
   ensureExpedition,
   readServerDocument,
@@ -73,11 +73,12 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
     player: Player,
     type: string,
     payload: Record<string, unknown>,
+    commandId = randomUUID(),
   ): Promise<WorldResponse> {
     const { userId, heroId } = player;
     const progress = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
     return world.execute(userId, {
-      commandId: randomUUID(),
+      commandId,
       heroId,
       aggregate: 'progress',
       expectedRevision: progress.revision,
@@ -277,6 +278,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
         status: 'OPEN',
         recommendedCapacity: 250,
         inside: true,
+        fleeUntilDay: 2,
         level,
       });
       expect(delveEntrances[WEST]).toEqual({ status: 'FREE', recommendedCapacity: 150 });
@@ -415,6 +417,98 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect(passed.result).toBe('applied');
       return passed;
     }
+
+    async function giveScroll(player: Player) {
+      await kit.service.grantItem(
+        player.userId,
+        player.heroId,
+        HEXOBJECT_KEYS.RETURN_SCROLL,
+        1,
+        'dev',
+      );
+      await rewriteProgress(player, (state) => {
+        state.knowledge.skills = { a_crest: 1, a_teleport: 6 };
+      });
+    }
+
+    it('REQ-DELVE-009 a stored camp portal returns to the saved level and hex', async () => {
+      const player = await newHero();
+      await enterThrough(player, SOUTH_GATE);
+      await passThrough(player, DESCENT);
+      await giveScroll(player);
+      const before = (await progressOf(player)).presence;
+      const { delves } = await indexOf(player);
+      const target = await freeBeside(player);
+      expect((await send(player, 'WORLD_PORTAL_OPEN', { target })).result).toBe('applied');
+      const camp = await send(player, 'WORLD_PORTAL_ENTER', {});
+      expect(camp.travel?.locationKey).toBe('camping');
+      expect((await progressOf(player)).delveEntrances[SOUTH]).toMatchObject({ status: 'OPEN' });
+      expect((await indexOf(player)).delves).toEqual(delves);
+      expect(await heldWorld(player, before.mapId)).not.toBeNull();
+
+      const back = await send(player, 'WORLD_PORTAL_ENTER', {});
+      expect(back.hero).toEqual(before);
+      expect((await indexOf(player)).delves).toEqual(delves);
+      expect((await storedProgress(player)).portal).toBeNull();
+    });
+
+    it('REQ-DELVE-009 a confirmed flee persists the cooldown and consumes the scroll once', async () => {
+      const player = await newHero();
+      await enterThrough(player, SOUTH_GATE);
+      await passThrough(player, DESCENT);
+      await giveScroll(player);
+      await rewriteProgress(player, (state) => {
+        state.health.current = 2.5;
+      });
+      const map = (await heldWorld(player))!;
+      const spot = await freeBeside(player);
+      const tile = map.map.tiles.find(({ coordinates }) => same(coordinates, spot))!;
+      tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.SKELETON_PACK, spot);
+      tile.isRevealed = true;
+      await saveWorld(player, map);
+      expect(
+        (
+          await send(player, 'WORLD_ACTION', {
+            coordinates: spot,
+            actionType: EHexActionTypeForTests.ATTACK,
+            toolKey: HEXOBJECT_KEYS.HAND,
+          })
+        ).result,
+      ).toBe('applied');
+      const started = await send(player, 'WORLD_BATTLE', { kind: 'start' });
+      const battle = started.steps?.at(-1)?.battle;
+      if (!battle) throw new Error('Expected an active battle');
+      const before = await progressOf(player);
+      const levels = (await indexOf(player)).delves[SOUTH];
+      const closedUntilDay = before.delveEntrances[SOUTH].fleeUntilDay!;
+      const payload = { battleId: battle.id, closedUntilDay, expectedMapId: map.mapId };
+      const commandId = randomUUID();
+      const left = await send(player, 'WORLD_PORTAL_FLEE', payload, commandId);
+      expect(left.travel?.locationKey).toBe('camping');
+      expect(left.events.find(({ type }) => type === 'DELVE_CLOSED')?.payload).toMatchObject({
+        reason: 'FLEE',
+        closedUntilDay,
+        mapIds: levels,
+      });
+
+      const replay = await send(player, 'WORLD_PORTAL_FLEE', payload, commandId);
+      expect(replay).toMatchObject({ result: 'applied', replayed: true });
+      const after = await progressOf(player);
+      expect(after.health).toEqual(before.health);
+      expect(after.knowledge.current).toBe(before.knowledge.current - 5);
+      expect(after.delveEntrances[SOUTH]).toMatchObject({ status: 'CLOSED', closedUntilDay });
+      expect((await indexOf(player)).delves).toEqual({});
+      expect(
+        (await worldKeys(player)).filter((key) => levels.some((id) => key === `srv-world:${id}`)),
+      ).toEqual([]);
+      const ledger = await kit.db
+        .select()
+        .from(itemLedger)
+        .where(eq(itemLedger.commandId, commandId));
+      expect(ledger).toMatchObject([
+        { itemKey: HEXOBJECT_KEYS.RETURN_SCROLL, delta: -1, balanceAfter: 0 },
+      ]);
+    });
 
     it('REQ-DELVE-008 a reload on level 2 restores level 2 and the hero hex, and level 1 waits', async () => {
       const player = await newHero();

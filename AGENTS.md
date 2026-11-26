@@ -107,6 +107,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- D4: Return Scroll portal pairing and confirmed battle flee
 - D3b: delve levels in the browser and Playwright
 - D3a: delve levels in engine and API
 - D2c-2: effort step panel on the map

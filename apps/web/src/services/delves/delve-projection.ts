@@ -4,9 +4,10 @@ import { delveEntranceId } from '@hexoflat/engine/delves/delve-record';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 
 export const delveProjection = shallowRef<DelvesProjection>({});
-export const activeDelveLevel = computed(
-  () => Object.values(delveProjection.value).find(({ inside }) => inside)?.level ?? null,
+export const activeDelveEntrance = computed(() =>
+  Object.values(delveProjection.value).find(({ inside }) => inside),
 );
+export const activeDelveLevel = computed(() => activeDelveEntrance.value?.level ?? null);
 
 export interface DelveProgressProjection {
   delveEntrances?: DelvesProjection;

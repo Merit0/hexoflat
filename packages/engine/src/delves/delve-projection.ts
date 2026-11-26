@@ -2,6 +2,7 @@ import { DELVE_PROFILES } from '../content/delves';
 import { drawnDelveEntrances } from '../content/boards/delve-entrance-spots';
 import {
   currentLevelOf,
+  delveCooldownEnd,
   delveEntranceId,
   delveStatus,
   openDelveAt,
@@ -20,6 +21,7 @@ export interface DelveEntranceView {
   closedUntilDay?: number;
   recommendedCapacity: number;
   inside?: true;
+  fleeUntilDay?: number;
   level?: DelveLevelView;
 }
 
@@ -56,7 +58,9 @@ export function projectDelves(
         status,
         ...(status === 'CLOSED' ? { closedUntilDay: record?.closedUntilDay } : {}),
         recommendedCapacity: profile.recommendedCapacity,
-        ...(entranceId === held ? { inside: true as const } : {}),
+        ...(entranceId === held && record
+          ? { inside: true as const, fleeUntilDay: delveCooldownEnd(record, dayId) }
+          : {}),
         ...(status === 'OPEN' && record ? { level: levelView(record) } : {}),
       };
       return [[entranceId, view]];

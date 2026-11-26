@@ -169,14 +169,14 @@ export function beginBattle(
   return done(result.events);
 }
 
-function spendConsumables(world: SquadWorld, summaries: HeroBattleSummary[]): DomainEvent[] {
-  const draft: IInventoryDraft = { current: world.inventory, events: [] };
+export function spendBattleConsumables(
+  draft: IInventoryDraft,
+  summaries: HeroBattleSummary[],
+): void {
   for (const summary of summaries) {
     if (draft.current?.heroId !== summary.id) continue;
     for (const key of summary.consumed) consumeFromDraft(draft, key as THexobjectKey, 1);
   }
-  world.inventory = draft.current;
-  return draft.events;
 }
 
 export function closeBattle(world: SquadWorld): Outcome {
@@ -195,18 +195,22 @@ export function closeBattle(world: SquadWorld): Outcome {
   } else {
     squad.creature.attempts = (squad.creature.attempts ?? 0) + 1;
   }
+  const heroes = heroSummaries(battle, engagement);
   events.push({
     type: 'BATTLE_CLOSED',
     payload: {
       squadId: squad.id,
       outcome: battle.outcome,
       heroAt: { ...engagement.heroAt },
-      heroes: heroSummaries(battle, engagement),
+      heroes,
       kills: victory ? enemiesIn(battle) : 0,
       ...(dropContext ? { dimension: dimensionOfTokenType(dropContext.tokenType) } : {}),
     },
   });
-  events.push(...spendConsumables(world, heroSummaries(battle, engagement)));
+  const draft: IInventoryDraft = { current: world.inventory, events: [] };
+  spendBattleConsumables(draft, heroes);
+  world.inventory = draft.current;
+  events.push(...draft.events);
   world.battle = undefined;
   world.engagement = undefined;
   return done(events);

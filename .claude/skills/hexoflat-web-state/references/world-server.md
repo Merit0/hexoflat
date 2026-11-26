@@ -34,6 +34,8 @@ Entering a gate (`dispatchHexAction`, ENTER on a `WORLD` gate) and crossing a bo
 
 Delve levels (D3b): `activeDelveLevel` reads `inside` and `level { number, total }` from the progress projection. `world-map-board.vue` shows the level and the hover card calls `cave-exit` the way up above level 1. Gate travel passes the destination returned by `installTravelledWorlds` to `goToLocation` and navigation. A `cave-exit` can return another `cave` map while the browser route stays `/world/cave`.
 
+Delve scroll (D4): normal portal use returns through camp to the saved level and hex. During a running delve battle, USE on the equipped Return Scroll asks for confirmation using the server's projected `fleeUntilDay`. `usePortal` sends `WORLD_PORTAL_FLEE` with the map, battle and confirmed day. It installs the returned camp map through `goToLocation` and announces `DELVE_CLOSED` through the shared banner.
+
 The portal goes through `portalCommandOnServer` (`WORLD_PORTAL_OPEN`/`ENTER`/`CLOSE`); `use-portal` keeps only the local preview and the enter animation. `hero.portal` is a mirror of `progress.portal` (`bindPortalListener`): never set it from the client (`setPortal`/`applyPortalClosures` are gone). After a travel or portal answer call `installTravelledWorlds` (it caches the destination, the fresh dungeon and every `touched` map), then `goToLocation(key)`.
 Health comes from the server: `bindHealthListener` restores `hero` from every `progress` answer. The client never reports health (battle and respawn change it on the server); only the e2e hook `setHeroHealth` pushes a fixture. The heal effect of a world answer is deliberately not replayed.
 

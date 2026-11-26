@@ -9,6 +9,8 @@ export function portalRefusalText(reason: string): string {
     case 'IN_CAMPING':
       return i18n.global.t('portal.refusal.IN_CAMPING');
     case 'IN_COMBAT':
+    case 'BATTLE_OPEN':
+    case 'NOT_IN_DELVE':
       return i18n.global.t('portal.refusal.IN_COMBAT');
     case 'PORTAL_ALREADY_OPEN':
       return i18n.global.t('portal.refusal.PORTAL_ALREADY_OPEN');
@@ -34,6 +36,12 @@ export function portalRefusalText(reason: string): string {
       return i18n.global.t('portal.refusal.NO_PORTAL');
     case 'NOT_YOUR_PORTAL':
       return i18n.global.t('portal.refusal.NOT_YOUR_PORTAL');
+    case 'NO_PORTAL_SPOT':
+      return i18n.global.t('portal.refusal.NO_PORTAL_SPOT');
+    case 'BATTLE_CHANGED':
+      return i18n.global.t('portal.refusal.BATTLE_CHANGED');
+    case 'FLEE_DAY_CHANGED':
+      return i18n.global.t('portal.refusal.FLEE_DAY_CHANGED');
     default:
       return i18n.global.t('portal.refusal.NO_LOCATION');
   }

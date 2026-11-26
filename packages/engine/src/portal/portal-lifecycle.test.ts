@@ -148,25 +148,25 @@ describe('R4: other transitions close the pair', () => {
   });
 });
 
-describe('R5: dungeon portals are one-way', () => {
-  it('R5 a dungeon origin has no camp hex and PORTAL_OPENED says one-way', () => {
-    const s = setup({ boardKind: 'DUNGEON' });
+describe('REQ-DELVE-009 dungeon portal pairing', () => {
+  it('a dungeon origin opens a paired portal with a camp hex', () => {
+    const s = setup({ location: 'cave', boardKind: 'DUNGEON' });
     const { events } = applyCommand(s.state, open(s.hero.id, s.target), s.ctx);
 
-    expect(s.hero.portal?.campHex).toBeNull();
+    expect(s.hero.portal?.campHex).toEqual(CAMP_PORTAL_SPOT);
     expect(events.find((e) => e.type === 'PORTAL_OPENED')).toMatchObject({
-      payload: { oneWay: true },
+      payload: { oneWay: false },
     });
   });
 
-  it('R5 entering a one-way portal arrives in the camping with no camp hex', () => {
-    const s = setup({ boardKind: 'DUNGEON' });
+  it('entering a dungeon portal goes to the camp portal spot', () => {
+    const s = setup({ location: 'cave', boardKind: 'DUNGEON' });
     applyCommand(s.state, open(s.hero.id, s.target), s.ctx);
     const { events } = applyCommand(s.state, enter(s.hero.id), s.ctx);
 
     expect(events[0]).toMatchObject({
       type: 'PORTAL_ENTERED',
-      payload: { to: 'camping', arrivalNear: null },
+      payload: { to: 'camping', arrivalNear: CAMP_PORTAL_SPOT },
     });
   });
 });

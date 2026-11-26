@@ -6,7 +6,8 @@ import { findPortalSpot, placeReturnPortal } from '../portal/portal-placement';
 import type { PortalLink } from '../portal/portal-state';
 import { revealAroundHero, revealEntryTile } from '../map/fog-service';
 import { findFreeHexNear } from '../map/free-hex-finder';
-import { isSurfaceLocation } from '../content/delves';
+import { CAMP_PORTAL_SPOT } from '../content/boards/camp-portal-spot';
+import { DELVE_LOCATION, isSurfaceLocation } from '../content/delves';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { LocationKey } from '../registry/location-key';
 import { createRecordingPorts } from './server-ports';
@@ -92,18 +93,22 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
   const closed = events.some((event) => event.type === 'PORTAL_CLOSED');
   const link: PortalLink | null = hero.portal ?? null;
   let anchor = arrivalNear;
-  if (!closed && link?.campHex) {
+  const leavingDelve = world.locationKey === DELVE_LOCATION;
+  if (!closed && link && (link.campHex || leavingDelve)) {
     const spot = findPortalSpot(
       destination.map,
-      link.campHex,
+      link.campHex ?? CAMP_PORTAL_SPOT,
       destination.heroCoordinates ? [destination.heroCoordinates] : [],
     );
+    if (leavingDelve && (!spot || !findFreeHexNear(destination.map, spot))) {
+      return { ok: false, code: 'NO_PORTAL_SPOT', events: [], effects: [] };
+    }
     if (spot && placeReturnPortal(destination.map, spot)) {
       anchor = spot;
       hero.portal = { ...link, campHex: spot };
     }
   }
-  const stand = anchor ? findFreeHexNear(destination.map, anchor) : null;
+  const stand = to !== DELVE_LOCATION && anchor ? findFreeHexNear(destination.map, anchor) : null;
   destination.heroCoordinates = stand ??
     destination.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 };
   revealAroundHero(destination.map, destination.heroCoordinates, heroFogRadius(run.inventory));

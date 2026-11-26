@@ -9,6 +9,7 @@ export * from './travel-types';
 export * from './delve-world';
 export * from './world-leave';
 export * from './portal-world';
+export * from './flee-portal-world';
 export * from './battle-world';
 export * from './client-projection';
 export * from './respawn-world';

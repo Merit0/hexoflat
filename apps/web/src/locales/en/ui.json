@@ -334,7 +334,6 @@
     }
   },
   "portal": {
-    "oneWay": "One-way — the cave will be lost",
     "refusal": {
       "HERO_NOT_FOUND": "No hero",
       "NO_LOCATION": "Portal unavailable here",
@@ -351,7 +350,10 @@
       "INSUFFICIENT_WILL": "Not enough Will",
       "NO_WILL_STATE": "Will is unavailable",
       "NO_PORTAL": "No portal here",
-      "NOT_YOUR_PORTAL": "This portal belongs to another hero"
+      "NOT_YOUR_PORTAL": "This portal belongs to another hero",
+      "NO_PORTAL_SPOT": "There is no room for a return portal in the camp",
+      "BATTLE_CHANGED": "That battle is no longer active",
+      "FLEE_DAY_CHANGED": "The game day changed. Confirm the escape again."
     }
   },
   "world": {
@@ -1151,6 +1153,7 @@
   },
   "delve": {
     "level": "Level {n} of {total}",
+    "fleeConfirm": "Fleeing closes the dungeon until day {n}",
     "ascent": {
       "title": "Way Up",
       "description": "Steps that lead to the previous level."

@@ -34,6 +34,7 @@ import {
   type WorldRun,
   closePortalWorld,
   enterPortalWorld,
+  fleePortalWorld,
   enterRefusal,
   relocateFixtureSchema,
   openPortalWorld,
@@ -470,18 +471,25 @@ export class WorldService {
     const needsFinders =
       command.type === 'WORLD_TRAVEL' ||
       command.type === 'WORLD_PORTAL_ENTER' ||
+      command.type === 'WORLD_PORTAL_FLEE' ||
       command.type === 'WORLD_PORTAL_CLOSE' ||
       (command.type === 'WORLD_BATTLE' && command.payload.kind === 'close');
     const finders = needsFinders
       ? await worldFinders(tx, { expeditionId, heroId, index, now }, world)
       : NO_FINDERS;
-    if (command.type === 'WORLD_TRAVEL' || command.type === 'WORLD_PORTAL_ENTER') {
+    if (
+      command.type === 'WORLD_TRAVEL' ||
+      command.type === 'WORLD_PORTAL_ENTER' ||
+      command.type === 'WORLD_PORTAL_FLEE'
+    ) {
       const travelRun: TravelRun & PortalRun = { ...run, ...finders };
       const travelled = trackWorldProgress(
         progress.state,
         command.type === 'WORLD_TRAVEL'
           ? travelWorld(travelRun, command.payload.via)
-          : enterPortalWorld(travelRun),
+          : command.type === 'WORLD_PORTAL_FLEE'
+            ? fleePortalWorld(travelRun, command.payload)
+            : enterPortalWorld(travelRun),
         now,
       );
       if (!travelled.ok) {
@@ -519,6 +527,12 @@ export class WorldService {
           revision,
           state: travelled.inventory,
         });
+        const entries = ledgerEntriesFor(travelled.events, inventory.state);
+        if (entries.length > 0) {
+          await tx
+            .insert(itemLedger)
+            .values(entries.map((entry) => ({ heroId, commandId, ...entry })));
+        }
       }
       await journal('applied', travelled.events, null, savedProgress);
       return {

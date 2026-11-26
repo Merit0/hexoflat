@@ -102,6 +102,18 @@ export const WORLD_COMMAND_SCHEMAS = {
   WORLD_PORTAL_CLOSE: z
     .object({ type: z.literal('WORLD_PORTAL_CLOSE'), payload: z.object(onMap).strict() })
     .strict(),
+  WORLD_PORTAL_FLEE: z
+    .object({
+      type: z.literal('WORLD_PORTAL_FLEE'),
+      payload: z
+        .object({
+          ...onMap,
+          battleId: z.string().min(1),
+          closedUntilDay: z.number().int().positive(),
+        })
+        .strict(),
+    })
+    .strict(),
   WORLD_BATTLE: z
     .object({
       type: z.literal('WORLD_BATTLE'),
@@ -135,6 +147,7 @@ export const MAP_BOUND_WORLD_COMMANDS = [
   'WORLD_PORTAL_OPEN',
   'WORLD_PORTAL_ENTER',
   'WORLD_PORTAL_CLOSE',
+  'WORLD_PORTAL_FLEE',
 ] as const satisfies readonly TWorldCommandType[];
 
 export function isWorldCommandType(type: string): type is TWorldCommandType {
