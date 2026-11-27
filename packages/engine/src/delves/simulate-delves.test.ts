@@ -26,10 +26,10 @@ describe('the delve simulator', () => {
     },
   );
 
-  it.skip.each(DELVE_PROFILES)(
-    'REQ-DELVE-018 $id stays within the profile willTarget on 500 seeds (pending Oleh’s calibration approval)',
+  it.each(DELVE_PROFILES)(
+    'REQ-DELVE-018 $id stays within the profile willTarget on 500 seeds',
     ({ id }) => {
-      const report = simulateDelves(id);
+      const report = simulateDelves(id, { seeds: 500 });
       expect(report.current.withinTarget).toBe(report.seeds);
     },
   );

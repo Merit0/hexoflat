@@ -68,7 +68,7 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 
 - Import `simulateDelves(profileId, { seeds, seed })` and `DelveSimulation` from `delves/simulate-delves`. The default batch is 500 openings with seed `delve-calibration`. The CLI `pnpm --filter @hexoflat/engine simulate:delves [seeds]` prints the same summary for each profile.
 - Nominal legs take the most expensive arrival’s shortest route. Costs include the clean entry quest, mandatory chest detours and any squad zones touched. The total includes the entrance gate and ends at the boss. The novice diagnostic uses the drawn surface route, each possible entry arrival, enough Will to solve the Seeker without errors, and a valid generated trail.
-- The proposal rounds P90 of total Will up to 10 and covers the most expensive leg. The proposed `willTarget` rounds the observed bounds outward to 5. `REQ-DELVE-018` tests the current profile data and stays skipped until Oleh approves calibration.
+- The proposal rounds P90 of total Will up to 10 and covers the most expensive leg. The proposed `willTarget` rounds the observed bounds outward to 5. `REQ-DELVE-018` checks the accepted `willTarget` on 500 seeds per profile.
 
 ## Effort step (D2c-1, 2026-11-25)
 

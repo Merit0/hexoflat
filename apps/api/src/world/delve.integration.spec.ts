@@ -284,15 +284,15 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect((await indexOf(player)).delves).toEqual({ [NORTH]: [northMap], [SOUTH]: [southMap] });
       const { delveEntrances } = await progressOf(player);
       const level = { number: 1, total: expect.any(Number) as number };
-      expect(delveEntrances[NORTH]).toEqual({ status: 'OPEN', recommendedCapacity: 80, level });
+      expect(delveEntrances[NORTH]).toEqual({ status: 'OPEN', recommendedCapacity: 110, level });
       expect(delveEntrances[SOUTH]).toEqual({
         status: 'OPEN',
-        recommendedCapacity: 250,
+        recommendedCapacity: 160,
         inside: true,
         fleeUntilDay: 2,
         level,
       });
-      expect(delveEntrances[WEST]).toEqual({ status: 'FREE', recommendedCapacity: 150 });
+      expect(delveEntrances[WEST]).toEqual({ status: 'FREE', recommendedCapacity: 130 });
       expect((await enterThrough(player, NORTH_GATE)).hero!.mapId).toBe(northMap);
     });
 
@@ -348,7 +348,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect(after.delveEntrances[NORTH]).toEqual({
         status: 'CLOSED',
         closedUntilDay: 2,
-        recommendedCapacity: 80,
+        recommendedCapacity: 110,
       });
     });
 
@@ -684,6 +684,6 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
     ]);
     expect(answers).not.toContain(state.delves!.records[NORTH].seed);
     expect(answers).not.toContain(held.worldSeed);
-    expect(answers).toContain('"recommendedCapacity":80');
+    expect(answers).toContain('"recommendedCapacity":110');
   });
 });

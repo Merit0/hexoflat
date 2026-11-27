@@ -67,7 +67,7 @@ describe('the dev board delves tab', () => {
     localStorage.removeItem('hexoflat:dev-board-panel:collapsed');
     i18n.global.locale.value = 'uk';
     applyDelveProjection({
-      delveEntrances: { 'silesia.8-6': { status: 'OPEN', inside: true, recommendedCapacity: 150 } },
+      delveEntrances: { 'silesia.8-6': { status: 'OPEN', inside: true, recommendedCapacity: 130 } },
     });
     host = document.createElement('div');
     document.body.append(host);
@@ -106,7 +106,7 @@ describe('the dev board delves tab', () => {
     await nextTick();
     expect(element('dev-delves-level-results').querySelectorAll('tbody tr')).toHaveLength(3);
     expect(element('dev-delves-summary').textContent).toContain(
-      `150 → ${report.proposal.recommendedCapacity}`,
+      `${report.current.recommendedCapacity} → ${report.proposal.recommendedCapacity}`,
     );
     i18n.global.locale.value = 'en';
     await nextTick();
@@ -130,7 +130,7 @@ describe('the dev board delves tab', () => {
     });
     applyDelveProjection({
       delveEntrances: {
-        'silesia.10-3': { status: 'OPEN', inside: true, recommendedCapacity: 80 },
+        'silesia.10-3': { status: 'OPEN', inside: true, recommendedCapacity: 110 },
       },
     });
     await nextTick();

@@ -10,12 +10,12 @@ test.describe('delves behind the cave entrances', { tag: ['@board'] }, () => {
   test('an entrance shows its state and asks before a hero with little Will enters', async () => {
     const delve = new DelveFeature();
     await delve.verifyEntranceCard('caveEntrance', {
-      recommended: /^(Recommended: 80 Will|Рекомендовано: 80 Волі)$/,
+      recommended: /^(Recommended: 110 Will|Рекомендовано: 110 Волі)$/,
       state: /Free to enter|Вільно/,
     });
     await delve.cancelEntry(
       'caveEntrance',
-      /You have \d+ Will\. Recommended 80\. Enter\?|У тебе \d+ Волі\. Рекомендовано 80\. Увійти\?/,
+      /You have \d+ Will\. Recommended 110\. Enter\?|У тебе \d+ Волі\. Рекомендовано 110\. Увійти\?/,
     );
   });
 

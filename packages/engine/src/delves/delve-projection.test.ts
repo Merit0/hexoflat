@@ -10,9 +10,9 @@ const SOUTH = delveEntranceId('silesia', { columnIndex: 10, rowIndex: 7 });
 describe('the public view of the delve entrances', () => {
   it('every drawn entrance is FREE with its recommended capacity before anything happens', () => {
     expect(projectDelves(undefined, 1)).toEqual({
-      [NORTH]: { status: 'FREE', recommendedCapacity: 80 },
-      [WEST]: { status: 'FREE', recommendedCapacity: 150 },
-      [SOUTH]: { status: 'FREE', recommendedCapacity: 250 },
+      [NORTH]: { status: 'FREE', recommendedCapacity: 110 },
+      [WEST]: { status: 'FREE', recommendedCapacity: 130 },
+      [SOUTH]: { status: 'FREE', recommendedCapacity: 160 },
     });
   });
 
@@ -21,7 +21,7 @@ describe('the public view of the delve entrances', () => {
     const { length: total } = delves.records[NORTH].levels;
     expect(projectDelves(delves, 1)[NORTH]).toEqual({
       status: 'OPEN',
-      recommendedCapacity: 80,
+      recommendedCapacity: 110,
       level: { number: 1, total },
     });
     const down = move(delves, DESCEND).delves;
@@ -38,9 +38,9 @@ describe('the public view of the delve entrances', () => {
     expect(projectDelves(closed, 3)[NORTH]).toEqual({
       status: 'CLOSED',
       closedUntilDay: 4,
-      recommendedCapacity: 80,
+      recommendedCapacity: 110,
     });
-    expect(projectDelves(closed, 4)[NORTH]).toEqual({ status: 'FREE', recommendedCapacity: 80 });
+    expect(projectDelves(closed, 4)[NORTH]).toEqual({ status: 'FREE', recommendedCapacity: 110 });
     expect(projectDelves(closed, 3)[WEST].status).toBe('FREE');
   });
 
@@ -53,7 +53,7 @@ describe('the public view of the delve entrances', () => {
     const { seed } = delves.records[NORTH];
     for (const secret of [seed, mapOf(delves), SECRET, 'rng-secret', 'opened', 'records'])
       expect(projected).not.toContain(secret);
-    expect(projected).toContain('"recommendedCapacity":80');
+    expect(projected).toContain('"recommendedCapacity":110');
   });
 });
 

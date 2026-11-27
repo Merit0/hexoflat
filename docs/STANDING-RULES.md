@@ -40,7 +40,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - Closing a won boss battle reveals the free exit portal. Leaving the delve afterward through the portal, the level 1 exit or a Return Scroll closes it with `BOSS` for `cooldownDays` and releases its levels.
 - A step in a delve stops in the first squad zone it reaches, including an effort step. One battle includes all squads watching that hex through fog. `CHECKS:zones-clear` protects fresh arrivals and both gate hexes.
 - A guarded cave chest starts one battle with its living guards. Open it after victory to take the key into the bag. Entering the locked descent uses this level’s key, and closing the delve removes unused keys.
-- The delve simulator measures nominal costs and reports calibration proposals. Changing the accepted thresholds is Oleh’s decision.
+- The delve simulator measures nominal costs and reports calibration proposals. REQ-DELVE-018 checks each profile's accepted `willTarget` on 500 seeds. Changing the accepted thresholds is Oleh’s decision.
 - Hidden board objects block movement and stay on the server. Fog can lift while the object stays hidden. Only internal board effects can reveal it.
 - The entry Seeker quest uses a clone of the held level and the card’s normal entry price. On success the hero returns to the same hex and the saved descent is revealed. Failure leaves the quest marker available for a paid retry.
 - The web installs the returned entry level from the quest response in one map swap. The descent fades in once on the map and hex named by the reveal event.
