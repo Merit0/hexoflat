@@ -6,6 +6,8 @@
 
 D3b covers descent, reload on level 2 with the same map and hex, free ascent to level 1, and exit to `FREE`. `ActiveBoardComponent` checks `delve-level` and `HexInfoTooltipComponent` checks `hex-info-action-cost`. `HexBoardComponent.walkAdjacentTo` picks the shortest route from the app's `getWalkRoute` hook around the cave's walls and walks the route with real board clicks.
 
+A0 uses `findDelveStep()` before the reload to pick a walkable neighbour outside projected squad zones, including squads under fog. If every walkable neighbour is watched, the Feature settles the ambush after the step and checks the new map and hex before reloading.
+
 D6b-2 uses the hand to open `delve-entry-quest` and the chest. The guarded `solveFirstSeekerTrail()` hook plays the north entrance’s First Trail through the normal quest commands using the publicly revealed numbers. The spec checks that the descent is absent beforehand and visible on the original level and hero hex after the return.
 
 D8 uses the north entrance and follows the generated route. The optional cave level may require opening its guarded chest before descent. The Feature walks through the normal world commands and uses `finishBattle('victory')` for each watcher battle. It verifies the boss portal is absent before victory, then uses the hand to take it and checks the closed entrance.

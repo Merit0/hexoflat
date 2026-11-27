@@ -205,7 +205,7 @@ DelveRecord {
 | REQ-DELVE-005 | `CLOSED` відмовляє до `closedUntilDay`; потім `FREE` і новий сід | engine | ✅ D2 |
 | REQ-DELVE-006 | Той самий `(seed, profile, version)` → ті самі рівні й кількість | engine, 500 сидів | ✅ D2 (1 рівень); D3 — усі рівні |
 | REQ-DELVE-007 | Кількість печер ∈ `caveLevels`; обидва краї трапляються | engine, 500 сидів | D3 |
-| REQ-DELVE-008 | Reload на будь-якому рівні відновлює рівень і позицію | API + Playwright | ✅ D2 (рівень 1), D3 (рівень 2) |
+| REQ-DELVE-008 | Reload на будь-якому рівні відновлює рівень і позицію | API + Playwright | ✅ D2 (рівень 1), D3 (рівень 2), A0 (крок перед reload) |
 | REQ-DELVE-009 | Сувій поза боєм → та сама позиція; у бою → `CLOSED {FLEE}` | engine + API | ✅ D4 |
 | REQ-DELVE-010 | Зона вартового не покриває гекси прибуття, підйому й `descent` | engine, 500 сидів на профіль і тип рівня | ✅ D5a |
 | REQ-DELVE-011 | Крок у зону → бій з усіма загонами, чия зона покриває гекс | engine | ✅ D5a |

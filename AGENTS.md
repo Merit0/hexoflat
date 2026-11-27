@@ -107,6 +107,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- A0 (delve audit): reload test prefers an unwatched step and settles any ambush before reload
 - D9b: Delves tab in the dev board panel, simulator worker and production exclusion
 - D9a: deterministic delve statistics and calibrated Will thresholds, REQ-DELVE-018 active
 - D8: boss victory reveals the exit portal and closes the delve on departure

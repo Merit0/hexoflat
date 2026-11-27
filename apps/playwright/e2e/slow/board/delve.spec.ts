@@ -49,7 +49,7 @@ test.describe('delves behind the cave entrances', { tag: ['@board'] }, () => {
     await delve.verifyLevel(1);
     await delve.completeEntryQuest();
     const entry = await delve.descend();
-    const visit = await delve.stepInside();
+    const visit = await delve.moveBeforeReload();
     await delve.reload();
     await delve.verifyLevel(2);
     await delve.verifyStandsIn(visit);

@@ -75,11 +75,16 @@ export class DelveFeature extends BaseFeature {
     });
   }
 
-  async stepInside(): Promise<DelveVisit> {
-    return this.step('Take a step inside the delve', async () => {
-      const position = await this.map.hexBoard.moveOneStep();
-      const { mapId } = await this.readVisit();
-      return { mapId, position };
+  async moveBeforeReload(): Promise<DelveVisit> {
+    return this.step('Take a step and settle any ambush before reloading', async () => {
+      const arrival = await this.readVisit();
+      const position = await this.map.hexBoard.moveOneDelveStep();
+      expect(position).not.toEqual(arrival.position);
+      await this.finishWatcherBattle();
+      await this.verifyLevel(2);
+      const visit = await this.readVisit();
+      expect(visit).toEqual({ mapId: arrival.mapId, position });
+      return visit;
     });
   }
 
@@ -245,15 +250,17 @@ export class DelveFeature extends BaseFeature {
   }
 
   private async approachPastWatchers(target: TestHexCoordinates): Promise<void> {
-    await this.map.hexBoard.walkAdjacentTo(target, true, async () => {
-      if (!(await this.map.hexBoard.isBattleEngaged())) return;
-      await this.map.battleTab.verifyBoardOpen();
-      await this.map.hexBoard.finishBattle('victory');
-      await this.map.battleCollect.waitForCollecting();
-      await this.map.battleCollect.leaveConfirmingIfAsked();
-      await this.map.battleTab.verifyBoardClosed();
-      await this.map.activeBoard.waitForReady();
-    });
+    await this.map.hexBoard.walkAdjacentTo(target, true, () => this.finishWatcherBattle());
+  }
+
+  private async finishWatcherBattle(): Promise<void> {
+    if (!(await this.map.hexBoard.isBattleEngaged())) return;
+    await this.map.battleTab.verifyBoardOpen();
+    await this.map.hexBoard.finishBattle('victory');
+    await this.map.battleCollect.waitForCollecting();
+    await this.map.battleCollect.leaveConfirmingIfAsked();
+    await this.map.battleTab.verifyBoardClosed();
+    await this.map.activeBoard.waitForReady();
   }
 
   private async useGate(at: TestHexCoordinates): Promise<void> {

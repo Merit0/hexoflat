@@ -263,6 +263,7 @@ export interface HexoflatTestApi {
   findTilesWithKeyIn(locationKey: string, key: string): TestHexCoordinates[];
   getRenderStats(): TestRenderStats;
   getDelveEntrances(): Record<string, TestDelveEntrance>;
+  findDelveStep(): TestHexCoordinates | null;
   getHeldMapId(): string | null;
 
   getInventoryItemAmount(key: string): number;

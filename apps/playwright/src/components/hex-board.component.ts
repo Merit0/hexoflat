@@ -267,6 +267,13 @@ export class HexBoardComponent extends BaseComponent {
     );
   }
 
+  async moveOneDelveStep(): Promise<TestHexCoordinates> {
+    const target = await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.findDelveStep());
+    if (!target) throw new Error('No traversable neighbouring hex in the delve.');
+    await this.walkByCommands([target]);
+    return this.waitForHeroCoordinates((at) => coordinateKey(at) === coordinateKey(target));
+  }
+
   async stepAwayFrom(target: TestHexCoordinates): Promise<TestHexCoordinates> {
     const from = await this.requireHeroCoordinates();
     const fromKey = coordinateKey(from);
