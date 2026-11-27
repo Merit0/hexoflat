@@ -107,6 +107,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- D7: guarded cave chest and a consumable key for its descent
 - D6b-2: entry quest return, descent reveal animation and Chromium coverage
 - D6b-1: entry Seeker quest returns to the held level and reveals descent
 - D6a: internal board effects and hidden entry descent

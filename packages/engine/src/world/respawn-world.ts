@@ -3,6 +3,8 @@ import { revealAroundHero, revealEntryTile } from '../map/fog-service';
 import type { ProgressState } from '../aggregates/progress-state';
 import type { DomainEvent } from '../commands/types';
 import { freeDelve, openDelveAt, releasedLevels } from '../delves/delve-record';
+import { discardClosedDelveKeys } from '../delves/delve-keys';
+import type { InventoryState } from '../inventory/inventory-state';
 import { closePortalIfOpen } from '../portal/apply-portal';
 import type { ServerWorld } from './server-world';
 import { removeClosedPortals } from './world-leave';
@@ -66,14 +68,15 @@ export function leaveBattleForCamp(run: TravelRun, reason: 'DEATH' | 'FLEE'): Tr
           },
         },
   ];
+  const removed = removedWorlds(departed, progress.delves, events);
   return {
     ok: true,
     departed,
     destination,
-    removed: removedWorlds(departed, progress.delves, events),
+    removed,
     touched,
     progress,
-    inventory: run.inventory,
+    inventory: discardClosedDelveKeys(run.inventory, removed, events),
     events,
     effects: [],
   };
@@ -82,7 +85,13 @@ export function leaveBattleForCamp(run: TravelRun, reason: 'DEATH' | 'FLEE'): Tr
 export function leaveLostLevel(
   progress: ProgressState,
   camp: ServerWorld,
-): { progress: ProgressState; events: DomainEvent[]; removed: string[] } {
+  inventory: InventoryState,
+): {
+  progress: ProgressState;
+  inventory: InventoryState;
+  events: DomainEvent[];
+  removed: string[];
+} {
   const lost = progress.presence?.mapId ?? '';
   const record = openDelveAt(progress.delves, lost);
   const { heroId } = progress.knowledge;
@@ -91,6 +100,7 @@ export function leaveLostLevel(
       ? freeDelve(progress.delves, record, { heroId, reason: 'LEVEL_LOST' })
       : { delves: progress.delves, events: [] };
   const coordinates = { ...(camp.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 }) };
+  const removed = releasedLevels(freed.events);
   return {
     progress: {
       ...progress,
@@ -98,7 +108,8 @@ export function leaveLostLevel(
       portal: progress.portal?.originMapId === lost ? null : progress.portal,
       presence: { locationKey: RESPAWN_LOCATION, mapId: camp.mapId, coordinates },
     },
+    inventory: discardClosedDelveKeys(inventory, [...removed, lost], freed.events),
     events: freed.events,
-    removed: releasedLevels(freed.events),
+    removed,
   };
 }

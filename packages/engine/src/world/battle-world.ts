@@ -234,6 +234,7 @@ function closeBattleWorld(session: Session): BattleWorldOutcome {
   return {
     ...done,
     progress: respawn.progress,
+    inventory: respawn.inventory,
     events: [...done.events, ...respawn.events],
     respawn,
   };

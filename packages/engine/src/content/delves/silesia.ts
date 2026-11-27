@@ -2,10 +2,10 @@ import { EDimension } from '../../dimensions/dimensions';
 import type { DelveProfile } from './delve-profile-schema';
 
 const SILESIA_CAVE = {
-  version: 1,
+  version: 2,
   dimension: EDimension.UNDERWORLD,
   kind: 'dungeon',
-  caveRecipe: 'cave',
+  caveRecipe: 'delve-cave',
   squads: ['lone-skeleton', 'skeleton-pack'],
   boss: { squad: 'bone-court' },
   transitionQuestChance: '1/12',

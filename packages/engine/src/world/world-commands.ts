@@ -6,6 +6,11 @@ import type { HeroState } from '../hero-movement/hero-state';
 import { isEnterableTile } from '../hero-movement/move-planner';
 import type { InventoryState } from '../inventory/inventory-state';
 import { DELVE_LOCATION } from '../content/delves';
+import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
+import { carriedDelveKey, consumeDelveKey } from '../delves/delve-keys';
+import { applyEffectsCommand } from '../effects/apply-effects';
+import { EHexActionType } from '../enums/hex-action-type';
+import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import {
   executeProgressCommand,
   serverKnowledgeContext,
@@ -209,11 +214,26 @@ export function stepWorld(run: WorldRun, target: IHexCoordinates): WorldOutcome 
   return arriveAt(run, target, move, paid);
 }
 
-export function actWorld(run: WorldRun, command: StartHexActionCommand['payload']): WorldOutcome {
+export function actWorld(
+  run: WorldRun,
+  command: StartHexActionCommand['payload'],
+  travelling = false,
+): WorldOutcome {
   if (worldBattleOpen(run.world)) return refuse('BATTLE_OPEN');
   const hero = heroOf(run);
   if (!hero) return refuse('NO_POSITION');
   if (hexDistance(hero.coordinates, command.coordinates) > 1) return refuse('TOO_FAR');
+  const descent =
+    command.actionType === EHexActionType.ENTER
+      ? run.world.map.tiles.find((tile) => hexDistance(tile.coordinates, command.coordinates) === 0)
+          ?.hexobject
+      : null;
+  const locked =
+    descent?.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT &&
+    descent.groupType === EHexobjectGroup.CONSTRUCTION &&
+    descent.construction.isLocked;
+  const key = locked && travelling ? carriedDelveKey(run.inventory, run.world.mapId) : undefined;
+  if (locked && !key) return refuse('DELVE_KEY_REQUIRED');
 
   const from = { ...hero.coordinates };
   const world: ServerWorld = { ...run.world, map: run.world.map };
@@ -230,6 +250,14 @@ export function actWorld(run: WorldRun, command: StartHexActionCommand['payload'
   );
   if (events.some((event) => event.type === 'HEX_ACTION_START_REJECTED')) {
     return refuse('ACTION_REJECTED', events, effects);
+  }
+  if (key) {
+    const unlocked = applyEffectsCommand(state, {
+      type: 'APPLY_EFFECTS',
+      payload: { effects: [{ effectId: 'unlock', target: command.coordinates }] },
+    });
+    events.push(...unlocked.events);
+    state.inventory = consumeDelveKey(state.inventory ?? inventory, key, events);
   }
   world.engagement = state.engagement ?? world.engagement;
   const stands = hero.coordinates;

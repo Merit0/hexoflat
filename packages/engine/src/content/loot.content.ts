@@ -6,12 +6,29 @@ import type { TContentDefinition } from './content-schema';
 
 export type TLootKeys =
   | typeof HEXOBJECT_KEYS.COINS
+  | typeof HEXOBJECT_KEYS.DELVE_KEY
   | typeof HEXOBJECT_KEYS.HEALTH_BOTTLE
   | typeof HEXOBJECT_KEYS.ENERGY_BOTTLE
   | typeof HEXOBJECT_KEYS.MANA_BOTTLE
   | typeof HEXOBJECT_KEYS.RETURN_SCROLL;
 
 export const LOOT_CONTENT: Record<TLootKeys, TContentDefinition> = {
+  [HEXOBJECT_KEYS.DELVE_KEY]: {
+    hexobjectKey: HEXOBJECT_KEYS.DELVE_KEY,
+    dimension: EDimension.UNDERWORLD,
+    groupType: EHexobjectGroup.LOOT,
+    isInteractable: true,
+    title: 'content.delveKey.title',
+    subtitle: 'content.delveKey.subtitle',
+    description: 'content.delveKey.description',
+    collision: EHexCollision.NONE,
+    spritePath: '/hex-assets/hex-loot/teleport-scroll-token.png',
+    loot: {
+      name: 'content.delveKey.title',
+      amount: 1,
+      traits: { stackable: false, weightKG: 0, stackKey: HEXOBJECT_KEYS.DELVE_KEY },
+    },
+  },
   [HEXOBJECT_KEYS.COINS]: {
     hexobjectKey: HEXOBJECT_KEYS.COINS,
     dimension: EDimension.EARTH,

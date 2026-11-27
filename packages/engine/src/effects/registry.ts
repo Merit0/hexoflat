@@ -5,12 +5,12 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import type { Engagement } from '../squads/engagement';
 import { planBattleRequest, type SquadWorld } from '../squads/squad-actions';
-import { asSquad } from '../squads/squad-state';
+import { asSquad, placedSquads } from '../squads/squad-state';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { hexobjectKeySchema } from '../content/content-schema';
 import { isSquadKey } from '../content/squad-keys';
 import { isTerrainPassable } from '../boards/terrain';
-import type { THexobjectKey } from '../registry/hexobjects-registry';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
 
 interface EffectParameters {
@@ -21,7 +21,7 @@ interface EffectParameters {
 
 interface EffectContext {
   tile: Readonly<HexTileModel>;
-  world: Readonly<Pick<SquadWorld, 'battle' | 'engagement' | 'heroes'>>;
+  world: Readonly<Pick<SquadWorld, 'battle' | 'engagement' | 'heroes' | 'map'>>;
 }
 
 type TileChange = Partial<
@@ -93,11 +93,18 @@ export const EFFECTS = {
       heroId: z.string().min(1),
       squad: hexobjectKeySchema.refine(isSquadKey).optional(),
     }),
-    'Set up a fight with the squad on the marked hex, placing the named squad there first if the effect names one.',
+    'Set up a fight with the squad on the marked hex or all squads guarding its chest, placing the named squad there first if the effect names one.',
     ({ tile, world }, { heroId, squad: squadKey }) => {
       if (!heroId || world.battle || world.engagement) return null;
       const hero = Object.hasOwn(world.heroes, heroId) ? world.heroes[heroId] : undefined;
       if (!hero) return null;
+      const chest = tile.hexobject;
+      if (!squadKey && chest?.hexobjectKey === HEXOBJECT_KEYS.CHEST && chest.container?.delveKey) {
+        const [first, ...others] = placedSquads(world.map).filter(
+          ({ squad }) => squad.creature.guards === chest.id,
+        );
+        return first ? planBattleRequest(world.heroes, [first, ...others], hero, true) : null;
+      }
       const placed = asSquad(tile.hexobject);
       if (!squadKey)
         return placed

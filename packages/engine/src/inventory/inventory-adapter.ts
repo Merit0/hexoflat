@@ -10,8 +10,16 @@ function widen(item: InventoryStateItem | null): InventoryItem | null {
 
 function slim(item: InventoryItem | null): InventoryStateItem | null {
   if (!item) return null;
-  const { id, key, type, stackKey, amount, token } = item;
-  return { id, key, type, ...(stackKey ? { stackKey } : {}), amount, ...(token ? { token } : {}) };
+  const { id, key, type, stackKey, amount, token, delveMapId } = item;
+  return {
+    id,
+    key,
+    type,
+    amount,
+    ...(stackKey ? { stackKey } : {}),
+    ...(token ? { token } : {}),
+    ...(delveMapId ? { delveMapId } : {}),
+  };
 }
 
 export function toAggregate(state: InventoryState): IInventoryAggregate {

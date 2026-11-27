@@ -1,6 +1,8 @@
 import { heroFogRadius } from '../map/hero-fog';
 import {
   emptiedContainer,
+  openInSpace,
+  type ContainerPrice,
   type ContainerRefusal,
   type ContainerSpace,
   type ContainerState,
@@ -21,6 +23,11 @@ import {
   type ChestWorld,
 } from './open-chest';
 import { chestNeighbours, rollChestLoot } from './plan-chest-loot';
+import { accessRefusal } from '../containers/open-container';
+import { grantDelveKey } from '../delves/delve-keys';
+import type { IInventoryDraft } from '../inventory/apply-stock';
+import type { SquadWorld } from '../squads/squad-actions';
+import { applyEffectsCommand } from '../effects/apply-effects';
 
 const LOOT_TARGET_KEYS: readonly THexobjectKey[] = [
   HEXOBJECT_KEYS.CHEST,
@@ -34,6 +41,7 @@ function tileAt(world: ChestWorld, at: IHexCoordinates) {
 
 export function worldChestSpace(
   actionType: EHexActionType,
+  withKey = false,
 ): ContainerSpace<ChestWorld, IHexCoordinates, 'NO_HERO'> {
   return {
     preconditions: (world, heroId) => (world.heroes[heroId] ? null : 'NO_HERO'),
@@ -83,7 +91,10 @@ export function worldChestSpace(
         }
         return { hex: placement.hex, itemKey: placement.itemKey, amount: placement.amount };
       });
-      return { opened: { from, placed: applied.placed, toBag: applied.toBag }, events: [] };
+      const toBag = withKey
+        ? [...applied.toBag, { itemKey: HEXOBJECT_KEYS.DELVE_KEY, amount: 1 }]
+        : applied.toBag;
+      return { opened: { from, placed: applied.placed, toBag }, events: [] };
     },
     refusalEvents: (_world, heroId, target, reason: ChestRefusal | ContainerRefusal) => [
       rejectedLoot(heroId, reason),
@@ -97,4 +108,62 @@ export function worldChestSpace(
       },
     ],
   };
+}
+
+export function openWorldChest(
+  world: ChestWorld & SquadWorld,
+  input: {
+    heroId: string;
+    coordinates: IHexCoordinates;
+    actionType: EHexActionType;
+    toolKey: string;
+  },
+  bag: IInventoryDraft,
+  price?: ContainerPrice,
+) {
+  const { heroId, coordinates, actionType, toolKey } = input;
+  const tile = tileAt(world, coordinates);
+  const chest = tile?.hexobject;
+  const hasKey = chest?.container?.delveKey === true;
+  const space = worldChestSpace(actionType, hasKey);
+  if (!hasKey || !tile || !chest) return openInSpace(space, world, heroId, coordinates, bag, price);
+
+  const hero = world.heroes[heroId];
+  const container = space.containerAt(world, coordinates);
+  if (!hero || !container) return openInSpace(space, world, heroId, coordinates, bag, price);
+  const access = accessRefusal({
+    actorAt: offsetToAxial(hero.coordinates),
+    standing: space.standsOnContainer(world, heroId),
+    container,
+  });
+  if (access)
+    return { ok: false as const, events: space.refusalEvents(world, heroId, coordinates, access) };
+  if (!tile.isRevealed || toolKey !== HEXOBJECT_KEYS.HAND || world.engagement || world.battle)
+    return {
+      ok: false as const,
+      events: [
+        {
+          type: 'HEX_ACTION_START_REJECTED',
+          payload: { coordinates, actionType, message: 'This cannot be done here.' },
+        },
+      ],
+    };
+  const fight = applyEffectsCommand(world, {
+    type: 'APPLY_EFFECTS',
+    payload: { effects: [{ effectId: 'start-battle', target: coordinates, heroId }] },
+  });
+  if (fight.events.length) return { ok: true as const, events: fight.events };
+  const trial = { current: bag.current, events: [] as IInventoryDraft['events'] };
+  const mapId = world.loot?.sourceId;
+  if (!mapId || !grantDelveKey(trial, mapId))
+    return {
+      ok: false as const,
+      events: space.refusalEvents(world, heroId, coordinates, 'BAG_FULL'),
+    };
+  const opened = openInSpace(space, world, heroId, coordinates, trial, price);
+  if (opened.ok) {
+    bag.current = trial.current;
+    bag.events.push(...trial.events);
+  }
+  return opened;
 }

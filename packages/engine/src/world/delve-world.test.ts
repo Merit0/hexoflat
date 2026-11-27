@@ -185,7 +185,7 @@ describe('a level whose document is lost', () => {
   it('frees its delve and moves the hero to the camp, and only its own delve', () => {
     const { run, gate } = inside();
     const camp = createServerWorld('camping', 'camp-1', 'seed', HERO);
-    const home = leaveLostLevel(run.progress, camp);
+    const home = leaveLostLevel(run.progress, camp, run.inventory);
     expect(home.progress.presence).toMatchObject({ locationKey: 'camping', mapId: 'camp-1' });
     expect(home.progress.delves?.records[gate.id]).toBeUndefined();
     expect(home.events).toMatchObject([{ type: 'DELVE_FREED', payload: { reason: 'LEVEL_LOST' } }]);

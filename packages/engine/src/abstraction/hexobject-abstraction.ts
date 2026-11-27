@@ -89,6 +89,7 @@ export interface ICreature {
   visionRange?: number;
   squad?: ISquad;
   scouted?: boolean;
+  guards?: string;
   attempts?: number;
 }
 

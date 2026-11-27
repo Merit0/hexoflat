@@ -7,6 +7,7 @@ import { LOCATION_KEYS } from '@hexoflat/engine/registry/location-key';
 import { getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { DelvesProjection } from '@hexoflat/engine/delves/delve-projection';
+import { carriedDelveKey, grantDelveKey } from '@hexoflat/engine/delves/delve-keys';
 import { delveEntranceId } from '@hexoflat/engine/delves/delve-record';
 import { expeditionBlobs, itemLedger } from '../db/schema';
 import {
@@ -380,11 +381,23 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect((await indexOf(player)).delves).toEqual({ [NORTH]: [mapId] });
     });
 
-    it('REQ-DELVE-008 a lost level sends the hero to the camp and frees the entrance at the next login', async () => {
+    it('REQ-DELVE-008 and REQ-DELVE-014 a lost level frees the entrance and removes its key at the next login', async () => {
       const player = await newHero();
       const { mapId } = (await enterThrough(player, NORTH_GATE)).hero!;
+      await kit.db.transaction(async (tx) => {
+        const { inventory } = await loadAggregatesForUpdate(tx, player.heroId, ['inventory']);
+        const draft = { current: inventory!.state, events: [] };
+        expect(grantDelveKey(draft, mapId)).toBe(true);
+        expect(grantDelveKey(draft, 'another-cave')).toBe(true);
+        await saveAggregate(tx, player.heroId, 'inventory', inventory!.revision, draft.current);
+      });
       await kit.db.delete(expeditionBlobs).where(eq(expeditionBlobs.key, `srv-world:${mapId}`));
       await world.settleDefeat(player.userId, player.heroId);
+      await kit.db.transaction(async (tx) => {
+        const { inventory } = await loadAggregatesForUpdate(tx, player.heroId, ['inventory']);
+        expect(carriedDelveKey(inventory!.state, mapId)).toBeUndefined();
+        expect(carriedDelveKey(inventory!.state, 'another-cave')).toBeDefined();
+      });
       const progress = await progressOf(player);
       expect(progress.presence.locationKey).toBe('camping');
       expect(progress.delveEntrances[NORTH].status).toBe('FREE');

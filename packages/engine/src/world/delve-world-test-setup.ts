@@ -1,6 +1,8 @@
 import { vi } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { DELVE_PROFILES } from '../content/delves';
+import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
+import { grantDelveKey } from '../delves/delve-keys';
 import { delveEntranceId } from '../delves/delve-record';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { applyEffectsCommand } from '../effects/apply-effects';
@@ -117,11 +119,23 @@ export function through(
   run: TravelRun,
   key: THexobjectKey,
 ) {
-  const out = travel(run, standBeside(run.world, key));
+  const coordinates = standBeside(run.world, key);
+  const gate = run.world.map.tiles.find((tile) => tile.coordinates === coordinates)?.hexobject;
+  const draft = { current: run.inventory, events: [] };
+  if (
+    key === HEXOBJECT_KEYS.DELVE_DESCENT &&
+    gate?.groupType === EHexobjectGroup.CONSTRUCTION &&
+    gate.construction.isLocked
+  )
+    grantDelveKey(draft, run.world.mapId);
+  const out = travel({ ...run, inventory: draft.current }, coordinates);
   for (const mapId of out.removed) docs.delete(mapId);
   if (!out.removed.includes(out.departed.mapId)) save(out.departed);
   save(out.destination);
-  return { out, run: { ...run, world: out.destination, progress: out.progress } };
+  return {
+    out,
+    run: { ...run, world: out.destination, progress: out.progress, inventory: out.inventory },
+  };
 }
 
 export function rich(run: TravelRun): TravelRun {

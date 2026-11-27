@@ -31,6 +31,7 @@ const SquadsParams = z.object({
         spot: z.enum(SQUAD_SPOTS),
         region: z.string().min(1).optional(),
         minSteps: z.number().int().min(1).default(3),
+        guards: z.string().min(1).optional(),
       }),
     )
     .min(1),
@@ -101,7 +102,7 @@ function pickCell(
   rng: SeededRandom,
 ): IHexCoordinates | undefined {
   const spotted = candidates.filter((cell) => fitsSpot(draft, cell, placement.spot));
-  const pool = shuffled(spotted.length ? spotted : candidates, rng);
+  const pool = shuffled(spotted.length || placement.guards ? spotted : candidates, rng);
   if (placement.spot !== 'deep') return pool[0];
   const depth = (cell: IHexCoordinates) => steps.get(coordinateKey(cell)) ?? 0;
   return pool.reduce<IHexCoordinates | undefined>(
@@ -146,7 +147,10 @@ export const objectsSquads: Piece<Params> = {
       draft.cellMap.set(cell, {
         ...previous,
         exists: true,
-        hexobject: { hexobjectKey: squad },
+        hexobject: {
+          hexobjectKey: squad,
+          ...(placement.guards ? { overrides: { guards: placement.guards } } : {}),
+        },
       });
       placed.push(cell);
       draft.trace.record(cell, {

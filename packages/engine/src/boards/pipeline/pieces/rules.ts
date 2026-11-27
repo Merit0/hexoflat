@@ -78,7 +78,7 @@ function whenHolds(rule: Rule, params: Record<string, unknown>): string | null {
   return null;
 }
 
-function chanceHolds(chance: string, rng: SeededRandom): boolean {
+export function chanceHolds(chance: string, rng: SeededRandom): boolean {
   const match = CHANCE.exec(chance) as RegExpExecArray;
   const numerator = Number(match[1]);
   const denominator = Number(match[2]);

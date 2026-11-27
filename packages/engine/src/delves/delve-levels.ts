@@ -70,7 +70,14 @@ export function delveLevelBoard(profile: DelveProfile, kind: DelveLevelKind): De
     case 'entry':
       return { recipe: BOARD_MODELS['delve-entry'], params: { tier } };
     case 'cave':
-      return { recipe: BOARD_MODELS[profile.caveRecipe], params: { tier } };
+      return {
+        recipe: BOARD_MODELS[profile.caveRecipe],
+        params: {
+          tier,
+          chestChance: profile.chestChance,
+          guardedChestChance: profile.guardedChestChance,
+        },
+      };
     case 'boss':
       return {
         recipe: BOARD_MODELS['cave-boss'],

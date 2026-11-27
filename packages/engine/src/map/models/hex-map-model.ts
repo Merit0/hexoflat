@@ -64,10 +64,13 @@ function restoreObjectIdentity(saved: THexobject, built: THexobject): void {
 }
 
 function savedLock(
+  key: string,
   built: { chestType?: unknown; isLocked?: boolean },
   saved: { isLocked?: boolean },
 ): boolean | undefined {
-  return built.chestType ? (saved.isLocked ?? built.isLocked) : built.isLocked;
+  return built.chestType || key === 'delve-descent'
+    ? (saved.isLocked ?? built.isLocked)
+    : built.isLocked;
 }
 
 export default class HexMapModel implements IWorldMap {
@@ -328,7 +331,11 @@ export default class HexMapModel implements IWorldMap {
         if ('construction' in built && 'construction' in saved) {
           built.construction.integrity =
             saved.construction.integrity ?? built.construction.integrity;
-          built.construction.isLocked = savedLock(built.construction, saved.construction);
+          built.construction.isLocked = savedLock(
+            built.hexobjectKey,
+            built.construction,
+            saved.construction,
+          );
         }
         break;
       }

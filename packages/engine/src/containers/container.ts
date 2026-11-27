@@ -15,6 +15,7 @@ export interface ContainerState {
   readonly at: Axial;
   readonly contents: LootLists | null;
   readonly status: ContainerStatus;
+  readonly delveKey?: true;
 }
 
 export type ContainerRefusal =
@@ -52,8 +53,9 @@ export const containerStateSchema = z.object({
   at: z.object({ q: z.number().int(), r: z.number().int() }),
   contents: z.array(z.array(lootDropSchema)).nullable(),
   status: z.enum(['full', 'empty']),
+  delveKey: z.literal(true).optional(),
 });
 
-export function emptiedContainer(container: ContainerState): ContainerState {
-  return { ...container, contents: [], status: 'empty' };
+export function emptiedContainer({ id, kind, at }: ContainerState): ContainerState {
+  return { id, kind, at, contents: [], status: 'empty' };
 }

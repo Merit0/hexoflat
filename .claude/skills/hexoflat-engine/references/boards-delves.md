@@ -52,6 +52,12 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 - `DELVE_ENTRY_QUESTS` validates the effects for each Seeker card. Effects target coordinates or the symbols `descent` and `entry-quest`. The default success uncovers the descent and clears its fog. A scripted `start-battle` can place its squad on the emptied marker hex.
 - REQ-DELVE-019 covers the retreat budget for every drawn entrance. Quest completion on a novice budget is the D9 diagnostic.
 
+## Guarded chests (D7, 2026-11-27)
+
+- `delve-cave` v1 uses `OBJECTS:delve-treasure`. `chestChance` and `guardedChestChance` use separate streams from the level seed across all layout retries. A guarded chest reserves a squad hex and leaves three open hexes. `CHECKS:zones-clear` still protects arrivals and transitions.
+- The squad’s `creature.guards` holds the chest id. `start-battle` on the chest engages all linked squads. After victory a successful OPEN grants `delve-key` into the bag alongside ordinary chest loot.
+- `delveMapId` binds the inventory item to the level. Gate travel validates that the key is in the bag, charges the existing ENTER price, applies `unlock` and uses the key. Closing a delve removes its keys from the bag and stash, including when the API recovers a missing level. REQ-BOARD-008 includes any detour to open the chest and the guards’ costs.
+
 ## Effort step (D2c-1, 2026-11-25)
 
 - At 0 Will outside the camp a hero moves one hex per correct answer. Rules: `world/effort-world.ts` (`requestEffortStep`, `answerEffortStep`), `effort/issue-challenge.ts`, `effort/effort-state.ts`; table sentence `EFFORT_TABLE_RULES`. Commands `REQUEST_EFFORT_STEP` / `ANSWER_EFFORT_STEP` are map-bound world commands.

@@ -4,6 +4,8 @@
 
 `createContainer` rolls the contents at creation (same stream label as the old open-time roll) and every space only stores the `ContainerState` (hexobject `container`, `Grave.container`, `QuestRun.chest.container`); `containerAt` reads the stored status/contents and falls back to the lazy roll for old saves. A test that fakes an old save must also delete the `container`; a test that rewires a grave's `tables` uses `setGraveTables`. Any new place that sends a tile to the client must go through `projectTileForClient`.
 
+For a guarded delve chest, `createChestContainers` stores `delveKey` in the private container. `openWorldChest` checks for guards first and reserves the key in the bag before opening. A failed OPEN preserves the chest, bag and Will.
+
 ## Loot rule (`src/loot/`, L1 of `docs/loot-plan.md`, 2026-11-13)
 
 - Pure, axial coordinates only: `lootTableSchema` (rolls, optional `guaranteed`, weighted `entries`, amount ranges), `rollLoot(table, rng)` returns `LootDrop[]` (guaranteed first, the draw order is fixed: roll count, guaranteed amounts, then pick+amount per roll), `placeLoot({ target, entry, neighbours, drops })` returns `placed | to-bag | refused`. The caller supplies the free flags and derives the stream with `deriveStream(seed, lootStreamLabel(mapOrBattleId, targetKey))`; the module never builds a seed.

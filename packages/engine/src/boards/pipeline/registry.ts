@@ -17,6 +17,7 @@ import { objectsRules } from './pieces/rules';
 import { gatesDescent } from './pieces/descent';
 import { gatesEntry } from './pieces/entry';
 import { objectsSquads } from './pieces/squads';
+import { objectsDelveTreasure } from './pieces/delve-treasure';
 import {
   checkTacticalBudget,
   formHexagon,
@@ -57,6 +58,7 @@ export const OBJECTS: PieceRegistry = {
   rules: objectsRules,
   'battle-cover': objectsBattleCover,
   squads: objectsSquads,
+  'delve-treasure': objectsDelveTreasure,
 };
 export const CHECKS: PieceRegistry<CheckResult> = {
   reachable: checkReachable,

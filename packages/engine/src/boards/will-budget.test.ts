@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { buildStaticBoard } from './build-static-board';
 import { measureBoard } from './measure-board';
 import { runBoardPipeline } from './pipeline/run-board-pipeline';
@@ -52,13 +53,14 @@ function shortestRoute(
   start: IHexCoordinates,
   to: THexobjectKey,
   zones: Map<HexTileModel, SquadObject[]>,
+  openedChest?: HexTileModel,
 ): Route | null {
   const open = new Map(
     tiles
       .filter(({ hexobject }) => !hexobject || !walledForBoardWalk(hexobject.hexobjectKey))
       .map((tile) => [coordinateKey(tile.coordinates), tile]),
   );
-  const first = open.get(coordinateKey(start));
+  const first = openedChest ?? open.get(coordinateKey(start));
   if (!first) return null;
   const best = new Map<HexTileModel, Route>();
   const origin: Route = { steps: 0, squads: zones.get(first) ?? [] };
@@ -99,8 +101,14 @@ function fightCost(squads: readonly THexobjectKey[]): number {
 
 function legCosts(tiles: HexTileModel[], to: THexobjectKey, extra: readonly THexobjectKey[]) {
   const zones = zonesByTile(tiles);
+  const target = tiles.find(({ hexobject }) => hexobject?.hexobjectKey === to)?.hexobject;
+  const locked = target?.groupType === EHexobjectGroup.CONSTRUCTION && target.construction.isLocked;
   return besideObject(tiles, HEXOBJECT_KEYS.CAVE_EXIT)
-    .map((arrival) => shortestRoute(tiles, arrival, to, zones))
+    .map((arrival) =>
+      locked
+        ? routeThroughChest(tiles, arrival, to, zones)
+        : shortestRoute(tiles, arrival, to, zones),
+    )
     .filter((route): route is Route => !!route)
     .map(({ steps, squads }) => ({
       fights: squads.length,
@@ -110,8 +118,28 @@ function legCosts(tiles: HexTileModel[], to: THexobjectKey, extra: readonly THex
           ...squads.map(({ hexobjectKey }) => hexobjectKey),
           ...extra.filter((key) => !squads.some(({ hexobjectKey }) => hexobjectKey === key)),
         ]) +
-        actionCost(to, EHexActionType.ENTER),
+        actionCost(to, EHexActionType.ENTER) +
+        (locked ? actionCost(HEXOBJECT_KEYS.CHEST, EHexActionType.OPEN) : 0),
     }));
+}
+
+function routeThroughChest(
+  tiles: HexTileModel[],
+  arrival: IHexCoordinates,
+  to: THexobjectKey,
+  zones: Map<HexTileModel, SquadObject[]>,
+): Route | null {
+  const chest = tiles.find(({ hexobject }) => hexobject?.hexobjectKey === HEXOBJECT_KEYS.CHEST)!;
+  const there = shortestRoute(tiles, arrival, HEXOBJECT_KEYS.CHEST, zones);
+  const descent = shortestRoute(tiles, chest.coordinates, to, zones, chest);
+  if (!there || !descent) return null;
+  const guards = [...zones.values()]
+    .flat()
+    .filter(({ creature }) => creature.guards === chest.hexobject!.id);
+  return {
+    steps: there.steps + descent.steps,
+    squads: [...new Set([...there.squads, ...guards, ...descent.squads])],
+  };
 }
 
 describe('Will budget of a delve (REQ-BOARD-008)', () => {

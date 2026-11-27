@@ -8,7 +8,7 @@ export const MAX_DELVE_WILL = KNOWLEDGE_RULES.maxCapacity;
 
 const CHANCE = /^(0|[1-9]\d*)\/([1-9]\d*)$/;
 
-const chanceSchema = z.string().refine((value) => {
+export const delveChanceSchema = z.string().refine((value) => {
   const match = CHANCE.exec(value);
   return !!match && Number(match[1]) <= Number(match[2]);
 }, 'a chance is "a/b" with 0 <= a <= b and b >= 1');
@@ -34,9 +34,9 @@ export const DelveProfileSchema = z.strictObject({
   squads: z.array(hexobjectKeySchema).min(1),
   boss: z.strictObject({ squad: hexobjectKeySchema }),
   entryQuests: z.array(idSchema).min(1),
-  transitionQuestChance: chanceSchema,
-  chestChance: chanceSchema,
-  guardedChestChance: chanceSchema,
+  transitionQuestChance: delveChanceSchema,
+  chestChance: delveChanceSchema,
+  guardedChestChance: delveChanceSchema,
   cooldownDays: z.number().int().min(1),
   recommendedCapacity: willSchema,
   willTarget: z.tuple([willSchema, willSchema]).refine(ordered, 'willTarget min is above max'),

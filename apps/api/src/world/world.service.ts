@@ -799,10 +799,13 @@ export class WorldService {
       const world = await loadWorld(tx, expeditionId, mapId, now, heroId);
       if (!world && progress.state.presence?.locationKey === DELVE_LOCATION) {
         const camp = await surfaceWorld(tx, { expeditionId, heroId, index, now }, RESPAWN_LOCATION);
-        const home = leaveLostLevel(progress.state, camp);
+        const home = leaveLostLevel(progress.state, camp, inventory.state);
         await saveWorlds(tx, expeditionId, [camp], [mapId, ...home.removed]);
         await this.indexWorlds(tx, expeditionId, index, home.progress, camp);
         await saveAggregate(tx, heroId, 'progress', progress.revision, home.progress);
+        if (home.inventory !== inventory.state) {
+          await saveAggregate(tx, heroId, 'inventory', inventory.revision, home.inventory);
+        }
         return;
       }
       if (world?.battle?.phase !== 'ended' || world.battle.outcome !== 'defeat') return;

@@ -26,6 +26,7 @@ import { objectActionDestination, objectTransitionRefusal } from '../map/object-
 import { EHexActionType } from '../enums/hex-action-type';
 import type { DomainEvent } from '../commands/types';
 import { gameDayAt } from '../game-day/game-day';
+import { discardClosedDelveKeys } from '../delves/delve-keys';
 import type { InventoryState } from '../inventory/inventory-state';
 import type { ProgressState } from '../aggregates/progress-state';
 import { revealAroundHero, revealEntryTile } from '../map/fog-service';
@@ -157,13 +158,17 @@ function passGate(
     return refuse('DIMENSION_RELATION_FORBIDDEN');
   const delve = passDelveGate(run, tile, to);
   if (delve && !delve.ok) return refuse(delve.code, delve.events);
-  const charge = actWorld(run, {
-    heroId,
-    coordinates,
-    actionType: EHexActionType.ENTER,
-    toolKey: HEXOBJECT_KEYS.HAND,
-    now,
-  });
+  const charge = actWorld(
+    run,
+    {
+      heroId,
+      coordinates,
+      actionType: EHexActionType.ENTER,
+      toolKey: HEXOBJECT_KEYS.HAND,
+      now,
+    },
+    true,
+  );
   if (!charge.ok) return refuse(charge.code, charge.events, charge.effects);
   return {
     ok: true,
@@ -241,14 +246,15 @@ export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
     type: 'WORLD_TRAVELLED',
     payload: { heroId, from: departed.locationKey, to, via: via.kind },
   });
+  const removed = removedWorlds(departed, progress.delves, events);
   return {
     ok: true,
     departed,
     destination,
-    removed: removedWorlds(departed, progress.delves, events),
+    removed,
     touched,
     progress,
-    inventory,
+    inventory: discardClosedDelveKeys(inventory, removed, events),
     events,
     effects,
   };
