@@ -1,7 +1,10 @@
 <template>
   <aside
     class="dev-board-panel"
-    :class="{ 'dev-board-panel--collapsed': panelStore.isCollapsed }"
+    :class="{
+      'dev-board-panel--collapsed': panelStore.isCollapsed,
+      'dev-board-panel--delves': !panelStore.isCollapsed && tab === 'delves',
+    }"
     data-testid="dev-board-panel"
   >
     <button
@@ -15,7 +18,31 @@
       Board (dev)
     </button>
 
-    <template v-if="!panelStore.isCollapsed">
+    <div
+      v-if="!panelStore.isCollapsed && DevDelvesTab"
+      class="dev-board-panel__tabs"
+      role="group"
+      :aria-label="t('devBoard.tabs')"
+    >
+      <button
+        type="button"
+        data-testid="dev-board-tab"
+        :aria-pressed="tab === 'board'"
+        @click="tab = 'board'"
+      >
+        {{ t('devBoard.board') }}
+      </button>
+      <button
+        type="button"
+        data-testid="dev-board-delves-tab"
+        :aria-pressed="tab === 'delves'"
+        @click="tab = 'delves'"
+      >
+        {{ t('devBoard.delves.tab') }}
+      </button>
+    </div>
+
+    <template v-if="!panelStore.isCollapsed && tab === 'board'">
       <dl class="dev-board-panel__facts">
         <dt>Location</dt>
         <dd>{{ worldStore.currentLocationKey }}</dd>
@@ -98,11 +125,12 @@
         Show whole board
       </label>
     </template>
+    <component :is="DevDelvesTab" v-else-if="!panelStore.isCollapsed && DevDelvesTab" />
   </aside>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, defineAsyncComponent, ref } from 'vue';
 import { MapRegistry } from '@hexoflat/engine/registry/world-map-registry';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { measureBoard } from '@hexoflat/engine/boards/measure-board';
@@ -110,7 +138,13 @@ import DevBoardModelTab from '@/a-game-scenes/map-scene/components/dev-board-mod
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useDevBoardPanelStore } from '@/stores/dev-board-panel-store';
 import { useStaticBoardEditorStore } from '@/stores/static-board-editor-store';
+import { useDevBoardLocale } from '@/services/dev/dev-board-locale';
 
+const DevDelvesTab = import.meta.env.DEV
+  ? defineAsyncComponent(() => import('./dev-delves-tab.vue'))
+  : null;
+const { t } = useDevBoardLocale();
+const tab = ref<'board' | 'delves'>('board');
 const worldStore = useWorldMapStore();
 const panelStore = useDevBoardPanelStore();
 const editorStore = useStaticBoardEditorStore();
@@ -155,6 +189,28 @@ function onToggleEditBoard() {
 
 .dev-board-panel--collapsed {
   padding: 4px 8px;
+}
+
+.dev-board-panel--delves {
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(680px, calc(100% - 16px));
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+}
+
+.dev-board-panel__tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.dev-board-panel__tabs button {
+  padding: 2px 5px;
+  font: inherit;
+}
+
+.dev-board-panel__tabs button[aria-pressed='true'] {
+  font-weight: bold;
 }
 
 .dev-board-panel__header {

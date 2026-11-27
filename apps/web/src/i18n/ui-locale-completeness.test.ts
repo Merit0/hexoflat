@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import enUi from '@/locales/en/ui.json';
 import ukUi from '@/locales/uk/ui.json';
+import enDevBoard from '@/locales/en/dev-board.json';
+import ukDevBoard from '@/locales/uk/dev-board.json';
 import { collectUiTemplateKeys, getByPath } from './locale-keys';
 
 describe('ui locale completeness', () => {
@@ -17,8 +19,12 @@ describe('ui locale completeness', () => {
     );
   });
 
-  it.each(keys)('"%s" has a translation in both en and uk ui.json', (key) => {
-    expect(getByPath(enUi, key), `missing in en/ui.json: ${key}`).toEqual(expect.any(String));
-    expect(getByPath(ukUi, key), `missing in uk/ui.json: ${key}`).toEqual(expect.any(String));
+  it.each(keys)('"%s" has a translation in the en and uk UI catalogs', (key) => {
+    expect(getByPath({ ...enUi, devBoard: enDevBoard }, key), `missing in en: ${key}`).toEqual(
+      expect.any(String),
+    );
+    expect(getByPath({ ...ukUi, devBoard: ukDevBoard }, key), `missing in uk: ${key}`).toEqual(
+      expect.any(String),
+    );
   });
 });

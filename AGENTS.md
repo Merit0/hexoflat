@@ -107,6 +107,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- D9b: Delves tab in the dev board panel, simulator worker and production exclusion
 - D9a: deterministic delve statistics and a calibration proposal
 - D8: boss victory reveals the exit portal and closes the delve on departure
 - D7: guarded cave chest and a consumable key for its descent

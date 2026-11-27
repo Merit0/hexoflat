@@ -105,6 +105,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 ## UI and flags
 
 - The «Board (dev)» panel is hidden unless `VITE_DEV_BOARD_PANEL=true` in a dev build (`composables/dev-board-panel-flag.ts`).
+- Its Delves tab opens on the active entrance profile and runs 100 or 500 synthetic seeds in a dev-only worker.
 - **Hex hover card:** (2026-11-24, Oleh: gear on a map shows only its name, description and token type; the weapon headline, gear stats, kind, dimension and actions below no longer apply to gear)
 - The global `button` style adds `padding: 0.55rem 1.1rem`, so small icon buttons must set `padding: 0`.
 - Flag `VITE_SEEKER_QUESTS` (default on outside production).
