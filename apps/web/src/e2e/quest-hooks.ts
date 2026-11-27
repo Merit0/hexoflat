@@ -6,6 +6,8 @@ import type { ProjectedAggregate } from '@/services/player/player-socket';
 import { questBoardProjection, questProjection } from '@/services/quests/quest-projection';
 import { questRun } from '@/services/quests/quest-run-projection';
 import { buildQuestField } from '@/services/quests/quest-field-model';
+import { stepQuest } from '@/services/quests/quest-run-commands';
+import { seekerCardOf } from '@hexoflat/engine/quests/seeker-content';
 import { useHeroStore } from '@/stores/hero-store';
 import type {
   TestHexCoordinates,
@@ -48,6 +50,22 @@ export const questTestApi = {
     return { active: log.active.map((entry) => ({ ...entry })), done: { ...log.done } };
   },
   getQuestBoard: () => questBoardProjection.value,
+  async solveFirstSeekerTrail(): Promise<void> {
+    if (import.meta.env.VITE_E2E_HOOKS !== 'true') return;
+    const firstTrail = seekerCardOf('seeker-1')!;
+    for (let remaining = firstTrail.params.steps; remaining >= 0; remaining -= 1) {
+      const run = questRun.value;
+      if (run?.offerId !== firstTrail.id) throw new Error('The First Trail is not open');
+      if (run.chest) return;
+      const next = buildQuestField(run).hexes.find(
+        ({ step, number }) => step && !step.back && number === run.path.length + 1,
+      );
+      if (!next) throw new Error('No revealed hex continues the First Trail');
+      const outcome = await stepQuest(next.hex);
+      if (!outcome.ok) throw new Error(`First Trail step refused: ${outcome.reason}`);
+    }
+    throw new Error('The First Trail did not reach a chest');
+  },
   async followQuestApproach(route: TestHexCoordinates[]): Promise<void> {
     if (import.meta.env.VITE_E2E_HOOKS !== 'true') return;
     const hero = useHeroStore();

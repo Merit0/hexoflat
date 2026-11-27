@@ -6,6 +6,8 @@
 
 D3b covers descent, reload on level 2 with the same map and hex, free ascent to level 1, and exit to `FREE`. `ActiveBoardComponent` checks `delve-level` and `HexInfoTooltipComponent` checks `hex-info-action-cost`. `HexBoardComponent.walkAdjacentTo` picks the shortest route from the app's `getWalkRoute` hook around the cave's walls and walks the route with real board clicks.
 
+D6b-2 uses the hand to open `delve-entry-quest` and the chest. The guarded `solveFirstSeekerTrail()` hook plays the north entrance’s First Trail through the normal quest commands using the publicly revealed numbers. The spec checks that the descent is absent beforehand and visible on the original level and hero hex after the return.
+
 ## Effort step spec (D2c-2, 2026-11-25)
 
 `EffortStepFeature` / `e2e/board/effort-step.spec.ts`; locators in `EffortStepComponent` (`effort-step` with `data-challenge`, `effort-step-question|answer|submit|cancel`). The test solves the example it reads from the panel, as a player does; no hook tells the answer. The hex comes from the hook `findWorldStep`. A step at 0 Will outside the camp now opens the panel, so a Feature that walks must have Will.

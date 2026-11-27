@@ -1033,6 +1033,8 @@
       "lostHint": "The trail led nowhere. Leave the map.",
       "leaveMap": "Leave the map",
       "return": "Return to camp",
+      "returnToDelve": "Return to the delve",
+      "delveHow": "Step to the hex whose number continues the pattern.\nOpen the chest at the end, then return to the delve to reveal the way down.",
       "giveUp": "Give up",
       "giveUpConfirm": "Yes, give up",
       "giveUpCancel": "Stay"

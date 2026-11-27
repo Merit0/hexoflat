@@ -1,3 +1,5 @@
+import { clearBoardReveals } from '@/services/world/board-reveals';
+
 const documents = new Map<string, string>();
 const evicted = new Set<string>();
 
@@ -42,4 +44,5 @@ export function forgetAllServerWorlds(): void {
 export function resetWorldSync(): void {
   documents.clear();
   evicted.clear();
+  clearBoardReveals();
 }

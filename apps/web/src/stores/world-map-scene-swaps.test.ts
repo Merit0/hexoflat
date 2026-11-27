@@ -6,7 +6,7 @@ import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
-import { createServerWorld, type ServerWorld } from '@hexoflat/engine';
+import { createServerWorld, serializeWorld, type ServerWorld } from '@hexoflat/engine';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
@@ -19,6 +19,7 @@ import { usePortal } from '@/composables/use-portal';
 import { giveUpQuest, pauseQuest, returnFromQuest } from '@/services/quests/quest-run-commands';
 import { applyQuestRun, resetQuestRun } from '@/services/quests/quest-run-projection';
 import { readCachedWorld } from '@/services/world/served-world';
+import { takeDescentReveal } from '@/services/world/board-reveals';
 import {
   fakeEnsureWorld,
   fakePlaceHero,
@@ -207,6 +208,43 @@ describe('REQ-5: a quest exit loads the camp once, from the server', () => {
     expect(fakeRouter.log).toEqual([]);
     expect(swaps).toEqual([]);
     expect(requests()).toBe(0);
+  });
+
+  it('REQ-DELVE-012 uses the returned level once and queues its descent reveal', async () => {
+    const { world, swaps, requests } = startInQuest();
+    const cave = createServerWorld('cave', 'held-entry', 'seed', HERO);
+    const target = freeNeighbour(cave.map, cave.heroCoordinates!);
+    holdServedWorld(cave);
+    const tile = cave.map.tiles.find(
+      (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(target),
+    )!;
+    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.DELVE_DESCENT, target);
+    tile.isRevealed = true;
+    vi.mocked(returnFromQuest).mockImplementation(() => {
+      fakeStandIn('cave');
+      applyQuestRun(null);
+      return Promise.resolve({
+        ok: true,
+        arrival: {
+          world: serializeWorld(cave),
+          events: [{ type: 'EFFECT_APPLIED', payload: { effectId: 'reveal-object', target } }],
+        },
+      });
+    });
+
+    expect(await useQuestRunActions().returnToCamp()).toBe(true);
+    await settle();
+
+    expect(fakeRouter.log).toEqual(['world:cave']);
+    expect(requests()).toBe(0);
+    expect(swaps).toEqual([
+      { kind: 'served', locationKey: 'cave', hero: coordinateKey(cave.heroCoordinates!) },
+    ]);
+    const revealed = world.getTileAt(target)!;
+    expect(revealed.hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.DELVE_DESCENT);
+    expect(takeDescentReveal('cave:another-level', revealed)).toBe(false);
+    expect(takeDescentReveal('cave:held-entry', revealed)).toBe(true);
+    expect(takeDescentReveal('cave:held-entry', revealed)).toBe(false);
   });
 });
 

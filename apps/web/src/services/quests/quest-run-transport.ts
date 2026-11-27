@@ -4,12 +4,14 @@ import { PlayerSocketError } from '@/services/player/player-socket';
 import { apiClient } from '@/api/client';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
+import type { SerializedWorld } from '@hexoflat/engine/world/server-world';
 import { applyQuestRun } from './quest-run-projection';
 import { startLootFlights } from '@/services/loot/loot-flight-state';
 import { containerOpenedOf, planLootFlights } from '@/services/loot/loot-flight';
 
 export type QuestRunAnswer =
-  { ok: true; events: DomainEvent[] } | { ok: false; code: string; events: DomainEvent[] };
+  | { ok: true; events: DomainEvent[]; world?: SerializedWorld }
+  | { ok: false; code: string; events: DomainEvent[] };
 
 export interface QuestTransport {
   socket: PlayerSocket;
@@ -44,7 +46,12 @@ export async function runQuestCommand(
     if (opened) startLootFlights(planLootFlights(opened));
     applyQuestRun(response.quest);
     if (response.replayed) await restoreQuestRun(transport.isCurrent);
-    if (response.result === 'applied') return { ok: true, events };
+    if (response.result === 'applied')
+      return {
+        ok: true,
+        events,
+        ...(!response.replayed && response.world ? { world: response.world } : {}),
+      };
     return { ok: false, code: response.code ?? response.result, events };
   } catch (error) {
     if (transport.isCurrent?.() === false) return { ok: false, code: 'STALE_CONTEXT', events: [] };

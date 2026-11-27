@@ -389,7 +389,7 @@ export class HexBoardComponent extends BaseComponent {
     throw new Error(`Did not reach a tile adjacent to the target within ${maxSteps} steps.`);
   }
 
-  async walkAdjacentTo(target: TestHexCoordinates): Promise<void> {
+  async walkAdjacentTo(target: TestHexCoordinates, viaCommands = false): Promise<void> {
     const from = await this.requireHeroCoordinates();
     if ((await this.getDistance(from, target)) === 1) return;
 
@@ -399,16 +399,23 @@ export class HexBoardComponent extends BaseComponent {
         .getNeighbors(at)
         .flatMap((neighbor) => {
           const route = api.getWalkRoute(neighbor);
-          return route?.length ? [{ neighbor, steps: route.length }] : [];
+          return route?.length ? [{ neighbor, route }] : [];
         })
-        .sort((a, b) => a.steps - b.steps)[0]?.neighbor;
+        .sort((a, b) => a.route.length - b.route.length)[0];
     }, target);
     if (!approach) {
       throw new Error(`No walkable route beside (${target.columnIndex}, ${target.rowIndex}).`);
     }
 
-    await this.walkTo(approach);
-    const targetKey = coordinateKey(approach);
+    if (viaCommands) {
+      await this.page.evaluate(
+        (route) => window.__HEXOFLAT_TEST__!.followQuestApproach(route),
+        approach.route,
+      );
+    } else {
+      await this.walkTo(approach.neighbor);
+    }
+    const targetKey = coordinateKey(approach.neighbor);
     await this.waitForHeroCoordinates((coordinates) => coordinateKey(coordinates) === targetKey);
   }
 

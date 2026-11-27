@@ -15,6 +15,8 @@
 
 Board cards accept expeditions into My Quests; there is no remote Enter button. `open-quest-object.ts` dispatches the Silesia map object's hand OPEN to the quest controller. During an active run, the normal hero panel exposes Hero / Inventory / Quest / Events, replacing Path, and loot pickup keeps the Quest tab selected. The shared world tool overlay is hidden. The camping-door action sends `QUEST_PAUSE`, restores the camp world and routes to camp; the server retains the suspended run. Re-enter via the Silesia marker, never by accepting/paying again.
 
+Delve entry (D6b-2): the bound `delve-entry-quest` marker uses the same hand OPEN and Seeker canvas. A terminal answer can supply the held `world` projection. `useQuestRunActions` verifies the location and map against presence, caches the answer and swaps once. Answers without that projection use the normal world refetch. A matching `EFFECT_APPLIED` reveal queues a fade-in for the descent sprite, scoped to the returned map and hex and consumed when the texture is ready.
+
 ## One loot parser
 
 - **One parser (CH-P5, 2026-11-15).** `services/loot/loot-flight.ts` `containerOpenedOf(events, toBoard)` is the only reader of `CONTAINER_OPENED` (world and quest pass `axialToOffset`, the battle passes `deps.offsetOf`); `chestOpenedOf`, `gravePlayedOf` and `questChestOpenedOf` are deleted, and `battle-animation-plan.ts` reads `actorId`. A replayed answer still refetches before any parsing; an old event name in a journal is simply not found (tests in `loot-flight.test.ts`, `quest-loot.test.ts`, `server-world-actions.loot.test.ts`).

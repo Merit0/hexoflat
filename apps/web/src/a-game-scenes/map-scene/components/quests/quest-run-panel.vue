@@ -52,7 +52,10 @@
           <dd data-testid="quest-run-how">
             <ol class="how">
               <li
-                v-for="(line, index) in t(run.howKey, { target: run.target }).split('\n')"
+                v-for="(line, index) in (inDelve
+                  ? t('quest.run.delveHow')
+                  : t(run.howKey, { target: run.target })
+                ).split('\n')"
                 :key="index"
               >
                 {{ line }}
@@ -76,7 +79,7 @@
           :disabled="busy"
           @click="giveReturn"
         >
-          {{ t('quest.run.return') }}
+          {{ inDelve ? t('quest.run.returnToDelve') : t('quest.run.return') }}
         </QuestActionButton>
         <QuestActionButton
           v-if="run.lost"
@@ -153,7 +156,8 @@
 
 <script setup lang="ts">
 import DimensionLabel from '@/components/gui/dimension-label.vue';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
+import { EDimension } from '@hexoflat/engine/dimensions/dimensions';
 import { useI18n } from 'vue-i18n';
 import { useQuestRunView } from '@/composables/use-quest-run-view';
 import { useQuestRunActions } from '@/composables/use-quest-run-actions';
@@ -167,6 +171,7 @@ import WillNumber from '@/components/gui/will-number.vue';
 const { t } = useI18n();
 const hero = useHeroStore();
 const { run, result } = useQuestRunView();
+const inDelve = computed(() => run.value?.projection.dimension === EDimension.UNDERWORLD);
 const { message, busy, giveUp, returnToCamp } = useQuestRunActions();
 const confirming = ref(false);
 

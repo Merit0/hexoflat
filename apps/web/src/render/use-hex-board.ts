@@ -29,6 +29,7 @@ import { registerPortalFx } from '@/render/portal-fx';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { HEX_WORLD_SIZE, type BoardCamera, type PaneSize } from '@/render/board-camera';
 import { useWorldMapStore } from '@/stores/world-map-store';
+import { takeDescentReveal } from '@/services/world/board-reveals';
 
 export interface UseHexBoardOptions {
   canvasRef: Ref<HTMLCanvasElement | null>;
@@ -131,6 +132,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       onTileClick: opts.onTileClick,
       isForceRevealed: () => opts.devPanel?.showWholeBoard.value ?? false,
       isObjectHidden: isLootFlightPending,
+      takeObjectReveal: (tile) => takeDescentReveal(opts.boardKey.value, tile),
       getFogLook: () =>
         fogLookForBoardKind(MapRegistry.get(worldStore.currentLocationKey)?.boardKind),
       getZoneTint: (tile) =>

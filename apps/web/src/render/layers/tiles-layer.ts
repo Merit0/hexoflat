@@ -10,8 +10,10 @@ import { terrainLook } from '@/render/terrain-look';
 import { hiddenTileLook, type FogLook } from '@/render/fog-look';
 import { getObjectLightName, LIGHT_NAME_FRAME_URLS } from '@/render/light';
 import { tokenLightUrl, tokenSpriteUrl } from '@/render/token-look';
+import { easeOutCubic, runTween, type Tween } from '@/render/tween';
 
 const DEFAULT_BG_URL = '/hex-assets/placement-hex.png';
+const OBJECT_REVEAL_MS = 280;
 export const EMPTY_CHEST_ALPHA = 0.45;
 
 export interface TileAnchor {
@@ -41,6 +43,7 @@ export interface TilesLayerDeps {
   getFogLook?(): FogLook;
   /** A loot item still flying to this hex keeps its tile sprite hidden until it lands. */
   isObjectHidden?(key: string): boolean;
+  takeObjectReveal?(tile: IHexTile): boolean;
 }
 
 interface TileNode {
@@ -52,6 +55,7 @@ interface TileNode {
   lockChip: Text | null;
   unsubscribers: Array<() => void>;
   tile: IHexTile;
+  reveal: Tween | null;
 }
 
 export interface TilesLayer {
@@ -111,6 +115,21 @@ function objectAlpha(tile: IHexTile, deps: TilesLayerDeps): number {
   return tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CHEST_OPEN ? EMPTY_CHEST_ALPHA : 1;
 }
 
+function revealObject(node: TileNode, deps: TilesLayerDeps): void {
+  if (node.sprite.texture === Texture.EMPTY || !deps.takeObjectReveal?.(node.tile)) return;
+  node.reveal?.cancel();
+  node.sprite.alpha = 0;
+  const reveal = runTween(OBJECT_REVEAL_MS, (progress) => {
+    node.sprite.alpha = easeOutCubic(progress) * objectAlpha(node.tile, deps);
+  });
+  node.reveal = reveal;
+  void reveal.done.then(() => {
+    if (node.reveal !== reveal) return;
+    node.reveal = null;
+    if (!node.sprite.destroyed) node.sprite.alpha = objectAlpha(node.tile, deps);
+  });
+}
+
 function syncTileVisual(node: TileNode, tile: IHexTile, deps: TilesLayerDeps) {
   for (const unsub of node.unsubscribers) unsub();
   node.unsubscribers = [];
@@ -152,16 +171,17 @@ function syncTileVisual(node: TileNode, tile: IHexTile, deps: TilesLayerDeps) {
   const drawnByPortalLayer = tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL;
   const spritePath =
     displayRevealed && !drawnByPortalLayer ? (objectSpritePath(tile) ?? look?.sprite) : null;
+  if (!node.reveal) node.sprite.alpha = objectAlpha(tile, deps);
   if (spritePath) {
     const spriteFit = () => {
       const { w, h } = deps.getTileSize();
       applyObjectFit(node.sprite, w, h, tile.hexobject?.groupType);
+      revealObject(node, deps);
     };
     applyTexture(node.sprite, spritePath, node, spriteFit);
   } else {
     node.sprite.texture = Texture.EMPTY;
   }
-  node.sprite.alpha = objectAlpha(tile, deps);
 }
 
 export function createTilesLayer(deps: TilesLayerDeps): TilesLayer {
@@ -195,6 +215,7 @@ export function createTilesLayer(deps: TilesLayerDeps): TilesLayer {
       lockChip: null,
       unsubscribers: [],
       tile,
+      reveal: null,
     };
 
     const pointerOf = (event: FederatedPointerEvent): TilePointer => {
@@ -257,6 +278,7 @@ export function createTilesLayer(deps: TilesLayerDeps): TilesLayer {
 
     for (const [key, node] of nodes) {
       if (seen.has(key)) continue;
+      node.reveal?.cancel();
       for (const unsub of node.unsubscribers) unsub();
       node.root.destroy({ children: true });
       nodes.delete(key);
@@ -305,6 +327,7 @@ export function createTilesLayer(deps: TilesLayerDeps): TilesLayer {
     syncLockChips,
     destroy() {
       for (const node of nodes.values()) {
+        node.reveal?.cancel();
         for (const unsub of node.unsubscribers) unsub();
         node.root.destroy({ children: true });
       }

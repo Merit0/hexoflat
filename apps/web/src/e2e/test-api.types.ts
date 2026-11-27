@@ -350,6 +350,7 @@ export interface HexoflatTestApi {
   getOpenQuestBoard(): boolean;
   setQuests(fixture: TestQuestFixture): Promise<void>;
   getQuestField(): TestQuestField | null;
+  solveFirstSeekerTrail(): Promise<void>;
   getQuestHexPoint(columnIndex: number, rowIndex: number): { x: number; y: number } | null;
 }
 

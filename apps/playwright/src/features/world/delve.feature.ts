@@ -5,6 +5,7 @@ import { Tool } from '@config/hero-tool';
 import { tokenCoordinates } from '@config/test-data';
 import type { TestDelveEntrance, TestHexCoordinates } from '@framework/test-api';
 import { OpenCampingMapFeature } from './open-camping-map.feature';
+import { QuestRunFeature } from './quest-run.feature';
 import { UseHeroToolFeature } from './use-hero-tool.feature';
 import '@framework/test-api';
 
@@ -89,8 +90,9 @@ export class DelveFeature extends BaseFeature {
 
   async descend(): Promise<DelveVisit> {
     return this.step('Use the way down and enter level 2', async () => {
+      await this.refillWill();
       const gate = await this.map.hexBoard.requireSingleTileWithKey('delve-descent');
-      await this.map.hexBoard.walkAdjacentTo(gate);
+      await this.map.hexBoard.walkAdjacentTo(gate, true);
       const departure = await this.readVisit();
       const will = await this.readWill();
       await this.useGate(gate);
@@ -99,6 +101,32 @@ export class DelveFeature extends BaseFeature {
       expect(await this.readWill()).toBe(will - 2);
       expect((await this.readVisit()).mapId).not.toBe(departure.mapId);
       return departure;
+    });
+  }
+
+  async completeEntryQuest(): Promise<void> {
+    await this.step('Solve the entry quest and see the descent on level 1', async () => {
+      await this.map.hexBoard.verifyTileCountWithKey('delve-descent', 0);
+      const marker = await this.map.hexBoard.requireSingleTileWithKey('delve-entry-quest');
+      await this.map.hexBoard.walkAdjacentTo(marker);
+      const origin = await this.readVisit();
+      await this.useGate(marker);
+      await this.map.questField.waitForReady();
+      await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.solveFirstSeekerTrail());
+      await new QuestRunFeature().openChest();
+      await this.map.questBoard.returnToDelve();
+      await this.map.activeBoard.waitForReady();
+      await this.verifyStandsIn(origin);
+      await this.verifyLevel(1);
+      const descent = await this.map.hexBoard.requireSingleTileWithKey('delve-descent');
+      expect(
+        await this.page.evaluate(
+          (at) =>
+            window.__HEXOFLAT_TEST__!.getFogTiles(at).find(({ distance }) => distance === 0)
+              ?.revealed,
+          descent,
+        ),
+      ).toBe(true);
     });
   }
 
@@ -117,10 +145,10 @@ export class DelveFeature extends BaseFeature {
     });
   }
 
-  async leaveThroughTheEntrance(entrance: DelveEntranceToken): Promise<void> {
+  async leaveThroughTheEntrance(entrance: DelveEntranceToken, viaCommands = false): Promise<void> {
     await this.step(`Leave the delve and stand beside "${entrance}"`, async () => {
       const gate = await this.map.hexBoard.requireSingleTileWithKey('cave-exit');
-      await this.map.hexBoard.walkAdjacentTo(gate);
+      await this.map.hexBoard.walkAdjacentTo(gate, viaCommands);
       const will = await this.readWill();
       await this.useGate(gate);
       await this.map.verifyUrlMatches(/\/world\/silesia$/);

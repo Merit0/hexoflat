@@ -295,6 +295,12 @@ export class QuestBoardComponent extends BaseComponent {
     await this.page.getByTestId('quest-return-to-camp').click();
   }
 
+  async returnToDelve(): Promise<void> {
+    const button = this.page.getByTestId('quest-return-to-camp');
+    await expect(button).toHaveText(/^(Return to the delve|Повернутись у похід)$/);
+    await button.click();
+  }
+
   async giveUp(): Promise<void> {
     await this.page.getByTestId('quest-give-up').click();
     await this.page.getByTestId('quest-give-up-confirm').click();

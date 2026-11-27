@@ -40,6 +40,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - A step in a delve stops in the first squad zone it reaches, including an effort step. One battle includes all squads watching that hex through fog. `CHECKS:zones-clear` protects fresh arrivals and both gate hexes.
 - Hidden board objects block movement and stay on the server. Fog can lift while the object stays hidden. Only internal board effects can reveal it.
 - The entry Seeker quest uses a clone of the held level and the card’s normal entry price. On success the hero returns to the same hex and the saved descent is revealed. Failure leaves the quest marker available for a paid retry.
+- The web installs the returned entry level from the quest response in one map swap. The descent fades in once on the map and hex named by the reveal event.
 - A game day ends only after 500 spent Will, every reason counts; UTC midnight, 5 quests and 3 caves no longer end a day. Will capacity is at most 500.
 - A cave entrance in a drawing needs `overrides.delveProfileId` (`construction.delveProfileId`)
 - **Board generator:** each piece and `TERRAIN` entry needs a `tableRule` and a test title with `STAGE:id`

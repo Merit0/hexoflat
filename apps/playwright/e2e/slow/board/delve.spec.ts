@@ -43,10 +43,11 @@ test.describe('delves behind the cave entrances', { tag: ['@board'] }, () => {
     expect((await delve.enter('caveEntrance')).mapId).toBe(north.mapId);
   });
 
-  test('REQ-DELVE-008 reload keeps level 2 and its hex; REQ-DELVE-021 retreat is free', async () => {
+  test('REQ-DELVE-012 the entry quest reveals descent; REQ-DELVE-008 reload keeps level 2; REQ-DELVE-021 retreat is free', async () => {
     const delve = new DelveFeature();
     await delve.enter('caveEntrance');
     await delve.verifyLevel(1);
+    await delve.completeEntryQuest();
     const entry = await delve.descend();
     const visit = await delve.stepInside();
     await delve.reload();
@@ -55,7 +56,7 @@ test.describe('delves behind the cave entrances', { tag: ['@board'] }, () => {
     await delve.verifyEntranceState('caveEntrance', 'OPEN');
     await delve.ascend();
     await delve.verifyStandsIn(entry);
-    await delve.leaveThroughTheEntrance('caveEntrance');
+    await delve.leaveThroughTheEntrance('caveEntrance', true);
     await delve.verifyEntranceState('caveEntrance', 'FREE');
   });
 });
