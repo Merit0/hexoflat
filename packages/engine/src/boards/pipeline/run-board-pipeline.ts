@@ -19,7 +19,7 @@ import { STAGE_REGISTRIES } from './registry';
 import { BoardTrace } from './trace';
 import type { BoardDraft, BoardRegion, CheckResult, RegionLink } from './types';
 
-const MAX_ATTEMPTS = 12;
+export const MAX_ATTEMPTS = 12;
 
 export interface RunBoardPipelineInput {
   seed: string;

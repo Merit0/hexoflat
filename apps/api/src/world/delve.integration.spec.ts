@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { LOCATION_KEYS } from '@hexoflat/engine/registry/location-key';
@@ -64,6 +65,15 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
     return { userId, heroId, expeditionId };
   }
   type Player = Awaited<ReturnType<typeof newHero>>;
+
+  async function giveDelveKeys(player: Player, ...mapIds: string[]) {
+    await kit.db.transaction(async (tx) => {
+      const { inventory } = await loadAggregatesForUpdate(tx, player.heroId, ['inventory']);
+      const draft = { current: inventory!.state, events: [] };
+      for (const mapId of mapIds) expect(grantDelveKey(draft, mapId)).toBe(true);
+      await saveAggregate(tx, player.heroId, 'inventory', inventory!.revision, draft.current);
+    });
+  }
 
   async function progressOf({ userId, heroId }: Player) {
     const { state } = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
@@ -384,13 +394,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
     it('REQ-DELVE-008 and REQ-DELVE-014 a lost level frees the entrance and removes its key at the next login', async () => {
       const player = await newHero();
       const { mapId } = (await enterThrough(player, NORTH_GATE)).hero!;
-      await kit.db.transaction(async (tx) => {
-        const { inventory } = await loadAggregatesForUpdate(tx, player.heroId, ['inventory']);
-        const draft = { current: inventory!.state, events: [] };
-        expect(grantDelveKey(draft, mapId)).toBe(true);
-        expect(grantDelveKey(draft, 'another-cave')).toBe(true);
-        await saveAggregate(tx, player.heroId, 'inventory', inventory!.revision, draft.current);
-      });
+      await giveDelveKeys(player, mapId, 'another-cave');
       await kit.db.delete(expeditionBlobs).where(eq(expeditionBlobs.key, `srv-world:${mapId}`));
       await world.settleDefeat(player.userId, player.heroId);
       await kit.db.transaction(async (tx) => {
@@ -425,6 +429,13 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
     async function passThrough(player: Player, key: THexobjectKey) {
       const held = (await heldWorld(player))!;
       const coordinates = standBesideObject(held, key);
+      const gate = held.map.tiles.find((tile) => same(tile.coordinates, coordinates))?.hexobject;
+      if (
+        key === DESCENT &&
+        gate?.groupType === EHexobjectGroup.CONSTRUCTION &&
+        gate.construction.isLocked
+      )
+        await giveDelveKeys(player, held.mapId);
       await saveWorld(player, held);
       const passed = await send(player, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates } });
       expect(passed.result).toBe('applied');

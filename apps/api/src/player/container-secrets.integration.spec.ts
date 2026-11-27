@@ -10,6 +10,7 @@ import { battlefieldSeed } from '@hexoflat/engine/battle/battlefield';
 import type { BattleProjection } from '@hexoflat/engine/battle/projection';
 import { hexKey, hexNeighbours, sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
 import { rollContainerContents } from '@hexoflat/engine/containers/create-container';
+import { createChestContainers } from '@hexoflat/engine/chests/create-chest-containers';
 import type { LootLists } from '@hexoflat/engine/containers/container';
 import { lootTableOf } from '@hexoflat/engine/content/loot-tables.content';
 import { locationDropContext } from '@hexoflat/engine/registry/location-drop-context';
@@ -21,6 +22,7 @@ import { lootStreamLabel } from '@hexoflat/engine/loot/roll-loot';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
+import { worldDropContext } from '@hexoflat/engine/world/server-world';
 import { heroAggregates } from '../db/schema';
 import {
   ensureExpedition,
@@ -193,13 +195,15 @@ describe.skipIf(!dbAvailable)(
         via: { kind: 'gate', coordinates },
       });
       expect(down.result).toBe('applied');
+      const level = await heldWorld(userId, heroId);
+      const chest = await placeChestBeside(level, true);
+      return { ...level, chest };
     }
 
-    it('world chest: the OPEN answer, a later tick, the world snapshot and the hero snapshot carry no seed, table or drop', async () => {
-      const { userId, heroId } = await kit.newPlayer();
-      await placeHeroIn(world, userId, heroId, 'cave');
-      await sendWorld(userId, heroId, 'WORLD_ENTER', { locationKey: 'cave' });
-      const { expeditionId, docKey, loaded } = await heldWorld(userId, heroId);
+    async function placeChestBeside(
+      { expeditionId, docKey, loaded }: Awaited<ReturnType<typeof heldWorld>>,
+      fill = false,
+    ) {
       const spot = getHexNeighbors(loaded.heroCoordinates!).find((hex) => {
         const tile = loaded.map.tiles.find(
           (t) =>
@@ -215,7 +219,23 @@ describe.skipIf(!dbAvailable)(
       )!;
       tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.CHEST, spot);
       tile.isRevealed = true;
+      if (fill)
+        createChestContainers(loaded.map, {
+          seed: loaded.worldSeed,
+          sourceId: loaded.mapId,
+          dropContext: worldDropContext(loaded),
+        });
       await saveWorld(expeditionId, docKey, loaded);
+      return tile;
+    }
+
+    it('world chest: the OPEN answer, a later tick, the world snapshot and the hero snapshot carry no seed, table or drop', async () => {
+      const { userId, heroId } = await kit.newPlayer();
+      await placeHeroIn(world, userId, heroId, 'cave');
+      await sendWorld(userId, heroId, 'WORLD_ENTER', { locationKey: 'cave' });
+      const level = await heldWorld(userId, heroId);
+      const { loaded } = level;
+      const { coordinates: spot } = await placeChestBeside(level);
       const secrets = [loaded.worldSeed, loaded.mapId].filter((value) => value.length > 6);
       const seeds = [loaded.worldSeed, ...(await serverSeeds(userId, heroId))];
 
@@ -245,12 +265,8 @@ describe.skipIf(!dbAvailable)(
 
     it('CH-P6 world: a cave chest holds its contents in the server document only; the snapshot before and after OPEN shows none', async () => {
       const { userId, heroId } = await kit.newPlayer();
-      await enterChestLevel(userId, heroId);
-      const { expeditionId, docKey, loaded } = await heldWorld(userId, heroId);
-      const stored = loaded.map.tiles.find(
-        (t) => t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CHEST && t.hexobject.container,
-      )!;
-      const contents = stored.hexobject!.container!.contents!;
+      const { expeditionId, docKey, loaded, chest } = await enterChestLevel(userId, heroId);
+      const contents = chest.hexobject!.container!.contents!;
       expect(contents.length).toBeGreaterThan(0);
       expect(JSON.stringify(await readServerDocument(kit.db, expeditionId, docKey))).toContain(
         'contents',
@@ -262,26 +278,8 @@ describe.skipIf(!dbAvailable)(
         await kit.service.snapshot(userId, heroId),
         secrets,
       );
-      const spot = getHexNeighbors(loaded.heroCoordinates!).find((hex) => {
-        const tile = loaded.map.tiles.find(
-          (t) =>
-            t.coordinates.columnIndex === hex.columnIndex &&
-            t.coordinates.rowIndex === hex.rowIndex,
-        );
-        return !!tile && !tile.hexobject && tile.terrain === 'ground';
-      })!;
-      const next = loaded.map.tiles.find(
-        (t) =>
-          t.coordinates.columnIndex === spot.columnIndex &&
-          t.coordinates.rowIndex === spot.rowIndex,
-      )!;
-      next.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.CHEST, spot, {
-        container: stored.hexobject!.container,
-      });
-      next.isRevealed = true;
-      await saveWorld(expeditionId, docKey, loaded);
       const opened = await sendWorld(userId, heroId, 'WORLD_ACTION', {
-        coordinates: spot,
+        coordinates: chest.coordinates,
         actionType: EHexActionTypeForTests.OPEN,
         toolKey: HEXOBJECT_KEYS.HAND,
       });

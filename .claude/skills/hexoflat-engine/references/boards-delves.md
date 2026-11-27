@@ -64,6 +64,12 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 - The exit portal uses `WORLD_TRAVEL` and the internal `EXIT_BOSS_DELVE` command. Its free ENTER returns the hero beside the drawn entrance. Ascent retains the victory. The entrance exit or actual Return Scroll travel also closes as `BOSS`, releases the levels and discards their keys.
 - Old boss boards load in place. The reader covers the visible legacy portal when the boss remains; a legacy portal with a defeated boss counts as won on departure.
 
+## Delve simulator (D9a, 2026-11-27)
+
+- Import `simulateDelves(profileId, { seeds, seed })` and `DelveSimulation` from `delves/simulate-delves`. The default batch is 500 openings with seed `delve-calibration`. The CLI `pnpm --filter @hexoflat/engine simulate:delves [seeds]` prints the same summary for each profile.
+- Nominal legs take the most expensive arrival’s shortest route. Costs include the clean entry quest, mandatory chest detours and any squad zones touched. The total includes the entrance gate and ends at the boss. The novice diagnostic uses the drawn surface route, each possible entry arrival, enough Will to solve the Seeker without errors, and a valid generated trail.
+- The proposal rounds P90 of total Will up to 10 and covers the most expensive leg. The proposed `willTarget` rounds the observed bounds outward to 5. `REQ-DELVE-018` tests the current profile data and stays skipped until Oleh approves calibration.
+
 ## Effort step (D2c-1, 2026-11-25)
 
 - At 0 Will outside the camp a hero moves one hex per correct answer. Rules: `world/effort-world.ts` (`requestEffortStep`, `answerEffortStep`), `effort/issue-challenge.ts`, `effort/effort-state.ts`; table sentence `EFFORT_TABLE_RULES`. Commands `REQUEST_EFFORT_STEP` / `ANSWER_EFFORT_STEP` are map-bound world commands.
