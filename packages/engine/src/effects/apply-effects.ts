@@ -25,7 +25,7 @@ export function applyEffectsCommand<State extends EffectWorld>(
     if (!tile) continue;
     const change = EFFECTS[effect.effectId].run({ tile, world: state }, effect);
     if (!change) continue;
-    if ('tile' in change) Object.assign(tile, change.tile);
+    if (change.tile) Object.assign(tile, change.tile);
     if ('engagement' in change) state.engagement = change.engagement;
     events.push(...change.events);
   }

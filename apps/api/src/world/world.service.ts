@@ -185,7 +185,13 @@ async function heldLevel(tx: Tx, input: PlaceInput): Promise<ServerWorld | null>
   const { expeditionId, heroId, progress, now } = input;
   const { presence } = progress;
   if (presence?.locationKey !== DELVE_LOCATION) return null;
-  return loadWorld(tx, expeditionId, presence.mapId, now, heroId);
+  return loadWorldDocument(tx, {
+    expeditionId,
+    heroId,
+    mapId: presence.mapId,
+    now,
+    delves: progress.delves,
+  });
 }
 
 function standIn(progress: ProgressState, world: ServerWorld): void {
@@ -838,7 +844,13 @@ export class WorldService {
       const mapId = progress?.state.presence?.mapId;
       if (!progress || !inventory || !mapId) return null;
       const now = Date.now();
-      let world = await loadWorld(tx, expeditionId, mapId, now, heroId);
+      let world = await loadWorldDocument(tx, {
+        expeditionId,
+        heroId,
+        mapId,
+        now,
+        delves: progress.state.delves,
+      });
       if (!world) return null;
       if (world.battle) {
         const settled = battleWorld(

@@ -107,6 +107,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- D6b-1: entry Seeker quest returns to the held level and reveals descent
 - D6a: internal board effects and hidden entry descent
 - D5b: visible squad zones tinted on the delve board
 - D5a: delve squad vision zones and shared ambush battles

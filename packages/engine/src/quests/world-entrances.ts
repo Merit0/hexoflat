@@ -78,6 +78,7 @@ export function installQuestEntrances(
   for (const [questId, objectId] of Object.entries(bindings)) {
     if (wanted.has(questId)) continue;
     const tile = world.map.tiles.find((entry) => entry.hexobject?.id === objectId);
+    if (tile?.hexobject?.hexobjectKey === HEXOBJECT_KEYS.DELVE_ENTRY_QUEST) continue;
     if (tile) tile.hexobject = null;
     delete bindings[questId];
     changed = true;

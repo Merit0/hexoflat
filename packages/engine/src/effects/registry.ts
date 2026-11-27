@@ -6,10 +6,17 @@ import type { HexTileModel } from '../map/models/hex-tile-model';
 import type { Engagement } from '../squads/engagement';
 import { planBattleRequest, type SquadWorld } from '../squads/squad-actions';
 import { asSquad } from '../squads/squad-state';
+import { HexObjectFactory } from '../factory/hex-object-factory';
+import { hexobjectKeySchema } from '../content/content-schema';
+import { isSquadKey } from '../content/squad-keys';
+import { isTerrainPassable } from '../boards/terrain';
+import type { THexobjectKey } from '../registry/hexobjects-registry';
+import { coordinateKey } from '../utils/hex-utils';
 
 interface EffectParameters {
   target: IHexCoordinates;
   heroId?: string;
+  squad?: THexobjectKey;
 }
 
 interface EffectContext {
@@ -21,7 +28,8 @@ type TileChange = Partial<
   Pick<HexTileModel, 'hexobject' | 'hiddenObject' | 'isRevealed' | 'pendingAction'>
 >;
 
-type EffectChange = { tile: TileChange } | { engagement: Engagement; events: DomainEvent[] };
+type EffectChange =
+  { tile: TileChange } | { engagement: Engagement; events: DomainEvent[]; tile?: TileChange };
 
 const target = z.strictObject({ columnIndex: z.number().int(), rowIndex: z.number().int() });
 
@@ -81,13 +89,37 @@ export const EFFECTS = {
   ),
   'start-battle': defineEffect(
     'start-battle',
-    targeted('start-battle').extend({ heroId: z.string().min(1) }),
-    'Set up a fight between the named hero and the squad on the marked hex.',
-    ({ tile, world }, { heroId }) => {
+    targeted('start-battle').extend({
+      heroId: z.string().min(1),
+      squad: hexobjectKeySchema.refine(isSquadKey).optional(),
+    }),
+    'Set up a fight with the squad on the marked hex, placing the named squad there first if the effect names one.',
+    ({ tile, world }, { heroId, squad: squadKey }) => {
       if (!heroId || world.battle || world.engagement) return null;
       const hero = Object.hasOwn(world.heroes, heroId) ? world.heroes[heroId] : undefined;
-      const squad = asSquad(tile.hexobject);
-      return hero && squad ? planBattleRequest(world.heroes, [{ tile, squad }], hero, false) : null;
+      if (!hero) return null;
+      const placed = asSquad(tile.hexobject);
+      if (!squadKey)
+        return placed
+          ? planBattleRequest(world.heroes, [{ tile, squad: placed }], hero, false)
+          : null;
+      if (
+        tile.hexobject ||
+        tile.movementBlocked ||
+        tile.resourceSpawner ||
+        tile.exit ||
+        !isTerrainPassable(tile.terrain) ||
+        Object.values(world.heroes).some(
+          ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(tile.coordinates),
+        )
+      )
+        return null;
+      const squad = asSquad(HexObjectFactory.create(squadKey, tile.coordinates));
+      if (!squad) return null;
+      return {
+        ...planBattleRequest(world.heroes, [{ tile, squad }], hero, false),
+        tile: { hexobject: squad, isRevealed: true },
+      };
     },
   ),
   unlock: defineEffect(

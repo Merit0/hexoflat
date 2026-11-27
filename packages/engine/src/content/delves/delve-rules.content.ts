@@ -7,6 +7,8 @@ export const DELVE_TABLE_RULES = Object.freeze({
   descend:
     'Pay the entry price of the way down, lay out the next board if you were never there, and stand beside its way up.',
   ascend: 'Walk back up to the board above for free and stand where you stood when you went down.',
+  entryQuest:
+    'Pay the Seeker card’s entry price, solve it on a copy of the entrance board, then return to the same hex and uncover the way down.',
   returnScroll:
     'Use the Return Scroll outside battle to go to camp and use its matching portal to return to the same hex on the saved level.',
   flee: 'Use the Return Scroll during a delve battle to go to camp with your current hearts and no loot, then put the cave away and lock its entrance until the marked day.',

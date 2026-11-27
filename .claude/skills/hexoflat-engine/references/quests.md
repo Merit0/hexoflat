@@ -56,6 +56,8 @@
 
 ## Seeker board and entrance ownership (2026-11-15)
 
+Delve entry (D6b-1): `QUEST_ENTER` validates the bound delve marker and clones its held map. It charges the normal card price per attempt without changing the regular quest log. `QuestRunDoc.delveEntry` saves the effects and `camp` carries the saved entry hex. Leaving the resolved quest through its exit settles it. `QuestRunService` applies effects to the saved level in the same transaction as the return, then sends its public `world` projection.
+
 `IBaseHexobject` has no quest ID. `quests/quest-map-state.ts` owns quest-to-object-ID bindings under `ServerWorld.questEntrances`; legacy raw object fields migrate before generic hydration. Object IDs must survive `HexMapModel.fromJSON`. Entrance validation still uses shared destination and proximity checks.
 
 `createTreasureField` invokes `runBoardPipeline` with registered `TREASURE_SEEKER_MAP_MODEL`. The `seeker-field` piece preserves the seeded layout stream; border and camping door are pipeline stages. `QuestProjection.board` exposes public floor/border/exit/background, never trail/seed secrets. Keep canonical recipe model formatting compatible with the serializer tests.

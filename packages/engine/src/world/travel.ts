@@ -39,6 +39,7 @@ import { assertNever } from '../utils/assert-never';
 import { deriveStream } from '../utils/random-seeded';
 import { coordinateKey } from '../utils/hex-utils';
 import { createDelveWorld, removedWorlds } from './delve-world';
+import { installDelveEntryQuest } from './delve-entry-quest';
 import { findArrivalHex, findEntryHex } from './hero-placement';
 import type { ServerWorld } from './server-world';
 import type { WorldEffect } from './server-ports';
@@ -181,7 +182,9 @@ function passGate(
 function destinationOf(run: TravelRun, { to, entered }: Route): ServerWorld | null {
   if (!entered) return isSurfaceLocation(to) ? (run.loadStored(to) ?? run.create(to)) : null;
   if (entered.fresh) return createDelveWorld(entered.record, run.heroId);
-  return run.loadById(currentLevelOf(entered.record).mapId);
+  const world = run.loadById(currentLevelOf(entered.record).mapId);
+  if (world) installDelveEntryQuest(world, entered.record);
+  return world;
 }
 
 function arrivalHex(

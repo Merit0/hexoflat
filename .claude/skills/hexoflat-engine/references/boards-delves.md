@@ -46,6 +46,12 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 - `delve-entry` v2 uses `GATES:descent { hidden: true }`. The draft uses the real object for reachability and metrics. Assembly puts it in `tile.hiddenObject` and keeps the stone wall in `tile.hexobject` and the map config. `reveal-object` replaces the cover with the saved object.
 - Saves keep `hiddenObject`. World and tile diff projections drop it. With no solid cover, clients receive only `movementBlocked: true`. Normal fog and interaction read the visible object. Existing level documents keep their layout.
 
+## Entry quest (D6b-1, 2026-11-27)
+
+- `delve-entry` v3 places `delve-entry-quest` with a temporary Treasure Map sprite. The delve seed selects the profile’s quest ID and `ServerWorld.questEntrances` binds it to the marker. A stored v2 level gets the marker when loaded with its open record and retains its original descent hex.
+- `DELVE_ENTRY_QUESTS` validates the effects for each Seeker card. Effects target coordinates or the symbols `descent` and `entry-quest`. The default success uncovers the descent and clears its fog. A scripted `start-battle` can place its squad on the emptied marker hex.
+- REQ-DELVE-019 covers the retreat budget for every drawn entrance. Quest completion on a novice budget is the D9 diagnostic.
+
 ## Effort step (D2c-1, 2026-11-25)
 
 - At 0 Will outside the camp a hero moves one hex per correct answer. Rules: `world/effort-world.ts` (`requestEffortStep`, `answerEffortStep`), `effort/issue-challenge.ts`, `effort/effort-state.ts`; table sentence `EFFORT_TABLE_RULES`. Commands `REQUEST_EFFORT_STEP` / `ANSWER_EFFORT_STEP` are map-bound world commands.

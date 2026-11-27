@@ -20,6 +20,7 @@ export const HEXOBJECT_KEYS = {
   CAVE_ENTRANCE: 'cave-entrance',
   CAVE_EXIT: 'cave-exit',
   DELVE_DESCENT: 'delve-descent',
+  DELVE_ENTRY_QUEST: 'delve-entry-quest',
   DELVE_EXIT_PORTAL: 'delve-exit-portal',
   HOMELAND_GATE: 'homeland-gate',
   HEALTH_BOTTLE: 'health-bottle',

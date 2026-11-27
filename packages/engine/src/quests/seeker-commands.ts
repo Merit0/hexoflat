@@ -16,6 +16,9 @@ import {
 } from './seeker-actions';
 import { hexDistance } from '../utils/hex-utils';
 import { seekerBoardOf, seekerFieldView, type SeekerEntrance } from './cloned-field';
+import { DelveEntryQuestSchema, type DelveEntryQuest } from '../content/delves/entry-quest.content';
+import { openDelveAt } from '../delves/delve-record';
+import { startDelveEntryQuest } from '../delves/start-entry-quest';
 
 const hero = { heroId: z.string().min(1) };
 
@@ -66,6 +69,7 @@ export interface QuestRunDoc {
   run: QuestRun;
   camp: Presence | null;
   suspended?: boolean;
+  delveEntry?: DelveEntryQuest;
 }
 
 const questRunDocSchema = z
@@ -73,6 +77,7 @@ const questRunDocSchema = z
     run: z.unknown(),
     camp: presenceSchema.nullable(),
     suspended: z.boolean().optional(),
+    delveEntry: DelveEntryQuestSchema.optional(),
   })
   .strict();
 
@@ -82,10 +87,13 @@ export function parseQuestRunDoc(raw: string): QuestRunDoc {
     run: parseQuestRun(parsed.run),
     camp: parsed.camp,
     ...(parsed.suspended === undefined ? {} : { suspended: parsed.suspended }),
+    ...(parsed.delveEntry ? { delveEntry: parsed.delveEntry } : {}),
   };
 }
 
 export function isStaleSuspendedRun(doc: QuestRunDoc, progress: ProgressState): boolean {
+  if (doc.suspended && doc.delveEntry)
+    return !doc.camp || !openDelveAt(progress.delves, doc.camp.mapId);
   return (
     doc.suspended === true &&
     (doc.run.resolution !== undefined ||
@@ -107,6 +115,7 @@ function settle(
   result: SeekerResult,
   camp: Presence | null,
   keepPresence: Presence | null,
+  delveEntry?: DelveEntryQuest,
 ): QuestRunOutcome {
   if (!result.ok) return { ok: false, code: result.reason, events: result.events };
   if (result.run.phase === 'ended') {
@@ -121,7 +130,7 @@ function settle(
   return {
     ok: true,
     progress: { ...result.progress, presence: keepPresence },
-    doc: { run: result.run, camp },
+    doc: { run: result.run, camp, ...(delveEntry ? { delveEntry } : {}) },
     events: result.events,
     inventory: result.inventory,
   };
@@ -139,6 +148,7 @@ export interface QuestRunInput {
   entrance: SeekerEntrance | null;
   camp?: Presence | null;
   inventory?: InventoryState;
+  delveEntry?: DelveEntryQuest;
   newSeed: () => string;
 }
 
@@ -151,6 +161,12 @@ function enterRun(
   const doc = input.doc && isStaleSuspendedRun(input.doc, progress) ? null : input.doc;
   if (doc && !doc.suspended) return { ok: false, code: 'QUEST_IN_PROGRESS', events: [] };
   if (doc && doc.run.offerId !== questId)
+    return { ok: false, code: 'OTHER_QUEST_SUSPENDED', events: [] };
+  if (
+    doc &&
+    (Boolean(doc.delveEntry) !== Boolean(input.delveEntry) ||
+      (doc.delveEntry && doc.camp?.mapId !== progress.presence?.mapId))
+  )
     return { ok: false, code: 'OTHER_QUEST_SUSPENDED', events: [] };
   if (!input.entrance) return { ok: false, code: 'NOT_AT_QUEST_ENTRANCE', events: [] };
   if (doc) {
@@ -167,6 +183,13 @@ function enterRun(
     };
   }
   const seed = input.newSeed();
+  if (input.delveEntry) {
+    const result = startDelveEntryQuest(progress, questId, input.entrance, seed);
+    const origin = progress.presence
+      ? { ...progress.presence, coordinates: { ...input.entrance.start } }
+      : null;
+    return settle(result, origin, null, input.delveEntry);
+  }
   const entered = enterQuest(progress, {
     questId,
     catalogue: ALL_QUESTS,
@@ -200,6 +223,10 @@ export function executeQuestRunCommand(input: QuestRunInput): QuestRunOutcome {
     const exit = seekerBoardOf(doc.run).exit;
     if (hexDistance(positionOf(doc.run), exit) !== 1)
       return { ok: false, code: 'NOT_ADJACENT', events: [] };
+    if (doc.delveEntry && doc.run.phase === 'collect')
+      return settleRun(seekerReturn(progress, doc.run), progress, doc);
+    if (doc.delveEntry && doc.run.phase === 'lost')
+      return settleRun(seekerGiveUp(progress, doc.run), progress, doc);
     return {
       ok: true,
       progress: { ...progress, presence: doc.camp },
@@ -229,5 +256,15 @@ export function executeQuestRunCommand(input: QuestRunInput): QuestRunOutcome {
             : command.type === 'QUEST_RETURN'
               ? seekerReturn(progress, run)
               : seekerGiveUp(progress, run);
-  return settle(result, doc.camp, null);
+  return settleRun(result, progress, doc);
+}
+
+function settleRun(
+  result: SeekerResult,
+  progress: ProgressState,
+  doc: QuestRunDoc,
+): QuestRunOutcome {
+  const outcome = settle(result, doc.camp, null, doc.delveEntry);
+  if (outcome.ok && doc.delveEntry) outcome.progress.quests = progress.quests;
+  return outcome;
 }

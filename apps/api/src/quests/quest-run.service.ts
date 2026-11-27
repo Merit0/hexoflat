@@ -15,7 +15,11 @@ import {
   type QuestProjection,
   type QuestRunDoc,
   type SeekerEntrance,
+  type SerializedWorld,
 } from '@hexoflat/engine';
+import { DELVE_LOCATION } from '@hexoflat/engine/content/delves/index';
+import type { DelveEntryQuest } from '@hexoflat/engine/content/delves/entry-quest.content';
+import { delveQuestEntranceFor } from '@hexoflat/engine/world/delve-entry-quest';
 import { trackGameDay } from '@hexoflat/engine/game-day/game-day';
 import { refillQuestBoard } from '@hexoflat/engine/quests/quest-board';
 import { questDefinitionFor } from '@hexoflat/engine/quests/quest-lookup';
@@ -52,6 +56,7 @@ import {
 } from '../player/player-command.types';
 import { questBoardContext } from './quest-board-context';
 import { reconcileQuestWorld } from './reconcile-quest-world';
+import { settleDelveQuestWorld } from './delve-entry-quest-world';
 
 export const QUEST_RUN_KEY = 'srv-quest';
 
@@ -62,6 +67,7 @@ export interface QuestRunResponse {
   replayed?: boolean;
   events: DomainEvent[];
   quest: QuestProjection | null;
+  world?: SerializedWorld;
   aggregates: ProjectedAggregates;
 }
 
@@ -92,12 +98,22 @@ async function entranceOf(
   progress: ProgressState,
   questId: string,
   now: number,
-): Promise<SeekerEntrance | null> {
+): Promise<{ entrance: SeekerEntrance; delveEntry?: DelveEntryQuest } | null> {
   const { presence } = progress;
+  if (!presence) return null;
+  const world = await loadWorldDocument(tx, {
+    expeditionId,
+    heroId,
+    mapId: presence.mapId,
+    now,
+    delves: progress.delves,
+  });
+  if (!world) return null;
+  if (world.locationKey === DELVE_LOCATION) return delveQuestEntranceFor(world, questId);
   const definition = questDefinitionFor(progress.quests, questId);
   if (!definition) return null;
-  const world = presence ? await loadWorldDoc(tx, expeditionId, heroId, presence.mapId, now) : null;
-  return world ? questEntranceFor(world, questId, { [questId]: definition }) : null;
+  const entrance = questEntranceFor(world, questId, { [questId]: definition });
+  return entrance ? { entrance } : null;
 }
 
 async function campPlace(
@@ -229,13 +245,15 @@ export class QuestRunService {
       const entrance = entering
         ? await entranceOf(tx, expeditionId, heroId, progress.state, command.payload.questId, now)
         : null;
+      const delveEntry = entrance?.delveEntry;
       const seed = await expeditionSeed(tx, expeditionId);
       const executed = executeQuestRunCommand({
         progress: progress.state,
         doc,
         command,
-        entrance,
-        camp: entering ? await campPlace(tx, expeditionId, heroId, now) : null,
+        entrance: entrance?.entrance ?? null,
+        delveEntry,
+        camp: entering && !delveEntry ? await campPlace(tx, expeditionId, heroId, now) : null,
         inventory: inventory.state,
         newSeed: () => `${seed}:quest:${randomUUID()}`,
       });
@@ -243,6 +261,16 @@ export class QuestRunService {
         await journal('rejected', executed.events, executed.code, null);
         return respond('rejected', executed.events, executed.code, doc);
       }
+      const world = await settleDelveQuestWorld(tx, {
+        expeditionId,
+        heroId,
+        now,
+        before: doc,
+        after: executed.doc,
+        progress: executed.progress,
+        inventory: executed.inventory ?? inventory.state,
+        events: executed.events,
+      });
       let outcome = trackGameDay(
         progress.state,
         executed,
@@ -294,7 +322,7 @@ export class QuestRunService {
         undefined,
         outcome.doc,
         { ...progress, revision, state: outcome.progress },
-        {},
+        world ? { world } : {},
         bag,
       );
     });

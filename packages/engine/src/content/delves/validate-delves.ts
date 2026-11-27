@@ -5,6 +5,7 @@ import { isSquadKey } from '../squad-keys';
 import { STATIC_DRAWINGS, type LegendEntry, type StaticBoardDrawing } from '../boards';
 import { BOARD_MODELS } from '../boards/models';
 import { parseBoardRows } from '../../boards/board-rows';
+import { DELVE_ENTRY_QUESTS } from './entry-quest.content';
 import { DELVE_LOCATION, DELVE_PROFILES, DelveProfileSchema, type DelveProfile } from '.';
 
 function squadProblems(profile: DelveProfile, squad: string): string[] {
@@ -31,7 +32,12 @@ export function delveProfileProblems(raw: unknown): string[] {
       .filter((squad: string) => !isSquadKey(squad))
       .map((squad) => `"${squad}" in allowForeign is not a squad`),
     ...recipeProblems(profile),
-    ...profile.entryQuests.filter((id) => !ALL_QUESTS[id]).map((id) => `unknown quest "${id}"`),
+    ...profile.entryQuests
+      .filter(
+        (id) =>
+          !Object.hasOwn(DELVE_ENTRY_QUESTS, id) || ALL_QUESTS[id]?.objective.kind !== 'expedition',
+      )
+      .map((id) => `unknown quest "${id}"`),
   ];
 }
 
