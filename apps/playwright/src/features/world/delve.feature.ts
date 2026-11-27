@@ -41,7 +41,8 @@ export class DelveFeature extends BaseFeature {
     await this.step(
       `The card of "${entrance}" shows the recommended Will and the state`,
       async () => {
-        await this.map.hexBoard.moveAdjacentTo(tokenCoordinates(entrance));
+        await this.map.hexBoard.walkAdjacentTo(tokenCoordinates(entrance), true);
+        await this.map.hexBoard.waitForHeroTokenToSettle();
         await this.map.hexBoard.hoverTileForInfo(tokenCoordinates(entrance));
         await this.map.hexInfoTooltip.verifyNote(texts.recommended);
         await this.map.hexInfoTooltip.verifyTag(texts.state);
@@ -104,11 +105,54 @@ export class DelveFeature extends BaseFeature {
     });
   }
 
+  async reachBossLevel(): Promise<void> {
+    await this.step('Reach the boss level of the delve', async () => {
+      await this.descend();
+      const [descent] = await this.map.hexBoard.getTilesWithKey('delve-descent');
+      if (!descent) return;
+      await this.refillWill();
+      if (await this.map.hexBoard.isConstructionLocked(descent)) {
+        const chest = await this.map.hexBoard.requireSingleTileWithKey('chest');
+        await this.approachPastWatchers(chest);
+        await this.useGate(chest);
+      }
+      await this.refillWill();
+      await this.approachPastWatchers(descent);
+      await this.useGate(descent);
+      await this.verifyLevel(3);
+      await this.map.activeBoard.waitForReady();
+    });
+  }
+
+  async defeatBoss(): Promise<void> {
+    await this.step('Defeat the boss and see the exit portal', async () => {
+      await this.map.hexBoard.verifyTileCountWithKey('delve-exit-portal', 0);
+      const boss = await this.map.hexBoard.requireSingleTileWithKey('bone-court');
+      await this.refillWill();
+      await this.approachPastWatchers(boss);
+      await this.map.hexBoard.verifyTileCountWithKey('bone-court', 0);
+      await this.map.hexBoard.verifyTileCountWithKey('delve-exit-portal', 1);
+    });
+  }
+
+  async leaveThroughBossPortal(entrance: DelveEntranceToken): Promise<void> {
+    await this.step('Take the boss portal to the closed entrance', async () => {
+      const portal = await this.map.hexBoard.requireSingleTileWithKey('delve-exit-portal');
+      await this.refillWill();
+      await this.approachPastWatchers(portal);
+      await this.useGate(portal);
+      await this.map.verifyUrlMatches(/\/world\/silesia$/);
+      await this.map.activeBoard.waitForReady();
+      await this.map.hexBoard.verifyHeroBesideTile(tokenCoordinates(entrance));
+      await this.verifyEntranceState(entrance, 'CLOSED');
+    });
+  }
+
   async completeEntryQuest(): Promise<void> {
     await this.step('Solve the entry quest and see the descent on level 1', async () => {
       await this.map.hexBoard.verifyTileCountWithKey('delve-descent', 0);
       const marker = await this.map.hexBoard.requireSingleTileWithKey('delve-entry-quest');
-      await this.map.hexBoard.walkAdjacentTo(marker);
+      await this.map.hexBoard.walkAdjacentTo(marker, true);
       const origin = await this.readVisit();
       await this.useGate(marker);
       await this.map.questField.waitForReady();
@@ -133,7 +177,8 @@ export class DelveFeature extends BaseFeature {
   async ascend(): Promise<void> {
     await this.step('Use the free way up and return to level 1', async () => {
       const gate = await this.map.hexBoard.requireSingleTileWithKey('cave-exit');
-      await this.map.hexBoard.walkAdjacentTo(gate);
+      await this.map.hexBoard.walkAdjacentTo(gate, true);
+      await this.map.hexBoard.waitForHeroTokenToSettle();
       await this.map.hexBoard.hoverTileForInfo(gate);
       await this.map.hexInfoTooltip.verifyTitle(/^(Way Up|Шлях нагору)$/);
       await this.map.hexInfoTooltip.verifyActionCost(/^(Free|Безкоштовно)$/);
@@ -195,11 +240,24 @@ export class DelveFeature extends BaseFeature {
 
   private async tryToEnter(entrance: DelveEntranceToken): Promise<void> {
     const at = tokenCoordinates(entrance);
-    await this.map.hexBoard.moveAdjacentTo(at);
+    await this.map.hexBoard.walkAdjacentTo(at, true);
     await this.useGate(at);
   }
 
+  private async approachPastWatchers(target: TestHexCoordinates): Promise<void> {
+    await this.map.hexBoard.walkAdjacentTo(target, true, async () => {
+      if (!(await this.map.hexBoard.isBattleEngaged())) return;
+      await this.map.battleTab.verifyBoardOpen();
+      await this.map.hexBoard.finishBattle('victory');
+      await this.map.battleCollect.waitForCollecting();
+      await this.map.battleCollect.leaveConfirmingIfAsked();
+      await this.map.battleTab.verifyBoardClosed();
+      await this.map.activeBoard.waitForReady();
+    });
+  }
+
   private async useGate(at: TestHexCoordinates): Promise<void> {
+    await this.map.hexBoard.waitForHeroTokenToSettle();
     await new UseHeroToolFeature(Tool.HAND).use();
     await this.map.hexBoard.hoverTile(at);
     await this.map.toolActionOverlay.triggerAction();

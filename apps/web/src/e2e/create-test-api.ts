@@ -1,6 +1,7 @@
 import { findShortestPath } from '@hexoflat/engine/hero-movement/pathfinding-service';
 import { isTerrainPassable } from '@hexoflat/engine/boards/terrain';
 import { KNOWLEDGE_RULES } from '@hexoflat/engine/knowledge/math';
+import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import {
   ensurePresence,
   pushHealthFixture,
@@ -70,6 +71,11 @@ async function placeHexobjectOnServer(
   }
   worldStore.cacheServedWorld();
   return placed.coordinates;
+}
+
+function isConstructionLocked(at: TestHexCoordinates): boolean {
+  const object = useWorldMapStore().getTileAt(at)?.hexobject;
+  return object?.groupType === EHexobjectGroup.CONSTRUCTION && !!object.construction.isLocked;
 }
 
 export interface CreateTestApiOptions {
@@ -275,6 +281,8 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
           rowIndex: tile.coordinates.rowIndex,
         }));
     },
+
+    isConstructionLocked,
 
     findTilesWithKeyIn,
     getRenderStats: renderStats,

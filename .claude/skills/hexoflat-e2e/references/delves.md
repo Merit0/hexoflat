@@ -8,6 +8,8 @@ D3b covers descent, reload on level 2 with the same map and hex, free ascent to 
 
 D6b-2 uses the hand to open `delve-entry-quest` and the chest. The guarded `solveFirstSeekerTrail()` hook plays the north entrance’s First Trail through the normal quest commands using the publicly revealed numbers. The spec checks that the descent is absent beforehand and visible on the original level and hero hex after the return.
 
+D8 uses the north entrance and follows the generated route. The optional cave level may require opening its guarded chest before descent. The Feature walks through the normal world commands and uses `finishBattle('victory')` for each watcher battle. It verifies the boss portal is absent before victory, then uses the hand to take it and checks the closed entrance.
+
 ## Effort step spec (D2c-2, 2026-11-25)
 
 `EffortStepFeature` / `e2e/board/effort-step.spec.ts`; locators in `EffortStepComponent` (`effort-step` with `data-challenge`, `effort-step-question|answer|submit|cancel`). The test solves the example it reads from the panel, as a player does; no hook tells the answer. The hex comes from the hook `findWorldStep`. A step at 0 Will outside the camp now opens the panel, so a Feature that walks must have Will.

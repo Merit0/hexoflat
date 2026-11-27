@@ -8,6 +8,7 @@ import uk from '@/locales/uk/ui.json';
 import { buildHexInfo } from '@/services/hex-info/build-hex-info';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import {
+  announceDelveBossDefeated,
   announceDelveClosed,
   delveClosedOf,
   delveRefusalText,
@@ -63,6 +64,14 @@ describe('the messages of a delve', () => {
     useHeroToolStore().setActionMessage('kept');
     announceDelveClosed([{ type: 'WORLD_TRAVELLED', payload: {} }]);
     expect(useHeroToolStore().actionMessage).toBe('kept');
+  });
+
+  it.each(['en', 'uk'] as const)('announces the revealed portal in %s', (locale) => {
+    i18n.global.locale.value = locale;
+    announceDelveBossDefeated([{ type: 'DELVE_BOSS_DEFEATED', payload: {} }]);
+    const tool = useHeroToolStore();
+    expect(tool.actionMessage).toBe((locale === 'uk' ? uk : en).delve.bossPortalRevealed);
+    expect(tool.actionMessageTone).toBe('success');
   });
 
   it.each([

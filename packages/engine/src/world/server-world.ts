@@ -26,6 +26,7 @@ import {
 } from '../battle/battle-state';
 import { createRecordingPorts } from './server-ports';
 import { findEntryHex } from './hero-placement';
+import { restoreLegacyBossPortal } from './delve-boss';
 
 export interface ServerWorld {
   locationKey: LocationKey;
@@ -144,7 +145,7 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
   const dropContext =
     parsed.dropContext ??
     locationDropContext(parsed.locationKey, parsed.descriptor as BoardDescriptor | null);
-  return {
+  const world: ServerWorld = {
     locationKey: parsed.locationKey,
     mapId: parsed.mapId,
     map,
@@ -158,6 +159,8 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
       : null,
     questEntrances: restoreQuestEntrances(parsed.map, map, parsed.questEntrances),
   };
+  restoreLegacyBossPortal(world);
+  return world;
 }
 
 export function createServerWorld(

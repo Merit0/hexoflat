@@ -1,4 +1,5 @@
-import { announceDelveClosed } from '@/services/delves/delve-messages';
+import { announceDelveBossDefeated, announceDelveClosed } from '@/services/delves/delve-messages';
+import { holdsMap } from '@/services/world/held-map';
 import { watch } from 'vue';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
@@ -94,7 +95,10 @@ async function settleClosed(reply: BattleReply): Promise<void> {
     announceDelveClosed(result.events);
     return;
   }
-  if (result) world.applyWorldResult(result);
+  if (result) {
+    world.applyWorldResult(result);
+    if (holdsMap(world, result.mapId)) announceDelveBossDefeated(result.events);
+  }
   battleStore.close();
 }
 

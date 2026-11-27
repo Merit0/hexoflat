@@ -46,7 +46,9 @@ describe('CHECKS:zones-clear', () => {
           const { map } = runBoardPipeline(recipe, { seed, params });
           const up = map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === CAVE_EXIT)!;
           const downKey = kind === 'boss' ? DELVE_EXIT_PORTAL : DELVE_DESCENT;
-          const down = map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === downKey)!;
+          const down = map.tiles.find(
+            ({ hexobject, hiddenObject }) => (hiddenObject ?? hexobject)?.hexobjectKey === downKey,
+          )!;
           const byHex = new Map(map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
           const arrivals = getHexNeighbors(up.coordinates).filter((at) => {
             const tile = byHex.get(coordinateKey(at));

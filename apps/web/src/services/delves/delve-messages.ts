@@ -45,6 +45,16 @@ export function announceDelveClosed(events: readonly DomainEvent[]): void {
   useHeroToolStore().setActionMessage(text, null, null, tone);
 }
 
+export function announceDelveBossDefeated(events: readonly DomainEvent[]): void {
+  if (!events.some(({ type }) => type === 'DELVE_BOSS_DEFEATED')) return;
+  useHeroToolStore().setActionMessage(
+    i18n.global.t('delve.bossPortalRevealed'),
+    null,
+    null,
+    'success',
+  );
+}
+
 export function withDelveEntrance(
   info: HexInfoView,
   entrance: DelveEntranceView,

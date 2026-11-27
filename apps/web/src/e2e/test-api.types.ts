@@ -259,6 +259,7 @@ export interface HexoflatTestApi {
   getCurrentLocationKey(): string;
 
   findTilesWithKey(key: string): TestHexCoordinates[];
+  isConstructionLocked(at: TestHexCoordinates): boolean;
   findTilesWithKeyIn(locationKey: string, key: string): TestHexCoordinates[];
   getRenderStats(): TestRenderStats;
   getDelveEntrances(): Record<string, TestDelveEntrance>;

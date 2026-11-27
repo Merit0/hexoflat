@@ -59,4 +59,13 @@ test.describe('delves behind the cave entrances', { tag: ['@board'] }, () => {
     await delve.leaveThroughTheEntrance('caveEntrance', true);
     await delve.verifyEntranceState('caveEntrance', 'FREE');
   });
+
+  test('REQ-DELVE-015 the boss reveals a portal back to the entrance and closes the delve', async () => {
+    const delve = new DelveFeature();
+    await delve.enter('caveEntrance');
+    await delve.completeEntryQuest();
+    await delve.reachBossLevel();
+    await delve.defeatBoss();
+    await delve.leaveThroughBossPortal('caveEntrance');
+  });
 });

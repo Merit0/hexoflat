@@ -41,6 +41,7 @@ import { deriveStream } from '../utils/random-seeded';
 import { coordinateKey } from '../utils/hex-utils';
 import { createDelveWorld, removedWorlds } from './delve-world';
 import { installDelveEntryQuest } from './delve-entry-quest';
+import { withLegacyBossVictory } from './delve-boss';
 import { findArrivalHex, findEntryHex } from './hero-placement';
 import type { ServerWorld } from './server-world';
 import type { WorldEffect } from './server-ports';
@@ -109,7 +110,8 @@ function crossEdge(run: TravelRun, position: IHexCoordinates): Route | TravelRef
 }
 
 function passDelveGate(run: TravelRun, tile: HexTileModel, to: LocationKey): DelveOutcome | null {
-  const { world, progress, heroId, now } = run;
+  const { world, heroId, now } = run;
+  const progress = withLegacyBossVictory(run.progress, run);
   const ctx: DelveContext = {
     dayId: gameDayAt(progress.day, now).day.id,
     mapId: world.mapId,
@@ -122,6 +124,12 @@ function passDelveGate(run: TravelRun, tile: HexTileModel, to: LocationKey): Del
     const command = { type: 'ENTER_DELVE', payload: { heroId, entranceId } } as const;
     return executeDelveCommand(progress.delves, command, ctx);
   }
+  if (tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.DELVE_EXIT_PORTAL)
+    return executeDelveCommand(
+      progress.delves,
+      { type: 'EXIT_BOSS_DELVE', payload: { heroId } },
+      ctx,
+    );
   const type =
     to === DELVE_LOCATION ? 'DESCEND_DELVE' : upwardCommandAt(progress.delves, world.mapId);
   return type ? executeDelveCommand(progress.delves, { type, payload: { heroId } }, ctx) : null;

@@ -5,6 +5,7 @@ const GATES = [
   { from: 'silesia', to: 'camping', key: 'camping-entrance' },
   { from: 'silesia', to: 'cave', key: 'cave-entrance' },
   { from: 'cave', to: 'silesia', key: 'cave-exit' },
+  { from: 'cave', to: 'silesia', key: 'delve-exit-portal' },
   { from: 'cave', to: 'cave', key: 'delve-descent' },
 ] as const;
 

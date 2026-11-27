@@ -58,6 +58,12 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 - The squad’s `creature.guards` holds the chest id. `start-battle` on the chest engages all linked squads. After victory a successful OPEN grants `delve-key` into the bag alongside ordinary chest loot.
 - `delveMapId` binds the inventory item to the level. Gate travel validates that the key is in the bag, charges the existing ENTER price, applies `unlock` and uses the key. Closing a delve removes its keys from the bag and stash, including when the API recovers a missing level. REQ-BOARD-008 includes any detour to open the chest and the guards’ costs.
 
+## Boss and exit portal (D8, 2026-11-27)
+
+- `cave-boss` v3 places a hidden `delve-exit-portal`. Closing a won battle on that level marks the open record only if the engagement included `profile.boss.squad`. The same answer emits `DELVE_BOSS_DEFEATED` and applies `reveal-object` and `clear-fog`; the portal tile is in `tileDiffs`.
+- The exit portal uses `WORLD_TRAVEL` and the internal `EXIT_BOSS_DELVE` command. Its free ENTER returns the hero beside the drawn entrance. Ascent retains the victory. The entrance exit or actual Return Scroll travel also closes as `BOSS`, releases the levels and discards their keys.
+- Old boss boards load in place. The reader covers the visible legacy portal when the boss remains; a legacy portal with a defeated boss counts as won on departure.
+
 ## Effort step (D2c-1, 2026-11-25)
 
 - At 0 Will outside the camp a hero moves one hex per correct answer. Rules: `world/effort-world.ts` (`requestEffortStep`, `answerEffortStep`), `effort/issue-challenge.ts`, `effort/effort-state.ts`; table sentence `EFFORT_TABLE_RULES`. Commands `REQUEST_EFFORT_STEP` / `ANSWER_EFFORT_STEP` are map-bound world commands.

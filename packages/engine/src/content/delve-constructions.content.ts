@@ -87,13 +87,22 @@ export const DELVE_CONSTRUCTION_CONTENT: Record<TDelveConstructionKeys, TContent
     dimension: EDimension.UNDERWORLD,
     tags: ['portal'],
     groupType: EHexobjectGroup.CONSTRUCTION,
-    isInteractable: false,
+    isInteractable: true,
     title: 'content.delveExitPortal.title',
     subtitle: 'content.delveExitPortal.subtitle',
     description: 'content.delveExitPortal.description',
     collision: EHexCollision.SOLID,
     spritePath: '/hex-assets/hex-constructs/hero-portal/portal-runes-frame.png',
     construction: { integrity: 1000, isLocked: false },
+    actions: {
+      [EHexActionType.ENTER]: {
+        label: 'Enter',
+        durationMs: 400,
+        requiredTool: HEXOBJECT_KEYS.HAND,
+        willCost: 0,
+      },
+    },
+    enter: { type: 'WORLD', locationKey: 'silesia' },
   },
   [HEXOBJECT_KEYS.DELVE_ENTRY_QUEST]: {
     hexobjectKey: HEXOBJECT_KEYS.DELVE_ENTRY_QUEST,

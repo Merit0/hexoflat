@@ -5,7 +5,7 @@ export const CAVE_BOSS_MODEL = {
   id: 'cave-boss',
   dimension: EDimension.UNDERWORLD,
   foreignPlacements: ['chest', 'rock', 'stone-wall'],
-  version: 2,
+  version: 3,
   kind: 'generated',
   frame: { columns: 18, rows: 17 },
   biome: 'CAVE',
@@ -18,7 +18,7 @@ export const CAVE_BOSS_MODEL = {
   stages: {
     form: [{ kind: 'blobs', count: [4, 5], radius: 2, link: 'branch' }],
     bounds: [{ kind: 'wall', enclose: true }],
-    gates: [{ kind: 'entry' }, { kind: 'descent', hexobject: 'delve-exit-portal' }],
+    gates: [{ kind: 'entry' }, { kind: 'descent', hexobject: 'delve-exit-portal', hidden: true }],
     objects: [
       {
         kind: 'rules',

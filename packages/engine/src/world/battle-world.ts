@@ -27,6 +27,7 @@ import { grantEquipmentTaskWill } from '../knowledge/equipment-task-will';
 import { resolveHeroStats } from '../tokens/equipment/hero-stats';
 import { worldDropContext, type ServerWorld } from './server-world';
 import { diffTiles, snapshotTiles, type TileDiff } from './tile-diff';
+import { revealBossExit, wonDelveBoss } from './delve-boss';
 
 type BattlePayload = Extract<WorldPlayerCommand, { type: 'WORLD_BATTLE' }>['payload'];
 
@@ -211,6 +212,7 @@ function closeBattleWorld(session: Session): BattleWorldOutcome {
   const squadWorld = squadWorldOf(session);
   if (!squadWorld) return fail(session, 'NO_POSITION');
   const before = snapshotTiles(session.world.map);
+  const boss = wonDelveBoss(session.progress, session.world, squadWorld);
   const outcome = closeBattle(squadWorld);
   if (!outcome.ok) return fail(session, outcome.reason);
   session.world.battle = null;
@@ -221,6 +223,11 @@ function closeBattleWorld(session: Session): BattleWorldOutcome {
   session.progress.kills += kills;
   session.events.push(...outcome.events);
   session.steps.push({ events: outcome.events, battle: null });
+  if (boss) {
+    const revealed = revealBossExit(session.progress, session.world, boss);
+    session.progress = revealed.progress;
+    session.events.push(...revealed.events);
+  }
   const done = finish(session, before, null);
   const defeated = (closed?.payload as { outcome?: string } | undefined)?.outcome === 'defeat';
   if (!done.ok || !defeated) return done;

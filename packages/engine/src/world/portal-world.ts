@@ -8,6 +8,10 @@ import { revealAroundHero, revealEntryTile } from '../map/fog-service';
 import { findFreeHexNear } from '../map/free-hex-finder';
 import { CAMP_PORTAL_SPOT } from '../content/boards/camp-portal-spot';
 import { DELVE_LOCATION, isSurfaceLocation } from '../content/delves';
+import { openDelveAt, releasedLevels } from '../delves/delve-record';
+import { discardClosedDelveKeys } from '../delves/delve-keys';
+import { closeDelveAt } from './delve-world';
+import { withLegacyBossVictory } from './delve-boss';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { LocationKey } from '../registry/location-key';
 import { createRecordingPorts } from './server-ports';
@@ -64,7 +68,7 @@ export function openPortalWorld(run: WorldRun, target: IHexCoordinates): WorldOu
 
 export function enterPortalWorld(run: PortalRun): TravelOutcome {
   const { world } = run;
-  const progress = structuredClone(run.progress);
+  const progress = withLegacyBossVictory(structuredClone(run.progress), run);
   const hero = heroOf({ ...run, progress });
   if (!hero) return { ok: false, code: 'NO_POSITION', events: [], effects: [] };
   if (worldBattleOpen(world)) return { ok: false, code: 'BATTLE_OPEN', events: [], effects: [] };
@@ -91,6 +95,12 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
     (to === 'camping' ? run.loadStored('camping') : toMapId ? run.loadById(toMapId) : null) ??
     (isSurfaceLocation(to) ? run.create(to) : null);
   if (!destination) return { ok: false, code: 'NO_PORTAL', events: [], effects: [] };
+  if (to !== DELVE_LOCATION && openDelveAt(progress.delves, world.mapId)?.bossDefeated) {
+    events.push(
+      ...closeDelveAt(progress, world.mapId, run.now, 'BOSS'),
+      ...closePortalIfOpen(state, run.heroId, { kind: 'GATE' }),
+    );
+  }
   const closed = events.some((event) => event.type === 'PORTAL_CLOSED');
   const link: PortalLink | null = hero.portal ?? null;
   let anchor = arrivalNear;
@@ -125,14 +135,15 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
     type: 'WORLD_TRAVELLED',
     payload: { heroId: run.heroId, from: world.locationKey, to, via: 'portal' },
   });
+  const removed = releasedLevels(events);
   return {
     ok: true,
     departed: world,
     destination,
-    removed: [],
+    removed,
     touched,
     progress,
-    inventory: run.inventory,
+    inventory: discardClosedDelveKeys(run.inventory, removed, events),
     events,
     effects: [],
   };

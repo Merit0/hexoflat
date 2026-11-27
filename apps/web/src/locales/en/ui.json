@@ -1170,6 +1170,7 @@
       "DELVE_CLOSED": "Closed until day {n}",
       "NOT_A_DELVE": "This entrance leads nowhere"
     },
+    "bossPortalRevealed": "The boss fell. The exit portal is open.",
     "closed": {
       "DEATH": "Delve closed: the hero fell. It opens on day {n}",
       "BOSS": "Delve closed: the boss is defeated. It opens on day {n}",

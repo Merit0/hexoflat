@@ -26,6 +26,10 @@ export const DELVE_COMMAND_SCHEMAS = {
     type: z.literal('LEAVE_DELVE'),
     payload: z.strictObject(hero),
   }),
+  EXIT_BOSS_DELVE: z.strictObject({
+    type: z.literal('EXIT_BOSS_DELVE'),
+    payload: z.strictObject(hero),
+  }),
   DESCEND_DELVE: z.strictObject({
     type: z.literal('DESCEND_DELVE'),
     payload: z.strictObject(hero),
@@ -117,7 +121,9 @@ function changeLevel(
   if (target.mapId !== undefined && !ctx.holdsLevel(target.mapId))
     return {
       ok: true,
-      ...freeDelve(delves, record, { heroId, reason: 'LEVEL_LOST' }),
+      ...(record.bossDefeated
+        ? leaveDelve(delves, record, { heroId, dayId: ctx.dayId })
+        : freeDelve(delves, record, { heroId, reason: 'LEVEL_LOST' })),
       entered: null,
       left: entranceId,
     };
@@ -138,11 +144,23 @@ export function upwardCommandAt(
   return levelAt(record, mapId) === 0 ? 'LEAVE_DELVE' : 'ASCEND_DELVE';
 }
 
-function leave(delves: DelvesState, heroId: string, ctx: DelveContext): DelveOutcome {
+function leave(
+  delves: DelvesState,
+  heroId: string,
+  ctx: DelveContext,
+  throughBossPortal = false,
+): DelveOutcome {
   const record = openDelveAt(delves, ctx.mapId);
   if (!record) return refuse(heroId, 'NOT_IN_DELVE');
-  if (levelAt(record, ctx.mapId) !== 0)
+  if (throughBossPortal) {
+    if (
+      !record.bossDefeated ||
+      !record.levels.some(({ kind, mapId }) => kind === 'boss' && mapId === ctx.mapId)
+    )
+      return refuse(heroId, 'BOSS_NOT_DEFEATED', { entranceId: record.entranceId });
+  } else if (levelAt(record, ctx.mapId) !== 0) {
     return refuse(heroId, 'NOT_AT_ENTRANCE', { entranceId: record.entranceId });
+  }
   return {
     ok: true,
     ...leaveDelve(delves, record, { heroId, dayId: ctx.dayId }),
@@ -163,6 +181,8 @@ export function executeDelveCommand(
       return enter(delves, command.payload, ctx);
     case 'LEAVE_DELVE':
       return leave(delves, command.payload.heroId, ctx);
+    case 'EXIT_BOSS_DELVE':
+      return leave(delves, command.payload.heroId, ctx, true);
     case 'DESCEND_DELVE':
       return changeLevel(delves, command.payload.heroId, ctx, 1);
     case 'ASCEND_DELVE':

@@ -169,9 +169,9 @@
       "description": "Keep it in your bag to unlock the way down on the level where you found it."
     },
     "delveExitPortal": {
-      "title": "Sealed Portal",
+      "title": "Exit Portal",
       "subtitle": "Way out",
-      "description": "A portal that sleeps. It leads out of the cave."
+      "description": "Return to the delve entrance for free."
     },
     "treasureMap": {
       "title": "Treasure Map",

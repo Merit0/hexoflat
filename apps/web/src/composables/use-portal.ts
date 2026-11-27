@@ -184,6 +184,7 @@ export function usePortal() {
       await routeToLocation(destination.to);
       const anchor = inventorySession.portal?.campHex ?? destination.arrivalNear;
       if (anchor) await playPortalExit(anchor);
+      announceDelveClosed(result.events);
       return { ok: true };
     } finally {
       releasePortalFx();

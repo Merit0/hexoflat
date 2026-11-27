@@ -207,6 +207,14 @@ export class HexBoardComponent extends BaseComponent {
     await this.page.mouse.move(0, 0);
   }
 
+  async waitForHeroTokenToSettle(): Promise<void> {
+    await expect
+      .poll(() =>
+        this.page.evaluate(() => window.__HEXOFLAT_TEST__!.getRenderStats().heroTokenSettled),
+      )
+      .toBe(true);
+  }
+
   async armHandTool(): Promise<void> {
     await this.canvas.hover();
     await this.page.mouse.wheel(0, 100);
@@ -389,7 +397,11 @@ export class HexBoardComponent extends BaseComponent {
     throw new Error(`Did not reach a tile adjacent to the target within ${maxSteps} steps.`);
   }
 
-  async walkAdjacentTo(target: TestHexCoordinates, viaCommands = false): Promise<void> {
+  async walkAdjacentTo(
+    target: TestHexCoordinates,
+    viaCommands = false,
+    afterStep?: () => Promise<void>,
+  ): Promise<void> {
     const from = await this.requireHeroCoordinates();
     if ((await this.getDistance(from, target)) === 1) return;
 
@@ -407,16 +419,22 @@ export class HexBoardComponent extends BaseComponent {
       throw new Error(`No walkable route beside (${target.columnIndex}, ${target.rowIndex}).`);
     }
 
-    if (viaCommands) {
-      await this.page.evaluate(
-        (route) => window.__HEXOFLAT_TEST__!.followQuestApproach(route),
-        approach.route,
-      );
+    if (afterStep) {
+      for (const step of approach.route) {
+        await this.walkByCommands([step]);
+        await afterStep();
+      }
+    } else if (viaCommands) {
+      await this.walkByCommands(approach.route);
     } else {
       await this.walkTo(approach.neighbor);
     }
     const targetKey = coordinateKey(approach.neighbor);
     await this.waitForHeroCoordinates((coordinates) => coordinateKey(coordinates) === targetKey);
+  }
+
+  private async walkByCommands(route: TestHexCoordinates[]): Promise<void> {
+    await this.page.evaluate((path) => window.__HEXOFLAT_TEST__!.followQuestApproach(path), route);
   }
 
   async walkTo(target: TestHexCoordinates): Promise<void> {
@@ -480,6 +498,10 @@ export class HexBoardComponent extends BaseComponent {
       (key) => window.__HEXOFLAT_TEST__!.findTilesWithKey(key),
       hexobjectKey,
     );
+  }
+
+  async isConstructionLocked(at: TestHexCoordinates): Promise<boolean> {
+    return this.page.evaluate((hex) => window.__HEXOFLAT_TEST__!.isConstructionLocked(hex), at);
   }
 
   async requireSingleTileWithKey(hexobjectKey: string): Promise<TestHexCoordinates> {
