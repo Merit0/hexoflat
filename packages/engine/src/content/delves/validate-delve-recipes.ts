@@ -62,6 +62,13 @@ function generatedRoleProblem(
     )
       return 'must build the profile boss in a reachable deep room';
   }
+  if (kind !== 'entry') {
+    const expected = profile.squads.map(({ squad }) => squad);
+    if (kind === 'boss') expected.push(profile.boss.squad);
+    const placed = squads.map(({ squad }) => squad.hexobjectKey).sort();
+    if (placed.join(',') !== expected.sort().join(','))
+      return 'must build the configured squad roster';
+  }
   return undefined;
 }
 
@@ -86,6 +93,7 @@ function roleProblem(
   if (!checks.has('required') || !checks.has('reachable'))
     return 'needs the required and reachable checks';
   if (kind === 'boss' && !isSquadKey(profile.boss.squad)) return undefined;
+  if (kind !== 'entry' && profile.squads.some(({ squad }) => !isSquadKey(squad))) return undefined;
 
   const board = runBoardPipeline(recipe, {
     seed: recipe.fallbackSeed ?? 'delve-recipe-validation',

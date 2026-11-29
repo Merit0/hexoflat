@@ -65,10 +65,24 @@ function bossTier(tier: TMapTier): TMapTier {
 }
 
 export function delveLevelRecipeId(
-  { caveRecipe }: Pick<DelveProfile, 'caveRecipe'>,
+  {
+    entryRecipe,
+    caveRecipe,
+    bossRecipe,
+  }: Pick<DelveProfile, 'entryRecipe' | 'caveRecipe' | 'bossRecipe'>,
   kind: DelveLevelKind,
 ): string {
-  return { entry: 'delve-entry', cave: caveRecipe, boss: 'cave-boss' }[kind];
+  return { entry: entryRecipe, cave: caveRecipe, boss: bossRecipe }[kind];
+}
+
+function delveRoster(profile: DelveProfile, kind: 'cave' | 'boss') {
+  return {
+    spacing: profile.squadSpacing,
+    place: profile.squads.map(({ bossSpot, ...placement }) => ({
+      ...placement,
+      spot: kind === 'boss' ? (bossSpot ?? placement.spot) : placement.spot,
+    })),
+  };
 }
 
 export function delveLevelBoard(
@@ -88,12 +102,18 @@ export function delveLevelBoard(
           tier,
           chestChance: profile.chestChance,
           guardedChestChance: profile.guardedChestChance,
+          delveRoster: delveRoster(profile, kind),
         },
       };
     case 'boss':
       return {
         recipe,
-        params: { tier, boss: profile.boss.squad, bossTier: bossTier(tier) },
+        params: {
+          tier,
+          boss: profile.boss.squad,
+          bossTier: bossTier(tier),
+          delveRoster: delveRoster(profile, kind),
+        },
       };
     default:
       return assertNever(kind);

@@ -3,6 +3,7 @@ import { locationDimensionSchema } from '../../dimensions/dimensions';
 import { KNOWLEDGE_RULES } from '../../knowledge/math';
 import { mapTierSchema } from '../../tokens/token-keys';
 import { hexobjectKeySchema } from '../content-schema';
+import { delveSquadPlacementSchema, squadSpotSchema } from '../boards/squad-placement-schema';
 
 export const MAX_DELVE_WILL = KNOWLEDGE_RULES.maxCapacity;
 
@@ -30,8 +31,16 @@ export const DelveProfileSchema = z.strictObject({
   caveLevels: z
     .tuple([z.number().int().min(0), z.number().int().min(0)])
     .refine(ordered, 'caveLevels min is above max'),
+  entryRecipe: idSchema,
   caveRecipe: idSchema,
-  squads: z.array(hexobjectKeySchema).min(1),
+  bossRecipe: idSchema,
+  squadSpacing: z.number().int().min(1),
+  squads: z
+    .array(delveSquadPlacementSchema.extend({ bossSpot: squadSpotSchema.optional() }))
+    .min(1)
+    .refine((squads) => squads.filter(({ guardsChest }) => guardsChest).length <= 1, {
+      message: 'only one squad can guard the chest',
+    }),
   boss: z.strictObject({ squad: hexobjectKeySchema }),
   entryQuests: z.array(idSchema).min(1),
   transitionQuestChance: delveChanceSchema,

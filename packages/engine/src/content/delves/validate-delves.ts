@@ -20,7 +20,9 @@ export function delveProfileProblems(raw: unknown): string[] {
   if (!parsed.success) return [parsed.error.message];
   const profile = parsed.data;
   return [
-    ...[...profile.squads, profile.boss.squad].flatMap((squad) => squadProblems(profile, squad)),
+    ...[...profile.squads.map(({ squad }) => squad), profile.boss.squad].flatMap((squad) =>
+      squadProblems(profile, squad),
+    ),
     ...profile.allowForeign
       .filter((squad: string) => !isSquadKey(squad))
       .map((squad) => `"${squad}" in allowForeign is not a squad`),

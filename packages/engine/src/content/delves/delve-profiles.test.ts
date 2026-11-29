@@ -105,7 +105,7 @@ describe('delve profiles (REQ-DELVE-001)', () => {
   );
 
   it.each([
-    ['squad', { squads: ['chest'] }, '"chest" is not a squad'],
+    ['squad', { squads: [{ ...VALID.squads[0], squad: 'chest' }] }, '"chest" is not a squad'],
     ['boss', { boss: { squad: 'chest' } }, '"chest" is not a squad'],
     ['allowForeign', { allowForeign: ['chest'] }, '"chest" in allowForeign is not a squad'],
     ['quest', { entryQuests: ['seq-path-01'] }, 'unknown quest "seq-path-01"'],
@@ -120,7 +120,9 @@ describe('delve profiles (REQ-DELVE-001)', () => {
   });
 
   it('REQ-DELVE-001 an unknown squad key is rejected by the schema', () => {
-    expect(delveProfileProblems(changed({ squads: ['ghost-army'] }))).not.toEqual([]);
+    expect(
+      delveProfileProblems(changed({ squads: [{ ...VALID.squads[0], squad: 'ghost-army' }] })),
+    ).not.toEqual([]);
   });
 
   it('REQ-DELVE-001 reports a profile listed twice', () => {

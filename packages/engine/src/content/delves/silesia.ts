@@ -2,11 +2,17 @@ import { EDimension } from '../../dimensions/dimensions';
 import type { DelveProfile } from './delve-profile-schema';
 
 const SILESIA_CAVE = {
-  version: 2,
+  version: 3,
   dimension: EDimension.UNDERWORLD,
   kind: 'dungeon',
+  entryRecipe: 'delve-entry',
   caveRecipe: 'delve-cave',
-  squads: ['lone-skeleton', 'skeleton-pack'],
+  bossRecipe: 'cave-boss',
+  squadSpacing: 3,
+  squads: [
+    { squad: 'skeleton-pack', spot: 'deep', bossSpot: 'treasure', minSteps: 3, guardsChest: true },
+    { squad: 'lone-skeleton', spot: 'dead-end', minSteps: 3 },
+  ],
   boss: { squad: 'bone-court' },
   transitionQuestChance: '1/12',
   chestChance: '1/2',

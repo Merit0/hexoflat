@@ -9,7 +9,7 @@ import { GAME_DAY_RULES } from '../content/game-day.content';
 import { KNOWLEDGE_RULES } from '../knowledge/math';
 import { createDelveWorld } from '../world/delve-world';
 import { serializeWorld, worldDropContext } from '../world/server-world';
-import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
+import { BOARD_PIPELINE_VERSION, runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import {
   closeDelve,
   currentLevelOf,
@@ -286,7 +286,7 @@ it('REQ-DELVE-008 loads an older save and pins only its remaining levels on firs
   expect(reentered.record).toMatchObject({ levels });
   expect(reentered.record.generation).toBeUndefined();
   const down = enterDelveLevel(saved, reentered.record, { heroId: HERO, index: 1 });
-  expect(down.record.generation?.pipelineVersion).toBe(1);
+  expect(down.record.generation?.pipelineVersion).toBe(BOARD_PIPELINE_VERSION);
   expect(down.record.levels[0]).toEqual(levels[0]);
   expect(down.record.levels[2].mapId).toBeUndefined();
   expect(down.record.levels[2].recipeVersion).toBe(

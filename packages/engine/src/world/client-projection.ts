@@ -70,7 +70,14 @@ export function cosmeticSeedFor(serverSeed: string): string {
 function projectDescriptorForClient(descriptor: unknown): unknown {
   if (!descriptor || typeof descriptor !== 'object' || !('seed' in descriptor)) return descriptor;
   const { seed } = descriptor;
-  return typeof seed === 'string' ? { ...descriptor, seed: cosmeticSeedFor(seed) } : descriptor;
+  const projected =
+    typeof seed === 'string' ? { ...descriptor, seed: cosmeticSeedFor(seed) } : descriptor;
+  const params = 'params' in projected ? projected.params : null;
+  if (!params || typeof params !== 'object' || !('delveRoster' in params)) return projected;
+  return {
+    ...projected,
+    params: Object.fromEntries(Object.entries(params).filter(([key]) => key !== 'delveRoster')),
+  };
 }
 
 export function projectWorldForClient(world: SerializedWorld): SerializedWorld {

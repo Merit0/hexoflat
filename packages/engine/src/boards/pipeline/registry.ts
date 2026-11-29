@@ -16,8 +16,8 @@ import { formBlobs } from './pieces/blobs';
 import { objectsRules } from './pieces/rules';
 import { gatesDescent } from './pieces/descent';
 import { gatesEntry } from './pieces/entry';
-import { objectsSquads } from './pieces/squads';
-import { objectsDelveTreasure } from './pieces/delve-treasure';
+import { objectsSquads, objectsSquadsV2 } from './pieces/squads';
+import { objectsDelveTreasure, objectsDelveTreasureV2 } from './pieces/delve-treasure';
 import {
   checkTacticalBudget,
   formHexagon,
@@ -78,7 +78,16 @@ export const BOARD_PIPELINE_V1_STAGES: Readonly<Record<StageName, PieceRegistry<
     checks: Object.freeze({ ...CHECKS }),
   });
 
-export const STAGE_REGISTRIES = BOARD_PIPELINE_V1_STAGES;
+export const BOARD_PIPELINE_V2_STAGES: typeof BOARD_PIPELINE_V1_STAGES = Object.freeze({
+  ...BOARD_PIPELINE_V1_STAGES,
+  objects: Object.freeze({
+    ...BOARD_PIPELINE_V1_STAGES.objects,
+    squads: objectsSquadsV2,
+    'delve-treasure': objectsDelveTreasureV2,
+  }),
+});
+
+export const STAGE_REGISTRIES = BOARD_PIPELINE_V2_STAGES;
 
 export interface RegisteredPiece {
   stage: StageName;

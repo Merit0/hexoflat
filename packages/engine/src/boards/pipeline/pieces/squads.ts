@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { objectKeysWithTag } from '../../../content/content-accessors';
+import { delveRosterSchema, squadSpotSchema } from '../../../content/boards/squad-placement-schema';
 import { isSquadKey } from '../../../content/squad-keys';
 import { squadKeyVisionRange, squadSees } from '../../../squads/squad-vision';
 import type { IHexCoordinates } from '../../../map/interfaces/hex-tile-config-interface';
@@ -13,8 +14,7 @@ import { CHEST_MIN_OPEN_NEIGHBOURS } from '../../../chests/chest-room';
 import type { THexobjectKey } from '../../../registry/hexobjects-registry';
 import type { SeededRandom } from '../../../utils/random-seeded';
 
-export const SQUAD_SPOTS = ['treasure', 'chokepoint', 'dead-end', 'deep'] as const;
-type Spot = (typeof SQUAD_SPOTS)[number];
+type Spot = z.infer<typeof squadSpotSchema>;
 
 const squadSchema = z.union([
   z.string().refine(isSquadKey, { message: 'unknown squad' }),
@@ -28,7 +28,7 @@ const SquadsParams = z.object({
     .array(
       z.object({
         squad: squadSchema,
-        spot: z.enum(SQUAD_SPOTS),
+        spot: squadSpotSchema,
         region: z.string().min(1).optional(),
         minSteps: z.number().int().min(1).default(3),
         guards: z.string().min(1).optional(),
@@ -160,5 +160,17 @@ export const objectsSquads: Piece<Params> = {
         note: squad,
       });
     }
+  },
+};
+
+export const objectsSquadsV2: Piece<Params> = {
+  ...objectsSquads,
+  run(draft, params, ctx) {
+    if (ctx.params.delveRoster === undefined) return objectsSquads.run(draft, params, ctx);
+    const { spacing, place } = delveRosterSchema.parse(ctx.params.delveRoster);
+    const boss = params.place.filter(
+      ({ squad }) => typeof squad !== 'string' && squad.param === 'boss',
+    );
+    objectsSquads.run(draft, { ...params, spacing, place: [...boss, ...place] }, ctx);
   },
 };

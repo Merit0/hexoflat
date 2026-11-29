@@ -104,7 +104,9 @@ DelveProfile {
   id, version, dimension,            // NOWHERE заборонено
   kind: 'dungeon',                   // згодом 'grove' | 'sanctum'
   tier, caveLevels: [min, max],      // печер без боса між загадкою і босом
-  caveRecipe: 'cave', squads: [...], boss: { squad },
+  entryRecipe, caveRecipe, bossRecipe,
+  squadSpacing, squads: [{ squad, spot, minSteps, bossSpot?, guardsChest? }],
+  boss: { squad },
   entryQuests: ['seeker-1', ...],    // id наявних seeker-квестів
   transitionQuestChance,             // пізніше
   chestChance, guardedChestChance,   // D7
@@ -123,6 +125,9 @@ DelveProfile {
 | tier 3 | 160 | 100–180 | [2, 3] |
 
 Складність tier росте від кількості рівнів, загонів, охорони й замків, а не від довжини печери.
+
+Конвеєр v2 бере звичайні загони з профілю. `bossSpot` задає іншу позицію для загону на рівні боса. Максимум один загін може мати `guardsChest`. Якщо його нема, скриня з'являється без охорони й не замикає спуск.
+Для симуляції конкретного входу передай `entrance { surface, hex, campRoute { surfaceAccess, outsideWill } }`. `surfaceAccess` позначає гекс переходу на шляху до табору. `outsideWill` покриває шлях туди й назад за межами локального маршруту на цій поверхні.
 
 ### 3.2 Стан входу
 
@@ -201,7 +206,7 @@ DelveRecord {
 | ID | Контракт | Тест | Фаза |
 | --- | --- | --- | --- |
 | REQ-DELVE-001 | Профіль за Zod; `NOWHERE`, чужий моб без `allowForeign` і несумісний рецепт рівня → помилка | engine | ✅ D1, A1 |
-| REQ-DELVE-002 | `tier` профілю доходить до `runBoardPipeline` | engine | ✅ D1 |
+| REQ-DELVE-002 | `tier`, рецепти й загони профілю доходять до `runBoardPipeline` | engine | ✅ D1, A3 |
 | REQ-DELVE-003 | Два входи → два незалежні стани | engine + API | ✅ D2 |
 | REQ-DELVE-004 | Кожен рядок §3.3 має тест | engine | ✅ D2–D8 |
 | REQ-DELVE-005 | `CLOSED` відмовляє до `closedUntilDay`; потім `FREE` і новий сід | engine | ✅ D2 |

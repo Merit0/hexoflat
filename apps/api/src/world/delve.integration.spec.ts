@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
+import { BOARD_PIPELINE_VERSION } from '@hexoflat/engine/boards/pipeline/run-board-pipeline';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { LOCATION_KEYS } from '@hexoflat/engine/registry/location-key';
@@ -628,6 +629,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       const record = (await storedProgress(player)).delves!.records[SOUTH];
       expect(answers).not.toContain(record.seed);
       expect(answers).not.toContain(held.worldSeed);
+      expect(answers).not.toContain('"delveRoster"');
       expect(record.levels.slice(2).every(({ mapId }) => mapId === undefined)).toBe(true);
       expect(record.generation?.boards.boss.recipe.version).toBe(
         record.levels.at(-1)?.recipeVersion,
@@ -687,7 +689,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
     ]);
     expect(answers).not.toContain(state.delves!.records[NORTH].seed);
     expect(answers).not.toContain(held.worldSeed);
-    expect(state.delves!.records[NORTH].generation?.pipelineVersion).toBe(1);
+    expect(state.delves!.records[NORTH].generation?.pipelineVersion).toBe(BOARD_PIPELINE_VERSION);
     expect(answers).not.toContain('"generation"');
     expect(answers).not.toContain('"pipelineVersion"');
     expect(answers).toContain('"recommendedCapacity":110');

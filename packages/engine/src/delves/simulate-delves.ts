@@ -5,7 +5,6 @@ import {
   type PipelineBoard,
 } from '../boards/pipeline/run-board-pipeline';
 import { delveProfileOf, type DelveProfile } from '../content/delves';
-import { EHexActionType } from '../enums/hex-action-type';
 import { KNOWLEDGE_RULES } from '../knowledge/math';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { placedSquads } from '../squads/squad-state';
@@ -17,16 +16,15 @@ import {
   type DelveLevelKind,
 } from './delve-levels';
 import { delveEntranceId, delveSeed } from './delve-record';
-import { measureDelveRetreats } from './delve-retreat-budget';
 import {
-  budgetObject,
-  measureDelveLegs,
-  nominalActionWill,
-  type DelveLegCost,
-} from './delve-will-budget';
+  measureDelveRetreat,
+  measureDelveRetreats,
+  type DelveSimulationEntrance,
+} from './delve-retreat-budget';
+import { budgetObject, measureDelveLegs, type DelveLegCost } from './delve-will-budget';
 import { measureDelveEntry } from './measure-delve-entry';
 
-const { CAVE_ENTRANCE, CHEST, DELVE_DESCENT } = HEXOBJECT_KEYS;
+const { CHEST, DELVE_DESCENT } = HEXOBJECT_KEYS;
 const NOVICE_TARGET = 0.8;
 
 export interface Distribution {
@@ -94,7 +92,11 @@ function collectLevel(
   };
 }
 
-function simulateOne(profile: DelveProfile, seed: string, retreatWill: number) {
+function simulateOne(
+  profile: DelveProfile,
+  seed: string,
+  { will: retreatWill, entryWill }: ReturnType<typeof measureDelveRetreat>,
+) {
   const build = (kind: DelveLevelKind, index: number) => {
     const { recipe, params } = delveLevelBoard(profile, kind);
     return runBoardPipeline(recipe, { seed: delveLevelSeed(seed, index), params });
@@ -114,10 +116,7 @@ function simulateOne(profile: DelveProfile, seed: string, retreatWill: number) {
       collectLevel(board, kind, measureDelveLegs(board.map, boss ?? DELVE_DESCENT, boss)),
     );
   }
-  const totalWill = levels.reduce(
-    (will, level) => will + level.will,
-    nominalActionWill(CAVE_ENTRANCE, EHexActionType.ENTER),
-  );
+  const totalWill = levels.reduce((will, level) => will + level.will, entryWill);
   return { levels, totalWill, noviceCompletes, noviceWill };
 }
 
@@ -152,22 +151,28 @@ function levelCounts(samples: ReturnType<typeof simulateOne>[]) {
 }
 
 export function simulateDelves(
-  profileId: string,
-  { seeds = 500, seed = 'delve-calibration' } = {},
+  input: string | DelveProfile,
+  {
+    seeds = 500,
+    seed = 'delve-calibration',
+    entrance,
+  }: { seeds?: number; seed?: string; entrance?: DelveSimulationEntrance } = {},
 ) {
   if (!Number.isSafeInteger(seeds) || seeds < 1) throw new Error('Expected a positive seed count');
-  const profile = delveProfileOf(profileId);
-  const entrances = measureDelveRetreats().filter((entrance) => entrance.profileId === profileId);
-  if (!entrances.length) throw new Error(`No drawn Silesia entrance for ${profileId}`);
+  const profile = typeof input === 'string' ? delveProfileOf(input) : input;
+  const profileId = profile.id;
+  const entrances = entrance ? [measureDelveRetreat(entrance)] : measureDelveRetreats(profileId);
+  if (!entrances.length || entrances.some((spot) => spot.profileId !== profileId))
+    throw new Error(`No matching drawn entrance for ${profileId}`);
   const samples = Array.from({ length: seeds }, (_, index) => {
     const entrance = entrances[index % entrances.length];
     const opened = delveSeed(
       seed,
       'simulator',
-      delveEntranceId('silesia', entrance.hex),
+      delveEntranceId(entrance.locationKey, entrance.hex),
       index + 1,
     );
-    return simulateOne(profile, opened, entrance.will);
+    return simulateOne(profile, opened, entrance);
   });
   const levels = samples.flatMap((sample) => sample.levels);
   const totalWill = distribution(samples.map((sample) => sample.totalWill))!;
