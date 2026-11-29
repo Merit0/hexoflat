@@ -3,6 +3,7 @@ import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import { delveProfileOf } from '../content/delves';
 import { carriedDelveKey, grantDelveKey } from '../delves/delve-keys';
 import { delveLevelBoard } from '../delves/delve-levels';
+import { nominalActionWill } from '../delves/delve-will-budget';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
@@ -100,6 +101,10 @@ describe('delve chest and descent', () => {
     if (!opened.ok) throw new Error(opened.code);
     expect(types(opened)).toContain('CONTAINER_OPENED');
     expect(carriedDelveKey(opened.inventory, run.world.mapId)?.key).toBe(DELVE_KEY);
+    expect(opened.world.heroCoordinates).toEqual(at);
+    expect(opened.progress.knowledge.current).toBe(
+      won.progress.knowledge.current - nominalActionWill(CHEST, EHexActionType.OPEN),
+    );
     expect(
       opened.world.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === CHEST_OPEN)
         ?.coordinates,

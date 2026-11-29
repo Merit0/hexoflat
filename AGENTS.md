@@ -107,6 +107,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- A4 (delve audit): exact nominal Will on shortest routes, including guarded chest detours
 - A3 (delve audit): profile-defined recipes and squads, explicit simulator entrance context
 - A2 (delve audit): pinned generation for open delves and legacy save compatibility
 - A1 (delve audit): shared recipe validation and checks for each delve level role

@@ -94,45 +94,66 @@ function route(steps: number, squads: readonly SquadObject[]): Route {
   };
 }
 
-function shorter(a: Route, b: Route): boolean {
-  return a.steps < b.steps || (a.steps === b.steps && a.fightWill < b.fightWill);
+interface RouteOptions {
+  opened?: HexTileModel;
+  required?: readonly SquadObject[];
+  ignoreStartWatch?: boolean;
+}
+
+function sameSquads(a: Route, b: Route): boolean {
+  return a.squads.length === b.squads.length && a.squads.every((squad) => b.squads.includes(squad));
+}
+
+function cheapestFight(paths: readonly Route[]): Route | null {
+  return paths.reduce<Route | null>(
+    (best, path) => (!best || path.fightWill < best.fightWill ? path : best),
+    null,
+  );
+}
+
+function shortestRoutes(
+  board: BudgetBoard,
+  start: HexTileModel,
+  targets: readonly HexTileModel[],
+  options: RouteOptions = {},
+): Route[] {
+  const goals = new Set(targets);
+  const atStart = options.ignoreStartWatch ? [] : (board.watches.get(start) ?? []);
+  const origin = route(0, [...new Set([...(options.required ?? []), ...atStart])]);
+  const queue = [{ tile: start, path: origin }];
+  const seen = new Map([[start, [origin]]]);
+  const reached: Route[] = [];
+  for (const { tile, path } of queue) {
+    if (reached.length && path.steps > reached[0].steps) break;
+    if (goals.has(tile)) {
+      if (!reached.some((other) => sameSquads(other, path))) reached.push(path);
+      continue;
+    }
+    if (reached.length) continue;
+    for (const next of board.adjacent.get(tile) ?? []) {
+      if (!board.walkable.has(next) && next !== options.opened) continue;
+      const previous = seen.get(next);
+      const steps = path.steps + 1;
+      if (previous && previous[0].steps < steps) continue;
+      const watches = board.watches.get(next) ?? [];
+      const squads = watches.length ? [...new Set([...path.squads, ...watches])] : path.squads;
+      const candidate = squads === path.squads ? { ...path, steps } : route(steps, squads);
+      if (previous?.some((other) => sameSquads(other, candidate))) continue;
+      if (previous) previous.push(candidate);
+      else seen.set(next, [candidate]);
+      queue.push({ tile: next, path: candidate });
+    }
+  }
+  return reached;
 }
 
 export function shortestBudgetRoute(
   board: BudgetBoard,
   start: HexTileModel,
   targets: readonly HexTileModel[],
-  options: { opened?: HexTileModel; required?: readonly SquadObject[] } = {},
+  options: RouteOptions = {},
 ): Route | null {
-  const goals = new Set(targets);
-  const origin = route(0, [
-    ...new Set([...(options.required ?? []), ...(board.watches.get(start) ?? [])]),
-  ]);
-  const queue = [{ tile: start, path: origin }];
-  const best = new Map([[start, origin]]);
-  let reached: Route | null = null;
-  for (const { tile, path } of queue) {
-    if (reached && path.steps > reached.steps) break;
-    if (best.get(tile) !== path) continue;
-    if (goals.has(tile)) {
-      if (!reached || shorter(path, reached)) reached = path;
-      continue;
-    }
-    if (reached) continue;
-    for (const next of board.adjacent.get(tile) ?? []) {
-      if (!board.walkable.has(next) && next !== options.opened) continue;
-      const previous = best.get(next);
-      if (previous && previous.steps < path.steps + 1) continue;
-      const watches = board.watches.get(next) ?? [];
-      const squads = watches.length ? [...new Set([...path.squads, ...watches])] : path.squads;
-      const candidate =
-        squads === path.squads ? { ...path, steps: path.steps + 1 } : route(path.steps + 1, squads);
-      if (previous && !shorter(candidate, previous)) continue;
-      best.set(next, candidate);
-      queue.push({ tile: next, path: candidate });
-    }
-  }
-  return reached;
+  return cheapestFight(shortestRoutes(board, start, targets, options));
 }
 
 export interface DelveLegCost {
@@ -160,6 +181,26 @@ function lockedChest(map: HexMapModel, target: HexTileModel): HexTileModel | und
   return undefined;
 }
 
+function guardedChestRoute(
+  board: BudgetBoard,
+  chest: HexTileModel,
+  ends: readonly HexTileModel[],
+): (arrival: HexTileModel) => Route | null {
+  const guards = board.squads.filter(({ creature }) => creature.guards === chest.hexobject?.id);
+  const stands = board.adjacent.get(chest) ?? [];
+  const afterOpen = shortestRoutes(board, chest, ends, { ignoreStartWatch: true });
+  return (arrival) => {
+    const approaches = shortestRoutes(board, arrival, stands, { required: guards });
+    return cheapestFight(
+      approaches.flatMap((first) =>
+        afterOpen.map((last) =>
+          route(first.steps + last.steps, [...new Set([...first.squads, ...last.squads])]),
+        ),
+      ),
+    );
+  };
+}
+
 export function measureDelveLegs(
   map: HexMapModel,
   targetKey: THexobjectKey,
@@ -172,19 +213,16 @@ export function measureDelveLegs(
   const required = board.squads.filter(({ hexobjectKey }) => hexobjectKey === bossKey);
   const chest = lockedChest(map, target);
   const enter = nominalActionWill(targetKey, EHexActionType.ENTER);
-  if (!chest) {
-    return arrivals.flatMap((arrival) => {
-      const path = shortestBudgetRoute(board, arrival, ends, { required });
-      return path ? [legCost(path, enter)] : [];
-    });
-  }
-  const guards = board.squads.filter(({ creature }) => creature.guards === chest.hexobject?.id);
-  const besideChest = board.adjacent.get(chest) ?? [];
-  const open = nominalActionWill(CHEST, EHexActionType.OPEN);
-  return arrivals.flatMap((arrival) => {
-    const first = shortestBudgetRoute(board, arrival, besideChest, { required: guards });
-    if (!first) return [];
-    const last = shortestBudgetRoute(board, chest, ends, { required: first.squads });
-    return last ? [legCost({ ...last, steps: first.steps + last.steps }, open + enter)] : [];
+  const open = chest ? nominalActionWill(CHEST, EHexActionType.OPEN) : 0;
+  const findPath = chest
+    ? guardedChestRoute(board, chest, ends)
+    : (arrival: HexTileModel) => shortestBudgetRoute(board, arrival, ends, { required });
+  return arrivals.map((arrival) => {
+    const path = findPath(arrival);
+    if (!path)
+      throw new Error(
+        `No delve budget route from ${coordinateKey(arrival.coordinates)} to ${targetKey}`,
+      );
+    return legCost(path, open + enter);
   });
 }
