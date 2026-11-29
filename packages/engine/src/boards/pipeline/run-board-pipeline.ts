@@ -17,10 +17,11 @@ import { VOID_CELL } from '../resolved-cell';
 import { prepareBoardRecipe, type PreparedBoardRecipe } from './prepare-board-recipe';
 import { BOARD_PIPELINE_V1_STAGES, BOARD_PIPELINE_V2_STAGES } from './registry';
 import { BoardTrace } from './trace';
+import type { BoardAttempt, BoardGeneration } from './generation-diagnostics';
 import type { BoardDraft, BoardRegion, CheckResult, RegionLink } from './types';
 
 export const MAX_ATTEMPTS = 12;
-export const BOARD_PIPELINE_VERSION = 2;
+export const BOARD_PIPELINE_VERSION = 3;
 
 export interface RunBoardPipelineInput {
   seed: string;
@@ -31,13 +32,27 @@ export interface RunBoardPipelineInput {
 export interface PipelineBoard {
   map: HexMapModel;
   descriptor: BoardDescriptor;
+  generation: Omit<BoardGeneration, 'hash'>;
   trace: BoardTrace;
   regions: BoardRegion[];
   links: RegionLink[];
   measures: BoardMeasurements | null;
 }
 
-type AttemptResult = { ok: true; draft: BoardDraft } | { ok: false; reason: string };
+type RejectedCheck = Extract<CheckResult, { ok: false }> & { check: string };
+type AttemptResult = { ok: true; draft: BoardDraft } | RejectedCheck;
+
+export class BoardPipelineError extends Error {
+  constructor(
+    recipeId: string,
+    readonly attempts: readonly BoardAttempt[],
+  ) {
+    const last = attempts.at(-1);
+    const reason = last?.outcome === 'rejected' ? last.reason : '';
+    super(`recipe "${recipeId}": every attempt failed (${reason})`);
+    this.name = 'BoardPipelineError';
+  }
+}
 
 export function pieceStreamLabel(stage: StageName, kind: string, occurrence: number): string {
   const base = `${stage}:${kind}`;
@@ -51,20 +66,27 @@ function runStage(
   attemptSeedValue: string,
   sourceSeed: string,
   params: Record<string, unknown>,
-): CheckResult {
+): { ok: true } | RejectedCheck {
   const seenKinds = new Map<string, number>();
-  for (const { kind, piece, params: parsed } of stages[stage]) {
+  for (const { kind, streamId, piece, params: parsed } of stages[stage]) {
     const occurrence = (seenKinds.get(kind) ?? 0) + 1;
-    seenKinds.set(kind, occurrence);
-    const rng = deriveStream(attemptSeedValue, pieceStreamLabel(stage, kind, occurrence));
+    if (streamId === undefined) seenKinds.set(kind, occurrence);
+    const label =
+      streamId === undefined
+        ? pieceStreamLabel(stage, kind, occurrence)
+        : `${stage}:${kind}@${streamId}`;
+    const rng = deriveStream(attemptSeedValue, label);
     const result = piece.run(draft, parsed, {
       recipe,
-      seed: attemptSeedValue,
+      seed: streamId === undefined ? attemptSeedValue : rng.state.seed,
       sourceSeed,
       params,
       rng,
     });
-    if (stage === 'checks' && !(result as CheckResult).ok) return result as CheckResult;
+    if (stage === 'checks') {
+      const checked = result as CheckResult;
+      if (!checked.ok) return { ...checked, check: kind };
+    }
   }
   return { ok: true };
 }
@@ -114,8 +136,9 @@ function finalize(
   recipe: BoardRecipe,
   draft: BoardDraft,
   seed: string,
-  attempt: number,
   params: Record<string, unknown>,
+  pipelineVersion: number,
+  attempts: BoardAttempt[],
 ): PipelineBoard {
   const map = assembleHexMapModel({
     boardColumns: recipe.frame.columns,
@@ -132,7 +155,14 @@ function finalize(
   }
   return {
     map,
-    descriptor: describeBoard(recipe, draft, seed, attempt, params),
+    descriptor: describeBoard(recipe, draft, seed, attempts.length - 1, params),
+    generation: {
+      recipeId: recipe.id,
+      recipeVersion: recipe.version,
+      pipelineVersion,
+      tracedCells: draft.trace.cellCount,
+      attempts,
+    },
     trace: draft.trace,
     regions: draft.regions,
     links: draft.links,
@@ -144,31 +174,32 @@ function runWithStages(
   recipeInput: BoardRecipeInput,
   input: RunBoardPipelineInput,
   stages: typeof BOARD_PIPELINE_V1_STAGES,
+  pipelineVersion: number,
 ): PipelineBoard {
-  const prepared = prepareBoardRecipe(recipeInput, stages);
+  const prepared = prepareBoardRecipe(recipeInput, stages, pipelineVersion >= 3);
   const { recipe } = prepared;
   const params = input.params ?? {};
-  const attempts = recipe.kind === 'static' ? 1 : MAX_ATTEMPTS;
-  let lastReason = '';
-
-  for (let attempt = 0; attempt < attempts; attempt += 1) {
-    const result = runAttempt(prepared, attemptSeed(input.seed, attempt), input.seed, params);
-    if (result.ok) return finalize(recipe, result.draft, input.seed, attempt, params);
-    lastReason = result.reason;
+  const regularAttempts = recipe.kind === 'static' ? 1 : MAX_ATTEMPTS;
+  const attempts: BoardAttempt[] = [];
+  for (let attempt = 0; attempt <= regularAttempts; attempt += 1) {
+    const fallback = attempt === regularAttempts;
+    const seed = fallback ? recipe.fallbackSeed : attemptSeed(input.seed, attempt);
+    if (seed === undefined) break;
+    const result = runAttempt(prepared, seed, input.seed, params);
+    if (result.ok) {
+      attempts.push({ attempt, fallback, outcome: 'accepted' });
+      return finalize(recipe, result.draft, input.seed, params, pipelineVersion, attempts);
+    }
+    const { check, code, reason } = result;
+    attempts.push({ attempt, fallback, outcome: 'rejected', check, code, reason });
   }
-
-  if (recipe.fallbackSeed !== undefined) {
-    const result = runAttempt(prepared, recipe.fallbackSeed, input.seed, params);
-    if (result.ok) return finalize(recipe, result.draft, input.seed, attempts, params);
-    lastReason = result.reason;
-  }
-
-  throw new Error(`recipe "${recipe.id}": every attempt failed (${lastReason})`);
+  throw new BoardPipelineError(recipe.id, attempts);
 }
 
 const BOARD_PIPELINES = new Map([
   [1, BOARD_PIPELINE_V1_STAGES],
   [2, BOARD_PIPELINE_V2_STAGES],
+  [3, BOARD_PIPELINE_V2_STAGES],
 ]);
 
 export function runBoardPipeline(
@@ -178,5 +209,5 @@ export function runBoardPipeline(
   const version = input.pipelineVersion ?? BOARD_PIPELINE_VERSION;
   const stages = BOARD_PIPELINES.get(version);
   if (!stages) throw new Error(`Unsupported board pipeline version ${version}`);
-  return runWithStages(recipe, input, stages);
+  return runWithStages(recipe, input, stages, version);
 }

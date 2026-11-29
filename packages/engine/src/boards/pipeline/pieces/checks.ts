@@ -26,7 +26,8 @@ export const checkReachable: Piece<z.infer<typeof ReachableParams>, CheckResult>
       if (!entryCoord && cell.hexobject.hexobjectKey === draft.entryObject) entryCoord = coord;
     }
 
-    if (!entryCoord) return { ok: false, reason: 'board has no entry object to start from' };
+    if (!entryCoord)
+      return { ok: false, code: 'NO_ENTRY', reason: 'board has no entry object to start from' };
     return checkGeneratedBoardReachable(draft.cellMap, entryCoord, targets);
   },
 };
@@ -86,22 +87,35 @@ export const checkShape: Piece<z.infer<typeof ShapeParams>, CheckResult> = {
     'Count the rooms and their floor tiles; check the floor is one connected piece, rooms with no passage between them share only a wall, and the board is not a filled rectangle.',
   run(draft, params) {
     if (draft.regions.length < params.minRegions) {
-      return { ok: false, reason: `only ${draft.regions.length} of ${params.minRegions} regions` };
+      return {
+        ok: false,
+        code: 'TOO_FEW_REGIONS',
+        reason: `only ${draft.regions.length} of ${params.minRegions} regions`,
+      };
     }
     const small = draft.regions.find(
       (region) =>
         region.cells.filter((cell) => isFloor(draft, cell)).length < params.minRegionHexes,
     );
     if (small)
-      return { ok: false, reason: `region "${small.id}" is smaller than ${params.minRegionHexes}` };
+      return {
+        ok: false,
+        code: 'REGION_TOO_SMALL',
+        reason: `region "${small.id}" is smaller than ${params.minRegionHexes}`,
+      };
     if (floorComponentCount(draft) !== 1)
-      return { ok: false, reason: 'floor is not one connected area' };
-    if (!isFrameCornerClear(draft)) return { ok: false, reason: 'a frame corner is floor' };
+      return { ok: false, code: 'DISCONNECTED_FLOOR', reason: 'floor is not one connected area' };
+    if (!isFrameCornerClear(draft))
+      return { ok: false, code: 'OCCUPIED_CORNER', reason: 'a frame corner is floor' };
 
     for (const a of draft.regions) {
       for (const b of draft.regions) {
         if (a.id < b.id && !linked(draft, a, b) && touchesFloorOf(draft, a, b)) {
-          return { ok: false, reason: `unlinked regions "${a.id}" and "${b.id}" touch` };
+          return {
+            ok: false,
+            code: 'UNLINKED_REGIONS_TOUCH',
+            reason: `unlinked regions "${a.id}" and "${b.id}" touch`,
+          };
         }
       }
     }
@@ -119,7 +133,11 @@ export const checkRequired: Piece<z.infer<typeof RequiredParams>, CheckResult> =
   run(draft) {
     const missed = draft.trace.shortfalls.find((shortfall) => shortfall.required);
     return missed
-      ? { ok: false, reason: `required rule "${missed.ruleId}" fell short: ${missed.reason}` }
+      ? {
+          ok: false,
+          code: 'REQUIRED_RULE_SHORT',
+          reason: `required rule "${missed.ruleId}" fell short: ${missed.reason}`,
+        }
       : { ok: true };
   },
 };

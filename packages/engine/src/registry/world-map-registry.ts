@@ -6,6 +6,7 @@ import { LOCATION_DIMENSIONS, type LocationKey } from './location-key';
 import type { BoardKind } from './board-kind';
 import type { BoardDescriptor } from '../boards/board-descriptors';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
+import type { BoardGeneration } from '../boards/pipeline/generation-diagnostics';
 import { CAMPING_BOARD } from '../content/boards/static/camping';
 import { SILESIA_BOARD } from '../content/boards/static/silesia';
 import { SILESIA_NORTH_BOARD } from '../content/boards/static/silesia-north';
@@ -25,6 +26,7 @@ export interface CreateBoardContext {
 export interface CreatedBoard {
   map: HexMapModel;
   descriptor: BoardDescriptor;
+  generation?: Omit<BoardGeneration, 'hash'>;
 }
 
 export type MapDefinition = {

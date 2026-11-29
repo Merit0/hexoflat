@@ -15,7 +15,7 @@ export const checkZonesClear: Piece<z.infer<typeof ZonesClearParams>, CheckResul
     'Keep all squad zones clear of the way up, the hexes where heroes can arrive and the way down.',
   run(draft) {
     const up = findEntryCoord(draft);
-    if (!up) return { ok: false, reason: 'board has no way up' };
+    if (!up) return { ok: false, code: 'NO_WAY_UP', reason: 'board has no way up' };
     const protectedHexes = protectedGateHexes(draft, up);
 
     for (const [key, cell] of draft.cellMap.entries()) {
@@ -24,7 +24,11 @@ export const checkZonesClear: Piece<z.infer<typeof ZonesClearParams>, CheckResul
       const range = squadKeyVisionRange(squad);
       const at = parseCoordinateKey(key);
       if (protectedHexes.some((protectedHex) => squadSees(at, range, protectedHex))) {
-        return { ok: false, reason: `${squad} at ${key} watches an arrival or a gate` };
+        return {
+          ok: false,
+          code: 'GATE_WATCHED',
+          reason: `${squad} at ${key} watches an arrival or a gate`,
+        };
       }
     }
     return { ok: true };

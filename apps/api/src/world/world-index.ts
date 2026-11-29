@@ -5,7 +5,7 @@ import {
 import { openDelveLevels, type DelvesState } from '@hexoflat/engine/delves/delve-record';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import { readServerDocument, writeServerDocument } from '../expedition/expedition-store';
-import type { Tx } from '../player/aggregate-store';
+import type { Executor, Tx } from '../player/aggregate-store';
 
 const INDEX_KEY = 'srv-index';
 
@@ -16,8 +16,8 @@ export interface WorldIndex {
 
 type StoredIndex = Partial<Record<LocationKey, string>> & { delves?: Record<string, string[]> };
 
-export async function readWorldIndex(tx: Tx, expeditionId: string): Promise<WorldIndex> {
-  const raw = await readServerDocument(tx, expeditionId, INDEX_KEY);
+export async function readWorldIndex(exec: Executor, expeditionId: string): Promise<WorldIndex> {
+  const raw = await readServerDocument(exec, expeditionId, INDEX_KEY);
   const stored = raw ? (JSON.parse(raw) as StoredIndex) : {};
   const surface = SURFACE_LOCATION_KEYS.flatMap((key) => {
     const mapId = stored[key];

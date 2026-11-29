@@ -50,6 +50,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - A cave entrance in a drawing needs `overrides.delveProfileId` (`construction.delveProfileId`)
 - **Board generator:** each piece and `TERRAIN` entry needs a `tableRule` and a test title with `STAGE:id`
 - The board catalog, generator and dev model save validate recipes against the same stage registry. Delve profiles validate the entry, cave and boss roles with the profile's own generation parameters.
+- Board pipeline v3 accepts stable `streamId` values per stage and piece kind. The server records the original board hash and attempt results with the world. The authenticated dev diagnostics route sends reason codes and excludes seeds, coordinates and raw reasons.
 - Delve profiles choose all three recipes, squad placements and the optional chest guard. The simulator can take a drawn entrance and an explicit camp route for that surface.
 - **[`WORLD-MAP-BOARDS-PLAN.md`](./WORLD-MAP-BOARDS-PLAN.md):** Part 2 of the plan records how the current map/portal/persistence code works; read it before touching map code.
 - **Gate arrival:** normal WORLD gate travel selects a free hex beside the destination map's configured entry object; it never restores the hero's last exploration/quest-marker position. Board-edge crossings keep their arrival-side rule, and Return Scroll portals retain their own linked return coordinates.

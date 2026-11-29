@@ -53,6 +53,7 @@ describe('CHECKS:shape', () => {
   it('CHECKS:shape refuses too few rooms', () => {
     expect(judge(twoRooms(), { ...PARAMS, minRegions: 3 })).toEqual({
       ok: false,
+      code: 'TOO_FEW_REGIONS',
       reason: 'only 2 of 3 regions',
     });
   });
@@ -61,6 +62,7 @@ describe('CHECKS:shape', () => {
     const walled = TWO_ROOMS.map((row, index) => (index === 1 ? '~ # . # . . ~' : row));
     expect(judge(twoRooms(walled))).toEqual({
       ok: false,
+      code: 'REGION_TOO_SMALL',
       reason: 'region "a" is smaller than 4',
     });
   });
@@ -69,19 +71,28 @@ describe('CHECKS:shape', () => {
     const cut = TWO_ROOMS.map((row, index) => (index === 2 ? '~ . . # . . ~' : row));
     expect(judge(twoRooms(cut))).toEqual({
       ok: false,
+      code: 'DISCONNECTED_FLOOR',
       reason: 'floor is not one connected area',
     });
   });
 
   it('CHECKS:shape refuses floor in a frame corner', () => {
     const draft = twoRooms(['. . ~ ~ ~ ~ ~', ...TWO_ROOMS.slice(1)]);
-    expect(judge(draft)).toEqual({ ok: false, reason: 'a frame corner is floor' });
+    expect(judge(draft)).toEqual({
+      ok: false,
+      code: 'OCCUPIED_CORNER',
+      reason: 'a frame corner is floor',
+    });
   });
 
   it('CHECKS:shape refuses unlinked rooms that touch', () => {
     const draft = draftFrom(['~ ~ ~ ~ ~ ~', '~ . . . . ~', '~ . . . . ~']);
     draft.regions.push(room('a', [1, 2]), room('b', [3, 4]));
-    expect(judge(draft)).toEqual({ ok: false, reason: 'unlinked regions "a" and "b" touch' });
+    expect(judge(draft)).toEqual({
+      ok: false,
+      code: 'UNLINKED_REGIONS_TOUCH',
+      reason: 'unlinked regions "a" and "b" touch',
+    });
     draft.links.push({ from: 'b', to: 'a' });
     expect(judge(draft)).toEqual({ ok: true });
   });

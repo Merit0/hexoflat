@@ -122,16 +122,26 @@ describe('CHECKS:tactical-budget', () => {
   });
 
   it.each([
-    ['no saw', ['F F L F', 'F F F F', 'F B F F'], 'hazards 0'],
-    ['three saws', ['S S L S', 'F F F F', 'F B F F'], 'hazards 3'],
-    ['no ledge', ['F S F F', 'F F F F', 'F B F F'], 'ledges 0'],
-    ['no cover', ['F S L F', 'F F F F', 'F F F F'], 'cover 0'],
-    ['a saw with nothing beside it', ['S F F L', 'F F F F', 'F B F F'], 'no push combo'],
-    ['a field cut in two', ['F S L F', 'B B B B', 'F F F F'], 'field is split'],
-  ])('CHECKS:tactical-budget refuses %s', (_name, rows, reason) => {
+    ['no saw', ['F F L F', 'F F F F', 'F B F F'], 'HAZARDS_OUT_OF_RANGE', 'hazards 0'],
+    ['three saws', ['S S L S', 'F F F F', 'F B F F'], 'HAZARDS_OUT_OF_RANGE', 'hazards 3'],
+    ['no ledge', ['F S F F', 'F F F F', 'F B F F'], 'TOO_FEW_LEDGES', 'ledges 0'],
+    ['no cover', ['F S L F', 'F F F F', 'F F F F'], 'COVER_OUT_OF_RANGE', 'cover 0'],
+    [
+      'a saw with nothing beside it',
+      ['S F F L', 'F F F F', 'F B F F'],
+      'TOO_FEW_PUSH_COMBOS',
+      'no push combo',
+    ],
+    [
+      'a field cut in two',
+      ['F S L F', 'B B B B', 'F F F F'],
+      'DISCONNECTED_FLOOR',
+      'field is split',
+    ],
+  ])('CHECKS:tactical-budget refuses %s', (_name, rows, code, reason) => {
     const params =
       reason === 'field is split' ? { ...BUDGET, cover: [1, 4] as [number, number] } : BUDGET;
-    expect(judge(rows, params)).toEqual({ ok: false, reason });
+    expect(judge(rows, params)).toEqual({ ok: false, code, reason });
   });
 
   it('CHECKS:tactical-budget counts only cells of the field, not the border wall', () => {
@@ -140,6 +150,7 @@ describe('CHECKS:tactical-budget', () => {
     });
     expect(judge(['F S L F', 'F F F F', 'F F F F', '# # # #'])).toEqual({
       ok: false,
+      code: 'COVER_OUT_OF_RANGE',
       reason: 'cover 0',
     });
   });

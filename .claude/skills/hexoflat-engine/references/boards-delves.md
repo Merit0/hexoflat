@@ -13,6 +13,12 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 - `prepareBoardRecipe` validates recipe fields and resolves each stage's own registered pieces with their parameter schemas. The catalog, dev model save and pipeline use it. The pipeline prepares the pieces once before attempting to build.
 - `delveRecipeProblems` checks the configured gate, onward object, visibility and required checks for each role. It builds a deterministic sample for the profile and checks reachable objects, the entry quest and the boss in the deep room. The dev save validates the proposed replacement against the roles that use its id before returning a file to write.
 
+## Board generation diagnostics (A6a)
+
+- Pipeline v3 accepts a unique `streamId` per stage and piece kind. A named piece derives `stage:kind@streamId` and uses that stream seed for nested RNG. Unnamed pieces retain historical labels and occurrence ordering among unnamed pieces. The pinned v1 and v2 dispatch stays available.
+- The pipeline records each check rejection and the accepted attempt, including a fallback. `BoardPipelineError.attempts` carries the rejection history when nothing built. The stored world records this summary and hashes the assembled map before world initialization. Legacy worlds without a stored trace load as before.
+- The authenticated dev route `GET /player/dev/board-diagnostics/:mapId` reads a stored, indexed world in the caller's active expedition. It requires `HEXOFLAT_DEV_BOARD_DIAGNOSTICS=1` outside production. It returns the generated hash, attempt outcomes and safe rejection codes. The normal world projection omits the stored diagnostics.
+
 ## Delve records (D2a–D2b, 2026-11-25)
 
 - One `DelveRecord` per entrance in the optional `progress.delves { opened, records }` (no schema version bump; `projectProgress` strips it, because the record holds the seed). FREE is the absence of a record; `opened` counts the openings and stays. `delveEntranceId` = `<location>.<column>-<row>`. Transitions are pure functions in `delves/delve-record.ts`; the sentences for the table are `DELVE_TABLE_RULES`.

@@ -16,6 +16,11 @@ import { locationDropContext } from '../registry/location-drop-context';
 import { upcastDimensionVocabulary } from '../dimensions/upcast-vocabulary';
 import { dropContextSchema, type DropContext } from '../tokens/drop-context';
 import type { BoardDescriptor } from '../boards/board-descriptors';
+import {
+  boardGenerationSchema,
+  type BoardGeneration,
+} from '../boards/pipeline/generation-diagnostics';
+import { sha256Hex } from '../utils/hash/sha256';
 import { deriveStream } from '../utils/random-seeded';
 import { applyCommand } from '../commands/apply-command';
 import { engagementSchema, type Engagement } from '../squads/engagement';
@@ -33,6 +38,7 @@ export interface ServerWorld {
   mapId: string;
   map: HexMapModel;
   descriptor: BoardDescriptor | null;
+  boardGeneration?: BoardGeneration;
   dropContext?: DropContext;
   heroCoordinates: IHexCoordinates | null;
   worldSeed: string;
@@ -49,6 +55,7 @@ export const serializedWorldSchema = z.object({
   mapId: z.string().min(1),
   map: z.custom<ISerializedHexMap>((value) => typeof value === 'object' && value !== null),
   descriptor: z.unknown().nullable(),
+  boardGeneration: boardGenerationSchema.optional().catch(undefined),
   dropContext: dropContextSchema.optional(),
   heroCoordinates: z
     .object({ columnIndex: z.number().int(), rowIndex: z.number().int() })
@@ -68,6 +75,7 @@ export function serializeWorld(world: ServerWorld): SerializedWorld {
     mapId: world.mapId,
     map: world.map.toJSON(),
     descriptor: world.descriptor,
+    ...(world.boardGeneration ? { boardGeneration: world.boardGeneration } : {}),
     dropContext: worldDropContext(world),
     heroCoordinates: world.heroCoordinates,
     worldSeed: world.worldSeed,
@@ -150,6 +158,7 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
     mapId: parsed.mapId,
     map,
     descriptor: parsed.descriptor as BoardDescriptor | null,
+    ...(parsed.boardGeneration ? { boardGeneration: parsed.boardGeneration } : {}),
     dropContext,
     heroCoordinates: parsed.heroCoordinates,
     worldSeed: parsed.worldSeed,
@@ -188,7 +197,11 @@ export function buildServerWorld(
   created: CreatedBoard,
 ): ServerWorld {
   const { locationKey, mapId, worldSeed, recipe, heroId } = input;
-  const { map } = created;
+  const { map, generation } = created;
+  const boardGeneration = generation && {
+    ...generation,
+    hash: sha256Hex(JSON.stringify(map.toJSON())),
+  };
   initFog(map);
 
   const { ctx } = createRecordingPorts();
@@ -220,6 +233,7 @@ export function buildServerWorld(
     mapId,
     map,
     descriptor: created.descriptor,
+    ...(boardGeneration ? { boardGeneration } : {}),
     dropContext: locationDropContext(locationKey, created.descriptor),
     heroCoordinates: entry,
     worldSeed,

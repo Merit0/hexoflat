@@ -81,11 +81,13 @@ function projectDescriptorForClient(descriptor: unknown): unknown {
 }
 
 export function projectWorldForClient(world: SerializedWorld): SerializedWorld {
-  return {
+  const projected = {
     ...world,
     worldSeed: cosmeticSeedFor(world.worldSeed),
     descriptor: projectDescriptorForClient(world.descriptor),
     map: { ...world.map, tiles: world.map.tiles.map(projectTileForClient) },
     battle: null,
   };
+  delete projected.boardGeneration;
+  return projected;
 }
