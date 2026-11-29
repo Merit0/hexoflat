@@ -9,6 +9,7 @@ export const SILESIA_NORTH_BOARD = {
     A: { hexobjectKey: 'tree', overrides: { regrowMs: 25000 } },
     K: { hexobjectKey: 'mountain' },
     R: { hexobjectKey: 'rock' },
+    V: { hexobjectKey: 'cave-entrance', overrides: { delveProfileId: 'silesia-cave-west' } },
   },
   // 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17
   rows: [
@@ -23,7 +24,7 @@ export const SILESIA_NORTH_BOARD = {
     '^ . . . . . . . . . . . . . . . K ^', // r08
     ' ^ . . . . . . . . . . . . . . . K ^', // r09
     '^ K . . . . . . . . . . . . . K K ^', // r10
-    ' ^ K . . . . . . . . . . R . . K K ^', // r11
+    ' ^ K . . . . . . . . . . R V R K K ^', // r11
     '^ K K . . . . . . . . . . . K K K ^', // r12
     ' ^ K K K . . . . . . . . . K K K K ^', // r13
     '^ K K K K . . . . . . . K K K K K ^', // r14
