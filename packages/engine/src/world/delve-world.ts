@@ -17,11 +17,16 @@ import { buildServerWorld, type ServerWorld } from './server-world';
 import { installDelveEntryQuest } from './delve-entry-quest';
 
 export function createDelveWorld(record: DelveRecord, heroId: string): ServerWorld {
-  const profile = delveProfileOf(record.profileId);
   const level = currentLevelOf(record);
-  const { recipe, params } = delveLevelBoard(profile, level.kind);
+  const { generation } = record;
+  const { recipe, params } =
+    generation?.boards[level.kind] ?? delveLevelBoard(delveProfileOf(record.profileId), level.kind);
   const worldSeed = delveLevelSeed(record.seed, level.index);
-  const created = runBoardPipeline(recipe, { seed: worldSeed, params });
+  const created = runBoardPipeline(recipe, {
+    seed: worldSeed,
+    params,
+    pipelineVersion: generation?.pipelineVersion,
+  });
   const world = buildServerWorld(
     { locationKey: DELVE_LOCATION, mapId: level.mapId, worldSeed, recipe, heroId },
     created,

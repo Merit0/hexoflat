@@ -68,14 +68,17 @@ export const CHECKS: PieceRegistry<CheckResult> = {
   'zones-clear': checkZonesClear,
 };
 
-export const STAGE_REGISTRIES: Record<StageName, PieceRegistry<unknown>> = {
-  form: FORM,
-  relief: RELIEF,
-  bounds: BOUNDS,
-  gates: GATES,
-  objects: OBJECTS,
-  checks: CHECKS,
-};
+export const BOARD_PIPELINE_V1_STAGES: Readonly<Record<StageName, PieceRegistry<unknown>>> =
+  Object.freeze({
+    form: Object.freeze({ ...FORM }),
+    relief: Object.freeze({ ...RELIEF }),
+    bounds: Object.freeze({ ...BOUNDS }),
+    gates: Object.freeze({ ...GATES }),
+    objects: Object.freeze({ ...OBJECTS }),
+    checks: Object.freeze({ ...CHECKS }),
+  });
+
+export const STAGE_REGISTRIES = BOARD_PIPELINE_V1_STAGES;
 
 export interface RegisteredPiece {
   stage: StageName;

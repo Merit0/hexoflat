@@ -629,6 +629,9 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect(answers).not.toContain(record.seed);
       expect(answers).not.toContain(held.worldSeed);
       expect(record.levels.slice(2).every(({ mapId }) => mapId === undefined)).toBe(true);
+      expect(record.generation?.boards.boss.recipe.version).toBe(
+        record.levels.at(-1)?.recipeVersion,
+      );
     });
   });
 
@@ -684,6 +687,9 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
     ]);
     expect(answers).not.toContain(state.delves!.records[NORTH].seed);
     expect(answers).not.toContain(held.worldSeed);
+    expect(state.delves!.records[NORTH].generation?.pipelineVersion).toBe(1);
+    expect(answers).not.toContain('"generation"');
+    expect(answers).not.toContain('"pipelineVersion"');
     expect(answers).toContain('"recommendedCapacity":110');
   });
 });

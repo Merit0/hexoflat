@@ -1,6 +1,7 @@
 import type { DomainEvent } from '../commands/types';
 import { DELVE_LOCATION, delveProfileOf } from '../content/delves';
 import { DELVE_ENTRY_QUESTS, type DelveEntryQuest } from '../content/delves/entry-quest.content';
+import { selectDelveEntryQuest } from '../delves/delve-generation';
 import type { DelveRecord } from '../delves/delve-record';
 import { applyEffectsCommand } from '../effects/apply-effects';
 import type { Effect } from '../effects/registry';
@@ -11,7 +12,6 @@ import { cloneWorldField } from '../quests/cloned-field';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { deriveStream } from '../utils/random-seeded';
-import { pickRandom } from '../utils/random';
 import type { ServerWorld } from './server-world';
 
 const { DELVE_ENTRY_QUEST, DELVE_DESCENT, CAVE_EXIT, HAND } = HEXOBJECT_KEYS;
@@ -21,8 +21,9 @@ export function installDelveEntryQuest(world: ServerWorld, record: DelveRecord):
     return false;
   if (!world.map.tiles.some(({ hiddenObject }) => hiddenObject?.hexobjectKey === DELVE_DESCENT))
     return false;
-  const profile = delveProfileOf(record.profileId);
-  const questId = pickRandom(profile.entryQuests, deriveStream(record.seed, 'entry-quest'));
+  const questId = record.generation
+    ? record.generation.entryQuestId
+    : selectDelveEntryQuest(delveProfileOf(record.profileId), record.seed);
   if (!questId) return false;
   const marker = world.map.tiles.find(
     ({ hexobject }) => hexobject?.hexobjectKey === DELVE_ENTRY_QUEST,

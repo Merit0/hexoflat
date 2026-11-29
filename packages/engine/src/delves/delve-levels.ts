@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { DomainEvent } from '../commands/types';
 import type { BoardRecipeInput } from '../content/boards/recipe-schema';
 import { BOARD_MODELS } from '../content/boards/models';
-import { delveProfileOf, type DelveProfile } from '../content/delves';
+import type { DelveProfile } from '../content/delves';
 import { MAP_TIERS, type TMapTier } from '../tokens/token-keys';
 import { assertNever } from '../utils/assert-never';
 import { sha256Hex } from '../utils/hash/sha256';
@@ -102,7 +102,6 @@ export function delveLevelBoard(
 
 interface LevelOwner {
   entranceId: string;
-  profileId: string;
   levels: DelveLevel[];
 }
 
@@ -114,11 +113,13 @@ export function buildDelveLevel<T extends LevelOwner>(
   const { entranceId } = record;
   const planned = record.levels.find((level) => level.index === index);
   if (!planned) throw new Error(`Delve ${entranceId} has no level ${index}`);
-  const { recipe } = delveLevelBoard(delveProfileOf(record.profileId), planned.kind);
+  const { recipeVersion } = planned;
+  if (recipeVersion === undefined)
+    throw new Error(`Delve ${entranceId} level ${index} has no pinned recipe version`);
   const built: BuiltDelveLevel = {
     ...planned,
     mapId: delveMapId(heroId, entranceId, openCounter, index),
-    recipeVersion: recipe.version,
+    recipeVersion,
   };
   return {
     record: {

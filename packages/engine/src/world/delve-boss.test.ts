@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { measureBoard } from '../boards/measure-board';
+import { delveProfileOf } from '../content/delves';
 import { currentLevelOf, delveStatus } from '../delves/delve-record';
 import { grantDelveKey } from '../delves/delve-keys';
 import { EHexActionType } from '../enums/hex-action-type';
@@ -183,6 +184,19 @@ describe('leaving a delve after boss victory', () => {
     expect(arrived.removed).toEqual(ids);
     expect(exitEvent(arrived.events)).toMatchObject({ reason: 'BOSS' });
   });
+});
+
+it('REQ-DELVE-015 recognizes the boss of a built level after the profile changes', () => {
+  const { run } = bossLevel();
+  const profile = delveProfileOf('silesia-cave-south');
+  const original = profile.boss.squad;
+  try {
+    profile.boss.squad = LONE_SKELETON;
+    const { closed } = win(run);
+    expect(types(closed)).toContain('DELVE_BOSS_DEFEATED');
+  } finally {
+    profile.boss.squad = original;
+  }
 });
 
 describe('a saved legacy boss level', () => {

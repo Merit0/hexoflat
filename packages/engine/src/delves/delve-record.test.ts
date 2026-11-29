@@ -202,6 +202,47 @@ describe('the recipe version', () => {
     expect(other.entered?.record.levels[0].recipeVersion).toBe(version);
     expect(createDelveWorld(other.entered!.record, HERO).descriptor).toMatchObject({ version });
   });
+
+  it('REQ-DELVE-006 builds a pending level using the recipe and parameters from opening', () => {
+    const profile = { ...PROFILE, caveLevels: [1, 1] as [number, number], tier: 2 as const };
+    const model = BOARD_MODELS[profile.caveRecipe];
+    const input = { heroId: HERO, secret: SECRET, profile };
+    const opened = openDelve(emptyDelves(), { ...input, entranceId: NORTH });
+    expect(opened.record.levels[1].mapId).toBeUndefined();
+    expect(opened.record.levels[1].recipeVersion).toBe(model.version);
+    const progress = { ...emptyProgressState(HERO), delves: opened.delves };
+    const saved = upcastAggregate(
+      'progress',
+      AGGREGATES.progress.schemaVersion,
+      JSON.parse(JSON.stringify(progress)),
+      {
+        heroId: HERO,
+      },
+    ).delves!;
+
+    try {
+      const background = '/hex-assets/board-hexes/grass-hex.png';
+      BOARD_MODELS[profile.caveRecipe] = { ...model, version: model.version + 1, background };
+      const old = enterDelveLevel(saved, saved.records[NORTH], { heroId: HERO, index: 1 });
+      const fresh = openDelve(saved, {
+        ...input,
+        entranceId: WEST,
+        profile: { ...profile, tier: 1 },
+      });
+      const next = enterDelveLevel(fresh.delves, fresh.record, { heroId: HERO, index: 1 });
+      for (const [record, recipe, tier] of [
+        [old.record, model, 2],
+        [next.record, BOARD_MODELS[profile.caveRecipe], 1],
+      ] as const) {
+        expect(currentLevelOf(record).recipeVersion).toBe(recipe.version);
+        const world = createDelveWorld(record, HERO);
+        expect(world.descriptor).toMatchObject({ version: recipe.version, params: { tier } });
+        expect(world.map.tiles[0].hexBackgroundImagePath).toBe(recipe.background);
+      }
+    } finally {
+      BOARD_MODELS[profile.caveRecipe] = model;
+    }
+  });
 });
 
 describe('a delve saved before levels (D2)', () => {
@@ -209,12 +250,59 @@ describe('a delve saved before levels (D2)', () => {
     const { delves } = enter(undefined);
     const record = delves.records[NORTH];
     const levels = [{ index: 0, kind: 'cave' as const, mapId: 'old-cave', recipeVersion: 1 }];
-    const old = { ...delves, records: { [NORTH]: { ...record, levels } } };
+    const old = { ...delves, records: { [NORTH]: { ...record, levels, generation: undefined } } };
     expect(delvesStateSchema.parse(old)).toEqual(old);
     const again = enter(old);
     expect(again.entered).toMatchObject({ fresh: false, record: { levels } });
     expect(openDelveLevels(old)).toEqual({ [NORTH]: ['old-cave'] });
   });
+});
+
+it('REQ-DELVE-008 loads an older save and pins only its remaining levels on first build', () => {
+  const profile = { ...PROFILE, caveLevels: [1, 1] as [number, number] };
+  const { record, delves } = openDelve(emptyDelves(), {
+    heroId: HERO,
+    entranceId: NORTH,
+    secret: SECRET,
+    profile,
+  });
+  const levels = [
+    { ...record.levels[0], recipeVersion: 1 },
+    ...record.levels.slice(1).map(({ index, kind }) => ({ index, kind })),
+  ];
+  const legacy = { ...record, levels, generation: undefined };
+  const progress = {
+    ...emptyProgressState(HERO),
+    delves: { ...delves, records: { [NORTH]: legacy } },
+  };
+  const saved = upcastAggregate(
+    'progress',
+    AGGREGATES.progress.schemaVersion,
+    JSON.parse(JSON.stringify(progress)),
+    { heroId: HERO },
+  ).delves!;
+  const reentered = enter(saved).entered!;
+  expect(reentered.fresh).toBe(false);
+  expect(reentered.record).toMatchObject({ levels });
+  expect(reentered.record.generation).toBeUndefined();
+  const down = enterDelveLevel(saved, reentered.record, { heroId: HERO, index: 1 });
+  expect(down.record.generation?.pipelineVersion).toBe(1);
+  expect(down.record.levels[0]).toEqual(levels[0]);
+  expect(down.record.levels[2].mapId).toBeUndefined();
+  expect(down.record.levels[2].recipeVersion).toBe(
+    down.record.generation?.boards.boss.recipe.version,
+  );
+});
+
+it('REQ-DELVE-006 installs the entry quest chosen when the delve opened', () => {
+  const { record } = openDelve(emptyDelves(), {
+    heroId: HERO,
+    entranceId: NORTH,
+    secret: SECRET,
+    profile: { ...PROFILE, entryQuests: ['seeker-2'] },
+  });
+  const world = createDelveWorld(record, HERO);
+  expect(Object.keys(world.questEntrances ?? {})).toEqual(['seeker-2']);
 });
 
 describe('the table rules of a delve', () => {

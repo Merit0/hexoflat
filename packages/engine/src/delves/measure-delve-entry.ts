@@ -6,8 +6,8 @@ import { cloneWorldField, seekerFieldView } from '../quests/cloned-field';
 import { seekerCardOf, seekerCleanWill } from '../quests/seeker-content';
 import { generateTrail } from '../quests/trail';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { pickRandom } from '../utils/random';
 import { deriveStream } from '../utils/random-seeded';
+import { selectDelveEntryQuest } from './delve-generation';
 import {
   arrivalTiles,
   budgetBoard,
@@ -26,9 +26,7 @@ export function measureDelveEntry(
   retreatWill: number,
 ) {
   const { map, descriptor } = built;
-  const card = seekerCardOf(
-    pickRandom(profile.entryQuests, deriveStream(seed, 'entry-quest')) ?? '',
-  );
+  const card = seekerCardOf(selectDelveEntryQuest(profile, seed) ?? '');
   if (!card) throw new Error(`Unknown entry quest for ${profile.id}`);
   const board = budgetBoard(map);
   const marker = budgetObject(map, DELVE_ENTRY_QUEST);

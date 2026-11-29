@@ -107,6 +107,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- A2 (delve audit): pinned generation for open delves and legacy save compatibility
 - A1 (delve audit): shared recipe validation and checks for each delve level role
 - A0 (delve audit): reload test prefers an unwatched step and settles any ambush before reload
 - D9b: Delves tab in the dev board panel, simulator worker and production exclusion

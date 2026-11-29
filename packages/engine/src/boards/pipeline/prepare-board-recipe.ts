@@ -18,11 +18,14 @@ export interface PreparedBoardRecipe {
   stages: Record<StageName, PreparedPiece[]>;
 }
 
-export function prepareBoardRecipe(input: unknown): PreparedBoardRecipe {
+export function prepareBoardRecipe(
+  input: unknown,
+  registries = STAGE_REGISTRIES,
+): PreparedBoardRecipe {
   const recipe = RecipeSchema.parse(input);
   const stages = Object.fromEntries(
     STAGE_NAMES.map((stage) => {
-      const registry = STAGE_REGISTRIES[stage];
+      const registry = registries[stage];
       const pieces = recipe.stages[stage].map((raw, index) => {
         const { kind } = raw;
         if (!Object.hasOwn(registry, kind))

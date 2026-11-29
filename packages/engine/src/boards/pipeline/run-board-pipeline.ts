@@ -15,14 +15,17 @@ import { assembleHexMapModel } from '../hex-map-assembly';
 import { measureBoard, type BoardMeasurements } from '../measure-board';
 import { VOID_CELL } from '../resolved-cell';
 import { prepareBoardRecipe, type PreparedBoardRecipe } from './prepare-board-recipe';
+import { BOARD_PIPELINE_V1_STAGES } from './registry';
 import { BoardTrace } from './trace';
 import type { BoardDraft, BoardRegion, CheckResult, RegionLink } from './types';
 
 export const MAX_ATTEMPTS = 12;
+export const BOARD_PIPELINE_VERSION = 1;
 
 export interface RunBoardPipelineInput {
   seed: string;
   params?: Record<string, unknown>;
+  pipelineVersion?: number;
 }
 
 export interface PipelineBoard {
@@ -137,11 +140,11 @@ function finalize(
   };
 }
 
-export function runBoardPipeline(
+function runBoardPipelineV1(
   recipeInput: BoardRecipeInput,
   input: RunBoardPipelineInput,
 ): PipelineBoard {
-  const prepared = prepareBoardRecipe(recipeInput);
+  const prepared = prepareBoardRecipe(recipeInput, BOARD_PIPELINE_V1_STAGES);
   const { recipe } = prepared;
   const params = input.params ?? {};
   const attempts = recipe.kind === 'static' ? 1 : MAX_ATTEMPTS;
@@ -160,4 +163,16 @@ export function runBoardPipeline(
   }
 
   throw new Error(`recipe "${recipe.id}": every attempt failed (${lastReason})`);
+}
+
+const BOARD_PIPELINES = new Map([[1, runBoardPipelineV1]]);
+
+export function runBoardPipeline(
+  recipe: BoardRecipeInput,
+  input: RunBoardPipelineInput,
+): PipelineBoard {
+  const version = input.pipelineVersion ?? BOARD_PIPELINE_VERSION;
+  const run = BOARD_PIPELINES.get(version);
+  if (!run) throw new Error(`Unsupported board pipeline version ${version}`);
+  return run(recipe, input);
 }

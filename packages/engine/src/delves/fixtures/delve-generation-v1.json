@@ -1,0 +1,297 @@
+[
+  {
+    "recipe": {
+      "id": "delve-entry",
+      "dimension": "underworld",
+      "foreignPlacements": ["stone-wall"],
+      "version": 3,
+      "kind": "generated",
+      "frame": {
+        "columns": 18,
+        "rows": 17
+      },
+      "biome": "CAVE",
+      "background": "/hex-assets/board-hexes/stone-hex.png",
+      "fog": "FOG",
+      "willZone": "paid",
+      "entryObject": "cave-exit",
+      "fallbackSeed": "delve-entry-fallback",
+      "params": {
+        "tier": [1, 4]
+      },
+      "stages": {
+        "form": [
+          {
+            "kind": "blobs",
+            "count": [2, 3],
+            "radius": 2,
+            "link": "chain"
+          }
+        ],
+        "bounds": [
+          {
+            "kind": "wall",
+            "enclose": true
+          }
+        ],
+        "gates": [
+          {
+            "kind": "entry"
+          },
+          {
+            "kind": "descent",
+            "hidden": true
+          }
+        ],
+        "objects": [
+          {
+            "kind": "rules",
+            "rules": [
+              {
+                "id": "entry-quest",
+                "pick": "delve-entry-quest",
+                "count": 1,
+                "where": {
+                  "region": "entry",
+                  "freeAround": 3
+                },
+                "required": true
+              }
+            ]
+          }
+        ],
+        "checks": [
+          {
+            "kind": "shape",
+            "minRegions": 2,
+            "minRegionHexes": 19
+          },
+          {
+            "kind": "reachable"
+          },
+          {
+            "kind": "required"
+          }
+        ]
+      }
+    },
+    "params": {
+      "tier": 1
+    },
+    "seed": "delve-generation-v1",
+    "hash": "93f79900ba9ca357c6be2a992d7fd152a5869b9f762ff8c01ee885c68a7e8b89",
+    "attempt": 0
+  },
+  {
+    "recipe": {
+      "id": "delve-cave",
+      "dimension": "underworld",
+      "foreignPlacements": ["chest", "rock", "stone-wall"],
+      "version": 1,
+      "kind": "generated",
+      "frame": {
+        "columns": 18,
+        "rows": 17
+      },
+      "biome": "CAVE",
+      "background": "/hex-assets/board-hexes/stone-hex.png",
+      "fog": "FOG",
+      "willZone": "paid",
+      "entryObject": "cave-exit",
+      "fallbackSeed": "delve-cave-fallback",
+      "params": {
+        "tier": [1, 4]
+      },
+      "stages": {
+        "form": [
+          {
+            "kind": "blobs",
+            "count": [4, 5],
+            "radius": 2,
+            "link": "branch"
+          }
+        ],
+        "bounds": [
+          {
+            "kind": "wall",
+            "enclose": true
+          }
+        ],
+        "gates": [
+          {
+            "kind": "entry"
+          },
+          {
+            "kind": "descent"
+          }
+        ],
+        "objects": [
+          {
+            "kind": "rules",
+            "rules": [
+              {
+                "id": "rocks",
+                "pick": "rock",
+                "count": [3, 6],
+                "where": {
+                  "steps": [2, 12],
+                  "spacing": 1
+                }
+              }
+            ]
+          },
+          {
+            "kind": "delve-treasure"
+          }
+        ],
+        "checks": [
+          {
+            "kind": "shape",
+            "minRegions": 4,
+            "minRegionHexes": 19
+          },
+          {
+            "kind": "reachable"
+          },
+          {
+            "kind": "required"
+          },
+          {
+            "kind": "zones-clear"
+          }
+        ]
+      }
+    },
+    "params": {
+      "tier": 2,
+      "chestChance": "1/1",
+      "guardedChestChance": "1/1"
+    },
+    "seed": "delve-generation-v1",
+    "hash": "38249e36c138b93bdbcc28758d4323f1c0bb49cb65665afb7ab579700831a780",
+    "attempt": 0
+  },
+  {
+    "recipe": {
+      "id": "cave-boss",
+      "dimension": "underworld",
+      "foreignPlacements": ["chest", "rock", "stone-wall"],
+      "version": 3,
+      "kind": "generated",
+      "frame": {
+        "columns": 18,
+        "rows": 17
+      },
+      "biome": "CAVE",
+      "background": "/hex-assets/board-hexes/stone-hex.png",
+      "fog": "FOG",
+      "willZone": "paid",
+      "entryObject": "cave-exit",
+      "fallbackSeed": "cave-boss-fallback",
+      "params": {
+        "tier": [1, 4]
+      },
+      "stages": {
+        "form": [
+          {
+            "kind": "blobs",
+            "count": [4, 5],
+            "radius": 2,
+            "link": "branch"
+          }
+        ],
+        "bounds": [
+          {
+            "kind": "wall",
+            "enclose": true
+          }
+        ],
+        "gates": [
+          {
+            "kind": "entry"
+          },
+          {
+            "kind": "descent",
+            "hexobject": "delve-exit-portal",
+            "hidden": true
+          }
+        ],
+        "objects": [
+          {
+            "kind": "rules",
+            "rules": [
+              {
+                "id": "rocks",
+                "pick": "rock",
+                "count": [3, 6],
+                "where": {
+                  "steps": [2, 12],
+                  "spacing": 1
+                }
+              },
+              {
+                "id": "treasure",
+                "pick": {
+                  "tag": "treasure"
+                },
+                "count": 1,
+                "where": {
+                  "region": "deep",
+                  "steps": [1, 17],
+                  "freeAround": 3
+                },
+                "required": true
+              }
+            ]
+          },
+          {
+            "kind": "squads",
+            "place": [
+              {
+                "squad": {
+                  "param": "boss",
+                  "default": "bone-court"
+                },
+                "spot": "deep",
+                "region": "deep",
+                "minSteps": 6
+              },
+              {
+                "squad": "skeleton-pack",
+                "spot": "treasure"
+              },
+              {
+                "squad": "lone-skeleton",
+                "spot": "dead-end"
+              }
+            ]
+          }
+        ],
+        "checks": [
+          {
+            "kind": "shape",
+            "minRegions": 4,
+            "minRegionHexes": 19
+          },
+          {
+            "kind": "reachable"
+          },
+          {
+            "kind": "required"
+          },
+          {
+            "kind": "zones-clear"
+          }
+        ]
+      }
+    },
+    "params": {
+      "tier": 3,
+      "boss": "bone-court",
+      "bossTier": 4
+    },
+    "seed": "delve-generation-v1",
+    "hash": "99e072c86f4b394a5ea331197cf9ec7808670cdcf31991d031983f5d2947fc94",
+    "attempt": 0
+  }
+]

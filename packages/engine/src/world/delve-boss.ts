@@ -38,7 +38,9 @@ export function wonDelveBoss(
   if (battle.battle?.outcome !== 'victory' || !battle.engagement) return undefined;
   const record = bossRecord(progress, world.mapId);
   if (!record || record.bossDefeated) return undefined;
-  const key = delveProfileOf(record.profileId).boss.squad;
+  const builtBoss = world.descriptor?.kind === 'RECIPE' ? world.descriptor.params?.boss : undefined;
+  const key =
+    typeof builtBoss === 'string' ? builtBoss : delveProfileOf(record.profileId).boss.squad;
   return engagedSquads(world.map, battle.engagement)?.some(
     ({ squad }) => squad.hexobjectKey === key,
   )

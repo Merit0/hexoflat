@@ -131,12 +131,14 @@ DelveRecord {
   entranceId, profileId, profileVersion, contentVersion, seed,
   status: 'OPEN' | 'CLOSED', closedUntilDay?,
   levels: [{ index, kind: 'entry'|'cave'|'boss', mapId, recipeVersion }],
+  generation?: { pipelineVersion, boards: { entry, cave, boss }, entryQuestId? },
   currentLevel, bossDefeated,
 }
 ```
 
 - `CLOSED` і `currentDay ≥ closedUntilDay` → запис видаляється (`DELVE_FREED COOLDOWN`).
-- Відкритий похід не перебудовується після зміни рецепта; новий бере поточний.
+- При відкритті похід фіксує версію конвеєра, рецепти й параметри для всіх ролей та вибраний квест входу. `mapId` призначається лише при першій побудові рівня.
+- Уже збудований рівень завантажується зі свого документа. Старий похід без `generation` фіксує чинну конфігурацію при першій побудові ще незбудованого рівня. Нова поведінка генератора отримує нову версію конвеєра зі збереженням попередньої.
 
 ### 3.3 Переходи стану
 
@@ -203,7 +205,7 @@ DelveRecord {
 | REQ-DELVE-003 | Два входи → два незалежні стани | engine + API | ✅ D2 |
 | REQ-DELVE-004 | Кожен рядок §3.3 має тест | engine | ✅ D2–D8 |
 | REQ-DELVE-005 | `CLOSED` відмовляє до `closedUntilDay`; потім `FREE` і новий сід | engine | ✅ D2 |
-| REQ-DELVE-006 | Той самий `(seed, profile, version)` → ті самі рівні й кількість | engine, 500 сидів | ✅ D2 (1 рівень); D3 — усі рівні |
+| REQ-DELVE-006 | Той самий `(seed, profile, version)` → ті самі рівні й кількість. Відкритий похід будує решту рівнів із зафіксованого плану | engine, 500 сидів | ✅ D2, D3, A2 |
 | REQ-DELVE-007 | Кількість печер ∈ `caveLevels`; обидва краї трапляються | engine, 500 сидів | D3 |
 | REQ-DELVE-008 | Reload на будь-якому рівні відновлює рівень і позицію | API + Playwright | ✅ D2 (рівень 1), D3 (рівень 2), A0 (крок перед reload) |
 | REQ-DELVE-009 | Сувій поза боєм → та сама позиція; у бою → `CLOSED {FLEE}` | engine + API | ✅ D4 |

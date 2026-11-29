@@ -5,6 +5,7 @@ import { delveProfileOf, type DelveProfile } from '../content/delves';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { LOCATION_KEYS, type LocationKey } from '../registry/location-key';
 import { deriveStream } from '../utils/random-seeded';
+import { captureDelveGeneration, delveGenerationSchema } from './delve-generation';
 import {
   buildDelveLevel,
   delveLevelSchema,
@@ -30,6 +31,7 @@ export const delveRecordSchema = z.strictObject({
   status: z.enum(['OPEN', 'CLOSED']),
   closedUntilDay: z.number().int().positive().optional(),
   levels: z.array(delveLevelSchema),
+  generation: delveGenerationSchema.optional(),
   currentLevel: count,
   bossDefeated: z.boolean(),
 });
@@ -135,6 +137,19 @@ function mapIdsOf(record: DelveRecord): string[] {
   return record.levels.filter(isBuilt).map(({ mapId }) => mapId);
 }
 
+function pinDelveGeneration(record: DelveRecord, profile: DelveProfile): DelveRecord {
+  const generation = captureDelveGeneration(profile, record.seed);
+  return {
+    ...record,
+    generation,
+    levels: record.levels.map((level) =>
+      isBuilt(level)
+        ? level
+        : { ...level, recipeVersion: generation.boards[level.kind].recipe.version },
+    ),
+  };
+}
+
 export function openDelve(
   delves: DelvesState,
   input: { heroId: string; entranceId: string; secret: string; profile: DelveProfile },
@@ -153,7 +168,11 @@ export function openDelve(
     currentLevel: 0,
     bossDefeated: false,
   };
-  const { record, events } = buildDelveLevel(planned, { heroId, openCounter, index: 0 });
+  const { record, events } = buildDelveLevel(pinDelveGeneration(planned, profile), {
+    heroId,
+    openCounter,
+    index: 0,
+  });
   return {
     record,
     delves: {
@@ -179,8 +198,12 @@ export function enterDelveLevel(
   const { entranceId, currentLevel: from } = record;
   const target = record.levels.find((level) => level.index === index);
   const fresh = !!target && !isBuilt(target);
+  const pinned =
+    fresh && !record.generation
+      ? pinDelveGeneration(record, delveProfileOf(record.profileId))
+      : record;
   const built = fresh
-    ? buildDelveLevel(record, { heroId, openCounter: delves.opened[entranceId], index })
+    ? buildDelveLevel(pinned, { heroId, openCounter: delves.opened[entranceId], index })
     : { record, events: [] };
   const entered: DelveRecord = { ...built.record, currentLevel: index };
   return {
