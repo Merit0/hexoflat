@@ -117,6 +117,7 @@ const impactMapInput = {
       roots: [
         `${WEB}/render/**`,
         `${SCENES}/map-scene/components/hex-world-map.vue`,
+        `${SCENES}/map-scene/components/dev-board-*`,
         `${WEB}/components/gui/board/**`,
         `${WEB}/composables/use-hex-board-input.ts`,
         `${WEB}/composables/use-tile-click.ts`,

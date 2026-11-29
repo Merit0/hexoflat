@@ -20,6 +20,7 @@ import ukUi from '@/locales/uk/ui.json';
 import { battleLocaleKeys } from '@/composables/battle-hint';
 import { delveLocaleKeys } from '@/services/delves/delve-messages';
 import { lootLocaleKeys } from '@/services/loot/loot-rejection';
+import { boardRejectionLocaleKeys } from '@/services/dev/dev-board-locale';
 
 const CONTENT_KEY_PREFIX = 'content.';
 
@@ -197,5 +198,6 @@ export function collectUiTemplateKeys(): string[] {
   for (const key of questLocaleKeys()) keys.add(key);
   for (const key of lootLocaleKeys()) keys.add(key);
   for (const key of delveLocaleKeys()) keys.add(key);
+  for (const key of boardRejectionLocaleKeys()) keys.add(key);
   return [...keys].sort();
 }

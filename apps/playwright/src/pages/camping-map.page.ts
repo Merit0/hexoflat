@@ -29,6 +29,7 @@ import { EquipmentSmartStepComponent } from '@components/equipment-smart-step.co
 import { EquipmentWisdomComponent } from '@components/equipment-wisdom.component';
 import { EquipmentYieldComponent } from '@components/equipment-yield.component';
 import { EquipmentTrophyComponent } from '@components/equipment-trophy.component';
+import { DevBoardComponent } from '@components/dev-board.component';
 
 /** The `/world/camping` route — the game board and everything layered on it. */
 export class CampingMapPage extends BasePage {
@@ -52,6 +53,7 @@ export class CampingMapPage extends BasePage {
   readonly lootBoard = new LootBoardComponent();
   readonly pageErrors = new PageErrorsComponent();
   readonly activeBoard = new ActiveBoardComponent();
+  readonly devBoard = new DevBoardComponent();
   readonly delveEntry = new DelveEntryComponent();
   readonly effortStep = new EffortStepComponent();
   readonly equipmentFog = new EquipmentFogComponent();

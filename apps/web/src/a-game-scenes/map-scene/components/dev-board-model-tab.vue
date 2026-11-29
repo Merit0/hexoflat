@@ -1,153 +1,155 @@
 <template>
-  <section v-if="model.descriptor.value" class="model-tab" data-testid="dev-model-tab">
-    <header class="model-tab__header">Модель</header>
-
-    <p v-if="model.previewError.value" class="model-tab__error" data-testid="dev-model-error">
-      {{ model.previewError.value }}
-    </p>
-
-    <table class="model-tab__rules">
-      <thead>
-        <tr>
-          <th>Правило</th>
-          <th>Хотіли</th>
-          <th>Поставили</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          v-for="rule in model.rules.value"
-          :key="rule.ruleId"
-          :class="{ 'model-tab__rule--short': rule.outcome === 'short' }"
-          :title="rule.note"
-          :data-testid="`dev-model-rule-${rule.ruleId}`"
-          @mouseenter="model.hoveredRuleId.value = rule.ruleId"
-          @mouseleave="model.hoveredRuleId.value = null"
+  <section class="model-tab" data-testid="dev-model-tab">
+    <p v-if="!model.activeRecipe.value" role="status">{{ t('devBoard.preview.noRecipe') }}</p>
+    <template v-else>
+      <div class="model-tab__facts">
+        <span>{{ model.activeRecipe.value.id }} · v{{ model.activeRecipe.value.version }}</span>
+        <span
+          >{{ t('devBoard.preview.seed') }}
+          <code data-testid="dev-preview-seed">{{ model.seed.value }}</code></span
         >
-          <td>{{ rule.ruleId }}</td>
-          <td>{{ rule.wanted }}</td>
-          <td>{{ rule.placed }}</td>
-          <td class="model-tab__buttons">
-            <button
-              type="button"
-              :data-testid="`dev-model-minus-${rule.ruleId}`"
-              @click="model.adjust(rule.ruleId, -1)"
-            >
-              −
-            </button>
-            <button
-              type="button"
-              :data-testid="`dev-model-plus-${rule.ruleId}`"
-              @click="model.adjust(rule.ruleId, 1)"
-            >
-              +
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-
-    <ul class="model-tab__notes">
-      <li v-for="rule in notedRules" :key="rule.ruleId">{{ rule.ruleId }}: {{ rule.note }}</li>
-    </ul>
-
-    <label class="model-tab__inspect">
-      <input
-        type="checkbox"
-        data-testid="dev-model-inspect-toggle"
-        :checked="panelStore.inspectMode"
-        @change="panelStore.toggleInspectMode()"
+      </div>
+      <p v-if="model.previewError.value" class="model-tab__error" data-testid="dev-model-error">
+        {{ model.previewError.value }}
+      </p>
+      <DevBoardPreviewGrid
+        v-if="model.board.value"
+        :map="model.board.value.map"
+        :highlights="model.highlightedCells.value"
+        :selected="model.inspectedCoordinates.value"
+        @select="model.inspectedCoordinates.value = $event"
       />
-      Слід по кліку
-    </label>
 
-    <div
-      v-if="panelStore.inspectMode && panelStore.inspectedCoordinates"
-      class="model-tab__trace"
-      data-testid="dev-model-trace"
-    >
-      <div>
-        {{ panelStore.inspectedCoordinates.columnIndex }}:{{
-          panelStore.inspectedCoordinates.rowIndex
-        }}
+      <table v-if="model.rules.value.length" class="model-tab__rules">
+        <thead>
+          <tr>
+            <th>{{ t('devBoard.preview.rule') }}</th>
+            <th>{{ t('devBoard.preview.wanted') }}</th>
+            <th>{{ t('devBoard.preview.placed') }}</th>
+            <th>{{ t('devBoard.preview.adjust') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="rule in model.rules.value"
+            :key="rule.ruleId"
+            :class="{ 'model-tab__rule--short': rule.outcome === 'short' }"
+            :title="rule.note"
+            :data-testid="`dev-model-rule-${rule.ruleId}`"
+            @mouseenter="model.hoveredRuleId.value = rule.ruleId"
+            @mouseleave="model.hoveredRuleId.value = null"
+          >
+            <td>{{ rule.ruleId }}</td>
+            <td>{{ rule.wanted }}</td>
+            <td>{{ rule.placed }}</td>
+            <td class="model-tab__buttons">
+              <button
+                type="button"
+                :aria-label="t('devBoard.preview.decrease', { rule: rule.ruleId })"
+                :data-testid="`dev-model-minus-${rule.ruleId}`"
+                @click="model.adjust(rule.ruleId, -1)"
+              >
+                −
+              </button>
+              <button
+                type="button"
+                :aria-label="t('devBoard.preview.increase', { rule: rule.ruleId })"
+                :data-testid="`dev-model-plus-${rule.ruleId}`"
+                @click="model.adjust(rule.ruleId, 1)"
+              >
+                +
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ul v-if="notedRules.length" class="model-tab__notes">
+        <li v-for="rule in notedRules" :key="rule.ruleId">{{ rule.ruleId }}: {{ rule.note }}</li>
+      </ul>
+
+      <div
+        v-if="model.inspectedCoordinates.value"
+        class="model-tab__trace"
+        data-testid="dev-model-trace"
+      >
+        <div>
+          {{ model.inspectedCoordinates.value.columnIndex }}:{{
+            model.inspectedCoordinates.value.rowIndex
+          }}
+        </div>
+        <div v-if="!model.inspectedEntries.value.length">{{ t('devBoard.preview.noTrace') }}</div>
+        <div v-for="(entry, index) in model.inspectedEntries.value" :key="index">
+          {{ entry.stage }} / {{ entry.pieceId }}
+          <template v-if="entry.ruleId"> / {{ entry.ruleId }}</template>
+          <template v-if="entry.note"> — {{ entry.note }}</template>
+        </div>
       </div>
-      <div v-if="!model.inspectedEntries.value.length">— нічого не створило цей гекс</div>
-      <div v-for="(entry, index) in model.inspectedEntries.value" :key="index">
-        {{ entry.stage }} / {{ entry.pieceId }}
-        <template v-if="entry.ruleId"> / {{ entry.ruleId }}</template>
-        <template v-if="entry.note"> — {{ entry.note }}</template>
+
+      <div class="model-tab__params">
+        <label>
+          tier
+          <select v-model.number="model.params.value.tier" data-testid="dev-model-tier">
+            <option v-for="value in PARAM_VALUES" :key="value" :value="value">{{ value }}</option>
+          </select>
+        </label>
+        <label>
+          partySize
+          <select v-model.number="model.params.value.partySize" data-testid="dev-model-party-size">
+            <option v-for="value in PARAM_VALUES" :key="value" :value="value">{{ value }}</option>
+          </select>
+        </label>
       </div>
-    </div>
 
-    <div class="model-tab__params">
-      <label>
-        tier
-        <select v-model.number="panelStore.params.tier" data-testid="dev-model-tier">
-          <option v-for="value in PARAM_VALUES" :key="value" :value="value">{{ value }}</option>
-        </select>
-      </label>
-      <label>
-        partySize
-        <select v-model.number="panelStore.params.partySize" data-testid="dev-model-party-size">
-          <option v-for="value in PARAM_VALUES" :key="value" :value="value">{{ value }}</option>
-        </select>
-      </label>
-    </div>
-
-    <div class="model-tab__actions">
-      <button
-        type="button"
-        data-testid="dev-model-other-seed"
-        @click="worldStore.devNextSeed(panelStore.params)"
-      >
-        Інший сід
-      </button>
-      <button
-        type="button"
-        :disabled="!model.isDirty.value"
-        data-testid="dev-model-apply"
-        @click="model.applyToBoard()"
-      >
-        Перебудувати
-      </button>
-      <button
-        type="button"
-        :disabled="!model.isDirty.value"
-        data-testid="dev-model-reset"
-        @click="model.reset()"
-      >
-        Скинути
-      </button>
-      <button
-        type="button"
-        :disabled="!model.isDirty.value || model.isSaving.value"
-        data-testid="dev-model-save"
-        @click="model.save()"
-      >
-        Зберегти
-      </button>
-    </div>
-
-    <p v-if="model.status.value" class="model-tab__status" data-testid="dev-model-status">
-      {{ model.status.value }}
-    </p>
+      <div class="model-tab__actions">
+        <button type="button" data-testid="dev-model-other-seed" @click="model.nextSeed()">
+          {{ t('devBoard.preview.nextSeed') }}
+        </button>
+        <button
+          type="button"
+          :disabled="!model.isDirty.value"
+          data-testid="dev-model-reset"
+          @click="model.reset()"
+        >
+          {{ t('devBoard.preview.reset') }}
+        </button>
+        <button
+          type="button"
+          :disabled="!model.isDirty.value || model.isSaving.value"
+          data-testid="dev-model-save"
+          @click="save"
+        >
+          {{ t('devBoard.preview.save') }}
+        </button>
+      </div>
+    </template>
   </section>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useBoardModelDraft } from '@/composables/use-board-model-draft';
-import { useDevBoardPanelStore } from '@/stores/dev-board-panel-store';
-import { useWorldMapStore } from '@/stores/world-map-store';
+import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useDevBoardLocale } from '@/services/dev/dev-board-locale';
+import DevBoardPreviewGrid from './dev-board-preview-grid.vue';
 
+const props = defineProps<{ recipeId: string }>();
 const PARAM_VALUES = [1, 2, 3, 4];
 
-const model = useBoardModelDraft();
-const panelStore = useDevBoardPanelStore();
-const worldStore = useWorldMapStore();
-
+const model = useBoardModelDraft(props.recipeId);
+const { t } = useDevBoardLocale();
 const notedRules = computed(() => model.rules.value.filter((rule) => rule.outcome !== 'placed'));
+
+async function save() {
+  const result = await model.save();
+  const message = result.ok ? t('devBoard.preview.saved') : t('devBoard.preview.saveFailed');
+  useHeroToolStore().setActionMessage(
+    'reason' in result && result.reason ? result.reason : message,
+    null,
+    null,
+    result.ok ? 'success' : 'warn',
+  );
+}
 </script>
 
 <style scoped>
@@ -157,9 +159,10 @@ const notedRules = computed(() => model.rules.value.filter((rule) => rule.outcom
   gap: 4px;
 }
 
-.model-tab__header {
-  font-weight: bold;
-  opacity: 0.8;
+.model-tab__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
 }
 
 .model-tab__rules {
@@ -207,9 +210,5 @@ const notedRules = computed(() => model.rules.value.filter((rule) => rule.outcom
 .model-tab__error {
   margin: 0;
   color: #ffb4a2;
-}
-
-.model-tab__status {
-  margin: 0;
 }
 </style>

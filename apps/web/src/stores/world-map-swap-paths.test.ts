@@ -428,40 +428,6 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
     `);
   });
 
-  it('a fresh dev board', () => {
-    const { world } = standIn('cave');
-
-    world.devNextSeed();
-
-    expect(storeState()).toMatchInlineSnapshot(`
-      {
-        "battle": false,
-        "cache": {
-          "revealed": 7,
-          "sameHero": false,
-          "sameMap": true,
-        },
-        "descriptor": "RECIPE",
-        "dirtyTick": 150,
-        "failed": false,
-        "hero": {
-          "columnIndex": 15,
-          "rowIndex": 13,
-        },
-        "locationKey": "cave",
-        "mapId": "set",
-        "mapIsServed": true,
-        "nav": {
-          "locationKey": "cave",
-          "mapIsCurrent": true,
-        },
-        "revealed": 7,
-        "seededFromServer": false,
-        "tiles": 141,
-      }
-    `);
-  });
-
   it('logout clears every world', () => {
     const { world } = standIn('silesia');
 

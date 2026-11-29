@@ -2,6 +2,11 @@ import { defineConfig, devices } from '@playwright/test';
 import { WEB_PORT, WEB_URL } from './src/config/env';
 import { allureReporterOptions } from './src/config/allure';
 
+const devBoardFlags =
+  process.env.E2E_BOARD_DIAGNOSTICS === '1'
+    ? 'NODE_ENV=development VITE_DEV_BOARD_PANEL=true VITE_E2E_BOARD_DIAGNOSTICS=true '
+    : '';
+
 export default defineConfig({
   testDir: './e2e',
   // Keep long scenarios in CI/full runs; pushes run the regular suite unless
@@ -96,6 +101,7 @@ export default defineConfig({
     // silently falls back to its default port (4173) — `exec` invokes vite
     // directly, no script-argument indirection involved.
     command:
+      devBoardFlags +
       'VITE_E2E_HOOKS=true VITE_SHOP_TRADE_TAB=true VITE_AUTH_HERO_CODE=true VITE_AUTH_PASSKEY=true ' +
       'VITE_AUTH_GUARDIAN_SIGNUP=true VITE_AUTH_PLACEHOLDER_LINKS=true ' +
       'pnpm --filter @hexoflat/web run build && ' +

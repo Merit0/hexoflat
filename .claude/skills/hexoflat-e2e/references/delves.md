@@ -12,6 +12,10 @@ D6b-2 uses the hand to open `delve-entry-quest` and the chest. The guarded `solv
 
 D8 uses the north entrance and follows the generated route. The optional cave level may require opening its guarded chest before descent. The Feature walks through the normal world commands and uses `finishBattle('victory')` for each watcher battle. It verifies the boss portal is absent before victory, then uses the hand to take it and checks the closed entrance.
 
+## Board diagnostics spec (A6b)
+
+Run `E2E_BOARD_DIAGNOSTICS=1 HEXOFLAT_DEV_BOARD_DIAGNOSTICS=1 sh scripts/pre-push-e2e.sh e2e/board/board-diagnostics.spec.ts --workers=2`. The first flag builds the dedicated Playwright frontend with its dev panel. The second enables the dev route on its API. The Feature compares the panel with the actual response for the held board before and after preview regeneration and reload.
+
 ## Effort step spec (D2c-2, 2026-11-25)
 
 `EffortStepFeature` / `e2e/board/effort-step.spec.ts`; locators in `EffortStepComponent` (`effort-step` with `data-challenge`, `effort-step-question|answer|submit|cancel`). The test solves the example it reads from the panel, as a player does; no hook tells the answer. The hex comes from the hook `findWorldStep`. A step at 0 Will outside the camp now opens the panel, so a Feature that walks must have Will.

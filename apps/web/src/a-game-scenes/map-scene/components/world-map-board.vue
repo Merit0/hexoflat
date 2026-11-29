@@ -177,10 +177,6 @@ useHexBoard({
   onTileLeave: () => hexHoverInfo.hide(),
   onTileClick: (tile) => {
     hexHoverInfo.hide();
-    if (devBoardPanelStore?.inspectMode) {
-      devBoardPanelStore.inspect(tile.coordinates);
-      return;
-    }
     if (staticBoardEditorStore?.isEditing) {
       staticBoardEditorStore.selectHex(tile.coordinates);
       return;

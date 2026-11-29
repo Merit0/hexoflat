@@ -3,7 +3,7 @@
     class="dev-board-panel"
     :class="{
       'dev-board-panel--collapsed': panelStore.isCollapsed,
-      'dev-board-panel--delves': !panelStore.isCollapsed && tab === 'delves',
+      'dev-board-panel--expanded': !panelStore.isCollapsed && tab !== 'board',
     }"
     data-testid="dev-board-panel"
   >
@@ -15,7 +15,7 @@
       @click="panelStore.toggleCollapsed()"
     >
       <span class="dev-board-panel__chevron">{{ panelStore.isCollapsed ? '▸' : '▾' }}</span>
-      Board (dev)
+      {{ t('devBoard.title') }}
     </button>
 
     <div
@@ -33,6 +33,24 @@
         {{ t('devBoard.board') }}
       </button>
       <button
+        v-if="previewRecipeId"
+        type="button"
+        data-testid="dev-board-preview-tab"
+        :aria-pressed="tab === 'preview'"
+        @click="tab = 'preview'"
+      >
+        {{ t('devBoard.preview.tab') }}
+      </button>
+      <button
+        v-if="worldStore.currentMapId"
+        type="button"
+        data-testid="dev-board-diagnostics-tab"
+        :aria-pressed="tab === 'diagnostics'"
+        @click="tab = 'diagnostics'"
+      >
+        {{ t('devBoard.diagnostics.tab') }}
+      </button>
+      <button
         type="button"
         data-testid="dev-board-delves-tab"
         :aria-pressed="tab === 'delves'"
@@ -44,21 +62,17 @@
 
     <template v-if="!panelStore.isCollapsed && tab === 'board'">
       <dl class="dev-board-panel__facts">
-        <dt>Location</dt>
+        <dt>{{ t('devBoard.location') }}</dt>
         <dd>{{ worldStore.currentLocationKey }}</dd>
-        <dt>Kind</dt>
+        <dt>{{ t('devBoard.kind') }}</dt>
         <dd>{{ descriptor?.kind ?? '—' }}</dd>
         <template v-if="descriptor?.kind === 'STATIC'">
-          <dt>Drawing hash</dt>
+          <dt>{{ t('devBoard.drawingHash') }}</dt>
           <dd>{{ descriptor.drawingHash?.slice(0, 8) ?? '—' }}</dd>
         </template>
         <template v-if="descriptor?.kind === 'RECIPE'">
-          <dt>Recipe</dt>
+          <dt>{{ t('devBoard.recipe') }}</dt>
           <dd>{{ descriptor.recipeId }} v{{ descriptor.version }}</dd>
-          <dt>Seed</dt>
-          <dd>{{ descriptor.seed }}</dd>
-          <dt>Attempt</dt>
-          <dd>{{ descriptor.attempt }}</dd>
         </template>
       </dl>
 
@@ -67,17 +81,17 @@
         class="dev-board-panel__measurements"
         data-testid="dev-measurements"
       >
-        <header class="dev-board-panel__header">Заміри</header>
+        <header class="dev-board-panel__header">{{ t('devBoard.measures.title') }}</header>
         <dl class="dev-board-panel__facts">
-          <dt>Гексів / прохідних</dt>
+          <dt>{{ t('devBoard.measures.tiles') }}</dt>
           <dd>{{ measurements.totalTiles }} / {{ measurements.passableTiles }}</dd>
-          <dt>Сусідів (сер.)</dt>
+          <dt>{{ t('devBoard.measures.neighbors') }}</dt>
           <dd>{{ measurements.meanPassableNeighbours.toFixed(2) }}</dd>
-          <dt>≤2 сусідів</dt>
+          <dt>{{ t('devBoard.measures.lowDegree') }}</dt>
           <dd>{{ (measurements.shareLowDegree * 100).toFixed(0) }}%</dd>
-          <dt>Найдальший</dt>
+          <dt>{{ t('devBoard.measures.farthest') }}</dt>
           <dd>{{ measurements.farthestPassableSteps }}</dd>
-          <dt>Воля (сума)</dt>
+          <dt>{{ t('devBoard.measures.totalWill') }}</dt>
           <dd>{{ measurements.willCostTotal }}</dd>
           <template v-for="(steps, key) in measurements.stepsToObject" :key="key">
             <dt>→ {{ key }}</dt>
@@ -86,25 +100,6 @@
         </dl>
       </section>
 
-      <DevBoardModelTab v-if="descriptor?.kind === 'RECIPE'" />
-
-      <div v-if="descriptor?.kind === 'RECIPE'" class="dev-board-panel__actions">
-        <button
-          type="button"
-          data-testid="dev-regenerate-button"
-          @click="worldStore.devRegenerateDungeon(panelStore.params)"
-        >
-          Regenerate
-        </button>
-        <button
-          type="button"
-          data-testid="dev-next-seed-button"
-          @click="worldStore.devNextSeed(panelStore.params)"
-        >
-          Next seed
-        </button>
-      </div>
-
       <label v-if="canEditBoard" class="dev-board-panel__toggle">
         <input
           type="checkbox"
@@ -112,7 +107,7 @@
           :checked="editorStore.isEditing"
           @change="onToggleEditBoard"
         />
-        Edit board
+        {{ t('devBoard.edit') }}
       </label>
 
       <label class="dev-board-panel__toggle">
@@ -122,15 +117,27 @@
           :checked="panelStore.showWholeBoard"
           @change="panelStore.toggleShowWholeBoard()"
         />
-        Show whole board
+        {{ t('devBoard.showWhole') }}
       </label>
     </template>
-    <component :is="DevDelvesTab" v-else-if="!panelStore.isCollapsed && DevDelvesTab" />
+    <DevBoardModelTab
+      v-else-if="!panelStore.isCollapsed && tab === 'preview' && previewRecipeId"
+      :key="`${worldStore.currentMapId}:${previewRecipeId}`"
+      :recipe-id="previewRecipeId"
+    />
+    <DevBoardDiagnosticsTab
+      v-else-if="!panelStore.isCollapsed && tab === 'diagnostics' && worldStore.currentMapId"
+      :map-id="worldStore.currentMapId"
+    />
+    <component
+      :is="DevDelvesTab"
+      v-else-if="!panelStore.isCollapsed && tab === 'delves' && DevDelvesTab"
+    />
   </aside>
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { MapRegistry } from '@hexoflat/engine/registry/world-map-registry';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { measureBoard } from '@hexoflat/engine/boards/measure-board';
@@ -139,17 +146,26 @@ import { useWorldMapStore } from '@/stores/world-map-store';
 import { useDevBoardPanelStore } from '@/stores/dev-board-panel-store';
 import { useStaticBoardEditorStore } from '@/stores/static-board-editor-store';
 import { useDevBoardLocale } from '@/services/dev/dev-board-locale';
+import DevBoardDiagnosticsTab from './dev-board-diagnostics-tab.vue';
 
 const DevDelvesTab = import.meta.env.DEV
   ? defineAsyncComponent(() => import('./dev-delves-tab.vue'))
   : null;
 const { t } = useDevBoardLocale();
-const tab = ref<'board' | 'delves'>('board');
+const tab = ref<'board' | 'preview' | 'diagnostics' | 'delves'>('board');
 const worldStore = useWorldMapStore();
 const panelStore = useDevBoardPanelStore();
 const editorStore = useStaticBoardEditorStore();
 
 const descriptor = computed(() => worldStore.descriptor);
+const previewRecipeId = computed(() =>
+  descriptor.value?.kind === 'RECIPE' ? descriptor.value.recipeId : null,
+);
+watch([previewRecipeId, () => worldStore.currentMapId], ([recipeId, mapId]) => {
+  if ((tab.value === 'preview' && !recipeId) || (tab.value === 'diagnostics' && !mapId)) {
+    tab.value = 'board';
+  }
+});
 const measurements = computed(() => {
   const map = worldStore.map as HexMapModel | null;
   const entryKey = MapRegistry.get(worldStore.currentLocationKey).entryHexobjectKey;
@@ -191,7 +207,7 @@ function onToggleEditBoard() {
   padding: 4px 8px;
 }
 
-.dev-board-panel--delves {
+.dev-board-panel--expanded {
   box-sizing: border-box;
   width: max-content;
   max-width: min(680px, calc(100% - 16px));
@@ -201,6 +217,7 @@ function onToggleEditBoard() {
 
 .dev-board-panel__tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 
@@ -251,12 +268,6 @@ function onToggleEditBoard() {
 .dev-board-panel__measurements {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-}
-
-.dev-board-panel__actions {
-  display: flex;
-  flex-wrap: wrap;
   gap: 4px;
 }
 

@@ -107,6 +107,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- A6b (delve audit): isolated recipe preview, server diagnostics tab, Chromium and production-bundle checks
 - A6a (delve audit): persisted generation diagnostics by map ID and versioned stable piece streams
 - A5 (delve audit): Will ranges calibrated on separate batches and checked against observed outliers
 - A4 (delve audit): exact nominal Will on shortest routes, including guarded chest detours

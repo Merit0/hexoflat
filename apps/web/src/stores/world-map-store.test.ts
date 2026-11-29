@@ -1,12 +1,8 @@
 import { seedFakeSession } from '@/test-support/fake-session';
-import { inventorySession } from '@/services/inventory/inventory-session';
 import { forgetAllServerWorlds, forgetServerWorld } from '@/services/player/world-sync';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { HexMapBuilder } from '@hexoflat/engine/map/builders/hex-map-builder';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { BOARD_MODELS } from '@hexoflat/engine/content/boards/models/index';
-import { adjustRuleCount } from '@hexoflat/engine/boards/board-model-edit';
 import { useWorldMapStore } from './world-map-store';
 import { useHeroStore } from './hero-store';
 
@@ -191,92 +187,6 @@ describe('useWorldMapStore: maps come from the server', () => {
 
     expect(worldStore.worldLoadFailed).toBe(false);
     expect(worldStore.map?.tiles.length).toBeGreaterThan(0);
-  });
-});
-
-describe('useWorldMapStore: dev board panel actions (in-memory preview)', () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
-    seedFakeSession('hero-wm');
-  });
-
-  it('devRegenerateDungeon builds a different board under the same server mapId', () => {
-    const worldStore = useWorldMapStore();
-    worldStore.loadLocationMap('cave');
-    const mapId = worldStore.currentMapId;
-    const oldDescriptor = worldStore.descriptor;
-
-    worldStore.devRegenerateDungeon();
-
-    expect(worldStore.currentMapId).toBe(mapId);
-    expect(worldStore.descriptor).not.toEqual(oldDescriptor);
-    expect(worldStore.map?.tiles.length).toBeGreaterThan(0);
-  });
-
-  it('devNextSeed rebuilds under the same mapId with a different board', () => {
-    const worldStore = useWorldMapStore();
-    worldStore.loadLocationMap('cave');
-    const mapId = worldStore.currentMapId;
-    const oldDescriptor = worldStore.descriptor;
-
-    worldStore.devNextSeed();
-
-    expect(worldStore.currentMapId).toBe(mapId);
-    expect(worldStore.descriptor).not.toEqual(oldDescriptor);
-  });
-
-  it('devRebuildFromRecipe rebuilds the same seed with an edited model', () => {
-    const worldStore = useWorldMapStore();
-    worldStore.loadLocationMap('cave');
-    const countRocks = () =>
-      worldStore.map?.tiles.filter((tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.ROCK)
-        .length ?? 0;
-    const before = countRocks();
-    const seedBefore = worldStore.descriptor?.kind === 'RECIPE' && worldStore.descriptor.seed;
-
-    worldStore.devRebuildFromRecipe(adjustRuleCount(BOARD_MODELS.cave, 'rocks', 4));
-
-    expect(countRocks()).toBeGreaterThan(before);
-    expect(worldStore.descriptor?.kind === 'RECIPE' && worldStore.descriptor.seed).toBe(seedBefore);
-  });
-
-  it('devRebuildFromRecipe is a no-op on a STATIC location', () => {
-    const worldStore = useWorldMapStore();
-    worldStore.loadLocationMap('silesia');
-    const descriptor = worldStore.descriptor;
-
-    worldStore.devRebuildFromRecipe(BOARD_MODELS.cave);
-
-    expect(worldStore.descriptor).toEqual(descriptor);
-  });
-
-  it('dev rebuild actions use the recipe params they are given', () => {
-    const worldStore = useWorldMapStore();
-    worldStore.loadLocationMap('cave');
-
-    worldStore.devNextSeed({ tier: 3 });
-    expect(worldStore.descriptor?.kind === 'RECIPE' && worldStore.descriptor.params).toEqual({
-      tier: 3,
-    });
-
-    worldStore.devRebuildFromRecipe(BOARD_MODELS.cave, { tier: 2, partySize: 2 });
-    expect(worldStore.descriptor?.kind === 'RECIPE' && worldStore.descriptor.params).toEqual({
-      tier: 2,
-      partySize: 2,
-    });
-  });
-
-  it('dev actions are no-ops on a STATIC location', () => {
-    const worldStore = useWorldMapStore();
-    worldStore.loadLocationMap('silesia');
-    const mapId = worldStore.currentMapId;
-    const descriptor = worldStore.descriptor;
-
-    worldStore.devRegenerateDungeon();
-    worldStore.devNextSeed();
-
-    expect(worldStore.currentMapId).toBe(mapId);
-    expect(worldStore.descriptor).toEqual(descriptor);
   });
 });
 

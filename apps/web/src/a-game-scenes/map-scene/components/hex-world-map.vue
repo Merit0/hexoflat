@@ -70,9 +70,11 @@ const worldStore = useWorldMapStore();
 const heroToolStore = useHeroToolStore();
 const userStore = useUserStore();
 const overlayStore = useOverlayStore();
-const SHOW_DEV_TOOLS = import.meta.env.DEV && import.meta.env.VITE_E2E_HOOKS !== 'true';
 const DevBoardPanel =
-  SHOW_DEV_TOOLS && devBoardPanelEnabled()
+  import.meta.env.DEV &&
+  (import.meta.env.VITE_E2E_HOOKS !== 'true' ||
+    import.meta.env.VITE_E2E_BOARD_DIAGNOSTICS === 'true') &&
+  devBoardPanelEnabled()
     ? defineAsyncComponent(() => import('./dev-board-panel.vue'))
     : null;
 const { sceneLayoutStyle } = useGameLayout();

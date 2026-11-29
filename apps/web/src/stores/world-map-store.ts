@@ -22,9 +22,8 @@ import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { useHeroStore } from '@/stores/hero-store';
 import { useGameEventsStore } from '@/stores/game-events-store';
 import { useGatheringStore } from '@/stores/gathering-store';
-import { LocationKey, MapRegistry } from '@hexoflat/engine/registry/world-map-registry';
+import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import type { BoardDescriptor } from '@hexoflat/engine/boards/board-descriptors';
-import type { BoardRecipeInput } from '@hexoflat/engine/content/boards/recipe-schema';
 import {
   isViewingOtherWorldLocation,
   navigateToLocation,
@@ -50,12 +49,6 @@ import { findEntryHex } from '@/services/world/hero-placement';
 import { useBattleStore } from '@/stores/battle-store';
 import { initialLocationKey, MAP_ORIGIN, servedEngagement } from '@/stores/world-map-store-helpers';
 
-import {
-  devNextSeed as devNextSeedAction,
-  devRebuildFromRecipe as devRebuildFromRecipeAction,
-  devRegenerateDungeon as devRegenerateDungeonAction,
-  type DevRecipeParams,
-} from '@/stores/dev-board-panel-actions';
 import {
   applyWorldResultAction,
   refetchWorldAction,
@@ -284,18 +277,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
 
     walkOnServer(command: WalkCommand): Promise<ServerStepOutcome> {
       return walkOnServerAction(this, useHeroStore(), command);
-    },
-
-    devRegenerateDungeon(params: DevRecipeParams = {}) {
-      devRegenerateDungeonAction(this, params);
-    },
-
-    devNextSeed(params: DevRecipeParams = {}) {
-      devNextSeedAction(this, params);
-    },
-
-    devRebuildFromRecipe(recipe: BoardRecipeInput, params: DevRecipeParams = {}) {
-      devRebuildFromRecipeAction(this, recipe, params);
     },
 
     cacheServedWorld(engagement?: Engagement | null) {
