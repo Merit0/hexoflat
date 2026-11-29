@@ -1,4 +1,6 @@
-import { RecipeSchema } from '@hexoflat/engine/content/boards/recipe-schema';
+import { prepareBoardRecipe } from '@hexoflat/engine/boards/pipeline/prepare-board-recipe';
+import { runBoardPipeline } from '@hexoflat/engine/boards/pipeline/run-board-pipeline';
+import { delveRecipeReplacementProblems } from '@hexoflat/engine/content/delves/validate-delve-recipes';
 import { BOARD_MODELS } from '@hexoflat/engine/content/boards/models/index';
 import { serializeBoardModel } from '@hexoflat/engine/boards/board-model-serializer';
 import type { BoardRecipeInput } from '@hexoflat/engine/content/boards/recipe-schema';
@@ -22,19 +24,21 @@ export function handleBoardModelSaveRequest(rawBody: string): BoardModelSaveHand
     return reject(400, 'request body is not valid JSON');
   }
 
-  const parsed = RecipeSchema.safeParse(candidate);
-  if (!parsed.success) return reject(400, parsed.error.message);
-
-  const recipe = candidate as BoardRecipeInput;
-  if (recipe.kind !== 'generated') return reject(400, 'only generated models can be saved');
-  if (!Object.hasOwn(BOARD_MODELS, recipe.id)) {
-    return reject(400, `unknown model id "${recipe.id}"`);
+  try {
+    const { recipe } = prepareBoardRecipe(candidate);
+    if (recipe.kind !== 'generated') return reject(400, 'only generated models can be saved');
+    if (!Object.hasOwn(BOARD_MODELS, recipe.id))
+      return reject(400, `unknown model id "${recipe.id}"`);
+    const problems = delveRecipeReplacementProblems(recipe);
+    if (problems.length) return reject(400, problems.join('\n'));
+    runBoardPipeline(recipe, { seed: recipe.fallbackSeed ?? 'board-model-validation' });
+    return {
+      status: 200,
+      body: { ok: true },
+      fileName: `${recipe.id}.ts`,
+      fileContent: serializeBoardModel(candidate as BoardRecipeInput),
+    };
+  } catch (error) {
+    return reject(400, error instanceof Error ? error.message : String(error));
   }
-
-  return {
-    status: 200,
-    body: { ok: true },
-    fileName: `${recipe.id}.ts`,
-    fileContent: serializeBoardModel(recipe),
-  };
 }

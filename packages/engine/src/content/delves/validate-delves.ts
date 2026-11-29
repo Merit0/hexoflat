@@ -3,9 +3,9 @@ import { ALL_QUESTS } from '../../quests/all-quests';
 import { CONTENT } from '../content-map';
 import { isSquadKey } from '../squad-keys';
 import { STATIC_DRAWINGS, type LegendEntry, type StaticBoardDrawing } from '../boards';
-import { BOARD_MODELS } from '../boards/models';
 import { parseBoardRows } from '../../boards/board-rows';
 import { DELVE_ENTRY_QUESTS } from './entry-quest.content';
+import { delveRecipeProblems } from './validate-delve-recipes';
 import { DELVE_LOCATION, DELVE_PROFILES, DelveProfileSchema, type DelveProfile } from '.';
 
 function squadProblems(profile: DelveProfile, squad: string): string[] {
@@ -13,13 +13,6 @@ function squadProblems(profile: DelveProfile, squad: string): string[] {
   const { dimension } = CONTENT[squad];
   if (dimension === profile.dimension || profile.allowForeign.includes(squad)) return [];
   return [`squad "${squad}" belongs to ${dimension}, not to ${profile.dimension}`];
-}
-
-function recipeProblems(profile: DelveProfile): string[] {
-  const recipe = BOARD_MODELS[profile.caveRecipe];
-  if (!recipe) return [`unknown recipe "${profile.caveRecipe}"`];
-  if (recipe.dimension === profile.dimension) return [];
-  return [`recipe "${recipe.id}" belongs to ${recipe.dimension}, not to ${profile.dimension}`];
 }
 
 export function delveProfileProblems(raw: unknown): string[] {
@@ -31,7 +24,7 @@ export function delveProfileProblems(raw: unknown): string[] {
     ...profile.allowForeign
       .filter((squad: string) => !isSquadKey(squad))
       .map((squad) => `"${squad}" in allowForeign is not a squad`),
-    ...recipeProblems(profile),
+    ...delveRecipeProblems(profile),
     ...profile.entryQuests
       .filter(
         (id) =>

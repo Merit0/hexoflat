@@ -47,6 +47,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - A game day ends only after 500 spent Will, every reason counts; UTC midnight, 5 quests and 3 caves no longer end a day. Will capacity is at most 500.
 - A cave entrance in a drawing needs `overrides.delveProfileId` (`construction.delveProfileId`)
 - **Board generator:** each piece and `TERRAIN` entry needs a `tableRule` and a test title with `STAGE:id`
+- The board catalog, generator and dev model save validate recipes against the same stage registry. Delve profiles validate the entry, cave and boss roles with the profile's own generation parameters.
 - **[`WORLD-MAP-BOARDS-PLAN.md`](./WORLD-MAP-BOARDS-PLAN.md):** Part 2 of the plan records how the current map/portal/persistence code works; read it before touching map code.
 - **Gate arrival:** normal WORLD gate travel selects a free hex beside the destination map's configured entry object; it never restores the hero's last exploration/quest-marker position. Board-edge crossings keep their arrival-side rule, and Return Scroll portals retain their own linked return coordinates.
 - every branch on a board kind is a `switch` with `assertNever`

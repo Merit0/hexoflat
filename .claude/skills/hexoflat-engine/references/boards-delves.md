@@ -8,6 +8,11 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 
 `content/delves/` (plan `docs/architecture/DUNGEON-GENERATOR-PLAN.md` §3.1): `DelveProfileSchema` (strict, NOWHERE refused), `DELVE_PROFILES`, `delveProfileOf(id)`, linter `delveContentFailures` (`validate-delves.ts`, run by `validateContent`): squads, boss, quests and recipe must exist, a squad of another dimension needs `allowForeign`, each drawn object that leads to a delve location needs a known `overrides.delveProfileId`. `HexObjectFactory` and `HexMapModel.fromJSON` keep it as `construction.delveProfileId`. `CONTENT` is frozen, so a test cannot change a dimension: change the profile instead. A new non-resource object on silesia raises each `dirtyTick` snapshot of web `world-map-swap-paths.test.ts` by 1 per load. The dev board editor save runs `validateContent(drawings)` with the draft in place of the stored drawing and writes nothing on a failure; an entrance placed in the editor has no profile, so add its `overrides.delveProfileId` in the drawing file.
 
+## Recipe validation (A1)
+
+- `prepareBoardRecipe` validates recipe fields and resolves each stage's own registered pieces with their parameter schemas. The catalog, dev model save and pipeline use it. The pipeline prepares the pieces once before attempting to build.
+- `delveRecipeProblems` checks the configured gate, onward object, visibility and required checks for each role. It builds a deterministic sample for the profile and checks reachable objects, the entry quest and the boss in the deep room. The dev save validates the proposed replacement against the roles that use its id before returning a file to write.
+
 ## Delve records (D2a–D2b, 2026-11-25)
 
 - One `DelveRecord` per entrance in the optional `progress.delves { opened, records }` (no schema version bump; `projectProgress` strips it, because the record holds the seed). FREE is the absence of a record; `opened` counts the openings and stays. `delveEntranceId` = `<location>.<column>-<row>`. Transitions are pure functions in `delves/delve-record.ts`; the sentences for the table are `DELVE_TABLE_RULES`.

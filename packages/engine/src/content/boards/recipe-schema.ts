@@ -13,14 +13,14 @@ export type PieceParams = z.infer<typeof PieceParamsSchema>;
 const stageSchema = z.array(PieceParamsSchema);
 
 export const RecipeSchema = z
-  .object({
+  .strictObject({
     id: z.string().min(1),
     dimension: locationDimensionSchema,
     foreignPlacements: z.array(hexobjectKeySchema).default([]),
     version: z.number().int().min(1),
     kind: z.enum(['static', 'generated']),
     layout: z.enum(['world', 'extended']).default('world'),
-    frame: z.object({
+    frame: z.strictObject({
       columns: z.number().int().min(1).max(64),
       rows: z.number().int().min(1).max(64),
     }),
@@ -31,7 +31,7 @@ export const RecipeSchema = z
     entryObject: hexobjectKeySchema.optional(),
     fallbackSeed: z.string().optional(),
     params: z.record(z.string(), z.unknown()).default({}),
-    stages: z.object({
+    stages: z.strictObject({
       form: stageSchema,
       relief: stageSchema.default([]),
       bounds: stageSchema.default([]),

@@ -1,7 +1,6 @@
 import { assertBoardPlacement, assertDrawingDimension } from '../board-dimension';
 import { deriveStream } from '../../utils/random-seeded';
 import {
-  RecipeSchema,
   STAGE_NAMES,
   type BoardRecipe,
   type BoardRecipeInput,
@@ -15,7 +14,7 @@ import { hashStaticDrawing } from '../drawing-hash';
 import { assembleHexMapModel } from '../hex-map-assembly';
 import { measureBoard, type BoardMeasurements } from '../measure-board';
 import { VOID_CELL } from '../resolved-cell';
-import { STAGE_REGISTRIES } from './registry';
+import { prepareBoardRecipe, type PreparedBoardRecipe } from './prepare-board-recipe';
 import { BoardTrace } from './trace';
 import type { BoardDraft, BoardRegion, CheckResult, RegionLink } from './types';
 
@@ -42,30 +41,19 @@ export function pieceStreamLabel(stage: StageName, kind: string, occurrence: num
   return occurrence === 1 ? base : `${base}#${occurrence}`;
 }
 
-function findPiece(stage: StageName, kind: string, recipeId: string) {
-  const piece = STAGE_REGISTRIES[stage][kind];
-  if (!piece) throw new Error(`recipe "${recipeId}": no ${stage} piece "${kind}"`);
-  return piece;
-}
-
 function runStage(
   stage: StageName,
-  recipe: BoardRecipe,
+  { recipe, stages }: PreparedBoardRecipe,
   draft: BoardDraft,
   attemptSeedValue: string,
   sourceSeed: string,
   params: Record<string, unknown>,
 ): CheckResult {
   const seenKinds = new Map<string, number>();
-  for (const pieceParams of recipe.stages[stage]) {
-    const piece = findPiece(stage, pieceParams.kind, recipe.id);
-    const parsed = piece.schema.parse(pieceParams);
-    const occurrence = (seenKinds.get(pieceParams.kind) ?? 0) + 1;
-    seenKinds.set(pieceParams.kind, occurrence);
-    const rng = deriveStream(
-      attemptSeedValue,
-      pieceStreamLabel(stage, pieceParams.kind, occurrence),
-    );
+  for (const { kind, piece, params: parsed } of stages[stage]) {
+    const occurrence = (seenKinds.get(kind) ?? 0) + 1;
+    seenKinds.set(kind, occurrence);
+    const rng = deriveStream(attemptSeedValue, pieceStreamLabel(stage, kind, occurrence));
     const result = piece.run(draft, parsed, {
       recipe,
       seed: attemptSeedValue,
@@ -79,11 +67,12 @@ function runStage(
 }
 
 function runAttempt(
-  recipe: BoardRecipe,
+  prepared: PreparedBoardRecipe,
   attemptSeedValue: string,
   sourceSeed: string,
   params: Record<string, unknown>,
 ): AttemptResult {
+  const { recipe } = prepared;
   const draft: BoardDraft = {
     frame: recipe.frame,
     background: recipe.background,
@@ -95,7 +84,7 @@ function runAttempt(
   };
 
   for (const stage of STAGE_NAMES) {
-    const result = runStage(stage, recipe, draft, attemptSeedValue, sourceSeed, params);
+    const result = runStage(stage, prepared, draft, attemptSeedValue, sourceSeed, params);
     if (!result.ok) return result;
   }
   return { ok: true, draft };
@@ -152,19 +141,20 @@ export function runBoardPipeline(
   recipeInput: BoardRecipeInput,
   input: RunBoardPipelineInput,
 ): PipelineBoard {
-  const recipe = RecipeSchema.parse(recipeInput);
+  const prepared = prepareBoardRecipe(recipeInput);
+  const { recipe } = prepared;
   const params = input.params ?? {};
   const attempts = recipe.kind === 'static' ? 1 : MAX_ATTEMPTS;
   let lastReason = '';
 
   for (let attempt = 0; attempt < attempts; attempt += 1) {
-    const result = runAttempt(recipe, attemptSeed(input.seed, attempt), input.seed, params);
+    const result = runAttempt(prepared, attemptSeed(input.seed, attempt), input.seed, params);
     if (result.ok) return finalize(recipe, result.draft, input.seed, attempt, params);
     lastReason = result.reason;
   }
 
   if (recipe.fallbackSeed !== undefined) {
-    const result = runAttempt(recipe, recipe.fallbackSeed, input.seed, params);
+    const result = runAttempt(prepared, recipe.fallbackSeed, input.seed, params);
     if (result.ok) return finalize(recipe, result.draft, input.seed, attempts, params);
     lastReason = result.reason;
   }

@@ -198,7 +198,7 @@ DelveRecord {
 
 | ID | Контракт | Тест | Фаза |
 | --- | --- | --- | --- |
-| REQ-DELVE-001 | Профіль за Zod; `NOWHERE` і чужий моб без `allowForeign` → помилка | engine | ✅ D1 |
+| REQ-DELVE-001 | Профіль за Zod; `NOWHERE`, чужий моб без `allowForeign` і несумісний рецепт рівня → помилка | engine | ✅ D1, A1 |
 | REQ-DELVE-002 | `tier` профілю доходить до `runBoardPipeline` | engine | ✅ D1 |
 | REQ-DELVE-003 | Два входи → два незалежні стани | engine + API | ✅ D2 |
 | REQ-DELVE-004 | Кожен рядок §3.3 має тест | engine | ✅ D2–D8 |

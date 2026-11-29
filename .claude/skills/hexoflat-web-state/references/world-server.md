@@ -49,3 +49,7 @@ Health comes from the server: `bindHealthListener` restores `hero` from every `p
 - `useWillPricing().shortageText()` is the refusal text of a priced action on the map: "Will required" at 0 Will where Will is charged, else "Not enough Will". Example text: `mathExpression` (`services/knowledge/math-expression.ts`), shared by the Hall, the battle task and the effort step.
 - Move preview: `effort` is true for an adjacent free hex that only an effort step reaches (`reachable` is true too). A long route at 0 Will is refused with `effort.longRoute` (`walkShortageText`, `walkNeedsWill` in `services/hero-movement/will-shortage.ts`); no path at all stays `moveBlocked.tooFar`.
 - World command names are in `TWorldCommand` (`world-command-result.ts`); `inventory-sync.ts` is near the `max-lines` limit, put new types there.
+
+## Dev recipe editor (A1)
+
+- Dev model saves validate the recipe with the engine, including registered pieces and the delve roles that use it. A failed validation returns HTTP 400 with the reason before any file is written.

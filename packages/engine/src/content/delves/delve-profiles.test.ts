@@ -91,11 +91,16 @@ describe('delve profiles (REQ-DELVE-001)', () => {
   ])(
     'REQ-DELVE-001 a squad of a foreign dimension %s is rejected unless allowForeign lists it',
     (_label, squad, allowed) => {
+      const all = changed({ ...EARTH_DELVE, allowForeign: [...allowed, squad] });
+      expect(delveProfileProblems(all)).toEqual([
+        'recipe "delve-entry" belongs to underworld, not to earth',
+        'recipe "treasure-seeker-map" for cave needs exactly one entry gate using cave-exit',
+        'recipe "cave-boss" belongs to underworld, not to earth',
+      ]);
       expect(delveProfileProblems(changed({ ...EARTH_DELVE, allowForeign: allowed }))).toEqual([
         `squad "${squad}" belongs to underworld, not to earth`,
+        ...delveProfileProblems(all),
       ]);
-      const all = changed({ ...EARTH_DELVE, allowForeign: [...allowed, squad] });
-      expect(delveProfileProblems(all)).toEqual([]);
     },
   );
 
@@ -148,4 +153,10 @@ describe('delve profiles (REQ-DELVE-001)', () => {
     expect(SURFACE_LOCATION_KEYS).toEqual(['camping', 'silesia', 'silesia-north']);
     expect(isSurfaceLocation(DELVE_LOCATION)).toBe(false);
   });
+});
+
+it('REQ-DELVE-001 rejects a boss recipe as an intermediate cave without a descent', () => {
+  expect(delveProfileProblems(changed({ caveRecipe: 'cave-boss' }))).toContain(
+    'recipe "cave-boss" for cave needs a visible delve-descent',
+  );
 });

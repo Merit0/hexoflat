@@ -11,11 +11,13 @@ import { seekerCardFailures } from '../quests/seeker-content';
 import { tokenContentFailures, uniqueContentFailures } from './validate-tokens';
 import { equipmentContentFailures } from './validate-equipment';
 import { STATIC_DRAWINGS, type StaticBoardDrawing } from './boards';
+import { validateBoardContent } from './boards/validate-board-content';
 import { DELVE_PROFILES } from './delves';
 import { delveContentFailures } from './delves/validate-delves';
 import { BATTLE_RULES, battleRulesFailures } from '../battle/battle-content';
 
 export function validateContent(drawings: readonly StaticBoardDrawing[] = STATIC_DRAWINGS): void {
+  validateBoardContent();
   const keys = Object.values(HEXOBJECT_KEYS) as THexobjectKey[];
   const failures: string[] = [];
 

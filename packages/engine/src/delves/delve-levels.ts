@@ -64,14 +64,26 @@ function bossTier(tier: TMapTier): TMapTier {
   return MAP_TIERS.find((candidate) => candidate === tier + 1) ?? tier;
 }
 
-export function delveLevelBoard(profile: DelveProfile, kind: DelveLevelKind): DelveLevelBoard {
+export function delveLevelRecipeId(
+  { caveRecipe }: Pick<DelveProfile, 'caveRecipe'>,
+  kind: DelveLevelKind,
+): string {
+  return { entry: 'delve-entry', cave: caveRecipe, boss: 'cave-boss' }[kind];
+}
+
+export function delveLevelBoard(
+  profile: DelveProfile,
+  kind: DelveLevelKind,
+  models: Readonly<Record<string, BoardRecipeInput>> = BOARD_MODELS,
+): DelveLevelBoard {
   const { tier } = profile;
+  const recipe = models[delveLevelRecipeId(profile, kind)];
   switch (kind) {
     case 'entry':
-      return { recipe: BOARD_MODELS['delve-entry'], params: { tier } };
+      return { recipe, params: { tier } };
     case 'cave':
       return {
-        recipe: BOARD_MODELS[profile.caveRecipe],
+        recipe,
         params: {
           tier,
           chestChance: profile.chestChance,
@@ -80,7 +92,7 @@ export function delveLevelBoard(profile: DelveProfile, kind: DelveLevelKind): De
       };
     case 'boss':
       return {
-        recipe: BOARD_MODELS['cave-boss'],
+        recipe,
         params: { tier, boss: profile.boss.squad, bossTier: bossTier(tier) },
       };
     default:
