@@ -78,6 +78,7 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 - Nominal legs take the most expensive arrival’s shortest route. Among equal-length routes, `delve-will-budget.ts` keeps the distinct sets of squads until it can choose the lowest combined SCOUT + ATTACK cost. A locked descent combines the shortest approaches to the chest and routes from the chest hex, charging each squad once across both parts. OPEN accounts for linked guards and lands on the chest hex without a movement ambush.
 - The total includes the entrance gate and the clean entry quest and ends at the boss. The novice diagnostic uses the drawn surface route, each possible entry arrival, enough Will to solve the Seeker without errors, and a valid generated trail.
 - The proposal rounds P90 of total Will up to 10 and covers the most expensive leg. The proposed `willTarget` rounds the observed bounds outward to 5. `REQ-DELVE-018` checks the accepted `willTarget` on 500 seeds per profile.
+- A5 measured calibration and control batches independently. `REQ-DELVE-018` also repeats the batches through the costliest north and south openings. `REQ-BOARD-008` checks each leg separately. The data and approved bounds are in `docs/audits/dungeon-will-calibration-2026-11-29.md`.
 
 ## Effort step (D2c-1, 2026-11-25)
 

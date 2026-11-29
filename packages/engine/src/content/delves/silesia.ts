@@ -29,7 +29,7 @@ export const SILESIA_DELVES: readonly DelveProfile[] = [
     entryQuests: ['seeker-1'],
     caveLevels: [0, 1],
     recommendedCapacity: 110,
-    willTarget: [55, 115],
+    willTarget: [55, 125],
   },
   {
     ...SILESIA_CAVE,
@@ -47,6 +47,6 @@ export const SILESIA_DELVES: readonly DelveProfile[] = [
     entryQuests: ['seeker-3'],
     caveLevels: [2, 3],
     recommendedCapacity: 160,
-    willTarget: [100, 180],
+    willTarget: [100, 190],
   },
 ];
