@@ -17,6 +17,15 @@ export const delveTestApi = {
   getHeldMapId(): string | null {
     return inventorySession.presence?.mapId ?? null;
   },
+  getSecretPathChoices() {
+    const from = useHeroStore().heroCoordinates;
+    const world = useWorldMapStore();
+    if (!from) return [];
+    return getHexNeighbors(from).flatMap((at) => {
+      const tile = world.getTileAt(at);
+      return tile?.isRevealed && tile.secretPathNumber ? [{ at, ...tile.secretPathNumber }] : [];
+    });
+  },
   findDelveStep(): TestHexCoordinates | null {
     const world = useWorldMapStore();
     const map = world.map as HexMapModel | null;

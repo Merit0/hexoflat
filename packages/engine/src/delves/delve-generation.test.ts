@@ -28,8 +28,13 @@ describe('the pinned board pipeline', () => {
     'REQ-DELVE-006 preserves the pipeline 2 hash for %s when the recipe has no stream ids',
     (kind, hash) => {
       const { recipe, params } = delveLevelBoard(delveProfileOf('silesia-cave-south'), kind);
+      const savedRecipe = kind === 'entry' ? RecipeSchema.parse(fixtures[0].recipe) : recipe;
       for (const pipelineVersion of [2, undefined]) {
-        const built = runBoardPipeline(recipe, { seed: 'a6-v2-initial', params, pipelineVersion });
+        const built = runBoardPipeline(savedRecipe, {
+          seed: 'a6-v2-initial',
+          params,
+          pipelineVersion,
+        });
         expect(sha256Hex(JSON.stringify(built.map.toJSON()))).toBe(hash);
       }
     },

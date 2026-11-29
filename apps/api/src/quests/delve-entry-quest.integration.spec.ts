@@ -6,6 +6,7 @@ import {
   type ProgressState,
   type SerializedWorld,
 } from '@hexoflat/engine';
+import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { findShortestPath } from '@hexoflat/engine/hero-movement/pathfinding-service';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
@@ -23,7 +24,7 @@ import { QUEST_RUN_KEY, QuestRunService } from './quest-run.service';
 const dbAvailable = inject('dbAvailable');
 const { DELVE_DESCENT, DELVE_ENTRY_QUEST } = HEXOBJECT_KEYS;
 
-describe.skipIf(!dbAvailable)('REQ-DELVE-012 entry quest on the held level (real Postgres)', () => {
+describe.skipIf(!dbAvailable)('legacy entry quest on the held level (real Postgres)', () => {
   let kit: TestKit;
   let quests: QuestRunService;
   let worlds: WorldService;
@@ -45,9 +46,18 @@ describe.skipIf(!dbAvailable)('REQ-DELVE-012 entry quest on the held level (real
     const { mapId } = ((await progress()).state as ProgressState).presence!;
     const raw = (await readServerDocument(kit.db, expeditionId, worldDocumentKey(mapId)))!;
     const held = deserializeWorld(JSON.parse(raw), 0);
+    const markerTile = getHexNeighbors(held.heroCoordinates!)
+      .map((hex) =>
+        held.map.tiles.find(({ coordinates }) => coordinateKey(coordinates) === coordinateKey(hex)),
+      )
+      .find((tile) => tile?.isRevealed && !tile.hexobject && !tile.movementBlocked)!;
+    markerTile.hexobject = HexObjectFactory.create(DELVE_ENTRY_QUEST, markerTile.coordinates);
+    held.questEntrances = { 'seeker-1': markerTile.hexobject.id };
+    delete held.entryPuzzle;
+    for (const tile of held.map.tiles) tile.secretPathNumber = undefined;
     const marker = standBesideObject(held, DELVE_ENTRY_QUEST);
     const start = held.heroCoordinates!;
-    const questId = Object.keys(held.questEntrances!)[0];
+    const questId = Object.keys(held.questEntrances)[0];
     await kit.db.transaction((tx) =>
       writeServerDocument(
         tx,

@@ -1,0 +1,73 @@
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { deserializeWorld, type ProgressState, type SerializedWorld } from '@hexoflat/engine';
+import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
+import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
+import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
+import { worldDocumentKey } from './world-documents';
+import { WorldService } from './world.service';
+import { onHeldMap, placeHeroIn } from './world-test-support';
+
+const dbAvailable = inject('dbAvailable');
+const { DELVE_DESCENT, DELVE_ENTRY_QUEST } = HEXOBJECT_KEYS;
+
+describe.skipIf(!dbAvailable)('REQ-DELVE-012 secret path on the held level (real Postgres)', () => {
+  let kit: TestKit;
+  let worlds: WorldService;
+
+  beforeAll(() => {
+    kit = createTestKit();
+    worlds = new WorldService(kit.db, kit.heroes);
+  });
+  afterAll(async () => {
+    await kit.close();
+  });
+
+  it('persists every step, sends only visible clues and reveals the descent on the same map', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    await placeHeroIn(worlds, userId, heroId, 'cave');
+    const progress = async () => (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    const { mapId } = ((await progress()).state as ProgressState).presence!;
+    const held = async () => {
+      const raw = (await readServerDocument(kit.db, expeditionId, worldDocumentKey(mapId)))!;
+      return deserializeWorld(JSON.parse(raw), 0);
+    };
+    const { entryPuzzle: puzzle } = await held();
+    expect(puzzle).toBeDefined();
+    const first = (await worlds.snapshot(userId, heroId)) as SerializedWorld;
+    expect(first).not.toHaveProperty('entryPuzzle');
+    expect(first.map.tiles.some(({ hiddenObject }) => hiddenObject)).toBe(false);
+    expect(
+      first.map.tiles.some(({ hexobject }) => hexobject?.hexobjectKey === DELVE_ENTRY_QUEST),
+    ).toBe(false);
+    expect(first.map.tiles.some(({ secretPathNumber }) => secretPathNumber?.hint)).toBe(true);
+    const send = async (type: 'WORLD_STEP' | 'WORLD_TRAVEL', payload: Record<string, unknown>) => {
+      const { state, revision } = await progress();
+      const command = envelope(heroId, type, onHeldMap(type, payload, state), revision, {
+        aggregate: 'progress',
+      });
+      delete (command.command.payload as { revision?: number }).revision;
+      return worlds.execute(userId, command);
+    };
+    for (const [index, target] of puzzle!.trail.entries()) {
+      const result = await send('WORLD_STEP', { target });
+      expect(result.result).toBe('applied');
+      expect((await held()).entryPuzzle?.solved).toBe(index + 1);
+      if (index === puzzle!.trail.length - 1)
+        expect(result.events).toContainEqual({
+          type: 'EFFECT_APPLIED',
+          payload: { effectId: 'reveal-object', target: puzzle!.descent },
+        });
+    }
+    const solved = (await worlds.snapshot(userId, heroId)) as SerializedWorld;
+    expect(solved).toMatchObject({ mapId, heroCoordinates: puzzle!.trail.at(-1) });
+    expect(
+      solved.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === DELVE_DESCENT),
+    ).toMatchObject({ coordinates: puzzle!.descent, isRevealed: true });
+    const travel = await send('WORLD_TRAVEL', {
+      via: { kind: 'gate', coordinates: puzzle!.descent },
+    });
+    expect(travel.result).toBe('applied');
+    expect(travel.events).toContainEqual(expect.objectContaining({ type: 'DELVE_LEVEL_BUILT' }));
+  });
+});

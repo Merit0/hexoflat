@@ -43,7 +43,8 @@ function generatedRoleProblem(
 
   const squads = placedSquads(board.map);
   if (kind === 'entry') {
-    if (!hasReachableObject(board, DELVE_ENTRY_QUEST)) return 'must build a reachable entry quest';
+    if (board.map.tiles.some(({ hexobject }) => hexobject?.hexobjectKey === DELVE_ENTRY_QUEST))
+      return 'must start without an entry quest marker';
     if (squads.length || board.map.tiles.some(({ hexobject }) => hexobject?.hexobjectKey === CHEST))
       return 'must start without squads or chests';
   }

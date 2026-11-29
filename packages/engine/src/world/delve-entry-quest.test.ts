@@ -12,8 +12,19 @@ import { HERO, inside, standBeside } from './delve-world-test-setup';
 
 const { DELVE_DESCENT, DELVE_ENTRY_QUEST, LONE_SKELETON } = HEXOBJECT_KEYS;
 
-it('REQ-DELVE-012 opens the descent and can start a scripted battle on the quest hex', () => {
-  const { run } = inside();
+function legacyEntry() {
+  const fixture = inside();
+  const { run, gate } = fixture;
+  const record = run.progress.delves!.records[gate.id];
+  record.generation = { ...record.generation!, entryPuzzle: undefined, entryQuestId: 'seeker-1' };
+  delete run.world.entryPuzzle;
+  for (const tile of run.world.map.tiles) tile.secretPathNumber = undefined;
+  expect(installDelveEntryQuest(run.world, record)).toBe(true);
+  return fixture;
+}
+
+it('a legacy saved entry quest opens the descent and can start a scripted battle on the quest hex', () => {
+  const { run } = legacyEntry();
   const { world } = run;
   const questId = Object.keys(world.questEntrances!)[0];
   const marker = standBeside(world, DELVE_ENTRY_QUEST);
@@ -40,7 +51,7 @@ it('REQ-DELVE-012 opens the descent and can start a scripted battle on the quest
 });
 
 it('adds an entry quest to a saved hidden descent once, preserving the existing descent hex', () => {
-  const { run, gate } = inside();
+  const { run, gate } = legacyEntry();
   const record = run.progress.delves!.records[gate.id];
   const marker = run.world.map.tiles.find(
     ({ hexobject }) => hexobject?.hexobjectKey === DELVE_ENTRY_QUEST,

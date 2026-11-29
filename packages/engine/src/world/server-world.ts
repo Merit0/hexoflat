@@ -1,3 +1,4 @@
+import { entryPuzzleStateSchema, type EntryPuzzleState } from '../delves/secret-path';
 import { z } from 'zod';
 import { restoreQuestEntrances, type QuestEntranceAssociations } from '../quests/quest-map-state';
 import { CONTENT_VERSION, isReadableContentVersion } from '../content/content-version';
@@ -44,6 +45,7 @@ export interface ServerWorld {
   worldSeed: string;
   engagement: Engagement | null;
   battle: BattleState | null;
+  entryPuzzle?: EntryPuzzleState;
   questEntrances?: QuestEntranceAssociations;
 }
 
@@ -64,6 +66,7 @@ export const serializedWorldSchema = z.object({
   engagement: engagementSchema.nullable().default(null),
   battle: battleStateSchema.nullable().default(null),
   current: z.boolean().optional(),
+  entryPuzzle: entryPuzzleStateSchema.optional(),
   questEntrances: z.record(z.string(), z.string().min(1)).optional(),
 });
 export type SerializedWorld = z.infer<typeof serializedWorldSchema>;
@@ -81,6 +84,7 @@ export function serializeWorld(world: ServerWorld): SerializedWorld {
     worldSeed: world.worldSeed,
     engagement: world.engagement,
     battle: world.battle,
+    ...(world.entryPuzzle ? { entryPuzzle: world.entryPuzzle } : {}),
     ...(world.questEntrances && Object.keys(world.questEntrances).length
       ? { questEntrances: world.questEntrances }
       : {}),
@@ -166,6 +170,7 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
     battle: parsed.battle
       ? { ...parsed.battle, dropContext: parsed.battle.dropContext ?? { ...dropContext } }
       : null,
+    ...(parsed.entryPuzzle ? { entryPuzzle: parsed.entryPuzzle } : {}),
     questEntrances: restoreQuestEntrances(parsed.map, map, parsed.questEntrances),
   };
   restoreLegacyBossPortal(world);

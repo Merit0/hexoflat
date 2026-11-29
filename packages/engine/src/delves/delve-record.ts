@@ -138,7 +138,7 @@ function mapIdsOf(record: DelveRecord): string[] {
 }
 
 function pinDelveGeneration(record: DelveRecord, profile: DelveProfile): DelveRecord {
-  const generation = captureDelveGeneration(profile, record.seed);
+  const generation = captureDelveGeneration(profile);
   return {
     ...record,
     generation,

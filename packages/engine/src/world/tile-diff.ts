@@ -65,6 +65,7 @@ export function applyTileDiffs(
     target.terrain = restored.terrain;
     target.exit = restored.exit;
     target.regionId = restored.regionId;
+    target.secretPathNumber = restored.secretPathNumber;
     changed.push({ ...diff.coordinates });
   }
   return changed;

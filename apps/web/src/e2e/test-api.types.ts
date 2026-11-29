@@ -263,6 +263,7 @@ export interface HexoflatTestApi {
   findTilesWithKeyIn(locationKey: string, key: string): TestHexCoordinates[];
   getRenderStats(): TestRenderStats;
   getDelveEntrances(): Record<string, TestDelveEntrance>;
+  getSecretPathChoices(): { at: TestHexCoordinates; value: number; hint: boolean }[];
   findDelveStep(): TestHexCoordinates | null;
   getHeldMapId(): string | null;
 
@@ -352,7 +353,6 @@ export interface HexoflatTestApi {
   getOpenQuestBoard(): boolean;
   setQuests(fixture: TestQuestFixture): Promise<void>;
   getQuestField(): TestQuestField | null;
-  solveFirstSeekerTrail(): Promise<void>;
   getQuestHexPoint(columnIndex: number, rowIndex: number): { x: number; y: number } | null;
 }
 

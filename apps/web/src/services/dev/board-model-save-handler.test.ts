@@ -55,7 +55,26 @@ describe('handleBoardModelSaveRequest', () => {
   });
 
   it.each([
-    [DELVE_ENTRY_MODEL, { objects: [] }, /entry.*must build a reachable entry quest/],
+    [
+      DELVE_ENTRY_MODEL,
+      {
+        objects: [
+          {
+            kind: 'rules',
+            rules: [
+              {
+                id: 'entry-quest',
+                pick: 'delve-entry-quest',
+                count: 1,
+                where: { region: 'entry', freeAround: 3 },
+                required: true,
+              },
+            ],
+          },
+        ],
+      },
+      /entry.*must start without an entry quest marker/,
+    ],
     [DELVE_CAVE_MODEL, { gates: [{ kind: 'entry' }] }, /cave.*needs a visible delve-descent/],
     [CAVE_BOSS_MODEL, { objects: [] }, /boss.*must build the profile boss/],
   ] as const)('rejects changes that break the delve role of $0.id', (recipe, patch, reason) => {

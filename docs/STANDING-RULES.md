@@ -36,7 +36,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - Run SQL migration `0009_retire_shared_caves.sql` by hand on a `db:push` database (optional cleanup of orphan caves).
 - **Delves:** This supersedes every older text about sealing, `sealedUntil`, `respawn-schedule`, `SHARED_CAVE_PROFILES`, exhaustion and fresh dungeons.
 - Only `ENTER_DELVE` (level 1) and `DESCEND_DELVE` (next level, first arrival) create a delve level, from the profile of the entrance; `LEAVE_DELVE` and `ASCEND_DELVE` are free (R25); death closes the delve for `cooldownDays`.
-- Opening a delve pins the server-side recipe data, parameters, pipeline version and entry quest. Loading a built level uses its stored board. A legacy record without a plan pins the active generation settings the first time it builds another level.
+- Opening a delve pins the server-side recipe data, parameters, pipeline version and entry puzzle. Loading a built level uses its stored board. A legacy record without a plan pins the active generation settings the first time it builds another level.
 - Before boss victory, a Return Scroll outside battle keeps the delve `OPEN` for a return to the saved level and hex. A confirmed scroll during an active delve battle triggers `WORLD_PORTAL_FLEE`, keeps current hearts, closes the delve for `cooldownDays` and releases its levels. Outside a delve, battle still blocks the scroll.
 - Closing a won boss battle reveals the free exit portal. Leaving the delve afterward through the portal, the level 1 exit or a Return Scroll closes it with `BOSS` for `cooldownDays` and releases its levels.
 - A step in a delve stops in the first squad zone it reaches, including an effort step. One battle includes all squads watching that hex through fog. `CHECKS:zones-clear` protects fresh arrivals and both gate hexes.
@@ -44,8 +44,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - The delve simulator measures nominal costs and reports calibration proposals. REQ-DELVE-018 checks each profile's accepted `willTarget` on 500 seeds and repeats the north and south A5 outlier samples. Changing the accepted thresholds is Oleh’s decision.
 - REQ-BOARD-008 measures each legal arrival. Among routes with the fewest steps, it uses the lowest nominal cost for distinct squads. A locked descent includes OPEN and continues from the chest hex.
 - Hidden board objects block movement and stay on the server. Fog can lift while the object stays hidden. Only internal board effects can reveal it.
-- The entry Seeker quest uses a clone of the held level and the card’s normal entry price. On success the hero returns to the same hex and the saved descent is revealed. Failure leaves the quest marker available for a paid retry.
-- The web installs the returned entry level from the quest response in one map swap. The descent fades in once on the map and hex named by the reveal event.
+- Fresh delves start their profile’s entry puzzle on the held level after ENTER. The secret path reveals the descent after its last correct world step. Only visible numbers reach the client. Legacy saved levels can finish their original entry quest.
 - A game day ends only after 500 spent Will, every reason counts; UTC midnight, 5 quests and 3 caves no longer end a day. Will capacity is at most 500.
 - A cave entrance in a drawing needs `overrides.delveProfileId` (`construction.delveProfileId`)
 - **Board generator:** each piece and `TERRAIN` entry needs a `tableRule` and a test title with `STAGE:id`

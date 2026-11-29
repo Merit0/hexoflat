@@ -1,3 +1,4 @@
+import type { SecretPathNumber } from './hex-tile-model';
 import { Complexity } from '../../enums/complexity';
 import { HexTileModel } from './hex-tile-model';
 import { HexTileBuilder } from '../builders/hex-tile-builder';
@@ -46,6 +47,7 @@ export interface ISerializedHexTile {
   terrain?: TerrainId;
   exit?: ExitSide;
   regionId?: string;
+  secretPathNumber?: SecretPathNumber;
   encounter?: unknown;
 }
 
@@ -207,6 +209,7 @@ export default class HexMapModel implements IWorldMap {
         ...(t.terrain === DEFAULT_TERRAIN ? {} : { terrain: t.terrain }),
         ...(t.exit ? { exit: t.exit } : {}),
         ...(t.regionId ? { regionId: t.regionId } : {}),
+        ...(t.secretPathNumber ? { secretPathNumber: t.secretPathNumber } : {}),
       })),
     };
   }
@@ -239,6 +242,7 @@ export default class HexMapModel implements IWorldMap {
       tile.terrain = t.terrain ?? DEFAULT_TERRAIN;
       tile.exit = t.exit;
       tile.regionId = t.regionId;
+      tile.secretPathNumber = t.secretPathNumber;
 
       return tile;
     });

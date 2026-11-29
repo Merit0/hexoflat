@@ -208,7 +208,8 @@ function arrivalHex(
   const random = () => deriveStream(destination.worldSeed, `arrive:${progress.steps}`);
   const cameFrom = run.world.locationKey === to ? undefined : run.world.locationKey;
   const beside = left ? findFreeHexNear(destination.map, delveEntranceHex(left), random()) : null;
-  const resumed = entered && !entered.fresh ? destination.heroCoordinates : null;
+  const resumed =
+    entered && (!entered.fresh || destination.entryPuzzle) ? destination.heroCoordinates : null;
   const found =
     beside ??
     resumed ??

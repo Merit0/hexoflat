@@ -1,3 +1,4 @@
+import { stepDelveEntryPuzzle } from './delve-entry-puzzle';
 import { heroFogRadius } from '../map/hero-fog';
 import { applyCommand, type HexEngineState } from '../commands/apply-command';
 import type { StartHexActionCommand } from '../commands/hex-engine-commands';
@@ -172,12 +173,13 @@ export function arriveAt(
     engagement: move.engagement,
   };
   revealAroundHero(world.map, target, heroFogRadius(run.inventory));
+  const puzzleEvents = stepDelveEntryPuzzle(world, run.world.heroCoordinates!, target);
   return {
     ok: true,
     world,
     progress: paid.progress,
     inventory: run.inventory,
-    events: [...move.events, ...paid.events],
+    events: [...move.events, ...paid.events, ...puzzleEvents],
     tileDiffs: diffTiles(move.before, world.map),
     effects: [],
   };

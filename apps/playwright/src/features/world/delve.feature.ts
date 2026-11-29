@@ -5,7 +5,6 @@ import { Tool } from '@config/hero-tool';
 import { tokenCoordinates } from '@config/test-data';
 import type { TestDelveEntrance, TestHexCoordinates } from '@framework/test-api';
 import { OpenCampingMapFeature } from './open-camping-map.feature';
-import { QuestRunFeature } from './quest-run.feature';
 import { UseHeroToolFeature } from './use-hero-tool.feature';
 import '@framework/test-api';
 
@@ -17,6 +16,10 @@ export interface DelveVisit {
 }
 
 const FULL_WILL = 50;
+const ENTRANCE_SURFACE = {
+  caveEntrance: 'silesia',
+  caveEntranceWest: 'silesia-north',
+} as const;
 
 export class DelveFeature extends BaseFeature {
   private readonly map = new CampingMapPage();
@@ -28,9 +31,9 @@ export class DelveFeature extends BaseFeature {
     });
   }
 
-  async goBackToSilesiaLeavingTheDelveOpen(): Promise<void> {
-    await this.step('Move the hero to Silesia without leaving the delve', () =>
-      this.relocateToSilesia(),
+  async visitEntranceSurfaceLeavingTheDelveOpen(entrance: DelveEntranceToken): Promise<void> {
+    await this.step('Move the hero to the entrance surface without closing the delve', () =>
+      this.relocateToSilesia(ENTRANCE_SURFACE[entrance]),
     );
   }
 
@@ -146,36 +149,38 @@ export class DelveFeature extends BaseFeature {
       await this.refillWill();
       await this.approachPastWatchers(portal);
       await this.useGate(portal);
-      await this.map.verifyUrlMatches(/\/world\/silesia$/);
+      await this.map.verifyUrlMatches(new RegExp(`/world/${ENTRANCE_SURFACE[entrance]}$`));
       await this.map.activeBoard.waitForReady();
       await this.map.hexBoard.verifyHeroBesideTile(tokenCoordinates(entrance));
       await this.verifyEntranceState(entrance, 'CLOSED');
     });
   }
 
-  async completeEntryQuest(): Promise<void> {
-    await this.step('Solve the entry quest and see the descent on level 1', async () => {
+  async solveSecretPath(): Promise<void> {
+    await this.step('Follow the numbers on level 1 and uncover the descent', async () => {
+      await this.map.hexBoard.verifyTileCountWithKey('delve-entry-quest', 0);
       await this.map.hexBoard.verifyTileCountWithKey('delve-descent', 0);
-      const marker = await this.map.hexBoard.requireSingleTileWithKey('delve-entry-quest');
-      await this.map.hexBoard.walkAdjacentTo(marker, true);
       const origin = await this.readVisit();
-      await this.useGate(marker);
-      await this.map.questField.waitForReady();
-      await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.solveFirstSeekerTrail());
-      await new QuestRunFeature().openChest();
-      await this.map.questBoard.returnToDelve();
-      await this.map.activeBoard.waitForReady();
-      await this.verifyStandsIn(origin);
+      let guessed = false;
+      for (let value = 1; value <= 60; value += 1) {
+        const choices = await this.page.evaluate(() =>
+          window.__HEXOFLAT_TEST__!.getSecretPathChoices(),
+        );
+        const next = choices.find((choice) => choice.value === value);
+        expect(next, `visible choice for ${value}`).toBeDefined();
+        if (value === 1) expect(next!.hint).toBe(true);
+        if (!next!.hint) guessed = true;
+        await this.map.hexBoard.clickTileAndWaitForHero(next!.at);
+        const remaining = await this.page.evaluate(() =>
+          window.__HEXOFLAT_TEST__!.getSecretPathChoices(),
+        );
+        if (remaining.length === 0) break;
+      }
+      expect(guessed).toBe(true);
+      expect((await this.readVisit()).mapId).toBe(origin.mapId);
       await this.verifyLevel(1);
       const descent = await this.map.hexBoard.requireSingleTileWithKey('delve-descent');
-      expect(
-        await this.page.evaluate(
-          (at) =>
-            window.__HEXOFLAT_TEST__!.getFogTiles(at).find(({ distance }) => distance === 0)
-              ?.revealed,
-          descent,
-        ),
-      ).toBe(true);
+      await this.map.hexBoard.verifyHeroBesideTile(descent);
     });
   }
 
@@ -201,7 +206,7 @@ export class DelveFeature extends BaseFeature {
       await this.map.hexBoard.walkAdjacentTo(gate, viaCommands);
       const will = await this.readWill();
       await this.useGate(gate);
-      await this.map.verifyUrlMatches(/\/world\/silesia$/);
+      await this.map.verifyUrlMatches(new RegExp(`/world/${ENTRANCE_SURFACE[entrance]}$`));
       await this.map.activeBoard.waitForReady();
       await this.map.hexBoard.verifyHeroBesideTile(tokenCoordinates(entrance));
       await this.map.activeBoard.verifyDelveLevelIsHidden();
@@ -236,7 +241,7 @@ export class DelveFeature extends BaseFeature {
         .poll(() =>
           this.page.evaluate(
             (id) => window.__HEXOFLAT_TEST__!.getDelveEntrances()[id]?.status,
-            `silesia.${columnIndex}-${rowIndex}`,
+            `${ENTRANCE_SURFACE[entrance]}.${columnIndex}-${rowIndex}`,
           ),
         )
         .toBe(status);
@@ -257,7 +262,6 @@ export class DelveFeature extends BaseFeature {
     if (!(await this.map.hexBoard.isBattleEngaged())) return;
     await this.map.battleTab.verifyBoardOpen();
     await this.map.hexBoard.finishBattle('victory');
-    await this.map.battleCollect.waitForCollecting();
     await this.map.battleCollect.leaveConfirmingIfAsked();
     await this.map.battleTab.verifyBoardClosed();
     await this.map.activeBoard.waitForReady();
@@ -270,15 +274,15 @@ export class DelveFeature extends BaseFeature {
     await this.map.toolActionOverlay.triggerAction();
   }
 
-  private async relocateToSilesia(): Promise<void> {
+  private async relocateToSilesia(surface: 'silesia' | 'silesia-north' = 'silesia'): Promise<void> {
     await this.page.evaluate(
-      (will) => window.__HEXOFLAT_TEST__!.prepareKnowledgeWorld(will),
-      FULL_WILL,
+      ({ will, location }) => window.__HEXOFLAT_TEST__!.prepareKnowledgeWorld(will, location),
+      { will: FULL_WILL, location: surface },
     );
     await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.settleInventorySync());
-    await this.map.verifyUrlMatches(/\/world\/silesia$/);
+    await this.map.verifyUrlMatches(new RegExp(`/world/${surface}$`));
     await this.map.activeBoard.waitForReady();
-    await this.map.hexBoard.verifyLocation('silesia');
+    await this.map.hexBoard.verifyLocation(surface);
   }
 
   private async refillWill(): Promise<void> {

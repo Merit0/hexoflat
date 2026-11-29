@@ -1,7 +1,6 @@
 import type { DomainEvent } from '../commands/types';
 import { DELVE_LOCATION, delveProfileOf } from '../content/delves';
 import { DELVE_ENTRY_QUESTS, type DelveEntryQuest } from '../content/delves/entry-quest.content';
-import { selectDelveEntryQuest } from '../delves/delve-generation';
 import type { DelveRecord } from '../delves/delve-record';
 import { applyEffectsCommand } from '../effects/apply-effects';
 import type { Effect } from '../effects/registry';
@@ -21,9 +20,10 @@ export function installDelveEntryQuest(world: ServerWorld, record: DelveRecord):
     return false;
   if (!world.map.tiles.some(({ hiddenObject }) => hiddenObject?.hexobjectKey === DELVE_DESCENT))
     return false;
+  if (record.generation?.entryPuzzle) return false;
   const questId = record.generation
     ? record.generation.entryQuestId
-    : selectDelveEntryQuest(delveProfileOf(record.profileId), record.seed);
+    : `seeker-${delveProfileOf(record.profileId).tier}`;
   if (!questId) return false;
   const marker = world.map.tiles.find(
     ({ hexobject }) => hexobject?.hexobjectKey === DELVE_ENTRY_QUEST,

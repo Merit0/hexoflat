@@ -6,6 +6,11 @@ import { IPendingTileAction } from '../../abstraction/hex-tile-abstraction';
 import { DEFAULT_TERRAIN, type TerrainId } from '../../boards/terrain';
 import type { ExitSide } from '../../boards/exits';
 
+export interface SecretPathNumber {
+  value: number;
+  hint: boolean;
+}
+
 export interface IHexTile {
   tileId: string;
   hexBackgroundImagePath: string;
@@ -19,9 +24,11 @@ export interface IHexTile {
   terrain?: TerrainId;
   exit?: ExitSide;
   regionId?: string;
+  secretPathNumber?: SecretPathNumber;
 }
 
 export class HexTileModel implements IHexTile {
+  secretPathNumber?: SecretPathNumber;
   hiddenObject: THexobject | null = null;
   private _movementBlocked = false;
   private _tileId = '';

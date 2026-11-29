@@ -294,15 +294,15 @@ it('REQ-DELVE-008 loads an older save and pins only its remaining levels on firs
   );
 });
 
-it('REQ-DELVE-006 installs the entry quest chosen when the delve opened', () => {
+it('REQ-DELVE-006 installs the entry puzzle pinned when the delve opened', () => {
   const { record } = openDelve(emptyDelves(), {
     heroId: HERO,
     entranceId: NORTH,
     secret: SECRET,
-    profile: { ...PROFILE, entryQuests: ['seeker-2'] },
+    profile: { ...PROFILE, entryPuzzle: { ...PROFILE.entryPuzzle, hintSteps: 4 } },
   });
   const world = createDelveWorld(record, HERO);
-  expect(Object.keys(world.questEntrances ?? {})).toEqual(['seeker-2']);
+  expect(world.entryPuzzle).toMatchObject({ kind: 'secret-path', hintSteps: 4 });
 });
 
 describe('the table rules of a delve', () => {

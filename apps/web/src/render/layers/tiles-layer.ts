@@ -12,6 +12,8 @@ import { getObjectLightName, LIGHT_NAME_FRAME_URLS } from '@/render/light';
 import { tokenLightUrl, tokenSpriteUrl } from '@/render/token-look';
 import { easeOutCubic, runTween, type Tween } from '@/render/tween';
 
+import { syncSecretPathNumber } from './secret-path-number';
+
 const DEFAULT_BG_URL = '/hex-assets/placement-hex.png';
 const OBJECT_REVEAL_MS = 280;
 export const EMPTY_CHEST_ALPHA = 0.45;
@@ -53,6 +55,7 @@ interface TileNode {
   frame: Sprite;
   sprite: Sprite;
   lockChip: Text | null;
+  secretPathNumber: Text | null;
   unsubscribers: Array<() => void>;
   tile: IHexTile;
   reveal: Tween | null;
@@ -213,6 +216,7 @@ export function createTilesLayer(deps: TilesLayerDeps): TilesLayer {
       frame,
       sprite,
       lockChip: null,
+      secretPathNumber: null,
       unsubscribers: [],
       tile,
       reveal: null,
@@ -273,6 +277,12 @@ export function createTilesLayer(deps: TilesLayerDeps): TilesLayer {
 
         positionNode(node, tile, w, h);
         syncTileVisual(node, tile, deps);
+        node.secretPathNumber = syncSecretPathNumber(
+          node.root,
+          node.secretPathNumber,
+          tile.isRevealed ? tile.secretPathNumber : undefined,
+          { w, h },
+        );
       }
     }
 

@@ -14,6 +14,7 @@ import { delveLevelBoard, delveLevelSeed } from '../delves/delve-levels';
 import type { DomainEvent } from '../commands/types';
 import { gameDayAt } from '../game-day/game-day';
 import { buildServerWorld, type ServerWorld } from './server-world';
+import { startDelveEntryPuzzle } from './delve-entry-puzzle';
 import { installDelveEntryQuest } from './delve-entry-quest';
 
 export function createDelveWorld(record: DelveRecord, heroId: string): ServerWorld {
@@ -31,7 +32,13 @@ export function createDelveWorld(record: DelveRecord, heroId: string): ServerWor
     { locationKey: DELVE_LOCATION, mapId: level.mapId, worldSeed, recipe, heroId },
     created,
   );
-  installDelveEntryQuest(world, record);
+  if (level.kind === 'entry') {
+    const puzzle = generation
+      ? generation.entryPuzzle
+      : delveProfileOf(record.profileId).entryPuzzle;
+    if (puzzle) startDelveEntryPuzzle(world, puzzle);
+    else installDelveEntryQuest(world, record);
+  }
   return world;
 }
 

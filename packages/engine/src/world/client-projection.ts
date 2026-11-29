@@ -89,5 +89,6 @@ export function projectWorldForClient(world: SerializedWorld): SerializedWorld {
     battle: null,
   };
   delete projected.boardGeneration;
+  delete projected.entryPuzzle;
   return projected;
 }

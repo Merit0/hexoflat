@@ -1,10 +1,8 @@
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../../registry/hexobjects-registry';
-import { ALL_QUESTS } from '../../quests/all-quests';
 import { CONTENT } from '../content-map';
 import { isSquadKey } from '../squad-keys';
 import { STATIC_DRAWINGS, type LegendEntry, type StaticBoardDrawing } from '../boards';
 import { parseBoardRows } from '../../boards/board-rows';
-import { DELVE_ENTRY_QUESTS } from './entry-quest.content';
 import { delveRecipeProblems } from './validate-delve-recipes';
 import { DELVE_LOCATION, DELVE_PROFILES, DelveProfileSchema, type DelveProfile } from '.';
 
@@ -27,12 +25,6 @@ export function delveProfileProblems(raw: unknown): string[] {
       .filter((squad: string) => !isSquadKey(squad))
       .map((squad) => `"${squad}" in allowForeign is not a squad`),
     ...delveRecipeProblems(profile),
-    ...profile.entryQuests
-      .filter(
-        (id) =>
-          !Object.hasOwn(DELVE_ENTRY_QUESTS, id) || ALL_QUESTS[id]?.objective.kind !== 'expedition',
-      )
-      .map((id) => `unknown quest "${id}"`),
   ];
 }
 

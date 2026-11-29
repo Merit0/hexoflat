@@ -62,7 +62,7 @@ describe('delve profiles (REQ-DELVE-001)', () => {
     ['caveLevels upside down', { caveLevels: [2, 1] }],
     ['a fractional cave count', { caveLevels: [0, 1.5] }],
     ['no squads', { squads: [] }],
-    ['no entry quests', { entryQuests: [] }],
+    ['unknown entry puzzle', { entryPuzzle: { kind: 'unknown' } }],
     ['a chance above one', { chestChance: '3/2' }],
     ['a chance over zero', { guardedChestChance: '1/0' }],
     ['a numeric chance', { transitionQuestChance: 0.5 }],
@@ -108,7 +108,6 @@ describe('delve profiles (REQ-DELVE-001)', () => {
     ['squad', { squads: [{ ...VALID.squads[0], squad: 'chest' }] }, '"chest" is not a squad'],
     ['boss', { boss: { squad: 'chest' } }, '"chest" is not a squad'],
     ['allowForeign', { allowForeign: ['chest'] }, '"chest" in allowForeign is not a squad'],
-    ['quest', { entryQuests: ['seq-path-01'] }, 'unknown quest "seq-path-01"'],
     ['recipe', { caveRecipe: 'no-such-cave' }, 'unknown recipe "no-such-cave"'],
     [
       'recipe dimension',

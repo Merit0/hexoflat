@@ -132,7 +132,6 @@ describe('what stands on each level', () => {
           HEXOBJECT_KEYS.STONE_WALL,
           HEXOBJECT_KEYS.CAVE_EXIT,
           HEXOBJECT_KEYS.DELVE_DESCENT,
-          HEXOBJECT_KEYS.DELVE_ENTRY_QUEST,
         ]),
       );
     });
