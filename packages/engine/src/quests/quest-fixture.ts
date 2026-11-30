@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { ProgressState } from '../aggregates/progress-state';
+import { GAME_DAY_RULES } from '../content/game-day.content';
 import { sha256Hex } from '../utils/hash/sha256';
 import { activeQuestSchema } from './quest-log-state';
 import { questOfferFor } from './quest-board-state';
@@ -14,7 +15,7 @@ export const questFixtureSchema = z
   .object({
     active: z.array(activeQuestSchema).max(16).optional(),
     done: z.record(z.string(), z.number().int().positive()).optional(),
-    previousUtcDay: z.literal(true).optional(),
+    dayOver: z.literal(true).optional(),
     uniqueReward: z.literal(true).optional(),
   })
   .strict();
@@ -72,10 +73,10 @@ export function applyQuestFixture(
       questOfferFor(progress.quests, id)?.definition.objective.kind === 'count');
   if ((fixture.active ?? []).some(({ questId }) => !canSetProgress(questId))) return null;
   if (Object.keys(fixture.done ?? {}).some((id) => !known(id))) return null;
-  if (fixture.previousUtcDay && !progress.day) return null;
+  if (fixture.dayOver && !progress.day) return null;
   const day =
-    fixture.previousUtcDay && progress.day
-      ? { ...progress.day, startedAt: Math.max(0, progress.day.startedAt - 24 * 60 * 60 * 1000) }
+    fixture.dayOver && progress.day
+      ? { ...progress.day, willSpent: Math.max(progress.day.willSpent, GAME_DAY_RULES.willSpent) }
       : progress.day;
   return {
     ...progress,

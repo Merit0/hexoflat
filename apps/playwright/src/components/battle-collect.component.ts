@@ -168,6 +168,12 @@ export class BattleCollectComponent extends BaseComponent {
       .toBe(examined);
   }
 
+  async verifyLootLeft(left: boolean): Promise<void> {
+    await expect
+      .poll(async () => (await this.read()).lootLeft, { timeout: SETTLE_TIMEOUT_MS })
+      .toBe(left);
+  }
+
   async verifyItemGone(hex: { q: number; r: number }): Promise<void> {
     await expect
       .poll(async () => (await this.read()).items.some((i) => i.q === hex.q && i.r === hex.r), {

@@ -149,7 +149,7 @@ test.describe('quest board', { tag: ['@hero'] }, () => {
     await quests.verifyWill(15);
 
     const second = await quests.snapshot();
-    await quests.givenQuests({ previousUtcDay: true });
+    await quests.givenQuests({ dayOver: true });
     await quests.reloadAndOpenAgain();
     await quests.verifyRotation(second, active.id, 50, second.dayId + 1);
     await quests.verifyRefreshPrice(50);

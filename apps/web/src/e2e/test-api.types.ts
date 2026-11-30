@@ -109,7 +109,7 @@ export interface TestTraderFixture {
 export interface TestQuestFixture {
   active?: { questId: string; progress: number; state: 'active' | 'ready' }[];
   done?: Record<string, number>;
-  previousUtcDay?: true;
+  dayOver?: true;
   uniqueReward?: true;
 }
 
@@ -225,6 +225,7 @@ export interface HexoflatTestApi {
   getKnowledgeRules(): { startingWill: number; capacity: number };
   isBoardReady(): boolean;
 
+  isHeroMoving(): boolean;
   getHeroCoordinates(): TestHexCoordinates | null;
 
   getTileFraction(coordinates: TestHexCoordinates): TestTileFraction;

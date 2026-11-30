@@ -3,6 +3,7 @@ import { BaseComponent } from '@framework/base-component';
 import { MISSING_TEST_HOOKS_MESSAGE, type TestHexCoordinates } from '@framework/test-api';
 
 const HERO_MOVE_TIMEOUT_MS = 1_500;
+const HERO_WALK_TIMEOUT_MS = 15_000;
 const POLL_INTERVALS_MS = [100];
 const TOOL_STATE_TIMEOUT_MS = 2_000;
 const HERO_POSITION_SETTLE_MS = 1_000;
@@ -234,17 +235,25 @@ export class HexBoardComponent extends BaseComponent {
   private async waitForHeroCoordinates(
     matches: (coordinates: TestHexCoordinates) => boolean,
   ): Promise<TestHexCoordinates> {
+    const startedAt = Date.now();
     await expect
       .poll(
         async () => {
-          const coordinates = await this.getHeroCoordinates();
-          return coordinates ? matches(coordinates) : false;
+          const { coordinates, moving } = await this.page.evaluate(() => {
+            const api = window.__HEXOFLAT_TEST__!;
+            return { coordinates: api.getHeroCoordinates(), moving: api.isHeroMoving() };
+          });
+          if (coordinates && matches(coordinates)) return 'arrived';
+          if (!moving && Date.now() - startedAt >= HERO_MOVE_TIMEOUT_MS) return 'stopped';
+          return 'walking';
         },
-        { timeout: HERO_MOVE_TIMEOUT_MS, intervals: POLL_INTERVALS_MS },
+        { timeout: HERO_WALK_TIMEOUT_MS, intervals: POLL_INTERVALS_MS },
       )
-      .toBe(true);
+      .not.toBe('walking');
 
-    return this.requireHeroCoordinates();
+    const arrived = await this.requireHeroCoordinates();
+    expect(matches(arrived), `the hero stopped at ${coordinateKey(arrived)}`).toBe(true);
+    return arrived;
   }
 
   async moveOneStep(): Promise<TestHexCoordinates> {

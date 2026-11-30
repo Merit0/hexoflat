@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState, type ProgressState } from '../aggregates/progress-state';
+import { GAME_DAY_RULES } from '../content/game-day.content';
+import { gameDayAt } from '../game-day/game-day';
 import { HERO } from '../trade/trade-test-setup';
 import { ALL_QUESTS } from './all-quests';
 import { projectQuestOffer } from './quest-board-projection';
@@ -58,5 +60,27 @@ describe('DA8 the unique reward quest fixture', () => {
     );
     expect(uniqueContent).toEqual([]);
     expect(questFixtureSchema.safeParse({ uniqueReward: 'last-verdict' }).success).toBe(false);
+  });
+});
+
+describe('the day-over quest fixture', () => {
+  const day = { id: 4, startedAt: 1_000, willSpent: 120, questsCompleted: 0, caveTrips: 0 };
+
+  it('spends the rest of the day, so the next command starts a new game day', () => {
+    const progress = { ...onBoard(), day };
+    const next = applyQuestFixture(progress, { dayOver: true });
+    if (!next?.day) throw new Error('fixture refused');
+
+    expect(next.day).toEqual({ ...day, willSpent: GAME_DAY_RULES.willSpent });
+    expect(gameDayAt(progress.day, 2_000)).toEqual({ day, reason: null });
+    expect(gameDayAt(next.day, 2_000).day.id).toBe(day.id + 1);
+    expect(gameDayAt(next.day, 2_000).reason).toBe('will-spent');
+  });
+
+  it('refuses a hero without a game day and accepts only the literal switch', () => {
+    expect(applyQuestFixture(onBoard(), { dayOver: true })).toBeNull();
+    expect(questFixtureSchema.safeParse({ dayOver: true }).success).toBe(true);
+    expect(questFixtureSchema.safeParse({ dayOver: false }).success).toBe(false);
+    expect(questFixtureSchema.safeParse({ previousUtcDay: true }).success).toBe(false);
   });
 });
