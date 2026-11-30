@@ -5,7 +5,12 @@ import {
   reloadWorldDocument,
   type WorldCommandResult,
 } from '@/services/inventory/inventory-sync';
-import { installTravelledWorlds, readCachedWorld } from '@/services/world/served-world';
+import {
+  installTravelledWorlds,
+  readCachedWorld,
+  type ServerStepOutcome,
+  type WalkCommand,
+} from '@/services/world/served-world';
 import { takeServerBattleView } from '@/services/battle/battle-server';
 import type { Engagement } from '@hexoflat/engine/squads/engagement';
 import { defineStore } from 'pinia';
@@ -17,9 +22,8 @@ import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { useHeroStore } from '@/stores/hero-store';
 import { useGameEventsStore } from '@/stores/game-events-store';
 import { useGatheringStore } from '@/stores/gathering-store';
-import { LocationKey, MapRegistry } from '@hexoflat/engine/registry/world-map-registry';
+import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import type { BoardDescriptor } from '@hexoflat/engine/boards/board-descriptors';
-import type { BoardRecipeInput } from '@hexoflat/engine/content/boards/recipe-schema';
 import {
   isViewingOtherWorldLocation,
   navigateToLocation,
@@ -42,25 +46,15 @@ import {
 } from '@hexoflat/engine/map/fog-service';
 import { hydrateSpawners } from '@/services/world/hydrate-spawners';
 import { findEntryHex } from '@/services/world/hero-placement';
-import {
-  getLocationRespawnRemainingMs as getRespawnRemainingMs,
-  isLocationRespawning as isRespawning,
-} from '@/services/world/respawn-schedule';
 import { useBattleStore } from '@/stores/battle-store';
 import { initialLocationKey, MAP_ORIGIN, servedEngagement } from '@/stores/world-map-store-helpers';
 
-import {
-  devNextSeed as devNextSeedAction,
-  devRebuildFromRecipe as devRebuildFromRecipeAction,
-  devRegenerateDungeon as devRegenerateDungeonAction,
-  type DevRecipeParams,
-} from '@/stores/dev-board-panel-actions';
 import {
   applyWorldResultAction,
   refetchWorldAction,
   serverTickAction,
   serverWorldJsonOfHost,
-  stepOnServerAction,
+  walkOnServerAction,
 } from '@/stores/server-world-actions';
 import { claimMapSwap, swapActiveMap, type MapSwap } from '@/stores/active-map-swap';
 import { respawnHeroAtCampingAction } from '@/stores/camp-respawn-action';
@@ -91,7 +85,7 @@ export const useWorldMapStore = defineStore('world-map-store', {
     /**
      * Builds the port context @hexoflat/engine's applyCommand needs. The
      * `worldMap` port reads whether a battle is open from battle-store;
-     * navigation (isLocationRespawning/goToLocation) stays here — tracked
+     * navigation (goToLocation) stays here — tracked
      * follow-up debt per docs/MIGRATION-PLAN.md Phase 2 (staged scope) to
      * move this off Pinia stores entirely.
      */
@@ -101,9 +95,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
         get combatActive() {
           return battleStore.inBattle;
         },
-        isLocationRespawning: (locationKey) => this.isLocationRespawning(locationKey),
-        getLocationRespawnRemainingMs: (locationKey) =>
-          this.getLocationRespawnRemainingMs(locationKey),
         goToLocation: (locationKey) => this.goToLocation(locationKey),
       };
 
@@ -184,14 +175,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
       );
     },
 
-    getLocationRespawnRemainingMs(locationKey: LocationKey) {
-      return getRespawnRemainingMs(locationKey);
-    },
-
-    isLocationRespawning(locationKey: LocationKey) {
-      return isRespawning(locationKey);
-    },
-
     hasGraveMarker() {
       if (!this.map) return false;
       const map = this.map as HexMapModel;
@@ -222,15 +205,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
     },
 
     goToLocation(locationKey: LocationKey) {
-      if (locationKey !== this.currentLocationKey && this.isLocationRespawning(locationKey)) {
-        useGameEventsStore().push(
-          'World',
-          `${MapRegistry.get(locationKey).title} is sealed for now.`,
-          'INFO',
-        );
-        return;
-      }
-
       this.loadLocationMap(locationKey);
     },
 
@@ -297,20 +271,12 @@ export const useWorldMapStore = defineStore('world-map-store', {
       return serverWorldJsonOfHost(this, useHeroStore().heroCoordinates, held);
     },
 
-    stepOnServer(coordinates: IHexCoordinates) {
-      return stepOnServerAction(this, useHeroStore(), coordinates);
+    stepOnServer(coordinates: IHexCoordinates): Promise<ServerStepOutcome> {
+      return this.walkOnServer({ type: 'WORLD_STEP', payload: { target: coordinates } });
     },
 
-    devRegenerateDungeon(params: DevRecipeParams = {}) {
-      devRegenerateDungeonAction(this, params);
-    },
-
-    devNextSeed(params: DevRecipeParams = {}) {
-      devNextSeedAction(this, params);
-    },
-
-    devRebuildFromRecipe(recipe: BoardRecipeInput, params: DevRecipeParams = {}) {
-      devRebuildFromRecipeAction(this, recipe, params);
+    walkOnServer(command: WalkCommand): Promise<ServerStepOutcome> {
+      return walkOnServerAction(this, useHeroStore(), command);
     },
 
     cacheServedWorld(engagement?: Engagement | null) {

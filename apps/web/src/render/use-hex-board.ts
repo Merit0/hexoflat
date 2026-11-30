@@ -12,7 +12,11 @@ import {
   type MovePreviewLayer,
   type MovePreviewSyncParams,
 } from '@/render/layers/move-preview-layer';
-import { createSquadWatchLayer, type SquadWatchLayer } from '@/render/layers/squad-watch-layer';
+import {
+  createSquadWatchLayer,
+  type SquadWatchLayer,
+  type SquadWatchLayerData,
+} from '@/render/layers/squad-watch-layer';
 import { createPortalLayer, type PortalLayer } from '@/render/layers/portal-layer';
 import { createLootFlightLayer, type LootFlightLayer } from '@/render/layers/loot-flight-layer';
 import type { LootFlightRequest } from '@/services/loot/loot-flight';
@@ -25,6 +29,7 @@ import { registerPortalFx } from '@/render/portal-fx';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { HEX_WORLD_SIZE, type BoardCamera, type PaneSize } from '@/render/board-camera';
 import { useWorldMapStore } from '@/stores/world-map-store';
+import { takeDescentReveal } from '@/services/world/board-reveals';
 
 export interface UseHexBoardOptions {
   canvasRef: Ref<HTMLCanvasElement | null>;
@@ -44,9 +49,10 @@ export interface UseHexBoardOptions {
     segments: ComputedRef<IHexCoordinates[]>;
     markerCoord: ComputedRef<IHexCoordinates | null>;
     reachable: ComputedRef<boolean>;
+    effort: ComputedRef<boolean>;
     markerKind: ComputedRef<'move' | 'seen'>;
   };
-  squadWatched: ComputedRef<IHexCoordinates[]>;
+  squadWatched: ComputedRef<SquadWatchLayerData>;
   lootFlight: ComputedRef<LootFlightRequest | null>;
   onTileHover: (tile: IHexTile, point: TilePointer) => void;
   onTileMove?: (tile: IHexTile, point: TilePointer) => void;
@@ -120,13 +126,13 @@ export function useHexBoard(opts: UseHexBoardOptions) {
     tilesLayer = createTilesLayer({
       worldContainer: board.worldContainer,
       getTileSize,
-      worldStore,
       onTileHover: opts.onTileHover,
       onTileMove: opts.onTileMove,
       onTileLeave: opts.onTileLeave,
       onTileClick: opts.onTileClick,
       isForceRevealed: () => opts.devPanel?.showWholeBoard.value ?? false,
       isObjectHidden: isLootFlightPending,
+      takeObjectReveal: (tile) => takeDescentReveal(opts.boardKey.value, tile),
       getFogLook: () =>
         fogLookForBoardKind(MapRegistry.get(worldStore.currentLocationKey)?.boardKind),
       getZoneTint: (tile) =>
@@ -191,7 +197,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
           tilesLayer?.syncTiles(opts.tiles.value, hasFullySynced ? dirtyKeys : undefined);
           portalLayer?.sync(portalCoordinates(opts.tiles.value), opts.boardKey.value);
           hasFullySynced = true;
-          tilesLayer?.syncLockChips(opts.tiles.value, opts.healTickerNow.value);
+          tilesLayer?.syncLockChips(opts.tiles.value);
         },
         { immediate: true },
       ),
@@ -212,9 +218,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       }),
     );
 
-    stopWatchers.push(
-      watch(opts.healTickerNow, (now) => tilesLayer?.syncLockChips(opts.tiles.value, now)),
-    );
+    stopWatchers.push(watch(opts.healTickerNow, () => tilesLayer?.syncLockChips(opts.tiles.value)));
 
     stopWatchers.push(
       watch(opts.heroCoordinates, () => heroLayer?.syncHero(opts.heroCoordinates.value), {
@@ -228,12 +232,14 @@ export function useHexBoard(opts: UseHexBoardOptions) {
           opts.movePreview.segments,
           opts.movePreview.markerCoord,
           opts.movePreview.reachable,
+          opts.movePreview.effort,
           opts.movePreview.markerKind,
         ],
         () => {
           const params: MovePreviewSyncParams = {
             segments: opts.movePreview.segments.value,
             reachable: opts.movePreview.reachable.value,
+            effort: opts.movePreview.effort.value,
             markerCoord: opts.movePreview.markerCoord.value,
             markerKind: opts.movePreview.markerKind.value,
           };

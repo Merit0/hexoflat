@@ -38,7 +38,7 @@ test.describe('battle collection phase', { tag: ['@combat'] }, () => {
     const collect = new BattleCollectFeature();
 
     await collect.winTheBattle();
-    await collect.lookThroughEveryGrave();
+    await collect.lookThroughEveryGraveButOne();
     await collect.verifyLeavingAsksOnceWhileLootRemains();
   });
 

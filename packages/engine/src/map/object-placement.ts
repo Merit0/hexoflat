@@ -25,6 +25,7 @@ export type PlacementResult =
 function available(tile: HexTileModel, restrictions: PlacementRestrictions): boolean {
   return (
     isTerrainPassable(tile.terrain) &&
+    !tile.movementBlocked &&
     !tile.resourceSpawner &&
     !tile.pendingAction &&
     !tile.exit &&

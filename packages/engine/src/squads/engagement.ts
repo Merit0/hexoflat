@@ -13,22 +13,37 @@ function legacySquadId(encounterId: string): string {
 }
 
 function fromLegacyEngagement(raw: unknown): unknown {
-  if (!raw || typeof raw !== 'object' || 'squadId' in raw || !('encounterId' in raw)) return raw;
+  if (!raw || typeof raw !== 'object' || 'squadIds' in raw) return raw;
+  if ('squadId' in raw && typeof raw.squadId === 'string')
+    return { ...raw, squadIds: [raw.squadId] };
+  if (!('encounterId' in raw) || typeof raw.encounterId !== 'string') return raw;
   const { encounterId, ...rest } = raw;
-  return typeof encounterId === 'string' ? { ...rest, squadId: legacySquadId(encounterId) } : raw;
+  const squadId = legacySquadId(encounterId);
+  return { ...rest, squadId, squadIds: [squadId] };
 }
 
 export const engagementSchema = z.preprocess(
   fromLegacyEngagement,
-  z.object({
-    squadId: z.string().min(1),
-    ambush: z.boolean(),
-    heroAt: coordinatesSchema,
-    heroIds: z.array(z.string().min(1)).min(1),
-    startItems: z.record(z.string(), z.array(z.string())).default({}),
-  }),
+  z
+    .object({
+      squadId: z.string().min(1),
+      squadIds: z.array(z.string().min(1)).min(1).optional(),
+      ambush: z.boolean(),
+      heroAt: coordinatesSchema,
+      heroIds: z.array(z.string().min(1)).min(1),
+      startItems: z.record(z.string(), z.array(z.string())).default({}),
+    })
+    .refine(
+      ({ squadId, squadIds }) =>
+        !squadIds || (squadIds[0] === squadId && new Set(squadIds).size === squadIds.length),
+    ),
 );
 export type Engagement = z.infer<typeof engagementSchema>;
+export type EngagementSquads = Pick<Engagement, 'squadId' | 'squadIds'>;
+
+export function squadIdsOf(engagement: EngagementSquads): readonly string[] {
+  return engagement.squadIds ?? [engagement.squadId];
+}
 
 export const SQUAD_REJECTIONS = [
   'UNKNOWN_SQUAD',

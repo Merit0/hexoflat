@@ -45,7 +45,6 @@ describe('applyCommand: CROSS_EXIT', () => {
   it.each([
     ['NOT_ON_EXIT', null, {}],
     ['IN_COMBAT', 'N', { combatActive: true }],
-    ['SEALED', 'N', { isLocationRespawning: vi.fn(() => true) }],
   ] as const)('rejects with %s and leaves the hero where it stands', (reason, side, worldMap) => {
     const { map, hero } = silesiaWithHeroOn(side);
     const before = { ...hero.coordinates };

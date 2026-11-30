@@ -1,3 +1,4 @@
+import type { SecretPathNumber } from './hex-tile-model';
 import { Complexity } from '../../enums/complexity';
 import { HexTileModel } from './hex-tile-model';
 import { HexTileBuilder } from '../builders/hex-tile-builder';
@@ -6,6 +7,7 @@ import { IHexCoordinates } from '../interfaces/hex-tile-config-interface';
 import { EHexobjectGroup, THexobject } from '../../abstraction/hexobject-abstraction';
 import { HexObjectFactory } from '../../factory/hex-object-factory';
 import { normalizeHealthValue } from '../../utils/combat/health-format';
+import { deriveStream } from '../../utils/random-seeded';
 import type { RouteName } from '../route-name';
 import type { IHexResourceSpawner } from '../../abstraction/hex-resource-spawner';
 import type { IPendingTileAction } from '../../abstraction/hex-tile-abstraction';
@@ -38,11 +40,14 @@ export interface ISerializedHexTile {
   q?: number;
   isRevealed?: boolean;
   hexobject?: THexobject | null;
+  hiddenObject?: THexobject;
+  movementBlocked?: boolean;
   resourceSpawner?: IHexResourceSpawner | null;
   pendingAction?: IPendingTileAction | null;
   terrain?: TerrainId;
   exit?: ExitSide;
   regionId?: string;
+  secretPathNumber?: SecretPathNumber;
   encounter?: unknown;
 }
 
@@ -61,10 +66,13 @@ function restoreObjectIdentity(saved: THexobject, built: THexobject): void {
 }
 
 function savedLock(
+  key: string,
   built: { chestType?: unknown; isLocked?: boolean },
   saved: { isLocked?: boolean },
 ): boolean | undefined {
-  return built.chestType ? (saved.isLocked ?? built.isLocked) : built.isLocked;
+  return built.chestType || key === 'delve-descent'
+    ? (saved.isLocked ?? built.isLocked)
+    : built.isLocked;
 }
 
 export default class HexMapModel implements IWorldMap {
@@ -171,7 +179,9 @@ export default class HexMapModel implements IWorldMap {
 
         tile.hexBackgroundImagePath = tileConfig.initialTileImage?.length
           ? tileConfig.initialTileImage[
-              Math.floor(Math.random() * tileConfig.initialTileImage.length)
+              Math.floor(
+                deriveStream(key, 'tile-background')() * tileConfig.initialTileImage.length,
+              )
             ]
           : '';
       }
@@ -192,11 +202,14 @@ export default class HexMapModel implements IWorldMap {
         coordinates: t.coordinates,
         isRevealed: t.isRevealed,
         hexobject: t.hexobject,
+        ...(t.hiddenObject ? { hiddenObject: t.hiddenObject } : {}),
+        ...(!t.hiddenObject && t.movementBlocked ? { movementBlocked: true } : {}),
         resourceSpawner: t.resourceSpawner,
         pendingAction: t.pendingAction,
         ...(t.terrain === DEFAULT_TERRAIN ? {} : { terrain: t.terrain }),
         ...(t.exit ? { exit: t.exit } : {}),
         ...(t.regionId ? { regionId: t.regionId } : {}),
+        ...(t.secretPathNumber ? { secretPathNumber: t.secretPathNumber } : {}),
       })),
     };
   }
@@ -221,12 +234,15 @@ export default class HexMapModel implements IWorldMap {
       tile.coordinates = t.coordinates ?? { rowIndex: t.r ?? 0, columnIndex: t.q ?? 0 };
 
       tile.hexobject = this.restoreHexobject(t, tile.coordinates);
+      tile.hiddenObject = this.restoreHexobject({ hexobject: t.hiddenObject }, tile.coordinates);
+      tile.movementBlocked = t.movementBlocked ?? false;
 
       tile.resourceSpawner = t.resourceSpawner ?? null;
       tile.pendingAction = t.pendingAction ?? null;
       tile.terrain = t.terrain ?? DEFAULT_TERRAIN;
       tile.exit = t.exit;
       tile.regionId = t.regionId;
+      tile.secretPathNumber = t.secretPathNumber;
 
       return tile;
     });
@@ -240,6 +256,7 @@ export default class HexMapModel implements IWorldMap {
       const s = tile.resourceSpawner;
       if (
         !tile.hexobject &&
+        !tile.movementBlocked &&
         s?.enabled &&
         typeof s.nextSpawnAt === 'number' &&
         now >= s.nextSpawnAt
@@ -292,6 +309,9 @@ export default class HexMapModel implements IWorldMap {
         overrides.durabilityMax = saved.tool.durabilityMax;
     }
 
+    if (saved.groupType === EHexobjectGroup.CONSTRUCTION)
+      overrides.delveProfileId = saved.construction?.delveProfileId;
+
     const built = HexObjectFactory.create(saved.hexobjectKey, coord, overrides);
     restoreObjectIdentity(saved, built);
 
@@ -315,7 +335,11 @@ export default class HexMapModel implements IWorldMap {
         if ('construction' in built && 'construction' in saved) {
           built.construction.integrity =
             saved.construction.integrity ?? built.construction.integrity;
-          built.construction.isLocked = savedLock(built.construction, saved.construction);
+          built.construction.isLocked = savedLock(
+            built.hexobjectKey,
+            built.construction,
+            saved.construction,
+          );
         }
         break;
       }

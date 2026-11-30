@@ -206,5 +206,6 @@ describe('B6b save migration (D1, no CONTENT_VERSION bump)', () => {
       heroIds: [HERO],
     });
     expect(parsed.squadId).toBe(idAt(HEXOBJECT_KEYS.BONE_COURT, AT));
+    expect(parsed.squadIds).toEqual([parsed.squadId]);
   });
 });

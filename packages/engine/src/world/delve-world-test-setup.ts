@@ -1,0 +1,144 @@
+import { vi } from 'vitest';
+import { emptyProgressState } from '../aggregates/progress-state';
+import { DELVE_PROFILES } from '../content/delves';
+import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
+import { grantDelveKey } from '../delves/delve-keys';
+import { delveEntranceId } from '../delves/delve-record';
+import { HexObjectFactory } from '../factory/hex-object-factory';
+import { applyEffectsCommand } from '../effects/apply-effects';
+import { emptyInventoryState } from '../inventory/inventory-state';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
+import type { LocationKey } from '../registry/location-key';
+import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
+import { createServerWorld, type ServerWorld } from './server-world';
+import { travelWorld, type TravelRun } from './travel';
+
+export const HERO = 'hero-1';
+export const SEED = 'seed';
+export const [NORTH, WEST] = DELVE_PROFILES.map(({ id }) => id);
+
+export function game() {
+  const docs = new Map<string, ServerWorld>();
+  const index: Partial<Record<LocationKey, string>> = {};
+  const save = (world: ServerWorld) => {
+    docs.set(world.mapId, world);
+    index[world.locationKey] = world.mapId;
+  };
+  for (const key of ['camping', 'silesia'] as const)
+    save(createServerWorld(key, `${key}-1`, SEED, HERO));
+  const create = vi.fn((key: LocationKey) => createServerWorld(key, `fresh-${key}`, SEED, HERO));
+  const run: TravelRun = {
+    world: docs.get('silesia-1')!,
+    progress: emptyProgressState(HERO),
+    inventory: emptyInventoryState(HERO),
+    heroId: HERO,
+    now: 1_000,
+    loadStored: (key) => docs.get(index[key] ?? '') ?? null,
+    loadById: (mapId) => docs.get(mapId) ?? null,
+    create,
+  };
+  return { docs, run, create, save };
+}
+
+export function freeBeside(world: ServerWorld) {
+  return world.map.tiles.find(
+    (tile) =>
+      getHexNeighbors(world.heroCoordinates!).some(
+        (hex) => coordinateKey(hex) === coordinateKey(tile.coordinates),
+      ) &&
+      !tile.hexobject &&
+      tile.terrain === 'ground',
+  )!;
+}
+
+export function place(world: ServerWorld, key: THexobjectKey, profileId?: string) {
+  const tile = freeBeside(world);
+  tile.hexobject = HexObjectFactory.create(key, tile.coordinates);
+  if (profileId)
+    (tile.hexobject as { construction?: object }).construction = {
+      ...(tile.hexobject as { construction?: object }).construction,
+      delveProfileId: profileId,
+    };
+  tile.isRevealed = true;
+  return tile.coordinates;
+}
+
+export function entrance(world: ServerWorld, profileId: string) {
+  const coordinates = place(world, HEXOBJECT_KEYS.CAVE_ENTRANCE, profileId);
+  return { coordinates, id: delveEntranceId('silesia', coordinates) };
+}
+
+export function travel(run: TravelRun, coordinates: { columnIndex: number; rowIndex: number }) {
+  const out = travelWorld(run, { kind: 'gate', coordinates });
+  if (!out.ok) throw new Error(out.code);
+  return out;
+}
+
+export function inside(profileId = NORTH) {
+  const table = game();
+  const gate = entrance(table.run.world, profileId);
+  const out = travel(table.run, gate.coordinates);
+  table.save(out.destination);
+  const run: TravelRun = { ...table.run, world: out.destination, progress: out.progress };
+  return { ...table, gate, out, run };
+}
+
+export const types = ({ events }: { events: { type: string }[] }) => events.map(({ type }) => type);
+
+export function gateOf(world: ServerWorld, key: THexobjectKey) {
+  const gate = world.map.tiles.find(
+    ({ hexobject, hiddenObject }) => (hiddenObject ?? hexobject)?.hexobjectKey === key,
+  )!;
+  if (gate.hiddenObject)
+    applyEffectsCommand(
+      { map: world.map, heroes: {} },
+      {
+        type: 'APPLY_EFFECTS',
+        payload: { effects: [{ effectId: 'reveal-object', target: gate.coordinates }] },
+      },
+    );
+  gate.isRevealed = true;
+  return gate.coordinates;
+}
+
+export function standBeside(world: ServerWorld, key: THexobjectKey) {
+  const gate = gateOf(world, key);
+  const near = new Set(getHexNeighbors(gate).map(coordinateKey));
+  const tile = world.map.tiles.find(
+    ({ coordinates, hexobject, terrain }) =>
+      near.has(coordinateKey(coordinates)) && !hexobject && terrain === 'ground',
+  )!;
+  world.heroCoordinates = { ...tile.coordinates };
+  return gate;
+}
+
+type Table = ReturnType<typeof inside>;
+
+export function through(
+  { save, docs }: Pick<Table, 'save' | 'docs'>,
+  run: TravelRun,
+  key: THexobjectKey,
+) {
+  const coordinates = standBeside(run.world, key);
+  const gate = run.world.map.tiles.find((tile) => tile.coordinates === coordinates)?.hexobject;
+  const draft = { current: run.inventory, events: [] };
+  if (
+    key === HEXOBJECT_KEYS.DELVE_DESCENT &&
+    gate?.groupType === EHexobjectGroup.CONSTRUCTION &&
+    gate.construction.isLocked
+  )
+    grantDelveKey(draft, run.world.mapId);
+  const out = travel({ ...run, inventory: draft.current }, coordinates);
+  for (const mapId of out.removed) docs.delete(mapId);
+  if (!out.removed.includes(out.departed.mapId)) save(out.departed);
+  save(out.destination);
+  return {
+    out,
+    run: { ...run, world: out.destination, progress: out.progress, inventory: out.inventory },
+  };
+}
+
+export function rich(run: TravelRun): TravelRun {
+  run.progress.knowledge.current = 50;
+  return run;
+}

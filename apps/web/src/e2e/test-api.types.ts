@@ -25,6 +25,12 @@ export interface TestHexCoordinates {
   rowIndex: number;
 }
 
+export interface TestDelveEntrance {
+  status: 'FREE' | 'OPEN' | 'CLOSED';
+  closedUntilDay?: number;
+  recommendedCapacity: number;
+}
+
 export interface TestTileFraction {
   fx: number;
   fy: number;
@@ -103,7 +109,7 @@ export interface TestTraderFixture {
 export interface TestQuestFixture {
   active?: { questId: string; progress: number; state: 'active' | 'ready' }[];
   done?: Record<string, number>;
-  previousUtcDay?: true;
+  dayOver?: true;
   uniqueReward?: true;
 }
 
@@ -219,6 +225,7 @@ export interface HexoflatTestApi {
   getKnowledgeRules(): { startingWill: number; capacity: number };
   isBoardReady(): boolean;
 
+  isHeroMoving(): boolean;
   getHeroCoordinates(): TestHexCoordinates | null;
 
   getTileFraction(coordinates: TestHexCoordinates): TestTileFraction;
@@ -253,8 +260,13 @@ export interface HexoflatTestApi {
   getCurrentLocationKey(): string;
 
   findTilesWithKey(key: string): TestHexCoordinates[];
+  isConstructionLocked(at: TestHexCoordinates): boolean;
   findTilesWithKeyIn(locationKey: string, key: string): TestHexCoordinates[];
   getRenderStats(): TestRenderStats;
+  getDelveEntrances(): Record<string, TestDelveEntrance>;
+  getSecretPathChoices(): { at: TestHexCoordinates; value: number; hint: boolean }[];
+  findDelveStep(): TestHexCoordinates | null;
+  getHeldMapId(): string | null;
 
   getInventoryItemAmount(key: string): number;
   grantInventoryItem(key: string, amount: number): void;

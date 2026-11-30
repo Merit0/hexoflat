@@ -224,7 +224,9 @@ function silesiaWithGate(): { served: ServerWorld; gate: IHexCoordinates } {
   const served = createServerWorld('silesia', 'silesia-gate-map', 'seed', HERO);
   const gate = freeNeighbour(served.map, served.heroCoordinates!);
   const tile = served.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(gate))!;
-  tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.CAVE_ENTRANCE, gate);
+  tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.CAVE_ENTRANCE, gate, {
+    delveProfileId: 'silesia-cave-north',
+  });
   tile.isRevealed = true;
   return { served, gate };
 }

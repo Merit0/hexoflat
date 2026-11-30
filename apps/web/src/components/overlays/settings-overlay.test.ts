@@ -1,11 +1,17 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, nextTick, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
 import { HEXOBJECT_KEYS as K } from '@hexoflat/engine/registry/hexobjects-registry';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { applyDelveProjection, delveProjection } from '@/services/delves/delve-projection';
+import { resetDelves } from '@/services/delves/reset-delves';
+import { requestDelveAccess } from '@/services/dev/delve-access-client';
 import SettingsOverlay from './settings-overlay.vue';
+
+vi.mock('@/services/dev/delve-access-client', () => ({ requestDelveAccess: vi.fn() }));
+vi.mock('@/services/delves/reset-delves', () => ({ resetDelves: vi.fn() }));
 
 let app: App;
 let host: HTMLElement;
@@ -13,8 +19,10 @@ let host: HTMLElement;
 const button = () =>
   host.querySelector<HTMLButtonElement>('[data-testid="settings-dev-add-coins-button"]')!;
 
-describe('settings overlay: dev coins', () => {
+describe('settings overlay: dev actions', () => {
   beforeEach(async () => {
+    vi.clearAllMocks();
+    vi.mocked(requestDelveAccess).mockResolvedValue({ blocked: false, blockedEntrances: [] });
     const pinia = createPinia();
     setActivePinia(pinia);
     localStorage.clear();
@@ -28,7 +36,64 @@ describe('settings overlay: dev coins', () => {
   });
   afterEach(() => {
     app.unmount();
+    applyDelveProjection({});
     host.remove();
+    vi.unstubAllGlobals();
+  });
+
+  it('resets the delves only after confirmation', async () => {
+    const confirm = vi.fn().mockReturnValue(false);
+    vi.stubGlobal('confirm', confirm);
+    vi.mocked(resetDelves).mockResolvedValue(true);
+    const reset = host.querySelector<HTMLButtonElement>(
+      '[data-testid="settings-dev-reset-delves-button"]',
+    )!;
+    reset.click();
+    expect(resetDelves).not.toHaveBeenCalled();
+
+    confirm.mockReturnValue(true);
+    reset.click();
+    await nextTick();
+    expect(resetDelves).toHaveBeenCalledOnce();
+    expect(useHeroToolStore().actionMessage).toBeTruthy();
+  });
+
+  it('changes delve access for the selected map', async () => {
+    const selector = () =>
+      host.querySelector<HTMLSelectElement>('[data-testid="settings-dev-delve-map-select"]')!;
+    await vi.waitFor(() => expect(selector()).toBeTruthy());
+    selector().value = 'silesia-north';
+    selector().dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(requestDelveAccess).toHaveBeenLastCalledWith('silesia-north'));
+
+    vi.mocked(requestDelveAccess).mockResolvedValue({ blocked: true, blockedEntrances: [] });
+    const toggle = () =>
+      host.querySelector<HTMLInputElement>(
+        '[data-testid="settings-dev-block-delve-map-checkbox"]',
+      )!;
+    await vi.waitFor(() => expect(toggle()).toBeTruthy());
+    toggle().click();
+    await vi.waitFor(() => expect(toggle().checked).toBe(true));
+    expect(requestDelveAccess).toHaveBeenLastCalledWith('silesia-north', {
+      blocked: true,
+    });
+  });
+
+  it('clears the unavailable marker right after the entrance is unblocked', async () => {
+    const id = 'silesia.10-3';
+    const entrance = { status: 'CLOSED', closedUntilDay: 4, recommendedCapacity: 110 } as const;
+    applyDelveProjection({ delveEntrances: { [id]: { ...entrance, blocked: true } } });
+    vi.mocked(requestDelveAccess).mockResolvedValue({ blocked: false, blockedEntrances: [id] });
+
+    const toggle = () =>
+      host.querySelector<HTMLInputElement>(
+        `[data-testid="settings-dev-block-delve-entrance-${id}-checkbox"]`,
+      )!;
+    await vi.waitFor(() => expect(toggle()?.checked).toBe(true));
+    vi.mocked(requestDelveAccess).mockResolvedValue({ blocked: false, blockedEntrances: [] });
+    toggle().click();
+
+    await vi.waitFor(() => expect(delveProjection.value[id]).toEqual(entrance));
   });
 
   it('has a button that says what it does', () => {

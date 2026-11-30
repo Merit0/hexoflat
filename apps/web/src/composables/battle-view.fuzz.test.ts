@@ -13,6 +13,7 @@ import { battleTapActions } from './battle-board-tap';
 import { buildBattleView } from './battle-view';
 import type { BattleUiState } from './battle-view-types';
 
+const SEEDS = Array.from({ length: 60 }, (_, n) => n);
 const NAMES: Record<string, string> = { hero: 'Merito' };
 
 function view(ui: BattleUiState) {
@@ -54,10 +55,10 @@ function checkView(built: ReturnType<typeof view>, will: number): string[] {
 describe('battle view model under random play', () => {
   beforeEach(() => setActivePinia(createPinia()));
 
-  it('builds every card, tool hex, overlay and cost without throwing or showing nonsense', async () => {
-    const problems: string[] = [];
-    for (let n = 0; n < 60; n++) {
-      setActivePinia(createPinia());
+  it.each(SEEDS)(
+    'builds every card, tool hex, overlay and cost without nonsense in game %i',
+    async (n) => {
+      const problems: string[] = [];
       const rng = createSeededRandom({ seed: `view-fuzz-${n}`, counter: 0 });
       const store = localBattle().store;
       store.prepare(
@@ -104,7 +105,7 @@ describe('battle view model under random play', () => {
           await localBattle().act({ kind: 'reaction-timeout' }, step * 300);
         store.setAnimating(false);
       }
-    }
-    expect(problems.slice(0, 8)).toEqual([]);
-  });
+      expect(problems.slice(0, 8)).toEqual([]);
+    },
+  );
 });

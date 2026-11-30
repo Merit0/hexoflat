@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { emptyProgressState, type ProgressState } from '../aggregates/progress-state';
 import { upcastAggregate } from '../aggregates/registry';
 import type { DomainEvent } from '../commands/types';
+import { GAME_DAY_RULES } from '../content/game-day.content';
+import { WILL_SPEND_REASONS } from '../knowledge/will';
 import { trackGameDay } from './game-day';
 
 const heroId = 'hero';
@@ -47,62 +49,55 @@ describe('game day', () => {
     ).toEqual(started.progress);
   });
 
-  it('rolls over exactly at UTC midnight and counts the current action in the new day', () => {
-    const spent = apply(initial, [will(10)]).progress;
-    expect(apply(spent, []).progress).toBe(spent);
-    const next = apply(spent, [will(1)], beforeMidnight + 1);
-    expect(next.progress.day).toMatchObject({ id: 2, willSpent: 1, startedAt: beforeMidnight + 1 });
-    expect(next.events[0]).toMatchObject({ type: 'GAME_DAY_STARTED', payload: { reason: 'utc' } });
-    expect(apply(next.progress, [], beforeMidnight + 1).progress).toBe(next.progress);
-  });
-
-  it('creates one day after a long absence and gives UTC priority over activity thresholds', () => {
-    const before = {
-      ...initial,
-      day: { ...initial.day!, willSpent: 150, questsCompleted: 5, caveTrips: 3 },
-    };
-    const next = apply(before, [], Date.UTC(2026, 11, 2));
-    expect(next.events).toEqual([
-      {
-        type: 'GAME_DAY_STARTED',
-        payload: { heroId, dayId: 2, startedAt: Date.UTC(2026, 11, 2), reason: 'utc' },
-      },
-    ]);
-    expect(next.progress.day).toMatchObject({
-      id: 2,
-      willSpent: 0,
-      questsCompleted: 0,
-      caveTrips: 0,
-    });
-    expect(apply(next.progress, []).progress).toBe(next.progress);
+  it('REQ-DELVE-017 neither UTC midnight nor a long absence ends the day', () => {
+    const played = apply(initial, [will(10)]).progress;
+    for (const now of [beforeMidnight + 1, Date.UTC(2026, 11, 2)]) {
+      expect(apply(played, [], now).progress).toBe(played);
+      const spent = apply(played, [will(1)], now);
+      expect(spent.progress.day).toMatchObject({ id: 1, willSpent: 11 });
+      expect(spent.events).toEqual([will(1)]);
+    }
   });
 
   it.each([
-    ['willSpent', 150, 'will-spent'],
-    ['questsCompleted', 5, 'quests-completed'],
-    ['caveTrips', 3, 'cave-trips'],
-  ] as const)(
-    'starts the next day at the %s threshold on the following command',
-    (counter, threshold, reason) => {
-      const below = { ...initial, day: { ...initial.day!, [counter]: threshold - 1 } };
-      const reached = trackGameDay(
-        below,
-        { progress: { ...below, trips: 1 }, events: [will(1), claim, travel] },
-        beforeMidnight,
-      );
-      expect(reached.progress.day).toMatchObject({ id: 1, [counter]: threshold });
-      expect(reached.events.map((event) => event.type)).not.toContain('GAME_DAY_STARTED');
-      const next = apply(reached.progress, []);
-      expect(next.events[0].payload).toMatchObject({ dayId: 2, reason });
-      expect(next.progress.day).toMatchObject({ willSpent: 0, questsCompleted: 0, caveTrips: 0 });
-    },
-  );
+    ['questsCompleted', claim],
+    ['caveTrips', travel],
+  ] as const)('REQ-DELVE-017 the counter %s never ends the day', (counter, event) => {
+    const before = { ...initial, day: { ...initial.day!, [counter]: 99 } };
+    const next = trackGameDay(
+      before,
+      { progress: { ...before, trips: 1 }, events: [event] },
+      beforeMidnight,
+    );
+    expect(next.progress.day).toMatchObject({ id: 1, [counter]: 100 });
+    expect(next.events).toEqual([event]);
+  });
 
-  it('counts successful out-of-battle Will spending and real cave trips only', () => {
+  it('REQ-DELVE-017 a day ends after 500 spent Will, on the following command', () => {
+    expect(GAME_DAY_RULES).toEqual({ willSpent: 500 });
+    const below = apply(initial, [will(499)]).progress;
+    expect(apply(below, []).progress).toBe(below);
+    const reached = apply(below, [will(1)]);
+    expect(reached.progress.day).toMatchObject({ id: 1, willSpent: 500 });
+    expect(reached.events.map((event) => event.type)).not.toContain('GAME_DAY_STARTED');
+    const next = apply(reached.progress, [will(3)], beforeMidnight + 5);
+    expect(next.events).toEqual([
+      {
+        type: 'GAME_DAY_STARTED',
+        payload: { heroId, dayId: 2, startedAt: beforeMidnight + 5, reason: 'will-spent' },
+      },
+      will(3),
+    ]);
+    expect(next.progress.day).toMatchObject({ id: 2, willSpent: 3 });
+  });
+
+  it.each(WILL_SPEND_REASONS)('REQ-DELVE-017 Will spent as %s counts', (reason) => {
+    expect(apply(initial, [will(7, reason)]).progress.day?.willSpent).toBe(7);
+  });
+
+  it('counts only the own spending of the hero and real cave trips', () => {
     const events = [
       will(2),
-      will(8, 'equipment'),
-      will(5, 'combat-boost'),
       will(25, 'quest', 'another-hero'),
       { type: 'WILL_GRANTED', payload: { heroId, amount: 10 } },
       travel,

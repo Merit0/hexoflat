@@ -263,6 +263,9 @@ describe.skipIf(!dbAvailable)('generated quest board (PostgreSQL)', () => {
     const stateBefore = state((await snapshot(player)).aggregates.progress!);
     expect(stateBefore.knowledge.current).toBe(75);
     expect(stateBefore.day?.willSpent).toBe(225);
+    await patchProgress(player, ({ day }) => {
+      day!.willSpent = 500;
+    });
     expect(await send(player, 'QUEST_BOARD_REFRESH', refresh(125))).toMatchObject({
       result: 'rejected',
       code: 'QUEST_BOARD_STALE',
@@ -273,7 +276,7 @@ describe.skipIf(!dbAvailable)('generated quest board (PostgreSQL)', () => {
     expect(current.offers).toContainEqual(taken);
   });
 
-  it('expires available offers at UTC midnight and returns an abandoned same-day offer intact', async () => {
+  it('expires available offers on the next game day, not at UTC midnight (D2a, Q1), and returns an abandoned same-day offer intact', async () => {
     const midnight = Date.UTC(2026, 10, 24);
     const clock = vi.spyOn(Date, 'now').mockReturnValue(midnight - 1);
     try {
@@ -288,6 +291,10 @@ describe.skipIf(!dbAvailable)('generated quest board (PostgreSQL)', () => {
       expect(await board(player)).toEqual(initial);
       await send(player, 'QUEST_ACCEPT', { questId: a.id });
       clock.mockReturnValue(midnight);
+      expect((await board(player)).offers).toContainEqual(b);
+      await patchProgress(player, ({ day }) => {
+        day!.willSpent = 500;
+      });
       expect(await send(player, 'QUEST_ACCEPT', { questId: b.id })).toMatchObject({
         result: 'rejected',
         code: 'QUEST_OFFER_EXPIRED',

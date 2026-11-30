@@ -33,6 +33,8 @@ import type { HeroState } from '@hexoflat/engine/hero-movement/hero-state';
 import { portalLinkSchema, type PortalLink } from '@hexoflat/engine/portal/portal-state';
 import { portalLocation } from '@/services/world/portal-service';
 import { portalFxBusy } from '@/render/portal-fx';
+import { isBlockedStep, landStep, logWalk } from '@/services/hero-movement/land-step';
+import { walkNeedsWill, walkShortageText } from '@/services/hero-movement/will-shortage';
 import { executeMovementRoute } from '@/services/hero-movement/movement-executor';
 import { readBlob, writeBlob } from '@/services/persistence/world-blob-store';
 import { HERO_STORE_BLOB, restorableHeroState } from '@/stores/hero-store-blob';
@@ -438,7 +440,6 @@ export const useHeroStore = defineStore('hero', {
     async moveHeroTo(target: IHexCoordinates): Promise<boolean> {
       const worldStore = useWorldMapStore();
       const heroToolStore = useHeroToolStore();
-      const events = useGameEventsStore();
       const battleStore = useBattleStore();
 
       if (!worldStore.map || !this.heroCoordinates) return false;
@@ -458,7 +459,9 @@ export const useHeroStore = defineStore('hero', {
 
       const plan = this.planFreeRoamRoute(map, target);
       const route = plan.route;
-      if (!plan.affordable) return warn(i18n.global.t('moveBlocked.noWill'), 'will');
+      const will = { current: this.knowledge?.current ?? 0, zone: this.willZoneContext };
+      if (!plan.affordable || (!route && walkNeedsWill(map, this.heroCoordinates, target, will)))
+        return warn(walkShortageText(will.current), 'will');
       if (!route) return warn(i18n.global.t('moveBlocked.tooFar'));
 
       let stepsTaken = 0;
@@ -475,43 +478,29 @@ export const useHeroStore = defineStore('hero', {
           const stepped = await worldStore.stepOnServer(coord);
           if (isRecoveredRefusal(stepped.code)) return false;
           if (!stepped.ok) {
-            const blocked = ['BLOCKED', 'INVALID_STEP', 'UNREACHABLE', 'NO_WORLD'];
+            const blocked = isBlockedStep(stepped.code);
             heroToolStore.setActionMessage(
-              i18n.global.t(
-                blocked.includes(stepped.code ?? '')
-                  ? 'moveBlocked.blockedTile'
-                  : 'moveBlocked.noWill',
-              ),
-              blocked.includes(stepped.code ?? '') ? null : 'will',
+              blocked
+                ? i18n.global.t('moveBlocked.blockedTile')
+                : walkShortageText(this.knowledge?.current ?? 0),
+              blocked ? null : 'will',
             );
             return false;
           }
-          this.knowledge = inventorySession.knowledge;
-          this.heroCoordinates = { ...coord };
           stepsTaken += 1;
-          this.hero?.makeStep();
-          this.saveProgressToStorage();
-
           const spotted =
             !!stepped.ambush ||
             (!!plan.ambush &&
               coord.columnIndex === ambushAt?.columnIndex &&
               coord.rowIndex === ambushAt.rowIndex);
-          const engagement = stepped.ambush ?? plan.ambush;
-          if (spotted && engagement) this.engageAmbush(engagement);
-          worldStore.cacheServedWorld();
-
+          landStep(this, worldStore, coord, spotted ? (stepped.ambush ?? plan.ambush) : null);
           if (spotted) return false;
         });
       } finally {
         this.isHeroMoving = false;
       }
 
-      events.push(
-        this.hero?.name ?? 'Hero',
-        `moved to [${this.heroCoordinates.columnIndex}, ${this.heroCoordinates.rowIndex}] by ${stepsTaken} step(s)`,
-        'INFO',
-      );
+      logWalk(this, stepsTaken);
 
       return stepsTaken > 0;
     },

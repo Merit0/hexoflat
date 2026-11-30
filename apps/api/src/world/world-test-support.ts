@@ -1,6 +1,10 @@
 export { EHexActionType as EHexActionTypeForTests } from '@hexoflat/engine/enums/hex-action-type';
 export { deserializeWorld, serializeWorld } from '@hexoflat/engine';
+import type { ServerWorld } from '@hexoflat/engine';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
+import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { MAP_BOUND_WORLD_COMMANDS } from '@hexoflat/engine/aggregates/world-player-commands';
+import { applyEffectsCommand } from '@hexoflat/engine/effects/apply-effects';
 
 const MAP_BOUND: ReadonlySet<string> = new Set(MAP_BOUND_WORLD_COMMANDS);
 
@@ -33,3 +37,30 @@ export async function placeHeroIn(
     else process.env.HEXOFLAT_E2E_FIXTURES = previous;
   }
 }
+
+export function standBesideObject(
+  held: ServerWorld,
+  key: THexobjectKey,
+): { columnIndex: number; rowIndex: number } {
+  const gate = held.map.tiles.find(
+    ({ hexobject, hiddenObject }) => (hiddenObject ?? hexobject)?.hexobjectKey === key,
+  )!;
+  if (gate.hiddenObject)
+    applyEffectsCommand(
+      { map: held.map, heroes: {} },
+      {
+        type: 'APPLY_EFFECTS',
+        payload: { effects: [{ effectId: 'reveal-object', target: gate.coordinates }] },
+      },
+    );
+  const near = new Set(getHexNeighbors(gate.coordinates).map(coordinateKey));
+  const stand = held.map.tiles.find(
+    ({ coordinates, hexobject, terrain }) =>
+      near.has(coordinateKey(coordinates)) && !hexobject && terrain === 'ground',
+  )!;
+  gate.isRevealed = true;
+  held.heroCoordinates = { ...stand.coordinates };
+  return gate.coordinates;
+}
+
+export const DESCENT = HEXOBJECT_KEYS.DELVE_DESCENT;

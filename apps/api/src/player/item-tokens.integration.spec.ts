@@ -24,7 +24,7 @@ import {
 } from '../expedition/expedition-store';
 import { onHeldMap, placeHeroIn } from '../world/world-test-support';
 import { WorldService } from '../world/world.service';
-import { createTestKit, envelope, type TestKit } from './player-test-kit';
+import { createTestKit, envelope, type TestKit, withoutDelveEntrances } from './player-test-kit';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -111,7 +111,10 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
     const { userId, heroId } = await kit.newPlayer();
     const before = await kit.service.snapshot(userId, heroId);
     const inventory = before.aggregates.inventory!.state as InventoryState;
-    const progress = before.aggregates.progress!.state as Record<string, unknown> & {
+    const progress = withoutDelveEntrances(before.aggregates.progress!.state) as Record<
+      string,
+      unknown
+    > & {
       listings: unknown[];
     };
     const sword = mintItem(inventory, 'sword', 1);

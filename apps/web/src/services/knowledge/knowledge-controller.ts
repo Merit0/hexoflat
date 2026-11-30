@@ -139,8 +139,8 @@ async function executeHexAction(
     );
     return { state: inventorySession.knowledge, events, hero: host.hero, held };
   }
-  const gate = destination?.type === 'WORLD' ? destination.locationKey : null;
-  const result = gate
+  const isGate = destination?.type === 'WORLD';
+  const result = isGate
     ? await travelOnServer(at, { kind: 'gate', coordinates })
     : await actOnServerWorld(at, { coordinates, actionType, toolKey }, host.clientHint());
   if (!host.isCurrent()) {
@@ -150,11 +150,10 @@ async function executeHexAction(
   host.applyWorldResult(result);
 
   const events = [...result.events];
-  const started = events.some((event) => event.type === 'HEX_ACTION_STARTED');
-  if (started && gate) {
-    installTravelledWorlds(result);
-    host.travelTo(gate);
-    host.engineContext.navigate?.(gate);
+  const arrivedAt = isGate ? installTravelledWorlds(result) : null;
+  if (arrivedAt) {
+    host.travelTo(arrivedAt);
+    host.engineContext.navigate?.(arrivedAt);
   }
   const engaged = events.some((event) => event.type === 'BATTLE_REQUESTED');
   const after: SquadHostState = engaged

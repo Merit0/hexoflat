@@ -17,6 +17,7 @@ type HiddenFields =
   | 'collect'
   | 'tokenSecret'
   | 'dropContext'
+  | 'enemyLootTiers'
   | 'critOverride'
   | 'uniqueDropOverride';
 export interface ProjectedCollect {
@@ -61,6 +62,7 @@ function publicPart(state: BattleState, viewer: BattleSide): Omit<BattleState, H
   delete copy.wounds;
   delete copy.turnClockMs;
   delete copy.dropContext;
+  delete copy.enemyLootTiers;
   delete copy.tokenSecret;
   delete copy.critOverride;
   delete copy.uniqueDropOverride;

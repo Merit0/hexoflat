@@ -38,7 +38,6 @@ function drawn(token: ItemToken): string[] {
   const layer = createTilesLayer({
     worldContainer: new Container(),
     getTileSize: () => ({ w: 60, h: 60 }),
-    worldStore: {} as TilesLayerDeps['worldStore'],
     onTileHover: () => {},
     onTileClick: () => {},
   });

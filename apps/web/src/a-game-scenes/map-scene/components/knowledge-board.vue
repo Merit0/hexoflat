@@ -51,7 +51,9 @@
         </p>
       </template>
       <template v-else-if="question && ['question', 'feedback'].includes(active.status)">
-        <h3 class="question" data-testid="knowledge-question">{{ expression(question) }} = ?</h3>
+        <h3 class="question" data-testid="knowledge-question">
+          {{ mathExpression(question) }} = ?
+        </h3>
         <div class="answers">
           <button
             v-for="(option, i) in question.options"
@@ -109,7 +111,7 @@ import KnowledgeWillMeter from './knowledge-will-meter.vue';
 import KnowledgeHelp from './knowledge-help.vue';
 import EyeIcon from '@/components/gui/icons/eye-icon.vue';
 import { useKnowledgeChallenge } from '@/composables/use-knowledge-challenge';
-import type { MathQuestion } from '@hexoflat/engine/knowledge/math';
+import { mathExpression } from '@/services/knowledge/math-expression';
 
 const { t } = useI18n();
 const { hero, busy, rejected, active, hall, question, selectedAnswer, send } =
@@ -118,8 +120,6 @@ const panel = ref<HTMLElement | null>(null);
 const bookImage = '/hex-assets/hex-constructs/open-book-table-token-image.png';
 const full = computed(() => !!hero.knowledge && hero.knowledge.current >= hero.knowledge.capacity);
 const shownAt = ref(Date.now());
-const expression = (q: MathQuestion) =>
-  `${q.lhs} ${q.operation === 'multiply' ? '×' : '÷'} ${q.rhs}`;
 function start() {
   void send({ kind: 'start', mode: 'hall', seed: crypto.randomUUID() });
 }

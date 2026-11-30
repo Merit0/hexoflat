@@ -1,5 +1,5 @@
 import { EDimension } from '../../dimensions/dimensions';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildStaticBoard } from '../build-static-board';
 import { SILESIA_BOARD } from '../../content/boards/static/silesia';
 import { CAMPING_BOARD } from '../../content/boards/static/camping';
@@ -9,7 +9,9 @@ import type { StaticBoardDrawing } from '../../content/boards/schemas';
 import { staticRecipe } from '../../content/boards/recipes/static-recipe';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../board-size';
 import { hashStaticDrawing } from '../drawing-hash';
-import { pieceStreamLabel, runBoardPipeline } from './run-board-pipeline';
+import { checkReachable } from './pieces/checks';
+import { reliefLake } from './pieces/relief';
+import { MAX_ATTEMPTS, pieceStreamLabel, runBoardPipeline } from './run-board-pipeline';
 
 function recipeFor(
   drawing: StaticBoardDrawing,
@@ -84,7 +86,74 @@ describe('runBoardPipeline', () => {
       ),
     ).toThrow(/every attempt failed/);
   });
+});
 
+describe('board generation attempts', () => {
+  it('CHECKS:reachable reports every forced rejection and the accepted fallback', () => {
+    const check = vi.spyOn(checkReachable, 'run').mockReturnValue({ ok: true });
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
+      check.mockReturnValueOnce({
+        ok: false,
+        code: 'ENTRY_NO_FLOOR',
+        reason: 'test entry has no passable neighbour',
+      });
+    }
+    const recipe = recipeFor(SILESIA_BOARD);
+    try {
+      const built = runBoardPipeline(
+        {
+          ...recipe,
+          kind: 'generated',
+          fallbackSeed: 'fallback',
+          stages: { ...recipe.stages, checks: [{ kind: 'reachable' }] },
+        },
+        { seed: 'force-fallback' },
+      );
+      expect(built.descriptor).toMatchObject({ attempt: MAX_ATTEMPTS });
+      expect(built).toMatchObject({
+        generation: {
+          attempts: [
+            ...Array.from({ length: MAX_ATTEMPTS }, (_, attempt) => ({
+              attempt,
+              fallback: false,
+              outcome: 'rejected',
+              check: 'reachable',
+              code: 'ENTRY_NO_FLOOR',
+              reason: 'test entry has no passable neighbour',
+            })),
+            { attempt: MAX_ATTEMPTS, fallback: true, outcome: 'accepted' },
+          ],
+        },
+      });
+    } finally {
+      check.mockRestore();
+    }
+  });
+
+  it('CHECKS:reachable retains the terminal fallback rejection on failure', () => {
+    const recipe = recipeFor(SILESIA_BOARD);
+    expect(() =>
+      runBoardPipeline(
+        {
+          ...recipe,
+          fallbackSeed: 'failed-fallback',
+          entryObject: undefined,
+          stages: { ...recipe.stages, checks: [{ kind: 'reachable' }] },
+        },
+        { seed: 'failed-first-attempt' },
+      ),
+    ).toThrow(
+      expect.objectContaining({
+        attempts: [
+          expect.objectContaining({ attempt: 0, fallback: false, code: 'NO_ENTRY' }),
+          expect.objectContaining({ attempt: 1, fallback: true, code: 'NO_ENTRY' }),
+        ],
+      }),
+    );
+  });
+});
+
+describe('board recipe validation and assembly', () => {
   it('BOUNDS:wall turns wall cells with no floor beside them into void', () => {
     const drawing: StaticBoardDrawing = {
       id: 'wall-probe',
@@ -129,6 +198,32 @@ describe('piece RNG streams', () => {
   it('keeps the first occurrence on the historic label and gives repeats their own stream', () => {
     expect(pieceStreamLabel('relief', 'lake', 1)).toBe('relief:lake');
     expect(pieceStreamLabel('relief', 'lake', 2)).toBe('relief:lake#2');
+  });
+
+  it('RELIEF:lake keeps named streams stable when another lake is inserted first', () => {
+    const first = { kind: 'lake', streamId: 'first-lake', radius: 1 };
+    const second = { kind: 'lake', streamId: 'second-lake', radius: 2 };
+    const drawing = recipeFor(SILESIA_BOARD);
+    const build = (relief: BoardRecipeInput['stages']['relief']) =>
+      runBoardPipeline(
+        { ...drawing, stages: { ...drawing.stages, relief } },
+        { seed: 'named-streams' },
+      );
+    const run = vi.spyOn(reliefLake, 'run').mockImplementation(() => {});
+    try {
+      build([first]);
+      const original = run.mock.calls[0][2].rng.state.seed;
+      run.mockClear();
+      build([second, first]);
+      const [inserted, unchanged] = run.mock.calls.map(([, , ctx]) => ctx.rng.state.seed);
+      expect(unchanged).toBe(original);
+      expect(inserted).not.toBe(original);
+      expect(() => build([first, { ...second, streamId: first.streamId }])).toThrow(
+        /duplicate streamId/,
+      );
+    } finally {
+      run.mockRestore();
+    }
   });
 
   it('two lake pieces in one recipe both place a separate lake', () => {

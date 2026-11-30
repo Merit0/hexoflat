@@ -12,10 +12,13 @@ import {
   buildClientHint,
   hasDueWork,
   refetchServedWorld,
+  refusedStep,
   serverWorldJson,
-  stepOnServerWorld,
   tickServerWorld,
+  walkOnServerWorld,
   type ReplayDeps,
+  type ServerStepOutcome,
+  type WalkCommand,
 } from '@/services/world/served-world';
 import { i18n } from '@/i18n';
 import { containerOpenedOf, planLootFlights } from '@/services/loot/loot-flight';
@@ -114,21 +117,15 @@ export async function serverTickAction(host: ServerWorldHost, hero: ServerWorldH
   }
 }
 
-export async function stepOnServerAction(
+export async function walkOnServerAction(
   host: ServerWorldHost,
   hero: ServerWorldHero,
-  coordinates: IHexCoordinates,
-) {
-  const from = hero.heroCoordinates;
-  if (!host.map || !host.currentMapId || !from) {
-    return { ok: false, code: 'NO_WORLD', ambush: null, changed: [] };
-  }
+  command: WalkCommand,
+): Promise<ServerStepOutcome> {
+  if (!host.map || !host.currentMapId || !hero.heroCoordinates) return refusedStep('NO_WORLD');
   const mapId = host.currentMapId;
   const at = { locationKey: host.currentLocationKey, mapId, map: host.map as HexMapModel };
-  const outcome = await stepOnServerWorld(
-    { ...at, holds: () => holdsMap(host, mapId) },
-    coordinates,
-  );
+  const outcome = await walkOnServerWorld({ ...at, holds: () => holdsMap(host, mapId) }, command);
   host.markTilesDirty(outcome.changed);
   return outcome;
 }

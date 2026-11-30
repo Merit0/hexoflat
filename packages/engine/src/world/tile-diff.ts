@@ -58,11 +58,14 @@ export function applyTileDiffs(
     target.isRevealed = restored.isRevealed;
     target.hexBackgroundImagePath = restored.hexBackgroundImagePath;
     target.hexobject = restored.hexobject;
+    target.hiddenObject = restored.hiddenObject;
+    target.movementBlocked = diff.tile.movementBlocked ?? false;
     target.resourceSpawner = restored.resourceSpawner;
     target.pendingAction = restored.pendingAction;
     target.terrain = restored.terrain;
     target.exit = restored.exit;
     target.regionId = restored.regionId;
+    target.secretPathNumber = restored.secretPathNumber;
     changed.push({ ...diff.coordinates });
   }
   return changed;

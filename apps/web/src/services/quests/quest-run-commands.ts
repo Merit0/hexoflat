@@ -2,11 +2,12 @@ import { ensurePresence, sendQuestCommand } from '@/services/inventory/inventory
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { HERO_ELSEWHERE } from '@hexoflat/engine/world/enter-rule';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
-import { type QuestOutcome } from './quest-commands';
 import type { QuestRunAnswer } from './quest-run-transport';
 import { captureQuestResult } from './quest-result';
 
-function outcomeOf(answer: QuestRunAnswer): QuestOutcome {
+export type QuestRunOutcome = { ok: true } | { ok: false; reason: string };
+
+function outcomeOf(answer: QuestRunAnswer): QuestRunOutcome {
   if (answer.ok) {
     captureQuestResult(answer.events);
     return { ok: true };
@@ -22,11 +23,11 @@ function announcePlace(): Promise<boolean> {
   return ensurePresence({ locationKey: world.currentLocationKey, mapId: world.currentMapId });
 }
 
-async function send(type: string, payload: Record<string, unknown> = {}): Promise<QuestOutcome> {
+async function send(type: string, payload: Record<string, unknown> = {}): Promise<QuestRunOutcome> {
   return outcomeOf(await sendQuestCommand(type, payload));
 }
 
-export async function startSeekerQuest(questId: string): Promise<QuestOutcome> {
+export async function startSeekerQuest(questId: string): Promise<QuestRunOutcome> {
   if (!(await announcePlace())) return { ok: false, reason: HERO_ELSEWHERE };
   return send('QUEST_ENTER', { questId });
 }

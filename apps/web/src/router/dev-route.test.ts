@@ -2,8 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 async function routeNames(): Promise<string[]> {
   vi.resetModules();
-  const { default: router } = await import('./index');
-  return router.getRoutes().map((route) => String(route.name));
+  const { routeTable } = await import('./route-table');
+  return routeTable.map((route) => String(route.name));
 }
 
 describe('the dev battlefield route', () => {

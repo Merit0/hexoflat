@@ -5,6 +5,8 @@ import enUi from '@/locales/en/ui.json';
 import ukUi from '@/locales/uk/ui.json';
 import enContent from '@/locales/en/content.json';
 import ukContent from '@/locales/uk/content.json';
+import enDevBoard from '@/locales/en/dev-board.json';
+import ukDevBoard from '@/locales/uk/dev-board.json';
 import { flattenLocaleKeys, getByPath } from './locale-keys';
 
 // isStructurallySame() ignores literal text (translations are supposed to
@@ -34,3 +36,4 @@ function checkPlaceholders(enSource: unknown, ukSource: unknown, label: string) 
 
 checkPlaceholders(enUi, ukUi, 'ui.json placeholder consistency');
 checkPlaceholders(enContent, ukContent, 'content.json placeholder consistency');
+checkPlaceholders(enDevBoard, ukDevBoard, 'dev-board.json placeholder consistency');

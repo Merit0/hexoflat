@@ -1,10 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { nextTick } from 'vue';
 import { seedFakeSession } from '@/test-support/fake-session';
-import { BOARD_MODELS } from '@hexoflat/engine/content/boards/models/index';
 import { useWorldMapStore } from '@/stores/world-map-store';
-import { useDevBoardPanelStore } from '@/stores/dev-board-panel-store';
 import { useBoardModelDraft } from './use-board-model-draft';
 
 describe('useBoardModelDraft', () => {
@@ -15,14 +12,14 @@ describe('useBoardModelDraft', () => {
   });
 
   it('lists every rule of the current cave with wanted and placed counts', () => {
-    const model = useBoardModelDraft();
+    const model = useBoardModelDraft('cave');
 
     expect(model.rules.value.map((rule) => rule.ruleId)).toEqual(['rocks', 'treasure']);
     for (const rule of model.rules.value) expect(rule.wanted).toBeGreaterThanOrEqual(rule.placed);
   });
 
   it('adjust marks the draft dirty and changes the preview; reset brings the model back', () => {
-    const model = useBoardModelDraft();
+    const model = useBoardModelDraft('cave');
     const before = model.rules.value.find((rule) => rule.ruleId === 'rocks')?.placed ?? 0;
 
     model.adjust('rocks', 3);
@@ -36,53 +33,55 @@ describe('useBoardModelDraft', () => {
     expect(model.rules.value.find((rule) => rule.ruleId === 'rocks')?.placed).toBe(before);
   });
 
-  it('hovering a rule highlights exactly the cells that rule placed', async () => {
-    const model = useBoardModelDraft();
-    const panelStore = useDevBoardPanelStore();
+  it('hovering a rule highlights exactly the cells it placed in the preview', () => {
+    const model = useBoardModelDraft('cave');
     const rocks = model.rules.value.find((rule) => rule.ruleId === 'rocks');
 
     model.hoveredRuleId.value = 'rocks';
-    await nextTick();
-    expect(panelStore.highlightedCellKeys).toHaveLength(rocks?.placed ?? -1);
+    expect(model.highlightedCells.value.size).toBe(rocks?.placed);
 
     model.hoveredRuleId.value = null;
-    await nextTick();
-    expect(panelStore.highlightedCellKeys).toEqual([]);
+    expect(model.highlightedCells.value.size).toBe(0);
   });
 
   it('a different tier is passed to the preview params', () => {
-    const model = useBoardModelDraft();
-    const panelStore = useDevBoardPanelStore();
-
-    panelStore.params.tier = 3;
+    const model = useBoardModelDraft('cave');
+    model.params.value.tier = 3;
 
     expect(model.previewError.value).toBeNull();
-    expect(model.rules.value.length).toBeGreaterThan(0);
+    expect(model.board.value?.descriptor).toMatchObject({ params: { tier: 3 } });
   });
 
   it('inspecting a cell returns the trace entries that created it', () => {
-    const model = useBoardModelDraft();
-    const panelStore = useDevBoardPanelStore();
-    const rockKey = model.rules.value.find((rule) => rule.ruleId === 'rocks');
-    expect(rockKey?.placed).toBeGreaterThan(0);
-
-    const world = useWorldMapStore();
-    world.devRebuildFromRecipe(BOARD_MODELS.cave, panelStore.params);
-    const hovered = world.map?.tiles.find((tile) => tile.hexobject?.hexobjectKey === 'rock');
-    panelStore.inspect(hovered!.coordinates);
+    const model = useBoardModelDraft('cave');
+    const rock = model.board.value!.map.tiles.find(
+      (tile) => tile.hexobject?.hexobjectKey === 'rock',
+    );
+    model.inspectedCoordinates.value = rock!.coordinates;
 
     const stages = model.inspectedEntries.value.map((entry) => entry.stage);
     expect(stages).toContain('objects');
     expect(model.inspectedEntries.value.some((entry) => entry.ruleId === 'rocks')).toBe(true);
   });
 
-  it('toggling inspect mode clears the inspected cell', () => {
-    const panelStore = useDevBoardPanelStore();
-    panelStore.inspect({ columnIndex: 3, rowIndex: 3 });
+  it('keeps the active board and its descriptor while editing and regenerating the preview', () => {
+    const model = useBoardModelDraft('cave');
+    const world = useWorldMapStore();
+    const { map, descriptor, currentMapId, dirtyTick } = world;
+    const first = model.board.value;
+    const seed = model.seed.value;
 
-    panelStore.toggleInspectMode();
+    model.adjust('rocks', 3);
+    expect(model.board.value).not.toBe(first);
+    expect(model.seed.value).toBe(seed);
+    model.inspectedCoordinates.value = { columnIndex: 3, rowIndex: 3 };
+    model.nextSeed();
 
-    expect(panelStore.inspectMode).toBe(true);
-    expect(panelStore.inspectedCoordinates).toBeNull();
+    expect(model.seed.value).not.toBe(seed);
+    expect(model.inspectedCoordinates.value).toBeNull();
+    expect(world.map).toBe(map);
+    expect(world.descriptor).toBe(descriptor);
+    expect(world.currentMapId).toBe(currentMapId);
+    expect(world.dirtyTick).toBe(dirtyTick);
   });
 });

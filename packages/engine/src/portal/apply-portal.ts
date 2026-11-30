@@ -9,6 +9,7 @@ import type {
 import type { EnterPortalCommand, OpenPortalCommand } from '../commands/hex-engine-commands';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HexObjectFactory } from '../factory/hex-object-factory';
+import type { KnowledgeState } from '../knowledge/state';
 import { spendWill, willRejected } from '../knowledge/will';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { LocationKey } from '../registry/location-key';
@@ -44,6 +45,42 @@ function ownScrolls(inventory: IInventoryDraft, heroId: string, key: THexobjectK
   return inventory.current?.heroId === heroId ? countInDraft(inventory, key) : 0;
 }
 
+type ScrollPayment =
+  | { ok: true; cost: number; events: DomainEvent[] }
+  | { ok: false; reason: OpenPortalRejection; events: DomainEvent[] };
+
+export function payForReturnScroll(
+  heroId: string,
+  knowledge: KnowledgeState | undefined,
+  inventory: IInventoryDraft,
+  reference: string,
+): ScrollPayment {
+  const scrollKey = HEXOBJECT_KEYS.RETURN_SCROLL;
+  const ownKnowledge = knowledge?.heroId === heroId ? knowledge : undefined;
+  const costPlan = resolvePortalCost(
+    ownKnowledge?.skills,
+    ownScrolls(inventory, heroId, scrollKey),
+  );
+  if (!costPlan.ok) {
+    const reason =
+      ownKnowledge || costPlan.reason === 'NO_SCROLL' ? costPlan.reason : 'NO_WILL_STATE';
+    const events = reason === 'NO_WILL_STATE' ? [willRejected(heroId, reason, reference)] : [];
+    return { ok: false, reason, events };
+  }
+  const { cost } = costPlan;
+  if (!ownKnowledge) return { ok: false, reason: 'NO_WILL_STATE', events: [] };
+  if (ownKnowledge.current < cost) {
+    const reason = 'INSUFFICIENT_WILL';
+    return { ok: false, reason, events: [willRejected(heroId, reason, reference)] };
+  }
+  if (!consumeFromDraft(inventory, scrollKey, 1)) {
+    return { ok: false, reason: 'NO_SCROLL', events: [] };
+  }
+  const { events } = spendWill(ownKnowledge, cost, 'action', reference);
+  ownKnowledge.revision++;
+  return { ok: true, cost, events };
+}
+
 export function applyOpenPortal(
   state: HexEngineState,
   { heroId, target }: OpenPortalCommand['payload'],
@@ -63,35 +100,9 @@ export function applyOpenPortal(
   );
   if (!plan.ok) return [openRejected(heroId, target, plan.reason)];
 
-  const { inventory } = ctx;
-  const scrollKey = HEXOBJECT_KEYS.RETURN_SCROLL;
-  const { knowledge } = state;
-  const ownKnowledge = knowledge?.heroId === heroId ? knowledge : undefined;
-  const costPlan = resolvePortalCost(
-    ownKnowledge?.skills,
-    ownScrolls(inventory, heroId, scrollKey),
-  );
-  if (!costPlan.ok) {
-    const reason =
-      ownKnowledge || costPlan.reason === 'NO_SCROLL' ? costPlan.reason : 'NO_WILL_STATE';
-    const will =
-      reason === 'NO_WILL_STATE' ? [willRejected(heroId, 'NO_WILL_STATE', ref(target))] : [];
-    return [...will, openRejected(heroId, target, reason)];
-  }
-  const { cost } = costPlan;
-  if (!ownKnowledge) return [openRejected(heroId, target, 'NO_WILL_STATE')];
-  if (ownKnowledge.current < cost) {
-    return [
-      willRejected(heroId, 'INSUFFICIENT_WILL', ref(target)),
-      openRejected(heroId, target, 'INSUFFICIENT_WILL'),
-    ];
-  }
-  if (!consumeFromDraft(inventory, scrollKey, 1)) {
-    return [openRejected(heroId, target, 'NO_SCROLL')];
-  }
-
-  const events = spendWill(ownKnowledge, cost, 'action', ref(target)).events;
-  ownKnowledge.revision++;
+  const paid = payForReturnScroll(heroId, state.knowledge, ctx.inventory, ref(target));
+  if (!paid.ok) return [...paid.events, openRejected(heroId, target, paid.reason)];
+  const { cost, events } = paid;
 
   const tile = state.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(target))!;
   tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.RETURN_PORTAL, target);

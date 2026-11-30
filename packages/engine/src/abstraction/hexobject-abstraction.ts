@@ -89,6 +89,7 @@ export interface ICreature {
   visionRange?: number;
   squad?: ISquad;
   scouted?: boolean;
+  guards?: string;
   attempts?: number;
 }
 
@@ -116,6 +117,7 @@ export interface IConstruction {
   isLocked?: boolean;
   chestType?: EChestType;
   lootTableId?: string;
+  delveProfileId?: string;
 }
 
 export interface IWeapon {

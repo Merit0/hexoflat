@@ -14,10 +14,15 @@ import { emptyListings } from '../trade/listing-state';
 import { emptyProgressState, progressStateSchema, type ProgressState } from './progress-state';
 import { tradersForClient } from '../trade/trader-view';
 import { expireUniqueBuyback } from '../trade/unique-buyback';
+import type { DelveAccessConfig } from '../delves/delve-access';
+import { projectDelves } from '../delves/delve-projection';
+import { upcastDelves } from '../delves/upcast-delves';
+import { projectEffortChallenge } from '../effort/effort-projection';
 import { projectQuestBoard } from '../quests/quest-board-projection';
 
 export interface AggregateServerState {
   rngSeed?: string;
+  delveAccess?: DelveAccessConfig;
 }
 
 function projectProgress(state: ProgressState, server: AggregateServerState, now: number) {
@@ -26,12 +31,18 @@ function projectProgress(state: ProgressState, server: AggregateServerState, now
   const quests = { active, done, ...(placementActivations ? { placementActivations } : {}) };
   const questBoard = projectQuestBoard(state.quests);
   const { day } = gameDayAt(state.day, now);
+  const visible = { ...state };
+  delete visible.delves;
+  delete visible.effort;
+  const effortChallenge = projectEffortChallenge(state);
   return {
-    ...state,
+    ...visible,
+    delveEntrances: projectDelves(state.delves, day.id, state.presence?.mapId, server.delveAccess),
     quests,
     uniqueBuyback: expireUniqueBuyback(state.uniqueBuyback, day.id).held,
     traders: tradersForClient(state, server.rngSeed),
     ...(questBoard ? { questBoard } : {}),
+    ...(effortChallenge ? { effortChallenge } : {}),
   };
 }
 
@@ -63,7 +74,7 @@ const LEGACY_GRAVE_EXIT_REWARD = 'grave-exit-warning-acknowledged';
 
 const progressDefinition: IAggregateDefinition<ProgressState> = {
   kind: 'progress',
-  schemaVersion: 14,
+  schemaVersion: 15,
   schema: progressStateSchema,
   upcasters: {
     1: (old, { heroId }) => ({
@@ -72,7 +83,7 @@ const progressDefinition: IAggregateDefinition<ProgressState> = {
       presence: null,
       steps: 0,
     }),
-    2: (old) => ({ ...(old as object), sealedUntil: {}, portal: null }),
+    2: (old) => ({ ...(old as object), portal: null }),
     3: (old) => ({ ...(old as object), health: { current: 3, bonus: 0, debt: 0 } }),
     4: (old) => ({ ...(old as object), kills: 0 }),
     5: (old) => ({ ...(old as object), trips: 0, traders: {} }),
@@ -95,6 +106,11 @@ const progressDefinition: IAggregateDefinition<ProgressState> = {
       return rest;
     },
     13: (old) => ({ ...(old as object), uniqueBuyback: {} }),
+    14: (old) => {
+      const rest = { ...(old as Record<string, unknown>) };
+      delete rest.sealedUntil;
+      return upcastDelves(rest);
+    },
   },
   createInitial: ({ heroId }) => emptyProgressState(heroId),
   project: projectProgress,

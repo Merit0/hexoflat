@@ -6,11 +6,13 @@ import type HexMapModel from '../map/models/hex-map-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import type { DropContext } from '../tokens/drop-context';
 import { coordinateKey, offsetToAxial } from '../utils/hex-utils';
+import { placedSquads } from '../squads/squad-state';
 
 export function createChestContainers(
   map: HexMapModel,
   source: { seed: string; sourceId: string; dropContext: DropContext },
 ): void {
+  const guarded = new Set(placedSquads(map).map(({ squad }) => squad.creature.guards));
   for (const tile of map.tiles) {
     const object = tile.hexobject;
     if (object?.hexobjectKey !== HEXOBJECT_KEYS.CHEST || object.container) continue;
@@ -18,7 +20,7 @@ export function createChestContainers(
     const tableId =
       proto.groupType === EHexobjectGroup.CONSTRUCTION ? proto.construction.lootTableId : undefined;
     const key = coordinateKey(tile.coordinates);
-    object.container = createContainer({
+    const container = createContainer({
       id: key,
       kind: 'chest',
       at: offsetToAxial(tile.coordinates),
@@ -28,5 +30,6 @@ export function createChestContainers(
       targetKey: key,
       dropContext: source.dropContext,
     });
+    object.container = guarded.has(object.id) ? { ...container, delveKey: true } : container;
   }
 }

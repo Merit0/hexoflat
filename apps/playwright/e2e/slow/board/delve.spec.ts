@@ -1,0 +1,82 @@
+import { expect, test } from '@fixtures';
+import { DelveFeature } from '@features/world/delve.feature';
+
+test.describe('delves behind the cave entrances', { tag: ['@board'] }, () => {
+  test.beforeEach(async () => {
+    test.setTimeout(120_000);
+    await new DelveFeature().standInSilesia();
+  });
+
+  test('an entrance shows its state and asks before a hero with little Will enters', async () => {
+    const delve = new DelveFeature();
+    await delve.verifyEntranceCard('caveEntrance', {
+      recommended: /^(Recommended: 110 Will|Рекомендовано: 110 Волі)$/,
+      state: /Free to enter|Вільно/,
+    });
+    await delve.cancelEntry(
+      'caveEntrance',
+      /You have \d+ Will\. Recommended 110\. Enter\?|У тебе \d+ Волі\. Рекомендовано 110\. Увійти\?/,
+    );
+  });
+
+  test('REQ-DELVE-004 leaving frees the entrance and the next entry opens a new cave', async () => {
+    const delve = new DelveFeature();
+    const first = await delve.enter('caveEntrance');
+    await delve.verifyEntranceState('caveEntrance', 'OPEN');
+    await delve.leaveThroughTheEntrance('caveEntrance');
+    await delve.verifyEntranceState('caveEntrance', 'FREE');
+    const second = await delve.enter('caveEntrance');
+    expect(second.mapId).not.toBe(first.mapId);
+  });
+
+  test('REQ-DELVE-003 two entrances hold two independent delves', async () => {
+    const delve = new DelveFeature();
+    const north = await delve.enter('caveEntrance');
+    await delve.visitEntranceSurfaceLeavingTheDelveOpen('caveEntranceWest');
+    const west = await delve.enter('caveEntranceWest');
+    expect(west.mapId).not.toBe(north.mapId);
+    await delve.verifyEntranceState('caveEntrance', 'OPEN');
+    await delve.verifyEntranceState('caveEntranceWest', 'OPEN');
+    await delve.leaveThroughTheEntrance('caveEntranceWest');
+    await delve.verifyEntranceState('caveEntranceWest', 'FREE');
+    await delve.verifyEntranceState('caveEntrance', 'OPEN');
+    await delve.visitEntranceSurfaceLeavingTheDelveOpen('caveEntrance');
+    expect((await delve.enter('caveEntrance')).mapId).toBe(north.mapId);
+  });
+
+  test('REQ-DELVE-012 the secret path reveals descent on level 1; REQ-DELVE-008 reload keeps level 2; REQ-DELVE-021 retreat is free', async () => {
+    const delve = new DelveFeature();
+    await delve.enter('caveEntrance');
+    await delve.verifyLevel(1);
+    await delve.solveSecretPath();
+    const entry = await delve.descend();
+    const visit = await delve.moveBeforeReload();
+    await delve.reload();
+    await delve.verifyLevel(2);
+    await delve.verifyStandsIn(visit);
+    await delve.verifyEntranceState('caveEntrance', 'OPEN');
+    await delve.ascend();
+    await delve.verifyStandsIn(entry);
+    await delve.leaveThroughTheEntrance('caveEntrance', true);
+    await delve.verifyEntranceState('caveEntrance', 'FREE');
+  });
+
+  test('REQ-DELVE-012 a lost secret path reveals an optional enemy and closes on departure', async () => {
+    test.setTimeout(180_000);
+    const delve = new DelveFeature();
+    await delve.enter('caveEntrance');
+    await delve.failSecretPath();
+    await delve.leaveThroughTheEntrance('caveEntrance', true);
+    await delve.verifyEntranceState('caveEntrance', 'CLOSED');
+  });
+
+  test('REQ-DELVE-015 the boss reveals a portal back to the entrance and closes the delve', async () => {
+    test.setTimeout(180_000);
+    const delve = new DelveFeature();
+    await delve.enter('caveEntrance');
+    await delve.solveSecretPath();
+    await delve.reachBossLevel();
+    await delve.defeatBoss();
+    await delve.leaveThroughBossPortal('caveEntrance');
+  });
+});

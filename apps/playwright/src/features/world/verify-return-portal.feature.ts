@@ -1,3 +1,4 @@
+import { expect } from '@playwright/test';
 import { BaseFeature } from '@framework/base-feature';
 import { CampingMapPage } from '@pages/camping-map.page';
 import { OpenCampingMapFeature } from './open-camping-map.feature';
@@ -152,32 +153,48 @@ export class VerifyReturnPortalFeature extends BaseFeature {
     });
   }
 
-  async verifyCavePortalLeadsOneWay(): Promise<void> {
-    await this.step('A portal opened in the cave is one-way: the camp gets no portal', async () => {
-      await this.startInCamp();
-      await this.grantTeleport(TELEPORT_RANK_FOR_FIVE_WILL);
-      await this.goToSilesia();
+  async verifyCavePortalPairsWithTheCamp(): Promise<void> {
+    await this.step(
+      'A portal opened in the cave leads to the camp and back to the same cave hex',
+      async () => {
+        await this.startInCamp();
+        await this.grantTeleport(TELEPORT_RANK_FOR_FIVE_WILL);
+        await this.goToSilesia();
 
-      const entrance = tokenCoordinates('caveEntrance');
-      await this.map.hexBoard.moveAdjacentTo(entrance);
-      const willBeforeCave = await this.currentWill();
-      await new UseHeroToolFeature(Tool.HAND).use();
-      await this.map.hexBoard.hoverTile(entrance);
-      await this.map.toolActionOverlay.triggerAction();
-      await this.map.verifyUrlMatches(/\/world\/cave/);
-      await this.map.hexBoard.waitForReady();
-      await this.map.knowledge.verifyWill(willBeforeCave - CAVE_PRICE);
+        const entrance = tokenCoordinates('caveEntrance');
+        await this.map.hexBoard.moveAdjacentTo(entrance);
+        const willBeforeCave = await this.currentWill();
+        await new UseHeroToolFeature(Tool.HAND).use();
+        await this.map.hexBoard.hoverTile(entrance);
+        await this.map.toolActionOverlay.triggerAction();
+        await this.map.delveEntry.confirm();
+        await this.map.verifyUrlMatches(/\/world\/cave/);
+        await this.map.hexBoard.waitForReady();
+        await this.map.knowledge.verifyWill(willBeforeCave - CAVE_PRICE);
 
-      const { oneWay } = await this.openPortalWithScroll();
-      if (!oneWay) throw new Error('A cave portal must be announced as one-way.');
-      await this.map.knowledge.verifyWill(willBeforeCave - CAVE_PRICE - SCROLL_PRICE);
+        const { target, oneWay } = await this.openPortalWithScroll();
+        expect(oneWay).toBe(false);
+        await this.map.knowledge.verifyWill(willBeforeCave - CAVE_PRICE - SCROLL_PRICE);
+        await this.map.hexBoard.verifyTileHoldsHexobject(target, HexobjectKeys.returnPortal);
 
-      await this.enterAdjacentPortal();
-      await this.map.verifyUrlMatches(/\/world\/camping/);
-      await this.map.hexBoard.waitForReady();
-      await this.map.hexBoard.verifyLocation('camping');
-      await this.map.hexBoard.verifyTileCountWithKey(HexobjectKeys.returnPortal, 0);
-    });
+        await this.enterAdjacentPortal();
+        await this.map.verifyUrlMatches(/\/world\/camping/);
+        await this.map.hexBoard.waitForReady();
+        await this.map.hexBoard.verifyLocation('camping');
+        const campPortal = await this.map.hexBoard.requireSingleTileWithKey(
+          HexobjectKeys.returnPortal,
+        );
+        await this.map.hexBoard.verifyHeroBesideTile(campPortal);
+
+        await this.enterAdjacentPortal();
+        await this.map.verifyUrlMatches(/\/world\/cave/);
+        await this.map.hexBoard.waitForReady();
+        await this.map.hexBoard.verifyLocation('cave');
+        await this.map.hexBoard.verifyHeroBesideTile(target);
+        await this.map.hexBoard.verifyTileCountWithKey(HexobjectKeys.returnPortal, 0);
+        await this.map.knowledge.verifyWill(willBeforeCave - CAVE_PRICE - SCROLL_PRICE);
+      },
+    );
   }
 
   async verifyScrollRefusedWithoutTeleportSkill(): Promise<void> {

@@ -4,7 +4,9 @@ import { HEXOBJECT_KEYS } from '../../registry/hexobjects-registry';
 import type { BoardRecipeInput } from '../../content/boards/recipe-schema';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../board-size';
 import { getHexNeighbors, coordinateKey } from '../../utils/hex-utils';
-import { runBoardPipeline } from './run-board-pipeline';
+import { CAVE_MODEL } from '../../content/boards/models/cave';
+import { neckWidths, regionFloorSizes } from './neck-width-test-setup';
+import { runBoardPipeline, type PipelineBoard } from './run-board-pipeline';
 
 const SEEDS = 500;
 
@@ -23,12 +25,49 @@ function caveShape(link: 'chain' | 'branch' | 'loop', count: number | [number, n
       form: [{ kind: 'blobs', count, radius: 2, link }],
       bounds: [{ kind: 'wall', enclose: true }],
       gates: [{ kind: 'entry' }],
-      checks: [{ kind: 'shape', minRegions: 4, minRegionHexes: 19 }, { kind: 'reachable' }],
+      checks: [
+        { kind: 'shape', minRegions: 4, minRegionHexes: 19 },
+        { kind: 'reachable' },
+        { kind: 'required' },
+      ],
     },
   } satisfies BoardRecipeInput;
 }
 
+function expectRoomsAndNecks(built: PipelineBoard, seed: string): void {
+  expect(built.regions.length, seed).toBeGreaterThanOrEqual(4);
+  for (const size of regionFloorSizes(built)) expect(size, seed).toBeGreaterThanOrEqual(19);
+  for (const { link, width } of neckWidths(built)) {
+    expect(width, `${seed} ${link}`).toBeGreaterThanOrEqual(1);
+    expect(width, `${seed} ${link}`).toBeLessThanOrEqual(2);
+  }
+}
+
 describe('FORM:blobs', () => {
+  it.each(['chain', 'branch', 'loop'] as const)(
+    `FORM:blobs %s keeps every region at 19+ passable hexes and every neck 1-2 hexes wide (REQ-BOARD-005) over ${SEEDS} seeds`,
+    (link) => {
+      for (let i = 0; i < SEEDS; i += 1) {
+        const seed = `blobs-${link}-${i}`;
+        expectRoomsAndNecks(runBoardPipeline(caveShape(link), { seed }), seed);
+      }
+    },
+  );
+
+  it(`CAVE_MODEL keeps every region at 19+ floor hexes and every neck 1-2 hexes wide (REQ-BOARD-005) over ${SEEDS} seeds`, () => {
+    for (let i = 0; i < SEEDS; i += 1) {
+      const seed = `cave-model-${i}`;
+      expectRoomsAndNecks(runBoardPipeline(CAVE_MODEL, { seed }), seed);
+    }
+  });
+
+  it('FORM:blobs loop always closes one loop or asks for another attempt', () => {
+    for (let i = 0; i < SEEDS; i += 1) {
+      const built = runBoardPipeline(caveShape('loop'), { seed: `blobs-loop-${i}` });
+      expect(built.links.length, `blobs-loop-${i}`).toBe(built.regions.length);
+    }
+  });
+
   it.each(['chain', 'branch', 'loop'] as const)(
     'FORM:blobs %s builds 4+ connected regions of 19+ hexes with non-rectangular outline (REQ-BOARD-002, REQ-BOARD-005) over %i seeds'.replace(
       '%i',

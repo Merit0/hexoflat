@@ -38,7 +38,7 @@ export function findFreeHexNear(
   const free = getHexNeighbors(coordinates)
     .map((coord) => byKey.get(coordinateKey(coord)))
     .filter((tile): tile is HexTileModel => !!tile)
-    .filter((tile) => tile.hexobject?.collision !== EHexCollision.SOLID)
+    .filter((tile) => !tile.movementBlocked && tile.hexobject?.collision !== EHexCollision.SOLID)
     .filter((tile) => isTerrainPassable(tile.terrain));
 
   const chosen = random ? pickRandom(free, random) : (free[0] ?? null);

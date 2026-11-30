@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { and, eq, isNull, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { Db } from '../db/db.module';
 import { expeditionBlobs, expeditionMembers, expeditions } from '../db/schema';
 import type { Executor, Tx } from '../player/aggregate-store';
@@ -16,28 +16,30 @@ export class ExpeditionError extends Error {
   }
 }
 
-export async function ensureExpedition(db: Db, userId: string, heroId: string): Promise<string> {
-  const find = (exec: Executor) =>
-    exec
-      .select({ id: expeditionMembers.expeditionId })
-      .from(expeditionMembers)
-      .innerJoin(expeditions, eq(expeditions.id, expeditionMembers.expeditionId))
-      .where(
-        and(
-          eq(expeditionMembers.heroId, heroId),
-          isNull(expeditionMembers.leftAt),
-          eq(expeditions.status, 'active'),
-        ),
-      )
-      .limit(1);
+export async function findActiveExpedition(exec: Executor, heroId: string): Promise<string | null> {
+  const [existing] = await exec
+    .select({ id: expeditionMembers.expeditionId })
+    .from(expeditionMembers)
+    .innerJoin(expeditions, eq(expeditions.id, expeditionMembers.expeditionId))
+    .where(
+      and(
+        eq(expeditionMembers.heroId, heroId),
+        isNull(expeditionMembers.leftAt),
+        eq(expeditions.status, 'active'),
+      ),
+    )
+    .limit(1);
+  return existing?.id ?? null;
+}
 
-  const [existing] = await find(db);
-  if (existing) return existing.id;
+export async function ensureExpedition(db: Db, userId: string, heroId: string): Promise<string> {
+  const existing = await findActiveExpedition(db, heroId);
+  if (existing) return existing;
 
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`expedition:${heroId}`}))`);
-    const [again] = await find(tx);
-    if (again) return again.id;
+    const again = await findActiveExpedition(tx, heroId);
+    if (again) return again;
     const [created] = await tx
       .insert(expeditions)
       .values({ hostUserId: userId, kind: 'world', seed: randomBytes(16).toString('hex') })
@@ -103,6 +105,20 @@ export async function deleteServerDocument(
   await tx
     .delete(expeditionBlobs)
     .where(and(eq(expeditionBlobs.expeditionId, expeditionId), eq(expeditionBlobs.key, key)));
+}
+
+export async function deleteServerDocuments(
+  tx: Tx,
+  expeditionId: string,
+  keys: readonly string[],
+): Promise<void> {
+  if (keys.some((key) => !SERVER_KEY_PATTERN.test(key))) throw new ExpeditionError('BAD_KEY');
+  if (keys.length === 0) return;
+  await tx
+    .delete(expeditionBlobs)
+    .where(
+      and(eq(expeditionBlobs.expeditionId, expeditionId), inArray(expeditionBlobs.key, [...keys])),
+    );
 }
 
 export async function lockExpedition(tx: Tx, expeditionId: string): Promise<void> {

@@ -1,15 +1,25 @@
 import { assertDrawingDimension } from '../../boards/board-dimension';
 import { StaticBoardDrawingSchema } from './schemas';
-import { RecipeSchema } from './recipe-schema';
+import { prepareBoardRecipe } from '../../boards/pipeline/prepare-board-recipe';
 import { BOARD_ATLAS, BoardAtlasSchema } from './atlas';
 import { STATIC_DRAWINGS } from './index';
 import { BOARD_MODELS } from './models';
-import { CAMPING_RECIPE, SILESIA_NORTH_RECIPE, SILESIA_RECIPE } from './recipes';
+import {
+  CAMPING_RECIPE,
+  SILESIA_EAST_RECIPE,
+  SILESIA_NORTH_RECIPE,
+  SILESIA_RECIPE,
+  SILESIA_SOUTH_RECIPE,
+  SILESIA_WEST_RECIPE,
+} from './recipes';
 
 const RECIPES = [
   CAMPING_RECIPE,
   SILESIA_RECIPE,
   SILESIA_NORTH_RECIPE,
+  SILESIA_WEST_RECIPE,
+  SILESIA_EAST_RECIPE,
+  SILESIA_SOUTH_RECIPE,
   ...Object.values(BOARD_MODELS),
 ];
 
@@ -27,15 +37,10 @@ export function validateBoardContent(): void {
     throw new Error(`board atlas failed content schema validation:\n${atlas.error.message}`);
   }
   for (const recipe of RECIPES) {
-    const result = RecipeSchema.safeParse(recipe);
-    if (!result.success) {
-      throw new Error(
-        `recipe "${recipe.id}" failed content schema validation:\n${result.error.message}`,
-      );
-    }
-    for (const piece of result.data.stages.form) {
+    const { recipe: parsed } = prepareBoardRecipe(recipe);
+    for (const piece of parsed.stages.form) {
       if (piece.kind === 'drawing')
-        assertDrawingDimension(result.data, StaticBoardDrawingSchema.parse(piece.drawing));
+        assertDrawingDimension(parsed, StaticBoardDrawingSchema.parse(piece.drawing));
     }
   }
 }

@@ -1,3 +1,4 @@
+import { mathExpression } from '@/services/knowledge/math-expression';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import { rowHands } from './battle-row-hands';
 import { behaviourOf } from '@hexoflat/engine/battle/battle-catalogue';
@@ -63,16 +64,6 @@ export interface BattleView {
   deploy: BattleDeployView | null;
   task: BattleTaskView | null;
   board: BattleBoardView | null;
-}
-
-const OPERATION_SIGN = { multiply: '×', divide: '÷' } as const;
-
-export function taskQuestionText(question: {
-  lhs: number;
-  rhs: number;
-  operation: keyof typeof OPERATION_SIGN;
-}): string {
-  return `${question.lhs} ${OPERATION_SIGN[question.operation]} ${question.rhs}`;
 }
 
 function nextLivingId(view: BattleProjection): string | null {
@@ -167,7 +158,7 @@ function taskView(input: BattleViewInput): BattleTaskView | null {
   if (!task || !input.localHeroIds.includes(task.creatureId)) return null;
   return {
     kind: task.kind,
-    question: taskQuestionText(task.question),
+    question: mathExpression(task.question),
     options: task.options,
     issuedAtMs: task.issuedAtMs,
     deadlineMs: task.deadlineMs,

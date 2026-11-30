@@ -11,6 +11,7 @@ export const MapTokens = {
   traderStall: { columnIndex: 10, rowIndex: 9 },
   questBoard: { columnIndex: 8, rowIndex: 6 },
   caveEntrance: { columnIndex: 10, rowIndex: 3 },
+  caveEntranceWest: { columnIndex: 13, rowIndex: 11 },
   homelandGate: { columnIndex: 7, rowIndex: 4 },
 } as const satisfies Record<string, TestHexCoordinates>;
 

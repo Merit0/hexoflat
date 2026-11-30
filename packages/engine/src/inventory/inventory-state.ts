@@ -21,6 +21,7 @@ const stackCellSchema = z.object({
   stackKey: z.string().optional(),
   amount: z.number().int().positive(),
   token: z.undefined().optional(),
+  delveMapId: z.string().min(1).optional(),
 });
 
 const tokenCellSchema = z
@@ -45,6 +46,7 @@ export interface InventoryStateItem {
   stackKey?: string;
   amount: number;
   token?: ItemToken;
+  delveMapId?: string;
 }
 
 const cellSchema = inventoryItemSchema.nullable();

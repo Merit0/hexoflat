@@ -5,7 +5,7 @@ export const CAVE_MODEL = {
   id: 'cave',
   dimension: EDimension.UNDERWORLD,
   foreignPlacements: ['chest', 'rock', 'stone-wall'],
-  version: 1,
+  version: 3,
   kind: 'generated',
   frame: { columns: 18, rows: 17 },
   biome: 'CAVE',
@@ -18,7 +18,7 @@ export const CAVE_MODEL = {
   stages: {
     form: [{ kind: 'blobs', count: [4, 5], radius: 2, link: 'branch' }],
     bounds: [{ kind: 'wall', enclose: true }],
-    gates: [{ kind: 'entry' }],
+    gates: [{ kind: 'entry' }, { kind: 'descent' }],
     objects: [
       {
         kind: 'rules',
@@ -36,7 +36,6 @@ export const CAVE_MODEL = {
       {
         kind: 'squads',
         place: [
-          { squad: 'bone-court', spot: 'deep', minSteps: 6 },
           { squad: 'skeleton-pack', spot: 'treasure' },
           { squad: 'lone-skeleton', spot: 'dead-end' },
         ],
@@ -46,6 +45,7 @@ export const CAVE_MODEL = {
       { kind: 'shape', minRegions: 4, minRegionHexes: 19 },
       { kind: 'reachable' },
       { kind: 'required' },
+      { kind: 'zones-clear' },
     ],
   },
 } satisfies BoardRecipeInput;

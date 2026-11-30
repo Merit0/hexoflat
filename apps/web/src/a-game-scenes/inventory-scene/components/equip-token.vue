@@ -62,6 +62,8 @@ import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstract
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useBattleStore } from '@/stores/battle-store';
+import { usePortal } from '@/composables/use-portal';
+import { portalRefusalText } from '@/composables/use-portal-messages';
 import { activateBattleHand } from '@/composables/use-battle-view';
 import { collectHero } from '@/composables/battle-collect';
 import { useActiveMapContext } from '@/composables/use-active-map-context';
@@ -81,6 +83,7 @@ const heroToolStore = useHeroToolStore();
 const activeMap = useActiveMapContext();
 const overlayStore = useOverlayStore();
 const battleStore = useBattleStore();
+const portal = usePortal();
 const { t } = useI18n();
 const dragHandle = useInventoryDragHandle(() => props.item.id);
 
@@ -130,10 +133,11 @@ const blockedInBattle = computed(
       props.item.key === HEXOBJECT_KEYS.HAND &&
       collectHero(battleStore.projection, battleStore.localHeroIds)
     ) &&
+    !(props.item.key === HEXOBJECT_KEYS.RETURN_SCROLL && portal.fleeQuote.value) &&
     !battleItemOfHexobject(props.item.key),
 );
 
-function useToolToken() {
+async function useToolToken() {
   if (!isUsableTool.value) return;
 
   if (blockedInBattle.value) {
@@ -142,6 +146,12 @@ function useToolToken() {
   }
 
   if (battleStore.isOpen) {
+    if (props.item.key === HEXOBJECT_KEYS.RETURN_SCROLL) {
+      const result = await portal.fleeDelve();
+      if (result.ok) overlayStore.closeOverlay();
+      if (result.reason) heroToolStore.setActionMessage(portalRefusalText(result.reason));
+      return;
+    }
     activateBattleHand(props.item.slotKey === 'eq:weapon' ? 'right' : 'left');
     return;
   }

@@ -16,6 +16,7 @@ import {
   type QuestRunDoc,
   type SeekerEntrance,
 } from '@hexoflat/engine';
+import { DELVE_LOCATION } from '@hexoflat/engine/content/delves/index';
 import { trackGameDay } from '@hexoflat/engine/game-day/game-day';
 import { refillQuestBoard } from '@hexoflat/engine/quests/quest-board';
 import { questDefinitionFor } from '@hexoflat/engine/quests/quest-lookup';
@@ -35,6 +36,7 @@ import {
   loadWorldDocument,
   worldDocumentKey,
 } from '../world/world-documents';
+import { readWorldIndex } from '../world/world-index';
 import {
   createInitialAggregates,
   loadAggregatesForUpdate,
@@ -93,10 +95,18 @@ async function entranceOf(
   now: number,
 ): Promise<SeekerEntrance | null> {
   const { presence } = progress;
+  if (!presence) return null;
+  const world = await loadWorldDocument(tx, {
+    expeditionId,
+    heroId,
+    mapId: presence.mapId,
+    now,
+    delves: progress.delves,
+  });
+  if (!world || world.locationKey === DELVE_LOCATION) return null;
   const definition = questDefinitionFor(progress.quests, questId);
   if (!definition) return null;
-  const world = presence ? await loadWorldDoc(tx, expeditionId, heroId, presence.mapId, now) : null;
-  return world ? questEntranceFor(world, questId, { [questId]: definition }) : null;
+  return questEntranceFor(world, questId, { [questId]: definition });
 }
 
 async function campPlace(
@@ -105,8 +115,7 @@ async function campPlace(
   heroId: string,
   now: number,
 ): Promise<Presence | null> {
-  const rawIndex = await readServerDocument(tx, expeditionId, 'srv-index');
-  const campId = rawIndex ? (JSON.parse(rawIndex) as Record<string, string>).camping : undefined;
+  const campId = (await readWorldIndex(tx, expeditionId)).surface.camping;
   const camp = campId ? await loadWorldDoc(tx, expeditionId, heroId, campId, now) : null;
   return camp?.heroCoordinates
     ? { locationKey: 'camping', mapId: camp.mapId, coordinates: { ...camp.heroCoordinates } }

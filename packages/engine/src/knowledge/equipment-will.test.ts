@@ -86,6 +86,20 @@ describe('A02 equipment Will stats', () => {
     ).toBe(5);
   });
 
+  it('REQ-DELVE-R20 bonuses that sum above 500 give a capacity of exactly 500', () => {
+    const at = (maxWill: number) =>
+      syncEquipmentWill(createKnowledgeState('hero'), { maxWill }).knowledge;
+    expect(at(449).capacity).toBe(499);
+    expect(at(450).capacity).toBe(500);
+    expect(at(451).capacity).toBe(500);
+    expect(at(5_000)).toMatchObject({ capacity: 500, current: 50 });
+    const full = { ...createKnowledgeState('hero'), capacity: 700, current: 650 };
+    expect(syncEquipmentWill(full, { maxWill: 900 }).knowledge).toMatchObject({
+      capacity: 500,
+      current: 500,
+    });
+  });
+
   it('does not mutate a knowledge state or bump its revision when capacity already matches', () => {
     const state = createKnowledgeState('hero');
     expect(syncEquipmentWill(state, { maxWill: 0 })).toEqual({ knowledge: state, events: [] });

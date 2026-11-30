@@ -2,6 +2,7 @@ import { Container, Graphics, Text } from 'pixi.js';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { calcHexPixelPosition } from '@hexoflat/engine/utils/hex-utils';
 import { buildHexPolygon } from '@/render/hex-geometry';
+import { dashedHexOutline, movePreviewStyle } from '@/render/layers/move-preview-style';
 
 export interface MovePreviewLayerDeps {
   worldContainer: Container;
@@ -11,6 +12,7 @@ export interface MovePreviewLayerDeps {
 export interface MovePreviewSyncParams {
   segments: IHexCoordinates[];
   reachable: boolean;
+  effort: boolean;
   markerCoord: IHexCoordinates | null;
   markerKind: 'move' | 'seen';
 }
@@ -20,8 +22,7 @@ export interface MovePreviewLayer {
   destroy(): void;
 }
 
-const REACHABLE_FILL = 0x67ff9d;
-const UNREACHABLE_FILL = 0xff6c6c;
+const EFFORT_OUTLINE_WIDTH = 3;
 
 export function createMovePreviewLayer(deps: MovePreviewLayerDeps): MovePreviewLayer {
   const container = new Container();
@@ -51,14 +52,18 @@ export function createMovePreviewLayer(deps: MovePreviewLayerDeps): MovePreviewL
 
   function sync(params: MovePreviewSyncParams) {
     const { w, h } = deps.getTileSize();
-    const fillColor = params.reachable ? REACHABLE_FILL : UNREACHABLE_FILL;
+    const { color, fillAlpha, dashed } = movePreviewStyle(params);
 
     params.segments.forEach((coord, index) => {
       const g = getSegmentGraphic(index);
       const { x, y } = calcHexPixelPosition({ coordinates: coord }, w, h);
       g.position.set(x, y);
       g.clear();
-      g.poly(buildHexPolygon(w, h).points).fill({ color: fillColor, alpha: 0.16 });
+      g.poly(buildHexPolygon(w, h).points).fill({ color, alpha: fillAlpha });
+      if (!dashed) return;
+      for (const { from, to } of dashedHexOutline(w, h))
+        g.moveTo(from.x, from.y).lineTo(to.x, to.y);
+      g.stroke({ color, width: EFFORT_OUTLINE_WIDTH });
     });
 
     for (let i = params.segments.length; i < segmentPool.length; i++) {

@@ -1,9 +1,7 @@
 import type HexMapModel from '../map/models/hex-map-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { EHexCollision } from '../abstraction/hexobject-abstraction';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
-import { isTerrainPassable } from '../boards/terrain';
+import { isTraversableTile } from './movement-grid';
 
 /**
  * Whether a hero may end a move on a tile, and how it would get there.
@@ -24,9 +22,5 @@ export function isEnterableTile(map: HexMapModel, target: IHexCoordinates): bool
   const targetKey = coordinateKey(target);
   const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === targetKey);
 
-  if (!tile || !tile.isRevealed) return false;
-  if (!isTerrainPassable(tile.terrain)) return false;
-  if (tile.hexobject?.collision === EHexCollision.SOLID) return false;
-
-  return tile.hexobject?.hexobjectKey !== HEXOBJECT_KEYS.CAMPING_ENTRANCE;
+  return isTraversableTile(tile);
 }

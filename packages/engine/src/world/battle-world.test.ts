@@ -336,7 +336,7 @@ describe('REQ-SRV-BTL-004 closing the battle', () => {
     table.run = { ...table.run, world: { ...table.run.world, battle } };
     const out = ok(table.send({ kind: 'close', heroId: HERO }));
     expect(out.respawn?.destination.locationKey).toBe('camping');
-    expect(out.respawn?.replaced?.locationKey).toBe('cave');
+    expect(out.respawn?.removed).toEqual(['map-1']);
     expect(out.progress.health.current).toBe(1);
     expect(out.progress.presence?.locationKey).toBe('camping');
     expect(out.events.map((event) => event.type)).toContain('HERO_RESPAWNED');

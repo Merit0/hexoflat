@@ -8,18 +8,21 @@ import { discountedUnit } from '../trade/discount-math';
 
 const ALL_KEYS = Object.keys(CONTENT) as THexobjectKey[];
 const BAG_GROUPS = new Set([EHexobjectGroup.LOOT, EHexobjectGroup.TOOL, EHexobjectGroup.EQUIPMENT]);
-const NEVER_PRICED = new Set<THexobjectKey>([HEXOBJECT_KEYS.COINS, HEXOBJECT_KEYS.HAND]);
+const NEVER_PRICED = new Set<THexobjectKey>([
+  HEXOBJECT_KEYS.COINS,
+  HEXOBJECT_KEYS.HAND,
+  HEXOBJECT_KEYS.DELVE_KEY,
+]);
 const bagKeys = ALL_KEYS.filter((key) => BAG_GROUPS.has(CONTENT[key].groupType));
 
 describe('coinPrice: what an item costs at a trader', () => {
-  it('prices every item that can lie in the bag, except coins and the bare hand', () => {
+  it('prices every tradable item that can lie in the bag', () => {
     const missing = bagKeys.filter((key) => !NEVER_PRICED.has(key) && coinPriceOf(key) === null);
     expect(missing).toEqual([]);
   });
 
-  it('never prices coins or the bare hand', () => {
-    expect(coinPriceOf(HEXOBJECT_KEYS.COINS)).toBeNull();
-    expect(coinPriceOf(HEXOBJECT_KEYS.HAND)).toBeNull();
+  it('never prices coins, the bare hand or a delve key', () => {
+    for (const key of NEVER_PRICED) expect(coinPriceOf(key)).toBeNull();
   });
 
   it('prices nothing that cannot lie in the bag', () => {

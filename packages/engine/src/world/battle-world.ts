@@ -16,16 +16,18 @@ import {
   type BattleProjection,
 } from '../battle/projection';
 import type { SquadWorld } from '../squads/squad-actions';
+import { tierOfSquad } from '../registry/location-drop-context';
 import { beginBattle, closeBattle, heroBattleCreature } from '../squads/squad-battle';
 import { heroModelOf, heroOf } from './world-commands';
 import { respawnWorld } from './respawn-world';
-import type { TravelOutcome, TravelRun } from './travel';
+import type { TravelArrival, TravelRun } from './travel-types';
 import { restoreHandTokens, syncHandsToInventory } from './battle-hands-sync';
 import { syncEquipmentWill } from '../knowledge/equipment-will';
 import { grantEquipmentTaskWill } from '../knowledge/equipment-task-will';
 import { resolveHeroStats } from '../tokens/equipment/hero-stats';
 import { worldDropContext, type ServerWorld } from './server-world';
 import { diffTiles, snapshotTiles, type TileDiff } from './tile-diff';
+import { revealBossExit, wonDelveBoss } from './delve-boss';
 
 type BattlePayload = Extract<WorldPlayerCommand, { type: 'WORLD_BATTLE' }>['payload'];
 
@@ -45,7 +47,7 @@ export type BattleWorldOutcome =
       tileDiffs: TileDiff[];
       serverNowMs: number;
       rejected: string | null;
-      respawn: Extract<TravelOutcome, { ok: true }> | null;
+      respawn: TravelArrival | null;
     }
   | { ok: false; code: string; events: DomainEvent[] };
 
@@ -196,10 +198,11 @@ function startBattleWorld(session: Session): BattleWorldOutcome {
     shield: null,
     bag: [],
   });
-  const outcome = beginBattle(squadWorld, [hero], session.rules);
+  const outcome = beginBattle(squadWorld, [hero], session.rules, (key) =>
+    tierOfSquad(session.world.descriptor, key),
+  );
   if (!outcome.ok) return fail(session, outcome.reason);
   const battle = squadWorld.battle!;
-  battle.dropContext = worldDropContext(session.world);
   session.world.engagement = squadWorld.engagement ?? null;
   record(session, null, battle, outcome.events);
   return finish(session, null, null);
@@ -209,6 +212,7 @@ function closeBattleWorld(session: Session): BattleWorldOutcome {
   const squadWorld = squadWorldOf(session);
   if (!squadWorld) return fail(session, 'NO_POSITION');
   const before = snapshotTiles(session.world.map);
+  const boss = wonDelveBoss(session.progress, session.world, squadWorld);
   const outcome = closeBattle(squadWorld);
   if (!outcome.ok) return fail(session, outcome.reason);
   session.world.battle = null;
@@ -219,9 +223,14 @@ function closeBattleWorld(session: Session): BattleWorldOutcome {
   session.progress.kills += kills;
   session.events.push(...outcome.events);
   session.steps.push({ events: outcome.events, battle: null });
+  if (boss) {
+    const revealed = revealBossExit(session.progress, session.world, boss);
+    session.progress = revealed.progress;
+    session.events.push(...revealed.events);
+  }
   const done = finish(session, before, null);
   const defeated = (closed?.payload as { outcome?: string } | undefined)?.outcome === 'defeat';
-  if (!defeated || !done.ok) return done;
+  if (!done.ok || !defeated) return done;
   const respawn = respawnWorld({
     ...session.run,
     world: session.world,
@@ -232,6 +241,7 @@ function closeBattleWorld(session: Session): BattleWorldOutcome {
   return {
     ...done,
     progress: respawn.progress,
+    inventory: respawn.inventory,
     events: [...done.events, ...respawn.events],
     respawn,
   };

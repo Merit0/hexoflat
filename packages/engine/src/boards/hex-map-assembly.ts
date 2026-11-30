@@ -41,22 +41,19 @@ export function assembleHexMapModel(input: AssembleHexMapInput): HexMapModel {
       tile.hexBackgroundImagePath = input.background;
 
       if (cell.hexobject) {
-        tile.hexobject = HexObjectFactory.create(
-          cell.hexobject.hexobjectKey,
-          coordinates,
-          cell.hexobject.overrides,
-        );
+        const { hexobjectKey, overrides, cover } = cell.hexobject;
+        const object = HexObjectFactory.create(hexobjectKey, coordinates, overrides);
+        if (cover) tile.hiddenObject = object;
+        tile.hexobject = cover ? HexObjectFactory.create(cover, coordinates) : object;
 
-        const groupKey = `${cell.hexobject.hexobjectKey}:${JSON.stringify(cell.hexobject.overrides ?? null)}`;
+        const placement = cover ? { hexobjectKey: cover } : { hexobjectKey, overrides };
+        const groupKey = `${placement.hexobjectKey}:${JSON.stringify(placement.overrides ?? null)}`;
         const group = placementGroups.get(groupKey);
         if (group) {
           group.coordinates.push(coordinates);
         } else {
           placementGroups.set(groupKey, {
-            hexobject: {
-              hexobjectKey: cell.hexobject.hexobjectKey,
-              overrides: cell.hexobject.overrides,
-            },
+            hexobject: placement,
             coordinates: [coordinates],
           });
         }

@@ -31,9 +31,9 @@ describe('board content library', () => {
   );
 
   it('REQ-BOARD-009 flags a missing and a surplus exit', () => {
-    const silesia = STATIC_DRAWINGS.find((drawing) => drawing.id === 'silesia')!;
-    expect(lintExits(silesia, ['N', 'E']).join('\n')).toMatch(/neighbour on E/);
-    expect(lintExits(silesia, []).join('\n')).toMatch(/exit on N has no atlas neighbour/);
+    const north = STATIC_DRAWINGS.find((drawing) => drawing.id === 'silesia-north')!;
+    expect(lintExits(north, ['S', 'E']).join('\n')).toMatch(/neighbour on E/);
+    expect(lintExits(north, []).join('\n')).toMatch(/exit on S has no atlas neighbour/);
   });
 
   it('the atlas schema rejects unknown board ids and two boards on one position', () => {

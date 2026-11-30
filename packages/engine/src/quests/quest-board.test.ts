@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { emptyProgressState } from '../aggregates/progress-state';
+import { emptyProgressState, type ProgressState } from '../aggregates/progress-state';
+import { GAME_DAY_RULES } from '../content/game-day.content';
 import { QUEST_BOARD_RULES } from '../content/quest-board.content';
 import { gameDayAt, trackGameDay } from '../game-day/game-day';
 import { DEFAULT_DROP_CONTEXT } from '../tokens/drop-context';
@@ -21,6 +22,10 @@ const refresh = {
   type: 'QUEST_BOARD_REFRESH',
   payload: { heroId, revision: 0, dayId: 1, expectedPrice: 50 },
 } as const;
+
+function endOfDay(progress: ProgressState): ProgressState {
+  return { ...progress, day: { ...progress.day!, willSpent: GAME_DAY_RULES.willSpent } };
+}
 
 function opened() {
   const result = planQuestBoard(initial, sync, 1, ctx);
@@ -46,8 +51,8 @@ describe('quest board policy', () => {
     expect(refillQuestBoard(before, claimed, now, ctx)).toBe(claimed);
     const next = trackGameDay(
       claimed.progress,
-      { progress: claimed.progress, events: [] },
-      now + 86_400_000,
+      { progress: endOfDay(claimed.progress), events: [] },
+      now,
     );
     const refilled = planQuestBoard(next.progress, sync, 2, ctx);
     if (typeof refilled === 'string') throw new Error(refilled);
@@ -55,19 +60,24 @@ describe('quest board policy', () => {
     expect(refilled.progress.quests.offers![0].dayId).toBe(2);
   });
 
-  it('defers refill when a completion crosses the day threshold', () => {
-    const openedToday = opened();
-    const before = { ...openedToday, day: { ...openedToday.day!, questsCompleted: 4 } };
+  it('defers refill when the spent Will of a day is reached (D2a, Q1: completions do not end a day)', () => {
+    const before = opened();
     const completed = trackGameDay(
       before,
       {
         progress: { ...before, quests: { ...before.quests, offers: [] } },
-        events: [{ type: 'QUEST_CLAIMED', payload: { heroId } }],
+        events: [
+          { type: 'QUEST_CLAIMED', payload: { heroId } },
+          {
+            type: 'WILL_SPENT',
+            payload: { heroId, amount: GAME_DAY_RULES.willSpent, reason: 'quest' },
+          },
+        ],
       },
       now,
     );
     const unlimited = { ...ctx, rules: QUEST_BOARD_RULES };
-    expect(completed.progress.day?.questsCompleted).toBe(5);
+    expect(completed.progress.day).toMatchObject({ questsCompleted: 1, willSpent: 500 });
     expect(refillQuestBoard(before, completed, now, unlimited)).toBe(completed);
   });
 

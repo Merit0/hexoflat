@@ -6,6 +6,7 @@ import { willZoneCharges, type WillZoneContext } from './will-zone';
 export const KNOWLEDGE_RULES = {
   startingWill: 50,
   capacity: 50,
+  maxCapacity: 500,
   hallAnswerReward: 1,
   hallFastReward: 2,
   hallFastAnswerMs: 4000,
@@ -106,7 +107,10 @@ export function effectiveWillCapacity(
 }
 
 export function willCapacityOf(modifiers: readonly WillCapacityModifier[] = []): number {
-  return effectiveWillCapacity(KNOWLEDGE_RULES.capacity, modifiers);
+  return Math.min(
+    KNOWLEDGE_RULES.maxCapacity,
+    effectiveWillCapacity(KNOWLEDGE_RULES.capacity, modifiers),
+  );
 }
 
 export interface StepWillContext {

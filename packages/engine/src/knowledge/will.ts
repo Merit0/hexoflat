@@ -10,8 +10,17 @@ export type WillSource =
   | { kind: 'item'; ref: string }
   | { kind: 'quest'; ref: string }
   | { kind: 'dev'; ref: string };
-export type WillSpendReason =
-  'step' | 'action' | 'entry' | 'combat-boost' | 'skill' | 'trader-refresh' | 'quest' | 'equipment';
+export const WILL_SPEND_REASONS = [
+  'step',
+  'action',
+  'entry',
+  'combat-boost',
+  'skill',
+  'trader-refresh',
+  'quest',
+  'equipment',
+] as const;
+export type WillSpendReason = (typeof WILL_SPEND_REASONS)[number];
 export type WillRejectReason = 'INSUFFICIENT_WILL' | 'NO_WILL_STATE';
 
 export function grantWill(

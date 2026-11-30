@@ -11,7 +11,7 @@ describe('CAVE_MODEL', () => {
     expect(() => RecipeSchema.parse(CAVE_MODEL)).not.toThrow();
   });
 
-  it(`builds on ${SEEDS} seeds with every rule done or explained and the four pilot encounters (REQ-BOARD-004, REQ-BOARD-006)`, () => {
+  it(`builds on ${SEEDS} seeds with every rule done or explained and the two squads without a boss (REQ-BOARD-004, REQ-BOARD-006)`, () => {
     for (let i = 0; i < SEEDS; i += 1) {
       const built = runBoardPipeline(CAVE_MODEL, { seed: `cave-model-${i}` });
       const keys = built.map.tiles.map((tile) => tile.hexobject?.hexobjectKey);
@@ -23,7 +23,7 @@ describe('CAVE_MODEL', () => {
           ? [tile.hexobject.hexobjectKey]
           : [],
       );
-      expect(encounters.sort()).toEqual(['bone-court', 'lone-skeleton', 'skeleton-pack'].sort());
+      expect(encounters.sort()).toEqual(['lone-skeleton', 'skeleton-pack']);
       for (const outcome of built.trace.ruleOutcomes) {
         if (outcome.outcome === 'short') {
           expect(built.trace.shortfalls.some((item) => item.ruleId === outcome.ruleId)).toBe(true);

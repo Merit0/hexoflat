@@ -4,6 +4,21 @@ import type { TileDiff } from '@hexoflat/engine/world/tile-diff';
 import type { WorldEffect } from '@hexoflat/engine/world/server-ports';
 import type { WorldCommandResponse } from '@/services/player/player-socket';
 
+export type TWorldCommand =
+  | 'DEV_RESET_DELVES'
+  | 'WORLD_ENTER'
+  | 'WORLD_STEP'
+  | 'REQUEST_EFFORT_STEP'
+  | 'ANSWER_EFFORT_STEP'
+  | 'WORLD_ACTION'
+  | 'WORLD_TICK'
+  | 'WORLD_TRAVEL'
+  | 'WORLD_PORTAL_OPEN'
+  | 'WORLD_PORTAL_ENTER'
+  | 'WORLD_PORTAL_CLOSE'
+  | 'WORLD_PORTAL_FLEE'
+  | 'WORLD_BATTLE';
+
 export interface WorldCommandResult {
   ok: boolean;
   code?: string;

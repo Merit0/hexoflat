@@ -1,9 +1,10 @@
 import { defineConfig, type Plugin } from 'vitest/config';
 import vue from '@vitejs/plugin-vue';
 import path from 'node:path';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { STATIC_BOARD_SAVE_ENDPOINT } from './src/services/dev/static-board-save-endpoint';
 import { BOARD_MODEL_SAVE_ENDPOINT } from './src/services/dev/board-model-save-endpoint';
+import { DELVE_ACCESS_ENDPOINT } from './src/services/dev/delve-access-endpoint';
 
 const boardsContentDir = path.resolve(__dirname, '../../packages/engine/src/content/boards');
 
@@ -20,6 +21,7 @@ function devFileSavePlugin(options: {
   handlerModule: string;
   handlerExport: string;
   targetDir: string;
+  sourceFile?: string;
 }): Plugin {
   return {
     name: options.name,
@@ -27,6 +29,12 @@ function devFileSavePlugin(options: {
       server.middlewares.use(options.endpoint, (req, res) => {
         if (req.method !== 'POST') {
           res.statusCode = 405;
+          res.end();
+          return;
+        }
+
+        if (options.sourceFile && req.headers['content-type'] !== 'application/json') {
+          res.statusCode = 415;
           res.end();
           return;
         }
@@ -40,17 +48,32 @@ function devFileSavePlugin(options: {
             const handlerModule = await server.ssrLoadModule(options.handlerModule);
             const handle = handlerModule[options.handlerExport] as (
               rawBody: string,
+              currentSource?: string,
             ) => DevFileSaveResult;
-            const result = handle(rawBody);
+            const currentSource = options.sourceFile
+              ? readFileSync(path.join(options.targetDir, options.sourceFile), 'utf8')
+              : undefined;
+            const result = handle(rawBody, currentSource);
 
             if (result.fileName && result.fileContent) {
-              writeFileSync(path.join(options.targetDir, result.fileName), result.fileContent);
+              const target = path.join(options.targetDir, result.fileName);
+              if (options.sourceFile) {
+                const temporary = `${target}.${process.pid}.tmp`;
+                writeFileSync(temporary, result.fileContent);
+                renameSync(temporary, target);
+              } else {
+                writeFileSync(target, result.fileContent);
+              }
             }
 
             res.statusCode = result.status;
             res.setHeader('Content-Type', 'application/json');
             res.end(JSON.stringify(result.body));
-          })();
+          })().catch((error: unknown) => {
+            server.config.logger.error(String(error));
+            res.statusCode = 500;
+            res.end();
+          });
         });
       });
     },
@@ -77,11 +100,22 @@ function devBoardModelSavePlugin(): Plugin {
   });
 }
 
+function devDelveAccessPlugin(): Plugin {
+  return devFileSavePlugin({
+    name: 'hexoflat-dev-delve-access',
+    endpoint: DELVE_ACCESS_ENDPOINT,
+    handlerModule: '/src/services/dev/delve-access-handler.ts',
+    handlerExport: 'handleDelveAccessRequest',
+    targetDir: path.resolve(boardsContentDir, '../delves'),
+    sourceFile: 'delve-access.content.ts',
+  });
+}
+
 export default defineConfig({
   // GitHub Pages serves this repo at https://<user>.github.io/hexoflat/,
   // so assets need that prefix in production. Local dev/build stays at '/'.
   base: process.env.GITHUB_PAGES ? '/hexoflat/' : '/',
-  plugins: [vue(), devStaticBoardSavePlugin(), devBoardModelSavePlugin()],
+  plugins: [vue(), devStaticBoardSavePlugin(), devBoardModelSavePlugin(), devDelveAccessPlugin()],
   build: {
     rollupOptions: {
       onwarn(warning, defaultHandler) {

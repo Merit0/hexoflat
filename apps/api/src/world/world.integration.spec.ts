@@ -86,7 +86,11 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       (t) =>
         t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
     )!;
-    tile.hexobject = HexObjectFactory.create(key as never, spot);
+    tile.hexobject = HexObjectFactory.create(
+      key as never,
+      spot,
+      key === HEXOBJECT_KEYS.CAVE_ENTRANCE ? { delveProfileId: 'silesia-cave-north' } : undefined,
+    );
     tile.isRevealed = true;
     await kit.db.transaction((tx) =>
       writeServerDocument(
@@ -244,6 +248,8 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
 
     const MAP_BOUND_SAMPLES: [string, Record<string, unknown>][] = [
       ['WORLD_STEP', { target: { columnIndex: 1, rowIndex: 1 } }],
+      ['REQUEST_EFFORT_STEP', { target: { columnIndex: 1, rowIndex: 1 } }],
+      ['ANSWER_EFFORT_STEP', { challengeId: 'effort:hero:1', answer: 12 }],
       [
         'WORLD_ACTION',
         {
@@ -257,6 +263,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       ['WORLD_PORTAL_OPEN', { target: { columnIndex: 1, rowIndex: 1 } }],
       ['WORLD_PORTAL_ENTER', {}],
       ['WORLD_PORTAL_CLOSE', {}],
+      ['WORLD_PORTAL_FLEE', { battleId: 'battle-1', closedUntilDay: 2 }],
     ];
 
     it('REQ-2: refuses every map-bound command naming the left map, and stores nothing', async () => {
@@ -567,7 +574,6 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
   async function presenceOf(userId: string, heroId: string) {
     return (await kit.service.snapshot(userId, heroId)).aggregates.progress!.state as {
       presence: { locationKey: string; mapId: string };
-      sealedUntil: Record<string, number>;
       knowledge: { current: number };
       trips: number;
       day?: GameDay;
@@ -605,7 +611,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect((await presenceOf(userId, heroId)).presence.locationKey).toBe('silesia');
   });
 
-  it('leaves a dungeon through its gate: a fresh dungeon waits on the server and a cleared one is sealed', async () => {
+  it('leaves a dungeon through its gate: the delve is free, its level is gone and no other is built', async () => {
     const { userId, heroId } = await kit.newPlayer();
     const first = await arrive(userId, heroId, 'cave');
     const oldMapId = first.hero!.mapId;
@@ -615,12 +621,13 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       via: { kind: 'gate', coordinates: spot },
     });
     expect(travelled.result).toBe('applied');
-    expect(travelled.travel?.refreshed?.locationKey).toBe('cave');
-    const again = (await world.ensure(userId, heroId, 'cave')) as { mapId: string };
-    expect(again.mapId).not.toBe(oldMapId);
+    expect(travelled.travel).not.toHaveProperty('refreshed');
+    expect(travelled.touched?.map(({ locationKey }) => locationKey) ?? []).not.toContain('cave');
+    expect(await world.ensure(userId, heroId, 'cave')).toBeNull();
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    expect(await readServerDocument(kit.db, expeditionId, `srv-world:${oldMapId}`)).toBeNull();
     const state = await presenceOf(userId, heroId);
     expect(state.presence.locationKey).toBe('silesia');
-    expect(state.sealedUntil.cave).toBeGreaterThan(Date.now());
     const back = await send(userId, heroId, 'WORLD_TRAVEL', {
       via: { kind: 'gate', coordinates: { columnIndex: 0, rowIndex: 0 } },
     });
@@ -980,7 +987,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(step).toMatchObject({ result: 'rejected', code: 'BATTLE_OPEN' });
   });
 
-  it('respawns the hero in the camp when a lost battle is closed, with a fresh dungeon', async () => {
+  it('respawns the hero in the camp when a lost battle is closed and deletes the level of the closed delve', async () => {
     const { userId, heroId, expeditionId, mapId } = await openBattle();
     const held = await storedWorld(expeditionId, mapId);
     const battle = held.battle!;
@@ -998,7 +1005,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const closed = await send(userId, heroId, 'WORLD_BATTLE', { kind: 'close' });
     expect(closed.result).toBe('applied');
     expect(closed.travel?.locationKey).toBe('camping');
-    expect(closed.travel?.refreshed?.locationKey).toBe('cave');
+    expect(closed.travel).not.toHaveProperty('refreshed');
     expect(closed.events.map((event) => event.type)).toContain('HERO_RESPAWNED');
     const progress = closed.aggregates.progress!.state as {
       presence: { locationKey: string };

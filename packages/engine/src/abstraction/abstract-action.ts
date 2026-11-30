@@ -54,8 +54,6 @@ export interface IEventsPort {
 
 export interface IWorldMapPort {
   combatActive: boolean;
-  isLocationRespawning: (locationKey: LocationKey) => boolean;
-  getLocationRespawnRemainingMs: (locationKey: LocationKey) => number;
   goToLocation: (locationKey: LocationKey) => void;
 }
 

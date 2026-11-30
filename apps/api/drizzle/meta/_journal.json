@@ -64,6 +64,13 @@
       "when": 1795538392948,
       "tag": "0008_aggregate_snapshot_schema_version",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795607200000,
+      "tag": "0009_retire_shared_caves",
+      "breakpoints": true
     }
   ]
 }

@@ -7,7 +7,7 @@ import { baseTokenTypeSchema } from '../tokens/token-keys';
 import { tokenSourceIdOf } from '../tokens/game-tokens';
 import { deriveStream } from '../utils/random-seeded';
 import type { BattleState, Grave } from './battle-state';
-import { graveDimensions } from './grave-carriers';
+import { graveCarriersAt, graveDimensions } from './grave-carriers';
 import { graveLootSource, graveTokenSource } from './grave-token-source';
 import { hexKey } from './hex-battle-geom';
 
@@ -18,10 +18,11 @@ export function createGraveContainer(state: BattleState, grave: Grave): Containe
   const tokens = graveTokenSource(state);
   if (!state.dropContext) throw new Error('DROP_CONTEXT_REQUIRED: grave');
   const dropContext = state.dropContext;
+  const carriers = state.enemyLootTiers ? graveCarriersAt(state, grave.hex) : [];
   const tableContexts = graveDimensions(state, grave, dropContext).map(
-    (dimension): DropContext => ({
+    (dimension, index): DropContext => ({
       tokenType: baseTokenTypeSchema.parse(tokenTypeOfDimension(dimension)),
-      mapTier: dropContext.mapTier,
+      mapTier: state.enemyLootTiers?.[carriers[index]?.creature.id ?? ''] ?? dropContext.mapTier,
     }),
   );
   const tables = grave.tables.map((table) => lootTableOf(table));

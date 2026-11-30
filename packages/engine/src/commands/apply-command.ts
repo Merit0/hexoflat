@@ -53,8 +53,8 @@ import { applyConsumeItem, applyGrantItem, type IInventoryDraft } from '../inven
 import { applySquadLifecycle, isSquadAction, startSquadAction } from '../squads/apply-squad';
 import type { ChestLootContext } from '../chests/plan-chest-loot';
 import { isChestOpening } from '../chests/open-chest';
-import { worldChestSpace } from '../chests/world-container-space';
-import { openInSpace, type ContainerPrice } from '../containers';
+import { openWorldChest } from '../chests/world-container-space';
+import { type ContainerPrice } from '../containers';
 
 export interface HexEngineState {
   map: HexMapModel;
@@ -254,14 +254,7 @@ function applyStartHexAction(
   const cost = actionCharge(state, tile, actionType);
   const price = willPriceOf(state, parsed.payload, cost);
   if (isChestOpening(tile, actionType)) {
-    const opened = openInSpace(
-      worldChestSpace(actionType),
-      state,
-      parsed.payload.heroId,
-      coordinates,
-      ctx.inventory,
-      price,
-    );
+    const opened = openWorldChest(state, parsed.payload, ctx.inventory, price);
     if (!opened.ok) return opened.events;
     return [
       ...opened.events,
@@ -405,7 +398,6 @@ function applyCrossExit(
 
   const plan = planBoardCrossing(state.map, hero.coordinates, from, {
     combatActive: ctx.worldMap.combatActive,
-    isLocationSealed: (locationKey) => ctx.worldMap.isLocationRespawning(locationKey),
   });
   if (!plan.ok) return { type: 'BOARD_EXIT_REJECTED', payload: { heroId, reason: plan.reason } };
 

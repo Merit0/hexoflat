@@ -155,6 +155,7 @@ export function useBattleBoard(options: UseBattleBoardOptions): void {
     layers.preview.sync({
       segments,
       reachable: preview?.reachable ?? false,
+      effort: false,
       markerCoord: null,
       markerKind: 'move',
     });

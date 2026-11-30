@@ -6,10 +6,16 @@ import { IPendingTileAction } from '../../abstraction/hex-tile-abstraction';
 import { DEFAULT_TERRAIN, type TerrainId } from '../../boards/terrain';
 import type { ExitSide } from '../../boards/exits';
 
+export interface SecretPathNumber {
+  value: number;
+  hint: boolean;
+}
+
 export interface IHexTile {
   tileId: string;
   hexBackgroundImagePath: string;
   isRevealed: boolean;
+  movementBlocked?: boolean;
   coordinates: IHexCoordinates;
   coordinatesToString(): string;
   hexobject: THexobject | null;
@@ -18,9 +24,13 @@ export interface IHexTile {
   terrain?: TerrainId;
   exit?: ExitSide;
   regionId?: string;
+  secretPathNumber?: SecretPathNumber;
 }
 
 export class HexTileModel implements IHexTile {
+  secretPathNumber?: SecretPathNumber;
+  hiddenObject: THexobject | null = null;
+  private _movementBlocked = false;
   private _tileId = '';
   private _tileKey: RouteName | null = null;
   private _isRevealed = false;
@@ -39,6 +49,14 @@ export class HexTileModel implements IHexTile {
 
   set hexobject(hexobject: THexobject | null) {
     this._hexobject = hexobject;
+  }
+
+  get movementBlocked(): boolean {
+    return this._movementBlocked || this.hiddenObject !== null;
+  }
+
+  set movementBlocked(blocked: boolean) {
+    this._movementBlocked = blocked;
   }
 
   get tileId(): string {

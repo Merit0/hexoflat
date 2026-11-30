@@ -18,7 +18,6 @@ export const inventorySession = {
   paidSteps: 0,
   kills: 0,
   graveExitWarningAcknowledged: false,
-  sealedUntil: {} as Record<string, number>,
   portal: null as PortalLink | null,
   health: null as { current: number; bonus: number; debt: number } | null,
   sessionToken: null as string | null,
@@ -43,7 +42,6 @@ export function resetInventorySession(): void {
   inventorySession.paidSteps = 0;
   inventorySession.kills = 0;
   inventorySession.graveExitWarningAcknowledged = false;
-  inventorySession.sealedUntil = {};
   inventorySession.portal = null;
   inventorySession.health = null;
   inventorySession.sessionToken = null;

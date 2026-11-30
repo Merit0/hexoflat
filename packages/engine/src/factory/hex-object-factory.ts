@@ -8,7 +8,7 @@ import {
 import { containerStateSchema } from '../containers/container';
 import { getPrototype } from '../content';
 import { itemTokenSchema } from '../tokens/token-schema';
-import { THexobjectKey } from '../registry/hexobjects-registry';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 
 function isPieceCount(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 1;
@@ -55,6 +55,26 @@ export class HexObjectFactory {
       if (typeof overrides.durability === 'number') obj.tool.durability = overrides.durability;
       if (typeof overrides.durabilityMax === 'number')
         obj.tool.durabilityMax = overrides.durabilityMax;
+    }
+
+    if (obj.groupType === EHexobjectGroup.CREATURE && obj.creature.squad) {
+      if (typeof overrides.guards === 'string') obj.creature.guards = overrides.guards;
+      const { visionRange } = overrides;
+      if (typeof visionRange === 'number' && Number.isInteger(visionRange) && visionRange >= 0)
+        obj.creature.visionRange = visionRange;
+    }
+    if (
+      obj.groupType === EHexobjectGroup.CONSTRUCTION &&
+      obj.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT &&
+      typeof overrides.isLocked === 'boolean'
+    )
+      obj.construction.isLocked = overrides.isLocked;
+
+    if (
+      obj.groupType === EHexobjectGroup.CONSTRUCTION &&
+      typeof overrides.delveProfileId === 'string'
+    ) {
+      obj.construction.delveProfileId = overrides.delveProfileId;
     }
   }
 }

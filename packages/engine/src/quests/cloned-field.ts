@@ -20,7 +20,7 @@ export interface SeekerEntrance {
   start: IHexCoordinates;
 }
 
-function backgroundOf(world: ServerWorld, doorKey: string): string {
+function backgroundOf(world: Pick<ServerWorld, 'map'>, doorKey: string): string {
   const tiles = world.map.tiles;
   const ground = tiles.find(
     (tile) =>
@@ -35,7 +35,10 @@ function backgroundOf(world: ServerWorld, doorKey: string): string {
   );
 }
 
-export function cloneWorldField(world: ServerWorld, door: IHexCoordinates): SeekerField {
+export function cloneWorldField(
+  world: Pick<ServerWorld, 'locationKey' | 'descriptor' | 'dropContext' | 'map'>,
+  door: IHexCoordinates,
+): SeekerField {
   const doorKey = coordinateKey(door);
   return {
     origin: world.locationKey,

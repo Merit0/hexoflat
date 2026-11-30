@@ -10,6 +10,7 @@ export interface InventoryItem {
   stackKey?: string;
   amount: number;
   token?: ItemToken;
+  delveMapId?: string;
 
   equipSlot?: TEquipSlot;
 

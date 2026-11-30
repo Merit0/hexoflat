@@ -242,11 +242,15 @@ export const checkTacticalBudget: Piece<z.infer<typeof BudgetParams>, CheckResul
     const counts = tacticalCounts(draft);
     const within = (n: number, [lo, hi]: [number, number]) => n >= lo && n <= hi;
     if (!within(counts.hazards, params.hazards))
-      return { ok: false, reason: `hazards ${counts.hazards}` };
-    if (counts.ledges < params.minLedges) return { ok: false, reason: `ledges ${counts.ledges}` };
-    if (!within(counts.cover, params.cover)) return { ok: false, reason: `cover ${counts.cover}` };
-    if (counts.combos < params.minCombos) return { ok: false, reason: 'no push combo' };
-    if (!counts.connected) return { ok: false, reason: 'field is split' };
+      return { ok: false, code: 'HAZARDS_OUT_OF_RANGE', reason: `hazards ${counts.hazards}` };
+    if (counts.ledges < params.minLedges)
+      return { ok: false, code: 'TOO_FEW_LEDGES', reason: `ledges ${counts.ledges}` };
+    if (!within(counts.cover, params.cover))
+      return { ok: false, code: 'COVER_OUT_OF_RANGE', reason: `cover ${counts.cover}` };
+    if (counts.combos < params.minCombos)
+      return { ok: false, code: 'TOO_FEW_PUSH_COMBOS', reason: 'no push combo' };
+    if (!counts.connected)
+      return { ok: false, code: 'DISCONNECTED_FLOOR', reason: 'field is split' };
     return { ok: true };
   },
 };

@@ -6,12 +6,14 @@ import type { KnowledgeState } from '../knowledge/state';
 import type { InventoryState } from '../inventory/inventory-state';
 import type { BattleState } from '../battle/battle-state';
 import type { ChestLootContext } from '../chests/plan-chest-loot';
+import type { PortalLocation } from '../portal/portal-rules';
 import { approachDirection } from '../battle/battlefield-setup';
 import type { Engagement, SquadRejection } from './engagement';
 import { compositionKnown, findSquad, isAdjacent, type PlacedSquad } from './squad-state';
 
 export interface SquadWorld {
   map: HexMapModel;
+  location?: Pick<PortalLocation, 'locationKey'>;
   heroes: Record<string, HeroState>;
   knowledge?: KnowledgeState;
   battle?: BattleState;
@@ -46,40 +48,61 @@ function activeTarget(world: SquadWorld, input: SquadInput): Target | SquadRejec
   return { hero, placed };
 }
 
-function heroesAround(world: SquadWorld, at: IHexCoordinates): string[] {
-  return Object.values(world.heroes)
+function heroesAround(heroes: SquadWorld['heroes'], at: IHexCoordinates): string[] {
+  return Object.values(heroes)
     .filter((hero) => isAdjacent(hero.coordinates, at))
     .map((hero) => hero.id);
 }
 
-export function requestBattle(
-  world: SquadWorld,
-  placed: PlacedSquad,
+type BattleTarget = {
+  squad: PlacedSquad['squad'];
+  tile: { coordinates: IHexCoordinates };
+};
+
+export function planBattleRequest(
+  heroes: SquadWorld['heroes'],
+  squads: readonly [BattleTarget, ...BattleTarget[]],
   hero: HeroState,
   ambush: boolean,
-): DomainEvent[] {
+): { engagement: Engagement; events: DomainEvent[] } {
+  const [placed] = squads;
   const squadId = placed.squad.id;
-  const heroIds = heroesAround(world, placed.tile.coordinates);
-  world.engagement = {
+  const squadIds = squads.map(({ squad }) => squad.id);
+  const heroIds = heroesAround(heroes, placed.tile.coordinates);
+  const engagement: Engagement = {
     squadId,
+    squadIds,
     ambush,
     heroAt: { ...hero.coordinates },
-    heroIds: heroIds.length ? heroIds : [hero.id],
+    heroIds: [...new Set([...heroIds, hero.id])],
     startItems: {},
   };
   const approach = approachDirection(placed.tile.coordinates, hero.coordinates);
   const requested: DomainEvent = {
     type: 'BATTLE_REQUESTED',
-    payload: { squadId, ambush, approachDir: approach },
+    payload: { squadId, squadIds, ambush, approachDir: approach },
   };
-  if (!ambush) return [requested];
-  return [{ type: 'AMBUSH', payload: { squadId } }, requested];
+  const events = ambush
+    ? [{ type: 'AMBUSH', payload: { squadId, squadIds } }, requested]
+    : [requested];
+  return { engagement, events };
+}
+
+export function requestBattle(
+  world: SquadWorld,
+  squads: readonly [PlacedSquad, ...PlacedSquad[]],
+  hero: HeroState,
+  ambush: boolean,
+): DomainEvent[] {
+  const { engagement, events } = planBattleRequest(world.heroes, squads, hero, ambush);
+  world.engagement = engagement;
+  return events;
 }
 
 export function attackSquad(world: SquadWorld, input: SquadInput): Outcome {
   const target = activeTarget(world, input);
   if (typeof target === 'string') return refuse(target);
-  return done(requestBattle(world, target.placed, target.hero, false));
+  return done(requestBattle(world, [target.placed], target.hero, false));
 }
 
 export function scoutSquad(world: SquadWorld, input: SquadInput): Outcome {

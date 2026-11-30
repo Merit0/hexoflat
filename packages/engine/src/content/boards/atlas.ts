@@ -28,6 +28,9 @@ export type BoardAtlas = z.infer<typeof BoardAtlasSchema>;
 export const BOARD_ATLAS: BoardAtlas = {
   silesia: { x: 0, y: 0 },
   'silesia-north': { x: 0, y: -1 },
+  'silesia-west': { x: -1, y: 0 },
+  'silesia-east': { x: 1, y: 0 },
+  'silesia-south': { x: 0, y: 1 },
 };
 
 const SIDE_OFFSET: Record<ExitSide, AtlasPosition> = {

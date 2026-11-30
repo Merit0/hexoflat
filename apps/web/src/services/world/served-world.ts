@@ -1,4 +1,5 @@
 import { CONTENT_VERSION } from '@hexoflat/engine';
+import { DELVE_LOCATION } from '@hexoflat/engine/content/delves/index';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { BoardDescriptor } from '@hexoflat/engine/boards/board-descriptors';
@@ -6,6 +7,8 @@ import type { Engagement } from '@hexoflat/engine/squads/engagement';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import { deserializeWorld, type ServerWorld } from '@hexoflat/engine/world/server-world';
 import { applyTileDiffs } from '@hexoflat/engine/world/tile-diff';
+import { queueDescentReveal } from './board-reveals';
+import { announceDelvePuzzleLost } from '@/services/delves/delve-messages';
 import type { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
@@ -79,27 +82,41 @@ export function serverWorldJson(view: ServedWorldView): string {
 export interface ServerStepOutcome {
   ok: boolean;
   code?: string;
+  moved: boolean;
   ambush: Engagement | null;
   changed: IHexCoordinates[];
 }
 
-export async function stepOnServerWorld(
+export type WalkCommand =
+  | { type: 'WORLD_STEP' | 'REQUEST_EFFORT_STEP'; payload: { target: IHexCoordinates } }
+  | { type: 'ANSWER_EFFORT_STEP'; payload: { challengeId: string; answer: number } };
+
+export function refusedStep(code: string | undefined): ServerStepOutcome {
+  return { ok: false, code, moved: false, ambush: null, changed: [] };
+}
+
+export async function walkOnServerWorld(
   at: { locationKey: LocationKey; mapId: string; map: HexMapModel; holds: () => boolean },
-  target: IHexCoordinates,
+  { type, payload }: WalkCommand,
 ): Promise<ServerStepOutcome> {
-  if (!(await ensurePresence(at))) {
-    return { ok: false, code: HERO_ELSEWHERE, ambush: null, changed: [] };
-  }
-  const result = await sendWorldCommand('WORLD_STEP', { expectedMapId: at.mapId, target });
-  if (!result.ok) return { ok: false, code: result.code, ambush: null, changed: [] };
+  if (!(await ensurePresence(at))) return refusedStep(HERO_ELSEWHERE);
+  const result = await sendWorldCommand(type, { expectedMapId: at.mapId, ...payload });
+  if (!result.ok) return refusedStep(result.code);
   if (!at.holds()) {
     evictStaleServerWorld(at.locationKey, at.mapId);
     keepStaleAnswer(result);
-    return { ok: false, code: MAP_MISMATCH, ambush: null, changed: [] };
+    return refusedStep(MAP_MISMATCH);
   }
+  queueDescentReveal(
+    `${at.locationKey}:${at.mapId}`,
+    result.tileDiffs.map(({ tile }) => tile),
+    result.events,
+  );
   const changed = applyTileDiffs(at.map, result.tileDiffs, Date.now());
+  announceDelvePuzzleLost(result.events);
   const ambushed = result.events.some((event) => event.type === 'AMBUSH');
-  return { ok: true, ambush: ambushed ? result.engagement : null, changed };
+  const moved = result.events.some((event) => event.type === 'HERO_MOVED');
+  return { ok: true, moved, ambush: ambushed ? result.engagement : null, changed };
 }
 
 export interface ReplayDeps {
@@ -248,10 +265,9 @@ export async function travelOnServer(
 export function installTravelledWorlds(result: WorldCommandResult): LocationKey | null {
   if (!result.ok) return null;
   const { travel } = result;
-  const entries = [travel, travel?.refreshed, ...(result.touched ?? [])];
-  for (const entry of entries) {
-    if (!entry) continue;
-    cacheServerWorld(entry.locationKey, JSON.stringify(entry.world));
+  if (travel) forgetServerWorld(DELVE_LOCATION);
+  for (const entry of [travel, ...(result.touched ?? [])]) {
+    if (entry) cacheServerWorld(entry.locationKey, JSON.stringify(entry.world));
   }
   return travel ? (travel.locationKey as LocationKey) : null;
 }
@@ -266,7 +282,7 @@ type PortalAt = { locationKey: LocationKey; mapId: string; from: IHexCoordinates
 
 export async function portalCommandOnServer(
   at: PortalAt,
-  type: 'WORLD_PORTAL_OPEN' | 'WORLD_PORTAL_ENTER' | 'WORLD_PORTAL_CLOSE',
+  type: 'WORLD_PORTAL_OPEN' | 'WORLD_PORTAL_ENTER' | 'WORLD_PORTAL_CLOSE' | 'WORLD_PORTAL_FLEE',
   payload: Record<string, unknown> = {},
 ): Promise<WorldCommandResult> {
   if (!(await ensurePresence(at))) return refusedWorldCommand(HERO_ELSEWHERE, at.mapId);

@@ -206,21 +206,20 @@ describe('DA5c-1: buy back a sold unique instance on the same game day', () => {
 });
 
 describe('DA5c-2: the list ends with the game day', () => {
+  function endOfDay(progress: ProgressState): ProgressState {
+    return { ...progress, day: { ...progress.day!, willSpent: GAME_DAY_RULES.willSpent } };
+  }
+
   function soldToday() {
     const token = unique();
     const start = heroWith([token]);
     return { token, sold: apply(start, sell(start)).aggregates };
   }
 
-  it.each([
-    ['UTC midnight', NEXT_DAY, {}],
-    ['spent Will', NOON, { willSpent: GAME_DAY_RULES.willSpent }],
-    ['completed quests', NOON, { questsCompleted: GAME_DAY_RULES.questsCompleted }],
-    ['cave trips', NOON, { caveTrips: GAME_DAY_RULES.caveTrips }],
-  ])('clears the entry and refuses the buy-back after %s', (_name, now, counters) => {
+  it('clears the entry and refuses the buy-back after the spent Will of a day (D2a, Q1: the only day end)', () => {
+    const now = NOON;
     const { token, sold } = soldToday();
-    const ending = { ...sold, progress: { ...sold.progress } };
-    ending.progress.day = { ...sold.progress.day!, ...counters };
+    const ending = { ...sold, progress: endOfDay(sold.progress) };
 
     const stored = structuredClone(ending.progress);
     expect(held(projected(sold.progress))).toEqual(held(sold.progress));
@@ -249,10 +248,18 @@ describe('DA5c-2: the list ends with the game day', () => {
     const start = heroWith([old, fresh]);
     const first = apply(start, sell(start, 1)).aggregates;
     const index = first.inventory.bag.findIndex((item) => item?.token?.id === fresh.id);
-    const second = apply(first, sell(first, index), NEXT_DAY).aggregates;
+    const spentOut = { ...first, progress: endOfDay(first.progress) };
+    const second = apply(spentOut, sell(spentOut, index)).aggregates;
     expect(held(second.progress)).toMatchObject([{ token: fresh, dayId: 2 }]);
-    const back = apply(second, buyBack(second, fresh), NEXT_DAY).aggregates;
+    const back = apply(second, buyBack(second, fresh)).aggregates;
     expect(bagTokens(back.inventory)).toEqual([fresh]);
+  });
+
+  it('keeps the entry after UTC midnight (D2a, Q1: midnight does not end a day)', () => {
+    const { token, sold } = soldToday();
+    expect(held(projected(sold.progress, NEXT_DAY))).toEqual(held(sold.progress));
+    const back = apply(sold, buyBack(sold, token), NEXT_DAY).aggregates;
+    expect(bagTokens(back.inventory)).toEqual([token]);
   });
 
   it('keeps the list while the day runs', () => {

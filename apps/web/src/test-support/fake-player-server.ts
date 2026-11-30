@@ -12,10 +12,12 @@ import {
 } from '@hexoflat/engine';
 import {
   actWorld,
+  answerEffortStep,
   battleWorld,
   closePortalWorld,
   enterPortalWorld,
   openPortalWorld,
+  requestEffortStep,
   createServerWorld,
   serializeWorld,
   travelWorld,
@@ -283,6 +285,8 @@ function handleWorld(envelope: PlayerEnvelope) {
     coordinates: { columnIndex: number; rowIndex: number };
     actionType: never;
     toolKey: string;
+    challengeId: string;
+    answer: number;
     client?: WorldClientHint;
   };
   const run = {
@@ -302,19 +306,23 @@ function handleWorld(envelope: PlayerEnvelope) {
   const outcome =
     type === 'WORLD_STEP'
       ? stepWorld(run, payload.target)
-      : type === 'WORLD_ACTION'
-        ? actWorld(run, {
-            heroId: s.heroId,
-            coordinates: payload.coordinates,
-            actionType: payload.actionType,
-            toolKey: payload.toolKey,
-            now: run.now,
-          })
-        : type === 'WORLD_PORTAL_OPEN'
-          ? openPortalWorld(run, payload.target)
-          : type === 'WORLD_PORTAL_CLOSE'
-            ? closePortalWorld({ ...run, ...finders })
-            : tickWorld(run);
+      : type === 'REQUEST_EFFORT_STEP'
+        ? requestEffortStep(run, payload.target)
+        : type === 'ANSWER_EFFORT_STEP'
+          ? answerEffortStep(run, payload)
+          : type === 'WORLD_ACTION'
+            ? actWorld(run, {
+                heroId: s.heroId,
+                coordinates: payload.coordinates,
+                actionType: payload.actionType,
+                toolKey: payload.toolKey,
+                now: run.now,
+              })
+            : type === 'WORLD_PORTAL_OPEN'
+              ? openPortalWorld(run, payload.target)
+              : type === 'WORLD_PORTAL_CLOSE'
+                ? closePortalWorld({ ...run, ...finders })
+                : tickWorld(run);
   if (!outcome.ok) {
     return {
       ...base,
@@ -382,11 +390,11 @@ function travelFake(
       aggregates: snapshot().aggregates,
     };
   }
-  const { departed, destination, replaced, touched } = outcome;
+  const { departed, destination, removed, touched } = outcome;
   for (const [mapId, held] of storedWorlds) {
     if (held.locationKey === departed.locationKey) storedWorlds.delete(mapId);
   }
-  storedWorlds.set((replaced ?? departed).mapId, replaced ?? departed);
+  if (!removed.includes(departed.mapId)) storedWorlds.set(departed.mapId, departed);
   storedWorlds.set(destination.mapId, destination);
   for (const other of touched) storedWorlds.set(other.mapId, other);
   world = destination;
@@ -400,17 +408,13 @@ function travelFake(
     effects: outcome.effects,
     result: 'applied' as const,
     hero: null,
-    touched: [...(replaced ? [] : [departed]), ...touched].map((other) => ({
-      locationKey: other.locationKey,
-      world: serializeWorld(other),
-    })),
-    travel: {
-      locationKey: destination.locationKey,
-      world: serializeWorld(destination),
-      refreshed: replaced
-        ? { locationKey: replaced.locationKey, world: serializeWorld(replaced) }
-        : null,
-    },
+    touched: [departed, ...touched]
+      .filter((other) => !removed.includes(other.mapId))
+      .map((other) => ({
+        locationKey: other.locationKey,
+        world: serializeWorld(other),
+      })),
+    travel: { locationKey: destination.locationKey, world: serializeWorld(destination) },
     aggregates: snapshot().aggregates,
   };
 }
@@ -435,28 +439,24 @@ function battleFake(
   }
   let nextWorld = outcome.world;
   const respawn = outcome.respawn;
-  let travel: { locationKey: string; world: unknown; refreshed: unknown } | undefined;
+  let travel: { locationKey: string; world: unknown } | undefined;
   let touched: { locationKey: string; world: unknown }[] = [];
   if (respawn) {
-    const { departed, destination, replaced } = respawn;
+    const { departed, destination, removed } = respawn;
     for (const [mapId, held] of storedWorlds) {
       if (held.locationKey === departed.locationKey) storedWorlds.delete(mapId);
     }
-    storedWorlds.set((replaced ?? departed).mapId, replaced ?? departed);
+    if (!removed.includes(departed.mapId)) storedWorlds.set(departed.mapId, departed);
     storedWorlds.set(destination.mapId, destination);
     for (const other of respawn.touched) storedWorlds.set(other.mapId, other);
     nextWorld = destination;
-    travel = {
-      locationKey: destination.locationKey,
-      world: serializeWorld(destination),
-      refreshed: replaced
-        ? { locationKey: replaced.locationKey, world: serializeWorld(replaced) }
-        : null,
-    };
-    touched = respawn.touched.map((other) => ({
-      locationKey: other.locationKey,
-      world: serializeWorld(other),
-    }));
+    travel = { locationKey: destination.locationKey, world: serializeWorld(destination) };
+    touched = [departed, ...respawn.touched]
+      .filter((other) => !removed.includes(other.mapId))
+      .map((other) => ({
+        locationKey: other.locationKey,
+        world: serializeWorld(other),
+      }));
   } else {
     storedWorlds.set(outcome.world.mapId, outcome.world);
   }

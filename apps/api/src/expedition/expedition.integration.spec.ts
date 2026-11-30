@@ -1,11 +1,21 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { eq, sql } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import { Global, Module } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
+import { runBoardPipeline } from '@hexoflat/engine/boards/pipeline/run-board-pipeline';
+import { delveProfileOf } from '@hexoflat/engine/content/delves/index';
+import { delveLevelBoard, delveMapId } from '@hexoflat/engine/delves/delve-levels';
+import { sha256Hex } from '@hexoflat/engine/utils/hash/sha256';
+import {
+  buildServerWorld,
+  deserializeWorld,
+  serializeWorld,
+} from '@hexoflat/engine/world/server-world';
+import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
 import { JwtAuthModule } from '../auth/jwt-auth.module';
 import { corsOptions } from '../cors';
 import { DB } from '../db/db.module';
@@ -13,7 +23,16 @@ import { expeditionBlobs, expeditionMembers, expeditions } from '../db/schema';
 import { HERO_SESSIONS, type HeroSessions } from '../player/hero-sessions';
 import { PlayerModule } from '../player/player.module';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
-import { MAX_BLOB_BYTES, ensureExpedition, loadBlobs, patchBlobs } from './expedition-store';
+import { worldDocumentKey } from '../world/world-documents';
+import { writeWorldIndex } from '../world/world-index';
+import {
+  MAX_BLOB_BYTES,
+  ensureExpedition,
+  loadBlobs,
+  patchBlobs,
+  readServerDocument,
+  writeServerDocument,
+} from './expedition-store';
 
 const dbAvailable = inject('dbAvailable');
 const RETIRED_KEYS = [`map:${randomUUID()}`, `state:${randomUUID()}`, 'index', 'respawn'];
@@ -144,6 +163,75 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
     const id = await expeditionWithRetiredRows();
 
     expect(await loadBlobs(kit.db, id)).toEqual({ nav: '{"k":1}' });
+  });
+
+  it('returns persisted board diagnostics only to the owning dev account', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const other = await kit.newPlayer();
+    await ensureExpedition(kit.db, other.userId, other.heroId);
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    const entrance = 'silesia.10-7';
+    const mapId = delveMapId(heroId, entrance, 1, 1);
+    const key = worldDocumentKey(mapId);
+    const { recipe, params } = delveLevelBoard(delveProfileOf('silesia-cave-south'), 'cave');
+    const seed = 'a6-diagnostics-private-fixture-6';
+    const built = runBoardPipeline(recipe, { seed, params });
+    const hash = sha256Hex(JSON.stringify(built.map.toJSON()));
+    const held = buildServerWorld(
+      { locationKey: 'cave', mapId, worldSeed: seed, recipe, heroId },
+      built,
+    );
+    const saved = serializeWorld(held);
+    expect(
+      serializeWorld(deserializeWorld(JSON.parse(JSON.stringify(saved)), 0)).boardGeneration,
+    ).toEqual(saved.boardGeneration);
+    expect(projectWorldForClient(saved)).not.toHaveProperty('boardGeneration');
+    const raw = JSON.stringify(saved);
+    await kit.db.transaction(async (tx) => {
+      await writeWorldIndex(tx, expeditionId, { surface: {}, delves: { [entrance]: [mapId] } });
+      await writeServerDocument(tx, expeditionId, key, raw);
+    });
+    const endpoint = `${url}/player/dev/board-diagnostics/${mapId}`;
+    const inspect = async (owner: string) => {
+      const token = await jwt.signAsync({ sub: owner, tokenVersion: 0 });
+      return fetch(endpoint, { headers: { Authorization: `Bearer ${token}` } });
+    };
+    try {
+      vi.stubEnv('HEXOFLAT_DEV_BOARD_DIAGNOSTICS', undefined);
+      expect((await inspect(userId)).status).toBe(404);
+      vi.stubEnv('HEXOFLAT_DEV_BOARD_DIAGNOSTICS', '1');
+      expect((await fetch(endpoint)).status).toBe(401);
+      expect((await inspect(other.userId)).status).toBe(404);
+      const response = await inspect(userId);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      const content = await response.text();
+      expect(content).not.toContain(seed);
+      expect(content).not.toMatch(/"seed"|"reason"|"params"|"hiddenObject"/);
+      expect(JSON.parse(content)).toMatchObject({
+        mapId,
+        status: 'AVAILABLE',
+        generation: {
+          hash,
+          pipelineVersion: built.generation.pipelineVersion,
+          attempts: [
+            { attempt: 0, outcome: 'rejected', check: 'required', code: 'REQUIRED_RULE_SHORT' },
+            { attempt: 1, outcome: 'rejected', check: 'required', code: 'REQUIRED_RULE_SHORT' },
+            { attempt: 2, outcome: 'accepted', fallback: false },
+          ],
+        },
+      });
+      expect(await readServerDocument(kit.db, expeditionId, key)).toBe(raw);
+      delete saved.boardGeneration;
+      await kit.db.transaction((tx) =>
+        writeServerDocument(tx, expeditionId, key, JSON.stringify(saved)),
+      );
+      expect(await (await inspect(userId)).json()).toEqual({ mapId, status: 'UNAVAILABLE' });
+      vi.stubEnv('NODE_ENV', 'production');
+      expect((await inspect(userId)).status).toBe(404);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   describe('over HTTP', () => {

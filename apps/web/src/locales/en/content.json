@@ -158,6 +158,21 @@
       "title": "Bone Court",
       "tableRule": "The skeleton king with two warriors. The king strikes hard."
     },
+    "delveDescent": {
+      "title": "Way Down",
+      "subtitle": "Deeper into the cave",
+      "description": "Steps to the next level. If locked, look for the key in this level’s guarded chest."
+    },
+    "delveKey": {
+      "title": "Delve Key",
+      "subtitle": "Key to the way down",
+      "description": "Keep it in your bag to unlock the way down on the level where you found it."
+    },
+    "delveExitPortal": {
+      "title": "Exit Portal",
+      "subtitle": "Way out",
+      "description": "Return to the delve entrance for free."
+    },
     "treasureMap": {
       "title": "Treasure Map",
       "subtitle": "Treasure Seeker",

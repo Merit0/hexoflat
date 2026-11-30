@@ -1,0 +1,280 @@
+import { randomUUID } from 'node:crypto';
+import { eq } from 'drizzle-orm';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import type { DomainEvent } from '@hexoflat/engine';
+import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
+import type { EffortChallengeView } from '@hexoflat/engine/effort/effort-state';
+import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
+import { commandJournal } from '../db/schema';
+import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
+import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
+import { createTestKit, type TestKit } from '../player/player-test-kit';
+import { deserializeWorld, onHeldMap, placeHeroIn } from './world-test-support';
+import { WorldService, type WorldResponse } from './world.service';
+
+type Hex = { columnIndex: number; rowIndex: number };
+type Projected = Omit<ProgressState, 'effort'> & { effortChallenge?: EffortChallengeView };
+
+function keysIn(value: unknown, found = new Set<string>()): Set<string> {
+  if (Array.isArray(value)) value.forEach((item) => keysIn(item, found));
+  else if (value && typeof value === 'object')
+    for (const [key, inner] of Object.entries(value)) {
+      found.add(key);
+      keysIn(inner, found);
+    }
+  return found;
+}
+
+function solve({ question: { operation, lhs, rhs } }: EffortChallengeView): number {
+  return operation === 'multiply' ? lhs * rhs : lhs / rhs;
+}
+
+describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgres)', () => {
+  let kit: TestKit;
+  let world: WorldService;
+
+  beforeAll(() => {
+    kit = createTestKit();
+    world = new WorldService(kit.db, kit.heroes);
+  });
+  afterAll(async () => kit.close());
+
+  async function newHero(locationKey = 'silesia', will = 0) {
+    const { userId, heroId } = await kit.newPlayer();
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    await placeHeroIn(world, userId, heroId, locationKey);
+    const player = { userId, heroId, expeditionId };
+    await kit.db.transaction(async (tx) => {
+      const { progress } = await loadAggregatesForUpdate(tx, heroId, ['progress']);
+      const state = structuredClone(progress!.state);
+      state.knowledge.current = will;
+      await saveAggregate(tx, heroId, 'progress', progress!.revision, state);
+    });
+    return player;
+  }
+  type Player = Awaited<ReturnType<typeof newHero>>;
+
+  async function progressOf({ userId, heroId }: Player) {
+    const progress = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
+    return { ...progress, state: progress.state as Projected };
+  }
+
+  async function storedOf({ heroId }: Player) {
+    const { progress } = await kit.db.transaction((tx) =>
+      loadAggregatesForUpdate(tx, heroId, ['progress']),
+    );
+    return progress!.state;
+  }
+
+  async function heldWorld(player: Player) {
+    const { state } = await progressOf(player);
+    const raw = await readServerDocument(
+      kit.db,
+      player.expeditionId,
+      `srv-world:${state.presence!.mapId}`,
+    );
+    return deserializeWorld(JSON.parse(raw!), 0);
+  }
+
+  async function freeHexes(player: Player): Promise<Hex[]> {
+    const held = await heldWorld(player);
+    return getHexNeighbors(held.heroCoordinates!).filter((hex) =>
+      held.map.tiles.some(
+        (tile) =>
+          tile.coordinates.columnIndex === hex.columnIndex &&
+          tile.coordinates.rowIndex === hex.rowIndex &&
+          tile.isRevealed &&
+          tile.terrain === 'ground' &&
+          !tile.hexobject,
+      ),
+    );
+  }
+
+  async function command(player: Player, type: string, payload: Record<string, unknown>) {
+    const { heroId } = player;
+    const { revision, state } = await progressOf(player);
+    return {
+      commandId: randomUUID(),
+      heroId,
+      aggregate: 'progress',
+      expectedRevision: revision,
+      command: { type, payload: { heroId, ...onHeldMap(type, payload, state) } },
+    };
+  }
+
+  function expectNoAnswer(value: unknown) {
+    expect([...keysIn(value)]).not.toContain('answer');
+    expect([...keysIn(value)]).not.toContain('effort');
+  }
+
+  async function execute(player: Player, sent: Awaited<ReturnType<typeof command>>) {
+    const response: WorldResponse = await world.execute(player.userId, sent);
+    expectNoAnswer(response);
+    expectNoAnswer(await kit.service.snapshot(player.userId, player.heroId));
+    expectNoAnswer(await world.snapshot(player.userId, player.heroId));
+    return response;
+  }
+
+  async function send(player: Player, type: string, payload: Record<string, unknown>) {
+    return execute(player, await command(player, type, payload));
+  }
+
+  async function ask(player: Player, target?: Hex) {
+    const hex = target ?? (await freeHexes(player))[0];
+    const response = await send(player, 'REQUEST_EFFORT_STEP', { target: hex });
+    const challenge = (await progressOf(player)).state.effortChallenge!;
+    return { response, challenge, target: hex };
+  }
+
+  const types = (response: { events: DomainEvent[] }) => response.events.map(({ type }) => type);
+
+  it('REQ-DELVE-020 a correct answer moves the hero for 0 Will and the answer is never sent', async () => {
+    const player = await newHero();
+    const { response, challenge, target } = await ask(player);
+    expect(response.result).toBe('applied');
+    expect(response.events.at(-1)).toEqual({
+      type: 'EFFORT_CHALLENGE_ISSUED',
+      payload: { heroId: player.heroId, ...challenge },
+    });
+    const stored = (await storedOf(player)).effort!.open!;
+    expect(stored.answer).toBe(solve(challenge));
+
+    const before = (await progressOf(player)).state;
+    const moved = await send(player, 'ANSWER_EFFORT_STEP', {
+      challengeId: challenge.challengeId,
+      answer: solve(challenge),
+    });
+    expect(moved.result).toBe('applied');
+    expect(types(moved)).toEqual(['HERO_MOVED']);
+    expect(moved.hero?.coordinates).toEqual(target);
+    const { state } = await progressOf(player);
+    expect(state).toMatchObject({
+      steps: before.steps + 1,
+      knowledge: { current: 0 },
+      presence: { coordinates: target },
+    });
+    expect(state.day?.willSpent).toBe(before.day?.willSpent);
+    expect(state).not.toHaveProperty('effortChallenge');
+    expect((await heldWorld(player)).heroCoordinates).toEqual(target);
+  });
+
+  it('REQ-DELVE-020 a wrong answer keeps the hero in place and sends a new question', async () => {
+    const player = await newHero();
+    const from = (await heldWorld(player)).heroCoordinates;
+    const { challenge, target } = await ask(player);
+    const missed = await send(player, 'ANSWER_EFFORT_STEP', {
+      challengeId: challenge.challengeId,
+      answer: solve(challenge) + 1,
+    });
+    expect(missed.result).toBe('applied');
+    expect(types(missed)).toEqual(['EFFORT_ANSWER_WRONG', 'EFFORT_CHALLENGE_ISSUED']);
+    expect((await heldWorld(player)).heroCoordinates).toEqual(from);
+    const next = (await progressOf(player)).state.effortChallenge!;
+    expect(next.challengeId).not.toBe(challenge.challengeId);
+    expect(next.target).toEqual(target);
+    const stale = await send(player, 'ANSWER_EFFORT_STEP', {
+      challengeId: challenge.challengeId,
+      answer: solve(challenge),
+    });
+    expect(stale).toMatchObject({ result: 'rejected', code: 'EFFORT_CHALLENGE_NOT_FOUND' });
+    const moved = await send(player, 'ANSWER_EFFORT_STEP', {
+      challengeId: next.challengeId,
+      answer: solve(next),
+    });
+    expect(moved.hero?.coordinates).toEqual(target);
+  });
+
+  it('REQ-DELVE-020 the same commandId replays the answer without a second effect', async () => {
+    const player = await newHero();
+    const target = (await freeHexes(player))[0];
+    const request = await command(player, 'REQUEST_EFFORT_STEP', { target });
+    const first = await execute(player, request);
+    const again = await execute(player, request);
+    expect(again).toMatchObject({ replayed: true, result: 'applied', events: first.events });
+    expect((await storedOf(player)).effort!.issued).toBe(1);
+
+    const { challengeId, ...view } = (await progressOf(player)).state.effortChallenge!;
+    const wrong = await command(player, 'ANSWER_EFFORT_STEP', {
+      challengeId,
+      answer: solve({ challengeId, ...view }) + 1,
+    });
+    const missed = await execute(player, wrong);
+    expect(await execute(player, wrong)).toMatchObject({ replayed: true, events: missed.events });
+    expect((await storedOf(player)).effort!.issued).toBe(2);
+
+    const open = (await progressOf(player)).state.effortChallenge!;
+    const right = await command(player, 'ANSWER_EFFORT_STEP', {
+      challengeId: open.challengeId,
+      answer: solve(open),
+    });
+    const moved = await execute(player, right);
+    const after = await progressOf(player);
+    expect(await execute(player, right)).toMatchObject({ replayed: true, events: moved.events });
+    expect(await progressOf(player)).toEqual(after);
+    expect((await heldWorld(player)).heroCoordinates).toEqual(target);
+  });
+
+  it('REQ-DELVE-020 a new request replaces the open challenge of the hero', async () => {
+    const player = await newHero();
+    const { challenge } = await ask(player);
+    const { challenge: second } = await ask(player);
+    expect(second.challengeId).not.toBe(challenge.challengeId);
+    const stale = await send(player, 'ANSWER_EFFORT_STEP', {
+      challengeId: challenge.challengeId,
+      answer: solve(challenge),
+    });
+    expect(stale).toMatchObject({ result: 'rejected', code: 'EFFORT_CHALLENGE_NOT_FOUND' });
+  });
+
+  it('REQ-DELVE-020 the challenge survives a new server process', async () => {
+    const player = await newHero();
+    const { challenge, target } = await ask(player);
+    world = new WorldService(kit.db, kit.heroes);
+    expect((await progressOf(player)).state.effortChallenge).toEqual(challenge);
+    const moved = await send(player, 'ANSWER_EFFORT_STEP', {
+      challengeId: challenge.challengeId,
+      answer: solve(challenge),
+    });
+    expect(moved.hero?.coordinates).toEqual(target);
+  });
+
+  it.each([
+    ['Will above 0', 'silesia', 1, 'WILL_NOT_EMPTY'],
+    ['the camp', 'camping', 0, 'IN_CAMPING'],
+  ])('REQ-DELVE-020 %s refuses the request and stores nothing', async (_name, at, will, code) => {
+    const player = await newHero(at, will);
+    const before = await storedOf(player);
+    const { response } = await ask(player);
+    expect(response).toMatchObject({ result: 'rejected', code });
+    expect(await storedOf(player)).toEqual(before);
+    const journal = await kit.db
+      .select()
+      .from(commandJournal)
+      .where(eq(commandJournal.heroId, player.heroId));
+    expect(journal.at(-1)).toMatchObject({ commandType: 'REQUEST_EFFORT_STEP', reason: code });
+  });
+
+  it('REQ-DELVE-020 a far hex is refused and a plain step keeps INSUFFICIENT_WILL', async () => {
+    const player = await newHero();
+    const far = await send(player, 'REQUEST_EFFORT_STEP', {
+      target: { columnIndex: 0, rowIndex: 0 },
+    });
+    expect(far).toMatchObject({ result: 'rejected', code: 'INVALID_STEP' });
+    const step = await send(player, 'WORLD_STEP', { target: (await freeHexes(player))[0] });
+    expect(step).toMatchObject({ result: 'rejected', code: 'INSUFFICIENT_WILL' });
+  });
+
+  it('REQ-DELVE-020 the client cannot send an answer with extra fields or without a map', async () => {
+    const player = await newHero();
+    const { challenge } = await ask(player);
+    const sent = await command(player, 'ANSWER_EFFORT_STEP', {
+      challengeId: challenge.challengeId,
+      answer: 1,
+      target: { columnIndex: 1, rowIndex: 1 },
+    });
+    await expect(world.execute(player.userId, sent)).rejects.toThrow();
+    const mapless = await command(player, 'REQUEST_EFFORT_STEP', { target: challenge.target });
+    delete (mapless.command.payload as { expectedMapId?: string }).expectedMapId;
+    await expect(world.execute(player.userId, mapless)).rejects.toThrow();
+  });
+});

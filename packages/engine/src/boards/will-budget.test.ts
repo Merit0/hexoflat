@@ -3,19 +3,15 @@ import { buildStaticBoard } from './build-static-board';
 import { measureBoard } from './measure-board';
 import { runBoardPipeline } from './pipeline/run-board-pipeline';
 import { SILESIA_BOARD } from '../content/boards/static/silesia';
-import { CAVE_MODEL } from '../content/boards/models/cave';
-import { getMeta } from '../content/content-accessors';
+import { DELVE_PROFILES } from '../content/delves';
+import { DELVE_LEVEL_KINDS, delveLevelBoard } from '../delves/delve-levels';
+import { measureDelveLegs, nominalActionWill } from '../delves/delve-will-budget';
 import { EHexActionType } from '../enums/hex-action-type';
-import { KNOWLEDGE_RULES } from '../knowledge/math';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 
 const SEEDS = 500;
 
-function actionCost(key: Parameters<typeof getMeta>[0], action: EHexActionType): number {
-  return getMeta(key).actions?.[action]?.willCost ?? 0;
-}
-
-describe('Will budget of the silesia + cave trip (REQ-BOARD-008)', () => {
+describe('Will budget of a delve (REQ-BOARD-008)', () => {
   const silesia = measureBoard(
     buildStaticBoard(SILESIA_BOARD).map,
     HEXOBJECT_KEYS.CAMPING_ENTRANCE,
@@ -27,21 +23,44 @@ describe('Will budget of the silesia + cave trip (REQ-BOARD-008)', () => {
     expect(toCave).toBeLessThanOrEqual(4);
   });
 
-  it(`a round trip to the cave treasure fits the Will capacity on all ${SEEDS} seeds`, () => {
-    const enterCost = actionCost(HEXOBJECT_KEYS.CAVE_ENTRANCE, EHexActionType.ENTER);
-    const chestCost = actionCost(HEXOBJECT_KEYS.CHEST, EHexActionType.OPEN);
-    let worstTrip = 0;
-
-    for (let i = 0; i < SEEDS; i += 1) {
-      const cave = runBoardPipeline(CAVE_MODEL, { seed: `budget-${i}` });
-      const toTreasure = cave.measures?.stepsToObject[HEXOBJECT_KEYS.CHEST];
-      expect(toTreasure).not.toBeNull();
-      expect(toTreasure).toBeDefined();
-
-      const trip = 2 * toCave + enterCost + 2 * (toTreasure as number) + chestCost;
-      worstTrip = Math.max(worstTrip, trip);
+  it('REQ-BOARD-008 a squad on the route costs its content SCOUT and ATTACK Will', () => {
+    for (const squad of [
+      HEXOBJECT_KEYS.BONE_COURT,
+      HEXOBJECT_KEYS.SKELETON_PACK,
+      HEXOBJECT_KEYS.LONE_SKELETON,
+    ]) {
+      expect(nominalActionWill(squad, EHexActionType.SCOUT)).toBe(1);
+      expect(nominalActionWill(squad, EHexActionType.ATTACK)).toBe(2);
     }
-
-    expect(worstTrip).toBeLessThanOrEqual(KNOWLEDGE_RULES.capacity);
+    expect(nominalActionWill(HEXOBJECT_KEYS.DELVE_DESCENT, EHexActionType.ENTER)).toBe(
+      nominalActionWill(HEXOBJECT_KEYS.CAVE_ENTRANCE, EHexActionType.ENTER),
+    );
   });
+
+  it.each(DELVE_PROFILES.map((profile) => [profile.id, profile] as const))(
+    `REQ-BOARD-008 %s: on ${SEEDS} seeds every leg from an arrival hex to the next descent fits recommendedCapacity`,
+    (_id, profile) => {
+      let fought = 0;
+      for (let i = 0; i < SEEDS; i += 1) {
+        for (const kind of DELVE_LEVEL_KINDS) {
+          const { recipe, params } = delveLevelBoard(profile, kind);
+          const seed = `budget-${kind}-${i}`;
+          const { map } = runBoardPipeline(recipe, { seed, params });
+          const boss = kind === 'boss';
+          const legs = measureDelveLegs(
+            map,
+            boss ? HEXOBJECT_KEYS.DELVE_EXIT_PORTAL : HEXOBJECT_KEYS.DELVE_DESCENT,
+            boss ? profile.boss.squad : undefined,
+          );
+          expect(legs.length, seed).toBeGreaterThan(0);
+          for (const { will, fights } of legs) {
+            expect(will, seed).toBeLessThanOrEqual(profile.recommendedCapacity);
+            fought += fights;
+          }
+        }
+      }
+      expect(fought).toBeGreaterThan(0);
+    },
+    120_000,
+  );
 });

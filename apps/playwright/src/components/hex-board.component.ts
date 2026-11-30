@@ -3,6 +3,7 @@ import { BaseComponent } from '@framework/base-component';
 import { MISSING_TEST_HOOKS_MESSAGE, type TestHexCoordinates } from '@framework/test-api';
 
 const HERO_MOVE_TIMEOUT_MS = 1_500;
+const HERO_WALK_TIMEOUT_MS = 15_000;
 const POLL_INTERVALS_MS = [100];
 const TOOL_STATE_TIMEOUT_MS = 2_000;
 const HERO_POSITION_SETTLE_MS = 1_000;
@@ -207,6 +208,14 @@ export class HexBoardComponent extends BaseComponent {
     await this.page.mouse.move(0, 0);
   }
 
+  async waitForHeroTokenToSettle(): Promise<void> {
+    await expect
+      .poll(() =>
+        this.page.evaluate(() => window.__HEXOFLAT_TEST__!.getRenderStats().heroTokenSettled),
+      )
+      .toBe(true);
+  }
+
   async armHandTool(): Promise<void> {
     await this.canvas.hover();
     await this.page.mouse.wheel(0, 100);
@@ -226,17 +235,25 @@ export class HexBoardComponent extends BaseComponent {
   private async waitForHeroCoordinates(
     matches: (coordinates: TestHexCoordinates) => boolean,
   ): Promise<TestHexCoordinates> {
+    const startedAt = Date.now();
     await expect
       .poll(
         async () => {
-          const coordinates = await this.getHeroCoordinates();
-          return coordinates ? matches(coordinates) : false;
+          const { coordinates, moving } = await this.page.evaluate(() => {
+            const api = window.__HEXOFLAT_TEST__!;
+            return { coordinates: api.getHeroCoordinates(), moving: api.isHeroMoving() };
+          });
+          if (coordinates && matches(coordinates)) return 'arrived';
+          if (!moving && Date.now() - startedAt >= HERO_MOVE_TIMEOUT_MS) return 'stopped';
+          return 'walking';
         },
-        { timeout: HERO_MOVE_TIMEOUT_MS, intervals: POLL_INTERVALS_MS },
+        { timeout: HERO_WALK_TIMEOUT_MS, intervals: POLL_INTERVALS_MS },
       )
-      .toBe(true);
+      .not.toBe('walking');
 
-    return this.requireHeroCoordinates();
+    const arrived = await this.requireHeroCoordinates();
+    expect(matches(arrived), `the hero stopped at ${coordinateKey(arrived)}`).toBe(true);
+    return arrived;
   }
 
   async moveOneStep(): Promise<TestHexCoordinates> {
@@ -257,6 +274,18 @@ export class HexBoardComponent extends BaseComponent {
     throw new Error(
       `Hero at (${from.columnIndex}, ${from.rowIndex}) could not step onto any of its 6 neighbours.`,
     );
+  }
+
+  async clickTileAndWaitForHero(target: TestHexCoordinates): Promise<void> {
+    await this.clickTile(target);
+    await this.waitForHeroCoordinates((at) => coordinateKey(at) === coordinateKey(target));
+  }
+
+  async moveOneDelveStep(): Promise<TestHexCoordinates> {
+    const target = await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.findDelveStep());
+    if (!target) throw new Error('No traversable neighbouring hex in the delve.');
+    await this.walkByCommands([target]);
+    return this.waitForHeroCoordinates((at) => coordinateKey(at) === coordinateKey(target));
   }
 
   async stepAwayFrom(target: TestHexCoordinates): Promise<TestHexCoordinates> {
@@ -389,6 +418,46 @@ export class HexBoardComponent extends BaseComponent {
     throw new Error(`Did not reach a tile adjacent to the target within ${maxSteps} steps.`);
   }
 
+  async walkAdjacentTo(
+    target: TestHexCoordinates,
+    viaCommands = false,
+    afterStep?: () => Promise<void>,
+  ): Promise<void> {
+    const from = await this.requireHeroCoordinates();
+    if ((await this.getDistance(from, target)) === 1) return;
+
+    const approach = await this.page.evaluate((at) => {
+      const api = window.__HEXOFLAT_TEST__!;
+      return api
+        .getNeighbors(at)
+        .flatMap((neighbor) => {
+          const route = api.getWalkRoute(neighbor);
+          return route?.length ? [{ neighbor, route }] : [];
+        })
+        .sort((a, b) => a.route.length - b.route.length)[0];
+    }, target);
+    if (!approach) {
+      throw new Error(`No walkable route beside (${target.columnIndex}, ${target.rowIndex}).`);
+    }
+
+    if (afterStep) {
+      for (const step of approach.route) {
+        await this.walkByCommands([step]);
+        await afterStep();
+      }
+    } else if (viaCommands) {
+      await this.walkByCommands(approach.route);
+    } else {
+      await this.walkTo(approach.neighbor);
+    }
+    const targetKey = coordinateKey(approach.neighbor);
+    await this.waitForHeroCoordinates((coordinates) => coordinateKey(coordinates) === targetKey);
+  }
+
+  private async walkByCommands(route: TestHexCoordinates[]): Promise<void> {
+    await this.page.evaluate((path) => window.__HEXOFLAT_TEST__!.followQuestApproach(path), route);
+  }
+
   async walkTo(target: TestHexCoordinates): Promise<void> {
     const route = await this.page.evaluate(
       (to) => window.__HEXOFLAT_TEST__!.getWalkRoute(to),
@@ -450,6 +519,10 @@ export class HexBoardComponent extends BaseComponent {
       (key) => window.__HEXOFLAT_TEST__!.findTilesWithKey(key),
       hexobjectKey,
     );
+  }
+
+  async isConstructionLocked(at: TestHexCoordinates): Promise<boolean> {
+    return this.page.evaluate((hex) => window.__HEXOFLAT_TEST__!.isConstructionLocked(hex), at);
   }
 
   async requireSingleTileWithKey(hexobjectKey: string): Promise<TestHexCoordinates> {

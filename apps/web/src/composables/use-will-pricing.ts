@@ -3,6 +3,7 @@ import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import type { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
 import { actionWillCost } from '@hexoflat/engine/knowledge/will';
 import { willZoneCharges } from '@hexoflat/engine/knowledge/will-zone';
+import { i18n } from '@/i18n';
 import { useHeroStore } from '@/stores/hero-store';
 
 export function useWillPricing() {
@@ -19,5 +20,11 @@ export function useWillPricing() {
     return cost <= will.value;
   }
 
-  return { costOf, canAfford };
+  function shortageText(): string {
+    return charges.value && will.value === 0
+      ? i18n.global.t('effort.willRequired')
+      : i18n.global.t('knowledge.insufficientWill');
+  }
+
+  return { costOf, canAfford, shortageText };
 }

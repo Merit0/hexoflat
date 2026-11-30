@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SILESIA_BOARD } from '@hexoflat/engine/content/boards/static/silesia';
+import { placeHexobjectAt } from '@hexoflat/engine/boards/static-board-editor';
 import { handleStaticBoardSaveRequest } from './static-board-save-handler';
 
 describe('handleStaticBoardSaveRequest', () => {
@@ -27,6 +28,21 @@ describe('handleStaticBoardSaveRequest', () => {
     expect(result.status).toBe(400);
     expect(result.body.ok).toBe(false);
     expect(result.body.reason).toContain('must be exactly');
+  });
+
+  it('refuses a cave entrance placed without a delve profile and gives nothing to write', () => {
+    const edited = placeHexobjectAt(
+      SILESIA_BOARD,
+      { columnIndex: 8, rowIndex: 8 },
+      'cave-entrance',
+    );
+    const result = handleStaticBoardSaveRequest(JSON.stringify(edited));
+
+    expect(result.status).toBe(400);
+    expect(result.body.ok).toBe(false);
+    expect(result.body.reason).toContain('[drawing silesia] "cave-entrance" has no delveProfileId');
+    expect(result.fileName).toBeUndefined();
+    expect(result.fileContent).toBeUndefined();
   });
 
   it('rejects a drawing id that would escape the static boards directory', () => {

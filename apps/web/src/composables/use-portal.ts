@@ -1,4 +1,5 @@
 import { applyCommand } from '@hexoflat/engine';
+import { computed } from 'vue';
 import type { HexEngineState } from '@hexoflat/engine';
 import { findFreeHexNear } from '@hexoflat/engine/map/free-hex-finder';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
@@ -8,6 +9,8 @@ import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import type { PortalLink } from '@hexoflat/engine/portal/portal-state';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import { portalLocation } from '@/services/world/portal-service';
+import { activeDelveEntrance } from '@/services/delves/delve-projection';
+import { announceDelveClosed } from '@/services/delves/delve-messages';
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import {
   installTravelledWorlds,
@@ -24,6 +27,7 @@ import { useHeroStore } from '@/stores/hero-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useBattleStore } from '@/stores/battle-store';
+import { i18n } from '@/i18n';
 
 const SCROLL = HEXOBJECT_KEYS.RETURN_SCROLL;
 
@@ -47,6 +51,16 @@ export function usePortal() {
   const inventoryStore = useHeroInventoryStore();
   const heroToolStore = useHeroToolStore();
   const battleStore = useBattleStore();
+  const fleeQuote = computed(() => {
+    const battle = battleStore.projection;
+    const closedUntilDay = activeDelveEntrance.value?.fleeUntilDay;
+    if (!battle || battle.phase === 'ended' || closedUntilDay === undefined) return null;
+    return { battleId: battle.id, closedUntilDay };
+  });
+
+  function scrollPrice() {
+    return resolvePortalCost(heroStore.knowledge?.skills, inventoryStore.countItem(SCROLL));
+  }
 
   function engineState(): HexEngineState | null {
     const map = worldStore.map as HexMapModel | null;
@@ -73,7 +87,7 @@ export function usePortal() {
       battleStore.inBattle,
     );
     if (!plan.ok) return { ok: false, reason: plan.reason };
-    const priced = resolvePortalCost(heroStore.knowledge?.skills, inventoryStore.countItem(SCROLL));
+    const priced = scrollPrice();
     if (!priced.ok) return { ok: false, reason: priced.reason };
     const { cost } = priced;
     if ((heroStore.knowledge?.current ?? 0) < cost) {
@@ -114,6 +128,31 @@ export function usePortal() {
     return { ok: true };
   }
 
+  async function fleeDelve(): Promise<PortalOutcome> {
+    const at = currentPlace();
+    const quote = fleeQuote.value;
+    if (!at || heroStore.knowledgeError) return { ok: false, reason: 'NO_LOCATION' };
+    if (!quote) return { ok: false, reason: 'IN_COMBAT' };
+    const priced = scrollPrice();
+    if (!priced.ok) return { ok: false, reason: priced.reason };
+    if ((heroStore.knowledge?.current ?? 0) < priced.cost) {
+      return { ok: false, reason: 'INSUFFICIENT_WILL' };
+    }
+    if (!window.confirm(i18n.global.t('delve.fleeConfirm', { n: quote.closedUntilDay }))) {
+      return { ok: false };
+    }
+
+    const result = await portalCommandOnServer(at, 'WORLD_PORTAL_FLEE', { ...quote });
+    if (droppedPortalAnswer(result)) return { ok: false };
+    if (!result.ok) return { ok: false, reason: result.code ?? 'NO_LOCATION' };
+    const destination = installTravelledWorlds(result);
+    if (!destination) return { ok: false };
+    worldStore.goToLocation(destination);
+    await routeToLocation(destination);
+    announceDelveClosed(result.events);
+    return { ok: true };
+  }
+
   async function enterPortal(): Promise<PortalOutcome> {
     if (portalFxBusy.value) return { ok: false };
     const state = engineState();
@@ -145,11 +184,12 @@ export function usePortal() {
       await routeToLocation(destination.to);
       const anchor = inventorySession.portal?.campHex ?? destination.arrivalNear;
       if (anchor) await playPortalExit(anchor);
+      announceDelveClosed(result.events);
       return { ok: true };
     } finally {
       releasePortalFx();
     }
   }
 
-  return { previewOpen, openPortal, enterPortal };
+  return { previewOpen, openPortal, enterPortal, fleeQuote, fleeDelve };
 }

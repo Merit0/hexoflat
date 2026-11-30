@@ -6,6 +6,7 @@ import type { StaticBoardDrawing } from '../../content/boards/schemas';
 import type { BoardRecipe } from '../../content/boards/recipe-schema';
 import type { BoardCellMap } from '../board-cell-map';
 import type { BoardTrace } from './trace';
+import type { BoardRejectionCode } from './generation-diagnostics';
 
 export interface BoardRegion {
   id: string;
@@ -37,7 +38,7 @@ export interface PieceContext {
   rng: SeededRandom;
 }
 
-export type CheckResult = { ok: true } | { ok: false; reason: string };
+export type CheckResult = { ok: true } | { ok: false; code: BoardRejectionCode; reason: string };
 
 export interface Piece<TParams, TResult = void> {
   id: string;

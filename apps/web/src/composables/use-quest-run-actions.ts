@@ -8,9 +8,9 @@ import {
   startSeekerQuest,
   stepQuest,
   stepQuestBack,
+  type QuestRunOutcome,
 } from '@/services/quests/quest-run-commands';
 import { closeKnowledgePanel } from '@/composables/use-knowledge-panel';
-import type { QuestOutcome } from '@/services/quests/quest-commands';
 import { questRefusalText } from '@/composables/quest-messages';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { questRun } from '@/services/quests/quest-run-projection';
@@ -33,28 +33,21 @@ async function leaveQuestField() {
 }
 const busy = ref(false);
 
-async function run(
-  action: () => Promise<QuestOutcome>,
-  endExit: () => void = () => undefined,
-): Promise<boolean> {
+async function run(action: () => Promise<QuestRunOutcome>): Promise<boolean> {
   if (busy.value) return false;
   busy.value = true;
   message.value = null;
+  const wasInQuest = questRun.value !== null;
+  const endExit = wasInQuest ? expectArrival() : undefined;
   try {
-    const wasInQuest = questRun.value !== null;
     const outcome = await action();
     if (!outcome.ok) useHeroToolStore().setActionMessage(questRefusalText(outcome.reason));
     if (outcome.ok && wasInQuest && !questRun.value) await leaveQuestField();
     return outcome.ok;
   } finally {
-    endExit();
+    endExit?.();
     busy.value = false;
   }
-}
-
-function leave(action: () => Promise<QuestOutcome>): Promise<boolean> {
-  if (busy.value) return Promise.resolve(false);
-  return run(action, expectArrival());
 }
 
 export function useQuestRunActions() {
@@ -66,9 +59,9 @@ export function useQuestRunActions() {
       if (started) await closeKnowledgePanel(false);
       return started;
     },
-    giveUp: () => leave(giveUpQuest),
-    returnToCamp: () => leave(returnFromQuest),
-    pause: () => leave(pauseQuest),
+    giveUp: () => run(giveUpQuest),
+    returnToCamp: () => run(returnFromQuest),
+    pause: () => run(pauseQuest),
     openChest: () => run(openQuestChest),
     pickUp: (hex: IHexCoordinates) => run(() => pickUpQuestLoot(hex)),
     click: (action: FieldClick) => {

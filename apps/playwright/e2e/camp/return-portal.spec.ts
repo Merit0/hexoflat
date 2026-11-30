@@ -13,8 +13,4 @@ test.describe('return portal', { tag: ['@camp'] }, () => {
   test('Teleport rank 1 lets a scroll open a portal for 10 Will', async () => {
     await new VerifyReturnPortalFeature().verifyTeleportRankOneOpensThePortalForTenWill();
   });
-
-  test('A portal opened in the cave is one-way and the camp gets no portal', async () => {
-    await new VerifyReturnPortalFeature().verifyCavePortalLeadsOneWay();
-  });
 });

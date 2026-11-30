@@ -134,6 +134,14 @@ export class BattleCollectFeature extends BaseFeature {
     });
   }
 
+  async lookThroughEveryGraveButOne(): Promise<void> {
+    await this.step('Walk to every grave but one and look through it with the hand', async () => {
+      const graves = (await this.collect.read()).graves;
+      for (const grave of graves.slice(0, -1)) await this.lookThrough(grave);
+      await this.collect.verifyLootLeft(true);
+    });
+  }
+
   async lookThroughGravesAndLeaveWhileTheLootFlies(): Promise<void> {
     await this.step(
       'Look through graves and leave the battle while a grave loot flies',

@@ -7,6 +7,8 @@ import { portalLinkSchema } from '../portal/portal-state';
 import { emptyListings, listingsSchema } from '../trade/listing-state';
 import { tradersStateSchema } from '../trade/trade-state';
 import { uniqueBuybackSchema } from '../trade/unique-buyback';
+import { delvesStateSchema } from '../delves/delve-record';
+import { effortStateSchema } from '../effort/effort-state';
 import { gameDaySchema } from '../game-day/game-day-state';
 
 export const CAMP_FIRST_CHEST_REWARD = 'camp-first-chest';
@@ -38,7 +40,6 @@ export const progressStateSchema = z
     presence: presenceSchema.nullable(),
     steps: z.number().int().nonnegative(),
     paidSteps: z.number().int().nonnegative(),
-    sealedUntil: z.partialRecord(z.enum(LOCATION_KEYS), z.number().int().nonnegative()),
     portal: portalLinkSchema.nullable(),
     health: heroHealthSchema,
     kills: z.number().int().nonnegative(),
@@ -48,6 +49,8 @@ export const progressStateSchema = z
     uniqueBuyback: uniqueBuybackSchema,
     quests: questLogSchema,
     day: gameDaySchema.optional(),
+    delves: delvesStateSchema.optional(),
+    effort: effortStateSchema.optional(),
     graveExitWarningAcknowledged: z.boolean(),
   })
   .strict();
@@ -60,7 +63,6 @@ export function emptyProgressState(heroId: string): ProgressState {
     presence: null,
     steps: 0,
     paidSteps: 0,
-    sealedUntil: {},
     portal: null,
     health: { current: HERO_BASE_HEALTH, bonus: 0, debt: 0 },
     kills: 0,

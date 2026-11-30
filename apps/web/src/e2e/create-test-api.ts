@@ -1,6 +1,7 @@
 import { findShortestPath } from '@hexoflat/engine/hero-movement/pathfinding-service';
 import { isTerrainPassable } from '@hexoflat/engine/boards/terrain';
 import { KNOWLEDGE_RULES } from '@hexoflat/engine/knowledge/math';
+import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import {
   ensurePresence,
   pushHealthFixture,
@@ -33,6 +34,8 @@ import { inventoryTestApi } from './inventory-hooks';
 import { harvestTestApi } from './harvest-hooks';
 import { fogTestApi } from './fog-hooks';
 import { eventsTestApi } from './events-hooks';
+import { delveTestApi } from './delve-hooks';
+import { heroMotionTestApi } from './hero-motion-hooks';
 import { findTilesWithKeyIn, relocateHero } from './relocate-hooks';
 import { renderStats } from '@/render/render-stats';
 import type {
@@ -69,6 +72,11 @@ async function placeHexobjectOnServer(
   }
   worldStore.cacheServedWorld();
   return placed.coordinates;
+}
+
+function isConstructionLocked(at: TestHexCoordinates): boolean {
+  const object = useWorldMapStore().getTileAt(at)?.hexobject;
+  return object?.groupType === EHexobjectGroup.CONSTRUCTION && !!object.construction.isLocked;
 }
 
 export interface CreateTestApiOptions {
@@ -171,13 +179,6 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
       return options.isBoardReady();
     },
 
-    getHeroCoordinates(): TestHexCoordinates | null {
-      const coordinates = heroStore.heroCoordinates;
-      return coordinates
-        ? { columnIndex: coordinates.columnIndex, rowIndex: coordinates.rowIndex }
-        : null;
-    },
-
     getTileFraction(coordinates: TestHexCoordinates): TestTileFraction {
       const canvas = options.getCanvasSize();
 
@@ -275,6 +276,8 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
         }));
     },
 
+    isConstructionLocked,
+
     findTilesWithKeyIn,
     getRenderStats: renderStats,
 
@@ -284,6 +287,8 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
 
     ...inventoryTestApi,
     ...fogTestApi,
+    ...delveTestApi,
+    ...heroMotionTestApi,
     ...eventsTestApi,
     ...stashTestApi,
     ...shopTestApi,

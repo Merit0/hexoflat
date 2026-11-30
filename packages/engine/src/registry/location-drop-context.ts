@@ -27,6 +27,15 @@ export function tierOfBoard(descriptor: BoardDescriptor | null | undefined): TMa
   return isMapTier(tier) ? tier : DEFAULT_MAP_TIER;
 }
 
+export function tierOfSquad(
+  descriptor: BoardDescriptor | null | undefined,
+  squad: string | undefined,
+): TMapTier | null {
+  if (!squad || descriptor?.kind !== 'RECIPE') return null;
+  const { boss, bossTier } = descriptor.params;
+  return boss === squad && isMapTier(bossTier) ? bossTier : null;
+}
+
 export function dropContextOfBoard(
   board: { dimension: EDimension },
   descriptor: BoardDescriptor | null | undefined,

@@ -146,13 +146,14 @@ describe('squad watcher', () => {
       squads: [{ key: HEXOBJECT_KEYS.ARCHER_WATCH, at: SQUAD_AT }],
       hero: { columnIndex: 1, rowIndex: 4 },
     });
-    expect(watchedHexes(watched.map)).toHaveLength(6);
+    findSquad(watched.map, watchAt)!.squad.creature.visionRange = 1;
     watched.heroes[HERO].heroSteps = 200;
     const seen = moveHero(watched, { columnIndex: 3, rowIndex: 5 });
     expect(eventTypes(seen)).toEqual(['HERO_MOVED', 'AMBUSH', 'BATTLE_REQUESTED']);
-    expect(seen[1].payload).toEqual({ squadId: watchAt });
+    expect(seen[1].payload).toEqual({ squadId: watchAt, squadIds: [watchAt] });
     const stoppedAt = heroAt(watched);
     expect(watchedHexes(watched.map)).toContainEqual(stoppedAt);
+    expect(watchedHexes(watched.map)).not.toContainEqual({ columnIndex: 2, rowIndex: 4 });
     const path = (seen[0].payload as { path: unknown[] }).path;
     expect(path[path.length - 1]).toEqual(stoppedAt);
     expect(watched.engagement).toMatchObject({ squadId: watchAt, ambush: true });

@@ -5,15 +5,6 @@ export interface StaticBoardDescriptor {
   drawingHash?: string;
 }
 
-export interface DungeonBoardDescriptor {
-  kind: 'DUNGEON';
-  presetId: string;
-  seed: string;
-  attempt: number;
-  layoutId: string;
-  chunkByZone: Record<string, string>;
-}
-
 export interface RecipeBoardDescriptor {
   kind: 'RECIPE';
   recipeId: string;
@@ -23,5 +14,4 @@ export interface RecipeBoardDescriptor {
   attempt: number;
 }
 
-export type BoardDescriptor =
-  StaticBoardDescriptor | DungeonBoardDescriptor | RecipeBoardDescriptor;
+export type BoardDescriptor = StaticBoardDescriptor | RecipeBoardDescriptor;
