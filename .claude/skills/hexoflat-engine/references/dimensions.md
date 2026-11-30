@@ -40,9 +40,9 @@ One meaning per word: `dimension` = world (Heaven/Earth/Underworld/Nowhere); `to
 
 Old saves are read, never rewritten by hand: `upcastTokenDimension` (token `origin`/`rarity`, description param `realm`, `content.tokens.realm.*`, God Executor), `upcastDropContext` (`{realm}`), and `upcastDimensionVocabulary` (`dimensions/upcast-vocabulary.ts`: `tokenOrigin`/`rewardOrigin` and old tokens anywhere in a document), used by `deserializeWorld`, `parseQuestRun`, the aggregate upcasters inventory 3→4 and progress 11→12, and `upcastJournalEvents` for the events of an idempotent replay (all three API services). A new rename of a persisted field needs the same: a reader plus an aggregate version step, never a `CONTENT_VERSION` bump. `tokens/legacy-token-fixtures.ts` keeps the old shape on purpose.
 
-Hero origin (DA6): `hero.origin` is an immutable Dimension, default Nowhere; the rule is `heroOriginRefusal` in `dimensions/hero-origin.ts`. Never derive a gameplay effect from it before C9 is decided.
+Hero origin (DA6): `hero.origin` is a Dimension set once at creation, default Nowhere (`dimensions/hero-origin.ts`). It cannot change because nothing writes `heroes.data` after creation. Never derive a gameplay effect from it before C9 is decided.
 
-`heroes.data` is written only through `HeroesService.updateData` (row lock, strict patch merged into the parsed row; legacy unknown keys are dropped). Never write the column directly.
+`heroes.data` is written only at creation (`HeroesService.findOrCreateByUserId`, strict `checkedHeroData`). A read strips legacy unknown keys with one dev log. There is no later write path (board-domain F0 deleted `updateLocation` and `updateData`); hero progress lives in the engine aggregates. Never write the column directly.
 
 A new writer of `aggregate_snapshots` must store `schemaVersion` of the state it saves; `hero-rollback` upcasts from it (no version = inventory 6 / progress 14).
 

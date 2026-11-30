@@ -127,7 +127,7 @@ describe('selectE2E', () => {
   });
 
   it('runs everything for a file outside web and playwright', () => {
-    expect(select('apps/api/src/game/game.service.ts').mode).toBe('all');
+    expect(select('apps/api/src/heroes/heroes.service.ts').mode).toBe('all');
   });
 
   it('treats a file missing from the graph under a root as owned by that root', () => {

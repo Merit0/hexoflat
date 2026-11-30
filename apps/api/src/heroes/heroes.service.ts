@@ -2,18 +2,10 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import type { IHero } from '@hexoflat/engine/abstraction/hero-abstraction';
 import { DEFAULT_HERO_ORIGIN } from '@hexoflat/engine/dimensions/hero-origin';
-import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { DB, type Db } from '../db/db.module';
 import { heroes, users } from '../db/schema';
 import { createInitialAggregates } from '../player/aggregate-store';
-import {
-  HeroDataError,
-  checkedHeroData,
-  mergeHeroData,
-  readHeroData,
-  type HeroData,
-  type HeroDataPatch,
-} from './heroes.dto';
+import { HeroDataError, checkedHeroData, readHeroData, type HeroData } from './heroes.dto';
 
 const logger = new Logger('HeroData');
 const reportedUnknownKeys = new Set<string>();
@@ -139,31 +131,4 @@ export class HeroesService {
       return heroView(record);
     });
   }
-
-  /**
-   * Writes the hero's canonical position back to `heroes.data`. Callers pass
-   * a transaction-scoped `db` (e.g. from `ScenarioStateService.release()`) so
-   * this update lands atomically with whatever else the caller is persisting.
-   */
-  updateLocation = async (
-    heroId: string,
-    heroLocation: IHexCoordinates,
-    heroSteps: number,
-    db: Db = this.db,
-  ): Promise<void> => this.updateData(heroId, { heroLocation, heroSteps }, db);
-
-  updateData = async (heroId: string, patch: HeroDataPatch, db: Db = this.db): Promise<void> =>
-    db.transaction(async (tx) => {
-      const [record] = await tx
-        .select({ data: heroes.data })
-        .from(heroes)
-        .where(eq(heroes.id, heroId))
-        .for('update');
-      if (!record) return;
-      const data = mergeHeroData(storedHeroData(heroId, record.data), patch);
-      await tx
-        .update(heroes)
-        .set({ data, updatedAt: new Date().toISOString() })
-        .where(eq(heroes.id, heroId));
-    });
 }

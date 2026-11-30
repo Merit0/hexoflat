@@ -41,47 +41,6 @@ export const heroes = pgTable('heroes', {
   ...timestamps,
 });
 
-export const campaigns = pgTable('campaigns', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  ownerId: uuid('owner_id')
-    .notNull()
-    .references(() => users.id, { onDelete: 'cascade' }),
-  name: text('name').notNull(),
-  ...timestamps,
-});
-
-export const scenarios = pgTable('scenarios', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  campaignId: uuid('campaign_id')
-    .notNull()
-    .references(() => campaigns.id, { onDelete: 'cascade' }),
-  key: text('key').notNull(),
-  status: text('status').notNull().default('pending'),
-  data: jsonb('data'),
-  ...timestamps,
-});
-
-export const saves = pgTable('saves', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  campaignId: uuid('campaign_id')
-    .notNull()
-    .references(() => campaigns.id, { onDelete: 'cascade' }),
-  name: text('name').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
-});
-
-export const snapshots = pgTable('snapshots', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  saveId: uuid('save_id').references(() => saves.id, { onDelete: 'cascade' }),
-  scenariosId: uuid('scenarios_id').references(() => scenarios.id, { onDelete: 'cascade' }),
-  state: jsonb('state').notNull(),
-  // Mirrors state.checksum (a SHA-256 over the rest of the payload, set by
-  // packages/engine's serializeState) in a plain column so a truncated/
-  // corrupted JSONB blob can be caught before even attempting to parse it.
-  checksum: text('checksum').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' }).notNull().defaultNow(),
-});
-
 export const accountRoleEnum = pgEnum('account_role', ['player', 'creator', 'admin']);
 
 export const accountRoles = pgTable(

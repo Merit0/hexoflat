@@ -141,6 +141,10 @@ Roadmap
 - D1: delve profiles, linter, entrance tier
 - D0: board generator hardened, REQ-BOARD tests
 
+`docs/audits/BOARD-DOMAIN-PLAN.md`
+
+- F0 (CL0): legacy game module, `/saves` and old world generator deleted; socket `/` refused
+
 `docs/audits/dimensions-audit-plan.md`
 
 - DA6: immutable `heroes.data.origin`

@@ -143,14 +143,9 @@ export default class HexMapModel implements IWorldMap {
   public generateTiles(): void {
     this._tiles = [];
 
-    for (let q = 0; q < this.width; q++) {
-      for (let r = 0; r < this.height; r++) {
-        const hex = new HexTileBuilder()
-          .hexBackgroundImagePath(
-            'src/a-game-scenes/map-scene/assets/hex-tile-terrain-images/empty-tile-image.png',
-          )
-          .coordinates({ columnIndex: q, rowIndex: r })
-          .build();
+    for (let columnIndex = 0; columnIndex < this.width; columnIndex++) {
+      for (let rowIndex = 0; rowIndex < this.height; rowIndex++) {
+        const hex = new HexTileBuilder().coordinates({ columnIndex, rowIndex }).build();
 
         this._tiles.push(hex);
       }

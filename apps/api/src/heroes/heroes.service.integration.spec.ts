@@ -61,21 +61,4 @@ describe.skipIf(!dbAvailable)('HeroesService (real Postgres)', () => {
       .where(eq(heroAggregates.heroId, hero.id));
     expect(rows).toHaveLength(2);
   });
-
-  it('merges the new location and steps into the stored data', async () => {
-    const userId = await newUser();
-    const hero = await kit.heroes.findOrCreateByUserId(userId);
-    await kit.heroes.updateLocation(hero.id, { columnIndex: 9, rowIndex: 9 }, 99);
-    expect(await kit.heroes.findByUserId(userId)).toMatchObject({
-      heroLocation: { columnIndex: 9, rowIndex: 9 },
-      heroSteps: 99,
-      currentHealth: 3,
-    });
-  });
-
-  it('does nothing when the hero to update does not exist', async () => {
-    await expect(
-      kit.heroes.updateLocation(randomUUID(), { columnIndex: 0, rowIndex: 0 }, 0),
-    ).resolves.toBeUndefined();
-  });
 });

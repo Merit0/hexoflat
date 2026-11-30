@@ -11,7 +11,6 @@ import { ensureExpedition, patchBlobs } from '../expedition/expedition-store';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
 import { WorldService } from '../world/world.service';
 import { HeroesController } from './heroes.controller';
-import type { HeroDataPatch } from './heroes.dto';
 
 const HERO_KEYS = [
   'attack',
@@ -53,7 +52,6 @@ describe.skipIf(!inject('dbAvailable'))('DA6: hero origin (real Postgres)', () =
   }
 
   async function playAndReload(player: { userId: string; heroId: string }) {
-    await kit.heroes.updateLocation(player.heroId, { columnIndex: 3, rowIndex: 4 }, 12);
     const claimed = await kit.service.execute(
       player.userId,
       envelope(player.heroId, 'CLAIM_CAMP_CHEST', {}, 0),
@@ -68,10 +66,10 @@ describe.skipIf(!inject('dbAvailable'))('DA6: hero origin (real Postgres)', () =
     }
   }
 
-  it('DA6-2: a new hero is stored with origin Nowhere and keeps it through move, save and reload', async () => {
+  it('DA6-2: a new hero is stored with origin Nowhere and keeps it through a command, save and reload', async () => {
     const player = await kit.newPlayer();
     expect(await originOf(player.heroId)).toBe('nowhere');
-    expect(await playAndReload(player)).toMatchObject({ origin: 'nowhere', heroSteps: 12 });
+    expect(await playAndReload(player)).toMatchObject({ origin: 'nowhere' });
     expect(await originOf(player.heroId)).toBe('nowhere');
   });
 
@@ -80,24 +78,8 @@ describe.skipIf(!inject('dbAvailable'))('DA6: hero origin (real Postgres)', () =
     async (origin) => {
       const player = await kit.newPlayer();
       await setStoredOrigin(player.heroId, origin);
-      expect(await playAndReload(player)).toMatchObject({ origin, heroSteps: 12 });
+      expect(await playAndReload(player)).toMatchObject({ origin });
       expect(await originOf(player.heroId)).toBe(origin);
-    },
-  );
-
-  it.each(Object.values(EDimension))(
-    'DA6-3: a write that changes origin %s is refused, the row is unchanged',
-    async (origin) => {
-      const player = await kit.newPlayer();
-      await setStoredOrigin(player.heroId, origin);
-      const before = await row(player.heroId);
-      for (const next of Object.values(EDimension).filter((other) => other !== origin)) {
-        const patch = { heroSteps: 99, origin: next } as HeroDataPatch;
-        await expect(kit.heroes.updateData(player.heroId, patch)).rejects.toMatchObject({
-          code: 'HERO_ORIGIN_IMMUTABLE',
-        });
-      }
-      expect(await row(player.heroId)).toEqual(before);
     },
   );
 
