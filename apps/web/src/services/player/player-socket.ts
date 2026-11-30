@@ -1,6 +1,5 @@
 import { io, type Socket } from 'socket.io-client';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
-import type { SerializedWorld } from '@hexoflat/engine/world/server-world';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
@@ -26,7 +25,6 @@ export interface PlayerCommandResponse {
 
 export interface QuestCommandResponse extends PlayerCommandResponse {
   quest: QuestProjection | null;
-  world?: SerializedWorld;
 }
 
 export interface WorldCommandResponse extends PlayerCommandResponse {

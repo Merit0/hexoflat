@@ -7,6 +7,7 @@ import type { Engagement } from '@hexoflat/engine/squads/engagement';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import { deserializeWorld, type ServerWorld } from '@hexoflat/engine/world/server-world';
 import { applyTileDiffs } from '@hexoflat/engine/world/tile-diff';
+import { queueDescentReveal } from './board-reveals';
 import type { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
@@ -105,6 +106,11 @@ export async function walkOnServerWorld(
     keepStaleAnswer(result);
     return refusedStep(MAP_MISMATCH);
   }
+  queueDescentReveal(
+    `${at.locationKey}:${at.mapId}`,
+    result.tileDiffs.map(({ tile }) => tile),
+    result.events,
+  );
   const changed = applyTileDiffs(at.map, result.tileDiffs, Date.now());
   const ambushed = result.events.some((event) => event.type === 'AMBUSH');
   const moved = result.events.some((event) => event.type === 'HERO_MOVED');

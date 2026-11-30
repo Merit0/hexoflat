@@ -20,25 +20,14 @@ import { useWorldMapStore } from '@/stores/world-map-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import type { FieldClick } from '@/services/quests/quest-field-model';
 import { expectArrival, heldLocationKey } from '@/services/world/presence-location';
-import { inventorySession } from '@/services/inventory/inventory-session';
-import { cacheServerWorld } from '@/services/player/world-sync';
-import { queueDescentReveal } from '@/services/world/board-reveals';
 
 const message = ref<string | null>(null);
 
-async function leaveQuestField({ arrival }: Extract<QuestRunOutcome, { ok: true }>) {
+async function leaveQuestField() {
   await closeKnowledgePanel(false);
   const place = heldLocationKey();
   if (!place) return;
-  if (
-    arrival?.world.locationKey === place &&
-    arrival.world.mapId === inventorySession.presence?.mapId
-  ) {
-    cacheServerWorld(place, JSON.stringify(arrival.world));
-    queueDescentReveal(arrival.world, arrival.events);
-  } else {
-    await refetchServedWorld();
-  }
+  await refetchServedWorld();
   useWorldMapStore().goToLocation(place);
   if (!isViewingWorldLocation(place)) await routeToLocation(place);
 }
@@ -53,7 +42,7 @@ async function run(action: () => Promise<QuestRunOutcome>): Promise<boolean> {
   try {
     const outcome = await action();
     if (!outcome.ok) useHeroToolStore().setActionMessage(questRefusalText(outcome.reason));
-    if (outcome.ok && wasInQuest && !questRun.value) await leaveQuestField(outcome);
+    if (outcome.ok && wasInQuest && !questRun.value) await leaveQuestField();
     return outcome.ok;
   } finally {
     endExit?.();

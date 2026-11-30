@@ -138,7 +138,7 @@ DelveRecord {
   entranceId, profileId, profileVersion, contentVersion, seed,
   status: 'OPEN' | 'CLOSED', closedUntilDay?,
   levels: [{ index, kind: 'entry'|'cave'|'boss', mapId, recipeVersion }],
-  generation?: { pipelineVersion, boards: { entry, cave, boss }, entryPuzzle?, entryQuestId? },
+  generation?: { pipelineVersion, boards: { entry, cave, boss }, entryPuzzle? },
   currentLevel, bossDefeated,
 }
 ```
@@ -171,7 +171,7 @@ DelveRecord {
 | `cave` | `delve-cave` + `tier` і шанси профілю | загони, вартові, ≤ 1 скриня, `descent` замкнено за наявності охорони |
 | `boss` | варіант `CAVE_MODEL`; бос `required` у `deep`, `tier + 1` лише для боса | прихований портал виходу |
 
-На `secret-path` сервер фіксує маршрут від гекса прибуття до прихованого спуску й генерує числову послідовність із пулу профілю. Клієнт бачить числа на сусідніх відкритих гексах і позначені підказки на початку. Після хибного кроку можна повернутися до останнього правильного гекса. Останній правильний крок відкриває спуск. Вже відкриті походи зі старим квестом дочитуються у старому форматі.
+На `secret-path` сервер фіксує маршрут від гекса прибуття до прихованого спуску й генерує числову послідовність із пулу профілю. Клієнт бачить числа на сусідніх відкритих гексах і позначені підказки на початку. Після хибного кроку можна повернутися до останнього правильного гекса. Останній правильний крок відкриває спуск.
 
 ### 3.5 Реєстр `EFFECTS`
 
@@ -255,7 +255,7 @@ DelveRecord {
 | D5a | Зони вартових, один бій для кількох загонів | engine | ✅ |
 | D5b | Показ зон | render | ✅ |
 | D6a | Реєстр `EFFECTS`, приховані об'єкти | engine | ✅ |
-| D6b-1 | Квест входу на рівні 1 | engine + API | Сумісність зі старими збереженнями |
+| D6b-1 | Квест входу на рівні 1 | engine + API | Замінено на `secret-path` |
 | D6b-2 | Квест входу у вебі + e2e | web + e2e | Замінено на `secret-path` |
 | D7 | Скриня, охорона, ключ | engine + content | ✅ |
 | D8 | Рівень боса, портал виходу | engine + content | ✅ |
@@ -508,56 +508,9 @@ Acceptance: tests green; pnpm lint, typecheck, test green.
 Report: table; journal row. Stop.
 ```
 
-### D6b-1 — Квест входу: рушій і сервер
+### D6b — Перший рівень
 
-Історична фаза. Для нових походів діє §3.4.
-
-```text
-Phase D6b-1 (engine + API) - docs/architecture/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
-Branch dungeons-generator-implementation is already checked out by Oleh. Do NOT create branches. Do NOT run git commit.
-Reply to Oleh in Ukrainian.
-
-Load skills: hexoflat-engine.
-Read only: plan §1 R2, §3.4 (entry), §5 (012, 019), §7.2; the 2 newest journal rows.
-Starting points: quests/seeker-actions.ts:180-198, quests/seeker-commands.ts, quests/cloned-field.ts:38, quests/resolve-seeker-path.ts:17,50-58, apps/api/src/world/world.service.ts:299.
-
-Goal: the entry level holds a quest from profile.entryQuests; completing it runs its effects and reveals the descent.
-
-Do:
-1. Characterization tests: seeker quest start, QUEST_COMPLETED, QUEST_FAILED.
-2. Entry quest content (Zod): { questId, effectsOnComplete: Effect[], effectsOnFail?: Effect[] }; default effectsOnComplete = [reveal-object: descent].
-3. delve-entry places a quest object (placeholder sprite).
-4. Interacting starts the seeker quest on a clone of the entry level (cloned-field.ts). QUEST_COMPLETED -> hero back on the entry level -> APPLY_EFFECTS. QUEST_FAILED -> quest object stays; retry costs normal Will.
-5. A quest may carry start-battle (R2).
-6. REQ-DELVE-012; REQ-DELVE-019 hard part (camp -> entrance -> level-1 arrival -> camp <= 50 nominal Will, every entrance).
-
-Do not: web, seeker quest rules, quest board.
-Acceptance: tests green; seeker characterization green; pnpm lint, typecheck, test green.
-Report: table; journal row. Stop.
-```
-
-### D6b-2 — Квест входу: веб і e2e
-
-Історична фаза. Поточні сценарії перевіряють загадку на першій мапі.
-
-```text
-Phase D6b-2 (web + e2e) - docs/architecture/DUNGEON-GENERATOR-PLAN.md (hexoflat / Path of Will)
-Branch dungeons-generator-implementation is already checked out by Oleh. Do NOT create branches. Do NOT run git commit.
-Reply to Oleh in Ukrainian.
-
-Load skills: hexoflat-web-state, hexoflat-e2e.
-Read only: plan §3.4 (entry); the newest journal row.
-
-Goal: the player starts the entry quest in a delve and sees the descent appear.
-
-Do:
-1. Web: the quest object opens the existing seeker quest UI; after completion the view returns to the entry level; the descent appears with a short reveal animation (reuse an existing one).
-2. Extend e2e/slow/board/delve.spec.ts: solve the entry quest via the test hook -> descent visible. Run only this spec.
-
-Do not: engine, API, other specs.
-Acceptance: spec green; pnpm lint, typecheck, web test green.
-Report: table; journal row. Stop.
-```
+Чинний сценарій описано в §3.4 і контракті REQ-DELVE-012.
 
 ### D7 — Скриня, охорона, ключ
 

@@ -40,7 +40,7 @@ import { assertNever } from '../utils/assert-never';
 import { deriveStream } from '../utils/random-seeded';
 import { coordinateKey } from '../utils/hex-utils';
 import { createDelveWorld, removedWorlds } from './delve-world';
-import { installDelveEntryQuest } from './delve-entry-quest';
+import { ensureDelveEntryPuzzle } from './delve-entry-puzzle';
 import { withLegacyBossVictory } from './delve-boss';
 import { findArrivalHex, findEntryHex } from './hero-placement';
 import type { ServerWorld } from './server-world';
@@ -196,7 +196,7 @@ function destinationOf(run: TravelRun, { to, entered }: Route): ServerWorld | nu
   if (!entered) return isSurfaceLocation(to) ? (run.loadStored(to) ?? run.create(to)) : null;
   if (entered.fresh) return createDelveWorld(entered.record, run.heroId);
   const world = run.loadById(currentLevelOf(entered.record).mapId);
-  if (world) installDelveEntryQuest(world, entered.record);
+  if (world) ensureDelveEntryPuzzle(world, entered.record);
   return world;
 }
 

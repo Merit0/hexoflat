@@ -10,11 +10,10 @@ const generationBoardSchema = z.strictObject({
   params: z.record(z.string(), z.json()),
 });
 
-export const delveGenerationSchema = z.strictObject({
+export const delveGenerationSchema = z.object({
   pipelineVersion: z.number().int().positive(),
   boards: z.record(z.enum(DELVE_LEVEL_KINDS), generationBoardSchema),
   entryPuzzle: entryPuzzleSchema.optional(),
-  entryQuestId: z.string().min(1).optional(),
 });
 
 export function captureDelveGeneration(profile: DelveProfile) {

@@ -1,14 +1,16 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { deserializeWorld, type ProgressState, type SerializedWorld } from '@hexoflat/engine';
+import { objectDestinationAction } from '@hexoflat/engine/map/object-transition';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
+import { QuestRunService } from '../quests/quest-run.service';
 import { worldDocumentKey } from './world-documents';
 import { WorldService } from './world.service';
 import { onHeldMap, placeHeroIn } from './world-test-support';
 
 const dbAvailable = inject('dbAvailable');
-const { DELVE_DESCENT, DELVE_ENTRY_QUEST } = HEXOBJECT_KEYS;
+const { DELVE_DESCENT } = HEXOBJECT_KEYS;
 
 describe.skipIf(!dbAvailable)('REQ-DELVE-012 secret path on the held level (real Postgres)', () => {
   let kit: TestKit;
@@ -38,9 +40,25 @@ describe.skipIf(!dbAvailable)('REQ-DELVE-012 secret path on the held level (real
     expect(first).not.toHaveProperty('entryPuzzle');
     expect(first.map.tiles.some(({ hiddenObject }) => hiddenObject)).toBe(false);
     expect(
-      first.map.tiles.some(({ hexobject }) => hexobject?.hexobjectKey === DELVE_ENTRY_QUEST),
+      first.map.tiles.some(({ hexobject }) => objectDestinationAction(hexobject, 'QUEST')),
     ).toBe(false);
     expect(first.map.tiles.some(({ secretPathNumber }) => secretPathNumber?.hint)).toBe(true);
+    const quests = new QuestRunService(kit.db, kit.heroes);
+    const enterQuest = envelope(
+      heroId,
+      'QUEST_ENTER',
+      { questId: 'seeker-1' },
+      (await progress()).revision,
+      {
+        aggregate: 'progress',
+      },
+    );
+    delete (enterQuest.command.payload as { revision?: number }).revision;
+    expect(await quests.execute(userId, enterQuest)).toMatchObject({
+      result: 'rejected',
+      code: 'NOT_AT_QUEST_ENTRANCE',
+      quest: null,
+    });
     const send = async (type: 'WORLD_STEP' | 'WORLD_TRAVEL', payload: Record<string, unknown>) => {
       const { state, revision } = await progress();
       const command = envelope(heroId, type, onHeldMap(type, payload, state), revision, {

@@ -1,6 +1,7 @@
 import { entryPuzzleStateSchema, type EntryPuzzleState } from '../delves/secret-path';
 import { z } from 'zod';
 import { restoreQuestEntrances, type QuestEntranceAssociations } from '../quests/quest-map-state';
+import { DELVE_LOCATION } from '../content/delves';
 import { CONTENT_VERSION, isReadableContentVersion } from '../content/content-version';
 import { BASE_FOG_RADIUS, initFog, revealAroundHero, revealEntryTile } from '../map/fog-service';
 import { installCampBook } from '../knowledge/camp-book';
@@ -151,7 +152,18 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
   const stale = staleWorldOf(raw);
   if (stale) throw stale;
   const parsed = serializedWorldSchema.parse(upcastWorldContent(raw));
-  const map = HexMapModel.fromJSON(parsed.map, now, { keepUseActions: true });
+  const isDelve = parsed.locationKey === DELVE_LOCATION;
+  const mapData = isDelve
+    ? {
+        ...parsed.map,
+        tiles: parsed.map.tiles.map((tile) =>
+          String(tile.hexobject?.hexobjectKey) === 'delve-entry-quest'
+            ? { ...tile, hexobject: null }
+            : tile,
+        ),
+      }
+    : parsed.map;
+  const map = HexMapModel.fromJSON(mapData, now, { keepUseActions: true });
   if (parsed.locationKey === 'camping') installCampFacilities(map, parsed.heroCoordinates);
   installDelveEntrances(map, parsed.locationKey, parsed.heroCoordinates);
   const dropContext =
@@ -171,7 +183,9 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
       ? { ...parsed.battle, dropContext: parsed.battle.dropContext ?? { ...dropContext } }
       : null,
     ...(parsed.entryPuzzle ? { entryPuzzle: parsed.entryPuzzle } : {}),
-    questEntrances: restoreQuestEntrances(parsed.map, map, parsed.questEntrances),
+    questEntrances: isDelve
+      ? undefined
+      : restoreQuestEntrances(parsed.map, map, parsed.questEntrances),
   };
   restoreLegacyBossPortal(world);
   return world;

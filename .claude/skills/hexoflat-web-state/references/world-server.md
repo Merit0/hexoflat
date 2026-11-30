@@ -55,3 +55,5 @@ Health comes from the server: `bindHealthListener` restores `hero` from every `p
 - Dev model saves validate the recipe with the engine, including registered pieces and the delve roles that use it. A failed validation returns HTTP 400 with the reason before any file is written.
 - A6b keeps the simulated board, seed, recipe draft and per-cell trace in `useBoardModelDraft`. The preview grid inspects and highlights only its own tiles.
 - The Server diagnostics tab reads the API for `currentMapId`, ignores stale responses after a swap or close, and shows an unavailable state for legacy saves. Both tabs sit behind the development build guard.
+
+The accepted `WORLD_STEP` or effort answer queues the descent reveal before applying its tile diffs. The renderer consumes the reveal for the matching held map.

@@ -5,20 +5,12 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import type { QuestRunAnswer } from './quest-run-transport';
 import { captureQuestResult } from './quest-result';
 
-type AppliedAnswer = Extract<QuestRunAnswer, { ok: true }>;
-export type QuestRunOutcome =
-  | {
-      ok: true;
-      arrival?: { world: NonNullable<AppliedAnswer['world']>; events: AppliedAnswer['events'] };
-    }
-  | { ok: false; reason: string };
+export type QuestRunOutcome = { ok: true } | { ok: false; reason: string };
 
 function outcomeOf(answer: QuestRunAnswer): QuestRunOutcome {
   if (answer.ok) {
     captureQuestResult(answer.events);
-    return answer.world
-      ? { ok: true, arrival: { world: answer.world, events: answer.events } }
-      : { ok: true };
+    return { ok: true };
   }
   const rejected = answer.events.find((event) => event.type === 'QUEST_REJECTED');
   const payload = rejected?.payload as { reason?: string } | undefined;

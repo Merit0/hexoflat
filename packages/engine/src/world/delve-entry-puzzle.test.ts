@@ -3,6 +3,7 @@ import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import { DELVE_PROFILES } from '../content/delves';
 import { delveLevelBoard, delveLevelSeed } from '../delves/delve-levels';
 import { measureDelveEntry } from '../delves/measure-delve-entry';
+import { objectDestinationAction } from '../map/object-transition';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { getHexNeighbors } from '../utils/hex-utils';
 import { projectWorldForClient } from './client-projection';
@@ -17,9 +18,7 @@ it('REQ-DELVE-012 follows a numbered route on the held map and reveals its desce
   expect(projected).not.toHaveProperty('entryPuzzle');
   expect(projected.map.tiles.some((tile) => tile.hiddenObject)).toBe(false);
   expect(
-    projected.map.tiles.some(
-      ({ hexobject }) => hexobject?.hexobjectKey === HEXOBJECT_KEYS.DELVE_ENTRY_QUEST,
-    ),
+    projected.map.tiles.some(({ hexobject }) => objectDestinationAction(hexobject, 'QUEST')),
   ).toBe(false);
   expect(projected.map.tiles.some(({ isRevealed }) => !isRevealed)).toBe(true);
 

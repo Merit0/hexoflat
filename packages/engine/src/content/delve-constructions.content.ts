@@ -3,13 +3,11 @@ import { EDimension } from '../dimensions/dimensions';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import type { TContentDefinition } from './content-schema';
-import { TREASURE_SEEKER_MAP_KEY } from '../registry/quest-map-key';
 
 type TDelveConstructionKeys =
   | typeof HEXOBJECT_KEYS.CAVE_ENTRANCE
   | typeof HEXOBJECT_KEYS.CAVE_EXIT
   | typeof HEXOBJECT_KEYS.DELVE_DESCENT
-  | typeof HEXOBJECT_KEYS.DELVE_ENTRY_QUEST
   | typeof HEXOBJECT_KEYS.DELVE_EXIT_PORTAL;
 
 export const DELVE_CONSTRUCTION_CONTENT: Record<TDelveConstructionKeys, TContentDefinition> = {
@@ -103,26 +101,5 @@ export const DELVE_CONSTRUCTION_CONTENT: Record<TDelveConstructionKeys, TContent
       },
     },
     enter: { type: 'WORLD', locationKey: 'silesia' },
-  },
-  [HEXOBJECT_KEYS.DELVE_ENTRY_QUEST]: {
-    hexobjectKey: HEXOBJECT_KEYS.DELVE_ENTRY_QUEST,
-    dimension: EDimension.UNDERWORLD,
-    tags: ['portal'],
-    groupType: EHexobjectGroup.CONSTRUCTION,
-    isInteractable: true,
-    title: 'content.treasureMap.title',
-    subtitle: 'content.treasureMap.subtitle',
-    description: 'content.treasureMap.description',
-    collision: EHexCollision.SOLID,
-    spritePath: '/hex-assets/hex-constructs/quests/treasure-map-hex.png',
-    construction: { integrity: 1000, isLocked: false },
-    actions: {
-      [EHexActionType.OPEN]: {
-        label: 'Open',
-        requiredTool: HEXOBJECT_KEYS.HAND,
-        willCost: 0,
-        destination: { type: 'QUEST', mapKey: TREASURE_SEEKER_MAP_KEY },
-      },
-    },
   },
 };

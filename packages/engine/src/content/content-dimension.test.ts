@@ -45,7 +45,6 @@ const OWNERS = {
     'bone-court',
     'cave-exit',
     'delve-descent',
-    'delve-entry-quest',
     'delve-key',
     'delve-exit-portal',
     'grave',

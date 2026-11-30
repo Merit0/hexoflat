@@ -7,7 +7,11 @@ import type { SerializedWorld } from '@hexoflat/engine/world/server-world';
 
 let pending: { boardKey: string; tiles: Set<string> } | null = null;
 
-export function queueDescentReveal(world: SerializedWorld, events: readonly DomainEvent[]): void {
+export function queueDescentReveal(
+  boardKey: string,
+  tiles: SerializedWorld['map']['tiles'],
+  events: readonly DomainEvent[],
+): void {
   const targets = new Set<string>();
   for (const event of events) {
     if (event.type !== 'EFFECT_APPLIED') continue;
@@ -15,15 +19,14 @@ export function queueDescentReveal(world: SerializedWorld, events: readonly Doma
     if (effect?.effectId === 'reveal-object' && effect.target)
       targets.add(coordinateKey(effect.target));
   }
-  const tiles = world.map.tiles.flatMap(({ coordinates, hexobject, isRevealed }) => {
+  if (!targets.size) return;
+  const revealed = tiles.flatMap(({ coordinates, hexobject, isRevealed }) => {
     if (!isRevealed || !coordinates || hexobject?.hexobjectKey !== HEXOBJECT_KEYS.DELVE_DESCENT)
       return [];
     const key = coordinateKey(coordinates);
     return targets.has(key) ? [key] : [];
   });
-  pending = tiles.length
-    ? { boardKey: `${world.locationKey}:${world.mapId}`, tiles: new Set(tiles) }
-    : null;
+  if (revealed.length) pending = { boardKey, tiles: new Set(revealed) };
 }
 
 export function takeDescentReveal(boardKey: string | null, tile: IHexTile): boolean {

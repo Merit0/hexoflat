@@ -13,7 +13,7 @@ import type { BoardRecipeInput } from '../boards/recipe-schema';
 import { isSquadKey } from '../squad-keys';
 import { DELVE_PROFILES, type DelveProfile } from '.';
 
-const { CAVE_EXIT, CHEST, DELVE_DESCENT, DELVE_ENTRY_QUEST, DELVE_EXIT_PORTAL } = HEXOBJECT_KEYS;
+const { CAVE_EXIT, CHEST, DELVE_DESCENT, DELVE_EXIT_PORTAL } = HEXOBJECT_KEYS;
 
 const ONWARD = {
   entry: { key: DELVE_DESCENT, hidden: true },
@@ -43,8 +43,6 @@ function generatedRoleProblem(
 
   const squads = placedSquads(board.map);
   if (kind === 'entry') {
-    if (board.map.tiles.some(({ hexobject }) => hexobject?.hexobjectKey === DELVE_ENTRY_QUEST))
-      return 'must start without an entry quest marker';
     if (squads.length || board.map.tiles.some(({ hexobject }) => hexobject?.hexobjectKey === CHEST))
       return 'must start without squads or chests';
   }

@@ -44,7 +44,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - The delve simulator measures nominal costs and reports calibration proposals. REQ-DELVE-018 checks each profile's accepted `willTarget` on 500 seeds and repeats the north and south A5 outlier samples. Changing the accepted thresholds is Oleh’s decision.
 - REQ-BOARD-008 measures each legal arrival. Among routes with the fewest steps, it uses the lowest nominal cost for distinct squads. A locked descent includes OPEN and continues from the chest hex.
 - Hidden board objects block movement and stay on the server. Fog can lift while the object stays hidden. Only internal board effects can reveal it.
-- Fresh delves start their profile’s entry puzzle on the held level after ENTER. The secret path reveals the descent after its last correct world step. Only visible numbers reach the client. Legacy saved levels can finish their original entry quest.
+- Fresh delves start their profile’s entry puzzle on the held level after ENTER. The secret path reveals the descent after its last correct world step. Only visible numbers reach the client.
 - A game day ends only after 500 spent Will, every reason counts; UTC midnight, 5 quests and 3 caves no longer end a day. Will capacity is at most 500.
 - A cave entrance in a drawing needs `overrides.delveProfileId` (`construction.delveProfileId`)
 - **Board generator:** each piece and `TERRAIN` entry needs a `tableRule` and a test title with `STAGE:id`

@@ -8,7 +8,7 @@ import {
 } from '@hexoflat/engine';
 import { isSurfaceLocation } from '@hexoflat/engine/content/delves/index';
 import { openDelveAt, type DelvesState } from '@hexoflat/engine/delves/delve-record';
-import { installDelveEntryQuest } from '@hexoflat/engine/world/delve-entry-quest';
+import { ensureDelveEntryPuzzle } from '@hexoflat/engine/world/delve-entry-puzzle';
 import {
   expeditionSeed,
   readServerDocument,
@@ -35,7 +35,7 @@ export async function loadWorldDocument(
   if (!stale) {
     const world = deserializeWorld(parsed, input.now);
     const record = openDelveAt(input.delves, world.mapId);
-    if (record && installDelveEntryQuest(world, record)) {
+    if (record && ensureDelveEntryPuzzle(world, record)) {
       await writeServerDocument(
         tx,
         input.expeditionId,
