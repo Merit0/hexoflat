@@ -43,6 +43,7 @@ Health comes from the server: `bindHealthListener` restores `hero` from every `p
 
 ## Effort step (D2c-2, 2026-11-25)
 
+- The dev Settings delve-access component reads and patches the authored rules through the Vite-only save handler. A normal content build publishes those rules for the server. The public entrance projection drives the player tooltip and low-Will confirmation.
 - The dev settings action `DEV_RESET_DELVES` uses the map-bound world command and installs the returned travel and touched maps. A hero underground goes to camp, and the travel response evicts stale cave data.
 - `use-tile-click.ts` asks `needsEffortStep(target)` (0 Will, paid zone, adjacent enterable hex, no free Smart Step) before `moveHeroTo`; then `askEffortStep` / `answerEffortStep` (`composables/use-effort-step.ts`) and `effort-step-panel.vue`. `effortChallenge` (`services/effort/effort-projection.ts`) is filled in `applyProgress` and never holds the answer. The panel is open only after a click (`asked`), so a reload shows it closed; a click on the target of the open challenge reuses it.
 - `world.walkOnServer(WalkCommand)` is the one sender of `WORLD_STEP`, `REQUEST_EFFORT_STEP` and `ANSWER_EFFORT_STEP` (`walkOnServerWorld`, outcome `moved` = a `HERO_MOVED` event). A wrong answer is an accepted command with `moved: false`. `stepOnServerWorld` / `stepOnServerAction` are gone.

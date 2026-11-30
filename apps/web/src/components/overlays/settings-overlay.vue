@@ -79,6 +79,8 @@
         {{ t('settings.devResetDelves') }}
       </button>
 
+      <DevDelveAccess v-if="DevDelveAccess" />
+
       <button
         v-if="isDev"
         class="dev-btn"
@@ -103,7 +105,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { defineAsyncComponent, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useOverlayStore } from '@/stores/overlay-store';
 import { useUiSettingsStore } from '@/stores/ui-settings-store';
@@ -126,6 +128,9 @@ const heroStore = useHeroStore();
 const heroToolStore = useHeroToolStore();
 
 const isDev = import.meta.env.DEV;
+const DevDelveAccess = import.meta.env.DEV
+  ? defineAsyncComponent(() => import('./dev-delve-access.vue'))
+  : null;
 const DEV_WILL_GRANT = 50;
 const DEV_COINS_GRANT = 500;
 const resettingDelves = ref(false);
@@ -179,6 +184,8 @@ function close() {
 
 .overlay-card {
   width: min(460px, 92vw);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
   display: grid;
   gap: 18px;
   padding: 20px;

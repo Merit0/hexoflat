@@ -40,6 +40,7 @@ describe('the messages of a delve', () => {
 
   it('names the day of a closed entrance and keeps quiet about other refusals', () => {
     expect(delveRefusalText(rejected('DELVE_CLOSED', 7), t)).toBe('Closed until day 7');
+    expect(delveRefusalText(rejected('DELVE_DISABLED'), t)).toBe(en.delve.reject.DELVE_DISABLED);
     expect(delveRefusalText(rejected('SOMETHING_ELSE'), t)).toBeNull();
     expect(delveRefusalText([], t)).toBeNull();
   });

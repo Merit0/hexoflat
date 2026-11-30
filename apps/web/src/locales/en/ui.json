@@ -9,6 +9,12 @@
     "devResetDelvesConfirm": "Reset all delves for the current hero? Open levels and cooldowns will be cleared. A hero in a delve will return to camp.",
     "devResetDelvesDone": "All delves have been reset.",
     "devResetDelvesFailed": "Could not reset delves.",
+    "delveAccess": "Dev: delve access",
+    "delveAccessMap": "Map",
+    "blockAllDelvesOnMap": "Block all delve entrances on this map",
+    "blockDelveEntrance": "Block entrance at ({col}, {row})",
+    "delveAccessLoadFailed": "Could not load delve access settings.",
+    "delveAccessSaveFailed": "Could not save delve access settings.",
     "devAddShield": "Dev: +1 shield",
     "freeShopRefresh": "Dev: free shop refresh",
     "devAddCoins": "Dev: +500 coins",
@@ -1162,6 +1168,7 @@
       "title": "Way Up",
       "description": "Steps that lead to the previous level."
     },
+    "blocked": "Entrance unavailable",
     "recommended": "Recommended: {n} Will",
     "state": {
       "FREE": "Free to enter",
@@ -1170,6 +1177,7 @@
     },
     "reject": {
       "DELVE_CLOSED": "Closed until day {n}",
+      "DELVE_DISABLED": "This delve entrance is unavailable.",
       "NOT_A_DELVE": "This entrance leads nowhere"
     },
     "puzzleLost": "The secret path is lost. You can fight the enemy or leave the delve.",

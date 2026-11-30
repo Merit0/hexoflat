@@ -1,5 +1,6 @@
 export const DELVE_TABLE_RULES = Object.freeze({
   open: 'Pay the entry price of a free entrance and lay out a new cave for it.',
+  disabled: 'A marked entrance cannot be used while it is disabled.',
   resume: 'Walk into an open entrance and stand where you stood when you went away.',
   leave: 'Walk out through the entrance for free and put the whole cave back in the box.',
   levels:

@@ -216,6 +216,8 @@ const impactMapInput = {
         `${WEB}/i18n/**`,
         `${WEB}/locales/**`,
         `${WEB}/components/overlays/settings-overlay.vue`,
+        `${WEB}/components/overlays/dev-delve-access.vue`,
+        `${WEB}/services/dev/delve-access-*.ts`,
         `${WEB}/components/layout/**`,
         `${WEB}/composables/use-game-layout.ts`,
         `${WEB}/stores/ui-settings-store.ts`,

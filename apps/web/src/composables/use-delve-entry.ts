@@ -40,7 +40,12 @@ export function confirmDelveEntry(
   }
   const entrance = delveEntranceAt(useWorldMapStore().currentLocationKey, tile.coordinates);
   const will = useHeroStore().knowledge?.current ?? 0;
-  if (!entrance || entrance.status === 'CLOSED' || will >= entrance.recommendedCapacity) {
+  if (
+    !entrance ||
+    entrance.blocked ||
+    entrance.status === 'CLOSED' ||
+    will >= entrance.recommendedCapacity
+  ) {
     return Promise.resolve(true);
   }
   return ask({ will, recommended: entrance.recommendedCapacity });

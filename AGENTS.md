@@ -109,6 +109,7 @@ Roadmap
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
 - secret-path: first-level puzzle from the profile and in-place descent reveal, with entry quest removed
+- Dev settings author map-wide and individual delve entrance access
 - Unified watchers and dev settings reset of all delves
 - A6b (delve audit): isolated recipe preview, server diagnostics tab, Chromium and production-bundle checks
 - A6a (delve audit): persisted generation diagnostics by map ID and versioned stable piece streams

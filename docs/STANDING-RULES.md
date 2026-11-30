@@ -45,6 +45,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - REQ-BOARD-008 measures each legal arrival. Among routes with the fewest steps, it uses the lowest nominal cost for distinct squads. A locked descent includes OPEN and continues from the chest hex.
 - Hidden board objects block movement and stay on the server. Fog can lift while the object stays hidden. Only internal board effects can reveal it.
 - Fresh delves start their profile’s entry puzzle on the held level after ENTER. Finishing the secret path opens the descent after all correct choices. A wrong guess keeps the route going to a voluntary fight with a squad that has `watcher: false`. Leaving after a wrong guess through the exit or Return Scroll closes the entrance for the cooldown. Only visible numbers reach the client.
+- **Delve access** in dev Settings saves map-wide and per-entrance content rules. A disabled surface entrance refuses ENTER before Will or level generation. The block is separate from the hero’s cooldown and leaves existing levels, exits and Return Scroll travel available.
 - **Dev settings** can reset all delves of the current hero, clearing saved levels and entrance cooldowns. A hero underground returns to camp. The server requires the dev fixture flag.
 - A game day ends only after 500 spent Will, every reason counts; UTC midnight, 5 quests and 3 caves no longer end a day. Will capacity is at most 500.
 - A cave entrance in a drawing needs `overrides.delveProfileId` (`construction.delveProfileId`)

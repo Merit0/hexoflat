@@ -6,8 +6,10 @@ import { HEXOBJECT_KEYS as K } from '@hexoflat/engine/registry/hexobjects-regist
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { resetDelves } from '@/services/delves/reset-delves';
+import { requestDelveAccess } from '@/services/dev/delve-access-client';
 import SettingsOverlay from './settings-overlay.vue';
 
+vi.mock('@/services/dev/delve-access-client', () => ({ requestDelveAccess: vi.fn() }));
 vi.mock('@/services/delves/reset-delves', () => ({ resetDelves: vi.fn() }));
 
 let app: App;
@@ -18,6 +20,8 @@ const button = () =>
 
 describe('settings overlay: dev actions', () => {
   beforeEach(async () => {
+    vi.clearAllMocks();
+    vi.mocked(requestDelveAccess).mockResolvedValue({ blocked: false, blockedEntrances: [] });
     const pinia = createPinia();
     setActivePinia(pinia);
     localStorage.clear();
@@ -50,6 +54,27 @@ describe('settings overlay: dev actions', () => {
     await nextTick();
     expect(resetDelves).toHaveBeenCalledOnce();
     expect(useHeroToolStore().actionMessage).toBeTruthy();
+  });
+
+  it('changes delve access for the selected map', async () => {
+    const selector = () =>
+      host.querySelector<HTMLSelectElement>('[data-testid="settings-dev-delve-map-select"]')!;
+    await vi.waitFor(() => expect(selector()).toBeTruthy());
+    selector().value = 'silesia-north';
+    selector().dispatchEvent(new Event('change'));
+    await vi.waitFor(() => expect(requestDelveAccess).toHaveBeenLastCalledWith('silesia-north'));
+
+    vi.mocked(requestDelveAccess).mockResolvedValue({ blocked: true, blockedEntrances: [] });
+    const toggle = () =>
+      host.querySelector<HTMLInputElement>(
+        '[data-testid="settings-dev-block-delve-map-checkbox"]',
+      )!;
+    await vi.waitFor(() => expect(toggle()).toBeTruthy());
+    toggle().click();
+    await vi.waitFor(() => expect(toggle().checked).toBe(true));
+    expect(requestDelveAccess).toHaveBeenLastCalledWith('silesia-north', {
+      blocked: true,
+    });
   });
 
   it('has a button that says what it does', () => {

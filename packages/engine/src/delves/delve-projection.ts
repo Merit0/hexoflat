@@ -1,3 +1,4 @@
+import { isDelveEntranceBlocked } from './delve-access';
 import { DELVE_PROFILES } from '../content/delves';
 import { drawnDelveEntrances } from '../content/boards/delve-entrance-spots';
 import {
@@ -18,6 +19,7 @@ export interface DelveLevelView {
 
 export interface DelveEntranceView {
   status: DelveStatus;
+  blocked?: true;
   closedUntilDay?: number;
   recommendedCapacity: number;
   inside?: true;
@@ -56,6 +58,7 @@ export function projectDelves(
       const record = delves?.records[entranceId];
       const view: DelveEntranceView = {
         status,
+        ...(isDelveEntranceBlocked(entranceId) ? { blocked: true } : {}),
         ...(status === 'CLOSED' ? { closedUntilDay: record?.closedUntilDay } : {}),
         recommendedCapacity: profile.recommendedCapacity,
         ...(entranceId === held && record

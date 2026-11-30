@@ -7,7 +7,7 @@ import { useHeroToolStore } from '@/stores/hero-tool-store';
 
 type Translate = (key: string, params?: Record<string, unknown>) => string;
 
-const REJECT_REASONS: readonly string[] = ['DELVE_CLOSED', 'NOT_A_DELVE'];
+const REJECT_REASONS: readonly string[] = ['DELVE_CLOSED', 'DELVE_DISABLED', 'NOT_A_DELVE'];
 const STATES = ['FREE', 'OPEN', 'CLOSED'] as const;
 
 export function delveLocaleKeys(): string[] {
@@ -65,6 +65,12 @@ export function withDelveEntrance(
   t: Translate,
 ): HexInfoView {
   const { status, closedUntilDay, recommendedCapacity } = entrance;
+  if (entrance.blocked) {
+    return {
+      ...info,
+      tags: [...info.tags, { id: 'delve-blocked', label: t('delve.blocked'), tone: 'warn' }],
+    };
+  }
   return {
     ...info,
     note: t('delve.recommended', { n: recommendedCapacity }),
