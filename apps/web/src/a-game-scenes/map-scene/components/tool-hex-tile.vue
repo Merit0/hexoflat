@@ -64,7 +64,6 @@ import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstract
 import { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
 import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
 import { applySquadEvents } from '@/services/squads/squad-flow';
-import { confirmDelveEntry } from '@/composables/use-delve-entry';
 import { announceDelveClosed, delveRefusalText } from '@/services/delves/delve-messages';
 import { lootRefusalText } from '@/services/loot/loot-rejection';
 import { asSquad } from '@hexoflat/engine/squads/squad-state';
@@ -409,8 +408,6 @@ async function executeAction() {
     openShopBoard(stallTrader);
     return;
   }
-
-  if (!(await confirmDelveEntry(tile, actionType))) return;
 
   const onSquad = !!asSquad(tile.hexobject);
   const res = await worldMapStore.executeHexAction(tile, actionType, activeToolKey.value);

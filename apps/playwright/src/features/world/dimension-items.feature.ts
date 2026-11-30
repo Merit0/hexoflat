@@ -67,7 +67,6 @@ export class DimensionItemsFeature extends BaseFeature {
         await this.map.activeBoard.waitForReady();
         await this.map.hexBoard.verifyLocation('silesia');
         await this.enterGate('caveEntrance');
-        await this.map.delveEntry.confirm();
         await this.map.verifyUrlMatches(/\/world\/cave$/);
         await this.map.activeBoard.waitForReady();
         await this.reloadCurrentMap();

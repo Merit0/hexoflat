@@ -167,7 +167,6 @@ export class VerifyReturnPortalFeature extends BaseFeature {
         await new UseHeroToolFeature(Tool.HAND).use();
         await this.map.hexBoard.hoverTile(entrance);
         await this.map.toolActionOverlay.triggerAction();
-        await this.map.delveEntry.confirm();
         await this.map.verifyUrlMatches(/\/world\/cave/);
         await this.map.hexBoard.waitForReady();
         await this.map.knowledge.verifyWill(willBeforeCave - CAVE_PRICE);

@@ -31,7 +31,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 
 ## Delves and boards
 
-- Zero Will is never a defeat and never closes a delve (R23; at 0 Will the hero moves by effort steps, `progress.effort` with the answer stays on the server); an entry needs only its price, Will below `recommendedCapacity` asks for a confirm (R24).
+- Zero Will is never a defeat and never closes a delve (R23; at 0 Will the hero moves by effort steps, `progress.effort` with the answer stays on the server); an entry needs only its price and never asks about low Will; the entrance hover card only shows `recommendedCapacity` (R24 removed 30.11.2026).
 - Nothing but `createDelveWorld` builds a cave for play; `POST /player/world/ensure` for `cave` without an open delve answers 404 `NO_WORLD`.
 - Run SQL migration `0009_retire_shared_caves.sql` by hand on a `db:push` database (optional cleanup of orphan caves).
 - **Delves:** This supersedes every older text about sealing, `sealedUntil`, `respawn-schedule`, `SHARED_CAVE_PROFILES`, exhaustion and fresh dungeons.

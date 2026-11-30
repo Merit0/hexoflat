@@ -30,11 +30,9 @@ describe('the messages of a delve', () => {
     i18n.global.locale.value = 'en';
   });
 
-  it('prints the decided refusal and question in both languages', () => {
+  it('prints the decided refusal and the recommended Will in both languages', () => {
     expect(en.delve.reject.DELVE_CLOSED).toBe('Closed until day {n}');
     expect(uk.delve.reject.DELVE_CLOSED).toBe('Закрито до дня {n}');
-    expect(en.delve.confirm.question).toBe('You have {will} Will. Recommended {n}. Enter?');
-    expect(uk.delve.confirm.question).toBe('У тебе {will} Волі. Рекомендовано {n}. Увійти?');
     expect(uk.delve.recommended).toBe('Рекомендовано: {n} Волі');
   });
 

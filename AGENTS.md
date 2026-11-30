@@ -79,7 +79,7 @@ Product
 Will and delves
 
 - Zero Will is never a defeat. Will changes only via `grantWill`/`spendWill`; costs come from content, never from a payload. Capacity <= 500; day = 500 spent Will.
-- Only `ENTER_DELVE` and `DESCEND_DELVE` → `createDelveWorld` build a level; `LEAVE_DELVE` and `ASCEND_DELVE` are free; death closes for `cooldownDays`; low Will asks for a confirm (R24). A drawn entrance needs `overrides.delveProfileId`.
+- Only `ENTER_DELVE` and `DESCEND_DELVE` → `createDelveWorld` build a level; `LEAVE_DELVE` and `ASCEND_DELVE` are free; death closes for `cooldownDays`; entry never asks about low Will, the hover card only shows `recommendedCapacity`. A drawn entrance needs `overrides.delveProfileId`.
 - Fresh delves start the profile’s puzzle on level 1 after `ENTER`. `secret-path` uses world steps and reveals the descent in place. Its clues and confirmed numbers are green. A wrong guess leads to an optional enemy at the end, and departure closes the entrance for the cooldown.
 - Gate arrival: free hex beside the destination's entry object, not the last position; a built delve level keeps its remembered hex.
 
