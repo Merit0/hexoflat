@@ -18,7 +18,7 @@ import {
 export const BOARD_QUESTS: readonly QuestDefinition[] = [
   {
     id: 'woodcutter',
-    locations: ['silesia', 'silesia-north'],
+    locations: ['silesia', 'silesia-north', 'silesia-west', 'silesia-east', 'silesia-south'],
     nameKey: 'quest.woodcutter.name',
     descKey: 'quest.woodcutter.desc',
     repeat: 'repeatable',
@@ -38,7 +38,7 @@ export const BOARD_QUESTS: readonly QuestDefinition[] = [
   },
   {
     id: 'stonebreaker',
-    locations: ['silesia', 'silesia-north'],
+    locations: ['silesia', 'silesia-north', 'silesia-west', 'silesia-east', 'silesia-south'],
     nameKey: 'quest.stonebreaker.name',
     descKey: 'quest.stonebreaker.desc',
     repeat: 'repeatable',

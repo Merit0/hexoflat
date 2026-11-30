@@ -27,7 +27,14 @@ function cornerContents(map: HexMapModel): string[] {
 
 describe('frame corners (REQ-BOARD-002)', () => {
   it('REQ-BOARD-002 covers every static board of the registry', () => {
-    expect(STATIC_KEYS).toEqual(['camping', 'silesia', 'silesia-north']);
+    expect(STATIC_KEYS).toEqual([
+      'camping',
+      'silesia',
+      'silesia-north',
+      'silesia-west',
+      'silesia-east',
+      'silesia-south',
+    ]);
   });
 
   it.each(STATIC_KEYS)(

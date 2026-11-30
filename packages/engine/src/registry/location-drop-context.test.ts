@@ -8,6 +8,9 @@ describe('registered location token origins', () => {
     ['camping', ETokenType.IDOL],
     ['silesia', ETokenType.IDOL],
     ['silesia-north', ETokenType.IDOL],
+    ['silesia-west', ETokenType.IDOL],
+    ['silesia-east', ETokenType.IDOL],
+    ['silesia-south', ETokenType.IDOL],
     ['cave', ETokenType.GLOOM],
   ] as const)('%s retains its existing family and default tier', (key, tokenType) => {
     expect(locationDropContext(key)).toEqual({ tokenType, mapTier: 1 });

@@ -1,11 +1,14 @@
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { buildStaticBoard } from '../boards/build-static-board';
+import { OPPOSITE_SIDE, type ExitSide } from '../boards/exits';
 import { STATIC_DRAWINGS, type StaticBoardDrawing } from '../content/boards';
+import { atlasNeighbour, expectedExitSides } from '../content/boards/atlas';
 import { drawnDelveEntrances } from '../content/boards/delve-entrance-spots';
 import { EHexActionType } from '../enums/hex-action-type';
 import { KNOWLEDGE_RULES } from '../knowledge/math';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
+import type { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
 import {
@@ -68,6 +71,39 @@ export function measureDelveRetreat(entrance: DelveSimulationEntrance) {
   return measureOnSurface(map, budgetBoard(map), surface.id, entrance);
 }
 
+function campGateOf(map: HexMapModel): HexTileModel | undefined {
+  return map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === CAMPING_ENTRANCE);
+}
+
+function exitOf(map: HexMapModel, side: ExitSide): HexTileModel | undefined {
+  return map.tiles.find(({ exit }) => exit === side);
+}
+
+function legSteps(board: BudgetBoard, from: readonly HexTileModel[], to: HexTileModel[]) {
+  return Math.max(...from.map((tile) => shortestBudgetRoute(board, tile, to)?.steps ?? Infinity));
+}
+
+function neighbourCampRoute(surfaceId: string, map: HexMapModel, gateWill: number) {
+  for (const side of expectedExitSides(surfaceId)) {
+    const drawing = STATIC_DRAWINGS.find(({ id }) => id === atlasNeighbour(surfaceId, side));
+    if (!drawing) continue;
+    const { map: next } = buildStaticBoard(drawing);
+    const campGate = campGateOf(next);
+    const arrival = exitOf(next, OPPOSITE_SIDE[side]);
+    const leave = exitOf(map, side);
+    if (!campGate || !arrival || !leave) continue;
+    const board = budgetBoard(next);
+    const camp = arrivalTiles(board, campGate);
+    const steps =
+      legSteps(board, camp, [arrival]) + legSteps(board, arrivalTiles(board, arrival), camp) + 1;
+    return {
+      surfaceAccess: leave.coordinates,
+      outsideWill: gateWill + steps * KNOWLEDGE_RULES.worldStepCost,
+    };
+  }
+  throw new Error(`Supply a camp route for the delve entrance on ${surfaceId}`);
+}
+
 export function measureDelveRetreats(profileId?: string) {
   const outsideWill =
     nominalActionWill(HOMELAND_GATE, EHexActionType.ENTER) +
@@ -79,11 +115,10 @@ export function measureDelveRetreats(profileId?: string) {
     if (!entrances.length) return [];
     const { map } = buildStaticBoard(surface);
     const board = budgetBoard(map);
-    const campGate = map.tiles.find(
-      ({ hexobject }) => hexobject?.hexobjectKey === CAMPING_ENTRANCE,
-    );
-    if (!campGate) throw new Error(`Supply a camp route for the delve entrance on ${surface.id}`);
-    const campRoute = { surfaceAccess: campGate.coordinates, outsideWill };
+    const campGate = campGateOf(map);
+    const campRoute = campGate
+      ? { surfaceAccess: campGate.coordinates, outsideWill }
+      : neighbourCampRoute(surface.id, map, outsideWill);
     return entrances.map(({ hex }) => measureOnSurface(map, board, surface.id, { hex, campRoute }));
   });
 }

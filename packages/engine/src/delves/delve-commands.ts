@@ -1,4 +1,4 @@
-import { isDelveEntranceBlocked } from './delve-access';
+import { isDelveEntranceBlocked, type DelveAccessConfig } from './delve-access';
 import { z } from 'zod';
 import type { DomainEvent } from '../commands/types';
 import type { DelveProfile } from '../content/delves';
@@ -47,6 +47,7 @@ export type DelveCommand = z.infer<(typeof DELVE_COMMAND_SCHEMAS)[DelveCommandTy
 export interface DelveContext {
   dayId: number;
   entryPuzzleFailed?: boolean;
+  delveAccess?: DelveAccessConfig;
   mapId: string;
   secret: string;
   profile: DelveProfile | null;
@@ -82,7 +83,8 @@ function enter(
 ): DelveOutcome {
   const { profile, secret, dayId } = ctx;
   if (!profile) return refuse(heroId, 'NOT_A_DELVE', { entranceId });
-  if (isDelveEntranceBlocked(entranceId)) return refuse(heroId, 'DELVE_DISABLED', { entranceId });
+  if (isDelveEntranceBlocked(entranceId, ctx.delveAccess))
+    return refuse(heroId, 'DELVE_DISABLED', { entranceId });
   const known = delves.records[entranceId];
   const status = delveStatus(delves, entranceId, dayId);
   if (status === 'CLOSED')

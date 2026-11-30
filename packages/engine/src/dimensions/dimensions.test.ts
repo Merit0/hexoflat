@@ -45,7 +45,15 @@ describe('dimension ownership', () => {
   it('assigns every registered location explicitly', () => {
     expect(
       Object.fromEntries(LOCATION_KEYS.map((key) => [key, MapRegistry.get(key).dimension])),
-    ).toEqual({ camping: 'earth', silesia: 'earth', 'silesia-north': 'earth', cave: 'underworld' });
+    ).toEqual({
+      camping: 'earth',
+      silesia: 'earth',
+      'silesia-north': 'earth',
+      'silesia-west': 'earth',
+      'silesia-east': 'earth',
+      'silesia-south': 'earth',
+      cave: 'underworld',
+    });
   });
 });
 

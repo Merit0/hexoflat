@@ -3,6 +3,9 @@ import { MapRegistry } from '../../registry/world-map-registry';
 import { buildStaticBoard } from '../build-static-board';
 import { CAMPING_BOARD } from '../../content/boards/static/camping';
 import { SILESIA_NORTH_BOARD } from '../../content/boards/static/silesia-north';
+import { SILESIA_WEST_BOARD } from '../../content/boards/static/silesia-west';
+import { SILESIA_EAST_BOARD } from '../../content/boards/static/silesia-east';
+import { SILESIA_SOUTH_BOARD } from '../../content/boards/static/silesia-south';
 import { SILESIA_BOARD } from '../../content/boards/static/silesia';
 import { StaticBoardDrawingSchema } from '../../content/boards/schemas';
 import type { LocationKey } from '../../registry/location-key';
@@ -13,6 +16,9 @@ describe('REQ-BOARD-003 MapRegistry static locations built through the pipeline'
     ['camping', CAMPING_BOARD, 'ALL_REVEALED' as const],
     ['silesia', SILESIA_BOARD, 'FOG' as const],
     ['silesia-north', SILESIA_NORTH_BOARD, 'FOG' as const],
+    ['silesia-west', SILESIA_WEST_BOARD, 'FOG' as const],
+    ['silesia-east', SILESIA_EAST_BOARD, 'FOG' as const],
+    ['silesia-south', SILESIA_SOUTH_BOARD, 'FOG' as const],
   ])('REQ-BOARD-003 %s is identical to the direct buildStaticBoard result', (key, drawing, fog) => {
     const created = MapRegistry.get(key as LocationKey).create({ seed: 'any' });
     const legacy = buildStaticBoard(drawing, fog);
@@ -26,7 +32,14 @@ describe('REQ-BOARD-003 MapRegistry static locations built through the pipeline'
     });
   });
 
-  it.each(['camping', 'silesia', 'silesia-north'] as const)(
+  it.each([
+    'camping',
+    'silesia',
+    'silesia-north',
+    'silesia-west',
+    'silesia-east',
+    'silesia-south',
+  ] as const)(
     'REQ-BOARD-003 %s is the same board after any number of entries with any seed',
     (key) => {
       const first = MapRegistry.get(key).create({ seed: 'entry-0' }).map.toJSON();
@@ -37,7 +50,14 @@ describe('REQ-BOARD-003 MapRegistry static locations built through the pipeline'
     },
   );
 
-  it.each([CAMPING_BOARD, SILESIA_BOARD, SILESIA_NORTH_BOARD])(
+  it.each([
+    CAMPING_BOARD,
+    SILESIA_BOARD,
+    SILESIA_NORTH_BOARD,
+    SILESIA_WEST_BOARD,
+    SILESIA_EAST_BOARD,
+    SILESIA_SOUTH_BOARD,
+  ])(
     'REQ-BOARD-003 drawing $id holds only fixed cells: plain legend entries and no random pieces',
     (drawing) => {
       const recipe = MapRegistry.get(drawing.id as LocationKey).recipe;

@@ -59,6 +59,7 @@ import { applyBattleFixture, battleFixtureSchema } from '@hexoflat/engine/battle
 import { applyWorldFixture, worldFixtureSchema } from '@hexoflat/engine/world/world-fixtures';
 import { resetDelvesWorld } from '@hexoflat/engine/world/reset-delves-world';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
+import { readDevDelveAccess } from '../common/dev-delve-access';
 import { e2eFixturesEnabled } from '../common/e2e-fixtures';
 import { DB, type Db } from '../db/db.module';
 import { commandJournal, itemLedger } from '../db/schema';
@@ -500,7 +501,10 @@ export class WorldService {
           : trackWorldProgress(
               progress.state,
               command.type === 'WORLD_TRAVEL'
-                ? travelWorld(travelRun, command.payload.via)
+                ? travelWorld(
+                    { ...travelRun, delveAccess: readDevDelveAccess() },
+                    command.payload.via,
+                  )
                 : command.type === 'WORLD_PORTAL_FLEE'
                   ? fleePortalWorld(travelRun, command.payload)
                   : enterPortalWorld(travelRun),

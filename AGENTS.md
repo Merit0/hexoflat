@@ -108,6 +108,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- Five Silesia boards: west, east, south added; south cave on its own board, retreat budget crosses one board
 - secret-path: first-level puzzle from the profile and in-place descent reveal, with entry quest removed
 - Dev settings author map-wide and individual delve entrance access
 - Unified watchers and dev settings reset of all delves

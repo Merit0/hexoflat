@@ -11,7 +11,7 @@ import {
 import { SILESIA_BOARD } from '../content/boards/static/silesia';
 import { SILESIA_NORTH_BOARD } from '../content/boards/static/silesia-north';
 import { SILESIA_NORTH_RECIPE, SILESIA_RECIPE } from '../content/boards/recipes';
-import type { StaticBoardDrawing } from '../content/boards/schemas';
+import { STATIC_DRAWINGS, type StaticBoardDrawing } from '../content/boards';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { buildStaticBoard } from './build-static-board';
 import { classifyExits } from './exits';
@@ -86,22 +86,31 @@ describe('atlas', () => {
   it('atlasNeighbour finds the board on each side, north being y - 1', () => {
     expect(atlasNeighbour('silesia', 'N')).toBe('silesia-north');
     expect(atlasNeighbour('silesia-north', 'S')).toBe('silesia');
-    expect(atlasNeighbour('silesia', 'E')).toBeNull();
+    expect(atlasNeighbour('silesia', 'W')).toBe('silesia-west');
+    expect(atlasNeighbour('silesia', 'E')).toBe('silesia-east');
+    expect(atlasNeighbour('silesia', 'S')).toBe('silesia-south');
+    expect(atlasNeighbour('silesia-east', 'W')).toBe('silesia');
+    expect(atlasNeighbour('silesia-north', 'E')).toBeNull();
     expect(atlasNeighbour('nowhere', 'N')).toBeNull();
   });
 
   it('expectedExitSides lists the sides that have a neighbour; arrival is the opposite side', () => {
-    expect(expectedExitSides('silesia')).toEqual(['N']);
+    expect(expectedExitSides('silesia')).toEqual(['N', 'S', 'W', 'E']);
     expect(expectedExitSides('silesia-north')).toEqual(['S']);
+    expect(expectedExitSides('silesia-west')).toEqual(['E']);
+    expect(expectedExitSides('silesia-east')).toEqual(['W']);
+    expect(expectedExitSides('silesia-south')).toEqual(['N']);
     expect(arrivalSideFor('N')).toBe('S');
     expect(Object.keys(BOARD_ATLAS)).toContain('silesia');
   });
 
   it('every exit of a real board can be walked to from the rest of the board', () => {
-    for (const board of [SILESIA_BOARD, SILESIA_NORTH_BOARD]) {
+    for (const [board, exit] of STATIC_DRAWINGS.flatMap((drawing) => {
+      const { map } = buildStaticBoard(drawing);
+      return map.tiles.filter((tile) => tile.exit).map((tile) => [drawing, tile] as const);
+    })) {
       const { map } = buildStaticBoard(board);
       for (const tile of map.tiles) tile.isRevealed = true;
-      const exit = map.tiles.find((tile) => tile.exit)!;
       const anchor = map.tiles.find(
         (tile) => !tile.exit && !tile.hexobject && tile.terrain === 'ground',
       )!;

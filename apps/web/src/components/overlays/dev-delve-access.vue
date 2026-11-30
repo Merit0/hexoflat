@@ -44,6 +44,7 @@ import { LOCATION_KEYS } from '@hexoflat/engine/registry/location-key';
 import { MapRegistry } from '@hexoflat/engine/registry/world-map-registry';
 import type { DelveAccess } from '@hexoflat/engine/delves/delve-access';
 import { delveEntranceId } from '@hexoflat/engine/delves/delve-record';
+import { applySavedDelveAccess } from '@/services/delves/delve-projection';
 import { requestDelveAccess } from '@/services/dev/delve-access-client';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
@@ -74,7 +75,8 @@ watch(
     const result = await requestDelveAccess(map);
     if (!current) return;
     access.value = result;
-    if (!result) tools.setActionMessage(t('settings.delveAccessLoadFailed'));
+    if (result) applySavedDelveAccess(map, result);
+    else tools.setActionMessage(t('settings.delveAccessLoadFailed'));
   },
   { immediate: true },
 );
@@ -83,10 +85,13 @@ async function setBlocked(event: Event, entranceId?: string) {
   const input = event.target as HTMLInputElement;
   if (!access.value || saving.value) return;
   saving.value = true;
-  const next = await requestDelveAccess(locationKey.value, { entranceId, blocked: input.checked });
+  const map = locationKey.value;
+  const next = await requestDelveAccess(map, { entranceId, blocked: input.checked });
   saving.value = false;
-  if (next) access.value = next;
-  else {
+  if (next) {
+    access.value = next;
+    applySavedDelveAccess(map, next);
+  } else {
     input.checked =
       entranceId === undefined
         ? access.value.blocked

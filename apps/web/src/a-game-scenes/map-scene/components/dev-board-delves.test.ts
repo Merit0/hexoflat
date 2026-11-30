@@ -67,7 +67,9 @@ describe('the dev board delves tab', () => {
     localStorage.removeItem('hexoflat:dev-board-panel:collapsed');
     i18n.global.locale.value = 'uk';
     applyDelveProjection({
-      delveEntrances: { 'silesia.8-6': { status: 'OPEN', inside: true, recommendedCapacity: 130 } },
+      delveEntrances: {
+        'silesia-north.13-11': { status: 'OPEN', inside: true, recommendedCapacity: 130 },
+      },
     });
     host = document.createElement('div');
     document.body.append(host);

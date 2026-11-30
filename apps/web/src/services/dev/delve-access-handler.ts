@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { drawnDelveEntrances } from '@hexoflat/engine/content/boards/delve-entrance-spots';
-import { delveAccessSchema, type DelveAccess } from '@hexoflat/engine/delves/delve-access';
+import { parseDelveAccessSource, type DelveAccess } from '@hexoflat/engine/delves/delve-access';
 import { delveEntranceId } from '@hexoflat/engine/delves/delve-record';
 
 const requestSchema = z.strictObject({
@@ -8,7 +8,6 @@ const requestSchema = z.strictObject({
   change: z.strictObject({ entranceId: z.string().optional(), blocked: z.boolean() }).optional(),
 });
 
-const sourcePattern = /^export const DELVE_ACCESS_JSON = `([\s\S]*)`;\s*$/;
 interface DelveAccessResponse {
   status: number;
   body: DelveAccess | null;
@@ -21,13 +20,12 @@ const badRequest = { status: 400, body: null };
 export function handleDelveAccessRequest(body: string, source = ''): DelveAccessResponse {
   try {
     const request = requestSchema.safeParse(JSON.parse(body));
-    const json = sourcePattern.exec(source)?.[1];
-    if (!request.success || json === undefined) return badRequest;
+    if (!request.success) return badRequest;
     const { locationKey, change } = request.data;
     const entrances = drawnDelveEntrances(locationKey);
     if (entrances.length === 0) return badRequest;
     const ids = entrances.map(({ hex }) => delveEntranceId(locationKey, hex));
-    const access = delveAccessSchema.parse(JSON.parse(json));
+    const access = parseDelveAccessSource(source);
     const current: DelveAccess = access[locationKey] ?? { blocked: false, blockedEntrances: [] };
     if (!change) return { status: 200, body: current };
 

@@ -5,6 +5,7 @@ const GATES = [
   { from: 'silesia', to: 'camping', key: 'camping-entrance' },
   { from: 'silesia', to: 'cave', key: 'cave-entrance' },
   { from: 'silesia-north', to: 'cave', key: 'cave-entrance' },
+  { from: 'silesia-south', to: 'cave', key: 'cave-entrance' },
   { from: 'cave', to: 'silesia', key: 'cave-exit' },
   { from: 'cave', to: 'silesia', key: 'delve-exit-portal' },
   { from: 'cave', to: 'cave', key: 'delve-descent' },
@@ -15,7 +16,14 @@ export function gateConnects(from: LocationKey, to: LocationKey, key: string): b
   return GATES.some((gate) => gate.from === from && gate.to === to && gate.key === key);
 }
 
-const PORTAL_LOCATIONS: readonly LocationKey[] = ['silesia', 'silesia-north', 'cave'];
+const PORTAL_LOCATIONS: readonly LocationKey[] = [
+  'silesia',
+  'silesia-north',
+  'silesia-west',
+  'silesia-east',
+  'silesia-south',
+  'cave',
+];
 
 /** The Heaven-owned portal connects existing locations to the Earth camp. */
 export function returnPortalConnects(from: LocationKey): boolean {

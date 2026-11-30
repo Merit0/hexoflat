@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
+import { drawnDelveEntrances } from '../content/boards/delve-entrance-spots';
 import { SILESIA_BOARD } from '../content/boards/static/silesia';
 import { DELVE_PROFILES } from '../content/delves';
 import { walledForBoardWalk } from '../content/squad-keys';
@@ -25,8 +26,6 @@ const entrances = map.tiles.flatMap(({ coordinates, hexobject }) =>
     : [],
 );
 
-const at = (profileId: string) => entrances.find((entry) => entry.profileId === profileId)!;
-
 function stepsFromGate(to: { columnIndex: number; rowIndex: number }): number | null {
   const goals = new Set(getHexNeighbors(to).map(coordinateKey));
   const seen = new Set<string>();
@@ -43,16 +42,30 @@ function stepsFromGate(to: { columnIndex: number; rowIndex: number }): number | 
 
 describe('silesia cave entrances', () => {
   it('has one entrance per profile, at the drawn hexes', () => {
-    expect(at('silesia-cave-north').coordinates).toEqual({ columnIndex: 10, rowIndex: 3 });
-    expect(at('silesia-cave-west').coordinates).toEqual({ columnIndex: 8, rowIndex: 6 });
-    expect(at('silesia-cave-south').coordinates).toEqual({ columnIndex: 10, rowIndex: 7 });
-    expect(entrances).toHaveLength(DELVE_PROFILES.length);
+    expect(drawnDelveEntrances()).toEqual([
+      {
+        locationKey: 'silesia',
+        hex: { columnIndex: 10, rowIndex: 3 },
+        profileId: 'silesia-cave-north',
+      },
+      {
+        locationKey: 'silesia-north',
+        hex: { columnIndex: 13, rowIndex: 11 },
+        profileId: 'silesia-cave-west',
+      },
+      {
+        locationKey: 'silesia-south',
+        hex: { columnIndex: 11, rowIndex: 3 },
+        profileId: 'silesia-cave-south',
+      },
+    ]);
+    expect(drawnDelveEntrances()).toHaveLength(DELVE_PROFILES.length);
   });
 
-  it.each(DELVE_PROFILES.map(({ id }) => id))(
-    'REQ-BOARD-008 %s is at most as many steps from the camping gate as the first cave entrance',
-    (id) => {
-      const steps = stepsFromGate(at(id).coordinates);
+  it.each(entrances)(
+    'REQ-BOARD-008 $profileId is at most as many steps from the camping gate as the first cave entrance',
+    ({ coordinates }) => {
+      const steps = stepsFromGate(coordinates);
       expect(steps).not.toBeNull();
       expect(steps).toBeLessThanOrEqual(STEPS_OF_THE_FIRST_ENTRANCE);
     },

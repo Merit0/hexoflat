@@ -28,6 +28,15 @@ function withLegend(symbol: string, entry: StaticBoardDrawing['legend'][string])
   return { ...SILESIA_BOARD, legend: { ...SILESIA_BOARD.legend, [symbol]: entry } };
 }
 
+const SURFACES = [
+  'camping',
+  'silesia',
+  'silesia-north',
+  'silesia-west',
+  'silesia-east',
+  'silesia-south',
+];
+
 const EARTH_DELVE = { dimension: EDimension.EARTH, caveRecipe: 'treasure-seeker-map' };
 
 describe('delve profiles (REQ-DELVE-001)', () => {
@@ -151,7 +160,7 @@ describe('delve profiles (REQ-DELVE-001)', () => {
   });
 
   it('REQ-DELVE-001 only the cave location holds delves', () => {
-    expect(SURFACE_LOCATION_KEYS).toEqual(['camping', 'silesia', 'silesia-north']);
+    expect(SURFACE_LOCATION_KEYS).toEqual(SURFACES);
     expect(isSurfaceLocation(DELVE_LOCATION)).toBe(false);
   });
 });

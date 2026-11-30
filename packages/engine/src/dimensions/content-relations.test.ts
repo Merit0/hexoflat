@@ -80,6 +80,7 @@ describe('authored world relations', () => {
     expect(gateConnects('cave', 'camping', 'camping-entrance')).toBe(false);
     expect(returnPortalConnects('cave')).toBe(true);
     expect(returnPortalConnects('silesia-north')).toBe(true);
+    expect(returnPortalConnects('silesia-south')).toBe(true);
     expect(returnPortalConnects('camping')).toBe(false);
   });
 });

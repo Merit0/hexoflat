@@ -3,9 +3,10 @@ import { emptyProgressState } from '../aggregates/progress-state';
 import { AGGREGATES, upcastAggregate } from '../aggregates/registry';
 import { closeDelve, delveEntranceHex, delveEntranceId, openDelveLevels } from './delve-record';
 import { projectDelves } from './delve-projection';
-import { DESCEND, HERO, NORTH, SECRET, WEST, enter, mapOf, move } from './delve-test-setup';
+import { DESCEND, HERO, NORTH, SECRET, enter, mapOf, move } from './delve-test-setup';
 
-const SOUTH = delveEntranceId('silesia', { columnIndex: 10, rowIndex: 7 });
+const WEST = delveEntranceId('silesia-north', { columnIndex: 13, rowIndex: 11 });
+const SOUTH = delveEntranceId('silesia-south', { columnIndex: 11, rowIndex: 3 });
 
 describe('the public view of the delve entrances', () => {
   it('every drawn entrance is FREE with its recommended capacity before anything happens', () => {

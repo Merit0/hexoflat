@@ -50,3 +50,16 @@ it('REQ-DELVE-004 projects blocked entrances and allows an existing delve to be 
   expect(isDelveEntranceBlocked('silesia-north.8-6')).toBe(true);
   expect(isDelveEntranceBlocked('silesia-north.8-7')).toBe(false);
 });
+
+it('REQ-DELVE-004 opens an entrance once the draft removes its built block', () => {
+  const { run } = game();
+  const { coordinates } = entrance(run.world, NORTH);
+  const id = 'silesia.10-3';
+
+  expect(projectDelves(undefined, 1)[id]?.blocked).toBe(true);
+  expect(projectDelves(undefined, 1, undefined, {})[id]?.blocked).toBeUndefined();
+  expect(travelWorld({ ...run, delveAccess: {} }, { kind: 'gate', coordinates })).toMatchObject({
+    ok: true,
+    destination: { locationKey: 'cave' },
+  });
+});

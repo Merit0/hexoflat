@@ -10,6 +10,7 @@ import {
   type AggregateStates,
   type TAggregateKind,
 } from '@hexoflat/engine';
+import { readDevDelveAccess } from '../common/dev-delve-access';
 import type { Db } from '../db/db.module';
 import { aggregateSnapshots, heroAggregates } from '../db/schema';
 
@@ -172,12 +173,17 @@ export async function saveAggregate<K extends TAggregateKind>(
 export function projectAggregate<K extends TAggregateKind>(
   loaded: LoadedAggregate<K>,
 ): { revision: number; state: unknown } {
+  const kind = kindOf(loaded);
   const definition: {
     project(state: AggregateStates[K], server: AggregateServerState, now: number): unknown;
-  } = AGGREGATES[kindOf(loaded)];
+  } = AGGREGATES[kind];
+  const serverState =
+    kind === 'progress'
+      ? { ...loaded.serverState, delveAccess: readDevDelveAccess() }
+      : loaded.serverState;
   return {
     revision: loaded.revision,
-    state: definition.project(loaded.state, loaded.serverState, Date.now()),
+    state: definition.project(loaded.state, serverState, Date.now()),
   };
 }
 

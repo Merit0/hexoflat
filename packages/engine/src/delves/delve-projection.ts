@@ -1,4 +1,4 @@
-import { isDelveEntranceBlocked } from './delve-access';
+import { isDelveEntranceBlocked, type DelveAccessConfig } from './delve-access';
 import { DELVE_PROFILES } from '../content/delves';
 import { drawnDelveEntrances } from '../content/boards/delve-entrance-spots';
 import {
@@ -48,6 +48,7 @@ export function projectDelves(
   delves: DelvesState | undefined,
   dayId: number,
   heroMapId?: string,
+  delveAccess?: DelveAccessConfig,
 ): DelvesProjection {
   const held = heroMapId === undefined ? undefined : openDelveAt(delves, heroMapId)?.entranceId;
   return Object.fromEntries(
@@ -58,7 +59,7 @@ export function projectDelves(
       const record = delves?.records[entranceId];
       const view: DelveEntranceView = {
         status,
-        ...(isDelveEntranceBlocked(entranceId) ? { blocked: true } : {}),
+        ...(isDelveEntranceBlocked(entranceId, delveAccess) ? { blocked: true } : {}),
         ...(status === 'CLOSED' ? { closedUntilDay: record?.closedUntilDay } : {}),
         recommendedCapacity: profile.recommendedCapacity,
         ...(entranceId === held && record

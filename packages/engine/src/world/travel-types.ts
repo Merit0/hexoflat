@@ -1,4 +1,5 @@
 import type { ProgressState } from '../aggregates/progress-state';
+import type { DelveAccessConfig } from '../delves/delve-access';
 import type { DomainEvent } from '../commands/types';
 import type { InventoryState } from '../inventory/inventory-state';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -9,7 +10,9 @@ import type { WorldRun } from './world-commands';
 
 export type TravelVia = { kind: 'exit' } | { kind: 'gate'; coordinates: IHexCoordinates };
 
-export interface TravelRun extends WorldRun, WorldFinders {}
+export interface TravelRun extends WorldRun, WorldFinders {
+  delveAccess?: DelveAccessConfig;
+}
 
 export interface TravelArrival {
   ok: true;

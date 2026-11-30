@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { emptyProgressState } from '../aggregates/progress-state';
+import { drawnDelveEntrances } from '../content/boards/delve-entrance-spots';
 import { CAVE_MODEL } from '../content/boards/models/cave';
 import { DELVE_PROFILES } from '../content/delves';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
@@ -47,8 +48,14 @@ function entranceOf(world: ServerWorld, profileId: string): HexTileModel {
   return world.map.tiles.find((tile) => profileIdOn(tile) === profileId)!;
 }
 
+function surfaceOf(profileId: string): LocationKey {
+  return drawnDelveEntrances().find((spot) => spot.profileId === profileId)!
+    .locationKey as LocationKey;
+}
+
 function besideEntrance(profileId: string): { world: ServerWorld; gate: HexTileModel } {
-  const world = createServerWorld('silesia', 'silesia-1', SEED, HERO);
+  const location = surfaceOf(profileId);
+  const world = createServerWorld(location, `${location}-1`, SEED, HERO);
   const gate = entranceOf(world, profileId);
   gate.isRevealed = true;
   world.heroCoordinates = { ...getHexNeighbors(gate.coordinates)[0] };
@@ -94,9 +101,12 @@ describe('the tier of an entrance (REQ-DELVE-002)', () => {
 
 describe('the profile on the entrance object', () => {
   it('survives a save of the map', () => {
-    const saved = serializeWorld(createServerWorld('silesia', 'silesia-1', SEED, HERO));
-    const loaded = deserializeWorld(JSON.parse(JSON.stringify(saved)), NOW);
-    const ids = loaded.map.tiles.map(profileIdOn).filter((id) => id !== undefined);
+    const ids = DELVE_PROFILES.flatMap(({ id }) => {
+      const location = surfaceOf(id);
+      const saved = serializeWorld(createServerWorld(location, `${location}-1`, SEED, HERO));
+      const loaded = deserializeWorld(JSON.parse(JSON.stringify(saved)), NOW);
+      return loaded.map.tiles.map(profileIdOn).filter((found) => found === id);
+    });
     expect(ids.sort()).toEqual(DELVE_PROFILES.map(({ id }) => id).sort());
   });
 

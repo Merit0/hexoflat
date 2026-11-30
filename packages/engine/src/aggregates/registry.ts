@@ -14,6 +14,7 @@ import { emptyListings } from '../trade/listing-state';
 import { emptyProgressState, progressStateSchema, type ProgressState } from './progress-state';
 import { tradersForClient } from '../trade/trader-view';
 import { expireUniqueBuyback } from '../trade/unique-buyback';
+import type { DelveAccessConfig } from '../delves/delve-access';
 import { projectDelves } from '../delves/delve-projection';
 import { upcastDelves } from '../delves/upcast-delves';
 import { projectEffortChallenge } from '../effort/effort-projection';
@@ -21,6 +22,7 @@ import { projectQuestBoard } from '../quests/quest-board-projection';
 
 export interface AggregateServerState {
   rngSeed?: string;
+  delveAccess?: DelveAccessConfig;
 }
 
 function projectProgress(state: ProgressState, server: AggregateServerState, now: number) {
@@ -35,7 +37,7 @@ function projectProgress(state: ProgressState, server: AggregateServerState, now
   const effortChallenge = projectEffortChallenge(state);
   return {
     ...visible,
-    delveEntrances: projectDelves(state.delves, day.id, state.presence?.mapId),
+    delveEntrances: projectDelves(state.delves, day.id, state.presence?.mapId, server.delveAccess),
     quests,
     uniqueBuyback: expireUniqueBuyback(state.uniqueBuyback, day.id).held,
     traders: tradersForClient(state, server.rngSeed),

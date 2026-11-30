@@ -5,6 +5,7 @@ import { i18n } from '@/i18n';
 import { HEXOBJECT_KEYS as K } from '@hexoflat/engine/registry/hexobjects-registry';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { applyDelveProjection, delveProjection } from '@/services/delves/delve-projection';
 import { resetDelves } from '@/services/delves/reset-delves';
 import { requestDelveAccess } from '@/services/dev/delve-access-client';
 import SettingsOverlay from './settings-overlay.vue';
@@ -35,6 +36,7 @@ describe('settings overlay: dev actions', () => {
   });
   afterEach(() => {
     app.unmount();
+    applyDelveProjection({});
     host.remove();
     vi.unstubAllGlobals();
   });
@@ -75,6 +77,23 @@ describe('settings overlay: dev actions', () => {
     expect(requestDelveAccess).toHaveBeenLastCalledWith('silesia-north', {
       blocked: true,
     });
+  });
+
+  it('clears the unavailable marker right after the entrance is unblocked', async () => {
+    const id = 'silesia.10-3';
+    const entrance = { status: 'CLOSED', closedUntilDay: 4, recommendedCapacity: 110 } as const;
+    applyDelveProjection({ delveEntrances: { [id]: { ...entrance, blocked: true } } });
+    vi.mocked(requestDelveAccess).mockResolvedValue({ blocked: false, blockedEntrances: [id] });
+
+    const toggle = () =>
+      host.querySelector<HTMLInputElement>(
+        `[data-testid="settings-dev-block-delve-entrance-${id}-checkbox"]`,
+      )!;
+    await vi.waitFor(() => expect(toggle()?.checked).toBe(true));
+    vi.mocked(requestDelveAccess).mockResolvedValue({ blocked: false, blockedEntrances: [] });
+    toggle().click();
+
+    await vi.waitFor(() => expect(delveProjection.value[id]).toEqual(entrance));
   });
 
   it('has a button that says what it does', () => {

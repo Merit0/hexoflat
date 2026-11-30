@@ -40,11 +40,13 @@ type Progress = {
   delveEntrances: DelvesProjection;
 };
 
-const NORTH_GATE: Hex = { columnIndex: 10, rowIndex: 3 };
-const WEST_GATE: Hex = { columnIndex: 8, rowIndex: 6 };
-const SOUTH_GATE: Hex = { columnIndex: 10, rowIndex: 7 };
-const [NORTH, WEST, SOUTH] = [NORTH_GATE, WEST_GATE, SOUTH_GATE].map((hex) =>
-  delveEntranceId('silesia', hex),
+type Gate = { location: string; hex: Hex };
+
+const NORTH_GATE: Gate = { location: 'silesia', hex: { columnIndex: 10, rowIndex: 3 } };
+const WEST_GATE: Gate = { location: 'silesia-north', hex: { columnIndex: 13, rowIndex: 11 } };
+const SOUTH_GATE: Gate = { location: 'silesia-south', hex: { columnIndex: 11, rowIndex: 3 } };
+const [NORTH, WEST, SOUTH] = [NORTH_GATE, WEST_GATE, SOUTH_GATE].map(({ location, hex }) =>
+  delveEntranceId(location, hex),
 );
 const same = (a: Hex, b: Hex) => a.columnIndex === b.columnIndex && a.rowIndex === b.rowIndex;
 
@@ -118,21 +120,21 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
     );
   }
 
-  async function standBeside(player: Player, gate: Hex) {
-    await placeHeroIn(world, player.userId, player.heroId, 'silesia');
-    const silesia = (await heldWorld(player))!;
-    const tileAt = (hex: Hex) => silesia.map.tiles.find((tile) => same(tile.coordinates, hex));
-    silesia.heroCoordinates = getHexNeighbors(gate).find(
+  async function standBeside(player: Player, { location, hex: gate }: Gate) {
+    await placeHeroIn(world, player.userId, player.heroId, location);
+    const surface = (await heldWorld(player))!;
+    const tileAt = (hex: Hex) => surface.map.tiles.find((tile) => same(tile.coordinates, hex));
+    surface.heroCoordinates = getHexNeighbors(gate).find(
       (hex) => tileAt(hex)?.terrain === 'ground' && !tileAt(hex)?.hexobject,
     )!;
     tileAt(gate)!.isRevealed = true;
-    await saveWorld(player, silesia);
-    await placeHeroIn(world, player.userId, player.heroId, 'silesia');
+    await saveWorld(player, surface);
+    await placeHeroIn(world, player.userId, player.heroId, location);
   }
 
-  async function enterThrough(player: Player, gate: Hex) {
+  async function enterThrough(player: Player, gate: Gate) {
     await standBeside(player, gate);
-    return send(player, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates: gate } });
+    return send(player, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates: gate.hex } });
   }
 
   async function leave(player: Player) {
@@ -315,11 +317,11 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       for (const gate of [NORTH_GATE, WEST_GATE, SOUTH_GATE]) {
         const first = await enterThrough(player, gate);
         const left = await leave(player);
-        expect(left.travel?.locationKey).toBe('silesia');
+        expect(left.travel?.locationKey).toBe(gate.location);
         expect(left.events.map(({ type }) => type)).toContain('DELVE_FREED');
-        expect(hexDistance((await progressOf(player)).presence.coordinates, gate)).toBe(1);
+        expect(hexDistance((await progressOf(player)).presence.coordinates, gate.hex)).toBe(1);
         expect(await worldKeys(player)).not.toContain(`srv-world:${first.hero!.mapId}`);
-        const id = delveEntranceId('silesia', gate);
+        const id = delveEntranceId(gate.location, gate.hex);
         expect((await progressOf(player)).delveEntrances[id].status).toBe('FREE');
         const again = await enterThrough(player, gate);
         expect(again.hero!.mapId).not.toBe(first.hero!.mapId);
@@ -590,13 +592,13 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       await rewriteProgress(player, (state) => {
         state.knowledge.current = 0;
       });
-      for (const locationKey of ['cave', 'cave', 'silesia']) {
+      for (const locationKey of ['cave', 'cave', SOUTH_GATE.location]) {
         const up = await passThrough(player, HEXOBJECT_KEYS.CAVE_EXIT);
         expect(up.travel?.locationKey).toBe(locationKey);
       }
       const after = await progressOf(player);
       expect(after.knowledge.current).toBe(0);
-      expect(hexDistance(after.presence.coordinates, SOUTH_GATE)).toBe(1);
+      expect(hexDistance(after.presence.coordinates, SOUTH_GATE.hex)).toBe(1);
       expect((await indexOf(player)).delves).toEqual({});
       const keys = await worldKeys(player);
       for (const mapId of levels) expect(keys).not.toContain(`srv-world:${mapId}`);

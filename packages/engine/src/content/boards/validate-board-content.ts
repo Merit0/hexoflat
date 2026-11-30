@@ -4,12 +4,22 @@ import { prepareBoardRecipe } from '../../boards/pipeline/prepare-board-recipe';
 import { BOARD_ATLAS, BoardAtlasSchema } from './atlas';
 import { STATIC_DRAWINGS } from './index';
 import { BOARD_MODELS } from './models';
-import { CAMPING_RECIPE, SILESIA_NORTH_RECIPE, SILESIA_RECIPE } from './recipes';
+import {
+  CAMPING_RECIPE,
+  SILESIA_EAST_RECIPE,
+  SILESIA_NORTH_RECIPE,
+  SILESIA_RECIPE,
+  SILESIA_SOUTH_RECIPE,
+  SILESIA_WEST_RECIPE,
+} from './recipes';
 
 const RECIPES = [
   CAMPING_RECIPE,
   SILESIA_RECIPE,
   SILESIA_NORTH_RECIPE,
+  SILESIA_WEST_RECIPE,
+  SILESIA_EAST_RECIPE,
+  SILESIA_SOUTH_RECIPE,
   ...Object.values(BOARD_MODELS),
 ];
 

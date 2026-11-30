@@ -115,6 +115,7 @@ function passDelveGate(run: TravelRun, tile: HexTileModel, to: LocationKey): Del
   const progress = withLegacyBossVictory(run.progress, run);
   const ctx: DelveContext = {
     dayId: gameDayAt(progress.day, now).day.id,
+    delveAccess: run.delveAccess,
     entryPuzzleFailed: secretPathFailed(world.entryPuzzle),
     mapId: world.mapId,
     secret: world.worldSeed,

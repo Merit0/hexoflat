@@ -8,7 +8,14 @@ import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { mustBeReachable } from './board-reachability';
 import { isTerrainPassable } from './terrain';
 
-const BOARDS = ['camping', 'silesia', 'silesia-north'] as const;
+const BOARDS = [
+  'camping',
+  'silesia',
+  'silesia-north',
+  'silesia-west',
+  'silesia-east',
+  'silesia-south',
+] as const;
 
 function canBeCutAway(tile: HexTileModel): boolean {
   const key = tile.hexobject?.hexobjectKey;
