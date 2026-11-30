@@ -108,6 +108,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- Redrawn static boards: a stored map with an old `drawingHash` is rebuilt on load (REQ-BOARD-012)
 - Five Silesia boards: west, east, south added; south cave on its own board, retreat budget crosses one board
 - secret-path: first-level puzzle from the profile and in-place descent reveal, with entry quest removed
 - Dev settings author map-wide and individual delve entrance access

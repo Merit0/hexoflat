@@ -9,6 +9,7 @@ import {
 import { isSurfaceLocation } from '@hexoflat/engine/content/delves/index';
 import { openDelveAt, type DelvesState } from '@hexoflat/engine/delves/delve-record';
 import { ensureDelveEntryPuzzle } from '@hexoflat/engine/world/delve-entry-puzzle';
+import { rebuildOutdatedDrawing } from '@hexoflat/engine/world/refresh-static-drawing';
 import {
   expeditionSeed,
   readServerDocument,
@@ -24,6 +25,15 @@ export function isStaleWorldDocument(raw: string): boolean {
   return staleWorldOf(JSON.parse(raw)) !== null;
 }
 
+async function saveWorldDocument(tx: Tx, expeditionId: string, world: ServerWorld) {
+  await writeServerDocument(
+    tx,
+    expeditionId,
+    worldDocumentKey(world.mapId),
+    JSON.stringify(serializeWorld(world)),
+  );
+}
+
 export async function loadWorldDocument(
   tx: Tx,
   input: { expeditionId: string; heroId: string; mapId: string; now: number; delves?: DelvesState },
@@ -34,14 +44,15 @@ export async function loadWorldDocument(
   const stale = staleWorldOf(parsed);
   if (!stale) {
     const world = deserializeWorld(parsed, input.now);
+    const redrawn = rebuildOutdatedDrawing(world, input.heroId);
+    if (redrawn) {
+      logger.warn(`World ${world.mapId} (${world.locationKey}) rebuilt from a newer drawing`);
+      await saveWorldDocument(tx, input.expeditionId, redrawn);
+      return redrawn;
+    }
     const record = openDelveAt(input.delves, world.mapId);
     if (record && ensureDelveEntryPuzzle(world, record)) {
-      await writeServerDocument(
-        tx,
-        input.expeditionId,
-        worldDocumentKey(world.mapId),
-        JSON.stringify(serializeWorld(world)),
-      );
+      await saveWorldDocument(tx, input.expeditionId, world);
     }
     return world;
   }
@@ -58,11 +69,6 @@ export async function loadWorldDocument(
     await expeditionSeed(tx, input.expeditionId),
     input.heroId,
   );
-  await writeServerDocument(
-    tx,
-    input.expeditionId,
-    worldDocumentKey(fresh.mapId),
-    JSON.stringify(serializeWorld(fresh)),
-  );
+  await saveWorldDocument(tx, input.expeditionId, fresh);
   return fresh;
 }

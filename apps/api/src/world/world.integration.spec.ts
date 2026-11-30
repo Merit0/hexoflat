@@ -722,6 +722,45 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     });
   });
 
+  it('REQ-BOARD-012 sets a drawn board up again from a newer drawing, on the same map, and saves it', async () => {
+    type Served = {
+      mapId: string;
+      descriptor: { drawingHash?: string };
+      map: { tiles: { exit?: string; hexobject: { hexobjectKey: string } | null }[] };
+    };
+    const coinsOn = (served: Served) =>
+      served.map.tiles.filter((tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.COINS)
+        .length;
+    const exitsOn = (served: Served) => served.map.tiles.filter((tile) => tile.exit).length;
+    const { userId, heroId } = await kit.newPlayer();
+    await arrive(userId, heroId, 'silesia');
+    const { expeditionId, mapId } = await placeBesideHero(userId, heroId, HEXOBJECT_KEYS.COINS);
+    const docKey = `srv-world:${mapId}`;
+    const kept = (await world.ensure(userId, heroId, 'silesia')) as Served;
+    expect(kept.mapId).toBe(mapId);
+    expect(coinsOn(kept)).toBeGreaterThan(0);
+    const currentHash = kept.descriptor.drawingHash;
+
+    const saved = JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!) as {
+      descriptor: { drawingHash: string };
+      map: { tiles: { exit?: string }[] };
+    };
+    saved.descriptor.drawingHash = 'drawn-before';
+    for (const tile of saved.map.tiles) delete tile.exit;
+    await kit.db.transaction((tx) =>
+      writeServerDocument(tx, expeditionId, docKey, JSON.stringify(saved)),
+    );
+
+    const redrawn = (await world.ensure(userId, heroId, 'silesia')) as Served;
+    expect(redrawn.mapId).toBe(mapId);
+    expect(redrawn.descriptor.drawingHash).toBe(currentHash);
+    expect(exitsOn(redrawn)).toBe(4);
+    expect(coinsOn(redrawn)).toBe(0);
+    const stored = JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!) as Served;
+    expect(stored.descriptor.drawingHash).toBe(currentHash);
+    expect(exitsOn(stored)).toBe(4);
+  });
+
   it('adds the trader stall and Training Grounds to a camp saved before them, on the same map', async () => {
     const { userId, heroId } = await kit.newPlayer();
     const before = (await world.ensure(userId, heroId, 'camping')) as { mapId: string };
