@@ -108,6 +108,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- Board seams: touching boards share one edge line, crossing keeps the hex (REQ-BOARD-013)
 - Redrawn static boards: a stored map with an old `drawingHash` is rebuilt on load (REQ-BOARD-012)
 - Five Silesia boards: west, east, south added; south cave on its own board, retreat budget crosses one board
 - secret-path: first-level puzzle from the profile and in-place descent reveal, with entry quest removed

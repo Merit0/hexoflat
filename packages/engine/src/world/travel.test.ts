@@ -79,6 +79,19 @@ describe('a crossing of the board edge on the server', () => {
     expect(outcome.events.map((e) => e.type)).toContain('WORLD_TRAVELLED');
   });
 
+  it.each([7, 8, 9])(
+    'REQ-BOARD-013 from the east passage hex on row %i the hero goes on along the same row and rests behind it',
+    (rowIndex) => {
+      const startWorld = createServerWorld('silesia', 'silesia-1', SEED, HERO);
+      startWorld.heroCoordinates = { columnIndex: 17, rowIndex };
+      const outcome = travelWorld(runOf(startWorld), EXIT);
+      if (!outcome.ok) throw new Error(outcome.code);
+      expect(outcome.destination.locationKey).toBe('silesia-east');
+      expect(outcome.destination.heroCoordinates).toEqual({ columnIndex: 1, rowIndex });
+      expect(startWorld.heroCoordinates).toEqual({ columnIndex: 16, rowIndex });
+    },
+  );
+
   it('refuses when the hero does not stand on an exit', () => {
     const startWorld = createServerWorld('silesia', 'silesia-1', SEED, HERO);
     expect(travelWorld(runOf(startWorld), EXIT)).toMatchObject({ ok: false, code: 'NOT_ON_EXIT' });

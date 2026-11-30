@@ -63,7 +63,7 @@ describe('REQ-BOARD-012 a drawn board saved from an older drawing', () => {
       id: 'silesia',
       drawingHash: hashStaticDrawing(SILESIA_BOARD),
     });
-    expect(exitsOf(rebuilt)).toHaveLength(4);
+    expect(exitsOf(rebuilt)).toHaveLength(8);
     expect(exitsOf(rebuilt)).toEqual(exitsOf(fresh));
     expect(rebuilt.map.toJSON().tiles.map((tile) => tile.hexobject?.hexobjectKey)).toEqual(
       fresh.map.toJSON().tiles.map((tile) => tile.hexobject?.hexobjectKey),

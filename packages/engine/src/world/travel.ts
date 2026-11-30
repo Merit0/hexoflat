@@ -21,7 +21,8 @@ import {
 import { gateConnects } from '../dimensions/world-connections';
 import { LOCATION_DIMENSIONS } from '../registry/location-key';
 import { heroFogRadius } from '../map/hero-fog';
-import type { ExitSide } from '../boards/exits';
+import { OPPOSITE_SIDE, type ExitSide } from '../boards/exits';
+import { seamArrivalHex } from '../boards/board-seams';
 import { planBoardCrossing } from '../hero-movement/board-crossing';
 import { objectActionDestination, objectTransitionRefusal } from '../map/object-transition';
 import { EHexActionType } from '../enums/hex-action-type';
@@ -60,6 +61,7 @@ interface Route {
   ok: true;
   to: LocationKey;
   arrivalSide: ExitSide | null;
+  crossedAt: IHexCoordinates | null;
   resting: IHexCoordinates | null;
   entered: DelveEntry;
   left: string | null;
@@ -100,6 +102,7 @@ function crossEdge(run: TravelRun, position: IHexCoordinates): Route | TravelRef
     ok: true,
     to,
     arrivalSide,
+    crossedAt: { ...position },
     resting: restingSpot,
     entered: null,
     left: null,
@@ -185,6 +188,7 @@ function passGate(
     ok: true,
     to: reachedLocation(to, delve),
     arrivalSide: null,
+    crossedAt: null,
     resting: null,
     entered: delve?.entered ?? null,
     left: delve?.left ?? null,
@@ -203,9 +207,17 @@ function destinationOf(run: TravelRun, { to, entered }: Route): ServerWorld | nu
   return world;
 }
 
+function seamArrival(
+  destination: ServerWorld,
+  arrivalSide: ExitSide,
+  crossedAt: IHexCoordinates | null,
+): IHexCoordinates | null {
+  return crossedAt ? seamArrivalHex(destination.map, crossedAt, OPPOSITE_SIDE[arrivalSide]) : null;
+}
+
 function arrivalHex(
   run: TravelRun,
-  { to, arrivalSide, entered, left, progress }: Route,
+  { to, arrivalSide, crossedAt, entered, left, progress }: Route,
   destination: ServerWorld,
 ): IHexCoordinates {
   const random = () => deriveStream(destination.worldSeed, `arrive:${progress.steps}`);
@@ -217,7 +229,8 @@ function arrivalHex(
     beside ??
     resumed ??
     (arrivalSide
-      ? findArrivalHex(destination.map, arrivalSide, random())
+      ? (seamArrival(destination, arrivalSide, crossedAt) ??
+        findArrivalHex(destination.map, arrivalSide, random()))
       : findEntryHex(destination.map, to, random(), cameFrom));
   return { ...(found ?? destination.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 }) };
 }

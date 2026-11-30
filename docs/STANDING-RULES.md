@@ -55,7 +55,8 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - Board pipeline v3 accepts stable `streamId` values per stage and piece kind. The server records the original board hash and attempt results with the world. The authenticated dev diagnostics route sends reason codes and excludes seeds, coordinates and raw reasons.
 - Delve profiles choose all three recipes, squad placements and the optional chest guard. The simulator can take a drawn entrance and an explicit camp route for that surface.
 - **[`WORLD-MAP-BOARDS-PLAN.md`](./WORLD-MAP-BOARDS-PLAN.md):** Part 2 of the plan records how the current map/portal/persistence code works; read it before touching map code.
-- **Gate arrival:** normal WORLD gate travel selects a free hex beside the destination map's configured entry object; it never restores the hero's last exploration/quest-marker position. Board-edge crossings keep their arrival-side rule, and Return Scroll portals retain their own linked return coordinates.
+- **Gate arrival:** normal WORLD gate travel selects a free hex beside the destination map's configured entry object; it never restores the hero's last exploration/quest-marker position. Return Scroll portals retain their own linked return coordinates.
+- **Board seams (REQ-BOARD-013):** two touching boards draw their shared edge line identically; every open cell on it is a `>` exit with ground behind it on both boards. Stepping onto any passage hex lands on the hex straight past the same hex on the next board (`seamArrivalHex`), and the left board keeps the hero just behind his exit.
 - every branch on a board kind is a `switch` with `assertNever`
 
 ## Tokens, dimensions, equipment

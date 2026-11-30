@@ -4,6 +4,10 @@ import { OpenCampingMapFeature } from './open-camping-map.feature';
 import '@framework/test-api';
 
 const WILL_FOR_THE_WALK = 40;
+const EAST_PASSAGE_TOP = { columnIndex: 17, rowIndex: 7 };
+const EAST_ARRIVAL = { columnIndex: 1, rowIndex: 7 };
+const EAST_BOARD_WEST_PASSAGE_TOP = { columnIndex: 0, rowIndex: 7 };
+const CENTRE_RETURN = { columnIndex: 16, rowIndex: 7 };
 
 export class BoardExitFeature extends BaseFeature {
   private readonly map = new CampingMapPage();
@@ -44,6 +48,26 @@ export class BoardExitFeature extends BaseFeature {
       await this.map.hexBoard.waitForReady();
       await this.map.hexBoard.verifyHeroBesideExit('N');
     });
+  }
+
+  async verifyWidePassageKeepsTheRow(): Promise<void> {
+    await this.step(
+      'The top hex of the three-hex east passage leads across and back along the same row',
+      async () => {
+        await this.enterSilesia();
+
+        await this.map.hexBoard.walkTo(CENTRE_RETURN);
+        await this.map.hexBoard.walkTo(EAST_PASSAGE_TOP);
+        await this.map.verifyUrlMatches(/\/world\/silesia-east/);
+        await this.map.hexBoard.waitForReady();
+        await this.map.hexBoard.verifyHeroSettledAt(EAST_ARRIVAL);
+
+        await this.map.hexBoard.walkTo(EAST_BOARD_WEST_PASSAGE_TOP);
+        await this.map.verifyUrlMatches(/\/world\/silesia(?!-)/);
+        await this.map.hexBoard.waitForReady();
+        await this.map.hexBoard.verifyHeroSettledAt(CENTRE_RETURN);
+      },
+    );
   }
 
   async verifyNeighbourPlaceSurvivesReload(): Promise<void> {

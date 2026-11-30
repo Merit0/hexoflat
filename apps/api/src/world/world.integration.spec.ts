@@ -740,6 +740,8 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(kept.mapId).toBe(mapId);
     expect(coinsOn(kept)).toBeGreaterThan(0);
     const currentHash = kept.descriptor.drawingHash;
+    const drawnExits = exitsOn(kept);
+    expect(drawnExits).toBeGreaterThan(0);
 
     const saved = JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!) as {
       descriptor: { drawingHash: string };
@@ -754,11 +756,11 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const redrawn = (await world.ensure(userId, heroId, 'silesia')) as Served;
     expect(redrawn.mapId).toBe(mapId);
     expect(redrawn.descriptor.drawingHash).toBe(currentHash);
-    expect(exitsOn(redrawn)).toBe(4);
+    expect(exitsOn(redrawn)).toBe(drawnExits);
     expect(coinsOn(redrawn)).toBe(0);
     const stored = JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!) as Served;
     expect(stored.descriptor.drawingHash).toBe(currentHash);
-    expect(exitsOn(stored)).toBe(4);
+    expect(exitsOn(stored)).toBe(drawnExits);
   });
 
   it('adds the trader stall and Training Grounds to a camp saved before them, on the same map', async () => {

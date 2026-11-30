@@ -26,9 +26,9 @@ export const SILESIA_NORTH_BOARD = {
     '^ K . . . . . . . . . . . . . K K ^', // r10
     ' ^ K . . . . . . . . . . R V R K K ^', // r11
     '^ K K . . . . . . . . . . . K K K ^', // r12
-    ' ^ K K K . . . . . . . . . K K K K ^', // r13
-    '^ K K K K . . . . . . . K K K K K ^', // r14
-    ' ^ K K K K K . . . . . K K K K K K ^', // r15
-    '^ ^ ^ ^ ^ ^ ^ ^ > ^ ^ ^ ^ ^ ^ ^ ^ ^', // r16
+    ' ^ = = K K . . . . . . . . K K K K ^', // r13
+    '^ = = K K K . . . K K K K K K K K ^', // r14
+    ' ^ = = = K K K . . K K K K K K K K ^', // r15
+    '^ = = = ^ ^ ^ ^ > ^ ^ ^ ^ ^ ^ ^ ^ ^', // r16
   ],
 } satisfies StaticBoardDrawing;

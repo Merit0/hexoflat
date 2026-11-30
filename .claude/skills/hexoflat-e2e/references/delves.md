@@ -2,7 +2,7 @@
 
 ## Delve specs (D2b, 2026-11-25)
 
-`DelveFeature` / `e2e/slow/board/delve.spec.ts`; the card shows `recommendedCapacity` (110 at (10,3)) through `hexInfoTooltip.verifyNote`. An entry never asks about low Will: `triggerAction()` enters at once. Hooks: `getDelveEntrances()` (public states by entrance id) and `getHeldMapId()` (the server level id, to compare two caves). `prepareKnowledgeWorld(n, 'cave')` opens a real delve at the north entrance; with `silesia` it leaves an open delve OPEN.
+`DelveFeature` / `e2e/slow/board/delve.spec.ts`; seams: `BoardExitFeature.verifyWidePassageKeepsTheRow` (`e2e/slow/board/board-seam.spec.ts`; walk to the hex behind a passage first, a route over another passage hex crosses early); the card shows `recommendedCapacity` (110 at (10,3)) through `hexInfoTooltip.verifyNote`. An entry never asks about low Will: `triggerAction()` enters at once. Hooks: `getDelveEntrances()` (public states by entrance id) and `getHeldMapId()` (the server level id, to compare two caves). `prepareKnowledgeWorld(n, 'cave')` opens a real delve at the north entrance; with `silesia` it leaves an open delve OPEN.
 
 D3b covers descent, reload on level 2 with the same map and hex, free ascent to level 1, and exit to `FREE`. `ActiveBoardComponent` checks `delve-level` and `HexInfoTooltipComponent` checks `hex-info-action-cost`. `HexBoardComponent.walkAdjacentTo` picks the shortest route from the app's `getWalkRoute` hook around the cave's walls and walks the route with real board clicks.
 

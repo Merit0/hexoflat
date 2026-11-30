@@ -225,15 +225,15 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
       {
         "battle": false,
         "cache": {
-          "revealed": 181,
+          "revealed": 178,
           "sameHero": true,
           "sameMap": true,
         },
         "descriptor": "STATIC",
-        "dirtyTick": 145,
+        "dirtyTick": 146,
         "failed": false,
         "hero": {
-          "columnIndex": 7,
+          "columnIndex": 8,
           "rowIndex": 15,
         },
         "locationKey": "silesia-north",
@@ -243,7 +243,7 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
           "locationKey": "silesia-north",
           "mapIsCurrent": true,
         },
-        "revealed": 181,
+        "revealed": 178,
         "seededFromServer": true,
         "tiles": 306,
       }

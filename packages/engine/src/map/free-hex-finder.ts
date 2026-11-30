@@ -20,6 +20,14 @@ import { pickRandom, type RandomNumberGenerator } from '../utils/random';
  * "Free" means: the tile exists and nothing solid occupies it.
  */
 
+export function isStandableTile(tile: HexTileModel): boolean {
+  return (
+    !tile.movementBlocked &&
+    tile.hexobject?.collision !== EHexCollision.SOLID &&
+    isTerrainPassable(tile.terrain)
+  );
+}
+
 /**
  * A walkable hex next to `coordinates`, or null when it is walled in.
  *
@@ -37,9 +45,7 @@ export function findFreeHexNear(
 
   const free = getHexNeighbors(coordinates)
     .map((coord) => byKey.get(coordinateKey(coord)))
-    .filter((tile): tile is HexTileModel => !!tile)
-    .filter((tile) => !tile.movementBlocked && tile.hexobject?.collision !== EHexCollision.SOLID)
-    .filter((tile) => isTerrainPassable(tile.terrain));
+    .filter((tile): tile is HexTileModel => !!tile && isStandableTile(tile));
 
   const chosen = random ? pickRandom(free, random) : (free[0] ?? null);
   return chosen ? { ...chosen.coordinates } : null;
