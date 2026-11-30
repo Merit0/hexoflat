@@ -13,6 +13,7 @@ const MAP = 'map-a';
 const hex = { columnIndex: 2, rowIndex: 3 };
 
 const payloads: Record<(typeof MAP_BOUND_WORLD_COMMANDS)[number], Record<string, unknown>> = {
+  DEV_RESET_DELVES: {},
   WORLD_STEP: { target: hex },
   REQUEST_EFFORT_STEP: { target: hex },
   ANSWER_EFFORT_STEP: { challengeId: 'effort:hero-1:1', answer: 12 },

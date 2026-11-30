@@ -7,9 +7,10 @@ import type HexMapModel from '../map/models/hex-map-model';
 import { matchingNexts } from '../quests/sequences/alternatives';
 import { pickDecoys } from '../quests/sequences/decoys';
 import { generateSequence } from '../quests/sequences/generate';
-import { SequenceRuleSchema } from '../quests/sequences/rules';
+import { continueFrom, SequenceRuleSchema, termsFitLimits } from '../quests/sequences/rules';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
+import { pickRandom } from '../utils/random';
 import { deriveStream } from '../utils/random-seeded';
 
 const hex = z.object({ columnIndex: z.number().int(), rowIndex: z.number().int() });
@@ -25,13 +26,38 @@ export const entryPuzzleStateSchema = z.discriminatedUnion('kind', [
     rule: SequenceRuleSchema,
     hintSteps: z.number().int().positive(),
     solved: z.number().int().nonnegative(),
+    lostTrail: z.array(z.object({ hex, number: z.number().int() })).optional(),
   }),
 ]);
 
 export type EntryPuzzleState = z.infer<typeof entryPuzzleStateSchema>;
 
-export function secretPathFrontier(puzzle: EntryPuzzleState): IHexCoordinates {
-  return puzzle.trail[puzzle.solved - 1] ?? puzzle.origin;
+export function secretPathFailed(puzzle: EntryPuzzleState | undefined): boolean {
+  return (puzzle?.lostTrail?.length ?? 0) > 0;
+}
+
+export function secretPathFinished(puzzle: EntryPuzzleState): boolean {
+  return secretPathSteps(puzzle) === puzzle.trail.length;
+}
+
+function secretPathSteps(puzzle: EntryPuzzleState): number {
+  return puzzle.solved + (puzzle.lostTrail?.length ?? 0);
+}
+
+function secretPathFrontier(puzzle: EntryPuzzleState): IHexCoordinates {
+  return puzzle.lostTrail?.at(-1)?.hex ?? puzzle.trail[puzzle.solved - 1] ?? puzzle.origin;
+}
+
+function secretPathFloor(map: HexMapModel) {
+  return {
+    tiles: map.tiles.map((tile) => ({
+      coordinates: tile.coordinates,
+      isRevealed: true,
+      movementBlocked: tile.movementBlocked,
+      hexobject: tile.hexobject,
+      terrain: tile.terrain,
+    })),
+  };
 }
 
 export function createSecretPath(
@@ -44,15 +70,7 @@ export function createSecretPath(
     ({ hiddenObject }) => hiddenObject?.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT,
   )?.coordinates;
   if (!descent) return null;
-  const floor = {
-    tiles: map.tiles.map((tile) => ({
-      coordinates: tile.coordinates,
-      isRevealed: true,
-      movementBlocked: tile.movementBlocked,
-      hexobject: tile.hexobject,
-      terrain: tile.terrain,
-    })),
-  };
+  const floor = secretPathFloor(map);
   const targets = getHexNeighbors(descent);
   const minSteps = Math.max(6, settings.hintSteps + 2);
   const direct = targets.flatMap((target) => {
@@ -94,45 +112,102 @@ function detourTrails(
   });
 }
 
-export function showSecretPathNumbers(map: HexMapModel, puzzle: EntryPuzzleState, seed: string) {
-  for (const tile of map.tiles) tile.secretPathNumber = undefined;
-  if (puzzle.solved === puzzle.trail.length) return;
-  const index = buildTileIndex(map);
-  const used = new Set(puzzle.trail.slice(0, puzzle.solved).map(coordinateKey));
-  used.add(coordinateKey(puzzle.origin));
-  const correctKey = coordinateKey(puzzle.trail[puzzle.solved]);
-  const seen = puzzle.terms.slice(0, puzzle.solved);
-  const next = puzzle.terms[puzzle.solved];
-  const candidates = getTraversableNeighbors(index, secretPathFrontier(puzzle)).filter(
-    ({ coordinates }) => !used.has(coordinateKey(coordinates)),
-  );
-  const decoyCount = candidates.length - 1;
+export function advanceSecretPath(
+  map: HexMapModel,
+  puzzle: EntryPuzzleState,
+  from: IHexCoordinates,
+  target: IHexCoordinates,
+): EntryPuzzleState {
+  if (
+    secretPathFinished(puzzle) ||
+    coordinateKey(from) !== coordinateKey(secretPathFrontier(puzzle))
+  )
+    return puzzle;
+  const targetKey = coordinateKey(target);
+  if (!secretPathFailed(puzzle) && coordinateKey(puzzle.trail[puzzle.solved]) === targetKey)
+    return { ...puzzle, solved: puzzle.solved + 1 };
+  if (puzzle.solved < puzzle.hintSteps) return puzzle;
+  const choice = map.tiles.find(
+    ({ coordinates }) => coordinateKey(coordinates) === targetKey,
+  )?.secretPathNumber;
+  if (!choice || choice.hint) return puzzle;
+  return {
+    ...puzzle,
+    lostTrail: [...(puzzle.lostTrail ?? []), { hex: target, number: choice.value }],
+  };
+}
+
+export function secretPathRetreat(
+  map: HexMapModel,
+  puzzle: EntryPuzzleState,
+  from: IHexCoordinates,
+): Set<string> {
+  const route =
+    findShortestPath(map, from, puzzle.origin) ??
+    findShortestPath(secretPathFloor(map), from, puzzle.origin);
+  return new Set((route ?? [from]).map(coordinateKey));
+}
+
+function choiceNumbers(puzzle: EntryPuzzleState, count: number, seed: string): number[] {
+  const step = secretPathSteps(puzzle);
+  const loss = puzzle.lostTrail ?? [];
+  const seen = [...puzzle.terms.slice(0, puzzle.solved), ...loss.map(({ number }) => number)];
+  const last = loss.at(-1);
+  const continuation = last
+    ? continueFrom(puzzle.rule, step, last.number, puzzle.trail.length)
+    : [];
+  const terms =
+    last && termsFitLimits(continuation, MAX_DIGITS) ? continuation : puzzle.terms.slice(step);
+  const [next, after] = terms;
   const decoys = pickDecoys(
     {
       rule: puzzle.rule,
-      step: puzzle.solved + 1,
+      step: step + 1,
       seen,
       next,
-      after: puzzle.terms[puzzle.solved + 1] ?? null,
+      after: after ?? null,
       length: puzzle.trail.length,
       maxDigits: MAX_DIGITS,
     },
-    decoyCount,
-    deriveStream(seed, `secret-path-decoys:${puzzle.solved}`),
+    count - 1,
+    deriveStream(seed, `secret-path-decoys:${step}`),
   );
   const taken = new Set([next, ...matchingNexts(seen), ...decoys]);
-  for (let number = 1; decoys.length < decoyCount; number += 1) {
+  for (let number = 1; decoys.length < count - 1; number += 1) {
     if (!taken.has(number)) decoys.push(number);
   }
-  for (const tile of map.tiles) {
-    const key = coordinateKey(tile.coordinates);
-    const previous = puzzle.trail.findIndex((at) => coordinateKey(at) === key);
-    if (previous >= 0 && previous < puzzle.solved) {
-      tile.secretPathNumber = { value: puzzle.terms[previous], hint: true };
-    } else if (key === correctKey) {
-      tile.secretPathNumber = { value: next, hint: puzzle.solved < puzzle.hintSteps };
-    } else if (candidates.includes(tile)) {
-      tile.secretPathNumber = { value: decoys.shift()!, hint: false };
-    }
+  return [next, ...decoys];
+}
+
+export function showSecretPathNumbers(map: HexMapModel, puzzle: EntryPuzzleState, seed: string) {
+  for (const tile of map.tiles) tile.secretPathNumber = undefined;
+  if (secretPathFinished(puzzle)) return;
+  const byKey = new Map(map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
+  const past = [puzzle.origin, ...puzzle.trail.slice(0, puzzle.solved)];
+  for (const [index, at] of past.slice(1).entries()) {
+    byKey.get(coordinateKey(at))!.secretPathNumber = { value: puzzle.terms[index], hint: true };
   }
+  const path = puzzle.lostTrail ?? [];
+  const last = path.at(-1);
+  const pastKeys = new Set([...past, ...path.map(({ hex }) => hex)].map(coordinateKey));
+  const reachable = getTraversableNeighbors(buildTileIndex(map), secretPathFrontier(puzzle));
+  const unvisited = reachable.filter(
+    ({ coordinates }) => !pastKeys.has(coordinateKey(coordinates)),
+  );
+  const choices = unvisited.length || !last ? unvisited : reachable;
+  const anchor = last
+    ? pickRandom(choices, deriveStream(seed, `lost-choice:${secretPathSteps(puzzle)}`))?.coordinates
+    : puzzle.trail[puzzle.solved];
+  const correctKey = anchor ? coordinateKey(anchor) : null;
+  const [next, ...decoys] = choiceNumbers(puzzle, choices.length, seed);
+  for (const { coordinates } of choices) {
+    const key = coordinateKey(coordinates);
+    const tile = byKey.get(key)!;
+    tile.secretPathNumber =
+      key === correctKey
+        ? { value: next, hint: !last && puzzle.solved < puzzle.hintSteps }
+        : { value: decoys.shift()!, hint: false };
+  }
+  if (last)
+    byKey.get(coordinateKey(last.hex))!.secretPathNumber = { value: last.number, hint: false };
 }

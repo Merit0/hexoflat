@@ -57,12 +57,12 @@ export class HexObjectFactory {
         obj.tool.durabilityMax = overrides.durabilityMax;
     }
 
-    if (
-      obj.groupType === EHexobjectGroup.CREATURE &&
-      obj.creature.squad &&
-      typeof overrides.guards === 'string'
-    )
-      obj.creature.guards = overrides.guards;
+    if (obj.groupType === EHexobjectGroup.CREATURE && obj.creature.squad) {
+      if (typeof overrides.guards === 'string') obj.creature.guards = overrides.guards;
+      const { visionRange } = overrides;
+      if (typeof visionRange === 'number' && Number.isInteger(visionRange) && visionRange >= 0)
+        obj.creature.visionRange = visionRange;
+    }
     if (
       obj.groupType === EHexobjectGroup.CONSTRUCTION &&
       obj.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT &&

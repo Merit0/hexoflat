@@ -71,6 +71,17 @@
       <button
         v-if="isDev"
         class="dev-btn"
+        data-testid="settings-dev-reset-delves-button"
+        type="button"
+        :disabled="resettingDelves"
+        @click="confirmDelveReset"
+      >
+        {{ t('settings.devResetDelves') }}
+      </button>
+
+      <button
+        v-if="isDev"
+        class="dev-btn"
         data-testid="settings-dev-add-shield-button"
         type="button"
         @click="heroStore.devAddShield()"
@@ -92,6 +103,7 @@
 </template>
 
 <script setup lang="ts">
+import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useOverlayStore } from '@/stores/overlay-store';
 import { useUiSettingsStore } from '@/stores/ui-settings-store';
@@ -99,6 +111,7 @@ import { useHeroStore } from '@/stores/hero-store';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
+import { resetDelves } from '@/services/delves/reset-delves';
 import { SUPPORTED_LOCALES, type TLocale } from '@/i18n/locale';
 
 const LOCALE_LABELS: Record<TLocale, string> = {
@@ -115,10 +128,28 @@ const heroToolStore = useHeroToolStore();
 const isDev = import.meta.env.DEV;
 const DEV_WILL_GRANT = 50;
 const DEV_COINS_GRANT = 500;
+const resettingDelves = ref(false);
 
 function addCoins() {
   const result = useHeroInventoryStore().putToInventory(HEXOBJECT_KEYS.COINS, DEV_COINS_GRANT);
   if (!result.ok && result.message) heroToolStore.setActionMessage(result.message);
+}
+
+async function confirmDelveReset() {
+  if (resettingDelves.value || !window.confirm(t('settings.devResetDelvesConfirm'))) return;
+  resettingDelves.value = true;
+  let ok = false;
+  try {
+    ok = await resetDelves();
+  } catch {
+    ok = false;
+  } finally {
+    resettingDelves.value = false;
+    close();
+    heroToolStore.setActionMessage(
+      ok ? t('settings.devResetDelvesDone') : t('settings.devResetDelvesFailed'),
+    );
+  }
 }
 
 function close() {

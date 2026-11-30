@@ -57,6 +57,7 @@ import { projectBattleForViewer } from '@hexoflat/engine/battle/projection';
 import { BATTLE_RULES, type BattleRules } from '@hexoflat/engine/battle/battle-content';
 import { applyBattleFixture, battleFixtureSchema } from '@hexoflat/engine/battle/battle-fixtures';
 import { applyWorldFixture, worldFixtureSchema } from '@hexoflat/engine/world/world-fixtures';
+import { resetDelvesWorld } from '@hexoflat/engine/world/reset-delves-world';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import { e2eFixturesEnabled } from '../common/e2e-fixtures';
 import { DB, type Db } from '../db/db.module';
@@ -303,6 +304,8 @@ export class WorldService {
     if (!envelope.success) throw new PlayerCommandError('INVALID_ENVELOPE');
     const { commandId, heroId, expectedRevision, command: sent } = envelope.data;
     if (!isWorldCommandType(sent.type)) throw new PlayerCommandError('UNKNOWN_COMMAND');
+    if (sent.type === 'DEV_RESET_DELVES' && !e2eFixturesEnabled())
+      throw new PlayerCommandError('FORBIDDEN');
     const hero = await this.heroes.findOwned(heroId, userId);
     if (!hero) throw new PlayerCommandError('FORBIDDEN');
     const parsed = WORLD_COMMAND_SCHEMAS[sent.type].safeParse(sent);
@@ -475,6 +478,7 @@ export class WorldService {
           : undefined,
     };
     const needsFinders =
+      command.type === 'DEV_RESET_DELVES' ||
       command.type === 'WORLD_TRAVEL' ||
       command.type === 'WORLD_PORTAL_ENTER' ||
       command.type === 'WORLD_PORTAL_FLEE' ||
@@ -484,20 +488,24 @@ export class WorldService {
       ? await worldFinders(tx, { expeditionId, heroId, index, now }, world)
       : NO_FINDERS;
     if (
+      command.type === 'DEV_RESET_DELVES' ||
       command.type === 'WORLD_TRAVEL' ||
       command.type === 'WORLD_PORTAL_ENTER' ||
       command.type === 'WORLD_PORTAL_FLEE'
     ) {
       const travelRun: TravelRun & PortalRun = { ...run, ...finders };
-      const travelled = trackWorldProgress(
-        progress.state,
-        command.type === 'WORLD_TRAVEL'
-          ? travelWorld(travelRun, command.payload.via)
-          : command.type === 'WORLD_PORTAL_FLEE'
-            ? fleePortalWorld(travelRun, command.payload)
-            : enterPortalWorld(travelRun),
-        now,
-      );
+      const travelled =
+        command.type === 'DEV_RESET_DELVES'
+          ? resetDelvesWorld(travelRun)
+          : trackWorldProgress(
+              progress.state,
+              command.type === 'WORLD_TRAVEL'
+                ? travelWorld(travelRun, command.payload.via)
+                : command.type === 'WORLD_PORTAL_FLEE'
+                  ? fleePortalWorld(travelRun, command.payload)
+                  : enterPortalWorld(travelRun),
+              now,
+            );
       if (!travelled.ok) {
         await journal('rejected', travelled.events, travelled.code, null);
         return respond('rejected', travelled.code, travelled.events, [], world, travelled.effects);

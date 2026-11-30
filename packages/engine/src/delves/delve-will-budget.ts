@@ -8,7 +8,7 @@ import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { placedSquads, type SquadObject } from '../squads/squad-state';
-import { squadSees, squadVisionRange } from '../squads/squad-vision';
+import { squadSees, squadWatchRadius } from '../squads/squad-vision';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 
 const { CAVE_EXIT, CHEST, DELVE_DESCENT } = HEXOBJECT_KEYS;
@@ -43,7 +43,7 @@ export function budgetBoard(map: HexMapModel): BudgetBoard {
   const groups = placedSquads(map).map(({ tile, squad }) => ({
     at: tile.coordinates,
     squad,
-    range: squadVisionRange(squad.creature.squad.members),
+    range: squadWatchRadius(squad.creature.squad, squad.creature.visionRange),
   }));
   const adjacent = new Map<HexTileModel, HexTileModel[]>();
   const watches = new Map<HexTileModel, SquadObject[]>();

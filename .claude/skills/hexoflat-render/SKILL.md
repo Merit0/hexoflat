@@ -19,7 +19,7 @@ texture-cache.ts     texture reuse; preloadTextures(paths) awaits loads
 token-utils.ts       token drawing helpers
 tile-dirty-tracker.ts  which tiles changed since the last flush
 layers/
-  tiles-layer.ts          the board itself (hover/move callbacks get a `TilePointer`: cursor x/y plus an `anchor` {centerX, top, bottom} of the hex in screen px, camera included; the hex hover card positions itself from it). The tile sync also draws server-projected secret-path numbers on revealed tiles.
+  tiles-layer.ts          the board itself (hover/move callbacks get a `TilePointer`: cursor x/y plus an `anchor` {centerX, top, bottom} of the hex in screen px, camera included; the hex hover card positions itself from it). The tile sync draws secret-path clues and confirmed numbers in green, and unconfirmed choices in white.
   hero-layer.ts
   move-preview-layer.ts
   squad-watch-layer.ts     watch highlight on the surface, soft tint for revealed squad zones in delves

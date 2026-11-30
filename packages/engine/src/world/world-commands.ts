@@ -6,7 +6,6 @@ import type { DomainEvent } from '../commands/types';
 import type { HeroState } from '../hero-movement/hero-state';
 import { isEnterableTile } from '../hero-movement/move-planner';
 import type { InventoryState } from '../inventory/inventory-state';
-import { DELVE_LOCATION } from '../content/delves';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { carriedDelveKey, consumeDelveKey } from '../delves/delve-keys';
 import { applyEffectsCommand } from '../effects/apply-effects';
@@ -186,9 +185,7 @@ export function arriveAt(
 }
 
 export function worldBattleOpen(world: ServerWorld): boolean {
-  return (
-    !!world.battle || (world.locationKey === DELVE_LOCATION && world.engagement?.ambush === true)
-  );
+  return !!world.battle || world.engagement?.ambush === true;
 }
 
 export function stepWorld(run: WorldRun, target: IHexCoordinates): WorldOutcome {

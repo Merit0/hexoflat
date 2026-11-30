@@ -7,7 +7,7 @@ import { getScoutMoveStepsForSteps } from '@hexoflat/engine/hero-movement/scout-
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { EHexCollision, EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { watchingSquad } from '@hexoflat/engine/squads/squad-state';
+import { squadsSeeing } from '@hexoflat/engine/squads/squad-state';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { needsEffortStep } from '@/composables/use-effort-step';
 import { useWorldMapStore } from '@/stores/world-map-store';
@@ -87,7 +87,7 @@ export function useMovePreview(deps: UseMovePreviewDeps) {
     const effort = !affordable && !targetTile.hexobject && needsEffortStep(hoveredTileCoord);
     const reachable = affordable || effort;
     const map = worldStore.map as HexMapModel;
-    const seen = reachable && route.some((step) => !!watchingSquad(map, step));
+    const seen = reachable && route.some((step) => squadsSeeing(map, step, true).length > 0);
 
     return {
       path,

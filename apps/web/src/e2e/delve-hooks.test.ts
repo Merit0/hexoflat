@@ -24,7 +24,7 @@ describe('the delve step test hook', () => {
     safe.movementBlocked = blocked;
     const watcher = floor(3, 9);
     watcher.isRevealed = false;
-    watcher.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.SKELETON_PACK, watcher.coordinates);
+    watcher.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.ARCHER_WATCH, watcher.coordinates);
 
     const world = useWorldMapStore();
     world.currentLocationKey = 'cave';

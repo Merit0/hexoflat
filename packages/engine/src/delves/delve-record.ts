@@ -14,7 +14,7 @@ import {
   type BuiltDelveLevel,
 } from './delve-levels';
 
-export const DELVE_CLOSE_REASONS = ['DEATH', 'BOSS', 'FLEE'] as const;
+export const DELVE_CLOSE_REASONS = ['DEATH', 'BOSS', 'FLEE', 'PUZZLE_LOST'] as const;
 export type DelveCloseReason = (typeof DELVE_CLOSE_REASONS)[number];
 
 export type DelveStatus = 'FREE' | 'OPEN' | 'CLOSED';
@@ -261,11 +261,12 @@ export function freeDelve(
 export function leaveDelve(
   delves: DelvesState,
   record: DelveRecord,
-  input: { heroId: string; dayId: number },
+  input: { heroId: string; dayId: number; entryPuzzleFailed?: boolean },
 ): DelveChange {
-  return record.bossDefeated
-    ? closeDelve(delves, record, { ...input, reason: 'BOSS' })
-    : freeDelve(delves, record, { heroId: input.heroId, reason: 'LEFT' });
+  if (record.bossDefeated) return closeDelve(delves, record, { ...input, reason: 'BOSS' });
+  if (input.entryPuzzleFailed)
+    return closeDelve(delves, record, { ...input, reason: 'PUZZLE_LOST' });
+  return freeDelve(delves, record, { heroId: input.heroId, reason: 'LEFT' });
 }
 
 export function freeDueDelves(

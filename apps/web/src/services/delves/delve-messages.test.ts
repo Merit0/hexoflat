@@ -47,6 +47,7 @@ describe('the messages of a delve', () => {
   it.each([
     ['DEATH', 'warn', 'the hero fell'],
     ['FLEE', 'warn', 'the hero fled'],
+    ['PUZZLE_LOST', 'warn', 'the secret path was lost'],
     ['BOSS', 'success', 'the boss is defeated'],
   ] as const)(
     'a delve closed by %s is announced once on the shared banner',

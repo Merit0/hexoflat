@@ -1,11 +1,14 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, nextTick, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
 import { HEXOBJECT_KEYS as K } from '@hexoflat/engine/registry/hexobjects-registry';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { resetDelves } from '@/services/delves/reset-delves';
 import SettingsOverlay from './settings-overlay.vue';
+
+vi.mock('@/services/delves/reset-delves', () => ({ resetDelves: vi.fn() }));
 
 let app: App;
 let host: HTMLElement;
@@ -13,7 +16,7 @@ let host: HTMLElement;
 const button = () =>
   host.querySelector<HTMLButtonElement>('[data-testid="settings-dev-add-coins-button"]')!;
 
-describe('settings overlay: dev coins', () => {
+describe('settings overlay: dev actions', () => {
   beforeEach(async () => {
     const pinia = createPinia();
     setActivePinia(pinia);
@@ -29,6 +32,24 @@ describe('settings overlay: dev coins', () => {
   afterEach(() => {
     app.unmount();
     host.remove();
+    vi.unstubAllGlobals();
+  });
+
+  it('resets the delves only after confirmation', async () => {
+    const confirm = vi.fn().mockReturnValue(false);
+    vi.stubGlobal('confirm', confirm);
+    vi.mocked(resetDelves).mockResolvedValue(true);
+    const reset = host.querySelector<HTMLButtonElement>(
+      '[data-testid="settings-dev-reset-delves-button"]',
+    )!;
+    reset.click();
+    expect(resetDelves).not.toHaveBeenCalled();
+
+    confirm.mockReturnValue(true);
+    reset.click();
+    await nextTick();
+    expect(resetDelves).toHaveBeenCalledOnce();
+    expect(useHeroToolStore().actionMessage).toBeTruthy();
   });
 
   it('has a button that says what it does', () => {

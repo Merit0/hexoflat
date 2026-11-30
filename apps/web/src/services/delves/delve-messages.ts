@@ -1,6 +1,6 @@
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import type { DelveEntranceView } from '@hexoflat/engine/delves/delve-projection';
-import type { DelveCloseReason } from '@hexoflat/engine/delves/delve-record';
+import { DELVE_CLOSE_REASONS, type DelveCloseReason } from '@hexoflat/engine/delves/delve-record';
 import type { HexInfoView } from '@/services/hex-info/build-hex-info';
 import { i18n } from '@/i18n';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
@@ -9,13 +9,12 @@ type Translate = (key: string, params?: Record<string, unknown>) => string;
 
 const REJECT_REASONS: readonly string[] = ['DELVE_CLOSED', 'NOT_A_DELVE'];
 const STATES = ['FREE', 'OPEN', 'CLOSED'] as const;
-const CLOSE_REASONS = ['DEATH', 'BOSS', 'FLEE'] as const satisfies readonly DelveCloseReason[];
 
 export function delveLocaleKeys(): string[] {
   return [
     ...REJECT_REASONS.map((reason) => `delve.reject.${reason}`),
     ...STATES.map((state) => `delve.state.${state}`),
-    ...CLOSE_REASONS.map((reason) => `delve.closed.${reason}`),
+    ...DELVE_CLOSE_REASONS.map((reason) => `delve.closed.${reason}`),
   ];
 }
 
@@ -43,6 +42,11 @@ export function announceDelveClosed(events: readonly DomainEvent[]): void {
   const text = i18n.global.t(`delve.closed.${closed.reason}`, { n: closed.closedUntilDay });
   const tone = closed.reason === 'BOSS' ? 'success' : 'warn';
   useHeroToolStore().setActionMessage(text, null, null, tone);
+}
+
+export function announceDelvePuzzleLost(events: readonly DomainEvent[]): void {
+  if (!events.some(({ type }) => type === 'DELVE_ENTRY_PUZZLE_LOST')) return;
+  useHeroToolStore().setActionMessage(i18n.global.t('delve.puzzleLost'), null, null, 'warn');
 }
 
 export function announceDelveBossDefeated(events: readonly DomainEvent[]): void {

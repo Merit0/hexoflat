@@ -1,8 +1,7 @@
 import { DELVE_LOCATION } from '@hexoflat/engine/content/delves/index';
 import { isTraversableTile } from '@hexoflat/engine/hero-movement/movement-grid';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
-import { placedSquads } from '@hexoflat/engine/squads/squad-state';
-import { squadSees, squadVisionRange } from '@hexoflat/engine/squads/squad-vision';
+import { squadsSeeing } from '@hexoflat/engine/squads/squad-state';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { delveProjection } from '@/services/delves/delve-projection';
 import { inventorySession } from '@/services/inventory/inventory-session';
@@ -36,17 +35,7 @@ export const delveTestApi = {
       const tile = world.getTileAt(at);
       return tile && !tile.exit && !tile.hexobject && isTraversableTile(tile);
     });
-    const squads = placedSquads(map);
-    const safe = walkable.find(
-      (at) =>
-        !squads.some(({ tile, squad: { creature } }) =>
-          squadSees(
-            tile.coordinates,
-            creature.visionRange ?? squadVisionRange(creature.squad.members),
-            at,
-          ),
-        ),
-    );
+    const safe = walkable.find((at) => squadsSeeing(map, at).length === 0);
     return safe ?? walkable[0] ?? null;
   },
 };

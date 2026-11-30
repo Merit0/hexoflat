@@ -25,6 +25,6 @@ export function syncSecretPathNumber(
   label.anchor.set(0.5);
   label.position.set(w / 2, h / 2);
   label.text = String(number.value);
-  label.style.fill = number.hint ? 0xffd675 : 0xffffff;
+  label.style.fill = number.hint ? 0x6fdc8c : 0xffffff;
   return label;
 }

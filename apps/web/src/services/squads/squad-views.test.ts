@@ -37,14 +37,18 @@ function board(location: LocationKey, tiles: HexTileModel[]) {
 }
 
 describe('squad watch overlay data', () => {
-  it('keeps the adjacent passable watch hexes for a surface archer', () => {
+  it('uses the surface archer’s token radius', () => {
     const archer = tile(2, 2, HEXOBJECT_KEYS.ARCHER_WATCH);
     const adjacent = tile(3, 2);
     const distant = tile(4, 2);
     const wall = tile(2, 3, HEXOBJECT_KEYS.STONE_WALL);
+    asSquad(archer.hexobject)!.creature.visionRange = 1;
     const watched = board('silesia', [archer, adjacent, distant, wall]);
 
-    expect(watched.value).toEqual({ inDelve: false, hexes: [adjacent.coordinates] });
+    expect(watched.value).toEqual({
+      inDelve: false,
+      hexes: [archer.coordinates, adjacent.coordinates, wall.coordinates],
+    });
   });
 
   it('adds and clears the zone as its token is revealed and removed', () => {
@@ -53,7 +57,9 @@ describe('squad watch overlay data', () => {
     const distant = tile(4, 2);
     const watched = board('cave', [squad, adjacent, distant]);
     squad.isRevealed = false;
-    asSquad(squad.hexobject)!.creature.visionRange = 1;
+    const creature = asSquad(squad.hexobject)!.creature;
+    creature.visionRange = 1;
+    creature.squad.watcher = true;
 
     expect(watched.value).toEqual({ inDelve: true, hexes: [] });
 
@@ -72,6 +78,8 @@ describe('squad watch overlay data', () => {
     const overlap = tile(4, 2);
     const hiddenArcher = tile(10, 2, HEXOBJECT_KEYS.ARCHER_WATCH);
     const nearHiddenArcher = tile(9, 2);
+    asSquad(west.hexobject)!.creature.squad.watcher = true;
+    asSquad(east.hexobject)!.creature.squad.watcher = true;
     overlap.isRevealed = false;
     hiddenArcher.isRevealed = false;
     const watched = board('cave', [west, east, overlap, hiddenArcher, nearHiddenArcher]);

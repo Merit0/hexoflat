@@ -1,0 +1,52 @@
+import type { DomainEvent } from '../commands/types';
+import { DELVE_LOCATION } from '../content/delves';
+import { discardClosedDelveKeys } from '../delves/delve-keys';
+import { openDelveLevels } from '../delves/delve-record';
+import { closeEvent } from '../portal/apply-portal';
+import { heroSummaries, spendBattleConsumables } from '../squads/squad-battle';
+import type { TravelOutcome, TravelRun } from './travel-types';
+import { removeClosedPortals } from './world-leave';
+
+export function resetDelvesWorld(run: TravelRun): TravelOutcome {
+  const { world: departed, heroId } = run;
+  const progress = structuredClone(run.progress);
+  const inDelve = departed.locationKey === DELVE_LOCATION;
+  const destination = inDelve ? (run.loadStored('camping') ?? run.create('camping')) : departed;
+  if (!destination.heroCoordinates)
+    return { ok: false, code: 'NO_POSITION', effects: [], events: [] };
+
+  const removed = [
+    ...new Set([
+      ...Object.values(openDelveLevels(progress.delves)).flat(),
+      ...(inDelve ? [departed.mapId] : []),
+    ]),
+  ];
+  if (progress.delves) progress.delves.records = {};
+  if (progress.effort?.open && removed.includes(progress.effort.open.mapId))
+    progress.effort.open = null;
+  progress.presence = {
+    locationKey: destination.locationKey,
+    mapId: destination.mapId,
+    coordinates: { ...destination.heroCoordinates },
+  };
+  const events: DomainEvent[] = [{ type: 'DELVES_RESET', payload: { heroId } }];
+  if (progress.portal?.originLocationKey === DELVE_LOCATION) {
+    events.push(closeEvent(heroId, 'OTHER_GATE', progress.portal));
+    progress.portal = null;
+  }
+  const inventory = { current: run.inventory, events };
+  if (inDelve && departed.battle && departed.engagement)
+    spendBattleConsumables(inventory, heroSummaries(departed.battle, departed.engagement));
+
+  return {
+    ok: true,
+    departed,
+    destination,
+    removed,
+    touched: removeClosedPortals(events, [departed, destination], run),
+    progress,
+    inventory: discardClosedDelveKeys(inventory.current, removed, events),
+    events,
+    effects: [],
+  };
+}

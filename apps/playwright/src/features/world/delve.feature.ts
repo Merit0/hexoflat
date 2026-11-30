@@ -123,6 +123,18 @@ export class DelveFeature extends BaseFeature {
         const chest = await this.map.hexBoard.requireSingleTileWithKey('chest');
         await this.approachPastWatchers(chest);
         await this.useGate(chest);
+        await expect
+          .poll(
+            async () =>
+              (await this.map.hexBoard.isBattleEngaged()) ||
+              (await this.map.hexBoard.getTilesWithKey('chest-open')).length > 0,
+          )
+          .toBe(true);
+        if (await this.map.hexBoard.isBattleEngaged()) {
+          await this.finishWatcherBattle();
+          await this.useGate(chest);
+        }
+        await this.map.hexBoard.verifyTileCountWithKey('chest-open', 1);
       }
       await this.refillWill();
       await this.approachPastWatchers(descent);
@@ -138,6 +150,11 @@ export class DelveFeature extends BaseFeature {
       const boss = await this.map.hexBoard.requireSingleTileWithKey('bone-court');
       await this.refillWill();
       await this.approachPastWatchers(boss);
+      if ((await this.map.hexBoard.getTilesWithKey('bone-court')).length > 0) {
+        await this.useGate(boss);
+        await this.map.battleTab.verifyBoardOpen();
+        await this.finishWatcherBattle();
+      }
       await this.map.hexBoard.verifyTileCountWithKey('bone-court', 0);
       await this.map.hexBoard.verifyTileCountWithKey('delve-exit-portal', 1);
     });
@@ -161,26 +178,25 @@ export class DelveFeature extends BaseFeature {
       await this.map.hexBoard.verifyTileCountWithKey('delve-entry-quest', 0);
       await this.map.hexBoard.verifyTileCountWithKey('delve-descent', 0);
       const origin = await this.readVisit();
-      let guessed = false;
-      for (let value = 1; value <= 60; value += 1) {
-        const choices = await this.page.evaluate(() =>
-          window.__HEXOFLAT_TEST__!.getSecretPathChoices(),
-        );
-        const next = choices.find((choice) => choice.value === value);
-        expect(next, `visible choice for ${value}`).toBeDefined();
-        if (value === 1) expect(next!.hint).toBe(true);
-        if (!next!.hint) guessed = true;
-        await this.map.hexBoard.clickTileAndWaitForHero(next!.at);
-        const remaining = await this.page.evaluate(() =>
-          window.__HEXOFLAT_TEST__!.getSecretPathChoices(),
-        );
-        if (remaining.length === 0) break;
-      }
-      expect(guessed).toBe(true);
+      await this.walkSecretPath(false);
       expect((await this.readVisit()).mapId).toBe(origin.mapId);
       await this.verifyLevel(1);
       const descent = await this.map.hexBoard.requireSingleTileWithKey('delve-descent');
       await this.map.hexBoard.verifyHeroBesideTile(descent);
+    });
+  }
+
+  async failSecretPath(): Promise<void> {
+    await this.step('Finish the wrong route and see the optional enemy', async () => {
+      const origin = await this.readVisit();
+      await this.walkSecretPath(true);
+      await this.map.actionAlertBanner.verifyIsVisibleMatching(
+        /secret path is lost|Таємний шлях втрачено/i,
+      );
+      await this.map.hexBoard.verifyTileCountWithKey('delve-descent', 0);
+      await this.map.hexBoard.requireSingleTileWithKey('lone-skeleton');
+      expect(await this.map.hexBoard.isBattleEngaged()).toBe(false);
+      expect((await this.readVisit()).mapId).toBe(origin.mapId);
     });
   }
 
@@ -246,6 +262,33 @@ export class DelveFeature extends BaseFeature {
         )
         .toBe(status);
     });
+  }
+
+  private async walkSecretPath(lose: boolean): Promise<void> {
+    let guessed = false;
+    let lost = false;
+    for (let value = 1; value <= 60; value += 1) {
+      const choices = await this.page.evaluate(() =>
+        window.__HEXOFLAT_TEST__!.getSecretPathChoices(),
+      );
+      const correct = choices.find((choice) => choice.value === value);
+      const wrong: (typeof choices)[number] | undefined =
+        lose && (lost || correct?.hint === false)
+          ? choices.find((choice) => !choice.hint && (lost || choice.value !== value))
+          : undefined;
+      const next = wrong ?? correct;
+      expect(next, 'visible numbered choice').toBeDefined();
+      if (value === 1) expect(next!.hint).toBe(true);
+      guessed ||= !next!.hint;
+      lost ||= !!wrong;
+      await this.map.hexBoard.clickTileAndWaitForHero(next!.at);
+      const remaining = await this.page.evaluate(() =>
+        window.__HEXOFLAT_TEST__!.getSecretPathChoices(),
+      );
+      if (remaining.length === 0) break;
+    }
+    expect(guessed).toBe(true);
+    expect(lost).toBe(lose);
   }
 
   private async tryToEnter(entrance: DelveEntranceToken): Promise<void> {

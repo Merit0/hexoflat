@@ -9,6 +9,13 @@ export function squadVisionRange(members: readonly string[]): number {
   return Math.max(0, ...members.map((kind) => BATTLE_CREATURES[kind]?.visionRange ?? 0));
 }
 
+export function squadWatchRadius(
+  squad: { watcher: boolean; members: readonly string[] },
+  radius?: number,
+): number {
+  return squad.watcher ? (radius ?? squadVisionRange(squad.members)) : 0;
+}
+
 export function squadKeyVisionRange(key: THexobjectKey): number {
   const prototype = getPrototype(key);
   const squad =

@@ -61,6 +61,15 @@ test.describe('delves behind the cave entrances', { tag: ['@board'] }, () => {
     await delve.verifyEntranceState('caveEntrance', 'FREE');
   });
 
+  test('REQ-DELVE-012 a lost secret path reveals an optional enemy and closes on departure', async () => {
+    test.setTimeout(180_000);
+    const delve = new DelveFeature();
+    await delve.enter('caveEntrance');
+    await delve.failSecretPath();
+    await delve.leaveThroughTheEntrance('caveEntrance', true);
+    await delve.verifyEntranceState('caveEntrance', 'CLOSED');
+  });
+
   test('REQ-DELVE-015 the boss reveals a portal back to the entrance and closes the delve', async () => {
     test.setTimeout(180_000);
     const delve = new DelveFeature();

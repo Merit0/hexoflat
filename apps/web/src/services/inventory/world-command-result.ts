@@ -5,6 +5,7 @@ import type { WorldEffect } from '@hexoflat/engine/world/server-ports';
 import type { WorldCommandResponse } from '@/services/player/player-socket';
 
 export type TWorldCommand =
+  | 'DEV_RESET_DELVES'
   | 'WORLD_ENTER'
   | 'WORLD_STEP'
   | 'REQUEST_EFFORT_STEP'

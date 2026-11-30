@@ -48,7 +48,7 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 
 ## Delve watchers (D5a, 2026-11-26)
 
-- `visionRange` comes from each member in `BATTLE_CREATURES`. `squadVisionRange` takes their maximum. Current cave squads and `archer-watch` have radius 2. `squadSees` uses hex distance through fog.
+- `squadWatchRadius` uses the token’s optional `visionRange` override and otherwise the maximum member radius from `BATTLE_CREATURES`. Runtime zones require `watcher: true` on every map. `squadSees` uses hex distance through fog. The generator keeps its conservative spacing for all squad tokens to preserve pinned layouts.
 - `OBJECTS:squads` avoids covering gate hexes and any free arrival beside the way up when the recipe enables `CHECKS:zones-clear`. The check rejects invalid boards after placement. Recipes `cave` v3 and `cave-boss` v2 use it. Existing level documents keep their layouts.
 - `REQ-DELVE-010` checks 500 seeds per profile for each recipe. `REQ-BOARD-008` counts each squad whose zone the route crosses, once per token. The descent leg still uses the content prices for SCOUT, ATTACK and ENTER.
 - For D5b, `projectTileForClient` computes the range before masking unscouted members. `projectSquads` gives revealed tokens with `SquadView.zoneRadius`, and `squadSees` tests zone coverage at any hex.
@@ -90,4 +90,6 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 
 ### First-level puzzles
 
-New delves pin the profile’s `entryPuzzle` settings. The `secret-path` route and its progress are stored on the server world and evaluated by the shared paid and effort movement arrival. Only the current visible numbers are serialized on client tiles. The final step applies `reveal-object` and `clear-fog` to the held descent.
+New delves pin the profile’s `entryPuzzle` settings. The `secret-path` route and its progress are stored on the server world and evaluated by the shared paid and effort movement arrival. Only the current visible numbers are serialized on client tiles. On success the final step applies `reveal-object` and `clear-fog` to the held descent.
+
+A wrong choice after the hints persists the failed route until its final step places a squad with world vision 0. The placement preserves a way back. Leaving through the cave exit or Return Scroll after a wrong guess closes the entrance for the cooldown.

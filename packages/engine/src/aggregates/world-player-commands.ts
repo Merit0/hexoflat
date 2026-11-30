@@ -32,6 +32,10 @@ const base = { heroId: z.string().min(1) };
 const onMap = { ...base, expectedMapId: z.string().min(1).max(128) };
 
 export const WORLD_COMMAND_SCHEMAS = {
+  DEV_RESET_DELVES: z.strictObject({
+    type: z.literal('DEV_RESET_DELVES'),
+    payload: z.strictObject(onMap),
+  }),
   WORLD_ENTER: z
     .object({
       type: z.literal('WORLD_ENTER'),
@@ -138,6 +142,7 @@ export type TWorldCommandType = keyof typeof WORLD_COMMAND_SCHEMAS;
 export type WorldPlayerCommand = z.infer<(typeof WORLD_COMMAND_SCHEMAS)[TWorldCommandType]>;
 
 export const MAP_BOUND_WORLD_COMMANDS = [
+  'DEV_RESET_DELVES',
   'WORLD_STEP',
   'REQUEST_EFFORT_STEP',
   'ANSWER_EFFORT_STEP',

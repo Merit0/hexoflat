@@ -5,6 +5,10 @@
     "showHeroMoveTrail": "Show hero move trail",
     "language": "Language",
     "devAddWill": "Dev: +50 Will",
+    "devResetDelves": "Dev: reset all delves",
+    "devResetDelvesConfirm": "Reset all delves for the current hero? Open levels and cooldowns will be cleared. A hero in a delve will return to camp.",
+    "devResetDelvesDone": "All delves have been reset.",
+    "devResetDelvesFailed": "Could not reset delves.",
     "devAddShield": "Dev: +1 shield",
     "freeShopRefresh": "Dev: free shop refresh",
     "devAddCoins": "Dev: +500 coins",
@@ -1168,11 +1172,13 @@
       "DELVE_CLOSED": "Closed until day {n}",
       "NOT_A_DELVE": "This entrance leads nowhere"
     },
+    "puzzleLost": "The secret path is lost. You can fight the enemy or leave the delve.",
     "bossPortalRevealed": "The boss fell. The exit portal is open.",
     "closed": {
       "DEATH": "Delve closed: the hero fell. It opens on day {n}",
       "BOSS": "Delve closed: the boss is defeated. It opens on day {n}",
-      "FLEE": "Delve closed: the hero fled. It opens on day {n}"
+      "FLEE": "Delve closed: the hero fled. It opens on day {n}",
+      "PUZZLE_LOST": "Delve closed: the secret path was lost. It opens on day {n}"
     },
     "confirm": {
       "question": "You have {will} Will. Recommended {n}. Enter?",

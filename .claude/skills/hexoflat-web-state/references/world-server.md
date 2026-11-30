@@ -43,6 +43,7 @@ Health comes from the server: `bindHealthListener` restores `hero` from every `p
 
 ## Effort step (D2c-2, 2026-11-25)
 
+- The dev settings action `DEV_RESET_DELVES` uses the map-bound world command and installs the returned travel and touched maps. A hero underground goes to camp, and the travel response evicts stale cave data.
 - `use-tile-click.ts` asks `needsEffortStep(target)` (0 Will, paid zone, adjacent enterable hex, no free Smart Step) before `moveHeroTo`; then `askEffortStep` / `answerEffortStep` (`composables/use-effort-step.ts`) and `effort-step-panel.vue`. `effortChallenge` (`services/effort/effort-projection.ts`) is filled in `applyProgress` and never holds the answer. The panel is open only after a click (`asked`), so a reload shows it closed; a click on the target of the open challenge reuses it.
 - `world.walkOnServer(WalkCommand)` is the one sender of `WORLD_STEP`, `REQUEST_EFFORT_STEP` and `ANSWER_EFFORT_STEP` (`walkOnServerWorld`, outcome `moved` = a `HERO_MOVED` event). A wrong answer is an accepted command with `moved: false`. `stepOnServerWorld` / `stepOnServerAction` are gone.
 - `landStep` / `logWalk` / `isBlockedStep` (`services/hero-movement/land-step.ts`) put the hero on a hex after any accepted step. Do not repeat that block in a store.
@@ -56,4 +57,4 @@ Health comes from the server: `bindHealthListener` restores `hero` from every `p
 - A6b keeps the simulated board, seed, recipe draft and per-cell trace in `useBoardModelDraft`. The preview grid inspects and highlights only its own tiles.
 - The Server diagnostics tab reads the API for `currentMapId`, ignores stale responses after a swap or close, and shows an unavailable state for legacy saves. Both tabs sit behind the development build guard.
 
-The accepted `WORLD_STEP` or effort answer queues the descent reveal before applying its tile diffs. The renderer consumes the reveal for the matching held map.
+The accepted `WORLD_STEP` or effort answer queues the descent reveal before applying its tile diffs. The renderer consumes the reveal for the matching held map. The final step of a failed secret path announces the optional enemy through the shared banner.

@@ -8,6 +8,7 @@ import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import { deserializeWorld, type ServerWorld } from '@hexoflat/engine/world/server-world';
 import { applyTileDiffs } from '@hexoflat/engine/world/tile-diff';
 import { queueDescentReveal } from './board-reveals';
+import { announceDelvePuzzleLost } from '@/services/delves/delve-messages';
 import type { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
@@ -112,6 +113,7 @@ export async function walkOnServerWorld(
     result.events,
   );
   const changed = applyTileDiffs(at.map, result.tileDiffs, Date.now());
+  announceDelvePuzzleLost(result.events);
   const ambushed = result.events.some((event) => event.type === 'AMBUSH');
   const moved = result.events.some((event) => event.type === 'HERO_MOVED');
   return { ok: true, moved, ambush: ambushed ? result.engagement : null, changed };

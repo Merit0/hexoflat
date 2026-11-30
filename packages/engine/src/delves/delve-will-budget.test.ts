@@ -143,7 +143,7 @@ describe('REQ-BOARD-008 exact delve leg costs', () => {
     const map = new HexMapModel();
     const chest = tile(3, 2, CHEST);
     const guard = tile(8, 2, LONE_SKELETON, { guards: chest.hexobject!.id });
-    const repeated = tile(4, 3, LONE_SKELETON);
+    const repeated = tile(4, 3, HEXOBJECT_KEYS.ARCHER_WATCH);
     map.tiles = [
       tile(-1, 2, CAVE_EXIT),
       tile(0, 2),
@@ -152,7 +152,7 @@ describe('REQ-BOARD-008 exact delve leg costs', () => {
       chest,
       tile(4, 2),
       tile(5, 2, DELVE_DESCENT, { isLocked: true }),
-      tile(2, 0, LONE_SKELETON),
+      tile(2, 0, HEXOBJECT_KEYS.ARCHER_WATCH),
       repeated,
       guard,
     ];

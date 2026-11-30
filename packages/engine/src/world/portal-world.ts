@@ -1,3 +1,4 @@
+import { secretPathFailed } from '../delves/secret-path';
 import { heroFogRadius } from '../map/hero-fog';
 import { applyCommand, type HexEngineState } from '../commands/apply-command';
 import type { DomainEvent } from '../commands/types';
@@ -95,9 +96,15 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
     (to === 'camping' ? run.loadStored('camping') : toMapId ? run.loadById(toMapId) : null) ??
     (isSurfaceLocation(to) ? run.create(to) : null);
   if (!destination) return { ok: false, code: 'NO_PORTAL', events: [], effects: [] };
-  if (to !== DELVE_LOCATION && openDelveAt(progress.delves, world.mapId)?.bossDefeated) {
+  const delve = openDelveAt(progress.delves, world.mapId);
+  const endReason = delve?.bossDefeated
+    ? 'BOSS'
+    : secretPathFailed(world.entryPuzzle)
+      ? 'PUZZLE_LOST'
+      : null;
+  if (to !== DELVE_LOCATION && delve && endReason) {
     events.push(
-      ...closeDelveAt(progress, world.mapId, run.now, 'BOSS'),
+      ...closeDelveAt(progress, world.mapId, run.now, endReason),
       ...closePortalIfOpen(state, run.heroId, { kind: 'GATE' }),
     );
   }

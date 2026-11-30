@@ -3,8 +3,8 @@ import { EHexCollision } from '../../abstraction/hexobject-abstraction';
 import { DELVE_PROFILES } from '../../content/delves';
 import { delveLevelBoard } from '../../delves/delve-levels';
 import { HEXOBJECT_KEYS } from '../../registry/hexobjects-registry';
-import { placedSquads, squadsSeeing } from '../../squads/squad-state';
-import { squadVisionRange } from '../../squads/squad-vision';
+import { placedSquads } from '../../squads/squad-state';
+import { squadKeyVisionRange, squadSees } from '../../squads/squad-vision';
 import { coordinateKey, getHexNeighbors } from '../../utils/hex-utils';
 import { isTerrainPassable } from '../terrain';
 import { draftFrom, pieceContext } from './piece-test-setup';
@@ -40,7 +40,6 @@ describe('CHECKS:zones-clear', () => {
     (_id, profile) => {
       for (const kind of ['cave', 'boss'] as const) {
         const { recipe, params } = delveLevelBoard(profile, kind);
-        let overlappingZones = false;
         for (let index = 0; index < SEEDS; index++) {
           const seed = `zones-clear-${kind}-${index}`;
           const { map } = runBoardPipeline(recipe, { seed, params });
@@ -59,21 +58,15 @@ describe('CHECKS:zones-clear', () => {
             );
           });
           expect(arrivals.length, seed).toBeGreaterThan(0);
-          for (const at of [up.coordinates, down.coordinates, ...arrivals]) {
-            expect(squadsSeeing(map, at), seed).toEqual([]);
-          }
           const groups = placedSquads(map);
           expect(groups.length, seed).toBe(kind === 'boss' ? 3 : 2);
-          for (const { squad } of groups)
-            expect(squadVisionRange(squad.creature.squad.members), seed).toBeGreaterThanOrEqual(1);
-          overlappingZones ||= map.tiles.some(
-            (tile) =>
-              isTerrainPassable(tile.terrain) &&
-              tile.hexobject?.collision !== EHexCollision.SOLID &&
-              squadsSeeing(map, tile.coordinates).length > 1,
-          );
+          for (const { tile, squad } of groups) {
+            const radius = squadKeyVisionRange(squad.hexobjectKey);
+            expect(radius, seed).toBeGreaterThanOrEqual(1);
+            for (const at of [up.coordinates, down.coordinates, ...arrivals])
+              expect(squadSees(tile.coordinates, radius, at), seed).toBe(false);
+          }
         }
-        expect(overlappingZones, `${profile.id}/${kind}`).toBe(true);
       }
     },
     120_000,

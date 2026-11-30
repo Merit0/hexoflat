@@ -10,7 +10,7 @@ import { answerEffortStep, requestEffortStep } from '../world/effort-world';
 import { createServerWorld } from '../world/server-world';
 import { stepWorld } from '../world/world-commands';
 import { beginBattle, heroBattleCreature, planSquadBattle } from './squad-battle';
-import { findSquad } from './squad-state';
+import { findSquad, placedSquads } from './squad-state';
 import { HERO, eventTypes, idAt, lifecycle, moveHero, squadWorld } from './squad-test-setup';
 
 const START = { columnIndex: 1, rowIndex: 4 };
@@ -33,6 +33,7 @@ function delve() {
       { key: HEXOBJECT_KEYS.SKELETON_PACK, at: FAR_AT },
     ],
   });
+  for (const { squad } of placedSquads(state.map)) squad.creature.squad.watcher = true;
   state.location = { locationKey: 'cave', boardKind: 'DUNGEON', mapId: 'cave' };
   state.loot!.dropContext = locationDropContext('cave');
   state.heroes[HERO].heroSteps = 200;
@@ -48,9 +49,15 @@ function worldRun(will: number) {
   return run;
 }
 
-describe('REQ-DELVE-011', () => {
-  it('stops at the first overlapping zone and requests one battle even through fog', () => {
+it.each(['cave', 'silesia'] as const)(
+  'REQ-DELVE-011 stops at the first overlapping zone even through fog in %s',
+  (location) => {
     const state = delve();
+    if (location === 'silesia')
+      state.location = { locationKey: location, boardKind: 'STATIC', mapId: 'surface' };
+    const passive = findSquad(state.map, FAR)!.squad.creature;
+    passive.squad.watcher = false;
+    passive.visionRange = 20;
     const events = moveHero(state, END);
 
     expect(eventTypes(events)).toEqual(['HERO_MOVED', 'AMBUSH', 'BATTLE_REQUESTED']);
@@ -58,8 +65,10 @@ describe('REQ-DELVE-011', () => {
     expect(events[2].payload).toMatchObject({ squadIds: [PACK, LONE], ambush: true });
     expect(state.engagement).toMatchObject({ squadIds: [PACK, LONE], heroAt: OVERLAP });
     expect(state.heroes[HERO].coordinates).toEqual(OVERLAP);
-  });
+  },
+);
 
+describe('REQ-DELVE-011', () => {
   it('opens the same single engagement on a paid or effort step', () => {
     const paidRun = worldRun(2);
     const effortRun = worldRun(0);
@@ -126,6 +135,7 @@ describe('REQ-DELVE-011', () => {
         { key: LONE_SKELETON, at: END },
       ],
     });
+    for (const { squad } of placedSquads(state.map)) squad.creature.squad.watcher = true;
     state.location = { locationKey: 'cave', boardKind: 'DUNGEON', mapId: 'cave' };
     state.loot!.dropContext = { ...locationDropContext('cave'), mapTier: 2 };
     moveHero(state, OVERLAP);

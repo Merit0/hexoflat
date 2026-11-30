@@ -4,8 +4,7 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import { EHexActionType } from '../enums/hex-action-type';
 import type { SquadLifecycleCommand } from '../battle/battle-commands';
 import { assertNever } from '../utils/assert-never';
-import { DELVE_LOCATION } from '../content/delves';
-import { asSquad, squadsSeeing, watchingSquad } from './squad-state';
+import { asSquad, squadsSeeing } from './squad-state';
 import {
   attackSquad,
   refuse,
@@ -78,20 +77,14 @@ export function applySquadLifecycle(
   ];
 }
 
-function ambushersAt(world: SquadWorld, at: IHexCoordinates) {
-  if (world.location?.locationKey === DELVE_LOCATION) return squadsSeeing(world.map, at);
-  const watcher = watchingSquad(world.map, at);
-  return watcher ? [watcher] : [];
-}
-
 export function ambushStop(world: SquadWorld, path: IHexCoordinates[]): number {
   if (world.battle || world.engagement) return -1;
-  return path.findIndex((coord, index) => index > 0 && ambushersAt(world, coord).length > 0);
+  return path.findIndex((coord, index) => index > 0 && squadsSeeing(world.map, coord).length > 0);
 }
 
 export function ambushAt(world: SquadWorld, heroId: string): DomainEvent[] {
   const hero = world.heroes[heroId];
   if (!hero) return [];
-  const [first, ...others] = ambushersAt(world, hero.coordinates);
+  const [first, ...others] = squadsSeeing(world.map, hero.coordinates);
   return first ? requestBattle(world, [first, ...others], hero, true) : [];
 }

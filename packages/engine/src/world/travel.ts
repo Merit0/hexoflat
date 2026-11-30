@@ -1,3 +1,4 @@
+import { secretPathFailed } from '../delves/secret-path';
 import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
 import {
   DELVE_LOCATION,
@@ -114,6 +115,7 @@ function passDelveGate(run: TravelRun, tile: HexTileModel, to: LocationKey): Del
   const progress = withLegacyBossVictory(run.progress, run);
   const ctx: DelveContext = {
     dayId: gameDayAt(progress.day, now).day.id,
+    entryPuzzleFailed: secretPathFailed(world.entryPuzzle),
     mapId: world.mapId,
     secret: world.worldSeed,
     profile: entranceProfile(tile.hexobject),
