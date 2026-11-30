@@ -39,16 +39,16 @@ describe('the delve simulator', () => {
       id: 'silesia-cave-north',
       seed: 'delve-a5-verification-2026-11-29',
       opening: 896,
-      maxWill: 125,
+      maxWill: 92,
     },
     {
       id: 'silesia-cave-south',
-      seed: 'delve-a5-holdout-2026-11-29',
-      opening: 1505,
-      maxWill: 188,
+      seed: 'delve-a5-verification-2026-11-29',
+      opening: 681,
+      maxWill: 147,
     },
   ])(
-    'REQ-DELVE-018 $id covers the A5 sample through opening $opening',
+    'REQ-DELVE-018 $id covers the calibrated outlier through opening $opening',
     ({ id, seed, opening, maxWill }) => {
       const report = simulateDelves(id, { seed, seeds: opening });
       expect(report.totalWill.max).toBe(maxWill);

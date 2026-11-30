@@ -46,9 +46,9 @@ describe('delve profiles (REQ-DELVE-001)', () => {
   });
 
   it.each([
-    ['silesia-cave-north', 1, 110, [55, 125], [0, 1]],
-    ['silesia-cave-west', 2, 130, [75, 150], [1, 2]],
-    ['silesia-cave-south', 3, 160, [100, 190], [2, 3]],
+    ['silesia-cave-north', 1, 110, [25, 95], [0, 1]],
+    ['silesia-cave-west', 2, 130, [45, 115], [1, 2]],
+    ['silesia-cave-south', 3, 160, [60, 150], [2, 3]],
   ])(
     'REQ-DELVE-001 %s is tier %i with the decided numbers',
     (id, tier, capacity, target, caves) => {

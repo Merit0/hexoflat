@@ -33,7 +33,7 @@ export const SILESIA_DELVES: readonly DelveProfile[] = [
     },
     caveLevels: [0, 1],
     recommendedCapacity: 110,
-    willTarget: [55, 125],
+    willTarget: [25, 95],
   },
   {
     ...SILESIA_CAVE,
@@ -48,7 +48,7 @@ export const SILESIA_DELVES: readonly DelveProfile[] = [
     },
     caveLevels: [1, 2],
     recommendedCapacity: 130,
-    willTarget: [75, 150],
+    willTarget: [45, 115],
   },
   {
     ...SILESIA_CAVE,
@@ -67,6 +67,6 @@ export const SILESIA_DELVES: readonly DelveProfile[] = [
     },
     caveLevels: [2, 3],
     recommendedCapacity: 160,
-    willTarget: [100, 190],
+    willTarget: [60, 150],
   },
 ];
