@@ -1,0 +1,221 @@
+import { describe, expect, it } from 'vitest';
+import { EHexCollision } from '../abstraction/hexobject-abstraction';
+import { STATIC_DRAWINGS, type StaticBoardDrawing } from '../content/boards';
+import { validateBoardContent } from '../content/boards/validate-board-content';
+import { EDimension } from '../dimensions/dimensions';
+import { HexObjectFactory } from '../factory/hex-object-factory';
+import { HexMapBuilder } from '../map/builders/hex-map-builder';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
+import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
+import { BoardCatalogueError } from './board-catalogue-error';
+import {
+  blockedByToken,
+  canEnter,
+  canPlaceToken,
+  cellIndexOf,
+  freeCellNear,
+  freeCellNearObject,
+  HERO_ARRIVAL,
+  HERO_STEP,
+  isCell,
+  seenByHero,
+  terrainPassable,
+  type BoardCell,
+} from './board-queries';
+import { buildStaticBoard } from './build-static-board';
+import { walledInGates } from './walled-in-gates';
+
+const AT = { columnIndex: 2, rowIndex: 2 };
+const SOLID = HEXOBJECT_KEYS.ROCK;
+const LOOSE = HEXOBJECT_KEYS.DELVE_KEY;
+const GATE = HEXOBJECT_KEYS.HOMELAND_GATE;
+const alwaysFirst = () => 0;
+const alwaysLast = () => 0.999;
+
+function cell(overrides: Partial<BoardCell> = {}): BoardCell {
+  return { coordinates: AT, isRevealed: true, hexobject: null, terrain: 'ground', ...overrides };
+}
+
+const holding = (key: THexobjectKey) => HexObjectFactory.create(key, AT);
+
+function buildMap(width = 5, height = 5) {
+  return new HexMapBuilder().name('board-queries').width(width).height(height).build();
+}
+
+function placeAt(map: ReturnType<typeof buildMap>, at: typeof AT, key: THexobjectKey) {
+  const tile = map.tiles.find((one) => coordinateKey(one.coordinates) === coordinateKey(at))!;
+  tile.hexobject = HexObjectFactory.create(key, at);
+  return tile;
+}
+
+function drawing(id: string, rows: string[]): StaticBoardDrawing {
+  return {
+    id,
+    dimension: EDimension.EARTH,
+    background: '',
+    legend: { H: { hexobjectKey: GATE } },
+    rows,
+  };
+}
+
+const WALLED_GATE = drawing('walled-gate', ['~ ^ ^ ~', ' ^ H ^ ~', '~ ^ ^ ~']);
+const OPEN_GATE = drawing('open-gate', ['~ ^ . ~', ' ^ H ^ ~', '~ ^ ^ ~']);
+
+describe('board queries: each condition', () => {
+  it('isCell: a coordinate is a cell only when the board has it', () => {
+    const cells = cellIndexOf(buildMap());
+    expect(isCell(cells, AT)).toBe(true);
+    expect(isCell(cells, { columnIndex: 99, rowIndex: 99 })).toBe(false);
+  });
+
+  it('terrainPassable: ground, rubble and ledge pass; water and mountain do not', () => {
+    expect(terrainPassable(cell({ terrain: 'ground' }))).toBe(true);
+    expect(terrainPassable(cell({ terrain: undefined }))).toBe(true);
+    expect(terrainPassable(cell({ terrain: 'rubble' }))).toBe(true);
+    expect(terrainPassable(cell({ terrain: 'water' }))).toBe(false);
+    expect(terrainPassable(cell({ terrain: 'mountain' }))).toBe(false);
+  });
+
+  it('blockedByToken: a solid token or a movement block blocks; a loose token does not', () => {
+    expect(holding(SOLID).collision).toBe(EHexCollision.SOLID);
+    expect(blockedByToken(cell({ hexobject: holding(SOLID) }))).toBe(true);
+    expect(blockedByToken(cell({ movementBlocked: true }))).toBe(true);
+    expect(blockedByToken(cell({ hexobject: holding(LOOSE) }))).toBe(false);
+    expect(blockedByToken(cell())).toBe(false);
+  });
+
+  it('blockedByToken: the camp entrance blocks through its content collision', () => {
+    expect(blockedByToken(cell({ hexobject: holding(HEXOBJECT_KEYS.CAMPING_ENTRANCE) }))).toBe(
+      true,
+    );
+  });
+
+  it('seenByHero: only a revealed cell is seen', () => {
+    expect(seenByHero(cell())).toBe(true);
+    expect(seenByHero(cell({ isRevealed: false }))).toBe(false);
+  });
+
+  it('canEnter: no cell is never enterable', () => {
+    expect(canEnter(undefined, HERO_STEP)).toBe(false);
+    expect(canEnter(null, HERO_ARRIVAL)).toBe(false);
+  });
+
+  it('canEnter HERO_STEP: needs a seen cell, passable terrain and no blocking token', () => {
+    expect(canEnter(cell(), HERO_STEP)).toBe(true);
+    expect(canEnter(cell({ isRevealed: false }), HERO_STEP)).toBe(false);
+    expect(canEnter(cell({ terrain: 'water' }), HERO_STEP)).toBe(false);
+    expect(canEnter(cell({ hexobject: holding(SOLID) }), HERO_STEP)).toBe(false);
+    expect(canEnter(cell({ movementBlocked: true }), HERO_STEP)).toBe(false);
+    expect(canEnter(cell({ hexobject: holding(LOOSE) }), HERO_STEP)).toBe(true);
+  });
+
+  it('canEnter HERO_ARRIVAL: the same conditions without the fog rule', () => {
+    expect(canEnter(cell({ isRevealed: false }), HERO_ARRIVAL)).toBe(true);
+    expect(canEnter(cell({ terrain: 'mountain' }), HERO_ARRIVAL)).toBe(false);
+    expect(canEnter(cell({ hexobject: holding(SOLID) }), HERO_ARRIVAL)).toBe(false);
+    expect(canEnter(cell({ movementBlocked: true }), HERO_ARRIVAL)).toBe(false);
+  });
+
+  it('canPlaceToken LOOT_DROP: passable terrain and no token at all', () => {
+    expect(canPlaceToken(cell(), 'LOOT_DROP')).toBe(true);
+    expect(canPlaceToken(cell({ hexobject: holding(LOOSE) }), 'LOOT_DROP')).toBe(false);
+    expect(canPlaceToken(cell({ terrain: 'water' }), 'LOOT_DROP')).toBe(false);
+    expect(canPlaceToken(cell({ movementBlocked: true }), 'LOOT_DROP')).toBe(true);
+  });
+
+  it('canPlaceToken PORTAL: plain ground, no exit, no token, no movement block', () => {
+    expect(canPlaceToken(cell(), 'PORTAL')).toBe(true);
+    expect(canPlaceToken(cell({ terrain: 'rubble' }), 'PORTAL')).toBe(false);
+    expect(canPlaceToken(cell({ exit: 'N' }), 'PORTAL')).toBe(false);
+    expect(canPlaceToken(cell({ hexobject: holding(LOOSE) }), 'PORTAL')).toBe(false);
+    expect(canPlaceToken(cell({ movementBlocked: true }), 'PORTAL')).toBe(false);
+  });
+
+  it('canPlaceToken REGROWTH: no token and no movement block, whatever the terrain', () => {
+    expect(canPlaceToken(cell(), 'REGROWTH')).toBe(true);
+    expect(canPlaceToken(cell({ terrain: 'water' }), 'REGROWTH')).toBe(true);
+    expect(canPlaceToken(cell({ hexobject: holding(LOOSE) }), 'REGROWTH')).toBe(false);
+    expect(canPlaceToken(cell({ movementBlocked: true }), 'REGROWTH')).toBe(false);
+  });
+});
+
+describe('freeCellNear', () => {
+  it('returns a neighbour, never the target cell itself', () => {
+    const found = freeCellNear(buildMap(), AT)!;
+    expect(coordinateKey(found)).not.toBe(coordinateKey(AT));
+    expect(getHexNeighbors(AT).map(coordinateKey)).toContain(coordinateKey(found));
+  });
+
+  it('is stable without a generator and honours one when passed', () => {
+    const map = buildMap();
+    expect(freeCellNear(map, AT)).toEqual(freeCellNear(map, AT));
+    expect(freeCellNear(map, AT, alwaysFirst)).not.toEqual(freeCellNear(map, AT, alwaysLast));
+  });
+
+  it('skips solid neighbours whatever the generator draws', () => {
+    const map = buildMap();
+    const [survivor, ...blocked] = getHexNeighbors(AT);
+    for (const at of blocked) placeAt(map, at, SOLID);
+    expect(freeCellNear(map, AT, alwaysFirst)).toEqual(survivor);
+    expect(freeCellNear(map, AT, alwaysLast)).toEqual(survivor);
+  });
+
+  it('returns null when every neighbour is solid, or the target is off the board', () => {
+    const map = buildMap();
+    for (const at of getHexNeighbors(AT)) placeAt(map, at, SOLID);
+    expect(freeCellNear(map, AT)).toBeNull();
+    expect(freeCellNear(buildMap(), { columnIndex: 99, rowIndex: 99 })).toBeNull();
+  });
+
+  it('ignores neighbours that fall off the board', () => {
+    const map = buildMap();
+    const found = freeCellNear(map, { columnIndex: 0, rowIndex: 0 })!;
+    expect(map.tiles.some((t) => coordinateKey(t.coordinates) === coordinateKey(found))).toBe(true);
+  });
+});
+
+describe('freeCellNearObject', () => {
+  it('finds a cell beside the landmark', () => {
+    const map = buildMap();
+    placeAt(map, AT, GATE);
+    const found = freeCellNearObject(map, GATE)!;
+    expect(getHexNeighbors(AT).map(coordinateKey)).toContain(coordinateKey(found));
+  });
+
+  it('B12: never returns the landmark cell when it is walled in', () => {
+    const map = buildMap();
+    placeAt(map, AT, GATE);
+    for (const at of getHexNeighbors(AT)) placeAt(map, at, SOLID);
+    expect(freeCellNearObject(map, GATE)).toBeNull();
+  });
+
+  it('returns null when the board has no such landmark, and tells two landmarks apart', () => {
+    expect(freeCellNearObject(buildMap(), GATE)).toBeNull();
+    const map = buildMap(7, 7);
+    placeAt(map, { columnIndex: 1, rowIndex: 1 }, GATE);
+    placeAt(map, { columnIndex: 5, rowIndex: 5 }, HEXOBJECT_KEYS.FIREPLACE);
+    expect(coordinateKey(freeCellNearObject(map, GATE)!)).not.toBe(
+      coordinateKey(freeCellNearObject(map, HEXOBJECT_KEYS.FIREPLACE)!),
+    );
+  });
+});
+
+describe('M11 a walled-in gate is a load error', () => {
+  it('B12: a static drawing whose gate has no standable neighbour fails at load', () => {
+    expect(() => buildStaticBoard(WALLED_GATE)).toThrow(BoardCatalogueError);
+    expect(() => buildStaticBoard(WALLED_GATE)).toThrow(/GATE_WALLED_IN: .*"walled-gate".*1:1/);
+  });
+
+  it('board content validation names the walled-in gate', () => {
+    expect(() => validateBoardContent([...STATIC_DRAWINGS, WALLED_GATE])).toThrow(/GATE_WALLED_IN/);
+  });
+
+  it('a gate with one standable neighbour loads', () => {
+    expect(walledInGates(buildStaticBoard(OPEN_GATE).map)).toEqual([]);
+  });
+
+  it('every gate on every static drawing has a cell to stand on beside it', () => {
+    for (const board of STATIC_DRAWINGS)
+      expect(walledInGates(buildStaticBoard(board).map)).toEqual([]);
+  });
+});

@@ -360,7 +360,7 @@ describe('REQ-SRV-BTL-005 the map the client gets hides an unscouted squad', () 
   it('keeps the leader and the count, drops the rest, until SCOUT', () => {
     const run = engaged();
     const raw = squadTile(run);
-    const seen = projectTileForClient(raw, 'GENERATED').hexobject as unknown as {
+    const seen = projectTileForClient(raw, 'UNFOGGED').hexobject as unknown as {
       creature: { squad: { members: string[] } };
     };
     expect(seen.creature.squad.members).toEqual(['skeleton-warrior', 'skeleton-warrior']);
@@ -374,9 +374,9 @@ describe('REQ-SRV-BTL-005 the map the client gets hides an unscouted squad', () 
     const found = findSquad(run.world.map, PACK)!;
     found.squad.creature.scouted = true;
     const diffs = diffTiles(before, run.world.map);
-    expect(JSON.stringify(projectDiffsForClient(diffs, 'GENERATED'))).toContain('"scouted":true');
+    expect(JSON.stringify(projectDiffsForClient(diffs, 'UNFOGGED'))).toContain('"scouted":true');
     const hidden = engaged();
-    const world = projectWorldForClient(serializeWorld(hidden.world));
+    const world = projectWorldForClient(serializeWorld(hidden.world), 'PLAYER');
     expect(JSON.stringify(world.map.tiles)).not.toContain('"scouted":true');
     expect(world.battle).toBeNull();
   });

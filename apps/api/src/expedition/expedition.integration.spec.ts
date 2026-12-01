@@ -197,7 +197,7 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
     expect(
       serializeWorld(deserializeWorld(JSON.parse(JSON.stringify(saved)), 0)).boardGeneration,
     ).toEqual(saved.boardGeneration);
-    expect(projectWorldForClient(saved)).not.toHaveProperty('boardGeneration');
+    expect(projectWorldForClient(saved, 'PLAYER')).not.toHaveProperty('boardGeneration');
     const raw = JSON.stringify(saved);
     await kit.db.transaction(async (tx) => {
       await writeWorldIndex(tx, expeditionId, { surface: {}, delves: { [entrance]: [mapId] } });

@@ -1,10 +1,9 @@
 import { hashStaticDrawing } from '../boards/drawing-hash';
-import { isTerrainPassable } from '../boards/terrain';
+import { canEnter, cellAt, cellIndexOf, HERO_ARRIVAL } from '../boards/board-queries';
 import { revealHeroSight, type HeroSight } from '../map/hero-fog';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
 import { MapRegistry } from '../registry/world-map-registry';
-import { coordinateKey } from '../utils/hex-utils';
 import { buildServerWorld, type ServerWorld } from './server-world';
 
 export function hasOutdatedDrawing(
@@ -17,16 +16,8 @@ export function hasOutdatedDrawing(
 }
 
 function isOpenGround(map: HexMapModel, at: IHexCoordinates): boolean {
-  const tile = map.tiles.find(
-    (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(at),
-  );
-  return (
-    !!tile &&
-    !tile.exit &&
-    !tile.movementBlocked &&
-    !tile.hexobject &&
-    isTerrainPassable(tile.terrain)
-  );
+  const tile = cellAt(cellIndexOf(map), at);
+  return canEnter(tile, HERO_ARRIVAL) && !tile.exit && !tile.hexobject;
 }
 
 export function rebuildOutdatedDrawing(

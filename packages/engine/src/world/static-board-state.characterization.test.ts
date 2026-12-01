@@ -8,7 +8,7 @@ import { playStaticBoard, STATIC_BOARDS, type Session } from './static-board-tes
 
 function snapshotOf(world: ServerWorld) {
   return {
-    projection: projectWorldForClient(serializeWorld(world)),
+    projection: projectWorldForClient(serializeWorld(world), 'PLAYER'),
     hero: world.heroCoordinates,
   };
 }

@@ -31,7 +31,7 @@ import { discardClosedDelveKeys } from '../delves/delve-keys';
 import type { InventoryState } from '../inventory/inventory-state';
 import type { ProgressState } from '../aggregates/progress-state';
 import { revealForHero } from './hero-sight-reveal';
-import { findFreeHexNear } from '../map/free-hex-finder';
+import { freeCellNear } from '../boards/board-queries';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
@@ -222,7 +222,7 @@ function arrivalHex(
 ): IHexCoordinates {
   const random = () => deriveStream(destination.worldSeed, `arrive:${progress.steps}`);
   const cameFrom = run.world.locationKey === to ? undefined : run.world.locationKey;
-  const beside = left ? findFreeHexNear(destination.map, delveEntranceHex(left), random()) : null;
+  const beside = left ? freeCellNear(destination.map, delveEntranceHex(left), random()) : null;
   const resumed =
     entered && (!entered.fresh || destination.entryPuzzle) ? destination.heroCoordinates : null;
   const found =

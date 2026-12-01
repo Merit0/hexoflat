@@ -47,7 +47,9 @@ function withoutHiddenObject<T extends object>(tile: T): T {
     : { ...copy, movementBlocked: true };
 }
 
-export type ProjectedBoard = 'STATIC' | 'GENERATED';
+export type ProjectedBoard = 'FOGGED' | 'UNFOGGED';
+
+export type BoardView = 'PLAYER' | 'DEV_WHOLE_BOARD';
 
 const FOGGED_CELL_FIELDS = new Set([
   'imagePath',
@@ -76,12 +78,13 @@ function foggedCell<T extends object>(tile: T): T {
   return { ...cell, hexobject: null, resourceSpawner: null, pendingAction: null } as T;
 }
 
-export function projectedBoardOf(descriptor: unknown): ProjectedBoard {
-  return (descriptor as { kind?: unknown } | null)?.kind === 'STATIC' ? 'STATIC' : 'GENERATED';
+export function projectedBoardOf(descriptor: unknown, view: BoardView): ProjectedBoard {
+  const isStatic = (descriptor as { kind?: unknown } | null)?.kind === 'STATIC';
+  return isStatic && view === 'PLAYER' ? 'FOGGED' : 'UNFOGGED';
 }
 
 export function projectTileForClient<T extends object>(tile: T, board: ProjectedBoard): T {
-  if (board === 'STATIC' && !seenOnBoard(tile)) return foggedCell(tile);
+  if (board === 'FOGGED' && !seenOnBoard(tile)) return foggedCell(tile);
   const clean = withoutHiddenObject(withoutContainer(withoutLootTable(tile)));
   const found = squadOf(clean);
   if (!found) return clean;
@@ -104,7 +107,7 @@ export function projectDiffsForClient(
 }
 
 function projectConfigForClient(map: SerializedWorld['map'], board: ProjectedBoard) {
-  if (board !== 'STATIC') return map.config;
+  if (board !== 'FOGGED') return map.config;
   const seen = new Set(
     map.tiles.filter(seenOnBoard).map((tile) => coordinateKey(tile.coordinates!)),
   );
@@ -131,8 +134,8 @@ function projectDescriptorForClient(descriptor: unknown): unknown {
   };
 }
 
-export function projectWorldForClient(world: SerializedWorld): SerializedWorld {
-  const board = projectedBoardOf(world.descriptor);
+export function projectWorldForClient(world: SerializedWorld, view: BoardView): SerializedWorld {
+  const board = projectedBoardOf(world.descriptor, view);
   const projected = {
     ...world,
     worldSeed: cosmeticSeedFor(world.worldSeed),

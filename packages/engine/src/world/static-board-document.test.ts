@@ -7,7 +7,7 @@ import { staticRecipe } from '../content/boards/recipes/static-recipe';
 import { EHexActionType } from '../enums/hex-action-type';
 import { emptyInventoryState } from '../inventory/inventory-state';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { isStandableTile } from '../map/free-hex-finder';
+import { canEnter, HERO_ARRIVAL } from '../boards/board-queries';
 import { placeReturnPortal } from '../portal/portal-placement';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { MapRegistry, type MapDefinition } from '../registry/world-map-registry';
@@ -166,7 +166,7 @@ describe('STATIC-BOARD:state a drawing edit reaches an old save (M4)', () => {
     const stands = loaded.heroCoordinates!;
     expect(stands).not.toEqual(BESIDE_TREE);
     expect(hexDistance(stands, BESIDE_TREE)).toBe(1);
-    expect(isStandableTile(tileAt(loaded, stands)!)).toBe(true);
+    expect(canEnter(tileAt(loaded, stands), HERO_ARRIVAL)).toBe(true);
     expect(tileAt(loaded, stands)!.isRevealed).toBe(true);
   });
 });

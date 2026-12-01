@@ -29,7 +29,7 @@ Every rule that lives in the engine is automatically available to the server for
 import { pickRandom, type RandomNumberGenerator } from '../utils/random';
 ```
 
-Reason: identical inputs plus identical seed must reproduce identical outcomes, or replay, snapshots and authoritative co-op validation all break. Rules already written this way: `src/battle/initiative.ts` (via `deriveStream`), `src/map/free-hex-finder.ts`.
+Reason: identical inputs plus identical seed must reproduce identical outcomes, or replay, snapshots and authoritative co-op validation all break. Rules already written this way: `src/battle/initiative.ts` (via `deriveStream`), `src/boards/board-queries.ts`.
 
 Never widen a rule's signature to call `Math.random()` internally "just this once" — pass the generator in.
 
@@ -84,7 +84,7 @@ Read only the file of the topic you touch. Paths are relative to this skill.
 | Inventory and stash                | `references/inventory-stash.md`      | you touch `src/inventory/`, transfers, chests of the camp stash                                                                  |
 | Player aggregates and server world | `references/server-world.md`         | you touch `src/aggregates/`, `src/world/`, presence, travel, projections of the world                                            |
 | Quests and game day                | `references/quests.md`               | you touch `src/quests/`, `src/game-day/`, the quest board, offers, Treasure Seeker, its field or entrances                       |
-| Map placement and destinations     | `references/map-destinations.md`     | you place an object on a map or change an action destination                                                                     |
+| Map placement and destinations     | `references/map-destinations.md`     | you place an object or the hero, ask can stand / can place, change a destination                                                 |
 | Containers, loot and graves        | `references/loot-containers.md`      | you touch `src/containers/`, `src/loot/`, `src/chests/`, graves, battle collection                                               |
 | Item tokens                        | `references/tokens.md`               | you touch `src/tokens/`, minting, sprites, names, uniques, token storage, secrets                                                |
 | Equipment core and content rules   | `references/equipment.md`            | you touch the attribute registry, its content rules, caps, `resolveHeroStats`, crit, the strike pipeline, hands                  |

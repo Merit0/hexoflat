@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DESCEND, enter, move, NORTH } from '@hexoflat/engine/delves/delve-test-setup';
-import { isTraversableTile } from '@hexoflat/engine/hero-movement/movement-grid';
+import { canEnter, HERO_STEP } from '@hexoflat/engine/boards/board-queries';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { asSquad, squadsSeeing } from '@hexoflat/engine/squads/squad-state';
 import { createDelveWorld } from '@hexoflat/engine/world/delve-world';
@@ -54,13 +54,16 @@ describe('REQ-DELVE-015 the e2e walk to the boss', () => {
           continue;
         }
         expect(
-          isTraversableTile({
-            coordinates: tile.coordinates,
-            terrain: tile.terrain,
-            movementBlocked: tile.movementBlocked,
-            hexobject: tile.hexobject,
-            isRevealed: true,
-          }),
+          canEnter(
+            {
+              coordinates: tile.coordinates,
+              terrain: tile.terrain,
+              movementBlocked: tile.movementBlocked,
+              hexobject: tile.hexobject,
+              isRevealed: true,
+            },
+            HERO_STEP,
+          ),
         ).toBe(true);
         hero = step;
         for (const seen of squadsSeeing(world.map, hero)) {

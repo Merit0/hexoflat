@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { EntryPuzzle } from '../content/delves/delve-profile-schema';
 import { findShortestPath } from '../hero-movement/pathfinding-service';
-import { buildTileIndex, getTraversableNeighbors } from '../hero-movement/movement-grid';
+import { cellIndexOf, enterableNeighbours, HERO_STEP } from '../boards/board-queries';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
 import { matchingNexts } from '../quests/sequences/alternatives';
@@ -190,7 +190,7 @@ export function showSecretPathNumbers(map: HexMapModel, puzzle: EntryPuzzleState
   const path = puzzle.lostTrail ?? [];
   const last = path.at(-1);
   const pastKeys = new Set([...past, ...path.map(({ hex }) => hex)].map(coordinateKey));
-  const reachable = getTraversableNeighbors(buildTileIndex(map), secretPathFrontier(puzzle));
+  const reachable = enterableNeighbours(cellIndexOf(map), secretPathFrontier(puzzle), HERO_STEP);
   const unvisited = reachable.filter(
     ({ coordinates }) => !pastKeys.has(coordinateKey(coordinates)),
   );

@@ -1,6 +1,6 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
-import { isStandableTile } from '../map/free-hex-finder';
+import { canEnter, HERO_ARRIVAL } from './board-queries';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { parseBoardRows } from './board-rows';
 import {
@@ -115,7 +115,7 @@ export function landingBehindExit(
   if (byKey.get(coordinateKey(gate))?.exit !== side) return null;
   const landing = inwardNeighbours(gate, side)
     .map((next) => byKey.get(coordinateKey(next)))
-    .find((tile) => !!tile && !tile.exit && isStandableTile(tile));
+    .find((tile) => canEnter(tile, HERO_ARRIVAL) && !tile.exit);
   return landing ? { ...landing.coordinates } : null;
 }
 

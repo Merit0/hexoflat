@@ -64,7 +64,7 @@ import { applyWorldFixture, worldFixtureSchema } from '@hexoflat/engine/world/wo
 import { resetDelvesWorld } from '@hexoflat/engine/world/reset-delves-world';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import { readDevDelveAccess } from '../common/dev-delve-access';
-import { e2eFixturesEnabled } from '../common/e2e-fixtures';
+import { boardView, e2eFixturesEnabled } from '../common/e2e-fixtures';
 import { DB, type Db } from '../db/db.module';
 import { commandJournal, itemLedger } from '../db/schema';
 import {
@@ -295,7 +295,7 @@ const NO_FINDERS: WorldFinders = {
 };
 
 function clientWorld(world: ServerWorld) {
-  return projectWorldForClient(serializeWorld(world));
+  return projectWorldForClient(serializeWorld(world), boardView());
 }
 
 @Injectable()
@@ -659,7 +659,7 @@ export class WorldService {
       events: outcome.events,
       tileDiffs: projectDiffsForClient(
         outcome.tileDiffs,
-        projectedBoardOf(outcome.world.descriptor),
+        projectedBoardOf(outcome.world.descriptor, boardView()),
       ),
       effects: outcome.effects,
       touched: (outcome.touched ?? []).map((other) => ({
@@ -760,7 +760,7 @@ export class WorldService {
         events: fought.events,
         tileDiffs: projectDiffsForClient(
           fought.tileDiffs,
-          projectedBoardOf(fought.world.descriptor),
+          projectedBoardOf(fought.world.descriptor, boardView()),
         ),
         effects: [],
         steps: fought.steps,

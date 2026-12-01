@@ -1,18 +1,19 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import {
-  buildTileIndex,
-  getTraversableNeighbors,
-  isTraversableTile,
-  type TileMapLike,
-  type TileIndex,
-} from './movement-grid';
+  cellIndexOf,
+  enterableNeighbours,
+  canEnter,
+  HERO_STEP,
+  type BoardCells,
+  type CellIndex,
+} from '../boards/board-queries';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 
 function reconstructPath(
   targetKey: string,
   startKey: string,
   cameFrom: Map<string, string>,
-  index: TileIndex,
+  index: CellIndex,
 ): IHexCoordinates[] | null {
   const pathKeys: string[] = [targetKey];
   let currentKey = targetKey;
@@ -32,7 +33,7 @@ function reconstructPath(
 }
 
 export function findShortestPath(
-  map: TileMapLike,
+  map: BoardCells,
   start: IHexCoordinates,
   target: IHexCoordinates,
   maxSteps?: number | null,
@@ -41,7 +42,7 @@ export function findShortestPath(
     typeof maxSteps === 'number' && Number.isFinite(maxSteps)
       ? Math.max(0, Math.floor(maxSteps))
       : Number.POSITIVE_INFINITY;
-  const index = buildTileIndex(map);
+  const index = cellIndexOf(map);
   const startKey = coordinateKey(start);
   const targetKey = coordinateKey(target);
 
@@ -50,7 +51,7 @@ export function findShortestPath(
   }
 
   const targetTile = index.get(targetKey);
-  if (!isTraversableTile(targetTile)) return null;
+  if (!canEnter(targetTile, HERO_STEP)) return null;
   if (Number.isFinite(safeMaxSteps) && hexDistance(start, target) > safeMaxSteps) return null;
 
   const openKeys = new Set<string>([startKey]);
@@ -82,7 +83,7 @@ export function findShortestPath(
     const currentScore = gScore.get(currentKey) ?? Number.POSITIVE_INFINITY;
     if (currentScore >= safeMaxSteps) continue;
 
-    for (const neighbor of getTraversableNeighbors(index, currentTile.coordinates)) {
+    for (const neighbor of enterableNeighbours(index, currentTile.coordinates, HERO_STEP)) {
       const neighborKey = coordinateKey(neighbor.coordinates);
       const tentativeScore = currentScore + 1;
 

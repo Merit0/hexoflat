@@ -1,5 +1,5 @@
 import { findShortestPath } from '@hexoflat/engine/hero-movement/pathfinding-service';
-import type { TileLike } from '@hexoflat/engine/hero-movement/movement-grid';
+import type { BoardCell } from '@hexoflat/engine/boards/board-queries';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { asSquad } from '@hexoflat/engine/squads/squad-state';
 
@@ -8,7 +8,7 @@ export interface WalkRouteOptions {
 }
 
 export function walkRoute(
-  map: { tiles: readonly TileLike[] },
+  map: { tiles: readonly BoardCell[] },
   from: IHexCoordinates,
   to: IHexCoordinates,
   options: WalkRouteOptions = {},

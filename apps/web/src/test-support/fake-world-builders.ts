@@ -20,8 +20,9 @@ export function freshFakeWorld(
   );
 }
 
-export const clientWorld = (held: ServerWorld) => projectWorldForClient(serializeWorld(held));
+export const clientWorld = (held: ServerWorld) =>
+  projectWorldForClient(serializeWorld(held), 'PLAYER');
 
 export function clientDiffs(held: ServerWorld, diffs: Parameters<typeof projectDiffsForClient>[0]) {
-  return projectDiffsForClient(diffs, projectedBoardOf(held.descriptor));
+  return projectDiffsForClient(diffs, projectedBoardOf(held.descriptor, 'PLAYER'));
 }

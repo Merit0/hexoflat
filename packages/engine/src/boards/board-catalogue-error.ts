@@ -7,6 +7,7 @@ export type BoardCatalogueErrorCode =
   | 'ATLAS_EXIT_UNRESOLVED'
   | 'ATLAS_EXIT_AMBIGUOUS'
   | 'DRAWING_INVALID'
+  | 'GATE_WALLED_IN'
   | 'LEGEND_LETTER_CONFLICT';
 
 export class BoardCatalogueError extends Error {

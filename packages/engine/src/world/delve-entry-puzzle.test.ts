@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import { EHexActionType } from '../enums/hex-action-type';
 import { grantToDraft } from '../inventory/apply-stock';
-import { isTraversableTile } from '../hero-movement/movement-grid';
+import { canEnter, HERO_STEP } from '../boards/board-queries';
 import { findShortestPath } from '../hero-movement/pathfinding-service';
 import { DELVE_PROFILES } from '../content/delves';
 import { delveLevelBoard, delveLevelSeed } from '../delves/delve-levels';
@@ -22,7 +22,7 @@ import { actWorld, stepWorld } from './world-commands';
 it('REQ-DELVE-012 follows a numbered route on the held map and reveals its descent', () => {
   let { run } = inside();
   const puzzle = run.world.entryPuzzle!;
-  const projected = projectWorldForClient(serializeWorld(run.world));
+  const projected = projectWorldForClient(serializeWorld(run.world), 'PLAYER');
   expect(projected).not.toHaveProperty('entryPuzzle');
   expect(projected.map.tiles.some((tile) => tile.hiddenObject)).toBe(false);
   expect(
@@ -139,7 +139,7 @@ function failPath() {
 it('REQ-DELVE-012 a wrong guess leaves an optional enemy at the end and the gate closes until the next day', () => {
   const { run: failedRun, gate, enemy } = failPath();
   let run = failedRun;
-  const projection = projectWorldForClient(serializeWorld(run.world));
+  const projection = projectWorldForClient(serializeWorld(run.world), 'PLAYER');
   expect(
     projection.map.tiles.find(
       ({ coordinates }) => coordinateKey(coordinates!) === coordinateKey(enemy.coordinates),
@@ -195,7 +195,7 @@ it('REQ-DELVE-012 a Return Scroll from a lost path closes the entrance without a
       (tile) =>
         coordinateKey(tile.coordinates) === coordinateKey(at) &&
         !tile.hexobject &&
-        isTraversableTile(tile),
+        canEnter(tile, HERO_STEP),
     ),
   )!;
   const opened = openPortalWorld({ ...run, inventory: stock.current }, target);

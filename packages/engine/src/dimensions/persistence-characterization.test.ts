@@ -60,7 +60,7 @@ describe('D5 stored dimension characterization', () => {
       roundTrip.map.tiles.find((tile) => tile.hexobject?.container)?.hexobject?.container?.contents,
     ).toBeNull();
     expect(roundTrip.dropContext).toEqual({ tokenType: 'gloom', mapTier: 1 });
-    const publicWorld = projectWorldForClient(roundTrip);
+    const publicWorld = projectWorldForClient(roundTrip, 'PLAYER');
     expect(publicWorld.map.tiles.every((tile) => !tile.hexobject?.container)).toBe(true);
     expect(publicWorld.worldSeed).not.toBe(world.worldSeed);
   });

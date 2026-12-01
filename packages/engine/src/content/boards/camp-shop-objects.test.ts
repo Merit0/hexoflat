@@ -3,11 +3,7 @@ import { EHexobjectGroup } from '../../abstraction/hexobject-abstraction';
 import { buildStaticBoard } from '../../boards/build-static-board';
 import { EHexActionType } from '../../enums/hex-action-type';
 import { resolveActions } from '../../game-resolvers/interactions-resolver';
-import {
-  buildTileIndex,
-  getTraversableNeighbors,
-  isTraversableTile,
-} from '../../hero-movement/movement-grid';
+import { cellIndexOf, enterableNeighbours, canEnter, HERO_STEP } from '../../boards/board-queries';
 import { CAMP_BOOK_HEX } from '../../knowledge/camp-book';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../../utils/hex-utils';
@@ -59,18 +55,18 @@ describe('camp drawing: trader stall and Training Grounds', () => {
 
   it('leaves every free camp hex reachable from the gate', () => {
     const map = camp();
-    const index = buildTileIndex(map);
-    const free = map.tiles.filter((tile) => isTraversableTile(tile));
+    const index = cellIndexOf(map);
+    const free = map.tiles.filter((tile) => canEnter(tile, HERO_STEP));
     const gate = tileOf(HEXOBJECT_KEYS.HOMELAND_GATE).tile.coordinates;
     const start = getHexNeighbors(gate).find((hex) =>
-      isTraversableTile(index.get(coordinateKey(hex))),
+      canEnter(index.get(coordinateKey(hex)), HERO_STEP),
     );
     if (!start) throw new Error('nothing to stand on beside the gate');
     const seen = new Set([coordinateKey(start)]);
     const queue = [start];
     while (queue.length > 0) {
       const center = queue.shift()!;
-      for (const next of getTraversableNeighbors(index, center)) {
+      for (const next of enterableNeighbours(index, center, HERO_STEP)) {
         const key = coordinateKey(next.coordinates);
         if (seen.has(key)) continue;
         seen.add(key);
@@ -98,7 +94,7 @@ describe('trader stall', () => {
   const { tile, hexobject } = tileOf(STALL);
 
   it('is solid', () => {
-    expect(isTraversableTile(tile)).toBe(false);
+    expect(canEnter(tile, HERO_STEP)).toBe(false);
   });
 
   it('offers OPEN to the hand only, for free', () => {
@@ -123,7 +119,7 @@ describe('Training Grounds', () => {
   const { tile, hexobject } = tileOf(GROUNDS);
 
   it('is solid, interactable and not marked locked', () => {
-    expect(isTraversableTile(tile)).toBe(false);
+    expect(canEnter(tile, HERO_STEP)).toBe(false);
     expect(hexobject.isInteractable).toBe(true);
     expect(
       hexobject.groupType === EHexobjectGroup.CONSTRUCTION && hexobject.construction.isLocked,

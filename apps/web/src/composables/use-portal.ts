@@ -1,7 +1,6 @@
 import { applyCommand } from '@hexoflat/engine';
 import { computed } from 'vue';
 import type { HexEngineState } from '@hexoflat/engine';
-import { findFreeHexNear } from '@hexoflat/engine/map/free-hex-finder';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { planPortalOpening, resolvePortalCost } from '@hexoflat/engine/portal/portal-rules';

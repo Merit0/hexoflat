@@ -1,7 +1,7 @@
 import type HexMapModel from '../map/models/hex-map-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { ExitSide } from '../boards/exits';
-import { findFreeHexNearExit, findFreeHexNearObject } from '../map/free-hex-finder';
+import { freeCellNearExit, freeCellNearObject } from '../boards/board-queries';
 import { MapRegistry, type LocationKey } from '../registry/world-map-registry';
 import type { RandomNumberGenerator } from '../utils/random';
 import { objectActionDestination } from '../map/object-transition';
@@ -21,11 +21,11 @@ export function findEntryHex(
         return destination?.type === 'WORLD' && destination.locationKey === fromLocation;
       })?.hexobject?.hexobjectKey
     : undefined;
-  const byReturn = returnGate ? findFreeHexNearObject(map, returnGate, random) : null;
+  const byReturn = returnGate ? freeCellNearObject(map, returnGate, random) : null;
   if (byReturn) return byReturn;
   const entryKey = MapRegistry.get(locationKey).entryHexobjectKey;
-  const byEntry = entryKey ? findFreeHexNearObject(map, entryKey, random) : null;
-  return byEntry ?? findFreeHexNearExit(map, undefined, random);
+  const byEntry = entryKey ? freeCellNearObject(map, entryKey, random) : null;
+  return byEntry ?? freeCellNearExit(map, undefined, random);
 }
 
 export function findArrivalHex(
@@ -33,5 +33,5 @@ export function findArrivalHex(
   arrivalSide: ExitSide | null,
   random: RandomNumberGenerator,
 ): IHexCoordinates | null {
-  return map && arrivalSide ? findFreeHexNearExit(map, arrivalSide, random) : null;
+  return map && arrivalSide ? freeCellNearExit(map, arrivalSide, random) : null;
 }

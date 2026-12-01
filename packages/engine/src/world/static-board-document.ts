@@ -11,7 +11,7 @@ import {
 import { drawnTokenId, nextPlaySerial } from '../boards/token-ids';
 import { entryPuzzleStateSchema } from '../delves/secret-path';
 import { revealHeroSight, type HeroSight } from '../map/hero-fog';
-import { isStandableTile } from '../map/free-hex-finder';
+import { canEnter, HERO_ARRIVAL } from '../boards/board-queries';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
 import { restoreQuestEntrances } from '../quests/quest-map-state';
@@ -155,9 +155,9 @@ function standingCell(
 ): IHexCoordinates | null {
   if (!at) return null;
   const here = map.tiles.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(at));
-  if (here && isStandableTile(here)) return at;
+  if (canEnter(here, HERO_ARRIVAL)) return at;
   const nearest = map.tiles
-    .filter(isStandableTile)
+    .filter((tile) => canEnter(tile, HERO_ARRIVAL))
     .sort(
       (a, b) =>
         hexDistance(at, a.coordinates) - hexDistance(at, b.coordinates) ||

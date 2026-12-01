@@ -18,7 +18,8 @@ import type { PlayerCommand } from '../aggregates/player-commands';
 import type { Presence, ProgressState } from '../aggregates/progress-state';
 import { HERO_BASE_HEALTH, HeroModel } from '../models/hero-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { revealForHero } from './hero-sight-reveal';
+import { fogRevealedSince, hiddenCellsOf, revealForHero } from './hero-sight-reveal';
+import { isChestOpening } from '../chests/open-chest';
 import { MapRegistry } from '../registry/world-map-registry';
 import { hexDistance } from '../utils/hex-utils';
 import { createRecordingPorts, type WorldClientHint, type WorldEffect } from './server-ports';
@@ -238,6 +239,11 @@ export function actWorld(
   const progress = structuredClone(run.progress);
   const inventory = structuredClone(run.inventory);
   const before = snapshotTiles(world.map);
+  const target = world.map.tiles.find(
+    (tile) => hexDistance(tile.coordinates, command.coordinates) === 0,
+  );
+  const chestFog =
+    target && isChestOpening(target, command.actionType) ? hiddenCellsOf(world.map) : null;
   const state = stateOf({ ...run, world, progress, inventory }, hero);
   const model = heroModelOf(progress);
   const { ctx, effects } = createRecordingPorts(run.client, model);
@@ -249,6 +255,7 @@ export function actWorld(
   if (events.some((event) => event.type === 'HEX_ACTION_START_REJECTED')) {
     return refuse('ACTION_REJECTED', events, effects);
   }
+  if (chestFog) events.push(...fogRevealedSince(world, chestFog, 'chest'));
   if (key) {
     const unlocked = applyEffectsCommand(state, {
       type: 'APPLY_EFFECTS',

@@ -4,9 +4,10 @@ import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
-import { freeNeighbour, runOf } from '../chests/chest-test-setup';
+import { freeNeighbour, openAction, putObject, runOf } from '../chests/chest-test-setup';
 import {
   projectDiffsForClient,
+  projectedBoardOf,
   projectTileForClient,
   projectWorldForClient,
 } from './client-projection';
@@ -16,7 +17,7 @@ import { deserializeWorldDocument, serializeWorldDocument } from './static-board
 import { playStaticBoard, STATIC_BOARDS } from './static-board-test-setup';
 import { diffTiles, snapshotTiles } from './tile-diff';
 import { travelWorld } from './travel';
-import { stepWorld } from './world-commands';
+import { actWorld, stepWorld } from './world-commands';
 import { applyWorldFixture } from './world-fixtures';
 
 const HERO = 'hero-1';
@@ -37,6 +38,10 @@ function sightOf(world: ServerWorld, radius: number): string[] {
     .map((tile) => coordinateKey(tile.coordinates));
 }
 
+function tileAtOf(world: ServerWorld, at: { columnIndex: number; rowIndex: number }) {
+  return world.map.tiles.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(at))!;
+}
+
 function fogEvents(events: readonly { type: string; payload?: unknown }[]) {
   return events.filter((event) => event.type === 'FOG_REVEALED') as {
     type: 'FOG_REVEALED';
@@ -47,7 +52,7 @@ function fogEvents(events: readonly { type: string; payload?: unknown }[]) {
 describe('STATIC-BOARD:projection the client gets no token under fog', () => {
   it.each(STATIC_BOARDS)('M8 %s: no projected unrevealed tile carries a token', (key) => {
     const { world } = playStaticBoard(key);
-    const projected = projectWorldForClient(serializeWorld(world));
+    const projected = projectWorldForClient(serializeWorld(world), 'PLAYER');
     const seen = new Set<string>();
     for (const tile of projected.map.tiles) {
       if (tile.isRevealed || tile.hexobject?.alwaysVisible) {
@@ -70,10 +75,10 @@ describe('STATIC-BOARD:projection the client gets no token under fog', () => {
     (key) => {
       const { world } = playStaticBoard(key);
       const raw = serializeWorld(world).map.tiles;
-      const projected = projectWorldForClient(serializeWorld(world)).map.tiles;
+      const projected = projectWorldForClient(serializeWorld(world), 'PLAYER').map.tiles;
       raw.forEach((tile, index) => {
         if (tile.isRevealed || tile.hexobject?.alwaysVisible) {
-          expect(projected[index]).toEqual(projectTileForClient(tile, 'GENERATED'));
+          expect(projected[index]).toEqual(projectTileForClient(tile, 'UNFOGGED'));
           return;
         }
         for (const field of CELL_FIELDS)
@@ -89,18 +94,33 @@ describe('STATIC-BOARD:projection the client gets no token under fog', () => {
     const fogged = world.map.tiles.find((tile) => !tile.isRevealed && !tile.hexobject)!;
     const before = snapshotTiles(world.map);
     fogged.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.HEALTH_BOTTLE, fogged.coordinates);
-    const [hidden] = projectDiffsForClient(diffTiles(before, world.map), 'STATIC');
+    const [hidden] = projectDiffsForClient(diffTiles(before, world.map), 'FOGGED');
     expect(hidden.tile.hexobject).toBeNull();
     fogged.isRevealed = true;
-    const [shown] = projectDiffsForClient(diffTiles(before, world.map), 'STATIC');
+    const [shown] = projectDiffsForClient(diffTiles(before, world.map), 'FOGGED');
     expect(shown.tile.hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.HEALTH_BOTTLE);
   });
 
   it('a generated board is projected as before, with objects under fog', () => {
     const world = createServerWorld('cave', 'cave-map', 'seed', HERO, NO_GEAR);
-    const projected = projectWorldForClient(serializeWorld(world));
+    const projected = projectWorldForClient(serializeWorld(world), 'PLAYER');
     expect(projected.map.tiles.some((tile) => !tile.isRevealed && tile.hexobject)).toBe(true);
     expect(projected.map.config).toEqual(serializeWorld(world).map.config);
+  });
+
+  it('the dev whole-board view sends tokens under fog and keeps every fog flag', () => {
+    const world = createServerWorld('silesia', 'dev-map', 'seed', HERO, NO_GEAR);
+    const raw = serializeWorld(world);
+    const whole = projectWorldForClient(raw, 'DEV_WHOLE_BOARD');
+    const player = projectWorldForClient(raw, 'PLAYER');
+    expect(projectedBoardOf(world.descriptor, 'DEV_WHOLE_BOARD')).toBe('UNFOGGED');
+    expect(projectedBoardOf(world.descriptor, 'PLAYER')).toBe('FOGGED');
+    expect(whole.map.tiles.some((tile) => !tile.isRevealed && tile.hexobject)).toBe(true);
+    expect(player.map.tiles.some((tile) => !tile.isRevealed && tile.hexobject)).toBe(false);
+    expect(whole.map.tiles.map((tile) => tile.isRevealed)).toEqual(
+      raw.map.tiles.map((tile) => tile.isRevealed),
+    );
+    expect(whole.map.config).toEqual(raw.map.config);
   });
 });
 
@@ -191,6 +211,35 @@ describe('FOG_REVEALED on a static board', () => {
     const [event] = fogEvents(outcome.events);
     expect(event.payload).toMatchObject({ mapId: 'fresh-silesia-north', reason: 'arrival' });
     expect(event.payload.coords.length).toBeGreaterThan(0);
+  });
+
+  function chestOn(key: LocationKey) {
+    const world = createServerWorld(key, `fog-chest-${key}`, 'seed', HERO, NO_GEAR);
+    const chest = freeNeighbour(world, world.heroCoordinates!);
+    for (const tile of world.map.tiles) tile.isRevealed = false;
+    putObject(world, chest, HEXOBJECT_KEYS.CHEST);
+    tileAtOf(world, world.heroCoordinates!).isRevealed = true;
+    return { world, chest };
+  }
+
+  it('opening a chest reports exactly the cells it revealed', () => {
+    const { world, chest } = chestOn('silesia');
+    const before = revealedKeys(world);
+    const outcome = actWorld(runOf(world), openAction(chest));
+    if (!outcome.ok) throw new Error(outcome.code);
+    const opened = [...revealedKeys(outcome.world)].filter((key) => !before.has(key));
+    const [event, ...rest] = fogEvents(outcome.events);
+    expect(rest).toEqual([]);
+    expect(event.payload).toMatchObject({ mapId: 'fog-chest-silesia', reason: 'chest' });
+    expect(opened.length).toBeGreaterThan(0);
+    expect(event.payload.coords.map(coordinateKey).sort()).toEqual(opened.sort());
+  });
+
+  it('opening a chest on a generated board reports no fog event', () => {
+    const { world, chest } = chestOn('cave');
+    const outcome = actWorld(runOf(world), openAction(chest));
+    if (!outcome.ok) throw new Error(outcome.code);
+    expect(fogEvents(outcome.events)).toEqual([]);
   });
 
   it('a generated board reports no fog event', () => {

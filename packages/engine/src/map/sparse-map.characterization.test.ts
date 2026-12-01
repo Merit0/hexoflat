@@ -4,9 +4,8 @@ import { coordinateKey } from '../utils/hex-utils';
 import { initFog } from './fog-service';
 import { revealHeroSight } from './hero-fog';
 import { NO_GEAR } from './hero-fog-test-setup';
-import { findFreeHexNear } from './free-hex-finder';
 import { findShortestPath } from '../hero-movement/pathfinding-service';
-import { buildTileIndex, getTraversableNeighbors } from '../hero-movement/movement-grid';
+import { cellIndexOf, enterableNeighbours, freeCellNear, HERO_STEP } from '../boards/board-queries';
 
 const VOID_COORD = { columnIndex: 2, rowIndex: 2 };
 
@@ -29,7 +28,7 @@ function buildSparseMap() {
 describe('sparse map characterization', () => {
   it('movement-grid never yields the void coordinate as a neighbour', () => {
     const map = buildSparseMap();
-    const index = buildTileIndex(map);
+    const index = cellIndexOf(map);
 
     for (const neighborCoord of [
       { columnIndex: 1, rowIndex: 2 },
@@ -37,7 +36,7 @@ describe('sparse map characterization', () => {
       { columnIndex: 2, rowIndex: 1 },
       { columnIndex: 2, rowIndex: 3 },
     ]) {
-      const neighbours = getTraversableNeighbors(index, neighborCoord);
+      const neighbours = enterableNeighbours(index, neighborCoord, HERO_STEP);
       expect(
         neighbours.some((n) => coordinateKey(n.coordinates) === coordinateKey(VOID_COORD)),
       ).toBe(false);
@@ -76,11 +75,11 @@ describe('sparse map characterization', () => {
     expect(touched.length).toBeLessThan(map.width * map.height);
   });
 
-  it('findFreeHexNear skips a void neighbour without throwing', () => {
+  it('freeCellNear skips a void neighbour without throwing', () => {
     const map = buildSparseMap();
     const near = { columnIndex: 1, rowIndex: 2 };
 
-    const free = findFreeHexNear(map, near);
+    const free = freeCellNear(map, near);
 
     expect(free).not.toBeNull();
     expect(coordinateKey(free as NonNullable<typeof free>)).not.toBe(coordinateKey(VOID_COORD));

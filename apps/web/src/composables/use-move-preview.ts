@@ -78,8 +78,7 @@ export function useMovePreview(deps: UseMovePreviewDeps) {
     const isTraversableTarget = Boolean(
       targetTile.isRevealed &&
       targetTile.hexobject?.groupType !== EHexobjectGroup.CONSTRUCTION &&
-      targetTile.hexobject?.collision !== EHexCollision.SOLID &&
-      targetTile.hexobject?.hexobjectKey !== HEXOBJECT_KEYS.CAMPING_ENTRANCE,
+      targetTile.hexobject?.collision !== EHexCollision.SOLID,
     );
 
     const route = path?.slice(1) ?? [];

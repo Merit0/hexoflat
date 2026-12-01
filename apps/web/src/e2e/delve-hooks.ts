@@ -1,5 +1,5 @@
 import { isDelveLocation } from '@hexoflat/engine/registry/location-key';
-import { isTraversableTile } from '@hexoflat/engine/hero-movement/movement-grid';
+import { canEnter, HERO_STEP } from '@hexoflat/engine/boards/board-queries';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { squadsSeeing } from '@hexoflat/engine/squads/squad-state';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
@@ -33,7 +33,7 @@ export const delveTestApi = {
 
     const walkable = getHexNeighbors(from).filter((at) => {
       const tile = world.getTileAt(at);
-      return tile && !tile.exit && !tile.hexobject && isTraversableTile(tile);
+      return tile && !tile.exit && !tile.hexobject && canEnter(tile, HERO_STEP);
     });
     const safe = walkable.find((at) => squadsSeeing(map, at).length === 0);
     return safe ?? walkable[0] ?? null;
