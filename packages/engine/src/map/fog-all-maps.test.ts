@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type HexMapModel from './models/hex-map-model';
-import { initFog, revealAroundHero } from './fog-service';
+import { initFog } from './fog-service';
+import { revealHeroSight } from './hero-fog';
+import { NO_GEAR } from './hero-fog-test-setup';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import { CAVE_MODEL } from '../content/boards/models/cave';
 import { BOARD_CATALOGUE } from '../content/boards/board-catalogue';
@@ -31,7 +33,7 @@ describe('one fog rule for every board', () => {
           !isTerrainAlwaysVisible(tile.terrain) && !before.has(coordinateKey(tile.coordinates)),
       )!;
 
-      revealAroundHero(map, floor.coordinates);
+      revealHeroSight(map, floor.coordinates, NO_GEAR);
 
       const allowed = new Set([
         ...before,

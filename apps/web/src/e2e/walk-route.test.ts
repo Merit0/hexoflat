@@ -7,6 +7,7 @@ import { createDelveWorld } from '@hexoflat/engine/world/delve-world';
 import type { ServerWorld } from '@hexoflat/engine/world/server-world';
 import { coordinateKey, getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
 import { walkRoute } from './walk-route';
+import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 
 const BOSS = 'bone-court';
 const MAX_STEPS = 120;
@@ -14,7 +15,7 @@ const MAX_STEPS = 120;
 function bossLevel(secret: string): ServerWorld {
   const entered = enter(undefined, NORTH, { secret });
   const down = move(entered.delves, DESCEND, { secret });
-  return createDelveWorld(down.delves.records[NORTH], 'hero-1');
+  return createDelveWorld(down.delves.records[NORTH], 'hero-1', NO_GEAR);
 }
 
 function bossOf(world: ServerWorld): IHexCoordinates {

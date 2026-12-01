@@ -20,7 +20,6 @@ import {
   isDelveLocation,
   isSurfaceLocation,
 } from '../registry/location-key';
-import { heroFogRadius } from '../map/hero-fog';
 import { OPPOSITE_SIDE, type ExitSide } from '../boards/exits';
 import { seamArrivalHex } from '../boards/board-seams';
 import { planBoardCrossing } from '../hero-movement/board-crossing';
@@ -31,7 +30,7 @@ import { gameDayAt } from '../game-day/game-day';
 import { discardClosedDelveKeys } from '../delves/delve-keys';
 import type { InventoryState } from '../inventory/inventory-state';
 import type { ProgressState } from '../aggregates/progress-state';
-import { revealAroundHero, revealEntryTile } from '../map/fog-service';
+import { revealForHero } from './hero-sight-reveal';
 import { findFreeHexNear } from '../map/free-hex-finder';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { HexTileModel } from '../map/models/hex-tile-model';
@@ -202,7 +201,7 @@ function passGate(
 
 function destinationOf(run: TravelRun, { to, entered }: Route): ServerWorld | null {
   if (!entered) return isSurfaceLocation(to) ? (run.loadStored(to) ?? run.create(to)) : null;
-  if (entered.fresh) return createDelveWorld(entered.record, run.heroId);
+  if (entered.fresh) return createDelveWorld(entered.record, run.heroId, run.inventory);
   const world = run.loadById(currentLevelOf(entered.record).mapId);
   if (world) ensureDelveEntryPuzzle(world, entered.record);
   return world;
@@ -258,8 +257,7 @@ export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
   const touched = removeClosedPortals(closure, [departed, destination], run);
   departed.heroCoordinates = { ...(route.resting ?? position) };
   destination.heroCoordinates = arrivalHex(run, route, destination);
-  revealAroundHero(destination.map, destination.heroCoordinates, heroFogRadius(inventory));
-  revealEntryTile(destination.map);
+  const fog = revealForHero(destination, destination.heroCoordinates, inventory, 'arrival');
 
   if (departed.locationKey !== to && countsAsTrip(MapRegistry.get(to).boardKind))
     progress.trips += 1;
@@ -272,6 +270,7 @@ export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
     type: 'WORLD_TRAVELLED',
     payload: { heroId, from: departed.locationKey, to, via: via.kind },
   });
+  events.push(...fog);
   const removed = removedWorlds(departed, progress.delves, events);
   return {
     ok: true,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import { delveProfileOf } from '../content/delves';
 import { carriedDelveKey, grantDelveKey } from '../delves/delve-keys';
@@ -38,7 +39,7 @@ function guardedCave() {
   });
   const { mapId, locationKey } = arrived.run.world;
   const world = buildServerWorld(
-    { locationKey, mapId, worldSeed: seed, recipe, heroId: HERO },
+    { locationKey, mapId, worldSeed: seed, recipe, heroId: HERO, sight: NO_GEAR },
     built,
   );
   table.save(world);

@@ -12,6 +12,7 @@ import * as contentAccessors from '../content/content-accessors';
 import { EHexActionType } from '../enums/hex-action-type';
 import { MapRegistry } from '../registry/world-map-registry';
 import { installQuestEntrances } from '../quests/world-entrances';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 const HERO = 'hero-1';
 const SEED = 'seed';
@@ -29,7 +30,7 @@ function runOf(
     now,
     loadStored: (key) => stored[key] ?? null,
     loadById: () => null,
-    create: (key) => createServerWorld(key, `fresh-${key}-${now}`, SEED, HERO),
+    create: (key) => createServerWorld(key, `fresh-${key}-${now}`, SEED, HERO, NO_GEAR),
   };
 }
 
@@ -63,7 +64,7 @@ const EXIT: TravelVia = { kind: 'exit' };
 
 describe('a crossing of the board edge on the server', () => {
   it('moves the hero to the neighbouring board, remembers where he rested and sets his presence', () => {
-    const startWorld = createServerWorld('silesia', 'silesia-1', SEED, HERO);
+    const startWorld = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR);
     standOnExit(startWorld);
     const outcome = travelWorld(runOf(startWorld), EXIT);
     if (!outcome.ok) throw new Error(outcome.code);
@@ -82,7 +83,7 @@ describe('a crossing of the board edge on the server', () => {
   it.each([7, 8, 9])(
     'REQ-BOARD-013 from the east passage hex on row %i the hero goes on along the same row and rests behind it',
     (rowIndex) => {
-      const startWorld = createServerWorld('silesia', 'silesia-1', SEED, HERO);
+      const startWorld = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR);
       startWorld.heroCoordinates = { columnIndex: 17, rowIndex };
       const outcome = travelWorld(runOf(startWorld), EXIT);
       if (!outcome.ok) throw new Error(outcome.code);
@@ -93,16 +94,16 @@ describe('a crossing of the board edge on the server', () => {
   );
 
   it('refuses when the hero does not stand on an exit', () => {
-    const startWorld = createServerWorld('silesia', 'silesia-1', SEED, HERO);
+    const startWorld = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR);
     expect(travelWorld(runOf(startWorld), EXIT)).toMatchObject({ ok: false, code: 'NOT_ON_EXIT' });
   });
 });
 
 describe('gate arrival with an active quest', () => {
   it('arrives beside the Silesia camping door instead of the saved treasure-map position', () => {
-    const startWorld = createServerWorld('camping', 'camp', SEED, HERO);
+    const startWorld = createServerWorld('camping', 'camp', SEED, HERO, NO_GEAR);
     const gate = placeBeside(startWorld, HEXOBJECT_KEYS.HOMELAND_GATE);
-    const stored = createServerWorld('silesia', 'silesia-saved', SEED, HERO);
+    const stored = createServerWorld('silesia', 'silesia-saved', SEED, HERO, NO_GEAR);
     const run = runOf(startWorld, { silesia: stored });
     run.progress.quests.active.push({ questId: 'seeker-1', progress: 0, state: 'active' });
     installQuestEntrances(stored, run.progress);
@@ -140,7 +141,7 @@ describe('gate arrival with an active quest', () => {
 
 describe('gate dimension relations', () => {
   it('refuses an unauthored gate relation before charging Will or changing the world', () => {
-    const world = createServerWorld('camping', 'camp', SEED, HERO);
+    const world = createServerWorld('camping', 'camp', SEED, HERO, NO_GEAR);
     const spot = placeBeside(world, HEXOBJECT_KEYS.CAVE_ENTRANCE);
     const run = runOf(world);
     const before = structuredClone(run.progress);
@@ -173,7 +174,7 @@ describe('a gate on the server', () => {
       };
     });
     try {
-      const world = createServerWorld('silesia', 'map', SEED, HERO);
+      const world = createServerWorld('silesia', 'map', SEED, HERO, NO_GEAR);
       const coordinates = placeBeside(world, HEXOBJECT_KEYS.CAVE_ENTRANCE);
       const outcome = travelWorld(runOf(world), { kind: 'gate', coordinates });
       expect(outcome.ok).toBe(true);
@@ -185,7 +186,7 @@ describe('a gate on the server', () => {
     }
   });
   it('refuses a hidden gate without spending Will or changing presence', () => {
-    const world = createServerWorld('silesia', 'map', SEED, HERO);
+    const world = createServerWorld('silesia', 'map', SEED, HERO, NO_GEAR);
     const spot = placeBeside(world, HEXOBJECT_KEYS.CAVE_ENTRANCE);
     world.map.tiles.find(
       (tile) =>
@@ -202,9 +203,9 @@ describe('a gate on the server', () => {
     expect(run.progress).toEqual(before);
   });
   it('charges the Will printed on the gate, opens the delve and leaves a static board as it is', () => {
-    const startWorld = createServerWorld('silesia', 'silesia-1', SEED, HERO);
+    const startWorld = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR);
     const spot = placeBeside(startWorld, HEXOBJECT_KEYS.CAVE_ENTRANCE);
-    const stored = createServerWorld('cave', 'cave-1', SEED, HERO);
+    const stored = createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR);
     const outcome = travelWorld(runOf(startWorld, { cave: stored }), {
       kind: 'gate',
       coordinates: spot,
@@ -217,16 +218,18 @@ describe('a gate on the server', () => {
   });
 
   it('counts a trip each time the hero enters the cave, and never when he leaves it', () => {
-    const startWorld = createServerWorld('silesia', 'silesia-1', SEED, HERO);
+    const startWorld = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR);
     const spot = placeBeside(startWorld, HEXOBJECT_KEYS.CAVE_ENTRANCE);
-    const run = runOf(startWorld, { cave: createServerWorld('cave', 'cave-1', SEED, HERO) });
+    const run = runOf(startWorld, {
+      cave: createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR),
+    });
     run.progress.trips = 3;
     const entered = travelWorld(run, { kind: 'gate', coordinates: spot });
     if (!entered.ok) throw new Error(entered.code);
     expect(entered.progress.trips).toBe(4);
     expect(run.progress.trips).toBe(3);
 
-    const cave = createServerWorld('cave', 'cave-2', SEED, HERO);
+    const cave = createServerWorld('cave', 'cave-2', SEED, HERO, NO_GEAR);
     const exit = placeBeside(cave, HEXOBJECT_KEYS.CAVE_EXIT);
     const back = runOf(cave);
     back.progress.trips = 4;
@@ -236,7 +239,7 @@ describe('a gate on the server', () => {
   });
 
   it('refuses with too little Will and a hex that is no gate', () => {
-    const startWorld = createServerWorld('silesia', 'silesia-1', SEED, HERO);
+    const startWorld = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR);
     const spot = placeBeside(startWorld, HEXOBJECT_KEYS.CAVE_ENTRANCE);
     const poor = runOf(startWorld);
     poor.progress.knowledge.current = 1;
@@ -253,7 +256,7 @@ describe('a gate on the server', () => {
   });
 
   it('leaves a dungeon for free and creates no other one, cleared or not', () => {
-    const cave = createServerWorld('cave', 'cave-1', SEED, HERO);
+    const cave = createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR);
     const spot = placeBeside(cave, HEXOBJECT_KEYS.CAVE_EXIT);
     const grave = placeBeside(cave, HEXOBJECT_KEYS.GRAVE);
     expect(grave).toBeDefined();
@@ -269,9 +272,9 @@ describe('reciprocal gate arrivals', () => {
   it.each(['exit-0', 'exit-1', 'exit-2', 'exit-3', 'exit-4'])(
     'returns from the cave beside the cave entrance rather than the general Silesia entry (%s)',
     (seed) => {
-      const cave = createServerWorld('cave', 'cave-return', SEED, HERO);
+      const cave = createServerWorld('cave', 'cave-return', SEED, HERO, NO_GEAR);
       const exit = placeBeside(cave, HEXOBJECT_KEYS.CAVE_EXIT);
-      const silesia = createServerWorld('silesia', 'silesia-return', seed, HERO);
+      const silesia = createServerWorld('silesia', 'silesia-return', seed, HERO, NO_GEAR);
       const entrance = silesia.map.tiles.find(
         (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAVE_ENTRANCE,
       )!.coordinates;

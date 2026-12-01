@@ -143,6 +143,7 @@ Roadmap
 
 `docs/audits/BOARD-DOMAIN-PLAN.md`
 
+- S4: only the server reveals fog, with the hero's sight everywhere (`revealHeroSight`, `FOG_REVEALED`); a static board projection sends no token under fog; client fog writes removed
 - S3: a static board saves only the player state on top of its drawing (`drawingHash` = schema version); drawn ids `board:col:row`, play ids `board:tN`; delve-entrance patch removed
 - S2 (partial): camp Book and buildings come from the drawing; strict legend, one letter per token key; recipe `biome`/`params` kept (saved delve generations parse them)
 - P2b: one board catalogue derives every board list; code branches on board role, atlas exits checked at load

@@ -15,6 +15,7 @@ import { createTokenFactory } from './factory/create-token-factory';
 import { itemTokenSchema } from './token-schema';
 import { inventoryStateSchema, emptyInventoryState } from '../inventory/inventory-state';
 import { EHexobjectGroup, ETokenType } from '../abstraction/hexobject-abstraction';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 function legacyUnique() {
   const result = createTokenFactory().createUnique('last-verdict', {
@@ -189,7 +190,7 @@ describe('persisted dimension migration boundaries', () => {
   });
 
   it('normalizes ground tokens on world load without rerolling', () => {
-    const world = createServerWorld('camping', 'migration-map', 'migration-seed', 'hero');
+    const world = createServerWorld('camping', 'migration-map', 'migration-seed', 'hero', NO_GEAR);
     const tile = world.map.tiles.find((entry) => !entry.hexobject)!;
     tile.hexobject = HexObjectFactory.create('sword', tile.coordinates);
     const chestTile = world.map.tiles.find((entry) => !entry.hexobject)!;

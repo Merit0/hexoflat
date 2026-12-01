@@ -18,13 +18,14 @@ import {
   type ServerWorld,
 } from './server-world';
 import { travelWorld, type TravelRun } from './travel';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 const HERO = 'hero-1';
 const SEED = 'seed';
 const NOW = 1_000;
 
 function runOf(world: ServerWorld, stored: ServerWorld | null = null) {
-  const create = vi.fn((key: LocationKey) => createServerWorld(key, 'fresh', SEED, HERO));
+  const create = vi.fn((key: LocationKey) => createServerWorld(key, 'fresh', SEED, HERO, NO_GEAR));
   const run: TravelRun = {
     world,
     progress: emptyProgressState(HERO),
@@ -55,7 +56,7 @@ function surfaceOf(profileId: string): LocationKey {
 
 function besideEntrance(profileId: string): { world: ServerWorld; gate: HexTileModel } {
   const location = surfaceOf(profileId);
-  const world = createServerWorld(location, `${location}-1`, SEED, HERO);
+  const world = createServerWorld(location, `${location}-1`, SEED, HERO, NO_GEAR);
   const gate = entranceOf(world, profileId);
   gate.isRevealed = true;
   world.heroCoordinates = { ...getHexNeighbors(gate.coordinates)[0] };
@@ -103,7 +104,9 @@ describe('the profile on the entrance object', () => {
   it('survives a save of the map', () => {
     const ids = DELVE_PROFILES.flatMap(({ id }) => {
       const location = surfaceOf(id);
-      const saved = serializeWorld(createServerWorld(location, `${location}-1`, SEED, HERO));
+      const saved = serializeWorld(
+        createServerWorld(location, `${location}-1`, SEED, HERO, NO_GEAR),
+      );
       const loaded = deserializeWorld(JSON.parse(JSON.stringify(saved)), NOW);
       return loaded.map.tiles.map(profileIdOn).filter((found) => found === id);
     });

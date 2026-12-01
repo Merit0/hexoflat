@@ -12,6 +12,7 @@ import { cloneWorldField } from './cloned-field';
 import { discBoard, seekerProgress } from './seeker-test-setup';
 import { questDropContext } from './quest-drop-context';
 import { parseQuestRun } from './quest-state';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 describe('quest run source', () => {
   it('captures the authored source for new expeditions even without a copied field', () => {
@@ -103,7 +104,7 @@ describe('quest execution dimensions', () => {
   });
 
   it('rejects placing an Earth quest entrance in the dungeon before changing the world', () => {
-    const world = createServerWorld('cave', 'cave-quest', 'scope', 'hero');
+    const world = createServerWorld('cave', 'cave-quest', 'scope', 'hero', NO_GEAR);
     const progress = seekerProgress('seeker-1');
     const quest = {
       ...ALL_QUESTS['seeker-1'],
@@ -120,7 +121,7 @@ describe('quest execution dimensions', () => {
   });
 
   it('refuses running an Earth expedition against an Underworld field', () => {
-    const world = createServerWorld('cave', 'cave-quest', 'scope', 'hero');
+    const world = createServerWorld('cave', 'cave-quest', 'scope', 'hero', NO_GEAR);
     const board = discBoard();
     const result = enterQuest(seekerProgress('seeker-1'), {
       questId: 'seeker-1',

@@ -1,5 +1,4 @@
 import { stepDelveEntryPuzzle } from './delve-entry-puzzle';
-import { heroFogRadius } from '../map/hero-fog';
 import { applyCommand, type HexEngineState } from '../commands/apply-command';
 import type { StartHexActionCommand } from '../commands/hex-engine-commands';
 import type { DomainEvent } from '../commands/types';
@@ -19,7 +18,7 @@ import type { PlayerCommand } from '../aggregates/player-commands';
 import type { Presence, ProgressState } from '../aggregates/progress-state';
 import { HERO_BASE_HEALTH, HeroModel } from '../models/hero-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { revealAroundHero } from '../map/fog-service';
+import { revealForHero } from './hero-sight-reveal';
 import { MapRegistry } from '../registry/world-map-registry';
 import { hexDistance } from '../utils/hex-utils';
 import { createRecordingPorts, type WorldClientHint, type WorldEffect } from './server-ports';
@@ -171,14 +170,14 @@ export function arriveAt(
     heroCoordinates: { ...target },
     engagement: move.engagement,
   };
-  revealAroundHero(world.map, target, heroFogRadius(run.inventory));
+  const fog = revealForHero(world, target, run.inventory, 'step');
   const puzzleEvents = stepDelveEntryPuzzle(world, run.world.heroCoordinates!, target);
   return {
     ok: true,
     world,
     progress: paid.progress,
     inventory: run.inventory,
-    events: [...move.events, ...paid.events, ...puzzleEvents],
+    events: [...move.events, ...paid.events, ...fog, ...puzzleEvents],
     tileDiffs: diffTiles(move.before, world.map),
     effects: [],
   };

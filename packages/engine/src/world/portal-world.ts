@@ -1,11 +1,10 @@
 import { secretPathFailed } from '../delves/secret-path';
-import { heroFogRadius } from '../map/hero-fog';
 import { applyCommand, type HexEngineState } from '../commands/apply-command';
 import type { DomainEvent } from '../commands/types';
 import { closePortalIfOpen } from '../portal/apply-portal';
 import { findPortalSpot, placeReturnPortal } from '../portal/portal-placement';
 import type { PortalLink } from '../portal/portal-state';
-import { revealAroundHero, revealEntryTile } from '../map/fog-service';
+import { revealForHero } from './hero-sight-reveal';
 import { findFreeHexNear } from '../map/free-hex-finder';
 import { CAMP_PORTAL_SPOT } from '../content/boards/camp-portal-spot';
 import { openDelveAt, releasedLevels } from '../delves/delve-record';
@@ -134,8 +133,7 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
   const stand = !isDelveLocation(to) && anchor ? findFreeHexNear(destination.map, anchor) : null;
   destination.heroCoordinates = stand ??
     destination.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 };
-  revealAroundHero(destination.map, destination.heroCoordinates, heroFogRadius(run.inventory));
-  revealEntryTile(destination.map);
+  const fog = revealForHero(destination, destination.heroCoordinates, run.inventory, 'portal');
   const touched = removeClosedPortals(events, [world, destination], run);
   progress.portal = hero.portal ?? null;
   progress.presence = {
@@ -147,6 +145,7 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
     type: 'WORLD_TRAVELLED',
     payload: { heroId: run.heroId, from: world.locationKey, to, via: 'portal' },
   });
+  events.push(...fog);
   const removed = releasedLevels(events);
   return {
     ok: true,

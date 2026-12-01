@@ -120,28 +120,8 @@ export class QuestEntranceComponent extends BaseComponent {
     ).toBeVisible();
   }
 
-  async find() {
-    const points = await this.page.evaluate(() =>
-      window.__HEXOFLAT_TEST__!.findTilesWithKey('treasure-map'),
-    );
-    expect(points).toHaveLength(1);
-    return points[0];
-  }
-
   async approachRoute() {
-    const marker = await this.find();
-    const route = await this.page.evaluate((target) => {
-      const api = window.__HEXOFLAT_TEST__!;
-      return (
-        api
-          .getNeighbors(target)
-          .map((hex) => api.getWalkRoute(hex))
-          .filter((path) => path !== null)
-          .sort((a, b) => a.length - b.length)[0] ?? null
-      );
-    }, marker);
-    if (!route) throw new Error('No walkable route to the quest entrance');
-    return { marker, route };
+    return this.page.evaluate(() => window.__HEXOFLAT_TEST__!.routeToTokenOnServer('treasure-map'));
   }
 
   async verifyQuestTabs() {

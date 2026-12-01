@@ -26,6 +26,7 @@ import {
   type ServerWorld,
   type TravelRun,
 } from './index';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 const ON = { ...BATTLE_RULES, graveLootEnabled: true };
 const OFF = { ...BATTLE_RULES, graveLootEnabled: false };
@@ -56,7 +57,7 @@ function engaged(): TravelRun {
     engagement: state.engagement ?? null,
     battle: null,
   };
-  const camp = createServerWorld('camping', 'fresh-camp', 'expedition', HERO);
+  const camp = createServerWorld('camping', 'fresh-camp', 'expedition', HERO, NO_GEAR);
   return {
     world,
     progress: emptyProgressState(HERO),
@@ -65,7 +66,7 @@ function engaged(): TravelRun {
     now: 10_000,
     loadStored: (key) => (key === 'camping' ? camp : null),
     loadById: () => null,
-    create: (key) => createServerWorld(key, `fresh-${key}`, 'expedition', HERO),
+    create: (key) => createServerWorld(key, `fresh-${key}`, 'expedition', HERO, NO_GEAR),
   };
 }
 

@@ -9,9 +9,10 @@ import { ALL_QUESTS } from './all-quests';
 import { questPlacementMaps } from './world-entrances';
 import { planAccept, planAbandon } from './quest-log';
 import { progressStateSchema } from '../aggregates/progress-state';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 function setup() {
-  const world = createServerWorld('silesia', 'silesia-map', 'seed', 'hero');
+  const world = createServerWorld('silesia', 'silesia-map', 'seed', 'hero', NO_GEAR);
   const progress = emptyProgressState('hero');
   progress.quests.active.push({ questId: 'seeker-1', progress: 0, state: 'active' });
   return { world, progress };
@@ -66,7 +67,7 @@ describe('fresh placement on each activation', () => {
 describe('Treasure Seeker world entrance', () => {
   it('uses quest configuration to place and open the same token on another map', () => {
     const { progress } = setup();
-    const world = createServerWorld('silesia-north', 'north-map', 'seed', 'hero');
+    const world = createServerWorld('silesia-north', 'north-map', 'seed', 'hero', NO_GEAR);
     const catalogue = {
       ...ALL_QUESTS,
       'seeker-1': {

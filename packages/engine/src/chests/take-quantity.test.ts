@@ -7,9 +7,10 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-regis
 import { actWorld, deserializeWorld, serializeWorld, tickWorld } from '../world';
 import { createServerWorld } from '../world';
 import { freeNeighbour, HERO, putObject, runOf, tileOf } from './chest-test-setup';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 function sceneWith(key: THexobjectKey, quantity?: number) {
-  const world = createServerWorld('camping', 'map-take', 'take-seed', HERO);
+  const world = createServerWorld('camping', 'map-take', 'take-seed', HERO, NO_GEAR);
   const spot = freeNeighbour(world, world.heroCoordinates!);
   putObject(world, spot, key, quantity === undefined ? undefined : { quantity });
   return { world, spot };

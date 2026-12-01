@@ -12,6 +12,7 @@ import { delveLevelBoard } from './delve-levels';
 import { emptyDelves, delveEntranceId, enterDelveLevel, openDelve } from './delve-record';
 import type { DelveSimulationEntrance } from './delve-retreat-budget';
 import { simulateDelves } from './simulate-delves';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 const recipes = {
   'audit-entry': { ...BOARD_MODELS['delve-entry'], id: 'audit-entry' },
@@ -78,7 +79,7 @@ describe('a data-defined delve on another surface', () => {
     const down = enterDelveLevel(opened.delves, opened.record, { heroId, index: 1 });
     const boss = enterDelveLevel(down.delves, down.record, { heroId, index: 2 });
     const [entry, cave, finale] = [opened, down, boss].map(({ record }) =>
-      createDelveWorld(record, heroId),
+      createDelveWorld(record, heroId, NO_GEAR),
     );
     expect(entry.descriptor).toMatchObject({ recipeId: profile.entryRecipe });
     expect(cave.descriptor).toMatchObject({ recipeId: profile.caveRecipe });

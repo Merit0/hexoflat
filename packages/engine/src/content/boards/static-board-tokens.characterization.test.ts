@@ -4,6 +4,7 @@ import type HexMapModel from '../../map/models/hex-map-model';
 import type { LocationKey } from '../../registry/location-key';
 import { sha256Hex } from '../../utils/hash/sha256';
 import { createServerWorld, deserializeWorld, serializeWorld } from '../../world/server-world';
+import { NO_GEAR } from '../../map/hero-fog-test-setup';
 
 const STATIC_BOARDS: readonly LocationKey[] = [
   'camping',
@@ -41,12 +42,12 @@ function boardTokens(map: HexMapModel) {
 
 describe('STATIC-BOARD:tokens a static board built from an empty save', () => {
   it.each(STATIC_BOARDS)('STATIC-BOARD:tokens %s shows the same tokens as before S2', (key) => {
-    const world = createServerWorld(key, `${key}-map`, 'seed', 'hero-1');
+    const world = createServerWorld(key, `${key}-map`, 'seed', 'hero-1', NO_GEAR);
     expect(boardTokens(world.map)).toMatchSnapshot();
   });
 
   it.each(STATIC_BOARDS)('STATIC-BOARD:tokens %s shows the same tokens after a reload', (key) => {
-    const world = createServerWorld(key, `${key}-map`, 'seed', 'hero-1');
+    const world = createServerWorld(key, `${key}-map`, 'seed', 'hero-1', NO_GEAR);
     const loaded = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0);
     expect(boardTokens(loaded.map)).toEqual(boardTokens(world.map));
   });

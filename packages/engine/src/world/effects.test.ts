@@ -14,11 +14,12 @@ import {
   type WorldEffect,
   type WorldRun,
 } from './index';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 const HERO = 'hero-1';
 
 function setup(key: THexobjectKey) {
-  const world = createServerWorld('camping', 'map-fx', 'seed', HERO);
+  const world = createServerWorld('camping', 'map-fx', 'seed', HERO, NO_GEAR);
   const spot = getHexNeighbors(world.heroCoordinates!).find((hex) => {
     const tile = world.map.tiles.find(
       (t) =>
@@ -183,7 +184,7 @@ describe('what an action asks the client to replay', () => {
 
 describe('what an action costs, from content and the location only', () => {
   function atCave(key: THexobjectKey) {
-    const world = createServerWorld('silesia', 'map-cost', 'seed', HERO);
+    const world = createServerWorld('silesia', 'map-cost', 'seed', HERO, NO_GEAR);
     const spot = getHexNeighbors(world.heroCoordinates!).find((hex) => {
       const tile = world.map.tiles.find(
         (t) =>

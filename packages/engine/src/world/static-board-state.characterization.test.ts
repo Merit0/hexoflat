@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { EHexCollision } from '../abstraction/hexobject-abstraction';
 import { projectWorldForClient } from './client-projection';
 import { serializeWorld, type ServerWorld } from './server-world';
@@ -14,7 +15,7 @@ function snapshotOf(world: ServerWorld) {
 
 function reload(session: Session): ServerWorld {
   const stored = JSON.parse(JSON.stringify(serializeWorldDocument(session.world))) as unknown;
-  return deserializeWorldDocument(stored, { now: session.now });
+  return deserializeWorldDocument(stored, { now: session.now, sight: NO_GEAR });
 }
 
 describe('STATIC-BOARD:state a played static board survives save and load', () => {

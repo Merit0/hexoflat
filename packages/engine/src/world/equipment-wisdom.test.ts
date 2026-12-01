@@ -20,9 +20,10 @@ import {
   type TravelRun,
   type BattleWorldOutcome,
 } from './index';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 function scene(value: number, equipped = true): TravelRun {
-  const world = createServerWorld('cave', 'wisdom', 'seed', 'hero');
+  const world = createServerWorld('cave', 'wisdom', 'seed', 'hero', NO_GEAR);
   world.battle = giveTurn(battleWith([hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 })]), [
     'hero',
     's1',
@@ -47,7 +48,7 @@ function scene(value: number, equipped = true): TravelRun {
     now: 10_000,
     loadStored: () => null,
     loadById: () => null,
-    create: (key) => createServerWorld(key, 'other', 'seed', 'hero'),
+    create: (key) => createServerWorld(key, 'other', 'seed', 'hero', NO_GEAR),
   };
 }
 

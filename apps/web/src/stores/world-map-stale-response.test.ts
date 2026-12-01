@@ -27,6 +27,7 @@ import { holdServedWorld, fakeStandIn, seedFakeSession } from '@/test-support/fa
 import { useHeroStore } from './hero-store';
 import { useHeroToolStore } from './hero-tool-store';
 import { useWorldMapStore } from './world-map-store';
+import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -62,7 +63,7 @@ function inSilesia() {
   hero.hero.id = HERO;
   seedFakeSession(HERO);
   hero.loadKnowledge();
-  holdServedWorld(createServerWorld('silesia', 'silesia-map', 'expedition-seed', HERO));
+  holdServedWorld(createServerWorld('silesia', 'silesia-map', 'expedition-seed', HERO, NO_GEAR));
   fakeStandIn('silesia');
   const world = useWorldMapStore();
   world.goToLocation('silesia');
@@ -112,7 +113,7 @@ function stepsSent(): string[] {
 }
 
 function remakeServerSilesia(mapId: string) {
-  const remade = createServerWorld('silesia', mapId, `${mapId}-seed`, HERO);
+  const remade = createServerWorld('silesia', mapId, `${mapId}-seed`, HERO, NO_GEAR);
   fakeStoreWorld(remade);
   fakeStandIn('silesia');
   return remade;
@@ -226,7 +227,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     const { hero, world, map } = inSilesia();
     const view = showRouteOf('silesia');
     const target = walkableNeighbour(map, hero.heroCoordinates!);
-    const remade = createServerWorld('silesia', 'silesia-remade', 'another-seed', HERO);
+    const remade = createServerWorld('silesia', 'silesia-remade', 'another-seed', HERO, NO_GEAR);
     fakeStoreWorld(remade);
     fakeStandIn('silesia');
     expect(inventorySession.presence?.mapId).toBe('silesia-remade');
@@ -309,7 +310,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
   it('REQ-8: keeps the cached document when its location already shows a newer map', async () => {
     const { hero, world, map } = inSilesia();
     const target = walkableNeighbour(map, hero.heroCoordinates!);
-    const remade = createServerWorld('silesia', 'silesia-remade', 'another-seed', HERO);
+    const remade = createServerWorld('silesia', 'silesia-remade', 'another-seed', HERO, NO_GEAR);
     answerAfterMapChange('WORLD_STEP', () => {
       holdServedWorld(remade);
       world.swapMap({

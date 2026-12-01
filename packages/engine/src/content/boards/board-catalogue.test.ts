@@ -5,6 +5,7 @@ import { CAMPING_BOARD } from './static/camping';
 import { SILESIA_EAST_BOARD } from './static/silesia-east';
 import type * as Catalogue from './board-catalogue';
 import type { LocationKey } from '../../registry/location-key';
+import { NO_GEAR } from '../../map/hero-fog-test-setup';
 
 const CATALOGUE = './board-catalogue';
 const FAR_EAST = 'far-east';
@@ -93,10 +94,10 @@ describe('board catalogue: a new world board', () => {
       now: 1_000,
       loadStored: () => null,
       loadById: () => null,
-      create: (key: LocationKey) => createServerWorld(key, `fresh-${key}`, 'seed', 'hero'),
+      create: (key: LocationKey) => createServerWorld(key, `fresh-${key}`, 'seed', 'hero', NO_GEAR),
     });
 
-    const east = createServerWorld('silesia-east', 'east-1', 'seed', 'hero');
+    const east = createServerWorld('silesia-east', 'east-1', 'seed', 'hero', NO_GEAR);
     east.heroCoordinates = { columnIndex: 17, rowIndex: 8 };
     const there = travelWorld(run(east), { kind: 'exit' });
     if (!there.ok) throw new Error(there.code);

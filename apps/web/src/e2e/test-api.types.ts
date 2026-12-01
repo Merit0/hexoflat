@@ -159,6 +159,11 @@ export interface TestChest {
   state: 'full' | 'empty';
 }
 
+export interface TestTokenRoute {
+  marker: TestHexCoordinates;
+  route: TestHexCoordinates[];
+}
+
 export interface TestFogTile {
   coordinates: TestHexCoordinates;
   distance: number;
@@ -287,6 +292,7 @@ export interface HexoflatTestApi {
   getInventorySyncStatus(): string;
   setHeroHealth(current: number): Promise<void>;
   placeHexobjectNextToHero(key: string): Promise<TestHexCoordinates>;
+  routeToTokenOnServer(key: string): Promise<TestTokenRoute>;
   isBattleEngaged(): boolean;
   finishBattle(outcome: 'victory' | 'defeat'): Promise<void>;
   giveHeroTheTurn(will?: number): Promise<void>;

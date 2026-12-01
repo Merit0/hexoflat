@@ -7,7 +7,7 @@ import { MAP_BOUND_WORLD_COMMANDS } from '@hexoflat/engine/aggregates/world-play
 import { applyEffectsCommand } from '@hexoflat/engine/effects/apply-effects';
 
 export function deserializeWorld(raw: unknown, now: number): ServerWorld {
-  return deserializeWorldDocument(raw, { now });
+  return deserializeWorldDocument(raw, { now, sight: { equip: {} } });
 }
 
 const MAP_BOUND: ReadonlySet<string> = new Set(MAP_BOUND_WORLD_COMMANDS);

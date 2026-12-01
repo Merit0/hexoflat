@@ -7,12 +7,15 @@ import {
   StaleWorldError,
   staleWorldOf,
 } from './server-world';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 const OBSOLETE_VERSION = 1;
 
 function storedWorld(contentVersion: number): unknown {
   const raw = JSON.parse(
-    JSON.stringify(serializeWorld(createServerWorld('silesia', 'map-s', 'seed-s', 'hero-1'))),
+    JSON.stringify(
+      serializeWorld(createServerWorld('silesia', 'map-s', 'seed-s', 'hero-1', NO_GEAR)),
+    ),
   ) as { contentVersion: number };
   raw.contentVersion = contentVersion;
   return raw;

@@ -16,6 +16,7 @@ import { createServerWorld, staleWorldOf, type ServerWorld } from './server-worl
 import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
 import { playStaticBoard } from './static-board-test-setup';
 import { actWorld, tickWorld } from './world-commands';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 const HERO = 'hero-s3';
 const TREE = { columnIndex: 5, rowIndex: 5 };
@@ -53,11 +54,15 @@ function save(world: ServerWorld): unknown {
 }
 
 function load(stored: unknown, warnings: string[] = []): ServerWorld {
-  return deserializeWorldDocument(stored, { now: 62_000, warn: (text) => warnings.push(text) });
+  return deserializeWorldDocument(stored, {
+    now: 62_000,
+    sight: NO_GEAR,
+    warn: (text) => warnings.push(text),
+  });
 }
 
 function silesiaWithCutTree(): ServerWorld {
-  const world = createServerWorld('silesia', 'silesia-map', 'seed', HERO);
+  const world = createServerWorld('silesia', 'silesia-map', 'seed', HERO, NO_GEAR);
   world.heroCoordinates = { ...BESIDE_TREE };
   tileAt(world, TREE)!.isRevealed = true;
   const run = {
@@ -98,12 +103,12 @@ describe('STATIC-BOARD:state the saved document of a static board', () => {
   });
 
   it('STATIC-BOARD:state gives drawn tokens the board and cell as their id', () => {
-    const world = createServerWorld('silesia', 'silesia-map', 'seed', HERO);
+    const world = createServerWorld('silesia', 'silesia-map', 'seed', HERO, NO_GEAR);
     expect(tileAt(world, TREE)!.hexobject!.id).toBe('silesia:5:5');
   });
 
   it('STATIC-BOARD:state keeps a generated board in the full format', () => {
-    const cave = createServerWorld('cave', 'cave-map', 'seed', HERO);
+    const cave = createServerWorld('cave', 'cave-map', 'seed', HERO, NO_GEAR);
     expect(save(cave)).toHaveProperty('map');
   });
 });
@@ -118,7 +123,7 @@ describe('STATIC-BOARD:state a drawing edit reaches an old save (M4)', () => {
 
     const loaded = load(stored);
     expect(tileAt(loaded, SOUTH_EXIT)!.exit).toBe(
-      tileAt(createServerWorld('silesia', 'fresh', 'seed', HERO), SOUTH_EXIT)!.exit,
+      tileAt(createServerWorld('silesia', 'fresh', 'seed', HERO, NO_GEAR), SOUTH_EXIT)!.exit,
     );
     expect(tileAt(loaded, SOUTH_EXIT)!.exit).toBeDefined();
     expect(tileAt(loaded, TREE)!.hexobject).toBeNull();
@@ -184,7 +189,7 @@ describe('STATIC-BOARD:state content versions (M5)', () => {
 
 describe('STATIC-BOARD:state tokens created during play (M6)', () => {
   it('STATIC-BOARD:state two tokens created on the same cell never share an id, also after a reload', () => {
-    const world = createServerWorld('silesia', 'silesia-map', 'seed', HERO);
+    const world = createServerWorld('silesia', 'silesia-map', 'seed', HERO, NO_GEAR);
     const spot = world.heroCoordinates!;
     const ids: string[] = [];
     const placeAndRemove = (target: ServerWorld) => {

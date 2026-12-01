@@ -22,6 +22,7 @@ import { rollTraderGoods, traderView } from '../trade/trader-view';
 import { TRADERS } from '../content/traders.content';
 import { createServerWorld } from '../world';
 import { isTokenType, tokenSourceIdOf } from './game-tokens';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 const HERO = 'hero-1';
 
@@ -63,7 +64,7 @@ describe('LG5b step 4: every creation point gives tokens', () => {
   it('a cave chest holds gloom tokens of the board tier, one item each', () => {
     let checked = 0;
     for (let seed = 0; seed < 40 && checked === 0; seed += 1) {
-      const world = createServerWorld('cave', `map-${seed}`, `seed-${seed}`, HERO);
+      const world = createServerWorld('cave', `map-${seed}`, `seed-${seed}`, HERO, NO_GEAR);
       for (const tile of world.map.tiles) {
         for (const drop of tile.hexobject?.container?.contents?.flat() ?? []) {
           if (!isTokenType(drop.itemKey)) continue;

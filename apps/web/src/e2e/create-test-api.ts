@@ -33,6 +33,7 @@ import { lootTestApi } from './loot-hooks';
 import { inventoryTestApi } from './inventory-hooks';
 import { harvestTestApi } from './harvest-hooks';
 import { fogTestApi } from './fog-hooks';
+import { tokenRouteTestApi } from './token-route-hooks';
 import { eventsTestApi } from './events-hooks';
 import { delveTestApi } from './delve-hooks';
 import { heroMotionTestApi } from './hero-motion-hooks';
@@ -286,6 +287,7 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
 
     ...inventoryTestApi,
     ...fogTestApi,
+    ...tokenRouteTestApi,
     ...delveTestApi,
     ...heroMotionTestApi,
     ...eventsTestApi,

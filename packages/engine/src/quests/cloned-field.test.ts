@@ -11,9 +11,10 @@ import { planAccept } from './quest-log';
 import { executeQuestRunCommand, parseQuestRunDoc } from './seeker-commands';
 import { generatedEntrance } from './seeker-entrance-setup';
 import { installQuestEntrances, questEntranceFor } from './world-entrances';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 function besideMarker(activation = 1) {
-  const world = createServerWorld('silesia', 'silesia-map', 'seed', 'hero');
+  const world = createServerWorld('silesia', 'silesia-map', 'seed', 'hero', NO_GEAR);
   let progress = emptyProgressState('hero');
   for (let i = 0; i < activation; i += 1) {
     progress.knowledge.current = 50;

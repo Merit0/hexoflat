@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { HexMapBuilder } from './builders/hex-map-builder';
 import { coordinateKey } from '../utils/hex-utils';
-import { initFog, revealAroundHero } from './fog-service';
+import { initFog } from './fog-service';
+import { revealHeroSight } from './hero-fog';
+import { NO_GEAR } from './hero-fog-test-setup';
 import { findFreeHexNear } from './free-hex-finder';
 import { findShortestPath } from '../hero-movement/pathfinding-service';
 import { buildTileIndex, getTraversableNeighbors } from '../hero-movement/movement-grid';
@@ -58,7 +60,7 @@ describe('sparse map characterization', () => {
     for (const tile of map.tiles) tile.isRevealed = false;
     const heroCoord = { columnIndex: 1, rowIndex: 2 };
 
-    const revealed = revealAroundHero(map, heroCoord);
+    const revealed = revealHeroSight(map, heroCoord, NO_GEAR);
 
     expect(revealed.some((coord) => coordinateKey(coord) === coordinateKey(VOID_COORD))).toBe(
       false,

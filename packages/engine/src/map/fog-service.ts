@@ -1,36 +1,11 @@
 import type HexMapModel from './models/hex-map-model';
-import type { HexTileModel } from './models/hex-tile-model';
 import type { IHexCoordinates } from './interfaces/hex-tile-config-interface';
 import type { IHexMapPlacement } from '../abstraction/hex-map-placement';
-import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
+import { coordinateKey } from '../utils/hex-utils';
 import { isTerrainAlwaysVisible } from '../boards/terrain';
 
 export const BASE_FOG_RADIUS = 1;
 
-/**
- * Fog of war: which tiles the hero can see.
- *
- * These are the rules, not the rendering. Each function reveals tiles on the
- * map and returns exactly the coordinates it changed, so the caller can mark
- * only those dirty — it never has to guess, and it never has to re-derive the
- * neighbour math that lives in hex-utils.
- *
- * Living in packages/engine matters beyond tidiness: fog decides what a
- * player is allowed to know, so in co-op it has to be resolvable on the
- * server too, not only inside a Pinia store (architecture rule #4).
- */
-
-function indexByCoordinate(map: HexMapModel): Map<string, HexTileModel> {
-  const byKey = new Map<string, HexTileModel>();
-  for (const tile of map.tiles) byKey.set(coordinateKey(tile.coordinates), tile);
-  return byKey;
-}
-
-/**
- * Applies the map's fog policy to every tile. `ALL_REVEALED` maps start fully
- * visible; everything else starts hidden, except terrain that is always in
- * view (mountains frame the map and are never covered by fog).
- */
 export function initFog(map: HexMapModel): IHexCoordinates[] {
   const revealed = map.fogPolicy === 'ALL_REVEALED';
   for (const tile of map.tiles)
@@ -40,56 +15,6 @@ export function initFog(map: HexMapModel): IHexCoordinates[] {
   return map.tiles.map((tile) => tile.coordinates);
 }
 
-/**
- * Reveals tiles within the hero's sight radius. One rule for every map in
- * the game: Silesia, the camp, the generated cave and dungeon boards alike.
- */
-export function revealAroundHero(
-  map: HexMapModel,
-  heroCoordinates: IHexCoordinates,
-  radius = BASE_FOG_RADIUS,
-): IHexCoordinates[] {
-  const revealedCoords: IHexCoordinates[] = [];
-
-  for (const tile of map.tiles) {
-    if (hexDistance(heroCoordinates, tile.coordinates) > radius) continue;
-    tile.isRevealed = true;
-    revealedCoords.push(tile.coordinates);
-  }
-
-  return revealedCoords;
-}
-
-/**
- * Reveals one specific tile, but only if the hero could plausibly see it:
- * it must exist, still be hidden, not be the hero's own tile, and be
- * adjacent to the hero. Returns null when nothing changed, which is what
- * lets the caller skip a redundant save.
- */
-export function revealTileNextToHero(
-  map: HexMapModel,
-  heroCoordinates: IHexCoordinates,
-  target: IHexCoordinates,
-): IHexCoordinates | null {
-  const tile = indexByCoordinate(map).get(coordinateKey(target));
-  if (!tile || tile.isRevealed) return null;
-
-  const targetKey = coordinateKey(tile.coordinates);
-  if (targetKey === coordinateKey(heroCoordinates)) return null;
-
-  const isNeighbor = getHexNeighbors(heroCoordinates).some(
-    (neighbor) => coordinateKey(neighbor) === targetKey,
-  );
-  if (!isNeighbor) return null;
-
-  tile.isRevealed = true;
-  return tile.coordinates;
-}
-
-/**
- * Reveals the map's entry tile, preferring a DEFAULT entrance over a SECRET
- * one. Returns null when the map declares no entry placement at all.
- */
 export function revealEntryTile(map: HexMapModel): IHexCoordinates | null {
   const entryPlacement: IHexMapPlacement | undefined =
     map.config?.find((placement: IHexMapPlacement) => placement.entry?.type === 'DEFAULT') ??
@@ -98,7 +23,9 @@ export function revealEntryTile(map: HexMapModel): IHexCoordinates | null {
   const entryCoordinates = entryPlacement?.coordinates?.[0];
   if (!entryCoordinates) return null;
 
-  const tile = indexByCoordinate(map).get(coordinateKey(entryCoordinates));
+  const tile = map.tiles.find(
+    (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(entryCoordinates),
+  );
   if (!tile) return null;
 
   tile.isRevealed = true;

@@ -2,7 +2,8 @@ import { entryPuzzleStateSchema, type EntryPuzzleState } from '../delves/secret-
 import { z } from 'zod';
 import { restoreQuestEntrances, type QuestEntranceAssociations } from '../quests/quest-map-state';
 import { CONTENT_VERSION, isReadableContentVersion } from '../content/content-version';
-import { BASE_FOG_RADIUS, initFog, revealAroundHero, revealEntryTile } from '../map/fog-service';
+import { initFog, revealEntryTile } from '../map/fog-service';
+import { revealHeroSight, type HeroSight } from '../map/hero-fog';
 import { createChestContainers } from '../chests/create-chest-containers';
 import { STATIC_WORLD_FORMAT } from '../boards/static-board-state';
 import { nextPlaySerial } from '../boards/token-ids';
@@ -207,11 +208,12 @@ export function createServerWorld(
   mapId: string,
   expeditionSeed: string,
   heroId: string,
+  sight: HeroSight,
 ): ServerWorld {
   const worldSeed = `${expeditionSeed}:${mapId}`;
   const created = MapRegistry.get(locationKey).create({ seed: worldSeed });
   return buildServerWorld(
-    { locationKey, mapId, worldSeed, recipe: MapRegistry.get(locationKey).recipe, heroId },
+    { locationKey, mapId, worldSeed, recipe: MapRegistry.get(locationKey).recipe, heroId, sight },
     created,
   );
 }
@@ -223,10 +225,11 @@ export function buildServerWorld(
     worldSeed: string;
     recipe: BoardRecipeInput;
     heroId: string;
+    sight: HeroSight;
   },
   created: CreatedBoard,
 ): ServerWorld {
-  const { locationKey, mapId, worldSeed, recipe, heroId } = input;
+  const { locationKey, mapId, worldSeed, recipe, heroId, sight } = input;
   const { map, generation } = created;
   const boardGeneration = generation && {
     ...generation,
@@ -256,7 +259,7 @@ export function buildServerWorld(
   const entry = findEntryHex(map, locationKey, deriveStream(worldSeed, 'world')) ?? {
     ...MAP_ORIGIN,
   };
-  revealAroundHero(map, entry, BASE_FOG_RADIUS);
+  revealHeroSight(map, entry, sight);
   revealEntryTile(map);
 
   return {

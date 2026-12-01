@@ -23,11 +23,12 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import { finishLootFlights, lootFlightRequest } from '@/services/loot/loot-flight-state';
 import { applyWorldResultAction, type ServerWorldHost } from './server-world-actions';
+import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 
 const HERO_ID = 'hero-1';
 
 function sceneWorld(): ServerWorld {
-  return createServerWorld('camping', 'map-client', 'client-seed', HERO_ID);
+  return createServerWorld('camping', 'map-client', 'client-seed', HERO_ID, NO_GEAR);
 }
 
 function tileAt(world: ServerWorld, at: IHexCoordinates) {

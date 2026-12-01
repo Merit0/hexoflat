@@ -10,7 +10,7 @@ import {
 } from '../boards/static-board-state';
 import { drawnTokenId, nextPlaySerial } from '../boards/token-ids';
 import { entryPuzzleStateSchema } from '../delves/secret-path';
-import { BASE_FOG_RADIUS, revealAroundHero } from '../map/fog-service';
+import { revealHeroSight, type HeroSight } from '../map/hero-fog';
 import { isStandableTile } from '../map/free-hex-finder';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
@@ -79,7 +79,14 @@ function drawnBoardOf(world: Pick<ServerWorld, 'locationKey' | 'mapId' | 'worldS
   const cached = drawnBoards.get(key);
   if (cached) return cached;
   const built = buildServerWorld(
-    { locationKey, mapId, worldSeed, recipe: definition.recipe, heroId: 'drawn-board' },
+    {
+      locationKey,
+      mapId,
+      worldSeed,
+      recipe: definition.recipe,
+      heroId: 'drawn-board',
+      sight: { equip: {} },
+    },
     definition.create({ seed: worldSeed }),
   );
   const drawn: DrawnBoard = {
@@ -141,7 +148,11 @@ function isStaticWorldDocument(raw: unknown): boolean {
   );
 }
 
-function standingCell(map: HexMapModel, at: IHexCoordinates | null): IHexCoordinates | null {
+function standingCell(
+  map: HexMapModel,
+  at: IHexCoordinates | null,
+  sight: HeroSight,
+): IHexCoordinates | null {
   if (!at) return null;
   const here = map.tiles.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(at));
   if (here && isStandableTile(here)) return at;
@@ -154,7 +165,7 @@ function standingCell(map: HexMapModel, at: IHexCoordinates | null): IHexCoordin
         a.coordinates.columnIndex - b.coordinates.columnIndex,
     )[0];
   if (!nearest) return at;
-  revealAroundHero(map, nearest.coordinates, BASE_FOG_RADIUS);
+  revealHeroSight(map, nearest.coordinates, sight);
   return { ...nearest.coordinates };
 }
 
@@ -171,7 +182,12 @@ function readPart<T>(
   return null;
 }
 
-function loadStaticWorld(raw: unknown, now: number, drop: (reason: string) => void): ServerWorld {
+function loadStaticWorld(
+  raw: unknown,
+  now: number,
+  sight: HeroSight,
+  drop: (reason: string) => void,
+): ServerWorld {
   const doc = staticWorldDocumentSchema.parse(raw);
   const drawn = drawnBoardOf(doc);
   const dropped: string[] = [];
@@ -194,7 +210,7 @@ function loadStaticWorld(raw: unknown, now: number, drop: (reason: string) => vo
     map,
     descriptor: drawn.descriptor,
     dropContext,
-    heroCoordinates: redrawn ? standingCell(map, doc.heroCoordinates) : doc.heroCoordinates,
+    heroCoordinates: redrawn ? standingCell(map, doc.heroCoordinates, sight) : doc.heroCoordinates,
     worldSeed: doc.worldSeed,
     engagement: readPart(engagementSchema, doc.engagement, 'engagement', dropEntry),
     battle: battle ? { ...battle, dropContext: battle.dropContext ?? { ...dropContext } } : null,
@@ -223,7 +239,7 @@ function adoptDrawnTokenIds(world: ServerWorld): void {
 
 export function deserializeWorldDocument(
   raw: unknown,
-  options: { now: number; warn?: (message: string) => void },
+  options: { now: number; sight: HeroSight; warn?: (message: string) => void },
 ): ServerWorld {
   if (!isStaticWorldDocument(raw)) {
     const world = deserializeWorld(raw, options.now);
@@ -231,7 +247,7 @@ export function deserializeWorldDocument(
     return world;
   }
   const { mapId, locationKey } = raw as { mapId?: unknown; locationKey?: unknown };
-  return loadStaticWorld(raw, options.now, (reason) =>
+  return loadStaticWorld(raw, options.now, options.sight, (reason) =>
     options.warn?.(`World ${String(mapId)} (${String(locationKey)}) dropped ${reason}`),
   );
 }

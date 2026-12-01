@@ -5,7 +5,7 @@ import { emptyProgressState } from '../aggregates/progress-state';
 import { AGGREGATES, upcastAggregate } from '../aggregates/registry';
 import { executePlayerCommand } from '../aggregates/execute-player-command';
 import { PLAYER_COMMAND_AGGREGATES, playerCommandAggregate } from '../aggregates/player-commands';
-import { fogInventory } from '../map/hero-fog-test-setup';
+import { fogInventory, NO_GEAR } from '../map/hero-fog-test-setup';
 import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { runOf } from '../chests/chest-test-setup';
 import { resolveHeroStats } from '../tokens/equipment/hero-stats';
@@ -28,7 +28,7 @@ function equipment(every: number, equipped = true) {
 }
 
 function scene(every = 5, equipped = true): WorldRun {
-  const world = createServerWorld('silesia', 'smart-step', 'seed', 'hero-1');
+  const world = createServerWorld('silesia', 'smart-step', 'seed', 'hero-1', NO_GEAR);
   world.map = new HexMapBuilder().name('steps').width(5).height(5).build();
   for (const tile of world.map.tiles) tile.isRevealed = true;
   world.heroCoordinates = { columnIndex: 2, rowIndex: 2 };

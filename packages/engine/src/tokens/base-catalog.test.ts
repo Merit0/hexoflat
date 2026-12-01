@@ -13,6 +13,7 @@ import { rollChestLoot } from '../chests/plan-chest-loot';
 import { generateChestDrop } from '../quests/seeker-chest';
 import { stockTokenSupply } from '../inventory/stock-token-supply';
 import { emptyInventoryState } from '../inventory/inventory-state';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 const base = TOKEN_CONTENT.baseItems[0];
 
@@ -37,7 +38,7 @@ describe('catalogue validation and generation context', () => {
   });
 
   it('requires trusted scope for new chest, quest and inventory generation', () => {
-    const world = createServerWorld('cave', 'scope-map', 'scope-seed', 'hero');
+    const world = createServerWorld('cave', 'scope-map', 'scope-seed', 'hero', NO_GEAR);
     const chest = world.map.tiles.find((tile) => tile.hexobject?.hexobjectKey === 'chest')!;
     expect(() => rollChestLoot(chest, { seed: 'secret', sourceId: 'map' })).toThrow(
       'DROP_CONTEXT_REQUIRED',

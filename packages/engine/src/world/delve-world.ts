@@ -14,10 +14,15 @@ import {
 import { delveLevelBoard, delveLevelSeed } from '../delves/delve-levels';
 import type { DomainEvent } from '../commands/types';
 import { gameDayAt } from '../game-day/game-day';
+import type { HeroSight } from '../map/hero-fog';
 import { buildServerWorld, type ServerWorld } from './server-world';
 import { ensureDelveEntryPuzzle } from './delve-entry-puzzle';
 
-export function createDelveWorld(record: DelveRecord, heroId: string): ServerWorld {
+export function createDelveWorld(
+  record: DelveRecord,
+  heroId: string,
+  sight: HeroSight,
+): ServerWorld {
   const level = currentLevelOf(record);
   const { generation } = record;
   const pinnedBoard =
@@ -31,7 +36,7 @@ export function createDelveWorld(record: DelveRecord, heroId: string): ServerWor
     pipelineVersion: generation?.pipelineVersion,
   });
   const world = buildServerWorld(
-    { locationKey: DELVE_LOCATION, mapId: level.mapId, worldSeed, recipe, heroId },
+    { locationKey: DELVE_LOCATION, mapId: level.mapId, worldSeed, recipe, heroId, sight },
     created,
   );
   ensureDelveEntryPuzzle(world, record);

@@ -135,7 +135,7 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
           "sameMap": true,
         },
         "descriptor": "STATIC",
-        "dirtyTick": 29,
+        "dirtyTick": 1,
         "failed": false,
         "hero": {
           "columnIndex": 8,
@@ -192,7 +192,7 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
           "sameMap": true,
         },
         "descriptor": "STATIC",
-        "dirtyTick": 29,
+        "dirtyTick": 1,
         "failed": false,
         "hero": {
           "columnIndex": 8,
@@ -230,7 +230,7 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
           "sameMap": true,
         },
         "descriptor": "STATIC",
-        "dirtyTick": 146,
+        "dirtyTick": 2,
         "failed": false,
         "hero": {
           "columnIndex": 8,
@@ -244,7 +244,7 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
           "mapIsCurrent": true,
         },
         "revealed": 178,
-        "seededFromServer": true,
+        "seededFromServer": false,
         "tiles": 306,
       }
     `);
@@ -270,7 +270,7 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
           "sameMap": true,
         },
         "descriptor": "STATIC",
-        "dirtyTick": 62,
+        "dirtyTick": 3,
         "failed": false,
         "hero": {
           "columnIndex": 8,
@@ -284,7 +284,7 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
           "mapIsCurrent": true,
         },
         "revealed": 61,
-        "seededFromServer": true,
+        "seededFromServer": false,
         "tiles": 61,
       }
     `);
@@ -314,7 +314,7 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
           "sameMap": true,
         },
         "descriptor": "STATIC",
-        "dirtyTick": 61,
+        "dirtyTick": 2,
         "failed": false,
         "hero": {
           "columnIndex": 7,
@@ -360,7 +360,7 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
           "sameMap": true,
         },
         "descriptor": "STATIC",
-        "dirtyTick": 61,
+        "dirtyTick": 2,
         "failed": false,
         "hero": {
           "columnIndex": 7,
@@ -408,7 +408,7 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
           "sameMap": true,
         },
         "descriptor": "STATIC",
-        "dirtyTick": 30,
+        "dirtyTick": 2,
         "failed": false,
         "hero": {
           "columnIndex": 9,
@@ -438,7 +438,7 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
         "battle": false,
         "cache": null,
         "descriptor": null,
-        "dirtyTick": 29,
+        "dirtyTick": 1,
         "failed": false,
         "hero": null,
         "locationKey": "camping",

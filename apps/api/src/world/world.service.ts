@@ -12,6 +12,7 @@ import {
   createServerWorld,
   isWorldCommandType,
   projectDiffsForClient,
+  projectedBoardOf,
   projectWorldForClient,
   requestEffortStep,
   serializeWorld,
@@ -74,7 +75,12 @@ import {
   readServerDocument,
 } from '../expedition/expedition-store';
 import { HeroesService } from '../heroes/heroes.service';
-import { loadWorldDocument, saveWorldDocument, worldDocumentKey } from './world-documents';
+import {
+  heroSightOf,
+  loadWorldDocument,
+  saveWorldDocument,
+  worldDocumentKey,
+} from './world-documents';
 import {
   mapIdsIn,
   readWorldIndex,
@@ -177,7 +183,13 @@ async function surfaceWorld(
   if (held) return held;
   const mapId = randomUUID();
   index.surface[locationKey] = mapId;
-  return createServerWorld(locationKey, mapId, await expeditionSeed(tx, expeditionId), heroId);
+  return createServerWorld(
+    locationKey,
+    mapId,
+    await expeditionSeed(tx, expeditionId),
+    heroId,
+    await heroSightOf(tx, heroId),
+  );
 }
 
 async function heldLevel(tx: Tx, input: PlaceInput): Promise<ServerWorld | null> {
@@ -234,7 +246,7 @@ async function openDelveForFixture(
   if (!entered) return null;
   const { record, fresh } = entered;
   const world = fresh
-    ? createDelveWorld(record, heroId)
+    ? createDelveWorld(record, heroId, await heroSightOf(tx, heroId))
     : levels.get(currentLevelOf(record).mapId)!;
   standIn(entered.progress, world);
   await saveWorlds(tx, expeditionId, [surface, world], []);
@@ -265,11 +277,12 @@ async function worldFinders(
   const others = mapIdsIn(index).filter((mapId) => mapId !== current.mapId);
   const worlds = await loadWorlds(tx, input, others);
   const seed = await expeditionSeed(tx, expeditionId);
+  const sight = await heroSightOf(tx, heroId);
   return {
     loadStored: (key) =>
       (isSurfaceLocation(key) ? worlds.get(index.surface[key] ?? '') : null) ?? null,
     loadById: (mapId) => worlds.get(mapId) ?? null,
-    create: (key) => createServerWorld(key, randomUUID(), seed, heroId),
+    create: (key) => createServerWorld(key, randomUUID(), seed, heroId, sight),
   };
 }
 
@@ -644,7 +657,10 @@ export class WorldService {
       commandId,
       result: 'applied',
       events: outcome.events,
-      tileDiffs: projectDiffsForClient(outcome.tileDiffs),
+      tileDiffs: projectDiffsForClient(
+        outcome.tileDiffs,
+        projectedBoardOf(outcome.world.descriptor),
+      ),
       effects: outcome.effects,
       touched: (outcome.touched ?? []).map((other) => ({
         locationKey: other.locationKey,
@@ -742,7 +758,10 @@ export class WorldService {
         result: 'applied',
         ...(fought.rejected ? { code: fought.rejected } : {}),
         events: fought.events,
-        tileDiffs: projectDiffsForClient(fought.tileDiffs),
+        tileDiffs: projectDiffsForClient(
+          fought.tileDiffs,
+          projectedBoardOf(fought.world.descriptor),
+        ),
         effects: [],
         steps: fought.steps,
         serverNowMs: fought.serverNowMs,

@@ -15,6 +15,7 @@ import {
   deserializeWorld,
   serializeWorld,
 } from '@hexoflat/engine/world/server-world';
+import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
 import { JwtAuthModule } from '../auth/jwt-auth.module';
 import { corsOptions } from '../cors';
@@ -189,7 +190,7 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
     const built = runBoardPipeline(recipe, { seed, params });
     const hash = sha256Hex(JSON.stringify(built.map.toJSON()));
     const held = buildServerWorld(
-      { locationKey: 'cave', mapId, worldSeed: seed, recipe, heroId },
+      { locationKey: 'cave', mapId, worldSeed: seed, recipe, heroId, sight: NO_GEAR },
       built,
     );
     const saved = serializeWorld(held);

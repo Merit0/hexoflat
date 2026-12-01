@@ -2,7 +2,6 @@ import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import { i18n } from '@/i18n';
 import { IHexTile } from '@hexoflat/engine/map/models/hex-tile-model';
 import { EHexobjectGroup, THexobject } from '@hexoflat/engine/abstraction/hexobject-abstraction';
-import { useWorldMapStore } from '@/stores/world-map-store';
 import { useBattleStore } from '@/stores/battle-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
@@ -38,7 +37,7 @@ function describeHexobject(hexobject: THexobject): string {
 }
 
 function describeTile(tile: IHexTile): string {
-  if (!tile.isRevealed) return 'fogged (unrevealed) — click will reveal it';
+  if (!tile.isRevealed) return 'fogged (unrevealed)';
   if (!tile.hexobject) return 'empty (walkable) — click will move hero here';
   return describeHexobject(tile.hexobject);
 }
@@ -49,7 +48,6 @@ function logTileClick(tile: IHexTile) {
 }
 
 export function useTileClick() {
-  const worldMapStore = useWorldMapStore();
   const battleStore = useBattleStore();
   const heroToolStore = useHeroToolStore();
   const heroStore = useHeroStore();
@@ -75,10 +73,7 @@ export function useTileClick() {
       return;
     }
 
-    if (!tile.isRevealed) {
-      worldMapStore.revealTile(tile.coordinates);
-      return;
-    }
+    if (!tile.isRevealed) return;
 
     if (tile.hexobject) return;
 

@@ -6,6 +6,7 @@ import { cloneWorldField } from '../quests/cloned-field';
 import { questDropContext } from '../quests/quest-drop-context';
 import { createServerWorld } from '../world/server-world';
 import { EDimension } from './dimensions';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 // Existing legal foreign placements and source selection must survive the relation wiring.
 describe('D4 existing world relations', () => {
@@ -31,7 +32,7 @@ describe('D4 existing world relations', () => {
   );
 
   it('a cloned cave quest captures its source tier rather than the camp claim location', () => {
-    const world = createServerWorld('cave', 'd4-map', 'd4-seed', 'hero');
+    const world = createServerWorld('cave', 'd4-map', 'd4-seed', 'hero', NO_GEAR);
     world.descriptor = {
       kind: 'RECIPE',
       recipeId: 'cave',

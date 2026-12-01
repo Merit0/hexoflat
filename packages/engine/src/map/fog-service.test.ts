@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { HexMapBuilder } from './builders/hex-map-builder';
 import { coordinateKey } from '../utils/hex-utils';
-import { initFog, revealAroundHero, revealEntryTile, revealTileNextToHero } from './fog-service';
+import { initFog, revealEntryTile } from './fog-service';
+import { revealHeroSight } from './hero-fog';
+import { NO_GEAR } from './hero-fog-test-setup';
 
 function buildMap(width = 5, height = 5) {
   const map = new HexMapBuilder().name('fog-test').width(width).height(height).build();
@@ -35,13 +37,13 @@ describe('initFog', () => {
   });
 });
 
-describe('revealAroundHero', () => {
+describe('revealHeroSight', () => {
   it('A01 characterization: reveals seven tiles at the center and reports them again on a repeated reveal', () => {
     const map = buildMap(9, 9);
     const hero = { columnIndex: 4, rowIndex: 4 };
-    const first = revealAroundHero(map, hero);
+    const first = revealHeroSight(map, hero, NO_GEAR);
     expect(first).toHaveLength(7);
-    expect(revealAroundHero(map, hero)).toEqual(first);
+    expect(revealHeroSight(map, hero, NO_GEAR)).toEqual(first);
     expect(map.tiles.filter((tile) => tile.isRevealed)).toHaveLength(7);
   });
 
@@ -49,7 +51,7 @@ describe('revealAroundHero', () => {
     const map = buildMap();
     const hero = { columnIndex: 2, rowIndex: 2 };
 
-    const revealed = revealAroundHero(map, hero);
+    const revealed = revealHeroSight(map, hero, NO_GEAR);
 
     const revealedKeys = new Set(revealed.map(coordinateKey));
     expect(revealedKeys.has(coordinateKey(hero))).toBe(true);
@@ -62,8 +64,8 @@ describe('revealAroundHero', () => {
   it('only reports tiles that exist, so a corner hero reveals fewer', () => {
     const map = buildMap();
 
-    const corner = revealAroundHero(map, { columnIndex: 0, rowIndex: 0 });
-    const middle = revealAroundHero(map, { columnIndex: 2, rowIndex: 2 });
+    const corner = revealHeroSight(map, { columnIndex: 0, rowIndex: 0 }, NO_GEAR);
+    const middle = revealHeroSight(map, { columnIndex: 2, rowIndex: 2 }, NO_GEAR);
 
     expect(corner.length).toBeLessThan(middle.length);
   });
@@ -71,49 +73,7 @@ describe('revealAroundHero', () => {
   it('returns nothing when the hero stands off the map', () => {
     const map = buildMap();
 
-    expect(revealAroundHero(map, { columnIndex: 99, rowIndex: 99 })).toEqual([]);
-  });
-});
-
-describe('revealTileNextToHero', () => {
-  const hero = { columnIndex: 2, rowIndex: 2 };
-
-  it('reveals a hidden neighbour and reports it', () => {
-    const map = buildMap();
-    const neighbor = { columnIndex: 2, rowIndex: 1 };
-
-    const revealed = revealTileNextToHero(map, hero, neighbor);
-
-    expect(revealed).not.toBeNull();
-    expect(
-      map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(neighbor))!.isRevealed,
-    ).toBe(true);
-  });
-
-  it('refuses a tile that is not adjacent to the hero', () => {
-    const map = buildMap();
-
-    expect(revealTileNextToHero(map, hero, { columnIndex: 0, rowIndex: 0 })).toBeNull();
-  });
-
-  it("refuses the hero's own tile", () => {
-    const map = buildMap();
-
-    expect(revealTileNextToHero(map, hero, hero)).toBeNull();
-  });
-
-  it('returns null for an already-revealed tile, so no redundant save happens', () => {
-    const map = buildMap();
-    const neighbor = { columnIndex: 2, rowIndex: 1 };
-    revealTileNextToHero(map, hero, neighbor);
-
-    expect(revealTileNextToHero(map, hero, neighbor)).toBeNull();
-  });
-
-  it('returns null for a tile that is not on the map', () => {
-    const map = buildMap();
-
-    expect(revealTileNextToHero(map, hero, { columnIndex: 99, rowIndex: 99 })).toBeNull();
+    expect(revealHeroSight(map, { columnIndex: 99, rowIndex: 99 }, NO_GEAR)).toEqual([]);
   });
 });
 

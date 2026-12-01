@@ -1,6 +1,6 @@
 import { hashStaticDrawing } from '../boards/drawing-hash';
 import { isTerrainPassable } from '../boards/terrain';
-import { BASE_FOG_RADIUS, revealAroundHero } from '../map/fog-service';
+import { revealHeroSight, type HeroSight } from '../map/hero-fog';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
 import { MapRegistry } from '../registry/world-map-registry';
@@ -29,15 +29,19 @@ function isOpenGround(map: HexMapModel, at: IHexCoordinates): boolean {
   );
 }
 
-export function rebuildOutdatedDrawing(world: ServerWorld, heroId: string): ServerWorld | null {
+export function rebuildOutdatedDrawing(
+  world: ServerWorld,
+  heroId: string,
+  sight: HeroSight,
+): ServerWorld | null {
   if (world.battle || world.engagement || !hasOutdatedDrawing(world)) return null;
   const { locationKey, mapId, worldSeed, heroCoordinates } = world;
   const definition = MapRegistry.get(locationKey);
   const fresh = buildServerWorld(
-    { locationKey, mapId, worldSeed, recipe: definition.recipe, heroId },
+    { locationKey, mapId, worldSeed, recipe: definition.recipe, heroId, sight },
     definition.create({ seed: worldSeed }),
   );
   if (!heroCoordinates || !isOpenGround(fresh.map, heroCoordinates)) return fresh;
-  revealAroundHero(fresh.map, heroCoordinates, BASE_FOG_RADIUS);
+  revealHeroSight(fresh.map, heroCoordinates, sight);
   return { ...fresh, heroCoordinates: { ...heroCoordinates } };
 }

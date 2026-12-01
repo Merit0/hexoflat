@@ -1,5 +1,4 @@
-import { heroFogRadius } from '../map/hero-fog';
-import { revealAroundHero, revealEntryTile } from '../map/fog-service';
+import { revealForHero } from './hero-sight-reveal';
 import type { ProgressState } from '../aggregates/progress-state';
 import type { DomainEvent } from '../commands/types';
 import { freeDelve, openDelveAt, releasedLevels } from '../delves/delve-record';
@@ -43,8 +42,7 @@ export function leaveBattleForCamp(run: TravelRun, reason: 'DEATH' | 'FLEE'): Tr
   const touched = removeClosedPortals(closure, [departed, destination], run);
 
   destination.heroCoordinates = destination.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 };
-  revealAroundHero(destination.map, destination.heroCoordinates, heroFogRadius(run.inventory));
-  revealEntryTile(destination.map);
+  const fog = revealForHero(destination, destination.heroCoordinates, run.inventory, 'respawn');
 
   if (reason === 'DEATH') progress.health.current = RESPAWN_HEARTS;
   progress.presence = {
@@ -76,6 +74,7 @@ export function leaveBattleForCamp(run: TravelRun, reason: 'DEATH' | 'FLEE'): Tr
             via: 'portal',
           },
         },
+    ...fog,
   ];
   const removed = removedWorlds(departed, progress.delves, events);
   return {

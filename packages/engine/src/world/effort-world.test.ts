@@ -15,6 +15,7 @@ import { answerEffortStep, requestEffortStep, type TEffortRefusal } from './effo
 import { createServerWorld, deserializeWorld, serializeWorld } from './server-world';
 import { travelWorld } from './travel';
 import { actWorld, stepWorld, type WorldOutcome, type WorldRun } from './world-commands';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 const HERO = 'hero-1';
 const SECRET = 'secret-of-the-server';
@@ -22,7 +23,7 @@ const START = { columnIndex: 2, rowIndex: 2 };
 const TARGET = { columnIndex: 3, rowIndex: 2 };
 
 function scene(will = 0, locationKey: 'silesia' | 'camping' = 'silesia'): WorldRun {
-  const world = createServerWorld(locationKey, 'effort-map', SECRET, HERO);
+  const world = createServerWorld(locationKey, 'effort-map', SECRET, HERO, NO_GEAR);
   world.map = new HexMapBuilder().name('effort').width(7).height(7).build();
   for (const tile of world.map.tiles) tile.isRevealed = true;
   world.heroCoordinates = { ...START };
@@ -265,7 +266,7 @@ describe('REQ-DELVE-020 an effort step beside a normal step', () => {
 
 describe('REQ-DELVE-020 the rest of the game at zero Will', () => {
   function inDelve(): WorldRun {
-    const world = createServerWorld('silesia', 'silesia-1', SECRET, HERO);
+    const world = createServerWorld('silesia', 'silesia-1', SECRET, HERO, NO_GEAR);
     const spot = getHexNeighbors(world.heroCoordinates!).find((hex) => {
       const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(hex));
       return tile?.terrain === 'ground' && !tile.hexobject;

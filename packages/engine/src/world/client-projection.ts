@@ -3,6 +3,7 @@ import type { SerializedWorld } from './server-world';
 import type { TileDiff } from './tile-diff';
 import { squadWatchRadius } from '../squads/squad-vision';
 import { EHexCollision } from '../abstraction/hexobject-abstraction';
+import { coordinateKey } from '../utils/hex-utils';
 
 interface SquadBlock {
   members: string[];
@@ -46,7 +47,41 @@ function withoutHiddenObject<T extends object>(tile: T): T {
     : { ...copy, movementBlocked: true };
 }
 
-export function projectTileForClient<T extends object>(tile: T): T {
+export type ProjectedBoard = 'STATIC' | 'GENERATED';
+
+const FOGGED_CELL_FIELDS = new Set([
+  'imagePath',
+  'tileKey',
+  'coordinates',
+  'isRevealed',
+  'terrain',
+  'exit',
+  'regionId',
+]);
+
+interface FogView {
+  isRevealed?: boolean;
+  hexobject?: { alwaysVisible?: boolean } | null;
+}
+
+function seenOnBoard(tile: object): boolean {
+  const view = tile as FogView;
+  return !!view.isRevealed || !!view.hexobject?.alwaysVisible;
+}
+
+function foggedCell<T extends object>(tile: T): T {
+  const cell = Object.fromEntries(
+    Object.entries(tile).filter(([field]) => FOGGED_CELL_FIELDS.has(field)),
+  );
+  return { ...cell, hexobject: null, resourceSpawner: null, pendingAction: null } as T;
+}
+
+export function projectedBoardOf(descriptor: unknown): ProjectedBoard {
+  return (descriptor as { kind?: unknown } | null)?.kind === 'STATIC' ? 'STATIC' : 'GENERATED';
+}
+
+export function projectTileForClient<T extends object>(tile: T, board: ProjectedBoard): T {
+  if (board === 'STATIC' && !seenOnBoard(tile)) return foggedCell(tile);
   const clean = withoutHiddenObject(withoutContainer(withoutLootTable(tile)));
   const found = squadOf(clean);
   if (!found) return clean;
@@ -61,8 +96,22 @@ export function projectTileForClient<T extends object>(tile: T): T {
   return copy;
 }
 
-export function projectDiffsForClient(diffs: readonly TileDiff[]): TileDiff[] {
-  return diffs.map((diff) => ({ ...diff, tile: projectTileForClient(diff.tile) }));
+export function projectDiffsForClient(
+  diffs: readonly TileDiff[],
+  board: ProjectedBoard,
+): TileDiff[] {
+  return diffs.map((diff) => ({ ...diff, tile: projectTileForClient(diff.tile, board) }));
+}
+
+function projectConfigForClient(map: SerializedWorld['map'], board: ProjectedBoard) {
+  if (board !== 'STATIC') return map.config;
+  const seen = new Set(
+    map.tiles.filter(seenOnBoard).map((tile) => coordinateKey(tile.coordinates!)),
+  );
+  return map.config.flatMap((placement) => {
+    const coordinates = placement.coordinates.filter((at) => seen.has(coordinateKey(at)));
+    return coordinates.length ? [{ ...placement, coordinates }] : [];
+  });
 }
 
 export function cosmeticSeedFor(serverSeed: string): string {
@@ -83,11 +132,16 @@ function projectDescriptorForClient(descriptor: unknown): unknown {
 }
 
 export function projectWorldForClient(world: SerializedWorld): SerializedWorld {
+  const board = projectedBoardOf(world.descriptor);
   const projected = {
     ...world,
     worldSeed: cosmeticSeedFor(world.worldSeed),
     descriptor: projectDescriptorForClient(world.descriptor),
-    map: { ...world.map, tiles: world.map.tiles.map(projectTileForClient) },
+    map: {
+      ...world.map,
+      config: projectConfigForClient(world.map, board),
+      tiles: world.map.tiles.map((tile) => projectTileForClient(tile, board)),
+    },
     battle: null,
   };
   delete projected.boardGeneration;

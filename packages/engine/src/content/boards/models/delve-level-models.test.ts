@@ -146,7 +146,7 @@ describe('what stands on each level', () => {
       expect(tile.hiddenObject?.hexobjectKey, seed).toBe(HEXOBJECT_KEYS.DELVE_DESCENT);
       expect(isEnterableTile(built.map, tile.coordinates), seed).toBe(false);
       const saved = built.map.toJSON().tiles.find(({ hiddenObject }) => hiddenObject)!;
-      expect(projectTileForClient(saved), seed).not.toHaveProperty('hiddenObject');
+      expect(projectTileForClient(saved, 'GENERATED'), seed).not.toHaveProperty('hiddenObject');
       expect(JSON.stringify(built.map.config), seed).not.toContain(HEXOBJECT_KEYS.DELVE_DESCENT);
     });
   });

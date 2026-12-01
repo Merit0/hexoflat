@@ -19,6 +19,7 @@ import { useWorldMapStore } from './world-map-store';
 import { readCachedWorld, serverWorldJson } from '@/services/world/served-world';
 import { cacheServerWorld } from '@/services/player/world-sync';
 import { inventorySession } from '@/services/inventory/inventory-session';
+import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -37,7 +38,7 @@ function setup() {
   hero.hero.id = HERO;
   seedFakeSession(HERO);
   hero.loadKnowledge();
-  const served = createServerWorld('silesia', 'served-map', 'expedition-seed', HERO);
+  const served = createServerWorld('silesia', 'served-map', 'expedition-seed', HERO, NO_GEAR);
   holdServedWorld(served);
   fakeStandIn('silesia');
   return { hero, world: useWorldMapStore(), served };
@@ -125,7 +126,7 @@ describe('actions and ticks through the server', () => {
     hero.hero.id = HERO;
     seedFakeSession(HERO);
     hero.loadKnowledge();
-    const served = createServerWorld('camping', 'camp-map', 'expedition-seed', HERO);
+    const served = createServerWorld('camping', 'camp-map', 'expedition-seed', HERO, NO_GEAR);
     const spot = getHexNeighbors(served.heroCoordinates!).find((hex) => {
       const tile = served.map.tiles.find(
         (t) =>
@@ -236,7 +237,7 @@ describe('travel through the server', () => {
     hero.hero.id = HERO;
     seedFakeSession(HERO);
     hero.loadKnowledge();
-    const silesia = createServerWorld('silesia', 'silesia-map', 'seed', HERO);
+    const silesia = createServerWorld('silesia', 'silesia-map', 'seed', HERO, NO_GEAR);
     const spot = getHexNeighbors(silesia.heroCoordinates!).find((hex) => {
       const tile = silesia.map.tiles.find(
         (t) =>

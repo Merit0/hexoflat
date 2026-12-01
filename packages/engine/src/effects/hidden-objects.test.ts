@@ -47,7 +47,7 @@ it('reveal-object makes the saved descent visible and usable through the ordinar
     },
   );
 
-  const diffs = projectDiffsForClient(diffTiles(before, world.map));
+  const diffs = projectDiffsForClient(diffTiles(before, world.map), 'GENERATED');
   expect(diffs).toMatchObject([
     { coordinates, tile: { hexobject: { hexobjectKey: HEXOBJECT_KEYS.DELVE_DESCENT } } },
   ]);
@@ -67,7 +67,7 @@ it('hidden objects without a cover block movement in snapshots and tile diffs wi
 
   tile.hiddenObject = HexObjectFactory.create(HEXOBJECT_KEYS.SWORD, coordinates);
   expect(isEnterableTile(run.world.map, coordinates)).toBe(false);
-  const blocked = projectDiffsForClient(diffTiles(before, run.world.map));
+  const blocked = projectDiffsForClient(diffTiles(before, run.world.map), 'GENERATED');
   expect(blocked).toMatchObject([
     { coordinates, tile: { hexobject: null, movementBlocked: true } },
   ]);
@@ -85,6 +85,10 @@ it('hidden objects without a cover block movement in snapshots and tile diffs wi
       payload: { effects: [{ effectId: 'remove-object', target: coordinates }] },
     },
   );
-  applyTileDiffs(clientMap, projectDiffsForClient(diffTiles(beforeRemoval, run.world.map)), 0);
+  applyTileDiffs(
+    clientMap,
+    projectDiffsForClient(diffTiles(beforeRemoval, run.world.map), 'GENERATED'),
+    0,
+  );
   expect(isEnterableTile(clientMap, coordinates)).toBe(true);
 });

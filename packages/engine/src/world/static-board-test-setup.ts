@@ -4,7 +4,8 @@ import { grantToDraft } from '../inventory/apply-stock';
 import { emptyInventoryState, type InventoryState } from '../inventory/inventory-state';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { revealAroundHero } from '../map/fog-service';
+import { revealHeroSight } from '../map/hero-fog';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { ALL_QUEST_DEFINITIONS } from '../quests/all-quests';
 import { catalogueOf } from '../quests/quests.content';
 import { installQuestEntrances } from '../quests/world-entrances';
@@ -76,7 +77,7 @@ function standBeside(session: Session, key: THexobjectKey, skip = 0): IHexCoordi
         ...session.progress.presence,
         coordinates: { ...stand.coordinates },
       };
-    revealAroundHero(world.map, stand.coordinates, 1);
+    revealHeroSight(world.map, stand.coordinates, NO_GEAR);
     return { ...target.coordinates };
   }
   return null;
@@ -136,7 +137,7 @@ function placeQuestEntrance(session: Session) {
 }
 
 export function playStaticBoard(locationKey: LocationKey): Session {
-  const world = createServerWorld(locationKey, `${locationKey}-map`, 'seed', HERO);
+  const world = createServerWorld(locationKey, `${locationKey}-map`, 'seed', HERO, NO_GEAR);
   const progress = emptyProgressState(HERO);
   progress.knowledge.skills = { a_crest: 1, a_teleport: 6 };
   progress.presence = {

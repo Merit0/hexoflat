@@ -1,0 +1,199 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`STATIC-BOARD:fog what the player sees, fog bonus 0 > edge crossing, then gate from the camp 1`] = `
+{
+  "crossed": {
+    "hero": "8:15",
+    "location": "silesia-north",
+    "revealed": "178:d46f8dcf222f",
+    "revealedLater": false,
+    "tokens": "111:f0142b899d01",
+  },
+  "gate": {
+    "hero": "9:4",
+    "location": "silesia",
+    "revealed": "83:b7dc4d52e45c",
+    "revealedLater": false,
+    "tokens": "23:99998dec9756",
+  },
+  "north": [
+    {
+      "hero": "8:14",
+      "location": "silesia-north",
+      "revealed": "180:b1670eef0dc1",
+      "revealedLater": false,
+      "tokens": "111:f0142b899d01",
+    },
+    {
+      "hero": "8:13",
+      "location": "silesia-north",
+      "revealed": "183:1459993f4303",
+      "revealedLater": false,
+      "tokens": "111:f0142b899d01",
+    },
+  ],
+}
+`;
+
+exports[`STATIC-BOARD:fog what the player sees, fog bonus 0 > login entry, steps and clicks on fog in Silesia 1`] = `
+{
+  "click": {
+    "clicked": {
+      "hero": "11:4",
+      "location": "silesia",
+      "revealed": "89:f4bcab79f012",
+      "revealedLater": false,
+      "tokens": "25:c9c3e60f2d5f",
+    },
+    "foggedNeighbours": 0,
+  },
+  "entry": {
+    "hero": "8:5",
+    "location": "silesia",
+    "revealed": "80:aa1373575652",
+    "revealedLater": false,
+    "tokens": "23:99998dec9756",
+  },
+  "steps": [
+    {
+      "hero": "9:4",
+      "location": "silesia",
+      "revealed": "83:b7dc4d52e45c",
+      "revealedLater": false,
+      "tokens": "23:99998dec9756",
+    },
+    {
+      "hero": "10:4",
+      "location": "silesia",
+      "revealed": "86:d4a0d395aeb3",
+      "revealedLater": false,
+      "tokens": "24:28e94d5eeae4",
+    },
+    {
+      "hero": "11:4",
+      "location": "silesia",
+      "revealed": "89:f4bcab79f012",
+      "revealedLater": false,
+      "tokens": "25:c9c3e60f2d5f",
+    },
+  ],
+}
+`;
+
+exports[`STATIC-BOARD:fog what the player sees, fog bonus 0 > portal arrival and respawn in the camp 1`] = `
+{
+  "portal": {
+    "hero": "8:7",
+    "location": "camping",
+    "revealed": "61:e0cc97a6d4fb",
+    "revealedLater": false,
+    "tokens": "31:20883658f7ab",
+  },
+  "respawn": {
+    "hero": "7:5",
+    "location": "camping",
+    "revealed": "61:e0cc97a6d4fb",
+    "revealedLater": false,
+    "tokens": "30:fc6b8d76c603",
+  },
+}
+`;
+
+exports[`STATIC-BOARD:fog what the player sees, fog bonus 2 > edge crossing, then gate from the camp 1`] = `
+{
+  "crossed": {
+    "hero": "8:15",
+    "location": "silesia-north",
+    "revealed": "188:d1fcda2659f6",
+    "revealedLater": false,
+    "tokens": "111:f0142b899d01",
+  },
+  "gate": {
+    "hero": "9:4",
+    "location": "silesia",
+    "revealed": "107:47edacee839e",
+    "revealedLater": false,
+    "tokens": "26:e51f0dd268ab",
+  },
+  "north": [
+    {
+      "hero": "8:14",
+      "location": "silesia-north",
+      "revealed": "194:80b63a0d291b",
+      "revealedLater": false,
+      "tokens": "111:f0142b899d01",
+    },
+    {
+      "hero": "8:13",
+      "location": "silesia-north",
+      "revealed": "201:68029cfcb634",
+      "revealedLater": false,
+      "tokens": "111:f0142b899d01",
+    },
+  ],
+}
+`;
+
+exports[`STATIC-BOARD:fog what the player sees, fog bonus 2 > login entry, steps and clicks on fog in Silesia 1`] = `
+{
+  "click": {
+    "clicked": {
+      "hero": "11:4",
+      "location": "silesia",
+      "revealed": "115:b7e02a4115a6",
+      "revealedLater": false,
+      "tokens": "27:e9b0057ebfe4",
+    },
+    "foggedNeighbours": 0,
+  },
+  "entry": {
+    "hero": "8:5",
+    "location": "silesia",
+    "revealed": "80:aa1373575652",
+    "revealedLater": false,
+    "tokens": "23:99998dec9756",
+  },
+  "steps": [
+    {
+      "hero": "9:4",
+      "location": "silesia",
+      "revealed": "107:47edacee839e",
+      "revealedLater": false,
+      "tokens": "26:e51f0dd268ab",
+    },
+    {
+      "hero": "10:4",
+      "location": "silesia",
+      "revealed": "110:696e9a12cb75",
+      "revealedLater": false,
+      "tokens": "26:e51f0dd268ab",
+    },
+    {
+      "hero": "11:4",
+      "location": "silesia",
+      "revealed": "115:b7e02a4115a6",
+      "revealedLater": false,
+      "tokens": "27:e9b0057ebfe4",
+    },
+  ],
+}
+`;
+
+exports[`STATIC-BOARD:fog what the player sees, fog bonus 2 > portal arrival and respawn in the camp 1`] = `
+{
+  "portal": {
+    "hero": "8:7",
+    "location": "camping",
+    "revealed": "61:e0cc97a6d4fb",
+    "revealedLater": false,
+    "tokens": "31:20883658f7ab",
+  },
+  "respawn": {
+    "hero": "7:5",
+    "location": "camping",
+    "revealed": "61:e0cc97a6d4fb",
+    "revealedLater": false,
+    "tokens": "30:fc6b8d76c603",
+  },
+}
+`;

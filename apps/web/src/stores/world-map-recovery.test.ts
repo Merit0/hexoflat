@@ -23,6 +23,7 @@ import {
 import { holdServedWorld, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { useHeroStore } from './hero-store';
 import { useWorldMapStore } from './world-map-store';
+import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -56,7 +57,7 @@ function inSilesia() {
   hero.hero.id = HERO;
   seedFakeSession(HERO);
   hero.loadKnowledge();
-  holdServedWorld(createServerWorld('silesia', 'silesia-map', 'expedition-seed', HERO));
+  holdServedWorld(createServerWorld('silesia', 'silesia-map', 'expedition-seed', HERO, NO_GEAR));
   fakeStandIn('silesia');
   const world = useWorldMapStore();
   world.goToLocation('silesia');
@@ -159,7 +160,7 @@ describe('recovering the map the server holds (MAPFIX-6)', () => {
   it('REQ-3: two MAP_MISMATCH refusals in a row make one recovery request and no error screen', async () => {
     const { world } = inSilesia();
     const view = showRouteOf('silesia');
-    fakeStoreWorld(createServerWorld('silesia', 'silesia-remade', 'remade-seed', HERO));
+    fakeStoreWorld(createServerWorld('silesia', 'silesia-remade', 'remade-seed', HERO, NO_GEAR));
     fakeStandIn('silesia');
     const post = vi.mocked(apiClient.post).getMockImplementation()!;
     let release: () => void = () => {};
