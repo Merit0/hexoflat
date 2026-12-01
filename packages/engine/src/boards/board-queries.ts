@@ -112,5 +112,5 @@ export function freeCellNearExit(
 ): IHexCoordinates | null {
   const exit = board.tiles.find((cell) => cell.exit && (!side || cell.exit === side));
   if (!exit) return null;
-  return freeCellNear(board, exit.coordinates, random) ?? { ...exit.coordinates };
+  return freeCellNear(board, exit.coordinates, random);
 }

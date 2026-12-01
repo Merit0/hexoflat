@@ -14,6 +14,7 @@ import {
   canPlaceToken,
   cellIndexOf,
   freeCellNear,
+  freeCellNearExit,
   freeCellNearObject,
   HERO_ARRIVAL,
   HERO_STEP,
@@ -23,7 +24,7 @@ import {
   type BoardCell,
 } from './board-queries';
 import { buildStaticBoard } from './build-static-board';
-import { walledInGates } from './walled-in-gates';
+import { walledInExits, walledInGates } from './walled-in-gates';
 
 const AT = { columnIndex: 2, rowIndex: 2 };
 const SOLID = HEXOBJECT_KEYS.ROCK;
@@ -60,6 +61,8 @@ function drawing(id: string, rows: string[]): StaticBoardDrawing {
 
 const WALLED_GATE = drawing('walled-gate', ['~ ^ ^ ~', ' ^ H ^ ~', '~ ^ ^ ~']);
 const OPEN_GATE = drawing('open-gate', ['~ ^ . ~', ' ^ H ^ ~', '~ ^ ^ ~']);
+const WALLED_EXIT = drawing('walled-exit', ['~ ^ ^ ~', ' ^ > ^ ~', '~ ^ ^ ~']);
+const OPEN_EXIT = drawing('open-exit', ['~ ^ . ~', ' ^ > ^ ~', '~ ^ ^ ~']);
 
 describe('board queries: each condition', () => {
   it('isCell: a coordinate is a cell only when the board has it', () => {
@@ -217,5 +220,37 @@ describe('M11 a walled-in gate is a load error', () => {
   it('every gate on every static drawing has a cell to stand on beside it', () => {
     for (const board of STATIC_DRAWINGS)
       expect(walledInGates(buildStaticBoard(board).map)).toEqual([]);
+  });
+});
+
+describe('M11 a walled-in exit is a load error', () => {
+  it('a static drawing whose exit has no standable neighbour fails at load', () => {
+    expect(() => buildStaticBoard(WALLED_EXIT)).toThrow(BoardCatalogueError);
+    expect(() => buildStaticBoard(WALLED_EXIT)).toThrow(/EXIT_WALLED_IN: .*"walled-exit".*1:1/);
+  });
+
+  it('an exit with one standable neighbour loads, and the hero lands beside it', () => {
+    const { map } = buildStaticBoard(OPEN_EXIT);
+    const exit = map.tiles.find((tile) => tile.exit)!;
+    expect(walledInExits(map)).toEqual([]);
+    expect(getHexNeighbors(exit.coordinates).map(coordinateKey)).toContain(
+      coordinateKey(freeCellNearExit(map)!),
+    );
+  });
+
+  it('freeCellNearExit never returns the exit cell when it is walled in', () => {
+    const map = buildMap();
+    const exit = placeAt(map, AT, LOOSE);
+    exit.hexobject = null;
+    exit.exit = 'N';
+    for (const at of getHexNeighbors(AT)) placeAt(map, at, SOLID);
+    expect(freeCellNearExit(map, 'N')).toBeNull();
+    expect(freeCellNearExit(map)).toBeNull();
+  });
+
+  it('every exit on every static drawing has a cell to stand on beside it', () => {
+    const maps = STATIC_DRAWINGS.map((board) => buildStaticBoard(board).map);
+    expect(maps.flatMap((map) => map.tiles.filter((tile) => tile.exit)).length).toBeGreaterThan(0);
+    for (const map of maps) expect(walledInExits(map)).toEqual([]);
   });
 });

@@ -134,7 +134,7 @@ describe('atlas', () => {
 });
 
 describe('placing a hero by an exit', () => {
-  const board = buildStaticBoard(drawing(['~ > ~ ~', ' ~ = . ~', '~ . . > ~', ' ~ . . . ~'])).map;
+  const board = buildStaticBoard(drawing(['~ > ~ ~', ' . = . ~', '~ . . > ~', ' ~ . . . ~'])).map;
 
   it('freeCellNearExit stands next to the exit on the requested side, never on water', () => {
     const north = freeCellNearExit(board, 'N');

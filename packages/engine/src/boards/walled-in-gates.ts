@@ -40,3 +40,25 @@ export function assertGatesStandable(board: BoardCells, drawingId: string): void
       .join('\n'),
   );
 }
+
+export function walledInExits<T extends BoardCell>(board: BoardCells<T>): T[] {
+  const cells = cellIndexOf(board);
+  return board.tiles.filter(
+    (cell) =>
+      !!cell.exit && enterableNeighbours(cells, cell.coordinates, HERO_ARRIVAL).length === 0,
+  );
+}
+
+export function assertExitsStandable(board: BoardCells, drawingId: string): void {
+  const walled = walledInExits(board);
+  if (walled.length === 0) return;
+  throw new BoardCatalogueError(
+    'EXIT_WALLED_IN',
+    walled
+      .map(
+        ({ exit, coordinates }) =>
+          `static drawing "${drawingId}": exit ${exit} at ${coordinates.columnIndex}:${coordinates.rowIndex} has no cell to stand on beside it`,
+      )
+      .join('\n'),
+  );
+}
