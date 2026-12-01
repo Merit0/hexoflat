@@ -285,7 +285,18 @@ export class DelveFeature extends BaseFeature {
   }
 
   private async approachPastWatchers(target: TestHexCoordinates): Promise<void> {
-    await this.map.hexBoard.walkAdjacentTo(target, true, () => this.finishWatcherBattle());
+    await this.map.hexBoard.walkAdjacentTo(target, true, {
+      afterStep: () => this.finishWatcherBattle(),
+      attack: (squad) => this.attackSquad(squad),
+    });
+  }
+
+  private async attackSquad(squad: TestHexCoordinates): Promise<void> {
+    await this.refillWill();
+    await this.useGate(squad);
+    await this.map.battleTab.verifyBoardOpen();
+    await this.finishWatcherBattle();
+    await this.map.hexBoard.verifyTileIsEmpty(squad);
   }
 
   private async finishWatcherBattle(): Promise<void> {

@@ -1,4 +1,3 @@
-import { findShortestPath } from '@hexoflat/engine/hero-movement/pathfinding-service';
 import { isTerrainPassable } from '@hexoflat/engine/boards/terrain';
 import { KNOWLEDGE_RULES } from '@hexoflat/engine/knowledge/math';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
@@ -7,7 +6,8 @@ import {
   pushHealthFixture,
   pushKnowledgeFixture,
 } from '@/services/inventory/inventory-sync';
-import { getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
+import { coordinateKey, getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
+import { asSquad } from '@hexoflat/engine/squads/squad-state';
 import {
   tileWorldCenter,
   worldToScreen,
@@ -37,6 +37,7 @@ import { eventsTestApi } from './events-hooks';
 import { delveTestApi } from './delve-hooks';
 import { heroMotionTestApi } from './hero-motion-hooks';
 import { findTilesWithKeyIn, relocateHero } from './relocate-hooks';
+import { walkRoute, type WalkRouteOptions } from './walk-route';
 import { renderStats } from '@/render/render-stats';
 import type {
   HexoflatTestApi,
@@ -155,19 +156,17 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
       pushKnowledgeFixture({ ...heroStore.knowledge, skills });
       heroStore.loadKnowledge();
     },
-    getWalkRoute(to: TestHexCoordinates): TestHexCoordinates[] | null {
+    getWalkRoute(to: TestHexCoordinates, options?: WalkRouteOptions): TestHexCoordinates[] | null {
       const from = heroStore.heroCoordinates;
       const map = worldStore.map;
       if (!from || !map) return null;
-      const clickable = {
-        tiles: map.tiles.map((tile) => ({
-          coordinates: tile.coordinates,
-          hexobject: tile.hexobject,
-          terrain: tile.terrain,
-          isRevealed: !tile.hexobject,
-        })),
-      };
-      return findShortestPath(clickable, from, to)?.slice(1) ?? null;
+      return walkRoute(map, from, to, options);
+    },
+    isSquadAt(coordinates: TestHexCoordinates): boolean {
+      const tile = worldStore.map?.tiles.find(
+        (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(coordinates),
+      );
+      return asSquad(tile?.hexobject) !== null;
     },
     getWillSlotKey() {
       return WILL_SLOT_KEY;

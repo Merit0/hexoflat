@@ -220,7 +220,11 @@ export interface HexoflatTestApi {
   prepareKnowledgeWorld(current: number, locationKey?: string): Promise<void>;
   setWill(current: number): void;
   setSkillRank(skillId: string, rank: number): void;
-  getWalkRoute(to: TestHexCoordinates): TestHexCoordinates[] | null;
+  getWalkRoute(
+    to: TestHexCoordinates,
+    options?: { throughSquads?: boolean },
+  ): TestHexCoordinates[] | null;
+  isSquadAt(coordinates: TestHexCoordinates): boolean;
   getWillSlotKey(): string;
   getKnowledgeRules(): { startingWill: number; capacity: number };
   isBoardReady(): boolean;
