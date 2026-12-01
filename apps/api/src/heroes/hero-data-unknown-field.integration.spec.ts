@@ -59,7 +59,7 @@ describe.skipIf(!dbAvailable)('D8, DA6: heroes.data read path (real Postgres)', 
     const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const { userId, heroId } = await withLegacyKey();
     const hero = await kit.heroes.findByUserId(userId);
-    expect(hero).toMatchObject({ id: heroId, currentHealth: 3, origin: 'nowhere' });
+    expect(hero).toMatchObject({ id: heroId, name: 'D8', origin: 'nowhere' });
     expect(hero).not.toHaveProperty('coins');
     await kit.heroes.findOrCreateByUserId(userId);
     const mine = warn.mock.calls.filter(([message]) => String(message).includes(heroId));

@@ -1,6 +1,6 @@
 import { effectScope } from 'vue';
 import { useMutation } from '@tanstack/vue-query';
-import type { IHero } from '@hexoflat/engine/abstraction/hero-abstraction';
+import type { HeroProfile } from '@hexoflat/engine/abstraction/hero-abstraction';
 import { apiClient } from './client';
 import { queryClient } from './query-client';
 
@@ -42,9 +42,9 @@ export function fetchSession(): Promise<AuthResponse> {
   return apiClient.get<AuthResponse>('/auth/session');
 }
 
-export function fetchHero(): Promise<IHero> {
+export function fetchHero(): Promise<HeroProfile> {
   return queryClient.fetchQuery({
     queryKey: ['hero', 'me'],
-    queryFn: () => apiClient.get<IHero>('/heroes/me'),
+    queryFn: () => apiClient.get<HeroProfile>('/heroes/me'),
   });
 }

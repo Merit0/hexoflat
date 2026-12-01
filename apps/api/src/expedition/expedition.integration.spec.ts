@@ -36,6 +36,7 @@ import {
 
 const dbAvailable = inject('dbAvailable');
 const RETIRED_KEYS = [`map:${randomUUID()}`, `state:${randomUUID()}`, 'index', 'respawn'];
+const RETIRED_HERO_KEYS = ['progress', 'hero-store'];
 const RETIRE_MIGRATION = new URL(
   '../../drizzle/0007_retire_client_world_blobs.sql',
   import.meta.url,
@@ -92,10 +93,25 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
   it('stores, replaces and removes documents and counts the revision', async () => {
     const { userId, heroId } = await kit.newPlayer();
     const id = await ensureExpedition(kit.db, userId, heroId);
-    expect(await patchBlobs(kit.db, id, { progress: '{"a":1}', nav: '{"k":1}' }, [])).toBe(1);
-    expect(await patchBlobs(kit.db, id, { progress: '{"a":2}' }, ['nav'])).toBe(2);
-    expect(await loadBlobs(kit.db, id)).toEqual({ progress: '{"a":2}' });
+    expect(await patchBlobs(kit.db, id, { nav: '{"k":1}' }, [])).toBe(1);
+    expect(await patchBlobs(kit.db, id, { nav: '{"k":2}' }, [])).toBe(2);
+    expect(await loadBlobs(kit.db, id)).toEqual({ nav: '{"k":2}' });
+    expect(await patchBlobs(kit.db, id, {}, ['nav'])).toBe(3);
+    expect(await loadBlobs(kit.db, id)).toEqual({});
   });
+
+  it.each(RETIRED_HERO_KEYS)(
+    'P1b: refuses to write or remove the retired hero progress document %s and writes nothing',
+    async (key) => {
+      const { userId, heroId } = await kit.newPlayer();
+      const id = await ensureExpedition(kit.db, userId, heroId);
+      await expect(patchBlobs(kit.db, id, { [key]: '{}', nav: '{}' }, [])).rejects.toMatchObject({
+        code: 'BAD_KEY',
+      });
+      await expect(patchBlobs(kit.db, id, {}, [key])).rejects.toMatchObject({ code: 'BAD_KEY' });
+      expect(await loadBlobs(kit.db, id)).toEqual({});
+    },
+  );
 
   it.each(RETIRED_KEYS)(
     'REQ-3: refuses to write or remove the retired document %s and writes nothing',
@@ -115,11 +131,6 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
     ['a map key that is not a map id', { 'map:123': '{}' }, 'BAD_KEY'],
     ['a document that is not JSON', { nav: 'not json' }, 'BAD_JSON'],
     ['a document that is too large', { nav: `"${'x'.repeat(MAX_BLOB_BYTES)}"` }, 'BLOB_TOO_LARGE'],
-    [
-      'a document over the size limit beside a valid one',
-      { nav: '{"k":1}', progress: `"${'x'.repeat(MAX_BLOB_BYTES)}"` },
-      'BLOB_TOO_LARGE',
-    ],
   ])('refuses %s and writes nothing', async (_name, put, code) => {
     const { userId, heroId } = await kit.newPlayer();
     const id = await ensureExpedition(kit.db, userId, heroId);
@@ -272,16 +283,13 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
       const { userId, heroId } = await kit.newPlayer();
       const token = (sessions.claim(heroId, 'socket-1'), sessions.tokenOf(heroId)!);
       const saved = await call(userId, 'PATCH', token, {
-        put: { nav: '{"locationKey":"camping"}', 'hero-store': '{"extraShields":0}' },
+        put: { nav: '{"locationKey":"camping"}' },
       });
       expect(saved.status).toBe(200);
       const loaded = (await (await call(userId, 'GET', null)).json()) as {
         blobs: Record<string, string>;
       };
-      expect(loaded.blobs).toEqual({
-        nav: '{"locationKey":"camping"}',
-        'hero-store': '{"extraShields":0}',
-      });
+      expect(loaded.blobs).toEqual({ nav: '{"locationKey":"camping"}' });
     });
 
     it('refuses a save without the session secret, and from a tab that was taken over', async () => {
@@ -315,7 +323,7 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
         const { userId, heroId } = await kit.newPlayer();
         sessions.claim(heroId, 'tab');
         const token = sessions.tokenOf(heroId)!;
-        await call(userId, 'PATCH', token, { put: { nav: '{"k":1}', progress: '{"p":1}' } });
+        await call(userId, 'PATCH', token, { put: { nav: '{"k":1}' } });
         return { userId, token };
       }
 
@@ -330,32 +338,32 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
       it('REQ-3: refuses to remove an unknown key with BAD_KEY and removes nothing', async () => {
         const { userId, token } = await savedPlayer();
 
-        const refused = await call(userId, 'PATCH', token, { remove: ['nav', 'index'] });
+        const refused = await call(userId, 'PATCH', token, { remove: ['index'] });
 
         expect(refused.status).toBe(400);
         expect(((await refused.json()) as { code: string }).code).toBe('BAD_KEY');
-        expect(await blobsOf(userId)).toEqual({ nav: '{"k":1}', progress: '{"p":1}' });
+        expect(await blobsOf(userId)).toEqual({ nav: '{"k":1}' });
       });
 
       it('refuses a remove list longer than the allowed keys and removes nothing', async () => {
         const { userId, token } = await savedPlayer();
 
         const refused = await call(userId, 'PATCH', token, {
-          remove: ['nav', 'progress', 'hero-store', 'nav'],
+          remove: ['nav', 'nav'],
         });
 
         expect(refused.status).toBe(400);
         expect(((await refused.json()) as { code: string }).code).toBe('INVALID_COMMAND');
-        expect(await blobsOf(userId)).toEqual({ nav: '{"k":1}', progress: '{"p":1}' });
+        expect(await blobsOf(userId)).toEqual({ nav: '{"k":1}' });
       });
 
-      it('removes an allowed document and keeps the others', async () => {
+      it('removes an allowed document', async () => {
         const { userId, token } = await savedPlayer();
 
         const removed = await call(userId, 'PATCH', token, { remove: ['nav'] });
 
         expect(removed.status).toBe(200);
-        expect(await blobsOf(userId)).toEqual({ progress: '{"p":1}' });
+        expect(await blobsOf(userId)).toEqual({});
       });
     });
 

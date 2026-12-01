@@ -15,7 +15,6 @@ describe('hero details hearts follow the allowed maximum', () => {
 
   it('shows one heart frame per allowed heart, including those a shield adds', async () => {
     const heroStore = useHeroStore();
-    heroStore.hero.setMaxHealth(3).setHealth(3);
 
     const scope = effectScope();
     const view = scope.run(() => {
@@ -23,7 +22,7 @@ describe('hero details hearts follow the allowed maximum', () => {
       return useHeroDetails();
     })!;
 
-    expect(view.value.hearts).toMatchObject({ max: 3, count: 3, current: 3 });
+    expect(view.value.hearts).toBeNull();
 
     applyProgress({ revision: 1, state: { health: { current: 4, bonus: 1, debt: 0 } } });
     await nextTick();
@@ -38,7 +37,6 @@ describe('hero details hearts follow the allowed maximum', () => {
 
   it('leaves the new heart empty for a hurt hero', async () => {
     const heroStore = useHeroStore();
-    heroStore.hero.setMaxHealth(3).setHealth(2);
 
     const scope = effectScope();
     const view = scope.run(() => {

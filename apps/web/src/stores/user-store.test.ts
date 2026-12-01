@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import type { IHero } from '@hexoflat/engine/abstraction/hero-abstraction';
+import type { HeroProfile } from '@hexoflat/engine/abstraction/hero-abstraction';
 import { EDimension } from '@hexoflat/engine/dimensions/dimensions';
 import { ApiError } from '../api/client';
 import { useUserStore } from './user-store';
@@ -18,20 +18,11 @@ vi.mock('../api/Requests', () => ({
   register: vi.fn(),
 }));
 
-const FAKE_HERO: IHero = {
+const FAKE_HERO: HeroProfile = {
   id: 'hero-1',
   name: 'Hero',
-  currentHealth: 100,
-  maxHealth: 100,
-  attack: 1,
-  defense: 1,
-  kills: 0,
-  currentEnergy: 1,
-  maxEnergy: 1,
-  imgPath: '',
-  heroLocation: { columnIndex: 0, rowIndex: 0 },
-  heroSteps: 0,
   origin: EDimension.NOWHERE,
+  createdAt: '2026-11-30T00:00:00.000Z',
 };
 
 describe('useUserStore restoreSession', () => {

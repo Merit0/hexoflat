@@ -6,7 +6,11 @@
       :style="{ transform: `translate(${offsetX}px, 0) scale(${scale})` }"
     >
       <hero-details-header :view="view" />
+      <div v-if="!view.hearts" class="loading" data-testid="hero-vitals-hearts-loading">
+        {{ labels.loading }}
+      </div>
       <hero-vital-section
+        v-else
         kind="heart"
         :label="labels.vitals.hearts"
         :current="view.hearts.current"
@@ -30,7 +34,10 @@
       <hero-hands-section v-if="tab === 'state'" :view="view" @unequip="unequipHand" />
 
       <div v-else class="cards" data-testid="hero-details-skills">
-        <hero-details-card class="card" data-testid="hero-path-scout">
+        <div v-if="!view.scout" class="loading" data-testid="hero-path-scout-loading">
+          {{ labels.loading }}
+        </div>
+        <hero-details-card v-else class="card" data-testid="hero-path-scout">
           <div class="card__title" data-testid="hero-path-scout-title">
             {{ t('heroDetails.path.scout') }} {{ view.scout.roman }} · {{ view.scout.title }}
           </div>
@@ -104,6 +111,10 @@ const { wrapperRef, contentRef, scale, offsetX } = useFitToWidth();
   gap: 14px;
   padding: 14px;
   transform-origin: top left;
+}
+.loading {
+  color: #a39886;
+  font-size: 0.9rem;
 }
 .cards {
   display: grid;

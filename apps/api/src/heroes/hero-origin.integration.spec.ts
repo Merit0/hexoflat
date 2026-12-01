@@ -12,20 +12,7 @@ import { createTestKit, envelope, type TestKit } from '../player/player-test-kit
 import { WorldService } from '../world/world.service';
 import { HeroesController } from './heroes.controller';
 
-const HERO_KEYS = [
-  'attack',
-  'currentEnergy',
-  'currentHealth',
-  'defense',
-  'heroLocation',
-  'heroSteps',
-  'id',
-  'imgPath',
-  'kills',
-  'maxEnergy',
-  'maxHealth',
-  'name',
-];
+const PROFILE_KEYS = ['createdAt', 'id', 'name', 'origin'];
 
 describe.skipIf(!inject('dbAvailable'))('DA6: hero origin (real Postgres)', () => {
   let kit: TestKit;
@@ -122,26 +109,29 @@ describe.skipIf(!inject('dbAvailable'))('DA6: hero origin (real Postgres)', () =
     },
   );
 
-  it('DA6-3: the hero blob of the client cannot change the origin', async () => {
+  it('DA6-3: the client cannot store a hero blob, so it cannot change the origin', async () => {
     const { userId, heroId } = await kit.newPlayer();
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-    await patchBlobs(
-      kit.db,
-      expeditionId,
-      { 'hero-store': JSON.stringify({ hero: { origin: 'heaven' } }) },
-      [],
-    );
+    await expect(
+      patchBlobs(
+        kit.db,
+        expeditionId,
+        { 'hero-store': JSON.stringify({ hero: { origin: 'heaven' } }) },
+        [],
+      ),
+    ).rejects.toMatchObject({ code: 'BAD_KEY' });
     expect(await kit.heroes.findOrCreateByUserId(userId)).toMatchObject({ origin: 'nowhere' });
     expect(await originOf(heroId)).toBe('nowhere');
   });
 
-  it('DA6-6: GET /heroes/me adds only origin to the hero; the aggregates do not carry it', async () => {
+  it('P1b, DA6-6: GET /heroes/me returns only the profile; the aggregates do not carry the origin', async () => {
     const { userId, heroId } = await kit.newPlayer();
     const hero = await new HeroesController(kit.heroes).getMine({
       user: { sub: userId },
     } as never);
-    expect(Object.keys(hero).sort()).toEqual([...HERO_KEYS, 'origin'].sort());
-    expect(hero.origin).toBe('nowhere');
+    expect(Object.keys(hero).sort()).toEqual(PROFILE_KEYS);
+    expect(hero).toMatchObject({ id: heroId, name: 'Tester', origin: 'nowhere' });
+    expect(Number.isNaN(Date.parse(hero.createdAt))).toBe(false);
     const { aggregates } = await kit.service.snapshot(userId, heroId);
     for (const aggregate of Object.values(aggregates)) {
       expect(aggregate.state).not.toHaveProperty('origin');

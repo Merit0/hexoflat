@@ -78,6 +78,13 @@
       "when": 1796072081602,
       "tag": "0010_drop_legacy_game_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796073306363,
+      "tag": "0011_hero_profile_only",
+      "breakpoints": true
     }
   ]
 }

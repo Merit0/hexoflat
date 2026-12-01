@@ -27,13 +27,13 @@ describe.skipIf(!dbAvailable)('HeroesService (real Postgres)', () => {
     expect(await kit.heroes.findByUserId(await newUser())).toBeNull();
   });
 
-  it('creates a hero with 3 base hearts, named after the account, with no coins field', async () => {
+  it('P1b: creates a hero named after the account whose stored data is only its origin', async () => {
     const userId = await newUser('Oleh');
     const hero = await kit.heroes.findOrCreateByUserId(userId);
-    expect(hero).toMatchObject({ name: 'Oleh', currentHealth: 3, maxHealth: 3 });
-    expect(hero).not.toHaveProperty('coins');
+    expect(hero).toMatchObject({ name: 'Oleh', origin: 'nowhere' });
     const [row] = await kit.db.select().from(heroes).where(eq(heroes.id, hero.id));
-    expect(row.data).not.toHaveProperty('coins');
+    expect(row.data).toEqual({ origin: 'nowhere' });
+    expect(hero.createdAt).toBe(row.createdAt);
     expect(row.isSandbox).toBe(false);
     expect(row.deletedAt).toBeNull();
   });

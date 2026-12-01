@@ -143,7 +143,8 @@ Roadmap
 
 `docs/audits/BOARD-DOMAIN-PLAN.md`
 
-- F0 (CL0): legacy game module, `/saves` and old world generator deleted; socket `/` refused
+- P1b: hero profile only (`heroes.data` = origin); progress only from the aggregate, loading state; `progress`/`hero-store` blobs gone
+- P1a: legacy game module, `/saves` and old world generator deleted; socket `/` refused
 
 `docs/audits/dimensions-audit-plan.md`
 

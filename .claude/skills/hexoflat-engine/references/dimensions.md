@@ -42,7 +42,7 @@ Old saves are read, never rewritten by hand: `upcastTokenDimension` (token `orig
 
 Hero origin (DA6): `hero.origin` is a Dimension set once at creation, default Nowhere (`dimensions/hero-origin.ts`). It cannot change because nothing writes `heroes.data` after creation. Never derive a gameplay effect from it before C9 is decided.
 
-`heroes.data` is written only at creation (`HeroesService.findOrCreateByUserId`, strict `checkedHeroData`). A read strips legacy unknown keys with one dev log. There is no later write path (board-domain F0 deleted `updateLocation` and `updateData`); hero progress lives in the engine aggregates. Never write the column directly.
+`heroes.data` holds only `{ origin }` (P1b; name and creation date are columns) and is written only at creation (`HeroesService.findOrCreateByUserId`, strict `checkedHeroData`). A read strips legacy unknown keys with one dev log. There is no later write path (board-domain F0 deleted `updateLocation` and `updateData`); hero progress lives in the engine aggregates. Never write the column directly.
 
 A new writer of `aggregate_snapshots` must store `schemaVersion` of the state it saves; `hero-rollback` upcasts from it (no version = inventory 6 / progress 14).
 

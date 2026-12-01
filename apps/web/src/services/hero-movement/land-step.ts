@@ -5,10 +5,9 @@ import { useGameEventsStore } from '@/stores/game-events-store';
 import type { KnowledgeState } from '@hexoflat/engine/knowledge/state';
 
 export interface SteppingHero {
-  hero: { name?: string | null; makeStep(): unknown };
+  hero: { name?: string | null };
   knowledge: KnowledgeState | null;
   heroCoordinates: IHexCoordinates | null;
-  saveProgressToStorage(): void;
   engageAmbush(engagement: Engagement): void;
 }
 
@@ -26,8 +25,6 @@ export function landStep(
 ): void {
   hero.knowledge = inventorySession.knowledge;
   hero.heroCoordinates = { ...hex };
-  hero.hero.makeStep();
-  hero.saveProgressToStorage();
   if (engagement) hero.engageAmbush(engagement);
   world.cacheServedWorld();
 }

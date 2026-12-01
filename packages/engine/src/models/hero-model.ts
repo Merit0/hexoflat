@@ -1,7 +1,5 @@
-import { IHero } from '../abstraction/hero-abstraction';
 import type { EDimension } from '../dimensions/dimensions';
 import { DEFAULT_HERO_ORIGIN } from '../dimensions/hero-origin';
-import { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { normalizeHealthValue, roundToSingleDecimal } from '../utils/combat/health-format';
 
 export const MAX_HERO_HEALTH = 10;
@@ -13,26 +11,19 @@ export interface HeroHealthState {
   debt: number;
 }
 
-export class HeroModel implements IHero {
+export class HeroModel {
   id = '';
   name = '';
   currentHealth = 0;
   maxHealth: number;
   maxHealthBonus = 0;
   private bonusHealthDebt = 0;
-  attack = 0;
-  defense = 0;
   kills = 0;
-  currentEnergy = 0;
-  maxEnergy: number;
-  imgPath = '';
-  heroLocation: IHexCoordinates = { columnIndex: 0, rowIndex: 0 };
   heroSteps: number;
   origin: EDimension = DEFAULT_HERO_ORIGIN;
 
   constructor() {
     this.maxHealth = 100;
-    this.maxEnergy = 100;
     this.heroSteps = 0;
   }
 
@@ -104,28 +95,8 @@ export class HeroModel implements IHero {
     return this;
   }
 
-  public setAttack(attack: number): HeroModel {
-    this.attack = attack;
-    return this;
-  }
-
-  public setDefense(defense: number): HeroModel {
-    this.defense = defense;
-    return this;
-  }
-
   public setKills(kills: number): HeroModel {
     this.kills = kills;
-    return this;
-  }
-
-  public setMaxEnergy(maxEnergyValue: number): HeroModel {
-    this.maxEnergy = maxEnergyValue;
-    return this;
-  }
-
-  public setCurrentEnergy(currentEnergyValue: number): HeroModel {
-    this.currentEnergy = currentEnergyValue;
     return this;
   }
 
@@ -134,47 +105,12 @@ export class HeroModel implements IHero {
     return this;
   }
 
-  public makeStep(): void {
-    this.heroSteps += 1;
-  }
-
   public getHealth(): number {
     return this.currentHealth;
   }
 
-  public getCurrentEnergy(): number {
-    return this.currentEnergy;
-  }
-
-  public getHeroMyriads(): number {
-    return Math.round((this.heroSteps / 10) * 10) / 10;
-  }
-
-  public addKilled(): void {
-    this.kills += 1;
-    this.experienceCollector();
-  }
-
-  public collectEnergy(energyValue = 1): void {
-    this.currentEnergy = Math.min(this.currentEnergy + energyValue, this.maxEnergy);
-  }
-
-  public useEnergy(energyValue = 1): void {
-    this.currentEnergy = Math.max(this.currentEnergy - energyValue, 0);
-  }
-
-  public experienceCollector(): void {
-    if (this.kills % 5 === 0) {
-      this.attack += 1;
-    }
-  }
-
   public takeDamage(damage: number): void {
     this.currentHealth = normalizeHealthValue(this.currentHealth - damage);
-  }
-
-  public healthIncreaser(): void {
-    this.currentHealth = normalizeHealthValue(this.currentHealth + 1);
   }
 
   public adjustHealthOnStatChange(): void {

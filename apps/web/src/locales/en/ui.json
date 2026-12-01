@@ -151,6 +151,7 @@
   },
   "heroDetails": {
     "noLocation": "No location",
+    "loading": "Loading…",
     "vitals": {
       "hearts": "Hearts",
       "shields": "Shields",

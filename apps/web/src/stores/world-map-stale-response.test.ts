@@ -137,7 +137,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     expect(step.command.payload).toMatchObject({ expectedMapId: world.currentMapId });
   });
 
-  it('REQ-4: drops a step answer that arrives after the map changed; the store stays as it is', async () => {
+  it('REQ-4: drops a step answer that arrives after the map changed; only the server progress stays', async () => {
     const { hero, world, map } = inSilesia();
     const target = walkableNeighbour(map, hero.heroCoordinates!);
     const silesiaFog = fog(map);
@@ -153,7 +153,8 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     expect(fog(world.map as HexMapModel)).toEqual(fog(camp.map));
     expect(fog(map)).toEqual(silesiaFog);
     expect(hero.heroCoordinates).toEqual(camp.heroCoordinates);
-    expect(hero.hero.heroSteps).toBe(0);
+    expect(inventorySession.steps).toBe(1);
+    expect(hero.hero.heroSteps).toBe(inventorySession.steps);
     expect(useHeroToolStore().actionMessage).toBeNull();
     expect(mismatches).not.toHaveBeenCalled();
   });
@@ -193,7 +194,8 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     expect(sentCommands.map((sent) => sent.command.type)).toEqual(['WORLD_STEP']);
     expect(inventorySession.presence?.mapId).toBe('moved-on-server');
     expect(mismatches).toHaveBeenCalledTimes(1);
-    expect(hero.hero.heroSteps).toBe(0);
+    expect(inventorySession.steps).toBe(0);
+    expect(hero.hero.heroSteps).toBe(inventorySession.steps);
     expect(useHeroToolStore().actionMessage).toBeNull();
   });
 

@@ -4,7 +4,7 @@ import type { Db } from '../db/db.module';
 import { expeditionBlobs, expeditionMembers, expeditions } from '../db/schema';
 import type { Executor, Tx } from '../player/aggregate-store';
 
-export const CLIENT_BLOB_KEYS = ['nav', 'progress', 'hero-store'] as const;
+export const CLIENT_BLOB_KEYS = ['nav'] as const;
 export const BLOB_KEY_PATTERN = new RegExp(`^(?:${CLIENT_BLOB_KEYS.join('|')})$`);
 export const MAX_BLOB_BYTES = 3 * 1024 * 1024;
 

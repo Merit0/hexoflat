@@ -151,6 +151,7 @@
   },
   "heroDetails": {
     "noLocation": "Без локації",
+    "loading": "Завантаження…",
     "vitals": {
       "hearts": "Серця",
       "shields": "Щити",
