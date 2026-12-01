@@ -28,3 +28,5 @@ overrides:
   # 0). nanoid isn't a direct dependency anywhere in the repo — force the
   # patched version across the tree.
   nanoid: '>=3.3.17'
+  engine.io: '^6.6.12'
+  ws: '^8.23.0'
