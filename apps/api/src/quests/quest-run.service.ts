@@ -16,7 +16,7 @@ import {
   type QuestRunDoc,
   type SeekerEntrance,
 } from '@hexoflat/engine';
-import { DELVE_LOCATION } from '@hexoflat/engine/content/delves/index';
+import { CAMP_LOCATION, isDelveLocation } from '@hexoflat/engine/registry/location-key';
 import { trackGameDay } from '@hexoflat/engine/game-day/game-day';
 import { refillQuestBoard } from '@hexoflat/engine/quests/quest-board';
 import { questDefinitionFor } from '@hexoflat/engine/quests/quest-lookup';
@@ -103,7 +103,7 @@ async function entranceOf(
     now,
     delves: progress.delves,
   });
-  if (!world || world.locationKey === DELVE_LOCATION) return null;
+  if (!world || isDelveLocation(world.locationKey)) return null;
   const definition = questDefinitionFor(progress.quests, questId);
   if (!definition) return null;
   return questEntranceFor(world, questId, { [questId]: definition });
@@ -118,7 +118,7 @@ async function campPlace(
   const campId = (await readWorldIndex(tx, expeditionId)).surface.camping;
   const camp = campId ? await loadWorldDoc(tx, expeditionId, heroId, campId, now) : null;
   return camp?.heroCoordinates
-    ? { locationKey: 'camping', mapId: camp.mapId, coordinates: { ...camp.heroCoordinates } }
+    ? { locationKey: CAMP_LOCATION, mapId: camp.mapId, coordinates: { ...camp.heroCoordinates } }
     : null;
 }
 

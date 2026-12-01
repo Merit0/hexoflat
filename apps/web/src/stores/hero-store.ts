@@ -1,4 +1,5 @@
 import { travelStepBudget } from '@hexoflat/engine/knowledge/math';
+import { CAMP_LOCATION } from '@hexoflat/engine/registry/location-key';
 import { worldStepContext } from '@/services/hero-movement/world-step-context';
 import type { WillZoneContext } from '@hexoflat/engine/knowledge/will-zone';
 import type { StartHexActionCommand } from '@hexoflat/engine/commands/hex-engine-commands';
@@ -73,7 +74,7 @@ type HeroNavState = {
 
 function defaultNav(): HeroNavState {
   return {
-    locationKey: 'camping',
+    locationKey: CAMP_LOCATION,
     locationMapId: null,
     returnStack: [],
   };

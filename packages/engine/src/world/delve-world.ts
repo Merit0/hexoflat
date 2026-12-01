@@ -1,6 +1,7 @@
 import type { ProgressState } from '../aggregates/progress-state';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
-import { DELVE_LOCATION, delveProfileOf } from '../content/delves';
+import { delveProfileOf } from '../content/delves';
+import { DELVE_LOCATION, isDelveLocation } from '../registry/location-key';
 import {
   closeDelve,
   currentLevelOf,
@@ -60,7 +61,7 @@ export function removedWorlds(
 ): string[] {
   const released = releasedLevels(events);
   const ownerless =
-    departed.locationKey === DELVE_LOCATION &&
+    isDelveLocation(departed.locationKey) &&
     !openDelveAt(delves, departed.mapId) &&
     !released.includes(departed.mapId);
   return ownerless ? [...released, departed.mapId] : released;

@@ -1,8 +1,7 @@
 import type { DomainEvent } from '../commands/types';
-import type { SurfaceLocationKey } from '../content/delves';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { removeReturnPortal } from '../portal/portal-placement';
-import type { LocationKey } from '../registry/location-key';
+import type { LocationKey, SurfaceLocationKey } from '../registry/location-key';
 import type { ServerWorld } from './server-world';
 
 export interface WorldFinders {

@@ -3,15 +3,12 @@ import { EDimension } from '../../dimensions/dimensions';
 import { SILESIA_BOARD } from '../boards/static/silesia';
 import type { StaticBoardDrawing } from '../boards/schemas';
 import { validateContent } from '../validate-content';
+import { DELVE_PROFILES, DelveProfileSchema, delveProfileOf, MAX_DELVE_WILL } from '.';
 import {
   DELVE_LOCATION,
-  DELVE_PROFILES,
-  DelveProfileSchema,
-  delveProfileOf,
   isSurfaceLocation,
-  MAX_DELVE_WILL,
   SURFACE_LOCATION_KEYS,
-} from '.';
+} from '../../registry/location-key';
 import {
   delveContentFailures,
   delveEntranceProblems,

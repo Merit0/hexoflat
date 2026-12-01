@@ -1,4 +1,5 @@
 import HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
+import { CAMP_LOCATION } from '@hexoflat/engine/registry/location-key';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import { getWorldSeed } from '@/services/rng/world-rng';
@@ -6,7 +7,7 @@ import type { Engagement } from '@hexoflat/engine/squads/engagement';
 import { findSquad } from '@hexoflat/engine/squads/squad-state';
 
 export function initialLocationKey(): LocationKey {
-  return 'camping';
+  return CAMP_LOCATION;
 }
 
 export function requireWorldSeed(): string {

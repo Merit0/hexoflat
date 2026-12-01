@@ -12,8 +12,9 @@ import { heroOf } from './world-commands';
 import { closeDelveAt, removedWorlds } from './delve-world';
 import type { TravelOutcome, TravelRun } from './travel-types';
 import { withLegacyBossVictory } from './delve-boss';
+import { CAMP_LOCATION } from '../registry/location-key';
 
-export const RESPAWN_LOCATION = 'camping';
+export const RESPAWN_LOCATION = CAMP_LOCATION;
 const RESPAWN_HEARTS = 1;
 
 export function respawnWorld(run: TravelRun): TravelOutcome {

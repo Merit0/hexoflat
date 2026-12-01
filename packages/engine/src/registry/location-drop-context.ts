@@ -7,10 +7,8 @@ import {
   type TMapTier,
 } from '../tokens/token-keys';
 import { DEFAULT_MAP_TIER, type DropContext } from '../tokens/drop-context';
-import type { LocationKey } from './location-key';
+import { CAMP_LOCATION, type LocationKey } from './location-key';
 import { MapRegistry } from './world-map-registry';
-
-export const CAMP_LOCATION: LocationKey = 'camping';
 
 /** Adapter to the existing base-token contract; NOWHERE cannot generate base tokens. */
 export function tokenTypeOfBoard(board: { dimension: EDimension }): TBaseTokenType {

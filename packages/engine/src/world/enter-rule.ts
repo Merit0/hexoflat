@@ -1,6 +1,8 @@
+import { CAMP_LOCATION } from '../registry/location-key';
+
 export const HERO_ELSEWHERE = 'HERO_ELSEWHERE';
 
-export const HOME_LOCATION = 'camping';
+export const HOME_LOCATION = CAMP_LOCATION;
 
 export function enterRefusal(
   presence: { locationKey: string } | null | undefined,

@@ -1,5 +1,5 @@
 import type { DomainEvent } from '../commands/types';
-import { DELVE_LOCATION } from '../content/delves';
+import { CAMP_LOCATION, isDelveLocation } from '../registry/location-key';
 import { discardClosedDelveKeys } from '../delves/delve-keys';
 import { openDelveLevels } from '../delves/delve-record';
 import { closeEvent } from '../portal/apply-portal';
@@ -10,8 +10,10 @@ import { removeClosedPortals } from './world-leave';
 export function resetDelvesWorld(run: TravelRun): TravelOutcome {
   const { world: departed, heroId } = run;
   const progress = structuredClone(run.progress);
-  const inDelve = departed.locationKey === DELVE_LOCATION;
-  const destination = inDelve ? (run.loadStored('camping') ?? run.create('camping')) : departed;
+  const inDelve = isDelveLocation(departed.locationKey);
+  const destination = inDelve
+    ? (run.loadStored(CAMP_LOCATION) ?? run.create(CAMP_LOCATION))
+    : departed;
   if (!destination.heroCoordinates)
     return { ok: false, code: 'NO_POSITION', effects: [], events: [] };
 
@@ -30,7 +32,7 @@ export function resetDelvesWorld(run: TravelRun): TravelOutcome {
     coordinates: { ...destination.heroCoordinates },
   };
   const events: DomainEvent[] = [{ type: 'DELVES_RESET', payload: { heroId } }];
-  if (progress.portal?.originLocationKey === DELVE_LOCATION) {
+  if (progress.portal && isDelveLocation(progress.portal.originLocationKey)) {
     events.push(closeEvent(heroId, 'OTHER_GATE', progress.portal));
     progress.portal = null;
   }

@@ -1,5 +1,5 @@
 import { CONTENT_VERSION } from '@hexoflat/engine';
-import { DELVE_LOCATION } from '@hexoflat/engine/content/delves/index';
+import { DELVE_LOCATION } from '@hexoflat/engine/registry/location-key';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { BoardDescriptor } from '@hexoflat/engine/boards/board-descriptors';

@@ -1,6 +1,5 @@
 import type { QuestBoardContext } from '@hexoflat/engine/quests/quest-board';
-import { isSurfaceLocation } from '@hexoflat/engine/content/delves/index';
-import { LOCATION_KEYS } from '@hexoflat/engine/registry/location-key';
+import { LOCATION_KEYS, isSurfaceLocation } from '@hexoflat/engine/registry/location-key';
 import { locationDropContext } from '@hexoflat/engine/registry/location-drop-context';
 import { dropContextSchema } from '@hexoflat/engine/tokens/drop-context';
 import { readServerDocument } from '../expedition/expedition-store';

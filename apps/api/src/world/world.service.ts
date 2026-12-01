@@ -46,13 +46,16 @@ import {
   RESPAWN_LOCATION,
   type WorldFinders,
 } from '@hexoflat/engine';
-import {
-  DELVE_LOCATION,
-  isSurfaceLocation,
-  type SurfaceLocationKey,
-} from '@hexoflat/engine/content/delves/index';
 import { trackGameDay } from '@hexoflat/engine/game-day/game-day';
-import type { LocationKey } from '@hexoflat/engine/registry/location-key';
+import {
+  CAMP_LOCATION,
+  LOCATION_DIMENSIONS,
+  isDelveLocation,
+  isSurfaceLocation,
+  mainBoardOf,
+  type LocationKey,
+  type SurfaceLocationKey,
+} from '@hexoflat/engine/registry/location-key';
 import { projectBattleForViewer } from '@hexoflat/engine/battle/projection';
 import { BATTLE_RULES, type BattleRules } from '@hexoflat/engine/battle/battle-content';
 import { applyBattleFixture, battleFixtureSchema } from '@hexoflat/engine/battle/battle-fixtures';
@@ -121,7 +124,7 @@ export interface WorldResponse {
   aggregates: ProjectedAggregates;
 }
 
-const SURFACE_OF_DELVES: SurfaceLocationKey = 'silesia';
+const SURFACE_OF_DELVES = mainBoardOf(LOCATION_DIMENSIONS[CAMP_LOCATION]);
 
 function trackWorldProgress<T extends { ok: boolean; events: DomainEvent[] }>(
   before: ProgressState,
@@ -186,7 +189,7 @@ async function surfaceWorld(
 async function heldLevel(tx: Tx, input: PlaceInput): Promise<ServerWorld | null> {
   const { expeditionId, heroId, progress, now } = input;
   const { presence } = progress;
-  if (presence?.locationKey !== DELVE_LOCATION) return null;
+  if (!isDelveLocation(presence?.locationKey)) return null;
   return loadWorldDocument(tx, {
     expeditionId,
     heroId,
@@ -809,7 +812,7 @@ export class WorldService {
       const now = Date.now();
       const index = await readWorldIndex(tx, expeditionId);
       const world = await loadWorld(tx, expeditionId, mapId, now, heroId);
-      if (!world && progress.state.presence?.locationKey === DELVE_LOCATION) {
+      if (!world && isDelveLocation(progress.state.presence?.locationKey)) {
         const camp = await surfaceWorld(tx, { expeditionId, heroId, index, now }, RESPAWN_LOCATION);
         const home = leaveLostLevel(progress.state, camp, inventory.state);
         await saveWorlds(tx, expeditionId, [camp], [mapId, ...home.removed]);

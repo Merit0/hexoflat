@@ -32,8 +32,8 @@ function shapeExtents(grid: string[][]): Extents | null {
   return extents;
 }
 
-export function classifyExits(grid: string[][]): Map<string, ExitSide> {
-  const sides = new Map<string, ExitSide>();
+export function exitSideCandidates(grid: string[][]): Map<string, ExitSide[]> {
+  const sides = new Map<string, ExitSide[]>();
   const extents = shapeExtents(grid);
   if (!extents) return sides;
 
@@ -46,12 +46,19 @@ export function classifyExits(grid: string[][]): Map<string, ExitSide> {
         W: columnIndex - extents.minColumn,
         E: extents.maxColumn - columnIndex,
       };
-      const side = EXIT_SIDES.reduce((best, candidate) =>
-        distances[candidate] < distances[best] ? candidate : best,
+      const nearest = Math.min(...EXIT_SIDES.map((side) => distances[side]));
+      sides.set(
+        coordinateKey({ columnIndex, rowIndex }),
+        EXIT_SIDES.filter((side) => distances[side] === nearest),
       );
-      sides.set(coordinateKey({ columnIndex, rowIndex }), side);
     });
   });
+  return sides;
+}
+
+export function classifyExits(grid: string[][]): Map<string, ExitSide> {
+  const sides = new Map<string, ExitSide>();
+  for (const [key, candidates] of exitSideCandidates(grid)) sides.set(key, candidates[0]);
   return sides;
 }
 

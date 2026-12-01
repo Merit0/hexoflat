@@ -8,13 +8,18 @@ import type { PortalLink } from '../portal/portal-state';
 import { revealAroundHero, revealEntryTile } from '../map/fog-service';
 import { findFreeHexNear } from '../map/free-hex-finder';
 import { CAMP_PORTAL_SPOT } from '../content/boards/camp-portal-spot';
-import { DELVE_LOCATION, isSurfaceLocation } from '../content/delves';
 import { openDelveAt, releasedLevels } from '../delves/delve-record';
 import { discardClosedDelveKeys } from '../delves/delve-keys';
 import { closeDelveAt } from './delve-world';
 import { withLegacyBossVictory } from './delve-boss';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import type { LocationKey } from '../registry/location-key';
+import {
+  CAMP_LOCATION,
+  isCampLocation,
+  isDelveLocation,
+  isSurfaceLocation,
+  type LocationKey,
+} from '../registry/location-key';
 import { createRecordingPorts } from './server-ports';
 import type { ServerWorld } from './server-world';
 import { diffTiles, snapshotTiles } from './tile-diff';
@@ -93,7 +98,7 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
     arrivalNear: IHexCoordinates | null;
   };
   const destination =
-    (to === 'camping' ? run.loadStored('camping') : toMapId ? run.loadById(toMapId) : null) ??
+    (isCampLocation(to) ? run.loadStored(CAMP_LOCATION) : toMapId ? run.loadById(toMapId) : null) ??
     (isSurfaceLocation(to) ? run.create(to) : null);
   if (!destination) return { ok: false, code: 'NO_PORTAL', events: [], effects: [] };
   const delve = openDelveAt(progress.delves, world.mapId);
@@ -102,7 +107,7 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
     : secretPathFailed(world.entryPuzzle)
       ? 'PUZZLE_LOST'
       : null;
-  if (to !== DELVE_LOCATION && delve && endReason) {
+  if (!isDelveLocation(to) && delve && endReason) {
     events.push(
       ...closeDelveAt(progress, world.mapId, run.now, endReason),
       ...closePortalIfOpen(state, run.heroId, { kind: 'GATE' }),
@@ -111,7 +116,7 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
   const closed = events.some((event) => event.type === 'PORTAL_CLOSED');
   const link: PortalLink | null = hero.portal ?? null;
   let anchor = arrivalNear;
-  const leavingDelve = world.locationKey === DELVE_LOCATION;
+  const leavingDelve = isDelveLocation(world.locationKey);
   if (!closed && link && (link.campHex || leavingDelve)) {
     const spot = findPortalSpot(
       destination.map,
@@ -126,7 +131,7 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
       hero.portal = { ...link, campHex: spot };
     }
   }
-  const stand = to !== DELVE_LOCATION && anchor ? findFreeHexNear(destination.map, anchor) : null;
+  const stand = !isDelveLocation(to) && anchor ? findFreeHexNear(destination.map, anchor) : null;
   destination.heroCoordinates = stand ??
     destination.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 };
   revealAroundHero(destination.map, destination.heroCoordinates, heroFogRadius(run.inventory));

@@ -10,7 +10,7 @@ import {
 } from '../content/boards/atlas';
 import { SILESIA_BOARD } from '../content/boards/static/silesia';
 import { SILESIA_NORTH_BOARD } from '../content/boards/static/silesia-north';
-import { SILESIA_NORTH_RECIPE, SILESIA_RECIPE } from '../content/boards/recipes';
+import { BOARD_CATALOGUE } from '../content/boards/board-catalogue';
 import { STATIC_DRAWINGS, type StaticBoardDrawing } from '../content/boards';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { buildStaticBoard } from './build-static-board';
@@ -65,7 +65,7 @@ describe('exit tiles', () => {
 
   it('GATES:exits in the pipeline gives the same board as buildStaticBoard', () => {
     for (const board of [SILESIA_BOARD, SILESIA_NORTH_BOARD]) {
-      const recipe = board === SILESIA_BOARD ? SILESIA_RECIPE : SILESIA_NORTH_RECIPE;
+      const recipe = BOARD_CATALOGUE[board === SILESIA_BOARD ? 'silesia' : 'silesia-north'].recipe;
       expect(runBoardPipeline(recipe, { seed: '' }).map.toJSON()).toEqual(
         buildStaticBoard(board).map.toJSON(),
       );

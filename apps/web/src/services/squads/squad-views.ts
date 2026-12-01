@@ -1,5 +1,5 @@
 import { computed } from 'vue';
-import { DELVE_LOCATION } from '@hexoflat/engine/content/delves/index';
+import { isDelveLocation } from '@hexoflat/engine/registry/location-key';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { watchedHexes } from '@hexoflat/engine/squads/squad-state';
 import type { SquadWatchLayerData } from '@/render/layers/squad-watch-layer';
@@ -11,7 +11,7 @@ export function useSquadViews() {
   const watched = computed<SquadWatchLayerData>(() => {
     void world.dirtyTick;
     const map = world.map as HexMapModel | null;
-    const inDelve = world.currentLocationKey === DELVE_LOCATION;
+    const inDelve = isDelveLocation(world.currentLocationKey);
     return { inDelve, hexes: map ? watchedHexes(map) : [] };
   });
 

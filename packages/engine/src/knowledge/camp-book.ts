@@ -2,6 +2,7 @@ import type HexMapModel from '../map/models/hex-map-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { getPrototype } from '../content/content-accessors';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
+import { isCampLocation } from '../registry/location-key';
 
 export const CAMP_BOOK_HEX: IHexCoordinates = { columnIndex: 10, rowIndex: 10 };
 
@@ -10,7 +11,7 @@ export function standsAtCampBook(
   locationKey: string,
   coordinates: IHexCoordinates | null,
 ): boolean {
-  if (locationKey !== 'camping' || !coordinates) return false;
+  if (!isCampLocation(locationKey) || !coordinates) return false;
   return getHexNeighbors(coordinates).some(
     (hex) => coordinateKey(hex) === coordinateKey(CAMP_BOOK_HEX),
   );

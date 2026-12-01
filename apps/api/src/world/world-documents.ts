@@ -6,7 +6,7 @@ import {
   staleWorldOf,
   type ServerWorld,
 } from '@hexoflat/engine';
-import { isSurfaceLocation } from '@hexoflat/engine/content/delves/index';
+import { isSurfaceLocation } from '@hexoflat/engine/registry/location-key';
 import { openDelveAt, type DelvesState } from '@hexoflat/engine/delves/delve-record';
 import { ensureDelveEntryPuzzle } from '@hexoflat/engine/world/delve-entry-puzzle';
 import { rebuildOutdatedDrawing } from '@hexoflat/engine/world/refresh-static-drawing';

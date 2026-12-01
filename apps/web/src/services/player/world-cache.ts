@@ -1,4 +1,4 @@
-import { SURFACE_LOCATION_KEYS } from '@hexoflat/engine/content/delves/index';
+import { SURFACE_LOCATION_KEYS } from '@hexoflat/engine/registry/location-key';
 import { apiClient } from '@/api/client';
 import { inventorySession } from '@/services/inventory/inventory-session';
 import { cacheServerWorld } from '@/services/player/world-sync';

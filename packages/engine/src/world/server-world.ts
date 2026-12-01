@@ -1,7 +1,6 @@
 import { entryPuzzleStateSchema, type EntryPuzzleState } from '../delves/secret-path';
 import { z } from 'zod';
 import { restoreQuestEntrances, type QuestEntranceAssociations } from '../quests/quest-map-state';
-import { DELVE_LOCATION } from '../content/delves';
 import { CONTENT_VERSION, isReadableContentVersion } from '../content/content-version';
 import { BASE_FOG_RADIUS, initFog, revealAroundHero, revealEntryTile } from '../map/fog-service';
 import { installCampBook } from '../knowledge/camp-book';
@@ -11,7 +10,12 @@ import { installDelveEntrances } from './delve-entrances';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
 import { findTilesMissingSpawners } from '../map/resource-hydration';
-import { LOCATION_KEYS, type LocationKey } from '../registry/location-key';
+import {
+  LOCATION_KEYS,
+  isCampLocation,
+  isDelveLocation,
+  type LocationKey,
+} from '../registry/location-key';
 import { MapRegistry, type CreatedBoard } from '../registry/world-map-registry';
 import type { BoardRecipeInput } from '../content/boards/recipe-schema';
 import { locationDropContext } from '../registry/location-drop-context';
@@ -152,7 +156,7 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
   const stale = staleWorldOf(raw);
   if (stale) throw stale;
   const parsed = serializedWorldSchema.parse(upcastWorldContent(raw));
-  const isDelve = parsed.locationKey === DELVE_LOCATION;
+  const isDelve = isDelveLocation(parsed.locationKey);
   const mapData = isDelve
     ? {
         ...parsed.map,
@@ -164,7 +168,7 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
       }
     : parsed.map;
   const map = HexMapModel.fromJSON(mapData, now, { keepUseActions: true });
-  if (parsed.locationKey === 'camping') installCampFacilities(map, parsed.heroCoordinates);
+  if (isCampLocation(parsed.locationKey)) installCampFacilities(map, parsed.heroCoordinates);
   installDelveEntrances(map, parsed.locationKey, parsed.heroCoordinates);
   const dropContext =
     parsed.dropContext ??
@@ -234,7 +238,7 @@ export function buildServerWorld(
       ctx,
     );
   }
-  if (locationKey === 'camping') installCampBook(map, null);
+  if (isCampLocation(locationKey)) installCampBook(map, null);
   createChestContainers(map, {
     seed: worldSeed,
     sourceId: mapId,

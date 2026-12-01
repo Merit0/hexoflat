@@ -2,8 +2,8 @@ import { EDimension } from '../../dimensions/dimensions';
 import { describe, expect, it } from 'vitest';
 import { STATIC_DRAWINGS } from './index';
 import { validateBoardContent } from './validate-board-content';
-import { lintExits, lintStaticDrawing } from '../../boards/board-linter';
-import { BOARD_ATLAS, BoardAtlasSchema, expectedExitSides } from './atlas';
+import { lintStaticDrawing } from '../../boards/board-linter';
+import { BOARD_ATLAS, BoardAtlasSchema, atlasExitProblems } from './atlas';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../../boards/board-size';
 import { StaticBoardDrawingSchema } from './schemas';
 import { RecipeSchema } from './recipe-schema';
@@ -26,14 +26,20 @@ describe('board content library', () => {
   it.each(STATIC_DRAWINGS)(
     'static drawing "$id" has an exit exactly on the sides where the atlas has a neighbour (REQ-BOARD-009)',
     (drawing) => {
-      expect(lintExits(drawing, expectedExitSides(drawing.id))).toEqual([]);
+      expect(atlasExitProblems([drawing])).toEqual([]);
     },
   );
 
   it('REQ-BOARD-009 flags a missing and a surplus exit', () => {
     const north = STATIC_DRAWINGS.find((drawing) => drawing.id === 'silesia-north')!;
-    expect(lintExits(north, ['S', 'E']).join('\n')).toMatch(/neighbour on E/);
-    expect(lintExits(north, []).join('\n')).toMatch(/exit on S has no atlas neighbour/);
+    const withEast = { ...BOARD_ATLAS, 'silesia-east': { x: 1, y: -1 } };
+    const [missing, ...moreMissing] = atlasExitProblems([north], withEast);
+    expect(moreMissing).toEqual([]);
+    expect(missing.code).toBe('ATLAS_EXIT_MISSING');
+    expect(missing.message).toMatch(/neighbour on E/);
+    const unresolved = atlasExitProblems([north], {});
+    expect(unresolved.map(({ code }) => code)).toEqual(['ATLAS_EXIT_UNRESOLVED']);
+    expect(unresolved[0].message).toMatch(/exit on S has no atlas neighbour/);
   });
 
   it('the atlas schema rejects unknown board ids and two boards on one position', () => {

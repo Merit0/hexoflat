@@ -17,7 +17,7 @@ import { delveContentFailures } from './delves/validate-delves';
 import { BATTLE_RULES, battleRulesFailures } from '../battle/battle-content';
 
 export function validateContent(drawings: readonly StaticBoardDrawing[] = STATIC_DRAWINGS): void {
-  validateBoardContent();
+  validateBoardContent(drawings);
   const keys = Object.values(HEXOBJECT_KEYS) as THexobjectKey[];
   const failures: string[] = [];
 

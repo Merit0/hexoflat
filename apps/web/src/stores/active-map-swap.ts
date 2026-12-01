@@ -1,4 +1,5 @@
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { CAMP_LOCATION } from '@hexoflat/engine/registry/location-key';
 import type { BoardDescriptor } from '@hexoflat/engine/boards/board-descriptors';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import type { ServerWorld } from '@hexoflat/engine/world/server-world';
@@ -68,7 +69,7 @@ const CLEARED: ActiveMapFields = {
   map: null,
   descriptor: null,
   currentMapId: null,
-  currentLocationKey: 'camping',
+  currentLocationKey: CAMP_LOCATION,
   worldLoadFailed: false,
 };
 

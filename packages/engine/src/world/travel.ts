@@ -1,11 +1,6 @@
 import { secretPathFailed } from '../delves/secret-path';
 import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
-import {
-  DELVE_LOCATION,
-  DELVE_PROFILES,
-  isSurfaceLocation,
-  type DelveProfile,
-} from '../content/delves';
+import { DELVE_PROFILES, type DelveProfile } from '../content/delves';
 import {
   executeDelveCommand,
   upwardCommandAt,
@@ -19,7 +14,12 @@ import {
   delveEntranceLocation,
 } from '../delves/delve-record';
 import { gateConnects } from '../dimensions/world-connections';
-import { LOCATION_DIMENSIONS } from '../registry/location-key';
+import {
+  DELVE_LOCATION,
+  LOCATION_DIMENSIONS,
+  isDelveLocation,
+  isSurfaceLocation,
+} from '../registry/location-key';
 import { heroFogRadius } from '../map/hero-fog';
 import { OPPOSITE_SIDE, type ExitSide } from '../boards/exits';
 import { seamArrivalHex } from '../boards/board-seams';
@@ -125,7 +125,7 @@ function passDelveGate(run: TravelRun, tile: HexTileModel, to: LocationKey): Del
     profile: entranceProfile(tile.hexobject),
     holdsLevel: (mapId) => run.loadById(mapId) !== null,
   };
-  if (to === DELVE_LOCATION && isSurfaceLocation(world.locationKey)) {
+  if (isDelveLocation(to) && isSurfaceLocation(world.locationKey)) {
     const entranceId = delveEntranceId(world.locationKey, tile.coordinates);
     const command = { type: 'ENTER_DELVE', payload: { heroId, entranceId } } as const;
     return executeDelveCommand(progress.delves, command, ctx);
@@ -136,8 +136,9 @@ function passDelveGate(run: TravelRun, tile: HexTileModel, to: LocationKey): Del
       { type: 'EXIT_BOSS_DELVE', payload: { heroId } },
       ctx,
     );
-  const type =
-    to === DELVE_LOCATION ? 'DESCEND_DELVE' : upwardCommandAt(progress.delves, world.mapId);
+  const type = isDelveLocation(to)
+    ? 'DESCEND_DELVE'
+    : upwardCommandAt(progress.delves, world.mapId);
   return type ? executeDelveCommand(progress.delves, { type, payload: { heroId } }, ctx) : null;
 }
 
