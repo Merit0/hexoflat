@@ -31,11 +31,6 @@ export default defineConfig({
   workers: process.env.CI ? 1 : 2,
   maxFailures: process.env.CI ? 10 : undefined,
 
-  // allure-playwright only writes raw result JSON (allure-results/) — the
-  // browsable HTML report is a separate build step (`report:allure:generate`,
-  // via the `allure-commandline` CLI), run in CI after the test run.
-  // Environment info and failure categories are configured declaratively in
-  // src/config/allure.ts, so no spec ever has to mention reporting.
   reporter: process.env.CI
     ? [
         ['list'],
@@ -45,13 +40,17 @@ export default defineConfig({
         ['blob', { outputDir: 'blob-report' }],
         ['allure-playwright', allureReporterOptions],
       ]
-    : [['list'], ['html', { open: 'never' }], ['allure-playwright', allureReporterOptions]],
+    : [
+        ['list'],
+        ['html', { open: 'never' }],
+        ['./src/config/local-allure-reporter.ts', allureReporterOptions],
+      ],
 
   use: {
     baseURL: WEB_URL,
     // Trace is the primary CI debugging tool — full DOM snapshots, network
     // and the action log, at essentially no cost on green runs.
-    trace: 'on-first-retry',
+    trace: process.env.CI ? 'on-first-retry' : { mode: 'on-first-retry', screenshots: false },
     screenshot: 'only-on-failure',
     video: {
       // Playwright cannot record a failure after the fact, so

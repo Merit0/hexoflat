@@ -13,7 +13,8 @@
     "test:e2e:headed": "playwright test --headed",
     "lint": "eslint \"e2e/**/*.ts\" \"src/**/*.ts\" \"scripts/**/*.ts\" \"*.ts\"",
     "typecheck": "tsc --noEmit",
-    "report:allure:generate": "allure generate allure-results --clean -o allure-report",
+    "report:allure:generate": "pnpm run report:allure:generate:from test-results/allure-results",
+    "report:allure:generate:from": "allure generate --clean -o allure-report",
     "report:allure:open": "allure open allure-report"
   },
   "devDependencies": {

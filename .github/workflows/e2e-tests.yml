@@ -119,7 +119,7 @@ jobs:
 
       - name: Generate Allure report
         if: always()
-        run: pnpm --filter @hexoflat/playwright run report:allure:generate
+        run: pnpm --filter @hexoflat/playwright run report:allure:generate:from allure-results
 
       - name: Upload Allure report
         if: always()
