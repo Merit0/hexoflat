@@ -143,6 +143,7 @@ Roadmap
 
 `docs/audits/BOARD-DOMAIN-PLAN.md`
 
+- S6: re-audit, extensibility proof (far-north fixture), metrics 11/13 (M11 walled exit, M12 biome open — accepted as is)
 - S5: one board-query module (`boards/board-queries.ts`) for hero movement and arrival; a walled-in gate fails at load (`GATE_WALLED_IN`); chest `FOG_REVEALED`; dev whole board via `HEXOFLAT_DEV_WHOLE_BOARD`
 - S4: only the server reveals fog, with the hero's sight everywhere (`revealHeroSight`, `FOG_REVEALED`); a static board projection sends no token under fog; client fog writes removed
 - S3: a static board saves only the player state on top of its drawing (`drawingHash` = schema version); drawn ids `board:col:row`, play ids `board:tN`; delve-entrance patch removed
