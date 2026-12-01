@@ -38,7 +38,6 @@ import { eventsTestApi } from './events-hooks';
 import { delveTestApi } from './delve-hooks';
 import { heroMotionTestApi } from './hero-motion-hooks';
 import { findTilesWithKeyIn, relocateHero } from './relocate-hooks';
-import { walkRoute, type WalkRouteOptions } from './walk-route';
 import { renderStats } from '@/render/render-stats';
 import type {
   HexoflatTestApi,
@@ -156,12 +155,6 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
       const skills = { ...heroStore.knowledge.skills, [parsed.data]: rank };
       pushKnowledgeFixture({ ...heroStore.knowledge, skills });
       heroStore.loadKnowledge();
-    },
-    getWalkRoute(to: TestHexCoordinates, options?: WalkRouteOptions): TestHexCoordinates[] | null {
-      const from = heroStore.heroCoordinates;
-      const map = worldStore.map;
-      if (!from || !map) return null;
-      return walkRoute(map, from, to, options);
     },
     isSquadAt(coordinates: TestHexCoordinates): boolean {
       const tile = worldStore.map?.tiles.find(

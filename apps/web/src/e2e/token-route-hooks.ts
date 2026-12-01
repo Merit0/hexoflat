@@ -2,25 +2,42 @@ import { apiClient } from '@/api/client';
 import { inventorySession } from '@/services/inventory/inventory-session';
 import { ensurePresence } from '@/services/inventory/inventory-sync';
 import { useWorldMapStore } from '@/stores/world-map-store';
-import type { TestHexCoordinates, TestTokenRoute } from './test-api.types';
+import type { TestHexCoordinates, TestHexRouteOptions, TestTokenRoute } from './test-api.types';
+
+interface ServerRoute {
+  coordinates: TestHexCoordinates;
+  route: TestHexCoordinates[];
+}
+
+async function serverRoute(fixture: object): Promise<ServerRoute> {
+  if (import.meta.env.VITE_E2E_HOOKS !== 'true') throw new Error('Test hooks are off');
+  const worldStore = useWorldMapStore();
+  if (!worldStore.currentMapId) throw new Error('No map');
+  await ensurePresence({
+    locationKey: worldStore.currentLocationKey,
+    mapId: worldStore.currentMapId,
+  });
+  return apiClient.post<ServerRoute>('/player/dev/world-fixture', fixture, {
+    headers: { 'X-Player-Session': inventorySession.sessionToken ?? '' },
+  });
+}
 
 export const tokenRouteTestApi = {
   async routeToTokenOnServer(key: string): Promise<TestTokenRoute> {
-    if (import.meta.env.VITE_E2E_HOOKS !== 'true') throw new Error('Test hooks are off');
-    const worldStore = useWorldMapStore();
-    if (!worldStore.currentMapId) throw new Error('No map');
-    await ensurePresence({
-      locationKey: worldStore.currentLocationKey,
-      mapId: worldStore.currentMapId,
-    });
-    const found = await apiClient.post<{
-      coordinates: TestHexCoordinates;
-      route: TestHexCoordinates[];
-    }>(
-      '/player/dev/world-fixture',
-      { kind: 'route-to-token', key },
-      { headers: { 'X-Player-Session': inventorySession.sessionToken ?? '' } },
-    );
+    const found = await serverRoute({ kind: 'route-to-token', key });
     return { marker: found.coordinates, route: found.route };
+  },
+  async routeToHexOnServer(
+    to: TestHexCoordinates,
+    options: TestHexRouteOptions = {},
+  ): Promise<TestHexCoordinates[]> {
+    try {
+      const found = await serverRoute({ kind: 'route-to-hex', to, ...options });
+      return found.route;
+    } catch (error) {
+      throw new Error(
+        `No server route to (${to.columnIndex}, ${to.rowIndex}): ${(error as Error).message}`,
+      );
+    }
   },
 };

@@ -465,23 +465,16 @@ export class HexBoardComponent extends BaseComponent {
     target: TestHexCoordinates,
     throughSquads: boolean,
   ): Promise<{ neighbor: TestHexCoordinates; route: TestHexCoordinates[] }> {
-    const approach = await this.page.evaluate(
-      ({ at, through }) => {
-        const api = window.__HEXOFLAT_TEST__!;
-        return api
-          .getNeighbors(at)
-          .flatMap((neighbor) => {
-            const route = api.getWalkRoute(neighbor, { throughSquads: through });
-            return route?.length ? [{ neighbor, route }] : [];
-          })
-          .sort((a, b) => a.route.length - b.route.length)[0];
-      },
+    const route = await this.page.evaluate(
+      ({ at, through }) =>
+        window.__HEXOFLAT_TEST__!.routeToHexOnServer(at, { beside: true, throughSquads: through }),
       { at: target, through: throughSquads },
     );
-    if (!approach) {
+    const neighbor = route.at(-1);
+    if (!neighbor) {
       throw new Error(`No walkable route beside (${target.columnIndex}, ${target.rowIndex}).`);
     }
-    return approach;
+    return { neighbor, route };
   }
 
   private async isSquadAt(at: TestHexCoordinates): Promise<boolean> {
@@ -494,10 +487,10 @@ export class HexBoardComponent extends BaseComponent {
 
   async walkTo(target: TestHexCoordinates): Promise<void> {
     const route = await this.page.evaluate(
-      (to) => window.__HEXOFLAT_TEST__!.getWalkRoute(to),
+      (to) => window.__HEXOFLAT_TEST__!.routeToHexOnServer(to),
       target,
     );
-    if (!route?.length)
+    if (!route.length)
       throw new Error(`No walkable route to (${target.columnIndex}, ${target.rowIndex}).`);
 
     for (const [index, step] of route.entries()) {
