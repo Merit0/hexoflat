@@ -4,6 +4,7 @@ import { applyKnowledgeCommand } from '../knowledge/reducer';
 import type { KnowledgeContext } from '../knowledge/commands';
 import { standsAtCampBook } from '../knowledge/camp-book';
 import { MapRegistry } from '../registry/world-map-registry';
+import { CAMP_LOCATION, isCampLocation } from '../registry/location-key';
 import { applyResetSkills } from '../skills/reset-skills';
 import { applySacrificeToSkill } from '../skills/sacrifice-skill';
 import { getMeta } from '../content/content-accessors';
@@ -39,11 +40,11 @@ function rejection(events: readonly DomainEvent[]): ProgressOutcome | null {
 }
 
 export function serverKnowledgeContext(presence: Presence | null): KnowledgeContext {
-  const locationKey = presence?.locationKey ?? 'camping';
+  const locationKey = presence?.locationKey ?? CAMP_LOCATION;
   return {
     locationKey,
     mapId: presence?.mapId ?? '',
-    willZone: MapRegistry.get(locationKey)?.willZone ?? 'paid',
+    willZone: MapRegistry.get(locationKey).willZone,
     combatActive: false,
     moving: false,
     atBook: standsAtCampBook(locationKey, presence?.coordinates ?? null),
@@ -75,7 +76,7 @@ function spendFor(
   if (heroId !== knowledge.heroId) return refuse(heroId, 'WRONG_HERO', ref);
   if (revision !== knowledge.revision) return refuse(heroId, 'STALE_REVISION', ref);
 
-  if (ctx.locationKey === 'camping') return refuse(heroId, 'IN_CAMPING', ref);
+  if (isCampLocation(ctx.locationKey)) return refuse(heroId, 'IN_CAMPING', ref);
   const ability = getPortalAbility(knowledge.skills);
   if (!ability.unlocked) return refuse(heroId, 'NOT_AN_ANGEL', ref);
   const cost = ability.willCost;

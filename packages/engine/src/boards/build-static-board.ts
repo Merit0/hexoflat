@@ -12,6 +12,8 @@ import { terrainFromSymbol } from './terrain';
 import { classifyExits, exitSideAt, type ExitSide } from './exits';
 import { EXIT_SYMBOL } from './board-symbols';
 import { hashStaticDrawing } from './drawing-hash';
+import { stampDrawnTokenIds } from './token-ids';
+import { assertExitsStandable, assertGatesStandable } from './walled-in-gates';
 
 const VOID_SYMBOL = '~';
 const GROUND_SYMBOL = '.';
@@ -62,6 +64,9 @@ export function buildStaticBoard(
     fogPolicy,
     cellAt: (coordinates) => resolveStaticDrawingCell(drawing, grid, coordinates, exits),
   });
+  stampDrawnTokenIds(map, drawing.id);
+  assertGatesStandable(map, drawing.id);
+  assertExitsStandable(map, drawing.id);
 
   return {
     map,

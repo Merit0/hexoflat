@@ -151,6 +151,7 @@
   },
   "heroDetails": {
     "noLocation": "No location",
+    "loading": "Loading…",
     "vitals": {
       "hearts": "Hearts",
       "shields": "Shields",
@@ -1187,11 +1188,6 @@
       "BOSS": "Delve closed: the boss is defeated. It opens on day {n}",
       "FLEE": "Delve closed: the hero fled. It opens on day {n}",
       "PUZZLE_LOST": "Delve closed: the secret path was lost. It opens on day {n}"
-    },
-    "confirm": {
-      "question": "You have {will} Will. Recommended {n}. Enter?",
-      "enter": "Enter",
-      "cancel": "Cancel"
     }
   },
   "effort": {

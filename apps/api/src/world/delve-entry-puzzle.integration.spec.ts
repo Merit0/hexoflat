@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
-import { deserializeWorld, type ProgressState, type SerializedWorld } from '@hexoflat/engine';
+import { type ProgressState, type SerializedWorld } from '@hexoflat/engine';
+import { deserializeWorld } from './world-test-support';
 import { objectDestinationAction } from '@hexoflat/engine/map/object-transition';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';

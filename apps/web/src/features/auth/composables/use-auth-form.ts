@@ -1,4 +1,5 @@
 import { computed, inject, provide, reactive, ref, watch, type InjectionKey } from 'vue';
+import { CAMP_LOCATION } from '@hexoflat/engine/registry/location-key';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { ROUTES } from '@/router/routes';
@@ -92,7 +93,7 @@ function createAuthForm(gateway: AuthGateway) {
       showSuccess.value = true;
     }, SUCCESS_PANEL_DELAY_MS);
     try {
-      await router.replace({ name: ROUTES.WORLD, params: { locationKey: 'camping' } });
+      await router.replace({ name: ROUTES.WORLD, params: { locationKey: CAMP_LOCATION } });
     } finally {
       clearTimeout(panelTimer);
     }

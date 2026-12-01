@@ -32,6 +32,7 @@ import type { MapSwap } from './active-map-swap';
 import { useHeroInventoryStore } from './hero-inventory-store';
 import { useHeroStore } from './hero-store';
 import { useWorldMapStore } from './world-map-store';
+import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 
 const fakeRouter = vi.hoisted(() => ({
   current: null as { value: { name: string; params: { locationKey?: string } } } | null,
@@ -221,7 +222,7 @@ function inScene(locationKey: LocationKey, served?: ServerWorld) {
 }
 
 function silesiaWithGate(): { served: ServerWorld; gate: IHexCoordinates } {
-  const served = createServerWorld('silesia', 'silesia-gate-map', 'seed', HERO);
+  const served = createServerWorld('silesia', 'silesia-gate-map', 'seed', HERO, NO_GEAR);
   const gate = freeNeighbour(served.map, served.heroCoordinates!);
   const tile = served.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(gate))!;
   tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.CAVE_ENTRANCE, gate, {

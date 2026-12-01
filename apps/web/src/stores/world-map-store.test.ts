@@ -98,32 +98,6 @@ describe('useWorldMapStore', () => {
 
       expect(dirty.size).toBe(map.tiles.length);
     });
-
-    it('revealAroundHero only marks the hero tile and its neighbors dirty, not the whole map', () => {
-      const worldStore = useWorldMapStore();
-      const map = new HexMapBuilder().name('dirty-test-5').width(6).height(6).build();
-      for (const tile of map.tiles) tile.isRevealed = false;
-      worldStore.map = map;
-      useHeroStore().heroCoordinates = { columnIndex: 2, rowIndex: 2 };
-
-      worldStore.revealAroundHero();
-      const dirty = worldStore.consumeDirtyTileIds();
-
-      expect(dirty.size).toBeGreaterThan(0);
-      expect(dirty.size).toBeLessThan(map.tiles.length);
-    });
-
-    it('initFog marks every tile on the map dirty', () => {
-      const worldStore = useWorldMapStore();
-      const map = new HexMapBuilder().name('dirty-test-6').width(4).height(4).build();
-      worldStore.map = map;
-      worldStore.consumeDirtyTileIds(); // discard whatever the builder/initial state left pending
-
-      worldStore.initFog();
-      const dirty = worldStore.consumeDirtyTileIds();
-
-      expect(dirty.size).toBe(map.tiles.length);
-    });
   });
 });
 

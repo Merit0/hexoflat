@@ -37,7 +37,6 @@ export const DelveProfileSchema = z.strictObject({
   id: idSchema,
   version: z.number().int().min(1),
   dimension: locationDimensionSchema,
-  kind: z.enum(['dungeon']),
   tier: mapTierSchema,
   caveLevels: z
     .tuple([z.number().int().min(0), z.number().int().min(0)])
@@ -54,7 +53,6 @@ export const DelveProfileSchema = z.strictObject({
     }),
   boss: z.strictObject({ squad: hexobjectKeySchema }),
   entryPuzzle: entryPuzzleSchema,
-  transitionQuestChance: delveChanceSchema,
   chestChance: delveChanceSchema,
   guardedChestChance: delveChanceSchema,
   cooldownDays: z.number().int().min(1),

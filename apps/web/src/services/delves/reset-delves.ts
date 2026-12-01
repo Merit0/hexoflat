@@ -1,4 +1,4 @@
-import { DELVE_LOCATION } from '@hexoflat/engine/content/delves/index';
+import { DELVE_LOCATION, isDelveLocation } from '@hexoflat/engine/registry/location-key';
 import { ensurePresence, sendWorldCommand } from '@/services/inventory/inventory-sync';
 import { forgetServerWorld } from '@/services/player/world-sync';
 import { holdsPlace } from '@/services/world/held-map';
@@ -35,7 +35,7 @@ export async function resetDelves(): Promise<boolean> {
     }
     if (!destination) return false;
 
-    if (locationKey === DELVE_LOCATION) {
+    if (isDelveLocation(locationKey)) {
       useBattleStore().close();
       useHeroToolStore().stopTool();
     }

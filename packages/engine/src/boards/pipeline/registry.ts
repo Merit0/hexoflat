@@ -9,7 +9,6 @@ import {
   reliefDrawing,
 } from './pieces/drawing';
 import { boundsVoid, boundsWall } from './pieces/bounds';
-import { reliefLake, reliefRidge, reliefSea } from './pieces/relief';
 import { checkReachable, checkRequired, checkShape } from './pieces/checks';
 import { checkZonesClear } from './pieces/zones-clear';
 import { formBlobs } from './pieces/blobs';
@@ -36,9 +35,6 @@ export const FORM: PieceRegistry = {
 };
 export const RELIEF: PieceRegistry = {
   drawing: reliefDrawing,
-  lake: reliefLake,
-  ridge: reliefRidge,
-  sea: reliefSea,
   'battle-features': reliefBattleFeatures,
 };
 export const BOUNDS: PieceRegistry = {

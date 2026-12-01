@@ -1,9 +1,10 @@
-import { deserializeWorld, serializeWorld } from '@hexoflat/engine';
+import { serializeWorldDocument } from '@hexoflat/engine';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { isTerrainPassable } from '@hexoflat/engine/boards/terrain';
 import { ensureExpedition, writeServerDocument } from '../expedition/expedition-store';
 import { envelope, type TestKit } from '../player/player-test-kit';
 import type { WorldService } from '../world/world.service';
+import { loadWorldDocument } from '../world/world-documents';
 
 export async function arriveAtQuestEntrance(
   kit: TestKit,
@@ -14,7 +15,11 @@ export async function arriveAtQuestEntrance(
   questId = 'seeker-1',
 ) {
   await world.ensure(userId, heroId, 'camping');
-  const held = deserializeWorld(await world.ensure(userId, heroId, 'silesia'), Date.now());
+  const { mapId } = (await world.ensure(userId, heroId, 'silesia')) as { mapId: string };
+  const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+  const held = (await kit.db.transaction((tx) =>
+    loadWorldDocument(tx, { expeditionId, heroId, mapId, now: Date.now() }),
+  ))!;
   const marker = held.map.tiles.find(
     (tile) => tile.hexobject?.id === held.questEntrances?.[questId],
   )!;
@@ -28,13 +33,12 @@ export async function arriveAtQuestEntrance(
   );
   held.heroCoordinates = adjacent ? stand! : marker.coordinates;
   marker.isRevealed = true;
-  const expeditionId = await ensureExpedition(kit.db, userId, heroId);
   await kit.db.transaction((tx) =>
     writeServerDocument(
       tx,
       expeditionId,
       `srv-world:${held.mapId}`,
-      JSON.stringify(serializeWorld(held)),
+      JSON.stringify(serializeWorldDocument(held)),
     ),
   );
   const current = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;

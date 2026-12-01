@@ -4,7 +4,8 @@ import { isSquadKey } from '../squad-keys';
 import { STATIC_DRAWINGS, type LegendEntry, type StaticBoardDrawing } from '../boards';
 import { parseBoardRows } from '../../boards/board-rows';
 import { delveRecipeProblems } from './validate-delve-recipes';
-import { DELVE_LOCATION, DELVE_PROFILES, DelveProfileSchema, type DelveProfile } from '.';
+import { DELVE_PROFILES, DelveProfileSchema, type DelveProfile } from '.';
+import { isDelveLocation } from '../../registry/location-key';
 
 function squadProblems(profile: DelveProfile, squad: string): string[] {
   if (!isSquadKey(squad)) return [`"${squad}" is not a squad`];
@@ -31,7 +32,7 @@ export function delveProfileProblems(raw: unknown): string[] {
 export function leadsToDelve(key: THexobjectKey): boolean {
   if (key === HEXOBJECT_KEYS.DELVE_DESCENT) return false;
   const { enter } = CONTENT[key];
-  return enter?.type === 'WORLD' && enter.locationKey === DELVE_LOCATION;
+  return enter?.type === 'WORLD' && isDelveLocation(enter.locationKey);
 }
 
 function entranceProblem(entry: LegendEntry, knownIds: ReadonlySet<string>): string | null {

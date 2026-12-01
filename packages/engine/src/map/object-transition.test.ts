@@ -9,6 +9,7 @@ import {
   objectActionDestination,
   objectTransitionRefusal,
 } from './object-transition';
+import { NO_GEAR } from './hero-fog-test-setup';
 
 describe('object action destinations', () => {
   it.each([
@@ -24,7 +25,7 @@ describe('object action destinations', () => {
   });
 
   it('checks visibility, distance, battle and tool without mutating the map', () => {
-    const world = createServerWorld('silesia', 'map', 'seed', 'hero');
+    const world = createServerWorld('silesia', 'map', 'seed', 'hero', NO_GEAR);
     const tile = world.map.tiles[0];
     tile.hexobject = HexObjectFactory.create(K.TREASURE_MAP, tile.coordinates);
     tile.isRevealed = true;

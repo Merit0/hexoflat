@@ -12,12 +12,13 @@ import { tokenContentFailures, uniqueContentFailures } from './validate-tokens';
 import { equipmentContentFailures } from './validate-equipment';
 import { STATIC_DRAWINGS, type StaticBoardDrawing } from './boards';
 import { validateBoardContent } from './boards/validate-board-content';
+import { legendLetterConflicts } from './boards/drawing-legend';
 import { DELVE_PROFILES } from './delves';
 import { delveContentFailures } from './delves/validate-delves';
 import { BATTLE_RULES, battleRulesFailures } from '../battle/battle-content';
 
 export function validateContent(drawings: readonly StaticBoardDrawing[] = STATIC_DRAWINGS): void {
-  validateBoardContent();
+  validateBoardContent(drawings);
   const keys = Object.values(HEXOBJECT_KEYS) as THexobjectKey[];
   const failures: string[] = [];
 
@@ -43,6 +44,7 @@ export function validateContent(drawings: readonly StaticBoardDrawing[] = STATIC
   failures.push(...uniqueContentFailures().map((failure) => `[uniques] ${failure}`));
   failures.push(...equipmentContentFailures().map((failure) => `[equipment] ${failure}`));
   failures.push(...delveContentFailures(DELVE_PROFILES, drawings));
+  failures.push(...legendLetterConflicts(drawings).map((failure) => `[legend] ${failure}`));
   failures.push(...battleRulesFailures(BATTLE_RULES).map((failure) => `[battle] ${failure}`));
 
   if (failures.length > 0) {

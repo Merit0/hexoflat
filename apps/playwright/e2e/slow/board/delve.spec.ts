@@ -7,16 +7,14 @@ test.describe('delves behind the cave entrances', { tag: ['@board'] }, () => {
     await new DelveFeature().standInSilesia();
   });
 
-  test('an entrance shows its state and asks before a hero with little Will enters', async () => {
+  test('an entrance card shows the recommended Will, and a hero with less Will enters without a question', async () => {
     const delve = new DelveFeature();
     await delve.verifyEntranceCard('caveEntrance', {
       recommended: /^(Recommended: 110 Will|Рекомендовано: 110 Волі)$/,
       state: /Free to enter|Вільно/,
     });
-    await delve.cancelEntry(
-      'caveEntrance',
-      /You have \d+ Will\. Recommended 110\. Enter\?|У тебе \d+ Волі\. Рекомендовано 110\. Увійти\?/,
-    );
+    await delve.enter('caveEntrance');
+    await delve.verifyEntranceState('caveEntrance', 'OPEN');
   });
 
   test('REQ-DELVE-004 leaving frees the entrance and the next entry opens a new cave', async () => {

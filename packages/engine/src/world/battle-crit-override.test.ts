@@ -7,6 +7,7 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { HERO, hexAction, squadWorld } from '../squads/squad-test-setup';
 import { battleWorld, createServerWorld, deserializeWorld, serializeWorld } from './index';
 import type { ServerWorld } from './index';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 const SQUAD_AT = { columnIndex: 4, rowIndex: 4 };
 
@@ -36,7 +37,7 @@ function startedWorld(): ServerWorld {
       now: 10_000,
       loadStored: () => null,
       loadById: () => null,
-      create: (key) => createServerWorld(key, `fresh-${key}`, 'expedition', HERO),
+      create: (key) => createServerWorld(key, `fresh-${key}`, 'expedition', HERO, NO_GEAR),
     },
     { kind: 'start', heroId: HERO },
   );

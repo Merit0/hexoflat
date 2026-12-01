@@ -6,10 +6,11 @@ export const CAMPING_BOARD = {
   dimension: EDimension.EARTH,
   background: '/hex-assets/board-hexes/stone-hex.png',
   legend: {
+    B: { hexobjectKey: 'knowledge-book' },
     F: { hexobjectKey: 'fireplace' },
     G: { hexobjectKey: 'homeland-gate' },
+    P: { hexobjectKey: 'training-grounds' },
     Q: { hexobjectKey: 'quest-board' },
-    R: { hexobjectKey: 'training-grounds' },
     S: { hexobjectKey: 'trader-stall' },
     T: { hexobjectKey: 'stash-chest' },
     W: { hexobjectKey: 'wood-and-leaves' },
@@ -21,12 +22,12 @@ export const CAMPING_BOARD = {
     '~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~', // r02
     ' ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~', // r03
     '~ ~ ~ ~ ~ ~ ~ G W W W W ~ ~ ~ ~ ~ ~', // r04
-    ' ~ ~ ~ ~ ~ ~ W . . . R W ~ ~ ~ ~ ~ ~', // r05
+    ' ~ ~ ~ ~ ~ ~ W . . . P W ~ ~ ~ ~ ~ ~', // r05
     '~ ~ ~ ~ ~ ~ W . Q . . . W ~ ~ ~ ~ ~', // r06
     ' ~ ~ ~ ~ ~ W . . . . . . W ~ ~ ~ ~ ~', // r07
     '~ ~ ~ ~ ~ W . . . F . . . W ~ ~ ~ ~', // r08
     ' ~ ~ ~ ~ ~ W . . T . S . W ~ ~ ~ ~ ~', // r09
-    '~ ~ ~ ~ ~ ~ W . . . . . W ~ ~ ~ ~ ~', // r10
+    '~ ~ ~ ~ ~ ~ W . . . B . W ~ ~ ~ ~ ~', // r10
     ' ~ ~ ~ ~ ~ ~ W . . . . W ~ ~ ~ ~ ~ ~', // r11
     '~ ~ ~ ~ ~ ~ ~ W W W W W ~ ~ ~ ~ ~ ~', // r12
     ' ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~ ~', // r13

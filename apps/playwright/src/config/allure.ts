@@ -5,7 +5,7 @@
 import type { ReporterConfig } from 'allure-js-commons/sdk/reporter';
 import type { Category, EnvironmentInfo } from 'allure-js-commons/sdk';
 import { Status } from 'allure-js-commons';
-import { API_URL, WEB_URL } from '@config/env';
+import { API_URL, WEB_URL } from './env';
 
 /**
  * Allure reporter configuration.

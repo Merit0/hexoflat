@@ -8,6 +8,7 @@ import { createServerWorld, serializeWorld, deserializeWorld } from '../world/se
 import { projectBattleForViewer } from '../battle/projection';
 import { fight, warrior } from '../battle/collect-test-setup';
 import { HexObjectFactory } from '../factory/hex-object-factory';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 describe('D5 persistence source and identity', () => {
   it('preserves owned legacy attributes, ids and generator versions through snapshots', () => {
@@ -34,7 +35,7 @@ describe('D5 persistence source and identity', () => {
   });
 
   it('fills missing battle source from its saved world while retaining an existing source', () => {
-    const world = createServerWorld('cave', 'legacy-battle', 'private-world-seed', 'hero');
+    const world = createServerWorld('cave', 'legacy-battle', 'private-world-seed', 'hero', NO_GEAR);
     const battle = fight([warrior('w', { q: 1, r: 0 })]);
     delete battle.dropContext;
     world.battle = battle;

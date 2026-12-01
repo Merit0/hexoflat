@@ -7,22 +7,41 @@ import { executeDelveCommand } from '../delves/delve-commands';
 import { delveEntranceId, type DelveRecord } from '../delves/delve-record';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { isEnterableTile } from '../hero-movement/move-planner';
+import { findShortestPath } from '../hero-movement/pathfinding-service';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { LOCATION_KEYS } from '../registry/location-key';
 import { isTokenType, mintBaseToken, tokenSourceIdOf } from '../tokens/game-tokens';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { gameDayAt } from '../game-day/game-day';
+import { asSquad } from '../squads/squad-state';
 import { worldDropContext, type ServerWorld } from './server-world';
 import { diffTiles, snapshotTiles, type TileDiff } from './tile-diff';
 
 const KNOWN_KEYS = new Set<string>(Object.values(HEXOBJECT_KEYS));
+
+const hexSchema = z.object({ columnIndex: z.number().int(), rowIndex: z.number().int() }).strict();
 
 export const worldFixtureSchema = z.discriminatedUnion('kind', [
   z
     .object({
       kind: z.literal('place-hexobject'),
       key: z.string().refine((key) => KNOWN_KEYS.has(key)),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('route-to-token'),
+      key: z.string().refine((key) => KNOWN_KEYS.has(key)),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal('route-to-hex'),
+      to: hexSchema,
+      beside: z.boolean().default(false),
+      throughSquads: z.boolean().default(false),
     })
     .strict(),
 ]);
@@ -36,12 +55,66 @@ export type RelocateFixture = z.infer<typeof relocateFixtureSchema>;
 export interface WorldFixtureResult {
   coordinates: { columnIndex: number; rowIndex: number };
   tileDiffs: TileDiff[];
+  route?: IHexCoordinates[];
+}
+
+function serverRoute(
+  world: ServerWorld,
+  to: IHexCoordinates,
+  throughSquads = false,
+): IHexCoordinates[] | null {
+  const from = world.heroCoordinates;
+  if (!from) return null;
+  const tiles = world.map.tiles.map((tile) => ({
+    coordinates: tile.coordinates,
+    terrain: tile.terrain,
+    movementBlocked: tile.movementBlocked,
+    isRevealed: true,
+    hexobject: throughSquads && asSquad(tile.hexobject) ? null : tile.hexobject,
+  }));
+  return findShortestPath({ tiles }, from, to)?.slice(1) ?? null;
+}
+
+function routeBeside(
+  world: ServerWorld,
+  target: IHexCoordinates,
+  throughSquads = false,
+): IHexCoordinates[] | null {
+  const [route] = getHexNeighbors(target)
+    .flatMap((beside) => {
+      const path = serverRoute(world, beside, throughSquads);
+      return path ? [path] : [];
+    })
+    .sort((a, b) => a.length - b.length);
+  return route ?? null;
+}
+
+function routeToToken(world: ServerWorld, key: string): WorldFixtureResult | null {
+  const marked = world.map.tiles.filter((tile) => tile.hexobject?.hexobjectKey === key);
+  if (marked.length !== 1) return null;
+  const target = marked[0].coordinates;
+  const route = routeBeside(world, target);
+  if (!route) return null;
+  return { coordinates: { ...target }, tileDiffs: [], route };
+}
+
+function routeToHex(
+  world: ServerWorld,
+  fixture: Extract<WorldFixture, { kind: 'route-to-hex' }>,
+): WorldFixtureResult | null {
+  const route = fixture.beside
+    ? routeBeside(world, fixture.to, fixture.throughSquads)
+    : serverRoute(world, fixture.to, fixture.throughSquads);
+  if (!route) return null;
+  return { coordinates: { ...fixture.to }, tileDiffs: [], route };
 }
 
 export function applyWorldFixture(
   world: ServerWorld,
   fixture: WorldFixture,
 ): WorldFixtureResult | null {
+  if (fixture.kind === 'route-to-token') return routeToToken(world, fixture.key);
+  if (fixture.kind === 'route-to-hex') return routeToHex(world, fixture);
   const at = world.heroCoordinates;
   if (!at) return null;
   const spot = getHexNeighbors(at).find((coord) => isEnterableTile(world.map, coord));
@@ -67,7 +140,12 @@ export function applyWorldFixture(
       )
     : undefined;
   const entrance = leadsToDelve(key) ? { delveProfileId: DELVE_PROFILES[0].id } : {};
-  tile.hexobject = HexObjectFactory.create(key, spot, { ...(token ? { token } : {}), ...entrance });
+  tile.hexobject = HexObjectFactory.create(
+    key,
+    spot,
+    { ...(token ? { token } : {}), ...entrance },
+    world.map.mintTokenId(),
+  );
   return {
     coordinates: { columnIndex: spot.columnIndex, rowIndex: spot.rowIndex },
     tileDiffs: diffTiles(before, world.map),

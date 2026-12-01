@@ -1,4 +1,3 @@
-import { findShortestPath } from '@hexoflat/engine/hero-movement/pathfinding-service';
 import { isTerrainPassable } from '@hexoflat/engine/boards/terrain';
 import { KNOWLEDGE_RULES } from '@hexoflat/engine/knowledge/math';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
@@ -7,7 +6,8 @@ import {
   pushHealthFixture,
   pushKnowledgeFixture,
 } from '@/services/inventory/inventory-sync';
-import { getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
+import { coordinateKey, getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
+import { asSquad } from '@hexoflat/engine/squads/squad-state';
 import {
   tileWorldCenter,
   worldToScreen,
@@ -33,6 +33,7 @@ import { lootTestApi } from './loot-hooks';
 import { inventoryTestApi } from './inventory-hooks';
 import { harvestTestApi } from './harvest-hooks';
 import { fogTestApi } from './fog-hooks';
+import { tokenRouteTestApi } from './token-route-hooks';
 import { eventsTestApi } from './events-hooks';
 import { delveTestApi } from './delve-hooks';
 import { heroMotionTestApi } from './hero-motion-hooks';
@@ -155,19 +156,11 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
       pushKnowledgeFixture({ ...heroStore.knowledge, skills });
       heroStore.loadKnowledge();
     },
-    getWalkRoute(to: TestHexCoordinates): TestHexCoordinates[] | null {
-      const from = heroStore.heroCoordinates;
-      const map = worldStore.map;
-      if (!from || !map) return null;
-      const clickable = {
-        tiles: map.tiles.map((tile) => ({
-          coordinates: tile.coordinates,
-          hexobject: tile.hexobject,
-          terrain: tile.terrain,
-          isRevealed: !tile.hexobject,
-        })),
-      };
-      return findShortestPath(clickable, from, to)?.slice(1) ?? null;
+    isSquadAt(coordinates: TestHexCoordinates): boolean {
+      const tile = worldStore.map?.tiles.find(
+        (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(coordinates),
+      );
+      return asSquad(tile?.hexobject) !== null;
     },
     getWillSlotKey() {
       return WILL_SLOT_KEY;
@@ -287,6 +280,7 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
 
     ...inventoryTestApi,
     ...fogTestApi,
+    ...tokenRouteTestApi,
     ...delveTestApi,
     ...heroMotionTestApi,
     ...eventsTestApi,

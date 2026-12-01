@@ -1,7 +1,8 @@
 import { arriveAtQuestEntrance } from '../test-support/quest-entrance';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
-import { deserializeWorld, parseQuestRunDoc, type ProgressState } from '@hexoflat/engine';
+import { parseQuestRunDoc, type ProgressState } from '@hexoflat/engine';
+import { deserializeWorld } from '../world/world-test-support';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spot';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { cosmeticSeedFor, projectWorldForClient } from './client-projection';
 import { createServerWorld, serializeWorld } from './server-world';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 describe('what the client sees of a world seed', () => {
-  const world = createServerWorld('cave', 'map-1', 'expedition-secret', 'hero-1');
-  const sent = projectWorldForClient(serializeWorld(world));
+  const world = createServerWorld('cave', 'map-1', 'expedition-secret', 'hero-1', NO_GEAR);
+  const sent = projectWorldForClient(serializeWorld(world), 'PLAYER');
 
   it('is derived, never the seed the server rolls loot and ambushes from', () => {
     expect(sent.worldSeed).toBe(cosmeticSeedFor(world.worldSeed));
@@ -24,9 +25,10 @@ describe('what the client sees of a world seed', () => {
   });
 
   it('is stable for one map and differs between maps', () => {
-    const again = projectWorldForClient(serializeWorld(world));
+    const again = projectWorldForClient(serializeWorld(world), 'PLAYER');
     const other = projectWorldForClient(
-      serializeWorld(createServerWorld('cave', 'map-2', 'expedition-secret', 'hero-1')),
+      serializeWorld(createServerWorld('cave', 'map-2', 'expedition-secret', 'hero-1', NO_GEAR)),
+      'PLAYER',
     );
     expect(again.worldSeed).toBe(sent.worldSeed);
     expect(other.worldSeed).not.toBe(sent.worldSeed);

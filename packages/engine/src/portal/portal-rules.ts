@@ -5,7 +5,7 @@ import type { HeroState } from '../hero-movement/hero-state';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import type { LocationKey } from '../registry/location-key';
+import { CAMP_LOCATION, isCampLocation, type LocationKey } from '../registry/location-key';
 import { getPortalAbility, type SkillRanks } from '../skills/skill-rules';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { heroPortal, type PortalCloseReason, type PortalLink } from './portal-state';
@@ -60,7 +60,7 @@ export function planPortalOpening(
   location: PortalLocation,
   combatActive: boolean,
 ): { ok: true; link: PortalLink } | { ok: false; reason: OpenPortalRejection } {
-  if (location.locationKey === 'camping') return { ok: false, reason: 'IN_CAMPING' };
+  if (isCampLocation(location.locationKey)) return { ok: false, reason: 'IN_CAMPING' };
   if (!returnPortalConnects(location.locationKey)) return { ok: false, reason: 'NO_LOCATION' };
   if (combatActive) return { ok: false, reason: 'IN_COMBAT' };
   if (heroPortal(hero)) return { ok: false, reason: 'PORTAL_ALREADY_OPEN' };
@@ -127,7 +127,7 @@ export function planPortalEntry(
   if (!link || !owned) return { ok: false, reason: 'NOT_YOUR_PORTAL' };
   if (!returnPortalConnects(link.originLocationKey)) return { ok: false, reason: 'NO_LOCATION' };
 
-  if (location.locationKey === 'camping') {
+  if (isCampLocation(location.locationKey)) {
     return {
       ok: true,
       portalHex: { ...owned.coordinates },
@@ -143,7 +143,7 @@ export function planPortalEntry(
     ok: true,
     portalHex: { ...owned.coordinates },
     destination: {
-      locationKey: 'camping',
+      locationKey: CAMP_LOCATION,
       mapId: null,
       arrivalNear: link.campHex ? { ...link.campHex } : null,
       closesPair: false,
@@ -152,7 +152,7 @@ export function planPortalEntry(
 }
 
 function isPairPortal(link: PortalLink, location: PortalLocation, at: IHexCoordinates): boolean {
-  if (location.locationKey === 'camping') {
+  if (isCampLocation(location.locationKey)) {
     return !!link.campHex && coordinateKey(link.campHex) === coordinateKey(at);
   }
   return location.mapId === link.originMapId && coordinateKey(link.originHex) === coordinateKey(at);

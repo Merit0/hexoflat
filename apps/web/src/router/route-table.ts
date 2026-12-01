@@ -1,4 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router';
+import { CAMP_LOCATION } from '@hexoflat/engine/registry/location-key';
 import { TREASURE_SEEKER_MAP_KEY } from '@hexoflat/engine/registry/quest-map-key';
 
 const LoginPage = () => import('@/a-game-scenes/login-scene/components/login-view.vue');
@@ -56,7 +57,7 @@ export const routeTable: RouteRecordRaw[] = [
     name: ROUTES.WORLD,
     component: HexWorldMap,
     props: (route) => ({
-      locationKey: (route.params.locationKey as string | undefined) || 'camping',
+      locationKey: (route.params.locationKey as string | undefined) || CAMP_LOCATION,
     }),
     meta: { requiresAuth: true },
   },

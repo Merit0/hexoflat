@@ -17,6 +17,7 @@ import { ETokenType } from '../abstraction/hexobject-abstraction';
 import type { InventoryState } from '../inventory/inventory-state';
 import { createTokenFactory } from './factory/create-token-factory';
 import type { ItemToken } from './token-schema';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 function swordToken(): ItemToken {
   const result = createTokenFactory().createBase({
@@ -110,7 +111,7 @@ describe('a token keeps its data wherever the item goes (LG5a, D1)', () => {
   });
 
   it('stays on a map hexobject through a world save and load', () => {
-    const world = createServerWorld('camping', 'map-t', 'seed-t', HERO);
+    const world = createServerWorld('camping', 'map-t', 'seed-t', HERO, NO_GEAR);
     const tile = world.map.tiles.find((t) => !t.hexobject && t.terrain === 'ground')!;
     tile.hexobject = HexObjectFactory.create(SWORD, tile.coordinates, { token: swordToken() });
     const loaded = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0);

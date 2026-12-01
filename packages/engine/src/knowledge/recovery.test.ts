@@ -7,8 +7,6 @@ import {
   type KnowledgeState,
 } from './state';
 import type { KnowledgeAction, KnowledgeContext } from './commands';
-import { installCampBook } from './camp-book';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
 
 function harness() {
   let state = createKnowledgeState('hero');
@@ -103,20 +101,5 @@ describe('challenge recovery and isolation', () => {
         answer: q.answer,
       }),
     ).toBe('KNOWLEDGE_REJECTED');
-  });
-});
-
-describe('additive Camp migration', () => {
-  it('installs the book once without replacing the map or hero', () => {
-    const map = new HexMapBuilder().name('camping').width(12).height(12).build();
-    const hero = { columnIndex: 0, rowIndex: 0 };
-    const count = map.tiles.length;
-    installCampBook(map, hero);
-    const book = map.tiles.find((t) => t.hexobject?.hexobjectKey === 'knowledge-book')!;
-    const snapshot = JSON.stringify(map);
-    installCampBook(map, hero);
-    expect(JSON.stringify(map)).toBe(snapshot);
-    expect(map.tiles.length).toBe(count);
-    expect(book.coordinates).not.toEqual(hero);
   });
 });

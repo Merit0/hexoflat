@@ -13,6 +13,7 @@ import type { IHexResourceSpawner } from '../../abstraction/hex-resource-spawner
 import type { IPendingTileAction } from '../../abstraction/hex-tile-abstraction';
 import { EHexActionType } from '../../enums/hex-action-type';
 import { DEFAULT_TERRAIN, type TerrainId } from '../../boards/terrain';
+import { drawnTokenId, playTokenId } from '../../boards/token-ids';
 import type { ExitSide } from '../../boards/exits';
 import {
   hexobjectFromLegacyEncounter,
@@ -22,6 +23,11 @@ import {
 } from '../../squads/squad-migration';
 
 export type TFogPolicy = 'FOG' | 'ALL_REVEALED';
+
+export interface TokenIdSource {
+  boardId: string;
+  next: number;
+}
 
 interface IWorldMap {
   name: string;
@@ -83,6 +89,7 @@ export default class HexMapModel implements IWorldMap {
   private _mapTilesConfig: IHexMapPlacement[] = [];
   private _tiles: HexTileModel[] = [];
   private _fogPolicy: TFogPolicy = 'FOG';
+  private _tokenIds: TokenIdSource | null = null;
 
   set name(mapName: string) {
     this._name = mapName;
@@ -140,17 +147,31 @@ export default class HexMapModel implements IWorldMap {
     this._fogPolicy = v === 'ALL_REVEALED' ? 'ALL_REVEALED' : 'FOG';
   }
 
+  get tokenIds(): TokenIdSource | null {
+    return this._tokenIds ? { ...this._tokenIds } : null;
+  }
+
+  set tokenIds(source: TokenIdSource | null) {
+    this._tokenIds = source ? { ...source } : null;
+  }
+
+  public mintTokenId(): string | undefined {
+    if (!this._tokenIds) return undefined;
+    const id = playTokenId(this._tokenIds.boardId, this._tokenIds.next);
+    this._tokenIds.next += 1;
+    return id;
+  }
+
+  public regrownTokenId(at: IHexCoordinates): string | undefined {
+    return this._tokenIds ? drawnTokenId(this._tokenIds.boardId, at) : undefined;
+  }
+
   public generateTiles(): void {
     this._tiles = [];
 
-    for (let q = 0; q < this.width; q++) {
-      for (let r = 0; r < this.height; r++) {
-        const hex = new HexTileBuilder()
-          .hexBackgroundImagePath(
-            'src/a-game-scenes/map-scene/assets/hex-tile-terrain-images/empty-tile-image.png',
-          )
-          .coordinates({ columnIndex: q, rowIndex: r })
-          .build();
+    for (let columnIndex = 0; columnIndex < this.width; columnIndex++) {
+      for (let rowIndex = 0; rowIndex < this.height; rowIndex++) {
+        const hex = new HexTileBuilder().coordinates({ columnIndex, rowIndex }).build();
 
         this._tiles.push(hex);
       }
@@ -217,9 +238,10 @@ export default class HexMapModel implements IWorldMap {
   public static fromJSON(
     raw: ISerializedHexMap,
     now: number,
-    options: { keepUseActions?: boolean } = {},
+    options: { keepUseActions?: boolean; tokenIds?: TokenIdSource } = {},
   ): HexMapModel {
     const map = new HexMapModel();
+    map.tokenIds = options.tokenIds ?? null;
     map.name = raw.name;
     map.width = raw.width;
     map.height = raw.height;
@@ -265,6 +287,7 @@ export default class HexMapModel implements IWorldMap {
           s.proto.hexobjectKey,
           tile.coordinates,
           s.proto.overrides,
+          map.regrownTokenId(tile.coordinates),
         );
         s.nextSpawnAt = null;
       }

@@ -1,6 +1,7 @@
 import type { ProgressState } from '../aggregates/progress-state';
 import type { DomainEvent } from '../commands/types';
-import { DELVE_LOCATION, delveProfileOf } from '../content/delves';
+import { DELVE_PROFILES, delveProfileOf } from '../content/delves';
+import { isDelveLocation } from '../registry/location-key';
 import { openDelveAt, type DelveRecord } from '../delves/delve-record';
 import { applyEffectsCommand } from '../effects/apply-effects';
 import { HexObjectFactory } from '../factory/hex-object-factory';
@@ -85,9 +86,9 @@ export function revealBossExit(
 
 function legacyBossKey({ descriptor, locationKey }: ServerWorld): string | undefined {
   if (
-    locationKey !== DELVE_LOCATION ||
+    !isDelveLocation(locationKey) ||
     descriptor?.kind !== 'RECIPE' ||
-    descriptor.recipeId !== 'cave-boss' ||
+    !DELVE_PROFILES.some(({ bossRecipe }) => bossRecipe === descriptor.recipeId) ||
     descriptor.version >= 3
   )
     return undefined;

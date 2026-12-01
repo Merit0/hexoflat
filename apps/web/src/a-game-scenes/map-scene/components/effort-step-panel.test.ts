@@ -20,6 +20,7 @@ import { useHeroStore } from '@/stores/hero-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import EffortStepPanel from './effort-step-panel.vue';
+import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -59,7 +60,7 @@ function standWithWill(will: number, locationKey: 'silesia' | 'camping' = 'siles
   seedFakeSession(HERO, { will });
   hero.loadKnowledge();
   if (locationKey === 'silesia') {
-    holdServedWorld(createServerWorld('silesia', 'silesia-map', 'expedition-seed', HERO));
+    holdServedWorld(createServerWorld('silesia', 'silesia-map', 'expedition-seed', HERO, NO_GEAR));
   }
   fakeStandIn(locationKey);
   const world = useWorldMapStore();

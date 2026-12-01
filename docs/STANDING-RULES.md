@@ -31,7 +31,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 
 ## Delves and boards
 
-- Zero Will is never a defeat and never closes a delve (R23; at 0 Will the hero moves by effort steps, `progress.effort` with the answer stays on the server); an entry needs only its price, Will below `recommendedCapacity` asks for a confirm (R24).
+- Zero Will is never a defeat and never closes a delve (R23; at 0 Will the hero moves by effort steps, `progress.effort` with the answer stays on the server); an entry needs only its price and never asks about low Will; the entrance hover card only shows `recommendedCapacity` (R24 removed 30.11.2026).
 - Nothing but `createDelveWorld` builds a cave for play; `POST /player/world/ensure` for `cave` without an open delve answers 404 `NO_WORLD`.
 - Run SQL migration `0009_retire_shared_caves.sql` by hand on a `db:push` database (optional cleanup of orphan caves).
 - **Delves:** This supersedes every older text about sealing, `sealedUntil`, `respawn-schedule`, `SHARED_CAVE_PROFILES`, exhaustion and fresh dungeons.
@@ -49,12 +49,14 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - **Dev settings** can reset all delves of the current hero, clearing saved levels and entrance cooldowns. A hero underground returns to camp. The server requires the dev fixture flag.
 - A game day ends only after 500 spent Will, every reason counts; UTC midnight, 5 quests and 3 caves no longer end a day. Will capacity is at most 500.
 - A cave entrance in a drawing needs `overrides.delveProfileId` (`construction.delveProfileId`)
+- A static board is saved as player state on top of its drawing (S3): a changed drawing reaches old saves, the player's changes stay, a change to a token no longer drawn is dropped with a warning, a blocked hero moves to the nearest open hex. A `CONTENT_VERSION` bump never resets a static board. Only a legacy full-format save with an old `drawingHash` is rebuilt (REQ-BOARD-012).
 - **Board generator:** each piece and `TERRAIN` entry needs a `tableRule` and a test title with `STAGE:id`
 - The board catalog, generator and dev model save validate recipes against the same stage registry. Delve profiles validate the entry, cave and boss roles with the profile's own generation parameters.
 - Board pipeline v3 accepts stable `streamId` values per stage and piece kind. The server records the original board hash and attempt results with the world. The authenticated dev diagnostics route sends reason codes and excludes seeds, coordinates and raw reasons.
 - Delve profiles choose all three recipes, squad placements and the optional chest guard. The simulator can take a drawn entrance and an explicit camp route for that surface.
 - **[`WORLD-MAP-BOARDS-PLAN.md`](./WORLD-MAP-BOARDS-PLAN.md):** Part 2 of the plan records how the current map/portal/persistence code works; read it before touching map code.
-- **Gate arrival:** normal WORLD gate travel selects a free hex beside the destination map's configured entry object; it never restores the hero's last exploration/quest-marker position. Board-edge crossings keep their arrival-side rule, and Return Scroll portals retain their own linked return coordinates.
+- **Gate arrival:** normal WORLD gate travel selects a free hex beside the destination map's configured entry object; it never restores the hero's last exploration/quest-marker position. Return Scroll portals retain their own linked return coordinates.
+- **Board seams (REQ-BOARD-013):** two touching boards draw their shared edge line identically; every open cell on it is a `>` exit with ground behind it on both boards. Stepping onto any passage hex lands on the hex straight past the same hex on the next board (`seamArrivalHex`), and the left board keeps the hero just behind his exit.
 - every branch on a board kind is a `switch` with `assertNever`
 
 ## Tokens, dimensions, equipment

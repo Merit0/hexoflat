@@ -2,7 +2,8 @@ import type HexMapModel from '../map/models/hex-map-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { ExitSide } from '../boards/exits';
 import { arrivalSideFor, atlasNeighbour } from '../content/boards/atlas';
-import { findFreeHexNearExit } from '../map/free-hex-finder';
+import { freeCellNearExit } from '../boards/board-queries';
+import { landingBehindExit } from '../boards/board-seams';
 import type { LocationKey } from '../registry/location-key';
 import { coordinateKey } from '../utils/hex-utils';
 
@@ -42,7 +43,8 @@ export function planBoardCrossing(
       to,
       exitSide,
       arrivalSide: arrivalSideFor(exitSide),
-      restingSpot: findFreeHexNearExit(map, exitSide),
+      restingSpot:
+        landingBehindExit(map, heroCoordinates, exitSide) ?? freeCellNearExit(map, exitSide),
     },
   };
 }

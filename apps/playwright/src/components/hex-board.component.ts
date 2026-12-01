@@ -7,6 +7,12 @@ const HERO_WALK_TIMEOUT_MS = 15_000;
 const POLL_INTERVALS_MS = [100];
 const TOOL_STATE_TIMEOUT_MS = 2_000;
 const HERO_POSITION_SETTLE_MS = 1_000;
+const MAX_APPROACH_STEPS = 120;
+
+export interface SquadFight {
+  afterStep(): Promise<void>;
+  attack(at: TestHexCoordinates): Promise<void>;
+}
 
 export type ExitSide = 'N' | 'S' | 'W' | 'E';
 
@@ -421,31 +427,17 @@ export class HexBoardComponent extends BaseComponent {
   async walkAdjacentTo(
     target: TestHexCoordinates,
     viaCommands = false,
-    afterStep?: () => Promise<void>,
+    fight?: SquadFight,
   ): Promise<void> {
+    if (fight) {
+      await this.fightAdjacentTo(target, fight);
+      return;
+    }
     const from = await this.requireHeroCoordinates();
     if ((await this.getDistance(from, target)) === 1) return;
 
-    const approach = await this.page.evaluate((at) => {
-      const api = window.__HEXOFLAT_TEST__!;
-      return api
-        .getNeighbors(at)
-        .flatMap((neighbor) => {
-          const route = api.getWalkRoute(neighbor);
-          return route?.length ? [{ neighbor, route }] : [];
-        })
-        .sort((a, b) => a.route.length - b.route.length)[0];
-    }, target);
-    if (!approach) {
-      throw new Error(`No walkable route beside (${target.columnIndex}, ${target.rowIndex}).`);
-    }
-
-    if (afterStep) {
-      for (const step of approach.route) {
-        await this.walkByCommands([step]);
-        await afterStep();
-      }
-    } else if (viaCommands) {
+    const approach = await this.findApproach(target, false);
+    if (viaCommands) {
       await this.walkByCommands(approach.route);
     } else {
       await this.walkTo(approach.neighbor);
@@ -454,16 +446,51 @@ export class HexBoardComponent extends BaseComponent {
     await this.waitForHeroCoordinates((coordinates) => coordinateKey(coordinates) === targetKey);
   }
 
+  private async fightAdjacentTo(target: TestHexCoordinates, fight: SquadFight): Promise<void> {
+    for (let steps = 0; steps < MAX_APPROACH_STEPS; steps += 1) {
+      const from = await this.requireHeroCoordinates();
+      if ((await this.getDistance(from, target)) === 1) return;
+      const [step] = (await this.findApproach(target, true)).route;
+      if (await this.isSquadAt(step)) {
+        await fight.attack(step);
+      } else {
+        await this.walkByCommands([step]);
+        await fight.afterStep();
+      }
+    }
+    throw new Error(`No arrival beside (${target.columnIndex}, ${target.rowIndex}).`);
+  }
+
+  private async findApproach(
+    target: TestHexCoordinates,
+    throughSquads: boolean,
+  ): Promise<{ neighbor: TestHexCoordinates; route: TestHexCoordinates[] }> {
+    const route = await this.page.evaluate(
+      ({ at, through }) =>
+        window.__HEXOFLAT_TEST__!.routeToHexOnServer(at, { beside: true, throughSquads: through }),
+      { at: target, through: throughSquads },
+    );
+    const neighbor = route.at(-1);
+    if (!neighbor) {
+      throw new Error(`No walkable route beside (${target.columnIndex}, ${target.rowIndex}).`);
+    }
+    return { neighbor, route };
+  }
+
+  private async isSquadAt(at: TestHexCoordinates): Promise<boolean> {
+    return this.page.evaluate((hex) => window.__HEXOFLAT_TEST__!.isSquadAt(hex), at);
+  }
+
   private async walkByCommands(route: TestHexCoordinates[]): Promise<void> {
     await this.page.evaluate((path) => window.__HEXOFLAT_TEST__!.followQuestApproach(path), route);
   }
 
   async walkTo(target: TestHexCoordinates): Promise<void> {
     const route = await this.page.evaluate(
-      (to) => window.__HEXOFLAT_TEST__!.getWalkRoute(to),
+      (to) => window.__HEXOFLAT_TEST__!.routeToHexOnServer(to),
       target,
     );
-    if (!route?.length)
+    if (!route.length)
       throw new Error(`No walkable route to (${target.columnIndex}, ${target.rowIndex}).`);
 
     for (const [index, step] of route.entries()) {
@@ -512,6 +539,12 @@ export class HexBoardComponent extends BaseComponent {
     await expect
       .poll(() => this.getTileHexobjectKey(coordinates), { intervals: POLL_INTERVALS_MS })
       .toBe(hexobjectKey);
+  }
+
+  async verifyTileIsEmpty(coordinates: TestHexCoordinates): Promise<void> {
+    await expect
+      .poll(() => this.getTileHexobjectKey(coordinates), { intervals: POLL_INTERVALS_MS })
+      .toBeNull();
   }
 
   async getTilesWithKey(hexobjectKey: string): Promise<TestHexCoordinates[]> {

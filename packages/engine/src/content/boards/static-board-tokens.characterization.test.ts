@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { EHexobjectGroup, type THexobject } from '../../abstraction/hexobject-abstraction';
+import type HexMapModel from '../../map/models/hex-map-model';
+import type { LocationKey } from '../../registry/location-key';
+import { sha256Hex } from '../../utils/hash/sha256';
+import { createServerWorld, deserializeWorld, serializeWorld } from '../../world/server-world';
+import { NO_GEAR } from '../../map/hero-fog-test-setup';
+
+const STATIC_BOARDS: readonly LocationKey[] = [
+  'camping',
+  'silesia',
+  'silesia-north',
+  'silesia-west',
+  'silesia-east',
+  'silesia-south',
+];
+
+function overridesOf(hexobject: THexobject): string {
+  if (hexobject.groupType === EHexobjectGroup.RESOURCE)
+    return ` regrowMs=${hexobject.resource.regrowMs}`;
+  if (hexobject.groupType === EHexobjectGroup.CONSTRUCTION && hexobject.construction.delveProfileId)
+    return ` delveProfileId=${hexobject.construction.delveProfileId}`;
+  return '';
+}
+
+function boardTokens(map: HexMapModel) {
+  const placed = map.tiles.flatMap((tile) =>
+    tile.hexobject ? [{ tile, hexobject: tile.hexobject }] : [],
+  );
+  const tokens = placed.map(
+    ({ tile, hexobject }) =>
+      `${tile.coordinates.columnIndex}:${tile.coordinates.rowIndex} ${hexobject.hexobjectKey}${overridesOf(hexobject)}`,
+  );
+  const shown = placed.map(({ tile, hexobject }) => {
+    const object = Object.fromEntries(
+      Object.entries(hexobject).filter(([field]) => field !== 'id'),
+    );
+    return { at: tile.coordinates, revealed: tile.isRevealed, object };
+  });
+  return { tokens, objectsHash: sha256Hex(JSON.stringify(shown)) };
+}
+
+describe('STATIC-BOARD:tokens a static board built from an empty save', () => {
+  it.each(STATIC_BOARDS)('STATIC-BOARD:tokens %s shows the same tokens as before S2', (key) => {
+    const world = createServerWorld(key, `${key}-map`, 'seed', 'hero-1', NO_GEAR);
+    expect(boardTokens(world.map)).toMatchSnapshot();
+  });
+
+  it.each(STATIC_BOARDS)('STATIC-BOARD:tokens %s shows the same tokens after a reload', (key) => {
+    const world = createServerWorld(key, `${key}-map`, 'seed', 'hero-1', NO_GEAR);
+    const loaded = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0);
+    expect(boardTokens(loaded.map)).toEqual(boardTokens(world.map));
+  });
+});

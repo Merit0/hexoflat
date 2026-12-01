@@ -4,6 +4,7 @@ import { buildHeroDetails, SHIELD_SLOTS, type HeroDetailsInput } from './use-her
 const base: HeroDetailsInput = {
   name: 'Aria',
   locationTitle: 'Camp',
+  progressReady: true,
   steps: 0,
   currentHealth: 3,
   maxHealth: 3,
@@ -34,12 +35,12 @@ describe('buildHeroDetails', () => {
       max: 3,
       count: 3,
     });
-    expect(buildHeroDetails({ ...base, maxHealth: 2.5 }).hearts.count).toBe(3);
+    expect(buildHeroDetails({ ...base, maxHealth: 2.5 }).hearts?.count).toBe(3);
   });
 
   it('clamps health into 0..max', () => {
-    expect(buildHeroDetails({ ...base, currentHealth: 99 }).hearts.current).toBe(3);
-    expect(buildHeroDetails({ ...base, currentHealth: -1 }).hearts.current).toBe(0);
+    expect(buildHeroDetails({ ...base, currentHealth: 99 }).hearts?.current).toBe(3);
+    expect(buildHeroDetails({ ...base, currentHealth: -1 }).hearts?.current).toBe(0);
   });
 
   it('shows the battle strike power of the weapon and the shield sides held', () => {
@@ -111,18 +112,18 @@ describe('buildHeroDetails', () => {
 
   it('computes progress toward the next scout rank', () => {
     const start = buildHeroDetails({ ...base, steps: 0 });
-    expect(start.scout.roman).toBe('I');
+    expect(start.scout?.roman).toBe('I');
     expect(start.scout).toMatchObject({ nextAt: 100, percent: 0 });
     const middle = buildHeroDetails({ ...base, steps: 150 });
-    expect(middle.scout.roman).toBe('II');
+    expect(middle.scout?.roman).toBe('II');
     expect(middle.scout).toMatchObject({ nextAt: 200, percent: 50 });
   });
 
   it('fills the progress bar at the top scout rank', () => {
     const top = buildHeroDetails({ ...base, steps: 5000 });
-    expect(top.scout.roman).toBe('X');
-    expect(top.scout.nextAt).toBeNull();
-    expect(top.scout.percent).toBe(100);
+    expect(top.scout?.roman).toBe('X');
+    expect(top.scout?.nextAt).toBeNull();
+    expect(top.scout?.percent).toBe(100);
   });
 
   it('does not add skill bonuses to battle numbers until decision C3', () => {

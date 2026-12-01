@@ -1,4 +1,5 @@
 import { travelStepBudget } from '@hexoflat/engine/knowledge/math';
+import { CAMP_LOCATION } from '@hexoflat/engine/registry/location-key';
 import { worldStepContext } from '@/services/hero-movement/world-step-context';
 import type { WillZoneContext } from '@hexoflat/engine/knowledge/will-zone';
 import type { StartHexActionCommand } from '@hexoflat/engine/commands/hex-engine-commands';
@@ -20,7 +21,11 @@ import type { SacrificeOptionId } from '@hexoflat/engine/skills/sacrifice-rules'
 import type { SkillId } from '@hexoflat/engine/skills/skill-content';
 import { getSkillBonuses } from '@hexoflat/engine/skills/skill-rules';
 import { i18n } from '@/i18n';
-import { HeroModel } from '@hexoflat/engine/models/hero-model';
+import {
+  HERO_BASE_HEALTH,
+  HeroModel,
+  type HeroHealthState,
+} from '@hexoflat/engine/models/hero-model';
 import { fetchHero } from '../api/Requests';
 import { ApiError } from '../api/client';
 import { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
@@ -30,14 +35,13 @@ import { applyCommand, type HexEngineState } from '@hexoflat/engine';
 import type { Engagement } from '@hexoflat/engine/squads/engagement';
 import { isEnterableTile } from '@hexoflat/engine/hero-movement/move-planner';
 import type { HeroState } from '@hexoflat/engine/hero-movement/hero-state';
-import { portalLinkSchema, type PortalLink } from '@hexoflat/engine/portal/portal-state';
+import type { PortalLink } from '@hexoflat/engine/portal/portal-state';
 import { portalLocation } from '@/services/world/portal-service';
 import { portalFxBusy } from '@/render/portal-fx';
 import { isBlockedStep, landStep, logWalk } from '@/services/hero-movement/land-step';
 import { walkNeedsWill, walkShortageText } from '@/services/hero-movement/will-shortage';
 import { executeMovementRoute } from '@/services/hero-movement/movement-executor';
-import { readBlob, writeBlob } from '@/services/persistence/world-blob-store';
-import { HERO_STORE_BLOB, restorableHeroState } from '@/stores/hero-store-blob';
+import { writeBlob } from '@/services/persistence/world-blob-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
 import { closeBoardsForWalk } from '@/services/hero-movement/close-boards-for-walk';
@@ -46,6 +50,7 @@ import {
   bindHealthListener,
   bindKillsListener,
   bindPaidStepsListener,
+  bindStepsListener,
   bindKnowledgeListener,
   bindPortalListener,
   endPlayerSession,
@@ -67,28 +72,20 @@ type HeroNavState = {
   returnStack: Array<{ locationKey: string; mapId: string }>;
 };
 
-type HeroProgressState = {
-  heroSteps: number;
-  currentHealth: number;
-  healthBonus: number;
-  extraShields: number;
-  portal?: PortalLink | null;
-};
-
 function defaultNav(): HeroNavState {
   return {
-    locationKey: 'camping',
+    locationKey: CAMP_LOCATION,
     locationMapId: null,
     returnStack: [],
   };
 }
 
 const HERO_NAV_KEY = 'nav';
-const HERO_PROGRESS_KEY = 'progress';
 
 export const useHeroStore = defineStore('hero', {
   state: () => ({
     hero: new HeroModel(),
+    progressReady: false,
     knowledge: null as KnowledgeState | null,
     paidSteps: 0,
     knowledgeError: false,
@@ -123,32 +120,29 @@ export const useHeroStore = defineStore('hero', {
         this.portal = portal;
       });
       bindHealthListener((health) => {
-        this.hero.restoreHealth(health);
+        this.applyHealth(health);
       });
       bindKillsListener((kills) => {
         this.hero.setKills(kills);
+      });
+      bindStepsListener((steps) => {
+        this.hero.setSteps(steps);
       });
       bindPaidStepsListener((paidSteps) => {
         this.paidSteps = paidSteps;
       });
       this.paidSteps = inventorySession.paidSteps;
-      if (inventorySession.health) this.hero.restoreHealth(inventorySession.health);
+      if (inventorySession.health) this.applyHealth(inventorySession.health);
       this.hero.setKills(inventorySession.kills);
+      this.hero.setSteps(inventorySession.steps);
       this.portal = inventorySession.portal;
       this.knowledge = inventorySession.knowledge;
       this.knowledgeError = !this.knowledge;
     },
 
-    /** Where the hero stands, his health and the portal link come from the server's copy of his world. */
-    restoreFromExpedition() {
-      const raw = readBlob(HERO_STORE_BLOB);
-      if (!raw) return;
-      try {
-        const saved = restorableHeroState(JSON.parse(raw));
-        if (saved) this.$patch(saved as never);
-      } catch (error) {
-        console.warn('Could not restore the hero from the saved expedition', error);
-      }
+    applyHealth(health: HeroHealthState) {
+      this.hero.setMaxHealth(HERO_BASE_HEALTH).restoreHealth(health);
+      this.progressReady = true;
     },
 
     knowledgeHost(world: ReturnType<typeof useWorldMapStore>) {
@@ -201,7 +195,6 @@ export const useHeroStore = defineStore('hero', {
     devAddShield(): void {
       if (!import.meta.env.DEV) return;
       this.extraShields = Math.min(SHIELD_SLOTS, this.extraShields + 1);
-      this.saveProgressToStorage();
     },
 
     async devGrantWill(amount: number): Promise<void> {
@@ -276,38 +269,6 @@ export const useHeroStore = defineStore('hero', {
       writeBlob(HERO_NAV_KEY, JSON.stringify(this.nav));
     },
 
-    saveProgressToStorage() {
-      const progress: HeroProgressState = {
-        heroSteps: this.hero.heroSteps ?? 0,
-        currentHealth: this.hero.currentHealth ?? this.hero.maxHealth ?? 100,
-        healthBonus: this.hero.maxHealthBonus,
-        extraShields: this.extraShields,
-        portal: this.portal,
-      };
-      writeBlob(HERO_PROGRESS_KEY, JSON.stringify(progress));
-    },
-
-    hydrateProgressFromStorage() {
-      const raw = readBlob(HERO_PROGRESS_KEY);
-      if (!raw) return;
-
-      const progress = JSON.parse(raw) as Partial<HeroProgressState>;
-      if (typeof progress.heroSteps === 'number') {
-        this.hero.setSteps(progress.heroSteps);
-      }
-      if (typeof progress.currentHealth === 'number') {
-        this.hero.setHealth(progress.currentHealth);
-      }
-      if (typeof progress.healthBonus === 'number') {
-        this.hero.maxHealthBonus = progress.healthBonus;
-      }
-      if (typeof progress.extraShields === 'number') {
-        this.extraShields = progress.extraShields;
-      }
-      const portal = portalLinkSchema.safeParse(progress.portal);
-      this.portal = portal.success ? portal.data : null;
-    },
-
     setLocation(locationKey: LocationKey, mapId: string) {
       this.nav.locationKey = locationKey;
       this.nav.locationMapId = mapId;
@@ -325,27 +286,11 @@ export const useHeroStore = defineStore('hero', {
         const hero = await fetchHero();
 
         this.hero.id = hero.id;
+        this.hero.origin = hero.origin;
+        this.hero.setName(hero.name);
         await startPlayerSession(hero.id);
         await loadServerBattleView();
-        this.restoreFromExpedition();
-        this.hero.id = hero.id;
-        this.hero.origin = hero.origin;
         this.loadKnowledge();
-
-        this.hero
-          .setName(hero.name)
-          .setMaxHealth(hero.maxHealth)
-          .setHealth(hero.currentHealth)
-          .setAttack(hero.attack)
-          .setDefense(hero.defense)
-          .setKills(hero.kills)
-          .setCurrentEnergy(hero.currentEnergy)
-          .setMaxEnergy(hero.maxEnergy)
-          .setSteps(hero.heroSteps);
-
-        this.hydrateProgressFromStorage();
-        if (inventorySession.health) this.hero.restoreHealth(inventorySession.health);
-        this.hero.setSteps(inventorySession.steps);
 
         return true;
       } catch (error) {
@@ -361,12 +306,12 @@ export const useHeroStore = defineStore('hero', {
     healHero(health: number): void {
       this.hero.setHealth((this.hero.currentHealth ?? 0) + health);
       this.hero.adjustHealthOnStatChange();
-      this.saveProgressToStorage();
     },
 
     resetHero(): void {
       console.log('Resetting hero state');
       this.hero = new HeroModel();
+      this.progressReady = false;
       this.knowledge = null;
       this.paidSteps = 0;
       this.knowledgeError = false;
@@ -378,6 +323,7 @@ export const useHeroStore = defineStore('hero', {
       bindHealthListener(null);
       bindKillsListener(null);
       bindPaidStepsListener(null);
+      bindStepsListener(null);
       endPlayerSession();
       useHeroInventoryStore().reset();
       useHeroStashStore().reset();

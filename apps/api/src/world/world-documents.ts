@@ -1,27 +1,44 @@
 import { Logger } from '@nestjs/common';
 import {
   createServerWorld,
-  deserializeWorld,
-  serializeWorld,
+  deserializeWorldDocument,
+  serializeWorldDocument,
   staleWorldOf,
   type ServerWorld,
 } from '@hexoflat/engine';
-import { isSurfaceLocation } from '@hexoflat/engine/content/delves/index';
+import { isSurfaceLocation } from '@hexoflat/engine/registry/location-key';
 import { openDelveAt, type DelvesState } from '@hexoflat/engine/delves/delve-record';
 import { ensureDelveEntryPuzzle } from '@hexoflat/engine/world/delve-entry-puzzle';
+import { rebuildOutdatedDrawing } from '@hexoflat/engine/world/refresh-static-drawing';
+import type { HeroSight } from '@hexoflat/engine/map/hero-fog';
 import {
   expeditionSeed,
   readServerDocument,
   writeServerDocument,
 } from '../expedition/expedition-store';
-import type { Tx } from '../player/aggregate-store';
+import { loadAggregates, type Tx } from '../player/aggregate-store';
 
 const logger = new Logger('WorldDocuments');
+
+export async function heroSightOf(tx: Tx, heroId: string): Promise<HeroSight> {
+  const { inventory } = await loadAggregates(tx, heroId, ['inventory']);
+  if (!inventory) throw new Error(`Hero ${heroId} has no inventory aggregate`);
+  return inventory.state;
+}
 
 export const worldDocumentKey = (mapId: string) => `srv-world:${mapId}`;
 
 export function isStaleWorldDocument(raw: string): boolean {
   return staleWorldOf(JSON.parse(raw)) !== null;
+}
+
+export async function saveWorldDocument(tx: Tx, expeditionId: string, world: ServerWorld) {
+  await writeServerDocument(
+    tx,
+    expeditionId,
+    worldDocumentKey(world.mapId),
+    JSON.stringify(serializeWorldDocument(world)),
+  );
 }
 
 export async function loadWorldDocument(
@@ -31,17 +48,23 @@ export async function loadWorldDocument(
   const raw = await readServerDocument(tx, input.expeditionId, worldDocumentKey(input.mapId));
   if (!raw) return null;
   const parsed: unknown = JSON.parse(raw);
+  const sight = await heroSightOf(tx, input.heroId);
   const stale = staleWorldOf(parsed);
   if (!stale) {
-    const world = deserializeWorld(parsed, input.now);
+    const world = deserializeWorldDocument(parsed, {
+      now: input.now,
+      sight,
+      warn: (message) => logger.warn(message),
+    });
+    const redrawn = rebuildOutdatedDrawing(world, input.heroId, sight);
+    if (redrawn) {
+      logger.warn(`World ${world.mapId} (${world.locationKey}) rebuilt from a newer drawing`);
+      await saveWorldDocument(tx, input.expeditionId, redrawn);
+      return redrawn;
+    }
     const record = openDelveAt(input.delves, world.mapId);
     if (record && ensureDelveEntryPuzzle(world, record)) {
-      await writeServerDocument(
-        tx,
-        input.expeditionId,
-        worldDocumentKey(world.mapId),
-        JSON.stringify(serializeWorld(world)),
-      );
+      await saveWorldDocument(tx, input.expeditionId, world);
     }
     return world;
   }
@@ -57,12 +80,8 @@ export async function loadWorldDocument(
     stale.mapId,
     await expeditionSeed(tx, input.expeditionId),
     input.heroId,
+    sight,
   );
-  await writeServerDocument(
-    tx,
-    input.expeditionId,
-    worldDocumentKey(fresh.mapId),
-    JSON.stringify(serializeWorld(fresh)),
-  );
+  await saveWorldDocument(tx, input.expeditionId, fresh);
   return fresh;
 }

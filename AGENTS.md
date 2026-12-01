@@ -79,7 +79,7 @@ Product
 Will and delves
 
 - Zero Will is never a defeat. Will changes only via `grantWill`/`spendWill`; costs come from content, never from a payload. Capacity <= 500; day = 500 spent Will.
-- Only `ENTER_DELVE` and `DESCEND_DELVE` → `createDelveWorld` build a level; `LEAVE_DELVE` and `ASCEND_DELVE` are free; death closes for `cooldownDays`; low Will asks for a confirm (R24). A drawn entrance needs `overrides.delveProfileId`.
+- Only `ENTER_DELVE` and `DESCEND_DELVE` → `createDelveWorld` build a level; `LEAVE_DELVE` and `ASCEND_DELVE` are free; death closes for `cooldownDays`; entry never asks about low Will, the hover card only shows `recommendedCapacity`. A drawn entrance needs `overrides.delveProfileId`.
 - Fresh delves start the profile’s puzzle on level 1 after `ENTER`. `secret-path` uses world steps and reveals the descent in place. Its clues and confirmed numbers are green. A wrong guess leads to an optional enemy at the end, and departure closes the entrance for the cooldown.
 - Gate arrival: free hex beside the destination's entry object, not the last position; a built delve level keeps its remembered hex.
 
@@ -108,6 +108,8 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- Board seams: touching boards share one edge line, crossing keeps the hex (REQ-BOARD-013)
+- Redrawn static boards: a stored map with an old `drawingHash` is rebuilt on load (REQ-BOARD-012)
 - Five Silesia boards: west, east, south added; south cave on its own board, retreat budget crosses one board
 - secret-path: first-level puzzle from the profile and in-place descent reveal, with entry quest removed
 - Dev settings author map-wide and individual delve entrance access
@@ -138,6 +140,17 @@ Roadmap
 - D2a: `DelveRecord`; day = 500 Will
 - D1: delve profiles, linter, entrance tier
 - D0: board generator hardened, REQ-BOARD tests
+
+`docs/audits/BOARD-DOMAIN-PLAN.md`
+
+- S6: re-audit, extensibility proof (far-north fixture), metrics 11/13 (M11 walled exit, M12 biome open — accepted as is)
+- S5: one board-query module (`boards/board-queries.ts`) for hero movement and arrival; a walled-in gate or exit fails at load (`GATE_WALLED_IN`, `EXIT_WALLED_IN`); chest `FOG_REVEALED`; dev whole board via `HEXOFLAT_DEV_WHOLE_BOARD`
+- S4: only the server reveals fog, with the hero's sight everywhere (`revealHeroSight`, `FOG_REVEALED`); a static board projection sends no token under fog; client fog writes removed
+- S3: a static board saves only the player state on top of its drawing (`drawingHash` = schema version); drawn ids `board:col:row`, play ids `board:tN`; delve-entrance patch removed
+- S2 (partial): camp Book and buildings come from the drawing; strict legend, one letter per token key; recipe `biome`/`params` kept (saved delve generations parse them)
+- P2b: one board catalogue derives every board list; code branches on board role, atlas exits checked at load
+- P1b: hero profile only (`heroes.data` = origin); progress only from the aggregate, loading state; `progress`/`hero-store` blobs gone
+- P1a: legacy game module, `/saves` and old world generator deleted; socket `/` refused
 
 `docs/audits/dimensions-audit-plan.md`
 

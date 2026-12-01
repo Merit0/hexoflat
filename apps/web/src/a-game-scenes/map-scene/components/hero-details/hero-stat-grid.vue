@@ -17,7 +17,9 @@
       <span class="label" :data-testid="`hero-stat-${tile.id}-label`">{{
         labels.stat[tile.id]
       }}</span>
-      <span class="value" :data-testid="`hero-stat-${tile.id}-value`">{{ tile.value }}</span>
+      <span class="value" :data-testid="`hero-stat-${tile.id}-value`">{{
+        tile.value ?? labels.loading
+      }}</span>
     </div>
   </div>
 </template>

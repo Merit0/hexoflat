@@ -18,15 +18,13 @@ import {
   enterPortalWorld,
   openPortalWorld,
   requestEffortStep,
-  createServerWorld,
-  serializeWorld,
   travelWorld,
   stepWorld,
   tickWorld,
   type ServerWorld,
   type WorldClientHint,
 } from '@hexoflat/engine';
-import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
+import { clientDiffs, clientWorld, freshFakeWorld } from './fake-world-builders';
 import { enterRefusal } from '@hexoflat/engine/world/enter-rule';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import type {
@@ -170,6 +168,12 @@ export function fakeProgressRow(): Store['progress'] {
   return store!.progress;
 }
 
+const freshWorld = (location: string) => freshFakeWorld(location, store!);
+
+export function fakeInventoryRow(): Store['inventory'] {
+  return store!.inventory;
+}
+
 export function fakeStoredWorld(mapId: string): ServerWorld | null {
   return storedWorlds.get(mapId) ?? null;
 }
@@ -210,16 +214,9 @@ export function fakeRelocate(locationKey: string): void {
 
 export function fakeEnsureWorld(locationKey: string) {
   const known = [...storedWorlds.values()].find((stored) => stored.locationKey === locationKey);
-  const held =
-    known ??
-    createServerWorld(
-      locationKey as Parameters<typeof createServerWorld>[0],
-      crypto.randomUUID(),
-      'fake-seed',
-      store!.heroId,
-    );
+  const held = known ?? freshWorld(locationKey);
   storedWorlds.set(held.mapId, held);
-  return projectWorldForClient(serializeWorld(held));
+  return clientWorld(held);
 }
 
 function enterFake(envelope: PlayerEnvelope) {
@@ -345,10 +342,10 @@ function handleWorld(envelope: PlayerEnvelope) {
     ...base,
     touched: (outcome.touched ?? []).map((other) => ({
       locationKey: other.locationKey,
-      world: serializeWorld(other),
+      world: clientWorld(other),
     })),
     events: outcome.events,
-    tileDiffs: outcome.tileDiffs,
+    tileDiffs: clientDiffs(outcome.world, outcome.tileDiffs),
     effects: outcome.effects,
     engagement: outcome.world.engagement,
     result: 'applied' as const,
@@ -365,8 +362,7 @@ function fakeFinders(current: ServerWorld) {
       const held = storedWorlds.get(mapId) ?? null;
       return held === current ? null : held;
     },
-    create: (location: Parameters<typeof createServerWorld>[0]) =>
-      createServerWorld(location, crypto.randomUUID(), 'fake-seed', store!.heroId),
+    create: freshWorld,
   };
 }
 
@@ -412,9 +408,9 @@ function travelFake(
       .filter((other) => !removed.includes(other.mapId))
       .map((other) => ({
         locationKey: other.locationKey,
-        world: serializeWorld(other),
+        world: clientWorld(other),
       })),
-    travel: { locationKey: destination.locationKey, world: serializeWorld(destination) },
+    travel: { locationKey: destination.locationKey, world: clientWorld(destination) },
     aggregates: snapshot().aggregates,
   };
 }
@@ -450,12 +446,12 @@ function battleFake(
     storedWorlds.set(destination.mapId, destination);
     for (const other of respawn.touched) storedWorlds.set(other.mapId, other);
     nextWorld = destination;
-    travel = { locationKey: destination.locationKey, world: serializeWorld(destination) };
+    travel = { locationKey: destination.locationKey, world: clientWorld(destination) };
     touched = [departed, ...respawn.touched]
       .filter((other) => !removed.includes(other.mapId))
       .map((other) => ({
         locationKey: other.locationKey,
-        world: serializeWorld(other),
+        world: clientWorld(other),
       }));
   } else {
     storedWorlds.set(outcome.world.mapId, outcome.world);
@@ -469,7 +465,7 @@ function battleFake(
   return {
     ...base,
     events: outcome.events,
-    tileDiffs: outcome.tileDiffs,
+    tileDiffs: clientDiffs(outcome.world, outcome.tileDiffs),
     steps: outcome.steps,
     serverNowMs: outcome.serverNowMs,
     engagement: outcome.world.engagement,

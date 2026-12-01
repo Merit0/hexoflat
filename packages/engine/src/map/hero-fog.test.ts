@@ -1,4 +1,4 @@
-import { fogInventory } from './hero-fog-test-setup';
+import { fogInventory, NO_GEAR } from './hero-fog-test-setup';
 import { describe, expect, it } from 'vitest';
 import { EQUIPMENT_ATTRIBUTES } from '../content/equipment-attributes.content';
 import { EQUIPMENT_TYPES } from '../content/item-types.content';
@@ -10,8 +10,7 @@ import {
 } from '../tokens/equipment/generator/generator-test-setup';
 import { HexMapBuilder } from './builders/hex-map-builder';
 import { hexDistance } from '../utils/hex-utils';
-import { revealAroundHero } from './fog-service';
-import { heroFogRadius } from './hero-fog';
+import { heroFogRadius, revealHeroSight } from './hero-fog';
 
 describe('A01 hero sight', () => {
   it.each([
@@ -23,8 +22,8 @@ describe('A01 hero sight', () => {
       const map = new HexMapBuilder().name('sight').width(11).height(11).build();
       for (const tile of map.tiles) tile.isRevealed = false;
       const at = { columnIndex: 5, rowIndex };
-      const radius = bonus ? heroFogRadius(fogInventory(bonus)) : heroFogRadius();
-      expect(revealAroundHero(map, at, radius)).toHaveLength(count);
+      const sight = bonus ? fogInventory(bonus) : NO_GEAR;
+      expect(revealHeroSight(map, at, sight)).toHaveLength(count);
       for (const tile of map.tiles)
         expect(tile.isRevealed).toBe(hexDistance(at, tile.coordinates) <= 1 + bonus);
     }
@@ -45,7 +44,8 @@ describe('A01 hero sight', () => {
     const explored = map.tiles.find((tile) => tile.coordinates.columnIndex === 8)!;
     explored.isRevealed = true;
     const at = { columnIndex: 0, rowIndex: 4 };
-    const revealed = revealAroundHero(map, at, 3);
+    expect(heroFogRadius(fogInventory(2))).toBe(3);
+    const revealed = revealHeroSight(map, at, fogInventory(2));
     expect(revealed.every((coordinate) => coordinate.columnIndex !== 1)).toBe(true);
     expect(revealed.some((coordinate) => coordinate.columnIndex === 2)).toBe(true);
     expect(

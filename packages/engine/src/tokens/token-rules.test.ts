@@ -23,6 +23,7 @@ import { gameTokenFactory } from './game-tokens';
 import { sampleToken } from './token-test-setup';
 import { toolActionOf } from './tool-action';
 import type { ItemToken } from './token-schema';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 const { SWORD, SHIELD, AXE, PICKAXE, HAND, COINS } = HEXOBJECT_KEYS;
 const CTX = { devGrantAllowed: true, inventory: { stashOpen: true, battleOpen: false } };
@@ -78,7 +79,7 @@ describe('LG5b step 5: moving an item keeps its token', () => {
   });
 
   it('TAKE keeps the token of the map object, and gives a tokenless one a token of the map', () => {
-    const world = createServerWorld('camping', 'map-take', 'take-seed', HERO);
+    const world = createServerWorld('camping', 'map-take', 'take-seed', HERO, NO_GEAR);
     const token = swordToken();
     const withToken = freeNeighbour(world, world.heroCoordinates!);
     const plain = freeNeighbour(world, world.heroCoordinates!, 1);

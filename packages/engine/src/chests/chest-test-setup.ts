@@ -17,6 +17,7 @@ import {
   type WorldOutcome,
   type WorldRun,
 } from '../world';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 export const HERO = 'hero-1';
 
@@ -74,7 +75,7 @@ export interface ChestScene {
 }
 
 export function chestScene(seed = 'chest-seed'): ChestScene {
-  const world = createServerWorld('cave', 'map-chest', seed, HERO);
+  const world = createServerWorld('cave', 'map-chest', seed, HERO, NO_GEAR);
   const entry = { ...world.heroCoordinates! };
   const chest = freeNeighbour(world, entry);
   putObject(world, chest, HEXOBJECT_KEYS.CHEST);

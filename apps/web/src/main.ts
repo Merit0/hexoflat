@@ -9,7 +9,6 @@ import { setSpriteFallbackLog } from '@hexoflat/engine/tokens/sprite-fallback-lo
 import { queryClient } from './api/query-client';
 import { useUserStore } from './stores/user-store';
 import { i18n } from './i18n';
-import { persistHeroStore } from './stores/hero-store-blob';
 
 if (import.meta.env.DEV) {
   validateContent();
@@ -25,7 +24,6 @@ const pinia = createPinia();
  * store: it carries the JWT accessToken, which only ever lives in memory (api/auth-token.ts); a
  * page refresh survives via a silent `GET /auth/session` call against an httpOnly cookie.
  */
-pinia.use(persistHeroStore);
 
 const app = createApp(App);
 

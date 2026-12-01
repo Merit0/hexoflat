@@ -12,6 +12,7 @@ import { stepWorld } from '../world/world-commands';
 import { beginBattle, heroBattleCreature, planSquadBattle } from './squad-battle';
 import { findSquad, placedSquads } from './squad-state';
 import { HERO, eventTypes, idAt, lifecycle, moveHero, squadWorld } from './squad-test-setup';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 const START = { columnIndex: 1, rowIndex: 4 };
 const OVERLAP = { columnIndex: 2, rowIndex: 4 };
@@ -41,7 +42,7 @@ function delve() {
 }
 
 function worldRun(will: number) {
-  const world = createServerWorld('cave', 'cave', 'watchers', HERO);
+  const world = createServerWorld('cave', 'cave', 'watchers', HERO, NO_GEAR);
   world.map = delve().map;
   world.heroCoordinates = { ...START };
   const run = runOf(world);

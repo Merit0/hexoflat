@@ -3,15 +3,12 @@ import { EDimension } from '../../dimensions/dimensions';
 import { SILESIA_BOARD } from '../boards/static/silesia';
 import type { StaticBoardDrawing } from '../boards/schemas';
 import { validateContent } from '../validate-content';
+import { DELVE_PROFILES, DelveProfileSchema, delveProfileOf, MAX_DELVE_WILL } from '.';
 import {
   DELVE_LOCATION,
-  DELVE_PROFILES,
-  DelveProfileSchema,
-  delveProfileOf,
   isSurfaceLocation,
-  MAX_DELVE_WILL,
   SURFACE_LOCATION_KEYS,
-} from '.';
+} from '../../registry/location-key';
 import {
   delveContentFailures,
   delveEntranceProblems,
@@ -67,14 +64,13 @@ describe('delve profiles (REQ-DELVE-001)', () => {
 
   it.each([
     ['a tier outside 1..4', { tier: 5 }],
-    ['an unknown kind', { kind: 'grove' }],
     ['caveLevels upside down', { caveLevels: [2, 1] }],
     ['a fractional cave count', { caveLevels: [0, 1.5] }],
     ['no squads', { squads: [] }],
     ['unknown entry puzzle', { entryPuzzle: { kind: 'unknown' } }],
     ['a chance above one', { chestChance: '3/2' }],
     ['a chance over zero', { guardedChestChance: '1/0' }],
-    ['a numeric chance', { transitionQuestChance: 0.5 }],
+    ['a numeric chance', { chestChance: 0.5 }],
     ['no cooldown', { cooldownDays: 0 }],
     ['capacity 0', { recommendedCapacity: 0 }],
     ['capacity above the cap', { recommendedCapacity: MAX_DELVE_WILL + 1 }],

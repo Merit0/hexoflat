@@ -145,7 +145,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
       answer: solve(challenge),
     });
     expect(moved.result).toBe('applied');
-    expect(types(moved)).toEqual(['HERO_MOVED']);
+    expect(types(moved)).toEqual(['HERO_MOVED', 'FOG_REVEALED']);
     expect(moved.hero?.coordinates).toEqual(target);
     const { state } = await progressOf(player);
     expect(state).toMatchObject({

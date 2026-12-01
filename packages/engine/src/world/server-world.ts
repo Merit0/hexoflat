@@ -1,17 +1,16 @@
 import { entryPuzzleStateSchema, type EntryPuzzleState } from '../delves/secret-path';
 import { z } from 'zod';
 import { restoreQuestEntrances, type QuestEntranceAssociations } from '../quests/quest-map-state';
-import { DELVE_LOCATION } from '../content/delves';
 import { CONTENT_VERSION, isReadableContentVersion } from '../content/content-version';
-import { BASE_FOG_RADIUS, initFog, revealAroundHero, revealEntryTile } from '../map/fog-service';
-import { installCampBook } from '../knowledge/camp-book';
+import { initFog, revealEntryTile } from '../map/fog-service';
+import { revealHeroSight, type HeroSight } from '../map/hero-fog';
 import { createChestContainers } from '../chests/create-chest-containers';
-import { installCampFacilities } from './camp-facilities';
-import { installDelveEntrances } from './delve-entrances';
+import { STATIC_WORLD_FORMAT } from '../boards/static-board-state';
+import { nextPlaySerial } from '../boards/token-ids';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
 import { findTilesMissingSpawners } from '../map/resource-hydration';
-import { LOCATION_KEYS, type LocationKey } from '../registry/location-key';
+import { LOCATION_KEYS, isDelveLocation, type LocationKey } from '../registry/location-key';
 import { MapRegistry, type CreatedBoard } from '../registry/world-map-registry';
 import type { BoardRecipeInput } from '../content/boards/recipe-schema';
 import { locationDropContext } from '../registry/location-drop-context';
@@ -110,6 +109,7 @@ const staleWorldHeaderSchema = z.object({
 });
 
 export function staleWorldOf(raw: unknown): StaleWorldError | null {
+  if ((raw as { format?: unknown } | null)?.format === STATIC_WORLD_FORMAT) return null;
   const header = staleWorldHeaderSchema.safeParse(raw);
   if (!header.success || isReadableContentVersion(header.data.contentVersion)) return null;
   return new StaleWorldError(
@@ -152,7 +152,7 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
   const stale = staleWorldOf(raw);
   if (stale) throw stale;
   const parsed = serializedWorldSchema.parse(upcastWorldContent(raw));
-  const isDelve = parsed.locationKey === DELVE_LOCATION;
+  const isDelve = isDelveLocation(parsed.locationKey);
   const mapData = isDelve
     ? {
         ...parsed.map,
@@ -163,9 +163,21 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
         ),
       }
     : parsed.map;
-  const map = HexMapModel.fromJSON(mapData, now, { keepUseActions: true });
-  if (parsed.locationKey === 'camping') installCampFacilities(map, parsed.heroCoordinates);
-  installDelveEntrances(map, parsed.locationKey, parsed.heroCoordinates);
+  const boardId = MapRegistry.get(parsed.locationKey).staticDrawing?.id;
+  const map = HexMapModel.fromJSON(mapData, now, {
+    keepUseActions: true,
+    ...(boardId
+      ? {
+          tokenIds: {
+            boardId,
+            next: nextPlaySerial(
+              boardId,
+              mapData.tiles.flatMap((tile) => (tile.hexobject ? [tile.hexobject.id] : [])),
+            ),
+          },
+        }
+      : {}),
+  });
   const dropContext =
     parsed.dropContext ??
     locationDropContext(parsed.locationKey, parsed.descriptor as BoardDescriptor | null);
@@ -196,11 +208,12 @@ export function createServerWorld(
   mapId: string,
   expeditionSeed: string,
   heroId: string,
+  sight: HeroSight,
 ): ServerWorld {
   const worldSeed = `${expeditionSeed}:${mapId}`;
   const created = MapRegistry.get(locationKey).create({ seed: worldSeed });
   return buildServerWorld(
-    { locationKey, mapId, worldSeed, recipe: MapRegistry.get(locationKey).recipe, heroId },
+    { locationKey, mapId, worldSeed, recipe: MapRegistry.get(locationKey).recipe, heroId, sight },
     created,
   );
 }
@@ -212,16 +225,19 @@ export function buildServerWorld(
     worldSeed: string;
     recipe: BoardRecipeInput;
     heroId: string;
+    sight: HeroSight;
   },
   created: CreatedBoard,
 ): ServerWorld {
-  const { locationKey, mapId, worldSeed, recipe, heroId } = input;
+  const { locationKey, mapId, worldSeed, recipe, heroId, sight } = input;
   const { map, generation } = created;
   const boardGeneration = generation && {
     ...generation,
     hash: sha256Hex(JSON.stringify(map.toJSON())),
   };
   initFog(map);
+  if (created.descriptor.kind === 'STATIC')
+    map.tokenIds = { boardId: created.descriptor.id, next: 1 };
 
   const { ctx } = createRecordingPorts();
   for (const { tile, hexobject } of findTilesMissingSpawners(map)) {
@@ -234,7 +250,6 @@ export function buildServerWorld(
       ctx,
     );
   }
-  if (locationKey === 'camping') installCampBook(map, null);
   createChestContainers(map, {
     seed: worldSeed,
     sourceId: mapId,
@@ -244,7 +259,7 @@ export function buildServerWorld(
   const entry = findEntryHex(map, locationKey, deriveStream(worldSeed, 'world')) ?? {
     ...MAP_ORIGIN,
   };
-  revealAroundHero(map, entry, BASE_FOG_RADIUS);
+  revealHeroSight(map, entry, sight);
   revealEntryTile(map);
 
   return {

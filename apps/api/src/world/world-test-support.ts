@@ -1,10 +1,14 @@
 export { EHexActionType as EHexActionTypeForTests } from '@hexoflat/engine/enums/hex-action-type';
-export { deserializeWorld, serializeWorld } from '@hexoflat/engine';
-import type { ServerWorld } from '@hexoflat/engine';
+export { serializeWorld, serializeWorldDocument } from '@hexoflat/engine';
+import { deserializeWorldDocument, type ServerWorld } from '@hexoflat/engine';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { MAP_BOUND_WORLD_COMMANDS } from '@hexoflat/engine/aggregates/world-player-commands';
 import { applyEffectsCommand } from '@hexoflat/engine/effects/apply-effects';
+
+export function deserializeWorld(raw: unknown, now: number): ServerWorld {
+  return deserializeWorldDocument(raw, { now, sight: { equip: {} } });
+}
 
 const MAP_BOUND: ReadonlySet<string> = new Set(MAP_BOUND_WORLD_COMMANDS);
 

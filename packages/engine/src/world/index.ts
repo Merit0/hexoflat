@@ -1,4 +1,5 @@
 export * from './server-world';
+export * from './static-board-document';
 export * from './server-ports';
 export * from './tile-diff';
 export * from './world-commands';

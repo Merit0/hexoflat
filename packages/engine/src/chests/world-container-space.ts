@@ -1,4 +1,4 @@
-import { heroFogRadius } from '../map/hero-fog';
+import { revealHeroSight } from '../map/hero-fog';
 import {
   emptiedContainer,
   openInSpace,
@@ -12,7 +12,6 @@ import { EHexActionType } from '../enums/hex-action-type';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { applySpreadPlan } from '../loot';
 import { withToken } from '../tokens/token-entry';
-import { revealAroundHero } from '../map/fog-service';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { axialToOffset, coordinateKey, offsetToAxial } from '../utils/hex-utils';
@@ -72,12 +71,15 @@ export function worldChestSpace(
       const chest = axialToOffset(container.at);
       const from = offsetToAxial(hero.coordinates);
       const tile = tileAt(world, chest)!;
-      tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.CHEST_OPEN, chest, {
-        container: emptiedContainer(outcome.container),
-      });
+      tile.hexobject = HexObjectFactory.create(
+        HEXOBJECT_KEYS.CHEST_OPEN,
+        chest,
+        { container: emptiedContainer(outcome.container) },
+        world.map.tokenIds ? tile.hexobject?.id : undefined,
+      );
       if (!outcome.nothing) {
         hero.coordinates = { ...chest };
-        revealAroundHero(world.map, chest, heroFogRadius(world.inventory));
+        revealHeroSight(world.map, chest, world.inventory ?? { equip: {} });
       }
       const byKey = new Map(world.map.tiles.map((t) => [coordinateKey(t.coordinates), t]));
       const applied = applySpreadPlan(outcome.plan, bag, (placement) => {
@@ -87,6 +89,7 @@ export function worldChestSpace(
             placement.itemKey,
             axialToOffset(placement.hex),
             withToken({ quantity: placement.amount }, placement.token),
+            world.map.mintTokenId(),
           );
         }
         return { hex: placement.hex, itemKey: placement.itemKey, amount: placement.amount };

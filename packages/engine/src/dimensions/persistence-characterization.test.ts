@@ -9,6 +9,7 @@ import { projectWorldForClient } from '../world/client-projection';
 import { startQuest } from '../quests/seeker-test-setup';
 import { parseQuestRun } from '../quests/quest-state';
 import { projectQuestForClient } from '../quests/projection';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 describe('D5 stored dimension characterization', () => {
   it('normalizes stock, buyback and listings without rerolling or changing prices', () => {
@@ -47,7 +48,7 @@ describe('D5 stored dimension characterization', () => {
   });
 
   it('keeps an unrolled legacy chest unrolled during hydration and hides it from the client', () => {
-    const world = createServerWorld('cave', 'legacy-cave', 'legacy-seed', 'hero');
+    const world = createServerWorld('cave', 'legacy-cave', 'legacy-seed', 'hero', NO_GEAR);
     const saved = serializeWorld(world);
     delete saved.dropContext;
     const chest = saved.map.tiles.find((tile) => tile.hexobject?.container)!;
@@ -59,7 +60,7 @@ describe('D5 stored dimension characterization', () => {
       roundTrip.map.tiles.find((tile) => tile.hexobject?.container)?.hexobject?.container?.contents,
     ).toBeNull();
     expect(roundTrip.dropContext).toEqual({ tokenType: 'gloom', mapTier: 1 });
-    const publicWorld = projectWorldForClient(roundTrip);
+    const publicWorld = projectWorldForClient(roundTrip, 'PLAYER');
     expect(publicWorld.map.tiles.every((tile) => !tile.hexobject?.container)).toBe(true);
     expect(publicWorld.worldSeed).not.toBe(world.worldSeed);
   });

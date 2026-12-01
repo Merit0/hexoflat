@@ -4,7 +4,6 @@ import type { DelveProfile } from './delve-profile-schema';
 const SILESIA_CAVE = {
   version: 3,
   dimension: EDimension.UNDERWORLD,
-  kind: 'dungeon',
   entryRecipe: 'delve-entry',
   caveRecipe: 'delve-cave',
   bossRecipe: 'cave-boss',
@@ -14,7 +13,6 @@ const SILESIA_CAVE = {
     { squad: 'lone-skeleton', spot: 'dead-end', minSteps: 3 },
   ],
   boss: { squad: 'bone-court' },
-  transitionQuestChance: '1/12',
   chestChance: '1/2',
   guardedChestChance: '1/3',
   cooldownDays: 1,

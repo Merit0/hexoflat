@@ -19,6 +19,7 @@ import {
   type ServerWorld,
   type WorldRun,
 } from './index';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 const HERO = 'hero-1';
 const SEED = 'expedition-seed';
@@ -47,18 +48,18 @@ function neighbours(world: ServerWorld) {
 
 describe('a world the server builds', () => {
   it('is the same world for the same expedition seed and map, and another for another seed', () => {
-    const a = createServerWorld('cave', 'map-1', SEED, HERO);
-    const b = createServerWorld('cave', 'map-1', SEED, HERO);
-    const c = createServerWorld('cave', 'map-1', 'another-seed', HERO);
+    const a = createServerWorld('cave', 'map-1', SEED, HERO, NO_GEAR);
+    const b = createServerWorld('cave', 'map-1', SEED, HERO, NO_GEAR);
+    const c = createServerWorld('cave', 'map-1', 'another-seed', HERO, NO_GEAR);
     expect(withoutImages(a)).toBe(withoutImages(b));
     expect(withoutImages(a)).not.toBe(withoutImages(c));
   });
 
   it('puts the hero at the entry with fog around him, and installs the camp Book', () => {
-    const camp = createServerWorld('camping', 'map-camp', SEED, HERO);
+    const camp = createServerWorld('camping', 'map-camp', SEED, HERO, NO_GEAR);
     expect(camp.heroCoordinates).not.toBeNull();
     expect(camp.map.tiles.some((tile) => tile.isRevealed)).toBe(true);
-    const silesia = createServerWorld('silesia', 'map-fog', SEED, HERO);
+    const silesia = createServerWorld('silesia', 'map-fog', SEED, HERO, NO_GEAR);
     const revealed = silesia.map.tiles.filter((tile) => tile.isRevealed).length;
     expect(revealed).toBeGreaterThan(0);
     expect(revealed).toBeLessThan(silesia.map.tiles.length);
@@ -68,7 +69,7 @@ describe('a world the server builds', () => {
   });
 
   it('survives being saved and loaded', () => {
-    const world = createServerWorld('silesia', 'map-s', SEED, HERO);
+    const world = createServerWorld('silesia', 'map-s', SEED, HERO, NO_GEAR);
     const back = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0);
     expect(back.heroCoordinates).toEqual(world.heroCoordinates);
     expect(back.map.tiles).toHaveLength(world.map.tiles.length);
@@ -76,7 +77,7 @@ describe('a world the server builds', () => {
   });
 
   it('refuses a document of another content version', () => {
-    const world = createServerWorld('silesia', 'map-s', SEED, HERO);
+    const world = createServerWorld('silesia', 'map-s', SEED, HERO, NO_GEAR);
     expect(() => deserializeWorld({ ...serializeWorld(world), contentVersion: 999 }, 0)).toThrow();
   });
 });
@@ -92,7 +93,7 @@ describe('a step on the server map', () => {
     });
 
   it('moves the hero, reveals what he now sees, reports only the tiles that changed and counts the step', () => {
-    const world = createServerWorld('silesia', 'map-1', SEED, HERO);
+    const world = createServerWorld('silesia', 'map-1', SEED, HERO, NO_GEAR);
     const target = free(world);
     expect(target).toBeDefined();
     const outcome = stepWorld(run(world), target!);
@@ -106,7 +107,7 @@ describe('a step on the server map', () => {
   });
 
   it('does not charge in the camp', () => {
-    const world = createServerWorld('camping', 'map-c', SEED, HERO);
+    const world = createServerWorld('camping', 'map-c', SEED, HERO, NO_GEAR);
     const target = free(world)!;
     const outcome = stepWorld(run(world), target);
     if (!outcome.ok) throw new Error(outcome.code);
@@ -117,7 +118,7 @@ describe('a step on the server map', () => {
     ['a hex that is not a neighbour', { columnIndex: 3, rowIndex: 9 }, 'INVALID_STEP'],
     ['the hex he stands on', null, 'INVALID_STEP'],
   ])('refuses %s and changes nothing', (_name, target, code) => {
-    const world = createServerWorld('silesia', 'map-1', SEED, HERO);
+    const world = createServerWorld('silesia', 'map-1', SEED, HERO, NO_GEAR);
     const before = withoutImages(world);
     const outcome = stepWorld(run(world), target ?? world.heroCoordinates!);
     expect(outcome).toMatchObject({ ok: false, code });
@@ -125,7 +126,7 @@ describe('a step on the server map', () => {
   });
 
   it('refuses a hex that is solid or still hidden', () => {
-    const world = createServerWorld('silesia', 'map-1', SEED, HERO);
+    const world = createServerWorld('silesia', 'map-1', SEED, HERO, NO_GEAR);
     const blocked = neighbours(world).find((hex) => {
       const tile = world.map.tiles.find(
         (t) =>
@@ -143,7 +144,7 @@ describe('a step on the server map', () => {
   });
 
   it('refuses with too little Will and leaves the hero where he was', () => {
-    const world = createServerWorld('silesia', 'map-1', SEED, HERO);
+    const world = createServerWorld('silesia', 'map-1', SEED, HERO, NO_GEAR);
     const poor = run(world);
     poor.progress.knowledge.current = 0;
     const outcome = stepWorld(poor, free(world)!);
@@ -154,7 +155,7 @@ describe('a step on the server map', () => {
 
 describe('an action on the server map', () => {
   function worldWithBottle() {
-    const world = createServerWorld('camping', 'map-c', SEED, HERO);
+    const world = createServerWorld('camping', 'map-c', SEED, HERO, NO_GEAR);
     const spot = neighbours(world).find((hex) => {
       const tile = world.map.tiles.find(
         (t) =>
@@ -231,7 +232,7 @@ describe('an action on the server map', () => {
 
 describe('applying tile diffs to a client copy', () => {
   it('makes a copy of the map equal to the server map after a step', () => {
-    const world = createServerWorld('silesia', 'map-diff', SEED, HERO);
+    const world = createServerWorld('silesia', 'map-diff', SEED, HERO, NO_GEAR);
     const copy = deserializeWorld(serializeWorld(world), 0);
     const target = neighbours(world).find((hex) => {
       const tile = world.map.tiles.find(
@@ -251,7 +252,7 @@ describe('applying tile diffs to a client copy', () => {
 
 describe('a rest at a fire across commands', () => {
   it('keeps the pending USE action when the world is saved and loaded', () => {
-    const world = createServerWorld('camping', 'map-rest', SEED, HERO);
+    const world = createServerWorld('camping', 'map-rest', SEED, HERO, NO_GEAR);
     const tile = world.map.tiles.find((t) => t.isRevealed && !t.hexobject)!;
     tile.pendingAction = {
       type: EHexActionType.USE,

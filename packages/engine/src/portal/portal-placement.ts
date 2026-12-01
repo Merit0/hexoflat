@@ -41,7 +41,12 @@ export function findPortalSpot(
 export function placeReturnPortal(map: HexMapModel, spot: IHexCoordinates): boolean {
   const tile = tileAt(map, spot);
   if (!tile) return false;
-  tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.RETURN_PORTAL, spot);
+  tile.hexobject = HexObjectFactory.create(
+    HEXOBJECT_KEYS.RETURN_PORTAL,
+    spot,
+    undefined,
+    map.mintTokenId(),
+  );
   return true;
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fogInventory } from '../map/hero-fog-test-setup';
+import { fogInventory, NO_GEAR } from '../map/hero-fog-test-setup';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { chestScene, freeNeighbour, openAction, runOf } from '../chests/chest-test-setup';
@@ -31,12 +31,13 @@ function expectSight(world: ServerWorld, radius: number) {
 }
 
 function travelRun(world: ServerWorld): TravelRun {
-  const camp = hidden(createServerWorld('camping', 'camp', 'seed', HERO));
+  const camp = hidden(createServerWorld('camping', 'camp', 'seed', HERO, NO_GEAR));
   return {
     ...runOf(world, { inventory: fogInventory(2) }),
     loadStored: (key) => (key === 'camping' ? camp : null),
     loadById: () => null,
-    create: (key: LocationKey) => hidden(createServerWorld(key, `fresh-${key}`, 'seed', HERO)),
+    create: (key: LocationKey) =>
+      hidden(createServerWorld(key, `fresh-${key}`, 'seed', HERO, NO_GEAR)),
   };
 }
 
@@ -44,7 +45,7 @@ describe('A01 server fog readers', () => {
   it.each([0, 1, 2])(
     'a step uses equipped sight +%s, returns new fog in tileDiffs and saves it',
     (bonus) => {
-      const world = createServerWorld('silesia', 'sight', 'seed', HERO);
+      const world = createServerWorld('silesia', 'sight', 'seed', HERO, NO_GEAR);
       world.map = new HexMapBuilder().name('sight').width(11).height(11).build();
       world.heroCoordinates = { columnIndex: 5, rowIndex: 5 };
       hidden(world);
@@ -70,7 +71,7 @@ describe('A01 server fog readers', () => {
   );
 
   it('a board crossing reveals the arrival with the equipped bonus', () => {
-    const world = createServerWorld('silesia', 'fog-map', 'seed', HERO);
+    const world = createServerWorld('silesia', 'fog-map', 'seed', HERO, NO_GEAR);
     world.heroCoordinates = { ...world.map.tiles.find((tile) => tile.exit)!.coordinates };
     const outcome = travelWorld(travelRun(world), { kind: 'exit' });
     if (!outcome.ok) throw new Error(outcome.code);
@@ -78,14 +79,14 @@ describe('A01 server fog readers', () => {
   });
 
   it('respawning reveals the camp around the hero with his equipment', () => {
-    const world = createServerWorld('silesia', 'fog-map', 'seed', HERO);
+    const world = createServerWorld('silesia', 'fog-map', 'seed', HERO, NO_GEAR);
     const outcome = respawnWorld(travelRun(world));
     if (!outcome.ok) throw new Error(outcome.code);
     expectSight(outcome.destination, 3);
   });
 
   it('entering a portal reveals the destination with the equipped bonus', () => {
-    const world = createServerWorld('silesia', 'fog-map', 'seed', HERO);
+    const world = createServerWorld('silesia', 'fog-map', 'seed', HERO, NO_GEAR);
     const run = travelRun(world);
     run.progress.knowledge.skills = { a_crest: 1, a_teleport: 6 };
     const draft = { current: run.inventory, events: [] };

@@ -54,23 +54,10 @@ export class DelveFeature extends BaseFeature {
     );
   }
 
-  async cancelEntry(entrance: DelveEntranceToken, question: RegExp): Promise<void> {
-    await this.step(`Cancel the entry through "${entrance}"`, async () => {
-      await this.tryToEnter(entrance);
-      await this.map.delveEntry.verifyQuestion(question);
-      const will = await this.readWill();
-      await this.map.delveEntry.cancel();
-      await this.map.hexBoard.verifyLocation('silesia');
-      expect(await this.readWill()).toBe(will);
-      await this.verifyEntranceState(entrance, 'FREE');
-    });
-  }
-
   async enter(entrance: DelveEntranceToken): Promise<DelveVisit> {
     return this.step(`Enter the delve through "${entrance}"`, async () => {
       await this.refillWill();
       await this.tryToEnter(entrance);
-      await this.map.delveEntry.confirm();
       await this.map.verifyUrlMatches(/\/world\/cave$/);
       await this.map.activeBoard.waitForReady();
       await this.map.hexBoard.verifyLocation('cave');
@@ -298,7 +285,18 @@ export class DelveFeature extends BaseFeature {
   }
 
   private async approachPastWatchers(target: TestHexCoordinates): Promise<void> {
-    await this.map.hexBoard.walkAdjacentTo(target, true, () => this.finishWatcherBattle());
+    await this.map.hexBoard.walkAdjacentTo(target, true, {
+      afterStep: () => this.finishWatcherBattle(),
+      attack: (squad) => this.attackSquad(squad),
+    });
+  }
+
+  private async attackSquad(squad: TestHexCoordinates): Promise<void> {
+    await this.refillWill();
+    await this.useGate(squad);
+    await this.map.battleTab.verifyBoardOpen();
+    await this.finishWatcherBattle();
+    await this.map.hexBoard.verifyTileIsEmpty(squad);
   }
 
   private async finishWatcherBattle(): Promise<void> {

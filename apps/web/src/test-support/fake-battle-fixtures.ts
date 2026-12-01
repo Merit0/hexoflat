@@ -33,7 +33,7 @@ export function fakeWorldSnapshot() {
   const current = fakeCurrentWorld();
   const held = current?.battle ?? null;
   return {
-    ...(current ? projectWorldForClient(serializeWorld(current)) : {}),
+    ...(current ? projectWorldForClient(serializeWorld(current), 'PLAYER') : {}),
     battleView: held ? projectBattleForViewer(held, 'heroes') : null,
     serverNowMs: Date.now(),
   };

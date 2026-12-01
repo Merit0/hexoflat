@@ -1,35 +1,14 @@
 import { z } from 'zod';
-import {
-  DEFAULT_HERO_ORIGIN,
-  heroOriginRefusal,
-  heroOriginSchema,
-} from '@hexoflat/engine/dimensions/hero-origin';
-
-const fields = {
-  currentHealth: z.number(),
-  maxHealth: z.number(),
-  attack: z.number(),
-  defense: z.number(),
-  kills: z.number(),
-  currentEnergy: z.number(),
-  maxEnergy: z.number(),
-  imgPath: z.string(),
-  heroLocation: z.object({ columnIndex: z.number(), rowIndex: z.number() }),
-  heroSteps: z.number(),
-};
+import { DEFAULT_HERO_ORIGIN, heroOriginSchema } from '@hexoflat/engine/dimensions/hero-origin';
 
 export const HeroDataSchema = z.strictObject({
-  ...fields,
   origin: heroOriginSchema.default(DEFAULT_HERO_ORIGIN),
 });
 export type HeroData = z.infer<typeof HeroDataSchema>;
 
 const StoredHeroDataSchema = HeroDataSchema.strip();
-const HeroDataPatchSchema = z.strictObject({ ...fields, origin: heroOriginSchema }).partial();
-export type HeroDataPatch = Partial<Omit<HeroData, 'origin'>>;
 
-export type HeroDataErrorCode =
-  'HERO_ORIGIN_IMMUTABLE' | 'HERO_DATA_UNKNOWN_FIELD' | 'HERO_DATA_INVALID';
+export type HeroDataErrorCode = 'HERO_DATA_UNKNOWN_FIELD' | 'HERO_DATA_INVALID';
 
 export class HeroDataError extends Error {
   constructor(
@@ -62,12 +41,4 @@ export function checkedHeroData(data: unknown): HeroData {
   const parsed = HeroDataSchema.safeParse(data);
   if (!parsed.success) throw invalid(parsed.error);
   return parsed.data;
-}
-
-export function mergeHeroData(stored: HeroData, patch: unknown): HeroData {
-  const parsed = HeroDataPatchSchema.safeParse(patch);
-  if (!parsed.success) throw invalid(parsed.error);
-  const refusal = heroOriginRefusal(stored.origin, parsed.data.origin);
-  if (refusal) throw new HeroDataError(refusal, `${stored.origin} -> ${parsed.data.origin}`);
-  return checkedHeroData({ ...stored, ...parsed.data, origin: stored.origin });
 }

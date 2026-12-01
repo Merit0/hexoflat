@@ -38,16 +38,8 @@ import { getStream } from '@/services/rng/world-rng';
 import { worldLoop } from '@/services/world/world-loop';
 import { heldLocationKey } from '@/services/world/presence-location';
 
-import {
-  initFog as initMapFog,
-  revealAroundHero as revealFogAroundHero,
-  revealEntryTile as revealMapEntryTile,
-  revealTileNextToHero,
-} from '@hexoflat/engine/map/fog-service';
-import { hydrateSpawners } from '@/services/world/hydrate-spawners';
-import { findEntryHex } from '@/services/world/hero-placement';
 import { useBattleStore } from '@/stores/battle-store';
-import { initialLocationKey, MAP_ORIGIN, servedEngagement } from '@/stores/world-map-store-helpers';
+import { initialLocationKey, servedEngagement } from '@/stores/world-map-store-helpers';
 
 import {
   applyWorldResultAction,
@@ -208,13 +200,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
       this.loadLocationMap(locationKey);
     },
 
-    revealEntryTile() {
-      if (!this.map) return;
-
-      const revealed = revealMapEntryTile(this.map as HexMapModel);
-      if (revealed) this.markTileDirty(revealed);
-    },
-
     loadLocationMap(locationKey: LocationKey) {
       if (!readCachedWorld(locationKey) && wasEvicted(locationKey)) {
         void this.reloadLocationMap(locationKey);
@@ -306,51 +291,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
 
     stopWorldLoop() {
       worldLoop.stop();
-    },
-
-    placeHeroAtEntry(locationKey: LocationKey) {
-      if (!this.map) return;
-
-      useHeroStore().heroCoordinates =
-        findEntryHex(this.map as HexMapModel, locationKey, getStream('world')) ?? MAP_ORIGIN;
-    },
-
-    initFog() {
-      if (!this.map) return;
-
-      initMapFog(this.map as HexMapModel);
-      this.markAllTilesDirty();
-    },
-
-    revealAroundHero() {
-      const heroCoordinates = useHeroStore().heroCoordinates;
-      if (!this.map || !heroCoordinates) return;
-
-      this.markTilesDirty(revealFogAroundHero(this.map as HexMapModel, heroCoordinates));
-    },
-
-    revealTile(tileCoordinates: IHexCoordinates) {
-      const heroCoordinates = useHeroStore().heroCoordinates;
-      if (!this.map || !heroCoordinates) return;
-
-      const revealed = revealTileNextToHero(
-        this.map as HexMapModel,
-        heroCoordinates,
-        tileCoordinates,
-      );
-      if (!revealed) return;
-
-      this.markTileDirty(revealed);
-    },
-
-    hydrateResourcesFromConfig() {
-      if (!this.map) return;
-      hydrateSpawners(
-        this.map as HexMapModel,
-        useHeroStore().hero.id,
-        this.buildEngineContext(),
-        (coordinates) => this.markTileDirty(coordinates),
-      );
     },
 
     clearAllWorlds() {

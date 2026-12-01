@@ -16,6 +16,7 @@ import { createServerWorld, worldTokenSecret } from '../world/server-world';
 import { sourceIdContainsSeed } from './factory/token-factory';
 import { isTokenType } from './game-tokens';
 import type { ItemToken } from './token-schema';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 const HERO = 'hero-1';
 const EXPEDITION_SEED = '7c1f0a9e5b3d48e2a6c4f1b9d0e8a7c3';
@@ -61,7 +62,7 @@ const itemsOf = (graves: LootLists[]) =>
   graves.map((lists) => lists.map((list) => list.map(({ itemKey, amount }) => [itemKey, amount])));
 
 function worldOf(mapId: string) {
-  return createServerWorld('cave', mapId, EXPEDITION_SEED, HERO);
+  return createServerWorld('cave', mapId, EXPEDITION_SEED, HERO, NO_GEAR);
 }
 
 describe('LG5f a token id never carries a seed', () => {

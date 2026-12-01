@@ -25,6 +25,7 @@ import { useHeroInventoryStore } from './hero-inventory-store';
 import { useHeroStore } from './hero-store';
 import { useHeroToolStore } from './hero-tool-store';
 import { useWorldMapStore } from './world-map-store';
+import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 
 const fakeRouter = vi.hoisted(() => ({
   current: null as { value: { name: string; params: { locationKey?: string } } } | null,
@@ -181,7 +182,7 @@ function serverScrolls(): number {
 }
 
 function showAnotherSilesiaMap(world: ReturnType<typeof useWorldMapStore>) {
-  const other = createServerWorld('silesia', 'silesia-other', 'other-seed', HERO);
+  const other = createServerWorld('silesia', 'silesia-other', 'other-seed', HERO, NO_GEAR);
   world.swapMap({ kind: 'served', locationKey: 'silesia', served: other });
   return other;
 }

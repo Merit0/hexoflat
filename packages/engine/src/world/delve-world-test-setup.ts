@@ -12,6 +12,7 @@ import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { createServerWorld, type ServerWorld } from './server-world';
 import { travelWorld, type TravelRun } from './travel';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 export const HERO = 'hero-1';
 export const SEED = 'seed';
@@ -25,8 +26,10 @@ export function game() {
     index[world.locationKey] = world.mapId;
   };
   for (const key of ['camping', 'silesia'] as const)
-    save(createServerWorld(key, `${key}-1`, SEED, HERO));
-  const create = vi.fn((key: LocationKey) => createServerWorld(key, `fresh-${key}`, SEED, HERO));
+    save(createServerWorld(key, `${key}-1`, SEED, HERO, NO_GEAR));
+  const create = vi.fn((key: LocationKey) =>
+    createServerWorld(key, `fresh-${key}`, SEED, HERO, NO_GEAR),
+  );
   const run: TravelRun = {
     world: docs.get('silesia-1')!,
     progress: emptyProgressState(HERO),

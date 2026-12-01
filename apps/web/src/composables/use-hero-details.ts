@@ -40,6 +40,7 @@ interface HeldItem {
 export interface HeroDetailsInput {
   name: string;
   locationTitle: string | null;
+  progressReady: boolean;
   steps: number;
   currentHealth: number;
   maxHealth: number;
@@ -61,14 +62,20 @@ export interface HeroDetailsInput {
 export interface HeroDetailsView {
   name: string;
   locationTitle: string | null;
-  steps: number;
-  hearts: { current: number; max: number; count: number };
+  steps: number | null;
+  hearts: { current: number; max: number; count: number } | null;
   shields: { filled: number; total: number };
   will: { current: number; capacity: number } | null;
-  tiles: Array<{ id: HeroStatId; value: string }>;
+  tiles: Array<{ id: HeroStatId; value: string | null }>;
   hands: { right: HandItem | null; left: HandItem | null };
   skillTree: SkillTreeView;
-  scout: { roman: string; title: string; steps: number; nextAt: number | null; percent: number };
+  scout: {
+    roman: string;
+    title: string;
+    steps: number;
+    nextAt: number | null;
+    percent: number;
+  } | null;
 }
 
 function round1(value: number): number {
@@ -104,10 +111,14 @@ function scoutView(steps: number): HeroDetailsView['scout'] {
   };
 }
 
-export function buildHeroDetails(input: HeroDetailsInput): HeroDetailsView {
-  const scout = scoutView(input.steps);
+function heartsView(input: HeroDetailsInput): NonNullable<HeroDetailsView['hearts']> {
   const max = Math.max(1, input.maxHealth);
   const current = Math.max(0, Math.min(max, input.currentHealth));
+  return { current: round1(current), max: round1(max), count: Math.ceil(max) };
+}
+
+export function buildHeroDetails(input: HeroDetailsInput): HeroDetailsView {
+  const scout = input.progressReady ? scoutView(input.steps) : null;
   const attack = Math.max(
     input.weapon?.power ?? THREAT_RULES.unarmedPower,
     input.shield?.power ?? THREAT_RULES.unarmedPower,
@@ -117,15 +128,15 @@ export function buildHeroDetails(input: HeroDetailsInput): HeroDetailsView {
   return {
     name: input.name,
     locationTitle: input.locationTitle,
-    steps: scout.steps,
-    hearts: { current: round1(current), max: round1(max), count: Math.ceil(max) },
+    steps: scout?.steps ?? null,
+    hearts: input.progressReady ? heartsView(input) : null,
     shields: { filled: shieldsFilled(input), total: SHIELD_SLOTS },
     will: input.will,
     tiles: [
       { id: 'attack', value: String(attack) },
       { id: 'defense', value: String(defense) },
       { id: 'load', value: `${fixed2(input.carriedKg)} / ${fixed2(input.capacityKg)}` },
-      { id: 'victories', value: String(input.kills) },
+      { id: 'victories', value: input.progressReady ? String(input.kills) : null },
     ],
     hands: { right: input.weapon?.item ?? null, left: input.shield?.item ?? null },
     skillTree: buildSkillTreeView({
@@ -177,6 +188,7 @@ export function useHeroDetails() {
     return buildHeroDetails({
       name: hero.name || 'Hero',
       locationTitle: key ? (MapRegistry.get(key)?.title ?? key) : null,
+      progressReady: heroStore.progressReady,
       steps: hero.heroSteps,
       currentHealth: hero.currentHealth,
       maxHealth: hero.getEffectiveMaxHealth(),

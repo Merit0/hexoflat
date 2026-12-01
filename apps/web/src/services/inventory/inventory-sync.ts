@@ -112,6 +112,12 @@ export function bindKillsListener(listener: typeof killsListener): void {
 
 let paidStepsListener: ((paidSteps: number) => void) | null = null;
 
+let stepsListener: ((steps: number) => void) | null = null;
+
+export function bindStepsListener(listener: typeof stepsListener): void {
+  stepsListener = listener;
+}
+
 export function bindPaidStepsListener(listener: typeof paidStepsListener): void {
   paidStepsListener = listener;
 }
@@ -140,6 +146,7 @@ export function applyProgress(projection: ProjectedAggregate | undefined): void 
   inventorySession.knowledge = progress.knowledge ?? null;
   inventorySession.presence = progress.presence ?? null;
   inventorySession.steps = progress.steps ?? 0;
+  stepsListener?.(inventorySession.steps);
   inventorySession.paidSteps = progress.paidSteps ?? 0;
   paidStepsListener?.(inventorySession.paidSteps);
   inventorySession.portal = progress.portal ?? null;

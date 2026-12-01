@@ -223,14 +223,21 @@ pnpm --filter @hexoflat/playwright typecheck
 
 ## Reporting (Allure)
 
-Every run writes raw results to `allure-results/`; build the browsable HTML report with:
+Local runs keep raw Allure results for the latest run in `test-results/allure-results/`.
+Generate and open the HTML report:
 
 ```bash
 pnpm --filter @hexoflat/playwright run report:allure:generate   # needs a JVM — see below
 pnpm --filter @hexoflat/playwright run report:allure:open
 ```
 
-Reporting behaviour is configured once in `src/config/allure.ts`, never in a spec:
+When using Playwright's `--output <dir>`, generate the report from that directory:
+
+```bash
+pnpm --filter @hexoflat/playwright run report:allure:generate:from <dir>/allure-results
+```
+
+Reporting metadata is configured in `src/config/allure.ts`:
 
 - **Environment info** (branch, commit, PR trigger, CI run, web/API URLs) — shown in the report's Environment widget. This matters because `ci.yml` republishes the report to one fixed GitHub Pages URL from every PR as well as from trunk, so the live report is constantly overwritten; without this you can't tell which run you're looking at.
 - **Failure categories** — separate "the API wasn't running" / "the board never rendered" / "hero movement got stuck" from genuine product-behaviour failures, so a red run from broken infrastructure doesn't read as a game bug. If you add a new kind of infrastructure failure with a distinctive error message, add a pattern to `SPECIFIC_FAILURE_PATTERNS` in `allure.ts` rather than letting it fall into the catch-all "Product defect" bucket.
@@ -240,11 +247,11 @@ Reporting behaviour is configured once in `src/config/allure.ts`, never in a spe
 
 ## Debugging a failing test
 
-- **Trace**: `trace: 'on-first-retry'` — CI retries twice, so a CI failure almost always has a trace. Open it with:
+- **Trace** — recorded on the first retry. Local traces keep actions, DOM snapshots and network events. The trace filmstrip is recorded in CI. Open a trace with:
   ```bash
   pnpm --filter @hexoflat/playwright exec playwright show-trace test-results/<test-dir>/trace.zip
   ```
-- **Video**: `retain-on-failure` — kept for every failure, locally too (not just on retry), with action/step captions burned in.
+- **Video** — recorded on the first retry locally and retained on failure in CI, with action and step captions.
 - **Screenshot**: `only-on-failure`, attached automatically.
 - **UI mode** (best for local iteration): `pnpm --filter @hexoflat/playwright exec playwright test --ui`.
 

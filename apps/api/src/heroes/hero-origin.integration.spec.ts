@@ -11,22 +11,8 @@ import { ensureExpedition, patchBlobs } from '../expedition/expedition-store';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
 import { WorldService } from '../world/world.service';
 import { HeroesController } from './heroes.controller';
-import type { HeroDataPatch } from './heroes.dto';
 
-const HERO_KEYS = [
-  'attack',
-  'currentEnergy',
-  'currentHealth',
-  'defense',
-  'heroLocation',
-  'heroSteps',
-  'id',
-  'imgPath',
-  'kills',
-  'maxEnergy',
-  'maxHealth',
-  'name',
-];
+const PROFILE_KEYS = ['createdAt', 'id', 'name', 'origin'];
 
 describe.skipIf(!inject('dbAvailable'))('DA6: hero origin (real Postgres)', () => {
   let kit: TestKit;
@@ -53,7 +39,6 @@ describe.skipIf(!inject('dbAvailable'))('DA6: hero origin (real Postgres)', () =
   }
 
   async function playAndReload(player: { userId: string; heroId: string }) {
-    await kit.heroes.updateLocation(player.heroId, { columnIndex: 3, rowIndex: 4 }, 12);
     const claimed = await kit.service.execute(
       player.userId,
       envelope(player.heroId, 'CLAIM_CAMP_CHEST', {}, 0),
@@ -68,10 +53,10 @@ describe.skipIf(!inject('dbAvailable'))('DA6: hero origin (real Postgres)', () =
     }
   }
 
-  it('DA6-2: a new hero is stored with origin Nowhere and keeps it through move, save and reload', async () => {
+  it('DA6-2: a new hero is stored with origin Nowhere and keeps it through a command, save and reload', async () => {
     const player = await kit.newPlayer();
     expect(await originOf(player.heroId)).toBe('nowhere');
-    expect(await playAndReload(player)).toMatchObject({ origin: 'nowhere', heroSteps: 12 });
+    expect(await playAndReload(player)).toMatchObject({ origin: 'nowhere' });
     expect(await originOf(player.heroId)).toBe('nowhere');
   });
 
@@ -80,24 +65,8 @@ describe.skipIf(!inject('dbAvailable'))('DA6: hero origin (real Postgres)', () =
     async (origin) => {
       const player = await kit.newPlayer();
       await setStoredOrigin(player.heroId, origin);
-      expect(await playAndReload(player)).toMatchObject({ origin, heroSteps: 12 });
+      expect(await playAndReload(player)).toMatchObject({ origin });
       expect(await originOf(player.heroId)).toBe(origin);
-    },
-  );
-
-  it.each(Object.values(EDimension))(
-    'DA6-3: a write that changes origin %s is refused, the row is unchanged',
-    async (origin) => {
-      const player = await kit.newPlayer();
-      await setStoredOrigin(player.heroId, origin);
-      const before = await row(player.heroId);
-      for (const next of Object.values(EDimension).filter((other) => other !== origin)) {
-        const patch = { heroSteps: 99, origin: next } as HeroDataPatch;
-        await expect(kit.heroes.updateData(player.heroId, patch)).rejects.toMatchObject({
-          code: 'HERO_ORIGIN_IMMUTABLE',
-        });
-      }
-      expect(await row(player.heroId)).toEqual(before);
     },
   );
 
@@ -140,26 +109,29 @@ describe.skipIf(!inject('dbAvailable'))('DA6: hero origin (real Postgres)', () =
     },
   );
 
-  it('DA6-3: the hero blob of the client cannot change the origin', async () => {
+  it('DA6-3: the client cannot store a hero blob, so it cannot change the origin', async () => {
     const { userId, heroId } = await kit.newPlayer();
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-    await patchBlobs(
-      kit.db,
-      expeditionId,
-      { 'hero-store': JSON.stringify({ hero: { origin: 'heaven' } }) },
-      [],
-    );
+    await expect(
+      patchBlobs(
+        kit.db,
+        expeditionId,
+        { 'hero-store': JSON.stringify({ hero: { origin: 'heaven' } }) },
+        [],
+      ),
+    ).rejects.toMatchObject({ code: 'BAD_KEY' });
     expect(await kit.heroes.findOrCreateByUserId(userId)).toMatchObject({ origin: 'nowhere' });
     expect(await originOf(heroId)).toBe('nowhere');
   });
 
-  it('DA6-6: GET /heroes/me adds only origin to the hero; the aggregates do not carry it', async () => {
+  it('P1b, DA6-6: GET /heroes/me returns only the profile; the aggregates do not carry the origin', async () => {
     const { userId, heroId } = await kit.newPlayer();
     const hero = await new HeroesController(kit.heroes).getMine({
       user: { sub: userId },
     } as never);
-    expect(Object.keys(hero).sort()).toEqual([...HERO_KEYS, 'origin'].sort());
-    expect(hero.origin).toBe('nowhere');
+    expect(Object.keys(hero).sort()).toEqual(PROFILE_KEYS);
+    expect(hero).toMatchObject({ id: heroId, name: 'Tester', origin: 'nowhere' });
+    expect(Number.isNaN(Date.parse(hero.createdAt))).toBe(false);
     const { aggregates } = await kit.service.snapshot(userId, heroId);
     for (const aggregate of Object.values(aggregates)) {
       expect(aggregate.state).not.toHaveProperty('origin');

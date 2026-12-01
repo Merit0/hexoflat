@@ -24,6 +24,7 @@ import {
 } from './delve-record';
 import { delveLevelBoard, delveLevelSeed, planDelveLevels } from './delve-levels';
 import { HERO, NORTH, PROFILE, SECRET, WEST, enter, types } from './delve-test-setup';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 describe('REQ-DELVE-005 the cooldown', () => {
   function closedOnDay(dayId: number) {
@@ -118,7 +119,7 @@ describe('REQ-DELVE-006 the same inputs give the same delve', () => {
         if (index > 0)
           ({ delves, record } = enterDelveLevel(delves, record, { heroId: HERO, index }));
         const level = record;
-        const [first, second] = [0, 1].map(() => createDelveWorld(level, HERO));
+        const [first, second] = [0, 1].map(() => createDelveWorld(level, HERO, NO_GEAR));
         expect(JSON.stringify(serializeWorld(second))).toBe(JSON.stringify(serializeWorld(first)));
         expect(worldDropContext(first).mapTier).toBe(profile.tier);
         expect(first.mapId).toBe(currentLevelOf(record).mapId);
@@ -200,7 +201,9 @@ describe('the recipe version', () => {
     expect(again.delves.records[NORTH].levels[0].recipeVersion).toBe(DELVE_ENTRY_MODEL.version);
     const other = enter(delves, WEST);
     expect(other.entered?.record.levels[0].recipeVersion).toBe(version);
-    expect(createDelveWorld(other.entered!.record, HERO).descriptor).toMatchObject({ version });
+    expect(createDelveWorld(other.entered!.record, HERO, NO_GEAR).descriptor).toMatchObject({
+      version,
+    });
   });
 
   it('REQ-DELVE-006 builds a pending level using the recipe and parameters from opening', () => {
@@ -222,7 +225,7 @@ describe('the recipe version', () => {
 
     try {
       const background = '/hex-assets/board-hexes/grass-hex.png';
-      BOARD_MODELS[profile.caveRecipe] = { ...model, version: model.version + 1, background };
+      BOARD_MODELS[profile.caveRecipe] = { ...model, version: model.version! + 1, background };
       const old = enterDelveLevel(saved, saved.records[NORTH], { heroId: HERO, index: 1 });
       const fresh = openDelve(saved, {
         ...input,
@@ -235,7 +238,7 @@ describe('the recipe version', () => {
         [next.record, BOARD_MODELS[profile.caveRecipe], 1],
       ] as const) {
         expect(currentLevelOf(record).recipeVersion).toBe(recipe.version);
-        const world = createDelveWorld(record, HERO);
+        const world = createDelveWorld(record, HERO, NO_GEAR);
         expect(world.descriptor).toMatchObject({ version: recipe.version, params: { tier } });
         expect(world.map.tiles[0].hexBackgroundImagePath).toBe(recipe.background);
       }
@@ -301,7 +304,7 @@ it('REQ-DELVE-006 installs the entry puzzle pinned when the delve opened', () =>
     secret: SECRET,
     profile: { ...PROFILE, entryPuzzle: { ...PROFILE.entryPuzzle, hintSteps: 4 } },
   });
-  const world = createDelveWorld(record, HERO);
+  const world = createDelveWorld(record, HERO, NO_GEAR);
   expect(world.entryPuzzle).toMatchObject({ kind: 'secret-path', hintSteps: 4 });
 });
 

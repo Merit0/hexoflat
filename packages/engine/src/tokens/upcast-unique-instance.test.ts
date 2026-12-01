@@ -11,6 +11,7 @@ import { defaultFactory } from './factory/factory-test-setup';
 import { currentItemTokenSchema, itemTokenSchema, type ItemToken } from './token-schema';
 import { sampleToken } from './token-test-setup';
 import { upcastUniqueInstance, upcastUniqueInstances } from './upcast-unique-instance';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 function oldUnique(n = 0, key = 'lantern-eater'): Record<string, unknown> {
   const made = defaultFactory.createUnique(key, {
@@ -141,7 +142,7 @@ describe('DA4b: unique tokens of old saves', () => {
       upcastAggregate('progress', version, stored, { heroId: 'hero' }).listings[0]!.token,
     ).toEqual(token);
 
-    const world = createServerWorld('cave', 'da4b-map', 'da4b-seed', 'hero');
+    const world = createServerWorld('cave', 'da4b-map', 'da4b-seed', 'hero', NO_GEAR);
     const tile = world.map.tiles.find((entry) => !entry.hexobject)!;
     tile.hexobject = HexObjectFactory.create('sword', tile.coordinates, { token });
     const old: unknown = JSON.parse(

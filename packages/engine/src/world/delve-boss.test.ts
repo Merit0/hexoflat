@@ -78,7 +78,7 @@ describe('the boss exit', () => {
     )!;
     expect(hidden.hexobject?.hexobjectKey).toBe(STONE_WALL);
     expect(
-      projectWorldForClient(serializeWorld(run.world)).map.tiles.some(
+      projectWorldForClient(serializeWorld(run.world), 'PLAYER').map.tiles.some(
         ({ hexobject, hiddenObject }) =>
           (hiddenObject ?? hexobject)?.hexobjectKey === DELVE_EXIT_PORTAL,
       ),
@@ -117,7 +117,7 @@ describe('the boss exit', () => {
       measureBoard(loaded.map, CAVE_EXIT).stepsToObject[DELVE_EXIT_PORTAL],
     ).toBeGreaterThanOrEqual(0);
     expect(
-      projectWorldForClient(serializeWorld(loaded)).map.tiles.filter(
+      projectWorldForClient(serializeWorld(loaded), 'PLAYER').map.tiles.filter(
         ({ hexobject }) => hexobject?.hexobjectKey === DELVE_EXIT_PORTAL,
       ),
     ).toHaveLength(1);

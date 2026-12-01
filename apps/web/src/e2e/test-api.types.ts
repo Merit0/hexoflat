@@ -159,6 +159,16 @@ export interface TestChest {
   state: 'full' | 'empty';
 }
 
+export interface TestHexRouteOptions {
+  beside?: boolean;
+  throughSquads?: boolean;
+}
+
+export interface TestTokenRoute {
+  marker: TestHexCoordinates;
+  route: TestHexCoordinates[];
+}
+
 export interface TestFogTile {
   coordinates: TestHexCoordinates;
   distance: number;
@@ -220,7 +230,7 @@ export interface HexoflatTestApi {
   prepareKnowledgeWorld(current: number, locationKey?: string): Promise<void>;
   setWill(current: number): void;
   setSkillRank(skillId: string, rank: number): void;
-  getWalkRoute(to: TestHexCoordinates): TestHexCoordinates[] | null;
+  isSquadAt(coordinates: TestHexCoordinates): boolean;
   getWillSlotKey(): string;
   getKnowledgeRules(): { startingWill: number; capacity: number };
   isBoardReady(): boolean;
@@ -283,6 +293,11 @@ export interface HexoflatTestApi {
   getInventorySyncStatus(): string;
   setHeroHealth(current: number): Promise<void>;
   placeHexobjectNextToHero(key: string): Promise<TestHexCoordinates>;
+  routeToTokenOnServer(key: string): Promise<TestTokenRoute>;
+  routeToHexOnServer(
+    to: TestHexCoordinates,
+    options?: TestHexRouteOptions,
+  ): Promise<TestHexCoordinates[]>;
   isBattleEngaged(): boolean;
   finishBattle(outcome: 'victory' | 'defeat'): Promise<void>;
   giveHeroTheTurn(will?: number): Promise<void>;

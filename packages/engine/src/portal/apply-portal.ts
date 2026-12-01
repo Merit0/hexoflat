@@ -12,7 +12,7 @@ import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { KnowledgeState } from '../knowledge/state';
 import { spendWill, willRejected } from '../knowledge/will';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import type { LocationKey } from '../registry/location-key';
+import { CAMP_LOCATION, type LocationKey } from '../registry/location-key';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
 import {
@@ -105,7 +105,12 @@ export function applyOpenPortal(
   const { cost, events } = paid;
 
   const tile = state.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(target))!;
-  tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.RETURN_PORTAL, target);
+  tile.hexobject = HexObjectFactory.create(
+    HEXOBJECT_KEYS.RETURN_PORTAL,
+    target,
+    undefined,
+    state.map.mintTokenId(),
+  );
   hero.portal = plan.link;
 
   events.push({
@@ -178,6 +183,6 @@ export function closeEvent(
   const remove: PortalRemoval[] = [
     { locationKey: link.originLocationKey, mapId: link.originMapId, hex: link.originHex },
   ];
-  if (link.campHex) remove.push({ locationKey: 'camping', mapId: null, hex: link.campHex });
+  if (link.campHex) remove.push({ locationKey: CAMP_LOCATION, mapId: null, hex: link.campHex });
   return { type: 'PORTAL_CLOSED', payload: { heroId, reason, remove } };
 }

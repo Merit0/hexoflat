@@ -10,13 +10,13 @@ import {
 } from '../content/boards/atlas';
 import { SILESIA_BOARD } from '../content/boards/static/silesia';
 import { SILESIA_NORTH_BOARD } from '../content/boards/static/silesia-north';
-import { SILESIA_NORTH_RECIPE, SILESIA_RECIPE } from '../content/boards/recipes';
+import { BOARD_CATALOGUE } from '../content/boards/board-catalogue';
 import { STATIC_DRAWINGS, type StaticBoardDrawing } from '../content/boards';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { buildStaticBoard } from './build-static-board';
 import { classifyExits } from './exits';
 import { parseBoardRows } from './board-rows';
-import { findFreeHexNear, findFreeHexNearExit } from '../map/free-hex-finder';
+import { freeCellNear, freeCellNearExit } from './board-queries';
 import { runBoardPipeline } from './pipeline/run-board-pipeline';
 
 function drawing(rows: string[]): StaticBoardDrawing {
@@ -65,7 +65,7 @@ describe('exit tiles', () => {
 
   it('GATES:exits in the pipeline gives the same board as buildStaticBoard', () => {
     for (const board of [SILESIA_BOARD, SILESIA_NORTH_BOARD]) {
-      const recipe = board === SILESIA_BOARD ? SILESIA_RECIPE : SILESIA_NORTH_RECIPE;
+      const recipe = BOARD_CATALOGUE[board === SILESIA_BOARD ? 'silesia' : 'silesia-north'].recipe;
       expect(runBoardPipeline(recipe, { seed: '' }).map.toJSON()).toEqual(
         buildStaticBoard(board).map.toJSON(),
       );
@@ -134,10 +134,10 @@ describe('atlas', () => {
 });
 
 describe('placing a hero by an exit', () => {
-  const board = buildStaticBoard(drawing(['~ > ~ ~', ' ~ = . ~', '~ . . > ~', ' ~ . . . ~'])).map;
+  const board = buildStaticBoard(drawing(['~ > ~ ~', ' . = . ~', '~ . . > ~', ' ~ . . . ~'])).map;
 
-  it('findFreeHexNearExit stands next to the exit on the requested side, never on water', () => {
-    const north = findFreeHexNearExit(board, 'N');
+  it('freeCellNearExit stands next to the exit on the requested side, never on water', () => {
+    const north = freeCellNearExit(board, 'N');
     const tile = board.tiles.find(
       (candidate) =>
         candidate.coordinates.columnIndex === north?.columnIndex &&
@@ -148,14 +148,14 @@ describe('placing a hero by an exit', () => {
     expect(tile?.terrain).toBe('ground');
   });
 
-  it('findFreeHexNearExit returns null when the board has no exit on that side', () => {
-    expect(findFreeHexNearExit(board, 'W')).toBeNull();
-    expect(findFreeHexNearExit(buildStaticBoard(drawing(['. .'])).map)).toBeNull();
+  it('freeCellNearExit returns null when the board has no exit on that side', () => {
+    expect(freeCellNearExit(board, 'W')).toBeNull();
+    expect(freeCellNearExit(buildStaticBoard(drawing(['. .'])).map)).toBeNull();
   });
 
-  it('findFreeHexNear skips water and mountain neighbours', () => {
+  it('freeCellNear skips water and mountain neighbours', () => {
     const map = buildStaticBoard(drawing(['= . ^'])).map;
-    const spot = findFreeHexNear(map, { columnIndex: 1, rowIndex: 0 });
+    const spot = freeCellNear(map, { columnIndex: 1, rowIndex: 0 });
     expect(spot).toBeNull();
   });
 });

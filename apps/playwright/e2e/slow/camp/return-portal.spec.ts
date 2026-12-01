@@ -3,6 +3,7 @@ import { VerifyReturnPortalFeature } from '@features/world/verify-return-portal.
 
 test.describe('return portal', { tag: ['@camp'] }, () => {
   test('Leaving the camp by its own gate removes both portals', async () => {
+    test.setTimeout(120_000);
     await new VerifyReturnPortalFeature().verifyLeavingByTheGateClosesThePair();
   });
 

@@ -5,6 +5,7 @@ import { freeDueDelves } from '../delves/delve-record';
 import { questBoardForDay } from '../quests/quest-board-state';
 import { expireUniqueBuyback } from '../trade/unique-buyback';
 import type { GameDay } from './game-day-state';
+import { isDelveLocation } from '../registry/location-key';
 
 type DayStartReason = 'first-action' | 'will-spent';
 
@@ -58,7 +59,7 @@ function caveTrips(before: ProgressState, after: ProgressState, events: readonly
   return events.filter((event) => {
     if (event.type !== 'WORLD_TRAVELLED') return false;
     const trip = event.payload as { heroId: string; to: string };
-    return trip.heroId === before.knowledge.heroId && trip.to === 'cave';
+    return trip.heroId === before.knowledge.heroId && isDelveLocation(trip.to);
   }).length;
 }
 

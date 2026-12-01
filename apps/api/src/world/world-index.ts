@@ -1,9 +1,9 @@
+import { openDelveLevels, type DelvesState } from '@hexoflat/engine/delves/delve-record';
 import {
   SURFACE_LOCATION_KEYS,
+  type LocationKey,
   type SurfaceLocationKey,
-} from '@hexoflat/engine/content/delves/index';
-import { openDelveLevels, type DelvesState } from '@hexoflat/engine/delves/delve-record';
-import type { LocationKey } from '@hexoflat/engine/registry/location-key';
+} from '@hexoflat/engine/registry/location-key';
 import { readServerDocument, writeServerDocument } from '../expedition/expedition-store';
 import type { Executor, Tx } from '../player/aggregate-store';
 

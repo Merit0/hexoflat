@@ -1,4 +1,5 @@
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { CAMP_LOCATION } from '@hexoflat/engine/registry/location-key';
 import type { BoardDescriptor } from '@hexoflat/engine/boards/board-descriptors';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import type { ServerWorld } from '@hexoflat/engine/world/server-world';
@@ -24,11 +25,7 @@ interface ActiveMapFields {
 export interface MapSwapHost extends ActiveMapFields {
   stopWorldLoop(): void;
   cacheServedWorld(engagement?: Engagement | null): void;
-  hydrateResourcesFromConfig(): void;
-  placeHeroAtEntry(locationKey: LocationKey): void;
   markAllTilesDirty(): void;
-  revealAroundHero(): void;
-  revealEntryTile(): void;
 }
 
 export interface MapSwapDeps {
@@ -68,7 +65,7 @@ const CLEARED: ActiveMapFields = {
   map: null,
   descriptor: null,
   currentMapId: null,
-  currentLocationKey: 'camping',
+  currentLocationKey: CAMP_LOCATION,
   worldLoadFailed: false,
 };
 
@@ -123,20 +120,12 @@ const SWAP_STAGES: readonly SwapStage[] = [
     deps.hero.heroCoordinates = null;
   }),
   stage(['served'], (host, swap) => host.cacheServedWorld(swap.served.engagement)),
-  stage(['served'], (host) => host.hydrateResourcesFromConfig()),
   stage(['served'], (_host, swap) => reseedWorld(swap.served.worldSeed ?? crypto.randomUUID())),
   stage(['served'], (_host, swap, deps) => deps.restoreBattle(swap.served.engagement)),
-  stage(['served'], (host, _swap, deps) => {
-    if (!deps.hero.heroCoordinates) {
-      host.placeHeroAtEntry(host.currentLocationKey);
-    }
-  }),
   stage(['served', 'refetched'], (host) => host.markAllTilesDirty()),
   stage(['served'], (host, _swap, deps) => {
     if (host.currentMapId) deps.hero.setLocation(host.currentLocationKey, host.currentMapId);
   }),
-  stage(['served'], (host) => host.revealAroundHero()),
-  stage(['served'], (host) => host.revealEntryTile()),
   stage(['served', 'refetched'], (host) => host.cacheServedWorld()),
 ];
 

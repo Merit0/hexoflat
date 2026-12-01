@@ -82,7 +82,7 @@ export async function dispatchDevWillGrant(amount: number) {
 }
 
 export function locationWillZone(locationKey: LocationKey): WillZone {
-  return MapRegistry.get(locationKey)?.willZone ?? 'paid';
+  return MapRegistry.get(locationKey).willZone;
 }
 
 export interface SquadHostState {

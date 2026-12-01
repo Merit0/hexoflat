@@ -5,6 +5,7 @@ export function useHeroDetailsLabels() {
   const { t } = useI18n();
   return computed(() => ({
     noLocation: t('heroDetails.noLocation'),
+    loading: t('heroDetails.loading'),
     vitals: {
       hearts: t('heroDetails.vitals.hearts'),
       shields: t('heroDetails.vitals.shields'),

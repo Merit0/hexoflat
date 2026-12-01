@@ -19,10 +19,11 @@ import { hexAction, lifecycle, squadWorld } from '../squads/squad-test-setup';
 import { heroBattleCreature } from '../squads/squad-battle';
 import { battleStateSchema } from '../battle/battle-state';
 import { EDimension } from './dimensions';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 describe('captured dimension context', () => {
   it('preserves a world and cloned quest source through descriptor changes and reload', () => {
-    const world = createServerWorld('cave', 'source-map', 'source-seed', 'hero');
+    const world = createServerWorld('cave', 'source-map', 'source-seed', 'hero', NO_GEAR);
     world.dropContext = { tokenType: ETokenType.GLOOM, mapTier: 3 };
     const field = cloneWorldField(world, world.heroCoordinates!);
     world.descriptor = null;
@@ -32,13 +33,16 @@ describe('captured dimension context', () => {
     savedField.mapTier = 1;
     expect(questDropContext({ field: savedField })).toEqual({ tokenType: 'gloom', mapTier: 3 });
     expect(
-      worldDropContext(createServerWorld('camping', 'camp', 'source-seed', 'hero')).tokenType,
+      worldDropContext(createServerWorld('camping', 'camp', 'source-seed', 'hero', NO_GEAR))
+        .tokenType,
     ).toBe('idol');
     expect(questDropContext({ field: savedField }).tokenType).toBe('gloom');
   });
 
   it('hydrates existing worlds without a source snapshot and captures it on the next save', () => {
-    const saved = serializeWorld(createServerWorld('cave', 'old-map', 'source-seed', 'hero'));
+    const saved = serializeWorld(
+      createServerWorld('cave', 'old-map', 'source-seed', 'hero', NO_GEAR),
+    );
     delete saved.dropContext;
     const restored = deserializeWorld(saved, 0);
     expect(serializeWorld(restored).dropContext).toEqual({ tokenType: 'gloom', mapTier: 1 });
