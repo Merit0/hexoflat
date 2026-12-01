@@ -1,0 +1,120 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`STATIC-BOARD:state a played static board survives save and load > STATIC-BOARD:state camping plays the scripted commands 1`] = `
+[
+  "first step: applied",
+  "regrowth tick: applied",
+  "step: applied",
+  "take bottle start: applied",
+  "take bottle finish: applied",
+  "kept bottle: true",
+  "open portal: IN_CAMPING",
+  "quest entrance: true",
+  "last step: applied",
+]
+`;
+
+exports[`STATIC-BOARD:state a played static board survives save and load > STATIC-BOARD:state silesia plays the scripted commands 1`] = `
+[
+  "first step: applied",
+  "cut tree start: applied",
+  "cut tree finish: applied",
+  "regrowth tick: applied",
+  "regrown: tree",
+  "cut tree start: applied",
+  "cut tree finish: applied",
+  "mine rock start: applied",
+  "mine rock finish: applied",
+  "step: applied",
+  "take bottle start: applied",
+  "take bottle finish: applied",
+  "kept bottle: true",
+  "open portal: applied",
+  "quest entrance: true",
+  "last step: applied",
+]
+`;
+
+exports[`STATIC-BOARD:state a played static board survives save and load > STATIC-BOARD:state silesia-east plays the scripted commands 1`] = `
+[
+  "first step: applied",
+  "cut tree start: applied",
+  "cut tree finish: applied",
+  "regrowth tick: applied",
+  "regrown: tree",
+  "cut tree start: applied",
+  "cut tree finish: applied",
+  "mine rock start: applied",
+  "mine rock finish: applied",
+  "step: applied",
+  "take bottle start: applied",
+  "take bottle finish: applied",
+  "kept bottle: true",
+  "open portal: applied",
+  "quest entrance: true",
+  "last step: applied",
+]
+`;
+
+exports[`STATIC-BOARD:state a played static board survives save and load > STATIC-BOARD:state silesia-north plays the scripted commands 1`] = `
+[
+  "first step: applied",
+  "cut tree start: applied",
+  "cut tree finish: applied",
+  "regrowth tick: applied",
+  "regrown: tree",
+  "cut tree start: applied",
+  "cut tree finish: applied",
+  "mine rock start: applied",
+  "mine rock finish: applied",
+  "step: applied",
+  "take bottle start: applied",
+  "take bottle finish: applied",
+  "kept bottle: true",
+  "open portal: applied",
+  "quest entrance: true",
+  "last step: applied",
+]
+`;
+
+exports[`STATIC-BOARD:state a played static board survives save and load > STATIC-BOARD:state silesia-south plays the scripted commands 1`] = `
+[
+  "first step: applied",
+  "cut tree start: applied",
+  "cut tree finish: applied",
+  "regrowth tick: applied",
+  "regrown: tree",
+  "cut tree start: applied",
+  "cut tree finish: applied",
+  "mine rock start: applied",
+  "mine rock finish: applied",
+  "step: applied",
+  "take bottle start: applied",
+  "take bottle finish: applied",
+  "kept bottle: true",
+  "open portal: applied",
+  "quest entrance: true",
+  "last step: applied",
+]
+`;
+
+exports[`STATIC-BOARD:state a played static board survives save and load > STATIC-BOARD:state silesia-west plays the scripted commands 1`] = `
+[
+  "first step: applied",
+  "cut tree start: applied",
+  "cut tree finish: applied",
+  "regrowth tick: applied",
+  "regrown: tree",
+  "cut tree start: applied",
+  "cut tree finish: applied",
+  "mine rock start: applied",
+  "mine rock finish: applied",
+  "step: applied",
+  "take bottle start: applied",
+  "take bottle finish: applied",
+  "kept bottle: true",
+  "open portal: applied",
+  "quest entrance: true",
+  "last step: applied",
+]
+`;

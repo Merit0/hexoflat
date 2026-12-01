@@ -23,6 +23,7 @@ export class SpawnResourceFeature {
           s.proto.hexobjectKey,
           tile.coordinates,
           s.proto.overrides,
+          this.map.regrownTokenId(tile.coordinates),
         );
         s.nextSpawnAt = null;
         changed = true;

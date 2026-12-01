@@ -4,7 +4,8 @@ import { restoreQuestEntrances, type QuestEntranceAssociations } from '../quests
 import { CONTENT_VERSION, isReadableContentVersion } from '../content/content-version';
 import { BASE_FOG_RADIUS, initFog, revealAroundHero, revealEntryTile } from '../map/fog-service';
 import { createChestContainers } from '../chests/create-chest-containers';
-import { installDelveEntrances } from './delve-entrances';
+import { STATIC_WORLD_FORMAT } from '../boards/static-board-state';
+import { nextPlaySerial } from '../boards/token-ids';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
 import { findTilesMissingSpawners } from '../map/resource-hydration';
@@ -107,6 +108,7 @@ const staleWorldHeaderSchema = z.object({
 });
 
 export function staleWorldOf(raw: unknown): StaleWorldError | null {
+  if ((raw as { format?: unknown } | null)?.format === STATIC_WORLD_FORMAT) return null;
   const header = staleWorldHeaderSchema.safeParse(raw);
   if (!header.success || isReadableContentVersion(header.data.contentVersion)) return null;
   return new StaleWorldError(
@@ -160,8 +162,21 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
         ),
       }
     : parsed.map;
-  const map = HexMapModel.fromJSON(mapData, now, { keepUseActions: true });
-  installDelveEntrances(map, parsed.locationKey, parsed.heroCoordinates);
+  const boardId = MapRegistry.get(parsed.locationKey).staticDrawing?.id;
+  const map = HexMapModel.fromJSON(mapData, now, {
+    keepUseActions: true,
+    ...(boardId
+      ? {
+          tokenIds: {
+            boardId,
+            next: nextPlaySerial(
+              boardId,
+              mapData.tiles.flatMap((tile) => (tile.hexobject ? [tile.hexobject.id] : [])),
+            ),
+          },
+        }
+      : {}),
+  });
   const dropContext =
     parsed.dropContext ??
     locationDropContext(parsed.locationKey, parsed.descriptor as BoardDescriptor | null);
@@ -218,6 +233,8 @@ export function buildServerWorld(
     hash: sha256Hex(JSON.stringify(map.toJSON())),
   };
   initFog(map);
+  if (created.descriptor.kind === 'STATIC')
+    map.tokenIds = { boardId: created.descriptor.id, next: 1 };
 
   const { ctx } = createRecordingPorts();
   for (const { tile, hexobject } of findTilesMissingSpawners(map)) {

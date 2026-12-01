@@ -11,6 +11,7 @@ import { BoardCellMap } from '../board-cell-map';
 import { attemptSeed } from '../board-seed';
 import type { BoardDescriptor } from '../board-descriptors';
 import { hashStaticDrawing } from '../drawing-hash';
+import { stampDrawnTokenIds } from '../token-ids';
 import { assembleHexMapModel } from '../hex-map-assembly';
 import { measureBoard, type BoardMeasurements } from '../measure-board';
 import { VOID_CELL } from '../resolved-cell';
@@ -32,7 +33,7 @@ export interface RunBoardPipelineInput {
 export interface PipelineBoard {
   map: HexMapModel;
   descriptor: BoardDescriptor;
-  generation: Omit<BoardGeneration, 'hash'>;
+  generation?: Omit<BoardGeneration, 'hash'>;
   trace: BoardTrace;
   regions: BoardRegion[];
   links: RegionLink[];
@@ -129,7 +130,19 @@ function describeBoard(
       drawingHash: draft.drawing ? hashStaticDrawing(draft.drawing) : undefined,
     };
   }
-  return { kind: 'RECIPE', recipeId: recipe.id, version: recipe.version, seed, params, attempt };
+  return {
+    kind: 'RECIPE',
+    recipeId: recipe.id,
+    version: generatedVersion(recipe),
+    seed,
+    params,
+    attempt,
+  };
+}
+
+function generatedVersion(recipe: BoardRecipe): number {
+  if (recipe.version === undefined) throw new Error(`recipe "${recipe.id}" has no version`);
+  return recipe.version;
 }
 
 function finalize(
@@ -149,6 +162,7 @@ function finalize(
   });
 
   if (draft.drawing) assertDrawingDimension(recipe, draft.drawing);
+  if (recipe.kind === 'static') stampDrawnTokenIds(map, recipe.id);
   for (const tile of map.tiles) {
     if (tile.hexobject) assertBoardPlacement(recipe, tile.hexobject.hexobjectKey);
     if (tile.hiddenObject) assertBoardPlacement(recipe, tile.hiddenObject.hexobjectKey);
@@ -156,13 +170,17 @@ function finalize(
   return {
     map,
     descriptor: describeBoard(recipe, draft, seed, attempts.length - 1, params),
-    generation: {
-      recipeId: recipe.id,
-      recipeVersion: recipe.version,
-      pipelineVersion,
-      tracedCells: draft.trace.cellCount,
-      attempts,
-    },
+    ...(recipe.kind === 'static'
+      ? {}
+      : {
+          generation: {
+            recipeId: recipe.id,
+            recipeVersion: generatedVersion(recipe),
+            pipelineVersion,
+            tracedCells: draft.trace.cellCount,
+            attempts,
+          },
+        }),
     trace: draft.trace,
     regions: draft.regions,
     links: draft.links,

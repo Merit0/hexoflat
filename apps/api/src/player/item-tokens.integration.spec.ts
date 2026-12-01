@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
-import { CONTENT_VERSION } from '@hexoflat/engine';
 import { ETokenType } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { inventoryV1Fixture } from '@hexoflat/engine/inventory/inventory-v1-fixture';
 import { mintItem } from '@hexoflat/engine/inventory/inventory-state';
@@ -22,7 +21,12 @@ import {
   readServerDocument,
   writeServerDocument,
 } from '../expedition/expedition-store';
-import { onHeldMap, placeHeroIn } from '../world/world-test-support';
+import {
+  deserializeWorld,
+  onHeldMap,
+  placeHeroIn,
+  serializeWorld,
+} from '../world/world-test-support';
 import { WorldService } from '../world/world.service';
 import { createTestKit, envelope, type TestKit, withoutDelveEntrances } from './player-test-kit';
 
@@ -422,10 +426,11 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
   describe('a stale map (D5)', () => {
     async function makeStale(expeditionId: string, mapId: string) {
       const key = `srv-world:${mapId}`;
-      const raw = JSON.parse((await readServerDocument(kit.db, expeditionId, key))!) as {
-        contentVersion: number;
-      };
-      raw.contentVersion = 1;
+      const stored = deserializeWorld(
+        JSON.parse((await readServerDocument(kit.db, expeditionId, key))!),
+        0,
+      );
+      const raw = { ...serializeWorld(stored), contentVersion: 1 };
       await kit.db.transaction((tx) =>
         writeServerDocument(tx, expeditionId, key, JSON.stringify(raw)),
       );
@@ -443,8 +448,9 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
         expect(warn).toHaveBeenCalledTimes(1);
         const saved = JSON.parse(
           (await readServerDocument(kit.db, expeditionId, `srv-world:${first.mapId}`))!,
-        ) as { contentVersion: number };
-        expect(saved.contentVersion).toBe(CONTENT_VERSION);
+        ) as { contentVersion?: number };
+        expect(saved).toMatchObject({ format: 'static-board' });
+        expect(saved.contentVersion).toBeUndefined();
         await world.ensure(userId, heroId, 'camping');
         expect(warn).toHaveBeenCalledTimes(1);
       } finally {

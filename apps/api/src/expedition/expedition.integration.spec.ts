@@ -224,7 +224,7 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
         status: 'AVAILABLE',
         generation: {
           hash,
-          pipelineVersion: built.generation.pipelineVersion,
+          pipelineVersion: built.generation!.pipelineVersion,
           attempts: [
             { attempt: 0, outcome: 'rejected', check: 'required', code: 'REQUIRED_RULE_SHORT' },
             { attempt: 1, outcome: 'rejected', check: 'required', code: 'REQUIRED_RULE_SHORT' },

@@ -1,8 +1,8 @@
 import { Logger } from '@nestjs/common';
 import {
   createServerWorld,
-  deserializeWorld,
-  serializeWorld,
+  deserializeWorldDocument,
+  serializeWorldDocument,
   staleWorldOf,
   type ServerWorld,
 } from '@hexoflat/engine';
@@ -25,12 +25,12 @@ export function isStaleWorldDocument(raw: string): boolean {
   return staleWorldOf(JSON.parse(raw)) !== null;
 }
 
-async function saveWorldDocument(tx: Tx, expeditionId: string, world: ServerWorld) {
+export async function saveWorldDocument(tx: Tx, expeditionId: string, world: ServerWorld) {
   await writeServerDocument(
     tx,
     expeditionId,
     worldDocumentKey(world.mapId),
-    JSON.stringify(serializeWorld(world)),
+    JSON.stringify(serializeWorldDocument(world)),
   );
 }
 
@@ -43,7 +43,10 @@ export async function loadWorldDocument(
   const parsed: unknown = JSON.parse(raw);
   const stale = staleWorldOf(parsed);
   if (!stale) {
-    const world = deserializeWorld(parsed, input.now);
+    const world = deserializeWorldDocument(parsed, {
+      now: input.now,
+      warn: (message) => logger.warn(message),
+    });
     const redrawn = rebuildOutdatedDrawing(world, input.heroId);
     if (redrawn) {
       logger.warn(`World ${world.mapId} (${world.locationKey}) rebuilt from a newer drawing`);

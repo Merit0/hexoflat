@@ -222,7 +222,7 @@ describe('the recipe version', () => {
 
     try {
       const background = '/hex-assets/board-hexes/grass-hex.png';
-      BOARD_MODELS[profile.caveRecipe] = { ...model, version: model.version + 1, background };
+      BOARD_MODELS[profile.caveRecipe] = { ...model, version: model.version! + 1, background };
       const old = enterDelveLevel(saved, saved.records[NORTH], { heroId: HERO, index: 1 });
       const fresh = openDelve(saved, {
         ...input,

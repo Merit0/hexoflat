@@ -22,6 +22,7 @@ import {
   writeServerDocument,
 } from '../expedition/expedition-store';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
+import { isStaleWorldDocument } from './world-documents';
 import { WorldService, type WorldResponse } from './world.service';
 
 const dbAvailable = inject('dbAvailable');
@@ -708,6 +709,54 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(closedAgain).toMatchObject({ result: 'rejected', code: 'NO_PORTAL' });
   });
 
+  it('STATIC-BOARD:state stores a played static board as player state and serves the same board after a reload', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    await arrive(userId, heroId, 'silesia');
+    const target = await firstStepTarget(userId, heroId);
+    expect((await send(userId, heroId, 'WORLD_STEP', { target })).result).toBe('applied');
+    const previous = process.env.HEXOFLAT_E2E_FIXTURES;
+    process.env.HEXOFLAT_E2E_FIXTURES = '1';
+    try {
+      await world.worldFixture(userId, heroId, {
+        kind: 'place-hexobject',
+        key: HEXOBJECT_KEYS.COINS,
+      });
+      await world.worldFixture(userId, heroId, {
+        kind: 'place-hexobject',
+        key: HEXOBJECT_KEYS.HEALTH_BOTTLE,
+      });
+    } finally {
+      if (previous === undefined) delete process.env.HEXOFLAT_E2E_FIXTURES;
+      else process.env.HEXOFLAT_E2E_FIXTURES = previous;
+    }
+    const served = (await world.ensure(userId, heroId, 'silesia')) as {
+      mapId: string;
+      descriptor: { drawingHash: string };
+    };
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    const docKey = `srv-world:${served.mapId}`;
+    const text = (await readServerDocument(kit.db, expeditionId, docKey))!;
+    const stored = JSON.parse(text) as {
+      board: { schemaVersion: string; added: { object: { id: string } }[] };
+    };
+    expect(stored).toMatchObject({ format: 'static-board', locationKey: 'silesia' });
+    expect(stored).not.toHaveProperty('map');
+    expect(stored).not.toHaveProperty('contentVersion');
+    expect(isStaleWorldDocument(text)).toBe(false);
+    expect(stored.board.schemaVersion).toBe(served.descriptor.drawingHash);
+    expect(stored.board.added.map(({ object }) => object.id).sort()).toEqual([
+      'silesia:t1',
+      'silesia:t2',
+    ]);
+
+    expect(await world.ensure(userId, heroId, 'silesia')).toEqual(served);
+    const full = serializeWorld(deserializeWorld(stored, 0));
+    await kit.db.transaction((tx) =>
+      writeServerDocument(tx, expeditionId, docKey, JSON.stringify(full)),
+    );
+    expect(await world.ensure(userId, heroId, 'silesia')).toEqual(served);
+  });
+
   it('builds a location on request without moving the hero, and keeps it', async () => {
     const { userId, heroId } = await kit.newPlayer();
     const a = (await world.ensure(userId, heroId, 'silesia')) as { mapId: string };
@@ -743,7 +792,9 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const drawnExits = exitsOn(kept);
     expect(drawnExits).toBeGreaterThan(0);
 
-    const saved = JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!) as {
+    const saved = serializeWorld(
+      deserializeWorld(JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!), 0),
+    ) as unknown as {
       descriptor: { drawingHash: string };
       map: { tiles: { exit?: string }[] };
     };
@@ -758,7 +809,9 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(redrawn.descriptor.drawingHash).toBe(currentHash);
     expect(exitsOn(redrawn)).toBe(drawnExits);
     expect(coinsOn(redrawn)).toBe(0);
-    const stored = JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!) as Served;
+    const stored = serializeWorld(
+      deserializeWorld(JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!), 0),
+    ) as unknown as Served;
     expect(stored.descriptor.drawingHash).toBe(currentHash);
     expect(exitsOn(stored)).toBe(drawnExits);
   });
@@ -805,9 +858,9 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
 
     const entered = await enter(userId, heroId, 'camping');
     expect(entered.hero!.mapId).toBe(before.mapId);
-    const saved = JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!) as {
-      map: { tiles: Tile[] };
-    };
+    const saved = serializeWorld(
+      deserializeWorld(JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!), 0),
+    ) as unknown as { map: { tiles: Tile[] } };
     expect(where(saved.map.tiles, HEXOBJECT_KEYS.TRADER_STALL)).toEqual([
       { columnIndex: 10, rowIndex: 9 },
     ]);

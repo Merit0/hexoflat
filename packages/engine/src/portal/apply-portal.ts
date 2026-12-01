@@ -105,7 +105,12 @@ export function applyOpenPortal(
   const { cost, events } = paid;
 
   const tile = state.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(target))!;
-  tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.RETURN_PORTAL, target);
+  tile.hexobject = HexObjectFactory.create(
+    HEXOBJECT_KEYS.RETURN_PORTAL,
+    target,
+    undefined,
+    state.map.mintTokenId(),
+  );
   hero.portal = plan.link;
 
   events.push({

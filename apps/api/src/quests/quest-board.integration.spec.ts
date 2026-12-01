@@ -1,11 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
-import {
-  deserializeWorld,
-  parseQuestRunDoc,
-  serializeWorld,
-  type ProgressState,
-} from '@hexoflat/engine';
+import { parseQuestRunDoc, serializeWorld, type ProgressState } from '@hexoflat/engine';
+import { deserializeWorld } from '../world/world-test-support';
 import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spot';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import type { QuestOfferBoardProjection } from '@hexoflat/engine/quests/quest-board-projection';

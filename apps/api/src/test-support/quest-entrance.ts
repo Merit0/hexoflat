@@ -1,4 +1,4 @@
-import { deserializeWorld, serializeWorld } from '@hexoflat/engine';
+import { deserializeWorld, serializeWorldDocument } from '@hexoflat/engine';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { isTerrainPassable } from '@hexoflat/engine/boards/terrain';
 import { ensureExpedition, writeServerDocument } from '../expedition/expedition-store';
@@ -34,7 +34,7 @@ export async function arriveAtQuestEntrance(
       tx,
       expeditionId,
       `srv-world:${held.mapId}`,
-      JSON.stringify(serializeWorld(held)),
+      JSON.stringify(serializeWorldDocument(held)),
     ),
   );
   const current = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;

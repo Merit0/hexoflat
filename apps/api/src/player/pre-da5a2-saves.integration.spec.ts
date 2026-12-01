@@ -12,7 +12,8 @@ import {
   it,
   vi,
 } from 'vitest';
-import { deserializeWorld, serializeWorld, type ProgressState } from '@hexoflat/engine';
+import { serializeWorld, type ProgressState } from '@hexoflat/engine';
+import { deserializeWorld } from '../world/world-test-support';
 import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spot';
 import { tokenTypeOfDimension } from '@hexoflat/engine/dimensions/dimensions';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';

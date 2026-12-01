@@ -72,9 +72,12 @@ export function worldChestSpace(
       const chest = axialToOffset(container.at);
       const from = offsetToAxial(hero.coordinates);
       const tile = tileAt(world, chest)!;
-      tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.CHEST_OPEN, chest, {
-        container: emptiedContainer(outcome.container),
-      });
+      tile.hexobject = HexObjectFactory.create(
+        HEXOBJECT_KEYS.CHEST_OPEN,
+        chest,
+        { container: emptiedContainer(outcome.container) },
+        world.map.tokenIds ? tile.hexobject?.id : undefined,
+      );
       if (!outcome.nothing) {
         hero.coordinates = { ...chest };
         revealAroundHero(world.map, chest, heroFogRadius(world.inventory));
@@ -87,6 +90,7 @@ export function worldChestSpace(
             placement.itemKey,
             axialToOffset(placement.hex),
             withToken({ quantity: placement.amount }, placement.token),
+            world.map.mintTokenId(),
           );
         }
         return { hex: placement.hex, itemKey: placement.itemKey, amount: placement.amount };

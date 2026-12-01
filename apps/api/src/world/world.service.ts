@@ -72,10 +72,9 @@ import {
   expeditionSeed,
   lockExpedition,
   readServerDocument,
-  writeServerDocument,
 } from '../expedition/expedition-store';
 import { HeroesService } from '../heroes/heroes.service';
-import { loadWorldDocument, worldDocumentKey } from './world-documents';
+import { loadWorldDocument, saveWorldDocument, worldDocumentKey } from './world-documents';
 import {
   mapIdsIn,
   readWorldIndex,
@@ -144,12 +143,7 @@ async function loadWorld(tx: Tx, expeditionId: string, mapId: string, now: numbe
 }
 
 async function saveWorld(tx: Tx, expeditionId: string, world: ServerWorld): Promise<void> {
-  await writeServerDocument(
-    tx,
-    expeditionId,
-    worldDocumentKey(world.mapId),
-    JSON.stringify(serializeWorld(world)),
-  );
+  await saveWorldDocument(tx, expeditionId, world);
 }
 
 async function saveWorlds(

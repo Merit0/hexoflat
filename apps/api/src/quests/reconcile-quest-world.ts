@@ -3,16 +3,11 @@ import {
   isStaleSuspendedRun,
   parseQuestRunDoc,
   questEntrancePlacementIsValid,
-  serializeWorld,
   type ProgressState,
 } from '@hexoflat/engine';
-import {
-  deleteServerDocument,
-  readServerDocument,
-  writeServerDocument,
-} from '../expedition/expedition-store';
+import { deleteServerDocument, readServerDocument } from '../expedition/expedition-store';
 import type { Tx } from '../player/aggregate-store';
-import { loadWorldDocument, worldDocumentKey } from '../world/world-documents';
+import { loadWorldDocument, saveWorldDocument } from '../world/world-documents';
 import { mapIdsIn, readWorldIndex } from '../world/world-index';
 
 export class QuestEntrancePlacementError extends Error {
@@ -42,11 +37,6 @@ export async function reconcileQuestWorld(
     if (requiredEntrance && !questEntrancePlacementIsValid(world, progress, requiredEntrance))
       throw new QuestEntrancePlacementError('No reachable tile for the quest entrance');
     if (!changed) continue;
-    await writeServerDocument(
-      tx,
-      expeditionId,
-      worldDocumentKey(world.mapId),
-      JSON.stringify(serializeWorld(world)),
-    );
+    await saveWorldDocument(tx, expeditionId, world);
   }
 }

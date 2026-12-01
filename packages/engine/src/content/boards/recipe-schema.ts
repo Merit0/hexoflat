@@ -25,7 +25,7 @@ export const RecipeSchema = z
     id: z.string().min(1),
     dimension: locationDimensionSchema,
     foreignPlacements: z.array(hexobjectKeySchema).default([]),
-    version: z.number().int().min(1),
+    version: z.number().int().min(1).optional(),
     kind: z.enum(['static', 'generated']),
     layout: z.enum(['world', 'extended']).default('world'),
     frame: z.strictObject({
@@ -47,6 +47,10 @@ export const RecipeSchema = z
       objects: stageSchema.default([]),
       checks: stageSchema.default([]),
     }),
+  })
+  .refine((recipe) => (recipe.kind === 'static') === (recipe.version === undefined), {
+    message: 'A generated recipe has a version; a static recipe is versioned by its drawing hash',
+    path: ['version'],
   })
   .refine(
     (recipe) =>

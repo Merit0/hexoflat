@@ -49,7 +49,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - **Dev settings** can reset all delves of the current hero, clearing saved levels and entrance cooldowns. A hero underground returns to camp. The server requires the dev fixture flag.
 - A game day ends only after 500 spent Will, every reason counts; UTC midnight, 5 quests and 3 caves no longer end a day. Will capacity is at most 500.
 - A cave entrance in a drawing needs `overrides.delveProfileId` (`construction.delveProfileId`)
-- A changed drawing rebuilds each stored map of that board on its next load, on the same `mapId` (REQ-BOARD-012); local changes on the board are lost, the hero keeps an open-ground hex. Not while a battle or engagement is open.
+- A static board is saved as player state on top of its drawing (S3): a changed drawing reaches old saves, the player's changes stay, a change to a token no longer drawn is dropped with a warning, a blocked hero moves to the nearest open hex. A `CONTENT_VERSION` bump never resets a static board. Only a legacy full-format save with an old `drawingHash` is rebuilt (REQ-BOARD-012).
 - **Board generator:** each piece and `TERRAIN` entry needs a `tableRule` and a test title with `STAGE:id`
 - The board catalog, generator and dev model save validate recipes against the same stage registry. Delve profiles validate the entry, cave and boss roles with the profile's own generation parameters.
 - Board pipeline v3 accepts stable `streamId` values per stage and piece kind. The server records the original board hash and attempt results with the world. The authenticated dev diagnostics route sends reason codes and excludes seeds, coordinates and raw reasons.

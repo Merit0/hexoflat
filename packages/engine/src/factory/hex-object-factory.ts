@@ -19,10 +19,10 @@ export class HexObjectFactory {
     key: THexobjectKey,
     coord: IHexCoordinates,
     overrides?: Record<string, unknown>,
+    id = `${coordinateKey(coord)}:${key}`,
   ): THexobject {
     const proto: THexobjectPrototype = getPrototype(key);
     const base: THexobjectPrototype = structuredClone(proto);
-    const id = `${coordinateKey(coord)}:${key}`;
     const built: THexobject = { ...base, id };
 
     if (overrides) {

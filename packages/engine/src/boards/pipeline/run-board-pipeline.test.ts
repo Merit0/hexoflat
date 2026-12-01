@@ -103,6 +103,7 @@ describe('board generation attempts', () => {
         {
           ...recipe,
           kind: 'generated',
+          version: 1,
           fallbackSeed: 'fallback',
           stages: { ...recipe.stages, checks: [{ kind: 'reachable' }] },
         },
