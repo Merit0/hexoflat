@@ -24,13 +24,18 @@ function legendEntriesEqual(a: LegendEntry, b: LegendEntry): boolean {
 export function findOrAllocateLegendLetter(
   legend: StaticBoardDrawing['legend'],
   entry: LegendEntry,
+  elsewhere: ReadonlyMap<string, string> = new Map(),
 ): string {
   for (const [letter, existing] of Object.entries(legend)) {
     if (legendEntriesEqual(existing, entry)) return letter;
   }
 
   const used = new Set(Object.keys(legend));
-  const free = LETTER_ALPHABET.find((letter) => !used.has(letter));
+  const shared = [...elsewhere].find(
+    ([letter, hexobjectKey]) => hexobjectKey === entry.hexobjectKey && !used.has(letter),
+  );
+  if (shared) return shared[0];
+  const free = LETTER_ALPHABET.find((letter) => !used.has(letter) && !elsewhere.has(letter));
   if (!free) throw new Error('static board editor: no free legend letter or digit left');
   return free;
 }
@@ -84,9 +89,10 @@ export function placeHexobjectAt(
   drawing: StaticBoardDrawing,
   coord: IHexCoordinates,
   hexobjectKey: THexobjectKey,
+  elsewhere: ReadonlyMap<string, string> = new Map(),
 ): StaticBoardDrawing {
   const entry: LegendEntry = { hexobjectKey };
-  const letter = findOrAllocateLegendLetter(drawing.legend, entry);
+  const letter = findOrAllocateLegendLetter(drawing.legend, entry, elsewhere);
   const legend = { ...drawing.legend, [letter]: entry };
   return withCell({ ...drawing, legend }, coord, letter);
 }

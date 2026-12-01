@@ -14,6 +14,8 @@ import {
   listBoardObjects,
   removeAllOfKind,
 } from '@hexoflat/engine/boards/static-board-editor';
+import { STATIC_DRAWINGS } from '@hexoflat/engine/content/boards/index';
+import { legendLettersOutside } from '@hexoflat/engine/content/boards/drawing-legend';
 import { saveStaticBoardDrawing } from '@/services/dev/static-board-save-client';
 
 export const useStaticBoardEditorStore = defineStore('static-board-editor-store', {
@@ -63,7 +65,12 @@ export const useStaticBoardEditorStore = defineStore('static-board-editor-store'
 
     selectHex(coordinates: IHexCoordinates) {
       if (this.draft && this.seriesKey) {
-        this.draft = placeHexobjectAt(this.draft, coordinates, this.seriesKey);
+        this.draft = placeHexobjectAt(
+          this.draft,
+          coordinates,
+          this.seriesKey,
+          legendLettersOutside(STATIC_DRAWINGS, this.draft.id),
+        );
         return;
       }
       this.selectedCoordinates = coordinates;
@@ -119,7 +126,12 @@ export const useStaticBoardEditorStore = defineStore('static-board-editor-store'
 
     placeHexobject(hexobjectKey: THexobjectKey) {
       if (!this.draft || !this.selectedCoordinates) return;
-      this.draft = placeHexobjectAt(this.draft, this.selectedCoordinates, hexobjectKey);
+      this.draft = placeHexobjectAt(
+        this.draft,
+        this.selectedCoordinates,
+        hexobjectKey,
+        legendLettersOutside(STATIC_DRAWINGS, this.draft.id),
+      );
       if (this.isSeriesEnabled) this.seriesKey = hexobjectKey;
       this.closePalette();
     },

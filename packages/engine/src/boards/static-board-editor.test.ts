@@ -50,6 +50,43 @@ describe('findOrAllocateLegendLetter', () => {
   });
 });
 
+describe('findOrAllocateLegendLetter with the letters of other drawings', () => {
+  const elsewhere = new Map([
+    ['B', HEXOBJECT_KEYS.KNOWLEDGE_BOOK],
+    ['R', HEXOBJECT_KEYS.ROCK],
+  ]);
+
+  it('takes the letter another drawing uses for the same token key', () => {
+    const legend = { A: { hexobjectKey: HEXOBJECT_KEYS.TREE } };
+    const letter = findOrAllocateLegendLetter(
+      legend,
+      { hexobjectKey: HEXOBJECT_KEYS.ROCK },
+      elsewhere,
+    );
+    expect(letter).toBe('R');
+  });
+
+  it('never takes a letter another drawing uses for another token key', () => {
+    const legend = { A: { hexobjectKey: HEXOBJECT_KEYS.TREE } };
+    const letter = findOrAllocateLegendLetter(
+      legend,
+      { hexobjectKey: HEXOBJECT_KEYS.CHEST },
+      elsewhere,
+    );
+    expect(letter).toBe('C');
+  });
+
+  it('placeHexobjectAt passes the letters of other drawings on', () => {
+    const updated = placeHexobjectAt(
+      tinyDrawing(),
+      { columnIndex: 0, rowIndex: 0 },
+      HEXOBJECT_KEYS.CHEST,
+      elsewhere,
+    );
+    expect(updated.legend.C).toEqual({ hexobjectKey: HEXOBJECT_KEYS.CHEST });
+  });
+});
+
 describe('cell placement', () => {
   it('placeGroundAt clears whatever was on that cell', () => {
     const drawing = placeGroundAt(tinyDrawing(), { columnIndex: 1, rowIndex: 1 });

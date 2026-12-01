@@ -143,6 +143,7 @@ Roadmap
 
 `docs/audits/BOARD-DOMAIN-PLAN.md`
 
+- S2 (partial): camp Book and buildings come from the drawing; strict legend, one letter per token key; recipe `biome`/`params` kept (saved delve generations parse them)
 - P2b: one board catalogue derives every board list; code branches on board role, atlas exits checked at load
 - P1b: hero profile only (`heroes.data` = origin); progress only from the aggregate, loading state; `progress`/`hero-store` blobs gone
 - P1a: legacy game module, `/saves` and old world generator deleted; socket `/` refused

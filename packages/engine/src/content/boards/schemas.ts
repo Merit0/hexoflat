@@ -6,9 +6,15 @@ import { parseBoardRow } from '../../boards/board-rows';
 
 const LEGEND_LETTER = /^[A-Z0-9]$/;
 
-export const LegendEntrySchema = z.object({
+export const LegendOverridesSchema = z.strictObject({
+  regrowMs: z.number().int().positive().optional(),
+  delveProfileId: z.string().min(1).optional(),
+});
+export type LegendOverrides = z.infer<typeof LegendOverridesSchema>;
+
+export const LegendEntrySchema = z.strictObject({
   hexobjectKey: hexobjectKeySchema,
-  overrides: z.record(z.string(), z.unknown()).optional(),
+  overrides: LegendOverridesSchema.optional(),
 });
 export type LegendEntry = z.infer<typeof LegendEntrySchema>;
 

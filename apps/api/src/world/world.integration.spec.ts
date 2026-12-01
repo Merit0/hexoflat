@@ -774,8 +774,10 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     );
     const facilities: string[] = [HEXOBJECT_KEYS.TRADER_STALL, HEXOBJECT_KEYS.TRAINING_GROUNDS];
     const old = serializeWorld(stored) as {
+      descriptor: { drawingHash: string };
       map: { tiles: { hexobject: { hexobjectKey: string } | null }[] };
     };
+    old.descriptor.drawingHash = 'drawn-before-the-shop';
     for (const tile of old.map.tiles) {
       if (tile.hexobject && facilities.includes(tile.hexobject.hexobjectKey)) tile.hexobject = null;
     }

@@ -5,7 +5,9 @@ export type BoardCatalogueErrorCode =
   | 'MAIN_BOARD_INVALID'
   | 'ATLAS_EXIT_MISSING'
   | 'ATLAS_EXIT_UNRESOLVED'
-  | 'ATLAS_EXIT_AMBIGUOUS';
+  | 'ATLAS_EXIT_AMBIGUOUS'
+  | 'DRAWING_INVALID'
+  | 'LEGEND_LETTER_CONFLICT';
 
 export class BoardCatalogueError extends Error {
   override readonly name = 'BoardCatalogueError';

@@ -173,3 +173,60 @@ describe('board catalogue: broken catalogue fixtures fail at load', () => {
     );
   });
 });
+
+describe('board catalogue: broken drawing legends fail at load', () => {
+  it('DRAWING_INVALID: an overrides key the legend schema does not declare', async () => {
+    mockCatalogue((rows, original) => ({
+      ...rows,
+      'silesia-east': original.surfaceBoard(
+        'Silesia East',
+        {
+          ...SILESIA_EAST_BOARD,
+          legend: {
+            ...SILESIA_EAST_BOARD.legend,
+            A: { hexobjectKey: 'tree', overrides: { regrowMs: 25000, growFast: true } },
+          },
+        } as StaticBoardDrawing,
+        { x: 1, y: 0 },
+      ),
+    }));
+    const loading = import('../../world/travel');
+    await expect(loading).rejects.toMatchObject({
+      name: 'BoardCatalogueError',
+      code: 'DRAWING_INVALID',
+    });
+    await expect(loading).rejects.toThrow('growFast');
+  });
+
+  it('LEGEND_LETTER_CONFLICT: one letter means another token on another board', async () => {
+    mockCatalogue((rows, original) => ({
+      ...rows,
+      'silesia-east': original.surfaceBoard(
+        'Silesia East',
+        {
+          ...SILESIA_EAST_BOARD,
+          legend: { ...SILESIA_EAST_BOARD.legend, F: { hexobjectKey: 'rock' } },
+        },
+        { x: 1, y: 0 },
+      ),
+    }));
+    const loading = import('../../world/travel');
+    await expect(loading).rejects.toMatchObject({
+      name: 'BoardCatalogueError',
+      code: 'LEGEND_LETTER_CONFLICT',
+    });
+    await expect(loading).rejects.toThrow('letter "F"');
+  });
+
+  it('every legend letter means one token key across all drawings', async () => {
+    const { STATIC_DRAWINGS } = await import('./index');
+    const keysByLetter = new Map<string, Set<string>>();
+    for (const drawing of STATIC_DRAWINGS) {
+      for (const [letter, entry] of Object.entries(drawing.legend)) {
+        keysByLetter.set(letter, (keysByLetter.get(letter) ?? new Set()).add(entry.hexobjectKey));
+      }
+    }
+    for (const keys of keysByLetter.values()) expect(keys.size).toBe(1);
+    expect(CAMPING_BOARD.legend.P).toEqual({ hexobjectKey: 'training-grounds' });
+  });
+});
