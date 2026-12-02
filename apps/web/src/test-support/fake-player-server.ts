@@ -24,7 +24,7 @@ import {
   type ServerWorld,
   type WorldClientHint,
 } from '@hexoflat/engine';
-import { clientDiffs, clientWorld, freshFakeWorld } from './fake-world-builders';
+import { clientDiffs, clientEngagement, clientWorld, freshFakeWorld } from './fake-world-builders';
 import { enterRefusal } from '@hexoflat/engine/world/enter-rule';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import type {
@@ -216,7 +216,7 @@ export function fakeEnsureWorld(locationKey: string) {
   const known = [...storedWorlds.values()].find((stored) => stored.locationKey === locationKey);
   const held = known ?? freshWorld(locationKey);
   storedWorlds.set(held.mapId, held);
-  return clientWorld(held);
+  return clientWorld(held, fakeHeroId());
 }
 
 function enterFake(envelope: PlayerEnvelope) {
@@ -342,12 +342,12 @@ function handleWorld(envelope: PlayerEnvelope) {
     ...base,
     touched: (outcome.touched ?? []).map((other) => ({
       locationKey: other.locationKey,
-      world: clientWorld(other),
+      world: clientWorld(other, fakeHeroId()),
     })),
     events: outcome.events,
     tileDiffs: clientDiffs(outcome.world, outcome.tileDiffs),
     effects: outcome.effects,
-    engagement: outcome.world.engagement,
+    engagement: clientEngagement(outcome.world, fakeHeroId()),
     result: 'applied' as const,
     hero: null,
     aggregates: snapshot().aggregates,
@@ -408,9 +408,9 @@ function travelFake(
       .filter((other) => !removed.includes(other.mapId))
       .map((other) => ({
         locationKey: other.locationKey,
-        world: clientWorld(other),
+        world: clientWorld(other, fakeHeroId()),
       })),
-    travel: { locationKey: destination.locationKey, world: clientWorld(destination) },
+    travel: { locationKey: destination.locationKey, world: clientWorld(destination, fakeHeroId()) },
     aggregates: snapshot().aggregates,
   };
 }
@@ -446,12 +446,15 @@ function battleFake(
     storedWorlds.set(destination.mapId, destination);
     for (const other of respawn.touched) storedWorlds.set(other.mapId, other);
     nextWorld = destination;
-    travel = { locationKey: destination.locationKey, world: clientWorld(destination) };
+    travel = {
+      locationKey: destination.locationKey,
+      world: clientWorld(destination, fakeHeroId()),
+    };
     touched = [departed, ...respawn.touched]
       .filter((other) => !removed.includes(other.mapId))
       .map((other) => ({
         locationKey: other.locationKey,
-        world: clientWorld(other),
+        world: clientWorld(other, fakeHeroId()),
       }));
   } else {
     storedWorlds.set(outcome.world.mapId, outcome.world);
@@ -468,7 +471,7 @@ function battleFake(
     tileDiffs: clientDiffs(outcome.world, outcome.tileDiffs),
     steps: outcome.steps,
     serverNowMs: outcome.serverNowMs,
-    engagement: outcome.world.engagement,
+    engagement: clientEngagement(outcome.world, fakeHeroId()),
     ...(outcome.rejected ? { code: outcome.rejected } : {}),
     ...(travel ? { travel, touched } : {}),
     result: 'applied' as const,

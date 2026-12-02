@@ -11,7 +11,7 @@ import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { getMeta } from '../content/content-accessors';
 import { hexDistance } from '../utils/hex-utils';
 import { squadThreat, type Threat, type ThreatProfile } from '../battle/threat';
-import { squadIdsOf, type EngagementSquads } from './engagement';
+import { squadIdsOf, type BattleSquad, type EngagementSquads } from './engagement';
 import { squadSees, squadWatchRadius } from './squad-vision';
 
 export type SquadObject = Extract<THexobject, { groupType: EHexobjectGroup.CREATURE }> & {
@@ -52,6 +52,26 @@ export function placedSquads(map: HexMapModel): PlacedSquad[] {
 
 export function findSquad(map: HexMapModel, squadId: string): PlacedSquad | null {
   return placedSquads(map).find((p) => p.squad.id === squadId) ?? null;
+}
+
+export interface ListedSquad {
+  tile: { coordinates: IHexCoordinates };
+  squad: SquadObject;
+}
+
+export function listedEngagedSquads(
+  engagement: EngagementSquads & { squads?: readonly BattleSquad[] },
+): ListedSquad[] | null {
+  const listed = new Map(
+    (engagement.squads ?? []).flatMap(({ coordinates, hexobject }) => {
+      const squad = asSquad(hexobject as THexobject);
+      return squad
+        ? [[squad.id, { tile: { coordinates: { ...coordinates } }, squad }] as const]
+        : [];
+    }),
+  );
+  const groups = squadIdsOf(engagement).map((id) => listed.get(id));
+  return groups.every((group) => group !== undefined) ? groups : null;
 }
 
 export function engagedSquads(

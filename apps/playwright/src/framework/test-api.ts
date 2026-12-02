@@ -25,6 +25,7 @@ export type {
   TestTokenAttribute,
   TestPortalPreview,
   TestRenderStats,
+  TestServerToken,
   TestTileFraction,
   TestTokenSpec,
 } from '@web-test-api';

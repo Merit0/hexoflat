@@ -28,7 +28,7 @@ Current commands, for reference (engine `applyCommand`; player commands such as 
 
 `APPLY_EFFECTS` is handled by `effects/apply-effects.ts` and validates its whole batch with `ApplyEffectsCommandSchema`. Keep it out of `HEX_ENGINE_COMMAND_SCHEMAS` and `PLAYER_COMMAND_SCHEMAS`, which are read by the client gateways.
 
-**`apps/web` and `apps/playwright` import the built `packages/engine/dist`** (git-ignored), not `src`. After any engine change run `pnpm build` in `packages/engine` before web typecheck, web tests or e2e, or they will see the old engine.
+**Web Vitest reads engine `src`** through the test alias in `apps/web/vite.config.ts` (REQ-GEN-FOG-04). Web typecheck, the web build, the API and e2e import the built `packages/engine/dist` (git-ignored). `pre-push-e2e.sh` and the Playwright webServer rebuild it; for a direct web typecheck or API run, run `pnpm build` in `packages/engine` first.
 
 Skills and portals follow the same recipe: pure rules in `src/skills/` and `src/portal/` (e.g. `resolvePortalCost`, `applySacrifice`, `getSacrificeOptions`), amounts and prices are computed by the engine from state and **never** read from the command payload. Additive `KnowledgeState` fields (like `skillProgress`) use `.default(...)` and need no `CONTENT_VERSION` bump.
 

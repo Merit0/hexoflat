@@ -6,7 +6,8 @@ import { STATIC_BOARD_SAVE_ENDPOINT } from './src/services/dev/static-board-save
 import { BOARD_MODEL_SAVE_ENDPOINT } from './src/services/dev/board-model-save-endpoint';
 import { DELVE_ACCESS_ENDPOINT } from './src/services/dev/delve-access-endpoint';
 
-const boardsContentDir = path.resolve(__dirname, '../../packages/engine/src/content/boards');
+const engineSourceDir = path.resolve(__dirname, '../../packages/engine/src');
+const boardsContentDir = path.join(engineSourceDir, 'content/boards');
 
 interface DevFileSaveResult {
   status: number;
@@ -155,6 +156,10 @@ export default defineConfig({
     // timers (Pinia stores here call window.setInterval/setTimeout and
     // localStorage directly, not through an injectable port yet).
     environment: 'happy-dom',
+    alias: [
+      { find: /^@hexoflat\/engine(?=\?|$)/, replacement: path.join(engineSourceDir, 'index.ts') },
+      { find: /^@hexoflat\/engine\//, replacement: `${engineSourceDir}/` },
+    ],
     setupFiles: ['./vitest.setup.ts'],
     include: ['src/**/*.{test,spec}.ts', 'scripts/**/*.test.ts'],
     // Content tests moved to packages/engine (Phase 3); apps/web is only

@@ -36,7 +36,7 @@ describe('terrain on boards', () => {
 
   it('RELIEF:drawing gives the pipeline the same terrain as buildStaticBoard', () => {
     const built = runBoardPipeline(
-      staticRecipe(RIVER, { fog: 'FOG', entryObject: HEXOBJECT_KEYS.CAMPING_ENTRANCE }),
+      staticRecipe(RIVER, { fog: 'SIGHT', entryObject: HEXOBJECT_KEYS.CAMPING_ENTRANCE }),
       { seed: '' },
     );
     expect(built.map.toJSON()).toEqual(buildStaticBoard(RIVER).map.toJSON());
@@ -96,7 +96,7 @@ describe('terrain on boards', () => {
     };
     const build = (rows: string[]) => {
       const recipe = staticRecipe(drawing(rows, legend), {
-        fog: 'FOG',
+        fog: 'SIGHT',
         entryObject: HEXOBJECT_KEYS.CAMPING_ENTRANCE,
       });
       const withCheck = {

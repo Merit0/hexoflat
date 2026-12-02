@@ -12,6 +12,7 @@ import {
   createServerWorld,
   isWorldCommandType,
   projectDiffsForClient,
+  projectEngagementForViewer,
   projectedBoardOf,
   projectWorldForClient,
   requestEffortStep,
@@ -60,7 +61,12 @@ import {
 import { projectBattleForViewer } from '@hexoflat/engine/battle/projection';
 import { BATTLE_RULES, type BattleRules } from '@hexoflat/engine/battle/battle-content';
 import { applyBattleFixture, battleFixtureSchema } from '@hexoflat/engine/battle/battle-fixtures';
-import { applyWorldFixture, worldFixtureSchema } from '@hexoflat/engine/world/world-fixtures';
+import {
+  applyWorldFixture,
+  delveSeedFixtureSchema,
+  pinDelveSeed,
+  worldFixtureSchema,
+} from '@hexoflat/engine/world/world-fixtures';
 import { resetDelvesWorld } from '@hexoflat/engine/world/reset-delves-world';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import { readDevDelveAccess } from '../common/dev-delve-access';
@@ -294,8 +300,8 @@ const NO_FINDERS: WorldFinders = {
   },
 };
 
-function clientWorld(world: ServerWorld) {
-  return projectWorldForClient(serializeWorld(world), boardView());
+function clientWorld(world: ServerWorld, heroId: string) {
+  return projectWorldForClient(serializeWorld(world), boardView(), heroId);
 }
 
 @Injectable()
@@ -568,8 +574,8 @@ export class WorldService {
         touched: [departed, ...touched]
           .filter((other) => !removed.includes(other.mapId))
           .filter((other) => other.locationKey !== destination.locationKey)
-          .map((other) => ({ locationKey: other.locationKey, world: clientWorld(other) })),
-        travel: { locationKey: destination.locationKey, world: clientWorld(destination) },
+          .map((other) => ({ locationKey: other.locationKey, world: clientWorld(other, heroId) })),
+        travel: { locationKey: destination.locationKey, world: clientWorld(destination, heroId) },
         aggregates: { inventory: projectAggregate(inventory), ...travelAggregates },
       };
     }
@@ -659,14 +665,14 @@ export class WorldService {
       events: outcome.events,
       tileDiffs: projectDiffsForClient(
         outcome.tileDiffs,
-        projectedBoardOf(outcome.world.descriptor, boardView()),
+        projectedBoardOf(outcome.world, boardView()),
       ),
       effects: outcome.effects,
       touched: (outcome.touched ?? []).map((other) => ({
         locationKey: other.locationKey,
-        world: clientWorld(other),
+        world: clientWorld(other, heroId),
       })),
-      engagement: outcome.world.engagement,
+      engagement: projectEngagementForViewer(outcome.world, heroId),
       hero: {
         locationKey: outcome.world.locationKey,
         mapId: outcome.world.mapId,
@@ -760,21 +766,21 @@ export class WorldService {
         events: fought.events,
         tileDiffs: projectDiffsForClient(
           fought.tileDiffs,
-          projectedBoardOf(fought.world.descriptor, boardView()),
+          projectedBoardOf(fought.world, boardView()),
         ),
         effects: [],
         steps: fought.steps,
         serverNowMs: fought.serverNowMs,
-        engagement: fought.world.engagement,
+        engagement: projectEngagementForViewer(fought.world, heroId),
         touched: touched.map((other) => ({
           locationKey: other.locationKey,
-          world: clientWorld(other),
+          world: clientWorld(other, heroId),
         })),
         ...(respawn
           ? {
               travel: {
                 locationKey: respawn.destination.locationKey,
-                world: clientWorld(respawn.destination),
+                world: clientWorld(respawn.destination, heroId),
               },
             }
           : {}),
@@ -801,14 +807,14 @@ export class WorldService {
       const input = { expeditionId, heroId, index, progress, now: Date.now() };
       if (!isSurfaceLocation(locationKey)) {
         const level = await heldLevel(tx, input);
-        return level ? clientWorld(level) : null;
+        return level ? clientWorld(level, heroId) : null;
       }
       const known = index.surface[locationKey];
       const world = await surfaceWorld(tx, input, locationKey);
       const changed = installQuestEntrances(world, progress);
       if (changed || world.mapId !== known) await saveWorld(tx, expeditionId, world);
       if (world.mapId !== known) await writeWorldIndex(tx, expeditionId, index);
-      return clientWorld(world);
+      return clientWorld(world, heroId);
     });
   }
 
@@ -910,7 +916,7 @@ export class WorldService {
         }
       }
       return {
-        ...clientWorld(world),
+        ...clientWorld(world, heroId),
         battleView: world.battle ? projectBattleForViewer(world.battle, 'heroes') : null,
         serverNowMs: now,
       };
@@ -959,6 +965,23 @@ export class WorldService {
       if (!placed) throw new PlayerCommandError('INVALID_COMMAND');
       await saveWorld(tx, expeditionId, world);
       return placed;
+    });
+  }
+
+  async delveSeedFixture(userId: string, heroId: string, raw: unknown): Promise<unknown> {
+    if (!e2eFixturesEnabled()) throw new PlayerCommandError('FORBIDDEN');
+    const fixture = delveSeedFixtureSchema.safeParse(raw);
+    if (!fixture.success) throw new PlayerCommandError('INVALID_COMMAND');
+    const hero = await this.heroes.findOwned(heroId, userId);
+    if (!hero) throw new PlayerCommandError('FORBIDDEN');
+    const expeditionId = await ensureExpedition(this.db, userId, heroId);
+    return this.db.transaction(async (tx) => {
+      await lockExpedition(tx, expeditionId);
+      const { progress } = await loadAggregatesForUpdate(tx, heroId, ['progress']);
+      const state = progress ? pinDelveSeed(progress.state, fixture.data.seed) : null;
+      if (!progress || !state) throw new PlayerCommandError('INVALID_COMMAND');
+      const revision = await saveAggregate(tx, heroId, 'progress', progress.revision, state);
+      return { aggregates: { progress: projectAggregate({ ...progress, revision, state }) } };
     });
   }
 

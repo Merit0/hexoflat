@@ -19,7 +19,7 @@ function caveShape(link: 'chain' | 'branch' | 'loop', count: number | [number, n
     kind: 'generated',
     frame: { columns: BOARD_COLUMNS, rows: BOARD_ROWS },
     background: '',
-    fog: 'FOG',
+    fog: 'SIGHT',
     entryObject: HEXOBJECT_KEYS.CAVE_EXIT,
     stages: {
       form: [{ kind: 'blobs', count, radius: 2, link }],

@@ -18,7 +18,12 @@ import {
 import { BATTLE_RULES, type BattleRules } from '../battle/battle-content';
 import { startBattle } from '../battle/start-battle';
 import type { Engagement } from './engagement';
-import { engagedSquads, type PlacedSquad } from './squad-state';
+import {
+  engagedSquads,
+  listedEngagedSquads,
+  type ListedSquad,
+  type PlacedSquad,
+} from './squad-state';
 import { loadoutFromInventory } from './inventory-loadout';
 import type { InventoryState } from '../inventory/inventory-state';
 import type { ChestLootContext } from '../chests/plan-chest-loot';
@@ -90,8 +95,16 @@ export function planSquadBattle(
   return deploySquads(groups, engagement, heroes);
 }
 
+export function planListedSquadBattle(
+  engagement: Pick<Engagement, 'squadId' | 'squadIds' | 'ambush' | 'heroAt' | 'squads'>,
+  heroes: BattleCreature[],
+): SquadBattlePlan | null {
+  const groups = listedEngagedSquads(engagement);
+  return groups ? deploySquads(groups, engagement, heroes) : null;
+}
+
 function deploySquads(
-  groups: PlacedSquad[],
+  groups: readonly ListedSquad[],
   engagement: Pick<Engagement, 'ambush' | 'heroAt'>,
   heroes: BattleCreature[],
 ): SquadBattlePlan {

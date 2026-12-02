@@ -1,13 +1,12 @@
-import { isDelveLocation } from '@hexoflat/engine/registry/location-key';
-import { canEnter, HERO_STEP } from '@hexoflat/engine/boards/board-queries';
-import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
-import { squadsSeeing } from '@hexoflat/engine/squads/squad-state';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
+import { apiClient } from '@/api/client';
+import { applyProgress, settleInventorySync } from '@/services/inventory/inventory-sync';
 import { delveProjection } from '@/services/delves/delve-projection';
 import { inventorySession } from '@/services/inventory/inventory-session';
 import { useHeroStore } from '@/stores/hero-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
-import type { TestDelveEntrance, TestHexCoordinates } from './test-api.types';
+import type { TestDelveEntrance, TestHexCoordinates, TestServerToken } from './test-api.types';
+import { postWorldFixture } from './token-route-hooks';
 
 export const delveTestApi = {
   getDelveEntrances(): Record<string, TestDelveEntrance> {
@@ -25,17 +24,42 @@ export const delveTestApi = {
       return tile?.isRevealed && tile.secretPathNumber ? [{ at, ...tile.secretPathNumber }] : [];
     });
   },
-  findDelveStep(): TestHexCoordinates | null {
-    const world = useWorldMapStore();
-    const map = world.map as HexMapModel | null;
-    const from = useHeroStore().heroCoordinates;
-    if (!map || !from || !isDelveLocation(world.currentLocationKey)) return null;
-
-    const walkable = getHexNeighbors(from).filter((at) => {
-      const tile = world.getTileAt(at);
-      return tile && !tile.exit && !tile.hexobject && canEnter(tile, HERO_STEP);
+  async findDelveStepOnServer(): Promise<TestHexCoordinates> {
+    const found = await postWorldFixture<{ coordinates: TestHexCoordinates }>({
+      kind: 'delve-step',
     });
-    const safe = walkable.find((at) => squadsSeeing(map, at).length === 0);
-    return safe ?? walkable[0] ?? null;
+    return found.coordinates;
+  },
+  async findSafeDelveStepOnServer(to: TestHexCoordinates): Promise<TestHexCoordinates | null> {
+    const found = await postWorldFixture<{ route: TestHexCoordinates[] }>({
+      kind: 'delve-step',
+      to,
+    });
+    return found.route[0] ?? null;
+  },
+  async solveDelveEntryPuzzle(): Promise<void> {
+    if (import.meta.env.VITE_E2E_HOOKS !== 'true') return;
+    await postWorldFixture({ kind: 'solve-entry-puzzle' });
+    const world = useWorldMapStore();
+    await world.reloadLocationMap(world.currentLocationKey);
+  },
+  async pinDelveSeed(seed: string): Promise<void> {
+    if (import.meta.env.VITE_E2E_HOOKS !== 'true') return;
+    await settleInventorySync();
+    const answer = await apiClient.post<{
+      aggregates: { progress: Parameters<typeof applyProgress>[0] };
+    }>(
+      '/player/dev/delve-seed-fixture',
+      { seed },
+      { headers: { 'X-Player-Session': inventorySession.sessionToken ?? '' } },
+    );
+    applyProgress(answer.aggregates.progress);
+  },
+  async findTilesWithKeyOnServer(key: string): Promise<TestServerToken[]> {
+    const result = await postWorldFixture<{ found: TestServerToken[] }>({
+      kind: 'find-tokens',
+      key,
+    });
+    return result.found;
   },
 };

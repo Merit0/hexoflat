@@ -1,3 +1,4 @@
+import { fogPolicyOf } from '../boards/board-fog-policy';
 import type { EDimension } from '../dimensions/dimensions';
 import { locationDimensionSchema } from '../dimensions/dimensions';
 import type HexMapModel from '../map/models/hex-map-model';
@@ -70,7 +71,7 @@ function definitionOf(key: LocationKey): MapDefinition {
     entryHexobjectKey: row.recipe.entryObject,
     willZone: row.willZone,
     safeZoneRadius: 1,
-    fogPolicy: row.recipe.fog,
+    fogPolicy: fogPolicyOf(row.recipe.fog),
   };
 }
 

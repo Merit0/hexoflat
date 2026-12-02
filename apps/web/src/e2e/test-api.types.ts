@@ -164,6 +164,11 @@ export interface TestHexRouteOptions {
   throughSquads?: boolean;
 }
 
+export interface TestServerToken {
+  coordinates: TestHexCoordinates;
+  locked: boolean;
+}
+
 export interface TestTokenRoute {
   marker: TestHexCoordinates;
   route: TestHexCoordinates[];
@@ -270,12 +275,15 @@ export interface HexoflatTestApi {
   getCurrentLocationKey(): string;
 
   findTilesWithKey(key: string): TestHexCoordinates[];
-  isConstructionLocked(at: TestHexCoordinates): boolean;
   findTilesWithKeyIn(locationKey: string, key: string): TestHexCoordinates[];
   getRenderStats(): TestRenderStats;
   getDelveEntrances(): Record<string, TestDelveEntrance>;
   getSecretPathChoices(): { at: TestHexCoordinates; value: number; hint: boolean }[];
-  findDelveStep(): TestHexCoordinates | null;
+  findDelveStepOnServer(): Promise<TestHexCoordinates>;
+  findSafeDelveStepOnServer(to: TestHexCoordinates): Promise<TestHexCoordinates | null>;
+  pinDelveSeed(seed: string): Promise<void>;
+  solveDelveEntryPuzzle(): Promise<void>;
+  findTilesWithKeyOnServer(key: string): Promise<TestServerToken[]>;
   getHeldMapId(): string | null;
 
   getInventoryItemAmount(key: string): number;

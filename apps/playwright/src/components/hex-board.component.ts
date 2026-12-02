@@ -1,6 +1,10 @@
 import { expect } from '@playwright/test';
 import { BaseComponent } from '@framework/base-component';
-import { MISSING_TEST_HOOKS_MESSAGE, type TestHexCoordinates } from '@framework/test-api';
+import {
+  MISSING_TEST_HOOKS_MESSAGE,
+  type TestHexCoordinates,
+  type TestServerToken,
+} from '@framework/test-api';
 
 const HERO_MOVE_TIMEOUT_MS = 1_500;
 const HERO_WALK_TIMEOUT_MS = 15_000;
@@ -288,8 +292,9 @@ export class HexBoardComponent extends BaseComponent {
   }
 
   async moveOneDelveStep(): Promise<TestHexCoordinates> {
-    const target = await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.findDelveStep());
-    if (!target) throw new Error('No traversable neighbouring hex in the delve.');
+    const target = await this.page.evaluate(() =>
+      window.__HEXOFLAT_TEST__!.findDelveStepOnServer(),
+    );
     await this.walkByCommands([target]);
     return this.waitForHeroCoordinates((at) => coordinateKey(at) === coordinateKey(target));
   }
@@ -450,6 +455,15 @@ export class HexBoardComponent extends BaseComponent {
     for (let steps = 0; steps < MAX_APPROACH_STEPS; steps += 1) {
       const from = await this.requireHeroCoordinates();
       if ((await this.getDistance(from, target)) === 1) return;
+      const safe = await this.page.evaluate(
+        (at) => window.__HEXOFLAT_TEST__!.findSafeDelveStepOnServer(at),
+        target,
+      );
+      if (safe) {
+        await this.walkByCommands([safe]);
+        await fight.afterStep();
+        continue;
+      }
       const [step] = (await this.findApproach(target, true)).route;
       if (await this.isSquadAt(step)) {
         await fight.attack(step);
@@ -554,10 +568,6 @@ export class HexBoardComponent extends BaseComponent {
     );
   }
 
-  async isConstructionLocked(at: TestHexCoordinates): Promise<boolean> {
-    return this.page.evaluate((hex) => window.__HEXOFLAT_TEST__!.isConstructionLocked(hex), at);
-  }
-
   async requireSingleTileWithKey(hexobjectKey: string): Promise<TestHexCoordinates> {
     await this.verifyTileCountWithKey(hexobjectKey, 1);
     return (await this.getTilesWithKey(hexobjectKey))[0];
@@ -578,6 +588,27 @@ export class HexBoardComponent extends BaseComponent {
         { timeout: 5_000, intervals: POLL_INTERVALS_MS },
       )
       .toBe(count);
+  }
+
+  async getServerTilesWithKey(hexobjectKey: string): Promise<TestServerToken[]> {
+    return this.page.evaluate(
+      (key) => window.__HEXOFLAT_TEST__!.findTilesWithKeyOnServer(key),
+      hexobjectKey,
+    );
+  }
+
+  async verifyServerTileCountWithKey(hexobjectKey: string, count: number): Promise<void> {
+    await expect
+      .poll(async () => (await this.getServerTilesWithKey(hexobjectKey)).length, {
+        timeout: 5_000,
+        intervals: POLL_INTERVALS_MS,
+      })
+      .toBe(count);
+  }
+
+  async requireSingleServerTileWithKey(hexobjectKey: string): Promise<TestServerToken> {
+    await this.verifyServerTileCountWithKey(hexobjectKey, 1);
+    return (await this.getServerTilesWithKey(hexobjectKey))[0];
   }
 
   async verifyTileCountWithKey(hexobjectKey: string, count: number): Promise<void> {

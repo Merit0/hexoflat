@@ -1,3 +1,4 @@
+import { RecipeSchema } from '../content/boards/recipe-schema';
 import { describe, expect, it } from 'vitest';
 import type HexMapModel from './models/hex-map-model';
 import { initFog } from './fog-service';
@@ -17,10 +18,10 @@ function revealedKeys(map: HexMapModel): Set<string> {
 
 describe('one fog rule for every board', () => {
   it('uses plain FOG on the world and the cave, and shows only the camp in full', () => {
-    expect(CAVE_MODEL.fog).toBe('FOG');
-    expect(BOARD_CATALOGUE.silesia.recipe.fog).toBe('FOG');
-    expect(BOARD_CATALOGUE['silesia-north'].recipe.fog).toBe('FOG');
-    expect(BOARD_CATALOGUE.camping.recipe.fog).toBe('ALL_REVEALED');
+    expect(CAVE_MODEL.fog).toBe('SIGHT');
+    expect(RecipeSchema.parse(BOARD_CATALOGUE.silesia.recipe).fog).toBe('SIGHT');
+    expect(RecipeSchema.parse(BOARD_CATALOGUE['silesia-north'].recipe).fog).toBe('SIGHT');
+    expect(BOARD_CATALOGUE.camping.recipe.fog).toBe('NONE');
   });
 
   it('opens only the hero hex and its six neighbours in every generated cave', () => {

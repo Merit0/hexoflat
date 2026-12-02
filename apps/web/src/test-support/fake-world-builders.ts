@@ -2,6 +2,7 @@ import { createServerWorld, serializeWorld, type ServerWorld } from '@hexoflat/e
 import type { HeroSight } from '@hexoflat/engine/map/hero-fog';
 import {
   projectDiffsForClient,
+  projectEngagementForViewer,
   projectedBoardOf,
   projectWorldForClient,
 } from '@hexoflat/engine/world/client-projection';
@@ -20,9 +21,12 @@ export function freshFakeWorld(
   );
 }
 
-export const clientWorld = (held: ServerWorld) =>
-  projectWorldForClient(serializeWorld(held), 'PLAYER');
+export const clientWorld = (held: ServerWorld, heroId: string) =>
+  projectWorldForClient(serializeWorld(held), 'PLAYER', heroId);
+
+export const clientEngagement = (held: ServerWorld, heroId: string) =>
+  projectEngagementForViewer(held, heroId);
 
 export function clientDiffs(held: ServerWorld, diffs: Parameters<typeof projectDiffsForClient>[0]) {
-  return projectDiffsForClient(diffs, projectedBoardOf(held.descriptor, 'PLAYER'));
+  return projectDiffsForClient(diffs, projectedBoardOf(held, 'PLAYER'));
 }

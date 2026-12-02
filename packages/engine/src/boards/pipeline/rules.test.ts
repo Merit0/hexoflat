@@ -19,7 +19,7 @@ function caveWith(rules: RuleInput[]): BoardRecipeInput {
     kind: 'generated',
     frame: { columns: BOARD_COLUMNS, rows: BOARD_ROWS },
     background: '',
-    fog: 'FOG',
+    fog: 'SIGHT',
     entryObject: HEXOBJECT_KEYS.CAVE_EXIT,
     stages: {
       form: [{ kind: 'blobs', count: [4, 5], radius: 2, link: 'branch' }],

@@ -3,7 +3,7 @@ import { CAMP_LOCATION } from '@hexoflat/engine/registry/location-key';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import { getWorldSeed } from '@/services/rng/world-rng';
 import type { Engagement } from '@hexoflat/engine/squads/engagement';
-import { findSquad } from '@hexoflat/engine/squads/squad-state';
+import { listedEngagedSquads } from '@hexoflat/engine/squads/squad-state';
 
 export function initialLocationKey(): LocationKey {
   return CAMP_LOCATION;
@@ -19,6 +19,6 @@ export function servedEngagement(
   engagement: Engagement | null | undefined,
   map: HexMapModel | null,
 ): Engagement | null {
-  if (!engagement || !map || !findSquad(map, engagement.squadId)) return null;
+  if (!engagement || !map || !listedEngagedSquads(engagement)) return null;
   return engagement;
 }

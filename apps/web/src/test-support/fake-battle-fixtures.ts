@@ -4,6 +4,7 @@ import { projectBattleForViewer } from '@hexoflat/engine/battle/projection';
 import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
 import { serializeWorld } from '@hexoflat/engine/world/server-world';
 import { fakeCurrentWorld, fakeHeroId } from './fake-player-server';
+import { clientEngagement } from './fake-world-builders';
 
 export function fakeEngageSquad(at: { columnIndex: number; rowIndex: number }) {
   const held = fakeCurrentWorld()!;
@@ -18,7 +19,7 @@ export function fakeEngageSquad(at: { columnIndex: number; rowIndex: number }) {
     heroIds: [fakeHeroId()],
     startItems: {},
   };
-  return held.engagement;
+  return clientEngagement(held, fakeHeroId())!;
 }
 
 export function fakeEndBattle(outcome: 'victory' | 'defeat') {
@@ -33,7 +34,7 @@ export function fakeWorldSnapshot() {
   const current = fakeCurrentWorld();
   const held = current?.battle ?? null;
   return {
-    ...(current ? projectWorldForClient(serializeWorld(current), 'PLAYER') : {}),
+    ...(current ? projectWorldForClient(serializeWorld(current), 'PLAYER', fakeHeroId()) : {}),
     battleView: held ? projectBattleForViewer(held, 'heroes') : null,
     serverNowMs: Date.now(),
   };

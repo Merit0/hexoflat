@@ -34,7 +34,7 @@ function fieldWith(waterRows: number, objects: Piece[]): BoardRecipeInput {
     kind: 'generated',
     frame: { columns: BOARD_COLUMNS, rows: BOARD_ROWS },
     background: '',
-    fog: 'FOG',
+    fog: 'SIGHT',
     stages: {
       form: [{ kind: 'drawing', drawing }],
       relief: [{ kind: 'drawing' }],

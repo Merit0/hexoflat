@@ -11,6 +11,7 @@ import { LOCATION_KEYS } from '@hexoflat/engine/registry/location-key';
 import { cacheServerWorld, resetWorldSync } from '@/services/player/world-sync';
 import {
   fakeEnsureWorld,
+  fakeHeroId,
   fakeRelocate,
   fakeStoreWorld,
   resetFakePlayerServer,
@@ -18,6 +19,7 @@ import {
 } from './fake-player-server';
 import { fakeTraderFixture } from './fake-trader-fixture';
 import { fakeWorldSnapshot } from './fake-battle-fixtures';
+import { clientEngagement } from './fake-world-builders';
 
 export function seedFakeSession(
   heroId: string,
@@ -56,7 +58,8 @@ export function seedFakeSession(
 
 export function holdServedWorld(served: ServerWorld): void {
   fakeStoreWorld(served);
-  cacheServerWorld(served.locationKey, JSON.stringify(serializeWorld(served)));
+  const engagement = clientEngagement(served, fakeHeroId());
+  cacheServerWorld(served.locationKey, JSON.stringify({ ...serializeWorld(served), engagement }));
 }
 
 export function holdLocalWorld(held: {

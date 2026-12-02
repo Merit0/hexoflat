@@ -62,7 +62,7 @@ export function probeRecipe(stages: BoardRecipeInput['stages']): BoardRecipeInpu
     kind: 'generated',
     frame: FRAME,
     background: '',
-    fog: 'ALL_REVEALED',
+    fog: 'NONE',
     stages,
   };
 }

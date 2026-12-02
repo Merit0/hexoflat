@@ -21,7 +21,7 @@ describe('authored world relations', () => {
   });
 
   it('refuses a drawing attached to a recipe of another dimension', () => {
-    const recipe = staticRecipe(CAMPING_BOARD, { fog: 'ALL_REVEALED' });
+    const recipe = staticRecipe(CAMPING_BOARD, { fog: 'NONE' });
     expect(() =>
       runBoardPipeline({ ...recipe, dimension: EDimension.HEAVEN }, { seed: '' }),
     ).toThrow(/recipe:camping: draw camping in heaven; drawing belongs to earth/);

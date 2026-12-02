@@ -6,6 +6,10 @@ import { parseBoardRow } from '../../boards/board-rows';
 
 const LEGEND_LETTER = /^[A-Z0-9]$/;
 
+export const BOARD_FOG_MODES = ['SIGHT', 'NONE'] as const;
+export const BoardFogSchema = z.enum(BOARD_FOG_MODES);
+export type BoardFog = z.infer<typeof BoardFogSchema>;
+
 export const LegendOverridesSchema = z.strictObject({
   regrowMs: z.number().int().positive().optional(),
   delveProfileId: z.string().min(1).optional(),
@@ -31,6 +35,7 @@ export const StaticBoardDrawingSchema = z.object({
   id: z.string().min(1),
   dimension: locationDimensionSchema,
   background: z.string(),
+  fog: BoardFogSchema.optional(),
   legend: legendSchema,
   rows: rowsSchema,
 });

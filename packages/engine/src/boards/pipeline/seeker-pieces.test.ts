@@ -22,7 +22,7 @@ function seekerBoard(seed: string, stages: Partial<BoardRecipeInput['stages']> =
       layout: 'extended',
       frame: { columns: 24, rows: 18 },
       background: '',
-      fog: 'FOG',
+      fog: 'SIGHT',
       stages: {
         form: [{ kind: 'seeker-field', center: CENTER, radius: RADIUS, edgeGapChance: 0.35 }],
         ...stages,

@@ -1,3 +1,4 @@
+import { fogPolicyOf } from '../board-fog-policy';
 import { EDimension } from '../../dimensions/dimensions';
 import { describe, expect, it, vi } from 'vitest';
 import { buildStaticBoard } from '../build-static-board';
@@ -17,19 +18,19 @@ function recipeFor(
   extra: Partial<BoardRecipeInput> = {},
 ): BoardRecipeInput {
   return {
-    ...staticRecipe(drawing, { fog: 'FOG', entryObject: HEXOBJECT_KEYS.CAMPING_ENTRANCE }),
+    ...staticRecipe(drawing, { fog: 'SIGHT', entryObject: HEXOBJECT_KEYS.CAMPING_ENTRANCE }),
     ...extra,
   };
 }
 
 describe('runBoardPipeline', () => {
   it.each([
-    ['silesia', SILESIA_BOARD, 'FOG' as const],
-    ['camping', CAMPING_BOARD, 'ALL_REVEALED' as const],
+    ['silesia', SILESIA_BOARD, 'SIGHT' as const],
+    ['camping', CAMPING_BOARD, 'NONE' as const],
   ])(
     'FORM:drawing + GATES:drawing + OBJECTS:drawing rebuild %s exactly like buildStaticBoard',
     (_name, drawing, fog) => {
-      const legacy = buildStaticBoard(drawing, fog);
+      const legacy = buildStaticBoard(drawing, fogPolicyOf(fog));
       const built = runBoardPipeline(recipeFor(drawing, { fog }), { seed: '' });
 
       expect(built.map.toJSON()).toEqual(legacy.map.toJSON());

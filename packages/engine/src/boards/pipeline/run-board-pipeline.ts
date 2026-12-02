@@ -1,3 +1,4 @@
+import { fogPolicyOf } from '../board-fog-policy';
 import { assertBoardPlacement, assertDrawingDimension } from '../board-dimension';
 import { deriveStream } from '../../utils/random-seeded';
 import {
@@ -157,7 +158,7 @@ function finalize(
     boardColumns: recipe.frame.columns,
     boardRows: recipe.frame.rows,
     background: recipe.background,
-    fogPolicy: recipe.fog,
+    fogPolicy: fogPolicyOf(recipe.fog),
     cellAt: (coord) => draft.cellMap.get(coord) ?? VOID_CELL,
   });
 

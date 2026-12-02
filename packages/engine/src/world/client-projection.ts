@@ -1,3 +1,5 @@
+import { boardKeepsFog, type FogBoard } from './board-fog';
+import { squadIdsOf, type BattleSquad, type Engagement } from '../squads/engagement';
 import { sha256Hex } from '../utils/hash/sha256';
 import type { SerializedWorld } from './server-world';
 import type { TileDiff } from './tile-diff';
@@ -78,9 +80,8 @@ function foggedCell<T extends object>(tile: T): T {
   return { ...cell, hexobject: null, resourceSpawner: null, pendingAction: null } as T;
 }
 
-export function projectedBoardOf(descriptor: unknown, view: BoardView): ProjectedBoard {
-  const isStatic = (descriptor as { kind?: unknown } | null)?.kind === 'STATIC';
-  return isStatic && view === 'PLAYER' ? 'FOGGED' : 'UNFOGGED';
+export function projectedBoardOf(board: FogBoard, view: BoardView): ProjectedBoard {
+  return boardKeepsFog(board) && view === 'PLAYER' ? 'FOGGED' : 'UNFOGGED';
 }
 
 export function projectTileForClient<T extends object>(tile: T, board: ProjectedBoard): T {
@@ -97,6 +98,42 @@ export function projectTileForClient<T extends object>(tile: T, board: Projected
     squad.members = squad.members.map(() => leader);
   }
   return copy;
+}
+
+interface EngagedWorld {
+  engagement: Engagement | null;
+  map: { tiles: readonly object[] };
+}
+
+function battleSquadOf(tile: object): BattleSquad {
+  const placed = tile as { coordinates: BattleSquad['coordinates']; hexobject: object };
+  const plain = {
+    coordinates: { ...placed.coordinates },
+    hexobject: JSON.parse(JSON.stringify(placed.hexobject)) as object,
+  };
+  const { hexobject } = projectTileForClient(plain, 'UNFOGGED');
+  return { coordinates: plain.coordinates, hexobject };
+}
+
+export function projectEngagementForViewer(
+  world: EngagedWorld,
+  viewerHeroId: string | null,
+): Engagement | null {
+  if (!world.engagement) return null;
+  const engagement = { ...world.engagement };
+  delete engagement.squads;
+  if (!viewerHeroId || !engagement.heroIds.includes(viewerHeroId)) return engagement;
+  const byId = new Map(
+    world.map.tiles.flatMap((tile) => {
+      const id = squadOf(tile) ? (tile as { hexobject: { id?: unknown } }).hexobject.id : null;
+      return typeof id === 'string' ? [[id, tile] as const] : [];
+    }),
+  );
+  const squads = squadIdsOf(engagement).flatMap((id) => {
+    const tile = byId.get(id);
+    return tile ? [battleSquadOf(tile)] : [];
+  });
+  return { ...engagement, squads };
 }
 
 export function projectDiffsForClient(
@@ -134,10 +171,15 @@ function projectDescriptorForClient(descriptor: unknown): unknown {
   };
 }
 
-export function projectWorldForClient(world: SerializedWorld, view: BoardView): SerializedWorld {
-  const board = projectedBoardOf(world.descriptor, view);
+export function projectWorldForClient(
+  world: SerializedWorld,
+  view: BoardView,
+  viewerHeroId: string | null = null,
+): SerializedWorld {
+  const board = projectedBoardOf(world, view);
   const projected = {
     ...world,
+    engagement: projectEngagementForViewer(world, viewerHeroId),
     worldSeed: cosmeticSeedFor(world.worldSeed),
     descriptor: projectDescriptorForClient(world.descriptor),
     map: {

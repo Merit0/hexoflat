@@ -10,7 +10,7 @@ export const BATTLEFIELD_CRYPT_MODEL = {
   frame: { columns: 13, rows: 11 },
   biome: 'CRYPT',
   background: '/hex-assets/board-hexes/stone-hex.png',
-  fog: 'ALL_REVEALED',
+  fog: 'NONE',
   willZone: 'free',
   fallbackSeed: 'battlefield-crypt-fallback',
   stages: {

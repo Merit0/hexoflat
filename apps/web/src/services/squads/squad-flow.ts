@@ -2,9 +2,7 @@ import { announceDelveBossDefeated, announceDelveClosed } from '@/services/delve
 import { holdsMap } from '@/services/world/held-map';
 import { watch } from 'vue';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
-import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
-import { planSquadBattle } from '@hexoflat/engine/squads/squad-battle';
-import { findSquad } from '@hexoflat/engine/squads/squad-state';
+import { planListedSquadBattle } from '@hexoflat/engine/squads/squad-battle';
 import { MapRegistry } from '@hexoflat/engine/registry/world-map-registry';
 import { i18n } from '@/i18n';
 import { compassOf, heroCreatureFrom, type LoadoutSource } from './squad-loadout';
@@ -63,10 +61,10 @@ function prepareDeploy() {
   const heroStore = useHeroStore();
   const battleStore = useBattleStore();
   const engagement = battleStore.engagement;
-  const map = world.map as HexMapModel | null;
-  if (!engagement || !map || battleStore.deploy || !findSquad(map, engagement.squadId)) return;
+  if (!engagement || !world.map || battleStore.deploy) return;
   const hero = heroCreatureFrom(squadLoadoutSource());
-  const plan = planSquadBattle(map, engagement, [hero]);
+  const plan = planListedSquadBattle(engagement, [hero]);
+  if (!plan) return;
   battleStore.prepare(
     {
       setup: plan.deployment.setup,

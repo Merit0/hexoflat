@@ -57,7 +57,7 @@ function campBoard(title: string, drawing: StaticBoardDrawing): LocationBoardRow
     title,
     drawing,
     recipe: staticRecipe(drawing, {
-      fog: 'ALL_REVEALED',
+      fog: 'NONE',
       entryObject: HEXOBJECT_KEYS.HOMELAND_GATE,
     }),
   };
@@ -78,7 +78,7 @@ export function surfaceBoard(
     title,
     drawing,
     atlas,
-    recipe: staticRecipe(drawing, { fog: 'FOG', entryObject }),
+    recipe: staticRecipe(drawing, { entryObject }),
   };
 }
 

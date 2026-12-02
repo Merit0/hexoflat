@@ -10,12 +10,18 @@ import '@framework/test-api';
 
 export type DelveEntranceToken = 'caveEntrance' | 'caveEntranceWest';
 
+export type LevelTwo = 'boss' | 'cave';
+
 export interface DelveVisit {
   mapId: string;
   position: TestHexCoordinates;
 }
 
 const FULL_WILL = 50;
+const LEVEL_TWO_SEED: Record<LevelTwo, string> = {
+  boss: 'delve-boss-on-level-2',
+  cave: 'delve-cave-on-level-2',
+};
 const ENTRANCE_SURFACE = {
   caveEntrance: 'silesia',
   caveEntranceWest: 'silesia-north',
@@ -100,44 +106,58 @@ export class DelveFeature extends BaseFeature {
     });
   }
 
-  async reachBossLevel(): Promise<void> {
-    await this.step('Reach the boss level of the delve', async () => {
-      await this.descend();
-      const [descent] = await this.map.hexBoard.getTilesWithKey('delve-descent');
-      if (!descent) return;
-      await this.refillWill();
-      if (await this.map.hexBoard.isConstructionLocked(descent)) {
-        const chest = await this.map.hexBoard.requireSingleTileWithKey('chest');
-        await this.approachPastWatchers(chest);
-        await this.useGate(chest);
-        await expect
-          .poll(
-            async () =>
-              (await this.map.hexBoard.isBattleEngaged()) ||
-              (await this.map.hexBoard.getTilesWithKey('chest-open')).length > 0,
-          )
-          .toBe(true);
-        if (await this.map.hexBoard.isBattleEngaged()) {
-          await this.finishWatcherBattle();
-          await this.useGate(chest);
+  async reachBossLevel(levelTwo: LevelTwo): Promise<void> {
+    await this.step(
+      `Reach the boss level of the delve with a ${levelTwo} board on level 2`,
+      async () => {
+        await this.page.evaluate(
+          (seed) => window.__HEXOFLAT_TEST__!.pinDelveSeed(seed),
+          LEVEL_TWO_SEED[levelTwo],
+        );
+        await this.descend();
+        if (levelTwo === 'boss') {
+          await this.map.hexBoard.verifyServerTileCountWithKey('delve-descent', 0);
+          await this.map.hexBoard.verifyServerTileCountWithKey('bone-court', 1);
+          return;
         }
-        await this.map.hexBoard.verifyTileCountWithKey('chest-open', 1);
-      }
-      await this.refillWill();
-      await this.approachPastWatchers(descent);
-      await this.useGate(descent);
-      await this.verifyLevel(3);
-      await this.map.activeBoard.waitForReady();
-    });
+        const found = await this.map.hexBoard.requireSingleServerTileWithKey('delve-descent');
+        const descent = found.coordinates;
+        await this.refillWill();
+        if (found.locked) {
+          const { coordinates: chest } =
+            await this.map.hexBoard.requireSingleServerTileWithKey('chest');
+          await this.approachPastWatchers(chest);
+          await this.useGate(chest);
+          await expect
+            .poll(
+              async () =>
+                (await this.map.hexBoard.isBattleEngaged()) ||
+                (await this.map.hexBoard.getTilesWithKey('chest-open')).length > 0,
+            )
+            .toBe(true);
+          if (await this.map.hexBoard.isBattleEngaged()) {
+            await this.finishWatcherBattle();
+            await this.useGate(chest);
+          }
+          await this.map.hexBoard.verifyTileCountWithKey('chest-open', 1);
+        }
+        await this.refillWill();
+        await this.approachPastWatchers(descent);
+        await this.useGate(descent);
+        await this.verifyLevel(3);
+        await this.map.activeBoard.waitForReady();
+      },
+    );
   }
 
   async defeatBoss(): Promise<void> {
     await this.step('Defeat the boss and see the exit portal', async () => {
-      await this.map.hexBoard.verifyTileCountWithKey('delve-exit-portal', 0);
-      const boss = await this.map.hexBoard.requireSingleTileWithKey('bone-court');
+      await this.map.hexBoard.verifyServerTileCountWithKey('delve-exit-portal', 0);
+      const { coordinates: boss } =
+        await this.map.hexBoard.requireSingleServerTileWithKey('bone-court');
       await this.refillWill();
       await this.approachPastWatchers(boss);
-      if ((await this.map.hexBoard.getTilesWithKey('bone-court')).length > 0) {
+      if ((await this.map.hexBoard.getServerTilesWithKey('bone-court')).length > 0) {
         await this.useGate(boss);
         await this.map.battleTab.verifyBoardOpen();
         await this.finishWatcherBattle();
@@ -162,11 +182,22 @@ export class DelveFeature extends BaseFeature {
 
   async solveSecretPath(): Promise<void> {
     await this.step('Follow the numbers on level 1 and uncover the descent', async () => {
-      await this.map.hexBoard.verifyTileCountWithKey('delve-entry-quest', 0);
-      await this.map.hexBoard.verifyTileCountWithKey('delve-descent', 0);
+      await this.map.hexBoard.verifyServerTileCountWithKey('delve-entry-quest', 0);
+      await this.map.hexBoard.verifyServerTileCountWithKey('delve-descent', 0);
       const origin = await this.readVisit();
       await this.walkSecretPath(false);
       expect((await this.readVisit()).mapId).toBe(origin.mapId);
+      await this.verifyLevel(1);
+      const descent = await this.map.hexBoard.requireSingleTileWithKey('delve-descent');
+      await this.map.hexBoard.verifyHeroBesideTile(descent);
+    });
+  }
+
+  async skipSecretPath(): Promise<void> {
+    await this.step('Uncover the descent on level 1 through the server fixture', async () => {
+      await this.map.hexBoard.verifyServerTileCountWithKey('delve-descent', 0);
+      await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.solveDelveEntryPuzzle());
+      await this.map.activeBoard.waitForReady();
       await this.verifyLevel(1);
       const descent = await this.map.hexBoard.requireSingleTileWithKey('delve-descent');
       await this.map.hexBoard.verifyHeroBesideTile(descent);
@@ -180,7 +211,7 @@ export class DelveFeature extends BaseFeature {
       await this.map.actionAlertBanner.verifyIsVisibleMatching(
         /secret path is lost|Таємний шлях втрачено/i,
       );
-      await this.map.hexBoard.verifyTileCountWithKey('delve-descent', 0);
+      await this.map.hexBoard.verifyServerTileCountWithKey('delve-descent', 0);
       await this.map.hexBoard.requireSingleTileWithKey('lone-skeleton');
       expect(await this.map.hexBoard.isBattleEngaged()).toBe(false);
       expect((await this.readVisit()).mapId).toBe(origin.mapId);

@@ -23,7 +23,7 @@ Owner: Oleh. Reply in Ukrainian. References to Claude in project docs mean any c
 ## Commands
 
 - `pnpm lint`, `pnpm typecheck`, `pnpm test` from the root. One engine test: `cd packages/engine && pnpm exec vitest run <path>`.
-- Web and e2e read `packages/engine/dist`: `pnpm build` after engine edits.
+- Web Vitest reads engine `src` (test alias); web build, typecheck, API and e2e read `packages/engine/dist`, which `pre-push-e2e.sh` and the Playwright webServer rebuild. Other runs: `pnpm build` after engine edits.
 - E2E only via `sh scripts/pre-push-e2e.sh <spec> --workers=2`; slow: prefix `E2E_INCLUDE_SLOW=1`. Never stop the dev stack.
 
 ## Tests
@@ -108,6 +108,8 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- G2b (Part C): content `fog: 'SIGHT' | 'NONE'` on recipe and drawing (progress upcaster 15 → 16); an old delve world without descriptor is fogged
+- G2 (GG3): delve boards fogged like static boards; a battle squad under fog reaches only the battle hero in `engagement.squads`
 - Board seams: touching boards share one edge line, crossing keeps the hex (REQ-BOARD-013)
 - Redrawn static boards: a stored map with an old `drawingHash` is rebuilt on load (REQ-BOARD-012)
 - Five Silesia boards: west, east, south added; south cave on its own board, retreat budget crosses one board

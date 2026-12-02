@@ -3,6 +3,7 @@ import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import { RecipeSchema } from '../content/boards/recipe-schema';
 import { sha256Hex } from '../utils/hash/sha256';
 import fixtures from './fixtures/delve-generation-v1.json';
+import { upcastSavedRecipeFog } from './upcast-generation-fog';
 import { delveProfileOf } from '../content/delves';
 import { delveLevelBoard, type DelveLevelKind } from './delve-levels';
 
@@ -10,7 +11,7 @@ describe('the pinned board pipeline', () => {
   it.each(fixtures)(
     'REQ-DELVE-006 pipeline 1 reproduces the saved $recipe.id recipe',
     ({ recipe, params, seed, hash, attempt }) => {
-      const built = runBoardPipeline(RecipeSchema.parse(recipe), {
+      const built = runBoardPipeline(RecipeSchema.parse(upcastSavedRecipeFog(recipe)), {
         seed,
         params,
         pipelineVersion: 1,
@@ -41,7 +42,11 @@ describe('the pinned board pipeline', () => {
   it('refuses to silently substitute a pipeline for an unsupported saved version', () => {
     const { recipe, params, seed } = fixtures[0];
     expect(() =>
-      runBoardPipeline(RecipeSchema.parse(recipe), { seed, params, pipelineVersion: 999 }),
+      runBoardPipeline(RecipeSchema.parse(upcastSavedRecipeFog(recipe)), {
+        seed,
+        params,
+        pipelineVersion: 999,
+      }),
     ).toThrow('Unsupported board pipeline version 999');
   });
 });

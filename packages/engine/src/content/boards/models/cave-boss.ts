@@ -10,7 +10,7 @@ export const CAVE_BOSS_MODEL = {
   frame: { columns: 18, rows: 17 },
   biome: 'CAVE',
   background: '/hex-assets/board-hexes/stone-hex.png',
-  fog: 'FOG',
+  fog: 'SIGHT',
   willZone: 'paid',
   entryObject: 'cave-exit',
   fallbackSeed: 'cave-boss-fallback',

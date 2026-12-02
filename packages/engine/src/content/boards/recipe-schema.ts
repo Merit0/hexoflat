@@ -2,7 +2,7 @@ import { locationDimensionSchema } from '../../dimensions/dimensions';
 import { z } from 'zod';
 import { hexobjectKeySchema } from '../content-schema';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../../boards/board-size';
-import { BiomeSchema } from './schemas';
+import { BiomeSchema, BoardFogSchema } from './schemas';
 
 export const STAGE_NAMES = ['form', 'relief', 'bounds', 'gates', 'objects', 'checks'] as const;
 export type StageName = (typeof STAGE_NAMES)[number];
@@ -34,7 +34,7 @@ export const RecipeSchema = z
     }),
     biome: BiomeSchema.optional(),
     background: z.string(),
-    fog: z.enum(['FOG', 'ALL_REVEALED']),
+    fog: BoardFogSchema.default('SIGHT'),
     willZone: z.enum(['paid', 'free']).optional(),
     entryObject: hexobjectKeySchema.optional(),
     fallbackSeed: z.string().optional(),
