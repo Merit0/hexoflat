@@ -1,0 +1,272 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
+import { drawnTokenId } from '@hexoflat/engine/boards/token-ids';
+import { createChestContainers } from '@hexoflat/engine/chests/create-chest-containers';
+import { carriedDelveKey } from '@hexoflat/engine/delves/delve-keys';
+import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
+import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
+import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
+import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
+import { worldDropContext, type ServerWorld } from '@hexoflat/engine/world/server-world';
+import {
+  ensureExpedition,
+  readServerDocument,
+  writeServerDocument,
+} from '../expedition/expedition-store';
+import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
+import { createTestKit, type TestKit } from '../player/player-test-kit';
+import {
+  DESCENT,
+  EHexActionTypeForTests,
+  deserializeWorld,
+  onHeldMap,
+  placeHeroIn,
+  serializeWorld,
+  standBesideObject,
+} from './world-test-support';
+import { WorldService, type WorldResponse } from './world.service';
+
+const dbAvailable = inject('dbAvailable');
+
+type Hex = { columnIndex: number; rowIndex: number };
+const SOUTH_GATE = { location: 'silesia-south', hex: { columnIndex: 11, rowIndex: 3 } };
+const same = (a: Hex, b: Hex) => coordinateKey(a) === coordinateKey(b);
+
+describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () => {
+  let kit: TestKit;
+  let world: WorldService;
+
+  beforeAll(() => {
+    kit = createTestKit();
+    world = new WorldService(kit.db, kit.heroes);
+  });
+  afterAll(async () => {
+    await kit.close();
+  });
+
+  async function newHero() {
+    const { userId, heroId } = await kit.newPlayer();
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    return { userId, heroId, expeditionId };
+  }
+  type Player = Awaited<ReturnType<typeof newHero>>;
+
+  async function send(
+    player: Player,
+    type: string,
+    payload: Record<string, unknown>,
+  ): Promise<WorldResponse> {
+    const { userId, heroId } = player;
+    const progress = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
+    return world.execute(userId, {
+      commandId: randomUUID(),
+      heroId,
+      aggregate: 'progress',
+      expectedRevision: progress.revision,
+      command: { type, payload: { heroId, ...onHeldMap(type, payload, progress.state) } },
+    });
+  }
+
+  async function heldMapId({ userId, heroId }: Player): Promise<string> {
+    const { state } = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
+    return (state as { presence: { mapId: string } }).presence.mapId;
+  }
+
+  async function rawWorld(player: Player, mapId: string) {
+    const raw = await readServerDocument(kit.db, player.expeditionId, `srv-world:${mapId}`);
+    return JSON.parse(raw!) as { nextTokenSerial?: number };
+  }
+
+  async function heldWorld(player: Player): Promise<ServerWorld> {
+    return deserializeWorld(await rawWorld(player, await heldMapId(player)), 0);
+  }
+
+  async function saveWorld({ expeditionId }: Player, held: ServerWorld) {
+    await kit.db.transaction((tx) =>
+      writeServerDocument(
+        tx,
+        expeditionId,
+        `srv-world:${held.mapId}`,
+        JSON.stringify(serializeWorld(held)),
+      ),
+    );
+  }
+
+  async function enterSouth(player: Player) {
+    await placeHeroIn(world, player.userId, player.heroId, SOUTH_GATE.location);
+    const surface = await heldWorld(player);
+    const tileAt = (hex: Hex) => surface.map.tiles.find((tile) => same(tile.coordinates, hex));
+    surface.heroCoordinates = getHexNeighbors(SOUTH_GATE.hex).find(
+      (hex) => tileAt(hex)?.terrain === 'ground' && !tileAt(hex)?.hexobject,
+    )!;
+    tileAt(SOUTH_GATE.hex)!.isRevealed = true;
+    await saveWorld(player, surface);
+    await placeHeroIn(world, player.userId, player.heroId, SOUTH_GATE.location);
+    const entered = await send(player, 'WORLD_TRAVEL', {
+      via: { kind: 'gate', coordinates: SOUTH_GATE.hex },
+    });
+    expect(entered.result).toBe('applied');
+  }
+
+  async function descend(player: Player, prepare: (held: ServerWorld) => void = () => {}) {
+    const held = await heldWorld(player);
+    const coordinates = standBesideObject(held, DESCENT);
+    prepare(held);
+    await saveWorld(player, held);
+    return send(player, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates } });
+  }
+
+  async function giveScroll(player: Player) {
+    await kit.service.grantItem(
+      player.userId,
+      player.heroId,
+      HEXOBJECT_KEYS.RETURN_SCROLL,
+      1,
+      'dev',
+    );
+    await kit.service.snapshot(player.userId, player.heroId);
+    await kit.db.transaction(async (tx) => {
+      const { progress } = await loadAggregatesForUpdate(tx, player.heroId, ['progress']);
+      const state = structuredClone(progress!.state);
+      state.knowledge.skills = { a_crest: 1, a_teleport: 6 };
+      await saveAggregate(tx, player.heroId, 'progress', progress!.revision, state);
+    });
+  }
+
+  function freeNear(held: ServerWorld, count: number): HexTileModel[] {
+    const near = new Set(getHexNeighbors(held.heroCoordinates!).map(coordinateKey));
+    return held.map.tiles
+      .filter(
+        (tile) =>
+          near.has(coordinateKey(tile.coordinates)) &&
+          tile.terrain === 'ground' &&
+          !tile.hexobject &&
+          !tile.hiddenObject &&
+          !tile.exit,
+      )
+      .slice(0, count);
+  }
+
+  function idAt(held: ServerWorld, at: Hex): string | undefined {
+    return held.map.tiles.find((tile) => same(tile.coordinates, at))?.hexobject?.id;
+  }
+
+  function idsOf(held: ServerWorld): string[] {
+    return held.map.tiles.flatMap(({ hexobject }) => (hexobject ? [hexobject.id] : []));
+  }
+
+  it('REQ-GEN-ID-02 a portal made in play on a delve level gets a unique serial id, and the serial survives a reload', async () => {
+    const player = await newHero();
+    await enterSouth(player);
+    expect((await descend(player)).result).toBe('applied');
+    const mapId = await heldMapId(player);
+    await giveScroll(player);
+    const [first] = freeNear(await heldWorld(player), 1);
+    const opened = await send(player, 'WORLD_PORTAL_OPEN', { target: first.coordinates });
+    expect(opened.result).toBe('applied');
+    expect(idAt(await heldWorld(player), first.coordinates)).toBe(`${mapId}:t1`);
+    expect((await rawWorld(player, mapId)).nextTokenSerial).toBe(2);
+
+    expect((await send(player, 'WORLD_PORTAL_ENTER', {})).travel?.locationKey).toBe('camping');
+    expect((await send(player, 'WORLD_PORTAL_ENTER', {})).result).toBe('applied');
+    world = new WorldService(kit.db, kit.heroes);
+    expect(await heldMapId(player)).toBe(mapId);
+    await giveScroll(player);
+    const back = await heldWorld(player);
+    const [second] = freeNear(back, 1);
+    const reopened = await send(player, 'WORLD_PORTAL_OPEN', { target: second.coordinates });
+    expect(reopened.result).toBe('applied');
+
+    const after = await heldWorld(player);
+    expect(idAt(after, second.coordinates)).toBe(`${mapId}:t2`);
+    expect(new Set(idsOf(after)).size).toBe(idsOf(after).length);
+    expect((await rawWorld(player, mapId)).nextTokenSerial).toBe(3);
+  });
+
+  it('REQ-GEN-ID-03 guards, chest container, engagement, battle, delve key and descent resolve with board ids', async () => {
+    const player = await newHero();
+    await kit.service.grantItem(player.userId, player.heroId, HEXOBJECT_KEYS.SWORD, 1, 'dev');
+    await enterSouth(player);
+    expect((await descend(player)).result).toBe('applied');
+    const held = await heldWorld(player);
+    const { mapId } = held;
+    for (const id of idsOf(held)) expect(id.startsWith(`${mapId}:`)).toBe(true);
+    const [chestTile, guardTile] = freeNear(held, 2);
+    const chestId = drawnTokenId(mapId, chestTile.coordinates);
+    const guardId = drawnTokenId(mapId, guardTile.coordinates);
+    chestTile.hexobject = HexObjectFactory.create(
+      HEXOBJECT_KEYS.CHEST,
+      chestTile.coordinates,
+      {},
+      chestId,
+    );
+    guardTile.hexobject = HexObjectFactory.create(
+      HEXOBJECT_KEYS.LONE_SKELETON,
+      guardTile.coordinates,
+      { guards: chestId },
+      guardId,
+    );
+    guardTile.isRevealed = true;
+    createChestContainers(held.map, {
+      seed: held.worldSeed,
+      sourceId: mapId,
+      dropContext: worldDropContext(held),
+    });
+    expect(chestTile.hexobject.container?.delveKey).toBe(true);
+    await saveWorld(player, held);
+
+    const open = { coordinates: chestTile.coordinates, toolKey: HEXOBJECT_KEYS.HAND };
+    const guarded = await send(player, 'WORLD_ACTION', {
+      ...open,
+      actionType: EHexActionTypeForTests.OPEN,
+    });
+    expect(guarded.result).toBe('applied');
+    expect(guarded.events.find(({ type }) => type === 'BATTLE_REQUESTED')?.payload).toMatchObject({
+      squadId: guardId,
+      squadIds: [guardId],
+    });
+    expect((await heldWorld(player)).engagement).toMatchObject({ squadIds: [guardId] });
+    expect((await send(player, 'WORLD_BATTLE', { kind: 'start' })).result).toBe('applied');
+
+    const fighting = await heldWorld(player);
+    expect(fighting.battle!.id.startsWith(guardId)).toBe(true);
+    for (const creature of fighting.battle!.creatures)
+      if (creature.side === 'enemies') creature.hp = 0;
+    fighting.battle!.outcome = 'victory';
+    fighting.battle!.phase = 'ended';
+    await saveWorld(player, fighting);
+    const closed = await send(player, 'WORLD_BATTLE', { kind: 'close' });
+    expect(closed.result).toBe('applied');
+    expect(closed.events.find(({ type }) => type === 'SQUAD_DEFEATED')?.payload).toEqual({
+      squadId: guardId,
+    });
+
+    const looted = await send(player, 'WORLD_ACTION', {
+      ...open,
+      actionType: EHexActionTypeForTests.OPEN,
+    });
+    expect(looted.result).toBe('applied');
+    expect(looted.events.map(({ type }) => type)).toContain('CONTAINER_OPENED');
+    const emptied = await heldWorld(player);
+    expect(
+      emptied.map.tiles.find((tile) => same(tile.coordinates, chestTile.coordinates))?.hexobject,
+    ).toMatchObject({ id: chestId, hexobjectKey: HEXOBJECT_KEYS.CHEST_OPEN });
+    await kit.db.transaction(async (tx) => {
+      const { inventory } = await loadAggregatesForUpdate(tx, player.heroId, ['inventory']);
+      expect(carriedDelveKey(inventory!.state, mapId)).toBeDefined();
+    });
+
+    const deeper = await descend(player, (level) => {
+      const descent = level.map.tiles.find(
+        ({ hexobject }) => hexobject?.hexobjectKey === DESCENT,
+      )!.hexobject!;
+      if (descent.groupType === EHexobjectGroup.CONSTRUCTION) descent.construction.isLocked = true;
+    });
+    expect(deeper.result).toBe('applied');
+    const next = await heldWorld(player);
+    expect(next.mapId).not.toBe(mapId);
+    for (const id of idsOf(next)) expect(id.startsWith(`${next.mapId}:`)).toBe(true);
+    expect(idsOf(next).some((id) => idsOf(emptied).includes(id))).toBe(false);
+  });
+});

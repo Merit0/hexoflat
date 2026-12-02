@@ -1,5 +1,5 @@
 import { fogPolicyOf } from '../board-fog-policy';
-import { assertBoardPlacement, assertDrawingDimension } from '../board-dimension';
+import { assertDrawingDimension, boardPlacementViolation } from '../board-dimension';
 import { deriveStream } from '../../utils/random-seeded';
 import {
   STAGE_NAMES,
@@ -114,7 +114,18 @@ function runAttempt(
     const result = runStage(stage, prepared, draft, attemptSeedValue, sourceSeed, params);
     if (!result.ok) return result;
   }
-  return { ok: true, draft };
+  return foreignPlacement(recipe, draft) ?? { ok: true, draft };
+}
+
+function foreignPlacement(recipe: BoardRecipe, draft: BoardDraft): RejectedCheck | null {
+  if (draft.drawing) assertDrawingDimension(recipe, draft.drawing);
+  for (const [, cell] of draft.cellMap.entries()) {
+    for (const key of [cell.hexobject?.hexobjectKey, cell.hexobject?.cover]) {
+      const reason = key && boardPlacementViolation(recipe, key);
+      if (reason) return { ok: false, check: 'dimension', code: 'FOREIGN_DIMENSION', reason };
+    }
+  }
+  return null;
 }
 
 function describeBoard(
@@ -162,12 +173,7 @@ function finalize(
     cellAt: (coord) => draft.cellMap.get(coord) ?? VOID_CELL,
   });
 
-  if (draft.drawing) assertDrawingDimension(recipe, draft.drawing);
   if (recipe.kind === 'static') stampDrawnTokenIds(map, recipe.id);
-  for (const tile of map.tiles) {
-    if (tile.hexobject) assertBoardPlacement(recipe, tile.hexobject.hexobjectKey);
-    if (tile.hiddenObject) assertBoardPlacement(recipe, tile.hiddenObject.hexobjectKey);
-  }
   return {
     map,
     descriptor: describeBoard(recipe, draft, seed, attempts.length - 1, params),

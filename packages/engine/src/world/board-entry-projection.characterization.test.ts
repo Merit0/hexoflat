@@ -83,10 +83,10 @@ const EXPECTED: Record<string, ReturnType<typeof entryView>> = {
   'silesia-west': { cells: 306, revealed: 76, tokens: 18, hash: '7abcb537efa2d446' },
   'silesia-east': { cells: 306, revealed: 160, tokens: 90, hash: '3b8bf367934fd0e8' },
   'silesia-south': { cells: 306, revealed: 120, tokens: 55, hash: 'c342f763f28cf4ac' },
-  cave: { cells: 146, revealed: 7, tokens: 4, hash: '3e8d19b4992ad450' },
-  'delve-entry': { cells: 74, revealed: 7, tokens: 3, hash: '0c113b355b31dd59' },
-  'delve-cave': { cells: 143, revealed: 7, tokens: 4, hash: '584bda8915dfea46' },
-  'cave-boss': { cells: 143, revealed: 7, tokens: 4, hash: '39af18df37bc1d29' },
+  cave: { cells: 146, revealed: 7, tokens: 4, hash: '39b0d42bb4886b22' },
+  'delve-entry': { cells: 74, revealed: 7, tokens: 3, hash: 'c4e483907cbf6306' },
+  'delve-cave': { cells: 143, revealed: 7, tokens: 4, hash: '60114018b0f1e13f' },
+  'cave-boss': { cells: 143, revealed: 7, tokens: 4, hash: '4400f8812e4119cb' },
 };
 
 describe('REQ-GEN-FOG-08 C1 the player projection of every board on entry', () => {

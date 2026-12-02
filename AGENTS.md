@@ -108,6 +108,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- G3 (GG4, GG2): delve token ids `mapId:col:row` / `mapId:tN` (serial in `nextTokenSerial`, old saves upcast at load); a foreign-dimension placement rejects the attempt (`FOREIGN_DIMENSION`)
 - G2b (Part C): content `fog: 'SIGHT' | 'NONE'` on recipe and drawing (progress upcaster 15 → 16); an old delve world without descriptor is fogged
 - G2 (GG3): delve boards fogged like static boards; a battle squad under fog reaches only the battle hero in `engagement.squads`
 - Board seams: touching boards share one edge line, crossing keeps the hex (REQ-BOARD-013)

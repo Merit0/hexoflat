@@ -333,7 +333,11 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     const hidden = (await heldWorld(player)).map.tiles.filter((tile) => tile.hiddenObject);
     expect(hidden.length).toBeGreaterThan(0);
     expect(client.map.tiles.some((tile) => 'hiddenObject' in tile)).toBe(false);
-    for (const tile of hidden) expect(JSON.stringify(client)).not.toContain(tile.hiddenObject!.id);
+    for (const tile of hidden) {
+      const seen = cellOf(client, tile.coordinates);
+      expect(seen.hexobject?.id).toBe(tile.hexobject!.id);
+      expect(JSON.stringify(seen)).not.toContain(tile.hiddenObject!.hexobjectKey);
+    }
   });
 
   it.each([

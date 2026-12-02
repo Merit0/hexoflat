@@ -8,6 +8,7 @@ import { RecipeSchema } from '../content/boards/recipe-schema';
 import { staticRecipe } from '../content/boards/recipes/static-recipe';
 import { validateBoardContent } from '../content/boards/validate-board-content';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { coordinateKey } from '../utils/hex-utils';
 import { projectWorldForClient } from './client-projection';
 import { buildServerWorld, serializeWorld, type ServerWorld } from './server-world';
 
@@ -47,7 +48,12 @@ describe('C3 a board with fog NONE is revealed in full on build', () => {
     expect(hidden.length).toBeGreaterThan(0);
     const player = projectWorldForClient(raw, 'PLAYER');
     expect(player.map.tiles.some((tile) => 'hiddenObject' in tile)).toBe(false);
-    for (const tile of hidden) expect(JSON.stringify(player)).not.toContain(tile.hiddenObject!.id);
+    for (const tile of hidden) {
+      const at = coordinateKey(tile.coordinates!);
+      const seen = player.map.tiles.find((cell) => coordinateKey(cell.coordinates!) === at);
+      expect(seen?.hexobject?.id).toBe(tile.hexobject!.id);
+      expect(JSON.stringify(seen)).not.toContain(tile.hiddenObject!.hexobjectKey);
+    }
   });
 
   it('a NONE drawing gives its static recipe fog NONE and the built board is revealed', () => {

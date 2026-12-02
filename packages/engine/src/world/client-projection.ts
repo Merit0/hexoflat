@@ -191,5 +191,6 @@ export function projectWorldForClient(
   };
   delete projected.boardGeneration;
   delete projected.entryPuzzle;
+  delete projected.nextTokenSerial;
   return projected;
 }

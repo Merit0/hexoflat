@@ -63,7 +63,8 @@
       "HAZARDS_OUT_OF_RANGE": "Кількість небезпек поза межами",
       "TOO_FEW_LEDGES": "Замало виступів",
       "COVER_OUT_OF_RANGE": "Кількість укриттів поза межами",
-      "TOO_FEW_PUSH_COMBOS": "Замало комбінацій із поштовхом"
+      "TOO_FEW_PUSH_COMBOS": "Замало комбінацій із поштовхом",
+      "FOREIGN_DIMENSION": "Об’єкт чужого виміру"
     }
   },
   "delves": {

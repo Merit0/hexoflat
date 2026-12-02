@@ -108,7 +108,12 @@ export function restoreLegacyBossPortal(world: ServerWorld): void {
     return;
   }
   portal.hiddenObject = portal.hexobject;
-  portal.hexobject = HexObjectFactory.create(STONE_WALL, portal.coordinates);
+  portal.hexobject = HexObjectFactory.create(
+    STONE_WALL,
+    portal.coordinates,
+    undefined,
+    portal.hiddenObject.id,
+  );
   world.map.config = world.map.config.map((cell) =>
     cell.hexobject?.hexobjectKey === DELVE_EXIT_PORTAL
       ? { ...cell, hexobject: { hexobjectKey: STONE_WALL } }

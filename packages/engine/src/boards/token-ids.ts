@@ -19,6 +19,22 @@ export function stampDrawnTokenIds(map: HexMapModel, boardId: string): void {
   }
 }
 
+export function stampPlacedTokenIds(
+  map: HexMapModel,
+  boardId: string,
+): ReadonlyMap<string, string> {
+  const renamed = new Map<string, string>();
+  for (const tile of map.tiles) {
+    const id = drawnTokenId(boardId, tile.coordinates);
+    for (const object of [tile.hexobject, tile.hiddenObject]) {
+      if (!object) continue;
+      renamed.set(object.id, id);
+      object.id = id;
+    }
+  }
+  return renamed;
+}
+
 export function nextPlaySerial(boardId: string, ids: Iterable<string>): number {
   let highest = 0;
   for (const id of ids) {

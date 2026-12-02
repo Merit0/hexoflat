@@ -1,7 +1,7 @@
 import { CONTENT } from '../content/content-map';
 import type { EDimension } from '../dimensions/dimensions';
 import type { StaticBoardDrawing } from '../content/boards/schemas';
-import { assertDimensionRelation } from '../dimensions/relation';
+import { dimensionRelationViolation } from '../dimensions/relation';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 
 export interface BoardPlacementScope {
@@ -11,7 +11,15 @@ export interface BoardPlacementScope {
 }
 
 export function assertBoardPlacement(recipe: BoardPlacementScope, key: THexobjectKey): void {
-  assertDimensionRelation(
+  const violation = boardPlacementViolation(recipe, key);
+  if (violation) throw new Error(violation);
+}
+
+export function boardPlacementViolation(
+  recipe: BoardPlacementScope,
+  key: THexobjectKey,
+): string | null {
+  return dimensionRelationViolation(
     `recipe:${recipe.id}`,
     'place',
     key,

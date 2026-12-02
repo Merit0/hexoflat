@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
+import { BoardPipelineError, runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import { CAVE_MODEL } from '../content/boards/models/cave';
 import { CAMPING_BOARD } from '../content/boards/static/camping';
 import { staticRecipe } from '../content/boards/recipes/static-recipe';
@@ -15,9 +15,21 @@ import { gateConnects, returnPortalConnects } from './world-connections';
 describe('authored world relations', () => {
   it('permits the cave terrain without opening its scope to other Earth objects', () => {
     expect(() => runBoardPipeline(CAVE_MODEL, { seed: 'dimension-cave' })).not.toThrow();
-    expect(() =>
-      runBoardPipeline({ ...CAVE_MODEL, foreignPlacements: [] }, { seed: 'dimension-cave' }),
-    ).toThrow(/recipe:cave: place .* in underworld; object belongs to earth/);
+    let refused: unknown;
+    try {
+      runBoardPipeline({ ...CAVE_MODEL, foreignPlacements: [] }, { seed: 'dimension-cave' });
+    } catch (error) {
+      refused = error;
+    }
+    expect(refused).toBeInstanceOf(BoardPipelineError);
+    const reasons = (refused as BoardPipelineError).attempts.flatMap((attempt) =>
+      attempt.outcome === 'rejected' && attempt.code === 'FOREIGN_DIMENSION'
+        ? [attempt.reason]
+        : [],
+    );
+    expect(reasons.length).toBeGreaterThan(0);
+    for (const reason of reasons)
+      expect(reason).toMatch(/^recipe:cave: place .* in underworld; object belongs to earth$/);
   });
 
   it('refuses a drawing attached to a recipe of another dimension', () => {

@@ -33,6 +33,7 @@ import {
 import { createRecordingPorts } from './server-ports';
 import { findEntryHex } from './hero-placement';
 import { restoreLegacyBossPortal } from './delve-boss';
+import { adoptDelveTokenIds } from './delve-token-ids';
 
 export interface ServerWorld {
   locationKey: LocationKey;
@@ -68,6 +69,7 @@ export const serializedWorldSchema = z.object({
   current: z.boolean().optional(),
   entryPuzzle: entryPuzzleStateSchema.optional(),
   questEntrances: z.record(z.string(), z.string().min(1)).optional(),
+  nextTokenSerial: z.number().int().min(1).optional(),
 });
 export type SerializedWorld = z.infer<typeof serializedWorldSchema>;
 
@@ -87,6 +89,9 @@ export function serializeWorld(world: ServerWorld): SerializedWorld {
     ...(world.entryPuzzle ? { entryPuzzle: world.entryPuzzle } : {}),
     ...(world.questEntrances && Object.keys(world.questEntrances).length
       ? { questEntrances: world.questEntrances }
+      : {}),
+    ...(isDelveLocation(world.locationKey) && world.map.tokenIds
+      ? { nextTokenSerial: world.map.tokenIds.next }
       : {}),
   };
 }
@@ -164,6 +169,7 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
       }
     : parsed.map;
   const boardId = MapRegistry.get(parsed.locationKey).staticDrawing?.id;
+  const delveSerial = isDelve ? parsed.nextTokenSerial : undefined;
   const map = HexMapModel.fromJSON(mapData, now, {
     keepUseActions: true,
     ...(boardId
@@ -177,6 +183,7 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
           },
         }
       : {}),
+    ...(delveSerial ? { tokenIds: { boardId: parsed.mapId, next: delveSerial } } : {}),
   });
   const dropContext =
     parsed.dropContext ??
@@ -199,6 +206,7 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
       ? undefined
       : restoreQuestEntrances(parsed.map, map, parsed.questEntrances),
   };
+  if (isDelve && !delveSerial) adoptDelveTokenIds(world);
   restoreLegacyBossPortal(world);
   return world;
 }
@@ -238,6 +246,7 @@ export function buildServerWorld(
   initFog(map);
   if (created.descriptor.kind === 'STATIC')
     map.tokenIds = { boardId: created.descriptor.id, next: 1 };
+  else if (isDelveLocation(locationKey)) adoptDelveTokenIds({ map, mapId, engagement: null });
 
   const { ctx } = createRecordingPorts();
   for (const { tile, hexobject } of findTilesMissingSpawners(map)) {
