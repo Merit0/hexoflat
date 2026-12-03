@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { NotFoundException } from '@nestjs/common';
 import { ContentService } from './content.service';
@@ -35,5 +38,32 @@ describe('ContentService', () => {
   it('throws NotFoundException for an unknown key', () => {
     const service = new ContentService();
     expect(() => service.getByKey('not-a-real-key')).toThrow(NotFoundException);
+  });
+
+  it('REQ-TOK-03 a client reads each listed key by key, so the list order carries no meaning', () => {
+    const service = new ContentService();
+    const keys = service.listKeys().keys;
+    const byKey = new Map(keys.map((key) => [key, service.getByKey(key)]));
+    for (const key of [...keys].reverse()) {
+      expect(byKey.get(key)?.prototype.hexobjectKey).toBe(key);
+      expect(byKey.get(key)?.meta.key).toBe(key);
+    }
+  });
+
+  it('REQ-TOK-03 no web or e2e source reads the /content list by position', () => {
+    const roots = ['../../../web/src', '../../../playwright/src', '../../../playwright/e2e'].map(
+      (path) => fileURLToPath(new URL(path, import.meta.url)),
+    );
+    const sources = (dir: string): string[] =>
+      readdirSync(dir).flatMap((entry) => {
+        const path = join(dir, entry);
+        if (statSync(path).isDirectory()) return entry === 'node_modules' ? [] : sources(path);
+        return /\.(ts|vue)$/.test(entry) ? [path] : [];
+      });
+    const endpoint = /['"`]\/content(\/|['"`?])/;
+    const readers = roots
+      .flatMap(sources)
+      .filter((path) => endpoint.test(readFileSync(path, 'utf8')));
+    expect(readers).toEqual([]);
   });
 });
