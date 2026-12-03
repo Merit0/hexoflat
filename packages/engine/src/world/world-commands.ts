@@ -7,6 +7,7 @@ import { isEnterableTile } from '../hero-movement/move-planner';
 import type { InventoryState } from '../inventory/inventory-state';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { carriedDelveKey, consumeDelveKey } from '../delves/delve-keys';
+import { openDelveAt } from '../delves/delve-record';
 import { applyEffectsCommand } from '../effects/apply-effects';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
@@ -172,7 +173,12 @@ export function arriveAt(
     engagement: move.engagement,
   };
   const fog = revealForHero(world, target, run.inventory, 'step');
-  const puzzleEvents = stepDelveEntryPuzzle(world, run.world.heroCoordinates!, target);
+  const puzzleEvents = stepDelveEntryPuzzle(
+    world,
+    openDelveAt(run.progress.delves, world.mapId),
+    run.world.heroCoordinates!,
+    target,
+  );
   return {
     ok: true,
     world,

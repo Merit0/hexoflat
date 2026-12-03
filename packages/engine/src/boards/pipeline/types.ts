@@ -28,6 +28,8 @@ export interface BoardDraft {
   links: RegionLink[];
   trace: BoardTrace;
   drawing?: StaticBoardDrawing;
+  wallObject?: THexobjectKey;
+  descent?: IHexCoordinates;
 }
 
 export interface PieceContext {

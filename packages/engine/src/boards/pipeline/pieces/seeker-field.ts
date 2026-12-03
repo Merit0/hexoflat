@@ -6,7 +6,7 @@ import {
   getHexNeighbors,
   hexDistance,
 } from '../../../utils/hex-utils';
-import { HEXOBJECT_KEYS } from '../../../registry/hexobjects-registry';
+import { hexobjectKeySchema } from '../../../content/content-schema';
 import type { Piece } from '../types';
 
 const Shape = z.object({
@@ -44,7 +44,10 @@ export const formSeekerField: Piece<z.infer<typeof Shape>> = {
   },
 };
 
-const Border = Shape.omit({ edgeGapChance: true }).extend({ kind: z.literal('seeker-border') });
+const Border = Shape.omit({ edgeGapChance: true }).extend({
+  kind: z.literal('seeker-border'),
+  pattern: z.array(hexobjectKeySchema).min(1),
+});
 export const boundsSeekerBorder: Piece<z.infer<typeof Border>> = {
   id: 'seeker-border',
   schema: Border,
@@ -63,21 +66,19 @@ export const boundsSeekerBorder: Piece<z.infer<typeof Border>> = {
         draft.cellMap.set(hex, {
           exists: true,
           regionId: 'border',
-          hexobject: {
-            hexobjectKey: index++ % 3 === 0 ? HEXOBJECT_KEYS.TREE : HEXOBJECT_KEYS.ROCK,
-          },
+          hexobject: { hexobjectKey: params.pattern[index++ % params.pattern.length] },
         });
       }
     }
   },
 };
 
-const Gate = z.object({ kind: z.literal('seeker-camp') });
+const Gate = z.object({ kind: z.literal('seeker-camp'), hexobject: hexobjectKeySchema });
 export const gatesSeekerCamp: Piece<z.infer<typeof Gate>> = {
   id: 'seeker-camp',
   schema: Gate,
   tableRule: 'Replace one border tree or rock beside the hero start with the camping door.',
-  run(draft) {
+  run(draft, params) {
     const start = draft.regions.find((region) => region.role === 'hero-start')?.cells[0];
     if (!start) throw new Error('Seeker camping door requires a hero start');
     const door = getHexNeighbors(start).find(
@@ -87,9 +88,7 @@ export const gatesSeekerCamp: Piece<z.infer<typeof Gate>> = {
     draft.cellMap.set(door, {
       exists: true,
       regionId: 'border',
-      hexobject: {
-        hexobjectKey: HEXOBJECT_KEYS.CAMPING_ENTRANCE,
-      },
+      hexobject: { hexobjectKey: params.hexobject },
     });
     draft.regions.push({ id: 'exit', role: 'exit', cells: [door] });
   },

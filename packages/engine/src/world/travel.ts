@@ -42,7 +42,6 @@ import { deriveStream } from '../utils/random-seeded';
 import { coordinateKey } from '../utils/hex-utils';
 import { createDelveWorld, removedWorlds } from './delve-world';
 import { ensureDelveEntryPuzzle } from './delve-entry-puzzle';
-import { withLegacyBossVictory } from './delve-boss';
 import { findArrivalHex, findEntryHex } from './hero-placement';
 import type { ServerWorld } from './server-world';
 import type { WorldEffect } from './server-ports';
@@ -114,7 +113,7 @@ function crossEdge(run: TravelRun, position: IHexCoordinates): Route | TravelRef
 
 function passDelveGate(run: TravelRun, tile: HexTileModel, to: LocationKey): DelveOutcome | null {
   const { world, heroId, now } = run;
-  const progress = withLegacyBossVictory(run.progress, run);
+  const { progress } = run;
   const ctx: DelveContext = {
     dayId: gameDayAt(progress.day, now).day.id,
     delveAccess: run.delveAccess,

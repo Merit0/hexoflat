@@ -19,7 +19,7 @@ const SOMETIMES_FOREIGN: BoardRecipeInput = {
   entryObject: HEXOBJECT_KEYS.CAVE_EXIT,
   stages: {
     form: [{ kind: 'blobs', count: [4, 5], radius: 2, link: 'branch' }],
-    bounds: [{ kind: 'wall', enclose: true }],
+    bounds: [{ kind: 'wall', enclose: true, hexobject: 'stone-wall' }],
     gates: [{ kind: 'entry' }],
     objects: [
       {

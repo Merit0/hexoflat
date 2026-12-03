@@ -32,7 +32,6 @@ import {
 } from '../battle/battle-state';
 import { createRecordingPorts } from './server-ports';
 import { findEntryHex } from './hero-placement';
-import { restoreLegacyBossPortal } from './delve-boss';
 import { adoptDelveTokenIds } from './delve-token-ids';
 
 export interface ServerWorld {
@@ -207,7 +206,6 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
       : restoreQuestEntrances(parsed.map, map, parsed.questEntrances),
   };
   if (isDelve && !delveSerial) adoptDelveTokenIds(world);
-  restoreLegacyBossPortal(world);
   return world;
 }
 

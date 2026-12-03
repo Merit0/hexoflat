@@ -108,6 +108,8 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- H2 (GG1): token keys in board data (recipe piece fields, `entryPuzzle.failureEnemy`); progress upcaster 16 → 17 adds the old implied keys
+- G3b (GG13): legacy boss-level migration removed (0 saved boss levels below version 3)
 - G3 (GG4, GG2): delve token ids `mapId:col:row` / `mapId:tN` (serial in `nextTokenSerial`, old saves upcast at load); a foreign-dimension placement rejects the attempt (`FOREIGN_DIMENSION`)
 - G2b (Part C): content `fog: 'SIGHT' | 'NONE'` on recipe and drawing (progress upcaster 15 → 16); an old delve world without descriptor is fogged
 - G2 (GG3): delve boards fogged like static boards; a battle squad under fog reaches only the battle hero in `engagement.squads`

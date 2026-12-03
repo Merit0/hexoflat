@@ -12,6 +12,7 @@ import { delveLevelBoard } from './delve-levels';
 import { emptyDelves, delveEntranceId, enterDelveLevel, openDelve } from './delve-record';
 import type { DelveSimulationEntrance } from './delve-retreat-budget';
 import { simulateDelves } from './simulate-delves';
+import { upcastSavedBoardParams } from './upcast-generation-keys';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 const recipes = {
@@ -118,7 +119,7 @@ describe('a data-defined delve on another surface', () => {
     const { recipe, params } = delveLevelBoard(profile, 'cave');
     const { map } = runBoardPipeline(recipe, {
       seed: 'delve-generation-v1',
-      params,
+      params: upcastSavedBoardParams(recipe, params, 1),
       pipelineVersion: 1,
     });
     expect(

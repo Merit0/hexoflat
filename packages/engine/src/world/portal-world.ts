@@ -10,7 +10,6 @@ import { CAMP_PORTAL_SPOT } from '../content/boards/camp-portal-spot';
 import { openDelveAt, releasedLevels } from '../delves/delve-record';
 import { discardClosedDelveKeys } from '../delves/delve-keys';
 import { closeDelveAt } from './delve-world';
-import { withLegacyBossVictory } from './delve-boss';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import {
   CAMP_LOCATION,
@@ -73,7 +72,7 @@ export function openPortalWorld(run: WorldRun, target: IHexCoordinates): WorldOu
 
 export function enterPortalWorld(run: PortalRun): TravelOutcome {
   const { world } = run;
-  const progress = withLegacyBossVictory(structuredClone(run.progress), run);
+  const progress = structuredClone(run.progress);
   const hero = heroOf({ ...run, progress });
   if (!hero) return { ok: false, code: 'NO_POSITION', events: [], effects: [] };
   if (worldBattleOpen(world)) return { ok: false, code: 'BATTLE_OPEN', events: [], effects: [] };

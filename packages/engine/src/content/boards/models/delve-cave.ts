@@ -17,8 +17,8 @@ export const DELVE_CAVE_MODEL = {
   params: { tier: [1, 4] },
   stages: {
     form: [{ kind: 'blobs', count: [4, 5], radius: 2, link: 'branch' }],
-    bounds: [{ kind: 'wall', enclose: true }],
-    gates: [{ kind: 'entry' }, { kind: 'descent' }],
+    bounds: [{ kind: 'wall', enclose: true, hexobject: 'stone-wall' }],
+    gates: [{ kind: 'entry' }, { kind: 'descent', hexobject: 'delve-descent' }],
     objects: [
       {
         kind: 'rules',
@@ -26,7 +26,7 @@ export const DELVE_CAVE_MODEL = {
           { id: 'rocks', pick: 'rock', count: [3, 6], where: { steps: [2, 12], spacing: 1 } },
         ],
       },
-      { kind: 'delve-treasure' },
+      { kind: 'delve-treasure', chest: 'chest' },
     ],
     checks: [
       { kind: 'shape', minRegions: 4, minRegionHexes: 19 },

@@ -174,7 +174,7 @@ function solveEntryPuzzle(world: ServerWorld): WorldFixtureResult | null {
   const before = snapshotTiles(world.map);
   let from = puzzle.origin;
   for (const target of puzzle.trail) {
-    stepDelveEntryPuzzle(world, from, target);
+    stepDelveEntryPuzzle(world, undefined, from, target);
     revealHeroSight(world.map, target, FIXTURE_SIGHT);
     from = target;
   }

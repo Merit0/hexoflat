@@ -23,7 +23,7 @@ function caveShape(link: 'chain' | 'branch' | 'loop', count: number | [number, n
     entryObject: HEXOBJECT_KEYS.CAVE_EXIT,
     stages: {
       form: [{ kind: 'blobs', count, radius: 2, link }],
-      bounds: [{ kind: 'wall', enclose: true }],
+      bounds: [{ kind: 'wall', enclose: true, hexobject: 'stone-wall' }],
       gates: [{ kind: 'entry' }],
       checks: [
         { kind: 'shape', minRegions: 4, minRegionHexes: 19 },

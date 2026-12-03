@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { measureBoard } from '../boards/measure-board';
 import { delveProfileOf } from '../content/delves';
@@ -8,6 +9,7 @@ import { grantToDraft } from '../inventory/apply-stock';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { projectWorldForClient } from './client-projection';
 import { battleWorld } from './battle-world';
+import * as delveBoss from './delve-boss';
 import {
   freeBeside,
   HERO,
@@ -199,47 +201,28 @@ it('REQ-DELVE-015 recognizes the boss of a built level after the profile changes
   }
 });
 
-describe('a saved legacy boss level', () => {
-  it('REQ-DELVE-015 an older saved boss level hides its inactive portal or honors a prior victory', () => {
-    const { run } = bossLevel();
-    const raw = serializeWorld(run.world);
-    const descriptor = run.world.descriptor!;
-    raw.descriptor = { ...descriptor, version: 2 };
-    const portal = raw.map.tiles.find(
-      ({ hiddenObject }) => hiddenObject?.hexobjectKey === DELVE_EXIT_PORTAL,
-    )!;
-    portal.hexobject = portal.hiddenObject;
-    delete portal.hiddenObject;
-    const stillFighting = deserializeWorld(raw, run.now);
-    expect(
-      stillFighting.map.tiles.find(
-        ({ hiddenObject }) => hiddenObject?.hexobjectKey === DELVE_EXIT_PORTAL,
-      )?.hexobject?.hexobjectKey,
-    ).toBe(STONE_WALL);
-    raw.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === BONE_COURT)!.hexobject = null;
-    run.world = deserializeWorld(raw, run.now);
-    const out = travelWorld(run, {
-      kind: 'gate',
-      coordinates: standBeside(run.world, DELVE_EXIT_PORTAL),
-    });
-    if (!out.ok) throw new Error(out.code);
-    expect(exitEvent(out.events)).toMatchObject({ reason: 'BOSS' });
+describe('REQ-GEN-LEG-01: the boss level has no legacy migration', () => {
+  it('delve-boss.ts exports only the victory and the exit reveal, and names no stone wall or bone court', () => {
+    expect(Object.keys(delveBoss).sort()).toEqual(['revealBossExit', 'wonDelveBoss']);
+    const source = readFileSync(new URL('./delve-boss.ts', import.meta.url), 'utf8');
+    expect(source).not.toMatch(/STONE_WALL|BONE_COURT/);
   });
 
-  it('REQ-DELVE-004 a legacy victory closes the delve even if the hero already returned to level 1', () => {
-    const table = bossLevel();
-    const raw = serializeWorld(table.run.world);
-    raw.descriptor = { ...table.run.world.descriptor!, version: 2 };
+  it('an older boss level with an open exit portal loads as saved, with no cover put on the portal', () => {
+    const { run } = bossLevel();
+    const raw = serializeWorld(run.world);
+    raw.descriptor = { ...run.world.descriptor!, version: 2 };
     const portal = raw.map.tiles.find(
       ({ hiddenObject }) => hiddenObject?.hexobjectKey === DELVE_EXIT_PORTAL,
     )!;
     portal.hexobject = portal.hiddenObject;
     delete portal.hiddenObject;
-    raw.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === BONE_COURT)!.hexobject = null;
-    table.save(deserializeWorld(raw, table.run.now));
-    const record = table.run.progress.delves!.records[table.gate.id];
-    record.currentLevel = 0;
-    const run = { ...table.run, world: table.docs.get(currentLevelOf(record).mapId)! };
-    expect(exitEvent(through(table, run, CAVE_EXIT).out.events)).toMatchObject({ reason: 'BOSS' });
+    const loaded = deserializeWorld(structuredClone(raw), run.now);
+    const tile = loaded.map.tiles.find(
+      ({ coordinates }) => hexDistance(coordinates, portal.coordinates!) === 0,
+    )!;
+    expect(tile.hexobject?.hexobjectKey).toBe(DELVE_EXIT_PORTAL);
+    expect(tile.hiddenObject).toBeNull();
+    expect(serializeWorld(loaded).map).toEqual(raw.map);
   });
 });

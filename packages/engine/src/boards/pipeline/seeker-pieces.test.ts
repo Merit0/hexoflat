@@ -32,7 +32,9 @@ function seekerBoard(seed: string, stages: Partial<BoardRecipeInput['stages']> =
   );
 }
 
-const BORDER = [{ kind: 'seeker-border', center: CENTER, radius: RADIUS + 1 }];
+const BORDER = [
+  { kind: 'seeker-border', center: CENTER, radius: RADIUS + 1, pattern: ['tree', 'rock', 'rock'] },
+];
 const regionOf = (built: ReturnType<typeof seekerBoard>, id: string) =>
   built.regions.find((region) => region.id === id)!.cells;
 
@@ -77,7 +79,10 @@ describe('BOUNDS:seeker-border', () => {
 describe('GATES:seeker-camp', () => {
   it('GATES:seeker-camp replaces exactly one border object beside the hero start with the camping door', () => {
     for (let i = 0; i < SEEDS; i += 1) {
-      const built = seekerBoard(`camp-${i}`, { bounds: BORDER, gates: [{ kind: 'seeker-camp' }] });
+      const built = seekerBoard(`camp-${i}`, {
+        bounds: BORDER,
+        gates: [{ kind: 'seeker-camp', hexobject: 'camping-entrance' }],
+      });
       const doors = built.map.tiles.filter(
         (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAMPING_ENTRANCE,
       );
@@ -92,7 +97,12 @@ describe('GATES:seeker-camp', () => {
 
   it('GATES:seeker-camp refuses a board with no hero start or no border beside it', () => {
     const draft = draftFrom(['F F', 'F F']);
-    const run = () => gatesSeekerCamp.run(draft, { kind: 'seeker-camp' }, pieceContext('camp'));
+    const run = () =>
+      gatesSeekerCamp.run(
+        draft,
+        { kind: 'seeker-camp', hexobject: HEXOBJECT_KEYS.CAMPING_ENTRANCE },
+        pieceContext('camp'),
+      );
     expect(run).toThrow(/hero start/);
     const cells = [{ columnIndex: 0, rowIndex: 0 }];
     draft.regions.push({ id: 'start', role: 'hero-start', cells });

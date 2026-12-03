@@ -17,7 +17,7 @@ export const CAVE_BOSS_MODEL = {
   params: { tier: [1, 4] },
   stages: {
     form: [{ kind: 'blobs', count: [4, 5], radius: 2, link: 'branch' }],
-    bounds: [{ kind: 'wall', enclose: true }],
+    bounds: [{ kind: 'wall', enclose: true, hexobject: 'stone-wall' }],
     gates: [{ kind: 'entry' }, { kind: 'descent', hexobject: 'delve-exit-portal', hidden: true }],
     objects: [
       {

@@ -89,7 +89,7 @@ describe('OBJECTS:battle-cover', () => {
         relief: [
           { kind: 'battle-features', hazards: [2, 2], ledges: [2, 2], rubble: [0, 0], oil: [0, 0] },
         ],
-        objects: [{ kind: 'battle-cover', cover: [2, 4] }],
+        objects: [{ kind: 'battle-cover', cover: [2, 4], objects: ['stone-wall', 'rock'] }],
       }).map;
       const cover = tiles.filter((tile) => tile.hexobject);
       expect(cover.length, seed).toBeGreaterThanOrEqual(2);
@@ -113,6 +113,7 @@ describe('CHECKS:tactical-budget', () => {
     minLedges: 1,
     cover: [1, 2] as [number, number],
     minCombos: 1,
+    blocking: [HEXOBJECT_KEYS.STONE_WALL, HEXOBJECT_KEYS.ROCK],
   };
   const judge = (rows: string[], params = BUDGET) =>
     checkTacticalBudget.run(draftFrom(rows), params, pieceContext('budget'));

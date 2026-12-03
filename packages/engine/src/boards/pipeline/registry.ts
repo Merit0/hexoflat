@@ -16,7 +16,7 @@ import { objectsRules } from './pieces/rules';
 import { gatesDescent } from './pieces/descent';
 import { gatesEntry } from './pieces/entry';
 import { objectsSquads, objectsSquadsV2 } from './pieces/squads';
-import { objectsDelveTreasure, objectsDelveTreasureV2 } from './pieces/delve-treasure';
+import { objectsDelveTreasure } from './pieces/delve-treasure';
 import {
   checkTacticalBudget,
   formHexagon,
@@ -79,7 +79,6 @@ export const BOARD_PIPELINE_V2_STAGES: typeof BOARD_PIPELINE_V1_STAGES = Object.
   objects: Object.freeze({
     ...BOARD_PIPELINE_V1_STAGES.objects,
     squads: objectsSquadsV2,
-    'delve-treasure': objectsDelveTreasureV2,
   }),
 });
 

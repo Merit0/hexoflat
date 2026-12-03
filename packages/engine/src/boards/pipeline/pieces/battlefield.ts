@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { IHexCoordinates } from '../../../map/interfaces/hex-tile-config-interface';
-import { HEXOBJECT_KEYS } from '../../../registry/hexobjects-registry';
+import { hexobjectKeySchema } from '../../../content/content-schema';
 import {
   axialToOffset,
   coordinateKey,
@@ -13,11 +13,6 @@ import type { TerrainId } from '../../terrain';
 import { intRange } from '../piece-schemas';
 import { intBetween, shuffled } from '../piece-utils';
 import type { BoardDraft, CheckResult, Piece } from '../types';
-
-const BLOCKING_OBJECTS: ReadonlySet<string> = new Set([
-  HEXOBJECT_KEYS.STONE_WALL,
-  HEXOBJECT_KEYS.ROCK,
-]);
 
 export function battlefieldCenter(draft: Pick<BoardDraft, 'frame'>): IHexCoordinates {
   return {
@@ -152,6 +147,7 @@ export const reliefBattleFeatures: Piece<z.infer<typeof FeaturesParams>> = {
 const CoverParams = z.object({
   kind: z.literal('battle-cover'),
   cover: intRange(0, 8),
+  objects: z.tuple([hexobjectKeySchema, hexobjectKeySchema]),
   innerRing: z.number().int().min(1).default(3),
 });
 
@@ -170,7 +166,7 @@ export const objectsBattleCover: Piece<z.infer<typeof CoverParams>> = {
         placed.some((p) => coordinateKey(p) === coordinateKey(n)),
       );
       if (touching) continue;
-      const hexobjectKey = rng() < 0.5 ? HEXOBJECT_KEYS.STONE_WALL : HEXOBJECT_KEYS.ROCK;
+      const hexobjectKey = rng() < 0.5 ? params.objects[0] : params.objects[1];
       draft.cellMap.set(coord, { ...draft.cellMap.get(coord)!, hexobject: { hexobjectKey } });
       draft.trace.record(coord, { stage: 'objects', pieceId: 'battle-cover', note: hexobjectKey });
       placed.push(coord);
@@ -186,20 +182,24 @@ export interface TacticalCounts {
   connected: boolean;
 }
 
-function isWalkable(draft: BoardDraft, coord: IHexCoordinates): boolean {
+function isWalkable(
+  draft: BoardDraft,
+  coord: IHexCoordinates,
+  blocking: ReadonlySet<string>,
+): boolean {
   const cell = draft.cellMap.get(coord);
   if (!cell?.exists || cell.terrain === 'saw') return false;
-  return !cell.hexobject || !BLOCKING_OBJECTS.has(cell.hexobject.hexobjectKey);
+  return !cell.hexobject || !blocking.has(cell.hexobject.hexobjectKey);
 }
 
-function walkableConnected(draft: BoardDraft): boolean {
-  const walkable = fieldCells(draft).filter((c) => isWalkable(draft, c));
+function walkableConnected(draft: BoardDraft, blocking: ReadonlySet<string>): boolean {
+  const walkable = fieldCells(draft).filter((c) => isWalkable(draft, c, blocking));
   if (!walkable.length) return false;
   const seen = new Set<string>([coordinateKey(walkable[0])]);
   const stack = [walkable[0]];
   while (stack.length) {
     for (const next of getHexNeighbors(stack.pop()!)) {
-      if (seen.has(coordinateKey(next)) || !isWalkable(draft, next)) continue;
+      if (seen.has(coordinateKey(next)) || !isWalkable(draft, next, blocking)) continue;
       seen.add(coordinateKey(next));
       stack.push(next);
     }
@@ -207,7 +207,7 @@ function walkableConnected(draft: BoardDraft): boolean {
   return seen.size === walkable.length;
 }
 
-export function tacticalCounts(draft: BoardDraft): TacticalCounts {
+export function tacticalCounts(draft: BoardDraft, blocking: ReadonlySet<string>): TacticalCounts {
   const cells = fieldCells(draft);
   const of = (t: TerrainId) => cells.filter((c) => terrainAtCell(draft, c) === t);
   const saws = of('saw');
@@ -218,10 +218,10 @@ export function tacticalCounts(draft: BoardDraft): TacticalCounts {
     ledges: of('ledge').length,
     cover: cells.filter((c) => {
       const key = draft.cellMap.get(c)?.hexobject?.hexobjectKey;
-      return !!key && BLOCKING_OBJECTS.has(key);
+      return !!key && blocking.has(key);
     }).length,
     combos: saws.filter(comboNear).length,
-    connected: walkableConnected(draft),
+    connected: walkableConnected(draft, blocking),
   };
 }
 
@@ -231,6 +231,7 @@ const BudgetParams = z.object({
   minLedges: z.number().int().min(0),
   cover: intRange(0, 8),
   minCombos: z.number().int().min(0).default(1),
+  blocking: z.array(hexobjectKeySchema).min(1),
 });
 
 export const checkTacticalBudget: Piece<z.infer<typeof BudgetParams>, CheckResult> = {
@@ -239,7 +240,7 @@ export const checkTacticalBudget: Piece<z.infer<typeof BudgetParams>, CheckResul
   tableRule:
     'Before play, count: one or two saws, at least one ledge, two to four pillars or boulders, a saw with oil or a ledge beside it, and a free path between any two open tiles. If not, deal the field again.',
   run(draft, params) {
-    const counts = tacticalCounts(draft);
+    const counts = tacticalCounts(draft, new Set(params.blocking));
     const within = (n: number, [lo, hi]: [number, number]) => n >= lo && n <= hi;
     if (!within(counts.hazards, params.hazards))
       return { ok: false, code: 'HAZARDS_OUT_OF_RANGE', reason: `hazards ${counts.hazards}` };

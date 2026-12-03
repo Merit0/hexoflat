@@ -20,7 +20,14 @@ export const BATTLEFIELD_CRYPT_MODEL = {
       { kind: 'battle-features', hazards: [1, 2], ledges: [0, 0], rubble: [0, 0], oil: [0, 0] },
     ],
     checks: [
-      { kind: 'tactical-budget', hazards: [1, 2], minLedges: 0, cover: [0, 0], minCombos: 0 },
+      {
+        kind: 'tactical-budget',
+        hazards: [1, 2],
+        minLedges: 0,
+        cover: [0, 0],
+        minCombos: 0,
+        blocking: ['stone-wall', 'rock'],
+      },
     ],
   },
 } satisfies BoardRecipeInput;

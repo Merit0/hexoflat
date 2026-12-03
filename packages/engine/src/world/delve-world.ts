@@ -1,6 +1,5 @@
 import type { ProgressState } from '../aggregates/progress-state';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
-import { delveProfileOf } from '../content/delves';
 import { DELVE_LOCATION, isDelveLocation } from '../registry/location-key';
 import {
   closeDelve,
@@ -11,7 +10,8 @@ import {
   type DelveRecord,
   type DelvesState,
 } from '../delves/delve-record';
-import { delveLevelBoard, delveLevelSeed } from '../delves/delve-levels';
+import { delveLevelSeed } from '../delves/delve-levels';
+import { delveLevelBoardOf } from '../delves/delve-level-keys';
 import type { DomainEvent } from '../commands/types';
 import { gameDayAt } from '../game-day/game-day';
 import type { HeroSight } from '../map/hero-fog';
@@ -25,10 +25,7 @@ export function createDelveWorld(
 ): ServerWorld {
   const level = currentLevelOf(record);
   const { generation } = record;
-  const pinnedBoard =
-    level.kind !== 'entry' || generation?.entryPuzzle ? generation?.boards[level.kind] : undefined;
-  const { recipe, params } =
-    pinnedBoard ?? delveLevelBoard(delveProfileOf(record.profileId), level.kind);
+  const { recipe, params } = delveLevelBoardOf(record, level.kind);
   const worldSeed = delveLevelSeed(record.seed, level.index);
   const created = runBoardPipeline(recipe, {
     seed: worldSeed,

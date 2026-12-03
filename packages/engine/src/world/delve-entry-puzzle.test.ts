@@ -9,7 +9,7 @@ import { delveLevelBoard, delveLevelSeed } from '../delves/delve-levels';
 import { delveStatus } from '../delves/delve-record';
 import { measureDelveEntry } from '../delves/measure-delve-entry';
 import { objectDestinationAction } from '../map/object-transition';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { asSquad } from '../squads/squad-state';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { projectWorldForClient } from './client-projection';
@@ -104,9 +104,11 @@ function numberedChoice(run: TravelRun, exclude?: number) {
   );
 }
 
-function failPath() {
+function failPath(failureEnemy: THexobjectKey = HEXOBJECT_KEYS.LONE_SKELETON) {
   const fixture = inside();
   let { run } = fixture;
+  const generation = run.progress.delves!.records[fixture.gate.id].generation!;
+  generation.entryPuzzle = { ...generation.entryPuzzle!, failureEnemy };
   const puzzle = run.world.entryPuzzle!;
   for (const target of puzzle.trail.slice(0, puzzle.hintSteps)) run = advance(run, target);
   let enteredWrong = false;
@@ -119,9 +121,7 @@ function failPath() {
   }
   expect(enteredWrong).toBe(true);
   const world = deserializeWorld(serializeWorld(run.world), run.now);
-  const enemy = world.map.tiles.find(
-    ({ hexobject }) => hexobject?.hexobjectKey === HEXOBJECT_KEYS.LONE_SKELETON,
-  )!;
+  const enemy = world.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === failureEnemy)!;
   expect(enemy).toMatchObject({
     isRevealed: true,
     hexobject: { creature: { squad: { watcher: false } } },
@@ -169,6 +169,17 @@ it('REQ-DELVE-012 a wrong guess leaves an optional enemy at the end and the gate
     reason: 'PUZZLE_LOST',
   });
   expect(left.removed).toContain(run.world.mapId);
+});
+
+it('REQ-GEN-KEY-04 the enemy placed on a lost secret path is the one the delve profile names', () => {
+  const { run, gate } = inside();
+  const pinned = run.progress.delves!.records[gate.id].generation!.entryPuzzle!;
+  expect(pinned.failureEnemy).toBe(DELVE_PROFILES[0].entryPuzzle.failureEnemy);
+  const { run: lost } = failPath(HEXOBJECT_KEYS.SKELETON_PACK);
+  const placed = lost.world.map.tiles.filter(({ hexobject }) => asSquad(hexobject));
+  expect(placed.map(({ hexobject }) => hexobject?.hexobjectKey)).toEqual([
+    HEXOBJECT_KEYS.SKELETON_PACK,
+  ]);
 });
 
 it('REQ-DELVE-012 the failure enemy fights only after Attack', () => {

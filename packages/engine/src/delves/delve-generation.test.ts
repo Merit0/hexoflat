@@ -4,6 +4,7 @@ import { RecipeSchema } from '../content/boards/recipe-schema';
 import { sha256Hex } from '../utils/hash/sha256';
 import fixtures from './fixtures/delve-generation-v1.json';
 import { upcastSavedRecipeFog } from './upcast-generation-fog';
+import { upcastSavedBoardParams, upcastSavedRecipeKeys } from './upcast-generation-keys';
 import { delveProfileOf } from '../content/delves';
 import { delveLevelBoard, type DelveLevelKind } from './delve-levels';
 
@@ -11,9 +12,10 @@ describe('the pinned board pipeline', () => {
   it.each(fixtures)(
     'REQ-DELVE-006 pipeline 1 reproduces the saved $recipe.id recipe',
     ({ recipe, params, seed, hash, attempt }) => {
-      const built = runBoardPipeline(RecipeSchema.parse(upcastSavedRecipeFog(recipe)), {
+      const saved = upcastSavedRecipeKeys(upcastSavedRecipeFog(recipe));
+      const built = runBoardPipeline(RecipeSchema.parse(saved), {
         seed,
-        params,
+        params: upcastSavedBoardParams(saved, params, 1),
         pipelineVersion: 1,
       });
       expect(built.descriptor).toMatchObject({ attempt });

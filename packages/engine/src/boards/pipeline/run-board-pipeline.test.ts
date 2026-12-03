@@ -166,7 +166,10 @@ describe('board recipe validation and assembly', () => {
     const wallKey = HEXOBJECT_KEYS.STONE_WALL;
     const built = runBoardPipeline(
       recipeFor(drawing, {
-        stages: { form: [{ kind: 'drawing', drawing }], bounds: [{ kind: 'wall' }] },
+        stages: {
+          form: [{ kind: 'drawing', drawing }],
+          bounds: [{ kind: 'wall', hexobject: wallKey }],
+        },
       }),
       { seed: '' },
     );

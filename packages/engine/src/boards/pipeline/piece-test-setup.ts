@@ -37,6 +37,7 @@ export function draftFrom(rows: string[]): BoardDraft {
     frame: FRAME,
     background: '',
     entryObject: HEXOBJECT_KEYS.CAVE_EXIT,
+    wallObject: HEXOBJECT_KEYS.STONE_WALL,
     cellMap,
     regions: [],
     links: [],

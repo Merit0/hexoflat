@@ -4,7 +4,8 @@ import { EHexActionType } from '../enums/hex-action-type';
 import { KNOWLEDGE_RULES } from '../knowledge/math';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
-import { delveLevelSeed } from './delve-levels';
+import { delveLevelBoard, delveLevelSeed } from './delve-levels';
+import { descentKeyOf } from './delve-level-keys';
 import {
   arrivalTiles,
   budgetBoard,
@@ -35,6 +36,7 @@ export function measureDelveEntry(
       origin.coordinates,
       profile.entryPuzzle,
       delveLevelSeed(seed, 0),
+      descentKeyOf(delveLevelBoard(profile, 'entry').recipe),
     );
     if (!puzzle)
       throw new Error(`No secret path for ${profile.id} at ${coordinateKey(origin.coordinates)}`);

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { hexobjectKeySchema } from '../../../content/content-schema';
 import type { IHexCoordinates } from '../../../map/interfaces/hex-tile-config-interface';
-import { HEXOBJECT_KEYS } from '../../../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../../../utils/hex-utils';
 import { isFloor } from '../piece-utils';
 import type { BoardDraft, BoardRegion, Piece } from '../types';
@@ -9,7 +8,7 @@ import { pickOutermost, setInWall, wallsOfRegion } from './outer-wall';
 
 const DescentParams = z.object({
   kind: z.literal('descent'),
-  hexobject: hexobjectKeySchema.default(HEXOBJECT_KEYS.DELVE_DESCENT),
+  hexobject: hexobjectKeySchema,
   hidden: z.boolean().optional(),
 });
 
@@ -31,13 +30,16 @@ export const gatesDescent: Piece<z.infer<typeof DescentParams>> = {
       .flatMap((region) => wallsOnlyOf(draft, region));
     const cell = walls.length ? pickOutermost(draft, walls, ctx.rng) : undefined;
     if (cell) {
+      if (params.hidden && !draft.wallObject)
+        throw new Error('GATES:descent hidden needs the wall object of the bounds stage');
       setInWall(
         draft,
         cell,
         params.hexobject,
         'descent',
-        params.hidden ? HEXOBJECT_KEYS.STONE_WALL : undefined,
+        params.hidden ? draft.wallObject : undefined,
       );
+      draft.descent = cell;
       return;
     }
     draft.trace.recordShortfall({

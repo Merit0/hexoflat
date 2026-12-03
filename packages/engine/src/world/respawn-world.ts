@@ -10,7 +10,6 @@ import { removeClosedPortals } from './world-leave';
 import { heroOf } from './world-commands';
 import { closeDelveAt, removedWorlds } from './delve-world';
 import type { TravelOutcome, TravelRun } from './travel-types';
-import { withLegacyBossVictory } from './delve-boss';
 import { CAMP_LOCATION } from '../registry/location-key';
 
 export const RESPAWN_LOCATION = CAMP_LOCATION;
@@ -22,7 +21,7 @@ export function respawnWorld(run: TravelRun): TravelOutcome {
 
 export function leaveBattleForCamp(run: TravelRun, reason: 'DEATH' | 'FLEE'): TravelOutcome {
   const { world: departed } = run;
-  const progress = withLegacyBossVictory(structuredClone(run.progress), run);
+  const progress = structuredClone(run.progress);
   const hero = heroOf({ ...run, progress });
   if (!hero) return { ok: false, code: 'NO_POSITION', events: [], effects: [] };
 

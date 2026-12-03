@@ -13,7 +13,14 @@ export const TREASURE_SEEKER_MAP_MODEL = {
   fog: 'SIGHT',
   stages: {
     form: [{ kind: 'seeker-field', center: { q: 12, r: 12 }, radius: 6, edgeGapChance: 0.35 }],
-    bounds: [{ kind: 'seeker-border', center: { q: 12, r: 12 }, radius: 7 }],
-    gates: [{ kind: 'seeker-camp' }],
+    bounds: [
+      {
+        kind: 'seeker-border',
+        center: { q: 12, r: 12 },
+        radius: 7,
+        pattern: ['tree', 'rock', 'rock'],
+      },
+    ],
+    gates: [{ kind: 'seeker-camp', hexobject: 'camping-entrance' }],
   },
 } satisfies BoardRecipeInput;

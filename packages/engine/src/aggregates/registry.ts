@@ -18,6 +18,7 @@ import type { DelveAccessConfig } from '../delves/delve-access';
 import { projectDelves } from '../delves/delve-projection';
 import { upcastDelves } from '../delves/upcast-delves';
 import { upcastGenerationFog } from '../delves/upcast-generation-fog';
+import { upcastGenerationKeys } from '../delves/upcast-generation-keys';
 import { projectEffortChallenge } from '../effort/effort-projection';
 import { projectQuestBoard } from '../quests/quest-board-projection';
 
@@ -75,7 +76,7 @@ const LEGACY_GRAVE_EXIT_REWARD = 'grave-exit-warning-acknowledged';
 
 const progressDefinition: IAggregateDefinition<ProgressState> = {
   kind: 'progress',
-  schemaVersion: 16,
+  schemaVersion: 17,
   schema: progressStateSchema,
   upcasters: {
     1: (old, { heroId }) => ({
@@ -113,6 +114,7 @@ const progressDefinition: IAggregateDefinition<ProgressState> = {
       return upcastDelves(rest);
     },
     15: (old) => upcastGenerationFog(old as Record<string, unknown>),
+    16: (old) => upcastGenerationKeys(old as Record<string, unknown>),
   },
   createInitial: ({ heroId }) => emptyProgressState(heroId),
   project: projectProgress,

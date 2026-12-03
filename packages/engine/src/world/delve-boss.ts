@@ -1,17 +1,12 @@
 import type { ProgressState } from '../aggregates/progress-state';
 import type { DomainEvent } from '../commands/types';
-import { DELVE_PROFILES, delveProfileOf } from '../content/delves';
-import { isDelveLocation } from '../registry/location-key';
+import { delveProfileOf } from '../content/delves';
+import { delveDescentKey } from '../delves/delve-level-keys';
 import { openDelveAt, type DelveRecord } from '../delves/delve-record';
 import { applyEffectsCommand } from '../effects/apply-effects';
-import { HexObjectFactory } from '../factory/hex-object-factory';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { engagedSquads } from '../squads/squad-state';
 import type { SquadWorld } from '../squads/squad-actions';
 import type { ServerWorld } from './server-world';
-import type { TravelRun } from './travel-types';
-
-const { DELVE_EXIT_PORTAL, STONE_WALL } = HEXOBJECT_KEYS;
 
 function bossRecord(progress: ProgressState, mapId: string): DelveRecord | undefined {
   const record = openDelveAt(progress.delves, mapId);
@@ -54,9 +49,9 @@ export function revealBossExit(
   world: ServerWorld,
   record: DelveRecord,
 ): { progress: ProgressState; events: DomainEvent[] } {
+  const exit = delveDescentKey(record, 'boss');
   const portal = world.map.tiles.find(
-    ({ hexobject, hiddenObject }) =>
-      (hiddenObject ?? hexobject)?.hexobjectKey === DELVE_EXIT_PORTAL,
+    ({ hexobject, hiddenObject }) => (hiddenObject ?? hexobject)?.hexobjectKey === exit,
   );
   const { events } = portal
     ? applyEffectsCommand(
@@ -82,59 +77,4 @@ export function revealBossExit(
       ...events,
     ],
   };
-}
-
-function legacyBossKey({ descriptor, locationKey }: ServerWorld): string | undefined {
-  if (
-    !isDelveLocation(locationKey) ||
-    descriptor?.kind !== 'RECIPE' ||
-    !DELVE_PROFILES.some(({ bossRecipe }) => bossRecipe === descriptor.recipeId) ||
-    descriptor.version >= 3
-  )
-    return undefined;
-  const key = descriptor.params?.boss;
-  return typeof key === 'string' ? key : HEXOBJECT_KEYS.BONE_COURT;
-}
-
-export function restoreLegacyBossPortal(world: ServerWorld): void {
-  const boss = legacyBossKey(world);
-  if (!boss) return;
-  const portal = world.map.tiles.find(
-    ({ hexobject }) => hexobject?.hexobjectKey === DELVE_EXIT_PORTAL,
-  );
-  if (!portal?.hexobject) return;
-  if (!world.map.tiles.some(({ hexobject }) => hexobject?.hexobjectKey === boss)) {
-    portal.isRevealed = true;
-    return;
-  }
-  portal.hiddenObject = portal.hexobject;
-  portal.hexobject = HexObjectFactory.create(
-    STONE_WALL,
-    portal.coordinates,
-    undefined,
-    portal.hiddenObject.id,
-  );
-  world.map.config = world.map.config.map((cell) =>
-    cell.hexobject?.hexobjectKey === DELVE_EXIT_PORTAL
-      ? { ...cell, hexobject: { hexobjectKey: STONE_WALL } }
-      : cell,
-  );
-}
-
-export function withLegacyBossVictory(
-  progress: ProgressState,
-  run: Pick<TravelRun, 'world' | 'loadById'>,
-): ProgressState {
-  const { world } = run;
-  const record = openDelveAt(progress.delves, world.mapId);
-  if (!record || record.bossDefeated) return progress;
-  const mapId = record.levels.find(({ kind }) => kind === 'boss')?.mapId;
-  if (!mapId) return progress;
-  const level = mapId === world.mapId ? world : run.loadById(mapId);
-  const boss = level && legacyBossKey(level);
-  if (!boss || !level || level.map.tiles.some(({ hexobject }) => hexobject?.hexobjectKey === boss))
-    return progress;
-  return level.map.tiles.some(({ hexobject }) => hexobject?.hexobjectKey === DELVE_EXIT_PORTAL)
-    ? recordVictory(progress, record)
-    : progress;
 }

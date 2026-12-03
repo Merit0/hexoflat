@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { IHexCoordinates } from '../../../map/interfaces/hex-tile-config-interface';
-import { HEXOBJECT_KEYS, type THexobjectKey } from '../../../registry/hexobjects-registry';
+import type { THexobjectKey } from '../../../registry/hexobjects-registry';
 import { hexobjectKeySchema } from '../../../content/content-schema';
 import { getHexNeighbors } from '../../../utils/hex-utils';
 import { parseCoordinateKey } from '../../board-cell-map';
@@ -12,7 +12,7 @@ const VoidParams = z.object({ kind: z.literal('void') });
 const WallParams = z.object({
   kind: z.literal('wall'),
   enclose: z.boolean().default(false),
-  hexobject: hexobjectKeySchema.default(HEXOBJECT_KEYS.STONE_WALL),
+  hexobject: hexobjectKeySchema,
 });
 
 export const boundsVoid: Piece<z.infer<typeof VoidParams>> = {
@@ -45,7 +45,8 @@ export const boundsWall: Piece<z.infer<typeof WallParams>> = {
   tableRule:
     'Walls stand only where they touch walkable floor; wall pieces with no floor beside them are taken off the table.',
   run(draft, params) {
+    draft.wallObject = params.hexobject;
     if (params.enclose) encloseGroundWithWalls(draft, params.hexobject);
-    resolveDeepWallsToVoid(draft.cellMap);
+    resolveDeepWallsToVoid(draft.cellMap, params.hexobject);
   },
 };

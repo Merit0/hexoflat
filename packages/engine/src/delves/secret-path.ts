@@ -8,7 +8,7 @@ import { matchingNexts } from '../quests/sequences/alternatives';
 import { pickDecoys } from '../quests/sequences/decoys';
 import { generateSequence } from '../quests/sequences/generate';
 import { continueFrom, SequenceRuleSchema, termsFitLimits } from '../quests/sequences/rules';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { pickRandom } from '../utils/random';
 import { deriveStream } from '../utils/random-seeded';
@@ -65,9 +65,10 @@ export function createSecretPath(
   origin: IHexCoordinates,
   settings: EntryPuzzle,
   seed: string,
+  descentKey: THexobjectKey,
 ): EntryPuzzleState | null {
   const descent = map.tiles.find(
-    ({ hiddenObject }) => hiddenObject?.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT,
+    ({ hiddenObject }) => hiddenObject?.hexobjectKey === descentKey,
   )?.coordinates;
   if (!descent) return null;
   const floor = secretPathFloor(map);
