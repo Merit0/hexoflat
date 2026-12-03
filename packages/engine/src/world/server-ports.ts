@@ -107,7 +107,6 @@ export function createRecordingPorts(
     },
     worldMap: {
       combatActive: false,
-      goToLocation: () => {},
     },
   };
   return { ctx, effects };

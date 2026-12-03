@@ -147,6 +147,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T1 (S7): gate types carry a transition contract (`enter.transition`, legend `transitionBoard`); `resolveTransition` decides every gate target; `GATES` table deleted; a drawing may set an `arrival` marker; load fails on `TRANSITION_*`
 - H2 (GG1): token keys in board data (recipe piece fields, `entryPuzzle.failureEnemy`); progress upcaster 16 → 17 adds the old implied keys; dev preview takes delve params from the first profile
 
 `docs/audits/BOARD-DOMAIN-PLAN.md`

@@ -31,7 +31,15 @@ export const DELVE_CONSTRUCTION_CONTENT: Record<TDelveConstructionKeys, TContent
         willCost: 2,
       },
     },
-    enter: { type: 'WORLD', locationKey: 'cave' },
+    enter: {
+      type: 'WORLD',
+      transition: {
+        from: ['surface'],
+        to: { source: 'DELVE' },
+        arrival: 'VISIT',
+        crossesDimension: true,
+      },
+    },
   },
 
   [HEXOBJECT_KEYS.CAVE_EXIT]: {
@@ -54,7 +62,15 @@ export const DELVE_CONSTRUCTION_CONTENT: Record<TDelveConstructionKeys, TContent
         willCost: 0,
       },
     },
-    enter: { type: 'WORLD', locationKey: 'silesia' },
+    enter: {
+      type: 'WORLD',
+      transition: {
+        from: ['delve'],
+        to: { source: 'LEVEL_UP', orphanBoard: 'silesia' },
+        arrival: 'VISIT',
+        crossesDimension: true,
+      },
+    },
   },
 
   [HEXOBJECT_KEYS.DELVE_DESCENT]: {
@@ -77,7 +93,10 @@ export const DELVE_CONSTRUCTION_CONTENT: Record<TDelveConstructionKeys, TContent
         willCost: 2,
       },
     },
-    enter: { type: 'WORLD', locationKey: 'cave' },
+    enter: {
+      type: 'WORLD',
+      transition: { from: ['delve'], to: { source: 'LEVEL_DOWN' }, arrival: 'VISIT' },
+    },
   },
 
   [HEXOBJECT_KEYS.DELVE_EXIT_PORTAL]: {
@@ -100,6 +119,14 @@ export const DELVE_CONSTRUCTION_CONTENT: Record<TDelveConstructionKeys, TContent
         willCost: 0,
       },
     },
-    enter: { type: 'WORLD', locationKey: 'silesia' },
+    enter: {
+      type: 'WORLD',
+      transition: {
+        from: ['delve'],
+        to: { source: 'VISIT_EXIT' },
+        arrival: 'VISIT',
+        crossesDimension: true,
+      },
+    },
   },
 };

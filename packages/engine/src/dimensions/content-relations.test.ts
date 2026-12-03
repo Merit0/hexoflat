@@ -10,7 +10,17 @@ import { assertBattleDimensions } from '../battle/battle-dimension';
 import { generateBattlefield } from '../battle/battlefield';
 import { SKILLS, skillDefinitionSchema } from '../skills/skill-content';
 import { EDimension } from './dimensions';
-import { gateConnects, returnPortalConnects } from './world-connections';
+import { returnPortalConnects } from './world-connections';
+import { transitionContractOf } from '../map/transition-contract-of';
+import { HexObjectFactory } from '../factory/hex-object-factory';
+import { boardRoleOf } from '../registry/location-key';
+import type { THexobjectKey } from '../registry/hexobjects-registry';
+
+function gateWorksOn(location: string, key: THexobjectKey): boolean {
+  const gate = HexObjectFactory.create(key, { columnIndex: 0, rowIndex: 0 });
+  const role = boardRoleOf(location);
+  return !!role && !!transitionContractOf(gate)?.from.includes(role);
+}
 
 describe('authored world relations', () => {
   it('permits the cave terrain without opening its scope to other Earth objects', () => {
@@ -86,10 +96,10 @@ describe('authored world relations', () => {
   });
 
   it('allows only the authored gates and return portal endpoints', () => {
-    expect(gateConnects('silesia', 'cave', 'cave-entrance')).toBe(true);
-    expect(gateConnects('cave', 'silesia', 'cave-exit')).toBe(true);
-    expect(gateConnects('camping', 'cave', 'cave-entrance')).toBe(false);
-    expect(gateConnects('cave', 'camping', 'camping-entrance')).toBe(false);
+    expect(gateWorksOn('silesia', 'cave-entrance')).toBe(true);
+    expect(gateWorksOn('cave', 'cave-exit')).toBe(true);
+    expect(gateWorksOn('camping', 'cave-entrance')).toBe(false);
+    expect(gateWorksOn('cave', 'camping-entrance')).toBe(false);
     expect(returnPortalConnects('cave')).toBe(true);
     expect(returnPortalConnects('silesia-north')).toBe(true);
     expect(returnPortalConnects('silesia-south')).toBe(true);

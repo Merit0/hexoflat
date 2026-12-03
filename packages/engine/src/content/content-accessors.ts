@@ -78,7 +78,7 @@ export function getMeta(key: THexobjectKey): IHexobjectMeta {
     actions: content.actions,
     traits: deriveMetaTraits(content),
     yields: content.yields,
-    enter: content.enter as IHexobjectMeta['enter'],
+    enter: content.enter,
     heal: content.heal,
   };
 }

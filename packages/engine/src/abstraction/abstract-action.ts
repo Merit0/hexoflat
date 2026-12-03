@@ -1,4 +1,5 @@
 import type { BoardPlacementScope } from '../boards/board-dimension';
+import type { LocationKey } from '../registry/location-key';
 import type { DropContext } from '../tokens/drop-context';
 import type { DomainEvent } from '../commands/types';
 import type { IInventoryDraft } from '../inventory/apply-stock';
@@ -7,7 +8,6 @@ import type { HexTileModel } from '../map/models/hex-tile-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { THeroToolKey } from '../content/equipment.content';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
-import type { LocationKey } from '../registry/location-key';
 
 export type TGameEventType = 'INFO' | 'ACTION' | 'LOOT' | 'BATTLE' | 'MAP' | 'NAVIGATION';
 
@@ -54,7 +54,6 @@ export interface IEventsPort {
 
 export interface IWorldMapPort {
   combatActive: boolean;
-  goToLocation: (locationKey: LocationKey) => void;
 }
 
 export interface IActionContext {

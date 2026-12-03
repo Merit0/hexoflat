@@ -6,6 +6,7 @@ import { STATIC_DRAWINGS, type StaticBoardDrawing } from './index';
 import { assertDrawingSchemas } from './drawing-legend';
 import { BOARD_CATALOGUE } from './board-catalogue';
 import { buildStaticBoard } from '../../boards/build-static-board';
+import { assertTransitionContracts } from './validate-transitions';
 
 export function validateBoardContent(
   drawings: readonly StaticBoardDrawing[] = STATIC_DRAWINGS,
@@ -16,6 +17,7 @@ export function validateBoardContent(
     throw new Error(`board atlas failed content schema validation:\n${atlas.error.message}`);
   }
   assertAtlasExits(drawings);
+  assertTransitionContracts(undefined, drawings);
   for (const drawing of drawings) buildStaticBoard(drawing);
   for (const { recipe } of Object.values(BOARD_CATALOGUE)) {
     const { recipe: parsed } = prepareBoardRecipe(recipe);

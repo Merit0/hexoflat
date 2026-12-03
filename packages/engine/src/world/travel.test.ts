@@ -160,7 +160,7 @@ describe('a gate on the server', () => {
     const getMeta = contentAccessors.getMeta;
     const spy = vi.spyOn(contentAccessors, 'getMeta').mockImplementation((key) => {
       const meta = getMeta(key);
-      if (key !== HEXOBJECT_KEYS.CAVE_ENTRANCE) return meta;
+      if (key !== HEXOBJECT_KEYS.CAVE_ENTRANCE || meta.enter?.type !== 'WORLD') return meta;
       return {
         ...meta,
         enter: undefined,
@@ -168,7 +168,7 @@ describe('a gate on the server', () => {
           ...meta.actions,
           [EHexActionType.ENTER]: {
             ...meta.actions![EHexActionType.ENTER]!,
-            destination: { type: 'WORLD', locationKey: 'cave' },
+            destination: meta.enter,
           },
         },
       };

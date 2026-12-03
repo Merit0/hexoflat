@@ -58,5 +58,11 @@ export function deserializeStaticBoardDrawing(source: string): StaticBoardDrawin
   const dimension = locationDimensionSchema.parse(
     matchRequired(source, /dimension:\s*EDimension\.(\w+)/, 'dimension').toLowerCase(),
   );
-  return { id, dimension, background, legend, rows };
+  const arrivalMatch = source.match(
+    /arrival:\s*\{\s*columnIndex:\s*(\d+),\s*rowIndex:\s*(\d+)\s*\}/,
+  );
+  const arrival = arrivalMatch
+    ? { columnIndex: Number(arrivalMatch[1]), rowIndex: Number(arrivalMatch[2]) }
+    : undefined;
+  return { id, dimension, background, ...(arrival ? { arrival } : {}), legend, rows };
 }

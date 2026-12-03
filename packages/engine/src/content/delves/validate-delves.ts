@@ -1,11 +1,10 @@
-import { HEXOBJECT_KEYS, type THexobjectKey } from '../../registry/hexobjects-registry';
+import type { THexobjectKey } from '../../registry/hexobjects-registry';
 import { CONTENT } from '../content-map';
 import { isSquadKey } from '../squad-keys';
 import { STATIC_DRAWINGS, type LegendEntry, type StaticBoardDrawing } from '../boards';
 import { parseBoardRows } from '../../boards/board-rows';
 import { delveRecipeProblems } from './validate-delve-recipes';
 import { DELVE_PROFILES, DelveProfileSchema, type DelveProfile } from '.';
-import { isDelveLocation } from '../../registry/location-key';
 
 function squadProblems(profile: DelveProfile, squad: string): string[] {
   if (!isSquadKey(squad)) return [`"${squad}" is not a squad`];
@@ -30,9 +29,8 @@ export function delveProfileProblems(raw: unknown): string[] {
 }
 
 export function leadsToDelve(key: THexobjectKey): boolean {
-  if (key === HEXOBJECT_KEYS.DELVE_DESCENT) return false;
   const { enter } = CONTENT[key];
-  return enter?.type === 'WORLD' && isDelveLocation(enter.locationKey);
+  return enter?.type === 'WORLD' && enter.transition?.to.source === 'DELVE';
 }
 
 function entranceProblem(entry: LegendEntry, knownIds: ReadonlySet<string>): string | null {

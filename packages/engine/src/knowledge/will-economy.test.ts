@@ -45,7 +45,6 @@ function engineCtx(): HexEngineActionContext {
     events: { push: vi.fn() },
     worldMap: {
       combatActive: false,
-      goToLocation: vi.fn(),
     },
   };
 }

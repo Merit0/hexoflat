@@ -41,7 +41,6 @@ export function createContext(
     events: { push: vi.fn() },
     worldMap: {
       combatActive: false,
-      goToLocation: vi.fn(),
     },
     ...overrides,
   };

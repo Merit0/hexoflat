@@ -87,7 +87,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
         get combatActive() {
           return battleStore.inBattle;
         },
-        goToLocation: (locationKey) => this.goToLocation(locationKey),
       };
 
       return {

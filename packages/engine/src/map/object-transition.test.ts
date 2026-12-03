@@ -13,8 +13,31 @@ import { NO_GEAR } from './hero-fog-test-setup';
 
 describe('object action destinations', () => {
   it.each([
-    [K.CAVE_ENTRANCE, A.ENTER, { type: 'WORLD', locationKey: 'cave' }],
-    [K.CAMPING_ENTRANCE, A.ENTER, { type: 'WORLD', locationKey: 'camping' }],
+    [
+      K.CAVE_ENTRANCE,
+      A.ENTER,
+      {
+        type: 'WORLD',
+        transition: {
+          from: ['surface'],
+          to: { source: 'DELVE' },
+          arrival: 'VISIT',
+          crossesDimension: true,
+        },
+      },
+    ],
+    [
+      K.CAMPING_ENTRANCE,
+      A.ENTER,
+      {
+        type: 'WORLD',
+        transition: {
+          from: ['surface'],
+          to: { source: 'BOARD', board: 'camping' },
+          arrival: 'RETURN_GATE',
+        },
+      },
+    ],
     [K.TREASURE_MAP, A.OPEN, { type: 'QUEST', mapKey: 'treasure-seeker-map' }],
     [K.SKELETON_PACK, A.ATTACK, { type: 'BATTLE' }],
     [K.SKELETON_PACK, A.SCOUT, null],

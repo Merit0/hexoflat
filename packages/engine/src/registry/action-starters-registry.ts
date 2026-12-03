@@ -324,10 +324,6 @@ export const ACTION_STARTERS: Record<EHexActionType, ActionStarter> = {
 
     if (target.type === 'WORLD') {
       gameEventsStore.push(heroName, `navigated to ${destination}!`, 'NAVIGATION');
-
-      worldStore.goToLocation(target.locationKey);
-
-      ctx.navigate?.(target.locationKey);
     }
 
     return { ok: true, endsAt: now + 100 };

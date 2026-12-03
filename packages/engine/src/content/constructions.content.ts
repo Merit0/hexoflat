@@ -72,7 +72,14 @@ export const CONSTRUCTION_CONTENT: Record<TConstructionKeys, TContentDefinition>
         willCost: 0,
       },
     },
-    enter: { type: 'WORLD', locationKey: 'camping' },
+    enter: {
+      type: 'WORLD',
+      transition: {
+        from: ['surface'],
+        to: { source: 'BOARD', board: 'camping' },
+        arrival: 'RETURN_GATE',
+      },
+    },
   },
 
   ...DELVE_CONSTRUCTION_CONTENT,
@@ -97,7 +104,14 @@ export const CONSTRUCTION_CONTENT: Record<TConstructionKeys, TContentDefinition>
         willCost: 0,
       },
     },
-    enter: { type: 'WORLD', locationKey: 'silesia' },
+    enter: {
+      type: 'WORLD',
+      transition: {
+        from: ['camp'],
+        to: { source: 'BOARD', board: 'silesia' },
+        arrival: 'RETURN_GATE',
+      },
+    },
   },
 
   [HEXOBJECT_KEYS.FIREPLACE]: {

@@ -1,6 +1,7 @@
 import { locationDimensionSchema } from '../../dimensions/dimensions';
 import { z } from 'zod';
 import { hexobjectKeySchema } from '../content-schema';
+import { TransitionOverridesSchema } from '../transition-contract';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../../boards/board-size';
 import { parseBoardRow } from '../../boards/board-rows';
 
@@ -13,6 +14,7 @@ export type BoardFog = z.infer<typeof BoardFogSchema>;
 export const LegendOverridesSchema = z.strictObject({
   regrowMs: z.number().int().positive().optional(),
   delveProfileId: z.string().min(1).optional(),
+  ...TransitionOverridesSchema.shape,
 });
 export type LegendOverrides = z.infer<typeof LegendOverridesSchema>;
 
@@ -36,6 +38,12 @@ export const StaticBoardDrawingSchema = z.object({
   dimension: locationDimensionSchema,
   background: z.string(),
   fog: BoardFogSchema.optional(),
+  arrival: z
+    .strictObject({
+      columnIndex: z.number().int().nonnegative(),
+      rowIndex: z.number().int().nonnegative(),
+    })
+    .optional(),
   legend: legendSchema,
   rows: rowsSchema,
 });

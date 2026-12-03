@@ -3,7 +3,7 @@ import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstr
 import { DELVE_PROFILES, type DelveProfile } from '../content/delves';
 import {
   executeDelveCommand,
-  upwardCommandAt,
+  type DelveCommand,
   type DelveContext,
   type DelveOutcome,
 } from '../delves/delve-commands';
@@ -13,13 +13,7 @@ import {
   delveEntranceId,
   delveEntranceLocation,
 } from '../delves/delve-record';
-import { gateConnects } from '../dimensions/world-connections';
-import {
-  DELVE_LOCATION,
-  LOCATION_DIMENSIONS,
-  isDelveLocation,
-  isSurfaceLocation,
-} from '../registry/location-key';
+import { DELVE_LOCATION, LOCATION_DIMENSIONS, isSurfaceLocation } from '../registry/location-key';
 import { OPPOSITE_SIDE, type ExitSide } from '../boards/exits';
 import { seamArrivalHex } from '../boards/board-seams';
 import { planBoardCrossing } from '../hero-movement/board-crossing';
@@ -49,6 +43,12 @@ import { closePortalIfOpen } from '../portal/apply-portal';
 import type { TravelOutcome, TravelRun, TravelVia } from './travel-types';
 import { removeClosedPortals } from './world-leave';
 import { actWorld, worldBattleOpen } from './world-commands';
+import {
+  resolveTransition,
+  transitionCrossingRefusal,
+  type TransitionSource,
+  type VisitCommand,
+} from './resolve-transition';
 
 export type { TravelOutcome, TravelRun, TravelVia } from './travel-types';
 
@@ -111,9 +111,8 @@ function crossEdge(run: TravelRun, position: IHexCoordinates): Route | TravelRef
   };
 }
 
-function passDelveGate(run: TravelRun, tile: HexTileModel, to: LocationKey): DelveOutcome | null {
-  const { world, heroId, now } = run;
-  const { progress } = run;
+function passVisit(run: TravelRun, tile: HexTileModel, command: VisitCommand): DelveOutcome {
+  const { world, heroId, now, progress } = run;
   const ctx: DelveContext = {
     dayId: gameDayAt(progress.day, now).day.id,
     delveAccess: run.delveAccess,
@@ -123,27 +122,20 @@ function passDelveGate(run: TravelRun, tile: HexTileModel, to: LocationKey): Del
     profile: entranceProfile(tile.hexobject),
     holdsLevel: (mapId) => run.loadById(mapId) !== null,
   };
-  if (isDelveLocation(to) && isSurfaceLocation(world.locationKey)) {
-    const entranceId = delveEntranceId(world.locationKey, tile.coordinates);
-    const command = { type: 'ENTER_DELVE', payload: { heroId, entranceId } } as const;
-    return executeDelveCommand(progress.delves, command, ctx);
-  }
-  if (tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.DELVE_EXIT_PORTAL)
-    return executeDelveCommand(
-      progress.delves,
-      { type: 'EXIT_BOSS_DELVE', payload: { heroId } },
-      ctx,
-    );
-  const type = isDelveLocation(to)
-    ? 'DESCEND_DELVE'
-    : upwardCommandAt(progress.delves, world.mapId);
-  return type ? executeDelveCommand(progress.delves, { type, payload: { heroId } }, ctx) : null;
+  const delveCommand: DelveCommand =
+    command === 'ENTER_DELVE'
+      ? {
+          type: command,
+          payload: { heroId, entranceId: delveEntranceId(world.locationKey, tile.coordinates) },
+        }
+      : { type: command, payload: { heroId } };
+  return executeDelveCommand(progress.delves, delveCommand, ctx);
 }
 
-function reachedLocation(gate: LocationKey, delve: DelveOutcome | null): LocationKey {
-  if (!delve?.ok) return gate;
-  if (delve.entered) return DELVE_LOCATION;
-  return delve.left ? delveEntranceLocation(delve.left) : gate;
+function reachedLocation(source: TransitionSource, delve: DelveOutcome | null): LocationKey {
+  if (source.kind === 'BOARD') return source.board;
+  if (delve?.ok && delve.left) return delveEntranceLocation(delve.left);
+  return DELVE_LOCATION;
 }
 
 function passGate(
@@ -166,11 +158,19 @@ function passGate(
     true,
   );
   if (blocked) return refuse(blocked);
-  const to = enter.locationKey;
-  if (!gateConnects(world.locationKey, to, tile.hexobject!.hexobjectKey))
-    return refuse('DIMENSION_RELATION_FORBIDDEN');
-  const delve = passDelveGate(run, tile, to);
+  const transition = resolveTransition(tile, {
+    config: world.map.config,
+    locationKey: world.locationKey,
+    mapId: world.mapId,
+    delves: run.progress.delves,
+  });
+  if (!transition.ok) return refuse(transition.code);
+  const { source, contract } = transition;
+  const delve = source.kind === 'VISIT' ? passVisit(run, tile, source.command) : null;
   if (delve && !delve.ok) return refuse(delve.code, delve.events);
+  const to = reachedLocation(source, delve);
+  const crossing = transitionCrossingRefusal(contract, world.locationKey, to);
+  if (crossing) return refuse(crossing);
   const charge = actWorld(
     run,
     {
@@ -185,7 +185,7 @@ function passGate(
   if (!charge.ok) return refuse(charge.code, charge.events, charge.effects);
   return {
     ok: true,
-    to: reachedLocation(to, delve),
+    to,
     arrivalSide: null,
     crossedAt: null,
     resting: null,

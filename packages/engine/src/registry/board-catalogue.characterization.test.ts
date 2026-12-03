@@ -7,12 +7,16 @@ import {
   LOCATION_DIMENSIONS,
   LOCATION_KEYS,
   isSurfaceLocation,
-  type LocationKey,
 } from './location-key';
-import { objectActionDestination } from '../map/object-transition';
-import { EHexActionType } from '../enums/hex-action-type';
 import { CONTENT } from '../content/content-map';
-import { gateConnects, returnPortalConnects } from '../dimensions/world-connections';
+import { returnPortalConnects } from '../dimensions/world-connections';
+import {
+  tileTransitionContract,
+  transitionContractOf,
+  transitionNamedBoard,
+} from '../map/transition-contract-of';
+import { HexObjectFactory } from '../factory/hex-object-factory';
+import type { THexobjectKey } from './hexobjects-registry';
 import { BOARD_MODELS } from '../content/boards/models';
 import { BOARD_ATLAS } from '../content/boards/atlas';
 import { delveEntranceId, delveEntranceLocation } from '../delves/delve-record';
@@ -41,10 +45,12 @@ const REGISTRY = {
 } as const;
 
 const worldGates = () =>
-  Object.entries(CONTENT).flatMap(([key, entry]) => {
-    const enter = (entry as { enter?: { type: string; locationKey?: string } } | undefined)?.enter;
-    return enter?.type === 'WORLD' ? [[key, enter.locationKey] as const] : [];
+  Object.keys(CONTENT).flatMap((key) => {
+    const contract = transitionContractOf(HexObjectFactory.create(key as THexobjectKey, ORIGIN));
+    return contract ? [[key, transitionNamedBoard(contract)] as const] : [];
   });
+
+const ORIGIN = { columnIndex: 0, rowIndex: 0 };
 
 describe('board catalogue characterization', () => {
   it('lists the location keys in order', () => {
@@ -108,23 +114,22 @@ describe('board catalogue characterization: gates, portals and delves', () => {
         ['cave-entrance', 'cave'],
         ['cave-exit', 'silesia'],
         ['delve-descent', 'cave'],
-        ['delve-exit-portal', 'silesia'],
+        ['delve-exit-portal', null],
       ]),
     );
     expect(worldGates()).toHaveLength(6);
   });
 
   it('connects every gate placed on a location board to its content target', () => {
-    const placed = LOCATION_KEYS.flatMap((from) =>
-      MapRegistry.get(from)
-        .create({ seed: 'gates' })
-        .map.tiles.flatMap((tile) => {
-          const enter = objectActionDestination(tile.hexobject, EHexActionType.ENTER);
-          return enter?.type === 'WORLD'
-            ? [`${from}>${enter.locationKey}:${tile.hexobject!.hexobjectKey}`]
-            : [];
-        }),
-    );
+    const placed = LOCATION_KEYS.flatMap((from) => {
+      const { map } = MapRegistry.get(from).create({ seed: 'gates' });
+      return map.tiles.flatMap((tile) => {
+        const contract = tileTransitionContract(map.config, tile);
+        return contract
+          ? [`${from}>${transitionNamedBoard(contract)}:${tile.hexobject!.hexobjectKey}`]
+          : [];
+      });
+    });
     expect([...new Set(placed)].sort()).toEqual(
       [
         'camping>silesia:homeland-gate',
@@ -136,20 +141,23 @@ describe('board catalogue characterization: gates, portals and delves', () => {
         'cave>silesia:cave-exit',
       ].sort(),
     );
-    for (const gate of [...placed, 'cave>silesia:delve-exit-portal']) {
-      const [from, rest] = gate.split('>');
-      const [to, key] = rest.split(':');
-      expect(gateConnects(from as LocationKey, to as LocationKey, key), gate).toBe(true);
-    }
   });
 
-  it('refuses a gate between boards its role does not join', () => {
-    expect(gateConnects('camping', 'cave', 'cave-entrance')).toBe(false);
-    expect(gateConnects('cave', 'camping', 'camping-entrance')).toBe(false);
-    expect(gateConnects('cave', 'camping', 'cave-exit')).toBe(false);
-    expect(gateConnects('camping', 'cave', 'homeland-gate')).toBe(false);
-    expect(gateConnects('silesia', 'silesia-north', 'cave-entrance')).toBe(false);
-    expect(gateConnects('silesia', 'cave', 'homeland-gate')).toBe(false);
+  it('lets each gate work only on the board roles its contract names', () => {
+    const roles = Object.fromEntries(
+      worldGates().map(([key]) => [
+        key,
+        transitionContractOf(HexObjectFactory.create(key as THexobjectKey, ORIGIN))!.from,
+      ]),
+    );
+    expect(roles).toEqual({
+      'camping-entrance': ['surface'],
+      'homeland-gate': ['camp'],
+      'cave-entrance': ['surface'],
+      'cave-exit': ['delve'],
+      'delve-descent': ['delve'],
+      'delve-exit-portal': ['delve'],
+    });
   });
 
   it('lets the return portal open everywhere but the camp', () => {

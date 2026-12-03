@@ -96,6 +96,15 @@ export function freeCellNear(
   return chosen ? { ...chosen.coordinates } : null;
 }
 
+export function arrivalCellAt(
+  board: BoardCells,
+  at: IHexCoordinates,
+  random?: RandomNumberGenerator,
+): IHexCoordinates | null {
+  const cell = cellAt(cellIndexOf(board), at);
+  return canEnter(cell, HERO_ARRIVAL) ? { ...cell.coordinates } : freeCellNear(board, at, random);
+}
+
 export function freeCellNearObject(
   board: BoardCells,
   hexobjectKey: string,

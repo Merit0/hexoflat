@@ -1,4 +1,5 @@
 import { boardKeepsFog, type FogBoard } from './board-fog';
+import { TransitionOverridesSchema } from '../content/transition-contract';
 import { squadIdsOf, type BattleSquad, type Engagement } from '../squads/engagement';
 import { sha256Hex } from '../utils/hash/sha256';
 import type { SerializedWorld } from './server-world';
@@ -143,7 +144,23 @@ export function projectDiffsForClient(
   return diffs.map((diff) => ({ ...diff, tile: projectTileForClient(diff.tile, board) }));
 }
 
+type ConfigPlacement = SerializedWorld['map']['config'][number];
+
+function withoutTransition(placement: ConfigPlacement): ConfigPlacement {
+  const overrides = placement.hexobject?.overrides;
+  if (!overrides || !Object.keys(TransitionOverridesSchema.shape).some((key) => key in overrides))
+    return placement;
+  const kept = Object.fromEntries(
+    Object.entries(overrides).filter(([key]) => !(key in TransitionOverridesSchema.shape)),
+  );
+  return { ...placement, hexobject: { ...placement.hexobject!, overrides: kept } };
+}
+
 function projectConfigForClient(map: SerializedWorld['map'], board: ProjectedBoard) {
+  return visibleConfig(map, board).map(withoutTransition);
+}
+
+function visibleConfig(map: SerializedWorld['map'], board: ProjectedBoard) {
   if (board !== 'FOGGED') return map.config;
   const seen = new Set(
     map.tiles.filter(seenOnBoard).map((tile) => coordinateKey(tile.coordinates!)),
