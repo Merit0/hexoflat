@@ -1,12 +1,12 @@
 import { EDimension } from '../dimensions/dimensions';
 import { EHexCollision, EHexobjectGroup, ETokenType } from '../abstraction/hexobject-abstraction';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import type { TContentDefinition } from './content-schema';
+import type { TContentEntries } from './content-schema';
 
 export type TToolKeys =
   typeof HEXOBJECT_KEYS.AXE | typeof HEXOBJECT_KEYS.HAND | typeof HEXOBJECT_KEYS.PICKAXE;
 
-export const TOOL_CONTENT: Record<TToolKeys, TContentDefinition> = {
+export const TOOL_CONTENT = {
   [HEXOBJECT_KEYS.AXE]: {
     hexobjectKey: HEXOBJECT_KEYS.AXE,
     dimension: EDimension.EARTH,
@@ -77,4 +77,4 @@ export const TOOL_CONTENT: Record<TToolKeys, TContentDefinition> = {
       traits: { weightKG: 0 },
     },
   },
-};
+} satisfies TContentEntries;

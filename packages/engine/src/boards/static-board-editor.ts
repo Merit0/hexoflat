@@ -1,4 +1,5 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { contentKey } from '../content/content-keys';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import type { LegendEntry, StaticBoardDrawing } from '../content/boards/schemas';
 import { parseBoardRows, formatBoardRow } from './board-rows';
@@ -124,14 +125,15 @@ export function listBoardObjects(drawing: StaticBoardDrawing): BoardObjectSummar
     cells.forEach((symbol, columnIndex) => {
       const entry = drawing.legend[symbol];
       if (!entry) return;
-      const summary = byKey.get(entry.hexobjectKey) ?? {
-        hexobjectKey: entry.hexobjectKey,
+      const hexobjectKey = contentKey(entry.hexobjectKey);
+      const summary = byKey.get(hexobjectKey) ?? {
+        hexobjectKey,
         count: 0,
         cellKeys: [],
       };
       summary.count += 1;
       summary.cellKeys.push(coordinateKey({ columnIndex, rowIndex }));
-      byKey.set(entry.hexobjectKey, summary);
+      byKey.set(hexobjectKey, summary);
     });
   });
 

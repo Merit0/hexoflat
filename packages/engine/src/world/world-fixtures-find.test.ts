@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { contentKey } from '../content/content-keys';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
@@ -42,7 +43,7 @@ function openField(watcherAt: { columnIndex: number; rowIndex: number }): Server
       coordinates.rowIndex === watcherAt.rowIndex,
   )!;
   watcher.isRevealed = false;
-  watcher.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.ARCHER_WATCH, watcher.coordinates);
+  watcher.hexobject = HexObjectFactory.create(contentKey('archer-watch'), watcher.coordinates);
   const map = new HexMapModel();
   map.tiles = tiles;
   world.map = map;
@@ -102,7 +103,7 @@ describe('the e2e delve-step fixture answers from the server map', () => {
       safe.movementBlocked = blocked;
       const watcher = floor(3, 9);
       watcher.isRevealed = false;
-      watcher.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.ARCHER_WATCH, watcher.coordinates);
+      watcher.hexobject = HexObjectFactory.create(contentKey('archer-watch'), watcher.coordinates);
       const map = new HexMapModel();
       map.tiles = [arrival, watched, safe, watcher];
       world.map = map;

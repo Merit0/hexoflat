@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { contentKey } from '../../content-keys';
 import { neckWidths, regionFloorSizes } from '../../../boards/pipeline/neck-width-test-setup';
 import { runBoardPipeline, type PipelineBoard } from '../../../boards/pipeline/run-board-pipeline';
 import {
@@ -167,7 +168,7 @@ describe('what stands on each level', () => {
   });
 
   it('the boss squad comes from the profile, not from the recipe', () => {
-    const profile = { ...DELVE_PROFILES[0], boss: { squad: 'archer-watch' as const } };
+    const profile = { ...DELVE_PROFILES[0], boss: { squad: contentKey('archer-watch') } };
     const { recipe, params } = delveLevelBoard(profile, 'boss');
     const keys = keysOf(runBoardPipeline(recipe, { seed: 'other-boss', params }));
     expect(keys).toContain('archer-watch');

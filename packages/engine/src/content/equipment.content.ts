@@ -1,7 +1,7 @@
 import { EDimension } from '../dimensions/dimensions';
 import { EHexCollision, EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import type { TContentDefinition } from './content-schema';
+import type { TContentEntries } from './content-schema';
 
 export type TEquipmentKeys = typeof HEXOBJECT_KEYS.SWORD | typeof HEXOBJECT_KEYS.SHIELD;
 
@@ -14,7 +14,7 @@ export type THeroToolKey =
   | typeof HEXOBJECT_KEYS.COINS
   | THandEquipmentKeys;
 
-export const EQUIPMENT_CONTENT: Record<TEquipmentKeys, TContentDefinition> = {
+export const EQUIPMENT_CONTENT = {
   [HEXOBJECT_KEYS.SWORD]: {
     hexobjectKey: HEXOBJECT_KEYS.SWORD,
     dimension: EDimension.EARTH,
@@ -58,4 +58,4 @@ export const EQUIPMENT_CONTENT: Record<TEquipmentKeys, TContentDefinition> = {
       traits: { weightKG: 2.6 },
     },
   },
-};
+} satisfies TContentEntries;

@@ -39,7 +39,7 @@ export function deserializeStaticBoardDrawing(source: string): StaticBoardDrawin
     while ((match = entryPattern.exec(legendBlock[1]))) {
       const [, letter, hexobjectKey, overridesText] = match;
       legend[letter] = {
-        hexobjectKey: hexobjectKey as StaticBoardDrawing['legend'][string]['hexobjectKey'],
+        hexobjectKey,
         ...(overridesText ? { overrides: parseFlatObjectLiteral(overridesText) } : {}),
       };
     }

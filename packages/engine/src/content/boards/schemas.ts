@@ -22,7 +22,7 @@ export const LegendEntrySchema = z.strictObject({
   hexobjectKey: hexobjectKeySchema,
   overrides: LegendOverridesSchema.optional(),
 });
-export type LegendEntry = z.infer<typeof LegendEntrySchema>;
+export type LegendEntry = z.input<typeof LegendEntrySchema>;
 
 const rowsSchema = z
   .array(z.string())
@@ -47,7 +47,7 @@ export const StaticBoardDrawingSchema = z.object({
   legend: legendSchema,
   rows: rowsSchema,
 });
-export type StaticBoardDrawing = z.infer<typeof StaticBoardDrawingSchema>;
+export type StaticBoardDrawing = z.input<typeof StaticBoardDrawingSchema>;
 
 export const BOARD_BIOMES = ['CAVE', 'CRYPT'] as const;
 export const BiomeSchema = z.enum(BOARD_BIOMES);

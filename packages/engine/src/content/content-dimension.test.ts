@@ -3,7 +3,7 @@ import { CONTENT } from './content-map';
 import { ContentDefinitionSchema } from './content-schema';
 import { validateContent } from './validate-content';
 import { EDimension } from '../dimensions/dimensions';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+import type { THexobjectKey } from '../registry/hexobjects-registry';
 
 const OWNERS = {
   earth: [
@@ -55,7 +55,7 @@ const OWNERS = {
 
 describe('authored content dimensions', () => {
   it('covers every hexobject exactly once with its specified owner', () => {
-    const keys = Object.values(HEXOBJECT_KEYS);
+    const keys = Object.keys(CONTENT) as THexobjectKey[];
     expect(Object.values(OWNERS).flat().sort()).toEqual([...keys].sort());
     for (const key of keys) expect(OWNERS[CONTENT[key].dimension]).toContain(key);
     expect(() => validateContent()).not.toThrow();

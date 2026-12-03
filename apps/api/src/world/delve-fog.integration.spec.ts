@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { createChestContainers } from '@hexoflat/engine/chests/create-chest-containers';
+import { contentKey } from '@hexoflat/engine/content/content-keys';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
@@ -215,7 +216,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     const player = await heroInDelve();
     const held = await heldWorld(player);
     const { near: target, tile } = hiddenNear(held, 2, 3);
-    const watcherId = place(held, tile, HEXOBJECT_KEYS.ARCHER_WATCH);
+    const watcherId = place(held, tile, contentKey('archer-watch'));
     expect(squadsSeeing(held.map, held.heroCoordinates!)).toEqual([]);
     expect(squadsSeeing(held.map, target)).toHaveLength(1);
     await saveHeld(player, held);

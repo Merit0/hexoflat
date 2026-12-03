@@ -2,15 +2,9 @@ import { EHexCollision, EHexobjectGroup } from '../abstraction/hexobject-abstrac
 import { EDimension } from '../dimensions/dimensions';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import type { TContentDefinition } from './content-schema';
+import type { TContentEntries } from './content-schema';
 
-type TDelveConstructionKeys =
-  | typeof HEXOBJECT_KEYS.CAVE_ENTRANCE
-  | typeof HEXOBJECT_KEYS.CAVE_EXIT
-  | typeof HEXOBJECT_KEYS.DELVE_DESCENT
-  | typeof HEXOBJECT_KEYS.DELVE_EXIT_PORTAL;
-
-export const DELVE_CONSTRUCTION_CONTENT: Record<TDelveConstructionKeys, TContentDefinition> = {
+export const DELVE_CONSTRUCTION_CONTENT = {
   [HEXOBJECT_KEYS.CAVE_ENTRANCE]: {
     hexobjectKey: HEXOBJECT_KEYS.CAVE_ENTRANCE,
     dimension: EDimension.EARTH,
@@ -129,4 +123,4 @@ export const DELVE_CONSTRUCTION_CONTENT: Record<TDelveConstructionKeys, TContent
       },
     },
   },
-};
+} satisfies TContentEntries;

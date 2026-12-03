@@ -1,4 +1,5 @@
 import { EDimension } from '../../dimensions/dimensions';
+import { contentKey } from '../../content/content-keys';
 import { describe, expect, it } from 'vitest';
 import { HEXOBJECT_KEYS } from '../../registry/hexobjects-registry';
 import { objectKeysWithTag } from '../../content/content-accessors';
@@ -69,7 +70,7 @@ function cellsOfRule(built: PipelineBoard, ruleId: string): string[] {
 describe('OBJECTS:rules', () => {
   it('OBJECTS:rules tags resolve through the catalog', () => {
     expect(objectKeysWithTag('rest')).toEqual(
-      expect.arrayContaining([HEXOBJECT_KEYS.FIREPLACE, HEXOBJECT_KEYS.HEALING_SPRING]),
+      expect.arrayContaining([HEXOBJECT_KEYS.FIREPLACE, contentKey('healing-spring')]),
     );
     expect(objectKeysWithTag('treasure')).toContain(HEXOBJECT_KEYS.CHEST);
   });
@@ -116,7 +117,7 @@ describe('OBJECTS:rules', () => {
   it('OBJECTS:rules chance 1/6 fires in 13–20% of 600 seeds (REQ-BOARD-007)', () => {
     const rare: RuleInput = {
       id: 'rare',
-      pick: HEXOBJECT_KEYS.HEALING_SPRING,
+      pick: contentKey('healing-spring'),
       count: 1,
       where: { region: 'deep' },
       chance: '1/6',

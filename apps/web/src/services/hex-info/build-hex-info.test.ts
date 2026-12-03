@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { contentKey } from '@hexoflat/engine/content/content-keys';
 import { getPrototype } from '@hexoflat/engine';
 import {
   EHexobjectGroup,
@@ -87,7 +88,7 @@ describe('buildHexInfo broken seal', () => {
   });
 
   it('shows Training Grounds without a Locked mark, never broken', () => {
-    const view = buildHexInfo(placed('training-grounds'), 'Structure', t, te);
+    const view = buildHexInfo(placed(contentKey('training-grounds')), 'Structure', t, te);
     expect(view.locked).toBe(false);
     expect(view.tags.map((tag) => tag.id)).not.toContain('locked');
     expect(view.broken).toBe(false);

@@ -10,6 +10,21 @@ describe('ContentService', () => {
     expect(result.version).toBeDefined();
   });
 
+  it('REQ-TOK-03 lists every content key, including keys that code never names', () => {
+    const keys = new ContentService().listKeys().keys;
+    expect(keys).toHaveLength(41);
+    expect(keys).toEqual(
+      expect.arrayContaining([
+        'emitter',
+        'inferno',
+        'archer-watch',
+        'healing-spring',
+        'training-grounds',
+      ]),
+    );
+    expect(() => new ContentService().getByKey('training-grounds')).not.toThrow();
+  });
+
   it('returns prototype and meta for a known key', () => {
     const service = new ContentService();
     const result = service.getByKey('tree');

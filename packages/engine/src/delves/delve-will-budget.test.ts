@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { contentKey } from '../content/content-keys';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { KNOWLEDGE_RULES } from '../knowledge/math';
@@ -143,7 +144,7 @@ describe('REQ-BOARD-008 exact delve leg costs', () => {
     const map = new HexMapModel();
     const chest = tile(3, 2, CHEST);
     const guard = tile(8, 2, LONE_SKELETON, { guards: chest.hexobject!.id });
-    const repeated = tile(4, 3, HEXOBJECT_KEYS.ARCHER_WATCH);
+    const repeated = tile(4, 3, contentKey('archer-watch'));
     map.tiles = [
       tile(-1, 2, CAVE_EXIT),
       tile(0, 2),
@@ -152,7 +153,7 @@ describe('REQ-BOARD-008 exact delve leg costs', () => {
       chest,
       tile(4, 2),
       tile(5, 2, DELVE_DESCENT, { isLocked: true }),
-      tile(2, 0, HEXOBJECT_KEYS.ARCHER_WATCH),
+      tile(2, 0, contentKey('archer-watch')),
       repeated,
       guard,
     ];

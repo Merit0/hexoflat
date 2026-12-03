@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { contentKey } from '../content-keys';
 import { EHexobjectGroup } from '../../abstraction/hexobject-abstraction';
 import { buildStaticBoard } from '../../boards/build-static-board';
 import { EHexActionType } from '../../enums/hex-action-type';
@@ -12,7 +13,7 @@ import { campObjectSpots, standsNextToCampObject } from './camp-object-spot';
 import { CAMPING_BOARD } from './static/camping';
 
 const STALL = HEXOBJECT_KEYS.TRADER_STALL;
-const GROUNDS = HEXOBJECT_KEYS.TRAINING_GROUNDS;
+const GROUNDS = contentKey('training-grounds');
 const HERO_TOOLS: THeroToolKey[] = [
   HEXOBJECT_KEYS.HAND,
   HEXOBJECT_KEYS.AXE,

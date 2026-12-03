@@ -1,11 +1,10 @@
-import type { THexobjectKey } from '../../../registry/hexobjects-registry';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../../../boards/board-size';
 import type { BoardRecipeInput } from '../recipe-schema';
 import type { BoardFog, StaticBoardDrawing } from '../schemas';
 
 export function staticRecipe(
   drawing: StaticBoardDrawing,
-  options: { fog?: BoardFog; entryObject?: THexobjectKey } = {},
+  options: { fog?: BoardFog; entryObject?: string } = {},
 ): BoardRecipeInput {
   return {
     id: drawing.id,

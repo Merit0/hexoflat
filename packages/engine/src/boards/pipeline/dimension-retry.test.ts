@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { contentKey } from '../../content/content-keys';
 import type { BoardRecipeInput } from '../../content/boards/recipe-schema';
 import { EDimension } from '../../dimensions/dimensions';
 import { HEXOBJECT_KEYS } from '../../registry/hexobjects-registry';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../board-size';
 import { runBoardPipeline } from './run-board-pipeline';
 
-const SPRING = HEXOBJECT_KEYS.HEALING_SPRING;
+const SPRING = contentKey('healing-spring');
 
 const SOMETIMES_FOREIGN: BoardRecipeInput = {
   id: 'dimension-retry-probe',

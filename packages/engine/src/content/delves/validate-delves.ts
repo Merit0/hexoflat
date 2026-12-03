@@ -1,4 +1,4 @@
-import type { THexobjectKey } from '../../registry/hexobjects-registry';
+import { isContentKey } from '../content-keys';
 import { CONTENT } from '../content-map';
 import { isSquadKey } from '../squad-keys';
 import { STATIC_DRAWINGS, type LegendEntry, type StaticBoardDrawing } from '../boards';
@@ -28,7 +28,8 @@ export function delveProfileProblems(raw: unknown): string[] {
   ];
 }
 
-export function leadsToDelve(key: THexobjectKey): boolean {
+export function leadsToDelve(key: string): boolean {
+  if (!isContentKey(key)) return false;
   const { enter } = CONTENT[key];
   return enter?.type === 'WORLD' && enter.transition?.to.source === 'DELVE';
 }

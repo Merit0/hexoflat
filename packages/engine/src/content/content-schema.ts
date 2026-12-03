@@ -9,15 +9,15 @@ import {
   EHexCollision,
   EHexobjectGroup,
 } from '../abstraction/hexobject-abstraction';
-import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
+import type { THexobjectKey } from '../registry/hexobjects-registry';
+import { TOKEN_UNKNOWN_KEY, isContentKey } from './content-keys';
 import { EHexActionType } from '../enums/hex-action-type';
 import { MAX_EQUIPMENT_HEARTS } from '../combat/heart-slots';
 import { TransitionContractSchema, type TransitionContract } from './transition-contract';
 import { TREASURE_SEEKER_MAP_KEY } from '../registry/quest-map-key';
 import type { TToolKeys } from './tools.content';
 
-const hexobjectKeys = Object.values(HEXOBJECT_KEYS) as [THexobjectKey, ...THexobjectKey[]];
-export const hexobjectKeySchema = z.enum(hexobjectKeys);
+export const hexobjectKeySchema = z.string().refine(isContentKey, { message: TOKEN_UNKNOWN_KEY });
 
 export const actionDestinationSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('WORLD'), transition: TransitionContractSchema.optional() }),
@@ -230,6 +230,8 @@ export const ContentDefinitionSchema = z
   .superRefine(validateContentDimension);
 
 export type TContentDefinition = z.infer<typeof ContentDefinitionSchema>;
+export type TContentEntry = z.input<typeof ContentDefinitionSchema>;
+export type TContentEntries = Readonly<Record<string, TContentEntry>>;
 
 const traderStockRangeSchema = z
   .object({

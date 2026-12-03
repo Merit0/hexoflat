@@ -1,4 +1,5 @@
 import type HexMapModel from '../map/models/hex-map-model';
+import { contentKey } from '../content/content-keys';
 import type { TFogPolicy } from '../map/models/hex-map-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
@@ -42,7 +43,10 @@ export function resolveStaticDrawingCell(
   if (!legendEntry) {
     throw new Error(`static drawing "${drawing.id}": no legend entry for symbol "${symbol}"`);
   }
-  return { exists: true, hexobject: legendEntry };
+  return {
+    exists: true,
+    hexobject: { ...legendEntry, hexobjectKey: contentKey(legendEntry.hexobjectKey) },
+  };
 }
 
 export interface BuiltStaticBoard {

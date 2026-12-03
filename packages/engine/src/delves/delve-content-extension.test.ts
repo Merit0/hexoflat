@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { contentKey } from '../content/content-keys';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import { BOARD_MODELS } from '../content/boards/models';
 import type { StaticBoardDrawing } from '../content/boards/schemas';
@@ -30,7 +31,7 @@ const profile: DelveProfile = {
   caveLevels: [1, 1],
   chestChance: '1/1',
   guardedChestChance: '1/1',
-  squads: [{ squad: K.ARCHER_WATCH, spot: 'deep', minSteps: 3, guardsChest: true }],
+  squads: [{ squad: contentKey('archer-watch'), spot: 'deep', minSteps: 3, guardsChest: true }],
 };
 
 const surface: StaticBoardDrawing = {
@@ -88,13 +89,13 @@ describe('a data-defined delve on another surface', () => {
     const chest = cave.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === K.CHEST);
     expect(chest?.hexobject).toBeTruthy();
     expect(placedSquads(cave.map).map(({ squad }) => squad)).toMatchObject([
-      { hexobjectKey: K.ARCHER_WATCH, creature: { guards: chest?.hexobject?.id } },
+      { hexobjectKey: contentKey('archer-watch'), creature: { guards: chest?.hexobject?.id } },
     ]);
     expect(
       placedSquads(finale.map)
         .map(({ squad }) => squad.hexobjectKey)
         .sort(),
-    ).toEqual([K.ARCHER_WATCH, K.BONE_COURT]);
+    ).toEqual([contentKey('archer-watch'), K.BONE_COURT]);
   });
 
   it('REQ-DELVE-019 simulates the explicit surface and camp route with the profile roster', () => {

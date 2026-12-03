@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { contentKey } from '../content/content-keys';
 import { AGGREGATES, upcastAggregate } from '../aggregates/registry';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { DELVE_PROFILES } from '../content/delves';
@@ -222,7 +223,7 @@ describe('REQ-DELVE-020 an effort step beside a normal step', () => {
 
   it('REQ-DELVE-020 a watcher ambushes as on a normal step', () => {
     const watched = (run: WorldRun) => {
-      putObject(run.world, { columnIndex: 4, rowIndex: 2 }, HEXOBJECT_KEYS.ARCHER_WATCH);
+      putObject(run.world, { columnIndex: 4, rowIndex: 2 }, contentKey('archer-watch'));
       return run;
     };
     const paid = applied(stepWorld(watched(scene(1)), TARGET));

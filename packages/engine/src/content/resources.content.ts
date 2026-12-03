@@ -3,12 +3,9 @@ import { EHexCollision, EHexobjectGroup } from '../abstraction/hexobject-abstrac
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { makeResource } from '../utils/resource/resource-utils';
 import { EHexActionType } from '../enums/hex-action-type';
-import type { TContentDefinition } from './content-schema';
+import type { TContentEntries } from './content-schema';
 
-export type TResourceKeys =
-  typeof HEXOBJECT_KEYS.TREE | typeof HEXOBJECT_KEYS.ROCK | typeof HEXOBJECT_KEYS.MOUNTAIN;
-
-export const RESOURCE_CONTENT: Record<TResourceKeys, TContentDefinition> = {
+export const RESOURCE_CONTENT = {
   [HEXOBJECT_KEYS.TREE]: {
     hexobjectKey: HEXOBJECT_KEYS.TREE,
     dimension: EDimension.EARTH,
@@ -79,4 +76,4 @@ export const RESOURCE_CONTENT: Record<TResourceKeys, TContentDefinition> = {
     },
     yields: { stone: 10 },
   },
-};
+} satisfies TContentEntries;

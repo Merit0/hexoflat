@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { contentKey } from '../content/content-keys';
 import { TRANSITION_REFUSAL_MESSAGES } from '../map/object-transition';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
@@ -141,9 +142,9 @@ describe('squads as creature tokens', () => {
 
 describe('squad watcher', () => {
   it('REQ-ENC-004: a move into a watched hex stops there and is an ambush; next to a non-watcher nothing happens', () => {
-    const watchAt = idAt(HEXOBJECT_KEYS.ARCHER_WATCH, SQUAD_AT);
+    const watchAt = idAt(contentKey('archer-watch'), SQUAD_AT);
     const watched = squadWorld({
-      squads: [{ key: HEXOBJECT_KEYS.ARCHER_WATCH, at: SQUAD_AT }],
+      squads: [{ key: contentKey('archer-watch'), at: SQUAD_AT }],
       hero: { columnIndex: 1, rowIndex: 4 },
     });
     findSquad(watched.map, watchAt)!.squad.creature.visionRange = 1;

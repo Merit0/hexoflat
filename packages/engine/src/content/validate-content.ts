@@ -1,7 +1,7 @@
-import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
+import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { coinPriceOf, getMeta } from './content-accessors';
-import { CONTENT } from './content-map';
-import { ContentDefinitionSchema, traderDefinitionSchema } from './content-schema';
+import { traderDefinitionSchema } from './content-schema';
+import { formatTokenTypeFailure, tokenTypeFailures } from './validate-token-types';
 import { lootContentFailures } from './validate-loot';
 import { TRADERS } from './traders.content';
 import { ALL_QUEST_DEFINITIONS } from '../quests/all-quests';
@@ -19,21 +19,7 @@ import { BATTLE_RULES, battleRulesFailures } from '../battle/battle-content';
 
 export function validateContent(drawings: readonly StaticBoardDrawing[] = STATIC_DRAWINGS): void {
   validateBoardContent(drawings);
-  const keys = Object.values(HEXOBJECT_KEYS) as THexobjectKey[];
-  const failures: string[] = [];
-
-  for (const key of keys) {
-    const entry = CONTENT[key];
-    if (!entry) {
-      failures.push(`[${key}] missing content entry`);
-      continue;
-    }
-
-    const result = ContentDefinitionSchema.safeParse(entry);
-    if (!result.success) {
-      failures.push(`[${key}] ${result.error.message}`);
-    }
-  }
+  const failures: string[] = tokenTypeFailures().map(formatTokenTypeFailure);
 
   failures.push(...traderFailures(TRADERS));
   failures.push(...lootContentFailures());

@@ -2,17 +2,9 @@ import { EDimension } from '../dimensions/dimensions';
 import { EHexCollision, EHexobjectGroup, ETokenType } from '../abstraction/hexobject-abstraction';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import type { TContentDefinition } from './content-schema';
+import type { TContentEntries } from './content-schema';
 
-export type TLootKeys =
-  | typeof HEXOBJECT_KEYS.COINS
-  | typeof HEXOBJECT_KEYS.DELVE_KEY
-  | typeof HEXOBJECT_KEYS.HEALTH_BOTTLE
-  | typeof HEXOBJECT_KEYS.ENERGY_BOTTLE
-  | typeof HEXOBJECT_KEYS.MANA_BOTTLE
-  | typeof HEXOBJECT_KEYS.RETURN_SCROLL;
-
-export const LOOT_CONTENT: Record<TLootKeys, TContentDefinition> = {
+export const LOOT_CONTENT = {
   [HEXOBJECT_KEYS.DELVE_KEY]: {
     hexobjectKey: HEXOBJECT_KEYS.DELVE_KEY,
     dimension: EDimension.UNDERWORLD,
@@ -159,4 +151,4 @@ export const LOOT_CONTENT: Record<TLootKeys, TContentDefinition> = {
       },
     },
   },
-};
+} satisfies TContentEntries;

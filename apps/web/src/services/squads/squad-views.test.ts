@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { contentKey } from '@hexoflat/engine/content/content-keys';
 import { shallowReactive } from 'vue';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
@@ -38,7 +39,7 @@ function board(location: LocationKey, tiles: HexTileModel[]) {
 
 describe('squad watch overlay data', () => {
   it('uses the surface archer’s token radius', () => {
-    const archer = tile(2, 2, HEXOBJECT_KEYS.ARCHER_WATCH);
+    const archer = tile(2, 2, contentKey('archer-watch'));
     const adjacent = tile(3, 2);
     const distant = tile(4, 2);
     const wall = tile(2, 3, HEXOBJECT_KEYS.STONE_WALL);
@@ -76,7 +77,7 @@ describe('squad watch overlay data', () => {
     const west = tile(2, 2, HEXOBJECT_KEYS.LONE_SKELETON);
     const east = tile(6, 2, HEXOBJECT_KEYS.BONE_COURT);
     const overlap = tile(4, 2);
-    const hiddenArcher = tile(10, 2, HEXOBJECT_KEYS.ARCHER_WATCH);
+    const hiddenArcher = tile(10, 2, contentKey('archer-watch'));
     const nearHiddenArcher = tile(9, 2);
     asSquad(west.hexobject)!.creature.squad.watcher = true;
     asSquad(east.hexobject)!.creature.squad.watcher = true;

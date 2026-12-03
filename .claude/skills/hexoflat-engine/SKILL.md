@@ -40,6 +40,7 @@ Content (heroes, cards, enemies, items, statuses, maps, scenarios) is data, vali
 - Schemas: `content-schema.ts`. Content files: `*.content.ts`. Registration: `content-map.ts`, `index.ts`.
 - Display strings are **i18n keys**, never literal text — the engine is language-neutral and `apps/web` resolves them through vue-i18n against `src/locales/{uk,en}/content.json`.
 - `enter.locationKey` in `content-schema.ts` is a plain `z.string()` on purpose: `LocationKey` lives in `world-map-registry.ts`, which pulls in rendering code, and content must stay framework-agnostic.
+- Token type keys are content-checked strings, not a TS union: a new type is one content entry, a sprite file and i18n strings. `HEXOBJECT_KEYS` holds only keys code names; elsewhere use `contentKey('…')`. See `references/token-types.md`.
 - Prefer capability fields over key checks. Example already in the codebase: any object carrying a `heal` field is a valid `USE` target, so adding a new healing object needs no `hexobjectKey` branch anywhere.
 - Write a schema only when a near-term consumer exists. A schema nobody reads is an unverified guess frozen into code.
 
@@ -90,6 +91,7 @@ Read only the file of the topic you touch. Paths are relative to this skill.
 | Equipment core and content rules   | `references/equipment.md`            | you touch the attribute registry, its content rules, caps, `resolveHeroStats`, crit, the strike pipeline, hands                  |
 | Each attribute (A01–A10)           | `references/equipment-attributes.md` | you touch sight, Will, Deft Hands, Smart Step, Wisdom, Yield, Trophy, heal on block, block sides                                 |
 | Board generator and delves         | `references/boards-delves.md`        | you touch `src/boards/`, `src/delves/`, `content/delves/`, `src/effort/`                                                         |
+| Token types from content           | `references/token-types.md`          | you add a token type, touch `HEXOBJECT_KEYS`, `contentKey`, `hexobjectKeySchema`, content records or `TOKEN_*` checks            |
 
 ## Checklist before finishing
 

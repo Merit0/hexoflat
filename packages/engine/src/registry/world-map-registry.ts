@@ -1,4 +1,5 @@
 import { fogPolicyOf } from '../boards/board-fog-policy';
+import { contentKey } from '../content/content-keys';
 import type { EDimension } from '../dimensions/dimensions';
 import { locationDimensionSchema } from '../dimensions/dimensions';
 import type HexMapModel from '../map/models/hex-map-model';
@@ -68,7 +69,8 @@ function definitionOf(key: LocationKey): MapDefinition {
     recipe: row.recipe,
     create: creatorOf(row),
     staticDrawing: row.drawing,
-    entryHexobjectKey: row.recipe.entryObject,
+    entryHexobjectKey:
+      row.recipe.entryObject === undefined ? undefined : contentKey(row.recipe.entryObject),
     willZone: row.willZone,
     safeZoneRadius: 1,
     fogPolicy: fogPolicyOf(row.recipe.fog),

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { contentKey } from '../content/content-keys';
 import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import type HexMapModel from '../map/models/hex-map-model';
 import { HexObjectFactory } from '../factory/hex-object-factory';
@@ -49,7 +50,7 @@ function createContext(): HexEngineActionContext {
  */
 describe.each<{ key: THexobjectKey; amountPerTick: number }>([
   { key: HEXOBJECT_KEYS.FIREPLACE, amountPerTick: 1 },
-  { key: HEXOBJECT_KEYS.HEALING_SPRING, amountPerTick: 2 },
+  { key: contentKey('healing-spring'), amountPerTick: 2 },
 ])('USE on a heal object ($key)', ({ key, amountPerTick }) => {
   it(`starts and finishes healing for ${amountPerTick} HP/tick, driven purely by its content entry`, () => {
     const map = buildMap();

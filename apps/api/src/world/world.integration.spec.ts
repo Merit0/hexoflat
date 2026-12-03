@@ -9,6 +9,7 @@ import {
   serializeWorld,
 } from './world-test-support';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
+import { contentKey } from '@hexoflat/engine/content/content-keys';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import type { GameDay } from '@hexoflat/engine/game-day/game-day-state';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
@@ -825,7 +826,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!),
       0,
     );
-    const facilities: string[] = [HEXOBJECT_KEYS.TRADER_STALL, HEXOBJECT_KEYS.TRAINING_GROUNDS];
+    const facilities: string[] = [HEXOBJECT_KEYS.TRADER_STALL, contentKey('training-grounds')];
     const old = serializeWorld(stored) as {
       descriptor: { drawingHash: string };
       map: { tiles: { hexobject: { hexobjectKey: string } | null }[] };
@@ -852,7 +853,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(where(served.map.tiles, HEXOBJECT_KEYS.TRADER_STALL)).toEqual([
       { columnIndex: 10, rowIndex: 9 },
     ]);
-    expect(where(served.map.tiles, HEXOBJECT_KEYS.TRAINING_GROUNDS)).toEqual([
+    expect(where(served.map.tiles, contentKey('training-grounds'))).toEqual([
       { columnIndex: 10, rowIndex: 5 },
     ]);
 
