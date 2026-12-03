@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { seedFakeSession } from '@/test-support/fake-session';
 import { useWorldMapStore } from '@/stores/world-map-store';
+import { BOARD_MODELS } from '@hexoflat/engine/content/boards/models/index';
+import { DELVE_PROFILES } from '@hexoflat/engine/content/delves/index';
+import { placedSquads } from '@hexoflat/engine/squads/squad-state';
 import { useBoardModelDraft } from './use-board-model-draft';
 
 describe('useBoardModelDraft', () => {
@@ -50,6 +53,26 @@ describe('useBoardModelDraft', () => {
 
     expect(model.previewError.value).toBeNull();
     expect(model.board.value?.descriptor).toMatchObject({ params: { tier: 3 } });
+  });
+
+  it('previews a delve cave with the squads and chances of the first delve profile using it', () => {
+    const model = useBoardModelDraft('delve-cave');
+    model.params.value.tier = 3;
+    const profile = DELVE_PROFILES.find(({ caveRecipe }) => caveRecipe === 'delve-cave')!;
+    const rosterKeys = new Set(profile.squads.map(({ squad }) => squad));
+
+    expect(model.previewError.value).toBeNull();
+    const squads = placedSquads(model.board.value!.map).map(({ squad }) => squad.hexobjectKey);
+    expect(squads.length).toBeGreaterThan(0);
+    for (const key of squads) expect(rosterKeys.has(key)).toBe(true);
+    expect(model.board.value?.descriptor).toMatchObject({
+      params: { tier: 3, guardedChestChance: profile.guardedChestChance },
+    });
+  });
+
+  it('previews every board model of the catalogue without an error', () => {
+    for (const id of Object.keys(BOARD_MODELS))
+      expect(useBoardModelDraft(id).previewError.value, id).toBeNull();
   });
 
   it('inspecting a cell returns the trace entries that created it', () => {

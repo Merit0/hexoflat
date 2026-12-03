@@ -4,6 +4,7 @@ import type { BoardRecipeInput } from '@hexoflat/engine/content/boards/recipe-sc
 import { adjustRuleCount } from '@hexoflat/engine/boards/board-model-edit';
 import { runBoardPipeline } from '@hexoflat/engine/boards/pipeline/run-board-pipeline';
 import { summarizeRules } from '@hexoflat/engine/boards/pipeline/trace';
+import { delveLevelParamsOf } from '@hexoflat/engine/delves/delve-level-keys';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { saveBoardModel } from '@/services/dev/board-model-save-client';
 
@@ -21,7 +22,7 @@ export function useBoardModelDraft(recipeId: string) {
     try {
       return runBoardPipeline(activeRecipe.value, {
         seed: seed.value,
-        params: { ...params.value },
+        params: { ...delveLevelParamsOf(activeRecipe.value.id), ...params.value },
       });
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error) };

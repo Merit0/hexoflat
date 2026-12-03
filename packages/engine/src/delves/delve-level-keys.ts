@@ -1,9 +1,15 @@
 import { gatesDescent } from '../boards/pipeline/pieces/descent';
 import type { BoardRecipeInput } from '../content/boards/recipe-schema';
-import { delveProfileOf } from '../content/delves';
+import { DELVE_PROFILES, delveProfileOf, type DelveProfile } from '../content/delves';
 import type { EntryPuzzle } from '../content/delves/delve-profile-schema';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
-import { delveLevelBoard, type DelveLevelBoard, type DelveLevelKind } from './delve-levels';
+import {
+  DELVE_LEVEL_KINDS,
+  delveLevelBoard,
+  delveLevelRecipeId,
+  type DelveLevelBoard,
+  type DelveLevelKind,
+} from './delve-levels';
 import type { DelveRecord } from './delve-record';
 
 type KeyedRecord = Pick<DelveRecord, 'profileId' | 'generation'>;
@@ -26,4 +32,15 @@ export function delveDescentKey(record: KeyedRecord, kind: DelveLevelKind): THex
 
 export function delveEntryPuzzle(record: KeyedRecord): EntryPuzzle {
   return record.generation?.entryPuzzle ?? delveProfileOf(record.profileId).entryPuzzle;
+}
+
+export function delveLevelParamsOf(
+  recipeId: string,
+  profiles: readonly DelveProfile[] = DELVE_PROFILES,
+): Record<string, unknown> {
+  for (const profile of profiles)
+    for (const kind of DELVE_LEVEL_KINDS)
+      if (delveLevelRecipeId(profile, kind) === recipeId)
+        return delveLevelBoard(profile, kind).params;
+  return {};
 }
