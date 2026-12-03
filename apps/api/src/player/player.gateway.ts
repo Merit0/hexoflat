@@ -1,4 +1,4 @@
-import { Inject } from '@nestjs/common';
+import { Inject, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import {
   ConnectedSocket,
@@ -18,6 +18,9 @@ import { WorldService } from '../world/world.service';
 import { QuestRunService } from '../quests/quest-run.service';
 import { PlayerCommandService } from './player-command.service';
 import { PlayerCommandError, type PlayerErrorCode } from './player-command.types';
+import { noArrivalLine } from '../world/no-arrival-log';
+
+const logger = new Logger('PlayerGateway');
 
 interface PlayerSocketData {
   userId: string;
@@ -185,6 +188,8 @@ export class PlayerGateway implements OnGatewayInit, OnGatewayDisconnect {
   }
 
   private fail(client: PlayerSocket, error: unknown, commandId?: unknown): void {
+    const noArrival = noArrivalLine(error);
+    if (noArrival) logger.error(noArrival);
     const code: PlayerErrorCode | 'INTERNAL' =
       typeof error === 'string'
         ? (error as PlayerErrorCode)
