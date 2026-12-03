@@ -6,7 +6,8 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { asSquad, squadsSeeing } from '../squads/squad-state';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { createDelveWorld } from './delve-world';
-import { createServerWorld, type ServerWorld } from './server-world';
+import { type ServerWorld } from './server-world';
+import { createServerWorld } from './open-board';
 import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
 
 const BOSS = 'bone-court';

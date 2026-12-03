@@ -7,7 +7,7 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { locationDropContext } from '../registry/location-drop-context';
 import { getHexNeighbors } from '../utils/hex-utils';
 import { answerEffortStep, requestEffortStep } from '../world/effort-world';
-import { createServerWorld } from '../world/server-world';
+import { createServerWorld } from '../world/open-board';
 import { stepWorld } from '../world/world-commands';
 import { beginBattle, heroBattleCreature, planSquadBattle } from './squad-battle';
 import { findSquad, placedSquads } from './squad-state';

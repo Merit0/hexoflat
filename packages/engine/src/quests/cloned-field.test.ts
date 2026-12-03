@@ -3,7 +3,7 @@ import { emptyProgressState, progressStateSchema } from '../aggregates/progress-
 import { isTerrainPassable } from '../boards/terrain';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
-import { createServerWorld } from '../world/server-world';
+import { createServerWorld } from '../world/open-board';
 import { ALL_QUESTS } from './all-quests';
 import { seekerBoardOf } from './cloned-field';
 import { projectQuestForClient } from './projection';

@@ -1,5 +1,4 @@
 import type { ProgressState } from '../aggregates/progress-state';
-import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import { DELVE_LOCATION, isDelveLocation } from '../registry/location-key';
 import {
   closeDelve,
@@ -15,27 +14,30 @@ import { delveLevelBoardOf } from '../delves/delve-level-keys';
 import type { DomainEvent } from '../commands/types';
 import { gameDayAt } from '../game-day/game-day';
 import type { HeroSight } from '../map/hero-fog';
-import { buildServerWorld, type ServerWorld } from './server-world';
+import type { ServerWorld } from './server-world';
+import { openBoard, type BoardSource } from './open-board';
 import { ensureDelveEntryPuzzle } from './delve-entry-puzzle';
+
+export function delveLevelSource(record: DelveRecord): BoardSource {
+  const level = currentLevelOf(record);
+  const { recipe, params } = delveLevelBoardOf(record, level.kind);
+  return {
+    kind: 'RECIPE',
+    locationKey: DELVE_LOCATION,
+    mapId: level.mapId,
+    worldSeed: delveLevelSeed(record.seed, level.index),
+    recipe,
+    params,
+    pipelineVersion: record.generation?.pipelineVersion,
+  };
+}
 
 export function createDelveWorld(
   record: DelveRecord,
   heroId: string,
   sight: HeroSight,
 ): ServerWorld {
-  const level = currentLevelOf(record);
-  const { generation } = record;
-  const { recipe, params } = delveLevelBoardOf(record, level.kind);
-  const worldSeed = delveLevelSeed(record.seed, level.index);
-  const created = runBoardPipeline(recipe, {
-    seed: worldSeed,
-    params,
-    pipelineVersion: generation?.pipelineVersion,
-  });
-  const world = buildServerWorld(
-    { locationKey: DELVE_LOCATION, mapId: level.mapId, worldSeed, recipe, heroId, sight },
-    created,
-  );
+  const world = openBoard(delveLevelSource(record), { heroId, sight });
   ensureDelveEntryPuzzle(world, record);
   return world;
 }

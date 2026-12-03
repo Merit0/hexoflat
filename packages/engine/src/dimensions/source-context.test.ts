@@ -9,12 +9,8 @@ import HexMapModel from '../map/models/hex-map-model';
 import { cloneWorldField } from '../quests/cloned-field';
 import { seekerFieldSchema } from '../quests/quest-state';
 import { questDropContext } from '../quests/quest-drop-context';
-import {
-  createServerWorld,
-  deserializeWorld,
-  serializeWorld,
-  worldDropContext,
-} from '../world/server-world';
+import { deserializeWorld, serializeWorld, worldDropContext } from '../world/server-world';
+import { createServerWorld } from '../world/open-board';
 import { hexAction, lifecycle, squadWorld } from '../squads/squad-test-setup';
 import { heroBattleCreature } from '../squads/squad-battle';
 import { battleStateSchema } from '../battle/battle-state';

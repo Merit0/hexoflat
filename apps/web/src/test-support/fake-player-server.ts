@@ -27,6 +27,7 @@ import {
 import { clientDiffs, clientEngagement, clientWorld, freshFakeWorld } from './fake-world-builders';
 import { enterRefusal } from '@hexoflat/engine/world/enter-rule';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
+import { presenceOn } from '@hexoflat/engine/world/board-arrival';
 import type {
   HeroSnapshot,
   PlayerCommandResponse,
@@ -203,11 +204,7 @@ export function fakeStoreWorld(held: ServerWorld): void {
 export function fakeRelocate(locationKey: string): void {
   const held = fakeStoredWorldOf(locationKey)!;
   const row = store!.progress;
-  row.state.presence = {
-    locationKey: held.locationKey,
-    mapId: held.mapId,
-    coordinates: { ...(held.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 }) },
-  };
+  row.state.presence = presenceOn(held);
   row.revision += 1;
   world = held;
 }
@@ -247,11 +244,7 @@ function enterFake(envelope: PlayerEnvelope) {
   const entered = [...storedWorlds.values()].find((stored) => stored.locationKey === locationKey)!;
   world = entered;
   const next = structuredClone(s.progress.state);
-  next.presence = {
-    locationKey: entered.locationKey,
-    mapId: entered.mapId,
-    coordinates: { ...(entered.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 }) },
-  };
+  next.presence = presenceOn(entered);
   s.progress = { revision: s.progress.revision + 1, state: next };
   return {
     ...base,

@@ -9,7 +9,8 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-regis
 import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { respawnWorld } from './respawn-world';
-import { createServerWorld, type ServerWorld } from './server-world';
+import { type ServerWorld } from './server-world';
+import { createServerWorld } from './open-board';
 import { travelWorld, type TravelRun } from './travel';
 import { stepWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';

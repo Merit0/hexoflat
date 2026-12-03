@@ -50,6 +50,7 @@ function engaged(): TravelRun {
   const world: ServerWorld = {
     locationKey: 'cave',
     mapId: 'map-1',
+    owner: 'VISIT',
     map: state.map,
     descriptor: null,
     heroCoordinates: { ...HERO_AT },

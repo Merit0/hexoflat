@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { hexDistance } from '../utils/hex-utils';
-import { createServerWorld } from './server-world';
+import { createServerWorld } from './open-board';
 import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 

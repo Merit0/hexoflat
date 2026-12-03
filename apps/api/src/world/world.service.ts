@@ -9,7 +9,9 @@ import {
   installQuestEntrances,
   parseQuestRunDoc,
   battleWorld,
-  createServerWorld,
+  catalogueBoardSource,
+  openBoard,
+  presenceOn,
   isWorldCommandType,
   projectDiffsForClient,
   projectEngagementForViewer,
@@ -189,12 +191,12 @@ async function surfaceWorld(
   if (held) return held;
   const mapId = randomUUID();
   index.surface[locationKey] = mapId;
-  return createServerWorld(
-    locationKey,
-    mapId,
-    await expeditionSeed(tx, expeditionId),
-    heroId,
-    await heroSightOf(tx, heroId),
+  return openBoard(
+    catalogueBoardSource(locationKey, mapId, await expeditionSeed(tx, expeditionId)),
+    {
+      heroId,
+      sight: await heroSightOf(tx, heroId),
+    },
   );
 }
 
@@ -212,11 +214,7 @@ async function heldLevel(tx: Tx, input: PlaceInput): Promise<ServerWorld | null>
 }
 
 function standIn(progress: ProgressState, world: ServerWorld): void {
-  progress.presence = {
-    locationKey: world.locationKey,
-    mapId: world.mapId,
-    coordinates: { ...(world.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 }) },
-  };
+  progress.presence = presenceOn(world);
 }
 
 async function placeHeroIn(
@@ -288,7 +286,7 @@ async function worldFinders(
     loadStored: (key) =>
       (isSurfaceLocation(key) ? worlds.get(index.surface[key] ?? '') : null) ?? null,
     loadById: (mapId) => worlds.get(mapId) ?? null,
-    create: (key) => createServerWorld(key, randomUUID(), seed, heroId, sight),
+    create: (key) => openBoard(catalogueBoardSource(key, randomUUID(), seed), { heroId, sight }),
   };
 }
 

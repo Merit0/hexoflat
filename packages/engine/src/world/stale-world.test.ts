@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT_VERSION } from '../content/content-version';
-import {
-  createServerWorld,
-  deserializeWorld,
-  serializeWorld,
-  StaleWorldError,
-  staleWorldOf,
-} from './server-world';
+import { deserializeWorld, serializeWorld, StaleWorldError, staleWorldOf } from './server-world';
+import { createServerWorld } from './open-board';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 const OBSOLETE_VERSION = 1;

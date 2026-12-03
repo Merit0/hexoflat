@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { upcastAggregate } from '../aggregates/registry';
 import { CONTENT_VERSION } from '../content/content-version';
-import { createServerWorld, deserializeWorld, serializeWorld } from '../world/server-world';
+import { deserializeWorld, serializeWorld } from '../world/server-world';
+import { createServerWorld } from '../world/open-board';
 import type { InventoryState, InventoryStateItem } from './inventory-state';
 import { inventoryV1Fixture, V1_HERO } from './inventory-v1-fixture';
 import { NO_GEAR } from '../map/hero-fog-test-setup';

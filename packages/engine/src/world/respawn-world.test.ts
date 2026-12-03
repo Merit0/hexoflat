@@ -7,7 +7,8 @@ import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { openPortalWorld } from './portal-world';
 import { respawnWorld } from './respawn-world';
-import { createServerWorld, type ServerWorld } from './server-world';
+import { type ServerWorld } from './server-world';
+import { createServerWorld } from './open-board';
 import type { TravelRun } from './travel';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 

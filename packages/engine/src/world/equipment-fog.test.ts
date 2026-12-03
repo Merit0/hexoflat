@@ -3,12 +3,8 @@ import { fogInventory, NO_GEAR } from '../map/hero-fog-test-setup';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { chestScene, freeNeighbour, openAction, runOf } from '../chests/chest-test-setup';
-import {
-  createServerWorld,
-  deserializeWorld,
-  serializeWorld,
-  type ServerWorld,
-} from './server-world';
+import { deserializeWorld, serializeWorld, type ServerWorld } from './server-world';
+import { createServerWorld } from './open-board';
 import { actWorld, stepWorld } from './world-commands';
 import { travelWorld, type TravelRun } from './travel';
 import { respawnWorld } from './respawn-world';

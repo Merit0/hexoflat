@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import {
-  createServerWorld,
-  deserializeWorldDocument,
+  catalogueBoardSource,
+  openBoard,
   serializeWorldDocument,
   staleWorldOf,
   type ServerWorld,
@@ -51,11 +51,10 @@ export async function loadWorldDocument(
   const sight = await heroSightOf(tx, input.heroId);
   const stale = staleWorldOf(parsed);
   if (!stale) {
-    const world = deserializeWorldDocument(parsed, {
-      now: input.now,
-      sight,
-      warn: (message) => logger.warn(message),
-    });
+    const world = openBoard(
+      { kind: 'STORED', document: parsed, now: input.now },
+      { heroId: input.heroId, sight, warn: (message) => logger.warn(message) },
+    );
     const redrawn = rebuildOutdatedDrawing(world, input.heroId, sight);
     if (redrawn) {
       logger.warn(`World ${world.mapId} (${world.locationKey}) rebuilt from a newer drawing`);
@@ -75,12 +74,13 @@ export async function loadWorldDocument(
   logger.warn(
     `Stale world ${stale.mapId} (${stale.locationKey}, content version ${String(stale.found)}) replaced by a fresh map`,
   );
-  const fresh = createServerWorld(
-    stale.locationKey,
-    stale.mapId,
-    await expeditionSeed(tx, input.expeditionId),
-    input.heroId,
-    sight,
+  const fresh = openBoard(
+    catalogueBoardSource(
+      stale.locationKey,
+      stale.mapId,
+      await expeditionSeed(tx, input.expeditionId),
+    ),
+    { heroId: input.heroId, sight },
   );
   await saveWorldDocument(tx, input.expeditionId, fresh);
   return fresh;

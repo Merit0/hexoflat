@@ -10,7 +10,8 @@ import { DEFAULT_DROP_CONTEXT } from '../tokens/drop-context';
 import { LEGACY_TOKENS } from '../tokens/legacy-token-fixtures';
 import { itemTokenSchema } from '../tokens/token-schema';
 import { sampleToken } from '../tokens/token-test-setup';
-import { createServerWorld, deserializeWorld, serializeWorld } from '../world/server-world';
+import { deserializeWorld, serializeWorld } from '../world/server-world';
+import { createServerWorld } from '../world/open-board';
 import { upcastDimensionVocabulary } from './upcast-vocabulary';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 

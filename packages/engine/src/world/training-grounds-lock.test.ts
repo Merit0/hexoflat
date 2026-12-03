@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { contentKey } from '../content/content-keys';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
-import { createServerWorld, deserializeWorld, serializeWorld } from './server-world';
+import { deserializeWorld, serializeWorld } from './server-world';
+import { createServerWorld } from './open-board';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 describe('Training Grounds saved with the old locked mark', () => {

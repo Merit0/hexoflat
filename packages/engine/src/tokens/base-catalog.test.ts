@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { createTokenFactory } from './factory/create-token-factory';
 import { TOKEN_CONTENT } from '../content/token-content';
 import { EDimension } from '../dimensions/dimensions';
-import { createServerWorld } from '../world/server-world';
+import { createServerWorld } from '../world/open-board';
 import { rollChestLoot } from '../chests/plan-chest-loot';
 import { generateChestDrop } from '../quests/seeker-chest';
 import { stockTokenSupply } from '../inventory/stock-token-supply';

@@ -7,7 +7,8 @@ import { heroBattleCreature, planListedSquadBattle, planSquadBattle } from '../s
 import { asSquad } from '../squads/squad-state';
 import { coordinateKey } from '../utils/hex-utils';
 import { projectEngagementForViewer, projectWorldForClient } from './client-projection';
-import { createServerWorld, serializeWorld, type ServerWorld } from './server-world';
+import { serializeWorld, type ServerWorld } from './server-world';
+import { createServerWorld } from './open-board';
 
 const HERO = 'hero-1';
 const OTHER = 'hero-2';

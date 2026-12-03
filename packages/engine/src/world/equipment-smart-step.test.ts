@@ -16,7 +16,8 @@ import {
   createEquipmentAttributeGenerator,
   seededRandomStreams,
 } from '../tokens/equipment/generator';
-import { createServerWorld, deserializeWorld, serializeWorld } from './server-world';
+import { deserializeWorld, serializeWorld } from './server-world';
+import { createServerWorld } from './open-board';
 import type { WorldRun } from './world-commands';
 import { stepWorld } from './world-commands';
 

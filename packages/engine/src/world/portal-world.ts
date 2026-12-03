@@ -5,6 +5,7 @@ import { closePortalIfOpen } from '../portal/apply-portal';
 import { findPortalSpot, placeReturnPortal } from '../portal/portal-placement';
 import type { PortalLink } from '../portal/portal-state';
 import { revealForHero } from './hero-sight-reveal';
+import { requireArrival } from './board-arrival';
 import { freeCellNear } from '../boards/board-queries';
 import { CAMP_PORTAL_SPOT } from '../content/boards/camp-portal-spot';
 import { openDelveAt, releasedLevels } from '../delves/delve-record';
@@ -130,8 +131,11 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
     }
   }
   const stand = !isDelveLocation(to) && anchor ? freeCellNear(destination.map, anchor) : null;
-  destination.heroCoordinates = stand ??
-    destination.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 };
+  destination.heroCoordinates = requireArrival(
+    stand ?? destination.heroCoordinates,
+    'PORTAL',
+    destination,
+  );
   const fog = revealForHero(destination, destination.heroCoordinates, run.inventory, 'portal');
   const touched = removeClosedPortals(events, [world, destination], run);
   progress.portal = hero.portal ?? null;

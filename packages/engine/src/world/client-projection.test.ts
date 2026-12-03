@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cosmeticSeedFor, projectWorldForClient } from './client-projection';
-import { createServerWorld, serializeWorld } from './server-world';
+import { serializeWorld } from './server-world';
+import { createServerWorld } from './open-board';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 describe('what the client sees of a world seed', () => {

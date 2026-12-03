@@ -111,14 +111,15 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
   });
 
   async function engine() {
-    const [server, travel, validate, setup, inventory] = await Promise.all([
+    const [server, open, travel, validate, setup, inventory] = await Promise.all([
       import('./server-world'),
+      import('./open-board'),
       import('./travel'),
       import('../content/validate-content'),
       import('../aggregates/progress-state'),
       import('../inventory/inventory-state'),
     ]);
-    return { ...server, ...travel, ...validate, ...setup, ...inventory };
+    return { ...server, ...open, ...travel, ...validate, ...setup, ...inventory };
   }
 
   async function campBesideFixtureToken() {

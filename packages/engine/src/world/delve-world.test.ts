@@ -18,7 +18,8 @@ import {
   types,
 } from './delve-world-test-setup';
 import { leaveLostLevel, respawnWorld } from './respawn-world';
-import { createServerWorld, worldDropContext } from './server-world';
+import { worldDropContext } from './server-world';
+import { createServerWorld } from './open-board';
 import { travelWorld, type TravelRun } from './travel';
 import { actWorld, stepWorld, tickWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';

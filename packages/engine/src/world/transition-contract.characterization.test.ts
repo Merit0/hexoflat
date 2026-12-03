@@ -6,7 +6,8 @@ import { LOCATION_KEYS, isSurfaceLocation, type LocationKey } from '../registry/
 import { STATIC_DRAWINGS } from '../content/boards';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { coordinateKey } from '../utils/hex-utils';
-import { createServerWorld, type ServerWorld } from './server-world';
+import { type ServerWorld } from './server-world';
+import { createServerWorld } from './open-board';
 import { travelWorld, type TravelOutcome, type TravelRun } from './travel';
 import {
   HERO,

@@ -4,7 +4,7 @@ import { CONTENT } from '../content/content-map';
 import { locationDropContext } from '../registry/location-drop-context';
 import { cloneWorldField } from '../quests/cloned-field';
 import { questDropContext } from '../quests/quest-drop-context';
-import { createServerWorld } from '../world/server-world';
+import { createServerWorld } from '../world/open-board';
 import { EDimension } from './dimensions';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 

@@ -37,6 +37,7 @@ import { coordinateKey } from '../utils/hex-utils';
 import { createDelveWorld, removedWorlds } from './delve-world';
 import { ensureDelveEntryPuzzle } from './delve-entry-puzzle';
 import { findArrivalHex, findEntryHex } from './hero-placement';
+import { requireArrival } from './board-arrival';
 import type { ServerWorld } from './server-world';
 import type { WorldEffect } from './server-ports';
 import { closePortalIfOpen } from '../portal/apply-portal';
@@ -231,7 +232,7 @@ function arrivalHex(
       ? (seamArrival(destination, arrivalSide, crossedAt) ??
         findArrivalHex(destination.map, arrivalSide, random()))
       : findEntryHex(destination.map, to, random(), cameFrom));
-  return { ...(found ?? destination.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 }) };
+  return { ...requireArrival(found ?? destination.heroCoordinates, 'TRAVEL', destination) };
 }
 
 export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {

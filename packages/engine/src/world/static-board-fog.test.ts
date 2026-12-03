@@ -12,7 +12,8 @@ import {
   projectWorldForClient,
 } from './client-projection';
 import { rebuildOutdatedDrawing } from './refresh-static-drawing';
-import { createServerWorld, serializeWorld, type ServerWorld } from './server-world';
+import { serializeWorld, type ServerWorld } from './server-world';
+import { createServerWorld } from './open-board';
 import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
 import { playStaticBoard, STATIC_BOARDS } from './static-board-test-setup';
 import { diffTiles, snapshotTiles } from './tile-diff';

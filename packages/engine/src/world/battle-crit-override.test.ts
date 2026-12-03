@@ -24,6 +24,7 @@ function startedWorld(): ServerWorld {
       world: {
         locationKey: 'cave',
         mapId: 'map-1',
+        owner: 'VISIT',
         map: state.map,
         descriptor: null,
         heroCoordinates: { columnIndex: 3, rowIndex: 4 },

@@ -18,7 +18,7 @@ import {
   throughGate,
   visitTable,
 } from './journey-matrix-test-setup';
-import { createServerWorld } from './server-world';
+import { createServerWorld } from './open-board';
 
 const { CAMPING_ENTRANCE, CAVE_EXIT, DELVE_DESCENT, DELVE_EXIT_PORTAL, HOMELAND_GATE } =
   HEXOBJECT_KEYS;

@@ -8,12 +8,8 @@ import type { LocationKey } from '../registry/location-key';
 import { sha256Hex } from '../utils/hash/sha256';
 import { projectWorldForClient } from './client-projection';
 import { createDelveWorld } from './delve-world';
-import {
-  buildServerWorld,
-  createServerWorld,
-  serializeWorld,
-  type ServerWorld,
-} from './server-world';
+import { buildServerWorld, serializeWorld, type ServerWorld } from './server-world';
+import { createServerWorld } from './open-board';
 
 const HERO = 'hero-c1';
 const SEED = 'c1-seed';

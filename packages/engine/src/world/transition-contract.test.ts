@@ -157,15 +157,16 @@ describe('REQ-TR-02 a new board in another dimension is reachable with data only
   });
 
   async function engine() {
-    const [server, travel, validate, projection, setup] = await Promise.all([
+    const [server, open, travel, validate, projection, setup] = await Promise.all([
       import('./server-world'),
+      import('./open-board'),
       import('./travel'),
       import('../content/boards/validate-board-content'),
       import('./client-projection'),
       import('../aggregates/progress-state'),
     ]);
     const inventory = await import('../inventory/inventory-state');
-    return { ...server, ...travel, ...validate, ...projection, ...setup, ...inventory };
+    return { ...server, ...open, ...travel, ...validate, ...projection, ...setup, ...inventory };
   }
 
   async function campBesideFixtureGate() {

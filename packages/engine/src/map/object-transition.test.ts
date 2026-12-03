@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS as K } from '../registry/hexobjects-registry';
 import { EHexActionType as A } from '../enums/hex-action-type';
-import { createServerWorld } from '../world/server-world';
+import { createServerWorld } from '../world/open-board';
 import { getHexNeighbors } from '../utils/hex-utils';
 import {
   TRANSITION_REFUSAL_MESSAGES,

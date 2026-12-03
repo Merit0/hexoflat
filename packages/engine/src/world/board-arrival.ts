@@ -1,0 +1,42 @@
+import type { Presence } from '../aggregates/progress-state';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+
+export type ArrivalStep =
+  'BOARD_ENTRY' | 'TRAVEL' | 'PORTAL' | 'RESPAWN' | 'LOST_LEVEL' | 'PRESENCE';
+
+interface BoardRef {
+  locationKey: Presence['locationKey'];
+  mapId: string;
+}
+
+export class NoArrivalError extends Error {
+  override readonly name = 'NoArrivalError';
+  readonly code = 'NO_ARRIVAL';
+
+  constructor(
+    readonly step: ArrivalStep,
+    readonly locationKey: Presence['locationKey'],
+    readonly mapId: string,
+  ) {
+    super(`NO_ARRIVAL: ${step} found no hero cell on ${locationKey} (${mapId})`);
+  }
+}
+
+export function requireArrival(
+  hex: IHexCoordinates | null | undefined,
+  step: ArrivalStep,
+  board: BoardRef,
+): IHexCoordinates {
+  if (!hex) throw new NoArrivalError(step, board.locationKey, board.mapId);
+  return hex;
+}
+
+export function presenceOn(
+  world: BoardRef & { heroCoordinates: IHexCoordinates | null },
+): Presence {
+  return {
+    locationKey: world.locationKey,
+    mapId: world.mapId,
+    coordinates: { ...requireArrival(world.heroCoordinates, 'PRESENCE', world) },
+  };
+}

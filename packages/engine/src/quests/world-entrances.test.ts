@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
-import { createServerWorld, deserializeWorld, serializeWorld } from '../world/server-world';
+import { deserializeWorld, serializeWorld } from '../world/server-world';
+import { createServerWorld } from '../world/open-board';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { questEntranceFor, installQuestEntrances } from './world-entrances';

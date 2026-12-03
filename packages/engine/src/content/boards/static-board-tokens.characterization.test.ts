@@ -3,7 +3,8 @@ import { EHexobjectGroup, type THexobject } from '../../abstraction/hexobject-ab
 import type HexMapModel from '../../map/models/hex-map-model';
 import type { LocationKey } from '../../registry/location-key';
 import { sha256Hex } from '../../utils/hash/sha256';
-import { createServerWorld, deserializeWorld, serializeWorld } from '../../world/server-world';
+import { deserializeWorld, serializeWorld } from '../../world/server-world';
+import { createServerWorld } from '../../world/open-board';
 import { NO_GEAR } from '../../map/hero-fog-test-setup';
 
 const STATIC_BOARDS: readonly LocationKey[] = [

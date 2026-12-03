@@ -20,6 +20,7 @@ import {
 import { fakeTraderFixture } from './fake-trader-fixture';
 import { fakeWorldSnapshot } from './fake-battle-fixtures';
 import { clientEngagement } from './fake-world-builders';
+import { boardOwnerOf } from '@hexoflat/engine/world/board-owner';
 
 export function seedFakeSession(
   heroId: string,
@@ -71,6 +72,7 @@ export function holdLocalWorld(held: {
   fakeStoreWorld({
     locationKey: held.locationKey,
     mapId: held.mapId,
+    owner: boardOwnerOf(null, held.locationKey),
     map: HexMapModel.fromJSON(held.map.toJSON(), Date.now(), { keepUseActions: true }),
     descriptor: null,
     heroCoordinates: held.heroCoordinates ? { ...held.heroCoordinates } : null,

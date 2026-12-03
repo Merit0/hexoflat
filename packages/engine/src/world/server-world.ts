@@ -33,10 +33,13 @@ import {
 import { createRecordingPorts } from './server-ports';
 import { findEntryHex } from './hero-placement';
 import { adoptDelveTokenIds } from './delve-token-ids';
+import { boardOwnerOf, boardOwnerSchema, type BoardOwner } from './board-owner';
+import { requireArrival } from './board-arrival';
 
 export interface ServerWorld {
   locationKey: LocationKey;
   mapId: string;
+  owner: BoardOwner;
   map: HexMapModel;
   descriptor: BoardDescriptor | null;
   boardGeneration?: BoardGeneration;
@@ -49,12 +52,11 @@ export interface ServerWorld {
   questEntrances?: QuestEntranceAssociations;
 }
 
-const MAP_ORIGIN: IHexCoordinates = { columnIndex: 0, rowIndex: 0 };
-
 export const serializedWorldSchema = z.object({
   contentVersion: z.literal(CONTENT_VERSION),
   locationKey: z.enum(LOCATION_KEYS),
   mapId: z.string().min(1),
+  owner: boardOwnerSchema.optional(),
   map: z.custom<ISerializedHexMap>((value) => typeof value === 'object' && value !== null),
   descriptor: z.unknown().nullable(),
   boardGeneration: boardGenerationSchema.optional().catch(undefined),
@@ -77,6 +79,7 @@ export function serializeWorld(world: ServerWorld): SerializedWorld {
     contentVersion: CONTENT_VERSION,
     locationKey: world.locationKey,
     mapId: world.mapId,
+    owner: world.owner,
     map: world.map.toJSON(),
     descriptor: world.descriptor,
     ...(world.boardGeneration ? { boardGeneration: world.boardGeneration } : {}),
@@ -187,11 +190,13 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
   const dropContext =
     parsed.dropContext ??
     locationDropContext(parsed.locationKey, parsed.descriptor as BoardDescriptor | null);
+  const descriptor = parsed.descriptor as BoardDescriptor | null;
   const world: ServerWorld = {
     locationKey: parsed.locationKey,
     mapId: parsed.mapId,
+    owner: parsed.owner ?? boardOwnerOf(descriptor, parsed.locationKey),
     map,
-    descriptor: parsed.descriptor as BoardDescriptor | null,
+    descriptor,
     ...(parsed.boardGeneration ? { boardGeneration: parsed.boardGeneration } : {}),
     dropContext,
     heroCoordinates: parsed.heroCoordinates,
@@ -207,21 +212,6 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
   };
   if (isDelve && !delveSerial) adoptDelveTokenIds(world);
   return world;
-}
-
-export function createServerWorld(
-  locationKey: LocationKey,
-  mapId: string,
-  expeditionSeed: string,
-  heroId: string,
-  sight: HeroSight,
-): ServerWorld {
-  const worldSeed = `${expeditionSeed}:${mapId}`;
-  const created = MapRegistry.get(locationKey).create({ seed: worldSeed });
-  return buildServerWorld(
-    { locationKey, mapId, worldSeed, recipe: MapRegistry.get(locationKey).recipe, heroId, sight },
-    created,
-  );
 }
 
 export function buildServerWorld(
@@ -263,15 +253,18 @@ export function buildServerWorld(
     dropContext: locationDropContext(locationKey, created.descriptor),
   });
 
-  const entry = findEntryHex(map, locationKey, deriveStream(worldSeed, 'world')) ?? {
-    ...MAP_ORIGIN,
-  };
+  const entry = requireArrival(
+    findEntryHex(map, locationKey, deriveStream(worldSeed, 'world')),
+    'BOARD_ENTRY',
+    { locationKey, mapId },
+  );
   revealHeroSight(map, entry, sight);
   revealEntryTile(map);
 
   return {
     locationKey,
     mapId,
+    owner: boardOwnerOf(created.descriptor, locationKey),
     map,
     descriptor: created.descriptor,
     ...(boardGeneration ? { boardGeneration } : {}),

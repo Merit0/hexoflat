@@ -4,7 +4,8 @@ import { revealHeroSight, type HeroSight } from '../map/hero-fog';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
 import { MapRegistry } from '../registry/world-map-registry';
-import { buildServerWorld, type ServerWorld } from './server-world';
+import type { ServerWorld } from './server-world';
+import { openBoard } from './open-board';
 
 export function hasOutdatedDrawing(
   world: Pick<ServerWorld, 'locationKey' | 'descriptor'>,
@@ -27,11 +28,7 @@ export function rebuildOutdatedDrawing(
 ): ServerWorld | null {
   if (world.battle || world.engagement || !hasOutdatedDrawing(world)) return null;
   const { locationKey, mapId, worldSeed, heroCoordinates } = world;
-  const definition = MapRegistry.get(locationKey);
-  const fresh = buildServerWorld(
-    { locationKey, mapId, worldSeed, recipe: definition.recipe, heroId, sight },
-    definition.create({ seed: worldSeed }),
-  );
+  const fresh = openBoard({ kind: 'STATIC', locationKey, mapId, worldSeed }, { heroId, sight });
   if (!heroCoordinates || !isOpenGround(fresh.map, heroCoordinates)) return fresh;
   revealHeroSight(fresh.map, heroCoordinates, sight);
   return { ...fresh, heroCoordinates: { ...heroCoordinates } };

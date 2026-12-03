@@ -29,6 +29,7 @@ import {
   type SerializedWorld,
   type ServerWorld,
 } from './server-world';
+import { boardOwnerOf, boardOwnerSchema } from './board-owner';
 
 const coordinatesSchema = z.object({
   columnIndex: z.number().int(),
@@ -39,6 +40,7 @@ export const staticWorldDocumentSchema = z.strictObject({
   format: z.literal(STATIC_WORLD_FORMAT),
   locationKey: z.enum(LOCATION_KEYS),
   mapId: z.string().min(1),
+  owner: boardOwnerSchema.optional(),
   worldSeed: z.string().min(1),
   dropContext: dropContextSchema.optional(),
   heroCoordinates: coordinatesSchema.nullable(),
@@ -123,6 +125,7 @@ export function serializeWorldDocument(world: ServerWorld): WorldDocument {
     format: STATIC_WORLD_FORMAT,
     locationKey: world.locationKey,
     mapId: world.mapId,
+    owner: world.owner,
     worldSeed: world.worldSeed,
     dropContext: worldDropContext(world),
     heroCoordinates: world.heroCoordinates,
@@ -207,6 +210,7 @@ function loadStaticWorld(
   return {
     locationKey: doc.locationKey,
     mapId: doc.mapId,
+    owner: doc.owner ?? boardOwnerOf(drawn.descriptor, doc.locationKey),
     map,
     descriptor: drawn.descriptor,
     dropContext,

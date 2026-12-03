@@ -1,4 +1,5 @@
 import { revealForHero } from './hero-sight-reveal';
+import { requireArrival } from './board-arrival';
 import type { ProgressState } from '../aggregates/progress-state';
 import type { DomainEvent } from '../commands/types';
 import { freeDelve, openDelveAt, releasedLevels } from '../delves/delve-record';
@@ -40,7 +41,7 @@ export function leaveBattleForCamp(run: TravelRun, reason: 'DEATH' | 'FLEE'): Tr
     : (run.loadStored(RESPAWN_LOCATION) ?? run.create(RESPAWN_LOCATION));
   const touched = removeClosedPortals(closure, [departed, destination], run);
 
-  destination.heroCoordinates = destination.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 };
+  destination.heroCoordinates = requireArrival(destination.heroCoordinates, 'RESPAWN', destination);
   const fog = revealForHero(destination, destination.heroCoordinates, run.inventory, 'respawn');
 
   if (reason === 'DEATH') progress.health.current = RESPAWN_HEARTS;
@@ -106,7 +107,7 @@ export function leaveLostLevel(
     progress.delves && record
       ? freeDelve(progress.delves, record, { heroId, reason: 'LEVEL_LOST' })
       : { delves: progress.delves, events: [] };
-  const coordinates = { ...(camp.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 }) };
+  const coordinates = { ...requireArrival(camp.heroCoordinates, 'LOST_LEVEL', camp) };
   const removed = releasedLevels(freed.events);
   return {
     progress: {

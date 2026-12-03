@@ -11,12 +11,12 @@ import type { HexTileModel } from '../map/models/hex-tile-model';
 import type { LocationKey } from '../registry/location-key';
 import { getHexNeighbors } from '../utils/hex-utils';
 import {
-  createServerWorld,
   deserializeWorld,
   serializeWorld,
   worldDropContext,
   type ServerWorld,
 } from './server-world';
+import { createServerWorld } from './open-board';
 import { travelWorld, type TravelRun } from './travel';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 

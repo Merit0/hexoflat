@@ -8,7 +8,8 @@ import { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { squadsSeeing } from '../squads/squad-state';
 import { hexDistance } from '../utils/hex-utils';
-import { createServerWorld, type ServerWorld } from './server-world';
+import { type ServerWorld } from './server-world';
+import { createServerWorld } from './open-board';
 import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
 
 const HERO = 'hero-1';

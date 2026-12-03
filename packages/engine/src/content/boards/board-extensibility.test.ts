@@ -84,7 +84,7 @@ beforeEach(() => {
 afterEach(() => vi.doUnmock(CATALOGUE));
 
 async function engine() {
-  const { createServerWorld } = await import('../../world/server-world');
+  const { createServerWorld } = await import('../../world/open-board');
   const { travelWorld } = await import('../../world/travel');
   const { actWorld, tickWorld } = await import('../../world/world-commands');
   const { serializeWorldDocument, deserializeWorldDocument } =
