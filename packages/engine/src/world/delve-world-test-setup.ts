@@ -3,7 +3,8 @@ import { emptyProgressState } from '../aggregates/progress-state';
 import { DELVE_PROFILES } from '../content/delves';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { grantDelveKey } from '../delves/delve-keys';
-import { delveEntranceId } from '../delves/delve-record';
+import { currentLevelOf, delveEntranceId } from '../delves/delve-record';
+import { EHexActionType } from '../enums/hex-action-type';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { applyEffectsCommand } from '../effects/apply-effects';
 import { emptyInventoryState } from '../inventory/inventory-state';
@@ -12,6 +13,8 @@ import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { createServerWorld, type ServerWorld } from './server-world';
 import { travelWorld, type TravelRun } from './travel';
+import { battleWorld } from './battle-world';
+import { actWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 export const HERO = 'hero-1';
@@ -144,4 +147,29 @@ export function through(
 export function rich(run: TravelRun): TravelRun {
   run.progress.knowledge.current = 50;
   return run;
+}
+
+export function bossVictory() {
+  const table = inside('silesia-cave-south');
+  let { run } = table;
+  while (currentLevelOf(run.progress.delves!.records[table.gate.id]).kind !== 'boss')
+    ({ run } = through(table, rich(run), HEXOBJECT_KEYS.DELVE_DESCENT));
+  const at = standBeside(run.world, HEXOBJECT_KEYS.BONE_COURT);
+  const attack = actWorld(run, {
+    heroId: HERO,
+    coordinates: at,
+    actionType: EHexActionType.ATTACK,
+    toolKey: HEXOBJECT_KEYS.HAND,
+    now: run.now,
+  });
+  if (!attack.ok) throw new Error(attack.code);
+  const started = battleWorld({ ...run, ...attack }, { kind: 'start', heroId: HERO });
+  if (!started.ok) throw new Error(started.code);
+  const battle = started.world.battle!;
+  for (const creature of battle.creatures) if (creature.side === 'enemies') creature.hp = 0;
+  battle.outcome = 'victory';
+  battle.phase = 'ended';
+  const closed = battleWorld({ ...run, ...started }, { kind: 'close', heroId: HERO });
+  if (!closed.ok) throw new Error(closed.code);
+  return { table, run: { ...run, ...closed } as TravelRun };
 }

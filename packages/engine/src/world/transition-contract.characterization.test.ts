@@ -3,16 +3,20 @@ import { emptyProgressState } from '../aggregates/progress-state';
 import { emptyInventoryState } from '../inventory/inventory-state';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { LOCATION_KEYS, isSurfaceLocation, type LocationKey } from '../registry/location-key';
-import { currentLevelOf } from '../delves/delve-record';
 import { STATIC_DRAWINGS } from '../content/boards';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { coordinateKey } from '../utils/hex-utils';
 import { createServerWorld, type ServerWorld } from './server-world';
 import { travelWorld, type TravelOutcome, type TravelRun } from './travel';
-import { battleWorld } from './battle-world';
-import { actWorld } from './world-commands';
-import { EHexActionType } from '../enums/hex-action-type';
-import { HERO, SEED, inside, rich, standBeside, through } from './delve-world-test-setup';
+import {
+  HERO,
+  SEED,
+  bossVictory,
+  inside,
+  rich,
+  standBeside,
+  through,
+} from './delve-world-test-setup';
 
 const {
   CAMPING_ENTRANCE,
@@ -50,31 +54,6 @@ function gate(from: LocationKey, key: THexobjectKey): Arrived {
   const out = travelWorld(runIn(world), { kind: 'gate', coordinates: at });
   if (!out.ok) throw new Error(out.code);
   return out;
-}
-
-function bossVictory() {
-  const table = inside('silesia-cave-south');
-  let { run } = table;
-  while (currentLevelOf(run.progress.delves!.records[table.gate.id]).kind !== 'boss')
-    ({ run } = through(table, rich(run), DELVE_DESCENT));
-  const at = standBeside(run.world, HEXOBJECT_KEYS.BONE_COURT);
-  const attack = actWorld(run, {
-    heroId: HERO,
-    coordinates: at,
-    actionType: EHexActionType.ATTACK,
-    toolKey: HEXOBJECT_KEYS.HAND,
-    now: run.now,
-  });
-  if (!attack.ok) throw new Error(attack.code);
-  const started = battleWorld({ ...run, ...attack }, { kind: 'start', heroId: HERO });
-  if (!started.ok) throw new Error(started.code);
-  const battle = started.world.battle!;
-  for (const creature of battle.creatures) if (creature.side === 'enemies') creature.hp = 0;
-  battle.outcome = 'victory';
-  battle.phase = 'ended';
-  const closed = battleWorld({ ...run, ...started }, { kind: 'close', heroId: HERO });
-  if (!closed.ok) throw new Error(closed.code);
-  return { table, run: { ...run, ...closed } as TravelRun };
 }
 
 describe('REQ-TR-01 every token transition reaches the same board and arrival cell', () => {
