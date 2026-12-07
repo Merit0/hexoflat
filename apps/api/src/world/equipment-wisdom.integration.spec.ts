@@ -13,7 +13,12 @@ import {
   readServerDocument,
   writeServerDocument,
 } from '../expedition/expedition-store';
-import { deserializeWorld, onHeldMap, placeHeroIn, serializeWorld } from './world-test-support';
+import {
+  deserializeWorld,
+  onHeldMap,
+  placeHeroIn,
+  serializeWorldDocument,
+} from './world-test-support';
 import { WorldService } from './world.service';
 
 describe.skipIf(!inject('dbAvailable'))('A05 Wisdom persistence (real Postgres)', () => {
@@ -143,7 +148,7 @@ describe.skipIf(!inject('dbAvailable'))('A05 Wisdom persistence (real Postgres)'
       [heroId, 's1'],
     );
     await kit.db.transaction((tx) =>
-      writeServerDocument(tx, expeditionId, key, JSON.stringify(serializeWorld(held))),
+      writeServerDocument(tx, expeditionId, key, JSON.stringify(serializeWorldDocument(held))),
     );
     const fixture = (await world.battleFixture(userId, heroId, { kind: 'saw-task' })) as {
       taskCorrectOption: number;

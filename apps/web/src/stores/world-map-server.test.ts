@@ -12,7 +12,12 @@ import {
 import { useHeroInventoryStore } from './hero-inventory-store';
 import { useHeroToolStore } from './hero-tool-store';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
-import { fakePresence, fakeStoredWorld, sentCommands } from '@/test-support/fake-player-server';
+import {
+  fakePresence,
+  fakeStoredWorld,
+  fakeStoredWorldOf,
+  sentCommands,
+} from '@/test-support/fake-player-server';
 import { holdServedWorld, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { useHeroStore } from './hero-store';
 import { useWorldMapStore } from './world-map-store';
@@ -146,6 +151,15 @@ describe('actions and ticks through the server', () => {
     return { hero, world, tile: world.getTileAt(spot)!, spot };
   }
 
+  function expireOnBothSides(spot: { columnIndex: number; rowIndex: number }) {
+    const ended = Date.now() - 1;
+    const sameCell = (tile: { coordinates: { columnIndex: number; rowIndex: number } }) =>
+      tile.coordinates.columnIndex === spot.columnIndex &&
+      tile.coordinates.rowIndex === spot.rowIndex;
+    useWorldMapStore().getTileAt(spot)!.pendingAction!.endsAt = ended;
+    fakeStoredWorldOf('camping')!.map.tiles.find(sameCell)!.pendingAction!.endsAt = ended;
+  }
+
   it('starts an action on the server, locks the tool from the recorded effect and sends no SPEND_WILL', async () => {
     const { world, tile } = withBottle();
     const tool = useHeroToolStore();
@@ -159,10 +173,10 @@ describe('actions and ticks through the server', () => {
   });
 
   it('finishes the action with a server tick: the loot reaches the bag and the tool is freed', async () => {
-    const { world, tile } = withBottle();
+    const { world, tile, spot } = withBottle();
     const tool = useHeroToolStore();
     await world.executeHexAction(tile, EHexActionType.TAKE, HEXOBJECT_KEYS.HAND);
-    tile.pendingAction!.endsAt = Date.now() - 1;
+    expireOnBothSides(spot);
     await world.serverTick();
     expect(sentCommands.some((c) => c.command.type === 'WORLD_TICK')).toBe(true);
     expect(tool.isLocked).toBe(false);
@@ -214,12 +228,12 @@ describe('actions and ticks through the server', () => {
     tool.hover = { ...spot };
     const started = await world.executeHexAction(tile, EHexActionType.USE, HEXOBJECT_KEYS.HAND);
     expect(started.ok).toBe(true);
-    tile.pendingAction!.endsAt = Date.now() - 1;
+    expireOnBothSides(spot);
     await world.serverTick();
     expect(hero.hero.currentHealth).toBe(2);
     expect(tool.isLocked).toBe(true);
     tool.isDragging = false;
-    tile.pendingAction!.endsAt = Date.now() - 1;
+    expireOnBothSides(spot);
     await world.serverTick();
     expect(hero.hero.currentHealth).toBe(3);
     expect(tool.isLocked).toBe(false);

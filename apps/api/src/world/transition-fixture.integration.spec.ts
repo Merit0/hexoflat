@@ -83,7 +83,7 @@ describe.skipIf(!inject('dbAvailable'))(
           tx,
           expeditionId,
           `srv-world:${mapId}`,
-          JSON.stringify(support.serializeWorld(camp)),
+          JSON.stringify(support.serializeWorldDocument(camp)),
         ),
       );
       return { userId, heroId, expeditionId, entered };

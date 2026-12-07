@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
-import { parseQuestRunDoc, serializeWorld, type ProgressState } from '@hexoflat/engine';
+import { parseQuestRunDoc, serializeWorldDocument, type ProgressState } from '@hexoflat/engine';
 import { deserializeWorld } from '../world/world-test-support';
 import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spot';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
@@ -336,7 +336,7 @@ describe.skipIf(!dbAvailable)('generated quest board (PostgreSQL)', () => {
     );
     terrain.heroCoordinates = null;
     const expeditionId = await ensureExpedition(kit.db, player.userId, player.heroId);
-    const raw = JSON.stringify(serializeWorld(terrain));
+    const raw = JSON.stringify(serializeWorldDocument(terrain));
     const key = `srv-world:${terrain.mapId}`;
     await kit.db.transaction((tx) => writeServerDocument(tx, expeditionId, key, raw));
     const offer = (await board(player)).offers.find(({ templateId }) => templateId === 'seeker-1')!;

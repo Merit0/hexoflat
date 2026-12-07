@@ -1,12 +1,14 @@
 export { EHexActionType as EHexActionTypeForTests } from '@hexoflat/engine/enums/hex-action-type';
 export { serializeWorld, serializeWorldDocument } from '@hexoflat/engine';
 import { openBoard, type ServerWorld } from '@hexoflat/engine';
+import { deserializeWorld as readProjection } from '@hexoflat/engine/world/server-world';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { MAP_BOUND_WORLD_COMMANDS } from '@hexoflat/engine/aggregates/world-player-commands';
 import { applyEffectsCommand } from '@hexoflat/engine/effects/apply-effects';
 
 export function deserializeWorld(raw: unknown, now: number): ServerWorld {
+  if (!(raw as { format?: unknown }).format) return readProjection(raw, now);
   return openBoard(
     { kind: 'STORED', document: raw, now },
     { heroId: 'test-reader', sight: { equip: {} } },

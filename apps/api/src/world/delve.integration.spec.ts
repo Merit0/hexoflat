@@ -25,7 +25,7 @@ import {
   deserializeWorld,
   onHeldMap,
   placeHeroIn,
-  serializeWorld,
+  serializeWorldDocument,
   standBesideObject,
 } from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
@@ -115,7 +115,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
         tx,
         expeditionId,
         `srv-world:${held.mapId}`,
-        JSON.stringify(serializeWorld(held)),
+        JSON.stringify(serializeWorldDocument(held)),
       ),
     );
   }

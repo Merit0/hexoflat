@@ -31,6 +31,7 @@ import {
   onHeldMap,
   placeHeroIn,
   serializeWorld,
+  serializeWorldDocument,
 } from './world-test-support';
 import { WorldService } from './world.service';
 
@@ -82,7 +83,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
         tx,
         player.expeditionId,
         `srv-world:${held.mapId}`,
-        JSON.stringify(serializeWorld(held)),
+        JSON.stringify(serializeWorldDocument(held)),
       ),
     );
   }

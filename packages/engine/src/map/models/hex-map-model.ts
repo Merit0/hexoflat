@@ -1,6 +1,8 @@
 import type { SecretPathNumber } from './hex-tile-model';
 import { Complexity } from '../../enums/complexity';
 import { HexTileModel } from './hex-tile-model';
+import { BoardTokenStore } from './board-token-store';
+import { plainCopy } from '../../utils/plain-copy';
 import { HexTileBuilder } from '../builders/hex-tile-builder';
 import { IHexMapPlacement } from '../../abstraction/hex-map-placement';
 import { IHexCoordinates } from '../interfaces/hex-tile-config-interface';
@@ -90,6 +92,7 @@ export default class HexMapModel implements IWorldMap {
   private _tiles: HexTileModel[] = [];
   private _fogPolicy: TFogPolicy = 'FOG';
   private _tokenIds: TokenIdSource | null = null;
+  private _tokens = new BoardTokenStore();
 
   set name(mapName: string) {
     this._name = mapName;
@@ -136,7 +139,32 @@ export default class HexMapModel implements IWorldMap {
   }
 
   set tiles(tiles: HexTileModel[]) {
+    this._tokens = new BoardTokenStore();
+    for (const tile of tiles) tile.joinStore(this._tokens);
     this._tiles = tiles;
+  }
+
+  get tokens(): BoardTokenStore {
+    return this._tokens;
+  }
+
+  public tokenById(id: string): THexobject | null {
+    return this._tokens.byId(id);
+  }
+
+  public tokenAt(at: IHexCoordinates): THexobject | null {
+    return this.tileAt(at)?.hexobject ?? null;
+  }
+
+  public coveredTokenAt(at: IHexCoordinates): THexobject | null {
+    return this.tileAt(at)?.hiddenObject ?? null;
+  }
+
+  private tileAt(at: IHexCoordinates): HexTileModel | undefined {
+    return this._tiles.find(
+      ({ coordinates }) =>
+        coordinates.columnIndex === at.columnIndex && coordinates.rowIndex === at.rowIndex,
+    );
   }
 
   get fogPolicy(): TFogPolicy {
@@ -168,11 +196,12 @@ export default class HexMapModel implements IWorldMap {
 
   public generateTiles(): void {
     this._tiles = [];
+    this._tokens = new BoardTokenStore();
 
     for (let columnIndex = 0; columnIndex < this.width; columnIndex++) {
       for (let rowIndex = 0; rowIndex < this.height; rowIndex++) {
         const hex = new HexTileBuilder().coordinates({ columnIndex, rowIndex }).build();
-
+        hex.joinStore(this._tokens);
         this._tiles.push(hex);
       }
     }
@@ -210,7 +239,7 @@ export default class HexMapModel implements IWorldMap {
   }
 
   public toJSON() {
-    return {
+    return plainCopy({
       name: this.name,
       width: this.width,
       height: this.height,
@@ -232,7 +261,7 @@ export default class HexMapModel implements IWorldMap {
         ...(t.regionId ? { regionId: t.regionId } : {}),
         ...(t.secretPathNumber ? { secretPathNumber: t.secretPathNumber } : {}),
       })),
-    };
+    });
   }
 
   public static fromJSON(

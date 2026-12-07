@@ -17,7 +17,12 @@ import {
   readServerDocument,
   writeServerDocument,
 } from '../expedition/expedition-store';
-import { deserializeWorld, onHeldMap, placeHeroIn, serializeWorld } from './world-test-support';
+import {
+  deserializeWorld,
+  onHeldMap,
+  placeHeroIn,
+  serializeWorldDocument,
+} from './world-test-support';
 import { WorldService } from './world.service';
 
 describe.skipIf(!inject('dbAvailable'))('shield healing persistence (real Postgres)', () => {
@@ -67,7 +72,7 @@ describe.skipIf(!inject('dbAvailable'))('shield healing persistence (real Postgr
       held.battle = strikeOpened(ready, 'enemy', heroId, 'right', Date.now());
       held.battle.tokenSecret = { seed: held.worldSeed, mapId: held.mapId };
       await kit.db.transaction((tx) =>
-        writeServerDocument(tx, expeditionId, key, JSON.stringify(serializeWorld(held))),
+        writeServerDocument(tx, expeditionId, key, JSON.stringify(serializeWorldDocument(held))),
       );
       const command = (revision: number, action: Record<string, unknown>) => ({
         commandId: randomUUID(),

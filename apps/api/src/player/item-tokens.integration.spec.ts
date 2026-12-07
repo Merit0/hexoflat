@@ -449,7 +449,7 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
         const saved = JSON.parse(
           (await readServerDocument(kit.db, expeditionId, `srv-world:${first.mapId}`))!,
         ) as { contentVersion?: number };
-        expect(saved).toMatchObject({ format: 'static-board' });
+        expect(saved).toMatchObject({ format: 'static-board-field' });
         expect(saved.contentVersion).toBeUndefined();
         await world.ensure(userId, heroId, 'camping');
         expect(warn).toHaveBeenCalledTimes(1);

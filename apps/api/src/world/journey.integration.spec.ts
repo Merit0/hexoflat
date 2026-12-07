@@ -40,7 +40,7 @@ import {
   deserializeWorld,
   onHeldMap,
   placeHeroIn,
-  serializeWorld,
+  serializeWorldDocument,
   standBesideObject,
 } from './world-test-support';
 import { readWorldIndex } from './world-index';
@@ -162,7 +162,7 @@ describe.skipIf(!dbAvailable)('the journey on the server (real Postgres)', () =>
         tx,
         player.expeditionId,
         `srv-world:${held.mapId}`,
-        JSON.stringify(serializeWorld(held)),
+        JSON.stringify(serializeWorldDocument(held)),
       ),
     );
   }

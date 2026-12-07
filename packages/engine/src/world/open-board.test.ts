@@ -59,15 +59,20 @@ describe('REQ-JR-07 a board carries its owner: WORLD for static boards, VISIT fo
     }
   });
 
-  it('REQ-JR-07 an old document without owner reads with the owner of its descriptor', () => {
+  it('REQ-JR-07 a document without owner is not read', () => {
     const camp = createServerWorld('camping', 'camp-1', SEED, HERO, NO_GEAR);
     const level = visitTable().run.world;
-    expect(reopened(withoutOwner(serializeWorldDocument(camp))).owner).toBe('WORLD');
-    expect(reopened(withoutOwner(serializeWorld(camp))).owner).toBe('WORLD');
-    expect(reopened(withoutOwner(serializeWorldDocument(level))).owner).toBe('VISIT');
-    expect(
-      reopened({ ...withoutOwner(serializeWorldDocument(level)), descriptor: null }).owner,
-    ).toBe('VISIT');
+    expect(() => reopened(withoutOwner(serializeWorldDocument(camp)))).toThrow();
+    expect(() => reopened(withoutOwner(serializeWorldDocument(level)))).toThrow();
+  });
+
+  it('REQ-JR-07 a document of an old format is refused with SAVE_FORMAT_UNSUPPORTED', () => {
+    const camp = createServerWorld('camping', 'camp-1', SEED, HERO, NO_GEAR);
+    const level = visitTable().run.world;
+    for (const old of [serializeWorld(camp), serializeWorld(level), { format: 'static-board' }])
+      expect(() => reopened(JSON.parse(JSON.stringify(old)))).toThrow(
+        expect.objectContaining({ code: 'SAVE_FORMAT_UNSUPPORTED' }),
+      );
   });
 });
 

@@ -20,7 +20,7 @@ import {
   deserializeWorld,
   onHeldMap,
   placeHeroIn,
-  serializeWorld,
+  serializeWorldDocument,
 } from '../world/world-test-support';
 import { WorldService } from '../world/world.service';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
@@ -112,7 +112,12 @@ describe.skipIf(!dbAvailable)('LG5b game rules read item tokens (real Postgres)'
       if (!tile) continue;
       tile.isRevealed = true;
       await kit.db.transaction((tx) =>
-        writeServerDocument(tx, expeditionId, docKey, JSON.stringify(serializeWorld(loaded))),
+        writeServerDocument(
+          tx,
+          expeditionId,
+          docKey,
+          JSON.stringify(serializeWorldDocument(loaded)),
+        ),
       );
       return { userId, heroId, spot: tile.coordinates };
     }

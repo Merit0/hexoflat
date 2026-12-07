@@ -36,7 +36,7 @@ import {
   EHexActionTypeForTests,
   deserializeWorld,
   onHeldMap,
-  serializeWorld,
+  serializeWorldDocument,
   placeHeroIn,
   standBesideObject,
 } from '../world/world-test-support';
@@ -182,7 +182,12 @@ describe.skipIf(!dbAvailable)(
       loaded: ReturnType<typeof deserializeWorld>,
     ) {
       await kit.db.transaction((tx) =>
-        writeServerDocument(tx, expeditionId, docKey, JSON.stringify(serializeWorld(loaded))),
+        writeServerDocument(
+          tx,
+          expeditionId,
+          docKey,
+          JSON.stringify(serializeWorldDocument(loaded)),
+        ),
       );
     }
 

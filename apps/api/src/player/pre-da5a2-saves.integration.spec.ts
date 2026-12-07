@@ -12,7 +12,7 @@ import {
   it,
   vi,
 } from 'vitest';
-import { serializeWorld, type ProgressState } from '@hexoflat/engine';
+import { serializeWorldDocument, type ProgressState } from '@hexoflat/engine';
 import { deserializeWorld } from '../world/world-test-support';
 import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spot';
 import { tokenTypeOfDimension } from '@hexoflat/engine/dimensions/dimensions';
@@ -182,7 +182,7 @@ describe.skipIf(!inject('dbAvailable'))('saves written before DA5a-2 (real Postg
     )!;
     tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates);
     tile.isRevealed = true;
-    await writeDocument(expeditionId, key, serializeWorld(held));
+    await writeDocument(expeditionId, key, serializeWorldDocument(held));
     const attack = await worldCommand(player, 'WORLD_ACTION', {
       coordinates: tile.coordinates,
       actionType: EHexActionTypeForTests.ATTACK,
@@ -194,7 +194,7 @@ describe.skipIf(!inject('dbAvailable'))('saves written before DA5a-2 (real Postg
     return { expeditionId, key, mapId };
   }
 
-  it('DA5a2-3: loads progress v12, old offers and a v2 world with an open battle without loss', async () => {
+  it('DA5a2-3: loads progress v12 and old offers beside a world with an open battle without loss', async () => {
     const player = await playerWithOffers();
     const { expeditionId, key, mapId } = await openBattle(player);
     const progress = await storedProgress(player.heroId);
@@ -205,26 +205,21 @@ describe.skipIf(!inject('dbAvailable'))('saves written before DA5a-2 (real Postg
     const oldText = await saveProgressAsV12(player.heroId);
     for (const removed of ['"ownedUniques"', '"dimension":"earth"', '"tokenType":"idol"'])
       expect(oldText).toContain(removed);
-    await writeDocument(expeditionId, key, { ...saved, contentVersion: 2 });
 
     expect(await projectionOf(player)).toEqual(projection);
     const loaded = await kit.db.transaction((tx) =>
       loadWorldDocument(tx, { expeditionId, heroId: player.heroId, mapId, now: 0 }),
     );
-    expect(JSON.parse(JSON.stringify(serializeWorld(loaded!)))).toEqual({
-      ...saved,
-      contentVersion: 3,
-    });
-    expect((await storedDocument<StoredWorld>(player, key)).value.contentVersion).toBe(2);
+    expect(JSON.parse(JSON.stringify(serializeWorldDocument(loaded!)))).toEqual(saved);
 
     const enemyTurn = saved.battle!.activeId.startsWith('skeleton');
     const turn = enemyTurn
       ? { kind: 'run-enemy-turn' }
       : { kind: 'hero', action: { kind: 'end-turn' } };
     expect((await worldCommand(player, 'WORLD_BATTLE', turn)).result).toBe('applied');
-    const after = (await storedDocument<StoredWorld & { map: unknown }>(player, key)).value;
+    const after = (await storedDocument<StoredWorld & { board: unknown }>(player, key)).value;
     expect(after).toMatchObject({ contentVersion: 3, mapId, battle: { seed: saved.battle!.seed } });
-    expect(after.map).toEqual((saved as StoredWorld & { map: unknown }).map);
+    expect(after.board).toEqual((saved as StoredWorld & { board: unknown }).board);
 
     await kit.db.transaction(async (tx) => {
       const { progress: held } = await loadAggregatesForUpdate(tx, player.heroId, ['progress']);

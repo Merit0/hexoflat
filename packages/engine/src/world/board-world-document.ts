@@ -1,0 +1,93 @@
+import { z } from 'zod';
+import { battleStateSchema } from '../battle/battle-state';
+import type { BoardDescriptor } from '../boards/board-descriptors';
+import { boardDocumentOf, boardDocumentSchema, boardJsonOf } from '../boards/board-document';
+import { boardGenerationSchema } from '../boards/pipeline/generation-diagnostics';
+import { CONTENT_VERSION } from '../content/content-version';
+import { entryPuzzleStateSchema } from '../delves/secret-path';
+import HexMapModel from '../map/models/hex-map-model';
+import { isDelveLocation, LOCATION_KEYS } from '../registry/location-key';
+import { engagementSchema } from '../squads/engagement';
+import { dropContextSchema } from '../tokens/drop-context';
+import { boardOwnerSchema } from './board-owner';
+import { worldDropContext, type ServerWorld } from './server-world';
+import { BOARD_WORLD_FORMAT, documentFormatOf } from './world-document-format';
+
+export const boardWorldDocumentSchema = z.strictObject({
+  format: z.literal(BOARD_WORLD_FORMAT),
+  contentVersion: z.literal(CONTENT_VERSION),
+  locationKey: z.enum(LOCATION_KEYS),
+  mapId: z.string().min(1),
+  owner: boardOwnerSchema,
+  descriptor: z.custom<BoardDescriptor | null>((value) => typeof value === 'object'),
+  boardGeneration: boardGenerationSchema.optional(),
+  dropContext: dropContextSchema,
+  heroCoordinates: z
+    .strictObject({ columnIndex: z.number().int(), rowIndex: z.number().int() })
+    .nullable(),
+  worldSeed: z.string().min(1),
+  engagement: engagementSchema.nullable(),
+  battle: battleStateSchema.nullable(),
+  entryPuzzle: entryPuzzleStateSchema.optional(),
+  questEntrances: z.record(z.string(), z.string().min(1)).optional(),
+  nextTokenSerial: z.number().int().min(1).optional(),
+  board: boardDocumentSchema,
+});
+export type BoardWorldDocument = z.infer<typeof boardWorldDocumentSchema>;
+
+export function isBoardWorldDocument(raw: unknown): boolean {
+  return documentFormatOf(raw) === BOARD_WORLD_FORMAT;
+}
+
+export function writeBoardWorld(world: ServerWorld): BoardWorldDocument {
+  return {
+    format: BOARD_WORLD_FORMAT,
+    contentVersion: CONTENT_VERSION,
+    locationKey: world.locationKey,
+    mapId: world.mapId,
+    owner: world.owner,
+    descriptor: world.descriptor,
+    ...(world.boardGeneration ? { boardGeneration: world.boardGeneration } : {}),
+    dropContext: worldDropContext(world),
+    heroCoordinates: world.heroCoordinates,
+    worldSeed: world.worldSeed,
+    engagement: world.engagement,
+    battle: world.battle,
+    ...(world.entryPuzzle ? { entryPuzzle: world.entryPuzzle } : {}),
+    ...(world.questEntrances && Object.keys(world.questEntrances).length
+      ? { questEntrances: world.questEntrances }
+      : {}),
+    ...(isDelveLocation(world.locationKey) && world.map.tokenIds
+      ? { nextTokenSerial: world.map.tokenIds.next }
+      : {}),
+    board: boardDocumentOf(world.map.toJSON()),
+  };
+}
+
+export function readBoardWorld(raw: unknown, now: number): ServerWorld {
+  const doc = boardWorldDocumentSchema.parse(raw);
+  const isDelve = isDelveLocation(doc.locationKey);
+  const map = HexMapModel.fromJSON(boardJsonOf(doc.board), now, {
+    keepUseActions: true,
+    ...(isDelve && doc.nextTokenSerial
+      ? { tokenIds: { boardId: doc.mapId, next: doc.nextTokenSerial } }
+      : {}),
+  });
+  return {
+    locationKey: doc.locationKey,
+    mapId: doc.mapId,
+    owner: doc.owner,
+    map,
+    descriptor: doc.descriptor,
+    ...(doc.boardGeneration ? { boardGeneration: doc.boardGeneration } : {}),
+    dropContext: doc.dropContext,
+    heroCoordinates: doc.heroCoordinates,
+    worldSeed: doc.worldSeed,
+    engagement: doc.engagement,
+    battle: doc.battle
+      ? { ...doc.battle, dropContext: doc.battle.dropContext ?? { ...doc.dropContext } }
+      : null,
+    ...(doc.entryPuzzle ? { entryPuzzle: doc.entryPuzzle } : {}),
+    questEntrances: isDelve ? undefined : { ...doc.questEntrances },
+  };
+}

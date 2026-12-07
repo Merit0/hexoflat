@@ -1,0 +1,201 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`REQ-TS-03 characterization: the client projection keeps its bytes > camping: on entry and after save and load 1`] = `
+{
+  "entry": {
+    "DEV_WHOLE_BOARD": "df444917a917f29a",
+    "PLAYER": "df444917a917f29a",
+  },
+  "reloaded": {
+    "DEV_WHOLE_BOARD": "df444917a917f29a",
+    "PLAYER": "df444917a917f29a",
+  },
+}
+`;
+
+exports[`REQ-TS-03 characterization: the client projection keeps its bytes > cave: on entry and after save and load 1`] = `
+{
+  "entry": {
+    "DEV_WHOLE_BOARD": "7cedc1066d7cf5f0",
+    "PLAYER": "1440cc55d09e39cf",
+  },
+  "reloaded": {
+    "DEV_WHOLE_BOARD": "7cedc1066d7cf5f0",
+    "PLAYER": "1440cc55d09e39cf",
+  },
+}
+`;
+
+exports[`REQ-TS-03 characterization: the client projection keeps its bytes > delve board: after each step and a reload 1`] = `
+[
+  {
+    "DEV_WHOLE_BOARD": "f02a232dc3760cea",
+    "PLAYER": "d490308239101c57",
+    "step": "start",
+  },
+  {
+    "DEV_WHOLE_BOARD": "234c252090efcee2",
+    "PLAYER": "f53d569449e28f9f",
+    "step": "1:6",
+  },
+  {
+    "DEV_WHOLE_BOARD": "a778c6188275146d",
+    "PLAYER": "a507135210b80aa7",
+    "step": "1:7",
+  },
+  {
+    "DEV_WHOLE_BOARD": "9d93e1961126bffc",
+    "PLAYER": "2d0fdb6e0f3b67a1",
+    "step": "2:6",
+  },
+  {
+    "DEV_WHOLE_BOARD": "90e4da4c9a727dcc",
+    "PLAYER": "62f3c367f8143a95",
+    "step": "2:5",
+  },
+  {
+    "DEV_WHOLE_BOARD": "90e4da4c9a727dcc",
+    "PLAYER": "62f3c367f8143a95",
+    "step": "reload",
+  },
+]
+`;
+
+exports[`REQ-TS-03 characterization: the client projection keeps its bytes > delve board: with an engaged squad 1`] = `
+{
+  "engaged": {
+    "DEV_WHOLE_BOARD": "5aed41bebefa6a7a",
+    "PLAYER": "8544065846284dc5",
+  },
+  "reloaded": {
+    "DEV_WHOLE_BOARD": "5aed41bebefa6a7a",
+    "PLAYER": "8544065846284dc5",
+  },
+}
+`;
+
+exports[`REQ-TS-03 characterization: the client projection keeps its bytes > delve-entry: on entry and after save and load 1`] = `
+{
+  "entry": {
+    "DEV_WHOLE_BOARD": "b765ffb2184ba95d",
+    "PLAYER": "8e14fcc91dc6dded",
+  },
+  "reloaded": {
+    "DEV_WHOLE_BOARD": "b765ffb2184ba95d",
+    "PLAYER": "8e14fcc91dc6dded",
+  },
+}
+`;
+
+exports[`REQ-TS-03 characterization: the client projection keeps its bytes > silesia: on entry and after save and load 1`] = `
+{
+  "entry": {
+    "DEV_WHOLE_BOARD": "681afc493003750c",
+    "PLAYER": "e343352cd4d6cd89",
+  },
+  "reloaded": {
+    "DEV_WHOLE_BOARD": "681afc493003750c",
+    "PLAYER": "e343352cd4d6cd89",
+  },
+}
+`;
+
+exports[`REQ-TS-03 characterization: the client projection keeps its bytes > silesia-east: on entry and after save and load 1`] = `
+{
+  "entry": {
+    "DEV_WHOLE_BOARD": "0eb945c9af6d311a",
+    "PLAYER": "4b6cb6502c359f27",
+  },
+  "reloaded": {
+    "DEV_WHOLE_BOARD": "0eb945c9af6d311a",
+    "PLAYER": "4b6cb6502c359f27",
+  },
+}
+`;
+
+exports[`REQ-TS-03 characterization: the client projection keeps its bytes > silesia-north: on entry and after save and load 1`] = `
+{
+  "entry": {
+    "DEV_WHOLE_BOARD": "296e62d88d62d566",
+    "PLAYER": "2d7fc4f70b249754",
+  },
+  "reloaded": {
+    "DEV_WHOLE_BOARD": "296e62d88d62d566",
+    "PLAYER": "2d7fc4f70b249754",
+  },
+}
+`;
+
+exports[`REQ-TS-03 characterization: the client projection keeps its bytes > silesia-south: on entry and after save and load 1`] = `
+{
+  "entry": {
+    "DEV_WHOLE_BOARD": "9513d8e67114fd95",
+    "PLAYER": "97393fb3c49a275d",
+  },
+  "reloaded": {
+    "DEV_WHOLE_BOARD": "9513d8e67114fd95",
+    "PLAYER": "97393fb3c49a275d",
+  },
+}
+`;
+
+exports[`REQ-TS-03 characterization: the client projection keeps its bytes > silesia-west: on entry and after save and load 1`] = `
+{
+  "entry": {
+    "DEV_WHOLE_BOARD": "36f0b80237e82688",
+    "PLAYER": "bc97ea3aa23899d5",
+  },
+  "reloaded": {
+    "DEV_WHOLE_BOARD": "36f0b80237e82688",
+    "PLAYER": "bc97ea3aa23899d5",
+  },
+}
+`;
+
+exports[`REQ-TS-03 characterization: the client projection keeps its bytes > static board: after each step and a reload 1`] = `
+[
+  {
+    "DEV_WHOLE_BOARD": "a76adb74b4a5a5aa",
+    "PLAYER": "31fda993def780f7",
+    "step": "start",
+  },
+  {
+    "DEV_WHOLE_BOARD": "b18b2fdf253271a7",
+    "PLAYER": "676e458e3f054d0b",
+    "step": "10:4",
+  },
+  {
+    "DEV_WHOLE_BOARD": "84e81410a4aeecf0",
+    "PLAYER": "6b7a7fe9313233ed",
+    "step": "10:5",
+  },
+  {
+    "DEV_WHOLE_BOARD": "ea4fd23ad4487523",
+    "PLAYER": "17d7992b632420ae",
+    "step": "10:6",
+  },
+  {
+    "DEV_WHOLE_BOARD": "bccc20f17dc4f06c",
+    "PLAYER": "9a2888dd62709fcc",
+    "step": "10:7",
+  },
+  {
+    "DEV_WHOLE_BOARD": "bccc20f17dc4f06c",
+    "PLAYER": "9a2888dd62709fcc",
+    "step": "reload",
+  },
+]
+`;
+
+exports[`REQ-TS-03 characterization: the client projection keeps its bytes > static board: with an engaged squad 1`] = `
+{
+  "engaged": {
+    "DEV_WHOLE_BOARD": "ae1791bf52ca9402",
+    "PLAYER": "7456668574e9f8d9",
+  },
+  "reloaded": {
+    "DEV_WHOLE_BOARD": "ae1791bf52ca9402",
+    "PLAYER": "7456668574e9f8d9",
+  },
+}
+`;

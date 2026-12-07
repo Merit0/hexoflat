@@ -6,28 +6,19 @@ import HexMapModel, {
   type ISerializedHexTile,
 } from '../map/models/hex-map-model';
 import { coordinateKey } from '../utils/hex-utils';
+import {
+  boardDocumentTokenSchema,
+  documentTokenOf,
+  objectOfDocumentToken,
+  type BoardDocumentToken,
+} from './board-document';
 
-export const STATIC_WORLD_FORMAT = 'static-board' as const;
+export const STATIC_WORLD_FORMAT = 'static-board-field' as const;
 
-const cellKeySchema = z.string().regex(/^\d+:\d+$/);
-
-const savedObjectSchema = z.custom<THexobject>(
-  (value) =>
-    typeof value === 'object' &&
-    value !== null &&
-    typeof (value as { id?: unknown }).id === 'string' &&
-    typeof (value as { hexobjectKey?: unknown }).hexobjectKey === 'string',
-);
-
-const drawnTokenEntrySchema = z.strictObject({
-  drawn: z.string().min(1),
-  at: cellKeySchema.optional(),
-  object: savedObjectSchema.optional(),
+const staticTokenEntrySchema = boardDocumentTokenSchema.extend({
+  drawn: z.string().min(1).optional(),
 });
-export type DrawnTokenEntry = z.infer<typeof drawnTokenEntrySchema>;
-
-const addedTokenSchema = z.strictObject({ at: cellKeySchema, object: savedObjectSchema });
-export type AddedToken = z.infer<typeof addedTokenSchema>;
+export type StaticTokenEntry = z.infer<typeof staticTokenEntrySchema>;
 
 const cellPatchSchema = z.record(z.string(), z.unknown());
 
@@ -35,17 +26,16 @@ export const staticBoardStateSchema = z.strictObject({
   schemaVersion: z.string().min(1),
   nextTokenSerial: z.number().int().min(1),
   revealed: z.array(z.unknown()),
-  tokens: z.record(z.string(), z.unknown()),
-  added: z.array(z.unknown()),
+  tokens: z.array(z.unknown()),
+  removed: z.record(z.string(), z.unknown()),
   cells: z.record(z.string(), z.unknown()),
 });
 export type StaticBoardState = z.infer<typeof staticBoardStateSchema>;
 
 export type StaticBoardChanges = Omit<StaticBoardState, 'schemaVersion' | 'nextTokenSerial'>;
 
-const CELL_FIELDS_OF_TOKENS = new Set(['hexobject', 'isRevealed', 'coordinates']);
+const CELL_FIELDS_OF_TOKENS = new Set(['hexobject', 'hiddenObject', 'isRevealed', 'coordinates']);
 const OPTIONAL_CELL_FIELDS = new Set([
-  'hiddenObject',
   'movementBlocked',
   'terrain',
   'exit',
@@ -91,8 +81,8 @@ export function diffStaticBoard(
   for (const tile of schema.tiles) {
     if (tile.hexobject) drawn.set(tile.hexobject.id, { at: cellOf(tile), object: tile.hexobject });
   }
-  const tokens: Record<string, DrawnTokenEntry> = {};
-  const added: AddedToken[] = [];
+  const tokens: StaticTokenEntry[] = [];
+  const removed: Record<string, string> = {};
   const cells: Record<string, Record<string, unknown>> = {};
   const revealed: string[] = [];
   const claimed = new Set<string>();
@@ -104,18 +94,22 @@ export function diffStaticBoard(
     if (object && base && !claimed.has(object.id)) {
       claimed.add(object.id);
       if (base.at !== at || !sameValue(base.object, object))
-        tokens[object.id] = { drawn: base.object.hexobjectKey, at, object };
+        tokens.push({
+          ...documentTokenOf(object, tile.coordinates!, false),
+          drawn: base.object.hexobjectKey,
+        });
     } else if (object) {
-      added.push({ at, object });
+      tokens.push(documentTokenOf(object, tile.coordinates!, false));
     }
+    if (tile.hiddenObject) tokens.push(documentTokenOf(tile.hiddenObject, tile.coordinates!, true));
     const drawnTile = drawnTiles.get(at);
     const patch = drawnTile ? cellPatch(drawnTile, tile) : null;
     if (patch) cells[at] = patch;
   }
   for (const [id, { object }] of drawn) {
-    if (!claimed.has(id)) tokens[id] = { drawn: object.hexobjectKey };
+    if (!claimed.has(id)) removed[id] = object.hexobjectKey;
   }
-  return { revealed, tokens, added, cells };
+  return { revealed, tokens, removed, cells };
 }
 
 function hydrates(tile: ISerializedHexTile): boolean {
@@ -173,37 +167,44 @@ export function applyStaticBoardState(
   const drawnAt = new Map<string, ISerializedHexTile>();
   for (const tile of map.tiles) if (tile.hexobject) drawnAt.set(tile.hexobject.id, tile);
 
-  const moved: AddedToken[] = [];
-  for (const [id, raw] of Object.entries(state.tokens)) {
-    const entry = drawnTokenEntrySchema.safeParse(raw);
+  const lift = (id: string, savedKey: unknown): boolean => {
     const tile = drawnAt.get(id);
-    if (!entry.success) drop(`token ${id}: unreadable entry`);
-    else if (!tile) drop(`token ${id}: no longer drawn`);
-    else if (tile.hexobject?.hexobjectKey !== entry.data.drawn)
+    if (!tile) drop(`token ${id}: no longer drawn`);
+    else if (tile.hexobject?.hexobjectKey !== savedKey)
       drop(
-        `token ${id}: drawn as ${String(tile.hexobject?.hexobjectKey)}, saved as ${entry.data.drawn}`,
+        `token ${id}: drawn as ${String(tile.hexobject?.hexobjectKey)}, saved as ${String(savedKey)}`,
       );
     else {
       tile.hexobject = null;
-      const { at, object } = entry.data;
-      if (at && object) moved.push({ at, object });
+      return true;
     }
-  }
-
-  const place = (token: AddedToken) => {
-    const tile = tiles.get(token.at);
-    if (!tile) return drop(`token ${token.object.id}: cell ${token.at} is not drawn`);
-    if (tile.hexobject) return drop(`token ${token.object.id}: cell ${token.at} is taken`);
-    const placed = { ...tile, hexobject: token.object };
-    if (!hydrates(placed)) return drop(`token ${token.object.id}: cannot be read`);
-    tile.hexobject = token.object;
+    return false;
   };
-  moved.forEach(place);
-  for (const raw of state.added) {
-    const token = addedTokenSchema.safeParse(raw);
-    if (token.success) place(token.data);
-    else drop('added token: unreadable entry');
+
+  for (const [id, key] of Object.entries(state.removed)) lift(id, key);
+
+  const entries: StaticTokenEntry[] = [];
+  for (const raw of state.tokens) {
+    const entry = staticTokenEntrySchema.safeParse(raw);
+    if (entry.success) entries.push(entry.data);
+    else drop('token: unreadable entry');
   }
+  const moved = entries.filter((entry) => entry.drawn !== undefined);
+  const added = entries.filter((entry) => entry.drawn === undefined);
+
+  const place = (token: BoardDocumentToken) => {
+    const at = coordinateKey(token.at);
+    const tile = tiles.get(at);
+    const slot = token.covered ? 'hiddenObject' : 'hexobject';
+    if (!tile) return drop(`token ${token.id}: cell ${at} is not drawn`);
+    if (tile[slot]) return drop(`token ${token.id}: cell ${at} is taken`);
+    const object = objectOfDocumentToken(token);
+    if (!hydrates({ ...tile, [slot]: object })) return drop(`token ${token.id}: cannot be read`);
+    tile[slot] = object;
+  };
+  const lifted = moved.filter((entry) => lift(entry.id, entry.drawn));
+  lifted.forEach(place);
+  added.forEach(place);
 
   for (const [at, raw] of Object.entries(state.cells)) {
     const patch = cellPatchSchema.safeParse(raw);

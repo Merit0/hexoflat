@@ -22,7 +22,7 @@ import {
   deserializeWorld,
   onHeldMap,
   placeHeroIn,
-  serializeWorld,
+  serializeWorldDocument,
   standBesideObject,
 } from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
@@ -88,7 +88,7 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
         tx,
         expeditionId,
         `srv-world:${held.mapId}`,
-        JSON.stringify(serializeWorld(held)),
+        JSON.stringify(serializeWorldDocument(held)),
       ),
     );
   }
@@ -270,26 +270,13 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
     expect(idsOf(next).some((id) => idsOf(emptied).includes(id))).toBe(false);
   });
 
-  type SavedTile = {
-    coordinates: Hex;
-    hexobject?: { id: string; hexobjectKey: string } | null;
-    hiddenObject?: { id: string; hexobjectKey: string };
-  };
-  type SavedWorld = { nextTokenSerial?: number; map: { tiles: SavedTile[] } };
-
-  async function writeRaw({ expeditionId }: Player, mapId: string, raw: SavedWorld) {
-    await kit.db.transaction((tx) =>
-      writeServerDocument(tx, expeditionId, `srv-world:${mapId}`, JSON.stringify(raw)),
-    );
-  }
+  type SavedToken = { id: string; at: Hex };
+  type SavedWorld = { nextTokenSerial?: number; board: { tokens: SavedToken[] } };
 
   function idsByCell(raw: SavedWorld): Record<string, string[]> {
-    return Object.fromEntries(
-      raw.map.tiles.flatMap((tile) => {
-        const ids = [tile.hexobject?.id, tile.hiddenObject?.id].filter((id): id is string => !!id);
-        return ids.length ? [[coordinateKey(tile.coordinates), ids]] : [];
-      }),
-    );
+    const ids: Record<string, string[]> = {};
+    for (const { id, at } of raw.board.tokens) (ids[coordinateKey(at)] ??= []).push(id);
+    return ids;
   }
 
   async function stepAside(player: Player) {
@@ -298,25 +285,13 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
     expect(stepped.result).toBe('applied');
   }
 
-  it('REQ-GEN-ID-06 old ids rewritten on read are saved by the next write; a new-format level is left as it is', async () => {
+  it('REQ-GEN-ID-06 a level saved in the board-field format keeps its ids and serial', async () => {
     const player = await newHero();
     await enterSouth(player);
     const mapId = await heldMapId(player);
     const fresh = (await rawWorld(player, mapId)) as SavedWorld;
-    const legacy = structuredClone(fresh);
-    delete legacy.nextTokenSerial;
-    for (const tile of legacy.map.tiles)
-      for (const object of [tile.hexobject, tile.hiddenObject])
-        if (object) object.id = `${coordinateKey(tile.coordinates)}:${object.hexobjectKey}`;
-    expect(legacy.map.tiles.some(({ hiddenObject }) => hiddenObject)).toBe(true);
-    expect(JSON.stringify(legacy)).not.toContain(`${mapId}:`);
-    await writeRaw(player, mapId, legacy);
-
-    await stepAside(player);
-    const upcast = (await rawWorld(player, mapId)) as SavedWorld;
-    expect(upcast.nextTokenSerial).toBe(1);
-    expect(idsByCell(upcast)).toEqual(idsByCell(fresh));
-    for (const [cell, ids] of Object.entries(idsByCell(upcast)))
+    expect(fresh.nextTokenSerial).toBe(1);
+    for (const [cell, ids] of Object.entries(idsByCell(fresh)))
       for (const id of ids) expect(id).toBe(`${mapId}:${cell}`);
 
     const held = await heldWorld(player);
@@ -330,6 +305,10 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
     await saveWorld(player, held);
     const before = (await rawWorld(player, mapId)) as SavedWorld;
     expect(idsByCell(before)[coordinateKey(spot.coordinates)]).toEqual([`${mapId}:t1`]);
+    expect({ ...idsByCell(before), [coordinateKey(spot.coordinates)]: undefined }).toEqual({
+      ...idsByCell(fresh),
+      [coordinateKey(spot.coordinates)]: undefined,
+    });
 
     await stepAside(player);
     const after = (await rawWorld(player, mapId)) as SavedWorld;

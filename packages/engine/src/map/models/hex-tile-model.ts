@@ -5,6 +5,7 @@ import { IHexResourceSpawner } from '../../abstraction/hex-resource-spawner';
 import { IPendingTileAction } from '../../abstraction/hex-tile-abstraction';
 import { DEFAULT_TERRAIN, type TerrainId } from '../../boards/terrain';
 import type { ExitSide } from '../../boards/exits';
+import { BoardTokenStore } from './board-token-store';
 
 export interface SecretPathNumber {
   value: number;
@@ -29,13 +30,14 @@ export interface IHexTile {
 
 export class HexTileModel implements IHexTile {
   secretPathNumber?: SecretPathNumber;
-  hiddenObject: THexobject | null = null;
+  declare private _tokens: BoardTokenStore;
+  private _tokenId: string | null = null;
+  private _coveredTokenId: string | null = null;
   private _movementBlocked = false;
   private _tileId = '';
   private _tileKey: RouteName | null = null;
   private _isRevealed = false;
   private _hexBackgroundImagePath: string = '';
-  private _hexobject: THexobject | null = null;
   private _coordinates: IHexCoordinates = { columnIndex: 0, rowIndex: 0 };
   private _resourceSpawner: IHexResourceSpawner | null = null;
   private _pendingAction: IPendingTileAction | null = null;
@@ -43,12 +45,47 @@ export class HexTileModel implements IHexTile {
   private _exit: ExitSide | undefined = undefined;
   private _regionId: string | undefined = undefined;
 
+  constructor() {
+    Object.defineProperty(this, '_tokens', {
+      value: new BoardTokenStore(),
+      writable: true,
+      enumerable: false,
+    });
+  }
+
+  get tokenId(): string | null {
+    return this._tokenId;
+  }
+
+  get coveredTokenId(): string | null {
+    return this._coveredTokenId;
+  }
+
   get hexobject(): THexobject | null {
-    return this._hexobject;
+    return this._tokenId === null ? null : this._tokens.get(this._tokenId, 'TOP');
   }
 
   set hexobject(hexobject: THexobject | null) {
-    this._hexobject = hexobject;
+    this._tokenId = this._tokens.swap('TOP', this._tokenId, hexobject);
+  }
+
+  get hiddenObject(): THexobject | null {
+    return this._coveredTokenId === null ? null : this._tokens.get(this._coveredTokenId, 'COVERED');
+  }
+
+  set hiddenObject(hiddenObject: THexobject | null) {
+    this._coveredTokenId = this._tokens.swap('COVERED', this._coveredTokenId, hiddenObject);
+  }
+
+  joinStore(store: BoardTokenStore): void {
+    if (store === this._tokens) return;
+    const top = this.hexobject;
+    const covered = this.hiddenObject;
+    this.hexobject = null;
+    this.hiddenObject = null;
+    this._tokens = store;
+    this.hexobject = top;
+    this.hiddenObject = covered;
   }
 
   get movementBlocked(): boolean {

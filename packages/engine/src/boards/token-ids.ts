@@ -15,7 +15,10 @@ export function playTokenId(boardId: string, serial: number): string {
 export function stampDrawnTokenIds(map: HexMapModel, boardId: string): void {
   for (const tile of map.tiles) {
     if (tile.hiddenObject) throw new Error(`static board "${boardId}" draws a covered token`);
-    if (tile.hexobject) tile.hexobject.id = drawnTokenId(boardId, tile.coordinates);
+    const object = tile.hexobject;
+    if (!object) continue;
+    object.id = drawnTokenId(boardId, tile.coordinates);
+    tile.hexobject = object;
   }
 }
 
@@ -26,11 +29,15 @@ export function stampPlacedTokenIds(
   const renamed = new Map<string, string>();
   for (const tile of map.tiles) {
     const id = drawnTokenId(boardId, tile.coordinates);
-    for (const object of [tile.hexobject, tile.hiddenObject]) {
+    const top = tile.hexobject;
+    const covered = tile.hiddenObject;
+    for (const object of [top, covered]) {
       if (!object) continue;
       renamed.set(object.id, id);
       object.id = id;
     }
+    tile.hexobject = top;
+    tile.hiddenObject = covered;
   }
   return renamed;
 }

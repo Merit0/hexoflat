@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T4c-2: one `BoardTokenStore` per board (layers TOP/COVERED), a cell holds only token ids (`tile.hexobject` is a facade until T4c-4); saved boards are `board-field` / `static-board-field` in `BoardField` shape, any other format is `SAVE_FORMAT_UNSUPPORTED`; `toJSON` returns copies (REQ-TS-01..03)
 - T4c-1: tokens and actors measured (a)–(f), split T4c-2..11 proposed in §2, characterization REQ-ACT-01..04 in `world/actor-tokens.characterization.test.ts` (hero step, squad → battle → settle, reload mid-battle, tokens after save/load)
 - T4b-2 (GG7 done): the battlefield is a `BoardField` (cells + token placements) opened by `openBoard({ kind: 'BATTLE' })`, owner BATTLE, recipe on the 18x17 frame; walls, boulders and saws are tokens read by content capabilities `battle: { blocks, pushable, hazard }`; old `board`/`boulders` read once by `readLegacyBattle` (REQ-BT-09..12); visible area is recipe `visibleArea`, push weight is content `pushable: { weight }` (REQ-BT-13/14)
 - T4b-1 (GG7, part 1): battle on board frame coordinates `{ columnIndex, rowIndex }` of the 18x17 frame (`BATTLE_CENTRE` 9:8, keys `c:r`); old `{ q, r }` battles read once in `battleStateSchema`; ties, AI hash and grave ids keep `battleStableKey` (REQ-BT-05..08)

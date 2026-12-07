@@ -5,7 +5,6 @@ import { CONTENT_VERSION, isReadableContentVersion } from '../content/content-ve
 import { initFog, revealEntryTile } from '../map/fog-service';
 import { revealHeroSight, type HeroSight } from '../map/hero-fog';
 import { createChestContainers } from '../chests/create-chest-containers';
-import { STATIC_WORLD_FORMAT } from '../boards/static-board-state';
 import { nextPlaySerial } from '../boards/token-ids';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
@@ -35,6 +34,7 @@ import { findEntryHex } from './hero-placement';
 import { adoptDelveTokenIds } from './delve-token-ids';
 import { boardOwnerOf, boardOwnerSchema, type BoardOwner } from './board-owner';
 import { requireArrival } from './board-arrival';
+import { BOARD_WORLD_FORMAT, documentFormatOf } from './world-document-format';
 
 export interface ServerWorld {
   locationKey: LocationKey;
@@ -116,7 +116,8 @@ const staleWorldHeaderSchema = z.object({
 });
 
 export function staleWorldOf(raw: unknown): StaleWorldError | null {
-  if ((raw as { format?: unknown } | null)?.format === STATIC_WORLD_FORMAT) return null;
+  const format = documentFormatOf(raw);
+  if (format !== undefined && format !== BOARD_WORLD_FORMAT) return null;
   const header = staleWorldHeaderSchema.safeParse(raw);
   if (!header.success || isReadableContentVersion(header.data.contentVersion)) return null;
   return new StaleWorldError(

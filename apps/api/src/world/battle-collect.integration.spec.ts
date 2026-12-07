@@ -5,7 +5,7 @@ import {
   deserializeWorld,
   onHeldMap,
   placeHeroIn,
-  serializeWorld,
+  serializeWorldDocument,
 } from './world-test-support';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
@@ -89,7 +89,7 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
     tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.SKELETON_PACK, spot);
     tile.isRevealed = true;
     await kit.db.transaction((tx) =>
-      writeServerDocument(tx, expeditionId, docKey, JSON.stringify(serializeWorld(loaded))),
+      writeServerDocument(tx, expeditionId, docKey, JSON.stringify(serializeWorldDocument(loaded))),
     );
     const attack = await send(userId, heroId, 'WORLD_ACTION', {
       coordinates: spot,
@@ -174,7 +174,7 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
       const hero = held.battle!.creatures.find((c) => c.side === 'heroes')!;
       hero.pos = hexNeighbours(grave).find((hex) => isFreeHex(held.battle!, hex, hero.id))!;
       await kit.db.transaction((tx) =>
-        writeServerDocument(tx, expeditionId, docKey, JSON.stringify(serializeWorld(held))),
+        writeServerDocument(tx, expeditionId, docKey, JSON.stringify(serializeWorldDocument(held))),
       );
       return { userId, heroId, expeditionId, docKey, grave };
     }
@@ -306,7 +306,12 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
       const hero = battle.creatures.find((cr) => cr.side === 'heroes')!;
       hero.pos = hexNeighbours(item.hex).find((hex) => isFreeHex(battle, hex, hero.id))!;
       await kit.db.transaction((tx) =>
-        writeServerDocument(tx, c.expeditionId, c.docKey, JSON.stringify(serializeWorld(held))),
+        writeServerDocument(
+          tx,
+          c.expeditionId,
+          c.docKey,
+          JSON.stringify(serializeWorldDocument(held)),
+        ),
       );
       const revision = (await kit.service.snapshot(c.userId, c.heroId)).aggregates.progress!
         .revision;

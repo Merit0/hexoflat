@@ -197,6 +197,7 @@ describe('usePortal', () => {
     )!;
     spotTile.hexobject = {
       ...camp.tiles.find((t) => t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.FIREPLACE)!.hexobject!,
+      id: 'camping:blocker',
     };
     hero.heroCoordinates = { ...startHex };
 
