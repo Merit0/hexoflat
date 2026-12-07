@@ -21,3 +21,7 @@ Run `E2E_BOARD_DIAGNOSTICS=1 HEXOFLAT_DEV_BOARD_DIAGNOSTICS=1 sh scripts/pre-pus
 ## Effort step spec (D2c-2, 2026-11-25)
 
 `EffortStepFeature` / `e2e/board/effort-step.spec.ts`; locators in `EffortStepComponent` (`effort-step` with `data-challenge`, `effort-step-question|answer|submit|cancel`). The test solves the example it reads from the panel, as a player does; no hook tells the answer. The hex comes from the hook `findWorldStep`. A step at 0 Will outside the camp now opens the panel, so a Feature that walks must have Will.
+
+## Flee spec (T3d, 2026-12-07)
+
+`e2e/slow/board/delve-flee.spec.ts` (REQ-JR-11): north entrance, `skipSecretPath`, then `DelveFeature.takeTheGuardedKeyOnLevelTwo` pins seed `delve-guarded-key-8` (level 2 is a cave with a locked descent and one guarded chest, the same for every hero) and opens the chest through `openGuardedChest` (also used by `reachBossLevel`), so the hero holds a real level key. `fleeABattleWithTheScroll` grants `a_teleport`, puts a scroll in the hand, starts a battle next to the hero and presses USE through `UseEquippedToolFeature.useAcceptingTheQuestion`: `HeroInventoryComponent.useEquippedItemAcceptingTheQuestion` accepts the `window.confirm` and returns its text, which carries the cooldown day. `verifyTheFleeClosedTheDelve` checks the FLEE banner with that day, the camp, the CLOSED entrance with the same `closedUntilDay`, no delve key and one scroll less. Grant skills and Will before the battle: the server refuses inventory and Will fixtures while a battle is open.
