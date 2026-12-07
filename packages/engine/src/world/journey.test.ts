@@ -60,9 +60,8 @@ describe('REQ-JR-08 journeyOf is the hero journey on every matrix row', () => {
   for (const { name, trail } of played)
     it(`REQ-JR-08 ${name}`, () => {
       for (const step of trail) {
-        const top = journeyTop(step.after);
-        expect(top.board, step.path).toBe(step.landed.board);
-        expect([null, step.landed.mapId], step.path).toContain(top.mapId);
+        const { board, mapId, cell } = journeyTop(step.after);
+        expect({ board, mapId, cell }, step.path).toEqual(step.landed);
         expect(homeOf(step.after).board, step.path).toBe('camping');
         if (step.via === 'RELOAD') expect(step.after, step.path).toEqual(step.before);
         const target = returnTarget(step);

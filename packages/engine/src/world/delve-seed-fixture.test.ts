@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { openDelveAt } from '../delves/delve-record';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { inside, through } from './delve-world-test-setup';
-import { coordinateKey, hexDistance } from '../utils/hex-utils';
+import { game, inside, through, travel } from './delve-world-test-setup';
+import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
+import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { applyWorldFixture, delveSeedFixtureSchema, pinDelveSeed } from './world-fixtures';
 
 const { BONE_COURT, DELVE_DESCENT } = HEXOBJECT_KEYS;
@@ -62,5 +63,52 @@ describe('the e2e solve-entry-puzzle fixture walks the secret path on the server
     expect(descent.isRevealed).toBe(true);
     expect(hexDistance(descent.coordinates, world.heroCoordinates!)).toBe(1);
     expect(applyWorldFixture(world, { kind: 'solve-entry-puzzle' })).toBeNull();
+  });
+});
+
+describe('the seed of the e2e flee spec', () => {
+  const GUARDED_KEY_SEED = 'delve-guarded-key-8';
+  const SPEC = 'apps/playwright/e2e/slow/board/delve-flee.spec.ts';
+  const NORTH_ENTRANCE = { columnIndex: 10, rowIndex: 3 };
+  const CHEST = { columnIndex: 4, rowIndex: 13 };
+
+  it(`REQ-JR-11 seed ${GUARDED_KEY_SEED} gives level 2 a locked descent and one chest at (4,13)`, () => {
+    const table = game();
+    const surface = table.run.world;
+    surface.heroCoordinates = getHexNeighbors(NORTH_ENTRANCE).find((hex) => {
+      const tile = surface.map.tiles.find(
+        (t) => coordinateKey(t.coordinates) === coordinateKey(hex),
+      );
+      return tile?.terrain === 'ground' && !tile.hexobject;
+    })!;
+    surface.map.tiles.find(
+      ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(NORTH_ENTRANCE),
+    )!.isRevealed = true;
+    const out = travel(table.run, NORTH_ENTRANCE);
+    table.save(out.destination);
+    const pinned = pinDelveSeed(out.progress, GUARDED_KEY_SEED)!;
+    applyWorldFixture(out.destination, { kind: 'solve-entry-puzzle' });
+    const { run } = through(
+      table,
+      { ...table.run, world: out.destination, progress: pinned, inventory: out.inventory },
+      DELVE_DESCENT,
+    );
+    const placed = (key: string) =>
+      run.world.map.tiles.filter(
+        (tile) => (tile.hiddenObject ?? tile.hexobject)?.hexobjectKey === key,
+      );
+    const descent = placed(DELVE_DESCENT).map((tile) => tile.hiddenObject ?? tile.hexobject);
+    const why = `seed ${GUARDED_KEY_SEED} no longer builds the level 2 that ${SPEC} needs: pick a new seed for DelveFeature.takeTheGuardedKeyOnLevelTwo`;
+    expect(openDelveAt(run.progress.delves, run.world.mapId)?.currentLevel, why).toBe(1);
+    expect(
+      descent.map((object) =>
+        object?.groupType === EHexobjectGroup.CONSTRUCTION ? object.construction.isLocked : null,
+      ),
+      why,
+    ).toEqual([true]);
+    expect(
+      placed('chest').map(({ coordinates }) => coordinates),
+      why,
+    ).toEqual([CHEST]);
   });
 });

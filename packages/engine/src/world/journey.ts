@@ -79,9 +79,11 @@ export function journeyOf(state: JourneyState): Journey {
     mapId: presence.mapId,
     cell: presence.coordinates,
   };
-  if (!isCampLocation(here.locationKey)) return [home, ...framesTo(state, here)];
+  const { locationKey } = here;
+  if (!isCampLocation(locationKey)) return [home, ...framesTo(state, here)];
   const origin = portalOrigin(state);
-  if (!origin || isCampLocation(origin.locationKey)) return [home];
+  if (!origin || isCampLocation(origin.locationKey))
+    return [{ ...frameOf(locationKey, here.mapId, here.cell), board: locationKey }];
   return [home, ...framesTo(state, origin), frameOf(here.locationKey, here.mapId, here.cell)];
 }
 

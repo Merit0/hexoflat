@@ -19,7 +19,6 @@ import {
 } from '@hexoflat/engine/delves/delve-record';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
-import type { SurfaceLocationKey } from '@hexoflat/engine/registry/location-key';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { journeyOf, journeyTop, type Journey } from '@hexoflat/engine/world/journey';
 import { createServerWorld } from '@hexoflat/engine/world/open-board';
@@ -205,12 +204,12 @@ describe.skipIf(!dbAvailable)('the journey on the server (real Postgres)', () =>
     const top = journeyTop(journey);
     const { locationKey, mapId, coordinates } = progress.presence!;
     const index = await readWorldIndex(kit.db, player.expeditionId);
-    expect({
+    expect({ path, board: top.board, mapId: top.mapId, cell: top.cell }).toEqual({
       path,
-      board: top.board,
-      mapId: top.mapId ?? index.surface[top.board as SurfaceLocationKey],
-      cell: top.mapId ? top.cell : coordinates,
-    }).toEqual({ path, board: locationKey, mapId, cell: coordinates });
+      board: locationKey,
+      mapId,
+      cell: coordinates,
+    });
     expect({ path, ...(await served(player)) }).toEqual({
       path,
       locationKey,
