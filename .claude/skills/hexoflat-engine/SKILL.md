@@ -48,12 +48,14 @@ Content (heroes, cards, enemies, items, statuses, maps, scenarios) is data, vali
 
 `CONTENT_VERSION` (`src/content/content-version.ts`, currently `3` since DA5a-2) gates save compatibility. `isReadableContentVersion` accepts 2 and 3; any other version is stale (`StaleSnapshotError`, `StaleWorldError`) and its map is replaced — meaning **a bump without a reader for the old version wipes every player's save**.
 
+**No old save formats (Oleh 2026-12-07).** Saves are reset. Never add a legacy reader, upcaster, schema preprocess or conversion for an old shape; an unknown or old format fails with a clear error. The readers that exist today are removed in L0 (`docs/architecture/TRANSITIONS-PLAN.md` §2); do not extend them.
+
 Rule of thumb:
 
-- **Additive change** (new optional field, new content category, new command) → do **not** bump. Old payloads must load with a sensible default.
-- **Breaking change** (field removed, meaning changed, incompatible shape) → stop and ask Oleh for the bump, and say so explicitly in the summary so the save wipe is a decision and not a surprise.
+- **Shape change** (new or removed field, new meaning) → change the schema and its writer; tests cover only the new shape.
+- **`CONTENT_VERSION` bump** → only with Oleh; say so explicitly in the summary.
 
-`serializeState` also writes a SHA-256 checksum over `{version, map, heroes}`; changing what goes into that object changes the checksum shape. Cover both the old-payload and new-payload path with tests.
+`serializeState` also writes a SHA-256 checksum over `{version, map, heroes}`; changing what goes into that object changes the checksum shape. Test the new payload only.
 
 ## Where things live (`packages/engine/src/`)
 

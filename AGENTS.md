@@ -15,6 +15,7 @@ Owner: Oleh. Reply in Ukrainian. References to Claude in project docs mean any c
 - State changes only through Zod-validated commands that emit domain events. Randomness only through the seeded RNG.
 - Hidden server data (seed, secret, answers) never reaches the client.
 - No `CONTENT_VERSION` bump without Oleh. Content is data, validated, apart from runtime state.
+- No old save formats: saves are reset; never add legacy readers, upcasters or conversions; an unknown format is a clear error (Oleh 2026-12-07; existing ones go in L0).
 - UI text only through i18n (`uk`, `en`). Selectors only in Components (`src/components/*.component.ts`); specs call Features only, no `page`, locators or `waitForTimeout`.
 - Every mechanic has a `tableRule`: one sentence for the physical table.
 - Changing behaviour starts with characterization tests. Never raise lint or coverage thresholds.
@@ -147,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T4c-1: tokens and actors measured (a)–(f), split T4c-2..11 proposed in §2, characterization REQ-ACT-01..04 in `world/actor-tokens.characterization.test.ts` (hero step, squad → battle → settle, reload mid-battle, tokens after save/load)
 - T4b-2 (GG7 done): the battlefield is a `BoardField` (cells + token placements) opened by `openBoard({ kind: 'BATTLE' })`, owner BATTLE, recipe on the 18x17 frame; walls, boulders and saws are tokens read by content capabilities `battle: { blocks, pushable, hazard }`; old `board`/`boulders` read once by `readLegacyBattle` (REQ-BT-09..12); visible area is recipe `visibleArea`, push weight is content `pushable: { weight }` (REQ-BT-13/14)
 - T4b-1 (GG7, part 1): battle on board frame coordinates `{ columnIndex, rowIndex }` of the 18x17 frame (`BATTLE_CENTRE` 9:8, keys `c:r`); old `{ q, r }` battles read once in `battleStateSchema`; ties, AI hash and grave ids keep `battleStableKey` (REQ-BT-05..08)
 - T4a (GG11): the server stores the battle placement (`BattleState.placement`: biome, direction, ambush) at start and sends only its biome in the battle view; the web computes no placement and the engagement carries no squads (REQ-BT-01..04)
