@@ -3,6 +3,8 @@ import { applyBattleCommand } from './apply-battle';
 import { battleStateSchema, type BattleState } from './battle-state';
 import {
   battleWith,
+  fieldBoulders,
+  fieldLooks,
   giveTurn,
   hero,
   heroDoes,
@@ -11,7 +13,7 @@ import {
   TEST_TOKEN_SECRET,
 } from './battle-test-setup';
 import { king, lootAt, play, TARGET, won } from './collect-test-setup';
-import { savedBeforeFrameCoordinates } from './legacy-battle-test-setup';
+import { savedBeforeBoardField, savedBeforeFrameCoordinates } from './legacy-battle-test-setup';
 import { BATTLE_CENTRE } from './hex-battle-geom';
 
 const EAST = { columnIndex: 10, rowIndex: 8 };
@@ -38,7 +40,8 @@ describe('REQ-BT-07 an open battle saved before the frame coordinates', () => {
     const saved = savedBeforeFrameCoordinates(current);
     const text = JSON.stringify(saved);
     expect(text).not.toContain('columnIndex');
-    expect(Object.keys((saved as BattleState).board).every((key) => key.includes(','))).toBe(true);
+    const { board } = saved as { board: Record<string, string> };
+    expect(Object.keys(board).every((key) => key.includes(','))).toBe(true);
     expect(battleStateSchema.parse(saved)).toEqual(battleStateSchema.parse(current));
   });
 
@@ -65,7 +68,7 @@ describe('REQ-BT-07 an open battle saved before the frame coordinates', () => {
   it('REQ-BT-07 reads a hand-written old battle with axial hexes and comma keys', () => {
     const old = battleWith([hero(BATTLE_CENTRE), skeleton('enemy', EAST)]);
     const written = {
-      ...(JSON.parse(JSON.stringify(old)) as BattleState),
+      ...(savedBeforeBoardField(old) as BattleState),
       board: { '0,0': 'floor', '1,0': 'floor', '-1,1': 'saw' },
       creatures: old.creatures.map((creature, index) => ({
         ...creature,
@@ -74,8 +77,10 @@ describe('REQ-BT-07 an open battle saved before the frame coordinates', () => {
       boulders: [{ id: 'boulder-1', pos: { q: -1, r: 1 } }],
     };
     const read = battleStateSchema.parse(written);
-    expect(read.board).toEqual({ '9:8': 'floor', '10:8': 'floor', '8:9': 'saw' });
+    expect(fieldLooks(read.field)).toEqual({ '9:8': 'floor', '10:8': 'floor', '8:9': 'saw' });
     expect(read.creatures.map((creature) => creature.pos)).toEqual([BATTLE_CENTRE, EAST]);
-    expect(read.boulders).toEqual([{ id: 'boulder-1', pos: { columnIndex: 8, rowIndex: 9 } }]);
+    expect(fieldBoulders(read.field)).toEqual([
+      { id: 'boulder-1', pos: { columnIndex: 8, rowIndex: 9 } },
+    ]);
   });
 });

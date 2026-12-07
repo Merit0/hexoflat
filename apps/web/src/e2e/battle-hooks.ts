@@ -3,6 +3,11 @@ import { aimOptions } from '@hexoflat/engine/battle/reaction';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
 import { battleDistance, hexNeighbours } from '@hexoflat/engine/battle/hex-battle-geom';
 import { isFreeHex } from '@hexoflat/engine/battle/battle-board';
+import {
+  battleFieldLooks,
+  battleHexLook,
+  capableTokens,
+} from '@hexoflat/engine/battle/battle-field';
 import { controlledHero } from '@/composables/battle-board-tap';
 import type { BattleState } from '@hexoflat/engine/battle/battle-state';
 import type { BattleProjection } from '@hexoflat/engine/battle/projection';
@@ -12,7 +17,6 @@ import { observeServerClock } from '@/services/battle/battle-clock';
 import { useBattleStore } from '@/stores/battle-store';
 import { itemLook } from '@/render/token-look';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
-import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { parseCoordinateKey } from '@hexoflat/engine/boards/board-cell-map';
 
@@ -111,11 +115,11 @@ function heroDistanceTo(
 function freeBesideHero(battle: BattleState): IHexCoordinates[] {
   const hero = battle.creatures.find((c) => c.side === 'heroes');
   if (!hero) return [];
-  return Object.keys(battle.board)
+  return Object.keys(battle.field.cells)
     .map(parseCoordinateKey)
     .filter(
       (hex) =>
-        battle.board[coordinateKey(hex)] === 'floor' &&
+        battleHexLook(battle.field, hex) === 'floor' &&
         battleDistance(hex, hero.pos) === 1 &&
         isFreeHex(battle, hex),
     );
@@ -123,8 +127,9 @@ function freeBesideHero(battle: BattleState): IHexCoordinates[] {
 
 function terrainCounts(battle: BattleState): Record<string, number> {
   const counts: Record<string, number> = {};
-  for (const terrain of Object.values(battle.board)) counts[terrain] = (counts[terrain] ?? 0) + 1;
-  counts.boulder = battle.boulders.length;
+  for (const look of Object.values(battleFieldLooks(battle.field)))
+    counts[look] = (counts[look] ?? 0) + 1;
+  counts.boulder = capableTokens(battle.field, 'pushable').length;
   return counts;
 }
 
@@ -171,7 +176,7 @@ export function readBattleSnapshot(): BattleSnapshot | null {
     revealedShields: store.revealedShields.length,
     heroFreeNeighbours: freeBesideHero(battle),
     terrain: terrainCounts(battle),
-    terrainByHex: { ...battle.board },
+    terrainByHex: battleFieldLooks(battle.field),
     aimOptions: options.map((h) => ({ columnIndex: h.columnIndex, rowIndex: h.rowIndex })),
   };
 }

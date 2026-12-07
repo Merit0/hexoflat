@@ -10,6 +10,7 @@ import type { PortalLocation } from '../portal/portal-rules';
 import { approachDirection } from '../battle/battlefield-setup';
 import type { Engagement, SquadRejection } from './engagement';
 import { compositionKnown, findSquad, isAdjacent, type PlacedSquad } from './squad-state';
+import type { BattlefieldOpener } from '../battle/battlefield';
 
 export interface SquadWorld {
   map: HexMapModel;
@@ -20,6 +21,7 @@ export interface SquadWorld {
   engagement?: Engagement;
   inventory?: InventoryState;
   loot?: ChestLootContext;
+  openBattlefield?: BattlefieldOpener;
 }
 
 export interface SquadInput {

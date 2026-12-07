@@ -10,9 +10,12 @@ import {
   battleCentreOffset,
   battleDistance,
   compareBattleHexes,
-  sameHex,
 } from './hex-battle-geom';
 import { parseCoordinateKey } from '../boards/board-cell-map';
+import { isTerrainPassable } from '../boards/terrain';
+import { capableTokenAt, type BattleCapability } from './battle-field';
+
+const BLOCKING_DEPLOYMENT: readonly BattleCapability[] = ['blocks', 'hazard', 'pushable'];
 
 export const deploymentRulesSchema = z.object({
   heroZoneMinRing: z.number().int().min(0),
@@ -60,10 +63,10 @@ export interface DeploymentZones {
   enemies: IHexCoordinates[];
 }
 
-function placeable(field: Battlefield, hex: IHexCoordinates): boolean {
-  const terrain = field.board[coordinateKey(hex)];
-  if (!terrain || terrain === 'wall' || terrain === 'saw') return false;
-  return !field.boulders.some((b) => sameHex(b.pos, hex));
+function placeable({ field }: Battlefield, hex: IHexCoordinates): boolean {
+  const terrain = field.cells[coordinateKey(hex)];
+  if (!terrain || !isTerrainPassable(terrain)) return false;
+  return BLOCKING_DEPLOYMENT.every((capability) => !capableTokenAt(field, hex, capability));
 }
 
 export function deploymentZones(
@@ -72,7 +75,7 @@ export function deploymentZones(
   ambush: boolean,
   rules: DeploymentRules = DEPLOYMENT_RULES,
 ): DeploymentZones {
-  const hexes = Object.keys(field.board)
+  const hexes = Object.keys(field.field.cells)
     .map(parseCoordinateKey)
     .filter((hex) => placeable(field, hex));
   const ring = (hex: IHexCoordinates) => battleDistance(hex, BATTLE_CENTRE);
@@ -151,8 +154,7 @@ export function deployBattle(input: DeploymentInput): Deployment {
     setup: {
       id: input.battleId,
       seed: field.seed,
-      board: field.board,
-      boulders: field.boulders,
+      field: field.field,
       creatures: [...heroes, ...enemies],
       advantage,
     },

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { battleHexLook, capableTokenAt } from './battle-field';
+import { boardFieldSchema } from '../boards/board-field';
 import { generateBattlefield, battlefieldSeed } from './battlefield';
 import { drawWithAdvantage } from './initiative';
 import { startBattle } from './start-battle';
 import { hero, TEST_TOKEN_SECRET } from './battle-test-setup';
-import { battleDistance, sameHex } from './hex-battle-geom';
+import { battleDistance } from './hex-battle-geom';
 import { createSeededRandom } from '../utils/random-seeded';
 import {
   DEPLOYMENT_RULES,
@@ -58,8 +60,9 @@ describe('hero landing hex', () => {
             ambush,
           });
           const spot = setup.creatures.find((creature) => creature.id === 'h1')!.pos;
-          expect(setup.board[coordinateKey(spot)]).toBe('floor');
-          expect((setup.boulders ?? []).some((b) => sameHex(b.pos, spot))).toBe(false);
+          const deployed = boardFieldSchema.parse(setup.field);
+          expect(battleHexLook(deployed, spot)).toBe('floor');
+          expect(capableTokenAt(deployed, spot, 'pushable')).toBeNull();
         }
       }
     }

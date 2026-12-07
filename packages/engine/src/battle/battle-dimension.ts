@@ -15,11 +15,8 @@ export function assertBattleDimensions(field: Battlefield, members: readonly str
       assertDimensionRelation(`creature:${key}`, 'equip', item, definition, creature.dimension);
     }
   }
-  for (const key of new Set([
-    ...Object.values(field.board),
-    ...(field.boulders.length ? ['boulder'] : []),
-  ])) {
-    if (key === 'floor') continue;
+  for (const key of new Set(Object.values(field.field.cells))) {
+    if (key === 'ground') continue;
     assertDimensionRelation(
       `battlefield:${recipe.id}`,
       'terrain',

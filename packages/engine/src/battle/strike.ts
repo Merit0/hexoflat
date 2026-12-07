@@ -7,6 +7,7 @@ import {
   strikeSideHexes,
   heightAt,
   isAlive,
+  isHazardHex,
   terrainAt,
   type BattleBoardView,
 } from './battle-board';
@@ -32,8 +33,7 @@ export function strikeRing(
 ): IHexCoordinates[] {
   if (!ranged) return strikeSideHexes(state, target.pos, attacker.id);
   return archerArc(target.pos, attacker.pos).filter((hex) => {
-    const terrain = terrainAt(state, hex);
-    return terrain !== null && terrain !== 'saw';
+    return terrainAt(state, hex) !== null && !isHazardHex(state, hex);
   });
 }
 
@@ -64,7 +64,7 @@ export function reachableRing(
 }
 
 export function isCornered(state: BattleBoardView, creature: BattleCreature): boolean {
-  return freeNeighbours(state, creature.pos).every((hex) => terrainAt(state, hex) === 'saw');
+  return freeNeighbours(state, creature.pos).every((hex) => isHazardHex(state, hex));
 }
 
 export function reachRefusal(

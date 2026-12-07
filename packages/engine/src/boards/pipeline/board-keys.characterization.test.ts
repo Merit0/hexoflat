@@ -63,6 +63,7 @@ const COVERED_BATTLEFIELD = {
         cover: [2, 4],
         minCombos: 0,
         blocking: ['stone-wall', 'rock'],
+        hazard: 'saw',
       },
     ],
   },
@@ -103,8 +104,8 @@ describe('REQ-GEN-KEY-02: boards keep their output after token keys moved into b
       seeker: digest(TREASURE_SEEKER_MAP_MODEL, {}),
     }).toMatchInlineSnapshot(`
       {
-        "battlefield": "b93d00de797cce5786ede8269b6cebbdf969be12315151e1b2498b79d178d0ca",
-        "covered": "876b17579f87b1706c355cb562e704ba3fe12f67905d526f5ba6fe4d58e544f0",
+        "battlefield": "1555422405fdee74b6ddd5c6103d5fe4863e922efbab556d989aab0ce77e8c7e",
+        "covered": "a190f20c6538583b8af612c997400ff642cf0883b08618a3d00d0780b9455ac4",
         "seeker": "4d2808733230904a1197cc425ff150b568b8a5f255750fdaf74c1002d591060f",
       }
     `);

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { battleFieldLooks } from '@hexoflat/engine/battle/battle-field';
+import { battleFieldFromLooks } from '@hexoflat/engine/battle/legacy-battle-field';
 import { battleItem, enemyCreature } from '@hexoflat/engine/battle/battle-catalogue';
 import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import { buildBattleHexInfo, type BattleHexInfoScene } from './build-battle-hex-info';
@@ -27,8 +29,10 @@ const warrior = enemyCreature('skeleton-warrior', 'skeleton-warrior-1', {
 const king = enemyCreature('skeleton-king', 'skeleton-king-1', { columnIndex: 11, rowIndex: 8 });
 
 const scene: BattleHexInfoScene = {
-  board: { '9:8': 'floor', '10:8': 'floor', '11:8': 'floor', '12:8': 'wall', '13:8': 'saw' },
-  boulders: [{ id: 'b1', pos: { columnIndex: 14, rowIndex: 8 } }],
+  field: battleFieldFromLooks(
+    { '9:8': 'floor', '10:8': 'floor', '11:8': 'floor', '12:8': 'wall', '13:8': 'saw' },
+    [{ id: 'b1', pos: { columnIndex: 14, rowIndex: 8 } }],
+  ),
   creatures: [hero, warrior, king],
 };
 
@@ -46,7 +50,9 @@ describe('buildBattleHexInfo', () => {
   it('shows the terrain again once the creature on it has fallen', () => {
     const fallen = {
       ...scene,
-      board: { ...scene.board, '9:8': 'saw' as const },
+      field: battleFieldFromLooks({ ...battleFieldLooks(scene.field), '9:8': 'saw' }, [
+        { id: 'b1', pos: { columnIndex: 14, rowIndex: 8 } },
+      ]),
       creatures: [{ ...hero, hp: 0 }],
     };
     expect(infoAt(0, 0, fallen)?.title).toBe('content.battle.saw.title');

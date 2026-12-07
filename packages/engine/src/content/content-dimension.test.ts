@@ -48,6 +48,7 @@ const OWNERS = {
     'delve-key',
     'delve-exit-portal',
     'grave',
+    'saw',
   ],
   heaven: ['return-scroll', 'return-portal'],
   nowhere: [],

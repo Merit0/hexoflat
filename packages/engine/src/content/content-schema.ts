@@ -64,6 +64,13 @@ export const OBJECT_TAGS = [
 export const objectTagSchema = z.enum(OBJECT_TAGS);
 export type ObjectTag = z.infer<typeof objectTagSchema>;
 
+export const battleCapabilitiesSchema = z.strictObject({
+  blocks: z.boolean().optional(),
+  pushable: z.boolean().optional(),
+  hazard: z.boolean().optional(),
+});
+export type BattleCapabilities = z.infer<typeof battleCapabilitiesSchema>;
+
 const baseContentFields = {
   hexobjectKey: hexobjectKeySchema,
   dimension: dimensionSchema,
@@ -83,6 +90,7 @@ const baseContentFields = {
   enter: enterSchema.optional(),
   heal: healSchema.optional(),
   coinPrice: z.number().int().positive().optional(),
+  battle: battleCapabilitiesSchema.optional(),
 };
 
 const resourceSchema = z.object({

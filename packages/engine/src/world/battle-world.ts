@@ -32,6 +32,7 @@ import { syncEquipmentWill } from '../knowledge/equipment-will';
 import { grantEquipmentTaskWill } from '../knowledge/equipment-task-will';
 import { resolveHeroStats } from '../tokens/equipment/hero-stats';
 import { worldDropContext, type ServerWorld } from './server-world';
+import { openBattlefieldBoard } from './open-board';
 import { diffTiles, snapshotTiles, type TileDiff } from './tile-diff';
 import { revealBossExit, wonDelveBoss } from './delve-boss';
 
@@ -199,6 +200,7 @@ function squadWorldOf(session: Session): SquadWorld | null {
       sourceId: session.world.mapId,
       dropContext: worldDropContext(session.world),
     },
+    openBattlefield: (source) => openBattlefieldBoard(session.world.locationKey, source),
   };
 }
 

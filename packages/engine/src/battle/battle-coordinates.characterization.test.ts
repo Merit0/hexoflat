@@ -15,7 +15,7 @@ import {
   battleDistance,
   hexNeighbours,
 } from './hex-battle-geom';
-import { hero, TEST_TOKEN_SECRET } from './battle-test-setup';
+import { fieldBoulders, fieldLooks, hero, TEST_TOKEN_SECRET } from './battle-test-setup';
 import { projectBattleForViewer } from './projection';
 import { startBattle } from './start-battle';
 
@@ -66,7 +66,7 @@ type Rng = () => number;
 const pick = <T>(items: T[], rng: Rng): T => items[Math.floor(rng() * items.length)];
 
 function reachable(battle: BattleState, from: IHexCoordinates): IHexCoordinates[] {
-  return Object.keys(battle.board)
+  return Object.keys(battle.field.cells)
     .map(parseCoordinateKey)
     .filter((hex) => {
       const distance = battleDistance(from, hex);
@@ -144,22 +144,22 @@ function playScripted(seed: string, index: number) {
       command,
       events: result.events.map((e) => ({ type: e.type, payload: e.payload })),
       positions: battle.creatures.map((c) => [c.id, c.hp, c.pos]),
-      boulders: battle.boulders,
+      boulders: fieldBoulders(battle.field),
     });
   }
   return coordinateFree({
     layout: {
-      board: Object.entries(field.board)
+      board: Object.entries(fieldLooks(field.field))
         .map(([key, terrain]) => `${relativeKey(key)}=${terrain}`)
         .sort(),
-      boulders: field.boulders,
+      boulders: fieldBoulders(field.field),
     },
     zones,
     deploy: setup.creatures.map((c) => [c.id, c.pos]),
     opening,
     steps,
     outcome: battle.outcome ?? 'unfinished',
-    final: { board: Object.keys(battle.board).length, placed: battle.placedShields },
+    final: { board: Object.keys(battle.field.cells).length, placed: battle.placedShields },
   });
 }
 

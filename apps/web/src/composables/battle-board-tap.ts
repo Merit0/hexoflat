@@ -1,7 +1,7 @@
 import type { BattleRules } from '@hexoflat/engine/battle/battle-content';
 import type { BattleAction } from '@hexoflat/engine/battle/battle-commands';
 import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
-import { creatureById, livingCreatureAt, terrainAt } from '@hexoflat/engine/battle/battle-board';
+import { creatureById, isHazardHex, livingCreatureAt } from '@hexoflat/engine/battle/battle-board';
 import { hexNeighbours, sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
 import { cheapestPaths, pathTo, stepCost } from '@hexoflat/engine/battle/movement';
 import type { BattleProjection } from '@hexoflat/engine/battle/projection';
@@ -60,7 +60,7 @@ function cheapestRoute(
   const nodes = cheapestPaths(view, self, rules);
   const direct = nodes.get(coordinateKey(hex));
   if (direct) return { path: pathTo(nodes, hex), cost: direct.cost };
-  if (terrainAt(view, hex) !== 'saw' || livingCreatureAt(view, hex)) return null;
+  if (!isHazardHex(view, hex) || livingCreatureAt(view, hex)) return null;
   let best: BattleMoveRoute | null = null;
   for (const from of hexNeighbours(hex)) {
     const node = nodes.get(coordinateKey(from));

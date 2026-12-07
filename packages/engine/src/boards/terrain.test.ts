@@ -13,8 +13,8 @@ describe('TERRAIN registry', () => {
     expect(new Set(symbols).size).toBe(symbols.length);
   });
 
-  it('TERRAIN:rubble, TERRAIN:ledge, TERRAIN:oil and TERRAIN:saw cannot be drawn and stay passable', () => {
-    for (const id of ['rubble', 'ledge', 'oil', 'saw'] as const) {
+  it('TERRAIN:rubble, TERRAIN:ledge and TERRAIN:oil cannot be drawn and stay passable', () => {
+    for (const id of ['rubble', 'ledge', 'oil'] as const) {
       expect(TERRAIN[id].symbol).toBeNull();
       expect(isTerrainPassable(id)).toBe(true);
     }

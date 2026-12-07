@@ -25,7 +25,10 @@ import {
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
 import { isStaleWorldDocument } from './world-documents';
 import { WorldService, type WorldResponse } from './world.service';
-import { savedBeforeFrameCoordinates } from '@hexoflat/engine/battle/legacy-battle-test-setup';
+import {
+  savedBeforeBoardField,
+  savedBeforeFrameCoordinates,
+} from '@hexoflat/engine/battle/legacy-battle-test-setup';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 
 const dbAvailable = inject('dbAvailable');
@@ -1058,13 +1061,49 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
         : await send(userId, heroId, 'WORLD_BATTLE', { kind: 'run-enemy-turn' });
     expect(next.result).toBe('applied');
     const after = JSON.parse((await readServerDocument(kit.db, expeditionId, key))!) as {
-      battle: { board: Record<string, string>; round: number; turnIndex: number };
+      battle: { field: { cells: Record<string, string> }; round: number; turnIndex: number };
     };
-    expect(Object.keys(after.battle.board).every((cell) => /^\d+:\d+$/.test(cell))).toBe(true);
+    expect(Object.keys(after.battle.field.cells).every((cell) => /^\d+:\d+$/.test(cell))).toBe(
+      true,
+    );
     expect([after.battle.round, after.battle.turnIndex]).not.toEqual([
       current.battle!.round,
       current.battle!.turnIndex,
     ]);
+  });
+
+  it('REQ-BT-11 an open battle saved before the board field reads and continues', async () => {
+    const { userId, heroId, expeditionId, mapId } = await openBattle();
+    const key = `srv-world:${mapId}`;
+    const current = await storedWorld(expeditionId, mapId);
+    const saved = {
+      ...serializeWorld(current),
+      battle: savedBeforeBoardField(current.battle!),
+    };
+    const old = saved.battle as { board: Record<string, string>; boulders: unknown[] };
+    expect(Object.values(old.board)).toContain('wall');
+    expect(Object.values(old.board)).toContain('saw');
+    expect(JSON.stringify(saved.battle)).not.toContain('"field"');
+    await kit.db.transaction((tx) =>
+      writeServerDocument(tx, expeditionId, key, JSON.stringify(saved)),
+    );
+
+    const read = await storedWorld(expeditionId, mapId);
+    expect(read.battle).toEqual(current.battle);
+
+    const snap = (await world.snapshot(userId, heroId)) as { battleView: { activeId: string } };
+    const next =
+      snap.battleView.activeId === heroId
+        ? await send(userId, heroId, 'WORLD_BATTLE', { kind: 'hero', action: { kind: 'end-turn' } })
+        : await send(userId, heroId, 'WORLD_BATTLE', { kind: 'run-enemy-turn' });
+    expect(next.result).toBe('applied');
+    const after = JSON.parse((await readServerDocument(kit.db, expeditionId, key))!) as {
+      battle: Record<string, unknown> & { field: { tokens: { key: string }[] }; round: number };
+    };
+    expect(after.battle.board).toBeUndefined();
+    expect(after.battle.boulders).toBeUndefined();
+    expect(after.battle.field.tokens.map(({ key }) => key)).toContain('saw');
+    expect(after.battle.field).toEqual(current.battle!.field);
   });
 
   it('answers a repeated command from the journal and refuses a hero action in an enemy turn', async () => {

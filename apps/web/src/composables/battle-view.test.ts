@@ -1,4 +1,5 @@
 import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
+import { contentKey } from '@hexoflat/engine/content/content-keys';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
@@ -203,7 +204,13 @@ describe('battle view', () => {
     );
     localBattle().set({
       ...localBattle().state(),
-      board: { ...localBattle().state().board, '10:8': 'saw' },
+      field: {
+        ...localBattle().state().field,
+        tokens: [
+          ...localBattle().state().field.tokens,
+          { id: 'saw-1', key: contentKey('saw'), at: { columnIndex: 10, rowIndex: 8 } },
+        ],
+      },
     });
     expect(await tap({ columnIndex: 10, rowIndex: 8 })).toBe(true);
     const view = viewOf();

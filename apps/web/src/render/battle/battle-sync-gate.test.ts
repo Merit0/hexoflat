@@ -3,15 +3,13 @@ import type { BattleBoardScene } from './use-battle-board';
 import type { BattleOverlayModel } from './battle-overlay-model';
 import { createBattleSyncGate } from './battle-sync-gate';
 
-const board = { '9:8': 'floor' } as BattleBoardScene['board'];
-const boulders: BattleBoardScene['boulders'] = [];
+const board: BattleBoardScene['field'] = { cells: { '9:8': 'ground' }, tokens: [] };
 const creatures = [] as BattleBoardScene['creatures'];
 
 function scene(overrides: Partial<BattleBoardScene> = {}): BattleBoardScene {
   return {
     biome: 'crypt',
-    board,
-    boulders,
+    field: board,
     creatures,
     activeId: 'hero',
     collect: null,
@@ -46,23 +44,23 @@ describe('createBattleSyncGate', () => {
 
   it('rebuilds only the part that changed', () => {
     const gate = createBattleSyncGate();
-    const nextBoard = { ...board };
+    const nextBoard = { ...board, cells: { ...board.cells } };
     const nextCreatures = [] as BattleBoardScene['creatures'];
     gate.diff(scene(), overlay());
-    expect(gate.diff(scene({ board: nextBoard }), overlay())).toEqual({
+    expect(gate.diff(scene({ field: nextBoard }), overlay())).toEqual({
       board: true,
       overlay: false,
       tokens: false,
       loot: false,
     });
-    expect(gate.diff(scene({ board: nextBoard }), overlay('shield'))).toEqual({
+    expect(gate.diff(scene({ field: nextBoard }), overlay('shield'))).toEqual({
       board: false,
       overlay: true,
       tokens: false,
       loot: false,
     });
     expect(
-      gate.diff(scene({ board: nextBoard, creatures: nextCreatures }), overlay('shield')),
+      gate.diff(scene({ field: nextBoard, creatures: nextCreatures }), overlay('shield')),
     ).toEqual({
       board: false,
       overlay: false,
@@ -70,7 +68,7 @@ describe('createBattleSyncGate', () => {
       loot: false,
     });
     expect(
-      gate.diff(scene({ board: nextBoard, creatures: nextCreatures }), overlay('shield', ['s1'])),
+      gate.diff(scene({ field: nextBoard, creatures: nextCreatures }), overlay('shield', ['s1'])),
     ).toEqual({
       board: false,
       overlay: false,

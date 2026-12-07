@@ -1,11 +1,14 @@
 import type { DomainEvent } from '../commands/types';
 import type { BattleRules } from './battle-content';
-import type { BattleCreature, BattleState, Boulder } from './battle-state';
+import type { BattleCreature, BattleState } from './battle-state';
+import type { BoardToken } from '../boards/board-field';
+import { tokenCan } from './battle-field';
 import {
   creatureById,
   heightAt,
   isAlive,
   isFreeHex,
+  isHazardHex,
   terrainAt,
   type BattleBoardView,
 } from './battle-board';
@@ -17,7 +20,7 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 
 export type Displaceable =
   | { kind: 'creature'; id: string; pos: IHexCoordinates; weight: number; creature: BattleCreature }
-  | { kind: 'boulder'; id: string; pos: IHexCoordinates; weight: number; boulder: Boulder };
+  | { kind: 'object'; id: string; pos: IHexCoordinates; weight: number; token: BoardToken };
 
 export function findDisplaceable(
   state: BattleBoardView,
@@ -28,10 +31,8 @@ export function findDisplaceable(
   if (creature && isAlive(creature)) {
     return { kind: 'creature', id, pos: creature.pos, weight: creature.weight, creature };
   }
-  const boulder = state.boulders.find((b) => b.id === id);
-  return boulder
-    ? { kind: 'boulder', id, pos: boulder.pos, weight: rules.boulderWeight, boulder }
-    : null;
+  const token = state.field.tokens.find((t) => t.id === id && tokenCan(t, 'pushable'));
+  return token ? { kind: 'object', id, pos: token.at, weight: rules.boulderWeight, token } : null;
 }
 
 export function pushTarget(
@@ -64,7 +65,7 @@ export function validatePush(
 
 function setPos(target: Displaceable, hex: IHexCoordinates): void {
   if (target.kind === 'creature') target.creature.pos = { ...hex };
-  else target.boulder.pos = { ...hex };
+  else target.token.at = { ...hex };
 }
 
 function slideOnOil(
@@ -107,7 +108,7 @@ function settle(
   ];
   if (target.kind !== 'creature') return events;
   if (fell) events.push(...applyDamage(state, target.creature, rules.fallDamage));
-  if (!isAlive(target.creature) || terrainAt(state, final) !== 'saw') return events;
+  if (!isAlive(target.creature) || !isHazardHex(state, final)) return events;
   const backHex = path.length > 1 ? path[path.length - 2] : startHex;
   return [...events, ...enterSaw(state, target.creature, backHex, actor.pos, atMs, rules)];
 }

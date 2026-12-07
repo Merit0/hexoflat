@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { battleFieldFromLooks } from './legacy-battle-field';
 import { LOOT_TABLES } from '../content/loot-tables.content';
 import { lootStreamLabel, placeLoot, rollLoot } from '../loot';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
@@ -76,7 +77,7 @@ describe('REQ-LOOT-077 graves appear at the moment of victory', () => {
       {
         id: 'b1',
         seed: 'loot-seed',
-        board: hexagonBoard(),
+        field: battleFieldFromLooks(hexagonBoard()),
         creatures: [hero(ORIGIN), warrior('s1', { columnIndex: 10, rowIndex: 8 })],
         tokenSecret: TEST_TOKEN_SECRET,
       },

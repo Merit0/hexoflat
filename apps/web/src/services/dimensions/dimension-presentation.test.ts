@@ -33,9 +33,8 @@ describe('dimension presentation uses the concrete token', () => {
     const battleView = buildBattleHexInfo(
       { columnIndex: 10, rowIndex: 9 },
       {
-        board: {},
+        field: { cells: {}, tokens: [] },
         creatures: [],
-        boulders: [],
         collect: {
           graves: [],
           items: [{ hex: { columnIndex: 10, rowIndex: 9 }, itemKey: 'sword', amount: 1, token }],

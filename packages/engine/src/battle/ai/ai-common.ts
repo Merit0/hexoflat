@@ -6,7 +6,7 @@ import {
   freeNeighbours,
   livingOnSide,
   strikeSideHexes,
-  terrainAt,
+  isHazardHex,
 } from '../battle-board';
 import { shieldCapacity } from '../defend';
 import { aimOptions } from '../reaction';
@@ -60,9 +60,7 @@ export function isCrowdedAround(
   const mates = livingOnSide(view, self.side).filter(
     (mate) => mate.id !== self.id && isAdjacentHex(mate.pos, foe.pos),
   );
-  const exits = freeNeighbours(view, foe.pos).filter(
-    (hex) => terrainAt(view, hex) !== 'saw',
-  ).length;
+  const exits = freeNeighbours(view, foe.pos).filter((hex) => !isHazardHex(view, hex)).length;
   return mates.length >= MAX_AROUND_ONE_FOE && exits > BOXED_IN_EXITS;
 }
 
@@ -92,7 +90,7 @@ function affordableSteps(
   rules: BattleRules,
 ): IHexCoordinates[] {
   return freeNeighbours(view, self.pos)
-    .filter((hex) => terrainAt(view, hex) !== 'saw')
+    .filter((hex) => !isHazardHex(view, hex))
     .filter((hex) => stepCost(view, self.pos, hex, rules) <= view.turnWill);
 }
 

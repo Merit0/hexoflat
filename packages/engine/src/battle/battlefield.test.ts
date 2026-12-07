@@ -5,9 +5,10 @@ import { battleDistance, hexNeighbours } from './hex-battle-geom';
 import { battlefieldSeed, generateBattlefield, type Battlefield } from './battlefield';
 import { coordinateKey } from '../utils/hex-utils';
 import { parseCoordinateKey } from '../boards/board-cell-map';
+import { fieldBoulders, fieldLooks } from './battle-test-setup';
 
 function count(field: Battlefield, terrain: string): number {
-  return Object.values(field.board).filter((t) => t === terrain).length;
+  return Object.values(fieldLooks(field.field)).filter((t) => t === terrain).length;
 }
 
 const CENTRE = { columnIndex: 9, rowIndex: 8 };
@@ -17,14 +18,14 @@ function isBorder(key: string, terrain: string): boolean {
 }
 
 function fieldHexes(field: Battlefield): string[] {
-  return Object.entries(field.board)
+  return Object.entries(fieldLooks(field.field))
     .filter(([key, t]) => !isBorder(key, t))
     .map(([key]) => key);
 }
 
 function walkableConnected(field: Battlefield): boolean {
-  const blocked = new Set(field.boulders.map((b) => coordinateKey(b.pos)));
-  const open = Object.entries(field.board)
+  const blocked = new Set(fieldBoulders(field.field).map((b) => coordinateKey(b.pos)));
+  const open = Object.entries(fieldLooks(field.field))
     .filter(([key, t]) => t !== 'wall' && t !== 'saw' && !blocked.has(key))
     .map(([key]) => key);
   const openSet = new Set(open);
@@ -42,11 +43,11 @@ function walkableConnected(field: Battlefield): boolean {
 }
 
 function hasPushCombo(field: Battlefield): boolean {
-  return Object.entries(field.board)
+  return Object.entries(fieldLooks(field.field))
     .filter(([, t]) => t === 'saw')
     .some(([key]) =>
       hexNeighbours(parseCoordinateKey(key)).some((n) =>
-        ['oil', 'ledge'].includes(field.board[coordinateKey(n)] ?? ''),
+        ['oil', 'ledge'].includes(fieldLooks(field.field)[coordinateKey(n)] ?? ''),
       ),
     );
 }
@@ -73,11 +74,11 @@ describe('REQ-ENC-006 battlefield', () => {
       for (const terrain of ['ledge', 'rubble', 'oil'] as const) {
         expect(count(field, terrain), `${seed} ${terrain}`).toBe(0);
       }
-      const pillars = Object.entries(field.board).filter(
+      const pillars = Object.entries(fieldLooks(field.field)).filter(
         ([key, t]) => t === 'wall' && !isBorder(key, t),
       ).length;
       expect(pillars, seed).toBe(0);
-      expect(field.boulders, seed).toEqual([]);
+      expect(fieldBoulders(field.field), seed).toEqual([]);
       expect(walkableConnected(field), seed).toBe(true);
     }
   });
@@ -88,19 +89,19 @@ describe('REQ-ENC-006 battlefield', () => {
     expect(hexes.every((h) => battleDistance(h, CENTRE) <= 4)).toBe(true);
     expect(hexes.length).toBeLessThan(61);
     expect(hexes.length).toBeGreaterThanOrEqual(57);
-    expect(field.board['9:8']).toBeDefined();
+    expect(fieldLooks(field.field)['9:8']).toBeDefined();
   });
 
   it('is enclosed by a stone border on every seed', () => {
     for (let n = 0; n < 50; n++) {
       const field = generateBattlefield('crypt', battlefieldSeed(`enc-${n}`, 0));
-      const inner = fieldHexes(field).filter((key) => field.board[key] !== 'wall');
+      const inner = fieldHexes(field).filter((key) => fieldLooks(field.field)[key] !== 'wall');
       for (const key of inner) {
         for (const next of hexNeighbours(parseCoordinateKey(key)).map(coordinateKey)) {
-          expect(field.board[next], `${n} ${key}→${next}`).toBeDefined();
+          expect(fieldLooks(field.field)[next], `${n} ${key}→${next}`).toBeDefined();
         }
       }
-      const border = Object.entries(field.board).filter(([key, t]) => isBorder(key, t));
+      const border = Object.entries(fieldLooks(field.field)).filter(([key, t]) => isBorder(key, t));
       expect(border.length, String(n)).toBeGreaterThan(0);
     }
   });

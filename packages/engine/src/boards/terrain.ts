@@ -1,12 +1,4 @@
-export const TERRAIN_IDS = [
-  'ground',
-  'mountain',
-  'water',
-  'rubble',
-  'ledge',
-  'oil',
-  'saw',
-] as const;
+export const TERRAIN_IDS = ['ground', 'mountain', 'water', 'rubble', 'ledge', 'oil'] as const;
 export type TerrainId = (typeof TERRAIN_IDS)[number];
 
 export interface TerrainDefinition {
@@ -63,14 +55,6 @@ export const TERRAIN: Record<TerrainId, TerrainDefinition> = {
     fill: 'ground',
     tableRule:
       'Put a shiny oil counter on the tile: in a battle a figure pushed onto it slides on.',
-  },
-  saw: {
-    symbol: null,
-    passable: true,
-    alwaysVisible: false,
-    fill: 'ground',
-    tableRule:
-      'Put a saw counter on the tile: in a battle a figure that enters it must dodge or be wounded.',
   },
 };
 

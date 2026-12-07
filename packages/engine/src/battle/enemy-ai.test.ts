@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BATTLE_RULES } from './battle-content';
 import { enemyCreature } from './battle-catalogue';
-import type { BattleCreature, BattleState, BattleTerrain } from './battle-state';
+import type { BattleCreature, BattleState } from './battle-state';
+import type { BattleHexLook } from './battle-field';
 import { battleDistance, sameHex, BATTLE_CENTRE } from './hex-battle-geom';
 import {
   battleWith,
@@ -21,7 +22,7 @@ import { coordinateKey } from '../utils/hex-utils';
 
 function enemyFirst(
   creatures: BattleCreature[],
-  terrain: Record<string, BattleTerrain> = {},
+  terrain: Record<string, BattleHexLook> = {},
 ): BattleState {
   const enemy = creatures.find((c) => c.side === 'enemies')!;
   return giveTurn(battleWith(creatures, hexagonBoard(4, terrain)), [
@@ -91,7 +92,7 @@ describe('REQ-BTL-010 archer', () => {
       rejectionOf(heroDoes(open, { kind: 'strike', targetId: 's1', hand: 'right' }).events),
     ).toBe('TOO_CLOSE');
 
-    const walls: Record<string, BattleTerrain> = Object.fromEntries(
+    const walls: Record<string, BattleHexLook> = Object.fromEntries(
       ['8:8', '8:7', '9:7', '8:9', '9:9'].map((key) => [key, 'wall']),
     );
     const boxed = giveTurn(

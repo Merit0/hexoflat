@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { battleFieldFromLooks } from './legacy-battle-field';
 import { giveTurn, hero, skeleton, hexagonBoard, TEST_TOKEN_SECRET } from './battle-test-setup';
 import { startBattle } from './start-battle';
 import { applyBattleFixture, battleFixtureSchema } from './battle-fixtures';
@@ -8,14 +9,13 @@ function fresh() {
   return startBattle({
     id: 'b',
     seed: 's',
-    board: hexagonBoard(3),
+    field: battleFieldFromLooks(hexagonBoard(3)),
     tokenSecret: TEST_TOKEN_SECRET,
     creatures: [
       hero({ columnIndex: 9, rowIndex: 8 }),
       skeleton('s1', { columnIndex: 12, rowIndex: 8 }),
       skeleton('s2', { columnIndex: 6, rowIndex: 8 }),
     ],
-    boulders: [],
   }).battle;
 }
 

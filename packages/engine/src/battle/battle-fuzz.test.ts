@@ -1,4 +1,6 @@
 import { locationDropContext } from '../registry/location-drop-context';
+import { battleHexLook } from './battle-field';
+import { pushableAt } from './battle-board';
 import { describe, expect, it } from 'vitest';
 import type { DomainEvent } from '../commands/types';
 import { createSeededRandom } from '../utils/random-seeded';
@@ -9,7 +11,7 @@ import { creatureById, isAlive } from './battle-fuzz-helpers';
 import { battleStateSchema, type BattleState } from './battle-state';
 import { battlefieldSeed, generateBattlefield } from './battlefield';
 import { deployBattle } from './battlefield-setup';
-import { hexNeighbours, sameHex } from './hex-battle-geom';
+import { hexNeighbours } from './hex-battle-geom';
 import { hero, TEST_TOKEN_SECRET } from './battle-test-setup';
 import { projectBattleForViewer } from './projection';
 import { shieldCapacity } from './defend';
@@ -92,10 +94,9 @@ function violations(battle: BattleState, events: DomainEvent[], before: BattleSt
     const key = coordinateKey(creature.pos);
     if (seen.has(key)) bad.push(`two creatures on ${key}`);
     seen.add(key);
-    const terrain = battle.board[key];
+    const terrain = battleHexLook(battle.field, creature.pos);
     if (!terrain || terrain === 'wall') bad.push(`${creature.id} stands on ${terrain}`);
-    if (battle.boulders.some((b) => sameHex(b.pos, creature.pos)))
-      bad.push(`${creature.id} in a boulder`);
+    if (pushableAt(battle, creature.pos)) bad.push(`${creature.id} in a boulder`);
   }
   if (battle.turnWill < 0) bad.push(`will ${battle.turnWill}`);
   if (battle.phase === 'ended') {

@@ -1,3 +1,10 @@
+import {
+  battleBoardMapId,
+  battlefieldOf,
+  runBattlefieldPipeline,
+  type BattleBoardSource,
+  type Battlefield,
+} from '../battle/battlefield';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import type { BoardRecipeInput } from '../content/boards/recipe-schema';
 import type { HeroSight } from '../map/hero-fog';
@@ -21,7 +28,10 @@ export type BoardSource =
       params?: Record<string, unknown>;
       pipelineVersion?: number;
     } & BoardPlace)
-  | { kind: 'STORED'; document: unknown; now: number };
+  | { kind: 'STORED'; document: unknown; now: number }
+  | BattleSource;
+
+type BattleSource = BattleBoardSource & { locationKey: LocationKey };
 
 export interface OpenBoardContext {
   heroId: string;
@@ -46,7 +56,11 @@ export function catalogueBoardSource(
   }
 }
 
-export function openBoard(source: BoardSource, ctx: OpenBoardContext): ServerWorld {
+export function openBoard(source: BattleSource): ServerWorld;
+export function openBoard(source: BoardSource, ctx: OpenBoardContext): ServerWorld;
+export function openBoard(source: BoardSource, ctx?: OpenBoardContext): ServerWorld {
+  if (source.kind === 'BATTLE') return openBattleBoard(source);
+  if (!ctx) throw new Error(`openBoard ${source.kind} needs a hero context`);
   const { heroId, sight } = ctx;
   switch (source.kind) {
     case 'STATIC': {
@@ -69,6 +83,30 @@ export function openBoard(source: BoardSource, ctx: OpenBoardContext): ServerWor
     default:
       return assertNever(source);
   }
+}
+
+function openBattleBoard(source: BattleSource): ServerWorld {
+  const { locationKey, biome, seed } = source;
+  const { map, descriptor } = runBattlefieldPipeline(biome, seed);
+  return {
+    locationKey,
+    mapId: battleBoardMapId(seed),
+    owner: 'BATTLE',
+    map,
+    descriptor,
+    heroCoordinates: null,
+    worldSeed: seed,
+    engagement: null,
+    battle: null,
+  };
+}
+
+export function openBattlefieldBoard(
+  locationKey: LocationKey,
+  source: BattleBoardSource,
+): Battlefield {
+  const board = openBoard({ ...source, locationKey });
+  return battlefieldOf(board, source.biome, source.seed);
 }
 
 export function createServerWorld(

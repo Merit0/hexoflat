@@ -3,7 +3,7 @@ import type { BattleState } from './battle-state';
 import { isFreeHex } from './battle-board';
 import { hexNeighbours } from './hex-battle-geom';
 import { deriveStream } from '../utils/random-seeded';
-import { coordinateKey } from '../utils/hex-utils';
+import { clearBattleHex } from './battle-field';
 
 /** Dev-only arrangement: a favourable real roll, never a forced critical outcome. */
 export function prepareCritTarget(battle: BattleState): void {
@@ -15,8 +15,8 @@ export function prepareCritTarget(battle: BattleState): void {
   const spot = hexNeighbours(hero.pos).find((hex) => isFreeHex(battle, hex, target.id));
   if (!spot) throw new Error('No adjacent critical target hex');
   battle.creatures = [hero, target];
-  battle.board[coordinateKey(hero.pos)] = 'floor';
-  battle.board[coordinateKey(spot)] = 'floor';
+  clearBattleHex(battle.field, hero.pos);
+  clearBattleHex(battle.field, spot);
   target.pos = spot;
   target.hp = target.maxHp = 30;
   target.hands = { right: null, left: null };

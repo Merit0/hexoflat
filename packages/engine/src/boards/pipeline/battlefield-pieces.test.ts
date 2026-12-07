@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HEXOBJECT_KEYS } from '../../registry/hexobjects-registry';
+import { contentKey } from '../../content/content-keys';
 import type { HexTileModel } from '../../map/models/hex-tile-model';
 import { coordinateKey, getHexNeighbors } from '../../utils/hex-utils';
 import { checkTacticalBudget, ringOf } from './pieces/battlefield';
@@ -47,7 +48,14 @@ describe('FORM:hexagon', () => {
 
 describe('RELIEF:battle-features', () => {
   const relief = [
-    { kind: 'battle-features', hazards: [2, 2], ledges: [3, 3], rubble: [2, 4], oil: [1, 1] },
+    {
+      kind: 'battle-features',
+      hazards: [2, 2],
+      hazard: 'saw',
+      ledges: [3, 3],
+      rubble: [2, 4],
+      oil: [1, 1],
+    },
   ];
 
   it('RELIEF:battle-features sets the asked counts inside the outer ring, oil beside a saw and ledges in one run', () => {
@@ -55,7 +63,12 @@ describe('RELIEF:battle-features', () => {
       const seed = `features-${i}`;
       const { tiles } = field(seed, { relief }).map;
       const of = (terrain: string) => tiles.filter((tile) => tile.terrain === terrain);
-      expect(of('saw'), seed).toHaveLength(2);
+      const sawTiles = tiles.filter((tile) => tile.hexobject?.hexobjectKey === 'saw');
+      expect(sawTiles, seed).toHaveLength(2);
+      for (const tile of sawTiles) {
+        expect(tile.terrain, seed).toBe('ground');
+        expect(ringOf(FRAME, tile.coordinates), seed).toBeLessThanOrEqual(3);
+      }
       expect(of('ledge'), seed).toHaveLength(3);
       expect(of('oil').length, seed).toBeLessThanOrEqual(1);
       expect(of('rubble').length, seed).toBeGreaterThanOrEqual(2);
@@ -64,7 +77,7 @@ describe('RELIEF:battle-features', () => {
         if (tile.terrain === 'ground' || tile.terrain === 'oil') continue;
         expect(ringOf(FRAME, tile.coordinates), seed).toBeLessThanOrEqual(3);
       }
-      const saws = keysOf(of('saw'));
+      const saws = keysOf(sawTiles);
       for (const oil of of('oil')) expect(sharesEdge(oil, saws), seed).toBe(true);
       const ledges = keysOf(of('ledge'));
       for (const ledge of of('ledge')) expect(sharesEdge(ledge, ledges), seed).toBe(true);
@@ -73,10 +86,18 @@ describe('RELIEF:battle-features', () => {
 
   it('RELIEF:battle-features with empty ranges changes nothing', () => {
     const none = [
-      { kind: 'battle-features', hazards: [0, 0], ledges: [0, 0], rubble: [0, 0], oil: [0, 0] },
+      {
+        kind: 'battle-features',
+        hazards: [0, 0],
+        hazard: 'saw',
+        ledges: [0, 0],
+        rubble: [0, 0],
+        oil: [0, 0],
+      },
     ];
     const { tiles } = field('none', { relief: none }).map;
     expect(tiles.every((tile) => tile.terrain === 'ground')).toBe(true);
+    expect(tiles.every((tile) => !tile.hexobject)).toBe(true);
   });
 });
 
@@ -87,11 +108,18 @@ describe('OBJECTS:battle-cover', () => {
       const seed = `cover-${i}`;
       const { tiles } = field(seed, {
         relief: [
-          { kind: 'battle-features', hazards: [2, 2], ledges: [2, 2], rubble: [0, 0], oil: [0, 0] },
+          {
+            kind: 'battle-features',
+            hazards: [2, 2],
+            hazard: 'saw',
+            ledges: [2, 2],
+            rubble: [0, 0],
+            oil: [0, 0],
+          },
         ],
         objects: [{ kind: 'battle-cover', cover: [2, 4], objects: ['stone-wall', 'rock'] }],
       }).map;
-      const cover = tiles.filter((tile) => tile.hexobject);
+      const cover = tiles.filter((tile) => tile.hexobject && tile.hexobject.hexobjectKey !== 'saw');
       expect(cover.length, seed).toBeGreaterThanOrEqual(2);
       expect(cover.length, seed).toBeLessThanOrEqual(4);
       const coverKeys = keysOf(cover);
@@ -114,6 +142,7 @@ describe('CHECKS:tactical-budget', () => {
     cover: [1, 2] as [number, number],
     minCombos: 1,
     blocking: [HEXOBJECT_KEYS.STONE_WALL, HEXOBJECT_KEYS.ROCK],
+    hazard: contentKey('saw'),
   };
   const judge = (rows: string[], params = BUDGET) =>
     checkTacticalBudget.run(draftFrom(rows), params, pieceContext('budget'));

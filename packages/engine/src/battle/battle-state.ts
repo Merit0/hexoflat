@@ -5,17 +5,14 @@ import { refineTokenEntry } from '../tokens/token-entry';
 import { itemTokenSchema } from '../tokens/token-schema';
 import { dropContextSchema } from '../tokens/drop-context';
 import { basisPointsSchema, mapTierSchema } from '../tokens/token-keys';
+import { boardFieldSchema } from '../boards/board-field';
 import { battlefieldBiomeSchema } from './battlefield';
-import { readLegacyBattleCoordinates } from './legacy-battle-coordinates';
+import { readLegacyBattle } from './legacy-battle-field';
 
 export const hexCoordinatesSchema = z.object({
   columnIndex: z.number().int(),
   rowIndex: z.number().int(),
 });
-
-export const BATTLE_TERRAINS = ['floor', 'wall', 'rubble', 'ledge', 'oil', 'saw'] as const;
-export const battleTerrainSchema = z.enum(BATTLE_TERRAINS);
-export type BattleTerrain = z.infer<typeof battleTerrainSchema>;
 
 export const BATTLE_SIDES = ['heroes', 'enemies'] as const;
 export const battleSideSchema = z.enum(BATTLE_SIDES);
@@ -74,9 +71,6 @@ export const undoStepSchema = z.object({
   cost: z.number().int().min(0),
 });
 export type UndoStep = z.infer<typeof undoStepSchema>;
-
-export const boulderSchema = z.object({ id: z.string().min(1), pos: hexCoordinatesSchema });
-export type Boulder = z.infer<typeof boulderSchema>;
 
 export const TASK_KINDS = ['saw', 'push'] as const;
 export const taskKindSchema = z.enum(TASK_KINDS);
@@ -166,11 +160,11 @@ export const battlePlacementSchema = z.strictObject({
 export type BattlePlacement = z.infer<typeof battlePlacementSchema>;
 
 export const battleStateSchema = z.preprocess(
-  readLegacyBattleCoordinates,
+  readLegacyBattle,
   z.object({
     id: z.string().min(1),
     seed: z.string().min(1),
-    board: z.record(z.string(), battleTerrainSchema),
+    field: boardFieldSchema,
     creatures: z.array(battleCreatureSchema).min(2),
     round: z.number().int().min(0),
     draws: z.record(z.string(), z.number().int().positive()),
@@ -187,7 +181,6 @@ export const battleStateSchema = z.preprocess(
     reaction: reactionSchema.optional(),
     undo: z.array(undoStepSchema),
     strikeSeq: z.number().int().min(0),
-    boulders: z.array(boulderSchema).default([]),
     task: battleTaskSchema.optional(),
     taskSeq: z.number().int().min(0).default(0),
     advantage: battleSideSchema.optional(),
@@ -210,9 +203,8 @@ export type BattleState = z.infer<typeof battleStateSchema>;
 export const battleSetupSchema = z.object({
   id: z.string().min(1),
   seed: z.string().min(1),
-  board: z.record(z.string(), battleTerrainSchema),
+  field: boardFieldSchema,
   creatures: z.array(battleCreatureSchema).min(2),
-  boulders: z.array(boulderSchema).default([]),
   advantage: battleSideSchema.optional(),
   taskHistory: z.record(z.string(), z.array(z.boolean())).optional(),
   tokenSecret: battleTokenSecretSchema,

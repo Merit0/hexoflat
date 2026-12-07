@@ -1,12 +1,10 @@
 import { hexagonBoard } from '@hexoflat/engine/battle/battle-test-setup';
+import { type BattleHexLook } from '@hexoflat/engine/battle/battle-field';
+import { battleFieldFromLooks } from '@hexoflat/engine/battle/legacy-battle-field';
 import { describe, expect, it } from 'vitest';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
 import { battleItem, enemyCreature } from '@hexoflat/engine/battle/battle-catalogue';
-import type {
-  BattleCreature,
-  BattleState,
-  BattleTerrain,
-} from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreature, BattleState } from '@hexoflat/engine/battle/battle-state';
 import { projectBattleForViewer } from '@hexoflat/engine/battle/projection';
 import { startBattle } from '@hexoflat/engine/battle/start-battle';
 import { TEST_TOKEN_SECRET } from '@hexoflat/engine/battle/battle-test-setup';
@@ -15,18 +13,18 @@ import { devBattleHero } from '@/a-game-scenes/battle-scene/dev-battlefield';
 import { battleOverlayModel, type BattleOverlayInput } from './battle-overlay-model';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 
-function board(overrides: Record<string, BattleTerrain> = {}): Record<string, BattleTerrain> {
+function board(overrides: Record<string, BattleHexLook> = {}): Record<string, BattleHexLook> {
   return hexagonBoard(3, overrides);
 }
 
 function heroTurn(
   creatures: BattleCreature[],
-  terrain: Record<string, BattleTerrain> = {},
+  terrain: Record<string, BattleHexLook> = {},
 ): BattleState {
   const battle = startBattle({
     id: 'b',
     seed: 's',
-    board: board(terrain),
+    field: battleFieldFromLooks(board(terrain)),
     creatures,
     tokenSecret: TEST_TOKEN_SECRET,
   }).battle;

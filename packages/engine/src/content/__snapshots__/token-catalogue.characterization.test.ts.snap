@@ -1516,6 +1516,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "return-portal",
   "return-scroll",
   "rock",
+  "saw",
   "shield",
   "skeleton-pack",
   "skeletor",
@@ -2082,6 +2083,52 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "tags": [
     "resource",
   ],
+  "transition": null,
+}
+`;
+
+exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 saw resolves to the same prototype, meta, tags and object 1`] = `
+{
+  "meta": {
+    "actions": undefined,
+    "enter": undefined,
+    "heal": undefined,
+    "key": "saw",
+    "subtitle": undefined,
+    "title": "content.battle.saw.title",
+    "traits": undefined,
+    "yields": undefined,
+  },
+  "object": {
+    "alwaysVisible": undefined,
+    "collision": "none",
+    "construction": {
+      "integrity": 1000,
+      "isLocked": false,
+    },
+    "description": undefined,
+    "groupType": "construction",
+    "hexobjectKey": "saw",
+    "id": "0:0:saw",
+    "isInteractable": false,
+    "spritePath": "/hex-assets/hex-constructs/saw-token.png",
+    "tileBackground": undefined,
+  },
+  "prototype": {
+    "alwaysVisible": undefined,
+    "collision": "none",
+    "construction": {
+      "integrity": 1000,
+      "isLocked": false,
+    },
+    "description": undefined,
+    "groupType": "construction",
+    "hexobjectKey": "saw",
+    "isInteractable": false,
+    "spritePath": "/hex-assets/hex-constructs/saw-token.png",
+    "tileBackground": undefined,
+  },
+  "tags": [],
   "transition": null,
 }
 `;

@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { BATTLE_RULES } from './battle-content';
-import type { BattleCreature, BattleState, BattleTerrain, Boulder } from './battle-state';
+import type { BattleCreature, BattleState } from './battle-state';
+import { type BattleHexLook } from './battle-field';
+import { type LegacyBattleObject } from './legacy-battle-field';
 import {
   battleWith,
+  fieldBoulders,
   eventTypes,
   giveTurn,
   hero,
@@ -25,8 +28,8 @@ const T0 = 1_000;
 
 function scene(
   creatures: BattleCreature[],
-  terrain: Record<string, BattleTerrain> = {},
-  boulders: Boulder[] = [],
+  terrain: Record<string, BattleHexLook> = {},
+  boulders: LegacyBattleObject[] = [],
 ): BattleState {
   return giveTurn(battleWith(creatures, hexagonBoard(3, terrain), 'push-seed', boulders), [
     'hero',
@@ -118,7 +121,7 @@ describe('REQ-BTL-008 push', () => {
       scene([hero(CENTRE, { force: 2 }), skeleton('s1', WEST_3)], {}, [boulder]),
       'rock',
     );
-    expect(strong.battle.boulders[0].pos).toEqual(EAST_2);
+    expect(fieldBoulders(strong.battle.field)[0].pos).toEqual(EAST_2);
   });
 
   it('lets an enemy push without a task', () => {

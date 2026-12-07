@@ -1,7 +1,7 @@
 import type { DomainEvent } from '../commands/types';
 import type { BattleRules } from './battle-content';
 import type { BattleCreature, BattleState } from './battle-state';
-import { heightAt, isFreeHex, terrainAt, type BattleBoardView } from './battle-board';
+import { heightAt, isFreeHex, isHazardHex, terrainAt, type BattleBoardView } from './battle-board';
 import { compareBattleHexes, hexNeighbours, isAdjacentHex } from './hex-battle-geom';
 import { reject, spendTurnWill, type BattleRejection } from './battle-rejection';
 import { enterSaw } from './hazard';
@@ -46,7 +46,7 @@ export function moveCreature(
     type: 'CREATURE_MOVED',
     payload: { creatureId: mover.id, from, to: mover.pos, cost, willLeft: state.turnWill },
   };
-  if (terrainAt(state, hex) !== 'saw') return [moved];
+  if (!isHazardHex(state, hex)) return [moved];
   state.undo = [];
   return [
     moved,
@@ -92,7 +92,7 @@ export function cheapestPaths(
     const currentKey = open.shift()!;
     const current = parseCoordinateKey(currentKey);
     for (const next of hexNeighbours(current)) {
-      if (!isFreeHex(state, next, mover.id) || terrainAt(state, next) === 'saw') continue;
+      if (!isFreeHex(state, next, mover.id) || isHazardHex(state, next)) continue;
       const cost = nodes.get(currentKey)!.cost + stepCost(state, current, next, rules);
       const known = nodes.get(coordinateKey(next));
       if (known && known.cost <= cost) continue;

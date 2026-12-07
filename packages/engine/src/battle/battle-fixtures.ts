@@ -2,6 +2,7 @@ import { prepareCritTarget } from './crit-fixture';
 import { z } from 'zod';
 import type { BattleState } from './battle-state';
 import { isFreeHex } from './battle-board';
+import { battleHexLook, clearBattleHex } from './battle-field';
 import { battleDistance, hexNeighbours, sameHex } from './hex-battle-geom';
 import { parseCoordinateKey } from '../boards/board-cell-map';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -42,9 +43,9 @@ export const battleFixtureSchema = z.discriminatedUnion('kind', [
 export type BattleFixture = z.infer<typeof battleFixtureSchema>;
 
 function floorHexes(battle: BattleState): IHexCoordinates[] {
-  return Object.keys(battle.board)
+  return Object.keys(battle.field.cells)
     .map(parseCoordinateKey)
-    .filter((hex) => battle.board[coordinateKey(hex)] === 'floor');
+    .filter((hex) => battleHexLook(battle.field, hex) === 'floor');
 }
 
 function clearTurnState(battle: BattleState, will: number): void {
@@ -137,7 +138,7 @@ export function applyBattleFixture(
             isFreeHex(battle, hex, hero.id) &&
             hexNeighbours(hex).every(
               (near) =>
-                battle.board[coordinateKey(near)] !== undefined &&
+                battle.field.cells[coordinateKey(near)] !== undefined &&
                 !battle.creatures.some(
                   (creature) =>
                     creature.hp > 0 && creature.id !== hero.id && sameHex(creature.pos, near),
@@ -147,10 +148,7 @@ export function applyBattleFixture(
         if (!center) throw new Error('No six-side block fixture position');
         hero.pos = center;
         const ring = hexNeighbours(center);
-        for (const hex of ring) battle.board[coordinateKey(hex)] = 'floor';
-        battle.boulders = battle.boulders.filter(
-          (boulder) => !ring.some((hex) => sameHex(hex, boulder.pos)),
-        );
+        for (const hex of ring) clearBattleHex(battle.field, hex);
       }
       giveEnemyTurn(battle, BATTLE_RULES.strike);
       const enemy = battle.creatures.find((creature) => creature.id === battle.activeId)!;

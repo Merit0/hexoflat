@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { battleFieldLooks, capableTokens } from '@hexoflat/engine/battle/battle-field';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { battlefieldSeed, generateBattlefield } from '@hexoflat/engine/battle/battlefield';
 import { deployBattle } from '@hexoflat/engine/battle/battlefield-setup';
@@ -55,13 +56,15 @@ function renderedScene(seed: string) {
         pane,
         reference,
         zoom: camera.zoom.toFixed(4),
-        hexes: Object.entries(field.board)
+        hexes: Object.entries(battleFieldLooks(field.field))
           .map(([key, terrain]) => {
             const hex = parseCoordinateKey(key);
             return `${label(hex)} ${terrain} ${screenCentre(camera, hex)}`;
           })
           .sort(),
-        boulders: field.boulders.map((b) => `${label(b.pos)} ${screenCentre(camera, b.pos)}`),
+        boulders: capableTokens(field.field, 'pushable').map(
+          (b) => `${label(b.at)} ${screenCentre(camera, b.at)}`,
+        ),
         creatures: setup.creatures.map(
           (c) => `${c.id} ${label(c.pos)} ${screenCentre(camera, c.pos)}`,
         ),

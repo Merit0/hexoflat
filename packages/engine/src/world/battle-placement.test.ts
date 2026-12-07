@@ -13,6 +13,8 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { placedSquads } from '../squads/squad-state';
 import { HERO, hexAction, squadWorld } from '../squads/squad-test-setup';
 import { sha256Hex } from '../utils/hash/sha256';
+import { boardFieldSchema } from '../boards/board-field';
+import { fieldBoulders, fieldLooks } from '../battle/battle-test-setup';
 import { battleWorld, serverBattleView } from './battle-world';
 import { freeBeside, inside, rich, standBeside, through } from './delve-world-test-setup';
 import { createServerWorld } from './open-board';
@@ -126,7 +128,8 @@ interface Placement {
 }
 
 function summary({ battleId, biome, seed, direction, ambush, layout }: Placement) {
-  const cells = Object.entries(layout.board)
+  const field = boardFieldSchema.parse(layout.field);
+  const cells = Object.entries(fieldLooks(field))
     .map(([key, terrain]) => [battleStableKey(parseCoordinateKey(key)), terrain])
     .sort(([a], [b]) => a.localeCompare(b));
   return {
@@ -138,7 +141,7 @@ function summary({ battleId, biome, seed, direction, ambush, layout }: Placement
     advantage: layout.advantage,
     cells: cells.length,
     board: sha256Hex(JSON.stringify(cells)),
-    boulders: (layout.boulders ?? []).map(({ id, pos }) => `${id}@${battleStableKey(pos)}`),
+    boulders: fieldBoulders(field).map(({ id, pos }) => `${id}@${battleStableKey(pos)}`),
     creatures: (layout.creatures as BattleCreature[]).map(
       ({ id, side, kind, pos }) => `${side}:${kind}:${id}@${battleStableKey(pos)}`,
     ),
@@ -153,14 +156,14 @@ function started(run: TravelRun) {
 
 function serverPlacement(battle: BattleState): Placement {
   const { biome, direction, ambush } = battle.placement!;
-  const { board, boulders, creatures, advantage } = battle;
+  const { field, creatures, advantage } = battle;
   return {
     battleId: battle.id,
     biome,
     seed: battle.seed,
     direction,
     ambush,
-    layout: { id: battle.id, seed: battle.seed, board, boulders, creatures, advantage },
+    layout: { id: battle.id, seed: battle.seed, field, creatures, advantage },
   };
 }
 

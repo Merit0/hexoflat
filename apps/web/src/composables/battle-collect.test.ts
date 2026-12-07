@@ -1,4 +1,5 @@
 import { locationDropContext } from '@hexoflat/engine/registry/location-drop-context';
+import { battleFieldFromLooks } from '@hexoflat/engine/battle/legacy-battle-field';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
@@ -23,8 +24,8 @@ import { buildBattleToolHex } from './battle-tool-hex';
 import { sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
 import { hexagonBoard } from '@hexoflat/engine/battle/battle-test-setup';
 
-function floor(): BattleState['board'] {
-  return hexagonBoard(3);
+function floor(): BattleState['field'] {
+  return battleFieldFromLooks(hexagonBoard(3));
 }
 
 function fight(): BattleState {
@@ -33,7 +34,7 @@ function fight(): BattleState {
     enemyCreature('skeleton-warrior', 'w', { columnIndex: 10, rowIndex: 8 }),
   ];
   const battle = startBattle(
-    { id: 'b', seed: 's', board: floor(), creatures, tokenSecret: TEST_TOKEN_SECRET },
+    { id: 'b', seed: 's', field: floor(), creatures, tokenSecret: TEST_TOKEN_SECRET },
     BATTLE_RULES,
   ).battle;
   return { ...battle, dropContext: locationDropContext('cave') };
@@ -151,8 +152,7 @@ describe('hover cards of the collection phase', () => {
   const t = (key: string) => key;
   const te = () => false;
   const scene = (state: BattleState) => ({
-    board: state.board,
-    boulders: [],
+    field: state.field,
     creatures: state.creatures.filter((c) => c.id !== 'h'),
     collect: view(state).collect,
   });

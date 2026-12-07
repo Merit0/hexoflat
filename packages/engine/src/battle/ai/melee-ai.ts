@@ -1,7 +1,7 @@
 import type { BattleRules } from '../battle-content';
 import type { BattleAction } from '../battle-commands';
 import type { BattleCreature } from '../battle-state';
-import { isFreeHex, terrainAt } from '../battle-board';
+import { isFreeHex, isHazardHex } from '../battle-board';
 import { directionIndex, hexInDirection, isAdjacentHex } from '../hex-battle-geom';
 import type { BattleProjection } from '../projection';
 import {
@@ -24,7 +24,7 @@ function pushToSaw(
   if (view.turnWill < rules.push + rules.strike) return null;
   const victim = adjacentFoes(view, self).find((foe) => {
     const behind = hexInDirection(foe.pos, directionIndex(self.pos, foe.pos));
-    return self.force >= foe.weight && terrainAt(view, behind) === 'saw' && isFreeHex(view, behind);
+    return self.force >= foe.weight && isHazardHex(view, behind) && isFreeHex(view, behind);
   });
   return victim ? { kind: 'push', targetId: victim.id } : null;
 }

@@ -13,7 +13,12 @@ import type {
   BattlePlacement,
   BattleState,
 } from '../battle/battle-state';
-import { battlefieldSeed, generateBattlefield, type Battlefield } from '../battle/battlefield';
+import {
+  battlefieldSeed,
+  generateBattlefield,
+  type Battlefield,
+  type BattlefieldOpener,
+} from '../battle/battlefield';
 import {
   approachDirection,
   deployBattle,
@@ -109,10 +114,13 @@ export function battlePlacementOf(
   };
 }
 
+const generateField: BattlefieldOpener = ({ biome, seed }) => generateBattlefield(biome, seed);
+
 function deploySquads(
   groups: readonly PlacedSquad[],
   engagement: Pick<Engagement, 'ambush' | 'heroAt'>,
   heroes: BattleCreature[],
+  openField: BattlefieldOpener = generateField,
 ): SquadBattlePlan {
   const { squad } = groups[0];
   const attempt = squad.creature.attempts ?? 0;
@@ -122,7 +130,7 @@ function deploySquads(
   const seed =
     groups.length === 1 ? battlefieldSeed(squad.id, attempt) : battlefieldSeed(battleId, 0);
   const placement = battlePlacementOf(groups, engagement);
-  const field = generateBattlefield(placement.biome, seed);
+  const field = openField({ kind: 'BATTLE', biome: placement.biome, seed });
   const { direction, ambush } = placement;
   const deployment = deployBattle({
     battleId,
@@ -220,7 +228,7 @@ export function beginBattle(
   if (!groups) return refuse('UNKNOWN_SQUAD');
   if (!world.loot) throw new Error('NO_SERVER_SECRET');
   const fighters = heroes.map((hero) => withInventoryLoadout(hero, world.inventory));
-  const plan = deploySquads(groups, engagement, fighters);
+  const plan = deploySquads(groups, engagement, fighters, world.openBattlefield);
   const setup = {
     ...plan.deployment.setup,
     taskHistory: world.knowledge?.history ?? {},

@@ -9,8 +9,7 @@ export interface BattleSyncDiff {
 }
 
 export function createBattleSyncGate() {
-  let board: BattleBoardScene['board'] | null = null;
-  let boulders: BattleBoardScene['boulders'] | null = null;
+  let field: BattleBoardScene['field'] | null = null;
   let biome: BattleBoardScene['biome'] | null = null;
   let creatures: BattleBoardScene['creatures'] | null = null;
   let activeId: string | null | undefined;
@@ -20,8 +19,7 @@ export function createBattleSyncGate() {
 
   return {
     diff(scene: BattleBoardScene, overlay: BattleOverlayModel): BattleSyncDiff {
-      const boardChanged =
-        scene.board !== board || scene.boulders !== boulders || scene.biome !== biome;
+      const boardChanged = scene.field !== field || scene.biome !== biome;
       const nextOverlayKey = JSON.stringify(overlay.marks);
       const nextTargets = overlay.targets.join(',');
       const tokensChanged =
@@ -32,8 +30,7 @@ export function createBattleSyncGate() {
       const lootChanged = scene.collect?.items !== collect?.items;
       const overlayChanged = nextOverlayKey !== overlayKey;
 
-      board = scene.board;
-      boulders = scene.boulders;
+      field = scene.field;
       biome = scene.biome;
       creatures = scene.creatures;
       activeId = scene.activeId;

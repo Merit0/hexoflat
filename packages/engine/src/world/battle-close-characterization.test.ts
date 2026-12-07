@@ -217,11 +217,10 @@ describe('REQ-LOOT-075 characterization: restoring a battle session', () => {
     expect(Object.keys(view).sort()).toEqual([
       'activeId',
       'advantage',
-      'board',
-      'boulders',
       'creatures',
       'dimension',
       'draws',
+      'field',
       'id',
       'order',
       'outcome',
@@ -252,4 +251,23 @@ describe('REQ-LOOT-075 characterization: restoring a battle session', () => {
     expect(restored.battle).toEqual(run.world.battle);
     expect(restored.engagement).toEqual(run.world.engagement);
   });
+});
+
+describe('REQ-BT-10 the battle board lives only as long as its battle', () => {
+  it.each(['victory', 'defeat'] as const)(
+    'REQ-BT-10 closing after a %s takes the battle board away',
+    (outcome) => {
+      const run = startedRun();
+      expect(run.world.battle!.field.tokens.length).toBeGreaterThan(0);
+      const closed = ok(
+        battleWorld({ ...ended(run, outcome), now: 20_000 }, { kind: 'close', heroId: HERO }, OFF),
+      );
+      const worlds = [closed.world, ...(closed.respawn ? [closed.respawn.destination] : [])];
+      for (const world of worlds) {
+        expect(world.battle).toBeNull();
+        expect(world.owner).not.toBe('BATTLE');
+        expect(JSON.stringify(serializeWorld(world))).not.toContain('"field"');
+      }
+    },
+  );
 });

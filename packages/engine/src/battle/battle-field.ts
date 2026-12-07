@@ -1,0 +1,68 @@
+import type { BoardField, BoardFieldInput, FieldToken } from '../boards/board-field';
+import { tokensAt } from '../boards/board-field';
+import { isTerrainPassable, type TerrainId } from '../boards/terrain';
+import { CONTENT } from '../content/content-map';
+import type { BattleCapabilities } from '../content/content-schema';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '../utils/hex-utils';
+
+export const BATTLE_BOARD_ID = 'battle';
+
+export type BattleCapability = keyof BattleCapabilities;
+
+export function battleCapabilitiesOf(key: string): BattleCapabilities {
+  const entry = (CONTENT as Readonly<Record<string, { battle?: BattleCapabilities }>>)[key];
+  return entry?.battle ?? {};
+}
+
+export function tokenCan(token: { key: string }, capability: BattleCapability): boolean {
+  return battleCapabilitiesOf(token.key)[capability] === true;
+}
+
+export function capableTokenAt<F extends BoardFieldInput>(
+  field: F,
+  hex: IHexCoordinates,
+  capability: BattleCapability,
+): FieldToken<F> | null {
+  return tokensAt(field, hex).find((token) => tokenCan(token, capability)) ?? null;
+}
+
+export function capableTokens<F extends BoardFieldInput>(
+  field: F,
+  capability: BattleCapability,
+): FieldToken<F>[] {
+  return field.tokens.filter((token) => tokenCan(token, capability));
+}
+
+export const BATTLE_HEX_LOOKS = ['floor', 'wall', 'rubble', 'ledge', 'oil', 'saw'] as const;
+export type BattleHexLook = (typeof BATTLE_HEX_LOOKS)[number];
+
+const LOOK_OF_TERRAIN: Partial<Record<TerrainId, BattleHexLook>> = {
+  rubble: 'rubble',
+  ledge: 'ledge',
+  oil: 'oil',
+};
+
+export function battleHexLook(field: BoardFieldInput, hex: IHexCoordinates): BattleHexLook | null {
+  const terrain = field.cells[coordinateKey(hex)];
+  if (!terrain) return null;
+  if (!isTerrainPassable(terrain) || capableTokenAt(field, hex, 'blocks')) return 'wall';
+  if (capableTokenAt(field, hex, 'hazard')) return 'saw';
+  return LOOK_OF_TERRAIN[terrain] ?? 'floor';
+}
+
+export function battleFieldLooks(field: BoardFieldInput): Record<string, BattleHexLook> {
+  return Object.fromEntries(
+    Object.keys(field.cells).map((key) => {
+      const [columnIndex, rowIndex] = key.split(':').map(Number);
+      return [key, battleHexLook(field, { columnIndex, rowIndex }) ?? 'floor'];
+    }),
+  );
+}
+
+export function clearBattleHex(field: BoardField, hex: IHexCoordinates): void {
+  field.cells[coordinateKey(hex)] = 'ground';
+  field.tokens = field.tokens.filter(
+    ({ at }) => at.columnIndex !== hex.columnIndex || at.rowIndex !== hex.rowIndex,
+  );
+}

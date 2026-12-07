@@ -17,8 +17,9 @@ import {
   openPortalWorld,
   type PortalRun,
 } from './portal-world';
-import { type ServerWorld } from './server-world';
-import { createServerWorld } from './open-board';
+import { serializeWorld, type ServerWorld } from './server-world';
+import { createServerWorld, openBoard } from './open-board';
+import { boardFieldOf } from '../boards/board-field';
 import { travelWorld } from './travel';
 import type { WorldRun } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
@@ -78,6 +79,27 @@ function withBattle(run: PortalRun): PortalRun {
   run.progress.health.current = 2.5;
   return run;
 }
+
+describe('REQ-BT-10 fleeing a battle takes its board away', () => {
+  it('REQ-BT-10 the Return Scroll flee leaves no battle board behind', () => {
+    const run = withBattle(inDelve());
+    const board = openBoard({
+      kind: 'BATTLE',
+      biome: 'crypt',
+      seed: 'flee-board',
+      locationKey: run.world.locationKey,
+    });
+    expect(board.owner).toBe('BATTLE');
+    run.world.battle!.field = boardFieldOf(board.map);
+    const out = fleePortalWorld(run, { battleId: run.world.battle!.id, closedUntilDay: 2 });
+    if (!out.ok) throw new Error(out.code);
+    for (const world of [out.departed, out.destination]) {
+      expect(world.battle).toBeNull();
+      expect(world.owner).not.toBe('BATTLE');
+      expect(JSON.stringify(serializeWorld(world))).not.toContain('"field"');
+    }
+  });
+});
 
 describe('REQ-DELVE-004 Return Scroll', () => {
   it.each([false, true])(

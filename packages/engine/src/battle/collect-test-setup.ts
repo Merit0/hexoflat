@@ -12,7 +12,9 @@ import { applyDamage } from './battle-end';
 import { BATTLE_RULES } from './battle-content';
 import { creatureById } from './battle-board';
 import type { BattleAction } from './battle-commands';
-import type { BattleCreature, BattleState, BattleTerrain, BattleTokenSecret } from './battle-state';
+import type { BattleCreature, BattleState, BattleTokenSecret } from './battle-state';
+import { type BattleHexLook } from './battle-field';
+import { battleFieldFromLooks } from './legacy-battle-field';
 import { hexagonBoard, hero, TEST_TOKEN_SECRET } from './battle-test-setup';
 import { graveLootSource, graveTokenSource } from './grave-token-source';
 import { startBattle } from './start-battle';
@@ -24,7 +26,7 @@ export const ON = { ...BATTLE_RULES, graveLootEnabled: true };
 export const ORIGIN = { columnIndex: 9, rowIndex: 8 };
 export const TARGET = { columnIndex: 10, rowIndex: 8 };
 
-export const RING_OF_TARGET: Record<string, BattleTerrain> = {
+export const RING_OF_TARGET: Record<string, BattleHexLook> = {
   '11:8': 'wall',
   '10:7': 'wall',
   '9:7': 'wall',
@@ -45,7 +47,7 @@ export function fight(
   options: {
     seed?: string;
     id?: string;
-    board?: Record<string, BattleTerrain>;
+    board?: Record<string, BattleHexLook>;
     heroAt?: IHexCoordinates;
     tokenSecret?: BattleTokenSecret;
   } = {},
@@ -54,7 +56,7 @@ export function fight(
     {
       id: options.id ?? 'b1',
       seed: options.seed ?? 'loot-seed',
-      board: options.board ?? hexagonBoard(),
+      field: battleFieldFromLooks(options.board ?? hexagonBoard()),
       creatures: [hero(options.heroAt ?? ORIGIN), ...enemies],
       tokenSecret: options.tokenSecret ?? TEST_TOKEN_SECRET,
     },

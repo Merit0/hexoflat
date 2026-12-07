@@ -1,6 +1,7 @@
 import { watch, type ComputedRef, type Ref } from 'vue';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
-import type { BattleCreature, BattleTerrain, Boulder } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BoardFieldInput } from '@hexoflat/engine/boards/board-field';
 import type { BattlefieldBiome } from '@hexoflat/engine/battle/battlefield';
 import type { HexBoardApp } from '@/render/pixi-app';
 import { useObservedBoardApp } from '@/render/use-observed-board-app';
@@ -46,8 +47,7 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 
 export interface BattleBoardScene {
   biome: BattlefieldBiome;
-  board: Record<string, BattleTerrain>;
-  boulders: Boulder[];
+  field: BoardFieldInput;
   creatures: BattleCreature[];
   activeId: string | null;
   collect: ProjectedCollect | null;
@@ -118,7 +118,7 @@ export function useBattleBoard(options: UseBattleBoardOptions): void {
     const overlay = options.overlay.value;
     const changed = syncGate.diff(scene, overlay);
     if (changed.board) {
-      layers.board.sync({ biome: scene.biome, board: scene.board, boulders: scene.boulders });
+      layers.board.sync({ biome: scene.biome, field: scene.field });
     }
     if (changed.overlay) layers.overlay.sync(overlay);
     syncPreview();

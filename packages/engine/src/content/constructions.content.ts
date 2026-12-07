@@ -302,6 +302,19 @@ export const CONSTRUCTION_CONTENT = {
     collision: EHexCollision.SOLID,
     spritePath: '/hex-assets/hex-resources/rock-token-image.png',
     construction: { integrity: 1000, isLocked: false },
+    battle: { blocks: true },
+  },
+
+  saw: {
+    hexobjectKey: 'saw',
+    dimension: EDimension.UNDERWORLD,
+    groupType: EHexobjectGroup.CONSTRUCTION,
+    isInteractable: false,
+    title: 'content.battle.saw.title',
+    collision: EHexCollision.NONE,
+    spritePath: '/hex-assets/hex-constructs/saw-token.png',
+    construction: { integrity: 1000, isLocked: false },
+    battle: { hazard: true },
   },
 
   [HEXOBJECT_KEYS.GRAVE]: {
