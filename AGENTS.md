@@ -147,7 +147,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
-- T4a (GG11): the server stores the battle placement (`BattleState.placement`: biome, direction, ambush) at start and sends it in the battle view; the web computes no placement and the engagement carries no squads (REQ-BT-01..04)
+- T4a (GG11): the server stores the battle placement (`BattleState.placement`: biome, direction, ambush) at start and sends only its biome in the battle view; the web computes no placement and the engagement carries no squads (REQ-BT-01..04)
 - T3d (T3 done): `journeyOf` top always equals presence (board, mapId, cell; camp too); REQ-JR-02/03 on Postgres in `journey.integration.spec.ts`; flee e2e REQ-JR-11 `slow/board/delve-flee.spec.ts`, its seed `delve-guarded-key-8` guarded in `delve-seed-fixture.test.ts`
 - T3c: return targets from `journeyOf(progress)` (home → entrance → levels → current board; derived, not stored); visit boards deleted only by `closedVisitBoards` (owner VISIT)
 - T3b: every world board through `openBoard(source, ctx)` (STATIC / RECIPE / STORED), `owner` WORLD | VISIT saved with the document; no (0,0) fallback (`NoArrivalError`, `NO_ARRIVAL`)

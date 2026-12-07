@@ -69,7 +69,7 @@ describe('REQ-BT-02 the web renders the battle placement the server sends', () =
     expect(found).not.toHaveLength(0);
   });
 
-  it('draws the creatures and biome of the server start and names the approach from its direction', async () => {
+  it('draws the creatures and biome of the server start with no other placement data', async () => {
     const { world, engagement } = engageBesideHero();
     await ensurePresence({ locationKey: world.currentLocationKey, mapId: world.currentMapId! });
     const battle = useBattleStore();
@@ -90,13 +90,13 @@ describe('REQ-BT-02 the web renders the battle placement the server sends', () =
     expect(sentCommands.map(({ command }) => command.payload)).toEqual([
       { heroId: 'hero-1', kind: 'start' },
     ]);
+    expect(battle.projection!.placement).toEqual({ biome: served.placement!.biome });
     expect(battle.deploy).toMatchObject({
       biome: served.placement!.biome,
-      ambush: served.placement!.ambush,
+      ambush: engagement.ambush,
       names: { 'hero-1': 'Merito' },
     });
-    expect(['E', 'SE', 'SW', 'W', 'NW', 'NE']).toContain(battle.deploy!.approach);
-    expect(battle.deploy).not.toHaveProperty('setup');
+    expect(Object.keys(battle.deploy!).sort()).toEqual(['ambush', 'biome', 'names', 'place']);
     expect(battle.localHeroIds).toEqual(['hero-1']);
     const view = buildBattleView({
       deploy: battle.deploy,

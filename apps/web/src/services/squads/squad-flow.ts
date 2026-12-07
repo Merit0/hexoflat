@@ -4,7 +4,6 @@ import { watch } from 'vue';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import { MapRegistry } from '@hexoflat/engine/registry/world-map-registry';
 import { i18n } from '@/i18n';
-import type { Vector } from '@hexoflat/engine/battle/battlefield-setup';
 import { useBattleStore } from '@/stores/battle-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useHeroStore } from '@/stores/hero-store';
@@ -18,14 +17,6 @@ import {
 } from '@/services/battle/battle-server';
 import { useBattleWarnings } from '@/composables/use-battle-warnings';
 import { closeHeroOverlays } from './close-hero-overlays';
-
-const COMPASS = ['E', 'SE', 'SW', 'W', 'NW', 'NE'] as const;
-
-function compassOf(direction: Vector): string {
-  const degrees = (Math.atan2(direction.y, direction.x) * 180) / Math.PI;
-  const sector = Math.round((((degrees % 360) + 360) % 360) / 60) % 6;
-  return COMPASS[sector];
-}
 
 function applySquadEvent(event: DomainEvent): string | null {
   const t = i18n.global.t;
@@ -59,14 +50,14 @@ function furnishDeploy() {
   const heroStore = useHeroStore();
   const battleStore = useBattleStore();
   const placement = battleStore.projection?.placement;
-  if (!placement || battleStore.deploy) return;
+  const engagement = battleStore.engagement;
+  if (!placement || !engagement || battleStore.deploy) return;
   const heroId = heroStore.hero.id;
   battleStore.furnish(
     {
       biome: placement.biome,
       place: MapRegistry.get(world.currentLocationKey)?.title ?? world.currentLocationKey,
-      approach: compassOf(placement.direction),
-      ambush: placement.ambush,
+      ambush: engagement.ambush,
       names: { [heroId]: heroStore.hero.name || 'Hero' },
     },
     [heroId],

@@ -15,7 +15,7 @@ export interface BattleDeploy {
   zones?: DeploymentZones;
   biome: BattlefieldBiome;
   place: string;
-  approach: string;
+  approach?: string;
   ambush: boolean;
   names: Record<string, string>;
 }

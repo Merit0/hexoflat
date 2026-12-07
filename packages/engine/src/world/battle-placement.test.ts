@@ -172,8 +172,7 @@ describe('REQ-BT-01 battle start placement', () => {
     const battle = outcome.world.battle!;
     expect(summary(serverPlacement(battle))).toMatchSnapshot();
     const [step] = outcome.steps;
-    expect(step.battle!.placement).toEqual(battle.placement);
-    expect(Object.keys(step.battle!.placement!).sort()).toEqual(['ambush', 'biome', 'direction']);
+    expect(step.battle!.placement).toEqual({ biome: battle.placement!.biome });
     expect(step.battle!.creatures.map(({ id, pos }) => ({ id, pos }))).toEqual(
       battle.creatures.map(({ id, pos }) => ({ id, pos })),
     );
@@ -182,6 +181,7 @@ describe('REQ-BT-01 battle start placement', () => {
   it.each(SCENARIOS)('a reload of %s serves the placement of the start', (_name, scenario) => {
     const { world, steps } = started(scenario());
     const reloaded = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 2_000);
+    expect(reloaded.battle!.placement).toEqual(world.battle!.placement);
     expect(serverBattleView(reloaded)!.placement).toEqual(steps[0].battle!.placement);
     const legacy = { ...reloaded, battle: { ...reloaded.battle!, placement: undefined } };
     expect(serverBattleView(legacy)!.placement).toEqual(steps[0].battle!.placement);

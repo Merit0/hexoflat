@@ -1,6 +1,13 @@
 import { dimensionOfTokenType, type EDimension } from '../dimensions/dimensions';
 import type { DomainEvent } from '../commands/types';
-import type { BattleHex, BattleSide, BattleState, GroundItem, PendingStrike } from './battle-state';
+import type {
+  BattleHex,
+  BattlePlacement,
+  BattleSide,
+  BattleState,
+  GroundItem,
+  PendingStrike,
+} from './battle-state';
 import { lootLeft } from './collect';
 import { creatureById } from './battle-board';
 
@@ -19,7 +26,8 @@ type HiddenFields =
   | 'dropContext'
   | 'enemyLootTiers'
   | 'critOverride'
-  | 'uniqueDropOverride';
+  | 'uniqueDropOverride'
+  | 'placement';
 export interface ProjectedCollect {
   graves: { hex: BattleHex; examined: boolean }[];
   items: GroundItem[];
@@ -27,6 +35,7 @@ export interface ProjectedCollect {
 export type BattleProjection = Omit<BattleState, HiddenFields> & {
   viewer: BattleSide;
   dimension?: EDimension;
+  placement?: Pick<BattlePlacement, 'biome'>;
   collect?: ProjectedCollect;
   lootLeft?: boolean;
   pending: ProjectedStrike[];
@@ -69,6 +78,7 @@ function publicPart(state: BattleState, viewer: BattleSide): Omit<BattleState, H
   delete copy.lootEnabled;
   delete copy.fallen;
   delete copy.collect;
+  delete copy.placement;
   if (copy.task) copy.task = { ...copy.task, answer: 0 };
   copy.creatures = copy.creatures?.map((creature) =>
     creature.side === viewer ? creature : { ...creature, bag: [] },
@@ -120,6 +130,7 @@ export function projectBattleForViewer(state: BattleState, viewer: BattleSide): 
     ...publicPart(state, viewer),
     viewer,
     ...(state.dropContext ? { dimension: dimensionOfTokenType(state.dropContext.tokenType) } : {}),
+    ...(state.placement ? { placement: { biome: state.placement.biome } } : {}),
     pending,
     reaction,
     shieldsRaised: false,

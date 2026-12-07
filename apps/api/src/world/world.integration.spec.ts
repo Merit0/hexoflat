@@ -989,8 +989,8 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const { userId, heroId, start, expeditionId, mapId } = await openBattle();
     const started = start.steps![0].battle!;
     const held = await storedWorld(expeditionId, mapId);
-    expect(started.placement).toEqual(held.battle!.placement);
-    expect(started.placement).toMatchObject({ biome: 'crypt', ambush: false });
+    expect(held.battle!.placement).toMatchObject({ biome: 'crypt', ambush: false });
+    expect(started.placement).toEqual({ biome: held.battle!.placement!.biome });
     const placed = ({ id, pos }: { id: string; pos: { q: number; r: number } }) => ({ id, pos });
     expect(started.creatures.map(placed)).toEqual(held.battle!.creatures.map(placed));
     if (started.activeId === heroId) {
@@ -1019,18 +1019,15 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     for (const engagement of [attack.engagement, start.engagement, snap.engagement]) {
       expect(Object.keys(engagement as object).sort()).toEqual(allowlisted);
     }
-    expect(Object.keys(start.steps![0].battle!.placement!).sort()).toEqual([
-      'ambush',
-      'biome',
-      'direction',
-    ]);
-    expect(Object.keys(snap.battleView.placement).sort()).toEqual(['ambush', 'biome', 'direction']);
+    expect(start.steps![0].battle!.placement).toEqual({ biome: 'crypt' });
+    expect(snap.battleView.placement).toEqual({ biome: 'crypt' });
     const battleParts = [attack.engagement, start.engagement, start.steps, snap.engagement, snap];
     for (const part of battleParts.map((value) => JSON.stringify(value))) {
       expect(part).not.toContain('"squads"');
     }
     for (const part of [start.steps, snap.battleView].map((value) => JSON.stringify(value))) {
-      for (const key of ['"members"', '"creature"', '"seed"']) expect(part).not.toContain(key);
+      for (const key of ['"members"', '"creature"', '"seed"', '"direction"', '"ambush"'])
+        expect(part).not.toContain(key);
     }
   });
 

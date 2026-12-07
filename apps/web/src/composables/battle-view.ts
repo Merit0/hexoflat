@@ -230,7 +230,7 @@ function boardView(input: BattleViewInput): BattleBoardView | null {
 
 function deployView(input: BattleViewInput): BattleDeployView | null {
   const deploy = input.deploy;
-  if (!deploy?.setup || input.projection) return null;
+  if (!deploy?.setup || deploy.approach === undefined || input.projection) return null;
   const enemies = (deploy.setup.creatures as BattleCreature[])
     .filter((c) => c.side === 'enemies')
     .map((c) => creatureRow(c, input, new Set(), null));
