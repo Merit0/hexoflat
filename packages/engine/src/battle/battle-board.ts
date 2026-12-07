@@ -1,15 +1,11 @@
-import type {
-  BattleCreature,
-  BattleHex,
-  BattleState,
-  BattleTerrain,
-  Boulder,
-} from './battle-state';
-import { hexKey, hexNeighbours, sameHex } from './hex-battle-geom';
+import type { BattleCreature, BattleState, BattleTerrain, Boulder } from './battle-state';
+import { hexNeighbours, sameHex } from './hex-battle-geom';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '../utils/hex-utils';
 
 export interface CollectBlockers {
-  graves: readonly { hex: BattleHex }[];
-  items: readonly { hex: BattleHex }[];
+  graves: readonly { hex: IHexCoordinates }[];
+  items: readonly { hex: IHexCoordinates }[];
 }
 
 export type BattleBoardView = Pick<BattleState, 'board' | 'creatures' | 'boulders'> & {
@@ -18,15 +14,15 @@ export type BattleBoardView = Pick<BattleState, 'board' | 'creatures' | 'boulder
 
 const PASSABLE: ReadonlySet<BattleTerrain> = new Set(['floor', 'rubble', 'ledge', 'oil', 'saw']);
 
-export function terrainAt(state: BattleBoardView, hex: BattleHex): BattleTerrain | null {
-  return state.board[hexKey(hex)] ?? null;
+export function terrainAt(state: BattleBoardView, hex: IHexCoordinates): BattleTerrain | null {
+  return state.board[coordinateKey(hex)] ?? null;
 }
 
-export function heightAt(state: BattleBoardView, hex: BattleHex): number {
+export function heightAt(state: BattleBoardView, hex: IHexCoordinates): number {
   return terrainAt(state, hex) === 'ledge' ? 1 : 0;
 }
 
-export function isPassableHex(state: BattleBoardView, hex: BattleHex): boolean {
+export function isPassableHex(state: BattleBoardView, hex: IHexCoordinates): boolean {
   const terrain = terrainAt(state, hex);
   return terrain !== null && PASSABLE.has(terrain);
 }
@@ -39,22 +35,29 @@ export function creatureById(state: BattleBoardView, id: string): BattleCreature
   return state.creatures.find((c) => c.id === id) ?? null;
 }
 
-export function livingCreatureAt(state: BattleBoardView, hex: BattleHex): BattleCreature | null {
+export function livingCreatureAt(
+  state: BattleBoardView,
+  hex: IHexCoordinates,
+): BattleCreature | null {
   return state.creatures.find((c) => isAlive(c) && sameHex(c.pos, hex)) ?? null;
 }
 
-export function boulderAt(state: BattleBoardView, hex: BattleHex): Boulder | null {
+export function boulderAt(state: BattleBoardView, hex: IHexCoordinates): Boulder | null {
   return state.boulders.find((b) => sameHex(b.pos, hex)) ?? null;
 }
 
-function collectBlocks(collect: CollectBlockers, hex: BattleHex): boolean {
+function collectBlocks(collect: CollectBlockers, hex: IHexCoordinates): boolean {
   return (
     collect.graves.some((grave) => sameHex(grave.hex, hex)) ||
     collect.items.some((item) => sameHex(item.hex, hex))
   );
 }
 
-export function isFreeHex(state: BattleBoardView, hex: BattleHex, ignoreId?: string): boolean {
+export function isFreeHex(
+  state: BattleBoardView,
+  hex: IHexCoordinates,
+  ignoreId?: string,
+): boolean {
   if (!isPassableHex(state, hex)) return false;
   const boulder = boulderAt(state, hex);
   if (boulder && boulder.id !== ignoreId) return false;
@@ -65,17 +68,17 @@ export function isFreeHex(state: BattleBoardView, hex: BattleHex, ignoreId?: str
 
 export function freeNeighbours(
   state: BattleBoardView,
-  hex: BattleHex,
+  hex: IHexCoordinates,
   ignoreId?: string,
-): BattleHex[] {
+): IHexCoordinates[] {
   return hexNeighbours(hex).filter((n) => isFreeHex(state, n, ignoreId));
 }
 
 export function strikeSideHexes(
   state: BattleBoardView,
-  hex: BattleHex,
+  hex: IHexCoordinates,
   ignoreId?: string,
-): BattleHex[] {
+): IHexCoordinates[] {
   return freeNeighbours(state, hex, ignoreId).filter((n) => terrainAt(state, n) !== 'saw');
 }
 

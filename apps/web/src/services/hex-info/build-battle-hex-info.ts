@@ -3,25 +3,21 @@ import { itemDimensionOf } from '@hexoflat/engine/inventory/item-dimension';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { BATTLE_OBJECTS } from '@hexoflat/engine/battle/battle-catalogue';
 import { isAlive } from '@hexoflat/engine/battle/battle-board';
-import { hexKey } from '@hexoflat/engine/battle/hex-battle-geom';
-import type {
-  BattleCreature,
-  BattleHex,
-  BattleTerrain,
-  Boulder,
-} from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreature, BattleTerrain, Boulder } from '@hexoflat/engine/battle/battle-state';
 import type { TIconName } from '@/components/gui/icons/item-icons';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { buildHexInfo, type HexInfoTranslate, type HexInfoView } from './build-hex-info';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 
 export interface BattleHexInfoScene {
   board: Record<string, BattleTerrain>;
   boulders: Boulder[];
   creatures: BattleCreature[];
   collect?: {
-    graves: { hex: BattleHex; examined: boolean }[];
-    items: { hex: BattleHex; itemKey: string; amount: number; token?: ItemToken }[];
+    graves: { hex: IHexCoordinates; examined: boolean }[];
+    items: { hex: IHexCoordinates; itemKey: string; amount: number; token?: ItemToken }[];
   } | null;
 }
 
@@ -100,7 +96,7 @@ function graveView(examined: boolean, t: HexInfoTranslate): HexInfoView {
 }
 
 function groundItemView(
-  item: { hex: BattleHex; itemKey: string; amount: number; token?: ItemToken },
+  item: { hex: IHexCoordinates; itemKey: string; amount: number; token?: ItemToken },
   t: HexInfoTranslate,
   te: (key: string) => boolean,
 ): HexInfoView {
@@ -113,20 +109,22 @@ function groundItemView(
 }
 
 export function buildBattleHexInfo(
-  hex: BattleHex,
+  hex: IHexCoordinates,
   scene: BattleHexInfoScene,
   t: HexInfoTranslate,
   te: (key: string) => boolean,
 ): HexInfoView | null {
-  const key = hexKey(hex);
-  if (scene.creatures.some((creature) => isAlive(creature) && hexKey(creature.pos) === key)) {
+  const key = coordinateKey(hex);
+  if (
+    scene.creatures.some((creature) => isAlive(creature) && coordinateKey(creature.pos) === key)
+  ) {
     return null;
   }
-  const grave = scene.collect?.graves.find((candidate) => hexKey(candidate.hex) === key);
+  const grave = scene.collect?.graves.find((candidate) => coordinateKey(candidate.hex) === key);
   if (grave) return graveView(grave.examined, t);
-  const item = scene.collect?.items.find((candidate) => hexKey(candidate.hex) === key);
+  const item = scene.collect?.items.find((candidate) => coordinateKey(candidate.hex) === key);
   if (item) return groundItemView(item, t, te);
-  if (scene.boulders.some((boulder) => hexKey(boulder.pos) === key)) {
+  if (scene.boulders.some((boulder) => coordinateKey(boulder.pos) === key)) {
     return objectView('boulder', t, te);
   }
   const terrain = scene.board[key];

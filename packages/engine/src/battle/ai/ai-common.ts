@@ -1,6 +1,6 @@
 import type { BattleRules } from '../battle-content';
 import type { BattleAction } from '../battle-commands';
-import type { BattleCreature, BattleHand, BattleHex } from '../battle-state';
+import type { BattleCreature, BattleHand } from '../battle-state';
 import {
   creatureById,
   freeNeighbours,
@@ -11,9 +11,18 @@ import {
 import { shieldCapacity } from '../defend';
 import { aimOptions } from '../reaction';
 import { reachableRing } from '../strike';
-import { battleDistance, hexKey, isAdjacentHex, parseHexKey, sameHex } from '../hex-battle-geom';
+import {
+  battleDistance,
+  battleStableKey,
+  compareBattleHexes,
+  isAdjacentHex,
+  sameHex,
+} from '../hex-battle-geom';
 import { cheapestPaths, pathTo, stepCost } from '../movement';
 import type { BattleProjection } from '../projection';
+import type { IHexCoordinates } from '../../map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '../../utils/hex-utils';
+import { parseCoordinateKey } from '../../boards/board-cell-map';
 
 export function activeSelf(view: BattleProjection): BattleCreature {
   return creatureById(view, view.activeId)!;
@@ -35,7 +44,7 @@ export function weakestFirst(creatures: BattleCreature[]): BattleCreature[] {
 export function distanceToFoes(
   view: BattleProjection,
   self: BattleCreature,
-  hex: BattleHex,
+  hex: IHexCoordinates,
 ): number {
   return Math.min(...opponents(view, self).map((foe) => battleDistance(foe.pos, hex)));
 }
@@ -81,7 +90,7 @@ function affordableSteps(
   view: BattleProjection,
   self: BattleCreature,
   rules: BattleRules,
-): BattleHex[] {
+): IHexCoordinates[] {
   return freeNeighbours(view, self.pos)
     .filter((hex) => terrainAt(view, hex) !== 'saw')
     .filter((hex) => stepCost(view, self.pos, hex, rules) <= view.turnWill);
@@ -91,14 +100,14 @@ export function retreatStep(
   view: BattleProjection,
   self: BattleCreature,
   rules: BattleRules,
-  accept: (hex: BattleHex) => boolean = () => true,
+  accept: (hex: IHexCoordinates) => boolean = () => true,
 ): BattleAction | null {
   if (view.undo.length > 0) return null;
   const here = distanceToFoes(view, self, self.pos);
-  const away = (hex: BattleHex) => distanceToFoes(view, self, hex);
+  const away = (hex: IHexCoordinates) => distanceToFoes(view, self, hex);
   const options = affordableSteps(view, self, rules)
     .filter((hex) => away(hex) > here && accept(hex))
-    .sort((a, b) => away(b) - away(a) || hexKey(a).localeCompare(hexKey(b)));
+    .sort((a, b) => away(b) - away(a) || compareBattleHexes(a, b));
   return options[0] ? { kind: 'move', hex: options[0] } : null;
 }
 
@@ -106,25 +115,31 @@ export function approachStep(
   view: BattleProjection,
   self: BattleCreature,
   rules: BattleRules,
-  isGoal: (hex: BattleHex) => boolean,
+  isGoal: (hex: IHexCoordinates) => boolean,
 ): BattleAction | null {
   if (isGoal(self.pos)) return null;
   const nodes = cheapestPaths(view, self, rules);
   const goals = [...nodes.keys()]
-    .filter((key) => isGoal(parseHexKey(key)))
-    .sort((a, b) => nodes.get(a)!.cost - nodes.get(b)!.cost || a.localeCompare(b));
-  const path = goals[0] ? pathTo(nodes, parseHexKey(goals[0])) : [];
+    .filter((key) => isGoal(parseCoordinateKey(key)))
+    .sort(
+      (a, b) =>
+        nodes.get(a)!.cost - nodes.get(b)!.cost ||
+        compareBattleHexes(parseCoordinateKey(a), parseCoordinateKey(b)),
+    );
+  const path = goals[0] ? pathTo(nodes, parseCoordinateKey(goals[0])) : [];
   if (!path.length) return null;
   const cost = stepCost(view, self.pos, path[0], rules);
   const reserve = rules.strike + rules.step.floor;
   return view.turnWill - cost >= reserve ? { kind: 'move', hex: path[0] } : null;
 }
 
-function shieldRank(standing: BattleHex, ring: BattleHex[], from: BattleHex): number {
+function shieldRank(
+  standing: IHexCoordinates,
+  ring: IHexCoordinates[],
+  from: IHexCoordinates,
+): number {
   const order = [...ring].sort(
-    (a, b) =>
-      battleDistance(standing, a) - battleDistance(standing, b) ||
-      hexKey(a).localeCompare(hexKey(b)),
+    (a, b) => battleDistance(standing, a) - battleDistance(standing, b) || compareBattleHexes(a, b),
   );
   return order.findIndex((hex) => sameHex(hex, from));
 }
@@ -138,10 +153,10 @@ export function hideStep(
   if (!own.length) return retreatStep(view, self, rules);
   const nodes = cheapestPaths(view, self, rules);
   const score = (key: string) => {
-    const hex = parseHexKey(key);
+    const hex = parseCoordinateKey(key);
     return Math.min(...own.map((s) => shieldRank(hex, s.ring, s.fromHex!)));
   };
-  const away = (key: string) => distanceToFoes(view, self, parseHexKey(key));
+  const away = (key: string) => distanceToFoes(view, self, parseCoordinateKey(key));
   const best = [...nodes.keys()]
     .filter((key) => nodes.get(key)!.cost <= view.turnWill)
     .sort(
@@ -149,27 +164,25 @@ export function hideStep(
         score(b) - score(a) ||
         away(b) - away(a) ||
         nodes.get(a)!.cost - nodes.get(b)!.cost ||
-        a.localeCompare(b),
+        compareBattleHexes(parseCoordinateKey(a), parseCoordinateKey(b)),
     )[0];
-  if (!best || best === hexKey(self.pos)) return null;
-  return { kind: 'move', hex: pathTo(nodes, parseHexKey(best))[0] };
+  if (!best || best === coordinateKey(self.pos)) return null;
+  return { kind: 'move', hex: pathTo(nodes, parseCoordinateKey(best))[0] };
 }
 
-function shieldCandidates(view: BattleProjection, self: BattleCreature): BattleHex[] {
+function shieldCandidates(view: BattleProjection, self: BattleCreature): IHexCoordinates[] {
   const placed = view.placedShields;
   return view.pending
     .filter((strike) => strike.targetId === self.id)
     .flatMap((strike) => strike.ring)
     .filter((hex, i, all) => all.findIndex((h) => sameHex(h, hex)) === i)
     .filter((hex) => !placed.some((p) => sameHex(p, hex)))
-    .sort(
-      (a, b) => shieldGuess(view, a) - shieldGuess(view, b) || hexKey(a).localeCompare(hexKey(b)),
-    );
+    .sort((a, b) => shieldGuess(view, a) - shieldGuess(view, b) || compareBattleHexes(a, b));
 }
 
-function shieldGuess(view: BattleProjection, hex: BattleHex): number {
+function shieldGuess(view: BattleProjection, hex: IHexCoordinates): number {
   let hash = view.strikeSeq * 2654435761;
-  for (const char of hexKey(hex)) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  for (const char of battleStableKey(hex)) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   return hash % 9973;
 }
 

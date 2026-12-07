@@ -18,6 +18,7 @@ import { fakeCurrentWorld, sentCommands } from '@/test-support/fake-player-serve
 import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { fakeEngageSquad } from '@/test-support/fake-battle-fixtures';
 import { useSquadFlow } from './squad-flow';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -115,7 +116,7 @@ describe('REQ-BT-02 the web renders the battle placement the server sends', () =
       rules: BATTLE_RULES,
       nameOf: (id) => id,
     });
-    const placed = ({ id, pos }: { id: string; pos: { q: number; r: number } }) => ({ id, pos });
+    const placed = ({ id, pos }: { id: string; pos: IHexCoordinates }) => ({ id, pos });
     expect(view.board!.scene.biome).toBe(served.placement!.biome);
     expect(view.board!.scene.creatures.map(placed)).toEqual(served.creatures.map(placed));
     expect(view.board!.overlay).toBeDefined();

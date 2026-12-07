@@ -309,8 +309,8 @@ export function portalBack(table: JourneyTable, path: string): JourneyRow {
 export function flee(table: JourneyTable, path: string): JourneyRow {
   const { run } = table;
   run.world.battle = battleWith([
-    hero({ q: 0, r: 0 }, { id: run.heroId, hp: 5 }),
-    skeleton('enemy', { q: 1, r: 0 }),
+    hero({ columnIndex: 9, rowIndex: 8 }, { id: run.heroId, hp: 5 }),
+    skeleton('enemy', { columnIndex: 10, rowIndex: 8 }),
   ]);
   run.progress.health.current = 2.5;
   const record = openDelveAt(run.progress.delves, run.world.mapId)!;

@@ -31,6 +31,7 @@ import { consumeFromDraft, type IInventoryDraft } from '../inventory/apply-stock
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import type { TMapTier } from '../tokens/token-keys';
 import { done, refuse, type Outcome, type SquadWorld } from './squad-actions';
+import { BATTLE_CENTRE } from '../battle/hex-battle-geom';
 
 export interface HeroLoadout {
   id: string;
@@ -57,7 +58,7 @@ export function heroBattleCreature(loadout: HeroLoadout): BattleCreature {
     id: loadout.id,
     side: 'heroes',
     kind: 'hero',
-    pos: { q: 0, r: 0 },
+    pos: { ...BATTLE_CENTRE },
     hp,
     maxHp,
     weight: def.weight,

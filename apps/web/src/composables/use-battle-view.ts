@@ -6,7 +6,6 @@ import {
   BATTLE_HANDS,
   type BattleCreature,
   type BattleHand,
-  type BattleHex,
 } from '@hexoflat/engine/battle/battle-state';
 import { creatureById, isAlive, livingCreatureAt } from '@hexoflat/engine/battle/battle-board';
 import { useBattleStoreContext } from '@/composables/battle-store-context';
@@ -22,6 +21,7 @@ import { taskTimeout } from './battle-task-timeout';
 import { activateBattleHand, battleUi as ui, resetBattleUi } from './battle-ui-state';
 import { useBattleLeave } from './use-battle-leave';
 import { useBattleCollectTool } from './use-battle-collect-tool';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 
 export { activateBattleHand, resetBattleUi };
 
@@ -95,7 +95,7 @@ export function useBattleView() {
     ui.toolAt = null;
   }
 
-  async function tapHex(hex: BattleHex) {
+  async function tapHex(hex: IHexCoordinates) {
     if (lockedWarning()) return;
     const moving = ui.stage === 'action' && ui.mode === 'strike';
     const actions = battleTapActions({
@@ -121,7 +121,7 @@ export function useBattleView() {
     if (accepted && ui.mode !== 'move' && ui.mode !== 'swap') resetBattleUi();
   }
 
-  function selectFoeAt(hex: BattleHex): boolean {
+  function selectFoeAt(hex: IHexCoordinates): boolean {
     const projection = store.projection;
     if (!projection || projection.phase === 'ended') return false;
     const foe = livingCreatureAt(projection, hex);
@@ -140,7 +140,7 @@ export function useBattleView() {
     ui.toolAt = null;
   }
 
-  function warnUnaffordable(hex: BattleHex) {
+  function warnUnaffordable(hex: IHexCoordinates) {
     if (ui.mode !== 'move' && !(ui.stage === 'action' && ui.mode === 'strike')) return;
     const route = battleMovePreview({
       projection: store.projection,
@@ -206,7 +206,7 @@ export function useBattleView() {
     return store.start();
   }
 
-  function hoverHex(hex: BattleHex | null) {
+  function hoverHex(hex: IHexCoordinates | null) {
     ui.hover = hex;
     if (hex && ui.mode === 'strike') ui.toolAt = hex;
   }

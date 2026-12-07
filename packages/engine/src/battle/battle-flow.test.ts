@@ -22,10 +22,13 @@ import {
 import { applyBattleCommand } from './apply-battle';
 
 function duel(): BattleState {
-  return giveTurn(battleWith([hero({ q: 0, r: 0 }), skeleton('s1', { q: 2, r: 0 })]), [
-    'hero',
-    's1',
-  ]);
+  return giveTurn(
+    battleWith([
+      hero({ columnIndex: 9, rowIndex: 8 }),
+      skeleton('s1', { columnIndex: 11, rowIndex: 8 }),
+    ]),
+    ['hero', 's1'],
+  );
 }
 
 function play(battle: BattleState, script: (BattleAction | 'enemy')[]) {
@@ -41,13 +44,16 @@ function play(battle: BattleState, script: (BattleAction | 'enemy')[]) {
 
 describe('enemy turn', () => {
   it('walks up, strikes and hands the turn to the defender for the block window', () => {
-    const start = giveTurn(battleWith([hero({ q: 0, r: 0 }), skeleton('s1', { q: 3, r: 0 })]), [
-      's1',
-      'hero',
-    ]);
+    const start = giveTurn(
+      battleWith([
+        hero({ columnIndex: 9, rowIndex: 8 }),
+        skeleton('s1', { columnIndex: 12, rowIndex: 8 }),
+      ]),
+      ['s1', 'hero'],
+    );
     const { battle, events } = enemyTurn(start);
     expect(eventTypes(events)).toEqual(['STRIKE_DEALT', 'REACTION_OPENED']);
-    expect(battle.creatures[1].pos).toEqual({ q: 3, r: 0 });
+    expect(battle.creatures[1].pos).toEqual({ columnIndex: 12, rowIndex: 8 });
     expect(battle.activeId).toBe('hero');
     expect(battle.phase).toBe('defend');
     expect(battle.pending).toHaveLength(1);
@@ -66,7 +72,7 @@ describe('REQ-BTL-014 end of battle', () => {
     const start = duel();
     start.creatures[1].hp = 2;
     const { battle, events } = play(start, [
-      { kind: 'move', hex: { q: 1, r: 0 } },
+      { kind: 'move', hex: { columnIndex: 10, rowIndex: 8 } },
       { kind: 'strike', targetId: 's1', hand: 'right' },
       { kind: 'end-turn' },
       'enemy',
@@ -82,7 +88,10 @@ describe('REQ-BTL-014 end of battle', () => {
 
   it('loses when the last hero falls and keeps the hearts as they are', () => {
     const start = giveTurn(
-      battleWith([hero({ q: 0, r: 0 }, { hp: 1 }), skeleton('s1', { q: 1, r: 0 })]),
+      battleWith([
+        hero({ columnIndex: 9, rowIndex: 8 }, { hp: 1 }),
+        skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+      ]),
       ['s1', 'hero'],
     );
     const { battle, events } = play(start, ['enemy', { kind: 'take-hit' }]);
@@ -124,7 +133,7 @@ describe('REQ-BTL-015 replay', () => {
   const script: (BattleAction | 'enemy')[] = [
     { kind: 'end-turn' },
     'enemy',
-    { kind: 'place-shield', hex: { q: 1, r: 0 } },
+    { kind: 'place-shield', hex: { columnIndex: 10, rowIndex: 8 } },
     { kind: 'reaction-timeout' },
     { kind: 'end-turn' },
   ];
@@ -132,7 +141,7 @@ describe('REQ-BTL-015 replay', () => {
   it('gives the same events for the same seed and commands', () => {
     const run = () => {
       const start = battleWith(
-        [hero({ q: -2, r: 0 }), skeleton('s1', { q: 2, r: 0 })],
+        [hero({ columnIndex: 7, rowIndex: 8 }), skeleton('s1', { columnIndex: 11, rowIndex: 8 })],
         undefined,
         'replay',
       );
@@ -145,7 +154,7 @@ describe('REQ-BTL-015 replay', () => {
 
   it('survives a snapshot round trip mid-battle', () => {
     const map = new HexMapBuilder().name('battle-host').width(2).height(2).build();
-    const battle = heroDoes(duel(), { kind: 'move', hex: { q: 1, r: 0 } }).battle;
+    const battle = heroDoes(duel(), { kind: 'move', hex: { columnIndex: 10, rowIndex: 8 } }).battle;
     const restored = deserializeState(serializeState({ map, heroes: {}, battle }), 0);
     expect(restored.battle).toEqual(battle);
     const old = serializeState({ map, heroes: {} });

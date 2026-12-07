@@ -48,7 +48,7 @@ describe('REQ-LOOT-100 a grave with an empty loot list', () => {
 
   it('counts as no loot left', () => {
     const looted = play(emptyGrave(), lootAt(TARGET));
-    expect(play(looted.battle, stepTo({ q: 0, r: 1 })).refused).toBeNull();
+    expect(play(looted.battle, stepTo({ columnIndex: 9, rowIndex: 9 })).refused).toBeNull();
   });
 
   it('a grave with no table at all gives the same answer', () => {

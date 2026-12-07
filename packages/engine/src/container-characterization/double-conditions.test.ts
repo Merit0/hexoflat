@@ -85,22 +85,25 @@ describe('CH-P0 double conditions, grave: today the winner is', () => {
   });
 
   it('empty AND not adjacent -> CONTAINER_EMPTY', () => {
-    const away = play(play(stoodOn(), stepTo(ORIGIN)).battle, stepTo({ q: -1, r: 0 })).battle;
+    const away = play(
+      play(stoodOn(), stepTo(ORIGIN)).battle,
+      stepTo({ columnIndex: 8, rowIndex: 8 }),
+    ).battle;
     expectRefused(away, lootAt(TARGET), 'CONTAINER_EMPTY');
   });
 
   it('not adjacent AND no room -> NOT_ADJACENT', () => {
-    const state = won([warrior('e1', { q: 2, r: 0 })], {
+    const state = won([warrior('e1', { columnIndex: 11, rowIndex: 8 })], {
       seed: 'dc-g',
       board: hexagonBoard(3, {
         ...RING_OF_TARGET,
-        '3,0': 'wall',
-        '3,-1': 'wall',
-        '2,1': 'wall',
-        '1,0': 'wall',
+        '12:8': 'wall',
+        '11:7': 'wall',
+        '11:9': 'wall',
+        '10:8': 'wall',
       }),
     });
-    expectRefused(state, lootAt({ q: 2, r: 0 }), 'NOT_ADJACENT');
+    expectRefused(state, lootAt({ columnIndex: 11, rowIndex: 8 }), 'NOT_ADJACENT');
   });
 });
 

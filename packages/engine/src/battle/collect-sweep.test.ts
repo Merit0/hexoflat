@@ -6,7 +6,8 @@ import { BATTLE_RULES } from './battle-content';
 import type { BattleState } from './battle-state';
 import { playOutSquad } from './collect-playout-setup';
 import { graveAt } from './collect';
-import { hexKey, hexNeighbours } from './hex-battle-geom';
+import { hexNeighbours } from './hex-battle-geom';
+import { coordinateKey } from '../utils/hex-utils';
 
 const ON = { ...BATTLE_RULES, graveLootEnabled: true };
 const SEEDS = 500;
@@ -30,9 +31,9 @@ describe('REQ-LOOT-087 500 battles played by the hero bot', () => {
       const deathHexes = new Set(
         battle.creatures
           .filter((c) => c.side === 'enemies' && c.hp === 0)
-          .map((c) => hexKey(c.pos)),
+          .map((c) => coordinateKey(c.pos)),
       );
-      expect(battle.collect!.graves.map((g) => hexKey(g.hex)).sort()).toEqual(
+      expect(battle.collect!.graves.map((g) => coordinateKey(g.hex)).sort()).toEqual(
         [...deathHexes].sort(),
       );
 
@@ -64,10 +65,12 @@ describe('REQ-LOOT-087 500 battles played by the hero bot', () => {
         for (const item of fresh) {
           expect(isPassableHex(next, item.hex)).toBe(true);
           expect(graveAt(next.collect!, item.hex)).toBeNull();
-          expect(hexKey(item.hex)).not.toBe(hexKey(entry));
+          expect(coordinateKey(item.hex)).not.toBe(coordinateKey(entry));
         }
-        expect(next.collect!.items.some((item) => hexKey(item.hex) === hexKey(entry))).toBe(false);
-        expect(new Set(next.collect!.items.map((item) => hexKey(item.hex))).size).toBe(
+        expect(
+          next.collect!.items.some((item) => coordinateKey(item.hex) === coordinateKey(entry)),
+        ).toBe(false);
+        expect(new Set(next.collect!.items.map((item) => coordinateKey(item.hex))).size).toBe(
           next.collect!.items.length,
         );
         battle.collect = next.collect;

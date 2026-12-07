@@ -2,8 +2,9 @@ import { dimensionOfTokenType, type EDimension } from '../dimensions/dimensions'
 import type { DropContext } from '../tokens/drop-context';
 import { isAlive } from './battle-board';
 import { BATTLE_CREATURES, lootTableIdOfKind } from './battle-catalogue';
-import type { BattleCreature, BattleHex, BattleState, Grave } from './battle-state';
+import type { BattleCreature, BattleState, Grave } from './battle-state';
 import { sameHex } from './hex-battle-geom';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 
 export interface GraveCarrier {
   creature: BattleCreature;
@@ -19,7 +20,7 @@ export function fallenEnemies(state: BattleState): BattleCreature[] {
     .sort((a, b) => rank(a) - rank(b));
 }
 
-export function graveCarriersAt(state: BattleState, hex: BattleHex): GraveCarrier[] {
+export function graveCarriersAt(state: BattleState, hex: IHexCoordinates): GraveCarrier[] {
   return fallenEnemies(state).flatMap((creature) => {
     const tableId = lootTableIdOfKind(creature.kind);
     return tableId && sameHex(creature.pos, hex)

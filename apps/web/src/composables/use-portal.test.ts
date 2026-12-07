@@ -269,8 +269,8 @@ it('REQ-DELVE-009 asks about the projected cooldown before sending a flee', asyn
     },
   });
   const fight = battleWith([
-    battleHero({ q: 0, r: 0 }, { id: hero.hero.id }),
-    skeleton('enemy', { q: 1, r: 0 }),
+    battleHero({ columnIndex: 9, rowIndex: 8 }, { id: hero.hero.id }),
+    skeleton('enemy', { columnIndex: 10, rowIndex: 8 }),
   ]);
   const battle = useBattleStore();
   battle.deploy = testDeploy(fight.creatures);

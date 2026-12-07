@@ -13,20 +13,24 @@ import {
   rejectionOf,
   skeleton,
 } from './battle-test-setup';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 
-const EAST = { q: 1, r: 0 };
-const SOUTH = { q: 0, r: 1 };
-const WEST = { q: -1, r: 0 };
+const EAST = { columnIndex: 10, rowIndex: 8 };
+const SOUTH = { columnIndex: 9, rowIndex: 9 };
+const WEST = { columnIndex: 8, rowIndex: 8 };
 
 function heroUnderAttack(heroOverrides = {}): BattleState {
   const start = giveTurn(
-    battleWith([hero({ q: 0, r: 0 }, heroOverrides), skeleton('s1', { q: 1, r: 0 })]),
+    battleWith([
+      hero({ columnIndex: 9, rowIndex: 8 }, heroOverrides),
+      skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+    ]),
     ['s1', 'hero'],
   );
   return enemyTurn(start).battle;
 }
 
-function aimAt(battle: BattleState, hex: { q: number; r: number }) {
+function aimAt(battle: BattleState, hex: IHexCoordinates) {
   return enemyDoes(battle, { kind: 'aim', hex });
 }
 
@@ -90,7 +94,9 @@ describe('REQ-BTL-006 block window', () => {
       heroDoes(heroUnderAttack(), { kind: 'place-shield', hex: EAST }).battle,
       { kind: 'reaction-timeout' },
     ).battle;
-    expect(rejectionOf(aimAt(aiming, { q: 5, r: 5 }).events)).toBe('NOT_AN_OPTION');
+    expect(rejectionOf(aimAt(aiming, { columnIndex: 16, rowIndex: 13 }).events)).toBe(
+      'NOT_AN_OPTION',
+    );
     expect(rejectionOf(enemyDoes(aiming, { kind: 'end-turn' }).events)).toBe('AIM_PENDING');
   });
 
@@ -137,7 +143,9 @@ describe('REQ-BTL-006 block window', () => {
   it('refuses shields off the ring', () => {
     const battle = heroUnderAttack();
     expect(
-      rejectionOf(heroDoes(battle, { kind: 'place-shield', hex: { q: 2, r: 0 } }).events),
+      rejectionOf(
+        heroDoes(battle, { kind: 'place-shield', hex: { columnIndex: 11, rowIndex: 8 } }).events,
+      ),
     ).toBe('NOT_IN_RING');
   });
 
@@ -157,7 +165,7 @@ describe('REQ-BTL-006 block window: who may act and until when', () => {
   it('keeps the attacker standing still while the defender decides', () => {
     const battle = heroUnderAttack();
     const attempts = [
-      { kind: 'move', hex: { q: 1, r: 1 } },
+      { kind: 'move', hex: { columnIndex: 10, rowIndex: 9 } },
       { kind: 'strike', targetId: 'hero', hand: 'right' },
       { kind: 'end-turn' },
       { kind: 'undo-step' },

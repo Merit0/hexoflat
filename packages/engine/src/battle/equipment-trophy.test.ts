@@ -15,18 +15,19 @@ import {
 } from './battle-test-setup';
 import { graveLootSource, graveTokenSource } from './grave-token-source';
 import { battleStateSchema, type BattleState } from './battle-state';
-import { hexKey } from './hex-battle-geom';
 import { applyDamage } from './battle-end';
 import { enterCollectPhase } from './collect';
 import { createGraveContainer } from './grave-contents';
 import { trophyBonusFor } from './trophy-bonus';
 import { lootAt, play } from './collect-test-setup';
 import { projectBattleForViewer } from './projection';
+import { offsetToAxial } from '../utils/hex-utils';
+import { battleStableKey } from './hex-battle-geom';
 
-const TARGET = { q: 1, r: 0 };
+const TARGET = { columnIndex: 10, rowIndex: 8 };
 
 function ready(bonus = 0): BattleState {
-  const player = hero({ q: 0, r: 0 });
+  const player = hero({ columnIndex: 9, rowIndex: 8 });
   player.hands.right!.token = sampleToken({
     attributes: bonus ? [{ key: 'trophy', value: bonus }] : [],
   });
@@ -45,11 +46,11 @@ function kill(state: BattleState) {
 function baseline(state: BattleState) {
   const grave = state.collect!.graves[0];
   return createContainer({
-    id: hexKey(grave.hex),
+    id: battleStableKey(grave.hex),
     kind: 'grave',
-    at: grave.hex,
+    at: offsetToAxial(grave.hex),
     tables: grave.tables.map((id) => lootTableOf(id)),
-    ...graveLootSource(state, hexKey(grave.hex)),
+    ...graveLootSource(state, battleStableKey(grave.hex)),
     dropContext: state.dropContext ?? DEFAULT_DROP_CONTEXT,
     tokenSource: graveTokenSource(state),
   });
@@ -138,7 +139,7 @@ describe('A09 lethal weapon Trophy', () => {
 
   it('gives sweep victims the same weapon bonus and preserves it across equipment changes', () => {
     const before = ready(2);
-    before.creatures.push(skeleton('sweep', { q: 0, r: 1 }, { hp: 1 }));
+    before.creatures.push(skeleton('sweep', { columnIndex: 9, rowIndex: 9 }, { hp: 1 }));
     before.order.push('sweep');
     const result = kill(before).battle;
     expect(
@@ -167,7 +168,7 @@ describe('A09 lethal weapon Trophy', () => {
     const pending = strikeOpened(state, 'hero', 'target');
     const shielded = enemyDoes(
       pending,
-      { kind: 'place-shield', hex: { q: 0, r: 0 } },
+      { kind: 'place-shield', hex: { columnIndex: 9, rowIndex: 8 } },
       'target',
     ).battle;
     const result = enemyDoes(shielded, { kind: 'reaction-timeout' }, 'target').battle;
@@ -178,7 +179,7 @@ describe('A09 lethal weapon Trophy', () => {
 
   it('retains an earlier kill bonus until victory after the weapon is replaced', () => {
     const state = ready(2);
-    state.creatures.push(skeleton('far', { q: -2, r: 0 }, { hp: 1 }));
+    state.creatures.push(skeleton('far', { columnIndex: 7, rowIndex: 8 }, { hp: 1 }));
     state.order.push('far');
     const killed = kill(state).battle;
     expect(killed.collect).toBeUndefined();
@@ -223,7 +224,7 @@ describe('A09 grave contents and compatibility', () => {
     expect(opened.refused).toBeNull();
     expect(opened.battle.collect!.graves[0].container?.contents).toEqual([]);
     expect(original?.contents?.flat().length).toBeGreaterThanOrEqual(2);
-    opened.battle.creatures[0].pos = { q: 0, r: 0 };
+    opened.battle.creatures[0].pos = { columnIndex: 9, rowIndex: 8 };
     const again = play(opened.battle, lootAt(TARGET), opened.inventory);
     expect(again.refused).toBe('CONTAINER_EMPTY');
   });

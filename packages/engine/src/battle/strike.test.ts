@@ -19,7 +19,10 @@ function heroNextToSkeleton(
 ): BattleState {
   return giveTurn(
     battleWith(
-      [hero({ q: 0, r: 0 }, heroOverrides), skeleton('s1', { q: 1, r: 0 }, skeletonOverrides)],
+      [
+        hero({ columnIndex: 9, rowIndex: 8 }, heroOverrides),
+        skeleton('s1', { columnIndex: 10, rowIndex: 8 }, skeletonOverrides),
+      ],
       board,
     ),
     ['hero', 's1'],
@@ -43,10 +46,10 @@ describe('REQ-BTL-004 melee strike', () => {
   it('opens the block window and waits for the defender when the target holds a shield', () => {
     const shielded = giveTurn(
       battleWith([
-        hero({ q: 0, r: 0 }),
+        hero({ columnIndex: 9, rowIndex: 8 }),
         skeleton(
           's1',
-          { q: 1, r: 0 },
+          { columnIndex: 10, rowIndex: 8 },
           { hands: { right: null, left: { key: 'bone-buckler', shieldCapacity: 1 } } },
         ),
       ]),
@@ -59,25 +62,31 @@ describe('REQ-BTL-004 melee strike', () => {
   });
 
   it('picks a target that can be reached, and walks to it only after the block window', () => {
-    const battle = giveTurn(battleWith([hero({ q: 0, r: 0 }), skeleton('s1', { q: 2, r: 0 })]), [
-      'hero',
-      's1',
-    ]);
+    const battle = giveTurn(
+      battleWith([
+        hero({ columnIndex: 9, rowIndex: 8 }),
+        skeleton('s1', { columnIndex: 11, rowIndex: 8 }),
+      ]),
+      ['hero', 's1'],
+    );
     const { battle: after, events } = heroDoes(battle, {
       kind: 'strike',
       targetId: 's1',
       hand: 'right',
     });
     expect(events.map((e) => e.type)).toContain('CREATURE_MOVED');
-    expect(after.creatures[0].pos).toEqual({ q: 1, r: 0 });
+    expect(after.creatures[0].pos).toEqual({ columnIndex: 10, rowIndex: 8 });
     expect(after.creatures[1].hp).toBe(1);
   });
 
   it('refuses a target no neighbouring hex of which can be reached with the Will left', () => {
-    const battle = giveTurn(battleWith([hero({ q: 0, r: 0 }), skeleton('s1', { q: 3, r: 0 })]), [
-      'hero',
-      's1',
-    ]);
+    const battle = giveTurn(
+      battleWith([
+        hero({ columnIndex: 9, rowIndex: 8 }),
+        skeleton('s1', { columnIndex: 12, rowIndex: 8 }),
+      ]),
+      ['hero', 's1'],
+    );
     battle.turnWill = 8;
     const { events } = heroDoes(battle, { kind: 'strike', targetId: 's1', hand: 'right' });
     expect(rejectionOf(events)).toBe('NOT_ADJACENT');
@@ -103,7 +112,7 @@ describe('REQ-BTL-004 melee strike', () => {
   });
 
   it('adds one to the power when striking down from a ledge', () => {
-    const battle = heroNextToSkeleton(hexagonBoard(3, { '0,0': 'ledge' }), {}, { hp: 6, maxHp: 6 });
+    const battle = heroNextToSkeleton(hexagonBoard(3, { '9:8': 'ledge' }), {}, { hp: 6, maxHp: 6 });
     const after = heroDoes(battle, { kind: 'strike', targetId: 's1', hand: 'right' }).battle;
     expect(after.creatures[1].hp).toBe(3);
   });
@@ -123,35 +132,39 @@ describe('REQ-BTL-004 melee strike', () => {
 
 describe('REQ-BTL-005 strike ring', () => {
   it('rings the free neighbours of the target, the attacker hex included', () => {
-    const board = hexagonBoard(3, { '2,-1': 'wall' });
+    const board = hexagonBoard(3, { '10:7': 'wall' });
     const start = giveTurn(
       battleWith(
-        [hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 }), skeleton('s2', { q: 2, r: 0 })],
+        [
+          hero({ columnIndex: 9, rowIndex: 8 }),
+          skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+          skeleton('s2', { columnIndex: 11, rowIndex: 8 }),
+        ],
         board,
       ),
       ['hero', 's1', 's2'],
     );
     const ring = strikeOpened(start, 'hero', 's1').pending[0].ring;
     expect(ring).toHaveLength(4);
-    expect(ring).toContainEqual({ q: 0, r: 0 });
-    expect(ring).not.toContainEqual({ q: 2, r: 0 });
-    expect(ring).not.toContainEqual({ q: 2, r: -1 });
+    expect(ring).toContainEqual({ columnIndex: 9, rowIndex: 8 });
+    expect(ring).not.toContainEqual({ columnIndex: 11, rowIndex: 8 });
+    expect(ring).not.toContainEqual({ columnIndex: 10, rowIndex: 7 });
   });
 
   it('keeps the attacker where he stands until the block window closes', () => {
     const battle = strikeOpened(heroNextToSkeleton(), 'hero', 's1');
-    expect(battle.creatures[0].pos).toEqual({ q: 0, r: 0 });
-    expect(battle.pending[0].fromHex).toEqual({ q: 0, r: 0 });
+    expect(battle.creatures[0].pos).toEqual({ columnIndex: 9, rowIndex: 8 });
+    expect(battle.pending[0].fromHex).toEqual({ columnIndex: 9, rowIndex: 8 });
   });
 
   it('leaves saw hexes out of the ring, so nobody strikes from a saw', () => {
-    const board = hexagonBoard(3, { '1,-1': 'saw' });
+    const board = hexagonBoard(3, { '9:7': 'saw' });
     const start = heroNextToSkeleton(board);
     const ring = strikeOpened(start, 'hero', 's1').pending[0].ring;
     expect(ring).toHaveLength(5);
-    expect(ring).not.toContainEqual({ q: 1, r: -1 });
-    expect(strikeSideHexes(start, { q: 1, r: 0 }, 'hero')).toEqual(
-      expect.not.arrayContaining([{ q: 1, r: -1 }]),
+    expect(ring).not.toContainEqual({ columnIndex: 9, rowIndex: 7 });
+    expect(strikeSideHexes(start, { columnIndex: 10, rowIndex: 8 }, 'hero')).toEqual(
+      expect.not.arrayContaining([{ columnIndex: 9, rowIndex: 7 }]),
     );
   });
 
@@ -165,7 +178,10 @@ describe('REQ-BTL-005 strike ring', () => {
 
   it('still says to come closer when the enemy is out of reach with the Will left', () => {
     const far = giveTurn(
-      battleWith([hero({ q: -2, r: 0 }), skeleton('s1', { q: 2, r: 0 })], hexagonBoard()),
+      battleWith(
+        [hero({ columnIndex: 7, rowIndex: 8 }), skeleton('s1', { columnIndex: 11, rowIndex: 8 })],
+        hexagonBoard(),
+      ),
       ['hero', 's1'],
     );
     far.turnWill = 8;

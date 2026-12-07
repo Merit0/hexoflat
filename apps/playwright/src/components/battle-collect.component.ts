@@ -3,18 +3,18 @@ import { BaseComponent } from '@framework/base-component';
 import type { HexoflatTestApi } from '@framework/test-api';
 
 export interface CollectGrave {
-  q: number;
-  r: number;
+  columnIndex: number;
+  rowIndex: number;
   examined: boolean;
-  standHexes: { q: number; r: number }[];
+  standHexes: { columnIndex: number; rowIndex: number }[];
 }
 
 export interface CollectItem {
-  q: number;
-  r: number;
+  columnIndex: number;
+  rowIndex: number;
   itemKey: string;
   amount: number;
-  standHexes: { q: number; r: number }[];
+  standHexes: { columnIndex: number; rowIndex: number }[];
 }
 
 export type UniqueItem = ReturnType<HexoflatTestApi['getBattleUniqueItems']>[number];
@@ -23,7 +23,7 @@ export interface CollectSnapshot {
   collecting: boolean;
   outcome: string | null;
   lootLeft: boolean;
-  heroHex: { q: number; r: number } | null;
+  heroHex: { columnIndex: number; rowIndex: number } | null;
   graves: CollectGrave[];
   items: CollectItem[];
 }
@@ -78,22 +78,23 @@ export class BattleCollectComponent extends BaseComponent {
     });
   }
 
-  async pointOf(hex: { q: number; r: number }): Promise<{ x: number; y: number }> {
+  async pointOf(hex: { columnIndex: number; rowIndex: number }): Promise<{ x: number; y: number }> {
     const point = await this.page.evaluate(
-      (target) => window.__HEXOFLAT_TEST__!.getBattleHexPoint(target.q, target.r),
+      (target) => window.__HEXOFLAT_TEST__!.getBattleHexPoint(target.columnIndex, target.rowIndex),
       hex,
     );
-    if (!point) throw new Error(`Hex ${hex.q},${hex.r} is not on the battle board.`);
+    if (!point)
+      throw new Error(`Hex ${hex.columnIndex},${hex.rowIndex} is not on the battle board.`);
     return point;
   }
 
-  async clickHex(hex: { q: number; r: number }): Promise<void> {
+  async clickHex(hex: { columnIndex: number; rowIndex: number }): Promise<void> {
     await this.canvas.click({ position: await this.pointOf(hex) });
   }
 
   async clickFirstUncoveredHex(
-    hexes: { q: number; r: number }[],
-  ): Promise<{ q: number; r: number }> {
+    hexes: { columnIndex: number; rowIndex: number }[],
+  ): Promise<{ columnIndex: number; rowIndex: number }> {
     for (const hex of hexes) {
       const point = await this.pointOf(hex);
       if (await this.toolHexCovers(point)) continue;
@@ -109,7 +110,7 @@ export class BattleCollectComponent extends BaseComponent {
     if (await confirm.isVisible()) await confirm.click();
   }
 
-  async hoverHex(hex: { q: number; r: number }): Promise<void> {
+  async hoverHex(hex: { columnIndex: number; rowIndex: number }): Promise<void> {
     const point = await this.pointOf(hex);
     if (await this.toolHexCovers(point)) return;
     await this.canvas.hover({ position: point });
@@ -152,17 +153,22 @@ export class BattleCollectComponent extends BaseComponent {
     await this.toolHex.getByTestId('tool-action-button').click();
   }
 
-  async verifyHeroStandsAt(hex: { q: number; r: number }): Promise<void> {
+  async verifyHeroStandsAt(hex: { columnIndex: number; rowIndex: number }): Promise<void> {
     await expect
       .poll(async () => (await this.read()).heroHex, { timeout: SETTLE_TIMEOUT_MS })
       .toEqual(hex);
   }
 
-  async verifyExamined(hex: { q: number; r: number }, examined: boolean): Promise<void> {
+  async verifyExamined(
+    hex: { columnIndex: number; rowIndex: number },
+    examined: boolean,
+  ): Promise<void> {
     await expect
       .poll(
         async () =>
-          (await this.read()).graves.find((g) => g.q === hex.q && g.r === hex.r)?.examined ?? null,
+          (await this.read()).graves.find(
+            (g) => g.columnIndex === hex.columnIndex && g.rowIndex === hex.rowIndex,
+          )?.examined ?? null,
         { timeout: SETTLE_TIMEOUT_MS },
       )
       .toBe(examined);
@@ -174,11 +180,17 @@ export class BattleCollectComponent extends BaseComponent {
       .toBe(left);
   }
 
-  async verifyItemGone(hex: { q: number; r: number }): Promise<void> {
+  async verifyItemGone(hex: { columnIndex: number; rowIndex: number }): Promise<void> {
     await expect
-      .poll(async () => (await this.read()).items.some((i) => i.q === hex.q && i.r === hex.r), {
-        timeout: SETTLE_TIMEOUT_MS,
-      })
+      .poll(
+        async () =>
+          (await this.read()).items.some(
+            (i) => i.columnIndex === hex.columnIndex && i.rowIndex === hex.rowIndex,
+          ),
+        {
+          timeout: SETTLE_TIMEOUT_MS,
+        },
+      )
       .toBe(false);
   }
 

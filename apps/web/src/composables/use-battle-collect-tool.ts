@@ -1,15 +1,15 @@
 import type { BattleAction } from '@hexoflat/engine/battle/battle-commands';
-import type { BattleHex } from '@hexoflat/engine/battle/battle-state';
 import type { BattleStoreInstance } from '@/stores/battle-store';
 import { collectHero } from './battle-collect';
 import type { BattleWarningCode } from './battle-warning';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 
 export function useBattleCollectTool(
   store: BattleStoreInstance,
   act: (action: BattleAction) => Promise<boolean>,
   warn: (code: BattleWarningCode, cost: number | null) => void,
 ) {
-  async function lootGraveWithTool(at: BattleHex): Promise<boolean> {
+  async function lootGraveWithTool(at: IHexCoordinates): Promise<boolean> {
     if (!collectHero(store.projection, store.localHeroIds)) {
       warn('FIGHT_NOT_OVER', null);
       return false;

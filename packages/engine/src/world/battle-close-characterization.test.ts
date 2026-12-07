@@ -31,6 +31,7 @@ import {
 } from './index';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { adoptDelveTokenIds } from './delve-token-ids';
+import { hexInDirection } from '../battle/hex-battle-geom';
 
 const OFF = { ...BATTLE_RULES, graveLootEnabled: false };
 const HERO_AT = { columnIndex: 3, rowIndex: 4 };
@@ -94,7 +95,10 @@ function ended(run: TravelRun, outcome: 'victory' | 'defeat'): TravelRun {
 }
 
 function duel(): BattleState {
-  const state = battleWith([hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 })]);
+  const state = battleWith([
+    hero({ columnIndex: 9, rowIndex: 8 }),
+    skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+  ]);
   delete state.lootEnabled;
   delete state.fallen;
   return giveTurn(state, ['hero', 's1']);
@@ -112,7 +116,7 @@ describe('REQ-LOOT-071 characterization: a won battle without grave loot', () =>
     expect(struck.battle).not.toHaveProperty('lootEnabled');
     expect(struck.battle).not.toHaveProperty('fallen');
     for (const action of [
-      { kind: 'move', hex: { q: 0, r: 1 } },
+      { kind: 'move', hex: { columnIndex: 9, rowIndex: 9 } },
       { kind: 'end-turn' },
       { kind: 'undo-step' },
     ] as const) {
@@ -126,14 +130,17 @@ describe('REQ-LOOT-071 characterization: a won battle without grave loot', () =>
     start.creatures[1].hp = 2;
     const { battle } = heroDoes(start, { kind: 'strike', targetId: 's1', hand: 'right' });
     expect(creatureById(battle, 's1')!.hp).toBe(0);
-    expect(creatureById(battle, 's1')!.pos).toEqual({ q: 1, r: 0 });
+    expect(creatureById(battle, 's1')!.pos).toEqual({ columnIndex: 10, rowIndex: 8 });
   });
 });
 
 describe('REQ-LOOT-072 characterization: a lost battle', () => {
   it('ends with a defeat and never opens a collection phase', () => {
     const start = giveTurn(
-      battleWith([hero({ q: 0, r: 0 }, { hp: 1 }), skeleton('s1', { q: 1, r: 0 })]),
+      battleWith([
+        hero({ columnIndex: 9, rowIndex: 8 }, { hp: 1 }),
+        skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+      ]),
       ['s1', 'hero'],
     );
     const enemy = enemyTurn(start);
@@ -141,9 +148,11 @@ describe('REQ-LOOT-072 characterization: a lost battle', () => {
     expect(done.battle.outcome).toBe('defeat');
     expect(done.battle.phase).toBe('ended');
     expect(done.battle).not.toHaveProperty('collect');
-    expect(rejectionOf(heroDoes(done.battle, { kind: 'move', hex: { q: 0, r: 1 } }).events)).toBe(
-      'BATTLE_ENDED',
-    );
+    expect(
+      rejectionOf(
+        heroDoes(done.battle, { kind: 'move', hex: { columnIndex: 9, rowIndex: 9 } }).events,
+      ),
+    ).toBe('BATTLE_ENDED');
   });
 });
 
@@ -180,7 +189,7 @@ describe('REQ-LOOT-073 characterization: WORLD_BATTLE close after a victory', ()
     if (!early.ok) expect(early.code).toBe('BATTLE_NOT_ENDED');
     const won = ended(run, 'victory');
     const hero = won.world.battle!.creatures.find((c) => c.side === 'heroes')!;
-    hero.pos = { q: hero.pos.q + 1, r: hero.pos.r };
+    hero.pos = hexInDirection(hero.pos, 0);
     expect(battleWorld({ ...won, now: 20_000 }, { kind: 'close', heroId: HERO }, OFF).ok).toBe(
       true,
     );

@@ -1,31 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import type { BattleHex } from '@hexoflat/engine/battle/battle-state';
 import type { BattleAnimationStep } from './battle-animation-plan';
 import { BattleAnimationQueue } from './battle-animation-queue';
 import { splashFrameIndex } from '@/render/blood-splash';
 import { sampleStrikeFx, sampleTokenPose, type AnimationGeometry } from './battle-animation-sample';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { battleCentreOffset } from '@hexoflat/engine/battle/hex-battle-geom';
 
 const geo: AnimationGeometry = {
-  centreOf: (hex: BattleHex) => ({ x: hex.q * 100, y: hex.r * 100 }),
+  centreOf: (hex: IHexCoordinates) => {
+    const offset = battleCentreOffset(hex);
+    return { x: offset.q * 100, y: offset.r * 100 };
+  },
   tileHeight: 100,
 };
 
 const walk: BattleAnimationStep = {
   kind: 'walk',
   creatureId: 's1',
-  from: { q: 3, r: 0 },
-  to: { q: 2, r: 0 },
+  from: { columnIndex: 12, rowIndex: 8 },
+  to: { columnIndex: 11, rowIndex: 8 },
   durationMs: 300,
 };
 const strike: BattleAnimationStep = {
   kind: 'strike',
   targetId: 'hero',
-  target: { q: 0, r: 0 },
-  from: { q: 2, r: 0 },
+  target: { columnIndex: 9, rowIndex: 8 },
+  from: { columnIndex: 11, rowIndex: 8 },
   toolKey: 'sword',
-  ring: [{ q: 1, r: 0 }],
-  splashAt: [{ q: 0, r: 0 }],
-  hits: [{ at: { q: 0, r: 0 }, damage: 2 }],
+  ring: [{ columnIndex: 10, rowIndex: 8 }],
+  splashAt: [{ columnIndex: 9, rowIndex: 8 }],
+  hits: [{ at: { columnIndex: 9, rowIndex: 8 }, damage: 2 }],
   durationMs: 400,
 };
 
@@ -56,13 +60,19 @@ describe('BattleAnimationQueue', () => {
         kind: 'slide',
         creatureId: 'hero',
         path: [
-          { q: 0, r: 0 },
-          { q: 1, r: 0 },
-          { q: 2, r: 0 },
+          { columnIndex: 9, rowIndex: 8 },
+          { columnIndex: 10, rowIndex: 8 },
+          { columnIndex: 11, rowIndex: 8 },
         ],
         durationMs: 500,
       },
-      { kind: 'shake', creatureId: 'hero', at: { q: 2, r: 0 }, style: 'fall', durationMs: 300 },
+      {
+        kind: 'shake',
+        creatureId: 'hero',
+        at: { columnIndex: 11, rowIndex: 8 },
+        style: 'fall',
+        durationMs: 300,
+      },
     ]);
     expect(queue.advance(250).poses.get('hero')).toEqual({ x: 100, y: 0, alpha: 1 });
     expect(queue.advance(250).poses.get('hero')).toEqual({ x: 200, y: 0, alpha: 1 });
@@ -78,11 +88,17 @@ describe('BattleAnimationQueue', () => {
       {
         kind: 'eject',
         creatureId: 'hero',
-        from: { q: 1, r: 0 },
-        to: { q: 0, r: 0 },
+        from: { columnIndex: 10, rowIndex: 8 },
+        to: { columnIndex: 9, rowIndex: 8 },
         durationMs: 350,
       },
-      { kind: 'shake', creatureId: 'hero', at: { q: 0, r: 0 }, style: 'hit', durationMs: 280 },
+      {
+        kind: 'shake',
+        creatureId: 'hero',
+        at: { columnIndex: 9, rowIndex: 8 },
+        style: 'hit',
+        durationMs: 280,
+      },
     ]);
     const mid = queue.advance(175).poses.get('hero')!;
     expect(mid.y).toBeLessThan(-40);
@@ -138,8 +154,8 @@ describe('blood splash on a landed weapon strike', () => {
     const swing = {
       ...strike,
       splashAt: [
-        { q: 0, r: 0 },
-        { q: 0, r: 1 },
+        { columnIndex: 9, rowIndex: 8 },
+        { columnIndex: 9, rowIndex: 9 },
       ],
     };
     expect(sampleStrikeFx(swing, 0.9, geo)!.splash!.at).toEqual([
@@ -167,7 +183,7 @@ describe('death fall', () => {
   const fall: BattleAnimationStep = {
     kind: 'fall',
     creatureId: 's1',
-    at: { q: 1, r: 0 },
+    at: { columnIndex: 10, rowIndex: 8 },
     durationMs: 400,
   };
 
@@ -200,7 +216,7 @@ describe('death fall', () => {
 
     it('never announces a blow that did no damage', () => {
       const queue = new BattleAnimationQueue(geo);
-      queue.enqueue([{ ...strike, hits: [{ at: { q: 0, r: 0 }, damage: 0 }] }]);
+      queue.enqueue([{ ...strike, hits: [{ at: { columnIndex: 9, rowIndex: 8 }, damage: 0 }] }]);
       expect(queue.advance(5000).numbers).toEqual([]);
     });
 
@@ -209,7 +225,7 @@ describe('death fall', () => {
       const wound: BattleAnimationStep = {
         kind: 'shake',
         creatureId: 'hero',
-        at: { q: 0, r: 0 },
+        at: { columnIndex: 9, rowIndex: 8 },
         style: 'hit',
         damage: 3,
         durationMs: 650,

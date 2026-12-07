@@ -7,7 +7,6 @@ import { HEXOBJECT_KEYS as K } from '@hexoflat/engine/registry/hexobjects-regist
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
 import { createTreasureField, questExitHex } from '@hexoflat/engine/quests/treasure-field';
 import { axialToOffset, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
-import { battleHexToOffset } from '@hexoflat/engine/battle/battlefield';
 import { useHeroStore } from '@/stores/hero-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useBattleStore } from '@/stores/battle-store';
@@ -86,22 +85,21 @@ describe('the active map context', () => {
     expect(context.value.heroPosition).toEqual(worldPosition);
   });
 
-  it('gives battle priority and converts the controlled hero position without world fallback', () => {
+  it('gives battle priority and the controlled hero position on the battle frame without world fallback', () => {
     questRun.value = startQuest();
     const battle = useBattleStore();
     battle.deploy = { biome: 'crypt' } as NonNullable<typeof battle.deploy>;
     battle.localHeroIds = ['local'];
     battle.projection = {
       creatures: [
-        { id: 'enemy', side: 'enemies', pos: { q: 1, r: 2 } },
-        { id: 'other', side: 'heroes', pos: { q: 3, r: 2 } },
-        { id: 'local', side: 'heroes', pos: { q: 5, r: 4 } },
+        { id: 'enemy', side: 'enemies', pos: { columnIndex: 10, rowIndex: 7 } },
+        { id: 'other', side: 'heroes', pos: { columnIndex: 12, rowIndex: 7 } },
+        { id: 'local', side: 'heroes', pos: { columnIndex: 13, rowIndex: 9 } },
       ],
     } as NonNullable<typeof battle.projection>;
     const context = useActiveMapContext();
     expect(context.value.kind).toBe('battle');
-    expect(context.value.heroPosition).toEqual(battleHexToOffset('crypt', { q: 5, r: 4 }));
-    expect(context.value.heroPosition).not.toEqual(axialToOffset({ q: 5, r: 4 }));
+    expect(context.value.heroPosition).toEqual({ columnIndex: 13, rowIndex: 9 });
     expect(context.value.objectAt(worldPosition)).toBeNull();
     battle.projection = null;
     expect(context.value.heroPosition).toBeNull();

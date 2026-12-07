@@ -20,9 +20,9 @@ const NO_BASE = NO_BASE_CRIT_RULES;
 const STRIKES = 2000;
 
 function context(attributes: { key: string; value: number }[] = []): StrikeContext {
-  const attacker = hero({ q: 0, r: 0 });
+  const attacker = hero({ columnIndex: 9, rowIndex: 8 });
   attacker.hands.right!.token = sampleToken({ attributes });
-  const target = skeleton('target', { q: 1, r: 0 }, { hp: 30, maxHp: 30 });
+  const target = skeleton('target', { columnIndex: 10, rowIndex: 8 }, { hp: 30, maxHp: 30 });
   return {
     state: battleWith([attacker, target]),
     attacker,

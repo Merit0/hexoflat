@@ -1,4 +1,5 @@
 import { axialToOffset } from '../utils/hex-utils';
+import { battleStableKey } from '../battle/hex-battle-geom';
 import { actWorld } from '../world';
 import { chestScene, openAction, runOf } from '../chests/chest-test-setup';
 import { king, lootAt, play, TARGET, warrior, won } from '../battle/collect-test-setup';
@@ -56,7 +57,7 @@ export function graveGolden(seed: string, kind: 'warrior' | 'king'): string {
     nothing?: boolean;
   };
   const text = placementsOf(
-    payload.placed.map((item) => ({ ...item, at: `${item.hex.q},${item.hex.r}` })),
+    payload.placed.map((item) => ({ ...item, at: battleStableKey(axialToOffset(item.hex)) })),
     payload.toBag,
   );
   return payload.nothing ? `nothing ${text}` : text;

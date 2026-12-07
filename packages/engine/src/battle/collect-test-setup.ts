@@ -12,34 +12,31 @@ import { applyDamage } from './battle-end';
 import { BATTLE_RULES } from './battle-content';
 import { creatureById } from './battle-board';
 import type { BattleAction } from './battle-commands';
-import type {
-  BattleCreature,
-  BattleHex,
-  BattleState,
-  BattleTerrain,
-  BattleTokenSecret,
-} from './battle-state';
+import type { BattleCreature, BattleState, BattleTerrain, BattleTokenSecret } from './battle-state';
 import { hexagonBoard, hero, TEST_TOKEN_SECRET } from './battle-test-setup';
 import { graveLootSource, graveTokenSource } from './grave-token-source';
 import { startBattle } from './start-battle';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { battleStableKey } from './hex-battle-geom';
+import { offsetToAxial } from '../utils/hex-utils';
 
 export const ON = { ...BATTLE_RULES, graveLootEnabled: true };
-export const ORIGIN = { q: 0, r: 0 };
-export const TARGET = { q: 1, r: 0 };
+export const ORIGIN = { columnIndex: 9, rowIndex: 8 };
+export const TARGET = { columnIndex: 10, rowIndex: 8 };
 
 export const RING_OF_TARGET: Record<string, BattleTerrain> = {
-  '2,0': 'wall',
-  '2,-1': 'wall',
-  '1,-1': 'wall',
-  '0,1': 'wall',
-  '1,1': 'wall',
+  '11:8': 'wall',
+  '10:7': 'wall',
+  '9:7': 'wall',
+  '9:9': 'wall',
+  '10:9': 'wall',
 };
 
-export function warrior(id: string, pos: BattleHex): BattleCreature {
+export function warrior(id: string, pos: IHexCoordinates): BattleCreature {
   return enemyCreature('skeleton-warrior', id, pos);
 }
 
-export function king(id: string, pos: BattleHex): BattleCreature {
+export function king(id: string, pos: IHexCoordinates): BattleCreature {
   return enemyCreature('skeleton-king', id, pos);
 }
 
@@ -49,7 +46,7 @@ export function fight(
     seed?: string;
     id?: string;
     board?: Record<string, BattleTerrain>;
-    heroAt?: BattleHex;
+    heroAt?: IHexCoordinates;
     tokenSecret?: BattleTokenSecret;
   } = {},
 ): BattleState {
@@ -111,9 +108,9 @@ export function play(
   };
 }
 
-export const lootAt = (hex: BattleHex): BattleAction => ({ kind: 'loot-grave', hex });
-export const pickAt = (hex: BattleHex): BattleAction => ({ kind: 'pickup-loot', hex });
-export const stepTo = (hex: BattleHex): BattleAction => ({ kind: 'move', hex });
+export const lootAt = (hex: IHexCoordinates): BattleAction => ({ kind: 'loot-grave', hex });
+export const pickAt = (hex: IHexCoordinates): BattleAction => ({ kind: 'pickup-loot', hex });
+export const stepTo = (hex: IHexCoordinates): BattleAction => ({ kind: 'move', hex });
 
 export function expectRefused(
   state: BattleState,
@@ -135,11 +132,11 @@ export function setGraveTables(state: BattleState, index: number, tables: string
   const grave = state.collect!.graves[index];
   grave.tables = tables;
   grave.container = createContainer({
-    id: `${grave.hex.q},${grave.hex.r}`,
+    id: battleStableKey(grave.hex),
     kind: 'grave',
-    at: grave.hex,
+    at: offsetToAxial(grave.hex),
     tables: tables.map((id) => lootTableOf(id)),
-    ...graveLootSource(state, `${grave.hex.q},${grave.hex.r}`),
+    ...graveLootSource(state, battleStableKey(grave.hex)),
     dropContext: state.dropContext ?? DEFAULT_DROP_CONTEXT,
     tokenSource: graveTokenSource(state),
   });

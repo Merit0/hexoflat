@@ -1,12 +1,6 @@
 import type { DomainEvent } from '../commands/types';
 import type { BattleRules } from './battle-content';
-import type {
-  BattleCreature,
-  BattleHand,
-  BattleHex,
-  BattleState,
-  PendingStrike,
-} from './battle-state';
+import type { BattleCreature, BattleHand, BattleState, PendingStrike } from './battle-state';
 import { creatureById, isAlive } from './battle-board';
 import { applyDamage } from './battle-end';
 import { resolveStrike } from './strike-pipeline';
@@ -17,6 +11,7 @@ import { isAdjacentHex, sameHex } from './hex-battle-geom';
 import { cheapestPaths, moveCreature, pathTo } from './movement';
 import { reject, type BattleRejection } from './battle-rejection';
 import { isRangedStrike, reachableRing, strikePower, strikingItem } from './strike';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 
 export function openReaction(
   state: BattleState,
@@ -75,7 +70,7 @@ export function aimOptions(
   willLeft: number,
   rules: BattleRules,
   ranged: boolean,
-): BattleHex[] {
+): IHexCoordinates[] {
   if (!creatureById(state, strike.targetId)) return [];
   if (ranged) return strike.ring.map((hex) => ({ ...hex }));
   return reachableRing(state, attacker, strike.ring, willLeft, rules);
@@ -137,7 +132,7 @@ function sweepAround(
 function resolveAt(
   state: BattleState,
   attacker: BattleCreature,
-  fromHex: BattleHex,
+  fromHex: IHexCoordinates,
   atMs: number,
   rules: BattleRules,
 ): DomainEvent[] {
@@ -223,7 +218,7 @@ export function finishBlock(
 export function aimStrike(
   state: BattleState,
   attacker: BattleCreature,
-  hex: BattleHex,
+  hex: IHexCoordinates,
   atMs: number,
   rules: BattleRules,
 ): DomainEvent[] | BattleRejection {

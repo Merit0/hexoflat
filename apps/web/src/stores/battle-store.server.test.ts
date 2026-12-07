@@ -14,7 +14,10 @@ import { testDeploy } from './battle-store.fixture';
 
 function enemyTurnProjection() {
   const started = startBattle({
-    ...testDeploy([hero({ q: 0, r: 0 }), skeleton('s1', { q: 3, r: 0 })]).setup,
+    ...testDeploy([
+      hero({ columnIndex: 9, rowIndex: 8 }),
+      skeleton('s1', { columnIndex: 12, rowIndex: 8 }),
+    ]).setup,
     tokenSecret: TEST_TOKEN_SECRET,
   });
   return projectBattleForViewer(giveTurn(started.battle, ['s1', 'hero']), 'heroes');

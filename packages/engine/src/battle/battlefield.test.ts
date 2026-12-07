@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import { BATTLEFIELD_CRYPT_MODEL } from '../content/boards/models/battlefield-crypt';
-import { battleDistance, hexNeighbours, hexKey, parseHexKey } from './hex-battle-geom';
+import { battleDistance, hexNeighbours } from './hex-battle-geom';
 import { battlefieldSeed, generateBattlefield, type Battlefield } from './battlefield';
+import { coordinateKey } from '../utils/hex-utils';
+import { parseCoordinateKey } from '../boards/board-cell-map';
 
 function count(field: Battlefield, terrain: string): number {
   return Object.values(field.board).filter((t) => t === terrain).length;
 }
 
-const CENTRE = { q: 0, r: 0 };
+const CENTRE = { columnIndex: 9, rowIndex: 8 };
 
 function isBorder(key: string, terrain: string): boolean {
-  return terrain === 'wall' && battleDistance(parseHexKey(key), CENTRE) >= 4;
+  return terrain === 'wall' && battleDistance(parseCoordinateKey(key), CENTRE) >= 4;
 }
 
 function fieldHexes(field: Battlefield): string[] {
@@ -21,7 +23,7 @@ function fieldHexes(field: Battlefield): string[] {
 }
 
 function walkableConnected(field: Battlefield): boolean {
-  const blocked = new Set(field.boulders.map((b) => hexKey(b.pos)));
+  const blocked = new Set(field.boulders.map((b) => coordinateKey(b.pos)));
   const open = Object.entries(field.board)
     .filter(([key, t]) => t !== 'wall' && t !== 'saw' && !blocked.has(key))
     .map(([key]) => key);
@@ -29,7 +31,7 @@ function walkableConnected(field: Battlefield): boolean {
   const seen = new Set([open[0]]);
   const stack = [open[0]];
   while (stack.length) {
-    for (const next of hexNeighbours(parseHexKey(stack.pop()!)).map(hexKey)) {
+    for (const next of hexNeighbours(parseCoordinateKey(stack.pop()!)).map(coordinateKey)) {
       if (openSet.has(next) && !seen.has(next)) {
         seen.add(next);
         stack.push(next);
@@ -43,8 +45,8 @@ function hasPushCombo(field: Battlefield): boolean {
   return Object.entries(field.board)
     .filter(([, t]) => t === 'saw')
     .some(([key]) =>
-      hexNeighbours(parseHexKey(key)).some((n) =>
-        ['oil', 'ledge'].includes(field.board[hexKey(n)] ?? ''),
+      hexNeighbours(parseCoordinateKey(key)).some((n) =>
+        ['oil', 'ledge'].includes(field.board[coordinateKey(n)] ?? ''),
       ),
     );
 }
@@ -82,11 +84,11 @@ describe('REQ-ENC-006 battlefield', () => {
 
   it('is a natural hexagon of radius 4 centred on 0,0', () => {
     const field = generateBattlefield('crypt', battlefieldSeed('enc-shape', 0));
-    const hexes = fieldHexes(field).map(parseHexKey);
+    const hexes = fieldHexes(field).map(parseCoordinateKey);
     expect(hexes.every((h) => battleDistance(h, CENTRE) <= 4)).toBe(true);
     expect(hexes.length).toBeLessThan(61);
     expect(hexes.length).toBeGreaterThanOrEqual(57);
-    expect(field.board['0,0']).toBeDefined();
+    expect(field.board['9:8']).toBeDefined();
   });
 
   it('is enclosed by a stone border on every seed', () => {
@@ -94,7 +96,7 @@ describe('REQ-ENC-006 battlefield', () => {
       const field = generateBattlefield('crypt', battlefieldSeed(`enc-${n}`, 0));
       const inner = fieldHexes(field).filter((key) => field.board[key] !== 'wall');
       for (const key of inner) {
-        for (const next of hexNeighbours(parseHexKey(key)).map(hexKey)) {
+        for (const next of hexNeighbours(parseCoordinateKey(key)).map(coordinateKey)) {
           expect(field.board[next], `${n} ${key}→${next}`).toBeDefined();
         }
       }

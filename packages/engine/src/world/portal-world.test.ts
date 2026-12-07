@@ -72,8 +72,8 @@ function inDelve(): PortalRun {
 
 function withBattle(run: PortalRun): PortalRun {
   run.world.battle = battleWith([
-    hero({ q: 0, r: 0 }, { id: HERO, hp: 5 }),
-    skeleton('enemy', { q: 1, r: 0 }),
+    hero({ columnIndex: 9, rowIndex: 8 }, { id: HERO, hp: 5 }),
+    skeleton('enemy', { columnIndex: 10, rowIndex: 8 }),
   ]);
   run.progress.health.current = 2.5;
   return run;
@@ -114,7 +114,10 @@ describe('REQ-DELVE-004 Return Scroll', () => {
       location === 'cave'
         ? inDelve()
         : baseRun(createServerWorld(location, 'land', 'seed', HERO, NO_GEAR));
-    run.world.battle = battleWith([hero({ q: 0, r: 0 }), skeleton('enemy', { q: 1, r: 0 })]);
+    run.world.battle = battleWith([
+      hero({ columnIndex: 9, rowIndex: 8 }),
+      skeleton('enemy', { columnIndex: 10, rowIndex: 8 }),
+    ]);
 
     expect(openPortalWorld(run, freeBeside(run.world))).toMatchObject({
       ok: false,

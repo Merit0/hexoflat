@@ -1,7 +1,6 @@
 import { dimensionOfTokenType, type EDimension } from '../dimensions/dimensions';
 import type { DomainEvent } from '../commands/types';
 import type {
-  BattleHex,
   BattlePlacement,
   BattleSide,
   BattleState,
@@ -10,8 +9,9 @@ import type {
 } from './battle-state';
 import { lootLeft } from './collect';
 import { creatureById } from './battle-board';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 
-export type ProjectedStrike = Omit<PendingStrike, 'fromHex'> & { fromHex: BattleHex | null };
+export type ProjectedStrike = Omit<PendingStrike, 'fromHex'> & { fromHex: IHexCoordinates | null };
 type HiddenFields =
   | 'pending'
   | 'seed'
@@ -29,7 +29,7 @@ type HiddenFields =
   | 'uniqueDropOverride'
   | 'placement';
 export interface ProjectedCollect {
-  graves: { hex: BattleHex; examined: boolean }[];
+  graves: { hex: IHexCoordinates; examined: boolean }[];
   items: GroundItem[];
 }
 export type BattleProjection = Omit<BattleState, HiddenFields> & {
@@ -153,12 +153,12 @@ export function projectBattleEvent(
     return { type: event.type, payload: { creatureId: shield.creatureId } };
   }
   if (event.type === 'REACTION_AIMING') {
-    const aiming = event.payload as { attackerId: string; options: BattleHex[] };
+    const aiming = event.payload as { attackerId: string; options: IHexCoordinates[] };
     if (attackerSide(state, aiming.attackerId) === viewer) return event;
     return { type: event.type, payload: { ...aiming, options: [] } };
   }
   if (event.type !== 'STRIKE_DEALT') return event;
-  const payload = event.payload as { attackerId: string; fromHex: BattleHex };
+  const payload = event.payload as { attackerId: string; fromHex: IHexCoordinates };
   if (attackerSide(state, payload.attackerId) === viewer) return event;
   return { type: event.type, payload: { ...payload, fromHex: null } };
 }

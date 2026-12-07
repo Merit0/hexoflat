@@ -27,6 +27,7 @@ import { hexNeighbours } from '@hexoflat/engine/battle/hex-battle-geom';
 import { itemLedger } from '../db/schema';
 import { eq } from 'drizzle-orm';
 import { WorldService, type WorldResponse } from './world.service';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -154,7 +155,7 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
       heroId: string;
       expeditionId: string;
       docKey: string;
-      grave: { q: number; r: number };
+      grave: IHexCoordinates;
     }
 
     async function won(): Promise<Collected> {
@@ -166,7 +167,7 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
       });
       const { userId, heroId, expeditionId, docKey } = opened;
       const held = await storedAt(expeditionId, docKey);
-      const roomy = (hex: { q: number; r: number }) =>
+      const roomy = (hex: IHexCoordinates) =>
         hexNeighbours(hex).filter((n) => isFreeHex(held.battle!, n)).length;
       const grave = [...held.battle!.collect!.graves].sort((a, b) => roomy(b.hex) - roomy(a.hex))[0]
         .hex;

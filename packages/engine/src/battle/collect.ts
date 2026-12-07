@@ -9,9 +9,10 @@ import { createGraveContainer } from './grave-contents';
 import { collectActorRefusal, graveAt, graveSpace } from './grave-container-space';
 import { isFreeHex } from './battle-board';
 import type { BattleAction } from './battle-commands';
-import type { BattleCreature, BattleHex, BattleState, CollectState, Grave } from './battle-state';
+import type { BattleCreature, BattleState, CollectState, Grave } from './battle-state';
 import { isAdjacentHex, sameHex } from './hex-battle-geom';
 import { reject, type BattleRejection } from './battle-rejection';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 
 export { graveAt };
 
@@ -66,7 +67,7 @@ function noInventory(): IInventoryDraft {
 export function lootGrave(
   state: BattleState,
   actor: BattleCreature,
-  hex: BattleHex,
+  hex: IHexCoordinates,
   ctx: CollectContext,
 ): DomainEvent[] | BattleRejection {
   const opened = openInSpace(graveSpace(), state, actor.id, hex, ctx.inventory ?? noInventory());
@@ -76,7 +77,7 @@ export function lootGrave(
 export function pickupLoot(
   state: BattleState,
   actor: BattleCreature,
-  hex: BattleHex,
+  hex: IHexCoordinates,
   ctx: CollectContext,
 ): DomainEvent[] | BattleRejection {
   const collect = state.collect!;
@@ -105,7 +106,7 @@ export function pickupLoot(
 export function collectStep(
   state: BattleState,
   mover: BattleCreature,
-  hex: BattleHex,
+  hex: IHexCoordinates,
 ): DomainEvent[] | BattleRejection {
   if (!isAdjacentHex(mover.pos, hex)) return reject('NOT_ADJACENT');
   if (!isFreeHex(state, hex)) return reject('HEX_BLOCKED');

@@ -7,7 +7,7 @@ import { BATTLE_CREATURES } from '../battle/battle-catalogue';
 import { BATTLE_RULES } from '../battle/battle-content';
 import { applyBattleFixture } from '../battle/battle-fixtures';
 import type { BattleState } from '../battle/battle-state';
-import { hexNeighbours } from '../battle/hex-battle-geom';
+import { hexNeighbours, sameHex } from '../battle/hex-battle-geom';
 import { projectBattleForViewer } from '../battle/projection';
 import { LOOT_TABLES, lootTableOf } from '../content/loot-tables.content';
 import { EHexActionType } from '../enums/hex-action-type';
@@ -27,6 +27,7 @@ import {
   type TravelRun,
 } from './index';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 
 const ON = { ...BATTLE_RULES, graveLootEnabled: true };
 const OFF = { ...BATTLE_RULES, graveLootEnabled: false };
@@ -90,10 +91,7 @@ function wonRun(): TravelRun {
   return started;
 }
 
-function standBeside(
-  run: TravelRun,
-  index = 0,
-): { run: TravelRun; grave: { q: number; r: number } } {
+function standBeside(run: TravelRun, index = 0): { run: TravelRun; grave: IHexCoordinates } {
   const battle = run.world.battle!;
   const grave = battle.collect!.graves[index].hex;
   const hero = battle.creatures.find((c) => c.side === 'heroes')!;
@@ -123,9 +121,7 @@ describe('REQ-LOOT-088 a victory the server holds with grave loot on', () => {
     const looted = ok(send(run, heroAction({ kind: 'loot-grave', hex: grave })));
     expect(looted.rejected).toBeNull();
     const view = looted.steps.at(-1)!.battle!;
-    expect(
-      view.collect!.graves.find((g) => g.hex.q === grave.q && g.hex.r === grave.r)!.examined,
-    ).toBe(true);
+    expect(view.collect!.graves.find((g) => sameHex(g.hex, grave))!.examined).toBe(true);
     expect(view.collect!.items.length).toBeGreaterThan(0);
     expect(before.collect!.items).toEqual([]);
     expect(looted.events.map((e) => e.type)).toContain('CONTAINER_OPENED');
@@ -135,7 +131,10 @@ describe('REQ-LOOT-088 a victory the server holds with grave loot on', () => {
 
   it('refuses a refused loot without touching the bag, the battle or the answer steps', () => {
     const { run } = standBeside(wonRun());
-    const out = send(run, heroAction({ kind: 'loot-grave', hex: { q: 99, r: 99 } }));
+    const out = send(
+      run,
+      heroAction({ kind: 'loot-grave', hex: { columnIndex: 157, rowIndex: 107 } }),
+    );
     expect(out.ok).toBe(false);
     if (!out.ok) expect(out.code).toBe('CONTAINER_EMPTY');
   });
@@ -148,11 +147,9 @@ describe('REQ-LOOT-088 a victory the server holds with grave loot on', () => {
     const item = battle.collect!.items[0];
     hero.pos = hexNeighbours(item.hex).find((hex) => isFreeHex(battle, hex, hero.id))!;
     const picked = ok(send(looted, heroAction({ kind: 'pickup-loot', hex: item.hex })));
-    expect(
-      picked.steps
-        .at(-1)!
-        .battle!.collect!.items.some((i) => i.hex.q === item.hex.q && i.hex.r === item.hex.r),
-    ).toBe(false);
+    expect(picked.steps.at(-1)!.battle!.collect!.items.some((i) => sameHex(i.hex, item.hex))).toBe(
+      false,
+    );
     expect(countItem(toAggregate(picked.inventory), item.itemKey as never)).toBeGreaterThanOrEqual(
       item.amount,
     );
@@ -168,7 +165,11 @@ describe('REQ-LOOT-089 leaving the field', () => {
     for (const hex of hexNeighbours(hero.pos)) {
       battle.collect!.graves.push({ hex, tables: [], examined: false });
     }
-    battle.collect!.items.push({ hex: { q: 50, r: 50 }, itemKey: HEXOBJECT_KEYS.COINS, amount: 3 });
+    battle.collect!.items.push({
+      hex: { columnIndex: 84, rowIndex: 58 },
+      itemKey: HEXOBJECT_KEYS.COINS,
+      amount: 3,
+    });
     const closed = ok(send(run, { kind: 'close', heroId: HERO }));
     expect(closed.world.battle).toBeNull();
     expect(closed.world.engagement).toBeNull();
@@ -209,7 +210,7 @@ describe('REQ-LOOT-089 leaving the field', () => {
     });
     expect(lost.collect).toBeUndefined();
     started.world.battle = lost;
-    const out = send(started, heroAction({ kind: 'move', hex: { q: 0, r: 0 } }));
+    const out = send(started, heroAction({ kind: 'move', hex: { columnIndex: 9, rowIndex: 8 } }));
     expect(out.ok).toBe(false);
     if (!out.ok) expect(out.code).toBe('BATTLE_ENDED');
   });

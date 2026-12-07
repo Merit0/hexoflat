@@ -13,7 +13,10 @@ import {
 } from './strike-pipeline';
 
 function context(blocked: boolean): StrikeContext {
-  const state = battleWith([hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 })]);
+  const state = battleWith([
+    hero({ columnIndex: 9, rowIndex: 8 }),
+    skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+  ]);
   const [attacker, target] = state.creatures;
   return {
     state,
@@ -86,10 +89,13 @@ describe('EA5 strike pipeline', () => {
   );
 
   it('resolves a saved block window identically and records the result without needing a new roll for playback', () => {
-    const start = giveTurn(battleWith([hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 })]), [
-      'hero',
-      's1',
-    ]);
+    const start = giveTurn(
+      battleWith([
+        hero({ columnIndex: 9, rowIndex: 8 }),
+        skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+      ]),
+      ['hero', 's1'],
+    );
     const pending = strikeOpened(start, 'hero', 's1');
     const restored = battleStateSchema.parse(JSON.parse(JSON.stringify(pending)));
     const run = (state: typeof pending) => enemyDoes(state, { kind: 'take-hit' }, 's1');

@@ -17,7 +17,7 @@ const MAX_ROUNDS = 30;
 
 export function playOutSquad(members: string[], battleId: string, fieldLabel: string): BattleState {
   // Keep the benchmark's historical two-side loadout through real equipment stats.
-  const player = hero({ q: 0, r: 0 });
+  const player = hero({ columnIndex: 9, rowIndex: 8 });
   player.hands.left!.token = {
     ...upcastToken('hero', 'benchmark-shield', 'shield')!,
     attributes: [{ key: 'shield', value: 1 }],

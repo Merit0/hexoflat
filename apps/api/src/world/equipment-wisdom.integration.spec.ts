@@ -136,7 +136,10 @@ describe.skipIf(!inject('dbAvailable'))('A05 Wisdom persistence (real Postgres)'
       0,
     );
     held.battle = giveTurn(
-      battleWith([hero({ q: 0, r: 0 }, { id: heroId }), skeleton('s1', { q: 1, r: 0 })]),
+      battleWith([
+        hero({ columnIndex: 9, rowIndex: 8 }, { id: heroId }),
+        skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+      ]),
       [heroId, 's1'],
     );
     await kit.db.transaction((tx) =>

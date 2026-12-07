@@ -6,10 +6,13 @@ import { nextEnemyAction } from './ai/enemy-ai';
 import { issueTask } from './timed-task';
 
 function heroStruckSkeleton() {
-  const battle = giveTurn(battleWith([hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 })]), [
-    'hero',
-    's1',
-  ]);
+  const battle = giveTurn(
+    battleWith([
+      hero({ columnIndex: 9, rowIndex: 8 }),
+      skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+    ]),
+    ['hero', 's1'],
+  );
   const opened = strikeOpened(battle, 'hero', 's1');
   const dealt = {
     type: 'STRIKE_DEALT',
@@ -22,7 +25,10 @@ describe('REQ-BTL-013 projection hides the side of strikes', () => {
   it('shows the side only to the side that struck', () => {
     const { battle } = heroStruckSkeleton();
     expect(projectBattleForViewer(battle, 'enemies').pending[0].fromHex).toBeNull();
-    expect(projectBattleForViewer(battle, 'heroes').pending[0].fromHex).toEqual({ q: 0, r: 0 });
+    expect(projectBattleForViewer(battle, 'heroes').pending[0].fromHex).toEqual({
+      columnIndex: 9,
+      rowIndex: 8,
+    });
     expect(projectBattleForViewer(battle, 'enemies').pending[0].ring).toHaveLength(6);
     expect('seed' in projectBattleForViewer(battle, 'heroes')).toBe(false);
   });
@@ -39,7 +45,7 @@ describe('REQ-BTL-013 projection hides the side of strikes', () => {
   it('gives the enemy the same decisions whatever the hidden side is', () => {
     const { battle } = heroStruckSkeleton();
     const twin = structuredClone(battle);
-    twin.pending[0].fromHex = { q: 1, r: -1 };
+    twin.pending[0].fromHex = { columnIndex: 9, rowIndex: 7 };
     const a = nextEnemyAction(projectBattleForViewer(battle, 'enemies'), BATTLE_RULES);
     const b = nextEnemyAction(projectBattleForViewer(twin, 'enemies'), BATTLE_RULES);
     expect(a).toEqual(b);
@@ -49,13 +55,17 @@ describe('REQ-BTL-013 projection hides the side of strikes', () => {
 describe('the projection keeps secrets of the server out of the client', () => {
   it('hides the answer of a task, the seed, the history, the wounds and the enemy bag', () => {
     const base = battleWith([
-      hero({ q: 0, r: 0 }),
-      skeleton('s1', { q: 1, r: 0 }, { bag: [{ key: 'health-potion', usePrice: 2, heal: 2 }] }),
+      hero({ columnIndex: 9, rowIndex: 8 }),
+      skeleton(
+        's1',
+        { columnIndex: 10, rowIndex: 8 },
+        { bag: [{ key: 'health-potion', usePrice: 2, heal: 2 }] },
+      ),
     ]);
     const battle = {
       ...base,
       taskHistory: { saw: [true] },
-      wounds: { hero: [{ q: 1, r: 0 }] },
+      wounds: { hero: [{ columnIndex: 10, rowIndex: 8 }] },
       turnClockMs: 9,
     };
     issueTask(battle, 'saw', 'hero', 1000, BATTLE_RULES);

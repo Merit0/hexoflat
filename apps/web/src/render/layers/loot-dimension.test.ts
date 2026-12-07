@@ -27,7 +27,7 @@ describe('loot sprites retain token ownership', () => {
         positionOf: () => ({ x: 0, y: 0 }),
         isHidden: () => false,
       });
-      layer.sync([{ hex: { q: 0, r: 0 }, itemKey: 'sword', amount: 1, token }]);
+      layer.sync([{ hex: { columnIndex: 9, rowIndex: 8 }, itemKey: 'sword', amount: 1, token }]);
       expect(getTexture).toHaveBeenCalledWith(tokenSpriteUrl(token));
       expect(getTexture).toHaveBeenCalledWith(tokenLightUrl(token));
       const stops = vi
@@ -72,7 +72,7 @@ describe('loot sprites retain token ownership', () => {
       positionOf: () => ({ x: 0, y: 0 }),
       isHidden: () => hidden,
     });
-    layer.sync([{ hex: { q: 0, r: 0 }, itemKey: 'coins', amount: 5 }]);
+    layer.sync([{ hex: { columnIndex: 9, rowIndex: 8 }, itemKey: 'coins', amount: 5 }]);
     expect(getTexture).not.toHaveBeenCalled();
     hidden = false;
     layer.refresh();

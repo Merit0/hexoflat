@@ -28,6 +28,8 @@ import { followTruth, must, openChestOf, startQuest } from '../quests/seeker-tes
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { fullBag } from '../trade/trade-test-setup';
 import { actWorld } from '../world';
+import { battleCentreOffset } from '../battle/hex-battle-geom';
+import { axialToOffset } from '../utils/hex-utils';
 
 const SEED = 'golden-3';
 
@@ -84,11 +86,20 @@ describe('CH-P0 payload snapshots: the whole open event and every refusal event,
 
 const GRAVE_SECRET = { seed: SEED, mapId: 'test-map-8' };
 
+function centred(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(centred);
+  if (!value || typeof value !== 'object') return value;
+  if ('columnIndex' in value && 'rowIndex' in value) return battleCentreOffset(value as never);
+  if ('q' in value && 'r' in value && Object.keys(value).length === 2)
+    return battleCentreOffset(axialToOffset(value as never));
+  return Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, centred(inner)]));
+}
+
 describe('CH-P0 payload snapshots: grave', () => {
   const lone = () => won([warrior('e1', TARGET)], { tokenSecret: GRAVE_SECRET });
 
   it('the full loot: CONTAINER_OPENED', () => {
-    expect(play(lone(), lootAt(TARGET)).events).toMatchSnapshot();
+    expect(centred(play(lone(), lootAt(TARGET)).events)).toMatchSnapshot();
   });
 
   it('the full loot of a boss grave with no room: CONTAINER_OPENED and ITEM_GRANTED', () => {
@@ -96,7 +107,7 @@ describe('CH-P0 payload snapshots: grave', () => {
       tokenSecret: GRAVE_SECRET,
       board: hexagonBoard(3, RING_OF_TARGET),
     });
-    expect(play(state, lootAt(TARGET)).events).toMatchSnapshot();
+    expect(centred(play(state, lootAt(TARGET)).events)).toMatchSnapshot();
   });
 
   it('every refusal: the BATTLE_REJECTED events', () => {
@@ -108,36 +119,40 @@ describe('CH-P0 payload snapshots: grave', () => {
         lootAt(TARGET),
         bag,
       ).events;
-    expect({
-      STANDING_ON_TARGET: play(looted, lootAt(TARGET)).events,
-      CONTAINER_EMPTY_NO_GRAVE: play(lone(), lootAt({ q: 0, r: 1 })).events,
-      CONTAINER_EMPTY_EXAMINED: play(away, lootAt(TARGET)).events,
-      NOT_ADJACENT: play(
-        won([warrior('e1', { q: 2, r: 0 })], { tokenSecret: GRAVE_SECRET }),
-        lootAt({ q: 2, r: 0 }),
-      ).events,
-      NO_ROOM_FOR_LOOT: crowded(warrior('e1', TARGET)),
-      BAG_FULL: crowded(king('k1', TARGET) as never, fullBag()),
-      WRONG_PHASE: play(
-        fight([warrior('e1', TARGET), warrior('e2', { q: 3, r: 0 })]),
-        lootAt(TARGET),
-      ).events,
-    }).toMatchSnapshot();
+    expect(
+      centred({
+        STANDING_ON_TARGET: play(looted, lootAt(TARGET)).events,
+        CONTAINER_EMPTY_NO_GRAVE: play(lone(), lootAt({ columnIndex: 9, rowIndex: 9 })).events,
+        CONTAINER_EMPTY_EXAMINED: play(away, lootAt(TARGET)).events,
+        NOT_ADJACENT: play(
+          won([warrior('e1', { columnIndex: 11, rowIndex: 8 })], { tokenSecret: GRAVE_SECRET }),
+          lootAt({ columnIndex: 11, rowIndex: 8 }),
+        ).events,
+        NO_ROOM_FOR_LOOT: crowded(warrior('e1', TARGET)),
+        BAG_FULL: crowded(king('k1', TARGET) as never, fullBag()),
+        WRONG_PHASE: play(
+          fight([warrior('e1', TARGET), warrior('e2', { columnIndex: 12, rowIndex: 8 })]),
+          lootAt(TARGET),
+        ).events,
+      }),
+    ).toMatchSnapshot();
   });
 
   it('the pickup event and its refusals', () => {
     const state = play(lone(), lootAt(TARGET)).battle;
     const stack = state.collect!.items[0];
     const away = play(state, stepTo(ORIGIN)).battle;
-    expect({
-      LOOT_PICKED: play(state, pickAt(stack.hex)).events,
-      NO_LOOT_THERE: play(state, pickAt({ q: -3, r: 0 })).events,
-      NOT_ADJACENT: play(
-        play(away, stepTo({ q: -1, r: 0 })).battle,
-        pickAt(away.collect!.items[0].hex),
-      ).events,
-      BAG_FULL: play(state, pickAt(stack.hex), { ...fullBag(), capacityKg: 1000 }).events,
-    }).toMatchSnapshot();
+    expect(
+      centred({
+        LOOT_PICKED: play(state, pickAt(stack.hex)).events,
+        NO_LOOT_THERE: play(state, pickAt({ columnIndex: 6, rowIndex: 8 })).events,
+        NOT_ADJACENT: play(
+          play(away, stepTo({ columnIndex: 8, rowIndex: 8 })).battle,
+          pickAt(away.collect!.items[0].hex),
+        ).events,
+        BAG_FULL: play(state, pickAt(stack.hex), { ...fullBag(), capacityKg: 1000 }).events,
+      }),
+    ).toMatchSnapshot();
   });
 });
 

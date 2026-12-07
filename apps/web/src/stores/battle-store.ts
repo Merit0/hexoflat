@@ -2,13 +2,14 @@ import { defineStore } from 'pinia';
 import { computed, ref, shallowRef, type Ref } from 'vue';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import type { BattleAction } from '@hexoflat/engine/battle/battle-commands';
-import type { BattleHex, BattleLayoutInput } from '@hexoflat/engine/battle/battle-state';
+import type { BattleLayoutInput } from '@hexoflat/engine/battle/battle-state';
 import type { BattleProjection } from '@hexoflat/engine/battle/projection';
 import type { BattlefieldBiome } from '@hexoflat/engine/battle/battlefield';
 import type { DeploymentZones } from '@hexoflat/engine/battle/battlefield-setup';
 import type { Engagement } from '@hexoflat/engine/squads/engagement';
 import type { BattleReply, BattleRequest } from '@/services/battle/battle-reply';
 import { inCollect } from '@/composables/battle-collect';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 
 export interface BattleDeploy {
   setup?: BattleLayoutInput;
@@ -55,11 +56,11 @@ function animatesForeignCreature(
   });
 }
 
-function burnedShieldsOf(events: DomainEvent[]): BattleHex[] | null {
+function burnedShieldsOf(events: DomainEvent[]): IHexCoordinates[] | null {
   const resolved = [...events].reverse().find((e) => e.type === 'STRIKES_RESOLVED');
   if (!resolved) return null;
-  const { burnedShields } = resolved.payload as { burnedShields: BattleHex[] };
-  return burnedShields.map((hex) => ({ q: hex.q, r: hex.r }));
+  const { burnedShields } = resolved.payload as { burnedShields: IHexCoordinates[] };
+  return burnedShields.map((hex) => ({ columnIndex: hex.columnIndex, rowIndex: hex.rowIndex }));
 }
 
 function actorFor(
@@ -92,7 +93,7 @@ function isStale(reply: BattleReply): boolean {
   return reply.code === STALE_REPLY;
 }
 
-function createShieldReveal(revealed: Ref<BattleHex[]>) {
+function createShieldReveal(revealed: Ref<IHexCoordinates[]>) {
   let timer: ReturnType<typeof setTimeout> | null = null;
   function clear() {
     if (timer) clearTimeout(timer);
@@ -140,7 +141,7 @@ export function createBattleStore(id: string) {
     const waiting = ref(false);
     const connectionLost = ref(false);
     const refusedEnemyTurn = shallowRef<BattleProjection | null>(null);
-    const revealedShields = shallowRef<BattleHex[]>([]);
+    const revealedShields = shallowRef<IHexCoordinates[]>([]);
     const shieldReveal = createShieldReveal(revealedShields);
 
     const inputLocked = computed(() => animating.value && enemyTurnPlaying.value);

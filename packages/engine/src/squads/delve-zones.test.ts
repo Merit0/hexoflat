@@ -13,6 +13,7 @@ import { beginBattle, heroBattleCreature, planSquadBattle } from './squad-battle
 import { findSquad, placedSquads } from './squad-state';
 import { HERO, eventTypes, idAt, lifecycle, moveHero, squadWorld } from './squad-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { sameHex } from '../battle/hex-battle-geom';
 
 const START = { columnIndex: 1, rowIndex: 4 };
 const OVERLAP = { columnIndex: 2, rowIndex: 4 };
@@ -168,9 +169,7 @@ describe('REQ-DELVE-011', () => {
     battle.uniqueDropOverride = { chanceBp: 10_000 };
     for (const enemy of enemies) applyDamage(battle, enemy, enemy.hp);
     expect(battle.collect?.graves).toHaveLength(6);
-    const bossGrave = battle.collect?.graves.find(
-      ({ hex }) => hex.q === enemies[0].pos.q && hex.r === enemies[0].pos.r,
-    );
+    const bossGrave = battle.collect?.graves.find(({ hex }) => sameHex(hex, enemies[0].pos));
     const items = bossGrave?.container?.contents?.flat() ?? [];
     expect(items.find(({ token }) => token?.uniqueKey === 'lantern-eater')?.token?.mapTier).toBe(3);
   });

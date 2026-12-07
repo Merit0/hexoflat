@@ -2,7 +2,9 @@ import { prepareCritTarget } from './crit-fixture';
 import { z } from 'zod';
 import type { BattleState } from './battle-state';
 import { isFreeHex } from './battle-board';
-import { battleDistance, hexKey, hexNeighbours } from './hex-battle-geom';
+import { battleDistance, hexNeighbours, sameHex } from './hex-battle-geom';
+import { parseCoordinateKey } from '../boards/board-cell-map';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { enterCollectPhase } from './collect';
 import { issueTask } from './timed-task';
 import { performAction } from './perform-action';
@@ -11,6 +13,7 @@ import { carriesUniqueDrops } from '../containers/unique-drops';
 import { lootTableOf } from '../content/loot-tables.content';
 import { lootTableIdOfKind } from './battle-catalogue';
 import { BASIS_POINTS } from '../tokens/token-keys';
+import { coordinateKey } from '../utils/hex-utils';
 
 export const battleFixtureSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('trophy-target') }).strict(),
@@ -38,12 +41,10 @@ export const battleFixtureSchema = z.discriminatedUnion('kind', [
 
 export type BattleFixture = z.infer<typeof battleFixtureSchema>;
 
-type Hex = { q: number; r: number };
-
-function floorHexes(battle: BattleState): Hex[] {
+function floorHexes(battle: BattleState): IHexCoordinates[] {
   return Object.keys(battle.board)
-    .map((key) => ({ q: Number(key.split(',')[0]), r: Number(key.split(',')[1]) }))
-    .filter((hex) => battle.board[hexKey(hex)] === 'floor');
+    .map(parseCoordinateKey)
+    .filter((hex) => battle.board[coordinateKey(hex)] === 'floor');
 }
 
 function clearTurnState(battle: BattleState, will: number): void {
@@ -102,7 +103,8 @@ function openGroundForCarrier(battle: BattleState): void {
       side === 'enemies' && hp > 0 && carriesUniqueDrops(lootTableOf(lootTableIdOfKind(kind))),
   );
   if (!carrier) return;
-  const room = (hex: Hex) => hexNeighbours(hex).filter((near) => isFreeHex(battle, near)).length;
+  const room = (hex: IHexCoordinates) =>
+    hexNeighbours(hex).filter((near) => isFreeHex(battle, near)).length;
   const [spot] = floorHexes(battle)
     .filter((hex) => isFreeHex(battle, hex, carrier.id))
     .sort((a, b) => room(b) - room(a));
@@ -135,22 +137,19 @@ export function applyBattleFixture(
             isFreeHex(battle, hex, hero.id) &&
             hexNeighbours(hex).every(
               (near) =>
-                battle.board[hexKey(near)] !== undefined &&
+                battle.board[coordinateKey(near)] !== undefined &&
                 !battle.creatures.some(
                   (creature) =>
-                    creature.hp > 0 &&
-                    creature.id !== hero.id &&
-                    creature.pos.q === near.q &&
-                    creature.pos.r === near.r,
+                    creature.hp > 0 && creature.id !== hero.id && sameHex(creature.pos, near),
                 ),
             ),
         );
         if (!center) throw new Error('No six-side block fixture position');
         hero.pos = center;
         const ring = hexNeighbours(center);
-        for (const hex of ring) battle.board[hexKey(hex)] = 'floor';
+        for (const hex of ring) battle.board[coordinateKey(hex)] = 'floor';
         battle.boulders = battle.boulders.filter(
-          (boulder) => !ring.some((hex) => hex.q === boulder.pos.q && hex.r === boulder.pos.r),
+          (boulder) => !ring.some((hex) => sameHex(hex, boulder.pos)),
         );
       }
       giveEnemyTurn(battle, BATTLE_RULES.strike);

@@ -17,7 +17,7 @@ function passiveFight(n: number): { outcome: string; commands: number } {
   const { setup } = deployBattle({
     battleId: `passive-${n}`,
     field: generateBattlefield('crypt', battlefieldSeed(`passive-${n}`, 0)),
-    heroes: [hero({ q: 0, r: 0 }, { id: 'hero-0' })],
+    heroes: [hero({ columnIndex: 9, rowIndex: 8 }, { id: 'hero-0' })],
     members: SQUADS[n % SQUADS.length],
     direction: { x: -1, y: 0 },
     ambush: false,

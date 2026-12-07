@@ -263,7 +263,9 @@ describe('the force hook is a fixture for one carrier event and never reaches th
   });
 
   it('a second boss of the same battle rolls at the real chance', () => {
-    const state = fight([king('e1', TARGET), king('e2', { q: -1, r: 0 })], { id: 'da5b-two' });
+    const state = fight([king('e1', TARGET), king('e2', { columnIndex: 8, rowIndex: 8 })], {
+      id: 'da5b-two',
+    });
     for (const creature of state.creatures) if (creature.side === 'enemies') creature.hp = 0;
     state.uniqueDropOverride = { chanceBp: 10_000 };
     enterCollectPhase(state);

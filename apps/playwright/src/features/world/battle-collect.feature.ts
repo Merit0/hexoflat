@@ -81,7 +81,8 @@ export class BattleCollectFeature extends BaseFeature {
         (entry) => entry.uniqueKey === uniqueKey,
       )!;
       const item = (await this.collect.read()).items.find(
-        ({ q, r }) => q === unique.q && r === unique.r,
+        ({ columnIndex, rowIndex }) =>
+          columnIndex === unique.columnIndex && rowIndex === unique.rowIndex,
       )!;
       await this.pickUp(item);
       await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.settleInventorySync());
@@ -180,7 +181,10 @@ export class BattleCollectFeature extends BaseFeature {
     await this.collect.waitForBoardStill();
     const after = await this.collect.read();
     const fresh = after.items.filter(
-      (item) => !before.items.some((old) => old.q === item.q && old.r === item.r),
+      (item) =>
+        !before.items.some(
+          (old) => old.columnIndex === item.columnIndex && old.rowIndex === item.rowIndex,
+        ),
     );
     for (const item of fresh)
       this.expected[item.itemKey] = (this.expected[item.itemKey] ?? 0) + item.amount;
@@ -255,8 +259,8 @@ export class BattleCollectFeature extends BaseFeature {
       await this.campingMap.activeBoard.waitForReady();
       await this.collect.waitForCollecting();
       const after = await this.collect.read();
-      expect(after.graves.map((g) => [g.q, g.r, g.examined])).toEqual(
-        before.graves.map((g) => [g.q, g.r, g.examined]),
+      expect(after.graves.map((g) => [g.columnIndex, g.rowIndex, g.examined])).toEqual(
+        before.graves.map((g) => [g.columnIndex, g.rowIndex, g.examined]),
       );
       expect(after.items).toEqual(before.items);
     });

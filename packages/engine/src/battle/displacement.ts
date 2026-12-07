@@ -1,6 +1,6 @@
 import type { DomainEvent } from '../commands/types';
 import type { BattleRules } from './battle-content';
-import type { BattleCreature, BattleHex, BattleState, Boulder } from './battle-state';
+import type { BattleCreature, BattleState, Boulder } from './battle-state';
 import {
   creatureById,
   heightAt,
@@ -13,10 +13,11 @@ import { battleDistance, directionIndex, hexInDirection } from './hex-battle-geo
 import { reject, type BattleRejection } from './battle-rejection';
 import { applyDamage } from './battle-end';
 import { enterSaw } from './hazard';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 
 export type Displaceable =
-  | { kind: 'creature'; id: string; pos: BattleHex; weight: number; creature: BattleCreature }
-  | { kind: 'boulder'; id: string; pos: BattleHex; weight: number; boulder: Boulder };
+  | { kind: 'creature'; id: string; pos: IHexCoordinates; weight: number; creature: BattleCreature }
+  | { kind: 'boulder'; id: string; pos: IHexCoordinates; weight: number; boulder: Boulder };
 
 export function findDisplaceable(
   state: BattleBoardView,
@@ -37,7 +38,7 @@ export function pushTarget(
   state: BattleState,
   actor: BattleCreature,
   target: Displaceable,
-): BattleHex | null {
+): IHexCoordinates | null {
   const next = hexInDirection(target.pos, directionIndex(actor.pos, target.pos));
   return isFreeHex(state, next) ? next : null;
 }
@@ -61,7 +62,7 @@ export function validatePush(
   return pushTarget(state, actor, target!) ? null : reject('NO_SPACE');
 }
 
-function setPos(target: Displaceable, hex: BattleHex): void {
+function setPos(target: Displaceable, hex: IHexCoordinates): void {
   if (target.kind === 'creature') target.creature.pos = { ...hex };
   else target.boulder.pos = { ...hex };
 }
@@ -69,9 +70,9 @@ function setPos(target: Displaceable, hex: BattleHex): void {
 function slideOnOil(
   state: BattleState,
   target: Displaceable,
-  at: BattleHex,
+  at: IHexCoordinates,
   dir: number,
-): BattleHex | null {
+): IHexCoordinates | null {
   if (terrainAt(state, at) !== 'oil') return null;
   const next = hexInDirection(at, dir);
   return isFreeHex(state, next, target.id) ? next : null;
@@ -81,8 +82,8 @@ function settle(
   state: BattleState,
   actor: BattleCreature,
   target: Displaceable,
-  startHex: BattleHex,
-  steps: BattleHex[],
+  startHex: IHexCoordinates,
+  steps: IHexCoordinates[],
   atMs: number,
   rules: BattleRules,
 ): DomainEvent[] {

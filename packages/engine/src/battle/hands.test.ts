@@ -13,7 +13,10 @@ import {
 
 function scene(heroOverrides = {}) {
   return giveTurn(
-    battleWith([hero({ q: 0, r: 0 }, heroOverrides), skeleton('s1', { q: 3, r: 0 })]),
+    battleWith([
+      hero({ columnIndex: 9, rowIndex: 8 }, heroOverrides),
+      skeleton('s1', { columnIndex: 12, rowIndex: 8 }),
+    ]),
     ['hero', 's1'],
   );
 }
@@ -63,7 +66,14 @@ describe('REQ-BTL-019 set-hands (the inventory changes the hands during the batt
   it('works only in the act phase of the hero turn', () => {
     const battle = scene();
     battle.pending = [
-      { id: 'p', attackerId: 's1', targetId: 'hero', fromHex: { q: 1, r: 0 }, ring: [], power: 1 },
+      {
+        id: 'p',
+        attackerId: 's1',
+        targetId: 'hero',
+        fromHex: { columnIndex: 10, rowIndex: 8 },
+        ring: [],
+        power: 1,
+      },
     ];
     battle.phase = 'defend';
     expect(

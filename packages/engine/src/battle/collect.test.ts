@@ -3,7 +3,8 @@ import { LOOT_TABLES } from '../content/loot-tables.content';
 import { lootStreamLabel, placeLoot, rollLoot } from '../loot';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { fullBag } from '../trade/trade-test-setup';
-import { AXIAL_DIRS } from '../utils/hex-utils';
+import { AXIAL_DIRS, axialToOffset, coordinateKey, offsetToAxial } from '../utils/hex-utils';
+import { battleStableKey, sameHex } from './hex-battle-geom';
 import { deriveStream } from '../utils/random-seeded';
 import { applyBattleCommand } from './apply-battle';
 import { applyDamage } from './battle-end';
@@ -13,7 +14,6 @@ import { hexagonBoard, hero, TEST_TOKEN_SECRET } from './battle-test-setup';
 import { graveLootSource } from './grave-token-source';
 import type { BattleState } from './battle-state';
 import { startBattle } from './start-battle';
-import { hexKey } from './hex-battle-geom';
 import {
   ON,
   ORIGIN,
@@ -33,27 +33,27 @@ import {
 describe('REQ-LOOT-077 graves appear at the moment of victory', () => {
   it('makes one grave on each hex where an enemy died, with the table of its kind', () => {
     const state = won([
-      warrior('s1', { q: 1, r: 0 }),
-      warrior('s2', { q: -1, r: 1 }),
-      king('k1', { q: 0, r: 2 }),
+      warrior('s1', { columnIndex: 10, rowIndex: 8 }),
+      warrior('s2', { columnIndex: 8, rowIndex: 9 }),
+      king('k1', { columnIndex: 10, rowIndex: 10 }),
     ]);
     expect(state.phase).toBe('ended');
     expect(state.outcome).toBe('victory');
     expect(state.collect!.items).toEqual([]);
     expect(state.collect!.graves).toHaveLength(3);
     const tables = Object.fromEntries(
-      state.collect!.graves.map((grave) => [hexKey(grave.hex), grave.tables]),
+      state.collect!.graves.map((grave) => [coordinateKey(grave.hex), grave.tables]),
     );
     expect(tables).toEqual({
-      '1,0': ['skeleton-warrior-loot'],
-      '-1,1': ['skeleton-warrior-loot'],
-      '0,2': ['skeleton-king-loot'],
+      '10:8': ['skeleton-warrior-loot'],
+      '8:9': ['skeleton-warrior-loot'],
+      '10:10': ['skeleton-king-loot'],
     });
     expect(state.collect!.graves.every((grave) => !grave.examined)).toBe(true);
   });
 
   it('announces the graves once, in the same answer as the end of the battle', () => {
-    const state = fight([warrior('s1', { q: 1, r: 0 })]);
+    const state = fight([warrior('s1', { columnIndex: 10, rowIndex: 8 })]);
     const events = applyDamage(state, creatureById(state, 's1')!, 99);
     expect(events.map((event) => event.type)).toEqual([
       'CREATURE_DAMAGED',
@@ -64,7 +64,10 @@ describe('REQ-LOOT-077 graves appear at the moment of victory', () => {
   });
 
   it('never makes graves while the fight is still going or with the flag off', () => {
-    const open = fight([warrior('s1', { q: 1, r: 0 }), warrior('s2', { q: 2, r: 0 })]);
+    const open = fight([
+      warrior('s1', { columnIndex: 10, rowIndex: 8 }),
+      warrior('s2', { columnIndex: 11, rowIndex: 8 }),
+    ]);
     slay(open, 's1');
     expect(open.collect).toBeUndefined();
     expect(open.phase).not.toBe('ended');
@@ -74,7 +77,7 @@ describe('REQ-LOOT-077 graves appear at the moment of victory', () => {
         id: 'b1',
         seed: 'loot-seed',
         board: hexagonBoard(),
-        creatures: [hero(ORIGIN), warrior('s1', { q: 1, r: 0 })],
+        creatures: [hero(ORIGIN), warrior('s1', { columnIndex: 10, rowIndex: 8 })],
         tokenSecret: TEST_TOKEN_SECRET,
       },
       { ...BATTLE_RULES, graveLootEnabled: false },
@@ -86,9 +89,12 @@ describe('REQ-LOOT-077 graves appear at the moment of victory', () => {
   });
 
   it('keeps the dead creature standing in the way of nobody during the fight', () => {
-    const state = fight([warrior('s1', { q: 1, r: 0 }), warrior('s2', { q: 3, r: 0 })]);
+    const state = fight([
+      warrior('s1', { columnIndex: 10, rowIndex: 8 }),
+      warrior('s2', { columnIndex: 12, rowIndex: 8 }),
+    ]);
     slay(state, 's1');
-    const moved = play(state, stepTo({ q: 1, r: 0 }));
+    const moved = play(state, stepTo({ columnIndex: 10, rowIndex: 8 }));
     expect(state.collect).toBeUndefined();
     expect(moved.refused).not.toBe('HEX_BLOCKED');
   });
@@ -96,9 +102,12 @@ describe('REQ-LOOT-077 graves appear at the moment of victory', () => {
 
 describe('REQ-LOOT-078 several deaths on one hex give one grave', () => {
   function pile(): BattleState {
-    const state = fight([warrior('s1', { q: 1, r: 0 }), king('k1', { q: 2, r: 0 })]);
+    const state = fight([
+      warrior('s1', { columnIndex: 10, rowIndex: 8 }),
+      king('k1', { columnIndex: 11, rowIndex: 8 }),
+    ]);
     slay(state, 's1');
-    creatureById(state, 'k1')!.pos = { q: 1, r: 0 };
+    creatureById(state, 'k1')!.pos = { columnIndex: 10, rowIndex: 8 };
     slay(state, 'k1');
     return state;
   }
@@ -123,9 +132,12 @@ describe('REQ-LOOT-078 several deaths on one hex give one grave', () => {
   });
 
   it('puts the loot of the earlier death first', () => {
-    const state = fight([king('k1', { q: 1, r: 0 }), warrior('s1', { q: 2, r: 0 })]);
+    const state = fight([
+      king('k1', { columnIndex: 10, rowIndex: 8 }),
+      warrior('s1', { columnIndex: 11, rowIndex: 8 }),
+    ]);
     slay(state, 'k1');
-    creatureById(state, 's1')!.pos = { q: 1, r: 0 };
+    creatureById(state, 's1')!.pos = { columnIndex: 10, rowIndex: 8 };
     slay(state, 's1');
     expect(state.collect!.graves[0].tables).toEqual([
       'skeleton-king-loot',
@@ -153,10 +165,10 @@ describe('REQ-LOOT-079 standing on a grave', () => {
   });
 
   it('refuses LOOT_GRAVE on another grave while the hero stands on one', () => {
-    const state = fight([warrior('s1', TARGET), warrior('s2', { q: 2, r: -1 })]);
+    const state = fight([warrior('s1', TARGET), warrior('s2', { columnIndex: 10, rowIndex: 7 })]);
     creatureById(state, 'hero')!.pos = { ...TARGET };
     slay(state, 's1', 's2');
-    expectRefused(state, lootAt({ q: 2, r: -1 }), 'STANDING_ON_TARGET');
+    expectRefused(state, lootAt({ columnIndex: 10, rowIndex: 7 }), 'STANDING_ON_TARGET');
   });
 });
 
@@ -164,12 +176,12 @@ describe('REQ-LOOT-080 every refusal changes nothing', () => {
   const lone = () => won([warrior('s1', TARGET)]);
 
   it('refuses a hex without a grave', () => {
-    expectRefused(lone(), lootAt({ q: 0, r: 1 }), 'CONTAINER_EMPTY');
+    expectRefused(lone(), lootAt({ columnIndex: 9, rowIndex: 9 }), 'CONTAINER_EMPTY');
   });
 
   it('refuses a grave that is not adjacent', () => {
-    const state = won([warrior('s1', { q: 2, r: 0 })]);
-    expectRefused(state, lootAt({ q: 2, r: 0 }), 'NOT_ADJACENT');
+    const state = won([warrior('s1', { columnIndex: 11, rowIndex: 8 })]);
+    expectRefused(state, lootAt({ columnIndex: 11, rowIndex: 8 }), 'NOT_ADJACENT');
   });
 
   it('refuses a grave that was already examined', () => {
@@ -189,21 +201,29 @@ describe('REQ-LOOT-080 every refusal changes nothing', () => {
   });
 
   it('refuses in the fighting phase with WRONG_PHASE', () => {
-    const state = fight([warrior('s1', TARGET), warrior('s2', { q: 3, r: 0 })]);
+    const state = fight([warrior('s1', TARGET), warrior('s2', { columnIndex: 12, rowIndex: 8 })]);
     const result = play(state, lootAt(TARGET));
     expect(result.refused).toBe('WRONG_PHASE');
     expect(JSON.stringify(result.battle)).toBe(JSON.stringify(state));
   });
 
   it('refuses a dead hero', () => {
-    const state = fight([warrior('s1', TARGET), hero({ q: -1, r: 0 }, { id: 'hero-2', hp: 6 })]);
+    const state = fight([
+      warrior('s1', TARGET),
+      hero({ columnIndex: 8, rowIndex: 8 }, { id: 'hero-2', hp: 6 }),
+    ]);
     state.creatures.find((c) => c.id === 'hero-2')!.hp = 0;
     slay(state, 's1');
     const result = applyBattleCommand(
       state,
       {
         type: 'BATTLE',
-        payload: { kind: 'hero', heroId: 'hero-2', atMs: 0, action: stepTo({ q: -2, r: 0 }) },
+        payload: {
+          kind: 'hero',
+          heroId: 'hero-2',
+          atMs: 0,
+          action: stepTo({ columnIndex: 7, rowIndex: 8 }),
+        },
       },
       ON,
     );
@@ -217,14 +237,15 @@ describe('REQ-LOOT-081 a successful LOOT_GRAVE', () => {
   const secretOf = (seed: string) => ({ seed, mapId: TEST_TOKEN_SECRET.mapId });
 
   function expected(seed: string, id = 'b1') {
-    const source = graveLootSource({ id, tokenSecret: secretOf(seed) }, hexKey(TARGET));
+    const source = graveLootSource({ id, tokenSecret: secretOf(seed) }, battleStableKey(TARGET));
     const rng = deriveStream(source.seed, lootStreamLabel(source.sourceId, source.targetKey));
     const drops = rollLoot(LOOT_TABLES['skeleton-warrior-loot'], rng);
+    const target = offsetToAxial(TARGET);
     return placeLoot({
-      target: TARGET,
-      entry: ORIGIN,
+      target,
+      entry: offsetToAxial(ORIGIN),
       neighbours: AXIAL_DIRS.map((dir) => ({
-        hex: { q: TARGET.q + dir.q, r: TARGET.r + dir.r },
+        hex: { q: target.q + dir.q, r: target.r + dir.r },
         free: true,
       })),
       drops: [drops],
@@ -240,7 +261,11 @@ describe('REQ-LOOT-081 a successful LOOT_GRAVE', () => {
       const plan = expected(seedOf(n));
       if (plan.kind !== 'placed') throw new Error('expected a placement');
       expect(looted.battle.collect!.items).toEqual(
-        plan.placements.map(({ hex, itemKey, amount }) => ({ hex, itemKey, amount })),
+        plan.placements.map(({ hex, itemKey, amount }) => ({
+          hex: axialToOffset(hex),
+          itemKey,
+          amount,
+        })),
       );
     }
   });
@@ -249,9 +274,7 @@ describe('REQ-LOOT-081 a successful LOOT_GRAVE', () => {
     const looted = play(won([warrior('s1', TARGET)]), lootAt(TARGET));
     expect(creatureById(looted.battle, 'hero')!.pos).toEqual(TARGET);
     expect(looted.battle.collect!.graves[0].examined).toBe(true);
-    expect(looted.battle.collect!.items.some((item) => item.hex.q === 0 && item.hex.r === 0)).toBe(
-      false,
-    );
+    expect(looted.battle.collect!.items.some((item) => sameHex(item.hex, ORIGIN))).toBe(false);
     expect(looted.events.map((event) => event.type)).toEqual(['CONTAINER_OPENED']);
     expect(looted.inventory!.revision).toBe(0);
   });

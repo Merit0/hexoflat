@@ -57,10 +57,13 @@ describe.skipIf(!inject('dbAvailable'))('Block sides persistence (real Postgres)
       const load = async () =>
         deserializeWorld(JSON.parse((await readServerDocument(kit.db, expeditionId, key))!), 0);
       const held = await load();
-      const player = hero({ q: 0, r: 0 }, { id: heroId });
+      const player = hero({ columnIndex: 9, rowIndex: 8 }, { id: heroId });
       player.hands.left!.token = token;
       held.battle = strikeOpened(
-        giveTurn(battleWith([player, skeleton('enemy', { q: 1, r: 0 })]), ['enemy', heroId]),
+        giveTurn(battleWith([player, skeleton('enemy', { columnIndex: 10, rowIndex: 8 })]), [
+          'enemy',
+          heroId,
+        ]),
         'enemy',
         heroId,
         'right',
@@ -72,12 +75,12 @@ describe.skipIf(!inject('dbAvailable'))('Block sides persistence (real Postgres)
         writeServerDocument(tx, expeditionId, key, JSON.stringify(serializeWorld(held))),
       );
       const hexes = [
-        { q: 1, r: 0 },
-        { q: 0, r: 1 },
-        { q: -1, r: 1 },
-        { q: -1, r: 0 },
-        { q: 0, r: -1 },
-        { q: 1, r: -1 },
+        { columnIndex: 10, rowIndex: 8 },
+        { columnIndex: 9, rowIndex: 9 },
+        { columnIndex: 8, rowIndex: 9 },
+        { columnIndex: 8, rowIndex: 8 },
+        { columnIndex: 8, rowIndex: 7 },
+        { columnIndex: 9, rowIndex: 7 },
       ];
       for (let index = 0; index <= bonus + 1; index++) {
         const next = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;

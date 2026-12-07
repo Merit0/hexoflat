@@ -57,7 +57,13 @@ describe('the dev battlefield is isolated from the game (REQ-B41-ISO-001)', () =
         () => devStore.close(),
       ),
     );
-    devStore.prepare(testDeploy([hero({ q: 0, r: 0 }), skeleton('s1', { q: 3, r: 0 })]), ['hero']);
+    devStore.prepare(
+      testDeploy([
+        hero({ columnIndex: 9, rowIndex: 8 }),
+        skeleton('s1', { columnIndex: 12, rowIndex: 8 }),
+      ]),
+      ['hero'],
+    );
 
     let seen: ReturnType<typeof useBattleView>['view']['value'] | null = null;
     const Child = defineComponent({

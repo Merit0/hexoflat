@@ -6,14 +6,16 @@ import { applyBattleCommand } from './apply-battle';
 import type { BattleAction } from './battle-commands';
 import { BATTLE_RULES } from './battle-content';
 import { creatureById, isAlive } from './battle-fuzz-helpers';
-import { battleStateSchema, type BattleHex, type BattleState } from './battle-state';
+import { battleStateSchema, type BattleState } from './battle-state';
 import { battlefieldSeed, generateBattlefield } from './battlefield';
 import { deployBattle } from './battlefield-setup';
-import { hexKey, hexNeighbours, sameHex } from './hex-battle-geom';
+import { hexNeighbours, sameHex } from './hex-battle-geom';
 import { hero, TEST_TOKEN_SECRET } from './battle-test-setup';
 import { projectBattleForViewer } from './projection';
 import { shieldCapacity } from './defend';
 import { startBattle } from './start-battle';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '../utils/hex-utils';
 
 const BATTLES = Number(process.env.FUZZ_BATTLES ?? 120);
 const MAX_COMMANDS = 600;
@@ -87,7 +89,7 @@ function violations(battle: BattleState, events: DomainEvent[], before: BattleSt
     if (creature.hp < 0 || creature.hp > creature.maxHp)
       bad.push(`hp ${creature.id} ${creature.hp}`);
     if (!isAlive(creature)) continue;
-    const key = hexKey(creature.pos);
+    const key = coordinateKey(creature.pos);
     if (seen.has(key)) bad.push(`two creatures on ${key}`);
     seen.add(key);
     const terrain = battle.board[key];
@@ -149,7 +151,10 @@ function playBattle(n: number): { bad: string[]; outcome: string; log: string[] 
     battleId: `fuzz-${n}`,
     field: generateBattlefield('crypt', battlefieldSeed(`fuzz-${n}`, 0)),
     heroes: Array.from({ length: heroCount }, (_, i) =>
-      hero({ q: 0, r: 0 }, { id: `hero-${i}`, hp: 6 + (n % 5), maxHp: 6 + (n % 5) }),
+      hero(
+        { columnIndex: 9, rowIndex: 8 },
+        { id: `hero-${i}`, hp: 6 + (n % 5), maxHp: 6 + (n % 5) },
+      ),
     ),
     members: squad,
     direction: { x: -1, y: 0 },

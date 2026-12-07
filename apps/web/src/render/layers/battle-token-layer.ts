@@ -1,5 +1,5 @@
 import { Container } from 'pixi.js';
-import type { BattleCreature, BattleHex } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import { sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
 import { creatureSprite } from '@/render/creature-sprites';
 import { createHexToken, type HexToken } from '@/render/hex-token';
@@ -7,6 +7,7 @@ import { BATTLE_GRAVE_SPRITES, EXAMINED_GRAVE_ALPHA } from '@/render/battle/batt
 import { drawBattleGrave } from './battle-grave';
 import type { TokenPose } from '@/render/battle/battle-animation-sample';
 import type { BattleLayerDeps } from './battle-board-layer';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 
 export interface BattleTokenLayer {
   sync(
@@ -21,7 +22,7 @@ export interface BattleTokenLayer {
 }
 
 export interface BattleGraveMark {
-  hex: BattleHex;
+  hex: IHexCoordinates;
   examined: boolean;
 }
 
@@ -74,7 +75,7 @@ export function createBattleTokenLayer(deps: Omit<BattleLayerDeps, 'ticker'>): B
 
   let graveTokens: HexToken[] = [];
 
-  function hexGraveAt(hex: BattleHex, examined: boolean): Container | null {
+  function hexGraveAt(hex: IHexCoordinates, examined: boolean): Container | null {
     const path = BATTLE_GRAVE_SPRITES.enemies;
     if (!path) return null;
     const token = createHexToken(path);

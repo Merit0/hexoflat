@@ -15,8 +15,11 @@ import {
 function twoBlades(): BattleState {
   return giveTurn(
     battleWith([
-      hero({ q: 0, r: 0 }, { hands: { right: battleItem('sword'), left: battleItem('dagger') } }),
-      skeleton('s1', { q: 1, r: 0 }, { hp: 10, maxHp: 10 }),
+      hero(
+        { columnIndex: 9, rowIndex: 8 },
+        { hands: { right: battleItem('sword'), left: battleItem('dagger') } },
+      ),
+      skeleton('s1', { columnIndex: 10, rowIndex: 8 }, { hp: 10, maxHp: 10 }),
     ]),
     ['hero', 's1'],
   );
@@ -37,8 +40,11 @@ describe('REQ-BTL-004 hands', () => {
   it('cannot strike with a shield, but an empty hand strikes for half a heart', () => {
     const battle = giveTurn(
       battleWith([
-        hero({ q: 0, r: 0 }, { hands: { right: null, left: battleItem('wooden-shield') } }),
-        skeleton('s1', { q: 1, r: 0 }),
+        hero(
+          { columnIndex: 9, rowIndex: 8 },
+          { hands: { right: null, left: battleItem('wooden-shield') } },
+        ),
+        skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
       ]),
       ['hero', 's1'],
     );
@@ -55,8 +61,11 @@ describe('REQ-BTL-011 swap and use', () => {
   function withBag(): BattleState {
     return giveTurn(
       battleWith([
-        hero({ q: 0, r: 0 }, { hp: 3, bag: [battleItem('health-potion'), battleItem('dagger')] }),
-        skeleton('s1', { q: 3, r: 0 }),
+        hero(
+          { columnIndex: 9, rowIndex: 8 },
+          { hp: 3, bag: [battleItem('health-potion'), battleItem('dagger')] },
+        ),
+        skeleton('s1', { columnIndex: 12, rowIndex: 8 }),
       ]),
       ['hero', 's1'],
     );
@@ -104,7 +113,7 @@ describe('REQ-BTL-011 swap and use', () => {
   });
 
   it('forgets the undo history after a swap', () => {
-    let battle = heroDoes(withBag(), { kind: 'move', hex: { q: -1, r: 0 } }).battle;
+    let battle = heroDoes(withBag(), { kind: 'move', hex: { columnIndex: 8, rowIndex: 8 } }).battle;
     battle = heroDoes(battle, { kind: 'swap-item', hand: 'left', bagIndex: 1 }).battle;
     expect(rejectionOf(heroDoes(battle, { kind: 'undo-step' }).events)).toBe('NOTHING_TO_UNDO');
   });

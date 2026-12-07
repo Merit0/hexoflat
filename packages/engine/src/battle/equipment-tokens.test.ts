@@ -10,6 +10,9 @@ import { battleStateSchema } from './battle-state';
 import { battleHeroStats } from './hero-stats';
 import { battleWith, giveTurn, heroDoes, skeleton } from './battle-test-setup';
 
+const EAST_2 = { columnIndex: 11, rowIndex: 8 };
+const EAST_3 = { columnIndex: 12, rowIndex: 8 };
+
 function equipped() {
   const inventory = emptyInventoryState('hero');
   const item = mintItem(inventory, 'sword', 1);
@@ -29,7 +32,7 @@ describe('EA5 tokens in battle equipment', () => {
     const inventory = equipped();
     const loadout = loadoutFromInventory(inventory, 3, 4.5);
     const creature = heroBattleCreature(loadout);
-    const state = battleWith([creature, skeleton('s1', { q: 2, r: 0 })]);
+    const state = battleWith([creature, skeleton('s1', EAST_2)]);
     const restored = battleStateSchema.parse(JSON.parse(JSON.stringify(state)));
     const fighter = restored.creatures[0];
     expect(fighter.hands.right?.token).toEqual(inventory.equip.weapon?.token);
@@ -46,7 +49,7 @@ describe('EA5 tokens in battle equipment', () => {
   it('preserves tokens when swapping hands in either direction and stowing them', () => {
     const inventory = equipped();
     const creature = heroBattleCreature(loadoutFromInventory(inventory, 3));
-    const state = giveTurn(battleWith([creature, skeleton('s1', { q: 3, r: 0 })]), ['hero', 's1']);
+    const state = giveTurn(battleWith([creature, skeleton('s1', EAST_3)]), ['hero', 's1']);
     const { battle } = heroDoes(state, {
       kind: 'set-hands',
       right: 'wooden-shield',
@@ -72,7 +75,7 @@ describe('EA5 tokens in battle equipment', () => {
     };
     inventory.bag[0] = incoming;
     const creature = heroBattleCreature(loadoutFromInventory(inventory, 3));
-    const state = giveTurn(battleWith([creature, skeleton('s1', { q: 3, r: 0 })]), ['hero', 's1']);
+    const state = giveTurn(battleWith([creature, skeleton('s1', EAST_3)]), ['hero', 's1']);
     const action = {
       kind: 'set-hands' as const,
       right: 'sword',
@@ -91,7 +94,7 @@ describe('EA5 tokens in battle equipment', () => {
 
   it('rejects an unowned requested token without spending Will or replacing equipment', () => {
     const creature = heroBattleCreature(loadoutFromInventory(equipped(), 3));
-    const state = giveTurn(battleWith([creature, skeleton('s1', { q: 3, r: 0 })]), ['hero', 's1']);
+    const state = giveTurn(battleWith([creature, skeleton('s1', EAST_3)]), ['hero', 's1']);
     const { battle, events } = heroDoes(state, {
       kind: 'set-hands',
       right: 'sword',
@@ -137,7 +140,7 @@ describe('EA5 tokens in battle equipment', () => {
       bag: [],
     });
     const state = battleStateSchema.parse(
-      JSON.parse(JSON.stringify(battleWith([creature, skeleton('s1', { q: 2, r: 0 })]))),
+      JSON.parse(JSON.stringify(battleWith([creature, skeleton('s1', EAST_2)]))),
     );
     expect(state.creatures[0].equipment).toBeUndefined();
     expect(state.creatures[0].hands.right?.token).toBeUndefined();

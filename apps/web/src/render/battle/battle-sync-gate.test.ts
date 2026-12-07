@@ -3,7 +3,7 @@ import type { BattleBoardScene } from './use-battle-board';
 import type { BattleOverlayModel } from './battle-overlay-model';
 import { createBattleSyncGate } from './battle-sync-gate';
 
-const board = { '0,0': 'floor' } as BattleBoardScene['board'];
+const board = { '9:8': 'floor' } as BattleBoardScene['board'];
 const boulders: BattleBoardScene['boulders'] = [];
 const creatures = [] as BattleBoardScene['creatures'];
 
@@ -20,7 +20,7 @@ function scene(overrides: Partial<BattleBoardScene> = {}): BattleBoardScene {
 }
 
 function overlay(tone: 'shield' | 'ring' = 'ring', targets: string[] = []): BattleOverlayModel {
-  return { marks: [{ hex: { q: 1, r: 0 }, tone }], targets };
+  return { marks: [{ hex: { columnIndex: 10, rowIndex: 8 }, tone }], targets };
 }
 
 describe('createBattleSyncGate', () => {

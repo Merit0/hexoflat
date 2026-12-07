@@ -1,16 +1,16 @@
 import { z } from 'zod';
-import { axialSchema, battleCreatureSchema, battleHandSchema } from './battle-state';
+import { hexCoordinatesSchema, battleCreatureSchema, battleHandSchema } from './battle-state';
 
 export const battleActionSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('place-shield'), hex: axialSchema }),
-  z.object({ kind: z.literal('remove-shield'), hex: axialSchema }),
+  z.object({ kind: z.literal('place-shield'), hex: hexCoordinatesSchema }),
+  z.object({ kind: z.literal('remove-shield'), hex: hexCoordinatesSchema }),
   z.object({ kind: z.literal('take-hit') }),
-  z.object({ kind: z.literal('aim'), hex: axialSchema }),
+  z.object({ kind: z.literal('aim'), hex: hexCoordinatesSchema }),
   z.object({ kind: z.literal('reaction-timeout') }),
   z.object({ kind: z.literal('push'), targetId: z.string().min(1) }),
   z.object({ kind: z.literal('answer-task'), option: z.number().int().min(0).max(3) }),
   z.object({ kind: z.literal('task-timeout') }),
-  z.object({ kind: z.literal('move'), hex: axialSchema }),
+  z.object({ kind: z.literal('move'), hex: hexCoordinatesSchema }),
   z.object({ kind: z.literal('undo-step') }),
   z.object({ kind: z.literal('strike'), targetId: z.string().min(1), hand: battleHandSchema }),
   z.object({
@@ -28,8 +28,8 @@ export const battleActionSchema = z.discriminatedUnion('kind', [
       .optional(),
   }),
   z.object({ kind: z.literal('end-turn') }),
-  z.object({ kind: z.literal('loot-grave'), hex: axialSchema }),
-  z.object({ kind: z.literal('pickup-loot'), hex: axialSchema }),
+  z.object({ kind: z.literal('loot-grave'), hex: hexCoordinatesSchema }),
+  z.object({ kind: z.literal('pickup-loot'), hex: hexCoordinatesSchema }),
 ]);
 export type BattleAction = z.infer<typeof battleActionSchema>;
 

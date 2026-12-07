@@ -89,7 +89,10 @@ describe('Inventory hand position on the active map', () => {
 
 describe('Inventory USE on the hand in a battle', () => {
   it.each([false, true])('only activates the hand when all enemies are dead: %s', (won) => {
-    const creatures = [hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 })];
+    const creatures = [
+      hero({ columnIndex: 9, rowIndex: 8 }),
+      skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+    ];
     const store = useBattleStore();
     store.prepare(testDeploy(creatures), ['hero']);
     const state = battleWith(creatures);

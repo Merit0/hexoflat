@@ -24,6 +24,8 @@ import {
 } from './server-world';
 import type { TravelRun } from './travel';
 import { actWorld, stepWorld } from './world-commands';
+import { battleStableKey } from '../battle/hex-battle-geom';
+import { parseCoordinateKey } from '../boards/board-cell-map';
 
 const { CHEST, DELVE_DESCENT, HAND, LONE_SKELETON, SKELETON_PACK } = HEXOBJECT_KEYS;
 
@@ -124,7 +126,9 @@ interface Placement {
 }
 
 function summary({ battleId, biome, seed, direction, ambush, layout }: Placement) {
-  const cells = Object.entries(layout.board).sort(([a], [b]) => a.localeCompare(b));
+  const cells = Object.entries(layout.board)
+    .map(([key, terrain]) => [battleStableKey(parseCoordinateKey(key)), terrain])
+    .sort(([a], [b]) => a.localeCompare(b));
   return {
     battleId,
     biome,
@@ -134,9 +138,9 @@ function summary({ battleId, biome, seed, direction, ambush, layout }: Placement
     advantage: layout.advantage,
     cells: cells.length,
     board: sha256Hex(JSON.stringify(cells)),
-    boulders: (layout.boulders ?? []).map(({ id, pos }) => `${id}@${pos.q},${pos.r}`),
+    boulders: (layout.boulders ?? []).map(({ id, pos }) => `${id}@${battleStableKey(pos)}`),
     creatures: (layout.creatures as BattleCreature[]).map(
-      ({ id, side, kind, pos }) => `${side}:${kind}:${id}@${pos.q},${pos.r}`,
+      ({ id, side, kind, pos }) => `${side}:${kind}:${id}@${battleStableKey(pos)}`,
     ),
   };
 }

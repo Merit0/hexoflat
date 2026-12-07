@@ -3,15 +3,16 @@ import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstract
 import { Container, Sprite } from 'pixi.js';
 import { getPrototype } from '@hexoflat/engine';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
-import type { BattleHex, GroundItem } from '@hexoflat/engine/battle/battle-state';
+import type { GroundItem } from '@hexoflat/engine/battle/battle-state';
 import { applyObjectFit } from '@/render/object-fit';
 import { getTexture, onTextureReady } from '@/render/texture-cache';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 
 export interface BattleLootLayerDeps {
   worldContainer: Container;
   tileSize: { w: number; h: number };
-  positionOf(hex: BattleHex): { x: number; y: number };
-  isHidden(hex: BattleHex): boolean;
+  positionOf(hex: IHexCoordinates): { x: number; y: number };
+  isHidden(hex: IHexCoordinates): boolean;
 }
 
 export interface BattleLootLayer {

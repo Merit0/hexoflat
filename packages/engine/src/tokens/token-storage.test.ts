@@ -137,7 +137,12 @@ describe('token entry schemas (LG0 B, K)', () => {
       true,
     );
     expect(
-      groundItemSchema.safeParse({ hex: { q: 0, r: 0 }, itemKey: SWORD, amount: 1, token }).success,
+      groundItemSchema.safeParse({
+        hex: { columnIndex: 0, rowIndex: 0 },
+        itemKey: SWORD,
+        amount: 1,
+        token,
+      }).success,
     ).toBe(true);
     expect(
       containerStateSchema.safeParse({
@@ -156,7 +161,12 @@ describe('token entry schemas (LG0 B, K)', () => {
       false,
     );
     expect(
-      groundItemSchema.safeParse({ hex: { q: 0, r: 0 }, itemKey: 'axe', amount: 1, token }).success,
+      groundItemSchema.safeParse({
+        hex: { columnIndex: 0, rowIndex: 0 },
+        itemKey: 'axe',
+        amount: 1,
+        token,
+      }).success,
     ).toBe(false);
     expect(
       containerStateSchema.safeParse({

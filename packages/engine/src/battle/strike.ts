@@ -1,12 +1,6 @@
 import type { DomainEvent } from '../commands/types';
 import type { BattleRules } from './battle-content';
-import type {
-  BattleCreature,
-  BattleHand,
-  BattleHex,
-  BattleItem,
-  BattleState,
-} from './battle-state';
+import type { BattleCreature, BattleHand, BattleItem, BattleState } from './battle-state';
 import {
   creatureById,
   freeNeighbours,
@@ -16,9 +10,11 @@ import {
   terrainAt,
   type BattleBoardView,
 } from './battle-board';
-import { archerArc, battleDistance, hexKey, isAdjacentHex } from './hex-battle-geom';
+import { archerArc, battleDistance, isAdjacentHex } from './hex-battle-geom';
 import { cheapestPaths } from './movement';
 import { reject, spendTurnWill, type BattleRejection } from './battle-rejection';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '../utils/hex-utils';
 
 export function isRangedStrike(
   weapon: BattleItem | null,
@@ -33,7 +29,7 @@ export function strikeRing(
   target: BattleCreature,
   attacker: BattleCreature,
   ranged: boolean,
-): BattleHex[] {
+): IHexCoordinates[] {
   if (!ranged) return strikeSideHexes(state, target.pos, attacker.id);
   return archerArc(target.pos, attacker.pos).filter((hex) => {
     const terrain = terrainAt(state, hex);
@@ -41,7 +37,11 @@ export function strikeRing(
   });
 }
 
-function strikeSide(target: BattleCreature, attacker: BattleCreature, ranged: boolean): BattleHex {
+function strikeSide(
+  target: BattleCreature,
+  attacker: BattleCreature,
+  ranged: boolean,
+): IHexCoordinates {
   if (!ranged) return { ...attacker.pos };
   return archerArc(target.pos, attacker.pos)[1];
 }
@@ -49,14 +49,14 @@ function strikeSide(target: BattleCreature, attacker: BattleCreature, ranged: bo
 export function reachableRing(
   state: BattleBoardView,
   attacker: BattleCreature,
-  ring: readonly BattleHex[],
+  ring: readonly IHexCoordinates[],
   willLeft: number,
   rules: BattleRules,
-): BattleHex[] {
+): IHexCoordinates[] {
   const nodes = cheapestPaths(state, attacker, rules);
   return ring
-    .map((hex) => ({ hex, cost: nodes.get(hexKey(hex))?.cost }))
-    .filter((entry): entry is { hex: BattleHex; cost: number } => {
+    .map((hex) => ({ hex, cost: nodes.get(coordinateKey(hex))?.cost }))
+    .filter((entry): entry is { hex: IHexCoordinates; cost: number } => {
       return entry.cost !== undefined && entry.cost <= willLeft;
     })
     .sort((a, b) => a.cost - b.cost)

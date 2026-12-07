@@ -30,7 +30,13 @@ describe('battle enemy driver', () => {
   it('runs the enemy turn after a pause and stops once the hero holds the turn', async () => {
     const app = mountDriver(200);
     const store = localBattle().store;
-    store.prepare(testDeploy([hero({ q: 0, r: 0 }), skeleton('s1', { q: 2, r: 0 })]), ['hero']);
+    store.prepare(
+      testDeploy([
+        hero({ columnIndex: 9, rowIndex: 8 }),
+        skeleton('s1', { columnIndex: 11, rowIndex: 8 }),
+      ]),
+      ['hero'],
+    );
     await store.start();
     localBattle().set(giveTurn(structuredClone(localBattle().state()), ['s1', 'hero']));
     await nextTick();
@@ -49,7 +55,13 @@ describe('battle enemy driver', () => {
   it('waits for the board animation and starts the pause only after it ends', async () => {
     const app = mountDriver(200);
     const store = localBattle().store;
-    store.prepare(testDeploy([hero({ q: 0, r: 0 }), skeleton('s1', { q: 2, r: 0 })]), ['hero']);
+    store.prepare(
+      testDeploy([
+        hero({ columnIndex: 9, rowIndex: 8 }),
+        skeleton('s1', { columnIndex: 11, rowIndex: 8 }),
+      ]),
+      ['hero'],
+    );
     await store.start();
     store.setAnimating(true);
     localBattle().set(giveTurn(structuredClone(localBattle().state()), ['s1', 'hero']));
@@ -69,7 +81,13 @@ describe('battle enemy driver', () => {
   it('cancels a scheduled enemy turn when unmounted', async () => {
     const app = mountDriver(200);
     const store = localBattle().store;
-    store.prepare(testDeploy([hero({ q: 0, r: 0 }), skeleton('s1', { q: 2, r: 0 })]), ['hero']);
+    store.prepare(
+      testDeploy([
+        hero({ columnIndex: 9, rowIndex: 8 }),
+        skeleton('s1', { columnIndex: 11, rowIndex: 8 }),
+      ]),
+      ['hero'],
+    );
     await store.start();
     localBattle().set(giveTurn(structuredClone(localBattle().state()), ['s1', 'hero']));
     await nextTick();

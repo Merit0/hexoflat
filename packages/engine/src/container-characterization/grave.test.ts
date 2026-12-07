@@ -21,8 +21,10 @@ import {
 import { NOTHING_FIXTURE_TABLE_ID } from '../content/loot-tables.content';
 import { lootLeft } from '../battle/collect';
 import { fullBag } from '../trade/trade-test-setup';
+import { sameHex } from '../battle/hex-battle-geom';
+import { offsetToAxial } from '../utils/hex-utils';
 
-const OTHER = { q: -1, r: 0 };
+const OTHER = { columnIndex: 8, rowIndex: 8 };
 
 function twoGraves() {
   return won([warrior('s1', TARGET), warrior('s2', OTHER)]);
@@ -31,38 +33,47 @@ function twoGraves() {
 describe('CH-P0 grave: check order (matrix row 1)', () => {
   it('standing on a grave beats "no grave there"', () => {
     const onGrave = play(twoGraves(), lootAt(TARGET)).battle;
-    expectRefused(onGrave, lootAt({ q: 1, r: 1 }), 'STANDING_ON_TARGET');
+    expectRefused(onGrave, lootAt({ columnIndex: 10, rowIndex: 9 }), 'STANDING_ON_TARGET');
   });
 
   it('standing on a grave beats "grave already examined" when the target is the grave under the hero', () => {
     const onGrave = play(twoGraves(), lootAt(TARGET)).battle;
-    expect(onGrave.collect!.graves.find((g) => g.hex.q === TARGET.q)!.examined).toBe(true);
+    expect(onGrave.collect!.graves.find((g) => sameHex(g.hex, TARGET))!.examined).toBe(true);
     expectRefused(onGrave, lootAt(TARGET), 'STANDING_ON_TARGET');
   });
 
   it('standing on a grave beats "not adjacent"', () => {
-    const far = won([warrior('s1', TARGET), warrior('s2', { q: -2, r: 0 })]);
+    const far = won([warrior('s1', TARGET), warrior('s2', { columnIndex: 7, rowIndex: 8 })]);
     const standing = play(far, lootAt(TARGET)).battle;
-    expectRefused(standing, lootAt({ q: -2, r: 0 }), 'STANDING_ON_TARGET');
+    expectRefused(standing, lootAt({ columnIndex: 7, rowIndex: 8 }), 'STANDING_ON_TARGET');
   });
 
   it('"no grave there" beats "not adjacent": a far hex without a grave is CONTAINER_EMPTY', () => {
-    expectRefused(won([warrior('s1', TARGET)]), lootAt({ q: -3, r: 0 }), 'CONTAINER_EMPTY');
+    expectRefused(
+      won([warrior('s1', TARGET)]),
+      lootAt({ columnIndex: 6, rowIndex: 8 }),
+      'CONTAINER_EMPTY',
+    );
   });
 
   it('"already examined" beats "not adjacent": a far examined grave is CONTAINER_EMPTY', () => {
     const looted = play(won([warrior('s1', TARGET)]), lootAt(TARGET)).battle;
-    const away = play(play(looted, stepTo(ORIGIN)).battle, stepTo({ q: -1, r: 0 })).battle;
+    const away = play(
+      play(looted, stepTo(ORIGIN)).battle,
+      stepTo({ columnIndex: 8, rowIndex: 8 }),
+    ).battle;
     expectRefused(away, lootAt(TARGET), 'CONTAINER_EMPTY');
   });
 
   it('"not adjacent" beats the room and bag checks', () => {
-    const state = won([king('k1', { q: 2, r: 0 })], { board: hexagonBoard(3, RING_OF_TARGET) });
-    expectRefused(state, lootAt({ q: 2, r: 0 }), 'NOT_ADJACENT', fullBag());
+    const state = won([king('k1', { columnIndex: 11, rowIndex: 8 })], {
+      board: hexagonBoard(3, RING_OF_TARGET),
+    });
+    expectRefused(state, lootAt({ columnIndex: 11, rowIndex: 8 }), 'NOT_ADJACENT', fullBag());
   });
 
   it('the fighting phase answers WRONG_PHASE (not BATTLE_ENDED) and changes nothing', () => {
-    const state = fight([warrior('s1', TARGET), warrior('s2', { q: 3, r: 0 })]);
+    const state = fight([warrior('s1', TARGET), warrior('s2', { columnIndex: 12, rowIndex: 8 })]);
     expectRefused(state, lootAt(TARGET), 'WRONG_PHASE');
   });
 });
@@ -86,7 +97,13 @@ describe('CH-P0 grave: price, hero move, room, bag', () => {
         tables: ['skeleton-warrior-loot'],
         dimensions: [EDimension.UNDERWORLD],
         examined: true,
-        container: { id: '1,0', kind: 'grave', at: TARGET, contents: [], status: 'empty' },
+        container: {
+          id: '1,0',
+          kind: 'grave',
+          at: offsetToAxial(TARGET),
+          contents: [],
+          status: 'empty',
+        },
       },
     ]);
     expect(looted.battle.collect!.items.length).toBe(1);
@@ -134,8 +151,8 @@ describe('CH-P0 grave: event name and payload', () => {
     expect(event.payload).toMatchObject({
       actorId: 'hero',
       kind: 'grave',
-      hex: TARGET,
-      from: ORIGIN,
+      hex: offsetToAxial(TARGET),
+      from: offsetToAxial(ORIGIN),
       nothing: false,
     });
   });
@@ -184,7 +201,7 @@ describe('CH-P0 grave: pickup', () => {
   });
 
   it('no stack on the hex is NO_LOOT_THERE, and it comes before NOT_ADJACENT', () => {
-    expectRefused(withStacks(), pickAt({ q: -3, r: 0 }), 'NO_LOOT_THERE');
+    expectRefused(withStacks(), pickAt({ columnIndex: 6, rowIndex: 8 }), 'NO_LOOT_THERE');
   });
 
   it('a far stack is NOT_ADJACENT, and it comes before BAG_FULL', () => {

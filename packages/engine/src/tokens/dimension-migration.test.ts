@@ -129,7 +129,12 @@ describe('dimension compatibility reader', () => {
     expect(buybackEntrySchema.parse({ ...entry, unitPrice: 100 }).token).toEqual(expected);
     expect(listingSchema.parse({ ...entry, unitPrice: 100 }).token).toEqual(expected);
     expect(
-      groundItemSchema.parse({ itemKey: 'sword', amount: 1, hex: { q: 0, r: 0 }, token }).token,
+      groundItemSchema.parse({
+        itemKey: 'sword',
+        amount: 1,
+        hex: { columnIndex: 0, rowIndex: 0 },
+        token,
+      }).token,
     ).toEqual(expected);
     const container = {
       id: 'c',

@@ -8,7 +8,8 @@ import {
   SKELETON_WARRIOR_TABLE_ID,
 } from '../content/loot-tables.content';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
-import type { BattleCreature, BattleHex, BattleItem } from './battle-state';
+import type { BattleCreature, BattleItem } from './battle-state';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 
 const i18nKey = z.string().regex(/^content\.battle\.[a-z0-9-]+\.[a-zA-Z]+$/);
 
@@ -201,7 +202,7 @@ export function behaviourOf(kind: string): BattleBehaviour {
   return BATTLE_CREATURES[kind]?.behaviour ?? 'warrior';
 }
 
-export function enemyCreature(kind: string, id: string, pos: BattleHex): BattleCreature {
+export function enemyCreature(kind: string, id: string, pos: IHexCoordinates): BattleCreature {
   const def = BATTLE_CREATURES[kind];
   if (!def || def.behaviour === 'hero') throw new Error(`Unknown enemy kind: ${kind}`);
   return {

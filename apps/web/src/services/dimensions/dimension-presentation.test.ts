@@ -31,14 +31,14 @@ describe('dimension presentation uses the concrete token', () => {
     expect(getObjectLightName(object)).toBe(tokenType);
     expect(withToken(resolveItemTooltip('sword'), token).dimension).toBe(dimension);
     const battleView = buildBattleHexInfo(
-      { q: 1, r: 1 },
+      { columnIndex: 10, rowIndex: 9 },
       {
         board: {},
         creatures: [],
         boulders: [],
         collect: {
           graves: [],
-          items: [{ hex: { q: 1, r: 1 }, itemKey: 'sword', amount: 1, token }],
+          items: [{ hex: { columnIndex: 10, rowIndex: 9 }, itemKey: 'sword', amount: 1, token }],
         },
       },
       t,

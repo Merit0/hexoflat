@@ -134,9 +134,9 @@ export class HexBoardComponent extends BaseComponent {
     return this.page.evaluate(() => window.__HEXOFLAT_TEST__!.getBattleSnapshot());
   }
 
-  async battleHexPoint(hex: { q: number; r: number }) {
+  async battleHexPoint(hex: { columnIndex: number; rowIndex: number }) {
     return this.page.evaluate(
-      (target) => window.__HEXOFLAT_TEST__!.getBattleHexPoint(target.q, target.r),
+      (target) => window.__HEXOFLAT_TEST__!.getBattleHexPoint(target.columnIndex, target.rowIndex),
       hex,
     );
   }

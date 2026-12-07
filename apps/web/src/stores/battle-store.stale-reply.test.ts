@@ -14,7 +14,10 @@ import type { BattleReply, BattleRequest } from '@/services/battle/battle-reply'
 import { useBattleStore, type BattleStep } from './battle-store';
 import { testDeploy } from './battle-store.fixture';
 
-const deploy = testDeploy([hero({ q: 0, r: 0 }), skeleton('s1', { q: 3, r: 0 })]);
+const deploy = testDeploy([
+  hero({ columnIndex: 9, rowIndex: 8 }),
+  skeleton('s1', { columnIndex: 12, rowIndex: 8 }),
+]);
 
 function turnOf(order: string[]): BattleProjection {
   const started = startBattle({ ...deploy.setup, tokenSecret: TEST_TOKEN_SECRET });
@@ -127,7 +130,7 @@ describe('battle store: replies of a closed or restored battle (M8)', () => {
       const store = useBattleStore();
       const { pending, stepped } = bindDeferred();
       store.prepare(deploy, ['hero'], turnOf(['hero', 's1']));
-      const acting = store.act({ kind: 'move', hex: { q: 1, r: 0 } });
+      const acting = store.act({ kind: 'move', hex: { columnIndex: 10, rowIndex: 8 } });
       expect(store.waiting).toBe(true);
       const after = turnOf(['s1', 'hero']);
       pending[0].answer(stepReply(after));
@@ -145,7 +148,7 @@ describe('battle store: replies of a closed or restored battle (M8)', () => {
     const { pending, stepped } = bindDeferred();
     store.prepare(deploy, ['hero'], turnOf(['hero', 's1']));
     store.engage(engagement);
-    const acting = store.act({ kind: 'move', hex: { q: 1, r: 0 } });
+    const acting = store.act({ kind: 'move', hex: { columnIndex: 10, rowIndex: 8 } });
     store.close();
     const closedState = snapshot();
 
@@ -175,7 +178,7 @@ describe('battle store: replies of a closed or restored battle (M8)', () => {
     const store = useBattleStore();
     const { pending, stepped } = bindDeferred();
     store.prepare(deploy, ['hero'], turnOf(['hero', 's1']));
-    const acting = store.act({ kind: 'move', hex: { q: 1, r: 0 } });
+    const acting = store.act({ kind: 'move', hex: { columnIndex: 10, rowIndex: 8 } });
     const restored = turnOf(['s1', 'hero']);
     store.restore(engagement, restored);
     const restoredState = snapshot();
@@ -193,7 +196,7 @@ describe('battle store: replies of a closed or restored battle (M8)', () => {
     const store = useBattleStore();
     const { pending } = bindDeferred();
     store.prepare(deploy, ['hero'], turnOf(['hero', 's1']));
-    const stale = store.act({ kind: 'move', hex: { q: 1, r: 0 } });
+    const stale = store.act({ kind: 'move', hex: { columnIndex: 10, rowIndex: 8 } });
     store.restore(engagement, turnOf(['s1', 'hero']));
     const running = store.runEnemyTurn();
     expect(store.waiting).toBe(true);
@@ -230,7 +233,7 @@ describe('battle store: replies of a closed or restored battle (M8)', () => {
     const { pending, stepped, closed } = bindDeferred();
     store.prepare(deploy, ['hero'], collecting());
     store.engage(engagement);
-    const acting = store.act({ kind: 'pickup-loot', hex: { q: 1, r: 0 } });
+    const acting = store.act({ kind: 'pickup-loot', hex: { columnIndex: 10, rowIndex: 8 } });
     const leaving = store.leave();
     expect(pending.map((p) => p.request.kind)).toEqual(['hero', 'close']);
     store.close();
@@ -252,8 +255,8 @@ describe('battle store: replies of a closed or restored battle (M8)', () => {
     const { pending } = bindDeferred();
     store.prepare(deploy, ['hero'], turnOf(['hero', 's1']));
     const path = store.actAll([
-      { kind: 'move', hex: { q: 1, r: 0 } },
-      { kind: 'move', hex: { q: 2, r: 0 } },
+      { kind: 'move', hex: { columnIndex: 10, rowIndex: 8 } },
+      { kind: 'move', hex: { columnIndex: 11, rowIndex: 8 } },
     ]);
     pending[0].answer(stepReply(turnOf(['hero', 's1'])));
     await vi.waitFor(() => expect(pending).toHaveLength(2));

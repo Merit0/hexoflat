@@ -7,7 +7,7 @@ import { BATTLE_RULES } from '../battle/battle-content';
 import type { BattleState } from '../battle/battle-state';
 import { playOutSquad } from '../battle/collect-playout-setup';
 import { graveLootSource, graveTokenSource } from '../battle/grave-token-source';
-import { hexKey, hexNeighbours } from '../battle/hex-battle-geom';
+import { battleStableKey, hexNeighbours } from '../battle/hex-battle-geom';
 import { isTerrainPassable } from '../boards/terrain';
 import type { ChestWorld } from '../chests/open-chest';
 import { rollChestLoot } from '../chests/plan-chest-loot';
@@ -204,18 +204,18 @@ function lootGraves(source: BattleState, runSeed: string, label: string, result:
   };
   for (const grave of battle.collect!.graves) {
     grave.container = createContainer({
-      id: hexKey(grave.hex),
+      id: battleStableKey(grave.hex),
       kind: 'grave',
-      at: grave.hex,
+      at: offsetToAxial(grave.hex),
       tables: grave.tables.map((id) => lootTableOf(id)),
-      ...graveLootSource(battle, hexKey(grave.hex)),
+      ...graveLootSource(battle, battleStableKey(grave.hex)),
       dropContext: battle.dropContext ?? DEFAULT_DROP_CONTEXT,
       tokenSource: graveTokenSource(battle),
     });
   }
   for (const { hex, tables } of structuredClone(battle.collect!.graves)) {
     const grave = { hex, tables };
-    const stream = graveLootSource(battle, hexKey(grave.hex));
+    const stream = graveLootSource(battle, battleStableKey(grave.hex));
     const rng = deriveStream(stream.seed, lootStreamLabel(stream.sourceId, stream.targetKey));
     const lists = grave.tables.map((id) => rollLoot(lootTableOf(id)!, rng));
     const rolled = mergedCount(lists);

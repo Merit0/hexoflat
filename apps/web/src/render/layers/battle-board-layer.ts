@@ -1,7 +1,6 @@
 import { Container, Sprite, type FederatedPointerEvent, type Ticker } from 'pixi.js';
-import type { BattleHex, BattleTerrain, Boulder } from '@hexoflat/engine/battle/battle-state';
+import type { BattleTerrain, Boulder } from '@hexoflat/engine/battle/battle-state';
 import type { BattlefieldBiome } from '@hexoflat/engine/battle/battlefield';
-import { hexKey, parseHexKey } from '@hexoflat/engine/battle/hex-battle-geom';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import type { TileAnchor } from '@/render/layers/tiles-layer';
 import { createHexHitArea, createHexMask } from '@/render/hex-geometry';
@@ -14,15 +13,18 @@ import {
   battleObjectSprite,
 } from '@/render/battle/battle-look';
 import { subscribeTicker } from '@/render/ticker-subscription';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
+import { parseCoordinateKey } from '@hexoflat/engine/boards/board-cell-map';
 
 export interface BattleLayerDeps {
   worldContainer: Container;
   ticker: Ticker;
   tileSize: { w: number; h: number };
-  positionOf(hex: BattleHex): { x: number; y: number };
-  onHexTap?: (hex: BattleHex) => void;
-  onHexHover?: (hex: BattleHex) => void;
-  onHexPointer?: (hex: BattleHex | null, anchor: TileAnchor | null) => void;
+  positionOf(hex: IHexCoordinates): { x: number; y: number };
+  onHexTap?: (hex: IHexCoordinates) => void;
+  onHexHover?: (hex: IHexCoordinates) => void;
+  onHexPointer?: (hex: IHexCoordinates | null, anchor: TileAnchor | null) => void;
 }
 
 export interface BattleBoardSyncParams {
@@ -92,7 +94,7 @@ export function createBattleBoardLayer(deps: BattleLayerDeps): BattleBoardLayer 
     return { centerX: top.x + offsetX, top: top.y + offsetY, bottom: bottom.y + offsetY };
   }
 
-  function tileAt(hex: BattleHex, layers: Sprite[]): Container {
+  function tileAt(hex: IHexCoordinates, layers: Sprite[]): Container {
     const tile = new Container();
     const mask = createHexMask(w, h);
     tile.addChild(mask, ...layers);
@@ -136,9 +138,9 @@ export function createBattleBoardLayer(deps: BattleLayerDeps): BattleBoardLayer 
   function sync({ biome, board, boulders }: BattleBoardSyncParams) {
     clear();
     const floor = battleFloorSprite(biome);
-    const boulderKeys = new Set(boulders.map((b) => hexKey(b.pos)));
+    const boulderKeys = new Set(boulders.map((b) => coordinateKey(b.pos)));
     for (const [key, terrain] of Object.entries(board)) {
-      const hex = parseHexKey(key);
+      const hex = parseCoordinateKey(key);
       const layers = drawTile(floor, terrain, boulderKeys.has(key));
       container.addChild(tileAt(hex, layers));
     }

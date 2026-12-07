@@ -1,12 +1,14 @@
 import type { BattleRules } from '@hexoflat/engine/battle/battle-content';
 import type { BattleAction } from '@hexoflat/engine/battle/battle-commands';
-import type { BattleCreature, BattleHex } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import { creatureById, livingCreatureAt, terrainAt } from '@hexoflat/engine/battle/battle-board';
-import { hexKey, hexNeighbours, sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
+import { hexNeighbours, sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
 import { cheapestPaths, pathTo, stepCost } from '@hexoflat/engine/battle/movement';
 import type { BattleProjection } from '@hexoflat/engine/battle/projection';
 import { aimOptions } from '@hexoflat/engine/battle/reaction';
 import { collectHero, collectRoute } from './battle-collect';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 
 export type BattleUiMode = 'move' | 'strike' | 'push' | 'swap';
 
@@ -14,7 +16,7 @@ export interface BattleTapInput {
   projection: BattleProjection | null;
   localHeroIds: readonly string[];
   mode: BattleUiMode;
-  hex: BattleHex;
+  hex: IHexCoordinates;
   rules: BattleRules;
 }
 
@@ -27,7 +29,11 @@ export function controlledHero(
   return active && localHeroIds.includes(active.id) ? active : null;
 }
 
-function defendTap(view: BattleProjection, self: BattleCreature, hex: BattleHex): BattleAction[] {
+function defendTap(
+  view: BattleProjection,
+  self: BattleCreature,
+  hex: IHexCoordinates,
+): BattleAction[] {
   if (view.placedShields.some((h) => sameHex(h, hex))) return [{ kind: 'remove-shield', hex }];
   const inRing = view.pending
     .filter((s) => s.targetId === self.id)
@@ -36,7 +42,7 @@ function defendTap(view: BattleProjection, self: BattleCreature, hex: BattleHex)
 }
 
 export interface BattleMoveRoute {
-  path: BattleHex[];
+  path: IHexCoordinates[];
   cost: number;
 }
 
@@ -47,17 +53,17 @@ export interface BattleMovePreview extends BattleMoveRoute {
 function cheapestRoute(
   view: BattleProjection,
   self: BattleCreature,
-  hex: BattleHex,
+  hex: IHexCoordinates,
   rules: BattleRules,
 ): BattleMoveRoute | null {
   if (sameHex(self.pos, hex)) return null;
   const nodes = cheapestPaths(view, self, rules);
-  const direct = nodes.get(hexKey(hex));
+  const direct = nodes.get(coordinateKey(hex));
   if (direct) return { path: pathTo(nodes, hex), cost: direct.cost };
   if (terrainAt(view, hex) !== 'saw' || livingCreatureAt(view, hex)) return null;
   let best: BattleMoveRoute | null = null;
   for (const from of hexNeighbours(hex)) {
-    const node = nodes.get(hexKey(from));
+    const node = nodes.get(coordinateKey(from));
     if (!node) continue;
     const cost = node.cost + stepCost(view, from, hex, rules);
     if (!best || cost < best.cost) best = { path: [...pathTo(nodes, from), hex], cost };
@@ -68,9 +74,9 @@ function cheapestRoute(
 function stepsTo(
   view: BattleProjection,
   self: BattleCreature,
-  hex: BattleHex,
+  hex: IHexCoordinates,
   rules: BattleRules,
-): BattleHex[] {
+): IHexCoordinates[] {
   const route = cheapestRoute(view, self, hex, rules);
   return route && route.cost <= view.turnWill ? route.path : [];
 }
@@ -99,7 +105,7 @@ export function aimHexes(
   view: BattleProjection,
   self: BattleCreature,
   rules: BattleRules,
-): BattleHex[] {
+): IHexCoordinates[] {
   if (view.reaction?.stage !== 'aim') return [];
   const strike = view.pending.find((s) => s.attackerId === self.id);
   return strike ? aimOptions(view, self, strike, view.turnWill, rules, view.reaction.ranged) : [];

@@ -4,13 +4,7 @@ import { BATTLE_RULES, type BattleRules } from './battle-content';
 
 export const NO_BASE_CRIT_RULES: BattleRules = { ...BATTLE_RULES, heroBaseCrit: 0 };
 import type { BattleAction } from './battle-commands';
-import type {
-  BattleCreature,
-  BattleHex,
-  BattleState,
-  BattleTerrain,
-  Boulder,
-} from './battle-state';
+import type { BattleCreature, BattleState, BattleTerrain, Boulder } from './battle-state';
 import { applyBattleCommand } from './apply-battle';
 import { creatureById } from './battle-board';
 import { isRejection } from './battle-rejection';
@@ -18,8 +12,10 @@ import { performAction } from './perform-action';
 import { openReaction } from './reaction';
 import { strike } from './strike';
 import { startBattle } from './start-battle';
-import { battleDistance, hexKey } from './hex-battle-geom';
+import { BATTLE_CENTRE, BATTLE_FRAME, battleDistance } from './hex-battle-geom';
 import { beginTurn } from './turn';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '../utils/hex-utils';
 
 export const TEST_TOKEN_SECRET = { seed: 'test-token-secret', mapId: 'test-map' };
 
@@ -28,15 +24,19 @@ export function hexagonBoard(
   overrides: Record<string, BattleTerrain> = {},
 ): Record<string, BattleTerrain> {
   const board: Record<string, BattleTerrain> = {};
-  for (let q = -radius; q <= radius; q++) {
-    for (let r = -radius; r <= radius; r++) {
-      if (battleDistance({ q, r }, { q: 0, r: 0 }) <= radius) board[hexKey({ q, r })] = 'floor';
+  for (let rowIndex = 0; rowIndex < BATTLE_FRAME.rows; rowIndex++) {
+    for (let columnIndex = 0; columnIndex < BATTLE_FRAME.columns; columnIndex++) {
+      const hex = { columnIndex, rowIndex };
+      if (battleDistance(hex, BATTLE_CENTRE) <= radius) board[coordinateKey(hex)] = 'floor';
     }
   }
   return { ...board, ...overrides };
 }
 
-export function hero(pos: BattleHex, overrides: Partial<BattleCreature> = {}): BattleCreature {
+export function hero(
+  pos: IHexCoordinates,
+  overrides: Partial<BattleCreature> = {},
+): BattleCreature {
   return {
     id: 'hero',
     side: 'heroes',
@@ -57,7 +57,7 @@ export function hero(pos: BattleHex, overrides: Partial<BattleCreature> = {}): B
 
 export function skeleton(
   id: string,
-  pos: BattleHex,
+  pos: IHexCoordinates,
   overrides: Partial<BattleCreature> = {},
 ): BattleCreature {
   return {

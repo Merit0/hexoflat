@@ -14,14 +14,14 @@ import { battleStateSchema } from './battle-state';
 import { resolveStrike, type StrikeContext } from './strike-pipeline';
 
 function context(chance = 10, multiplier = 0): StrikeContext {
-  const attacker = hero({ q: 0, r: 0 });
+  const attacker = hero({ columnIndex: 9, rowIndex: 8 });
   attacker.hands.right!.token = sampleToken({
     attributes: [
       { key: 'crit-chance', value: chance },
       ...(multiplier ? [{ key: 'crit-dmg', value: multiplier }] : []),
     ],
   });
-  const target = skeleton('target', { q: 1, r: 0 }, { hp: 30, maxHp: 30 });
+  const target = skeleton('target', { columnIndex: 10, rowIndex: 8 }, { hp: 30, maxHp: 30 });
   return {
     state: battleWith([attacker, target]),
     attacker,

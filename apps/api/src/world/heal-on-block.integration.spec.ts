@@ -57,12 +57,12 @@ describe.skipIf(!inject('dbAvailable'))('shield healing persistence (real Postgr
       const load = async () =>
         deserializeWorld(JSON.parse((await readServerDocument(kit.db, expeditionId, key))!), 0);
       const held = await load();
-      const player = hero({ q: 0, r: 0 }, { id: heroId, hp: 2 });
+      const player = hero({ columnIndex: 9, rowIndex: 8 }, { id: heroId, hp: 2 });
       player.hands.left!.token = token;
-      const ready = giveTurn(battleWith([player, skeleton('enemy', { q: 1, r: 0 })]), [
-        'enemy',
-        heroId,
-      ]);
+      const ready = giveTurn(
+        battleWith([player, skeleton('enemy', { columnIndex: 10, rowIndex: 8 })]),
+        ['enemy', heroId],
+      );
       ready.turnWill = BATTLE_RULES.strike;
       held.battle = strikeOpened(ready, 'enemy', heroId, 'right', Date.now());
       held.battle.tokenSecret = { seed: held.worldSeed, mapId: held.mapId };
@@ -79,7 +79,10 @@ describe.skipIf(!inject('dbAvailable'))('shield healing persistence (real Postgr
           payload: { heroId, ...onHeldMap('WORLD_BATTLE', { kind: 'hero', action }, state) },
         },
       });
-      const place = command(progress.revision, { kind: 'place-shield', hex: { q: 1, r: 0 } });
+      const place = command(progress.revision, {
+        kind: 'place-shield',
+        hex: { columnIndex: 10, rowIndex: 8 },
+      });
       expect((await world.execute(userId, place)).result).toBe('applied');
       const next = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
       const clock = vi.spyOn(Date, 'now').mockReturnValue(held.battle.reaction!.deadlineMs);

@@ -21,15 +21,23 @@ const T0 = 5_000;
 function heroBesideSaw(hp = 6): BattleState {
   return giveTurn(
     battleWith(
-      [hero({ q: 0, r: 0 }, { hp }), skeleton('s1', { q: -3, r: 0 })],
-      hexagonBoard(3, { '1,0': 'saw' }),
+      [
+        hero({ columnIndex: 9, rowIndex: 8 }, { hp }),
+        skeleton('s1', { columnIndex: 6, rowIndex: 8 }),
+      ],
+      hexagonBoard(3, { '10:8': 'saw' }),
     ),
     ['hero', 's1'],
   );
 }
 
 function stepOnSaw(hp = 6) {
-  return heroDoes(heroBesideSaw(hp), { kind: 'move', hex: { q: 1, r: 0 } }, 'hero', T0);
+  return heroDoes(
+    heroBesideSaw(hp),
+    { kind: 'move', hex: { columnIndex: 10, rowIndex: 8 } },
+    'hero',
+    T0,
+  );
 }
 
 describe('REQ-BTL-009 saw', () => {
@@ -56,7 +64,7 @@ describe('REQ-BTL-009 saw', () => {
       T0 + 1,
     );
     expect(battle.creatures[0].hp).toBe(6);
-    expect(battle.creatures[0].pos).toEqual({ q: 0, r: 0 });
+    expect(battle.creatures[0].pos).toEqual({ columnIndex: 9, rowIndex: 8 });
     expect(battle.phase).toBe('act');
     expect(battle.activeId).toBe('hero');
   });
@@ -70,7 +78,7 @@ describe('REQ-BTL-009 saw', () => {
       T0,
     );
     expect(wrong.battle.creatures[0].hp).toBe(2);
-    expect(wrong.battle.creatures[0].pos).toEqual({ q: 0, r: 0 });
+    expect(wrong.battle.creatures[0].pos).toEqual({ columnIndex: 9, rowIndex: 8 });
     const late = heroDoes(opened, { kind: 'task-timeout' }, 'hero', T0 + BATTLE_RULES.taskMs);
     expect(late.battle.creatures[0].hp).toBe(2);
   });
@@ -88,21 +96,29 @@ describe('REQ-BTL-009 saw: pushed onto it', () => {
   it('throws to the free side farthest from the pusher when the way back is taken', () => {
     const battle = giveTurn(
       battleWith(
-        [hero({ q: 1, r: 0 }), skeleton('k', { q: 0, r: 0 })],
-        hexagonBoard(3, { '1,0': 'saw', '2,-1': 'wall', '1,1': 'wall' }),
+        [hero({ columnIndex: 10, rowIndex: 8 }), skeleton('k', { columnIndex: 9, rowIndex: 8 })],
+        hexagonBoard(3, { '10:8': 'saw', '10:7': 'wall', '10:9': 'wall' }),
       ),
       ['k', 'hero'],
     );
-    const events = throwClearOfSaw(battle, battle.creatures[0], { q: 0, r: 0 }, { q: 0, r: 0 });
-    expect(battle.creatures[0].pos).toEqual({ q: 2, r: 0 });
+    const events = throwClearOfSaw(
+      battle,
+      battle.creatures[0],
+      { columnIndex: 9, rowIndex: 8 },
+      { columnIndex: 9, rowIndex: 8 },
+    );
+    expect(battle.creatures[0].pos).toEqual({ columnIndex: 11, rowIndex: 8 });
     expect(eventTypes(events)).toEqual(['THROWN_CLEAR']);
   });
 
   it('hurts an enemy pushed onto the saw at once, without a task', () => {
     const battle = giveTurn(
       battleWith(
-        [hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 }, { hp: 3 })],
-        hexagonBoard(3, { '2,0': 'saw' }),
+        [
+          hero({ columnIndex: 9, rowIndex: 8 }),
+          skeleton('s1', { columnIndex: 10, rowIndex: 8 }, { hp: 3 }),
+        ],
+        hexagonBoard(3, { '11:8': 'saw' }),
       ),
       ['hero', 's1'],
     );
@@ -122,14 +138,17 @@ describe('REQ-BTL-009 saw: pushed onto it', () => {
       'CREATURE_DAMAGED',
       'THROWN_CLEAR',
     ]);
-    expect(after.creatures[1].pos).not.toEqual({ q: 2, r: 0 });
+    expect(after.creatures[1].pos).not.toEqual({ columnIndex: 11, rowIndex: 8 });
   });
 
   it('opens a task for a hero an enemy pushes onto the saw, and the enemy turn waits for it', () => {
     const battle = giveTurn(
       battleWith(
-        [hero({ q: 1, r: 0 }), skeleton('k', { q: 0, r: 0 }, { force: 2 })],
-        hexagonBoard(3, { '2,0': 'saw' }),
+        [
+          hero({ columnIndex: 10, rowIndex: 8 }),
+          skeleton('k', { columnIndex: 9, rowIndex: 8 }, { force: 2 }),
+        ],
+        hexagonBoard(3, { '11:8': 'saw' }),
       ),
       ['k', 'hero'],
     );
@@ -148,15 +167,15 @@ describe('REQ-BTL-009 saw: pushed onto it', () => {
       'hero',
       T0,
     );
-    expect(answered.battle.creatures[0].pos).toEqual({ q: 1, r: 0 });
+    expect(answered.battle.creatures[0].pos).toEqual({ columnIndex: 10, rowIndex: 8 });
     expect(answered.battle.activeId).toBe('k');
   });
 
   it('never routes an enemy over the saw', () => {
     const battle = giveTurn(
       battleWith(
-        [hero({ q: 2, r: 0 }), skeleton('s1', { q: -1, r: 0 })],
-        hexagonBoard(3, { '0,0': 'saw' }),
+        [hero({ columnIndex: 11, rowIndex: 8 }), skeleton('s1', { columnIndex: 8, rowIndex: 8 })],
+        hexagonBoard(3, { '9:8': 'saw' }),
       ),
       ['s1', 'hero'],
     );
@@ -166,7 +185,7 @@ describe('REQ-BTL-009 saw: pushed onto it', () => {
     const steps = events.filter((e) => e.type === 'CREATURE_MOVED');
     expect(steps.length).toBeGreaterThan(0);
     for (const step of steps)
-      expect((step.payload as { to: unknown }).to).not.toEqual({ q: 0, r: 0 });
+      expect((step.payload as { to: unknown }).to).not.toEqual({ columnIndex: 9, rowIndex: 8 });
     expect(eventTypes(events)).not.toContain('HAZARD_TRIGGERED');
   });
 });

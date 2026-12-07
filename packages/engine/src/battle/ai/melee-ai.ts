@@ -1,6 +1,6 @@
 import type { BattleRules } from '../battle-content';
 import type { BattleAction } from '../battle-commands';
-import type { BattleCreature, BattleHex } from '../battle-state';
+import type { BattleCreature } from '../battle-state';
 import { isFreeHex, terrainAt } from '../battle-board';
 import { directionIndex, hexInDirection, isAdjacentHex } from '../hex-battle-geom';
 import type { BattleProjection } from '../projection';
@@ -14,6 +14,7 @@ import {
   reachableFoes,
   readyHand,
 } from './ai-common';
+import type { IHexCoordinates } from '../../map/interfaces/hex-tile-config-interface';
 
 function pushToSaw(
   view: BattleProjection,
@@ -46,7 +47,7 @@ export function meleeAction(
       ? { kind: 'strike', targetId: target.id, hand }
       : { kind: 'end-turn' };
   }
-  const nextToFoe = (hex: BattleHex) =>
+  const nextToFoe = (hex: IHexCoordinates) =>
     opponents(view, self).some(
       (foe) => isAdjacentHex(foe.pos, hex) && !isCrowdedAround(view, self, foe),
     );

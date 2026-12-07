@@ -41,17 +41,12 @@ import { useBattleHexHover } from '@/composables/use-battle-hex-hover';
 import BattleBoardLegend from '@/components/battle/battle-board-legend.vue';
 import { useBattleView } from '@/composables/use-battle-view';
 import { useBattleStoreContext } from '@/composables/battle-store-context';
-import {
-  frameWorldRect,
-  tileScreenSize,
-  type BoardCamera,
-  type BoardFrame,
-} from '@/render/board-camera';
+import { tileScreenSize, type BoardCamera, type BoardFrame } from '@/render/board-camera';
 import BattleTimedTask from './battle-timed-task.vue';
 import { HAND_SCROLL_COOLDOWN_MS } from '@/composables/use-hex-board-input';
 import BattleToolHex from './battle-tool-hex.vue';
 import BoardOverlayLayer from '@/components/gui/board/board-overlay-layer.vue';
-import { BATTLEFIELD_BIOMES } from '@hexoflat/engine/battle/battlefield';
+import { battleAreaWorldRect } from '@/render/battle/battle-board-geometry';
 
 defineProps<{ referenceFrame: BoardFrame | null }>();
 
@@ -59,9 +54,7 @@ const store = useBattleStoreContext();
 const camera = ref<BoardCamera | null>(null);
 const frame = computed(() => {
   const biome = view.value.board?.scene.biome;
-  if (!biome) return null;
-  const { columns, rows } = BATTLEFIELD_BIOMES[biome].frame;
-  return frameWorldRect({ width: columns, height: rows });
+  return biome ? battleAreaWorldRect(biome) : null;
 });
 const tileSize = computed(() => tileScreenSize(camera.value ?? { x: 0, y: 0, zoom: 1 }));
 const { view, tapHex, hoverHex, answer, timeout, actWithTool, closeTool, cycleHand } =

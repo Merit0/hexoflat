@@ -37,7 +37,7 @@ describe('D5 persistence source and identity', () => {
 
   it('fills missing battle source from its saved world while retaining an existing source', () => {
     const world = createServerWorld('cave', 'legacy-battle', 'private-world-seed', 'hero', NO_GEAR);
-    const battle = fight([warrior('w', { q: 1, r: 0 })]);
+    const battle = fight([warrior('w', { columnIndex: 10, rowIndex: 8 })]);
     delete battle.dropContext;
     world.battle = battle;
     world.dropContext = { tokenType: ETokenType.GLOOM, mapTier: 4 };

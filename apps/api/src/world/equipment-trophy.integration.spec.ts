@@ -51,14 +51,14 @@ describe.skipIf(!inject('dbAvailable'))('A09 Trophy persistence (real Postgres)'
       const load = async () =>
         deserializeWorld(JSON.parse((await readServerDocument(kit.db, expeditionId, key))!), 0);
       const held = await load();
-      const player = hero({ q: 0, r: 0 }, { id: heroId });
+      const player = hero({ columnIndex: 9, rowIndex: 8 }, { id: heroId });
       player.hands.right!.token = token;
       held.battle = giveTurn(
         battleWith([
           player,
           skeleton(
             'target',
-            { q: 1, r: 0 },
+            { columnIndex: 10, rowIndex: 8 },
             {
               hp: 1,
               kind: 'skeleton-king',

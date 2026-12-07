@@ -17,8 +17,11 @@ import { battleWith, giveTurn, hero, heroDoes, skeleton } from './battle-test-se
 function withPotion() {
   return giveTurn(
     battleWith([
-      hero({ q: 0, r: 0 }, { hp: 3, hands: { right: battleItem('health-potion'), left: null } }),
-      skeleton('s1', { q: 3, r: 0 }),
+      hero(
+        { columnIndex: 9, rowIndex: 8 },
+        { hp: 3, hands: { right: battleItem('health-potion'), left: null } },
+      ),
+      skeleton('s1', { columnIndex: 12, rowIndex: 8 }),
     ]),
     ['hero', 's1'],
   );

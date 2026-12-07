@@ -1,10 +1,11 @@
 import type { DomainEvent } from '../commands/types';
 import type { BattleRules } from './battle-content';
-import type { BattleCreature, BattleHex, BattleState, PendingStrike } from './battle-state';
+import type { BattleCreature, BattleState, PendingStrike } from './battle-state';
 import { battleShieldSides } from './shield-stats';
 import { sameHex } from './hex-battle-geom';
 import { reject, type BattleRejection } from './battle-rejection';
 import { aimTimeout, finishBlock } from './reaction';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 
 export function shieldCapacity(creature: BattleCreature, rules: BattleRules): number {
   return Math.min(rules.maxShieldSides, battleShieldSides(creature));
@@ -14,14 +15,14 @@ export function strikesOn(state: BattleState, creatureId: string): PendingStrike
   return state.pending.filter((s) => s.targetId === creatureId);
 }
 
-function inAnyRing(strikes: PendingStrike[], hex: BattleHex): boolean {
+function inAnyRing(strikes: PendingStrike[], hex: IHexCoordinates): boolean {
   return strikes.some((s) => s.ring.some((h) => sameHex(h, hex)));
 }
 
 function ringRefusal(
   state: BattleState,
   defender: BattleCreature,
-  hex: BattleHex,
+  hex: IHexCoordinates,
 ): BattleRejection | null {
   return inAnyRing(strikesOn(state, defender.id), hex) ? null : reject('NOT_IN_RING');
 }
@@ -29,7 +30,7 @@ function ringRefusal(
 export function placeShield(
   state: BattleState,
   defender: BattleCreature,
-  hex: BattleHex,
+  hex: IHexCoordinates,
   rules: BattleRules,
 ): DomainEvent[] | BattleRejection {
   if (shieldCapacity(defender, rules) === 0) return reject('NO_SHIELD_IN_HAND');
@@ -47,7 +48,7 @@ export function placeShield(
 export function removeShield(
   state: BattleState,
   defender: BattleCreature,
-  hex: BattleHex,
+  hex: IHexCoordinates,
 ): DomainEvent[] | BattleRejection {
   const index = state.placedShields.findIndex((h) => sameHex(h, hex));
   if (index < 0) return reject('NO_SHIELD_THERE');

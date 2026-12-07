@@ -23,15 +23,15 @@ describe('EA5 strike characterization', () => {
       const before = giveTurn(
         battleWith(
           [
-            hero({ q: 0, r: 0 }),
+            hero({ columnIndex: 9, rowIndex: 8 }),
             skeleton(
               'target',
-              { q: 1, r: 0 },
+              { columnIndex: 10, rowIndex: 8 },
               { hp: 8, maxHp: 8, hands: { right: null, left: battleItem('bone-buckler') } },
             ),
-            skeleton('bystander', { q: 0, r: 1 }, { hp: 8, maxHp: 8 }),
+            skeleton('bystander', { columnIndex: 9, rowIndex: 9 }, { hp: 8, maxHp: 8 }),
           ],
-          hexagonBoard(3, ledge ? { '0,0': 'ledge' } : {}),
+          hexagonBoard(3, ledge ? { '9:8': 'ledge' } : {}),
         ),
         ['hero', 'target', 'bystander'],
       );
@@ -39,7 +39,7 @@ describe('EA5 strike characterization', () => {
       if (blocked)
         pending = enemyDoes(
           pending,
-          { kind: 'place-shield', hex: { q: 0, r: 0 } },
+          { kind: 'place-shield', hex: { columnIndex: 9, rowIndex: 8 } },
           'target',
         ).battle;
       const { battle, events } = enemyDoes(

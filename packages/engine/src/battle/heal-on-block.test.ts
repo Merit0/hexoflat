@@ -14,11 +14,14 @@ import {
 
 function blocked() {
   const before = giveTurn(
-    battleWith([hero({ q: 0, r: 0 }, { hp: 2 }), skeleton('enemy', { q: 1, r: 0 })]),
+    battleWith([
+      hero({ columnIndex: 9, rowIndex: 8 }, { hp: 2 }),
+      skeleton('enemy', { columnIndex: 10, rowIndex: 8 }),
+    ]),
     ['enemy', 'hero'],
   );
   const opened = strikeOpened(before, 'enemy', 'hero');
-  return heroDoes(opened, { kind: 'place-shield', hex: { q: 1, r: 0 } }).battle;
+  return heroDoes(opened, { kind: 'place-shield', hex: { columnIndex: 10, rowIndex: 8 } }).battle;
 }
 
 describe('heal-on-block characterization', () => {
@@ -27,7 +30,7 @@ describe('heal-on-block characterization', () => {
     const result = heroDoes(before, { kind: 'reaction-timeout' });
     const resolved =
       result.battle.reaction?.stage === 'aim'
-        ? enemyDoes(result.battle, { kind: 'aim', hex: { q: 1, r: 0 } }, 'enemy')
+        ? enemyDoes(result.battle, { kind: 'aim', hex: { columnIndex: 10, rowIndex: 8 } }, 'enemy')
         : result;
     expect(resolved.battle.creatures[0].hp).toBe(2);
     expect(resolved.battle.turnWill).toBe(before.reaction!.resume.turnWill);
@@ -49,7 +52,7 @@ function withBonus(value: number) {
 function resolveBlock(state: ReturnType<typeof blocked>, hit = false) {
   const result = heroDoes(state, { kind: hit ? 'take-hit' : 'reaction-timeout' });
   return result.battle.reaction?.stage === 'aim'
-    ? enemyDoes(result.battle, { kind: 'aim', hex: { q: 1, r: 0 } }, 'enemy')
+    ? enemyDoes(result.battle, { kind: 'aim', hex: { columnIndex: 10, rowIndex: 8 } }, 'enemy')
     : result;
 }
 
@@ -96,7 +99,10 @@ describe('shield healing on a successful block', () => {
   it('does not heal when taking a hit, removing shields or carrying the bonus in the bag', () => {
     const state = withBonus(4);
     expect(resolveBlock(state, true).battle.creatures[0].hp).toBe(0);
-    const removed = heroDoes(state, { kind: 'remove-shield', hex: { q: 1, r: 0 } });
+    const removed = heroDoes(state, {
+      kind: 'remove-shield',
+      hex: { columnIndex: 10, rowIndex: 8 },
+    });
     expect(removed.battle.creatures[0].hp).toBe(2);
     state.creatures[0].bag.push(state.creatures[0].hands.left!);
     state.creatures[0].hands.left = { key: 'wooden-shield', shieldCapacity: 1 };

@@ -13,7 +13,7 @@ function winRate(members: string[], heroCount: number): number {
       battleId: 'sim',
       field: generateBattlefield('crypt', battlefieldSeed(`balance-${n}`, 0)),
       heroes: Array.from({ length: heroCount }, (_, i) =>
-        hero({ q: 0, r: 0 }, { id: `hero-${i}` }),
+        hero({ columnIndex: 9, rowIndex: 8 }, { id: `hero-${i}` }),
       ),
       members,
       direction: { x: -1, y: 0 },

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { battleItem, enemyCreature } from '@hexoflat/engine/battle/battle-catalogue';
 import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import { buildBattleHexInfo, type BattleHexInfoScene } from './build-battle-hex-info';
+import { battleHexFromCentreOffset } from '@hexoflat/engine/battle/hex-battle-geom';
 
 const t = (key: string) => key;
 const te = () => false;
@@ -10,7 +11,7 @@ const hero: BattleCreature = {
   id: 'hero-1',
   side: 'heroes',
   kind: 'hero',
-  pos: { q: 0, r: 0 },
+  pos: { columnIndex: 9, rowIndex: 8 },
   hp: 6,
   maxHp: 6,
   weight: 1,
@@ -19,17 +20,20 @@ const hero: BattleCreature = {
   bag: [],
 };
 
-const warrior = enemyCreature('skeleton-warrior', 'skeleton-warrior-1', { q: 1, r: 0 });
-const king = enemyCreature('skeleton-king', 'skeleton-king-1', { q: 2, r: 0 });
+const warrior = enemyCreature('skeleton-warrior', 'skeleton-warrior-1', {
+  columnIndex: 10,
+  rowIndex: 8,
+});
+const king = enemyCreature('skeleton-king', 'skeleton-king-1', { columnIndex: 11, rowIndex: 8 });
 
 const scene: BattleHexInfoScene = {
-  board: { '0,0': 'floor', '1,0': 'floor', '2,0': 'floor', '3,0': 'wall', '4,0': 'saw' },
-  boulders: [{ id: 'b1', pos: { q: 5, r: 0 } }],
+  board: { '9:8': 'floor', '10:8': 'floor', '11:8': 'floor', '12:8': 'wall', '13:8': 'saw' },
+  boulders: [{ id: 'b1', pos: { columnIndex: 14, rowIndex: 8 } }],
   creatures: [hero, warrior, king],
 };
 
 function infoAt(q: number, r: number, over = scene) {
-  return buildBattleHexInfo({ q, r }, over, t, te);
+  return buildBattleHexInfo(battleHexFromCentreOffset({ q, r }), over, t, te);
 }
 
 describe('buildBattleHexInfo', () => {
@@ -42,7 +46,7 @@ describe('buildBattleHexInfo', () => {
   it('shows the terrain again once the creature on it has fallen', () => {
     const fallen = {
       ...scene,
-      board: { ...scene.board, '0,0': 'saw' as const },
+      board: { ...scene.board, '9:8': 'saw' as const },
       creatures: [{ ...hero, hp: 0 }],
     };
     expect(infoAt(0, 0, fallen)?.title).toBe('content.battle.saw.title');

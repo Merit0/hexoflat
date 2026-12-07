@@ -24,10 +24,13 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 function scene(value: number, equipped = true): TravelRun {
   const world = createServerWorld('cave', 'wisdom', 'seed', 'hero', NO_GEAR);
-  world.battle = giveTurn(battleWith([hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 })]), [
-    'hero',
-    's1',
-  ]);
+  world.battle = giveTurn(
+    battleWith([
+      hero({ columnIndex: 9, rowIndex: 8 }),
+      skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+    ]),
+    ['hero', 's1'],
+  );
   const inventory = emptyInventoryState('hero');
   const item = {
     id: 'hero:wisdom',

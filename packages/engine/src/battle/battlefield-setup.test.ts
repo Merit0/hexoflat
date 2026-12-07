@@ -3,7 +3,7 @@ import { generateBattlefield, battlefieldSeed } from './battlefield';
 import { drawWithAdvantage } from './initiative';
 import { startBattle } from './start-battle';
 import { hero, TEST_TOKEN_SECRET } from './battle-test-setup';
-import { battleDistance, hexKey } from './hex-battle-geom';
+import { battleDistance, sameHex } from './hex-battle-geom';
 import { createSeededRandom } from '../utils/random-seeded';
 import {
   DEPLOYMENT_RULES,
@@ -12,6 +12,7 @@ import {
   deployBattle,
   type Vector,
 } from './battlefield-setup';
+import { coordinateKey } from '../utils/hex-utils';
 
 const SQUAD = ['skeleton-king', 'skeleton-warrior', 'skeleton-warrior', 'skeleton-archer'];
 const FROM_WEST: Vector = { x: -1, y: 0 };
@@ -20,14 +21,17 @@ function deploy(seed: string, ambush: boolean, direction = FROM_WEST) {
   return deployBattle({
     battleId: 'b',
     field: generateBattlefield('crypt', battlefieldSeed(seed, 0)),
-    heroes: [hero({ q: 0, r: 0 }, { id: 'h1' }), hero({ q: 0, r: 0 }, { id: 'h2' })],
+    heroes: [
+      hero({ columnIndex: 9, rowIndex: 8 }, { id: 'h1' }),
+      hero({ columnIndex: 9, rowIndex: 8 }, { id: 'h2' }),
+    ],
     members: SQUAD,
     direction,
     ambush,
   });
 }
 
-const centre = { q: 0, r: 0 };
+const centre = { columnIndex: 9, rowIndex: 8 };
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 
 describe('hero landing hex', () => {
@@ -48,16 +52,14 @@ describe('hero landing hex', () => {
           const { setup } = deployBattle({
             battleId: 'b',
             field,
-            heroes: [hero({ q: 0, r: 0 }, { id: 'h1' })],
+            heroes: [hero({ columnIndex: 9, rowIndex: 8 }, { id: 'h1' })],
             members: ['skeleton-warrior', 'skeleton-warrior'],
             direction,
             ambush,
           });
           const spot = setup.creatures.find((creature) => creature.id === 'h1')!.pos;
-          expect(setup.board[hexKey(spot)]).toBe('floor');
-          expect((setup.boulders ?? []).some((b) => b.pos.q === spot.q && b.pos.r === spot.r)).toBe(
-            false,
-          );
+          expect(setup.board[coordinateKey(spot)]).toBe('floor');
+          expect((setup.boulders ?? []).some((b) => sameHex(b.pos, spot))).toBe(false);
         }
       }
     }
@@ -74,8 +76,8 @@ describe('REQ-ENC-005 deployment', () => {
   it('puts the heroes on the edge they came from and the enemies across, zones apart', () => {
     for (let n = 0; n < 50; n++) {
       const { setup, zones } = deploy(`enc-${n}`, false);
-      const heroZone = new Set(zones.heroes.map(hexKey));
-      expect(zones.enemies.some((h) => heroZone.has(hexKey(h)))).toBe(false);
+      const heroZone = new Set(zones.heroes.map(coordinateKey));
+      expect(zones.enemies.some((h) => heroZone.has(coordinateKey(h)))).toBe(false);
       const [h1, h2, ...enemies] = setup.creatures;
       for (const h of [h1, h2]) {
         expect(battleDistance(h.pos, centre)).toBeGreaterThanOrEqual(
@@ -85,7 +87,7 @@ describe('REQ-ENC-005 deployment', () => {
       }
       for (const e of enemies)
         expect(cosineTo(e.pos, FROM_WEST)).toBeLessThan(DEPLOYMENT_RULES.enemyZoneCos);
-      const all = setup.creatures.map((c) => hexKey(c.pos));
+      const all = setup.creatures.map((c) => coordinateKey(c.pos));
       expect(new Set(all).size).toBe(all.length);
       expect(enemies.map((e) => e.kind)).toEqual(SQUAD);
     }

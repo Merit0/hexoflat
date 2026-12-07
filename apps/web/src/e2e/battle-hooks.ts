@@ -1,7 +1,7 @@
 import type { StrikeResolution } from '@hexoflat/engine/battle/strike-pipeline';
 import { aimOptions } from '@hexoflat/engine/battle/reaction';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
-import { battleDistance, hexKey, hexNeighbours } from '@hexoflat/engine/battle/hex-battle-geom';
+import { battleDistance, hexNeighbours } from '@hexoflat/engine/battle/hex-battle-geom';
 import { isFreeHex } from '@hexoflat/engine/battle/battle-board';
 import { controlledHero } from '@/composables/battle-board-tap';
 import type { BattleState } from '@hexoflat/engine/battle/battle-state';
@@ -12,6 +12,9 @@ import { observeServerClock } from '@/services/battle/battle-clock';
 import { useBattleStore } from '@/stores/battle-store';
 import { itemLook } from '@/render/token-look';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { parseCoordinateKey } from '@hexoflat/engine/boards/board-cell-map';
 
 interface FixtureAnswer {
   battleView: BattleProjection | null;
@@ -63,10 +66,10 @@ export interface BattleHexPoint {
   y: number;
 }
 
-let hexPointProbe: ((hex: { q: number; r: number }) => BattleHexPoint | null) | null = null;
+let hexPointProbe: ((hex: IHexCoordinates) => BattleHexPoint | null) | null = null;
 
 export function registerBattleHexProbe(
-  probe: ((hex: { q: number; r: number }) => BattleHexPoint | null) | null,
+  probe: ((hex: IHexCoordinates) => BattleHexPoint | null) | null,
 ): void {
   hexPointProbe = probe;
 }
@@ -79,33 +82,40 @@ export interface BattleSnapshot {
   draws: Record<string, number>;
   turnWill: number;
   reaction: { stage: 'block' | 'aim'; attackerId: string; defenderId: string } | null;
-  creatures: { id: string; side: string; hp: number; maxHp: number; q: number; r: number }[];
-  wounds: Record<string, { q: number; r: number }[]>;
+  creatures: {
+    id: string;
+    side: string;
+    hp: number;
+    maxHp: number;
+    columnIndex: number;
+    rowIndex: number;
+  }[];
+  wounds: Record<string, IHexCoordinates[]>;
   heroDistances: Record<string, number>;
   placedShields: number;
   revealedShields: number;
-  heroFreeNeighbours: { q: number; r: number }[];
+  heroFreeNeighbours: IHexCoordinates[];
   terrain: Record<string, number>;
   terrainByHex: Record<string, string>;
-  aimOptions: { q: number; r: number }[];
+  aimOptions: IHexCoordinates[];
 }
 
 function heroDistanceTo(
-  battle: { creatures: { side: string; pos: { q: number; r: number } }[] },
-  pos: { q: number; r: number },
+  battle: { creatures: { side: string; pos: IHexCoordinates }[] },
+  pos: IHexCoordinates,
 ): number {
   const hero = battle.creatures.find((c) => c.side === 'heroes');
   return hero ? battleDistance(hero.pos, pos) : -1;
 }
 
-function freeBesideHero(battle: BattleState): { q: number; r: number }[] {
+function freeBesideHero(battle: BattleState): IHexCoordinates[] {
   const hero = battle.creatures.find((c) => c.side === 'heroes');
   if (!hero) return [];
   return Object.keys(battle.board)
-    .map((key) => ({ q: Number(key.split(',')[0]), r: Number(key.split(',')[1]) }))
+    .map(parseCoordinateKey)
     .filter(
       (hex) =>
-        battle.board[hexKey(hex)] === 'floor' &&
+        battle.board[coordinateKey(hex)] === 'floor' &&
         battleDistance(hex, hero.pos) === 1 &&
         isFreeHex(battle, hex),
     );
@@ -148,8 +158,8 @@ export function readBattleSnapshot(): BattleSnapshot | null {
       side: c.side,
       hp: c.hp,
       maxHp: c.maxHp,
-      q: c.pos.q,
-      r: c.pos.r,
+      columnIndex: c.pos.columnIndex,
+      rowIndex: c.pos.rowIndex,
     })),
     wounds: {},
     heroDistances: Object.fromEntries(
@@ -162,7 +172,7 @@ export function readBattleSnapshot(): BattleSnapshot | null {
     heroFreeNeighbours: freeBesideHero(battle),
     terrain: terrainCounts(battle),
     terrainByHex: { ...battle.board },
-    aimOptions: options.map((h) => ({ q: h.q, r: h.r })),
+    aimOptions: options.map((h) => ({ columnIndex: h.columnIndex, rowIndex: h.rowIndex })),
   };
 }
 
@@ -189,19 +199,19 @@ export interface BattleCollectSnapshot {
   collecting: boolean;
   outcome: string | null;
   lootLeft: boolean;
-  heroHex: { q: number; r: number } | null;
+  heroHex: IHexCoordinates | null;
   graves: {
-    q: number;
-    r: number;
+    columnIndex: number;
+    rowIndex: number;
     examined: boolean;
-    standHexes: { q: number; r: number }[];
+    standHexes: IHexCoordinates[];
   }[];
   items: {
-    q: number;
-    r: number;
+    columnIndex: number;
+    rowIndex: number;
     itemKey: string;
     amount: number;
-    standHexes: { q: number; r: number }[];
+    standHexes: IHexCoordinates[];
   }[];
 }
 
@@ -213,23 +223,23 @@ export function readBattleCollect(): BattleCollectSnapshot | null {
     collecting: !!view.collect && view.phase === 'ended' && view.outcome === 'victory',
     outcome: view.outcome ?? null,
     lootLeft: !!view.lootLeft,
-    heroHex: hero ? { q: hero.pos.q, r: hero.pos.r } : null,
+    heroHex: hero ? { columnIndex: hero.pos.columnIndex, rowIndex: hero.pos.rowIndex } : null,
     graves: (view.collect?.graves ?? []).map((grave) => ({
-      q: grave.hex.q,
-      r: grave.hex.r,
+      columnIndex: grave.hex.columnIndex,
+      rowIndex: grave.hex.rowIndex,
       examined: grave.examined,
       standHexes: hexNeighbours(grave.hex)
         .filter((hex) => isFreeHex(view, hex))
-        .map((hex) => ({ q: hex.q, r: hex.r })),
+        .map((hex) => ({ columnIndex: hex.columnIndex, rowIndex: hex.rowIndex })),
     })),
     items: (view.collect?.items ?? []).map((item) => ({
-      q: item.hex.q,
-      r: item.hex.r,
+      columnIndex: item.hex.columnIndex,
+      rowIndex: item.hex.rowIndex,
       itemKey: item.itemKey,
       amount: item.amount,
       standHexes: hexNeighbours(item.hex)
         .filter((hex) => isFreeHex(view, hex))
-        .map((hex) => ({ q: hex.q, r: hex.r })),
+        .map((hex) => ({ columnIndex: hex.columnIndex, rowIndex: hex.rowIndex })),
     })),
   };
 }
@@ -276,8 +286,8 @@ export function battleTestHooks() {
         token?.tier === 'unique'
           ? [
               {
-                q: hex.q,
-                r: hex.r,
+                columnIndex: hex.columnIndex,
+                rowIndex: hex.rowIndex,
                 tokenId: token.id,
                 uniqueKey: token.uniqueKey ?? null,
                 tokenType: token.tokenType,
@@ -315,8 +325,8 @@ export function battleTestHooks() {
       if (import.meta.env.VITE_E2E_HOOKS !== 'true') return;
       await giveEnemyTheTurn(20);
     },
-    getBattleHexPoint(q: number, r: number): BattleHexPoint | null {
-      return hexPointProbe ? hexPointProbe({ q, r }) : null;
+    getBattleHexPoint(columnIndex: number, rowIndex: number): BattleHexPoint | null {
+      return hexPointProbe ? hexPointProbe({ columnIndex, rowIndex }) : null;
     },
     async giveHeroTheTurn(will = 20): Promise<void> {
       if (import.meta.env.VITE_E2E_HOOKS !== 'true') return;

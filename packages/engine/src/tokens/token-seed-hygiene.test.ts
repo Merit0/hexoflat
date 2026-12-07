@@ -40,7 +40,7 @@ function campChestTokens(rngSeed: string): ItemToken[] {
 }
 
 function graveContents(secret: BattleTokenSecret, battleSeed = BATTLE_SEED): LootLists[] {
-  const state: BattleState = fight([warrior('w1', { q: 2, r: 0 })], {
+  const state: BattleState = fight([warrior('w1', { columnIndex: 11, rowIndex: 8 })], {
     seed: battleSeed,
     tokenSecret: secret,
   });
@@ -124,7 +124,7 @@ describe('LG5f a token id never carries a seed', () => {
   });
 
   it('the battle projection hides the token secret', () => {
-    const state = fight([warrior('w1', { q: 2, r: 0 })], {
+    const state = fight([warrior('w1', { columnIndex: 11, rowIndex: 8 })], {
       seed: BATTLE_SEED,
       tokenSecret: worldTokenSecret(worldOf(MAP_A)),
     });
@@ -167,7 +167,7 @@ describe('LG5f token values follow the server secret', () => {
 
   it('LG5g the battle projection and its JSON never carry the token secret', () => {
     const secret = worldTokenSecret(worldOf(MAP_A));
-    const state = fight([warrior('w1', { q: 2, r: 0 })], {
+    const state = fight([warrior('w1', { columnIndex: 11, rowIndex: 8 })], {
       seed: BATTLE_SEED,
       tokenSecret: secret,
     });

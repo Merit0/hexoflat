@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { giveTurn, hero, skeleton, hexagonBoard, TEST_TOKEN_SECRET } from './battle-test-setup';
 import { startBattle } from './start-battle';
 import { applyBattleFixture, battleFixtureSchema } from './battle-fixtures';
+import { battleDistance } from './hex-battle-geom';
 
 function fresh() {
   return startBattle({
@@ -10,9 +11,9 @@ function fresh() {
     board: hexagonBoard(3),
     tokenSecret: TEST_TOKEN_SECRET,
     creatures: [
-      hero({ q: 0, r: 0 }),
-      skeleton('s1', { q: 3, r: 0 }),
-      skeleton('s2', { q: -3, r: 0 }),
+      hero({ columnIndex: 9, rowIndex: 8 }),
+      skeleton('s1', { columnIndex: 12, rowIndex: 8 }),
+      skeleton('s2', { columnIndex: 6, rowIndex: 8 }),
     ],
     boulders: [],
   }).battle;
@@ -88,9 +89,7 @@ describe('battle fixtures (e2e only)', () => {
     const next = applyBattleFixture(fresh(), { kind: 'crowd', adjacent: 2, far: 0 });
     const heroPos = next.creatures.find((c) => c.side === 'heroes')!.pos;
     const near = next.creatures.filter(
-      (c) =>
-        c.side === 'enemies' &&
-        Math.max(Math.abs(c.pos.q - heroPos.q), Math.abs(c.pos.r - heroPos.r)) <= 1,
+      (c) => c.side === 'enemies' && battleDistance(c.pos, heroPos) <= 1,
     );
     expect(near.length).toBeGreaterThanOrEqual(2);
   });

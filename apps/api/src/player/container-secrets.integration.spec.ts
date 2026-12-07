@@ -8,7 +8,7 @@ import { isAlive, isFreeHex } from '@hexoflat/engine/battle/battle-board';
 import { lootTableIdOfKind } from '@hexoflat/engine/battle/battle-catalogue';
 import { battlefieldSeed } from '@hexoflat/engine/battle/battlefield';
 import type { BattleProjection } from '@hexoflat/engine/battle/projection';
-import { hexKey, hexNeighbours, sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
+import { hexNeighbours, sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
 import { rollContainerContents } from '@hexoflat/engine/containers/create-container';
 import { createChestContainers } from '@hexoflat/engine/chests/create-chest-containers';
 import type { LootLists } from '@hexoflat/engine/containers/container';
@@ -21,7 +21,7 @@ import type { QuestDefinition } from '@hexoflat/engine/quests/quest-definition';
 import { lootStreamLabel } from '@hexoflat/engine/loot/roll-loot';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
+import { getHexNeighbors, coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { worldDropContext } from '@hexoflat/engine/world/server-world';
 import { heroAggregates } from '../db/schema';
 import {
@@ -42,6 +42,7 @@ import {
 } from '../world/world-test-support';
 import { WorldService, type WorldResponse } from '../world/world.service';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 
 const dbAvailable = inject('dbAvailable');
 const [BOARD] = campObjectSpots(HEXOBJECT_KEYS.QUEST_BOARD);
@@ -342,7 +343,7 @@ describe.skipIf(!dbAvailable)(
         seed: held.loaded.worldSeed,
         mapId: held.loaded.mapId,
       });
-      const roomy = (hex: { q: number; r: number }) =>
+      const roomy = (hex: IHexCoordinates) =>
         hexNeighbours(hex).filter((n) => isFreeHex(battle, n)).length;
       const graves = battle.collect!.graves.filter(
         ({ tables }) => !boss || tables.includes(boss.tableId),
@@ -383,7 +384,7 @@ describe.skipIf(!dbAvailable)(
       expect(looted.result).toBe('applied');
       expectNoSecrets('loot answer', looted, secrets, c.seeds);
       const view = (await world.snapshot(c.userId, c.heroId)) as {
-        battleView: { collect: { items: { hex: { q: number; r: number } }[] } };
+        battleView: { collect: { items: { hex: IHexCoordinates }[] } };
       };
       expectNoSecrets('battle view', view, secrets, c.seeds);
       const item = view.battleView.collect.items[0];
@@ -470,7 +471,7 @@ describe.skipIf(!dbAvailable)(
             tables,
             seed,
             sourceId: view.id,
-            targetKey: hexKey(hex),
+            targetKey: coordinateKey(hex),
             dropContext: locationDropContext('cave'),
           }),
         );
@@ -636,7 +637,7 @@ describe('CH-P7 the secrets guard fails when a stored container reaches a respon
   const stored = {
     id: '3,4',
     kind: 'quest-chest',
-    at: { q: 1, r: 2 },
+    at: { columnIndex: 11, rowIndex: 10 },
     contents: [[{ itemKey: 'sword', amount: 1 }]],
     status: 'full',
   };
@@ -650,7 +651,11 @@ describe('CH-P7 the secrets guard fails when a stored container reaches a respon
 
   it('clean public data passes', () => {
     expect(() =>
-      expectNoSecrets('clean', { quest: { chest: { hex: { q: 1, r: 2 }, empty: false } } }, []),
+      expectNoSecrets(
+        'clean',
+        { quest: { chest: { hex: { columnIndex: 11, rowIndex: 10 }, empty: false } } },
+        [],
+      ),
     ).not.toThrow();
   });
 
@@ -659,7 +664,11 @@ describe('CH-P7 the secrets guard fails when a stored container reaches a respon
     ['in another key order', reordered],
   ])('a container injected %s is caught', (_name, container) => {
     expect(() =>
-      expectNoSecrets('answer', { quest: { chest: { hex: { q: 1, r: 2 }, container } } }, []),
+      expectNoSecrets(
+        'answer',
+        { quest: { chest: { hex: { columnIndex: 11, rowIndex: 10 }, container } } },
+        [],
+      ),
     ).toThrow();
   });
 

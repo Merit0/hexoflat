@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BATTLE_RULES } from './battle-content';
 import { enemyCreature } from './battle-catalogue';
-import type { BattleCreature, BattleHex, BattleState, BattleTerrain } from './battle-state';
-import { battleDistance } from './hex-battle-geom';
+import type { BattleCreature, BattleState, BattleTerrain } from './battle-state';
+import { battleDistance, sameHex, BATTLE_CENTRE } from './hex-battle-geom';
 import {
   battleWith,
   enemyTurn,
@@ -16,6 +16,8 @@ import {
 } from './battle-test-setup';
 import { nextEnemyAction } from './ai/enemy-ai';
 import { projectBattleForViewer } from './projection';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '../utils/hex-utils';
 
 function enemyFirst(
   creatures: BattleCreature[],
@@ -39,20 +41,24 @@ function moves(events: { type: string; payload: unknown }[]) {
 }
 
 describe('REQ-BTL-010 archer', () => {
-  const archer = (pos = { q: 3, r: 0 }) => enemyCreature('skeleton-archer', 'a1', pos);
+  const archer = (pos = { columnIndex: 12, rowIndex: 8 }) =>
+    enemyCreature('skeleton-archer', 'a1', pos);
 
   it('shoots from two or three hexes, with an arc of three hexes facing the archer', () => {
-    const battle = enemyFirst([hero({ q: 0, r: 0 }), archer({ q: 3, r: 0 })]);
+    const battle = enemyFirst([
+      hero({ columnIndex: 9, rowIndex: 8 }),
+      archer({ columnIndex: 12, rowIndex: 8 }),
+    ]);
     const { battle: after } = enemyTurn(battle);
     const strike = after.pending[0];
     expect(strike.ring).toHaveLength(3);
-    expect(strike.ring).toContainEqual({ q: 1, r: 0 });
-    expect(strike.fromHex).toEqual({ q: 1, r: 0 });
+    expect(strike.ring).toContainEqual({ columnIndex: 10, rowIndex: 8 });
+    expect(strike.fromHex).toEqual({ columnIndex: 10, rowIndex: 8 });
   });
 
   it('walks into range before shooting, keeping Will for the shot', () => {
     const { battle, events } = enemyTurn(
-      enemyFirst([hero({ q: -2, r: 0 }), archer({ q: 4, r: 0 })]),
+      enemyFirst([hero({ columnIndex: 7, rowIndex: 8 }), archer({ columnIndex: 13, rowIndex: 8 })]),
     );
     expect(moves(events).length).toBeGreaterThan(0);
     expect(eventTypes(events)).toContain('STRIKE_DEALT');
@@ -60,15 +66,25 @@ describe('REQ-BTL-010 archer', () => {
   });
 
   it('never shoots point-blank: it steps away first', () => {
-    const { events } = enemyTurn(enemyFirst([hero({ q: 0, r: 0 }), archer({ q: 1, r: 0 })]));
+    const { events } = enemyTurn(
+      enemyFirst([hero({ columnIndex: 9, rowIndex: 8 }), archer({ columnIndex: 10, rowIndex: 8 })]),
+    );
     expect(eventTypes(events).slice(0, 2)).toEqual(['CREATURE_MOVED', 'STRIKE_DEALT']);
-    expect(battleDistance(moves(events)[0] as BattleHex, { q: 0, r: 0 })).toBe(2);
+    expect(
+      battleDistance(moves(events)[0] as IHexCoordinates, { columnIndex: 9, rowIndex: 8 }),
+    ).toBe(2);
   });
 
   it('refuses a hero-side point-blank shot unless cornered', () => {
-    const bowHero = hero({ q: 0, r: 0 }, { hands: { right: archer().hands.right, left: null } });
+    const bowHero = hero(
+      { columnIndex: 9, rowIndex: 8 },
+      { hands: { right: archer().hands.right, left: null } },
+    );
     const open = giveTurn(
-      battleWith([bowHero, enemyCreature('skeleton-warrior', 's1', { q: 1, r: 0 })]),
+      battleWith([
+        bowHero,
+        enemyCreature('skeleton-warrior', 's1', { columnIndex: 10, rowIndex: 8 }),
+      ]),
       ['hero', 's1'],
     );
     expect(
@@ -76,17 +92,11 @@ describe('REQ-BTL-010 archer', () => {
     ).toBe('TOO_CLOSE');
 
     const walls: Record<string, BattleTerrain> = Object.fromEntries(
-      [
-        [-1, 0],
-        [0, -1],
-        [1, -1],
-        [-1, 1],
-        [0, 1],
-      ].map(([q, r]) => [`${q},${r}`, 'wall']),
+      ['8:8', '8:7', '9:7', '8:9', '9:9'].map((key) => [key, 'wall']),
     );
     const boxed = giveTurn(
       battleWith(
-        [bowHero, enemyCreature('skeleton-warrior', 's1', { q: 1, r: 0 })],
+        [bowHero, enemyCreature('skeleton-warrior', 's1', { columnIndex: 10, rowIndex: 8 })],
         hexagonBoard(3, walls),
       ),
       ['hero', 's1'],
@@ -97,10 +107,13 @@ describe('REQ-BTL-010 archer', () => {
   });
 
   it('refuses a shot beyond three hexes', () => {
-    const bowHero = hero({ q: 0, r: 0 }, { hands: { right: archer().hands.right, left: null } });
+    const bowHero = hero(
+      { columnIndex: 9, rowIndex: 8 },
+      { hands: { right: archer().hands.right, left: null } },
+    );
     const far = giveTurn(
       battleWith(
-        [bowHero, enemyCreature('skeleton-warrior', 's1', { q: 4, r: 0 })],
+        [bowHero, enemyCreature('skeleton-warrior', 's1', { columnIndex: 13, rowIndex: 8 })],
         hexagonBoard(4),
       ),
       ['hero', 's1'],
@@ -114,10 +127,13 @@ describe('REQ-BTL-010 archer', () => {
 describe('skeleton warrior (R-AI-2)', () => {
   it('picks the hero from where it stands, then walks up only after the block window', () => {
     const struck = enemyTurn(
-      enemyFirst([hero({ q: 0, r: 0 }), enemyCreature('skeleton-warrior', 's1', { q: 3, r: 0 })]),
+      enemyFirst([
+        hero({ columnIndex: 9, rowIndex: 8 }),
+        enemyCreature('skeleton-warrior', 's1', { columnIndex: 12, rowIndex: 8 }),
+      ]),
     );
     expect(eventTypes(struck.events)).toEqual(['STRIKE_DEALT', 'REACTION_OPENED']);
-    expect(struck.battle.creatures[1].pos).toEqual({ q: 3, r: 0 });
+    expect(struck.battle.creatures[1].pos).toEqual({ columnIndex: 12, rowIndex: 8 });
 
     const hit = heroDoes(struck.battle, { kind: 'take-hit' });
     const rest = enemyTurn(hit.battle);
@@ -125,13 +141,13 @@ describe('skeleton warrior (R-AI-2)', () => {
     expect(types.filter((t) => t === 'STRIKE_DEALT')).toHaveLength(1);
     expect(types.indexOf('CREATURE_MOVED')).toBeGreaterThan(types.indexOf('REACTION_OPENED'));
     const warrior = rest.battle.creatures.find((c) => c.id === 's1')!;
-    expect(battleDistance(warrior.pos, { q: 0, r: 0 })).toBe(1);
+    expect(battleDistance(warrior.pos, { columnIndex: 9, rowIndex: 8 })).toBe(1);
   });
 
   it('guesses where to raise its shield, and the hero hits at once without waiting to aim', () => {
     const battle = enemyFirst([
-      hero({ q: 0, r: 0 }),
-      enemyCreature('skeleton-warrior', 's1', { q: 1, r: 0 }),
+      hero({ columnIndex: 9, rowIndex: 8 }),
+      enemyCreature('skeleton-warrior', 's1', { columnIndex: 10, rowIndex: 8 }),
     ]);
     const mine = giveTurn(battle, ['hero', 's1']);
     const { battle: after, events } = heroDoes(mine, {
@@ -148,26 +164,29 @@ describe('skeleton warrior (R-AI-2)', () => {
     expect(after.reaction).toBeUndefined();
     expect(after.pending).toEqual([]);
     expect(after.activeId).toBe('hero');
-    const shield = (events[2].payload as { hex: { q: number; r: number } }).hex;
+    const shield = (events[2].payload as { hex: IHexCoordinates }).hex;
     const outcome = events.find((e) => e.type === 'STRIKES_RESOLVED')!.payload as {
       results: Array<{ outcome: string }>;
     };
-    expect(outcome.results[0].outcome).toBe(shield.q === 0 && shield.r === 0 ? 'blocked' : 'hit');
+    expect(outcome.results[0].outcome).toBe(sameHex(shield, BATTLE_CENTRE) ? 'blocked' : 'hit');
   });
 
   it('does not always cover the hex the hero stands on', () => {
     const covered = new Set<string>();
     for (let seq = 0; seq < 12; seq++) {
       const start = giveTurn(
-        enemyFirst([hero({ q: 0, r: 0 }), enemyCreature('skeleton-warrior', 's1', { q: 1, r: 0 })]),
+        enemyFirst([
+          hero({ columnIndex: 9, rowIndex: 8 }),
+          enemyCreature('skeleton-warrior', 's1', { columnIndex: 10, rowIndex: 8 }),
+        ]),
         ['hero', 's1'],
       );
       start.strikeSeq = seq * 3;
       const { events } = heroDoes(start, { kind: 'strike', targetId: 's1', hand: 'right' });
       const placed = events.find((e) => e.type === 'SHIELD_PLACED')!.payload as {
-        hex: { q: number; r: number };
+        hex: IHexCoordinates;
       };
-      covered.add(`${placed.hex.q},${placed.hex.r}`);
+      covered.add(coordinateKey(placed.hex));
     }
     expect(covered.size).toBeGreaterThan(2);
   });
@@ -178,10 +197,10 @@ describe('enemies keep out of the hero sweep', () => {
     const battle = giveTurn(
       battleWith(
         [
-          hero({ q: 0, r: 0 }),
-          enemyCreature('skeleton-warrior', 's1', { q: 1, r: 0 }),
-          enemyCreature('skeleton-warrior', 's2', { q: 0, r: 1 }),
-          enemyCreature('skeleton-warrior', 's3', { q: -3, r: 0 }),
+          hero({ columnIndex: 9, rowIndex: 8 }),
+          enemyCreature('skeleton-warrior', 's1', { columnIndex: 10, rowIndex: 8 }),
+          enemyCreature('skeleton-warrior', 's2', { columnIndex: 9, rowIndex: 9 }),
+          enemyCreature('skeleton-warrior', 's3', { columnIndex: 6, rowIndex: 8 }),
         ],
         hexagonBoard(4),
       ),
@@ -192,14 +211,14 @@ describe('enemies keep out of the hero sweep', () => {
 
   it('crowds in as the third when that boxes the hero against the wall', () => {
     const walls: Record<string, 'wall'> = {};
-    for (const hex of ['-1,0', '-1,1', '0,-1']) walls[hex] = 'wall';
+    for (const hex of ['8:8', '8:9', '8:7']) walls[hex] = 'wall';
     const battle = giveTurn(
       battleWith(
         [
-          hero({ q: 0, r: 0 }),
-          enemyCreature('skeleton-warrior', 's1', { q: 1, r: 0 }),
-          enemyCreature('skeleton-warrior', 's2', { q: 0, r: 1 }),
-          enemyCreature('skeleton-warrior', 's3', { q: 3, r: -1 }),
+          hero({ columnIndex: 9, rowIndex: 8 }),
+          enemyCreature('skeleton-warrior', 's1', { columnIndex: 10, rowIndex: 8 }),
+          enemyCreature('skeleton-warrior', 's2', { columnIndex: 9, rowIndex: 9 }),
+          enemyCreature('skeleton-warrior', 's3', { columnIndex: 11, rowIndex: 7 }),
         ],
         hexagonBoard(4, walls),
       ),
@@ -212,9 +231,9 @@ describe('enemies keep out of the hero sweep', () => {
     const battle = giveTurn(
       battleWith(
         [
-          hero({ q: 0, r: 0 }),
-          enemyCreature('skeleton-warrior', 's1', { q: 1, r: 0 }),
-          enemyCreature('skeleton-warrior', 's2', { q: -2, r: 0 }),
+          hero({ columnIndex: 9, rowIndex: 8 }),
+          enemyCreature('skeleton-warrior', 's1', { columnIndex: 10, rowIndex: 8 }),
+          enemyCreature('skeleton-warrior', 's2', { columnIndex: 7, rowIndex: 8 }),
         ],
         hexagonBoard(4),
       ),
@@ -227,8 +246,11 @@ describe('enemies keep out of the hero sweep', () => {
 describe('skeleton king (R-AI-3)', () => {
   it('pushes an adjacent hero onto a saw behind the hero instead of striking', () => {
     const battle = enemyFirst(
-      [hero({ q: 1, r: 0 }), enemyCreature('skeleton-king', 'k', { q: 0, r: 0 })],
-      { '2,0': 'saw' },
+      [
+        hero({ columnIndex: 10, rowIndex: 8 }),
+        enemyCreature('skeleton-king', 'k', { columnIndex: 9, rowIndex: 8 }),
+      ],
+      { '11:8': 'saw' },
     );
     const { battle: after, events } = enemyTurn(battle);
     expect(eventTypes(events)).toEqual([
@@ -243,7 +265,10 @@ describe('skeleton king (R-AI-3)', () => {
 
   it('strikes when there is no saw behind the hero', () => {
     const { events } = enemyTurn(
-      enemyFirst([hero({ q: 1, r: 0 }), enemyCreature('skeleton-king', 'k', { q: 0, r: 0 })]),
+      enemyFirst([
+        hero({ columnIndex: 10, rowIndex: 8 }),
+        enemyCreature('skeleton-king', 'k', { columnIndex: 9, rowIndex: 8 }),
+      ]),
     );
     expect(eventTypes(events)).toContain('STRIKE_DEALT');
     expect(eventTypes(events)).not.toContain('DISPLACE_STARTED');
@@ -255,13 +280,16 @@ describe('REQ-BTL-013 enemy AI reads only the projection', () => {
     '%s decides the same whatever the hidden side is',
     (kind) => {
       const start = giveTurn(
-        battleWith([hero({ q: 0, r: 0 }), enemyCreature(kind, 'e', { q: 1, r: 0 })]),
+        battleWith([
+          hero({ columnIndex: 9, rowIndex: 8 }),
+          enemyCreature(kind, 'e', { columnIndex: 10, rowIndex: 8 }),
+        ]),
         ['hero', 'e'],
       );
-      start.creatures[1].pos = { q: 2, r: 0 };
+      start.creatures[1].pos = { columnIndex: 11, rowIndex: 8 };
       const battle = strikeOpenedFar(start);
       const twin = structuredClone(battle);
-      twin.pending[0].fromHex = { q: 3, r: 0 };
+      twin.pending[0].fromHex = { columnIndex: 12, rowIndex: 8 };
       expect(decide(battle)).toEqual(decide(twin));
     },
   );
@@ -269,6 +297,6 @@ describe('REQ-BTL-013 enemy AI reads only the projection', () => {
 
 function strikeOpenedFar(start: BattleState): BattleState {
   const next = structuredClone(start);
-  next.creatures[1].pos = { q: 1, r: 0 };
+  next.creatures[1].pos = { columnIndex: 10, rowIndex: 8 };
   return strikeOpened(next, 'hero', 'e');
 }

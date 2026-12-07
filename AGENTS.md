@@ -147,6 +147,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T4b-1 (GG7, part 1): battle on board frame coordinates `{ columnIndex, rowIndex }` of the 18x17 frame (`BATTLE_CENTRE` 9:8, keys `c:r`); old `{ q, r }` battles read once in `battleStateSchema`; ties, AI hash and grave ids keep `battleStableKey` (REQ-BT-05..08)
 - T4a (GG11): the server stores the battle placement (`BattleState.placement`: biome, direction, ambush) at start and sends only its biome in the battle view; the web computes no placement and the engagement carries no squads (REQ-BT-01..04)
 - T3d (T3 done): `journeyOf` top always equals presence (board, mapId, cell; camp too); REQ-JR-02/03 on Postgres in `journey.integration.spec.ts`; flee e2e REQ-JR-11 `slow/board/delve-flee.spec.ts`, its seed `delve-guarded-key-8` guarded in `delve-seed-fixture.test.ts`
 - T3c: return targets from `journeyOf(progress)` (home → entrance → levels → current board; derived, not stored); visit boards deleted only by `closedVisitBoards` (owner VISIT)
