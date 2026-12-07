@@ -7,12 +7,7 @@ import {
   type DelveContext,
   type DelveOutcome,
 } from '../delves/delve-commands';
-import {
-  currentLevelOf,
-  delveEntranceHex,
-  delveEntranceId,
-  delveEntranceLocation,
-} from '../delves/delve-record';
+import { currentLevelOf, delveEntranceId, releasedLevels } from '../delves/delve-record';
 import { DELVE_LOCATION, LOCATION_DIMENSIONS, isSurfaceLocation } from '../registry/location-key';
 import { OPPOSITE_SIDE, type ExitSide } from '../boards/exits';
 import { seamArrivalHex } from '../boards/board-seams';
@@ -34,10 +29,11 @@ import { MapRegistry, type LocationKey } from '../registry/world-map-registry';
 import { assertNever } from '../utils/assert-never';
 import { deriveStream } from '../utils/random-seeded';
 import { coordinateKey } from '../utils/hex-utils';
-import { createDelveWorld, removedWorlds } from './delve-world';
+import { createDelveWorld } from './delve-world';
 import { ensureDelveEntryPuzzle } from './delve-entry-puzzle';
 import { findArrivalHex, findEntryHex } from './hero-placement';
 import { requireArrival } from './board-arrival';
+import { closedVisitBoards, journeyOf, levelUpOf, visitExitOf, type JourneyFrame } from './journey';
 import type { ServerWorld } from './server-world';
 import type { WorldEffect } from './server-ports';
 import { closePortalIfOpen } from '../portal/apply-portal';
@@ -63,7 +59,7 @@ interface Route {
   crossedAt: IHexCoordinates | null;
   resting: IHexCoordinates | null;
   entered: DelveEntry;
-  left: string | null;
+  back: JourneyFrame | null;
   progress: ProgressState;
   inventory: InventoryState;
   events: DomainEvent[];
@@ -104,7 +100,7 @@ function crossEdge(run: TravelRun, position: IHexCoordinates): Route | TravelRef
     crossedAt: { ...position },
     resting: restingSpot,
     entered: null,
-    left: null,
+    back: null,
     progress: structuredClone(run.progress),
     inventory: run.inventory,
     events: [],
@@ -133,9 +129,24 @@ function passVisit(run: TravelRun, tile: HexTileModel, command: VisitCommand): D
   return executeDelveCommand(progress.delves, delveCommand, ctx);
 }
 
-function reachedLocation(source: TransitionSource, delve: DelveOutcome | null): LocationKey {
+function returnFrame(
+  run: TravelRun,
+  source: TransitionSource,
+  delve: DelveOutcome | null,
+): JourneyFrame | null {
+  if (source.kind !== 'VISIT' || !delve?.ok) return null;
+  const journey = journeyOf(run.progress);
+  if (delve.left) return visitExitOf(journey);
+  return source.command === 'ASCEND_DELVE' && delve.entered ? levelUpOf(journey) : null;
+}
+
+function reachedLocation(
+  source: TransitionSource,
+  delve: DelveOutcome | null,
+  back: JourneyFrame | null,
+): LocationKey | null {
   if (source.kind === 'BOARD') return source.board;
-  if (delve?.ok && delve.left) return delveEntranceLocation(delve.left);
+  if (delve?.ok && delve.left) return back?.board ?? null;
   return DELVE_LOCATION;
 }
 
@@ -169,7 +180,9 @@ function passGate(
   const { source, contract } = transition;
   const delve = source.kind === 'VISIT' ? passVisit(run, tile, source.command) : null;
   if (delve && !delve.ok) return refuse(delve.code, delve.events);
-  const to = reachedLocation(source, delve);
+  const back = returnFrame(run, source, delve);
+  const to = reachedLocation(source, delve, back);
+  if (!to) return refuse('NO_WORLD');
   const crossing = transitionCrossingRefusal(contract, world.locationKey, to);
   if (crossing) return refuse(crossing);
   const charge = actWorld(
@@ -191,7 +204,7 @@ function passGate(
     crossedAt: null,
     resting: null,
     entered: delve?.entered ?? null,
-    left: delve?.left ?? null,
+    back,
     progress: delve ? { ...charge.progress, delves: delve.delves } : charge.progress,
     inventory: charge.inventory,
     events: [...charge.events, ...(delve?.events ?? [])],
@@ -199,10 +212,17 @@ function passGate(
   };
 }
 
-function destinationOf(run: TravelRun, { to, entered }: Route): ServerWorld | null {
+function heldLevelId({ entered, back }: Route): string | null {
+  if (back) return back.mapId;
+  return entered ? currentLevelOf(entered.record).mapId : null;
+}
+
+function destinationOf(run: TravelRun, route: Route): ServerWorld | null {
+  const { to, entered } = route;
   if (!entered) return isSurfaceLocation(to) ? (run.loadStored(to) ?? run.create(to)) : null;
   if (entered.fresh) return createDelveWorld(entered.record, run.heroId, run.inventory);
-  const world = run.loadById(currentLevelOf(entered.record).mapId);
+  const mapId = heldLevelId(route);
+  const world = mapId ? run.loadById(mapId) : null;
   if (world) ensureDelveEntryPuzzle(world, entered.record);
   return world;
 }
@@ -217,12 +237,12 @@ function seamArrival(
 
 function arrivalHex(
   run: TravelRun,
-  { to, arrivalSide, crossedAt, entered, left, progress }: Route,
+  { to, arrivalSide, crossedAt, entered, back, progress }: Route,
   destination: ServerWorld,
 ): IHexCoordinates {
   const random = () => deriveStream(destination.worldSeed, `arrive:${progress.steps}`);
   const cameFrom = run.world.locationKey === to ? undefined : run.world.locationKey;
-  const beside = left ? freeCellNear(destination.map, delveEntranceHex(left), random()) : null;
+  const beside = back?.cell ? freeCellNear(destination.map, back.cell, random()) : null;
   const resumed =
     entered && (!entered.fresh || destination.entryPuzzle) ? destination.heroCoordinates : null;
   const found =
@@ -271,7 +291,7 @@ export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
     payload: { heroId, from: departed.locationKey, to, via: via.kind },
   });
   events.push(...fog);
-  const removed = removedWorlds(departed, progress.delves, events);
+  const removed = closedVisitBoards(releasedLevels(events), departed, progress);
   return {
     ok: true,
     departed,

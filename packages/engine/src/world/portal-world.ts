@@ -11,14 +11,9 @@ import { CAMP_PORTAL_SPOT } from '../content/boards/camp-portal-spot';
 import { openDelveAt, releasedLevels } from '../delves/delve-record';
 import { discardClosedDelveKeys } from '../delves/delve-keys';
 import { closeDelveAt } from './delve-world';
+import { boardAt, closedVisitBoards, journeyOf, portalTargetOf } from './journey';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import {
-  CAMP_LOCATION,
-  isCampLocation,
-  isDelveLocation,
-  isSurfaceLocation,
-  type LocationKey,
-} from '../registry/location-key';
+import { isDelveLocation } from '../registry/location-key';
 import { createRecordingPorts } from './server-ports';
 import type { ServerWorld } from './server-world';
 import { diffTiles, snapshotTiles } from './tile-diff';
@@ -91,14 +86,9 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
   if (!entered) {
     return { ok: false, code: reasonOf(events, 'PORTAL_ENTER_REJECTED'), events, effects: [] };
   }
-  const { to, toMapId, arrivalNear } = entered.payload as {
-    to: LocationKey;
-    toMapId: string | null;
-    arrivalNear: IHexCoordinates | null;
-  };
-  const destination =
-    (isCampLocation(to) ? run.loadStored(CAMP_LOCATION) : toMapId ? run.loadById(toMapId) : null) ??
-    (isSurfaceLocation(to) ? run.create(to) : null);
+  const target = portalTargetOf(journeyOf(progress));
+  const to = target.board;
+  const destination = boardAt(run, target);
   if (!destination) return { ok: false, code: 'NO_PORTAL', events: [], effects: [] };
   const delve = openDelveAt(progress.delves, world.mapId);
   const endReason = delve?.bossDefeated
@@ -114,7 +104,7 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
   }
   const closed = events.some((event) => event.type === 'PORTAL_CLOSED');
   const link: PortalLink | null = hero.portal ?? null;
-  let anchor = arrivalNear;
+  let anchor = target.cell;
   const leavingDelve = isDelveLocation(world.locationKey);
   if (!closed && link && (link.campHex || leavingDelve)) {
     const spot = findPortalSpot(
@@ -149,7 +139,7 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
     payload: { heroId: run.heroId, from: world.locationKey, to, via: 'portal' },
   });
   events.push(...fog);
-  const removed = releasedLevels(events);
+  const removed = closedVisitBoards(releasedLevels(events), world, progress);
   return {
     ok: true,
     departed: world,

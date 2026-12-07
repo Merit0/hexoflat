@@ -14,15 +14,87 @@ import { bossVictory, game, inside, standBeside } from './delve-world-test-setup
 import { fleePortalWorld } from './flee-portal-world';
 import { enterPortalWorld, openPortalWorld } from './portal-world';
 import { leaveLostLevel, respawnWorld } from './respawn-world';
+import { homeOf, journeyOf, type Journey } from './journey';
+import type { BoardOwner } from './board-owner';
 import { deserializeWorld, serializeWorld, type ServerWorld } from './server-world';
 import { travelWorld } from './travel';
 import type { TravelArrival, TravelOutcome, TravelRun } from './travel-types';
+
+export type JourneyVia =
+  'GATE' | 'ENTRANCE' | 'EDGE' | 'SCROLL' | 'PORTAL' | 'FLEE' | 'DEATH' | 'RELOAD' | 'LOST';
+
+export interface JourneyStep {
+  path: string;
+  via: JourneyVia;
+  gate: THexobjectKey | null;
+  before: Journey;
+  after: Journey;
+  from: string;
+  landed: { board: string; mapId: string; cell: IHexCoordinates | null };
+  visitsBefore: string[];
+  visitsAfter: string[];
+  removed: { mapId: string; owner: BoardOwner | null }[];
+}
 
 export interface JourneyTable {
   docs: Map<string, ServerWorld>;
   save(world: ServerWorld): void;
   run: TravelRun;
   gate: IHexCoordinates | null;
+  trail: JourneyStep[];
+}
+
+interface Move {
+  from: string;
+  path: string;
+  via: JourneyVia;
+  gate?: THexobjectKey;
+  before: Journey;
+  visitsBefore: string[];
+}
+
+function moveOf(table: JourneyTable, path: string, via: JourneyVia, gate?: THexobjectKey): Move {
+  return {
+    from: table.run.world.mapId,
+    path,
+    via,
+    gate,
+    before: journeyOf(table.run.progress),
+    visitsBefore: builtLevels(table.run),
+  };
+}
+
+function builtLevels(run: TravelRun): string[] {
+  return Object.values(run.progress.delves?.records ?? {})
+    .filter(({ status }) => status === 'OPEN')
+    .flatMap(({ levels }) => levels.flatMap(({ mapId }) => (mapId ? [mapId] : [])));
+}
+
+function track(
+  table: JourneyTable,
+  move: Move,
+  removed: string[],
+  owners: Map<string, BoardOwner>,
+): void {
+  const { world, progress } = table.run;
+  table.trail.push({
+    path: move.path,
+    via: move.via,
+    gate: move.gate ?? null,
+    before: move.before,
+    after: journeyOf(progress),
+    from: move.from,
+    landed: { board: world.locationKey, mapId: world.mapId, cell: world.heroCoordinates },
+    visitsBefore: move.visitsBefore,
+    visitsAfter: builtLevels(table.run),
+    removed: removed.map((mapId) => ({ mapId, owner: owners.get(mapId) ?? null })),
+  });
+}
+
+function ownersOf(table: JourneyTable, extra: ServerWorld[] = []): Map<string, BoardOwner> {
+  return new Map(
+    [...table.docs.values(), ...extra].map((world) => [world.mapId, world.owner] as const),
+  );
 }
 
 export interface JourneyRow {
@@ -56,7 +128,7 @@ function equipped(run: TravelRun): TravelRun {
 
 export function surfaceTable(): JourneyTable {
   const { docs, run, save } = game();
-  return { docs, save, run: equipped(run), gate: null };
+  return { docs, save, run: equipped(run), gate: null, trail: [] };
 }
 
 export function visitTable(profileId = 'silesia-cave-south'): JourneyTable {
@@ -65,14 +137,20 @@ export function visitTable(profileId = 'silesia-cave-south'): JourneyTable {
   const draft = { current: table.run.inventory, events: [] as never[] };
   grantToDraft(draft, HEXOBJECT_KEYS.RETURN_SCROLL, 3, 'dev');
   table.run = { ...table.run, inventory: draft.current };
-  return { docs: table.docs, save: table.save, run: table.run, gate: table.gate.coordinates };
+  return {
+    docs: table.docs,
+    save: table.save,
+    run: table.run,
+    gate: table.gate.coordinates,
+    trail: [],
+  };
 }
 
 export function bossTable(): JourneyTable {
   const { table, run } = bossVictory();
   table.save(run.world);
   equipped(run);
-  return { docs: table.docs, save: table.save, run, gate: table.gate.coordinates };
+  return { docs: table.docs, save: table.save, run, gate: table.gate.coordinates, trail: [] };
 }
 
 function delveKeys(inventory: InventoryState): number {
@@ -118,9 +196,11 @@ function rowOf(
   };
 }
 
-function landed(table: JourneyTable, path: string, out: TravelOutcome): JourneyRow {
+function landed(table: JourneyTable, move: Move, out: TravelOutcome): JourneyRow {
+  const { path } = move;
   if (!out.ok) throw new Error(`${path}: ${out.code}`);
   const arrival: TravelArrival = out;
+  const owners = ownersOf(table, [arrival.departed, arrival.destination, ...arrival.touched]);
   for (const world of [...arrival.touched, arrival.departed, arrival.destination])
     if (!arrival.removed.includes(world.mapId)) table.save(world);
   for (const mapId of arrival.removed) table.docs.delete(mapId);
@@ -130,6 +210,7 @@ function landed(table: JourneyTable, path: string, out: TravelOutcome): JourneyR
     progress: arrival.progress,
     inventory: arrival.inventory,
   };
+  track(table, move, arrival.removed, owners);
   return rowOf(table, path, arrival.departed, arrival.removed, arrival.events);
 }
 
@@ -155,7 +236,8 @@ function unlockedFor(
 export function throughGate(table: JourneyTable, path: string, key: THexobjectKey): JourneyRow {
   const gate = standBeside(table.run.world, key);
   table.run.inventory = unlockedFor(table, key, gate);
-  return landed(table, path, travelWorld(table.run, { kind: 'gate', coordinates: gate }));
+  const move = moveOf(table, path, 'GATE', key);
+  return landed(table, move, travelWorld(table.run, { kind: 'gate', coordinates: gate }));
 }
 
 export function throughEntrance(table: JourneyTable, path: string): JourneyRow {
@@ -169,7 +251,8 @@ export function throughEntrance(table: JourneyTable, path: string): JourneyRow {
     ),
   )!;
   table.run.world.heroCoordinates = { ...beside };
-  return landed(table, path, travelWorld(table.run, { kind: 'gate', coordinates: gate }));
+  const move = moveOf(table, path, 'ENTRANCE');
+  return landed(table, move, travelWorld(table.run, { kind: 'gate', coordinates: gate }));
 }
 
 export function acrossEdge(table: JourneyTable, path: string, column: number): JourneyRow {
@@ -177,7 +260,8 @@ export function acrossEdge(table: JourneyTable, path: string, column: number): J
     (tile) => tile.exit && tile.coordinates.columnIndex === column,
   )!;
   table.run.world.heroCoordinates = { ...exit.coordinates };
-  return landed(table, path, travelWorld(table.run, { kind: 'exit' }));
+  const move = moveOf(table, path, 'EDGE');
+  return landed(table, move, travelWorld(table.run, { kind: 'exit' }));
 }
 
 function freeBeside(world: ServerWorld): IHexCoordinates {
@@ -196,7 +280,8 @@ export function scrollOut(table: JourneyTable, path: string): JourneyRow {
     progress: opened.progress,
     inventory: opened.inventory,
   };
-  return landed(table, path, enterPortalWorld(table.run));
+  const move = moveOf(table, path, 'SCROLL');
+  return landed(table, move, enterPortalWorld(table.run));
 }
 
 export function openScroll(table: JourneyTable): void {
@@ -217,7 +302,8 @@ export function holdKey(table: JourneyTable): void {
 }
 
 export function portalBack(table: JourneyTable, path: string): JourneyRow {
-  return landed(table, path, enterPortalWorld(table.run));
+  const move = moveOf(table, path, 'PORTAL');
+  return landed(table, move, enterPortalWorld(table.run));
 }
 
 export function flee(table: JourneyTable, path: string): JourneyRow {
@@ -231,7 +317,7 @@ export function flee(table: JourneyTable, path: string): JourneyRow {
   const { day } = gameDayAt(run.progress.day, run.now);
   return landed(
     table,
-    path,
+    moveOf(table, path, 'FLEE'),
     fleePortalWorld(run, {
       battleId: run.world.battle.id,
       closedUntilDay: delveCooldownEnd(record, day.id),
@@ -241,24 +327,30 @@ export function flee(table: JourneyTable, path: string): JourneyRow {
 
 export function die(table: JourneyTable, path: string): JourneyRow {
   table.run.progress.health.current = 0;
-  return landed(table, path, respawnWorld(table.run));
+  const move = moveOf(table, path, 'DEATH');
+  return landed(table, move, respawnWorld(table.run));
 }
 
 export function reload(table: JourneyTable, path: string): JourneyRow {
   const { run } = table;
+  const move = moveOf(table, path, 'RELOAD');
   const from = run.world;
   run.world = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(from))), run.now);
   table.save(run.world);
+  track(table, move, [], ownersOf(table));
   return rowOf(table, path, from, [], []);
 }
 
 export function loseLevel(table: JourneyTable, path: string): JourneyRow {
   const { run } = table;
+  const move = moveOf(table, path, 'LOST');
   const from = run.world;
+  const owners = ownersOf(table);
   table.docs.delete(from.mapId);
-  const camp = run.loadStored('camping')!;
+  const camp = run.loadStored(homeOf(move.before).board)!;
   const home = leaveLostLevel(run.progress, camp, run.inventory);
   for (const mapId of home.removed) table.docs.delete(mapId);
   table.run = { ...run, world: camp, progress: home.progress, inventory: home.inventory };
+  track(table, move, home.removed, owners);
   return rowOf(table, path, from, [from.mapId, ...home.removed], home.events);
 }

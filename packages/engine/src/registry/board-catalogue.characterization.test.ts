@@ -21,7 +21,7 @@ import { BOARD_MODELS } from '../content/boards/models';
 import { BOARD_ATLAS } from '../content/boards/atlas';
 import { delveEntranceId, delveEntranceLocation } from '../delves/delve-record';
 import { HOME_LOCATION } from '../world/enter-rule';
-import { RESPAWN_LOCATION } from '../world/respawn-world';
+import { homeOf, journeyOf } from '../world/journey';
 import { drawnDelveEntrances } from '../content/boards/delve-entrance-spots';
 
 const LOCATIONS = [
@@ -182,7 +182,7 @@ describe('board catalogue characterization: gates, portals and delves', () => {
   it('names the camp, the home, the respawn and the delve locations', () => {
     expect(CAMP_LOCATION).toBe('camping');
     expect(HOME_LOCATION).toBe('camping');
-    expect(RESPAWN_LOCATION).toBe('camping');
+    expect(homeOf(journeyOf({ presence: null, portal: null })).board).toBe('camping');
     expect(DELVE_LOCATION).toBe('cave');
     expect(LOCATION_KEYS.filter(isSurfaceLocation)).toEqual(
       LOCATIONS.filter((key) => key !== 'cave'),

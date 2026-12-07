@@ -5,11 +5,12 @@ import type { HeroState } from '../hero-movement/hero-state';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { CAMP_LOCATION, isCampLocation, type LocationKey } from '../registry/location-key';
+import { isCampLocation, type LocationKey } from '../registry/location-key';
 import { getPortalAbility, type SkillRanks } from '../skills/skill-rules';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { heroPortal, type PortalCloseReason, type PortalLink } from './portal-state';
 import type { BoardKind } from '../registry/board-kind';
+import { journeyOf, portalTargetOf } from '../world/journey';
 
 export type { BoardKind };
 
@@ -127,26 +128,24 @@ export function planPortalEntry(
   if (!link || !owned) return { ok: false, reason: 'NOT_YOUR_PORTAL' };
   if (!returnPortalConnects(link.originLocationKey)) return { ok: false, reason: 'NO_LOCATION' };
 
-  if (isCampLocation(location.locationKey)) {
-    return {
-      ok: true,
-      portalHex: { ...owned.coordinates },
-      destination: {
-        locationKey: link.originLocationKey,
-        mapId: link.originMapId,
-        arrivalNear: { ...link.originHex },
-        closesPair: true,
+  const target = portalTargetOf(
+    journeyOf({
+      presence: {
+        locationKey: location.locationKey,
+        mapId: location.mapId,
+        coordinates: hero.coordinates,
       },
-    };
-  }
+      portal: link,
+    }),
+  );
   return {
     ok: true,
     portalHex: { ...owned.coordinates },
     destination: {
-      locationKey: CAMP_LOCATION,
-      mapId: null,
-      arrivalNear: link.campHex ? { ...link.campHex } : null,
-      closesPair: false,
+      locationKey: target.board,
+      mapId: target.mapId,
+      arrivalNear: target.cell,
+      closesPair: isCampLocation(location.locationKey),
     },
   };
 }

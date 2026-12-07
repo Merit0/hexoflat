@@ -147,6 +147,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T3c: return targets from `journeyOf(progress)` (home → entrance → levels → current board; derived, not stored); visit boards deleted only by `closedVisitBoards` (owner VISIT)
 - T3b: every world board through `openBoard(source, ctx)` (STATIC / RECIPE / STORED), `owner` WORLD | VISIT saved with the document; no (0,0) fallback (`NoArrivalError`, `NO_ARRIVAL`)
 - T1b: token types from content: `THexobjectKey` = code key | content-checked string (`contentKey`, `TOKEN_UNKNOWN_KEY`); `HEXOBJECT_KEYS` only code-named keys; `TOKEN_*` load checks; fixture `test-heaven-gate`; T2 merged into T3
 - T1 (S7): gate types carry a transition contract (`enter.transition`, legend `transitionBoard`); `resolveTransition` decides every gate target; `GATES` table deleted; a drawing may set an `arrival` marker; load fails on `TRANSITION_*`

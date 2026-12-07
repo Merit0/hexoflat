@@ -47,7 +47,8 @@ import {
   currentLevelOf,
   enterDelveFixture,
   leaveLostLevel,
-  RESPAWN_LOCATION,
+  homeOf,
+  journeyOf,
   type WorldFinders,
 } from '@hexoflat/engine';
 import { trackGameDay } from '@hexoflat/engine/game-day/game-day';
@@ -830,9 +831,10 @@ export class WorldService {
       const index = await readWorldIndex(tx, expeditionId);
       const world = await loadWorld(tx, expeditionId, mapId, now, heroId);
       if (!world && isDelveLocation(progress.state.presence?.locationKey)) {
-        const camp = await surfaceWorld(tx, { expeditionId, heroId, index, now }, RESPAWN_LOCATION);
+        const homeBoard = homeOf(journeyOf(progress.state)).board;
+        const camp = await surfaceWorld(tx, { expeditionId, heroId, index, now }, homeBoard);
         const home = leaveLostLevel(progress.state, camp, inventory.state);
-        await saveWorlds(tx, expeditionId, [camp], [mapId, ...home.removed]);
+        await saveWorlds(tx, expeditionId, [camp], home.removed);
         await this.indexWorlds(tx, expeditionId, index, home.progress, camp);
         await saveAggregate(tx, heroId, 'progress', progress.revision, home.progress);
         if (home.inventory !== inventory.state) {

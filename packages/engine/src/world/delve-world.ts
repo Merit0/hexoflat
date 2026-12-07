@@ -1,13 +1,11 @@
 import type { ProgressState } from '../aggregates/progress-state';
-import { DELVE_LOCATION, isDelveLocation } from '../registry/location-key';
+import { DELVE_LOCATION } from '../registry/location-key';
 import {
   closeDelve,
   currentLevelOf,
   openDelveAt,
-  releasedLevels,
   type DelveCloseReason,
   type DelveRecord,
-  type DelvesState,
 } from '../delves/delve-record';
 import { delveLevelSeed } from '../delves/delve-levels';
 import { delveLevelBoardOf } from '../delves/delve-level-keys';
@@ -56,17 +54,4 @@ export function closeDelveAt(
   const closed = closeDelve(delves, record, { heroId, dayId, reason });
   progress.delves = closed.delves;
   return closed.events;
-}
-
-export function removedWorlds(
-  departed: ServerWorld,
-  delves: DelvesState | undefined,
-  events: readonly DomainEvent[],
-): string[] {
-  const released = releasedLevels(events);
-  const ownerless =
-    isDelveLocation(departed.locationKey) &&
-    !openDelveAt(delves, departed.mapId) &&
-    !released.includes(departed.mapId);
-  return ownerless ? [...released, departed.mapId] : released;
 }
