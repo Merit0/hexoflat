@@ -32,6 +32,12 @@ export const RecipeSchema = z
       columns: z.number().int().min(1).max(64),
       rows: z.number().int().min(1).max(64),
     }),
+    visibleArea: z
+      .strictObject({
+        columns: z.number().int().min(1).max(64),
+        rows: z.number().int().min(1).max(64),
+      })
+      .optional(),
     biome: BiomeSchema.optional(),
     background: z.string(),
     fog: BoardFogSchema.default('SIGHT'),
@@ -57,6 +63,11 @@ export const RecipeSchema = z
       recipe.layout === 'extended' ||
       (recipe.frame.columns <= BOARD_COLUMNS && recipe.frame.rows <= BOARD_ROWS),
     { message: 'World recipes must fit the world board frame', path: ['frame'] },
+  )
+  .refine(
+    ({ frame, visibleArea }) =>
+      !visibleArea || (visibleArea.columns <= frame.columns && visibleArea.rows <= frame.rows),
+    { message: 'The visible area must fit the frame', path: ['visibleArea'] },
   );
 export type BoardRecipe = z.infer<typeof RecipeSchema>;
 export type BoardRecipeInput = z.input<typeof RecipeSchema>;

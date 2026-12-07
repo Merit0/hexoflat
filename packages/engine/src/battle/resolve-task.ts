@@ -15,7 +15,7 @@ function displaceOutcome(
   atMs: number,
   rules: BattleRules,
 ): DomainEvent[] {
-  const target = task.targetId ? findDisplaceable(state, task.targetId, rules) : null;
+  const target = task.targetId ? findDisplaceable(state, task.targetId) : null;
   if (!correct || !target) {
     return [
       { type: 'DISPLACE_FAILED', payload: { targetId: task.targetId, reason: 'TASK_FAILED' } },

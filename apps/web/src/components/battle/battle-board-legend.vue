@@ -11,7 +11,7 @@ import { useI18n } from 'vue-i18n';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
 import { BATTLE_LEGEND_ITEMS as ITEMS } from '@/render/battle/battle-look';
 
-const PARAMS = { cost: BATTLE_RULES.step.rubble, weight: BATTLE_RULES.boulderWeight };
+const PARAMS = { cost: BATTLE_RULES.step.rubble };
 
 const { t } = useI18n();
 </script>

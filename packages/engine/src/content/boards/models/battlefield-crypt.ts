@@ -8,6 +8,7 @@ export const BATTLEFIELD_CRYPT_MODEL = {
   version: 1,
   kind: 'generated',
   frame: { columns: 18, rows: 17 },
+  visibleArea: { columns: 13, rows: 11 },
   biome: 'CRYPT',
   background: '/hex-assets/board-hexes/stone-hex.png',
   fog: 'NONE',

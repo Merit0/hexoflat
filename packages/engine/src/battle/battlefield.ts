@@ -11,6 +11,15 @@ export const battlefieldBiomeSchema = z.enum(
   Object.keys(BATTLEFIELD_BIOMES) as [BattlefieldBiome, ...BattlefieldBiome[]],
 );
 
+export interface BattlefieldArea {
+  columns: number;
+  rows: number;
+}
+
+export function battlefieldVisibleArea(biome: BattlefieldBiome): BattlefieldArea {
+  return BATTLEFIELD_BIOMES[biome].visibleArea;
+}
+
 export interface Battlefield {
   seed: string;
   biome: BattlefieldBiome;

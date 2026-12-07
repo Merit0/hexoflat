@@ -16,7 +16,12 @@ export function battleCapabilitiesOf(key: string): BattleCapabilities {
 }
 
 export function tokenCan(token: { key: string }, capability: BattleCapability): boolean {
-  return battleCapabilitiesOf(token.key)[capability] === true;
+  const value = battleCapabilitiesOf(token.key)[capability];
+  return value !== undefined && value !== false;
+}
+
+export function pushWeightOf(token: { key: string }): number | null {
+  return battleCapabilitiesOf(token.key).pushable?.weight ?? null;
 }
 
 export function capableTokenAt<F extends BoardFieldInput>(

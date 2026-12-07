@@ -66,7 +66,7 @@ export type ObjectTag = z.infer<typeof objectTagSchema>;
 
 export const battleCapabilitiesSchema = z.strictObject({
   blocks: z.boolean().optional(),
-  pushable: z.boolean().optional(),
+  pushable: z.strictObject({ weight: z.number().int().min(0) }).optional(),
   hazard: z.boolean().optional(),
 });
 export type BattleCapabilities = z.infer<typeof battleCapabilitiesSchema>;

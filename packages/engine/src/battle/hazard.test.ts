@@ -155,7 +155,7 @@ describe('REQ-BTL-009 saw: pushed onto it', () => {
     const events = resolvePush(
       battle,
       battle.creatures[1],
-      findDisplaceable(battle, 'hero', BATTLE_RULES)!,
+      findDisplaceable(battle, 'hero')!,
       T0,
       BATTLE_RULES,
     );

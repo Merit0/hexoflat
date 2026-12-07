@@ -2,7 +2,7 @@ import type { DomainEvent } from '../commands/types';
 import type { BattleRules } from './battle-content';
 import type { BattleCreature, BattleState } from './battle-state';
 import type { BoardToken } from '../boards/board-field';
-import { tokenCan } from './battle-field';
+import { pushWeightOf } from './battle-field';
 import {
   creatureById,
   heightAt,
@@ -22,17 +22,14 @@ export type Displaceable =
   | { kind: 'creature'; id: string; pos: IHexCoordinates; weight: number; creature: BattleCreature }
   | { kind: 'object'; id: string; pos: IHexCoordinates; weight: number; token: BoardToken };
 
-export function findDisplaceable(
-  state: BattleBoardView,
-  id: string,
-  rules: BattleRules,
-): Displaceable | null {
+export function findDisplaceable(state: BattleBoardView, id: string): Displaceable | null {
   const creature = creatureById(state, id);
   if (creature && isAlive(creature)) {
     return { kind: 'creature', id, pos: creature.pos, weight: creature.weight, creature };
   }
-  const token = state.field.tokens.find((t) => t.id === id && tokenCan(t, 'pushable'));
-  return token ? { kind: 'object', id, pos: token.at, weight: rules.boulderWeight, token } : null;
+  const token = state.field.tokens.find((t) => t.id === id);
+  const weight = token ? pushWeightOf(token) : null;
+  return token && weight !== null ? { kind: 'object', id, pos: token.at, weight, token } : null;
 }
 
 export function pushTarget(

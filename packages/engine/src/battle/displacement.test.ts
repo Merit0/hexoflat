@@ -127,7 +127,7 @@ describe('REQ-BTL-008 push', () => {
   it('lets an enemy push without a task', () => {
     const battle = scene([hero(EAST_1), skeleton('s1', CENTRE, { force: 2 })]);
     const actor = battle.creatures[1];
-    const target = findDisplaceable(battle, 'hero', BATTLE_RULES)!;
+    const target = findDisplaceable(battle, 'hero')!;
     const events = resolvePush(battle, actor, target, T0, BATTLE_RULES);
     expect(battle.creatures[0].pos).toEqual(EAST_2);
     expect(battle.task).toBeUndefined();

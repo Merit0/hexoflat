@@ -8,13 +8,14 @@ import { BATTLEFIELD_CRYPT_MODEL } from '../content/boards/models/battlefield-cr
 import { isContentKey } from '../content/content-keys';
 import { CONTENT } from '../content/content-map';
 import type { BattleCapabilities } from '../content/content-schema';
-import type { BoardRecipeInput } from '../content/boards/recipe-schema';
+import { RecipeSchema, type BoardRecipeInput } from '../content/boards/recipe-schema';
 import HexMapModel from '../map/models/hex-map-model';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { createServerWorld, openBattlefieldBoard, openBoard } from '../world/open-board';
 import { isPassableHex, pushableAt } from './battle-board';
-import { battleCapabilitiesOf, capableTokens } from './battle-field';
+import { BATTLE_RULES } from './battle-content';
+import { BATTLE_BOARD_ID, battleCapabilitiesOf, capableTokens, pushWeightOf } from './battle-field';
 import { startBattle } from './start-battle';
 import {
   battleWith,
@@ -23,14 +24,23 @@ import {
   hero,
   heroDoes,
   hexagonBoard,
+  rejectionOf,
   rightAnswer,
   skeleton,
   TEST_TOKEN_SECRET,
 } from './battle-test-setup';
-import { battleBoardMapId, battlefieldSeed, generateBattlefield } from './battlefield';
+import {
+  BATTLEFIELD_BIOMES,
+  battleBoardMapId,
+  battlefieldSeed,
+  battlefieldVisibleArea,
+  generateBattlefield,
+  type BattlefieldBiome,
+} from './battlefield';
 import { BATTLE_CENTRE, battleDistance, hexInDirection, directionIndex } from './hex-battle-geom';
 import { parseCoordinateKey } from '../boards/board-cell-map';
 import { contentKey } from '../content/content-keys';
+import { drawnTokenId } from '../boards/token-ids';
 
 vi.mock('../content/content-map', async (importOriginal) => {
   const real = await importOriginal<typeof import('../content/content-map')>();
@@ -65,6 +75,16 @@ describe('REQ-BT-09 the battlefield is the world board type', () => {
     }
     expect(capableTokens(opened.field, 'hazard').length).toBeGreaterThanOrEqual(1);
     expect(capableTokens(opened.field, 'blocks').length).toBeGreaterThan(0);
+  });
+
+  it('REQ-BT-09 every battlefield token carries a board-scoped drawn id', () => {
+    for (let n = 0; n < 20; n += 1) {
+      const { field } = generateBattlefield('crypt', battlefieldSeed(`ids-${n}`, 0));
+      for (const token of field.tokens) {
+        expect(token.id).toBe(drawnTokenId(BATTLE_BOARD_ID, token.at));
+      }
+      expect(new Set(field.tokens.map(({ id }) => id)).size).toBe(field.tokens.length);
+    }
   });
 
   it('REQ-BT-09 a world board reads as the same cells and token placements', () => {
@@ -214,5 +234,66 @@ describe('REQ-BT-12 a content token type with a battle capability works by data 
       );
       expect(contentKey('saw')).toBe('saw');
     });
+  });
+});
+
+describe('REQ-BT-13 the battlefield recipe holds the visible battle area', () => {
+  it('REQ-BT-13 each biome reads its visible area from its recipe and the area fits the frame', () => {
+    for (const biome of Object.keys(BATTLEFIELD_BIOMES) as BattlefieldBiome[]) {
+      const recipe = RecipeSchema.parse(BATTLEFIELD_BIOMES[biome]);
+      const area = battlefieldVisibleArea(biome);
+      expect(area).toEqual(recipe.visibleArea);
+      expect(area.columns).toBeLessThanOrEqual(recipe.frame.columns);
+      expect(area.rows).toBeLessThanOrEqual(recipe.frame.rows);
+    }
+    expect(battlefieldVisibleArea('crypt')).toEqual({ columns: 13, rows: 11 });
+  });
+
+  it('REQ-BT-13 a visible area larger than the frame fails the recipe', () => {
+    const result = RecipeSchema.safeParse({
+      ...BATTLEFIELD_CRYPT_MODEL,
+      visibleArea: { columns: 19, rows: 11 },
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map(({ path }) => path.join('.'))).toContain('visibleArea');
+  });
+
+  it('REQ-BT-13 web code keeps no battle area table of its own', () => {
+    expect(offenders(WEB, /\bBATTLE_AREAS\b|columns:\s*13,\s*rows:\s*11/, [])).toEqual([]);
+  });
+});
+
+describe('REQ-BT-14 the push weight of a token is content data', () => {
+  const tree = (CONTENT as Record<string, { battle?: BattleCapabilities }>)[HEXOBJECT_KEYS.TREE];
+  afterEach(() => {
+    delete tree.battle;
+  });
+
+  function treeScene(force: number) {
+    const at = { columnIndex: 10, rowIndex: 8 };
+    const battle = battleWith([
+      hero(BATTLE_CENTRE, { force }),
+      skeleton('s1', { columnIndex: 6, rowIndex: 8 }),
+    ]);
+    battle.field.tokens.push({ id: 'tree-1', key: HEXOBJECT_KEYS.TREE, at });
+    return giveTurn(battle, ['hero', 's1']);
+  }
+
+  it('REQ-BT-14 battle rules hold no boulder weight and the rock weighs 2 in content', () => {
+    expect(Object.keys(BATTLE_RULES)).not.toContain('boulderWeight');
+    expect(pushWeightOf({ key: HEXOBJECT_KEYS.ROCK })).toBe(2);
+    expect(pushWeightOf({ key: HEXOBJECT_KEYS.STONE_WALL })).toBeNull();
+  });
+
+  it('REQ-BT-14 a token type pushes with the weight its content gives', () => {
+    expect(rejectionOf(heroDoes(treeScene(9), { kind: 'push', targetId: 'tree-1' }).events)).toBe(
+      'NOT_AN_ENEMY',
+    );
+    tree.battle = { pushable: { weight: 3 } };
+    expect(rejectionOf(heroDoes(treeScene(2), { kind: 'push', targetId: 'tree-1' }).events)).toBe(
+      'TOO_HEAVY',
+    );
+    const opened = heroDoes(treeScene(3), { kind: 'push', targetId: 'tree-1' }, 'hero', 1_000);
+    expect(opened.battle.task?.kind).toBe('push');
   });
 });

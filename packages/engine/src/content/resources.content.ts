@@ -50,7 +50,7 @@ export const RESOURCE_CONTENT = {
       },
     },
     yields: { stone: 10 },
-    battle: { pushable: true },
+    battle: { pushable: { weight: 2 } },
   },
 
   [HEXOBJECT_KEYS.MOUNTAIN]: {
