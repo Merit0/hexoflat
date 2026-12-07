@@ -11,7 +11,6 @@ import { LOCATION_KEYS } from '@hexoflat/engine/registry/location-key';
 import { cacheServerWorld, resetWorldSync } from '@/services/player/world-sync';
 import {
   fakeEnsureWorld,
-  fakeHeroId,
   fakeRelocate,
   fakeStoreWorld,
   resetFakePlayerServer,
@@ -59,7 +58,7 @@ export function seedFakeSession(
 
 export function holdServedWorld(served: ServerWorld): void {
   fakeStoreWorld(served);
-  const engagement = clientEngagement(served, fakeHeroId());
+  const engagement = clientEngagement(served);
   cacheServerWorld(served.locationKey, JSON.stringify({ ...serializeWorld(served), engagement }));
 }
 

@@ -40,6 +40,7 @@ import { heldLocationKey } from '@/services/world/presence-location';
 
 import { useBattleStore } from '@/stores/battle-store';
 import { initialLocationKey, servedEngagement } from '@/stores/world-map-store-helpers';
+import { inventorySession } from '@/services/inventory/inventory-session';
 
 import {
   applyWorldResultAction,
@@ -233,7 +234,7 @@ export const useWorldMapStore = defineStore('world-map-store', {
         hero: useHeroStore(),
         restoreBattle: (engagement) =>
           useBattleStore().restore(
-            servedEngagement(engagement, this.map as HexMapModel | null),
+            servedEngagement(engagement, this.map as HexMapModel | null, inventorySession.heroId),
             takeServerBattleView(),
           ),
       });

@@ -184,19 +184,19 @@ function boardView(input: BattleViewInput): BattleBoardView | null {
   const controlled = controlledHero(view, input.localHeroIds);
   const overlay = battleOverlayModel({
     projection: view,
-    zones: view ? null : deploy.zones,
+    zones: view ? null : (deploy.zones ?? null),
     mode: controlled ? overlayMode(input) : null,
     results: defendResults(input.lastHeroEvents),
     revealed: input.revealedShields ?? [],
     selectedId: targetIdOf(input),
     animating: input.animating,
   });
-  const creatures = (view?.creatures ?? deploy.setup.creatures) as BattleCreature[];
+  const creatures = (view?.creatures ?? deploy.setup?.creatures ?? []) as BattleCreature[];
   return {
     scene: {
       biome: deploy.biome,
-      board: view?.board ?? deploy.setup.board,
-      boulders: view?.boulders ?? deploy.setup.boulders ?? [],
+      board: view?.board ?? deploy.setup?.board ?? {},
+      boulders: view?.boulders ?? deploy.setup?.boulders ?? [],
       creatures,
       activeId: view && view.phase !== 'ended' ? view.activeId : null,
       collect: view?.collect ?? null,
@@ -230,7 +230,7 @@ function boardView(input: BattleViewInput): BattleBoardView | null {
 
 function deployView(input: BattleViewInput): BattleDeployView | null {
   const deploy = input.deploy;
-  if (!deploy || input.projection) return null;
+  if (!deploy?.setup || input.projection) return null;
   const enemies = (deploy.setup.creatures as BattleCreature[])
     .filter((c) => c.side === 'enemies')
     .map((c) => creatureRow(c, input, new Set(), null));

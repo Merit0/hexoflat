@@ -12,7 +12,7 @@ import { HexObjectFactory } from '../factory/hex-object-factory';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import type { ISerializedHexTile } from '../map/models/hex-map-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { engagedSquads, listedEngagedSquads, placedSquads } from '../squads/squad-state';
+import { engagedSquads, placedSquads } from '../squads/squad-state';
 import { coordinateKey } from '../utils/hex-utils';
 import { createDelveWorld } from './delve-world';
 import { deserializeWorld, serializeWorld, type ServerWorld } from './server-world';
@@ -81,12 +81,6 @@ function asLegacySave(world: ServerWorld): unknown {
   if (engagement) {
     engagement.squadId = old.get(engagement.squadId)!;
     engagement.squadIds = engagement.squadIds?.map((id) => old.get(id)!);
-    for (const squad of engagement.squads ?? []) {
-      const object = squad.hexobject as THexobject;
-      object.id = old.get(object.id)!;
-      if ('creature' in object && object.creature.guards)
-        object.creature.guards = old.get(object.creature.guards)!;
-    }
   }
   return saved;
 }
@@ -100,10 +94,6 @@ function engageGuards(world: ServerWorld): void {
     heroAt: { ...world.heroCoordinates! },
     heroIds: [HERO],
     startItems: {},
-    squads: guards.map(({ tile, squad }) => ({
-      coordinates: { ...tile.coordinates },
-      hexobject: structuredClone(squad),
-    })),
   };
 }
 
@@ -157,7 +147,6 @@ describe('REQ-GEN-ID-04: an old open delve save reads with every id rewritten', 
     const restored = deserializeWorld(JSON.parse(text), 0);
     expect(serializeWorld(restored)).toEqual(serializeWorld(world));
     expect(engagedSquads(restored.map, restored.engagement!)).not.toBeNull();
-    expect(listedEngagedSquads(restored.engagement!)).not.toBeNull();
     expect(restored.map.mintTokenId()).toBe(`${world.mapId}:t1`);
   });
 

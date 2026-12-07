@@ -9,12 +9,13 @@ import {
   installQuestEntrances,
   parseQuestRunDoc,
   battleWorld,
+  serverBattleView,
   catalogueBoardSource,
   openBoard,
   presenceOn,
   isWorldCommandType,
   projectDiffsForClient,
-  projectEngagementForViewer,
+  projectEngagementForClient,
   projectedBoardOf,
   projectWorldForClient,
   requestEffortStep,
@@ -61,7 +62,6 @@ import {
   type LocationKey,
   type SurfaceLocationKey,
 } from '@hexoflat/engine/registry/location-key';
-import { projectBattleForViewer } from '@hexoflat/engine/battle/projection';
 import { BATTLE_RULES, type BattleRules } from '@hexoflat/engine/battle/battle-content';
 import { applyBattleFixture, battleFixtureSchema } from '@hexoflat/engine/battle/battle-fixtures';
 import {
@@ -299,8 +299,8 @@ const NO_FINDERS: WorldFinders = {
   },
 };
 
-function clientWorld(world: ServerWorld, heroId: string) {
-  return projectWorldForClient(serializeWorld(world), boardView(), heroId);
+function clientWorld(world: ServerWorld) {
+  return projectWorldForClient(serializeWorld(world), boardView());
 }
 
 @Injectable()
@@ -573,8 +573,8 @@ export class WorldService {
         touched: [departed, ...touched]
           .filter((other) => !removed.includes(other.mapId))
           .filter((other) => other.locationKey !== destination.locationKey)
-          .map((other) => ({ locationKey: other.locationKey, world: clientWorld(other, heroId) })),
-        travel: { locationKey: destination.locationKey, world: clientWorld(destination, heroId) },
+          .map((other) => ({ locationKey: other.locationKey, world: clientWorld(other) })),
+        travel: { locationKey: destination.locationKey, world: clientWorld(destination) },
         aggregates: { inventory: projectAggregate(inventory), ...travelAggregates },
       };
     }
@@ -669,9 +669,9 @@ export class WorldService {
       effects: outcome.effects,
       touched: (outcome.touched ?? []).map((other) => ({
         locationKey: other.locationKey,
-        world: clientWorld(other, heroId),
+        world: clientWorld(other),
       })),
-      engagement: projectEngagementForViewer(outcome.world, heroId),
+      engagement: projectEngagementForClient(outcome.world.engagement),
       hero: {
         locationKey: outcome.world.locationKey,
         mapId: outcome.world.mapId,
@@ -770,16 +770,16 @@ export class WorldService {
         effects: [],
         steps: fought.steps,
         serverNowMs: fought.serverNowMs,
-        engagement: projectEngagementForViewer(fought.world, heroId),
+        engagement: projectEngagementForClient(fought.world.engagement),
         touched: touched.map((other) => ({
           locationKey: other.locationKey,
-          world: clientWorld(other, heroId),
+          world: clientWorld(other),
         })),
         ...(respawn
           ? {
               travel: {
                 locationKey: respawn.destination.locationKey,
-                world: clientWorld(respawn.destination, heroId),
+                world: clientWorld(respawn.destination),
               },
             }
           : {}),
@@ -806,14 +806,14 @@ export class WorldService {
       const input = { expeditionId, heroId, index, progress, now: Date.now() };
       if (!isSurfaceLocation(locationKey)) {
         const level = await heldLevel(tx, input);
-        return level ? clientWorld(level, heroId) : null;
+        return level ? clientWorld(level) : null;
       }
       const known = index.surface[locationKey];
       const world = await surfaceWorld(tx, input, locationKey);
       const changed = installQuestEntrances(world, progress);
       if (changed || world.mapId !== known) await saveWorld(tx, expeditionId, world);
       if (world.mapId !== known) await writeWorldIndex(tx, expeditionId, index);
-      return clientWorld(world, heroId);
+      return clientWorld(world);
     });
   }
 
@@ -916,8 +916,8 @@ export class WorldService {
         }
       }
       return {
-        ...clientWorld(world, heroId),
-        battleView: world.battle ? projectBattleForViewer(world.battle, 'heroes') : null,
+        ...clientWorld(world),
+        battleView: serverBattleView(world),
         serverNowMs: now,
       };
     });
@@ -941,7 +941,7 @@ export class WorldService {
       world.battle.turnClockMs = now;
       await saveWorld(tx, expeditionId, world);
       return {
-        battleView: projectBattleForViewer(world.battle, 'heroes'),
+        battleView: serverBattleView(world),
         serverNowMs: now,
         taskCorrectOption: world.battle.task?.options.indexOf(world.battle.task.answer) ?? null,
       };

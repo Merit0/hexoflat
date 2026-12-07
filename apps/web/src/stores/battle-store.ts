@@ -11,14 +11,19 @@ import type { BattleReply, BattleRequest } from '@/services/battle/battle-reply'
 import { inCollect } from '@/composables/battle-collect';
 
 export interface BattleDeploy {
-  setup: BattleLayoutInput;
-  zones: DeploymentZones;
+  setup?: BattleLayoutInput;
+  zones?: DeploymentZones;
   biome: BattlefieldBiome;
   place: string;
   approach: string;
   ambush: boolean;
   names: Record<string, string>;
 }
+
+export type BattleLayoutDeploy = BattleDeploy & {
+  setup: BattleLayoutInput;
+  zones: DeploymentZones;
+};
 
 export type BattleBatchSource = 'hero' | 'enemy';
 
@@ -192,8 +197,14 @@ export function createBattleStore(id: string) {
       turnStartWill.value = resumed?.turnWill ?? 0;
     }
 
+    function furnish(next: BattleDeploy, heroes: string[]) {
+      deploy.value = next;
+      localHeroIds.value = [...heroes];
+    }
+
     async function start(): Promise<boolean> {
-      if (!deploy.value || projection.value || waiting.value) return false;
+      if (!deploy.value && !engagement.value) return false;
+      if (projection.value || waiting.value) return false;
       const live = session.capture();
       const reply = await run({ kind: 'start' });
       if (reply.ok) return true;
@@ -314,6 +325,7 @@ export function createBattleStore(id: string) {
       inBattle,
       needsEnemyTurn,
       prepare,
+      furnish,
       start,
       act,
       actAll,

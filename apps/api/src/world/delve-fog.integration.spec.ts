@@ -44,7 +44,7 @@ type ClientTile = {
 };
 type ClientWorld = {
   map: { tiles: ClientTile[] };
-  engagement: { squadIds?: string[]; squads?: { coordinates: Hex; hexobject: { id: string } }[] };
+  engagement: { squadIds?: string[] };
 };
 
 const same = (a: Hex, b: Hex) => coordinateKey(a) === coordinateKey(b);
@@ -259,7 +259,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
   it('REQ-GEN-FOG-06 the entry puzzle board shows the player the same hexes and objects as before G2', async () => {
     const player = await heroInDelve();
     const raw = serializeWorld(await heldWorld(player));
-    const before = projectWorldForClient(raw, 'DEV_WHOLE_BOARD', player.heroId).map
+    const before = projectWorldForClient(raw, 'DEV_WHOLE_BOARD').map
       .tiles as unknown as ClientTile[];
     const client = await snapshotOf(player);
     expect(raw.map.tiles.some((tile) => tile.secretPathNumber)).toBe(true);
@@ -319,7 +319,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
 
     const raw = serializeWorld(await heldWorld(player));
     expect(raw.map.tiles.every((tile) => tile.isRevealed)).toBe(true);
-    expect(entered.map).toEqual(projectWorldForClient(raw, 'DEV_WHOLE_BOARD', player.heroId).map);
+    expect(entered.map).toEqual(projectWorldForClient(raw, 'DEV_WHOLE_BOARD').map);
     expect(entered.map.tiles.filter((tile) => tile.hexobject)).toHaveLength(
       raw.map.tiles.filter((tile) => tile.hexobject).length,
     );
@@ -361,11 +361,11 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
 
       const raw = serializeWorld(await heldWorld(player));
       expect(raw.locationKey).toBe(locationKey);
-      expect(client.map).toEqual(projectWorldForClient(raw, 'PLAYER', heroId).map);
+      expect(client.map).toEqual(projectWorldForClient(raw, 'PLAYER').map);
     },
   );
 
-  it('REQ-GEN-FOG-11 a guard two hexes away under fog joins the chest battle; only the battle hero gets it, and its cell stays fogged', async () => {
+  it('REQ-GEN-FOG-11 REQ-BT-04 a guard two hexes away under fog joins the chest battle; the client gets no squad data and its cell stays fogged', async () => {
     const player = await heroInDelve();
     const held = await heldWorld(player);
     const { near: chestAt, tile: guardTile } = hiddenNear(held, 1, 2);
@@ -389,25 +389,22 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     expect(opened.events.map(({ type }) => type)).toContain('BATTLE_REQUESTED');
     const engagement = opened.engagement as ClientWorld['engagement'];
     expect(engagement.squadIds).toEqual([guardId]);
-    expect(
-      engagement.squads?.map(({ coordinates, hexobject }) => ({ coordinates, id: hexobject.id })),
-    ).toEqual([{ coordinates: guardTile.coordinates, id: guardId }]);
+    expect(engagement).not.toHaveProperty('squads');
     expect(
       opened.tileDiffs.every(({ tile }) => (tile as ClientTile).hexobject?.id !== guardId),
     ).toBe(true);
 
     const reloaded = await snapshotOf(player);
-    expect(reloaded.engagement.squads).toEqual(engagement.squads);
+    expect(reloaded.engagement).toEqual(engagement);
     expect(cellOf(reloaded, guardTile.coordinates)).toMatchObject({
       isRevealed: false,
       hexobject: null,
     });
 
     const fighting = await heldWorld(player);
-    const outsider = projectWorldForClient(serializeWorld(fighting), 'PLAYER', randomUUID());
-    expect(outsider.engagement).not.toHaveProperty('squads');
-    expect(cellOf(outsider as unknown as ClientWorld, guardTile.coordinates).hexobject).toBeNull();
-    expect(JSON.stringify(outsider.map)).not.toContain(guardId);
+    const client = projectWorldForClient(serializeWorld(fighting), 'PLAYER');
+    expect(cellOf(client as unknown as ClientWorld, guardTile.coordinates).hexobject).toBeNull();
+    expect(JSON.stringify(client.map)).not.toContain(guardId);
 
     expect((await send(player, 'WORLD_BATTLE', { kind: 'start' })).result).toBe('applied');
     expect((await heldWorld(player)).battle).not.toBeNull();

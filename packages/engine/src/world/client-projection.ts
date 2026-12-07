@@ -1,6 +1,6 @@
 import { boardKeepsFog, type FogBoard } from './board-fog';
 import { TransitionOverridesSchema } from '../content/transition-contract';
-import { squadIdsOf, type BattleSquad, type Engagement } from '../squads/engagement';
+import type { Engagement } from '../squads/engagement';
 import { sha256Hex } from '../utils/hash/sha256';
 import type { SerializedWorld } from './server-world';
 import type { TileDiff } from './tile-diff';
@@ -101,40 +101,17 @@ export function projectTileForClient<T extends object>(tile: T, board: Projected
   return copy;
 }
 
-interface EngagedWorld {
-  engagement: Engagement | null;
-  map: { tiles: readonly object[] };
-}
-
-function battleSquadOf(tile: object): BattleSquad {
-  const placed = tile as { coordinates: BattleSquad['coordinates']; hexobject: object };
-  const plain = {
-    coordinates: { ...placed.coordinates },
-    hexobject: JSON.parse(JSON.stringify(placed.hexobject)) as object,
+export function projectEngagementForClient(engagement: Engagement | null): Engagement | null {
+  if (!engagement) return null;
+  const { squadId, squadIds, ambush, heroAt, heroIds, startItems } = engagement;
+  return {
+    squadId,
+    ...(squadIds ? { squadIds: [...squadIds] } : {}),
+    ambush,
+    heroAt: { ...heroAt },
+    heroIds: [...heroIds],
+    startItems: structuredClone(startItems),
   };
-  const { hexobject } = projectTileForClient(plain, 'UNFOGGED');
-  return { coordinates: plain.coordinates, hexobject };
-}
-
-export function projectEngagementForViewer(
-  world: EngagedWorld,
-  viewerHeroId: string | null,
-): Engagement | null {
-  if (!world.engagement) return null;
-  const engagement = { ...world.engagement };
-  delete engagement.squads;
-  if (!viewerHeroId || !engagement.heroIds.includes(viewerHeroId)) return engagement;
-  const byId = new Map(
-    world.map.tiles.flatMap((tile) => {
-      const id = squadOf(tile) ? (tile as { hexobject: { id?: unknown } }).hexobject.id : null;
-      return typeof id === 'string' ? [[id, tile] as const] : [];
-    }),
-  );
-  const squads = squadIdsOf(engagement).flatMap((id) => {
-    const tile = byId.get(id);
-    return tile ? [battleSquadOf(tile)] : [];
-  });
-  return { ...engagement, squads };
 }
 
 export function projectDiffsForClient(
@@ -188,15 +165,11 @@ function projectDescriptorForClient(descriptor: unknown): unknown {
   };
 }
 
-export function projectWorldForClient(
-  world: SerializedWorld,
-  view: BoardView,
-  viewerHeroId: string | null = null,
-): SerializedWorld {
+export function projectWorldForClient(world: SerializedWorld, view: BoardView): SerializedWorld {
   const board = projectedBoardOf(world, view);
   const projected = {
     ...world,
-    engagement: projectEngagementForViewer(world, viewerHeroId),
+    engagement: projectEngagementForClient(world.engagement),
     worldSeed: cosmeticSeedFor(world.worldSeed),
     descriptor: projectDescriptorForClient(world.descriptor),
     map: {

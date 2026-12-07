@@ -213,7 +213,7 @@ export function fakeEnsureWorld(locationKey: string) {
   const known = [...storedWorlds.values()].find((stored) => stored.locationKey === locationKey);
   const held = known ?? freshWorld(locationKey);
   storedWorlds.set(held.mapId, held);
-  return clientWorld(held, fakeHeroId());
+  return clientWorld(held);
 }
 
 function enterFake(envelope: PlayerEnvelope) {
@@ -335,12 +335,12 @@ function handleWorld(envelope: PlayerEnvelope) {
     ...base,
     touched: (outcome.touched ?? []).map((other) => ({
       locationKey: other.locationKey,
-      world: clientWorld(other, fakeHeroId()),
+      world: clientWorld(other),
     })),
     events: outcome.events,
     tileDiffs: clientDiffs(outcome.world, outcome.tileDiffs),
     effects: outcome.effects,
-    engagement: clientEngagement(outcome.world, fakeHeroId()),
+    engagement: clientEngagement(outcome.world),
     result: 'applied' as const,
     hero: null,
     aggregates: snapshot().aggregates,
@@ -401,9 +401,9 @@ function travelFake(
       .filter((other) => !removed.includes(other.mapId))
       .map((other) => ({
         locationKey: other.locationKey,
-        world: clientWorld(other, fakeHeroId()),
+        world: clientWorld(other),
       })),
-    travel: { locationKey: destination.locationKey, world: clientWorld(destination, fakeHeroId()) },
+    travel: { locationKey: destination.locationKey, world: clientWorld(destination) },
     aggregates: snapshot().aggregates,
   };
 }
@@ -441,13 +441,13 @@ function battleFake(
     nextWorld = destination;
     travel = {
       locationKey: destination.locationKey,
-      world: clientWorld(destination, fakeHeroId()),
+      world: clientWorld(destination),
     };
     touched = [departed, ...respawn.touched]
       .filter((other) => !removed.includes(other.mapId))
       .map((other) => ({
         locationKey: other.locationKey,
-        world: clientWorld(other, fakeHeroId()),
+        world: clientWorld(other),
       }));
   } else {
     storedWorlds.set(outcome.world.mapId, outcome.world);
@@ -464,7 +464,7 @@ function battleFake(
     tileDiffs: clientDiffs(outcome.world, outcome.tileDiffs),
     steps: outcome.steps,
     serverNowMs: outcome.serverNowMs,
-    engagement: clientEngagement(outcome.world, fakeHeroId()),
+    engagement: clientEngagement(outcome.world),
     ...(outcome.rejected ? { code: outcome.rejected } : {}),
     ...(travel ? { travel, touched } : {}),
     result: 'applied' as const,

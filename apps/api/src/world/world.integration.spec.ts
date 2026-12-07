@@ -985,6 +985,55 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(JSON.stringify(snap)).not.toContain(held.battle!.seed);
   });
 
+  it('REQ-BT-03 battle start and a reload mid-battle serve the same placement the server stored', async () => {
+    const { userId, heroId, start, expeditionId, mapId } = await openBattle();
+    const started = start.steps![0].battle!;
+    const held = await storedWorld(expeditionId, mapId);
+    expect(started.placement).toEqual(held.battle!.placement);
+    expect(started.placement).toMatchObject({ biome: 'crypt', ambush: false });
+    const placed = ({ id, pos }: { id: string; pos: { q: number; r: number } }) => ({ id, pos });
+    expect(started.creatures.map(placed)).toEqual(held.battle!.creatures.map(placed));
+    if (started.activeId === heroId) {
+      const turned = await send(userId, heroId, 'WORLD_BATTLE', {
+        kind: 'hero',
+        action: { kind: 'end-turn' },
+      });
+      expect(turned.result).toBe('applied');
+      expect(turned.steps!.every(({ battle }) => battle?.placement)).toBe(true);
+    }
+    const snap = (await world.snapshot(userId, heroId)) as {
+      battleView: { placement?: unknown; round: number; turnIndex: number };
+    };
+    expect(snap.battleView.placement).toEqual(started.placement);
+    const again = (await world.snapshot(userId, heroId)) as typeof snap;
+    expect(again.battleView.placement).toEqual(started.placement);
+  });
+
+  it('REQ-BT-04 the battle replies and the reload send no squad data beyond the battle view', async () => {
+    const { userId, heroId, attack, start } = await openBattle();
+    const allowlisted = ['ambush', 'heroAt', 'heroIds', 'squadId', 'squadIds', 'startItems'];
+    const snap = (await world.snapshot(userId, heroId)) as {
+      engagement: object;
+      battleView: { placement: object };
+    };
+    for (const engagement of [attack.engagement, start.engagement, snap.engagement]) {
+      expect(Object.keys(engagement as object).sort()).toEqual(allowlisted);
+    }
+    expect(Object.keys(start.steps![0].battle!.placement!).sort()).toEqual([
+      'ambush',
+      'biome',
+      'direction',
+    ]);
+    expect(Object.keys(snap.battleView.placement).sort()).toEqual(['ambush', 'biome', 'direction']);
+    const battleParts = [attack.engagement, start.engagement, start.steps, snap.engagement, snap];
+    for (const part of battleParts.map((value) => JSON.stringify(value))) {
+      expect(part).not.toContain('"squads"');
+    }
+    for (const part of [start.steps, snap.battleView].map((value) => JSON.stringify(value))) {
+      for (const key of ['"members"', '"creature"', '"seed"']) expect(part).not.toContain(key);
+    }
+  });
+
   it('answers a repeated command from the journal and refuses a hero action in an enemy turn', async () => {
     const { userId, heroId } = await openBattle();
     let view = ((await world.snapshot(userId, heroId)) as { battleView: { activeId: string } })

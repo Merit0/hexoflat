@@ -22,14 +22,6 @@ function fromLegacyEngagement(raw: unknown): unknown {
   return { ...rest, squadId, squadIds: [squadId] };
 }
 
-const battleSquadSchema = z
-  .object({
-    coordinates: coordinatesSchema,
-    hexobject: z.custom<object>((value) => typeof value === 'object' && value !== null),
-  })
-  .strict();
-export type BattleSquad = z.infer<typeof battleSquadSchema>;
-
 export const engagementSchema = z.preprocess(
   fromLegacyEngagement,
   z
@@ -40,7 +32,6 @@ export const engagementSchema = z.preprocess(
       heroAt: coordinatesSchema,
       heroIds: z.array(z.string().min(1)).min(1),
       startItems: z.record(z.string(), z.array(z.string())).default({}),
-      squads: z.array(battleSquadSchema).optional(),
     })
     .refine(
       ({ squadId, squadIds }) =>

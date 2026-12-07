@@ -245,11 +245,9 @@ describe('REQ-TR-02 a new board in another dimension is reachable with data only
 
   it('REQ-TR-05 the projection sends the client no transition target', async () => {
     const { api, camp } = await campBesideFixtureGate();
-    const projected = JSON.stringify(
-      api.projectWorldForClient(api.serializeWorld(camp), 'PLAYER', HERO),
-    );
+    const projected = JSON.stringify(api.projectWorldForClient(api.serializeWorld(camp), 'PLAYER'));
     const unfogged = JSON.stringify(
-      api.projectWorldForClient(api.serializeWorld(camp), 'DEV_WHOLE_BOARD', HERO),
+      api.projectWorldForClient(api.serializeWorld(camp), 'DEV_WHOLE_BOARD'),
     );
     for (const json of [projected, unfogged]) {
       expect(json).not.toContain('transition');

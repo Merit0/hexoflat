@@ -50,7 +50,7 @@ export function useBattleView() {
 
   function creatureOf(id: string): BattleCreature | null {
     const fromBattle = store.projection ? creatureById(store.projection, id) : null;
-    const fromDeploy = (store.deploy?.setup.creatures as BattleCreature[] | undefined)?.find(
+    const fromDeploy = (store.deploy?.setup?.creatures as BattleCreature[] | undefined)?.find(
       (c) => c.id === id,
     );
     return fromBattle ?? fromDeploy ?? null;

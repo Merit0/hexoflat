@@ -5,6 +5,7 @@ import { refineTokenEntry } from '../tokens/token-entry';
 import { itemTokenSchema } from '../tokens/token-schema';
 import { dropContextSchema } from '../tokens/drop-context';
 import { basisPointsSchema, mapTierSchema } from '../tokens/token-keys';
+import { battlefieldBiomeSchema } from './battlefield';
 
 export const axialSchema = z.object({ q: z.number().int(), r: z.number().int() });
 export type BattleHex = z.infer<typeof axialSchema>;
@@ -154,6 +155,13 @@ export const battleTokenSecretSchema = z.strictObject({
 });
 export type BattleTokenSecret = z.infer<typeof battleTokenSecretSchema>;
 
+export const battlePlacementSchema = z.strictObject({
+  biome: battlefieldBiomeSchema,
+  direction: z.strictObject({ x: z.number(), y: z.number() }),
+  ambush: z.boolean(),
+});
+export type BattlePlacement = z.infer<typeof battlePlacementSchema>;
+
 export const battleStateSchema = z.object({
   id: z.string().min(1),
   seed: z.string().min(1),
@@ -189,6 +197,7 @@ export const battleStateSchema = z.object({
   tokenSecret: battleTokenSecretSchema,
   critOverride: z.strictObject({ heroBaseCrit: z.number().int().min(0).max(100) }).optional(),
   uniqueDropOverride: z.strictObject({ chanceBp: basisPointsSchema }).optional(),
+  placement: battlePlacementSchema.optional(),
 });
 export type BattleState = z.infer<typeof battleStateSchema>;
 

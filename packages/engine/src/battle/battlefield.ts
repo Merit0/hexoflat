@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { battlefieldCenter } from '../boards/pipeline/pieces/battlefield';
 import { runBoardPipeline, type PipelineBoard } from '../boards/pipeline/run-board-pipeline';
 import { BATTLEFIELD_CRYPT_MODEL } from '../content/boards/models/battlefield-crypt';
@@ -9,6 +10,9 @@ import { hexKey } from './hex-battle-geom';
 
 export const BATTLEFIELD_BIOMES = { crypt: BATTLEFIELD_CRYPT_MODEL } as const;
 export type BattlefieldBiome = keyof typeof BATTLEFIELD_BIOMES;
+export const battlefieldBiomeSchema = z.enum(
+  Object.keys(BATTLEFIELD_BIOMES) as [BattlefieldBiome, ...BattlefieldBiome[]],
+);
 
 export interface Battlefield {
   seed: string;

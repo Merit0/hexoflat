@@ -17,7 +17,13 @@ import {
 } from '../battle/projection';
 import type { SquadWorld } from '../squads/squad-actions';
 import { tierOfSquad } from '../registry/location-drop-context';
-import { beginBattle, closeBattle, heroBattleCreature } from '../squads/squad-battle';
+import {
+  battlePlacementOf,
+  beginBattle,
+  closeBattle,
+  heroBattleCreature,
+} from '../squads/squad-battle';
+import { engagedSquads } from '../squads/squad-state';
 import { heroModelOf, heroOf } from './world-commands';
 import { respawnWorld } from './respawn-world';
 import type { TravelArrival, TravelRun } from './travel-types';
@@ -59,6 +65,18 @@ interface Session {
   rules: BattleRules;
   steps: BattleStep[];
   events: DomainEvent[];
+}
+
+type BattleHolder = Pick<ServerWorld, 'battle' | 'engagement' | 'map'>;
+
+function withPlacement(world: BattleHolder, battle: BattleState): BattleState {
+  if (battle.placement || !world.engagement) return battle;
+  const groups = engagedSquads(world.map, world.engagement);
+  return groups ? { ...battle, placement: battlePlacementOf(groups, world.engagement) } : battle;
+}
+
+export function serverBattleView(world: BattleHolder): BattleProjection | null {
+  return world.battle ? projectBattleForViewer(withPlacement(world, world.battle), 'heroes') : null;
 }
 
 function turnKey(battle: BattleState): string {
@@ -294,6 +312,7 @@ export function battleWorld(
     engagement: run.world.engagement ? structuredClone(run.world.engagement) : null,
   };
   if (world.battle && !world.battle.dropContext) world.battle.dropContext = worldDropContext(world);
+  if (world.battle) world.battle = withPlacement(world, world.battle);
   const session: Session = {
     run,
     world,

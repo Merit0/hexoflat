@@ -11,17 +11,10 @@ function renameGuards(object: THexobject | null, rename: Rename): void {
 }
 
 function renamedEngagement(engagement: Engagement, rename: Rename): Engagement {
-  const squads = engagement.squads?.map(({ coordinates, hexobject }) => {
-    const copy = structuredClone(hexobject) as THexobject;
-    copy.id = rename(copy.id);
-    renameGuards(copy, rename);
-    return { coordinates, hexobject: copy };
-  });
   return {
     ...engagement,
     squadId: rename(engagement.squadId),
     ...(engagement.squadIds ? { squadIds: engagement.squadIds.map(rename) } : {}),
-    ...(squads ? { squads } : {}),
   };
 }
 

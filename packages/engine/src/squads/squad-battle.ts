@@ -7,7 +7,12 @@ import {
   battleItemOfHexobject,
   hexobjectOfBattleItem,
 } from '../battle/battle-catalogue';
-import type { BattleCreature, BattleEquipment, BattleState } from '../battle/battle-state';
+import type {
+  BattleCreature,
+  BattleEquipment,
+  BattlePlacement,
+  BattleState,
+} from '../battle/battle-state';
 import { battlefieldSeed, generateBattlefield, type Battlefield } from '../battle/battlefield';
 import {
   approachDirection,
@@ -18,12 +23,7 @@ import {
 import { BATTLE_RULES, type BattleRules } from '../battle/battle-content';
 import { startBattle } from '../battle/start-battle';
 import type { Engagement } from './engagement';
-import {
-  engagedSquads,
-  listedEngagedSquads,
-  type ListedSquad,
-  type PlacedSquad,
-} from './squad-state';
+import { engagedSquads, type PlacedSquad } from './squad-state';
 import { loadoutFromInventory } from './inventory-loadout';
 import type { InventoryState } from '../inventory/inventory-state';
 import type { ChestLootContext } from '../chests/plan-chest-loot';
@@ -82,6 +82,7 @@ export interface SquadBattlePlan {
   battleId: string;
   field: Battlefield;
   direction: Vector;
+  placement: BattlePlacement;
   deployment: Deployment;
 }
 
@@ -95,37 +96,42 @@ export function planSquadBattle(
   return deploySquads(groups, engagement, heroes);
 }
 
-export function planListedSquadBattle(
-  engagement: Pick<Engagement, 'squadId' | 'squadIds' | 'ambush' | 'heroAt' | 'squads'>,
-  heroes: BattleCreature[],
-): SquadBattlePlan | null {
-  const groups = listedEngagedSquads(engagement);
-  return groups ? deploySquads(groups, engagement, heroes) : null;
+export function battlePlacementOf(
+  groups: readonly PlacedSquad[],
+  engagement: Pick<Engagement, 'ambush' | 'heroAt'>,
+): BattlePlacement {
+  const { squad, tile } = groups[0];
+  return {
+    biome: squad.creature.squad.battlefieldBiome,
+    direction: approachDirection(tile.coordinates, engagement.heroAt),
+    ambush: engagement.ambush,
+  };
 }
 
 function deploySquads(
-  groups: readonly ListedSquad[],
+  groups: readonly PlacedSquad[],
   engagement: Pick<Engagement, 'ambush' | 'heroAt'>,
   heroes: BattleCreature[],
 ): SquadBattlePlan {
-  const { squad, tile } = groups[0];
+  const { squad } = groups[0];
   const attempt = squad.creature.attempts ?? 0;
   const battleId = groups
     .map(({ squad }) => `${squad.id}#${squad.creature.attempts ?? 0}`)
     .join('+');
   const seed =
     groups.length === 1 ? battlefieldSeed(squad.id, attempt) : battlefieldSeed(battleId, 0);
-  const field = generateBattlefield(squad.creature.squad.battlefieldBiome, seed);
-  const direction = approachDirection(tile.coordinates, engagement.heroAt);
+  const placement = battlePlacementOf(groups, engagement);
+  const field = generateBattlefield(placement.biome, seed);
+  const { direction, ambush } = placement;
   const deployment = deployBattle({
     battleId,
     field,
     heroes,
     members: groups.flatMap(({ squad }) => squad.creature.squad.members),
     direction,
-    ambush: engagement.ambush,
+    ambush,
   });
-  return { battleId, field, direction, deployment };
+  return { battleId, field, direction, placement, deployment };
 }
 
 type SquadLootTier = (key: THexobjectKey) => TMapTier | null;
@@ -220,6 +226,7 @@ export function beginBattle(
     tokenSecret: { seed: world.loot.seed, mapId: world.loot.sourceId },
   };
   const result = startBattle(setup, rules);
+  result.battle.placement = plan.placement;
   applyBattleLoot(result.battle, groups, world.loot.dropContext, tierOf);
   world.battle = result.battle;
   engagement.startItems = startItemsOf(fighters);

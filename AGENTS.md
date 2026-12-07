@@ -111,7 +111,7 @@ Roadmap
 - G3b (GG13): legacy boss-level migration removed (0 saved boss levels below version 3)
 - G3 (GG4, GG2): delve token ids `mapId:col:row` / `mapId:tN` (serial in `nextTokenSerial`, old saves upcast at load); a foreign-dimension placement rejects the attempt (`FOREIGN_DIMENSION`)
 - G2b (Part C): content `fog: 'SIGHT' | 'NONE'` on recipe and drawing (progress upcaster 15 → 16); an old delve world without descriptor is fogged
-- G2 (GG3): delve boards fogged like static boards; a battle squad under fog reaches only the battle hero in `engagement.squads`
+- G2 (GG3): delve boards fogged like static boards; battle squads under fog never reach the client (T4a)
 - Board seams: touching boards share one edge line, crossing keeps the hex (REQ-BOARD-013)
 - Redrawn static boards: a stored map with an old `drawingHash` is rebuilt on load (REQ-BOARD-012)
 - Five Silesia boards: west, east, south added; south cave on its own board, retreat budget crosses one board
@@ -147,6 +147,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T4a (GG11): the server stores the battle placement (`BattleState.placement`: biome, direction, ambush) at start and sends it in the battle view; the web computes no placement and the engagement carries no squads (REQ-BT-01..04)
 - T3d (T3 done): `journeyOf` top always equals presence (board, mapId, cell; camp too); REQ-JR-02/03 on Postgres in `journey.integration.spec.ts`; flee e2e REQ-JR-11 `slow/board/delve-flee.spec.ts`, its seed `delve-guarded-key-8` guarded in `delve-seed-fixture.test.ts`
 - T3c: return targets from `journeyOf(progress)` (home → entrance → levels → current board; derived, not stored); visit boards deleted only by `closedVisitBoards` (owner VISIT)
 - T3b: every world board through `openBoard(source, ctx)` (STATIC / RECIPE / STORED), `owner` WORLD | VISIT saved with the document; no (0,0) fallback (`NoArrivalError`, `NO_ARRIVAL`)

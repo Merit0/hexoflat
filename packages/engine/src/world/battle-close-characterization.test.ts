@@ -219,6 +219,7 @@ describe('REQ-LOOT-075 characterization: restoring a battle session', () => {
       'pending',
       'phase',
       'placedShields',
+      'placement',
       'reaction',
       'round',
       'shieldsRaised',
