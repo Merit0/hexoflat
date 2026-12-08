@@ -1,6 +1,7 @@
 import { battleItem } from '@hexoflat/engine/battle/battle-catalogue';
 import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import { BATTLE_CENTRE } from '@hexoflat/engine/battle/hex-battle-geom';
+import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
 import { battlefieldSeed, generateBattlefield } from '@hexoflat/engine/battle/battlefield';
 import { deployBattle, type Vector } from '@hexoflat/engine/battle/battlefield-setup';
 import { CAVE_MODEL } from '@hexoflat/engine/content/boards/models/cave';
@@ -72,7 +73,11 @@ export interface DevBattle {
 }
 
 export function buildDevBattle(options: DevBattlefieldOptions): DevBattle {
-  const field = generateBattlefield('crypt', battlefieldSeed(options.seed, 0));
+  const field = generateBattlefield(
+    'crypt',
+    battlefieldSeed(options.seed, 0),
+    battleBoardMapId('dev'),
+  );
   const heroes = DEV_HEROES.slice(0, options.withFriend ? 2 : 1);
   const { setup, zones } = deployBattle({
     battleId: 'dev',

@@ -15,6 +15,7 @@ import {
   type Vector,
 } from './battlefield-setup';
 import { coordinateKey } from '../utils/hex-utils';
+import { battleBoardMapId } from './battle-field';
 
 const SQUAD = ['skeleton-king', 'skeleton-warrior', 'skeleton-warrior', 'skeleton-archer'];
 const FROM_WEST: Vector = { x: -1, y: 0 };
@@ -22,7 +23,11 @@ const FROM_WEST: Vector = { x: -1, y: 0 };
 function deploy(seed: string, ambush: boolean, direction = FROM_WEST) {
   return deployBattle({
     battleId: 'b',
-    field: generateBattlefield('crypt', battlefieldSeed(seed, 0)),
+    field: generateBattlefield(
+      'crypt',
+      battlefieldSeed(seed, 0),
+      battleBoardMapId(battlefieldSeed(seed, 0)),
+    ),
     heroes: [
       hero({ columnIndex: 9, rowIndex: 8 }, { id: 'h1' }),
       hero({ columnIndex: 9, rowIndex: 8 }, { id: 'h2' }),
@@ -50,7 +55,11 @@ describe('hero landing hex', () => {
     for (let n = 0; n < 300; n += 1) {
       for (const direction of DIRECTIONS) {
         for (const ambush of [false, true]) {
-          const field = generateBattlefield('crypt', battlefieldSeed(`landing-${n}`, 0));
+          const field = generateBattlefield(
+            'crypt',
+            battlefieldSeed(`landing-${n}`, 0),
+            battleBoardMapId(battlefieldSeed(`landing-${n}`, 0)),
+          );
           const { setup } = deployBattle({
             battleId: 'b',
             field,

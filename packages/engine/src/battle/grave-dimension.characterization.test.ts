@@ -129,6 +129,7 @@ describe('DA2 B3: the drop world of a grave', () => {
       const state = killed([EARTH_KIND], locationDropContext('cave'), id);
       const [grave] = state.collect!.graves;
       const old: Grave = {
+        id: grave.id,
         hex: grave.hex,
         tables: [...grave.tables, CAVE_CHEST_TABLE_ID],
         examined: false,

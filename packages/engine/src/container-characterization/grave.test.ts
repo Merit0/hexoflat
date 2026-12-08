@@ -93,6 +93,7 @@ describe('CH-P0 grave: price, hero move, room, bag', () => {
     expect(creatureById(looted.battle, 'hero')!.pos).toEqual(TARGET);
     expect(looted.battle.collect!.graves).toEqual([
       {
+        id: 'battle:b1:t1',
         hex: TARGET,
         tables: ['skeleton-warrior-loot'],
         dimensions: [EDimension.UNDERWORLD],

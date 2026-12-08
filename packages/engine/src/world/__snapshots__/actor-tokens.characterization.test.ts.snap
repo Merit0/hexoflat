@@ -266,9 +266,9 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
     ],
     "kills": 0,
     "outcome": "defeat",
-    "squadId": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b:t1",
+    "squadId": "<token#1>",
     "squadIds": [
-      "e5a674f9-0b4c-b6b2-b445-268f9439eb3b:t1",
+      "<token#1>",
     ],
   },
   "battleId": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b:t1#0",
@@ -287,13 +287,13 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
     },
     {
       "hp": 5,
-      "id": "skeleton-warrior-1",
+      "id": "<token#2>",
       "kind": "skeleton-warrior",
       "side": "enemies",
     },
     {
       "hp": 3,
-      "id": "skeleton-warrior-2",
+      "id": "<token#3>",
       "kind": "skeleton-warrior",
       "side": "enemies",
     },
@@ -324,14 +324,14 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
       "after": [
         {
           "attempts": 1,
-          "id": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b:t1",
+          "id": "<token#1>",
           "key": "skeleton-pack",
         },
       ],
       "before": [
         {
           "attempts": undefined,
-          "id": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b:t1",
+          "id": "<token#1>",
           "key": "skeleton-pack",
         },
       ],
@@ -339,7 +339,7 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
     },
   ],
   "squadAt": "2:4",
-  "squadIsToken": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b:t1",
+  "squadIsToken": "<token#1>",
   "tileDiffs": [
     "2:4",
   ],
@@ -374,9 +374,9 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
     ],
     "kills": 2,
     "outcome": "victory",
-    "squadId": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b:t1",
+    "squadId": "<token#1>",
     "squadIds": [
-      "e5a674f9-0b4c-b6b2-b445-268f9439eb3b:t1",
+      "<token#1>",
     ],
   },
   "battleId": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b:t1#0",
@@ -394,13 +394,13 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
     },
     {
       "hp": 0,
-      "id": "skeleton-warrior-1",
+      "id": "<token#2>",
       "kind": "skeleton-warrior",
       "side": "enemies",
     },
     {
       "hp": 0,
-      "id": "skeleton-warrior-2",
+      "id": "<token#3>",
       "kind": "skeleton-warrior",
       "side": "enemies",
     },
@@ -429,7 +429,7 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
       "before": [
         {
           "attempts": undefined,
-          "id": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b:t1",
+          "id": "<token#1>",
           "key": "skeleton-pack",
         },
       ],
@@ -437,7 +437,7 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
     },
   ],
   "squadAt": "2:4",
-  "squadIsToken": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b:t1",
+  "squadIsToken": "<token#1>",
   "tileDiffs": [
     "2:4",
   ],
@@ -472,9 +472,9 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
     ],
     "kills": 0,
     "outcome": "defeat",
-    "squadId": "silesia:t1",
+    "squadId": "<token#1>",
     "squadIds": [
-      "silesia:t1",
+      "<token#1>",
     ],
   },
   "battleId": "silesia:t1#0",
@@ -492,13 +492,13 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
     },
     {
       "hp": 1,
-      "id": "skeleton-warrior-1",
+      "id": "<token#2>",
       "kind": "skeleton-warrior",
       "side": "enemies",
     },
     {
       "hp": 1,
-      "id": "skeleton-warrior-2",
+      "id": "<token#3>",
       "kind": "skeleton-warrior",
       "side": "enemies",
     },
@@ -529,14 +529,14 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
       "after": [
         {
           "attempts": 1,
-          "id": "silesia:t1",
+          "id": "<token#1>",
           "key": "skeleton-pack",
         },
       ],
       "before": [
         {
           "attempts": undefined,
-          "id": "silesia:t1",
+          "id": "<token#1>",
           "key": "skeleton-pack",
         },
       ],
@@ -544,7 +544,7 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
     },
   ],
   "squadAt": "8:3",
-  "squadIsToken": "silesia:t1",
+  "squadIsToken": "<token#1>",
   "tileDiffs": [
     "8:3",
   ],
@@ -579,9 +579,9 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
     ],
     "kills": 2,
     "outcome": "victory",
-    "squadId": "silesia:t1",
+    "squadId": "<token#1>",
     "squadIds": [
-      "silesia:t1",
+      "<token#1>",
     ],
   },
   "battleId": "silesia:t1#0",
@@ -599,13 +599,13 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
     },
     {
       "hp": 0,
-      "id": "skeleton-warrior-1",
+      "id": "<token#2>",
       "kind": "skeleton-warrior",
       "side": "enemies",
     },
     {
       "hp": 0,
-      "id": "skeleton-warrior-2",
+      "id": "<token#3>",
       "kind": "skeleton-warrior",
       "side": "enemies",
     },
@@ -634,7 +634,7 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
       "before": [
         {
           "attempts": undefined,
-          "id": "silesia:t1",
+          "id": "<token#1>",
           "key": "skeleton-pack",
         },
       ],
@@ -642,7 +642,7 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
     },
   ],
   "squadAt": "8:3",
-  "squadIsToken": "silesia:t1",
+  "squadIsToken": "<token#1>",
   "tileDiffs": [
     "8:3",
   ],
@@ -658,7 +658,7 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
 exports[`REQ-ACT-03 characterization: a reload in the middle of a battle > on a delve board: reloading the world before every command changes nothing 1`] = `
 {
   "commands": 15,
-  "hash": "361448b6fbde37c3",
+  "hash": "c86534845fee495f",
   "outcome": "defeat",
 }
 `;
@@ -666,7 +666,7 @@ exports[`REQ-ACT-03 characterization: a reload in the middle of a battle > on a 
 exports[`REQ-ACT-03 characterization: a reload in the middle of a battle > on a static board: reloading the world before every command changes nothing 1`] = `
 {
   "commands": 15,
-  "hash": "0989c3ff0d381bdf",
+  "hash": "7aa67a1023f8e88b",
   "outcome": "defeat",
 }
 `;

@@ -21,6 +21,7 @@ import { startBattle } from './start-battle';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { battleStableKey } from './hex-battle-geom';
 import { offsetToAxial } from '../utils/hex-utils';
+import { battleBoardMapId } from './battle-field';
 
 export const ON = { ...BATTLE_RULES, graveLootEnabled: true };
 export const ORIGIN = { columnIndex: 9, rowIndex: 8 };
@@ -52,11 +53,12 @@ export function fight(
     tokenSecret?: BattleTokenSecret;
   } = {},
 ): BattleState {
+  const id = options.id ?? 'b1';
   const battle = startBattle(
     {
-      id: options.id ?? 'b1',
+      id,
       seed: options.seed ?? 'loot-seed',
-      field: battleFieldFromLooks(options.board ?? hexagonBoard()),
+      field: battleFieldFromLooks(battleBoardMapId(id), options.board ?? hexagonBoard()),
       creatures: [hero(options.heroAt ?? ORIGIN), ...enemies],
       tokenSecret: options.tokenSecret ?? TEST_TOKEN_SECRET,
     },

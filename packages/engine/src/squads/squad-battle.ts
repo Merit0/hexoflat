@@ -37,6 +37,7 @@ import type { THexobjectKey } from '../registry/hexobjects-registry';
 import type { TMapTier } from '../tokens/token-keys';
 import { done, refuse, type Outcome, type SquadWorld } from './squad-actions';
 import { BATTLE_CENTRE } from '../battle/hex-battle-geom';
+import { battleBoardMapId } from '../battle/battle-field';
 
 export interface HeroLoadout {
   id: string;
@@ -114,7 +115,8 @@ export function battlePlacementOf(
   };
 }
 
-const generateField: BattlefieldOpener = ({ biome, seed }) => generateBattlefield(biome, seed);
+const generateField: BattlefieldOpener = ({ biome, seed, boardId }) =>
+  generateBattlefield(biome, seed, boardId);
 
 function deploySquads(
   groups: readonly PlacedSquad[],
@@ -130,7 +132,12 @@ function deploySquads(
   const seed =
     groups.length === 1 ? battlefieldSeed(squad.id, attempt) : battlefieldSeed(battleId, 0);
   const placement = battlePlacementOf(groups, engagement);
-  const field = openField({ kind: 'BATTLE', biome: placement.biome, seed });
+  const field = openField({
+    kind: 'BATTLE',
+    biome: placement.biome,
+    seed,
+    boardId: battleBoardMapId(battleId),
+  });
   const { direction, ambush } = placement;
   const deployment = deployBattle({
     battleId,

@@ -10,6 +10,7 @@ import type { BattleState } from './battle-state';
 import { hero, TEST_TOKEN_SECRET } from './battle-test-setup';
 import { projectBattleForViewer } from './projection';
 import { startBattle } from './start-battle';
+import { battleBoardMapId } from './battle-field';
 
 const ON = { ...BATTLE_RULES, graveLootEnabled: true };
 const MAX_COMMANDS = 2_000;
@@ -24,7 +25,11 @@ export function playOutSquad(members: string[], battleId: string, fieldLabel: st
   };
   const { setup } = deployBattle({
     battleId,
-    field: generateBattlefield('crypt', battlefieldSeed(fieldLabel, 0)),
+    field: generateBattlefield(
+      'crypt',
+      battlefieldSeed(fieldLabel, 0),
+      battleBoardMapId(battlefieldSeed(fieldLabel, 0)),
+    ),
     heroes: [player],
     members,
     direction: { x: -1, y: 0 },

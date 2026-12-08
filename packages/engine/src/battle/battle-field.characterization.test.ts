@@ -14,6 +14,8 @@ import {
   skeleton,
 } from './battle-test-setup';
 import { battlefieldSeed, generateBattlefield } from './battlefield';
+import { normalizeTokenIds } from '../boards/token-ids-test-setup';
+import { battleBoardMapId } from './battle-field';
 
 const T0 = 1_000;
 const CENTRE = { columnIndex: 9, rowIndex: 8 };
@@ -163,12 +165,12 @@ const SCENES: [string, () => { battle: BattleState; events: DomainEvent[] }][] =
 
 describe('REQ-BT-05 push, oil and saw scenes with boulders play the same', () => {
   it.each(SCENES)('REQ-BT-05 %s', (_, play) => {
-    expect(outcome(play())).toMatchSnapshot();
+    expect(normalizeTokenIds(outcome(play()))).toMatchSnapshot();
   });
 });
 
 function looksOf(seed: string): string {
-  const { field } = generateBattlefield('crypt', seed);
+  const { field } = generateBattlefield('crypt', seed, battleBoardMapId(seed));
   const boulders = new Set(
     fieldBoulders(field).map(({ pos }) => `${pos.columnIndex}:${pos.rowIndex}`),
   );

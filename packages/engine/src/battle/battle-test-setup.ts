@@ -19,6 +19,7 @@ import { beginTurn } from './turn';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../utils/hex-utils';
 import type { BoardField } from '../boards/board-field';
+import { battleBoardMapId } from './battle-field';
 
 export function fieldLooks(field: BoardField): Record<string, BattleHexLook> {
   return battleFieldLooks(field);
@@ -95,7 +96,7 @@ export function battleWith(
   const battle = startBattle({
     id: 'b1',
     seed,
-    field: battleFieldFromLooks(board, boulders),
+    field: battleFieldFromLooks(battleBoardMapId('b1'), board, boulders),
     creatures,
     tokenSecret: TEST_TOKEN_SECRET,
   }).battle;

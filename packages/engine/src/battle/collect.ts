@@ -11,6 +11,7 @@ import { isFreeHex } from './battle-board';
 import type { BattleAction } from './battle-commands';
 import type { BattleCreature, BattleState, CollectState, Grave } from './battle-state';
 import { isAdjacentHex, sameHex } from './hex-battle-geom';
+import { nextBattleTokenId } from './battle-field';
 import { reject, type BattleRejection } from './battle-rejection';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 
@@ -40,7 +41,9 @@ export function enterCollectPhase(state: BattleState): DomainEvent[] {
     if (graves.some((grave) => sameHex(grave.hex, pos))) continue;
     const carriers = graveCarriersAt(state, pos);
     const bonuses = carriers.map(({ creature }) => creature.trophyBonus ?? 0);
+    const taken = [...state.creatures, ...graves].map(({ id }) => id);
     const grave: Grave = {
+      id: nextBattleTokenId(state.id, taken),
       hex: { ...pos },
       tables: carriers.map(({ tableId }) => tableId),
       dimensions: carriers.map(({ dimension }) => dimension),

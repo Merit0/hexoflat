@@ -18,6 +18,7 @@ import { shieldCapacity } from './defend';
 import { startBattle } from './start-battle';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../utils/hex-utils';
+import { battleBoardMapId } from './battle-field';
 
 const BATTLES = Number(process.env.FUZZ_BATTLES ?? 120);
 const MAX_COMMANDS = 600;
@@ -150,7 +151,11 @@ function playBattle(n: number): { bad: string[]; outcome: string; log: string[] 
   const heroCount = 1 + (n % 3 === 0 ? 1 : 0);
   const { setup } = deployBattle({
     battleId: `fuzz-${n}`,
-    field: generateBattlefield('crypt', battlefieldSeed(`fuzz-${n}`, 0)),
+    field: generateBattlefield(
+      'crypt',
+      battlefieldSeed(`fuzz-${n}`, 0),
+      battleBoardMapId(battlefieldSeed(`fuzz-${n}`, 0)),
+    ),
     heroes: Array.from({ length: heroCount }, (_, i) =>
       hero(
         { columnIndex: 9, rowIndex: 8 },

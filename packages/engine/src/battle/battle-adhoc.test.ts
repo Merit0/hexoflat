@@ -6,6 +6,7 @@ import { deployBattle } from './battlefield-setup';
 import { hero, TEST_TOKEN_SECRET } from './battle-test-setup';
 import { startBattle } from './start-battle';
 import type { BattleState } from './battle-state';
+import { battleBoardMapId } from './battle-field';
 
 const SQUADS = [
   ['skeleton-warrior', 'skeleton-warrior', 'skeleton-warrior'],
@@ -16,7 +17,11 @@ const SQUADS = [
 function passiveFight(n: number): { outcome: string; commands: number } {
   const { setup } = deployBattle({
     battleId: `passive-${n}`,
-    field: generateBattlefield('crypt', battlefieldSeed(`passive-${n}`, 0)),
+    field: generateBattlefield(
+      'crypt',
+      battlefieldSeed(`passive-${n}`, 0),
+      battleBoardMapId(battlefieldSeed(`passive-${n}`, 0)),
+    ),
     heroes: [hero({ columnIndex: 9, rowIndex: 8 }, { id: 'hero-0' })],
     members: SQUADS[n % SQUADS.length],
     direction: { x: -1, y: 0 },

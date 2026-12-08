@@ -4,12 +4,13 @@ import { giveTurn, hero, skeleton, hexagonBoard, TEST_TOKEN_SECRET } from './bat
 import { startBattle } from './start-battle';
 import { applyBattleFixture, battleFixtureSchema } from './battle-fixtures';
 import { battleDistance } from './hex-battle-geom';
+import { battleBoardMapId } from './battle-field';
 
 function fresh() {
   return startBattle({
     id: 'b',
     seed: 's',
-    field: battleFieldFromLooks(hexagonBoard(3)),
+    field: battleFieldFromLooks(battleBoardMapId('b'), hexagonBoard(3)),
     tokenSecret: TEST_TOKEN_SECRET,
     creatures: [
       hero({ columnIndex: 9, rowIndex: 8 }),

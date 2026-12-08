@@ -30,6 +30,7 @@ import {
   stepTo,
   expectRefused,
 } from './collect-test-setup';
+import { battleBoardMapId } from './battle-field';
 
 describe('REQ-LOOT-077 graves appear at the moment of victory', () => {
   it('makes one grave on each hex where an enemy died, with the table of its kind', () => {
@@ -77,7 +78,7 @@ describe('REQ-LOOT-077 graves appear at the moment of victory', () => {
       {
         id: 'b1',
         seed: 'loot-seed',
-        field: battleFieldFromLooks(hexagonBoard()),
+        field: battleFieldFromLooks(battleBoardMapId('b1'), hexagonBoard()),
         creatures: [hero(ORIGIN), warrior('s1', { columnIndex: 10, rowIndex: 8 })],
         tokenSecret: TEST_TOKEN_SECRET,
       },

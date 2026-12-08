@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyDamage } from '../battle/battle-end';
 import { battleStateSchema } from '../battle/battle-state';
+import { battleTokenId } from '../battle/battle-field';
 import { projectBattleForViewer } from '../battle/projection';
 import { runOf } from '../chests/chest-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
@@ -159,9 +160,9 @@ describe('REQ-DELVE-011', () => {
     const battle = battleStateSchema.parse(structuredClone(state.battle));
     expect(battle.dropContext?.mapTier).toBe(2);
     expect(battle.enemyLootTiers).toEqual({
-      'skeleton-king-1': 3,
-      'skeleton-warrior-2': 3,
-      'skeleton-warrior-3': 3,
+      [battleTokenId(battle.id, 1)]: 3,
+      [battleTokenId(battle.id, 2)]: 3,
+      [battleTokenId(battle.id, 3)]: 3,
     });
     expect(projectBattleForViewer(battle, 'heroes')).not.toHaveProperty('enemyLootTiers');
     const enemies = battle.creatures.filter(({ side }) => side === 'enemies');

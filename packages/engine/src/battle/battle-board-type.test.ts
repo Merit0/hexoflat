@@ -15,7 +15,12 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { createServerWorld, openBattlefieldBoard, openBoard } from '../world/open-board';
 import { isPassableHex, pushableAt } from './battle-board';
 import { BATTLE_RULES } from './battle-content';
-import { BATTLE_BOARD_ID, battleCapabilitiesOf, capableTokens, pushWeightOf } from './battle-field';
+import {
+  battleBoardMapId,
+  battleCapabilitiesOf,
+  capableTokens,
+  pushWeightOf,
+} from './battle-field';
 import { startBattle } from './start-battle';
 import {
   battleWith,
@@ -31,7 +36,6 @@ import {
 } from './battle-test-setup';
 import {
   BATTLEFIELD_BIOMES,
-  battleBoardMapId,
   battlefieldSeed,
   battlefieldVisibleArea,
   generateBattlefield,
@@ -48,14 +52,15 @@ vi.mock('../content/content-map', async (importOriginal) => {
 });
 
 const SEED = battlefieldSeed('board-type', 0);
-const SOURCE = { kind: 'BATTLE' as const, biome: 'crypt' as const, seed: SEED };
+const BOARD_ID = battleBoardMapId('board-type#0');
+const SOURCE = { kind: 'BATTLE' as const, biome: 'crypt' as const, seed: SEED, boardId: BOARD_ID };
 
 describe('REQ-BT-09 the battlefield is the world board type', () => {
   it('REQ-BT-09 openBoard(BATTLE) builds a world board on the 18x17 frame centred at 9:8', () => {
     const board = openBoard({ ...SOURCE, locationKey: 'cave' });
     expect(board.map).toBeInstanceOf(HexMapModel);
     expect([board.map.width, board.map.height]).toEqual([BOARD_COLUMNS, BOARD_ROWS]);
-    expect(board.mapId).toBe(battleBoardMapId(SEED));
+    expect(board.mapId).toBe(BOARD_ID);
     expect(board.heroCoordinates).toBeNull();
     expect(board.descriptor).toMatchObject({ kind: 'RECIPE', recipeId: 'battlefield-crypt' });
     const cells = board.map.tiles.map((tile) => tile.coordinates);
@@ -67,7 +72,7 @@ describe('REQ-BT-09 the battlefield is the world board type', () => {
     const opened = openBattlefieldBoard('cave', SOURCE);
     const board = openBoard({ ...SOURCE, locationKey: 'cave' });
     expect(opened.field).toEqual(boardFieldOf(board.map));
-    expect(generateBattlefield('crypt', SEED)).toEqual(opened);
+    expect(generateBattlefield('crypt', SEED, BOARD_ID)).toEqual(opened);
     expect(boardFieldSchema.parse(opened.field)).toEqual(opened.field);
     for (const token of opened.field.tokens) {
       expect(isContentKey(token.key), token.key).toBe(true);
@@ -79,9 +84,10 @@ describe('REQ-BT-09 the battlefield is the world board type', () => {
 
   it('REQ-BT-09 every battlefield token carries a board-scoped drawn id', () => {
     for (let n = 0; n < 20; n += 1) {
-      const { field } = generateBattlefield('crypt', battlefieldSeed(`ids-${n}`, 0));
+      const seed = battlefieldSeed(`ids-${n}`, 0);
+      const { field } = generateBattlefield('crypt', seed, battleBoardMapId(seed));
       for (const token of field.tokens) {
-        expect(token.id).toBe(drawnTokenId(BATTLE_BOARD_ID, token.at));
+        expect(token.id).toBe(drawnTokenId(battleBoardMapId(seed), token.at));
       }
       expect(new Set(field.tokens.map(({ id }) => id)).size).toBe(field.tokens.length);
     }

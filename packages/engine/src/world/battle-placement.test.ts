@@ -3,6 +3,7 @@ import { emptyProgressState } from '../aggregates/progress-state';
 import type { BattleCreature, BattleLayoutInput, BattleState } from '../battle/battle-state';
 import type { Vector } from '../battle/battlefield-setup';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
+import { normalizeTokenIds } from '../boards/token-ids-test-setup';
 import { delveProfileOf } from '../content/delves';
 import { delveLevelBoard } from '../delves/delve-levels';
 import { EHexActionType } from '../enums/hex-action-type';
@@ -177,7 +178,7 @@ describe('REQ-BT-01 battle start placement', () => {
   it.each(SCENARIOS)('the server places %s as the web did before T4a', (_name, scenario) => {
     const outcome = started(scenario());
     const battle = outcome.world.battle!;
-    expect(summary(serverPlacement(battle))).toMatchSnapshot();
+    expect(summary(normalizeTokenIds(serverPlacement(battle)))).toMatchSnapshot();
     const [step] = outcome.steps;
     expect(step.battle!.placement).toEqual({ biome: battle.placement!.biome });
     expect(step.battle!.creatures.map(({ id, pos }) => ({ id, pos }))).toEqual(

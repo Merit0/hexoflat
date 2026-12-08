@@ -5,10 +5,21 @@ import { CONTENT } from '../content/content-map';
 import type { BattleCapabilities } from '../content/content-schema';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../utils/hex-utils';
-
-export const BATTLE_BOARD_ID = 'battle';
+import { nextPlaySerial, playTokenId } from '../boards/token-ids';
 
 export type BattleCapability = keyof BattleCapabilities;
+
+export function battleBoardMapId(battleId: string): string {
+  return `battle:${battleId}`;
+}
+
+export function battleTokenId(battleId: string, serial: number): string {
+  return playTokenId(battleBoardMapId(battleId), serial);
+}
+
+export function nextBattleTokenId(battleId: string, ids: Iterable<string>): string {
+  return battleTokenId(battleId, nextPlaySerial(battleBoardMapId(battleId), ids));
+}
 
 export function battleCapabilitiesOf(key: string): BattleCapabilities {
   const entry = (CONTENT as Readonly<Record<string, { battle?: BattleCapabilities }>>)[key];

@@ -23,6 +23,7 @@ import { boardFieldOf } from '../boards/board-field';
 import { travelWorld } from './travel';
 import type { WorldRun } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { battleBoardMapId } from '../battle/battle-field';
 
 const HERO = 'hero-1';
 
@@ -87,6 +88,7 @@ describe('REQ-BT-10 fleeing a battle takes its board away', () => {
       kind: 'BATTLE',
       biome: 'crypt',
       seed: 'flee-board',
+      boardId: battleBoardMapId(run.world.battle!.id),
       locationKey: run.world.locationKey,
     });
     expect(board.owner).toBe('BATTLE');

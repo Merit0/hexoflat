@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { battleFieldLooks, capableTokens } from '@hexoflat/engine/battle/battle-field';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import {
+  battleBoardMapId,
+  battleFieldLooks,
+  capableTokens,
+} from '@hexoflat/engine/battle/battle-field';
 import { battlefieldSeed, generateBattlefield } from '@hexoflat/engine/battle/battlefield';
 import { deployBattle } from '@hexoflat/engine/battle/battlefield-setup';
 import { hero } from '@hexoflat/engine/battle/battle-test-setup';
 import { BATTLE_CENTRE, battleCentreOffset } from '@hexoflat/engine/battle/hex-battle-geom';
 import { parseCoordinateKey } from '@hexoflat/engine/boards/board-cell-map';
+import { normalizeTokenIds } from '@hexoflat/engine/boards/token-ids-test-setup';
 import {
   HEX_WORLD_HEIGHT,
   HEX_WORLD_WIDTH,
@@ -35,7 +40,7 @@ function screenCentre(camera: BoardCamera, hex: IHexCoordinates): string {
 }
 
 function renderedScene(seed: string) {
-  const field = generateBattlefield('crypt', battlefieldSeed(seed, 0));
+  const field = generateBattlefield('crypt', battlefieldSeed(seed, 0), battleBoardMapId(seed));
   const { setup } = deployBattle({
     battleId: seed,
     field,
@@ -65,7 +70,7 @@ function renderedScene(seed: string) {
         boulders: capableTokens(field.field, 'pushable').map(
           (b) => `${label(b.at)} ${screenCentre(camera, b.at)}`,
         ),
-        creatures: setup.creatures.map(
+        creatures: normalizeTokenIds(setup.creatures).map(
           (c) => `${c.id} ${label(c.pos)} ${screenCentre(camera, c.pos)}`,
         ),
       });

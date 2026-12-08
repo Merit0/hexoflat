@@ -162,8 +162,8 @@ describe('REQ-LOOT-089 leaving the field', () => {
     const { run } = standBeside(wonRun());
     const battle = run.world.battle!;
     const hero = battle.creatures.find((c) => c.side === 'heroes')!;
-    for (const hex of hexNeighbours(hero.pos)) {
-      battle.collect!.graves.push({ hex, tables: [], examined: false });
+    for (const [index, hex] of hexNeighbours(hero.pos).entries()) {
+      battle.collect!.graves.push({ id: `extra-grave-${index}`, hex, tables: [], examined: false });
     }
     battle.collect!.items.push({
       hex: { columnIndex: 84, rowIndex: 58 },

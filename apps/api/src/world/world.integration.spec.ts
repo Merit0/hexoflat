@@ -32,6 +32,15 @@ import {
 } from '@hexoflat/engine/battle/legacy-battle-test-setup';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 
+interface ActiveBattle {
+  activeId: string;
+  creatures: { id: string; side: string }[];
+}
+
+function enemyActive(battle: ActiveBattle): boolean {
+  return battle.creatures.find(({ id }) => id === battle.activeId)?.side === 'enemies';
+}
+
 const dbAvailable = inject('dbAvailable');
 
 describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () => {
@@ -1091,15 +1100,13 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
 
   it('answers a repeated command from the journal and refuses a hero action in an enemy turn', async () => {
     const { userId, heroId } = await openBattle();
-    let view = ((await world.snapshot(userId, heroId)) as { battleView: { activeId: string } })
-      .battleView;
-    for (let i = 0; i < 30 && !view.activeId.startsWith('skeleton'); i += 1) {
+    let view = ((await world.snapshot(userId, heroId)) as { battleView: ActiveBattle }).battleView;
+    for (let i = 0; i < 30 && !enemyActive(view); i += 1) {
       await send(userId, heroId, 'WORLD_BATTLE', {
         kind: 'hero',
         action: { kind: 'end-turn' },
       });
-      view = ((await world.snapshot(userId, heroId)) as { battleView: { activeId: string } })
-        .battleView;
+      view = ((await world.snapshot(userId, heroId)) as { battleView: ActiveBattle }).battleView;
     }
     const refused = await send(userId, heroId, 'WORLD_BATTLE', {
       kind: 'hero',
@@ -1135,13 +1142,13 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
   it('plays an overdue enemy turn exactly once when the player comes back', async () => {
     const { userId, heroId, expeditionId, mapId } = await openBattle();
     for (let i = 0; i < 30; i += 1) {
-      const view = ((await world.snapshot(userId, heroId)) as { battleView: { activeId: string } })
+      const view = ((await world.snapshot(userId, heroId)) as { battleView: ActiveBattle })
         .battleView;
-      if (view.activeId.startsWith('skeleton')) break;
+      if (enemyActive(view)) break;
       await send(userId, heroId, 'WORLD_BATTLE', { kind: 'hero', action: { kind: 'end-turn' } });
     }
     const held = await storedWorld(expeditionId, mapId);
-    expect(held.battle!.activeId.startsWith('skeleton')).toBe(true);
+    expect(enemyActive(held.battle!)).toBe(true);
     held.battle!.turnClockMs = 1;
     await kit.db.transaction((tx) =>
       writeServerDocument(

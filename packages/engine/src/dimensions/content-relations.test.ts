@@ -15,6 +15,7 @@ import { transitionContractOf } from '../map/transition-contract-of';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { boardRoleOf } from '../registry/location-key';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
+import { battleBoardMapId } from '../battle/battle-field';
 
 function gateWorksOn(location: string, key: THexobjectKey): boolean {
   const gate = HexObjectFactory.create(key, { columnIndex: 0, rowIndex: 0 });
@@ -72,7 +73,7 @@ describe('authored world relations', () => {
     for (const definitions of [BATTLE_CREATURES, BATTLE_ITEMS, BATTLE_OBJECTS])
       for (const definition of Object.values(definitions))
         expect(definition.dimension).toBeDefined();
-    const field = generateBattlefield('crypt', 'scoped-crypt');
+    const field = generateBattlefield('crypt', 'scoped-crypt', battleBoardMapId('scoped-crypt'));
     expect(() =>
       assertBattleDimensions(field, ['skeleton-warrior', 'skeleton-king', 'skeleton-archer']),
     ).not.toThrow();

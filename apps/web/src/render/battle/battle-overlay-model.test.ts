@@ -1,5 +1,5 @@
 import { hexagonBoard } from '@hexoflat/engine/battle/battle-test-setup';
-import { type BattleHexLook } from '@hexoflat/engine/battle/battle-field';
+import { battleBoardMapId, type BattleHexLook } from '@hexoflat/engine/battle/battle-field';
 import { battleFieldFromLooks } from '@hexoflat/engine/battle/legacy-battle-field';
 import { describe, expect, it } from 'vitest';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
@@ -24,7 +24,7 @@ function heroTurn(
   const battle = startBattle({
     id: 'b',
     seed: 's',
-    field: battleFieldFromLooks(board(terrain)),
+    field: battleFieldFromLooks(battleBoardMapId('b'), board(terrain)),
     creatures,
     tokenSecret: TEST_TOKEN_SECRET,
   }).battle;

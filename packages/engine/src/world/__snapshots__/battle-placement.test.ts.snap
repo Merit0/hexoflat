@@ -11,8 +11,8 @@ exports[`REQ-BT-01 battle start placement > the server places a single squad as 
   "cells": 90,
   "creatures": [
     "heroes:hero:hero-1@-4,0",
-    "enemies:skeleton-warrior:skeleton-warrior-1@4,0",
-    "enemies:skeleton-warrior:skeleton-warrior-2@3,1",
+    "enemies:skeleton-warrior:<token#34>@4,0",
+    "enemies:skeleton-warrior:<token#35>@3,1",
   ],
   "direction": {
     "x": -1,
@@ -33,9 +33,9 @@ exports[`REQ-BT-01 battle start placement > the server places chest guards as th
   "cells": 90,
   "creatures": [
     "heroes:hero:hero-1@-3,-1",
-    "enemies:skeleton-warrior:skeleton-warrior-1@0,-2",
-    "enemies:skeleton-warrior:skeleton-warrior-2@0,-3",
-    "enemies:skeleton-warrior:skeleton-warrior-3@-2,2",
+    "enemies:skeleton-warrior:<token#34>@0,-2",
+    "enemies:skeleton-warrior:<token#35>@0,-3",
+    "enemies:skeleton-warrior:<token#36>@-2,2",
   ],
   "direction": {
     "x": -1,
@@ -56,9 +56,9 @@ exports[`REQ-BT-01 battle start placement > the server places several zones at o
   "cells": 90,
   "creatures": [
     "heroes:hero:hero-1@-4,3",
-    "enemies:skeleton-warrior:skeleton-warrior-1@-2,0",
-    "enemies:skeleton-warrior:skeleton-warrior-2@-3,0",
-    "enemies:skeleton-warrior:skeleton-warrior-3@-1,-1",
+    "enemies:skeleton-warrior:<token#34>@-2,0",
+    "enemies:skeleton-warrior:<token#35>@-3,0",
+    "enemies:skeleton-warrior:<token#36>@-1,-1",
   ],
   "direction": {
     "x": -0.5,

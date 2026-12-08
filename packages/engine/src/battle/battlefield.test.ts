@@ -6,6 +6,7 @@ import { battlefieldSeed, generateBattlefield, type Battlefield } from './battle
 import { coordinateKey } from '../utils/hex-utils';
 import { parseCoordinateKey } from '../boards/board-cell-map';
 import { fieldBoulders, fieldLooks } from './battle-test-setup';
+import { battleBoardMapId } from './battle-field';
 
 function count(field: Battlefield, terrain: string): number {
   return Object.values(fieldLooks(field.field)).filter((t) => t === terrain).length;
@@ -55,10 +56,16 @@ function hasPushCombo(field: Battlefield): boolean {
 describe('REQ-ENC-006 battlefield', () => {
   it('builds the same board from the same squad and attempt', () => {
     const seed = battlefieldSeed('enc-7', 0);
-    expect(generateBattlefield('crypt', seed)).toEqual(generateBattlefield('crypt', seed));
-    expect(generateBattlefield('crypt', battlefieldSeed('enc-7', 1))).not.toEqual(
-      generateBattlefield('crypt', seed),
+    expect(generateBattlefield('crypt', seed, battleBoardMapId(seed))).toEqual(
+      generateBattlefield('crypt', seed, battleBoardMapId(seed)),
     );
+    expect(
+      generateBattlefield(
+        'crypt',
+        battlefieldSeed('enc-7', 1),
+        battleBoardMapId(battlefieldSeed('enc-7', 1)),
+      ),
+    ).not.toEqual(generateBattlefield('crypt', seed, battleBoardMapId(seed)));
   });
 
   it('uses only the approved hexes: floor, the border wall and one or two saws', () => {
@@ -68,7 +75,7 @@ describe('REQ-ENC-006 battlefield', () => {
       expect(pipeline.descriptor, seed).toMatchObject({ kind: 'RECIPE', seed });
       expect((pipeline.descriptor as { attempt: number }).attempt, seed).toBeLessThan(12);
 
-      const field = generateBattlefield('crypt', seed);
+      const field = generateBattlefield('crypt', seed, battleBoardMapId(seed));
       expect(count(field, 'saw'), seed).toBeGreaterThanOrEqual(1);
       expect(count(field, 'saw'), seed).toBeLessThanOrEqual(2);
       for (const terrain of ['ledge', 'rubble', 'oil'] as const) {
@@ -84,7 +91,11 @@ describe('REQ-ENC-006 battlefield', () => {
   });
 
   it('is a natural hexagon of radius 4 centred on 0,0', () => {
-    const field = generateBattlefield('crypt', battlefieldSeed('enc-shape', 0));
+    const field = generateBattlefield(
+      'crypt',
+      battlefieldSeed('enc-shape', 0),
+      battleBoardMapId(battlefieldSeed('enc-shape', 0)),
+    );
     const hexes = fieldHexes(field).map(parseCoordinateKey);
     expect(hexes.every((h) => battleDistance(h, CENTRE) <= 4)).toBe(true);
     expect(hexes.length).toBeLessThan(61);
@@ -94,7 +105,11 @@ describe('REQ-ENC-006 battlefield', () => {
 
   it('is enclosed by a stone border on every seed', () => {
     for (let n = 0; n < 50; n++) {
-      const field = generateBattlefield('crypt', battlefieldSeed(`enc-${n}`, 0));
+      const field = generateBattlefield(
+        'crypt',
+        battlefieldSeed(`enc-${n}`, 0),
+        battleBoardMapId(battlefieldSeed(`enc-${n}`, 0)),
+      );
       const inner = fieldHexes(field).filter((key) => fieldLooks(field.field)[key] !== 'wall');
       for (const key of inner) {
         for (const next of hexNeighbours(parseCoordinateKey(key)).map(coordinateKey)) {

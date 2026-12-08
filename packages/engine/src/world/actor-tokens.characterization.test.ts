@@ -5,6 +5,7 @@ import { BATTLE_RULES } from '../battle/battle-content';
 import { applyBattleFixture } from '../battle/battle-fixtures';
 import type { BattleAction } from '../battle/battle-commands';
 import { projectBattleForViewer } from '../battle/projection';
+import { normalizeTokenIds } from '../boards/token-ids-test-setup';
 import { EHexActionType } from '../enums/hex-action-type';
 import { emptyInventoryState, mintItem } from '../inventory/inventory-state';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
@@ -293,7 +294,7 @@ describe('REQ-ACT-01 characterization: the hero moves on a world board', () => {
       const { run, rows } = walk(board, 5);
       expect(rows.length).toBeGreaterThan(0);
       expect(at(run.progress.presence?.coordinates)).toBe(at(run.world.heroCoordinates));
-      expect(rows).toMatchSnapshot();
+      expect(normalizeTokenIds(rows)).toMatchSnapshot();
     },
   );
 
@@ -305,7 +306,9 @@ describe('REQ-ACT-01 characterization: the hero moves on a world board', () => {
     const out = stepWorld(run, target);
     expect(out.ok).toBe(false);
     expect(tokenSummary(run.world)).toEqual(tokens);
-    expect({ code: out.ok ? null : out.code, events: types(out.events) }).toMatchSnapshot();
+    expect(
+      normalizeTokenIds({ code: out.ok ? null : out.code, events: types(out.events) }),
+    ).toMatchSnapshot();
   });
 });
 
@@ -315,7 +318,7 @@ describe('REQ-ACT-02 characterization: squad, battle and settlement on the sourc
     (board) => {
       const { record } = settle(board, 'victory');
       expect(record.outcome).toBe('victory');
-      expect(record).toMatchSnapshot();
+      expect(normalizeTokenIds(record)).toMatchSnapshot();
     },
   );
 
@@ -324,7 +327,7 @@ describe('REQ-ACT-02 characterization: squad, battle and settlement on the sourc
     (board) => {
       const { record } = settle(board, 'defeat');
       expect(record.outcome).toBe('defeat');
-      expect(record).toMatchSnapshot();
+      expect(normalizeTokenIds(record)).toMatchSnapshot();
     },
   );
 });
@@ -340,7 +343,9 @@ describe('REQ-ACT-03 characterization: a reload in the middle of a battle', () =
       expect({
         commands: kept.views.length,
         outcome: kept.run.world.battle!.outcome,
-        hash: sha256Hex(JSON.stringify({ log: kept.log, views: kept.views })).slice(0, 16),
+        hash: sha256Hex(
+          JSON.stringify(normalizeTokenIds({ log: kept.log, views: kept.views })),
+        ).slice(0, 16),
       }).toMatchSnapshot();
     },
   );
@@ -352,7 +357,7 @@ describe('REQ-ACT-04 characterization: token state after save and load', () => {
     const loaded = reload(run.world, run.now);
     expect(tokensOf(loaded)).toEqual(tokensOf(run.world));
     expect(at(loaded.heroCoordinates)).toBe(at(run.world.heroCoordinates));
-    expect(tokenSummary(loaded)).toMatchSnapshot();
+    expect(normalizeTokenIds(tokenSummary(loaded))).toMatchSnapshot();
   });
 
   it.each(BOARDS)('on a %s board: tokens after a settled battle survive save and load', (board) => {
@@ -366,6 +371,6 @@ describe('REQ-ACT-04 characterization: token state after save and load', () => {
         after: tokenSummary(loaded),
       };
     });
-    expect(results).toMatchSnapshot();
+    expect(normalizeTokenIds(results)).toMatchSnapshot();
   });
 });

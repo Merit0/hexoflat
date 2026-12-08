@@ -121,6 +121,7 @@ export const reactionSchema = z.object({
 export type BattleReaction = z.infer<typeof reactionSchema>;
 
 export const graveSchema = z.object({
+  id: z.string().min(1),
   hex: hexCoordinatesSchema,
   tables: z.array(z.string().min(1)),
   dimensions: z.array(locationDimensionSchema).optional(),

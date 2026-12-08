@@ -13,6 +13,7 @@ import {
   won,
 } from '../battle/collect-test-setup';
 import { hexagonBoard } from '../battle/battle-test-setup';
+import { normalizeTokenIds } from '../boards/token-ids-test-setup';
 import {
   blockAround,
   chestScene,
@@ -99,7 +100,7 @@ describe('CH-P0 payload snapshots: grave', () => {
   const lone = () => won([warrior('e1', TARGET)], { tokenSecret: GRAVE_SECRET });
 
   it('the full loot: CONTAINER_OPENED', () => {
-    expect(centred(play(lone(), lootAt(TARGET)).events)).toMatchSnapshot();
+    expect(normalizeTokenIds(centred(play(lone(), lootAt(TARGET)).events))).toMatchSnapshot();
   });
 
   it('the full loot of a boss grave with no room: CONTAINER_OPENED and ITEM_GRANTED', () => {
@@ -107,7 +108,7 @@ describe('CH-P0 payload snapshots: grave', () => {
       tokenSecret: GRAVE_SECRET,
       board: hexagonBoard(3, RING_OF_TARGET),
     });
-    expect(centred(play(state, lootAt(TARGET)).events)).toMatchSnapshot();
+    expect(normalizeTokenIds(centred(play(state, lootAt(TARGET)).events))).toMatchSnapshot();
   });
 
   it('every refusal: the BATTLE_REJECTED events', () => {

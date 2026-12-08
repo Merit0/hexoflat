@@ -7,6 +7,7 @@ import { BATTLE_RULES } from './battle-content';
 import type { BattleState } from './battle-state';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { parseCoordinateKey } from '../boards/board-cell-map';
+import { normalizeTokenIds } from '../boards/token-ids-test-setup';
 import { battlefieldSeed, generateBattlefield } from './battlefield';
 import { deployBattle } from './battlefield-setup';
 import {
@@ -18,6 +19,7 @@ import {
 import { fieldBoulders, fieldLooks, hero, TEST_TOKEN_SECRET } from './battle-test-setup';
 import { projectBattleForViewer } from './projection';
 import { startBattle } from './start-battle';
+import { battleBoardMapId } from './battle-field';
 
 const SEEDS = ['char-0', 'char-1', 'char-2', 'char-3', 'char-4'];
 const SQUADS = [
@@ -108,7 +110,11 @@ function scriptedAction(battle: BattleState, heroId: string, rng: Rng): BattleAc
 
 function playScripted(seed: string, index: number) {
   const rng = createSeededRandom({ seed: `script-${seed}`, counter: 0 });
-  const field = generateBattlefield('crypt', battlefieldSeed(seed, 0));
+  const field = generateBattlefield(
+    'crypt',
+    battlefieldSeed(seed, 0),
+    battleBoardMapId(battlefieldSeed(seed, 0)),
+  );
   const { setup, zones } = deployBattle({
     battleId: `battle-${seed}`,
     field,
@@ -167,7 +173,9 @@ describe('REQ-BT-05 battle on frame coordinates keeps the same battles', () => {
   it.each(SEEDS.map((seed, index) => [seed, index] as const))(
     'REQ-BT-05 seed %s plays the same coordinate-free battle',
     (seed, index) => {
-      expect(JSON.stringify(playScripted(seed, index), null, 1)).toMatchSnapshot();
+      expect(
+        JSON.stringify(normalizeTokenIds(playScripted(seed, index)), null, 1),
+      ).toMatchSnapshot();
     },
   );
 

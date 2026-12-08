@@ -1,5 +1,4 @@
 import {
-  battleBoardMapId,
   battlefieldOf,
   runBattlefieldPipeline,
   type BattleBoardSource,
@@ -86,11 +85,11 @@ export function openBoard(source: BoardSource, ctx?: OpenBoardContext): ServerWo
 }
 
 function openBattleBoard(source: BattleSource): ServerWorld {
-  const { locationKey, biome, seed } = source;
-  const { map, descriptor } = runBattlefieldPipeline(biome, seed);
+  const { locationKey, biome, seed, boardId } = source;
+  const { map, descriptor } = runBattlefieldPipeline(biome, seed, boardId);
   return {
     locationKey,
-    mapId: battleBoardMapId(seed),
+    mapId: boardId,
     owner: 'BATTLE',
     map,
     descriptor,

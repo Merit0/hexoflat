@@ -1,4 +1,5 @@
 import { locationDropContext } from '@hexoflat/engine/registry/location-drop-context';
+import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
 import { battleFieldFromLooks } from '@hexoflat/engine/battle/legacy-battle-field';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
@@ -25,7 +26,7 @@ import { sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
 import { hexagonBoard } from '@hexoflat/engine/battle/battle-test-setup';
 
 function floor(): BattleState['field'] {
-  return battleFieldFromLooks(hexagonBoard(3));
+  return battleFieldFromLooks(battleBoardMapId('b1'), hexagonBoard(3));
 }
 
 function fight(): BattleState {

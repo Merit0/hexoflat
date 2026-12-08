@@ -40,7 +40,11 @@ type StoredOffer = { definition: QuestDefinition };
 type StoredWorld = {
   contentVersion: number;
   mapId: string;
-  battle: { activeId: string; seed: string } | null;
+  battle: {
+    activeId: string;
+    seed: string;
+    creatures: { id: string; side: string }[];
+  } | null;
 };
 
 const [QUEST_BOARD] = campObjectSpots(HEXOBJECT_KEYS.QUEST_BOARD);
@@ -212,7 +216,8 @@ describe.skipIf(!inject('dbAvailable'))('saves written before DA5a-2 (real Postg
     );
     expect(JSON.parse(JSON.stringify(serializeWorldDocument(loaded!)))).toEqual(saved);
 
-    const enemyTurn = saved.battle!.activeId.startsWith('skeleton');
+    const enemyTurn =
+      saved.battle!.creatures.find(({ id }) => id === saved.battle!.activeId)?.side === 'enemies';
     const turn = enemyTurn
       ? { kind: 'run-enemy-turn' }
       : { kind: 'hero', action: { kind: 'end-turn' } };

@@ -13,7 +13,7 @@ import {
 } from './hex-battle-geom';
 import { parseCoordinateKey } from '../boards/board-cell-map';
 import { isTerrainPassable } from '../boards/terrain';
-import { capableTokenAt, type BattleCapability } from './battle-field';
+import { battleTokenId, capableTokenAt, type BattleCapability } from './battle-field';
 
 const BLOCKING_DEPLOYMENT: readonly BattleCapability[] = ['blocks', 'hazard', 'pushable'];
 
@@ -147,7 +147,9 @@ export function deployBattle(input: DeploymentInput): Deployment {
   if (heroSpots.length < heroes.length || free.length < input.members.length) {
     throw new Error(`battlefield ${field.seed}: deployment zone too small`);
   }
-  const enemies = input.members.map((kind, i) => enemyCreature(kind, `${kind}-${i + 1}`, free[i]));
+  const enemies = input.members.map((kind, i) =>
+    enemyCreature(kind, battleTokenId(input.battleId, i + 1), free[i]),
+  );
   const advantage: BattleSide = ambush ? 'enemies' : 'heroes';
   return {
     zones,
