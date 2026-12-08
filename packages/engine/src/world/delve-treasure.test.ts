@@ -23,6 +23,7 @@ import { leaveBattleForCamp, leaveLostLevel, respawnWorld } from './respawn-worl
 import { buildServerWorld, deserializeWorld, serializeWorld } from './server-world';
 import { travelWorld, type TravelRun } from './travel';
 import { actWorld } from './world-commands';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 const { CHEST, CHEST_OPEN, CAVE_EXIT, DELVE_DESCENT, DELVE_KEY, HAND, LONE_SKELETON } =
   HEXOBJECT_KEYS;
@@ -34,6 +35,7 @@ function guardedCave() {
   const { recipe, params } = delveLevelBoard(profile, 'cave');
   const seed = 'delve-treasure';
   const built = runBoardPipeline(recipe, {
+    boardId: recipe.id,
     seed,
     params: { ...params, chestChance: '1/1', guardedChestChance: '1/1' },
   });
@@ -80,9 +82,13 @@ describe('delve chest and descent', () => {
     const at = standBeside(run.world, CHEST);
     const chest = run.world.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === CHEST)!;
     const spare = freeBeside(run.world);
-    spare.hexobject = HexObjectFactory.create(LONE_SKELETON, spare.coordinates, {
-      guards: chest.hexobject!.id,
-    });
+    spare.hexobject = HexObjectFactory.create(
+      fixtureTokenId(LONE_SKELETON, spare.coordinates),
+      LONE_SKELETON,
+      {
+        guards: chest.hexobject!.id,
+      },
+    );
     run.world = deserializeWorld(serializeWorld(run.world), run.now);
     const guards = placedSquads(run.world.map).filter(
       ({ squad }) => squad.creature.guards === chest.hexobject!.id,

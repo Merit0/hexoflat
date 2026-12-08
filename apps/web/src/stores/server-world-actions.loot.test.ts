@@ -24,6 +24,7 @@ import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import { finishLootFlights, lootFlightRequest } from '@/services/loot/loot-flight-state';
 import { applyWorldResultAction, type ServerWorldHost } from './server-world-actions';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 const HERO_ID = 'hero-1';
 
@@ -123,7 +124,10 @@ function chestScene() {
   const server = sceneWorld();
   const entry = { ...server.heroCoordinates! };
   const chest = freeAround(server, entry);
-  tileAt(server, chest).hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.CHEST, chest);
+  tileAt(server, chest).hexobject = HexObjectFactory.create(
+    fixtureTokenId(HEXOBJECT_KEYS.CHEST, chest),
+    HEXOBJECT_KEYS.CHEST,
+  );
   tileAt(server, chest).isRevealed = true;
   return { server, client: copyOf(server), entry, chest };
 }
@@ -245,9 +249,13 @@ describe('other tool-ring actions leave the hero where he is', () => {
     const server = sceneWorld();
     const entry = { ...server.heroCoordinates! };
     const spot = freeAround(server, entry);
-    tileAt(server, spot).hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.COINS, spot, {
-      quantity: 5,
-    });
+    tileAt(server, spot).hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.COINS, spot),
+      HEXOBJECT_KEYS.COINS,
+      {
+        quantity: 5,
+      },
+    );
     const client = copyOf(server);
     const started = resultOf(actWorld(runOn(server), action(spot, EHexActionType.TAKE)));
     const hero = heroAt(entry);

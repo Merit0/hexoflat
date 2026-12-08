@@ -30,8 +30,7 @@ function boardOf(cells: number): { map: HexMapModel; tiles: HexTileModel[] } {
   return { map, tiles };
 }
 
-const tree = (id: string) =>
-  HexObjectFactory.create(HEXOBJECT_KEYS.TREE, { columnIndex: 0, rowIndex: 0 }, undefined, id);
+const tree = (id: string) => HexObjectFactory.create(id, HEXOBJECT_KEYS.TREE);
 
 describe('REQ-TS-01 a cell holds only token ids; the board store owns the tokens', () => {
   it.each(WORLDS)('%s: every cell names its tokens by id and the store holds them', (_, build) => {
@@ -84,12 +83,7 @@ describe('REQ-TS-01 a cell holds only token ids; the board store owns the tokens
   it('a covered token may share the id of the token that covers it', () => {
     const { map, tiles } = boardOf(1);
     const cover = tree('b:0:0');
-    const hidden = HexObjectFactory.create(
-      HEXOBJECT_KEYS.ROCK,
-      tiles[0].coordinates,
-      undefined,
-      'b:0:0',
-    );
+    const hidden = HexObjectFactory.create('b:0:0', HEXOBJECT_KEYS.ROCK);
     tiles[0].hexobject = cover;
     tiles[0].hiddenObject = hidden;
     expect(map.tokens.get('b:0:0', 'TOP')).toBe(cover);

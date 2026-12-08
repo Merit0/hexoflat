@@ -7,6 +7,7 @@ import { SPRITE_MANIFEST } from '@hexoflat/engine/tokens/sprite-manifest';
 import type { ItemToken } from '@hexoflat/engine/tokens/token-schema';
 import { baseTestToken, uniqueTestToken } from '@/test-support/token-fixtures';
 import { createTilesLayer, type TilesLayerDeps } from './tiles-layer';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 const requested = vi.hoisted(() => [] as string[]);
 
@@ -20,7 +21,10 @@ vi.mock('@/render/texture-cache', () => ({
 
 function tileWith(token: ItemToken): IHexTile {
   const coordinates = { columnIndex: 0, rowIndex: 0 };
-  const hexobject = HexObjectFactory.create(token.type as typeof K.SWORD, coordinates);
+  const hexobject = HexObjectFactory.create(
+    fixtureTokenId(token.type, coordinates),
+    token.type as typeof K.SWORD,
+  );
   return {
     tileId: '0:0',
     hexBackgroundImagePath: '',

@@ -195,18 +195,10 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
     const [chestTile, guardTile] = freeNear(held, 2);
     const chestId = drawnTokenId(mapId, chestTile.coordinates);
     const guardId = drawnTokenId(mapId, guardTile.coordinates);
-    chestTile.hexobject = HexObjectFactory.create(
-      HEXOBJECT_KEYS.CHEST,
-      chestTile.coordinates,
-      {},
-      chestId,
-    );
-    guardTile.hexobject = HexObjectFactory.create(
-      HEXOBJECT_KEYS.LONE_SKELETON,
-      guardTile.coordinates,
-      { guards: chestId },
-      guardId,
-    );
+    chestTile.hexobject = HexObjectFactory.create(chestId, HEXOBJECT_KEYS.CHEST, {});
+    guardTile.hexobject = HexObjectFactory.create(guardId, HEXOBJECT_KEYS.LONE_SKELETON, {
+      guards: chestId,
+    });
     guardTile.isRevealed = true;
     createChestContainers(held.map, {
       seed: held.worldSeed,
@@ -296,12 +288,7 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
 
     const held = await heldWorld(player);
     const [spot] = freeNear(held, 2).slice(1);
-    spot.hexobject = HexObjectFactory.create(
-      HEXOBJECT_KEYS.ROCK,
-      spot.coordinates,
-      {},
-      held.map.mintTokenId(),
-    );
+    spot.hexobject = HexObjectFactory.create(held.map.mintTokenId(), HEXOBJECT_KEYS.ROCK, {});
     await saveWorld(player, held);
     const before = (await rawWorld(player, mapId)) as SavedWorld;
     expect(idsByCell(before)[coordinateKey(spot.coordinates)]).toEqual([`${mapId}:t1`]);

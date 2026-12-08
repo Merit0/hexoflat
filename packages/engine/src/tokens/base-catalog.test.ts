@@ -14,6 +14,7 @@ import { generateChestDrop } from '../quests/seeker-chest';
 import { stockTokenSupply } from '../inventory/stock-token-supply';
 import { emptyInventoryState } from '../inventory/inventory-state';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 const base = TOKEN_CONTENT.baseItems[0];
 
@@ -60,7 +61,7 @@ describe('ownership during raw legacy pickup', () => {
   it('materializes an existing EARTH object without recoloring it in UNDERWORLD', () => {
     const map = new HexMapBuilder().name('pickup').width(2).height(1).build();
     const tile = map.tiles[0];
-    tile.hexobject = HexObjectFactory.create('sword', tile.coordinates);
+    tile.hexobject = HexObjectFactory.create(fixtureTokenId('sword', tile.coordinates), 'sword');
     const inventory = { current: emptyInventoryState('hero'), events: [] };
     const result = ACTION_FINISHERS[EHexActionType.TAKE](
       tile,

@@ -128,6 +128,8 @@ describe('REQ-JR-10 a closed visit deletes exactly its own VISIT boards', () => 
       originMapId: 'orphan',
       originHex: { columnIndex: 3, rowIndex: 3 },
       campHex: { columnIndex: 8, rowIndex: 7 },
+      originTokenId: 'orphan:t1',
+      campTokenId: 'camping:t1',
     };
     expect(closedVisitBoards([], level('orphan'), { presence: camp, portal })).toEqual([]);
   });
@@ -142,8 +144,6 @@ const RETURN_TARGET =
 const JUSTIFIED: Record<string, string> = {
   'packages/engine/src/world/journey.ts': 'journeyOf, the one source of return targets',
   'packages/engine/src/delves/delve-record.ts': 'reads the board and hex out of an entrance id',
-  'packages/engine/src/portal/portal-rules.ts':
-    'checks that the adjacent portal is the hero pair; the target comes from journeyOf',
   'packages/engine/src/portal/apply-portal.ts': 'removes both portal objects of a closed pair',
   'packages/engine/src/world/portal-world.ts': 'places the portal object on the camp board',
   'packages/engine/src/world/respawn-world.ts': 'drops the portal link of a lost level',

@@ -14,6 +14,7 @@ import { createServerWorld } from './open-board';
 import { travelWorld, type TravelRun } from './travel';
 import { stepWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 const HERO = 'hero-1';
 const SEED = 'seed';
@@ -49,8 +50,8 @@ function freeBeside(world: ServerWorld) {
 function placeBeside(world: ServerWorld, key: THexobjectKey) {
   const tile = freeBeside(world);
   tile.hexobject = HexObjectFactory.create(
+    fixtureTokenId(key, tile.coordinates),
     key,
-    tile.coordinates,
     leadsToDelve(key) ? { delveProfileId: 'silesia-cave-north' } : undefined,
   );
   tile.isRevealed = true;

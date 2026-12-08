@@ -7,7 +7,7 @@ import type { HexEngineCommand } from './hex-engine-commands';
 
 describe('applyCommand: CROSS_EXIT', () => {
   function silesiaWithHeroOn(side: 'N' | null) {
-    const { map } = MapRegistry.get('silesia').create({ seed: '' });
+    const { map } = MapRegistry.get('silesia').create({ boardId: 'test', seed: '' });
     const exit = map.tiles.find((tile) => tile.exit === 'N')!;
     const elsewhere = map.tiles.find((tile) => !tile.exit && !tile.hexobject)!;
     const hero = buildHero({ coordinates: { ...(side ? exit : elsewhere).coordinates } });

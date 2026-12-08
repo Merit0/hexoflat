@@ -17,6 +17,7 @@ import { grantWill } from './will';
 import { KNOWLEDGE_RULES, stepCost } from './math';
 import { willZoneCharges } from './will-zone';
 import type { KnowledgeContext } from './commands';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 const paid: KnowledgeContext = {
   locationKey: 'silesia',
@@ -52,7 +53,7 @@ function engineCtx(): HexEngineActionContext {
 function actionState(key: THexobjectKey, will: number, context: KnowledgeContext = paid) {
   const map = new HexMapBuilder().name('will').width(1).height(1).build();
   const tile = map.tiles[0];
-  tile.hexobject = HexObjectFactory.create(key, tile.coordinates);
+  tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, tile.coordinates), key);
   tile.isRevealed = true;
   const knowledge = createKnowledgeState('hero');
   knowledge.current = will;
@@ -184,7 +185,10 @@ describe('Will-priced actions', () => {
   it('does not spend Will when a hero who is not beside the chest tries to open it (REQ-LOOT-065)', () => {
     const map = new HexMapBuilder().name('far').width(4).height(1).build();
     const chest = map.tiles[0];
-    chest.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.CHEST, chest.coordinates);
+    chest.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.CHEST, chest.coordinates),
+      HEXOBJECT_KEYS.CHEST,
+    );
     const knowledge = createKnowledgeState('hero');
     knowledge.current = 5;
     const state: HexEngineState = {

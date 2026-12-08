@@ -45,6 +45,7 @@ import {
 } from './world-test-support';
 import { readWorldIndex } from './world-index';
 import { WorldService, type WorldResponse } from './world.service';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -378,7 +379,7 @@ describe.skipIf(!dbAvailable)('the journey on the server (real Postgres)', () =>
     else {
       spot = await freeBeside(player);
       const tile = held.map.tiles.find(({ coordinates }) => same(coordinates, spot))!;
-      tile.hexobject = HexObjectFactory.create(key, spot);
+      tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, spot), key);
       tile.isRevealed = true;
     }
     await moveHero(player, held);

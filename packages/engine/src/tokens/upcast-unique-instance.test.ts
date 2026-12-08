@@ -13,6 +13,7 @@ import { currentItemTokenSchema, itemTokenSchema, type ItemToken } from './token
 import { sampleToken } from './token-test-setup';
 import { upcastUniqueInstance, upcastUniqueInstances } from './upcast-unique-instance';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 function oldUnique(n = 0, key = 'lantern-eater'): Record<string, unknown> {
   const made = defaultFactory.createUnique(key, {
@@ -145,7 +146,8 @@ describe('DA4b: unique tokens of old saves', () => {
 
     const world = createServerWorld('cave', 'da4b-map', 'da4b-seed', 'hero', NO_GEAR);
     const tile = world.map.tiles.find((entry) => !entry.hexobject)!;
-    tile.hexobject = HexObjectFactory.create('sword', tile.coordinates, { token });
+    const id = fixtureTokenId('sword', tile.coordinates);
+    tile.hexobject = HexObjectFactory.create(id, 'sword', { token });
     const old: unknown = JSON.parse(
       JSON.stringify(serializeWorld(world)).replace(`"instanceId":"${token.instanceId}",`, ''),
     );

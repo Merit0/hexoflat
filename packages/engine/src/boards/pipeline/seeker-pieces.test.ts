@@ -28,7 +28,7 @@ function seekerBoard(seed: string, stages: Partial<BoardRecipeInput['stages']> =
         ...stages,
       },
     },
-    { seed },
+    { boardId: 'test', seed },
   );
 }
 

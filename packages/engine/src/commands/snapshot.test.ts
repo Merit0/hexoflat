@@ -12,12 +12,16 @@ import {
   SnapshotChecksumError,
   StaleSnapshotError,
 } from './snapshot';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 function buildState(): HexEngineState {
   const map = new HexMapBuilder().name('snapshot-test').width(2).height(2).build();
   const tile = map.tiles[0];
   tile.isRevealed = true;
-  tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.TREE, tile.coordinates);
+  tile.hexobject = HexObjectFactory.create(
+    fixtureTokenId(HEXOBJECT_KEYS.TREE, tile.coordinates),
+    HEXOBJECT_KEYS.TREE,
+  );
 
   const hero: HeroState = {
     id: 'hero-1',

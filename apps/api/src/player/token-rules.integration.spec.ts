@@ -24,6 +24,7 @@ import {
 } from '../world/world-test-support';
 import { WorldService } from '../world/world.service';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 const dbAvailable = inject('dbAvailable');
 const { CHEST, SWORD, HAND } = HEXOBJECT_KEYS;
@@ -91,7 +92,7 @@ describe.skipIf(!dbAvailable)('LG5b game rules read item tokens (real Postgres)'
           isFree(next) &&
           !(next.columnIndex === hero.columnIndex && next.rowIndex === hero.rowIndex),
       ).length;
-      tile.hexobject = HexObjectFactory.create(CHEST, spot);
+      tile.hexobject = HexObjectFactory.create(fixtureTokenId(CHEST, spot), CHEST);
       const drops = rollChestLoot(tile, loot);
       if (drops.length <= room && drops.some((drop) => isTokenType(drop.itemKey))) return tile;
       tile.hexobject = null;

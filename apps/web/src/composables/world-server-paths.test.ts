@@ -20,6 +20,7 @@ import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroStore } from '@/stores/hero-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { usePortal } from './use-portal';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -118,7 +119,10 @@ describe('the world paths reach the server through commands only', () => {
     const tile = (world.map as HexMapModel).tiles.find(
       (t) => coordinateKey(t.coordinates) === coordinateKey(at),
     )!;
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates);
+    tile.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates),
+      HEXOBJECT_KEYS.SKELETON_PACK,
+    );
     const engagement = fakeEngageSquad(at);
     const battle = useBattleStore();
     createApp({
@@ -160,7 +164,10 @@ describe('the world paths reach the server through commands only', () => {
     const tile = (world.map as HexMapModel).tiles.find(
       (t) => coordinateKey(t.coordinates) === coordinateKey(at),
     )!;
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates);
+    tile.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates),
+      HEXOBJECT_KEYS.SKELETON_PACK,
+    );
     const engagement = fakeEngageSquad(at);
     const battle = useBattleStore();
     createApp({

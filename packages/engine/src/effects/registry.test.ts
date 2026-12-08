@@ -11,6 +11,7 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-regis
 import type { Engagement } from '../squads/engagement';
 import { applyEffectsCommand, ApplyEffectsCommandSchema } from './apply-effects';
 import { EFFECTS, type Effect } from './registry';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 const target = { columnIndex: 2, rowIndex: 1 };
 const hero = buildHero({ coordinates: { columnIndex: 1, rowIndex: 1 } });
@@ -18,7 +19,7 @@ const hero = buildHero({ coordinates: { columnIndex: 1, rowIndex: 1 } });
 function fixture(key?: THexobjectKey) {
   const tile = new HexTileModel();
   tile.coordinates = target;
-  if (key) tile.hexobject = HexObjectFactory.create(key, target);
+  if (key) tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, target), key);
   const map = new HexMapModel();
   map.tiles = [tile];
   const state = {
@@ -75,7 +76,10 @@ describe('REQ-DELVE-016 board effects registry', () => {
 
   it('reveal-object plans a pure change and replaces the cover when applied', () => {
     const { tile, state } = fixture(HEXOBJECT_KEYS.STONE_WALL);
-    const descent = HexObjectFactory.create(HEXOBJECT_KEYS.DELVE_DESCENT, target);
+    const descent = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, target),
+      HEXOBJECT_KEYS.DELVE_DESCENT,
+    );
     tile.hiddenObject = descent;
     const effect = { effectId: 'reveal-object', target } as const;
 
@@ -92,7 +96,10 @@ describe('REQ-DELVE-016 board effects registry', () => {
 
   it('remove-object clears the target, including any hidden object and cover, only once', () => {
     const { tile, state } = fixture(HEXOBJECT_KEYS.STONE_WALL);
-    tile.hiddenObject = HexObjectFactory.create(HEXOBJECT_KEYS.DELVE_DESCENT, target);
+    tile.hiddenObject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, target),
+      HEXOBJECT_KEYS.DELVE_DESCENT,
+    );
     const effect = { effectId: 'remove-object', target } as const;
     expect(applyEffectsCommand(state, command(effect, effect)).events).toEqual([
       applied('remove-object'),
@@ -107,7 +114,10 @@ describe('REQ-DELVE-016 board effects registry', () => {
     const neighbour = new HexTileModel();
     neighbour.coordinates = hero.coordinates;
     state.map.tiles.push(neighbour);
-    tile.hiddenObject = HexObjectFactory.create(HEXOBJECT_KEYS.DELVE_DESCENT, target);
+    tile.hiddenObject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, target),
+      HEXOBJECT_KEYS.DELVE_DESCENT,
+    );
     const effect = { effectId: 'clear-fog', target } as const;
     expect(applyEffectsCommand(state, command(effect)).events).toEqual([applied('clear-fog')]);
     expect(tile.isRevealed).toBe(true);
@@ -134,7 +144,10 @@ describe('REQ-DELVE-016 board effects registry', () => {
 
   it('unlock changes the construction lock without uncovering the object', () => {
     const { tile, state } = fixture(HEXOBJECT_KEYS.STONE_WALL);
-    const descent = HexObjectFactory.create(HEXOBJECT_KEYS.DELVE_DESCENT, target);
+    const descent = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, target),
+      HEXOBJECT_KEYS.DELVE_DESCENT,
+    );
     if (descent.groupType !== EHexobjectGroup.CONSTRUCTION) throw new Error('Not a construction');
     descent.construction.isLocked = true;
     tile.hiddenObject = descent;

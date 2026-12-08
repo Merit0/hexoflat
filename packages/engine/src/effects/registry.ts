@@ -121,7 +121,7 @@ export const EFFECTS = {
         )
       )
         return null;
-      const squad = asSquad(HexObjectFactory.create(squadKey, tile.coordinates));
+      const squad = asSquad(HexObjectFactory.create(world.map.mintTokenId(), squadKey));
       if (!squad) return null;
       return {
         ...planBattleRequest(world.heroes, [{ tile, squad }], hero, false),

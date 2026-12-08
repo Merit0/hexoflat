@@ -31,7 +31,7 @@ describe('runBoardPipeline', () => {
     'FORM:drawing + GATES:drawing + OBJECTS:drawing rebuild %s exactly like buildStaticBoard',
     (_name, drawing, fog) => {
       const legacy = buildStaticBoard(drawing, fogPolicyOf(fog));
-      const built = runBoardPipeline(recipeFor(drawing, { fog }), { seed: '' });
+      const built = runBoardPipeline(recipeFor(drawing, { fog }), { boardId: 'test', seed: '' });
 
       expect(built.map.toJSON()).toEqual(legacy.map.toJSON());
       expect(built.map.fogPolicy).toBe(legacy.map.fogPolicy);
@@ -44,7 +44,7 @@ describe('runBoardPipeline', () => {
   );
 
   it('records a trace entry for every placed cell', () => {
-    const built = runBoardPipeline(recipeFor(SILESIA_BOARD), { seed: '' });
+    const built = runBoardPipeline(recipeFor(SILESIA_BOARD), { boardId: 'test', seed: '' });
 
     expect(built.trace.cellCount).toBe(built.map.tiles.length);
     const gate = built.map.tiles.find(
@@ -64,7 +64,7 @@ describe('runBoardPipeline', () => {
           objects: [{ kind: 'drawing' }],
         },
       }),
-      { seed: '' },
+      { boardId: 'test', seed: '' },
     );
 
     const toCave = built.measures?.stepsToObject[HEXOBJECT_KEYS.CAVE_ENTRANCE];
@@ -82,7 +82,7 @@ describe('runBoardPipeline', () => {
             checks: [{ kind: 'reachable' }],
           },
         }),
-        { seed: '' },
+        { boardId: 'test', seed: '' },
       ),
     ).toThrow(/every attempt failed/);
   });
@@ -108,7 +108,7 @@ describe('board generation attempts', () => {
           fallbackSeed: 'fallback',
           stages: { ...recipe.stages, checks: [{ kind: 'reachable' }] },
         },
-        { seed: 'force-fallback' },
+        { boardId: 'test', seed: 'force-fallback' },
       );
       expect(built.descriptor).toMatchObject({ attempt: MAX_ATTEMPTS });
       expect(built).toMatchObject({
@@ -141,7 +141,7 @@ describe('board generation attempts', () => {
           entryObject: undefined,
           stages: { ...recipe.stages, checks: [{ kind: 'reachable' }] },
         },
-        { seed: 'failed-first-attempt' },
+        { boardId: 'test', seed: 'failed-first-attempt' },
       ),
     ).toThrow(
       expect.objectContaining({
@@ -171,7 +171,7 @@ describe('board recipe validation and assembly', () => {
           bounds: [{ kind: 'wall', hexobject: wallKey }],
         },
       }),
-      { seed: '' },
+      { boardId: 'test', seed: '' },
     );
 
     const walls = built.map.tiles.filter((tile) => tile.hexobject?.hexobjectKey === wallKey);
@@ -184,7 +184,7 @@ describe('board recipe validation and assembly', () => {
         recipeFor(SILESIA_BOARD, {
           stages: { form: [{ kind: 'nope' }] },
         }),
-        { seed: '' },
+        { boardId: 'test', seed: '' },
       ),
     ).toThrow(/no form piece "nope"/);
   });
@@ -192,6 +192,7 @@ describe('board recipe validation and assembly', () => {
   it('keeps a frame inside the 18x17 limit', () => {
     expect(() =>
       runBoardPipeline(recipeFor(SILESIA_BOARD, { frame: { columns: 19, rows: 17 } }), {
+        boardId: 'test',
         seed: '',
       }),
     ).toThrow();
@@ -212,7 +213,7 @@ describe('piece RNG streams', () => {
     const build = (objects: BoardRecipeInput['stages']['objects']) =>
       runBoardPipeline(
         { ...drawing, stages: { ...drawing.stages, objects } },
-        { seed: 'named-streams' },
+        { boardId: 'test', seed: 'named-streams' },
       );
     const run = vi.spyOn(objectsRules, 'run').mockImplementation(() => {});
     try {
@@ -249,7 +250,7 @@ describe('piece RNG streams', () => {
             ],
           },
         },
-        { seed: '' },
+        { boardId: 'test', seed: '' },
       ),
     ).toThrow(/unique/);
   });

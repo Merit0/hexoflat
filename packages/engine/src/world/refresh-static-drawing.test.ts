@@ -10,6 +10,7 @@ import { hasOutdatedDrawing, rebuildOutdatedDrawing } from './refresh-static-dra
 import { type ServerWorld } from './server-world';
 import { createServerWorld } from './open-board';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 const HERO = 'hero-redrawn';
 
@@ -54,7 +55,10 @@ describe('REQ-BOARD-012 a drawn board saved from an older drawing', () => {
     const spot = openGround(saved, coordinateKey(saved.heroCoordinates!));
     saved.map.tiles.find(
       (tile) => coordinateKey(tile.coordinates) === coordinateKey(spot),
-    )!.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.COINS, spot);
+    )!.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.COINS, spot),
+      HEXOBJECT_KEYS.COINS,
+    );
 
     const rebuilt = rebuildOutdatedDrawing(saved, HERO, NO_GEAR)!;
 

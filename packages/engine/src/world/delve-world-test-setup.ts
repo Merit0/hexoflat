@@ -17,6 +17,8 @@ import { travelWorld, type TravelRun } from './travel';
 import { battleWorld } from './battle-world';
 import { actWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { drawnTokenId } from '../boards/token-ids';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 export const HERO = 'hero-1';
 export const SEED = 'seed';
@@ -60,7 +62,7 @@ export function freeBeside(world: ServerWorld) {
 
 export function place(world: ServerWorld, key: THexobjectKey, profileId?: string) {
   const tile = freeBeside(world);
-  tile.hexobject = HexObjectFactory.create(key, tile.coordinates);
+  tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, tile.coordinates), key);
   if (profileId)
     (tile.hexobject as { construction?: object }).construction = {
       ...(tile.hexobject as { construction?: object }).construction,

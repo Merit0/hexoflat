@@ -99,7 +99,11 @@ function simulateOne(
 ) {
   const build = (kind: DelveLevelKind, index: number) => {
     const { recipe, params } = delveLevelBoard(profile, kind);
-    return runBoardPipeline(recipe, { seed: delveLevelSeed(seed, index), params });
+    return runBoardPipeline(recipe, {
+      boardId: `simulation:${index}`,
+      seed: delveLevelSeed(seed, index),
+      params,
+    });
   };
   const entry = build('entry', 0);
   const { legs, noviceCompletes, noviceWill } = measureDelveEntry(

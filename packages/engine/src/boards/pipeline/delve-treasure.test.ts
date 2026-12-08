@@ -19,7 +19,11 @@ describe('OBJECTS:delve-treasure', () => {
     (chestChance, guardedChestChance, chest, guards) => {
       const profile = { ...DELVE_PROFILES[0], chestChance, guardedChestChance };
       const { recipe, params } = delveLevelBoard(profile, 'cave');
-      const { map } = runBoardPipeline(recipe, { seed: 'delve-treasure', params });
+      const { map } = runBoardPipeline(recipe, {
+        boardId: recipe.id,
+        seed: 'delve-treasure',
+        params,
+      });
       expect(map.tiles.some(({ hexobject }) => hexobject?.hexobjectKey === CHEST)).toBe(chest);
       expect(placedSquads(map).some(({ squad }) => !!squad.creature.guards)).toBe(guards);
     },
@@ -32,7 +36,7 @@ describe('OBJECTS:delve-treasure', () => {
       const cases = new Set<string>();
       for (let n = 0; n < 500; n += 1) {
         const seed = `delve-treasure-${n}`;
-        const { map, measures } = runBoardPipeline(recipe, { seed, params });
+        const { map, measures } = runBoardPipeline(recipe, { boardId: recipe.id, seed, params });
         const chests = map.tiles.filter(({ hexobject }) => hexobject?.hexobjectKey === CHEST);
         const descent = map.tiles.find(
           ({ hexobject }) => hexobject?.hexobjectKey === DELVE_DESCENT,

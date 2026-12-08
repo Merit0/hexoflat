@@ -23,7 +23,7 @@ export function setup(
   } = {},
 ) {
   const locationKey = options.location ?? 'silesia';
-  const { map } = MapRegistry.get(locationKey).create({ seed: '' });
+  const { map } = MapRegistry.get(locationKey).create({ boardId: locationKey, seed: '' });
   const free = map.tiles.filter((t) => t.terrain === 'ground' && !t.hexobject && !t.exit);
   const isFree = (c: IHexCoordinates) => {
     const n = map.tiles.find((x) => coordinateKey(x.coordinates) === coordinateKey(c));

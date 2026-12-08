@@ -65,7 +65,7 @@ function victories(members: string[], label: string, count: number): BattleState
 }
 
 function cavePool(seed: string): CavePool | null {
-  const { map } = MapRegistry.get('cave').create({ seed });
+  const { map } = MapRegistry.get('cave').create({ boardId: `economy-${seed}`, seed });
   for (const tile of map.tiles) {
     const object = tile.hexobject;
     if (object?.groupType === EHexobjectGroup.CREATURE && object.creature.squad) {

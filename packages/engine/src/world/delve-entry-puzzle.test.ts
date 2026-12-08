@@ -229,7 +229,11 @@ it.each(DELVE_PROFILES)(
     const { recipe, params } = delveLevelBoard(profile, 'entry');
     for (let index = 0; index < 500; index += 1) {
       const seed = `secret-path-check:${index}`;
-      const board = runBoardPipeline(recipe, { seed: delveLevelSeed(seed, 0), params });
+      const board = runBoardPipeline(recipe, {
+        boardId: recipe.id,
+        seed: delveLevelSeed(seed, 0),
+        params,
+      });
       const { legs } = measureDelveEntry(board, profile, seed, 0);
       expect(legs.length, seed).toBeGreaterThan(0);
       expect(

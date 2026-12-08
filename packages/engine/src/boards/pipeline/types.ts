@@ -20,6 +20,7 @@ export interface RegionLink {
 }
 
 export interface BoardDraft {
+  boardId: string;
   frame: { columns: number; rows: number };
   background: string;
   entryObject?: THexobjectKey;

@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { delveChanceSchema } from '../../../content/delves/delve-profile-schema';
 import { delveRosterSchema } from '../../../content/boards/squad-placement-schema';
-import { HexObjectFactory } from '../../../factory/hex-object-factory';
 import { hexobjectKeySchema } from '../../../content/content-schema';
 import { deriveStream } from '../../../utils/random-seeded';
 import { parseCoordinateKey } from '../../board-cell-map';
+import { drawnTokenId } from '../../token-ids';
 import type { BoardDraft, Piece, PieceContext } from '../types';
 import { chanceHolds, objectsRules } from './rules';
 import { objectsSquads } from './squads';
@@ -51,9 +51,7 @@ function placeTreasure(
     ([, cell]) => cell.hexobject?.hexobjectKey === params.chest,
   );
   const guards =
-    guarded && found
-      ? HexObjectFactory.create(params.chest, parseCoordinateKey(found[0])).id
-      : undefined;
+    guarded && found ? drawnTokenId(draft.boardId, parseCoordinateKey(found[0])) : undefined;
   const descent = guards && draft.descent ? draft.cellMap.get(draft.descent) : undefined;
   if (draft.descent && descent?.hexobject)
     draft.cellMap.set(draft.descent, {

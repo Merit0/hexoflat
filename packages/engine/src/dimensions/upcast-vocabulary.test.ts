@@ -14,6 +14,7 @@ import { deserializeWorld, serializeWorld } from '../world/server-world';
 import { createServerWorld } from '../world/open-board';
 import { upcastDimensionVocabulary } from './upcast-vocabulary';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 const OLD_KEY: Readonly<Record<string, string>> = {
   dropContext: 'tokenOrigin',
@@ -139,7 +140,7 @@ describe('DA3b-3: pre-DA3b saves load with identical tokens', () => {
   it('loads an old world document with tokenOrigin and old ground tokens', () => {
     const world = createServerWorld('cave', 'da3b-map', 'da3b-seed', 'hero', NO_GEAR);
     const tile = world.map.tiles.find((entry) => !entry.hexobject)!;
-    tile.hexobject = HexObjectFactory.create('sword', tile.coordinates, {
+    tile.hexobject = HexObjectFactory.create(fixtureTokenId('sword', tile.coordinates), 'sword', {
       token: LEGACY_TOKENS[0],
     });
     const current = json(serializeWorld(world));

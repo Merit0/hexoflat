@@ -115,9 +115,10 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
     if (leavingDelve && (!spot || !freeCellNear(destination.map, spot))) {
       return { ok: false, code: 'NO_PORTAL_SPOT', events: [], effects: [] };
     }
-    if (spot && placeReturnPortal(destination.map, spot)) {
+    const campTokenId = spot ? placeReturnPortal(destination.map, spot) : null;
+    if (spot && campTokenId) {
       anchor = spot;
-      hero.portal = { ...link, campHex: spot };
+      hero.portal = { ...link, campHex: spot, campTokenId };
     }
   }
   const stand = !isDelveLocation(to) && anchor ? freeCellNear(destination.map, anchor) : null;

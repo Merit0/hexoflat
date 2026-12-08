@@ -8,6 +8,7 @@ import fixtures from '../../delves/fixtures/delve-generation-v1.json';
 import { upcastSavedRecipeFog } from '../../delves/upcast-generation-fog';
 import { upcastSavedBoardParams, upcastSavedRecipeKeys } from '../../delves/upcast-generation-keys';
 import { sha256Hex } from '../../utils/hash/sha256';
+import { withCellKeyIds } from '../token-ids-test-setup';
 import { runBoardPipeline } from './run-board-pipeline';
 
 const SEEDS = 100;
@@ -40,11 +41,14 @@ function digest(
   const prints: string[] = [];
   for (let index = 0; index < SEEDS; index += 1) {
     const built = runBoardPipeline(recipe, {
+      boardId: recipe.id,
       seed: `gen-key-02:${index}`,
       params,
       pipelineVersion,
     });
-    prints.push(JSON.stringify({ map: built.map.toJSON(), descriptor: withoutRoster(built) }));
+    prints.push(
+      JSON.stringify({ map: withCellKeyIds(built.map.toJSON()), descriptor: withoutRoster(built) }),
+    );
   }
   return sha256Hex(prints.join('\n'));
 }

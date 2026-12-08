@@ -49,7 +49,7 @@ describe('FORM:blobs', () => {
     (link) => {
       for (let i = 0; i < SEEDS; i += 1) {
         const seed = `blobs-${link}-${i}`;
-        expectRoomsAndNecks(runBoardPipeline(caveShape(link), { seed }), seed);
+        expectRoomsAndNecks(runBoardPipeline(caveShape(link), { boardId: 'test', seed }), seed);
       }
     },
   );
@@ -57,13 +57,16 @@ describe('FORM:blobs', () => {
   it(`CAVE_MODEL keeps every region at 19+ floor hexes and every neck 1-2 hexes wide (REQ-BOARD-005) over ${SEEDS} seeds`, () => {
     for (let i = 0; i < SEEDS; i += 1) {
       const seed = `cave-model-${i}`;
-      expectRoomsAndNecks(runBoardPipeline(CAVE_MODEL, { seed }), seed);
+      expectRoomsAndNecks(runBoardPipeline(CAVE_MODEL, { boardId: CAVE_MODEL.id, seed }), seed);
     }
   });
 
   it('FORM:blobs loop always closes one loop or asks for another attempt', () => {
     for (let i = 0; i < SEEDS; i += 1) {
-      const built = runBoardPipeline(caveShape('loop'), { seed: `blobs-loop-${i}` });
+      const built = runBoardPipeline(caveShape('loop'), {
+        boardId: 'test',
+        seed: `blobs-loop-${i}`,
+      });
       expect(built.links.length, `blobs-loop-${i}`).toBe(built.regions.length);
     }
   });
@@ -75,7 +78,10 @@ describe('FORM:blobs', () => {
     ),
     (link) => {
       for (let i = 0; i < SEEDS; i += 1) {
-        const built = runBoardPipeline(caveShape(link), { seed: `blobs-${link}-${i}` });
+        const built = runBoardPipeline(caveShape(link), {
+          boardId: 'test',
+          seed: `blobs-${link}-${i}`,
+        });
         const tiles = built.map.tiles;
         const wall = HEXOBJECT_KEYS.STONE_WALL;
         const floor = tiles.filter((tile) => tile.hexobject?.hexobjectKey !== wall);
@@ -91,9 +97,18 @@ describe('FORM:blobs', () => {
   );
 
   it('FORM:blobs is deterministic for one seed and differs between seeds', () => {
-    const first = runBoardPipeline(caveShape('branch'), { seed: 'same' }).map.toJSON();
-    const again = runBoardPipeline(caveShape('branch'), { seed: 'same' }).map.toJSON();
-    const other = runBoardPipeline(caveShape('branch'), { seed: 'different' }).map.toJSON();
+    const first = runBoardPipeline(caveShape('branch'), {
+      boardId: 'test',
+      seed: 'same',
+    }).map.toJSON();
+    const again = runBoardPipeline(caveShape('branch'), {
+      boardId: 'test',
+      seed: 'same',
+    }).map.toJSON();
+    const other = runBoardPipeline(caveShape('branch'), {
+      boardId: 'test',
+      seed: 'different',
+    }).map.toJSON();
     expect(again).toEqual(first);
     expect(other).not.toEqual(first);
   });
@@ -101,9 +116,9 @@ describe('FORM:blobs', () => {
   it('FORM:blobs link modes give chain / tree / tree-plus-loop graphs with one entry region', () => {
     for (let i = 0; i < 100; i += 1) {
       const seed = `modes-${i}`;
-      const chain = runBoardPipeline(caveShape('chain', 4), { seed });
-      const branch = runBoardPipeline(caveShape('branch', 4), { seed });
-      const loop = runBoardPipeline(caveShape('loop', 4), { seed });
+      const chain = runBoardPipeline(caveShape('chain', 4), { boardId: 'test', seed });
+      const branch = runBoardPipeline(caveShape('branch', 4), { boardId: 'test', seed });
+      const loop = runBoardPipeline(caveShape('loop', 4), { boardId: 'test', seed });
 
       expect(chain.links).toHaveLength(3);
       expect(branch.links).toHaveLength(3);
@@ -124,7 +139,7 @@ describe('FORM:blobs', () => {
 
   it('GATES:entry builds the way in into the outer wall: on the border, with floor to step onto', () => {
     for (let i = 0; i < 100; i += 1) {
-      const built = runBoardPipeline(caveShape('branch'), { seed: `entry-${i}` });
+      const built = runBoardPipeline(caveShape('branch'), { boardId: 'test', seed: `entry-${i}` });
       const byKey = new Map(built.map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
       const entry = built.map.tiles.find(
         (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
@@ -149,6 +164,6 @@ describe('FORM:blobs', () => {
   it('FORM:blobs rejects a radius that cannot fit', () => {
     const recipe = caveShape('branch');
     recipe.stages.form = [{ kind: 'blobs', count: 4, radius: 9, link: 'branch' }] as never;
-    expect(() => runBoardPipeline(recipe, { seed: 'x' })).toThrow();
+    expect(() => runBoardPipeline(recipe, { boardId: recipe.id, seed: 'x' })).toThrow();
   });
 });

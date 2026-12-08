@@ -67,14 +67,14 @@ export function openBoard(source: BoardSource, ctx?: OpenBoardContext): ServerWo
       const definition = MapRegistry.get(locationKey);
       return buildServerWorld(
         { locationKey, mapId, worldSeed, recipe: definition.recipe, heroId, sight },
-        definition.create({ seed: worldSeed }),
+        definition.create({ boardId: mapId, seed: worldSeed }),
       );
     }
     case 'RECIPE': {
       const { locationKey, mapId, worldSeed, recipe, params, pipelineVersion } = source;
       return buildServerWorld(
         { locationKey, mapId, worldSeed, recipe, heroId, sight },
-        runBoardPipeline(recipe, { seed: worldSeed, params, pipelineVersion }),
+        runBoardPipeline(recipe, { boardId: mapId, seed: worldSeed, params, pipelineVersion }),
       );
     }
     case 'STORED':

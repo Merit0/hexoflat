@@ -95,6 +95,7 @@ function roleProblem(
   if (kind !== 'entry' && profile.squads.some(({ squad }) => !isSquadKey(squad))) return undefined;
 
   const board = runBoardPipeline(recipe, {
+    boardId: recipe.id,
     seed: recipe.fallbackSeed ?? 'delve-recipe-validation',
     params,
   });

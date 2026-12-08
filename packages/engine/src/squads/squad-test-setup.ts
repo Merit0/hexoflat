@@ -11,6 +11,7 @@ import { createContext } from '../commands/command-test-context';
 import type { DomainEvent } from '../commands/types';
 import type { SquadLifecyclePayload } from '../battle/battle-commands';
 import { TEST_TOKEN_SECRET } from '../battle/battle-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 export const HERO = 'hero-1';
 
@@ -26,6 +27,7 @@ export function squadWorld(options: FixtureOptions): HexEngineState {
   const squadAt = new Map(options.squads.map((s) => [coordinateKey(s.at), s.key]));
   const walls = new Set((options.walls ?? []).map(coordinateKey));
   const map = assembleHexMapModel({
+    boardId: 'test',
     boardColumns: 9,
     boardRows: 9,
     background: '',
@@ -37,6 +39,12 @@ export function squadWorld(options: FixtureOptions): HexEngineState {
       return { exists: true, ...(squad ? { hexobject: { hexobjectKey: squad } } : {}) };
     },
   });
+  for (const tile of map.tiles) {
+    const object = tile.hexobject;
+    if (!object) continue;
+    object.id = fixtureTokenId(object.hexobjectKey, tile.coordinates);
+    tile.hexobject = object;
+  }
   const hidden = new Set((options.hidden ?? []).map(coordinateKey));
   for (const tile of map.tiles) tile.isRevealed = !hidden.has(coordinateKey(tile.coordinates));
   const knowledge = createKnowledgeState(HERO);

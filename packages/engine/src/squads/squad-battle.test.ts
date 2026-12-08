@@ -19,6 +19,7 @@ import {
   rejection,
   squadWorld,
 } from './squad-test-setup';
+import { drawnTokenId } from '../boards/token-ids';
 
 const HERO_AT = { columnIndex: 3, rowIndex: 4 };
 const SQUAD_AT = { columnIndex: 4, rowIndex: 4 };
@@ -153,6 +154,7 @@ describe('B6b save migration (D1, no CONTENT_VERSION bump)', () => {
     return saved;
   }
   const AT = { columnIndex: 6, rowIndex: 6 };
+  const LEGACY_BOARD = { boardId: 'legacy-board', next: 1 };
 
   it('an active tile.encounter becomes the squad token with its instance state', () => {
     const saved = savedWith((t) => {
@@ -164,8 +166,8 @@ describe('B6b save migration (D1, no CONTENT_VERSION bump)', () => {
         attempts: 1,
       };
     });
-    const loaded = HexMapModel.fromJSON(saved, 0);
-    const squad = findSquad(loaded, idAt(HEXOBJECT_KEYS.SKELETON_PACK, AT))!.squad;
+    const loaded = HexMapModel.fromJSON(saved, 0, { tokenIds: LEGACY_BOARD });
+    const squad = findSquad(loaded, drawnTokenId(LEGACY_BOARD.boardId, AT))!.squad;
     expect(squad.creature).toMatchObject({ scouted: true, attempts: 1 });
     expect(JSON.stringify(loaded.toJSON())).not.toContain('"encounter"');
   });
@@ -194,8 +196,9 @@ describe('B6b save migration (D1, no CONTENT_VERSION bump)', () => {
         t.hexobject = { hexobjectKey: 'skeletor', groupType: 'CREATURE' } as never;
       }),
       0,
+      { tokenIds: LEGACY_BOARD },
     );
-    expect(findSquad(loaded, idAt(HEXOBJECT_KEYS.LONE_SKELETON, AT))).not.toBeNull();
+    expect(findSquad(loaded, drawnTokenId(LEGACY_BOARD.boardId, AT))).not.toBeNull();
   });
 
   it('an old engagement with encounterId parses to the squad id', () => {

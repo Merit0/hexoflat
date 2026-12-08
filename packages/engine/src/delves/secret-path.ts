@@ -200,7 +200,8 @@ export function showSecretPathNumbers(map: HexMapModel, puzzle: EntryPuzzleState
     ? pickRandom(choices, deriveStream(seed, `lost-choice:${secretPathSteps(puzzle)}`))?.coordinates
     : puzzle.trail[puzzle.solved];
   const correctKey = anchor ? coordinateKey(anchor) : null;
-  const [next, ...decoys] = choiceNumbers(puzzle, choices.length, seed);
+  const correctShown = choices.some(({ coordinates }) => coordinateKey(coordinates) === correctKey);
+  const [next, ...decoys] = choiceNumbers(puzzle, choices.length + (correctShown ? 0 : 1), seed);
   for (const { coordinates } of choices) {
     const key = coordinateKey(coordinates);
     const tile = byKey.get(key)!;

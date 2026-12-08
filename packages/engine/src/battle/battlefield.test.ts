@@ -71,7 +71,10 @@ describe('REQ-ENC-006 battlefield', () => {
   it('uses only the approved hexes: floor, the border wall and one or two saws', () => {
     for (let n = 0; n < 200; n++) {
       const seed = battlefieldSeed(`enc-${n}`, 0);
-      const pipeline = runBoardPipeline(BATTLEFIELD_CRYPT_MODEL, { seed });
+      const pipeline = runBoardPipeline(BATTLEFIELD_CRYPT_MODEL, {
+        boardId: BATTLEFIELD_CRYPT_MODEL.id,
+        seed,
+      });
       expect(pipeline.descriptor, seed).toMatchObject({ kind: 'RECIPE', seed });
       expect((pipeline.descriptor as { attempt: number }).attempt, seed).toBeLessThan(12);
 

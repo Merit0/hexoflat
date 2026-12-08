@@ -146,12 +146,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
   }
 
   function place(held: ServerWorld, tile: HexTileModel, key: THexobjectKey, guards?: string) {
-    tile.hexobject = HexObjectFactory.create(
-      key,
-      tile.coordinates,
-      guards ? { guards } : {},
-      held.map.mintTokenId(),
-    );
+    tile.hexobject = HexObjectFactory.create(held.map.mintTokenId(), key, guards ? { guards } : {});
     return tile.hexobject.id;
   }
 
@@ -306,7 +301,11 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
         heroId: player.heroId,
         sight: NO_GEAR,
       },
-      runBoardPipeline(FOG_NONE_RECIPE, { seed: worldSeed, params: { tier: 1 } }),
+      runBoardPipeline(FOG_NONE_RECIPE, {
+        boardId: FOG_NONE_RECIPE.id,
+        seed: worldSeed,
+        params: { tier: 1 },
+      }),
     );
     await saveHeld(player, none);
     return player;

@@ -28,6 +28,7 @@ import { useHeroStore } from './hero-store';
 import { useHeroToolStore } from './hero-tool-store';
 import { useWorldMapStore } from './world-map-store';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -205,11 +206,14 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     const spot = walkableNeighbour(map, hero.heroCoordinates!);
     const served = fakeStoredWorld('silesia-map')!;
     tileOf(served.map, spot)!.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot),
       HEXOBJECT_KEYS.HEALTH_BOTTLE,
-      spot,
     );
     const tile = tileOf(map, spot)!;
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot);
+    tile.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot),
+      HEXOBJECT_KEYS.HEALTH_BOTTLE,
+    );
     const started = await world.executeHexAction(tile, EHexActionType.TAKE, HEXOBJECT_KEYS.HAND);
     expect(started.ok).toBe(true);
     tile.pendingAction!.endsAt = Date.now() - 1;

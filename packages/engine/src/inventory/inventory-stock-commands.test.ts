@@ -10,6 +10,7 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { toAggregate } from './inventory-adapter';
 import { emptyInventoryState, mintItem, type InventoryState } from './inventory-state';
 import { countItem } from './plan-stock';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 const HERO = 'h1';
 const POTION = HEXOBJECT_KEYS.HEALTH_BOTTLE;
@@ -104,7 +105,10 @@ describe('picking up from the map (TAKE finisher)', () => {
   function withPendingTake(inventory?: InventoryState) {
     const state = world(inventory);
     const tile = state.map.tiles[0];
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.SWORD, tile.coordinates);
+    tile.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.SWORD, tile.coordinates),
+      HEXOBJECT_KEYS.SWORD,
+    );
     tile.pendingAction = {
       type: EHexActionType.TAKE,
       startedAt: 0,

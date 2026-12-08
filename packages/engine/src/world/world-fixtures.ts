@@ -220,12 +220,10 @@ export function applyWorldFixture(
       )
     : undefined;
   const entrance = leadsToDelve(key) ? { delveProfileId: DELVE_PROFILES[0].id } : {};
-  tile.hexobject = HexObjectFactory.create(
-    key,
-    spot,
-    { ...(token ? { token } : {}), ...entrance },
-    world.map.mintTokenId(),
-  );
+  tile.hexobject = HexObjectFactory.create(world.map.mintTokenId(), key, {
+    ...(token ? { token } : {}),
+    ...entrance,
+  });
   return {
     coordinates: { columnIndex: spot.columnIndex, rowIndex: spot.rowIndex },
     tileDiffs: diffTiles(before, world.map),

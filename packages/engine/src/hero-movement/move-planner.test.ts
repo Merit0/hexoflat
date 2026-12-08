@@ -4,6 +4,7 @@ import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
 import { isEnterableTile } from './move-planner';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 function buildRevealedMap(width = 5, height = 5) {
   const map = new HexMapBuilder().name('move-planner').width(width).height(height).build();
@@ -17,7 +18,7 @@ function placeAt(
   key: string,
 ) {
   const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(coord))!;
-  tile.hexobject = HexObjectFactory.create(key as never, coord);
+  tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, coord), key as never);
 }
 
 describe('isEnterableTile', () => {

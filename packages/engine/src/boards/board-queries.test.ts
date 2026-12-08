@@ -25,6 +25,7 @@ import {
 } from './board-queries';
 import { buildStaticBoard } from './build-static-board';
 import { walledInExits, walledInGates } from './walled-in-gates';
+import { fixtureTokenId } from './token-ids-test-setup';
 
 const AT = { columnIndex: 2, rowIndex: 2 };
 const SOLID = HEXOBJECT_KEYS.ROCK;
@@ -37,7 +38,7 @@ function cell(overrides: Partial<BoardCell> = {}): BoardCell {
   return { coordinates: AT, isRevealed: true, hexobject: null, terrain: 'ground', ...overrides };
 }
 
-const holding = (key: THexobjectKey) => HexObjectFactory.create(key, AT);
+const holding = (key: THexobjectKey) => HexObjectFactory.create(fixtureTokenId(key, AT), key);
 
 function buildMap(width = 5, height = 5) {
   return new HexMapBuilder().name('board-queries').width(width).height(height).build();
@@ -45,7 +46,7 @@ function buildMap(width = 5, height = 5) {
 
 function placeAt(map: ReturnType<typeof buildMap>, at: typeof AT, key: THexobjectKey) {
   const tile = map.tiles.find((one) => coordinateKey(one.coordinates) === coordinateKey(at))!;
-  tile.hexobject = HexObjectFactory.create(key, at);
+  tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, at), key);
   return tile;
 }
 

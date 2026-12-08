@@ -8,7 +8,7 @@ import { landingBehindExit, lintSeam, mirrorAcrossSeam, seamArrivalHex } from '.
 import { EXIT_SIDES, type ExitSide } from './exits';
 
 const drawing = (id: string) => STATIC_DRAWINGS.find((candidate) => candidate.id === id)!;
-const mapOf = (key: LocationKey) => MapRegistry.get(key).create({ seed: '' }).map;
+const mapOf = (key: LocationKey) => MapRegistry.get(key).create({ boardId: 'test', seed: '' }).map;
 const hex = (columnIndex: number, rowIndex: number) => ({ columnIndex, rowIndex });
 
 const seams = STATIC_DRAWINGS.flatMap((here) =>

@@ -165,7 +165,7 @@ describe('OBJECTS:squads', () => {
     (model, count) => {
       for (let i = 0; i < SEEDS; i += 1) {
         const seed = `cave-squads-${i}`;
-        const { map, measures } = runBoardPipeline(model, { seed });
+        const { map, measures } = runBoardPipeline(model, { boardId: model.id, seed });
         const squads = map.tiles.filter(
           ({ hexobject }) => hexobject && isSquadKey(hexobject.hexobjectKey),
         );

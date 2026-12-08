@@ -11,7 +11,10 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 // Existing legal foreign placements and source selection must survive the relation wiring.
 describe('D4 existing world relations', () => {
   it('the cave uses Earth terrain and a chest with its Underworld creatures and gate', () => {
-    const { map } = MapRegistry.get('cave').create({ seed: 'd4-characterization' });
+    const { map } = MapRegistry.get('cave').create({
+      boardId: 'test',
+      seed: 'd4-characterization',
+    });
     const foreign = [
       ...new Set(
         map.tiles.flatMap((tile) =>

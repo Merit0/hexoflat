@@ -5,9 +5,11 @@ import { deriveStream } from '../utils/random-seeded';
 import HexMapModel from './models/hex-map-model';
 import { HexTileModel } from './models/hex-tile-model';
 import { placeMapObject, planObjectPlacement } from './object-placement';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 function mapOf() {
   const map = new HexMapModel();
+  map.tokenIds = { boardId: 'placement', next: 1 };
   map.tiles = Array.from({ length: 4 }, (_, columnIndex) => {
     const tile = new HexTileModel();
     tile.coordinates = { columnIndex, rowIndex: 0 };
@@ -37,7 +39,10 @@ describe('map object placement', () => {
   it('requires an explicit matching replacement and leaves state intact on refusal', () => {
     const map = mapOf();
     const tile = map.tiles[0];
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.CAVE_ENTRANCE, tile.coordinates);
+    tile.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.CAVE_ENTRANCE, tile.coordinates),
+      HEXOBJECT_KEYS.CAVE_ENTRANCE,
+    );
     const original = tile.hexobject;
     expect(
       placeMapObject(map, HEXOBJECT_KEYS.TREASURE_MAP, {
@@ -84,7 +89,10 @@ describe('map object placement', () => {
   it('protects pending actions and resource spawners even during explicit replacement', () => {
     const map = mapOf();
     const tile = map.tiles[0];
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.CAVE_ENTRANCE, tile.coordinates);
+    tile.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.CAVE_ENTRANCE, tile.coordinates),
+      HEXOBJECT_KEYS.CAVE_ENTRANCE,
+    );
     tile.pendingAction = {} as NonNullable<typeof tile.pendingAction>;
     expect(
       placeMapObject(map, HEXOBJECT_KEYS.TREASURE_MAP, {

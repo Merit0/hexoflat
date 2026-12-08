@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { THexobject } from '../abstraction/hexobject-abstraction';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
@@ -44,7 +43,7 @@ function squadPrototypeKey(contentId: string): THexobjectKey | null {
 
 export function hexobjectFromLegacyEncounter(
   raw: unknown,
-  at: IHexCoordinates,
+  idOf: () => string,
 ): THexobject | null | undefined {
   if (!raw) return undefined;
   const parsed = legacyEncounterSchema.safeParse(raw);
@@ -52,6 +51,6 @@ export function hexobjectFromLegacyEncounter(
   const { contentId, status, ...instance } = parsed.data;
   const key = squadPrototypeKey(contentId);
   if (!key || status === 'looted' || status === 'loot') return null;
-  const squad = HexObjectFactory.create(key, at);
+  const squad = HexObjectFactory.create(idOf(), key);
   return withSquadInstance(squad, squadInstanceOf(instance));
 }

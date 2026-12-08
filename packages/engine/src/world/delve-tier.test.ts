@@ -19,6 +19,7 @@ import {
 import { createServerWorld } from './open-board';
 import { travelWorld, type TravelRun } from './travel';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 const HERO = 'hero-1';
 const SEED = 'seed';
@@ -92,9 +93,16 @@ describe('the tier of an entrance (REQ-DELVE-002)', () => {
   });
 
   it('the cave board does not depend on the tier yet: same seed, same map', () => {
-    const plain = runBoardPipeline(CAVE_MODEL, { seed: 'same' }).map.toJSON();
+    const plain = runBoardPipeline(CAVE_MODEL, {
+      boardId: CAVE_MODEL.id,
+      seed: 'same',
+    }).map.toJSON();
     for (const { tier } of DELVE_PROFILES) {
-      const built = runBoardPipeline(CAVE_MODEL, { seed: 'same', params: { tier } });
+      const built = runBoardPipeline(CAVE_MODEL, {
+        boardId: CAVE_MODEL.id,
+        seed: 'same',
+        params: { tier },
+      });
       expect(built.map.toJSON()).toEqual(plain);
     }
   });
@@ -115,7 +123,10 @@ describe('the profile on the entrance object', () => {
 
   it('an entrance without a profile leads nowhere: nothing is charged and no cave is built', () => {
     const { world, gate } = besideEntrance('silesia-cave-south');
-    gate.hexobject = HexObjectFactory.create('cave-entrance', gate.coordinates);
+    gate.hexobject = HexObjectFactory.create(
+      fixtureTokenId('cave-entrance', gate.coordinates),
+      'cave-entrance',
+    );
     const { run, create } = runOf(world);
     const before = structuredClone(run.progress);
     expect(travelWorld(run, { kind: 'gate', coordinates: gate.coordinates })).toMatchObject({

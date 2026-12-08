@@ -97,7 +97,7 @@ function drawnBoardOf(world: Pick<ServerWorld, 'locationKey' | 'mapId' | 'worldS
       heroId: 'drawn-board',
       sight: { equip: {} },
     },
-    definition.create({ seed: worldSeed }),
+    definition.create({ boardId: mapId, seed: worldSeed }),
   );
   const drawn: DrawnBoard = {
     boardId: drawing.id,

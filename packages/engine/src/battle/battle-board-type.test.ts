@@ -153,7 +153,7 @@ const COVERED = {
 
 function coveredFieldWithRock() {
   for (let n = 0; n < 50; n += 1) {
-    const { map } = runBoardPipeline(COVERED, { seed: `covered-${n}` });
+    const { map } = runBoardPipeline(COVERED, { boardId: COVERED.id, seed: `covered-${n}` });
     const field = boardFieldOf(map);
     const rock = field.tokens.find(({ key }) => key === HEXOBJECT_KEYS.ROCK);
     const behind = rock && hexInDirection(rock.at, 0);

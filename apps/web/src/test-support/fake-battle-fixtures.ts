@@ -5,13 +5,18 @@ import { projectWorldForClient } from '@hexoflat/engine/world/client-projection'
 import { serializeWorld } from '@hexoflat/engine/world/server-world';
 import { fakeCurrentWorld, fakeHeroId } from './fake-player-server';
 import { clientEngagement } from './fake-world-builders';
+import { drawnTokenId } from '@hexoflat/engine/boards/token-ids';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 export function fakeEngageSquad(at: { columnIndex: number; rowIndex: number }) {
   const held = fakeCurrentWorld()!;
   const tile = held.map.tiles.find(
     (t) => t.coordinates.columnIndex === at.columnIndex && t.coordinates.rowIndex === at.rowIndex,
   )!;
-  tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates);
+  tile.hexobject = HexObjectFactory.create(
+    fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates),
+    HEXOBJECT_KEYS.SKELETON_PACK,
+  );
   held.engagement = {
     squadId: `${at.columnIndex}:${at.rowIndex}:skeleton-pack`,
     ambush: false,

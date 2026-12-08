@@ -17,6 +17,7 @@ import { i18n } from '@/i18n';
 import { collectContentLocaleKeys, getByPath } from '@/i18n/locale-keys';
 import { createTilesLayer } from '@/render/layers/tiles-layer';
 import { buildHexInfo } from './build-hex-info';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 const requested = vi.hoisted(() => [] as string[]);
 
@@ -46,7 +47,10 @@ const PUBLIC_DIR = resolve(__dirname, '../../../public');
 const AT = { columnIndex: 0, rowIndex: 0 };
 
 function fixtureObject() {
-  return HexObjectFactory.create(contentKey(FIXTURE_TOKEN_KEY), AT);
+  return HexObjectFactory.create(
+    fixtureTokenId(contentKey(FIXTURE_TOKEN_KEY), AT),
+    contentKey(FIXTURE_TOKEN_KEY),
+  );
 }
 
 function fixtureTile(): IHexTile {

@@ -40,7 +40,7 @@ describe('frame corners (REQ-BOARD-002)', () => {
   it.each(STATIC_KEYS)(
     'REQ-BOARD-002 %s has void, water or mountain in all 4 frame corners',
     (key) => {
-      const { map } = MapRegistry.get(key).create({ seed: 'corners' });
+      const { map } = MapRegistry.get(key).create({ boardId: 'test', seed: 'corners' });
       for (const corner of cornerContents(map)) {
         expect(['void', 'water', 'mountain']).toContain(corner);
       }
@@ -50,7 +50,7 @@ describe('frame corners (REQ-BOARD-002)', () => {
   it(`REQ-BOARD-002 CAVE_MODEL has void or water in all 4 frame corners over ${SEEDS} seeds`, () => {
     for (let i = 0; i < SEEDS; i += 1) {
       const seed = `cave-corners-${i}`;
-      const { map } = runBoardPipeline(CAVE_MODEL, { seed });
+      const { map } = runBoardPipeline(CAVE_MODEL, { boardId: CAVE_MODEL.id, seed });
       for (const corner of cornerContents(map)) {
         expect(['void', 'water'], seed).toContain(corner);
       }

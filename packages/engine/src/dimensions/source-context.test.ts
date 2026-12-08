@@ -16,6 +16,7 @@ import { heroBattleCreature } from '../squads/squad-battle';
 import { battleStateSchema } from '../battle/battle-state';
 import { EDimension } from './dimensions';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 describe('captured dimension context', () => {
   it('preserves a world and cloned quest source through descriptor changes and reload', () => {
@@ -47,7 +48,7 @@ describe('captured dimension context', () => {
   it('finishes a saved mining action with its starting scope even if the current context changes', () => {
     const map = new HexMapBuilder().name('source-action').width(2).height(1).build();
     const tile = map.tiles[0];
-    tile.hexobject = HexObjectFactory.create('rock', tile.coordinates);
+    tile.hexobject = HexObjectFactory.create(fixtureTokenId('rock', tile.coordinates), 'rock');
     const state = toState(map);
     state.loot = {
       seed: 'source-secret',

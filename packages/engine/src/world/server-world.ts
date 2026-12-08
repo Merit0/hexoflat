@@ -5,7 +5,7 @@ import { CONTENT_VERSION, isReadableContentVersion } from '../content/content-ve
 import { initFog, revealEntryTile } from '../map/fog-service';
 import { revealHeroSight, type HeroSight } from '../map/hero-fog';
 import { createChestContainers } from '../chests/create-chest-containers';
-import { nextPlaySerial } from '../boards/token-ids';
+import { cellAnchoredTokenIds, nextPlaySerial } from '../boards/token-ids';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
 import { findTilesMissingSpawners } from '../map/resource-hydration';
@@ -230,7 +230,7 @@ export function buildServerWorld(
   const { map, generation } = created;
   const boardGeneration = generation && {
     ...generation,
-    hash: sha256Hex(JSON.stringify(map.toJSON())),
+    hash: sha256Hex(JSON.stringify(cellAnchoredTokenIds(map.toJSON()))),
   };
   initFog(map);
   if (created.descriptor.kind === 'STATIC')

@@ -12,6 +12,7 @@ import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useTraderStore } from '@/stores/trader-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import ToolHexTile from './tool-hex-tile.vue';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 const HERO_AT = { columnIndex: 1, rowIndex: 1 };
 const STALL_AT = { columnIndex: 1, rowIndex: 0 };
@@ -32,7 +33,10 @@ describe('the hand tool on the trader stall', () => {
         tile.coordinates.columnIndex === STALL_AT.columnIndex &&
         tile.coordinates.rowIndex === STALL_AT.rowIndex,
     )!;
-    stall.hexobject = HexObjectFactory.create(K.TRADER_STALL, stall.coordinates);
+    stall.hexobject = HexObjectFactory.create(
+      fixtureTokenId(K.TRADER_STALL, stall.coordinates),
+      K.TRADER_STALL,
+    );
     useWorldMapStore().map = map;
     useHeroStore().heroCoordinates = { ...HERO_AT };
     useHeroToolStore().useTool(K.HAND, HERO_AT, STALL_AT);
@@ -74,8 +78,11 @@ describe('the hand reading the quest board', () => {
           tile.coordinates.columnIndex === coords.columnIndex &&
           tile.coordinates.rowIndex === coords.rowIndex,
       )!;
-    at(BOARD_AT).hexobject = HexObjectFactory.create(K.QUEST_BOARD, BOARD_AT);
-    at(TREE_AT).hexobject = HexObjectFactory.create(K.TREE, TREE_AT);
+    at(BOARD_AT).hexobject = HexObjectFactory.create(
+      fixtureTokenId(K.QUEST_BOARD, BOARD_AT),
+      K.QUEST_BOARD,
+    );
+    at(TREE_AT).hexobject = HexObjectFactory.create(fixtureTokenId(K.TREE, TREE_AT), K.TREE);
     useWorldMapStore().map = map;
     useHeroStore().heroCoordinates = { ...HERO_AT };
     const inventory = useHeroInventoryStore();

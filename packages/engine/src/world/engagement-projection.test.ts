@@ -18,10 +18,9 @@ function battleWithHiddenGuards() {
   );
   const ids = [first, second, outside].map((tile, index) => {
     tile.hexobject = HexObjectFactory.create(
-      index === 1 ? HEXOBJECT_KEYS.SKELETON_PACK : HEXOBJECT_KEYS.LONE_SKELETON,
-      tile.coordinates,
-      {},
       world.map.mintTokenId(),
+      index === 1 ? HEXOBJECT_KEYS.SKELETON_PACK : HEXOBJECT_KEYS.LONE_SKELETON,
+      {},
     );
     asSquad(tile.hexobject)!.creature.scouted = true;
     return tile.hexobject.id;

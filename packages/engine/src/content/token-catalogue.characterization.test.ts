@@ -6,7 +6,7 @@ import { getMeta, getPrototype, getTags } from './content-accessors';
 import { CONTENT } from './content-map';
 
 function resolvedToken(key: THexobjectKey) {
-  const object = HexObjectFactory.create(key, { columnIndex: 0, rowIndex: 0 });
+  const object = HexObjectFactory.create(`0:0:${key}`, key);
   return {
     prototype: getPrototype(key),
     meta: getMeta(key),

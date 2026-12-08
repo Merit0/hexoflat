@@ -12,6 +12,7 @@ import { useWorldMapStore } from '@/stores/world-map-store';
 import { useBattleStore } from '@/stores/battle-store';
 import { questRun } from '@/services/quests/quest-run-projection';
 import { useActiveMapContext } from './use-active-map-context';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 const worldPosition = { columnIndex: 2, rowIndex: 3 };
 
@@ -48,7 +49,7 @@ describe('the active map context', () => {
     const map = new HexMapModel();
     const tile = new HexTileModel();
     tile.coordinates = worldPosition;
-    tile.hexobject = HexObjectFactory.create(K.TREE, worldPosition);
+    tile.hexobject = HexObjectFactory.create(fixtureTokenId(K.TREE, worldPosition), K.TREE);
     map.tiles = [tile];
     world.map = map;
     world.currentMapId = 'world-instance';
@@ -61,7 +62,10 @@ describe('the active map context', () => {
     expect(context.value.objectAt(worldPosition)).toBeNull();
     world.map.tiles[0].isRevealed = true;
     expect(context.value.objectAt(worldPosition)?.hexobjectKey).toBe(K.TREE);
-    world.map.tiles[0].hexobject = HexObjectFactory.create(K.ROCK, worldPosition);
+    world.map.tiles[0].hexobject = HexObjectFactory.create(
+      fixtureTokenId(K.ROCK, worldPosition),
+      K.ROCK,
+    );
     expect(context.value.objectAt(worldPosition)?.hexobjectKey).toBe(K.ROCK);
     expect(context.value.objectAt(getHexNeighbors(worldPosition)[0])).toBeNull();
   });

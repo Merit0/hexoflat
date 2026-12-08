@@ -76,12 +76,7 @@ export function placeMapObject(
   const tile = map.tiles.find(
     (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(result.coordinates),
   )!;
-  const object = HexObjectFactory.create(
-    objectKey,
-    result.coordinates,
-    undefined,
-    map.mintTokenId(),
-  );
+  const object = HexObjectFactory.create(map.mintTokenId(), objectKey);
   tile.hexobject = object;
   return { ...result, object };
 }

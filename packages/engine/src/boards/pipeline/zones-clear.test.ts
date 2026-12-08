@@ -42,7 +42,7 @@ describe('CHECKS:zones-clear', () => {
         const { recipe, params } = delveLevelBoard(profile, kind);
         for (let index = 0; index < SEEDS; index++) {
           const seed = `zones-clear-${kind}-${index}`;
-          const { map } = runBoardPipeline(recipe, { seed, params });
+          const { map } = runBoardPipeline(recipe, { boardId: recipe.id, seed, params });
           const up = map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === CAVE_EXIT)!;
           const downKey = kind === 'boss' ? DELVE_EXIT_PORTAL : DELVE_DESCENT;
           const down = map.tiles.find(

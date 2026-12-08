@@ -12,6 +12,7 @@ import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registr
 import { buildHexInfo, type HexInfoTranslate, type HexInfoView } from './build-hex-info';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
+import { hoverId } from '@hexoflat/engine/boards/token-ids';
 
 export interface BattleHexInfoScene {
   field: BoardFieldInput;
@@ -101,11 +102,10 @@ function groundItemView(
   t: HexInfoTranslate,
   te: (key: string) => boolean,
 ): HexInfoView {
-  const obj = HexObjectFactory.create(
-    item.itemKey as THexobjectKey,
-    { columnIndex: 0, rowIndex: 0 },
-    { quantity: item.amount, ...(item.token ? { token: item.token } : {}) },
-  );
+  const obj = HexObjectFactory.create(hoverId(item.hex), item.itemKey as THexobjectKey, {
+    quantity: item.amount,
+    ...(item.token ? { token: item.token } : {}),
+  });
   return buildHexInfo(obj, t(`itemTooltip.group.${obj.groupType}`), t, te);
 }
 

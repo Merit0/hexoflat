@@ -26,7 +26,11 @@ function noneWorld(): ServerWorld {
       heroId: HERO,
       sight: NO_GEAR,
     },
-    runBoardPipeline(FOG_NONE_RECIPE, { seed: SEED, params: ENTRY_PARAMS }),
+    runBoardPipeline(FOG_NONE_RECIPE, {
+      boardId: FOG_NONE_RECIPE.id,
+      seed: SEED,
+      params: ENTRY_PARAMS,
+    }),
   );
 }
 
@@ -59,14 +63,18 @@ describe('C3 a board with fog NONE is revealed in full on build', () => {
   it('a NONE drawing gives its static recipe fog NONE and the built board is revealed', () => {
     const recipe = staticRecipe(FOG_NONE_DRAWING);
     expect(RecipeSchema.parse(recipe).fog).toBe('NONE');
-    const { map } = runBoardPipeline(recipe, { seed: '' });
+    const { map } = runBoardPipeline(recipe, { boardId: recipe.id, seed: '' });
     expect(map.fogPolicy).toBe('ALL_REVEALED');
   });
 
   it('a recipe or drawing without fog keeps SIGHT', () => {
     expect(RecipeSchema.parse({ ...DELVE_ENTRY_MODEL, fog: undefined }).fog).toBe('SIGHT');
     expect(
-      runBoardPipeline(DELVE_ENTRY_MODEL, { seed: SEED, params: ENTRY_PARAMS }).map.fogPolicy,
+      runBoardPipeline(DELVE_ENTRY_MODEL, {
+        boardId: DELVE_ENTRY_MODEL.id,
+        seed: SEED,
+        params: ENTRY_PARAMS,
+      }).map.fogPolicy,
     ).toBe('FOG');
   });
 });

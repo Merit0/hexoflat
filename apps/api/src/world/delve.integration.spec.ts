@@ -29,6 +29,7 @@ import {
   standBesideObject,
 } from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -213,7 +214,10 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       const spot = await freeBeside(player);
       const held = (await heldWorld(player))!;
       const tile = held.map.tiles.find((candidate) => same(candidate.coordinates, spot))!;
-      tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.GRAVE, spot);
+      tile.hexobject = HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.GRAVE, spot),
+        HEXOBJECT_KEYS.GRAVE,
+      );
       await saveWorld(player, held);
       const snapshot = (await world.snapshot(player.userId, player.heroId)) as {
         mapId: string;
@@ -234,7 +238,10 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       const spot = await freeBeside(player);
       const held = (await heldWorld(player))!;
       const tile = held.map.tiles.find((candidate) => same(candidate.coordinates, spot))!;
-      tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.SKELETON_PACK, spot);
+      tile.hexobject = HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, spot),
+        HEXOBJECT_KEYS.SKELETON_PACK,
+      );
       tile.isRevealed = true;
       await saveWorld(player, held);
       const attack = await send(player, 'WORLD_ACTION', {
@@ -490,7 +497,10 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       const map = (await heldWorld(player))!;
       const spot = await freeBeside(player);
       const tile = map.map.tiles.find(({ coordinates }) => same(coordinates, spot))!;
-      tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.SKELETON_PACK, spot);
+      tile.hexobject = HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, spot),
+        HEXOBJECT_KEYS.SKELETON_PACK,
+      );
       tile.isRevealed = true;
       await saveWorld(player, map);
       expect(

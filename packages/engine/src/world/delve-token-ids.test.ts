@@ -16,6 +16,7 @@ import { engagedSquads, placedSquads } from '../squads/squad-state';
 import { coordinateKey } from '../utils/hex-utils';
 import { createDelveWorld } from './delve-world';
 import { deserializeWorld, serializeWorld, type ServerWorld } from './server-world';
+import { drawnTokenId } from '../boards/token-ids';
 
 const HERO = 'hero-gen-id';
 const ENTRANCE = 'silesia.10-3';
@@ -54,7 +55,7 @@ function guardedLevel(): ServerWorld {
 }
 
 function legacyId(tile: ISerializedHexTile, object: THexobject): string {
-  return HexObjectFactory.create(object.hexobjectKey, tile.coordinates!).id;
+  return `${coordinateKey(tile.coordinates!)}:${object.hexobjectKey}`;
 }
 
 function asLegacySave(world: ServerWorld): unknown {
@@ -77,6 +78,10 @@ function asLegacySave(world: ServerWorld): unknown {
     for (const object of [tile.hexobject, tile.hiddenObject])
       if (object && 'creature' in object && object.creature.guards)
         object.creature.guards = old.get(object.creature.guards)!;
+  for (const placement of saved.map.config) {
+    const overrides = placement.hexobject?.overrides;
+    if (typeof overrides?.guards === 'string') overrides.guards = old.get(overrides.guards)!;
+  }
   const engagement = saved.engagement;
   if (engagement) {
     engagement.squadId = old.get(engagement.squadId)!;

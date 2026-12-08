@@ -26,7 +26,7 @@ describe('measureBoard', () => {
   it(`measures ${CAVE_SEEDS} cave seeds: 60–115 passable hexes, 3.2–4.4 neighbours, farthest ≤ 32 steps`, () => {
     for (let i = 0; i < CAVE_SEEDS; i += 1) {
       const measured = measureBoard(
-        runBoardPipeline(CAVE_MODEL, { seed: `cave-seed-${i}` }).map,
+        runBoardPipeline(CAVE_MODEL, { boardId: CAVE_MODEL.id, seed: `cave-seed-${i}` }).map,
         HEXOBJECT_KEYS.CAVE_EXIT,
       );
 

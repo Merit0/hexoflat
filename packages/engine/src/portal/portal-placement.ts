@@ -38,20 +38,16 @@ export function findPortalSpot(
   return free[0] ? { ...free[0].coordinates } : null;
 }
 
-export function placeReturnPortal(map: HexMapModel, spot: IHexCoordinates): boolean {
+export function placeReturnPortal(map: HexMapModel, spot: IHexCoordinates): string | null {
   const tile = tileAt(map, spot);
-  if (!tile) return false;
-  tile.hexobject = HexObjectFactory.create(
-    HEXOBJECT_KEYS.RETURN_PORTAL,
-    spot,
-    undefined,
-    map.mintTokenId(),
-  );
-  return true;
+  if (!tile) return null;
+  const id = map.mintTokenId();
+  tile.hexobject = HexObjectFactory.create(id, HEXOBJECT_KEYS.RETURN_PORTAL);
+  return id;
 }
 
-export function removeReturnPortal(map: HexMapModel, hex: IHexCoordinates): boolean {
-  const tile = tileAt(map, hex);
+export function removeReturnPortal(map: HexMapModel, tokenId: string): boolean {
+  const tile = map.tiles.find(({ hexobject }) => hexobject?.id === tokenId);
   if (tile?.hexobject?.hexobjectKey !== HEXOBJECT_KEYS.RETURN_PORTAL) return false;
   tile.hexobject = null;
   return true;

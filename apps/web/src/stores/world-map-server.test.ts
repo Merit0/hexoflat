@@ -25,6 +25,7 @@ import { readCachedWorld, serverWorldJson } from '@/services/world/served-world'
 import { cacheServerWorld } from '@/services/player/world-sync';
 import { inventorySession } from '@/services/inventory/inventory-session';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -143,7 +144,7 @@ describe('actions and ticks through the server', () => {
       (t) =>
         t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
     )!;
-    tile.hexobject = HexObjectFactory.create(key as THexobjectKey, spot);
+    tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, spot), key as THexobjectKey);
     tile.isRevealed = true;
     holdServedWorld(served);
     const world = useWorldMapStore();
@@ -263,9 +264,13 @@ describe('travel through the server', () => {
       (t) =>
         t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
     )!;
-    gate.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.CAVE_ENTRANCE, spot, {
-      delveProfileId: 'silesia-cave-north',
-    });
+    gate.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.CAVE_ENTRANCE, spot),
+      HEXOBJECT_KEYS.CAVE_ENTRANCE,
+      {
+        delveProfileId: 'silesia-cave-north',
+      },
+    );
     gate.isRevealed = true;
     holdServedWorld(silesia);
     fakeStandIn('silesia');

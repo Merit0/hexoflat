@@ -62,6 +62,7 @@ export function buildStaticBoard(
   const exits = classifyExits(grid);
 
   const map = assembleHexMapModel({
+    boardId: drawing.id,
     boardColumns: BOARD_COLUMNS,
     boardRows: BOARD_ROWS,
     background: drawing.background,

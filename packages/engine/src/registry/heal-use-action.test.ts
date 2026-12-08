@@ -11,6 +11,7 @@ import {
   type HexEngineState,
 } from '../commands/apply-command';
 import type { HexEngineCommand } from '../commands/hex-engine-commands';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 function buildMap(): HexMapModel {
   return new HexMapBuilder().name('heal-test').width(1).height(1).build();
@@ -55,7 +56,7 @@ describe.each<{ key: THexobjectKey; amountPerTick: number }>([
   it(`starts and finishes healing for ${amountPerTick} HP/tick, driven purely by its content entry`, () => {
     const map = buildMap();
     const tile = map.tiles[0];
-    tile.hexobject = HexObjectFactory.create(key, tile.coordinates);
+    tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, tile.coordinates), key);
     const ctx = createContext();
     const state: HexEngineState = { map, heroes: {} };
 
@@ -104,7 +105,10 @@ describe('healing respects the gear-raised maximum', () => {
   function startAtFireplace(ctx: HexEngineActionContext) {
     const map = buildMap();
     const tile = map.tiles[0];
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.FIREPLACE, tile.coordinates);
+    tile.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.FIREPLACE, tile.coordinates),
+      HEXOBJECT_KEYS.FIREPLACE,
+    );
     return applyCommand(
       { map, heroes: {} },
       {
@@ -137,7 +141,10 @@ describe('healing respects the gear-raised maximum', () => {
   it('keeps resting while health is below the raised maximum', () => {
     const map = buildMap();
     const tile = map.tiles[0];
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.FIREPLACE, tile.coordinates);
+    tile.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.FIREPLACE, tile.coordinates),
+      HEXOBJECT_KEYS.FIREPLACE,
+    );
     const ctx = heroWith(3, 3, 4);
     ctx.heroToolStore.isDragging = true;
     ctx.heroToolStore.activeTool = HEXOBJECT_KEYS.HAND;

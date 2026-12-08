@@ -9,7 +9,7 @@ import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 const SEEDS = 200;
 
 function chestRooms(seed: string) {
-  const built = runBoardPipeline(CAVE_MODEL, { seed });
+  const built = runBoardPipeline(CAVE_MODEL, { boardId: CAVE_MODEL.id, seed });
   const byKey = new Map(built.map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
   const chests = built.map.tiles.filter(
     (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CHEST,
@@ -33,7 +33,7 @@ describe('the cave chest today (characterization, REQ-LOOT-054)', () => {
 describe('the cave chest after the generator rule (REQ-LOOT-064)', () => {
   it('has at least three passable neighbours without objects on 200 real boards', () => {
     for (let i = 0; i < SEEDS; i += 1) {
-      const { map } = MapRegistry.get('cave').create({ seed: `real-${i}` });
+      const { map } = MapRegistry.get('cave').create({ boardId: 'test', seed: `real-${i}` });
       const byKey = new Map(map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
       const chests = map.tiles.filter((t) => t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CHEST);
       expect(chests).toHaveLength(1);

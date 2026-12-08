@@ -29,6 +29,7 @@ import type { TravelRun } from './travel';
 import { actWorld, stepWorld } from './world-commands';
 import { battleStableKey } from '../battle/hex-battle-geom';
 import { parseCoordinateKey } from '../boards/board-cell-map';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 const { CHEST, DELVE_DESCENT, HAND, LONE_SKELETON, SKELETON_PACK } = HEXOBJECT_KEYS;
 
@@ -68,6 +69,7 @@ function chestGuards(): TravelRun {
   const { recipe, params } = delveLevelBoard(profile, 'cave');
   const seed = 'placement-guards';
   const built = runBoardPipeline(recipe, {
+    boardId: recipe.id,
     seed,
     params: { ...params, chestChance: '1/1', guardedChestChance: '1/1' },
   });
@@ -80,9 +82,13 @@ function chestGuards(): TravelRun {
   const at = standBeside(run.world, CHEST);
   const chest = run.world.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === CHEST)!;
   const spare = freeBeside(run.world);
-  spare.hexobject = HexObjectFactory.create(LONE_SKELETON, spare.coordinates, {
-    guards: chest.hexobject!.id,
-  });
+  spare.hexobject = HexObjectFactory.create(
+    fixtureTokenId(LONE_SKELETON, spare.coordinates),
+    LONE_SKELETON,
+    {
+      guards: chest.hexobject!.id,
+    },
+  );
   run.world = deserializeWorld(serializeWorld(run.world), run.now);
   const opened = actWorld(run, {
     heroId: HERO,

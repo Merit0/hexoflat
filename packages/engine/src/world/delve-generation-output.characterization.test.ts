@@ -7,6 +7,7 @@ import type { ISerializedHexTile } from '../map/models/hex-map-model';
 import { DELVE_LOCATION } from '../registry/location-key';
 import { coordinateKey } from '../utils/hex-utils';
 import { sha256Hex } from '../utils/hash/sha256';
+import { normalizeTokenIds } from '../boards/token-ids-test-setup';
 import { buildServerWorld, type ServerWorld } from './server-world';
 
 const SEEDS = 500;
@@ -45,13 +46,15 @@ function withoutIds(world: ServerWorld): string {
 }
 
 function withIds(world: ServerWorld): string {
-  return JSON.stringify({
-    map: world.map.toJSON(),
-    descriptor: world.descriptor,
-    boardGeneration: world.boardGeneration,
-    heroCoordinates: world.heroCoordinates,
-    dropContext: world.dropContext,
-  });
+  return JSON.stringify(
+    normalizeTokenIds({
+      map: world.map.toJSON(),
+      descriptor: world.descriptor,
+      boardGeneration: world.boardGeneration,
+      heroCoordinates: world.heroCoordinates,
+      dropContext: world.dropContext,
+    }),
+  );
 }
 
 type LevelKind = (typeof DELVE_LEVEL_KINDS)[number];
@@ -67,7 +70,7 @@ function digestsOf(profileIndex: number, kind: LevelKind): Digests {
   const full: string[] = [];
   for (let index = 0; index < SEEDS; index += 1) {
     const seed = `gen-id-05:${index}`;
-    const created = runBoardPipeline(recipe, { seed, params });
+    const created = runBoardPipeline(recipe, { boardId: recipe.id, seed, params });
     const world = buildServerWorld(
       {
         locationKey: DELVE_LOCATION,
@@ -102,15 +105,15 @@ describe('REQ-GEN-ID-05: delve level output is the same as before the board-scop
   it('500 seeds per delve profile and level give the recorded cells, tokens, squads, chests and descent', () => {
     expect(digestTable('anonymous')).toMatchInlineSnapshot(`
       {
-        "silesia-cave-north/boss": "1dc992a4c9318a359fbcbbb40452f9de0075af1289cfb6c0a2db5b78d72c4fdc",
-        "silesia-cave-north/cave": "24f9476cacc1838167182b3d3820aee689d6a0a4e1205f021c400cf13c0bc26b",
-        "silesia-cave-north/entry": "73aa78320165330b88ac97a6f5034b6b2cb0827f8a1aedb2b2061f54c70964e5",
-        "silesia-cave-south/boss": "8bb988954f7e65220627454b0265d7aedc4207e02c5e36788f066de96381b201",
-        "silesia-cave-south/cave": "0ca6713b62288b1a052a92d25c9d030a50121c137268e713df22aeee8392f4c7",
-        "silesia-cave-south/entry": "e6689991dc78d5cf3f619b43822ca5fa241618820e31924bd14cfef55cb1c4a9",
-        "silesia-cave-west/boss": "006597c826b1ba775d12dda9d1b22732eb2ad99c6a9184331bd2d1c9e0fe54a9",
-        "silesia-cave-west/cave": "a244fecdff1ee767fa55fc77e47da032de1c755619bb033a21ef2cfe1957563f",
-        "silesia-cave-west/entry": "741e9b0604daee87a7f883d612bbd24ae94874580dba30b9cbe1d684dd59ef2a",
+        "silesia-cave-north/boss": "08e57ad280f7d7f35611d42529e8916cd393c56b0b9b37270031331687d15473",
+        "silesia-cave-north/cave": "2f245451973dd790fb903a955049c07cac5b0e3fc222c9df612620a23b86645c",
+        "silesia-cave-north/entry": "33e4bec8f6caa025373b0f93c24edb5d22caf5d304be4876150b737a326b9ff5",
+        "silesia-cave-south/boss": "db793a0afb8ae2bcf1cc647a7b6337865063736bd0fb7c5b84e81150846b3fdc",
+        "silesia-cave-south/cave": "5382aff54d103344fdc727a337033b238a5e2dd87f5f390e749e07375d8c490e",
+        "silesia-cave-south/entry": "eff6bb1e2c97d79ebe0e8d8830c6909dd2555005b72ebb662675361455d0f2ac",
+        "silesia-cave-west/boss": "3011776a19f6c90aa1f3bf75b4f3af9e088a354d0a4097e7ac9b5eb5ea9972f7",
+        "silesia-cave-west/cave": "bd4726ace85146873b1768a4cff4662e04dc6e77eef079f17f903c50bbb2652a",
+        "silesia-cave-west/entry": "659ec174246541a6d6a378d8ed7e5f868dbbee7f0d0ad43bb814eae5191e7096",
       }
     `);
   });
@@ -120,15 +123,15 @@ describe('REQ-GEN-KEY-02: delve level output is the same after token keys moved 
   it('500 seeds per delve profile and level give the recorded maps with token ids', () => {
     expect(digestTable('full')).toMatchInlineSnapshot(`
       {
-        "silesia-cave-north/boss": "b8b5a832d03aa6107214575265e189dd90daec5282411b292ab685bd2c14498c",
-        "silesia-cave-north/cave": "7f183d446d6d8592b7f0fded8c81f9c33b4d5a5822085b2b66d0adb18c9b65cb",
-        "silesia-cave-north/entry": "2b677e1c8172382bdb78d7e67c33bd8dccc706d1c5eee03064b680d1b13bbe21",
-        "silesia-cave-south/boss": "a854d8637ea8720ae4e7a174a8847bb1acea5cdebab2266f45a180f8f421d166",
-        "silesia-cave-south/cave": "24ad41910cf3ab055c28dede6e6910026534a8bdf7f8f104d75e5620aa39252d",
-        "silesia-cave-south/entry": "351be1e8fe8b30fb1c217dbf929397cbdabe04e78d90706acd88403779247f8c",
-        "silesia-cave-west/boss": "034b58c1cd4501946620196cd4e79d60e63cfd65a5c000b2fc53134005ace32c",
-        "silesia-cave-west/cave": "f61b5b05de687010ca3032669afb1c540a51f1c8fb396f260dbd1bf592364ff5",
-        "silesia-cave-west/entry": "26906c2262d05623102e416b0a2126c5500ccada2dccbce6fd157c0f6ee2af6e",
+        "silesia-cave-north/boss": "ab24b97bafd2d0781f0cfb2407a9625b3c072d669edd71dd786d5703501e4e0c",
+        "silesia-cave-north/cave": "c9d7c5236d5a46ad49370696e5e182309e8a7c87fda36acd3b0acea4f661d6e2",
+        "silesia-cave-north/entry": "d8add0d2d53bfe3b4707bd540e472b2361d5c4076574de90fc661127531c15f1",
+        "silesia-cave-south/boss": "22f5acdc5e0990c7adeee6ee3192272e6939f0dc801b239a6c12a4970f036bb1",
+        "silesia-cave-south/cave": "87000dc5f1fa81036860b8c7010e9a18a599b24c05592b8f78dabe03b82057ee",
+        "silesia-cave-south/entry": "eb440de452ea5ece22199a3d9ab80b69ca5e2c5598e02343c251578cc1c2eda9",
+        "silesia-cave-west/boss": "320aeef022c28171207f5fc67522aec9cb7fc9cdc56b9ca500749e0a853c1b1a",
+        "silesia-cave-west/cave": "e14db69125a83c198cbb2df64e4a2a32834cf3474b42c0db89ce5208c3fe7ed0",
+        "silesia-cave-west/entry": "2fe12edec5e28673fe320498eabda631e87c1579f2ebcc3a8dec5c8e129c7d46",
       }
     `);
   });

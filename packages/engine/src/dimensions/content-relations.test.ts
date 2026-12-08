@@ -16,19 +16,25 @@ import { HexObjectFactory } from '../factory/hex-object-factory';
 import { boardRoleOf } from '../registry/location-key';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { battleBoardMapId } from '../battle/battle-field';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 function gateWorksOn(location: string, key: THexobjectKey): boolean {
-  const gate = HexObjectFactory.create(key, { columnIndex: 0, rowIndex: 0 });
+  const gate = HexObjectFactory.create(fixtureTokenId(key, { columnIndex: 0, rowIndex: 0 }), key);
   const role = boardRoleOf(location);
   return !!role && !!transitionContractOf(gate)?.from.includes(role);
 }
 
 describe('authored world relations', () => {
   it('permits the cave terrain without opening its scope to other Earth objects', () => {
-    expect(() => runBoardPipeline(CAVE_MODEL, { seed: 'dimension-cave' })).not.toThrow();
+    expect(() =>
+      runBoardPipeline(CAVE_MODEL, { boardId: CAVE_MODEL.id, seed: 'dimension-cave' }),
+    ).not.toThrow();
     let refused: unknown;
     try {
-      runBoardPipeline({ ...CAVE_MODEL, foreignPlacements: [] }, { seed: 'dimension-cave' });
+      runBoardPipeline(
+        { ...CAVE_MODEL, foreignPlacements: [] },
+        { boardId: 'test', seed: 'dimension-cave' },
+      );
     } catch (error) {
       refused = error;
     }
@@ -46,7 +52,7 @@ describe('authored world relations', () => {
   it('refuses a drawing attached to a recipe of another dimension', () => {
     const recipe = staticRecipe(CAMPING_BOARD, { fog: 'NONE' });
     expect(() =>
-      runBoardPipeline({ ...recipe, dimension: EDimension.HEAVEN }, { seed: '' }),
+      runBoardPipeline({ ...recipe, dimension: EDimension.HEAVEN }, { boardId: 'test', seed: '' }),
     ).toThrow(/recipe:camping: draw camping in heaven; drawing belongs to earth/);
   });
 

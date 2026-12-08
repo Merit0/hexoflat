@@ -20,10 +20,9 @@ export class SpawnResourceFeature {
       if (typeof s.nextSpawnAt === 'number' && now >= s.nextSpawnAt) {
         if (scope) assertBoardPlacement(scope, s.proto.hexobjectKey);
         tile.hexobject = HexObjectFactory.create(
-          s.proto.hexobjectKey,
-          tile.coordinates,
-          s.proto.overrides,
           this.map.regrownTokenId(tile.coordinates),
+          s.proto.hexobjectKey,
+          s.proto.overrides,
         );
         s.nextSpawnAt = null;
         changed = true;

@@ -77,7 +77,7 @@ describe('OBJECTS:rules', () => {
 
   it('OBJECTS:rules every rule is fully done or has a reason in the trace (REQ-BOARD-006, REQ-BOARD-004) over 500 seeds', () => {
     for (let i = 0; i < 500; i += 1) {
-      const built = runBoardPipeline(caveWith(ALL_RULES), { seed: `r6-${i}` });
+      const built = runBoardPipeline(caveWith(ALL_RULES), { boardId: 'test', seed: `r6-${i}` });
       expect(built.trace.ruleOutcomes.map((outcome) => outcome.ruleId)).toEqual(
         ALL_RULES.map((rule) => rule.id),
       );
@@ -99,7 +99,7 @@ describe('OBJECTS:rules', () => {
 
   it('OBJECTS:rules respects region, steps and spacing', () => {
     for (let i = 0; i < 100; i += 1) {
-      const built = runBoardPipeline(caveWith(ALL_RULES), { seed: `where-${i}` });
+      const built = runBoardPipeline(caveWith(ALL_RULES), { boardId: 'test', seed: `where-${i}` });
       const deepCells = new Set(
         built.regions
           .filter((region) => region.role === 'deep')
@@ -125,7 +125,7 @@ describe('OBJECTS:rules', () => {
     let fired = 0;
     const seeds = 600;
     for (let i = 0; i < seeds; i += 1) {
-      const built = runBoardPipeline(caveWith([rare]), { seed: `chance-${i}` });
+      const built = runBoardPipeline(caveWith([rare]), { boardId: 'test', seed: `chance-${i}` });
       if (built.trace.ruleOutcomes[0].outcome === 'placed') fired += 1;
     }
     expect(fired / seeds).toBeGreaterThanOrEqual(0.13);
@@ -133,8 +133,16 @@ describe('OBJECTS:rules', () => {
   });
 
   it('OBJECTS:rules gives the same board for the same seed and params (REQ-BOARD-007)', () => {
-    const first = runBoardPipeline(caveWith(ALL_RULES), { seed: 'same', params: { tier: 2 } });
-    const again = runBoardPipeline(caveWith(ALL_RULES), { seed: 'same', params: { tier: 2 } });
+    const first = runBoardPipeline(caveWith(ALL_RULES), {
+      boardId: 'test',
+      seed: 'same',
+      params: { tier: 2 },
+    });
+    const again = runBoardPipeline(caveWith(ALL_RULES), {
+      boardId: 'test',
+      seed: 'same',
+      params: { tier: 2 },
+    });
     expect(again.map.toJSON()).toEqual(first.map.toJSON());
   });
 
@@ -146,9 +154,17 @@ describe('OBJECTS:rules', () => {
       where: { region: 'deep' },
       when: { tier: '>=3' },
     };
-    const low = runBoardPipeline(caveWith([elite]), { seed: 'w', params: { tier: 2 } });
-    const high = runBoardPipeline(caveWith([elite]), { seed: 'w', params: { tier: 3 } });
-    const unset = runBoardPipeline(caveWith([elite]), { seed: 'w' });
+    const low = runBoardPipeline(caveWith([elite]), {
+      boardId: 'test',
+      seed: 'w',
+      params: { tier: 2 },
+    });
+    const high = runBoardPipeline(caveWith([elite]), {
+      boardId: 'test',
+      seed: 'w',
+      params: { tier: 3 },
+    });
+    const unset = runBoardPipeline(caveWith([elite]), { boardId: 'test', seed: 'w' });
 
     expect(low.trace.ruleOutcomes[0].outcome).toBe('skipped');
     expect(unset.trace.ruleOutcomes[0].outcome).toBe('skipped');
@@ -162,7 +178,7 @@ describe('OBJECTS:rules', () => {
       count: 400,
       where: { region: 'deep' },
     };
-    const built = runBoardPipeline(caveWith([crowd]), { seed: 'crowd' });
+    const built = runBoardPipeline(caveWith([crowd]), { boardId: 'test', seed: 'crowd' });
     const shortfall = built.trace.shortfalls[0];
 
     expect(shortfall.ruleId).toBe('crowd');
@@ -173,8 +189,14 @@ describe('OBJECTS:rules', () => {
 
 describe('OBJECTS:rules independence (REQ-BOARD-010)', () => {
   function pair(seed: string, rules: (rocks: RuleInput) => RuleInput[]) {
-    const few = runBoardPipeline(caveWith(rules({ ...ROCKS, count: 1 })), { seed });
-    const many = runBoardPipeline(caveWith(rules({ ...ROCKS, count: 8 })), { seed });
+    const few = runBoardPipeline(caveWith(rules({ ...ROCKS, count: 1 })), {
+      boardId: 'test',
+      seed,
+    });
+    const many = runBoardPipeline(caveWith(rules({ ...ROCKS, count: 8 })), {
+      boardId: 'test',
+      seed,
+    });
     const sameAttempt =
       few.descriptor.kind === 'RECIPE' &&
       many.descriptor.kind === 'RECIPE' &&
@@ -222,7 +244,7 @@ describe('summarizeRules', () => {
       count: 400,
       where: { region: 'deep' },
     };
-    const built = runBoardPipeline(caveWith([ROCKS, crowd]), { seed: 'summary' });
+    const built = runBoardPipeline(caveWith([ROCKS, crowd]), { boardId: 'test', seed: 'summary' });
     const [rocks, crowded] = summarizeRules(built.trace);
 
     expect(rocks.outcome).toBe('placed');
@@ -249,19 +271,20 @@ describe('CHECKS:required', () => {
   }
 
   it('CHECKS:required rejects every attempt when a required rule always falls short', () => {
-    expect(() => runBoardPipeline(withRequiredCheck([impossible]), { seed: 'req' })).toThrow(
-      /required rule "impossible"/,
-    );
+    expect(() =>
+      runBoardPipeline(withRequiredCheck([impossible]), { boardId: 'test', seed: 'req' }),
+    ).toThrow(/required rule "impossible"/);
   });
 
   it('CHECKS:required ignores shortfalls of rules that are not required', () => {
     const optional = { ...impossible, required: false };
-    const built = runBoardPipeline(withRequiredCheck([optional]), { seed: 'req' });
+    const built = runBoardPipeline(withRequiredCheck([optional]), { boardId: 'test', seed: 'req' });
     expect(built.trace.shortfalls).toHaveLength(1);
   });
 
   it('CHECKS:required lets a satisfied required rule through on the first attempt', () => {
     const built = runBoardPipeline(withRequiredCheck([{ ...TREASURE, required: true }]), {
+      boardId: 'test',
       seed: 'req',
     });
     expect(built.trace.shortfalls).toHaveLength(0);

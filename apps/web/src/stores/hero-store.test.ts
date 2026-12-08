@@ -10,6 +10,7 @@ vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
 );
 import { useWorldMapStore } from './world-map-store';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 function buildRevealedMap(width = 3, height = 3) {
   const map = new HexMapBuilder().name('move-test').width(width).height(height).build();
@@ -89,7 +90,10 @@ describe('useHeroStore', () => {
           t.coordinates.columnIndex === blockedCoord.columnIndex &&
           t.coordinates.rowIndex === blockedCoord.rowIndex,
       )!;
-      blockedTile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.HOMELAND_GATE, blockedCoord);
+      blockedTile.hexobject = HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.HOMELAND_GATE, blockedCoord),
+        HEXOBJECT_KEYS.HOMELAND_GATE,
+      );
 
       const moved = await heroStore.moveHeroTo(blockedCoord);
 

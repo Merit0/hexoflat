@@ -31,6 +31,7 @@ import {
   savedBeforeFrameCoordinates,
 } from '@hexoflat/engine/battle/legacy-battle-test-setup';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 interface ActiveBattle {
   activeId: string;
@@ -104,8 +105,8 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
         t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
     )!;
     tile.hexobject = HexObjectFactory.create(
+      fixtureTokenId(key, spot),
       key as never,
-      spot,
       key === HEXOBJECT_KEYS.CAVE_ENTRANCE ? { delveProfileId: 'silesia-cave-north' } : undefined,
     );
     tile.isRevealed = true;

@@ -12,6 +12,7 @@ import { closePortalOnTransition } from './portal-rules';
 import type { PortalLink } from './portal-state';
 
 import { enter, open, setup, tileAt } from './portal-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 describe('R4: pair lifetime', () => {
   it('R4 entering from the origin goes to the camping beside the camp spot and keeps the pair', () => {
@@ -44,7 +45,11 @@ describe('R4: pair lifetime', () => {
     camp.state.heroes = { [s.hero.id]: s.hero };
     camp.state.map = camp.state.map;
     const spot = tileAt(camp.state, CAMP_PORTAL_SPOT);
-    spot.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.RETURN_PORTAL, CAMP_PORTAL_SPOT);
+    spot.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.RETURN_PORTAL, CAMP_PORTAL_SPOT),
+      HEXOBJECT_KEYS.RETURN_PORTAL,
+    );
+    s.hero.portal = { ...link, campTokenId: spot.hexobject.id };
     s.hero.coordinates = getHexNeighbors(CAMP_PORTAL_SPOT).find((c) => {
       const t = tileAt(camp.state, c);
       return t.terrain === 'ground' && !t.hexobject;
@@ -99,6 +104,8 @@ describe('R4: other transitions close the pair', () => {
       originMapId: 'map-1',
       originHex: { columnIndex: 2, rowIndex: 2 },
       campHex: { ...CAMP_PORTAL_SPOT },
+      originTokenId: 'map-1:t1',
+      campTokenId: 'camping:t1',
     };
     const gate = s.state.map.tiles.find(
       (t) => t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.HOMELAND_GATE,
@@ -132,6 +139,8 @@ describe('R4: other transitions close the pair', () => {
       originMapId: 'map-1',
       originHex: { columnIndex: 2, rowIndex: 2 },
       campHex: { ...CAMP_PORTAL_SPOT },
+      originTokenId: 'map-1:t1',
+      campTokenId: 'camping:t1',
     };
     const hero: HeroState = buildHero({ portal: link });
 

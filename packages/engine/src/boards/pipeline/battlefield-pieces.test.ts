@@ -14,7 +14,10 @@ const FULL_HEXAGON = { kind: 'hexagon', radius: 4 };
 type Piece = { kind: string; [key: string]: unknown };
 
 function field(seed: string, stages: { form?: Piece[]; relief?: Piece[]; objects?: Piece[] }) {
-  return runBoardPipeline(probeRecipe({ form: [FULL_HEXAGON], ...stages }), { seed });
+  return runBoardPipeline(probeRecipe({ form: [FULL_HEXAGON], ...stages }), {
+    boardId: 'test',
+    seed,
+  });
 }
 
 const keysOf = (tiles: HexTileModel[]) => new Set(tiles.map((t) => coordinateKey(t.coordinates)));

@@ -19,6 +19,7 @@ import { assertNever } from '../utils/assert-never';
 export type { LocationKey };
 
 export interface CreateBoardContext {
+  boardId: string;
   seed: string;
   params?: Record<string, unknown>;
 }
@@ -55,8 +56,9 @@ function boardKindOf(origin: BoardOrigin): BoardKind {
 }
 
 function creatorOf({ origin, recipe }: LocationBoardRow): MapDefinition['create'] {
-  if (origin === 'static') return () => runBoardPipeline(recipe, { seed: '' });
-  return (ctx) => runBoardPipeline(recipe, { seed: ctx.seed, params: ctx.params });
+  if (origin === 'static') return () => runBoardPipeline(recipe, { boardId: recipe.id, seed: '' });
+  return (ctx) =>
+    runBoardPipeline(recipe, { boardId: ctx.boardId, seed: ctx.seed, params: ctx.params });
 }
 
 function definitionOf(key: LocationKey): MapDefinition {

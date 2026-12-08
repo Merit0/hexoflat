@@ -55,7 +55,11 @@ function oldTile(tile: Tile): Record<string, unknown> {
 function oldDigest(recipe: BoardRecipeInput): string {
   const prints: string[] = [];
   for (let index = 0; index < SEEDS; index += 1) {
-    const built = runBoardPipeline(recipe, { seed: `gen-key-02:${index}`, params: {} });
+    const built = runBoardPipeline(recipe, {
+      boardId: recipe.id,
+      seed: `gen-key-02:${index}`,
+      params: {},
+    });
     const map = JSON.parse(JSON.stringify(built.map.toJSON())) as {
       config: Placement[];
       tiles: Tile[];

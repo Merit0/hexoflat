@@ -4,6 +4,7 @@ import { HexObjectFactory } from '../../factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '../../registry/hexobjects-registry';
 import type { HexTileModel } from '../../map/models/hex-tile-model';
 import { SpawnResourceFeature } from './spawn-resource-feature';
+import { fixtureTokenId } from '../../boards/token-ids-test-setup';
 
 function mapWithDueSpawner() {
   const map = new HexMapBuilder().name('regrow').width(1).height(1).build();
@@ -34,7 +35,10 @@ describe('SpawnResourceFeature', () => {
 
   it('does not regrow while another hexobject, such as a return portal, stands on the hex', () => {
     const { map, tile } = mapWithDueSpawner();
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.RETURN_PORTAL, tile.coordinates);
+    tile.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.RETURN_PORTAL, tile.coordinates),
+      HEXOBJECT_KEYS.RETURN_PORTAL,
+    );
 
     expect(new SpawnResourceFeature(map).spawn(10)).toBe(false);
 
@@ -44,7 +48,10 @@ describe('SpawnResourceFeature', () => {
 
   it('regrows once the blocking hexobject is gone', () => {
     const { map, tile } = mapWithDueSpawner();
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.RETURN_PORTAL, tile.coordinates);
+    tile.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.RETURN_PORTAL, tile.coordinates),
+      HEXOBJECT_KEYS.RETURN_PORTAL,
+    );
     new SpawnResourceFeature(map).spawn(10);
 
     tile.hexobject = null;

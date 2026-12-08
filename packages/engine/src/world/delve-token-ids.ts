@@ -29,6 +29,10 @@ export function adoptDelveTokenIds(world: {
     renameGuards(tile.hexobject, rename);
     renameGuards(tile.hiddenObject, rename);
   }
+  for (const placement of world.map.config) {
+    const overrides = placement.hexobject?.overrides;
+    if (typeof overrides?.guards === 'string') overrides.guards = rename(overrides.guards);
+  }
   if (world.engagement) world.engagement = renamedEngagement(world.engagement, rename);
   world.map.tokenIds = { boardId: world.mapId, next: 1 };
 }

@@ -21,6 +21,7 @@ import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import EffortStepPanel from './effort-step-panel.vue';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -236,14 +237,20 @@ describe('an effort step in the browser', () => {
         (hex.columnIndex !== from.columnIndex || hex.rowIndex !== from.rowIndex),
     )!;
     expect(needsEffortStep(far)).toBe(false);
-    tileAt(map, other)!.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.TREE, other);
+    tileAt(map, other)!.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.TREE, other),
+      HEXOBJECT_KEYS.TREE,
+    );
     expect(needsEffortStep(other)).toBe(false);
   });
 
   it('a priced action at zero Will says that Will is required, with some Will left it is short', () => {
     const { hero, map, from } = standWithWill(0);
     const gate = tileAt(map, walkable(map, from)[0])!;
-    gate.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.CAVE_ENTRANCE, gate.coordinates);
+    gate.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.CAVE_ENTRANCE, gate.coordinates),
+      HEXOBJECT_KEYS.CAVE_ENTRANCE,
+    );
     const pricing = useWillPricing();
     expect(pricing.canAfford(pricing.costOf(gate, EHexActionType.ENTER))).toBe(false);
     expect(pricing.shortageText()).toBe('Will required');

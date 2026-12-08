@@ -11,6 +11,7 @@ import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 const SCROLL = HEXOBJECT_KEYS.RETURN_SCROLL;
 
 import { enter, open, setup, tileAt } from './portal-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 describe('R3: OPEN_PORTAL refusals', () => {
   function expectRefused(
@@ -60,7 +61,10 @@ describe('R3: OPEN_PORTAL refusals', () => {
 
   it('R3 refuses a hex that already holds an object', () => {
     const s = setup();
-    tileAt(s.state, s.target).hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.COINS, s.target);
+    tileAt(s.state, s.target).hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.COINS, s.target),
+      HEXOBJECT_KEYS.COINS,
+    );
     expectRefused(s, s.target, 'TILE_OCCUPIED');
   });
 
@@ -93,6 +97,8 @@ describe('R3: OPEN_PORTAL refusals', () => {
       originMapId: 'map-1',
       originHex: { columnIndex: 1, rowIndex: 1 },
       campHex: { ...CAMP_PORTAL_SPOT },
+      originTokenId: 'map-1:t1',
+      campTokenId: 'camping:t1',
     };
     expectRefused(s, s.target, 'PORTAL_ALREADY_OPEN');
   });
@@ -200,7 +206,9 @@ describe('R2: portal cost', () => {
       originLocationKey: 'silesia',
       originMapId: 'map-1',
       originHex: s.target,
+      originTokenId: tileAt(s.state, s.target).hexobject!.id,
       campHex: CAMP_PORTAL_SPOT,
+      campTokenId: null,
     });
     expect(events.map((e) => e.type)).toEqual([
       'WILL_SPENT',

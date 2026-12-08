@@ -37,7 +37,7 @@ describe('terrain on boards', () => {
   it('RELIEF:drawing gives the pipeline the same terrain as buildStaticBoard', () => {
     const built = runBoardPipeline(
       staticRecipe(RIVER, { fog: 'SIGHT', entryObject: HEXOBJECT_KEYS.CAMPING_ENTRANCE }),
-      { seed: '' },
+      { boardId: 'test', seed: '' },
     );
     expect(built.map.toJSON()).toEqual(buildStaticBoard(RIVER).map.toJSON());
     expect(built.map.tiles.filter((tile) => tile.terrain === 'water')).toHaveLength(4);
@@ -103,7 +103,7 @@ describe('terrain on boards', () => {
         ...recipe,
         stages: { ...recipe.stages, checks: [{ kind: 'reachable' }] },
       };
-      return () => runBoardPipeline(withCheck, { seed: '' });
+      return () => runBoardPipeline(withCheck, { boardId: withCheck.id, seed: '' });
     };
 
     expect(build(['R = G .', ' . = . .', '. = . .'])).toThrow(/every attempt failed/);

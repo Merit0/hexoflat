@@ -13,6 +13,7 @@ import {
   shortestBudgetRoute,
   type BudgetBoard,
 } from './delve-will-budget';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 const { CAVE_EXIT, CHEST, DELVE_DESCENT, LONE_SKELETON } = HEXOBJECT_KEYS;
 
@@ -24,7 +25,8 @@ function tile(
 ): HexTileModel {
   const hex = new HexTileModel();
   hex.coordinates = { columnIndex, rowIndex };
-  if (key) hex.hexobject = HexObjectFactory.create(key, hex.coordinates, overrides);
+  if (key)
+    hex.hexobject = HexObjectFactory.create(fixtureTokenId(key, hex.coordinates), key, overrides);
   return hex;
 }
 

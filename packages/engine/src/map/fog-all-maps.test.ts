@@ -26,7 +26,7 @@ describe('one fog rule for every board', () => {
 
   it('opens only the hero hex and its six neighbours in every generated cave', () => {
     for (let i = 0; i < 40; i += 1) {
-      const { map } = runBoardPipeline(CAVE_MODEL, { seed: `fog-${i}` });
+      const { map } = runBoardPipeline(CAVE_MODEL, { boardId: CAVE_MODEL.id, seed: `fog-${i}` });
       initFog(map);
       const before = revealedKeys(map);
       const floor = map.tiles.find(

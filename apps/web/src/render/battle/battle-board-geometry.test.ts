@@ -10,7 +10,7 @@ import { deployBattle } from '@hexoflat/engine/battle/battlefield-setup';
 import { hero } from '@hexoflat/engine/battle/battle-test-setup';
 import { BATTLE_CENTRE, battleCentreOffset } from '@hexoflat/engine/battle/hex-battle-geom';
 import { parseCoordinateKey } from '@hexoflat/engine/boards/board-cell-map';
-import { normalizeTokenIds } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { participantName } from '@hexoflat/engine/boards/token-ids-test-setup';
 import {
   HEX_WORLD_HEIGHT,
   HEX_WORLD_WIDTH,
@@ -70,8 +70,8 @@ function renderedScene(seed: string) {
         boulders: capableTokens(field.field, 'pushable').map(
           (b) => `${label(b.at)} ${screenCentre(camera, b.at)}`,
         ),
-        creatures: normalizeTokenIds(setup.creatures).map(
-          (c) => `${c.id} ${label(c.pos)} ${screenCentre(camera, c.pos)}`,
+        creatures: setup.creatures.map(
+          (c) => `${participantName(c)} ${label(c.pos)} ${screenCentre(camera, c.pos)}`,
         ),
       });
     }

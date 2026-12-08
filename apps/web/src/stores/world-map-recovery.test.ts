@@ -24,6 +24,7 @@ import { holdServedWorld, fakeStandIn, seedFakeSession } from '@/test-support/fa
 import { useHeroStore } from './hero-store';
 import { useWorldMapStore } from './world-map-store';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -93,11 +94,14 @@ function holdHeroInCave(): string {
 function bottleBeside(map: HexMapModel, from: IHexCoordinates) {
   const spot = walkableNeighbour(map, from);
   tileOf(fakeStoredWorld('silesia-map')!.map, spot)!.hexobject = HexObjectFactory.create(
+    fixtureTokenId(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot),
     HEXOBJECT_KEYS.HEALTH_BOTTLE,
-    spot,
   );
   const tile = tileOf(map, spot)!;
-  tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot);
+  tile.hexobject = HexObjectFactory.create(
+    fixtureTokenId(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot),
+    HEXOBJECT_KEYS.HEALTH_BOTTLE,
+  );
   return tile;
 }
 

@@ -18,6 +18,7 @@ describe('generated dungeon boards', () => {
     it(`never place a fireplace on ${id} (${SEEDS} seeds)`, () => {
       for (let i = 0; i < SEEDS; i += 1) {
         const built = runBoardPipeline(model, {
+          boardId: model.id,
           seed: `${id}-fireplace-${i}`,
           params: DELVE_PARAMS[id],
         });

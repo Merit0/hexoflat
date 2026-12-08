@@ -14,6 +14,7 @@ import { EHexActionType } from '../enums/hex-action-type';
 import { MapRegistry } from '../registry/world-map-registry';
 import { installQuestEntrances } from '../quests/world-entrances';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 const HERO = 'hero-1';
 const SEED = 'seed';
@@ -48,8 +49,8 @@ function placeBeside(world: ServerWorld, key: THexobjectKey) {
       t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
   )!;
   tile.hexobject = HexObjectFactory.create(
+    fixtureTokenId(key, spot),
     key,
-    spot,
     leadsToDelve(key) ? { delveProfileId: 'silesia-cave-north' } : undefined,
   );
   tile.isRevealed = true;

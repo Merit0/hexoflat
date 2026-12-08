@@ -14,6 +14,7 @@ import { useHeroStore } from '@/stores/hero-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useMovePreview } from './use-move-preview';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 const HERO_AT = { columnIndex: 1, rowIndex: 1 };
 const NEAR = { columnIndex: 1, rowIndex: 0 };
@@ -46,7 +47,7 @@ function setup(will: number, locationKey: 'silesia' | 'camping' = 'silesia', her
     hero,
     look,
     put: (at: IHexCoordinates, key: typeof K.TREE) => {
-      tileAt(at)!.hexobject = HexObjectFactory.create(key, at);
+      tileAt(at)!.hexobject = HexObjectFactory.create(fixtureTokenId(key, at), key);
     },
   };
 }

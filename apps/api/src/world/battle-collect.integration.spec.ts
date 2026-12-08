@@ -28,6 +28,7 @@ import { itemLedger } from '../db/schema';
 import { eq } from 'drizzle-orm';
 import { WorldService, type WorldResponse } from './world.service';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -86,7 +87,10 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
       (t) =>
         t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
     )!;
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.SKELETON_PACK, spot);
+    tile.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, spot),
+      HEXOBJECT_KEYS.SKELETON_PACK,
+    );
     tile.isRevealed = true;
     await kit.db.transaction((tx) =>
       writeServerDocument(tx, expeditionId, docKey, JSON.stringify(serializeWorldDocument(loaded))),

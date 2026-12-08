@@ -15,6 +15,7 @@ import {
   type WorldRun,
 } from './index';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 const HERO = 'hero-1';
 
@@ -31,7 +32,7 @@ function setup(key: THexobjectKey) {
     (t) =>
       t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
   )!;
-  tile.hexobject = HexObjectFactory.create(key, spot);
+  tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, spot), key);
   tile.isRevealed = true;
   return { world, spot };
 }
@@ -196,7 +197,7 @@ describe('what an action costs, from content and the location only', () => {
       (t) =>
         t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
     )!;
-    tile.hexobject = HexObjectFactory.create(key, spot);
+    tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, spot), key);
     tile.isRevealed = true;
     return { world, spot };
   }

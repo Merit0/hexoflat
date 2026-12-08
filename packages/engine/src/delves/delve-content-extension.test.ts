@@ -119,6 +119,7 @@ describe('a data-defined delve on another surface', () => {
   it('REQ-DELVE-006 a level pinned to pipeline v1 retains its v1 roster', () => {
     const { recipe, params } = delveLevelBoard(profile, 'cave');
     const { map } = runBoardPipeline(recipe, {
+      boardId: recipe.id,
       seed: 'delve-generation-v1',
       params: upcastSavedBoardParams(recipe, params, 1),
       pipelineVersion: 1,

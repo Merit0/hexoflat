@@ -71,12 +71,9 @@ export function worldChestSpace(
       const chest = axialToOffset(container.at);
       const from = offsetToAxial(hero.coordinates);
       const tile = tileAt(world, chest)!;
-      tile.hexobject = HexObjectFactory.create(
-        HEXOBJECT_KEYS.CHEST_OPEN,
-        chest,
-        { container: emptiedContainer(outcome.container) },
-        world.map.tokenIds ? tile.hexobject?.id : undefined,
-      );
+      tile.hexobject = HexObjectFactory.create(tile.hexobject!.id, HEXOBJECT_KEYS.CHEST_OPEN, {
+        container: emptiedContainer(outcome.container),
+      });
       if (!outcome.nothing) {
         hero.coordinates = { ...chest };
         revealHeroSight(world.map, chest, world.inventory ?? { equip: {} });
@@ -86,10 +83,9 @@ export function worldChestSpace(
         const target = byKey.get(coordinateKey(axialToOffset(placement.hex)));
         if (target) {
           target.hexobject = HexObjectFactory.create(
-            placement.itemKey,
-            axialToOffset(placement.hex),
-            withToken({ quantity: placement.amount }, placement.token),
             world.map.mintTokenId(),
+            placement.itemKey,
+            withToken({ quantity: placement.amount }, placement.token),
           );
         }
         return { hex: placement.hex, itemKey: placement.itemKey, amount: placement.amount };

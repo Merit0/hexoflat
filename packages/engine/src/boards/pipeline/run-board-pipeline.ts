@@ -26,6 +26,7 @@ export const MAX_ATTEMPTS = 12;
 export const BOARD_PIPELINE_VERSION = 3;
 
 export interface RunBoardPipelineInput {
+  boardId: string;
   seed: string;
   params?: Record<string, unknown>;
   pipelineVersion?: number;
@@ -94,6 +95,7 @@ function runStage(
 }
 
 function runAttempt(
+  boardId: string,
   prepared: PreparedBoardRecipe,
   attemptSeedValue: string,
   sourceSeed: string,
@@ -101,6 +103,7 @@ function runAttempt(
 ): AttemptResult {
   const { recipe } = prepared;
   const draft: BoardDraft = {
+    boardId,
     frame: recipe.frame,
     background: recipe.background,
     entryObject: recipe.entryObject,
@@ -166,6 +169,7 @@ function finalize(
   attempts: BoardAttempt[],
 ): PipelineBoard {
   const map = assembleHexMapModel({
+    boardId: draft.boardId,
     boardColumns: recipe.frame.columns,
     boardRows: recipe.frame.rows,
     background: recipe.background,
@@ -203,6 +207,7 @@ function runWithStages(
 ): PipelineBoard {
   const prepared = prepareBoardRecipe(recipeInput, stages, pipelineVersion >= 3);
   const { recipe } = prepared;
+  const boardId = recipe.kind === 'static' ? recipe.id : input.boardId;
   const params = input.params ?? {};
   const regularAttempts = recipe.kind === 'static' ? 1 : MAX_ATTEMPTS;
   const attempts: BoardAttempt[] = [];
@@ -210,7 +215,7 @@ function runWithStages(
     const fallback = attempt === regularAttempts;
     const seed = fallback ? recipe.fallbackSeed : attemptSeed(input.seed, attempt);
     if (seed === undefined) break;
-    const result = runAttempt(prepared, seed, input.seed, params);
+    const result = runAttempt(boardId, prepared, seed, input.seed, params);
     if (result.ok) {
       attempts.push({ attempt, fallback, outcome: 'accepted' });
       return finalize(recipe, result.draft, input.seed, params, pipelineVersion, attempts);

@@ -12,6 +12,7 @@ import { applyTileDiffs, diffTiles, snapshotTiles } from '../world/tile-diff';
 import { travelWorld } from '../world/travel';
 import { actWorld } from '../world/world-commands';
 import { applyEffectsCommand } from './apply-effects';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 it('reveal-object makes the saved descent visible and usable through the ordinary gate command', () => {
   const { run } = inside();
@@ -68,7 +69,10 @@ it('hidden objects without a cover block movement in snapshots and tile diffs wi
   );
   expect(isEnterableTile(clientMap, coordinates)).toBe(true);
 
-  tile.hiddenObject = HexObjectFactory.create(HEXOBJECT_KEYS.SWORD, coordinates);
+  tile.hiddenObject = HexObjectFactory.create(
+    fixtureTokenId(HEXOBJECT_KEYS.SWORD, coordinates),
+    HEXOBJECT_KEYS.SWORD,
+  );
   expect(isEnterableTile(run.world.map, coordinates)).toBe(false);
   const blocked = projectDiffsForClient(diffTiles(before, run.world.map), 'UNFOGGED');
   expect(blocked).toMatchObject([

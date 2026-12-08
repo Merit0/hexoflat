@@ -17,7 +17,10 @@ export interface TreasureField extends SeekerBoard {
 }
 
 export function createTreasureField(seed: string): TreasureField {
-  const generated = runBoardPipeline(TREASURE_SEEKER_MAP_MODEL, { seed });
+  const generated = runBoardPipeline(TREASURE_SEEKER_MAP_MODEL, {
+    boardId: TREASURE_SEEKER_MAP_MODEL.id,
+    seed,
+  });
   const floor = generated.regions.find((region) => region.id === 'field')!.cells;
   const start = generated.regions.find((region) => region.id === 'start')!.cells[0];
   const exit = generated.regions.find((region) => region.id === 'exit')!.cells[0];

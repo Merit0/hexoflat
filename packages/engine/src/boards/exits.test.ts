@@ -66,7 +66,7 @@ describe('exit tiles', () => {
   it('GATES:exits in the pipeline gives the same board as buildStaticBoard', () => {
     for (const board of [SILESIA_BOARD, SILESIA_NORTH_BOARD]) {
       const recipe = BOARD_CATALOGUE[board === SILESIA_BOARD ? 'silesia' : 'silesia-north'].recipe;
-      expect(runBoardPipeline(recipe, { seed: '' }).map.toJSON()).toEqual(
+      expect(runBoardPipeline(recipe, { boardId: recipe.id, seed: '' }).map.toJSON()).toEqual(
         buildStaticBoard(board).map.toJSON(),
       );
     }

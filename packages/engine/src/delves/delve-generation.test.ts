@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import { RecipeSchema } from '../content/boards/recipe-schema';
 import { sha256Hex } from '../utils/hash/sha256';
+import { withCellKeyIds } from '../boards/token-ids-test-setup';
 import fixtures from './fixtures/delve-generation-v1.json';
 import { upcastSavedRecipeFog } from './upcast-generation-fog';
 import { upcastSavedBoardParams, upcastSavedRecipeKeys } from './upcast-generation-keys';
@@ -14,12 +15,13 @@ describe('the pinned board pipeline', () => {
     ({ recipe, params, seed, hash, attempt }) => {
       const saved = upcastSavedRecipeKeys(upcastSavedRecipeFog(recipe));
       const built = runBoardPipeline(RecipeSchema.parse(saved), {
+        boardId: 'test',
         seed,
         params: upcastSavedBoardParams(saved, params, 1),
         pipelineVersion: 1,
       });
       expect(built.descriptor).toMatchObject({ attempt });
-      expect(sha256Hex(JSON.stringify(built.map.toJSON()))).toBe(hash);
+      expect(sha256Hex(JSON.stringify(withCellKeyIds(built.map.toJSON())))).toBe(hash);
     },
   );
 
@@ -32,11 +34,12 @@ describe('the pinned board pipeline', () => {
       const { recipe, params } = delveLevelBoard(delveProfileOf('silesia-cave-south'), kind);
       for (const pipelineVersion of [2, undefined]) {
         const built = runBoardPipeline(recipe, {
+          boardId: recipe.id,
           seed: 'a6-v2-initial',
           params,
           pipelineVersion,
         });
-        expect(sha256Hex(JSON.stringify(built.map.toJSON()))).toBe(hash);
+        expect(sha256Hex(JSON.stringify(withCellKeyIds(built.map.toJSON())))).toBe(hash);
       }
     },
   );
@@ -45,6 +48,7 @@ describe('the pinned board pipeline', () => {
     const { recipe, params, seed } = fixtures[0];
     expect(() =>
       runBoardPipeline(RecipeSchema.parse(upcastSavedRecipeFog(recipe)), {
+        boardId: 'test',
         seed,
         params,
         pipelineVersion: 999,

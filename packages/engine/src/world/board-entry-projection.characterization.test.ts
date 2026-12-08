@@ -40,7 +40,7 @@ function levelWorld(kind: DelveLevelKind): ServerWorld {
       heroId: HERO,
       sight: NO_GEAR,
     },
-    runBoardPipeline(recipe, { seed: SEED, params }),
+    runBoardPipeline(recipe, { boardId: recipe.id, seed: SEED, params }),
   );
 }
 

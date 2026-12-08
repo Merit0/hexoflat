@@ -23,6 +23,7 @@ import { delveEntranceId, delveEntranceLocation } from '../delves/delve-record';
 import { HOME_LOCATION } from '../world/enter-rule';
 import { homeOf, journeyOf } from '../world/journey';
 import { drawnDelveEntrances } from '../content/boards/delve-entrance-spots';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 const LOCATIONS = [
   'camping',
@@ -46,7 +47,9 @@ const REGISTRY = {
 
 const worldGates = () =>
   Object.keys(CONTENT).flatMap((key) => {
-    const contract = transitionContractOf(HexObjectFactory.create(key as THexobjectKey, ORIGIN));
+    const contract = transitionContractOf(
+      HexObjectFactory.create(fixtureTokenId(key, ORIGIN), key as THexobjectKey),
+    );
     return contract ? [[key, transitionNamedBoard(contract)] as const] : [];
   });
 
@@ -122,7 +125,7 @@ describe('board catalogue characterization: gates, portals and delves', () => {
 
   it('connects every gate placed on a location board to its content target', () => {
     const placed = LOCATION_KEYS.flatMap((from) => {
-      const { map } = MapRegistry.get(from).create({ seed: 'gates' });
+      const { map } = MapRegistry.get(from).create({ boardId: 'test', seed: 'gates' });
       return map.tiles.flatMap((tile) => {
         const contract = tileTransitionContract(map.config, tile);
         return contract
@@ -147,7 +150,9 @@ describe('board catalogue characterization: gates, portals and delves', () => {
     const roles = Object.fromEntries(
       worldGates().map(([key]) => [
         key,
-        transitionContractOf(HexObjectFactory.create(key as THexobjectKey, ORIGIN))!.from,
+        transitionContractOf(
+          HexObjectFactory.create(fixtureTokenId(key, ORIGIN), key as THexobjectKey),
+        )!.from,
       ]),
     );
     expect(roles).toEqual({

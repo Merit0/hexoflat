@@ -6,8 +6,10 @@ import { HexObjectFactory } from '../factory/hex-object-factory';
 import { Complexity } from '../enums/complexity';
 import type { ResolvedCell } from './resolved-cell';
 import { DEFAULT_TERRAIN } from './terrain';
+import { drawnTokenId } from './token-ids';
 
 export interface AssembleHexMapInput {
+  boardId: string;
   boardColumns: number;
   boardRows: number;
   background: string;
@@ -21,6 +23,7 @@ export function assembleHexMapModel(input: AssembleHexMapInput): HexMapModel {
   map.height = input.boardRows;
   map.complexity = Complexity.NORMAL;
   map.fogPolicy = input.fogPolicy ?? 'FOG';
+  map.tokenIds = { boardId: input.boardId, next: 1 };
 
   const tiles: HexTileModel[] = [];
   const placementGroups = new Map<string, IHexMapPlacement>();
@@ -42,9 +45,10 @@ export function assembleHexMapModel(input: AssembleHexMapInput): HexMapModel {
 
       if (cell.hexobject) {
         const { hexobjectKey, overrides, cover } = cell.hexobject;
-        const object = HexObjectFactory.create(hexobjectKey, coordinates, overrides);
+        const id = drawnTokenId(input.boardId, coordinates);
+        const object = HexObjectFactory.create(id, hexobjectKey, overrides);
         if (cover) tile.hiddenObject = object;
-        tile.hexobject = cover ? HexObjectFactory.create(cover, coordinates) : object;
+        tile.hexobject = cover ? HexObjectFactory.create(id, cover) : object;
 
         const placement = cover ? { hexobjectKey: cover } : { hexobjectKey, overrides };
         const groupKey = `${placement.hexobjectKey}:${JSON.stringify(placement.overrides ?? null)}`;

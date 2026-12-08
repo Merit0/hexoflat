@@ -9,6 +9,7 @@ import { SILESIA_BOARD } from './boards/static/silesia';
 import { SILESIA_NORTH_BOARD } from './boards/static/silesia-north';
 import { initFog } from '../map/fog-service';
 import { HexObjectFactory } from '../factory/hex-object-factory';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 describe('mountain (a rock wall you can mine through)', () => {
   const mountain = CONTENT[HEXOBJECT_KEYS.MOUNTAIN];
@@ -22,10 +23,13 @@ describe('mountain (a rock wall you can mine through)', () => {
   });
 
   it('never regrows, so a mined mountain stays open ground', () => {
-    const instance = HexObjectFactory.create(HEXOBJECT_KEYS.MOUNTAIN, {
-      columnIndex: 0,
-      rowIndex: 0,
-    });
+    const instance = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.MOUNTAIN, {
+        columnIndex: 0,
+        rowIndex: 0,
+      }),
+      HEXOBJECT_KEYS.MOUNTAIN,
+    );
     expect(instance.groupType).toBe(EHexobjectGroup.RESOURCE);
     expect('resource' in instance && instance.resource.regrowMs).toBeFalsy();
   });

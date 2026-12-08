@@ -14,6 +14,7 @@ import { resolveEquipCompatibility } from '../utils/inventory/equip-compatibilit
 import { resolveItemTooltip } from '../utils/inventory/item-tooltip';
 import { resolveInventoryView } from '../utils/inventory/traits-resolver';
 import type { THeroToolKey } from './equipment.content';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 const { SWORD, SHIELD, AXE, PICKAXE, HAND, TREE, ROCK } = HEXOBJECT_KEYS;
 const GEAR = [SWORD, SHIELD, AXE, PICKAXE] as const;
@@ -33,7 +34,7 @@ const ITEMS: Record<(typeof GEAR)[number] | typeof HAND, InventoryItem> = {
 function tileWith(objectKey: THexobjectKey) {
   const map = new HexMapBuilder().name('readers').width(1).height(1).build();
   const tile = map.tiles[0];
-  tile.hexobject = HexObjectFactory.create(objectKey, tile.coordinates);
+  tile.hexobject = HexObjectFactory.create(fixtureTokenId(objectKey, tile.coordinates), objectKey);
   return tile;
 }
 
@@ -111,7 +112,10 @@ describe('LG5d characterization: cut and mine readers', () => {
     [HAND, TREE, []],
     [HAND, ROCK, []],
   ] as const)('%s on %s offers %j', (tool, target, actions) => {
-    const object = HexObjectFactory.create(target, { columnIndex: 0, rowIndex: 0 });
+    const object = HexObjectFactory.create(
+      fixtureTokenId(target, { columnIndex: 0, rowIndex: 0 }),
+      target,
+    );
     expect(resolveActions(tool, object).map((action) => action.actioType)).toEqual(actions);
   });
 

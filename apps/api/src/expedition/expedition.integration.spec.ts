@@ -34,6 +34,7 @@ import {
   readServerDocument,
   writeServerDocument,
 } from './expedition-store';
+import { cellAnchoredTokenIds } from '@hexoflat/engine/boards/token-ids';
 
 const dbAvailable = inject('dbAvailable');
 const RETIRED_KEYS = [`map:${randomUUID()}`, `state:${randomUUID()}`, 'index', 'respawn'];
@@ -187,8 +188,8 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
     const key = worldDocumentKey(mapId);
     const { recipe, params } = delveLevelBoard(delveProfileOf('silesia-cave-south'), 'cave');
     const seed = 'a6-diagnostics-private-fixture-6';
-    const built = runBoardPipeline(recipe, { seed, params });
-    const hash = sha256Hex(JSON.stringify(built.map.toJSON()));
+    const built = runBoardPipeline(recipe, { boardId: mapId, seed, params });
+    const hash = sha256Hex(JSON.stringify(cellAnchoredTokenIds(built.map.toJSON())));
     const held = buildServerWorld(
       { locationKey: 'cave', mapId, worldSeed: seed, recipe, heroId, sight: NO_GEAR },
       built,

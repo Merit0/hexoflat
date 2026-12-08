@@ -11,6 +11,7 @@ import { hexDistance } from '../utils/hex-utils';
 import { type ServerWorld } from './server-world';
 import { createServerWorld } from './open-board';
 import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 const HERO = 'hero-1';
 
@@ -44,7 +45,10 @@ function openField(watcherAt: { columnIndex: number; rowIndex: number }): Server
       coordinates.rowIndex === watcherAt.rowIndex,
   )!;
   watcher.isRevealed = false;
-  watcher.hexobject = HexObjectFactory.create(contentKey('archer-watch'), watcher.coordinates);
+  watcher.hexobject = HexObjectFactory.create(
+    fixtureTokenId(contentKey('archer-watch'), watcher.coordinates),
+    contentKey('archer-watch'),
+  );
   const map = new HexMapModel();
   map.tiles = tiles;
   world.map = map;
@@ -74,13 +78,16 @@ describe('the e2e find-tokens fixture answers from the server map', () => {
   it('reports a locked construction and ignores an object hidden under cover', () => {
     const world = createServerWorld('cave', 'lock-map', 'seed', HERO, NO_GEAR);
     const [locked, covered] = world.map.tiles.filter((tile) => !tile.isRevealed && !tile.hexobject);
-    const gate = HexObjectFactory.create(HEXOBJECT_KEYS.DELVE_DESCENT, locked.coordinates);
+    const gate = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, locked.coordinates),
+      HEXOBJECT_KEYS.DELVE_DESCENT,
+    );
     if (gate.groupType !== EHexobjectGroup.CONSTRUCTION) throw new Error('not a construction');
     gate.construction.isLocked = true;
     locked.hexobject = gate;
     covered.hiddenObject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, covered.coordinates),
       HEXOBJECT_KEYS.DELVE_DESCENT,
-      covered.coordinates,
     );
     const found = find(world, HEXOBJECT_KEYS.DELVE_DESCENT)!.found!;
     expect(found).toContainEqual({ coordinates: locked.coordinates, locked: true });
@@ -104,7 +111,10 @@ describe('the e2e delve-step fixture answers from the server map', () => {
       safe.movementBlocked = blocked;
       const watcher = floor(3, 9);
       watcher.isRevealed = false;
-      watcher.hexobject = HexObjectFactory.create(contentKey('archer-watch'), watcher.coordinates);
+      watcher.hexobject = HexObjectFactory.create(
+        fixtureTokenId(contentKey('archer-watch'), watcher.coordinates),
+        contentKey('archer-watch'),
+      );
       const map = new HexMapModel();
       map.tiles = [arrival, watched, safe, watcher];
       world.map = map;

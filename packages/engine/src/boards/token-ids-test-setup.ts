@@ -1,4 +1,6 @@
 import { BATTLE_CREATURES } from '../battle/battle-catalogue';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '../utils/hex-utils';
 
 const BOARD_SCOPED = /^.+:(?:\d+:\d+|t\d+)$/;
 const COORDINATE_FALLBACK = /^\d+:\d+:[a-z][\w-]*$/;
@@ -33,4 +35,44 @@ export function normalizeTokenIds<T>(snapshot: T): T {
     return value;
   };
   return walk(snapshot) as T;
+}
+
+export function fixtureTokenId(key: string, at: IHexCoordinates): string {
+  return `${coordinateKey(at)}:${key}`;
+}
+
+interface PlacedBoardJson {
+  tiles: readonly {
+    coordinates: IHexCoordinates;
+    hexobject?: { id: string; hexobjectKey: string } | null;
+    hiddenObject?: { id: string; hexobjectKey: string } | null;
+  }[];
+}
+
+export function withCellKeyIds<T extends PlacedBoardJson>(board: T): T {
+  const renamed = new Map<string, string>();
+  for (const tile of board.tiles)
+    for (const object of [tile.hiddenObject, tile.hexobject])
+      if (object) renamed.set(object.id, fixtureTokenId(object.hexobjectKey, tile.coordinates));
+  const objectIds = new Map<object, string>();
+  for (const tile of board.tiles)
+    for (const object of [tile.hexobject, tile.hiddenObject])
+      if (object) objectIds.set(object, fixtureTokenId(object.hexobjectKey, tile.coordinates));
+  const walk = (value: unknown): unknown => {
+    if (typeof value === 'string') return renamed.get(value) ?? value;
+    if (Array.isArray(value)) return value.map(walk);
+    if (value && typeof value === 'object') {
+      const own = objectIds.get(value);
+      return Object.fromEntries(
+        Object.entries(value).map(([key, inner]) => [key, key === 'id' && own ? own : walk(inner)]),
+      );
+    }
+    return value;
+  };
+  return walk(board) as T;
+}
+
+export function participantName({ id, kind }: { id: string; kind: string }): string {
+  const serial = /:t(\d+)$/.exec(id);
+  return serial && kind !== 'hero' ? `${kind}-${serial[1]}` : id;
 }

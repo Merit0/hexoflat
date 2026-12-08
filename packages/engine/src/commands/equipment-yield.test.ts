@@ -7,6 +7,7 @@ import { upcastToken } from '../inventory/upcast-item-tokens';
 import { applyCommand } from './apply-command';
 import { createContext, toState } from './command-test-context';
 import HexMapModel from '../map/models/hex-map-model';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 const HERO = 'hero-1';
 
@@ -15,7 +16,7 @@ function setup(type: 'CUT' | 'MINE', bonus = 0) {
   const resource = type === 'CUT' ? 'tree' : 'rock';
   const map = new HexMapBuilder().name('yield-test').width(2).height(1).build();
   const tile = map.tiles[0];
-  tile.hexobject = HexObjectFactory.create(resource, tile.coordinates);
+  tile.hexobject = HexObjectFactory.create(fixtureTokenId(resource, tile.coordinates), resource);
   const state = toState(map);
   state.inventory = emptyInventoryState(HERO);
   state.inventory.equip.weapon = {

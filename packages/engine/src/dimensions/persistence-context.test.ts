@@ -10,6 +10,7 @@ import { projectBattleForViewer } from '../battle/projection';
 import { fight, warrior } from '../battle/collect-test-setup';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 describe('D5 persistence source and identity', () => {
   it('preserves owned legacy attributes, ids and generator versions through snapshots', () => {
@@ -22,7 +23,11 @@ describe('D5 persistence source and identity', () => {
     });
     const inventory = emptyInventoryState('hero');
     inventory.equip.weapon = { ...mintItem(inventory, 'sword', 1), token };
-    map.tiles[0].hexobject = HexObjectFactory.create('sword', map.tiles[0].coordinates, { token });
+    map.tiles[0].hexobject = HexObjectFactory.create(
+      fixtureTokenId('sword', map.tiles[0].coordinates),
+      'sword',
+      { token },
+    );
     const legacy: Record<string, unknown> = { ...token };
     delete legacy.dimension;
     delete legacy.baseKey;

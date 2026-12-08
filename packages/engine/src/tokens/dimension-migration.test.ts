@@ -17,6 +17,7 @@ import { itemTokenSchema } from './token-schema';
 import { inventoryStateSchema, emptyInventoryState } from '../inventory/inventory-state';
 import { EHexobjectGroup, ETokenType } from '../abstraction/hexobject-abstraction';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 function legacyUnique() {
   const result = createTokenFactory().createUnique('last-verdict', {
@@ -176,31 +177,26 @@ describe('persisted dimension migration boundaries', () => {
 
   it('reports invalid saved tokens instead of silently discarding owned equipment', () => {
     expect(() =>
-      HexObjectFactory.create(
-        'sword',
-        { columnIndex: 0, rowIndex: 0 },
-        {
-          token: { ...oldAlien(), dimension: EDimension.EARTH },
-        },
-      ),
+      HexObjectFactory.create(fixtureTokenId('sword', { columnIndex: 0, rowIndex: 0 }), 'sword', {
+        token: { ...oldAlien(), dimension: EDimension.EARTH },
+      }),
     ).toThrow();
     expect(() =>
-      HexObjectFactory.create(
-        'shield',
-        { columnIndex: 0, rowIndex: 0 },
-        {
-          token: oldAlien(),
-        },
-      ),
+      HexObjectFactory.create(fixtureTokenId('shield', { columnIndex: 0, rowIndex: 0 }), 'shield', {
+        token: oldAlien(),
+      }),
     ).toThrow('Token type differs');
   });
 
   it('normalizes ground tokens on world load without rerolling', () => {
     const world = createServerWorld('camping', 'migration-map', 'migration-seed', 'hero', NO_GEAR);
     const tile = world.map.tiles.find((entry) => !entry.hexobject)!;
-    tile.hexobject = HexObjectFactory.create('sword', tile.coordinates);
+    tile.hexobject = HexObjectFactory.create(fixtureTokenId('sword', tile.coordinates), 'sword');
     const chestTile = world.map.tiles.find((entry) => !entry.hexobject)!;
-    chestTile.hexobject = HexObjectFactory.create('chest', chestTile.coordinates);
+    chestTile.hexobject = HexObjectFactory.create(
+      fixtureTokenId('chest', chestTile.coordinates),
+      'chest',
+    );
     const saved = serializeWorld(world);
     const raw = JSON.parse(JSON.stringify(saved)) as {
       map: {

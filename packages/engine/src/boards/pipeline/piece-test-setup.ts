@@ -35,6 +35,7 @@ export function draftFrom(rows: string[]): BoardDraft {
     });
   });
   return {
+    boardId: 'test',
     frame: FRAME,
     background: '',
     entryObject: HEXOBJECT_KEYS.CAVE_EXIT,

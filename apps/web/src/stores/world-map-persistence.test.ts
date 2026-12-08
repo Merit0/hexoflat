@@ -8,6 +8,7 @@ import { cachedWorldJson } from '@/services/player/world-sync';
 import { useWorldMapStore } from './world-map-store';
 import { useBattleStore } from './battle-store';
 import { useHeroStore } from './hero-store';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 describe('world persistence: the world is the server document', () => {
   beforeEach(() => {
@@ -37,7 +38,10 @@ describe('world persistence: the world is the server document', () => {
     const worldStore = useWorldMapStore();
     worldStore.loadLocationMap('silesia');
     const tile = worldStore.map!.tiles.find((candidate) => !candidate.hexobject)!;
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.COINS, tile.coordinates);
+    tile.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.COINS, tile.coordinates),
+      HEXOBJECT_KEYS.COINS,
+    );
 
     worldStore.cacheServedWorld();
 
@@ -69,8 +73,8 @@ describe('world persistence: the world is the server document', () => {
     const served = fakeStoredWorldOf('silesia')!;
     const [heroTile, squadTile] = served.map.tiles.filter((candidate) => !candidate.hexobject);
     squadTile.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, squadTile.coordinates),
       HEXOBJECT_KEYS.SKELETON_PACK,
-      squadTile.coordinates,
     );
     served.heroCoordinates = { ...heroTile.coordinates };
     const squadId = `${squadTile.coordinates.columnIndex}:${squadTile.coordinates.rowIndex}:skeleton-pack`;

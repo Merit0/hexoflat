@@ -22,6 +22,8 @@ describe('range schemas', () => {
     const reversed = structuredClone(CAVE_MODEL);
     (reversed.stages.form[0] as { count: unknown }).count = [5, 3];
 
-    expect(() => runBoardPipeline(reversed, { seed: 'x' })).toThrow(/minimum must not exceed/);
+    expect(() => runBoardPipeline(reversed, { boardId: reversed.id, seed: 'x' })).toThrow(
+      /minimum must not exceed/,
+    );
   });
 });

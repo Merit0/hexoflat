@@ -7,6 +7,7 @@ import { EHexActionType } from '../enums/hex-action-type';
 import { applyCommand } from './apply-command';
 import { buildHero, createContext, toState } from './command-test-context';
 import type { HexEngineCommand } from './hex-engine-commands';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 function buildMap(): HexMapModel {
   return new HexMapBuilder().name('test').width(2).height(1).build();
@@ -22,7 +23,10 @@ describe('applyCommand: START_HEX_ACTION', () => {
   it('starts a valid action and emits HEX_ACTION_STARTED', () => {
     const map = buildMap();
     const tile = map.tiles[0];
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.TREE, tile.coordinates);
+    tile.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.TREE, tile.coordinates),
+      HEXOBJECT_KEYS.TREE,
+    );
     const ctx = createContext();
 
     const command: HexEngineCommand = {
@@ -81,7 +85,10 @@ describe('applyCommand: START_HEX_ACTION', () => {
   it('rejects when the wrong tool is used', () => {
     const map = buildMap();
     const tile = map.tiles[0];
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.TREE, tile.coordinates);
+    tile.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.TREE, tile.coordinates),
+      HEXOBJECT_KEYS.TREE,
+    );
     const ctx = createContext();
 
     const command: HexEngineCommand = {
@@ -130,7 +137,10 @@ describe('applyCommand: FINISH_PENDING_ACTIONS', () => {
   it('finishes a due action and emits changed:true', () => {
     const map = buildMap();
     const tile = map.tiles[0];
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.TREE, tile.coordinates);
+    tile.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.TREE, tile.coordinates),
+      HEXOBJECT_KEYS.TREE,
+    );
     tile.pendingAction = {
       type: EHexActionType.CUT,
       startedAt: 0,
@@ -187,7 +197,10 @@ describe('applyCommand: WORLD_TICK', () => {
     const map = buildMap();
     const [tileA, tileB] = map.tiles;
 
-    tileA.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.TREE, tileA.coordinates);
+    tileA.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.TREE, tileA.coordinates),
+      HEXOBJECT_KEYS.TREE,
+    );
     tileA.pendingAction = {
       type: EHexActionType.CUT,
       startedAt: 0,

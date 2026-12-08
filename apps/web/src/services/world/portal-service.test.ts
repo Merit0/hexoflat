@@ -4,6 +4,7 @@ import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { hexDistance } from '@hexoflat/engine/utils/hex-utils';
 import { findPortalSpot } from './portal-service';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 function buildMap() {
   return new HexMapBuilder().name('portal').width(5).height(5).build();
@@ -20,7 +21,10 @@ describe('portal-service', () => {
   it('falls back to the nearest free ground hex when the wanted one is taken', () => {
     const map = buildMap();
     const wanted = map.tiles[12].coordinates;
-    map.tiles[12].hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.COINS, wanted);
+    map.tiles[12].hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.COINS, wanted),
+      HEXOBJECT_KEYS.COINS,
+    );
 
     const spot = findPortalSpot(map, wanted)!;
 

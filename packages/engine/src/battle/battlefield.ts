@@ -43,7 +43,7 @@ export function runBattlefieldPipeline(
   seed: string,
   boardId: string,
 ): PipelineBoard {
-  const pipeline = runBoardPipeline(BATTLEFIELD_BIOMES[biome], { seed });
+  const pipeline = runBoardPipeline(BATTLEFIELD_BIOMES[biome], { boardId, seed });
   stampDrawnTokenIds(pipeline.map, boardId);
   return pipeline;
 }

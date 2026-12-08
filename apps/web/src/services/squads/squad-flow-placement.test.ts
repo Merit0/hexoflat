@@ -19,6 +19,7 @@ import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { fakeEngageSquad } from '@/test-support/fake-battle-fixtures';
 import { useSquadFlow } from './squad-flow';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -55,7 +56,10 @@ function engageBesideHero() {
   const tile = getHexNeighbors(hero.heroCoordinates!)
     .map((at) => map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at)))
     .find((t) => t?.terrain === 'ground' && !t.hexobject && !t.exit)!;
-  tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates);
+  tile.hexobject = HexObjectFactory.create(
+    fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates),
+    HEXOBJECT_KEYS.SKELETON_PACK,
+  );
   return { world, engagement: fakeEngageSquad(tile.coordinates) };
 }
 

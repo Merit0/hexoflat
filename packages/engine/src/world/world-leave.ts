@@ -14,6 +14,7 @@ interface Removal {
   locationKey: LocationKey;
   mapId: string | null;
   hex: IHexCoordinates;
+  tokenId: string | null;
 }
 
 export function removeClosedPortals(
@@ -33,7 +34,7 @@ export function removeClosedPortals(
         ) ??
         touched.find((world) => world.locationKey === entry.locationKey) ??
         (entry.mapId ? finders.loadById(entry.mapId) : finders.loadStored(entry.locationKey));
-      if (!target || !removeReturnPortal(target.map, entry.hex)) continue;
+      if (!entry.tokenId || !target || !removeReturnPortal(target.map, entry.tokenId)) continue;
       if (!known.includes(target) && !touched.includes(target)) touched.push(target);
     }
   }

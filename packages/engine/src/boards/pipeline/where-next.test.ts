@@ -59,7 +59,10 @@ describe('WHERE:next', () => {
       },
     ];
     for (let i = 0; i < 50; i += 1) {
-      const built = runBoardPipeline(fieldWith(SHORE_ROWS, rules), { seed: `next-${i}` });
+      const built = runBoardPipeline(fieldWith(SHORE_ROWS, rules), {
+        boardId: 'test',
+        seed: `next-${i}`,
+      });
       const rocks = built.map.tiles.filter(
         (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.ROCK,
       );
@@ -83,7 +86,7 @@ describe('WHERE:next', () => {
           rules: [{ id: 'dry', pick: HEXOBJECT_KEYS.ROCK, count: 2, where: { next: 'water' } }],
         },
       ]),
-      { seed: 'dry' },
+      { boardId: 'test', seed: 'dry' },
     );
     expect(built.trace.shortfalls[0]?.ruleId).toBe('dry');
     expect(built.trace.shortfalls[0]?.placed).toBe(0);

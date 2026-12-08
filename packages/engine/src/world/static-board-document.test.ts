@@ -40,7 +40,7 @@ function redrawSilesia(edits: { at: IHexCoordinates; symbol: string }[]): void {
     ...real,
     staticDrawing: drawing,
     recipe,
-    create: () => runBoardPipeline(recipe, { seed: '' }),
+    create: () => runBoardPipeline(recipe, { boardId: recipe.id, seed: '' }),
   };
   vi.spyOn(MapRegistry, 'get').mockImplementation((key) =>
     key === 'silesia' ? redrawn : realGet(key),
@@ -198,7 +198,7 @@ describe('STATIC-BOARD:state tokens created during play (M6)', () => {
     const spot = world.heroCoordinates!;
     const ids: string[] = [];
     const placeAndRemove = (target: ServerWorld) => {
-      expect(placeReturnPortal(target.map, spot)).toBe(true);
+      expect(placeReturnPortal(target.map, spot)).not.toBeNull();
       const portal = tileAt(target, spot)!;
       ids.push(portal.hexobject!.id);
       portal.hexobject = null;

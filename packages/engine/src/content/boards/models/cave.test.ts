@@ -13,7 +13,10 @@ describe('CAVE_MODEL', () => {
 
   it(`builds on ${SEEDS} seeds with every rule done or explained and the two squads without a boss (REQ-BOARD-004, REQ-BOARD-006)`, () => {
     for (let i = 0; i < SEEDS; i += 1) {
-      const built = runBoardPipeline(CAVE_MODEL, { seed: `cave-model-${i}` });
+      const built = runBoardPipeline(CAVE_MODEL, {
+        boardId: CAVE_MODEL.id,
+        seed: `cave-model-${i}`,
+      });
       const keys = built.map.tiles.map((tile) => tile.hexobject?.hexobjectKey);
 
       expect(keys).toContain(HEXOBJECT_KEYS.CAVE_EXIT);
@@ -34,7 +37,10 @@ describe('CAVE_MODEL', () => {
 
   it('stays close to the V0 measurements of the old cave', () => {
     for (let i = 0; i < 100; i += 1) {
-      const measures = runBoardPipeline(CAVE_MODEL, { seed: `cave-measure-${i}` }).measures;
+      const measures = runBoardPipeline(CAVE_MODEL, {
+        boardId: CAVE_MODEL.id,
+        seed: `cave-measure-${i}`,
+      }).measures;
       expect(measures?.passableTiles).toBeGreaterThanOrEqual(60);
       expect(measures?.passableTiles).toBeLessThanOrEqual(115);
       expect(measures?.farthestPassableSteps).toBeLessThanOrEqual(32);
@@ -44,7 +50,7 @@ describe('CAVE_MODEL', () => {
   it('has a fallback seed that builds', () => {
     const fallback = runBoardPipeline(
       { ...CAVE_MODEL, fallbackSeed: CAVE_MODEL.fallbackSeed },
-      { seed: CAVE_MODEL.fallbackSeed },
+      { boardId: 'test', seed: CAVE_MODEL.fallbackSeed },
     );
     expect(fallback.map.tiles.length).toBeGreaterThan(0);
   });

@@ -45,7 +45,7 @@ function stoodOn(tiles: HexTileModel[], start: HexTileModel): Set<string> {
 
 function boardOf(key: (typeof BOARDS)[number]) {
   const definition = MapRegistry.get(key);
-  const { tiles } = definition.create({ seed: 'reach' }).map;
+  const { tiles } = definition.create({ boardId: 'test', seed: 'reach' }).map;
   const exits = tiles.filter((tile) => tile.exit);
   const gates = tiles.filter(
     ({ hexobject }) => hexobject && getMeta(hexobject.hexobjectKey).enter !== undefined,

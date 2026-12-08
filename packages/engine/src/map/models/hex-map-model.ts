@@ -69,8 +69,10 @@ export interface ISerializedHexMap {
   fogPolicy?: TFogPolicy;
 }
 
-function restoreObjectIdentity(saved: THexobject, built: THexobject): void {
-  if (typeof saved.id === 'string' && saved.id.length > 0) built.id = saved.id;
+function savedIdOf(saved: { id?: unknown }): string {
+  if (typeof saved.id !== 'string' || saved.id.length === 0)
+    throw new Error('TOKEN_ID_MISSING: a saved token has no id');
+  return saved.id;
 }
 
 function savedLock(
@@ -183,15 +185,20 @@ export default class HexMapModel implements IWorldMap {
     this._tokenIds = source ? { ...source } : null;
   }
 
-  public mintTokenId(): string | undefined {
-    if (!this._tokenIds) return undefined;
-    const id = playTokenId(this._tokenIds.boardId, this._tokenIds.next);
-    this._tokenIds.next += 1;
+  public mintTokenId(): string {
+    const source = this.tokenIdSource();
+    const id = playTokenId(source.boardId, source.next);
+    source.next += 1;
     return id;
   }
 
-  public regrownTokenId(at: IHexCoordinates): string | undefined {
-    return this._tokenIds ? drawnTokenId(this._tokenIds.boardId, at) : undefined;
+  public regrownTokenId(at: IHexCoordinates): string {
+    return drawnTokenId(this.tokenIdSource().boardId, at);
+  }
+
+  private tokenIdSource(): TokenIdSource {
+    if (!this._tokenIds) throw new Error('TOKEN_ID_SOURCE_MISSING: the board has no id');
+    return this._tokenIds;
   }
 
   public generateTiles(): void {
@@ -284,8 +291,12 @@ export default class HexMapModel implements IWorldMap {
       tile.hexBackgroundImagePath = t.imagePath ?? '';
       tile.coordinates = t.coordinates ?? { rowIndex: t.r ?? 0, columnIndex: t.q ?? 0 };
 
-      tile.hexobject = this.restoreHexobject(t, tile.coordinates);
-      tile.hiddenObject = this.restoreHexobject({ hexobject: t.hiddenObject }, tile.coordinates);
+      tile.hexobject = this.restoreHexobject(t, tile.coordinates, map._tokenIds?.boardId);
+      tile.hiddenObject = this.restoreHexobject(
+        { hexobject: t.hiddenObject },
+        tile.coordinates,
+        map._tokenIds?.boardId,
+      );
       tile.movementBlocked = t.movementBlocked ?? false;
 
       tile.resourceSpawner = t.resourceSpawner ?? null;
@@ -313,10 +324,9 @@ export default class HexMapModel implements IWorldMap {
         now >= s.nextSpawnAt
       ) {
         tile.hexobject = HexObjectFactory.create(
-          s.proto.hexobjectKey,
-          tile.coordinates,
-          s.proto.overrides,
           map.regrownTokenId(tile.coordinates),
+          s.proto.hexobjectKey,
+          s.proto.overrides,
         );
         s.nextSpawnAt = null;
       }
@@ -328,16 +338,21 @@ export default class HexMapModel implements IWorldMap {
   private static restoreHexobject(
     t: ISerializedHexTile,
     coord: IHexCoordinates,
+    boardId: string | undefined,
   ): THexobject | null {
-    const fromEncounter = hexobjectFromLegacyEncounter(t.encounter, coord);
+    const boardCellId = () => {
+      if (!boardId) throw new Error('TOKEN_ID_SOURCE_MISSING: a legacy squad needs a board id');
+      return drawnTokenId(boardId, coord);
+    };
+    const fromEncounter = hexobjectFromLegacyEncounter(t.encounter, boardCellId);
     if (fromEncounter !== undefined) return fromEncounter;
     if (!t.hexobject) return null;
     const legacySquad = legacySquadKey(t.hexobject.hexobjectKey);
-    if (legacySquad) return HexObjectFactory.create(legacySquad, coord);
-    return this.hydrateHexobject(t.hexobject, coord);
+    if (legacySquad) return HexObjectFactory.create(boardCellId(), legacySquad);
+    return this.hydrateHexobject(t.hexobject);
   }
 
-  private static hydrateHexobject(saved: THexobject, coord: IHexCoordinates): THexobject {
+  private static hydrateHexobject(saved: THexobject): THexobject {
     const overrides: Record<string, any> = {};
 
     if (typeof saved.quantity === 'number') overrides.quantity = saved.quantity;
@@ -364,8 +379,7 @@ export default class HexMapModel implements IWorldMap {
     if (saved.groupType === EHexobjectGroup.CONSTRUCTION)
       overrides.delveProfileId = saved.construction?.delveProfileId;
 
-    const built = HexObjectFactory.create(saved.hexobjectKey, coord, overrides);
-    restoreObjectIdentity(saved, built);
+    const built = HexObjectFactory.create(savedIdOf(saved), saved.hexobjectKey, overrides);
 
     switch (saved.groupType) {
       case EHexobjectGroup.CREATURE: {

@@ -33,9 +33,10 @@ const SOMETIMES_FOREIGN: BoardRecipeInput = {
 };
 
 function springsOn(seed: string): number {
-  return runBoardPipeline(SOMETIMES_FOREIGN, { seed }).map.tiles.filter(
-    (tile) => tile.hexobject?.hexobjectKey === SPRING,
-  ).length;
+  return runBoardPipeline(SOMETIMES_FOREIGN, {
+    boardId: SOMETIMES_FOREIGN.id,
+    seed,
+  }).map.tiles.filter((tile) => tile.hexobject?.hexobjectKey === SPRING).length;
 }
 
 describe('REQ-GEN-DIM-01: a foreign object in one attempt makes the next attempt run', () => {
@@ -43,7 +44,7 @@ describe('REQ-GEN-DIM-01: a foreign object in one attempt makes the next attempt
     const seeds = Array.from({ length: 40 }, (_, index) => `dim-${index}`);
     const built = seeds.map((seed) => ({
       seed,
-      board: runBoardPipeline(SOMETIMES_FOREIGN, { seed }),
+      board: runBoardPipeline(SOMETIMES_FOREIGN, { boardId: SOMETIMES_FOREIGN.id, seed }),
     }));
     const retried = built.find(({ board }) => {
       const [first] = board.generation!.attempts;

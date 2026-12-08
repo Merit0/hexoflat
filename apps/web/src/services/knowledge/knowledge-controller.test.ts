@@ -12,6 +12,7 @@ import {
 import { dispatchHexAction, type KnowledgeHost } from './knowledge-controller';
 import { inventorySession } from '@/services/inventory/inventory-session';
 import type { KnowledgeState } from '@hexoflat/engine/knowledge/state';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 vi.mock('@/services/inventory/inventory-sync', () => ({
   ensurePresence: vi.fn(() => Promise.resolve(true)),
@@ -37,8 +38,14 @@ function host(
 ): Omit<KnowledgeHost, 'state'> {
   const map = {
     tiles: [
-      { coordinates: GATE, hexobject: HexObjectFactory.create(gate, GATE) },
-      { coordinates: TREE, hexobject: HexObjectFactory.create(HEXOBJECT_KEYS.TREE, TREE) },
+      { coordinates: GATE, hexobject: HexObjectFactory.create(fixtureTokenId(gate, GATE), gate) },
+      {
+        coordinates: TREE,
+        hexobject: HexObjectFactory.create(
+          fixtureTokenId(HEXOBJECT_KEYS.TREE, TREE),
+          HEXOBJECT_KEYS.TREE,
+        ),
+      },
     ],
   } as unknown as HexMapModel;
   return {

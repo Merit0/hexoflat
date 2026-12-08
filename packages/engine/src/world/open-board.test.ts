@@ -79,7 +79,7 @@ describe('REQ-JR-07 a board carries its owner: WORLD for static boards, VISIT fo
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const ROOTS = ['packages/engine/src', 'apps/web/src', 'apps/api/src'];
 const BUILDS_A_BOARD =
-  /(?<!function\s)\b(buildServerWorld|runBoardPipeline|deserializeWorldDocument|deserializeWorld)\(|\.create\(\{\s*seed/;
+  /(?<!function\s)\b(buildServerWorld|runBoardPipeline|deserializeWorldDocument|deserializeWorld)\(|\.create\(\{\s*(?:boardId:[^,]+,\s*)?seed/;
 const TEST_FILE = /\.(test|spec)\.ts$|-test-setup\.ts$|[\\/]test-support[\\/]/;
 
 const JUSTIFIED: Record<string, string> = {

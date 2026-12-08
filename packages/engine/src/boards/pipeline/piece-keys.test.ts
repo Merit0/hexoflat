@@ -97,8 +97,8 @@ describe('REQ-GEN-KEY-03: a recipe or profile without a required key field fails
   });
 
   it('a delve treasure board built without the profile roster is refused by name', () => {
-    expect(() => runBoardPipeline(DELVE_CAVE_MODEL, { seed: 'no-roster' })).toThrow(
-      'OBJECTS:delve-treasure needs params.delveRoster',
-    );
+    expect(() =>
+      runBoardPipeline(DELVE_CAVE_MODEL, { boardId: DELVE_CAVE_MODEL.id, seed: 'no-roster' }),
+    ).toThrow('OBJECTS:delve-treasure needs params.delveRoster');
   });
 });

@@ -31,7 +31,10 @@ export function handleBoardModelSaveRequest(rawBody: string): BoardModelSaveHand
       return reject(400, `unknown model id "${recipe.id}"`);
     const problems = delveRecipeReplacementProblems(recipe);
     if (problems.length) return reject(400, problems.join('\n'));
-    runBoardPipeline(recipe, { seed: recipe.fallbackSeed ?? 'board-model-validation' });
+    runBoardPipeline(recipe, {
+      boardId: recipe.id,
+      seed: recipe.fallbackSeed ?? 'board-model-validation',
+    });
     return {
       status: 200,
       body: { ok: true },

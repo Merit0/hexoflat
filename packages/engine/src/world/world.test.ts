@@ -20,6 +20,7 @@ import {
   type WorldRun,
 } from './index';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 const HERO = 'hero-1';
 const SEED = 'expedition-seed';
@@ -167,7 +168,10 @@ describe('an action on the server map', () => {
       (t) =>
         t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
     )!;
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot);
+    tile.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot),
+      HEXOBJECT_KEYS.HEALTH_BOTTLE,
+    );
     tile.isRevealed = true;
     return { world, spot };
   }

@@ -20,6 +20,7 @@ import { diffTiles, snapshotTiles } from './tile-diff';
 import { travelWorld } from './travel';
 import { actWorld, stepWorld } from './world-commands';
 import { applyWorldFixture } from './world-fixtures';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 const HERO = 'hero-1';
 const CELL_FIELDS = ['coordinates', 'isRevealed', 'terrain', 'exit', 'imagePath', 'regionId'];
@@ -94,7 +95,10 @@ describe('STATIC-BOARD:projection the client gets no token under fog', () => {
     const world = createServerWorld('silesia', 'diff-map', 'seed', HERO, NO_GEAR);
     const fogged = world.map.tiles.find((tile) => !tile.isRevealed && !tile.hexobject)!;
     const before = snapshotTiles(world.map);
-    fogged.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.HEALTH_BOTTLE, fogged.coordinates);
+    fogged.hexobject = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.HEALTH_BOTTLE, fogged.coordinates),
+      HEXOBJECT_KEYS.HEALTH_BOTTLE,
+    );
     const [hidden] = projectDiffsForClient(diffTiles(before, world.map), 'FOGGED');
     expect(hidden.tile.hexobject).toBeNull();
     fogged.isRevealed = true;

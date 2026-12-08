@@ -14,6 +14,7 @@ function draft(): BoardDraft {
     { exists: true, hexobject: { hexobjectKey: 'stone-wall' } },
   );
   return {
+    boardId: 'test',
     frame: { columns: 3, rows: 2 },
     background: '',
     cellMap,

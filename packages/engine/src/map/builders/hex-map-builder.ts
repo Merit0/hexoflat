@@ -51,6 +51,7 @@ export class HexMapBuilder implements IHexMapBuilder {
     const map = new HexMapModel();
 
     map.name = this.draft.name;
+    map.tokenIds = { boardId: this.draft.name || 'builder', next: 1 };
     map.complexity = this.draft.complexity;
     map.width = this.draft.width;
     map.height = this.draft.height;

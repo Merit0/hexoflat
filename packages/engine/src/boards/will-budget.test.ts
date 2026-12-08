@@ -45,7 +45,7 @@ describe('Will budget of a delve (REQ-BOARD-008)', () => {
         for (const kind of DELVE_LEVEL_KINDS) {
           const { recipe, params } = delveLevelBoard(profile, kind);
           const seed = `budget-${kind}-${i}`;
-          const { map } = runBoardPipeline(recipe, { seed, params });
+          const { map } = runBoardPipeline(recipe, { boardId: recipe.id, seed, params });
           const boss = kind === 'boss';
           const legs = measureDelveLegs(
             map,

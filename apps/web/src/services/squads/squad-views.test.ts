@@ -8,6 +8,7 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/he
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import { asSquad } from '@hexoflat/engine/squads/squad-state';
 import { useSquadViews } from './squad-views';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 const world = shallowReactive<{
   map: HexMapModel;
@@ -25,7 +26,7 @@ function tile(columnIndex: number, rowIndex: number, key?: THexobjectKey): HexTi
   const tile = new HexTileModel();
   tile.coordinates = { columnIndex, rowIndex };
   tile.isRevealed = true;
-  if (key) tile.hexobject = HexObjectFactory.create(key, tile.coordinates);
+  if (key) tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, tile.coordinates), key);
   return tile;
 }
 

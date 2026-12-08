@@ -18,6 +18,8 @@ import {
   type WorldRun,
 } from '../world';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { drawnTokenId } from '../boards/token-ids';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 export const HERO = 'hero-1';
 
@@ -53,7 +55,7 @@ export function putObject(
   overrides?: Record<string, unknown>,
 ): HexTileModel {
   const tile = tileOf(world, at);
-  tile.hexobject = HexObjectFactory.create(key, at, overrides);
+  tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, at), key, overrides);
   tile.isRevealed = true;
   return tile;
 }

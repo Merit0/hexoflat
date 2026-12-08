@@ -10,6 +10,7 @@ import {
   objectTransitionRefusal,
 } from './object-transition';
 import { NO_GEAR } from './hero-fog-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
 
 describe('object action destinations', () => {
   it.each([
@@ -43,14 +44,20 @@ describe('object action destinations', () => {
     [K.SKELETON_PACK, A.SCOUT, null],
     [K.TREASURE_MAP, A.ENTER, null],
   ] as const)('resolves %s / %s without changing its object category', (key, action, expected) => {
-    const object = HexObjectFactory.create(key, { columnIndex: 0, rowIndex: 0 });
+    const object = HexObjectFactory.create(
+      fixtureTokenId(key, { columnIndex: 0, rowIndex: 0 }),
+      key,
+    );
     expect(objectActionDestination(object, action)).toEqual(expected);
   });
 
   it('checks visibility, distance, battle and tool without mutating the map', () => {
     const world = createServerWorld('silesia', 'map', 'seed', 'hero', NO_GEAR);
     const tile = world.map.tiles[0];
-    tile.hexobject = HexObjectFactory.create(K.TREASURE_MAP, tile.coordinates);
+    tile.hexobject = HexObjectFactory.create(
+      fixtureTokenId(K.TREASURE_MAP, tile.coordinates),
+      K.TREASURE_MAP,
+    );
     tile.isRevealed = true;
     const hero = getHexNeighbors(tile.coordinates)[0];
     const check = (tool = K.HAND as typeof K.HAND | typeof K.SWORD) =>
