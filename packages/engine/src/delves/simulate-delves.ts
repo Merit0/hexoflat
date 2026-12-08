@@ -23,6 +23,7 @@ import {
 } from './delve-retreat-budget';
 import { budgetObject, measureDelveLegs, type DelveLegCost } from './delve-will-budget';
 import { measureDelveEntry } from './measure-delve-entry';
+import { GameBoards } from '../world/game-boards';
 
 const { CHEST, DELVE_DESCENT } = HEXOBJECT_KEYS;
 const NOVICE_TARGET = 0.8;
@@ -103,6 +104,7 @@ function simulateOne(
       boardId: `simulation:${index}`,
       seed: delveLevelSeed(seed, index),
       params,
+      game: new GameBoards(),
     });
   };
   const entry = build('entry', 0);

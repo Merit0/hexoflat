@@ -7,6 +7,7 @@ import { summarizeRules } from '@hexoflat/engine/boards/pipeline/trace';
 import { delveLevelParamsOf } from '@hexoflat/engine/delves/delve-level-keys';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { saveBoardModel } from '@/services/dev/board-model-save-client';
+import { GameBoards } from '@hexoflat/engine/world/game-boards';
 
 export function useBoardModelDraft(recipeId: string) {
   const draft = ref<BoardRecipeInput | null>(null);
@@ -24,6 +25,7 @@ export function useBoardModelDraft(recipeId: string) {
         boardId: activeRecipe.value.id,
         seed: seed.value,
         params: { ...delveLevelParamsOf(activeRecipe.value.id), ...params.value },
+        game: new GameBoards(),
       });
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error) };

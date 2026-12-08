@@ -8,9 +8,22 @@ export interface LoadedBoard {
   map: HexMapModel;
 }
 
+const gamesOfRegistries = new WeakMap<TokenRegistry, GameBoards>();
+
 export class GameBoards {
   readonly tokens = new TokenRegistry();
   private readonly boards = new Map<string, HexMapModel>();
+
+  constructor() {
+    gamesOfRegistries.set(this.tokens, this);
+  }
+
+  static ofBoard(map: HexMapModel): GameBoards {
+    const { registry } = map.tokens;
+    const game = registry ? gamesOfRegistries.get(registry) : undefined;
+    if (!game) throw new BoardNotLoadedError();
+    return game;
+  }
 
   open<T extends LoadedBoard>(mapId: string | null, build: (game: GameBoards) => T): T {
     if (mapId !== null) this.unload(mapId);

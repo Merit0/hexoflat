@@ -12,6 +12,7 @@ import { BOARD_MODELS } from '../boards/models';
 import type { BoardRecipeInput } from '../boards/recipe-schema';
 import { isSquadKey } from '../squad-keys';
 import { DELVE_PROFILES, type DelveProfile } from '.';
+import { GameBoards } from '../../world/game-boards';
 
 const { CAVE_EXIT, CHEST, DELVE_DESCENT, DELVE_EXIT_PORTAL } = HEXOBJECT_KEYS;
 
@@ -98,6 +99,7 @@ function roleProblem(
     boardId: recipe.id,
     seed: recipe.fallbackSeed ?? 'delve-recipe-validation',
     params,
+    game: new GameBoards(),
   });
   return generatedRoleProblem(board, kind, profile);
 }

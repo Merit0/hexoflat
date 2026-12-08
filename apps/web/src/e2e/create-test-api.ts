@@ -21,6 +21,7 @@ import { skillIdSchema } from '@hexoflat/engine/skills/skill-content';
 import { usePortal } from '@/composables/use-portal';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { applyTileDiffs, type TileDiff } from '@hexoflat/engine/world/tile-diff';
+import { servedGameOf } from '@/services/world/served-world';
 import { apiClient } from '@/api/client';
 import { inventorySession } from '@/services/inventory/inventory-session';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
@@ -67,7 +68,7 @@ async function placeHexobjectOnServer(
     { kind: 'place-hexobject', key },
     { headers: { 'X-Player-Session': inventorySession.sessionToken ?? '' } },
   );
-  for (const coordinates of applyTileDiffs(map, placed.tileDiffs, Date.now())) {
+  for (const coordinates of applyTileDiffs(map, placed.tileDiffs, servedGameOf(map))) {
     worldStore.markTileDirty(coordinates);
   }
   worldStore.cacheServedWorld();

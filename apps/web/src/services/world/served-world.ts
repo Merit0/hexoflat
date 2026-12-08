@@ -1,3 +1,4 @@
+import { toRaw } from 'vue';
 import { CONTENT_VERSION } from '@hexoflat/engine';
 import { DELVE_LOCATION } from '@hexoflat/engine/registry/location-key';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
@@ -7,6 +8,7 @@ import type { Engagement } from '@hexoflat/engine/squads/engagement';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import { deserializeWorld, type ServerWorld } from '@hexoflat/engine/world/server-world';
 import { applyTileDiffs } from '@hexoflat/engine/world/tile-diff';
+import { GameBoards } from '@hexoflat/engine/world/game-boards';
 import { queueDescentReveal } from './board-reveals';
 import { announceDelvePuzzleLost } from '@/services/delves/delve-messages';
 import type { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
@@ -34,7 +36,7 @@ export function readCachedWorld(locationKey: LocationKey): ServerWorld | null {
   const json = cachedWorldJson(locationKey);
   if (!json) return null;
   try {
-    return deserializeWorld(JSON.parse(json), Date.now());
+    return deserializeWorld(JSON.parse(json), Date.now(), new GameBoards());
   } catch {
     forgetServerWorld(locationKey);
     return null;
@@ -46,12 +48,16 @@ export async function refetchServedWorld(): Promise<ServerWorld | null> {
     const body = await apiClient.get<Record<string, unknown> | null>('/player/world');
     if (!body) return null;
     const { battleView: _battleView, serverNowMs: _serverNowMs, ...world } = body;
-    const served = deserializeWorld(world, Date.now());
+    const served = deserializeWorld(world, Date.now(), new GameBoards());
     cacheServerWorld(served.locationKey, JSON.stringify(world));
     return served;
   } catch {
     return null;
   }
+}
+
+export function servedGameOf(map: HexMapModel): GameBoards {
+  return GameBoards.ofBoard(toRaw(map));
 }
 
 export interface ServedWorldView {
@@ -112,7 +118,7 @@ export async function walkOnServerWorld(
     result.tileDiffs.map(({ tile }) => tile),
     result.events,
   );
-  const changed = applyTileDiffs(at.map, result.tileDiffs, Date.now());
+  const changed = applyTileDiffs(at.map, result.tileDiffs, servedGameOf(at.map));
   announceDelvePuzzleLost(result.events);
   const ambushed = result.events.some((event) => event.type === 'AMBUSH');
   const moved = result.events.some((event) => event.type === 'HERO_MOVED');
@@ -182,7 +188,7 @@ export function applyWorldResult(
   result: WorldCommandResult,
   deps: ReplayDeps,
 ): IHexCoordinates[] {
-  const changed = applyTileDiffs(map, result.tileDiffs, Date.now());
+  const changed = applyTileDiffs(map, result.tileDiffs, servedGameOf(map));
   replayEffects(result.effects, deps);
   return changed;
 }

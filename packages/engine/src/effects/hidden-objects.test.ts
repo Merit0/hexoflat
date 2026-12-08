@@ -14,6 +14,7 @@ import { actWorld } from '../world/world-commands';
 import { applyEffectsCommand } from './apply-effects';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { testTokens } from '../world/game-boards-test-setup';
+import { GameBoards } from '../world/game-boards';
 
 it('reveal-object makes the saved descent visible and usable through the ordinary gate command', () => {
   const { run } = inside();
@@ -81,7 +82,7 @@ it('hidden objects without a cover block movement in snapshots and tile diffs wi
     { coordinates, tile: { hexobject: null, movementBlocked: true } },
   ]);
   expect(blocked[0].tile).not.toHaveProperty('hiddenObject');
-  applyTileDiffs(clientMap, blocked, 0);
+  applyTileDiffs(clientMap, blocked, GameBoards.ofBoard(clientMap));
   expect(isEnterableTile(clientMap, coordinates)).toBe(false);
   const projected = HexMapModel.fromJSON(
     projectWorldForClient(serializeWorld(run.world), 'PLAYER').map,
@@ -101,7 +102,7 @@ it('hidden objects without a cover block movement in snapshots and tile diffs wi
   applyTileDiffs(
     clientMap,
     projectDiffsForClient(diffTiles(beforeRemoval, run.world.map), 'UNFOGGED'),
-    0,
+    GameBoards.ofBoard(clientMap),
   );
   expect(isEnterableTile(clientMap, coordinates)).toBe(true);
 });

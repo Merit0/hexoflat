@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T4c-5a-2a: `applyTileDiffs(map, diffs, game)` keeps token objects in the live game (two passes, same id = same object, REQ-REG-09); battle, Seeker, tools and editors build into their own `new GameBoards()`, web uses each served world's game (`servedGameOf`); production calls name their game (REQ-REG-10 scan)
 - T4c-5a-1: only `GameBoards` makes a `TokenRegistry`; every board is built with a game's registry (`game` option, bridge `new GameBoards()` until 5a-2), API builds into `gameBoardsOf(tx)`; an unloaded board keeps ids, reads throw `BOARD_NOT_LOADED` (REQ-REG-04/05/07)
 - T4c-4: one `TokenRegistry` per game state (`GameBoards` load/unload; API `gameBoardsOf(tx)` per transaction), `BoardTokenStore` holds only ids; covered tokens `<boardId>:c:r:covered` (REQ-REG-01..03)
 - T4c-3: every token id is board-scoped: pipeline `runBoardPipeline({ boardId })` emits `<boardId>:c:r`, play `<boardId>:tN`, battle board `battle:<battleId>`, `HexObjectFactory.create(id, key, overrides?)` without a default; portal pair by token ids (REQ-ID-01/02)

@@ -25,6 +25,7 @@ import {
   snapshotOf,
   tileOf,
 } from './chest-test-setup';
+import { GameBoards } from '../world/game-boards';
 
 function applied(outcome: WorldOutcome) {
   if (!outcome.ok) throw new Error(outcome.code);
@@ -227,7 +228,7 @@ describe('a hero standing on the chest hex', () => {
     const scene = chestScene();
     const copy = deserializeWorld(serializeWorld(scene.world), 0);
     const outcome = applied(actWorld(runOf(scene.world), openAction(scene.chest)));
-    applyTileDiffs(copy.map, outcome.tileDiffs, 0);
+    applyTileDiffs(copy.map, outcome.tileDiffs, GameBoards.ofBoard(copy.map));
     expect(tileOf(copy, scene.chest).hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
   });
 

@@ -19,6 +19,7 @@ import {
   shortestBudgetRoute,
   type BudgetBoard,
 } from './delve-will-budget';
+import { GameBoards } from '../world/game-boards';
 
 const { CAMPING_ENTRANCE, HOMELAND_GATE, CAVE_EXIT } = HEXOBJECT_KEYS;
 
@@ -67,7 +68,7 @@ export function measureDelveRetreat(entrance: DelveSimulationEntrance) {
   const { surface, campRoute } = entrance;
   if (!Number.isFinite(campRoute.outsideWill) || campRoute.outsideWill < 0)
     throw new Error('Expected a nonnegative finite Will cost for travel outside the surface');
-  const { map } = buildStaticBoard(surface);
+  const { map } = buildStaticBoard(surface, undefined, new GameBoards());
   return measureOnSurface(map, budgetBoard(map), surface.id, entrance);
 }
 
@@ -87,7 +88,7 @@ function neighbourCampRoute(surfaceId: string, map: HexMapModel, gateWill: numbe
   for (const side of expectedExitSides(surfaceId)) {
     const drawing = STATIC_DRAWINGS.find(({ id }) => id === atlasNeighbour(surfaceId, side));
     if (!drawing) continue;
-    const { map: next } = buildStaticBoard(drawing);
+    const { map: next } = buildStaticBoard(drawing, undefined, new GameBoards());
     const campGate = campGateOf(next);
     const arrival = exitOf(next, OPPOSITE_SIDE[side]);
     const leave = exitOf(map, side);
@@ -113,7 +114,7 @@ export function measureDelveRetreats(profileId?: string) {
       (entrance) => profileId === undefined || entrance.profileId === profileId,
     );
     if (!entrances.length) return [];
-    const { map } = buildStaticBoard(surface);
+    const { map } = buildStaticBoard(surface, undefined, new GameBoards());
     const board = budgetBoard(map);
     const campGate = campGateOf(map);
     const campRoute = campGate

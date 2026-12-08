@@ -4,6 +4,7 @@ import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import type { PipelineBoard } from '../boards/pipeline/run-board-pipeline';
 import type { SeekerBoard } from './quest-state';
 import { TREASURE_SEEKER_MAP_MODEL } from '../content/boards/models/treasure-seeker-map';
+import { GameBoards } from '../world/game-boards';
 
 const shape = TREASURE_SEEKER_MAP_MODEL.stages.form[0];
 export const FIELD_RADIUS = shape.radius;
@@ -20,6 +21,7 @@ export function createTreasureField(seed: string): TreasureField {
   const generated = runBoardPipeline(TREASURE_SEEKER_MAP_MODEL, {
     boardId: TREASURE_SEEKER_MAP_MODEL.id,
     seed,
+    game: new GameBoards(),
   });
   const floor = generated.regions.find((region) => region.id === 'field')!.cells;
   const start = generated.regions.find((region) => region.id === 'start')!.cells[0];

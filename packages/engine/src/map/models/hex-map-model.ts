@@ -344,7 +344,7 @@ export default class HexMapModel implements IWorldMap {
     return this.hydrateHexobject(t.hexobject);
   }
 
-  private static hydrateHexobject(saved: THexobject): THexobject {
+  public static hydrateHexobject(saved: THexobject): THexobject {
     const overrides: Record<string, any> = {};
 
     if (typeof saved.quantity === 'number') overrides.quantity = saved.quantity;

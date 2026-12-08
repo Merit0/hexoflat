@@ -21,6 +21,7 @@ import {
 } from './index';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { GameBoards } from './game-boards';
 
 const HERO = 'hero-1';
 const SEED = 'expedition-seed';
@@ -248,7 +249,7 @@ describe('applying tile diffs to a client copy', () => {
     expect(target).toBeDefined();
     const outcome = stepWorld(run(world), target!);
     if (!outcome.ok) throw new Error(outcome.code);
-    const changed = applyTileDiffs(copy.map, outcome.tileDiffs, 0);
+    const changed = applyTileDiffs(copy.map, outcome.tileDiffs, GameBoards.ofBoard(copy.map));
     expect(changed.length).toBe(outcome.tileDiffs.length);
     expect(withoutImages({ ...outcome.world, map: copy.map })).toBe(withoutImages(outcome.world));
   });

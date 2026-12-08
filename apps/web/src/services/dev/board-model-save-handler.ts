@@ -4,6 +4,7 @@ import { delveRecipeReplacementProblems } from '@hexoflat/engine/content/delves/
 import { BOARD_MODELS } from '@hexoflat/engine/content/boards/models/index';
 import { serializeBoardModel } from '@hexoflat/engine/boards/board-model-serializer';
 import type { BoardRecipeInput } from '@hexoflat/engine/content/boards/recipe-schema';
+import { GameBoards } from '@hexoflat/engine/world/game-boards';
 
 export interface BoardModelSaveHandlerResult {
   status: number;
@@ -34,6 +35,7 @@ export function handleBoardModelSaveRequest(rawBody: string): BoardModelSaveHand
     runBoardPipeline(recipe, {
       boardId: recipe.id,
       seed: recipe.fallbackSeed ?? 'board-model-validation',
+      game: new GameBoards(),
     });
     return {
       status: 200,

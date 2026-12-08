@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import { HexObjectFactory } from '../factory/hex-object-factory';
+import HexMapModel from '../map/models/hex-map-model';
+import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+import { GameBoards } from './game-boards';
+import { applyTileDiffs, diffTiles, snapshotTiles } from './tile-diff';
+import { MOVE_FROM, MOVE_TO, moveBoard, moveScene, tileOf } from './tile-diff-test-setup';
+
+const SPARE = { columnIndex: 2, rowIndex: 0 };
+
+function placedIds(map: HexMapModel): string[] {
+  return map.tiles.flatMap((tile) =>
+    [tile.hexobject, tile.hiddenObject].flatMap((token) => (token ? [token.id] : [])),
+  );
+}
+
+describe('REQ-REG-09 tile diffs keep token objects in the live game', () => {
+  it('REQ-REG-09 the same diff applied twice keeps the same token instance', () => {
+    const { copy, game, diffs } = moveScene();
+    applyTileDiffs(copy, diffs, game);
+    const token = tileOf(copy, MOVE_TO).hexobject;
+    applyTileDiffs(copy, diffs, game);
+    expect(token).not.toBeNull();
+    expect(tileOf(copy, MOVE_TO).hexobject).toBe(token);
+    expect(game.tokenById(token!.id)).toBe(token);
+  });
+
+  it.each(['server', 'reversed'] as const)(
+    'REQ-REG-09 a token moved 4:1 → 1:0 keeps its id and instance (%s tile order)',
+    (order) => {
+      const { server, copy, game, diffs } = moveScene();
+      const token = tileOf(copy, MOVE_FROM).hexobject!;
+      applyTileDiffs(copy, order === 'server' ? diffs : [...diffs].reverse(), game);
+      expect(tileOf(copy, MOVE_TO).hexobject).toBe(token);
+      expect(tileOf(copy, MOVE_FROM).hexobject).toBeNull();
+      expect(token.id).toBe('move:4:1');
+      expect(copy.toJSON()).toEqual(server.toJSON());
+    },
+  );
+
+  it('REQ-REG-09 a changed state of a kept id updates the live instance', () => {
+    const { server, copy, game } = moveScene();
+    const token = tileOf(copy, MOVE_FROM).hexobject!;
+    const before = snapshotTiles(server);
+    tileOf(server, MOVE_TO).hexobject!.quantity = 3;
+    applyTileDiffs(copy, diffTiles(before, server), game);
+    expect(tileOf(copy, MOVE_FROM).hexobject).toBe(token);
+    expect(token.quantity).toBe(3);
+  });
+
+  it('REQ-REG-09 tokenById returns only live-game objects after a diff', () => {
+    const { server, copy, game, diffs } = moveScene();
+    const before = snapshotTiles(server);
+    tileOf(server, SPARE).hexobject = HexObjectFactory.create('move:t1', HEXOBJECT_KEYS.SWORD);
+    const all = [...diffs, ...diffTiles(before, server)];
+    applyTileDiffs(copy, all, game);
+    expect(placedIds(copy).sort()).toEqual(['move:4:1', 'move:t1']);
+    expect(game.tokens.ids().sort()).toEqual(['move:4:1', 'move:t1']);
+    for (const tile of copy.tiles) {
+      if (!tile.hexobject) continue;
+      expect(game.tokenById(tile.hexobject.id)).toBe(tile.hexobject);
+      for (const { tile: saved } of all) expect(saved.hexobject).not.toBe(tile.hexobject);
+    }
+  });
+
+  it('REQ-REG-09 an id placed on another loaded board is refused with TOKEN_ID_TAKEN', () => {
+    const { copy, game } = moveScene();
+    game.load({ mapId: 'move', map: copy });
+    const other = moveBoard(game);
+    tileOf(other, SPARE).hexobject = HexObjectFactory.create('other:2:0', HEXOBJECT_KEYS.SWORD);
+    game.load({ mapId: 'other', map: other });
+    const server = moveBoard(new GameBoards());
+    const before = snapshotTiles(server);
+    tileOf(server, MOVE_TO).hexobject = HexObjectFactory.create('other:2:0', HEXOBJECT_KEYS.SWORD);
+    const json = copy.toJSON();
+    expect(() => applyTileDiffs(copy, diffTiles(before, server), game)).toThrow(
+      expect.objectContaining({ code: 'TOKEN_ID_TAKEN' }),
+    );
+    expect(copy.toJSON()).toEqual(json);
+    expect(game.placedOn('other:2:0')).toBe('other');
+  });
+});

@@ -3,6 +3,7 @@ import { boardFieldOf, type BoardField } from '../boards/board-field';
 import { runBoardPipeline, type PipelineBoard } from '../boards/pipeline/run-board-pipeline';
 import { stampDrawnTokenIds } from '../boards/token-ids';
 import { BATTLEFIELD_CRYPT_MODEL } from '../content/boards/models/battlefield-crypt';
+import { GameBoards } from '../world/game-boards';
 
 export const BATTLEFIELD_BIOMES = { crypt: BATTLEFIELD_CRYPT_MODEL } as const;
 export type BattlefieldBiome = keyof typeof BATTLEFIELD_BIOMES;
@@ -43,7 +44,11 @@ export function runBattlefieldPipeline(
   seed: string,
   boardId: string,
 ): PipelineBoard {
-  const pipeline = runBoardPipeline(BATTLEFIELD_BIOMES[biome], { boardId, seed });
+  const pipeline = runBoardPipeline(BATTLEFIELD_BIOMES[biome], {
+    boardId,
+    seed,
+    game: new GameBoards(),
+  });
   stampDrawnTokenIds(pipeline.map, boardId);
   return pipeline;
 }
