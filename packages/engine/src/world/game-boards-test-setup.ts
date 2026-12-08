@@ -6,7 +6,7 @@ import { HexTileModel } from '../map/models/hex-tile-model';
 import type { TokenRegistry } from '../map/models/token-registry';
 import { coordinateKey } from '../utils/hex-utils';
 import { GameBoards } from './game-boards';
-import { placeToken, removeToken } from './token-commands';
+import { placeToken, removeToken, tokenOn } from './token-commands';
 
 export function testGame(): GameBoards {
   return new GameBoards();
@@ -50,9 +50,9 @@ export function moveTokenBetweenBoards(
 ): THexobject {
   const source = tileOf(from.map, from.at);
   const target = tileOf(to.map, to.at);
-  const token = source.hexobject;
+  const token = tokenOn(from.map, source);
   if (!token) throw new Error(`No token on ${coordinateKey(from.at)}`);
-  if (target.hexobject) throw new Error(`Cell ${coordinateKey(to.at)} is taken`);
+  if (target.tokenId !== null) throw new Error(`Cell ${coordinateKey(to.at)} is taken`);
   putTestToken(to.map, target, token);
   putTestToken(from.map, source, null);
   return token;

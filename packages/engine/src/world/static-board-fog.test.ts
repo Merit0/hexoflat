@@ -22,6 +22,7 @@ import { actWorld, stepWorld } from './world-commands';
 import { applyWorldFixture } from './world-fixtures';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 const HERO = 'hero-1';
 const CELL_FIELDS = ['coordinates', 'isRevealed', 'terrain', 'exit', 'imagePath', 'regionId'];
@@ -94,7 +95,7 @@ describe('STATIC-BOARD:projection the client gets no token under fog', () => {
 
   it('a static tile diff under fog carries no token, a revealed one carries it', () => {
     const world = createServerWorld('silesia', 'diff-map', 'seed', HERO, NO_GEAR, testGame());
-    const fogged = world.map.tiles.find((tile) => !tile.isRevealed && !tile.hexobject)!;
+    const fogged = world.map.tiles.find((tile) => !tile.isRevealed && tile.tokenId === null)!;
     const before = snapshotTiles(world.map);
     putTestToken(
       world.map,
@@ -184,7 +185,7 @@ describe('M9 sight with equipment on entry equals sight after a step', () => {
   it('a saved static board loaded over a changed drawing moves the hero off a taken cell', () => {
     const world = createServerWorld('silesia', 'reloaded', 'seed', HERO, NO_GEAR, testGame());
     const tree = world.map.tiles.find(
-      (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.TREE,
+      (tile) => tokenOn(world.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.TREE,
     )!;
     world.heroCoordinates = { ...tree.coordinates };
     const stored = JSON.parse(JSON.stringify(serializeWorldDocument(world))) as {
@@ -297,7 +298,8 @@ describe('the e2e route fixture answers from the server map', () => {
   it('routes to a free hex beside a token hidden under fog', () => {
     const world = createServerWorld('silesia', 'route-map', 'seed', HERO, NO_GEAR, testGame());
     const hidden = world.map.tiles.find(
-      (tile) => !tile.isRevealed && tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAVE_ENTRANCE,
+      (tile) =>
+        !tile.isRevealed && tokenOn(world.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAVE_ENTRANCE,
     )!;
     const found = applyWorldFixture(world, {
       kind: 'route-to-token',

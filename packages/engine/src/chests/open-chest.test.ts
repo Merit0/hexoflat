@@ -12,6 +12,7 @@ import {
   deserializeWorld,
   serializeWorld,
   stepWorld,
+  type ServerWorld,
   type WorldOutcome,
 } from '../world';
 import {
@@ -27,6 +28,12 @@ import {
 } from './chest-test-setup';
 import { GameBoards } from '../world/game-boards';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+
+function keyAt(world: ServerWorld, at: IHexCoordinates) {
+  return tokenOn(world.map, tileOf(world, at))?.hexobjectKey;
+}
 
 function applied(outcome: WorldOutcome) {
   if (!outcome.ok) throw new Error(outcome.code);
@@ -65,7 +72,7 @@ describe('opening a chest', () => {
     const { chest, entry, outcome } = opened();
     expect(outcome.progress.knowledge.current).toBe(48);
     expect(outcome.world.heroCoordinates).toEqual(chest);
-    expect(tileOf(outcome.world, chest).hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
+    expect(keyAt(outcome.world, chest)).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
     const openings = outcome.events.filter((event) => event.type === 'CONTAINER_OPENED');
     expect(openings).toHaveLength(1);
     expect(openings[0].payload).toMatchObject({
@@ -105,7 +112,7 @@ describe('opening a chest', () => {
     putObject(world, standOn, HEXOBJECT_KEYS.CHEST);
     world.heroCoordinates = { ...standOn };
     const target = getHexNeighbors(standOn).find(
-      (coord) => tileOf(world, coord).hexobject === null && coord.columnIndex !== chest.columnIndex,
+      (coord) => tileOf(world, coord).tokenId === null && coord.columnIndex !== chest.columnIndex,
     );
     const second = target ?? chest;
     putObject(world, second, HEXOBJECT_KEYS.CHEST);
@@ -225,7 +232,7 @@ describe('a hero standing on the chest hex', () => {
       testGame(),
     );
     expect(back.heroCoordinates).toEqual(chest);
-    expect(tileOf(back, chest).hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
+    expect(keyAt(back, chest)).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
     expect(snapshotOf(back)).toBe(snapshotOf(outcome.world));
   });
 
@@ -234,7 +241,7 @@ describe('a hero standing on the chest hex', () => {
     const copy = deserializeWorld(serializeWorld(scene.world), 0, testGame());
     const outcome = applied(actWorld(runOf(scene.world), openAction(scene.chest)));
     applyTileDiffs(copy.map, outcome.tileDiffs, GameBoards.ofBoard(copy.map));
-    expect(tileOf(copy, scene.chest).hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
+    expect(keyAt(copy, scene.chest)).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
   });
 
   it('REQ-LOOT-047: opening reveals the hexes around the chest', () => {

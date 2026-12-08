@@ -19,6 +19,7 @@ import { applyTileDiffs, diffTiles, snapshotTiles, type TileDiff } from './tile-
 import { MOVE_FROM, MOVE_TO, moveScene, tileOf } from './tile-diff-test-setup';
 import { actWorld, stepWorld, type WorldRun } from './world-commands';
 import { putTestToken, testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 const HERO = 'hero-1';
 const SEED = 'tile-diff-seed';
@@ -48,7 +49,7 @@ function hashOf(map: HexMapModel): string {
 function freeNeighbour(world: ServerWorld): IHexCoordinates {
   const free = getHexNeighbors(world.heroCoordinates!).find((at) => {
     const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
-    return !!tile && tile.isRevealed && !tile.hexobject && tile.terrain === 'ground';
+    return !!tile && tile.isRevealed && tile.tokenId === null && tile.terrain === 'ground';
   });
   if (!free) throw new Error('no free neighbour');
   return free;
@@ -138,9 +139,9 @@ describe('TILE-DIFF characterization: the client board after applying diffs', ()
   it('TILE-DIFF move: a token moved 4:1 → 1:0 keeps its id and instance in any tile order', () => {
     for (const order of ['server', 'reversed'] as const) {
       const { server, copy, diffs } = moveScene();
-      const token = tileOf(copy, MOVE_FROM).hexobject;
+      const token = tokenOn(copy, tileOf(copy, MOVE_FROM));
       apply(copy, order === 'server' ? diffs : [...diffs].reverse());
-      expect(tileOf(copy, MOVE_TO).hexobject).toBe(token);
+      expect(tokenOn(copy, tileOf(copy, MOVE_TO))).toBe(token);
       expect(copy.toJSON()).toEqual(server.toJSON());
     }
   });

@@ -25,6 +25,7 @@ import { travelWorld, type TravelRun } from './travel';
 import { actWorld } from './world-commands';
 import { hexDistance } from '../utils/hex-utils';
 import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 const {
   BONE_COURT,
@@ -77,9 +78,9 @@ describe('the boss exit', () => {
     const table = bossLevel();
     let { run } = table;
     const hidden = run.world.map.tiles.find(
-      ({ hiddenObject }) => hiddenObject?.hexobjectKey === DELVE_EXIT_PORTAL,
+      (tile) => tokenOn(run.world.map, tile, 'COVERED')?.hexobjectKey === DELVE_EXIT_PORTAL,
     )!;
-    expect(hidden.hexobject?.hexobjectKey).toBe(STONE_WALL);
+    expect(tokenOn(run.world.map, hidden)?.hexobjectKey).toBe(STONE_WALL);
     expect(
       projectWorldForClient(serializeWorld(run.world), 'PLAYER').map.tiles.some(
         ({ hexobject, hiddenObject }) =>
@@ -181,7 +182,7 @@ describe('leaving a delve after boss victory', () => {
     expect(arrived.progress.portal).toBeNull();
     expect(
       arrived.destination.map.tiles.some(
-        ({ hexobject }) => hexobject?.hexobjectKey === RETURN_PORTAL,
+        (tile) => tokenOn(arrived.destination.map, tile)?.hexobjectKey === RETURN_PORTAL,
       ),
     ).toBe(false);
     expect(arrived.removed).toEqual(ids);
@@ -222,8 +223,8 @@ describe('REQ-GEN-LEG-01: the boss level has no legacy migration', () => {
     const tile = loaded.map.tiles.find(
       ({ coordinates }) => hexDistance(coordinates, portal.coordinates!) === 0,
     )!;
-    expect(tile.hexobject?.hexobjectKey).toBe(DELVE_EXIT_PORTAL);
-    expect(tile.hiddenObject).toBeNull();
+    expect(tokenOn(loaded.map, tile)?.hexobjectKey).toBe(DELVE_EXIT_PORTAL);
+    expect(tokenOn(loaded.map, tile, 'COVERED')).toBeNull();
     expect(serializeWorld(loaded).map).toEqual(raw.map);
   });
 });

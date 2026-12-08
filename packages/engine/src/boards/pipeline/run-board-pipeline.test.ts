@@ -13,6 +13,7 @@ import { checkReachable } from './pieces/checks';
 import { objectsRules } from './pieces/rules';
 import { MAX_ATTEMPTS, pieceStreamLabel, runBoardPipeline } from './run-board-pipeline';
 import { testGame } from '../../world/game-boards-test-setup';
+import { tokenOn } from '../../world/token-commands';
 
 function recipeFor(
   drawing: StaticBoardDrawing,
@@ -57,7 +58,7 @@ describe('runBoardPipeline', () => {
 
     expect(built.trace.cellCount).toBe(built.map.tiles.length);
     const gate = built.map.tiles.find(
-      (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAVE_ENTRANCE,
+      (tile) => tokenOn(built.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAVE_ENTRANCE,
     );
     const stages = built.trace.entriesAt(gate!.coordinates).map((entry) => entry.stage);
     expect(stages).toEqual(['form', 'gates']);
@@ -183,7 +184,9 @@ describe('board recipe validation and assembly', () => {
       { boardId: 'test', seed: '', game: testGame() },
     );
 
-    const walls = built.map.tiles.filter((tile) => tile.hexobject?.hexobjectKey === wallKey);
+    const walls = built.map.tiles.filter(
+      (tile) => tokenOn(built.map, tile)?.hexobjectKey === wallKey,
+    );
     expect(walls.map((tile) => tile.coordinates)).toEqual([{ columnIndex: 1, rowIndex: 0 }]);
   });
 

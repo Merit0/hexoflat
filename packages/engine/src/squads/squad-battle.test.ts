@@ -21,6 +21,7 @@ import {
 } from './squad-test-setup';
 import { drawnTokenId } from '../boards/token-ids';
 import { testTokens } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 const HERO_AT = { columnIndex: 3, rowIndex: 4 };
 const SQUAD_AT = { columnIndex: 4, rowIndex: 4 };
@@ -86,7 +87,7 @@ describe('squad battles, loot, threat and saves', () => {
     expect(state.engagement).toBeUndefined();
     expect(heroAt(state)).toEqual(HERO_AT);
     expect(projectSquads(state.map, STRONG)).toEqual([]);
-    expect(tileAt(state.map, SQUAD_AT).hexobject).toBeNull();
+    expect(tokenOn(state.map, tileAt(state.map, SQUAD_AT))).toBeNull();
   });
 
   it('REQ-ENC-007: defeat keeps the squad and counts the attempt for the next battlefield seed', () => {
@@ -181,7 +182,7 @@ describe('B6b save migration (D1, no CONTENT_VERSION bump)', () => {
       0,
       { tokens: testTokens() },
     );
-    expect(tileAt(loot, AT).hexobject).toBeNull();
+    expect(tokenOn(loot, tileAt(loot, AT))).toBeNull();
 
     const looted = HexMapModel.fromJSON(
       savedWith((t) => {
@@ -190,7 +191,7 @@ describe('B6b save migration (D1, no CONTENT_VERSION bump)', () => {
       0,
       { tokens: testTokens() },
     );
-    expect(tileAt(looted, AT).hexobject).toBeNull();
+    expect(tokenOn(looted, tileAt(looted, AT))).toBeNull();
   });
 
   it('a legacy skeletor hexobject becomes a lone-skeleton squad', () => {

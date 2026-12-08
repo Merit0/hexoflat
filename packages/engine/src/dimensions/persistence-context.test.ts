@@ -12,6 +12,7 @@ import { HexObjectFactory } from '../factory/hex-object-factory';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 describe('D5 persistence source and identity', () => {
   it('preserves owned legacy attributes, ids and generator versions through snapshots', () => {
@@ -35,11 +36,11 @@ describe('D5 persistence source and identity', () => {
     delete legacy.dimension;
     delete legacy.baseKey;
     Object.assign(inventory.equip.weapon, { token: legacy });
-    Object.assign(map.tiles[0].hexobject!, { token: legacy });
+    Object.assign(tokenOn(map, map.tiles[0])!, { token: legacy });
     const payload = serializeState({ map, heroes: {}, inventory });
     const restored = deserializeState(payload, 0, testGame());
     expect(restored.inventory!.equip.weapon!.token).toEqual(token);
-    expect(restored.map.tiles[0].hexobject!.token).toEqual(token);
+    expect(tokenOn(restored.map, restored.map.tiles[0])!.token).toEqual(token);
     expect(deserializeState(serializeState(restored), 0, testGame()).inventory).toEqual(
       restored.inventory,
     );

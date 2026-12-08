@@ -23,6 +23,7 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { GameBoards } from './game-boards';
 import { putTestToken, testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 const HERO = 'hero-1';
 const SEED = 'expedition-seed';
@@ -67,7 +68,9 @@ describe('a world the server builds', () => {
     expect(revealed).toBeGreaterThan(0);
     expect(revealed).toBeLessThan(silesia.map.tiles.length);
     expect(
-      camp.map.tiles.some((tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.KNOWLEDGE_BOOK),
+      camp.map.tiles.some(
+        (tile) => tokenOn(camp.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.KNOWLEDGE_BOOK,
+      ),
     ).toBe(true);
   });
 
@@ -94,7 +97,7 @@ describe('a step on the server map', () => {
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return tile?.isRevealed && !tile.hexobject && tile.terrain === 'ground';
+      return tile?.isRevealed && tile.tokenId === null && tile.terrain === 'ground';
     });
 
   it('moves the hero, reveals what he now sees, reports only the tiles that changed and counts the step', () => {
@@ -140,7 +143,7 @@ describe('a step on the server map', () => {
       return (
         !!tile &&
         (!tile.isRevealed ||
-          tile.hexobject?.collision === EHexCollision.SOLID ||
+          tokenOn(world.map, tile)?.collision === EHexCollision.SOLID ||
           tile.terrain !== 'ground')
       );
     });
@@ -166,7 +169,7 @@ describe('an action on the server map', () => {
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return !!tile && !tile.hexobject && tile.terrain === 'ground';
+      return !!tile && tile.tokenId === null && tile.terrain === 'ground';
     })!;
     const tile = world.map.tiles.find(
       (t) =>
@@ -206,13 +209,11 @@ describe('an action on the server map', () => {
     });
     if (!later.ok) throw new Error(later.code);
     expect(countItem(toAggregate(later.inventory), HEXOBJECT_KEYS.HEALTH_BOTTLE)).toBe(1);
-    expect(
-      later.world.map.tiles.find(
-        (t) =>
-          t.coordinates.columnIndex === spot.columnIndex &&
-          t.coordinates.rowIndex === spot.rowIndex,
-      )?.hexobject,
-    ).toBeNull();
+    const emptied = later.world.map.tiles.find(
+      (t) =>
+        t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
+    );
+    expect(emptied ? tokenOn(later.world.map, emptied) : undefined).toBeNull();
     expect(later.tileDiffs.length).toBeGreaterThan(0);
   });
 
@@ -251,7 +252,7 @@ describe('applying tile diffs to a client copy', () => {
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return !!tile && tile.isRevealed && !tile.hexobject && tile.terrain === 'ground';
+      return !!tile && tile.isRevealed && tile.tokenId === null && tile.terrain === 'ground';
     });
     expect(target).toBeDefined();
     const outcome = stepWorld(run(world), target!);
@@ -265,7 +266,7 @@ describe('applying tile diffs to a client copy', () => {
 describe('a rest at a fire across commands', () => {
   it('keeps the pending USE action when the world is saved and loaded', () => {
     const world = createServerWorld('camping', 'map-rest', SEED, HERO, NO_GEAR, testGame());
-    const tile = world.map.tiles.find((t) => t.isRevealed && !t.hexobject)!;
+    const tile = world.map.tiles.find((t) => t.isRevealed && t.tokenId === null)!;
     tile.pendingAction = {
       type: EHexActionType.USE,
       startedAt: 1,

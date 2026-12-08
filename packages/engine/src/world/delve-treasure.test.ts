@@ -25,6 +25,7 @@ import { travelWorld, type TravelRun } from './travel';
 import { actWorld } from './world-commands';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 const { CHEST, CHEST_OPEN, CAVE_EXIT, DELVE_DESCENT, DELVE_KEY, HAND, LONE_SKELETON } =
   HEXOBJECT_KEYS;
@@ -82,18 +83,20 @@ describe('delve chest and descent', () => {
   it('REQ-DELVE-013 OPEN starts one battle with every linked guard and grants the key only on OPEN after victory', () => {
     const { run } = guardedCave();
     const at = standBeside(run.world, CHEST);
-    const chest = run.world.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === CHEST)!;
+    const chest = run.world.map.tiles.find(
+      (tile) => tokenOn(run.world.map, tile)?.hexobjectKey === CHEST,
+    )!;
     const spare = freeBeside(run.world);
     putTestToken(
       run.world.map,
       spare,
       HexObjectFactory.create(fixtureTokenId(LONE_SKELETON, spare.coordinates), LONE_SKELETON, {
-        guards: chest.hexobject!.id,
+        guards: chest.tokenId!,
       }),
     );
     run.world = deserializeWorld(serializeWorld(run.world), run.now, testGame());
     const guards = placedSquads(run.world.map).filter(
-      ({ squad }) => squad.creature.guards === chest.hexobject!.id,
+      ({ squad }) => squad.creature.guards === chest.tokenId!,
     );
     expect(guards).toHaveLength(2);
     const attack = open(run);
@@ -115,8 +118,9 @@ describe('delve chest and descent', () => {
       won.progress.knowledge.current - nominalActionWill(CHEST, EHexActionType.OPEN),
     );
     expect(
-      opened.world.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === CHEST_OPEN)
-        ?.coordinates,
+      opened.world.map.tiles.find(
+        (tile) => tokenOn(opened.world.map, tile)?.hexobjectKey === CHEST_OPEN,
+      )?.coordinates,
     ).toEqual(at);
     expect(open({ ...won, ...opened }, at).ok).toBe(false);
   });

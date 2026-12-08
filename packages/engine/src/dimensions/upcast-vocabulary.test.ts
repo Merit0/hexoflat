@@ -140,7 +140,7 @@ describe('DA3b-3: pre-DA3b saves load with identical tokens', () => {
 
   it('loads an old world document with tokenOrigin and old ground tokens', () => {
     const world = createServerWorld('cave', 'da3b-map', 'da3b-seed', 'hero', NO_GEAR, testGame());
-    const tile = world.map.tiles.find((entry) => !entry.hexobject)!;
+    const tile = world.map.tiles.find((entry) => entry.tokenId === null)!;
     putTestToken(
       world.map,
       tile,

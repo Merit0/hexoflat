@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T4c-6b: engine and API tests read tokens only via `tokenOn` / `coveredOrTopTokenOn`, presence via `tile.tokenId`; `hexoflat/no-tile-token-read` covers engine and API tests (exempt only L0 `quest-map-state.ts`; web until T4c-11)
 - T4c-6a: engine production and API test-support read tokens only via `tokenOn(map, tile, layer)` / `coveredOrTopTokenOn` (registry of `map.tokens`, `TOKEN_MISSING` on an unknown id, REQ-TOK-02), presence via `tile.tokenId`/`coveredTokenId`; type-aware ESLint `hexoflat/no-tile-token-read` (tests and web until 6b/T4c-11)
 - T4c-5d: `game` required everywhere (no default), `new GameBoards(` only in owner modules (REQ-REG-08, ESLint); `tile.hexobject`/`hiddenObject` setters removed, tests write through `putTestToken` (croupier) and take `testGame()` (REQ-CMD-03)
 - T4c-5c: portals, quest entrances, `placeMapObject`, SCOUT, `tile-diff` restore and `joinStore` go through the token layer; a delve level is assembled with final `<mapId>:…` ids, no rename on a fresh level (REQ-CMD-07, REQ-ID-03); slow engine files in the Vitest project `engine-slow`

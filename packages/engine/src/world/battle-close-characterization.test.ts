@@ -33,6 +33,7 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { adoptDelveTokenIds } from './delve-token-ids';
 import { hexInDirection } from '../battle/hex-battle-geom';
 import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 const OFF = { ...BATTLE_RULES, graveLootEnabled: false };
 const HERO_AT = { columnIndex: 3, rowIndex: 4 };
@@ -170,7 +171,7 @@ describe('REQ-LOOT-073 characterization: WORLD_BATTLE close after a victory', ()
     const tile = closed.world.map.tiles.find(
       (t) => t.coordinates.columnIndex === 4 && t.coordinates.rowIndex === 4,
     )!;
-    expect(tile.hexobject).toBeNull();
+    expect(tokenOn(closed.world.map, tile)).toBeNull();
     const types = closed.events.map((event) => event.type);
     expect(types).toContain('SQUAD_DEFEATED');
     expect(types).toContain('BATTLE_CLOSED');

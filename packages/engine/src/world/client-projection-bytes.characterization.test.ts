@@ -81,8 +81,8 @@ function freeStep(world: ServerWorld, visited: Set<string>): IHexCoordinates | n
         near.has(coordinateKey(tile.coordinates)) &&
         !visited.has(coordinateKey(tile.coordinates)) &&
         tile.isRevealed &&
-        !tile.hexobject &&
-        !tile.hiddenObject &&
+        tile.tokenId === null &&
+        tile.coveredTokenId === null &&
         tile.terrain === 'ground',
     )
     .map((tile) => tile.coordinates)

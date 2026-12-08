@@ -6,6 +6,8 @@ import type { HexTileModel } from '../../map/models/hex-tile-model';
 import { SpawnResourceFeature } from './spawn-resource-feature';
 import { fixtureTokenId } from '../../boards/token-ids-test-setup';
 import { putTestToken, testGame } from '../../world/game-boards-test-setup';
+import { tokenOn } from '../../world/token-commands';
+import type HexMapModel from '../../map/models/hex-map-model';
 
 function mapWithDueSpawner() {
   const map = new HexMapBuilder(testGame()).name('regrow').width(1).height(1).build();
@@ -20,8 +22,8 @@ function mapWithDueSpawner() {
   return { map, tile };
 }
 
-function keyOn(tile: HexTileModel): string | undefined {
-  return tile.hexobject?.hexobjectKey;
+function keyOn(map: HexMapModel, tile: HexTileModel): string | undefined {
+  return tokenOn(map, tile)?.hexobjectKey;
 }
 
 describe('SpawnResourceFeature', () => {
@@ -30,7 +32,7 @@ describe('SpawnResourceFeature', () => {
 
     expect(new SpawnResourceFeature(map).spawn(10)).toBe(true);
 
-    expect(keyOn(tile)).toBe(HEXOBJECT_KEYS.TREE);
+    expect(keyOn(map, tile)).toBe(HEXOBJECT_KEYS.TREE);
     expect(tile.resourceSpawner?.nextSpawnAt).toBeNull();
   });
 
@@ -47,7 +49,7 @@ describe('SpawnResourceFeature', () => {
 
     expect(new SpawnResourceFeature(map).spawn(10)).toBe(false);
 
-    expect(keyOn(tile)).toBe(HEXOBJECT_KEYS.RETURN_PORTAL);
+    expect(keyOn(map, tile)).toBe(HEXOBJECT_KEYS.RETURN_PORTAL);
     expect(tile.resourceSpawner?.nextSpawnAt).toBe(0);
   });
 
@@ -66,6 +68,6 @@ describe('SpawnResourceFeature', () => {
     putTestToken(map, tile, null);
 
     expect(new SpawnResourceFeature(map).spawn(20)).toBe(true);
-    expect(keyOn(tile)).toBe(HEXOBJECT_KEYS.TREE);
+    expect(keyOn(map, tile)).toBe(HEXOBJECT_KEYS.TREE);
   });
 });

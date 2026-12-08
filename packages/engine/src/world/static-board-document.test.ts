@@ -19,6 +19,7 @@ import { playStaticBoard } from './static-board-test-setup';
 import { actWorld, tickWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 const HERO = 'hero-s3';
 const TREE = { columnIndex: 5, rowIndex: 5 };
@@ -85,7 +86,7 @@ function silesiaWithCutTree(): ServerWorld {
   if (!started.ok) throw new Error(started.code);
   const finished = tickWorld({ ...run, ...started, now: 61_000 });
   if (!finished.ok) throw new Error(finished.code);
-  expect(tileAt(finished.world, TREE)!.hexobject).toBeNull();
+  expect(tokenOn(finished.world.map, tileAt(finished.world, TREE)!)).toBeNull();
   return finished.world;
 }
 
@@ -107,7 +108,7 @@ describe('STATIC-BOARD:state the saved document of a static board', () => {
 
   it('STATIC-BOARD:state gives drawn tokens the board and cell as their id', () => {
     const world = createServerWorld('silesia', 'silesia-map', 'seed', HERO, NO_GEAR, testGame());
-    expect(tileAt(world, TREE)!.hexobject!.id).toBe('silesia:5:5');
+    expect(tokenOn(world.map, tileAt(world, TREE)!)!.id).toBe('silesia:5:5');
   });
 
   it('STATIC-BOARD:state keeps a generated board in the full board-field format', () => {
@@ -134,7 +135,7 @@ describe('STATIC-BOARD:state a drawing edit reaches an old save (M4)', () => {
         .exit,
     );
     expect(tileAt(loaded, SOUTH_EXIT)!.exit).toBeDefined();
-    expect(tileAt(loaded, TREE)!.hexobject).toBeNull();
+    expect(tokenOn(loaded.map, tileAt(loaded, TREE)!)).toBeNull();
   });
 
   it('STATIC-BOARD:state a cut tree stays cut after an unrelated drawing edit', () => {
@@ -146,9 +147,11 @@ describe('STATIC-BOARD:state a drawing edit reaches an old save (M4)', () => {
     const warnings: string[] = [];
     const loaded = load(stored, warnings);
     expect(warnings).toEqual([]);
-    expect(tileAt(loaded, TREE)!.hexobject).toBeNull();
+    expect(tokenOn(loaded.map, tileAt(loaded, TREE)!)).toBeNull();
     expect(tileAt(loaded, TREE)!.resourceSpawner).toEqual(timer);
-    expect(tileAt(loaded, FAR_GROUND)!.hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.TREE);
+    expect(tokenOn(loaded.map, tileAt(loaded, FAR_GROUND)!)?.hexobjectKey).toBe(
+      HEXOBJECT_KEYS.TREE,
+    );
     expect(loaded.heroCoordinates).toEqual(BESIDE_TREE);
   });
 
@@ -162,7 +165,7 @@ describe('STATIC-BOARD:state a drawing edit reaches an old save (M4)', () => {
       'World silesia-map (silesia) dropped token silesia:5:5: no longer drawn',
       'World silesia-map (silesia) dropped cell 5:5: the regrowth timer belongs to a token that is no longer drawn',
     ]);
-    expect(tileAt(loaded, TREE)!.hexobject).toBeNull();
+    expect(tokenOn(loaded.map, tileAt(loaded, TREE)!)).toBeNull();
     expect(tileAt(loaded, TREE)!.resourceSpawner).toBeNull();
   });
 
@@ -191,7 +194,8 @@ describe('STATIC-BOARD:state content versions (M5)', () => {
   it('STATIC-BOARD:state a static document is never stale for a content version', () => {
     const stored = save(silesiaWithCutTree());
     expect(staleWorldOf(stored)).toBeNull();
-    expect(tileAt(load(stored), TREE)!.hexobject).toBeNull();
+    const loaded = load(stored);
+    expect(tokenOn(loaded.map, tileAt(loaded, TREE)!)).toBeNull();
   });
 });
 
@@ -203,7 +207,7 @@ describe('STATIC-BOARD:state tokens created during play (M6)', () => {
     const placeAndRemove = (target: ServerWorld) => {
       expect(placeReturnPortal(target.map, spot)).not.toBeNull();
       const portal = tileAt(target, spot)!;
-      ids.push(portal.hexobject!.id);
+      ids.push(portal.tokenId!);
       putTestToken(target.map, portal, null);
     };
     placeAndRemove(world);
@@ -217,7 +221,10 @@ describe('STATIC-BOARD:state tokens created during play (M6)', () => {
     'STATIC-BOARD:state every token on a played %s has its own id',
     (key) => {
       const { world } = playStaticBoard(key);
-      const ids = world.map.tiles.flatMap((tile) => (tile.hexobject ? [tile.hexobject.id] : []));
+      const ids = world.map.tiles.flatMap((tile) => {
+        const hexobject = tokenOn(world.map, tile);
+        return hexobject ? [hexobject.id] : [];
+      });
       expect(new Set(ids).size).toBe(ids.length);
       expect(ids.filter((id) => /:t\d+$/.test(id)).length).toBeGreaterThan(0);
     },

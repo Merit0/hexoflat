@@ -35,6 +35,7 @@ import {
 } from './world-test-support';
 import { WorldService } from './world.service';
 import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -122,8 +123,8 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
       (tile) =>
         same(tile.coordinates, at) &&
         tile.terrain === 'ground' &&
-        !tile.hexobject &&
-        !tile.hiddenObject &&
+        tile.tokenId === null &&
+        tile.coveredTokenId === null &&
         !tile.exit,
     );
   }
@@ -152,7 +153,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
       tile,
       HexObjectFactory.create(held.map.mintTokenId(), key, guards ? { guards } : {}),
     );
-    return tile.hexobject!.id;
+    return tile.tokenId!;
   }
 
   function cellOf(client: { map: { tiles: ClientTile[] } }, at: Hex): ClientTile {
@@ -337,13 +338,14 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
 
     const client = await snapshotOf(player);
 
-    const hidden = (await heldWorld(player)).map.tiles.filter((tile) => tile.hiddenObject);
+    const held = await heldWorld(player);
+    const hidden = held.map.tiles.filter((tile) => tokenOn(held.map, tile, 'COVERED'));
     expect(hidden.length).toBeGreaterThan(0);
     expect(client.map.tiles.some((tile) => 'hiddenObject' in tile)).toBe(false);
     for (const tile of hidden) {
       const seen = cellOf(client, tile.coordinates);
-      expect(seen.hexobject?.id).toBe(tile.hexobject!.id);
-      expect(JSON.stringify(seen)).not.toContain(tile.hiddenObject!.hexobjectKey);
+      expect(seen.hexobject?.id).toBe(tokenOn(held.map, tile)!.id);
+      expect(JSON.stringify(seen)).not.toContain(tokenOn(held.map, tile, 'COVERED')!.hexobjectKey);
     }
   });
 

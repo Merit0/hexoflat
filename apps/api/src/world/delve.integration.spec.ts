@@ -31,6 +31,7 @@ import {
 import { WorldService, type WorldResponse } from './world.service';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -127,7 +128,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
     const surface = (await heldWorld(player))!;
     const tileAt = (hex: Hex) => surface.map.tiles.find((tile) => same(tile.coordinates, hex));
     surface.heroCoordinates = getHexNeighbors(gate).find(
-      (hex) => tileAt(hex)?.terrain === 'ground' && !tileAt(hex)?.hexobject,
+      (hex) => tileAt(hex)?.terrain === 'ground' && tileAt(hex)?.tokenId == null,
     )!;
     tileAt(gate)!.isRevealed = true;
     await saveWorld(player, surface);
@@ -142,7 +143,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
   async function leave(player: Player) {
     const held = (await heldWorld(player))!;
     const exit = held.map.tiles.find(
-      ({ hexobject }) => hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
+      (tile) => tokenOn(held.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
     )!;
     return send(player, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates: exit.coordinates } });
   }
@@ -173,7 +174,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
     const held = (await heldWorld(player))!;
     return getHexNeighbors(held.heroCoordinates!).find((hex) =>
       held.map.tiles.some(
-        (tile) => same(tile.coordinates, hex) && tile.terrain === 'ground' && !tile.hexobject,
+        (tile) => same(tile.coordinates, hex) && tile.terrain === 'ground' && tile.tokenId === null,
       ),
     )!;
   }
@@ -445,7 +446,8 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
     async function passThrough(player: Player, key: THexobjectKey) {
       const held = (await heldWorld(player))!;
       const coordinates = standBesideObject(held, key);
-      const gate = held.map.tiles.find((tile) => same(tile.coordinates, coordinates))?.hexobject;
+      const gateTile = held.map.tiles.find((tile) => same(tile.coordinates, coordinates));
+      const gate = gateTile ? tokenOn(held.map, gateTile) : undefined;
       if (
         key === DESCENT &&
         gate?.groupType === EHexobjectGroup.CONSTRUCTION &&

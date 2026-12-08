@@ -19,6 +19,7 @@ import { EHexobjectGroup, ETokenType } from '../abstraction/hexobject-abstractio
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 function legacyUnique() {
   const result = createTokenFactory().createUnique('last-verdict', {
@@ -198,13 +199,13 @@ describe('persisted dimension migration boundaries', () => {
       NO_GEAR,
       testGame(),
     );
-    const tile = world.map.tiles.find((entry) => !entry.hexobject)!;
+    const tile = world.map.tiles.find((entry) => entry.tokenId === null)!;
     putTestToken(
       world.map,
       tile,
       HexObjectFactory.create(fixtureTokenId('sword', tile.coordinates), 'sword'),
     );
-    const chestTile = world.map.tiles.find((entry) => !entry.hexobject)!;
+    const chestTile = world.map.tiles.find((entry) => entry.tokenId === null)!;
     putTestToken(
       world.map,
       chestTile,
@@ -230,13 +231,15 @@ describe('persisted dimension migration boundaries', () => {
       contents: [[{ itemKey: 'sword', amount: 1, guaranteed: false, token: oldAlien() }]],
     };
     const loaded = deserializeWorld(raw, 0, testGame());
-    const restored = loaded.map.tiles.find((entry) => entry.hexobject?.hexobjectKey === 'sword');
-    expect(restored!.hexobject!.token).toEqual(itemTokenSchema.parse(oldAlien()));
+    const restored = loaded.map.tiles.find(
+      (entry) => tokenOn(loaded.map, entry)?.hexobjectKey === 'sword',
+    );
+    expect(tokenOn(loaded.map, restored!)!.token).toEqual(itemTokenSchema.parse(oldAlien()));
     const restoredChest = loaded.map.tiles.find(
-      (entry) => entry.hexobject?.container?.id === 'stored-chest',
+      (entry) => tokenOn(loaded.map, entry)?.container?.id === 'stored-chest',
     )!;
-    expect(restoredChest.hexobject!.container!.status).toBe('full');
-    expect(restoredChest.hexobject!.container!.contents![0][0].token).toEqual(
+    expect(tokenOn(loaded.map, restoredChest)!.container!.status).toBe('full');
+    expect(tokenOn(loaded.map, restoredChest)!.container!.contents![0][0].token).toEqual(
       itemTokenSchema.parse(oldAlien()),
     );
   });

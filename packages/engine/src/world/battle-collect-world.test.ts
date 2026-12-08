@@ -29,6 +29,7 @@ import {
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 const ON = { ...BATTLE_RULES, graveLootEnabled: true };
 const OFF = { ...BATTLE_RULES, graveLootEnabled: false };
@@ -184,7 +185,7 @@ describe('REQ-LOOT-089 leaving the field', () => {
     const tile = closed.world.map.tiles.find(
       (t) => t.coordinates.columnIndex === 4 && t.coordinates.rowIndex === 4,
     )!;
-    expect(tile.hexobject).toBeNull();
+    expect(tokenOn(closed.world.map, tile)).toBeNull();
   });
 
   it('keeps what was picked up and counts the kills as before', () => {

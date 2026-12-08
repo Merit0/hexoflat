@@ -45,6 +45,7 @@ import { createTestKit, envelope, type TestKit } from './player-test-kit';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 
 const dbAvailable = inject('dbAvailable');
 const [BOARD] = campObjectSpots(HEXOBJECT_KEYS.QUEST_BOARD);
@@ -218,7 +219,7 @@ describe.skipIf(!dbAvailable)(
             t.coordinates.columnIndex === hex.columnIndex &&
             t.coordinates.rowIndex === hex.rowIndex,
         );
-        return !!tile && !tile.hexobject && tile.terrain === 'ground';
+        return !!tile && tile.tokenId === null && tile.terrain === 'ground';
       })!;
       const tile = loaded.map.tiles.find(
         (t) =>
@@ -278,7 +279,7 @@ describe.skipIf(!dbAvailable)(
     it('CH-P6 world: a cave chest holds its contents in the server document only; the snapshot before and after OPEN shows none', async () => {
       const { userId, heroId } = await kit.newPlayer();
       const { expeditionId, docKey, loaded, chest } = await enterChestLevel(userId, heroId);
-      const contents = chest.hexobject!.container!.contents!;
+      const contents = tokenOn(loaded.map, chest)!.container!.contents!;
       expect(contents.length).toBeGreaterThan(0);
       expect(JSON.stringify(await readServerDocument(kit.db, expeditionId, docKey))).toContain(
         'contents',
@@ -330,7 +331,7 @@ describe.skipIf(!dbAvailable)(
             t.coordinates.columnIndex === hex.columnIndex &&
             t.coordinates.rowIndex === hex.rowIndex,
         );
-        return !!tile && !tile.hexobject && tile.terrain === 'ground';
+        return !!tile && tile.tokenId === null && tile.terrain === 'ground';
       })!;
       const tile = loaded.map.tiles.find(
         (t) =>

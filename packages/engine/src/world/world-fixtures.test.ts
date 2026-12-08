@@ -5,6 +5,7 @@ import { createServerWorld } from './open-board';
 import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 describe('world fixtures', () => {
   it('places an object on a free hex next to the hero and reports the changed tile', () => {
@@ -20,7 +21,9 @@ describe('world fixtures', () => {
         t.coordinates.columnIndex === placed.coordinates.columnIndex &&
         t.coordinates.rowIndex === placed.coordinates.rowIndex,
     );
-    expect(tile?.hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.HEALTH_BOTTLE);
+    expect((tile ? tokenOn(world.map, tile) : undefined)?.hexobjectKey).toBe(
+      HEXOBJECT_KEYS.HEALTH_BOTTLE,
+    );
   });
 
   it('does nothing for a hero who stands nowhere', () => {

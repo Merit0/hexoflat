@@ -16,6 +16,7 @@ import { simulateDelves } from './simulate-delves';
 import { upcastSavedBoardParams } from './upcast-generation-keys';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 const recipes = {
   'audit-entry': { ...BOARD_MODELS['delve-entry'], id: 'audit-entry' },
@@ -87,10 +88,13 @@ describe('a data-defined delve on another surface', () => {
     expect(entry.descriptor).toMatchObject({ recipeId: profile.entryRecipe });
     expect(cave.descriptor).toMatchObject({ recipeId: profile.caveRecipe });
     expect(finale.descriptor).toMatchObject({ recipeId: profile.bossRecipe });
-    const chest = cave.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === K.CHEST);
-    expect(chest?.hexobject).toBeTruthy();
+    const chest = cave.map.tiles.find((tile) => tokenOn(cave.map, tile)?.hexobjectKey === K.CHEST);
+    expect(chest ? tokenOn(cave.map, chest) : undefined).toBeTruthy();
     expect(placedSquads(cave.map).map(({ squad }) => squad)).toMatchObject([
-      { hexobjectKey: contentKey('archer-watch'), creature: { guards: chest?.hexobject?.id } },
+      {
+        hexobjectKey: contentKey('archer-watch'),
+        creature: { guards: chest?.tokenId ?? undefined },
+      },
     ]);
     expect(
       placedSquads(finale.map)

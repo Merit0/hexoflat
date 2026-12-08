@@ -5,6 +5,7 @@ import { LOCATION_KEYS } from '../registry/location-key';
 import { MapRegistry } from '../registry/world-map-registry';
 import { runBoardPipeline } from './pipeline/run-board-pipeline';
 import { testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 const SEEDS = 500;
 const STATIC_KEYS = LOCATION_KEYS.filter((key) => MapRegistry.get(key).boardKind === 'STATIC');
@@ -22,7 +23,7 @@ function cornerContents(map: HexMapModel): string[] {
         coordinates.columnIndex === columnIndex && coordinates.rowIndex === rowIndex,
     );
     if (!tile) return 'void';
-    return tile.hexobject ? tile.hexobject.hexobjectKey : tile.terrain;
+    return tokenOn(map, tile)?.hexobjectKey ?? tile.terrain;
   });
 }
 

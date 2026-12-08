@@ -29,12 +29,12 @@ function besideMarker(activation = 1) {
   }
   installQuestEntrances(world, progress);
   const marker = world.map.tiles.find(
-    (tile) => tile.hexobject?.id === world.questEntrances?.['seeker-1'],
+    (tile) => (tile.tokenId ?? undefined) === world.questEntrances?.['seeker-1'],
   )!;
   marker.isRevealed = true;
   const free = new Set(
     world.map.tiles
-      .filter((tile) => !tile.hexobject && isTerrainPassable(tile.terrain))
+      .filter((tile) => tile.tokenId === null && isTerrainPassable(tile.terrain))
       .map((tile) => coordinateKey(tile.coordinates)),
   );
   world.heroCoordinates = getHexNeighbors(marker.coordinates).find((hex) =>

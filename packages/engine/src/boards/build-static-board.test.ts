@@ -5,6 +5,7 @@ import { BOARD_COLUMNS, BOARD_ROWS } from './board-size';
 import { coordinateKey } from '../utils/hex-utils';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 describe('buildStaticBoard', () => {
   it('frames silesia with impassable mountains: almost the whole 18x17 frame is tiles and the corners are empty', () => {
@@ -23,13 +24,15 @@ describe('buildStaticBoard', () => {
     ]) {
       expect(byKey.has(coordinateKey(corner)), 'corner should be empty').toBe(false);
     }
-    const openGround = map.tiles.filter((tile) => tile.terrain === 'ground' && !tile.hexobject);
+    const openGround = map.tiles.filter(
+      (tile) => tile.terrain === 'ground' && tile.tokenId === null,
+    );
     expect(openGround.length).toBeLessThan(BOARD_COLUMNS * BOARD_ROWS * 0.6);
   });
 
   it('keeps every object kind of the old silesia and puts a mountain ridge, a lake and the cave in it', () => {
     const { map } = buildStaticBoard(SILESIA_BOARD, undefined, testGame());
-    const kinds = new Set(map.tiles.map((tile) => tile.hexobject?.hexobjectKey));
+    const kinds = new Set(map.tiles.map((tile) => tokenOn(map, tile)?.hexobjectKey));
 
     for (const key of [
       HEXOBJECT_KEYS.TREE,
@@ -43,7 +46,7 @@ describe('buildStaticBoard', () => {
     expect(map.tiles.some((tile) => tile.terrain === 'mountain')).toBe(true);
     expect(map.tiles.some((tile) => tile.terrain === 'water')).toBe(true);
 
-    const placedObjectCount = map.tiles.filter((tile) => tile.hexobject).length;
+    const placedObjectCount = map.tiles.filter((tile) => tokenOn(map, tile)).length;
     const configObjectCount = map.config.reduce(
       (sum, placement) => sum + placement.coordinates.length,
       0,

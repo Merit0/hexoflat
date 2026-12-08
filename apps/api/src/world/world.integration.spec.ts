@@ -99,7 +99,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return !!tile && !tile.hexobject && tile.terrain === 'ground';
+      return !!tile && tile.tokenId === null && tile.terrain === 'ground';
     })!;
     const tile = loaded.map.tiles.find(
       (t) =>
@@ -185,7 +185,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return !!tile && tile.isRevealed && !tile.hexobject && tile.terrain === 'ground';
+      return !!tile && tile.isRevealed && tile.tokenId === null && tile.terrain === 'ground';
     })!;
   }
 
@@ -705,7 +705,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return !!tile && tile.terrain === 'ground' && !tile.hexobject && !tile.exit;
+      return !!tile && tile.terrain === 'ground' && tile.tokenId === null && !tile.exit;
     })!;
 
     const far = await send(userId, heroId, 'WORLD_PORTAL_OPEN', {

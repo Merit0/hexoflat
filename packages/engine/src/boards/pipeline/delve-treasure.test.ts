@@ -7,6 +7,7 @@ import { placedSquads } from '../../squads/squad-state';
 import { hexDistance } from '../../utils/hex-utils';
 import { runBoardPipeline } from './run-board-pipeline';
 import { testGame } from '../../world/game-boards-test-setup';
+import { tokenOn } from '../../world/token-commands';
 
 const { CHEST, DELVE_DESCENT } = HEXOBJECT_KEYS;
 
@@ -26,7 +27,7 @@ describe('OBJECTS:delve-treasure', () => {
         params,
         game: testGame(),
       });
-      expect(map.tiles.some(({ hexobject }) => hexobject?.hexobjectKey === CHEST)).toBe(chest);
+      expect(map.tiles.some((tile) => tokenOn(map, tile)?.hexobjectKey === CHEST)).toBe(chest);
       expect(placedSquads(map).some(({ squad }) => !!squad.creature.guards)).toBe(guards);
     },
   );
@@ -44,10 +45,10 @@ describe('OBJECTS:delve-treasure', () => {
           params,
           game: testGame(),
         });
-        const chests = map.tiles.filter(({ hexobject }) => hexobject?.hexobjectKey === CHEST);
-        const descent = map.tiles.find(
-          ({ hexobject }) => hexobject?.hexobjectKey === DELVE_DESCENT,
-        )?.hexobject;
+        const chests = map.tiles.filter((tile) => tokenOn(map, tile)?.hexobjectKey === CHEST);
+        const descent = map.tiles
+          .map((tile) => tokenOn(map, tile))
+          .find((token) => token?.hexobjectKey === DELVE_DESCENT);
         const guards = placedSquads(map).filter(({ squad }) => !!squad.creature.guards);
         expect(chests.length, seed).toBeLessThanOrEqual(1);
         expect(descent?.groupType, seed).toBe(EHexobjectGroup.CONSTRUCTION);
@@ -56,7 +57,7 @@ describe('OBJECTS:delve-treasure', () => {
           seed,
         ).toBe(guards.length > 0);
         for (const { squad, tile } of guards) {
-          expect(chests[0]?.hexobject?.id, seed).toBe(squad.creature.guards);
+          expect(tokenOn(map, chests[0])?.id, seed).toBe(squad.creature.guards);
           expect(hexDistance(chests[0].coordinates, tile.coordinates), seed).toBe(1);
           expect(measures?.stepsToObject[CHEST], seed).toEqual(expect.any(Number));
         }

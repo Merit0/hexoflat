@@ -396,7 +396,7 @@ describe.skipIf(!dbAvailable)('the seeker run on the server (real Postgres)', ()
     const silesia = await world.ensure(userId, heroId, 'silesia');
     const held = deserializeWorld(silesia, Date.now());
     const marker = held.map.tiles.find(
-      (tile) => tile.hexobject?.id === entranceWorld.questEntrances['seeker-1'],
+      (tile) => (tile.tokenId ?? undefined) === entranceWorld.questEntrances['seeker-1'],
     )!;
 
     const entered = await send(userId, heroId, 'QUEST_ENTER', { questId: 'seeker-1' });

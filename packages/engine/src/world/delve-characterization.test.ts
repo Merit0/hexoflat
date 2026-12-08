@@ -44,7 +44,7 @@ function freeBeside(world: ServerWorld) {
       getHexNeighbors(world.heroCoordinates!).some(
         (hex) => coordinateKey(hex) === coordinateKey(tile.coordinates),
       ) &&
-      !tile.hexobject &&
+      tile.tokenId === null &&
       tile.terrain === 'ground',
   )!;
 }

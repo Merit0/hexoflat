@@ -8,6 +8,7 @@ import { createServerWorld } from '../world/open-board';
 import { EDimension } from './dimensions';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 // Existing legal foreign placements and source selection must survive the relation wiring.
 describe('D4 existing world relations', () => {
@@ -19,11 +20,12 @@ describe('D4 existing world relations', () => {
     });
     const foreign = [
       ...new Set(
-        map.tiles.flatMap((tile) =>
-          tile.hexobject && CONTENT[tile.hexobject.hexobjectKey].dimension !== EDimension.UNDERWORLD
-            ? [tile.hexobject.hexobjectKey]
-            : [],
-        ),
+        map.tiles.flatMap((tile) => {
+          const hexobject = tokenOn(map, tile);
+          return hexobject && CONTENT[hexobject.hexobjectKey].dimension !== EDimension.UNDERWORLD
+            ? [hexobject.hexobjectKey]
+            : [];
+        }),
       ),
     ].sort();
     expect(foreign).toEqual(['chest', 'rock', 'stone-wall']);

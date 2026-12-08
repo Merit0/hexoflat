@@ -19,6 +19,7 @@ import { travelWorld } from './travel';
 import { actWorld, stepWorld, type WorldOutcome, type WorldRun } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 const HERO = 'hero-1';
 const SECRET = 'secret-of-the-server';
@@ -272,11 +273,11 @@ describe('REQ-DELVE-020 the rest of the game at zero Will', () => {
     const world = createServerWorld('silesia', 'silesia-1', SECRET, HERO, NO_GEAR, testGame());
     const spot = getHexNeighbors(world.heroCoordinates!).find((hex) => {
       const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(hex));
-      return tile?.terrain === 'ground' && !tile.hexobject;
+      return tile?.terrain === 'ground' && tile.tokenId === null;
     })!;
     const gate = putObject(world, spot, HEXOBJECT_KEYS.CAVE_ENTRANCE);
-    const construction = (gate.hexobject as { construction?: object }).construction;
-    (gate.hexobject as { construction?: object }).construction = {
+    const construction = (tokenOn(world.map, gate) as { construction?: object }).construction;
+    (tokenOn(world.map, gate) as { construction?: object }).construction = {
       ...construction,
       delveProfileId: DELVE_PROFILES[0].id,
     };

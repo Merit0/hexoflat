@@ -97,7 +97,6 @@ const TOKEN_RULES = [
     owners: ['packages/engine/src/world/game-boards.ts'],
   },
 ];
-const TEST_SOURCE_FILES = ['**/*.test.ts', '**/*.spec.ts', '**/*-test-setup.ts'];
 const LEGACY_TILE_READ_FILES = ['packages/engine/src/quests/quest-map-state.ts'];
 const TOKEN_OWNER_FILES = [...new Set(TOKEN_RULES.flatMap(({ owners }) => owners))];
 const tokenRulesFor = (file) =>
@@ -290,7 +289,7 @@ export default tseslint.config(
 
   {
     files: [...ENGINE_SRC_FILES, ...API_SRC_FILES],
-    ignores: [...TEST_SOURCE_FILES, ...LEGACY_TILE_READ_FILES],
+    ignores: LEGACY_TILE_READ_FILES,
     plugins: { hexoflat: tileTokenRead },
     rules: { 'hexoflat/no-tile-token-read': 'error' },
   },

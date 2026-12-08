@@ -21,6 +21,8 @@ import { travelWorld, type TravelRun } from './travel';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
+import type HexMapModel from '../map/models/hex-map-model';
 
 const HERO = 'hero-1';
 const SEED = 'seed';
@@ -44,14 +46,15 @@ function runOf(world: ServerWorld, stored: ServerWorld | null = null) {
   return { run, create };
 }
 
-function profileIdOn(tile: HexTileModel): string | undefined {
-  return tile.hexobject?.groupType === EHexobjectGroup.CONSTRUCTION
-    ? tile.hexobject.construction.delveProfileId
+function profileIdOn(map: HexMapModel, tile: HexTileModel): string | undefined {
+  const hexobject = tokenOn(map, tile);
+  return hexobject?.groupType === EHexobjectGroup.CONSTRUCTION
+    ? hexobject.construction.delveProfileId
     : undefined;
 }
 
 function entranceOf(world: ServerWorld, profileId: string): HexTileModel {
-  return world.map.tiles.find((tile) => profileIdOn(tile) === profileId)!;
+  return world.map.tiles.find((tile) => profileIdOn(world.map, tile) === profileId)!;
 }
 
 function surfaceOf(profileId: string): LocationKey {
@@ -122,7 +125,9 @@ describe('the profile on the entrance object', () => {
         createServerWorld(location, `${location}-1`, SEED, HERO, NO_GEAR, testGame()),
       );
       const loaded = deserializeWorld(JSON.parse(JSON.stringify(saved)), NOW, testGame());
-      return loaded.map.tiles.map(profileIdOn).filter((found) => found === id);
+      return loaded.map.tiles
+        .map((tile) => profileIdOn(loaded.map, tile))
+        .filter((found) => found === id);
     });
     expect(ids.sort()).toEqual(DELVE_PROFILES.map(({ id }) => id).sort());
   });

@@ -25,6 +25,7 @@ import type { WorldRun } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { battleBoardMapId } from '../battle/battle-field';
 import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 const HERO = 'hero-1';
 
@@ -53,13 +54,13 @@ function finders(known: ServerWorld[]) {
 function freeBeside(world: ServerWorld) {
   return getHexNeighbors(world.heroCoordinates!).find((hex) => {
     const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(hex));
-    return !!tile && tile.terrain === 'ground' && !tile.hexobject && !tile.exit;
+    return !!tile && tile.terrain === 'ground' && tile.tokenId === null && !tile.exit;
   })!;
 }
 
 function portalHexes(world: ServerWorld) {
   return world.map.tiles
-    .filter((tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL)
+    .filter((tile) => tokenOn(world.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL)
     .map((tile) => coordinateKey(tile.coordinates));
 }
 

@@ -183,7 +183,7 @@ describe.skipIf(!inject('dbAvailable'))('saves written before DA5a-2 (real Postg
     const tile = held.map.tiles.find(
       (entry) =>
         beside.has(coordinateKey(entry.coordinates)) &&
-        !entry.hexobject &&
+        entry.tokenId === null &&
         entry.terrain === 'ground',
     )!;
     putTestToken(

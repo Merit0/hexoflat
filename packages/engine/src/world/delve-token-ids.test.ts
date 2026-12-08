@@ -18,6 +18,7 @@ import { createDelveWorld } from './delve-world';
 import { deserializeWorld, serializeWorld, type ServerWorld } from './server-world';
 import { drawnTokenId } from '../boards/token-ids';
 import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 const HERO = 'hero-gen-id';
 const ENTRANCE = 'silesia.10-3';
@@ -112,13 +113,15 @@ describe('REQ-GEN-ID-01: delve token ids are unique on every level of a visit an
     const ids: string[] = [];
     for (const world of levels) {
       for (const tile of world.map.tiles) {
-        if (tile.hexobject) {
-          expect(tile.hexobject.id).toBe(cellId(world, tile));
-          ids.push(tile.hexobject.id);
+        const top = tokenOn(world.map, tile);
+        if (top) {
+          expect(top.id).toBe(cellId(world, tile));
+          ids.push(top.id);
         }
-        if (tile.hiddenObject) {
-          expect(tile.hiddenObject.id).toBe(`${cellId(world, tile)}:covered`);
-          ids.push(tile.hiddenObject.id);
+        const covered = tokenOn(world.map, tile, 'COVERED');
+        if (covered) {
+          expect(covered.id).toBe(`${cellId(world, tile)}:covered`);
+          ids.push(covered.id);
         }
       }
       expect(world.map.tokenIds).toEqual({ boardId: world.mapId, next: 1 });
@@ -131,10 +134,10 @@ describe('REQ-GEN-ID-01: delve token ids are unique on every level of a visit an
     const world = guardedLevel();
     const guards = placedSquads(world.map).filter(({ squad }) => squad.creature.guards);
     const chest = world.map.tiles.find(
-      ({ hexobject }) => hexobject?.hexobjectKey === HEXOBJECT_KEYS.CHEST,
+      (tile) => tokenOn(world.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CHEST,
     )!;
     for (const { squad } of guards) expect(squad.creature.guards).toBe(cellId(world, chest));
-    expect(chest.hexobject!.container?.delveKey).toBe(true);
+    expect(tokenOn(world.map, chest)!.container?.delveKey).toBe(true);
   });
 
   it('a token made in play gets the next play serial of its board', () => {

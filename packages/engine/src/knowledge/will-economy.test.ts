@@ -21,6 +21,7 @@ import { willZoneCharges } from './will-zone';
 import type { KnowledgeContext } from './commands';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 const paid: KnowledgeContext = {
   locationKey: 'silesia',
@@ -226,7 +227,7 @@ describe('Will-priced actions', () => {
     expect(events.map((e) => e.type)).toEqual(['LOOT_REJECTED', 'HEX_ACTION_START_REJECTED']);
     expect(events[0].payload).toMatchObject({ reason: 'NOT_ADJACENT' });
     expect(knowledge.current).toBe(5);
-    expect(chest.hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST);
+    expect(tokenOn(map, chest)?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST);
   });
 
   it('grants Will only through grantWill, capped by capacity', () => {

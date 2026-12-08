@@ -27,7 +27,7 @@ function setup(key: THexobjectKey) {
       (t) =>
         t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
     );
-    return !!tile && !tile.hexobject && tile.terrain === 'ground';
+    return !!tile && tile.tokenId === null && tile.terrain === 'ground';
   })!;
   const tile = world.map.tiles.find(
     (t) =>
@@ -192,7 +192,7 @@ describe('what an action costs, from content and the location only', () => {
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return !!tile && !tile.hexobject && tile.terrain === 'ground';
+      return !!tile && tile.tokenId === null && tile.terrain === 'ground';
     })!;
     const tile = world.map.tiles.find(
       (t) =>

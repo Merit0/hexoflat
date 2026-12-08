@@ -187,7 +187,7 @@ describe('REQ-TR-02 a new board in another dimension is reachable with data only
         (tile) =>
           tile.coordinates.columnIndex === hex.columnIndex &&
           tile.coordinates.rowIndex === hex.rowIndex &&
-          !tile.hexobject &&
+          tile.tokenId === null &&
           tile.terrain === 'ground',
       ),
     )!;

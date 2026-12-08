@@ -6,6 +6,7 @@ import { serializeWorld, type ServerWorld } from './server-world';
 import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
 import { playStaticBoard, STATIC_BOARDS, type Session } from './static-board-test-setup';
 import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 function snapshotOf(world: ServerWorld) {
   return {
@@ -23,9 +24,9 @@ describe('STATIC-BOARD:state a played static board survives save and load', () =
   it.each(STATIC_BOARDS)('STATIC-BOARD:state %s plays the scripted commands', (key) => {
     const { log, world } = playStaticBoard(key);
     expect(log).toMatchSnapshot();
-    expect(world.map.tiles.some((tile) => tile.hexobject?.collision === EHexCollision.SOLID)).toBe(
-      true,
-    );
+    expect(
+      world.map.tiles.some((tile) => tokenOn(world.map, tile)?.collision === EHexCollision.SOLID),
+    ).toBe(true);
   });
 
   it.each(STATIC_BOARDS)(

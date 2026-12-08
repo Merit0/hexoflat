@@ -9,6 +9,7 @@ import { buildHero, createContext, toState } from './command-test-context';
 import type { HexEngineCommand } from './hex-engine-commands';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 function buildMap(): HexMapModel {
   return new HexMapBuilder(testGame()).name('test').width(2).height(1).build();
@@ -177,7 +178,7 @@ describe('applyCommand: FINISH_PENDING_ACTIONS', () => {
       },
     ]);
     expect(tile.pendingAction).toBeNull();
-    expect(tile.hexobject).toBeNull();
+    expect(tokenOn(map, tile)).toBeNull();
     expect(ctx.gathering.add).toHaveBeenCalledWith(HEXOBJECT_KEYS.TREE, 1);
     expect(ctx.heroToolStore.unlockTool).toHaveBeenCalled();
   });
@@ -246,7 +247,7 @@ describe('applyCommand: WORLD_TICK', () => {
       },
     ]);
     expect(tileA.pendingAction).toBeNull();
-    expect(tileB.hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.ROCK);
+    expect(tokenOn(map, tileB)?.hexobjectKey).toBe(HEXOBJECT_KEYS.ROCK);
     expect(tileB.resourceSpawner?.nextSpawnAt).toBeNull();
   });
 

@@ -19,6 +19,7 @@ import { parseBoardRows } from './board-rows';
 import { freeCellNear, freeCellNearExit } from './board-queries';
 import { runBoardPipeline } from './pipeline/run-board-pipeline';
 import { testGame, testTokens } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 function drawing(rows: string[]): StaticBoardDrawing {
   return { id: 'exit-probe', dimension: EDimension.EARTH, background: '', legend: {}, rows };
@@ -61,7 +62,7 @@ describe('exit tiles', () => {
 
     expect(exit?.exit).toBe('N');
     expect(exit?.terrain).toBe('ground');
-    expect(exit?.hexobject).toBeNull();
+    expect(exit ? tokenOn(map, exit) : undefined).toBeNull();
   });
 
   it('GATES:exits in the pipeline gives the same board as buildStaticBoard', () => {
@@ -113,17 +114,17 @@ describe('atlas', () => {
       const { map } = buildStaticBoard(board, undefined, testGame());
       for (const tile of map.tiles) tile.isRevealed = true;
       const anchor = map.tiles.find(
-        (tile) => !tile.exit && !tile.hexobject && tile.terrain === 'ground',
+        (tile) => !tile.exit && tile.tokenId === null && tile.terrain === 'ground',
       )!;
       const camp = map.tiles.find(
-        (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAMPING_ENTRANCE,
+        (tile) => tokenOn(map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAMPING_ENTRANCE,
       );
 
       expect(findShortestPath(map, anchor.coordinates, exit.coordinates), board.id).not.toBeNull();
       if (camp) {
         const neighbour = map.tiles.find(
           (tile) =>
-            !tile.hexobject &&
+            tile.tokenId === null &&
             Math.abs(tile.coordinates.columnIndex - camp.coordinates.columnIndex) <= 1 &&
             Math.abs(tile.coordinates.rowIndex - camp.coordinates.rowIndex) <= 1 &&
             tile.terrain === 'ground',

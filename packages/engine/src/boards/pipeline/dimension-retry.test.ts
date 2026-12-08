@@ -6,6 +6,7 @@ import { HEXOBJECT_KEYS } from '../../registry/hexobjects-registry';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../board-size';
 import { runBoardPipeline } from './run-board-pipeline';
 import { testGame } from '../../world/game-boards-test-setup';
+import { tokenOn } from '../../world/token-commands';
 
 const SPRING = contentKey('healing-spring');
 
@@ -38,7 +39,17 @@ function springsOn(seed: string): number {
     boardId: SOMETIMES_FOREIGN.id,
     seed,
     game: testGame(),
-  }).map.tiles.filter((tile) => tile.hexobject?.hexobjectKey === SPRING).length;
+  }).map.tiles.filter(
+    (tile) =>
+      tokenOn(
+        runBoardPipeline(SOMETIMES_FOREIGN, {
+          boardId: SOMETIMES_FOREIGN.id,
+          seed,
+          game: testGame(),
+        }).map,
+        tile,
+      )?.hexobjectKey === SPRING,
+  ).length;
 }
 
 describe('REQ-GEN-DIM-01: a foreign object in one attempt makes the next attempt run', () => {

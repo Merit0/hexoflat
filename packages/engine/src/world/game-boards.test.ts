@@ -8,10 +8,13 @@ import { moveTokenBetweenBoards, testGame } from './game-boards-test-setup';
 import { JOURNEY_SCENARIOS } from './journey-scenarios-test-setup';
 import { createServerWorld } from './open-board';
 import type { ServerWorld } from './server-world';
+import { tokenOn } from './token-commands';
 
 function placed(map: HexMapModel) {
   return map.tiles.flatMap((tile) =>
-    [tile.hexobject, tile.hiddenObject].flatMap((object) => (object ? [object] : [])),
+    [tokenOn(map, tile), tokenOn(map, tile, 'COVERED')].flatMap((object) =>
+      object ? [object] : [],
+    ),
   );
 }
 
@@ -118,10 +121,12 @@ describe('REQ-REG-02 a token moves between boards without a copy', () => {
     game.load(to);
     const size = game.tokens.size;
     const source = from.map.tiles.find(
-      (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.TREE,
+      (tile) => tokenOn(from.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.TREE,
     )!;
-    const target = to.map.tiles.find((tile) => !tile.hexobject && !tile.hiddenObject)!;
-    const token = source.hexobject!;
+    const target = to.map.tiles.find(
+      (tile) => tile.tokenId === null && tile.coveredTokenId === null,
+    )!;
+    const token = tokenOn(from.map, source)!;
     const id = token.id;
 
     const moved = moveTokenBetweenBoards(
@@ -133,7 +138,7 @@ describe('REQ-REG-02 a token moves between boards without a copy', () => {
     expect(token.id).toBe(id);
     expect(source.tokenId).toBeNull();
     expect(target.tokenId).toBe(id);
-    expect(target.hexobject).toBe(token);
+    expect(tokenOn(to.map, target)).toBe(token);
     expect(from.map.tokens.holds(id)).toBe(false);
     expect(to.map.tokens.holds(id)).toBe(true);
     expect(game.tokenById(id)).toBe(token);

@@ -40,7 +40,8 @@ function worldOf(
 
 function farGround(scene: ReturnType<typeof chestScene>) {
   return scene.world.map.tiles.find(
-    (t) => t.terrain === 'ground' && !t.hexobject && hexDistance(scene.entry, t.coordinates) >= 3,
+    (t) =>
+      t.terrain === 'ground' && t.tokenId === null && hexDistance(scene.entry, t.coordinates) >= 3,
   )!.coordinates;
 }
 

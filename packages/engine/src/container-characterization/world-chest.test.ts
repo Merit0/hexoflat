@@ -21,6 +21,7 @@ import { emptyInventoryState } from '../inventory/inventory-state';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, hexDistance, offsetToAxial } from '../utils/hex-utils';
 import { actWorld, type ServerWorld } from '../world';
+import { tokenOn } from '../world/token-commands';
 
 function worldOf(scene: ReturnType<typeof chestScene>, hero = scene.entry): ChestWorld {
   return {
@@ -37,7 +38,7 @@ function worldOf(scene: ReturnType<typeof chestScene>, hero = scene.entry): Ches
 function farSpot(world: ServerWorld) {
   const hero = world.heroCoordinates!;
   const tile = world.map.tiles.find(
-    (t) => t.terrain === 'ground' && !t.hexobject && hexDistance(hero, t.coordinates) >= 3,
+    (t) => t.terrain === 'ground' && t.tokenId === null && hexDistance(hero, t.coordinates) >= 3,
   );
   if (!tile) throw new Error('no far tile');
   return { ...tile.coordinates };
@@ -109,7 +110,7 @@ describe('CH-P0 world chest: re-entry ban and empty state', () => {
     const scene = chestScene('empty-state');
     const outcome = actWorld(runOf(scene.world), openAction(scene.chest));
     if (!outcome.ok) throw new Error(outcome.code);
-    expect(tileOf(outcome.world, scene.chest).hexobject?.hexobjectKey).toBe(
+    expect(tokenOn(outcome.world.map, tileOf(outcome.world, scene.chest))?.hexobjectKey).toBe(
       HEXOBJECT_KEYS.CHEST_OPEN,
     );
     const next = freeNeighbour(outcome.world, scene.chest);
@@ -202,7 +203,7 @@ describe('CH-P0 world chest: empty roll (matrix row "empty-roll behaviour")', ()
       scene.chest,
       draft,
     );
-    expect(tile.hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
+    expect(tokenOn(scene.world.map, tile)?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
     expect(world.heroes[HERO].coordinates).toEqual(scene.entry);
     expect(opened).toEqual({
       ok: true,

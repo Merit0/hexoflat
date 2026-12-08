@@ -24,6 +24,7 @@ import { travelWorld, type TravelRun } from './travel';
 import { actWorld, stepWorld, tickWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 describe('REQ-DELVE-003 the entrances of one location', () => {
   it('REQ-DELVE-003 two entrances open two caves with their own map and tier', () => {
@@ -131,7 +132,7 @@ describe('REQ-DELVE-004 the way home from a delve', () => {
         run.world.map.tiles.some(
           (tile) =>
             coordinateKey(tile.coordinates) === coordinateKey(near) &&
-            !tile.hexobject &&
+            tile.tokenId === null &&
             tile.terrain === 'ground',
         ),
       )!;
@@ -285,10 +286,12 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
       const tile = world.map.tiles.find(
         ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(gate.coordinates),
       )!;
-      (tile.hexobject as { construction?: object }).construction = { delveProfileId: profile };
+      (tokenOn(world.map, tile) as { construction?: object }).construction = {
+        delveProfileId: profile,
+      };
       const { destination } = travel({ ...run, world }, gate.coordinates);
       const exits = destination.map.tiles.filter(
-        ({ hexobject }) => hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
+        (tile) => tokenOn(destination.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
       );
       expect(
         exits.some((exit) => hexDistance(exit.coordinates, destination.heroCoordinates!) === 1),

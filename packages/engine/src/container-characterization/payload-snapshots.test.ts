@@ -70,7 +70,7 @@ describe('CH-P0 payload snapshots: the whole open event and every refusal event,
     const far = scene.world.map.tiles.find(
       (tile) =>
         tile.terrain === 'ground' &&
-        !tile.hexobject &&
+        tile.tokenId === null &&
         Math.abs(tile.coordinates.columnIndex - scene.entry.columnIndex) > 3,
     )!;
     putObject(scene.world, far.coordinates, HEXOBJECT_KEYS.CHEST);

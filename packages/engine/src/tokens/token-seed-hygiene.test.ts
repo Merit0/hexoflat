@@ -19,6 +19,7 @@ import { isTokenType } from './game-tokens';
 import type { ItemToken } from './token-schema';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 const HERO = 'hero-1';
 const EXPEDITION_SEED = '7c1f0a9e5b3d48e2a6c4f1b9d0e8a7c3';
@@ -74,7 +75,7 @@ describe('LG5f a token id never carries a seed', () => {
     );
     for (const world of worlds) {
       const tokens = world.map.tiles.flatMap((tile) =>
-        (tile.hexobject?.container?.contents ?? [])
+        (tokenOn(world.map, tile)?.container?.contents ?? [])
           .flat()
           .flatMap((drop) => (drop.token ? [drop.token] : [])),
       );
@@ -84,9 +85,9 @@ describe('LG5f a token id never carries a seed', () => {
         expect(sourceIdContainsSeed(token.id, EXPEDITION_SEED)).toBe(false);
       }
     }
-    expect(worlds.some((world) => world.map.tiles.some((tile) => tile.hexobject?.container))).toBe(
-      true,
-    );
+    expect(
+      worlds.some((world) => world.map.tiles.some((tile) => tokenOn(world.map, tile)?.container)),
+    ).toBe(true);
   });
 
   it('grave: grave:<mapId>.<battleId>.<q-r>, no world seed and no battle seed', () => {

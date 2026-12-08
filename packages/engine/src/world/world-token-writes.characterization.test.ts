@@ -23,6 +23,7 @@ import { enterPortalWorld, openPortalWorld, type PortalRun } from './portal-worl
 import type { ServerWorld } from './server-world';
 import type { WorldRun } from './world-commands';
 import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 const HERO = 'hero-1';
 
@@ -39,7 +40,7 @@ function cellOf(map: HexMapModel, at: IHexCoordinates) {
 
 function tokenCells(map: HexMapModel, key: string): string[] {
   return map.tiles
-    .filter((tile) => tile.hexobject?.hexobjectKey === key)
+    .filter((tile) => tokenOn(map, tile)?.hexobjectKey === key)
     .map((tile) => coordinateKey(tile.coordinates));
 }
 
@@ -64,7 +65,7 @@ function finders(known: ServerWorld[]) {
 function freeBeside(world: ServerWorld): IHexCoordinates {
   return getHexNeighbors(world.heroCoordinates!).find((hex) => {
     const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(hex));
-    return !!tile && tile.terrain === 'ground' && !tile.hexobject && !tile.exit;
+    return !!tile && tile.terrain === 'ground' && tile.tokenId === null && !tile.exit;
   })!;
 }
 
@@ -198,15 +199,15 @@ describe('REQ-ACT-12 characterization: a fresh delve level and a tile list chang
   it('dropping a tile from the board releases its tokens and keeps the rest', () => {
     const world = createServerWorld('silesia', 'silesia-map', 'seed', 'hero', NO_GEAR, testGame());
     const game = GameBoards.ofBoard(world.map);
-    const dropped = world.map.tiles.find((tile) => tile.hexobject)!;
-    const kept = world.map.tiles.filter((tile) => tile !== dropped && tile.hexobject);
-    const droppedId = dropped.hexobject!.id;
+    const dropped = world.map.tiles.find((tile) => tokenOn(world.map, tile))!;
+    const kept = world.map.tiles.filter((tile) => tile !== dropped && tokenOn(world.map, tile));
+    const droppedId = dropped.tokenId!;
     world.map.tiles = world.map.tiles.filter((tile) => tile !== dropped);
     world.map.tiles = [...world.map.tiles, dropped];
     expect({
       droppedHeld: game.tokenById(droppedId) !== null,
       droppedCell: dropped.tokenId,
-      keptHeld: kept.every((tile) => game.tokenById(tile.tokenId!) === tile.hexobject),
+      keptHeld: kept.every((tile) => game.tokenById(tile.tokenId!) === tokenOn(world.map, tile)),
       tokens: world.map.toJSON().tiles.filter(({ hexobject }) => hexobject).length,
     }).toMatchSnapshot();
   });

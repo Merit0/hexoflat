@@ -30,6 +30,7 @@ import { WorldService, type WorldResponse } from './world.service';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -82,7 +83,7 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return !!tile && !tile.hexobject && tile.terrain === 'ground';
+      return !!tile && tile.tokenId === null && tile.terrain === 'ground';
     })!;
     const tile = loaded.map.tiles.find(
       (t) =>
@@ -131,7 +132,7 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
           t.coordinates.columnIndex === spot.columnIndex &&
           t.coordinates.rowIndex === spot.rowIndex,
       )!;
-      expect(tile.hexobject).toBeNull();
+      expect(tokenOn(stored.map, tile)).toBeNull();
       expect(stored.battle).toBeNull();
       const after = (await world.snapshot(userId, heroId)) as { battleView: unknown };
       expect(after.battleView).toBeNull();

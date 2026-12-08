@@ -27,6 +27,7 @@ import {
 } from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -99,7 +100,7 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
     const surface = await heldWorld(player);
     const tileAt = (hex: Hex) => surface.map.tiles.find((tile) => same(tile.coordinates, hex));
     surface.heroCoordinates = getHexNeighbors(SOUTH_GATE.hex).find(
-      (hex) => tileAt(hex)?.terrain === 'ground' && !tileAt(hex)?.hexobject,
+      (hex) => tileAt(hex)?.terrain === 'ground' && tileAt(hex)?.tokenId == null,
     )!;
     tileAt(SOUTH_GATE.hex)!.isRevealed = true;
     await saveWorld(player, surface);
@@ -142,19 +143,19 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
         (tile) =>
           near.has(coordinateKey(tile.coordinates)) &&
           tile.terrain === 'ground' &&
-          !tile.hexobject &&
-          !tile.hiddenObject &&
+          tile.tokenId === null &&
+          tile.coveredTokenId === null &&
           !tile.exit,
       )
       .slice(0, count);
   }
 
   function idAt(held: ServerWorld, at: Hex): string | undefined {
-    return held.map.tiles.find((tile) => same(tile.coordinates, at))?.hexobject?.id;
+    return held.map.tiles.find((tile) => same(tile.coordinates, at))?.tokenId ?? undefined;
   }
 
   function idsOf(held: ServerWorld): string[] {
-    return held.map.tiles.flatMap(({ hexobject }) => (hexobject ? [hexobject.id] : []));
+    return held.map.tiles.flatMap(({ tokenId }) => (tokenId ? [tokenId] : []));
   }
 
   it('REQ-GEN-ID-02 a portal made in play on a delve level gets a unique serial id, and the serial survives a reload', async () => {
@@ -210,7 +211,7 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
       sourceId: mapId,
       dropContext: worldDropContext(held),
     });
-    expect(chestTile.hexobject!.container?.delveKey).toBe(true);
+    expect(tokenOn(held.map, chestTile)!.container?.delveKey).toBe(true);
     await saveWorld(player, held);
 
     const open = { coordinates: chestTile.coordinates, toolKey: HEXOBJECT_KEYS.HAND };
@@ -246,18 +247,23 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
     expect(looted.result).toBe('applied');
     expect(looted.events.map(({ type }) => type)).toContain('CONTAINER_OPENED');
     const emptied = await heldWorld(player);
-    expect(
-      emptied.map.tiles.find((tile) => same(tile.coordinates, chestTile.coordinates))?.hexobject,
-    ).toMatchObject({ id: chestId, hexobjectKey: HEXOBJECT_KEYS.CHEST_OPEN });
+    const emptiedChest = emptied.map.tiles.find((tile) =>
+      same(tile.coordinates, chestTile.coordinates),
+    );
+    expect(emptiedChest ? tokenOn(emptied.map, emptiedChest) : undefined).toMatchObject({
+      id: chestId,
+      hexobjectKey: HEXOBJECT_KEYS.CHEST_OPEN,
+    });
     await kit.db.transaction(async (tx) => {
       const { inventory } = await loadAggregatesForUpdate(tx, player.heroId, ['inventory']);
       expect(carriedDelveKey(inventory!.state, mapId)).toBeDefined();
     });
 
     const deeper = await descend(player, (level) => {
-      const descent = level.map.tiles.find(
-        ({ hexobject }) => hexobject?.hexobjectKey === DESCENT,
-      )!.hexobject!;
+      const descent = tokenOn(
+        level.map,
+        level.map.tiles.find((tile) => tokenOn(level.map, tile)?.hexobjectKey === DESCENT)!,
+      )!;
       if (descent.groupType === EHexobjectGroup.CONSTRUCTION) descent.construction.isLocked = true;
     });
     expect(deeper.result).toBe('applied');

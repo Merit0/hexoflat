@@ -42,7 +42,7 @@ function runIn(world: ServerWorld, camp: ServerWorld | null): TravelRun {
 function freeBeside(world: ServerWorld) {
   return getHexNeighbors(world.heroCoordinates!).find((hex) => {
     const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(hex));
-    return !!tile && tile.terrain === 'ground' && !tile.hexobject && !tile.exit;
+    return !!tile && tile.terrain === 'ground' && tile.tokenId === null && !tile.exit;
   })!;
 }
 

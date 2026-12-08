@@ -7,6 +7,7 @@ import { gatesSeekerCamp } from './pieces/seeker-field';
 import { draftFrom, pieceContext } from './piece-test-setup';
 import { runBoardPipeline } from './run-board-pipeline';
 import { testGame } from '../../world/game-boards-test-setup';
+import { tokenOn } from '../../world/token-commands';
 
 const SEEDS = 200;
 const CENTER = { q: 5, r: 6 };
@@ -67,7 +68,7 @@ describe('BOUNDS:seeker-border', () => {
       const { map } = seekerBoard(`border-${i}`, { bounds: BORDER });
       const border = map.tiles.filter((tile) => tile.regionId === 'border');
       expect(border).toHaveLength(6 * (RADIUS + 1));
-      const kinds = border.map((tile) => tile.hexobject!.hexobjectKey);
+      const kinds = border.map((tile) => tokenOn(map, tile)!.hexobjectKey);
       expect(kinds.filter((key) => key === HEXOBJECT_KEYS.TREE)).toHaveLength(10);
       expect(kinds.filter((key) => key === HEXOBJECT_KEYS.ROCK)).toHaveLength(20);
       expect(border.every((tile) => hexDistance(centre, tile.coordinates) === RADIUS + 1)).toBe(
@@ -85,7 +86,7 @@ describe('GATES:seeker-camp', () => {
         gates: [{ kind: 'seeker-camp', hexobject: 'camping-entrance' }],
       });
       const doors = built.map.tiles.filter(
-        (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAMPING_ENTRANCE,
+        (tile) => tokenOn(built.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAMPING_ENTRANCE,
       );
       expect(doors).toHaveLength(1);
       expect(doors[0].regionId).toBe('border');

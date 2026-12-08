@@ -47,6 +47,7 @@ import { readWorldIndex } from './world-index';
 import { WorldService, type WorldResponse } from './world.service';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -300,7 +301,7 @@ describe.skipIf(!dbAvailable)('the journey on the server (real Postgres)', () =>
     const surface = await heldWorld(player);
     const tileAt = (hex: Hex) => surface.map.tiles.find((tile) => same(tile.coordinates, hex));
     surface.heroCoordinates = getHexNeighbors(ENTRANCE.hex).find(
-      (hex) => tileAt(hex)?.terrain === 'ground' && !tileAt(hex)?.hexobject,
+      (hex) => tileAt(hex)?.terrain === 'ground' && tileAt(hex)?.tokenId == null,
     )!;
     tileAt(ENTRANCE.hex)!.isRevealed = true;
     await saveWorld(player, surface);
@@ -313,7 +314,8 @@ describe.skipIf(!dbAvailable)('the journey on the server (real Postgres)', () =>
     async () => {
       const held = await heldWorld(player);
       const coordinates = standBesideObject(held, key);
-      const gate = held.map.tiles.find((tile) => same(tile.coordinates, coordinates))?.hexobject;
+      const gateTile = held.map.tiles.find((tile) => same(tile.coordinates, coordinates));
+      const gate = gateTile ? tokenOn(held.map, gateTile) : undefined;
       await moveHero(player, held);
       const locked =
         key === DESCENT &&
@@ -330,7 +332,7 @@ describe.skipIf(!dbAvailable)('the journey on the server (real Postgres)', () =>
       const held = await heldWorld(player);
       const tileAt = (hex: Hex) => held.map.tiles.find((tile) => same(tile.coordinates, hex));
       held.heroCoordinates = getHexNeighbors(ENTRANCE.hex).find(
-        (hex) => tileAt(hex)?.terrain === 'ground' && !tileAt(hex)?.hexobject,
+        (hex) => tileAt(hex)?.terrain === 'ground' && tileAt(hex)?.tokenId == null,
       )!;
       tileAt(ENTRANCE.hex)!.isRevealed = true;
       await moveHero(player, held);
@@ -351,7 +353,10 @@ describe.skipIf(!dbAvailable)('the journey on the server (real Postgres)', () =>
     return getHexNeighbors(held.heroCoordinates!).find((hex) =>
       held.map.tiles.some(
         (tile) =>
-          same(tile.coordinates, hex) && tile.terrain === 'ground' && !tile.hexobject && !tile.exit,
+          same(tile.coordinates, hex) &&
+          tile.terrain === 'ground' &&
+          tile.tokenId === null &&
+          !tile.exit,
       ),
     )!;
   }

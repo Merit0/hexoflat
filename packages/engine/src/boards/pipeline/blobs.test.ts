@@ -12,6 +12,13 @@ import {
   type RunBoardPipelineInput,
 } from './run-board-pipeline';
 import { testGame } from '../../world/game-boards-test-setup';
+import { tokenOn } from '../../world/token-commands';
+import type HexMapModel from '../../map/models/hex-map-model';
+import type { HexTileModel } from '../../map/models/hex-tile-model';
+
+function keyOn(map: HexMapModel, tile: HexTileModel) {
+  return tokenOn(map, tile)?.hexobjectKey;
+}
 
 const runTestPipeline = (
   recipe: Parameters<typeof runBoardPipeline>[0],
@@ -94,13 +101,12 @@ describe('FORM:blobs', () => {
         });
         const tiles = built.map.tiles;
         const wall = HEXOBJECT_KEYS.STONE_WALL;
-        const floor = tiles.filter((tile) => tile.hexobject?.hexobjectKey !== wall);
+        const floor = tiles.filter((tile) => tokenOn(built.map, tile)?.hexobjectKey !== wall);
         expect(floor.length).toBeGreaterThanOrEqual(4 * 19);
         expect(tiles.length).toBeLessThan(BOARD_COLUMNS * BOARD_ROWS);
         for (const tile of tiles) {
           const onEdge = tile.coordinates.columnIndex === 0 || tile.coordinates.rowIndex === 0;
-          if (onEdge)
-            expect([wall, HEXOBJECT_KEYS.CAVE_EXIT]).toContain(tile.hexobject?.hexobjectKey);
+          if (onEdge) expect([wall, HEXOBJECT_KEYS.CAVE_EXIT]).toContain(keyOn(built.map, tile));
         }
       }
     },
@@ -152,7 +158,7 @@ describe('FORM:blobs', () => {
       const built = runTestPipeline(caveShape('branch'), { boardId: 'test', seed: `entry-${i}` });
       const byKey = new Map(built.map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
       const entry = built.map.tiles.find(
-        (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
+        (tile) => tokenOn(built.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
       );
       expect(entry, `entry-${i}`).toBeDefined();
       const neighbours = getHexNeighbors(entry!.coordinates).map((n) =>
@@ -164,7 +170,7 @@ describe('FORM:blobs', () => {
       ).toBe(true);
       expect(
         neighbours.some(
-          (tile) => tile && tile.hexobject?.hexobjectKey !== HEXOBJECT_KEYS.STONE_WALL,
+          (tile) => tile && tokenOn(built.map, tile)?.hexobjectKey !== HEXOBJECT_KEYS.STONE_WALL,
         ),
         `floor entry-${i}`,
       ).toBe(true);

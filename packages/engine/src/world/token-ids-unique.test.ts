@@ -11,10 +11,11 @@ import { BATTLE_CENTRE } from '../battle/hex-battle-geom';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { JOURNEY_SCENARIOS } from './journey-scenarios-test-setup';
 import type { ServerWorld } from './server-world';
+import { tokenOn } from './token-commands';
 
 function worldTokenIds(world: ServerWorld): string[] {
   return world.map.tiles.flatMap((tile) =>
-    [tile.hexobject, tile.hiddenObject].flatMap((object) =>
+    [tokenOn(world.map, tile), tokenOn(world.map, tile, 'COVERED')].flatMap((object) =>
       object && object.id !== fixtureTokenId(object.hexobjectKey, tile.coordinates)
         ? [object.id]
         : [],
@@ -82,9 +83,11 @@ describe('REQ-ID-01 a token id names one token on one board', () => {
 });
 
 function coveredPairs(world: ServerWorld): [string, string][] {
-  return world.map.tiles.flatMap((tile) =>
-    tile.hexobject && tile.hiddenObject ? [[tile.hexobject.id, tile.hiddenObject.id]] : [],
-  );
+  return world.map.tiles.flatMap((tile): [string, string][] => {
+    const top = tokenOn(world.map, tile);
+    const covered = tokenOn(world.map, tile, 'COVERED');
+    return top && covered ? [[top.id, covered.id]] : [];
+  });
 }
 
 describe('REQ-REG-03 a covered token and the token on top of it have different ids', () => {

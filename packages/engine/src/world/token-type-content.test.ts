@@ -26,6 +26,7 @@ import {
   withTokenTypeFixture,
 } from '../content/boards/token-type-fixtures';
 import { getHexNeighbors } from '../utils/hex-utils';
+import { tokenOn } from './token-commands';
 
 const HERO = 'hero-tok';
 const CATALOGUE = '../content/boards/board-catalogue';
@@ -146,7 +147,7 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
         (tile) =>
           tile.coordinates.columnIndex === hex.columnIndex &&
           tile.coordinates.rowIndex === hex.rowIndex &&
-          !tile.hexobject &&
+          tile.tokenId === null &&
           tile.terrain === 'ground',
       ),
     )!;
@@ -166,7 +167,7 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
         coordinates.columnIndex === FIXTURE_GATE_AT.columnIndex &&
         coordinates.rowIndex === FIXTURE_GATE_AT.rowIndex,
     );
-    expect(tile?.hexobject).toMatchObject({
+    expect(tile ? tokenOn(camp.map, tile) : undefined).toMatchObject({
       hexobjectKey: FIXTURE_TOKEN_KEY,
       spritePath: FIXTURE_TOKEN_SPRITE,
       groupType: 'construction',

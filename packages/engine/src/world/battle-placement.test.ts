@@ -31,6 +31,7 @@ import { battleStableKey } from '../battle/hex-battle-geom';
 import { parseCoordinateKey } from '../boards/board-cell-map';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 const { CHEST, DELVE_DESCENT, HAND, LONE_SKELETON, SKELETON_PACK } = HEXOBJECT_KEYS;
 
@@ -83,13 +84,15 @@ function chestGuards(): TravelRun {
   );
   const run = rich({ ...arrived.run, world });
   const at = standBeside(run.world, CHEST);
-  const chest = run.world.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === CHEST)!;
+  const chest = run.world.map.tiles.find(
+    (tile) => tokenOn(run.world.map, tile)?.hexobjectKey === CHEST,
+  )!;
   const spare = freeBeside(run.world);
   putTestToken(
     run.world.map,
     spare,
     HexObjectFactory.create(fixtureTokenId(LONE_SKELETON, spare.coordinates), LONE_SKELETON, {
-      guards: chest.hexobject!.id,
+      guards: chest.tokenId!,
     }),
   );
   run.world = deserializeWorld(serializeWorld(run.world), run.now, testGame());

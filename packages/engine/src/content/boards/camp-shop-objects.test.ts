@@ -12,6 +12,7 @@ import type { THeroToolKey } from '../equipment.content';
 import { campObjectSpots, standsNextToCampObject } from './camp-object-spot';
 import { CAMPING_BOARD } from './static/camping';
 import { testGame } from '../../world/game-boards-test-setup';
+import { tokenOn } from '../../world/token-commands';
 
 const STALL = HEXOBJECT_KEYS.TRADER_STALL;
 const GROUNDS = contentKey('training-grounds');
@@ -32,9 +33,11 @@ function camp() {
 }
 
 function tileOf(key: THexobjectKey) {
-  const tile = camp().tiles.find((candidate) => candidate.hexobject?.hexobjectKey === key);
-  if (!tile?.hexobject) throw new Error(`the camp drawing has no ${key}`);
-  return { tile, hexobject: tile.hexobject };
+  const map = camp();
+  const tile = map.tiles.find((candidate) => tokenOn(map, candidate)?.hexobjectKey === key);
+  const hexobject = tile ? tokenOn(map, tile) : null;
+  if (!tile || !hexobject) throw new Error(`the camp drawing has no ${key}`);
+  return { tile, hexobject };
 }
 
 describe('camp drawing: trader stall and Training Grounds', () => {

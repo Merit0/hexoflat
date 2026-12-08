@@ -11,6 +11,7 @@ import { formatBoardRow, parseBoardRows } from '../../boards/board-rows';
 import type * as Catalogue from './board-catalogue';
 import type { StaticBoardDrawing } from './schemas';
 import { SILESIA_NORTH_BOARD } from './static/silesia-north';
+import { tokenOn } from '../../world/token-commands';
 
 const CATALOGUE = './board-catalogue';
 const FAR_NORTH = 'far-north';
@@ -211,14 +212,14 @@ describe('BOARD-DOMAIN:S6 a static board added by drawing, catalogue row and atl
     expect(tileAt(farNorth, TREE)!.isRevealed).toBe(true);
 
     const played = cutTree(api, game.run(farNorth, cutAt));
-    expect(tileAt(played, TREE)!.hexobject).toBeNull();
+    expect(tokenOn(played.map, tileAt(played, TREE)!)).toBeNull();
     const timer = structuredClone(tileAt(played, TREE)!.resourceSpawner);
     const seen = revealedKeys(played);
     game.save(played);
 
     const reloaded = game.load(FAR_NORTH, cutDone + 1_000)!;
     expect(reloaded.heroCoordinates).toEqual(LANDING);
-    expect(tileAt(reloaded, TREE)!.hexobject).toBeNull();
+    expect(tokenOn(reloaded.map, tileAt(reloaded, TREE)!)).toBeNull();
     expect(tileAt(reloaded, TREE)!.resourceSpawner).toEqual(timer);
     expect(revealedKeys(reloaded)).toEqual(seen);
 
@@ -233,11 +234,11 @@ describe('BOARD-DOMAIN:S6 a static board added by drawing, catalogue row and atl
     expect(again.locationKey).toBe(FAR_NORTH);
     expect(again.mapId).toBe(played.mapId);
     expect(again.heroCoordinates).toEqual(LANDING);
-    expect(tileAt(again, TREE)!.hexobject).toBeNull();
+    expect(tokenOn(again.map, tileAt(again, TREE)!)).toBeNull();
     expect(revealedKeys(again)).toEqual(expect.arrayContaining(seen));
 
     const regrown = game.load(FAR_NORTH, cutDone + REGROW_MS)!;
-    expect(tileAt(regrown, TREE)!.hexobject).toMatchObject({
+    expect(tokenOn(regrown.map, tileAt(regrown, TREE)!)).toMatchObject({
       id: 'far-north:10:14',
       hexobjectKey: 'tree',
     });

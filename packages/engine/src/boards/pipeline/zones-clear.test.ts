@@ -11,6 +11,7 @@ import { draftFrom, pieceContext } from './piece-test-setup';
 import { checkZonesClear } from './pieces/zones-clear';
 import { runBoardPipeline } from './run-board-pipeline';
 import { testGame } from '../../world/game-boards-test-setup';
+import { coveredOrTopTokenOn, tokenOn } from '../../world/token-commands';
 
 const SEEDS = 500;
 const { CAVE_EXIT, DELVE_DESCENT, DELVE_EXIT_PORTAL, LONE_SKELETON } = HEXOBJECT_KEYS;
@@ -49,10 +50,10 @@ describe('CHECKS:zones-clear', () => {
             params,
             game: testGame(),
           });
-          const up = map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === CAVE_EXIT)!;
+          const up = map.tiles.find((tile) => tokenOn(map, tile)?.hexobjectKey === CAVE_EXIT)!;
           const downKey = kind === 'boss' ? DELVE_EXIT_PORTAL : DELVE_DESCENT;
           const down = map.tiles.find(
-            ({ hexobject, hiddenObject }) => (hiddenObject ?? hexobject)?.hexobjectKey === downKey,
+            (tile) => coveredOrTopTokenOn(map, tile)?.hexobjectKey === downKey,
           )!;
           const byHex = new Map(map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
           const arrivals = getHexNeighbors(up.coordinates).filter((at) => {
@@ -60,7 +61,7 @@ describe('CHECKS:zones-clear', () => {
             return (
               !!tile &&
               isTerrainPassable(tile.terrain) &&
-              tile.hexobject?.collision !== EHexCollision.SOLID
+              tokenOn(map, tile)?.collision !== EHexCollision.SOLID
             );
           });
           expect(arrivals.length, seed).toBeGreaterThan(0);

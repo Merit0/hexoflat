@@ -21,6 +21,7 @@ import type { ItemToken } from './token-schema';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 function swordToken(): ItemToken {
   const result = createTokenFactory().createBase({
@@ -115,7 +116,7 @@ describe('a token keeps its data wherever the item goes (LG5a, D1)', () => {
 
   it('stays on a map hexobject through a world save and load', () => {
     const world = createServerWorld('camping', 'map-t', 'seed-t', HERO, NO_GEAR, testGame());
-    const tile = world.map.tiles.find((t) => !t.hexobject && t.terrain === 'ground')!;
+    const tile = world.map.tiles.find((t) => t.tokenId === null && t.terrain === 'ground')!;
     putTestToken(
       world.map,
       tile,
@@ -133,7 +134,7 @@ describe('a token keeps its data wherever the item goes (LG5a, D1)', () => {
         t.coordinates.columnIndex === tile.coordinates.columnIndex &&
         t.coordinates.rowIndex === tile.coordinates.rowIndex,
     )!;
-    expect(again.hexobject?.token).toEqual(swordToken());
+    expect(tokenOn(loaded.map, again)?.token).toEqual(swordToken());
   });
 });
 

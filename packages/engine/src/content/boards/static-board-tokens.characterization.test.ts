@@ -7,6 +7,7 @@ import { deserializeWorld, serializeWorld } from '../../world/server-world';
 import { createServerWorld } from '../../world/open-board';
 import { NO_GEAR } from '../../map/hero-fog-test-setup';
 import { testGame } from '../../world/game-boards-test-setup';
+import { tokenOn } from '../../world/token-commands';
 
 const STATIC_BOARDS: readonly LocationKey[] = [
   'camping',
@@ -26,9 +27,10 @@ function overridesOf(hexobject: THexobject): string {
 }
 
 function boardTokens(map: HexMapModel) {
-  const placed = map.tiles.flatMap((tile) =>
-    tile.hexobject ? [{ tile, hexobject: tile.hexobject }] : [],
-  );
+  const placed = map.tiles.flatMap((tile) => {
+    const hexobject = tokenOn(map, tile);
+    return hexobject ? [{ tile, hexobject }] : [];
+  });
   const tokens = placed.map(
     ({ tile, hexobject }) =>
       `${tile.coordinates.columnIndex}:${tile.coordinates.rowIndex} ${hexobject.hexobjectKey}${overridesOf(hexobject)}`,

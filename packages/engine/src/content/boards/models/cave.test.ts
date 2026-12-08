@@ -4,6 +4,7 @@ import { runBoardPipeline } from '../../../boards/pipeline/run-board-pipeline';
 import { HEXOBJECT_KEYS } from '../../../registry/hexobjects-registry';
 import { CAVE_MODEL } from './cave';
 import { testGame } from '../../../world/game-boards-test-setup';
+import { tokenOn } from '../../../world/token-commands';
 
 const SEEDS = 500;
 
@@ -19,15 +20,16 @@ describe('CAVE_MODEL', () => {
         seed: `cave-model-${i}`,
         game: testGame(),
       });
-      const keys = built.map.tiles.map((tile) => tile.hexobject?.hexobjectKey);
+      const keys = built.map.tiles.map((tile) => tokenOn(built.map, tile)?.hexobjectKey);
 
       expect(keys).toContain(HEXOBJECT_KEYS.CAVE_EXIT);
       expect(keys).not.toContain(HEXOBJECT_KEYS.SKELETOR);
-      const encounters = built.map.tiles.flatMap((tile) =>
-        tile.hexobject && 'creature' in tile.hexobject && tile.hexobject.creature.squad
-          ? [tile.hexobject.hexobjectKey]
-          : [],
-      );
+      const encounters = built.map.tiles.flatMap((tile) => {
+        const hexobject = tokenOn(built.map, tile);
+        return hexobject && 'creature' in hexobject && hexobject.creature.squad
+          ? [hexobject.hexobjectKey]
+          : [];
+      });
       expect(encounters.sort()).toEqual(['lone-skeleton', 'skeleton-pack']);
       for (const outcome of built.trace.ruleOutcomes) {
         if (outcome.outcome === 'short') {

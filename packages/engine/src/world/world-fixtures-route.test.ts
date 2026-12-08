@@ -10,6 +10,7 @@ import { type ServerWorld } from './server-world';
 import { createServerWorld } from './open-board';
 import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
 import { putTestToken, testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 const BOSS = 'bone-court';
 const MAX_STEPS = 120;
@@ -26,7 +27,7 @@ function enterableOnServer(world: ServerWorld, at: IHexCoordinates): boolean {
       coordinates: tile.coordinates,
       terrain: tile.terrain,
       movementBlocked: tile.movementBlocked,
-      hexobject: tile.hexobject,
+      hexobject: tokenOn(world.map, tile),
       isRevealed: true,
     },
     HERO_STEP,
@@ -47,7 +48,9 @@ function bossLevel(secret: string): ServerWorld {
 }
 
 function bossOf(world: ServerWorld): IHexCoordinates {
-  const tile = world.map.tiles.find((candidate) => candidate.hexobject?.hexobjectKey === BOSS);
+  const tile = world.map.tiles.find(
+    (candidate) => tokenOn(world.map, candidate)?.hexobjectKey === BOSS,
+  );
   if (!tile) throw new Error('no boss on this level');
   return tile.coordinates;
 }
@@ -102,8 +105,8 @@ describe('the e2e route-to-hex fixture answers from the server map', () => {
       ) {
         const [step] = routeTo(world, bossOf(world), true, true)!;
         const tile = tileAt(world, step);
-        if (asSquad(tile.hexobject)) {
-          expect(tile.hexobject!.hexobjectKey).not.toBe(BOSS);
+        if (asSquad(tokenOn(world.map, tile))) {
+          expect(tokenOn(world.map, tile)!.hexobjectKey).not.toBe(BOSS);
           putTestToken(world.map, tile, null);
           battles += 1;
           continue;

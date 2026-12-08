@@ -37,7 +37,7 @@ const openGround = (world: ServerWorld, entryKey: string) =>
   world.map.tiles.find(
     (tile) =>
       !tile.exit &&
-      !tile.hexobject &&
+      tile.tokenId === null &&
       !tile.movementBlocked &&
       isTerrainPassable(tile.terrain) &&
       coordinateKey(tile.coordinates) !== entryKey,

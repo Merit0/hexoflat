@@ -101,7 +101,7 @@ describe.skipIf(!inject('dbAvailable'))(
           ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(hex),
         );
       surface.heroCoordinates = getHexNeighbors(SOUTH_GATE.hex).find(
-        (hex) => tileAt(hex)?.terrain === 'ground' && !tileAt(hex)?.hexobject,
+        (hex) => tileAt(hex)?.terrain === 'ground' && tileAt(hex)?.tokenId == null,
       )!;
       tileAt(SOUTH_GATE.hex)!.isRevealed = true;
       await rewrite(player, surface.mapId, serializeWorldDocument(surface));

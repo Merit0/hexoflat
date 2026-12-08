@@ -11,6 +11,7 @@ import { initFog } from '../map/fog-service';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 describe('mountain (a rock wall you can mine through)', () => {
   const mountain = CONTENT[HEXOBJECT_KEYS.MOUNTAIN];
@@ -48,14 +49,14 @@ describe('mountain (a rock wall you can mine through)', () => {
       const { map } = buildStaticBoard(drawing, undefined, testGame());
       initFog(map);
       const mineable = map.tiles.filter(
-        (t) => t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.MOUNTAIN,
+        (t) => tokenOn(map, t)?.hexobjectKey === HEXOBJECT_KEYS.MOUNTAIN,
       );
       const border = map.tiles.filter((t) => t.terrain === 'mountain');
 
       expect(mineable.length).toBeGreaterThan(20);
       expect(border.length).toBeGreaterThan(20);
       expect(mineable.every((t) => t.isRevealed && t.terrain === 'ground')).toBe(true);
-      expect(border.every((t) => t.isRevealed && !t.hexobject)).toBe(true);
+      expect(border.every((t) => t.isRevealed && t.tokenId === null)).toBe(true);
     },
   );
 
@@ -63,7 +64,7 @@ describe('mountain (a rock wall you can mine through)', () => {
     const { map } = buildStaticBoard(SILESIA_BOARD, undefined, testGame());
     const mineableKeys = new Set(
       map.tiles
-        .filter((t) => t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.MOUNTAIN)
+        .filter((t) => tokenOn(map, t)?.hexobjectKey === HEXOBJECT_KEYS.MOUNTAIN)
         .map((t) => `${t.coordinates.columnIndex}:${t.coordinates.rowIndex}`),
     );
     for (const tile of map.tiles) {

@@ -9,13 +9,15 @@ import { projectEngagementForClient, projectWorldForClient } from './client-proj
 import { serializeWorld, type ServerWorld } from './server-world';
 import { createServerWorld } from './open-board';
 import { putTestToken, testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 const HERO = 'hero-1';
 
 function battleWithHiddenGuards() {
   const world = createServerWorld('cave', 'guard-map', 'seed', HERO, NO_GEAR, testGame());
   const [first, second, outside] = world.map.tiles.filter(
-    (tile) => !tile.isRevealed && !tile.hexobject && !tile.hiddenObject && !tile.exit,
+    (tile) =>
+      !tile.isRevealed && tile.tokenId === null && tile.coveredTokenId === null && !tile.exit,
   );
   const ids = [first, second, outside].map((tile, index) => {
     putTestToken(
@@ -27,8 +29,8 @@ function battleWithHiddenGuards() {
         {},
       ),
     );
-    asSquad(tile.hexobject)!.creature.scouted = true;
-    return tile.hexobject!.id;
+    asSquad(tokenOn(world.map, tile))!.creature.scouted = true;
+    return tile.tokenId!;
   });
   world.engagement = {
     squadId: ids[0],
@@ -60,7 +62,7 @@ describe('REQ-GEN-FOG-11 REQ-BT-04 an open battle sends the client no squad data
       expect(cell.hexobject).toBeNull();
     }
     const json = JSON.stringify(client);
-    expect(json).not.toContain((outside.hexobject as { id: string }).id);
+    expect(json).not.toContain((tokenOn(world.map, outside) as { id: string }).id);
     for (const key of ['members', 'creature', 'squads']) expect(json).not.toContain(`"${key}"`);
   });
 

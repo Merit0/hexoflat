@@ -4,6 +4,7 @@ import { coordinateKey, getHexNeighbors } from '../../utils/hex-utils';
 import { parseCoordinateKey } from '../board-cell-map';
 import { isTerrainPassable } from '../terrain';
 import type { PipelineBoard } from './run-board-pipeline';
+import { tokenOn } from '../../world/token-commands';
 
 const NOT_FLOOR: ReadonlySet<string> = new Set([
   HEXOBJECT_KEYS.STONE_WALL,
@@ -16,7 +17,10 @@ export function floorKeys(built: PipelineBoard): Set<string> {
   return new Set(
     built.map.tiles
       .filter((tile) => isTerrainPassable(tile.terrain))
-      .filter((tile) => !tile.hexobject || !NOT_FLOOR.has(tile.hexobject.hexobjectKey))
+      .filter((tile) => {
+        const object = tokenOn(built.map, tile);
+        return !object || !NOT_FLOOR.has(object.hexobjectKey);
+      })
       .map((tile) => coordinateKey(tile.coordinates)),
   );
 }

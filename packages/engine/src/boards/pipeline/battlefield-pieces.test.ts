@@ -7,6 +7,7 @@ import { checkTacticalBudget, ringOf } from './pieces/battlefield';
 import { draftFrom, pieceContext, probeRecipe } from './piece-test-setup';
 import { runBoardPipeline } from './run-board-pipeline';
 import { testGame } from '../../world/game-boards-test-setup';
+import { tokenOn } from '../../world/token-commands';
 
 const SEEDS = 200;
 const FRAME = { frame: { columns: 13, rows: 11 } };
@@ -66,9 +67,10 @@ describe('RELIEF:battle-features', () => {
   it('RELIEF:battle-features sets the asked counts inside the outer ring, oil beside a saw and ledges in one run', () => {
     for (let i = 0; i < SEEDS; i += 1) {
       const seed = `features-${i}`;
-      const { tiles } = field(seed, { relief }).map;
+      const fieldMap = field(seed, { relief }).map;
+      const { tiles } = fieldMap;
       const of = (terrain: string) => tiles.filter((tile) => tile.terrain === terrain);
-      const sawTiles = tiles.filter((tile) => tile.hexobject?.hexobjectKey === 'saw');
+      const sawTiles = tiles.filter((tile) => tokenOn(fieldMap, tile)?.hexobjectKey === 'saw');
       expect(sawTiles, seed).toHaveLength(2);
       for (const tile of sawTiles) {
         expect(tile.terrain, seed).toBe('ground');
@@ -100,9 +102,10 @@ describe('RELIEF:battle-features', () => {
         oil: [0, 0],
       },
     ];
-    const { tiles } = field('none', { relief: none }).map;
+    const fieldMap = field('none', { relief: none }).map;
+    const { tiles } = fieldMap;
     expect(tiles.every((tile) => tile.terrain === 'ground')).toBe(true);
-    expect(tiles.every((tile) => !tile.hexobject)).toBe(true);
+    expect(tiles.every((tile) => tile.tokenId === null)).toBe(true);
   });
 });
 
@@ -111,7 +114,7 @@ describe('OBJECTS:battle-cover', () => {
     const kinds = new Set<string>();
     for (let i = 0; i < SEEDS; i += 1) {
       const seed = `cover-${i}`;
-      const { tiles } = field(seed, {
+      const fieldMap = field(seed, {
         relief: [
           {
             kind: 'battle-features',
@@ -124,12 +127,16 @@ describe('OBJECTS:battle-cover', () => {
         ],
         objects: [{ kind: 'battle-cover', cover: [2, 4], objects: ['stone-wall', 'rock'] }],
       }).map;
-      const cover = tiles.filter((tile) => tile.hexobject && tile.hexobject.hexobjectKey !== 'saw');
+      const { tiles } = fieldMap;
+      const cover = tiles.filter((tile) => {
+        const object = tokenOn(fieldMap, tile);
+        return object && object.hexobjectKey !== 'saw';
+      });
       expect(cover.length, seed).toBeGreaterThanOrEqual(2);
       expect(cover.length, seed).toBeLessThanOrEqual(4);
       const coverKeys = keysOf(cover);
       for (const tile of cover) {
-        kinds.add(tile.hexobject!.hexobjectKey);
+        kinds.add(tokenOn(fieldMap, tile)!.hexobjectKey);
         expect(tile.terrain, seed).toBe('ground');
         expect(ringOf(FRAME, tile.coordinates), seed).toBeLessThanOrEqual(3);
         expect(sharesEdge(tile, coverKeys), seed).toBe(false);

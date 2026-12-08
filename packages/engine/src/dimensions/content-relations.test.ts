@@ -18,6 +18,7 @@ import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { battleBoardMapId } from '../battle/battle-field';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 function gateWorksOn(location: string, key: THexobjectKey): boolean {
   const gate = HexObjectFactory.create(fixtureTokenId(key, { columnIndex: 0, rowIndex: 0 }), key);
@@ -76,11 +77,11 @@ describe('authored world relations', () => {
     expect(() => new SpawnResourceFeature(map).spawn(2, CAVE_MODEL)).toThrow(
       /place tree in underworld/,
     );
-    expect(tile.hexobject).toBeNull();
+    expect(tokenOn(map, tile)).toBeNull();
     expect(tile.resourceSpawner.nextSpawnAt).toBe(1);
     tile.resourceSpawner.proto.hexobjectKey = 'rock';
     expect(new SpawnResourceFeature(map).spawn(2, CAVE_MODEL)).toBe(true);
-    expect(tile.hexobject?.hexobjectKey).toBe('rock');
+    expect(tokenOn(map, tile)?.hexobjectKey).toBe('rock');
   });
 
   it('scopes concrete combat actors, their equipment and terrain', () => {

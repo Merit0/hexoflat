@@ -6,6 +6,7 @@ import { isTerrainPassable } from '../boards/terrain';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 const SEEDS = 200;
 
@@ -13,12 +14,12 @@ function chestRooms(seed: string) {
   const built = runBoardPipeline(CAVE_MODEL, { boardId: CAVE_MODEL.id, seed, game: testGame() });
   const byKey = new Map(built.map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
   const chests = built.map.tiles.filter(
-    (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CHEST,
+    (tile) => tokenOn(built.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CHEST,
   );
   return chests.map((chest) => ({
     free: getHexNeighbors(chest.coordinates).filter((coord) => {
       const tile = byKey.get(coordinateKey(coord));
-      return !!tile && isTerrainPassable(tile.terrain) && !tile.hexobject;
+      return !!tile && isTerrainPassable(tile.terrain) && tile.tokenId === null;
     }).length,
   }));
 }
@@ -40,11 +41,13 @@ describe('the cave chest after the generator rule (REQ-LOOT-064)', () => {
         game: testGame(),
       });
       const byKey = new Map(map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
-      const chests = map.tiles.filter((t) => t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CHEST);
+      const chests = map.tiles.filter(
+        (t) => tokenOn(map, t)?.hexobjectKey === HEXOBJECT_KEYS.CHEST,
+      );
       expect(chests).toHaveLength(1);
       const open = getHexNeighbors(chests[0].coordinates).filter((coord) => {
         const tile = byKey.get(coordinateKey(coord));
-        return !!tile && isTerrainPassable(tile.terrain) && !tile.hexobject;
+        return !!tile && isTerrainPassable(tile.terrain) && tile.tokenId === null;
       });
       expect(open.length).toBeGreaterThanOrEqual(3);
     }

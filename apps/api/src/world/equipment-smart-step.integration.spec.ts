@@ -80,7 +80,7 @@ describe.skipIf(!inject('dbAvailable'))('EA-11 Smart Step persistence (real Post
           tile.coordinates.columnIndex === at.columnIndex &&
           tile.coordinates.rowIndex === at.rowIndex &&
           tile.isRevealed &&
-          !tile.hexobject &&
+          tile.tokenId === null &&
           tile.terrain === 'ground',
       ),
     );

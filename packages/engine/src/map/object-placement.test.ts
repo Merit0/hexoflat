@@ -7,6 +7,7 @@ import { HexTileModel } from './models/hex-tile-model';
 import { placeMapObject, planObjectPlacement } from './object-placement';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testTokens } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 function mapOf() {
   const map = new HexMapModel(testTokens());
@@ -48,7 +49,7 @@ describe('map object placement', () => {
         HEXOBJECT_KEYS.CAVE_ENTRANCE,
       ),
     );
-    const original = tile.hexobject;
+    const original = tokenOn(map, tile);
     expect(
       placeMapObject(map, HEXOBJECT_KEYS.TREASURE_MAP, {
         strategy: 'empty',
@@ -62,14 +63,14 @@ describe('map object placement', () => {
         expectedObjectKey: HEXOBJECT_KEYS.TREASURE_MAP,
       }),
     ).toEqual({ ok: false, reason: 'REPLACEMENT_MISMATCH' });
-    expect(tile.hexobject).toBe(original);
+    expect(tokenOn(map, tile)).toBe(original);
     const replaced = placeMapObject(map, HEXOBJECT_KEYS.TREASURE_MAP, {
       strategy: 'replace',
       coordinates: tile.coordinates,
       expectedObjectKey: HEXOBJECT_KEYS.CAVE_ENTRANCE,
     });
     expect(replaced.ok).toBe(true);
-    expect(tile.hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.TREASURE_MAP);
+    expect(tokenOn(map, tile)?.hexobjectKey).toBe(HEXOBJECT_KEYS.TREASURE_MAP);
   });
 
   it('refuses missing coordinates, occupied hero hexes, blocked terrain and reserved exits', () => {

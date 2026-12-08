@@ -24,6 +24,7 @@ import { createServerWorld } from '../world';
 import { isTokenType, tokenSourceIdOf } from './game-tokens';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 const HERO = 'hero-1';
 const caveWorld = (seed: number) =>
@@ -69,7 +70,7 @@ describe('LG5b step 4: every creation point gives tokens', () => {
     for (let seed = 0; seed < 40 && checked === 0; seed += 1) {
       const world = caveWorld(seed);
       for (const tile of world.map.tiles) {
-        for (const drop of tile.hexobject?.container?.contents?.flat() ?? []) {
+        for (const drop of tokenOn(world.map, tile)?.container?.contents?.flat() ?? []) {
           if (!isTokenType(drop.itemKey)) continue;
           expect(drop.amount).toBe(1);
           expect(drop.token).toMatchObject({ tokenType: ETokenType.GLOOM, mapTier: 1 });

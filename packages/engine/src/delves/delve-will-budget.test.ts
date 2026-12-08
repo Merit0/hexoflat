@@ -15,8 +15,11 @@ import {
 } from './delve-will-budget';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testBoard, testCell, testTokens } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 const { CAVE_EXIT, CHEST, DELVE_DESCENT, LONE_SKELETON } = HEXOBJECT_KEYS;
+
+const boardOfCell = new WeakMap<HexTileModel, HexMapModel>();
 
 function tile(
   columnIndex: number,
@@ -26,6 +29,7 @@ function tile(
 ): HexTileModel {
   const board = testBoard();
   const hex = testCell(board);
+  boardOfCell.set(hex, board);
   hex.coordinates = { columnIndex, rowIndex };
   if (key)
     putTestToken(
@@ -64,8 +68,12 @@ function exhaustiveBudget(board: BudgetBoard, from: HexTileModel, to: HexTileMod
 
 describe('REQ-BOARD-008 exact delve leg costs', () => {
   const [start, left, right, merge, end] = Array.from({ length: 5 }, (_, index) => tile(index, 2));
-  const a = asSquad(tile(3, 0, LONE_SKELETON).hexobject)!;
-  const b = asSquad(tile(4, 0, LONE_SKELETON).hexobject)!;
+  const squadCell = (columnIndex: number) => {
+    const hex = tile(columnIndex, 0, LONE_SKELETON);
+    return asSquad(tokenOn(boardOfCell.get(hex)!, hex))!;
+  };
+  const a = squadCell(3);
+  const b = squadCell(4);
   const walkable = new Set([start, left, right, merge, end]);
 
   it.each([
@@ -128,7 +136,7 @@ describe('REQ-BOARD-008 exact delve leg costs', () => {
     const nearby = tile(1, 2);
     const farther = tile(0, 3);
     const chest = tile(2, 2, CHEST);
-    const guard = tile(0, 1, LONE_SKELETON, { guards: chest.hexobject!.id });
+    const guard = tile(0, 1, LONE_SKELETON, { guards: chest.tokenId! });
     map.tiles = [
       tile(0, 2, CAVE_EXIT),
       nearby,
@@ -141,7 +149,7 @@ describe('REQ-BOARD-008 exact delve leg costs', () => {
     const will =
       nominalActionWill(CHEST, EHexActionType.OPEN) +
       nominalActionWill(DELVE_DESCENT, EHexActionType.ENTER) +
-      fightWill(asSquad(guard.hexobject)!);
+      fightWill(asSquad(tokenOn(map, guard))!);
     expect(measureDelveLegs(map, DELVE_DESCENT)).toEqual([
       { steps: 0, will, fights: 1 },
       { steps: 1, will: will + KNOWLEDGE_RULES.worldStepCost, fights: 1 },
@@ -151,7 +159,7 @@ describe('REQ-BOARD-008 exact delve leg costs', () => {
   it('chooses a chest approach that reuses a squad on the way to the descent', () => {
     const map = new HexMapModel(testTokens());
     const chest = tile(3, 2, CHEST);
-    const guard = tile(8, 2, LONE_SKELETON, { guards: chest.hexobject!.id });
+    const guard = tile(8, 2, LONE_SKELETON, { guards: chest.tokenId! });
     const repeated = tile(4, 3, contentKey('archer-watch'));
     map.tiles = [
       tile(-1, 2, CAVE_EXIT),
@@ -169,8 +177,8 @@ describe('REQ-BOARD-008 exact delve leg costs', () => {
       4 * KNOWLEDGE_RULES.worldStepCost +
       nominalActionWill(CHEST, EHexActionType.OPEN) +
       nominalActionWill(DELVE_DESCENT, EHexActionType.ENTER) +
-      fightWill(asSquad(guard.hexobject)!) +
-      fightWill(asSquad(repeated.hexobject)!);
+      fightWill(asSquad(tokenOn(map, guard))!) +
+      fightWill(asSquad(tokenOn(map, repeated))!);
     expect(measureDelveLegs(map, DELVE_DESCENT)).toEqual([{ steps: 4, will, fights: 2 }]);
   });
 });

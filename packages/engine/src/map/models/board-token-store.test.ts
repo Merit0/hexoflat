@@ -11,6 +11,7 @@ import { HexTileBuilder } from '../builders/hex-tile-builder';
 import HexMapModel from './hex-map-model';
 import type { HexTileModel } from './hex-tile-model';
 import { putTestToken, testBoard, testGame, testTokens } from '../../world/game-boards-test-setup';
+import { tokenOn } from '../../world/token-commands';
 
 const WORLDS: [string, () => ServerWorld][] = [
   [
@@ -46,18 +47,18 @@ describe('REQ-TS-01 a cell holds only token ids; the board store holds ids of th
     let covered = 0;
     for (const tile of map.tiles) {
       expect(Object.values(tile).some(isTokenObject)).toBe(false);
-      expect(tile.tokenId).toBe(tile.hexobject?.id ?? null);
-      expect(tile.coveredTokenId).toBe(tile.hiddenObject?.id ?? null);
+      expect(tile.tokenId).toBe(tokenOn(map, tile)?.id ?? null);
+      expect(tile.coveredTokenId).toBe(tokenOn(map, tile, 'COVERED')?.id ?? null);
       if (tile.tokenId) {
         top += 1;
-        expect(map.tokens.get(tile.tokenId, 'TOP')).toBe(tile.hexobject);
-        expect(map.tokenById(tile.tokenId)).toBe(tile.hexobject);
-        expect(map.tokenAt(tile.coordinates)).toBe(tile.hexobject);
+        expect(map.tokens.get(tile.tokenId, 'TOP')).toBe(tokenOn(map, tile));
+        expect(map.tokenById(tile.tokenId)).toBe(tokenOn(map, tile));
+        expect(map.tokenAt(tile.coordinates)).toBe(tokenOn(map, tile));
       }
       if (tile.coveredTokenId) {
         covered += 1;
-        expect(map.tokens.get(tile.coveredTokenId, 'COVERED')).toBe(tile.hiddenObject);
-        expect(map.coveredTokenAt(tile.coordinates)).toBe(tile.hiddenObject);
+        expect(map.tokens.get(tile.coveredTokenId, 'COVERED')).toBe(tokenOn(map, tile, 'COVERED'));
+        expect(map.coveredTokenAt(tile.coordinates)).toBe(tokenOn(map, tile, 'COVERED'));
       }
     }
     expect(top).toBeGreaterThan(0);
@@ -69,9 +70,9 @@ describe('REQ-TS-01 a cell holds only token ids; the board store holds ids of th
     const { map, tiles } = boardOf(2);
     const token = tree('b:t1');
     putTestToken(map, tiles[0], token);
-    putTestToken(map, tiles[1], tiles[0].hexobject);
+    putTestToken(map, tiles[1], tokenOn(map, tiles[0]));
     putTestToken(map, tiles[0], null);
-    expect(tiles[1].hexobject).toBe(token);
+    expect(tokenOn(map, tiles[1])).toBe(token);
     expect(map.tokens.ids('TOP')).toEqual(['b:t1']);
     putTestToken(map, tiles[1], null);
     expect(map.tokens.ids('TOP')).toEqual([]);
@@ -117,13 +118,13 @@ describe('REQ-TS-01 a cell holds only token ids; the board store holds ids of th
     putTestToken(from, tiles[0], tree('b:t1'));
     const map = new HexMapModel(testTokens());
     map.tiles = [tiles[0]];
-    expect(map.tokenById('b:t1')).toBe(tiles[0].hexobject);
+    expect(map.tokenById('b:t1')).toBe(tokenOn(map, tiles[0]));
     expect(from.tokens.holds('b:t1')).toBe(false);
   });
 
   it('a cell outside any board refuses a token with BOARD_NOT_LOADED', () => {
     const loose = new HexTileBuilder().coordinates({ columnIndex: 0, rowIndex: 0 }).build();
-    expect(loose.hexobject).toBeNull();
+    expect(loose.tokenId).toBeNull();
     expect(() => {
       putTestToken(testBoard(), loose, tree('b:t1'));
     }).toThrow(expect.objectContaining({ code: 'BOARD_NOT_LOADED' }));
@@ -152,8 +153,8 @@ describe('REQ-TS-02 a toJSON snapshot is not changed by later board changes', ()
     const { map } = build();
     const snapshot = map.toJSON();
     const frozen = JSON.stringify(snapshot);
-    const tokenTile = map.tiles.find((tile) => tile.hexobject)!;
-    const token = tokenTile.hexobject!;
+    const tokenTile = map.tiles.find((tile) => tokenOn(map, tile))!;
+    const token = tokenOn(map, tokenTile)!;
     token.quantity = (token.quantity ?? 0) + 7;
     (token as { hexobjectKey: string }).hexobjectKey = 'changed';
     tokenTile.coordinates.columnIndex += 1000;

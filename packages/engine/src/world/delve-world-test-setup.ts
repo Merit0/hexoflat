@@ -20,6 +20,7 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { drawnTokenId } from '../boards/token-ids';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
+import { coveredOrTopTokenOn, tokenOn } from './token-commands';
 
 export const HERO = 'hero-1';
 export const SEED = 'seed';
@@ -57,7 +58,7 @@ export function freeBeside(world: ServerWorld) {
       getHexNeighbors(world.heroCoordinates!).some(
         (hex) => coordinateKey(hex) === coordinateKey(tile.coordinates),
       ) &&
-      !tile.hexobject &&
+      tile.tokenId === null &&
       tile.terrain === 'ground',
   )!;
 }
@@ -70,8 +71,8 @@ export function place(world: ServerWorld, key: THexobjectKey, profileId?: string
     HexObjectFactory.create(fixtureTokenId(key, tile.coordinates), key),
   );
   if (profileId)
-    (tile.hexobject as { construction?: object }).construction = {
-      ...(tile.hexobject as { construction?: object }).construction,
+    (tokenOn(world.map, tile) as { construction?: object }).construction = {
+      ...(tokenOn(world.map, tile) as { construction?: object }).construction,
       delveProfileId: profileId,
     };
   tile.isRevealed = true;
@@ -102,9 +103,9 @@ export const types = ({ events }: { events: { type: string }[] }) => events.map(
 
 export function gateOf(world: ServerWorld, key: THexobjectKey) {
   const gate = world.map.tiles.find(
-    ({ hexobject, hiddenObject }) => (hiddenObject ?? hexobject)?.hexobjectKey === key,
+    (tile) => coveredOrTopTokenOn(world.map, tile)?.hexobjectKey === key,
   )!;
-  if (gate.hiddenObject)
+  if (gate.coveredTokenId !== null)
     applyEffectsCommand(
       { map: world.map, heroes: {} },
       {
@@ -120,8 +121,8 @@ export function standBeside(world: ServerWorld, key: THexobjectKey) {
   const gate = gateOf(world, key);
   const near = new Set(getHexNeighbors(gate).map(coordinateKey));
   const tile = world.map.tiles.find(
-    ({ coordinates, hexobject, terrain }) =>
-      near.has(coordinateKey(coordinates)) && !hexobject && terrain === 'ground',
+    ({ coordinates, tokenId, terrain }) =>
+      near.has(coordinateKey(coordinates)) && tokenId === null && terrain === 'ground',
   )!;
   world.heroCoordinates = { ...tile.coordinates };
   return gate;
@@ -135,7 +136,8 @@ export function through(
   key: THexobjectKey,
 ) {
   const coordinates = standBeside(run.world, key);
-  const gate = run.world.map.tiles.find((tile) => tile.coordinates === coordinates)?.hexobject;
+  const gateTile = run.world.map.tiles.find((tile) => tile.coordinates === coordinates);
+  const gate = gateTile ? tokenOn(run.world.map, gateTile) : undefined;
   const draft = { current: run.inventory, events: [] };
   if (
     key === HEXOBJECT_KEYS.DELVE_DESCENT &&

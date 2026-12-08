@@ -16,6 +16,7 @@ import { installQuestEntrances } from '../quests/world-entrances';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 const HERO = 'hero-1';
 const SEED = 'seed';
@@ -44,7 +45,7 @@ function placeBeside(world: ServerWorld, key: THexobjectKey) {
       (t) =>
         t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
     );
-    return !!tile && !tile.hexobject && tile.terrain === 'ground';
+    return !!tile && tile.tokenId === null && tile.terrain === 'ground';
   })!;
   const tile = world.map.tiles.find(
     (t) =>
@@ -116,10 +117,11 @@ describe('gate arrival with an active quest', () => {
     run.progress.quests.active.push({ questId: 'seeker-1', progress: 0, state: 'active' });
     installQuestEntrances(stored, run.progress);
     const marker = stored.map.tiles.find(
-      (tile) => tile.hexobject?.id === stored.questEntrances?.['seeker-1'],
+      (tile) => (tile.tokenId ?? undefined) === stored.questEntrances?.['seeker-1'],
     )!;
     const door = stored.map.tiles.find(
-      (tile) => tile.hexobject?.hexobjectKey === MapRegistry.get('silesia').entryHexobjectKey,
+      (tile) =>
+        tokenOn(stored.map, tile)?.hexobjectKey === MapRegistry.get('silesia').entryHexobjectKey,
     )!;
     const nearDoor = getHexNeighbors(door.coordinates);
     const saved = getHexNeighbors(marker.coordinates).find(
@@ -131,19 +133,19 @@ describe('gate arrival with an active quest', () => {
           (tile) =>
             tile.coordinates.columnIndex === hex.columnIndex &&
             tile.coordinates.rowIndex === hex.rowIndex &&
-            !tile.hexobject,
+            tile.tokenId === null,
         ),
     )!;
     expect(saved).toBeDefined();
     stored.heroCoordinates = saved;
-    const markerId = marker.hexobject!.id;
+    const markerId = tokenOn(stored.map, marker)!.id;
     const outcome = travelWorld(run, { kind: 'gate', coordinates: gate });
     if (!outcome.ok) throw new Error(outcome.code);
     expect(nearDoor).toContainEqual(outcome.destination.heroCoordinates);
     expect(outcome.progress.presence?.coordinates).toEqual(outcome.destination.heroCoordinates);
     expect(outcome.destination.mapId).toBe('silesia-saved');
     expect(outcome.destination.questEntrances?.['seeker-1']).toBe(markerId);
-    expect(marker.hexobject?.id).toBe(markerId);
+    expect(tokenOn(stored.map, marker)?.id).toBe(markerId);
   });
 });
 
@@ -198,7 +200,7 @@ describe('a gate on the server', () => {
     const spot = placeBeside(world, HEXOBJECT_KEYS.CAVE_ENTRANCE);
     world.map.tiles.find(
       (tile) =>
-        tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAVE_ENTRANCE &&
+        tokenOn(world.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAVE_ENTRANCE &&
         tile.coordinates.columnIndex === spot.columnIndex &&
         tile.coordinates.rowIndex === spot.rowIndex,
     )!.isRevealed = false;
@@ -291,7 +293,7 @@ describe('reciprocal gate arrivals', () => {
         testGame(),
       );
       const entrance = silesia.map.tiles.find(
-        (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAVE_ENTRANCE,
+        (tile) => tokenOn(silesia.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAVE_ENTRANCE,
       )!.coordinates;
       const outcome = travelWorld(runOf(cave, { silesia }), { kind: 'gate', coordinates: exit });
       if (!outcome.ok) throw new Error(outcome.code);

@@ -20,6 +20,7 @@ import { deserializeWorld, serializeWorld, type ServerWorld } from './server-wor
 import { travelWorld } from './travel';
 import type { TravelArrival, TravelOutcome, TravelRun } from './travel-types';
 import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 export type JourneyVia =
   'GATE' | 'ENTRANCE' | 'EDGE' | 'SCROLL' | 'PORTAL' | 'FLEE' | 'DEATH' | 'RELOAD' | 'LOST';
@@ -220,9 +221,10 @@ function unlockedFor(
   key: THexobjectKey,
   gate: IHexCoordinates,
 ): InventoryState {
-  const object = table.run.world.map.tiles.find(
+  const gateTile = table.run.world.map.tiles.find(
     (tile) => coordinateKey(tile.coordinates) === coordinateKey(gate),
-  )?.hexobject;
+  );
+  const object = gateTile ? tokenOn(table.run.world.map, gateTile) : undefined;
   const draft = { current: table.run.inventory, events: [] };
   if (
     key === HEXOBJECT_KEYS.DELVE_DESCENT &&
@@ -247,7 +249,7 @@ export function throughEntrance(table: JourneyTable, path: string): JourneyRow {
     table.run.world.map.tiles.some(
       (tile) =>
         coordinateKey(tile.coordinates) === coordinateKey(hex) &&
-        !tile.hexobject &&
+        tile.tokenId === null &&
         tile.terrain === 'ground',
     ),
   )!;
@@ -268,7 +270,7 @@ export function acrossEdge(table: JourneyTable, path: string, column: number): J
 function freeBeside(world: ServerWorld): IHexCoordinates {
   return getHexNeighbors(world.heroCoordinates!).find((hex) => {
     const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(hex));
-    return !!tile && tile.terrain === 'ground' && !tile.hexobject && !tile.exit;
+    return !!tile && tile.terrain === 'ground' && tile.tokenId === null && !tile.exit;
   })!;
 }
 

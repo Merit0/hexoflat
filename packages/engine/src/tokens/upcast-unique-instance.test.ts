@@ -15,6 +15,12 @@ import { upcastUniqueInstance, upcastUniqueInstances } from './upcast-unique-ins
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
+import type HexMapModel from '../map/models/hex-map-model';
+
+function heldObjects(map: HexMapModel) {
+  return map.tiles.map((tile) => tokenOn(map, tile));
+}
 
 function oldUnique(n = 0, key = 'lantern-eater'): Record<string, unknown> {
   const made = defaultFactory.createUnique(key, {
@@ -146,7 +152,7 @@ describe('DA4b: unique tokens of old saves', () => {
     ).toEqual(token);
 
     const world = createServerWorld('cave', 'da4b-map', 'da4b-seed', 'hero', NO_GEAR, testGame());
-    const tile = world.map.tiles.find((entry) => !entry.hexobject)!;
+    const tile = world.map.tiles.find((entry) => entry.tokenId === null)!;
     const id = fixtureTokenId('sword', tile.coordinates);
     putTestToken(world.map, tile, HexObjectFactory.create(id, 'sword', { token }));
     const old: unknown = JSON.parse(
@@ -154,8 +160,8 @@ describe('DA4b: unique tokens of old saves', () => {
     );
     expect(JSON.stringify(old)).not.toContain('instanceId');
     const restored = deserializeWorld(old, 0, testGame());
-    const found = restored.map.tiles.find((entry) => entry.hexobject?.token?.id === token.id)!;
-    expect(found.hexobject!.token).toEqual(token);
+    const found = heldObjects(restored.map).find((object) => object?.token?.id === token.id)!;
+    expect(found.token).toEqual(token);
 
     const events = [{ type: 'X', payload: { token: oldUnique() } }];
     expect(upcastJournalEvents(events)).toEqual([{ type: 'X', payload: { token } }]);

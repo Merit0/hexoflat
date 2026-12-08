@@ -13,6 +13,7 @@ import { createServerWorld } from './open-board';
 import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testCell, testGame, testTokens } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 const HERO = 'hero-1';
 
@@ -71,18 +72,20 @@ function floor(columnIndex: number, rowIndex: number): HexTileModel {
 describe('the e2e find-tokens fixture answers from the server map', () => {
   it('finds a token under fog that the client projection would not carry', () => {
     const world = createServerWorld('cave', 'find-map', 'seed', HERO, NO_GEAR, testGame());
-    const hidden = world.map.tiles.find((tile) => !tile.isRevealed && tile.hexobject)!;
-    const key = hidden.hexobject!.hexobjectKey;
+    const hidden = world.map.tiles.find((tile) => !tile.isRevealed && tokenOn(world.map, tile))!;
+    const key = tokenOn(world.map, hidden)!.hexobjectKey;
     const found = find(world, key)!.found!.map(({ coordinates }) => coordinates);
     expect(found).toContainEqual(hidden.coordinates);
     expect(found).toHaveLength(
-      world.map.tiles.filter((tile) => tile.hexobject?.hexobjectKey === key).length,
+      world.map.tiles.filter((tile) => tokenOn(world.map, tile)?.hexobjectKey === key).length,
     );
   });
 
   it('reports a locked construction and ignores an object hidden under cover', () => {
     const world = createServerWorld('cave', 'lock-map', 'seed', HERO, NO_GEAR, testGame());
-    const [locked, covered] = world.map.tiles.filter((tile) => !tile.isRevealed && !tile.hexobject);
+    const [locked, covered] = world.map.tiles.filter(
+      (tile) => !tile.isRevealed && tile.tokenId === null,
+    );
     const gate = HexObjectFactory.create(
       fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, locked.coordinates),
       HEXOBJECT_KEYS.DELVE_DESCENT,

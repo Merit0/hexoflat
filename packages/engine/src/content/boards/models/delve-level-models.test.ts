@@ -16,6 +16,7 @@ import { DELVE_PROFILES } from '../../delves';
 import { isSquadKey } from '../../squad-keys';
 import { RecipeSchema } from '../recipe-schema';
 import { testGame } from '../../../world/game-boards-test-setup';
+import { coveredOrTopTokenOn, tokenOn } from '../../../world/token-commands';
 
 const SEEDS = 500;
 const LEVEL_KINDS = DELVE_LEVEL_KINDS.map((kind) => [kind] as const);
@@ -34,15 +35,13 @@ function eachBoard(kind: DelveLevelKind, check: (built: PipelineBoard, seed: str
 }
 
 const keysOf = ({ map }: PipelineBoard) =>
-  map.tiles.flatMap(({ hiddenObject, hexobject }) => {
-    const object = hiddenObject ?? hexobject;
+  map.tiles.flatMap((tile) => {
+    const object = coveredOrTopTokenOn(map, tile);
     return object ? [object.hexobjectKey] : [];
   });
 
 function tileOf({ map }: PipelineBoard, key: string) {
-  return map.tiles.find(
-    ({ hiddenObject, hexobject }) => (hiddenObject ?? hexobject)?.hexobjectKey === key,
-  )!;
+  return map.tiles.find((tile) => coveredOrTopTokenOn(map, tile)?.hexobjectKey === key)!;
 }
 
 function cellsOf({ regions }: PipelineBoard, role: string): Set<string> {
@@ -123,7 +122,7 @@ describe.each(LEVEL_KINDS)('the %s level board', (kind) => {
       );
       expect(near, seed).toContain(undefined);
       const floor = near.filter(
-        (tile) => tile && tile.hexobject?.hexobjectKey !== HEXOBJECT_KEYS.STONE_WALL,
+        (tile) => tile && tokenOn(built.map, tile)?.hexobjectKey !== HEXOBJECT_KEYS.STONE_WALL,
       );
       expect(floor.length, seed).toBeGreaterThan(0);
       for (const tile of floor) expect(deep.has(coordinateKey(tile!.coordinates)), seed).toBe(true);
@@ -154,8 +153,10 @@ describe('what stands on each level', () => {
     eachBoard('entry', (built, seed) => {
       const tile = tileOf(built, HEXOBJECT_KEYS.DELVE_DESCENT);
       tile.isRevealed = true;
-      expect(tile.hexobject?.hexobjectKey, seed).toBe(HEXOBJECT_KEYS.STONE_WALL);
-      expect(tile.hiddenObject?.hexobjectKey, seed).toBe(HEXOBJECT_KEYS.DELVE_DESCENT);
+      expect(tokenOn(built.map, tile)?.hexobjectKey, seed).toBe(HEXOBJECT_KEYS.STONE_WALL);
+      expect(tokenOn(built.map, tile, 'COVERED')?.hexobjectKey, seed).toBe(
+        HEXOBJECT_KEYS.DELVE_DESCENT,
+      );
       expect(isEnterableTile(built.map, tile.coordinates), seed).toBe(false);
       const saved = built.map.toJSON().tiles.find(({ hiddenObject }) => hiddenObject)!;
       expect(projectTileForClient(saved, 'UNFOGGED'), seed).not.toHaveProperty('hiddenObject');
@@ -195,10 +196,13 @@ describe('what stands on each level', () => {
 
   it('the exit portal is inactive until D8: it offers no action', () => {
     const { recipe, params } = delveLevelBoard(DELVE_PROFILES[0], 'boss');
-    const { hexobject } = tileOf(
-      runBoardPipeline(recipe, { boardId: recipe.id, seed: 'portal', params, game: testGame() }),
-      HEXOBJECT_KEYS.DELVE_EXIT_PORTAL,
-    );
+    const board = runBoardPipeline(recipe, {
+      boardId: recipe.id,
+      seed: 'portal',
+      params,
+      game: testGame(),
+    });
+    const hexobject = tokenOn(board.map, tileOf(board, HEXOBJECT_KEYS.DELVE_EXIT_PORTAL));
     expect(hexobject).toMatchObject({ isInteractable: false });
     expect(objectDestinationAction(hexobject, 'WORLD')).toBeNull();
   });

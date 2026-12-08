@@ -20,6 +20,7 @@ import { deserializeWorldDocument, serializeWorldDocument } from './static-board
 import type { TravelRun } from './travel-types';
 import { actWorld, stepWorld } from './world-commands';
 import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 type Board = 'static' | 'delve';
 
@@ -74,8 +75,8 @@ function freeStep(world: ServerWorld, visited: Set<string>): IHexCoordinates | n
         near.has(coordinateKey(tile.coordinates)) &&
         !visited.has(coordinateKey(tile.coordinates)) &&
         tile.isRevealed &&
-        !tile.hexobject &&
-        !tile.hiddenObject &&
+        tile.tokenId === null &&
+        tile.coveredTokenId === null &&
         tile.terrain === 'ground',
     )
     .map((tile) => tile.coordinates)
@@ -137,9 +138,10 @@ function engage(board: Board) {
   const run = armed(runOn(board));
   run.progress.knowledge.current = 50;
   const squadAt = place(run.world, HEXOBJECT_KEYS.SKELETON_PACK);
-  const squad = run.world.map.tiles.find(
-    (tile) => coordinateKey(tile.coordinates) === coordinateKey(squadAt),
-  )!.hexobject!;
+  const squad = tokenOn(
+    run.world.map,
+    run.world.map.tiles.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(squadAt))!,
+  )!;
   squad.id = run.world.map.mintTokenId() ?? squad.id;
   const squadId = squad.id;
   const attack = ok(

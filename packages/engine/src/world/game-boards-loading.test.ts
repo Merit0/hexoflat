@@ -21,6 +21,7 @@ import { createServerWorld, openBoard } from './open-board';
 import { deserializeWorld, serializeWorld } from './server-world';
 import { serializeWorldDocument } from './static-board-document';
 import { putTestToken, testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const SOURCES = ['packages/engine/src', 'apps/web/src', 'apps/api/src'];
@@ -38,7 +39,9 @@ function sourceFiles(dir: string): string[] {
 
 function placedIds(map: HexMapModel): string[] {
   return map.tiles.flatMap((tile) =>
-    [tile.hexobject, tile.hiddenObject].flatMap((object) => (object ? [object.id] : [])),
+    [tokenOn(map, tile), tokenOn(map, tile, 'COVERED')].flatMap((object) =>
+      object ? [object.id] : [],
+    ),
   );
 }
 
@@ -221,7 +224,7 @@ describe('REQ-REG-07 an unloaded board keeps only ids', () => {
     const id = tile.tokenId!;
     game.unload(home.mapId);
     const notLoaded = { code: 'BOARD_NOT_LOADED' };
-    expect(() => tile.hexobject).toThrow(expect.objectContaining(notLoaded));
+    expect(() => tokenOn(home.map, tile)).toThrow(expect.objectContaining(notLoaded));
     expect(() => home.map.tokenById(id)).toThrow(expect.objectContaining(notLoaded));
     expect(() => home.map.tokenAt(tile.coordinates)).toThrow(expect.objectContaining(notLoaded));
     expect(() => home.map.toJSON()).toThrow(expect.objectContaining(notLoaded));
