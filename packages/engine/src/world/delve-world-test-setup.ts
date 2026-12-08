@@ -21,6 +21,7 @@ import { drawnTokenId } from '../boards/token-ids';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { coveredOrTopTokenOn, tokenOn } from './token-commands';
+import { teleportHero } from './hero-presence-test-setup';
 
 export const HERO = 'hero-1';
 export const SEED = 'seed';
@@ -124,7 +125,7 @@ export function standBeside(world: ServerWorld, key: THexobjectKey) {
     ({ coordinates, tokenId, terrain }) =>
       near.has(coordinateKey(coordinates)) && tokenId === null && terrain === 'ground',
   )!;
-  world.heroCoordinates = { ...tile.coordinates };
+  teleportHero(world, { ...tile.coordinates });
   return gate;
 }
 

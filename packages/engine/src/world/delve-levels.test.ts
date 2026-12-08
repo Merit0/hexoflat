@@ -28,6 +28,7 @@ import { EHexActionType } from '../enums/hex-action-type';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { teleportHero } from './hero-presence-test-setup';
 
 const SOUTH = 'silesia-cave-south';
 const { DELVE_DESCENT, CAVE_EXIT } = HEXOBJECT_KEYS;
@@ -243,13 +244,13 @@ describe('the tier of the boss', () => {
       (placed) => placed.squad.hexobjectKey === squad,
     )!;
     target.tile.isRevealed = true;
-    run.world.heroCoordinates = {
+    teleportHero(run.world, {
       ...getHexNeighbors(target.tile.coordinates).find((hex) =>
         run.world.map.tiles.some(
           (tile) => coordinateKey(tile.coordinates) === coordinateKey(hex) && tile.tokenId === null,
         ),
       )!,
-    };
+    });
     const attack = actWorld(rich(run), {
       heroId: HERO,
       coordinates: target.tile.coordinates,

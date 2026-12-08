@@ -1,5 +1,6 @@
 import type { Presence } from '../aggregates/progress-state';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { heroCellOf, type HeroBoard } from './hero-presence';
 
 export type ArrivalStep =
   'BOARD_ENTRY' | 'TRAVEL' | 'PORTAL' | 'RESPAWN' | 'LOST_LEVEL' | 'PRESENCE';
@@ -31,12 +32,10 @@ export function requireArrival(
   return hex;
 }
 
-export function presenceOn(
-  world: BoardRef & { heroCoordinates: IHexCoordinates | null },
-): Presence {
+export function presenceOn(world: BoardRef & HeroBoard): Presence {
   return {
     locationKey: world.locationKey,
     mapId: world.mapId,
-    coordinates: { ...requireArrival(world.heroCoordinates, 'PRESENCE', world) },
+    coordinates: { ...requireArrival(heroCellOf(world), 'PRESENCE', world) },
   };
 }

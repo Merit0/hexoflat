@@ -19,6 +19,7 @@ import { actWorld, stepWorld, tickWorld, type WorldOutcome, type WorldRun } from
 import { applyWorldFixture } from './world-fixtures';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-s3';
 const DAY = 24 * 60 * 60 * 1000;
@@ -78,7 +79,7 @@ function standBeside(session: Session, key: THexobjectKey, skip = 0): IHexCoordi
       .map((hex) => tileAt(world, hex))
       .find(standable);
     if (!stand) continue;
-    world.heroCoordinates = { ...stand.coordinates };
+    teleportHero(world, { ...stand.coordinates });
     if (session.progress.presence)
       session.progress.presence = {
         ...session.progress.presence,

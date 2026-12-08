@@ -6,6 +6,7 @@ import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { teleportHero } from './hero-presence-test-setup';
 
 describe('world fixtures', () => {
   it('places an object on a free hex next to the hero and reports the changed tile', () => {
@@ -28,7 +29,7 @@ describe('world fixtures', () => {
 
   it('does nothing for a hero who stands nowhere', () => {
     const world = createServerWorld('camping', 'map-1', 'seed', 'hero-1', NO_GEAR, testGame());
-    world.heroCoordinates = null;
+    teleportHero(world, null);
     expect(
       applyWorldFixture(world, { kind: 'place-hexobject', key: HEXOBJECT_KEYS.HEALTH_BOTTLE }),
     ).toBeNull();

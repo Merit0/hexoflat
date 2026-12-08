@@ -23,6 +23,7 @@ import { applyWorldFixture } from './world-fixtures';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 const CELL_FIELDS = ['coordinates', 'isRevealed', 'terrain', 'exit', 'imagePath', 'regionId'];
@@ -187,7 +188,7 @@ describe('M9 sight with equipment on entry equals sight after a step', () => {
     const tree = world.map.tiles.find(
       (tile) => tokenOn(world.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.TREE,
     )!;
-    world.heroCoordinates = { ...tree.coordinates };
+    teleportHero(world, { ...tree.coordinates });
     const stored = JSON.parse(JSON.stringify(serializeWorldDocument(world))) as {
       board: { schemaVersion: string };
     };
@@ -225,7 +226,7 @@ describe('FOG_REVEALED on a static board', () => {
 
   it('crossing to the next board reports the arrival on that board', () => {
     const world = createServerWorld('silesia', 'fog-cross', 'seed', HERO, NO_GEAR, testGame());
-    world.heroCoordinates = { ...world.map.tiles.find((tile) => tile.exit === 'N')!.coordinates };
+    teleportHero(world, { ...world.map.tiles.find((tile) => tile.exit === 'N')!.coordinates });
     const outcome = travelWorld(
       {
         ...runOf(world),

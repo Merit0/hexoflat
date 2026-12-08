@@ -13,6 +13,8 @@ import { assertNever } from '../utils/assert-never';
 import { buildServerWorld, type ServerWorld } from './server-world';
 import { deserializeWorldDocument } from './static-board-document';
 import { GameBoards } from './game-boards';
+import type { Presence } from '../aggregates/progress-state';
+import { liftHero, placeHeroOn, seatHero } from './hero-presence';
 
 interface BoardPlace {
   locationKey: LocationKey;
@@ -38,6 +40,7 @@ export interface OpenBoardContext {
   sight: HeroSight;
   warn?: (message: string) => void;
   game: GameBoards;
+  presence?: Pick<Presence, 'mapId'> | null;
 }
 
 export function catalogueBoardSource(
@@ -62,8 +65,16 @@ export function openBoard(source: BoardSource, ctx: OpenBoardContext): ServerWor
 export function openBoard(source: BoardSource, ctx?: OpenBoardContext): ServerWorld {
   if (source.kind === 'BATTLE') return openBattleBoard(source);
   if (!ctx) throw new Error(`openBoard ${source.kind} needs a hero context`);
-  const { game } = ctx;
-  return game.open(sourceMapIdOf(source), (into) => openInto(source, ctx, into));
+  const { game, heroId } = ctx;
+  const mapId = sourceMapIdOf(source);
+  const held = mapId === null ? null : game.boardOf(mapId);
+  const carried = held
+    ? liftHero({ mapId: mapId!, map: held, heroCoordinates: null }, heroId)
+    : null;
+  const world = game.open(mapId, (into) => openInto(source, ctx, into));
+  if (carried) placeHeroOn(world, carried);
+  else if (ctx.presence?.mapId === world.mapId) seatHero(world, heroId);
+  return world;
 }
 
 function sourceMapIdOf(source: Exclude<BoardSource, BattleSource>): string | null {

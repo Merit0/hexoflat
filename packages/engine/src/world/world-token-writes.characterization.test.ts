@@ -24,6 +24,7 @@ import type { ServerWorld } from './server-world';
 import type { WorldRun } from './world-commands';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 
@@ -77,7 +78,7 @@ describe('REQ-ACT-08 characterization: Return Scroll portals are placed and remo
     const opened = openPortalWorld(portalRun(silesia), target);
     if (!opened.ok) throw new Error(opened.code);
     const openedCell = cellOf(opened.world.map, target);
-    silesia.heroCoordinates = { ...opened.world.heroCoordinates! };
+    teleportHero(silesia, { ...opened.world.heroCoordinates! });
     const run: PortalRun = {
       ...portalRun(silesia),
       progress: opened.progress,

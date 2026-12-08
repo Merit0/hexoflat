@@ -16,6 +16,7 @@ import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame, testTokens } from '../world/game-boards-test-setup';
 import { GameBoards } from '../world/game-boards';
 import { tokenOn } from '../world/token-commands';
+import { teleportHero } from '../world/hero-presence-test-setup';
 
 it('reveal-object makes the saved descent visible and usable through the ordinary gate command', () => {
   const { run } = inside();
@@ -28,10 +29,13 @@ it('reveal-object makes the saved descent visible and usable through the ordinar
   const tile = world.map.tiles.find((tile) => tokenOn(world.map, tile, 'COVERED'))!;
   const coordinates = tile.coordinates;
   const near = getHexNeighbors(coordinates).map(coordinateKey);
-  world.heroCoordinates = world.map.tiles.find(
-    (candidate) =>
-      near.includes(coordinateKey(candidate.coordinates)) && candidate.tokenId === null,
-  )!.coordinates;
+  teleportHero(
+    world,
+    world.map.tiles.find(
+      (candidate) =>
+        near.includes(coordinateKey(candidate.coordinates)) && candidate.tokenId === null,
+    )!.coordinates,
+  );
   tile.isRevealed = true;
   const via = { kind: 'gate', coordinates } as const;
   const before = snapshotTiles(world.map);

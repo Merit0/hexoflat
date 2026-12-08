@@ -17,13 +17,15 @@ import type { LocationKey } from '../registry/location-key';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { cloneWorldField, type SeekerEntrance } from './cloned-field';
 import { questDefinitionFor } from './quest-lookup';
+import { heroCellOf } from '../world/hero-presence';
 
 export const questEntranceId = (questId: string) => `quest-entrance:${questId}`;
 
 function reachableHexes(world: ServerWorld): Set<string> {
   const byKey = new Map(world.map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
   const visited = new Set<string>();
-  const queue = world.heroCoordinates ? [world.heroCoordinates] : [];
+  const start = heroCellOf(world);
+  const queue = start ? [start] : [];
   for (let i = 0; i < queue.length; i++) {
     const at = queue[i];
     const key = coordinateKey(at);
@@ -88,6 +90,7 @@ export function installQuestEntrances(
   );
   if (!missing.length) return changed;
   const reachable = reachableHexes(world);
+  const hero = heroCellOf(world);
   for (const { questId, placement } of missing) {
     const id = questEntranceId(questId);
     const activation = progress.quests.placementActivations?.[questId];
@@ -99,7 +102,7 @@ export function installQuestEntrances(
         random: deriveStream(world.worldSeed, activation ? `${id}:${activation}` : id),
       },
       {
-        occupied: world.heroCoordinates ? [world.heroCoordinates] : [],
+        occupied: hero ? [hero] : [],
         eligible: (tile) => reachable.has(coordinateKey(tile.coordinates)),
       },
     );
@@ -152,7 +155,7 @@ function entranceTile(
   const refusal = objectTransitionRefusal(
     world.map,
     tile,
-    world.heroCoordinates,
+    heroCellOf(world),
     !!(world.battle || world.engagement),
     action,
     HEXOBJECT_KEYS.HAND,
@@ -166,9 +169,10 @@ export function questEntranceFor(
   catalogue: QuestCatalogue = ALL_QUESTS,
 ): SeekerEntrance | null {
   const tile = entranceTile(world, questId, catalogue);
-  if (!tile || !world.heroCoordinates) return null;
+  const start = heroCellOf(world);
+  if (!tile || !start) return null;
   return {
     field: cloneWorldField(world, tile.coordinates),
-    start: { ...world.heroCoordinates },
+    start,
   };
 }

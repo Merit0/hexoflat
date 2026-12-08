@@ -5,13 +5,14 @@ import { closePortalIfOpen } from '../portal/apply-portal';
 import { findPortalSpot, placeReturnPortal } from '../portal/portal-placement';
 import type { PortalLink } from '../portal/portal-state';
 import { revealForHero } from './hero-sight-reveal';
-import { requireArrival } from './board-arrival';
+import { presenceOn, requireArrival } from './board-arrival';
+import { carryHero } from './hero-presence';
 import { freeCellNear } from '../boards/board-queries';
 import { CAMP_PORTAL_SPOT } from '../content/boards/camp-portal-spot';
 import { openDelveAt, releasedLevels } from '../delves/delve-record';
 import { discardClosedDelveKeys } from '../delves/delve-keys';
 import { closeDelveAt } from './delve-world';
-import { boardAt, closedVisitBoards, journeyOf, portalTargetOf } from './journey';
+import { boardAt, closedVisitBoards, heroJourneyOf, portalTargetOf } from './journey';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { isDelveLocation } from '../registry/location-key';
 import { createRecordingPorts } from './server-ports';
@@ -86,7 +87,7 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
   if (!entered) {
     return { ok: false, code: reasonOf(events, 'PORTAL_ENTER_REJECTED'), events, effects: [] };
   }
-  const target = portalTargetOf(journeyOf(progress));
+  const target = portalTargetOf(heroJourneyOf(progress, world));
   const to = target.board;
   const destination = boardAt(run, target);
   if (!destination) return { ok: false, code: 'NO_PORTAL', events: [], effects: [] };
@@ -122,19 +123,12 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
     }
   }
   const stand = !isDelveLocation(to) && anchor ? freeCellNear(destination.map, anchor) : null;
-  destination.heroCoordinates = requireArrival(
-    stand ?? destination.heroCoordinates,
-    'PORTAL',
-    destination,
-  );
-  const fog = revealForHero(destination, destination.heroCoordinates, run.inventory, 'portal');
+  const arrival = requireArrival(stand ?? destination.heroCoordinates, 'PORTAL', destination);
+  carryHero(world, destination, run.heroId, arrival);
+  const fog = revealForHero(destination, arrival, run.inventory, 'portal');
   const touched = removeClosedPortals(events, [world, destination], run);
   progress.portal = hero.portal ?? null;
-  progress.presence = {
-    locationKey: to,
-    mapId: destination.mapId,
-    coordinates: { ...destination.heroCoordinates },
-  };
+  progress.presence = { ...presenceOn(destination), locationKey: to };
   events.push({
     type: 'WORLD_TRAVELLED',
     payload: { heroId: run.heroId, from: world.locationKey, to, via: 'portal' },

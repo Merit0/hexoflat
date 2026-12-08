@@ -13,6 +13,7 @@ import { progressStateSchema } from '../aggregates/progress-state';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
+import { teleportHero } from '../world/hero-presence-test-setup';
 
 function setup() {
   const world = createServerWorld('silesia', 'silesia-map', 'seed', 'hero', NO_GEAR, testGame());
@@ -101,7 +102,7 @@ describe('Treasure Seeker world entrance', () => {
     )!;
     expect(marker).toBeDefined();
     marker.isRevealed = true;
-    world.heroCoordinates = getHexNeighbors(marker.coordinates)[0];
+    teleportHero(world, getHexNeighbors(marker.coordinates)[0]);
     expect(questEntranceFor(world, 'seeker-1', catalogue)).not.toBeNull();
     progress.quests.active = [];
     installQuestEntrances(world, progress, catalogue);
@@ -121,7 +122,7 @@ describe('Treasure Seeker world entrance', () => {
         (tile) => (tile.tokenId ?? undefined) === second.world.questEntrances?.['seeker-1'],
       )?.coordinates,
     ).toEqual(selected.coordinates);
-    first.world.heroCoordinates = getHexNeighbors(selected.coordinates)[0];
+    teleportHero(first.world, getHexNeighbors(selected.coordinates)[0]);
     installQuestEntrances(first.world, first.progress);
     expect(
       first.world.map.tiles.find(
@@ -235,12 +236,12 @@ describe('quest entrance access', () => {
       (tile) => (tile.tokenId ?? undefined) === world.questEntrances?.['seeker-1'],
     )!;
     marker.isRevealed = false;
-    world.heroCoordinates = getHexNeighbors(marker.coordinates)[0];
+    teleportHero(world, getHexNeighbors(marker.coordinates)[0]);
     expect(questEntranceFor(world, 'seeker-1')).toBeNull();
     marker.isRevealed = true;
     expect(questEntranceFor(world, 'seeker-1')).not.toBeNull();
     expect(questEntranceFor(world, 'seeker-2')).toBeNull();
-    world.heroCoordinates = marker.coordinates;
+    teleportHero(world, marker.coordinates);
     expect(questEntranceFor(world, 'seeker-1')).toBeNull();
   });
 });
@@ -257,9 +258,10 @@ function standingBesideEntrance() {
       .filter((tile) => tile.tokenId === null && tile.terrain === 'ground')
       .map((tile) => coordinateKey(tile.coordinates)),
   );
-  world.heroCoordinates = getHexNeighbors(marker.coordinates).find((hex) =>
-    free.has(coordinateKey(hex)),
-  )!;
+  teleportHero(
+    world,
+    getHexNeighbors(marker.coordinates).find((hex) => free.has(coordinateKey(hex))),
+  );
   return { world, progress, marker };
 }
 

@@ -26,6 +26,7 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { battleBoardMapId } from '../battle/battle-field';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 
@@ -269,7 +270,7 @@ describe('a portal on the server', () => {
     const target = freeBeside(silesia);
     const opened = openPortalWorld(baseRun(silesia), target);
     if (!opened.ok) throw new Error(opened.code);
-    silesia.heroCoordinates = { ...opened.world.heroCoordinates! };
+    teleportHero(silesia, { ...opened.world.heroCoordinates! });
 
     const run: PortalRun = {
       ...baseRun(silesia),
@@ -312,7 +313,7 @@ describe('a portal closed on the server', () => {
     const opened = openPortalWorld(baseRun(silesia), target);
     if (!opened.ok) throw new Error(opened.code);
     const exit = silesia.map.tiles.find((tile) => tile.exit)!;
-    silesia.heroCoordinates = { ...exit.coordinates };
+    teleportHero(silesia, { ...exit.coordinates });
     const crossed = travelWorld(
       { ...baseRun(silesia), progress: opened.progress, ...finders([]), game: testGame() },
       { kind: 'exit' },

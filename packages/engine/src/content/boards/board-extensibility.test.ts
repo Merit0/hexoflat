@@ -93,8 +93,10 @@ async function engine() {
   const { emptyProgressState } = await import('../../aggregates/progress-state');
   const { emptyInventoryState } = await import('../../inventory/inventory-state');
   const { testGame } = await import('../../world/game-boards-test-setup');
+  const { teleportHero } = await import('../../world/hero-presence-test-setup');
   return {
     testGame,
+    teleportHero,
     createServerWorld,
     travelWorld,
     actWorld,
@@ -205,7 +207,7 @@ describe('BOARD-DOMAIN:S6 a static board added by drawing, catalogue row and atl
       NO_GEAR,
       api.testGame(),
     );
-    north.heroCoordinates = { ...NORTH_EXIT };
+    api.teleportHero(north, { ...NORTH_EXIT });
     const farNorth = cross(api, game.run(north, 1_000));
     expect(farNorth.locationKey).toBe(FAR_NORTH);
     expect(farNorth.heroCoordinates).toEqual(LANDING);
@@ -223,13 +225,13 @@ describe('BOARD-DOMAIN:S6 a static board added by drawing, catalogue row and atl
     expect(tileAt(reloaded, TREE)!.resourceSpawner).toEqual(timer);
     expect(revealedKeys(reloaded)).toEqual(seen);
 
-    reloaded.heroCoordinates = { ...SOUTH_EXIT };
+    api.teleportHero(reloaded, { ...SOUTH_EXIT });
     const back = cross(api, game.run(reloaded, cutDone + 2_000));
     expect(back.locationKey).toBe('silesia-north');
     expect(back.heroCoordinates).toEqual(LANDING_BACK);
     game.save(reloaded);
 
-    back.heroCoordinates = { ...NORTH_EXIT };
+    api.teleportHero(back, { ...NORTH_EXIT });
     const again = cross(api, game.run(back, cutDone + 3_000));
     expect(again.locationKey).toBe(FAR_NORTH);
     expect(again.mapId).toBe(played.mapId);

@@ -1,10 +1,11 @@
 import { revealForHero } from './hero-sight-reveal';
-import { requireArrival } from './board-arrival';
+import { presenceOn, requireArrival } from './board-arrival';
+import { carryHero, heroCellOf } from './hero-presence';
 import type { ProgressState } from '../aggregates/progress-state';
 import type { DomainEvent } from '../commands/types';
 import { freeDelve, openDelveAt, releasedLevels } from '../delves/delve-record';
 import { boardOwnerOf } from './board-owner';
-import { boardAt, closedVisitBoards, homeOf, journeyOf } from './journey';
+import { boardAt, closedVisitBoards, heroJourneyOf, homeOf, journeyOf } from './journey';
 import { discardClosedDelveKeys } from '../delves/delve-keys';
 import type { InventoryState } from '../inventory/inventory-state';
 import { closePortalIfOpen } from '../portal/apply-portal';
@@ -35,20 +36,21 @@ export function leaveBattleForCamp(run: TravelRun, reason: 'DEATH' | 'FLEE'): Tr
   departed.battle = null;
   departed.engagement = null;
 
-  const home = homeOf(journeyOf(progress));
+  const home = homeOf(heroJourneyOf(progress, departed));
   const destination = departed.locationKey === home.board ? departed : boardAt(run, home);
   if (!destination) return { ok: false, code: 'NO_WORLD', events: [], effects: [] };
   const touched = removeClosedPortals(closure, [departed, destination], run);
 
-  destination.heroCoordinates = requireArrival(destination.heroCoordinates, 'RESPAWN', destination);
-  const fog = revealForHero(destination, destination.heroCoordinates, run.inventory, 'respawn');
+  const arrival = requireArrival(
+    destination === departed ? heroCellOf(departed, run.heroId) : destination.heroCoordinates,
+    'RESPAWN',
+    destination,
+  );
+  carryHero(departed, destination, run.heroId, arrival);
+  const fog = revealForHero(destination, arrival, run.inventory, 'respawn');
 
   if (reason === 'DEATH') progress.health.current = RESPAWN_HEARTS;
-  progress.presence = {
-    locationKey: home.board,
-    mapId: destination.mapId,
-    coordinates: { ...destination.heroCoordinates },
-  };
+  progress.presence = { ...presenceOn(destination), locationKey: home.board };
   const events = [
     ...closure,
     ...closeDelveAt(
@@ -109,6 +111,7 @@ export function leaveLostLevel(
       : { delves: progress.delves, events: [] };
   const home = homeOf(journeyOf(progress));
   const coordinates = { ...requireArrival(camp.heroCoordinates, 'LOST_LEVEL', camp) };
+  carryHero(camp, camp, heroId, coordinates);
   const after: ProgressState = {
     ...progress,
     ...(freed.delves ? { delves: freed.delves } : {}),

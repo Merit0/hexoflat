@@ -27,6 +27,7 @@ import {
 } from '../content/boards/token-type-fixtures';
 import { getHexNeighbors } from '../utils/hex-utils';
 import { tokenOn } from './token-commands';
+import { teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-tok';
 const CATALOGUE = '../content/boards/board-catalogue';
@@ -151,7 +152,7 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
           tile.terrain === 'ground',
       ),
     )!;
-    camp.heroCoordinates = { ...stand };
+    teleportHero(camp, { ...stand });
     return { api, camp };
   }
 

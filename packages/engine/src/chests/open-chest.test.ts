@@ -30,6 +30,7 @@ import { GameBoards } from '../world/game-boards';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { teleportHero } from '../world/hero-presence-test-setup';
 
 function keyAt(world: ServerWorld, at: IHexCoordinates) {
   return tokenOn(world.map, tileOf(world, at))?.hexobjectKey;
@@ -110,7 +111,7 @@ describe('opening a chest', () => {
     const { world, chest } = chestScene();
     const standOn = freeNeighbour(world, chest);
     putObject(world, standOn, HEXOBJECT_KEYS.CHEST);
-    world.heroCoordinates = { ...standOn };
+    teleportHero(world, { ...standOn });
     const target = getHexNeighbors(standOn).find(
       (coord) => tileOf(world, coord).tokenId === null && coord.columnIndex !== chest.columnIndex,
     );
@@ -134,7 +135,7 @@ describe('opening a chest', () => {
     const { world, chest } = chestScene();
     const standOn = freeNeighbour(world, chest);
     putObject(world, standOn, HEXOBJECT_KEYS.CHEST);
-    world.heroCoordinates = { ...standOn };
+    teleportHero(world, { ...standOn });
     const poor = runOf(world);
     poor.progress.knowledge.current = 0;
     const outcome = actWorld(poor, openAction(chest));
@@ -155,7 +156,7 @@ describe('opening a chest', () => {
     expect(
       openRefusal({ map: world.map, heroes: { 'hero-1': hero } }, tileOf(world, chest), 'hero-1'),
     ).toBe('NOT_ADJACENT');
-    world.heroCoordinates = faraway;
+    teleportHero(world, faraway);
     const before = snapshotOf(world);
     expect(actWorld(runOf(world), openAction(chest))).toMatchObject({ ok: false, code: 'TOO_FAR' });
     expect(snapshotOf(world)).toBe(before);

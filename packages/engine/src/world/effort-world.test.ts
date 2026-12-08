@@ -20,6 +20,7 @@ import { actWorld, stepWorld, type WorldOutcome, type WorldRun } from './world-c
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 const SECRET = 'secret-of-the-server';
@@ -30,7 +31,7 @@ function scene(will = 0, locationKey: 'silesia' | 'camping' = 'silesia'): WorldR
   const world = createServerWorld(locationKey, 'effort-map', SECRET, HERO, NO_GEAR, testGame());
   world.map = new HexMapBuilder(testGame()).name('effort').width(7).height(7).build();
   for (const tile of world.map.tiles) tile.isRevealed = true;
-  world.heroCoordinates = { ...START };
+  teleportHero(world, { ...START });
   const run = runOf(world, { progress: emptyProgressState(HERO) });
   run.progress.knowledge.current = will;
   return run;
@@ -188,7 +189,7 @@ describe('REQ-DELVE-020 a refused effort step', () => {
 
   it('REQ-DELVE-020 a challenge of another hex or another map is not answered', () => {
     const moved = asked(scene());
-    moved.world.heroCoordinates = { columnIndex: 3, rowIndex: 3 };
+    teleportHero(moved.world, { columnIndex: 3, rowIndex: 3 });
     expectRefused(moved, () => correct(moved), 'EFFORT_CHALLENGE_NOT_FOUND');
     const elsewhere = asked(scene());
     elsewhere.world.mapId = 'another-map';
@@ -203,7 +204,7 @@ describe('REQ-DELVE-020 a refused effort step', () => {
 
   it('REQ-DELVE-020 without a hero hex or with an open battle nothing is issued', () => {
     const lost = scene();
-    lost.world.heroCoordinates = null;
+    teleportHero(lost.world, null);
     expectRefused(lost, () => requestEffortStep(lost, TARGET), 'NO_POSITION');
     const fighting = scene();
     fighting.world.battle = {} as never;
@@ -253,7 +254,7 @@ describe('REQ-DELVE-020 an effort step beside a normal step', () => {
 
   it('REQ-DELVE-020 a long path stops when the Will is gone, then one hex per answer', () => {
     let run = scene(2);
-    run.world.heroCoordinates = { columnIndex: 0, rowIndex: 2 };
+    teleportHero(run.world, { columnIndex: 0, rowIndex: 2 });
     const paid = { willZone: 'paid' as const, combatActive: false };
     expect(travelStepBudget(5, run.progress.knowledge.current, paid)).toBe(2);
     const at = (columnIndex: number) => ({ columnIndex, rowIndex: 2 });

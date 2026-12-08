@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T4c-7b: the hero token stands on the presence board's `ACTOR` layer: the croupier seats it on open (`OpenBoardContext.presence`; a reopened or redrawn `mapId` carries the same object) and at a command boundary (`seatHero`, until 7c); a step is `moveToken(PLAYER)` in `arriveAt`; travel, portal, respawn, reset, refresh and a lost level use `carryHero` (REMOVED + PLACED, same instance); `presenceOn`, `heroJourneyOf` and saved/projected `heroCoordinates` read the token (`world/hero-presence.ts`); tests teleport with `teleportHero` (REQ-HERO-01/03/05)
 - T4c-7a: third cell layer `ACTOR` (excluded from document, diff, projection, tile diffs); content token `hero` (NONE); content `actorStands` (loot `false`) read by `canActorStand` with one `standOverride` hook, used by `canEnter`; `placeHero`/`transferHero`/`removeHero` (`world/hero-token.ts`) croupier only (REQ-STAND-01, REQ-HERO-02/04a); production does not place the hero yet (T4c-7b)
 - T4c-6b: engine and API tests read tokens only via `tokenOn` / `coveredOrTopTokenOn`, presence via `tile.tokenId`; `hexoflat/no-tile-token-read` covers engine and API tests (exempt only L0 `quest-map-state.ts`; web until T4c-11)
 - T4c-6a: engine production and API test-support read tokens only via `tokenOn(map, tile, layer)` / `coveredOrTopTokenOn` (registry of `map.tokens`, `TOKEN_MISSING` on an unknown id, REQ-TOK-02), presence via `tile.tokenId`/`coveredTokenId`; type-aware ESLint `hexoflat/no-tile-token-read` (tests and web until 6b/T4c-11)

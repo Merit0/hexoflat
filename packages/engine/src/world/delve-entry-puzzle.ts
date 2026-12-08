@@ -17,9 +17,11 @@ import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import type { ServerWorld } from './server-world';
 import { tokenOn } from './token-commands';
+import { heroCellOf } from './hero-presence';
 
 export function ensureDelveEntryPuzzle(world: ServerWorld, record: DelveRecord): boolean {
-  if (world.entryPuzzle || !world.heroCoordinates) return false;
+  const at = heroCellOf(world);
+  if (world.entryPuzzle || !at) return false;
   if (!record.levels.some(({ kind, mapId }) => kind === 'entry' && mapId === world.mapId))
     return false;
   const descent = delveDescentKey(record, 'entry');
@@ -28,13 +30,7 @@ export function ensureDelveEntryPuzzle(world: ServerWorld, record: DelveRecord):
   )
     return false;
   const settings = delveEntryPuzzle(record);
-  const puzzle = createSecretPath(
-    world.map,
-    world.heroCoordinates,
-    settings,
-    world.worldSeed,
-    descent,
-  );
+  const puzzle = createSecretPath(world.map, at, settings, world.worldSeed, descent);
   if (!puzzle) throw new Error('No secret path on the entry level');
   world.entryPuzzle = puzzle;
   showSecretPathNumbers(world.map, puzzle, world.worldSeed);

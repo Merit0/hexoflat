@@ -20,6 +20,7 @@ import {
   withTransitionFixture,
 } from '../content/boards/transition-fixtures';
 import { getHexNeighbors } from '../utils/hex-utils';
+import { teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-tr';
 const CATALOGUE = '../content/boards/board-catalogue';
@@ -191,7 +192,7 @@ describe('REQ-TR-02 a new board in another dimension is reachable with data only
           tile.terrain === 'ground',
       ),
     )!;
-    camp.heroCoordinates = { ...stand };
+    teleportHero(camp, { ...stand });
     return { api, camp };
   }
 

@@ -6,6 +6,7 @@ import { SILESIA_EAST_BOARD } from './static/silesia-east';
 import type * as Catalogue from './board-catalogue';
 import type { LocationKey } from '../../registry/location-key';
 import { NO_GEAR } from '../../map/hero-fog-test-setup';
+import { teleportHero } from '../../world/hero-presence-test-setup';
 
 const CATALOGUE = './board-catalogue';
 const FAR_EAST = 'far-east';
@@ -101,7 +102,7 @@ describe('board catalogue: a new world board', () => {
     });
 
     const east = createServerWorld('silesia-east', 'east-1', 'seed', 'hero', NO_GEAR, testGame());
-    east.heroCoordinates = { columnIndex: 17, rowIndex: 8 };
+    teleportHero(east, { columnIndex: 17, rowIndex: 8 });
     const there = travelWorld(run(east), { kind: 'exit' });
     if (!there.ok) throw new Error(there.code);
     expect(there.destination.locationKey).toBe(FAR_EAST);

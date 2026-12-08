@@ -28,6 +28,7 @@ import { clientDiffs, clientEngagement, clientWorld, freshFakeWorld } from './fa
 import { enterRefusal } from '@hexoflat/engine/world/enter-rule';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import { presenceOn } from '@hexoflat/engine/world/board-arrival';
+import { relocateHero } from '@hexoflat/engine/world/hero-presence';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import type {
   HeroSnapshot,
@@ -190,7 +191,7 @@ export function fakePresence() {
 
 export function fakePlaceHero(at: { columnIndex: number; rowIndex: number }): void {
   const held = world!;
-  held.heroCoordinates = { ...at };
+  relocateHero(held, at);
   const { presence } = store!.progress.state;
   if (presence) presence.coordinates = { ...at };
 }

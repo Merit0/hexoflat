@@ -19,6 +19,7 @@ import {
   through,
 } from './delve-world-test-setup';
 import { testGame } from './game-boards-test-setup';
+import { teleportHero } from './hero-presence-test-setup';
 
 const {
   CAMPING_ENTRANCE,
@@ -151,7 +152,7 @@ describe('REQ-TR-01 every token transition reaches the same board and arrival ce
       const world = createServerWorld(key, `${key}-1`, SEED, HERO, NO_GEAR, testGame());
       const exits = world.map.tiles.filter((tile) => tile.exit);
       for (const exit of exits) {
-        world.heroCoordinates = { ...exit.coordinates };
+        teleportHero(world, { ...exit.coordinates });
         const out = travelWorld(runIn(world), { kind: 'exit' });
         crossed[`${key}@${coordinateKey(exit.coordinates)}`] = out.ok ? landing(out) : out.code;
       }

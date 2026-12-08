@@ -12,6 +12,7 @@ import { createServerWorld } from './open-board';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
+import { teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-redrawn';
 
@@ -101,7 +102,7 @@ describe('REQ-BOARD-012 a drawn board saved from an older drawing', () => {
   it('REQ-BOARD-012 leaves the hero on their hex when it is still open ground', () => {
     const saved = savedSilesia();
     const stays = openGround(saved, coordinateKey(saved.heroCoordinates!));
-    saved.heroCoordinates = { ...stays };
+    teleportHero(saved, { ...stays });
 
     const rebuilt = rebuildOutdatedDrawing(saved, HERO, NO_GEAR, testGame())!;
 
@@ -116,7 +117,7 @@ describe('REQ-BOARD-012 a drawn board saved from an older drawing', () => {
     const saved = savedSilesia();
     const entry = { ...saved.heroCoordinates! };
     const blocked = saved.map.tiles.find((tile) => !isTerrainPassable(tile.terrain))!;
-    saved.heroCoordinates = { ...blocked.coordinates };
+    teleportHero(saved, { ...blocked.coordinates });
 
     expect(rebuildOutdatedDrawing(saved, HERO, NO_GEAR, testGame())!.heroCoordinates).toEqual(
       entry,

@@ -32,8 +32,15 @@ import { coordinateKey } from '../utils/hex-utils';
 import { createDelveWorld } from './delve-world';
 import { ensureDelveEntryPuzzle } from './delve-entry-puzzle';
 import { findArrivalHex, findEntryHex } from './hero-placement';
-import { requireArrival } from './board-arrival';
-import { closedVisitBoards, journeyOf, levelUpOf, visitExitOf, type JourneyFrame } from './journey';
+import { presenceOn, requireArrival } from './board-arrival';
+import {
+  closedVisitBoards,
+  heroJourneyOf,
+  levelUpOf,
+  visitExitOf,
+  type JourneyFrame,
+} from './journey';
+import { carryHero, heroCellOf, seatHero } from './hero-presence';
 import type { ServerWorld } from './server-world';
 import type { WorldEffect } from './server-ports';
 import { closePortalIfOpen } from '../portal/apply-portal';
@@ -136,7 +143,7 @@ function returnFrame(
   delve: DelveOutcome | null,
 ): JourneyFrame | null {
   if (source.kind !== 'VISIT' || !delve?.ok) return null;
-  const journey = journeyOf(run.progress);
+  const journey = heroJourneyOf(run.progress, run.world);
   if (delve.left) return visitExitOf(journey);
   return source.command === 'ASCEND_DELVE' && delve.entered ? levelUpOf(journey) : null;
 }
@@ -261,7 +268,8 @@ function arrivalHex(
 
 export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
   const { world: departed, heroId } = run;
-  const position = departed.heroCoordinates;
+  seatHero(departed, heroId);
+  const position = heroCellOf(departed, heroId);
   if (!position) return refuse('NO_POSITION');
   if (worldBattleOpen(departed)) return refuse('BATTLE_OPEN');
   const route =
@@ -279,17 +287,14 @@ export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
   events.push(...closure);
 
   const touched = removeClosedPortals(closure, [departed, destination], run);
+  const arrival = arrivalHex(run, route, destination);
   departed.heroCoordinates = { ...(route.resting ?? position) };
-  destination.heroCoordinates = arrivalHex(run, route, destination);
-  const fog = revealForHero(destination, destination.heroCoordinates, inventory, 'arrival');
+  carryHero(departed, destination, heroId, arrival);
+  const fog = revealForHero(destination, arrival, inventory, 'arrival');
 
   if (departed.locationKey !== to && countsAsTrip(MapRegistry.get(to).boardKind))
     progress.trips += 1;
-  progress.presence = {
-    locationKey: to,
-    mapId: destination.mapId,
-    coordinates: { ...destination.heroCoordinates },
-  };
+  progress.presence = { ...presenceOn(destination), locationKey: to };
   events.push({
     type: 'WORLD_TRAVELLED',
     payload: { heroId, from: departed.locationKey, to, via: via.kind },

@@ -7,6 +7,7 @@ import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { applyWorldFixture, delveSeedFixtureSchema, pinDelveSeed } from './world-fixtures';
 import { tokenOn } from './token-commands';
 import type HexMapModel from '../map/models/hex-map-model';
+import { teleportHero } from './hero-presence-test-setup';
 
 const { BONE_COURT, DELVE_DESCENT } = HEXOBJECT_KEYS;
 
@@ -76,12 +77,15 @@ describe('the seed of the e2e flee spec', () => {
   it(`REQ-JR-11 seed ${GUARDED_KEY_SEED} gives level 2 a locked descent and one chest at (4,13)`, () => {
     const table = game();
     const surface = table.run.world;
-    surface.heroCoordinates = getHexNeighbors(NORTH_ENTRANCE).find((hex) => {
-      const tile = surface.map.tiles.find(
-        (t) => coordinateKey(t.coordinates) === coordinateKey(hex),
-      );
-      return tile?.terrain === 'ground' && tile.tokenId === null;
-    })!;
+    teleportHero(
+      surface,
+      getHexNeighbors(NORTH_ENTRANCE).find((hex) => {
+        const tile = surface.map.tiles.find(
+          (t) => coordinateKey(t.coordinates) === coordinateKey(hex),
+        );
+        return tile?.terrain === 'ground' && tile.tokenId === null;
+      }),
+    );
     surface.map.tiles.find(
       ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(NORTH_ENTRANCE),
     )!.isRevealed = true;

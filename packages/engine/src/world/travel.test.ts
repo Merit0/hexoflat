@@ -17,6 +17,7 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 const SEED = 'seed';
@@ -66,7 +67,7 @@ function placeBeside(world: ServerWorld, key: THexobjectKey) {
 
 function standOnExit(world: ServerWorld) {
   const exit = world.map.tiles.find((tile) => tile.exit)!;
-  world.heroCoordinates = { ...exit.coordinates };
+  teleportHero(world, { ...exit.coordinates });
 }
 
 const EXIT: TravelVia = { kind: 'exit' };
@@ -93,7 +94,7 @@ describe('a crossing of the board edge on the server', () => {
     'REQ-BOARD-013 from the east passage hex on row %i the hero goes on along the same row and rests behind it',
     (rowIndex) => {
       const startWorld = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR, testGame());
-      startWorld.heroCoordinates = { columnIndex: 17, rowIndex };
+      teleportHero(startWorld, { columnIndex: 17, rowIndex });
       const outcome = travelWorld(runOf(startWorld), EXIT);
       if (!outcome.ok) throw new Error(outcome.code);
       expect(outcome.destination.locationKey).toBe('silesia-east');
@@ -137,7 +138,7 @@ describe('gate arrival with an active quest', () => {
         ),
     )!;
     expect(saved).toBeDefined();
-    stored.heroCoordinates = saved;
+    teleportHero(stored, saved);
     const markerId = tokenOn(stored.map, marker)!.id;
     const outcome = travelWorld(run, { kind: 'gate', coordinates: gate });
     if (!outcome.ok) throw new Error(outcome.code);

@@ -31,6 +31,7 @@ import { fullBag } from '../trade/trade-test-setup';
 import { actWorld } from '../world';
 import { battleCentreOffset } from '../battle/hex-battle-geom';
 import { axialToOffset } from '../utils/hex-utils';
+import { teleportHero } from '../world/hero-presence-test-setup';
 
 const SEED = 'golden-3';
 
@@ -54,7 +55,7 @@ describe('CH-P0 payload snapshots: the whole open event and every refusal event,
       worldRefusal((scene) => {
         const spot = freeNeighbour(scene.world, scene.chest);
         putObject(scene.world, spot, HEXOBJECT_KEYS.CHEST_OPEN);
-        scene.world.heroCoordinates = { ...spot };
+        teleportHero(scene.world, { ...spot });
       }),
     ).toMatchSnapshot();
   });

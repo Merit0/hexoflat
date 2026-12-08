@@ -23,6 +23,7 @@ import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
 import type HexMapModel from '../map/models/hex-map-model';
+import { teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 const SEED = 'seed';
@@ -67,7 +68,7 @@ function besideEntrance(profileId: string): { world: ServerWorld; gate: HexTileM
   const world = createServerWorld(location, `${location}-1`, SEED, HERO, NO_GEAR, testGame());
   const gate = entranceOf(world, profileId);
   gate.isRevealed = true;
-  world.heroCoordinates = { ...getHexNeighbors(gate.coordinates)[0] };
+  teleportHero(world, { ...getHexNeighbors(gate.coordinates)[0] });
   return { world, gate };
 }
 

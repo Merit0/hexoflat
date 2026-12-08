@@ -13,13 +13,17 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { MapRegistry, type MapDefinition } from '../registry/world-map-registry';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { staleWorldOf, type ServerWorld } from './server-world';
-import { createServerWorld } from './open-board';
+import { createServerWorld, openBoard } from './open-board';
+import { GameBoards } from './game-boards';
+import { heroTileOn } from './hero-presence';
+import { presenceOn } from './board-arrival';
 import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
 import { playStaticBoard } from './static-board-test-setup';
 import { actWorld, tickWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-s3';
 const TREE = { columnIndex: 5, rowIndex: 5 };
@@ -67,7 +71,7 @@ function load(stored: unknown, warnings: string[] = []): ServerWorld {
 
 function silesiaWithCutTree(): ServerWorld {
   const world = createServerWorld('silesia', 'silesia-map', 'seed', HERO, NO_GEAR, testGame());
-  world.heroCoordinates = { ...BESIDE_TREE };
+  teleportHero(world, { ...BESIDE_TREE });
   tileAt(world, TREE)!.isRevealed = true;
   const run = {
     world,
@@ -179,6 +183,27 @@ describe('STATIC-BOARD:state a drawing edit reaches an old save (M4)', () => {
     expect(hexDistance(stands, BESIDE_TREE)).toBe(1);
     expect(canEnter(tileAt(loaded, stands), HERO_ARRIVAL)).toBe(true);
     expect(tileAt(loaded, stands)!.isRevealed).toBe(true);
+  });
+});
+
+describe('REQ-HERO-01 a redrawn static board opened again carries the hero', () => {
+  it('REQ-HERO-01 the same hero object stands on the shifted cell and presence follows it', () => {
+    const world = silesiaWithCutTree();
+    const game = GameBoards.ofBoard(world.map);
+    const hero = game.tokenById(HERO)!;
+    expect(heroTileOn(world.map, HERO)).not.toBeNull();
+    const stored = save(world);
+    redrawSilesia([{ at: BESIDE_TREE, symbol: 'K' }]);
+
+    const opened = openBoard(
+      { kind: 'STORED', document: stored, now: 62_000 },
+      { heroId: HERO, sight: NO_GEAR, game },
+    );
+    const stands = opened.heroCoordinates!;
+    expect(stands).not.toEqual(BESIDE_TREE);
+    expect(game.tokenById(HERO)).toBe(hero);
+    expect(heroTileOn(opened.map, HERO)!.coordinates).toEqual(stands);
+    expect(presenceOn(opened).coordinates).toEqual(stands);
   });
 });
 

@@ -12,8 +12,8 @@ import { tokenOn } from './token-commands';
 
 function placed(map: HexMapModel) {
   return map.tiles.flatMap((tile) =>
-    [tokenOn(map, tile), tokenOn(map, tile, 'COVERED')].flatMap((object) =>
-      object ? [object] : [],
+    [tokenOn(map, tile), tokenOn(map, tile, 'COVERED'), tokenOn(map, tile, 'ACTOR')].flatMap(
+      (object) => (object ? [object] : []),
     ),
   );
 }

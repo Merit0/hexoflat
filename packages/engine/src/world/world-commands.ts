@@ -27,6 +27,8 @@ import { createRecordingPorts, type WorldClientHint, type WorldEffect } from './
 import { worldDropContext, type ServerWorld } from './server-world';
 import { diffTiles, snapshotTiles, type TileDiff, type TileSnapshot } from './tile-diff';
 import { tokenOn } from './token-commands';
+import { heroCellOf, seatHero, stepHero } from './hero-presence';
+import { presenceOn } from './board-arrival';
 
 export interface WorldRun {
   world: ServerWorld;
@@ -55,7 +57,8 @@ export function heroModelOf(progress: ProgressState): HeroModel {
 }
 
 export function heroOf(run: WorldRun): HeroState | null {
-  const { heroCoordinates } = run.world;
+  seatHero(run.world, run.heroId);
+  const heroCoordinates = heroCellOf(run.world, run.heroId);
   if (!heroCoordinates) return null;
   return {
     id: run.heroId,
@@ -168,22 +171,23 @@ export function arriveAt(
   move: Extract<HexMove, { ok: true }>,
   paid: { progress: ProgressState; events: DomainEvent[] },
 ): WorldOutcome {
-  const world: ServerWorld = {
-    ...run.world,
-    heroCoordinates: { ...target },
-    engagement: move.engagement,
-  };
+  const from = heroCellOf(run.world, run.heroId)!;
+  const world: ServerWorld = { ...run.world, engagement: move.engagement };
+  stepHero(world, run.heroId, target);
+  const progress = paid.progress.presence
+    ? { ...paid.progress, presence: presenceOn(world) }
+    : paid.progress;
   const fog = revealForHero(world, target, run.inventory, 'step');
   const puzzleEvents = stepDelveEntryPuzzle(
     world,
     openDelveAt(run.progress.delves, world.mapId),
-    run.world.heroCoordinates!,
+    from,
     target,
   );
   return {
     ok: true,
     world,
-    progress: paid.progress,
+    progress,
     inventory: run.inventory,
     events: [...move.events, ...paid.events, ...fog, ...puzzleEvents],
     tileDiffs: diffTiles(move.before, world.map),
@@ -276,8 +280,8 @@ export function actWorld(
   world.engagement = state.engagement ?? world.engagement;
   const stands = hero.coordinates;
   if (hexDistance(stands, from) > 0) {
-    world.heroCoordinates = { ...stands };
-    if (progress.presence) progress.presence = { ...progress.presence, coordinates: { ...stands } };
+    stepHero(world, run.heroId, stands);
+    if (progress.presence) progress.presence = presenceOn(world);
   }
   progress.health = model.healthState();
   return {

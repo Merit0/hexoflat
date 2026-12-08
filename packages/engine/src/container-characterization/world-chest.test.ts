@@ -22,6 +22,7 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, hexDistance, offsetToAxial } from '../utils/hex-utils';
 import { actWorld, type ServerWorld } from '../world';
 import { tokenOn } from '../world/token-commands';
+import { teleportHero } from '../world/hero-presence-test-setup';
 
 function worldOf(scene: ReturnType<typeof chestScene>, hero = scene.entry): ChestWorld {
   return {
@@ -47,7 +48,7 @@ function farSpot(world: ServerWorld) {
 function standingOn(world: ServerWorld, key: typeof HEXOBJECT_KEYS.CHEST_OPEN) {
   const spot = freeNeighbour(world, world.heroCoordinates!);
   putObject(world, spot, key);
-  world.heroCoordinates = { ...spot };
+  teleportHero(world, { ...spot });
 }
 
 describe('CH-P0 world chest: check order (matrix row 1)', () => {
@@ -114,7 +115,7 @@ describe('CH-P0 world chest: re-entry ban and empty state', () => {
       HEXOBJECT_KEYS.CHEST_OPEN,
     );
     const next = freeNeighbour(outcome.world, scene.chest);
-    outcome.world.heroCoordinates = { ...next };
+    teleportHero(outcome.world, { ...next });
     const again = actWorld(runOf(outcome.world), openAction(scene.chest));
     expect(JSON.stringify(again.events)).toContain('CONTAINER_EMPTY');
   });

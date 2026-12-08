@@ -25,6 +25,7 @@ import { actWorld, stepWorld, tickWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { teleportHero } from './hero-presence-test-setup';
 
 describe('REQ-DELVE-003 the entrances of one location', () => {
   it('REQ-DELVE-003 two entrances open two caves with their own map and tier', () => {
@@ -128,19 +129,22 @@ describe('REQ-DELVE-004 the way home from a delve', () => {
     for (const { hex, profileId } of drawnDelveEntrances('silesia')) {
       const table = game();
       const { run, save } = table;
-      run.world.heroCoordinates = getHexNeighbors(hex).find((near) =>
-        run.world.map.tiles.some(
-          (tile) =>
-            coordinateKey(tile.coordinates) === coordinateKey(near) &&
-            tile.tokenId === null &&
-            tile.terrain === 'ground',
+      teleportHero(
+        run.world,
+        getHexNeighbors(hex).find((near) =>
+          run.world.map.tiles.some(
+            (tile) =>
+              coordinateKey(tile.coordinates) === coordinateKey(near) &&
+              tile.tokenId === null &&
+              tile.terrain === 'ground',
+          ),
         ),
-      )!;
+      );
       for (const tile of run.world.map.tiles) tile.isRevealed = true;
       const entered = travel(run, hex);
       expect(worldDropContext(entered.destination).mapTier).toBe(delveProfileOf(profileId).tier);
       save(entered.destination);
-      run.world.heroCoordinates = { columnIndex: 2, rowIndex: 9 };
+      teleportHero(run.world, { columnIndex: 2, rowIndex: 9 });
       const back: TravelRun = { ...run, world: entered.destination, progress: entered.progress };
       const left = travel(back, place(entered.destination, HEXOBJECT_KEYS.CAVE_EXIT));
       expect(hexDistance(left.destination.heroCoordinates!, hex)).toBe(1);

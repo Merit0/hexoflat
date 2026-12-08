@@ -24,6 +24,7 @@ import type { TravelOutcome, TravelRun } from './travel-types';
 import { findArrivalHex, findEntryHex } from './hero-placement';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 
@@ -118,7 +119,7 @@ function gateArrivals(key: LocationKey): string[] {
   return gateTiles(freshWorld(key)).map((gate) => {
     const world = freshWorld(key);
     const stand = freeCellNear(world.map, gate.coordinates);
-    world.heroCoordinates = stand ? { ...stand } : null;
+    teleportHero(world, stand ? { ...stand } : null);
     for (const tile of world.map.tiles)
       if (cellOf(tile.coordinates) === cellOf(gate.coordinates)) tile.isRevealed = true;
     const outcome = travelWorld(runFrom(world), { kind: 'gate', coordinates: gate.coordinates });
@@ -138,7 +139,7 @@ function edgeCrossings(key: LocationKey): string[] {
   const exits = freshWorld(key).map.tiles.filter((tile) => tile.exit);
   return exits.map((exit) => {
     const world = freshWorld(key);
-    world.heroCoordinates = { ...exit.coordinates };
+    teleportHero(world, { ...exit.coordinates });
     const plan = planBoardCrossing(world.map, exit.coordinates, key, { combatActive: false });
     const resting = plan.ok ? cellOf(plan.crossing.restingSpot) : plan.reason;
     const arrival = findArrivalHex(world.map, exit.exit!, deriveStream('seed', 'arrival'));

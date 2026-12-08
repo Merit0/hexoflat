@@ -7,6 +7,7 @@ import { MapRegistry } from '../registry/world-map-registry';
 import type { ServerWorld } from './server-world';
 import { openBoard } from './open-board';
 import type { GameBoards } from './game-boards';
+import { heroCellOf, liftHero, placeHeroOn } from './hero-presence';
 
 export function hasOutdatedDrawing(
   world: Pick<ServerWorld, 'locationKey' | 'descriptor'>,
@@ -29,12 +30,16 @@ export function rebuildOutdatedDrawing(
   game: GameBoards,
 ): ServerWorld | null {
   if (world.battle || world.engagement || !hasOutdatedDrawing(world)) return null;
-  const { locationKey, mapId, worldSeed, heroCoordinates } = world;
+  const { locationKey, mapId, worldSeed } = world;
+  const heroCoordinates = heroCellOf(world, heroId);
+  const hero = liftHero(world, heroId);
   const fresh = openBoard(
     { kind: 'STATIC', locationKey, mapId, worldSeed },
     { heroId, sight, game },
   );
-  if (!heroCoordinates || !isOpenGround(fresh.map, heroCoordinates)) return fresh;
-  revealHeroSight(fresh.map, heroCoordinates, sight);
-  return { ...fresh, heroCoordinates: { ...heroCoordinates } };
+  const kept = heroCoordinates && isOpenGround(fresh.map, heroCoordinates);
+  if (kept) revealHeroSight(fresh.map, heroCoordinates, sight);
+  if (kept) fresh.heroCoordinates = { ...heroCoordinates };
+  if (hero) placeHeroOn(fresh, hero);
+  return fresh;
 }

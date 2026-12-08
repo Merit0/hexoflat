@@ -12,6 +12,7 @@ import { enterPortalWorld, openPortalWorld } from './portal-world';
 import { grantToDraft } from '../inventory/apply-stock';
 import type { LocationKey } from '../registry/location-key';
 import { testGame } from './game-boards-test-setup';
+import { teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 
@@ -45,7 +46,7 @@ describe('A01 server fog readers', () => {
     (bonus) => {
       const world = createServerWorld('silesia', 'sight', 'seed', HERO, NO_GEAR, testGame());
       world.map = new HexMapBuilder(testGame()).name('sight').width(11).height(11).build();
-      world.heroCoordinates = { columnIndex: 5, rowIndex: 5 };
+      teleportHero(world, { columnIndex: 5, rowIndex: 5 });
       hidden(world);
       const target = { columnIndex: 6, rowIndex: 5 };
       world.map.tiles.find(
@@ -71,7 +72,7 @@ describe('A01 server fog readers', () => {
 
   it('a board crossing reveals the arrival with the equipped bonus', () => {
     const world = createServerWorld('silesia', 'fog-map', 'seed', HERO, NO_GEAR, testGame());
-    world.heroCoordinates = { ...world.map.tiles.find((tile) => tile.exit)!.coordinates };
+    teleportHero(world, { ...world.map.tiles.find((tile) => tile.exit)!.coordinates });
     const outcome = travelWorld(travelRun(world), { kind: 'exit' });
     if (!outcome.ok) throw new Error(outcome.code);
     expectSight(outcome.destination, 3);

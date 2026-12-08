@@ -15,6 +15,7 @@ import {
   type LocationKey,
 } from '../registry/location-key';
 import { boardOwnerOf, type BoardOwner } from './board-owner';
+import { presenceOn } from './board-arrival';
 import { HOME_LOCATION } from './enter-rule';
 import type { ServerWorld } from './server-world';
 import type { WorldFinders } from './world-leave';
@@ -85,6 +86,10 @@ export function journeyOf(state: JourneyState): Journey {
   if (!origin || isCampLocation(origin.locationKey))
     return [{ ...frameOf(locationKey, here.mapId, here.cell), board: locationKey }];
   return [home, ...framesTo(state, origin), frameOf(here.locationKey, here.mapId, here.cell)];
+}
+
+export function heroJourneyOf(state: JourneyState, world: ServerWorld): Journey {
+  return journeyOf(state.presence ? { ...state, presence: presenceOn(world) } : state);
 }
 
 export function journeyTop(journey: Journey): JourneyFrame {

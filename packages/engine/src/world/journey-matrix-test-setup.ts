@@ -14,13 +14,19 @@ import { bossVictory, game, inside, standBeside } from './delve-world-test-setup
 import { fleePortalWorld } from './flee-portal-world';
 import { enterPortalWorld, openPortalWorld } from './portal-world';
 import { leaveLostLevel, respawnWorld } from './respawn-world';
-import { homeOf, journeyOf, type Journey } from './journey';
+import { heroJourneyOf, homeOf, journeyOf, type Journey } from './journey';
 import type { BoardOwner } from './board-owner';
 import { deserializeWorld, serializeWorld, type ServerWorld } from './server-world';
 import { travelWorld } from './travel';
 import type { TravelArrival, TravelOutcome, TravelRun } from './travel-types';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { heroTileOn, seatHero } from './hero-presence';
+import { GameBoards } from './game-boards';
+import { presenceOn } from './board-arrival';
+import type { Presence } from '../aggregates/progress-state';
+import type { THexobject } from '../abstraction/hexobject-abstraction';
+import { teleportHero } from './hero-presence-test-setup';
 
 export type JourneyVia =
   'GATE' | 'ENTRANCE' | 'EDGE' | 'SCROLL' | 'PORTAL' | 'FLEE' | 'DEATH' | 'RELOAD' | 'LOST';
@@ -38,12 +44,25 @@ export interface JourneyStep {
   removed: { mapId: string; owner: BoardOwner | null }[];
 }
 
+export interface HeroLanding {
+  path: string;
+  via: JourneyVia;
+  instance: THexobject | null;
+  standing: THexobject | null;
+  cell: string;
+  expected: string;
+  leftSource: boolean | null;
+  presence: { stored: Presence | null; token: Presence };
+  journey: { stored: Journey; token: Journey };
+}
+
 export interface JourneyTable {
   docs: Map<string, ServerWorld>;
   save(world: ServerWorld): void;
   run: TravelRun;
   gate: IHexCoordinates | null;
   trail: JourneyStep[];
+  landings?: HeroLanding[];
 }
 
 interface Move {
@@ -77,8 +96,10 @@ function track(
   move: Move,
   removed: string[],
   owners: Map<string, BoardOwner>,
+  source: ServerWorld | null,
 ): void {
   const { world, progress } = table.run;
+  (table.landings ??= []).push(landingOf(table, move, source));
   table.trail.push({
     path: move.path,
     via: move.via,
@@ -91,6 +112,23 @@ function track(
     visitsAfter: builtLevels(table.run),
     removed: removed.map((mapId) => ({ mapId, owner: owners.get(mapId) ?? null })),
   });
+}
+
+function landingOf(table: JourneyTable, move: Move, source: ServerWorld | null): HeroLanding {
+  const { world, progress, heroId } = table.run;
+  const tile = heroTileOn(world.map, heroId);
+  const crossed = source && source.map !== world.map && move.via !== 'RELOAD';
+  return {
+    path: move.path,
+    via: move.via,
+    instance: GameBoards.ofBoard(world.map).tokenById(heroId),
+    standing: tile ? tokenOn(world.map, tile, 'ACTOR') : null,
+    cell: at(tile?.coordinates),
+    expected: at(world.heroCoordinates),
+    leftSource: crossed ? heroTileOn(source.map, heroId) === null : null,
+    presence: { stored: progress.presence, token: presenceOn(world) },
+    journey: { stored: journeyOf(progress), token: heroJourneyOf(progress, world) },
+  };
 }
 
 function ownersOf(table: JourneyTable, extra: ServerWorld[] = []): Map<string, BoardOwner> {
@@ -212,7 +250,7 @@ function landed(table: JourneyTable, move: Move, out: TravelOutcome): JourneyRow
     progress: arrival.progress,
     inventory: arrival.inventory,
   };
-  track(table, move, arrival.removed, owners);
+  track(table, move, arrival.removed, owners, arrival.departed);
   return rowOf(table, path, arrival.departed, arrival.removed, arrival.events);
 }
 
@@ -253,7 +291,7 @@ export function throughEntrance(table: JourneyTable, path: string): JourneyRow {
         tile.terrain === 'ground',
     ),
   )!;
-  table.run.world.heroCoordinates = { ...beside };
+  teleportHero(table.run.world, { ...beside });
   const move = moveOf(table, path, 'ENTRANCE');
   return landed(table, move, travelWorld(table.run, { kind: 'gate', coordinates: gate }));
 }
@@ -262,7 +300,7 @@ export function acrossEdge(table: JourneyTable, path: string, column: number): J
   const exit = table.run.world.map.tiles.find(
     (tile) => tile.exit && tile.coordinates.columnIndex === column,
   )!;
-  table.run.world.heroCoordinates = { ...exit.coordinates };
+  teleportHero(table.run.world, { ...exit.coordinates });
   const move = moveOf(table, path, 'EDGE');
   return landed(table, move, travelWorld(table.run, { kind: 'exit' }));
 }
@@ -338,13 +376,12 @@ export function reload(table: JourneyTable, path: string): JourneyRow {
   const { run } = table;
   const move = moveOf(table, path, 'RELOAD');
   const from = run.world;
-  run.world = deserializeWorld(
-    JSON.parse(JSON.stringify(serializeWorld(from))),
-    run.now,
-    testGame(),
-  );
+  const into = testGame();
+  run.world = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(from))), run.now, into);
+  into.load(run.world);
+  seatHero(run.world, run.heroId);
   table.save(run.world);
-  track(table, move, [], ownersOf(table));
+  track(table, move, [], ownersOf(table), from);
   return rowOf(table, path, from, [], []);
 }
 
@@ -358,6 +395,6 @@ export function loseLevel(table: JourneyTable, path: string): JourneyRow {
   const home = leaveLostLevel(run.progress, camp, run.inventory);
   for (const mapId of home.removed) table.docs.delete(mapId);
   table.run = { ...run, world: camp, progress: home.progress, inventory: home.inventory };
-  track(table, move, home.removed, owners);
+  track(table, move, home.removed, owners, null);
   return rowOf(table, path, from, [from.mapId, ...home.removed], home.events);
 }

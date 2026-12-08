@@ -1,0 +1,329 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`REQ-JR-01 board documents after every board change keep their bytes > REQ-JR-01 documents Return Scroll out of a visit and back through the camp portal 1`] = `
+{
+  "documents": [
+    {
+      "document": "054a09f6521af5e3f91025ce9ba0be5a7402b24da8226e5743cd6e4bd7f0563b",
+      "heroCoordinates": {
+        "columnIndex": 2,
+        "rowIndex": 3,
+      },
+      "mapId": "5fac4854-93c5-3dc6-9d97-282b16016e6a",
+    },
+    {
+      "document": "f6cb9af8ab468c2562eff3492e52674f89157d3855928c038decc6b279252239",
+      "heroCoordinates": {
+        "columnIndex": 8,
+        "rowIndex": 7,
+      },
+      "mapId": "camping-1",
+    },
+    {
+      "document": "9a9c37b82838347c73e8a2e5d952222d6db895197df2be0e110795bd65d8e30e",
+      "heroCoordinates": {
+        "columnIndex": 15,
+        "rowIndex": 9,
+      },
+      "mapId": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b",
+    },
+    {
+      "document": "ab5d78367965a7832bf3de55dacc8b9e4cf3d5cc445fe224280e881d31ffedbe",
+      "heroCoordinates": {
+        "columnIndex": 9,
+        "rowIndex": 4,
+      },
+      "mapId": "silesia-1",
+    },
+  ],
+  "projection": "19aeca9cf55178c3fe633cae349c3764872b67071da4e10832027186da97be47",
+}
+`;
+
+exports[`REQ-JR-01 board documents after every board change keep their bytes > REQ-JR-01 documents a level whose document is lost sends the hero to the camp 1`] = `
+{
+  "documents": [
+    {
+      "document": "ce618101b951d0b47d51a0267df8965608b3f08da5b7b0a2ec5c5f472f307e53",
+      "heroCoordinates": {
+        "columnIndex": 7,
+        "rowIndex": 5,
+      },
+      "mapId": "camping-1",
+    },
+    {
+      "document": "ab5d78367965a7832bf3de55dacc8b9e4cf3d5cc445fe224280e881d31ffedbe",
+      "heroCoordinates": {
+        "columnIndex": 9,
+        "rowIndex": 4,
+      },
+      "mapId": "silesia-1",
+    },
+  ],
+  "projection": "eec4706c0c80416244cd20491d63d1607173edea9050368f38e86d4fd6bf3232",
+}
+`;
+
+exports[`REQ-JR-01 board documents after every board change keep their bytes > REQ-JR-01 documents boss victory: a Return Scroll 1`] = `
+{
+  "documents": [
+    {
+      "document": "5f4253e7368310e7e69024ef3ecd34aa5844dbd09a19297edf06a3e8d01f5b6b",
+      "heroCoordinates": {
+        "columnIndex": 8,
+        "rowIndex": 7,
+      },
+      "mapId": "camping-1",
+    },
+    {
+      "document": "ab5d78367965a7832bf3de55dacc8b9e4cf3d5cc445fe224280e881d31ffedbe",
+      "heroCoordinates": {
+        "columnIndex": 9,
+        "rowIndex": 4,
+      },
+      "mapId": "silesia-1",
+    },
+  ],
+  "projection": "a57a7ca766b744066f045a81ef26ada3a9286a2afc35fc7dca1d98bdaecfb6b5",
+}
+`;
+
+exports[`REQ-JR-01 board documents after every board change keep their bytes > REQ-JR-01 documents boss victory: the exit portal 1`] = `
+{
+  "documents": [
+    {
+      "document": "ce618101b951d0b47d51a0267df8965608b3f08da5b7b0a2ec5c5f472f307e53",
+      "heroCoordinates": {
+        "columnIndex": 7,
+        "rowIndex": 5,
+      },
+      "mapId": "camping-1",
+    },
+    {
+      "document": "cf85cba095d7cbff3806837c2b71d168cfca6d39c77202052d4975ce98d20c22",
+      "heroCoordinates": {
+        "columnIndex": 9,
+        "rowIndex": 2,
+      },
+      "mapId": "silesia-1",
+    },
+  ],
+  "projection": "1047e0fc83eed10832078be39028b56afc43127294419b8a5a2db118269aca79",
+}
+`;
+
+exports[`REQ-JR-01 board documents after every board change keep their bytes > REQ-JR-01 documents death in a visit with a Return Scroll portal open 1`] = `
+{
+  "documents": [
+    {
+      "document": "ce618101b951d0b47d51a0267df8965608b3f08da5b7b0a2ec5c5f472f307e53",
+      "heroCoordinates": {
+        "columnIndex": 7,
+        "rowIndex": 5,
+      },
+      "mapId": "camping-1",
+    },
+    {
+      "document": "ab5d78367965a7832bf3de55dacc8b9e4cf3d5cc445fe224280e881d31ffedbe",
+      "heroCoordinates": {
+        "columnIndex": 9,
+        "rowIndex": 4,
+      },
+      "mapId": "silesia-1",
+    },
+  ],
+  "projection": "eec4706c0c80416244cd20491d63d1607173edea9050368f38e86d4fd6bf3232",
+}
+`;
+
+exports[`REQ-JR-01 board documents after every board change keep their bytes > REQ-JR-01 documents death in the camp after a teleport out of a visit 1`] = `
+{
+  "documents": [
+    {
+      "document": "054a09f6521af5e3f91025ce9ba0be5a7402b24da8226e5743cd6e4bd7f0563b",
+      "heroCoordinates": {
+        "columnIndex": 2,
+        "rowIndex": 3,
+      },
+      "mapId": "5fac4854-93c5-3dc6-9d97-282b16016e6a",
+    },
+    {
+      "document": "081f4443a3d90554bf2b74715ce8ca37e2aef20cbd609301af139401f750fffe",
+      "heroCoordinates": {
+        "columnIndex": 7,
+        "rowIndex": 5,
+      },
+      "mapId": "camping-1",
+    },
+    {
+      "document": "9a9c37b82838347c73e8a2e5d952222d6db895197df2be0e110795bd65d8e30e",
+      "heroCoordinates": {
+        "columnIndex": 15,
+        "rowIndex": 9,
+      },
+      "mapId": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b",
+    },
+    {
+      "document": "2b80010dc93b6a6f7d59696c583e429bf586bdf74b82e2524ceea8b7b2c99ecc",
+      "heroCoordinates": {
+        "columnIndex": 9,
+        "rowIndex": 3,
+      },
+      "mapId": "silesia-1",
+    },
+  ],
+  "projection": "19aeca9cf55178c3fe633cae349c3764872b67071da4e10832027186da97be47",
+}
+`;
+
+exports[`REQ-JR-01 board documents after every board change keep their bytes > REQ-JR-01 documents flee from a battle in a visit 1`] = `
+{
+  "documents": [
+    {
+      "document": "ce618101b951d0b47d51a0267df8965608b3f08da5b7b0a2ec5c5f472f307e53",
+      "heroCoordinates": {
+        "columnIndex": 7,
+        "rowIndex": 5,
+      },
+      "mapId": "camping-1",
+    },
+    {
+      "document": "ab5d78367965a7832bf3de55dacc8b9e4cf3d5cc445fe224280e881d31ffedbe",
+      "heroCoordinates": {
+        "columnIndex": 9,
+        "rowIndex": 4,
+      },
+      "mapId": "silesia-1",
+    },
+  ],
+  "projection": "eec4706c0c80416244cd20491d63d1607173edea9050368f38e86d4fd6bf3232",
+}
+`;
+
+exports[`REQ-JR-01 board documents after every board change keep their bytes > REQ-JR-01 documents surface: gates, edge exits, a Return Scroll there and back, death 1`] = `
+{
+  "documents": [
+    {
+      "document": "f6cb9af8ab468c2562eff3492e52674f89157d3855928c038decc6b279252239",
+      "heroCoordinates": {
+        "columnIndex": 8,
+        "rowIndex": 7,
+      },
+      "mapId": "camping-1",
+    },
+    {
+      "document": "4b6edb1cf85f73736008dcc09499f655cb2e83947a0e497677d36e62a5984026",
+      "heroCoordinates": {
+        "columnIndex": 1,
+        "rowIndex": 7,
+      },
+      "mapId": "fresh-silesia-east",
+    },
+    {
+      "document": "3ec6561879f0b6a091215b4fc9baded45cd5ab9d41a06e2955547d86a98f2ea2",
+      "heroCoordinates": {
+        "columnIndex": 17,
+        "rowIndex": 8,
+      },
+      "mapId": "silesia-1",
+    },
+  ],
+  "projection": "a57a7ca766b744066f045a81ef26ada3a9286a2afc35fc7dca1d98bdaecfb6b5",
+}
+`;
+
+exports[`REQ-JR-01 board documents after every board change keep their bytes > REQ-JR-01 documents teleported out, walked away from the camp portal, entered again 1`] = `
+{
+  "documents": [
+    {
+      "document": "054a09f6521af5e3f91025ce9ba0be5a7402b24da8226e5743cd6e4bd7f0563b",
+      "heroCoordinates": {
+        "columnIndex": 2,
+        "rowIndex": 3,
+      },
+      "mapId": "5fac4854-93c5-3dc6-9d97-282b16016e6a",
+    },
+    {
+      "document": "081f4443a3d90554bf2b74715ce8ca37e2aef20cbd609301af139401f750fffe",
+      "heroCoordinates": {
+        "columnIndex": 7,
+        "rowIndex": 5,
+      },
+      "mapId": "camping-1",
+    },
+    {
+      "document": "9a9c37b82838347c73e8a2e5d952222d6db895197df2be0e110795bd65d8e30e",
+      "heroCoordinates": {
+        "columnIndex": 15,
+        "rowIndex": 9,
+      },
+      "mapId": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b",
+    },
+    {
+      "document": "2b80010dc93b6a6f7d59696c583e429bf586bdf74b82e2524ceea8b7b2c99ecc",
+      "heroCoordinates": {
+        "columnIndex": 9,
+        "rowIndex": 3,
+      },
+      "mapId": "silesia-1",
+    },
+  ],
+  "projection": "19aeca9cf55178c3fe633cae349c3764872b67071da4e10832027186da97be47",
+}
+`;
+
+exports[`REQ-JR-01 board documents after every board change keep their bytes > REQ-JR-01 documents the way up of a level that belongs to no visit 1`] = `
+{
+  "documents": [
+    {
+      "document": "ce618101b951d0b47d51a0267df8965608b3f08da5b7b0a2ec5c5f472f307e53",
+      "heroCoordinates": {
+        "columnIndex": 7,
+        "rowIndex": 5,
+      },
+      "mapId": "camping-1",
+    },
+    {
+      "document": "693bbff91e6026128683dcd38ea31a1b0921ebf67b85bbaacc3ab6257e0a71c1",
+      "heroCoordinates": {
+        "columnIndex": 11,
+        "rowIndex": 3,
+      },
+      "mapId": "silesia-1",
+    },
+  ],
+  "projection": "353c118dba369a96bdb7108d30ea68c206aed0733c542f113226158387297d94",
+}
+`;
+
+exports[`REQ-JR-01 board documents after every board change keep their bytes > REQ-JR-01 documents visit: enter, descend, level up, leave, enter again 1`] = `
+{
+  "documents": [
+    {
+      "document": "69437b8fa898016dd22fb4f086ed3e68956453470ce54f5bae67562a0c5dff1f",
+      "heroCoordinates": {
+        "columnIndex": 10,
+        "rowIndex": 1,
+      },
+      "mapId": "88fe6adb-7e1a-e6b4-48ea-7f206aca697e",
+    },
+    {
+      "document": "ce618101b951d0b47d51a0267df8965608b3f08da5b7b0a2ec5c5f472f307e53",
+      "heroCoordinates": {
+        "columnIndex": 7,
+        "rowIndex": 5,
+      },
+      "mapId": "camping-1",
+    },
+    {
+      "document": "2fa89e7ac842b257200e1b3f513e3c0918b588e7532d1b2fd4c4e161ebb746e9",
+      "heroCoordinates": {
+        "columnIndex": 9,
+        "rowIndex": 3,
+      },
+      "mapId": "silesia-1",
+    },
+  ],
+  "projection": "32822a3927214ccd393ca681d5910df20be00dc18617662f02ba7b8bfda1edd9",
+}
+`;

@@ -13,6 +13,7 @@ import { generatedEntrance } from './seeker-entrance-setup';
 import { installQuestEntrances, questEntranceFor } from './world-entrances';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
+import { teleportHero } from '../world/hero-presence-test-setup';
 
 function besideMarker(activation = 1) {
   const world = createServerWorld('silesia', 'silesia-map', 'seed', 'hero', NO_GEAR, testGame());
@@ -37,9 +38,10 @@ function besideMarker(activation = 1) {
       .filter((tile) => tile.tokenId === null && isTerrainPassable(tile.terrain))
       .map((tile) => coordinateKey(tile.coordinates)),
   );
-  world.heroCoordinates = getHexNeighbors(marker.coordinates).find((hex) =>
-    free.has(coordinateKey(hex)),
-  )!;
+  teleportHero(
+    world,
+    getHexNeighbors(marker.coordinates).find((hex) => free.has(coordinateKey(hex))),
+  );
   return { world, progress, marker };
 }
 

@@ -15,6 +15,7 @@ import { createServerWorld } from './open-board';
 import { serializeWorld, type ServerWorld } from './server-world';
 import { serializeWorldDocument } from './static-board-document';
 import { diffTiles, snapshotTiles } from './tile-diff';
+import { liftHero } from './hero-presence';
 import { TokenCommandError, tokenOn } from './token-commands';
 
 const HERO_ID = 'hero-actor-req';
@@ -162,13 +163,6 @@ describe('REQ-HERO-02 the croupier places, transfers and removes the hero on the
   });
 });
 
-function freeCell(world: ServerWorld): IHexCoordinates {
-  const tile = world.map.tiles.find(
-    (one) => one.tokenId === null && !one.movementBlocked && canEnter(one, HERO_ARRIVAL),
-  );
-  return { ...tile!.coordinates };
-}
-
 function heroOff(world: ServerWorld) {
   return {
     serialized: JSON.stringify(serializeWorld(world)),
@@ -189,9 +183,10 @@ describe('REQ-HERO-04a the ACTOR layer never reaches a document, a diff or a pro
     (kind) => {
       const world = worlds[kind]();
       const game = GameBoards.ofBoard(world.map);
+      liftHero(world, HERO);
       const before = heroOff(world);
       const tiles = snapshotTiles(world.map);
-      placeHero('CROUPIER', game, world.mapId, freeCell(world), heroToken(HERO_ID));
+      placeHero('CROUPIER', game, world.mapId, world.heroCoordinates!, heroToken(HERO_ID));
       expect(world.map.tiles.some((tile) => tile.actorTokenId === HERO_ID)).toBe(true);
       const after = heroOff(world);
       expect(after).toEqual(before);

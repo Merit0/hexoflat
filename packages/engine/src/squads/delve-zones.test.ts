@@ -16,6 +16,7 @@ import { HERO, eventTypes, idAt, lifecycle, moveHero, squadWorld } from './squad
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { sameHex } from '../battle/hex-battle-geom';
 import { testGame } from '../world/game-boards-test-setup';
+import { teleportHero } from '../world/hero-presence-test-setup';
 
 const START = { columnIndex: 1, rowIndex: 4 };
 const OVERLAP = { columnIndex: 2, rowIndex: 4 };
@@ -47,7 +48,7 @@ function delve() {
 function worldRun(will: number) {
   const world = createServerWorld('cave', 'cave', 'watchers', HERO, NO_GEAR, testGame());
   world.map = delve().map;
-  world.heroCoordinates = { ...START };
+  teleportHero(world, { ...START });
   const run = runOf(world);
   run.progress.knowledge.current = will;
   return run;

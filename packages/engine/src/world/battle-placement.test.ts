@@ -32,6 +32,7 @@ import { parseCoordinateKey } from '../boards/board-cell-map';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { teleportHero } from './hero-presence-test-setup';
 
 const { CHEST, DELVE_DESCENT, HAND, LONE_SKELETON, SKELETON_PACK } = HEXOBJECT_KEYS;
 
@@ -131,7 +132,7 @@ function severalZones(): TravelRun {
     testGame(),
   );
   world.map = state.map;
-  world.heroCoordinates = { ...start };
+  teleportHero(world, { ...start });
   const run = runOn(world);
   const stepped = stepWorld(run, overlap);
   if (!stepped.ok) throw new Error(stepped.code);

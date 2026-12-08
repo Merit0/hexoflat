@@ -6,23 +6,23 @@ import { closeEvent } from '../portal/apply-portal';
 import { heroSummaries, spendBattleConsumables } from '../squads/squad-battle';
 import type { TravelOutcome, TravelRun } from './travel-types';
 import { removeClosedPortals } from './world-leave';
-import { boardAt, closedVisitBoards, homeOf, journeyOf } from './journey';
+import { boardAt, closedVisitBoards, heroJourneyOf, homeOf } from './journey';
+import { presenceOn } from './board-arrival';
+import { carryHero, heroCellOf, seatHero } from './hero-presence';
 
 export function resetDelvesWorld(run: TravelRun): TravelOutcome {
   const { world: departed, heroId } = run;
   const progress = structuredClone(run.progress);
   const inDelve = isDelveLocation(departed.locationKey);
-  const destination = inDelve ? boardAt(run, homeOf(journeyOf(progress))) : departed;
-  if (!destination?.heroCoordinates)
-    return { ok: false, code: 'NO_POSITION', effects: [], events: [] };
+  seatHero(departed, heroId);
+  const destination = inDelve ? boardAt(run, homeOf(heroJourneyOf(progress, departed))) : departed;
+  const arrival = destination && heroCellOf(destination, heroId);
+  if (!destination || !arrival) return { ok: false, code: 'NO_POSITION', effects: [], events: [] };
 
   const released = Object.values(openDelveLevels(progress.delves)).flat();
   if (progress.delves) progress.delves.records = {};
-  progress.presence = {
-    locationKey: destination.locationKey,
-    mapId: destination.mapId,
-    coordinates: { ...destination.heroCoordinates },
-  };
+  carryHero(departed, destination, heroId, arrival);
+  progress.presence = presenceOn(destination);
   const events: DomainEvent[] = [{ type: 'DELVES_RESET', payload: { heroId } }];
   if (progress.portal && isDelveLocation(progress.portal.originLocationKey)) {
     events.push(closeEvent(heroId, 'OTHER_GATE', progress.portal));

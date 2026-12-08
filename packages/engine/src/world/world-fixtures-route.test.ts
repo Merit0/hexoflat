@@ -11,6 +11,7 @@ import { createServerWorld } from './open-board';
 import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { teleportHero } from './hero-presence-test-setup';
 
 const BOSS = 'bone-court';
 const MAX_STEPS = 120;
@@ -112,7 +113,7 @@ describe('the e2e route-to-hex fixture answers from the server map', () => {
           continue;
         }
         expect(enterableOnServer(world, step)).toBe(true);
-        world.heroCoordinates = step;
+        teleportHero(world, step);
         for (const seen of squadsSeeing(world.map, step)) {
           putTestToken(world.map, seen.tile, null);
           battles += 1;

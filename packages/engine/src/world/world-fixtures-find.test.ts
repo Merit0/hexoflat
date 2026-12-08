@@ -14,6 +14,7 @@ import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testCell, testGame, testTokens } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 
@@ -58,7 +59,7 @@ function openField(watcherAt: { columnIndex: number; rowIndex: number }): Server
   );
   map.tiles = tiles;
   world.map = map;
-  world.heroCoordinates = { columnIndex: 1, rowIndex: 5 };
+  teleportHero(world, { columnIndex: 1, rowIndex: 5 });
   return world;
 }
 
@@ -135,7 +136,7 @@ describe('the e2e delve-step fixture answers from the server map', () => {
       );
       map.tiles = [arrival, watched, safe, watcher];
       world.map = map;
-      world.heroCoordinates = arrival.coordinates;
+      teleportHero(world, arrival.coordinates);
       expect(step(world)!.coordinates).toEqual(blocked ? watched.coordinates : safe.coordinates);
     },
   );
@@ -159,7 +160,7 @@ describe('the e2e delve-step fixture walks toward a target past every squad zone
       const [next] = stepToward(world, target).route!;
       expect(hexDistance(world.heroCoordinates!, next)).toBe(1);
       expect(squadsSeeing(world.map, next)).toEqual([]);
-      world.heroCoordinates = next;
+      teleportHero(world, next);
     }
   });
 
