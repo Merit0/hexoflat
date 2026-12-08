@@ -1,5 +1,6 @@
 import HexMapModel from '../map/models/hex-map-model';
 import { coordinateKey } from '../utils/hex-utils';
+import { GameBoards } from './game-boards';
 
 export type TileSnapshot = Map<string, string>;
 
@@ -53,7 +54,7 @@ export function applyTileDiffs(
         tiles: [diff.tile],
       },
       now,
-      { keepUseActions: true },
+      { keepUseActions: true, tokens: new GameBoards().tokens },
     ).tiles;
     target.isRevealed = restored.isRevealed;
     target.hexBackgroundImagePath = restored.hexBackgroundImagePath;

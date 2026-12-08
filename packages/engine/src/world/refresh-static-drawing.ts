@@ -6,6 +6,7 @@ import type HexMapModel from '../map/models/hex-map-model';
 import { MapRegistry } from '../registry/world-map-registry';
 import type { ServerWorld } from './server-world';
 import { openBoard } from './open-board';
+import type { GameBoards } from './game-boards';
 
 export function hasOutdatedDrawing(
   world: Pick<ServerWorld, 'locationKey' | 'descriptor'>,
@@ -25,10 +26,14 @@ export function rebuildOutdatedDrawing(
   world: ServerWorld,
   heroId: string,
   sight: HeroSight,
+  game?: GameBoards,
 ): ServerWorld | null {
   if (world.battle || world.engagement || !hasOutdatedDrawing(world)) return null;
   const { locationKey, mapId, worldSeed, heroCoordinates } = world;
-  const fresh = openBoard({ kind: 'STATIC', locationKey, mapId, worldSeed }, { heroId, sight });
+  const fresh = openBoard(
+    { kind: 'STATIC', locationKey, mapId, worldSeed },
+    { heroId, sight, game },
+  );
   if (!heroCoordinates || !isOpenGround(fresh.map, heroCoordinates)) return fresh;
   revealHeroSight(fresh.map, heroCoordinates, sight);
   return { ...fresh, heroCoordinates: { ...heroCoordinates } };

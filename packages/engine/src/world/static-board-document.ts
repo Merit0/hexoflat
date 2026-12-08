@@ -22,6 +22,7 @@ import { dropContextSchema } from '../tokens/drop-context';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { buildServerWorld, worldDropContext, type ServerWorld } from './server-world';
 import { boardOwnerSchema } from './board-owner';
+import { GameBoards } from './game-boards';
 import { documentFormatOf } from './world-document-format';
 import {
   isBoardWorldDocument,
@@ -97,7 +98,7 @@ function drawnBoardOf(world: Pick<ServerWorld, 'locationKey' | 'mapId' | 'worldS
       heroId: 'drawn-board',
       sight: { equip: {} },
     },
-    definition.create({ boardId: mapId, seed: worldSeed }),
+    definition.create({ boardId: mapId, seed: worldSeed, game: new GameBoards() }),
   );
   const drawn: DrawnBoard = {
     boardId: drawing.id,
@@ -194,6 +195,7 @@ function loadStaticWorld(
   now: number,
   sight: HeroSight,
   drop: (reason: string) => void,
+  game: GameBoards,
 ): ServerWorld {
   const doc = staticWorldDocumentSchema.parse(raw);
   const drawn = drawnBoardOf(doc);
@@ -205,6 +207,7 @@ function loadStaticWorld(
   const json = applyStaticBoardState(drawn.map, doc.board, dropEntry);
   const map = HexMapModel.fromJSON(json, now, {
     keepUseActions: true,
+    tokens: game.tokens,
     tokenIds: { boardId: drawn.boardId, next: doc.board.nextTokenSerial },
   });
   const { dropContext } = doc;
@@ -229,12 +232,17 @@ function loadStaticWorld(
 
 export function deserializeWorldDocument(
   raw: unknown,
-  options: { now: number; sight: HeroSight; warn?: (message: string) => void },
+  options: { now: number; sight: HeroSight; warn?: (message: string) => void; game?: GameBoards },
 ): ServerWorld {
-  if (isBoardWorldDocument(raw)) return readBoardWorld(raw, options.now);
+  const game = options.game ?? new GameBoards();
+  if (isBoardWorldDocument(raw)) return readBoardWorld(raw, options.now, game);
   if (!isStaticWorldDocument(raw)) throw new SaveFormatUnsupportedError(documentFormatOf(raw));
   const { mapId, locationKey } = raw as { mapId?: unknown; locationKey?: unknown };
-  return loadStaticWorld(raw, options.now, options.sight, (reason) =>
-    options.warn?.(`World ${String(mapId)} (${String(locationKey)}) dropped ${reason}`),
+  return loadStaticWorld(
+    raw,
+    options.now,
+    options.sight,
+    (reason) => options.warn?.(`World ${String(mapId)} (${String(locationKey)}) dropped ${reason}`),
+    game,
   );
 }

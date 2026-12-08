@@ -5,7 +5,7 @@ import { IHexResourceSpawner } from '../../abstraction/hex-resource-spawner';
 import { IPendingTileAction } from '../../abstraction/hex-tile-abstraction';
 import { DEFAULT_TERRAIN, type TerrainId } from '../../boards/terrain';
 import type { ExitSide } from '../../boards/exits';
-import { BoardTokenStore } from './board-token-store';
+import { BoardNotLoadedError, type BoardTokenStore } from './board-token-store';
 
 export interface SecretPathNumber {
   value: number;
@@ -30,7 +30,7 @@ export interface IHexTile {
 
 export class HexTileModel implements IHexTile {
   secretPathNumber?: SecretPathNumber;
-  declare private _tokens: BoardTokenStore;
+  declare private _tokens: BoardTokenStore | null;
   private _tokenId: string | null = null;
   private _coveredTokenId: string | null = null;
   private _movementBlocked = false;
@@ -47,7 +47,7 @@ export class HexTileModel implements IHexTile {
 
   constructor() {
     Object.defineProperty(this, '_tokens', {
-      value: new BoardTokenStore(),
+      value: null,
       writable: true,
       enumerable: false,
     });
@@ -61,29 +61,37 @@ export class HexTileModel implements IHexTile {
     return this._coveredTokenId;
   }
 
+  private store(): BoardTokenStore {
+    if (!this._tokens) throw new BoardNotLoadedError();
+    return this._tokens;
+  }
+
   get hexobject(): THexobject | null {
-    return this._tokenId === null ? null : this._tokens.get(this._tokenId, 'TOP');
+    return this._tokenId === null ? null : this.store().get(this._tokenId, 'TOP');
   }
 
   set hexobject(hexobject: THexobject | null) {
-    this._tokenId = this._tokens.swap('TOP', this._tokenId, hexobject);
+    if (this._tokenId === null && hexobject === null) return;
+    this._tokenId = this.store().swap('TOP', this._tokenId, hexobject);
   }
 
   get hiddenObject(): THexobject | null {
-    return this._coveredTokenId === null ? null : this._tokens.get(this._coveredTokenId, 'COVERED');
+    return this._coveredTokenId === null ? null : this.store().get(this._coveredTokenId, 'COVERED');
   }
 
   set hiddenObject(hiddenObject: THexobject | null) {
-    this._coveredTokenId = this._tokens.swap('COVERED', this._coveredTokenId, hiddenObject);
+    if (this._coveredTokenId === null && hiddenObject === null) return;
+    this._coveredTokenId = this.store().swap('COVERED', this._coveredTokenId, hiddenObject);
   }
 
-  joinStore(store: BoardTokenStore): void {
+  joinStore(store: BoardTokenStore | null): void {
     if (store === this._tokens) return;
     const top = this.hexobject;
     const covered = this.hiddenObject;
     this.hexobject = null;
     this.hiddenObject = null;
     this._tokens = store;
+    if (!store) return;
     this.hexobject = top;
     this.hiddenObject = covered;
   }

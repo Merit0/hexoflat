@@ -72,16 +72,17 @@ describe('REQ-REG-01 one token registry per game state', () => {
     const home = camp();
     const field = silesia();
     game.load(home);
+    const homeObjects = placed(home.map);
     const campOnly = game.tokens.size;
-    expect(campOnly).toBe(placed(home.map).length);
+    expect(campOnly).toBe(homeObjects.length);
     game.load(field);
     expect(game.tokens.size).toBe(campOnly + placed(field.map).length);
     game.unload(home.mapId);
     expect(game.tokens.size).toBe(placed(field.map).length);
-    expect(home.map.tokens.registry).not.toBe(game.tokens);
-    for (const object of placed(home.map)) {
+    expect(home.map.tokens.registry).toBeNull();
+    for (const object of homeObjects) {
       expect(game.tokenById(object.id)).toBeNull();
-      expect(home.map.tokenById(object.id)).toBe(object);
+      expect(home.map.tokens.holds(object.id)).toBe(true);
     }
   });
 

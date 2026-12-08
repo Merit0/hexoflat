@@ -1,4 +1,5 @@
 import HexMapModel, { type TFogPolicy } from '../map/models/hex-map-model';
+import type { TokenRegistry } from '../map/models/token-registry';
 import { HexTileModel } from '../map/models/hex-tile-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { IHexMapPlacement } from '../abstraction/hex-map-placement';
@@ -10,6 +11,7 @@ import { coveredTokenId, drawnTokenId } from './token-ids';
 
 export interface AssembleHexMapInput {
   boardId: string;
+  tokens: TokenRegistry;
   boardColumns: number;
   boardRows: number;
   background: string;
@@ -18,7 +20,7 @@ export interface AssembleHexMapInput {
 }
 
 export function assembleHexMapModel(input: AssembleHexMapInput): HexMapModel {
-  const map = new HexMapModel();
+  const map = new HexMapModel(input.tokens);
   map.width = input.boardColumns;
   map.height = input.boardRows;
   map.complexity = Complexity.NORMAL;
@@ -35,6 +37,7 @@ export function assembleHexMapModel(input: AssembleHexMapInput): HexMapModel {
       if (!cell.exists) continue;
 
       const tile = new HexTileModel();
+      tile.joinStore(map.tokens);
       tile.tileId = `${columnIndex}:${rowIndex}`;
       tile.coordinates = coordinates;
       tile.isRevealed = false;

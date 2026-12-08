@@ -18,6 +18,7 @@ import { classifyExits } from './exits';
 import { parseBoardRows } from './board-rows';
 import { freeCellNear, freeCellNearExit } from './board-queries';
 import { runBoardPipeline } from './pipeline/run-board-pipeline';
+import { testTokens } from '../world/game-boards-test-setup';
 
 function drawing(rows: string[]): StaticBoardDrawing {
   return { id: 'exit-probe', dimension: EDimension.EARTH, background: '', legend: {}, rows };
@@ -75,7 +76,7 @@ describe('exit tiles', () => {
   it('exit sides survive toJSON/fromJSON and tiles without an exit stay clean', () => {
     const { map } = buildStaticBoard(plain);
     const json = JSON.parse(JSON.stringify(map.toJSON())) as ISerializedHexMap;
-    const restored = HexMapModel.fromJSON(json, 0);
+    const restored = HexMapModel.fromJSON(json, 0, { tokens: testTokens() });
 
     expect(restored.tiles.filter((tile) => tile.exit).map((tile) => tile.exit)).toEqual(['N']);
     expect(json.tiles.filter((tile) => 'exit' in tile)).toHaveLength(1);

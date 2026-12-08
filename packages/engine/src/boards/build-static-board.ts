@@ -15,6 +15,7 @@ import { EXIT_SYMBOL } from './board-symbols';
 import { hashStaticDrawing } from './drawing-hash';
 import { stampDrawnTokenIds } from './token-ids';
 import { assertExitsStandable, assertGatesStandable } from './walled-in-gates';
+import { GameBoards } from '../world/game-boards';
 
 const VOID_SYMBOL = '~';
 const GROUND_SYMBOL = '.';
@@ -57,12 +58,14 @@ export interface BuiltStaticBoard {
 export function buildStaticBoard(
   drawing: StaticBoardDrawing,
   fogPolicy?: TFogPolicy,
+  game: GameBoards = new GameBoards(),
 ): BuiltStaticBoard {
   const grid = parseBoardRows(drawing.rows);
   const exits = classifyExits(grid);
 
   const map = assembleHexMapModel({
     boardId: drawing.id,
+    tokens: game.tokens,
     boardColumns: BOARD_COLUMNS,
     boardRows: BOARD_ROWS,
     background: drawing.background,

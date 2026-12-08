@@ -220,7 +220,7 @@ function heldLevelId({ entered, back }: Route): string | null {
 function destinationOf(run: TravelRun, route: Route): ServerWorld | null {
   const { to, entered } = route;
   if (!entered) return isSurfaceLocation(to) ? (run.loadStored(to) ?? run.create(to)) : null;
-  if (entered.fresh) return createDelveWorld(entered.record, run.heroId, run.inventory);
+  if (entered.fresh) return createDelveWorld(entered.record, run.heroId, run.inventory, run.game);
   const mapId = heldLevelId(route);
   const world = mapId ? run.loadById(mapId) : null;
   if (world) ensureDelveEntryPuzzle(world, entered.record);

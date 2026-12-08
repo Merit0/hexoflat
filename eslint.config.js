@@ -223,6 +223,20 @@ export default tseslint.config(
     },
   },
 
+  {
+    files: [...APP_SRC_FILES, ...ENGINE_SRC_FILES, ...API_SRC_FILES],
+    ignores: ['packages/engine/src/world/game-boards.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "NewExpression[callee.name='TokenRegistry']",
+          message: 'A token registry belongs to the game: take it from a GameBoards.',
+        },
+      ],
+    },
+  },
+
   // apps/playwright, part 1: type-aware linting for the whole e2e package.
   // The one rule that matters most for Playwright is no-floating-promises —
   // a forgotten `await` on an assertion doesn't fail, it makes the test

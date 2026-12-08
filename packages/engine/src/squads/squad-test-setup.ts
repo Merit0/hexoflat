@@ -12,6 +12,7 @@ import type { DomainEvent } from '../commands/types';
 import type { SquadLifecyclePayload } from '../battle/battle-commands';
 import { TEST_TOKEN_SECRET } from '../battle/battle-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { testTokens } from '../world/game-boards-test-setup';
 
 export const HERO = 'hero-1';
 
@@ -28,6 +29,7 @@ export function squadWorld(options: FixtureOptions): HexEngineState {
   const walls = new Set((options.walls ?? []).map(coordinateKey));
   const map = assembleHexMapModel({
     boardId: 'test',
+    tokens: testTokens(),
     boardColumns: 9,
     boardRows: 9,
     background: '',

@@ -10,6 +10,7 @@ import { NO_GEAR } from '../hero-fog-test-setup';
 import { HexTileBuilder } from '../builders/hex-tile-builder';
 import HexMapModel from './hex-map-model';
 import type { HexTileModel } from './hex-tile-model';
+import { testTokens } from '../../world/game-boards-test-setup';
 
 const WORLDS: [string, () => ServerWorld][] = [
   ['silesia', () => createServerWorld('silesia', 'ts-silesia', 'ts-seed', 'ts-hero', NO_GEAR)],
@@ -25,7 +26,7 @@ function boardOf(cells: number): { map: HexMapModel; tiles: HexTileModel[] } {
   const tiles = Array.from({ length: cells }, (_, columnIndex) =>
     new HexTileBuilder().coordinates({ columnIndex, rowIndex: 0 }).build(),
   );
-  const map = new HexMapModel();
+  const map = new HexMapModel(testTokens());
   map.tiles = tiles;
   return { map, tiles };
 }
@@ -106,19 +107,31 @@ describe('REQ-TS-01 a cell holds only token ids; the board store holds ids of th
   });
 
   it('tiles given to a board move their tokens into its store', () => {
+    const { map: from, tiles } = boardOf(1);
+    tiles[0].hexobject = tree('b:t1');
+    const map = new HexMapModel(testTokens());
+    map.tiles = [tiles[0]];
+    expect(map.tokenById('b:t1')).toBe(tiles[0].hexobject);
+    expect(from.tokens.holds('b:t1')).toBe(false);
+  });
+
+  it('a cell outside any board refuses a token with BOARD_NOT_LOADED', () => {
     const loose = new HexTileBuilder().coordinates({ columnIndex: 0, rowIndex: 0 }).build();
-    loose.hexobject = tree('b:t1');
-    const map = new HexMapModel();
-    map.tiles = [loose];
-    expect(map.tokenById('b:t1')).toBe(loose.hexobject);
+    expect(loose.hexobject).toBeNull();
+    expect(() => {
+      loose.hexobject = tree('b:t1');
+    }).toThrow(expect.objectContaining({ code: 'BOARD_NOT_LOADED' }));
   });
 
   it.each(WORLDS)('%s: the saved board document reads back to the same board', (_, build) => {
     const { map } = build();
     const json = map.toJSON();
     const document = boardDocumentSchema.parse(JSON.parse(JSON.stringify(boardDocumentOf(json))));
-    const loaded = HexMapModel.fromJSON(boardJsonOf(document), 0, { keepUseActions: true });
-    const before = HexMapModel.fromJSON(json, 0, { keepUseActions: true });
+    const loaded = HexMapModel.fromJSON(boardJsonOf(document), 0, {
+      tokens: testTokens(),
+      keepUseActions: true,
+    });
+    const before = HexMapModel.fromJSON(json, 0, { tokens: testTokens(), keepUseActions: true });
     expect(JSON.stringify(loaded.toJSON())).toBe(JSON.stringify(before.toJSON()));
     expect(document.tokens.map(({ id }) => id)).toEqual(
       json.tiles.flatMap((tile) =>

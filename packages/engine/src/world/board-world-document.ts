@@ -10,6 +10,7 @@ import { isDelveLocation, LOCATION_KEYS } from '../registry/location-key';
 import { engagementSchema } from '../squads/engagement';
 import { dropContextSchema } from '../tokens/drop-context';
 import { boardOwnerSchema } from './board-owner';
+import type { GameBoards } from './game-boards';
 import { worldDropContext, type ServerWorld } from './server-world';
 import { BOARD_WORLD_FORMAT, documentFormatOf } from './world-document-format';
 
@@ -64,11 +65,12 @@ export function writeBoardWorld(world: ServerWorld): BoardWorldDocument {
   };
 }
 
-export function readBoardWorld(raw: unknown, now: number): ServerWorld {
+export function readBoardWorld(raw: unknown, now: number, game: GameBoards): ServerWorld {
   const doc = boardWorldDocumentSchema.parse(raw);
   const isDelve = isDelveLocation(doc.locationKey);
   const map = HexMapModel.fromJSON(boardJsonOf(doc.board), now, {
     keepUseActions: true,
+    tokens: game.tokens,
     ...(isDelve && doc.nextTokenSerial
       ? { tokenIds: { boardId: doc.mapId, next: doc.nextTokenSerial } }
       : {}),

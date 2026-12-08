@@ -6,9 +6,10 @@ import HexMapModel from './models/hex-map-model';
 import { HexTileModel } from './models/hex-tile-model';
 import { placeMapObject, planObjectPlacement } from './object-placement';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { testTokens } from '../world/game-boards-test-setup';
 
 function mapOf() {
-  const map = new HexMapModel();
+  const map = new HexMapModel(testTokens());
   map.tokenIds = { boardId: 'placement', next: 1 };
   map.tiles = Array.from({ length: 4 }, (_, columnIndex) => {
     const tile = new HexTileModel();

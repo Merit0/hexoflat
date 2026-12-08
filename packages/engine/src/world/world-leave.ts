@@ -3,11 +3,13 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import { removeReturnPortal } from '../portal/portal-placement';
 import type { LocationKey, SurfaceLocationKey } from '../registry/location-key';
 import type { ServerWorld } from './server-world';
+import type { GameBoards } from './game-boards';
 
 export interface WorldFinders {
   loadStored(locationKey: LocationKey): ServerWorld | null;
   loadById(mapId: string): ServerWorld | null;
   create(locationKey: SurfaceLocationKey): ServerWorld;
+  game?: GameBoards;
 }
 
 interface Removal {

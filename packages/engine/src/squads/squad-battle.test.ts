@@ -20,6 +20,7 @@ import {
   squadWorld,
 } from './squad-test-setup';
 import { drawnTokenId } from '../boards/token-ids';
+import { testTokens } from '../world/game-boards-test-setup';
 
 const HERO_AT = { columnIndex: 3, rowIndex: 4 };
 const SQUAD_AT = { columnIndex: 4, rowIndex: 4 };
@@ -138,7 +139,7 @@ describe('squad battles, loot, threat and saves', () => {
     hexAction(state, EHexActionType.SCOUT, SQUAD_AT);
     findSquad(state.map, PACK)!.squad.creature.attempts = 2;
     const saved = JSON.parse(JSON.stringify(state.map.toJSON())) as ISerializedHexMap;
-    const loaded = HexMapModel.fromJSON(saved, 0);
+    const loaded = HexMapModel.fromJSON(saved, 0, { tokens: testTokens() });
     expect(findSquad(loaded, PACK)?.squad.creature).toMatchObject({ scouted: true, attempts: 2 });
   });
 });
@@ -166,7 +167,7 @@ describe('B6b save migration (D1, no CONTENT_VERSION bump)', () => {
         attempts: 1,
       };
     });
-    const loaded = HexMapModel.fromJSON(saved, 0, { tokenIds: LEGACY_BOARD });
+    const loaded = HexMapModel.fromJSON(saved, 0, { tokens: testTokens(), tokenIds: LEGACY_BOARD });
     const squad = findSquad(loaded, drawnTokenId(LEGACY_BOARD.boardId, AT))!.squad;
     expect(squad.creature).toMatchObject({ scouted: true, attempts: 1 });
     expect(JSON.stringify(loaded.toJSON())).not.toContain('"encounter"');
@@ -178,6 +179,7 @@ describe('B6b save migration (D1, no CONTENT_VERSION bump)', () => {
         t.encounter = { id: 'x', contentId: 'skeleton-pack', status: 'loot' };
       }),
       0,
+      { tokens: testTokens() },
     );
     expect(tileAt(loot, AT).hexobject).toBeNull();
 
@@ -186,6 +188,7 @@ describe('B6b save migration (D1, no CONTENT_VERSION bump)', () => {
         t.encounter = { id: 'x', contentId: 'skeleton-pack', status: 'looted' };
       }),
       0,
+      { tokens: testTokens() },
     );
     expect(tileAt(looted, AT).hexobject).toBeNull();
   });
@@ -196,7 +199,7 @@ describe('B6b save migration (D1, no CONTENT_VERSION bump)', () => {
         t.hexobject = { hexobjectKey: 'skeletor', groupType: 'CREATURE' } as never;
       }),
       0,
-      { tokenIds: LEGACY_BOARD },
+      { tokens: testTokens(), tokenIds: LEGACY_BOARD },
     );
     expect(findSquad(loaded, drawnTokenId(LEGACY_BOARD.boardId, AT))).not.toBeNull();
   });

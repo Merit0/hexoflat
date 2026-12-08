@@ -8,6 +8,8 @@ import {
   type StageName,
 } from '../../content/boards/recipe-schema';
 import type HexMapModel from '../../map/models/hex-map-model';
+import type { TokenRegistry } from '../../map/models/token-registry';
+import { GameBoards } from '../../world/game-boards';
 import { BoardCellMap } from '../board-cell-map';
 import { attemptSeed } from '../board-seed';
 import type { BoardDescriptor } from '../board-descriptors';
@@ -30,6 +32,7 @@ export interface RunBoardPipelineInput {
   seed: string;
   params?: Record<string, unknown>;
   pipelineVersion?: number;
+  game?: GameBoards;
 }
 
 export interface PipelineBoard {
@@ -167,9 +170,11 @@ function finalize(
   params: Record<string, unknown>,
   pipelineVersion: number,
   attempts: BoardAttempt[],
+  tokens: TokenRegistry,
 ): PipelineBoard {
   const map = assembleHexMapModel({
     boardId: draft.boardId,
+    tokens,
     boardColumns: recipe.frame.columns,
     boardRows: recipe.frame.rows,
     background: recipe.background,
@@ -218,7 +223,8 @@ function runWithStages(
     const result = runAttempt(boardId, prepared, seed, input.seed, params);
     if (result.ok) {
       attempts.push({ attempt, fallback, outcome: 'accepted' });
-      return finalize(recipe, result.draft, input.seed, params, pipelineVersion, attempts);
+      const { tokens } = input.game ?? new GameBoards();
+      return finalize(recipe, result.draft, input.seed, params, pipelineVersion, attempts, tokens);
     }
     const { check, code, reason } = result;
     attempts.push({ attempt, fallback, outcome: 'rejected', check, code, reason });

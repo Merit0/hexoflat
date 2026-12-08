@@ -6,21 +6,21 @@ import { PLAYER_COMMAND_SCHEMAS } from '../aggregates/player-commands';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { HeroState } from '../hero-movement/hero-state';
 import HexMapModel from '../map/models/hex-map-model';
-import { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import type { Engagement } from '../squads/engagement';
 import { applyEffectsCommand, ApplyEffectsCommandSchema } from './apply-effects';
 import { EFFECTS, type Effect } from './registry';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { testCell, testTokens } from '../world/game-boards-test-setup';
 
 const target = { columnIndex: 2, rowIndex: 1 };
 const hero = buildHero({ coordinates: { columnIndex: 1, rowIndex: 1 } });
 
 function fixture(key?: THexobjectKey) {
-  const tile = new HexTileModel();
+  const tile = testCell();
   tile.coordinates = target;
   if (key) tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, target), key);
-  const map = new HexMapModel();
+  const map = new HexMapModel(testTokens());
   map.tiles = [tile];
   const state = {
     map,
@@ -111,7 +111,7 @@ describe('REQ-DELVE-016 board effects registry', () => {
 
   it('clear-fog reveals only the targeted hex and never reveals its hidden object', () => {
     const { tile, state } = fixture();
-    const neighbour = new HexTileModel();
+    const neighbour = testCell();
     neighbour.coordinates = hero.coordinates;
     state.map.tiles.push(neighbour);
     tile.hiddenObject = HexObjectFactory.create(

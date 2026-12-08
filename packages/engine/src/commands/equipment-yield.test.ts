@@ -8,6 +8,7 @@ import { applyCommand } from './apply-command';
 import { createContext, toState } from './command-test-context';
 import HexMapModel from '../map/models/hex-map-model';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { testTokens } from '../world/game-boards-test-setup';
 
 const HERO = 'hero-1';
 
@@ -153,7 +154,7 @@ describe('A08 item-scoped harvest bonus', () => {
     const saved = JSON.parse(JSON.stringify(test.state.map.toJSON())) as ReturnType<
       HexMapModel['toJSON']
     >;
-    test.state.map = HexMapModel.fromJSON(saved, 1000);
+    test.state.map = HexMapModel.fromJSON(saved, 1000, { tokens: testTokens() });
     test.finish();
     expect(test.ctx.gathering.add).toHaveBeenCalledWith('tree', 3);
     expect(test.tile.pendingAction!.harvestBonus).toBe(2);

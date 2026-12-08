@@ -4,6 +4,7 @@ import type { HeroState } from '../hero-movement/hero-state';
 import { CONTENT_VERSION, isReadableContentVersion } from '../content/content-version';
 import { normalizeHeroPortal } from '../portal/portal-state';
 import { sha256Hex } from '../utils/hash/sha256';
+import { GameBoards } from '../world/game-boards';
 import type { RngState } from '../utils/random-seeded';
 import type { HexEngineState } from './apply-command';
 import { battleStateSchema, type BattleState } from '../battle/battle-state';
@@ -72,7 +73,11 @@ export function serializeState(state: HexEngineState): SnapshotPayload {
   };
 }
 
-export function deserializeState(payload: SnapshotPayload, now: number): HexEngineState {
+export function deserializeState(
+  payload: SnapshotPayload,
+  now: number,
+  game: GameBoards = new GameBoards(),
+): HexEngineState {
   if (!isReadableContentVersion(payload.version)) {
     throw new StaleSnapshotError(payload.version, CONTENT_VERSION);
   }
@@ -83,7 +88,7 @@ export function deserializeState(payload: SnapshotPayload, now: number): HexEngi
   }
 
   return {
-    map: HexMapModel.fromJSON(payload.map, now),
+    map: HexMapModel.fromJSON(payload.map, now, { tokens: game.tokens }),
     heroes: Object.fromEntries(
       Object.entries(payload.heroes).map(([id, hero]) => [id, normalizeHeroPortal(hero)]),
     ),

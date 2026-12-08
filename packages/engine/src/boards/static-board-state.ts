@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { GameBoards } from '../world/game-boards';
 import type { THexobject } from '../abstraction/hexobject-abstraction';
 import { Complexity } from '../enums/complexity';
 import HexMapModel, {
@@ -117,7 +118,7 @@ function hydrates(tile: ISerializedHexTile): boolean {
     HexMapModel.fromJSON(
       { name: '', width: 0, height: 0, complexity: Complexity.NORMAL, config: [], tiles: [tile] },
       0,
-      { keepUseActions: true },
+      { keepUseActions: true, tokens: new GameBoards().tokens },
     );
     return true;
   } catch {

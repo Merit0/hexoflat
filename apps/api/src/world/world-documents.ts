@@ -68,11 +68,12 @@ export async function loadWorldDocument(
   const sight = await heroSightOf(tx, input.heroId);
   const stale = staleWorldOf(parsed);
   if (!stale) {
+    const game = gameBoardsOf(tx);
     const world = openBoard(
       { kind: 'STORED', document: parsed, now: input.now },
-      { heroId: input.heroId, sight, warn: (message) => logger.warn(message) },
+      { heroId: input.heroId, sight, warn: (message) => logger.warn(message), game },
     );
-    const redrawn = rebuildOutdatedDrawing(world, input.heroId, sight);
+    const redrawn = rebuildOutdatedDrawing(world, input.heroId, sight, game);
     if (redrawn) {
       logger.warn(`World ${world.mapId} (${world.locationKey}) rebuilt from a newer drawing`);
       await saveWorldDocument(tx, input.expeditionId, redrawn);
@@ -97,7 +98,7 @@ export async function loadWorldDocument(
       stale.mapId,
       await expeditionSeed(tx, input.expeditionId),
     ),
-    { heroId: input.heroId, sight },
+    { heroId: input.heroId, sight, game: gameBoardsOf(tx) },
   );
   await saveWorldDocument(tx, input.expeditionId, fresh);
   return loaded(tx, fresh);

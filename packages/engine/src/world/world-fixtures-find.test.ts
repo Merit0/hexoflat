@@ -12,6 +12,7 @@ import { type ServerWorld } from './server-world';
 import { createServerWorld } from './open-board';
 import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { testCell, testTokens } from './game-boards-test-setup';
 
 const HERO = 'hero-1';
 
@@ -49,7 +50,7 @@ function openField(watcherAt: { columnIndex: number; rowIndex: number }): Server
     fixtureTokenId(contentKey('archer-watch'), watcher.coordinates),
     contentKey('archer-watch'),
   );
-  const map = new HexMapModel();
+  const map = new HexMapModel(testTokens());
   map.tiles = tiles;
   world.map = map;
   world.heroCoordinates = { columnIndex: 1, rowIndex: 5 };
@@ -57,7 +58,7 @@ function openField(watcherAt: { columnIndex: number; rowIndex: number }): Server
 }
 
 function floor(columnIndex: number, rowIndex: number): HexTileModel {
-  const tile = new HexTileModel();
+  const tile = testCell();
   tile.coordinates = { columnIndex, rowIndex };
   tile.isRevealed = true;
   return tile;
@@ -115,7 +116,7 @@ describe('the e2e delve-step fixture answers from the server map', () => {
         fixtureTokenId(contentKey('archer-watch'), watcher.coordinates),
         contentKey('archer-watch'),
       );
-      const map = new HexMapModel();
+      const map = new HexMapModel(testTokens());
       map.tiles = [arrival, watched, safe, watcher];
       world.map = map;
       world.heroCoordinates = arrival.coordinates;

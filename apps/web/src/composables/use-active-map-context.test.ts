@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
-import { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS as K } from '@hexoflat/engine/registry/hexobjects-registry';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
@@ -13,6 +12,7 @@ import { useBattleStore } from '@/stores/battle-store';
 import { questRun } from '@/services/quests/quest-run-projection';
 import { useActiveMapContext } from './use-active-map-context';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { testCell, testTokens } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const worldPosition = { columnIndex: 2, rowIndex: 3 };
 
@@ -46,8 +46,8 @@ afterEach(() => {
 describe('the active map context', () => {
   it('exposes only revealed objects and follows world object replacement', () => {
     const world = useWorldMapStore();
-    const map = new HexMapModel();
-    const tile = new HexTileModel();
+    const map = new HexMapModel(testTokens());
+    const tile = testCell();
     tile.coordinates = worldPosition;
     tile.hexobject = HexObjectFactory.create(fixtureTokenId(K.TREE, worldPosition), K.TREE);
     map.tiles = [tile];

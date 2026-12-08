@@ -3,19 +3,20 @@ import { contentKey } from '@hexoflat/engine/content/content-keys';
 import { shallowReactive } from 'vue';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
-import { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
+import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import { asSquad } from '@hexoflat/engine/squads/squad-state';
 import { useSquadViews } from './squad-views';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { testCell, testTokens } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const world = shallowReactive<{
   map: HexMapModel;
   currentLocationKey: LocationKey;
   dirtyTick: number;
 }>({
-  map: new HexMapModel(),
+  map: new HexMapModel(testTokens()),
   currentLocationKey: 'silesia',
   dirtyTick: 0,
 });
@@ -23,7 +24,7 @@ const world = shallowReactive<{
 vi.mock('@/stores/world-map-store', () => ({ useWorldMapStore: () => world }));
 
 function tile(columnIndex: number, rowIndex: number, key?: THexobjectKey): HexTileModel {
-  const tile = new HexTileModel();
+  const tile = testCell();
   tile.coordinates = { columnIndex, rowIndex };
   tile.isRevealed = true;
   if (key) tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, tile.coordinates), key);
@@ -31,7 +32,7 @@ function tile(columnIndex: number, rowIndex: number, key?: THexobjectKey): HexTi
 }
 
 function board(location: LocationKey, tiles: HexTileModel[]) {
-  const map = new HexMapModel();
+  const map = new HexMapModel(testTokens());
   map.tiles = tiles;
   world.map = map;
   world.currentLocationKey = location;

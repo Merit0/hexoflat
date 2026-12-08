@@ -1,5 +1,6 @@
 import type { THexobject } from '../abstraction/hexobject-abstraction';
 import type HexMapModel from '../map/models/hex-map-model';
+import { BoardNotLoadedError } from '../map/models/board-token-store';
 import { TokenRegistry } from '../map/models/token-registry';
 
 export interface LoadedBoard {
@@ -11,9 +12,17 @@ export class GameBoards {
   readonly tokens = new TokenRegistry();
   private readonly boards = new Map<string, HexMapModel>();
 
+  open<T extends LoadedBoard>(mapId: string | null, build: (game: GameBoards) => T): T {
+    if (mapId !== null) this.unload(mapId);
+    const board = build(this);
+    this.load(board);
+    return board;
+  }
+
   load(board: LoadedBoard): void {
     const held = this.boards.get(board.mapId);
     if (held === board.map) return;
+    if (!board.map.tokens.loaded) throw new BoardNotLoadedError();
     if (held) this.unload(board.mapId);
     board.map.tokens.moveTo(this.tokens);
     this.boards.set(board.mapId, board.map);
@@ -22,7 +31,7 @@ export class GameBoards {
   unload(mapId: string): void {
     const held = this.boards.get(mapId);
     if (!held) return;
-    held.tokens.moveTo(new TokenRegistry());
+    held.tokens.unload();
     this.boards.delete(mapId);
   }
 

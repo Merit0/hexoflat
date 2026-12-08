@@ -12,6 +12,7 @@ import { MapRegistry } from '../registry/world-map-registry';
 import { assertNever } from '../utils/assert-never';
 import { buildServerWorld, type ServerWorld } from './server-world';
 import { deserializeWorldDocument } from './static-board-document';
+import { GameBoards } from './game-boards';
 
 interface BoardPlace {
   locationKey: LocationKey;
@@ -36,6 +37,7 @@ export interface OpenBoardContext {
   heroId: string;
   sight: HeroSight;
   warn?: (message: string) => void;
+  game?: GameBoards;
 }
 
 export function catalogueBoardSource(
@@ -60,6 +62,21 @@ export function openBoard(source: BoardSource, ctx: OpenBoardContext): ServerWor
 export function openBoard(source: BoardSource, ctx?: OpenBoardContext): ServerWorld {
   if (source.kind === 'BATTLE') return openBattleBoard(source);
   if (!ctx) throw new Error(`openBoard ${source.kind} needs a hero context`);
+  const game = ctx.game ?? new GameBoards();
+  return game.open(sourceMapIdOf(source), (into) => openInto(source, ctx, into));
+}
+
+function sourceMapIdOf(source: Exclude<BoardSource, BattleSource>): string | null {
+  if (source.kind !== 'STORED') return source.mapId;
+  const { mapId } = (source.document ?? {}) as { mapId?: unknown };
+  return typeof mapId === 'string' ? mapId : null;
+}
+
+function openInto(
+  source: Exclude<BoardSource, BattleSource>,
+  ctx: OpenBoardContext,
+  game: GameBoards,
+): ServerWorld {
   const { heroId, sight } = ctx;
   switch (source.kind) {
     case 'STATIC': {
@@ -67,18 +84,29 @@ export function openBoard(source: BoardSource, ctx?: OpenBoardContext): ServerWo
       const definition = MapRegistry.get(locationKey);
       return buildServerWorld(
         { locationKey, mapId, worldSeed, recipe: definition.recipe, heroId, sight },
-        definition.create({ boardId: mapId, seed: worldSeed }),
+        definition.create({ boardId: mapId, seed: worldSeed, game }),
       );
     }
     case 'RECIPE': {
       const { locationKey, mapId, worldSeed, recipe, params, pipelineVersion } = source;
       return buildServerWorld(
         { locationKey, mapId, worldSeed, recipe, heroId, sight },
-        runBoardPipeline(recipe, { boardId: mapId, seed: worldSeed, params, pipelineVersion }),
+        runBoardPipeline(recipe, {
+          boardId: mapId,
+          seed: worldSeed,
+          params,
+          pipelineVersion,
+          game,
+        }),
       );
     }
     case 'STORED':
-      return deserializeWorldDocument(source.document, { now: source.now, sight, warn: ctx.warn });
+      return deserializeWorldDocument(source.document, {
+        now: source.now,
+        sight,
+        warn: ctx.warn,
+        game,
+      });
     default:
       return assertNever(source);
   }
@@ -114,6 +142,11 @@ export function createServerWorld(
   expeditionSeed: string,
   heroId: string,
   sight: HeroSight,
+  game?: GameBoards,
 ): ServerWorld {
-  return openBoard(catalogueBoardSource(locationKey, mapId, expeditionSeed), { heroId, sight });
+  return openBoard(catalogueBoardSource(locationKey, mapId, expeditionSeed), {
+    heroId,
+    sight,
+    game,
+  });
 }

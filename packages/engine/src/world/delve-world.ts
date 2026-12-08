@@ -15,6 +15,7 @@ import type { HeroSight } from '../map/hero-fog';
 import type { ServerWorld } from './server-world';
 import { openBoard, type BoardSource } from './open-board';
 import { ensureDelveEntryPuzzle } from './delve-entry-puzzle';
+import type { GameBoards } from './game-boards';
 
 export function delveLevelSource(record: DelveRecord): BoardSource {
   const level = currentLevelOf(record);
@@ -34,8 +35,9 @@ export function createDelveWorld(
   record: DelveRecord,
   heroId: string,
   sight: HeroSight,
+  game?: GameBoards,
 ): ServerWorld {
-  const world = openBoard(delveLevelSource(record), { heroId, sight });
+  const world = openBoard(delveLevelSource(record), { heroId, sight, game });
   ensureDelveEntryPuzzle(world, record);
   return world;
 }

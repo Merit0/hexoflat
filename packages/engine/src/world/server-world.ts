@@ -34,6 +34,7 @@ import { findEntryHex } from './hero-placement';
 import { adoptDelveTokenIds } from './delve-token-ids';
 import { boardOwnerOf, boardOwnerSchema, type BoardOwner } from './board-owner';
 import { requireArrival } from './board-arrival';
+import { GameBoards } from './game-boards';
 import { BOARD_WORLD_FORMAT, documentFormatOf } from './world-document-format';
 
 export interface ServerWorld {
@@ -156,7 +157,11 @@ function upcastWorldContent(raw: unknown): unknown {
   return { ...(world as object), contentVersion: CONTENT_VERSION };
 }
 
-export function deserializeWorld(raw: unknown, now: number): ServerWorld {
+export function deserializeWorld(
+  raw: unknown,
+  now: number,
+  game: GameBoards = new GameBoards(),
+): ServerWorld {
   const stale = staleWorldOf(raw);
   if (stale) throw stale;
   const parsed = serializedWorldSchema.parse(upcastWorldContent(raw));
@@ -175,6 +180,7 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
   const delveSerial = isDelve ? parsed.nextTokenSerial : undefined;
   const map = HexMapModel.fromJSON(mapData, now, {
     keepUseActions: true,
+    tokens: game.tokens,
     ...(boardId
       ? {
           tokenIds: {

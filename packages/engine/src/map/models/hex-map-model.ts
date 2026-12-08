@@ -1,8 +1,10 @@
 import type { SecretPathNumber } from './hex-tile-model';
 import { Complexity } from '../../enums/complexity';
 import { HexTileModel } from './hex-tile-model';
-import { BoardTokenStore } from './board-token-store';
+import { BoardNotLoadedError, BoardTokenStore } from './board-token-store';
+import type { TokenRegistry } from './token-registry';
 import { plainCopy } from '../../utils/plain-copy';
+import { savedIdOf, savedLock } from './saved-token-fields';
 import { HexTileBuilder } from '../builders/hex-tile-builder';
 import { IHexMapPlacement } from '../../abstraction/hex-map-placement';
 import { IHexCoordinates } from '../interfaces/hex-tile-config-interface';
@@ -69,22 +71,6 @@ export interface ISerializedHexMap {
   fogPolicy?: TFogPolicy;
 }
 
-function savedIdOf(saved: { id?: unknown }): string {
-  if (typeof saved.id !== 'string' || saved.id.length === 0)
-    throw new Error('TOKEN_ID_MISSING: a saved token has no id');
-  return saved.id;
-}
-
-function savedLock(
-  key: string,
-  built: { chestType?: unknown; isLocked?: boolean },
-  saved: { isLocked?: boolean },
-): boolean | undefined {
-  return built.chestType || key === 'delve-descent'
-    ? (saved.isLocked ?? built.isLocked)
-    : built.isLocked;
-}
-
 export default class HexMapModel implements IWorldMap {
   private _name = '';
   private _width = 0;
@@ -94,7 +80,11 @@ export default class HexMapModel implements IWorldMap {
   private _tiles: HexTileModel[] = [];
   private _fogPolicy: TFogPolicy = 'FOG';
   private _tokenIds: TokenIdSource | null = null;
-  private _tokens = new BoardTokenStore();
+  private _tokens: BoardTokenStore;
+
+  constructor(tokens: TokenRegistry) {
+    this._tokens = new BoardTokenStore(tokens);
+  }
 
   set name(mapName: string) {
     this._name = mapName;
@@ -141,11 +131,10 @@ export default class HexMapModel implements IWorldMap {
   }
 
   set tiles(tiles: HexTileModel[]) {
+    if (!this._tokens.loaded) throw new BoardNotLoadedError();
     const kept = new Set(tiles);
-    const store = new BoardTokenStore(this._tokens.registry);
-    for (const tile of tiles) tile.joinStore(store);
-    for (const tile of this._tiles) if (!kept.has(tile)) tile.joinStore(new BoardTokenStore());
-    this._tokens = store;
+    for (const tile of this._tiles) if (!kept.has(tile)) tile.joinStore(null);
+    for (const tile of tiles) tile.joinStore(this._tokens);
     this._tiles = tiles;
   }
 
@@ -276,9 +265,9 @@ export default class HexMapModel implements IWorldMap {
   public static fromJSON(
     raw: ISerializedHexMap,
     now: number,
-    options: { keepUseActions?: boolean; tokenIds?: TokenIdSource } = {},
+    options: { keepUseActions?: boolean; tokenIds?: TokenIdSource; tokens: TokenRegistry },
   ): HexMapModel {
-    const map = new HexMapModel();
+    const map = new HexMapModel(options.tokens);
     map.tokenIds = options.tokenIds ?? null;
     map.name = raw.name;
     map.width = raw.width;
@@ -289,6 +278,7 @@ export default class HexMapModel implements IWorldMap {
 
     map.tiles = raw.tiles.map((t) => {
       const tile = new HexTileModel();
+      tile.joinStore(map.tokens);
       tile.isRevealed = t.isRevealed ?? false;
       tile.hexBackgroundImagePath = t.imagePath ?? '';
       tile.coordinates = t.coordinates ?? { rowIndex: t.r ?? 0, columnIndex: t.q ?? 0 };

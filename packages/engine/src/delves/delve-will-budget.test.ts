@@ -14,6 +14,7 @@ import {
   type BudgetBoard,
 } from './delve-will-budget';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { testCell, testTokens } from '../world/game-boards-test-setup';
 
 const { CAVE_EXIT, CHEST, DELVE_DESCENT, LONE_SKELETON } = HEXOBJECT_KEYS;
 
@@ -23,7 +24,7 @@ function tile(
   key?: THexobjectKey,
   overrides?: Record<string, unknown>,
 ): HexTileModel {
-  const hex = new HexTileModel();
+  const hex = testCell();
   hex.coordinates = { columnIndex, rowIndex };
   if (key)
     hex.hexobject = HexObjectFactory.create(fixtureTokenId(key, hex.coordinates), key, overrides);
@@ -118,7 +119,7 @@ describe('REQ-BOARD-008 exact delve leg costs', () => {
   });
 
   it('includes every free arrival and opens the locked descent from the chest hex with its key', () => {
-    const map = new HexMapModel();
+    const map = new HexMapModel(testTokens());
     const nearby = tile(1, 2);
     const farther = tile(0, 3);
     const chest = tile(2, 2, CHEST);
@@ -143,7 +144,7 @@ describe('REQ-BOARD-008 exact delve leg costs', () => {
   });
 
   it('chooses a chest approach that reuses a squad on the way to the descent', () => {
-    const map = new HexMapModel();
+    const map = new HexMapModel(testTokens());
     const chest = tile(3, 2, CHEST);
     const guard = tile(8, 2, LONE_SKELETON, { guards: chest.hexobject!.id });
     const repeated = tile(4, 3, contentKey('archer-watch'));

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import HexMapModel from './hex-map-model';
+import { testTokens } from '../../world/game-boards-test-setup';
 
 const coordinates = Array.from({ length: 24 }, (_, index) => ({
   columnIndex: index % 6,
@@ -7,7 +8,7 @@ const coordinates = Array.from({ length: 24 }, (_, index) => ({
 }));
 
 function backgrounds(): string[] {
-  const map = new HexMapModel();
+  const map = new HexMapModel(testTokens());
   map.width = 6;
   map.height = 4;
   map.config = [{ initialTileImage: 'abcd', coordinates }];

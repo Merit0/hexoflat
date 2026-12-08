@@ -17,6 +17,7 @@ import { battleStateSchema } from '../battle/battle-state';
 import { EDimension } from './dimensions';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { testTokens } from '../world/game-boards-test-setup';
 
 describe('captured dimension context', () => {
   it('preserves a world and cloned quest source through descriptor changes and reload', () => {
@@ -71,7 +72,7 @@ describe('captured dimension context', () => {
       ctx,
     );
     expect(started.events[0].type).toBe('HEX_ACTION_STARTED');
-    state.map = HexMapModel.fromJSON(structuredClone(map.toJSON()), 0);
+    state.map = HexMapModel.fromJSON(structuredClone(map.toJSON()), 0, { tokens: testTokens() });
     state.loot.dropContext = { tokenType: ETokenType.IDOL, mapTier: 1 };
     const finished = applyCommand(
       state,

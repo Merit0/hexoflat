@@ -13,6 +13,7 @@ import { travelWorld } from '../world/travel';
 import { actWorld } from '../world/world-commands';
 import { applyEffectsCommand } from './apply-effects';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { testTokens } from '../world/game-boards-test-setup';
 
 it('reveal-object makes the saved descent visible and usable through the ordinary gate command', () => {
   const { run } = inside();
@@ -66,6 +67,7 @@ it('hidden objects without a cover block movement in snapshots and tile diffs wi
   const clientMap = HexMapModel.fromJSON(
     projectWorldForClient(serializeWorld(run.world), 'PLAYER').map,
     0,
+    { tokens: testTokens() },
   );
   expect(isEnterableTile(clientMap, coordinates)).toBe(true);
 
@@ -84,6 +86,7 @@ it('hidden objects without a cover block movement in snapshots and tile diffs wi
   const projected = HexMapModel.fromJSON(
     projectWorldForClient(serializeWorld(run.world), 'PLAYER').map,
     0,
+    { tokens: testTokens() },
   );
   expect(isEnterableTile(projected, coordinates)).toBe(false);
 

@@ -199,6 +199,7 @@ async function surfaceWorld(
     {
       heroId,
       sight: await heroSightOf(tx, heroId),
+      game: gameBoardsOf(tx),
     },
   );
 }
@@ -253,7 +254,7 @@ async function openDelveForFixture(
   if (!entered) return null;
   const { record, fresh } = entered;
   const world = fresh
-    ? createDelveWorld(record, heroId, await heroSightOf(tx, heroId))
+    ? createDelveWorld(record, heroId, await heroSightOf(tx, heroId), gameBoardsOf(tx))
     : levels.get(currentLevelOf(record).mapId)!;
   standIn(entered.progress, world);
   await saveWorlds(tx, expeditionId, [surface, world], []);
@@ -285,11 +286,14 @@ async function worldFinders(
   const worlds = await loadWorlds(tx, input, others);
   const seed = await expeditionSeed(tx, expeditionId);
   const sight = await heroSightOf(tx, heroId);
+  const game = gameBoardsOf(tx);
   return {
+    game,
     loadStored: (key) =>
       (isSurfaceLocation(key) ? worlds.get(index.surface[key] ?? '') : null) ?? null,
     loadById: (mapId) => worlds.get(mapId) ?? null,
-    create: (key) => openBoard(catalogueBoardSource(key, randomUUID(), seed), { heroId, sight }),
+    create: (key) =>
+      openBoard(catalogueBoardSource(key, randomUUID(), seed), { heroId, sight, game }),
   };
 }
 

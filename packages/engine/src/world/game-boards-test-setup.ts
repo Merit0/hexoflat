@@ -1,8 +1,20 @@
 import type { THexobject } from '../abstraction/hexobject-abstraction';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import type HexMapModel from '../map/models/hex-map-model';
-import type { HexTileModel } from '../map/models/hex-tile-model';
+import HexMapModel from '../map/models/hex-map-model';
+import { HexTileModel } from '../map/models/hex-tile-model';
+import type { TokenRegistry } from '../map/models/token-registry';
 import { coordinateKey } from '../utils/hex-utils';
+import { GameBoards } from './game-boards';
+
+export function testTokens(): TokenRegistry {
+  return new GameBoards().tokens;
+}
+
+export function testCell(): HexTileModel {
+  const tile = new HexTileModel();
+  tile.joinStore(new HexMapModel(testTokens()).tokens);
+  return tile;
+}
 
 function tileOf(map: HexMapModel, at: IHexCoordinates): HexTileModel {
   const tile = map.tiles.find(
