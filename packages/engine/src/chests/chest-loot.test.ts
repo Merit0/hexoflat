@@ -28,6 +28,7 @@ import {
   tileOf,
 } from './chest-test-setup';
 import { putTestToken } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 function applied(outcome: WorldOutcome) {
   if (!outcome.ok) throw new Error(outcome.code);
@@ -36,7 +37,7 @@ function applied(outcome: WorldOutcome) {
 
 function expectedPlacements(scene: ReturnType<typeof chestScene>) {
   const { world, chest, entry } = scene;
-  const drops = rollChestLoot(tileOf(world, chest), {
+  const drops = rollChestLoot(world.map, tileOf(world, chest), {
     seed: world.worldSeed,
     sourceId: world.mapId,
     dropContext: locationDropContext('cave'),
@@ -47,7 +48,7 @@ function expectedPlacements(scene: ReturnType<typeof chestScene>) {
     const tile = world.map.tiles.find(
       (t) => coordinateKey(t.coordinates) === coordinateKey(axialToOffset(hex)),
     );
-    return tile ? [{ hex, free: isTerrainPassable(tile.terrain) && !tile.hexobject }] : [];
+    return tile ? [{ hex, free: isTerrainPassable(tile.terrain) && tile.tokenId === null }] : [];
   });
   const result = placeLoot({ target, entry: offsetToAxial(entry), neighbours, drops: [drops] });
   return { drops, result };
@@ -82,8 +83,10 @@ describe('loot from a chest', () => {
       payload.placed.map((p) => [p.itemKey, p.amount]).sort(),
     );
     expect(onMap.filter((i) => i.key === HEXOBJECT_KEYS.COINS).length).toBeLessThanOrEqual(1);
-    expect(tileOf(outcome.world, entry).hexobject).toBeNull();
-    expect(tileOf(outcome.world, chest).hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
+    expect(tokenOn(outcome.world.map, tileOf(outcome.world, entry))).toBeNull();
+    expect(tokenOn(outcome.world.map, tileOf(outcome.world, chest))?.hexobjectKey).toBe(
+      HEXOBJECT_KEYS.CHEST_OPEN,
+    );
     expect(payload.toBag).toEqual([]);
   });
 
@@ -100,14 +103,14 @@ describe('loot from a chest', () => {
     expect(snapshotOf(world)).toBe(before);
     expect(run.progress.knowledge.current).toBe(50);
     expect(world.heroCoordinates).toEqual(entry);
-    const rolled = rollChestLoot(tileOf(world, chest), {
+    const rolled = rollChestLoot(world.map, tileOf(world, chest), {
       seed: world.worldSeed,
       sourceId: world.mapId,
       dropContext: locationDropContext('cave'),
     });
 
     const tile = tileOf(world, spot);
-    if (tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.STONE_WALL)
+    if (tokenOn(world.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.STONE_WALL)
       putTestToken(world.map, tile, null);
     tile.terrain = 'ground';
     const after = expectedPlacements(scene);
@@ -126,7 +129,7 @@ describe('loot from a chest', () => {
     const tile = tileOf(world, chest);
     const roll = (sourceId: string) =>
       JSON.stringify(
-        rollChestLoot(tile, {
+        rollChestLoot(world.map, tile, {
           seed: world.worldSeed,
           sourceId,
           dropContext: locationDropContext('cave'),
@@ -152,7 +155,9 @@ describe('loot from a chest', () => {
     const freePlaces = getHexNeighbors(chest).filter((c) => {
       const t = tileOf(world, c);
       return (
-        coordinateKey(c) !== coordinateKey(entry) && isTerrainPassable(t.terrain) && !t.hexobject
+        coordinateKey(c) !== coordinateKey(entry) &&
+        isTerrainPassable(t.terrain) &&
+        t.tokenId === null
       );
     }).length;
     const expected = expectedPlacements(scene).result;
@@ -193,7 +198,7 @@ describe('loot taken from a chest hex', () => {
     expect(itemsAround(current.world, chest)).toEqual([]);
     const exits = getHexNeighbors(chest).filter((c) => {
       const t = tileOf(current.world, c);
-      return isTerrainPassable(t.terrain) && !t.hexobject;
+      return isTerrainPassable(t.terrain) && t.tokenId === null;
     });
     expect(exits.length).toBeGreaterThan(0);
     for (const exit of exits) {

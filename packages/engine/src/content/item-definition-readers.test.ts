@@ -40,15 +40,15 @@ function tileWith(objectKey: THexobjectKey) {
     tile,
     HexObjectFactory.create(fixtureTokenId(objectKey, tile.coordinates), objectKey),
   );
-  return tile;
+  return { map, tile };
 }
 
 function start(action: EHexActionType, objectKey: THexobjectKey, tool: THeroToolKey) {
   const ctx = createContext();
-  const tile = tileWith(objectKey);
+  const { map, tile } = tileWith(objectKey);
   const result = ACTION_STARTERS[action](tile, tool, 0, {
     ...ctx,
-    map: new HexMapBuilder(testGame()).name('context').width(1).height(1).build(),
+    map,
     now: 0,
     inventory: { current: undefined, events: [] },
   });

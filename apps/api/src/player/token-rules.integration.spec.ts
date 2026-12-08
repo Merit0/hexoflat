@@ -26,6 +26,7 @@ import { WorldService } from '../world/world.service';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 
 const dbAvailable = inject('dbAvailable');
 const { CHEST, SWORD, HAND } = HEXOBJECT_KEYS;
@@ -82,7 +83,7 @@ describe.skipIf(!dbAvailable)('LG5b game rules read item tokens (real Postgres)'
       );
     const isFree = (spot: { columnIndex: number; rowIndex: number }) => {
       const tile = tileAt(spot);
-      return !!tile && !tile.hexobject && tile.terrain === 'ground';
+      return !!tile && tile.tokenId === null && tile.terrain === 'ground';
     };
     const hero = loaded.heroCoordinates!;
     for (const spot of getHexNeighbors(hero)) {
@@ -94,7 +95,7 @@ describe.skipIf(!dbAvailable)('LG5b game rules read item tokens (real Postgres)'
           !(next.columnIndex === hero.columnIndex && next.rowIndex === hero.rowIndex),
       ).length;
       putTestToken(loaded.map, tile, HexObjectFactory.create(fixtureTokenId(CHEST, spot), CHEST));
-      const drops = rollChestLoot(tile, loot);
+      const drops = rollChestLoot(loaded.map, tile, loot);
       if (drops.length <= room && drops.some((drop) => isTokenType(drop.itemKey))) return tile;
       putTestToken(loaded.map, tile, null);
     }
@@ -138,7 +139,7 @@ describe.skipIf(!dbAvailable)('LG5b game rules read item tokens (real Postgres)'
 
     const { loaded } = await heldWorld(userId, heroId);
     const onMap = loaded.map.tiles
-      .map((tile) => tile.hexobject)
+      .map((tile) => tokenOn(loaded.map, tile))
       .filter((object) => object && isTokenType(object.hexobjectKey));
     const inBag = ((await inventoryOf(userId, heroId)).state as InventoryState).bag.filter(
       (cell) => cell && isTokenType(cell.key),

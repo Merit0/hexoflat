@@ -8,6 +8,7 @@ import { type DropContext } from '../tokens/drop-context';
 import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { axialToOffset, coordinateKey, type Axial } from '../utils/hex-utils';
+import { tokenOn } from '../world/token-commands';
 
 export interface ChestLootContext {
   seed: string;
@@ -16,10 +17,12 @@ export interface ChestLootContext {
 }
 
 export function rollChestLoot(
+  map: HexMapModel,
   chest: HexTileModel,
   context: ChestLootContext | undefined,
 ): LootDrop[] {
-  const proto = chest.hexobject ? getPrototype(chest.hexobject.hexobjectKey) : null;
+  const object = tokenOn(map, chest);
+  const proto = object ? getPrototype(object.hexobjectKey) : null;
   const tableId =
     proto?.groupType === EHexobjectGroup.CONSTRUCTION ? proto.construction.lootTableId : undefined;
   if (!context) return [];
@@ -39,6 +42,6 @@ export function chestNeighbours(map: HexMapModel, target: Axial) {
   const byKey = new Map(map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
   return lootNeighbours(target, (hex) => {
     const tile = byKey.get(coordinateKey(axialToOffset(hex)));
-    return tile ? isTerrainPassable(tile.terrain) && !tile.hexobject : null;
+    return tile ? isTerrainPassable(tile.terrain) && tile.tokenId === null : null;
   });
 }

@@ -16,6 +16,7 @@ import { emptyInventoryState } from '../inventory/inventory-state';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 const base = TOKEN_CONTENT.baseItems[0];
 
@@ -41,8 +42,10 @@ describe('catalogue validation and generation context', () => {
 
   it('requires trusted scope for new chest, quest and inventory generation', () => {
     const world = createServerWorld('cave', 'scope-map', 'scope-seed', 'hero', NO_GEAR, testGame());
-    const chest = world.map.tiles.find((tile) => tile.hexobject?.hexobjectKey === 'chest')!;
-    expect(() => rollChestLoot(chest, { seed: 'secret', sourceId: 'map' })).toThrow(
+    const chest = world.map.tiles.find(
+      (tile) => tokenOn(world.map, tile)?.hexobjectKey === 'chest',
+    )!;
+    expect(() => rollChestLoot(world.map, chest, { seed: 'secret', sourceId: 'map' })).toThrow(
       'DROP_CONTEXT_REQUIRED',
     );
     expect(() =>
@@ -94,6 +97,6 @@ describe('ownership during raw legacy pickup', () => {
       dimension: 'earth',
       tokenType: 'idol',
     });
-    expect(tile.hexobject).toBeNull();
+    expect(tokenOn(map, tile)).toBeNull();
   });
 });

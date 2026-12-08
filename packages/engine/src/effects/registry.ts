@@ -12,7 +12,7 @@ import { isSquadKey } from '../content/squad-keys';
 import { isTerrainPassable } from '../boards/terrain';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
-import type { TokenChange } from '../world/token-commands';
+import { coveredOrTopTokenOn, tokenOn, type TokenChange } from '../world/token-commands';
 
 interface EffectParameters {
   target: IHexCoordinates;
@@ -74,7 +74,7 @@ export const EFFECTS = {
     targeted('reveal-object'),
     'Replace the cover, if any, with the object hidden on the marked hex.',
     ({ tile }) =>
-      tile.hiddenObject
+      tile.coveredTokenId !== null
         ? {
             tokens: [
               { kind: 'remove', layer: 'TOP' },
@@ -89,7 +89,7 @@ export const EFFECTS = {
     targeted('remove-object'),
     'Take the object and any cover off the marked hex.',
     ({ tile }) =>
-      tile.hexobject || tile.hiddenObject
+      tile.tokenId !== null || tile.coveredTokenId !== null
         ? {
             tokens: [
               { kind: 'remove', layer: 'TOP' },
@@ -116,20 +116,20 @@ export const EFFECTS = {
       if (!heroId || world.battle || world.engagement) return null;
       const hero = Object.hasOwn(world.heroes, heroId) ? world.heroes[heroId] : undefined;
       if (!hero) return null;
-      const chest = tile.hexobject;
+      const chest = tokenOn(world.map, tile);
       if (!squadKey && chest?.hexobjectKey === HEXOBJECT_KEYS.CHEST && chest.container?.delveKey) {
         const [first, ...others] = placedSquads(world.map).filter(
           ({ squad }) => squad.creature.guards === chest.id,
         );
         return first ? planBattleRequest(world.heroes, [first, ...others], hero, true) : null;
       }
-      const placed = asSquad(tile.hexobject);
+      const placed = asSquad(chest);
       if (!squadKey)
         return placed
           ? planBattleRequest(world.heroes, [{ tile, squad: placed }], hero, false)
           : null;
       if (
-        tile.hexobject ||
+        tile.tokenId !== null ||
         tile.movementBlocked ||
         tile.resourceSpawner ||
         tile.exit ||
@@ -152,8 +152,8 @@ export const EFFECTS = {
     'unlock',
     targeted('unlock'),
     'Unlock the object on the marked hex, leaving its cover in place if it is hidden.',
-    ({ tile }) => {
-      const object = tile.hiddenObject ?? tile.hexobject;
+    ({ tile, world }) => {
+      const object = coveredOrTopTokenOn(world.map, tile);
       if (object?.groupType !== EHexobjectGroup.CONSTRUCTION || !object.construction.isLocked)
         return null;
       const unlocked = { ...object, construction: { ...object.construction, isLocked: false } };

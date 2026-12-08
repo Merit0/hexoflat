@@ -66,12 +66,17 @@ export class HexTileModel implements IHexTile {
     return this._tokens;
   }
 
+  private heldToken(layer: TokenLayer): THexobject | null {
+    const id = layer === 'TOP' ? this._tokenId : this._coveredTokenId;
+    return id === null ? null : this.store().get(id, layer);
+  }
+
   get hexobject(): THexobject | null {
-    return this._tokenId === null ? null : this.store().get(this._tokenId, 'TOP');
+    return this.heldToken('TOP');
   }
 
   get hiddenObject(): THexobject | null {
-    return this._coveredTokenId === null ? null : this.store().get(this._coveredTokenId, 'COVERED');
+    return this.heldToken('COVERED');
   }
 
   private swapLayer(layer: TokenLayer, token: THexobject | null): void {
@@ -88,8 +93,8 @@ export class HexTileModel implements IHexTile {
 
   joinStore(store: BoardTokenStore | null): void {
     if (store === this._tokens) return;
-    const top = this.hexobject;
-    const covered = this.hiddenObject;
+    const top = this.heldToken('TOP');
+    const covered = this.heldToken('COVERED');
     this.swapLayer('TOP', null);
     this.swapLayer('COVERED', null);
     this._tokens = store;
@@ -99,7 +104,7 @@ export class HexTileModel implements IHexTile {
   }
 
   get movementBlocked(): boolean {
-    return this._movementBlocked || this.hiddenObject !== null;
+    return this._movementBlocked || this._coveredTokenId !== null;
   }
 
   set movementBlocked(blocked: boolean) {

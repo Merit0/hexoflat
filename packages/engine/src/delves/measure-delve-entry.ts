@@ -24,7 +24,7 @@ export function measureDelveEntry(
   retreatWill: number,
 ) {
   const board = budgetBoard(map);
-  const up = arrivalTiles(board, budgetObject(map, CAVE_EXIT));
+  const up = arrivalTiles(map, board, budgetObject(map, CAVE_EXIT));
   const byHex = new Map(map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
   const descentWill = nominalActionWill(DELVE_DESCENT, EHexActionType.ENTER);
   const { startingWill, worldStepCost } = KNOWLEDGE_RULES;

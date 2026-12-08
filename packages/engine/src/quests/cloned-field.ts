@@ -7,6 +7,7 @@ import { coordinateKey } from '../utils/hex-utils';
 import type { ServerWorld } from '../world/server-world';
 import type { QuestRun, SeekerBoard, SeekerField } from './quest-state';
 import { createTreasureField } from './treasure-field';
+import { tokenOn } from '../world/token-commands';
 
 export interface SeekerFieldView extends SeekerBoard {
   background: string;
@@ -81,11 +82,10 @@ function generatedFieldView(seed: string): SeekerFieldView {
     background: field.map.tiles[0]?.hexBackgroundImagePath || TREASURE_SEEKER_MAP_MODEL.background,
     exit: field.exit,
     blocked: [],
-    border: field.map.tiles.flatMap((tile) =>
-      tile.regionId === 'border' && tile.hexobject
-        ? [{ hex: tile.coordinates, objectKey: tile.hexobject.hexobjectKey }]
-        : [],
-    ),
+    border: field.map.tiles.flatMap((tile) => {
+      const object = tile.regionId === 'border' ? tokenOn(field.map, tile) : null;
+      return object ? [{ hex: tile.coordinates, objectKey: object.hexobjectKey }] : [];
+    }),
   };
 }
 

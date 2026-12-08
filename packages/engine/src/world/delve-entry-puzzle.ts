@@ -16,13 +16,16 @@ import { placeMapObject } from '../map/object-placement';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import type { ServerWorld } from './server-world';
+import { tokenOn } from './token-commands';
 
 export function ensureDelveEntryPuzzle(world: ServerWorld, record: DelveRecord): boolean {
   if (world.entryPuzzle || !world.heroCoordinates) return false;
   if (!record.levels.some(({ kind, mapId }) => kind === 'entry' && mapId === world.mapId))
     return false;
   const descent = delveDescentKey(record, 'entry');
-  if (!world.map.tiles.some(({ hiddenObject }) => hiddenObject?.hexobjectKey === descent))
+  if (
+    !world.map.tiles.some((tile) => tokenOn(world.map, tile, 'COVERED')?.hexobjectKey === descent)
+  )
     return false;
   const settings = delveEntryPuzzle(record);
   const puzzle = createSecretPath(
@@ -77,7 +80,9 @@ function revealFailureEnemy(
 ): DomainEvent[] {
   const retreat = secretPathRetreat(world.map, puzzle, from);
   const candidates = world.map.tiles
-    .filter(({ coordinates, hexobject }) => !hexobject && !retreat.has(coordinateKey(coordinates)))
+    .filter(
+      ({ coordinates, tokenId }) => tokenId === null && !retreat.has(coordinateKey(coordinates)),
+    )
     .sort((a, b) => hexDistance(from, a.coordinates) - hexDistance(from, b.coordinates));
   for (const tile of candidates) {
     const placed = placeMapObject(world.map, enemy, {

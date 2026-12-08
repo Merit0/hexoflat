@@ -1,8 +1,7 @@
 import type { TransitionArrival, TransitionContract } from '../content/transition-contract';
 import type { DelvesState } from '../delves/delve-record';
 import { upwardCommandAt } from '../delves/delve-commands';
-import type { IHexMapPlacement } from '../abstraction/hex-map-placement';
-import { tileTransitionContract, type TransitionTile } from '../map/transition-contract-of';
+import { tileTransitionContract } from '../map/transition-contract-of';
 import { BoardCatalogueError } from '../boards/board-catalogue-error';
 import {
   LOCATION_DIMENSIONS,
@@ -14,6 +13,8 @@ import {
 } from '../registry/location-key';
 import { assertNever } from '../utils/assert-never';
 import { assertTransitionContracts } from '../content/boards/validate-transitions';
+import type HexMapModel from '../map/models/hex-map-model';
+import type { HexTileModel } from '../map/models/hex-tile-model';
 
 assertTransitionContracts();
 
@@ -24,7 +25,6 @@ export type TransitionSource =
   { kind: 'BOARD'; board: SurfaceLocationKey } | { kind: 'VISIT'; command: VisitCommand };
 
 export interface TransitionContext {
-  config: readonly IHexMapPlacement[];
   locationKey: LocationKey;
   mapId: string;
   delves: DelvesState | undefined;
@@ -75,10 +75,11 @@ function targetOf(
 }
 
 export function resolveTransition(
-  tile: TransitionTile,
+  map: HexMapModel,
+  tile: HexTileModel,
   ctx: TransitionContext,
 ): ResolvedTransition {
-  const contract = tileTransitionContract(ctx.config, tile);
+  const contract = tileTransitionContract(map, tile);
   if (!contract) return { ok: false, code: 'NOT_A_GATE' };
   const role = boardRoleOf(ctx.locationKey);
   if (!role || !contract.from.includes(role))

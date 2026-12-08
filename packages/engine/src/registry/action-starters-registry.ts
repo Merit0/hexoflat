@@ -11,6 +11,7 @@ import { THeroToolKey } from '../content/equipment.content';
 import { objectActionDestination } from '../map/object-transition';
 import { toolActionOf, toolWearOf } from '../tokens/tool-action';
 import { harvestBonusFor } from '../tokens/equipment/harvest-bonus';
+import { tokenOn } from '../world/token-commands';
 
 export type StartResult = { ok: true; endsAt: number } | { ok: false; message: string };
 
@@ -54,7 +55,7 @@ const SQUAD_ONLY: ActionStarter = () => ({
 
 export const ACTION_STARTERS: Record<EHexActionType, ActionStarter> = {
   [EHexActionType.CUT]: (tile, tool, now, ctx) => {
-    const obj = tile.hexobject;
+    const obj = tokenOn(ctx.map, tile);
     if (!obj) return { ok: false, message: 'Hex has no object!' };
 
     const a = tile.pendingAction;
@@ -108,7 +109,7 @@ export const ACTION_STARTERS: Record<EHexActionType, ActionStarter> = {
   },
 
   [EHexActionType.MINE]: (tile, tool, now, ctx) => {
-    const obj = tile.hexobject;
+    const obj = tokenOn(ctx.map, tile);
     if (!obj) return { ok: false, message: 'Hex has no object!' };
 
     const a = tile.pendingAction;
@@ -162,7 +163,7 @@ export const ACTION_STARTERS: Record<EHexActionType, ActionStarter> = {
   },
 
   [EHexActionType.TAKE]: (tile, tool, now, ctx) => {
-    const obj = tile.hexobject;
+    const obj = tokenOn(ctx.map, tile);
 
     if (!obj) return { ok: false, message: 'Hex has no object!' };
     if (!obj.isInteractable) return { ok: false, message: 'This object cannot be taken!' };
@@ -229,7 +230,7 @@ export const ACTION_STARTERS: Record<EHexActionType, ActionStarter> = {
   },
 
   [EHexActionType.USE]: (tile, tool, now, ctx) => {
-    const obj = tile.hexobject;
+    const obj = tokenOn(ctx.map, tile);
     if (!obj) return { ok: false, message: 'Hex has no object!' };
     if (isBusy(tile, now)) return { ok: false, message: 'Tile is busy!' };
 
@@ -282,8 +283,7 @@ export const ACTION_STARTERS: Record<EHexActionType, ActionStarter> = {
   },
 
   [EHexActionType.OPEN]: (tile, _tool, now) => {
-    const obj = tile.hexobject;
-    if (!obj) return { ok: false, message: 'Hex has no object!' };
+    if (tile.tokenId === null) return { ok: false, message: 'Hex has no object!' };
     if (isBusy(tile, now)) return { ok: false, message: 'Hex is busy!' };
 
     return { ok: false, message: 'The chest is broken and cannot be opened.' };
@@ -299,7 +299,7 @@ export const ACTION_STARTERS: Record<EHexActionType, ActionStarter> = {
     if (worldStore.combatActive)
       return { ok: false, message: 'Cannot leave the map during combat!' };
 
-    const key = tile.hexobject?.hexobjectKey;
+    const key = tokenOn(ctx.map, tile)?.hexobjectKey;
     if (!key) return { ok: false, message: 'No object to enter!' };
 
     const meta = getMeta(key);
@@ -310,7 +310,7 @@ export const ACTION_STARTERS: Record<EHexActionType, ActionStarter> = {
       return { ok: false, message: `Need a tool: ${requiredToolKey}` };
     }
 
-    const target = objectActionDestination(tile.hexobject, EHexActionType.ENTER);
+    const target = objectActionDestination(tokenOn(ctx.map, tile), EHexActionType.ENTER);
     if (!target) return { ok: false, message: 'No training today!' };
 
     heroToolStore.clearResolvedActions();

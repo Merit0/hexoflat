@@ -13,7 +13,7 @@ export function useWillPricing() {
 
   function costOf(tile: HexTileModel | null, actionType: EHexActionType | undefined): number {
     if (!tile || !actionType || !charges.value) return 0;
-    return actionWillCost(tile, actionType);
+    return actionWillCost(tile.hexobject, actionType);
   }
 
   function canAfford(cost: number): boolean {

@@ -4,6 +4,7 @@ import type HexMapModel from '../map/models/hex-map-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../utils/hex-utils';
 import { TERRAIN_IDS } from './terrain';
+import { tokenOn } from '../world/token-commands';
 
 export const boardTokenSchema = z.strictObject({
   id: z.string().min(1),
@@ -24,7 +25,7 @@ export function boardFieldOf(map: HexMapModel): BoardField {
   const tokens: BoardToken[] = [];
   for (const tile of map.tiles) {
     cells[coordinateKey(tile.coordinates)] = tile.terrain;
-    const object = tile.hexobject;
+    const object = tokenOn(map, tile);
     if (object)
       tokens.push({ id: object.id, key: object.hexobjectKey, at: { ...tile.coordinates } });
   }

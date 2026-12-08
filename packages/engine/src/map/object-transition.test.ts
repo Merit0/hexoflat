@@ -12,6 +12,7 @@ import {
 import { NO_GEAR } from './hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 describe('object action destinations', () => {
   it.each([
@@ -63,15 +64,21 @@ describe('object action destinations', () => {
     tile.isRevealed = true;
     const hero = getHexNeighbors(tile.coordinates)[0];
     const check = (tool = K.HAND as typeof K.HAND | typeof K.SWORD) =>
-      objectTransitionRefusal(tile, hero, false, A.OPEN, tool);
+      objectTransitionRefusal(world.map, tile, hero, false, A.OPEN, tool);
     expect(check()).toBeNull();
     expect(check(K.SWORD)).toBe('INVALID_ACTION');
-    expect(objectTransitionRefusal(tile, hero, true, A.OPEN, K.HAND)).toBe('BATTLE_OPEN');
-    expect(objectTransitionRefusal(tile, null, false, A.OPEN, K.HAND)).toBe('NO_POSITION');
-    expect(objectTransitionRefusal(tile, tile.coordinates, false, A.OPEN, K.HAND)).toBe('TOO_FAR');
+    expect(objectTransitionRefusal(world.map, tile, hero, true, A.OPEN, K.HAND)).toBe(
+      'BATTLE_OPEN',
+    );
+    expect(objectTransitionRefusal(world.map, tile, null, false, A.OPEN, K.HAND)).toBe(
+      'NO_POSITION',
+    );
+    expect(objectTransitionRefusal(world.map, tile, tile.coordinates, false, A.OPEN, K.HAND)).toBe(
+      'TOO_FAR',
+    );
     tile.isRevealed = false;
     expect(check()).toBe('HIDDEN');
-    expect(tile.hexobject!.hexobjectKey).toBe(K.TREASURE_MAP);
+    expect(tokenOn(world.map, tile)!.hexobjectKey).toBe(K.TREASURE_MAP);
   });
 
   it('words every refusal for the player instead of showing its code', () => {

@@ -13,6 +13,7 @@ import type { BoardRecipeInput } from '../boards/recipe-schema';
 import { isSquadKey } from '../squad-keys';
 import { DELVE_PROFILES, type DelveProfile } from '.';
 import { GameBoards } from '../../world/game-boards';
+import { coveredOrTopTokenOn, tokenOn } from '../../world/token-commands';
 
 const { CAVE_EXIT, CHEST, DELVE_DESCENT, DELVE_EXIT_PORTAL } = HEXOBJECT_KEYS;
 
@@ -24,11 +25,11 @@ const ONWARD = {
 
 function hasReachableObject(board: PipelineBoard, key: THexobjectKey, hidden = false): boolean {
   const matches = board.map.tiles.filter(
-    (tile) => (tile.hiddenObject ?? tile.hexobject)?.hexobjectKey === key,
+    (tile) => coveredOrTopTokenOn(board.map, tile)?.hexobjectKey === key,
   );
   return (
     matches.length === 1 &&
-    Boolean(matches[0].hiddenObject) === hidden &&
+    (matches[0].coveredTokenId !== null) === hidden &&
     board.measures?.stepsToObject[key] != null
   );
 }
@@ -44,7 +45,10 @@ function generatedRoleProblem(
 
   const squads = placedSquads(board.map);
   if (kind === 'entry') {
-    if (squads.length || board.map.tiles.some(({ hexobject }) => hexobject?.hexobjectKey === CHEST))
+    if (
+      squads.length ||
+      board.map.tiles.some((tile) => tokenOn(board.map, tile)?.hexobjectKey === CHEST)
+    )
       return 'must start without squads or chests';
   }
   const bosses = squads.filter(({ squad }) => squad.hexobjectKey === profile.boss.squad);

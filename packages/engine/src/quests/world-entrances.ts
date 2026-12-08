@@ -10,7 +10,7 @@ import { objectDestinationAction, objectTransitionRefusal } from '../map/object-
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { deriveStream } from '../utils/random-seeded';
 import type { ServerWorld } from '../world/server-world';
-import { removeToken } from '../world/token-commands';
+import { removeToken, tokenOn } from '../world/token-commands';
 import { ALL_QUESTS } from './all-quests';
 import type { QuestCatalogue } from './quest-definition';
 import type { LocationKey } from '../registry/location-key';
@@ -32,7 +32,7 @@ function reachableHexes(world: ServerWorld): Set<string> {
     if (
       !tile ||
       !isTerrainPassable(tile.terrain) ||
-      tile.hexobject?.collision === EHexCollision.SOLID
+      tokenOn(world.map, tile)?.collision === EHexCollision.SOLID
     )
       continue;
     visited.add(key);
@@ -78,7 +78,7 @@ export function installQuestEntrances(
   let changed = false;
   for (const [questId, objectId] of Object.entries(bindings)) {
     if (wanted.has(questId)) continue;
-    const tile = world.map.tiles.find((entry) => entry.hexobject?.id === objectId);
+    const tile = world.map.tiles.find((entry) => entry.tokenId === objectId);
     if (tile) removeToken('CROUPIER', world.map, tile);
     delete bindings[questId];
     changed = true;
@@ -118,7 +118,7 @@ function placedEntranceTile(
   const objectId = world.questEntrances?.[questId];
   return objectId
     ? world.map.tiles.find(
-        (tile) => tile.hexobject?.hexobjectKey === objectKey && tile.hexobject.id === objectId,
+        (tile) => tile.tokenId === objectId && tokenOn(world.map, tile)?.hexobjectKey === objectKey,
       )
     : undefined;
 }
@@ -145,10 +145,12 @@ function entranceTile(
   const placement = quest.mapObjectPlacement;
   if (world.locationKey !== placement?.targetMap) return null;
   const tile = placedEntranceTile(world, questId, placement.objectKey);
-  if (!tile?.hexobject) return null;
-  const action = objectDestinationAction(tile.hexobject, 'QUEST');
+  const object = tile ? tokenOn(world.map, tile) : null;
+  if (!tile || !object) return null;
+  const action = objectDestinationAction(object, 'QUEST');
   if (action === null) return null;
   const refusal = objectTransitionRefusal(
+    world.map,
     tile,
     world.heroCoordinates,
     !!(world.battle || world.engagement),

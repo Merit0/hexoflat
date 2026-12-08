@@ -26,6 +26,7 @@ import { hexDistance } from '../utils/hex-utils';
 import { createRecordingPorts, type WorldClientHint, type WorldEffect } from './server-ports';
 import { worldDropContext, type ServerWorld } from './server-world';
 import { diffTiles, snapshotTiles, type TileDiff, type TileSnapshot } from './tile-diff';
+import { tokenOn } from './token-commands';
 
 export interface WorldRun {
   world: ServerWorld;
@@ -228,11 +229,11 @@ export function actWorld(
   const hero = heroOf(run);
   if (!hero) return refuse('NO_POSITION');
   if (hexDistance(hero.coordinates, command.coordinates) > 1) return refuse('TOO_FAR');
-  const descent =
+  const descentTile =
     command.actionType === EHexActionType.ENTER
       ? run.world.map.tiles.find((tile) => hexDistance(tile.coordinates, command.coordinates) === 0)
-          ?.hexobject
-      : null;
+      : undefined;
+  const descent = descentTile ? tokenOn(run.world.map, descentTile) : null;
   const locked =
     descent?.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT &&
     descent.groupType === EHexobjectGroup.CONSTRUCTION &&
@@ -249,7 +250,9 @@ export function actWorld(
     (tile) => hexDistance(tile.coordinates, command.coordinates) === 0,
   );
   const chestFog =
-    target && isChestOpening(target, command.actionType) ? hiddenCellsOf(world.map) : null;
+    target && isChestOpening(world.map, target, command.actionType)
+      ? hiddenCellsOf(world.map)
+      : null;
   const state = stateOf({ ...run, world, progress, inventory }, hero);
   const model = heroModelOf(progress);
   const { ctx, effects } = createRecordingPorts(run.client, model);

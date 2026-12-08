@@ -7,6 +7,7 @@ import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils
 import { MAP_BOUND_WORLD_COMMANDS } from '@hexoflat/engine/aggregates/world-player-commands';
 import { applyEffectsCommand } from '@hexoflat/engine/effects/apply-effects';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { coveredOrTopTokenOn } from '@hexoflat/engine/world/token-commands';
 
 export function deserializeWorld(raw: unknown, now: number): ServerWorld {
   if (!(raw as { format?: unknown }).format) return readProjection(raw, now, testGame());
@@ -53,9 +54,9 @@ export function standBesideObject(
   key: THexobjectKey,
 ): { columnIndex: number; rowIndex: number } {
   const gate = held.map.tiles.find(
-    ({ hexobject, hiddenObject }) => (hiddenObject ?? hexobject)?.hexobjectKey === key,
+    (tile) => coveredOrTopTokenOn(held.map, tile)?.hexobjectKey === key,
   )!;
-  if (gate.hiddenObject)
+  if (gate.coveredTokenId !== null)
     applyEffectsCommand(
       { map: held.map, heroes: {} },
       {
@@ -65,8 +66,8 @@ export function standBesideObject(
     );
   const near = new Set(getHexNeighbors(gate.coordinates).map(coordinateKey));
   const stand = held.map.tiles.find(
-    ({ coordinates, hexobject, terrain }) =>
-      near.has(coordinateKey(coordinates)) && !hexobject && terrain === 'ground',
+    ({ coordinates, tokenId, terrain }) =>
+      near.has(coordinateKey(coordinates)) && tokenId === null && terrain === 'ground',
   )!;
   gate.isRevealed = true;
   held.heroCoordinates = { ...stand.coordinates };

@@ -16,6 +16,7 @@ import {
 } from './portal-state';
 import type { BoardKind } from '../registry/board-kind';
 import { journeyOf, portalTargetOf } from '../world/journey';
+import { tokenOn } from '../world/token-commands';
 
 export type { BoardKind };
 
@@ -80,7 +81,7 @@ export function planPortalOpening(
   }
   if (tile.exit) return { ok: false, reason: 'EXIT_HEX' };
   const occupiedByHero = Object.values(heroes).some((h) => coordinateKey(h.coordinates) === key);
-  if (tile.hexobject || tile.movementBlocked || occupiedByHero)
+  if (tile.tokenId !== null || tile.movementBlocked || occupiedByHero)
     return { ok: false, reason: 'TILE_OCCUPIED' };
 
   return {
@@ -117,20 +118,18 @@ export function planPortalEntry(
 
   const adjacent = map.tiles.filter(
     (t) =>
-      t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL &&
+      tokenOn(map, t)?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL &&
       hexDistance(hero.coordinates, t.coordinates) === 1,
   );
   if (adjacent.length === 0) {
     const anyPortal = map.tiles.some(
-      (t) => t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL,
+      (t) => tokenOn(map, t)?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL,
     );
     return { ok: false, reason: anyPortal ? 'NOT_ADJACENT' : 'NO_PORTAL' };
   }
 
   const link = heroPortal(hero);
-  const owned = link
-    ? adjacent.find((t) => isPairPortal(link, location, t.hexobject!.id))
-    : undefined;
+  const owned = link ? adjacent.find((t) => isPairPortal(link, location, t.tokenId!)) : undefined;
   if (!link || !owned) return { ok: false, reason: 'NOT_YOUR_PORTAL' };
   if (!returnPortalConnects(link.originLocationKey)) return { ok: false, reason: 'NO_LOCATION' };
 

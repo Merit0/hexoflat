@@ -4,6 +4,7 @@ import { campObjectSpots } from '../content/boards/camp-object-spot';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { isCampLocation } from '../registry/location-key';
+import { tokenOn } from '../world/token-commands';
 
 function drawnBookHex(): IHexCoordinates {
   const [spot] = campObjectSpots(HEXOBJECT_KEYS.KNOWLEDGE_BOOK);
@@ -30,7 +31,7 @@ export function canReachBook(map: HexMapModel, coordinates: IHexCoordinates | nu
   return map.tiles.some(
     (tile) =>
       tile.isRevealed &&
-      tile.hexobject?.hexobjectKey === 'knowledge-book' &&
+      tokenOn(map, tile)?.hexobjectKey === 'knowledge-book' &&
       neighbors.has(coordinateKey(tile.coordinates)),
   );
 }

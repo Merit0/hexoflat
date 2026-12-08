@@ -139,7 +139,7 @@ describe('CH-P0 golden loot: the exact drop of 20 fixed seeds per space (guards 
     const scene = chestScene('golden-3');
     expect(`${scene.chest.columnIndex}:${scene.chest.rowIndex}`).toBe('4:2');
     expect(lootStreamLabel(scene.world.mapId, '4:2')).toBe('loot:map-chest:4:2');
-    const viaRule = rollChestLoot(tileOf(scene.world, scene.chest), {
+    const viaRule = rollChestLoot(scene.world.map, tileOf(scene.world, scene.chest), {
       seed: scene.world.worldSeed,
       sourceId: scene.world.mapId,
       dropContext: locationDropContext('cave'),

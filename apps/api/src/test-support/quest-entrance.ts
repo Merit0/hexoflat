@@ -20,14 +20,12 @@ export async function arriveAtQuestEntrance(
   const held = (await kit.db.transaction((tx) =>
     loadWorldDocument(tx, { expeditionId, heroId, mapId, now: Date.now() }),
   ))!;
-  const marker = held.map.tiles.find(
-    (tile) => tile.hexobject?.id === held.questEntrances?.[questId],
-  )!;
+  const marker = held.map.tiles.find((tile) => tile.tokenId === held.questEntrances?.[questId])!;
   const stand = getHexNeighbors(marker.coordinates).find((hex) =>
     held.map.tiles.some(
       (tile) =>
         coordinateKey(tile.coordinates) === coordinateKey(hex) &&
-        !tile.hexobject &&
+        tile.tokenId === null &&
         isTerrainPassable(tile.terrain),
     ),
   );

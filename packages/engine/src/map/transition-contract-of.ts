@@ -7,15 +7,14 @@ import { assertNever } from '../utils/assert-never';
 import { coordinateKey } from '../utils/hex-utils';
 import type { IHexCoordinates } from './interfaces/hex-tile-config-interface';
 import { objectActionDestination } from './object-transition';
-
-export interface TransitionTile {
-  coordinates: IHexCoordinates;
-  hexobject?: THexobject | null;
-}
+import type HexMapModel from './models/hex-map-model';
+import type { HexTileModel } from './models/hex-tile-model';
+import { tokenOn } from '../world/token-commands';
 
 export function placementOverridesAt(
   config: readonly IHexMapPlacement[],
-  { coordinates, hexobject }: TransitionTile,
+  coordinates: IHexCoordinates,
+  hexobject: THexobject | null,
 ): Record<string, unknown> | undefined {
   if (!hexobject) return undefined;
   const at = coordinateKey(coordinates);
@@ -36,10 +35,11 @@ export function transitionContractOf(
 }
 
 export function tileTransitionContract(
-  config: readonly IHexMapPlacement[],
-  tile: TransitionTile,
+  map: HexMapModel,
+  tile: HexTileModel,
 ): TransitionContract | null {
-  return transitionContractOf(tile.hexobject, placementOverridesAt(config, tile));
+  const object = tokenOn(map, tile);
+  return transitionContractOf(object, placementOverridesAt(map.config, tile.coordinates, object));
 }
 
 export function transitionNamedBoard({ to }: TransitionContract): string | null {

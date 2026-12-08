@@ -8,6 +8,7 @@ import type { IHexCoordinates } from './interfaces/hex-tile-config-interface';
 import type HexMapModel from './models/hex-map-model';
 import type { HexTileModel } from './models/hex-tile-model';
 import { placeToken, removeToken } from '../world/token-commands';
+import { tokenOn } from '../world/token-commands';
 
 export type ObjectPlacement =
   | { strategy: 'random-empty'; random: RandomNumberGenerator }
@@ -46,13 +47,13 @@ export function planObjectPlacement(
     );
     if (!tile || !available(tile, restrictions)) return { ok: false, reason: 'NO_ELIGIBLE_HEX' };
     if (placement.strategy === 'replace') {
-      if (tile.hexobject?.hexobjectKey !== placement.expectedObjectKey)
+      if (tokenOn(map, tile)?.hexobjectKey !== placement.expectedObjectKey)
         return { ok: false, reason: 'REPLACEMENT_MISMATCH' };
-    } else if (tile.hexobject) return { ok: false, reason: 'NO_ELIGIBLE_HEX' };
+    } else if (tile.tokenId !== null) return { ok: false, reason: 'NO_ELIGIBLE_HEX' };
     return { ok: true, coordinates: { ...tile.coordinates } };
   }
   const candidates = map.tiles
-    .filter((tile) => !tile.hexobject && available(tile, restrictions))
+    .filter((tile) => tile.tokenId === null && available(tile, restrictions))
     .sort(
       (a, b) =>
         a.coordinates.rowIndex - b.coordinates.rowIndex ||

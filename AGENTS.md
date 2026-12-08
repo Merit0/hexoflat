@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T4c-6a: engine production and API test-support read tokens only via `tokenOn(map, tile, layer)` / `coveredOrTopTokenOn` (registry of `map.tokens`, `TOKEN_MISSING` on an unknown id, REQ-TOK-02), presence via `tile.tokenId`/`coveredTokenId`; type-aware ESLint `hexoflat/no-tile-token-read` (tests and web until 6b/T4c-11)
 - T4c-5d: `game` required everywhere (no default), `new GameBoards(` only in owner modules (REQ-REG-08, ESLint); `tile.hexobject`/`hiddenObject` setters removed, tests write through `putTestToken` (croupier) and take `testGame()` (REQ-CMD-03)
 - T4c-5c: portals, quest entrances, `placeMapObject`, SCOUT, `tile-diff` restore and `joinStore` go through the token layer; a delve level is assembled with final `<mapId>:…` ids, no rename on a fresh level (REQ-CMD-07, REQ-ID-03); slow engine files in the Vitest project `engine-slow`
 - T4c-5b: token command layer `world/token-commands.ts` (`placeToken`, `moveToken`, `removeToken`, `changeTokenState` with an actor); one `TOKEN_*` event per change into `GameBoards.tokenEvents`, never in an answer; only the croupier places and removes (`TOKEN_ACTOR_REFUSED`); layout, loot, chest containers, regrowth, finishers and effects go through it; a restored document emits nothing (REQ-CMD-01/02/05/06)

@@ -25,6 +25,7 @@ import { homeOf, journeyOf } from '../world/journey';
 import { drawnDelveEntrances } from '../content/boards/delve-entrance-spots';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 const LOCATIONS = [
   'camping',
@@ -132,9 +133,9 @@ describe('board catalogue characterization: gates, portals and delves', () => {
         game: testGame(),
       });
       return map.tiles.flatMap((tile) => {
-        const contract = tileTransitionContract(map.config, tile);
+        const contract = tileTransitionContract(map, tile);
         return contract
-          ? [`${from}>${transitionNamedBoard(contract)}:${tile.hexobject!.hexobjectKey}`]
+          ? [`${from}>${transitionNamedBoard(contract)}:${tokenOn(map, tile)!.hexobjectKey}`]
           : [];
       });
     });

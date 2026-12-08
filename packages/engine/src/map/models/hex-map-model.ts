@@ -18,7 +18,7 @@ import type { IPendingTileAction } from '../../abstraction/hex-tile-abstraction'
 import { EHexActionType } from '../../enums/hex-action-type';
 import { DEFAULT_TERRAIN, type TerrainId } from '../../boards/terrain';
 import { drawnTokenId, playTokenId } from '../../boards/token-ids';
-import { placeToken, restoreToken } from '../../world/token-commands';
+import { placeToken, restoreToken, tokenOn } from '../../world/token-commands';
 import type { ExitSide } from '../../boards/exits';
 import {
   hexobjectFromLegacyEncounter,
@@ -148,11 +148,13 @@ export default class HexMapModel implements IWorldMap {
   }
 
   public tokenAt(at: IHexCoordinates): THexobject | null {
-    return this.tileAt(at)?.hexobject ?? null;
+    const tile = this.tileAt(at);
+    return tile ? tokenOn(this, tile) : null;
   }
 
   public coveredTokenAt(at: IHexCoordinates): THexobject | null {
-    return this.tileAt(at)?.hiddenObject ?? null;
+    const tile = this.tileAt(at);
+    return tile ? tokenOn(this, tile, 'COVERED') : null;
   }
 
   private tileAt(at: IHexCoordinates): HexTileModel | undefined {
@@ -250,9 +252,9 @@ export default class HexMapModel implements IWorldMap {
         tileKey: t.tileKey,
         coordinates: t.coordinates,
         isRevealed: t.isRevealed,
-        hexobject: t.hexobject,
-        ...(t.hiddenObject ? { hiddenObject: t.hiddenObject } : {}),
-        ...(!t.hiddenObject && t.movementBlocked ? { movementBlocked: true } : {}),
+        hexobject: tokenOn(this, t),
+        ...(t.coveredTokenId !== null ? { hiddenObject: tokenOn(this, t, 'COVERED')! } : {}),
+        ...(t.coveredTokenId === null && t.movementBlocked ? { movementBlocked: true } : {}),
         resourceSpawner: t.resourceSpawner,
         pendingAction: t.pendingAction,
         ...(t.terrain === DEFAULT_TERRAIN ? {} : { terrain: t.terrain }),
@@ -311,7 +313,7 @@ export default class HexMapModel implements IWorldMap {
 
       const s = tile.resourceSpawner;
       if (
-        !tile.hexobject &&
+        tile.tokenId === null &&
         !tile.movementBlocked &&
         s?.enabled &&
         typeof s.nextSpawnAt === 'number' &&

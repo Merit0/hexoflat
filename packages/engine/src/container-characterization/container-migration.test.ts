@@ -11,6 +11,11 @@ import { followTruth, must, openChestOf, startQuest } from '../quests/seeker-tes
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { GOLDEN_SEEDS } from './golden-setup';
 import { testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
+
+function tokenAt(world: Parameters<typeof tileOf>[0], at: Parameters<typeof tileOf>[1]) {
+  return tokenOn(world.map, tileOf(world, at));
+}
 
 function worldPayload(withContainer: boolean, seed: string) {
   const scene = chestScene(seed);
@@ -20,7 +25,7 @@ function worldPayload(withContainer: boolean, seed: string) {
       sourceId: scene.world.mapId,
       dropContext: worldDropContext(scene.world),
     });
-  const stored = tileOf(scene.world, scene.chest).hexobject!.container;
+  const stored = tokenAt(scene.world, scene.chest)!.container;
   const outcome = actWorld(runOf(scene.world), openAction(scene.chest));
   if (!outcome.ok) throw new Error(outcome.code);
   return {
@@ -86,18 +91,20 @@ describe('CH-P6 the generated cave', () => {
     (seed) => {
       const { world } = chestScene(seed);
       const chests = world.map.tiles.filter(
-        (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CHEST && tile.hexobject.container,
+        (tile) =>
+          tokenOn(world.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CHEST &&
+          tokenOn(world.map, tile)!.container,
       );
       expect(chests.length).toBeGreaterThan(0);
       for (const tile of chests) {
         const lazy = [
-          rollChestLoot(tile, {
+          rollChestLoot(world.map, tile, {
             seed: world.worldSeed,
             sourceId: world.mapId,
             dropContext: worldDropContext(world),
           }),
         ];
-        expect(tile.hexobject!.container!.contents).toEqual(lazy);
+        expect(tokenOn(world.map, tile)!.container!.contents).toEqual(lazy);
       }
     },
   );
@@ -106,7 +113,7 @@ describe('CH-P6 the generated cave', () => {
 describe('CH-P6 serialization keeps contents and status', () => {
   it('world: a full chest and the emptied open chest survive a save and load', () => {
     const { scene } = worldPayload(true, 'golden-4');
-    const opened = tileOf(scene.world, scene.chest).hexobject!;
+    const opened = tokenAt(scene.world, scene.chest)!;
     expect(opened.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
     expect(opened.container).toMatchObject({ status: 'empty', contents: [] });
     const loaded = deserializeWorld(
@@ -114,7 +121,7 @@ describe('CH-P6 serialization keeps contents and status', () => {
       1_000,
       testGame(),
     );
-    expect(tileOf(loaded, scene.chest).hexobject!.container).toEqual(opened.container);
+    expect(tokenAt(loaded, scene.chest)!.container).toEqual(opened.container);
 
     const fresh = chestScene('golden-5');
     createChestContainers(fresh.world.map, {
@@ -122,7 +129,7 @@ describe('CH-P6 serialization keeps contents and status', () => {
       sourceId: fresh.world.mapId,
       dropContext: worldDropContext(fresh.world),
     });
-    const full = tileOf(fresh.world, fresh.chest).hexobject!.container!;
+    const full = tokenAt(fresh.world, fresh.chest)!.container!;
     expect(full.status).toBe('full');
     expect(full.contents!.length).toBe(1);
     const back = deserializeWorld(
@@ -130,7 +137,7 @@ describe('CH-P6 serialization keeps contents and status', () => {
       1_000,
       testGame(),
     );
-    expect(tileOf(back, fresh.chest).hexobject!.container).toEqual(full);
+    expect(tokenAt(back, fresh.chest)!.container).toEqual(full);
   });
 
   it('grave: contents and status survive a save and load, before and after looting', () => {

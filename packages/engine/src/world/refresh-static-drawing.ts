@@ -19,7 +19,7 @@ export function hasOutdatedDrawing(
 
 function isOpenGround(map: HexMapModel, at: IHexCoordinates): boolean {
   const tile = cellAt(cellIndexOf(map), at);
-  return canEnter(tile, HERO_ARRIVAL) && !tile.exit && !tile.hexobject;
+  return canEnter(tile, HERO_ARRIVAL) && !tile.exit && tile.tokenId === null;
 }
 
 export function rebuildOutdatedDrawing(

@@ -5,7 +5,7 @@ import { TokenIdTakenError } from '../map/models/token-registry';
 import { DEFAULT_TERRAIN } from '../boards/terrain';
 import { coordinateKey } from '../utils/hex-utils';
 import type { GameBoards } from './game-boards';
-import { restoreToken, restoreTokenState } from './token-commands';
+import { restoreToken, restoreTokenState, tokenOn } from './token-commands';
 
 export type TileSnapshot = Map<string, string>;
 
@@ -66,10 +66,10 @@ function refuseForeignIds(
         throw new TokenIdTakenError(id);
 }
 
-function clearTargets(targets: readonly DiffTarget[]): Map<string, THexobject> {
+function clearTargets(map: HexMapModel, targets: readonly DiffTarget[]): Map<string, THexobject> {
   const held = new Map<string, THexobject>();
   for (const { target } of targets) {
-    for (const token of [target.hexobject, target.hiddenObject])
+    for (const token of [tokenOn(map, target), tokenOn(map, target, 'COVERED')])
       if (token) held.set(token.id, token);
     restoreToken(target, 'TOP', null);
     restoreToken(target, 'COVERED', null);
@@ -84,7 +84,7 @@ export function applyTileDiffs(
 ): { columnIndex: number; rowIndex: number }[] {
   const targets = targetsOf(map, diffs);
   refuseForeignIds(map, targets, game);
-  const held = clearTargets(targets);
+  const held = clearTargets(map, targets);
   const placed = (saved: THexobject | null | undefined): THexobject | null => {
     if (!saved) return null;
     const built = HexMapModel.hydrateHexobject(saved);

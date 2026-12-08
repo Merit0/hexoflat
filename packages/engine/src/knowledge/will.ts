@@ -1,5 +1,5 @@
 import type { DomainEvent } from '../commands/types';
-import type { HexTileModel } from '../map/models/hex-tile-model';
+import type { THexobject } from '../abstraction/hexobject-abstraction';
 import type { EHexActionType } from '../enums/hex-action-type';
 import { getMeta } from '../content/content-accessors';
 import type { KnowledgeState } from './state';
@@ -64,7 +64,7 @@ export function willRejected(heroId: string, reason: WillRejectReason, ref: stri
   return { type: 'WILL_REJECTED', payload: { heroId, reason, ref } };
 }
 
-export function actionWillCost(tile: HexTileModel, actionType: EHexActionType): number {
-  const key = tile.hexobject?.hexobjectKey;
+export function actionWillCost(object: THexobject | null, actionType: EHexActionType): number {
+  const key = object?.hexobjectKey;
   return key ? (getMeta(key)?.actions?.[actionType]?.willCost ?? 0) : 0;
 }

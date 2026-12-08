@@ -46,6 +46,7 @@ import {
   type TransitionSource,
   type VisitCommand,
 } from './resolve-transition';
+import { tokenOn } from './token-commands';
 
 export type { TravelOutcome, TravelRun, TravelVia } from './travel-types';
 
@@ -116,7 +117,7 @@ function passVisit(run: TravelRun, tile: HexTileModel, command: VisitCommand): D
     entryPuzzleFailed: secretPathFailed(world.entryPuzzle),
     mapId: world.mapId,
     secret: world.worldSeed,
-    profile: entranceProfile(tile.hexobject),
+    profile: entranceProfile(tokenOn(world.map, tile)),
     holdsLevel: (mapId) => run.loadById(mapId) !== null,
   };
   const delveCommand: DelveCommand =
@@ -159,9 +160,13 @@ function passGate(
   const tile = world.map.tiles.find(
     (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(coordinates),
   );
-  const enter = objectActionDestination(tile?.hexobject, EHexActionType.ENTER);
+  const enter = objectActionDestination(
+    tile ? tokenOn(world.map, tile) : undefined,
+    EHexActionType.ENTER,
+  );
   if (!tile || enter?.type !== 'WORLD') return refuse('NOT_A_GATE');
   const blocked = objectTransitionRefusal(
+    world.map,
     tile,
     position,
     !!world.engagement,
@@ -170,8 +175,7 @@ function passGate(
     true,
   );
   if (blocked) return refuse(blocked);
-  const transition = resolveTransition(tile, {
-    config: world.map.config,
+  const transition = resolveTransition(world.map, tile, {
     locationKey: world.locationKey,
     mapId: world.mapId,
     delves: run.progress.delves,

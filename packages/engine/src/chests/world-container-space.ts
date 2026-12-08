@@ -27,7 +27,7 @@ import { grantDelveKey } from '../delves/delve-keys';
 import type { IInventoryDraft } from '../inventory/apply-stock';
 import type { SquadWorld } from '../squads/squad-actions';
 import { applyEffectsCommand } from '../effects/apply-effects';
-import { changeTokenState, placeToken } from '../world/token-commands';
+import { changeTokenState, placeToken, tokenOn } from '../world/token-commands';
 
 const LOOT_TARGET_KEYS: readonly THexobjectKey[] = [
   HEXOBJECT_KEYS.CHEST,
@@ -39,6 +39,11 @@ function tileAt(world: ChestWorld, at: IHexCoordinates) {
   return world.map.tiles.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(at));
 }
 
+function tokenAt(world: ChestWorld, at: IHexCoordinates) {
+  const tile = tileAt(world, at);
+  return tile ? tokenOn(world.map, tile) : null;
+}
+
 export function worldChestSpace(
   actionType: EHexActionType,
   withKey = false,
@@ -47,13 +52,13 @@ export function worldChestSpace(
     preconditions: (world, heroId) => (world.heroes[heroId] ? null : 'NO_HERO'),
     actorAt: (world, heroId) => offsetToAxial(world.heroes[heroId].coordinates),
     standsOnContainer: (world, heroId) => {
-      const key = tileAt(world, world.heroes[heroId].coordinates)?.hexobject?.hexobjectKey;
+      const key = tokenAt(world, world.heroes[heroId].coordinates)?.hexobjectKey;
       return !!key && LOOT_TARGET_KEYS.includes(key);
     },
     containerAt: (world, target): ContainerState | null => {
-      const key = tileAt(world, target)?.hexobject?.hexobjectKey;
+      const key = tokenAt(world, target)?.hexobjectKey;
       if (key !== HEXOBJECT_KEYS.CHEST && key !== HEXOBJECT_KEYS.CHEST_OPEN) return null;
-      const stored = tileAt(world, target)?.hexobject?.container;
+      const stored = tokenAt(world, target)?.container;
       return {
         id: coordinateKey(target),
         kind: 'chest',
@@ -65,7 +70,7 @@ export function worldChestSpace(
     neighbours: (world, container) => chestNeighbours(world.map, container.at),
     rollContents: (world, container) => {
       const tile = tileAt(world, axialToOffset(container.at))!;
-      return [rollChestLoot(tile, world.loot)];
+      return [rollChestLoot(world.map, tile, world.loot)];
     },
     apply: (world, heroId, container, outcome, bag): SpaceApplied => {
       const hero = world.heroes[heroId];
@@ -133,7 +138,7 @@ export function openWorldChest(
 ) {
   const { heroId, coordinates, actionType, toolKey } = input;
   const tile = tileAt(world, coordinates);
-  const chest = tile?.hexobject;
+  const chest = tile ? tokenOn(world.map, tile) : null;
   const hasKey = chest?.container?.delveKey === true;
   const space = worldChestSpace(actionType, hasKey);
   if (!hasKey || !tile || !chest) return openInSpace(space, world, heroId, coordinates, bag, price);

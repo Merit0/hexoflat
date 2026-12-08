@@ -2,6 +2,7 @@ import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstr
 import { stampPlacedTokenIds } from '../boards/token-ids';
 import type HexMapModel from '../map/models/hex-map-model';
 import type { Engagement } from '../squads/engagement';
+import { tokenOn } from './token-commands';
 
 type Rename = (id: string) => string;
 
@@ -26,8 +27,8 @@ export function adoptDelveTokenIds(world: {
   const renamed = stampPlacedTokenIds(world.map, world.mapId);
   const rename: Rename = (id) => renamed.get(id) ?? id;
   for (const tile of world.map.tiles) {
-    renameGuards(tile.hexobject, rename);
-    renameGuards(tile.hiddenObject, rename);
+    renameGuards(tokenOn(world.map, tile), rename);
+    renameGuards(tokenOn(world.map, tile, 'COVERED'), rename);
   }
   for (const placement of world.map.config) {
     const overrides = placement.hexobject?.overrides;

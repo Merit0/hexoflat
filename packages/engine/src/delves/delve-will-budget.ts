@@ -10,6 +10,7 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-regis
 import { placedSquads, type SquadObject } from '../squads/squad-state';
 import { squadSees, squadWatchRadius } from '../squads/squad-vision';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
+import { coveredOrTopTokenOn, tokenOn } from '../world/token-commands';
 
 const { CAVE_EXIT, CHEST, DELVE_DESCENT } = HEXOBJECT_KEYS;
 
@@ -24,9 +25,7 @@ function squadWill(key: THexobjectKey): number {
 }
 
 export function budgetObject(map: HexMapModel, key: THexobjectKey): HexTileModel {
-  const tile = map.tiles.find(
-    ({ hexobject, hiddenObject }) => (hiddenObject ?? hexobject)?.hexobjectKey === key,
-  );
+  const tile = map.tiles.find((cell) => coveredOrTopTokenOn(map, cell)?.hexobjectKey === key);
   if (!tile) throw new Error(`Missing ${key} in delve budget`);
   return tile;
 }
@@ -49,7 +48,8 @@ export function budgetBoard(map: HexMapModel): BudgetBoard {
   const watches = new Map<HexTileModel, SquadObject[]>();
   const walkable = new Set<HexTileModel>();
   for (const tile of map.tiles) {
-    const { hexobject, terrain, movementBlocked, coordinates } = tile;
+    const { terrain, movementBlocked, coordinates } = tile;
+    const hexobject = tokenOn(map, tile);
     if (
       !movementBlocked &&
       isTerrainPassable(terrain) &&
@@ -74,9 +74,13 @@ export function budgetBoard(map: HexMapModel): BudgetBoard {
   return { adjacent, walkable, watches, squads: groups.map(({ squad }) => squad) };
 }
 
-export function arrivalTiles(board: BudgetBoard, gate: HexTileModel): HexTileModel[] {
+export function arrivalTiles(
+  map: HexMapModel,
+  board: BudgetBoard,
+  gate: HexTileModel,
+): HexTileModel[] {
   return (board.adjacent.get(gate) ?? []).filter(
-    (tile) => board.walkable.has(tile) && tile.hexobject?.collision !== EHexCollision.SOLID,
+    (tile) => board.walkable.has(tile) && tokenOn(map, tile)?.collision !== EHexCollision.SOLID,
   );
 }
 
@@ -171,7 +175,7 @@ function legCost(path: Route, actionWill: number): DelveLegCost {
 }
 
 function lockedChest(map: HexMapModel, target: HexTileModel): HexTileModel | undefined {
-  const object = target.hiddenObject ?? target.hexobject;
+  const object = coveredOrTopTokenOn(map, target);
   if (
     object?.hexobjectKey === DELVE_DESCENT &&
     object.groupType === EHexobjectGroup.CONSTRUCTION &&
@@ -186,7 +190,9 @@ function guardedChestRoute(
   chest: HexTileModel,
   ends: readonly HexTileModel[],
 ): (arrival: HexTileModel) => Route | null {
-  const guards = board.squads.filter(({ creature }) => creature.guards === chest.hexobject?.id);
+  const guards = board.squads.filter(
+    ({ creature }) => creature.guards === (chest.tokenId ?? undefined),
+  );
   const stands = board.adjacent.get(chest) ?? [];
   const afterOpen = shortestRoutes(board, chest, ends, { ignoreStartWatch: true });
   return (arrival) => {
@@ -209,7 +215,7 @@ export function measureDelveLegs(
   const board = budgetBoard(map);
   const target = budgetObject(map, targetKey);
   const ends = board.adjacent.get(target) ?? [];
-  const arrivals = arrivalTiles(board, budgetObject(map, CAVE_EXIT));
+  const arrivals = arrivalTiles(map, board, budgetObject(map, CAVE_EXIT));
   const required = board.squads.filter(({ hexobjectKey }) => hexobjectKey === bossKey);
   const chest = lockedChest(map, target);
   const enter = nominalActionWill(targetKey, EHexActionType.ENTER);

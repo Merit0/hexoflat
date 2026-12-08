@@ -24,6 +24,7 @@ import { asSquad, squadsSeeing } from '../squads/squad-state';
 import { worldDropContext, type ServerWorld } from './server-world';
 import { diffTiles, snapshotTiles, type TileDiff } from './tile-diff';
 import { putTestToken } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 
 const KNOWN_KEYS = new Set<string>(Object.values(HEXOBJECT_KEYS));
 const FIXTURE_SIGHT: HeroSight = { equip: {} };
@@ -86,14 +87,18 @@ function serverRoute(
 ): IHexCoordinates[] | null {
   const from = world.heroCoordinates;
   if (!from) return null;
-  const tiles = world.map.tiles.map((tile) => ({
-    coordinates: tile.coordinates,
-    terrain: tile.terrain,
-    movementBlocked:
-      tile.movementBlocked || (avoidZones && squadsSeeing(world.map, tile.coordinates).length > 0),
-    isRevealed: true,
-    hexobject: throughSquads && asSquad(tile.hexobject) ? null : tile.hexobject,
-  }));
+  const tiles = world.map.tiles.map((tile) => {
+    const hexobject = tokenOn(world.map, tile);
+    return {
+      coordinates: tile.coordinates,
+      terrain: tile.terrain,
+      movementBlocked:
+        tile.movementBlocked ||
+        (avoidZones && squadsSeeing(world.map, tile.coordinates).length > 0),
+      isRevealed: true,
+      hexobject: throughSquads && asSquad(hexobject) ? null : hexobject,
+    };
+  });
   return findShortestPath({ tiles }, from, to)?.slice(1) ?? null;
 }
 
@@ -112,7 +117,7 @@ function routeBeside(
 }
 
 function routeToToken(world: ServerWorld, key: string): WorldFixtureResult | null {
-  const marked = world.map.tiles.filter((tile) => tile.hexobject?.hexobjectKey === key);
+  const marked = world.map.tiles.filter((tile) => tokenOn(world.map, tile)?.hexobjectKey === key);
   if (marked.length !== 1) return null;
   const target = marked[0].coordinates;
   const route = routeBeside(world, target);
@@ -135,8 +140,10 @@ function routeToHex(
 function findTokens(world: ServerWorld, key: string): WorldFixtureResult | null {
   const at = world.heroCoordinates;
   if (!at) return null;
-  const found = world.map.tiles.flatMap(({ coordinates, hexobject }) =>
-    hexobject?.hexobjectKey === key
+  const found = world.map.tiles.flatMap((tile) => {
+    const { coordinates } = tile;
+    const hexobject = tokenOn(world.map, tile);
+    return hexobject?.hexobjectKey === key
       ? [
           {
             coordinates: { ...coordinates },
@@ -145,8 +152,8 @@ function findTokens(world: ServerWorld, key: string): WorldFixtureResult | null 
               !!hexobject.construction.isLocked,
           },
         ]
-      : [],
-  );
+      : [];
+  });
   return { coordinates: { ...at }, tileDiffs: [], found };
 }
 
@@ -161,7 +168,7 @@ function delveStep(world: ServerWorld, to?: IHexCoordinates): WorldFixtureResult
     const tile = world.map.tiles.find(
       (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(at),
     );
-    return !!tile && !tile.exit && !tile.hexobject && isEnterableTile(world.map, at);
+    return !!tile && !tile.exit && tile.tokenId === null && isEnterableTile(world.map, at);
   });
   const step = walkable.find((at) => squadsSeeing(world.map, at).length === 0) ?? walkable[0];
   return step ? { coordinates: { ...step }, tileDiffs: [] } : null;

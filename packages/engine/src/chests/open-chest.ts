@@ -7,6 +7,7 @@ import type { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import type { ChestLootContext } from './plan-chest-loot';
 import type { InventoryState } from '../inventory/inventory-state';
+import { tokenOn } from '../world/token-commands';
 
 export type ChestRefusal = 'NO_HERO' | ContainerRefusal;
 
@@ -26,8 +27,12 @@ export interface ChestWorld {
   inventory?: InventoryState;
 }
 
-export function isChestOpening(tile: HexTileModel, actionType: EHexActionType): boolean {
-  const key = tile.hexobject?.hexobjectKey;
+export function isChestOpening(
+  map: HexMapModel,
+  tile: HexTileModel,
+  actionType: EHexActionType,
+): boolean {
+  const key = tokenOn(map, tile)?.hexobjectKey;
   return (
     actionType === EHexActionType.OPEN &&
     (key === HEXOBJECT_KEYS.CHEST || key === HEXOBJECT_KEYS.CHEST_OPEN)

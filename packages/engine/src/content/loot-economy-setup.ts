@@ -28,6 +28,7 @@ import { getPrototype } from './content-accessors';
 import { lootTableOf, SKELETON_KING_TABLE_ID } from './loot-tables.content';
 import { TRADERS } from './traders.content';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 const ON = { ...BATTLE_RULES, graveLootEnabled: true };
 const COURT = ['skeleton-king', 'skeleton-warrior', 'skeleton-warrior'];
@@ -72,17 +73,17 @@ function cavePool(seed: string): CavePool | null {
     game: testGame(),
   });
   for (const tile of map.tiles) {
-    const object = tile.hexobject;
+    const object = tokenOn(map, tile);
     if (object?.groupType === EHexobjectGroup.CREATURE && object.creature.squad) {
       putTestToken(map, tile, null);
     }
   }
   const byKey = new Map(map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
-  const chest = map.tiles.find((tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CHEST);
+  const chest = map.tiles.find((tile) => tokenOn(map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CHEST);
   if (!chest) return null;
   const entry = getHexNeighbors(chest.coordinates).find((coord) => {
     const tile = byKey.get(coordinateKey(coord));
-    return !!tile && isTerrainPassable(tile.terrain) && !tile.hexobject;
+    return !!tile && isTerrainPassable(tile.terrain) && tile.tokenId === null;
   });
   return entry ? { map, chest, entry } : null;
 }
@@ -144,10 +145,10 @@ function lootChest(pool: CavePool, runSeed: string, result: RunResult): void {
     sourceId: `cave-${runSeed}`,
     dropContext: locationDropContext('cave'),
   };
-  const rolled = mergedCount([rollChestLoot(pool.chest, context)]);
-  const original = pool.chest.hexobject!;
+  const rolled = mergedCount([rollChestLoot(pool.map, pool.chest, context)]);
+  const original = tokenOn(pool.map, pool.chest)!;
   const ring = getHexNeighbors(pool.chest.coordinates).map((coords) => tileAt(pool.map, coords));
-  const ringBefore = ring.map((tile) => tile?.hexobject ?? null);
+  const ringBefore = ring.map((tile) => (tile ? tokenOn(pool.map, tile) : null));
   const key = coordinateKey(pool.chest.coordinates);
   putTestToken(pool.map, pool.chest, {
     ...original,

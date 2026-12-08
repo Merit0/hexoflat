@@ -13,6 +13,7 @@ import { hexDistance } from '../utils/hex-utils';
 import { squadThreat, type Threat, type ThreatProfile } from '../battle/threat';
 import { squadIdsOf, type EngagementSquads } from './engagement';
 import { squadSees, squadWatchRadius } from './squad-vision';
+import { tokenOn } from '../world/token-commands';
 
 export type SquadObject = Extract<THexobject, { groupType: EHexobjectGroup.CREATURE }> & {
   creature: ICreature & { squad: ISquad };
@@ -45,7 +46,7 @@ export function asSquad(obj: THexobject | null | undefined): SquadObject | null 
 
 export function placedSquads(map: HexMapModel): PlacedSquad[] {
   return map.tiles.flatMap((tile) => {
-    const squad = asSquad(tile.hexobject);
+    const squad = asSquad(tokenOn(map, tile));
     return squad ? [{ tile, squad }] : [];
   });
 }

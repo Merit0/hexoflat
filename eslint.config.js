@@ -7,6 +7,7 @@ import prettierConfig from 'eslint-config-prettier';
 import vueI18nPlugin from '@intlify/eslint-plugin-vue-i18n';
 import importXPlugin from 'eslint-plugin-import-x';
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
+import tileTokenRead from './scripts/eslint/no-tile-token-read.js';
 
 const repoRoot = path.dirname(fileURLToPath(import.meta.url));
 const webTsconfigRootDir = path.join(repoRoot, 'apps/web');
@@ -96,6 +97,8 @@ const TOKEN_RULES = [
     owners: ['packages/engine/src/world/game-boards.ts'],
   },
 ];
+const TEST_SOURCE_FILES = ['**/*.test.ts', '**/*.spec.ts', '**/*-test-setup.ts'];
+const LEGACY_TILE_READ_FILES = ['packages/engine/src/quests/quest-map-state.ts'];
 const TOKEN_OWNER_FILES = [...new Set(TOKEN_RULES.flatMap(({ owners }) => owners))];
 const tokenRulesFor = (file) =>
   TOKEN_RULES.filter(({ owners }) => !owners.includes(file)).map(({ selector, message }) => ({
@@ -284,6 +287,13 @@ export default tseslint.config(
     files: [file],
     rules: { 'no-restricted-syntax': ['error', ...tokenRulesFor(file)] },
   })),
+
+  {
+    files: [...ENGINE_SRC_FILES, ...API_SRC_FILES],
+    ignores: [...TEST_SOURCE_FILES, ...LEGACY_TILE_READ_FILES],
+    plugins: { hexoflat: tileTokenRead },
+    rules: { 'hexoflat/no-tile-token-read': 'error' },
+  },
 
   // apps/playwright, part 1: type-aware linting for the whole e2e package.
   // The one rule that matters most for Playwright is no-floating-promises —

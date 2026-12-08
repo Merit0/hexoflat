@@ -1,5 +1,5 @@
 import type { THexobject } from '../abstraction/hexobject-abstraction';
-import type { TokenLayer } from '../map/models/board-token-store';
+import { BoardNotLoadedError, type TokenLayer } from '../map/models/board-token-store';
 import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { assertNever } from '../utils/assert-never';
@@ -30,7 +30,9 @@ export type TokenChange =
   | { kind: 'move'; from: TokenLayer; to: TokenLayer }
   | { kind: 'state'; token: THexobject; layer: TokenLayer };
 
-const idOn = (tile: HexTileModel, layer: TokenLayer): string | null =>
+type TokenCellIds = Pick<HexTileModel, 'tokenId' | 'coveredTokenId'>;
+
+const idOn = (tile: TokenCellIds, layer: TokenLayer): string | null =>
   layer === 'TOP' ? tile.tokenId : tile.coveredTokenId;
 
 const spotOf = (tile: HexTileModel, layer: TokenLayer): TokenSpot => ({
@@ -71,11 +73,21 @@ function changedFields(before: THexobject, after: THexobject): string[] {
 
 export function tokenOn(
   map: HexMapModel,
-  tile: HexTileModel,
+  tile: TokenCellIds,
   layer: TokenLayer = 'TOP',
 ): THexobject | null {
   const id = idOn(tile, layer);
-  return id === null ? null : GameBoards.ofBoard(map).tokenById(id);
+  if (id === null) return null;
+  const { registry } = map.tokens;
+  if (!registry) throw new BoardNotLoadedError();
+  const token = registry.get(id);
+  if (!token)
+    throw new TokenCommandError('TOKEN_MISSING', `token ${id} is not in the game registry`);
+  return token;
+}
+
+export function coveredOrTopTokenOn(map: HexMapModel, tile: TokenCellIds): THexobject | null {
+  return tokenOn(map, tile, 'COVERED') ?? tokenOn(map, tile, 'TOP');
 }
 
 export function restoreToken(

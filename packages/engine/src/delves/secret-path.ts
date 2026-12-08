@@ -12,6 +12,7 @@ import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { pickRandom } from '../utils/random';
 import { deriveStream } from '../utils/random-seeded';
+import { tokenOn } from '../world/token-commands';
 
 const hex = z.object({ columnIndex: z.number().int(), rowIndex: z.number().int() });
 const MAX_DIGITS = 4;
@@ -54,7 +55,7 @@ function secretPathFloor(map: HexMapModel) {
       coordinates: tile.coordinates,
       isRevealed: true,
       movementBlocked: tile.movementBlocked,
-      hexobject: tile.hexobject,
+      hexobject: tokenOn(map, tile),
       terrain: tile.terrain,
     })),
   };
@@ -68,7 +69,7 @@ export function createSecretPath(
   descentKey: THexobjectKey,
 ): EntryPuzzleState | null {
   const descent = map.tiles.find(
-    ({ hiddenObject }) => hiddenObject?.hexobjectKey === descentKey,
+    (tile) => tokenOn(map, tile, 'COVERED')?.hexobjectKey === descentKey,
   )?.coordinates;
   if (!descent) return null;
   const floor = secretPathFloor(map);

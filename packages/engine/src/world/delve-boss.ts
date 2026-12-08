@@ -7,6 +7,7 @@ import { applyEffectsCommand } from '../effects/apply-effects';
 import { engagedSquads } from '../squads/squad-state';
 import type { SquadWorld } from '../squads/squad-actions';
 import type { ServerWorld } from './server-world';
+import { coveredOrTopTokenOn } from './token-commands';
 
 function bossRecord(progress: ProgressState, mapId: string): DelveRecord | undefined {
   const record = openDelveAt(progress.delves, mapId);
@@ -51,7 +52,7 @@ export function revealBossExit(
 ): { progress: ProgressState; events: DomainEvent[] } {
   const exit = delveDescentKey(record, 'boss');
   const portal = world.map.tiles.find(
-    ({ hexobject, hiddenObject }) => (hiddenObject ?? hexobject)?.hexobjectKey === exit,
+    (tile) => coveredOrTopTokenOn(world.map, tile)?.hexobjectKey === exit,
   );
   const { events } = portal
     ? applyEffectsCommand(
