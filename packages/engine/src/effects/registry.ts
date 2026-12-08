@@ -12,6 +12,7 @@ import { isSquadKey } from '../content/squad-keys';
 import { isTerrainPassable } from '../boards/terrain';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
+import type { TokenChange } from '../world/token-commands';
 
 interface EffectParameters {
   target: IHexCoordinates;
@@ -24,12 +25,17 @@ interface EffectContext {
   world: Readonly<Pick<SquadWorld, 'battle' | 'engagement' | 'heroes' | 'map'>>;
 }
 
-type TileChange = Partial<
-  Pick<HexTileModel, 'hexobject' | 'hiddenObject' | 'isRevealed' | 'pendingAction'>
->;
+type CellChange = Partial<Pick<HexTileModel, 'isRevealed' | 'pendingAction'>>;
 
-type EffectChange =
-  { tile: TileChange } | { engagement: Engagement; events: DomainEvent[]; tile?: TileChange };
+interface BoardChange {
+  tokens?: TokenChange[];
+  cell?: CellChange;
+}
+
+interface EffectChange extends BoardChange {
+  engagement?: Engagement;
+  events?: DomainEvent[];
+}
 
 const target = z.strictObject({ columnIndex: z.number().int(), rowIndex: z.number().int() });
 
@@ -50,7 +56,7 @@ function defineEffect<const Id extends string, Schema extends z.ZodType<EffectPa
     run(context: EffectContext, effect: EffectParameters) {
       const result = change(context, effect);
       if (!result) return null;
-      const events = 'events' in result ? result.events : [];
+      const events = result.events ?? [];
       return {
         ...result,
         events: [
@@ -69,7 +75,13 @@ export const EFFECTS = {
     'Replace the cover, if any, with the object hidden on the marked hex.',
     ({ tile }) =>
       tile.hiddenObject
-        ? { tile: { hexobject: tile.hiddenObject, hiddenObject: null, pendingAction: null } }
+        ? {
+            tokens: [
+              { kind: 'remove', layer: 'TOP' },
+              { kind: 'move', from: 'COVERED', to: 'TOP' },
+            ],
+            cell: { pendingAction: null },
+          }
         : null,
   ),
   'remove-object': defineEffect(
@@ -78,14 +90,20 @@ export const EFFECTS = {
     'Take the object and any cover off the marked hex.',
     ({ tile }) =>
       tile.hexobject || tile.hiddenObject
-        ? { tile: { hexobject: null, hiddenObject: null, pendingAction: null } }
+        ? {
+            tokens: [
+              { kind: 'remove', layer: 'TOP' },
+              { kind: 'remove', layer: 'COVERED' },
+            ],
+            cell: { pendingAction: null },
+          }
         : null,
   ),
   'clear-fog': defineEffect(
     'clear-fog',
     targeted('clear-fog'),
     'Lift the fog from the marked hex.',
-    ({ tile }) => (tile.isRevealed ? null : { tile: { isRevealed: true } }),
+    ({ tile }) => (tile.isRevealed ? null : { cell: { isRevealed: true } }),
   ),
   'start-battle': defineEffect(
     'start-battle',
@@ -125,7 +143,8 @@ export const EFFECTS = {
       if (!squad) return null;
       return {
         ...planBattleRequest(world.heroes, [{ tile, squad }], hero, false),
-        tile: { hexobject: squad, isRevealed: true },
+        tokens: [{ kind: 'place', token: squad, layer: 'TOP' }],
+        cell: { isRevealed: true },
       };
     },
   ),
@@ -138,7 +157,15 @@ export const EFFECTS = {
       if (object?.groupType !== EHexobjectGroup.CONSTRUCTION || !object.construction.isLocked)
         return null;
       const unlocked = { ...object, construction: { ...object.construction, isLocked: false } };
-      return { tile: tile.hiddenObject ? { hiddenObject: unlocked } : { hexobject: unlocked } };
+      return {
+        tokens: [
+          {
+            kind: 'state',
+            token: unlocked,
+            layer: tile.coveredTokenId === null ? 'TOP' : 'COVERED',
+          },
+        ],
+      };
     },
   ),
 };

@@ -3,6 +3,7 @@ import type { ApplyCommandResult, DomainEvent } from '../commands/types';
 import type { SquadWorld } from '../squads/squad-actions';
 import { coordinateKey } from '../utils/hex-utils';
 import { EFFECTS, effectSchema } from './registry';
+import { applyTokenChanges } from '../world/token-commands';
 
 export const ApplyEffectsCommandSchema = z.strictObject({
   type: z.literal('APPLY_EFFECTS'),
@@ -25,8 +26,11 @@ export function applyEffectsCommand<State extends EffectWorld>(
     if (!tile) continue;
     const change = EFFECTS[effect.effectId].run({ tile, world: state }, effect);
     if (!change) continue;
-    if (change.tile) Object.assign(tile, change.tile);
-    if ('engagement' in change) state.engagement = change.engagement;
+    applyTokenChanges('CROUPIER', state.map, tile, change.tokens ?? []);
+    const { isRevealed, pendingAction } = change.cell ?? {};
+    if (isRevealed !== undefined) tile.isRevealed = isRevealed;
+    if (pendingAction !== undefined) tile.pendingAction = pendingAction;
+    if (change.engagement) state.engagement = change.engagement;
     events.push(...change.events);
   }
   return { state, events };

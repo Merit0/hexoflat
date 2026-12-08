@@ -1,6 +1,7 @@
 import { assertBoardPlacement, type BoardPlacementScope } from '../../boards/board-dimension';
 import HexMapModel from '../../map/models/hex-map-model';
 import { HexObjectFactory } from '../../factory/hex-object-factory';
+import { placeToken } from '../../world/token-commands';
 
 export class SpawnResourceFeature {
   private readonly map: HexMapModel;
@@ -19,10 +20,15 @@ export class SpawnResourceFeature {
 
       if (typeof s.nextSpawnAt === 'number' && now >= s.nextSpawnAt) {
         if (scope) assertBoardPlacement(scope, s.proto.hexobjectKey);
-        tile.hexobject = HexObjectFactory.create(
-          this.map.regrownTokenId(tile.coordinates),
-          s.proto.hexobjectKey,
-          s.proto.overrides,
+        placeToken(
+          'CROUPIER',
+          this.map,
+          tile,
+          HexObjectFactory.create(
+            this.map.regrownTokenId(tile.coordinates),
+            s.proto.hexobjectKey,
+            s.proto.overrides,
+          ),
         );
         s.nextSpawnAt = null;
         changed = true;

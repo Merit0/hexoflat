@@ -11,6 +11,7 @@ import { dimensionOfTokenType, tokenTypeOfDimension } from '../dimensions/dimens
 import { baseTokenTypeSchema } from '../tokens/token-keys';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { HEXOBJECT_KEYS } from './hexobjects-registry';
+import { removeToken } from '../world/token-commands';
 
 export type ActionFinisher = (
   tile: HexTileModel,
@@ -33,12 +34,8 @@ function logAction(ctx: IActionContext, message: string) {
   ctx.events.push(heroName, message, 'ACTION');
 }
 
-// Deliberate in-place mutation of the tile, same reasoning as
-// apply-command.ts's MOVE_HERO case: applyCommand's single-writer loop is the
-// only thing ever touching `state`, so there's no shared-reference hazard to
-// guard against — don't turn this into a tile-rebuilding update by "mistake".
-function consumeTileHexobject(tile: HexTileModel) {
-  tile.hexobject = null;
+function consumeTileHexobject(tile: HexTileModel, ctx: IActionContext) {
+  removeToken('CROUPIER', ctx.map, tile);
 }
 
 function scheduleRespawn(tile: HexTileModel, now: number) {
@@ -88,7 +85,7 @@ export const ACTION_FINISHERS: Record<EHexActionType, ActionFinisher> = {
       },
     });
 
-    consumeTileHexobject(tile);
+    consumeTileHexobject(tile, ctx);
 
     const meta = getMeta(action.hexobjectKey);
     const wood = meta?.yields?.wood ?? 0;
@@ -153,7 +150,7 @@ export const ACTION_FINISHERS: Record<EHexActionType, ActionFinisher> = {
       return false;
     }
 
-    consumeTileHexobject(tile);
+    consumeTileHexobject(tile, ctx);
     if (hexobject.groupType === EHexobjectGroup.RESOURCE) {
       scheduleRespawn(tile, ctx.now);
     }

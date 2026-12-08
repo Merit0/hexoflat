@@ -1,5 +1,7 @@
-import type { THexobject } from '../abstraction/hexobject-abstraction';
+import type { TokenLayer } from '../map/models/board-token-store';
 import type HexMapModel from '../map/models/hex-map-model';
+import type { HexTileModel } from '../map/models/hex-tile-model';
+import { placeToken, removeToken, tokenOn } from '../world/token-commands';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../utils/hex-utils';
 
@@ -23,12 +25,17 @@ export function playTokenId(boardId: string, serial: number): string {
 
 export function stampDrawnTokenIds(map: HexMapModel, boardId: string): void {
   for (const tile of map.tiles) {
-    if (tile.hiddenObject) throw new Error(`static board "${boardId}" draws a covered token`);
-    const object = tile.hexobject;
-    if (!object) continue;
-    object.id = drawnTokenId(boardId, tile.coordinates);
-    tile.hexobject = object;
+    if (tile.coveredTokenId !== null)
+      throw new Error(`static board "${boardId}" draws a covered token`);
+    restampToken(map, tile, 'TOP', drawnTokenId(boardId, tile.coordinates));
   }
+}
+
+function restampToken(map: HexMapModel, tile: HexTileModel, layer: TokenLayer, id: string): void {
+  const object = tokenOn(map, tile, layer);
+  if (!object || object.id === id) return;
+  removeToken('CROUPIER', map, tile, layer);
+  placeToken('CROUPIER', map, tile, { ...object, id }, layer);
 }
 
 export function stampPlacedTokenIds(
@@ -37,21 +44,15 @@ export function stampPlacedTokenIds(
 ): ReadonlyMap<string, string> {
   const renamed = new Map<string, string>();
   for (const tile of map.tiles) {
-    const top = tile.hexobject;
-    const covered = tile.hiddenObject;
-    tile.hexobject = null;
-    tile.hiddenObject = null;
-    const stamped: [THexobject | null, string][] = [
-      [top, drawnTokenId(boardId, tile.coordinates)],
-      [covered, coveredTokenId(boardId, tile.coordinates)],
+    const stamped: [TokenLayer, string][] = [
+      ['TOP', drawnTokenId(boardId, tile.coordinates)],
+      ['COVERED', coveredTokenId(boardId, tile.coordinates)],
     ];
-    for (const [object, id] of stamped) {
-      if (!object) continue;
-      if (!renamed.has(object.id)) renamed.set(object.id, id);
-      object.id = id;
+    for (const [layer, id] of stamped) {
+      const object = tokenOn(map, tile, layer);
+      if (object && !renamed.has(object.id)) renamed.set(object.id, id);
     }
-    tile.hexobject = top;
-    tile.hiddenObject = covered;
+    for (const [layer, id] of stamped) restampToken(map, tile, layer, id);
   }
   return renamed;
 }

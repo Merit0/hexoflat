@@ -18,6 +18,7 @@ import type { IPendingTileAction } from '../../abstraction/hex-tile-abstraction'
 import { EHexActionType } from '../../enums/hex-action-type';
 import { DEFAULT_TERRAIN, type TerrainId } from '../../boards/terrain';
 import { drawnTokenId, playTokenId } from '../../boards/token-ids';
+import { placeToken, restoreToken } from '../../world/token-commands';
 import type { ExitSide } from '../../boards/exits';
 import {
   hexobjectFromLegacyEncounter,
@@ -283,11 +284,12 @@ export default class HexMapModel implements IWorldMap {
       tile.hexBackgroundImagePath = t.imagePath ?? '';
       tile.coordinates = t.coordinates ?? { rowIndex: t.r ?? 0, columnIndex: t.q ?? 0 };
 
-      tile.hexobject = this.restoreHexobject(t, tile.coordinates, map._tokenIds?.boardId);
-      tile.hiddenObject = this.restoreHexobject(
-        { hexobject: t.hiddenObject },
-        tile.coordinates,
-        map._tokenIds?.boardId,
+      const boardId = map._tokenIds?.boardId;
+      restoreToken(tile, 'TOP', this.restoreHexobject(t, tile.coordinates, boardId));
+      restoreToken(
+        tile,
+        'COVERED',
+        this.restoreHexobject({ hexobject: t.hiddenObject }, tile.coordinates, boardId),
       );
       tile.movementBlocked = t.movementBlocked ?? false;
 
@@ -315,10 +317,15 @@ export default class HexMapModel implements IWorldMap {
         typeof s.nextSpawnAt === 'number' &&
         now >= s.nextSpawnAt
       ) {
-        tile.hexobject = HexObjectFactory.create(
-          map.regrownTokenId(tile.coordinates),
-          s.proto.hexobjectKey,
-          s.proto.overrides,
+        placeToken(
+          'CROUPIER',
+          map,
+          tile,
+          HexObjectFactory.create(
+            map.regrownTokenId(tile.coordinates),
+            s.proto.hexobjectKey,
+            s.proto.overrides,
+          ),
         );
         s.nextSpawnAt = null;
       }

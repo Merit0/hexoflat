@@ -2,6 +2,7 @@ import type { THexobject } from '../abstraction/hexobject-abstraction';
 import type HexMapModel from '../map/models/hex-map-model';
 import { BoardNotLoadedError } from '../map/models/board-token-store';
 import { TokenRegistry } from '../map/models/token-registry';
+import { TokenEventSink } from './token-events';
 
 export interface LoadedBoard {
   mapId: string;
@@ -12,6 +13,7 @@ const gamesOfRegistries = new WeakMap<TokenRegistry, GameBoards>();
 
 export class GameBoards {
   readonly tokens = new TokenRegistry();
+  readonly tokenEvents = new TokenEventSink();
   private readonly boards = new Map<string, HexMapModel>();
 
   constructor() {

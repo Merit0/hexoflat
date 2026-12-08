@@ -5,7 +5,7 @@ import { IHexResourceSpawner } from '../../abstraction/hex-resource-spawner';
 import { IPendingTileAction } from '../../abstraction/hex-tile-abstraction';
 import { DEFAULT_TERRAIN, type TerrainId } from '../../boards/terrain';
 import type { ExitSide } from '../../boards/exits';
-import { BoardNotLoadedError, type BoardTokenStore } from './board-token-store';
+import { BoardNotLoadedError, type BoardTokenStore, type TokenLayer } from './board-token-store';
 
 export interface SecretPathNumber {
   value: number;
@@ -82,6 +82,14 @@ export class HexTileModel implements IHexTile {
   set hiddenObject(hiddenObject: THexobject | null) {
     if (this._coveredTokenId === null && hiddenObject === null) return;
     this._coveredTokenId = this.store().swap('COVERED', this._coveredTokenId, hiddenObject);
+  }
+
+  holdToken(layer: TokenLayer, token: THexobject | null): void {
+    const held = layer === 'TOP' ? this._tokenId : this._coveredTokenId;
+    if (held === null && token === null) return;
+    const next = this.store().swap(layer, held, token);
+    if (layer === 'TOP') this._tokenId = next;
+    else this._coveredTokenId = next;
   }
 
   joinStore(store: BoardTokenStore | null): void {

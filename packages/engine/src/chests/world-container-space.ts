@@ -27,6 +27,7 @@ import { grantDelveKey } from '../delves/delve-keys';
 import type { IInventoryDraft } from '../inventory/apply-stock';
 import type { SquadWorld } from '../squads/squad-actions';
 import { applyEffectsCommand } from '../effects/apply-effects';
+import { changeTokenState, placeToken } from '../world/token-commands';
 
 const LOOT_TARGET_KEYS: readonly THexobjectKey[] = [
   HEXOBJECT_KEYS.CHEST,
@@ -71,9 +72,14 @@ export function worldChestSpace(
       const chest = axialToOffset(container.at);
       const from = offsetToAxial(hero.coordinates);
       const tile = tileAt(world, chest)!;
-      tile.hexobject = HexObjectFactory.create(tile.hexobject!.id, HEXOBJECT_KEYS.CHEST_OPEN, {
-        container: emptiedContainer(outcome.container),
-      });
+      changeTokenState(
+        'CROUPIER',
+        world.map,
+        tile,
+        HexObjectFactory.create(tile.tokenId!, HEXOBJECT_KEYS.CHEST_OPEN, {
+          container: emptiedContainer(outcome.container),
+        }),
+      );
       if (!outcome.nothing) {
         hero.coordinates = { ...chest };
         revealHeroSight(world.map, chest, world.inventory ?? { equip: {} });
@@ -82,10 +88,15 @@ export function worldChestSpace(
       const applied = applySpreadPlan(outcome.plan, bag, (placement) => {
         const target = byKey.get(coordinateKey(axialToOffset(placement.hex)));
         if (target) {
-          target.hexobject = HexObjectFactory.create(
-            world.map.mintTokenId(),
-            placement.itemKey,
-            withToken({ quantity: placement.amount }, placement.token),
+          placeToken(
+            'CROUPIER',
+            world.map,
+            target,
+            HexObjectFactory.create(
+              world.map.mintTokenId(),
+              placement.itemKey,
+              withToken({ quantity: placement.amount }, placement.token),
+            ),
           );
         }
         return { hex: placement.hex, itemKey: placement.itemKey, amount: placement.amount };

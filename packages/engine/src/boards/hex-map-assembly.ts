@@ -8,6 +8,7 @@ import { Complexity } from '../enums/complexity';
 import type { ResolvedCell } from './resolved-cell';
 import { DEFAULT_TERRAIN } from './terrain';
 import { coveredTokenId, drawnTokenId } from './token-ids';
+import { placeToken } from '../world/token-commands';
 
 export interface AssembleHexMapInput {
   boardId: string;
@@ -54,8 +55,8 @@ export function assembleHexMapModel(input: AssembleHexMapInput): HexMapModel {
           hexobjectKey,
           overrides,
         );
-        if (cover) tile.hiddenObject = object;
-        tile.hexobject = cover ? HexObjectFactory.create(id, cover) : object;
+        if (cover) placeToken('CROUPIER', map, tile, object, 'COVERED');
+        placeToken('CROUPIER', map, tile, cover ? HexObjectFactory.create(id, cover) : object);
 
         const placement = cover ? { hexobjectKey: cover } : { hexobjectKey, overrides };
         const groupKey = `${placement.hexobjectKey}:${JSON.stringify(placement.overrides ?? null)}`;
