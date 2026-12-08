@@ -5,6 +5,7 @@ import { TokenIdTakenError } from '../map/models/token-registry';
 import { DEFAULT_TERRAIN } from '../boards/terrain';
 import { coordinateKey } from '../utils/hex-utils';
 import type { GameBoards } from './game-boards';
+import { restoreToken, restoreTokenState } from './token-commands';
 
 export type TileSnapshot = Map<string, string>;
 
@@ -51,13 +52,6 @@ function savedTokensOf(tile: SerializedTile): THexobject[] {
   return [tile.hexobject, tile.hiddenObject].filter((token): token is THexobject => !!token);
 }
 
-function adoptState(live: THexobject, built: THexobject): THexobject {
-  const target = live as unknown as Record<string, unknown>;
-  for (const key of Object.keys(target)) if (!(key in built)) delete target[key];
-  Object.assign(target, built);
-  return live;
-}
-
 function refuseForeignIds(
   map: HexMapModel,
   targets: readonly DiffTarget[],
@@ -77,8 +71,8 @@ function clearTargets(targets: readonly DiffTarget[]): Map<string, THexobject> {
   for (const { target } of targets) {
     for (const token of [target.hexobject, target.hiddenObject])
       if (token) held.set(token.id, token);
-    target.hexobject = null;
-    target.hiddenObject = null;
+    restoreToken(target, 'TOP', null);
+    restoreToken(target, 'COVERED', null);
   }
   return held;
 }
@@ -95,14 +89,14 @@ export function applyTileDiffs(
     if (!saved) return null;
     const built = HexMapModel.hydrateHexobject(saved);
     const live = held.get(built.id) ?? map.tokens.byId(built.id);
-    return live ? adoptState(live, built) : built;
+    return live ? restoreTokenState(live, built) : built;
   };
   for (const { diff, target } of targets) {
     const { tile } = diff;
     target.isRevealed = tile.isRevealed ?? false;
     target.hexBackgroundImagePath = tile.imagePath ?? '';
-    target.hexobject = placed(tile.hexobject);
-    target.hiddenObject = placed(tile.hiddenObject);
+    restoreToken(target, 'TOP', placed(tile.hexobject));
+    restoreToken(target, 'COVERED', placed(tile.hiddenObject));
     target.movementBlocked = tile.movementBlocked ?? false;
     target.resourceSpawner = tile.resourceSpawner ?? null;
     target.pendingAction = tile.pendingAction ?? null;

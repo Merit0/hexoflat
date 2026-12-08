@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T4c-5c: portals, quest entrances, `placeMapObject`, SCOUT, `tile-diff` restore and `joinStore` go through the token layer; a delve level is assembled with final `<mapId>:…` ids, no rename on a fresh level (REQ-CMD-07, REQ-ID-03); slow engine files in the Vitest project `engine-slow`
 - T4c-5b: token command layer `world/token-commands.ts` (`placeToken`, `moveToken`, `removeToken`, `changeTokenState` with an actor); one `TOKEN_*` event per change into `GameBoards.tokenEvents`, never in an answer; only the croupier places and removes (`TOKEN_ACTOR_REFUSED`); layout, loot, chest containers, regrowth, finishers and effects go through it; a restored document emits nothing (REQ-CMD-01/02/05/06)
 - T4c-5a-2a: `applyTileDiffs(map, diffs, game)` keeps token objects in the live game (two passes, same id = same object, REQ-REG-09); battle, Seeker, tools and editors build into their own `new GameBoards()`, web uses each served world's game (`servedGameOf`); production calls name their game (REQ-REG-10 scan)
 - T4c-5a-1: only `GameBoards` makes a `TokenRegistry`; every board is built with a game's registry (`game` option, bridge `new GameBoards()` until 5a-2), API builds into `gameBoardsOf(tx)`; an unloaded board keeps ids, reads throw `BOARD_NOT_LOADED` (REQ-REG-04/05/07)

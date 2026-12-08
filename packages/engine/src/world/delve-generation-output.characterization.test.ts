@@ -70,11 +70,12 @@ function digestsOf(profileIndex: number, kind: LevelKind): Digests {
   const full: string[] = [];
   for (let index = 0; index < SEEDS; index += 1) {
     const seed = `gen-id-05:${index}`;
-    const created = runBoardPipeline(recipe, { boardId: recipe.id, seed, params });
+    const mapId = `delve-map-${index}`;
+    const created = runBoardPipeline(recipe, { boardId: mapId, seed, params });
     const world = buildServerWorld(
       {
         locationKey: DELVE_LOCATION,
-        mapId: `delve-map-${index}`,
+        mapId,
         worldSeed: seed,
         recipe,
         heroId: 'hero-1',

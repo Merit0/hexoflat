@@ -10,6 +10,7 @@ import { objectDestinationAction, objectTransitionRefusal } from '../map/object-
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { deriveStream } from '../utils/random-seeded';
 import type { ServerWorld } from '../world/server-world';
+import { removeToken } from '../world/token-commands';
 import { ALL_QUESTS } from './all-quests';
 import type { QuestCatalogue } from './quest-definition';
 import type { LocationKey } from '../registry/location-key';
@@ -78,7 +79,7 @@ export function installQuestEntrances(
   for (const [questId, objectId] of Object.entries(bindings)) {
     if (wanted.has(questId)) continue;
     const tile = world.map.tiles.find((entry) => entry.hexobject?.id === objectId);
-    if (tile) tile.hexobject = null;
+    if (tile) removeToken('CROUPIER', world.map, tile);
     delete bindings[questId];
     changed = true;
   }

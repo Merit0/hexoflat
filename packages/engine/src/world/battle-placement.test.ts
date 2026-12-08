@@ -68,12 +68,12 @@ function chestGuards(): TravelRun {
   const arrived = through(table, table.run, DELVE_DESCENT);
   const { recipe, params } = delveLevelBoard(profile, 'cave');
   const seed = 'placement-guards';
+  const { mapId, locationKey } = arrived.run.world;
   const built = runBoardPipeline(recipe, {
-    boardId: recipe.id,
+    boardId: mapId,
     seed,
     params: { ...params, chestChance: '1/1', guardedChestChance: '1/1' },
   });
-  const { mapId, locationKey } = arrived.run.world;
   const world = buildServerWorld(
     { locationKey, mapId, worldSeed: seed, recipe, heroId: HERO, sight: NO_GEAR },
     built,

@@ -15,6 +15,7 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import { CAMP_LOCATION, type LocationKey } from '../registry/location-key';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
+import { placeToken } from '../world/token-commands';
 import {
   closePortalOnTransition,
   planPortalEntry,
@@ -107,7 +108,12 @@ export function applyOpenPortal(
 
   const tile = state.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(target))!;
   const originTokenId = state.map.mintTokenId();
-  tile.hexobject = HexObjectFactory.create(originTokenId, HEXOBJECT_KEYS.RETURN_PORTAL);
+  placeToken(
+    'CROUPIER',
+    state.map,
+    tile,
+    HexObjectFactory.create(originTokenId, HEXOBJECT_KEYS.RETURN_PORTAL),
+  );
   const link: PortalLink = { ...plan.link, originTokenId };
   hero.portal = link;
 

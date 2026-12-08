@@ -86,6 +86,13 @@ export function restoreToken(
   tile.holdToken(layer, token);
 }
 
+export function restoreTokenState(live: THexobject, saved: THexobject): THexobject {
+  const target = live as unknown as Record<string, unknown>;
+  for (const key of Object.keys(target)) if (!(key in saved)) delete target[key];
+  Object.assign(target, saved);
+  return live;
+}
+
 export function placeToken(
   actor: TokenActor,
   map: HexMapModel,

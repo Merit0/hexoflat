@@ -7,6 +7,7 @@ import { pickRandom, type RandomNumberGenerator } from '../utils/random';
 import type { IHexCoordinates } from './interfaces/hex-tile-config-interface';
 import type HexMapModel from './models/hex-map-model';
 import type { HexTileModel } from './models/hex-tile-model';
+import { placeToken, removeToken } from '../world/token-commands';
 
 export type ObjectPlacement =
   | { strategy: 'random-empty'; random: RandomNumberGenerator }
@@ -77,6 +78,7 @@ export function placeMapObject(
     (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(result.coordinates),
   )!;
   const object = HexObjectFactory.create(map.mintTokenId(), objectKey);
-  tile.hexobject = object;
+  if (placement.strategy === 'replace') removeToken('CROUPIER', map, tile);
+  placeToken('CROUPIER', map, tile, object);
   return { ...result, object };
 }

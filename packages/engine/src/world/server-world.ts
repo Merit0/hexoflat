@@ -241,7 +241,6 @@ export function buildServerWorld(
   initFog(map);
   if (created.descriptor.kind === 'STATIC')
     map.tokenIds = { boardId: created.descriptor.id, next: 1 };
-  else if (isDelveLocation(locationKey)) adoptDelveTokenIds({ map, mapId, engagement: null });
 
   const { ctx } = createRecordingPorts();
   for (const { tile, hexobject } of findTilesMissingSpawners(map)) {

@@ -19,10 +19,47 @@ const SITES: Record<string, string> = {
   'registry/action-finishers-registry.ts': 'harvest',
   'effects/registry.ts': 'effects',
   'effects/apply-effects.ts': 'effects',
+  'portal/apply-portal.ts': 'portal opening',
+  'portal/portal-placement.ts': 'camp portal',
+  'map/object-placement.ts': 'map object',
+  'squads/squad-actions.ts': 'scouted',
+  'world/tile-diff.ts': 'restore from a diff',
 };
 
 const TOKEN_FIELDS = new Set(['hexobject', 'hiddenObject', 'container', 'id']);
+const STATE_FIELDS = new Set([...TOKEN_FIELDS, 'scouted', 'guards', 'isLocked', 'attempts']);
 const FACTORY_OVERRIDES = 'overrides';
+
+const OUTSIDE_THE_LAYER: Record<string, string> = {
+  'boards/static-board-state.ts Object.assign(fields, next)': '5b: the saved document',
+  'boards/static-board-state.ts tile.hexobject = null': '5b: the saved document',
+  'world/delve-token-ids.ts object.creature.guards = rename(object.creature.guards)':
+    'L0: old delve save without nextTokenSerial (server-world.ts deserialize)',
+  'inventory/upcast-token-identities.ts cell.token.id = id': 'L0: old inventory upcaster',
+  'squads/squad-migration.ts Object.assign(squad.creature, instance)':
+    'an unplaced token being built; L0 for the legacy encounter reader',
+  'factory/hex-object-factory.ts obj.container = containerStateSchema.parse(overrides.container)':
+    'an unplaced token being built',
+  'factory/hex-object-factory.ts obj.creature.guards = overrides.guards':
+    'an unplaced token being built',
+  'factory/hex-object-factory.ts obj.construction.isLocked = overrides.isLocked':
+    'an unplaced token being built',
+  'map/models/hex-map-model.ts built.construction.isLocked = savedLock(':
+    'an unplaced token being built',
+  'quests/quest-chest-space.ts chest.container = emptiedContainer(outcome.container)':
+    'T5: Seeker run state, not a board token',
+  'quests/seeker-actions.ts run.chest.container = container':
+    'T5: Seeker run state, not a board token',
+  'squads/squad-battle.ts tile.hexobject = null': 'T4c-10: battle result',
+  'squads/squad-battle.ts squad.creature.attempts = (squad.creature.attempts ?? 0) + 1':
+    'T4c-10: battle result',
+  'battle/grave-container-space.ts grave.container = emptiedContainer(outcome.container)':
+    'T4c-8/10: battle',
+  'quests/trail.ts stats.attempts = attempt + 1': 'not a token',
+  "models/user-model.ts this.id = ''": 'not a token',
+  'models/user-model.ts this.id = id': 'not a token',
+};
+const OUTSIDE_THE_SCAN = new Set([LAYER, 'content/loot-economy-setup.ts']);
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
@@ -61,6 +98,25 @@ function directWrite(node: ts.Node): string | null {
     if (ts.isIdentifier(expression) && expression.text === 'Object' && name.text === 'assign')
       return 'Object.assign';
   }
+  return null;
+}
+
+function stateWrite(node: ts.Node): string | null {
+  if (isAssignment(node)) {
+    const target = node.left;
+    if (
+      ts.isPropertyAccessExpression(target) &&
+      STATE_FIELDS.has(target.name.text) &&
+      target.expression.getText() !== FACTORY_OVERRIDES
+    )
+      return node.getText().split('\n')[0];
+  }
+  if (
+    ts.isCallExpression(node) &&
+    ts.isPropertyAccessExpression(node.expression) &&
+    node.expression.getText() === 'Object.assign'
+  )
+    return node.getText().split('\n')[0];
   return null;
 }
 
@@ -130,6 +186,40 @@ describe('REQ-CMD-05 the token sites write only through the command layer', () =
       'probe.ts:3 .container =',
       'probe.ts:4 […] =',
       'probe.ts:5 Object.assign',
+    ]);
+  });
+});
+
+describe('REQ-CMD-07 no world or delve code writes a token outside the layer', () => {
+  const found = PRODUCTION.filter(({ path }) => !OUTSIDE_THE_SCAN.has(path)).flatMap(
+    ({ path, text }) =>
+      scan(path, text, stateWrite).map((hit) => `${path} ${hit.slice(hit.indexOf(' ') + 1)}`),
+  );
+
+  it('REQ-CMD-07 every token write outside the layer is a listed exception', () => {
+    expect(found.filter((hit) => !(hit in OUTSIDE_THE_LAYER))).toEqual([]);
+  });
+
+  it('REQ-CMD-07 every listed exception is still in the code', () => {
+    expect(Object.keys(OUTSIDE_THE_LAYER).filter((hit) => !found.includes(hit))).toEqual([]);
+  });
+
+  it('REQ-CMD-07 the scan finds token state writes', () => {
+    const probe = [
+      'squad.creature.scouted = true;',
+      'door.construction.isLocked = false;',
+      'squad.creature.attempts += 1;',
+      'squad.creature.guards = id;',
+      'Object.assign(live, saved);',
+      'overrides.guards = id;',
+      'tile.isRevealed = true;',
+    ].join('\n');
+    expect(scan('probe.ts', probe, stateWrite).map((hit) => hit.split(' ')[0])).toEqual([
+      'probe.ts:1',
+      'probe.ts:2',
+      'probe.ts:3',
+      'probe.ts:4',
+      'probe.ts:5',
     ]);
   });
 });
