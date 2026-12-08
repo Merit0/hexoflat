@@ -1,3 +1,4 @@
+import type { THexobject } from '../abstraction/hexobject-abstraction';
 import type HexMapModel from '../map/models/hex-map-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../utils/hex-utils';
@@ -6,6 +7,10 @@ const PLAY_SERIAL = /:t(\d+)$/;
 
 export function drawnTokenId(boardId: string, at: IHexCoordinates): string {
   return `${boardId}:${coordinateKey(at)}`;
+}
+
+export function coveredTokenId(boardId: string, at: IHexCoordinates): string {
+  return `${drawnTokenId(boardId, at)}:covered`;
 }
 
 export function hoverId(at: IHexCoordinates): string {
@@ -32,12 +37,17 @@ export function stampPlacedTokenIds(
 ): ReadonlyMap<string, string> {
   const renamed = new Map<string, string>();
   for (const tile of map.tiles) {
-    const id = drawnTokenId(boardId, tile.coordinates);
     const top = tile.hexobject;
     const covered = tile.hiddenObject;
-    for (const object of [top, covered]) {
+    tile.hexobject = null;
+    tile.hiddenObject = null;
+    const stamped: [THexobject | null, string][] = [
+      [top, drawnTokenId(boardId, tile.coordinates)],
+      [covered, coveredTokenId(boardId, tile.coordinates)],
+    ];
+    for (const [object, id] of stamped) {
       if (!object) continue;
-      renamed.set(object.id, id);
+      if (!renamed.has(object.id)) renamed.set(object.id, id);
       object.id = id;
     }
     tile.hexobject = top;

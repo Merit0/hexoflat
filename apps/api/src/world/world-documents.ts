@@ -11,6 +11,7 @@ import { openDelveAt, type DelvesState } from '@hexoflat/engine/delves/delve-rec
 import { ensureDelveEntryPuzzle } from '@hexoflat/engine/world/delve-entry-puzzle';
 import { rebuildOutdatedDrawing } from '@hexoflat/engine/world/refresh-static-drawing';
 import type { HeroSight } from '@hexoflat/engine/map/hero-fog';
+import { GameBoards } from '@hexoflat/engine/world/game-boards';
 import {
   expeditionSeed,
   readServerDocument,
@@ -28,11 +29,27 @@ export async function heroSightOf(tx: Tx, heroId: string): Promise<HeroSight> {
 
 export const worldDocumentKey = (mapId: string) => `srv-world:${mapId}`;
 
+const gameStates = new WeakMap<Tx, GameBoards>();
+
+export function gameBoardsOf(tx: Tx): GameBoards {
+  const held = gameStates.get(tx);
+  if (held) return held;
+  const game = new GameBoards();
+  gameStates.set(tx, game);
+  return game;
+}
+
+function loaded(tx: Tx, world: ServerWorld): ServerWorld {
+  gameBoardsOf(tx).load(world);
+  return world;
+}
+
 export function isStaleWorldDocument(raw: string): boolean {
   return staleWorldOf(JSON.parse(raw)) !== null;
 }
 
 export async function saveWorldDocument(tx: Tx, expeditionId: string, world: ServerWorld) {
+  gameBoardsOf(tx).load(world);
   await writeServerDocument(
     tx,
     expeditionId,
@@ -59,13 +76,13 @@ export async function loadWorldDocument(
     if (redrawn) {
       logger.warn(`World ${world.mapId} (${world.locationKey}) rebuilt from a newer drawing`);
       await saveWorldDocument(tx, input.expeditionId, redrawn);
-      return redrawn;
+      return loaded(tx, redrawn);
     }
     const record = openDelveAt(input.delves, world.mapId);
     if (record && ensureDelveEntryPuzzle(world, record)) {
       await saveWorldDocument(tx, input.expeditionId, world);
     }
-    return world;
+    return loaded(tx, world);
   }
   if (!isSurfaceLocation(stale.locationKey)) {
     logger.warn(`Stale delve level ${stale.mapId} is lost`);
@@ -83,5 +100,5 @@ export async function loadWorldDocument(
     { heroId: input.heroId, sight },
   );
   await saveWorldDocument(tx, input.expeditionId, fresh);
-  return fresh;
+  return loaded(tx, fresh);
 }

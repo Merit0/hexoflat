@@ -141,8 +141,11 @@ export default class HexMapModel implements IWorldMap {
   }
 
   set tiles(tiles: HexTileModel[]) {
-    this._tokens = new BoardTokenStore();
-    for (const tile of tiles) tile.joinStore(this._tokens);
+    const kept = new Set(tiles);
+    const store = new BoardTokenStore(this._tokens.registry);
+    for (const tile of tiles) tile.joinStore(store);
+    for (const tile of this._tiles) if (!kept.has(tile)) tile.joinStore(new BoardTokenStore());
+    this._tokens = store;
     this._tiles = tiles;
   }
 
@@ -202,8 +205,7 @@ export default class HexMapModel implements IWorldMap {
   }
 
   public generateTiles(): void {
-    this._tiles = [];
-    this._tokens = new BoardTokenStore();
+    this.tiles = [];
 
     for (let columnIndex = 0; columnIndex < this.width; columnIndex++) {
       for (let rowIndex = 0; rowIndex < this.height; rowIndex++) {

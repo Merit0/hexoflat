@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T4c-4: one `TokenRegistry` per game state (`GameBoards` load/unload; API `gameBoardsOf(tx)` per transaction), `BoardTokenStore` holds only ids; covered tokens `<boardId>:c:r:covered` (REQ-REG-01..03)
 - T4c-3: every token id is board-scoped: pipeline `runBoardPipeline({ boardId })` emits `<boardId>:c:r`, play `<boardId>:tN`, battle board `battle:<battleId>`, `HexObjectFactory.create(id, key, overrides?)` without a default; portal pair by token ids (REQ-ID-01/02)
 - T4c-2: one `BoardTokenStore` per board (layers TOP/COVERED), a cell holds only token ids (`tile.hexobject` is a facade until T4c-4); saved boards are `board-field` / `static-board-field` in `BoardField` shape, any other format is `SAVE_FORMAT_UNSUPPORTED`; `toJSON` returns copies (REQ-TS-01..03)
 - T4c-1: tokens and actors measured (a)–(f), split T4c-2..11 proposed in §2, characterization REQ-ACT-01..04 in `world/actor-tokens.characterization.test.ts` (hero step, squad → battle → settle, reload mid-battle, tokens after save/load)

@@ -262,7 +262,7 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
     expect(idsOf(next).some((id) => idsOf(emptied).includes(id))).toBe(false);
   });
 
-  type SavedToken = { id: string; at: Hex };
+  type SavedToken = { id: string; at: Hex; covered?: true };
   type SavedWorld = { nextTokenSerial?: number; board: { tokens: SavedToken[] } };
 
   function idsByCell(raw: SavedWorld): Record<string, string[]> {
@@ -283,8 +283,9 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
     const mapId = await heldMapId(player);
     const fresh = (await rawWorld(player, mapId)) as SavedWorld;
     expect(fresh.nextTokenSerial).toBe(1);
-    for (const [cell, ids] of Object.entries(idsByCell(fresh)))
-      for (const id of ids) expect(id).toBe(`${mapId}:${cell}`);
+    for (const { id, at, covered } of fresh.board.tokens)
+      expect(id).toBe(`${mapId}:${coordinateKey(at)}${covered ? ':covered' : ''}`);
+    expect(fresh.board.tokens.some(({ covered }) => covered)).toBe(true);
 
     const held = await heldWorld(player);
     const [spot] = freeNear(held, 2).slice(1);

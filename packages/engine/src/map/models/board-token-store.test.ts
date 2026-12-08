@@ -32,7 +32,7 @@ function boardOf(cells: number): { map: HexMapModel; tiles: HexTileModel[] } {
 
 const tree = (id: string) => HexObjectFactory.create(id, HEXOBJECT_KEYS.TREE);
 
-describe('REQ-TS-01 a cell holds only token ids; the board store owns the tokens', () => {
+describe('REQ-TS-01 a cell holds only token ids; the board store holds ids of the registry tokens', () => {
   it.each(WORLDS)('%s: every cell names its tokens by id and the store holds them', (_, build) => {
     const { map } = build();
     let top = 0;
@@ -80,14 +80,18 @@ describe('REQ-TS-01 a cell holds only token ids; the board store owns the tokens
     expect(map.tokens.ids('TOP')).toEqual(['b:t1']);
   });
 
-  it('a covered token may share the id of the token that covers it', () => {
+  it('REQ-REG-03 a covered token with the id of the token on top is refused', () => {
     const { map, tiles } = boardOf(1);
     const cover = tree('b:0:0');
-    const hidden = HexObjectFactory.create('b:0:0', HEXOBJECT_KEYS.ROCK);
     tiles[0].hexobject = cover;
+    expect(() => {
+      tiles[0].hiddenObject = HexObjectFactory.create('b:0:0', HEXOBJECT_KEYS.ROCK);
+    }).toThrow(expect.objectContaining({ code: 'TOKEN_ID_TAKEN' }));
+    const hidden = HexObjectFactory.create('b:0:0:covered', HEXOBJECT_KEYS.ROCK);
     tiles[0].hiddenObject = hidden;
     expect(map.tokens.get('b:0:0', 'TOP')).toBe(cover);
-    expect(map.tokens.get('b:0:0', 'COVERED')).toBe(hidden);
+    expect(map.tokens.get('b:0:0:covered', 'COVERED')).toBe(hidden);
+    expect(map.tokens.get('b:0:0', 'COVERED')).toBeNull();
     expect(tiles[0].movementBlocked).toBe(true);
   });
 

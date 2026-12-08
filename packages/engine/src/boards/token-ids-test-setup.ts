@@ -3,6 +3,7 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import { coordinateKey } from '../utils/hex-utils';
 
 const BOARD_SCOPED = /^.+:(?:\d+:\d+|t\d+)$/;
+const COVERED = /^(.+):covered$/;
 const COORDINATE_FALLBACK = /^\d+:\d+:[a-z][\w-]*$/;
 const PARTICIPANT = new RegExp(
   `^(?:${Object.keys(BATTLE_CREATURES)
@@ -11,12 +12,16 @@ const PARTICIPANT = new RegExp(
 );
 
 export function isTokenIdLike(value: string): boolean {
+  const covered = COVERED.exec(value);
+  if (covered) return BOARD_SCOPED.test(covered[1]);
   return BOARD_SCOPED.test(value) || COORDINATE_FALLBACK.test(value) || PARTICIPANT.test(value);
 }
 
 export function normalizeTokenIds<T>(snapshot: T): T {
   const names = new Map<string, string>();
   const nameOf = (value: string): string => {
+    const covered = COVERED.exec(value);
+    if (covered && isTokenIdLike(covered[1])) return `${nameOf(covered[1])}:covered`;
     if (!isTokenIdLike(value)) return value;
     const known = names.get(value);
     if (known) return known;

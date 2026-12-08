@@ -115,7 +115,10 @@ describe('REQ-GEN-ID-01: delve token ids are unique on every level of a visit an
           expect(tile.hexobject.id).toBe(cellId(world, tile));
           ids.push(tile.hexobject.id);
         }
-        if (tile.hiddenObject) expect(tile.hiddenObject.id).toBe(tile.hexobject!.id);
+        if (tile.hiddenObject) {
+          expect(tile.hiddenObject.id).toBe(`${cellId(world, tile)}:covered`);
+          ids.push(tile.hiddenObject.id);
+        }
       }
       expect(world.map.tokenIds).toEqual({ boardId: world.mapId, next: 1 });
     }

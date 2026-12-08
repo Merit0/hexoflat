@@ -6,7 +6,7 @@ import { HexObjectFactory } from '../factory/hex-object-factory';
 import { Complexity } from '../enums/complexity';
 import type { ResolvedCell } from './resolved-cell';
 import { DEFAULT_TERRAIN } from './terrain';
-import { drawnTokenId } from './token-ids';
+import { coveredTokenId, drawnTokenId } from './token-ids';
 
 export interface AssembleHexMapInput {
   boardId: string;
@@ -46,7 +46,11 @@ export function assembleHexMapModel(input: AssembleHexMapInput): HexMapModel {
       if (cell.hexobject) {
         const { hexobjectKey, overrides, cover } = cell.hexobject;
         const id = drawnTokenId(input.boardId, coordinates);
-        const object = HexObjectFactory.create(id, hexobjectKey, overrides);
+        const object = HexObjectFactory.create(
+          cover ? coveredTokenId(input.boardId, coordinates) : id,
+          hexobjectKey,
+          overrides,
+        );
         if (cover) tile.hiddenObject = object;
         tile.hexobject = cover ? HexObjectFactory.create(id, cover) : object;
 

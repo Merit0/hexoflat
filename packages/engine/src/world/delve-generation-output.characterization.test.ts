@@ -123,15 +123,15 @@ describe('REQ-GEN-KEY-02: delve level output is the same after token keys moved 
   it('500 seeds per delve profile and level give the recorded maps with token ids', () => {
     expect(digestTable('full')).toMatchInlineSnapshot(`
       {
-        "silesia-cave-north/boss": "ab24b97bafd2d0781f0cfb2407a9625b3c072d669edd71dd786d5703501e4e0c",
+        "silesia-cave-north/boss": "3a9f58f69f32ad7607b58f19d5002ee4c39b40bf6f2ffcc86c80b7751297d6b9",
         "silesia-cave-north/cave": "c9d7c5236d5a46ad49370696e5e182309e8a7c87fda36acd3b0acea4f661d6e2",
-        "silesia-cave-north/entry": "d8add0d2d53bfe3b4707bd540e472b2361d5c4076574de90fc661127531c15f1",
-        "silesia-cave-south/boss": "22f5acdc5e0990c7adeee6ee3192272e6939f0dc801b239a6c12a4970f036bb1",
+        "silesia-cave-north/entry": "d280ff760eb4556d99551e3697c70b634ba63735ad326db795874a1208b8b376",
+        "silesia-cave-south/boss": "adefc26e1a4aaec4133c0ba605f921e54b828e10c34b2845d5d16f697cb5d2c4",
         "silesia-cave-south/cave": "87000dc5f1fa81036860b8c7010e9a18a599b24c05592b8f78dabe03b82057ee",
-        "silesia-cave-south/entry": "eb440de452ea5ece22199a3d9ab80b69ca5e2c5598e02343c251578cc1c2eda9",
-        "silesia-cave-west/boss": "320aeef022c28171207f5fc67522aec9cb7fc9cdc56b9ca500749e0a853c1b1a",
+        "silesia-cave-south/entry": "ba14516c683c86c1dc19359a82a50df714c2dcfe3f3323392a2835db50e8abdb",
+        "silesia-cave-west/boss": "70309498e01e8614b7b76bd9ae174966b2c3c551555cd9de93aa7b6b53dd75f3",
         "silesia-cave-west/cave": "e14db69125a83c198cbb2df64e4a2a32834cf3474b42c0db89ce5208c3fe7ed0",
-        "silesia-cave-west/entry": "2fe12edec5e28673fe320498eabda631e87c1579f2ebcc3a8dec5c8e129c7d46",
+        "silesia-cave-west/entry": "63e01d5046fea79d8be4ede2119a37529465c013648c722b270e15c81fdb9f36",
       }
     `);
   });

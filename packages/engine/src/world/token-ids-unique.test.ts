@@ -81,6 +81,26 @@ describe('REQ-ID-01 a token id names one token on one board', () => {
   });
 });
 
+function coveredPairs(world: ServerWorld): [string, string][] {
+  return world.map.tiles.flatMap((tile) =>
+    tile.hexobject && tile.hiddenObject ? [[tile.hexobject.id, tile.hiddenObject.id]] : [],
+  );
+}
+
+describe('REQ-REG-03 a covered token and the token on top of it have different ids', () => {
+  it('REQ-ID-01 REQ-REG-03 every covered token of the REQ-JR-01 matrix has its own id', () => {
+    const pairs = JOURNEY_SCENARIOS.flatMap(({ play }) => {
+      const { table } = play();
+      return [...table.docs.values(), table.run.world].flatMap(coveredPairs);
+    });
+    expect(pairs.length).toBeGreaterThan(0);
+    for (const [top, covered] of pairs) {
+      expect(covered).not.toBe(top);
+      expect(covered).toBe(`${top}:covered`);
+    }
+  });
+});
+
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const ROOTS = ['packages/engine/src', 'apps/web/src', 'apps/api/src'];
 const TEST_FILE = /\.(test|spec)\.ts$|-test-setup\.ts$|[\\/]test-support[\\/]/;

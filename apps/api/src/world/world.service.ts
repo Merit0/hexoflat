@@ -85,6 +85,7 @@ import {
 } from '../expedition/expedition-store';
 import { HeroesService } from '../heroes/heroes.service';
 import {
+  gameBoardsOf,
   heroSightOf,
   loadWorldDocument,
   saveWorldDocument,
@@ -170,6 +171,7 @@ async function saveWorlds(
   for (const world of worlds) {
     if (!removed.includes(world.mapId)) await saveWorld(tx, expeditionId, world);
   }
+  for (const mapId of removed) gameBoardsOf(tx).unload(mapId);
   await deleteServerDocuments(tx, expeditionId, removed.map(worldDocumentKey));
 }
 
