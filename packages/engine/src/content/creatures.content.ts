@@ -69,6 +69,23 @@ export const CREATURE_CONTENT = {
     boss: true,
   }),
 
+  [HEXOBJECT_KEYS.HERO]: {
+    hexobjectKey: HEXOBJECT_KEYS.HERO,
+    dimension: EDimension.EARTH,
+    groupType: EHexobjectGroup.CREATURE,
+    isInteractable: false,
+    title: 'content.battle.hero.title',
+    collision: EHexCollision.NONE,
+    spritePath: '/hero-asssets/human-hex.png',
+    creature: {
+      name: 'content.battle.hero.title',
+      hp: 6,
+      hpMax: 6,
+      attack: 1,
+      faction: 'friendly',
+    },
+  },
+
   [HEXOBJECT_KEYS.SKELETOR]: {
     hexobjectKey: HEXOBJECT_KEYS.SKELETOR,
     dimension: EDimension.UNDERWORLD,

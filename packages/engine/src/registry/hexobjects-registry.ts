@@ -35,6 +35,7 @@ export const HEXOBJECT_KEYS = {
   STONE_WALL: 'stone-wall',
   RETURN_SCROLL: 'return-scroll',
   RETURN_PORTAL: 'return-portal',
+  HERO: 'hero',
 } as const;
 
 export const HEXOBJECT_KEY_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

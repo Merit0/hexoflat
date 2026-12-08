@@ -5,7 +5,13 @@ import { IHexResourceSpawner } from '../../abstraction/hex-resource-spawner';
 import { IPendingTileAction } from '../../abstraction/hex-tile-abstraction';
 import { DEFAULT_TERRAIN, type TerrainId } from '../../boards/terrain';
 import type { ExitSide } from '../../boards/exits';
-import { BoardNotLoadedError, type BoardTokenStore, type TokenLayer } from './board-token-store';
+import { assertNever } from '../../utils/assert-never';
+import {
+  BoardNotLoadedError,
+  TOKEN_LAYERS,
+  type BoardTokenStore,
+  type TokenLayer,
+} from './board-token-store';
 
 export interface SecretPathNumber {
   value: number;
@@ -33,6 +39,7 @@ export class HexTileModel implements IHexTile {
   declare private _tokens: BoardTokenStore | null;
   private _tokenId: string | null = null;
   private _coveredTokenId: string | null = null;
+  private _actorTokenId: string | null = null;
   private _movementBlocked = false;
   private _tileId = '';
   private _tileKey: RouteName | null = null;
@@ -61,13 +68,46 @@ export class HexTileModel implements IHexTile {
     return this._coveredTokenId;
   }
 
+  get actorTokenId(): string | null {
+    return this._actorTokenId;
+  }
+
+  idOn(layer: TokenLayer): string | null {
+    switch (layer) {
+      case 'TOP':
+        return this._tokenId;
+      case 'COVERED':
+        return this._coveredTokenId;
+      case 'ACTOR':
+        return this._actorTokenId;
+      default:
+        return assertNever(layer);
+    }
+  }
+
+  private setIdOn(layer: TokenLayer, id: string | null): void {
+    switch (layer) {
+      case 'TOP':
+        this._tokenId = id;
+        break;
+      case 'COVERED':
+        this._coveredTokenId = id;
+        break;
+      case 'ACTOR':
+        this._actorTokenId = id;
+        break;
+      default:
+        assertNever(layer);
+    }
+  }
+
   private store(): BoardTokenStore {
     if (!this._tokens) throw new BoardNotLoadedError();
     return this._tokens;
   }
 
   private heldToken(layer: TokenLayer): THexobject | null {
-    const id = layer === 'TOP' ? this._tokenId : this._coveredTokenId;
+    const id = this.idOn(layer);
     return id === null ? null : this.store().get(id, layer);
   }
 
@@ -80,11 +120,9 @@ export class HexTileModel implements IHexTile {
   }
 
   private swapLayer(layer: TokenLayer, token: THexobject | null): void {
-    const held = layer === 'TOP' ? this._tokenId : this._coveredTokenId;
+    const held = this.idOn(layer);
     if (held === null && token === null) return;
-    const next = this.store().swap(layer, held, token);
-    if (layer === 'TOP') this._tokenId = next;
-    else this._coveredTokenId = next;
+    this.setIdOn(layer, this.store().swap(layer, held, token));
   }
 
   holdToken(layer: TokenLayer, token: THexobject | null): void {
@@ -93,14 +131,11 @@ export class HexTileModel implements IHexTile {
 
   joinStore(store: BoardTokenStore | null): void {
     if (store === this._tokens) return;
-    const top = this.heldToken('TOP');
-    const covered = this.heldToken('COVERED');
-    this.swapLayer('TOP', null);
-    this.swapLayer('COVERED', null);
+    const held = TOKEN_LAYERS.map((layer) => [layer, this.heldToken(layer)] as const);
+    for (const layer of TOKEN_LAYERS) this.swapLayer(layer, null);
     this._tokens = store;
     if (!store) return;
-    this.swapLayer('TOP', top);
-    this.swapLayer('COVERED', covered);
+    for (const [layer, token] of held) this.swapLayer(layer, token);
   }
 
   get movementBlocked(): boolean {

@@ -1298,6 +1298,58 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
 }
 `;
 
+exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 hero resolves to the same prototype, meta, tags and object 1`] = `
+{
+  "meta": {
+    "actions": undefined,
+    "enter": undefined,
+    "heal": undefined,
+    "key": "hero",
+    "subtitle": undefined,
+    "title": "content.battle.hero.title",
+    "traits": undefined,
+    "yields": undefined,
+  },
+  "object": {
+    "alwaysVisible": undefined,
+    "collision": "none",
+    "creature": {
+      "attack": 1,
+      "faction": "friendly",
+      "hp": 6,
+      "hpMax": 6,
+      "name": "content.battle.hero.title",
+    },
+    "description": undefined,
+    "groupType": "creature",
+    "hexobjectKey": "hero",
+    "id": "0:0:hero",
+    "isInteractable": false,
+    "spritePath": "/hero-asssets/human-hex.png",
+    "tileBackground": undefined,
+  },
+  "prototype": {
+    "alwaysVisible": undefined,
+    "collision": "none",
+    "creature": {
+      "attack": 1,
+      "faction": "friendly",
+      "hp": 6,
+      "hpMax": 6,
+      "name": "content.battle.hero.title",
+    },
+    "description": undefined,
+    "groupType": "creature",
+    "hexobjectKey": "hero",
+    "isInteractable": false,
+    "spritePath": "/hero-asssets/human-hex.png",
+    "tileBackground": undefined,
+  },
+  "tags": [],
+  "transition": null,
+}
+`;
+
 exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 homeland-gate resolves to the same prototype, meta, tags and object 1`] = `
 {
   "meta": {
@@ -1505,6 +1557,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "hand",
   "healing-spring",
   "health-bottle",
+  "hero",
   "homeland-gate",
   "inferno",
   "knowledge-book",

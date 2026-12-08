@@ -78,6 +78,7 @@ const baseContentFields = {
   tags: z.array(objectTagSchema).optional(),
   isInteractable: z.boolean(),
   collision: z.enum(EHexCollision),
+  actorStands: z.boolean().optional(),
   spritePath: z.string().optional(),
   alwaysVisible: z.boolean().optional(),
   tileBackground: z.string().optional(),

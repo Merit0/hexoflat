@@ -31,6 +31,7 @@ import { putTestToken, testGame } from '../world/game-boards-test-setup';
 const AT = { columnIndex: 2, rowIndex: 2 };
 const SOLID = HEXOBJECT_KEYS.ROCK;
 const LOOSE = HEXOBJECT_KEYS.DELVE_KEY;
+const STANDABLE = HEXOBJECT_KEYS.GRAVE;
 const GATE = HEXOBJECT_KEYS.HOMELAND_GATE;
 const alwaysFirst = () => 0;
 const alwaysLast = () => 0.999;
@@ -81,11 +82,12 @@ describe('board queries: each condition', () => {
     expect(terrainPassable(cell({ terrain: 'mountain' }))).toBe(false);
   });
 
-  it('blockedByToken: a solid token or a movement block blocks; a loose token does not', () => {
+  it('blockedByToken: a solid token, loot or a movement block blocks; a standable token does not', () => {
     expect(holding(SOLID).collision).toBe(EHexCollision.SOLID);
     expect(blockedByToken(cell({ hexobject: holding(SOLID) }))).toBe(true);
     expect(blockedByToken(cell({ movementBlocked: true }))).toBe(true);
-    expect(blockedByToken(cell({ hexobject: holding(LOOSE) }))).toBe(false);
+    expect(blockedByToken(cell({ hexobject: holding(LOOSE) }))).toBe(true);
+    expect(blockedByToken(cell({ hexobject: holding(STANDABLE) }))).toBe(false);
     expect(blockedByToken(cell())).toBe(false);
   });
 
@@ -111,7 +113,8 @@ describe('board queries: each condition', () => {
     expect(canEnter(cell({ terrain: 'water' }), HERO_STEP)).toBe(false);
     expect(canEnter(cell({ hexobject: holding(SOLID) }), HERO_STEP)).toBe(false);
     expect(canEnter(cell({ movementBlocked: true }), HERO_STEP)).toBe(false);
-    expect(canEnter(cell({ hexobject: holding(LOOSE) }), HERO_STEP)).toBe(true);
+    expect(canEnter(cell({ hexobject: holding(LOOSE) }), HERO_STEP)).toBe(false);
+    expect(canEnter(cell({ hexobject: holding(STANDABLE) }), HERO_STEP)).toBe(true);
   });
 
   it('canEnter HERO_ARRIVAL: the same conditions without the fog rule', () => {

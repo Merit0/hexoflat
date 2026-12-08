@@ -34,6 +34,7 @@ const OWNERS = {
     'quest-board',
     'treasure-map',
     'stone-wall',
+    'hero',
   ],
   underworld: [
     'skeletor',

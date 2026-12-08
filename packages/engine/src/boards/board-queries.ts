@@ -1,7 +1,8 @@
-import { EHexCollision, type THexobject } from '../abstraction/hexobject-abstraction';
+import type { THexobject } from '../abstraction/hexobject-abstraction';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { pickRandom, type RandomNumberGenerator } from '../utils/random';
+import { canActorStand, type StandingActor } from './actor-stand';
 import type { ExitSide } from './exits';
 import { isTerrainPassable, type TerrainId } from './terrain';
 
@@ -10,6 +11,7 @@ export interface BoardCell {
   isRevealed: boolean;
   movementBlocked?: boolean;
   hexobject: THexobject | null;
+  hiddenObject?: THexobject | null;
   terrain?: TerrainId;
   exit?: ExitSide;
 }
@@ -22,10 +24,11 @@ export type CellIndex<T extends BoardCell = BoardCell> = ReadonlyMap<string, T>;
 
 export interface EnterContext {
   sight: 'REQUIRED' | 'IGNORED';
+  actor: StandingActor;
 }
 
-export const HERO_STEP: EnterContext = { sight: 'REQUIRED' };
-export const HERO_ARRIVAL: EnterContext = { sight: 'IGNORED' };
+export const HERO_STEP: EnterContext = { sight: 'REQUIRED', actor: 'PLAYER' };
+export const HERO_ARRIVAL: EnterContext = { sight: 'IGNORED', actor: 'PLAYER' };
 
 export type PlacementRule = 'LOOT_DROP' | 'PORTAL' | 'REGROWTH';
 
@@ -48,8 +51,8 @@ export function terrainPassable(cell: BoardCell): boolean {
   return isTerrainPassable(cell.terrain);
 }
 
-export function blockedByToken(cell: BoardCell): boolean {
-  return !!cell.movementBlocked || cell.hexobject?.collision === EHexCollision.SOLID;
+export function blockedByToken(cell: BoardCell, actor: StandingActor = 'PLAYER'): boolean {
+  return !!cell.movementBlocked || !canActorStand(cell, actor);
 }
 
 export function seenByHero(cell: BoardCell): boolean {
@@ -62,7 +65,7 @@ export function canEnter<T extends BoardCell>(
 ): cell is T {
   if (!cell) return false;
   if (ctx.sight === 'REQUIRED' && !seenByHero(cell)) return false;
-  return terrainPassable(cell) && !blockedByToken(cell);
+  return terrainPassable(cell) && !blockedByToken(cell, ctx.actor);
 }
 
 export function canPlaceToken(cell: BoardCell, rule: PlacementRule): boolean {

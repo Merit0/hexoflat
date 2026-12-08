@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T4c-7a: third cell layer `ACTOR` (excluded from document, diff, projection, tile diffs); content token `hero` (NONE); content `actorStands` (loot `false`) read by `canActorStand` with one `standOverride` hook, used by `canEnter`; `placeHero`/`transferHero`/`removeHero` (`world/hero-token.ts`) croupier only (REQ-STAND-01, REQ-HERO-02/04a); production does not place the hero yet (T4c-7b)
 - T4c-6b: engine and API tests read tokens only via `tokenOn` / `coveredOrTopTokenOn`, presence via `tile.tokenId`; `hexoflat/no-tile-token-read` covers engine and API tests (exempt only L0 `quest-map-state.ts`; web until T4c-11)
 - T4c-6a: engine production and API test-support read tokens only via `tokenOn(map, tile, layer)` / `coveredOrTopTokenOn` (registry of `map.tokens`, `TOKEN_MISSING` on an unknown id, REQ-TOK-02), presence via `tile.tokenId`/`coveredTokenId`; type-aware ESLint `hexoflat/no-tile-token-read` (tests and web until 6b/T4c-11)
 - T4c-5d: `game` required everywhere (no default), `new GameBoards(` only in owner modules (REQ-REG-08, ESLint); `tile.hexobject`/`hiddenObject` setters removed, tests write through `putTestToken` (croupier) and take `testGame()` (REQ-CMD-03)

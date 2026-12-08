@@ -1,7 +1,9 @@
 import type { THexobject } from '../../abstraction/hexobject-abstraction';
 import { TokenIdTakenError, type TokenRegistry } from './token-registry';
 
-export type TokenLayer = 'TOP' | 'COVERED';
+export type TokenLayer = 'TOP' | 'COVERED' | 'ACTOR';
+
+export const TOKEN_LAYERS: readonly TokenLayer[] = ['TOP', 'COVERED', 'ACTOR'];
 
 export class BoardNotLoadedError extends Error {
   readonly code = 'BOARD_NOT_LOADED';
@@ -16,6 +18,7 @@ export class BoardTokenStore {
   private readonly layers: Record<TokenLayer, Map<string, number>> = {
     TOP: new Map(),
     COVERED: new Map(),
+    ACTOR: new Map(),
   };
 
   private _registry: TokenRegistry | null;
@@ -43,11 +46,11 @@ export class BoardTokenStore {
   }
 
   byId(id: string): THexobject | null {
-    return this.get(id, 'TOP') ?? this.get(id, 'COVERED');
+    return this.get(id, 'TOP') ?? this.get(id, 'COVERED') ?? this.get(id, 'ACTOR');
   }
 
   holds(id: string): boolean {
-    return this.layers.TOP.has(id) || this.layers.COVERED.has(id);
+    return TOKEN_LAYERS.some((layer) => this.layers[layer].has(id));
   }
 
   ids(layer: TokenLayer): string[] {
@@ -82,7 +85,7 @@ export class BoardTokenStore {
 
   private held(): { token: THexobject; cells: number }[] {
     const registry = this.loadedRegistry();
-    return (['TOP', 'COVERED'] as const).flatMap((layer) =>
+    return TOKEN_LAYERS.flatMap((layer) =>
       [...this.layers[layer]].map(([id, cells]) => ({ token: registry.get(id)!, cells })),
     );
   }

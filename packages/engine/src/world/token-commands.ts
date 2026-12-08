@@ -30,10 +30,21 @@ export type TokenChange =
   | { kind: 'move'; from: TokenLayer; to: TokenLayer }
   | { kind: 'state'; token: THexobject; layer: TokenLayer };
 
-type TokenCellIds = Pick<HexTileModel, 'tokenId' | 'coveredTokenId'>;
+type TokenCellIds = Pick<HexTileModel, 'tokenId' | 'coveredTokenId'> &
+  Partial<Pick<HexTileModel, 'actorTokenId'>>;
 
-const idOn = (tile: TokenCellIds, layer: TokenLayer): string | null =>
-  layer === 'TOP' ? tile.tokenId : tile.coveredTokenId;
+function idOn(tile: TokenCellIds, layer: TokenLayer): string | null {
+  switch (layer) {
+    case 'TOP':
+      return tile.tokenId;
+    case 'COVERED':
+      return tile.coveredTokenId;
+    case 'ACTOR':
+      return tile.actorTokenId ?? null;
+    default:
+      return assertNever(layer);
+  }
+}
 
 const spotOf = (tile: HexTileModel, layer: TokenLayer): TokenSpot => ({
   at: { ...tile.coordinates },
