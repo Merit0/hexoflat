@@ -9,6 +9,7 @@ import { CAVE_MODEL } from '../content/boards/models/cave';
 import { BOARD_CATALOGUE } from '../content/boards/board-catalogue';
 import { isTerrainAlwaysVisible } from '../boards/terrain';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
+import { testGame } from '../world/game-boards-test-setup';
 
 function revealedKeys(map: HexMapModel): Set<string> {
   return new Set(
@@ -26,7 +27,11 @@ describe('one fog rule for every board', () => {
 
   it('opens only the hero hex and its six neighbours in every generated cave', () => {
     for (let i = 0; i < 40; i += 1) {
-      const { map } = runBoardPipeline(CAVE_MODEL, { boardId: CAVE_MODEL.id, seed: `fog-${i}` });
+      const { map } = runBoardPipeline(CAVE_MODEL, {
+        boardId: CAVE_MODEL.id,
+        seed: `fog-${i}`,
+        game: testGame(),
+      });
       initFog(map);
       const before = revealedKeys(map);
       const floor = map.tiles.find(

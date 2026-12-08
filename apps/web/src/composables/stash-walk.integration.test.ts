@@ -11,6 +11,7 @@ import { useHeroStore } from '@/stores/hero-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { holdLocalWorld, seedFakeSession } from '@/test-support/fake-session';
+import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -28,7 +29,7 @@ function setup() {
   hero.hero.id = 'hero-1';
   seedFakeSession('hero-1');
   hero.loadKnowledge();
-  const map = new HexMapBuilder().name('walk-test').width(3).height(3).build();
+  const map = new HexMapBuilder(testGame()).name('walk-test').width(3).height(3).build();
   for (const tile of map.tiles) tile.isRevealed = true;
   world.map = map;
   world.currentMapId = 'walk-test-map';

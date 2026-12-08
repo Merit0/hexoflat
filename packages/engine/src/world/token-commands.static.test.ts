@@ -50,7 +50,6 @@ const OUTSIDE_THE_LAYER: Record<string, string> = {
     'T5: Seeker run state, not a board token',
   'quests/seeker-actions.ts run.chest.container = container':
     'T5: Seeker run state, not a board token',
-  'squads/squad-battle.ts tile.hexobject = null': 'T4c-10: battle result',
   'squads/squad-battle.ts squad.creature.attempts = (squad.creature.attempts ?? 0) + 1':
     'T4c-10: battle result',
   'battle/grave-container-space.ts grave.container = emptiedContainer(outcome.container)':
@@ -187,6 +186,21 @@ describe('REQ-CMD-05 the token sites write only through the command layer', () =
       'probe.ts:4 […] =',
       'probe.ts:5 Object.assign',
     ]);
+  });
+});
+
+describe('REQ-CMD-03 a cell has no token setter', () => {
+  it('REQ-CMD-03 the tile model only reads its top and covered tokens', () => {
+    const path = 'map/models/hex-tile-model.ts';
+    const source = ts.createSourceFile(path, textOf(path), ts.ScriptTarget.Latest, true);
+    const setters: string[] = [];
+    const visit = (node: ts.Node): void => {
+      if (ts.isSetAccessorDeclaration(node) && ts.isIdentifier(node.name))
+        setters.push(node.name.text);
+      ts.forEachChild(node, visit);
+    };
+    visit(source);
+    expect(setters.filter((name) => TOKEN_FIELDS.has(name))).toEqual([]);
   });
 });
 

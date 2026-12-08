@@ -25,11 +25,12 @@ import { finishLootFlights, lootFlightRequest } from '@/services/loot/loot-fligh
 import { applyWorldResultAction, type ServerWorldHost } from './server-world-actions';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const HERO_ID = 'hero-1';
 
 function sceneWorld(): ServerWorld {
-  return createServerWorld('camping', 'map-client', 'client-seed', HERO_ID, NO_GEAR);
+  return createServerWorld('camping', 'map-client', 'client-seed', HERO_ID, NO_GEAR, testGame());
 }
 
 function tileAt(world: ServerWorld, at: IHexCoordinates) {
@@ -48,7 +49,7 @@ function freeAround(world: ServerWorld, at: IHexCoordinates): IHexCoordinates {
 }
 
 function copyOf(world: ServerWorld): ServerWorld {
-  return deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0);
+  return deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0, testGame());
 }
 
 function runOn(world: ServerWorld): WorldRun {
@@ -124,9 +125,10 @@ function chestScene() {
   const server = sceneWorld();
   const entry = { ...server.heroCoordinates! };
   const chest = freeAround(server, entry);
-  tileAt(server, chest).hexobject = HexObjectFactory.create(
-    fixtureTokenId(HEXOBJECT_KEYS.CHEST, chest),
-    HEXOBJECT_KEYS.CHEST,
+  putTestToken(
+    server.map,
+    tileAt(server, chest),
+    HexObjectFactory.create(fixtureTokenId(HEXOBJECT_KEYS.CHEST, chest), HEXOBJECT_KEYS.CHEST),
   );
   tileAt(server, chest).isRevealed = true;
   return { server, client: copyOf(server), entry, chest };
@@ -249,12 +251,12 @@ describe('other tool-ring actions leave the hero where he is', () => {
     const server = sceneWorld();
     const entry = { ...server.heroCoordinates! };
     const spot = freeAround(server, entry);
-    tileAt(server, spot).hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.COINS, spot),
-      HEXOBJECT_KEYS.COINS,
-      {
+    putTestToken(
+      server.map,
+      tileAt(server, spot),
+      HexObjectFactory.create(fixtureTokenId(HEXOBJECT_KEYS.COINS, spot), HEXOBJECT_KEYS.COINS, {
         quantity: 5,
-      },
+      }),
     );
     const client = copyOf(server);
     const started = resultOf(actWorld(runOn(server), action(spot, EHexActionType.TAKE)));

@@ -7,15 +7,20 @@ import { fakeCurrentWorld, fakeHeroId } from './fake-player-server';
 import { clientEngagement } from './fake-world-builders';
 import { drawnTokenId } from '@hexoflat/engine/boards/token-ids';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 
 export function fakeEngageSquad(at: { columnIndex: number; rowIndex: number }) {
   const held = fakeCurrentWorld()!;
   const tile = held.map.tiles.find(
     (t) => t.coordinates.columnIndex === at.columnIndex && t.coordinates.rowIndex === at.rowIndex,
   )!;
-  tile.hexobject = HexObjectFactory.create(
-    fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates),
-    HEXOBJECT_KEYS.SKELETON_PACK,
+  putTestToken(
+    held.map,
+    tile,
+    HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates),
+      HEXOBJECT_KEYS.SKELETON_PACK,
+    ),
   );
   held.engagement = {
     squadId: `${at.columnIndex}:${at.rowIndex}:skeleton-pack`,

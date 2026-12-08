@@ -23,6 +23,7 @@ import { gameDayAt } from '../game-day/game-day';
 import { asSquad, squadsSeeing } from '../squads/squad-state';
 import { worldDropContext, type ServerWorld } from './server-world';
 import { diffTiles, snapshotTiles, type TileDiff } from './tile-diff';
+import { putTestToken } from './game-boards-test-setup';
 
 const KNOWN_KEYS = new Set<string>(Object.values(HEXOBJECT_KEYS));
 const FIXTURE_SIGHT: HeroSight = { equip: {} };
@@ -220,10 +221,14 @@ export function applyWorldFixture(
       )
     : undefined;
   const entrance = leadsToDelve(key) ? { delveProfileId: DELVE_PROFILES[0].id } : {};
-  tile.hexobject = HexObjectFactory.create(world.map.mintTokenId(), key, {
-    ...(token ? { token } : {}),
-    ...entrance,
-  });
+  putTestToken(
+    world.map,
+    tile,
+    HexObjectFactory.create(world.map.mintTokenId(), key, {
+      ...(token ? { token } : {}),
+      ...entrance,
+    }),
+  );
   return {
     coordinates: { columnIndex: spot.columnIndex, rowIndex: spot.rowIndex },
     tileDiffs: diffTiles(before, world.map),

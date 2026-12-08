@@ -15,6 +15,7 @@ import { resolveItemTooltip } from '../utils/inventory/item-tooltip';
 import { resolveInventoryView } from '../utils/inventory/traits-resolver';
 import type { THeroToolKey } from './equipment.content';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame } from '../world/game-boards-test-setup';
 
 const { SWORD, SHIELD, AXE, PICKAXE, HAND, TREE, ROCK } = HEXOBJECT_KEYS;
 const GEAR = [SWORD, SHIELD, AXE, PICKAXE] as const;
@@ -32,9 +33,13 @@ const ITEMS: Record<(typeof GEAR)[number] | typeof HAND, InventoryItem> = {
 };
 
 function tileWith(objectKey: THexobjectKey) {
-  const map = new HexMapBuilder().name('readers').width(1).height(1).build();
+  const map = new HexMapBuilder(testGame()).name('readers').width(1).height(1).build();
   const tile = map.tiles[0];
-  tile.hexobject = HexObjectFactory.create(fixtureTokenId(objectKey, tile.coordinates), objectKey);
+  putTestToken(
+    map,
+    tile,
+    HexObjectFactory.create(fixtureTokenId(objectKey, tile.coordinates), objectKey),
+  );
   return tile;
 }
 
@@ -43,7 +48,7 @@ function start(action: EHexActionType, objectKey: THexobjectKey, tool: THeroTool
   const tile = tileWith(objectKey);
   const result = ACTION_STARTERS[action](tile, tool, 0, {
     ...ctx,
-    map: new HexMapBuilder().name('context').width(1).height(1).build(),
+    map: new HexMapBuilder(testGame()).name('context').width(1).height(1).build(),
     now: 0,
     inventory: { current: undefined, events: [] },
   });

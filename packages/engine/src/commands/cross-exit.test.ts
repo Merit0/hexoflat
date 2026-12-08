@@ -4,10 +4,15 @@ import { hexDistance } from '../utils/hex-utils';
 import { applyCommand } from './apply-command';
 import { buildHero, createContext, toState } from './command-test-context';
 import type { HexEngineCommand } from './hex-engine-commands';
+import { testGame } from '../world/game-boards-test-setup';
 
 describe('applyCommand: CROSS_EXIT', () => {
   function silesiaWithHeroOn(side: 'N' | null) {
-    const { map } = MapRegistry.get('silesia').create({ boardId: 'test', seed: '' });
+    const { map } = MapRegistry.get('silesia').create({
+      boardId: 'test',
+      seed: '',
+      game: testGame(),
+    });
     const exit = map.tiles.find((tile) => tile.exit === 'N')!;
     const elsewhere = map.tiles.find((tile) => !tile.exit && !tile.hexobject)!;
     const hero = buildHero({ coordinates: { ...(side ? exit : elsewhere).coordinates } });

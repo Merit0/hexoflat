@@ -8,22 +8,27 @@ import { coordinateKey } from '../utils/hex-utils';
 import { projectEngagementForClient, projectWorldForClient } from './client-projection';
 import { serializeWorld, type ServerWorld } from './server-world';
 import { createServerWorld } from './open-board';
+import { putTestToken, testGame } from './game-boards-test-setup';
 
 const HERO = 'hero-1';
 
 function battleWithHiddenGuards() {
-  const world = createServerWorld('cave', 'guard-map', 'seed', HERO, NO_GEAR);
+  const world = createServerWorld('cave', 'guard-map', 'seed', HERO, NO_GEAR, testGame());
   const [first, second, outside] = world.map.tiles.filter(
     (tile) => !tile.isRevealed && !tile.hexobject && !tile.hiddenObject && !tile.exit,
   );
   const ids = [first, second, outside].map((tile, index) => {
-    tile.hexobject = HexObjectFactory.create(
-      world.map.mintTokenId(),
-      index === 1 ? HEXOBJECT_KEYS.SKELETON_PACK : HEXOBJECT_KEYS.LONE_SKELETON,
-      {},
+    putTestToken(
+      world.map,
+      tile,
+      HexObjectFactory.create(
+        world.map.mintTokenId(),
+        index === 1 ? HEXOBJECT_KEYS.SKELETON_PACK : HEXOBJECT_KEYS.LONE_SKELETON,
+        {},
+      ),
     );
     asSquad(tile.hexobject)!.creature.scouted = true;
-    return tile.hexobject.id;
+    return tile.hexobject!.id;
   });
   world.engagement = {
     squadId: ids[0],

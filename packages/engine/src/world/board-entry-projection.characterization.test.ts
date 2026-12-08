@@ -10,13 +10,14 @@ import { projectWorldForClient } from './client-projection';
 import { createDelveWorld } from './delve-world';
 import { buildServerWorld, serializeWorld, type ServerWorld } from './server-world';
 import { createServerWorld } from './open-board';
+import { testGame } from './game-boards-test-setup';
 
 const HERO = 'hero-c1';
 const SEED = 'c1-seed';
 const PROFILE = delveProfileOf('silesia-cave-north');
 
 function locationWorld(key: LocationKey): ServerWorld {
-  return createServerWorld(key, `c1-${key}`, SEED, HERO, NO_GEAR);
+  return createServerWorld(key, `c1-${key}`, SEED, HERO, NO_GEAR, testGame());
 }
 
 function entryWorld(): ServerWorld {
@@ -26,7 +27,7 @@ function entryWorld(): ServerWorld {
     secret: SEED,
     profile: PROFILE,
   });
-  return createDelveWorld(record, HERO, NO_GEAR);
+  return createDelveWorld(record, HERO, NO_GEAR, testGame());
 }
 
 function levelWorld(kind: DelveLevelKind): ServerWorld {
@@ -40,7 +41,7 @@ function levelWorld(kind: DelveLevelKind): ServerWorld {
       heroId: HERO,
       sight: NO_GEAR,
     },
-    runBoardPipeline(recipe, { boardId: `c1-${kind}`, seed: SEED, params }),
+    runBoardPipeline(recipe, { boardId: `c1-${kind}`, seed: SEED, params, game: testGame() }),
   );
 }
 

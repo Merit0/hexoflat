@@ -44,6 +44,7 @@ import { WorldService, type WorldResponse } from '../world/world.service';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const dbAvailable = inject('dbAvailable');
 const [BOARD] = campObjectSpots(HEXOBJECT_KEYS.QUEST_BOARD);
@@ -224,9 +225,10 @@ describe.skipIf(!dbAvailable)(
           t.coordinates.columnIndex === spot.columnIndex &&
           t.coordinates.rowIndex === spot.rowIndex,
       )!;
-      tile.hexobject = HexObjectFactory.create(
-        fixtureTokenId(HEXOBJECT_KEYS.CHEST, spot),
-        HEXOBJECT_KEYS.CHEST,
+      putTestToken(
+        loaded.map,
+        tile,
+        HexObjectFactory.create(fixtureTokenId(HEXOBJECT_KEYS.CHEST, spot), HEXOBJECT_KEYS.CHEST),
       );
       tile.isRevealed = true;
       if (fill)
@@ -335,7 +337,11 @@ describe.skipIf(!dbAvailable)(
           t.coordinates.columnIndex === spot.columnIndex &&
           t.coordinates.rowIndex === spot.rowIndex,
       )!;
-      tile.hexobject = HexObjectFactory.create(fixtureTokenId(squadKey, spot), squadKey as never);
+      putTestToken(
+        loaded.map,
+        tile,
+        HexObjectFactory.create(fixtureTokenId(squadKey, spot), squadKey as never),
+      );
       tile.isRevealed = true;
       await saveWorld(expeditionId, docKey, loaded);
       await sendWorld(userId, heroId, 'WORLD_ACTION', {

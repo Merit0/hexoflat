@@ -18,6 +18,7 @@ import { deserializeWorld, serializeWorld, type ServerWorld } from './server-wor
 import { applyTileDiffs, diffTiles, snapshotTiles, type TileDiff } from './tile-diff';
 import { MOVE_FROM, MOVE_TO, moveScene, tileOf } from './tile-diff-test-setup';
 import { actWorld, stepWorld, type WorldRun } from './world-commands';
+import { putTestToken, testGame } from './game-boards-test-setup';
 
 const HERO = 'hero-1';
 const SEED = 'tile-diff-seed';
@@ -33,7 +34,7 @@ function run(world: ServerWorld): WorldRun {
 }
 
 function clientCopy(world: ServerWorld): ServerWorld {
-  return deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0, new GameBoards());
+  return deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0, testGame());
 }
 
 function apply(map: HexMapModel, diffs: readonly TileDiff[]) {
@@ -54,7 +55,7 @@ function freeNeighbour(world: ServerWorld): IHexCoordinates {
 }
 
 function stepScene() {
-  const world = createServerWorld('silesia', 'map-diff', SEED, HERO, NO_GEAR);
+  const world = createServerWorld('silesia', 'map-diff', SEED, HERO, NO_GEAR, testGame());
   const copy = clientCopy(world);
   const outcome = stepWorld(run(world), freeNeighbour(world));
   if (!outcome.ok) throw new Error(outcome.code);
@@ -62,11 +63,12 @@ function stepScene() {
 }
 
 function chestScene() {
-  const world = createServerWorld('camping', 'map-chest', SEED, HERO, NO_GEAR);
+  const world = createServerWorld('camping', 'map-chest', SEED, HERO, NO_GEAR, testGame());
   const chest = freeNeighbour(world);
-  tileOf(world.map, chest).hexobject = HexObjectFactory.create(
-    fixtureTokenId(HEXOBJECT_KEYS.CHEST, chest),
-    HEXOBJECT_KEYS.CHEST,
+  putTestToken(
+    world.map,
+    tileOf(world.map, chest),
+    HexObjectFactory.create(fixtureTokenId(HEXOBJECT_KEYS.CHEST, chest), HEXOBJECT_KEYS.CHEST),
   );
   const copy = clientCopy(world);
   const outcome = actWorld(run(world), {
@@ -81,17 +83,19 @@ function chestScene() {
 }
 
 function hiddenScene() {
-  const world = createServerWorld('silesia', 'map-hidden', SEED, HERO, NO_GEAR);
+  const world = createServerWorld('silesia', 'map-hidden', SEED, HERO, NO_GEAR, testGame());
   const at = freeNeighbour(world);
   const client = () =>
     HexMapModel.fromJSON(projectWorldForClient(serializeWorld(world), 'PLAYER').map, 0, {
-      tokens: new GameBoards().tokens,
+      tokens: testGame().tokens,
     });
   const copy = client();
   const before = snapshotTiles(world.map);
-  tileOf(world.map, at).hiddenObject = HexObjectFactory.create(
-    fixtureTokenId(HEXOBJECT_KEYS.SWORD, at),
-    HEXOBJECT_KEYS.SWORD,
+  putTestToken(
+    world.map,
+    tileOf(world.map, at),
+    HexObjectFactory.create(fixtureTokenId(HEXOBJECT_KEYS.SWORD, at), HEXOBJECT_KEYS.SWORD),
+    'COVERED',
   );
   const blocked = projectDiffsForClient(diffTiles(before, world.map), 'UNFOGGED');
   apply(copy, blocked);

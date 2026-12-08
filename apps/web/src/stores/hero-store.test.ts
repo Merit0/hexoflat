@@ -11,9 +11,10 @@ vi.mock('@/services/player/player-socket', async () =>
 );
 import { useWorldMapStore } from './world-map-store';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 function buildRevealedMap(width = 3, height = 3) {
-  const map = new HexMapBuilder().name('move-test').width(width).height(height).build();
+  const map = new HexMapBuilder(testGame()).name('move-test').width(width).height(height).build();
   for (const tile of map.tiles) tile.isRevealed = true;
   return map;
 }
@@ -59,7 +60,7 @@ describe('useHeroStore', () => {
       heroStore.hero.id = 'hero-1';
       seedFakeSession('hero-1');
       heroStore.loadKnowledge();
-      const map = new HexMapBuilder().name('fog-test').width(3).height(3).build();
+      const map = new HexMapBuilder(testGame()).name('fog-test').width(3).height(3).build();
       for (const tile of map.tiles) tile.isRevealed = false;
       map.tiles[0].isRevealed = true;
       worldStore.map = map;
@@ -90,9 +91,13 @@ describe('useHeroStore', () => {
           t.coordinates.columnIndex === blockedCoord.columnIndex &&
           t.coordinates.rowIndex === blockedCoord.rowIndex,
       )!;
-      blockedTile.hexobject = HexObjectFactory.create(
-        fixtureTokenId(HEXOBJECT_KEYS.HOMELAND_GATE, blockedCoord),
-        HEXOBJECT_KEYS.HOMELAND_GATE,
+      putTestToken(
+        map,
+        blockedTile,
+        HexObjectFactory.create(
+          fixtureTokenId(HEXOBJECT_KEYS.HOMELAND_GATE, blockedCoord),
+          HEXOBJECT_KEYS.HOMELAND_GATE,
+        ),
       );
 
       const moved = await heroStore.moveHeroTo(blockedCoord);

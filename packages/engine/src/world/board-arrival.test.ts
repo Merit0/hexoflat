@@ -13,6 +13,7 @@ import {
 import { NoArrivalError, presenceOn, type ArrivalStep } from './board-arrival';
 import { createServerWorld } from './open-board';
 import { leaveLostLevel } from './respawn-world';
+import { testGame } from './game-boards-test-setup';
 
 const placement = vi.hoisted(() => ({ lost: false }));
 
@@ -52,14 +53,17 @@ describe('REQ-JR-04 no step places the hero at (0,0) when it finds no cell', () 
   it('REQ-JR-04 a new static board without an entry cell fails with NO_ARRIVAL', () => {
     placement.lost = true;
     expectNoArrival(
-      () => createServerWorld('camping', 'camp-x', SEED, HERO, NO_GEAR),
+      () => createServerWorld('camping', 'camp-x', SEED, HERO, NO_GEAR, testGame()),
       'BOARD_ENTRY',
     );
   });
 
   it('REQ-JR-04 a new recipe board without an entry cell fails with NO_ARRIVAL', () => {
     placement.lost = true;
-    expectNoArrival(() => createServerWorld('cave', 'cave-x', SEED, HERO, NO_GEAR), 'BOARD_ENTRY');
+    expectNoArrival(
+      () => createServerWorld('cave', 'cave-x', SEED, HERO, NO_GEAR, testGame()),
+      'BOARD_ENTRY',
+    );
   });
 
   it('REQ-JR-04 travel to a board without an arrival cell fails with NO_ARRIVAL', () => {

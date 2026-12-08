@@ -11,11 +11,12 @@ import { bossTable, throughGate, visitTable } from './journey-matrix-test-setup'
 import { createServerWorld, openBoard } from './open-board';
 import { serializeWorld, type ServerWorld } from './server-world';
 import { serializeWorldDocument } from './static-board-document';
+import { testGame } from './game-boards-test-setup';
 
 const READER = { heroId: HERO, sight: NO_GEAR };
 
 function reopened(document: unknown): ServerWorld {
-  return openBoard({ kind: 'STORED', document, now: 1_000 }, READER);
+  return openBoard({ kind: 'STORED', document, now: 1_000 }, { ...READER, game: testGame() });
 }
 
 function withoutOwner(document: object): object {
@@ -26,13 +27,15 @@ function withoutOwner(document: object): object {
 
 describe('REQ-JR-07 a board carries its owner: WORLD for static boards, VISIT for delve levels', () => {
   it.each(SURFACE_LOCATION_KEYS)('REQ-JR-07 static board %s is owned by WORLD', (key) => {
-    const world = createServerWorld(key, `${key}-1`, SEED, HERO, NO_GEAR);
+    const world = createServerWorld(key, `${key}-1`, SEED, HERO, NO_GEAR, testGame());
     expect(world.descriptor?.kind).toBe('STATIC');
     expect(world.owner).toBe('WORLD');
   });
 
   it('REQ-JR-07 the catalogue delve location is owned by VISIT', () => {
-    expect(createServerWorld(DELVE_LOCATION, 'cave-1', SEED, HERO, NO_GEAR).owner).toBe('VISIT');
+    expect(createServerWorld(DELVE_LOCATION, 'cave-1', SEED, HERO, NO_GEAR, testGame()).owner).toBe(
+      'VISIT',
+    );
   });
 
   it.each(DELVE_PROFILES.map(({ id }) => id))(
@@ -50,7 +53,7 @@ describe('REQ-JR-07 a board carries its owner: WORLD for static boards, VISIT fo
   });
 
   it('REQ-JR-07 the owner is saved with the board document and read back', () => {
-    const camp = createServerWorld('camping', 'camp-1', SEED, HERO, NO_GEAR);
+    const camp = createServerWorld('camping', 'camp-1', SEED, HERO, NO_GEAR, testGame());
     const level = visitTable().run.world;
     for (const world of [camp, level]) {
       const document = serializeWorldDocument(world);
@@ -60,14 +63,14 @@ describe('REQ-JR-07 a board carries its owner: WORLD for static boards, VISIT fo
   });
 
   it('REQ-JR-07 a document without owner is not read', () => {
-    const camp = createServerWorld('camping', 'camp-1', SEED, HERO, NO_GEAR);
+    const camp = createServerWorld('camping', 'camp-1', SEED, HERO, NO_GEAR, testGame());
     const level = visitTable().run.world;
     expect(() => reopened(withoutOwner(serializeWorldDocument(camp)))).toThrow();
     expect(() => reopened(withoutOwner(serializeWorldDocument(level)))).toThrow();
   });
 
   it('REQ-JR-07 a document of an old format is refused with SAVE_FORMAT_UNSUPPORTED', () => {
-    const camp = createServerWorld('camping', 'camp-1', SEED, HERO, NO_GEAR);
+    const camp = createServerWorld('camping', 'camp-1', SEED, HERO, NO_GEAR, testGame());
     const level = visitTable().run.world;
     for (const old of [serializeWorld(camp), serializeWorld(level), { format: 'static-board' }])
       expect(() => reopened(JSON.parse(JSON.stringify(old)))).toThrow(

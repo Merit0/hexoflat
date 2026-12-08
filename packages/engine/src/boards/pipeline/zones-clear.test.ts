@@ -10,6 +10,7 @@ import { isTerrainPassable } from '../terrain';
 import { draftFrom, pieceContext } from './piece-test-setup';
 import { checkZonesClear } from './pieces/zones-clear';
 import { runBoardPipeline } from './run-board-pipeline';
+import { testGame } from '../../world/game-boards-test-setup';
 
 const SEEDS = 500;
 const { CAVE_EXIT, DELVE_DESCENT, DELVE_EXIT_PORTAL, LONE_SKELETON } = HEXOBJECT_KEYS;
@@ -42,7 +43,12 @@ describe('CHECKS:zones-clear', () => {
         const { recipe, params } = delveLevelBoard(profile, kind);
         for (let index = 0; index < SEEDS; index++) {
           const seed = `zones-clear-${kind}-${index}`;
-          const { map } = runBoardPipeline(recipe, { boardId: recipe.id, seed, params });
+          const { map } = runBoardPipeline(recipe, {
+            boardId: recipe.id,
+            seed,
+            params,
+            game: testGame(),
+          });
           const up = map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === CAVE_EXIT)!;
           const downKey = kind === 'boss' ? DELVE_EXIT_PORTAL : DELVE_DESCENT;
           const down = map.tiles.find(

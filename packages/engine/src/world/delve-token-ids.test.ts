@@ -17,6 +17,7 @@ import { coordinateKey } from '../utils/hex-utils';
 import { createDelveWorld } from './delve-world';
 import { deserializeWorld, serializeWorld, type ServerWorld } from './server-world';
 import { drawnTokenId } from '../boards/token-ids';
+import { testGame } from './game-boards-test-setup';
 
 const HERO = 'hero-gen-id';
 const ENTRANCE = 'silesia.10-3';
@@ -33,7 +34,7 @@ function visitLevels(secret: string, delves: DelvesState = emptyDelves()): Serve
     if (index > 0)
       ({ delves: state, record } = enterDelveLevel(state, record, { heroId: HERO, index }));
     expect(currentLevelOf(record).index).toBe(index);
-    return createDelveWorld(record, HERO, NO_GEAR);
+    return createDelveWorld(record, HERO, NO_GEAR, testGame());
   });
 }
 
@@ -140,7 +141,11 @@ describe('REQ-GEN-ID-01: delve token ids are unique on every level of a visit an
     const [world] = visitLevels('mint-secret');
     expect(world.map.mintTokenId()).toBe(`${world.mapId}:t1`);
     expect(world.map.mintTokenId()).toBe(`${world.mapId}:t2`);
-    const restored = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0);
+    const restored = deserializeWorld(
+      JSON.parse(JSON.stringify(serializeWorld(world))),
+      0,
+      testGame(),
+    );
     expect(restored.map.mintTokenId()).toBe(`${world.mapId}:t3`);
   });
 });
@@ -152,7 +157,7 @@ describe('REQ-GEN-ID-04: an old open delve save reads with every id rewritten', 
     const legacy = asLegacySave(world);
     const text = JSON.stringify(legacy);
     expect(text).not.toContain(`${world.mapId}:`);
-    const restored = deserializeWorld(JSON.parse(text), 0);
+    const restored = deserializeWorld(JSON.parse(text), 0, testGame());
     expect(serializeWorld(restored)).toEqual(serializeWorld(world));
     expect(engagedSquads(restored.map, restored.engagement!)).not.toBeNull();
     expect(restored.map.mintTokenId()).toBe(`${world.mapId}:t1`);
@@ -160,7 +165,7 @@ describe('REQ-GEN-ID-04: an old open delve save reads with every id rewritten', 
 
   it('every level of an old visit loads with ids on its own board', () => {
     for (const world of visitLevels('legacy-visit')) {
-      const restored = deserializeWorld(asLegacySave(world), 0);
+      const restored = deserializeWorld(asLegacySave(world), 0, testGame());
       expect(serializeWorld(restored)).toEqual(serializeWorld(world));
     }
   });

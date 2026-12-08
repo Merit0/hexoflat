@@ -51,6 +51,58 @@ const KNOWN_CYCLE_FILES = [
   'apps/web/src/stores/world-map-store.ts',
 ];
 
+const GAME_OWNER_FILES = [
+  'packages/engine/src/battle/battlefield.ts',
+  'packages/engine/src/boards/static-board-state.ts',
+  'packages/engine/src/content/boards/validate-board-content.ts',
+  'packages/engine/src/content/delves/validate-delve-recipes.ts',
+  'packages/engine/src/delves/delve-retreat-budget.ts',
+  'packages/engine/src/delves/simulate-delves.ts',
+  'packages/engine/src/quests/treasure-field.ts',
+  'packages/engine/src/world/game-boards-test-setup.ts',
+  'packages/engine/src/world/static-board-document.ts',
+  'apps/web/src/composables/use-board-model-draft.ts',
+  'apps/web/src/services/dev/board-model-save-handler.ts',
+  'apps/web/src/services/world/served-world.ts',
+  'apps/web/src/stores/static-board-editor-store.ts',
+  'apps/api/src/world/world-documents.ts',
+];
+const TOKEN_RULES = [
+  {
+    selector: "NewExpression[callee.name='TokenRegistry']",
+    message: 'A token registry belongs to the game: take it from a GameBoards.',
+    owners: ['packages/engine/src/world/game-boards.ts'],
+  },
+  {
+    selector: "NewExpression[callee.name='GameBoards']",
+    message:
+      'Only an owner module opens a game; tests take testGame() from game-boards-test-setup.',
+    owners: GAME_OWNER_FILES,
+  },
+  {
+    selector: "NewExpression[callee.name='BoardTokenStore']",
+    message: 'A board token store belongs to its board.',
+    owners: ['packages/engine/src/map/models/hex-map-model.ts'],
+  },
+  {
+    selector: "CallExpression[callee.property.name='holdToken']",
+    message: 'Tokens change only through world/token-commands.ts.',
+    owners: ['packages/engine/src/world/token-commands.ts'],
+  },
+  {
+    selector:
+      "CallExpression[callee.object.property.name='tokens'][callee.property.name=/^(moveTo|unload)$/]",
+    message: 'Only GameBoards loads and unloads board tokens.',
+    owners: ['packages/engine/src/world/game-boards.ts'],
+  },
+];
+const TOKEN_OWNER_FILES = [...new Set(TOKEN_RULES.flatMap(({ owners }) => owners))];
+const tokenRulesFor = (file) =>
+  TOKEN_RULES.filter(({ owners }) => !owners.includes(file)).map(({ selector, message }) => ({
+    selector,
+    message,
+  }));
+
 export default tseslint.config(
   {
     ignores: ['apps/*/dist/**', 'packages/*/dist/**', '**/back-up/**', '**/tsconfig.tsbuildinfo'],
@@ -225,17 +277,13 @@ export default tseslint.config(
 
   {
     files: [...APP_SRC_FILES, ...ENGINE_SRC_FILES, ...API_SRC_FILES],
-    ignores: ['packages/engine/src/world/game-boards.ts'],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "NewExpression[callee.name='TokenRegistry']",
-          message: 'A token registry belongs to the game: take it from a GameBoards.',
-        },
-      ],
-    },
+    ignores: TOKEN_OWNER_FILES,
+    rules: { 'no-restricted-syntax': ['error', ...tokenRulesFor(null)] },
   },
+  ...TOKEN_OWNER_FILES.map((file) => ({
+    files: [file],
+    rules: { 'no-restricted-syntax': ['error', ...tokenRulesFor(file)] },
+  })),
 
   // apps/playwright, part 1: type-aware linting for the whole e2e package.
   // The one rule that matters most for Playwright is no-floating-promises —

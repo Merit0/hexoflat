@@ -18,6 +18,7 @@ import { createServerWorld } from './open-board';
 import { travelWorld } from './travel';
 import { actWorld, stepWorld, type WorldOutcome, type WorldRun } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from './game-boards-test-setup';
 
 const HERO = 'hero-1';
 const SECRET = 'secret-of-the-server';
@@ -25,8 +26,8 @@ const START = { columnIndex: 2, rowIndex: 2 };
 const TARGET = { columnIndex: 3, rowIndex: 2 };
 
 function scene(will = 0, locationKey: 'silesia' | 'camping' = 'silesia'): WorldRun {
-  const world = createServerWorld(locationKey, 'effort-map', SECRET, HERO, NO_GEAR);
-  world.map = new HexMapBuilder().name('effort').width(7).height(7).build();
+  const world = createServerWorld(locationKey, 'effort-map', SECRET, HERO, NO_GEAR, testGame());
+  world.map = new HexMapBuilder(testGame()).name('effort').width(7).height(7).build();
   for (const tile of world.map.tiles) tile.isRevealed = true;
   world.heroCoordinates = { ...START };
   const run = runOf(world, { progress: emptyProgressState(HERO) });
@@ -268,7 +269,7 @@ describe('REQ-DELVE-020 an effort step beside a normal step', () => {
 
 describe('REQ-DELVE-020 the rest of the game at zero Will', () => {
   function inDelve(): WorldRun {
-    const world = createServerWorld('silesia', 'silesia-1', SECRET, HERO, NO_GEAR);
+    const world = createServerWorld('silesia', 'silesia-1', SECRET, HERO, NO_GEAR, testGame());
     const spot = getHexNeighbors(world.heroCoordinates!).find((hex) => {
       const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(hex));
       return tile?.terrain === 'ground' && !tile.hexobject;
@@ -281,7 +282,13 @@ describe('REQ-DELVE-020 the rest of the game at zero Will', () => {
     };
     const run = runOf(world);
     const out = travelWorld(
-      { ...run, loadStored: () => null, loadById: () => null, create: () => world },
+      {
+        ...run,
+        loadStored: () => null,
+        loadById: () => null,
+        create: () => world,
+        game: testGame(),
+      },
       { kind: 'gate', coordinates: spot },
     );
     if (!out.ok) throw new Error(out.code);
@@ -368,7 +375,11 @@ describe('the stored challenge', () => {
       JSON.parse(JSON.stringify(run.progress)),
       { heroId: HERO },
     );
-    const world = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0);
+    const world = deserializeWorld(
+      JSON.parse(JSON.stringify(serializeWorld(run.world))),
+      0,
+      testGame(),
+    );
     expect(applied(correct({ ...run, progress, world })).world.heroCoordinates).toEqual(TARGET);
   });
 

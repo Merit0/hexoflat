@@ -6,6 +6,7 @@ import type { StaticBoardDrawing } from '../../content/boards/schemas';
 import { getHexNeighbors, hexDistance } from '../../utils/hex-utils';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../board-size';
 import { runBoardPipeline } from './run-board-pipeline';
+import { testGame } from '../../world/game-boards-test-setup';
 
 type Piece = { kind: string; [key: string]: unknown };
 
@@ -62,6 +63,7 @@ describe('WHERE:next', () => {
       const built = runBoardPipeline(fieldWith(SHORE_ROWS, rules), {
         boardId: 'test',
         seed: `next-${i}`,
+        game: testGame(),
       });
       const rocks = built.map.tiles.filter(
         (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.ROCK,
@@ -86,7 +88,7 @@ describe('WHERE:next', () => {
           rules: [{ id: 'dry', pick: HEXOBJECT_KEYS.ROCK, count: 2, where: { next: 'water' } }],
         },
       ]),
-      { boardId: 'test', seed: 'dry' },
+      { boardId: 'test', seed: 'dry', game: testGame() },
     );
     expect(built.trace.shortfalls[0]?.ruleId).toBe('dry');
     expect(built.trace.shortfalls[0]?.placed).toBe(0);

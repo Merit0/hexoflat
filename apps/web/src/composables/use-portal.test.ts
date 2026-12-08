@@ -25,6 +25,7 @@ import { useHeroStore } from '@/stores/hero-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { crossExitIfStanding } from './use-board-crossing';
 import { usePortal } from './use-portal';
+import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -195,10 +196,10 @@ describe('usePortal', () => {
     const spotTile = camp.tiles.find(
       (t) => coordinateKey(t.coordinates) === coordinateKey(CAMP_PORTAL_SPOT),
     )!;
-    spotTile.hexobject = {
+    putTestToken(camp, spotTile, {
       ...camp.tiles.find((t) => t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.FIREPLACE)!.hexobject!,
       id: 'camping:blocker',
-    };
+    });
     hero.heroCoordinates = { ...startHex };
 
     await portal.enterPortal();

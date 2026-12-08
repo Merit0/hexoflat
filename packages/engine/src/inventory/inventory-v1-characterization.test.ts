@@ -6,6 +6,7 @@ import { createServerWorld } from '../world/open-board';
 import type { InventoryState, InventoryStateItem } from './inventory-state';
 import { inventoryV1Fixture, V1_HERO } from './inventory-v1-fixture';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from '../world/game-boards-test-setup';
 
 function cellsOf(state: InventoryState): (InventoryStateItem | null)[] {
   return [...state.bag, ...Object.values(state.equip), ...state.stash.cells];
@@ -45,10 +46,10 @@ describe('characterization: a stored v1 inventory loads', () => {
 
 describe('characterization: a world of the current content version loads', () => {
   it('round-trips a camp world through JSON', () => {
-    const world = createServerWorld('camping', 'map-1', 'seed-1', V1_HERO, NO_GEAR);
+    const world = createServerWorld('camping', 'map-1', 'seed-1', V1_HERO, NO_GEAR, testGame());
     const raw: unknown = JSON.parse(JSON.stringify(serializeWorld(world)));
     expect((raw as { contentVersion: number }).contentVersion).toBe(CONTENT_VERSION);
-    const loaded = deserializeWorld(raw, 0);
+    const loaded = deserializeWorld(raw, 0, testGame());
     expect(loaded.mapId).toBe('map-1');
     expect(loaded.heroCoordinates).toEqual(world.heroCoordinates);
   });

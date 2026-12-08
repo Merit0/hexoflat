@@ -6,6 +6,7 @@ import { revealHeroSight } from './hero-fog';
 import { NO_GEAR } from './hero-fog-test-setup';
 import { findShortestPath } from '../hero-movement/pathfinding-service';
 import { cellIndexOf, enterableNeighbours, freeCellNear, HERO_STEP } from '../boards/board-queries';
+import { testGame } from '../world/game-boards-test-setup';
 
 const VOID_COORD = { columnIndex: 2, rowIndex: 2 };
 
@@ -17,7 +18,7 @@ const VOID_COORD = { columnIndex: 2, rowIndex: 2 };
  * exist" rather than assuming a dense width x height rectangle.
  */
 function buildSparseMap() {
-  const map = new HexMapBuilder().name('sparse').width(5).height(5).build();
+  const map = new HexMapBuilder(testGame()).name('sparse').width(5).height(5).build();
   for (const tile of map.tiles) tile.isRevealed = true;
   map.tiles = map.tiles.filter(
     (tile) => coordinateKey(tile.coordinates) !== coordinateKey(VOID_COORD),

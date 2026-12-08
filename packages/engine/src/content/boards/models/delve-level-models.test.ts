@@ -15,6 +15,7 @@ import { coordinateKey, getHexNeighbors } from '../../../utils/hex-utils';
 import { DELVE_PROFILES } from '../../delves';
 import { isSquadKey } from '../../squad-keys';
 import { RecipeSchema } from '../recipe-schema';
+import { testGame } from '../../../world/game-boards-test-setup';
 
 const SEEDS = 500;
 const LEVEL_KINDS = DELVE_LEVEL_KINDS.map((kind) => [kind] as const);
@@ -28,7 +29,7 @@ function eachBoard(kind: DelveLevelKind, check: (built: PipelineBoard, seed: str
   for (let n = 0; n < SEEDS; n += 1) {
     const { recipe, params } = delveLevelBoard(DELVE_PROFILES[n % DELVE_PROFILES.length], kind);
     const seed = `${kind}-level-${n}`;
-    check(runBoardPipeline(recipe, { boardId: recipe.id, seed, params }), seed);
+    check(runBoardPipeline(recipe, { boardId: recipe.id, seed, params, game: testGame() }), seed);
   }
 }
 
@@ -60,6 +61,7 @@ describe.each(LEVEL_KINDS)('the %s level board', (kind) => {
       boardId: recipe.id,
       seed: recipe.fallbackSeed!,
       params,
+      game: testGame(),
     });
     expect(built.map.tiles.length).toBeGreaterThan(0);
   });
@@ -97,7 +99,12 @@ describe.each(LEVEL_KINDS)('the %s level board', (kind) => {
     const { recipe, params } = delveLevelBoard(DELVE_PROFILES[1], kind);
     for (let n = 0; n < 50; n += 1) {
       const [first, second] = [0, 1].map(() =>
-        runBoardPipeline(recipe, { boardId: recipe.id, seed: `same-${n}`, params }),
+        runBoardPipeline(recipe, {
+          boardId: recipe.id,
+          seed: `same-${n}`,
+          params,
+          game: testGame(),
+        }),
       );
       expect(second.map.toJSON()).toEqual(first.map.toJSON());
     }
@@ -175,7 +182,12 @@ describe('what stands on each level', () => {
     const profile = { ...DELVE_PROFILES[0], boss: { squad: contentKey('archer-watch') } };
     const { recipe, params } = delveLevelBoard(profile, 'boss');
     const keys = keysOf(
-      runBoardPipeline(recipe, { boardId: recipe.id, seed: 'other-boss', params }),
+      runBoardPipeline(recipe, {
+        boardId: recipe.id,
+        seed: 'other-boss',
+        params,
+        game: testGame(),
+      }),
     );
     expect(keys).toContain('archer-watch');
     expect(keys).not.toContain('bone-court');
@@ -184,7 +196,7 @@ describe('what stands on each level', () => {
   it('the exit portal is inactive until D8: it offers no action', () => {
     const { recipe, params } = delveLevelBoard(DELVE_PROFILES[0], 'boss');
     const { hexobject } = tileOf(
-      runBoardPipeline(recipe, { boardId: recipe.id, seed: 'portal', params }),
+      runBoardPipeline(recipe, { boardId: recipe.id, seed: 'portal', params, game: testGame() }),
       HEXOBJECT_KEYS.DELVE_EXIT_PORTAL,
     );
     expect(hexobject).toMatchObject({ isInteractable: false });

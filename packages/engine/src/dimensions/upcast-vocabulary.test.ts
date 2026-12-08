@@ -15,6 +15,7 @@ import { createServerWorld } from '../world/open-board';
 import { upcastDimensionVocabulary } from './upcast-vocabulary';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame } from '../world/game-boards-test-setup';
 
 const OLD_KEY: Readonly<Record<string, string>> = {
   dropContext: 'tokenOrigin',
@@ -138,16 +139,20 @@ describe('DA3b-3: pre-DA3b saves load with identical tokens', () => {
   });
 
   it('loads an old world document with tokenOrigin and old ground tokens', () => {
-    const world = createServerWorld('cave', 'da3b-map', 'da3b-seed', 'hero', NO_GEAR);
+    const world = createServerWorld('cave', 'da3b-map', 'da3b-seed', 'hero', NO_GEAR, testGame());
     const tile = world.map.tiles.find((entry) => !entry.hexobject)!;
-    tile.hexobject = HexObjectFactory.create(fixtureTokenId('sword', tile.coordinates), 'sword', {
-      token: LEGACY_TOKENS[0],
-    });
+    putTestToken(
+      world.map,
+      tile,
+      HexObjectFactory.create(fixtureTokenId('sword', tile.coordinates), 'sword', {
+        token: LEGACY_TOKENS[0],
+      }),
+    );
     const current = json(serializeWorld(world));
     const old = preDa3b(current) as Record<string, unknown>;
     expect(old).toHaveProperty('tokenOrigin');
     expect(old).not.toHaveProperty('dropContext');
-    expect(json(serializeWorld(deserializeWorld(old, 0)))).toEqual(current);
+    expect(json(serializeWorld(deserializeWorld(old, 0, testGame())))).toEqual(current);
   });
 
   it('keeps a stored current name when both names are present and never mutates input', () => {

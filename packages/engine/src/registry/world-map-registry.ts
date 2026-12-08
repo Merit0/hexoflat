@@ -23,7 +23,7 @@ export interface CreateBoardContext {
   boardId: string;
   seed: string;
   params?: Record<string, unknown>;
-  game?: GameBoards;
+  game: GameBoards;
 }
 
 export interface CreatedBoard {

@@ -17,6 +17,7 @@ import { serializeWorld, type ServerWorld } from './server-world';
 import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
 import type { TravelRun } from './travel-types';
 import { actWorld, stepWorld } from './world-commands';
+import { testGame } from './game-boards-test-setup';
 
 const VIEWS: BoardView[] = ['PLAYER', 'DEV_WHOLE_BOARD'];
 
@@ -30,11 +31,11 @@ function bytesOf(world: ServerWorld): Record<BoardView, string> {
 
 function reload(world: ServerWorld, now: number): ServerWorld {
   const stored: unknown = JSON.parse(JSON.stringify(serializeWorldDocument(world)));
-  return deserializeWorldDocument(stored, { now, sight: NO_GEAR });
+  return deserializeWorldDocument(stored, { now, sight: NO_GEAR, game: testGame() });
 }
 
 function locationWorld(key: LocationKey): ServerWorld {
-  return createServerWorld(key, `ts3-${key}`, 'ts3-seed', HERO, NO_GEAR);
+  return createServerWorld(key, `ts3-${key}`, 'ts3-seed', HERO, NO_GEAR, testGame());
 }
 
 function delveEntryWorld(): ServerWorld {
@@ -44,7 +45,7 @@ function delveEntryWorld(): ServerWorld {
     secret: 'ts3-seed',
     profile: delveProfileOf('silesia-cave-north'),
   });
-  return createDelveWorld(record, HERO, NO_GEAR);
+  return createDelveWorld(record, HERO, NO_GEAR, testGame());
 }
 
 const LOCATIONS: [string, () => ServerWorld][] = [

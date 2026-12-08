@@ -9,7 +9,7 @@ export interface WorldFinders {
   loadStored(locationKey: LocationKey): ServerWorld | null;
   loadById(mapId: string): ServerWorld | null;
   create(locationKey: SurfaceLocationKey): ServerWorld;
-  game?: GameBoards;
+  game: GameBoards;
 }
 
 interface Removal {

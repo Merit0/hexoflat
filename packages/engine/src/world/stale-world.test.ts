@@ -3,13 +3,16 @@ import { CONTENT_VERSION } from '../content/content-version';
 import { deserializeWorld, serializeWorld, StaleWorldError, staleWorldOf } from './server-world';
 import { createServerWorld } from './open-board';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from './game-boards-test-setup';
 
 const OBSOLETE_VERSION = 1;
 
 function storedWorld(contentVersion: number): unknown {
   const raw = JSON.parse(
     JSON.stringify(
-      serializeWorld(createServerWorld('silesia', 'map-s', 'seed-s', 'hero-1', NO_GEAR)),
+      serializeWorld(
+        createServerWorld('silesia', 'map-s', 'seed-s', 'hero-1', NO_GEAR, testGame()),
+      ),
     ),
   ) as { contentVersion: number };
   raw.contentVersion = contentVersion;
@@ -42,12 +45,16 @@ describe('a world saved with another content version (LG5a, D5)', () => {
     const old = storedWorld(2);
     const before = structuredClone(old);
     expect(staleWorldOf(old)).toBeNull();
-    const saved: unknown = JSON.parse(JSON.stringify(serializeWorld(deserializeWorld(old, 0))));
+    const saved: unknown = JSON.parse(
+      JSON.stringify(serializeWorld(deserializeWorld(old, 0, testGame()))),
+    );
     expect(saved).toEqual({ ...(before as object), contentVersion: 3 });
     expect(old).toEqual(before);
   });
 
   it('throws a StaleWorldError on load instead of a parse error', () => {
-    expect(() => deserializeWorld(storedWorld(OBSOLETE_VERSION), 0)).toThrow(StaleWorldError);
+    expect(() => deserializeWorld(storedWorld(OBSOLETE_VERSION), 0, testGame())).toThrow(
+      StaleWorldError,
+    );
   });
 });

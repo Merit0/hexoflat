@@ -12,6 +12,7 @@ const SCROLL = HEXOBJECT_KEYS.RETURN_SCROLL;
 
 import { enter, open, setup, tileAt } from './portal-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken } from '../world/game-boards-test-setup';
 
 describe('R3: OPEN_PORTAL refusals', () => {
   function expectRefused(
@@ -61,9 +62,10 @@ describe('R3: OPEN_PORTAL refusals', () => {
 
   it('R3 refuses a hex that already holds an object', () => {
     const s = setup();
-    tileAt(s.state, s.target).hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.COINS, s.target),
-      HEXOBJECT_KEYS.COINS,
+    putTestToken(
+      s.state.map,
+      tileAt(s.state, s.target),
+      HexObjectFactory.create(fixtureTokenId(HEXOBJECT_KEYS.COINS, s.target), HEXOBJECT_KEYS.COINS),
     );
     expectRefused(s, s.target, 'TILE_OCCUPIED');
   });

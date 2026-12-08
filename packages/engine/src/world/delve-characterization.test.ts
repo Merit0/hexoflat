@@ -15,13 +15,14 @@ import { travelWorld, type TravelRun } from './travel';
 import { stepWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame } from './game-boards-test-setup';
 
 const HERO = 'hero-1';
 const SEED = 'seed';
 
 function runOf(world: ServerWorld, stored: Partial<Record<LocationKey, ServerWorld>> = {}) {
   const create = vi.fn((key: LocationKey) =>
-    createServerWorld(key, `fresh-${key}`, SEED, HERO, NO_GEAR),
+    createServerWorld(key, `fresh-${key}`, SEED, HERO, NO_GEAR, testGame()),
   );
   const run: TravelRun = {
     world,
@@ -32,6 +33,7 @@ function runOf(world: ServerWorld, stored: Partial<Record<LocationKey, ServerWor
     loadStored: (key) => stored[key] ?? null,
     loadById: () => null,
     create,
+    game: testGame(),
   };
   return { run, create };
 }
@@ -49,10 +51,14 @@ function freeBeside(world: ServerWorld) {
 
 function placeBeside(world: ServerWorld, key: THexobjectKey) {
   const tile = freeBeside(world);
-  tile.hexobject = HexObjectFactory.create(
-    fixtureTokenId(key, tile.coordinates),
-    key,
-    leadsToDelve(key) ? { delveProfileId: 'silesia-cave-north' } : undefined,
+  putTestToken(
+    world.map,
+    tile,
+    HexObjectFactory.create(
+      fixtureTokenId(key, tile.coordinates),
+      key,
+      leadsToDelve(key) ? { delveProfileId: 'silesia-cave-north' } : undefined,
+    ),
   );
   tile.isRevealed = true;
   return tile.coordinates;
@@ -71,11 +77,11 @@ function spent(progress: ProgressState, amount: number, reason = 'step') {
 
 describe('characterization: the cave', () => {
   it('leaving the cave creates no cave and seals nothing (D2a: only ENTER_DELVE creates a cave, CLOSED replaced the 60 s seal)', () => {
-    const cave = createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR);
+    const cave = createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR, testGame());
     const spot = placeBeside(cave, HEXOBJECT_KEYS.CAVE_EXIT);
     placeBeside(cave, HEXOBJECT_KEYS.GRAVE);
     const { run, create } = runOf(cave, {
-      silesia: createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR),
+      silesia: createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR, testGame()),
     });
     const out = travelWorld(run, { kind: 'gate', coordinates: spot });
     if (!out.ok) throw new Error(out.code);
@@ -85,8 +91,8 @@ describe('characterization: the cave', () => {
   });
 
   it('respawn after death creates no cave and leaves one heart (D2a: only ENTER_DELVE creates a cave)', () => {
-    const cave = createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR);
-    const camp = createServerWorld('camping', 'camp-1', SEED, HERO, NO_GEAR);
+    const cave = createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR, testGame());
+    const camp = createServerWorld('camping', 'camp-1', SEED, HERO, NO_GEAR, testGame());
     const { run, create } = runOf(cave, { camping: camp });
     run.progress.health.current = 0;
     const out = respawnWorld(run);
@@ -98,10 +104,10 @@ describe('characterization: the cave', () => {
   });
 
   it('travel into the cave opens the delve of the entrance for 2 Will and counts a trip (D2a: the stored cave belongs to no entrance)', () => {
-    const silesia = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR);
+    const silesia = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR, testGame());
     const spot = placeBeside(silesia, HEXOBJECT_KEYS.CAVE_ENTRANCE);
     const { run, create } = runOf(silesia, {
-      cave: createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR),
+      cave: createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR, testGame()),
     });
     const out = travelWorld(run, { kind: 'gate', coordinates: spot });
     if (!out.ok) throw new Error(out.code);
@@ -115,7 +121,7 @@ describe('characterization: the cave', () => {
 
 describe('characterization: zero Will in a cave that belongs to no delve', () => {
   function lastStep(will: number) {
-    const cave = createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR);
+    const cave = createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR, testGame());
     const { run } = runOf(cave);
     run.progress.knowledge.current = will;
     return stepWorld(run, freeBeside(cave).coordinates);
@@ -134,7 +140,7 @@ describe('characterization: zero Will in a cave that belongs to no delve', () =>
   });
 
   it('the exit works at zero Will', () => {
-    const cave = createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR);
+    const cave = createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR, testGame());
     const spot = placeBeside(cave, HEXOBJECT_KEYS.CAVE_EXIT);
     const { run } = runOf(cave);
     run.progress.knowledge.current = 0;

@@ -10,6 +10,7 @@ import { upcastSavedBoardParams, upcastSavedRecipeKeys } from '../../delves/upca
 import { sha256Hex } from '../../utils/hash/sha256';
 import { withCellKeyIds } from '../token-ids-test-setup';
 import { runBoardPipeline } from './run-board-pipeline';
+import { testGame } from '../../world/game-boards-test-setup';
 
 const SEEDS = 100;
 
@@ -45,6 +46,7 @@ function digest(
       seed: `gen-key-02:${index}`,
       params,
       pipelineVersion,
+      game: testGame(),
     });
     prints.push(
       JSON.stringify({ map: withCellKeyIds(built.map.toJSON()), descriptor: withoutRoster(built) }),

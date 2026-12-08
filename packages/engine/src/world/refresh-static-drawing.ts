@@ -26,7 +26,7 @@ export function rebuildOutdatedDrawing(
   world: ServerWorld,
   heroId: string,
   sight: HeroSight,
-  game?: GameBoards,
+  game: GameBoards,
 ): ServerWorld | null {
   if (world.battle || world.engagement || !hasOutdatedDrawing(world)) return null;
   const { locationKey, mapId, worldSeed, heroCoordinates } = world;

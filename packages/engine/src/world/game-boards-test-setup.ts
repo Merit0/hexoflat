@@ -1,18 +1,38 @@
 import type { THexobject } from '../abstraction/hexobject-abstraction';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import type { TokenLayer } from '../map/models/board-token-store';
 import HexMapModel from '../map/models/hex-map-model';
 import { HexTileModel } from '../map/models/hex-tile-model';
 import type { TokenRegistry } from '../map/models/token-registry';
 import { coordinateKey } from '../utils/hex-utils';
 import { GameBoards } from './game-boards';
+import { placeToken, removeToken } from './token-commands';
 
-export function testTokens(): TokenRegistry {
-  return new GameBoards().tokens;
+export function testGame(): GameBoards {
+  return new GameBoards();
 }
 
-export function testCell(): HexTileModel {
+export function testTokens(): TokenRegistry {
+  return testGame().tokens;
+}
+
+export function putTestToken(
+  map: HexMapModel,
+  tile: HexTileModel,
+  token: THexobject | null,
+  layer: TokenLayer = 'TOP',
+): void {
+  removeToken('CROUPIER', map, tile, layer);
+  if (token) placeToken('CROUPIER', map, tile, token, layer);
+}
+
+export function testBoard(): HexMapModel {
+  return new HexMapModel(testTokens());
+}
+
+export function testCell(board: HexMapModel = testBoard()): HexTileModel {
   const tile = new HexTileModel();
-  tile.joinStore(new HexMapModel(testTokens()).tokens);
+  tile.joinStore(board.tokens);
   return tile;
 }
 
@@ -33,7 +53,7 @@ export function moveTokenBetweenBoards(
   const token = source.hexobject;
   if (!token) throw new Error(`No token on ${coordinateKey(from.at)}`);
   if (target.hexobject) throw new Error(`Cell ${coordinateKey(to.at)} is taken`);
-  target.hexobject = token;
-  source.hexobject = null;
+  putTestToken(to.map, target, token);
+  putTestToken(from.map, source, null);
   return token;
 }

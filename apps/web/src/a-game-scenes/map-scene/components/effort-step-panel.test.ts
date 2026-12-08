@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, nextTick, type App } from 'vue';
+import { createApp, nextTick, toRaw, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { createServerWorld } from '@hexoflat/engine';
 import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
@@ -22,6 +22,7 @@ import { useWorldMapStore } from '@/stores/world-map-store';
 import EffortStepPanel from './effort-step-panel.vue';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -61,7 +62,9 @@ function standWithWill(will: number, locationKey: 'silesia' | 'camping' = 'siles
   seedFakeSession(HERO, { will });
   hero.loadKnowledge();
   if (locationKey === 'silesia') {
-    holdServedWorld(createServerWorld('silesia', 'silesia-map', 'expedition-seed', HERO, NO_GEAR));
+    holdServedWorld(
+      createServerWorld('silesia', 'silesia-map', 'expedition-seed', HERO, NO_GEAR, testGame()),
+    );
   }
   fakeStandIn(locationKey);
   const world = useWorldMapStore();
@@ -237,9 +240,10 @@ describe('an effort step in the browser', () => {
         (hex.columnIndex !== from.columnIndex || hex.rowIndex !== from.rowIndex),
     )!;
     expect(needsEffortStep(far)).toBe(false);
-    tileAt(map, other)!.hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.TREE, other),
-      HEXOBJECT_KEYS.TREE,
+    putTestToken(
+      toRaw(map),
+      toRaw(tileAt(map, other)!),
+      HexObjectFactory.create(fixtureTokenId(HEXOBJECT_KEYS.TREE, other), HEXOBJECT_KEYS.TREE),
     );
     expect(needsEffortStep(other)).toBe(false);
   });
@@ -247,9 +251,13 @@ describe('an effort step in the browser', () => {
   it('a priced action at zero Will says that Will is required, with some Will left it is short', () => {
     const { hero, map, from } = standWithWill(0);
     const gate = tileAt(map, walkable(map, from)[0])!;
-    gate.hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.CAVE_ENTRANCE, gate.coordinates),
-      HEXOBJECT_KEYS.CAVE_ENTRANCE,
+    putTestToken(
+      toRaw(map),
+      toRaw(gate),
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.CAVE_ENTRANCE, gate.coordinates),
+        HEXOBJECT_KEYS.CAVE_ENTRANCE,
+      ),
     );
     const pricing = useWillPricing();
     expect(pricing.canAfford(pricing.costOf(gate, EHexActionType.ENTER))).toBe(false);

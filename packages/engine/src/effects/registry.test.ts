@@ -5,22 +5,23 @@ import { HEX_ENGINE_COMMAND_SCHEMAS } from '../commands/hex-engine-commands';
 import { PLAYER_COMMAND_SCHEMAS } from '../aggregates/player-commands';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { HeroState } from '../hero-movement/hero-state';
-import HexMapModel from '../map/models/hex-map-model';
+import type HexMapModel from '../map/models/hex-map-model';
+import type { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import type { Engagement } from '../squads/engagement';
 import { applyEffectsCommand, ApplyEffectsCommandSchema } from './apply-effects';
 import { EFFECTS, type Effect } from './registry';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { testCell, testTokens } from '../world/game-boards-test-setup';
+import { putTestToken, testBoard, testCell } from '../world/game-boards-test-setup';
 
 const target = { columnIndex: 2, rowIndex: 1 };
 const hero = buildHero({ coordinates: { columnIndex: 1, rowIndex: 1 } });
 
 function fixture(key?: THexobjectKey) {
-  const tile = testCell();
+  const map = testBoard();
+  const tile = testCell(map);
   tile.coordinates = target;
-  if (key) tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, target), key);
-  const map = new HexMapModel(testTokens());
+  if (key) putTestToken(map, tile, HexObjectFactory.create(fixtureTokenId(key, target), key));
   map.tiles = [tile];
   const state = {
     map,
@@ -28,6 +29,14 @@ function fixture(key?: THexobjectKey) {
     engagement: undefined as Engagement | undefined,
   };
   return { tile, state };
+}
+
+function coverWithDescent(map: HexMapModel, tile: HexTileModel): void {
+  const descent = HexObjectFactory.create(
+    fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, target),
+    HEXOBJECT_KEYS.DELVE_DESCENT,
+  );
+  putTestToken(map, tile, descent, 'COVERED');
 }
 
 function command(...effects: Effect[]) {
@@ -80,7 +89,7 @@ describe('REQ-DELVE-016 board effects registry', () => {
       fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, target),
       HEXOBJECT_KEYS.DELVE_DESCENT,
     );
-    tile.hiddenObject = descent;
+    putTestToken(state.map, tile, descent, 'COVERED');
     const effect = { effectId: 'reveal-object', target } as const;
 
     expect(EFFECTS['reveal-object'].run({ tile, world: state }, effect)?.events).toEqual([
@@ -96,10 +105,7 @@ describe('REQ-DELVE-016 board effects registry', () => {
 
   it('remove-object clears the target, including any hidden object and cover, only once', () => {
     const { tile, state } = fixture(HEXOBJECT_KEYS.STONE_WALL);
-    tile.hiddenObject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, target),
-      HEXOBJECT_KEYS.DELVE_DESCENT,
-    );
+    coverWithDescent(state.map, tile);
     const effect = { effectId: 'remove-object', target } as const;
     expect(applyEffectsCommand(state, command(effect, effect)).events).toEqual([
       applied('remove-object'),
@@ -114,10 +120,7 @@ describe('REQ-DELVE-016 board effects registry', () => {
     const neighbour = testCell();
     neighbour.coordinates = hero.coordinates;
     state.map.tiles.push(neighbour);
-    tile.hiddenObject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, target),
-      HEXOBJECT_KEYS.DELVE_DESCENT,
-    );
+    coverWithDescent(state.map, tile);
     const effect = { effectId: 'clear-fog', target } as const;
     expect(applyEffectsCommand(state, command(effect)).events).toEqual([applied('clear-fog')]);
     expect(tile.isRevealed).toBe(true);
@@ -150,7 +153,7 @@ describe('REQ-DELVE-016 board effects registry', () => {
     );
     if (descent.groupType !== EHexobjectGroup.CONSTRUCTION) throw new Error('Not a construction');
     descent.construction.isLocked = true;
-    tile.hiddenObject = descent;
+    putTestToken(state.map, tile, descent, 'COVERED');
     const effect = { effectId: 'unlock', target } as const;
 
     expect(applyEffectsCommand(state, command(effect)).events).toEqual([applied('unlock')]);

@@ -32,7 +32,7 @@ export interface RunBoardPipelineInput {
   seed: string;
   params?: Record<string, unknown>;
   pipelineVersion?: number;
-  game?: GameBoards;
+  game: GameBoards;
 }
 
 export interface PipelineBoard {
@@ -223,7 +223,7 @@ function runWithStages(
     const result = runAttempt(boardId, prepared, seed, input.seed, params);
     if (result.ok) {
       attempts.push({ attempt, fallback, outcome: 'accepted' });
-      const { tokens } = input.game ?? new GameBoards();
+      const { tokens } = input.game;
       return finalize(recipe, result.draft, input.seed, params, pipelineVersion, attempts, tokens);
     }
     const { check, code, reason } = result;

@@ -10,19 +10,24 @@ const TEST_FILE =
   /\.(test|spec)\.ts$|-test-setup\.ts$|[\\/]test-support[\\/]|[\\/]content[\\/]loot-economy-setup\.ts$|world-test-support\.ts$/;
 const BRIDGE = /game\?: GameBoards|game: GameBoards = new GameBoards\(\)|\?\? new GameBoards\(\)/g;
 
-const BRIDGES: Record<string, number> = {
-  'packages/engine/src/boards/build-static-board.ts': 1,
-  'packages/engine/src/boards/pipeline/run-board-pipeline.ts': 2,
-  'packages/engine/src/commands/snapshot.ts': 1,
-  'packages/engine/src/map/builders/hex-map-builder.ts': 1,
-  'packages/engine/src/registry/world-map-registry.ts': 1,
-  'packages/engine/src/world/delve-world.ts': 1,
-  'packages/engine/src/world/open-board.ts': 3,
-  'packages/engine/src/world/refresh-static-drawing.ts': 1,
-  'packages/engine/src/world/server-world.ts': 1,
-  'packages/engine/src/world/static-board-document.ts': 2,
-  'packages/engine/src/world/world-leave.ts': 1,
-};
+const BRIDGES: Record<string, number> = {};
+const NEW_GAME = /new GameBoards\(/;
+const GAME_OWNERS = [
+  'apps/api/src/world/world-documents.ts',
+  'apps/web/src/composables/use-board-model-draft.ts',
+  'apps/web/src/services/dev/board-model-save-handler.ts',
+  'apps/web/src/services/world/served-world.ts',
+  'apps/web/src/stores/static-board-editor-store.ts',
+  'packages/engine/src/battle/battlefield.ts',
+  'packages/engine/src/boards/static-board-state.ts',
+  'packages/engine/src/content/boards/validate-board-content.ts',
+  'packages/engine/src/content/delves/validate-delve-recipes.ts',
+  'packages/engine/src/delves/delve-retreat-budget.ts',
+  'packages/engine/src/delves/simulate-delves.ts',
+  'packages/engine/src/quests/treasure-field.ts',
+  'packages/engine/src/world/game-boards-test-setup.ts',
+  'packages/engine/src/world/static-board-document.ts',
+];
 
 type GameArgument = { at: number; option?: boolean };
 
@@ -44,14 +49,15 @@ function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
     const path = join(dir, entry);
     if (statSync(path).isDirectory()) return entry === 'node_modules' ? [] : sourceFiles(path);
-    return /\.(ts|vue)$/.test(entry) && !TEST_FILE.test(path) ? [path] : [];
+    return /\.(ts|vue)$/.test(entry) ? [path] : [];
   });
 }
 
-const PRODUCTION = ROOTS.flatMap((root) => sourceFiles(join(REPO, root))).map((path) => ({
+const ALL = ROOTS.flatMap((root) => sourceFiles(join(REPO, root))).map((path) => ({
   path: relative(REPO, path).split('\\').join('/'),
   text: readFileSync(path, 'utf8'),
 }));
+const PRODUCTION = ALL.filter(({ path }) => !TEST_FILE.test(path));
 
 function scriptOf(path: string, text: string): string {
   if (!path.endsWith('.vue')) return text;
@@ -121,7 +127,7 @@ describe('REQ-REG-10 production code passes its game explicitly', () => {
     expect(PRODUCTION.flatMap(({ path, text }) => missingGames(path, text))).toEqual([]);
   });
 
-  it('REQ-REG-10 the test-only game defaults stay where T4c-5a-2b removes them', () => {
+  it('REQ-REG-08 no production code defaults its game', () => {
     const bridges = Object.fromEntries(
       PRODUCTION.flatMap(({ path, text }) => {
         const count = text.match(BRIDGE)?.length ?? 0;
@@ -129,6 +135,15 @@ describe('REQ-REG-10 production code passes its game explicitly', () => {
       }),
     );
     expect(bridges).toEqual(BRIDGES);
+  });
+
+  it('REQ-REG-08 a game is made only in its owner modules, tests take testGame()', () => {
+    const makers = ALL.filter(
+      ({ path, text }) => !path.endsWith('.static.test.ts') && NEW_GAME.test(text),
+    )
+      .map(({ path }) => path)
+      .sort();
+    expect(makers).toEqual(GAME_OWNERS);
   });
 
   it('REQ-REG-10 the scan finds a call that leaves its game out', () => {

@@ -11,9 +11,10 @@ import { questPlacementMaps } from './world-entrances';
 import { planAccept, planAbandon } from './quest-log';
 import { progressStateSchema } from '../aggregates/progress-state';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from '../world/game-boards-test-setup';
 
 function setup() {
-  const world = createServerWorld('silesia', 'silesia-map', 'seed', 'hero', NO_GEAR);
+  const world = createServerWorld('silesia', 'silesia-map', 'seed', 'hero', NO_GEAR, testGame());
   const progress = emptyProgressState('hero');
   progress.quests.active.push({ questId: 'seeker-1', progress: 0, state: 'active' });
   return { world, progress };
@@ -49,7 +50,7 @@ describe('fresh placement on each activation', () => {
         expect(occupied.has(coordinateKey(marker.coordinates))).toBe(false);
         expect(world.heroCoordinates).toEqual(heroBefore);
         selected.add(coordinateKey(marker.coordinates));
-        world = deserializeWorld(serializeWorld(world), 0);
+        world = deserializeWorld(serializeWorld(world), 0, testGame());
         installQuestEntrances(world, progress);
         expect(
           world.map.tiles.find((tile) => tile.hexobject?.id === world.questEntrances?.[questId])
@@ -68,7 +69,14 @@ describe('fresh placement on each activation', () => {
 describe('Treasure Seeker world entrance', () => {
   it('uses quest configuration to place and open the same token on another map', () => {
     const { progress } = setup();
-    const world = createServerWorld('silesia-north', 'north-map', 'seed', 'hero', NO_GEAR);
+    const world = createServerWorld(
+      'silesia-north',
+      'north-map',
+      'seed',
+      'hero',
+      NO_GEAR,
+      testGame(),
+    );
     const catalogue = {
       ...ALL_QUESTS,
       'seeker-1': {
@@ -142,7 +150,7 @@ describe('Treasure Seeker world entrance', () => {
     expect(markers).toHaveLength(1);
     expect(occupied).not.toContain(coordinateKey(markers[0].coordinates));
     expect(world.map.tiles.map((tile) => tile.isRevealed)).toEqual(fog);
-    const restored = deserializeWorld(serializeWorld(world), 0);
+    const restored = deserializeWorld(serializeWorld(world), 0, testGame());
     expect(
       restored.map.tiles.find(
         (tile) => tile.hexobject?.id === restored.questEntrances?.['seeker-1'],
@@ -163,7 +171,7 @@ describe('quest entrance saved ownership', () => {
     const marker = saved.map.tiles.find((tile) => tile.hexobject?.id === objectId)!;
     Object.assign(marker.hexobject!, { questId: 'seeker-1' });
     delete saved.questEntrances;
-    const restored = deserializeWorld(saved, 0);
+    const restored = deserializeWorld(saved, 0, testGame());
     expect(restored.questEntrances).toEqual({ 'seeker-1': objectId });
     expect(restored.map.tiles.some((tile) => tile.hexobject && 'questId' in tile.hexobject)).toBe(
       false,
@@ -184,7 +192,7 @@ describe('quest entrance saved ownership', () => {
     const marker = world.map.tiles.find((tile) => tile.hexobject?.id === objectId)!;
     marker.hexobject!.id = 'stable-placement-id';
     world.questEntrances!['seeker-1'] = 'stable-placement-id';
-    const restored = deserializeWorld(serializeWorld(world), 0);
+    const restored = deserializeWorld(serializeWorld(world), 0, testGame());
     installQuestEntrances(restored, progress);
     expect(restored.questEntrances!['seeker-1']).toBe('stable-placement-id');
     expect(

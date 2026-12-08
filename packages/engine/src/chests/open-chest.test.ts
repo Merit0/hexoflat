@@ -26,6 +26,7 @@ import {
   tileOf,
 } from './chest-test-setup';
 import { GameBoards } from '../world/game-boards';
+import { putTestToken, testGame } from '../world/game-boards-test-setup';
 
 function applied(outcome: WorldOutcome) {
   if (!outcome.ok) throw new Error(outcome.code);
@@ -51,7 +52,7 @@ describe('opening a chest', () => {
   it('REQ-LOOT-032: the registry starter for OPEN still answers "broken" for a hand-made object that is not a loot chest', () => {
     const { world, chest } = chestScene();
     const tile = tileOf(world, chest);
-    tile.hexobject = null;
+    putTestToken(world.map, tile, null);
     const starter = ACTION_STARTERS[EHexActionType.OPEN];
     const stash = putObject(world, chest, HEXOBJECT_KEYS.STASH_CHEST);
     expect(starter(stash, HEXOBJECT_KEYS.HAND, 1_000, {} as never)).toMatchObject({
@@ -218,7 +219,11 @@ describe('a hero standing on the chest hex', () => {
 
   it('REQ-LOOT-045: the world survives a save and a load with the hero on the chest hex', () => {
     const { chest, outcome } = opened();
-    const back = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(outcome.world))), 0);
+    const back = deserializeWorld(
+      JSON.parse(JSON.stringify(serializeWorld(outcome.world))),
+      0,
+      testGame(),
+    );
     expect(back.heroCoordinates).toEqual(chest);
     expect(tileOf(back, chest).hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
     expect(snapshotOf(back)).toBe(snapshotOf(outcome.world));
@@ -226,7 +231,7 @@ describe('a hero standing on the chest hex', () => {
 
   it('REQ-LOOT-046: a client copy that applies the tile diffs shows the empty chest', () => {
     const scene = chestScene();
-    const copy = deserializeWorld(serializeWorld(scene.world), 0);
+    const copy = deserializeWorld(serializeWorld(scene.world), 0, testGame());
     const outcome = applied(actWorld(runOf(scene.world), openAction(scene.chest)));
     applyTileDiffs(copy.map, outcome.tileDiffs, GameBoards.ofBoard(copy.map));
     expect(tileOf(copy, scene.chest).hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);

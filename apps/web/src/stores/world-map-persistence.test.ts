@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { toRaw } from 'vue';
+import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
+import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { holdServedWorld, seedFakeSession } from '@/test-support/fake-session';
@@ -9,6 +12,7 @@ import { useWorldMapStore } from './world-map-store';
 import { useBattleStore } from './battle-store';
 import { useHeroStore } from './hero-store';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 
 describe('world persistence: the world is the server document', () => {
   beforeEach(() => {
@@ -38,9 +42,13 @@ describe('world persistence: the world is the server document', () => {
     const worldStore = useWorldMapStore();
     worldStore.loadLocationMap('silesia');
     const tile = worldStore.map!.tiles.find((candidate) => !candidate.hexobject)!;
-    tile.hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.COINS, tile.coordinates),
-      HEXOBJECT_KEYS.COINS,
+    putTestToken(
+      toRaw(worldStore.map!) as HexMapModel,
+      toRaw(tile) as HexTileModel,
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.COINS, tile.coordinates),
+        HEXOBJECT_KEYS.COINS,
+      ),
     );
 
     worldStore.cacheServedWorld();
@@ -72,9 +80,13 @@ describe('world persistence: the world is the server document', () => {
   it('restores an engagement the server holds on the map', () => {
     const served = fakeStoredWorldOf('silesia')!;
     const [heroTile, squadTile] = served.map.tiles.filter((candidate) => !candidate.hexobject);
-    squadTile.hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, squadTile.coordinates),
-      HEXOBJECT_KEYS.SKELETON_PACK,
+    putTestToken(
+      served.map,
+      squadTile,
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, squadTile.coordinates),
+        HEXOBJECT_KEYS.SKELETON_PACK,
+      ),
     );
     served.heroCoordinates = { ...heroTile.coordinates };
     const squadId = `${squadTile.coordinates.columnIndex}:${squadTile.coordinates.rowIndex}:skeleton-pack`;

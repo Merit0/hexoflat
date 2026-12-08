@@ -34,6 +34,7 @@ import {
   serializeWorldDocument,
 } from './world-test-support';
 import { WorldService } from './world.service';
+import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -146,8 +147,12 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
   }
 
   function place(held: ServerWorld, tile: HexTileModel, key: THexobjectKey, guards?: string) {
-    tile.hexobject = HexObjectFactory.create(held.map.mintTokenId(), key, guards ? { guards } : {});
-    return tile.hexobject.id;
+    putTestToken(
+      held.map,
+      tile,
+      HexObjectFactory.create(held.map.mintTokenId(), key, guards ? { guards } : {}),
+    );
+    return tile.hexobject!.id;
   }
 
   function cellOf(client: { map: { tiles: ClientTile[] } }, at: Hex): ClientTile {
@@ -305,6 +310,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
         boardId: FOG_NONE_RECIPE.id,
         seed: worldSeed,
         params: { tier: 1 },
+        game: testGame(),
       }),
     );
     await saveHeld(player, none);

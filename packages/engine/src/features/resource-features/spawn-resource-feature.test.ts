@@ -5,11 +5,12 @@ import { HEXOBJECT_KEYS } from '../../registry/hexobjects-registry';
 import type { HexTileModel } from '../../map/models/hex-tile-model';
 import { SpawnResourceFeature } from './spawn-resource-feature';
 import { fixtureTokenId } from '../../boards/token-ids-test-setup';
+import { putTestToken, testGame } from '../../world/game-boards-test-setup';
 
 function mapWithDueSpawner() {
-  const map = new HexMapBuilder().name('regrow').width(1).height(1).build();
+  const map = new HexMapBuilder(testGame()).name('regrow').width(1).height(1).build();
   const tile = map.tiles[0];
-  tile.hexobject = null;
+  putTestToken(map, tile, null);
   tile.resourceSpawner = {
     proto: { hexobjectKey: HEXOBJECT_KEYS.TREE },
     regrowMs: 1000,
@@ -35,9 +36,13 @@ describe('SpawnResourceFeature', () => {
 
   it('does not regrow while another hexobject, such as a return portal, stands on the hex', () => {
     const { map, tile } = mapWithDueSpawner();
-    tile.hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.RETURN_PORTAL, tile.coordinates),
-      HEXOBJECT_KEYS.RETURN_PORTAL,
+    putTestToken(
+      map,
+      tile,
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.RETURN_PORTAL, tile.coordinates),
+        HEXOBJECT_KEYS.RETURN_PORTAL,
+      ),
     );
 
     expect(new SpawnResourceFeature(map).spawn(10)).toBe(false);
@@ -48,13 +53,17 @@ describe('SpawnResourceFeature', () => {
 
   it('regrows once the blocking hexobject is gone', () => {
     const { map, tile } = mapWithDueSpawner();
-    tile.hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.RETURN_PORTAL, tile.coordinates),
-      HEXOBJECT_KEYS.RETURN_PORTAL,
+    putTestToken(
+      map,
+      tile,
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.RETURN_PORTAL, tile.coordinates),
+        HEXOBJECT_KEYS.RETURN_PORTAL,
+      ),
     );
     new SpawnResourceFeature(map).spawn(10);
 
-    tile.hexobject = null;
+    putTestToken(map, tile, null);
 
     expect(new SpawnResourceFeature(map).spawn(20)).toBe(true);
     expect(keyOn(tile)).toBe(HEXOBJECT_KEYS.TREE);

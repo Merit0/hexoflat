@@ -20,6 +20,7 @@ import { createTokenFactory } from './factory/create-token-factory';
 import type { ItemToken } from './token-schema';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame } from '../world/game-boards-test-setup';
 
 function swordToken(): ItemToken {
   const result = createTokenFactory().createBase({
@@ -113,12 +114,20 @@ describe('a token keeps its data wherever the item goes (LG5a, D1)', () => {
   });
 
   it('stays on a map hexobject through a world save and load', () => {
-    const world = createServerWorld('camping', 'map-t', 'seed-t', HERO, NO_GEAR);
+    const world = createServerWorld('camping', 'map-t', 'seed-t', HERO, NO_GEAR, testGame());
     const tile = world.map.tiles.find((t) => !t.hexobject && t.terrain === 'ground')!;
-    tile.hexobject = HexObjectFactory.create(fixtureTokenId(SWORD, tile.coordinates), SWORD, {
-      token: swordToken(),
-    });
-    const loaded = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0);
+    putTestToken(
+      world.map,
+      tile,
+      HexObjectFactory.create(fixtureTokenId(SWORD, tile.coordinates), SWORD, {
+        token: swordToken(),
+      }),
+    );
+    const loaded = deserializeWorld(
+      JSON.parse(JSON.stringify(serializeWorld(world))),
+      0,
+      testGame(),
+    );
     const again = loaded.map.tiles.find(
       (t) =>
         t.coordinates.columnIndex === tile.coordinates.columnIndex &&

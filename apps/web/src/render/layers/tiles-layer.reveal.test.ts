@@ -5,7 +5,7 @@ import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { runTween } from '@/render/tween';
 import { createTilesLayer } from './tiles-layer';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
-import { testCell } from '@hexoflat/engine/world/game-boards-test-setup';
+import { putTestToken, testBoard, testCell } from '@hexoflat/engine/world/game-boards-test-setup';
 
 vi.mock('@/render/texture-cache', () => ({
   getTexture: () => Texture.WHITE,
@@ -27,11 +27,16 @@ it('fades in the revealed token once and cancels the tween when the board unmoun
     onTileClick: () => {},
     takeObjectReveal,
   });
-  const tile = testCell();
+  const board = testBoard();
+  const tile = testCell(board);
   tile.isRevealed = true;
-  tile.hexobject = HexObjectFactory.create(
-    fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, tile.coordinates),
-    HEXOBJECT_KEYS.DELVE_DESCENT,
+  putTestToken(
+    board,
+    tile,
+    HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, tile.coordinates),
+      HEXOBJECT_KEYS.DELVE_DESCENT,
+    ),
   );
 
   layer.syncTiles([tile]);

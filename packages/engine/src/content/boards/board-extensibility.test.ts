@@ -91,7 +91,9 @@ async function engine() {
     await import('../../world/static-board-document');
   const { emptyProgressState } = await import('../../aggregates/progress-state');
   const { emptyInventoryState } = await import('../../inventory/inventory-state');
+  const { testGame } = await import('../../world/game-boards-test-setup');
   return {
+    testGame,
     createServerWorld,
     travelWorld,
     actWorld,
@@ -123,7 +125,7 @@ function savedGame(api: Engine) {
     const stored = store.get(key);
     return stored === undefined
       ? null
-      : api.deserializeWorldDocument(stored, { now, sight: NO_GEAR });
+      : api.deserializeWorldDocument(stored, { now, sight: NO_GEAR, game: api.testGame() });
   };
   const run = (world: ServerWorld, now: number): TravelRun => ({
     world,
@@ -133,7 +135,9 @@ function savedGame(api: Engine) {
     now,
     loadStored: (key: LocationKey) => load(key, now),
     loadById: () => null,
-    create: (key: LocationKey) => api.createServerWorld(key, `${key}-map`, 'seed', HERO, NO_GEAR),
+    create: (key: LocationKey) =>
+      api.createServerWorld(key, `${key}-map`, 'seed', HERO, NO_GEAR, api.testGame()),
+    game: api.testGame(),
   });
   return { save, load, run };
 }
@@ -192,7 +196,14 @@ describe('BOARD-DOMAIN:S6 a static board added by drawing, catalogue row and atl
     const cutAt = 2_000;
     const cutDone = cutAt + CUT_MS;
 
-    const north = api.createServerWorld('silesia-north', 'north-map', 'seed', HERO, NO_GEAR);
+    const north = api.createServerWorld(
+      'silesia-north',
+      'north-map',
+      'seed',
+      HERO,
+      NO_GEAR,
+      api.testGame(),
+    );
     north.heroCoordinates = { ...NORTH_EXIT };
     const farNorth = cross(api, game.run(north, 1_000));
     expect(farNorth.locationKey).toBe(FAR_NORTH);

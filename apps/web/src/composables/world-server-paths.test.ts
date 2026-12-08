@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp } from 'vue';
+import { createApp, toRaw } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { i18n } from '@/i18n';
@@ -21,6 +21,7 @@ import { useHeroStore } from '@/stores/hero-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { usePortal } from './use-portal';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -119,9 +120,13 @@ describe('the world paths reach the server through commands only', () => {
     const tile = (world.map as HexMapModel).tiles.find(
       (t) => coordinateKey(t.coordinates) === coordinateKey(at),
     )!;
-    tile.hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates),
-      HEXOBJECT_KEYS.SKELETON_PACK,
+    putTestToken(
+      toRaw(world.map as HexMapModel),
+      toRaw(tile),
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates),
+        HEXOBJECT_KEYS.SKELETON_PACK,
+      ),
     );
     const engagement = fakeEngageSquad(at);
     const battle = useBattleStore();
@@ -164,9 +169,13 @@ describe('the world paths reach the server through commands only', () => {
     const tile = (world.map as HexMapModel).tiles.find(
       (t) => coordinateKey(t.coordinates) === coordinateKey(at),
     )!;
-    tile.hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates),
-      HEXOBJECT_KEYS.SKELETON_PACK,
+    putTestToken(
+      toRaw(world.map as HexMapModel),
+      toRaw(tile),
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates),
+        HEXOBJECT_KEYS.SKELETON_PACK,
+      ),
     );
     const engagement = fakeEngageSquad(at);
     const battle = useBattleStore();

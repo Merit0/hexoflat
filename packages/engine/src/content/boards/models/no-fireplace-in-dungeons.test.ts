@@ -4,6 +4,7 @@ import { DELVE_LEVEL_KINDS, delveLevelBoard } from '../../../delves/delve-levels
 import { HEXOBJECT_KEYS } from '../../../registry/hexobjects-registry';
 import { DELVE_PROFILES } from '../../delves';
 import { BOARD_MODELS } from './index';
+import { testGame } from '../../../world/game-boards-test-setup';
 
 const SEEDS = 200;
 const DELVE_PARAMS: Record<string, Record<string, unknown>> = Object.fromEntries(
@@ -21,6 +22,7 @@ describe('generated dungeon boards', () => {
           boardId: model.id,
           seed: `${id}-fireplace-${i}`,
           params: DELVE_PARAMS[id],
+          game: testGame(),
         });
         const keys = built.map.tiles.map((tile) => tile.hexobject?.hexobjectKey);
         expect(keys).not.toContain(HEXOBJECT_KEYS.FIREPLACE);

@@ -12,6 +12,7 @@ import { hashStaticDrawing } from '../drawing-hash';
 import { checkReachable } from './pieces/checks';
 import { objectsRules } from './pieces/rules';
 import { MAX_ATTEMPTS, pieceStreamLabel, runBoardPipeline } from './run-board-pipeline';
+import { testGame } from '../../world/game-boards-test-setup';
 
 function recipeFor(
   drawing: StaticBoardDrawing,
@@ -30,8 +31,12 @@ describe('runBoardPipeline', () => {
   ])(
     'FORM:drawing + GATES:drawing + OBJECTS:drawing rebuild %s exactly like buildStaticBoard',
     (_name, drawing, fog) => {
-      const legacy = buildStaticBoard(drawing, fogPolicyOf(fog));
-      const built = runBoardPipeline(recipeFor(drawing, { fog }), { boardId: 'test', seed: '' });
+      const legacy = buildStaticBoard(drawing, fogPolicyOf(fog), testGame());
+      const built = runBoardPipeline(recipeFor(drawing, { fog }), {
+        boardId: 'test',
+        seed: '',
+        game: testGame(),
+      });
 
       expect(built.map.toJSON()).toEqual(legacy.map.toJSON());
       expect(built.map.fogPolicy).toBe(legacy.map.fogPolicy);
@@ -44,7 +49,11 @@ describe('runBoardPipeline', () => {
   );
 
   it('records a trace entry for every placed cell', () => {
-    const built = runBoardPipeline(recipeFor(SILESIA_BOARD), { boardId: 'test', seed: '' });
+    const built = runBoardPipeline(recipeFor(SILESIA_BOARD), {
+      boardId: 'test',
+      seed: '',
+      game: testGame(),
+    });
 
     expect(built.trace.cellCount).toBe(built.map.tiles.length);
     const gate = built.map.tiles.find(
@@ -64,7 +73,7 @@ describe('runBoardPipeline', () => {
           objects: [{ kind: 'drawing' }],
         },
       }),
-      { boardId: 'test', seed: '' },
+      { boardId: 'test', seed: '', game: testGame() },
     );
 
     const toCave = built.measures?.stepsToObject[HEXOBJECT_KEYS.CAVE_ENTRANCE];
@@ -82,7 +91,7 @@ describe('runBoardPipeline', () => {
             checks: [{ kind: 'reachable' }],
           },
         }),
-        { boardId: 'test', seed: '' },
+        { boardId: 'test', seed: '', game: testGame() },
       ),
     ).toThrow(/every attempt failed/);
   });
@@ -108,7 +117,7 @@ describe('board generation attempts', () => {
           fallbackSeed: 'fallback',
           stages: { ...recipe.stages, checks: [{ kind: 'reachable' }] },
         },
-        { boardId: 'test', seed: 'force-fallback' },
+        { boardId: 'test', seed: 'force-fallback', game: testGame() },
       );
       expect(built.descriptor).toMatchObject({ attempt: MAX_ATTEMPTS });
       expect(built).toMatchObject({
@@ -141,7 +150,7 @@ describe('board generation attempts', () => {
           entryObject: undefined,
           stages: { ...recipe.stages, checks: [{ kind: 'reachable' }] },
         },
-        { boardId: 'test', seed: 'failed-first-attempt' },
+        { boardId: 'test', seed: 'failed-first-attempt', game: testGame() },
       ),
     ).toThrow(
       expect.objectContaining({
@@ -171,7 +180,7 @@ describe('board recipe validation and assembly', () => {
           bounds: [{ kind: 'wall', hexobject: wallKey }],
         },
       }),
-      { boardId: 'test', seed: '' },
+      { boardId: 'test', seed: '', game: testGame() },
     );
 
     const walls = built.map.tiles.filter((tile) => tile.hexobject?.hexobjectKey === wallKey);
@@ -184,7 +193,7 @@ describe('board recipe validation and assembly', () => {
         recipeFor(SILESIA_BOARD, {
           stages: { form: [{ kind: 'nope' }] },
         }),
-        { boardId: 'test', seed: '' },
+        { boardId: 'test', seed: '', game: testGame() },
       ),
     ).toThrow(/no form piece "nope"/);
   });
@@ -194,6 +203,7 @@ describe('board recipe validation and assembly', () => {
       runBoardPipeline(recipeFor(SILESIA_BOARD, { frame: { columns: 19, rows: 17 } }), {
         boardId: 'test',
         seed: '',
+        game: testGame(),
       }),
     ).toThrow();
   });
@@ -213,7 +223,7 @@ describe('piece RNG streams', () => {
     const build = (objects: BoardRecipeInput['stages']['objects']) =>
       runBoardPipeline(
         { ...drawing, stages: { ...drawing.stages, objects } },
-        { boardId: 'test', seed: 'named-streams' },
+        { boardId: 'test', seed: 'named-streams', game: testGame() },
       );
     const run = vi.spyOn(objectsRules, 'run').mockImplementation(() => {});
     try {
@@ -250,7 +260,7 @@ describe('piece RNG streams', () => {
             ],
           },
         },
-        { boardId: 'test', seed: '' },
+        { boardId: 'test', seed: '', game: testGame() },
       ),
     ).toThrow(/unique/);
   });

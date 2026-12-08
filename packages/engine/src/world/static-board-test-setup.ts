@@ -17,6 +17,7 @@ import { type ServerWorld } from './server-world';
 import { createServerWorld } from './open-board';
 import { actWorld, stepWorld, tickWorld, type WorldOutcome, type WorldRun } from './world-commands';
 import { applyWorldFixture } from './world-fixtures';
+import { testGame } from './game-boards-test-setup';
 
 const HERO = 'hero-s3';
 const DAY = 24 * 60 * 60 * 1000;
@@ -138,7 +139,14 @@ function placeQuestEntrance(session: Session) {
 }
 
 export function playStaticBoard(locationKey: LocationKey): Session {
-  const world = createServerWorld(locationKey, `${locationKey}-map`, 'seed', HERO, NO_GEAR);
+  const world = createServerWorld(
+    locationKey,
+    `${locationKey}-map`,
+    'seed',
+    HERO,
+    NO_GEAR,
+    testGame(),
+  );
   const progress = emptyProgressState(HERO);
   progress.knowledge.skills = { a_crest: 1, a_teleport: 6 };
   progress.presence = {

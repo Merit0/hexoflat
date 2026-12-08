@@ -6,6 +6,7 @@ import { sha256Hex } from '../../utils/hash/sha256';
 import { deserializeWorld, serializeWorld } from '../../world/server-world';
 import { createServerWorld } from '../../world/open-board';
 import { NO_GEAR } from '../../map/hero-fog-test-setup';
+import { testGame } from '../../world/game-boards-test-setup';
 
 const STATIC_BOARDS: readonly LocationKey[] = [
   'camping',
@@ -43,13 +44,17 @@ function boardTokens(map: HexMapModel) {
 
 describe('STATIC-BOARD:tokens a static board built from an empty save', () => {
   it.each(STATIC_BOARDS)('STATIC-BOARD:tokens %s shows the same tokens as before S2', (key) => {
-    const world = createServerWorld(key, `${key}-map`, 'seed', 'hero-1', NO_GEAR);
+    const world = createServerWorld(key, `${key}-map`, 'seed', 'hero-1', NO_GEAR, testGame());
     expect(boardTokens(world.map)).toMatchSnapshot();
   });
 
   it.each(STATIC_BOARDS)('STATIC-BOARD:tokens %s shows the same tokens after a reload', (key) => {
-    const world = createServerWorld(key, `${key}-map`, 'seed', 'hero-1', NO_GEAR);
-    const loaded = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0);
+    const world = createServerWorld(key, `${key}-map`, 'seed', 'hero-1', NO_GEAR, testGame());
+    const loaded = deserializeWorld(
+      JSON.parse(JSON.stringify(serializeWorld(world))),
+      0,
+      testGame(),
+    );
     expect(boardTokens(loaded.map)).toEqual(boardTokens(world.map));
   });
 });

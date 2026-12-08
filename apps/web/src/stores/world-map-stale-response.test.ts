@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { createApp, defineComponent } from 'vue';
+import { createApp, defineComponent, toRaw } from 'vue';
 import { createServerWorld } from '@hexoflat/engine';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
@@ -29,6 +29,7 @@ import { useHeroToolStore } from './hero-tool-store';
 import { useWorldMapStore } from './world-map-store';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -64,7 +65,9 @@ function inSilesia() {
   hero.hero.id = HERO;
   seedFakeSession(HERO);
   hero.loadKnowledge();
-  holdServedWorld(createServerWorld('silesia', 'silesia-map', 'expedition-seed', HERO, NO_GEAR));
+  holdServedWorld(
+    createServerWorld('silesia', 'silesia-map', 'expedition-seed', HERO, NO_GEAR, testGame()),
+  );
   fakeStandIn('silesia');
   const world = useWorldMapStore();
   world.goToLocation('silesia');
@@ -113,8 +116,12 @@ function stepsSent(): string[] {
     .map((sent) => (sent.command.payload as { expectedMapId: string }).expectedMapId);
 }
 
+function remadeSilesia() {
+  return createServerWorld('silesia', 'silesia-remade', 'another-seed', HERO, NO_GEAR, testGame());
+}
+
 function remakeServerSilesia(mapId: string) {
-  const remade = createServerWorld('silesia', mapId, `${mapId}-seed`, HERO, NO_GEAR);
+  const remade = createServerWorld('silesia', mapId, `${mapId}-seed`, HERO, NO_GEAR, testGame());
   fakeStoreWorld(remade);
   fakeStandIn('silesia');
   return remade;
@@ -205,14 +212,22 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     const { world, map, hero } = inSilesia();
     const spot = walkableNeighbour(map, hero.heroCoordinates!);
     const served = fakeStoredWorld('silesia-map')!;
-    tileOf(served.map, spot)!.hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot),
-      HEXOBJECT_KEYS.HEALTH_BOTTLE,
+    putTestToken(
+      served.map,
+      tileOf(served.map, spot)!,
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot),
+        HEXOBJECT_KEYS.HEALTH_BOTTLE,
+      ),
     );
     const tile = tileOf(map, spot)!;
-    tile.hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot),
-      HEXOBJECT_KEYS.HEALTH_BOTTLE,
+    putTestToken(
+      toRaw(map),
+      toRaw(tile),
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot),
+        HEXOBJECT_KEYS.HEALTH_BOTTLE,
+      ),
     );
     const started = await world.executeHexAction(tile, EHexActionType.TAKE, HEXOBJECT_KEYS.HAND);
     expect(started.ok).toBe(true);
@@ -231,7 +246,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     const { hero, world, map } = inSilesia();
     const view = showRouteOf('silesia');
     const target = walkableNeighbour(map, hero.heroCoordinates!);
-    const remade = createServerWorld('silesia', 'silesia-remade', 'another-seed', HERO, NO_GEAR);
+    const remade = remadeSilesia();
     fakeStoreWorld(remade);
     fakeStandIn('silesia');
     expect(inventorySession.presence?.mapId).toBe('silesia-remade');
@@ -314,7 +329,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
   it('REQ-8: keeps the cached document when its location already shows a newer map', async () => {
     const { hero, world, map } = inSilesia();
     const target = walkableNeighbour(map, hero.heroCoordinates!);
-    const remade = createServerWorld('silesia', 'silesia-remade', 'another-seed', HERO, NO_GEAR);
+    const remade = remadeSilesia();
     answerAfterMapChange('WORLD_STEP', () => {
       holdServedWorld(remade);
       world.swapMap({

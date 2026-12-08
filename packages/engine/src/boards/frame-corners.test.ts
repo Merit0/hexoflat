@@ -4,6 +4,7 @@ import { CAVE_MODEL } from '../content/boards/models/cave';
 import { LOCATION_KEYS } from '../registry/location-key';
 import { MapRegistry } from '../registry/world-map-registry';
 import { runBoardPipeline } from './pipeline/run-board-pipeline';
+import { testGame } from '../world/game-boards-test-setup';
 
 const SEEDS = 500;
 const STATIC_KEYS = LOCATION_KEYS.filter((key) => MapRegistry.get(key).boardKind === 'STATIC');
@@ -40,7 +41,11 @@ describe('frame corners (REQ-BOARD-002)', () => {
   it.each(STATIC_KEYS)(
     'REQ-BOARD-002 %s has void, water or mountain in all 4 frame corners',
     (key) => {
-      const { map } = MapRegistry.get(key).create({ boardId: 'test', seed: 'corners' });
+      const { map } = MapRegistry.get(key).create({
+        boardId: 'test',
+        seed: 'corners',
+        game: testGame(),
+      });
       for (const corner of cornerContents(map)) {
         expect(['void', 'water', 'mountain']).toContain(corner);
       }
@@ -50,7 +55,11 @@ describe('frame corners (REQ-BOARD-002)', () => {
   it(`REQ-BOARD-002 CAVE_MODEL has void or water in all 4 frame corners over ${SEEDS} seeds`, () => {
     for (let i = 0; i < SEEDS; i += 1) {
       const seed = `cave-corners-${i}`;
-      const { map } = runBoardPipeline(CAVE_MODEL, { boardId: CAVE_MODEL.id, seed });
+      const { map } = runBoardPipeline(CAVE_MODEL, {
+        boardId: CAVE_MODEL.id,
+        seed,
+        game: testGame(),
+      });
       for (const corner of cornerContents(map)) {
         expect(['void', 'water'], seed).toContain(corner);
       }

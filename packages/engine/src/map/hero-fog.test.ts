@@ -11,6 +11,7 @@ import {
 import { HexMapBuilder } from './builders/hex-map-builder';
 import { hexDistance } from '../utils/hex-utils';
 import { heroFogRadius, revealHeroSight } from './hero-fog';
+import { testGame } from '../world/game-boards-test-setup';
 
 describe('A01 hero sight', () => {
   it.each([
@@ -19,7 +20,7 @@ describe('A01 hero sight', () => {
     { bonus: 2, count: 37 },
   ])('EA-12: bonus $bonus reveals $count tiles around either row parity', ({ bonus, count }) => {
     for (const rowIndex of [4, 5]) {
-      const map = new HexMapBuilder().name('sight').width(11).height(11).build();
+      const map = new HexMapBuilder(testGame()).name('sight').width(11).height(11).build();
       for (const tile of map.tiles) tile.isRevealed = false;
       const at = { columnIndex: 5, rowIndex };
       const sight = bonus ? fogInventory(bonus) : NO_GEAR;
@@ -38,7 +39,7 @@ describe('A01 hero sight', () => {
   });
 
   it('reveals only existing tiles at an edge or across a void, without hiding explored tiles', () => {
-    const map = new HexMapBuilder().name('sparse-sight').width(9).height(9).build();
+    const map = new HexMapBuilder(testGame()).name('sparse-sight').width(9).height(9).build();
     for (const tile of map.tiles) tile.isRevealed = false;
     map.tiles = map.tiles.filter((tile) => tile.coordinates.columnIndex !== 1);
     const explored = map.tiles.find((tile) => tile.coordinates.columnIndex === 8)!;

@@ -26,6 +26,7 @@ import {
   standBesideObject,
 } from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
+import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -195,17 +196,21 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
     const [chestTile, guardTile] = freeNear(held, 2);
     const chestId = drawnTokenId(mapId, chestTile.coordinates);
     const guardId = drawnTokenId(mapId, guardTile.coordinates);
-    chestTile.hexobject = HexObjectFactory.create(chestId, HEXOBJECT_KEYS.CHEST, {});
-    guardTile.hexobject = HexObjectFactory.create(guardId, HEXOBJECT_KEYS.LONE_SKELETON, {
-      guards: chestId,
-    });
+    putTestToken(held.map, chestTile, HexObjectFactory.create(chestId, HEXOBJECT_KEYS.CHEST, {}));
+    putTestToken(
+      held.map,
+      guardTile,
+      HexObjectFactory.create(guardId, HEXOBJECT_KEYS.LONE_SKELETON, {
+        guards: chestId,
+      }),
+    );
     guardTile.isRevealed = true;
     createChestContainers(held.map, {
       seed: held.worldSeed,
       sourceId: mapId,
       dropContext: worldDropContext(held),
     });
-    expect(chestTile.hexobject.container?.delveKey).toBe(true);
+    expect(chestTile.hexobject!.container?.delveKey).toBe(true);
     await saveWorld(player, held);
 
     const open = { coordinates: chestTile.coordinates, toolKey: HEXOBJECT_KEYS.HAND };
@@ -289,7 +294,11 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
 
     const held = await heldWorld(player);
     const [spot] = freeNear(held, 2).slice(1);
-    spot.hexobject = HexObjectFactory.create(held.map.mintTokenId(), HEXOBJECT_KEYS.ROCK, {});
+    putTestToken(
+      held.map,
+      spot,
+      HexObjectFactory.create(held.map.mintTokenId(), HEXOBJECT_KEYS.ROCK, {}),
+    );
     await saveWorld(player, held);
     const before = (await rawWorld(player, mapId)) as SavedWorld;
     expect(idsByCell(before)[coordinateKey(spot.coordinates)]).toEqual([`${mapId}:t1`]);

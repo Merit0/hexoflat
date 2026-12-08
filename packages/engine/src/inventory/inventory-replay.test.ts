@@ -7,12 +7,13 @@ import { deserializeState, serializeState } from '../commands/snapshot';
 import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { emptyInventoryState } from './inventory-state';
+import { testGame } from '../world/game-boards-test-setup';
 
 const HERO = 'h1';
 const bag = (index: number) => ({ container: 'bag' as const, index });
 
 function start(): HexEngineState {
-  const map = new HexMapBuilder().name('replay').width(2).height(2).build();
+  const map = new HexMapBuilder(testGame()).name('replay').width(2).height(2).build();
   const inventory = emptyInventoryState(HERO);
   inventory.capacityKg = 1000;
   inventory.stash.chests = 1;
@@ -79,7 +80,7 @@ describe('inventory replay', () => {
     const first = start();
     const commands = script();
     play(first, commands.slice(0, 4));
-    const restored = deserializeState(serializeState(first), 0);
+    const restored = deserializeState(serializeState(first), 0, testGame());
     restored.inventoryContext = first.inventoryContext;
     play(restored, commands.slice(4));
 

@@ -6,12 +6,13 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/he
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { MAP_BOUND_WORLD_COMMANDS } from '@hexoflat/engine/aggregates/world-player-commands';
 import { applyEffectsCommand } from '@hexoflat/engine/effects/apply-effects';
+import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 export function deserializeWorld(raw: unknown, now: number): ServerWorld {
-  if (!(raw as { format?: unknown }).format) return readProjection(raw, now);
+  if (!(raw as { format?: unknown }).format) return readProjection(raw, now, testGame());
   return openBoard(
     { kind: 'STORED', document: raw, now },
-    { heroId: 'test-reader', sight: { equip: {} } },
+    { heroId: 'test-reader', sight: { equip: {} }, game: testGame() },
   );
 }
 

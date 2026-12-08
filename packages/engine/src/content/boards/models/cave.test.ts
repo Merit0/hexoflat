@@ -3,6 +3,7 @@ import { RecipeSchema } from '../recipe-schema';
 import { runBoardPipeline } from '../../../boards/pipeline/run-board-pipeline';
 import { HEXOBJECT_KEYS } from '../../../registry/hexobjects-registry';
 import { CAVE_MODEL } from './cave';
+import { testGame } from '../../../world/game-boards-test-setup';
 
 const SEEDS = 500;
 
@@ -16,6 +17,7 @@ describe('CAVE_MODEL', () => {
       const built = runBoardPipeline(CAVE_MODEL, {
         boardId: CAVE_MODEL.id,
         seed: `cave-model-${i}`,
+        game: testGame(),
       });
       const keys = built.map.tiles.map((tile) => tile.hexobject?.hexobjectKey);
 
@@ -40,6 +42,7 @@ describe('CAVE_MODEL', () => {
       const measures = runBoardPipeline(CAVE_MODEL, {
         boardId: CAVE_MODEL.id,
         seed: `cave-measure-${i}`,
+        game: testGame(),
       }).measures;
       expect(measures?.passableTiles).toBeGreaterThanOrEqual(60);
       expect(measures?.passableTiles).toBeLessThanOrEqual(115);
@@ -50,7 +53,7 @@ describe('CAVE_MODEL', () => {
   it('has a fallback seed that builds', () => {
     const fallback = runBoardPipeline(
       { ...CAVE_MODEL, fallbackSeed: CAVE_MODEL.fallbackSeed },
-      { boardId: 'test', seed: CAVE_MODEL.fallbackSeed },
+      { boardId: 'test', seed: CAVE_MODEL.fallbackSeed, game: testGame() },
     );
     expect(fallback.map.tiles.length).toBeGreaterThan(0);
   });

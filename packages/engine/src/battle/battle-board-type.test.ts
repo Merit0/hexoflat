@@ -45,6 +45,7 @@ import { BATTLE_CENTRE, battleDistance, hexInDirection, directionIndex } from '.
 import { parseCoordinateKey } from '../boards/board-cell-map';
 import { contentKey } from '../content/content-keys';
 import { drawnTokenId } from '../boards/token-ids';
+import { testGame } from '../world/game-boards-test-setup';
 
 vi.mock('../content/content-map', async (importOriginal) => {
   const real = await importOriginal<typeof import('../content/content-map')>();
@@ -94,7 +95,14 @@ describe('REQ-BT-09 the battlefield is the world board type', () => {
   });
 
   it('REQ-BT-09 a world board reads as the same cells and token placements', () => {
-    const world = createServerWorld('silesia', 'board-type', 'board-type', 'hero', NO_GEAR);
+    const world = createServerWorld(
+      'silesia',
+      'board-type',
+      'board-type',
+      'hero',
+      NO_GEAR,
+      testGame(),
+    );
     const field = boardFieldOf(world.map);
     expect(boardFieldSchema.parse(field)).toEqual(field);
     expect(field.tokens.length).toBeGreaterThan(0);
@@ -153,7 +161,11 @@ const COVERED = {
 
 function coveredFieldWithRock() {
   for (let n = 0; n < 50; n += 1) {
-    const { map } = runBoardPipeline(COVERED, { boardId: COVERED.id, seed: `covered-${n}` });
+    const { map } = runBoardPipeline(COVERED, {
+      boardId: COVERED.id,
+      seed: `covered-${n}`,
+      game: testGame(),
+    });
     const field = boardFieldOf(map);
     const rock = field.tokens.find(({ key }) => key === HEXOBJECT_KEYS.ROCK);
     const behind = rock && hexInDirection(rock.at, 0);

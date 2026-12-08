@@ -17,39 +17,55 @@ import { battleStateSchema } from '../battle/battle-state';
 import { EDimension } from './dimensions';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { testTokens } from '../world/game-boards-test-setup';
+import { putTestToken, testGame, testTokens } from '../world/game-boards-test-setup';
 
 describe('captured dimension context', () => {
   it('preserves a world and cloned quest source through descriptor changes and reload', () => {
-    const world = createServerWorld('cave', 'source-map', 'source-seed', 'hero', NO_GEAR);
+    const world = createServerWorld(
+      'cave',
+      'source-map',
+      'source-seed',
+      'hero',
+      NO_GEAR,
+      testGame(),
+    );
     world.dropContext = { tokenType: ETokenType.GLOOM, mapTier: 3 };
     const field = cloneWorldField(world, world.heroCoordinates!);
     world.descriptor = null;
-    const restored = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0);
+    const restored = deserializeWorld(
+      JSON.parse(JSON.stringify(serializeWorld(world))),
+      0,
+      testGame(),
+    );
     expect(worldDropContext(restored)).toEqual({ tokenType: 'gloom', mapTier: 3 });
     const savedField = seekerFieldSchema.parse(JSON.parse(JSON.stringify(field)));
     savedField.mapTier = 1;
     expect(questDropContext({ field: savedField })).toEqual({ tokenType: 'gloom', mapTier: 3 });
     expect(
-      worldDropContext(createServerWorld('camping', 'camp', 'source-seed', 'hero', NO_GEAR))
-        .tokenType,
+      worldDropContext(
+        createServerWorld('camping', 'camp', 'source-seed', 'hero', NO_GEAR, testGame()),
+      ).tokenType,
     ).toBe('idol');
     expect(questDropContext({ field: savedField }).tokenType).toBe('gloom');
   });
 
   it('hydrates existing worlds without a source snapshot and captures it on the next save', () => {
     const saved = serializeWorld(
-      createServerWorld('cave', 'old-map', 'source-seed', 'hero', NO_GEAR),
+      createServerWorld('cave', 'old-map', 'source-seed', 'hero', NO_GEAR, testGame()),
     );
     delete saved.dropContext;
-    const restored = deserializeWorld(saved, 0);
+    const restored = deserializeWorld(saved, 0, testGame());
     expect(serializeWorld(restored).dropContext).toEqual({ tokenType: 'gloom', mapTier: 1 });
   });
 
   it('finishes a saved mining action with its starting scope even if the current context changes', () => {
-    const map = new HexMapBuilder().name('source-action').width(2).height(1).build();
+    const map = new HexMapBuilder(testGame()).name('source-action').width(2).height(1).build();
     const tile = map.tiles[0];
-    tile.hexobject = HexObjectFactory.create(fixtureTokenId('rock', tile.coordinates), 'rock');
+    putTestToken(
+      map,
+      tile,
+      HexObjectFactory.create(fixtureTokenId('rock', tile.coordinates), 'rock'),
+    );
     const state = toState(map);
     state.loot = {
       seed: 'source-secret',

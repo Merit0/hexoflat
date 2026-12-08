@@ -35,7 +35,7 @@ export function createDelveWorld(
   record: DelveRecord,
   heroId: string,
   sight: HeroSight,
-  game?: GameBoards,
+  game: GameBoards,
 ): ServerWorld {
   const world = openBoard(delveLevelSource(record), { heroId, sight, game });
   ensureDelveEntryPuzzle(world, record);

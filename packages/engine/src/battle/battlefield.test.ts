@@ -7,6 +7,7 @@ import { coordinateKey } from '../utils/hex-utils';
 import { parseCoordinateKey } from '../boards/board-cell-map';
 import { fieldBoulders, fieldLooks } from './battle-test-setup';
 import { battleBoardMapId } from './battle-field';
+import { testGame } from '../world/game-boards-test-setup';
 
 function count(field: Battlefield, terrain: string): number {
   return Object.values(fieldLooks(field.field)).filter((t) => t === terrain).length;
@@ -74,6 +75,7 @@ describe('REQ-ENC-006 battlefield', () => {
       const pipeline = runBoardPipeline(BATTLEFIELD_CRYPT_MODEL, {
         boardId: BATTLEFIELD_CRYPT_MODEL.id,
         seed,
+        game: testGame(),
       });
       expect(pipeline.descriptor, seed).toMatchObject({ kind: 'RECIPE', seed });
       expect((pipeline.descriptor as { attempt: number }).attempt, seed).toBeLessThan(12);

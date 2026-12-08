@@ -18,6 +18,7 @@ import { inventoryStateSchema, emptyInventoryState } from '../inventory/inventor
 import { EHexobjectGroup, ETokenType } from '../abstraction/hexobject-abstraction';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame } from '../world/game-boards-test-setup';
 
 function legacyUnique() {
   const result = createTokenFactory().createUnique('last-verdict', {
@@ -189,13 +190,25 @@ describe('persisted dimension migration boundaries', () => {
   });
 
   it('normalizes ground tokens on world load without rerolling', () => {
-    const world = createServerWorld('camping', 'migration-map', 'migration-seed', 'hero', NO_GEAR);
+    const world = createServerWorld(
+      'camping',
+      'migration-map',
+      'migration-seed',
+      'hero',
+      NO_GEAR,
+      testGame(),
+    );
     const tile = world.map.tiles.find((entry) => !entry.hexobject)!;
-    tile.hexobject = HexObjectFactory.create(fixtureTokenId('sword', tile.coordinates), 'sword');
+    putTestToken(
+      world.map,
+      tile,
+      HexObjectFactory.create(fixtureTokenId('sword', tile.coordinates), 'sword'),
+    );
     const chestTile = world.map.tiles.find((entry) => !entry.hexobject)!;
-    chestTile.hexobject = HexObjectFactory.create(
-      fixtureTokenId('chest', chestTile.coordinates),
-      'chest',
+    putTestToken(
+      world.map,
+      chestTile,
+      HexObjectFactory.create(fixtureTokenId('chest', chestTile.coordinates), 'chest'),
     );
     const saved = serializeWorld(world);
     const raw = JSON.parse(JSON.stringify(saved)) as {
@@ -216,7 +229,7 @@ describe('persisted dimension migration boundaries', () => {
       status: 'full',
       contents: [[{ itemKey: 'sword', amount: 1, guaranteed: false, token: oldAlien() }]],
     };
-    const loaded = deserializeWorld(raw, 0);
+    const loaded = deserializeWorld(raw, 0, testGame());
     const restored = loaded.map.tiles.find((entry) => entry.hexobject?.hexobjectKey === 'sword');
     expect(restored!.hexobject!.token).toEqual(itemTokenSchema.parse(oldAlien()));
     const restoredChest = loaded.map.tiles.find(

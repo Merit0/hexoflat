@@ -15,6 +15,7 @@ import { stockTokenSupply } from '../inventory/stock-token-supply';
 import { emptyInventoryState } from '../inventory/inventory-state';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame } from '../world/game-boards-test-setup';
 
 const base = TOKEN_CONTENT.baseItems[0];
 
@@ -39,7 +40,7 @@ describe('catalogue validation and generation context', () => {
   });
 
   it('requires trusted scope for new chest, quest and inventory generation', () => {
-    const world = createServerWorld('cave', 'scope-map', 'scope-seed', 'hero', NO_GEAR);
+    const world = createServerWorld('cave', 'scope-map', 'scope-seed', 'hero', NO_GEAR, testGame());
     const chest = world.map.tiles.find((tile) => tile.hexobject?.hexobjectKey === 'chest')!;
     expect(() => rollChestLoot(chest, { seed: 'secret', sourceId: 'map' })).toThrow(
       'DROP_CONTEXT_REQUIRED',
@@ -59,9 +60,13 @@ describe('catalogue validation and generation context', () => {
 
 describe('ownership during raw legacy pickup', () => {
   it('materializes an existing EARTH object without recoloring it in UNDERWORLD', () => {
-    const map = new HexMapBuilder().name('pickup').width(2).height(1).build();
+    const map = new HexMapBuilder(testGame()).name('pickup').width(2).height(1).build();
     const tile = map.tiles[0];
-    tile.hexobject = HexObjectFactory.create(fixtureTokenId('sword', tile.coordinates), 'sword');
+    putTestToken(
+      map,
+      tile,
+      HexObjectFactory.create(fixtureTokenId('sword', tile.coordinates), 'sword'),
+    );
     const inventory = { current: emptyInventoryState('hero'), events: [] };
     const result = ACTION_FINISHERS[EHexActionType.TAKE](
       tile,

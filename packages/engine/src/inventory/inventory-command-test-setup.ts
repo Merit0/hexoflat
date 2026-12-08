@@ -4,6 +4,7 @@ import { createContext } from '../commands/command-test-context';
 import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { type THexobjectKey } from '../registry/hexobjects-registry';
 import { emptyInventoryState, mintItem, type InventoryState } from './inventory-state';
+import { testGame } from '../world/game-boards-test-setup';
 
 export const HERO = 'h1';
 export const bag = (index: number) => ({ container: 'bag' as const, index });
@@ -27,7 +28,7 @@ export function world(
   inventory: InventoryState,
   inventoryContext = { stashOpen: true, battleOpen: false },
 ): HexEngineState {
-  const map = new HexMapBuilder().name('inv').width(2).height(2).build();
+  const map = new HexMapBuilder(testGame()).name('inv').width(2).height(2).build();
   return { map, heroes: {}, inventory, inventoryContext };
 }
 

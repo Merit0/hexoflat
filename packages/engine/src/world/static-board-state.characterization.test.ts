@@ -5,6 +5,7 @@ import { projectWorldForClient } from './client-projection';
 import { serializeWorld, type ServerWorld } from './server-world';
 import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
 import { playStaticBoard, STATIC_BOARDS, type Session } from './static-board-test-setup';
+import { testGame } from './game-boards-test-setup';
 
 function snapshotOf(world: ServerWorld) {
   return {
@@ -15,7 +16,7 @@ function snapshotOf(world: ServerWorld) {
 
 function reload(session: Session): ServerWorld {
   const stored = JSON.parse(JSON.stringify(serializeWorldDocument(session.world))) as unknown;
-  return deserializeWorldDocument(stored, { now: session.now, sight: NO_GEAR });
+  return deserializeWorldDocument(stored, { now: session.now, sight: NO_GEAR, game: testGame() });
 }
 
 describe('STATIC-BOARD:state a played static board survives save and load', () => {

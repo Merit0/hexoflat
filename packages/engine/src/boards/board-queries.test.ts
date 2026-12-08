@@ -26,6 +26,7 @@ import {
 import { buildStaticBoard } from './build-static-board';
 import { walledInExits, walledInGates } from './walled-in-gates';
 import { fixtureTokenId } from './token-ids-test-setup';
+import { putTestToken, testGame } from '../world/game-boards-test-setup';
 
 const AT = { columnIndex: 2, rowIndex: 2 };
 const SOLID = HEXOBJECT_KEYS.ROCK;
@@ -41,12 +42,12 @@ function cell(overrides: Partial<BoardCell> = {}): BoardCell {
 const holding = (key: THexobjectKey) => HexObjectFactory.create(fixtureTokenId(key, AT), key);
 
 function buildMap(width = 5, height = 5) {
-  return new HexMapBuilder().name('board-queries').width(width).height(height).build();
+  return new HexMapBuilder(testGame()).name('board-queries').width(width).height(height).build();
 }
 
 function placeAt(map: ReturnType<typeof buildMap>, at: typeof AT, key: THexobjectKey) {
   const tile = map.tiles.find((one) => coordinateKey(one.coordinates) === coordinateKey(at))!;
-  tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, at), key);
+  putTestToken(map, tile, HexObjectFactory.create(fixtureTokenId(key, at), key));
   return tile;
 }
 
@@ -206,8 +207,10 @@ describe('freeCellNearObject', () => {
 
 describe('M11 a walled-in gate is a load error', () => {
   it('B12: a static drawing whose gate has no standable neighbour fails at load', () => {
-    expect(() => buildStaticBoard(WALLED_GATE)).toThrow(BoardCatalogueError);
-    expect(() => buildStaticBoard(WALLED_GATE)).toThrow(/GATE_WALLED_IN: .*"walled-gate".*1:1/);
+    expect(() => buildStaticBoard(WALLED_GATE, undefined, testGame())).toThrow(BoardCatalogueError);
+    expect(() => buildStaticBoard(WALLED_GATE, undefined, testGame())).toThrow(
+      /GATE_WALLED_IN: .*"walled-gate".*1:1/,
+    );
   });
 
   it('board content validation names the walled-in gate', () => {
@@ -215,23 +218,25 @@ describe('M11 a walled-in gate is a load error', () => {
   });
 
   it('a gate with one standable neighbour loads', () => {
-    expect(walledInGates(buildStaticBoard(OPEN_GATE).map)).toEqual([]);
+    expect(walledInGates(buildStaticBoard(OPEN_GATE, undefined, testGame()).map)).toEqual([]);
   });
 
   it('every gate on every static drawing has a cell to stand on beside it', () => {
     for (const board of STATIC_DRAWINGS)
-      expect(walledInGates(buildStaticBoard(board).map)).toEqual([]);
+      expect(walledInGates(buildStaticBoard(board, undefined, testGame()).map)).toEqual([]);
   });
 });
 
 describe('M11 a walled-in exit is a load error', () => {
   it('a static drawing whose exit has no standable neighbour fails at load', () => {
-    expect(() => buildStaticBoard(WALLED_EXIT)).toThrow(BoardCatalogueError);
-    expect(() => buildStaticBoard(WALLED_EXIT)).toThrow(/EXIT_WALLED_IN: .*"walled-exit".*1:1/);
+    expect(() => buildStaticBoard(WALLED_EXIT, undefined, testGame())).toThrow(BoardCatalogueError);
+    expect(() => buildStaticBoard(WALLED_EXIT, undefined, testGame())).toThrow(
+      /EXIT_WALLED_IN: .*"walled-exit".*1:1/,
+    );
   });
 
   it('an exit with one standable neighbour loads, and the hero lands beside it', () => {
-    const { map } = buildStaticBoard(OPEN_EXIT);
+    const { map } = buildStaticBoard(OPEN_EXIT, undefined, testGame());
     const exit = map.tiles.find((tile) => tile.exit)!;
     expect(walledInExits(map)).toEqual([]);
     expect(getHexNeighbors(exit.coordinates).map(coordinateKey)).toContain(
@@ -242,7 +247,7 @@ describe('M11 a walled-in exit is a load error', () => {
   it('freeCellNearExit never returns the exit cell when it is walled in', () => {
     const map = buildMap();
     const exit = placeAt(map, AT, LOOSE);
-    exit.hexobject = null;
+    putTestToken(map, exit, null);
     exit.exit = 'N';
     for (const at of getHexNeighbors(AT)) placeAt(map, at, SOLID);
     expect(freeCellNearExit(map, 'N')).toBeNull();
@@ -250,7 +255,7 @@ describe('M11 a walled-in exit is a load error', () => {
   });
 
   it('every exit on every static drawing has a cell to stand on beside it', () => {
-    const maps = STATIC_DRAWINGS.map((board) => buildStaticBoard(board).map);
+    const maps = STATIC_DRAWINGS.map((board) => buildStaticBoard(board, undefined, testGame()).map);
     expect(maps.flatMap((map) => map.tiles.filter((tile) => tile.exit)).length).toBeGreaterThan(0);
     for (const map of maps) expect(walledInExits(map)).toEqual([]);
   });

@@ -232,9 +232,9 @@ function loadStaticWorld(
 
 export function deserializeWorldDocument(
   raw: unknown,
-  options: { now: number; sight: HeroSight; warn?: (message: string) => void; game?: GameBoards },
+  options: { now: number; sight: HeroSight; warn?: (message: string) => void; game: GameBoards },
 ): ServerWorld {
-  const game = options.game ?? new GameBoards();
+  const { game } = options;
   if (isBoardWorldDocument(raw)) return readBoardWorld(raw, options.now, game);
   if (!isStaticWorldDocument(raw)) throw new SaveFormatUnsupportedError(documentFormatOf(raw));
   const { mapId, locationKey } = raw as { mapId?: unknown; locationKey?: unknown };

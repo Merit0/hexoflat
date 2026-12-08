@@ -10,6 +10,7 @@ import { SILESIA_NORTH_BOARD } from './boards/static/silesia-north';
 import { initFog } from '../map/fog-service';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { testGame } from '../world/game-boards-test-setup';
 
 describe('mountain (a rock wall you can mine through)', () => {
   const mountain = CONTENT[HEXOBJECT_KEYS.MOUNTAIN];
@@ -44,7 +45,7 @@ describe('mountain (a rock wall you can mine through)', () => {
   it.each([SILESIA_BOARD, SILESIA_NORTH_BOARD])(
     '$id: interior mountains are mineable objects, border mountains stay terrain, and all are in view from the start',
     (drawing) => {
-      const { map } = buildStaticBoard(drawing);
+      const { map } = buildStaticBoard(drawing, undefined, testGame());
       initFog(map);
       const mineable = map.tiles.filter(
         (t) => t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.MOUNTAIN,
@@ -59,7 +60,7 @@ describe('mountain (a rock wall you can mine through)', () => {
   );
 
   it('a border mountain has no neighbour outside the shape that could be mined from beyond it', () => {
-    const { map } = buildStaticBoard(SILESIA_BOARD);
+    const { map } = buildStaticBoard(SILESIA_BOARD, undefined, testGame());
     const mineableKeys = new Set(
       map.tiles
         .filter((t) => t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.MOUNTAIN)

@@ -4,8 +4,7 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import type HexMapModel from '../map/models/hex-map-model';
 import { TokenRegistry } from '../map/models/token-registry';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { GameBoards } from './game-boards';
-import { moveTokenBetweenBoards } from './game-boards-test-setup';
+import { moveTokenBetweenBoards, testGame } from './game-boards-test-setup';
 import { JOURNEY_SCENARIOS } from './journey-scenarios-test-setup';
 import { createServerWorld } from './open-board';
 import type { ServerWorld } from './server-world';
@@ -26,11 +25,11 @@ function heldObjects(value: unknown, seen = new Set<unknown>()): boolean {
 }
 
 function camp(): ServerWorld {
-  return createServerWorld('camping', 'reg-camp', 'reg-seed', 'reg-hero', NO_GEAR);
+  return createServerWorld('camping', 'reg-camp', 'reg-seed', 'reg-hero', NO_GEAR, testGame());
 }
 
 function silesia(): ServerWorld {
-  return createServerWorld('silesia', 'reg-silesia', 'reg-seed', 'reg-hero', NO_GEAR);
+  return createServerWorld('silesia', 'reg-silesia', 'reg-seed', 'reg-hero', NO_GEAR, testGame());
 }
 
 describe('REQ-REG-01 one token registry per game state', () => {
@@ -38,7 +37,7 @@ describe('REQ-REG-01 one token registry per game state', () => {
     'REQ-REG-01 %s: every loaded board shares the one registry and each placed id names one object',
     (_, play) => {
       const { table } = play();
-      const game = new GameBoards();
+      const game = testGame();
       const worlds = [...table.docs.values(), table.run.world];
       for (const world of worlds) game.load(world);
       const loaded = new Map(worlds.map((world) => [world.mapId, world]));
@@ -59,8 +58,8 @@ describe('REQ-REG-01 one token registry per game state', () => {
   );
 
   it('REQ-REG-01 two game states never share a registry', () => {
-    const first = new GameBoards();
-    const second = new GameBoards();
+    const first = testGame();
+    const second = testGame();
     first.load(camp());
     second.load(camp());
     expect(first.tokens).not.toBe(second.tokens);
@@ -68,7 +67,7 @@ describe('REQ-REG-01 one token registry per game state', () => {
   });
 
   it('REQ-REG-01 loading a board adds its tokens, unloading takes them out', () => {
-    const game = new GameBoards();
+    const game = testGame();
     const home = camp();
     const field = silesia();
     game.load(home);
@@ -87,7 +86,7 @@ describe('REQ-REG-01 one token registry per game state', () => {
   });
 
   it('REQ-REG-01 a board loaded again replaces its earlier copy', () => {
-    const game = new GameBoards();
+    const game = testGame();
     const earlier = camp();
     const later = camp();
     game.load(earlier);
@@ -98,7 +97,7 @@ describe('REQ-REG-01 one token registry per game state', () => {
   });
 
   it('REQ-REG-01 a second object with a placed id is refused with TOKEN_ID_TAKEN', () => {
-    const game = new GameBoards();
+    const game = testGame();
     const home = camp();
     game.load(home);
     const copy = camp();
@@ -112,7 +111,7 @@ describe('REQ-REG-01 one token registry per game state', () => {
 
 describe('REQ-REG-02 a token moves between boards without a copy', () => {
   it('REQ-REG-02 only the ids on both boards change; the registry keeps the same object', () => {
-    const game = new GameBoards();
+    const game = testGame();
     const from = silesia();
     const to = camp();
     game.load(from);

@@ -46,6 +46,7 @@ import {
 import { readWorldIndex } from './world-index';
 import { WorldService, type WorldResponse } from './world.service';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -379,7 +380,7 @@ describe.skipIf(!dbAvailable)('the journey on the server (real Postgres)', () =>
     else {
       spot = await freeBeside(player);
       const tile = held.map.tiles.find(({ coordinates }) => same(coordinates, spot))!;
-      tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, spot), key);
+      putTestToken(held.map, tile, HexObjectFactory.create(fixtureTokenId(key, spot), key));
       tile.isRevealed = true;
     }
     await moveHero(player, held);
@@ -619,7 +620,14 @@ describe.skipIf(!dbAvailable)('the journey on the server (real Postgres)', () =>
 
     it('REQ-JR-02 the way up of a level that belongs to no visit', async () => {
       const p = await startOn(SILESIA);
-      const orphan = createServerWorld(CAVE, randomUUID(), 'orphan-seed', p.heroId, { equip: {} });
+      const orphan = createServerWorld(
+        CAVE,
+        randomUUID(),
+        'orphan-seed',
+        p.heroId,
+        { equip: {} },
+        testGame(),
+      );
       await saveWorld(p, orphan);
       await rewriteProgress(p, (state) => {
         state.presence = {

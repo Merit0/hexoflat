@@ -14,6 +14,7 @@ import {
   stash,
   world,
 } from './inventory-command-test-setup';
+import { testGame } from '../world/game-boards-test-setup';
 describe('MOVE_ITEM', () => {
   it('moves an item inside the bag, bumps the revision and emits ITEM_MOVED then INVENTORY_CHANGED', () => {
     const inv = fresh();
@@ -137,7 +138,7 @@ describe('revision, hero and double execution', () => {
       payload: { heroId: 'someone-else', revision: 0 },
     });
     expect(other.events[0].payload).toMatchObject({ reason: 'NO_INVENTORY' });
-    const map = new HexMapBuilder().name('x').width(2).height(2).build();
+    const map = new HexMapBuilder(testGame()).name('x').width(2).height(2).build();
     const none = run(
       { map, heroes: {} },
       { type: 'SORT_STASH', payload: { heroId: HERO, revision: 0 } },

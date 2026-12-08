@@ -11,6 +11,7 @@ import { startQuest } from '../quests/seeker-test-setup';
 import { parseQuestRun } from '../quests/quest-state';
 import { projectQuestForClient } from '../quests/projection';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from '../world/game-boards-test-setup';
 
 describe('D5 stored dimension characterization', () => {
   it('normalizes stock, buyback and listings without rerolling or changing prices', () => {
@@ -49,13 +50,20 @@ describe('D5 stored dimension characterization', () => {
   });
 
   it('keeps an unrolled legacy chest unrolled during hydration and hides it from the client', () => {
-    const world = createServerWorld('cave', 'legacy-cave', 'legacy-seed', 'hero', NO_GEAR);
+    const world = createServerWorld(
+      'cave',
+      'legacy-cave',
+      'legacy-seed',
+      'hero',
+      NO_GEAR,
+      testGame(),
+    );
     const saved = serializeWorld(world);
     delete saved.dropContext;
     const chest = saved.map.tiles.find((tile) => tile.hexobject?.container)!;
     expect(chest).toBeDefined();
     chest.hexobject!.container = { ...chest.hexobject!.container!, contents: null };
-    const loaded = deserializeWorld(structuredClone(saved), 0);
+    const loaded = deserializeWorld(structuredClone(saved), 0, testGame());
     const roundTrip = serializeWorld(loaded);
     expect(
       roundTrip.map.tiles.find((tile) => tile.hexobject?.container)?.hexobject?.container?.contents,

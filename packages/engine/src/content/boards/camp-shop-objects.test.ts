@@ -11,6 +11,7 @@ import { coordinateKey, getHexNeighbors } from '../../utils/hex-utils';
 import type { THeroToolKey } from '../equipment.content';
 import { campObjectSpots, standsNextToCampObject } from './camp-object-spot';
 import { CAMPING_BOARD } from './static/camping';
+import { testGame } from '../../world/game-boards-test-setup';
 
 const STALL = HEXOBJECT_KEYS.TRADER_STALL;
 const GROUNDS = contentKey('training-grounds');
@@ -25,7 +26,7 @@ const HERO_TOOLS: THeroToolKey[] = [
 ];
 
 function camp() {
-  const { map } = buildStaticBoard(CAMPING_BOARD);
+  const { map } = buildStaticBoard(CAMPING_BOARD, undefined, testGame());
   for (const tile of map.tiles) tile.isRevealed = true;
   return map;
 }

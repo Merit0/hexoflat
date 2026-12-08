@@ -20,13 +20,16 @@ import { createServerWorld } from './open-board';
 import { travelWorld, type TravelRun } from './travel';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame } from './game-boards-test-setup';
 
 const HERO = 'hero-1';
 const SEED = 'seed';
 const NOW = 1_000;
 
 function runOf(world: ServerWorld, stored: ServerWorld | null = null) {
-  const create = vi.fn((key: LocationKey) => createServerWorld(key, 'fresh', SEED, HERO, NO_GEAR));
+  const create = vi.fn((key: LocationKey) =>
+    createServerWorld(key, 'fresh', SEED, HERO, NO_GEAR, testGame()),
+  );
   const run: TravelRun = {
     world,
     progress: emptyProgressState(HERO),
@@ -36,6 +39,7 @@ function runOf(world: ServerWorld, stored: ServerWorld | null = null) {
     loadStored: (key) => (stored?.locationKey === key ? stored : null),
     loadById: () => null,
     create,
+    game: testGame(),
   };
   return { run, create };
 }
@@ -57,7 +61,7 @@ function surfaceOf(profileId: string): LocationKey {
 
 function besideEntrance(profileId: string): { world: ServerWorld; gate: HexTileModel } {
   const location = surfaceOf(profileId);
-  const world = createServerWorld(location, `${location}-1`, SEED, HERO, NO_GEAR);
+  const world = createServerWorld(location, `${location}-1`, SEED, HERO, NO_GEAR, testGame());
   const gate = entranceOf(world, profileId);
   gate.isRevealed = true;
   world.heroCoordinates = { ...getHexNeighbors(gate.coordinates)[0] };
@@ -87,7 +91,7 @@ describe('the tier of an entrance (REQ-DELVE-002)', () => {
     const outcome = travelWorld(runOf(world).run, { kind: 'gate', coordinates: gate.coordinates });
     if (!outcome.ok) throw new Error(outcome.code);
     const saved = JSON.parse(JSON.stringify(serializeWorld(outcome.destination))) as unknown;
-    const loaded = deserializeWorld(saved, NOW);
+    const loaded = deserializeWorld(saved, NOW, testGame());
     expect(paramsOf(loaded)).toEqual({ tier: 3 });
     expect(worldDropContext(loaded).mapTier).toBe(3);
   });
@@ -96,12 +100,14 @@ describe('the tier of an entrance (REQ-DELVE-002)', () => {
     const plain = runBoardPipeline(CAVE_MODEL, {
       boardId: CAVE_MODEL.id,
       seed: 'same',
+      game: testGame(),
     }).map.toJSON();
     for (const { tier } of DELVE_PROFILES) {
       const built = runBoardPipeline(CAVE_MODEL, {
         boardId: CAVE_MODEL.id,
         seed: 'same',
         params: { tier },
+        game: testGame(),
       });
       expect(built.map.toJSON()).toEqual(plain);
     }
@@ -113,9 +119,9 @@ describe('the profile on the entrance object', () => {
     const ids = DELVE_PROFILES.flatMap(({ id }) => {
       const location = surfaceOf(id);
       const saved = serializeWorld(
-        createServerWorld(location, `${location}-1`, SEED, HERO, NO_GEAR),
+        createServerWorld(location, `${location}-1`, SEED, HERO, NO_GEAR, testGame()),
       );
-      const loaded = deserializeWorld(JSON.parse(JSON.stringify(saved)), NOW);
+      const loaded = deserializeWorld(JSON.parse(JSON.stringify(saved)), NOW, testGame());
       return loaded.map.tiles.map(profileIdOn).filter((found) => found === id);
     });
     expect(ids.sort()).toEqual(DELVE_PROFILES.map(({ id }) => id).sort());
@@ -123,9 +129,10 @@ describe('the profile on the entrance object', () => {
 
   it('an entrance without a profile leads nowhere: nothing is charged and no cave is built', () => {
     const { world, gate } = besideEntrance('silesia-cave-south');
-    gate.hexobject = HexObjectFactory.create(
-      fixtureTokenId('cave-entrance', gate.coordinates),
-      'cave-entrance',
+    putTestToken(
+      world.map,
+      gate,
+      HexObjectFactory.create(fixtureTokenId('cave-entrance', gate.coordinates), 'cave-entrance'),
     );
     const { run, create } = runOf(world);
     const before = structuredClone(run.progress);

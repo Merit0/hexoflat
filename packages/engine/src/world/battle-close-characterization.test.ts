@@ -32,6 +32,7 @@ import {
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { adoptDelveTokenIds } from './delve-token-ids';
 import { hexInDirection } from '../battle/hex-battle-geom';
+import { testGame } from './game-boards-test-setup';
 
 const OFF = { ...BATTLE_RULES, graveLootEnabled: false };
 const HERO_AT = { columnIndex: 3, rowIndex: 4 };
@@ -62,7 +63,7 @@ function engaged(): TravelRun {
     engagement: state.engagement ?? null,
     battle: null,
   };
-  const camp = createServerWorld('camping', 'fresh-camp', 'expedition', HERO, NO_GEAR);
+  const camp = createServerWorld('camping', 'fresh-camp', 'expedition', HERO, NO_GEAR, testGame());
   return {
     world,
     progress: emptyProgressState(HERO),
@@ -71,7 +72,9 @@ function engaged(): TravelRun {
     now: 10_000,
     loadStored: (key) => (key === 'camping' ? camp : null),
     loadById: () => null,
-    create: (key) => createServerWorld(key, `fresh-${key}`, 'expedition', HERO, NO_GEAR),
+    create: (key) =>
+      createServerWorld(key, `fresh-${key}`, 'expedition', HERO, NO_GEAR, testGame()),
+    game: testGame(),
   };
 }
 
@@ -247,7 +250,11 @@ describe('REQ-LOOT-075 characterization: restoring a battle session', () => {
   it('survives a save and load of the world with the battle unchanged', () => {
     const run = ended(startedRun(), 'victory');
     adoptDelveTokenIds(run.world);
-    const restored = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0);
+    const restored = deserializeWorld(
+      JSON.parse(JSON.stringify(serializeWorld(run.world))),
+      0,
+      testGame(),
+    );
     expect(restored.battle).toEqual(run.world.battle);
     expect(restored.engagement).toEqual(run.world.engagement);
   });

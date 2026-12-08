@@ -9,6 +9,7 @@ import { coordinateKey } from '../utils/hex-utils';
 import { sha256Hex } from '../utils/hash/sha256';
 import { normalizeTokenIds } from '../boards/token-ids-test-setup';
 import { buildServerWorld, type ServerWorld } from './server-world';
+import { testGame } from './game-boards-test-setup';
 
 const SEEDS = 500;
 
@@ -71,7 +72,7 @@ function digestsOf(profileIndex: number, kind: LevelKind): Digests {
   for (let index = 0; index < SEEDS; index += 1) {
     const seed = `gen-id-05:${index}`;
     const mapId = `delve-map-${index}`;
-    const created = runBoardPipeline(recipe, { boardId: mapId, seed, params });
+    const created = runBoardPipeline(recipe, { boardId: mapId, seed, params, game: testGame() });
     const world = buildServerWorld(
       {
         locationKey: DELVE_LOCATION,

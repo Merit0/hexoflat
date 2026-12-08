@@ -22,6 +22,7 @@ import { createServerWorld } from './open-board';
 import { enterPortalWorld, openPortalWorld, type PortalRun } from './portal-world';
 import type { ServerWorld } from './server-world';
 import type { WorldRun } from './world-commands';
+import { testGame } from './game-boards-test-setup';
 
 const HERO = 'hero-1';
 
@@ -55,7 +56,8 @@ function finders(known: ServerWorld[]) {
   return {
     loadStored: (key: LocationKey) => known.find((w) => w.locationKey === key) ?? null,
     loadById: (id: string) => known.find((w) => w.mapId === id) ?? null,
-    create: (key: LocationKey) => createServerWorld(key, `fresh-${key}`, 'seed', HERO, NO_GEAR),
+    create: (key: LocationKey) =>
+      createServerWorld(key, `fresh-${key}`, 'seed', HERO, NO_GEAR, testGame()),
   };
 }
 
@@ -68,8 +70,8 @@ function freeBeside(world: ServerWorld): IHexCoordinates {
 
 describe('REQ-ACT-08 characterization: Return Scroll portals are placed and removed', () => {
   it('opening, entering and returning leave the same cells and events', () => {
-    const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR);
-    const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR);
+    const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR, testGame());
+    const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR, testGame());
     const target = freeBeside(silesia);
     const opened = openPortalWorld(portalRun(silesia), target);
     if (!opened.ok) throw new Error(opened.code);
@@ -80,6 +82,7 @@ describe('REQ-ACT-08 characterization: Return Scroll portals are placed and remo
       progress: opened.progress,
       inventory: opened.inventory,
       ...finders([silesia, camp]),
+      game: testGame(),
     };
     const there = enterPortalWorld(run);
     if (!there.ok) throw new Error(there.code);
@@ -89,6 +92,7 @@ describe('REQ-ACT-08 characterization: Return Scroll portals are placed and remo
       ...portalRun(there.destination),
       progress: there.progress,
       ...finders([silesia, there.destination]),
+      game: testGame(),
     });
     if (!back.ok) throw new Error(back.code);
     expect({
@@ -109,7 +113,7 @@ describe('REQ-ACT-08 characterization: Return Scroll portals are placed and remo
 
 describe('REQ-ACT-09 characterization: a quest entrance is placed and removed', () => {
   it('accepting places one marker and dropping the quest takes it off', () => {
-    const world = createServerWorld('silesia', 'silesia-map', 'seed', 'hero', NO_GEAR);
+    const world = createServerWorld('silesia', 'silesia-map', 'seed', 'hero', NO_GEAR, testGame());
     const progress = emptyProgressState('hero');
     progress.quests.active.push({ questId: 'seeker-1', progress: 0, state: 'active' });
     const placed = installQuestEntrances(world, progress);
@@ -132,7 +136,7 @@ describe('REQ-ACT-09 characterization: a quest entrance is placed and removed', 
 
 describe('REQ-ACT-10 characterization: map object placement on an empty or a replaced cell', () => {
   it('empty and replace write the same cells', () => {
-    const world = createServerWorld('silesia', 'silesia-map', 'seed', 'hero', NO_GEAR);
+    const world = createServerWorld('silesia', 'silesia-map', 'seed', 'hero', NO_GEAR, testGame());
     const empty = freeBeside(world);
     const onEmpty = placeMapObject(world.map, HEXOBJECT_KEYS.TREASURE_MAP, {
       strategy: 'empty',
@@ -177,7 +181,7 @@ describe('REQ-ACT-12 characterization: a fresh delve level and a tile list chang
     const levels = opened.record.levels.map(({ index }) => {
       if (index > 0)
         ({ delves, record } = enterDelveLevel(delves, record, { heroId: HERO, index }));
-      const world = createDelveWorld(record, HERO, NO_GEAR);
+      const world = createDelveWorld(record, HERO, NO_GEAR, testGame());
       const json = world.map.toJSON();
       return {
         mapId: world.mapId,
@@ -192,7 +196,7 @@ describe('REQ-ACT-12 characterization: a fresh delve level and a tile list chang
   });
 
   it('dropping a tile from the board releases its tokens and keeps the rest', () => {
-    const world = createServerWorld('silesia', 'silesia-map', 'seed', 'hero', NO_GEAR);
+    const world = createServerWorld('silesia', 'silesia-map', 'seed', 'hero', NO_GEAR, testGame());
     const game = GameBoards.ofBoard(world.map);
     const dropped = world.map.tiles.find((tile) => tile.hexobject)!;
     const kept = world.map.tiles.filter((tile) => tile !== dropped && tile.hexobject);

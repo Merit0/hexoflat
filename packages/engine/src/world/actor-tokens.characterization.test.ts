@@ -19,6 +19,7 @@ import type { ServerWorld } from './server-world';
 import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
 import type { TravelRun } from './travel-types';
 import { actWorld, stepWorld } from './world-commands';
+import { testGame } from './game-boards-test-setup';
 
 type Board = 'static' | 'delve';
 
@@ -35,7 +36,7 @@ function runOn(board: Board): TravelRun {
 
 function reload(world: ServerWorld, now: number): ServerWorld {
   const stored: unknown = JSON.parse(JSON.stringify(serializeWorldDocument(world)));
-  return deserializeWorldDocument(stored, { now, sight: NO_GEAR });
+  return deserializeWorldDocument(stored, { now, sight: NO_GEAR, game: testGame() });
 }
 
 function tokensOf(world: ServerWorld) {

@@ -10,6 +10,7 @@ import { delveProfileProblems } from '../../content/delves/validate-delves';
 import { HEXOBJECT_KEYS } from '../../registry/hexobjects-registry';
 import { prepareBoardRecipe } from './prepare-board-recipe';
 import { runBoardPipeline } from './run-board-pipeline';
+import { testGame } from '../../world/game-boards-test-setup';
 
 const SOURCE_ROOT = new URL('../../', import.meta.url);
 const KEY_VALUES: readonly string[] = Object.values(HEXOBJECT_KEYS);
@@ -98,7 +99,11 @@ describe('REQ-GEN-KEY-03: a recipe or profile without a required key field fails
 
   it('a delve treasure board built without the profile roster is refused by name', () => {
     expect(() =>
-      runBoardPipeline(DELVE_CAVE_MODEL, { boardId: DELVE_CAVE_MODEL.id, seed: 'no-roster' }),
+      runBoardPipeline(DELVE_CAVE_MODEL, {
+        boardId: DELVE_CAVE_MODEL.id,
+        seed: 'no-roster',
+        game: testGame(),
+      }),
     ).toThrow('OBJECTS:delve-treasure needs params.delveRoster');
   });
 });

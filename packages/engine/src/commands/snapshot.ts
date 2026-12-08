@@ -76,7 +76,7 @@ export function serializeState(state: HexEngineState): SnapshotPayload {
 export function deserializeState(
   payload: SnapshotPayload,
   now: number,
-  game: GameBoards = new GameBoards(),
+  game: GameBoards,
 ): HexEngineState {
   if (!isReadableContentVersion(payload.version)) {
     throw new StaleSnapshotError(payload.version, CONTENT_VERSION);

@@ -6,6 +6,7 @@ import { axialToOffset, coordinateKey, getHexNeighbors, hexDistance } from '../.
 import { gatesSeekerCamp } from './pieces/seeker-field';
 import { draftFrom, pieceContext } from './piece-test-setup';
 import { runBoardPipeline } from './run-board-pipeline';
+import { testGame } from '../../world/game-boards-test-setup';
 
 const SEEDS = 200;
 const CENTER = { q: 5, r: 6 };
@@ -28,7 +29,7 @@ function seekerBoard(seed: string, stages: Partial<BoardRecipeInput['stages']> =
         ...stages,
       },
     },
-    { boardId: 'test', seed },
+    { boardId: 'test', seed, game: testGame() },
   );
 }
 

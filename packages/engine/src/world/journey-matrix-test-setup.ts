@@ -19,6 +19,7 @@ import type { BoardOwner } from './board-owner';
 import { deserializeWorld, serializeWorld, type ServerWorld } from './server-world';
 import { travelWorld } from './travel';
 import type { TravelArrival, TravelOutcome, TravelRun } from './travel-types';
+import { testGame } from './game-boards-test-setup';
 
 export type JourneyVia =
   'GATE' | 'ENTRANCE' | 'EDGE' | 'SCROLL' | 'PORTAL' | 'FLEE' | 'DEATH' | 'RELOAD' | 'LOST';
@@ -335,7 +336,11 @@ export function reload(table: JourneyTable, path: string): JourneyRow {
   const { run } = table;
   const move = moveOf(table, path, 'RELOAD');
   const from = run.world;
-  run.world = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(from))), run.now);
+  run.world = deserializeWorld(
+    JSON.parse(JSON.stringify(serializeWorld(from))),
+    run.now,
+    testGame(),
+  );
   table.save(run.world);
   track(table, move, [], ownersOf(table));
   return rowOf(table, path, from, [], []);

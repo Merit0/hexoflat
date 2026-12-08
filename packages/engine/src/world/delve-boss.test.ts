@@ -24,6 +24,7 @@ import { deserializeWorld, serializeWorld } from './server-world';
 import { travelWorld, type TravelRun } from './travel';
 import { actWorld } from './world-commands';
 import { hexDistance } from '../utils/hex-utils';
+import { testGame } from './game-boards-test-setup';
 
 const {
   BONE_COURT,
@@ -114,7 +115,7 @@ describe('the boss exit', () => {
       status: 'OPEN',
       bossDefeated: true,
     });
-    const loaded = deserializeWorld(serializeWorld(closed.world), run.now);
+    const loaded = deserializeWorld(serializeWorld(closed.world), run.now, testGame());
     expect(
       measureBoard(loaded.map, CAVE_EXIT).stepsToObject[DELVE_EXIT_PORTAL],
     ).toBeGreaterThanOrEqual(0);
@@ -217,7 +218,7 @@ describe('REQ-GEN-LEG-01: the boss level has no legacy migration', () => {
     )!;
     portal.hexobject = portal.hiddenObject;
     delete portal.hiddenObject;
-    const loaded = deserializeWorld(structuredClone(raw), run.now);
+    const loaded = deserializeWorld(structuredClone(raw), run.now, testGame());
     const tile = loaded.map.tiles.find(
       ({ coordinates }) => hexDistance(coordinates, portal.coordinates!) === 0,
     )!;

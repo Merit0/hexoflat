@@ -5,6 +5,7 @@ import type { IHexCoordinates } from '../../map/interfaces/hex-tile-config-inter
 import { sha256Hex } from '../../utils/hash/sha256';
 import { axialToOffset, offsetToAxial } from '../../utils/hex-utils';
 import { runBoardPipeline } from './run-board-pipeline';
+import { testGame } from '../../world/game-boards-test-setup';
 
 const SEEDS = 100;
 const FRAME_CENTRE = offsetToAxial({ columnIndex: 9, rowIndex: 8 });
@@ -59,6 +60,7 @@ function oldDigest(recipe: BoardRecipeInput): string {
       boardId: recipe.id,
       seed: `gen-key-02:${index}`,
       params: {},
+      game: testGame(),
     });
     const map = JSON.parse(JSON.stringify(built.map.toJSON())) as {
       config: Placement[];

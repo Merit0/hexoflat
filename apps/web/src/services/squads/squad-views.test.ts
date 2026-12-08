@@ -9,7 +9,12 @@ import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import { asSquad } from '@hexoflat/engine/squads/squad-state';
 import { useSquadViews } from './squad-views';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
-import { testCell, testTokens } from '@hexoflat/engine/world/game-boards-test-setup';
+import {
+  putTestToken,
+  testBoard,
+  testCell,
+  testTokens,
+} from '@hexoflat/engine/world/game-boards-test-setup';
 
 const world = shallowReactive<{
   map: HexMapModel;
@@ -24,10 +29,12 @@ const world = shallowReactive<{
 vi.mock('@/stores/world-map-store', () => ({ useWorldMapStore: () => world }));
 
 function tile(columnIndex: number, rowIndex: number, key?: THexobjectKey): HexTileModel {
-  const tile = testCell();
+  const cells = testBoard();
+  const tile = testCell(cells);
   tile.coordinates = { columnIndex, rowIndex };
   tile.isRevealed = true;
-  if (key) tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, tile.coordinates), key);
+  if (key)
+    putTestToken(cells, tile, HexObjectFactory.create(fixtureTokenId(key, tile.coordinates), key));
   return tile;
 }
 
@@ -70,7 +77,7 @@ describe('squad watch overlay data', () => {
     world.dirtyTick += 1;
     expect(watched.value.hexes).toEqual([squad.coordinates, adjacent.coordinates]);
 
-    squad.hexobject = null;
+    putTestToken(world.map, squad, null);
     world.dirtyTick += 1;
     expect(watched.value.hexes).toEqual([]);
   });
@@ -89,7 +96,7 @@ describe('squad watch overlay data', () => {
 
     expect(watched.value.hexes).toEqual([west.coordinates, east.coordinates, overlap.coordinates]);
 
-    west.hexobject = null;
+    putTestToken(world.map, west, null);
     world.dirtyTick += 1;
     expect(watched.value.hexes).toEqual([east.coordinates, overlap.coordinates]);
   });

@@ -8,6 +8,7 @@ import { HERO, hexAction, squadWorld } from '../squads/squad-test-setup';
 import { battleWorld, createServerWorld, deserializeWorld, serializeWorld } from './index';
 import type { ServerWorld } from './index';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from './game-boards-test-setup';
 
 const SQUAD_AT = { columnIndex: 4, rowIndex: 4 };
 
@@ -38,7 +39,9 @@ function startedWorld(): ServerWorld {
       now: 10_000,
       loadStored: () => null,
       loadById: () => null,
-      create: (key) => createServerWorld(key, `fresh-${key}`, 'expedition', HERO, NO_GEAR),
+      create: (key) =>
+        createServerWorld(key, `fresh-${key}`, 'expedition', HERO, NO_GEAR, testGame()),
+      game: testGame(),
     },
     { kind: 'start', heroId: HERO },
   );
@@ -70,7 +73,11 @@ describe('test override of the hero base crit chance on the server', () => {
   it('keeps a fixture override through the world document', () => {
     const world = startedWorld();
     world.battle!.critOverride = { heroBaseCrit: 0 };
-    const loaded = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0);
+    const loaded = deserializeWorld(
+      JSON.parse(JSON.stringify(serializeWorld(world))),
+      0,
+      testGame(),
+    );
     expect(loaded.battle?.critOverride).toEqual({ heroBaseCrit: 0 });
   });
 });

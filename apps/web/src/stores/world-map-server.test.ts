@@ -26,6 +26,7 @@ import { cacheServerWorld } from '@/services/player/world-sync';
 import { inventorySession } from '@/services/inventory/inventory-session';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -44,7 +45,14 @@ function setup() {
   hero.hero.id = HERO;
   seedFakeSession(HERO);
   hero.loadKnowledge();
-  const served = createServerWorld('silesia', 'served-map', 'expedition-seed', HERO, NO_GEAR);
+  const served = createServerWorld(
+    'silesia',
+    'served-map',
+    'expedition-seed',
+    HERO,
+    NO_GEAR,
+    testGame(),
+  );
   holdServedWorld(served);
   fakeStandIn('silesia');
   return { hero, world: useWorldMapStore(), served };
@@ -132,7 +140,14 @@ describe('actions and ticks through the server', () => {
     hero.hero.id = HERO;
     seedFakeSession(HERO);
     hero.loadKnowledge();
-    const served = createServerWorld('camping', 'camp-map', 'expedition-seed', HERO, NO_GEAR);
+    const served = createServerWorld(
+      'camping',
+      'camp-map',
+      'expedition-seed',
+      HERO,
+      NO_GEAR,
+      testGame(),
+    );
     const spot = getHexNeighbors(served.heroCoordinates!).find((hex) => {
       const tile = served.map.tiles.find(
         (t) =>
@@ -144,7 +159,11 @@ describe('actions and ticks through the server', () => {
       (t) =>
         t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
     )!;
-    tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, spot), key as THexobjectKey);
+    putTestToken(
+      served.map,
+      tile,
+      HexObjectFactory.create(fixtureTokenId(key, spot), key as THexobjectKey),
+    );
     tile.isRevealed = true;
     holdServedWorld(served);
     const world = useWorldMapStore();
@@ -252,7 +271,7 @@ describe('travel through the server', () => {
     hero.hero.id = HERO;
     seedFakeSession(HERO);
     hero.loadKnowledge();
-    const silesia = createServerWorld('silesia', 'silesia-map', 'seed', HERO, NO_GEAR);
+    const silesia = createServerWorld('silesia', 'silesia-map', 'seed', HERO, NO_GEAR, testGame());
     const spot = getHexNeighbors(silesia.heroCoordinates!).find((hex) => {
       const tile = silesia.map.tiles.find(
         (t) =>
@@ -264,12 +283,16 @@ describe('travel through the server', () => {
       (t) =>
         t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
     )!;
-    gate.hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.CAVE_ENTRANCE, spot),
-      HEXOBJECT_KEYS.CAVE_ENTRANCE,
-      {
-        delveProfileId: 'silesia-cave-north',
-      },
+    putTestToken(
+      silesia.map,
+      gate,
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.CAVE_ENTRANCE, spot),
+        HEXOBJECT_KEYS.CAVE_ENTRANCE,
+        {
+          delveProfileId: 'silesia-cave-north',
+        },
+      ),
     );
     gate.isRevealed = true;
     holdServedWorld(silesia);

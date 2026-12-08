@@ -3,9 +3,17 @@ import { cosmeticSeedFor, projectWorldForClient } from './client-projection';
 import { serializeWorld } from './server-world';
 import { createServerWorld } from './open-board';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from './game-boards-test-setup';
 
 describe('what the client sees of a world seed', () => {
-  const world = createServerWorld('cave', 'map-1', 'expedition-secret', 'hero-1', NO_GEAR);
+  const world = createServerWorld(
+    'cave',
+    'map-1',
+    'expedition-secret',
+    'hero-1',
+    NO_GEAR,
+    testGame(),
+  );
   const sent = projectWorldForClient(serializeWorld(world), 'PLAYER');
 
   it('is derived, never the seed the server rolls loot and ambushes from', () => {
@@ -28,7 +36,9 @@ describe('what the client sees of a world seed', () => {
   it('is stable for one map and differs between maps', () => {
     const again = projectWorldForClient(serializeWorld(world), 'PLAYER');
     const other = projectWorldForClient(
-      serializeWorld(createServerWorld('cave', 'map-2', 'expedition-secret', 'hero-1', NO_GEAR)),
+      serializeWorld(
+        createServerWorld('cave', 'map-2', 'expedition-secret', 'hero-1', NO_GEAR, testGame()),
+      ),
       'PLAYER',
     );
     expect(again.worldSeed).toBe(sent.worldSeed);

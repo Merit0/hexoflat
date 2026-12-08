@@ -4,10 +4,11 @@ import { hexDistance } from '../utils/hex-utils';
 import { createServerWorld } from './open-board';
 import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from './game-boards-test-setup';
 
 describe('world fixtures', () => {
   it('places an object on a free hex next to the hero and reports the changed tile', () => {
-    const world = createServerWorld('camping', 'map-1', 'seed', 'hero-1', NO_GEAR);
+    const world = createServerWorld('camping', 'map-1', 'seed', 'hero-1', NO_GEAR, testGame());
     const placed = applyWorldFixture(world, {
       kind: 'place-hexobject',
       key: HEXOBJECT_KEYS.HEALTH_BOTTLE,
@@ -23,7 +24,7 @@ describe('world fixtures', () => {
   });
 
   it('does nothing for a hero who stands nowhere', () => {
-    const world = createServerWorld('camping', 'map-1', 'seed', 'hero-1', NO_GEAR);
+    const world = createServerWorld('camping', 'map-1', 'seed', 'hero-1', NO_GEAR, testGame());
     world.heroCoordinates = null;
     expect(
       applyWorldFixture(world, { kind: 'place-hexobject', key: HEXOBJECT_KEYS.HEALTH_BOTTLE }),

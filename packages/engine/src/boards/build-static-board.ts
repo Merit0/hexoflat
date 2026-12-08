@@ -57,8 +57,8 @@ export interface BuiltStaticBoard {
 
 export function buildStaticBoard(
   drawing: StaticBoardDrawing,
-  fogPolicy?: TFogPolicy,
-  game: GameBoards = new GameBoards(),
+  fogPolicy: TFogPolicy | undefined,
+  game: GameBoards,
 ): BuiltStaticBoard {
   const grid = parseBoardRows(drawing.rows);
   const exits = classifyExits(grid);

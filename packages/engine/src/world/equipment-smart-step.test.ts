@@ -20,6 +20,7 @@ import { deserializeWorld, serializeWorld } from './server-world';
 import { createServerWorld } from './open-board';
 import type { WorldRun } from './world-commands';
 import { stepWorld } from './world-commands';
+import { testGame } from './game-boards-test-setup';
 
 function equipment(every: number, equipped = true) {
   const inventory = fogInventory(every, equipped);
@@ -29,8 +30,8 @@ function equipment(every: number, equipped = true) {
 }
 
 function scene(every = 5, equipped = true): WorldRun {
-  const world = createServerWorld('silesia', 'smart-step', 'seed', 'hero-1', NO_GEAR);
-  world.map = new HexMapBuilder().name('steps').width(5).height(5).build();
+  const world = createServerWorld('silesia', 'smart-step', 'seed', 'hero-1', NO_GEAR, testGame());
+  world.map = new HexMapBuilder(testGame()).name('steps').width(5).height(5).build();
   for (const tile of world.map.tiles) tile.isRevealed = true;
   world.heroCoordinates = { columnIndex: 2, rowIndex: 2 };
   return runOf(world, { inventory: equipment(every, equipped) });
@@ -64,7 +65,11 @@ describe('A04 Smart Step', () => {
       run = {
         ...run,
         progress: AGGREGATES.progress.schema.parse(JSON.parse(JSON.stringify(run.progress))),
-        world: deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0),
+        world: deserializeWorld(
+          JSON.parse(JSON.stringify(serializeWorld(run.world))),
+          0,
+          testGame(),
+        ),
       };
     }
     expect(costs).toEqual([1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0]);

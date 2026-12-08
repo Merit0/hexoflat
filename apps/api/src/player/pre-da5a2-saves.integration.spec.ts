@@ -35,6 +35,7 @@ import { WorldService } from '../world/world.service';
 import { loadAggregates, loadAggregatesForUpdate, saveAggregate } from './aggregate-store';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 
 type Player = { userId: string; heroId: string };
 type StoredOffer = { definition: QuestDefinition };
@@ -185,9 +186,13 @@ describe.skipIf(!inject('dbAvailable'))('saves written before DA5a-2 (real Postg
         !entry.hexobject &&
         entry.terrain === 'ground',
     )!;
-    tile.hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates),
-      HEXOBJECT_KEYS.SKELETON_PACK,
+    putTestToken(
+      held.map,
+      tile,
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates),
+        HEXOBJECT_KEYS.SKELETON_PACK,
+      ),
     );
     tile.isRevealed = true;
     await writeDocument(expeditionId, key, serializeWorldDocument(held));

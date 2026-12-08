@@ -11,6 +11,7 @@ import {
 } from './object-transition';
 import { NO_GEAR } from './hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame } from '../world/game-boards-test-setup';
 
 describe('object action destinations', () => {
   it.each([
@@ -52,11 +53,12 @@ describe('object action destinations', () => {
   });
 
   it('checks visibility, distance, battle and tool without mutating the map', () => {
-    const world = createServerWorld('silesia', 'map', 'seed', 'hero', NO_GEAR);
+    const world = createServerWorld('silesia', 'map', 'seed', 'hero', NO_GEAR, testGame());
     const tile = world.map.tiles[0];
-    tile.hexobject = HexObjectFactory.create(
-      fixtureTokenId(K.TREASURE_MAP, tile.coordinates),
-      K.TREASURE_MAP,
+    putTestToken(
+      world.map,
+      tile,
+      HexObjectFactory.create(fixtureTokenId(K.TREASURE_MAP, tile.coordinates), K.TREASURE_MAP),
     );
     tile.isRevealed = true;
     const hero = getHexNeighbors(tile.coordinates)[0];
@@ -69,7 +71,7 @@ describe('object action destinations', () => {
     expect(objectTransitionRefusal(tile, tile.coordinates, false, A.OPEN, K.HAND)).toBe('TOO_FAR');
     tile.isRevealed = false;
     expect(check()).toBe('HIDDEN');
-    expect(tile.hexobject.hexobjectKey).toBe(K.TREASURE_MAP);
+    expect(tile.hexobject!.hexobjectKey).toBe(K.TREASURE_MAP);
   });
 
   it('words every refusal for the player instead of showing its code', () => {

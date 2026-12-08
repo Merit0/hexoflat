@@ -10,6 +10,7 @@ import { SILESIA_BOARD } from '../../content/boards/static/silesia';
 import { StaticBoardDrawingSchema } from '../../content/boards/schemas';
 import type { LocationKey } from '../../registry/location-key';
 import { hashStaticDrawing } from '../drawing-hash';
+import { testGame } from '../../world/game-boards-test-setup';
 
 describe('REQ-BOARD-003 MapRegistry static locations built through the pipeline', () => {
   it.each([
@@ -20,8 +21,12 @@ describe('REQ-BOARD-003 MapRegistry static locations built through the pipeline'
     ['silesia-east', SILESIA_EAST_BOARD, 'FOG' as const],
     ['silesia-south', SILESIA_SOUTH_BOARD, 'FOG' as const],
   ])('REQ-BOARD-003 %s is identical to the direct buildStaticBoard result', (key, drawing, fog) => {
-    const created = MapRegistry.get(key as LocationKey).create({ boardId: 'test', seed: 'any' });
-    const legacy = buildStaticBoard(drawing, fog);
+    const created = MapRegistry.get(key as LocationKey).create({
+      boardId: 'test',
+      seed: 'any',
+      game: testGame(),
+    });
+    const legacy = buildStaticBoard(drawing, fog, testGame());
 
     expect(created.map.toJSON()).toEqual(legacy.map.toJSON());
     expect(created.map.fogPolicy).toBe(fog);
@@ -42,9 +47,15 @@ describe('REQ-BOARD-003 MapRegistry static locations built through the pipeline'
   ] as const)(
     'REQ-BOARD-003 %s is the same board after any number of entries with any seed',
     (key) => {
-      const first = MapRegistry.get(key).create({ boardId: 'test', seed: 'entry-0' }).map.toJSON();
+      const first = MapRegistry.get(key)
+        .create({ boardId: 'test', seed: 'entry-0', game: testGame() })
+        .map.toJSON();
       for (let entry = 1; entry <= 20; entry += 1) {
-        const again = MapRegistry.get(key).create({ boardId: 'test', seed: `entry-${entry}` });
+        const again = MapRegistry.get(key).create({
+          boardId: 'test',
+          seed: `entry-${entry}`,
+          game: testGame(),
+        });
         expect(again.map.toJSON()).toEqual(first);
       }
     },

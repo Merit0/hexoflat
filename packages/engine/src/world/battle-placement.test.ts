@@ -30,6 +30,7 @@ import { actWorld, stepWorld } from './world-commands';
 import { battleStableKey } from '../battle/hex-battle-geom';
 import { parseCoordinateKey } from '../boards/board-cell-map';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame } from './game-boards-test-setup';
 
 const { CHEST, DELVE_DESCENT, HAND, LONE_SKELETON, SKELETON_PACK } = HEXOBJECT_KEYS;
 
@@ -44,7 +45,8 @@ function runOn(world: ServerWorld): TravelRun {
     now: 1_000,
     loadStored: () => null,
     loadById: () => null,
-    create: (key) => createServerWorld(key, `fresh-${key}`, 'placement', HERO, NO_GEAR),
+    create: (key) => createServerWorld(key, `fresh-${key}`, 'placement', HERO, NO_GEAR, testGame()),
+    game: testGame(),
   };
 }
 
@@ -54,7 +56,7 @@ function singleSquad(): TravelRun {
   const state = squadWorld({ squads: [{ key: SKELETON_PACK, at: squadAt }], hero: heroAt });
   hexAction(state, EHexActionType.ATTACK, squadAt);
   const world: ServerWorld = {
-    ...createServerWorld('cave', 'placement-single', 'placement-single', HERO, NO_GEAR),
+    ...createServerWorld('cave', 'placement-single', 'placement-single', HERO, NO_GEAR, testGame()),
     map: state.map,
     heroCoordinates: { ...heroAt },
     engagement: state.engagement ?? null,
@@ -73,6 +75,7 @@ function chestGuards(): TravelRun {
     boardId: mapId,
     seed,
     params: { ...params, chestChance: '1/1', guardedChestChance: '1/1' },
+    game: testGame(),
   });
   const world = buildServerWorld(
     { locationKey, mapId, worldSeed: seed, recipe, heroId: HERO, sight: NO_GEAR },
@@ -82,14 +85,14 @@ function chestGuards(): TravelRun {
   const at = standBeside(run.world, CHEST);
   const chest = run.world.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === CHEST)!;
   const spare = freeBeside(run.world);
-  spare.hexobject = HexObjectFactory.create(
-    fixtureTokenId(LONE_SKELETON, spare.coordinates),
-    LONE_SKELETON,
-    {
+  putTestToken(
+    run.world.map,
+    spare,
+    HexObjectFactory.create(fixtureTokenId(LONE_SKELETON, spare.coordinates), LONE_SKELETON, {
       guards: chest.hexobject!.id,
-    },
+    }),
   );
-  run.world = deserializeWorld(serializeWorld(run.world), run.now);
+  run.world = deserializeWorld(serializeWorld(run.world), run.now, testGame());
   const opened = actWorld(run, {
     heroId: HERO,
     coordinates: at,
@@ -116,7 +119,14 @@ function severalZones(): TravelRun {
     ],
   });
   for (const { squad } of placedSquads(state.map)) squad.creature.squad.watcher = true;
-  const world = createServerWorld('cave', 'placement-zones', 'placement-zones', HERO, NO_GEAR);
+  const world = createServerWorld(
+    'cave',
+    'placement-zones',
+    'placement-zones',
+    HERO,
+    NO_GEAR,
+    testGame(),
+  );
   world.map = state.map;
   world.heroCoordinates = { ...start };
   const run = runOn(world);
@@ -194,7 +204,11 @@ describe('REQ-BT-01 battle start placement', () => {
 
   it.each(SCENARIOS)('a reload of %s serves the placement of the start', (_name, scenario) => {
     const { world, steps } = started(scenario());
-    const reloaded = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 2_000);
+    const reloaded = deserializeWorld(
+      JSON.parse(JSON.stringify(serializeWorld(world))),
+      2_000,
+      testGame(),
+    );
     expect(reloaded.battle!.placement).toEqual(world.battle!.placement);
     expect(serverBattleView(reloaded)!.placement).toEqual(steps[0].battle!.placement);
     const legacy = { ...reloaded, battle: { ...reloaded.battle!, placement: undefined } };

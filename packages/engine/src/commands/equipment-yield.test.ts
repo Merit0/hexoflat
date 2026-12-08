@@ -8,16 +8,20 @@ import { applyCommand } from './apply-command';
 import { createContext, toState } from './command-test-context';
 import HexMapModel from '../map/models/hex-map-model';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { testTokens } from '../world/game-boards-test-setup';
+import { putTestToken, testGame, testTokens } from '../world/game-boards-test-setup';
 
 const HERO = 'hero-1';
 
 function setup(type: 'CUT' | 'MINE', bonus = 0) {
   const tool = type === 'CUT' ? 'axe' : 'pickaxe';
   const resource = type === 'CUT' ? 'tree' : 'rock';
-  const map = new HexMapBuilder().name('yield-test').width(2).height(1).build();
+  const map = new HexMapBuilder(testGame()).name('yield-test').width(2).height(1).build();
   const tile = map.tiles[0];
-  tile.hexobject = HexObjectFactory.create(fixtureTokenId(resource, tile.coordinates), resource);
+  putTestToken(
+    map,
+    tile,
+    HexObjectFactory.create(fixtureTokenId(resource, tile.coordinates), resource),
+  );
   const state = toState(map);
   state.inventory = emptyInventoryState(HERO);
   state.inventory.equip.weapon = {

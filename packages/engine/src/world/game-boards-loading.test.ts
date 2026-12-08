@@ -20,6 +20,7 @@ import { GameBoards, type LoadedBoard } from './game-boards';
 import { createServerWorld, openBoard } from './open-board';
 import { deserializeWorld, serializeWorld } from './server-world';
 import { serializeWorldDocument } from './static-board-document';
+import { putTestToken, testGame } from './game-boards-test-setup';
 
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const SOURCES = ['packages/engine/src', 'apps/web/src', 'apps/api/src'];
@@ -43,7 +44,7 @@ function placedIds(map: HexMapModel): string[] {
 
 function builderBoard(game: GameBoards): LoadedBoard {
   const map = new HexMapBuilder(game).name('reg-builder').width(2).height(1).build();
-  map.tiles[0].hexobject = HexObjectFactory.create(map.mintTokenId(), HEXOBJECT_KEYS.TREE);
+  putTestToken(map, map.tiles[0], HexObjectFactory.create(map.mintTokenId(), HEXOBJECT_KEYS.TREE));
   return { mapId: 'reg-builder', map };
 }
 
@@ -63,8 +64,12 @@ function assembledBoard(game: GameBoards): LoadedBoard {
 }
 
 function jsonBoard(game: GameBoards): LoadedBoard {
-  const scratch = new HexMapBuilder().name('reg-json').width(2).height(1).build();
-  scratch.tiles[1].hexobject = HexObjectFactory.create(scratch.mintTokenId(), HEXOBJECT_KEYS.ROCK);
+  const scratch = new HexMapBuilder(testGame()).name('reg-json').width(2).height(1).build();
+  putTestToken(
+    scratch,
+    scratch.tiles[1],
+    HexObjectFactory.create(scratch.mintTokenId(), HEXOBJECT_KEYS.ROCK),
+  );
   const json = JSON.parse(JSON.stringify(scratch.toJSON())) as ISerializedHexMap;
   return { mapId: 'reg-json', map: HexMapModel.fromJSON(json, 0, { tokens: game.tokens }) };
 }
@@ -102,7 +107,7 @@ const CREATION_PATHS: [string, (game: GameBoards) => LoadedBoard][] = [
   [
     'openBoard STORED',
     (game) => {
-      const saved = createServerWorld('silesia-east', 'reg-east', SEED, HERO, NO_GEAR);
+      const saved = createServerWorld('silesia-east', 'reg-east', SEED, HERO, NO_GEAR, testGame());
       const document: unknown = JSON.parse(JSON.stringify(serializeWorldDocument(saved)));
       return openBoard(
         { kind: 'STORED', document, now: 0 },
@@ -114,7 +119,14 @@ const CREATION_PATHS: [string, (game: GameBoards) => LoadedBoard][] = [
   [
     'deserializeWorld',
     (game) => {
-      const saved = createServerWorld('silesia-north', 'reg-north', SEED, HERO, NO_GEAR);
+      const saved = createServerWorld(
+        'silesia-north',
+        'reg-north',
+        SEED,
+        HERO,
+        NO_GEAR,
+        testGame(),
+      );
       return deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(saved))), 0, game);
     },
   ],
@@ -137,7 +149,7 @@ describe('REQ-REG-04 a token registry is made only by GameBoards', () => {
 
 describe('REQ-REG-05 boards from every creation path share one GameBoards', () => {
   it('REQ-REG-05 every placed token is found by tokenById and placedOn', () => {
-    const game = new GameBoards();
+    const game = testGame();
     const boards = CREATION_PATHS.map(([name, build]) => ({ name, board: build(game) }));
     let total = 0;
     for (const { name, board } of boards) {
@@ -158,7 +170,7 @@ describe('REQ-REG-05 boards from every creation path share one GameBoards', () =
   it.each(CREATION_PATHS)(
     'REQ-REG-05 %s builds into the registry of the given game',
     (_, build) => {
-      const game = new GameBoards();
+      const game = testGame();
       const { map } = build(game);
       expect(map.tokens.registry).toBe(game.tokens);
       for (const id of placedIds(map)) expect(game.tokenById(id)).toBe(map.tokenById(id));
@@ -166,7 +178,7 @@ describe('REQ-REG-05 boards from every creation path share one GameBoards', () =
   );
 
   it('REQ-REG-05 a duplicate id on a second board is refused with TOKEN_ID_TAKEN', () => {
-    const game = new GameBoards();
+    const game = testGame();
     createServerWorld('camping', 'reg-camp', SEED, HERO, NO_GEAR, game);
     expect(() => createServerWorld('camping', 'reg-camp-2', SEED, HERO, NO_GEAR, game)).toThrow(
       expect.objectContaining({ code: 'TOKEN_ID_TAKEN' }),
@@ -175,7 +187,7 @@ describe('REQ-REG-05 boards from every creation path share one GameBoards', () =
   });
 
   it('REQ-REG-05 a board opened again under its map id replaces the earlier copy', () => {
-    const game = new GameBoards();
+    const game = testGame();
     const earlier = createServerWorld('camping', 'reg-camp', SEED, HERO, NO_GEAR, game);
     const later = createServerWorld('camping', 'reg-camp', SEED, HERO, NO_GEAR, game);
     expect(game.loaded()).toEqual(['reg-camp']);
@@ -187,7 +199,7 @@ describe('REQ-REG-05 boards from every creation path share one GameBoards', () =
 
 describe('REQ-REG-07 an unloaded board keeps only ids', () => {
   it('REQ-REG-07 unload takes every token of the board out of the registry', () => {
-    const game = new GameBoards();
+    const game = testGame();
     const home = createServerWorld('camping', 'reg-camp', SEED, HERO, NO_GEAR, game);
     const field = createServerWorld('cave', 'reg-cave', SEED, HERO, NO_GEAR, game);
     const homeIds = placedIds(home.map);
@@ -203,7 +215,7 @@ describe('REQ-REG-07 an unloaded board keeps only ids', () => {
   });
 
   it('REQ-REG-07 every read of an unloaded board throws BOARD_NOT_LOADED', () => {
-    const game = new GameBoards();
+    const game = testGame();
     const home = createServerWorld('camping', 'reg-camp', SEED, HERO, NO_GEAR, game);
     const tile = home.map.tiles.find((cell) => cell.tokenId !== null)!;
     const id = tile.tokenId!;
@@ -215,7 +227,7 @@ describe('REQ-REG-07 an unloaded board keeps only ids', () => {
     expect(() => home.map.toJSON()).toThrow(expect.objectContaining(notLoaded));
     expect(() => home.map.tokens.tokens('TOP')).toThrow(expect.objectContaining(notLoaded));
     expect(() => {
-      tile.hexobject = null;
+      putTestToken(home.map, tile, null);
     }).toThrow(expect.objectContaining(notLoaded));
     expect(() => game.load(home)).toThrow(expect.objectContaining(notLoaded));
     expect(tile.tokenId).toBe(id);

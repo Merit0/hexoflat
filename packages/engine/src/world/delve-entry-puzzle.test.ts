@@ -18,6 +18,7 @@ import { deserializeWorld, serializeWorld } from './server-world';
 import { enterPortalWorld, openPortalWorld } from './portal-world';
 import type { TravelRun } from './travel-types';
 import { actWorld, stepWorld } from './world-commands';
+import { testGame } from './game-boards-test-setup';
 
 it('REQ-DELVE-012 follows a numbered route on the held map and reveals its descent', () => {
   let { run } = inside();
@@ -44,7 +45,7 @@ it('REQ-DELVE-012 follows a numbered route on the held map and reveals its desce
     if (!outcome.ok) throw new Error(outcome.code);
     run = {
       ...run,
-      world: deserializeWorld(serializeWorld(outcome.world), 0),
+      world: deserializeWorld(serializeWorld(outcome.world), 0, testGame()),
       progress: outcome.progress,
     };
     expect(run.world.entryPuzzle?.solved).toBe(index + 1);
@@ -116,11 +117,12 @@ function failPath(failureEnemy: THexobjectKey = HEXOBJECT_KEYS.LONE_SKELETON) {
     expect(run.world.map.tiles.some(({ hexobject }) => asSquad(hexobject))).toBe(false);
     const wrong = numberedChoice(run, enteredWrong ? undefined : puzzle.terms[index]);
     run = advance(run, wrong?.coordinates ?? puzzle.trail[index]);
-    if (!enteredWrong && wrong) run.world = deserializeWorld(serializeWorld(run.world), run.now);
+    if (!enteredWrong && wrong)
+      run.world = deserializeWorld(serializeWorld(run.world), run.now, testGame());
     enteredWrong ||= !!wrong;
   }
   expect(enteredWrong).toBe(true);
-  const world = deserializeWorld(serializeWorld(run.world), run.now);
+  const world = deserializeWorld(serializeWorld(run.world), run.now, testGame());
   const enemy = world.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === failureEnemy)!;
   expect(enemy).toMatchObject({
     isRevealed: true,
@@ -233,6 +235,7 @@ it.each(DELVE_PROFILES)(
         boardId: recipe.id,
         seed: delveLevelSeed(seed, 0),
         params,
+        game: testGame(),
       });
       const { legs } = measureDelveEntry(board, profile, seed, 0);
       expect(legs.length, seed).toBeGreaterThan(0);

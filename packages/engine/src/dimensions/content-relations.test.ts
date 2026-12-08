@@ -17,6 +17,7 @@ import { boardRoleOf } from '../registry/location-key';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { battleBoardMapId } from '../battle/battle-field';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { testGame } from '../world/game-boards-test-setup';
 
 function gateWorksOn(location: string, key: THexobjectKey): boolean {
   const gate = HexObjectFactory.create(fixtureTokenId(key, { columnIndex: 0, rowIndex: 0 }), key);
@@ -27,13 +28,17 @@ function gateWorksOn(location: string, key: THexobjectKey): boolean {
 describe('authored world relations', () => {
   it('permits the cave terrain without opening its scope to other Earth objects', () => {
     expect(() =>
-      runBoardPipeline(CAVE_MODEL, { boardId: CAVE_MODEL.id, seed: 'dimension-cave' }),
+      runBoardPipeline(CAVE_MODEL, {
+        boardId: CAVE_MODEL.id,
+        seed: 'dimension-cave',
+        game: testGame(),
+      }),
     ).not.toThrow();
     let refused: unknown;
     try {
       runBoardPipeline(
         { ...CAVE_MODEL, foreignPlacements: [] },
-        { boardId: 'test', seed: 'dimension-cave' },
+        { boardId: 'test', seed: 'dimension-cave', game: testGame() },
       );
     } catch (error) {
       refused = error;
@@ -52,12 +57,15 @@ describe('authored world relations', () => {
   it('refuses a drawing attached to a recipe of another dimension', () => {
     const recipe = staticRecipe(CAMPING_BOARD, { fog: 'NONE' });
     expect(() =>
-      runBoardPipeline({ ...recipe, dimension: EDimension.HEAVEN }, { boardId: 'test', seed: '' }),
+      runBoardPipeline(
+        { ...recipe, dimension: EDimension.HEAVEN },
+        { boardId: 'test', seed: '', game: testGame() },
+      ),
     ).toThrow(/recipe:camping: draw camping in heaven; drawing belongs to earth/);
   });
 
   it('checks resource respawns before placing an object', () => {
-    const map = new HexMapBuilder().name('scope-spawn').width(1).height(1).build();
+    const map = new HexMapBuilder(testGame()).name('scope-spawn').width(1).height(1).build();
     const tile = map.tiles[0];
     tile.resourceSpawner = {
       proto: { hexobjectKey: 'tree' },

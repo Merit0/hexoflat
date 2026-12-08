@@ -15,6 +15,7 @@ import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useMovePreview } from './use-move-preview';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const HERO_AT = { columnIndex: 1, rowIndex: 1 };
 const NEAR = { columnIndex: 1, rowIndex: 0 };
@@ -23,7 +24,7 @@ const FAR = { columnIndex: 1, rowIndex: 3 };
 function setup(will: number, locationKey: 'silesia' | 'camping' = 'silesia', heroSteps = 0) {
   const world = useWorldMapStore();
   const hero = useHeroStore();
-  const map = new HexMapBuilder().name('effort-preview').width(4).height(5).build();
+  const map = new HexMapBuilder(testGame()).name('effort-preview').width(4).height(5).build();
   for (const tile of map.tiles) tile.isRevealed = true;
   world.map = map;
   world.currentLocationKey = locationKey;
@@ -47,7 +48,7 @@ function setup(will: number, locationKey: 'silesia' | 'camping' = 'silesia', her
     hero,
     look,
     put: (at: IHexCoordinates, key: typeof K.TREE) => {
-      tileAt(at)!.hexobject = HexObjectFactory.create(fixtureTokenId(key, at), key);
+      putTestToken(map, tileAt(at)!, HexObjectFactory.create(fixtureTokenId(key, at), key));
     },
   };
 }

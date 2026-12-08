@@ -6,6 +6,7 @@ import { coordinateKey, getHexNeighbors } from '../../utils/hex-utils';
 import { checkTacticalBudget, ringOf } from './pieces/battlefield';
 import { draftFrom, pieceContext, probeRecipe } from './piece-test-setup';
 import { runBoardPipeline } from './run-board-pipeline';
+import { testGame } from '../../world/game-boards-test-setup';
 
 const SEEDS = 200;
 const FRAME = { frame: { columns: 13, rows: 11 } };
@@ -17,6 +18,7 @@ function field(seed: string, stages: { form?: Piece[]; relief?: Piece[]; objects
   return runBoardPipeline(probeRecipe({ form: [FULL_HEXAGON], ...stages }), {
     boardId: 'test',
     seed,
+    game: testGame(),
   });
 }
 

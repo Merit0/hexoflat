@@ -26,6 +26,7 @@ import { travelWorld, type TravelRun } from './travel';
 import { actWorld, stepWorld } from './world-commands';
 import { EHexActionType } from '../enums/hex-action-type';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from './game-boards-test-setup';
 
 const SOUTH = 'silesia-cave-south';
 const { DELVE_DESCENT, CAVE_EXIT } = HEXOBJECT_KEYS;
@@ -214,7 +215,7 @@ describe('REQ-DELVE-021 the retreat is free', () => {
         kinds.add(kind);
         if (index > 0)
           ({ delves, record } = enterDelveLevel(delves, record, { heroId: HERO, index }));
-        const world = createDelveWorld(record, HERO, NO_GEAR);
+        const world = createDelveWorld(record, HERO, NO_GEAR, testGame());
         const label = `${n}/${index} ${currentLevelOf(record).kind}`;
         const open = walkable(world);
         const arrival = coordinateKey(world.heroCoordinates!);

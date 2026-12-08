@@ -7,6 +7,7 @@ import { MapRegistry } from '../registry/world-map-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { mustBeReachable } from './board-reachability';
 import { isTerrainPassable } from './terrain';
+import { testGame } from '../world/game-boards-test-setup';
 
 const BOARDS = [
   'camping',
@@ -45,7 +46,7 @@ function stoodOn(tiles: HexTileModel[], start: HexTileModel): Set<string> {
 
 function boardOf(key: (typeof BOARDS)[number]) {
   const definition = MapRegistry.get(key);
-  const { tiles } = definition.create({ boardId: 'test', seed: 'reach' }).map;
+  const { tiles } = definition.create({ boardId: 'test', seed: 'reach', game: testGame() }).map;
   const exits = tiles.filter((tile) => tile.exit);
   const gates = tiles.filter(
     ({ hexobject }) => hexobject && getMeta(hexobject.hexobjectKey).enter !== undefined,

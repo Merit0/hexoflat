@@ -14,7 +14,7 @@ import {
   type BudgetBoard,
 } from './delve-will-budget';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { testCell, testTokens } from '../world/game-boards-test-setup';
+import { putTestToken, testBoard, testCell, testTokens } from '../world/game-boards-test-setup';
 
 const { CAVE_EXIT, CHEST, DELVE_DESCENT, LONE_SKELETON } = HEXOBJECT_KEYS;
 
@@ -24,10 +24,15 @@ function tile(
   key?: THexobjectKey,
   overrides?: Record<string, unknown>,
 ): HexTileModel {
-  const hex = testCell();
+  const board = testBoard();
+  const hex = testCell(board);
   hex.coordinates = { columnIndex, rowIndex };
   if (key)
-    hex.hexobject = HexObjectFactory.create(fixtureTokenId(key, hex.coordinates), key, overrides);
+    putTestToken(
+      board,
+      hex,
+      HexObjectFactory.create(fixtureTokenId(key, hex.coordinates), key, overrides),
+    );
   return hex;
 }
 

@@ -28,6 +28,7 @@ import {
   type WorldRun,
 } from './index';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from './game-boards-test-setup';
 
 const HERO_AT = { columnIndex: 3, rowIndex: 4 };
 const SQUAD_AT = { columnIndex: 4, rowIndex: 4 };
@@ -42,6 +43,8 @@ function inventory(): InventoryState {
 }
 
 const camps = new Map<string, ServerWorld>();
+const freshWorld = (key: Parameters<typeof createServerWorld>[0]) =>
+  createServerWorld(key, `fresh-${key}`, 'expedition', HERO, NO_GEAR, testGame());
 
 function engaged(seed = 'seed-1'): TravelRun {
   camps.clear();
@@ -70,10 +73,11 @@ function engaged(seed = 'seed-1'): TravelRun {
     loadStored: (key) => (key === 'camping' ? (camps.get('camping') ?? null) : null),
     loadById: () => null,
     create: (key) => {
-      const created = createServerWorld(key, `fresh-${key}`, 'expedition', HERO, NO_GEAR);
+      const created = freshWorld(key);
       if (key === 'camping') camps.set('camping', created);
       return created;
     },
+    game: testGame(),
   };
 }
 
@@ -389,7 +393,7 @@ describe('LG5g a battle saved before LG5f without a token secret', () => {
     const raw = serializeWorld(table.run.world);
     const fresh = raw.battle!.tokenSecret;
     delete (raw.battle as Partial<BattleState>).tokenSecret;
-    const loaded = deserializeWorld(JSON.parse(JSON.stringify(raw)), 0);
+    const loaded = deserializeWorld(JSON.parse(JSON.stringify(raw)), 0, testGame());
     expect(loaded.battle!.tokenSecret).toEqual(worldTokenSecret(table.run.world));
     expect(loaded.battle!.tokenSecret).toEqual(fresh);
     expect(fresh).toEqual({ seed: 'seed-old', mapId: 'map-1' });

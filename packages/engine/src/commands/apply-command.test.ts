@@ -8,13 +8,14 @@ import { applyCommand } from './apply-command';
 import { buildHero, createContext, toState } from './command-test-context';
 import type { HexEngineCommand } from './hex-engine-commands';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame } from '../world/game-boards-test-setup';
 
 function buildMap(): HexMapModel {
-  return new HexMapBuilder().name('test').width(2).height(1).build();
+  return new HexMapBuilder(testGame()).name('test').width(2).height(1).build();
 }
 
 function buildMovementMap(): HexMapModel {
-  const map = new HexMapBuilder().name('movement-test').width(3).height(3).build();
+  const map = new HexMapBuilder(testGame()).name('movement-test').width(3).height(3).build();
   for (const tile of map.tiles) tile.isRevealed = true;
   return map;
 }
@@ -23,9 +24,13 @@ describe('applyCommand: START_HEX_ACTION', () => {
   it('starts a valid action and emits HEX_ACTION_STARTED', () => {
     const map = buildMap();
     const tile = map.tiles[0];
-    tile.hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.TREE, tile.coordinates),
-      HEXOBJECT_KEYS.TREE,
+    putTestToken(
+      map,
+      tile,
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.TREE, tile.coordinates),
+        HEXOBJECT_KEYS.TREE,
+      ),
     );
     const ctx = createContext();
 
@@ -85,9 +90,13 @@ describe('applyCommand: START_HEX_ACTION', () => {
   it('rejects when the wrong tool is used', () => {
     const map = buildMap();
     const tile = map.tiles[0];
-    tile.hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.TREE, tile.coordinates),
-      HEXOBJECT_KEYS.TREE,
+    putTestToken(
+      map,
+      tile,
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.TREE, tile.coordinates),
+        HEXOBJECT_KEYS.TREE,
+      ),
     );
     const ctx = createContext();
 
@@ -137,9 +146,13 @@ describe('applyCommand: FINISH_PENDING_ACTIONS', () => {
   it('finishes a due action and emits changed:true', () => {
     const map = buildMap();
     const tile = map.tiles[0];
-    tile.hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.TREE, tile.coordinates),
-      HEXOBJECT_KEYS.TREE,
+    putTestToken(
+      map,
+      tile,
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.TREE, tile.coordinates),
+        HEXOBJECT_KEYS.TREE,
+      ),
     );
     tile.pendingAction = {
       type: EHexActionType.CUT,
@@ -197,9 +210,13 @@ describe('applyCommand: WORLD_TICK', () => {
     const map = buildMap();
     const [tileA, tileB] = map.tiles;
 
-    tileA.hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.TREE, tileA.coordinates),
-      HEXOBJECT_KEYS.TREE,
+    putTestToken(
+      map,
+      tileA,
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.TREE, tileA.coordinates),
+        HEXOBJECT_KEYS.TREE,
+      ),
     );
     tileA.pendingAction = {
       type: EHexActionType.CUT,

@@ -18,6 +18,7 @@ import {
   standBeside,
   through,
 } from './delve-world-test-setup';
+import { testGame } from './game-boards-test-setup';
 
 const {
   CAMPING_ENTRANCE,
@@ -44,13 +45,14 @@ function runIn(world: ServerWorld, stored: Partial<Record<LocationKey, ServerWor
     now: 1_000,
     loadStored: (key) => stored[key] ?? null,
     loadById: () => null,
-    create: (key) => createServerWorld(key, `fresh-${key}`, SEED, HERO, NO_GEAR),
+    create: (key) => createServerWorld(key, `fresh-${key}`, SEED, HERO, NO_GEAR, testGame()),
+    game: testGame(),
   };
   return run;
 }
 
 function gate(from: LocationKey, key: THexobjectKey): Arrived {
-  const world = createServerWorld(from, `${from}-1`, SEED, HERO, NO_GEAR);
+  const world = createServerWorld(from, `${from}-1`, SEED, HERO, NO_GEAR, testGame());
   const at = standBeside(world, key);
   const out = travelWorld(runIn(world), { kind: 'gate', coordinates: at });
   if (!out.ok) throw new Error(out.code);
@@ -135,9 +137,9 @@ describe('REQ-TR-01 every token transition reaches the same board and arrival ce
   });
 
   it('REQ-TR-01 the way up of a level that belongs to no visit leads to Silesia', () => {
-    const cave = createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR);
+    const cave = createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR, testGame());
     const at = standBeside(cave, CAVE_EXIT);
-    const silesia = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR);
+    const silesia = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR, testGame());
     const out = travelWorld(runIn(cave, { silesia }), { kind: 'gate', coordinates: at });
     if (!out.ok) throw new Error(out.code);
     expect(landing(out)).toMatchInlineSnapshot(`"silesia@11,3"`);
@@ -146,7 +148,7 @@ describe('REQ-TR-01 every token transition reaches the same board and arrival ce
   it('REQ-TR-01 every board edge exit crosses to its atlas neighbour', () => {
     const crossed: Record<string, string> = {};
     for (const key of LOCATION_KEYS.filter(isSurfaceLocation)) {
-      const world = createServerWorld(key, `${key}-1`, SEED, HERO, NO_GEAR);
+      const world = createServerWorld(key, `${key}-1`, SEED, HERO, NO_GEAR, testGame());
       const exits = world.map.tiles.filter((tile) => tile.exit);
       for (const exit of exits) {
         world.heroCoordinates = { ...exit.coordinates };

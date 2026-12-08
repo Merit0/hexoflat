@@ -9,6 +9,7 @@ import { createKnowledgeState, knowledgeStateSchema } from '../knowledge/state';
 import type { KnowledgeContext } from '../knowledge/commands';
 import type { SacrificeOptionId } from './sacrifice-rules';
 import type { SkillId } from './skill-content';
+import { testGame } from '../world/game-boards-test-setup';
 
 function stateFixture(
   will: number,
@@ -19,7 +20,7 @@ function stateFixture(
   knowledge.capacity = capacity;
   knowledge.current = will;
   return {
-    map: new HexMapBuilder().name('camp').width(2).height(2).build(),
+    map: new HexMapBuilder(testGame()).name('camp').width(2).height(2).build(),
     heroes: {},
     knowledge,
     knowledgeContext: {

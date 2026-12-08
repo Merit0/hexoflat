@@ -9,11 +9,19 @@ import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 import { cacheServerWorld, forgetServerWorld } from '@/services/player/world-sync';
 import { applyWorldResult, readCachedWorld, servedGameOf, type ReplayDeps } from './served-world';
+import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const NO_REPLAY = { tileAt: () => null } as unknown as ReplayDeps;
 
 function cachedCamp() {
-  const world = createServerWorld('camping', 'map-game', 'game-seed', 'hero-1', NO_GEAR);
+  const world = createServerWorld(
+    'camping',
+    'map-game',
+    'game-seed',
+    'hero-1',
+    NO_GEAR,
+    testGame(),
+  );
   cacheServerWorld('camping', JSON.stringify(serializeWorld(world)));
   return world;
 }
@@ -41,7 +49,7 @@ describe('REQ-REG-10 every served world owns its game', () => {
     const held = reactive(served.map) as HexMapModel;
     const free = server.map.tiles.find((tile) => tile.isRevealed && !tile.hexobject)!;
     const before = snapshotTiles(server.map);
-    free.hexobject = HexObjectFactory.create('map-game:t900', HEXOBJECT_KEYS.SWORD);
+    putTestToken(server.map, free, HexObjectFactory.create('map-game:t900', HEXOBJECT_KEYS.SWORD));
     const tileDiffs = diffTiles(before, server.map);
     const result = { ok: true, tileDiffs, events: [], effects: [] };
     applyWorldResult(held, result as unknown as Parameters<typeof applyWorldResult>[1], NO_REPLAY);

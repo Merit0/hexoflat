@@ -157,11 +157,7 @@ function upcastWorldContent(raw: unknown): unknown {
   return { ...(world as object), contentVersion: CONTENT_VERSION };
 }
 
-export function deserializeWorld(
-  raw: unknown,
-  now: number,
-  game: GameBoards = new GameBoards(),
-): ServerWorld {
+export function deserializeWorld(raw: unknown, now: number, game: GameBoards): ServerWorld {
   const stale = staleWorldOf(raw);
   if (stale) throw stale;
   const parsed = serializedWorldSchema.parse(upcastWorldContent(raw));

@@ -19,6 +19,7 @@ import { actWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { drawnTokenId } from '../boards/token-ids';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame } from './game-boards-test-setup';
 
 export const HERO = 'hero-1';
 export const SEED = 'seed';
@@ -32,9 +33,9 @@ export function game() {
     index[world.locationKey] = world.mapId;
   };
   for (const key of ['camping', 'silesia'] as const)
-    save(createServerWorld(key, `${key}-1`, SEED, HERO, NO_GEAR));
+    save(createServerWorld(key, `${key}-1`, SEED, HERO, NO_GEAR, testGame()));
   const create = vi.fn((key: LocationKey) =>
-    createServerWorld(key, `fresh-${key}`, SEED, HERO, NO_GEAR),
+    createServerWorld(key, `fresh-${key}`, SEED, HERO, NO_GEAR, testGame()),
   );
   const run: TravelRun = {
     world: docs.get('silesia-1')!,
@@ -45,6 +46,7 @@ export function game() {
     loadStored: (key) => docs.get(index[key] ?? '') ?? null,
     loadById: (mapId) => docs.get(mapId) ?? null,
     create,
+    game: testGame(),
   };
   return { docs, run, create, save };
 }
@@ -62,7 +64,11 @@ export function freeBeside(world: ServerWorld) {
 
 export function place(world: ServerWorld, key: THexobjectKey, profileId?: string) {
   const tile = freeBeside(world);
-  tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, tile.coordinates), key);
+  putTestToken(
+    world.map,
+    tile,
+    HexObjectFactory.create(fixtureTokenId(key, tile.coordinates), key),
+  );
   if (profileId)
     (tile.hexobject as { construction?: object }).construction = {
       ...(tile.hexobject as { construction?: object }).construction,

@@ -28,6 +28,7 @@ import {
 } from './index';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { testGame } from './game-boards-test-setup';
 
 const ON = { ...BATTLE_RULES, graveLootEnabled: true };
 const OFF = { ...BATTLE_RULES, graveLootEnabled: false };
@@ -59,7 +60,7 @@ function engaged(): TravelRun {
     engagement: state.engagement ?? null,
     battle: null,
   };
-  const camp = createServerWorld('camping', 'fresh-camp', 'expedition', HERO, NO_GEAR);
+  const camp = createServerWorld('camping', 'fresh-camp', 'expedition', HERO, NO_GEAR, testGame());
   return {
     world,
     progress: emptyProgressState(HERO),
@@ -68,7 +69,9 @@ function engaged(): TravelRun {
     now: 10_000,
     loadStored: (key) => (key === 'camping' ? camp : null),
     loadById: () => null,
-    create: (key) => createServerWorld(key, `fresh-${key}`, 'expedition', HERO, NO_GEAR),
+    create: (key) =>
+      createServerWorld(key, `fresh-${key}`, 'expedition', HERO, NO_GEAR, testGame()),
+    game: testGame(),
   };
 }
 
@@ -111,7 +114,11 @@ describe('REQ-LOOT-088 a victory the server holds with grave loot on', () => {
     const run = wonRun();
     const battle = run.world.battle!;
     expect(battle.collect!.graves.length).toBeGreaterThan(0);
-    const restored = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0);
+    const restored = deserializeWorld(
+      JSON.parse(JSON.stringify(serializeWorld(run.world))),
+      0,
+      testGame(),
+    );
     expect(restored.battle).toEqual(battle);
   });
 

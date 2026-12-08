@@ -20,6 +20,7 @@ import {
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { drawnTokenId } from '../boards/token-ids';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame } from '../world/game-boards-test-setup';
 
 export const HERO = 'hero-1';
 
@@ -55,7 +56,7 @@ export function putObject(
   overrides?: Record<string, unknown>,
 ): HexTileModel {
   const tile = tileOf(world, at);
-  tile.hexobject = HexObjectFactory.create(fixtureTokenId(key, at), key, overrides);
+  putTestToken(world.map, tile, HexObjectFactory.create(fixtureTokenId(key, at), key, overrides));
   tile.isRevealed = true;
   return tile;
 }
@@ -77,7 +78,7 @@ export interface ChestScene {
 }
 
 export function chestScene(seed = 'chest-seed'): ChestScene {
-  const world = createServerWorld('cave', 'map-chest', seed, HERO, NO_GEAR);
+  const world = createServerWorld('cave', 'map-chest', seed, HERO, NO_GEAR, testGame());
   const entry = { ...world.heroCoordinates! };
   const chest = freeNeighbour(world, entry);
   putObject(world, chest, HEXOBJECT_KEYS.CHEST);

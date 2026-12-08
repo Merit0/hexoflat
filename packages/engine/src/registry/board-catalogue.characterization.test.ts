@@ -24,6 +24,7 @@ import { HOME_LOCATION } from '../world/enter-rule';
 import { homeOf, journeyOf } from '../world/journey';
 import { drawnDelveEntrances } from '../content/boards/delve-entrance-spots';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { testGame } from '../world/game-boards-test-setup';
 
 const LOCATIONS = [
   'camping',
@@ -125,7 +126,11 @@ describe('board catalogue characterization: gates, portals and delves', () => {
 
   it('connects every gate placed on a location board to its content target', () => {
     const placed = LOCATION_KEYS.flatMap((from) => {
-      const { map } = MapRegistry.get(from).create({ boardId: 'test', seed: 'gates' });
+      const { map } = MapRegistry.get(from).create({
+        boardId: 'test',
+        seed: 'gates',
+        game: testGame(),
+      });
       return map.tiles.flatMap((tile) => {
         const contract = tileTransitionContract(map.config, tile);
         return contract

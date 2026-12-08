@@ -4,15 +4,17 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
 import { inside } from '../world/delve-world-test-setup';
 import { showSecretPathNumbers } from './secret-path';
+import { putTestToken } from '../world/game-boards-test-setup';
 
 it('REQ-GEN-FOG-02 a token on the next trail hex leaves every shown choice with a number', () => {
   const { run } = inside();
   const puzzle = run.world.entryPuzzle!;
   const next = coordinateKey(puzzle.trail[puzzle.solved]);
   const tile = run.world.map.tiles.find(({ coordinates }) => coordinateKey(coordinates) === next)!;
-  tile.hexobject = HexObjectFactory.create(
-    run.world.map.mintTokenId(),
-    HEXOBJECT_KEYS.LONE_SKELETON,
+  putTestToken(
+    run.world.map,
+    tile,
+    HexObjectFactory.create(run.world.map.mintTokenId(), HEXOBJECT_KEYS.LONE_SKELETON),
   );
   showSecretPathNumbers(run.world.map, puzzle, run.world.worldSeed);
   const shown = run.world.map.tiles.flatMap(({ secretPathNumber }) =>

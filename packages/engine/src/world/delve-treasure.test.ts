@@ -24,6 +24,7 @@ import { buildServerWorld, deserializeWorld, serializeWorld } from './server-wor
 import { travelWorld, type TravelRun } from './travel';
 import { actWorld } from './world-commands';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame } from './game-boards-test-setup';
 
 const { CHEST, CHEST_OPEN, CAVE_EXIT, DELVE_DESCENT, DELVE_KEY, HAND, LONE_SKELETON } =
   HEXOBJECT_KEYS;
@@ -38,6 +39,7 @@ function guardedCave() {
     boardId: recipe.id,
     seed,
     params: { ...params, chestChance: '1/1', guardedChestChance: '1/1' },
+    game: testGame(),
   });
   const { mapId, locationKey } = arrived.run.world;
   const world = buildServerWorld(
@@ -82,14 +84,14 @@ describe('delve chest and descent', () => {
     const at = standBeside(run.world, CHEST);
     const chest = run.world.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === CHEST)!;
     const spare = freeBeside(run.world);
-    spare.hexobject = HexObjectFactory.create(
-      fixtureTokenId(LONE_SKELETON, spare.coordinates),
-      LONE_SKELETON,
-      {
+    putTestToken(
+      run.world.map,
+      spare,
+      HexObjectFactory.create(fixtureTokenId(LONE_SKELETON, spare.coordinates), LONE_SKELETON, {
         guards: chest.hexobject!.id,
-      },
+      }),
     );
-    run.world = deserializeWorld(serializeWorld(run.world), run.now);
+    run.world = deserializeWorld(serializeWorld(run.world), run.now, testGame());
     const guards = placedSquads(run.world.map).filter(
       ({ squad }) => squad.creature.guards === chest.hexobject!.id,
     );
@@ -121,7 +123,7 @@ describe('delve chest and descent', () => {
 
   it('REQ-DELVE-014 the reloaded descent accepts only its carried key and uses it only on successful travel', () => {
     const { run } = guardedCave();
-    run.world = deserializeWorld(serializeWorld(run.world), run.now);
+    run.world = deserializeWorld(serializeWorld(run.world), run.now, testGame());
     const stale = withKey(run, 'another-cave');
     const via = { kind: 'gate', coordinates: standBeside(run.world, DELVE_DESCENT) } as const;
     expect(travelWorld(stale, via)).toMatchObject({ ok: false, code: 'DELVE_KEY_REQUIRED' });

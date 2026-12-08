@@ -30,7 +30,7 @@ const emptyDraft = (): HexMapDraft => ({
 export class HexMapBuilder implements IHexMapBuilder {
   private draft: HexMapDraft = emptyDraft();
 
-  constructor(private readonly game: GameBoards = new GameBoards()) {}
+  constructor(private readonly game: GameBoards) {}
 
   public name(mapName: string): this {
     this.draft.name = mapName;

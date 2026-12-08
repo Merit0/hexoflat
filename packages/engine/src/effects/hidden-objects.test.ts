@@ -13,12 +13,16 @@ import { travelWorld } from '../world/travel';
 import { actWorld } from '../world/world-commands';
 import { applyEffectsCommand } from './apply-effects';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { testTokens } from '../world/game-boards-test-setup';
+import { putTestToken, testGame, testTokens } from '../world/game-boards-test-setup';
 import { GameBoards } from '../world/game-boards';
 
 it('reveal-object makes the saved descent visible and usable through the ordinary gate command', () => {
   const { run } = inside();
-  run.world = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0);
+  run.world = deserializeWorld(
+    JSON.parse(JSON.stringify(serializeWorld(run.world))),
+    0,
+    testGame(),
+  );
   const { world } = run;
   const tile = world.map.tiles.find(({ hiddenObject }) => hiddenObject)!;
   const coordinates = tile.coordinates;
@@ -72,9 +76,14 @@ it('hidden objects without a cover block movement in snapshots and tile diffs wi
   );
   expect(isEnterableTile(clientMap, coordinates)).toBe(true);
 
-  tile.hiddenObject = HexObjectFactory.create(
-    fixtureTokenId(HEXOBJECT_KEYS.SWORD, coordinates),
-    HEXOBJECT_KEYS.SWORD,
+  putTestToken(
+    run.world.map,
+    tile,
+    HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.SWORD, coordinates),
+      HEXOBJECT_KEYS.SWORD,
+    ),
+    'COVERED',
   );
   expect(isEnterableTile(run.world.map, coordinates)).toBe(false);
   const blocked = projectDiffsForClient(diffTiles(before, run.world.map), 'UNFOGGED');

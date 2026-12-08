@@ -37,7 +37,7 @@ export interface OpenBoardContext {
   heroId: string;
   sight: HeroSight;
   warn?: (message: string) => void;
-  game?: GameBoards;
+  game: GameBoards;
 }
 
 export function catalogueBoardSource(
@@ -62,7 +62,7 @@ export function openBoard(source: BoardSource, ctx: OpenBoardContext): ServerWor
 export function openBoard(source: BoardSource, ctx?: OpenBoardContext): ServerWorld {
   if (source.kind === 'BATTLE') return openBattleBoard(source);
   if (!ctx) throw new Error(`openBoard ${source.kind} needs a hero context`);
-  const game = ctx.game ?? new GameBoards();
+  const { game } = ctx;
   return game.open(sourceMapIdOf(source), (into) => openInto(source, ctx, into));
 }
 
@@ -142,7 +142,7 @@ export function createServerWorld(
   expeditionSeed: string,
   heroId: string,
   sight: HeroSight,
-  game?: GameBoards,
+  game: GameBoards,
 ): ServerWorld {
   return openBoard(catalogueBoardSource(locationKey, mapId, expeditionSeed), {
     heroId,

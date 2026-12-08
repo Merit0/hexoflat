@@ -27,6 +27,7 @@ import {
   snapshotOf,
   tileOf,
 } from './chest-test-setup';
+import { putTestToken } from '../world/game-boards-test-setup';
 
 function applied(outcome: WorldOutcome) {
   if (!outcome.ok) throw new Error(outcome.code);
@@ -106,7 +107,8 @@ describe('loot from a chest', () => {
     });
 
     const tile = tileOf(world, spot);
-    if (tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.STONE_WALL) tile.hexobject = null;
+    if (tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.STONE_WALL)
+      putTestToken(world.map, tile, null);
     tile.terrain = 'ground';
     const after = expectedPlacements(scene);
     expect(after.drops).toEqual(rolled);

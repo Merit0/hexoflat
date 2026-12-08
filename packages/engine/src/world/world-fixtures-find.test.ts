@@ -12,7 +12,7 @@ import { type ServerWorld } from './server-world';
 import { createServerWorld } from './open-board';
 import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { testCell, testTokens } from './game-boards-test-setup';
+import { putTestToken, testCell, testGame, testTokens } from './game-boards-test-setup';
 
 const HERO = 'hero-1';
 
@@ -36,7 +36,7 @@ function routeBeside(world: ServerWorld, to: { columnIndex: number; rowIndex: nu
 }
 
 function openField(watcherAt: { columnIndex: number; rowIndex: number }): ServerWorld {
-  const world = createServerWorld('cave', 'field-map', 'seed', HERO, NO_GEAR);
+  const world = createServerWorld('cave', 'field-map', 'seed', HERO, NO_GEAR, testGame());
   const tiles: HexTileModel[] = [];
   for (let columnIndex = 0; columnIndex <= 14; columnIndex += 1)
     for (let rowIndex = 0; rowIndex <= 10; rowIndex += 1) tiles.push(floor(columnIndex, rowIndex));
@@ -46,11 +46,15 @@ function openField(watcherAt: { columnIndex: number; rowIndex: number }): Server
       coordinates.rowIndex === watcherAt.rowIndex,
   )!;
   watcher.isRevealed = false;
-  watcher.hexobject = HexObjectFactory.create(
-    fixtureTokenId(contentKey('archer-watch'), watcher.coordinates),
-    contentKey('archer-watch'),
-  );
   const map = new HexMapModel(testTokens());
+  putTestToken(
+    map,
+    watcher,
+    HexObjectFactory.create(
+      fixtureTokenId(contentKey('archer-watch'), watcher.coordinates),
+      contentKey('archer-watch'),
+    ),
+  );
   map.tiles = tiles;
   world.map = map;
   world.heroCoordinates = { columnIndex: 1, rowIndex: 5 };
@@ -66,7 +70,7 @@ function floor(columnIndex: number, rowIndex: number): HexTileModel {
 
 describe('the e2e find-tokens fixture answers from the server map', () => {
   it('finds a token under fog that the client projection would not carry', () => {
-    const world = createServerWorld('cave', 'find-map', 'seed', HERO, NO_GEAR);
+    const world = createServerWorld('cave', 'find-map', 'seed', HERO, NO_GEAR, testGame());
     const hidden = world.map.tiles.find((tile) => !tile.isRevealed && tile.hexobject)!;
     const key = hidden.hexobject!.hexobjectKey;
     const found = find(world, key)!.found!.map(({ coordinates }) => coordinates);
@@ -77,7 +81,7 @@ describe('the e2e find-tokens fixture answers from the server map', () => {
   });
 
   it('reports a locked construction and ignores an object hidden under cover', () => {
-    const world = createServerWorld('cave', 'lock-map', 'seed', HERO, NO_GEAR);
+    const world = createServerWorld('cave', 'lock-map', 'seed', HERO, NO_GEAR, testGame());
     const [locked, covered] = world.map.tiles.filter((tile) => !tile.isRevealed && !tile.hexobject);
     const gate = HexObjectFactory.create(
       fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, locked.coordinates),
@@ -85,10 +89,15 @@ describe('the e2e find-tokens fixture answers from the server map', () => {
     );
     if (gate.groupType !== EHexobjectGroup.CONSTRUCTION) throw new Error('not a construction');
     gate.construction.isLocked = true;
-    locked.hexobject = gate;
-    covered.hiddenObject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, covered.coordinates),
-      HEXOBJECT_KEYS.DELVE_DESCENT,
+    putTestToken(world.map, locked, gate);
+    putTestToken(
+      world.map,
+      covered,
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, covered.coordinates),
+        HEXOBJECT_KEYS.DELVE_DESCENT,
+      ),
+      'COVERED',
     );
     const found = find(world, HEXOBJECT_KEYS.DELVE_DESCENT)!.found!;
     expect(found).toContainEqual({ coordinates: locked.coordinates, locked: true });
@@ -96,7 +105,7 @@ describe('the e2e find-tokens fixture answers from the server map', () => {
   });
 
   it('finds nothing for a key no object carries', () => {
-    const world = createServerWorld('cave', 'none-map', 'seed', HERO, NO_GEAR);
+    const world = createServerWorld('cave', 'none-map', 'seed', HERO, NO_GEAR, testGame());
     expect(find(world, 'delve-entry-quest')!.found).toEqual([]);
   });
 });
@@ -105,18 +114,22 @@ describe('the e2e delve-step fixture answers from the server map', () => {
   it.each([false, true])(
     'avoids a hidden watcher zone unless the safe floor is blocked (blocked = %s)',
     (blocked) => {
-      const world = createServerWorld('cave', 'step-map', 'seed', HERO, NO_GEAR);
+      const world = createServerWorld('cave', 'step-map', 'seed', HERO, NO_GEAR, testGame());
       const arrival = floor(1, 11);
       const watched = floor(2, 11);
       const safe = floor(2, 12);
       safe.movementBlocked = blocked;
       const watcher = floor(3, 9);
       watcher.isRevealed = false;
-      watcher.hexobject = HexObjectFactory.create(
-        fixtureTokenId(contentKey('archer-watch'), watcher.coordinates),
-        contentKey('archer-watch'),
-      );
       const map = new HexMapModel(testTokens());
+      putTestToken(
+        map,
+        watcher,
+        HexObjectFactory.create(
+          fixtureTokenId(contentKey('archer-watch'), watcher.coordinates),
+          contentKey('archer-watch'),
+        ),
+      );
       map.tiles = [arrival, watched, safe, watcher];
       world.map = map;
       world.heroCoordinates = arrival.coordinates;
@@ -125,7 +138,7 @@ describe('the e2e delve-step fixture answers from the server map', () => {
   );
 
   it('gives no step outside a delve', () => {
-    const world = createServerWorld('silesia', 'surface-map', 'seed', HERO, NO_GEAR);
+    const world = createServerWorld('silesia', 'surface-map', 'seed', HERO, NO_GEAR, testGame());
     expect(step(world)).toBeNull();
   });
 });

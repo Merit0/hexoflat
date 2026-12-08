@@ -23,6 +23,7 @@ import { createServerWorld } from './open-board';
 import { travelWorld, type TravelRun } from './travel';
 import { actWorld, stepWorld, tickWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from './game-boards-test-setup';
 
 describe('REQ-DELVE-003 the entrances of one location', () => {
   it('REQ-DELVE-003 two entrances open two caves with their own map and tier', () => {
@@ -166,7 +167,7 @@ describe('REQ-DELVE-004 the way home from a delve', () => {
 describe('a cave of an older save that no delve holds', () => {
   function legacy() {
     const { run } = game();
-    const world = createServerWorld('cave', 'legacy-cave', 'seed', HERO, NO_GEAR);
+    const world = createServerWorld('cave', 'legacy-cave', 'seed', HERO, NO_GEAR, testGame());
     return { ...run, world };
   }
 
@@ -186,7 +187,7 @@ describe('a cave of an older save that no delve holds', () => {
 describe('a level whose document is lost', () => {
   it('frees its delve and moves the hero to the camp, and only its own delve', () => {
     const { run, gate } = inside();
-    const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR);
+    const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR, testGame());
     const home = leaveLostLevel(run.progress, camp, run.inventory);
     expect(home.progress.presence).toMatchObject({ locationKey: 'camping', mapId: 'camp-1' });
     expect(home.progress.delves?.records[gate.id]).toBeUndefined();
@@ -275,7 +276,7 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
   });
 
   it('REQ-DELVE-020 500 seeds: the exit is always beside the arrival hex', () => {
-    const surface = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR);
+    const surface = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR, testGame());
     const gate = entrance(surface, NORTH);
     for (let n = 0; n < 500; n += 1) {
       const { run } = game();

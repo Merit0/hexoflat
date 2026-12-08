@@ -139,6 +139,29 @@ describe('REQ-TR-04 travel and delve code name no gate target by key', () => {
   });
 });
 
+async function engine() {
+  const [server, open, travel, validate, projection, setup] = await Promise.all([
+    import('./server-world'),
+    import('./open-board'),
+    import('./travel'),
+    import('../content/boards/validate-board-content'),
+    import('./client-projection'),
+    import('../aggregates/progress-state'),
+  ]);
+  const inventory = await import('../inventory/inventory-state');
+  const boards = await import('./game-boards-test-setup');
+  return {
+    ...server,
+    ...open,
+    ...travel,
+    ...validate,
+    ...projection,
+    ...setup,
+    ...inventory,
+    testGame: boards.testGame,
+  };
+}
+
 describe('REQ-TR-02 a new board in another dimension is reachable with data only', () => {
   beforeEach(() => {
     vi.resetModules();
@@ -156,22 +179,9 @@ describe('REQ-TR-02 a new board in another dimension is reachable with data only
     vi.resetModules();
   });
 
-  async function engine() {
-    const [server, open, travel, validate, projection, setup] = await Promise.all([
-      import('./server-world'),
-      import('./open-board'),
-      import('./travel'),
-      import('../content/boards/validate-board-content'),
-      import('./client-projection'),
-      import('../aggregates/progress-state'),
-    ]);
-    const inventory = await import('../inventory/inventory-state');
-    return { ...server, ...open, ...travel, ...validate, ...projection, ...setup, ...inventory };
-  }
-
   async function campBesideFixtureGate() {
     const api = await engine();
-    const camp = api.createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR);
+    const camp = api.createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR, api.testGame());
     const stand = getHexNeighbors(FIXTURE_GATE_AT).find((hex) =>
       camp.map.tiles.some(
         (tile) =>
@@ -188,7 +198,7 @@ describe('REQ-TR-02 a new board in another dimension is reachable with data only
   it('REQ-TR-02 the fixture content loads and keeps the camp entry', async () => {
     const { api, camp } = await campBesideFixtureGate();
     expect(() => api.validateBoardContent()).not.toThrow();
-    const fresh = api.createServerWorld('camping', 'camp-2', 'seed', HERO, NO_GEAR);
+    const fresh = api.createServerWorld('camping', 'camp-2', 'seed', HERO, NO_GEAR, api.testGame());
     expect(fresh.heroCoordinates).toEqual({ columnIndex: 7, rowIndex: 5 });
     expect(camp.locationKey).toBe('camping');
   });
@@ -204,7 +214,9 @@ describe('REQ-TR-02 a new board in another dimension is reachable with data only
         now: 1_000,
         loadStored: () => null,
         loadById: () => null,
-        create: (key) => api.createServerWorld(key, `fresh-${key}`, 'seed', HERO, NO_GEAR),
+        create: (key) =>
+          api.createServerWorld(key, `fresh-${key}`, 'seed', HERO, NO_GEAR, api.testGame()),
+        game: api.testGame(),
       },
       { kind: 'gate', coordinates: FIXTURE_GATE_AT },
     );

@@ -20,6 +20,7 @@ import {
   skeleton,
 } from './battle-test-setup';
 import { applyBattleCommand } from './apply-battle';
+import { testGame } from '../world/game-boards-test-setup';
 
 function duel(): BattleState {
   return giveTurn(
@@ -104,7 +105,7 @@ describe('REQ-BTL-014 end of battle', () => {
   });
 
   it('never touches the hero Will stock outside battle', () => {
-    const map = new HexMapBuilder().name('battle-host').width(2).height(2).build();
+    const map = new HexMapBuilder(testGame()).name('battle-host').width(2).height(2).build();
     const knowledge = { current: 17 } as HexEngineState['knowledge'];
     const state: HexEngineState = { map, heroes: {}, knowledge, battle: duel() };
     applyCommand(
@@ -153,11 +154,11 @@ describe('REQ-BTL-015 replay', () => {
   });
 
   it('survives a snapshot round trip mid-battle', () => {
-    const map = new HexMapBuilder().name('battle-host').width(2).height(2).build();
+    const map = new HexMapBuilder(testGame()).name('battle-host').width(2).height(2).build();
     const battle = heroDoes(duel(), { kind: 'move', hex: { columnIndex: 10, rowIndex: 8 } }).battle;
-    const restored = deserializeState(serializeState({ map, heroes: {}, battle }), 0);
+    const restored = deserializeState(serializeState({ map, heroes: {}, battle }), 0, testGame());
     expect(restored.battle).toEqual(battle);
     const old = serializeState({ map, heroes: {} });
-    expect(deserializeState(old, 0).battle).toBeUndefined();
+    expect(deserializeState(old, 0, testGame()).battle).toBeUndefined();
   });
 });

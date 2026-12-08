@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import HexMapModel from '../map/models/hex-map-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { GameBoards } from './game-boards';
 import { applyTileDiffs, diffTiles, snapshotTiles } from './tile-diff';
 import { MOVE_FROM, MOVE_TO, moveBoard, moveScene, tileOf } from './tile-diff-test-setup';
+import { putTestToken, testGame } from './game-boards-test-setup';
 
 const SPARE = { columnIndex: 2, rowIndex: 0 };
 
@@ -51,7 +51,11 @@ describe('REQ-REG-09 tile diffs keep token objects in the live game', () => {
   it('REQ-REG-09 tokenById returns only live-game objects after a diff', () => {
     const { server, copy, game, diffs } = moveScene();
     const before = snapshotTiles(server);
-    tileOf(server, SPARE).hexobject = HexObjectFactory.create('move:t1', HEXOBJECT_KEYS.SWORD);
+    putTestToken(
+      server,
+      tileOf(server, SPARE),
+      HexObjectFactory.create('move:t1', HEXOBJECT_KEYS.SWORD),
+    );
     const all = [...diffs, ...diffTiles(before, server)];
     applyTileDiffs(copy, all, game);
     expect(placedIds(copy).sort()).toEqual(['move:4:1', 'move:t1']);
@@ -67,11 +71,19 @@ describe('REQ-REG-09 tile diffs keep token objects in the live game', () => {
     const { copy, game } = moveScene();
     game.load({ mapId: 'move', map: copy });
     const other = moveBoard(game);
-    tileOf(other, SPARE).hexobject = HexObjectFactory.create('other:2:0', HEXOBJECT_KEYS.SWORD);
+    putTestToken(
+      other,
+      tileOf(other, SPARE),
+      HexObjectFactory.create('other:2:0', HEXOBJECT_KEYS.SWORD),
+    );
     game.load({ mapId: 'other', map: other });
-    const server = moveBoard(new GameBoards());
+    const server = moveBoard(testGame());
     const before = snapshotTiles(server);
-    tileOf(server, MOVE_TO).hexobject = HexObjectFactory.create('other:2:0', HEXOBJECT_KEYS.SWORD);
+    putTestToken(
+      server,
+      tileOf(server, MOVE_TO),
+      HexObjectFactory.create('other:2:0', HEXOBJECT_KEYS.SWORD),
+    );
     const json = copy.toJSON();
     expect(() => applyTileDiffs(copy, diffTiles(before, server), game)).toThrow(
       expect.objectContaining({ code: 'TOKEN_ID_TAKEN' }),

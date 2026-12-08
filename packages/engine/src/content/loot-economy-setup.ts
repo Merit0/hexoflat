@@ -27,6 +27,7 @@ import { deriveStream } from '../utils/random-seeded';
 import { getPrototype } from './content-accessors';
 import { lootTableOf, SKELETON_KING_TABLE_ID } from './loot-tables.content';
 import { TRADERS } from './traders.content';
+import { putTestToken, testGame } from '../world/game-boards-test-setup';
 
 const ON = { ...BATTLE_RULES, graveLootEnabled: true };
 const COURT = ['skeleton-king', 'skeleton-warrior', 'skeleton-warrior'];
@@ -65,11 +66,15 @@ function victories(members: string[], label: string, count: number): BattleState
 }
 
 function cavePool(seed: string): CavePool | null {
-  const { map } = MapRegistry.get('cave').create({ boardId: `economy-${seed}`, seed });
+  const { map } = MapRegistry.get('cave').create({
+    boardId: `economy-${seed}`,
+    seed,
+    game: testGame(),
+  });
   for (const tile of map.tiles) {
     const object = tile.hexobject;
     if (object?.groupType === EHexobjectGroup.CREATURE && object.creature.squad) {
-      tile.hexobject = null;
+      putTestToken(map, tile, null);
     }
   }
   const byKey = new Map(map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
@@ -144,7 +149,7 @@ function lootChest(pool: CavePool, runSeed: string, result: RunResult): void {
   const ring = getHexNeighbors(pool.chest.coordinates).map((coords) => tileAt(pool.map, coords));
   const ringBefore = ring.map((tile) => tile?.hexobject ?? null);
   const key = coordinateKey(pool.chest.coordinates);
-  pool.chest.hexobject = {
+  putTestToken(pool.map, pool.chest, {
     ...original,
     container: createContainer({
       id: key,
@@ -156,7 +161,7 @@ function lootChest(pool: CavePool, runSeed: string, result: RunResult): void {
       targetKey: key,
       dropContext: context.dropContext,
     }),
-  };
+  });
   const hero = 'economy-hero';
   const world: ChestWorld = {
     map: pool.map,
@@ -173,9 +178,9 @@ function lootChest(pool: CavePool, runSeed: string, result: RunResult): void {
   const event = opened.events.find((candidate) => candidate.type === 'CONTAINER_OPENED');
   const payload = event?.payload as GravePayload | undefined;
   take(result, payload ? [...payload.placed, ...payload.toBag] : [], rolled);
-  pool.chest.hexobject = original;
+  putTestToken(pool.map, pool.chest, original);
   ring.forEach((tile, index) => {
-    if (tile) tile.hexobject = ringBefore[index];
+    if (tile) putTestToken(pool.map, tile, ringBefore[index]);
   });
 }
 

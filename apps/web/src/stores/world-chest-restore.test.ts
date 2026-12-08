@@ -8,6 +8,7 @@ import { fakeStoredWorldOf } from '@/test-support/fake-player-server';
 import { useWorldMapStore } from './world-map-store';
 import { useHeroStore } from './hero-store';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 
 describe('session restore with the hero standing on a chest hex', () => {
   beforeEach(() => {
@@ -23,19 +24,25 @@ describe('session restore with the hero standing on a chest hex', () => {
         (t) =>
           t.coordinates.columnIndex === at.columnIndex && t.coordinates.rowIndex === at.rowIndex,
       )!;
-    tileAt(chest).hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.CHEST_OPEN, chest),
-      HEXOBJECT_KEYS.CHEST_OPEN,
+    putTestToken(
+      served.map,
+      tileAt(chest),
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.CHEST_OPEN, chest),
+        HEXOBJECT_KEYS.CHEST_OPEN,
+      ),
     );
     const spots = getHexNeighbors(chest).filter((at) => {
       const tile = tileAt(at);
       return !!tile && !tile.hexobject;
     });
     const spot = spots[0];
-    tileAt(spot).hexobject = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.COINS, spot),
-      HEXOBJECT_KEYS.COINS,
-      { quantity: 9 },
+    putTestToken(
+      served.map,
+      tileAt(spot),
+      HexObjectFactory.create(fixtureTokenId(HEXOBJECT_KEYS.COINS, spot), HEXOBJECT_KEYS.COINS, {
+        quantity: 9,
+      }),
     );
     holdServedWorld(served);
 

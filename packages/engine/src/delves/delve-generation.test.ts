@@ -8,6 +8,7 @@ import { upcastSavedRecipeFog } from './upcast-generation-fog';
 import { upcastSavedBoardParams, upcastSavedRecipeKeys } from './upcast-generation-keys';
 import { delveProfileOf } from '../content/delves';
 import { delveLevelBoard, type DelveLevelKind } from './delve-levels';
+import { testGame } from '../world/game-boards-test-setup';
 
 describe('the pinned board pipeline', () => {
   it.each(fixtures)(
@@ -19,6 +20,7 @@ describe('the pinned board pipeline', () => {
         seed,
         params: upcastSavedBoardParams(saved, params, 1),
         pipelineVersion: 1,
+        game: testGame(),
       });
       expect(built.descriptor).toMatchObject({ attempt });
       expect(sha256Hex(JSON.stringify(withCellKeyIds(built.map.toJSON())))).toBe(hash);
@@ -38,6 +40,7 @@ describe('the pinned board pipeline', () => {
           seed: 'a6-v2-initial',
           params,
           pipelineVersion,
+          game: testGame(),
         });
         expect(sha256Hex(JSON.stringify(withCellKeyIds(built.map.toJSON())))).toBe(hash);
       }
@@ -52,6 +55,7 @@ describe('the pinned board pipeline', () => {
         seed,
         params,
         pipelineVersion: 999,
+        game: testGame(),
       }),
     ).toThrow('Unsupported board pipeline version 999');
   });

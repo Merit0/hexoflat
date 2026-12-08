@@ -16,6 +16,7 @@ import { ensureDelveEntryPuzzle } from './delve-entry-puzzle';
 import { delveLevelSource } from './delve-world';
 import { GameBoards } from './game-boards';
 import { buildServerWorld, type ServerWorld } from './server-world';
+import { testGame } from './game-boards-test-setup';
 
 const HERO = 'hero-final-ids';
 const SECRETS = ['final-0', 'final-1', 'final-2'];
@@ -44,7 +45,7 @@ function buildLevel(record: DelveRecord): BuiltLevel {
   const source = delveLevelSource(record);
   if (source.kind !== 'RECIPE') throw new Error('a delve level is built from its recipe');
   const { locationKey, mapId, worldSeed, recipe, params, pipelineVersion } = source;
-  const game = new GameBoards();
+  const game = testGame();
   const created = runBoardPipeline(recipe, {
     boardId: mapId,
     seed: worldSeed,

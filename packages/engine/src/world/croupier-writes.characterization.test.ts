@@ -8,8 +8,8 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { freeBeside, game, HERO, inside, place } from './delve-world-test-setup';
-import { GameBoards } from './game-boards';
 import type { ServerWorld } from './server-world';
+import { testGame } from './game-boards-test-setup';
 
 type Board = 'static' | 'delve';
 
@@ -69,7 +69,7 @@ describe('REQ-ACT-05 characterization: a due regrowth timer puts its token back 
     tile.resourceSpawner = { ...tile.resourceSpawner!, nextSpawnAt: 5 };
     const loaded = HexMapModel.fromJSON(json, 10, {
       keepUseActions: true,
-      tokens: new GameBoards().tokens,
+      tokens: testGame().tokens,
       tokenIds: world.map.tokenIds!,
     });
     const regrown = loaded

@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { toRaw } from 'vue';
 import HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
+import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS as K } from '@hexoflat/engine/registry/hexobjects-registry';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
@@ -12,7 +14,7 @@ import { useBattleStore } from '@/stores/battle-store';
 import { questRun } from '@/services/quests/quest-run-projection';
 import { useActiveMapContext } from './use-active-map-context';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
-import { testCell, testTokens } from '@hexoflat/engine/world/game-boards-test-setup';
+import { putTestToken, testCell, testTokens } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const worldPosition = { columnIndex: 2, rowIndex: 3 };
 
@@ -47,9 +49,9 @@ describe('the active map context', () => {
   it('exposes only revealed objects and follows world object replacement', () => {
     const world = useWorldMapStore();
     const map = new HexMapModel(testTokens());
-    const tile = testCell();
+    const tile = testCell(map);
     tile.coordinates = worldPosition;
-    tile.hexobject = HexObjectFactory.create(fixtureTokenId(K.TREE, worldPosition), K.TREE);
+    putTestToken(map, tile, HexObjectFactory.create(fixtureTokenId(K.TREE, worldPosition), K.TREE));
     map.tiles = [tile];
     world.map = map;
     world.currentMapId = 'world-instance';
@@ -62,9 +64,10 @@ describe('the active map context', () => {
     expect(context.value.objectAt(worldPosition)).toBeNull();
     world.map.tiles[0].isRevealed = true;
     expect(context.value.objectAt(worldPosition)?.hexobjectKey).toBe(K.TREE);
-    world.map.tiles[0].hexobject = HexObjectFactory.create(
-      fixtureTokenId(K.ROCK, worldPosition),
-      K.ROCK,
+    putTestToken(
+      toRaw(world.map) as HexMapModel,
+      toRaw(world.map.tiles[0]) as HexTileModel,
+      HexObjectFactory.create(fixtureTokenId(K.ROCK, worldPosition), K.ROCK),
     );
     expect(context.value.objectAt(worldPosition)?.hexobjectKey).toBe(K.ROCK);
     expect(context.value.objectAt(getHexNeighbors(worldPosition)[0])).toBeNull();

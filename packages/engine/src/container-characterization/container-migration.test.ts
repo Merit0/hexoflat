@@ -10,6 +10,7 @@ import { QuestRunSchema } from '../quests/quest-state';
 import { followTruth, must, openChestOf, startQuest } from '../quests/seeker-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { GOLDEN_SEEDS } from './golden-setup';
+import { testGame } from '../world/game-boards-test-setup';
 
 function worldPayload(withContainer: boolean, seed: string) {
   const scene = chestScene(seed);
@@ -108,7 +109,11 @@ describe('CH-P6 serialization keeps contents and status', () => {
     const opened = tileOf(scene.world, scene.chest).hexobject!;
     expect(opened.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
     expect(opened.container).toMatchObject({ status: 'empty', contents: [] });
-    const loaded = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(scene.world))), 1_000);
+    const loaded = deserializeWorld(
+      JSON.parse(JSON.stringify(serializeWorld(scene.world))),
+      1_000,
+      testGame(),
+    );
     expect(tileOf(loaded, scene.chest).hexobject!.container).toEqual(opened.container);
 
     const fresh = chestScene('golden-5');
@@ -120,7 +125,11 @@ describe('CH-P6 serialization keeps contents and status', () => {
     const full = tileOf(fresh.world, fresh.chest).hexobject!.container!;
     expect(full.status).toBe('full');
     expect(full.contents!.length).toBe(1);
-    const back = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(fresh.world))), 1_000);
+    const back = deserializeWorld(
+      JSON.parse(JSON.stringify(serializeWorld(fresh.world))),
+      1_000,
+      testGame(),
+    );
     expect(tileOf(back, fresh.chest).hexobject!.container).toEqual(full);
   });
 

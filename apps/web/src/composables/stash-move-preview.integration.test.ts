@@ -8,6 +8,7 @@ import { useMovePreview } from '@/composables/use-move-preview';
 import { useHeroStore } from '@/stores/hero-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
+import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const START = { columnIndex: 0, rowIndex: 0 };
 const FAR = { columnIndex: 2, rowIndex: 0 };
@@ -18,7 +19,7 @@ function setup() {
   const world = useWorldMapStore();
   const hero = useHeroStore();
   hero.hero.id = 'hero-1';
-  const map = new HexMapBuilder().name('preview-test').width(3).height(3).build();
+  const map = new HexMapBuilder(testGame()).name('preview-test').width(3).height(3).build();
   for (const tile of map.tiles) tile.isRevealed = true;
   world.map = map;
   world.currentMapId = 'preview-test-map';

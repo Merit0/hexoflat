@@ -22,6 +22,7 @@ import { STATIC_BOARDS } from './static-board-test-setup';
 import { travelWorld } from './travel';
 import type { TravelOutcome, TravelRun } from './travel-types';
 import { findArrivalHex, findEntryHex } from './hero-placement';
+import { testGame } from './game-boards-test-setup';
 
 const HERO = 'hero-1';
 
@@ -29,7 +30,7 @@ const cellOf = (at: IHexCoordinates | null | undefined): string =>
   at ? `${at.columnIndex}:${at.rowIndex}` : '-';
 
 function freshWorld(key: LocationKey, mapId = `${key}-map`): ServerWorld {
-  return createServerWorld(key, mapId, 'seed', HERO, NO_GEAR);
+  return createServerWorld(key, mapId, 'seed', HERO, NO_GEAR, testGame());
 }
 
 function withScroll(): InventoryState {
@@ -55,6 +56,7 @@ function runFrom(world: ServerWorld, stored: ServerWorld[] = []): TravelRun {
     loadStored: (key) => stored.find((held) => held.locationKey === key) ?? null,
     loadById: (id) => stored.find((held) => held.mapId === id) ?? null,
     create: (key) => freshWorld(key, `fresh-${key}`),
+    game: testGame(),
   };
 }
 

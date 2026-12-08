@@ -12,7 +12,7 @@ import type { DomainEvent } from '../commands/types';
 import type { SquadLifecyclePayload } from '../battle/battle-commands';
 import { TEST_TOKEN_SECRET } from '../battle/battle-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { testTokens } from '../world/game-boards-test-setup';
+import { putTestToken, testTokens } from '../world/game-boards-test-setup';
 
 export const HERO = 'hero-1';
 
@@ -45,7 +45,7 @@ export function squadWorld(options: FixtureOptions): HexEngineState {
     const object = tile.hexobject;
     if (!object) continue;
     object.id = fixtureTokenId(object.hexobjectKey, tile.coordinates);
-    tile.hexobject = object;
+    putTestToken(map, tile, object);
   }
   const hidden = new Set((options.hidden ?? []).map(coordinateKey));
   for (const tile of map.tiles) tile.isRevealed = !hidden.has(coordinateKey(tile.coordinates));

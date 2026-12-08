@@ -14,8 +14,12 @@ import { sampleToken } from './token-test-setup';
 import { upcastTokenSprite, upcastTokenSprites } from './upcast-token-sprite';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { putTestToken, testGame } from '../world/game-boards-test-setup';
 
 const GLOOM = sampleToken({ tokenType: ETokenType.GLOOM, sprite: null });
+const gloomSword = (at: IHexCoordinates) =>
+  HexObjectFactory.create(fixtureTokenId('sword', at), 'sword', { token: GLOOM });
 const OWN = sampleToken({ id: 'test:own:0', sprite: 'idol-sword-01' });
 
 function unique(): ItemToken {
@@ -143,15 +147,13 @@ describe('DA4 O10: stored sprite keys of old saves', () => {
     );
     expect(loaded.listings[0]!.token).toEqual(GLOOM);
 
-    const world = createServerWorld('cave', 'da4-map', 'da4-seed', 'hero', NO_GEAR);
+    const world = createServerWorld('cave', 'da4-map', 'da4-seed', 'hero', NO_GEAR, testGame());
     const tile = world.map.tiles.find((entry) => !entry.hexobject)!;
-    tile.hexobject = HexObjectFactory.create(fixtureTokenId('sword', tile.coordinates), 'sword', {
-      token: GLOOM,
-    });
+    putTestToken(world.map, tile, gloomSword(tile.coordinates));
     const stored: unknown = JSON.parse(
       JSON.stringify(serializeWorld(world)).replaceAll('"sprite":null', '"sprite":"idol-sword-01"'),
     );
-    const restored = deserializeWorld(stored, 0);
+    const restored = deserializeWorld(stored, 0, testGame());
     const found = restored.map.tiles.find((entry) => entry.hexobject?.token?.id === GLOOM.id)!;
     expect(found.hexobject!.token).toEqual(GLOOM);
 

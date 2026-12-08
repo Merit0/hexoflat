@@ -19,7 +19,7 @@ export interface IHexTile {
   movementBlocked?: boolean;
   coordinates: IHexCoordinates;
   coordinatesToString(): string;
-  hexobject: THexobject | null;
+  readonly hexobject: THexobject | null;
   resourceSpawner: IHexResourceSpawner | null;
   pendingAction: IPendingTileAction | null;
   terrain?: TerrainId;
@@ -70,18 +70,8 @@ export class HexTileModel implements IHexTile {
     return this._tokenId === null ? null : this.store().get(this._tokenId, 'TOP');
   }
 
-  set hexobject(hexobject: THexobject | null) {
-    if (this._tokenId === null && hexobject === null) return;
-    this._tokenId = this.store().swap('TOP', this._tokenId, hexobject);
-  }
-
   get hiddenObject(): THexobject | null {
     return this._coveredTokenId === null ? null : this.store().get(this._coveredTokenId, 'COVERED');
-  }
-
-  set hiddenObject(hiddenObject: THexobject | null) {
-    if (this._coveredTokenId === null && hiddenObject === null) return;
-    this._coveredTokenId = this.store().swap('COVERED', this._coveredTokenId, hiddenObject);
   }
 
   private swapLayer(layer: TokenLayer, token: THexobject | null): void {

@@ -84,6 +84,7 @@ import {
   readServerDocument,
 } from '../expedition/expedition-store';
 import { HeroesService } from '../heroes/heroes.service';
+import type { GameBoards } from '@hexoflat/engine/world/game-boards';
 import {
   gameBoardsOf,
   heroSightOf,
@@ -297,13 +298,14 @@ async function worldFinders(
   };
 }
 
-const NO_FINDERS: WorldFinders = {
+const noFinders = (game: GameBoards): WorldFinders => ({
+  game,
   loadStored: () => null,
   loadById: () => null,
   create: () => {
     throw new Error('This command never builds a map');
   },
-};
+});
 
 function clientWorld(world: ServerWorld) {
   return projectWorldForClient(serializeWorld(world), boardView());
@@ -508,7 +510,7 @@ export class WorldService {
       (command.type === 'WORLD_BATTLE' && command.payload.kind === 'close');
     const finders = needsFinders
       ? await worldFinders(tx, { expeditionId, heroId, index, now }, world)
-      : NO_FINDERS;
+      : noFinders(gameBoardsOf(tx));
     if (
       command.type === 'DEV_RESET_DELVES' ||
       command.type === 'WORLD_TRAVEL' ||
@@ -903,7 +905,7 @@ export class WorldService {
             inventory: structuredClone(inventory.state),
             heroId,
             now,
-            ...NO_FINDERS,
+            ...noFinders(gameBoardsOf(tx)),
           },
           { kind: 'sync', heroId },
           this.battleRules,

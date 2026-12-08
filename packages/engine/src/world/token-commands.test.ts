@@ -4,7 +4,6 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import HexMapModel from '../map/models/hex-map-model';
 import { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { GameBoards } from './game-boards';
 import { createServerWorld } from './open-board';
 import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
 import { HERO, inside, SEED } from './delve-world-test-setup';
@@ -18,12 +17,13 @@ import {
   tokenOn,
 } from './token-commands';
 import type { TokenActor } from './token-events';
+import { testGame } from './game-boards-test-setup';
 
 const A = { columnIndex: 1, rowIndex: 1 };
 const B = { columnIndex: 2, rowIndex: 1 };
 
 function board() {
-  const game = new GameBoards();
+  const game = testGame();
   const map = new HexMapModel(game.tokens);
   map.tokenIds = { boardId: 'b', next: 1 };
   const cells = [A, B].map((coordinates) => {
@@ -217,7 +217,7 @@ describe('REQ-CMD-05 layout is placed by the croupier, a restored board emits no
   });
 
   it('REQ-CMD-05 laying out a drawn board emits one TOKEN_PLACED by the croupier per token', () => {
-    const game = new GameBoards();
+    const game = testGame();
     const world = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR, game);
     const events = game.tokenEvents.drain();
     const onBoard = world.map.tiles.flatMap((tile) =>
@@ -233,10 +233,10 @@ describe('REQ-CMD-05 layout is placed by the croupier, a restored board emits no
     (kind) => {
       const world =
         kind === 'static'
-          ? createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR, new GameBoards())
+          ? createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR, testGame())
           : inside().run.world;
       const stored: unknown = JSON.parse(JSON.stringify(serializeWorldDocument(world)));
-      const game = new GameBoards();
+      const game = testGame();
       const loaded = deserializeWorldDocument(stored, { now: 0, sight: NO_GEAR, game });
       expect(loaded.map.tiles.some((tile) => tile.tokenId !== null)).toBe(true);
       expect(game.tokenEvents.size).toBe(0);

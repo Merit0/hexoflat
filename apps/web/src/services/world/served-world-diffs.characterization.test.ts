@@ -13,7 +13,6 @@ import {
   type ServerWorld,
 } from '@hexoflat/engine/world/server-world';
 import { createServerWorld } from '@hexoflat/engine/world/open-board';
-import { GameBoards } from '@hexoflat/engine/world/game-boards';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { TileDiff } from '@hexoflat/engine/world/tile-diff';
@@ -21,6 +20,7 @@ import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import { applyWorldResult, type ReplayDeps } from './served-world';
+import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const HERO = 'hero-1';
 
@@ -44,7 +44,7 @@ function freeNeighbour(world: ServerWorld): IHexCoordinates {
 }
 
 function copyOf(world: ServerWorld): ServerWorld {
-  return deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0, new GameBoards());
+  return deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0, testGame());
 }
 
 function resultOf(tileDiffs: TileDiff[]): WorldCommandResult {
@@ -80,12 +80,20 @@ function deps(map: HexMapModel): ReplayDeps {
 }
 
 function chestScene() {
-  const world = createServerWorld('camping', 'map-client', 'client-seed', HERO, NO_GEAR);
+  const world = createServerWorld(
+    'camping',
+    'map-client',
+    'client-seed',
+    HERO,
+    NO_GEAR,
+    testGame(),
+  );
   const chest = freeNeighbour(world);
   const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(chest))!;
-  tile.hexobject = HexObjectFactory.create(
-    fixtureTokenId(HEXOBJECT_KEYS.CHEST, chest),
-    HEXOBJECT_KEYS.CHEST,
+  putTestToken(
+    world.map,
+    tile,
+    HexObjectFactory.create(fixtureTokenId(HEXOBJECT_KEYS.CHEST, chest), HEXOBJECT_KEYS.CHEST),
   );
   const copy = copyOf(world);
   const outcome = actWorld(run(world), {
@@ -100,7 +108,7 @@ function chestScene() {
 }
 
 function stepScene() {
-  const world = createServerWorld('silesia', 'map-step', 'step-seed', HERO, NO_GEAR);
+  const world = createServerWorld('silesia', 'map-step', 'step-seed', HERO, NO_GEAR, testGame());
   const copy = copyOf(world);
   const outcome = stepWorld(run(world), freeNeighbour(world));
   if (!outcome.ok) throw new Error(outcome.code);

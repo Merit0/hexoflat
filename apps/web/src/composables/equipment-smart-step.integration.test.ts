@@ -11,6 +11,7 @@ import { useWorldMapStore } from '@/stores/world-map-store';
 import { applyProgress } from '@/services/inventory/inventory-sync';
 import { inventorySession } from '@/services/inventory/inventory-session';
 import { useMovePreview } from './use-move-preview';
+import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const TARGET = { columnIndex: 1, rowIndex: 0 };
 
@@ -18,7 +19,7 @@ function setup() {
   const world = useWorldMapStore();
   const hero = useHeroStore();
   const inventory = useHeroInventoryStore();
-  const map = new HexMapBuilder().name('smart-step').width(4).height(4).build();
+  const map = new HexMapBuilder(testGame()).name('smart-step').width(4).height(4).build();
   for (const tile of map.tiles) tile.isRevealed = true;
   world.map = map;
   world.currentLocationKey = 'silesia';

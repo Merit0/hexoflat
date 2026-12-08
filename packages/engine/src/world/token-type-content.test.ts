@@ -111,20 +111,36 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
   });
 
   async function engine() {
-    const [server, open, travel, validate, setup, inventory] = await Promise.all([
+    const [server, open, travel, validate, setup, inventory, boards] = await Promise.all([
       import('./server-world'),
       import('./open-board'),
       import('./travel'),
       import('../content/validate-content'),
       import('../aggregates/progress-state'),
       import('../inventory/inventory-state'),
+      import('./game-boards-test-setup'),
     ]);
-    return { ...server, ...open, ...travel, ...validate, ...setup, ...inventory };
+    return {
+      ...server,
+      ...open,
+      ...travel,
+      ...validate,
+      ...setup,
+      ...inventory,
+      testGame: boards.testGame,
+    };
   }
 
   async function campBesideFixtureToken() {
     const api = await engine();
-    const camp = api.createServerWorld('camping', 'camp-tok', 'seed', HERO, NO_GEAR);
+    const camp = api.createServerWorld(
+      'camping',
+      'camp-tok',
+      'seed',
+      HERO,
+      NO_GEAR,
+      api.testGame(),
+    );
     const stand = getHexNeighbors(FIXTURE_GATE_AT).find((hex) =>
       camp.map.tiles.some(
         (tile) =>
@@ -168,7 +184,9 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
         now: 1_000,
         loadStored: () => null,
         loadById: () => null,
-        create: (key) => api.createServerWorld(key, `fresh-${key}`, 'seed', HERO, NO_GEAR),
+        create: (key) =>
+          api.createServerWorld(key, `fresh-${key}`, 'seed', HERO, NO_GEAR, api.testGame()),
+        game: api.testGame(),
       },
       { kind: 'gate', coordinates: FIXTURE_GATE_AT },
     );

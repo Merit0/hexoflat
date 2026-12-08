@@ -8,9 +8,10 @@ import { actWorld, deserializeWorld, serializeWorld, tickWorld } from '../world'
 import { createServerWorld } from '../world';
 import { freeNeighbour, HERO, putObject, runOf, tileOf } from './chest-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from '../world/game-boards-test-setup';
 
 function sceneWith(key: THexobjectKey, quantity?: number) {
-  const world = createServerWorld('camping', 'map-take', 'take-seed', HERO, NO_GEAR);
+  const world = createServerWorld('camping', 'map-take', 'take-seed', HERO, NO_GEAR, testGame());
   const spot = freeNeighbour(world, world.heroCoordinates!);
   putObject(world, spot, key, quantity === undefined ? undefined : { quantity });
   return { world, spot };
@@ -81,14 +82,14 @@ describe('taking a stack from a hex', () => {
 
   it('REQ-LOOT-030: a quantity survives a save, an old item without one loads as a single piece', () => {
     const { world, spot } = sceneWith(HEXOBJECT_KEYS.COINS, 7);
-    const back = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0);
+    const back = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0, testGame());
     expect(tileOf(back, spot).hexobject?.quantity).toBe(7);
     expect(tileOf(back, spot).hexobject).toEqual(tileOf(world, spot).hexobject);
 
     const old: unknown = JSON.parse(
       JSON.stringify(serializeWorld(sceneWith(HEXOBJECT_KEYS.COINS).world)),
     );
-    const loaded = deserializeWorld(old, 0);
+    const loaded = deserializeWorld(old, 0, testGame());
     const coinTile = loaded.map.tiles.find(
       (t) => t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.COINS,
     )!;

@@ -28,6 +28,7 @@ import { clientDiffs, clientEngagement, clientWorld, freshFakeWorld } from './fa
 import { enterRefusal } from '@hexoflat/engine/world/enter-rule';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import { presenceOn } from '@hexoflat/engine/world/board-arrival';
+import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import type {
   HeroSnapshot,
   PlayerCommandResponse,
@@ -356,6 +357,7 @@ function fakeFinders(current: ServerWorld) {
       return held === current ? null : held;
     },
     create: freshWorld,
+    game: testGame(),
   };
 }
 

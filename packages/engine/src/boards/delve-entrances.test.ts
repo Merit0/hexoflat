@@ -7,10 +7,11 @@ import { walledForBoardWalk } from '../content/squad-keys';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import { buildStaticBoard } from './build-static-board';
 import { isTerrainPassable } from './terrain';
+import { testGame } from '../world/game-boards-test-setup';
 
 const STEPS_OF_THE_FIRST_ENTRANCE = 0;
 
-const { map } = buildStaticBoard(SILESIA_BOARD);
+const { map } = buildStaticBoard(SILESIA_BOARD, undefined, testGame());
 const gate = map.tiles.find((tile) => tile.hexobject?.hexobjectKey === 'camping-entrance')!;
 const open = new Set(
   map.tiles

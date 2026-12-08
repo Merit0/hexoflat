@@ -6,6 +6,7 @@ import {
   projectedBoardOf,
   projectWorldForClient,
 } from '@hexoflat/engine/world/client-projection';
+import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 export function freshFakeWorld(
   location: string,
@@ -18,6 +19,7 @@ export function freshFakeWorld(
     'fake-seed',
     hero.heroId,
     hero.inventory.state,
+    testGame(),
   );
 }
 

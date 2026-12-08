@@ -4,9 +4,10 @@ import { coordinateKey } from '../utils/hex-utils';
 import { initFog, revealEntryTile } from './fog-service';
 import { revealHeroSight } from './hero-fog';
 import { NO_GEAR } from './hero-fog-test-setup';
+import { testGame } from '../world/game-boards-test-setup';
 
 function buildMap(width = 5, height = 5) {
-  const map = new HexMapBuilder().name('fog-test').width(width).height(height).build();
+  const map = new HexMapBuilder(testGame()).name('fog-test').width(width).height(height).build();
   for (const tile of map.tiles) tile.isRevealed = false;
   return map;
 }

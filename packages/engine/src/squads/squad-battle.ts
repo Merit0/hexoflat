@@ -38,6 +38,7 @@ import type { TMapTier } from '../tokens/token-keys';
 import { done, refuse, type Outcome, type SquadWorld } from './squad-actions';
 import { BATTLE_CENTRE } from '../battle/hex-battle-geom';
 import { battleBoardMapId } from '../battle/battle-field';
+import { restoreToken } from '../world/token-commands';
 
 export interface HeroLoadout {
   id: string;
@@ -270,7 +271,7 @@ export function closeBattle(world: SquadWorld): Outcome {
   const victory = battle.outcome === 'victory';
   for (const { squad, tile } of groups) {
     if (victory) {
-      tile.hexobject = null;
+      restoreToken(tile, 'TOP', null);
       events.push({ type: 'SQUAD_DEFEATED', payload: { squadId: squad.id } });
     } else {
       squad.creature.attempts = (squad.creature.attempts ?? 0) + 1;
