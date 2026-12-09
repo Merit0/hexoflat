@@ -16,6 +16,8 @@ import {
 import { battlefieldSeed, generateBattlefield } from './battlefield';
 import { normalizeTokenIds } from '../boards/token-ids-test-setup';
 import { battleBoardMapId } from './battle-field';
+import { fieldOf } from './participants';
+import { projectBattleForViewer } from './projection';
 
 const T0 = 1_000;
 const CENTRE = { columnIndex: 9, rowIndex: 8 };
@@ -53,7 +55,11 @@ function outcome(result: { battle: BattleState; events: DomainEvent[] }) {
   const { battle, events } = result;
   return {
     events: events.map(({ type, payload }) => ({ type, payload })),
-    creatures: battle.creatures.map(({ id, pos, hp }) => ({ id, pos, hp })),
+    creatures: projectBattleForViewer(battle, 'heroes').creatures.map(({ id, pos, hp }) => ({
+      id,
+      pos,
+      hp,
+    })),
     pushables: pushablesOf(battle),
     task: battle.task ? { kind: battle.task.kind, creatureId: battle.task.creatureId } : null,
     turnWill: battle.turnWill,
@@ -61,7 +67,7 @@ function outcome(result: { battle: BattleState; events: DomainEvent[] }) {
 }
 
 function pushablesOf(battle: BattleState) {
-  return fieldBoulders(battle.field);
+  return fieldBoulders(fieldOf(battle));
 }
 
 const SCENES: [string, () => { battle: BattleState; events: DomainEvent[] }][] = [

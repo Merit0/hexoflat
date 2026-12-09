@@ -15,6 +15,7 @@ import {
 } from './battle-test-setup';
 import { findDisplaceable, resolvePush } from './displacement';
 import { sawDamage, throwClearOfSaw } from './hazard';
+import { hpOf, participantsOf, positionOf } from './participants';
 
 const T0 = 5_000;
 
@@ -63,8 +64,8 @@ describe('REQ-BTL-009 saw', () => {
       'hero',
       T0 + 1,
     );
-    expect(battle.creatures[0].hp).toBe(6);
-    expect(battle.creatures[0].pos).toEqual({ columnIndex: 9, rowIndex: 8 });
+    expect(hpOf(participantsOf(battle)[0])).toBe(6);
+    expect(positionOf(battle, participantsOf(battle)[0])).toEqual({ columnIndex: 9, rowIndex: 8 });
     expect(battle.phase).toBe('act');
     expect(battle.activeId).toBe('hero');
   });
@@ -77,16 +78,19 @@ describe('REQ-BTL-009 saw', () => {
       'hero',
       T0,
     );
-    expect(wrong.battle.creatures[0].hp).toBe(2);
-    expect(wrong.battle.creatures[0].pos).toEqual({ columnIndex: 9, rowIndex: 8 });
+    expect(hpOf(participantsOf(wrong.battle)[0])).toBe(2);
+    expect(positionOf(wrong.battle, participantsOf(wrong.battle)[0])).toEqual({
+      columnIndex: 9,
+      rowIndex: 8,
+    });
     const late = heroDoes(opened, { kind: 'task-timeout' }, 'hero', T0 + BATTLE_RULES.taskMs);
-    expect(late.battle.creatures[0].hp).toBe(2);
+    expect(hpOf(participantsOf(late.battle)[0])).toBe(2);
   });
 
   it('kills a hero who cannot survive the cut', () => {
     const opened = stepOnSaw(1).battle;
     const { battle, events } = heroDoes(opened, { kind: 'task-timeout' }, 'hero', T0 + 9_000);
-    expect(battle.creatures[0].hp).toBe(0);
+    expect(hpOf(participantsOf(battle)[0])).toBe(0);
     expect(battle.outcome).toBe('defeat');
     expect(eventTypes(events)).toContain('CREATURE_FELL');
   });
@@ -103,11 +107,11 @@ describe('REQ-BTL-009 saw: pushed onto it', () => {
     );
     const events = throwClearOfSaw(
       battle,
-      battle.creatures[0],
+      participantsOf(battle)[0],
       { columnIndex: 9, rowIndex: 8 },
       { columnIndex: 9, rowIndex: 8 },
     );
-    expect(battle.creatures[0].pos).toEqual({ columnIndex: 11, rowIndex: 8 });
+    expect(positionOf(battle, participantsOf(battle)[0])).toEqual({ columnIndex: 11, rowIndex: 8 });
     expect(eventTypes(events)).toEqual(['THROWN_CLEAR']);
   });
 
@@ -129,7 +133,7 @@ describe('REQ-BTL-009 saw: pushed onto it', () => {
       'hero',
       T0 + 100,
     );
-    expect(after.creatures[1].hp).toBe(1);
+    expect(hpOf(participantsOf(after)[1])).toBe(1);
     expect(after.task).toBeUndefined();
     expect(eventTypes(events)).toEqual([
       'TASK_RESOLVED',
@@ -138,7 +142,10 @@ describe('REQ-BTL-009 saw: pushed onto it', () => {
       'CREATURE_DAMAGED',
       'THROWN_CLEAR',
     ]);
-    expect(after.creatures[1].pos).not.toEqual({ columnIndex: 11, rowIndex: 8 });
+    expect(positionOf(after, participantsOf(after)[1])).not.toEqual({
+      columnIndex: 11,
+      rowIndex: 8,
+    });
   });
 
   it('opens a task for a hero an enemy pushes onto the saw, and the enemy turn waits for it', () => {
@@ -154,7 +161,7 @@ describe('REQ-BTL-009 saw: pushed onto it', () => {
     );
     const events = resolvePush(
       battle,
-      battle.creatures[1],
+      participantsOf(battle)[1],
       findDisplaceable(battle, 'hero')!,
       T0,
       BATTLE_RULES,
@@ -167,7 +174,10 @@ describe('REQ-BTL-009 saw: pushed onto it', () => {
       'hero',
       T0,
     );
-    expect(answered.battle.creatures[0].pos).toEqual({ columnIndex: 10, rowIndex: 8 });
+    expect(positionOf(answered.battle, participantsOf(answered.battle)[0])).toEqual({
+      columnIndex: 10,
+      rowIndex: 8,
+    });
     expect(answered.battle.activeId).toBe('k');
   });
 

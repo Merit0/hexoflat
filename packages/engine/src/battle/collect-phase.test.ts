@@ -25,6 +25,7 @@ import {
   expectRefused,
 } from './collect-test-setup';
 import { coordinateKey } from '../utils/hex-utils';
+import { hpOf, positionOf } from './participants';
 
 describe('REQ-LOOT-082 neighbouring graves and items take places away', () => {
   it('spreads only onto hexes without a grave or an item', () => {
@@ -97,7 +98,10 @@ describe('REQ-LOOT-084 the collection phase', () => {
     }
     expect(state.turnWill).toBe(0);
     expect(state.undo).toEqual([]);
-    expect(creatureById(state, 'hero')!.pos).toEqual({ columnIndex: 9, rowIndex: 10 });
+    expect(positionOf(state, creatureById(state, 'hero')!)).toEqual({
+      columnIndex: 9,
+      rowIndex: 10,
+    });
   });
 
   it('does not trigger a hazard hex', () => {
@@ -108,7 +112,7 @@ describe('REQ-LOOT-084 the collection phase', () => {
     expect(result.refused).toBeNull();
     expect(result.events.map((event) => event.type)).toEqual(['CREATURE_MOVED']);
     expect(result.battle.task).toBeUndefined();
-    expect(creatureById(result.battle, 'hero')!.hp).toBe(6);
+    expect(hpOf(creatureById(result.battle, 'hero')!)).toBe(6);
   });
 
   it('refuses every fighting action with the same reason', () => {

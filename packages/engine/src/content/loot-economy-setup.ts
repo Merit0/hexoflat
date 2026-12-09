@@ -29,6 +29,7 @@ import { lootTableOf, SKELETON_KING_TABLE_ID } from './loot-tables.content';
 import { TRADERS } from './traders.content';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
+import { participantsOf, moveParticipant } from '../battle/participants';
 
 const ON = { ...BATTLE_RULES, graveLootEnabled: true };
 const COURT = ['skeleton-king', 'skeleton-warrior', 'skeleton-warrior'];
@@ -230,13 +231,13 @@ function lootGraves(source: BattleState, runSeed: string, label: string, result:
       result.ordinaryGraves += 1;
       if (rolled === 0) result.emptyOrdinaryGraves += 1;
     }
-    const player = battle.creatures.find((c) => c.side === 'heroes')!;
+    const player = participantsOf(battle).find((c) => c.side === 'heroes')!;
     const entry = hexNeighbours(grave.hex).find((hex) => isFreeHex(battle, hex, player.id));
     if (!entry) {
       take(result, [], rolled);
       continue;
     }
-    player.pos = { ...entry };
+    moveParticipant(battle, player, { ...entry });
     const answer = applyBattleCommand(
       battle,
       {

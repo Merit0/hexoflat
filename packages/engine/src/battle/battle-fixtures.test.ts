@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { battleFieldFromLooks } from './legacy-battle-field';
 import { giveTurn, hero, skeleton, hexagonBoard, TEST_TOKEN_SECRET } from './battle-test-setup';
-import { startBattle } from './start-battle';
 import { applyBattleFixture, battleFixtureSchema } from './battle-fixtures';
 import { battleDistance } from './hex-battle-geom';
 import { battleBoardMapId } from './battle-field';
+import { setHp, participantsOf, shieldsOf, hpOf, positionOf } from './participants';
+import { testBattleStart } from './battle-entry-test-setup';
 
 function fresh() {
-  return startBattle({
+  return testBattleStart({
     id: 'b',
     seed: 's',
     field: battleFieldFromLooks(battleBoardMapId('b'), hexagonBoard(3)),
@@ -35,7 +36,7 @@ describe('battle fixtures (e2e only)', () => {
 
   it('opens a real incoming strike without blocking or awarding healing', () => {
     const source = fresh();
-    source.creatures[0].hp = 2;
+    setHp(participantsOf(source)[0], 2);
     const result = applyBattleFixture(source, { kind: 'shield-strike' }, 10_000);
     expect(result.reaction).toMatchObject({
       stage: 'block',
@@ -44,8 +45,8 @@ describe('battle fixtures (e2e only)', () => {
     });
     expect(result.pending).toHaveLength(1);
     expect(result.reaction!.resume.turnWill).toBe(0);
-    expect(result.placedShields).toEqual([]);
-    expect(result.creatures[0].hp).toBe(2);
+    expect(shieldsOf(result)).toEqual([]);
+    expect(hpOf(participantsOf(result)[0])).toBe(2);
     expect(source.pending).toEqual([]);
   });
 
@@ -82,15 +83,18 @@ describe('battle fixtures (e2e only)', () => {
 
   it('gives an enemy the turn two hexes from the hero (REQ-FIX-003)', () => {
     const next = applyBattleFixture(fresh(), { kind: 'enemy-turn', will: 20 });
-    const active = next.creatures.find((c) => c.id === next.activeId)!;
+    const active = participantsOf(next).find((c) => c.id === next.activeId)!;
     expect(active.side).toBe('enemies');
   });
 
   it('crowds enemies beside the hero (REQ-FIX-004)', () => {
     const next = applyBattleFixture(fresh(), { kind: 'crowd', adjacent: 2, far: 0 });
-    const heroPos = next.creatures.find((c) => c.side === 'heroes')!.pos;
-    const near = next.creatures.filter(
-      (c) => c.side === 'enemies' && battleDistance(c.pos, heroPos) <= 1,
+    const heroPos = positionOf(
+      next,
+      participantsOf(next).find((c) => c.side === 'heroes')!,
+    );
+    const near = participantsOf(next).filter(
+      (c) => c.side === 'enemies' && battleDistance(positionOf(next, c), heroPos) <= 1,
     );
     expect(near.length).toBeGreaterThanOrEqual(2);
   });

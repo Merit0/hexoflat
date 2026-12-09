@@ -4,9 +4,10 @@ import { BATTLE_RULES } from './battle-content';
 import { battlefieldSeed, generateBattlefield } from './battlefield';
 import { deployBattle } from './battlefield-setup';
 import { hero, TEST_TOKEN_SECRET } from './battle-test-setup';
-import { startBattle } from './start-battle';
 import type { BattleState } from './battle-state';
 import { battleBoardMapId } from './battle-field';
+import { participantsOf } from './participants';
+import { testBattleStart } from './battle-entry-test-setup';
 
 const SQUADS = [
   ['skeleton-warrior', 'skeleton-warrior', 'skeleton-warrior'],
@@ -27,12 +28,12 @@ function passiveFight(n: number): { outcome: string; commands: number } {
     direction: { x: -1, y: 0 },
     ambush: false,
   });
-  let battle: BattleState = startBattle(
+  let battle: BattleState = testBattleStart(
     { ...setup, tokenSecret: TEST_TOKEN_SECRET },
     BATTLE_RULES,
   ).battle;
   for (let i = 0, atMs = 0; i < 500 && battle.phase !== 'ended'; i++, atMs += 300) {
-    const active = battle.creatures.find((c) => c.id === battle.activeId)!;
+    const active = participantsOf(battle).find((c) => c.id === battle.activeId)!;
     const payload =
       active.side === 'enemies'
         ? ({ kind: 'run-enemy-turn', atMs } as const)

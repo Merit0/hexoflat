@@ -3,6 +3,7 @@ import { axialToOffset } from '../utils/hex-utils';
 import type { BattleState } from './battle-state';
 import { battleCentreOffset, battleStableKey } from './hex-battle-geom';
 import { fieldBoulders, fieldLooks } from './battle-test-setup';
+import { fieldOf } from './participants';
 
 const FRAME_KEY = /^\d+:\d+$/;
 
@@ -30,8 +31,9 @@ function legacy(value: unknown): unknown {
 }
 
 export function savedBeforeBoardField(battle: BattleState): unknown {
-  const { field, ...rest } = JSON.parse(JSON.stringify(battle)) as BattleState;
-  return { ...rest, board: fieldLooks(field), boulders: fieldBoulders(field) };
+  const rest = JSON.parse(JSON.stringify(battle)) as Record<string, unknown>;
+  delete rest.field;
+  return { ...rest, board: fieldLooks(fieldOf(battle)), boulders: fieldBoulders(fieldOf(battle)) };
 }
 
 export function savedBeforeFrameCoordinates(battle: BattleState): unknown {

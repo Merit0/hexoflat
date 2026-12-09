@@ -31,6 +31,7 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 import { tokenOn } from '@hexoflat/engine/world/token-commands';
+import { participantsOf, moveParticipant, positionOf } from '@hexoflat/engine/battle/participants';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -181,8 +182,12 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
         hexNeighbours(hex).filter((n) => isFreeHex(held.battle!, n)).length;
       const grave = [...held.battle!.collect!.graves].sort((a, b) => roomy(b.hex) - roomy(a.hex))[0]
         .hex;
-      const hero = held.battle!.creatures.find((c) => c.side === 'heroes')!;
-      hero.pos = hexNeighbours(grave).find((hex) => isFreeHex(held.battle!, hex, hero.id))!;
+      const hero = participantsOf(held.battle!).find((c) => c.side === 'heroes')!;
+      moveParticipant(
+        held.battle!,
+        hero,
+        hexNeighbours(grave).find((hex) => isFreeHex(held.battle!, hex, hero.id))!,
+      );
       await kit.db.transaction((tx) =>
         writeServerDocument(tx, expeditionId, docKey, JSON.stringify(serializeWorldDocument(held))),
       );
@@ -290,11 +295,11 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
       const after = await view(c);
       expect(await view(c)).toEqual(after);
       const held = await storedAt(c.expeditionId, c.docKey);
-      const hero = held.battle!.creatures.find((cr) => cr.side === 'heroes')!;
+      const hero = participantsOf(held.battle!).find((cr) => cr.side === 'heroes')!;
       const restoredHero = (after.creatures as { side: string; pos: unknown }[]).find(
         (cr) => cr.side === 'heroes',
       )!;
-      expect(restoredHero.pos).toEqual(hero.pos);
+      expect(restoredHero.pos).toEqual(positionOf(held.battle!, hero));
       expect((after.collect as { items: unknown[] }).items.length).toBeGreaterThan(0);
     });
 
@@ -313,8 +318,12 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
       const held = await storedAt(c.expeditionId, c.docKey);
       const battle = held.battle!;
       const item = battle.collect!.items[0];
-      const hero = battle.creatures.find((cr) => cr.side === 'heroes')!;
-      hero.pos = hexNeighbours(item.hex).find((hex) => isFreeHex(battle, hex, hero.id))!;
+      const hero = participantsOf(battle).find((cr) => cr.side === 'heroes')!;
+      moveParticipant(
+        battle,
+        hero,
+        hexNeighbours(item.hex).find((hex) => isFreeHex(battle, hex, hero.id))!,
+      );
       await kit.db.transaction((tx) =>
         writeServerDocument(
           tx,

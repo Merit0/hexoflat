@@ -26,6 +26,7 @@ import { actWorld } from './world-commands';
 import { hexDistance } from '../utils/hex-utils';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { participantsOf, setHp } from '../battle/participants';
 
 const {
   BONE_COURT,
@@ -60,7 +61,8 @@ function win(run: TravelRun, squad: typeof BONE_COURT | typeof LONE_SKELETON = B
   const started = battleWorld({ ...run, ...attack }, { kind: 'start', heroId: HERO });
   if (!started.ok) throw new Error(started.code);
   const battle = started.world.battle!;
-  for (const creature of battle.creatures) if (creature.side === 'enemies') creature.hp = 0;
+  for (const creature of participantsOf(battle))
+    if (creature.side === 'enemies') setHp(creature, 0);
   battle.outcome = 'victory';
   battle.phase = 'ended';
   const closed = battleWorld({ ...run, ...started }, { kind: 'close', heroId: HERO });

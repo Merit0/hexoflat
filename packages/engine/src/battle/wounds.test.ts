@@ -11,6 +11,7 @@ import {
   skeleton,
 } from './battle-test-setup';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { hpOf, participantsOf } from './participants';
 
 describe('REQ-BTL-017 shields only exist inside the block window', () => {
   const start = () =>
@@ -109,7 +110,7 @@ describe('REQ-BTL-021 wounds (where the hits landed)', () => {
       ['hero', 's1'],
     );
     const after = heroDoes(battle, { kind: 'strike', targetId: 's1', hand: 'right' }).battle;
-    expect(after.creatures[1].hp).toBeLessThan(3);
+    expect(hpOf(participantsOf(after)[1])).toBeLessThan(3);
     expect(after.wounds).toEqual({});
   });
 });

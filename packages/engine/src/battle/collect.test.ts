@@ -14,7 +14,6 @@ import { creatureById } from './battle-board';
 import { hexagonBoard, hero, TEST_TOKEN_SECRET } from './battle-test-setup';
 import { graveLootSource } from './grave-token-source';
 import type { BattleState } from './battle-state';
-import { startBattle } from './start-battle';
 import {
   ON,
   ORIGIN,
@@ -31,6 +30,8 @@ import {
   expectRefused,
 } from './collect-test-setup';
 import { battleBoardMapId } from './battle-field';
+import { moveParticipant, positionOf, setHp, participantsOf } from './participants';
+import { testBattleStart } from './battle-entry-test-setup';
 
 describe('REQ-LOOT-077 graves appear at the moment of victory', () => {
   it('makes one grave on each hex where an enemy died, with the table of its kind', () => {
@@ -74,7 +75,7 @@ describe('REQ-LOOT-077 graves appear at the moment of victory', () => {
     expect(open.collect).toBeUndefined();
     expect(open.phase).not.toBe('ended');
 
-    const off = startBattle(
+    const off = testBattleStart(
       {
         id: 'b1',
         seed: 'loot-seed',
@@ -109,7 +110,7 @@ describe('REQ-LOOT-078 several deaths on one hex give one grave', () => {
       king('k1', { columnIndex: 11, rowIndex: 8 }),
     ]);
     slay(state, 's1');
-    creatureById(state, 'k1')!.pos = { columnIndex: 10, rowIndex: 8 };
+    moveParticipant(state, creatureById(state, 'k1')!, { columnIndex: 10, rowIndex: 8 });
     slay(state, 'k1');
     return state;
   }
@@ -139,7 +140,7 @@ describe('REQ-LOOT-078 several deaths on one hex give one grave', () => {
       warrior('s1', { columnIndex: 11, rowIndex: 8 }),
     ]);
     slay(state, 'k1');
-    creatureById(state, 's1')!.pos = { columnIndex: 10, rowIndex: 8 };
+    moveParticipant(state, creatureById(state, 's1')!, { columnIndex: 10, rowIndex: 8 });
     slay(state, 's1');
     expect(state.collect!.graves[0].tables).toEqual([
       'skeleton-king-loot',
@@ -151,7 +152,7 @@ describe('REQ-LOOT-078 several deaths on one hex give one grave', () => {
 describe('REQ-LOOT-079 standing on a grave', () => {
   function standing(): BattleState {
     const state = fight([warrior('s1', TARGET)]);
-    creatureById(state, 'hero')!.pos = { ...TARGET };
+    moveParticipant(state, creatureById(state, 'hero')!, { ...TARGET });
     slay(state, 's1');
     return state;
   }
@@ -163,12 +164,12 @@ describe('REQ-LOOT-079 standing on a grave', () => {
     expect(off.refused).toBeNull();
     const looted = play(off.battle, lootAt(TARGET));
     expect(looted.refused).toBeNull();
-    expect(creatureById(looted.battle, 'hero')!.pos).toEqual(TARGET);
+    expect(positionOf(looted.battle, creatureById(looted.battle, 'hero')!)).toEqual(TARGET);
   });
 
   it('refuses LOOT_GRAVE on another grave while the hero stands on one', () => {
     const state = fight([warrior('s1', TARGET), warrior('s2', { columnIndex: 10, rowIndex: 7 })]);
-    creatureById(state, 'hero')!.pos = { ...TARGET };
+    moveParticipant(state, creatureById(state, 'hero')!, { ...TARGET });
     slay(state, 's1', 's2');
     expectRefused(state, lootAt({ columnIndex: 10, rowIndex: 7 }), 'STANDING_ON_TARGET');
   });
@@ -214,7 +215,10 @@ describe('REQ-LOOT-080 every refusal changes nothing', () => {
       warrior('s1', TARGET),
       hero({ columnIndex: 8, rowIndex: 8 }, { id: 'hero-2', hp: 6 }),
     ]);
-    state.creatures.find((c) => c.id === 'hero-2')!.hp = 0;
+    setHp(
+      participantsOf(state).find((c) => c.id === 'hero-2')!,
+      0,
+    );
     slay(state, 's1');
     const result = applyBattleCommand(
       state,
@@ -274,7 +278,7 @@ describe('REQ-LOOT-081 a successful LOOT_GRAVE', () => {
 
   it('moves the hero onto the grave, leaves the entry hex empty and marks the grave examined', () => {
     const looted = play(won([warrior('s1', TARGET)]), lootAt(TARGET));
-    expect(creatureById(looted.battle, 'hero')!.pos).toEqual(TARGET);
+    expect(positionOf(looted.battle, creatureById(looted.battle, 'hero')!)).toEqual(TARGET);
     expect(looted.battle.collect!.graves[0].examined).toBe(true);
     expect(looted.battle.collect!.items.some((item) => sameHex(item.hex, ORIGIN))).toBe(false);
     expect(looted.events.map((event) => event.type)).toEqual(['CONTAINER_OPENED']);

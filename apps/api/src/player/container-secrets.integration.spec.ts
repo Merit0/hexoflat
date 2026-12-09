@@ -47,6 +47,7 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 import { tokenOn } from '@hexoflat/engine/world/token-commands';
+import { participantsOf, moveParticipant, positionOf } from '@hexoflat/engine/battle/participants';
 
 const dbAvailable = inject('dbAvailable');
 const [BOARD] = campObjectSpots(HEXOBJECT_KEYS.QUEST_BOARD);
@@ -366,8 +367,12 @@ describe.skipIf(!dbAvailable)(
         ({ tables }) => !boss || tables.includes(boss.tableId),
       );
       const grave = graves.sort((a, b) => roomy(b.hex) - roomy(a.hex))[0].hex;
-      const hero = battle.creatures.find((c) => c.side === 'heroes')!;
-      hero.pos = hexNeighbours(grave).find((hex) => isFreeHex(battle, hex, hero.id))!;
+      const hero = participantsOf(battle).find((c) => c.side === 'heroes')!;
+      moveParticipant(
+        battle,
+        hero,
+        hexNeighbours(grave).find((hex) => isFreeHex(battle, hex, hero.id))!,
+      );
       await saveWorld(held.expeditionId, held.docKey, held.loaded);
       return {
         userId,
@@ -479,7 +484,7 @@ describe.skipIf(!dbAvailable)(
       const seed = battlefieldSeed(squadId, Number(attempt));
       return view.collect!.graves.map(({ hex }) => {
         const tables = view.creatures
-          .filter((c) => c.side === 'enemies' && !isAlive(c) && sameHex(c.pos, hex))
+          .filter((c) => c.side === 'enemies' && !isAlive(c) && sameHex(positionOf(view, c), hex))
           .flatMap((c) => lootTableIdOfKind(c.kind) ?? [])
           .map((id) => lootTableOf(id));
         return itemsOf(

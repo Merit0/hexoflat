@@ -15,22 +15,24 @@ import {
   StrikeEvents,
   type StrikeContext,
 } from './strike-pipeline';
+import { handsOf, positionOf } from './participants';
 
 const NO_BASE = NO_BASE_CRIT_RULES;
 const STRIKES = 2000;
 
 function context(attributes: { key: string; value: number }[] = []): StrikeContext {
   const attacker = hero({ columnIndex: 9, rowIndex: 8 });
-  attacker.hands.right!.token = sampleToken({ attributes });
+  handsOf(attacker).right!.token = sampleToken({ attributes });
   const target = skeleton('target', { columnIndex: 10, rowIndex: 8 }, { hp: 30, maxHp: 30 });
+  const state = battleWith([attacker, target]);
   return {
-    state: battleWith([attacker, target]),
+    state,
     attacker,
     target,
-    weapon: attacker.hands.right,
+    weapon: handsOf(attacker).right,
     attackerStats: battleHeroStats(attacker),
     targetStats: battleHeroStats(target),
-    fromHex: attacker.pos,
+    fromHex: positionOf(state, attacker),
     power: 2,
     blocked: false,
     shields: [],
@@ -38,7 +40,7 @@ function context(attributes: { key: string; value: number }[] = []): StrikeConte
       id: 'base-crit:strike:0',
       attackerId: attacker.id,
       targetId: target.id,
-      fromHex: attacker.pos,
+      fromHex: positionOf(state, attacker),
       ring: [],
       power: 2,
     },

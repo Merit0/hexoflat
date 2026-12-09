@@ -8,6 +8,7 @@ import { clientEngagement } from './fake-world-builders';
 import { drawnTokenId } from '@hexoflat/engine/boards/token-ids';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
+import { participantsOf, setHp } from '@hexoflat/engine/battle/participants';
 
 export function fakeEngageSquad(at: { columnIndex: number; rowIndex: number }) {
   const held = fakeCurrentWorld()!;
@@ -35,7 +36,7 @@ export function fakeEngageSquad(at: { columnIndex: number; rowIndex: number }) {
 export function fakeEndBattle(outcome: 'victory' | 'defeat') {
   const battle = fakeCurrentWorld()!.battle!;
   const loser = outcome === 'victory' ? 'enemies' : 'heroes';
-  for (const creature of battle.creatures) if (creature.side === loser) creature.hp = 0;
+  for (const creature of participantsOf(battle)) if (creature.side === loser) setHp(creature, 0);
   battle.outcome = outcome;
   battle.phase = 'ended';
 }

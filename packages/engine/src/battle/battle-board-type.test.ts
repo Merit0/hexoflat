@@ -21,7 +21,7 @@ import {
   capableTokens,
   pushWeightOf,
 } from './battle-field';
-import { startBattle } from './start-battle';
+
 import {
   battleWith,
   eventTypes,
@@ -46,6 +46,8 @@ import { parseCoordinateKey } from '../boards/board-cell-map';
 import { contentKey } from '../content/content-keys';
 import { drawnTokenId } from '../boards/token-ids';
 import { testGame } from '../world/game-boards-test-setup';
+import { fieldOf } from './participants';
+import { testBattleStart } from './battle-entry-test-setup';
 
 vi.mock('../content/content-map', async (importOriginal) => {
   const real = await importOriginal<typeof import('../content/content-map')>();
@@ -191,7 +193,7 @@ describe('REQ-BT-12 a content token type with a battle capability works by data 
       .map(parseCoordinateKey)
       .find((hex) => battleDistance(hex, from) > 3 && isPassableHex({ field, creatures: [] }, hex));
     const battle = giveTurn(
-      startBattle({
+      testBattleStart({
         id: 'b1',
         seed: 'covered',
         field,
@@ -210,7 +212,7 @@ describe('REQ-BT-12 a content token type with a battle capability works by data 
       2_000,
     );
     expect(eventTypes(pushed.events)).toContain('DISPLACED');
-    const moved = pushed.battle.field.tokens.find(({ id }) => id === rock.id)!;
+    const moved = fieldOf(pushed.battle).tokens.find(({ id }) => id === rock.id)!;
     expect(moved.at).toEqual(hexInDirection(rock.at, directionIndex(from, rock.at)));
   });
 
@@ -226,7 +228,7 @@ describe('REQ-BT-12 a content token type with a battle capability works by data 
         hero(BATTLE_CENTRE),
         skeleton('s1', { columnIndex: 6, rowIndex: 8 }),
       ]);
-      battle.field.tokens.push({ id: 'tree-1', key: HEXOBJECT_KEYS.TREE, at });
+      fieldOf(battle).tokens.push({ id: 'tree-1', key: HEXOBJECT_KEYS.TREE, at });
       giveTurn(battle, ['hero', 's1']);
       const plain = heroDoes(structuredClone(battle), { kind: 'move', hex: at }, 'hero', 1_000);
       expect(plain.battle.task).toBeUndefined();
@@ -293,7 +295,7 @@ describe('REQ-BT-14 the push weight of a token is content data', () => {
       hero(BATTLE_CENTRE, { force }),
       skeleton('s1', { columnIndex: 6, rowIndex: 8 }),
     ]);
-    battle.field.tokens.push({ id: 'tree-1', key: HEXOBJECT_KEYS.TREE, at });
+    fieldOf(battle).tokens.push({ id: 'tree-1', key: HEXOBJECT_KEYS.TREE, at });
     return giveTurn(battle, ['hero', 's1']);
   }
 

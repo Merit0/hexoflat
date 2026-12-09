@@ -9,7 +9,6 @@ import { enemyCreature } from '@hexoflat/engine/battle/battle-catalogue';
 import { applyDamage } from '@hexoflat/engine/battle/battle-end';
 import type { BattleCreature, BattleState } from '@hexoflat/engine/battle/battle-state';
 import { projectBattleForViewer, type BattleProjection } from '@hexoflat/engine/battle/projection';
-import { startBattle } from '@hexoflat/engine/battle/start-battle';
 import { TEST_TOKEN_SECRET } from '@hexoflat/engine/battle/battle-test-setup';
 import { devBattleHero } from '@/a-game-scenes/battle-scene/dev-battlefield';
 import enUi from '@/locales/en/ui.json';
@@ -24,6 +23,14 @@ import { battleRejectKey } from './battle-hint';
 import { buildBattleToolHex } from './battle-tool-hex';
 import { sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
 import { hexagonBoard } from '@hexoflat/engine/battle/battle-test-setup';
+import {
+  participantsOf,
+  hpOf,
+  setHp,
+  fieldOf,
+  moveParticipant,
+} from '@hexoflat/engine/battle/participants';
+import { testBattleStart } from '@hexoflat/engine/battle/battle-entry-test-setup';
 
 function floor(): BattleState['field'] {
   return battleFieldFromLooks(battleBoardMapId('b1'), hexagonBoard(3));
@@ -34,7 +41,7 @@ function fight(): BattleState {
     { ...devBattleHero('h'), pos: { columnIndex: 9, rowIndex: 8 } },
     enemyCreature('skeleton-warrior', 'w', { columnIndex: 10, rowIndex: 8 }),
   ];
-  const battle = startBattle(
+  const battle = testBattleStart(
     { id: 'b', seed: 's', field: floor(), creatures, tokenSecret: TEST_TOKEN_SECRET },
     BATTLE_RULES,
   ).battle;
@@ -43,8 +50,8 @@ function fight(): BattleState {
 
 function victory(): BattleState {
   const state = fight();
-  const enemy = state.creatures.find((c) => c.id === 'w')!;
-  applyDamage(state, enemy, enemy.hp);
+  const enemy = participantsOf(state).find((c) => c.id === 'w')!;
+  applyDamage(state, enemy, hpOf(enemy));
   return state;
 }
 
@@ -136,8 +143,8 @@ describe('the collection phase on the client', () => {
 
   it('shows the eye over a fallen enemy during the fight, to be refused on use', () => {
     const state = fight();
-    const enemy = state.creatures.find((c) => c.id === 'w')!;
-    enemy.hp = 0;
+    const enemy = participantsOf(state).find((c) => c.id === 'w')!;
+    setHp(enemy, 0);
     state.phase = 'act';
     const tool = buildBattleToolHex({
       projection: view(state),
@@ -153,8 +160,8 @@ describe('hover cards of the collection phase', () => {
   const t = (key: string) => key;
   const te = () => false;
   const scene = (state: BattleState) => ({
-    field: state.field,
-    creatures: state.creatures.filter((c) => c.id !== 'h'),
+    field: fieldOf(state),
+    creatures: participantsOf(state).filter((c) => c.id !== 'h'),
     collect: view(state).collect,
   });
 
@@ -186,9 +193,9 @@ describe('hover cards of the collection phase', () => {
 
   it('shows nothing over a living hero standing on a grave', () => {
     const state = victory();
-    const hero = state.creatures.find((c) => c.id === 'h')!;
-    hero.pos = { columnIndex: 10, rowIndex: 8 };
-    const live = { ...scene(state), creatures: state.creatures };
+    const hero = participantsOf(state).find((c) => c.id === 'h')!;
+    moveParticipant(state, hero, { columnIndex: 10, rowIndex: 8 });
+    const live = { ...scene(state), creatures: participantsOf(state) };
     expect(buildBattleHexInfo({ columnIndex: 10, rowIndex: 8 }, live, t, te)).toBeNull();
   });
 });

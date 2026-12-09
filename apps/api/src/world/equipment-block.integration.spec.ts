@@ -25,6 +25,7 @@ import {
   serializeWorldDocument,
 } from './world-test-support';
 import { WorldService } from './world.service';
+import { handsOf, shieldsOf, participantsOf } from '@hexoflat/engine/battle/participants';
 
 describe.skipIf(!inject('dbAvailable'))('Block sides persistence (real Postgres)', () => {
   let kit: TestKit;
@@ -63,7 +64,7 @@ describe.skipIf(!inject('dbAvailable'))('Block sides persistence (real Postgres)
         deserializeWorld(JSON.parse((await readServerDocument(kit.db, expeditionId, key))!), 0);
       const held = await load();
       const player = hero({ columnIndex: 9, rowIndex: 8 }, { id: heroId });
-      player.hands.left!.token = token;
+      handsOf(player).left!.token = token;
       held.battle = strikeOpened(
         giveTurn(battleWith([player, skeleton('enemy', { columnIndex: 10, rowIndex: 8 })]), [
           'enemy',
@@ -108,18 +109,18 @@ describe.skipIf(!inject('dbAvailable'))('Block sides persistence (real Postgres)
         };
         const answer = await world.execute(userId, sent);
         expect(answer.result).toBe(index <= bonus ? 'applied' : 'rejected');
-        expect((await load()).battle!.placedShields).toHaveLength(Math.min(index + 1, bonus + 1));
+        expect(shieldsOf((await load()).battle!)).toHaveLength(Math.min(index + 1, bonus + 1));
         expect((await world.execute(userId, sent)).replayed).toBe(true);
       }
       world = new WorldService(kit.db, kit.heroes);
       const restored = (await load()).battle!;
       expect(
         shieldCapacity(
-          restored.creatures.find((creature) => creature.id === heroId)!,
+          participantsOf(restored).find((creature) => creature.id === heroId)!,
           BATTLE_RULES,
         ),
       ).toBe(1 + bonus);
-      expect(restored.placedShields).toHaveLength(1 + bonus);
+      expect(shieldsOf(restored)).toHaveLength(1 + bonus);
     },
   );
 });

@@ -33,6 +33,7 @@ import {
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
+import { participantsOf, fieldOf, setHp, positionOf } from '@hexoflat/engine/battle/participants';
 
 interface ActiveBattle {
   activeId: string;
@@ -995,7 +996,11 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(held.battle!.placement).toMatchObject({ biome: 'crypt', ambush: false });
     expect(started.placement).toEqual({ biome: held.battle!.placement!.biome });
     const placed = ({ id, pos }: { id: string; pos: IHexCoordinates }) => ({ id, pos });
-    expect(started.creatures.map(placed)).toEqual(held.battle!.creatures.map(placed));
+    expect(started.creatures.map(placed)).toEqual(
+      participantsOf(held.battle!).map((c) =>
+        placed({ id: c.id, pos: positionOf(held.battle!, c) }),
+      ),
+    );
     if (started.activeId === heroId) {
       const turned = await send(userId, heroId, 'WORLD_BATTLE', {
         kind: 'hero',
@@ -1051,7 +1056,11 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       battleView: { creatures: { id: string; pos: IHexCoordinates }[]; activeId: string };
     };
     const at = ({ id, pos }: { id: string; pos: IHexCoordinates }) => ({ id, pos });
-    expect(snap.battleView.creatures.map(at)).toEqual(current.battle!.creatures.map(at));
+    expect(snap.battleView.creatures.map(at)).toEqual(
+      participantsOf(current.battle!).map((c) =>
+        at({ id: c.id, pos: positionOf(current.battle!, c) }),
+      ),
+    );
 
     const next =
       snap.battleView.activeId === heroId
@@ -1101,7 +1110,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(after.battle.board).toBeUndefined();
     expect(after.battle.boulders).toBeUndefined();
     expect(after.battle.field.tokens.map(({ key }) => key)).toContain('saw');
-    expect(after.battle.field).toEqual(current.battle!.field);
+    expect(after.battle.field).toEqual(fieldOf(current.battle!));
   });
 
   it('answers a repeated command from the journal and refuses a hero action in an enemy turn', async () => {
@@ -1205,7 +1214,10 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const { userId, heroId, expeditionId, mapId } = await openBattle();
     const held = await storedWorld(expeditionId, mapId);
     const battle = held.battle!;
-    battle.creatures.find((c) => c.side === 'heroes')!.hp = 0;
+    setHp(
+      participantsOf(battle).find((c) => c.side === 'heroes')!,
+      0,
+    );
     battle.outcome = 'defeat';
     battle.phase = 'ended';
     await kit.db.transaction((tx) =>
@@ -1234,7 +1246,10 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
   it('sends the hero home when he comes back to a lost battle he never left', async () => {
     const { userId, heroId, expeditionId, mapId } = await openBattle();
     const held = await storedWorld(expeditionId, mapId);
-    held.battle!.creatures.find((c) => c.side === 'heroes')!.hp = 0;
+    setHp(
+      participantsOf(held.battle!).find((c) => c.side === 'heroes')!,
+      0,
+    );
     held.battle!.outcome = 'defeat';
     held.battle!.phase = 'ended';
     await kit.db.transaction((tx) =>

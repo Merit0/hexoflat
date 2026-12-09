@@ -6,14 +6,10 @@ import { locationDropContext } from '../registry/location-drop-context';
 import type { DropContext } from '../tokens/drop-context';
 import type { ItemToken } from '../tokens/token-schema';
 import { BATTLE_CREATURES } from './battle-catalogue';
-import {
-  battleStateSchema,
-  type BattleCreature,
-  type BattleState,
-  type Grave,
-} from './battle-state';
+import { type BattleCreature, type BattleState, type Grave } from './battle-state';
 import { fight, slay, TARGET, warrior } from './collect-test-setup';
 import { createGraveContainer } from './grave-contents';
+import { readTestBattle, checkTestBattle } from './battle-entry-test-setup';
 
 const BATTLE_IDS = Array.from({ length: 12 }, (_, index) => `da2-b3-${index}`);
 const EARTH_KIND = 'da5a-earth-carrier';
@@ -119,7 +115,7 @@ describe('DA2 B3: the drop world of a grave', () => {
     const old = JSON.parse(JSON.stringify(state)) as BattleState;
     delete old.collect!.graves[0].dimensions;
     delete old.collect!.graves[0].container;
-    const loaded = battleStateSchema.parse(old);
+    const loaded = readTestBattle(old);
     expect(loaded.collect!.graves[0].dimensions).toBeUndefined();
     expect(createGraveContainer(loaded, loaded.collect!.graves[0])).toEqual(grave.container);
   });
@@ -151,8 +147,8 @@ describe('DA2 B3: the drop world of a grave', () => {
   it('B3: a saved battle keeps the list and refuses nowhere in it', () => {
     const state = killed([EARTH_KIND], locationDropContext('cave'), 'da5a-save');
     const raw = JSON.parse(JSON.stringify(state)) as BattleState;
-    expect(battleStateSchema.parse(raw).collect!.graves[0].dimensions).toEqual([EDimension.EARTH]);
+    expect(readTestBattle(raw).collect!.graves[0].dimensions).toEqual([EDimension.EARTH]);
     raw.collect!.graves[0].dimensions = [EDimension.NOWHERE];
-    expect(battleStateSchema.safeParse(raw).success).toBe(false);
+    expect(checkTestBattle(raw).success).toBe(false);
   });
 });

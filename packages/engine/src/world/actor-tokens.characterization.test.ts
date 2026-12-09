@@ -21,6 +21,7 @@ import type { TravelRun } from './travel-types';
 import { actWorld, stepWorld } from './world-commands';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { participantsOf, fieldOf } from '../battle/participants';
 
 type Board = 'static' | 'delve';
 
@@ -169,7 +170,7 @@ function heroPayload(
     const option = battle.task.options.indexOf(battle.task.answer);
     return { kind: 'hero', heroId: HERO, action: { kind: 'answer-task', option } };
   }
-  const active = battle.creatures.find(({ id }) => id === battle.activeId)!;
+  const active = participantsOf(battle).find(({ id }) => id === battle.activeId)!;
   if (active.side === 'enemies' && !battle.reaction) return null;
   const view = projectBattleForViewer(battle, 'heroes');
   const action = heroBotAction(view, BATTLE_RULES);
@@ -257,9 +258,16 @@ function settle(board: Board, outcome: 'victory' | 'defeat') {
       squadIsToken: engaged.squadId,
       attackEvents: engaged.attackEvents,
       battleId: battle.id,
-      creatures: battle.creatures.map(({ id, side, kind, hp }) => ({ id, side, kind, hp })),
-      fieldTokens: battle.field.tokens.length,
-      fieldTokenIdPrefixes: [...new Set(battle.field.tokens.map(({ id }) => id.split(':')[0]))],
+      creatures: projectBattleForViewer(battle, 'heroes').creatures.map(
+        ({ id, side, kind, hp }) => ({
+          id,
+          side,
+          kind,
+          hp,
+        }),
+      ),
+      fieldTokens: fieldOf(battle).tokens.length,
+      fieldTokenIdPrefixes: [...new Set(fieldOf(battle).tokens.map(({ id }) => id.split(':')[0]))],
       commands: fought.log.length,
       outcome: battle.outcome,
       closeEvents: types(closed.events),

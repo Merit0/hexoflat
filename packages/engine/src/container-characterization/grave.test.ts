@@ -23,6 +23,7 @@ import { lootLeft } from '../battle/collect';
 import { fullBag } from '../trade/trade-test-setup';
 import { sameHex } from '../battle/hex-battle-geom';
 import { offsetToAxial } from '../utils/hex-utils';
+import { positionOf } from '../battle/participants';
 
 const OTHER = { columnIndex: 8, rowIndex: 8 };
 
@@ -90,7 +91,7 @@ describe('CH-P0 grave: price, hero move, room, bag', () => {
 
   it('a successful loot puts the hero on the grave, examines it and keeps it in the list', () => {
     const looted = play(won([warrior('s1', TARGET)], { seed: 'golden-3' }), lootAt(TARGET));
-    expect(creatureById(looted.battle, 'hero')!.pos).toEqual(TARGET);
+    expect(positionOf(looted.battle, creatureById(looted.battle, 'hero')!)).toEqual(TARGET);
     expect(looted.battle.collect!.graves).toEqual([
       {
         id: 'battle:b1:t1',
@@ -114,7 +115,7 @@ describe('CH-P0 grave: price, hero move, room, bag', () => {
     const state = won([king('k1', TARGET)], { board: hexagonBoard(3, RING_OF_TARGET) });
     const looted = play(state, lootAt(TARGET));
     expect(looted.refused).toBeNull();
-    expect(creatureById(looted.battle, 'hero')!.pos).toEqual(TARGET);
+    expect(positionOf(looted.battle, creatureById(looted.battle, 'hero')!)).toEqual(TARGET);
     expect(looted.battle.collect!.items).toEqual([]);
   });
 
@@ -168,7 +169,7 @@ describe('CH-P0 grave: empty roll and empty state', () => {
 
   it('an empty roll adds nothing: the hero stays, the grave is examined, the event has nothing: true', () => {
     const looted = play(emptyGrave(), lootAt(TARGET));
-    expect(creatureById(looted.battle, 'hero')!.pos).toEqual(ORIGIN);
+    expect(positionOf(looted.battle, creatureById(looted.battle, 'hero')!)).toEqual(ORIGIN);
     expect(looted.battle.collect!.graves[0].examined).toBe(true);
     const event = looted.events.find((candidate) => candidate.type === 'CONTAINER_OPENED')!;
     expect(event.payload).toMatchObject({ nothing: true, placed: [], toBag: [] });

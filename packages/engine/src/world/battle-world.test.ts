@@ -5,7 +5,6 @@ import { BATTLE_RULES } from '../battle/battle-content';
 import { creatureById } from '../battle/battle-board';
 import type { BattleState } from '../battle/battle-state';
 import { EHexActionType } from '../enums/hex-action-type';
-import { emptyInventoryState, mintItem, type InventoryState } from '../inventory/inventory-state';
 import { upcastToken } from '../inventory/upcast-item-tokens';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { findSquad } from '../squads/squad-state';
@@ -29,18 +28,12 @@ import {
 } from './index';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
+import { hpOf, handsOf, setHp, setBag, participantsOnSide } from '../battle/participants';
+import { inventory } from './battle-world-test-setup';
 
 const HERO_AT = { columnIndex: 3, rowIndex: 4 };
 const SQUAD_AT = { columnIndex: 4, rowIndex: 4 };
 const PACK = idAt(HEXOBJECT_KEYS.SKELETON_PACK, SQUAD_AT);
-
-function inventory(): InventoryState {
-  const inv = emptyInventoryState(HERO);
-  inv.equip.weapon = mintItem(inv, HEXOBJECT_KEYS.SWORD, 1);
-  inv.equip.shield = mintItem(inv, HEXOBJECT_KEYS.SHIELD, 1);
-  inv.bag[0] = mintItem(inv, HEXOBJECT_KEYS.HEALTH_BOTTLE, 1);
-  return inv;
-}
 
 const camps = new Map<string, ServerWorld>();
 const freshWorld = (key: Parameters<typeof createServerWorld>[0]) =>
@@ -142,9 +135,9 @@ describe('REQ-SRV-BTL-001 a battle the server holds', () => {
     const table = new Table(run);
     const out = ok(table.send({ kind: 'start', heroId: HERO }));
     const hero = creatureById(table.battle, HERO)!;
-    expect(hero.hp).toBe(4);
-    expect(hero.hands.right?.key).toBe('sword');
-    expect(hero.hands.left?.key).toBe('wooden-shield');
+    expect(hpOf(hero)).toBe(4);
+    expect(handsOf(hero).right?.key).toBe('sword');
+    expect(handsOf(hero).left?.key).toBe('wooden-shield');
     expect(out.steps[0].battle?.viewer).toBe('heroes');
     expect(table.run.world.battle).not.toBeNull();
   });
@@ -188,7 +181,7 @@ describe('REQ-SRV-BTL-001 a battle the server holds', () => {
       const at = table.run.now + 1000;
       if (table.active.side === 'heroes') table.hero({ kind: 'end-turn' }, at);
       else table.send({ kind: 'run-enemy-turn', heroId: HERO }, at);
-      expect(table.run.progress.health.current * 2).toBe(creatureById(table.battle, HERO)!.hp);
+      expect(table.run.progress.health.current * 2).toBe(hpOf(creatureById(table.battle, HERO)!));
     }
   });
 
@@ -235,12 +228,12 @@ describe('REQ-SRV-BTL-002 the clock is the server clock', () => {
     const table = started();
     windowOpened(table);
     const { deadlineMs } = table.battle.reaction!;
-    const hpBefore = creatureById(table.battle, HERO)!.hp;
+    const hpBefore = hpOf(creatureById(table.battle, HERO)!);
     const back = deadlineMs + BATTLE_RULES.networkGraceMs + 1;
     const out = ok(table.send({ kind: 'sync', heroId: HERO }, back));
     expect(table.battle.reaction).toBeUndefined();
     expect(out.steps).toHaveLength(1);
-    expect(creatureById(table.battle, HERO)!.hp).toBeLessThanOrEqual(hpBefore);
+    expect(hpOf(creatureById(table.battle, HERO)!)).toBeLessThanOrEqual(hpBefore);
     const again = table.send({ kind: 'sync', heroId: HERO }, back);
     expect(again.ok).toBe(false);
   });
@@ -292,9 +285,9 @@ describe('REQ-SRV-BTL-003 hands are the inventory', () => {
 describe('REQ-SRV-BTL-004 closing the battle', () => {
   function won(table: Table, hpLeft = 4): void {
     const battle = structuredClone(table.battle);
-    for (const creature of battle.creatures) if (creature.side === 'enemies') creature.hp = 0;
-    creatureById(battle, HERO)!.hp = hpLeft;
-    creatureById(battle, HERO)!.bag = [];
+    for (const enemy of participantsOnSide(battle, 'enemies')) setHp(enemy, 0);
+    setHp(creatureById(battle, HERO)!, hpLeft);
+    setBag(creatureById(battle, HERO)!, []);
     battle.outcome = 'victory';
     battle.phase = 'ended';
     table.run = { ...table.run, world: { ...table.run.world, battle } };
@@ -323,7 +316,7 @@ describe('REQ-SRV-BTL-004 closing the battle', () => {
     const early = table.send({ kind: 'close', heroId: HERO });
     expect(early.ok).toBe(false);
     const battle = structuredClone(table.battle);
-    creatureById(battle, HERO)!.hp = 0;
+    setHp(creatureById(battle, HERO)!, 0);
     battle.outcome = 'defeat';
     battle.phase = 'ended';
     table.run = { ...table.run, world: { ...table.run.world, battle } };
@@ -336,7 +329,7 @@ describe('REQ-SRV-BTL-004 closing the battle', () => {
   it('respawns the hero in the camp on a defeat, in the same answer', () => {
     const table = started();
     const battle = structuredClone(table.battle);
-    creatureById(battle, HERO)!.hp = 0;
+    setHp(creatureById(battle, HERO)!, 0);
     battle.outcome = 'defeat';
     battle.phase = 'ended';
     table.run = { ...table.run, world: { ...table.run.world, battle } };

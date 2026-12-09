@@ -7,13 +7,13 @@ import {
   skeleton,
   TEST_TOKEN_SECRET,
 } from '@hexoflat/engine/battle/battle-test-setup';
-import { startBattle } from '@hexoflat/engine/battle/start-battle';
 import type { BattleReply, BattleRequest } from '@/services/battle/battle-server';
 import { useBattleStore } from './battle-store';
 import { testDeploy } from './battle-store.fixture';
+import { testBattleStart } from '@hexoflat/engine/battle/battle-entry-test-setup';
 
 function enemyTurnProjection() {
-  const started = startBattle({
+  const started = testBattleStart({
     ...testDeploy([
       hero({ columnIndex: 9, rowIndex: 8 }),
       skeleton('s1', { columnIndex: 12, rowIndex: 8 }),

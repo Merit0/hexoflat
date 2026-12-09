@@ -26,6 +26,7 @@ import {
   standTestHeroBack,
   teleportHero,
 } from './hero-presence-test-setup';
+import { participantsOf, setHp } from '../battle/participants';
 
 export const HERO = 'hero-1';
 export const SEED = 'seed';
@@ -183,7 +184,8 @@ export function bossVictory() {
   const started = battleWorld({ ...run, ...attack }, { kind: 'start', heroId: HERO });
   if (!started.ok) throw new Error(started.code);
   const battle = started.world.battle!;
-  for (const creature of battle.creatures) if (creature.side === 'enemies') creature.hp = 0;
+  for (const creature of participantsOf(battle))
+    if (creature.side === 'enemies') setHp(creature, 0);
   battle.outcome = 'victory';
   battle.phase = 'ended';
   const closed = battleWorld({ ...run, ...started }, { kind: 'close', heroId: HERO });

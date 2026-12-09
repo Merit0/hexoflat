@@ -11,6 +11,7 @@ import {
 } from './battle-test-setup';
 import type { BattleState } from './battle-state';
 import { strikeSideHexes } from './battle-board';
+import { hpOf, participantsOf, positionOf, setHp } from './participants';
 
 function heroNextToSkeleton(
   board = hexagonBoard(),
@@ -37,7 +38,7 @@ describe('REQ-BTL-004 melee strike', () => {
       hand: 'right',
     });
     expect(battle.turnWill).toBe(13);
-    expect(battle.creatures[1].hp).toBe(1);
+    expect(hpOf(participantsOf(battle)[1])).toBe(1);
     expect(battle.pending).toEqual([]);
     expect(events[0].type).toBe('STRIKE_DEALT');
     expect(events.map((e) => e.type)).toContain('STRIKE_LANDED');
@@ -75,8 +76,8 @@ describe('REQ-BTL-004 melee strike', () => {
       hand: 'right',
     });
     expect(events.map((e) => e.type)).toContain('CREATURE_MOVED');
-    expect(after.creatures[0].pos).toEqual({ columnIndex: 10, rowIndex: 8 });
-    expect(after.creatures[1].hp).toBe(1);
+    expect(positionOf(after, participantsOf(after)[0])).toEqual({ columnIndex: 10, rowIndex: 8 });
+    expect(hpOf(participantsOf(after)[1])).toBe(1);
   });
 
   it('refuses a target no neighbouring hex of which can be reached with the Will left', () => {
@@ -102,7 +103,7 @@ describe('REQ-BTL-004 melee strike', () => {
       rejectionOf(heroDoes(battle, { kind: 'strike', targetId: 's1', hand: 'right' }).events),
     ).toBe('HAND_ALREADY_STRUCK');
     battle = heroDoes(battle, { kind: 'strike', targetId: 's1', hand: 'left' }).battle;
-    expect(battle.creatures[1].hp).toBe(3);
+    expect(hpOf(participantsOf(battle)[1])).toBe(3);
     expect(battle.turnWill).toBe(6);
 
     const shieldHand = heroNextToSkeleton();
@@ -114,7 +115,7 @@ describe('REQ-BTL-004 melee strike', () => {
   it('adds one to the power when striking down from a ledge', () => {
     const battle = heroNextToSkeleton(hexagonBoard(3, { '9:8': 'ledge' }), {}, { hp: 6, maxHp: 6 });
     const after = heroDoes(battle, { kind: 'strike', targetId: 's1', hand: 'right' }).battle;
-    expect(after.creatures[1].hp).toBe(3);
+    expect(hpOf(participantsOf(after)[1])).toBe(3);
   });
 
   it('refuses friends and the fallen', () => {
@@ -123,7 +124,7 @@ describe('REQ-BTL-004 melee strike', () => {
       rejectionOf(heroDoes(battle, { kind: 'strike', targetId: 'hero', hand: 'right' }).events),
     ).toBe('NOT_AN_ENEMY');
 
-    battle.creatures[1].hp = 0;
+    setHp(participantsOf(battle)[1], 0);
     expect(
       rejectionOf(heroDoes(battle, { kind: 'strike', targetId: 's1', hand: 'right' }).events),
     ).toBe('NOT_AN_ENEMY');
@@ -153,7 +154,7 @@ describe('REQ-BTL-005 strike ring', () => {
 
   it('keeps the attacker where he stands until the block window closes', () => {
     const battle = strikeOpened(heroNextToSkeleton(), 'hero', 's1');
-    expect(battle.creatures[0].pos).toEqual({ columnIndex: 9, rowIndex: 8 });
+    expect(positionOf(battle, participantsOf(battle)[0])).toEqual({ columnIndex: 9, rowIndex: 8 });
     expect(battle.pending[0].fromHex).toEqual({ columnIndex: 9, rowIndex: 8 });
   });
 

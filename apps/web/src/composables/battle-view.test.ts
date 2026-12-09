@@ -1,10 +1,9 @@
 import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
-import { contentKey } from '@hexoflat/engine/content/content-keys';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
 import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
-import { giveTurn, hero, skeleton } from '@hexoflat/engine/battle/battle-test-setup';
+import { giveTurn, hero, hexagonBoard, skeleton } from '@hexoflat/engine/battle/battle-test-setup';
 import { hexNeighbours } from '@hexoflat/engine/battle/hex-battle-geom';
 import { localBattle } from '@/test-support/local-battle';
 import { useBattleStore } from '@/stores/battle-store';
@@ -13,6 +12,7 @@ import { battleTapActions } from './battle-board-tap';
 import { buildBattleView } from './battle-view';
 import type { BattleUiState } from './battle-view-types';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { handsOf } from '@hexoflat/engine/battle/participants';
 
 const NAMES: Record<string, string> = { hero: 'Merito', s1: 'Skeleton', s2: 'Skeleton' };
 const MOVE: BattleUiState = {
@@ -50,9 +50,13 @@ async function tap(hex: IHexCoordinates, ui: BattleUiState = MOVE): Promise<bool
   return actions.length > 0 && (await localBattle().actAll(actions, 0));
 }
 
-async function startedOn(order: string[], creatures: BattleCreature[]) {
+async function startedOn(
+  order: string[],
+  creatures: BattleCreature[],
+  board: Parameters<typeof testDeploy>[1] = hexagonBoard(3),
+) {
   const store = localBattle().store;
-  store.prepare(testDeploy(creatures), ['hero']);
+  store.prepare(testDeploy(creatures, board), ['hero']);
   await store.start();
   localBattle().set(giveTurn(structuredClone(localBattle().state()), order));
   return store;
@@ -81,7 +85,7 @@ describe('battle view', () => {
 
   it('plays a full turn: defend with a shield, act, undo a step, end turn into WAIT', async () => {
     const player = hero({ columnIndex: 9, rowIndex: 8 });
-    player.hands.left!.token = {
+    handsOf(player).left!.token = {
       ...upcastToken('hero', 'block-view', 'shield')!,
       attributes: [{ key: 'shield', value: 1 }],
     };
@@ -201,17 +205,8 @@ describe('battle view', () => {
     const store = await startedOn(
       ['hero', 's1'],
       [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 12, rowIndex: 8 })],
+      hexagonBoard(3, { '10:8': 'saw' }),
     );
-    localBattle().set({
-      ...localBattle().state(),
-      field: {
-        ...localBattle().state().field,
-        tokens: [
-          ...localBattle().state().field.tokens,
-          { id: 'saw-1', key: contentKey('saw'), at: { columnIndex: 10, rowIndex: 8 } },
-        ],
-      },
-    });
     expect(await tap({ columnIndex: 10, rowIndex: 8 })).toBe(true);
     const view = viewOf();
     expect(view.task?.kind).toBe('saw');

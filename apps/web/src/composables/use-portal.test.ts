@@ -26,6 +26,7 @@ import { useWorldMapStore } from '@/stores/world-map-store';
 import { crossExitIfStanding } from './use-board-crossing';
 import { usePortal } from './use-portal';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
+import { participantsOf } from '@hexoflat/engine/battle/participants';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -275,7 +276,7 @@ it('REQ-DELVE-009 asks about the projected cooldown before sending a flee', asyn
     skeleton('enemy', { columnIndex: 10, rowIndex: 8 }),
   ]);
   const battle = useBattleStore();
-  battle.deploy = testDeploy(fight.creatures);
+  battle.deploy = testDeploy(participantsOf(fight));
   battle.projection = projectBattleForViewer(fight, 'heroes');
   const send = vi.spyOn(servedWorld, 'portalCommandOnServer').mockResolvedValue({
     ...refusedWorldCommand('', caveId),

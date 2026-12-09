@@ -14,6 +14,7 @@ import {
   skeleton,
 } from './battle-test-setup';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { participantsOf, handsOf, shieldsOf } from './participants';
 
 const CENTRE = { columnIndex: 9, rowIndex: 8 };
 const EAST = { columnIndex: 10, rowIndex: 8 };
@@ -64,7 +65,7 @@ describe('REQ-SYS-01 turns (characterization)', () => {
     let battle = apart();
     const seen = [battle.activeId];
     for (let i = 0; i < 12 && battle.phase !== 'ended'; i++) {
-      const active = battle.creatures.find((c) => c.id === battle.activeId)!;
+      const active = participantsOf(battle).find((c) => c.id === battle.activeId)!;
       const heroAction: BattleAction =
         battle.phase === 'defend' ? { kind: 'take-hit' } : { kind: 'end-turn' };
       const step = active.side === 'heroes' ? heroDoes(battle, heroAction) : enemyTurn(battle);
@@ -104,7 +105,7 @@ describe('REQ-SYS-01 turns (characterization)', () => {
 
   it('REQ-SYS-01 the AI defends inside the hero strike command', () => {
     const battle = heroBesideEnemy(['hero', 's1'], {
-      hands: { ...skeleton('s', EAST).hands, ...SHIELDED },
+      hands: { ...handsOf(skeleton('s', EAST)), ...SHIELDED },
     });
     const struck = heroDoes(battle, { kind: 'strike', targetId: 's1', hand: 'right' });
     expect(struck.events).toMatchSnapshot();
@@ -115,20 +116,20 @@ describe('REQ-SYS-01 turns (characterization)', () => {
     const battle = heroDefending();
     expect(battle.phase).toBe('defend');
     expect(battle.activeId).toBe('hero');
-    expect(battle.placedShields).toEqual([]);
+    expect(shieldsOf(battle)).toEqual([]);
   });
 
   it('REQ-SYS-01 shields are placed, removed and dropped by take-hit', () => {
     const battle = heroDefending();
     const ring = battle.pending[0].ring;
     const placed = heroDoes(battle, { kind: 'place-shield', hex: ring[0] });
-    expect(placed.battle.placedShields).toEqual([ring[0]]);
+    expect(shieldsOf(placed.battle)).toEqual([ring[0]]);
     const removed = heroDoes(placed.battle, { kind: 'remove-shield', hex: ring[0] });
-    expect(removed.battle.placedShields).toEqual([]);
+    expect(shieldsOf(removed.battle)).toEqual([]);
     const again = heroDoes(removed.battle, { kind: 'place-shield', hex: ring[1] });
     const hit = heroDoes(again.battle, { kind: 'take-hit' });
     expect([placed, removed, again, hit].map((step) => step.events)).toMatchSnapshot();
-    expect(hit.battle.placedShields).toEqual([]);
+    expect(shieldsOf(hit.battle)).toEqual([]);
     expect(hit.battle.activeId).toBe('s1');
   });
 });

@@ -5,13 +5,13 @@ import { chestScene, openAction, runOf, tileOf } from '../chests/chest-test-setu
 import { rollChestLoot } from '../chests/plan-chest-loot';
 import { createChestContainers } from '../chests/create-chest-containers';
 import { king, lootAt, play, TARGET, warrior, won } from '../battle/collect-test-setup';
-import { battleStateSchema } from '../battle/battle-state';
 import { QuestRunSchema } from '../quests/quest-state';
 import { followTruth, must, openChestOf, startQuest } from '../quests/seeker-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { GOLDEN_SEEDS } from './golden-setup';
 import { testGame } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
+import { reloadedBattle } from '../battle/battle-entry-test-setup';
 
 function tokenAt(world: Parameters<typeof tileOf>[0], at: Parameters<typeof tileOf>[1]) {
   return tokenOn(world.map, tileOf(world, at));
@@ -53,7 +53,7 @@ describe('CH-P6 a save made before the container opens with the loot a fresh one
       expect(fresh.collect!.graves[0].container?.status).toBe('full');
       const oldJson = structuredClone(fresh);
       delete oldJson.collect!.graves[0].container;
-      const old = battleStateSchema.parse(JSON.parse(JSON.stringify(oldJson)));
+      const old = reloadedBattle(oldJson);
       expect(old.collect!.graves[0].container).toBeUndefined();
       const a = play(fresh, lootAt(TARGET));
       const b = play(old, lootAt(TARGET));
@@ -142,8 +142,7 @@ describe('CH-P6 serialization keeps contents and status', () => {
 
   it('grave: contents and status survive a save and load, before and after looting', () => {
     const fresh = won([king('e1', TARGET)], { seed: 'golden-6' });
-    const roundTrip = (state: typeof fresh) =>
-      battleStateSchema.parse(JSON.parse(JSON.stringify(state)));
+    const roundTrip = (state: typeof fresh) => reloadedBattle(state);
     const before = fresh.collect!.graves[0].container!;
     expect(before.contents!.flat().length).toBeGreaterThan(0);
     expect(roundTrip(fresh).collect!.graves[0].container).toEqual(before);

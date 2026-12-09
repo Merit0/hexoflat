@@ -10,26 +10,28 @@ import {
   heroDoes,
   NO_BASE_CRIT_RULES,
 } from './battle-test-setup';
-import { battleStateSchema } from './battle-state';
 import { resolveStrike, type StrikeContext } from './strike-pipeline';
+import { handsOf, setBag, setHands, hpOf, participantsOf, positionOf } from './participants';
+import { reloadedBattle } from './battle-entry-test-setup';
 
 function context(chance = 10, multiplier = 0): StrikeContext {
   const attacker = hero({ columnIndex: 9, rowIndex: 8 });
-  attacker.hands.right!.token = sampleToken({
+  handsOf(attacker).right!.token = sampleToken({
     attributes: [
       { key: 'crit-chance', value: chance },
       ...(multiplier ? [{ key: 'crit-dmg', value: multiplier }] : []),
     ],
   });
   const target = skeleton('target', { columnIndex: 10, rowIndex: 8 }, { hp: 30, maxHp: 30 });
+  const state = battleWith([attacker, target]);
   return {
-    state: battleWith([attacker, target]),
+    state,
     attacker,
     target,
-    weapon: attacker.hands.right,
+    weapon: handsOf(attacker).right,
     attackerStats: battleHeroStats(attacker),
     targetStats: battleHeroStats(target),
-    fromHex: attacker.pos,
+    fromHex: positionOf(state, attacker),
     power: 2,
     blocked: false,
     shields: [],
@@ -37,7 +39,7 @@ function context(chance = 10, multiplier = 0): StrikeContext {
       id: 'crit:strike:1',
       attackerId: attacker.id,
       targetId: target.id,
-      fromHex: attacker.pos,
+      fromHex: positionOf(state, attacker),
       ring: [],
       power: 2,
     },
@@ -84,8 +86,8 @@ describe('weapon critical strikes', () => {
   it('ignores bag gear, the other hand, hero attributes and enemy weapon crit', () => {
     const ctx = favourable(context());
     const bonus = ctx.weapon!;
-    ctx.attacker.hands.left = bonus;
-    ctx.attacker.bag = [bonus];
+    handsOf(ctx.attacker).left = bonus;
+    setBag(ctx.attacker, [bonus]);
     ctx.attackerStats.critPoints = 25;
     ctx.weapon = { key: 'unarmed', power: 1 };
     expect(resolveStrike(ctx, NO_BASE_CRIT_RULES).result.critical).toBe(false);
@@ -121,7 +123,7 @@ describe('weapon critical strikes', () => {
 
   it('replays a real critical command after save/load without changing its outcome', () => {
     const ctx = context(10, 5);
-    ctx.target.hands = { right: null, left: null };
+    setHands(ctx.target, { right: null, left: null });
     const state = giveTurn(ctx.state, ['hero', 'target']);
     for (let index = 0; index < 1000; index++) {
       state.strikeSeq = index;
@@ -130,9 +132,9 @@ describe('weapon critical strikes', () => {
       const answer = run(state);
       const landed = answer.events.find((event) => event.type === 'STRIKE_LANDED');
       if (!(landed?.payload as { critical?: boolean } | undefined)?.critical) continue;
-      expect(run(battleStateSchema.parse(JSON.parse(JSON.stringify(state))))).toEqual(answer);
-      expect(answer.battle.creatures[1].hp).toBe(20);
-      expect(state.creatures[1].hp).toBe(30);
+      expect(run(reloadedBattle(state))).toEqual(answer);
+      expect(hpOf(participantsOf(answer.battle)[1])).toBe(20);
+      expect(hpOf(participantsOf(state)[1])).toBe(30);
       return;
     }
     throw new Error('No critical command');

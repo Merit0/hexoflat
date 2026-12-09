@@ -11,6 +11,7 @@ import {
   rejectionOf,
   skeleton,
 } from './battle-test-setup';
+import { hpOf, participantsOf, handsOf, bagOf, setHp } from './participants';
 
 function twoBlades(): BattleState {
   return giveTurn(
@@ -30,7 +31,7 @@ describe('REQ-BTL-004 hands', () => {
     let battle = heroDoes(twoBlades(), { kind: 'strike', targetId: 's1', hand: 'right' }).battle;
     battle = heroDoes(battle, { kind: 'strike', targetId: 's1', hand: 'left' }).battle;
     expect(battle.pending).toEqual([]);
-    expect(battle.creatures[1].hp).toBe(7);
+    expect(hpOf(participantsOf(battle)[1])).toBe(7);
     expect(battle.turnWill).toBe(6);
     expect(
       rejectionOf(heroDoes(battle, { kind: 'strike', targetId: 's1', hand: 'left' }).events),
@@ -52,7 +53,7 @@ describe('REQ-BTL-004 hands', () => {
       rejectionOf(heroDoes(battle, { kind: 'strike', targetId: 's1', hand: 'left' }).events),
     ).toBe('NO_WEAPON_IN_HAND');
     const punched = heroDoes(battle, { kind: 'strike', targetId: 's1', hand: 'right' }).battle;
-    expect(punched.creatures[1].hp).toBe(3 - BATTLE_RULES.unarmedPower);
+    expect(hpOf(participantsOf(punched)[1])).toBe(3 - BATTLE_RULES.unarmedPower);
     expect(BATTLE_RULES.unarmedPower).toBe(1);
   });
 });
@@ -78,23 +79,23 @@ describe('REQ-BTL-011 swap and use', () => {
       bagIndex: 0,
     });
     expect(battle.turnWill).toBe(16);
-    expect(battle.creatures[0].hands.left!.key).toBe('health-potion');
-    expect(battle.creatures[0].bag.map((i) => i.key)).toEqual(['dagger', 'wooden-shield']);
+    expect(handsOf(participantsOf(battle)[0]).left!.key).toBe('health-potion');
+    expect(bagOf(participantsOf(battle)[0]).map((i) => i.key)).toEqual(['dagger', 'wooden-shield']);
     expect(eventTypes(events)).toEqual(['ITEM_SWAPPED']);
   });
 
   it('drinks a potion for 3 Will: +2 half-hearts, never above the maximum, the hand empties', () => {
     let battle = heroDoes(withBag(), { kind: 'swap-item', hand: 'left', bagIndex: 0 }).battle;
     battle = heroDoes(battle, { kind: 'use-item', hand: 'left' }).battle;
-    expect(battle.creatures[0].hp).toBe(5);
-    expect(battle.creatures[0].hands.left).toBeNull();
+    expect(hpOf(participantsOf(battle)[0])).toBe(5);
+    expect(handsOf(participantsOf(battle)[0]).left).toBeNull();
     expect(battle.turnWill).toBe(13);
 
     const nearlyFull = withBag();
-    nearlyFull.creatures[0].hp = 5;
+    setHp(participantsOf(nearlyFull)[0], 5);
     const capped = heroDoes(nearlyFull, { kind: 'swap-item', hand: 'left', bagIndex: 0 }).battle;
     const after = heroDoes(capped, { kind: 'use-item', hand: 'left' });
-    expect(after.battle.creatures[0].hp).toBe(6);
+    expect(hpOf(participantsOf(after.battle)[0])).toBe(6);
     expect(after.events[0].payload).toMatchObject({ healed: 1 });
   });
 
@@ -106,7 +107,7 @@ describe('REQ-BTL-011 swap and use', () => {
     expect(
       rejectionOf(heroDoes(battle, { kind: 'swap-item', hand: 'right', bagIndex: 5 }).events),
     ).toBe('NO_SUCH_ITEM');
-    battle.creatures[0].hands.left = null;
+    handsOf(participantsOf(battle)[0]).left = null;
     expect(rejectionOf(heroDoes(battle, { kind: 'use-item', hand: 'left' }).events)).toBe(
       'NO_SUCH_ITEM',
     );

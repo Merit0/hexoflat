@@ -1,4 +1,3 @@
-import { locationDropContext } from '../registry/location-drop-context';
 import type { DomainEvent } from '../commands/types';
 import { BATTLE_RULES, type BattleRules } from './battle-content';
 
@@ -6,20 +5,17 @@ export const NO_BASE_CRIT_RULES: BattleRules = { ...BATTLE_RULES, heroBaseCrit: 
 import type { BattleAction } from './battle-commands';
 import type { BattleCreature, BattleState } from './battle-state';
 import { battleFieldLooks, capableTokens, type BattleHexLook } from './battle-field';
-import { battleFieldFromLooks, type LegacyBattleObject } from './legacy-battle-field';
+import { type LegacyBattleObject } from './legacy-battle-field';
 import { applyBattleCommand } from './apply-battle';
 import { creatureById } from './battle-board';
 import { isRejection } from './battle-rejection';
 import { performAction } from './perform-action';
 import { openReaction } from './reaction';
 import { strike } from './strike';
-import { startBattle } from './start-battle';
-import { BATTLE_CENTRE, BATTLE_FRAME, battleDistance } from './hex-battle-geom';
 import { beginTurn } from './turn';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { coordinateKey } from '../utils/hex-utils';
 import type { BoardField } from '../boards/board-field';
-import { battleBoardMapId } from './battle-field';
+export { battleWith, hexagonBoard, TEST_TOKEN_SECRET } from './battle-entry-test-setup';
 
 export function fieldLooks(field: BoardField): Record<string, BattleHexLook> {
   return battleFieldLooks(field);
@@ -27,22 +23,6 @@ export function fieldLooks(field: BoardField): Record<string, BattleHexLook> {
 
 export function fieldBoulders(field: BoardField): LegacyBattleObject[] {
   return capableTokens(field, 'pushable').map(({ id, at }) => ({ id, pos: at }));
-}
-
-export const TEST_TOKEN_SECRET = { seed: 'test-token-secret', mapId: 'test-map' };
-
-export function hexagonBoard(
-  radius = 3,
-  overrides: Record<string, BattleHexLook> = {},
-): Record<string, BattleHexLook> {
-  const board: Record<string, BattleHexLook> = {};
-  for (let rowIndex = 0; rowIndex < BATTLE_FRAME.rows; rowIndex++) {
-    for (let columnIndex = 0; columnIndex < BATTLE_FRAME.columns; columnIndex++) {
-      const hex = { columnIndex, rowIndex };
-      if (battleDistance(hex, BATTLE_CENTRE) <= radius) board[coordinateKey(hex)] = 'floor';
-    }
-  }
-  return { ...board, ...overrides };
 }
 
 export function hero(
@@ -85,22 +65,6 @@ export function skeleton(
     bag: [],
     ...overrides,
   };
-}
-
-export function battleWith(
-  creatures: BattleCreature[],
-  board: Record<string, BattleHexLook> = hexagonBoard(),
-  seed = 'test-seed',
-  boulders: LegacyBattleObject[] = [],
-): BattleState {
-  const battle = startBattle({
-    id: 'b1',
-    seed,
-    field: battleFieldFromLooks(battleBoardMapId('b1'), board, boulders),
-    creatures,
-    tokenSecret: TEST_TOKEN_SECRET,
-  }).battle;
-  return { ...battle, dropContext: locationDropContext('cave') };
 }
 
 export function rightAnswer(battle: BattleState): number {

@@ -29,6 +29,7 @@ import {
 import { WorldService, type WorldResponse } from './world.service';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 import { tokenOn } from '@hexoflat/engine/world/token-commands';
+import { participantsOf, setHp } from '@hexoflat/engine/battle/participants';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -230,8 +231,8 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
 
     const fighting = await heldWorld(player);
     expect(fighting.battle!.id.startsWith(guardId)).toBe(true);
-    for (const creature of fighting.battle!.creatures)
-      if (creature.side === 'enemies') creature.hp = 0;
+    for (const creature of participantsOf(fighting.battle!))
+      if (creature.side === 'enemies') setHp(creature, 0);
     fighting.battle!.outcome = 'victory';
     fighting.battle!.phase = 'ended';
     await saveWorld(player, fighting);

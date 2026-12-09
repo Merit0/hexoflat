@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { BATTLE_RULES, battleRulesFailures } from './battle-content';
 import { applyBattleFixture, battleFixtureSchema } from './battle-fixtures';
-import { battleStateSchema, type BattleState } from './battle-state';
+import { type BattleState } from './battle-state';
 import { battleHeroStats } from './hero-stats';
 import { battleWith, giveTurn, hero, heroDoes, skeleton } from './battle-test-setup';
 import { critResolverOf } from './crit-resolver';
 import { projectBattleForViewer } from './projection';
 import { critRatingOf, type StrikeContext } from './strike-pipeline';
+import { participantsOf, handsOf, positionOf } from './participants';
+import { reloadedBattle, checkTestBattle } from './battle-entry-test-setup';
 
 function fight(): BattleState {
   return giveTurn(
@@ -19,15 +21,15 @@ function fight(): BattleState {
 }
 
 function strikeContext(state: BattleState): StrikeContext {
-  const [attacker, target] = state.creatures;
+  const [attacker, target] = participantsOf(state);
   return {
     state,
     attacker,
     target,
-    weapon: attacker.hands.right,
+    weapon: handsOf(attacker).right,
     attackerStats: battleHeroStats(attacker),
     targetStats: battleHeroStats(target),
-    fromHex: attacker.pos,
+    fromHex: positionOf(state, attacker),
     power: 2,
     blocked: false,
     shields: [],
@@ -35,7 +37,7 @@ function strikeContext(state: BattleState): StrikeContext {
       id: 'override:strike:1',
       attackerId: attacker.id,
       targetId: target.id,
-      fromHex: attacker.pos,
+      fromHex: positionOf(state, attacker),
       ring: [],
       power: 2,
     },
@@ -98,14 +100,13 @@ describe('test override of the hero base crit chance', () => {
 
   it('survives a save and load, and an old battle without it still loads', () => {
     const fixed = applyBattleFixture(fight(), { kind: 'hero-base-crit', heroBaseCrit: 0 });
-    const saved = battleStateSchema.parse(JSON.parse(JSON.stringify(fixed)));
+    const saved = reloadedBattle(fixed);
     expect(saved.critOverride).toEqual({ heroBaseCrit: 0 });
-    const old = battleStateSchema.parse(JSON.parse(JSON.stringify(fight())));
+    const old = reloadedBattle(fight());
     expect(old.critOverride).toBeUndefined();
-    expect(
-      battleStateSchema.safeParse({ ...fixed, critOverride: { heroBaseCrit: 0, extra: 1 } })
-        .success,
-    ).toBe(false);
+    expect(checkTestBattle({ ...fixed, critOverride: { heroBaseCrit: 0, extra: 1 } }).success).toBe(
+      false,
+    );
   });
 
   it('never reaches the client view', () => {

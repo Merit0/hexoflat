@@ -17,6 +17,7 @@ import {
   rejection,
   squadWorld,
 } from './squad-test-setup';
+import { hpOf, maxHpOf } from '../battle/participants';
 
 const HERO_AT = { columnIndex: 3, rowIndex: 4 };
 const SQUAD_AT = { columnIndex: 4, rowIndex: 4 };
@@ -176,6 +177,6 @@ describe('heroBattleCreature hearts', () => {
       shield: null,
       bag: [],
     });
-    expect([hero.hp, hero.maxHp]).toEqual([4, 8]);
+    expect([hpOf(hero), maxHpOf(hero)]).toEqual([4, 8]);
   });
 });

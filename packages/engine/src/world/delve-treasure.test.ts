@@ -27,6 +27,7 @@ import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
 import { withTestHeroBack } from './hero-presence-test-setup';
+import { participantsOf, setHp } from '../battle/participants';
 
 const { CHEST, CHEST_OPEN, CAVE_EXIT, DELVE_DESCENT, DELVE_KEY, HAND, LONE_SKELETON } =
   HEXOBJECT_KEYS;
@@ -68,7 +69,8 @@ function victory(run: TravelRun) {
   const start = battleWorld(run, { kind: 'start', heroId: HERO });
   if (!start.ok) throw new Error(start.code);
   const battle = start.world.battle!;
-  for (const creature of battle.creatures) if (creature.side === 'enemies') creature.hp = 0;
+  for (const creature of participantsOf(battle))
+    if (creature.side === 'enemies') setHp(creature, 0);
   battle.outcome = 'victory';
   battle.phase = 'ended';
   const won = battleWorld({ ...run, ...start }, { kind: 'close', heroId: HERO });

@@ -10,6 +10,7 @@ import {
   rejectionOf,
   skeleton,
 } from './battle-test-setup';
+import { handsOf, participantsOf, bagOf } from './participants';
 
 function scene(heroOverrides = {}) {
   return giveTurn(
@@ -33,17 +34,17 @@ describe('REQ-BTL-019 set-hands (the inventory changes the hands during the batt
       left: 'wooden-shield',
     });
     expect(eventTypes(events)).toEqual(['HANDS_SET']);
-    expect(after.creatures[0].hands.left?.key).toBe('wooden-shield');
-    expect(after.creatures[0].bag.map((i) => i.key)).toEqual(['health-potion']);
+    expect(handsOf(participantsOf(after)[0]).left?.key).toBe('wooden-shield');
+    expect(bagOf(participantsOf(after)[0]).map((i) => i.key)).toEqual(['health-potion']);
     expect(after.turnWill).toBe(20 - BATTLE_RULES.swap);
   });
 
   it('moves a sword to the other hand, stows the shield, and charges one swap per changed hand', () => {
     const battle = scene();
     const { battle: after } = heroDoes(battle, { kind: 'set-hands', right: null, left: 'sword' });
-    expect(after.creatures[0].hands.right).toBeNull();
-    expect(after.creatures[0].hands.left?.key).toBe('sword');
-    expect(after.creatures[0].bag.map((i) => i.key)).toEqual(['wooden-shield']);
+    expect(handsOf(participantsOf(after)[0]).right).toBeNull();
+    expect(handsOf(participantsOf(after)[0]).left?.key).toBe('sword');
+    expect(bagOf(participantsOf(after)[0]).map((i) => i.key)).toEqual(['wooden-shield']);
     expect(after.turnWill).toBe(20 - 2 * BATTLE_RULES.swap);
   });
 

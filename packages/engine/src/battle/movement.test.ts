@@ -8,6 +8,7 @@ import {
   rejectionOf,
   skeleton,
 } from './battle-test-setup';
+import { participantsOf, positionOf } from './participants';
 
 function heroFirst(board = hexagonBoard(), heroAt = { columnIndex: 9, rowIndex: 8 }) {
   return giveTurn(
@@ -68,9 +69,9 @@ describe('REQ-BTL-012 undo', () => {
     expect(battle.turnWill).toBe(17);
 
     battle = heroDoes(battle, { kind: 'undo-step' }).battle;
-    expect(battle.creatures[0].pos).toEqual({ columnIndex: 8, rowIndex: 8 });
+    expect(positionOf(battle, participantsOf(battle)[0])).toEqual({ columnIndex: 8, rowIndex: 8 });
     battle = heroDoes(battle, { kind: 'undo-step' }).battle;
-    expect(battle.creatures[0].pos).toEqual({ columnIndex: 9, rowIndex: 8 });
+    expect(positionOf(battle, participantsOf(battle)[0])).toEqual({ columnIndex: 9, rowIndex: 8 });
     expect(battle.turnWill).toBe(20);
     expect(rejectionOf(heroDoes(battle, { kind: 'undo-step' }).events)).toBe('NOTHING_TO_UNDO');
   });

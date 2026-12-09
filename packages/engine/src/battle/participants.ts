@@ -97,3 +97,34 @@ export function moveFieldToken(
 ): void {
   token.at = { ...to };
 }
+
+export function handsOf(participant: Pick<BattleCreature, 'hands'>): BattleCreature['hands'] {
+  return participant.hands;
+}
+
+export function bagOf(participant: Pick<BattleCreature, 'bag'>): BattleCreature['bag'] {
+  return participant.bag;
+}
+
+export function fieldOf(store: Pick<ParticipantStore, 'field'>): BattleState['field'] {
+  return store.field;
+}
+
+export function setHp(participant: BattleCreature, hp: number): void {
+  participant.hp = hp;
+}
+
+export function setHands(participant: BattleCreature, hands: BattleCreature['hands']): void {
+  participant.hands = hands;
+}
+
+export function setBag(participant: BattleCreature, bag: BattleCreature['bag']): void {
+  participant.bag = bag;
+}
+
+export function setField(
+  store: Pick<ParticipantStore, 'field'>,
+  field: BattleState['field'],
+): void {
+  store.field = field;
+}

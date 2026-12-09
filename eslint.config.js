@@ -8,6 +8,7 @@ import vueI18nPlugin from '@intlify/eslint-plugin-vue-i18n';
 import importXPlugin from 'eslint-plugin-import-x';
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
 import tileTokenRead from './scripts/eslint/no-tile-token-read.js';
+import battleStorageAccess from './scripts/eslint/no-battle-storage-access.js';
 
 const repoRoot = path.dirname(fileURLToPath(import.meta.url));
 const webTsconfigRootDir = path.join(repoRoot, 'apps/web');
@@ -98,6 +99,22 @@ const TOKEN_RULES = [
   },
 ];
 const LEGACY_TILE_READ_FILES = ['packages/engine/src/quests/quest-map-state.ts'];
+const BATTLE_TEST_FILES = [
+  'packages/engine/src/**/*.test.ts',
+  'packages/engine/src/**/*test-setup.ts',
+  'packages/engine/src/battle/battle-fuzz-helpers.ts',
+  'packages/engine/src/battle/collect-playout-setup.ts',
+  'packages/engine/src/content/loot-economy-setup.ts',
+  'packages/engine/src/container-characterization/golden-setup.ts',
+  'apps/api/src/**/*.{spec,test}.ts',
+  'apps/api/src/test-support/**/*.ts',
+  'apps/api/src/world/world-test-support.ts',
+  'apps/api/src/player/player-test-kit.ts',
+  'apps/web/src/**/*.test.ts',
+  'apps/web/src/**/*.fixture.ts',
+  'apps/web/src/test-support/**/*.ts',
+];
+const BATTLE_TEST_ENTRY = ['packages/engine/src/battle/battle-entry-test-setup.ts'];
 const TOKEN_OWNER_FILES = [...new Set(TOKEN_RULES.flatMap(({ owners }) => owners))];
 const tokenRulesFor = (file) =>
   TOKEN_RULES.filter(({ owners }) => !owners.includes(file)).map(({ selector, message }) => ({
@@ -292,6 +309,13 @@ export default tseslint.config(
     ignores: LEGACY_TILE_READ_FILES,
     plugins: { hexoflat: tileTokenRead },
     rules: { 'hexoflat/no-tile-token-read': 'error' },
+  },
+
+  {
+    files: BATTLE_TEST_FILES,
+    ignores: BATTLE_TEST_ENTRY,
+    plugins: { 'hexoflat-battle': battleStorageAccess },
+    rules: { 'hexoflat-battle/no-battle-storage-access': 'error' },
   },
 
   // apps/playwright, part 1: type-aware linting for the whole e2e package.

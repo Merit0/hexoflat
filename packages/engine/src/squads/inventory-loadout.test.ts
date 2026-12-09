@@ -8,6 +8,7 @@ import { countItem } from '../inventory/plan-stock';
 import { heroBattleCreature } from './squad-battle';
 import { loadoutFromInventory } from './inventory-loadout';
 import { HERO, eventTypes, hexAction, lifecycle, squadWorld } from './squad-test-setup';
+import { participantsOf, handsOf, bagOf, hpOf, setBag } from '../battle/participants';
 
 const HERO_AT = { columnIndex: 3, rowIndex: 4 };
 const SQUAD_AT = { columnIndex: 4, rowIndex: 4 };
@@ -70,26 +71,26 @@ describe('loadoutFromInventory', () => {
 describe('a battle starts from the inventory in the state', () => {
   it('puts the weapon, shield and potions of the inventory into the hero, whatever the web sent', () => {
     const state = fight(packedInventory());
-    const me = state.battle!.creatures.find((c) => c.id === HERO)!;
-    expect(me.hands.right?.key).toBe('sword');
-    expect(me.hands.left?.key).toBe('wooden-shield');
-    expect(me.bag.map((item) => item.key)).toEqual(['health-potion', 'health-potion']);
-    expect(me.hp).toBe(6);
+    const me = participantsOf(state.battle!).find((c) => c.id === HERO)!;
+    expect(handsOf(me).right?.key).toBe('sword');
+    expect(handsOf(me).left?.key).toBe('wooden-shield');
+    expect(bagOf(me).map((item) => item.key)).toEqual(['health-potion', 'health-potion']);
+    expect(hpOf(me)).toBe(6);
   });
 
   it('keeps the creature as the web sent it when the state has no inventory', () => {
     const state = fight(undefined);
-    const me = state.battle!.creatures.find((c) => c.id === HERO)!;
-    expect(me.hands.right).toBeNull();
-    expect(me.bag).toEqual([]);
+    const me = participantsOf(state.battle!).find((c) => c.id === HERO)!;
+    expect(handsOf(me).right).toBeNull();
+    expect(bagOf(me)).toEqual([]);
   });
 });
 
 describe('closing a battle spends what was used', () => {
   it('takes the drunk potion out of the inventory and reports it', () => {
     const state = fight(packedInventory());
-    const me = state.battle!.creatures.find((c) => c.id === HERO)!;
-    me.bag = me.bag.slice(1);
+    const me = participantsOf(state.battle!).find((c) => c.id === HERO)!;
+    setBag(me, bagOf(me).slice(1));
     const events = end(state, 'victory');
     expect(eventTypes(events)).toEqual([
       'SQUAD_DEFEATED',

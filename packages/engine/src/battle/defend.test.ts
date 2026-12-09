@@ -14,6 +14,7 @@ import {
   skeleton,
 } from './battle-test-setup';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { shieldsOf, handsOf, participantsOf, hpOf, positionOf } from './participants';
 
 const EAST = { columnIndex: 10, rowIndex: 8 };
 const SOUTH = { columnIndex: 9, rowIndex: 9 };
@@ -46,12 +47,12 @@ describe('REQ-BTL-006 block window', () => {
   it('blocks without spending any Will', () => {
     const battle = heroDoes(heroUnderAttack(), { kind: 'place-shield', hex: EAST }).battle;
     expect(battle.turnWill).toBe(0);
-    expect(battle.placedShields).toEqual([EAST]);
+    expect(shieldsOf(battle)).toEqual([EAST]);
   });
 
   it('lets the enemy choose from where to strike once the shields are down, and blocks the shielded side', () => {
     let battle = heroUnderAttack();
-    battle.creatures.find((creature) => creature.side === 'heroes')!.hands.left!.token = {
+    handsOf(participantsOf(battle).find((creature) => creature.side === 'heroes')!).left!.token = {
       ...upcastToken('hero', 'block', 'shield')!,
       attributes: [{ key: 'shield', value: 1 }],
     };
@@ -63,7 +64,7 @@ describe('REQ-BTL-006 block window', () => {
     expect(done.battle.reaction!.stage).toBe('aim');
 
     const { battle: after, events } = aimAt(done.battle, EAST);
-    expect(after.creatures[0].hp).toBe(6);
+    expect(hpOf(participantsOf(after)[0])).toBe(6);
     expect(after.reaction).toBeUndefined();
     expect(after.pending).toEqual([]);
     expect(after.activeId).toBe('s1');
@@ -77,15 +78,15 @@ describe('REQ-BTL-006 block window', () => {
 
   it('lets a strike from an unshielded side through, and the enemy walks there', () => {
     let battle = heroUnderAttack();
-    battle.creatures.find((creature) => creature.side === 'heroes')!.hands.left!.token = {
+    handsOf(participantsOf(battle).find((creature) => creature.side === 'heroes')!).left!.token = {
       ...upcastToken('hero', 'block', 'shield')!,
       attributes: [{ key: 'shield', value: 1 }],
     };
     battle = heroDoes(battle, { kind: 'place-shield', hex: EAST }).battle;
     const aiming = heroDoes(battle, { kind: 'reaction-timeout' }).battle;
     const { battle: after, events } = aimAt(aiming, SOUTH);
-    expect(after.creatures[0].hp).toBe(4);
-    expect(after.creatures[1].pos).toEqual(SOUTH);
+    expect(hpOf(participantsOf(after)[0])).toBe(4);
+    expect(positionOf(after, participantsOf(after)[1])).toEqual(SOUTH);
     expect(eventTypes(events)).toContain('CREATURE_MOVED');
   });
 
@@ -103,7 +104,7 @@ describe('REQ-BTL-006 block window', () => {
   it('hits at once, from where the enemy stands, when the hero takes the hit without a shield', () => {
     const battle = heroUnderAttack();
     const { battle: after, events } = heroDoes(battle, { kind: 'take-hit' });
-    expect(after.creatures[0].hp).toBe(4);
+    expect(hpOf(participantsOf(after)[0])).toBe(4);
     expect(after.activeId).toBe('s1');
     expect(after.phase).toBe('act');
     expect(eventTypes(events)).toContain('STRIKES_RESOLVED');
@@ -111,18 +112,18 @@ describe('REQ-BTL-006 block window', () => {
 
   it('counts the shields standing when the five seconds run out, and takes the hit if there are none', () => {
     const idle = heroDoes(heroUnderAttack(), { kind: 'reaction-timeout' }, 'hero', 5000).battle;
-    expect(idle.creatures[0].hp).toBe(4);
+    expect(hpOf(participantsOf(idle)[0])).toBe(4);
 
     const shielded = heroDoes(heroUnderAttack(), { kind: 'place-shield', hex: EAST }).battle;
     const aiming = heroDoes(shielded, { kind: 'reaction-timeout' }, 'hero', 5000).battle;
     expect(aiming.reaction!.stage).toBe('aim');
     const late = enemyDoes(aiming, { kind: 'reaction-timeout' }, 's1', 10_000);
-    expect(late.battle.creatures[0].hp).toBe(6);
+    expect(hpOf(participantsOf(late.battle)[0])).toBe(6);
   });
 
   it('caps shields at the capacity of the shield in hand', () => {
     let battle = heroUnderAttack();
-    battle.creatures.find((creature) => creature.side === 'heroes')!.hands.left!.token = {
+    handsOf(participantsOf(battle).find((creature) => creature.side === 'heroes')!).left!.token = {
       ...upcastToken('hero', 'block', 'shield')!,
       attributes: [{ key: 'shield', value: 1 }],
     };
@@ -152,7 +153,7 @@ describe('REQ-BTL-006 block window', () => {
   it('takes a raised shield back at no cost', () => {
     let battle = heroDoes(heroUnderAttack(), { kind: 'place-shield', hex: EAST }).battle;
     battle = heroDoes(battle, { kind: 'remove-shield', hex: EAST }).battle;
-    expect(battle.placedShields).toEqual([]);
+    expect(shieldsOf(battle)).toEqual([]);
   });
 
   it('keeps defend and act apart', () => {
@@ -187,7 +188,9 @@ describe('REQ-BTL-006 block window: who may act and until when', () => {
     expect(
       heroDoes(battle, { kind: 'reaction-timeout' }, 'hero', late).battle.reaction,
     ).toBeUndefined();
-    expect(heroDoes(battle, { kind: 'take-hit' }, 'hero', late).battle.creatures[0].hp).toBe(4);
+    expect(
+      hpOf(participantsOf(heroDoes(battle, { kind: 'take-hit' }, 'hero', late).battle)[0]),
+    ).toBe(4);
 
     const placed = heroDoes(battle, { kind: 'place-shield', hex: EAST }, 'hero', 100).battle;
     const aiming = heroDoes(placed, { kind: 'reaction-timeout' }, 'hero', 100).battle;

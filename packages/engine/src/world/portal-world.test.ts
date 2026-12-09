@@ -25,6 +25,7 @@ import type { WorldRun } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { battleBoardMapId } from '../battle/battle-field';
 import { testGame } from './game-boards-test-setup';
+import { setField } from '../battle/participants';
 import { tokenOn } from './token-commands';
 import {
   createServerWorldWithoutHero,
@@ -103,7 +104,7 @@ describe('REQ-BT-10 fleeing a battle takes its board away', () => {
       locationKey: run.world.locationKey,
     });
     expect(board.owner).toBe('BATTLE');
-    run.world.battle!.field = boardFieldOf(board.map);
+    setField(run.world.battle!, boardFieldOf(board.map));
     const out = fleePortalWorld(run, { battleId: run.world.battle!.id, closedUntilDay: 2 });
     if (!out.ok) throw new Error(out.code);
     for (const world of [out.departed, out.destination]) {

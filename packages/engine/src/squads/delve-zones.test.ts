@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { applyDamage } from '../battle/battle-end';
-import { battleStateSchema } from '../battle/battle-state';
 import { battleTokenId } from '../battle/battle-field';
 import { projectBattleForViewer } from '../battle/projection';
 import { runOf } from '../chests/chest-test-setup';
@@ -17,6 +16,8 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { sameHex } from '../battle/hex-battle-geom';
 import { testGame } from '../world/game-boards-test-setup';
 import { teleportHero } from '../world/hero-presence-test-setup';
+import { participantsOf, hpOf, positionOf } from '../battle/participants';
+import { readTestBattle } from '../battle/battle-entry-test-setup';
 
 const START = { columnIndex: 1, rowIndex: 4 };
 const OVERLAP = { columnIndex: 2, rowIndex: 4 };
@@ -115,10 +116,10 @@ describe('REQ-DELVE-011', () => {
       ],
     });
     const battle = state.battle!;
-    const enemies = battle.creatures.filter(({ side }) => side === 'enemies');
+    const enemies = participantsOf(battle).filter(({ side }) => side === 'enemies');
     expect(enemies).toHaveLength(3);
     expect(new Set(enemies.map(({ id }) => id)).size).toBe(3);
-    for (const enemy of enemies) applyDamage(battle, enemy, enemy.hp);
+    for (const enemy of enemies) applyDamage(battle, enemy, hpOf(enemy));
     expect(battle.collect?.graves).toHaveLength(3);
 
     const events = lifecycle(state, { kind: 'close' });
@@ -159,7 +160,7 @@ describe('REQ-DELVE-011', () => {
     boss.creature.attempts = 0;
     const started = beginBattle(state, heroes, undefined, (key) => (key === BONE_COURT ? 3 : null));
     expect(started.ok).toBe(true);
-    const battle = battleStateSchema.parse(structuredClone(state.battle));
+    const battle = readTestBattle(structuredClone(state.battle));
     expect(battle.dropContext?.mapTier).toBe(2);
     expect(battle.enemyLootTiers).toEqual({
       [battleTokenId(battle.id, 1)]: 3,
@@ -167,12 +168,14 @@ describe('REQ-DELVE-011', () => {
       [battleTokenId(battle.id, 3)]: 3,
     });
     expect(projectBattleForViewer(battle, 'heroes')).not.toHaveProperty('enemyLootTiers');
-    const enemies = battle.creatures.filter(({ side }) => side === 'enemies');
+    const enemies = participantsOf(battle).filter(({ side }) => side === 'enemies');
     expect(enemies).toHaveLength(6);
     battle.uniqueDropOverride = { chanceBp: 10_000 };
-    for (const enemy of enemies) applyDamage(battle, enemy, enemy.hp);
+    for (const enemy of enemies) applyDamage(battle, enemy, hpOf(enemy));
     expect(battle.collect?.graves).toHaveLength(6);
-    const bossGrave = battle.collect?.graves.find(({ hex }) => sameHex(hex, enemies[0].pos));
+    const bossGrave = battle.collect?.graves.find(({ hex }) =>
+      sameHex(hex, positionOf(battle, enemies[0])),
+    );
     const items = bossGrave?.container?.contents?.flat() ?? [];
     expect(items.find(({ token }) => token?.uniqueKey === 'lantern-eater')?.token?.mapTier).toBe(3);
   });

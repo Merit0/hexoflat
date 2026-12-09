@@ -13,11 +13,11 @@ import { deserializeWorld, serializeWorld, worldDropContext } from '../world/ser
 import { createServerWorld } from '../world/open-board';
 import { hexAction, lifecycle, squadWorld } from '../squads/squad-test-setup';
 import { heroBattleCreature } from '../squads/squad-battle';
-import { battleStateSchema } from '../battle/battle-state';
 import { EDimension } from './dimensions';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame, testTokens } from '../world/game-boards-test-setup';
+import { reloadedBattle } from '../battle/battle-entry-test-setup';
 
 describe('captured dimension context', () => {
   it('preserves a world and cloned quest source through descriptor changes and reload', () => {
@@ -126,7 +126,7 @@ describe('captured dimension context', () => {
         }),
       ],
     });
-    state.battle = battleStateSchema.parse(JSON.parse(JSON.stringify(state.battle)));
+    state.battle = reloadedBattle(state.battle!);
     state.battle.outcome = 'victory';
     state.battle.phase = 'ended';
     state.loot!.dropContext = { tokenType: ETokenType.IDOL, mapTier: 1 };

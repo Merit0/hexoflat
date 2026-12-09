@@ -33,6 +33,7 @@ import { WorldService, type WorldResponse } from './world.service';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 import { tokenOn } from '@hexoflat/engine/world/token-commands';
+import { setHp, participantsOf } from '@hexoflat/engine/battle/participants';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -260,7 +261,10 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect(attack.result).toBe('applied');
       expect((await send(player, 'WORLD_BATTLE', { kind: 'start' })).result).toBe('applied');
       const fighting = (await heldWorld(player))!;
-      fighting.battle!.creatures.find((creature) => creature.side === 'heroes')!.hp = 0;
+      setHp(
+        participantsOf(fighting.battle!).find((creature) => creature.side === 'heroes')!,
+        0,
+      );
       fighting.battle!.outcome = 'defeat';
       fighting.battle!.phase = 'ended';
       await saveWorld(player, fighting);

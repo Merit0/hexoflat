@@ -17,11 +17,12 @@ import { type BattleHexLook } from './battle-field';
 import { battleFieldFromLooks } from './legacy-battle-field';
 import { hexagonBoard, hero, TEST_TOKEN_SECRET } from './battle-test-setup';
 import { graveLootSource, graveTokenSource } from './grave-token-source';
-import { startBattle } from './start-battle';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { battleStableKey } from './hex-battle-geom';
 import { offsetToAxial } from '../utils/hex-utils';
 import { battleBoardMapId } from './battle-field';
+import { hpOf, positionOf } from './participants';
+import { testBattleStart } from './battle-entry-test-setup';
 
 export const ON = { ...BATTLE_RULES, graveLootEnabled: true };
 export const ORIGIN = { columnIndex: 9, rowIndex: 8 };
@@ -54,7 +55,7 @@ export function fight(
   } = {},
 ): BattleState {
   const id = options.id ?? 'b1';
-  const battle = startBattle(
+  const battle = testBattleStart(
     {
       id,
       seed: options.seed ?? 'loot-seed',
@@ -71,7 +72,7 @@ export function fight(
 export function slay(state: BattleState, ...ids: string[]): void {
   for (const id of ids) {
     const creature = creatureById(state, id)!;
-    applyDamage(state, creature, creature.hp);
+    applyDamage(state, creature, hpOf(creature));
   }
 }
 
@@ -129,7 +130,9 @@ export function expectRefused(
   expect(JSON.stringify(result.battle)).toBe(before);
   expect(JSON.stringify(result.inventory)).toBe(bag);
   expect(result.events.filter((event) => event.type.startsWith('ITEM_'))).toEqual([]);
-  expect(creatureById(result.battle, 'hero')!.pos).toEqual(creatureById(state, 'hero')!.pos);
+  expect(positionOf(result.battle, creatureById(result.battle, 'hero')!)).toEqual(
+    positionOf(state, creatureById(state, 'hero')!),
+  );
 }
 
 export function setGraveTables(state: BattleState, index: number, tables: string[]): void {

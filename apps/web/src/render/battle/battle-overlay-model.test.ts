@@ -6,12 +6,13 @@ import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
 import { battleItem, enemyCreature } from '@hexoflat/engine/battle/battle-catalogue';
 import type { BattleCreature, BattleState } from '@hexoflat/engine/battle/battle-state';
 import { projectBattleForViewer } from '@hexoflat/engine/battle/projection';
-import { startBattle } from '@hexoflat/engine/battle/start-battle';
 import { TEST_TOKEN_SECRET } from '@hexoflat/engine/battle/battle-test-setup';
 import { beginTurn } from '@hexoflat/engine/battle/turn';
 import { devBattleHero } from '@/a-game-scenes/battle-scene/dev-battlefield';
 import { battleOverlayModel, type BattleOverlayInput } from './battle-overlay-model';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
+import { setShields } from '@hexoflat/engine/battle/participants';
+import { testBattleStart } from '@hexoflat/engine/battle/battle-entry-test-setup';
 
 function board(overrides: Record<string, BattleHexLook> = {}): Record<string, BattleHexLook> {
   return hexagonBoard(3, overrides);
@@ -21,7 +22,7 @@ function heroTurn(
   creatures: BattleCreature[],
   terrain: Record<string, BattleHexLook> = {},
 ): BattleState {
-  const battle = startBattle({
+  const battle = testBattleStart({
     id: 'b',
     seed: 's',
     field: battleFieldFromLooks(battleBoardMapId('b'), board(terrain)),
@@ -98,7 +99,7 @@ describe('battle overlay model', () => {
         power: 1,
       },
     ];
-    battle.placedShields = [{ columnIndex: 9, rowIndex: 9 }];
+    setShields(battle, [{ columnIndex: 9, rowIndex: 9 }]);
     const { marks } = model(battle);
     expect(marks.filter((m) => m.tone === 'ring')).toHaveLength(3);
     expect(marks).toContainEqual({ hex: { columnIndex: 9, rowIndex: 9 }, tone: 'shield' });

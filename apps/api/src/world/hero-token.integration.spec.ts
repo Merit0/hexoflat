@@ -27,6 +27,7 @@ import {
   storeHeroOn,
 } from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
+import { participantsOf, setHp } from '@hexoflat/engine/battle/participants';
 
 const seat = vi.hoisted(() => ({ off: false }));
 
@@ -401,7 +402,8 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
       await startBattle();
       const fighting = await heldNow();
       const battle = fighting.battle!;
-      for (const creature of battle.creatures) if (creature.side === 'heroes') creature.hp = 0;
+      for (const creature of participantsOf(battle))
+        if (creature.side === 'heroes') setHp(creature, 0);
       battle.outcome = 'defeat';
       battle.phase = 'ended';
       await storeHeroOn(kit.db, player, fighting);

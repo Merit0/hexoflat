@@ -9,8 +9,9 @@ import { heroBotAction } from './battle-sim';
 import type { BattleState } from './battle-state';
 import { hero, TEST_TOKEN_SECRET } from './battle-test-setup';
 import { projectBattleForViewer } from './projection';
-import { startBattle } from './start-battle';
 import { battleBoardMapId } from './battle-field';
+import { handsOf, participantsOf } from './participants';
+import { testBattleStart } from './battle-entry-test-setup';
 
 const ON = { ...BATTLE_RULES, graveLootEnabled: true };
 const MAX_COMMANDS = 2_000;
@@ -19,7 +20,7 @@ const MAX_ROUNDS = 30;
 export function playOutSquad(members: string[], battleId: string, fieldLabel: string): BattleState {
   // Keep the benchmark's historical two-side loadout through real equipment stats.
   const player = hero({ columnIndex: 9, rowIndex: 8 });
-  player.hands.left!.token = {
+  handsOf(player).left!.token = {
     ...upcastToken('hero', 'benchmark-shield', 'shield')!,
     attributes: [{ key: 'shield', value: 1 }],
   };
@@ -36,12 +37,12 @@ export function playOutSquad(members: string[], battleId: string, fieldLabel: st
     ambush: false,
   });
   const rng = deriveStream(setup.seed, 'sim:answers');
-  let battle = startBattle({ ...setup, tokenSecret: TEST_TOKEN_SECRET }, ON).battle;
+  let battle = testBattleStart({ ...setup, tokenSecret: TEST_TOKEN_SECRET }, ON).battle;
   battle.dropContext = locationDropContext('cave');
   for (let i = 0, atMs = 0; i < MAX_COMMANDS && !battle.outcome; i++, atMs += 1_000) {
     if (battle.round > MAX_ROUNDS) break;
     const task = battle.task;
-    const active = battle.creatures.find((c) => c.id === battle.activeId)!;
+    const active = participantsOf(battle).find((c) => c.id === battle.activeId)!;
     const payload = task
       ? {
           kind: 'hero' as const,

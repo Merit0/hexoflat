@@ -30,6 +30,7 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { participantsOf, moveParticipant, positionOf } from '../battle/participants';
 
 const ON = { ...BATTLE_RULES, graveLootEnabled: true };
 const OFF = { ...BATTLE_RULES, graveLootEnabled: false };
@@ -98,8 +99,12 @@ function wonRun(): TravelRun {
 function standBeside(run: TravelRun, index = 0): { run: TravelRun; grave: IHexCoordinates } {
   const battle = run.world.battle!;
   const grave = battle.collect!.graves[index].hex;
-  const hero = battle.creatures.find((c) => c.side === 'heroes')!;
-  hero.pos = hexNeighbours(grave).find((hex) => isFreeHex(battle, hex, hero.id))!;
+  const hero = participantsOf(battle).find((c) => c.side === 'heroes')!;
+  moveParticipant(
+    battle,
+    hero,
+    hexNeighbours(grave).find((hex) => isFreeHex(battle, hex, hero.id))!,
+  );
   return { run, grave };
 }
 
@@ -151,9 +156,13 @@ describe('REQ-LOOT-088 a victory the server holds with grave loot on', () => {
     const { run, grave } = standBeside(wonRun());
     const looted = adopt(run, ok(send(run, heroAction({ kind: 'loot-grave', hex: grave }))));
     const battle = looted.world.battle!;
-    const hero = battle.creatures.find((c) => c.side === 'heroes')!;
+    const hero = participantsOf(battle).find((c) => c.side === 'heroes')!;
     const item = battle.collect!.items[0];
-    hero.pos = hexNeighbours(item.hex).find((hex) => isFreeHex(battle, hex, hero.id))!;
+    moveParticipant(
+      battle,
+      hero,
+      hexNeighbours(item.hex).find((hex) => isFreeHex(battle, hex, hero.id))!,
+    );
     const picked = ok(send(looted, heroAction({ kind: 'pickup-loot', hex: item.hex })));
     expect(picked.steps.at(-1)!.battle!.collect!.items.some((i) => sameHex(i.hex, item.hex))).toBe(
       false,
@@ -169,8 +178,8 @@ describe('REQ-LOOT-089 leaving the field', () => {
   it('is accepted from a hex surrounded by graves and loses what was left', () => {
     const { run } = standBeside(wonRun());
     const battle = run.world.battle!;
-    const hero = battle.creatures.find((c) => c.side === 'heroes')!;
-    for (const [index, hex] of hexNeighbours(hero.pos).entries()) {
+    const hero = participantsOf(battle).find((c) => c.side === 'heroes')!;
+    for (const [index, hex] of hexNeighbours(positionOf(battle, hero)).entries()) {
       battle.collect!.graves.push({ id: `extra-grave-${index}`, hex, tables: [], examined: false });
     }
     battle.collect!.items.push({

@@ -4,7 +4,6 @@ import { EQUIPMENT_TYPES } from '../content/item-types.content';
 import { resolveHeroStats } from '../tokens/equipment/hero-stats';
 import { createEquipmentAttributeGenerator } from '../tokens/equipment/generator';
 import { rollFor, typeOf } from '../tokens/equipment/generator/generator-test-setup';
-import { battleStateSchema } from './battle-state';
 import { upcastToken } from '../inventory/upcast-item-tokens';
 import { usePriceFor } from '../inventory/use-price';
 import { battleHeroStats } from './hero-stats';
@@ -13,6 +12,8 @@ import { describe, expect, it } from 'vitest';
 import { AttributeRegistry } from '../tokens/registries';
 import { battleItem } from './battle-catalogue';
 import { battleWith, giveTurn, hero, heroDoes, skeleton } from './battle-test-setup';
+import { handsOf, participantsOf, setBag, hpOf } from './participants';
+import { reloadedBattle } from './battle-entry-test-setup';
 
 function withPotion() {
   return giveTurn(
@@ -33,8 +34,8 @@ describe('A03 item USE characterization', () => {
     const { battle, events } = heroDoes(before, { kind: 'use-item', hand: 'right' });
     expect(battle.turnWill).toBe(before.turnWill - 3);
     expect(events[0].payload).toMatchObject({ cost: 3, healed: 2 });
-    expect(battle.creatures[0].hands.right).toBeNull();
-    expect(before.creatures[0].hands.right).not.toBeNull();
+    expect(handsOf(participantsOf(battle)[0]).right).toBeNull();
+    expect(handsOf(participantsOf(before)[0]).right).not.toBeNull();
   });
 });
 
@@ -58,17 +59,17 @@ describe('A03 deft hands', () => {
     [9, 1],
   ])('equipment discount %s spends %s Will', (discount, cost) => {
     const before = withPotion();
-    before.creatures[0].equipment = [gloves(discount)];
+    participantsOf(before)[0].equipment = [gloves(discount)];
     before.turnWill = cost;
     const { battle, events } = heroDoes(before, { kind: 'use-item', hand: 'right' });
     expect(battle.turnWill).toBe(0);
     expect(events[0].payload).toMatchObject({ cost, healed: 2 });
-    expect(battle.creatures[0].hands.right).toBeNull();
-    expect(before.creatures[0].hands.right).not.toBeNull();
+    expect(handsOf(participantsOf(battle)[0]).right).toBeNull();
+    expect(handsOf(participantsOf(before)[0]).right).not.toBeNull();
   });
 
   it('caps the summed discount at 2 and keeps a positive price at least 1', () => {
-    const actor = withPotion().creatures[0];
+    const actor = participantsOf(withPotion())[0];
     actor.equipment = [gloves(1), gloves(2)];
     const stats = battleHeroStats(actor);
     expect(stats.useWillDiscount).toBe(2);
@@ -78,15 +79,15 @@ describe('A03 deft hands', () => {
 
   it('ignores bag attributes and refuses insufficient Will without consuming or healing', () => {
     const before = withPotion();
-    before.creatures[0].bag = [{ ...battleItem('sword'), token: gloves(2).token }];
-    expect(battleHeroStats(before.creatures[0]).useWillDiscount).toBe(0);
-    before.creatures[0].equipment = [gloves(1)];
+    setBag(participantsOf(before)[0], [{ ...battleItem('sword'), token: gloves(2).token }]);
+    expect(battleHeroStats(participantsOf(before)[0]).useWillDiscount).toBe(0);
+    participantsOf(before)[0].equipment = [gloves(1)];
     before.turnWill = 1;
     const { battle, events } = heroDoes(before, { kind: 'use-item', hand: 'right' });
     expect(rejectionOf(events)).toBe('INSUFFICIENT_WILL');
     expect(battle.turnWill).toBe(1);
-    expect(battle.creatures[0].hp).toBe(3);
-    expect(battle.creatures[0].hands.right).not.toBeNull();
+    expect(hpOf(participantsOf(battle)[0])).toBe(3);
+    expect(handsOf(participantsOf(battle)[0]).right).not.toBeNull();
   });
 });
 
@@ -112,11 +113,11 @@ describe('A03 EA-16 registry and saved battle', () => {
     };
     expect(resolveHeroStats([equipped], registry).useWillDiscount).toBeGreaterThan(0);
     const before = withPotion();
-    before.creatures[0].equipment = [equipped];
-    const restored = battleStateSchema.parse(JSON.parse(JSON.stringify(before)));
+    participantsOf(before)[0].equipment = [equipped];
+    const restored = reloadedBattle(before);
     const cost = usePriceFor(
-      restored.creatures[0].hands.right!,
-      battleHeroStats(restored.creatures[0]),
+      handsOf(participantsOf(restored)[0]).right!,
+      battleHeroStats(participantsOf(restored)[0]),
     );
     expect(heroDoes(restored, { kind: 'use-item', hand: 'right' }).battle.turnWill).toBe(
       before.turnWill - cost,

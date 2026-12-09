@@ -18,6 +18,7 @@ import {
   serializeWorldDocument,
 } from './world-test-support';
 import { WorldService } from './world.service';
+import { handsOf } from '@hexoflat/engine/battle/participants';
 
 describe.skipIf(!inject('dbAvailable'))('A09 Trophy persistence (real Postgres)', () => {
   let kit: TestKit;
@@ -57,7 +58,7 @@ describe.skipIf(!inject('dbAvailable'))('A09 Trophy persistence (real Postgres)'
         deserializeWorld(JSON.parse((await readServerDocument(kit.db, expeditionId, key))!), 0);
       const held = await load();
       const player = hero({ columnIndex: 9, rowIndex: 8 }, { id: heroId });
-      player.hands.right!.token = token;
+      handsOf(player).right!.token = token;
       held.battle = giveTurn(
         battleWith([
           player,

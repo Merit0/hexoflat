@@ -24,6 +24,7 @@ import {
   serializeWorldDocument,
 } from './world-test-support';
 import { WorldService } from './world.service';
+import { handsOf, hpOf, participantsOf } from '@hexoflat/engine/battle/participants';
 
 describe.skipIf(!inject('dbAvailable'))('shield healing persistence (real Postgres)', () => {
   let kit: TestKit;
@@ -63,7 +64,7 @@ describe.skipIf(!inject('dbAvailable'))('shield healing persistence (real Postgr
         deserializeWorld(JSON.parse((await readServerDocument(kit.db, expeditionId, key))!), 0);
       const held = await load();
       const player = hero({ columnIndex: 9, rowIndex: 8 }, { id: heroId, hp: 2 });
-      player.hands.left!.token = token;
+      handsOf(player).left!.token = token;
       const ready = giveTurn(
         battleWith([player, skeleton('enemy', { columnIndex: 10, rowIndex: 8 })]),
         ['enemy', heroId],
@@ -96,7 +97,7 @@ describe.skipIf(!inject('dbAvailable'))('shield healing persistence (real Postgr
         const answer = await world.execute(userId, finish);
         expect(answer.result).toBe('applied');
         expect(
-          (await load()).battle!.creatures.find((creature) => creature.id === heroId)!.hp,
+          hpOf(participantsOf((await load()).battle!).find((creature) => creature.id === heroId)!),
         ).toBe(2 + bonus);
         expect(answer.events.filter((event) => event.type === 'CREATURE_HEALED')).toHaveLength(
           bonus ? 1 : 0,
@@ -107,7 +108,7 @@ describe.skipIf(!inject('dbAvailable'))('shield healing persistence (real Postgr
           .state as ProgressState;
         expect(restored.health.current).toBe(1 + bonus / 2);
         expect(
-          (await load()).battle!.creatures.find((creature) => creature.id === heroId)!.hp,
+          hpOf(participantsOf((await load()).battle!).find((creature) => creature.id === heroId)!),
         ).toBe(2 + bonus);
       } finally {
         clock.mockRestore();

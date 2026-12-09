@@ -34,6 +34,7 @@ import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
 import { teleportHero } from './hero-presence-test-setup';
 import { withTestHeroBack } from './hero-presence-test-setup';
+import { projectBattleForViewer } from '../battle/projection';
 
 const { CHEST, DELVE_DESCENT, HAND, LONE_SKELETON, SKELETON_PACK } = HEXOBJECT_KEYS;
 
@@ -178,7 +179,7 @@ function started(run: TravelRun) {
 
 function serverPlacement(battle: BattleState): Placement {
   const { biome, direction, ambush } = battle.placement!;
-  const { field, creatures, advantage } = battle;
+  const { field, creatures, advantage } = projectBattleForViewer(battle, 'heroes');
   return {
     battleId: battle.id,
     biome,
@@ -203,7 +204,7 @@ describe('REQ-BT-01 battle start placement', () => {
     const [step] = outcome.steps;
     expect(step.battle!.placement).toEqual({ biome: battle.placement!.biome });
     expect(step.battle!.creatures.map(({ id, pos }) => ({ id, pos }))).toEqual(
-      battle.creatures.map(({ id, pos }) => ({ id, pos })),
+      projectBattleForViewer(battle, 'heroes').creatures.map(({ id, pos }) => ({ id, pos })),
     );
   });
 

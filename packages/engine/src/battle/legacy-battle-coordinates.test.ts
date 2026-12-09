@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyBattleCommand } from './apply-battle';
-import { battleStateSchema, type BattleState } from './battle-state';
+import { type BattleState } from './battle-state';
 import {
   battleWith,
   fieldBoulders,
@@ -15,6 +15,8 @@ import {
 import { king, lootAt, play, TARGET, won } from './collect-test-setup';
 import { savedBeforeBoardField, savedBeforeFrameCoordinates } from './legacy-battle-test-setup';
 import { BATTLE_CENTRE } from './hex-battle-geom';
+import { shieldsOf, participantsOf, fieldOf, positionOf } from './participants';
+import { readTestBattle } from './battle-entry-test-setup';
 
 const EAST = { columnIndex: 10, rowIndex: 8 };
 
@@ -42,14 +44,14 @@ describe('REQ-BT-07 an open battle saved before the frame coordinates', () => {
     expect(text).not.toContain('columnIndex');
     const { board } = saved as { board: Record<string, string> };
     expect(Object.keys(board).every((key) => key.includes(','))).toBe(true);
-    expect(battleStateSchema.parse(saved)).toEqual(battleStateSchema.parse(current));
+    expect(readTestBattle(saved)).toEqual(readTestBattle(current));
   });
 
   it('REQ-BT-07 continues a read battle exactly like the battle it was saved from', () => {
     const current = blocking();
-    expect(current.placedShields).toHaveLength(1);
+    expect(shieldsOf(current)).toHaveLength(1);
     expect(current.reaction?.stage).toBe('block');
-    const read = battleStateSchema.parse(savedBeforeFrameCoordinates(current));
+    const read = readTestBattle(savedBeforeFrameCoordinates(current));
     const command = {
       type: 'BATTLE' as const,
       payload: {
@@ -70,16 +72,19 @@ describe('REQ-BT-07 an open battle saved before the frame coordinates', () => {
     const written = {
       ...(savedBeforeBoardField(old) as BattleState),
       board: { '0,0': 'floor', '1,0': 'floor', '-1,1': 'saw' },
-      creatures: old.creatures.map((creature, index) => ({
+      creatures: participantsOf(old).map((creature, index) => ({
         ...creature,
         pos: index === 0 ? { q: 0, r: 0 } : { q: 1, r: 0 },
       })),
       boulders: [{ id: 'boulder-1', pos: { q: -1, r: 1 } }],
     };
-    const read = battleStateSchema.parse(written);
-    expect(fieldLooks(read.field)).toEqual({ '9:8': 'floor', '10:8': 'floor', '8:9': 'saw' });
-    expect(read.creatures.map((creature) => creature.pos)).toEqual([BATTLE_CENTRE, EAST]);
-    expect(fieldBoulders(read.field)).toEqual([
+    const read = readTestBattle(written);
+    expect(fieldLooks(fieldOf(read))).toEqual({ '9:8': 'floor', '10:8': 'floor', '8:9': 'saw' });
+    expect(participantsOf(read).map((creature) => positionOf(read, creature))).toEqual([
+      BATTLE_CENTRE,
+      EAST,
+    ]);
+    expect(fieldBoulders(fieldOf(read))).toEqual([
       { id: 'boulder-1', pos: { columnIndex: 8, rowIndex: 9 } },
     ]);
   });

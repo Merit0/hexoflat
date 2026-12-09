@@ -17,6 +17,7 @@ import {
   wrongAnswer,
 } from './battle-test-setup';
 import { findDisplaceable, resolvePush } from './displacement';
+import { positionOf, participantsOf, hpOf, fieldOf } from './participants';
 
 const WEST_3 = { columnIndex: 6, rowIndex: 8 };
 const CENTRE = { columnIndex: 9, rowIndex: 8 };
@@ -55,7 +56,7 @@ describe('REQ-BTL-008 push', () => {
       'hero',
       T0 + 1_000,
     );
-    expect(after.creatures[1].pos).toEqual(EAST_2);
+    expect(positionOf(after, participantsOf(after)[1])).toEqual(EAST_2);
     expect(eventTypes(events)).toContain('DISPLACED');
   });
 
@@ -65,7 +66,7 @@ describe('REQ-BTL-008 push', () => {
       's1',
       false,
     );
-    expect(battle.creatures[1].pos).toEqual(EAST_1);
+    expect(positionOf(battle, participantsOf(battle)[1])).toEqual(EAST_1);
     expect(battle.turnWill).toBe(14);
     expect(eventTypes(events)).toContain('DISPLACE_FAILED');
   });
@@ -89,7 +90,7 @@ describe('REQ-BTL-008 push', () => {
       scene([hero(CENTRE), skeleton('s1', EAST_1)], { '11:8': 'oil' }),
       's1',
     );
-    expect(battle.creatures[1].pos).toEqual(EAST_3);
+    expect(positionOf(battle, participantsOf(battle)[1])).toEqual(EAST_3);
     expect(events.find((e) => e.type === 'DISPLACED')!.payload).toMatchObject({ slid: true });
   });
 
@@ -98,7 +99,7 @@ describe('REQ-BTL-008 push', () => {
       scene([hero(CENTRE), skeleton('s1', EAST_1)], { '10:8': 'ledge' }),
       's1',
     );
-    expect(battle.creatures[1].hp).toBe(2);
+    expect(hpOf(participantsOf(battle)[1])).toBe(2);
   });
 
   it('keeps the strikes waiting on a pushed enemy', () => {
@@ -121,15 +122,15 @@ describe('REQ-BTL-008 push', () => {
       scene([hero(CENTRE, { force: 2 }), skeleton('s1', WEST_3)], {}, [boulder]),
       'rock',
     );
-    expect(fieldBoulders(strong.battle.field)[0].pos).toEqual(EAST_2);
+    expect(fieldBoulders(fieldOf(strong.battle))[0].pos).toEqual(EAST_2);
   });
 
   it('lets an enemy push without a task', () => {
     const battle = scene([hero(EAST_1), skeleton('s1', CENTRE, { force: 2 })]);
-    const actor = battle.creatures[1];
+    const actor = participantsOf(battle)[1];
     const target = findDisplaceable(battle, 'hero')!;
     const events = resolvePush(battle, actor, target, T0, BATTLE_RULES);
-    expect(battle.creatures[0].pos).toEqual(EAST_2);
+    expect(positionOf(battle, participantsOf(battle)[0])).toEqual(EAST_2);
     expect(battle.task).toBeUndefined();
     expect(eventTypes(events)).toEqual(['DISPLACED']);
   });

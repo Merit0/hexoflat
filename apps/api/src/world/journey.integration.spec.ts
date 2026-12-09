@@ -50,6 +50,7 @@ import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import { tokenOn } from '@hexoflat/engine/world/token-commands';
 import { teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
+import { participantsOf, setHp } from '@hexoflat/engine/battle/participants';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -409,7 +410,7 @@ describe.skipIf(!dbAvailable)('the journey on the server (real Postgres)', () =>
     const fighting = await heldWorld(player);
     const battle = fighting.battle!;
     const loser = outcome === 'victory' ? 'enemies' : 'heroes';
-    for (const creature of battle.creatures) if (creature.side === loser) creature.hp = 0;
+    for (const creature of participantsOf(battle)) if (creature.side === loser) setHp(creature, 0);
     battle.outcome = outcome;
     battle.phase = 'ended';
     await saveWorld(player, fighting);

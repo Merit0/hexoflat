@@ -3,7 +3,6 @@ import { battleHexLook, capableTokenAt } from './battle-field';
 import { boardFieldSchema } from '../boards/board-field';
 import { generateBattlefield, battlefieldSeed } from './battlefield';
 import { drawWithAdvantage } from './initiative';
-import { startBattle } from './start-battle';
 import { hero, TEST_TOKEN_SECRET } from './battle-test-setup';
 import { battleDistance } from './hex-battle-geom';
 import { createSeededRandom } from '../utils/random-seeded';
@@ -16,6 +15,7 @@ import {
 } from './battlefield-setup';
 import { coordinateKey } from '../utils/hex-utils';
 import { battleBoardMapId } from './battle-field';
+import { testBattleStart } from './battle-entry-test-setup';
 
 const SQUAD = ['skeleton-king', 'skeleton-warrior', 'skeleton-warrior', 'skeleton-archer'];
 const FROM_WEST: Vector = { x: -1, y: 0 };
@@ -148,7 +148,7 @@ describe('REQ-ENC-005 deployment', () => {
   });
 
   it('starts a deployed battle with the advantage only in round 1', () => {
-    const { battle } = startBattle({
+    const { battle } = testBattleStart({
       ...deploy('enc-start', false).setup,
       tokenSecret: TEST_TOKEN_SECRET,
     });

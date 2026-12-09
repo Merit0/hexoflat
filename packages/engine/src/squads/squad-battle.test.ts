@@ -22,6 +22,7 @@ import {
 import { drawnTokenId } from '../boards/token-ids';
 import { testTokens } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
+import { participantsOf, setHp, setBag } from '../battle/participants';
 
 const HERO_AT = { columnIndex: 3, rowIndex: 4 };
 const SQUAD_AT = { columnIndex: 4, rowIndex: 4 };
@@ -68,10 +69,10 @@ describe('squad battles, loot, threat and saves', () => {
     expect(rejection(lifecycle(state, { kind: 'close' }))).toBe('BATTLE_NOT_ENDED');
 
     const battle = state.battle!;
-    for (const c of battle.creatures) if (c.side === 'enemies') c.hp = 0;
-    const me = battle.creatures.find((c) => c.id === HERO)!;
-    me.hp = 3;
-    me.bag = [];
+    for (const c of participantsOf(battle)) if (c.side === 'enemies') setHp(c, 0);
+    const me = participantsOf(battle).find((c) => c.id === HERO)!;
+    setHp(me, 3);
+    setBag(me, []);
     battle.outcome = 'victory';
     battle.phase = 'ended';
 

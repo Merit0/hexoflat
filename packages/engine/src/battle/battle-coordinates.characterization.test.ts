@@ -18,8 +18,9 @@ import {
 } from './hex-battle-geom';
 import { fieldBoulders, fieldLooks, hero, TEST_TOKEN_SECRET } from './battle-test-setup';
 import { projectBattleForViewer } from './projection';
-import { startBattle } from './start-battle';
 import { battleBoardMapId } from './battle-field';
+import { fieldOf, participantsOf, hpOf, positionOf, shieldsOf } from './participants';
+import { testBattleStart } from './battle-entry-test-setup';
 
 const SEEDS = ['char-0', 'char-1', 'char-2', 'char-3', 'char-4'];
 const SQUADS = [
@@ -68,7 +69,7 @@ type Rng = () => number;
 const pick = <T>(items: T[], rng: Rng): T => items[Math.floor(rng() * items.length)];
 
 function reachable(battle: BattleState, from: IHexCoordinates): IHexCoordinates[] {
-  return Object.keys(battle.field.cells)
+  return Object.keys(fieldOf(battle).cells)
     .map(parseCoordinateKey)
     .filter((hex) => {
       const distance = battleDistance(from, hex);
@@ -77,8 +78,8 @@ function reachable(battle: BattleState, from: IHexCoordinates): IHexCoordinates[
 }
 
 function scriptedAction(battle: BattleState, heroId: string, rng: Rng): BattleAction {
-  const me = battle.creatures.find((c) => c.id === heroId)!;
-  const foes = battle.creatures.filter((c) => c.side === 'enemies' && c.hp > 0);
+  const me = participantsOf(battle).find((c) => c.id === heroId)!;
+  const foes = participantsOf(battle).filter((c) => c.side === 'enemies' && hpOf(c) > 0);
   const view = projectBattleForViewer(battle, 'heroes');
   const roll = rng();
   if (battle.task) return { kind: 'answer-task', option: Math.floor(rng() * 4) };
@@ -92,7 +93,9 @@ function scriptedAction(battle: BattleState, heroId: string, rng: Rng): BattleAc
     if (roll < 0.6) return { kind: 'take-hit' };
     return { kind: 'reaction-timeout' };
   }
-  const adjacent = foes.filter((foe) => battleDistance(foe.pos, me.pos) === 1);
+  const adjacent = foes.filter(
+    (foe) => battleDistance(positionOf(battle, foe), positionOf(battle, me)) === 1,
+  );
   if (adjacent.length && roll < 0.25) return { kind: 'push', targetId: pick(adjacent, rng).id };
   if (adjacent.length && roll < 0.7)
     return {
@@ -100,8 +103,9 @@ function scriptedAction(battle: BattleState, heroId: string, rng: Rng): BattleAc
       targetId: pick(adjacent, rng).id,
       hand: pick(['right', 'left'] as const, rng),
     };
-  if (roll < 0.45) return { kind: 'move', hex: pick(reachable(battle, me.pos), rng) };
-  if (roll < 0.65) return { kind: 'move', hex: pick(hexNeighbours(me.pos), rng) };
+  if (roll < 0.45)
+    return { kind: 'move', hex: pick(reachable(battle, positionOf(battle, me)), rng) };
+  if (roll < 0.65) return { kind: 'move', hex: pick(hexNeighbours(positionOf(battle, me)), rng) };
   if (roll < 0.72 && foes.length)
     return { kind: 'strike', targetId: pick(foes, rng).id, hand: 'right' };
   if (roll < 0.76) return { kind: 'undo-step' };
@@ -126,15 +130,15 @@ function playScripted(seed: string, index: number) {
     direction: DIRECTIONS[index],
     ambush: index % 2 === 1,
   });
-  let battle = startBattle({ ...setup, tokenSecret: TEST_TOKEN_SECRET }, BATTLE_RULES).battle;
+  let battle = testBattleStart({ ...setup, tokenSecret: TEST_TOKEN_SECRET }, BATTLE_RULES).battle;
   battle.dropContext = locationDropContext('cave');
   const opening = { order: battle.order, draws: battle.draws, activeId: battle.activeId };
   const steps: unknown[] = [];
   for (let i = 0, atMs = 0; i < MAX_COMMANDS && battle.phase !== 'ended'; i++, atMs += 400) {
-    const active = battle.creatures.find((c) => c.id === battle.activeId)!;
+    const active = participantsOf(battle).find((c) => c.id === battle.activeId)!;
     const heroActs = active.side === 'heroes' || battle.reaction?.defenderId === active.id;
     const owner = battle.task
-      ? battle.creatures.find((c) => c.id === battle.task!.creatureId)!
+      ? participantsOf(battle).find((c) => c.id === battle.task!.creatureId)!
       : active;
     const command = heroActs
       ? {
@@ -149,8 +153,8 @@ function playScripted(seed: string, index: number) {
     steps.push({
       command,
       events: result.events.map((e) => ({ type: e.type, payload: e.payload })),
-      positions: battle.creatures.map((c) => [c.id, c.hp, c.pos]),
-      boulders: fieldBoulders(battle.field),
+      positions: participantsOf(battle).map((c) => [c.id, hpOf(c), positionOf(battle, c)]),
+      boulders: fieldBoulders(fieldOf(battle)),
     });
   }
   return coordinateFree({
@@ -165,7 +169,7 @@ function playScripted(seed: string, index: number) {
     opening,
     steps,
     outcome: battle.outcome ?? 'unfinished',
-    final: { board: Object.keys(battle.field.cells).length, placed: battle.placedShields },
+    final: { board: Object.keys(fieldOf(battle).cells).length, placed: shieldsOf(battle) },
   });
 }
 

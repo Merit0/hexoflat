@@ -19,6 +19,7 @@ import {
   serializeWorldDocument,
 } from './world-test-support';
 import { WorldService } from './world.service';
+import { handsOf, hpOf, participantsOf } from '@hexoflat/engine/battle/participants';
 
 describe.skipIf(!inject('dbAvailable'))('Weapon crit persistence (real Postgres)', () => {
   let kit: TestKit;
@@ -63,7 +64,7 @@ describe.skipIf(!inject('dbAvailable'))('Weapon crit persistence (real Postgres)
         deserializeWorld(JSON.parse((await readServerDocument(kit.db, expeditionId, key))!), 0);
       const held = await load();
       const player = hero({ columnIndex: 9, rowIndex: 8 }, { id: heroId });
-      player.hands.right!.token = token;
+      handsOf(player).right!.token = token;
       held.battle = giveTurn(
         battleWith([
           player,
@@ -112,7 +113,9 @@ describe.skipIf(!inject('dbAvailable'))('Weapon crit persistence (real Postgres)
         damageDealt: damage,
       });
       const saved = (await load()).battle!;
-      expect(saved.creatures.find((creature) => creature.id === 'target')!.hp).toBe(30 - damage);
+      expect(hpOf(participantsOf(saved).find((creature) => creature.id === 'target')!)).toBe(
+        30 - damage,
+      );
       expect((await world.execute(userId, sent)).replayed).toBe(true);
       expect((await load()).battle).toEqual(saved);
       world = new WorldService(kit.db, kit.heroes);

@@ -8,6 +8,7 @@ import { playOutSquad } from './collect-playout-setup';
 import { graveAt } from './collect';
 import { hexNeighbours } from './hex-battle-geom';
 import { coordinateKey } from '../utils/hex-utils';
+import { participantsOf, hpOf, moveParticipant, positionOf } from './participants';
 
 const ON = { ...BATTLE_RULES, graveLootEnabled: true };
 const SEEDS = 500;
@@ -29,20 +30,20 @@ describe('REQ-LOOT-087 500 battles played by the hero bot', () => {
       }
       victories++;
       const deathHexes = new Set(
-        battle.creatures
-          .filter((c) => c.side === 'enemies' && c.hp === 0)
-          .map((c) => coordinateKey(c.pos)),
+        participantsOf(battle)
+          .filter((c) => c.side === 'enemies' && hpOf(c) === 0)
+          .map((c) => coordinateKey(positionOf(battle, c))),
       );
       expect(battle.collect!.graves.map((g) => coordinateKey(g.hex)).sort()).toEqual(
         [...deathHexes].sort(),
       );
 
       for (const grave of [...battle.collect!.graves]) {
-        const player = battle.creatures.find((c) => c.side === 'heroes')!;
+        const player = participantsOf(battle).find((c) => c.side === 'heroes')!;
         const around = hexNeighbours(grave.hex).filter((hex) => isFreeHex(battle, hex, player.id));
         if (around.length === 0) continue;
         const entry = around[0];
-        player.pos = { ...entry };
+        moveParticipant(battle, player, { ...entry });
         const before = battle.collect!.items.length;
         const result = applyBattleCommand(
           battle,
@@ -74,7 +75,6 @@ describe('REQ-LOOT-087 500 battles played by the hero bot', () => {
           next.collect!.items.length,
         );
         battle.collect = next.collect;
-        battle.creatures = next.creatures;
       }
     }
     expect(victories).toBeGreaterThan(50);

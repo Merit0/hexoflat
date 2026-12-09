@@ -21,6 +21,7 @@ import {
 } from './battle-test-setup';
 import { applyBattleCommand } from './apply-battle';
 import { testGame } from '../world/game-boards-test-setup';
+import { positionOf, participantsOf, setHp } from './participants';
 
 function duel(): BattleState {
   return giveTurn(
@@ -54,7 +55,7 @@ describe('enemy turn', () => {
     );
     const { battle, events } = enemyTurn(start);
     expect(eventTypes(events)).toEqual(['STRIKE_DEALT', 'REACTION_OPENED']);
-    expect(battle.creatures[1].pos).toEqual({ columnIndex: 12, rowIndex: 8 });
+    expect(positionOf(battle, participantsOf(battle)[1])).toEqual({ columnIndex: 12, rowIndex: 8 });
     expect(battle.activeId).toBe('hero');
     expect(battle.phase).toBe('defend');
     expect(battle.pending).toHaveLength(1);
@@ -71,7 +72,7 @@ describe('enemy turn', () => {
 describe('REQ-BTL-014 end of battle', () => {
   it('wins when the last enemy falls and clears shields, stance and Will', () => {
     const start = duel();
-    start.creatures[1].hp = 2;
+    setHp(participantsOf(start)[1], 2);
     const { battle, events } = play(start, [
       { kind: 'move', hex: { columnIndex: 10, rowIndex: 8 } },
       { kind: 'strike', targetId: 's1', hand: 'right' },

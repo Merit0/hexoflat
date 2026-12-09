@@ -10,6 +10,7 @@ import {
   skeleton,
   strikeOpened,
 } from './battle-test-setup';
+import { participantsOf, hpOf } from './participants';
 
 describe('EA5 strike characterization', () => {
   it.each([
@@ -49,7 +50,7 @@ describe('EA5 strike characterization', () => {
         0,
         NO_BASE_CRIT_RULES,
       );
-      expect(battle.creatures.map((creature) => creature.hp)).toEqual([
+      expect(participantsOf(battle).map((creature) => hpOf(creature))).toEqual([
         6,
         8 - damage,
         ledge ? 5 : 6,
@@ -64,7 +65,7 @@ describe('EA5 strike characterization', () => {
       expect(events.find((event) => event.type === 'STRIKE_SWEPT')?.payload).toMatchObject({
         damage: ledge ? 3 : 2,
       });
-      expect(before.creatures.map((creature) => creature.hp)).toEqual([6, 8, 8]);
+      expect(participantsOf(before).map((creature) => hpOf(creature))).toEqual([6, 8, 8]);
     },
   );
 });

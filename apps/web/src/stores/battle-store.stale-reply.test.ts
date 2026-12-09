@@ -8,11 +8,11 @@ import {
   skeleton,
   TEST_TOKEN_SECRET,
 } from '@hexoflat/engine/battle/battle-test-setup';
-import { startBattle } from '@hexoflat/engine/battle/start-battle';
 import type { Engagement } from '@hexoflat/engine/squads/engagement';
 import type { BattleReply, BattleRequest } from '@/services/battle/battle-reply';
 import { useBattleStore, type BattleStep } from './battle-store';
 import { testDeploy } from './battle-store.fixture';
+import { testBattleStart } from '@hexoflat/engine/battle/battle-entry-test-setup';
 
 const deploy = testDeploy([
   hero({ columnIndex: 9, rowIndex: 8 }),
@@ -20,7 +20,7 @@ const deploy = testDeploy([
 ]);
 
 function turnOf(order: string[]): BattleProjection {
-  const started = startBattle({ ...deploy.setup, tokenSecret: TEST_TOKEN_SECRET });
+  const started = testBattleStart({ ...deploy.setup, tokenSecret: TEST_TOKEN_SECRET });
   return projectBattleForViewer(giveTurn(started.battle, order), 'heroes');
 }
 

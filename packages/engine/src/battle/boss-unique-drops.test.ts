@@ -14,11 +14,13 @@ import { emptyInventoryState } from '../inventory/inventory-state';
 import { locationDropContext } from '../registry/location-drop-context';
 import { applyBattleFixture } from './battle-fixtures';
 import { BATTLE_CREATURES } from './battle-catalogue';
-import { battleStateSchema, type BattleState } from './battle-state';
+import { type BattleState } from './battle-state';
 import { enterCollectPhase } from './collect';
 import { fight, king, lootAt, ORIGIN, play, TARGET, warrior } from './collect-test-setup';
 import { createGraveContainer } from './grave-contents';
 import { projectBattleForViewer } from './projection';
+import { setHp, participantsOf, positionOf } from './participants';
+import { reloadedBattle } from './battle-entry-test-setup';
 
 const RULED_TABLE_ID = 'da5b-ruled-boss';
 const RULED_KIND = 'da5b-ruled-boss';
@@ -54,7 +56,10 @@ function ruled(chanceBp: number, extra: Partial<LootTable> = {}): void {
 
 function killed(kind: string, id: string, override?: UniqueDropOverride): BattleState {
   const state = fight([{ ...king('e1', TARGET), kind }], { id });
-  state.creatures.find((creature) => creature.id === 'e1')!.hp = 0;
+  setHp(
+    participantsOf(state).find((creature) => creature.id === 'e1')!,
+    0,
+  );
   state.phase = 'ended';
   state.outcome = 'victory';
   state.uniqueDropOverride = override;
@@ -118,7 +123,12 @@ describe('DA5b-1 a boss grave holds the base loot plus a unique by the rules of 
     ruled(10_000);
     const state = killed(RULED_KIND, 'da5b-open');
     const { instanceId } = uniquesOf(dropsOf(state))[0].token!;
-    expect(state.creatures.find((creature) => creature.side === 'heroes')!.pos).toEqual(ORIGIN);
+    expect(
+      positionOf(
+        state,
+        participantsOf(state).find((creature) => creature.side === 'heroes')!,
+      ),
+    ).toEqual(ORIGIN);
     const opened = play(state, lootAt(TARGET), emptyInventoryState('hero'));
     expect(opened.refused).toBeNull();
     const found = [...opened.battle.collect!.items, ...opened.inventory!.bag].filter(
@@ -159,7 +169,8 @@ describe('DA5b-2 the Alien drops from a boss of any dimension, at most once per 
   it('two bosses on one hex: one Alien roll per body in one grave', () => {
     const stacked = (id: string, chanceBp: number) => {
       const state = fight([king('e1', TARGET), king('e2', TARGET)], { id });
-      for (const creature of state.creatures) if (creature.side === 'enemies') creature.hp = 0;
+      for (const creature of participantsOf(state))
+        if (creature.side === 'enemies') setHp(creature, 0);
       state.uniqueDropOverride = { chanceBp };
       enterCollectPhase(state);
       expect(state.collect!.graves).toHaveLength(1);
@@ -181,7 +192,10 @@ describe('DA5b-2 the Alien drops from a boss of any dimension, at most once per 
 
   it('an ordinary enemy carries no unique roll even when the chance is forced', () => {
     const state = fight([warrior('e1', TARGET)], { id: 'da5b-warrior' });
-    state.creatures.find((creature) => creature.id === 'e1')!.hp = 0;
+    setHp(
+      participantsOf(state).find((creature) => creature.id === 'e1')!,
+      0,
+    );
     state.uniqueDropOverride = { chanceBp: 10_000 };
     enterCollectPhase(state);
     expect(uniquesOf(dropsOf(state))).toEqual([]);
@@ -249,9 +263,7 @@ describe('the force hook is a fixture for one carrier event and never reaches th
   it('forces the first boss grave of the battle, is spent by it and survives a save before', () => {
     const open = fight([king('e1', TARGET)], { id: 'da5b-hook' });
     open.lootEnabled = true;
-    const forced = battleStateSchema.parse(
-      JSON.parse(JSON.stringify(applyBattleFixture(open, { kind: 'force-unique-drops' }))),
-    );
+    const forced = reloadedBattle(applyBattleFixture(open, { kind: 'force-unique-drops' }));
     expect(forced.uniqueDropOverride).toEqual({ chanceBp: 10_000 });
     expect(JSON.stringify(projectBattleForViewer(forced, 'heroes'))).not.toMatch(
       /uniqueDropOverride|chanceBp/,
@@ -266,7 +278,8 @@ describe('the force hook is a fixture for one carrier event and never reaches th
     const state = fight([king('e1', TARGET), king('e2', { columnIndex: 8, rowIndex: 8 })], {
       id: 'da5b-two',
     });
-    for (const creature of state.creatures) if (creature.side === 'enemies') creature.hp = 0;
+    for (const creature of participantsOf(state))
+      if (creature.side === 'enemies') setHp(creature, 0);
     state.uniqueDropOverride = { chanceBp: 10_000 };
     enterCollectPhase(state);
     const keys = state.collect!.graves.map((grave) => keysOf(grave.container!.contents!.flat()));

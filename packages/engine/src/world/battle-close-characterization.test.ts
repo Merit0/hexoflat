@@ -34,6 +34,14 @@ import { adoptDelveTokenIds } from './delve-token-ids';
 import { hexInDirection } from '../battle/hex-battle-geom';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import {
+  setHp,
+  participantsOf,
+  hpOf,
+  positionOf,
+  moveParticipant,
+  fieldOf,
+} from '../battle/participants';
 
 const OFF = { ...BATTLE_RULES, graveLootEnabled: false };
 const HERO_AT = { columnIndex: 3, rowIndex: 4 };
@@ -111,7 +119,7 @@ function duel(): BattleState {
 describe('REQ-LOOT-071 characterization: a won battle without grave loot', () => {
   it('ends at once, leaves no grave data and refuses every later action with BATTLE_ENDED', () => {
     const start = duel();
-    start.creatures[1].hp = 2;
+    setHp(participantsOf(start)[1], 2);
     const struck = heroDoes(start, { kind: 'strike', targetId: 's1', hand: 'right' });
     expect(struck.battle.phase).toBe('ended');
     expect(struck.battle.outcome).toBe('victory');
@@ -131,10 +139,13 @@ describe('REQ-LOOT-071 characterization: a won battle without grave loot', () =>
 
   it('keeps the dead creature in the list with zero hearts and treats its hex as free', () => {
     const start = duel();
-    start.creatures[1].hp = 2;
+    setHp(participantsOf(start)[1], 2);
     const { battle } = heroDoes(start, { kind: 'strike', targetId: 's1', hand: 'right' });
-    expect(creatureById(battle, 's1')!.hp).toBe(0);
-    expect(creatureById(battle, 's1')!.pos).toEqual({ columnIndex: 10, rowIndex: 8 });
+    expect(hpOf(creatureById(battle, 's1')!)).toBe(0);
+    expect(positionOf(battle, creatureById(battle, 's1')!)).toEqual({
+      columnIndex: 10,
+      rowIndex: 8,
+    });
   });
 });
 
@@ -192,8 +203,12 @@ describe('REQ-LOOT-073 characterization: WORLD_BATTLE close after a victory', ()
     expect(early.ok).toBe(false);
     if (!early.ok) expect(early.code).toBe('BATTLE_NOT_ENDED');
     const won = ended(run, 'victory');
-    const hero = won.world.battle!.creatures.find((c) => c.side === 'heroes')!;
-    hero.pos = hexInDirection(hero.pos, 0);
+    const hero = participantsOf(won.world.battle!).find((c) => c.side === 'heroes')!;
+    moveParticipant(
+      won.world.battle!,
+      hero,
+      hexInDirection(positionOf(won.world.battle!, hero), 0),
+    );
     expect(battleWorld({ ...won, now: 20_000 }, { kind: 'close', heroId: HERO }, OFF).ok).toBe(
       true,
     );
@@ -266,7 +281,7 @@ describe('REQ-BT-10 the battle board lives only as long as its battle', () => {
     'REQ-BT-10 closing after a %s takes the battle board away',
     (outcome) => {
       const run = startedRun();
-      expect(run.world.battle!.field.tokens.length).toBeGreaterThan(0);
+      expect(fieldOf(run.world.battle!).tokens.length).toBeGreaterThan(0);
       const closed = ok(
         battleWorld({ ...ended(run, outcome), now: 20_000 }, { kind: 'close', heroId: HERO }, OFF),
       );

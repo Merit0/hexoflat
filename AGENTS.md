@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T4c-10a′: tests build a battle only through `battle/battle-entry-test-setup.ts` (`testBattleStart` over `startBattle`, `battleWith`, `reloadedBattle`; web `local-battle.ts` starts through it) and read or set participants only through `participants.ts` or the projection; ESLint `hexoflat-battle/no-battle-storage-access` on test files (REQ-BT-18)
 - T4c-9 (chain 2/3): one actor command `{ actor, action }` (`src/actors/actor-command.ts`): battle `actInBattle` (turn by `battle-turn-system.ts` `grantTurn` before validation; AI only after the croupier `NEXT`, which `run-enemy-turn` maps to), world `actInWorld` (`BATTLE_OPEN`, `NOT_YOUR_TURN`); validate then apply, no clone rollback (REQ-SYS-01/02); `positionOf(store, p)`, `setShields`/`shieldsOf`; turn files in REQ-BT-16
 - T4c-8b (chain 1/3): placement, movement, strike, push/saw, heal, items, catalogue, sim and `battle-board.ts` read and write participants and field tokens only through `battle/participants.ts` (storage still `BattleState`, REQ-BT-16 AST scan); `stampDrawnTokenIds` → `assertDrawnTokenIds` (REQ-ID-04)
 - T4c-7c-2: outside battle nothing seats the hero: `seatHero` only in `battleHeroOf` (`world/battle-seat.ts`, `// T4c-8: remove seating`), `heroCellOf` has no fallback, `heroCoordinates` read only via `returnHexOf` or as an arrival fallback (REQ-HERO-06 AST scan); `createServerWorld` opens with presence; tests: `teleportHero` places if absent, `createServerWorldWithoutHero`, `withTestHeroBack`

@@ -15,6 +15,7 @@ import type { QuestProjection } from '@hexoflat/engine/quests/projection';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
 import EquipToken from './equip-token.vue';
+import { participantsOf, hpOf } from '@hexoflat/engine/battle/participants';
 
 const worldPosition = { columnIndex: 2, rowIndex: 3 };
 const questPosition = { columnIndex: 18, rowIndex: 16 };
@@ -96,7 +97,7 @@ describe('Inventory USE on the hand in a battle', () => {
     const store = useBattleStore();
     store.prepare(testDeploy(creatures), ['hero']);
     const state = battleWith(creatures);
-    if (won) applyDamage(state, state.creatures[1], state.creatures[1].hp);
+    if (won) applyDamage(state, participantsOf(state)[1], hpOf(participantsOf(state)[1]));
     store.projection = projectBattleForViewer(state, 'heroes');
     host.querySelector<HTMLButtonElement>('button')!.click();
     expect(battleUi.stage).toBe(won ? 'action' : 'move');
