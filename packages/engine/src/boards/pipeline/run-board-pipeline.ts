@@ -14,7 +14,7 @@ import { BoardCellMap } from '../board-cell-map';
 import { attemptSeed } from '../board-seed';
 import type { BoardDescriptor } from '../board-descriptors';
 import { hashStaticDrawing } from '../drawing-hash';
-import { stampDrawnTokenIds } from '../token-ids';
+import { assertDrawnTokenIds } from '../token-ids';
 import { assembleHexMapModel } from '../hex-map-assembly';
 import { measureBoard, type BoardMeasurements } from '../measure-board';
 import { VOID_CELL } from '../resolved-cell';
@@ -182,7 +182,7 @@ function finalize(
     cellAt: (coord) => draft.cellMap.get(coord) ?? VOID_CELL,
   });
 
-  if (recipe.kind === 'static') stampDrawnTokenIds(map, recipe.id);
+  if (recipe.kind === 'static') assertDrawnTokenIds(map, recipe.id);
   return {
     map,
     descriptor: describeBoard(recipe, draft, seed, attempts.length - 1, params),

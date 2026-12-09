@@ -1,0 +1,3942 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`REQ-BT-05 participants keep the same battles before the participants module > REQ-BT-05 participants are built with the same fields in the same order 1`] = `
+"{
+ "hero": {
+  "id": "hero-a",
+  "side": "heroes",
+  "kind": "hero",
+  "pos": {
+   "columnIndex": 9,
+   "rowIndex": 8
+  },
+  "hp": 5,
+  "maxHp": 8,
+  "weight": 1,
+  "force": 1,
+  "hands": {
+   "right": {
+    "key": "sword",
+    "power": 2
+   },
+   "left": null
+  },
+  "bag": [
+   {
+    "key": "health-potion",
+    "heal": 2,
+    "usePrice": 3
+   }
+  ]
+ },
+ "enemy": {
+  "id": "<token#1>",
+  "side": "enemies",
+  "kind": "skeleton-warrior",
+  "pos": {
+   "columnIndex": 4,
+   "rowIndex": 5
+  },
+  "hp": 5,
+  "maxHp": 5,
+  "weight": 1,
+  "force": 1,
+  "hands": {
+   "right": {
+    "key": "bone-blade",
+    "power": 2
+   },
+   "left": {
+    "key": "bone-buckler"
+   }
+  },
+  "bag": []
+ },
+ "deployed": [
+  [
+   {
+    "id": "hero-a",
+    "side": "heroes",
+    "kind": "hero",
+    "pos": {
+     "columnIndex": 5,
+     "rowIndex": 9
+    },
+    "hp": 5,
+    "maxHp": 8,
+    "weight": 1,
+    "force": 1,
+    "hands": {
+     "right": {
+      "key": "sword",
+      "power": 2
+     },
+     "left": {
+      "key": "health-bottle",
+      "heal": 2,
+      "usePrice": 3
+     }
+    },
+    "bag": []
+   },
+   {
+    "id": "<token#2>",
+    "side": "enemies",
+    "kind": "skeleton-warrior",
+    "pos": {
+     "columnIndex": 13,
+     "rowIndex": 8
+    },
+    "hp": 5,
+    "maxHp": 5,
+    "weight": 1,
+    "force": 1,
+    "hands": {
+     "right": {
+      "key": "bone-blade",
+      "power": 2
+     },
+     "left": {
+      "key": "bone-buckler"
+     }
+    },
+    "bag": []
+   },
+   {
+    "id": "<token#3>",
+    "side": "enemies",
+    "kind": "skeleton-warrior",
+    "pos": {
+     "columnIndex": 12,
+     "rowIndex": 9
+    },
+    "hp": 5,
+    "maxHp": 5,
+    "weight": 1,
+    "force": 1,
+    "hands": {
+     "right": {
+      "key": "bone-blade",
+      "power": 2
+     },
+     "left": {
+      "key": "bone-buckler"
+     }
+    },
+    "bag": []
+   }
+  ],
+  [
+   {
+    "id": "hero-a",
+    "side": "heroes",
+    "kind": "hero",
+    "pos": {
+     "columnIndex": 11,
+     "rowIndex": 11
+    },
+    "hp": 5,
+    "maxHp": 8,
+    "weight": 1,
+    "force": 1,
+    "hands": {
+     "right": {
+      "key": "sword",
+      "power": 2
+     },
+     "left": {
+      "key": "health-bottle",
+      "heal": 2,
+      "usePrice": 3
+     }
+    },
+    "bag": []
+   },
+   {
+    "id": "<token#4>",
+    "side": "enemies",
+    "kind": "skeleton-archer",
+    "pos": {
+     "columnIndex": 9,
+     "rowIndex": 10
+    },
+    "hp": 2,
+    "maxHp": 2,
+    "weight": 1,
+    "force": 1,
+    "hands": {
+     "right": {
+      "key": "bone-bow",
+      "power": 1,
+      "range": {
+       "min": 2,
+       "max": 3
+      }
+     },
+     "left": null
+    },
+    "bag": []
+   },
+   {
+    "id": "<token#5>",
+    "side": "enemies",
+    "kind": "skeleton-warrior",
+    "pos": {
+     "columnIndex": 11,
+     "rowIndex": 8
+    },
+    "hp": 5,
+    "maxHp": 5,
+    "weight": 1,
+    "force": 1,
+    "hands": {
+     "right": {
+      "key": "bone-blade",
+      "power": 2
+     },
+     "left": {
+      "key": "bone-buckler"
+     }
+    },
+    "bag": []
+   }
+  ],
+  [
+   {
+    "id": "hero-a",
+    "side": "heroes",
+    "kind": "hero",
+    "pos": {
+     "columnIndex": 13,
+     "rowIndex": 8
+    },
+    "hp": 5,
+    "maxHp": 8,
+    "weight": 1,
+    "force": 1,
+    "hands": {
+     "right": {
+      "key": "sword",
+      "power": 2
+     },
+     "left": {
+      "key": "health-bottle",
+      "heal": 2,
+      "usePrice": 3
+     }
+    },
+    "bag": []
+   },
+   {
+    "id": "<token#6>",
+    "side": "enemies",
+    "kind": "skeleton-king",
+    "pos": {
+     "columnIndex": 5,
+     "rowIndex": 8
+    },
+    "hp": 13,
+    "maxHp": 13,
+    "weight": 3,
+    "force": 2,
+    "hands": {
+     "right": {
+      "key": "king-cleaver",
+      "power": 1
+     },
+     "left": {
+      "key": "king-shield"
+     }
+    },
+    "bag": []
+   },
+   {
+    "id": "<token#7>",
+    "side": "enemies",
+    "kind": "skeleton-warrior",
+    "pos": {
+     "columnIndex": 5,
+     "rowIndex": 7
+    },
+    "hp": 5,
+    "maxHp": 5,
+    "weight": 1,
+    "force": 1,
+    "hands": {
+     "right": {
+      "key": "bone-blade",
+      "power": 2
+     },
+     "left": {
+      "key": "bone-buckler"
+     }
+    },
+    "bag": []
+   }
+  ],
+  [
+   {
+    "id": "hero-a",
+    "side": "heroes",
+    "kind": "hero",
+    "pos": {
+     "columnIndex": 9,
+     "rowIndex": 12
+    },
+    "hp": 5,
+    "maxHp": 8,
+    "weight": 1,
+    "force": 1,
+    "hands": {
+     "right": {
+      "key": "sword",
+      "power": 2
+     },
+     "left": {
+      "key": "health-bottle",
+      "heal": 2,
+      "usePrice": 3
+     }
+    },
+    "bag": []
+   },
+   {
+    "id": "<token#8>",
+    "side": "enemies",
+    "kind": "skeleton-warrior",
+    "pos": {
+     "columnIndex": 10,
+     "rowIndex": 9
+    },
+    "hp": 5,
+    "maxHp": 5,
+    "weight": 1,
+    "force": 1,
+    "hands": {
+     "right": {
+      "key": "bone-blade",
+      "power": 2
+     },
+     "left": {
+      "key": "bone-buckler"
+     }
+    },
+    "bag": []
+   },
+   {
+    "id": "<token#9>",
+    "side": "enemies",
+    "kind": "skeleton-archer",
+    "pos": {
+     "columnIndex": 7,
+     "rowIndex": 8
+    },
+    "hp": 2,
+    "maxHp": 2,
+    "weight": 1,
+    "force": 1,
+    "hands": {
+     "right": {
+      "key": "bone-bow",
+      "power": 1,
+      "range": {
+       "min": 2,
+       "max": 3
+      }
+     },
+     "left": null
+    },
+    "bag": []
+   },
+   {
+    "id": "<token#10>",
+    "side": "enemies",
+    "kind": "skeleton-warrior",
+    "pos": {
+     "columnIndex": 6,
+     "rowIndex": 9
+    },
+    "hp": 5,
+    "maxHp": 5,
+    "weight": 1,
+    "force": 1,
+    "hands": {
+     "right": {
+      "key": "bone-blade",
+      "power": 2
+     },
+     "left": {
+      "key": "bone-buckler"
+     }
+    },
+    "bag": []
+   }
+  ]
+ ]
+}"
+`;
+
+exports[`REQ-BT-05 participants keep the same battles before the participants module > REQ-BT-05 seed part-0 simulates the same events 1`] = `
+"{
+ "outcome": "defeat",
+ "events": [
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-0:strike:1",
+    "attackerId": "<token#1>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 12,
+     "rowIndex": 9
+    },
+    "ring": [
+     {
+      "columnIndex": 6,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 8
+     }
+    ],
+    "power": 2,
+    "hand": "right",
+    "itemKey": "bone-blade",
+    "cost": 7,
+    "willLeft": 13
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "hero-a",
+    "attackerId": "<token#1>",
+    "deadlineMs": 5000
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "from": {
+     "columnIndex": 12,
+     "rowIndex": 9
+    },
+    "to": {
+     "columnIndex": 11,
+     "rowIndex": 9
+    },
+    "cost": 1,
+    "willLeft": 12
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "from": {
+     "columnIndex": 11,
+     "rowIndex": 9
+    },
+    "to": {
+     "columnIndex": 10,
+     "rowIndex": 9
+    },
+    "cost": 1,
+    "willLeft": 11
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "from": {
+     "columnIndex": 10,
+     "rowIndex": 9
+    },
+    "to": {
+     "columnIndex": 10,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 10
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "from": {
+     "columnIndex": 10,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 9,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 9
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "from": {
+     "columnIndex": 9,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 8,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 8
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "from": {
+     "columnIndex": 8,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 7,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 7
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "from": {
+     "columnIndex": 7,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 6,
+     "rowIndex": 9
+    },
+    "cost": 1,
+    "willLeft": 6
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "<token#1>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 6,
+     "rowIndex": 9
+    },
+    "itemKey": "bone-blade",
+    "ring": [
+     {
+      "columnIndex": 6,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 8
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": false,
+    "damageBeforeBlock": 2,
+    "damageDealt": 2
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "results": [
+     {
+      "strikeId": "battle-part-0:strike:1",
+      "attackerId": "<token#1>",
+      "fromHex": {
+       "columnIndex": 6,
+       "rowIndex": 9
+      },
+      "outcome": "hit",
+      "damage": 2,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": false,
+      "damageBeforeBlock": 2,
+      "damageDealt": 2
+     }
+    ],
+    "burnedShields": []
+   }
+  },
+  {
+   "type": "CREATURE_DAMAGED",
+   "payload": {
+    "creatureId": "hero-a",
+    "amount": 2,
+    "hp": 3
+   }
+  },
+  {
+   "type": "TURN_ENDED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "stance": 6
+   }
+  },
+  {
+   "type": "TURN_STARTED",
+   "payload": {
+    "creatureId": "hero-a",
+    "round": 1,
+    "phase": "act",
+    "will": 20
+   }
+  },
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-0:strike:2",
+    "attackerId": "hero-a",
+    "targetId": "<token#2>",
+    "fromHex": {
+     "columnIndex": 5,
+     "rowIndex": 9
+    },
+    "ring": [
+     {
+      "columnIndex": 12,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 12,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 12,
+      "rowIndex": 9
+     }
+    ],
+    "power": 2,
+    "hand": "right",
+    "itemKey": "sword",
+    "cost": 7,
+    "willLeft": 13
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "<token#2>",
+    "attackerId": "hero-a",
+    "deadlineMs": 6000
+   }
+  },
+  {
+   "type": "SHIELD_PLACED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "hex": {
+     "columnIndex": 12,
+     "rowIndex": 8
+    }
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "from": {
+     "columnIndex": 5,
+     "rowIndex": 9
+    },
+    "to": {
+     "columnIndex": 6,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 12
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "from": {
+     "columnIndex": 6,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 7,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 11
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "from": {
+     "columnIndex": 7,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 8,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 10
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "from": {
+     "columnIndex": 8,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 9,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 9
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "from": {
+     "columnIndex": 9,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 10,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 8
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "from": {
+     "columnIndex": 10,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 11,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 7
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "from": {
+     "columnIndex": 11,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 12,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 6
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "hero-a",
+    "targetId": "<token#2>",
+    "fromHex": {
+     "columnIndex": 12,
+     "rowIndex": 8
+    },
+    "itemKey": "sword",
+    "ring": [
+     {
+      "columnIndex": 12,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 12,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 12,
+      "rowIndex": 9
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": true,
+    "damageBeforeBlock": 2,
+    "damageDealt": 0
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "results": [
+     {
+      "strikeId": "battle-part-0:strike:2",
+      "attackerId": "hero-a",
+      "fromHex": {
+       "columnIndex": 12,
+       "rowIndex": 8
+      },
+      "outcome": "blocked",
+      "damage": 0,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": true,
+      "damageBeforeBlock": 2,
+      "damageDealt": 0
+     }
+    ],
+    "burnedShields": [
+     {
+      "columnIndex": 12,
+      "rowIndex": 8
+     }
+    ]
+   }
+  },
+  {
+   "type": "TURN_ENDED",
+   "payload": {
+    "creatureId": "hero-a",
+    "stance": 6
+   }
+  },
+  {
+   "type": "TURN_STARTED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "round": 1,
+    "phase": "act",
+    "will": 20
+   }
+  },
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-0:strike:3",
+    "attackerId": "<token#2>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 13,
+     "rowIndex": 8
+    },
+    "ring": [
+     {
+      "columnIndex": 13,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 12,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 12,
+      "rowIndex": 9
+     }
+    ],
+    "power": 2,
+    "hand": "right",
+    "itemKey": "bone-blade",
+    "cost": 7,
+    "willLeft": 13
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "hero-a",
+    "attackerId": "<token#2>",
+    "deadlineMs": 8000
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "<token#2>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 13,
+     "rowIndex": 8
+    },
+    "itemKey": "bone-blade",
+    "ring": [
+     {
+      "columnIndex": 13,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 12,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 12,
+      "rowIndex": 9
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": false,
+    "damageBeforeBlock": 2,
+    "damageDealt": 2
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "results": [
+     {
+      "strikeId": "battle-part-0:strike:3",
+      "attackerId": "<token#2>",
+      "fromHex": {
+       "columnIndex": 13,
+       "rowIndex": 8
+      },
+      "outcome": "hit",
+      "damage": 2,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": false,
+      "damageBeforeBlock": 2,
+      "damageDealt": 2
+     }
+    ],
+    "burnedShields": []
+   }
+  },
+  {
+   "type": "CREATURE_DAMAGED",
+   "payload": {
+    "creatureId": "hero-a",
+    "amount": 2,
+    "hp": 1
+   }
+  },
+  {
+   "type": "TURN_ENDED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "stance": 8
+   }
+  },
+  {
+   "type": "TURN_STARTED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "round": 2,
+    "phase": "act",
+    "will": 20
+   }
+  },
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-0:strike:4",
+    "attackerId": "<token#1>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 6,
+     "rowIndex": 9
+    },
+    "ring": [
+     {
+      "columnIndex": 12,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 12,
+      "rowIndex": 9
+     }
+    ],
+    "power": 2,
+    "hand": "right",
+    "itemKey": "bone-blade",
+    "cost": 7,
+    "willLeft": 13
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "hero-a",
+    "attackerId": "<token#1>",
+    "deadlineMs": 9000
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "from": {
+     "columnIndex": 6,
+     "rowIndex": 9
+    },
+    "to": {
+     "columnIndex": 7,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 12
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "from": {
+     "columnIndex": 7,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 8,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 11
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "from": {
+     "columnIndex": 8,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 9,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 10
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "from": {
+     "columnIndex": 9,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 10,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 9
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "from": {
+     "columnIndex": 10,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 11,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 8
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "<token#1>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 11,
+     "rowIndex": 8
+    },
+    "itemKey": "bone-blade",
+    "ring": [
+     {
+      "columnIndex": 12,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 12,
+      "rowIndex": 9
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": false,
+    "damageBeforeBlock": 2,
+    "damageDealt": 2
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "results": [
+     {
+      "strikeId": "battle-part-0:strike:4",
+      "attackerId": "<token#1>",
+      "fromHex": {
+       "columnIndex": 11,
+       "rowIndex": 8
+      },
+      "outcome": "hit",
+      "damage": 2,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": false,
+      "damageBeforeBlock": 2,
+      "damageDealt": 2
+     }
+    ],
+    "burnedShields": []
+   }
+  },
+  {
+   "type": "CREATURE_DAMAGED",
+   "payload": {
+    "creatureId": "hero-a",
+    "amount": 2,
+    "hp": 0
+   }
+  },
+  {
+   "type": "CREATURE_FELL",
+   "payload": {
+    "creatureId": "hero-a"
+   }
+  },
+  {
+   "type": "BATTLE_ENDED",
+   "payload": {
+    "battleId": "battle-part-0",
+    "outcome": "defeat",
+    "kills": 0,
+    "heroes": [
+     {
+      "id": "hero-a",
+      "hp": 0,
+      "maxHp": 8
+     }
+    ]
+   }
+  }
+ ]
+}"
+`;
+
+exports[`REQ-BT-05 participants keep the same battles before the participants module > REQ-BT-05 seed part-1 simulates the same events 1`] = `
+"{
+ "outcome": "defeat",
+ "events": [
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-1:strike:1",
+    "attackerId": "<token#1>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 11,
+     "rowIndex": 10
+    },
+    "ring": [
+     {
+      "columnIndex": 12,
+      "rowIndex": 10
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 10
+     },
+     {
+      "columnIndex": 10,
+      "rowIndex": 11
+     }
+    ],
+    "power": 1,
+    "hand": "right",
+    "itemKey": "bone-bow",
+    "cost": 7,
+    "willLeft": 13
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "hero-a",
+    "attackerId": "<token#1>",
+    "deadlineMs": 5000
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "<token#1>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 12,
+     "rowIndex": 10
+    },
+    "itemKey": "bone-bow",
+    "ring": [
+     {
+      "columnIndex": 12,
+      "rowIndex": 10
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 10
+     },
+     {
+      "columnIndex": 10,
+      "rowIndex": 11
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": false,
+    "damageBeforeBlock": 1,
+    "damageDealt": 1
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "results": [
+     {
+      "strikeId": "battle-part-1:strike:1",
+      "attackerId": "<token#1>",
+      "fromHex": {
+       "columnIndex": 12,
+       "rowIndex": 10
+      },
+      "outcome": "hit",
+      "damage": 1,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": false,
+      "damageBeforeBlock": 1,
+      "damageDealt": 1
+     }
+    ],
+    "burnedShields": []
+   }
+  },
+  {
+   "type": "CREATURE_DAMAGED",
+   "payload": {
+    "creatureId": "hero-a",
+    "amount": 1,
+    "hp": 4
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "from": {
+     "columnIndex": 9,
+     "rowIndex": 10
+    },
+    "to": {
+     "columnIndex": 8,
+     "rowIndex": 9
+    },
+    "cost": 1,
+    "willLeft": 12
+   }
+  },
+  {
+   "type": "TURN_ENDED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "stance": 8
+   }
+  },
+  {
+   "type": "TURN_STARTED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "round": 1,
+    "phase": "act",
+    "will": 20
+   }
+  },
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-1:strike:2",
+    "attackerId": "<token#2>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 11,
+     "rowIndex": 8
+    },
+    "ring": [
+     {
+      "columnIndex": 12,
+      "rowIndex": 10
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 10
+     },
+     {
+      "columnIndex": 10,
+      "rowIndex": 11
+     }
+    ],
+    "power": 2,
+    "hand": "right",
+    "itemKey": "bone-blade",
+    "cost": 7,
+    "willLeft": 13
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "hero-a",
+    "attackerId": "<token#2>",
+    "deadlineMs": 6000
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "from": {
+     "columnIndex": 11,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 11,
+     "rowIndex": 9
+    },
+    "cost": 1,
+    "willLeft": 12
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "from": {
+     "columnIndex": 11,
+     "rowIndex": 9
+    },
+    "to": {
+     "columnIndex": 12,
+     "rowIndex": 10
+    },
+    "cost": 1,
+    "willLeft": 11
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "<token#2>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 12,
+     "rowIndex": 10
+    },
+    "itemKey": "bone-blade",
+    "ring": [
+     {
+      "columnIndex": 12,
+      "rowIndex": 10
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 10
+     },
+     {
+      "columnIndex": 10,
+      "rowIndex": 11
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": false,
+    "damageBeforeBlock": 2,
+    "damageDealt": 2
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "results": [
+     {
+      "strikeId": "battle-part-1:strike:2",
+      "attackerId": "<token#2>",
+      "fromHex": {
+       "columnIndex": 12,
+       "rowIndex": 10
+      },
+      "outcome": "hit",
+      "damage": 2,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": false,
+      "damageBeforeBlock": 2,
+      "damageDealt": 2
+     }
+    ],
+    "burnedShields": []
+   }
+  },
+  {
+   "type": "CREATURE_DAMAGED",
+   "payload": {
+    "creatureId": "hero-a",
+    "amount": 2,
+    "hp": 2
+   }
+  },
+  {
+   "type": "TURN_ENDED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "stance": 8
+   }
+  },
+  {
+   "type": "TURN_STARTED",
+   "payload": {
+    "creatureId": "hero-a",
+    "round": 1,
+    "phase": "act",
+    "will": 20
+   }
+  },
+  {
+   "type": "ITEM_USED",
+   "payload": {
+    "creatureId": "hero-a",
+    "hand": "left",
+    "itemKey": "health-bottle",
+    "healed": 2,
+    "hp": 4,
+    "cost": 3,
+    "willLeft": 17
+   }
+  },
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-1:strike:3",
+    "attackerId": "hero-a",
+    "targetId": "<token#1>",
+    "fromHex": {
+     "columnIndex": 11,
+     "rowIndex": 11
+    },
+    "ring": [
+     {
+      "columnIndex": 9,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 9,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 8,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 8,
+      "rowIndex": 10
+     },
+     {
+      "columnIndex": 9,
+      "rowIndex": 10
+     }
+    ],
+    "power": 2,
+    "hand": "right",
+    "itemKey": "sword",
+    "cost": 7,
+    "willLeft": 10
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "<token#1>",
+    "attackerId": "hero-a",
+    "deadlineMs": 8000
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "from": {
+     "columnIndex": 11,
+     "rowIndex": 11
+    },
+    "to": {
+     "columnIndex": 10,
+     "rowIndex": 11
+    },
+    "cost": 1,
+    "willLeft": 9
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "from": {
+     "columnIndex": 10,
+     "rowIndex": 11
+    },
+    "to": {
+     "columnIndex": 10,
+     "rowIndex": 10
+    },
+    "cost": 1,
+    "willLeft": 8
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "from": {
+     "columnIndex": 10,
+     "rowIndex": 10
+    },
+    "to": {
+     "columnIndex": 9,
+     "rowIndex": 9
+    },
+    "cost": 1,
+    "willLeft": 7
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "hero-a",
+    "targetId": "<token#1>",
+    "fromHex": {
+     "columnIndex": 9,
+     "rowIndex": 9
+    },
+    "itemKey": "sword",
+    "ring": [
+     {
+      "columnIndex": 9,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 9,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 8,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 8,
+      "rowIndex": 10
+     },
+     {
+      "columnIndex": 9,
+      "rowIndex": 10
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": false,
+    "damageBeforeBlock": 2,
+    "damageDealt": 2
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "results": [
+     {
+      "strikeId": "battle-part-1:strike:3",
+      "attackerId": "hero-a",
+      "fromHex": {
+       "columnIndex": 9,
+       "rowIndex": 9
+      },
+      "outcome": "hit",
+      "damage": 2,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": false,
+      "damageBeforeBlock": 2,
+      "damageDealt": 2
+     }
+    ],
+    "burnedShields": []
+   }
+  },
+  {
+   "type": "CREATURE_DAMAGED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "amount": 2,
+    "hp": 0
+   }
+  },
+  {
+   "type": "CREATURE_FELL",
+   "payload": {
+    "creatureId": "<token#1>"
+   }
+  },
+  {
+   "type": "TURN_ENDED",
+   "payload": {
+    "creatureId": "hero-a",
+    "stance": 7
+   }
+  },
+  {
+   "type": "TURN_STARTED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "round": 2,
+    "phase": "act",
+    "will": 20
+   }
+  },
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-1:strike:4",
+    "attackerId": "<token#2>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 12,
+     "rowIndex": 10
+    },
+    "ring": [
+     {
+      "columnIndex": 10,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 10,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 9,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 8,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 9,
+      "rowIndex": 10
+     },
+     {
+      "columnIndex": 10,
+      "rowIndex": 10
+     }
+    ],
+    "power": 2,
+    "hand": "right",
+    "itemKey": "bone-blade",
+    "cost": 7,
+    "willLeft": 13
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "hero-a",
+    "attackerId": "<token#2>",
+    "deadlineMs": 10000
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "from": {
+     "columnIndex": 12,
+     "rowIndex": 10
+    },
+    "to": {
+     "columnIndex": 11,
+     "rowIndex": 10
+    },
+    "cost": 1,
+    "willLeft": 12
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "from": {
+     "columnIndex": 11,
+     "rowIndex": 10
+    },
+    "to": {
+     "columnIndex": 10,
+     "rowIndex": 9
+    },
+    "cost": 1,
+    "willLeft": 11
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "<token#2>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 10,
+     "rowIndex": 9
+    },
+    "itemKey": "bone-blade",
+    "ring": [
+     {
+      "columnIndex": 10,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 10,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 9,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 8,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 9,
+      "rowIndex": 10
+     },
+     {
+      "columnIndex": 10,
+      "rowIndex": 10
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": false,
+    "damageBeforeBlock": 2,
+    "damageDealt": 2
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "results": [
+     {
+      "strikeId": "battle-part-1:strike:4",
+      "attackerId": "<token#2>",
+      "fromHex": {
+       "columnIndex": 10,
+       "rowIndex": 9
+      },
+      "outcome": "hit",
+      "damage": 2,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": false,
+      "damageBeforeBlock": 2,
+      "damageDealt": 2
+     }
+    ],
+    "burnedShields": []
+   }
+  },
+  {
+   "type": "CREATURE_DAMAGED",
+   "payload": {
+    "creatureId": "hero-a",
+    "amount": 2,
+    "hp": 2
+   }
+  },
+  {
+   "type": "TURN_ENDED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "stance": 8
+   }
+  },
+  {
+   "type": "TURN_STARTED",
+   "payload": {
+    "creatureId": "hero-a",
+    "round": 2,
+    "phase": "act",
+    "will": 20
+   }
+  },
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-1:strike:5",
+    "attackerId": "hero-a",
+    "targetId": "<token#2>",
+    "fromHex": {
+     "columnIndex": 9,
+     "rowIndex": 9
+    },
+    "ring": [
+     {
+      "columnIndex": 11,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 10,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 9,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 10,
+      "rowIndex": 10
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 10
+     }
+    ],
+    "power": 2,
+    "hand": "right",
+    "itemKey": "sword",
+    "cost": 7,
+    "willLeft": 13
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "<token#2>",
+    "attackerId": "hero-a",
+    "deadlineMs": 11000
+   }
+  },
+  {
+   "type": "SHIELD_PLACED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "hex": {
+     "columnIndex": 9,
+     "rowIndex": 9
+    }
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "hero-a",
+    "targetId": "<token#2>",
+    "fromHex": {
+     "columnIndex": 9,
+     "rowIndex": 9
+    },
+    "itemKey": "sword",
+    "ring": [
+     {
+      "columnIndex": 11,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 10,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 9,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 10,
+      "rowIndex": 10
+     },
+     {
+      "columnIndex": 11,
+      "rowIndex": 10
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": true,
+    "damageBeforeBlock": 2,
+    "damageDealt": 0
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "results": [
+     {
+      "strikeId": "battle-part-1:strike:5",
+      "attackerId": "hero-a",
+      "fromHex": {
+       "columnIndex": 9,
+       "rowIndex": 9
+      },
+      "outcome": "blocked",
+      "damage": 0,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": true,
+      "damageBeforeBlock": 2,
+      "damageDealt": 0
+     }
+    ],
+    "burnedShields": [
+     {
+      "columnIndex": 9,
+      "rowIndex": 9
+     }
+    ]
+   }
+  },
+  {
+   "type": "TURN_ENDED",
+   "payload": {
+    "creatureId": "hero-a",
+    "stance": 8
+   }
+  },
+  {
+   "type": "TURN_STARTED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "round": 3,
+    "phase": "act",
+    "will": 20
+   }
+  },
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-1:strike:6",
+    "attackerId": "<token#2>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 10,
+     "rowIndex": 9
+    },
+    "ring": [
+     {
+      "columnIndex": 10,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 10,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 9,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 8,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 9,
+      "rowIndex": 10
+     },
+     {
+      "columnIndex": 10,
+      "rowIndex": 10
+     }
+    ],
+    "power": 2,
+    "hand": "right",
+    "itemKey": "bone-blade",
+    "cost": 7,
+    "willLeft": 13
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "hero-a",
+    "attackerId": "<token#2>",
+    "deadlineMs": 13000
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "<token#2>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 10,
+     "rowIndex": 9
+    },
+    "itemKey": "bone-blade",
+    "ring": [
+     {
+      "columnIndex": 10,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 10,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 9,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 8,
+      "rowIndex": 9
+     },
+     {
+      "columnIndex": 9,
+      "rowIndex": 10
+     },
+     {
+      "columnIndex": 10,
+      "rowIndex": 10
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": false,
+    "damageBeforeBlock": 2,
+    "damageDealt": 2
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "results": [
+     {
+      "strikeId": "battle-part-1:strike:6",
+      "attackerId": "<token#2>",
+      "fromHex": {
+       "columnIndex": 10,
+       "rowIndex": 9
+      },
+      "outcome": "hit",
+      "damage": 2,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": false,
+      "damageBeforeBlock": 2,
+      "damageDealt": 2
+     }
+    ],
+    "burnedShields": []
+   }
+  },
+  {
+   "type": "CREATURE_DAMAGED",
+   "payload": {
+    "creatureId": "hero-a",
+    "amount": 2,
+    "hp": 0
+   }
+  },
+  {
+   "type": "CREATURE_FELL",
+   "payload": {
+    "creatureId": "hero-a"
+   }
+  },
+  {
+   "type": "BATTLE_ENDED",
+   "payload": {
+    "battleId": "battle-part-1",
+    "outcome": "defeat",
+    "kills": 1,
+    "heroes": [
+     {
+      "id": "hero-a",
+      "hp": 0,
+      "maxHp": 8
+     }
+    ]
+   }
+  }
+ ]
+}"
+`;
+
+exports[`REQ-BT-05 participants keep the same battles before the participants module > REQ-BT-05 seed part-2 simulates the same events 1`] = `
+"{
+ "outcome": "defeat",
+ "events": [
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-2:strike:1",
+    "attackerId": "hero-a",
+    "targetId": "<token#1>",
+    "fromHex": {
+     "columnIndex": 13,
+     "rowIndex": 8
+    },
+    "ring": [
+     {
+      "columnIndex": 6,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 8
+     }
+    ],
+    "power": 2,
+    "hand": "right",
+    "itemKey": "sword",
+    "cost": 7,
+    "willLeft": 13
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "<token#1>",
+    "attackerId": "hero-a",
+    "deadlineMs": 5000
+   }
+  },
+  {
+   "type": "SHIELD_PLACED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "hex": {
+     "columnIndex": 6,
+     "rowIndex": 7
+    }
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "from": {
+     "columnIndex": 13,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 12,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 12
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "from": {
+     "columnIndex": 12,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 11,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 11
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "from": {
+     "columnIndex": 11,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 10,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 10
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "from": {
+     "columnIndex": 10,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 9,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 9
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "from": {
+     "columnIndex": 9,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 8,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 8
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "from": {
+     "columnIndex": 8,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 7,
+     "rowIndex": 7
+    },
+    "cost": 1,
+    "willLeft": 7
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "from": {
+     "columnIndex": 7,
+     "rowIndex": 7
+    },
+    "to": {
+     "columnIndex": 6,
+     "rowIndex": 7
+    },
+    "cost": 1,
+    "willLeft": 6
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "hero-a",
+    "targetId": "<token#1>",
+    "fromHex": {
+     "columnIndex": 6,
+     "rowIndex": 7
+    },
+    "itemKey": "sword",
+    "ring": [
+     {
+      "columnIndex": 6,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 8
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": true,
+    "damageBeforeBlock": 2,
+    "damageDealt": 0
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "results": [
+     {
+      "strikeId": "battle-part-2:strike:1",
+      "attackerId": "hero-a",
+      "fromHex": {
+       "columnIndex": 6,
+       "rowIndex": 7
+      },
+      "outcome": "blocked",
+      "damage": 0,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": true,
+      "damageBeforeBlock": 2,
+      "damageDealt": 0
+     }
+    ],
+    "burnedShields": [
+     {
+      "columnIndex": 6,
+      "rowIndex": 7
+     }
+    ]
+   }
+  },
+  {
+   "type": "TURN_ENDED",
+   "payload": {
+    "creatureId": "hero-a",
+    "stance": 6
+   }
+  },
+  {
+   "type": "TURN_STARTED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "round": 1,
+    "phase": "act",
+    "will": 20
+   }
+  },
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-2:strike:2",
+    "attackerId": "<token#1>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 5,
+     "rowIndex": 7
+    },
+    "ring": [
+     {
+      "columnIndex": 7,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 5,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 8
+     }
+    ],
+    "power": 2,
+    "hand": "right",
+    "itemKey": "bone-blade",
+    "cost": 7,
+    "willLeft": 13
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "hero-a",
+    "attackerId": "<token#1>",
+    "deadlineMs": 7000
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "<token#1>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 5,
+     "rowIndex": 7
+    },
+    "itemKey": "bone-blade",
+    "ring": [
+     {
+      "columnIndex": 7,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 5,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 8
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": false,
+    "damageBeforeBlock": 2,
+    "damageDealt": 2
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "results": [
+     {
+      "strikeId": "battle-part-2:strike:2",
+      "attackerId": "<token#1>",
+      "fromHex": {
+       "columnIndex": 5,
+       "rowIndex": 7
+      },
+      "outcome": "hit",
+      "damage": 2,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": false,
+      "damageBeforeBlock": 2,
+      "damageDealt": 2
+     }
+    ],
+    "burnedShields": []
+   }
+  },
+  {
+   "type": "CREATURE_DAMAGED",
+   "payload": {
+    "creatureId": "hero-a",
+    "amount": 2,
+    "hp": 3
+   }
+  },
+  {
+   "type": "TURN_ENDED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "stance": 8
+   }
+  },
+  {
+   "type": "TURN_STARTED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "round": 1,
+    "phase": "act",
+    "will": 20
+   }
+  },
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-2:strike:3",
+    "attackerId": "<token#2>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 5,
+     "rowIndex": 8
+    },
+    "ring": [
+     {
+      "columnIndex": 7,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 8
+     }
+    ],
+    "power": 1,
+    "hand": "right",
+    "itemKey": "king-cleaver",
+    "cost": 7,
+    "willLeft": 13
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "hero-a",
+    "attackerId": "<token#2>",
+    "deadlineMs": 8000
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "from": {
+     "columnIndex": 5,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 6,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 12
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "<token#2>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 6,
+     "rowIndex": 8
+    },
+    "itemKey": "king-cleaver",
+    "ring": [
+     {
+      "columnIndex": 7,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 8
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": false,
+    "damageBeforeBlock": 1,
+    "damageDealt": 1
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "results": [
+     {
+      "strikeId": "battle-part-2:strike:3",
+      "attackerId": "<token#2>",
+      "fromHex": {
+       "columnIndex": 6,
+       "rowIndex": 8
+      },
+      "outcome": "hit",
+      "damage": 1,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": false,
+      "damageBeforeBlock": 1,
+      "damageDealt": 1
+     }
+    ],
+    "burnedShields": []
+   }
+  },
+  {
+   "type": "CREATURE_DAMAGED",
+   "payload": {
+    "creatureId": "hero-a",
+    "amount": 1,
+    "hp": 2
+   }
+  },
+  {
+   "type": "TURN_ENDED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "stance": 8
+   }
+  },
+  {
+   "type": "TURN_STARTED",
+   "payload": {
+    "creatureId": "hero-a",
+    "round": 2,
+    "phase": "act",
+    "will": 20
+   }
+  },
+  {
+   "type": "ITEM_USED",
+   "payload": {
+    "creatureId": "hero-a",
+    "hand": "left",
+    "itemKey": "health-bottle",
+    "healed": 2,
+    "hp": 4,
+    "cost": 3,
+    "willLeft": 17
+   }
+  },
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-2:strike:4",
+    "attackerId": "hero-a",
+    "targetId": "<token#1>",
+    "fromHex": {
+     "columnIndex": 6,
+     "rowIndex": 7
+    },
+    "ring": [
+     {
+      "columnIndex": 6,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 5,
+      "rowIndex": 8
+     }
+    ],
+    "power": 2,
+    "hand": "right",
+    "itemKey": "sword",
+    "cost": 7,
+    "willLeft": 10
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "<token#1>",
+    "attackerId": "hero-a",
+    "deadlineMs": 10000
+   }
+  },
+  {
+   "type": "SHIELD_PLACED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "hex": {
+     "columnIndex": 5,
+     "rowIndex": 8
+    }
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "hero-a",
+    "targetId": "<token#1>",
+    "fromHex": {
+     "columnIndex": 6,
+     "rowIndex": 7
+    },
+    "itemKey": "sword",
+    "ring": [
+     {
+      "columnIndex": 6,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 5,
+      "rowIndex": 8
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": false,
+    "damageBeforeBlock": 2,
+    "damageDealt": 2
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "results": [
+     {
+      "strikeId": "battle-part-2:strike:4",
+      "attackerId": "hero-a",
+      "fromHex": {
+       "columnIndex": 6,
+       "rowIndex": 7
+      },
+      "outcome": "hit",
+      "damage": 2,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": false,
+      "damageBeforeBlock": 2,
+      "damageDealt": 2
+     }
+    ],
+    "burnedShields": [
+     {
+      "columnIndex": 5,
+      "rowIndex": 8
+     }
+    ]
+   }
+  },
+  {
+   "type": "CREATURE_DAMAGED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "amount": 2,
+    "hp": 3
+   }
+  },
+  {
+   "type": "STRIKE_SWEPT",
+   "payload": {
+    "attackerId": "hero-a",
+    "victimId": "<token#2>",
+    "fromHex": {
+     "columnIndex": 6,
+     "rowIndex": 7
+    },
+    "damage": 2,
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": false,
+    "damageBeforeBlock": 2,
+    "damageDealt": 2
+   }
+  },
+  {
+   "type": "CREATURE_DAMAGED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "amount": 2,
+    "hp": 11
+   }
+  },
+  {
+   "type": "TURN_ENDED",
+   "payload": {
+    "creatureId": "hero-a",
+    "stance": 8
+   }
+  },
+  {
+   "type": "TURN_STARTED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "round": 2,
+    "phase": "act",
+    "will": 20
+   }
+  },
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-2:strike:5",
+    "attackerId": "<token#1>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 5,
+     "rowIndex": 7
+    },
+    "ring": [
+     {
+      "columnIndex": 7,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 5,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 8
+     }
+    ],
+    "power": 2,
+    "hand": "right",
+    "itemKey": "bone-blade",
+    "cost": 7,
+    "willLeft": 13
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "hero-a",
+    "attackerId": "<token#1>",
+    "deadlineMs": 12000
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "<token#1>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 5,
+     "rowIndex": 7
+    },
+    "itemKey": "bone-blade",
+    "ring": [
+     {
+      "columnIndex": 7,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 5,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 8
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": false,
+    "damageBeforeBlock": 2,
+    "damageDealt": 2
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "results": [
+     {
+      "strikeId": "battle-part-2:strike:5",
+      "attackerId": "<token#1>",
+      "fromHex": {
+       "columnIndex": 5,
+       "rowIndex": 7
+      },
+      "outcome": "hit",
+      "damage": 2,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": false,
+      "damageBeforeBlock": 2,
+      "damageDealt": 2
+     }
+    ],
+    "burnedShields": []
+   }
+  },
+  {
+   "type": "CREATURE_DAMAGED",
+   "payload": {
+    "creatureId": "hero-a",
+    "amount": 2,
+    "hp": 2
+   }
+  },
+  {
+   "type": "TURN_ENDED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "stance": 8
+   }
+  },
+  {
+   "type": "TURN_STARTED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "round": 2,
+    "phase": "act",
+    "will": 20
+   }
+  },
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-2:strike:6",
+    "attackerId": "<token#2>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 6,
+     "rowIndex": 8
+    },
+    "ring": [
+     {
+      "columnIndex": 7,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 8
+     }
+    ],
+    "power": 1,
+    "hand": "right",
+    "itemKey": "king-cleaver",
+    "cost": 7,
+    "willLeft": 13
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "hero-a",
+    "attackerId": "<token#2>",
+    "deadlineMs": 13000
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "<token#2>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 6,
+     "rowIndex": 8
+    },
+    "itemKey": "king-cleaver",
+    "ring": [
+     {
+      "columnIndex": 7,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 8
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 8
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": false,
+    "damageBeforeBlock": 1,
+    "damageDealt": 1
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "results": [
+     {
+      "strikeId": "battle-part-2:strike:6",
+      "attackerId": "<token#2>",
+      "fromHex": {
+       "columnIndex": 6,
+       "rowIndex": 8
+      },
+      "outcome": "hit",
+      "damage": 1,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": false,
+      "damageBeforeBlock": 1,
+      "damageDealt": 1
+     }
+    ],
+    "burnedShields": []
+   }
+  },
+  {
+   "type": "CREATURE_DAMAGED",
+   "payload": {
+    "creatureId": "hero-a",
+    "amount": 1,
+    "hp": 1
+   }
+  },
+  {
+   "type": "TURN_ENDED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "stance": 8
+   }
+  },
+  {
+   "type": "TURN_STARTED",
+   "payload": {
+    "creatureId": "hero-a",
+    "round": 3,
+    "phase": "act",
+    "will": 20
+   }
+  },
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-2:strike:7",
+    "attackerId": "hero-a",
+    "targetId": "<token#1>",
+    "fromHex": {
+     "columnIndex": 6,
+     "rowIndex": 7
+    },
+    "ring": [
+     {
+      "columnIndex": 6,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 5,
+      "rowIndex": 8
+     }
+    ],
+    "power": 2,
+    "hand": "right",
+    "itemKey": "sword",
+    "cost": 7,
+    "willLeft": 13
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "<token#1>",
+    "attackerId": "hero-a",
+    "deadlineMs": 14000
+   }
+  },
+  {
+   "type": "SHIELD_PLACED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "hex": {
+     "columnIndex": 6,
+     "rowIndex": 7
+    }
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "hero-a",
+    "targetId": "<token#1>",
+    "fromHex": {
+     "columnIndex": 6,
+     "rowIndex": 7
+    },
+    "itemKey": "sword",
+    "ring": [
+     {
+      "columnIndex": 6,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 5,
+      "rowIndex": 8
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": true,
+    "damageBeforeBlock": 2,
+    "damageDealt": 0
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "results": [
+     {
+      "strikeId": "battle-part-2:strike:7",
+      "attackerId": "hero-a",
+      "fromHex": {
+       "columnIndex": 6,
+       "rowIndex": 7
+      },
+      "outcome": "blocked",
+      "damage": 0,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": true,
+      "damageBeforeBlock": 2,
+      "damageDealt": 0
+     }
+    ],
+    "burnedShields": [
+     {
+      "columnIndex": 6,
+      "rowIndex": 7
+     }
+    ]
+   }
+  },
+  {
+   "type": "STRIKE_SWEPT",
+   "payload": {
+    "attackerId": "hero-a",
+    "victimId": "<token#2>",
+    "fromHex": {
+     "columnIndex": 6,
+     "rowIndex": 7
+    },
+    "damage": 2,
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": false,
+    "damageBeforeBlock": 2,
+    "damageDealt": 2
+   }
+  },
+  {
+   "type": "CREATURE_DAMAGED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "amount": 2,
+    "hp": 9
+   }
+  },
+  {
+   "type": "TURN_ENDED",
+   "payload": {
+    "creatureId": "hero-a",
+    "stance": 8
+   }
+  },
+  {
+   "type": "TURN_STARTED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "round": 3,
+    "phase": "act",
+    "will": 20
+   }
+  },
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-2:strike:8",
+    "attackerId": "<token#1>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 5,
+     "rowIndex": 7
+    },
+    "ring": [
+     {
+      "columnIndex": 7,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 5,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 8
+     }
+    ],
+    "power": 2,
+    "hand": "right",
+    "itemKey": "bone-blade",
+    "cost": 7,
+    "willLeft": 13
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "hero-a",
+    "attackerId": "<token#1>",
+    "deadlineMs": 16000
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "<token#1>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 5,
+     "rowIndex": 7
+    },
+    "itemKey": "bone-blade",
+    "ring": [
+     {
+      "columnIndex": 7,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 6,
+      "rowIndex": 6
+     },
+     {
+      "columnIndex": 5,
+      "rowIndex": 7
+     },
+     {
+      "columnIndex": 7,
+      "rowIndex": 8
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": false,
+    "damageBeforeBlock": 2,
+    "damageDealt": 2
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "results": [
+     {
+      "strikeId": "battle-part-2:strike:8",
+      "attackerId": "<token#1>",
+      "fromHex": {
+       "columnIndex": 5,
+       "rowIndex": 7
+      },
+      "outcome": "hit",
+      "damage": 2,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": false,
+      "damageBeforeBlock": 2,
+      "damageDealt": 2
+     }
+    ],
+    "burnedShields": []
+   }
+  },
+  {
+   "type": "CREATURE_DAMAGED",
+   "payload": {
+    "creatureId": "hero-a",
+    "amount": 2,
+    "hp": 0
+   }
+  },
+  {
+   "type": "CREATURE_FELL",
+   "payload": {
+    "creatureId": "hero-a"
+   }
+  },
+  {
+   "type": "BATTLE_ENDED",
+   "payload": {
+    "battleId": "battle-part-2",
+    "outcome": "defeat",
+    "kills": 0,
+    "heroes": [
+     {
+      "id": "hero-a",
+      "hp": 0,
+      "maxHp": 8
+     }
+    ]
+   }
+  }
+ ]
+}"
+`;
+
+exports[`REQ-BT-05 participants keep the same battles before the participants module > REQ-BT-05 seed part-3 simulates the same events 1`] = `
+"{
+ "outcome": "defeat",
+ "events": [
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-3:strike:1",
+    "attackerId": "<token#1>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 10,
+     "rowIndex": 9
+    },
+    "ring": [
+     {
+      "columnIndex": 10,
+      "rowIndex": 12
+     },
+     {
+      "columnIndex": 9,
+      "rowIndex": 11
+     },
+     {
+      "columnIndex": 8,
+      "rowIndex": 11
+     },
+     {
+      "columnIndex": 8,
+      "rowIndex": 12
+     }
+    ],
+    "power": 2,
+    "hand": "right",
+    "itemKey": "bone-blade",
+    "cost": 7,
+    "willLeft": 13
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "hero-a",
+    "attackerId": "<token#1>",
+    "deadlineMs": 5000
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "from": {
+     "columnIndex": 10,
+     "rowIndex": 9
+    },
+    "to": {
+     "columnIndex": 10,
+     "rowIndex": 10
+    },
+    "cost": 1,
+    "willLeft": 12
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "from": {
+     "columnIndex": 10,
+     "rowIndex": 10
+    },
+    "to": {
+     "columnIndex": 9,
+     "rowIndex": 11
+    },
+    "cost": 1,
+    "willLeft": 11
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "<token#1>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 9,
+     "rowIndex": 11
+    },
+    "itemKey": "bone-blade",
+    "ring": [
+     {
+      "columnIndex": 10,
+      "rowIndex": 12
+     },
+     {
+      "columnIndex": 9,
+      "rowIndex": 11
+     },
+     {
+      "columnIndex": 8,
+      "rowIndex": 11
+     },
+     {
+      "columnIndex": 8,
+      "rowIndex": 12
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": false,
+    "damageBeforeBlock": 2,
+    "damageDealt": 2
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "results": [
+     {
+      "strikeId": "battle-part-3:strike:1",
+      "attackerId": "<token#1>",
+      "fromHex": {
+       "columnIndex": 9,
+       "rowIndex": 11
+      },
+      "outcome": "hit",
+      "damage": 2,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": false,
+      "damageBeforeBlock": 2,
+      "damageDealt": 2
+     }
+    ],
+    "burnedShields": []
+   }
+  },
+  {
+   "type": "CREATURE_DAMAGED",
+   "payload": {
+    "creatureId": "hero-a",
+    "amount": 2,
+    "hp": 3
+   }
+  },
+  {
+   "type": "TURN_ENDED",
+   "payload": {
+    "creatureId": "<token#1>",
+    "stance": 8
+   }
+  },
+  {
+   "type": "TURN_STARTED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "round": 1,
+    "phase": "act",
+    "will": 20
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "from": {
+     "columnIndex": 7,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 8,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 19
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "from": {
+     "columnIndex": 8,
+     "rowIndex": 8
+    },
+    "to": {
+     "columnIndex": 8,
+     "rowIndex": 9
+    },
+    "cost": 1,
+    "willLeft": 18
+   }
+  },
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-3:strike:2",
+    "attackerId": "<token#2>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 9,
+     "rowIndex": 11
+    },
+    "ring": [
+     {
+      "columnIndex": 10,
+      "rowIndex": 12
+     },
+     {
+      "columnIndex": 9,
+      "rowIndex": 11
+     },
+     {
+      "columnIndex": 8,
+      "rowIndex": 11
+     }
+    ],
+    "power": 1,
+    "hand": "right",
+    "itemKey": "bone-bow",
+    "cost": 7,
+    "willLeft": 11
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "hero-a",
+    "attackerId": "<token#2>",
+    "deadlineMs": 6000
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "<token#2>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 10,
+     "rowIndex": 12
+    },
+    "itemKey": "bone-bow",
+    "ring": [
+     {
+      "columnIndex": 10,
+      "rowIndex": 12
+     },
+     {
+      "columnIndex": 9,
+      "rowIndex": 11
+     },
+     {
+      "columnIndex": 8,
+      "rowIndex": 11
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": false,
+    "damageBeforeBlock": 1,
+    "damageDealt": 1
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "results": [
+     {
+      "strikeId": "battle-part-3:strike:2",
+      "attackerId": "<token#2>",
+      "fromHex": {
+       "columnIndex": 10,
+       "rowIndex": 12
+      },
+      "outcome": "hit",
+      "damage": 1,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": false,
+      "damageBeforeBlock": 1,
+      "damageDealt": 1
+     }
+    ],
+    "burnedShields": []
+   }
+  },
+  {
+   "type": "CREATURE_DAMAGED",
+   "payload": {
+    "creatureId": "hero-a",
+    "amount": 1,
+    "hp": 2
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "from": {
+     "columnIndex": 8,
+     "rowIndex": 9
+    },
+    "to": {
+     "columnIndex": 8,
+     "rowIndex": 8
+    },
+    "cost": 1,
+    "willLeft": 10
+   }
+  },
+  {
+   "type": "TURN_ENDED",
+   "payload": {
+    "creatureId": "<token#2>",
+    "stance": 8
+   }
+  },
+  {
+   "type": "TURN_STARTED",
+   "payload": {
+    "creatureId": "<token#3>",
+    "round": 1,
+    "phase": "act",
+    "will": 20
+   }
+  },
+  {
+   "type": "STRIKE_DEALT",
+   "payload": {
+    "id": "battle-part-3:strike:3",
+    "attackerId": "<token#3>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 6,
+     "rowIndex": 9
+    },
+    "ring": [
+     {
+      "columnIndex": 10,
+      "rowIndex": 12
+     },
+     {
+      "columnIndex": 8,
+      "rowIndex": 11
+     },
+     {
+      "columnIndex": 8,
+      "rowIndex": 12
+     }
+    ],
+    "power": 2,
+    "hand": "right",
+    "itemKey": "bone-blade",
+    "cost": 7,
+    "willLeft": 13
+   }
+  },
+  {
+   "type": "REACTION_OPENED",
+   "payload": {
+    "defenderId": "hero-a",
+    "attackerId": "<token#3>",
+    "deadlineMs": 7000
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#3>",
+    "from": {
+     "columnIndex": 6,
+     "rowIndex": 9
+    },
+    "to": {
+     "columnIndex": 7,
+     "rowIndex": 10
+    },
+    "cost": 1,
+    "willLeft": 12
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#3>",
+    "from": {
+     "columnIndex": 7,
+     "rowIndex": 10
+    },
+    "to": {
+     "columnIndex": 8,
+     "rowIndex": 10
+    },
+    "cost": 1,
+    "willLeft": 11
+   }
+  },
+  {
+   "type": "CREATURE_MOVED",
+   "payload": {
+    "creatureId": "<token#3>",
+    "from": {
+     "columnIndex": 8,
+     "rowIndex": 10
+    },
+    "to": {
+     "columnIndex": 8,
+     "rowIndex": 11
+    },
+    "cost": 1,
+    "willLeft": 10
+   }
+  },
+  {
+   "type": "STRIKE_LANDED",
+   "payload": {
+    "attackerId": "<token#3>",
+    "targetId": "hero-a",
+    "fromHex": {
+     "columnIndex": 8,
+     "rowIndex": 11
+    },
+    "itemKey": "bone-blade",
+    "ring": [
+     {
+      "columnIndex": 10,
+      "rowIndex": 12
+     },
+     {
+      "columnIndex": 8,
+      "rowIndex": 11
+     },
+     {
+      "columnIndex": 8,
+      "rowIndex": 12
+     }
+    ],
+    "critical": false,
+    "resolverId": "rng-chance",
+    "blocked": false,
+    "damageBeforeBlock": 2,
+    "damageDealt": 2
+   }
+  },
+  {
+   "type": "STRIKES_RESOLVED",
+   "payload": {
+    "creatureId": "hero-a",
+    "results": [
+     {
+      "strikeId": "battle-part-3:strike:3",
+      "attackerId": "<token#3>",
+      "fromHex": {
+       "columnIndex": 8,
+       "rowIndex": 11
+      },
+      "outcome": "hit",
+      "damage": 2,
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": false,
+      "damageBeforeBlock": 2,
+      "damageDealt": 2
+     }
+    ],
+    "burnedShields": []
+   }
+  },
+  {
+   "type": "CREATURE_DAMAGED",
+   "payload": {
+    "creatureId": "hero-a",
+    "amount": 2,
+    "hp": 0
+   }
+  },
+  {
+   "type": "CREATURE_FELL",
+   "payload": {
+    "creatureId": "hero-a"
+   }
+  },
+  {
+   "type": "BATTLE_ENDED",
+   "payload": {
+    "battleId": "battle-part-3",
+    "outcome": "defeat",
+    "kills": 0,
+    "heroes": [
+     {
+      "id": "hero-a",
+      "hp": 0,
+      "maxHp": 8
+     }
+    ]
+   }
+  }
+ ]
+}"
+`;

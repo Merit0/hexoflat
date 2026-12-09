@@ -5,6 +5,7 @@ import type { BattleRules } from './battle-content';
 import type { BattleCreature, BattleHand, BattleState } from './battle-state';
 import { BATTLE_ITEMS, battleItem } from './battle-catalogue';
 import { reject, spendTurnWill, type BattleRejection } from './battle-rejection';
+import { heal, hpOf } from './participants';
 
 export function swapItem(
   state: BattleState,
@@ -50,8 +51,7 @@ export function useItem(
   const refused = spendTurnWill(state, cost);
   if (refused) return refused;
 
-  const before = actor.hp;
-  actor.hp = Math.min(actor.maxHp, actor.hp + item.heal);
+  const healed = heal(actor, item.heal);
   actor.hands[hand] = null;
   state.undo = [];
   return [
@@ -61,8 +61,8 @@ export function useItem(
         creatureId: actor.id,
         hand,
         itemKey: item.key,
-        healed: actor.hp - before,
-        hp: actor.hp,
+        healed,
+        hp: hpOf(actor),
         cost,
         willLeft: state.turnWill,
       },

@@ -10,6 +10,7 @@ import { collectStep, inCollectPhase } from './collect';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../utils/hex-utils';
 import { parseCoordinateKey } from '../boards/board-cell-map';
+import { moveParticipant, positionOf } from './participants';
 
 export function stepCost(
   state: BattleBoardView,
@@ -31,20 +32,19 @@ export function moveCreature(
   atMs: number,
   rules: BattleRules,
 ): DomainEvent[] | BattleRejection {
-  if (!isAdjacentHex(mover.pos, hex)) return reject('NOT_ADJACENT');
+  if (!isAdjacentHex(positionOf(mover), hex)) return reject('NOT_ADJACENT');
   if (!isFreeHex(state, hex)) return reject('HEX_BLOCKED');
   if (inCollectPhase(state)) return collectStep(state, mover, hex);
 
-  const cost = stepCost(state, mover.pos, hex, rules);
+  const cost = stepCost(state, positionOf(mover), hex, rules);
   const refused = spendTurnWill(state, cost);
   if (refused) return refused;
 
-  const from = mover.pos;
-  mover.pos = { ...hex };
+  const from = moveParticipant(state, mover, hex);
   state.undo.push({ from, to: { ...hex }, cost });
   const moved: DomainEvent = {
     type: 'CREATURE_MOVED',
-    payload: { creatureId: mover.id, from, to: mover.pos, cost, willLeft: state.turnWill },
+    payload: { creatureId: mover.id, from, to: positionOf(mover), cost, willLeft: state.turnWill },
   };
   if (!isHazardHex(state, hex)) return [moved];
   state.undo = [];
@@ -61,7 +61,7 @@ export function undoStep(
 ): DomainEvent[] | BattleRejection {
   const last = state.undo.pop();
   if (!last) return reject('NOTHING_TO_UNDO');
-  mover.pos = { ...last.from };
+  moveParticipant(state, mover, last.from);
   state.turnWill += last.cost;
   return [
     {
@@ -81,8 +81,9 @@ export function cheapestPaths(
   mover: BattleCreature,
   rules: BattleRules,
 ): Map<string, PathNode> {
-  const nodes = new Map<string, PathNode>([[coordinateKey(mover.pos), { cost: 0, prev: null }]]);
-  const open = [coordinateKey(mover.pos)];
+  const start = coordinateKey(positionOf(mover));
+  const nodes = new Map<string, PathNode>([[start, { cost: 0, prev: null }]]);
+  const open = [start];
   while (open.length) {
     open.sort(
       (a, b) =>

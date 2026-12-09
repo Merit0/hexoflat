@@ -17,19 +17,32 @@ import { reject, type BattleRejection } from './battle-rejection';
 import { applyDamage } from './battle-end';
 import { enterSaw } from './hazard';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import {
+  fieldTokenById,
+  fieldTokenPosition,
+  moveFieldToken,
+  moveParticipant,
+  positionOf,
+} from './participants';
 
 export type Displaceable =
-  | { kind: 'creature'; id: string; pos: IHexCoordinates; weight: number; creature: BattleCreature }
-  | { kind: 'object'; id: string; pos: IHexCoordinates; weight: number; token: BoardToken };
+  | { kind: 'creature'; id: string; weight: number; creature: BattleCreature }
+  | { kind: 'object'; id: string; weight: number; token: BoardToken };
 
 export function findDisplaceable(state: BattleBoardView, id: string): Displaceable | null {
   const creature = creatureById(state, id);
   if (creature && isAlive(creature)) {
-    return { kind: 'creature', id, pos: creature.pos, weight: creature.weight, creature };
+    return { kind: 'creature', id, weight: creature.weight, creature };
   }
-  const token = state.field.tokens.find((t) => t.id === id);
+  const token = fieldTokenById(state, id);
   const weight = token ? pushWeightOf(token) : null;
-  return token && weight !== null ? { kind: 'object', id, pos: token.at, weight, token } : null;
+  return token && weight !== null ? { kind: 'object', id, weight, token } : null;
+}
+
+function displaceableAt(target: Displaceable): IHexCoordinates {
+  return target.kind === 'creature'
+    ? positionOf(target.creature)
+    : fieldTokenPosition(target.token);
 }
 
 export function pushTarget(
@@ -37,7 +50,8 @@ export function pushTarget(
   actor: BattleCreature,
   target: Displaceable,
 ): IHexCoordinates | null {
-  const next = hexInDirection(target.pos, directionIndex(actor.pos, target.pos));
+  const at = displaceableAt(target);
+  const next = hexInDirection(at, directionIndex(positionOf(actor), at));
   return isFreeHex(state, next) ? next : null;
 }
 
@@ -45,7 +59,8 @@ function validateGrip(actor: BattleCreature, target: Displaceable | null): Battl
   if (!target || target.id === actor.id) return reject('NOT_AN_ENEMY');
   if (target.kind === 'creature' && target.creature.side === actor.side)
     return reject('NOT_AN_ENEMY');
-  if (battleDistance(actor.pos, target.pos) !== 1) return reject('NOT_ADJACENT');
+  if (battleDistance(positionOf(actor), displaceableAt(target)) !== 1)
+    return reject('NOT_ADJACENT');
   if (actor.force < target.weight) return reject('TOO_HEAVY');
   return null;
 }
@@ -60,9 +75,9 @@ export function validatePush(
   return pushTarget(state, actor, target!) ? null : reject('NO_SPACE');
 }
 
-function setPos(target: Displaceable, hex: IHexCoordinates): void {
-  if (target.kind === 'creature') target.creature.pos = { ...hex };
-  else target.token.at = { ...hex };
+function setPos(state: BattleState, target: Displaceable, hex: IHexCoordinates): void {
+  if (target.kind === 'creature') moveParticipant(state, target.creature, hex);
+  else moveFieldToken(state, target.token, hex);
 }
 
 function slideOnOil(
@@ -92,7 +107,7 @@ function settle(
     last,
     directionIndex(steps.length > 1 ? steps[steps.length - 2] : startHex, last),
   );
-  if (slid) setPos(target, slid);
+  if (slid) setPos(state, target, slid);
   const path = slid ? [...steps, slid] : steps;
   const final = path[path.length - 1];
   const fell = heightAt(state, startHex) > heightAt(state, final);
@@ -107,7 +122,7 @@ function settle(
   if (fell) events.push(...applyDamage(state, target.creature, rules.fallDamage));
   if (!isAlive(target.creature) || !isHazardHex(state, final)) return events;
   const backHex = path.length > 1 ? path[path.length - 2] : startHex;
-  return [...events, ...enterSaw(state, target.creature, backHex, actor.pos, atMs, rules)];
+  return [...events, ...enterSaw(state, target.creature, backHex, positionOf(actor), atMs, rules)];
 }
 
 export function resolvePush(
@@ -117,10 +132,10 @@ export function resolvePush(
   atMs: number,
   rules: BattleRules,
 ): DomainEvent[] {
-  const startHex = { ...target.pos };
+  const startHex = { ...displaceableAt(target) };
   const first = pushTarget(state, actor, target);
   if (!first)
     return [{ type: 'DISPLACE_FAILED', payload: { targetId: target.id, reason: 'NO_SPACE' } }];
-  setPos(target, first);
+  setPos(state, target, first);
   return settle(state, actor, target, startHex, [first], atMs, rules);
 }

@@ -23,11 +23,15 @@ export function playTokenId(boardId: string, serial: number): string {
   return `${boardId}:t${serial}`;
 }
 
-export function stampDrawnTokenIds(map: HexMapModel, boardId: string): void {
+export function assertDrawnTokenIds(map: HexMapModel, boardId: string): void {
   for (const tile of map.tiles) {
     if (tile.coveredTokenId !== null)
       throw new Error(`static board "${boardId}" draws a covered token`);
-    restampToken(map, tile, 'TOP', drawnTokenId(boardId, tile.coordinates));
+    const id = drawnTokenId(boardId, tile.coordinates);
+    if (tile.tokenId !== null && tile.tokenId !== id)
+      throw new Error(
+        `static board "${boardId}" holds token "${tile.tokenId}" where "${id}" is drawn`,
+      );
   }
 }
 

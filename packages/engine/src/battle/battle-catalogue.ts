@@ -10,6 +10,7 @@ import {
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import type { BattleCreature, BattleItem } from './battle-state';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { newParticipant, type ParticipantTraits } from './participants';
 
 const i18nKey = z.string().regex(/^content\.battle\.[a-z0-9-]+\.[a-zA-Z]+$/);
 
@@ -205,13 +206,10 @@ export function behaviourOf(kind: string): BattleBehaviour {
 export function enemyCreature(kind: string, id: string, pos: IHexCoordinates): BattleCreature {
   const def = BATTLE_CREATURES[kind];
   if (!def || def.behaviour === 'hero') throw new Error(`Unknown enemy kind: ${kind}`);
-  return {
+  const traits: ParticipantTraits = {
     id,
     side: 'enemies',
     kind,
-    pos: { ...pos },
-    hp: def.hp,
-    maxHp: def.hp,
     weight: def.weight,
     force: def.force,
     hands: {
@@ -220,6 +218,7 @@ export function enemyCreature(kind: string, id: string, pos: IHexCoordinates): B
     },
     bag: [],
   };
+  return newParticipant(traits, pos, def.hp, def.hp);
 }
 
 export function lootTableIdOfKind(kind: string): string | undefined {

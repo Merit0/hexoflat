@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { boardFieldOf, type BoardField } from '../boards/board-field';
 import { runBoardPipeline, type PipelineBoard } from '../boards/pipeline/run-board-pipeline';
-import { stampDrawnTokenIds } from '../boards/token-ids';
+import { assertDrawnTokenIds } from '../boards/token-ids';
 import { BATTLEFIELD_CRYPT_MODEL } from '../content/boards/models/battlefield-crypt';
 import { GameBoards } from '../world/game-boards';
 
@@ -49,7 +49,7 @@ export function runBattlefieldPipeline(
     seed,
     game: new GameBoards(),
   });
-  stampDrawnTokenIds(pipeline.map, boardId);
+  assertDrawnTokenIds(pipeline.map, boardId);
   return pipeline;
 }
 

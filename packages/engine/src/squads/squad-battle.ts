@@ -39,6 +39,13 @@ import { done, refuse, type Outcome, type SquadWorld } from './squad-actions';
 import { BATTLE_CENTRE } from '../battle/hex-battle-geom';
 import { battleBoardMapId } from '../battle/battle-field';
 import { restoreToken } from '../world/token-commands';
+import {
+  hpOf,
+  maxHpOf,
+  newParticipant,
+  participantsOf,
+  type ParticipantTraits,
+} from '../battle/participants';
 
 export interface HeroLoadout {
   id: string;
@@ -61,19 +68,17 @@ export function heroBattleCreature(loadout: HeroLoadout): BattleCreature {
   const def = BATTLE_CREATURES.hero;
   const hp = Math.max(1, Math.round(loadout.hearts * 2));
   const maxHp = Math.max(hp, Math.round((loadout.maxHearts ?? loadout.hearts) * 2));
-  return {
+  const traits: ParticipantTraits = {
     id: loadout.id,
     side: 'heroes',
     kind: 'hero',
-    pos: { ...BATTLE_CENTRE },
-    hp,
-    maxHp,
     weight: def.weight,
     force: def.force,
     hands: { right: itemFrom(loadout.weapon), left: itemFrom(loadout.shield) },
     bag: loadout.bag.map(itemFrom).filter((item) => item !== null),
     ...(loadout.equipment ? { equipment: structuredClone(loadout.equipment) } : {}),
   };
+  return newParticipant(traits, BATTLE_CENTRE, hp, maxHp);
 }
 
 export function withInventoryLoadout(
@@ -81,7 +86,7 @@ export function withInventoryLoadout(
   inventory: InventoryState | undefined,
 ): BattleCreature {
   if (!inventory || inventory.heroId !== creature.id) return creature;
-  const loadout = loadoutFromInventory(inventory, creature.hp / 2, creature.maxHp / 2);
+  const loadout = loadoutFromInventory(inventory, hpOf(creature) / 2, maxHpOf(creature) / 2);
   const { hands, bag, equipment } = heroBattleCreature(loadout);
   return { ...creature, hands, bag, equipment };
 }
@@ -172,7 +177,7 @@ function applyBattleLoot(
     const tier = tierOf(squad.hexobjectKey);
     return squad.creature.squad.members.map(() => tier);
   });
-  const enemies = battle.creatures.filter(({ side }) => side === 'enemies');
+  const enemies = participantsOf(battle).filter(({ side }) => side === 'enemies');
   const overrides = enemies.flatMap(({ id }, index) => {
     const tier = tiers[index];
     return tier === null ? [] : [[id, tier] as const];
@@ -210,17 +215,17 @@ export interface HeroBattleSummary {
 }
 
 export function heroSummaries(battle: BattleState, engagement: Engagement): HeroBattleSummary[] {
-  return battle.creatures
+  return participantsOf(battle)
     .filter((c) => c.side === 'heroes')
     .map((hero) => ({
       id: hero.id,
-      hearts: hero.hp / 2,
+      hearts: hpOf(hero) / 2,
       consumed: consumedItems(engagement.startItems[hero.id] ?? [], itemKeys(hero)),
     }));
 }
 
 export function enemiesIn(battle: BattleState): number {
-  return battle.creatures.filter((c) => c.side === 'enemies').length;
+  return participantsOf(battle).filter((c) => c.side === 'enemies').length;
 }
 
 export function beginBattle(

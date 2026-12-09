@@ -14,6 +14,7 @@ import {
 import { parseCoordinateKey } from '../boards/board-cell-map';
 import { isTerrainPassable } from '../boards/terrain';
 import { battleTokenId, capableTokenAt, type BattleCapability } from './battle-field';
+import { placedAt, positionOf } from './participants';
 
 const BLOCKING_DEPLOYMENT: readonly BattleCapability[] = ['blocks', 'hazard', 'pushable'];
 
@@ -135,13 +136,10 @@ export function deployBattle(input: DeploymentInput): Deployment {
   assertBattleDimensions(field, input.members);
   const zones = deploymentZones(field, direction, ambush, input.rules);
   const heroSpots = farthestFirst(zones.heroes, direction, 1);
-  const heroes = input.heroes.map((hero, i) => ({ ...hero, pos: heroSpots[i] }));
-  const taken = new Set(heroes.map((h) => coordinateKey(h.pos)));
+  const heroes = input.heroes.map((hero, i) => placedAt(hero, heroSpots[i]));
+  const taken = new Set(heroes.map((h) => coordinateKey(positionOf(h))));
   const enemyOrder = ambush
-    ? nearestTo(
-        zones.enemies,
-        heroes.map((h) => h.pos),
-      )
+    ? nearestTo(zones.enemies, heroes.map(positionOf))
     : farthestFirst(zones.enemies, direction, -1);
   const free = enemyOrder.filter((hex) => !taken.has(coordinateKey(hex)));
   if (heroSpots.length < heroes.length || free.length < input.members.length) {

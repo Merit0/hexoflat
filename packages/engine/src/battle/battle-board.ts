@@ -5,6 +5,7 @@ import { coordinateKey } from '../utils/hex-utils';
 import type { BoardToken } from '../boards/board-field';
 import { isTerrainPassable, type TerrainId } from '../boards/terrain';
 import { capableTokenAt } from './battle-field';
+import { hpOf, participantById, participantsOf, positionOf } from './participants';
 
 export interface CollectBlockers {
   graves: readonly { hex: IHexCoordinates }[];
@@ -34,18 +35,18 @@ export function isPassableHex(state: BattleBoardView, hex: IHexCoordinates): boo
 }
 
 export function isAlive(creature: BattleCreature): boolean {
-  return creature.hp > 0;
+  return hpOf(creature) > 0;
 }
 
 export function creatureById(state: BattleBoardView, id: string): BattleCreature | null {
-  return state.creatures.find((c) => c.id === id) ?? null;
+  return participantById(state, id);
 }
 
 export function livingCreatureAt(
   state: BattleBoardView,
   hex: IHexCoordinates,
 ): BattleCreature | null {
-  return state.creatures.find((c) => isAlive(c) && sameHex(c.pos, hex)) ?? null;
+  return participantsOf(state).find((c) => isAlive(c) && sameHex(positionOf(c), hex)) ?? null;
 }
 
 export function pushableAt(state: BattleBoardView, hex: IHexCoordinates): BoardToken | null {
@@ -92,5 +93,5 @@ export function livingOnSide(
   state: BattleBoardView,
   side: BattleCreature['side'],
 ): BattleCreature[] {
-  return state.creatures.filter((c) => c.side === side && isAlive(c));
+  return participantsOf(state).filter((c) => c.side === side && isAlive(c));
 }
