@@ -27,7 +27,6 @@ import {
 } from '../content/boards/token-type-fixtures';
 import { getHexNeighbors } from '../utils/hex-utils';
 import { tokenOn } from './token-commands';
-import { teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-tok';
 const CATALOGUE = '../content/boards/board-catalogue';
@@ -113,7 +112,7 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
   });
 
   async function engine() {
-    const [server, open, travel, validate, setup, inventory, boards] = await Promise.all([
+    const [server, open, travel, validate, setup, inventory, boards, presence] = await Promise.all([
       import('./server-world'),
       import('./open-board'),
       import('./travel'),
@@ -121,6 +120,7 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
       import('../aggregates/progress-state'),
       import('../inventory/inventory-state'),
       import('./game-boards-test-setup'),
+      import('./hero-presence-test-setup'),
     ]);
     return {
       ...server,
@@ -130,6 +130,7 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
       ...setup,
       ...inventory,
       testGame: boards.testGame,
+      teleportHero: presence.teleportHero,
     };
   }
 
@@ -152,7 +153,7 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
           tile.terrain === 'ground',
       ),
     )!;
-    teleportHero(camp, { ...stand });
+    api.teleportHero(camp, { ...stand });
     return { api, camp };
   }
 

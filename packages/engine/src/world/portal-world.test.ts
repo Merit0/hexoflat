@@ -26,7 +26,12 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { battleBoardMapId } from '../battle/battle-field';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
-import { teleportHero } from './hero-presence-test-setup';
+import {
+  createServerWorldWithoutHero,
+  standTestHeroBack,
+  teleportHero,
+  withTestHeroBack,
+} from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 
@@ -69,8 +74,10 @@ function inDelve(): PortalRun {
   const entry = enter(undefined);
   const down = move(entry.delves, DESCEND);
   const upper = createDelveWorld(entry.delves.records[NORTH], HERO, NO_GEAR, testGame());
-  const cave = createDelveWorld(down.delves.records[NORTH], HERO, NO_GEAR, testGame());
-  const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR, testGame());
+  const cave = withTestHeroBack(
+    createDelveWorld(down.delves.records[NORTH], HERO, NO_GEAR, testGame()),
+  );
+  const camp = createServerWorldWithoutHero('camping', 'camp-1', 'seed', HERO, NO_GEAR, testGame());
   const run = baseRun(cave);
   run.progress.delves = down.delves;
   return { ...run, ...finders([upper, cave, camp]), game: testGame() };
@@ -347,6 +354,7 @@ describe('a portal closed on the server', () => {
     expect(portalHexes(silesia)).toEqual([]);
     expect(portalHexes(dead.world)).toEqual([]);
     expect(dead.touched?.map((w) => w.mapId)).toEqual(['silesia-1']);
+    standTestHeroBack(silesia);
     expect(closePortalWorld({ ...baseRun(silesia), ...finders([]) })).toMatchObject({
       ok: false,
       code: 'NO_PORTAL',

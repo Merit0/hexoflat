@@ -22,6 +22,7 @@ import type { WorldRun } from './world-commands';
 import { stepWorld } from './world-commands';
 import { testGame } from './game-boards-test-setup';
 import { teleportHero } from './hero-presence-test-setup';
+import { withTestHeroBack } from './hero-presence-test-setup';
 
 function equipment(every: number, equipped = true) {
   const inventory = fogInventory(every, equipped);
@@ -66,10 +67,8 @@ describe('A04 Smart Step', () => {
       run = {
         ...run,
         progress: AGGREGATES.progress.schema.parse(JSON.parse(JSON.stringify(run.progress))),
-        world: deserializeWorld(
-          JSON.parse(JSON.stringify(serializeWorld(run.world))),
-          0,
-          testGame(),
+        world: withTestHeroBack(
+          deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0, testGame()),
         ),
       };
     }

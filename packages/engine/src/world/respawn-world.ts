@@ -1,6 +1,6 @@
 import { revealForHero } from './hero-sight-reveal';
 import { presenceOn, requireArrival } from './board-arrival';
-import { carryHero, heroCellOf } from './hero-presence';
+import { carryHero, heroCellOf, returnHexOf } from './hero-presence';
 import type { ProgressState } from '../aggregates/progress-state';
 import type { DomainEvent } from '../commands/types';
 import { freeDelve, openDelveAt, releasedLevels } from '../delves/delve-record';
@@ -11,7 +11,7 @@ import type { InventoryState } from '../inventory/inventory-state';
 import { closePortalIfOpen } from '../portal/apply-portal';
 import type { ServerWorld } from './server-world';
 import { removeClosedPortals } from './world-leave';
-import { heroOf } from './world-commands';
+import { battleHeroOf } from './battle-seat';
 import { closeDelveAt } from './delve-world';
 import type { TravelOutcome, TravelRun } from './travel-types';
 
@@ -24,7 +24,7 @@ export function respawnWorld(run: TravelRun): TravelOutcome {
 export function leaveBattleForCamp(run: TravelRun, reason: 'DEATH' | 'FLEE'): TravelOutcome {
   const { world: departed } = run;
   const progress = structuredClone(run.progress);
-  const hero = heroOf({ ...run, progress });
+  const hero = battleHeroOf({ ...run, progress });
   if (!hero) return { ok: false, code: 'NO_POSITION', events: [], effects: [] };
 
   const closure = closePortalIfOpen(
@@ -42,7 +42,7 @@ export function leaveBattleForCamp(run: TravelRun, reason: 'DEATH' | 'FLEE'): Tr
   const touched = removeClosedPortals(closure, [departed, destination], run);
 
   const arrival = requireArrival(
-    destination === departed ? heroCellOf(departed, run.heroId) : destination.heroCoordinates,
+    destination === departed ? heroCellOf(departed, run.heroId) : returnHexOf(destination),
     'RESPAWN',
     destination,
   );

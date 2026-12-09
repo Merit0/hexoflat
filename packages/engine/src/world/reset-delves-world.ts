@@ -8,15 +8,16 @@ import type { TravelOutcome, TravelRun } from './travel-types';
 import { removeClosedPortals } from './world-leave';
 import { boardAt, closedVisitBoards, heroJourneyOf, homeOf } from './journey';
 import { presenceOn } from './board-arrival';
-import { carryHero, heroCellOf, seatHero } from './hero-presence';
+import { carryHero, heroCellOf, returnHexOf } from './hero-presence';
 
 export function resetDelvesWorld(run: TravelRun): TravelOutcome {
   const { world: departed, heroId } = run;
   const progress = structuredClone(run.progress);
   const inDelve = isDelveLocation(departed.locationKey);
-  seatHero(departed, heroId);
   const destination = inDelve ? boardAt(run, homeOf(heroJourneyOf(progress, departed))) : departed;
-  const arrival = destination && heroCellOf(destination, heroId);
+  const arrival =
+    destination &&
+    (destination === departed ? heroCellOf(departed, heroId) : returnHexOf(destination));
   if (!destination || !arrival) return { ok: false, code: 'NO_POSITION', effects: [], events: [] };
 
   const released = Object.values(openDelveLevels(progress.delves)).flat();

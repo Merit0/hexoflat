@@ -11,7 +11,7 @@ import { createServerWorld } from './open-board';
 import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
-import { teleportHero } from './hero-presence-test-setup';
+import { teleportHero, withTestHeroBack } from './hero-presence-test-setup';
 
 const BOSS = 'bone-court';
 const MAX_STEPS = 120;
@@ -45,7 +45,9 @@ function routeTo(world: ServerWorld, to: IHexCoordinates, beside = false, throug
 function bossLevel(secret: string): ServerWorld {
   const entered = enter(undefined, NORTH, { secret });
   const down = move(entered.delves, DESCEND, { secret });
-  return createDelveWorld(down.delves.records[NORTH], 'hero-1', NO_GEAR, testGame());
+  return withTestHeroBack(
+    createDelveWorld(down.delves.records[NORTH], 'hero-1', NO_GEAR, testGame()),
+  );
 }
 
 function bossOf(world: ServerWorld): IHexCoordinates {

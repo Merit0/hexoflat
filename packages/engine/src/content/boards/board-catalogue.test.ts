@@ -6,7 +6,6 @@ import { SILESIA_EAST_BOARD } from './static/silesia-east';
 import type * as Catalogue from './board-catalogue';
 import type { LocationKey } from '../../registry/location-key';
 import { NO_GEAR } from '../../map/hero-fog-test-setup';
-import { teleportHero } from '../../world/hero-presence-test-setup';
 
 const CATALOGUE = './board-catalogue';
 const FAR_EAST = 'far-east';
@@ -88,6 +87,7 @@ describe('board catalogue: a new world board', () => {
     const { emptyProgressState } = await import('../../aggregates/progress-state');
     const { emptyInventoryState } = await import('../../inventory/inventory-state');
     const { testGame } = await import('../../world/game-boards-test-setup');
+    const { teleportHero } = await import('../../world/hero-presence-test-setup');
     const run = (world: ReturnType<typeof createServerWorld>) => ({
       world,
       progress: emptyProgressState('hero'),

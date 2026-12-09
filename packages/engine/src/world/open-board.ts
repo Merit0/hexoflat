@@ -42,7 +42,7 @@ export interface OpenBoardContext {
   sight: HeroSight;
   warn?: (message: string) => void;
   game: GameBoards;
-  presence?: Pick<Presence, 'mapId' | 'coordinates'> | null;
+  presence?: (Pick<Presence, 'mapId'> & { coordinates?: IHexCoordinates }) | null;
 }
 
 export function catalogueBoardSource(
@@ -85,9 +85,9 @@ const keyOf = (at: IHexCoordinates | null | undefined) => (at ? coordinateKey(at
 function presenceCellOf(
   source: Exclude<BoardSource, BattleSource>,
   world: ServerWorld,
-  at: IHexCoordinates,
+  at: IHexCoordinates | undefined,
 ): IHexCoordinates | null {
-  if (source.kind !== 'STORED') return world.heroCoordinates;
+  if (source.kind !== 'STORED' || !at) return world.heroCoordinates;
   const { heroCoordinates } = (source.document ?? {}) as { heroCoordinates?: IHexCoordinates };
   return keyOf(heroCoordinates) === keyOf(world.heroCoordinates) ? at : world.heroCoordinates;
 }
@@ -174,5 +174,6 @@ export function createServerWorld(
     heroId,
     sight,
     game,
+    presence: { mapId },
   });
 }

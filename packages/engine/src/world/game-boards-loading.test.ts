@@ -17,7 +17,7 @@ import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { createDelveWorld } from './delve-world';
 import { GameBoards, type LoadedBoard } from './game-boards';
-import { createServerWorld, openBoard } from './open-board';
+import { catalogueBoardSource, createServerWorld, openBoard } from './open-board';
 import { deserializeWorld, serializeWorld } from './server-world';
 import { serializeWorldDocument } from './static-board-document';
 import { putTestToken, testGame } from './game-boards-test-setup';
@@ -104,9 +104,22 @@ const CREATION_PATHS: [string, (game: GameBoards) => LoadedBoard][] = [
   ['buildStaticBoard', staticBoard],
   [
     'openBoard STATIC',
-    (game) => createServerWorld('camping', 'reg-camp', SEED, HERO, NO_GEAR, game),
+    (game) =>
+      openBoard(catalogueBoardSource('camping', 'reg-camp', SEED), {
+        heroId: HERO,
+        sight: NO_GEAR,
+        game,
+      }),
   ],
-  ['openBoard RECIPE', (game) => createServerWorld('cave', 'reg-cave', SEED, HERO, NO_GEAR, game)],
+  [
+    'openBoard RECIPE',
+    (game) =>
+      openBoard(catalogueBoardSource('cave', 'reg-cave', SEED), {
+        heroId: HERO,
+        sight: NO_GEAR,
+        game,
+      }),
+  ],
   [
     'openBoard STORED',
     (game) => {

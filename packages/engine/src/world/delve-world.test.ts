@@ -25,7 +25,7 @@ import { actWorld, stepWorld, tickWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
-import { teleportHero } from './hero-presence-test-setup';
+import { teleportHero, withTestHeroBack } from './hero-presence-test-setup';
 
 describe('REQ-DELVE-003 the entrances of one location', () => {
   it('REQ-DELVE-003 two entrances open two caves with their own map and tier', () => {
@@ -105,7 +105,7 @@ describe('REQ-DELVE-005 a closed entrance', () => {
     if (!dead.ok) throw new Error(dead.code);
     const outside: TravelRun = {
       ...run,
-      world: docs.get('silesia-1')!,
+      world: withTestHeroBack(docs.get('silesia-1')!),
       progress: dead.progress,
     };
     const before = structuredClone(dead.progress);

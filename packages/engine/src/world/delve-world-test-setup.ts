@@ -21,7 +21,11 @@ import { drawnTokenId } from '../boards/token-ids';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { coveredOrTopTokenOn, tokenOn } from './token-commands';
-import { teleportHero } from './hero-presence-test-setup';
+import {
+  createServerWorldWithoutHero,
+  standTestHeroBack,
+  teleportHero,
+} from './hero-presence-test-setup';
 
 export const HERO = 'hero-1';
 export const SEED = 'seed';
@@ -34,10 +38,10 @@ export function game() {
     docs.set(world.mapId, world);
     index[world.locationKey] = world.mapId;
   };
-  for (const key of ['camping', 'silesia'] as const)
-    save(createServerWorld(key, `${key}-1`, SEED, HERO, NO_GEAR, testGame()));
+  save(createServerWorldWithoutHero('camping', 'camping-1', SEED, HERO, NO_GEAR, testGame()));
+  save(createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR, testGame()));
   const create = vi.fn((key: LocationKey) =>
-    createServerWorld(key, `fresh-${key}`, SEED, HERO, NO_GEAR, testGame()),
+    createServerWorldWithoutHero(key, `fresh-${key}`, SEED, HERO, NO_GEAR, testGame()),
   );
   const run: TravelRun = {
     world: docs.get('silesia-1')!,
@@ -86,6 +90,7 @@ export function entrance(world: ServerWorld, profileId: string) {
 }
 
 export function travel(run: TravelRun, coordinates: { columnIndex: number; rowIndex: number }) {
+  standTestHeroBack(run.world, run.heroId);
   const out = travelWorld(run, { kind: 'gate', coordinates });
   if (!out.ok) throw new Error(out.code);
   return out;

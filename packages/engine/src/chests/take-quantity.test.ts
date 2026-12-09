@@ -10,6 +10,7 @@ import { freeNeighbour, HERO, putObject, runOf, tileOf } from './chest-test-setu
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
+import { withTestHeroBack } from '../world/hero-presence-test-setup';
 
 function sceneWith(key: THexobjectKey, quantity?: number) {
   const world = createServerWorld('camping', 'map-take', 'take-seed', HERO, NO_GEAR, testGame());
@@ -92,7 +93,7 @@ describe('taking a stack from a hex', () => {
     const old: unknown = JSON.parse(
       JSON.stringify(serializeWorld(sceneWith(HEXOBJECT_KEYS.COINS).world)),
     );
-    const loaded = deserializeWorld(old, 0, testGame());
+    const loaded = withTestHeroBack(deserializeWorld(old, 0, testGame()));
     const coinTile = loaded.map.tiles.find(
       (t) => tokenOn(loaded.map, t)?.hexobjectKey === HEXOBJECT_KEYS.COINS,
     )!;

@@ -30,7 +30,7 @@ import {
   writeBoardWorld,
   type BoardWorldDocument,
 } from './board-world-document';
-import { heroCellOf } from './hero-presence';
+import { returnHexOf } from './hero-presence';
 
 const coordinatesSchema = z.object({
   columnIndex: z.number().int(),
@@ -138,7 +138,7 @@ export function serializeWorldDocument(world: ServerWorld): WorldDocument {
     owner: world.owner,
     worldSeed: world.worldSeed,
     dropContext: worldDropContext(world),
-    heroCoordinates: heroCellOf(world),
+    heroCoordinates: returnHexOf(world),
     engagement: world.engagement,
     battle: world.battle,
     ...(world.entryPuzzle ? { entryPuzzle: world.entryPuzzle } : {}),

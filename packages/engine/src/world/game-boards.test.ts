@@ -6,7 +6,7 @@ import { TokenRegistry } from '../map/models/token-registry';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { moveTokenBetweenBoards, testGame } from './game-boards-test-setup';
 import { JOURNEY_SCENARIOS } from './journey-scenarios-test-setup';
-import { createServerWorld } from './open-board';
+import { createServerWorldWithoutHero } from './hero-presence-test-setup';
 import type { ServerWorld } from './server-world';
 import { tokenOn } from './token-commands';
 
@@ -28,11 +28,25 @@ function heldObjects(value: unknown, seen = new Set<unknown>()): boolean {
 }
 
 function camp(): ServerWorld {
-  return createServerWorld('camping', 'reg-camp', 'reg-seed', 'reg-hero', NO_GEAR, testGame());
+  return createServerWorldWithoutHero(
+    'camping',
+    'reg-camp',
+    'reg-seed',
+    'reg-hero',
+    NO_GEAR,
+    testGame(),
+  );
 }
 
 function silesia(): ServerWorld {
-  return createServerWorld('silesia', 'reg-silesia', 'reg-seed', 'reg-hero', NO_GEAR, testGame());
+  return createServerWorldWithoutHero(
+    'silesia',
+    'reg-silesia',
+    'reg-seed',
+    'reg-hero',
+    NO_GEAR,
+    testGame(),
+  );
 }
 
 describe('REQ-REG-01 one token registry per game state', () => {

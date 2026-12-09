@@ -10,7 +10,7 @@ import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils
 import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import type * as HeroPresence from '@hexoflat/engine/world/hero-presence';
 import { heroSpotOf } from '@hexoflat/engine/world/hero-token';
-import { heroOf } from '@hexoflat/engine/world/world-commands';
+import { battleHeroOf } from '@hexoflat/engine/world/battle-seat';
 import { expeditionBlobs } from '../db/schema';
 import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
@@ -307,10 +307,10 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
       progress: { steps: 0, portal: null },
     } as unknown as WorldRun;
     seat.off = true;
-    heroOf(run);
+    battleHeroOf(run);
     expect(game.tokenById('switch-hero')).toBeNull();
     seat.off = false;
-    heroOf(run);
+    battleHeroOf(run);
     expect(game.tokenById('switch-hero')).not.toBeNull();
   });
 

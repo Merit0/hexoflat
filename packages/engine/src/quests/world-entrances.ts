@@ -17,14 +17,14 @@ import type { LocationKey } from '../registry/location-key';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { cloneWorldField, type SeekerEntrance } from './cloned-field';
 import { questDefinitionFor } from './quest-lookup';
-import { heroCellOf } from '../world/hero-presence';
+import { heroCellOf, returnHexOf } from '../world/hero-presence';
 
 export const questEntranceId = (questId: string) => `quest-entrance:${questId}`;
 
 function reachableHexes(world: ServerWorld): Set<string> {
   const byKey = new Map(world.map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
   const visited = new Set<string>();
-  const start = heroCellOf(world);
+  const start = returnHexOf(world);
   const queue = start ? [start] : [];
   for (let i = 0; i < queue.length; i++) {
     const at = queue[i];
@@ -90,7 +90,7 @@ export function installQuestEntrances(
   );
   if (!missing.length) return changed;
   const reachable = reachableHexes(world);
-  const hero = heroCellOf(world);
+  const hero = returnHexOf(world);
   for (const { questId, placement } of missing) {
     const id = questEntranceId(questId);
     const activation = progress.quests.placementActivations?.[questId];

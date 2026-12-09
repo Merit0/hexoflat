@@ -26,6 +26,7 @@ import { actWorld } from './world-commands';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { withTestHeroBack } from './hero-presence-test-setup';
 
 const { CHEST, CHEST_OPEN, CAVE_EXIT, DELVE_DESCENT, DELVE_KEY, HAND, LONE_SKELETON } =
   HEXOBJECT_KEYS;
@@ -43,9 +44,11 @@ function guardedCave() {
     game: testGame(),
   });
   const { mapId, locationKey } = arrived.run.world;
-  const world = buildServerWorld(
-    { locationKey, mapId, worldSeed: seed, recipe, heroId: HERO, sight: NO_GEAR },
-    built,
+  const world = withTestHeroBack(
+    buildServerWorld(
+      { locationKey, mapId, worldSeed: seed, recipe, heroId: HERO, sight: NO_GEAR },
+      built,
+    ),
   );
   table.save(world);
   return { ...table, run: rich({ ...arrived.run, world }) };
@@ -94,7 +97,7 @@ describe('delve chest and descent', () => {
         guards: chest.tokenId!,
       }),
     );
-    run.world = deserializeWorld(serializeWorld(run.world), run.now, testGame());
+    run.world = withTestHeroBack(deserializeWorld(serializeWorld(run.world), run.now, testGame()));
     const guards = placedSquads(run.world.map).filter(
       ({ squad }) => squad.creature.guards === chest.tokenId!,
     );
@@ -127,7 +130,7 @@ describe('delve chest and descent', () => {
 
   it('REQ-DELVE-014 the reloaded descent accepts only its carried key and uses it only on successful travel', () => {
     const { run } = guardedCave();
-    run.world = deserializeWorld(serializeWorld(run.world), run.now, testGame());
+    run.world = withTestHeroBack(deserializeWorld(serializeWorld(run.world), run.now, testGame()));
     const stale = withKey(run, 'another-cave');
     const via = { kind: 'gate', coordinates: standBeside(run.world, DELVE_DESCENT) } as const;
     expect(travelWorld(stale, via)).toMatchObject({ ok: false, code: 'DELVE_KEY_REQUIRED' });

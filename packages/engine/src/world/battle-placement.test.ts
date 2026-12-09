@@ -33,6 +33,7 @@ import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
 import { teleportHero } from './hero-presence-test-setup';
+import { withTestHeroBack } from './hero-presence-test-setup';
 
 const { CHEST, DELVE_DESCENT, HAND, LONE_SKELETON, SKELETON_PACK } = HEXOBJECT_KEYS;
 
@@ -96,7 +97,7 @@ function chestGuards(): TravelRun {
       guards: chest.tokenId!,
     }),
   );
-  run.world = deserializeWorld(serializeWorld(run.world), run.now, testGame());
+  run.world = withTestHeroBack(deserializeWorld(serializeWorld(run.world), run.now, testGame()));
   const opened = actWorld(run, {
     heroId: HERO,
     coordinates: at,

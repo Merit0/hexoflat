@@ -21,6 +21,7 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
 import { teleportHero } from './hero-presence-test-setup';
+import { withTestHeroBack } from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 const SECRET = 'secret-of-the-server';
@@ -377,10 +378,8 @@ describe('the stored challenge', () => {
       JSON.parse(JSON.stringify(run.progress)),
       { heroId: HERO },
     );
-    const world = deserializeWorld(
-      JSON.parse(JSON.stringify(serializeWorld(run.world))),
-      0,
-      testGame(),
+    const world = withTestHeroBack(
+      deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0, testGame()),
     );
     expect(applied(correct({ ...run, progress, world })).world.heroCoordinates).toEqual(TARGET);
   });

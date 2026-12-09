@@ -4,7 +4,7 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import HexMapModel from '../map/models/hex-map-model';
 import { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { createServerWorld } from './open-board';
+import { catalogueBoardSource, createServerWorld, openBoard } from './open-board';
 import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
 import { HERO, inside, SEED } from './delve-world-test-setup';
 import {
@@ -218,7 +218,11 @@ describe('REQ-CMD-05 layout is placed by the croupier, a restored board emits no
 
   it('REQ-CMD-05 laying out a drawn board emits one TOKEN_PLACED by the croupier per token', () => {
     const game = testGame();
-    const world = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR, game);
+    const world = openBoard(catalogueBoardSource('silesia', 'silesia-1', SEED), {
+      heroId: HERO,
+      sight: NO_GEAR,
+      game,
+    });
     const events = game.tokenEvents.drain();
     const onBoard = world.map.tiles.flatMap((tile) =>
       [tile.tokenId, tile.coveredTokenId].filter((id): id is string => id !== null),

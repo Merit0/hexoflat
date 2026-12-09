@@ -27,7 +27,7 @@ import { createRecordingPorts, type WorldClientHint, type WorldEffect } from './
 import { worldDropContext, type ServerWorld } from './server-world';
 import { diffTiles, snapshotTiles, type TileDiff, type TileSnapshot } from './tile-diff';
 import { tokenOn } from './token-commands';
-import { heroCellOf, seatHero, stepHero } from './hero-presence';
+import { heroCellOf, stepHero } from './hero-presence';
 import { presenceOn } from './board-arrival';
 
 export interface WorldRun {
@@ -57,8 +57,10 @@ export function heroModelOf(progress: ProgressState): HeroModel {
 }
 
 export function heroOf(run: WorldRun): HeroState | null {
-  seatHero(run.world, run.heroId);
-  const heroCoordinates = heroCellOf(run.world, run.heroId);
+  return heroAt(run, heroCellOf(run.world, run.heroId));
+}
+
+export function heroAt(run: WorldRun, heroCoordinates: IHexCoordinates | null): HeroState | null {
   if (!heroCoordinates) return null;
   return {
     id: run.heroId,

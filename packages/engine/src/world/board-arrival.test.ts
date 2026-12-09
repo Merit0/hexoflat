@@ -14,7 +14,7 @@ import { NoArrivalError, presenceOn, type ArrivalStep } from './board-arrival';
 import { createServerWorld } from './open-board';
 import { leaveLostLevel } from './respawn-world';
 import { testGame } from './game-boards-test-setup';
-import { teleportHero } from './hero-presence-test-setup';
+import { standTestHeroBack, teleportHero } from './hero-presence-test-setup';
 
 const placement = vi.hoisted(() => ({ lost: false }));
 
@@ -105,6 +105,7 @@ describe('REQ-JR-04 no step places the hero at (0,0) when it finds no cell', () 
   it('REQ-JR-04 presence on a board without a held cell fails with NO_ARRIVAL', () => {
     const camp = campOf(surfaceTable());
     expectNoArrival(() => presenceOn({ ...camp, heroCoordinates: null }), 'PRESENCE');
+    standTestHeroBack(camp);
     expect(presenceOn(camp)).toEqual({
       locationKey: 'camping',
       mapId: camp.mapId,

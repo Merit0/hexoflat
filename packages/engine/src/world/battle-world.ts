@@ -24,7 +24,8 @@ import {
   heroBattleCreature,
 } from '../squads/squad-battle';
 import { engagedSquads } from '../squads/squad-state';
-import { heroModelOf, heroOf } from './world-commands';
+import { heroModelOf } from './world-commands';
+import { battleHeroOf } from './battle-seat';
 import { respawnWorld } from './respawn-world';
 import type { TravelArrival, TravelRun } from './travel-types';
 import { restoreHandTokens, syncHandsToInventory } from './battle-hands-sync';
@@ -186,7 +187,7 @@ function finish(
 }
 
 function squadWorldOf(session: Session): SquadWorld | null {
-  const hero = heroOf({ ...session.run, world: session.world, progress: session.progress });
+  const hero = battleHeroOf({ ...session.run, world: session.world, progress: session.progress });
   if (!hero) return null;
   return {
     map: session.world.map,

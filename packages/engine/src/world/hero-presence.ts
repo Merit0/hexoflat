@@ -32,7 +32,11 @@ export function heroTileOn(map: HexMapModel, heroId?: string): HexTileModel | nu
 
 export function heroCellOf(board: HeroBoard, heroId?: string): IHexCoordinates | null {
   const tile = heroTileOn(board.map, heroId);
-  return tile ? { ...tile.coordinates } : board.heroCoordinates;
+  return tile ? { ...tile.coordinates } : null;
+}
+
+export function returnHexOf(board: HeroBoard): IHexCoordinates | null {
+  return board.heroCoordinates && { ...board.heroCoordinates };
 }
 
 function loadedGameOf(board: HeroBoard): GameBoards | null {

@@ -36,7 +36,7 @@ import { boardOwnerOf, boardOwnerSchema, type BoardOwner } from './board-owner';
 import { requireArrival } from './board-arrival';
 import { GameBoards } from './game-boards';
 import { BOARD_WORLD_FORMAT, documentFormatOf } from './world-document-format';
-import { heroCellOf } from './hero-presence';
+import { returnHexOf } from './hero-presence';
 
 export interface ServerWorld {
   locationKey: LocationKey;
@@ -86,7 +86,7 @@ export function serializeWorld(world: ServerWorld): SerializedWorld {
     descriptor: world.descriptor,
     ...(world.boardGeneration ? { boardGeneration: world.boardGeneration } : {}),
     dropContext: worldDropContext(world),
-    heroCoordinates: heroCellOf(world),
+    heroCoordinates: returnHexOf(world),
     worldSeed: world.worldSeed,
     engagement: world.engagement,
     battle: world.battle,

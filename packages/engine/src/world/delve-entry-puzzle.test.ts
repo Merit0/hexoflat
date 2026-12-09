@@ -20,6 +20,7 @@ import type { TravelRun } from './travel-types';
 import { actWorld, stepWorld } from './world-commands';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { withTestHeroBack } from './hero-presence-test-setup';
 
 it('REQ-DELVE-012 follows a numbered route on the held map and reveals its descent', () => {
   let { run } = inside();
@@ -48,7 +49,7 @@ it('REQ-DELVE-012 follows a numbered route on the held map and reveals its desce
     if (!outcome.ok) throw new Error(outcome.code);
     run = {
       ...run,
-      world: deserializeWorld(serializeWorld(outcome.world), 0, testGame()),
+      world: withTestHeroBack(deserializeWorld(serializeWorld(outcome.world), 0, testGame())),
       progress: outcome.progress,
     };
     expect(run.world.entryPuzzle?.solved).toBe(index + 1);
@@ -121,11 +122,13 @@ function failPath(failureEnemy: THexobjectKey = HEXOBJECT_KEYS.LONE_SKELETON) {
     const wrong = numberedChoice(run, enteredWrong ? undefined : puzzle.terms[index]);
     run = advance(run, wrong?.coordinates ?? puzzle.trail[index]);
     if (!enteredWrong && wrong)
-      run.world = deserializeWorld(serializeWorld(run.world), run.now, testGame());
+      run.world = withTestHeroBack(
+        deserializeWorld(serializeWorld(run.world), run.now, testGame()),
+      );
     enteredWrong ||= !!wrong;
   }
   expect(enteredWrong).toBe(true);
-  const world = deserializeWorld(serializeWorld(run.world), run.now, testGame());
+  const world = withTestHeroBack(deserializeWorld(serializeWorld(run.world), run.now, testGame()));
   const enemy = world.map.tiles.find(
     (tile) => tokenOn(world.map, tile)?.hexobjectKey === failureEnemy,
   )!;

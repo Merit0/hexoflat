@@ -16,12 +16,14 @@ import { enterPortalWorld, openPortalWorld } from './portal-world';
 import { leaveLostLevel, respawnWorld } from './respawn-world';
 import { heroJourneyOf, homeOf, journeyOf, type Journey } from './journey';
 import type { BoardOwner } from './board-owner';
-import { deserializeWorld, serializeWorld, type ServerWorld } from './server-world';
+import type { ServerWorld } from './server-world';
 import { travelWorld } from './travel';
 import type { TravelArrival, TravelOutcome, TravelRun } from './travel-types';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
-import { heroTileOn, seatHero } from './hero-presence';
+import { heroTileOn } from './hero-presence';
+import { openBoard } from './open-board';
+import { serializeWorldDocument } from './static-board-document';
 import { GameBoards } from './game-boards';
 import { presenceOn } from './board-arrival';
 import type { Presence } from '../aggregates/progress-state';
@@ -376,10 +378,11 @@ export function reload(table: JourneyTable, path: string): JourneyRow {
   const { run } = table;
   const move = moveOf(table, path, 'RELOAD');
   const from = run.world;
-  const into = testGame();
-  run.world = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(from))), run.now, into);
-  into.load(run.world);
-  seatHero(run.world, run.heroId);
+  const document: unknown = JSON.parse(JSON.stringify(serializeWorldDocument(from)));
+  run.world = openBoard(
+    { kind: 'STORED', document, now: run.now },
+    { heroId: run.heroId, sight: run.inventory, game: testGame(), presence: run.progress.presence },
+  );
   table.save(run.world);
   track(table, move, [], ownersOf(table), from);
   return rowOf(table, path, from, [], []);

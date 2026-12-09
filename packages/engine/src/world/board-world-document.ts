@@ -13,7 +13,7 @@ import { boardOwnerSchema } from './board-owner';
 import type { GameBoards } from './game-boards';
 import { worldDropContext, type ServerWorld } from './server-world';
 import { BOARD_WORLD_FORMAT, documentFormatOf } from './world-document-format';
-import { heroCellOf } from './hero-presence';
+import { returnHexOf } from './hero-presence';
 
 export const boardWorldDocumentSchema = z.strictObject({
   format: z.literal(BOARD_WORLD_FORMAT),
@@ -51,7 +51,7 @@ export function writeBoardWorld(world: ServerWorld): BoardWorldDocument {
     descriptor: world.descriptor,
     ...(world.boardGeneration ? { boardGeneration: world.boardGeneration } : {}),
     dropContext: worldDropContext(world),
-    heroCoordinates: heroCellOf(world),
+    heroCoordinates: returnHexOf(world),
     worldSeed: world.worldSeed,
     engagement: world.engagement,
     battle: world.battle,

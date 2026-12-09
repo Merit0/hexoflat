@@ -17,10 +17,10 @@ import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import type { ServerWorld } from './server-world';
 import { tokenOn } from './token-commands';
-import { heroCellOf } from './hero-presence';
+import { returnHexOf } from './hero-presence';
 
 export function ensureDelveEntryPuzzle(world: ServerWorld, record: DelveRecord): boolean {
-  const at = heroCellOf(world);
+  const at = returnHexOf(world);
   if (world.entryPuzzle || !at) return false;
   if (!record.levels.some(({ kind, mapId }) => kind === 'entry' && mapId === world.mapId))
     return false;

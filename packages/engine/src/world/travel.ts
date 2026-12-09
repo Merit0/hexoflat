@@ -40,7 +40,7 @@ import {
   visitExitOf,
   type JourneyFrame,
 } from './journey';
-import { carryHero, heroCellOf, seatHero } from './hero-presence';
+import { carryHero, heroCellOf } from './hero-presence';
 import type { ServerWorld } from './server-world';
 import type { WorldEffect } from './server-ports';
 import { closePortalIfOpen } from '../portal/apply-portal';
@@ -268,7 +268,6 @@ function arrivalHex(
 
 export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
   const { world: departed, heroId } = run;
-  seatHero(departed, heroId);
   const position = heroCellOf(departed, heroId);
   if (!position) return refuse('NO_POSITION');
   if (worldBattleOpen(departed)) return refuse('BATTLE_OPEN');

@@ -85,7 +85,7 @@ beforeEach(() => {
 afterEach(() => vi.doUnmock(CATALOGUE));
 
 async function engine() {
-  const { createServerWorld } = await import('../../world/open-board');
+  const { createServerWorld, openBoard } = await import('../../world/open-board');
   const { travelWorld } = await import('../../world/travel');
   const { actWorld, tickWorld } = await import('../../world/world-commands');
   const { serializeWorldDocument, deserializeWorldDocument } =
@@ -98,6 +98,7 @@ async function engine() {
     testGame,
     teleportHero,
     createServerWorld,
+    openBoard,
     travelWorld,
     actWorld,
     tickWorld,
@@ -124,11 +125,14 @@ function savedGame(api: Engine) {
   const store = new Map<string, unknown>();
   const save = (world: ServerWorld) =>
     store.set(world.locationKey, JSON.parse(JSON.stringify(api.serializeWorldDocument(world))));
-  const load = (key: string, now: number) => {
+  const load = (key: string, now: number, heroHere = false) => {
     const stored = store.get(key);
-    return stored === undefined
-      ? null
-      : api.deserializeWorldDocument(stored, { now, sight: NO_GEAR, game: api.testGame() });
+    if (stored === undefined) return null;
+    const { mapId } = stored as { mapId: string };
+    return api.openBoard(
+      { kind: 'STORED', document: stored, now },
+      { heroId: HERO, sight: NO_GEAR, game: api.testGame(), presence: heroHere ? { mapId } : null },
+    );
   };
   const run = (world: ServerWorld, now: number): TravelRun => ({
     world,
@@ -219,7 +223,7 @@ describe('BOARD-DOMAIN:S6 a static board added by drawing, catalogue row and atl
     const seen = revealedKeys(played);
     game.save(played);
 
-    const reloaded = game.load(FAR_NORTH, cutDone + 1_000)!;
+    const reloaded = game.load(FAR_NORTH, cutDone + 1_000, true)!;
     expect(reloaded.heroCoordinates).toEqual(LANDING);
     expect(tokenOn(reloaded.map, tileAt(reloaded, TREE)!)).toBeNull();
     expect(tileAt(reloaded, TREE)!.resourceSpawner).toEqual(timer);

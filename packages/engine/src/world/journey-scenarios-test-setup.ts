@@ -19,6 +19,7 @@ import {
   type JourneyRow,
   type JourneyTable,
 } from './journey-matrix-test-setup';
+import { liftHero } from './hero-presence';
 import { createServerWorld } from './open-board';
 import { testGame } from './game-boards-test-setup';
 
@@ -47,6 +48,7 @@ const { CAMPING_ENTRANCE, CAVE_EXIT, DELVE_DESCENT, DELVE_EXIT_PORTAL, HOMELAND_
 function orphanTable(): JourneyTable {
   const table = surfaceTable();
   const cave = createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR, testGame());
+  liftHero(table.run.world, HERO);
   table.save(cave);
   table.run = { ...table.run, world: cave };
   return table;

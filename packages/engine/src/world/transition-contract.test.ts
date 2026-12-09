@@ -20,7 +20,6 @@ import {
   withTransitionFixture,
 } from '../content/boards/transition-fixtures';
 import { getHexNeighbors } from '../utils/hex-utils';
-import { teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-tr';
 const CATALOGUE = '../content/boards/board-catalogue';
@@ -151,6 +150,7 @@ async function engine() {
   ]);
   const inventory = await import('../inventory/inventory-state');
   const boards = await import('./game-boards-test-setup');
+  const presence = await import('./hero-presence-test-setup');
   return {
     ...server,
     ...open,
@@ -160,6 +160,7 @@ async function engine() {
     ...setup,
     ...inventory,
     testGame: boards.testGame,
+    teleportHero: presence.teleportHero,
   };
 }
 
@@ -192,7 +193,7 @@ describe('REQ-TR-02 a new board in another dimension is reachable with data only
           tile.terrain === 'ground',
       ),
     )!;
-    teleportHero(camp, { ...stand });
+    api.teleportHero(camp, { ...stand });
     return { api, camp };
   }
 

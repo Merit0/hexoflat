@@ -145,7 +145,7 @@ describe('opening a chest', () => {
 
   it('REQ-LOOT-038: a chest that is not beside the hero is refused (TOO_FAR from the world, NOT_ADJACENT from the rule)', () => {
     const { world, chest } = chestScene();
-    const faraway = { columnIndex: chest.columnIndex + 3, rowIndex: chest.rowIndex };
+    const faraway = { columnIndex: chest.columnIndex - 3, rowIndex: chest.rowIndex };
     const hero = {
       id: 'hero-1',
       controlledBy: null,

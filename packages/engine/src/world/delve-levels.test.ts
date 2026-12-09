@@ -28,7 +28,7 @@ import { EHexActionType } from '../enums/hex-action-type';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
-import { teleportHero } from './hero-presence-test-setup';
+import { teleportHero, withTestHeroBack } from './hero-presence-test-setup';
 
 const SOUTH = 'silesia-cave-south';
 const { DELVE_DESCENT, CAVE_EXIT } = HEXOBJECT_KEYS;
@@ -124,7 +124,7 @@ describe('REQ-DELVE-004 the way down', () => {
 
   it('REQ-DELVE-004 a descent outside a delve leads nowhere', () => {
     const table = inside(SOUTH);
-    const surface = table.docs.get('silesia-1')!;
+    const surface = withTestHeroBack(table.docs.get('silesia-1')!);
     const spot = place(surface, DELVE_DESCENT);
     const run = { ...table.run, world: surface };
     expect(travelWorld(run, { kind: 'gate', coordinates: spot })).toMatchObject({

@@ -28,7 +28,7 @@ import { clientDiffs, clientEngagement, clientWorld, freshFakeWorld } from './fa
 import { enterRefusal } from '@hexoflat/engine/world/enter-rule';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import { presenceOn } from '@hexoflat/engine/world/board-arrival';
-import { relocateHero } from '@hexoflat/engine/world/hero-presence';
+import { standTestHeroBack, teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import type {
   HeroSnapshot,
@@ -191,7 +191,7 @@ export function fakePresence() {
 
 export function fakePlaceHero(at: { columnIndex: number; rowIndex: number }): void {
   const held = world!;
-  relocateHero(held, at);
+  teleportHero(held, at, store!.heroId);
   const { presence } = store!.progress.state;
   if (presence) presence.coordinates = { ...at };
 }
@@ -206,6 +206,7 @@ export function fakeStoreWorld(held: ServerWorld): void {
 export function fakeRelocate(locationKey: string): void {
   const held = fakeStoredWorldOf(locationKey)!;
   const row = store!.progress;
+  standTestHeroBack(held, store!.heroId);
   row.state.presence = presenceOn(held);
   row.revision += 1;
   world = held;
@@ -245,6 +246,7 @@ function enterFake(envelope: PlayerEnvelope) {
   fakeEnsureWorld(locationKey);
   const entered = [...storedWorlds.values()].find((stored) => stored.locationKey === locationKey)!;
   world = entered;
+  standTestHeroBack(entered, s.heroId);
   const next = structuredClone(s.progress.state);
   next.presence = presenceOn(entered);
   s.progress = { revision: s.progress.revision + 1, state: next };
