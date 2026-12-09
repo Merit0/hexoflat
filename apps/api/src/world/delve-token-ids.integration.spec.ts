@@ -24,6 +24,7 @@ import {
   placeHeroIn,
   serializeWorldDocument,
   standBesideObject,
+  storeHeroOn,
 } from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
@@ -99,11 +100,11 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
     await placeHeroIn(world, player.userId, player.heroId, SOUTH_GATE.location);
     const surface = await heldWorld(player);
     const tileAt = (hex: Hex) => surface.map.tiles.find((tile) => same(tile.coordinates, hex));
-    surface.heroCoordinates = getHexNeighbors(SOUTH_GATE.hex).find(
+    const stand = getHexNeighbors(SOUTH_GATE.hex).find(
       (hex) => tileAt(hex)?.terrain === 'ground' && tileAt(hex)?.tokenId == null,
     )!;
     tileAt(SOUTH_GATE.hex)!.isRevealed = true;
-    await saveWorld(player, surface);
+    await storeHeroOn(kit.db, player, surface, stand);
     await placeHeroIn(world, player.userId, player.heroId, SOUTH_GATE.location);
     const entered = await send(player, 'WORLD_TRAVEL', {
       via: { kind: 'gate', coordinates: SOUTH_GATE.hex },
@@ -115,7 +116,7 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
     const held = await heldWorld(player);
     const coordinates = standBesideObject(held, DESCENT);
     prepare(held);
-    await saveWorld(player, held);
+    await storeHeroOn(kit.db, player, held);
     return send(player, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates } });
   }
 

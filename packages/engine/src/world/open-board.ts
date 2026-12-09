@@ -14,7 +14,9 @@ import { buildServerWorld, type ServerWorld } from './server-world';
 import { deserializeWorldDocument } from './static-board-document';
 import { GameBoards } from './game-boards';
 import type { Presence } from '../aggregates/progress-state';
-import { liftHero, placeHeroOn, seatHero } from './hero-presence';
+import { liftHero, placeHeroOn, standHeroAt } from './hero-presence';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '../utils/hex-utils';
 
 interface BoardPlace {
   locationKey: LocationKey;
@@ -40,7 +42,7 @@ export interface OpenBoardContext {
   sight: HeroSight;
   warn?: (message: string) => void;
   game: GameBoards;
-  presence?: Pick<Presence, 'mapId'> | null;
+  presence?: Pick<Presence, 'mapId' | 'coordinates'> | null;
 }
 
 export function catalogueBoardSource(
@@ -73,8 +75,21 @@ export function openBoard(source: BoardSource, ctx?: OpenBoardContext): ServerWo
     : null;
   const world = game.open(mapId, (into) => openInto(source, ctx, into));
   if (carried) placeHeroOn(world, carried);
-  else if (ctx.presence?.mapId === world.mapId) seatHero(world, heroId);
+  else if (ctx.presence?.mapId === world.mapId)
+    standHeroAt(world, heroId, presenceCellOf(source, world, ctx.presence.coordinates));
   return world;
+}
+
+const keyOf = (at: IHexCoordinates | null | undefined) => (at ? coordinateKey(at) : null);
+
+function presenceCellOf(
+  source: Exclude<BoardSource, BattleSource>,
+  world: ServerWorld,
+  at: IHexCoordinates,
+): IHexCoordinates | null {
+  if (source.kind !== 'STORED') return world.heroCoordinates;
+  const { heroCoordinates } = (source.document ?? {}) as { heroCoordinates?: IHexCoordinates };
+  return keyOf(heroCoordinates) === keyOf(world.heroCoordinates) ? at : world.heroCoordinates;
 }
 
 function sourceMapIdOf(source: Exclude<BoardSource, BattleSource>): string | null {

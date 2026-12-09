@@ -39,6 +39,7 @@ import {
   serializeWorldDocument,
   placeHeroIn,
   standBesideObject,
+  storeHeroOn,
 } from '../world/world-test-support';
 import { WorldService, type WorldResponse } from '../world/world.service';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
@@ -197,9 +198,9 @@ describe.skipIf(!dbAvailable)(
     async function enterChestLevel(userId: string, heroId: string) {
       await placeHeroIn(world, userId, heroId, 'cave');
       await sendWorld(userId, heroId, 'WORLD_ENTER', { locationKey: 'cave' });
-      const { expeditionId, docKey, loaded } = await heldWorld(userId, heroId);
+      const { expeditionId, loaded } = await heldWorld(userId, heroId);
       const coordinates = standBesideObject(loaded, DESCENT);
-      await saveWorld(expeditionId, docKey, loaded);
+      await storeHeroOn(kit.db, { heroId, expeditionId }, loaded);
       const down = await sendWorld(userId, heroId, 'WORLD_TRAVEL', {
         via: { kind: 'gate', coordinates },
       });

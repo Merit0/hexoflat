@@ -52,6 +52,13 @@ export function seatHero(board: HeroBoard, heroId: string): void {
   if (hero) placeHero('CROUPIER', GameBoards.ofBoard(board.map), board.mapId, at, hero);
 }
 
+export function standHeroAt(board: HeroBoard, heroId: string, at: IHexCoordinates | null): void {
+  const game = loadedGameOf(board);
+  if (!at || !game || game.tokenById(heroId) !== null) return;
+  placeHero('CROUPIER', game, board.mapId, at, heroToken(heroId));
+  board.heroCoordinates = { ...at };
+}
+
 export function stepHero(board: HeroBoard, heroId: string, to: IHexCoordinates): void {
   const from = heroTileOn(board.map, heroId);
   const target = cellOf(board.map, to);

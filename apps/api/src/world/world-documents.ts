@@ -11,6 +11,7 @@ import { openDelveAt, type DelvesState } from '@hexoflat/engine/delves/delve-rec
 import { ensureDelveEntryPuzzle } from '@hexoflat/engine/world/delve-entry-puzzle';
 import { rebuildOutdatedDrawing } from '@hexoflat/engine/world/refresh-static-drawing';
 import type { HeroSight } from '@hexoflat/engine/map/hero-fog';
+import type { Presence } from '@hexoflat/engine/aggregates/progress-state';
 import { GameBoards } from '@hexoflat/engine/world/game-boards';
 import {
   expeditionSeed,
@@ -60,7 +61,14 @@ export async function saveWorldDocument(tx: Tx, expeditionId: string, world: Ser
 
 export async function loadWorldDocument(
   tx: Tx,
-  input: { expeditionId: string; heroId: string; mapId: string; now: number; delves?: DelvesState },
+  input: {
+    expeditionId: string;
+    heroId: string;
+    mapId: string;
+    now: number;
+    presence: Presence | null;
+    delves?: DelvesState;
+  },
 ): Promise<ServerWorld | null> {
   const raw = await readServerDocument(tx, input.expeditionId, worldDocumentKey(input.mapId));
   if (!raw) return null;
@@ -71,7 +79,13 @@ export async function loadWorldDocument(
     const game = gameBoardsOf(tx);
     const world = openBoard(
       { kind: 'STORED', document: parsed, now: input.now },
-      { heroId: input.heroId, sight, warn: (message) => logger.warn(message), game },
+      {
+        heroId: input.heroId,
+        sight,
+        warn: (message) => logger.warn(message),
+        game,
+        presence: input.presence,
+      },
     );
     const redrawn = rebuildOutdatedDrawing(world, input.heroId, sight, game);
     if (redrawn) {
@@ -98,7 +112,7 @@ export async function loadWorldDocument(
       stale.mapId,
       await expeditionSeed(tx, input.expeditionId),
     ),
-    { heroId: input.heroId, sight, game: gameBoardsOf(tx) },
+    { heroId: input.heroId, sight, game: gameBoardsOf(tx), presence: input.presence },
   );
   await saveWorldDocument(tx, input.expeditionId, fresh);
   return loaded(tx, fresh);

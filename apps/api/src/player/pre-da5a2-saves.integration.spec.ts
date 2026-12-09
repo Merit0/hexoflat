@@ -221,7 +221,7 @@ describe.skipIf(!inject('dbAvailable'))('saves written before DA5a-2 (real Postg
 
     expect(await projectionOf(player)).toEqual(projection);
     const loaded = await kit.db.transaction((tx) =>
-      loadWorldDocument(tx, { expeditionId, heroId: player.heroId, mapId, now: 0 }),
+      loadWorldDocument(tx, { expeditionId, heroId: player.heroId, mapId, now: 0, presence: null }),
     );
     expect(JSON.parse(JSON.stringify(serializeWorldDocument(loaded!)))).toEqual(saved);
 

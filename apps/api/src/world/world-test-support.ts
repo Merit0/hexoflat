@@ -1,6 +1,6 @@
 export { EHexActionType as EHexActionTypeForTests } from '@hexoflat/engine/enums/hex-action-type';
 export { serializeWorld, serializeWorldDocument } from '@hexoflat/engine';
-import { openBoard, type ServerWorld } from '@hexoflat/engine';
+import { openBoard, serializeWorldDocument, type ServerWorld } from '@hexoflat/engine';
 import { deserializeWorld as readProjection } from '@hexoflat/engine/world/server-world';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
@@ -8,6 +8,12 @@ import { MAP_BOUND_WORLD_COMMANDS } from '@hexoflat/engine/aggregates/world-play
 import { applyEffectsCommand } from '@hexoflat/engine/effects/apply-effects';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import { coveredOrTopTokenOn } from '@hexoflat/engine/world/token-commands';
+import { teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
+import type { Db } from '../db/db.module';
+import { writeServerDocument } from '../expedition/expedition-store';
+import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
+
+type Hex = { columnIndex: number; rowIndex: number };
 
 export function deserializeWorld(raw: unknown, now: number): ServerWorld {
   if (!(raw as { format?: unknown }).format) return readProjection(raw, now, testGame());
@@ -70,8 +76,28 @@ export function standBesideObject(
       near.has(coordinateKey(coordinates)) && tokenId === null && terrain === 'ground',
   )!;
   gate.isRevealed = true;
-  held.heroCoordinates = { ...stand.coordinates };
+  teleportHero(held, stand.coordinates);
   return gate.coordinates;
+}
+
+export async function storeHeroOn(
+  db: Db,
+  { heroId, expeditionId }: { heroId: string; expeditionId: string },
+  held: ServerWorld,
+  at?: Hex | null,
+): Promise<void> {
+  if (at !== undefined) teleportHero(held, at);
+  const coordinates = held.heroCoordinates;
+  const presence = coordinates
+    ? { locationKey: held.locationKey, mapId: held.mapId, coordinates: { ...coordinates } }
+    : null;
+  await db.transaction(async (tx) => {
+    const document = JSON.stringify(serializeWorldDocument(held));
+    await writeServerDocument(tx, expeditionId, `srv-world:${held.mapId}`, document);
+    const { progress } = await loadAggregatesForUpdate(tx, heroId, ['progress']);
+    if (!progress) throw new Error(`Hero ${heroId} has no progress aggregate`);
+    await saveAggregate(tx, heroId, 'progress', progress.revision, { ...progress.state, presence });
+  });
 }
 
 export const DESCENT = HEXOBJECT_KEYS.DELVE_DESCENT;

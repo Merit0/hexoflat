@@ -88,15 +88,10 @@ describe.skipIf(!inject('dbAvailable'))(
       const raw = await store.readServerDocument(kit.db, expeditionId, `srv-world:${mapId}`);
       const camp = support.deserializeWorld(JSON.parse(raw!), 0);
       const gate = fixtures.FIXTURE_GATE_AT;
-      camp.heroCoordinates = { columnIndex: gate.columnIndex - 1, rowIndex: gate.rowIndex };
-      await kit.db.transaction((tx) =>
-        store.writeServerDocument(
-          tx,
-          expeditionId,
-          `srv-world:${mapId}`,
-          JSON.stringify(support.serializeWorldDocument(camp)),
-        ),
-      );
+      await support.storeHeroOn(kit.db, { heroId, expeditionId }, camp, {
+        columnIndex: gate.columnIndex - 1,
+        rowIndex: gate.rowIndex,
+      });
       return { userId, heroId, expeditionId, entered };
     }
 

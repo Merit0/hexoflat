@@ -16,6 +16,7 @@ import {
   onHeldMap,
   placeHeroIn,
   serializeWorldDocument,
+  storeHeroOn,
 } from './world-test-support';
 import { WorldService } from './world.service';
 
@@ -100,11 +101,11 @@ describe.skipIf(!inject('dbAvailable'))(
         surface.map.tiles.find(
           ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(hex),
         );
-      surface.heroCoordinates = getHexNeighbors(SOUTH_GATE.hex).find(
+      const stand = getHexNeighbors(SOUTH_GATE.hex).find(
         (hex) => tileAt(hex)?.terrain === 'ground' && tileAt(hex)?.tokenId == null,
       )!;
       tileAt(SOUTH_GATE.hex)!.isRevealed = true;
-      await rewrite(player, surface.mapId, serializeWorldDocument(surface));
+      await storeHeroOn(kit.db, player, surface, stand);
       await placeHeroIn(world, player.userId, player.heroId, SOUTH_GATE.location);
       const entered = await send(player, 'WORLD_TRAVEL', {
         via: { kind: 'gate', coordinates: SOUTH_GATE.hex },

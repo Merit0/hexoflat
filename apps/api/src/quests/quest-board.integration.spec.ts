@@ -14,6 +14,7 @@ import {
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
 import { arriveAtQuestEntrance } from '../test-support/quest-entrance';
+import { teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { WorldService } from '../world/world.service';
 import { QuestRunService } from './quest-run.service';
 
@@ -334,7 +335,7 @@ describe.skipIf(!dbAvailable)('generated quest board (PostgreSQL)', () => {
       await world.ensure(player.userId, player.heroId, 'silesia'),
       Date.now(),
     );
-    terrain.heroCoordinates = null;
+    teleportHero(terrain, null);
     const expeditionId = await ensureExpedition(kit.db, player.userId, player.heroId);
     const raw = JSON.stringify(serializeWorldDocument(terrain));
     const key = `srv-world:${terrain.mapId}`;

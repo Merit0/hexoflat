@@ -31,6 +31,7 @@ export async function reconcileQuestWorld(
       heroId: progress.knowledge.heroId,
       mapId,
       now,
+      presence: progress.presence,
     });
     if (!world) continue;
     const changed = installQuestEntrances(world, progress);

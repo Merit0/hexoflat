@@ -27,6 +27,7 @@ import {
   placeHeroIn,
   serializeWorldDocument,
   standBesideObject,
+  storeHeroOn,
 } from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
@@ -127,11 +128,11 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
     await placeHeroIn(world, player.userId, player.heroId, location);
     const surface = (await heldWorld(player))!;
     const tileAt = (hex: Hex) => surface.map.tiles.find((tile) => same(tile.coordinates, hex));
-    surface.heroCoordinates = getHexNeighbors(gate).find(
+    const stand = getHexNeighbors(gate).find(
       (hex) => tileAt(hex)?.terrain === 'ground' && tileAt(hex)?.tokenId == null,
     )!;
     tileAt(gate)!.isRevealed = true;
-    await saveWorld(player, surface);
+    await storeHeroOn(kit.db, player, surface, stand);
     await placeHeroIn(world, player.userId, player.heroId, location);
   }
 
@@ -454,7 +455,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
         gate.construction.isLocked
       )
         await giveDelveKeys(player, held.mapId);
-      await saveWorld(player, held);
+      await storeHeroOn(kit.db, player, held);
       const passed = await send(player, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates } });
       expect(passed.result).toBe('applied');
       return passed;
@@ -634,7 +635,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       });
       const held = (await heldWorld(player))!;
       const coordinates = standBesideObject(held, DESCENT);
-      await saveWorld(player, held);
+      await storeHeroOn(kit.db, player, held);
       const refused = await send(player, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates } });
       expect(refused.result).toBe('rejected');
       expect((await indexOf(player)).delves).toEqual({ [SOUTH]: [mapId] });

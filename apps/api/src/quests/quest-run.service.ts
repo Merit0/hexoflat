@@ -32,11 +32,13 @@ import {
 } from '../expedition/expedition-store';
 import { HeroesService } from '../heroes/heroes.service';
 import {
+  gameBoardsOf,
   isStaleWorldDocument,
   loadWorldDocument,
   worldDocumentKey,
 } from '../world/world-documents';
 import { readWorldIndex } from '../world/world-index';
+import { returnCellOf } from '../world/hero-place';
 import {
   createInitialAggregates,
   loadAggregatesForUpdate,
@@ -82,10 +84,6 @@ async function battleOpen(
   return !!(JSON.parse(raw) as { battle?: unknown }).battle;
 }
 
-function loadWorldDoc(tx: Tx, expeditionId: string, heroId: string, mapId: string, now: number) {
-  return loadWorldDocument(tx, { expeditionId, heroId, mapId, now });
-}
-
 async function entranceOf(
   tx: Tx,
   expeditionId: string,
@@ -101,6 +99,7 @@ async function entranceOf(
     heroId,
     mapId: presence.mapId,
     now,
+    presence,
     delves: progress.delves,
   });
   if (!world || isDelveLocation(world.locationKey)) return null;
@@ -113,12 +112,17 @@ async function campPlace(
   tx: Tx,
   expeditionId: string,
   heroId: string,
+  progress: ProgressState,
   now: number,
 ): Promise<Presence | null> {
-  const campId = (await readWorldIndex(tx, expeditionId)).surface.camping;
-  const camp = campId ? await loadWorldDoc(tx, expeditionId, heroId, campId, now) : null;
-  return camp?.heroCoordinates
-    ? { locationKey: CAMP_LOCATION, mapId: camp.mapId, coordinates: { ...camp.heroCoordinates } }
+  const mapId = (await readWorldIndex(tx, expeditionId)).surface.camping;
+  const { presence } = progress;
+  const camp = mapId
+    ? await loadWorldDocument(tx, { expeditionId, heroId, mapId, now, presence })
+    : null;
+  const coordinates = camp ? returnCellOf(gameBoardsOf(tx), heroId, camp) : null;
+  return camp && coordinates
+    ? { locationKey: CAMP_LOCATION, mapId: camp.mapId, coordinates }
     : null;
 }
 
@@ -244,7 +248,7 @@ export class QuestRunService {
         doc,
         command,
         entrance,
-        camp: entering ? await campPlace(tx, expeditionId, heroId, now) : null,
+        camp: entering ? await campPlace(tx, expeditionId, heroId, progress.state, now) : null,
         inventory: inventory.state,
         newSeed: () => `${seed}:quest:${randomUUID()}`,
       });
