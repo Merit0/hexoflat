@@ -15,6 +15,7 @@ import { lootTableOf } from '../content/loot-tables.content';
 import { lootTableIdOfKind } from './battle-catalogue';
 import { BASIS_POINTS } from '../tokens/token-keys';
 import { coordinateKey } from '../utils/hex-utils';
+import { setShields } from './participants';
 
 export const battleFixtureSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('trophy-target') }).strict(),
@@ -55,7 +56,7 @@ function clearTurnState(battle: BattleState, will: number): void {
   battle.pending = [];
   battle.reaction = undefined;
   battle.task = undefined;
-  battle.placedShields = [];
+  setShields(battle, []);
   battle.struckHands = [];
   battle.undo = [];
   battle.wounds = {};

@@ -29,6 +29,8 @@ import { diffTiles, snapshotTiles, type TileDiff, type TileSnapshot } from './ti
 import { tokenOn } from './token-commands';
 import { heroCellOf, stepHero } from './hero-presence';
 import { presenceOn } from './board-arrival';
+import { isPlayer, playerActor, type Actor, type ActorCommand } from '../actors/actor-command';
+import { assertNever } from '../utils/assert-never';
 
 export interface WorldRun {
   world: ServerWorld;
@@ -201,8 +203,48 @@ export function worldBattleOpen(world: ServerWorld): boolean {
   return !!world.battle || world.engagement?.ambush === true;
 }
 
+export type WorldAction =
+  | { kind: 'step'; target: IHexCoordinates }
+  | { kind: 'act'; command: StartHexActionCommand['payload']; travelling: boolean };
+
+export function worldTurnRefusal(
+  run: WorldRun,
+  actor: Actor,
+): 'BATTLE_OPEN' | 'NOT_YOUR_TURN' | null {
+  if (worldBattleOpen(run.world)) return 'BATTLE_OPEN';
+  return isPlayer(actor, run.heroId) ? null : 'NOT_YOUR_TURN';
+}
+
+export function actInWorld(run: WorldRun, command: ActorCommand<WorldAction>): WorldOutcome {
+  const refused = worldTurnRefusal(run, command.actor);
+  if (refused) return refuse(refused);
+  const { action } = command;
+  switch (action.kind) {
+    case 'step':
+      return stepPlayer(run, action.target);
+    case 'act':
+      return actPlayer(run, action.command, action.travelling);
+    default:
+      return assertNever(action);
+  }
+}
+
 export function stepWorld(run: WorldRun, target: IHexCoordinates): WorldOutcome {
-  if (worldBattleOpen(run.world)) return refuse('BATTLE_OPEN');
+  return actInWorld(run, { actor: playerActor(run.heroId), action: { kind: 'step', target } });
+}
+
+export function actWorld(
+  run: WorldRun,
+  command: StartHexActionCommand['payload'],
+  travelling = false,
+): WorldOutcome {
+  return actInWorld(run, {
+    actor: playerActor(run.heroId),
+    action: { kind: 'act', command, travelling },
+  });
+}
+
+function stepPlayer(run: WorldRun, target: IHexCoordinates): WorldOutcome {
   const hero = heroOf(run);
   if (!hero) return refuse('NO_POSITION');
   const blocked = stepRefusal(run.world, hero, target);
@@ -226,12 +268,11 @@ export function stepWorld(run: WorldRun, target: IHexCoordinates): WorldOutcome 
   return arriveAt(run, target, move, paid);
 }
 
-export function actWorld(
+function actPlayer(
   run: WorldRun,
   command: StartHexActionCommand['payload'],
-  travelling = false,
+  travelling: boolean,
 ): WorldOutcome {
-  if (worldBattleOpen(run.world)) return refuse('BATTLE_OPEN');
   const hero = heroOf(run);
   if (!hero) return refuse('NO_POSITION');
   if (hexDistance(hero.coordinates, command.coordinates) > 1) return refuse('TOO_FAR');

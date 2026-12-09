@@ -3,10 +3,11 @@ import type { BattleRules } from './battle-content';
 import type { BattleState } from './battle-state';
 import { creatureById, isAlive } from './battle-board';
 import { rollRound } from './initiative';
+import { setShields } from './participants';
 
 function resetTurnScratch(state: BattleState): void {
   state.struckHands = [];
-  state.placedShields = [];
+  setShields(state, []);
   state.undo = [];
 }
 

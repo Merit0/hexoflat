@@ -5,14 +5,16 @@ import type { BattleAction } from './battle-commands';
 import type { BattleCreature, BattleState } from './battle-state';
 import { isRejection, reject, type BattleRejection } from './battle-rejection';
 import { placeShield, reactionTimeout, removeShield, shieldCapacity, takeHit } from './defend';
-import { aimStrike, finishBlock, openReaction } from './reaction';
+import { aimStrike, openReaction, settleBlock } from './reaction';
 import { startPush } from './displace-actions';
 import { setHands, swapItem, useItem } from './items';
 import { moveCreature, undoStep } from './movement';
 import { settleTask } from './resolve-task';
 import { strike } from './strike';
 import { endTurn } from './turn';
-import { collectRefusal, lootGrave, pickupLoot, type CollectContext } from './collect';
+import { lootGrave, pickupLoot, type CollectContext } from './collect';
+import { participantTurnRefusal } from './battle-turn-system';
+import { participantById } from './participants';
 
 const DEFEND_ACTIONS: ReadonlySet<BattleAction['kind']> = new Set([
   'place-shield',
@@ -21,13 +23,6 @@ const DEFEND_ACTIONS: ReadonlySet<BattleAction['kind']> = new Set([
 ]);
 
 const AIM_ACTIONS: ReadonlySet<BattleAction['kind']> = new Set(['aim', 'reaction-timeout']);
-
-const TASK_ACTIONS: ReadonlySet<BattleAction['kind']> = new Set(['answer-task', 'task-timeout']);
-
-const COLLECT_ONLY_ACTIONS: ReadonlySet<BattleAction['kind']> = new Set([
-  'loot-grave',
-  'pickup-loot',
-]);
 
 const WINDOW_TIMED_ACTIONS: ReadonlySet<BattleAction['kind']> = new Set([
   'place-shield',
@@ -40,18 +35,13 @@ function phaseAllows(state: BattleState, action: BattleAction): boolean {
   return DEFEND_ACTIONS.has(action.kind) ? state.phase === 'defend' : state.phase === 'act';
 }
 
-function guard(
+export function actionRefusal(
   state: BattleState,
-  actor: BattleCreature,
   action: BattleAction,
   atMs: number,
   rules: BattleRules,
 ): BattleRejection | null {
-  if (state.phase === 'ended') return collectRefusal(state, actor, action);
-  if (COLLECT_ONLY_ACTIONS.has(action.kind)) return reject('WRONG_PHASE');
-  if (TASK_ACTIONS.has(action.kind)) return state.task ? null : reject('NO_TASK');
-  if (state.task) return reject('TASK_OPEN');
-  if (state.activeId !== actor.id) return reject('NOT_YOUR_TURN');
+  if (state.phase === 'ended' || state.task) return null;
   if (state.reaction?.stage === 'aim' && !AIM_ACTIONS.has(action.kind))
     return reject('AIM_PENDING');
   if (action.kind === 'aim' && state.reaction?.stage !== 'aim') return reject('WRONG_PHASE');
@@ -74,11 +64,10 @@ function strikeAndReact(
 ): DomainEvent[] | BattleRejection {
   const dealt = strike(state, actor, action.targetId, action.hand, rules);
   if (isRejection(dealt)) return dealt;
-  const target = state.creatures.find((c) => c.id === action.targetId)!;
+  const target = participantById(state, action.targetId)!;
   const opened = openReaction(state, actor, target, action.hand, atMs, rules);
   if (shieldCapacity(target, rules) > 0) return [...dealt, ...opened];
-  const settled = finishBlock(state, target, atMs, rules);
-  return isRejection(settled) ? settled : [...dealt, ...opened, ...settled];
+  return [...dealt, ...opened, ...settleBlock(state, target, atMs, rules)];
 }
 
 export function performAction(
@@ -89,9 +78,19 @@ export function performAction(
   rules: BattleRules,
   ctx: CollectContext = {},
 ): DomainEvent[] | BattleRejection {
-  const refused = guard(state, actor, action, atMs, rules);
-  if (refused) return refused;
+  const refused =
+    participantTurnRefusal(state, actor, action) ?? actionRefusal(state, action, atMs, rules);
+  return refused ?? applyAction(state, actor, action, atMs, rules, ctx);
+}
 
+export function applyAction(
+  state: BattleState,
+  actor: BattleCreature,
+  action: BattleAction,
+  atMs: number,
+  rules: BattleRules,
+  ctx: CollectContext = {},
+): DomainEvent[] | BattleRejection {
   switch (action.kind) {
     case 'place-shield':
       return placeShield(state, actor, action.hex, rules);

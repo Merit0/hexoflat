@@ -15,6 +15,7 @@ import {
   readyHand,
 } from './ai-common';
 import type { IHexCoordinates } from '../../map/interfaces/hex-tile-config-interface';
+import { positionOf } from '../participants';
 
 function pushToSaw(
   view: BattleProjection,
@@ -23,7 +24,8 @@ function pushToSaw(
 ): BattleAction | null {
   if (view.turnWill < rules.push + rules.strike) return null;
   const victim = adjacentFoes(view, self).find((foe) => {
-    const behind = hexInDirection(foe.pos, directionIndex(self.pos, foe.pos));
+    const at = positionOf(view, foe);
+    const behind = hexInDirection(at, directionIndex(positionOf(view, self), at));
     return self.force >= foe.weight && isHazardHex(view, behind) && isFreeHex(view, behind);
   });
   return victim ? { kind: 'push', targetId: victim.id } : null;
@@ -49,7 +51,7 @@ export function meleeAction(
   }
   const nextToFoe = (hex: IHexCoordinates) =>
     opponents(view, self).some(
-      (foe) => isAdjacentHex(foe.pos, hex) && !isCrowdedAround(view, self, foe),
+      (foe) => isAdjacentHex(positionOf(view, foe), hex) && !isCrowdedAround(view, self, foe),
     );
   return approachStep(view, self, rules, nextToFoe) ?? { kind: 'end-turn' };
 }

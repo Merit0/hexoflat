@@ -4,8 +4,9 @@ import type { BattleCreature, BattleState, PendingStrike } from './battle-state'
 import { battleShieldSides } from './shield-stats';
 import { sameHex } from './hex-battle-geom';
 import { reject, type BattleRejection } from './battle-rejection';
-import { aimTimeout, finishBlock } from './reaction';
+import { aimTimeout, blockRefusal, finishBlock, settleBlock } from './reaction';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { setShields, shieldsOf } from './participants';
 
 export function shieldCapacity(creature: BattleCreature, rules: BattleRules): number {
   return Math.min(rules.maxShieldSides, battleShieldSides(creature));
@@ -36,12 +37,13 @@ export function placeShield(
   if (shieldCapacity(defender, rules) === 0) return reject('NO_SHIELD_IN_HAND');
   const refusedHex = ringRefusal(state, defender, hex);
   if (refusedHex) return refusedHex;
-  if (state.placedShields.some((h) => sameHex(h, hex))) return reject('SHIELD_ALREADY_PLACED');
-  if (state.placedShields.length >= shieldCapacity(defender, rules)) {
+  const placed = shieldsOf(state);
+  if (placed.some((h) => sameHex(h, hex))) return reject('SHIELD_ALREADY_PLACED');
+  if (placed.length >= shieldCapacity(defender, rules)) {
     return reject('SHIELD_CAPACITY_REACHED');
   }
 
-  state.placedShields.push({ ...hex });
+  setShields(state, [...placed, { ...hex }]);
   return [{ type: 'SHIELD_PLACED', payload: { creatureId: defender.id, hex } }];
 }
 
@@ -50,9 +52,13 @@ export function removeShield(
   defender: BattleCreature,
   hex: IHexCoordinates,
 ): DomainEvent[] | BattleRejection {
-  const index = state.placedShields.findIndex((h) => sameHex(h, hex));
+  const placed = shieldsOf(state);
+  const index = placed.findIndex((h) => sameHex(h, hex));
   if (index < 0) return reject('NO_SHIELD_THERE');
-  state.placedShields.splice(index, 1);
+  setShields(
+    state,
+    placed.filter((_, at) => at !== index),
+  );
   return [{ type: 'SHIELD_REMOVED', payload: { creatureId: defender.id, hex } }];
 }
 
@@ -62,8 +68,10 @@ export function takeHit(
   atMs: number,
   rules: BattleRules,
 ): DomainEvent[] | BattleRejection {
-  state.placedShields = [];
-  return finishBlock(state, defender, atMs, rules);
+  const refused = blockRefusal(state);
+  if (refused) return refused;
+  setShields(state, []);
+  return settleBlock(state, defender, atMs, rules);
 }
 
 export function reactionTimeout(

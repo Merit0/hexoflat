@@ -98,14 +98,14 @@ export function play(
 ): Played {
   const draft: IInventoryDraft = { current: inventory, events: [] };
   const result = applyBattleCommand(
-    state,
+    structuredClone(state),
     { type: 'BATTLE', payload: { kind: 'hero', heroId: 'hero', atMs: 0, action } },
     ON,
     { inventory: draft },
   );
   const refusal = result.events.find((event) => event.type === 'BATTLE_REJECTED');
   return {
-    battle: result.battle!,
+    battle: refusal ? state : result.battle!,
     events: [...result.events, ...draft.events],
     inventory: draft.current,
     refused: refusal ? String((refusal.payload as { rejected: string }).rejected) : null,

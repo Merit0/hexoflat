@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T4c-9 (chain 2/3): one actor command `{ actor, action }` (`src/actors/actor-command.ts`): battle `actInBattle` (turn by `battle-turn-system.ts` `grantTurn` before validation; AI only after the croupier `NEXT`, which `run-enemy-turn` maps to), world `actInWorld` (`BATTLE_OPEN`, `NOT_YOUR_TURN`); validate then apply, no clone rollback (REQ-SYS-01/02); `positionOf(store, p)`, `setShields`/`shieldsOf`; turn files in REQ-BT-16
 - T4c-8b (chain 1/3): placement, movement, strike, push/saw, heal, items, catalogue, sim and `battle-board.ts` read and write participants and field tokens only through `battle/participants.ts` (storage still `BattleState`, REQ-BT-16 AST scan); `stampDrawnTokenIds` → `assertDrawnTokenIds` (REQ-ID-04)
 - T4c-7c-2: outside battle nothing seats the hero: `seatHero` only in `battleHeroOf` (`world/battle-seat.ts`, `// T4c-8: remove seating`), `heroCellOf` has no fallback, `heroCoordinates` read only via `returnHexOf` or as an arrival fallback (REQ-HERO-06 AST scan); `createServerWorld` opens with presence; tests: `teleportHero` places if absent, `createServerWorldWithoutHero`, `withTestHeroBack`
 - T4c-7c-1: every API load passes `presence` to `openBoard` (hero placed by the croupier at the presence cell; a redrawn or new board uses its own cell); `WORLD_ENTER`, relocate and the delve fixture stand the hero via `standHeroOn`; `standIn`, answer `hero` and `campPlace` read the token (`api/world/hero-place.ts`); API fixtures use `storeHeroOn`; REQ-HERO-04/07 on Postgres

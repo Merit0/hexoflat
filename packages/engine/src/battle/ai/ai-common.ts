@@ -23,6 +23,7 @@ import type { BattleProjection } from '../projection';
 import type { IHexCoordinates } from '../../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../../utils/hex-utils';
 import { parseCoordinateKey } from '../../boards/board-cell-map';
+import { hpOf, positionOf, shieldsOf } from '../participants';
 
 export function activeSelf(view: BattleProjection): BattleCreature {
   return creatureById(view, view.activeId)!;
@@ -38,7 +39,7 @@ export function readyHand(view: BattleProjection, self: BattleCreature): BattleH
 }
 
 export function weakestFirst(creatures: BattleCreature[]): BattleCreature[] {
-  return [...creatures].sort((a, b) => a.hp - b.hp || a.id.localeCompare(b.id));
+  return [...creatures].sort((a, b) => hpOf(a) - hpOf(b) || a.id.localeCompare(b.id));
 }
 
 export function distanceToFoes(
@@ -46,7 +47,9 @@ export function distanceToFoes(
   self: BattleCreature,
   hex: IHexCoordinates,
 ): number {
-  return Math.min(...opponents(view, self).map((foe) => battleDistance(foe.pos, hex)));
+  return Math.min(
+    ...opponents(view, self).map((foe) => battleDistance(positionOf(view, foe), hex)),
+  );
 }
 
 const MAX_AROUND_ONE_FOE = 2;
@@ -57,10 +60,11 @@ export function isCrowdedAround(
   self: BattleCreature,
   foe: BattleCreature,
 ): boolean {
+  const at = positionOf(view, foe);
   const mates = livingOnSide(view, self.side).filter(
-    (mate) => mate.id !== self.id && isAdjacentHex(mate.pos, foe.pos),
+    (mate) => mate.id !== self.id && isAdjacentHex(positionOf(view, mate), at),
   );
-  const exits = freeNeighbours(view, foe.pos).filter((hex) => !isHazardHex(view, hex)).length;
+  const exits = freeNeighbours(view, at).filter((hex) => !isHazardHex(view, hex)).length;
   return mates.length >= MAX_AROUND_ONE_FOE && exits > BOXED_IN_EXITS;
 }
 
@@ -74,14 +78,22 @@ export function reachableFoes(
     opponents(view, self).filter(
       (foe) =>
         !isCrowdedAround(view, self, foe) &&
-        reachableRing(view, self, strikeSideHexes(view, foe.pos, self.id), willLeft, rules).length >
-          0,
+        reachableRing(
+          view,
+          self,
+          strikeSideHexes(view, positionOf(view, foe), self.id),
+          willLeft,
+          rules,
+        ).length > 0,
     ),
   );
 }
 
 export function adjacentFoes(view: BattleProjection, self: BattleCreature): BattleCreature[] {
-  return weakestFirst(opponents(view, self).filter((foe) => isAdjacentHex(foe.pos, self.pos)));
+  const here = positionOf(view, self);
+  return weakestFirst(
+    opponents(view, self).filter((foe) => isAdjacentHex(positionOf(view, foe), here)),
+  );
 }
 
 function affordableSteps(
@@ -89,9 +101,10 @@ function affordableSteps(
   self: BattleCreature,
   rules: BattleRules,
 ): IHexCoordinates[] {
-  return freeNeighbours(view, self.pos)
+  const here = positionOf(view, self);
+  return freeNeighbours(view, here)
     .filter((hex) => !isHazardHex(view, hex))
-    .filter((hex) => stepCost(view, self.pos, hex, rules) <= view.turnWill);
+    .filter((hex) => stepCost(view, here, hex, rules) <= view.turnWill);
 }
 
 export function retreatStep(
@@ -101,7 +114,7 @@ export function retreatStep(
   accept: (hex: IHexCoordinates) => boolean = () => true,
 ): BattleAction | null {
   if (view.undo.length > 0) return null;
-  const here = distanceToFoes(view, self, self.pos);
+  const here = distanceToFoes(view, self, positionOf(view, self));
   const away = (hex: IHexCoordinates) => distanceToFoes(view, self, hex);
   const options = affordableSteps(view, self, rules)
     .filter((hex) => away(hex) > here && accept(hex))
@@ -115,7 +128,8 @@ export function approachStep(
   rules: BattleRules,
   isGoal: (hex: IHexCoordinates) => boolean,
 ): BattleAction | null {
-  if (isGoal(self.pos)) return null;
+  const here = positionOf(view, self);
+  if (isGoal(here)) return null;
   const nodes = cheapestPaths(view, self, rules);
   const goals = [...nodes.keys()]
     .filter((key) => isGoal(parseCoordinateKey(key)))
@@ -126,7 +140,7 @@ export function approachStep(
     );
   const path = goals[0] ? pathTo(nodes, parseCoordinateKey(goals[0])) : [];
   if (!path.length) return null;
-  const cost = stepCost(view, self.pos, path[0], rules);
+  const cost = stepCost(view, here, path[0], rules);
   const reserve = rules.strike + rules.step.floor;
   return view.turnWill - cost >= reserve ? { kind: 'move', hex: path[0] } : null;
 }
@@ -164,12 +178,12 @@ export function hideStep(
         nodes.get(a)!.cost - nodes.get(b)!.cost ||
         compareBattleHexes(parseCoordinateKey(a), parseCoordinateKey(b)),
     )[0];
-  if (!best || best === coordinateKey(self.pos)) return null;
+  if (!best || best === coordinateKey(positionOf(view, self))) return null;
   return { kind: 'move', hex: pathTo(nodes, parseCoordinateKey(best))[0] };
 }
 
 function shieldCandidates(view: BattleProjection, self: BattleCreature): IHexCoordinates[] {
-  const placed = view.placedShields;
+  const placed = shieldsOf(view);
   return view.pending
     .filter((strike) => strike.targetId === self.id)
     .flatMap((strike) => strike.ring)
@@ -189,7 +203,7 @@ export function defendAction(
   self: BattleCreature,
   rules: BattleRules,
 ): BattleAction {
-  const placed = view.placedShields.length;
+  const placed = shieldsOf(view).length;
   const canShield = shieldCapacity(self, rules) > placed;
   const next = canShield ? shieldCandidates(view, self)[0] : undefined;
   if (next) return { kind: 'place-shield', hex: next };

@@ -37,7 +37,7 @@ export function startBattle(
         id: c.id,
         side: c.side,
         kind: c.kind,
-        pos: positionOf(c),
+        pos: positionOf(battle, c),
       })),
     },
   };

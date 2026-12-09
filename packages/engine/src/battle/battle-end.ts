@@ -2,6 +2,7 @@ import type { DomainEvent } from '../commands/types';
 import type { BattleCreature, BattleOutcome, BattleState } from './battle-state';
 import { isAlive, livingOnSide } from './battle-board';
 import { enterCollectPhase } from './collect';
+import { setShields } from './participants';
 
 function decideOutcome(state: BattleState): BattleOutcome | null {
   if (livingOnSide(state, 'enemies').length === 0) return 'victory';
@@ -22,7 +23,7 @@ export function checkBattleEnd(state: BattleState): DomainEvent[] {
   state.outcome = outcome;
   state.turnWill = 0;
   state.stance = {};
-  state.placedShields = [];
+  setShields(state, []);
   state.struckHands = [];
   state.pending = [];
   state.undo = [];

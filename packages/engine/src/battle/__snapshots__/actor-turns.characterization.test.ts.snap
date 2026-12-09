@@ -1,0 +1,321 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`REQ-SYS-01 turns (characterization) > REQ-SYS-01 shields are placed, removed and dropped by take-hit 1`] = `
+[
+  [
+    {
+      "payload": {
+        "creatureId": "hero",
+        "hex": {
+          "columnIndex": 10,
+          "rowIndex": 8,
+        },
+      },
+      "type": "SHIELD_PLACED",
+    },
+  ],
+  [
+    {
+      "payload": {
+        "creatureId": "hero",
+        "hex": {
+          "columnIndex": 10,
+          "rowIndex": 8,
+        },
+      },
+      "type": "SHIELD_REMOVED",
+    },
+  ],
+  [
+    {
+      "payload": {
+        "creatureId": "hero",
+        "hex": {
+          "columnIndex": 9,
+          "rowIndex": 7,
+        },
+      },
+      "type": "SHIELD_PLACED",
+    },
+  ],
+  [
+    {
+      "payload": {
+        "attackerId": "s1",
+        "blocked": false,
+        "critical": false,
+        "damageBeforeBlock": 2,
+        "damageDealt": 2,
+        "fromHex": {
+          "columnIndex": 10,
+          "rowIndex": 8,
+        },
+        "itemKey": "bone-blade",
+        "resolverId": "rng-chance",
+        "ring": [
+          {
+            "columnIndex": 10,
+            "rowIndex": 8,
+          },
+          {
+            "columnIndex": 9,
+            "rowIndex": 7,
+          },
+          {
+            "columnIndex": 8,
+            "rowIndex": 7,
+          },
+          {
+            "columnIndex": 8,
+            "rowIndex": 8,
+          },
+          {
+            "columnIndex": 8,
+            "rowIndex": 9,
+          },
+          {
+            "columnIndex": 9,
+            "rowIndex": 9,
+          },
+        ],
+        "targetId": "hero",
+      },
+      "type": "STRIKE_LANDED",
+    },
+    {
+      "payload": {
+        "burnedShields": [],
+        "creatureId": "hero",
+        "results": [
+          {
+            "attackerId": "s1",
+            "blocked": false,
+            "critical": false,
+            "damage": 2,
+            "damageBeforeBlock": 2,
+            "damageDealt": 2,
+            "fromHex": {
+              "columnIndex": 10,
+              "rowIndex": 8,
+            },
+            "outcome": "hit",
+            "resolverId": "rng-chance",
+            "strikeId": "b1:strike:1",
+          },
+        ],
+      },
+      "type": "STRIKES_RESOLVED",
+    },
+    {
+      "payload": {
+        "amount": 2,
+        "creatureId": "hero",
+        "hp": 4,
+      },
+      "type": "CREATURE_DAMAGED",
+    },
+  ],
+]
+`;
+
+exports[`REQ-SYS-01 turns (characterization) > REQ-SYS-01 the AI defends inside the hero strike command 1`] = `
+[
+  {
+    "payload": {
+      "attackerId": "hero",
+      "cost": 7,
+      "fromHex": {
+        "columnIndex": 9,
+        "rowIndex": 8,
+      },
+      "hand": "right",
+      "id": "b1:strike:1",
+      "itemKey": "sword",
+      "power": 2,
+      "ring": [
+        {
+          "columnIndex": 11,
+          "rowIndex": 8,
+        },
+        {
+          "columnIndex": 10,
+          "rowIndex": 7,
+        },
+        {
+          "columnIndex": 9,
+          "rowIndex": 7,
+        },
+        {
+          "columnIndex": 9,
+          "rowIndex": 8,
+        },
+        {
+          "columnIndex": 9,
+          "rowIndex": 9,
+        },
+        {
+          "columnIndex": 10,
+          "rowIndex": 9,
+        },
+      ],
+      "targetId": "s1",
+      "willLeft": 13,
+    },
+    "type": "STRIKE_DEALT",
+  },
+  {
+    "payload": {
+      "attackerId": "hero",
+      "deadlineMs": 5000,
+      "defenderId": "s1",
+    },
+    "type": "REACTION_OPENED",
+  },
+  {
+    "payload": {
+      "creatureId": "s1",
+      "hex": {
+        "columnIndex": 10,
+        "rowIndex": 7,
+      },
+    },
+    "type": "SHIELD_PLACED",
+  },
+  {
+    "payload": {
+      "attackerId": "hero",
+      "blocked": false,
+      "critical": false,
+      "damageBeforeBlock": 2,
+      "damageDealt": 2,
+      "fromHex": {
+        "columnIndex": 9,
+        "rowIndex": 8,
+      },
+      "itemKey": "sword",
+      "resolverId": "rng-chance",
+      "ring": [
+        {
+          "columnIndex": 11,
+          "rowIndex": 8,
+        },
+        {
+          "columnIndex": 10,
+          "rowIndex": 7,
+        },
+        {
+          "columnIndex": 9,
+          "rowIndex": 7,
+        },
+        {
+          "columnIndex": 9,
+          "rowIndex": 8,
+        },
+        {
+          "columnIndex": 9,
+          "rowIndex": 9,
+        },
+        {
+          "columnIndex": 10,
+          "rowIndex": 9,
+        },
+      ],
+      "targetId": "s1",
+    },
+    "type": "STRIKE_LANDED",
+  },
+  {
+    "payload": {
+      "burnedShields": [
+        {
+          "columnIndex": 10,
+          "rowIndex": 7,
+        },
+      ],
+      "creatureId": "s1",
+      "results": [
+        {
+          "attackerId": "hero",
+          "blocked": false,
+          "critical": false,
+          "damage": 2,
+          "damageBeforeBlock": 2,
+          "damageDealt": 2,
+          "fromHex": {
+            "columnIndex": 9,
+            "rowIndex": 8,
+          },
+          "outcome": "hit",
+          "resolverId": "rng-chance",
+          "strikeId": "b1:strike:1",
+        },
+      ],
+    },
+    "type": "STRIKES_RESOLVED",
+  },
+  {
+    "payload": {
+      "amount": 2,
+      "creatureId": "s1",
+      "hp": 1,
+    },
+    "type": "CREATURE_DAMAGED",
+  },
+]
+`;
+
+exports[`REQ-SYS-01 turns (characterization) > REQ-SYS-01 the AI does not act when its turn starts, only after the next signal 1`] = `
+[
+  {
+    "payload": {
+      "attackerId": "s1",
+      "cost": 7,
+      "fromHex": {
+        "columnIndex": 10,
+        "rowIndex": 8,
+      },
+      "hand": "right",
+      "id": "b1:strike:1",
+      "itemKey": "bone-blade",
+      "power": 2,
+      "ring": [
+        {
+          "columnIndex": 10,
+          "rowIndex": 8,
+        },
+        {
+          "columnIndex": 9,
+          "rowIndex": 7,
+        },
+        {
+          "columnIndex": 8,
+          "rowIndex": 7,
+        },
+        {
+          "columnIndex": 8,
+          "rowIndex": 8,
+        },
+        {
+          "columnIndex": 8,
+          "rowIndex": 9,
+        },
+        {
+          "columnIndex": 9,
+          "rowIndex": 9,
+        },
+      ],
+      "targetId": "hero",
+      "willLeft": 13,
+    },
+    "type": "STRIKE_DEALT",
+  },
+  {
+    "payload": {
+      "attackerId": "s1",
+      "deadlineMs": 5000,
+      "defenderId": "hero",
+    },
+    "type": "REACTION_OPENED",
+  },
+]
+`;

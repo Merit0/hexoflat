@@ -137,9 +137,12 @@ export function deployBattle(input: DeploymentInput): Deployment {
   const zones = deploymentZones(field, direction, ambush, input.rules);
   const heroSpots = farthestFirst(zones.heroes, direction, 1);
   const heroes = input.heroes.map((hero, i) => placedAt(hero, heroSpots[i]));
-  const taken = new Set(heroes.map((h) => coordinateKey(positionOf(h))));
+  const taken = new Set(heroes.map((h) => coordinateKey(positionOf({ creatures: heroes }, h))));
   const enemyOrder = ambush
-    ? nearestTo(zones.enemies, heroes.map(positionOf))
+    ? nearestTo(
+        zones.enemies,
+        heroes.map((h) => positionOf({ creatures: heroes }, h)),
+      )
     : farthestFirst(zones.enemies, direction, -1);
   const free = enemyOrder.filter((hex) => !taken.has(coordinateKey(hex)));
   if (heroSpots.length < heroes.length || free.length < input.members.length) {

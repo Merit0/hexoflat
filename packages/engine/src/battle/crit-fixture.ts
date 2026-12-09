@@ -4,6 +4,7 @@ import { isFreeHex } from './battle-board';
 import { hexNeighbours } from './hex-battle-geom';
 import { deriveStream } from '../utils/random-seeded';
 import { clearBattleHex } from './battle-field';
+import { setShields } from './participants';
 
 /** Dev-only arrangement: a favourable real roll, never a forced critical outcome. */
 export function prepareCritTarget(battle: BattleState): void {
@@ -27,7 +28,7 @@ export function prepareCritTarget(battle: BattleState): void {
   battle.turnWill = BATTLE_RULES.willPerTurn;
   battle.pending = [];
   battle.reaction = undefined;
-  battle.placedShields = [];
+  setShields(battle, []);
   battle.struckHands = [];
   battle.undo = [];
   for (let index = battle.strikeSeq; index < battle.strikeSeq + 10_000; index++) {

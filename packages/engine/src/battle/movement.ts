@@ -32,11 +32,11 @@ export function moveCreature(
   atMs: number,
   rules: BattleRules,
 ): DomainEvent[] | BattleRejection {
-  if (!isAdjacentHex(positionOf(mover), hex)) return reject('NOT_ADJACENT');
+  if (!isAdjacentHex(positionOf(state, mover), hex)) return reject('NOT_ADJACENT');
   if (!isFreeHex(state, hex)) return reject('HEX_BLOCKED');
   if (inCollectPhase(state)) return collectStep(state, mover, hex);
 
-  const cost = stepCost(state, positionOf(mover), hex, rules);
+  const cost = stepCost(state, positionOf(state, mover), hex, rules);
   const refused = spendTurnWill(state, cost);
   if (refused) return refused;
 
@@ -44,7 +44,13 @@ export function moveCreature(
   state.undo.push({ from, to: { ...hex }, cost });
   const moved: DomainEvent = {
     type: 'CREATURE_MOVED',
-    payload: { creatureId: mover.id, from, to: positionOf(mover), cost, willLeft: state.turnWill },
+    payload: {
+      creatureId: mover.id,
+      from,
+      to: positionOf(state, mover),
+      cost,
+      willLeft: state.turnWill,
+    },
   };
   if (!isHazardHex(state, hex)) return [moved];
   state.undo = [];
@@ -81,7 +87,7 @@ export function cheapestPaths(
   mover: BattleCreature,
   rules: BattleRules,
 ): Map<string, PathNode> {
-  const start = coordinateKey(positionOf(mover));
+  const start = coordinateKey(positionOf(state, mover));
   const nodes = new Map<string, PathNode>([[start, { cost: 0, prev: null }]]);
   const open = [start];
   while (open.length) {

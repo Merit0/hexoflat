@@ -1,8 +1,9 @@
 import type { DomainEvent } from '../commands/types';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { TokenLayer } from '../map/models/board-token-store';
+import type { ActorKind } from '../actors/actor-command';
 
-export type TokenActor = 'CROUPIER' | 'PLAYER' | 'AI';
+export type TokenActor = ActorKind;
 
 export interface TokenSpot {
   at: IHexCoordinates;

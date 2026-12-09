@@ -125,22 +125,22 @@ export function heroDoes(
   heroId = 'hero',
   atMs = 0,
 ): { battle: BattleState; events: DomainEvent[] } {
-  const result = applyBattleCommand(battle, {
+  const result = applyBattleCommand(structuredClone(battle), {
     type: 'BATTLE',
     payload: { kind: 'hero', heroId, atMs, action },
   });
-  return { battle: result.battle!, events: result.events };
+  return { battle: rejectionOf(result.events) ? battle : result.battle!, events: result.events };
 }
 
 export function enemyTurn(
   battle: BattleState,
   atMs = 0,
 ): { battle: BattleState; events: DomainEvent[] } {
-  const result = applyBattleCommand(battle, {
+  const result = applyBattleCommand(structuredClone(battle), {
     type: 'BATTLE',
     payload: { kind: 'run-enemy-turn', atMs },
   });
-  return { battle: result.battle!, events: result.events };
+  return { battle: rejectionOf(result.events) ? battle : result.battle!, events: result.events };
 }
 
 export function eventTypes(events: DomainEvent[]): string[] {

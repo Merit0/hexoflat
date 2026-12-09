@@ -20,7 +20,7 @@ function throwBackHex(
 ): IHexCoordinates | null {
   if (backHex && isFreeHex(state, backHex, creature.id)) return backHex;
   const away = (hex: IHexCoordinates) => (pusherHex ? battleDistance(hex, pusherHex) : 0);
-  const options = freeNeighbours(state, positionOf(creature))
+  const options = freeNeighbours(state, positionOf(state, creature))
     .filter((hex) => !isHazardHex(state, hex))
     .sort((a, b) => away(b) - away(a) || compareBattleHexes(a, b));
   return options[0] ?? null;
@@ -60,7 +60,7 @@ export function enterSaw(
 ): DomainEvent[] {
   const triggered: DomainEvent = {
     type: 'HAZARD_TRIGGERED',
-    payload: { creatureId: creature.id, hex: positionOf(creature), hazard: 'saw' },
+    payload: { creatureId: creature.id, hex: positionOf(state, creature), hazard: 'saw' },
   };
   if (creature.side === 'heroes') {
     return [

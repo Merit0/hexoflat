@@ -4,10 +4,10 @@ import type { ProgressState } from '../aggregates/progress-state';
 import type { InventoryState } from '../inventory/inventory-state';
 import { BATTLE_RULES, type BattleRules } from '../battle/battle-content';
 import type { BattleAction } from '../battle/battle-commands';
-import type { BattleState } from '../battle/battle-state';
+import type { BattleCreature, BattleState } from '../battle/battle-state';
 import { creatureById } from '../battle/battle-board';
-import { applyBattleCommand } from '../battle/apply-battle';
-import { performAction } from '../battle/perform-action';
+import { actInBattle, applyBattleCommand } from '../battle/apply-battle';
+import { CROUPIER_ACTOR } from '../actors/actor-command';
 import type { IInventoryDraft } from '../inventory/apply-stock';
 import { isRejection } from '../battle/battle-rejection';
 import {
@@ -92,11 +92,11 @@ function writeHealth(session: Session, battle: BattleState): void {
 
 function record(
   session: Session,
-  before: BattleState | null,
+  turnBefore: string | null,
   next: BattleState,
   raw: DomainEvent[],
 ) {
-  if (!before || turnKey(before) !== turnKey(next)) next.turnClockMs = session.run.now;
+  if (turnBefore !== turnKey(next)) next.turnClockMs = session.run.now;
   session.world.battle = next;
   writeHealth(session, next);
   const rewarded = grantEquipmentTaskWill(session.progress.knowledge, session.inventory, raw);
@@ -115,18 +115,16 @@ function settleOverdue(session: Session): void {
   if (!battle || battle.phase === 'ended') return;
   const { now } = session.run;
   const grace = session.rules.networkGraceMs;
-  const next = structuredClone(battle);
   const timeout = battle.task
-    ? { creatureId: battle.task.creatureId, due: battle.task.deadlineMs, kind: 'task-timeout' }
+    ? { due: battle.task.deadlineMs, kind: 'task-timeout' }
     : battle.reaction
-      ? { creatureId: battle.activeId, due: battle.reaction.deadlineMs, kind: 'reaction-timeout' }
+      ? { due: battle.reaction.deadlineMs, kind: 'reaction-timeout' }
       : null;
-  if (timeout && now > timeout.due + grace) {
-    const actor = creatureById(next, timeout.creatureId);
-    const action = { kind: timeout.kind } as BattleAction;
-    const done = actor ? performAction(next, actor, action, now, session.rules) : null;
-    if (done && !isRejection(done)) record(session, battle, next, done);
-  }
+  if (!timeout || now <= timeout.due + grace) return;
+  const turnBefore = turnKey(battle);
+  const action = { kind: timeout.kind } as BattleAction;
+  const done = actInBattle(battle, { actor: CROUPIER_ACTOR, action, atMs: now }, session.rules);
+  if (!isRejection(done)) record(session, turnBefore, battle, done);
 }
 
 function enemyTurnDue(battle: BattleState, session: Session): boolean {
@@ -139,13 +137,14 @@ function playOverdue(session: Session): void {
   settleOverdue(session);
   const battle = session.world.battle;
   if (!battle || !enemyTurnDue(battle, session)) return;
+  const turnBefore = turnKey(battle);
   const result = applyBattleCommand(
     battle,
     { type: 'BATTLE', payload: { kind: 'run-enemy-turn', atMs: session.run.now } },
     session.rules,
   );
   if (result.battle && !rejection(result.events))
-    record(session, battle, result.battle, result.events);
+    record(session, turnBefore, result.battle, result.events);
 }
 
 function tooEarly(battle: BattleState, action: BattleAction, now: number): boolean {
@@ -268,6 +267,11 @@ function closeBattleWorld(session: Session): BattleWorldOutcome {
   };
 }
 
+function heldBefore(battle: BattleState, heroId: string): BattleCreature | null {
+  const hero = creatureById(battle, heroId);
+  return hero ? { ...hero, hands: { ...hero.hands } } : null;
+}
+
 function fightBattleWorld(session: Session, payload: BattlePayload): BattleWorldOutcome {
   const battle = session.world.battle;
   if (!battle) return fail(session, 'NO_BATTLE');
@@ -285,6 +289,9 @@ function fightBattleWorld(session: Session, payload: BattlePayload): BattleWorld
     return fail(session, 'TOO_EARLY');
   }
   const draft: IInventoryDraft = { current: session.inventory, events: [] };
+  const turnBefore = turnKey(battle);
+  const setsHands = payload.kind === 'hero' && payload.action.kind === 'set-hands';
+  const before = setsHands ? heldBefore(battle, session.run.heroId) : null;
   const result = applyBattleCommand(battle, { type: 'BATTLE', payload: fight }, session.rules, {
     inventory: draft,
   });
@@ -292,15 +299,14 @@ function fightBattleWorld(session: Session, payload: BattlePayload): BattleWorld
   if (refused || !result.battle) return fail(session, refused ?? 'NO_BATTLE', result.events);
   if (draft.current) session.inventory = draft.current;
   result.events.push(...draft.events);
-  if (payload.kind === 'hero' && payload.action.kind === 'set-hands') {
-    const before = creatureById(battle, session.run.heroId);
+  if (setsHands) {
     const after = creatureById(result.battle, session.run.heroId);
     const synced = before && after ? syncHandsToInventory(session.inventory, before, after) : null;
     if (!synced) return fail(session, 'HANDS_MISMATCH');
     session.inventory = synced;
     if (after) restoreHandTokens(after, synced);
   }
-  record(session, battle, result.battle, result.events);
+  record(session, turnBefore, result.battle, result.events);
   return finish(session, null, null);
 }
 

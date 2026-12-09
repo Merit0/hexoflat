@@ -46,7 +46,9 @@ export function livingCreatureAt(
   state: BattleBoardView,
   hex: IHexCoordinates,
 ): BattleCreature | null {
-  return participantsOf(state).find((c) => isAlive(c) && sameHex(positionOf(c), hex)) ?? null;
+  return (
+    participantsOf(state).find((c) => isAlive(c) && sameHex(positionOf(state, c), hex)) ?? null
+  );
 }
 
 export function pushableAt(state: BattleBoardView, hex: IHexCoordinates): BoardToken | null {

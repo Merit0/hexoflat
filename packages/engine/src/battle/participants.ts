@@ -3,6 +3,7 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import type { BattleCreature, BattleState } from './battle-state';
 
 export type ParticipantStore = Pick<BattleState, 'creatures' | 'field'>;
+export type ShieldStore = Pick<BattleState, 'placedShields'>;
 export type ParticipantTraits = Omit<BattleCreature, 'pos' | 'hp' | 'maxHp'>;
 
 export function newParticipant(
@@ -30,8 +31,28 @@ export function participantById(
   return store.creatures.find((participant) => participant.id === id) ?? null;
 }
 
-export function positionOf(participant: Pick<BattleCreature, 'pos'>): IHexCoordinates {
-  return participant.pos;
+export function positionOf(
+  store: Pick<ParticipantStore, 'creatures'>,
+  participant: Pick<BattleCreature, 'id'>,
+): IHexCoordinates {
+  const stored = participantById(store, participant.id);
+  if (!stored) throw new Error(`PARTICIPANT_MISSING: ${participant.id}`);
+  return stored.pos;
+}
+
+export function participantsOnSide(
+  store: Pick<ParticipantStore, 'creatures'>,
+  side: BattleCreature['side'],
+): BattleCreature[] {
+  return store.creatures.filter((participant) => participant.side === side);
+}
+
+export function shieldsOf(store: ShieldStore): IHexCoordinates[] {
+  return store.placedShields;
+}
+
+export function setShields(store: ShieldStore, shields: IHexCoordinates[]): void {
+  store.placedShields = shields;
 }
 
 export function hpOf(participant: Pick<BattleCreature, 'hp'>): number {
