@@ -10,13 +10,13 @@ import type { IInventoryDraft } from '../inventory/apply-stock';
 import { emptyInventoryState, type InventoryState } from '../inventory/inventory-state';
 import { applyBattleCommand } from './apply-battle';
 import { enemyCreature } from './battle-catalogue';
-import { applyDamage } from './battle-end';
+import { damageAndCheckBattleEnd } from './battle-end';
 import { BATTLE_RULES } from './battle-content';
 import { creatureById } from './battle-board';
 import type { BattleAction } from './battle-commands';
 import type { BattleCreatureView, BattleState, BattleTokenSecret } from './battle-state';
 import { type BattleHexLook } from './battle-field';
-import { battleFieldFromLooks } from './legacy-battle-field';
+import { battleFieldFromLooks } from './battle-layout-test-setup';
 import { hexagonBoard, hero, TEST_TOKEN_SECRET } from './battle-test-setup';
 import { graveLootSource, graveTokenSource } from './grave-token-source';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -74,7 +74,7 @@ export function fight(
 export function slay(state: BattleState, ...ids: string[]): void {
   for (const id of ids) {
     const creature = creatureById(state, id)!;
-    applyDamage(state, creature, hpOf(creature));
+    damageAndCheckBattleEnd(state, creature, hpOf(creature));
   }
 }
 

@@ -16,7 +16,7 @@ import {
 } from './battle-test-setup';
 import { graveLootSource, graveTokenSource } from './grave-token-source';
 import { type BattleCreatureView, type BattleState } from './battle-state';
-import { applyDamage } from './battle-end';
+import { damageAndCheckBattleEnd } from './battle-end';
 import { enterCollectPhase } from './collect';
 import { createGraveContainer } from './grave-contents';
 import { trophyBonusFor } from './trophy-bonus';
@@ -170,7 +170,7 @@ describe('A09 lethal weapon Trophy', () => {
 
   it('does not award Trophy for environmental damage or enemy weapons', () => {
     const state = ready(2);
-    applyDamage(state, participantsOf(state)[1], 99);
+    damageAndCheckBattleEnd(state, participantsOf(state)[1], 99);
     expect(state.collect!.graves[0].trophyBonuses).toBeUndefined();
     const player = participantsOf(state)[0];
     expect(trophyBonusFor({ ...player, side: 'enemies' }, handsOf(player).right)).toBe(0);
@@ -199,7 +199,7 @@ describe('A09 lethal weapon Trophy', () => {
     expect(participantsOf(killed)[1].trophyBonus).toBe(2);
     handsOf(participantsOf(killed)[0]).right!.token!.attributes = [];
     const loaded = reloadedBattle(killed);
-    applyDamage(
+    damageAndCheckBattleEnd(
       loaded,
       participantsOf(loaded).find((creature) => creature.id === 'far')!,
       1,

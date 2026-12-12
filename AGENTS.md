@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T4c-10c: the croupier settles source-board squads via `removeToken` or `changeTokenState` (REQ-BT-17), the hero returns to the start hex on victory, participant damage lives in `participants.ts`, and the embedded battle readers are gone.
 - T4c-10b′: battle commands run on registered tokens, with `boardId` in `BattleState` and the same hero token carried by the croupier. The API persists `battle:<battleId>` separately and rejects embedded battles (REQ-BT-07/11/15). Remains stay on TOP and block steps, inspection uses the chest mechanism, potions are spent on use, and the web receives the existing projection.
 - T4c-10a′: tests build a battle only through `battle/battle-entry-test-setup.ts` (`testBattleStart` over `startBattle`, `battleWith`, `reloadedBattle`; web `local-battle.ts` starts through it) and read or set participants only through `participants.ts` or the projection; ESLint `hexoflat-battle/no-battle-storage-access` on test files (REQ-BT-18)
 - T4c-9 (chain 2/3): one actor command `{ actor, action }` (`src/actors/actor-command.ts`): battle `actInBattle` (turn by `battle-turn-system.ts` `grantTurn` before validation; AI only after the croupier `NEXT`, which `run-enemy-turn` maps to), world `actInWorld` (`BATTLE_OPEN`, `NOT_YOUR_TURN`); validate then apply, no clone rollback (REQ-SYS-01/02); `positionOf(store, p)`, `setShields`/`shieldsOf`; turn files in REQ-BT-16

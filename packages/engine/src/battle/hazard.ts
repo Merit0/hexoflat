@@ -3,7 +3,7 @@ import type { BattleRules } from './battle-content';
 import type { BattleCreature, BattleState } from './battle-state';
 import { freeNeighbours, isAlive, isFreeHex, isHazardHex } from './battle-board';
 import { battleDistance, compareBattleHexes } from './hex-battle-geom';
-import { applyDamage } from './battle-end';
+import { damageAndCheckBattleEnd } from './battle-end';
 import { issueTask } from './timed-task';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { hpOf, moveParticipant, positionOf } from './participants';
@@ -46,7 +46,7 @@ export function sawOutcome(
   backHex: IHexCoordinates | undefined,
   pusherHex: IHexCoordinates | undefined,
 ): DomainEvent[] {
-  const damage = dodged ? [] : applyDamage(state, creature, sawDamage(hpOf(creature)));
+  const damage = dodged ? [] : damageAndCheckBattleEnd(state, creature, sawDamage(hpOf(creature)));
   return [...damage, ...throwClearOfSaw(state, creature, backHex, pusherHex)];
 }
 

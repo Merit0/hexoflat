@@ -2,7 +2,7 @@ import type { DomainEvent } from '../commands/types';
 import type { BattleCreature, BattleOutcome, BattleState } from './battle-state';
 import { isAlive, livingOnSide } from './battle-board';
 import { enterCollectPhase } from './collect';
-import { hpOf, participantsOf, setHp, setShields, setTrophyBonus } from './participants';
+import { applyDamage, hpOf, participantsOf, setShields } from './participants';
 
 function decideOutcome(state: BattleState): BattleOutcome | null {
   if (livingOnSide(state, 'enemies').length === 0) return 'victory';
@@ -41,24 +41,21 @@ export function checkBattleEnd(state: BattleState): DomainEvent[] {
     : [ended];
 }
 
-export function applyDamage(
+export function damageAndCheckBattleEnd(
   state: BattleState,
   creature: BattleCreature,
   amount: number,
   trophyBonus = 0,
 ): DomainEvent[] {
-  if (amount <= 0 || !isAlive(creature)) return [];
-  const hp = Math.max(0, hpOf(creature) - amount);
-  setHp(creature, hp);
-  const events: DomainEvent[] = [
-    { type: 'CREATURE_DAMAGED', payload: { creatureId: creature.id, amount, hp } },
-  ];
-  if (hp > 0) return events;
-
-  if (creature.side === 'enemies' && trophyBonus > 0) setTrophyBonus(creature, trophyBonus);
+  const damaged = applyDamage(creature, amount, trophyBonus);
+  if (!damaged) return [];
+  if (hpOf(creature) > 0) return [damaged];
 
   state.pending = state.pending.filter((s) => s.targetId !== creature.id);
   if (state.lootEnabled) state.fallen = [...(state.fallen ?? []), creature.id];
-  events.push({ type: 'CREATURE_FELL', payload: { creatureId: creature.id } });
-  return [...events, ...checkBattleEnd(state)];
+  return [
+    damaged,
+    { type: 'CREATURE_FELL', payload: { creatureId: creature.id } },
+    ...checkBattleEnd(state),
+  ];
 }

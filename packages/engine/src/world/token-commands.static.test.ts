@@ -23,6 +23,7 @@ const SITES: Record<string, string> = {
   'portal/portal-placement.ts': 'camp portal',
   'map/object-placement.ts': 'map object',
   'squads/squad-actions.ts': 'scouted',
+  'squads/squad-battle.ts': 'battle result',
   'world/tile-diff.ts': 'restore from a diff',
 };
 
@@ -50,8 +51,6 @@ const OUTSIDE_THE_LAYER: Record<string, string> = {
     'T5: Seeker run state, not a board token',
   'quests/seeker-actions.ts run.chest.container = container':
     'T5: Seeker run state, not a board token',
-  'squads/squad-battle.ts squad.creature.attempts = (squad.creature.attempts ?? 0) + 1':
-    'T4c-10: battle result',
   'quests/trail.ts stats.attempts = attempt + 1': 'not a token',
   "models/user-model.ts this.id = ''": 'not a token',
   'models/user-model.ts this.id = id': 'not a token',
@@ -233,5 +232,24 @@ describe('REQ-CMD-07 no world or delve code writes a token outside the layer', (
       'probe.ts:4',
       'probe.ts:5',
     ]);
+  });
+});
+
+describe('REQ-BT-17 battle settlement uses token commands', () => {
+  it('REQ-BT-17 closeBattle has no restore operation or direct token-state write', () => {
+    const path = 'squads/squad-battle.ts';
+    const source = ts.createSourceFile(path, textOf(path), ts.ScriptTarget.Latest, true);
+    const close = source.statements.find(
+      (node): node is ts.FunctionDeclaration =>
+        ts.isFunctionDeclaration(node) && node.name?.text === 'closeBattle',
+    );
+    expect(close).toBeDefined();
+    expect(
+      scan(path, close!.getText(), (node) => {
+        if (ts.isCallExpression(node) && node.expression.getText() === 'restoreToken')
+          return node.getText();
+        return directWrite(node) ?? stateWrite(node);
+      }),
+    ).toEqual([]);
   });
 });

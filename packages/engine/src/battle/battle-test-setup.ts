@@ -5,7 +5,7 @@ export const NO_BASE_CRIT_RULES: BattleRules = { ...BATTLE_RULES, heroBaseCrit: 
 import type { BattleAction } from './battle-commands';
 import type { BattleCreatureView, BattleState } from './battle-state';
 import { battleFieldLooks, capableTokens, type BattleHexLook } from './battle-field';
-import { type LegacyBattleObject } from './legacy-battle-field';
+import { type BattleObjectPlacement } from './battle-layout-test-setup';
 import { applyBattleCommand } from './apply-battle';
 import { creatureById } from './battle-board';
 import { isRejection } from './battle-rejection';
@@ -22,7 +22,7 @@ export function fieldLooks(field: BoardField): Record<string, BattleHexLook> {
   return battleFieldLooks(field);
 }
 
-export function fieldBoulders(field: BoardField): LegacyBattleObject[] {
+export function fieldBoulders(field: BoardField): BattleObjectPlacement[] {
   return capableTokens(field, 'pushable').map(({ id, at }) => ({ id, pos: at }));
 }
 

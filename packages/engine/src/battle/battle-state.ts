@@ -7,7 +7,6 @@ import { dropContextSchema } from '../tokens/drop-context';
 import { basisPointsSchema, mapTierSchema } from '../tokens/token-keys';
 import { boardFieldSchema } from '../boards/board-field';
 import { battlefieldBiomeSchema } from './battlefield';
-import { readLegacyBattle } from './legacy-battle-field';
 
 export const hexCoordinatesSchema = z.object({
   columnIndex: z.number().int(),
@@ -161,7 +160,7 @@ export const battlePlacementSchema = z.strictObject({
 });
 export type BattlePlacement = z.infer<typeof battlePlacementSchema>;
 
-const battleControlSchema = z.object({
+export const battleStateSchema = z.object({
   id: z.string().min(1),
   seed: z.string().min(1),
   round: z.number().int().min(0),
@@ -173,7 +172,6 @@ const battleControlSchema = z.object({
   turnWill: z.number().int().min(0),
   stance: z.record(z.string(), z.number().int().min(0)),
   struckHands: z.array(battleHandSchema),
-  placedShields: z.array(hexCoordinatesSchema),
   wounds: z.record(z.string(), z.array(hexCoordinatesSchema)).default({}),
   pending: z.array(pendingStrikeSchema),
   reaction: reactionSchema.optional(),
@@ -194,20 +192,15 @@ const battleControlSchema = z.object({
   critOverride: z.strictObject({ heroBaseCrit: z.number().int().min(0).max(100) }).optional(),
   uniqueDropOverride: z.strictObject({ chanceBp: basisPointsSchema }).optional(),
   placement: battlePlacementSchema.optional(),
+  boardId: z.string().min(1),
 });
 
-export const battleStateSchema = battleControlSchema
-  .omit({ placedShields: true })
-  .extend({ boardId: z.string().min(1) });
-export const legacyBattleStateSchema = z.preprocess(
-  readLegacyBattle,
-  battleControlSchema.extend({
-    field: boardFieldSchema,
-    creatures: z.array(battleCreatureSchema).min(2),
-  }),
-);
-export type BattleSnapshot = z.infer<typeof legacyBattleStateSchema>;
 export type BattleState = z.infer<typeof battleStateSchema>;
+export type BattleSnapshot = Omit<BattleState, 'boardId'> & {
+  field: z.infer<typeof boardFieldSchema>;
+  creatures: BattleCreatureView[];
+  placedShields: z.infer<typeof hexCoordinatesSchema>[];
+};
 
 export const battleSetupSchema = z.object({
   id: z.string().min(1),

@@ -131,7 +131,6 @@ const WEB = join(__dirname, '../../../../apps/web/src');
 const OLD_FIELD_TYPES =
   /\bBattleTerrain\b|\bBoulder\b|\bboulderSchema\b|\bbattleTerrainSchema\b|\bBATTLE_TERRAINS\b|\bboulders\b/;
 const TOKEN_KEYS = /HEXOBJECT_KEYS\.(ROCK|STONE_WALL)|'rock'|'stone-wall'|contentKey\('saw'\)/;
-const JUSTIFIED_OLD_FIELD = ['battle/legacy-battle-field.ts'];
 
 function sourceFiles(root: string): string[] {
   return readdirSync(root).flatMap((name) => {
@@ -156,13 +155,13 @@ function offenders(root: string, pattern: RegExp, justified: string[]): string[]
 
 describe('REQ-BT-09 no battle field type of its own for boulders and saws', () => {
   it('REQ-BT-09 engine and web code name no battle terrain or boulder field', () => {
-    expect(offenders(ENGINE, OLD_FIELD_TYPES, JUSTIFIED_OLD_FIELD)).toEqual([]);
+    expect(offenders(ENGINE, OLD_FIELD_TYPES, [])).toEqual([]);
     expect(offenders(WEB, OLD_FIELD_TYPES, [])).toEqual([]);
   });
 
   it('REQ-BT-09 battle rules ask token capabilities and name no token key', () => {
     const battle = join(ENGINE, 'battle');
-    expect(offenders(battle, TOKEN_KEYS, ['legacy-battle-field.ts'])).toEqual([]);
+    expect(offenders(battle, TOKEN_KEYS, [])).toEqual([]);
   });
 });
 

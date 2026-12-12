@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyDamage } from '../battle/battle-end';
+import { damageAndCheckBattleEnd } from '../battle/battle-end';
 import { battleTokenId } from '../battle/battle-field';
 import { projectBattleForViewer } from '../battle/projection';
 import { runOf } from '../chests/chest-test-setup';
@@ -119,7 +119,7 @@ describe('REQ-DELVE-011', () => {
     const enemies = participantsOf(battle).filter(({ side }) => side === 'enemies');
     expect(enemies).toHaveLength(3);
     expect(new Set(enemies.map(({ id }) => id)).size).toBe(3);
-    for (const enemy of enemies) applyDamage(battle, enemy, hpOf(enemy));
+    for (const enemy of enemies) damageAndCheckBattleEnd(battle, enemy, hpOf(enemy));
     expect(battle.collect?.graves).toHaveLength(3);
 
     const events = lifecycle(state, { kind: 'close' });
@@ -171,7 +171,7 @@ describe('REQ-DELVE-011', () => {
     const enemies = participantsOf(battle).filter(({ side }) => side === 'enemies');
     expect(enemies).toHaveLength(6);
     battle.uniqueDropOverride = { chanceBp: 10_000 };
-    for (const enemy of enemies) applyDamage(battle, enemy, hpOf(enemy));
+    for (const enemy of enemies) damageAndCheckBattleEnd(battle, enemy, hpOf(enemy));
     expect(battle.collect?.graves).toHaveLength(6);
     const bossGrave = battle.collect?.graves.find(({ hex }) =>
       sameHex(hex, positionOf(battle, enemies[0])),

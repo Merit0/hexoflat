@@ -2,7 +2,7 @@ import type { DomainEvent } from '../commands/types';
 import type { BattleRules } from './battle-content';
 import type { BattleCreature, BattleHand, BattleState, PendingStrike } from './battle-state';
 import { creatureById, isAlive } from './battle-board';
-import { applyDamage } from './battle-end';
+import { damageAndCheckBattleEnd } from './battle-end';
 import { resolveStrike } from './strike-pipeline';
 import { battleHeroStats } from './hero-stats';
 import { trophyBonusFor } from './trophy-bonus';
@@ -128,7 +128,12 @@ function sweepAround(
       ];
     }
     events.push(
-      ...applyDamage(state, victim, resolved.result.damageDealt, trophyBonusFor(attacker, weapon)),
+      ...damageAndCheckBattleEnd(
+        state,
+        victim,
+        resolved.result.damageDealt,
+        trophyBonusFor(attacker, weapon),
+      ),
     );
   }
   return events;
@@ -180,7 +185,12 @@ function resolveAt(
   return [
     ...events,
     ...resolved.events,
-    ...applyDamage(state, defender, resolved.result.damageDealt, trophyBonusFor(attacker, weapon)),
+    ...damageAndCheckBattleEnd(
+      state,
+      defender,
+      resolved.result.damageDealt,
+      trophyBonusFor(attacker, weapon),
+    ),
     ...healBlockedStrike(defender, resolved.result),
     ...(reaction.ranged
       ? []

@@ -188,3 +188,12 @@ export function setField(state: BattleState, field: BoardField): void {
   }
   propIds.splice(0, propIds.length, ...field.tokens.map(({ id }) => id));
 }
+
+export function clearBattleCell(state: BattleState, at: IHexCoordinates): void {
+  const tile = requiredBattleCell(state, at);
+  const map = boardOfBattle(state);
+  tile.terrain = 'ground';
+  for (const layer of ['TOP', 'COVERED'] as const) {
+    if (battlePropAt(map, { tile, layer })) removeToken('CROUPIER', map, tile, layer);
+  }
+}

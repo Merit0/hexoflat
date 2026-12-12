@@ -1,12 +1,12 @@
 import { locationDropContext } from '@hexoflat/engine/registry/location-drop-context';
 import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
-import { battleFieldFromLooks } from '@hexoflat/engine/battle/legacy-battle-field';
+import { battleFieldFromLooks } from '@hexoflat/engine/battle/battle-layout-test-setup';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
 import { COLLECT_REJECTION_CODES } from '@hexoflat/engine/battle/battle-rejection';
 import { enemyCreature } from '@hexoflat/engine/battle/battle-catalogue';
-import { applyDamage } from '@hexoflat/engine/battle/battle-end';
+import { damageAndCheckBattleEnd } from '@hexoflat/engine/battle/battle-end';
 import type {
   BattleCreatureView as BattleCreature,
   BattleState,
@@ -55,7 +55,7 @@ function fight(): BattleState {
 function victory(): BattleState {
   const state = fight();
   const enemy = participantsOf(state).find((c) => c.id === 'w')!;
-  applyDamage(state, enemy, hpOf(enemy));
+  damageAndCheckBattleEnd(state, enemy, hpOf(enemy));
   return state;
 }
 

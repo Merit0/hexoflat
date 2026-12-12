@@ -5,7 +5,7 @@ import { countItem } from '../inventory/plan-stock';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { fullBag } from '../trade/trade-test-setup';
 import { applyBattleCommand } from './apply-battle';
-import { applyDamage } from './battle-end';
+import { damageAndCheckBattleEnd } from './battle-end';
 import { creatureById } from './battle-board';
 import { hexagonBoard } from './battle-test-setup';
 import type { BattleAction } from './battle-commands';
@@ -152,7 +152,7 @@ describe('REQ-LOOT-084 the collection phase', () => {
 
   it('is never entered after a defeat', () => {
     const state = fight([warrior('s1', TARGET)]);
-    applyDamage(state, creatureById(state, 'hero')!, 99);
+    damageAndCheckBattleEnd(state, creatureById(state, 'hero')!, 99);
     expect(state.outcome).toBe('defeat');
     expect(state.collect).toBeUndefined();
     expectRefused(state, stepTo({ columnIndex: 9, rowIndex: 9 }), 'BATTLE_ENDED');

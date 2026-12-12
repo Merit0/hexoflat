@@ -4,10 +4,8 @@ import { drawnTokenId } from '../boards/token-ids';
 import { contentKey } from '../content/content-keys';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
-import { battleBoardMapId } from './battle-field';
-import { readLegacyBattleCoordinates } from './legacy-battle-coordinates';
 
-export interface LegacyBattleObject {
+export interface BattleObjectPlacement {
   id: string;
   pos: IHexCoordinates;
 }
@@ -26,7 +24,7 @@ const TERRAIN_OF_LOOK: Partial<Record<string, TerrainId>> = {
 export function battleFieldFromLooks(
   boardId: string,
   looks: Readonly<Record<string, string>>,
-  boulders: readonly LegacyBattleObject[] = [],
+  boulders: readonly BattleObjectPlacement[] = [],
 ): BoardField {
   const cells: BoardField['cells'] = {};
   const tokens: BoardToken[] = [];
@@ -41,29 +39,4 @@ export function battleFieldFromLooks(
     tokens.push({ id, key: HEXOBJECT_KEYS.ROCK, at: { ...pos } });
   }
   return { cells, tokens };
-}
-
-interface LegacyBattleBoard {
-  board?: unknown;
-  boulders?: unknown;
-  field?: unknown;
-}
-
-function readLegacyBattleField(raw: unknown): unknown {
-  if (!raw || typeof raw !== 'object') return raw;
-  const { board, boulders, ...rest } = raw as LegacyBattleBoard & Record<string, unknown>;
-  if (rest.field !== undefined || !board || typeof board !== 'object') return raw;
-  const objects = Array.isArray(boulders) ? (boulders as LegacyBattleObject[]) : [];
-  return {
-    ...rest,
-    field: battleFieldFromLooks(
-      battleBoardMapId(String(rest.id)),
-      board as Record<string, string>,
-      objects,
-    ),
-  };
-}
-
-export function readLegacyBattle(raw: unknown): unknown {
-  return readLegacyBattleField(readLegacyBattleCoordinates(raw));
 }

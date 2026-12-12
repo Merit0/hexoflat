@@ -35,7 +35,12 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 import { tokenOn } from '@hexoflat/engine/world/token-commands';
-import { participantsOf, moveParticipant, positionOf } from '@hexoflat/engine/battle/participants';
+import {
+  participantsOf,
+  moveParticipant,
+  positionOf,
+  setHp,
+} from '@hexoflat/engine/battle/participants';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -67,14 +72,14 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
     });
   }
 
-  async function openBattle(potions = 0) {
+  async function openBattle(potions = 0, locationKey: 'cave' | 'silesia' = 'cave') {
     const { userId, heroId } = await kit.newPlayer();
     await kit.service.grantItem(userId, heroId, HEXOBJECT_KEYS.SWORD, 1, 'dev');
     if (potions) {
       await kit.service.grantItem(userId, heroId, HEXOBJECT_KEYS.HEALTH_BOTTLE, potions, 'dev');
     }
-    await placeHeroIn(world, userId, heroId, 'cave');
-    await send(userId, heroId, 'WORLD_ENTER', { locationKey: 'cave' });
+    await placeHeroIn(world, userId, heroId, locationKey);
+    await send(userId, heroId, 'WORLD_ENTER', { locationKey });
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
     const presence = (
       (await kit.service.snapshot(userId, heroId)).aggregates.progress!.state as {
@@ -210,6 +215,39 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
     }
   });
 
+  it('REQ-BT-17 a login settles defeat once and persists the source squad attempt and respawn hearts', async () => {
+    const { userId, heroId, expeditionId, docKey, spot } = await openBattle(0, 'silesia');
+    const mapId = docKey.slice('srv-world:'.length);
+    const squadAt = async () => {
+      const held = await readStoredWorld(kit.db, expeditionId, mapId);
+      const tile = held.map.tiles.find(
+        ({ coordinates }) =>
+          coordinates.columnIndex === spot.columnIndex && coordinates.rowIndex === spot.rowIndex,
+      )!;
+      return tokenOn(held.map, tile);
+    };
+    const squadId = (await squadAt())!.id;
+    const held = await readStoredWorld(kit.db, expeditionId, mapId);
+    const battle = held.battle!;
+    setHp(
+      participantsOf(battle).find(({ id }) => id === heroId)!,
+      0,
+    );
+    battle.phase = 'ended';
+    battle.outcome = 'defeat';
+    await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
+
+    for (let login = 0; login < 2; login++) {
+      await world.settleDefeat(userId, heroId);
+      expect(await squadAt()).toMatchObject({ id: squadId, creature: { attempts: 1 } });
+      const { aggregates } = await kit.service.snapshot(userId, heroId);
+      expect(aggregates.progress!.state).toMatchObject({
+        health: { current: 1 },
+        presence: { locationKey: 'camping' },
+      });
+    }
+  });
+
   describe('with grave loot on', () => {
     const originalRules = BATTLE_RULES;
     const tables = LOOT_TABLES as Record<string, unknown>;
@@ -235,6 +273,8 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
       expeditionId: string;
       docKey: string;
       grave: IHexCoordinates;
+      sourceHero: WorldResponse['hero'];
+      squadHex: IHexCoordinates;
     }
 
     async function won(): Promise<Collected> {
@@ -251,13 +291,22 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
       const grave = [...held.battle!.collect!.graves].sort((a, b) => roomy(b.hex) - roomy(a.hex))[0]
         .hex;
       const hero = participantsOf(held.battle!).find((c) => c.side === 'heroes')!;
+      setHp(hero, 3);
       moveParticipant(
         held.battle!,
         hero,
         hexNeighbours(grave).find((hex) => isFreeHex(held.battle!, hex, hero.id))!,
       );
       await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
-      return { userId, heroId, expeditionId, docKey, grave };
+      return {
+        userId,
+        heroId,
+        expeditionId,
+        docKey,
+        grave,
+        sourceHero: opened.started.hero,
+        squadHex: opened.spot,
+      };
     }
 
     afterAll(() => {
@@ -380,7 +429,14 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
 
     it('REQ-LOOT-098 a pickup writes the bag and a ledger row, a close keeps the bag', async () => {
       const c = await won();
-      await loot(c);
+      const inspected = await loot(c);
+      expect(inspected.result).toBe('applied');
+      expect(
+        inspected.steps?.at(-1)?.battle?.creatures.find(({ id }) => id === c.heroId)?.pos,
+      ).toEqual(c.grave);
+      expect(
+        (await kit.service.snapshot(c.userId, c.heroId)).aggregates.progress!.state,
+      ).toMatchObject({ health: { current: 1.5 } });
       const held = await storedAt(c.expeditionId, c.docKey);
       const battle = held.battle!;
       const item = battle.collect!.items[0];
@@ -422,6 +478,18 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
         command: { type: 'WORLD_BATTLE', payload: { heroId: c.heroId, kind: 'close' } },
       });
       expect(closed.result).toBe('applied');
+      expect(closed.hero).toEqual(c.sourceHero);
+      expect(closed.events.map(({ type }) => type)).toEqual(['SQUAD_DEFEATED', 'BATTLE_CLOSED']);
+      const source = await storedAt(c.expeditionId, c.docKey);
+      const squadCell = source.map.tiles.find(
+        ({ coordinates }) =>
+          coordinates.columnIndex === c.squadHex.columnIndex &&
+          coordinates.rowIndex === c.squadHex.rowIndex,
+      )!;
+      expect(tokenOn(source.map, squadCell)).toBeNull();
+      expect(
+        (await kit.service.snapshot(c.userId, c.heroId)).aggregates.progress!.state,
+      ).toMatchObject({ health: { current: 1.5 } });
       expect((await kit.service.snapshot(c.userId, c.heroId)).aggregates.inventory!.state).toEqual(
         bag.state,
       );

@@ -21,6 +21,7 @@ import {
 } from './squad-test-setup';
 import { drawnTokenId } from '../boards/token-ids';
 import { testTokens } from '../world/game-boards-test-setup';
+import { GameBoards } from '../world/game-boards';
 import { tokenOn } from '../world/token-commands';
 import { participantsOf, setHp, setBag } from '../battle/participants';
 
@@ -144,6 +145,59 @@ describe('squad battles, loot, threat and saves', () => {
     const loaded = HexMapModel.fromJSON(saved, 0, { tokens: testTokens() });
     expect(findSquad(loaded, PACK)?.squad.creature).toMatchObject({ scouted: true, attempts: 2 });
   });
+});
+
+describe('battle settlement on the source board', () => {
+  it.each(['victory', 'defeat'] as const)(
+    'REQ-BT-17 the croupier settles every engaged squad on the source board after %s',
+    (outcome) => {
+      const otherHex = { columnIndex: 4, rowIndex: 3 };
+      const otherId = idAt(HEXOBJECT_KEYS.LONE_SKELETON, otherHex);
+      const state = squadWorld({
+        hero: HERO_AT,
+        squads: [
+          { key: HEXOBJECT_KEYS.SKELETON_PACK, at: SQUAD_AT },
+          { key: HEXOBJECT_KEYS.LONE_SKELETON, at: otherHex },
+        ],
+      });
+      hexAction(state, EHexActionType.ATTACK, SQUAD_AT);
+      state.engagement!.squadIds = [PACK, otherId];
+      lifecycle(state, {
+        kind: 'start',
+        heroes: [heroBattleCreature({ id: HERO, hearts: 3, weapon: null, shield: null, bag: [] })],
+      });
+      const battle = state.battle!;
+      battle.outcome = outcome;
+      battle.phase = 'ended';
+      const game = GameBoards.ofBoard(state.map);
+      const squads = [PACK, otherId].map((id) => findSquad(state.map, id)!);
+      game.tokenEvents.drain();
+
+      const events = lifecycle(state, { kind: 'close' });
+
+      const victory = outcome === 'victory';
+      expect(eventTypes(events)).toEqual(
+        victory ? ['SQUAD_DEFEATED', 'SQUAD_DEFEATED', 'BATTLE_CLOSED'] : ['BATTLE_CLOSED'],
+      );
+      expect(game.tokenEvents.drain()).toEqual(
+        squads.map(({ squad, tile }) => ({
+          type: victory ? 'TOKEN_REMOVED' : 'TOKEN_STATE_CHANGED',
+          payload: {
+            actor: 'CROUPIER',
+            boardId: state.map.tokenIds!.boardId,
+            tokenId: squad.id,
+            at: tile.coordinates,
+            layer: 'TOP',
+            ...(victory ? {} : { changed: ['creature'] }),
+          },
+        })),
+      );
+      for (const { squad } of squads) {
+        expect(game.tokenById(squad.id)).toBe(victory ? null : squad);
+        if (!victory) expect(squad.creature.attempts).toBe(1);
+      }
+    },
+  );
 });
 
 describe('B6b save migration (D1, no CONTENT_VERSION bump)', () => {

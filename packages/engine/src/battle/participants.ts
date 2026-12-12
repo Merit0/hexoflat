@@ -1,3 +1,4 @@
+import type { DomainEvent } from '../commands/types';
 import type { BoardField, BoardToken } from '../boards/board-field';
 import type { ContainerState } from '../containers/container';
 import { CONTENT } from '../content/content-map';
@@ -36,6 +37,7 @@ export {
   battlePropAt,
   battleTokenCell,
   bindBattleBoard,
+  clearBattleCell,
   boardOfBattle,
   requiredBattleCell,
   setField,
@@ -324,6 +326,20 @@ export function setTrophyBonus(participant: BattleCreature, trophyBonus: number)
   changeParticipant(participant, { trophyBonus });
 }
 
+export function applyDamage(
+  participant: BattleCreature,
+  amount: number,
+  trophyBonus = 0,
+): DomainEvent | null {
+  const before = hpOf(participant);
+  if (amount <= 0 || before <= 0) return null;
+  const hp = Math.max(0, before - amount);
+  setHp(participant, hp);
+  if (hp === 0 && participant.side === 'enemies' && trophyBonus > 0)
+    setTrophyBonus(participant, trophyBonus);
+  return { type: 'CREATURE_DAMAGED', payload: { creatureId: participant.id, amount, hp } };
+}
+
 export function setHand(
   participant: BattleCreature,
   hand: BattleHand,
@@ -371,15 +387,6 @@ export function retainParticipants(state: BattleState, ids: string[]): void {
     removeToken('CROUPIER', map, cell.tile, cell.layer);
   }
   participantIds.splice(0, participantIds.length, ...ids);
-}
-
-export function clearBattleCell(state: BattleState, at: IHexCoordinates): void {
-  const tile = requiredBattleCell(state, at);
-  const map = boardOfBattle(state);
-  tile.terrain = 'ground';
-  for (const layer of ['TOP', 'COVERED'] as const) {
-    if (battlePropAt(map, { tile, layer })) removeToken('CROUPIER', map, tile, layer);
-  }
 }
 
 export function setParticipantHealth(participant: BattleCreature, hp: number, maxHp: number): void {

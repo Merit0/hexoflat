@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { battleFieldFromLooks } from './legacy-battle-field';
+import { battleFieldFromLooks } from './battle-layout-test-setup';
 import { LOOT_TABLES } from '../content/loot-tables.content';
 import { lootStreamLabel, placeLoot, rollLoot } from '../loot';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
@@ -8,7 +8,7 @@ import { AXIAL_DIRS, axialToOffset, coordinateKey, offsetToAxial } from '../util
 import { battleStableKey, hexNeighbours, sameHex } from './hex-battle-geom';
 import { deriveStream } from '../utils/random-seeded';
 import { applyBattleCommand } from './apply-battle';
-import { applyDamage } from './battle-end';
+import { damageAndCheckBattleEnd } from './battle-end';
 import { BATTLE_RULES } from './battle-content';
 import { creatureById } from './battle-board';
 import { giveTurn, hexagonBoard, hero, TEST_TOKEN_SECRET } from './battle-test-setup';
@@ -58,7 +58,7 @@ describe('REQ-LOOT-077 graves appear at the moment of victory', () => {
 
   it('announces the graves once, in the same answer as the end of the battle', () => {
     const state = fight([warrior('s1', { columnIndex: 10, rowIndex: 8 })]);
-    const events = applyDamage(state, creatureById(state, 's1')!, 99);
+    const events = damageAndCheckBattleEnd(state, creatureById(state, 's1')!, 99);
     expect(events.map((event) => event.type)).toEqual([
       'CREATURE_DAMAGED',
       'CREATURE_FELL',

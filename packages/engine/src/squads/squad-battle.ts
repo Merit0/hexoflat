@@ -39,7 +39,7 @@ import type { TMapTier } from '../tokens/token-keys';
 import { done, refuse, type Outcome, type SquadWorld } from './squad-actions';
 import { BATTLE_CENTRE } from '../battle/hex-battle-geom';
 import { battleBoardMapId } from '../battle/battle-field';
-import { restoreToken } from '../world/token-commands';
+import { changeTokenState, removeToken } from '../world/token-commands';
 import {
   hpOf,
   maxHpOf,
@@ -270,10 +270,17 @@ export function closeBattle(world: SquadWorld): Outcome {
   const victory = battle.outcome === 'victory';
   for (const { squad, tile } of groups) {
     if (victory) {
-      restoreToken(tile, 'TOP', null);
+      removeToken('CROUPIER', world.map, tile);
       events.push({ type: 'SQUAD_DEFEATED', payload: { squadId: squad.id } });
     } else {
-      squad.creature.attempts = (squad.creature.attempts ?? 0) + 1;
+      changeTokenState(
+        'CROUPIER',
+        world.map,
+        tile,
+        { ...squad, creature: { ...squad.creature, attempts: (squad.creature.attempts ?? 0) + 1 } },
+        'TOP',
+        true,
+      );
     }
   }
   const heroes = heroSummaries(battle, engagement);

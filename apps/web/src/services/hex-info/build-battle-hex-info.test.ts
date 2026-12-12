@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { battleBoardMapId, battleFieldLooks } from '@hexoflat/engine/battle/battle-field';
-import { battleFieldFromLooks } from '@hexoflat/engine/battle/legacy-battle-field';
+import { battleFieldFromLooks } from '@hexoflat/engine/battle/battle-layout-test-setup';
 import { battleItem, enemyCreature } from '@hexoflat/engine/battle/battle-catalogue';
 import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import { buildBattleHexInfo, type BattleHexInfoScene } from './build-battle-hex-info';

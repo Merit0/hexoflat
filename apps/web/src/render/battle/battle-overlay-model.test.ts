@@ -1,7 +1,7 @@
 import { reloadedBattle } from '@hexoflat/engine/battle/battle-entry-test-setup';
 import { hexagonBoard } from '@hexoflat/engine/battle/battle-test-setup';
 import { battleBoardMapId, type BattleHexLook } from '@hexoflat/engine/battle/battle-field';
-import { battleFieldFromLooks } from '@hexoflat/engine/battle/legacy-battle-field';
+import { battleFieldFromLooks } from '@hexoflat/engine/battle/battle-layout-test-setup';
 import { describe, expect, it } from 'vitest';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
 import { battleItem, enemyCreature } from '@hexoflat/engine/battle/battle-catalogue';

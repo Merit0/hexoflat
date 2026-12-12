@@ -1,7 +1,7 @@
 import { reloadedBattle } from './battle-entry-test-setup';
 import type { BattleState } from './battle-state';
 import { describe, expect, it } from 'vitest';
-import { battleFieldFromLooks } from './legacy-battle-field';
+import { battleFieldFromLooks } from './battle-layout-test-setup';
 import { giveTurn, hero, skeleton, hexagonBoard, TEST_TOKEN_SECRET } from './battle-test-setup';
 import {
   applyBattleFixture as applyLiveBattleFixture,

@@ -14,7 +14,6 @@ const AXIAL = /\.q\b|\bq:|\bAxial\b|offsetToAxial|axialToOffset|axialToPixel/;
 const JUSTIFIED: Record<string, string> = {
   'packages/engine/src/battle/hex-battle-geom.ts':
     'the geometry: steps, directions, and the stable key that keeps tie order and grave ids',
-  'packages/engine/src/battle/legacy-battle-coordinates.ts': 'the one reader of saved battles',
   'packages/engine/src/battle/battlefield-setup.ts':
     'the approach direction from world cells and the pixel direction from the battle centre',
   'packages/engine/src/battle/grave-container-space.ts':

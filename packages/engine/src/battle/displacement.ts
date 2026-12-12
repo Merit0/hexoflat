@@ -14,7 +14,7 @@ import {
 } from './battle-board';
 import { battleDistance, directionIndex, hexInDirection } from './hex-battle-geom';
 import { reject, type BattleRejection } from './battle-rejection';
-import { applyDamage } from './battle-end';
+import { damageAndCheckBattleEnd } from './battle-end';
 import { enterSaw } from './hazard';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import {
@@ -123,7 +123,7 @@ function settle(
     },
   ];
   if (target.kind !== 'creature') return events;
-  if (fell) events.push(...applyDamage(state, target.creature, rules.fallDamage));
+  if (fell) events.push(...damageAndCheckBattleEnd(state, target.creature, rules.fallDamage));
   if (!isAlive(target.creature) || !isHazardHex(state, final)) return events;
   const backHex = path.length > 1 ? path[path.length - 2] : startHex;
   return [

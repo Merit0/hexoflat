@@ -1,9 +1,13 @@
+import { z } from 'zod';
+import { boardFieldSchema } from '../boards/board-field';
 import { locationDropContext } from '../registry/location-drop-context';
 import { coordinateKey } from '../utils/hex-utils';
 import { BATTLE_RULES, type BattleRules } from './battle-content';
 import { battleBoardMapId, type BattleHexLook } from './battle-field';
 import {
-  legacyBattleStateSchema,
+  battleCreatureSchema,
+  battleStateSchema,
+  hexCoordinatesSchema,
   type BattleCreatureView,
   type BattleSetupInput,
   type BattleState,
@@ -11,7 +15,7 @@ import {
 } from './battle-state';
 import type { BattleResult } from './apply-battle';
 import { BATTLE_CENTRE, BATTLE_FRAME, battleDistance } from './hex-battle-geom';
-import { battleFieldFromLooks, type LegacyBattleObject } from './legacy-battle-field';
+import { battleFieldFromLooks, type BattleObjectPlacement } from './battle-layout-test-setup';
 import { newBattlefieldGame } from './battlefield';
 import { loadBattleBoard } from '../world/battle-board-tokens';
 import {
@@ -23,6 +27,12 @@ import {
   setParticipantShields,
 } from './participants';
 import { startBattle } from './start-battle';
+
+const testBattleSnapshotSchema = battleStateSchema.omit({ boardId: true }).extend({
+  field: boardFieldSchema,
+  creatures: z.array(battleCreatureSchema).min(2),
+  placedShields: z.array(hexCoordinatesSchema),
+});
 
 export const TEST_TOKEN_SECRET = { seed: 'test-token-secret', mapId: 'test-map' };
 
@@ -51,7 +61,7 @@ export function battleWith(
   creatures: BattleCreatureView[],
   board: Record<string, BattleHexLook> = hexagonBoard(),
   seed = 'test-seed',
-  boulders: LegacyBattleObject[] = [],
+  boulders: BattleObjectPlacement[] = [],
 ): BattleState {
   const battle = testBattleStart({
     id: 'b1',
@@ -65,7 +75,7 @@ export function battleWith(
 }
 
 export function readTestBattle(raw: unknown): BattleState {
-  const { field, creatures, placedShields, ...control } = legacyBattleStateSchema.parse(raw);
+  const { field, creatures, placedShields, ...control } = testBattleSnapshotSchema.parse(raw);
   const state = { ...control, boardId: battleBoardMapId(control.id) };
   loadBattleBoard(state, field, creatures, {
     game: newBattlefieldGame(),
@@ -92,7 +102,7 @@ export function checkTestBattle(raw: unknown) {
     raw && typeof raw === 'object' && 'boardId' in raw && !('field' in raw)
       ? snapshotTestBattle(raw as BattleState)
       : raw;
-  const parsed = legacyBattleStateSchema.safeParse(snapshot);
+  const parsed = testBattleSnapshotSchema.safeParse(snapshot);
   return parsed.success ? { success: true as const, data: readTestBattle(parsed.data) } : parsed;
 }
 

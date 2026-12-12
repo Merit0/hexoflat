@@ -2,7 +2,7 @@ import { useBattleStore } from '@/stores/battle-store';
 import { testDeploy } from '@/stores/battle-store.fixture';
 import { battleWith, hero, skeleton } from '@hexoflat/engine/battle/battle-test-setup';
 import { projectBattleForViewer } from '@hexoflat/engine/battle/projection';
-import { applyDamage } from '@hexoflat/engine/battle/battle-end';
+import { damageAndCheckBattleEnd } from '@hexoflat/engine/battle/battle-end';
 import { battleUi, resetBattleUi } from '@/composables/battle-ui-state';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp, type App } from 'vue';
@@ -97,7 +97,8 @@ describe('Inventory USE on the hand in a battle', () => {
     const store = useBattleStore();
     store.prepare(testDeploy(creatures), ['hero']);
     const state = battleWith(creatures);
-    if (won) applyDamage(state, participantsOf(state)[1], hpOf(participantsOf(state)[1]));
+    if (won)
+      damageAndCheckBattleEnd(state, participantsOf(state)[1], hpOf(participantsOf(state)[1]));
     store.projection = projectBattleForViewer(state, 'heroes');
     host.querySelector<HTMLButtonElement>('button')!.click();
     expect(battleUi.stage).toBe(won ? 'action' : 'move');

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BATTLE_RULES } from './battle-content';
 import type { BattleCreatureView, BattleState } from './battle-state';
 import { type BattleHexLook } from './battle-field';
-import { type LegacyBattleObject } from './legacy-battle-field';
+import { type BattleObjectPlacement } from './battle-layout-test-setup';
 import {
   battleWith,
   fieldBoulders,
@@ -30,7 +30,7 @@ const T0 = 1_000;
 function scene(
   creatures: BattleCreatureView[],
   terrain: Record<string, BattleHexLook> = {},
-  boulders: LegacyBattleObject[] = [],
+  boulders: BattleObjectPlacement[] = [],
 ): BattleState {
   return giveTurn(battleWith(creatures, hexagonBoard(3, terrain), 'push-seed', boulders), [
     'hero',
