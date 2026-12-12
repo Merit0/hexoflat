@@ -1,6 +1,7 @@
+import { reloadedBattle } from '@hexoflat/engine/battle/battle-entry-test-setup';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import {
   giveTurn,
   hero,
@@ -16,7 +17,7 @@ async function startedOn(order: string[], creatures: BattleCreature[], board = h
   const store = localBattle().store;
   store.prepare(testDeploy(creatures, board), ['hero']);
   await store.start();
-  localBattle().set(giveTurn(structuredClone(localBattle().state()), order));
+  localBattle().set(giveTurn(reloadedBattle(localBattle().state()), order));
   store.takeEvents();
   return store;
 }

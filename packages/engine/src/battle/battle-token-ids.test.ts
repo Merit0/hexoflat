@@ -37,14 +37,14 @@ describe('REQ-ID-01 battle boards scope every token id', () => {
     expect(first.slice(-3)).toEqual([1, 2, 3].map((n) => battleTokenId('4:4:skeleton-pack#0', n)));
   });
 
-  it('REQ-ID-01 graves take the next play serials of their battle board', () => {
+  it('REQ-ID-01 remains keep the battle-scoped ids of the defeated enemies', () => {
     const battle = won([
       warrior(battleTokenId('b1', 1), { columnIndex: 10, rowIndex: 8 }),
       warrior(battleTokenId('b1', 2), { columnIndex: 8, rowIndex: 8 }),
     ]);
     expect(battle.collect!.graves.map(({ id }) => id)).toEqual([
-      battleTokenId('b1', 3),
-      battleTokenId('b1', 4),
+      battleTokenId('b1', 1),
+      battleTokenId('b1', 2),
     ]);
   });
 });

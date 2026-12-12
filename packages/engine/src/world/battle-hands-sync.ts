@@ -1,6 +1,7 @@
 import type { TEquipSlot } from '../abstraction/hexobject-abstraction';
 import { hexobjectOfBattleItem } from '../battle/battle-catalogue';
 import type { BattleCreature, BattleHand } from '../battle/battle-state';
+import { setHands } from '../battle/participants';
 import {
   mintItem,
   type InventoryState,
@@ -12,7 +13,7 @@ const SLOT_OF_HAND: Record<BattleHand, TEquipSlot> = { right: 'weapon', left: 's
 
 function handItemKey(creature: BattleCreature, hand: BattleHand): THexobjectKey | null {
   const item = creature.hands[hand];
-  return item ? (hexobjectOfBattleItem(item.key) as THexobjectKey | null) : null;
+  return item ? hexobjectOfBattleItem(item.key) : null;
 }
 
 function freeBagCell(inventory: InventoryState): number {
@@ -75,12 +76,22 @@ export function syncHandsToInventory(
   return next;
 }
 
-export function restoreHandTokens(creature: BattleCreature, inventory: InventoryState): void {
+export function handTokensOf(
+  hands: BattleCreature['hands'],
+  inventory: InventoryState,
+): BattleCreature['hands'] {
+  const resolved = { ...hands };
   for (const hand of Object.keys(SLOT_OF_HAND) as BattleHand[]) {
-    const item = creature.hands[hand];
+    const item = hands[hand];
     if (!item) continue;
+    const { token: current, ...traits } = item;
     const token = inventory.equip[SLOT_OF_HAND[hand]]?.token;
-    if (token) item.token = structuredClone(token);
-    else delete item.token;
+    if (token) resolved[hand] = { ...traits, token: structuredClone(token) };
+    else if (current) resolved[hand] = traits;
   }
+  return resolved;
+}
+
+export function restoreHandTokens(creature: BattleCreature, inventory: InventoryState): void {
+  setHands(creature, handTokensOf(creature.hands, inventory));
 }

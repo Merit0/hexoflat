@@ -99,7 +99,6 @@ function passesGame(node: ts.CallExpression | ts.NewExpression, name: string): b
   if (!Object.hasOwn(NEEDS_GAME, name)) return null;
   const needs = NEEDS_GAME[name];
   if (name === 'HexMapBuilder' && !ts.isNewExpression(node)) return null;
-  if (name === 'openBoard' && args.length === 1) return true;
   if (needs.option) return hasGameOption(args[needs.at]);
   const argument = args[needs.at];
   return !!argument && !(ts.isIdentifier(argument) && argument.text === 'undefined');
@@ -158,6 +157,7 @@ describe('REQ-REG-10 production code passes its game explicitly', () => {
       'probe.ts:1 deserializeWorld',
       'probe.ts:2 runBoardPipeline',
       'probe.ts:3 create',
+      'probe.ts:5 openBoard',
     ]);
   });
 });

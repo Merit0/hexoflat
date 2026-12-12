@@ -1,7 +1,8 @@
+import { reloadedBattle } from './battle-entry-test-setup';
 import { describe, expect, it } from 'vitest';
 import { BATTLE_RULES } from './battle-content';
 import { enemyCreature } from './battle-catalogue';
-import type { BattleCreature, BattleState } from './battle-state';
+import type { BattleCreatureView, BattleState } from './battle-state';
 import type { BattleHexLook } from './battle-field';
 import { battleDistance, sameHex, BATTLE_CENTRE } from './hex-battle-geom';
 import {
@@ -22,7 +23,7 @@ import { coordinateKey } from '../utils/hex-utils';
 import { handsOf, positionOf, participantsOf, moveParticipant } from './participants';
 
 function enemyFirst(
-  creatures: BattleCreature[],
+  creatures: BattleCreatureView[],
   terrain: Record<string, BattleHexLook> = {},
 ): BattleState {
   const enemy = creatures.find((c) => c.side === 'enemies')!;
@@ -295,7 +296,7 @@ describe('REQ-BTL-013 enemy AI reads only the projection', () => {
       );
       moveParticipant(start, participantsOf(start)[1], { columnIndex: 11, rowIndex: 8 });
       const battle = strikeOpenedFar(start);
-      const twin = structuredClone(battle);
+      const twin = reloadedBattle(battle);
       twin.pending[0].fromHex = { columnIndex: 12, rowIndex: 8 };
       expect(decide(battle)).toEqual(decide(twin));
     },
@@ -303,7 +304,7 @@ describe('REQ-BTL-013 enemy AI reads only the projection', () => {
 });
 
 function strikeOpenedFar(start: BattleState): BattleState {
-  const next = structuredClone(start);
+  const next = reloadedBattle(start);
   moveParticipant(next, participantsOf(next)[1], { columnIndex: 10, rowIndex: 8 });
   return strikeOpened(next, 'hero', 'e');
 }

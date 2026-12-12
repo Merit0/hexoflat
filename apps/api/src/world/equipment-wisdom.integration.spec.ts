@@ -8,17 +8,9 @@ import { CAMP_BOOK_HEX } from '@hexoflat/engine/knowledge/camp-book';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { battleWith, giveTurn, hero, skeleton } from '@hexoflat/engine/battle/battle-test-setup';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
-import {
-  ensureExpedition,
-  readServerDocument,
-  writeServerDocument,
-} from '../expedition/expedition-store';
-import {
-  deserializeWorld,
-  onHeldMap,
-  placeHeroIn,
-  serializeWorldDocument,
-} from './world-test-support';
+import { ensureExpedition } from '../expedition/expedition-store';
+import { saveWorldDocument } from './world-documents';
+import { onHeldMap, placeHeroIn, readStoredWorld } from './world-test-support';
 import { WorldService } from './world.service';
 
 describe.skipIf(!inject('dbAvailable'))('A05 Wisdom persistence (real Postgres)', () => {
@@ -135,11 +127,7 @@ describe.skipIf(!inject('dbAvailable'))('A05 Wisdom persistence (real Postgres)'
     await placeHeroIn(world, userId, heroId, 'camping');
     const current = await progress(userId, heroId);
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-    const key = `srv-world:${current.state.presence!.mapId}`;
-    const held = deserializeWorld(
-      JSON.parse((await readServerDocument(kit.db, expeditionId, key))!),
-      0,
-    );
+    const held = await readStoredWorld(kit.db, expeditionId, current.state.presence!.mapId);
     held.battle = giveTurn(
       battleWith([
         hero({ columnIndex: 9, rowIndex: 8 }, { id: heroId }),
@@ -147,9 +135,7 @@ describe.skipIf(!inject('dbAvailable'))('A05 Wisdom persistence (real Postgres)'
       ]),
       [heroId, 's1'],
     );
-    await kit.db.transaction((tx) =>
-      writeServerDocument(tx, expeditionId, key, JSON.stringify(serializeWorldDocument(held))),
-    );
+    await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
     const fixture = (await world.battleFixture(userId, heroId, { kind: 'saw-task' })) as {
       taskCorrectOption: number;
     };

@@ -3,7 +3,7 @@ import { itemDimensionOf } from '@hexoflat/engine/inventory/item-dimension';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { BATTLE_OBJECTS } from '@hexoflat/engine/battle/battle-catalogue';
 import { isAlive } from '@hexoflat/engine/battle/battle-board';
-import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import { battleHexLook, capableTokenAt } from '@hexoflat/engine/battle/battle-field';
 import type { BoardFieldInput } from '@hexoflat/engine/boards/board-field';
 import type { TIconName } from '@/components/gui/icons/item-icons';

@@ -170,9 +170,9 @@ describe('REQ-BT-16 turn files touch participants and shields only through parti
       const text = readFileSync(path, 'utf8');
       return /placedShields\s*(=[^=]|\.(push|splice|pop|shift|unshift)\()/.test(text) ? [path] : [];
     });
-    expect(writes.map((path) => path.slice(ENGINE.length))).toEqual(['battle/participants.ts']);
+    expect(writes).toEqual([]);
     expect(readFileSync(`${ENGINE}battle/participants.ts`, 'utf8')).toMatch(
-      /export function setShields\(/,
+      /export function setParticipantShields\([\s\S]*?changeTokenState\(/,
     );
   });
 

@@ -1,3 +1,5 @@
+import { setField } from './participants';
+import { reloadedBattle } from './battle-entry-test-setup';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -59,8 +61,18 @@ const BOARD_ID = battleBoardMapId('board-type#0');
 const SOURCE = { kind: 'BATTLE' as const, biome: 'crypt' as const, seed: SEED, boardId: BOARD_ID };
 
 describe('REQ-BT-09 the battlefield is the world board type', () => {
-  it('REQ-BT-09 openBoard(BATTLE) builds a world board on the 18x17 frame centred at 9:8', () => {
-    const board = openBoard({ ...SOURCE, locationKey: 'cave' });
+  it('REQ-BT-09 / REQ-REG-06 openBoard(BATTLE) uses the source game on the 18x17 frame', () => {
+    const game = testGame();
+    const source = createServerWorld('camping', 'source', SEED, 'hero', NO_GEAR, game);
+    const board = openBoard(
+      { ...SOURCE, locationKey: 'cave' },
+      { game, heroId: 'hero', sight: NO_GEAR },
+    );
+    expect(game.boardOf(source.mapId)).toBe(source.map);
+    expect(game.boardOf(board.mapId)).toBe(board.map);
+    for (const token of boardFieldOf(board.map).tokens) {
+      expect(game.tokenById(token.id)).toBe(board.map.tokenById(token.id));
+    }
     expect(board.map).toBeInstanceOf(HexMapModel);
     expect([board.map.width, board.map.height]).toEqual([BOARD_COLUMNS, BOARD_ROWS]);
     expect(board.mapId).toBe(BOARD_ID);
@@ -73,7 +85,10 @@ describe('REQ-BT-09 the battlefield is the world board type', () => {
 
   it('REQ-BT-09 the battle keeps the opened board as its cells and token placements', () => {
     const opened = openBattlefieldBoard('cave', SOURCE);
-    const board = openBoard({ ...SOURCE, locationKey: 'cave' });
+    const board = openBoard(
+      { ...SOURCE, locationKey: 'cave' },
+      { game: testGame(), heroId: 'hero', sight: NO_GEAR },
+    );
     expect(opened.field).toEqual(boardFieldOf(board.map));
     expect(generateBattlefield('crypt', SEED, BOARD_ID)).toEqual(opened);
     expect(boardFieldSchema.parse(opened.field)).toEqual(opened.field);
@@ -191,7 +206,14 @@ describe('REQ-BT-12 a content token type with a battle capability works by data 
     );
     const far = Object.keys(field.cells)
       .map(parseCoordinateKey)
-      .find((hex) => battleDistance(hex, from) > 3 && isPassableHex({ field, creatures: [] }, hex));
+      .find(
+        (hex) =>
+          battleDistance(hex, from) > 3 &&
+          isPassableHex(
+            { field, creatures: [] } satisfies import('./battle-board').ProjectedBoard,
+            hex,
+          ),
+      );
     const battle = giveTurn(
       testBattleStart({
         id: 'b1',
@@ -228,13 +250,17 @@ describe('REQ-BT-12 a content token type with a battle capability works by data 
         hero(BATTLE_CENTRE),
         skeleton('s1', { columnIndex: 6, rowIndex: 8 }),
       ]);
-      fieldOf(battle).tokens.push({ id: 'tree-1', key: HEXOBJECT_KEYS.TREE, at });
+      {
+        const field = fieldOf(battle);
+        field.tokens.push({ id: 'tree-1', key: HEXOBJECT_KEYS.TREE, at });
+        setField(battle, field);
+      }
       giveTurn(battle, ['hero', 's1']);
-      const plain = heroDoes(structuredClone(battle), { kind: 'move', hex: at }, 'hero', 1_000);
+      const plain = heroDoes(reloadedBattle(battle), { kind: 'move', hex: at }, 'hero', 1_000);
       expect(plain.battle.task).toBeUndefined();
 
       tree.battle = { hazard: true };
-      const cut = heroDoes(structuredClone(battle), { kind: 'move', hex: at }, 'hero', 1_000);
+      const cut = heroDoes(reloadedBattle(battle), { kind: 'move', hex: at }, 'hero', 1_000);
       expect(cut.battle.task?.kind).toBe('saw');
       expect(eventTypes(cut.events)).toEqual(
         eventTypes(
@@ -295,7 +321,11 @@ describe('REQ-BT-14 the push weight of a token is content data', () => {
       hero(BATTLE_CENTRE, { force }),
       skeleton('s1', { columnIndex: 6, rowIndex: 8 }),
     ]);
-    fieldOf(battle).tokens.push({ id: 'tree-1', key: HEXOBJECT_KEYS.TREE, at });
+    {
+      const field = fieldOf(battle);
+      field.tokens.push({ id: 'tree-1', key: HEXOBJECT_KEYS.TREE, at });
+      setField(battle, field);
+    }
     return giveTurn(battle, ['hero', 's1']);
   }
 

@@ -40,6 +40,7 @@ export function openContainer(input: OpenInput): OpenOutcome {
     neighbours: input.neighbours,
     lists: input.contents,
     bag: input.bag,
+    useVacatedEntry: input.container.kind === 'grave',
   });
   if (!spread.ok) return { ok: false, reason: spread.reason };
   const nothing = spread.plan.placements.length === 0 && spread.plan.toBag.length === 0;

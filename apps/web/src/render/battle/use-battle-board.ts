@@ -1,6 +1,6 @@
 import { watch, type ComputedRef, type Ref } from 'vue';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
-import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import type { BoardFieldInput } from '@hexoflat/engine/boards/board-field';
 import type { BattlefieldBiome } from '@hexoflat/engine/battle/battlefield';
 import type { HexBoardApp } from '@/render/pixi-app';

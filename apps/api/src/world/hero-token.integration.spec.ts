@@ -1,16 +1,16 @@
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
-import { openBoard, parseQuestRunDoc, type WorldRun } from '@hexoflat/engine';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { parseQuestRunDoc } from '@hexoflat/engine';
 import type { Presence } from '@hexoflat/engine/aggregates/progress-state';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
-import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
-import type * as HeroPresence from '@hexoflat/engine/world/hero-presence';
+import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 import { heroSpotOf } from '@hexoflat/engine/world/hero-token';
-import { battleHeroOf } from '@hexoflat/engine/world/battle-seat';
+import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
+import { participantById, positionOf } from '@hexoflat/engine/battle/participants';
 import { expeditionBlobs } from '../db/schema';
 import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
@@ -20,7 +20,7 @@ import { arriveAtQuestEntrance } from '../test-support/quest-entrance';
 import { gameBoardsOf, loadWorldDocument } from './world-documents';
 import {
   EHexActionTypeForTests,
-  deserializeWorld,
+  readStoredWorld,
   onHeldMap,
   placeHeroIn,
   standBesideObject,
@@ -28,17 +28,6 @@ import {
 } from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
 import { participantsOf, setHp } from '@hexoflat/engine/battle/participants';
-
-const seat = vi.hoisted(() => ({ off: false }));
-
-vi.mock('@hexoflat/engine/world/hero-presence', async (importOriginal) => {
-  const original = await importOriginal<typeof HeroPresence>();
-  return {
-    ...original,
-    seatHero: (...args: Parameters<typeof original.seatHero>) =>
-      seat.off ? undefined : original.seatHero(...args),
-  };
-});
 
 const dbAvailable = inject('dbAvailable');
 const CAMP = 'camping';
@@ -133,8 +122,7 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
   async function freeStep(userId: string, heroId: string): Promise<Hex> {
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
     const presence = (await presenceOf(userId, heroId))!;
-    const raw = await readServerDocument(kit.db, expeditionId, `srv-world:${presence.mapId}`);
-    const held = deserializeWorld(JSON.parse(raw!), 0);
+    const held = await readStoredWorld(kit.db, expeditionId, presence.mapId);
     const tiles = new Map(held.map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
     return getHexNeighbors(presence.coordinates!)
       .filter((hex) => {
@@ -251,20 +239,23 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     const saved = JSON.parse((await readServerDocument(kit.db, expeditionId, key))!) as {
       heroCoordinates: Hex | null;
     };
-    const cell = await kit.db.transaction(async (tx) => {
-      await loadWorldDocument(tx, {
+    await kit.db.transaction(async (tx) => {
+      const world = await loadWorldDocument(tx, {
         expeditionId,
         heroId,
         mapId: presence.mapId,
         now: 0,
         presence,
       });
-      return heroSpotOf(gameBoardsOf(tx), heroId)?.tile.coordinates ?? null;
+      const spot = heroSpotOf(gameBoardsOf(tx), heroId);
+      const active = world?.battle;
+      const hero = active && participantById(active, heroId);
+      expect(spot?.mapId).toBe(active ? battleBoardMapId(active.id) : presence.mapId);
+      expect(spot?.tile.coordinates).toEqual(
+        active && hero ? positionOf(active, hero) : presence.coordinates,
+      );
     });
-    expect({ token: cell, saved: saved.heroCoordinates }).toEqual({
-      token: presence.coordinates,
-      saved: presence.coordinates,
-    });
+    expect(saved.heroCoordinates).toEqual(presence.coordinates);
   }
 
   it('REQ-HERO-04 every endpoint that answers with the hero position answers as recorded', async () => {
@@ -296,36 +287,7 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     }).toMatchSnapshot();
   });
 
-  it('REQ-HERO-07 the switch turns off seatHero inside the engine', () => {
-    const game = testGame();
-    const board = openBoard(
-      { kind: 'STATIC', locationKey: CAMP, mapId: 'switch-camp', worldSeed: 'switch' },
-      { heroId: 'switch-hero', sight: { equip: {} }, game },
-    );
-    const run = {
-      world: board,
-      heroId: 'switch-hero',
-      progress: { steps: 0, portal: null },
-    } as unknown as WorldRun;
-    seat.off = true;
-    battleHeroOf(run);
-    expect(game.tokenById('switch-hero')).toBeNull();
-    seat.off = false;
-    battleHeroOf(run);
-    expect(game.tokenById('switch-hero')).not.toBeNull();
-  });
-
-  it('REQ-HERO-04 and REQ-HERO-07 with seatHero off every endpoint answers as with it on', async () => {
-    const on = await recordedAnswers();
-    seat.off = true;
-    try {
-      expect(await recordedAnswers()).toEqual(on);
-    } finally {
-      seat.off = false;
-    }
-  });
-
-  it('REQ-HERO-07 with seatHero off gates, a Return Scroll, its portal and a death keep the hero on its board', async () => {
+  it('REQ-HERO-07 gates, a Return Scroll, its portal and a death keep the hero on its board', async () => {
     const { userId, heroId } = await kit.newPlayer();
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
     const player = { heroId, expeditionId };
@@ -335,8 +297,7 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     await rewriteSkills(player);
     const heldNow = async () => {
       const { mapId } = (await presenceOf(userId, heroId))!;
-      const raw = await readServerDocument(kit.db, expeditionId, `srv-world:${mapId}`);
-      return deserializeWorld(JSON.parse(raw!), 0);
+      return readStoredWorld(kit.db, expeditionId, mapId);
     };
     const verify = async (path: string, sent: Promise<WorldResponse>) => {
       const answer = await sent;
@@ -381,37 +342,29 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
       await verify('battle start', send(userId, heroId, 'WORLD_BATTLE', { kind: 'start' }));
     };
 
-    seat.off = true;
-    try {
-      await verify(
-        'enter silesia',
-        send(userId, heroId, 'WORLD_ENTER', { locationKey: 'silesia' }),
-      );
-      await verify(
-        'step',
-        send(userId, heroId, 'WORLD_STEP', { target: await freeStep(userId, heroId) }),
-      );
-      await verify('gate silesia > camp', throughGate(HEXOBJECT_KEYS.CAMPING_ENTRANCE));
-      await verify('gate camp > silesia', throughGate(HEXOBJECT_KEYS.HOMELAND_GATE));
-      await verify(
-        'scroll open',
-        send(userId, heroId, 'WORLD_PORTAL_OPEN', { target: await freeStep(userId, heroId) }),
-      );
-      await verify('scroll silesia > camp', send(userId, heroId, 'WORLD_PORTAL_ENTER', {}));
-      await verify('portal camp > silesia', send(userId, heroId, 'WORLD_PORTAL_ENTER', {}));
-      await startBattle();
-      const fighting = await heldNow();
-      const battle = fighting.battle!;
-      for (const creature of participantsOf(battle))
-        if (creature.side === 'heroes') setHp(creature, 0);
-      battle.outcome = 'defeat';
-      battle.phase = 'ended';
-      await storeHeroOn(kit.db, player, fighting);
-      await verify('death silesia > camp', send(userId, heroId, 'WORLD_BATTLE', { kind: 'close' }));
-      expect((await presenceOf(userId, heroId))!.locationKey).toBe(CAMP);
-    } finally {
-      seat.off = false;
-    }
+    await verify('enter silesia', send(userId, heroId, 'WORLD_ENTER', { locationKey: 'silesia' }));
+    await verify(
+      'step',
+      send(userId, heroId, 'WORLD_STEP', { target: await freeStep(userId, heroId) }),
+    );
+    await verify('gate silesia > camp', throughGate(HEXOBJECT_KEYS.CAMPING_ENTRANCE));
+    await verify('gate camp > silesia', throughGate(HEXOBJECT_KEYS.HOMELAND_GATE));
+    await verify(
+      'scroll open',
+      send(userId, heroId, 'WORLD_PORTAL_OPEN', { target: await freeStep(userId, heroId) }),
+    );
+    await verify('scroll silesia > camp', send(userId, heroId, 'WORLD_PORTAL_ENTER', {}));
+    await verify('portal camp > silesia', send(userId, heroId, 'WORLD_PORTAL_ENTER', {}));
+    await startBattle();
+    const fighting = await heldNow();
+    const battle = fighting.battle!;
+    for (const creature of participantsOf(battle))
+      if (creature.side === 'heroes') setHp(creature, 0);
+    battle.outcome = 'defeat';
+    battle.phase = 'ended';
+    await storeHeroOn(kit.db, player, fighting);
+    await verify('death silesia > camp', send(userId, heroId, 'WORLD_BATTLE', { kind: 'close' }));
+    expect((await presenceOf(userId, heroId))!.locationKey).toBe(CAMP);
     await expectBoardsHoldNoHero(player);
   });
 

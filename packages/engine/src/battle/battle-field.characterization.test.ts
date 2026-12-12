@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DomainEvent } from '../commands/types';
-import type { BattleCreature, BattleState } from './battle-state';
+import type { BattleCreatureView, BattleState } from './battle-state';
 import {
   battleWith,
   enemyTurn,
@@ -28,7 +28,7 @@ const EAST_2 = { columnIndex: 11, rowIndex: 8 };
 const EAST_3 = { columnIndex: 12, rowIndex: 8 };
 
 type Scene = {
-  creatures: BattleCreature[];
+  creatures: BattleCreatureView[];
   looks?: Record<string, 'saw' | 'oil' | 'wall'>;
   boulders?: { id: string; pos: { columnIndex: number; rowIndex: number } }[];
   first?: string;

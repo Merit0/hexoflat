@@ -97,6 +97,7 @@ export const CREATURE_CONTENT = {
     description: 'content.skeletor.description',
     collision: EHexCollision.SOLID,
     spritePath: '/enemy-assets/enemies-sprites/skeleton-hex.png',
+    remainsSpritePath: '/hex-assets/hex-constructs/battle/grave-hex.png',
     creature: {
       name: 'content.skeletor.title',
       hp: 2,

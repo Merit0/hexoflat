@@ -9,23 +9,19 @@ import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { worldDropContext, type ServerWorld } from '@hexoflat/engine/world/server-world';
-import {
-  ensureExpedition,
-  readServerDocument,
-  writeServerDocument,
-} from '../expedition/expedition-store';
+import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
 import {
   DESCENT,
   EHexActionTypeForTests,
-  deserializeWorld,
+  readStoredWorld,
   onHeldMap,
   placeHeroIn,
-  serializeWorldDocument,
   standBesideObject,
   storeHeroOn,
 } from './world-test-support';
+import { saveWorldDocument } from './world-documents';
 import { WorldService, type WorldResponse } from './world.service';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 import { tokenOn } from '@hexoflat/engine/world/token-commands';
@@ -83,18 +79,11 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
   }
 
   async function heldWorld(player: Player): Promise<ServerWorld> {
-    return deserializeWorld(await rawWorld(player, await heldMapId(player)), 0);
+    return readStoredWorld(kit.db, player.expeditionId, await heldMapId(player));
   }
 
   async function saveWorld({ expeditionId }: Player, held: ServerWorld) {
-    await kit.db.transaction((tx) =>
-      writeServerDocument(
-        tx,
-        expeditionId,
-        `srv-world:${held.mapId}`,
-        JSON.stringify(serializeWorldDocument(held)),
-      ),
-    );
+    await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
   }
 
   async function enterSouth(player: Player) {

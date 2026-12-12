@@ -28,7 +28,7 @@ import { coordinateKey } from '../utils/hex-utils';
 import { hpOf, positionOf } from './participants';
 
 describe('REQ-LOOT-082 neighbouring graves and items take places away', () => {
-  it('spreads only onto hexes without a grave or an item', () => {
+  it('spreads onto unoccupied hexes, then uses the vacated entry once for overflow', () => {
     const state = won([king('k1', TARGET), warrior('s1', { columnIndex: 10, rowIndex: 7 })]);
     state.collect!.items.push({
       hex: { columnIndex: 11, rowIndex: 8 },
@@ -38,9 +38,10 @@ describe('REQ-LOOT-082 neighbouring graves and items take places away', () => {
     const looted = play(state, lootAt(TARGET));
     expect(looted.refused).toBeNull();
     const fresh = looted.battle.collect!.items.slice(1);
-    expect(fresh).toHaveLength(3);
+    expect(fresh).toHaveLength(4);
     const used = fresh.map((item) => coordinateKey(item.hex)).sort();
-    expect(used).toEqual(['10:9', '9:7', '9:9']);
+    expect(used).toEqual(['10:9', '9:7', '9:8', '9:9']);
+    expect(coordinateKey(fresh.at(-1)!.hex)).toBe('9:8');
   });
 });
 

@@ -2,7 +2,7 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-regis
 import { getMeta, getPrototype } from '../content/content-accessors';
 import type { InventoryItem } from '../abstraction/inventory-abstraction';
 import { canFitAdditionalWeight, getItemUnitWeightKg } from '../utils/inventory/traits-resolver';
-import { EQUIP_SLOTS } from '../abstraction/hexobject-abstraction';
+import { EQUIP_SLOTS, type TEquipSlot } from '../abstraction/hexobject-abstraction';
 import type { TItemLocation } from './item-location';
 import { carriedWeightKg } from './item-queries';
 import type { IInventoryAggregate } from './transfer-types';
@@ -121,6 +121,7 @@ export function planConsume(
   agg: IInventoryAggregate,
   key: THexobjectKey,
   amount: number,
+  preferredSlot?: TEquipSlot,
 ): TConsumeResult {
   if (!KNOWN_KEYS.has(key)) return { ok: false, reason: 'UNKNOWN_ITEM' };
   if (countItem(agg, key) < amount) return { ok: false, reason: 'NOT_ENOUGH' };
@@ -131,8 +132,11 @@ export function planConsume(
     left -= taken;
     return item.amount - taken > 0 ? { ...item, amount: item.amount - taken } : null;
   };
-  const bag = agg.bag.map(take);
   const equip = { ...agg.equip };
-  for (const slot of EQUIP_SLOTS) equip[slot] = take(equip[slot]);
+  if (preferredSlot) equip[preferredSlot] = take(equip[preferredSlot]);
+  const bag = agg.bag.map(take);
+  for (const slot of EQUIP_SLOTS) {
+    if (slot !== preferredSlot) equip[slot] = take(equip[slot]);
+  }
   return { ok: true, next: { ...agg, bag, equip } };
 }

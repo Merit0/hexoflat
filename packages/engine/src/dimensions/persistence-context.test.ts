@@ -1,3 +1,4 @@
+import { restoreTestWorldBattle } from '../world/battle-world-test-setup';
 import { describe, expect, it } from 'vitest';
 import { ETokenType } from '../abstraction/hexobject-abstraction';
 import { emptyInventoryState, mintItem } from '../inventory/inventory-state';
@@ -59,7 +60,10 @@ describe('D5 persistence source and identity', () => {
     delete battle.dropContext;
     world.battle = battle;
     world.dropContext = { tokenType: ETokenType.GLOOM, mapTier: 4 };
-    const restored = deserializeWorld(serializeWorld(world), 0, testGame());
+    const restored = restoreTestWorldBattle(
+      world,
+      deserializeWorld(serializeWorld(world), 0, testGame()),
+    );
     expect(restored.battle!.dropContext).toEqual(world.dropContext);
     const view = projectBattleForViewer(restored.battle!, 'heroes');
     expect(view.dimension).toBe('underworld');

@@ -4,7 +4,7 @@ import { emptyInventoryState, mintItem } from '../inventory/inventory-state';
 import { upcastToken } from '../inventory/upcast-item-tokens';
 import { loadoutFromInventory } from '../squads/inventory-loadout';
 import { heroBattleCreature } from '../squads/squad-battle';
-import { syncHandsToInventory, restoreHandTokens } from '../world/battle-hands-sync';
+import { syncHandsToInventory, handTokensOf } from '../world/battle-hands-sync';
 import { battleItem } from './battle-catalogue';
 import { battleHeroStats } from './hero-stats';
 import { battleWith, giveTurn, heroDoes, skeleton } from './battle-test-setup';
@@ -121,15 +121,16 @@ describe('EA5 tokens in battle equipment', () => {
     inventory.bag[0] = first;
     inventory.bag[1] = second;
     const before = heroBattleCreature(loadoutFromInventory(inventory, 3));
-    const after = structuredClone(before);
-    handsOf(after).right = { ...battleItem('sword'), token: second.token };
+    const after = {
+      ...before,
+      hands: { ...handsOf(before), right: { ...battleItem('sword'), token: second.token } },
+    };
     const synced = syncHandsToInventory(inventory, before, after)!;
     expect(synced.equip.weapon?.token?.id).toBe(second.token.id);
     expect(synced.bag[0]?.token?.id).toBe(first.token.id);
     expect(synced.bag[1]).toBeNull();
     delete handsOf(after).right!.token;
-    restoreHandTokens(after, synced);
-    expect(handsOf(after).right!.token).toEqual(second.token);
+    expect(handTokensOf(handsOf(after), synced).right!.token).toEqual(second.token);
   });
 
   it('accepts old tokenless battle snapshots and still resolves legacy gear', () => {

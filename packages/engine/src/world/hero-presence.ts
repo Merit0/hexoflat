@@ -49,13 +49,6 @@ function freshHero(board: HeroBoard, heroId: string): THexobject | null {
   return game && game.tokenById(heroId) === null ? heroToken(heroId) : null;
 }
 
-export function seatHero(board: HeroBoard, heroId: string): void {
-  const at = board.heroCoordinates;
-  if (!at || heroTileOn(board.map, heroId) || cellOf(board.map, at)?.actorTokenId !== null) return;
-  const hero = freshHero(board, heroId);
-  if (hero) placeHero('CROUPIER', GameBoards.ofBoard(board.map), board.mapId, at, hero);
-}
-
 export function standHeroAt(board: HeroBoard, heroId: string, at: IHexCoordinates | null): void {
   const game = loadedGameOf(board);
   if (!at || !game || game.tokenById(heroId) !== null) return;

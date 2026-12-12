@@ -53,6 +53,10 @@ export interface IBaseHexobject {
   quantity?: number;
   container?: ContainerState;
   token?: ItemToken;
+  battleShields?: import('../map/interfaces/hex-tile-config-interface').IHexCoordinates[];
+  battleParticipant?: import('../battle/battle-state').BattleCreature & {
+    killed?: true;
+  };
 }
 
 export interface IResource extends ITraitable<IResourceTraits> {

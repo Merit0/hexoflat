@@ -3,7 +3,7 @@ import { usePriceFor } from '@hexoflat/engine/inventory/use-price';
 import { battleHeroStats } from '@hexoflat/engine/battle/hero-stats';
 import type { BattleRules } from '@hexoflat/engine/battle/battle-content';
 import {
-  type BattleCreature,
+  type BattleCreatureView as BattleCreature,
   type BattleHand,
   type BattleItem,
 } from '@hexoflat/engine/battle/battle-state';

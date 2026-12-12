@@ -34,14 +34,14 @@ import { battleStateSchema, type BattleState } from './battle-state';
 import { projectBattleForViewer } from './projection';
 import { positionOf, participantsOf } from './participants';
 const battle = battleWith([hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 10, rowIndex: 8 })]);
-const first = battle.creatures[0];
+const first = participantsOf(battle)[0];
 first.hp = 1;
-const { pos } = first;
+const { maxHp } = first;
 const built: BattleState = { ...battle, creatures: [] };
 startBattle;
 battleStateSchema;
 const view = projectBattleForViewer(battle, 'heroes');
-const allowed = [view.creatures[0].pos, positionOf(battle, participantsOf(battle)[0]), pos, built];
+const allowed = [view.creatures[0].pos, positionOf(battle, participantsOf(battle)[0]), maxHp, built];
 export { allowed };
 `;
 
@@ -57,9 +57,8 @@ describe('REQ-BT-18 tests touch no battle storage and build battles only through
     expect(
       result.messages.map((message) => `${message.line}:${message.message.split(':')[0]}`),
     ).toEqual([
-      '8:Do not touch battle storage `creatures` in a test',
       '9:Do not touch battle storage `hp` in a test',
-      '10:Do not touch battle storage `pos` in a test',
+      '10:Do not touch battle storage `maxHp` in a test',
       '11:Do not build battle state in a test',
       '12:Do not build battle state in a test',
       '13:Do not build battle state in a test',

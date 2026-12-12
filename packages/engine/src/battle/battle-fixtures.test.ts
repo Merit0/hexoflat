@@ -1,11 +1,21 @@
+import { reloadedBattle } from './battle-entry-test-setup';
+import type { BattleState } from './battle-state';
 import { describe, expect, it } from 'vitest';
 import { battleFieldFromLooks } from './legacy-battle-field';
 import { giveTurn, hero, skeleton, hexagonBoard, TEST_TOKEN_SECRET } from './battle-test-setup';
-import { applyBattleFixture, battleFixtureSchema } from './battle-fixtures';
+import {
+  applyBattleFixture as applyLiveBattleFixture,
+  battleFixtureSchema,
+  type BattleFixture,
+} from './battle-fixtures';
 import { battleDistance } from './hex-battle-geom';
 import { battleBoardMapId } from './battle-field';
 import { setHp, participantsOf, shieldsOf, hpOf, positionOf } from './participants';
 import { testBattleStart } from './battle-entry-test-setup';
+
+function applyBattleFixture(source: BattleState, fixture: BattleFixture, now?: number) {
+  return applyLiveBattleFixture(reloadedBattle(source), fixture, now);
+}
 
 function fresh() {
   return testBattleStart({

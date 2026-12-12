@@ -8,7 +8,7 @@ import {
   SKELETON_WARRIOR_TABLE_ID,
 } from '../content/loot-tables.content';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
-import type { BattleCreature, BattleItem } from './battle-state';
+import type { BattleCreatureView, BattleItem } from './battle-state';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { newParticipant, type ParticipantTraits } from './participants';
 
@@ -184,8 +184,9 @@ export function battleItemOfHexobject(hexobjectKey: string): string | null {
   return BATTLE_ITEM_BY_HEXOBJECT[hexobjectKey] ?? null;
 }
 
-export function hexobjectOfBattleItem(itemKey: string): string | null {
-  return Object.entries(BATTLE_ITEM_BY_HEXOBJECT).find(([, key]) => key === itemKey)?.[0] ?? null;
+export function hexobjectOfBattleItem(itemKey: string): THexobjectKey | null {
+  const keys = Object.keys(BATTLE_ITEM_BY_HEXOBJECT) as THexobjectKey[];
+  return keys.find((key) => BATTLE_ITEM_BY_HEXOBJECT[key] === itemKey) ?? null;
 }
 
 export function battleItem(id: string): BattleItem {
@@ -203,7 +204,7 @@ export function behaviourOf(kind: string): BattleBehaviour {
   return BATTLE_CREATURES[kind]?.behaviour ?? 'warrior';
 }
 
-export function enemyCreature(kind: string, id: string, pos: IHexCoordinates): BattleCreature {
+export function enemyCreature(kind: string, id: string, pos: IHexCoordinates): BattleCreatureView {
   const def = BATTLE_CREATURES[kind];
   if (!def || def.behaviour === 'hero') throw new Error(`Unknown enemy kind: ${kind}`);
   const traits: ParticipantTraits = {

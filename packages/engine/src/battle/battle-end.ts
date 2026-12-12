@@ -2,7 +2,7 @@ import type { DomainEvent } from '../commands/types';
 import type { BattleCreature, BattleOutcome, BattleState } from './battle-state';
 import { isAlive, livingOnSide } from './battle-board';
 import { enterCollectPhase } from './collect';
-import { setShields } from './participants';
+import { hpOf, participantsOf, setHp, setShields, setTrophyBonus } from './participants';
 
 function decideOutcome(state: BattleState): BattleOutcome | null {
   if (livingOnSide(state, 'enemies').length === 0) return 'victory';
@@ -28,8 +28,10 @@ export function checkBattleEnd(state: BattleState): DomainEvent[] {
   state.pending = [];
   state.undo = [];
 
-  const kills = state.creatures.filter((c) => c.side === 'enemies' && !isAlive(c)).length;
-  const heroes = state.creatures.filter((c) => c.side === 'heroes').map(heroResult);
+  const kills = participantsOf(state).filter((c) => c.side === 'enemies' && !isAlive(c)).length;
+  const heroes = participantsOf(state)
+    .filter((c) => c.side === 'heroes')
+    .map(heroResult);
   const ended: DomainEvent = {
     type: 'BATTLE_ENDED',
     payload: { battleId: state.id, outcome, kills, heroes },
@@ -46,13 +48,14 @@ export function applyDamage(
   trophyBonus = 0,
 ): DomainEvent[] {
   if (amount <= 0 || !isAlive(creature)) return [];
-  creature.hp = Math.max(0, creature.hp - amount);
+  const hp = Math.max(0, hpOf(creature) - amount);
+  setHp(creature, hp);
   const events: DomainEvent[] = [
-    { type: 'CREATURE_DAMAGED', payload: { creatureId: creature.id, amount, hp: creature.hp } },
+    { type: 'CREATURE_DAMAGED', payload: { creatureId: creature.id, amount, hp } },
   ];
-  if (creature.hp > 0) return events;
+  if (hp > 0) return events;
 
-  if (creature.side === 'enemies' && trophyBonus > 0) creature.trophyBonus = trophyBonus;
+  if (creature.side === 'enemies' && trophyBonus > 0) setTrophyBonus(creature, trophyBonus);
 
   state.pending = state.pending.filter((s) => s.targetId !== creature.id);
   if (state.lootEnabled) state.fallen = [...(state.fallen ?? []), creature.id];

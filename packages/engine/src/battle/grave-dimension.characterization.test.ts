@@ -1,3 +1,4 @@
+import { reloadedBattle, snapshotTestBattle } from './battle-entry-test-setup';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { ETokenType } from '../abstraction/hexobject-abstraction';
 import { CAVE_CHEST_TABLE_ID } from '../content/loot-tables.content';
@@ -6,7 +7,7 @@ import { locationDropContext } from '../registry/location-drop-context';
 import type { DropContext } from '../tokens/drop-context';
 import type { ItemToken } from '../tokens/token-schema';
 import { BATTLE_CREATURES } from './battle-catalogue';
-import { type BattleCreature, type BattleState, type Grave } from './battle-state';
+import { type BattleCreatureView, type BattleState, type Grave } from './battle-state';
 import { fight, slay, TARGET, warrior } from './collect-test-setup';
 import { createGraveContainer } from './grave-contents';
 import { readTestBattle, checkTestBattle } from './battle-entry-test-setup';
@@ -26,12 +27,15 @@ afterAll(() => {
   delete BATTLE_CREATURES[UNDERWORLD_KIND];
 });
 
-function carrier(kind: string, id = 'e1'): BattleCreature {
+function carrier(kind: string, id = 'e1'): BattleCreatureView {
   return { ...warrior(id, TARGET), kind };
 }
 
 function killed(kinds: string[], dropContext: DropContext, id: string): BattleState {
-  const enemies = kinds.map((kind, index) => carrier(kind, `e${index + 1}`));
+  const enemies = kinds.map((kind, index) => ({
+    ...carrier(kind, `e${index + 1}`),
+    pos: { ...TARGET, columnIndex: TARGET.columnIndex + index },
+  }));
   const state = fight(enemies, { id });
   state.dropContext = dropContext;
   slay(state, ...enemies.map((enemy) => enemy.id));
@@ -76,14 +80,15 @@ describe('DA2 B3: the drop world of a grave', () => {
     for (const token of tokens) expect(token.mapTier).toBe(3);
   });
 
-  it('B3: two bodies on one hex keep their own worlds, aligned with the tables', () => {
+  it('B3: each enemy leaves remains with the loot dimension of its own table', () => {
     const counts = [0, 0];
     for (const id of BATTLE_IDS) {
       const state = killed([EARTH_KIND, UNDERWORLD_KIND], locationDropContext('cave'), id);
-      const [grave] = state.collect!.graves;
-      expect(grave.dimensions).toEqual([EDimension.EARTH, EDimension.UNDERWORLD]);
-      expect(grave.tables).toHaveLength(2);
-      const [first, second] = tokensByTable(grave);
+      const [earth, underworld] = state.collect!.graves;
+      expect(earth.dimensions).toEqual([EDimension.EARTH]);
+      expect(underworld.dimensions).toEqual([EDimension.UNDERWORLD]);
+      const [first] = tokensByTable(earth);
+      const [second] = tokensByTable(underworld);
       expect(first.every((token) => token.dimension === EDimension.EARTH)).toBe(true);
       expect(second.every((token) => token.dimension === EDimension.UNDERWORLD)).toBe(true);
       counts[0] += first.length;
@@ -97,7 +102,7 @@ describe('DA2 B3: the drop world of a grave', () => {
     state.dropContext = locationDropContext('cave');
     const extras = BATTLE_IDS.flatMap((id) => {
       state.id = id;
-      const won = structuredClone(state);
+      const won = reloadedBattle(state);
       slay(won, 'e1');
       const [grave] = won.collect!.graves;
       expect(grave.trophyBonuses).toEqual([2]);
@@ -112,7 +117,7 @@ describe('DA2 B3: the drop world of a grave', () => {
   it('B3: an old grave without the list derives it from the fallen', () => {
     const state = killed([EARTH_KIND, UNDERWORLD_KIND], locationDropContext('cave'), 'da5a-old');
     const [grave] = state.collect!.graves;
-    const old = JSON.parse(JSON.stringify(state)) as BattleState;
+    const old = snapshotTestBattle(state);
     delete old.collect!.graves[0].dimensions;
     delete old.collect!.graves[0].container;
     const loaded = readTestBattle(old);
@@ -146,7 +151,7 @@ describe('DA2 B3: the drop world of a grave', () => {
 
   it('B3: a saved battle keeps the list and refuses nowhere in it', () => {
     const state = killed([EARTH_KIND], locationDropContext('cave'), 'da5a-save');
-    const raw = JSON.parse(JSON.stringify(state)) as BattleState;
+    const raw = snapshotTestBattle(state);
     expect(readTestBattle(raw).collect!.graves[0].dimensions).toEqual([EDimension.EARTH]);
     raw.collect!.graves[0].dimensions = [EDimension.NOWHERE];
     expect(checkTestBattle(raw).success).toBe(false);

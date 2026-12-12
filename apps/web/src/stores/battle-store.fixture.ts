@@ -1,4 +1,4 @@
-import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import { hexagonBoard } from '@hexoflat/engine/battle/battle-test-setup';
 import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
 import { battleFieldFromLooks } from '@hexoflat/engine/battle/legacy-battle-field';

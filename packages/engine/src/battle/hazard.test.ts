@@ -16,6 +16,7 @@ import {
 import { findDisplaceable, resolvePush } from './displacement';
 import { sawDamage, throwClearOfSaw } from './hazard';
 import { hpOf, participantsOf, positionOf } from './participants';
+import { isHazardHex } from './battle-board';
 
 const T0 = 5_000;
 
@@ -198,4 +199,31 @@ describe('REQ-BTL-009 saw: pushed onto it', () => {
       expect((step.payload as { to: unknown }).to).not.toEqual({ columnIndex: 9, rowIndex: 8 });
     expect(eventTypes(events)).not.toContain('HAZARD_TRIGGERED');
   });
+});
+
+it('REQ-BTL-009 an enemy killed by a saw falls on the same hex as the saw', () => {
+  const saw = { columnIndex: 11, rowIndex: 8 };
+  const battle = giveTurn(
+    battleWith(
+      [
+        hero({ columnIndex: 9, rowIndex: 8 }),
+        skeleton('s1', { columnIndex: 10, rowIndex: 8 }, { hp: 1 }),
+      ],
+      hexagonBoard(3, { '11:8': 'saw' }),
+    ),
+    ['hero', 's1'],
+  );
+  const opened = heroDoes(battle, { kind: 'push', targetId: 's1' }, 'hero', T0).battle;
+  const { battle: after, events } = heroDoes(
+    opened,
+    { kind: 'answer-task', option: rightAnswer(opened) },
+    'hero',
+    T0 + 100,
+  );
+  const enemy = participantsOf(after)[1];
+  expect(hpOf(enemy)).toBe(0);
+  expect(positionOf(after, enemy)).toEqual(saw);
+  expect(isHazardHex(after, saw)).toBe(true);
+  expect(eventTypes(events)).toContain('CREATURE_FELL');
+  expect(eventTypes(events)).not.toContain('THROWN_CLEAR');
 });

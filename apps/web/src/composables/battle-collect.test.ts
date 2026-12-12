@@ -7,7 +7,10 @@ import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
 import { COLLECT_REJECTION_CODES } from '@hexoflat/engine/battle/battle-rejection';
 import { enemyCreature } from '@hexoflat/engine/battle/battle-catalogue';
 import { applyDamage } from '@hexoflat/engine/battle/battle-end';
-import type { BattleCreature, BattleState } from '@hexoflat/engine/battle/battle-state';
+import type {
+  BattleCreatureView as BattleCreature,
+  BattleState,
+} from '@hexoflat/engine/battle/battle-state';
 import { projectBattleForViewer, type BattleProjection } from '@hexoflat/engine/battle/projection';
 import { TEST_TOKEN_SECRET } from '@hexoflat/engine/battle/battle-test-setup';
 import { devBattleHero } from '@/a-game-scenes/battle-scene/dev-battlefield';
@@ -32,7 +35,7 @@ import {
 } from '@hexoflat/engine/battle/participants';
 import { testBattleStart } from '@hexoflat/engine/battle/battle-entry-test-setup';
 
-function floor(): BattleState['field'] {
+function floor(): import('@hexoflat/engine/boards/board-field').BoardField {
   return battleFieldFromLooks(battleBoardMapId('b1'), hexagonBoard(3));
 }
 
@@ -45,7 +48,8 @@ function fight(): BattleState {
     { id: 'b', seed: 's', field: floor(), creatures, tokenSecret: TEST_TOKEN_SECRET },
     BATTLE_RULES,
   ).battle;
-  return { ...battle, dropContext: locationDropContext('cave') };
+  battle.dropContext = locationDropContext('cave');
+  return battle;
 }
 
 function victory(): BattleState {
@@ -161,7 +165,7 @@ describe('hover cards of the collection phase', () => {
   const te = () => false;
   const scene = (state: BattleState) => ({
     field: fieldOf(state),
-    creatures: participantsOf(state).filter((c) => c.id !== 'h'),
+    creatures: view(state).creatures.filter((c) => c.id !== 'h'),
     collect: view(state).collect,
   });
 
@@ -195,7 +199,7 @@ describe('hover cards of the collection phase', () => {
     const state = victory();
     const hero = participantsOf(state).find((c) => c.id === 'h')!;
     moveParticipant(state, hero, { columnIndex: 10, rowIndex: 8 });
-    const live = { ...scene(state), creatures: participantsOf(state) };
+    const live = { ...scene(state), creatures: view(state).creatures };
     expect(buildBattleHexInfo({ columnIndex: 10, rowIndex: 8 }, live, t, te)).toBeNull();
   });
 });

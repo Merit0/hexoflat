@@ -3,24 +3,33 @@ import type { BattleState } from './battle-state';
 import { isFreeHex } from './battle-board';
 import { hexNeighbours } from './hex-battle-geom';
 import { deriveStream } from '../utils/random-seeded';
-import { clearBattleHex } from './battle-field';
-import { setShields } from './participants';
+import {
+  clearBattleCell,
+  moveParticipant,
+  participantsOf,
+  positionOf,
+  retainParticipants,
+  setParticipantHealth,
+  setShields,
+  setHands,
+} from './participants';
 
-/** Dev-only arrangement: a favourable real roll, never a forced critical outcome. */
 export function prepareCritTarget(battle: BattleState): void {
-  const hero = battle.creatures.find((creature) => creature.side === 'heroes');
-  const target = battle.creatures.find(
+  const hero = participantsOf(battle).find((creature) => creature.side === 'heroes');
+  const target = participantsOf(battle).find(
     (creature) => creature.side === 'enemies' && creature.hp > 0,
   );
   if (!hero || !target || battle.phase === 'ended') throw new Error('No living critical target');
-  const spot = hexNeighbours(hero.pos).find((hex) => isFreeHex(battle, hex, target.id));
+  const spot = hexNeighbours(positionOf(battle, hero)).find((hex) =>
+    isFreeHex(battle, hex, target.id),
+  );
   if (!spot) throw new Error('No adjacent critical target hex');
-  battle.creatures = [hero, target];
-  clearBattleHex(battle.field, hero.pos);
-  clearBattleHex(battle.field, spot);
-  target.pos = spot;
-  target.hp = target.maxHp = 30;
-  target.hands = { right: null, left: null };
+  retainParticipants(battle, [hero.id, target.id]);
+  clearBattleCell(battle, positionOf(battle, hero));
+  clearBattleCell(battle, spot);
+  moveParticipant(battle, target, spot);
+  setParticipantHealth(target, 30, 30);
+  setHands(target, { right: null, left: null });
   battle.order = [hero.id, target.id];
   battle.activeId = hero.id;
   battle.turnIndex = 0;

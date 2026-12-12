@@ -3,7 +3,7 @@ import { BATTLE_RULES, type BattleRules } from './battle-content';
 
 export const NO_BASE_CRIT_RULES: BattleRules = { ...BATTLE_RULES, heroBaseCrit: 0 };
 import type { BattleAction } from './battle-commands';
-import type { BattleCreature, BattleState } from './battle-state';
+import type { BattleCreatureView, BattleState } from './battle-state';
 import { battleFieldLooks, capableTokens, type BattleHexLook } from './battle-field';
 import { type LegacyBattleObject } from './legacy-battle-field';
 import { applyBattleCommand } from './apply-battle';
@@ -15,6 +15,7 @@ import { strike } from './strike';
 import { beginTurn } from './turn';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { BoardField } from '../boards/board-field';
+import { reloadedBattle } from './battle-entry-test-setup';
 export { battleWith, hexagonBoard, TEST_TOKEN_SECRET } from './battle-entry-test-setup';
 
 export function fieldLooks(field: BoardField): Record<string, BattleHexLook> {
@@ -27,8 +28,8 @@ export function fieldBoulders(field: BoardField): LegacyBattleObject[] {
 
 export function hero(
   pos: IHexCoordinates,
-  overrides: Partial<BattleCreature> = {},
-): BattleCreature {
+  overrides: Partial<BattleCreatureView> = {},
+): BattleCreatureView {
   return {
     id: 'hero',
     side: 'heroes',
@@ -50,8 +51,8 @@ export function hero(
 export function skeleton(
   id: string,
   pos: IHexCoordinates,
-  overrides: Partial<BattleCreature> = {},
-): BattleCreature {
+  overrides: Partial<BattleCreatureView> = {},
+): BattleCreatureView {
   return {
     id,
     side: 'enemies',
@@ -89,7 +90,7 @@ export function heroDoes(
   heroId = 'hero',
   atMs = 0,
 ): { battle: BattleState; events: DomainEvent[] } {
-  const result = applyBattleCommand(structuredClone(battle), {
+  const result = applyBattleCommand(reloadedBattle(battle), {
     type: 'BATTLE',
     payload: { kind: 'hero', heroId, atMs, action },
   });
@@ -100,7 +101,7 @@ export function enemyTurn(
   battle: BattleState,
   atMs = 0,
 ): { battle: BattleState; events: DomainEvent[] } {
-  const result = applyBattleCommand(structuredClone(battle), {
+  const result = applyBattleCommand(reloadedBattle(battle), {
     type: 'BATTLE',
     payload: { kind: 'run-enemy-turn', atMs },
   });
@@ -123,7 +124,7 @@ export function enemyDoes(
   atMs = 0,
   rules: BattleRules = BATTLE_RULES,
 ): { battle: BattleState; events: DomainEvent[] } {
-  const next = structuredClone(battle);
+  const next = reloadedBattle(battle);
   const result = performAction(next, creatureById(next, enemyId)!, action, atMs, rules);
   if (isRejection(result)) {
     return {
@@ -141,7 +142,7 @@ export function strikeOpened(
   hand: 'right' | 'left' = 'right',
   atMs = 0,
 ): BattleState {
-  const next = structuredClone(battle);
+  const next = reloadedBattle(battle);
   const attacker = creatureById(next, attackerId)!;
   const target = creatureById(next, targetId)!;
   const dealt = strike(next, attacker, targetId, hand, BATTLE_RULES);

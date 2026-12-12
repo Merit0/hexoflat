@@ -1,6 +1,7 @@
 import {
   battlefieldOf,
-  runBattlefieldPipeline,
+  openBattleMap,
+  newBattlefieldGame,
   type BattleBoardSource,
   type Battlefield,
 } from '../battle/battlefield';
@@ -62,12 +63,18 @@ export function catalogueBoardSource(
   }
 }
 
-export function openBoard(source: BattleSource): ServerWorld;
+export function openBoard(source: BattleSource, ctx: Pick<OpenBoardContext, 'game'>): ServerWorld;
 export function openBoard(source: BoardSource, ctx: OpenBoardContext): ServerWorld;
-export function openBoard(source: BoardSource, ctx?: OpenBoardContext): ServerWorld {
-  if (source.kind === 'BATTLE') return openBattleBoard(source);
-  if (!ctx) throw new Error(`openBoard ${source.kind} needs a hero context`);
-  const { game, heroId } = ctx;
+export function openBoard(
+  source: BoardSource,
+  ctx: Pick<OpenBoardContext, 'game'> | OpenBoardContext,
+): ServerWorld {
+  const { game } = ctx;
+  if (source.kind === 'BATTLE') {
+    return openBattleBoard(source, game);
+  }
+  if (!('heroId' in ctx)) throw new Error(`openBoard ${source.kind} needs a hero context`);
+  const { heroId } = ctx;
   const mapId = sourceMapIdOf(source);
   const held = mapId === null ? null : game.boardOf(mapId);
   const carried = held
@@ -138,12 +145,12 @@ function openInto(
   }
 }
 
-function openBattleBoard(source: BattleSource): ServerWorld {
-  const { locationKey, biome, seed, boardId } = source;
-  const { map, descriptor } = runBattlefieldPipeline(biome, seed, boardId);
+function openBattleBoard(source: BattleSource, game: GameBoards): ServerWorld {
+  const { locationKey, seed } = source;
+  const { map, mapId, descriptor } = openBattleMap(source, game);
   return {
     locationKey,
-    mapId: boardId,
+    mapId,
     owner: 'BATTLE',
     map,
     descriptor,
@@ -158,7 +165,7 @@ export function openBattlefieldBoard(
   locationKey: LocationKey,
   source: BattleBoardSource,
 ): Battlefield {
-  const board = openBoard({ ...source, locationKey });
+  const board = openBoard({ ...source, locationKey }, { game: newBattlefieldGame() });
   return battlefieldOf(board, source.biome, source.seed);
 }
 

@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { axialToPixelPointy, offsetToAxial, coordinateKey } from '../utils/hex-utils';
 import { enemyCreature } from './battle-catalogue';
-import type { BattleCreature, BattleLayoutInput, BattleSide } from './battle-state';
+import type { BattleCreatureView, BattleLayoutInput, BattleSide } from './battle-state';
 import type { Battlefield } from './battlefield';
 import {
   BATTLE_CENTRE,
@@ -119,7 +119,7 @@ function nearestTo(hexes: IHexCoordinates[], anchors: IHexCoordinates[]): IHexCo
 export interface DeploymentInput {
   battleId: string;
   field: Battlefield;
-  heroes: BattleCreature[];
+  heroes: BattleCreatureView[];
   members: string[];
   direction: Vector;
   ambush: boolean;

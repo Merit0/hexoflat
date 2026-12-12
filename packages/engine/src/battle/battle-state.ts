@@ -53,7 +53,8 @@ export const battleCreatureSchema = z.object({
   equipment: z.array(battleEquipmentSchema).optional(),
   trophyBonus: z.number().int().min(0).max(2).optional(),
 });
-export type BattleCreature = z.infer<typeof battleCreatureSchema>;
+export type BattleCreatureView = z.infer<typeof battleCreatureSchema>;
+export type BattleCreature = Readonly<Omit<BattleCreatureView, 'pos'>>;
 
 export const pendingStrikeSchema = z.object({
   id: z.string().min(1),
@@ -160,45 +161,52 @@ export const battlePlacementSchema = z.strictObject({
 });
 export type BattlePlacement = z.infer<typeof battlePlacementSchema>;
 
-export const battleStateSchema = z.preprocess(
+const battleControlSchema = z.object({
+  id: z.string().min(1),
+  seed: z.string().min(1),
+  round: z.number().int().min(0),
+  draws: z.record(z.string(), z.number().int().positive()),
+  order: z.array(z.string()),
+  turnIndex: z.number().int().min(0),
+  activeId: z.string(),
+  phase: battlePhaseSchema,
+  turnWill: z.number().int().min(0),
+  stance: z.record(z.string(), z.number().int().min(0)),
+  struckHands: z.array(battleHandSchema),
+  placedShields: z.array(hexCoordinatesSchema),
+  wounds: z.record(z.string(), z.array(hexCoordinatesSchema)).default({}),
+  pending: z.array(pendingStrikeSchema),
+  reaction: reactionSchema.optional(),
+  undo: z.array(undoStepSchema),
+  strikeSeq: z.number().int().min(0),
+  task: battleTaskSchema.optional(),
+  taskSeq: z.number().int().min(0).default(0),
+  advantage: battleSideSchema.optional(),
+  outcome: battleOutcomeSchema.optional(),
+  taskHistory: z.record(z.string(), z.array(z.boolean())).optional(),
+  turnClockMs: z.number().int().min(0).optional(),
+  lootEnabled: z.boolean().optional(),
+  fallen: z.array(z.string()).optional(),
+  collect: collectSchema.optional(),
+  dropContext: dropContextSchema.optional(),
+  enemyLootTiers: z.record(z.string(), mapTierSchema).optional(),
+  tokenSecret: battleTokenSecretSchema,
+  critOverride: z.strictObject({ heroBaseCrit: z.number().int().min(0).max(100) }).optional(),
+  uniqueDropOverride: z.strictObject({ chanceBp: basisPointsSchema }).optional(),
+  placement: battlePlacementSchema.optional(),
+});
+
+export const battleStateSchema = battleControlSchema
+  .omit({ placedShields: true })
+  .extend({ boardId: z.string().min(1) });
+export const legacyBattleStateSchema = z.preprocess(
   readLegacyBattle,
-  z.object({
-    id: z.string().min(1),
-    seed: z.string().min(1),
+  battleControlSchema.extend({
     field: boardFieldSchema,
     creatures: z.array(battleCreatureSchema).min(2),
-    round: z.number().int().min(0),
-    draws: z.record(z.string(), z.number().int().positive()),
-    order: z.array(z.string()),
-    turnIndex: z.number().int().min(0),
-    activeId: z.string(),
-    phase: battlePhaseSchema,
-    turnWill: z.number().int().min(0),
-    stance: z.record(z.string(), z.number().int().min(0)),
-    struckHands: z.array(battleHandSchema),
-    placedShields: z.array(hexCoordinatesSchema),
-    wounds: z.record(z.string(), z.array(hexCoordinatesSchema)).default({}),
-    pending: z.array(pendingStrikeSchema),
-    reaction: reactionSchema.optional(),
-    undo: z.array(undoStepSchema),
-    strikeSeq: z.number().int().min(0),
-    task: battleTaskSchema.optional(),
-    taskSeq: z.number().int().min(0).default(0),
-    advantage: battleSideSchema.optional(),
-    outcome: battleOutcomeSchema.optional(),
-    taskHistory: z.record(z.string(), z.array(z.boolean())).optional(),
-    turnClockMs: z.number().int().min(0).optional(),
-    lootEnabled: z.boolean().optional(),
-    fallen: z.array(z.string()).optional(),
-    collect: collectSchema.optional(),
-    dropContext: dropContextSchema.optional(),
-    enemyLootTiers: z.record(z.string(), mapTierSchema).optional(),
-    tokenSecret: battleTokenSecretSchema,
-    critOverride: z.strictObject({ heroBaseCrit: z.number().int().min(0).max(100) }).optional(),
-    uniqueDropOverride: z.strictObject({ chanceBp: basisPointsSchema }).optional(),
-    placement: battlePlacementSchema.optional(),
   }),
 );
+export type BattleSnapshot = z.infer<typeof legacyBattleStateSchema>;
 export type BattleState = z.infer<typeof battleStateSchema>;
 
 export const battleSetupSchema = z.object({

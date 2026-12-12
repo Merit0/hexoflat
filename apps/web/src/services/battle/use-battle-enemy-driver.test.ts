@@ -1,3 +1,4 @@
+import { reloadedBattle } from '@hexoflat/engine/battle/battle-entry-test-setup';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
@@ -38,7 +39,7 @@ describe('battle enemy driver', () => {
       ['hero'],
     );
     await store.start();
-    localBattle().set(giveTurn(structuredClone(localBattle().state()), ['s1', 'hero']));
+    localBattle().set(giveTurn(reloadedBattle(localBattle().state()), ['s1', 'hero']));
     await nextTick();
 
     vi.advanceTimersByTime(199);
@@ -64,7 +65,7 @@ describe('battle enemy driver', () => {
     );
     await store.start();
     store.setAnimating(true);
-    localBattle().set(giveTurn(structuredClone(localBattle().state()), ['s1', 'hero']));
+    localBattle().set(giveTurn(reloadedBattle(localBattle().state()), ['s1', 'hero']));
     await nextTick();
 
     vi.advanceTimersByTime(1000);
@@ -89,7 +90,7 @@ describe('battle enemy driver', () => {
       ['hero'],
     );
     await store.start();
-    localBattle().set(giveTurn(structuredClone(localBattle().state()), ['s1', 'hero']));
+    localBattle().set(giveTurn(reloadedBattle(localBattle().state()), ['s1', 'hero']));
     await nextTick();
     app.unmount();
     vi.advanceTimersByTime(500);

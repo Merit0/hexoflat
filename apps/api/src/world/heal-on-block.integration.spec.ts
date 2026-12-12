@@ -12,17 +12,9 @@ import {
   strikeOpened,
 } from '@hexoflat/engine/battle/battle-test-setup';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
-import {
-  ensureExpedition,
-  readServerDocument,
-  writeServerDocument,
-} from '../expedition/expedition-store';
-import {
-  deserializeWorld,
-  onHeldMap,
-  placeHeroIn,
-  serializeWorldDocument,
-} from './world-test-support';
+import { ensureExpedition } from '../expedition/expedition-store';
+import { saveWorldDocument } from './world-documents';
+import { onHeldMap, placeHeroIn, readStoredWorld } from './world-test-support';
 import { WorldService } from './world.service';
 import { handsOf, hpOf, participantsOf } from '@hexoflat/engine/battle/participants';
 
@@ -59,9 +51,7 @@ describe.skipIf(!inject('dbAvailable'))('shield healing persistence (real Postgr
       const progress = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
       const state = progress.state as ProgressState;
       const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-      const key = `srv-world:${state.presence!.mapId}`;
-      const load = async () =>
-        deserializeWorld(JSON.parse((await readServerDocument(kit.db, expeditionId, key))!), 0);
+      const load = () => readStoredWorld(kit.db, expeditionId, state.presence!.mapId);
       const held = await load();
       const player = hero({ columnIndex: 9, rowIndex: 8 }, { id: heroId, hp: 2 });
       handsOf(player).left!.token = token;
@@ -72,9 +62,7 @@ describe.skipIf(!inject('dbAvailable'))('shield healing persistence (real Postgr
       ready.turnWill = BATTLE_RULES.strike;
       held.battle = strikeOpened(ready, 'enemy', heroId, 'right', Date.now());
       held.battle.tokenSecret = { seed: held.worldSeed, mapId: held.mapId };
-      await kit.db.transaction((tx) =>
-        writeServerDocument(tx, expeditionId, key, JSON.stringify(serializeWorldDocument(held))),
-      );
+      await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
       const command = (revision: number, action: Record<string, unknown>) => ({
         commandId: randomUUID(),
         heroId,

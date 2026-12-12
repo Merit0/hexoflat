@@ -6,17 +6,9 @@ import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
 import { battleWith, giveTurn, hero, skeleton } from '@hexoflat/engine/battle/battle-test-setup';
 import { createGraveContainer } from '@hexoflat/engine/battle/grave-contents';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
-import {
-  ensureExpedition,
-  readServerDocument,
-  writeServerDocument,
-} from '../expedition/expedition-store';
-import {
-  deserializeWorld,
-  onHeldMap,
-  placeHeroIn,
-  serializeWorldDocument,
-} from './world-test-support';
+import { ensureExpedition } from '../expedition/expedition-store';
+import { saveWorldDocument } from './world-documents';
+import { onHeldMap, placeHeroIn, readStoredWorld } from './world-test-support';
 import { WorldService } from './world.service';
 import { handsOf } from '@hexoflat/engine/battle/participants';
 
@@ -53,9 +45,7 @@ describe.skipIf(!inject('dbAvailable'))('A09 Trophy persistence (real Postgres)'
       const progress = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
       const state = progress.state as ProgressState;
       const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-      const key = `srv-world:${state.presence!.mapId}`;
-      const load = async () =>
-        deserializeWorld(JSON.parse((await readServerDocument(kit.db, expeditionId, key))!), 0);
+      const load = () => readStoredWorld(kit.db, expeditionId, state.presence!.mapId);
       const held = await load();
       const player = hero({ columnIndex: 9, rowIndex: 8 }, { id: heroId });
       handsOf(player).right!.token = token;
@@ -74,9 +64,7 @@ describe.skipIf(!inject('dbAvailable'))('A09 Trophy persistence (real Postgres)'
         [heroId, 'target'],
       );
       held.battle.tokenSecret = { seed: held.worldSeed, mapId: held.mapId };
-      await kit.db.transaction((tx) =>
-        writeServerDocument(tx, expeditionId, key, JSON.stringify(serializeWorldDocument(held))),
-      );
+      await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
       const sent = {
         commandId: randomUUID(),
         heroId,

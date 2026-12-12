@@ -1,8 +1,9 @@
+import { reloadedBattle } from '@hexoflat/engine/battle/battle-entry-test-setup';
 import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
-import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import { battleItem } from '@hexoflat/engine/battle/battle-catalogue';
 import { giveTurn, hero, skeleton } from '@hexoflat/engine/battle/battle-test-setup';
 import { localBattle } from '@/test-support/local-battle';
@@ -41,7 +42,7 @@ async function startedOn(order: string[], creatures: BattleCreature[]) {
   const store = localBattle().store;
   store.prepare(testDeploy(creatures), ['hero']);
   await store.start();
-  localBattle().set(giveTurn(structuredClone(localBattle().state()), order));
+  localBattle().set(giveTurn(reloadedBattle(localBattle().state()), order));
   return store;
 }
 
@@ -243,7 +244,7 @@ describe('battle tool hex and statuses', () => {
         ['hero', 's1'],
         [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 10, rowIndex: 8 })],
       );
-      localBattle().set({ ...localBattle().state(), turnWill: 2 });
+      localBattle().patch({ turnWill: 2 });
       const attack = viewOf({ ...ACTION, toolAt: { columnIndex: 10, rowIndex: 8 } }).hero!;
       expect(attack.turnCost).toBe(BATTLE_RULES.strike);
       expect(attack.costTooHigh).toBe(true);

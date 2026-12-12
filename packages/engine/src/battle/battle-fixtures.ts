@@ -2,7 +2,7 @@ import { prepareCritTarget } from './crit-fixture';
 import { z } from 'zod';
 import type { BattleState } from './battle-state';
 import { isFreeHex } from './battle-board';
-import { battleHexLook, clearBattleHex } from './battle-field';
+import { battleHexLook } from './battle-field';
 import { battleDistance, hexNeighbours, sameHex } from './hex-battle-geom';
 import { parseCoordinateKey } from '../boards/board-cell-map';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -14,8 +14,18 @@ import { carriesUniqueDrops } from '../containers/unique-drops';
 import { lootTableOf } from '../content/loot-tables.content';
 import { lootTableIdOfKind } from './battle-catalogue';
 import { BASIS_POINTS } from '../tokens/token-keys';
-import { coordinateKey } from '../utils/hex-utils';
-import { setShields } from './participants';
+import {
+  battleCellAt,
+  clearBattleCell,
+  fieldOf,
+  moveParticipant,
+  participantsOf,
+  positionOf,
+  retainParticipants,
+  setHp,
+  setShields,
+  setHands,
+} from './participants';
 
 export const battleFixtureSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('trophy-target') }).strict(),
@@ -44,9 +54,10 @@ export const battleFixtureSchema = z.discriminatedUnion('kind', [
 export type BattleFixture = z.infer<typeof battleFixtureSchema>;
 
 function floorHexes(battle: BattleState): IHexCoordinates[] {
-  return Object.keys(battle.field.cells)
+  const field = fieldOf(battle);
+  return Object.keys(field.cells)
     .map(parseCoordinateKey)
-    .filter((hex) => battleHexLook(battle.field, hex) === 'floor');
+    .filter((hex) => battleHexLook(field, hex) === 'floor');
 }
 
 function clearTurnState(battle: BattleState, will: number): void {
@@ -63,7 +74,7 @@ function clearTurnState(battle: BattleState, will: number): void {
 }
 
 function giveHeroTurn(battle: BattleState, will: number): void {
-  const hero = battle.creatures.find((creature) => creature.side === 'heroes');
+  const hero = participantsOf(battle).find((creature) => creature.side === 'heroes');
   if (!hero) throw new Error('No hero in the battle');
   battle.order = [hero.id, ...battle.order.filter((id) => id !== hero.id)];
   battle.activeId = hero.id;
@@ -71,36 +82,36 @@ function giveHeroTurn(battle: BattleState, will: number): void {
 }
 
 function giveEnemyTurn(battle: BattleState, will: number): void {
-  const living = battle.creatures.filter((c) => c.side === 'enemies' && c.hp > 0);
+  const living = participantsOf(battle).filter((c) => c.side === 'enemies' && c.hp > 0);
   const enemy = living.find((c) => c.kind === 'skeleton-warrior') ?? living[0];
-  const hero = battle.creatures.find((c) => c.side === 'heroes');
+  const hero = participantsOf(battle).find((c) => c.side === 'heroes');
   if (!enemy || !hero) throw new Error('No living enemy or hero in the battle');
   const spot = floorHexes(battle).find(
-    (hex) => battleDistance(hex, hero.pos) === 2 && isFreeHex(battle, hex),
+    (hex) => battleDistance(hex, positionOf(battle, hero)) === 2 && isFreeHex(battle, hex),
   );
-  if (spot) enemy.pos = spot;
+  if (spot) moveParticipant(battle, enemy, spot);
   battle.order = [enemy.id, ...battle.order.filter((id) => id !== enemy.id)];
   battle.activeId = enemy.id;
   clearTurnState(battle, will);
 }
 
 function crowd(battle: BattleState, adjacent: number, far: number): void {
-  const hero = battle.creatures.find((creature) => creature.side === 'heroes');
+  const hero = participantsOf(battle).find((creature) => creature.side === 'heroes');
   if (!hero) throw new Error('No hero in the battle');
-  const enemies = battle.creatures.filter((c) => c.side === 'enemies' && c.hp > 0);
+  const enemies = participantsOf(battle).filter((c) => c.side === 'enemies' && c.hp > 0);
   const floor = floorHexes(battle);
   const place = (enemy: (typeof enemies)[number], distance: number) => {
     const spot = floor.find(
-      (hex) => battleDistance(hex, hero.pos) === distance && isFreeHex(battle, hex),
+      (hex) => battleDistance(hex, positionOf(battle, hero)) === distance && isFreeHex(battle, hex),
     );
-    if (spot) enemy.pos = spot;
+    if (spot) moveParticipant(battle, enemy, spot);
   };
   enemies.slice(0, adjacent).forEach((enemy) => place(enemy, 1));
   enemies.slice(adjacent, adjacent + far).forEach((enemy) => place(enemy, 2));
 }
 
 function openGroundForCarrier(battle: BattleState): void {
-  const carrier = battle.creatures.find(
+  const carrier = participantsOf(battle).find(
     ({ side, hp, kind }) =>
       side === 'enemies' && hp > 0 && carriesUniqueDrops(lootTableOf(lootTableIdOfKind(kind))),
   );
@@ -110,56 +121,58 @@ function openGroundForCarrier(battle: BattleState): void {
   const [spot] = floorHexes(battle)
     .filter((hex) => isFreeHex(battle, hex, carrier.id))
     .sort((a, b) => room(b) - room(a));
-  if (spot) carrier.pos = spot;
+  if (spot) moveParticipant(battle, carrier, spot);
 }
 
 function finish(battle: BattleState, outcome: 'victory' | 'defeat'): void {
   const loser = outcome === 'victory' ? 'enemies' : 'heroes';
-  for (const creature of battle.creatures) if (creature.side === loser) creature.hp = 0;
+  for (const creature of participantsOf(battle)) if (creature.side === loser) setHp(creature, 0);
   battle.outcome = outcome;
   battle.phase = 'ended';
   if (outcome === 'victory' && battle.lootEnabled && !battle.collect) enterCollectPhase(battle);
 }
 
 export function applyBattleFixture(
-  source: BattleState,
+  battle: BattleState,
   fixture: BattleFixture,
   now = 0,
 ): BattleState {
-  const battle = structuredClone(source);
   switch (fixture.kind) {
     case 'crit-target':
       prepareCritTarget(battle);
       break;
     case 'shield-strike': {
       if (fixture.openDirections) {
-        const hero = battle.creatures.find((creature) => creature.side === 'heroes')!;
+        const hero = participantsOf(battle).find((creature) => creature.side === 'heroes')!;
         const center = floorHexes(battle).find(
           (hex) =>
             isFreeHex(battle, hex, hero.id) &&
             hexNeighbours(hex).every(
               (near) =>
-                battle.field.cells[coordinateKey(near)] !== undefined &&
-                !battle.creatures.some(
+                battleCellAt(battle, near) !== undefined &&
+                !participantsOf(battle).some(
                   (creature) =>
-                    creature.hp > 0 && creature.id !== hero.id && sameHex(creature.pos, near),
+                    creature.hp > 0 &&
+                    creature.id !== hero.id &&
+                    sameHex(positionOf(battle, creature), near),
                 ),
             ),
         );
         if (!center) throw new Error('No six-side block fixture position');
-        hero.pos = center;
+        moveParticipant(battle, hero, center);
         const ring = hexNeighbours(center);
-        for (const hex of ring) clearBattleHex(battle.field, hex);
+        for (const hex of ring) clearBattleCell(battle, hex);
       }
       giveEnemyTurn(battle, BATTLE_RULES.strike);
-      const enemy = battle.creatures.find((creature) => creature.id === battle.activeId)!;
-      const hero = battle.creatures.find((creature) => creature.side === 'heroes')!;
+      const enemy = participantsOf(battle).find((creature) => creature.id === battle.activeId)!;
+      const hero = participantsOf(battle).find((creature) => creature.side === 'heroes')!;
       const spot = floorHexes(battle).find(
-        (hex) => battleDistance(hex, hero.pos) === 1 && isFreeHex(battle, hex, enemy.id),
+        (hex) =>
+          battleDistance(hex, positionOf(battle, hero)) === 1 && isFreeHex(battle, hex, enemy.id),
       );
       if (!spot) throw new Error('No adjacent shield attacker hex');
-      enemy.pos = spot;
-      enemy.hands = { right: { key: 'bone-blade', power: 2 }, left: null };
+      moveParticipant(battle, enemy, spot);
+      setHands(enemy, { right: { key: 'bone-blade', power: 2 }, left: null });
       const result = performAction(
         battle,
         enemy,
@@ -171,27 +184,28 @@ export function applyBattleFixture(
       break;
     }
     case 'trophy-target': {
-      const hero = battle.creatures.find((creature) => creature.side === 'heroes');
-      const target = battle.creatures.find(
+      const hero = participantsOf(battle).find((creature) => creature.side === 'heroes');
+      const target = participantsOf(battle).find(
         (creature) => creature.side === 'enemies' && creature.hp > 0,
       );
       if (!hero || !target || battle.phase === 'ended') throw new Error('No living Trophy target');
-      battle.creatures = [hero, target];
+      retainParticipants(battle, [hero.id, target.id]);
       const spot = floorHexes(battle).find(
-        (hex) => battleDistance(hex, hero.pos) === 1 && isFreeHex(battle, hex, target.id),
+        (hex) =>
+          battleDistance(hex, positionOf(battle, hero)) === 1 && isFreeHex(battle, hex, target.id),
       );
       if (!spot) throw new Error('No adjacent Trophy target hex');
-      target.pos = spot;
-      target.hp = 1;
-      target.hands = { right: null, left: null };
+      moveParticipant(battle, target, spot);
+      setHp(target, 1);
+      setHands(target, { right: null, left: null });
       battle.order = [hero.id, target.id];
       giveHeroTurn(battle, BATTLE_RULES.willPerTurn);
       break;
     }
     case 'saw-task': {
       giveHeroTurn(battle, BATTLE_RULES.willPerTurn);
-      const hero = battle.creatures.find((creature) => creature.side === 'heroes')!;
-      issueTask(battle, 'saw', hero.id, now, BATTLE_RULES, { backHex: hero.pos });
+      const hero = participantsOf(battle).find((creature) => creature.side === 'heroes')!;
+      issueTask(battle, 'saw', hero.id, now, BATTLE_RULES, { backHex: positionOf(battle, hero) });
       break;
     }
     case 'hero-turn':

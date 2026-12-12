@@ -33,21 +33,21 @@ function looted(): BattleState {
   return play(won([king('k1', TARGET)], { tokenSecret: TEST_TOKEN_SECRET }), lootAt(TARGET)).battle;
 }
 
-describe('REQ-BT-07 an open battle saved before the frame coordinates', () => {
+describe('readLegacyBattle before T4c-10c', () => {
   it.each([
     ['a block window with a placed shield', blocking],
     ['a collection phase with an opened grave and loot on the ground', looted],
-  ])('REQ-BT-07 reads %s into the same battle', (_, make) => {
+  ])('reads %s into the same battle fixture', (_, make) => {
     const current = make();
     const saved = savedBeforeFrameCoordinates(current);
     const text = JSON.stringify(saved);
     expect(text).not.toContain('columnIndex');
     const { board } = saved as { board: Record<string, string> };
     expect(Object.keys(board).every((key) => key.includes(','))).toBe(true);
-    expect(readTestBattle(saved)).toEqual(readTestBattle(current));
+    expect(readTestBattle(saved)).toEqual(current);
   });
 
-  it('REQ-BT-07 continues a read battle exactly like the battle it was saved from', () => {
+  it('preserves the next command in the legacy reader fixture', () => {
     const current = blocking();
     expect(shieldsOf(current)).toHaveLength(1);
     expect(current.reaction?.stage).toBe('block');
@@ -67,7 +67,7 @@ describe('REQ-BT-07 an open battle saved before the frame coordinates', () => {
     expect(fromRead.battle).toEqual(fromCurrent.battle);
   });
 
-  it('REQ-BT-07 reads a hand-written old battle with axial hexes and comma keys', () => {
+  it('reads a fixture with axial hexes and comma keys', () => {
     const old = battleWith([hero(BATTLE_CENTRE), skeleton('enemy', EAST)]);
     const written = {
       ...(savedBeforeBoardField(old) as BattleState),

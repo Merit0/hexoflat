@@ -80,6 +80,7 @@ const baseContentFields = {
   collision: z.enum(EHexCollision),
   actorStands: z.boolean().optional(),
   spritePath: z.string().optional(),
+  remainsSpritePath: z.string().optional(),
   alwaysVisible: z.boolean().optional(),
   tileBackground: z.string().optional(),
   description: z.string().optional(),

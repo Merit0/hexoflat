@@ -1,5 +1,5 @@
 import { Container } from 'pixi.js';
-import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import { sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
 import { creatureSprite } from '@/render/creature-sprites';
 import { createHexToken, type HexToken } from '@/render/hex-token';

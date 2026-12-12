@@ -13,6 +13,7 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { sha256Hex } from '../utils/hash/sha256';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { restoreTestWorldBattle } from './battle-world-test-setup';
 import { battleWorld, serverBattleView, type BattleWorldOutcome } from './battle-world';
 import { game, HERO, inside, place } from './delve-world-test-setup';
 import type { ServerWorld } from './server-world';
@@ -38,7 +39,10 @@ function runOn(board: Board): TravelRun {
 
 function reload(world: ServerWorld, now: number): ServerWorld {
   const stored: unknown = JSON.parse(JSON.stringify(serializeWorldDocument(world)));
-  return deserializeWorldDocument(stored, { now, sight: NO_GEAR, game: testGame() });
+  return restoreTestWorldBattle(
+    world,
+    deserializeWorldDocument(stored, { now, sight: NO_GEAR, game: testGame() }),
+  );
 }
 
 function tokensOf(world: ServerWorld) {
@@ -222,6 +226,8 @@ function settle(board: Board, outcome: 'victory' | 'defeat') {
   const before = tokensOf(engaged.run.world);
   const fought = outcome === 'victory' ? wonAtOnce(engaged.run) : fight(engaged.run, false);
   const battle = fought.run.world.battle!;
+  const view = projectBattleForViewer(battle, 'heroes');
+  const field = fieldOf(battle);
   const closeAt = { ...fought.run, now: fought.run.now + 1_000 };
   const closed = ok(battleWorld(closeAt, { kind: 'close', heroId: HERO }));
   const after = tokensOf(closed.world);
@@ -258,16 +264,14 @@ function settle(board: Board, outcome: 'victory' | 'defeat') {
       squadIsToken: engaged.squadId,
       attackEvents: engaged.attackEvents,
       battleId: battle.id,
-      creatures: projectBattleForViewer(battle, 'heroes').creatures.map(
-        ({ id, side, kind, hp }) => ({
-          id,
-          side,
-          kind,
-          hp,
-        }),
-      ),
-      fieldTokens: fieldOf(battle).tokens.length,
-      fieldTokenIdPrefixes: [...new Set(fieldOf(battle).tokens.map(({ id }) => id.split(':')[0]))],
+      creatures: view.creatures.map(({ id, side, kind, hp }) => ({
+        id,
+        side,
+        kind,
+        hp,
+      })),
+      fieldTokens: field.tokens.length,
+      fieldTokenIdPrefixes: [...new Set(field.tokens.map(({ id }) => id.split(':')[0]))],
       commands: fought.log.length,
       outcome: battle.outcome,
       closeEvents: types(closed.events),

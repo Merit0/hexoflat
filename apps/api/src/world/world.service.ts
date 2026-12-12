@@ -77,7 +77,6 @@ import { boardView, e2eFixturesEnabled } from '../common/e2e-fixtures';
 import { DB, type Db } from '../db/db.module';
 import { commandJournal, itemLedger } from '../db/schema';
 import {
-  deleteServerDocuments,
   ensureExpedition,
   expeditionSeed,
   lockExpedition,
@@ -86,11 +85,11 @@ import {
 import { HeroesService } from '../heroes/heroes.service';
 import type { GameBoards } from '@hexoflat/engine/world/game-boards';
 import {
+  deleteWorldDocuments,
   gameBoardsOf,
   heroSightOf,
   loadWorldDocument,
   saveWorldDocument,
-  worldDocumentKey,
 } from './world-documents';
 import {
   mapIdsIn,
@@ -109,7 +108,7 @@ import {
   type Tx,
 } from '../player/aggregate-store';
 import { ledgerEntriesFor } from '../player/item-ledger';
-import { heroPlaceOf, standHeroOn } from './hero-place';
+import { publicHeroPlaceOf, standHeroOn } from './hero-place';
 import {
   MAX_COMMAND_BYTES,
   PlayerCommandEnvelopeSchema,
@@ -182,7 +181,7 @@ async function saveWorlds(
     if (!removed.includes(world.mapId)) await saveWorld(tx, expeditionId, world);
   }
   for (const mapId of removed) gameBoardsOf(tx).unload(mapId);
-  await deleteServerDocuments(tx, expeditionId, removed.map(worldDocumentKey));
+  await deleteWorldDocuments(tx, expeditionId, removed);
 }
 
 interface PlaceInput {
@@ -239,7 +238,7 @@ const loadInputOf = (input: PlaceInput): LoadInput & Pick<PlaceInput, 'index'> =
 function standIn(tx: Tx, heroId: string, progress: ProgressState, world: ServerWorld): void {
   const game = gameBoardsOf(tx);
   standHeroOn(game, heroId, world);
-  progress.presence = heroPlaceOf(game, heroId, world);
+  progress.presence = publicHeroPlaceOf(game, heroId, world);
 }
 
 async function placeHeroIn(
@@ -438,7 +437,7 @@ export class WorldService {
       events,
       tileDiffs,
       effects,
-      hero: world ? heroPlaceOf(gameBoardsOf(tx), heroId, world) : null,
+      hero: world ? publicHeroPlaceOf(gameBoardsOf(tx), heroId, world) : null,
       aggregates: {
         inventory: projectAggregate(inventory),
         progress: projectAggregate(progress),
@@ -699,7 +698,7 @@ export class WorldService {
         world: clientWorld(other),
       })),
       engagement: projectEngagementForClient(outcome.world.engagement),
-      hero: heroPlaceOf(gameBoardsOf(tx), heroId, outcome.world),
+      hero: publicHeroPlaceOf(gameBoardsOf(tx), heroId, outcome.world),
       aggregates: { inventory: projectAggregate(inventory), ...aggregates },
     };
   }
@@ -806,7 +805,7 @@ export class WorldService {
               },
             }
           : {}),
-        hero: heroPlaceOf(gameBoardsOf(tx), heroId, current),
+        hero: publicHeroPlaceOf(gameBoardsOf(tx), heroId, current),
         aggregates,
       },
     };
@@ -1041,7 +1040,7 @@ export class WorldService {
       const { progress: state, world } = placed;
       const revision = await saveAggregate(tx, heroId, 'progress', progress.revision, state);
       return {
-        hero: heroPlaceOf(gameBoardsOf(tx), heroId, world),
+        hero: publicHeroPlaceOf(gameBoardsOf(tx), heroId, world),
         aggregates: { progress: projectAggregate({ ...progress, revision, state }) },
       };
     });

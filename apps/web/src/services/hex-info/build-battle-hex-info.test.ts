@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { battleBoardMapId, battleFieldLooks } from '@hexoflat/engine/battle/battle-field';
 import { battleFieldFromLooks } from '@hexoflat/engine/battle/legacy-battle-field';
 import { battleItem, enemyCreature } from '@hexoflat/engine/battle/battle-catalogue';
-import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import { buildBattleHexInfo, type BattleHexInfoScene } from './build-battle-hex-info';
 import { battleHexFromCentreOffset } from '@hexoflat/engine/battle/hex-battle-geom';
 

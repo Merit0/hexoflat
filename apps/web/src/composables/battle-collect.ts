@@ -1,4 +1,4 @@
-import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import { isAlive, isFreeHex } from '@hexoflat/engine/battle/battle-board';
 import { hexNeighbours, isAdjacentHex, sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
 import type { BattleProjection } from '@hexoflat/engine/battle/projection';

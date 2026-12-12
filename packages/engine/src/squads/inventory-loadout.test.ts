@@ -8,7 +8,10 @@ import { countItem } from '../inventory/plan-stock';
 import { heroBattleCreature } from './squad-battle';
 import { loadoutFromInventory } from './inventory-loadout';
 import { HERO, eventTypes, hexAction, lifecycle, squadWorld } from './squad-test-setup';
-import { participantsOf, handsOf, bagOf, hpOf, setBag } from '../battle/participants';
+import { participantsOf, handsOf, bagOf, hpOf } from '../battle/participants';
+import { swapItem, useItem } from '../battle/items';
+import { BATTLE_RULES } from '../battle/battle-content';
+import type { IInventoryDraft } from '../inventory/apply-stock';
 
 const HERO_AT = { columnIndex: 3, rowIndex: 4 };
 const SQUAD_AT = { columnIndex: 4, rowIndex: 4 };
@@ -86,18 +89,22 @@ describe('a battle starts from the inventory in the state', () => {
   });
 });
 
-describe('closing a battle spends what was used', () => {
-  it('takes the drunk potion out of the inventory and reports it', () => {
+describe('battle consumables', () => {
+  it('takes a potion directly from the bag when used and reports it once', () => {
     const state = fight(packedInventory());
-    const me = participantsOf(state.battle!).find((c) => c.id === HERO)!;
-    setBag(me, bagOf(me).slice(1));
-    const events = end(state, 'victory');
-    expect(eventTypes(events)).toEqual([
-      'SQUAD_DEFEATED',
-      'BATTLE_CLOSED',
-      'ITEM_CONSUMED',
-      'INVENTORY_CHANGED',
+    const battle = state.battle!;
+    const me = participantsOf(battle).find((c) => c.id === HERO)!;
+    const draft: IInventoryDraft = { current: state.inventory, events: [] };
+    expect(swapItem(battle, me, 'right', 0, BATTLE_RULES)).toEqual([
+      expect.objectContaining({ type: 'ITEM_SWAPPED' }),
     ]);
+    expect(useItem(battle, me, 'right', draft)).toEqual([
+      expect.objectContaining({ type: 'ITEM_USED' }),
+    ]);
+    expect(eventTypes(draft.events)).toEqual(['ITEM_CONSUMED', 'INVENTORY_CHANGED']);
+    state.inventory = draft.current;
+    const events = end(state, 'victory');
+    expect(eventTypes(events)).toEqual(['SQUAD_DEFEATED', 'BATTLE_CLOSED']);
     expect(countItem(toAggregate(state.inventory!), POTION)).toBe(1);
     expect(state.inventory!.revision).toBe(1);
   });

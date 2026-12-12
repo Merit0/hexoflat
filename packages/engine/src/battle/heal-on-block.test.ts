@@ -10,7 +10,7 @@ import {
   skeleton,
   strikeOpened,
 } from './battle-test-setup';
-import { hpOf, participantsOf, handsOf, setHp, bagOf, setBag } from './participants';
+import { setHand, hpOf, participantsOf, handsOf, setHp, bagOf, setBag } from './participants';
 import { reloadedBattle } from './battle-entry-test-setup';
 
 function blocked() {
@@ -109,7 +109,7 @@ describe('shield healing on a successful block', () => {
       ...bagOf(participantsOf(state)[0]),
       handsOf(participantsOf(state)[0]).left!,
     ]);
-    handsOf(participantsOf(state)[0]).left = { key: 'wooden-shield', shieldCapacity: 1 };
+    setHand(participantsOf(state)[0], 'left', { key: 'wooden-shield', shieldCapacity: 1 });
     expect(hpOf(participantsOf(resolveBlock(state).battle)[0])).toBe(2);
   });
 
@@ -131,13 +131,11 @@ describe('shield healing on a successful block', () => {
       critical: false,
       resolverId: 'rng-chance' as const,
     };
-    handsOf(actor).right = structuredClone(handsOf(actor).left);
+    setHand(actor, 'right', structuredClone(handsOf(actor).left));
     expect(healBlockedStrike(actor, resolution)[0].payload).toMatchObject({ healed: 4 });
     setHp(actor, 2);
     expect(healBlockedStrike(actor, { ...resolution, damageBeforeBlock: 0 })).toEqual([]);
-    actor.side = 'enemies';
-    expect(healBlockedStrike(actor, resolution)).toEqual([]);
-    actor.side = 'heroes';
+    expect(healBlockedStrike({ ...actor, side: 'enemies' }, resolution)).toEqual([]);
     setHp(actor, 0);
     expect(healBlockedStrike(actor, resolution)).toEqual([]);
   });

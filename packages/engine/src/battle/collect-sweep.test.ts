@@ -19,7 +19,7 @@ function playOut(seed: number): BattleState {
 }
 
 describe('REQ-LOOT-087 500 battles played by the hero bot', () => {
-  it('makes one grave per death hex and never drops loot onto a grave, a wall or the entry hex', () => {
+  it('makes one grave per death hex and only uses the vacated entry for the last drop', () => {
     let victories = 0;
     let looted = 0;
     for (let seed = 0; seed < SEEDS; seed++) {
@@ -66,11 +66,14 @@ describe('REQ-LOOT-087 500 battles played by the hero bot', () => {
         for (const item of fresh) {
           expect(isPassableHex(next, item.hex)).toBe(true);
           expect(graveAt(next.collect!, item.hex)).toBeNull();
-          expect(coordinateKey(item.hex)).not.toBe(coordinateKey(entry));
         }
-        expect(
-          next.collect!.items.some((item) => coordinateKey(item.hex) === coordinateKey(entry)),
-        ).toBe(false);
+        const entryKey = coordinateKey(entry);
+        if (fresh.some((item) => coordinateKey(item.hex) === entryKey)) {
+          expect(around.length).toBeGreaterThanOrEqual(3);
+          expect(fresh).toHaveLength(around.length);
+          expect(coordinateKey(fresh.at(-1)!.hex)).toBe(entryKey);
+          expect(positionOf(next, player)).toEqual(grave.hex);
+        }
         expect(new Set(next.collect!.items.map((item) => coordinateKey(item.hex))).size).toBe(
           next.collect!.items.length,
         );

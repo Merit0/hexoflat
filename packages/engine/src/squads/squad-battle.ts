@@ -9,6 +9,7 @@ import {
 } from '../battle/battle-catalogue';
 import type {
   BattleCreature,
+  BattleCreatureView,
   BattleEquipment,
   BattlePlacement,
   BattleState,
@@ -26,13 +27,13 @@ import {
   type Vector,
 } from '../battle/battlefield-setup';
 import { BATTLE_RULES, type BattleRules } from '../battle/battle-content';
+import { GameBoards } from '../world/game-boards';
 import { startBattle } from '../battle/start-battle';
 import type { Engagement } from './engagement';
 import { engagedSquads, type PlacedSquad } from './squad-state';
 import { loadoutFromInventory } from './inventory-loadout';
 import type { InventoryState } from '../inventory/inventory-state';
 import type { ChestLootContext } from '../chests/plan-chest-loot';
-import { consumeFromDraft, type IInventoryDraft } from '../inventory/apply-stock';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import type { TMapTier } from '../tokens/token-keys';
 import { done, refuse, type Outcome, type SquadWorld } from './squad-actions';
@@ -64,7 +65,7 @@ function itemFrom(source: BattleEquipment | null) {
     : null;
 }
 
-export function heroBattleCreature(loadout: HeroLoadout): BattleCreature {
+export function heroBattleCreature(loadout: HeroLoadout): BattleCreatureView {
   const def = BATTLE_CREATURES.hero;
   const hp = Math.max(1, Math.round(loadout.hearts * 2));
   const maxHp = Math.max(hp, Math.round((loadout.maxHearts ?? loadout.hearts) * 2));
@@ -82,9 +83,9 @@ export function heroBattleCreature(loadout: HeroLoadout): BattleCreature {
 }
 
 export function withInventoryLoadout(
-  creature: BattleCreature,
+  creature: BattleCreatureView,
   inventory: InventoryState | undefined,
-): BattleCreature {
+): BattleCreatureView {
   if (!inventory || inventory.heroId !== creature.id) return creature;
   const loadout = loadoutFromInventory(inventory, hpOf(creature) / 2, maxHpOf(creature) / 2);
   const { hands, bag, equipment } = heroBattleCreature(loadout);
@@ -102,7 +103,7 @@ export interface SquadBattlePlan {
 export function planSquadBattle(
   map: HexMapModel,
   engagement: Pick<Engagement, 'squadId' | 'squadIds' | 'ambush' | 'heroAt'>,
-  heroes: BattleCreature[],
+  heroes: BattleCreatureView[],
 ): SquadBattlePlan {
   const groups = engagedSquads(map, engagement);
   if (!groups) throw new Error(`Unknown squad in engagement: ${engagement.squadId}`);
@@ -127,7 +128,7 @@ const generateField: BattlefieldOpener = ({ biome, seed, boardId }) =>
 function deploySquads(
   groups: readonly PlacedSquad[],
   engagement: Pick<Engagement, 'ambush' | 'heroAt'>,
-  heroes: BattleCreature[],
+  heroes: BattleCreatureView[],
   openField: BattlefieldOpener = generateField,
 ): SquadBattlePlan {
   const { squad } = groups[0];
@@ -191,7 +192,7 @@ function itemKeys(creature: BattleCreature): string[] {
     .map((item) => item.key);
 }
 
-export function startItemsOf(heroes: BattleCreature[]): Record<string, string[]> {
+export function startItemsOf(heroes: BattleCreatureView[]): Record<string, string[]> {
   return Object.fromEntries(heroes.map((hero) => [hero.id, itemKeys(hero)]));
 }
 
@@ -203,9 +204,7 @@ function consumedItems(before: string[], after: string[]): string[] {
     if (index >= 0) left.splice(index, 1);
     else consumed.push(key);
   }
-  return consumed
-    .map((key) => hexobjectOfBattleItem(key))
-    .filter((key): key is string => key !== null);
+  return consumed.map((key) => hexobjectOfBattleItem(key)).filter((key) => key !== null);
 }
 
 export interface HeroBattleSummary {
@@ -230,7 +229,7 @@ export function enemiesIn(battle: BattleState): number {
 
 export function beginBattle(
   world: SquadWorld,
-  heroes: BattleCreature[],
+  heroes: BattleCreatureView[],
   rules: BattleRules = BATTLE_RULES,
   tierOf: SquadLootTier = () => null,
 ): Outcome {
@@ -247,22 +246,17 @@ export function beginBattle(
     taskHistory: world.knowledge?.history ?? {},
     tokenSecret: { seed: world.loot.seed, mapId: world.loot.sourceId },
   };
-  const result = startBattle(setup, rules);
+  const game = GameBoards.ofBoard(world.map);
+  const result = startBattle(
+    setup,
+    { game, locationKey: world.location?.locationKey ?? 'cave' },
+    rules,
+  );
   result.battle.placement = plan.placement;
   applyBattleLoot(result.battle, groups, world.loot.dropContext, tierOf);
   world.battle = result.battle;
   engagement.startItems = startItemsOf(fighters);
   return done(result.events);
-}
-
-export function spendBattleConsumables(
-  draft: IInventoryDraft,
-  summaries: HeroBattleSummary[],
-): void {
-  for (const summary of summaries) {
-    if (draft.current?.heroId !== summary.id) continue;
-    for (const key of summary.consumed) consumeFromDraft(draft, key as THexobjectKey, 1);
-  }
 }
 
 export function closeBattle(world: SquadWorld): Outcome {
@@ -295,10 +289,6 @@ export function closeBattle(world: SquadWorld): Outcome {
       ...(dropContext ? { dimension: dimensionOfTokenType(dropContext.tokenType) } : {}),
     },
   });
-  const draft: IInventoryDraft = { current: world.inventory, events: [] };
-  spendBattleConsumables(draft, heroes);
-  world.inventory = draft.current;
-  events.push(...draft.events);
   world.battle = undefined;
   world.engagement = undefined;
   return done(events);

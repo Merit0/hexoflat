@@ -117,7 +117,7 @@ export function applyAction(
     case 'swap-item':
       return swapItem(state, actor, action.hand, action.bagIndex, rules);
     case 'use-item':
-      return useItem(state, actor, action.hand);
+      return useItem(state, actor, action.hand, ctx.inventory);
     case 'set-hands':
       return setHands(
         state,
@@ -125,6 +125,7 @@ export function applyAction(
         { right: action.right, left: action.left },
         rules,
         action.tokenIds,
+        ctx.prepareHands,
       );
     case 'end-turn':
       return endTurn(state, rules);

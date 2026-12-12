@@ -1,5 +1,5 @@
 import { shieldCapacity } from '@hexoflat/engine/battle/defend';
-import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import type { BattleProjection } from '@hexoflat/engine/battle/projection';
 import {
   creatureById,

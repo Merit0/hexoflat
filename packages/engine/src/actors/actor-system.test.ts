@@ -147,10 +147,6 @@ const COMMAND_PATH = [
   'world/battle-world.ts',
 ];
 
-const RUN_COPIES: Record<string, string> = {
-  'world/battle-world.ts battleWorld': 'copy of the aggregates the run hands in, never given back',
-};
-
 function enclosingName(node: ts.Node): string {
   for (let at: ts.Node | undefined = node.parent; at; at = at.parent) {
     if (ts.isFunctionDeclaration(at) && at.name) return at.name.getText();
@@ -178,7 +174,7 @@ describe('REQ-SYS-02 a command validates before it changes anything', () => {
     const sites = COMMAND_PATH.flatMap((path) =>
       cloneSites(path, readFileSync(`${ENGINE}${path}`, 'utf8')),
     );
-    expect([...new Set(sites)].sort()).toEqual(Object.keys(RUN_COPIES).sort());
+    expect(sites).toEqual([]);
   });
 
   it('REQ-SYS-02 the scan finds a clone and names its function', () => {

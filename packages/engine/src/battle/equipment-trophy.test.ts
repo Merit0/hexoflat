@@ -1,3 +1,4 @@
+import { setEquipment, setTrophyBonus } from './participants';
 import { locationDropContext } from '../registry/location-drop-context';
 import { describe, expect, it } from 'vitest';
 import { createContainer } from '../containers';
@@ -14,7 +15,7 @@ import {
   enemyDoes,
 } from './battle-test-setup';
 import { graveLootSource, graveTokenSource } from './grave-token-source';
-import { type BattleCreature, type BattleState } from './battle-state';
+import { type BattleCreatureView, type BattleState } from './battle-state';
 import { applyDamage } from './battle-end';
 import { enterCollectPhase } from './collect';
 import { createGraveContainer } from './grave-contents';
@@ -24,6 +25,7 @@ import { projectBattleForViewer } from './projection';
 import { offsetToAxial } from '../utils/hex-utils';
 import { battleStableKey } from './hex-battle-geom';
 import {
+  setHand,
   handsOf,
   hpOf,
   participantsOf,
@@ -36,15 +38,19 @@ import { reloadedBattle, checkTestBattle } from './battle-entry-test-setup';
 
 const TARGET = { columnIndex: 10, rowIndex: 8 };
 
-function ready(bonus = 0, extra: BattleCreature[] = []): BattleState {
+function ready(
+  bonus = 0,
+  extra: BattleCreatureView[] = [],
+  kind = 'skeleton-warrior',
+): BattleState {
   const player = hero({ columnIndex: 9, rowIndex: 8 });
   handsOf(player).right!.token = sampleToken({
     attributes: bonus ? [{ key: 'trophy', value: bonus }] : [],
   });
-  const state = giveTurn(battleWith([player, skeleton('target', TARGET, { hp: 1 }), ...extra]), [
-    'hero',
-    'target',
-  ]);
+  const state = giveTurn(
+    battleWith([player, skeleton('target', TARGET, { hp: 1, kind }), ...extra]),
+    ['hero', 'target'],
+  );
   state.dropContext = locationDropContext('cave');
   return state;
 }
@@ -121,7 +127,7 @@ describe('A09 lethal weapon Trophy', () => {
     const token = sampleToken({ attributes: [{ key: 'trophy', value: 2 }] });
     handsOf(player).left!.token = token;
     setBag(player, [...bagOf(player), { key: 'sword', power: 2, token }]);
-    player.equipment = [{ key: 'sword', token }];
+    setEquipment(player, [{ key: 'sword', token }]);
     const result = kill(state).battle;
     expect(participantsOf(result)[1].trophyBonus).toBeUndefined();
     expect(result.collect!.graves[0].container).toEqual(baseline(result));
@@ -133,11 +139,11 @@ describe('A09 lethal weapon Trophy', () => {
     const hurt = kill(before).battle;
     expect(hpOf(participantsOf(hurt)[1])).toBe(1);
     expect(participantsOf(hurt)[1].trophyBonus).toBeUndefined();
-    handsOf(participantsOf(hurt)[0]).left = {
+    setHand(participantsOf(hurt)[0], 'left', {
       key: 'sword',
       power: 2,
       token: sampleToken({ attributes: [{ key: 'trophy', value: 1 }] }),
-    };
+    });
     const result = heroDoes(giveTurn(hurt, ['hero', 'target']), {
       kind: 'strike',
       targetId: 'target',
@@ -156,7 +162,7 @@ describe('A09 lethal weapon Trophy', () => {
         .filter((creature) => creature.side === 'enemies')
         .map((creature) => creature.trophyBonus),
     ).toEqual([2, 2]);
-    handsOf(participantsOf(result)[0]).right = null;
+    setHand(participantsOf(result)[0], 'right', null);
     const loaded = reloadedBattle(result);
     expect(loaded.collect).toEqual(result.collect);
     expect(loaded.collect!.graves.map((grave) => grave.trophyBonuses)).toEqual([[2], [2]]);
@@ -172,7 +178,7 @@ describe('A09 lethal weapon Trophy', () => {
 
   it('a blocked hit does not capture a Trophy bonus', () => {
     const state = ready(2);
-    handsOf(participantsOf(state)[1]).left = { key: 'bone-buckler', shieldCapacity: 2 };
+    setHand(participantsOf(state)[1], 'left', { key: 'bone-buckler', shieldCapacity: 2 });
     const pending = strikeOpened(state, 'hero', 'target');
     const shielded = enemyDoes(
       pending,
@@ -205,20 +211,21 @@ describe('A09 lethal weapon Trophy', () => {
 });
 
 describe('A09 grave contents and compatibility', () => {
-  it('keeps per-corpse bonuses separate when two enemies share one grave', () => {
-    const state = ready(0, [skeleton('second', TARGET, { hp: 0, kind: 'skeleton-archer' })]);
+  it('keeps the Trophy bonus with the enemy that earned it', () => {
+    const state = ready(0, [
+      skeleton('second', { columnIndex: 11, rowIndex: 8 }, { hp: 0, kind: 'skeleton-archer' }),
+    ]);
     setHp(participantsOf(state)[1], 0);
-    participantsOf(state)[1].trophyBonus = 2;
+    setTrophyBonus(participantsOf(state)[1], 2);
     state.fallen = ['target', 'second'];
     enterCollectPhase(state);
-    const grave = state.collect!.graves[0];
-    expect(grave.tables).toHaveLength(2);
-    expect(grave.trophyBonuses).toEqual([2, 0]);
-    const base = baseline(state).contents!;
-    const contents = grave.container!.contents!;
-    expect(contents[0].slice(0, base[0].length)).toEqual(base[0]);
-    expect(contents[0]).toHaveLength(base[0].length + 2);
-    expect(contents[1]).toEqual(base[1]);
+    const [first, second] = state.collect!.graves;
+    expect(first.trophyBonuses).toEqual([2]);
+    expect(second.trophyBonuses).toBeUndefined();
+    const [base] = baseline(state).contents!;
+    const [contents] = first.container!.contents!;
+    expect(contents.slice(0, base.length)).toEqual(base);
+    expect(contents).toHaveLength(base.length + 2);
   });
 
   it('supports a legacy grave without pre-rolled contents and refuses reopening', () => {
@@ -241,8 +248,7 @@ describe('A09 grave contents and compatibility', () => {
   it('preserves base token identities, keeps bonus identities distinct and does not repeat guaranteed drops', () => {
     let bonusGear = 0;
     for (let seed = 0; seed < 150; seed++) {
-      const before = ready(2);
-      participantsOf(before)[1].kind = 'skeleton-king';
+      const before = ready(2, [], 'skeleton-king');
       before.tokenSecret.seed = `trophy-secret-${seed}`;
       const state = kill(before).battle;
       const grave = state.collect!.graves[0];

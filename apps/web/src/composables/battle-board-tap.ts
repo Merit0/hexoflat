@@ -1,6 +1,6 @@
 import type { BattleRules } from '@hexoflat/engine/battle/battle-content';
 import type { BattleAction } from '@hexoflat/engine/battle/battle-commands';
-import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import { creatureById, isHazardHex, livingCreatureAt } from '@hexoflat/engine/battle/battle-board';
 import { hexNeighbours, sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
 import { cheapestPaths, pathTo, stepCost } from '@hexoflat/engine/battle/movement';

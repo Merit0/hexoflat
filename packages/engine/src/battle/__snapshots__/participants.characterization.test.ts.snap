@@ -1724,10 +1724,6 @@ exports[`REQ-BT-05 participants keep the same battles before the participants mo
       "rowIndex": 8
      },
      {
-      "columnIndex": 8,
-      "rowIndex": 9
-     },
-     {
       "columnIndex": 9,
       "rowIndex": 10
      },
@@ -1805,10 +1801,6 @@ exports[`REQ-BT-05 participants keep the same battles before the participants mo
      {
       "columnIndex": 9,
       "rowIndex": 8
-     },
-     {
-      "columnIndex": 8,
-      "rowIndex": 9
      },
      {
       "columnIndex": 9,
@@ -2047,10 +2039,6 @@ exports[`REQ-BT-05 participants keep the same battles before the participants mo
       "rowIndex": 8
      },
      {
-      "columnIndex": 8,
-      "rowIndex": 9
-     },
-     {
       "columnIndex": 9,
       "rowIndex": 10
      },
@@ -2096,10 +2084,6 @@ exports[`REQ-BT-05 participants keep the same battles before the participants mo
      {
       "columnIndex": 9,
       "rowIndex": 8
-     },
-     {
-      "columnIndex": 8,
-      "rowIndex": 9
      },
      {
       "columnIndex": 9,

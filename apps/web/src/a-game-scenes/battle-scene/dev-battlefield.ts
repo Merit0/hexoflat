@@ -1,5 +1,5 @@
 import { battleItem } from '@hexoflat/engine/battle/battle-catalogue';
-import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import { BATTLE_CENTRE } from '@hexoflat/engine/battle/hex-battle-geom';
 import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
 import { battlefieldSeed, generateBattlefield } from '@hexoflat/engine/battle/battlefield';

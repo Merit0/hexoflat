@@ -1,6 +1,7 @@
+import { restoreTestWorldBattle } from './battle-world-test-setup';
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
-import type { BattleCreature, BattleLayoutInput, BattleState } from '../battle/battle-state';
+import type { BattleCreatureView, BattleLayoutInput, BattleState } from '../battle/battle-state';
 import type { Vector } from '../battle/battlefield-setup';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import { normalizeTokenIds } from '../boards/token-ids-test-setup';
@@ -165,7 +166,7 @@ function summary({ battleId, biome, seed, direction, ambush, layout }: Placement
     cells: cells.length,
     board: sha256Hex(JSON.stringify(cells)),
     boulders: fieldBoulders(field).map(({ id, pos }) => `${id}@${battleStableKey(pos)}`),
-    creatures: (layout.creatures as BattleCreature[]).map(
+    creatures: (layout.creatures as BattleCreatureView[]).map(
       ({ id, side, kind, pos }) => `${side}:${kind}:${id}@${battleStableKey(pos)}`,
     ),
   };
@@ -210,14 +211,13 @@ describe('REQ-BT-01 battle start placement', () => {
 
   it.each(SCENARIOS)('a reload of %s serves the placement of the start', (_name, scenario) => {
     const { world, steps } = started(scenario());
-    const reloaded = deserializeWorld(
-      JSON.parse(JSON.stringify(serializeWorld(world))),
-      2_000,
-      testGame(),
+    const reloaded = restoreTestWorldBattle(
+      world,
+      deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 2_000, testGame()),
     );
     expect(reloaded.battle!.placement).toEqual(world.battle!.placement);
     expect(serverBattleView(reloaded)!.placement).toEqual(steps[0].battle!.placement);
-    const legacy = { ...reloaded, battle: { ...reloaded.battle!, placement: undefined } };
-    expect(serverBattleView(legacy)!.placement).toEqual(steps[0].battle!.placement);
+    reloaded.battle!.placement = undefined;
+    expect(serverBattleView(reloaded)!.placement).toEqual(steps[0].battle!.placement);
   });
 });

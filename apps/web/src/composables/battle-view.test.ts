@@ -1,8 +1,9 @@
+import { reloadedBattle } from '@hexoflat/engine/battle/battle-entry-test-setup';
 import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
-import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import { giveTurn, hero, hexagonBoard, skeleton } from '@hexoflat/engine/battle/battle-test-setup';
 import { hexNeighbours } from '@hexoflat/engine/battle/hex-battle-geom';
 import { localBattle } from '@/test-support/local-battle';
@@ -58,7 +59,7 @@ async function startedOn(
   const store = localBattle().store;
   store.prepare(testDeploy(creatures, board), ['hero']);
   await store.start();
-  localBattle().set(giveTurn(structuredClone(localBattle().state()), order));
+  localBattle().set(giveTurn(reloadedBattle(localBattle().state()), order));
   return store;
 }
 
@@ -167,7 +168,7 @@ describe('battle view', () => {
     const store = localBattle().store;
     await localBattle().act({ kind: 'swap-item', hand: 'left', bagIndex: 0 }, 0);
     expect(viewOf().hero?.hint).toMatchObject({ key: 'battle.reject.NO_SUCH_ITEM' });
-    localBattle().set({ ...localBattle().state(), turnWill: 8 });
+    localBattle().patch({ turnWill: 8 });
     await localBattle().act({ kind: 'strike', targetId: 's1', hand: 'right' }, 0);
     expect(viewOf().hero?.hint).toMatchObject({ key: 'battle.reject.NOT_ADJACENT' });
   });
@@ -181,8 +182,7 @@ describe('battle view', () => {
         skeleton('s2', { columnIndex: 6, rowIndex: 8 }, { hp: 0 }),
       ],
     );
-    localBattle().set({
-      ...localBattle().state(),
+    localBattle().patch({
       turnIndex: 1,
       activeId: 'hero',
       phase: 'act',
@@ -232,7 +232,7 @@ describe('battle view', () => {
       ['hero', 's1'],
       [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 10, rowIndex: 8 })],
     );
-    localBattle().set({ ...localBattle().state(), phase: 'ended', outcome: 'victory' });
+    localBattle().patch({ phase: 'ended', outcome: 'victory' });
     const view = viewOf();
     expect(view.stage).toBe('ended');
     expect(view.hero?.state).toBe('victory');

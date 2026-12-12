@@ -1,3 +1,4 @@
+import { restoreTestWorldBattle } from './battle-world-test-setup';
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { creatureById } from '../battle/battle-board';
@@ -266,10 +267,9 @@ describe('REQ-LOOT-075 characterization: restoring a battle session', () => {
   it('survives a save and load of the world with the battle unchanged', () => {
     const run = ended(startedRun(), 'victory');
     adoptDelveTokenIds(run.world);
-    const restored = deserializeWorld(
-      JSON.parse(JSON.stringify(serializeWorld(run.world))),
-      0,
-      testGame(),
+    const restored = restoreTestWorldBattle(
+      run.world,
+      deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0, testGame()),
     );
     expect(restored.battle).toEqual(run.world.battle);
     expect(restored.engagement).toEqual(run.world.engagement);

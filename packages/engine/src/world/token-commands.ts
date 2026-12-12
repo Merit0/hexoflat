@@ -186,6 +186,7 @@ export function changeTokenState(
   tile: HexTileModel,
   next: THexobject,
   layer: TokenLayer = 'TOP',
+  preserveInstance = false,
 ): void {
   const sink = sinkOf(map);
   const current = heldOn(map, tile, layer);
@@ -193,7 +194,8 @@ export function changeTokenState(
     throw new TokenCommandError('TOKEN_ID_CHANGED', `${current.id} cannot become ${next.id}`);
   const changed = changedFields(current, next);
   if (!changed.length) return;
-  tile.holdToken(layer, next);
+  if (preserveInstance) restoreTokenState(current, next);
+  else tile.holdToken(layer, next);
   sink.push({
     type: 'TOKEN_STATE_CHANGED',
     payload: { ...base(actor, map, current.id), ...spotOf(tile, layer), changed },

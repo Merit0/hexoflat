@@ -1,3 +1,4 @@
+import { restoreTestWorldBattle } from './battle-world-test-setup';
 import { describe, expect, it } from 'vitest';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { emptyProgressState } from '../aggregates/progress-state';
@@ -81,10 +82,9 @@ describe('A05 battle Wisdom restores the hero Will reserve', () => {
   it.each([1, 4, 5])('grants +%s once and preserves the reward after a reload', (value) => {
     const run = pushing(scene(value));
     const turnWill = run.world.battle!.turnWill;
-    run.world = deserializeWorld(
-      JSON.parse(JSON.stringify(serializeWorld(run.world))),
-      0,
-      testGame(),
+    run.world = restoreTestWorldBattle(
+      run.world,
+      deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0, testGame()),
     );
     const result = ok(answer(run));
     expect(result.progress.knowledge).toMatchObject({ current: 10 + value, revision: 1 });
@@ -123,8 +123,13 @@ describe('A05 battle Wisdom restores the hero Will reserve', () => {
     const run = scene(4);
     run.inventory.equip.weapon = { ...run.inventory.equip.shield!, id: 'hero:other' };
     expect(ok(answer(pushing(run))).progress.knowledge.current).toBe(15);
-    run.progress.knowledge.current = 49;
-    const result = ok(answer(pushing(run)));
+    const nearCapacity = scene(4);
+    nearCapacity.inventory.equip.weapon = {
+      ...nearCapacity.inventory.equip.shield!,
+      id: 'hero:other',
+    };
+    nearCapacity.progress.knowledge.current = 49;
+    const result = ok(answer(pushing(nearCapacity)));
     expect(result.progress.knowledge.current).toBe(50);
     expect(result.events.filter((event) => event.type === 'WILL_GRANTED')).toMatchObject([
       { payload: { amount: 1 } },

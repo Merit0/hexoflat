@@ -11,7 +11,11 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { GOLDEN_SEEDS } from './golden-setup';
 import { testGame } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
-import { reloadedBattle } from '../battle/battle-entry-test-setup';
+import {
+  readTestBattle,
+  reloadedBattle,
+  snapshotTestBattle,
+} from '../battle/battle-entry-test-setup';
 
 function tokenAt(world: Parameters<typeof tileOf>[0], at: Parameters<typeof tileOf>[1]) {
   return tokenOn(world.map, tileOf(world, at));
@@ -51,9 +55,9 @@ describe('CH-P6 a save made before the container opens with the loot a fresh one
     for (const make of [() => warrior('e1', TARGET), () => king('e1', TARGET)]) {
       const fresh = won([make()], { seed });
       expect(fresh.collect!.graves[0].container?.status).toBe('full');
-      const oldJson = structuredClone(fresh);
+      const oldJson = snapshotTestBattle(fresh);
       delete oldJson.collect!.graves[0].container;
-      const old = reloadedBattle(oldJson);
+      const old = readTestBattle(oldJson);
       expect(old.collect!.graves[0].container).toBeUndefined();
       const a = play(fresh, lootAt(TARGET));
       const b = play(old, lootAt(TARGET));

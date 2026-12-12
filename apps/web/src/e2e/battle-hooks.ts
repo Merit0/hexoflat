@@ -9,7 +9,6 @@ import {
   capableTokens,
 } from '@hexoflat/engine/battle/battle-field';
 import { controlledHero } from '@/composables/battle-board-tap';
-import type { BattleState } from '@hexoflat/engine/battle/battle-state';
 import type { BattleProjection } from '@hexoflat/engine/battle/projection';
 import { apiClient } from '@/api/client';
 import { inventorySession } from '@/services/inventory/inventory-session';
@@ -112,7 +111,7 @@ function heroDistanceTo(
   return hero ? battleDistance(hero.pos, pos) : -1;
 }
 
-function freeBesideHero(battle: BattleState): IHexCoordinates[] {
+function freeBesideHero(battle: BattleProjection): IHexCoordinates[] {
   const hero = battle.creatures.find((c) => c.side === 'heroes');
   if (!hero) return [];
   return Object.keys(battle.field.cells)
@@ -125,7 +124,7 @@ function freeBesideHero(battle: BattleState): IHexCoordinates[] {
     );
 }
 
-function terrainCounts(battle: BattleState): Record<string, number> {
+function terrainCounts(battle: BattleProjection): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const look of Object.values(battleFieldLooks(battle.field)))
     counts[look] = (counts[look] ?? 0) + 1;
@@ -137,7 +136,7 @@ export function readBattleSnapshot(): BattleSnapshot | null {
   const store = useBattleStore();
   const view = store.projection;
   if (!view) return null;
-  const battle = view as unknown as BattleState;
+  const battle = view;
   const hero = controlledHero(view, store.localHeroIds);
   const strike = hero ? view.pending.find((s) => s.attackerId === hero.id) : undefined;
   const options =

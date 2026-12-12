@@ -1,3 +1,4 @@
+import { reloadedBattle } from './battle-entry-test-setup';
 import { describe, expect, it } from 'vitest';
 import { BATTLE_RULES } from './battle-content';
 import { battleWith, giveTurn, hero, skeleton, strikeOpened } from './battle-test-setup';
@@ -44,7 +45,7 @@ describe('REQ-BTL-013 projection hides the side of strikes', () => {
 
   it('gives the enemy the same decisions whatever the hidden side is', () => {
     const { battle } = heroStruckSkeleton();
-    const twin = structuredClone(battle);
+    const twin = reloadedBattle(battle);
     twin.pending[0].fromHex = { columnIndex: 9, rowIndex: 7 };
     const a = nextEnemyAction(projectBattleForViewer(battle, 'enemies'), BATTLE_RULES);
     const b = nextEnemyAction(projectBattleForViewer(twin, 'enemies'), BATTLE_RULES);
@@ -62,12 +63,11 @@ describe('the projection keeps secrets of the server out of the client', () => {
         { bag: [{ key: 'health-potion', usePrice: 2, heal: 2 }] },
       ),
     ]);
-    const battle = {
-      ...base,
+    const battle = Object.assign(base, {
       taskHistory: { saw: [true] },
       wounds: { hero: [{ columnIndex: 10, rowIndex: 8 }] },
       turnClockMs: 9,
-    };
+    });
     issueTask(battle, 'saw', 'hero', 1000, BATTLE_RULES);
     battle.task!.answer = 4242;
     const seen = projectBattleForViewer(battle, 'heroes');

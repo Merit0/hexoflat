@@ -22,18 +22,19 @@ import { createTestKit, type TestKit } from '../player/player-test-kit';
 import {
   DESCENT,
   EHexActionTypeForTests,
-  deserializeWorld,
+  findStoredWorld,
   onHeldMap,
   placeHeroIn,
-  serializeWorldDocument,
   standBesideObject,
   storeHeroOn,
 } from './world-test-support';
+import { saveWorldDocument } from './world-documents';
 import { WorldService, type WorldResponse } from './world.service';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 import { tokenOn } from '@hexoflat/engine/world/token-commands';
 import { setHp, participantsOf } from '@hexoflat/engine/battle/participants';
+import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -107,22 +108,14 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
 
   async function heldWorld(player: Player, mapId?: string) {
     const id = mapId ?? (await progressOf(player)).presence.mapId;
-    const raw = await readServerDocument(kit.db, player.expeditionId, `srv-world:${id}`);
-    return raw ? deserializeWorld(JSON.parse(raw), 0) : null;
+    return findStoredWorld(kit.db, player.expeditionId, id);
   }
 
   async function saveWorld(
     { expeditionId }: Player,
     held: NonNullable<Awaited<ReturnType<typeof heldWorld>>>,
   ) {
-    await kit.db.transaction((tx) =>
-      writeServerDocument(
-        tx,
-        expeditionId,
-        `srv-world:${held.mapId}`,
-        JSON.stringify(serializeWorldDocument(held)),
-      ),
-    );
+    await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
   }
 
   async function standBeside(player: Player, { location, hex: gate }: Gate) {
@@ -555,6 +548,9 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect(
         (await worldKeys(player)).filter((key) => levels.some((id) => key === `srv-world:${id}`)),
       ).toEqual([]);
+      expect(
+        await readServerDocument(kit.db, player.expeditionId, battleBoardMapId(battle.id)),
+      ).toBeNull();
       const ledger = await kit.db
         .select()
         .from(itemLedger)

@@ -12,6 +12,12 @@ import { createGraveContainer } from './grave-contents';
 import { battleStableKey, sameHex } from './hex-battle-geom';
 import { axialToOffset, offsetToAxial } from '../utils/hex-utils';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import {
+  moveParticipant,
+  participantById,
+  positionOf,
+  setParticipantContainer,
+} from './participants';
 
 export type GraveCommandRefusal = 'BATTLE_ENDED' | 'NOT_YOUR_TURN';
 
@@ -33,14 +39,15 @@ export function collectActorRefusal(
 }
 
 function creatureOf(state: BattleState, id: string): BattleCreature {
-  return state.creatures.find((creature) => creature.id === id)!;
+  return participantById(state, id)!;
 }
 
 export function graveSpace(): ContainerSpace<BattleState, IHexCoordinates, GraveCommandRefusal> {
   return {
     preconditions: (state, actorId) => collectActorRefusal(state, creatureOf(state, actorId)),
-    actorAt: (state, actorId) => offsetToAxial(creatureOf(state, actorId).pos),
-    standsOnContainer: (state, actorId) => !!graveOf(state, creatureOf(state, actorId).pos),
+    actorAt: (state, actorId) => offsetToAxial(positionOf(state, creatureOf(state, actorId))),
+    standsOnContainer: (state, actorId) =>
+      !!graveOf(state, positionOf(state, creatureOf(state, actorId))),
     containerAt: (state, target): ContainerState | null => {
       const grave = graveOf(state, target);
       if (!grave) return null;
@@ -59,11 +66,11 @@ export function graveSpace(): ContainerSpace<BattleState, IHexCoordinates, Grave
     apply: (state, actorId, container, outcome, bag): SpaceApplied => {
       const actor = creatureOf(state, actorId);
       const grave = graveOf(state, axialToOffset(container.at))!;
-      const from = offsetToAxial(actor.pos);
+      const from = offsetToAxial(positionOf(state, actor));
       grave.examined = true;
-      grave.container = emptiedContainer(outcome.container);
+      setParticipantContainer(state, grave.id, emptiedContainer(outcome.container));
       if (outcome.nothing) return { opened: { from, placed: [], toBag: [] }, events: [] };
-      actor.pos = { ...grave.hex };
+      moveParticipant(state, actor, grave.hex);
       const items = state.collect!.items;
       const applied = applySpreadPlan(outcome.plan, bag, (place) => {
         items.push(

@@ -84,7 +84,7 @@ describe('crit rating characterization (before the hero base chance)', () => {
 
   it('gives an enemy rating 0 even with a crit weapon', () => {
     const ctx = context([{ key: 'crit-chance', value: 10 }]);
-    ctx.attacker.side = 'enemies';
+    ctx.attacker = { ...ctx.attacker, side: 'enemies' };
     expect(ratingOf(ctx, BATTLE_RULES)).toBe(0);
   });
 
@@ -135,7 +135,7 @@ describe('AG4 hero base crit chance', () => {
       { key: 'crit-chance', value: 10 },
       { key: 'crit-dmg', value: 5 },
     ]);
-    ctx.attacker.side = 'enemies';
+    ctx.attacker = { ...ctx.attacker, side: 'enemies' };
     ctx.attackerStats = { ...ctx.attackerStats, heroCritPoints: 25 };
     expect(ratingOf(ctx, BATTLE_RULES)).toBe(0);
     expect(criticalStrikes(ctx, BATTLE_RULES)).toEqual([]);

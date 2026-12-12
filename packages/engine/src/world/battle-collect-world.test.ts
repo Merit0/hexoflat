@@ -1,3 +1,4 @@
+import { restoreTestWorldBattle } from './battle-world-test-setup';
 import { describe, expect, it } from 'vitest';
 import { ackGraveExitWarning } from '../aggregates/ack-grave-exit-warning';
 import { emptyProgressState } from '../aggregates/progress-state';
@@ -120,10 +121,9 @@ describe('REQ-LOOT-088 a victory the server holds with grave loot on', () => {
     const run = wonRun();
     const battle = run.world.battle!;
     expect(battle.collect!.graves.length).toBeGreaterThan(0);
-    const restored = deserializeWorld(
-      JSON.parse(JSON.stringify(serializeWorld(run.world))),
-      0,
-      testGame(),
+    const restored = restoreTestWorldBattle(
+      run.world,
+      deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0, testGame()),
     );
     expect(restored.battle).toEqual(battle);
   });

@@ -15,6 +15,7 @@ export function tokenTypeLetsActorStand(token: THexobject): boolean {
 }
 
 export function actorMayStandOn(token: THexobject, actor: StandingActor): boolean {
+  if (token.battleParticipant?.killed) return false;
   return standOverride(token, actor) ?? tokenTypeLetsActorStand(token);
 }
 

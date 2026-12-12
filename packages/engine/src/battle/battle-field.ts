@@ -1,11 +1,19 @@
-import type { BoardField, BoardFieldInput, FieldToken } from '../boards/board-field';
+import { cellAt, cellIndexOf } from '../boards/board-queries';
+import { BoardNotLoadedError } from '../map/models/board-token-store';
+import type HexMapModel from '../map/models/hex-map-model';
+import type { HexTileModel } from '../map/models/hex-tile-model';
+import type { GameBoards } from '../world/game-boards';
+import { placeToken, removeToken, tokenOn, type TokenCell } from '../world/token-commands';
+import { HexObjectFactory } from '../factory/hex-object-factory';
+import type { BattleState } from './battle-state';
+import type { BoardField, BoardFieldInput, BoardToken, FieldToken } from '../boards/board-field';
 import { tokensAt } from '../boards/board-field';
 import { isTerrainPassable, type TerrainId } from '../boards/terrain';
 import { CONTENT } from '../content/content-map';
 import type { BattleCapabilities } from '../content/content-schema';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../utils/hex-utils';
-import { nextPlaySerial, playTokenId } from '../boards/token-ids';
+import { playTokenId } from '../boards/token-ids';
 
 export type BattleCapability = keyof BattleCapabilities;
 
@@ -15,10 +23,6 @@ export function battleBoardMapId(battleId: string): string {
 
 export function battleTokenId(battleId: string, serial: number): string {
   return playTokenId(battleBoardMapId(battleId), serial);
-}
-
-export function nextBattleTokenId(battleId: string, ids: Iterable<string>): string {
-  return battleTokenId(battleId, nextPlaySerial(battleBoardMapId(battleId), ids));
 }
 
 export function battleCapabilitiesOf(key: string): BattleCapabilities {
@@ -81,4 +85,106 @@ export function clearBattleHex(field: BoardField, hex: IHexCoordinates): void {
   field.tokens = field.tokens.filter(
     ({ at }) => at.columnIndex !== hex.columnIndex || at.rowIndex !== hex.rowIndex,
   );
+}
+
+interface BattleBoardStore {
+  game: GameBoards;
+  cells: ReturnType<typeof cellIndexOf<HexTileModel>>;
+  participantIds: string[];
+  propIds: string[];
+}
+
+const boards = new WeakMap<BattleState, BattleBoardStore>();
+
+export function bindBattleBoard(
+  state: BattleState,
+  game: GameBoards,
+  map: HexMapModel,
+  participantIds: string[],
+  propIds: string[],
+): void {
+  boards.set(state, { game, cells: cellIndexOf(map), participantIds, propIds });
+}
+
+export function battleBoardStore(state: BattleState): BattleBoardStore {
+  const store = boards.get(state);
+  if (!store) throw new BoardNotLoadedError();
+  return store;
+}
+
+export function boardOfBattle(state: BattleState): HexMapModel {
+  const map = battleBoardStore(state).game.boardOf(state.boardId);
+  if (!map) throw new BoardNotLoadedError();
+  return map;
+}
+
+export function battleCellAt(state: BattleState, at: IHexCoordinates): HexTileModel | undefined {
+  return cellAt(battleBoardStore(state).cells, at);
+}
+
+export function requiredBattleCell(state: BattleState, at: IHexCoordinates): HexTileModel {
+  const tile = battleCellAt(state, at);
+  if (!tile) throw new Error(`BATTLE_CELL_MISSING: ${coordinateKey(at)}`);
+  return tile;
+}
+
+export function battleTokenCell(map: HexMapModel, id: string): TokenCell | null {
+  for (const tile of map.tiles) {
+    if (tile.actorTokenId === id) return { tile, layer: 'ACTOR' };
+    if (tile.tokenId === id) return { tile, layer: 'TOP' };
+    if (tile.coveredTokenId === id) return { tile, layer: 'COVERED' };
+  }
+  return null;
+}
+
+export function battlePropAt(map: HexMapModel, cell: TokenCell): BoardToken | null {
+  const token = tokenOn(map, cell.tile, cell.layer);
+  return token && !token.battleParticipant
+    ? { id: token.id, key: token.hexobjectKey, at: { ...cell.tile.coordinates } }
+    : null;
+}
+
+export function battleFieldOf(state: BattleState): BoardField {
+  const map = boardOfBattle(state);
+  const props = new Map<string, BoardToken>();
+  const cells: BoardField['cells'] = {};
+  for (const tile of map.tiles) {
+    cells[coordinateKey(tile.coordinates)] = tile.terrain;
+    for (const layer of ['TOP', 'COVERED'] as const) {
+      const prop = battlePropAt(map, { tile, layer });
+      if (prop) props.set(prop.id, prop);
+    }
+  }
+  return {
+    cells,
+    tokens: battleBoardStore(state).propIds.flatMap((id) => {
+      const prop = props.get(id);
+      return prop ? [prop] : [];
+    }),
+  };
+}
+
+export function setField(state: BattleState, field: BoardField): void {
+  const map = boardOfBattle(state);
+  const { propIds } = battleBoardStore(state);
+  for (const id of propIds) {
+    const cell = battleTokenCell(map, id);
+    if (cell) removeToken('CROUPIER', map, cell.tile, cell.layer);
+  }
+  for (const tile of map.tiles) {
+    const { columnIndex, rowIndex } = tile.coordinates;
+    const terrain = field.cells[`${columnIndex}:${rowIndex}`];
+    if (terrain !== undefined) tile.terrain = terrain;
+  }
+  for (const { id, key, at } of field.tokens) {
+    const tile = requiredBattleCell(state, at);
+    placeToken(
+      'CROUPIER',
+      map,
+      tile,
+      HexObjectFactory.create(id, key),
+      tile.tokenId ? 'COVERED' : 'TOP',
+    );
+  }
+  propIds.splice(0, propIds.length, ...field.tokens.map(({ id }) => id));
 }

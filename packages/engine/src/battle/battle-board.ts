@@ -1,27 +1,45 @@
-import type { BattleCreature, BattleState } from './battle-state';
+import type { BattleCreature, BattleCreatureView, BattleState } from './battle-state';
 import { hexNeighbours, sameHex } from './hex-battle-geom';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../utils/hex-utils';
 import type { BoardToken } from '../boards/board-field';
 import { isTerrainPassable, type TerrainId } from '../boards/terrain';
-import { capableTokenAt } from './battle-field';
-import { hpOf, participantById, participantsOf, positionOf } from './participants';
+import { tokenOn } from '../world/token-commands';
+import { capableTokenAt, tokenCan, type BattleCapability } from './battle-field';
+import {
+  battleCellAt,
+  battlePropAt,
+  boardOfBattle,
+  hpOf,
+  participantById,
+  participantsOf,
+  positionOf,
+} from './participants';
 
 export interface CollectBlockers {
   graves: readonly { hex: IHexCoordinates }[];
   items: readonly { hex: IHexCoordinates }[];
 }
 
-export type BattleBoardView = Pick<BattleState, 'field' | 'creatures'> & {
+export type ProjectedBoard = Pick<
+  import('./battle-state').BattleSnapshot,
+  'field' | 'creatures'
+> & {
   collect?: CollectBlockers;
 };
 
+export type BattleBoardView = BattleState | ProjectedBoard;
+
 export function terrainAt(state: BattleBoardView, hex: IHexCoordinates): TerrainId | null {
-  return state.field.cells[coordinateKey(hex)] ?? null;
+  return (
+    ('boardId' in state
+      ? battleCellAt(state, hex)?.terrain
+      : state.field.cells[coordinateKey(hex)]) ?? null
+  );
 }
 
 export function isHazardHex(state: BattleBoardView, hex: IHexCoordinates): boolean {
-  return capableTokenAt(state.field, hex, 'hazard') !== null;
+  return propAt(state, hex, 'hazard') !== null;
 }
 
 export function heightAt(state: BattleBoardView, hex: IHexCoordinates): number {
@@ -31,17 +49,27 @@ export function heightAt(state: BattleBoardView, hex: IHexCoordinates): number {
 export function isPassableHex(state: BattleBoardView, hex: IHexCoordinates): boolean {
   const terrain = terrainAt(state, hex);
   if (terrain === null || !isTerrainPassable(terrain)) return false;
-  return capableTokenAt(state.field, hex, 'blocks') === null;
+  return propAt(state, hex, 'blocks') === null;
 }
 
 export function isAlive(creature: BattleCreature): boolean {
   return hpOf(creature) > 0;
 }
 
+export function creatureById(state: ProjectedBoard, id: string): BattleCreatureView | null;
+export function creatureById(state: BattleBoardView, id: string): BattleCreature | null;
 export function creatureById(state: BattleBoardView, id: string): BattleCreature | null {
   return participantById(state, id);
 }
 
+export function livingCreatureAt(
+  state: ProjectedBoard,
+  hex: IHexCoordinates,
+): BattleCreatureView | null;
+export function livingCreatureAt(
+  state: BattleBoardView,
+  hex: IHexCoordinates,
+): BattleCreature | null;
 export function livingCreatureAt(
   state: BattleBoardView,
   hex: IHexCoordinates,
@@ -52,7 +80,23 @@ export function livingCreatureAt(
 }
 
 export function pushableAt(state: BattleBoardView, hex: IHexCoordinates): BoardToken | null {
-  return capableTokenAt(state.field, hex, 'pushable');
+  return propAt(state, hex, 'pushable');
+}
+
+function propAt(
+  state: BattleBoardView,
+  hex: IHexCoordinates,
+  capability: BattleCapability,
+): BoardToken | null {
+  if (!('boardId' in state)) return capableTokenAt(state.field, hex, capability);
+  const tile = battleCellAt(state, hex);
+  if (!tile) return null;
+  const map = boardOfBattle(state);
+  for (const layer of ['TOP', 'COVERED'] as const) {
+    const prop = battlePropAt(map, { tile, layer });
+    if (prop && tokenCan(prop, capability)) return prop;
+  }
+  return null;
 }
 
 function collectBlocks(collect: CollectBlockers, hex: IHexCoordinates): boolean {
@@ -71,8 +115,22 @@ export function isFreeHex(
   const pushable = pushableAt(state, hex);
   if (pushable && pushable.id !== ignoreId) return false;
   if (state.collect && collectBlocks(state.collect, hex)) return false;
-  const occupant = livingCreatureAt(state, hex);
-  return !occupant || occupant.id === ignoreId;
+  if ('boardId' in state) {
+    const tile = battleCellAt(state, hex)!;
+    const map = boardOfBattle(state);
+    const top = tokenOn(map, tile);
+    const actor = tokenOn(map, tile, 'ACTOR');
+    return (
+      (!top?.battleParticipant?.killed || top.id === ignoreId) &&
+      (!actor?.battleParticipant || hpOf(actor.battleParticipant) === 0 || actor.id === ignoreId)
+    );
+  }
+  return !participantsOf(state).some(
+    (creature) =>
+      creature.id !== ignoreId &&
+      (isAlive(creature) || creature.side === 'enemies') &&
+      sameHex(positionOf(state, creature), hex),
+  );
 }
 
 export function freeNeighbours(
@@ -91,6 +149,14 @@ export function strikeSideHexes(
   return freeNeighbours(state, hex, ignoreId).filter((n) => !isHazardHex(state, n));
 }
 
+export function livingOnSide(
+  state: ProjectedBoard,
+  side: BattleCreature['side'],
+): BattleCreatureView[];
+export function livingOnSide(
+  state: BattleBoardView,
+  side: BattleCreature['side'],
+): BattleCreature[];
 export function livingOnSide(
   state: BattleBoardView,
   side: BattleCreature['side'],

@@ -3,7 +3,10 @@ import { battleBoardMapId, type BattleHexLook } from '@hexoflat/engine/battle/ba
 import { battleFieldFromLooks } from '@hexoflat/engine/battle/legacy-battle-field';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
 import { enemyCreature } from '@hexoflat/engine/battle/battle-catalogue';
-import type { BattleCreature, BattleState } from '@hexoflat/engine/battle/battle-state';
+import type {
+  BattleCreatureView as BattleCreature,
+  BattleState,
+} from '@hexoflat/engine/battle/battle-state';
 import { projectBattleForViewer } from '@hexoflat/engine/battle/projection';
 import { TEST_TOKEN_SECRET, hexagonBoard } from '@hexoflat/engine/battle/battle-test-setup';
 import { beginTurn } from '@hexoflat/engine/battle/turn';

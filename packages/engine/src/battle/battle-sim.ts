@@ -13,6 +13,7 @@ import type {
   BattleTokenSecret,
 } from './battle-state';
 import { applyBattleCommand } from './apply-battle';
+import { newBattlefieldGame } from './battlefield';
 import { startBattle } from './start-battle';
 import { projectBattleForViewer, type BattleProjection } from './projection';
 import { activeSelf, aimAction } from './ai/ai-common';
@@ -81,7 +82,11 @@ export function simulateBattle(
 ): BattleOutcome | 'stalemate' {
   const options = { ...DEFAULT_SIM, ...overrides };
   const rng = deriveStream(setup.seed, 'sim:answers');
-  let battle = startBattle({ ...setup, tokenSecret: options.tokenSecret }, options.rules).battle;
+  let battle = startBattle(
+    { ...setup, tokenSecret: options.tokenSecret },
+    { game: newBattlefieldGame(), locationKey: 'cave' },
+    options.rules,
+  ).battle;
   for (let i = 0, atMs = 0; i < MAX_COMMANDS; i++, atMs += 1_000) {
     if (battle.outcome) return battle.outcome;
     if (battle.round > options.maxRounds) return 'stalemate';

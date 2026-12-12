@@ -1,3 +1,5 @@
+import { setParticipantContainer } from './participants';
+import { reloadedBattle } from './battle-entry-test-setup';
 import { locationDropContext } from '../registry/location-drop-context';
 import { DEFAULT_DROP_CONTEXT } from '../tokens/drop-context';
 import { expect } from 'vitest';
@@ -12,7 +14,7 @@ import { applyDamage } from './battle-end';
 import { BATTLE_RULES } from './battle-content';
 import { creatureById } from './battle-board';
 import type { BattleAction } from './battle-commands';
-import type { BattleCreature, BattleState, BattleTokenSecret } from './battle-state';
+import type { BattleCreatureView, BattleState, BattleTokenSecret } from './battle-state';
 import { type BattleHexLook } from './battle-field';
 import { battleFieldFromLooks } from './legacy-battle-field';
 import { hexagonBoard, hero, TEST_TOKEN_SECRET } from './battle-test-setup';
@@ -36,16 +38,16 @@ export const RING_OF_TARGET: Record<string, BattleHexLook> = {
   '10:9': 'wall',
 };
 
-export function warrior(id: string, pos: IHexCoordinates): BattleCreature {
+export function warrior(id: string, pos: IHexCoordinates): BattleCreatureView {
   return enemyCreature('skeleton-warrior', id, pos);
 }
 
-export function king(id: string, pos: IHexCoordinates): BattleCreature {
+export function king(id: string, pos: IHexCoordinates): BattleCreatureView {
   return enemyCreature('skeleton-king', id, pos);
 }
 
 export function fight(
-  enemies: BattleCreature[],
+  enemies: BattleCreatureView[],
   options: {
     seed?: string;
     id?: string;
@@ -77,7 +79,7 @@ export function slay(state: BattleState, ...ids: string[]): void {
 }
 
 export function won(
-  enemies: BattleCreature[],
+  enemies: BattleCreatureView[],
   options: Parameters<typeof fight>[1] = {},
 ): BattleState {
   const state = fight(enemies, options);
@@ -99,7 +101,7 @@ export function play(
 ): Played {
   const draft: IInventoryDraft = { current: inventory, events: [] };
   const result = applyBattleCommand(
-    structuredClone(state),
+    reloadedBattle(state),
     { type: 'BATTLE', payload: { kind: 'hero', heroId: 'hero', atMs: 0, action } },
     ON,
     { inventory: draft },
@@ -138,13 +140,17 @@ export function expectRefused(
 export function setGraveTables(state: BattleState, index: number, tables: string[]): void {
   const grave = state.collect!.graves[index];
   grave.tables = tables;
-  grave.container = createContainer({
-    id: battleStableKey(grave.hex),
-    kind: 'grave',
-    at: offsetToAxial(grave.hex),
-    tables: tables.map((id) => lootTableOf(id)),
-    ...graveLootSource(state, battleStableKey(grave.hex)),
-    dropContext: state.dropContext ?? DEFAULT_DROP_CONTEXT,
-    tokenSource: graveTokenSource(state),
-  });
+  setParticipantContainer(
+    state,
+    grave.id,
+    createContainer({
+      id: battleStableKey(grave.hex),
+      kind: 'grave',
+      at: offsetToAxial(grave.hex),
+      tables: tables.map((id) => lootTableOf(id)),
+      ...graveLootSource(state, battleStableKey(grave.hex)),
+      dropContext: state.dropContext ?? DEFAULT_DROP_CONTEXT,
+      tokenSource: graveTokenSource(state),
+    }),
+  );
 }

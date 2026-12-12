@@ -4,7 +4,7 @@ import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
 import type { BattleAction } from '@hexoflat/engine/battle/battle-commands';
 import {
   BATTLE_HANDS,
-  type BattleCreature,
+  type BattleCreatureView as BattleCreature,
   type BattleHand,
 } from '@hexoflat/engine/battle/battle-state';
 import { creatureById, isAlive, livingCreatureAt } from '@hexoflat/engine/battle/battle-board';

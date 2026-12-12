@@ -19,20 +19,16 @@ import {
   worldDropContext,
   type ServerWorld,
 } from '@hexoflat/engine/world/server-world';
-import {
-  ensureExpedition,
-  readServerDocument,
-  writeServerDocument,
-} from '../expedition/expedition-store';
+import { ensureExpedition } from '../expedition/expedition-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
 import {
   EHexActionTypeForTests,
-  deserializeWorld,
+  readStoredWorld,
   onHeldMap,
   placeHeroIn,
   serializeWorld,
-  serializeWorldDocument,
 } from './world-test-support';
+import { saveWorldDocument } from './world-documents';
 import { WorldService } from './world.service';
 import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import { tokenOn } from '@hexoflat/engine/world/token-commands';
@@ -75,19 +71,11 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
   async function heldWorld({ userId, heroId, expeditionId }: Player) {
     const { state } = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
     const { mapId } = (state as { presence: { mapId: string } }).presence;
-    const raw = await readServerDocument(kit.db, expeditionId, `srv-world:${mapId}`);
-    return deserializeWorld(JSON.parse(raw!), 0);
+    return readStoredWorld(kit.db, expeditionId, mapId);
   }
 
   async function saveHeld(player: Player, held: ServerWorld) {
-    await kit.db.transaction((tx) =>
-      writeServerDocument(
-        tx,
-        player.expeditionId,
-        `srv-world:${held.mapId}`,
-        JSON.stringify(serializeWorldDocument(held)),
-      ),
-    );
+    await kit.db.transaction((tx) => saveWorldDocument(tx, player.expeditionId, held));
   }
 
   async function snapshotOf({ userId, heroId }: Player) {

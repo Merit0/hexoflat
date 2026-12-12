@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BATTLE_RULES } from './battle-content';
-import type { BattleCreature, BattleState } from './battle-state';
+import type { BattleCreatureView, BattleState } from './battle-state';
 import { type BattleHexLook } from './battle-field';
 import { type LegacyBattleObject } from './legacy-battle-field';
 import {
@@ -28,7 +28,7 @@ const EAST_3 = { columnIndex: 12, rowIndex: 8 };
 const T0 = 1_000;
 
 function scene(
-  creatures: BattleCreature[],
+  creatures: BattleCreatureView[],
   terrain: Record<string, BattleHexLook> = {},
   boulders: LegacyBattleObject[] = [],
 ): BattleState {

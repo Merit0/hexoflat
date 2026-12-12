@@ -276,7 +276,7 @@ it('REQ-DELVE-009 asks about the projected cooldown before sending a flee', asyn
     skeleton('enemy', { columnIndex: 10, rowIndex: 8 }),
   ]);
   const battle = useBattleStore();
-  battle.deploy = testDeploy(participantsOf(fight));
+  battle.deploy = testDeploy(projectBattleForViewer(fight, 'heroes').creatures);
   battle.projection = projectBattleForViewer(fight, 'heroes');
   const send = vi.spyOn(servedWorld, 'portalCommandOnServer').mockResolvedValue({
     ...refusedWorldCommand('', caveId),

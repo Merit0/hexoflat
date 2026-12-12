@@ -1,3 +1,5 @@
+import { boardFieldSchema } from '../boards/board-field';
+import { fieldLooks } from '../battle/battle-test-setup';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,7 +42,7 @@ function battleTokenIds(battleId: string): string[] {
   const enemies = setup.creatures.filter(({ side }) => side === 'enemies');
   const graves = won(
     enemies.map(({ id, pos }) => warrior(id, pos)),
-    { id: battleId },
+    { id: battleId, board: fieldLooks(boardFieldSchema.parse(setup.field)) },
   ).collect!.graves;
   return [
     ...setup.field.tokens.map(({ id }) => id),

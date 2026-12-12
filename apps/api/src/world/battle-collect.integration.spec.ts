@@ -5,6 +5,7 @@ import {
   deserializeWorld,
   onHeldMap,
   placeHeroIn,
+  readStoredWorld,
   serializeWorldDocument,
 } from './world-test-support';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
@@ -17,6 +18,7 @@ import {
 } from '../expedition/expedition-store';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
+import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
 import {
   LOOT_TABLES,
   SKELETON_WARRIOR_TABLE_ID,
@@ -26,6 +28,8 @@ import { isFreeHex } from '@hexoflat/engine/battle/battle-board';
 import { hexNeighbours } from '@hexoflat/engine/battle/hex-battle-geom';
 import { itemLedger } from '../db/schema';
 import { eq } from 'drizzle-orm';
+import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
+import { saveWorldDocument } from './world-documents';
 import { WorldService, type WorldResponse } from './world.service';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
@@ -63,9 +67,12 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
     });
   }
 
-  async function openBattle() {
+  async function openBattle(potions = 0) {
     const { userId, heroId } = await kit.newPlayer();
     await kit.service.grantItem(userId, heroId, HEXOBJECT_KEYS.SWORD, 1, 'dev');
+    if (potions) {
+      await kit.service.grantItem(userId, heroId, HEXOBJECT_KEYS.HEALTH_BOTTLE, potions, 'dev');
+    }
     await placeHeroIn(world, userId, heroId, 'cave');
     await send(userId, heroId, 'WORLD_ENTER', { locationKey: 'cave' });
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
@@ -108,9 +115,70 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
       toolKey: HEXOBJECT_KEYS.HAND,
     });
     expect(attack.result).toBe('applied');
-    await send(userId, heroId, 'WORLD_BATTLE', { kind: 'start' });
-    return { userId, heroId, expeditionId, docKey, spot };
+    const started = await send(userId, heroId, 'WORLD_BATTLE', { kind: 'start' });
+    expect(started.result).toBe('applied');
+    return { userId, heroId, expeditionId, docKey, spot, started };
   }
+
+  it('REQ-SRV-BTL-004 saves a used potion during battle and closing never spends it again', async () => {
+    process.env.HEXOFLAT_E2E_FIXTURES = '1';
+    try {
+      const { userId, heroId, expeditionId, docKey, started } = await openBattle(2);
+      const boardId = battleBoardMapId(started.steps![0].battle!.id);
+      const source = JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!) as {
+        battle: unknown;
+      };
+      expect(source.battle).toEqual({ boardId });
+      const record = JSON.parse((await readServerDocument(kit.db, expeditionId, boardId))!) as {
+        state: unknown;
+        board: { actors: { layer: string; state: { id: string } }[] };
+      };
+      expect(record).toMatchObject({
+        boardId,
+        owner: 'BATTLE',
+        state: { boardId },
+      });
+      expect(record.state).not.toHaveProperty('field');
+      expect(record.state).not.toHaveProperty('creatures');
+      expect(record.board.actors.find(({ state }) => state.id === heroId)?.layer).toBe('ACTOR');
+      const { battleView } = (await world.battleFixture(userId, heroId, {
+        kind: 'hero-turn',
+        will: BATTLE_RULES.willPerTurn,
+      })) as { battleView: unknown };
+      const reloaded = new WorldService(kit.db, kit.heroes);
+      const restored = (await reloaded.snapshot(userId, heroId)) as { battleView: unknown };
+      expect(JSON.parse(JSON.stringify(restored.battleView))).toEqual(
+        JSON.parse(JSON.stringify(battleView)),
+      );
+      await send(userId, heroId, 'WORLD_BATTLE', {
+        kind: 'hero',
+        action: { kind: 'set-hands', right: 'health-potion', left: null },
+      });
+      const used = await send(userId, heroId, 'WORLD_BATTLE', {
+        kind: 'hero',
+        action: { kind: 'use-item', hand: 'right' },
+      });
+      expect(used.result).toBe('applied');
+      expect(used.hero).toEqual(started.hero);
+      expect(used.events.map(({ type }) => type)).toContain('ITEM_CONSUMED');
+      const inventory = (await kit.service.snapshot(userId, heroId)).aggregates.inventory;
+      const { equip, bag } = inventory!.state as InventoryState;
+      expect(equip.weapon).toBeNull();
+      expect(bag.filter((item) => item?.key === HEXOBJECT_KEYS.HEALTH_BOTTLE)).toMatchObject([
+        { amount: 1 },
+      ]);
+
+      await world.battleFixture(userId, heroId, { kind: 'finish', outcome: 'victory' });
+      const closed = await send(userId, heroId, 'WORLD_BATTLE', { kind: 'close' });
+      expect(closed.result).toBe('applied');
+      expect(closed.hero).toEqual(started.hero);
+      expect(closed.events.map(({ type }) => type)).not.toContain('ITEM_CONSUMED');
+      expect(await readServerDocument(kit.db, expeditionId, boardId)).toBeNull();
+      expect((await kit.service.snapshot(userId, heroId)).aggregates.inventory).toEqual(inventory);
+    } finally {
+      delete process.env.HEXOFLAT_E2E_FIXTURES;
+    }
+  });
 
   it('REQ-LOOT-076 a won battle restores as an ended victory and closes by freeing the squad hex', async () => {
     process.env.HEXOFLAT_E2E_FIXTURES = '1';
@@ -188,9 +256,7 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
         hero,
         hexNeighbours(grave).find((hex) => isFreeHex(held.battle!, hex, hero.id))!,
       );
-      await kit.db.transaction((tx) =>
-        writeServerDocument(tx, expeditionId, docKey, JSON.stringify(serializeWorldDocument(held))),
-      );
+      await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
       return { userId, heroId, expeditionId, docKey, grave };
     }
 
@@ -199,7 +265,7 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
     });
 
     const storedAt = async (expeditionId: string, docKey: string) =>
-      deserializeWorld(JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!), 0);
+      readStoredWorld(kit.db, expeditionId, docKey.slice('srv-world:'.length));
 
     async function loot(
       c: Collected,
@@ -324,14 +390,7 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
         hero,
         hexNeighbours(item.hex).find((hex) => isFreeHex(battle, hex, hero.id))!,
       );
-      await kit.db.transaction((tx) =>
-        writeServerDocument(
-          tx,
-          c.expeditionId,
-          c.docKey,
-          JSON.stringify(serializeWorldDocument(held)),
-        ),
-      );
+      await kit.db.transaction((tx) => saveWorldDocument(tx, c.expeditionId, held));
       const revision = (await kit.service.snapshot(c.userId, c.heroId)).aggregates.progress!
         .revision;
       const picked = await world.execute(c.userId, {

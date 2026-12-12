@@ -8,15 +8,9 @@ const ENGINE = fileURLToPath(new URL('../', import.meta.url));
 const TEST_FILE = /\.(test|spec)\.ts$|-test-setup\.ts$/;
 const FIELD = 'heroCoordinates';
 
-const SEATING: Record<string, string> = {
-  'world/battle-seat.ts battleHeroOf': 'T4c-8: battle seating',
-};
-
 const RETURN_READS: Record<string, string> = {
   'world/hero-presence.ts returnHexOf': 'where to return: the one accessor',
-  'world/hero-presence.ts seatHero': 'T4c-8: battle seating',
   'world/hero-presence.ts placeHeroOn': 'where to return: a carried hero on a reopened board',
-  'world/battle-seat.ts battleHeroOf': 'T4c-8: battle seating',
   'world/open-board.ts presenceCellOf': 'where to return: the arrival cell of an opened board',
   'world/travel.ts arrivalHex': 'where to return: a held delve level and the arrival fallback',
   'world/portal-world.ts enterPortalWorld': 'where to return: the hex behind a portal',
@@ -90,16 +84,8 @@ const scanned = (found: (node: ts.Node) => boolean) => [
 ];
 
 describe('REQ-HERO-06 outside battle the engine never seats the hero at a command boundary', () => {
-  it('REQ-HERO-06 seatHero is called only on the marked battle paths', () => {
-    expect(scanned(seatCall).sort()).toEqual(Object.keys(SEATING).sort());
-  });
-
-  it('REQ-HERO-06 every battle seating site carries the T4c-8 marker', () => {
-    for (const site of Object.keys(SEATING)) {
-      const path = site.split(' ')[0];
-      const text = PRODUCTION.find((file) => file.path === path)!.text;
-      expect(text, site).toContain('// T4c-8: remove seating');
-    }
+  it('REQ-HERO-06 no command boundary seats a hero', () => {
+    expect(scanned(seatCall)).toEqual([]);
   });
 
   it('REQ-HERO-06 heroCoordinates is read only as where to return or on a battle path', () => {

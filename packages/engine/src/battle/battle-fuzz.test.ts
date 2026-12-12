@@ -19,7 +19,7 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import { coordinateKey } from '../utils/hex-utils';
 import { battleBoardMapId } from './battle-field';
 import { participantsOf, shieldsOf, hpOf, maxHpOf, positionOf, fieldOf } from './participants';
-import { checkTestBattle, testBattleStart } from './battle-entry-test-setup';
+import { checkTestBattle, snapshotTestBattle, testBattleStart } from './battle-entry-test-setup';
 
 const BATTLES = Number(process.env.FUZZ_BATTLES ?? 120);
 const MAX_COMMANDS = 600;
@@ -188,7 +188,7 @@ function playBattle(n: number): { bad: string[]; outcome: string; log: string[] 
       bad.push(`a rejected command changed the state: ${log.at(-1)}`);
     battle = result.battle ?? before;
     if (i % 20 === 0) {
-      const restored = checkTestBattle(JSON.parse(JSON.stringify(battle)));
+      const restored = checkTestBattle(JSON.parse(JSON.stringify(snapshotTestBattle(battle))));
       if (!restored.success)
         bad.push(`a saved state does not load: ${restored.error.issues[0]?.message}`);
       else if (JSON.stringify(restored.data) !== JSON.stringify(restored.data))

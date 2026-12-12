@@ -4,7 +4,8 @@ import type { ProgressState } from '../aggregates/progress-state';
 import type { InventoryState } from '../inventory/inventory-state';
 import { BATTLE_RULES, type BattleRules } from '../battle/battle-content';
 import type { BattleAction } from '../battle/battle-commands';
-import type { BattleCreature, BattleState } from '../battle/battle-state';
+import type { BattleState } from '../battle/battle-state';
+import { battleBoardStore } from '../battle/participants';
 import { creatureById } from '../battle/battle-board';
 import { actInBattle, applyBattleCommand } from '../battle/apply-battle';
 import { CROUPIER_ACTOR } from '../actors/actor-command';
@@ -24,11 +25,13 @@ import {
   heroBattleCreature,
 } from '../squads/squad-battle';
 import { engagedSquads } from '../squads/squad-state';
-import { heroModelOf } from './world-commands';
-import { battleHeroOf } from './battle-seat';
+import { heroAt, heroModelOf } from './world-commands';
+import { heroCellOf, returnHexOf } from './hero-presence';
+import { GameBoards } from './game-boards';
+import { liftBattleTokens } from './battle-board-tokens';
 import { respawnWorld } from './respawn-world';
 import type { TravelArrival, TravelRun } from './travel-types';
-import { restoreHandTokens, syncHandsToInventory } from './battle-hands-sync';
+import { handTokensOf, syncHandsToInventory } from './battle-hands-sync';
 import { syncEquipmentWill } from '../knowledge/equipment-will';
 import { grantEquipmentTaskWill } from '../knowledge/equipment-task-will';
 import { resolveHeroStats } from '../tokens/equipment/hero-stats';
@@ -74,7 +77,8 @@ type BattleHolder = Pick<ServerWorld, 'battle' | 'engagement' | 'map'>;
 function withPlacement(world: BattleHolder, battle: BattleState): BattleState {
   if (battle.placement || !world.engagement) return battle;
   const groups = engagedSquads(world.map, world.engagement);
-  return groups ? { ...battle, placement: battlePlacementOf(groups, world.engagement) } : battle;
+  if (groups) battle.placement = battlePlacementOf(groups, world.engagement);
+  return battle;
 }
 
 export function serverBattleView(world: BattleHolder): BattleProjection | null {
@@ -142,6 +146,7 @@ function playOverdue(session: Session): void {
     battle,
     { type: 'BATTLE', payload: { kind: 'run-enemy-turn', atMs: session.run.now } },
     session.rules,
+    { game: battleBoardStore(battle).game },
   );
   if (result.battle && !rejection(result.events))
     record(session, turnBefore, result.battle, result.events);
@@ -186,10 +191,15 @@ function finish(
 }
 
 function squadWorldOf(session: Session): SquadWorld | null {
-  const hero = battleHeroOf({ ...session.run, world: session.world, progress: session.progress });
+  const { world, run, progress } = session;
+  const hero = heroAt(
+    { ...run, world, progress },
+    heroCellOf(world, run.heroId) ?? returnHexOf(world),
+  );
   if (!hero) return null;
   return {
     map: session.world.map,
+    location: session.world,
     heroes: { [session.run.heroId]: hero },
     knowledge: session.progress.knowledge,
     battle: session.world.battle ?? undefined,
@@ -218,6 +228,7 @@ function startBattleWorld(session: Session): BattleWorldOutcome {
     shield: null,
     bag: [],
   });
+  GameBoards.ofBoard(session.world.map).load(session.world);
   const outcome = beginBattle(squadWorld, [hero], session.rules, (key) =>
     tierOfSquad(session.world.descriptor, key),
   );
@@ -229,12 +240,14 @@ function startBattleWorld(session: Session): BattleWorldOutcome {
 }
 
 function closeBattleWorld(session: Session): BattleWorldOutcome {
+  const battle = session.world.battle;
   const squadWorld = squadWorldOf(session);
   if (!squadWorld) return fail(session, 'NO_POSITION');
   const before = snapshotTiles(session.world.map);
   const boss = wonDelveBoss(session.progress, session.world, squadWorld);
   const outcome = closeBattle(squadWorld);
   if (!outcome.ok) return fail(session, outcome.reason);
+  if (battle) liftBattleTokens(session.world, battle, session.run.heroId);
   session.world.battle = null;
   session.world.engagement = null;
   session.inventory = squadWorld.inventory ?? session.inventory;
@@ -267,11 +280,6 @@ function closeBattleWorld(session: Session): BattleWorldOutcome {
   };
 }
 
-function heldBefore(battle: BattleState, heroId: string): BattleCreature | null {
-  const hero = creatureById(battle, heroId);
-  return hero ? { ...hero, hands: { ...hero.hands } } : null;
-}
-
 function fightBattleWorld(session: Session, payload: BattlePayload): BattleWorldOutcome {
   const battle = session.world.battle;
   if (!battle) return fail(session, 'NO_BATTLE');
@@ -290,22 +298,21 @@ function fightBattleWorld(session: Session, payload: BattlePayload): BattleWorld
   }
   const draft: IInventoryDraft = { current: session.inventory, events: [] };
   const turnBefore = turnKey(battle);
-  const setsHands = payload.kind === 'hero' && payload.action.kind === 'set-hands';
-  const before = setsHands ? heldBefore(battle, session.run.heroId) : null;
   const result = applyBattleCommand(battle, { type: 'BATTLE', payload: fight }, session.rules, {
+    game: battleBoardStore(battle).game,
     inventory: draft,
+    prepareHands: (actor, hands) => {
+      const inventory = syncHandsToInventory(session.inventory, actor, { ...actor, hands });
+      if (!inventory) return null;
+      draft.current = inventory;
+      return handTokensOf(hands, inventory);
+    },
   });
   const refused = rejection(result.events);
+  if (refused === 'HANDS_MISMATCH') return fail(session, refused);
   if (refused || !result.battle) return fail(session, refused ?? 'NO_BATTLE', result.events);
   if (draft.current) session.inventory = draft.current;
   result.events.push(...draft.events);
-  if (setsHands) {
-    const after = creatureById(result.battle, session.run.heroId);
-    const synced = before && after ? syncHandsToInventory(session.inventory, before, after) : null;
-    if (!synced) return fail(session, 'HANDS_MISMATCH');
-    session.inventory = synced;
-    if (after) restoreHandTokens(after, synced);
-  }
   record(session, turnBefore, result.battle, result.events);
   return finish(session, null, null);
 }
@@ -315,18 +322,12 @@ export function battleWorld(
   payload: BattlePayload,
   rules: BattleRules = BATTLE_RULES,
 ): BattleWorldOutcome {
-  const world: ServerWorld = {
-    ...run.world,
-    battle: run.world.battle ? structuredClone(run.world.battle) : null,
-    engagement: run.world.engagement ? structuredClone(run.world.engagement) : null,
-  };
-  if (world.battle && !world.battle.dropContext) world.battle.dropContext = worldDropContext(world);
-  if (world.battle) world.battle = withPlacement(world, world.battle);
+  const { world } = run;
   const session: Session = {
     run,
     world,
-    progress: structuredClone(run.progress),
-    inventory: structuredClone(run.inventory),
+    progress: run.progress,
+    inventory: run.inventory,
     rules,
     steps: [],
     events: [],

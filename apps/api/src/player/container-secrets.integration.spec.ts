@@ -28,19 +28,19 @@ import {
   ensureExpedition,
   expeditionSeed,
   readServerDocument,
-  writeServerDocument,
 } from '../expedition/expedition-store';
 import { QuestRunService } from '../quests/quest-run.service';
 import {
   DESCENT,
   EHexActionTypeForTests,
   deserializeWorld,
+  readStoredWorld,
   onHeldMap,
-  serializeWorldDocument,
   placeHeroIn,
   standBesideObject,
   storeHeroOn,
 } from '../world/world-test-support';
+import { saveWorldDocument } from '../world/world-documents';
 import { WorldService, type WorldResponse } from '../world/world.service';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
@@ -174,26 +174,12 @@ describe.skipIf(!dbAvailable)(
       const expeditionId = await ensureExpedition(kit.db, userId, heroId);
       const presence = (await progressOf(userId, heroId)).state as { presence: { mapId: string } };
       const docKey = `srv-world:${presence.presence.mapId}`;
-      const loaded = deserializeWorld(
-        JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!),
-        0,
-      );
+      const loaded = await readStoredWorld(kit.db, expeditionId, presence.presence.mapId);
       return { expeditionId, docKey, loaded };
     }
 
-    async function saveWorld(
-      expeditionId: string,
-      docKey: string,
-      loaded: ReturnType<typeof deserializeWorld>,
-    ) {
-      await kit.db.transaction((tx) =>
-        writeServerDocument(
-          tx,
-          expeditionId,
-          docKey,
-          JSON.stringify(serializeWorldDocument(loaded)),
-        ),
-      );
+    async function saveWorld(expeditionId: string, loaded: ReturnType<typeof deserializeWorld>) {
+      await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, loaded));
     }
 
     async function enterChestLevel(userId: string, heroId: string) {
@@ -212,7 +198,7 @@ describe.skipIf(!dbAvailable)(
     }
 
     async function placeChestBeside(
-      { expeditionId, docKey, loaded }: Awaited<ReturnType<typeof heldWorld>>,
+      { expeditionId, loaded }: Awaited<ReturnType<typeof heldWorld>>,
       fill = false,
     ) {
       const spot = getHexNeighbors(loaded.heroCoordinates!).find((hex) => {
@@ -240,7 +226,7 @@ describe.skipIf(!dbAvailable)(
           sourceId: loaded.mapId,
           dropContext: worldDropContext(loaded),
         });
-      await saveWorld(expeditionId, docKey, loaded);
+      await saveWorld(expeditionId, loaded);
       return tile;
     }
 
@@ -326,7 +312,7 @@ describe.skipIf(!dbAvailable)(
       await kit.service.grantItem(userId, heroId, HEXOBJECT_KEYS.SWORD, 1, 'dev');
       await placeHeroIn(world, userId, heroId, 'cave');
       await sendWorld(userId, heroId, 'WORLD_ENTER', { locationKey: 'cave' });
-      const { expeditionId, docKey, loaded } = await heldWorld(userId, heroId);
+      const { expeditionId, loaded } = await heldWorld(userId, heroId);
       const spot = getHexNeighbors(loaded.heroCoordinates!).find((hex) => {
         const tile = loaded.map.tiles.find(
           (t) =>
@@ -346,7 +332,7 @@ describe.skipIf(!dbAvailable)(
         HexObjectFactory.create(fixtureTokenId(squadKey, spot), squadKey as never),
       );
       tile.isRevealed = true;
-      await saveWorld(expeditionId, docKey, loaded);
+      await saveWorld(expeditionId, loaded);
       await sendWorld(userId, heroId, 'WORLD_ACTION', {
         coordinates: spot,
         actionType: EHexActionTypeForTests.ATTACK,
@@ -373,7 +359,7 @@ describe.skipIf(!dbAvailable)(
         hero,
         hexNeighbours(grave).find((hex) => isFreeHex(battle, hex, hero.id))!,
       );
-      await saveWorld(held.expeditionId, held.docKey, held.loaded);
+      await saveWorld(held.expeditionId, held.loaded);
       return {
         userId,
         heroId,

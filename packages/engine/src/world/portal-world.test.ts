@@ -1,3 +1,6 @@
+import { restoreTestWorldBattle } from './battle-world-test-setup';
+import { GameBoards } from './game-boards';
+import { reloadedBattle } from '../battle/battle-entry-test-setup';
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { battleWith, hero, skeleton } from '../battle/battle-test-setup';
@@ -18,14 +21,11 @@ import {
   type PortalRun,
 } from './portal-world';
 import { serializeWorld, type ServerWorld } from './server-world';
-import { createServerWorld, openBoard } from './open-board';
-import { boardFieldOf } from '../boards/board-field';
+import { createServerWorld } from './open-board';
 import { travelWorld } from './travel';
 import type { WorldRun } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { battleBoardMapId } from '../battle/battle-field';
 import { testGame } from './game-boards-test-setup';
-import { setField } from '../battle/participants';
 import { tokenOn } from './token-commands';
 import {
   createServerWorldWithoutHero,
@@ -96,17 +96,13 @@ function withBattle(run: PortalRun): PortalRun {
 describe('REQ-BT-10 fleeing a battle takes its board away', () => {
   it('REQ-BT-10 the Return Scroll flee leaves no battle board behind', () => {
     const run = withBattle(inDelve());
-    const board = openBoard({
-      kind: 'BATTLE',
-      biome: 'crypt',
-      seed: 'flee-board',
-      boardId: battleBoardMapId(run.world.battle!.id),
-      locationKey: run.world.locationKey,
-    });
-    expect(board.owner).toBe('BATTLE');
-    setField(run.world.battle!, boardFieldOf(board.map));
+    const battle = run.world.battle!;
+    const game = GameBoards.ofBoard(run.world.map);
+    run.world = restoreTestWorldBattle(run.world, { ...run.world, battle: reloadedBattle(battle) });
+    const boardId = battle.boardId;
     const out = fleePortalWorld(run, { battleId: run.world.battle!.id, closedUntilDay: 2 });
     if (!out.ok) throw new Error(out.code);
+    expect(game.boardOf(boardId)).toBeNull();
     for (const world of [out.departed, out.destination]) {
       expect(world.battle).toBeNull();
       expect(world.owner).not.toBe('BATTLE');

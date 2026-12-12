@@ -52,8 +52,6 @@ const OUTSIDE_THE_LAYER: Record<string, string> = {
     'T5: Seeker run state, not a board token',
   'squads/squad-battle.ts squad.creature.attempts = (squad.creature.attempts ?? 0) + 1':
     'T4c-10: battle result',
-  'battle/grave-container-space.ts grave.container = emptiedContainer(outcome.container)':
-    'T4c-8/10: battle',
   'quests/trail.ts stats.attempts = attempt + 1': 'not a token',
   "models/user-model.ts this.id = ''": 'not a token',
   'models/user-model.ts this.id = id': 'not a token',

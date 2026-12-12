@@ -29,7 +29,12 @@ import {
 } from '../expedition/expedition-store';
 import { QuestRunService } from '../quests/quest-run.service';
 import { arriveAtQuestEntrance } from '../test-support/quest-entrance';
-import { loadWorldDocument } from '../world/world-documents';
+import {
+  loadWorldDocument,
+  readWorldDocumentData,
+  readWorldDocuments,
+  saveWorldDocument,
+} from '../world/world-documents';
 import { EHexActionTypeForTests, onHeldMap, placeHeroIn } from '../world/world-test-support';
 import { WorldService } from '../world/world.service';
 import { loadAggregates, loadAggregatesForUpdate, saveAggregate } from './aggregate-store';
@@ -195,7 +200,7 @@ describe.skipIf(!inject('dbAvailable'))('saves written before DA5a-2 (real Postg
       ),
     );
     tile.isRevealed = true;
-    await writeDocument(expeditionId, key, serializeWorldDocument(held));
+    await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
     const attack = await worldCommand(player, 'WORLD_ACTION', {
       coordinates: tile.coordinates,
       actionType: EHexActionTypeForTests.ATTACK,
@@ -209,10 +214,12 @@ describe.skipIf(!inject('dbAvailable'))('saves written before DA5a-2 (real Postg
 
   it('DA5a2-3: loads progress v12 and old offers beside a world with an open battle without loss', async () => {
     const player = await playerWithOffers();
-    const { expeditionId, key, mapId } = await openBattle(player);
+    const { expeditionId, mapId } = await openBattle(player);
     const progress = await storedProgress(player.heroId);
     const projection = await projectionOf(player);
-    const { value: saved } = await storedDocument<StoredWorld>(player, key);
+    const saved = (await readWorldDocumentData(kit.db, expeditionId, mapId)) as StoredWorld;
+    const actors = (await readWorldDocuments(kit.db, expeditionId, mapId))!.savedBattle!.document
+      .board.actors;
     expect(saved.battle).toBeTruthy();
 
     const oldText = await saveProgressAsV12(player.heroId);
@@ -226,14 +233,14 @@ describe.skipIf(!inject('dbAvailable'))('saves written before DA5a-2 (real Postg
     expect(JSON.parse(JSON.stringify(serializeWorldDocument(loaded!)))).toEqual(saved);
 
     const enemyTurn =
-      saved.battle!.creatures.find(({ id }) => id === saved.battle!.activeId)?.side === 'enemies';
+      actors.find(({ state }) => state.id === saved.battle!.activeId)?.state.side === 'enemies';
     const turn = enemyTurn
       ? { kind: 'run-enemy-turn' }
       : { kind: 'hero', action: { kind: 'end-turn' } };
     expect((await worldCommand(player, 'WORLD_BATTLE', turn)).result).toBe('applied');
-    const after = (await storedDocument<StoredWorld & { board: unknown }>(player, key)).value;
+    const after = await readWorldDocumentData(kit.db, expeditionId, mapId);
     expect(after).toMatchObject({ contentVersion: 3, mapId, battle: { seed: saved.battle!.seed } });
-    expect(after.board).toEqual((saved as StoredWorld & { board: unknown }).board);
+    expect(after!.board).toEqual((saved as StoredWorld & { board: unknown }).board);
 
     await kit.db.transaction(async (tx) => {
       const { progress: held } = await loadAggregatesForUpdate(tx, player.heroId, ['progress']);

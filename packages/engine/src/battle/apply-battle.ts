@@ -9,7 +9,7 @@ import { projectBattleForViewer } from './projection';
 import { nextEnemyAction } from './ai/enemy-ai';
 import type { CollectContext } from './collect';
 import { grantTurn, NEXT, type BattleActorCommand } from './battle-turn-system';
-import { participantById } from './participants';
+import { battleBoardStore, participantById } from './participants';
 
 const MAX_ENEMY_ACTIONS = 64;
 const MAX_REACTION_ACTIONS = 8;
@@ -87,6 +87,8 @@ export function actInBattle(
   rules: BattleRules = BATTLE_RULES,
   ctx: CollectContext = {},
 ): DomainEvent[] | BattleRejection {
+  if (ctx.game && ctx.game !== battleBoardStore(state).game)
+    throw new Error('BATTLE_GAME_MISMATCH');
   if (command.actor.kind === 'AI') return reject('NOT_YOUR_TURN');
   return act(state, command, rules, ctx);
 }

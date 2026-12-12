@@ -1,3 +1,4 @@
+import { setEquipment } from './participants';
 import { EQUIPMENT_ATTRIBUTES } from '../content/equipment-attributes.content';
 import { ATTRIBUTE_PROFILES } from '../content/attribute-profiles.content';
 import { EQUIPMENT_TYPES } from '../content/item-types.content';
@@ -59,7 +60,7 @@ describe('A03 deft hands', () => {
     [9, 1],
   ])('equipment discount %s spends %s Will', (discount, cost) => {
     const before = withPotion();
-    participantsOf(before)[0].equipment = [gloves(discount)];
+    setEquipment(participantsOf(before)[0], [gloves(discount)]);
     before.turnWill = cost;
     const { battle, events } = heroDoes(before, { kind: 'use-item', hand: 'right' });
     expect(battle.turnWill).toBe(0);
@@ -70,7 +71,7 @@ describe('A03 deft hands', () => {
 
   it('caps the summed discount at 2 and keeps a positive price at least 1', () => {
     const actor = participantsOf(withPotion())[0];
-    actor.equipment = [gloves(1), gloves(2)];
+    setEquipment(actor, [gloves(1), gloves(2)]);
     const stats = battleHeroStats(actor);
     expect(stats.useWillDiscount).toBe(2);
     expect(usePriceFor({ usePrice: 1 }, stats)).toBe(1);
@@ -81,7 +82,7 @@ describe('A03 deft hands', () => {
     const before = withPotion();
     setBag(participantsOf(before)[0], [{ ...battleItem('sword'), token: gloves(2).token }]);
     expect(battleHeroStats(participantsOf(before)[0]).useWillDiscount).toBe(0);
-    participantsOf(before)[0].equipment = [gloves(1)];
+    setEquipment(participantsOf(before)[0], [gloves(1)]);
     before.turnWill = 1;
     const { battle, events } = heroDoes(before, { kind: 'use-item', hand: 'right' });
     expect(rejectionOf(events)).toBe('INSUFFICIENT_WILL');
@@ -113,7 +114,7 @@ describe('A03 EA-16 registry and saved battle', () => {
     };
     expect(resolveHeroStats([equipped], registry).useWillDiscount).toBeGreaterThan(0);
     const before = withPotion();
-    participantsOf(before)[0].equipment = [equipped];
+    setEquipment(participantsOf(before)[0], [equipped]);
     const restored = reloadedBattle(before);
     const cost = usePriceFor(
       handsOf(participantsOf(restored)[0]).right!,

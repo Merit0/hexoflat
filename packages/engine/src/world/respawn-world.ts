@@ -11,7 +11,8 @@ import type { InventoryState } from '../inventory/inventory-state';
 import { closePortalIfOpen } from '../portal/apply-portal';
 import type { ServerWorld } from './server-world';
 import { removeClosedPortals } from './world-leave';
-import { battleHeroOf } from './battle-seat';
+import { heroAt } from './world-commands';
+import { liftBattleTokens } from './battle-board-tokens';
 import { closeDelveAt } from './delve-world';
 import type { TravelOutcome, TravelRun } from './travel-types';
 
@@ -24,7 +25,10 @@ export function respawnWorld(run: TravelRun): TravelOutcome {
 export function leaveBattleForCamp(run: TravelRun, reason: 'DEATH' | 'FLEE'): TravelOutcome {
   const { world: departed } = run;
   const progress = structuredClone(run.progress);
-  const hero = battleHeroOf({ ...run, progress });
+  const hero = heroAt(
+    { ...run, progress },
+    heroCellOf(departed, run.heroId) ?? returnHexOf(departed),
+  );
   if (!hero) return { ok: false, code: 'NO_POSITION', events: [], effects: [] };
 
   const closure = closePortalIfOpen(
@@ -33,6 +37,7 @@ export function leaveBattleForCamp(run: TravelRun, reason: 'DEATH' | 'FLEE'): Tr
     { kind: reason },
   );
   progress.portal = hero.portal ?? null;
+  if (departed.battle) liftBattleTokens(departed, departed.battle, run.heroId);
   departed.battle = null;
   departed.engagement = null;
 

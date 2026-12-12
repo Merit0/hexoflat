@@ -47,17 +47,24 @@ function create(store: ReturnType<typeof useBattleStore>) {
     bridge.request(next);
   store.bindBridge({ ...bridge, request });
 
+  function state(): BattleState {
+    const held = bridge.peek();
+    if (!held) throw new Error('No local battle');
+    return held;
+  }
+
+  function set(next: BattleState) {
+    bridge.replace(next);
+    store.projection = projectBattleForViewer(next, 'heroes');
+  }
+
   return {
     store,
     bridge,
-    state(): BattleState {
-      const state = bridge.peek();
-      if (!state) throw new Error('No local battle');
-      return state;
-    },
-    set(next: BattleState) {
-      bridge.replace(next);
-      store.projection = projectBattleForViewer(next, 'heroes');
+    state,
+    set,
+    patch(changes: Partial<BattleState>) {
+      set(Object.assign(state(), changes));
     },
     act(action: BattleAction, atMs = 0) {
       now = atMs;

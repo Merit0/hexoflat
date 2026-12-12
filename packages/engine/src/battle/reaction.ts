@@ -56,6 +56,7 @@ export function openReaction(
 function restoreAttacker(state: BattleState): void {
   const reaction = state.reaction!;
   const { resume } = reaction;
+  setShields(state, []);
   state.activeId = reaction.attackerId;
   state.phase = resume.phase;
   state.turnWill = resume.turnWill;

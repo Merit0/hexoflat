@@ -17,7 +17,7 @@ import { sameHex } from '../battle/hex-battle-geom';
 import { testGame } from '../world/game-boards-test-setup';
 import { teleportHero } from '../world/hero-presence-test-setup';
 import { participantsOf, hpOf, positionOf } from '../battle/participants';
-import { readTestBattle } from '../battle/battle-entry-test-setup';
+import { reloadedBattle } from '../battle/battle-entry-test-setup';
 
 const START = { columnIndex: 1, rowIndex: 4 };
 const OVERLAP = { columnIndex: 2, rowIndex: 4 };
@@ -160,7 +160,7 @@ describe('REQ-DELVE-011', () => {
     boss.creature.attempts = 0;
     const started = beginBattle(state, heroes, undefined, (key) => (key === BONE_COURT ? 3 : null));
     expect(started.ok).toBe(true);
-    const battle = readTestBattle(structuredClone(state.battle));
+    const battle = reloadedBattle(state.battle!);
     expect(battle.dropContext?.mapTier).toBe(2);
     expect(battle.enemyLootTiers).toEqual({
       [battleTokenId(battle.id, 1)]: 3,

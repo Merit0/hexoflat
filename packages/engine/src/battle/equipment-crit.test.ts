@@ -11,7 +11,15 @@ import {
   NO_BASE_CRIT_RULES,
 } from './battle-test-setup';
 import { resolveStrike, type StrikeContext } from './strike-pipeline';
-import { handsOf, setBag, setHands, hpOf, participantsOf, positionOf } from './participants';
+import {
+  setHand,
+  handsOf,
+  setBag,
+  setHands,
+  hpOf,
+  participantsOf,
+  positionOf,
+} from './participants';
 import { reloadedBattle } from './battle-entry-test-setup';
 
 function context(chance = 10, multiplier = 0): StrikeContext {
@@ -26,8 +34,8 @@ function context(chance = 10, multiplier = 0): StrikeContext {
   const state = battleWith([attacker, target]);
   return {
     state,
-    attacker,
-    target,
+    attacker: participantsOf(state)[0],
+    target: participantsOf(state)[1],
     weapon: handsOf(attacker).right,
     attackerStats: battleHeroStats(attacker),
     targetStats: battleHeroStats(target),
@@ -86,13 +94,13 @@ describe('weapon critical strikes', () => {
   it('ignores bag gear, the other hand, hero attributes and enemy weapon crit', () => {
     const ctx = favourable(context());
     const bonus = ctx.weapon!;
-    handsOf(ctx.attacker).left = bonus;
+    setHand(ctx.attacker, 'left', bonus);
     setBag(ctx.attacker, [bonus]);
     ctx.attackerStats.critPoints = 25;
     ctx.weapon = { key: 'unarmed', power: 1 };
     expect(resolveStrike(ctx, NO_BASE_CRIT_RULES).result.critical).toBe(false);
     ctx.weapon = bonus;
-    ctx.attacker.side = 'enemies';
+    ctx.attacker = { ...ctx.attacker, side: 'enemies' };
     expect(resolveStrike(ctx, NO_BASE_CRIT_RULES).result.critical).toBe(false);
   });
 
@@ -112,7 +120,7 @@ describe('weapon critical strikes', () => {
     ctx.sweep = true;
     const results = new Set<boolean>();
     for (let index = 0; index < 100; index++) {
-      ctx.target.id = `victim-${index}`;
+      ctx.target = { ...ctx.target, id: `victim-${index}` };
       const result = resolveStrike(ctx, BATTLE_RULES);
       expect(resolveStrike(ctx, BATTLE_RULES)).toEqual(result);
       expect(result.events[0].type).toBe('STRIKE_SWEPT');

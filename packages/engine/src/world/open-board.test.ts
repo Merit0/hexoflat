@@ -83,7 +83,7 @@ const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const ROOTS = ['packages/engine/src', 'apps/web/src', 'apps/api/src'];
 const BUILDS_A_BOARD =
   /(?<!function\s)\b(buildServerWorld|runBoardPipeline|deserializeWorldDocument|deserializeWorld)\(|\.create\(\{\s*(?:boardId:[^,]+,\s*)?seed/;
-const TEST_FILE = /\.(test|spec)\.ts$|-test-setup\.ts$|[\\/]test-support[\\/]/;
+const TEST_FILE = /\.(test|spec)\.ts$|-test-(setup|support)\.ts$|[\\/]test-support[\\/]/;
 
 const JUSTIFIED: Record<string, string> = {
   'packages/engine/src/world/open-board.ts': 'the one dispatcher',

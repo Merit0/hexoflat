@@ -4,7 +4,7 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
 import { freeBeside, game, HERO, inside, standBeside } from './delve-world-test-setup';
 import { GameBoards } from './game-boards';
-import { heroTileOn, seatHero } from './hero-presence';
+import { heroTileOn, returnHexOf, standHeroAt } from './hero-presence';
 import type { HeroLanding } from './journey-matrix-test-setup';
 import { JOURNEY_SCENARIOS } from './journey-scenarios-test-setup';
 import type { ServerWorld } from './server-world';
@@ -63,7 +63,7 @@ describe('REQ-HERO-01 every board change of the REQ-JR-01 matrix carries the one
     const { run, docs } = game();
     const shared = testGame();
     for (const world of docs.values()) shared.load(world);
-    seatHero(run.world, HERO);
+    standHeroAt(run.world, HERO, returnHexOf(run.world));
     const hero = shared.tokenById(HERO)!;
     expect(shared.placedOn(HERO)).toBe('silesia-1');
     const out = travelWorld(run, {
@@ -107,7 +107,7 @@ describe('REQ-HERO-05 the hero token moves by player steps and croupier transfer
   it('REQ-HERO-05 a refused step moves no token', () => {
     const { run } = inside();
     run.progress.knowledge.current = 50;
-    seatHero(run.world, HERO);
+    standHeroAt(run.world, HERO, returnHexOf(run.world));
     heroEvents(run.world);
     const out = stepWorld(run, run.world.heroCoordinates!);
     expect(out.ok).toBe(false);
@@ -116,7 +116,7 @@ describe('REQ-HERO-05 the hero token moves by player steps and croupier transfer
 
   it('REQ-HERO-05 a board change is one croupier TOKEN_REMOVED and one TOKEN_PLACED', () => {
     const { run } = game();
-    seatHero(run.world, HERO);
+    standHeroAt(run.world, HERO, returnHexOf(run.world));
     const gate = standBeside(run.world, HEXOBJECT_KEYS.CAMPING_ENTRANCE);
     const gateSide = { ...run.world.heroCoordinates! };
     heroEvents(run.world);

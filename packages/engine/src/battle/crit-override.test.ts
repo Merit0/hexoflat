@@ -8,7 +8,7 @@ import { critResolverOf } from './crit-resolver';
 import { projectBattleForViewer } from './projection';
 import { critRatingOf, type StrikeContext } from './strike-pipeline';
 import { participantsOf, handsOf, positionOf } from './participants';
-import { reloadedBattle, checkTestBattle } from './battle-entry-test-setup';
+import { reloadedBattle, checkTestBattle, snapshotTestBattle } from './battle-entry-test-setup';
 
 function fight(): BattleState {
   return giveTurn(
@@ -76,7 +76,10 @@ describe('test override of the hero base crit chance', () => {
 
   it('is set only by the dev fixture and replaces only the base chance', () => {
     const source = fight();
-    const next = applyBattleFixture(source, { kind: 'hero-base-crit', heroBaseCrit: 0 });
+    const next = applyBattleFixture(reloadedBattle(source), {
+      kind: 'hero-base-crit',
+      heroBaseCrit: 0,
+    });
     expect(next.critOverride).toEqual({ heroBaseCrit: 0 });
     expect(source.critOverride).toBeUndefined();
     expect(critRatingOf(strikeContext(next), BATTLE_RULES)).toBe(0);
@@ -104,9 +107,10 @@ describe('test override of the hero base crit chance', () => {
     expect(saved.critOverride).toEqual({ heroBaseCrit: 0 });
     const old = reloadedBattle(fight());
     expect(old.critOverride).toBeUndefined();
-    expect(checkTestBattle({ ...fixed, critOverride: { heroBaseCrit: 0, extra: 1 } }).success).toBe(
-      false,
-    );
+    expect(
+      checkTestBattle({ ...snapshotTestBattle(fixed), critOverride: { heroBaseCrit: 0, extra: 1 } })
+        .success,
+    ).toBe(false);
   });
 
   it('never reaches the client view', () => {

@@ -42,12 +42,12 @@ export const COLLECT_REJECTION_CODES = [
 export type CollectRejectionCode = (typeof COLLECT_REJECTION_CODES)[number];
 
 export interface BattleRejection {
-  rejected: BattleRejectionCode | CollectRejectionCode;
+  rejected: BattleRejectionCode | CollectRejectionCode | 'HANDS_MISMATCH';
   cost?: number;
   left?: number;
 }
 
-export function reject(code: BattleRejectionCode | CollectRejectionCode): BattleRejection {
+export function reject(code: BattleRejection['rejected']): BattleRejection {
   return { rejected: code };
 }
 

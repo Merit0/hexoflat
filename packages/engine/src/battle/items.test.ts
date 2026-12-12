@@ -11,7 +11,7 @@ import {
   rejectionOf,
   skeleton,
 } from './battle-test-setup';
-import { hpOf, participantsOf, handsOf, bagOf, setHp } from './participants';
+import { setHand, hpOf, participantsOf, handsOf, bagOf, setHp } from './participants';
 
 function twoBlades(): BattleState {
   return giveTurn(
@@ -107,7 +107,7 @@ describe('REQ-BTL-011 swap and use', () => {
     expect(
       rejectionOf(heroDoes(battle, { kind: 'swap-item', hand: 'right', bagIndex: 5 }).events),
     ).toBe('NO_SUCH_ITEM');
-    handsOf(participantsOf(battle)[0]).left = null;
+    setHand(participantsOf(battle)[0], 'left', null);
     expect(rejectionOf(heroDoes(battle, { kind: 'use-item', hand: 'left' }).events)).toBe(
       'NO_SUCH_ITEM',
     );

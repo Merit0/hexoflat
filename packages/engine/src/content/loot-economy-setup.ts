@@ -1,3 +1,5 @@
+import { reloadedBattle } from '../battle/battle-entry-test-setup';
+import { setParticipantContainer } from '../battle/participants';
 import { locationDropContext } from '../registry/location-drop-context';
 import { DEFAULT_DROP_CONTEXT } from '../tokens/drop-context';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
@@ -205,20 +207,22 @@ interface GravePayload {
 }
 
 function lootGraves(source: BattleState, runSeed: string, label: string, result: RunResult): void {
-  let battle: BattleState = {
-    ...structuredClone(source),
-    tokenSecret: { seed: `${runSeed}:${label}`, mapId: ECONOMY_MAP_ID },
-  };
+  let battle = reloadedBattle(source);
+  battle.tokenSecret = { seed: `${runSeed}:${label}`, mapId: ECONOMY_MAP_ID };
   for (const grave of battle.collect!.graves) {
-    grave.container = createContainer({
-      id: battleStableKey(grave.hex),
-      kind: 'grave',
-      at: offsetToAxial(grave.hex),
-      tables: grave.tables.map((id) => lootTableOf(id)),
-      ...graveLootSource(battle, battleStableKey(grave.hex)),
-      dropContext: battle.dropContext ?? DEFAULT_DROP_CONTEXT,
-      tokenSource: graveTokenSource(battle),
-    });
+    setParticipantContainer(
+      battle,
+      grave.id,
+      createContainer({
+        id: battleStableKey(grave.hex),
+        kind: 'grave',
+        at: offsetToAxial(grave.hex),
+        tables: grave.tables.map((id) => lootTableOf(id)),
+        ...graveLootSource(battle, battleStableKey(grave.hex)),
+        dropContext: battle.dropContext ?? DEFAULT_DROP_CONTEXT,
+        tokenSource: graveTokenSource(battle),
+      }),
+    );
   }
   for (const { hex, tables } of structuredClone(battle.collect!.graves)) {
     const grave = { hex, tables };

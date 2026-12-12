@@ -2,7 +2,7 @@ import { mathExpression } from '@/services/knowledge/math-expression';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import { rowHands } from './battle-row-hands';
 import { behaviourOf } from '@hexoflat/engine/battle/battle-catalogue';
-import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import { creatureById, isAlive } from '@hexoflat/engine/battle/battle-board';
 import type { BattleProjection } from '@hexoflat/engine/battle/projection';
 import type { BattleBannerProps } from '@/render/battle/battle-banner';

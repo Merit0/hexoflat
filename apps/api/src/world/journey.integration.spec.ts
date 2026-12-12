@@ -25,25 +25,20 @@ import { createServerWorld } from '@hexoflat/engine/world/open-board';
 import { JwtAuthModule } from '../auth/jwt-auth.module';
 import { DB } from '../db/db.module';
 import { expeditionBlobs } from '../db/schema';
-import {
-  deleteServerDocument,
-  ensureExpedition,
-  readServerDocument,
-  writeServerDocument,
-} from '../expedition/expedition-store';
+import { deleteServerDocument, ensureExpedition } from '../expedition/expedition-store';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
 import { PlayerModule } from '../player/player.module';
 import {
   DESCENT,
   EHexActionTypeForTests,
-  deserializeWorld,
   onHeldMap,
   placeHeroIn,
-  serializeWorldDocument,
+  readStoredWorld,
   standBesideObject,
   storeHeroOn,
 } from './world-test-support';
+import { saveWorldDocument } from './world-documents';
 import { readWorldIndex } from './world-index';
 import { WorldService, type WorldResponse } from './world.service';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
@@ -158,19 +153,11 @@ describe.skipIf(!dbAvailable)('the journey on the server (real Postgres)', () =>
 
   async function heldWorld(player: Player, mapId?: string): Promise<ServerWorld> {
     const id = mapId ?? (await stored(player)).progress.presence!.mapId;
-    const raw = await readServerDocument(kit.db, player.expeditionId, `srv-world:${id}`);
-    return deserializeWorld(JSON.parse(raw!), 0);
+    return readStoredWorld(kit.db, player.expeditionId, id);
   }
 
   async function saveWorld(player: Player, held: ServerWorld) {
-    await kit.db.transaction((tx) =>
-      writeServerDocument(
-        tx,
-        player.expeditionId,
-        `srv-world:${held.mapId}`,
-        JSON.stringify(serializeWorldDocument(held)),
-      ),
-    );
+    await kit.db.transaction((tx) => saveWorldDocument(tx, player.expeditionId, held));
   }
 
   async function moveHero(player: Player, held: ServerWorld, hex?: Hex) {
@@ -190,7 +177,7 @@ describe.skipIf(!dbAvailable)('the journey on the server (real Postgres)', () =>
       rows
         .filter(({ key }) => key.startsWith('srv-world:'))
         .map(({ data }) => {
-          const board = deserializeWorld(JSON.parse(data), 0);
+          const board = JSON.parse(data) as { mapId: string; owner: string };
           return [board.mapId, board.owner] as const;
         }),
     );

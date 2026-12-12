@@ -1,10 +1,14 @@
+import { reloadedBattle } from '@hexoflat/engine/battle/battle-entry-test-setup';
 import { hexagonBoard } from '@hexoflat/engine/battle/battle-test-setup';
 import { battleBoardMapId, type BattleHexLook } from '@hexoflat/engine/battle/battle-field';
 import { battleFieldFromLooks } from '@hexoflat/engine/battle/legacy-battle-field';
 import { describe, expect, it } from 'vitest';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
 import { battleItem, enemyCreature } from '@hexoflat/engine/battle/battle-catalogue';
-import type { BattleCreature, BattleState } from '@hexoflat/engine/battle/battle-state';
+import type {
+  BattleCreatureView as BattleCreature,
+  BattleState,
+} from '@hexoflat/engine/battle/battle-state';
 import { projectBattleForViewer } from '@hexoflat/engine/battle/projection';
 import { TEST_TOKEN_SECRET } from '@hexoflat/engine/battle/battle-test-setup';
 import { beginTurn } from '@hexoflat/engine/battle/turn';
@@ -158,7 +162,7 @@ describe('battle overlay model', () => {
         power: 1,
       },
     ];
-    const twin = structuredClone(battle);
+    const twin = reloadedBattle(battle);
     twin.pending[0].fromHex = { columnIndex: 9, rowIndex: 9 };
     expect(model(battle)).toEqual(model(twin));
   });

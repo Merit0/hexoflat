@@ -166,24 +166,28 @@ describe('DA5b-2 the Alien drops from a boss of any dimension, at most once per 
     expect(new Set(drops.map((drop) => drop.token!.id)).size).toBe(2);
   });
 
-  it('two bosses on one hex: one Alien roll per body in one grave', () => {
-    const stacked = (id: string, chanceBp: number) => {
-      const state = fight([king('e1', TARGET), king('e2', TARGET)], { id });
+  it('two defeated bosses have separate remains and independent Alien rolls', () => {
+    const separate = (id: string, chanceBp: number) => {
+      const state = fight([king('e1', TARGET), king('e2', { columnIndex: 11, rowIndex: 8 })], {
+        id,
+      });
       for (const creature of participantsOf(state))
         if (creature.side === 'enemies') setHp(creature, 0);
-      state.uniqueDropOverride = { chanceBp };
       enterCollectPhase(state);
-      expect(state.collect!.graves).toHaveLength(1);
-      return state.collect!.graves[0].container!.contents!.map(aliensOf);
+      expect(state.collect!.graves.map(({ id }) => id)).toEqual(['e1', 'e2']);
+      state.uniqueDropOverride = { chanceBp };
+      return state.collect!.graves.map((grave) =>
+        aliensOf(createGraveContainer(state, grave).contents![0]),
+      );
     };
-    const forced = stacked('da5b-stacked', 10_000);
+    const forced = separate('da5b-separate', 10_000);
     expect(forced.map((aliens) => aliens.length)).toEqual([1, 1]);
     const tokens = forced.flat().map((drop) => drop.token!);
     expect(new Set(tokens.map(({ id }) => id)).size).toBe(2);
     expect(new Set(tokens.map(({ instanceId }) => instanceId)).size).toBe(2);
-    expect(stacked('da5b-stacked', 0)).toEqual([[], []]);
+    expect(separate('da5b-separate', 0)).toEqual([[], []]);
     const outcomes = IDS.map((id) =>
-      stacked(id, 5_000)
+      separate(id, 5_000)
         .map((aliens) => aliens.length)
         .join(),
     );
@@ -263,7 +267,7 @@ describe('the force hook is a fixture for one carrier event and never reaches th
   it('forces the first boss grave of the battle, is spent by it and survives a save before', () => {
     const open = fight([king('e1', TARGET)], { id: 'da5b-hook' });
     open.lootEnabled = true;
-    const forced = reloadedBattle(applyBattleFixture(open, { kind: 'force-unique-drops' }));
+    const forced = applyBattleFixture(reloadedBattle(open), { kind: 'force-unique-drops' });
     expect(forced.uniqueDropOverride).toEqual({ chanceBp: 10_000 });
     expect(JSON.stringify(projectBattleForViewer(forced, 'heroes'))).not.toMatch(
       /uniqueDropOverride|chanceBp/,
