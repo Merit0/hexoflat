@@ -11,7 +11,7 @@ import type { BattleProjection } from '@hexoflat/engine/battle/projection';
 import { hexNeighbours, sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
 import { rollContainerContents } from '@hexoflat/engine/containers/create-container';
 import { createChestContainers } from '@hexoflat/engine/chests/create-chest-containers';
-import type { LootLists } from '@hexoflat/engine/containers/container';
+import { containerStateSchema, type LootLists } from '@hexoflat/engine/containers/container';
 import { lootTableOf } from '@hexoflat/engine/content/loot-tables.content';
 import { locationDropContext } from '@hexoflat/engine/registry/location-drop-context';
 import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spot';
@@ -548,10 +548,14 @@ describe.skipIf(!dbAvailable)(
       const seeds = [run.seed, ...(await serverSeeds(userId, heroId))];
       for (const hex of run.trail)
         answers.push(await sendQuest(userId, heroId, 'QUEST_STEP', { hex }));
-      const stored = (await docOf()).run.chest!.container!.contents![0];
+      const { board, run: solved } = await docOf();
+      const chest = board.board.tokens.find(({ key }) => key === HEXOBJECT_KEYS.CHEST);
+      const { contents } = containerStateSchema.parse(chest?.state.container);
+      const [stored] = contents!;
       expect(stored.length).toBeGreaterThan(0);
       secrets.push(JSON.stringify(stored));
-      expect((await docOf()).run.chest!.container!.contents!.length).toBe(1);
+      expect(contents).toHaveLength(1);
+      expect(solved.chest).not.toHaveProperty('container');
       answers.push(await quests.snapshot(userId, heroId));
       answers.push(await kit.service.snapshot(userId, heroId));
       const opened = await sendQuest(userId, heroId, 'QUEST_OPEN_CHEST');

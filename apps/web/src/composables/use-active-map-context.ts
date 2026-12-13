@@ -38,7 +38,7 @@ export function useActiveMapContext(): ComputedRef<ActiveMapContext> {
     if (questRun.value) {
       return {
         kind: 'quest',
-        mapId: TREASURE_SEEKER_MAP_KEY,
+        mapId: questRun.value.board?.mapId ?? TREASURE_SEEKER_MAP_KEY,
         heroPosition: questRun.value.position,
         objectAt: (hex: IHexCoordinates) => {
           const field = questField.value;

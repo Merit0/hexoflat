@@ -6,7 +6,8 @@ import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS as K } from '@hexoflat/engine/registry/hexobjects-registry';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
-import { createTreasureField, questExitHex } from '@hexoflat/engine/quests/treasure-field';
+import { questExitHex } from '@hexoflat/engine/quests/treasure-field';
+import { createTreasureField } from '@hexoflat/engine/quests/treasure-field-test-setup';
 import { axialToOffset, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { useHeroStore } from '@/stores/hero-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
@@ -76,16 +77,25 @@ describe('the active map context', () => {
   it('isolates quest floor and portal objects from the saved world and restores world on exit', () => {
     const context = useActiveMapContext();
     const run = startQuest();
-    questRun.value = run;
+    const exit = questExitHex(run.start);
+    questRun.value = {
+      ...run,
+      board: {
+        mapId: 'seeker:test-visit',
+        floor: [run.start],
+        border: [{ hex: exit, objectKey: K.CAMPING_ENTRANCE }],
+        exit,
+      },
+    };
     expect(context.value).toMatchObject({
       kind: 'quest',
-      mapId: 'treasure-seeker-map',
+      mapId: 'seeker:test-visit',
       heroPosition: run.position,
     });
     expect(context.value.objectAt(run.position)).toBeNull();
-    expect(context.value.objectAt(questExitHex(run.start))?.hexobjectKey).toBe(K.CAMPING_ENTRANCE);
+    expect(context.value.objectAt(exit)?.hexobjectKey).toBe(K.CAMPING_ENTRANCE);
     const next = getHexNeighbors(run.position)[0];
-    questRun.value = { ...run, position: next };
+    questRun.value = { ...questRun.value, position: next };
     expect(context.value.heroPosition).toEqual(next);
     questRun.value = null;
     expect(context.value.kind).toBe('world');

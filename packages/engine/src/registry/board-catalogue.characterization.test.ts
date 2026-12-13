@@ -98,7 +98,6 @@ describe('board catalogue characterization', () => {
       'delve-entry',
       'delve-cave',
       'battlefield-crypt',
-      'treasure-seeker-map',
     ]);
     expect(BOARD_ATLAS).toEqual({
       silesia: { x: 0, y: 0 },

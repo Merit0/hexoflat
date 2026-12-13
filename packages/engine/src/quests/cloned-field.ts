@@ -1,13 +1,10 @@
 import { DEFAULT_TERRAIN, isTerrainPassable, type TerrainId } from '../boards/terrain';
-import { TREASURE_SEEKER_MAP_MODEL } from '../content/boards/models/treasure-seeker-map';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { worldDropContext } from '../world/server-world';
 import { coordinateKey } from '../utils/hex-utils';
 import type { ServerWorld } from '../world/server-world';
-import type { QuestRun, SeekerBoard, SeekerField } from './quest-state';
-import { createTreasureField } from './treasure-field';
-import { tokenOn } from '../world/token-commands';
+import type { SeekerBoard, SeekerField } from './quest-state';
 
 export interface SeekerFieldView extends SeekerBoard {
   background: string;
@@ -32,7 +29,7 @@ function backgroundOf(world: Pick<ServerWorld, 'map'>, doorKey: string): string 
   return (
     ground?.hexBackgroundImagePath ||
     tiles.find((tile) => tile.hexBackgroundImagePath)?.hexBackgroundImagePath ||
-    TREASURE_SEEKER_MAP_MODEL.background
+    '/hex-assets/board-hexes/stone-hex.png'
   );
 }
 
@@ -73,22 +70,4 @@ export function seekerFieldView(field: SeekerField): SeekerFieldView {
     blocked,
     border: [{ hex: field.exit, objectKey: HEXOBJECT_KEYS.CAMPING_ENTRANCE }],
   };
-}
-
-function generatedFieldView(seed: string): SeekerFieldView {
-  const field = createTreasureField(seed);
-  return {
-    floor: [...field.floor],
-    background: field.map.tiles[0]?.hexBackgroundImagePath || TREASURE_SEEKER_MAP_MODEL.background,
-    exit: field.exit,
-    blocked: [],
-    border: field.map.tiles.flatMap((tile) => {
-      const object = tile.regionId === 'border' ? tokenOn(field.map, tile) : null;
-      return object ? [{ hex: tile.coordinates, objectKey: object.hexobjectKey }] : [];
-    }),
-  };
-}
-
-export function seekerBoardOf(run: Pick<QuestRun, 'field' | 'seed'>): SeekerFieldView {
-  return run.field ? seekerFieldView(run.field) : generatedFieldView(run.seed);
 }

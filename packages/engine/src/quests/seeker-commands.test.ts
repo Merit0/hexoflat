@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { deriveStream } from '../utils/random-seeded';
 import { SEEKER_CARDS } from './seeker-content';
 import { seekerProgress } from './seeker-test-setup';
-import { createTreasureField, FIELD_RADIUS } from './treasure-field';
+import { FIELD_RADIUS } from './treasure-field';
+import { createTreasureField } from './treasure-field-test-setup';
 import { generateTrail } from './trail';
 import {
-  executeQuestRunCommand,
   parseQuestRunDoc,
   QUEST_RUN_COMMAND_SCHEMAS,
   type QuestRunDoc,
@@ -14,7 +14,7 @@ import {
 import { questBoardState } from './quest-log';
 import { ALL_QUESTS } from './all-quests';
 import { HERO, inventoryWith } from './quest-test-setup';
-import { generatedEntrance } from './seeker-entrance-setup';
+import { executeTestQuestRunCommand, generatedEntrance } from './seeker-entrance-setup';
 
 describe('REQ-QST-006 the trail on the real field', () => {
   for (const card of SEEKER_CARDS) {
@@ -59,7 +59,7 @@ const camp = {
 function enter(seed = 's1') {
   const progress = { ...seekerProgress('seeker-1'), presence: camp };
   return must(
-    executeQuestRunCommand({
+    executeTestQuestRunCommand({
       progress,
       doc: null,
       command: { type: 'QUEST_ENTER', payload: { heroId: HERO, questId: 'seeker-1' } },
@@ -76,7 +76,7 @@ describe('the seeker run commands', () => {
     expect(entered.doc?.camp).toEqual(camp);
 
     const given = must(
-      executeQuestRunCommand({
+      executeTestQuestRunCommand({
         progress: entered.progress,
         doc: entered.doc,
         command: { type: 'QUEST_GIVE_UP', payload: { heroId: HERO } },
@@ -94,7 +94,7 @@ describe('the seeker run commands', () => {
     expect(restored).toEqual(entered.doc);
     const step = (doc: QuestRunDoc | null, progress = entered.progress) =>
       must(
-        executeQuestRunCommand({
+        executeTestQuestRunCommand({
           progress,
           doc,
           command: {
@@ -112,9 +112,9 @@ describe('the seeker run commands', () => {
     'finishes a true run through %s and opens the next card',
     (type) => {
       let { progress, doc } = enter('s3');
-      const send = (command: Parameters<typeof executeQuestRunCommand>[0]['command']) => {
+      const send = (command: Parameters<typeof executeTestQuestRunCommand>[0]['command']) => {
         const out = must(
-          executeQuestRunCommand({
+          executeTestQuestRunCommand({
             progress,
             doc,
             command,
@@ -155,7 +155,7 @@ describe('the seeker run commands', () => {
 
   it('refuse a step without a run and a second ENTER while one is open', () => {
     const entered = enter();
-    const noRun = executeQuestRunCommand({
+    const noRun = executeTestQuestRunCommand({
       progress: entered.progress,
       doc: null,
       command: { type: 'QUEST_STEP_BACK', payload: { heroId: HERO } },
@@ -163,7 +163,7 @@ describe('the seeker run commands', () => {
       newSeed: () => 'x',
     });
     expect(noRun).toMatchObject({ ok: false, code: 'NO_RUN' });
-    const twice = executeQuestRunCommand({
+    const twice = executeTestQuestRunCommand({
       progress: { ...entered.progress, presence: camp },
       doc: entered.doc,
       command: { type: 'QUEST_ENTER', payload: { heroId: HERO, questId: 'seeker-1' } },
@@ -189,7 +189,7 @@ describe('leaving a resolved run through the door', () => {
     entered.doc!.run.resolution = 'lost';
     entered.progress.quests.active = [];
     const send = (type: 'QUEST_PAUSE' | 'QUEST_GIVE_UP') =>
-      executeQuestRunCommand({
+      executeTestQuestRunCommand({
         progress: entered.progress,
         doc: structuredClone(entered.doc),
         command: { type, payload: { heroId: HERO } },

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { BATTLEFIELD_CRYPT_MODEL } from '../../content/boards/models/battlefield-crypt';
-import { TREASURE_SEEKER_MAP_MODEL } from '../../content/boards/models/treasure-seeker-map';
 import type { BoardRecipeInput } from '../../content/boards/recipe-schema';
 import { DELVE_PROFILES } from '../../content/delves';
 import { delveLevelBoard } from '../../delves/delve-levels';
@@ -103,16 +102,14 @@ describe('REQ-GEN-KEY-02: boards keep their output after token keys moved into b
     `);
   });
 
-  it('battlefield, covered battlefield and Seeker field recipes give the recorded maps', () => {
+  it('battlefield and covered battlefield recipes give the recorded maps', () => {
     expect({
       battlefield: digest(BATTLEFIELD_CRYPT_MODEL, {}),
       covered: digest(COVERED_BATTLEFIELD, {}),
-      seeker: digest(TREASURE_SEEKER_MAP_MODEL, {}),
     }).toMatchInlineSnapshot(`
       {
         "battlefield": "1555422405fdee74b6ddd5c6103d5fe4863e922efbab556d989aab0ce77e8c7e",
         "covered": "a190f20c6538583b8af612c997400ff642cf0883b08618a3d00d0780b9455ac4",
-        "seeker": "4d2808733230904a1197cc425ff150b568b8a5f255750fdaf74c1002d591060f",
       }
     `);
   });

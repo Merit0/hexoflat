@@ -20,7 +20,7 @@ import {
 import { lootTableMaxSellValue, SEEKER_CARDS } from './seeker-content';
 import { SEEKER_CATALOGUE } from './seeker-quests';
 import { followTruth, must, openChestOf, seekerProgress, startQuest } from './seeker-test-setup';
-import { createTreasureField } from './treasure-field';
+import { createTreasureField } from './treasure-field-test-setup';
 
 const TABLE_OF = Object.fromEntries(
   SEEKER_CARDS.map((card) => [card.id, card.params.chestLootTableId]),

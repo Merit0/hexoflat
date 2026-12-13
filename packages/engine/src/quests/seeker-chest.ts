@@ -24,6 +24,7 @@ import {
 import { floorKeys, positionOf, type QuestRun, type SeekerBoard } from './quest-state';
 import { questChestSpace, type QuestChestOpening } from './quest-chest-space';
 import { reject, type SeekerRefusal, type SeekerResult } from './seeker-result';
+import { removeSeekerToken, seekerGround } from './seeker-board-tokens';
 
 export interface QuestChestContext {
   inventory: InventoryState | undefined;
@@ -77,7 +78,8 @@ export function questLootNeighbours(
   target: Axial,
 ): LootNeighbour[] {
   const floor = floorKeys(board);
-  const taken = new Set((run.collect?.ground ?? []).map((item) => coordinateKey(item.hex)));
+  const ground = run.collect ? seekerGround(board, run.collect) : [];
+  const taken = new Set(ground.map((item) => coordinateKey(item.hex)));
   taken.add(coordinateKey(positionOf(run)));
   if (run.chest) taken.add(coordinateKey(run.chest.hex));
   return lootNeighbours(target, (hex) => {
@@ -144,7 +146,7 @@ export function seekerCollectStep(
     return reject(progress, source, 'HEX_NOT_REVEALED');
   }
   const blocked =
-    collect.ground.some((item) => sameHex(item.hex, hex)) ||
+    seekerGround(board, collect).some((item) => sameHex(item.hex, hex)) ||
     (source.chest !== null && sameHex(source.chest.hex, hex));
   if (blocked) return reject(progress, source, 'HEX_BLOCKED');
   const run = structuredClone(source);
@@ -168,13 +170,14 @@ export function seekerPickup(
   source: QuestRun,
   hex: IHexCoordinates,
   inventory: InventoryState | undefined,
+  board?: SeekerBoard,
 ): SeekerResult {
   const collect = source.collect;
   if (source.phase !== 'collect' || !collect) return reject(progress, source, 'WRONG_PHASE');
   if (!inventory) return reject(progress, source, 'NO_INVENTORY');
   const draft: IInventoryDraft = { current: inventory, events: [] };
   const picked = pickupStack({
-    stacks: collect.ground,
+    stacks: board ? seekerGround(board, collect) : collect.ground,
     isTarget: (candidate) => sameHex(candidate.hex, hex),
     adjacent: hexDistance(collect.hero, hex) === 1,
     bag: draft,
@@ -182,7 +185,8 @@ export function seekerPickup(
   if (!picked.ok) return reject(progress, source, picked.reason);
   const item = picked.stack;
   const run = structuredClone(source);
-  run.collect!.ground = picked.remaining;
+  if (board?.tokenMap) removeSeekerToken(board.tokenMap, hex);
+  else run.collect!.ground = picked.remaining;
   const taken: DomainEvent = {
     type: 'QUEST_LOOT_TAKEN',
     payload: {

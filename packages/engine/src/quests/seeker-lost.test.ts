@@ -5,7 +5,7 @@ import { emptyInventoryState } from '../inventory/inventory-state';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { projectQuestForClient } from './projection';
-import { floorKeys, parseQuestRun, positionOf } from './quest-state';
+import { floorKeys, positionOf } from './quest-state';
 import {
   seekerGiveUp,
   seekerOpenChest,
@@ -26,7 +26,16 @@ import {
 } from './seeker-test-setup';
 import { enterQuest } from './seeker-actions';
 import { seekerProgress } from './seeker-test-setup';
-import { createTreasureField } from './treasure-field';
+import {
+  executeTestQuestRunCommand,
+  questAtChest,
+  requireQuestDoc,
+  sendAtChest,
+} from './seeker-entrance-setup';
+import { parseQuestRunDoc } from './seeker-commands';
+import { projectQuestRunDoc } from './projection';
+import { HERO } from './quest-test-setup';
+import { createTreasureField } from './treasure-field-test-setup';
 
 const OFF: SeekerOptions = { ambushEnabled: false };
 const ON: SeekerOptions = { ambushEnabled: true };
@@ -154,22 +163,26 @@ describe('REQ-QST-038 the chest drop is generated once and stays hidden', () => 
   }
 
   it('is stored when the chest appears and is the same before OPEN, after a reload and after a refused OPEN', () => {
-    const { state, end } = atChest('drop-a');
-    const storedOf = (run: typeof end.run) => JSON.stringify(run.chest!.container!.contents);
-    const stored = storedOf(end.run);
-    expect(end.run.chest!.container!.contents![0]).toHaveLength(4);
-    const reloaded = parseQuestRun(JSON.parse(JSON.stringify(end.run)));
-    expect(storedOf(reloaded)).toBe(stored);
-    const refused = seekerOpenChest(end.progress, end.run, state.board, {
-      inventory: undefined,
-      tableId: 'seeker-1-chest-loot',
+    const state = questAtChest('drop-a');
+    const storedOf = (doc: typeof state.doc) =>
+      doc.board.board.tokens.find(({ key }) => key === 'chest')!.state.container;
+    const stored = storedOf(state.doc);
+    expect(stored).toMatchObject({ contents: [expect.any(Array)] });
+    const doc = parseQuestRunDoc(JSON.stringify(state.doc));
+    expect(storedOf(doc)).toEqual(stored);
+    const command = { type: 'QUEST_OPEN_CHEST', payload: { heroId: HERO } } as const;
+    const refused = executeTestQuestRunCommand({
+      ...state,
+      doc,
+      command,
+      entrance: null,
+      newSeed: () => 'unused',
     });
-    expect(refused).toMatchObject({ ok: false, reason: 'NO_INVENTORY' });
-    expect(storedOf(end.run)).toBe(stored);
-    const opened = must(openChestOf(state, end));
-    expect([...opened.run.collect!.ground.map((item) => item.itemKey)].sort()).toEqual(
-      end.run.chest!.container!.contents![0].map((entry) => entry.itemKey).sort(),
-    );
+    expect(refused).toMatchObject({ ok: false, code: 'NO_INVENTORY' });
+    expect(storedOf(doc)).toEqual(stored);
+    const opened = requireQuestDoc(sendAtChest({ ...state, doc }, command));
+    expect(storedOf(opened.doc)).toMatchObject({ status: 'empty' });
+    expect(projectQuestRunDoc(opened.doc).collect?.ground).toHaveLength(4);
   });
 
   it('never reaches the projection', () => {

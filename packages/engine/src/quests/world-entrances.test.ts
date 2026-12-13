@@ -1,3 +1,4 @@
+import { executeTestQuestRunCommand } from './seeker-entrance-setup';
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { deserializeWorld, serializeWorld } from '../world/server-world';
@@ -5,7 +6,6 @@ import { createServerWorld } from '../world/open-board';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { questEntranceFor, installQuestEntrances } from './world-entrances';
-import { executeQuestRunCommand } from './seeker-commands';
 import { ALL_QUESTS } from './all-quests';
 import { questPlacementMaps } from './world-entrances';
 import { planAccept, planAbandon } from './quest-log';
@@ -278,7 +278,7 @@ describe('Treasure Seeker entrance run lifecycle', () => {
       mapId: world.mapId,
       coordinates: world.heroCoordinates!,
     };
-    const entered = executeQuestRunCommand({
+    const entered = executeTestQuestRunCommand({
       progress,
       doc: null,
       entrance: questEntranceFor(world, 'seeker-1'),
@@ -288,7 +288,7 @@ describe('Treasure Seeker entrance run lifecycle', () => {
     });
     if (!entered.ok) throw new Error(entered.code);
     expect(entered.doc?.camp).toEqual(camp);
-    const paused = executeQuestRunCommand({
+    const paused = executeTestQuestRunCommand({
       progress: entered.progress,
       doc: entered.doc,
       entrance: null,
@@ -298,7 +298,7 @@ describe('Treasure Seeker entrance run lifecycle', () => {
     if (!paused.ok) throw new Error(paused.code);
     expect(paused.doc?.suspended).toBe(true);
     expect(paused.progress.presence).toEqual(camp);
-    const resumed = executeQuestRunCommand({
+    const resumed = executeTestQuestRunCommand({
       progress: paused.progress,
       doc: paused.doc,
       entrance: questEntranceFor(world, 'seeker-1'),
@@ -314,7 +314,7 @@ describe('Treasure Seeker entrance run lifecycle', () => {
   it('refuses another quest while a live run waits behind the door', () => {
     const { world, progress } = standingBesideEntrance();
     progress.quests.active.push({ questId: 'seeker-2', progress: 0, state: 'active' });
-    const entered = executeQuestRunCommand({
+    const entered = executeTestQuestRunCommand({
       progress,
       doc: null,
       entrance: questEntranceFor(world, 'seeker-1'),
@@ -322,7 +322,7 @@ describe('Treasure Seeker entrance run lifecycle', () => {
       command: { type: 'QUEST_ENTER', payload: { heroId: 'hero', questId: 'seeker-1' } },
     });
     if (!entered.ok) throw new Error(entered.code);
-    const paused = executeQuestRunCommand({
+    const paused = executeTestQuestRunCommand({
       progress: entered.progress,
       doc: entered.doc,
       entrance: null,
@@ -330,7 +330,7 @@ describe('Treasure Seeker entrance run lifecycle', () => {
       command: { type: 'QUEST_PAUSE', payload: { heroId: 'hero' } },
     });
     if (!paused.ok) throw new Error(paused.code);
-    const other = executeQuestRunCommand({
+    const other = executeTestQuestRunCommand({
       progress: paused.progress,
       doc: paused.doc,
       entrance: questEntranceFor(world, 'seeker-1'),
@@ -343,7 +343,7 @@ describe('Treasure Seeker entrance run lifecycle', () => {
   it('starts a new quest over a paused run that can no longer be resumed', () => {
     const { world, progress } = standingBesideEntrance();
     progress.quests.active.push({ questId: 'seeker-2', progress: 0, state: 'active' });
-    const entered = executeQuestRunCommand({
+    const entered = executeTestQuestRunCommand({
       progress,
       doc: null,
       entrance: questEntranceFor(world, 'seeker-1'),
@@ -356,7 +356,7 @@ describe('Treasure Seeker entrance run lifecycle', () => {
       suspended: true,
       run: { ...entered.doc!.run, resolution: 'lost' as const },
     };
-    const other = executeQuestRunCommand({
+    const other = executeTestQuestRunCommand({
       progress: entered.progress,
       doc,
       entrance: questEntranceFor(world, 'seeker-1'),

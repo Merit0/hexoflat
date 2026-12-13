@@ -409,8 +409,9 @@ describe.skipIf(!dbAvailable)('the seeker run on the server (real Postgres)', ()
     expect(entered.quest?.chest).toBeNull();
     const stored = parseQuestRunDoc((await readServerDocument(kit.db, expeditionId, 'srv-quest'))!);
     expect(stored.run.start).toEqual(presence.coordinates);
-    expect(stored.run.field?.origin).toBe('silesia');
-    expect(stored.run.field?.tiles).toHaveLength(held.map.tiles.length);
+    expect(stored.board.locationKey).toBe('silesia');
+    expect(Object.keys(stored.board.board.cells)).toHaveLength(held.map.tiles.length);
+    expect(entered.quest?.board?.mapId).toBe(stored.board.mapId);
     expect(stored.camp?.locationKey).toBe('camping');
     expect(JSON.stringify(entered)).not.toContain('"tiles"');
   });

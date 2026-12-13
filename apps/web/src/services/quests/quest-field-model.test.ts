@@ -2,11 +2,8 @@ import { tokenOn } from '@hexoflat/engine/world/token-commands';
 import { describe, expect, it } from 'vitest';
 import { TREASURE_SEEKER_MAP_KEY } from '@hexoflat/engine/registry/quest-map-key';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
-import {
-  FIELD_CENTER,
-  FIELD_RADIUS,
-  createTreasureField,
-} from '@hexoflat/engine/quests/treasure-field';
+import { FIELD_CENTER, FIELD_RADIUS } from '@hexoflat/engine/quests/treasure-field';
+import { createTreasureField } from '@hexoflat/engine/quests/treasure-field-test-setup';
 import {
   axialToOffset,
   coordinateKey,

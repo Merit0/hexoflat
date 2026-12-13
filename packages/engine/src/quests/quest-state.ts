@@ -12,6 +12,7 @@ import { coordinateKey } from '../utils/hex-utils';
 import { TERRAIN_IDS } from '../boards/terrain';
 import { LOCATION_KEYS } from '../registry/location-key';
 import type { SequenceRule } from './sequences/rules';
+import type HexMapModel from '../map/models/hex-map-model';
 
 export const hexSchema = z
   .object({
@@ -142,6 +143,7 @@ export function parseQuestRun(raw: unknown): QuestRun {
 
 export interface SeekerBoard {
   floor: readonly IHexCoordinates[];
+  tokenMap?: HexMapModel;
 }
 
 export function floorKeys(board: SeekerBoard): Set<string> {

@@ -22,6 +22,7 @@ import { generateSequence } from './sequences/generate';
 import { RULES, continueFrom, type RuleRegistry } from './sequences/rules';
 import { generateTrail } from './trail';
 import { createSeekerChestContainer, seekerCollectStep } from './seeker-chest';
+import { placeSeekerChest, removeSeekerToken } from './seeker-board-tokens';
 import { SEEKER_RULES } from './seeker-content';
 import { reject, type SeekerResult } from './seeker-result';
 
@@ -184,13 +185,16 @@ function showChest(
   }
   const hex = real ? run.chestHex : placeLure(run, board);
   if (!hex) return;
-  run.chest = { hex, kind: real ? 'real' : 'lure', appearedAtStep: run.path.length };
-  if (real && run.chestLootTableId) {
-    const container = createSeekerChestContainer(run, hex, run.chestLootTableId);
-    const drop = container.contents?.[0] ?? [];
-    if (drop.length === 0) throw new Error(`CHEST_DROP_EMPTY:${run.chestLootTableId}`);
-    run.chest.container = container;
-  }
+  const table = real ? run.chestLootTableId : undefined;
+  const container = table ? createSeekerChestContainer(run, hex, table) : undefined;
+  if (table && !container?.contents?.[0]?.length) throw new Error(`CHEST_DROP_EMPTY:${table}`);
+  if (board.tokenMap) placeSeekerChest(board.tokenMap, hex, container);
+  run.chest = {
+    hex,
+    kind: real ? 'real' : 'lure',
+    appearedAtStep: run.path.length,
+    ...(!board.tokenMap && container ? { container } : {}),
+  };
   events.push({ type: 'CHEST_APPEARED', payload: { heroId, questId: run.offerId, hex } });
 }
 
@@ -270,7 +274,6 @@ export function seekerStepBack(
   options: SeekerOptions = {},
 ): SeekerResult {
   void options;
-  void board;
   if (source.phase !== 'walking' || source.resolution)
     return reject(progress, source, 'WRONG_PHASE');
   if (source.path.length === 0) return reject(progress, source, 'NOTHING_TO_STEP_BACK');
@@ -320,6 +323,7 @@ export function seekerStepBack(
       payload: { heroId, questId: run.offerId, hex: run.chest.hex },
     });
     delete run.revealed[coordinateKey(run.chest.hex)];
+    if (board.tokenMap) removeSeekerToken(board.tokenMap, run.chest.hex);
     run.chest = null;
   }
   const stranded = strandedCheck(next, run);

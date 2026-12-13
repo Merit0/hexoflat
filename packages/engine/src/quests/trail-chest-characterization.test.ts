@@ -7,7 +7,8 @@ import { SEEKER_CARDS } from './seeker-content';
 import { SEEKER_CATALOGUE } from './seeker-quests';
 import { enterQuest } from './seeker-actions';
 import { must, seekerProgress } from './seeker-test-setup';
-import { FIELD_CENTER, createTreasureField } from './treasure-field';
+import { FIELD_CENTER } from './treasure-field';
+import { createTreasureField } from './treasure-field-test-setup';
 
 const PINNED: Record<string, string[]> = {
   'seeker-1': [

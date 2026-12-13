@@ -15,7 +15,19 @@ import {
   type SeekerResult,
 } from './seeker-actions';
 import { hexDistance } from '../utils/hex-utils';
-import { seekerBoardOf, seekerFieldView, type SeekerEntrance } from './cloned-field';
+import { seekerFieldView, type SeekerEntrance } from './cloned-field';
+import type { GameBoards } from '../world/game-boards';
+import { stepHero } from '../world/hero-presence';
+import {
+  createSeekerBoard,
+  leaveQuestBoard,
+  loadSeekerBoard,
+  saveSeekerBoard,
+  seekerBoardDocumentSchema,
+  seekerBoardView,
+  standOnQuestBoard,
+  type SeekerBoardDocument,
+} from './seeker-board';
 
 const hero = { heroId: z.string().min(1) };
 
@@ -64,6 +76,7 @@ export function isQuestRunCommandType(type: string): type is QuestRunCommandType
 
 export interface QuestRunDoc {
   run: QuestRun;
+  board: SeekerBoardDocument;
   camp: Presence | null;
   suspended?: boolean;
 }
@@ -71,17 +84,18 @@ export interface QuestRunDoc {
 const questRunDocSchema = z
   .object({
     run: z.unknown(),
+    board: seekerBoardDocumentSchema,
     camp: presenceSchema.nullable(),
     suspended: z.boolean().optional(),
   })
   .strict();
 
 export function parseQuestRunDoc(raw: string): QuestRunDoc {
-  const parsed = questRunDocSchema.parse(JSON.parse(raw));
+  const parsed = questRunDocSchema.safeParse(JSON.parse(raw));
+  if (!parsed.success) throw new Error('SEEKER_DOCUMENT_INVALID', { cause: parsed.error });
   return {
-    run: parseQuestRun(parsed.run),
-    camp: parsed.camp,
-    ...(parsed.suspended === undefined ? {} : { suspended: parsed.suspended }),
+    ...parsed.data,
+    run: parseQuestRun(parsed.data.run),
   };
 }
 
@@ -106,7 +120,7 @@ export type QuestRunOutcome =
 function settle(
   result: SeekerResult,
   camp: Presence | null,
-  keepPresence: Presence | null,
+  board: SeekerBoardDocument,
 ): QuestRunOutcome {
   if (!result.ok) return { ok: false, code: result.reason, events: result.events };
   if (result.run.phase === 'ended') {
@@ -120,8 +134,8 @@ function settle(
   }
   return {
     ok: true,
-    progress: { ...result.progress, presence: keepPresence },
-    doc: { run: result.run, camp },
+    progress: { ...result.progress, presence: null },
+    doc: { run: result.run, board, camp },
     events: result.events,
     inventory: result.inventory,
   };
@@ -140,20 +154,24 @@ export interface QuestRunInput {
   camp?: Presence | null;
   inventory?: InventoryState;
   newSeed: () => string;
+  newBoardId: () => string;
+  game: GameBoards;
 }
 
 function enterRun(
   input: QuestRunInput,
   command: Extract<QuestRunCommand, { type: 'QUEST_ENTER' }>,
 ): QuestRunOutcome {
-  const { progress } = input;
-  const questId = command.payload.questId;
+  const { game, progress } = input;
+  const { heroId, questId } = command.payload;
   const doc = input.doc && isStaleSuspendedRun(input.doc, progress) ? null : input.doc;
   if (doc && !doc.suspended) return { ok: false, code: 'QUEST_IN_PROGRESS', events: [] };
   if (doc && doc.run.offerId !== questId)
     return { ok: false, code: 'OTHER_QUEST_SUSPENDED', events: [] };
   if (!input.entrance) return { ok: false, code: 'NOT_AT_QUEST_ENTRANCE', events: [] };
   if (doc) {
+    loadSeekerBoard(doc.board, doc.run.seed, game);
+    standOnQuestBoard(game, doc, heroId);
     return {
       ok: true,
       progress: { ...progress, presence: null },
@@ -177,11 +195,16 @@ function enterRun(
     atBoard: true,
     hasRun: false,
   });
-  return settle(entered, input.camp ?? progress.presence, null);
+  if (!entered.ok) return { ok: false, code: entered.reason, events: entered.events };
+  const board = createSeekerBoard(input.entrance.field, input.newBoardId(), seed, game);
+  delete entered.run.field;
+  const outcome = settle(entered, input.camp ?? progress.presence, board);
+  if (outcome.ok && outcome.doc) standOnQuestBoard(game, outcome.doc, heroId);
+  return outcome;
 }
 
 export function executeQuestRunCommand(input: QuestRunInput): QuestRunOutcome {
-  const { progress, doc, command } = input;
+  const { progress, doc, command, game } = input;
   if (command.type === 'QUEST_ENTER') return enterRun(input, command);
   if (!doc) {
     return {
@@ -196,10 +219,12 @@ export function executeQuestRunCommand(input: QuestRunInput): QuestRunOutcome {
     };
   }
   if (doc.suspended) return { ok: false, code: 'QUEST_SUSPENDED', events: [] };
+  const { heroId } = command.payload;
   if (command.type === 'QUEST_PAUSE') {
-    const exit = seekerBoardOf(doc.run).exit;
+    const exit = seekerBoardView(doc.board).exit;
     if (hexDistance(positionOf(doc.run), exit) !== 1)
       return { ok: false, code: 'NOT_ADJACENT', events: [] };
+    leaveQuestBoard(game, doc, heroId);
     return {
       ok: true,
       progress: { ...progress, presence: doc.camp },
@@ -212,8 +237,9 @@ export function executeQuestRunCommand(input: QuestRunInput): QuestRunOutcome {
       ],
     };
   }
-  const board = seekerBoardOf(doc.run);
   const { run } = doc;
+  const board = loadSeekerBoard(doc.board, run.seed, game);
+  const hero = standOnQuestBoard(game, doc, heroId);
   const result =
     command.type === 'QUEST_STEP'
       ? seekerStep(progress, run, command.payload.hex, board)
@@ -225,9 +251,15 @@ export function executeQuestRunCommand(input: QuestRunInput): QuestRunOutcome {
               tableId: run.chestLootTableId ?? chestTableOf(run.offerId),
             })
           : command.type === 'QUEST_PICKUP'
-            ? seekerPickup(progress, run, command.payload.hex, input.inventory)
+            ? seekerPickup(progress, run, command.payload.hex, input.inventory, board)
             : command.type === 'QUEST_RETURN'
               ? seekerReturn(progress, run)
               : seekerGiveUp(progress, run);
-  return settle(result, doc.camp, null);
+  if (!result.ok) return { ok: false, code: result.reason, events: result.events };
+  if (result.run.phase === 'ended') {
+    leaveQuestBoard(game, doc, heroId);
+    return settle(result, doc.camp, doc.board);
+  }
+  stepHero(hero, heroId, positionOf(result.run));
+  return settle(result, doc.camp, saveSeekerBoard(doc.board, board.tokenMap));
 }

@@ -24,7 +24,6 @@ const GAME_OWNERS = [
   'packages/engine/src/content/delves/validate-delve-recipes.ts',
   'packages/engine/src/delves/delve-retreat-budget.ts',
   'packages/engine/src/delves/simulate-delves.ts',
-  'packages/engine/src/quests/treasure-field.ts',
   'packages/engine/src/world/game-boards-test-setup.ts',
   'packages/engine/src/world/static-board-document.ts',
 ];

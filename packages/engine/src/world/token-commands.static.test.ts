@@ -14,6 +14,7 @@ const SITES: Record<string, string> = {
   'boards/token-ids.ts': 'layout ids',
   'chests/create-chest-containers.ts': 'chest containers',
   'chests/world-container-space.ts': 'loot',
+  'quests/seeker-board-tokens.ts': 'Seeker chest commands',
   'loot/place-loot.ts': 'loot plan',
   'features/resource-features/spawn-resource-feature.ts': 'regrowth',
   'registry/action-finishers-registry.ts': 'harvest',
@@ -47,10 +48,6 @@ const OUTSIDE_THE_LAYER: Record<string, string> = {
     'an unplaced token being built',
   'map/models/hex-map-model.ts built.construction.isLocked = savedLock(':
     'an unplaced token being built',
-  'quests/quest-chest-space.ts chest.container = emptiedContainer(outcome.container)':
-    'T5: Seeker run state, not a board token',
-  'quests/seeker-actions.ts run.chest.container = container':
-    'T5: Seeker run state, not a board token',
   'quests/trail.ts stats.attempts = attempt + 1': 'not a token',
   "models/user-model.ts this.id = ''": 'not a token',
   'models/user-model.ts this.id = id': 'not a token',

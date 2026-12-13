@@ -91,7 +91,6 @@ const JUSTIFIED: Record<string, string> = {
     'the drawing template of the static codec and the STORED reader openBoard calls',
   'packages/engine/src/registry/world-map-registry.ts': 'the catalogue creator openBoard calls',
   'packages/engine/src/battle/battlefield.ts': 'battlefield, phase T4',
-  'packages/engine/src/quests/treasure-field.ts': 'Seeker field, phase T5',
   'packages/engine/src/delves/simulate-delves.ts': 'recipe simulator',
   'packages/engine/src/content/delves/validate-delve-recipes.ts': 'recipe validator',
   'packages/engine/src/content/loot-economy-setup.ts': 'loot economy measure of a bare cave map',

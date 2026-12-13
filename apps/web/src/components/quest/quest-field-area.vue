@@ -4,7 +4,7 @@
       ref="pane"
       class="quest-board"
       data-testid="quest-field"
-      data-map-id="treasure-seeker-map"
+      :data-map-id="boardId"
       :data-ready="ready && !lootFlying"
     >
       <canvas ref="canvas" class="quest-board__canvas" />
@@ -53,6 +53,7 @@ const pane = ref<HTMLElement | null>(null);
 const canvas = ref<HTMLCanvasElement | null>(null);
 const ready = ref(false);
 const { field, run } = useQuestRunView();
+const boardId = computed(() => run.value?.projection.board?.mapId);
 const { click, openChest, pickUp, pause: pauseQuest } = useQuestRunActions();
 const camera = ref<BoardCamera | null>(null);
 const hoveredTileCoord = ref<IHexCoordinates | null>(null);

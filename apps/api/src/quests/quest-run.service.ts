@@ -7,7 +7,7 @@ import {
   executeQuestRunCommand,
   isQuestRunCommandType,
   parseQuestRunDoc,
-  projectQuestForClient,
+  projectQuestRunDoc,
   type DomainEvent,
   upcastJournalEvents,
   type Presence,
@@ -138,7 +138,7 @@ export class QuestRunService {
     if (!hero) throw new PlayerCommandError('FORBIDDEN');
     const expeditionId = await ensureExpedition(this.db, userId, heroId);
     const doc = await readDoc(this.db, expeditionId);
-    return { quest: doc && !doc.suspended ? projectQuestForClient(doc.run) : null };
+    return { quest: doc && !doc.suspended ? projectQuestRunDoc(doc) : null };
   }
 
   async execute(userId: string, raw: unknown): Promise<QuestRunResponse> {
@@ -185,7 +185,7 @@ export class QuestRunService {
         result,
         ...(code ? { code } : {}),
         events,
-        quest: quest && !quest.suspended ? projectQuestForClient(quest.run) : null,
+        quest: quest && !quest.suspended ? projectQuestRunDoc(quest) : null,
         aggregates: { progress: projectAggregate(state), inventory: projectAggregate(bag) },
         ...extra,
       });
@@ -251,6 +251,8 @@ export class QuestRunService {
         camp: entering ? await campPlace(tx, expeditionId, heroId, progress.state, now) : null,
         inventory: inventory.state,
         newSeed: () => `${seed}:quest:${randomUUID()}`,
+        newBoardId: () => `seeker:${randomUUID()}`,
+        game: gameBoardsOf(tx),
       });
       if (!executed.ok) {
         await journal('rejected', executed.events, executed.code, null);

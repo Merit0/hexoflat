@@ -1,10 +1,10 @@
 import { dimensionOfTokenType, type EDimension } from '../dimensions/dimensions';
 import type { ItemToken } from '../tokens/token-schema';
 import { questDropContext } from './quest-drop-context';
-import { seekerBoardOf } from './cloned-field';
+import { seekerBoardView } from './seeker-board';
+import { savedSeekerGround } from './seeker-board-tokens';
+import type { QuestRunDoc } from './seeker-commands';
 import type { TerrainId } from '../boards/terrain';
-import type { TreasureSeekerMapKey } from '../registry/quest-map-key';
-import { TREASURE_SEEKER_MAP_KEY } from '../registry/quest-map-key';
 import { questAnswerReview } from './quest-answer-review';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -13,7 +13,7 @@ import { positionOf, type QuestRun, type SeekerOutcome } from './quest-state';
 import { projectQuestOffer, type QuestOfferProjection } from './quest-board-projection';
 
 export interface QuestBoardProjection {
-  mapId: TreasureSeekerMapKey;
+  mapId: string;
   background?: string;
   floor: IHexCoordinates[];
   border: { hex: IHexCoordinates; objectKey: THexobjectKey }[];
@@ -48,24 +48,36 @@ function parseKey(key: string): IHexCoordinates {
   return { columnIndex, rowIndex };
 }
 
-export function projectQuestForClient(run: QuestRun): QuestProjection {
+export function projectQuestRunDoc(doc: QuestRunDoc): QuestProjection {
+  const { mapId, background, floor, border, blocked, exit } = seekerBoardView(doc.board);
+  const { run } = doc;
+  const collect = run.collect
+    ? { ...run.collect, ground: savedSeekerGround(doc.board.board) }
+    : null;
+  return projectQuestForClient(
+    { ...run, collect },
+    {
+      mapId,
+      background,
+      floor: [...floor],
+      border,
+      ...(blocked.length ? { terrain: blocked } : {}),
+      exit,
+    },
+  );
+}
+
+export function projectQuestForClient(
+  run: QuestRun,
+  board?: QuestBoardProjection,
+): QuestProjection {
   const onPath = new Set(run.path.map((step) => coordinateKey(step.hex)));
   const hintActive = !run.everDeviated && !run.steppedBack && run.path.length < run.hintSteps;
   const hint = hintActive ? (run.trail[run.path.length] ?? null) : null;
   const hintVisible = hint !== null && coordinateKey(hint) in run.revealed;
-  const field = seekerBoardOf(run);
   const answerReview = questAnswerReview(run);
   return {
-    board: {
-      mapId: TREASURE_SEEKER_MAP_KEY,
-      background: field.background,
-      floor: [...field.floor],
-      border: field.border.map(({ hex, objectKey }) => ({ hex: { ...hex }, objectKey })),
-      ...(field.blocked.length
-        ? { terrain: field.blocked.map(({ hex, terrain }) => ({ hex: { ...hex }, terrain })) }
-        : {}),
-      exit: field.exit,
-    },
+    ...(board ? { board } : {}),
     offerId: run.offerId,
     ...(run.generatedOffer ? { offer: projectQuestOffer(run.generatedOffer) } : {}),
     dimension: dimensionOfTokenType(questDropContext(run).tokenType),
