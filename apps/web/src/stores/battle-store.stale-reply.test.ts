@@ -35,6 +35,7 @@ function collecting(): BattleProjection {
 
 const engagement: Engagement = {
   squadId: 's',
+  squadIds: ['s'],
   ambush: false,
   heroAt: { columnIndex: 0, rowIndex: 0 },
   heroIds: ['hero'],

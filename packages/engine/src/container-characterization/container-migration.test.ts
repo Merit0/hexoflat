@@ -66,23 +66,25 @@ describe('CH-P6 a save made before the container opens with the loot a fresh one
     }
   });
 
-  it.each(GOLDEN_SEEDS)('quest chest, seed %s: old run (drop only) = fresh container', (seed) => {
-    const state = startQuest('seeker-1', seed);
-    const end = followTruth(state, 10);
-    expect(end.run.chest!.container?.status).toBe('full');
-    const oldRun = QuestRunSchema.parse(JSON.parse(JSON.stringify(end.run)));
-    delete oldRun.chest!.container;
-    const a = must(openChestOf(state, end));
-    const b = must(openChestOf(state, { progress: end.progress, run: oldRun as never }));
-    expect(b.events).toEqual(a.events);
-  });
+  it.each(GOLDEN_SEEDS)(
+    'quest chest, seed %s: a lazy roll matches the stored container',
+    (seed) => {
+      const state = startQuest('seeker-1', seed);
+      const end = followTruth(state, 10);
+      expect(end.run.chest!.container?.status).toBe('full');
+      const oldRun = QuestRunSchema.parse(JSON.parse(JSON.stringify(end.run)));
+      delete oldRun.chest!.container;
+      const a = must(openChestOf(state, end));
+      const b = must(openChestOf(state, { progress: end.progress, run: oldRun as never }));
+      expect(b.events).toEqual(a.events);
+    },
+  );
 
-  it('a quest run with neither drop nor container still rolls lazily', () => {
+  it('a standalone quest run without a container rolls lazily', () => {
     const state = startQuest('seeker-1', 'golden-1');
     const end = followTruth(state, 10);
     const bare = structuredClone(end.run);
     delete bare.chest!.container;
-    delete bare.chest!.drop;
     expect(must(openChestOf(state, { progress: end.progress, run: bare })).events).toEqual(
       must(openChestOf(state, end)).events,
     );

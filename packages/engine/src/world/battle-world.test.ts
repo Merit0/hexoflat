@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { WORLD_COMMAND_SCHEMAS } from '../aggregates/world-player-commands';
 import { BATTLE_RULES } from '../battle/battle-content';
 import { creatureById } from '../battle/battle-board';
-import type { BattleState } from '../battle/battle-state';
 import { upcastToken } from '../inventory/upcast-item-tokens';
 import { mintItem } from '../inventory/inventory-state';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
@@ -11,7 +10,6 @@ import { findSquad } from '../squads/squad-state';
 import { HERO, idAt } from '../squads/squad-test-setup';
 import {
   deserializeWorld,
-  worldTokenSecret,
   diffTiles,
   projectDiffsForClient,
   projectTileForClient,
@@ -359,15 +357,9 @@ describe('REQ-SRV-BTL-005 the map the client gets hides an unscouted squad', () 
   });
 });
 
-describe('LG5g a battle saved before LG5f without a token secret', () => {
-  it('gets the secret from worldSeed and mapId on load, the same rule as a new battle', () => {
-    const table = started('seed-old');
-    const raw = serializeWorld(table.run.world);
-    const fresh = raw.battle!.tokenSecret;
-    delete (raw.battle as Partial<BattleState>).tokenSecret;
-    const loaded = deserializeWorld(JSON.parse(JSON.stringify(raw)), 0, testGame());
-    expect(loaded.battle!.tokenSecret).toEqual(worldTokenSecret(table.run.world));
-    expect(loaded.battle!.tokenSecret).toEqual(fresh);
-    expect(fresh).toEqual({ seed: 'seed-old', mapId: 'map-1' });
-  });
+it('REQ-SAVE-16 refuses to recreate a missing battle token secret', () => {
+  const { run } = started('seed-old');
+  const raw = serializeWorld(run.world);
+  const old = { ...raw, battle: { ...raw.battle, tokenSecret: undefined } };
+  expect(() => deserializeWorld(old, 0, testGame())).toThrow('tokenSecret');
 });

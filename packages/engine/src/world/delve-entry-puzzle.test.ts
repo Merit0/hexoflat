@@ -112,8 +112,8 @@ function numberedChoice(run: TravelRun, exclude?: number) {
 function failPath(failureEnemy: THexobjectKey = HEXOBJECT_KEYS.LONE_SKELETON) {
   const fixture = inside();
   let { run } = fixture;
-  const generation = run.progress.delves!.records[fixture.gate.id].generation!;
-  generation.entryPuzzle = { ...generation.entryPuzzle!, failureEnemy };
+  const generation = run.progress.delves!.records[fixture.gate.id].generation;
+  generation.entryPuzzle = { ...generation.entryPuzzle, failureEnemy };
   const puzzle = run.world.entryPuzzle!;
   for (const target of puzzle.trail.slice(0, puzzle.hintSteps)) run = advance(run, target);
   let enteredWrong = false;
@@ -183,7 +183,7 @@ it('REQ-DELVE-012 a wrong guess leaves an optional enemy at the end and the gate
 
 it('REQ-GEN-KEY-04 the enemy placed on a lost secret path is the one the delve profile names', () => {
   const { run, gate } = inside();
-  const pinned = run.progress.delves!.records[gate.id].generation!.entryPuzzle!;
+  const pinned = run.progress.delves!.records[gate.id].generation.entryPuzzle;
   expect(pinned.failureEnemy).toBe(DELVE_PROFILES[0].entryPuzzle.failureEnemy);
   const { run: lost } = failPath(HEXOBJECT_KEYS.SKELETON_PACK);
   const placed = lost.world.map.tiles.filter((tile) => asSquad(tokenOn(lost.world.map, tile)));

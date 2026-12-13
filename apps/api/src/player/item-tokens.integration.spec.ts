@@ -70,7 +70,7 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
     return state;
   }
 
-  it('loads legacy God Executor tokens as ALIEN/NOWHERE without rerolling (D2)', async () => {
+  it('REQ-SAVE-23 rejects a legacy token inside inventory v6', async () => {
     const { userId, heroId } = await kit.newPlayer();
     const inventory = await inventoryOf(userId, heroId);
     const made = createTokenFactory().createUnique('last-verdict', {
@@ -92,13 +92,9 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
       .update(heroAggregates)
       .set({ state: raw })
       .where(and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'inventory')));
-    const loaded = await inventoryOf(userId, heroId);
-    expect(loaded.bag[0]).toEqual({
-      ...cell,
-      token: { ...made.value, generatorVersion: 4 },
+    await expect(inventoryOf(userId, heroId)).rejects.toMatchObject({
+      code: 'SAVE_DOCUMENT_INVALID',
     });
-    expect(await inventoryOf(userId, heroId)).toEqual(loaded);
-    expect(loaded.revision).toBe(inventory.revision);
   });
 
   describe('characterization', () => {

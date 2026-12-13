@@ -1,6 +1,5 @@
 import { dimensionOfTokenType, type EDimension } from '../dimensions/dimensions';
 import type { ItemToken } from '../tokens/token-schema';
-import { questDropContext } from './quest-drop-context';
 import { seekerBoardView } from './seeker-board';
 import { savedSeekerGround } from './seeker-board-tokens';
 import type { QuestRunDoc } from './seeker-commands';
@@ -80,7 +79,7 @@ export function projectQuestForClient(
     ...(board ? { board } : {}),
     offerId: run.offerId,
     ...(run.generatedOffer ? { offer: projectQuestOffer(run.generatedOffer) } : {}),
-    dimension: dimensionOfTokenType(questDropContext(run).tokenType),
+    dimension: dimensionOfTokenType(run.dropContext.tokenType),
     phase: run.phase,
     outcome: run.outcome,
     start: run.start,

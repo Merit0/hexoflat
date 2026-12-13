@@ -280,7 +280,7 @@ export type DelveSeedFixture = z.infer<typeof delveSeedFixtureSchema>;
 export function pinDelveSeed(progress: ProgressState, seed: string): ProgressState | null {
   const mapId = progress.presence?.mapId;
   const record = mapId ? openDelveAt(progress.delves, mapId) : undefined;
-  if (!record?.generation || !progress.delves || record.currentLevel !== 0) return null;
+  if (!record || !progress.delves || record.currentLevel !== 0) return null;
   if (record.levels.some((level) => level.index > 0 && isBuilt(level))) return null;
   const { boards } = record.generation;
   const levels = planDelveLevels(delveProfileOf(record.profileId), seed).map((level) =>

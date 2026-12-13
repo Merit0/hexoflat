@@ -92,6 +92,7 @@ describe('world persistence: the world is the server document', () => {
     const squadId = `${squadTile.coordinates.columnIndex}:${squadTile.coordinates.rowIndex}:skeleton-pack`;
     served.engagement = {
       squadId,
+      squadIds: [squadId],
       ambush: false,
       heroAt: { ...heroTile.coordinates },
       heroIds: ['hero-persist'],

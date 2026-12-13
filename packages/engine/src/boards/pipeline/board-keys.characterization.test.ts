@@ -1,30 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { BATTLEFIELD_CRYPT_MODEL } from '../../content/boards/models/battlefield-crypt';
-import type { BoardRecipeInput } from '../../content/boards/recipe-schema';
+import { RecipeSchema, type BoardRecipeInput } from '../../content/boards/recipe-schema';
 import { DELVE_PROFILES } from '../../content/delves';
 import { delveLevelBoard } from '../../delves/delve-levels';
 import fixtures from '../../delves/fixtures/delve-generation-v1.json';
-import { upcastSavedRecipeFog } from '../../delves/upcast-generation-fog';
-import { upcastSavedBoardParams, upcastSavedRecipeKeys } from '../../delves/upcast-generation-keys';
 import { sha256Hex } from '../../utils/hash/sha256';
 import { withCellKeyIds } from '../token-ids-test-setup';
 import { runBoardPipeline } from './run-board-pipeline';
 import { testGame } from '../../world/game-boards-test-setup';
 
 const SEEDS = 100;
-
-type SavedBoard = { recipe: Record<string, unknown>; params: Record<string, unknown> };
-
-function savedBoard(board: SavedBoard): {
-  recipe: BoardRecipeInput;
-  params: Record<string, unknown>;
-} {
-  const recipe = upcastSavedRecipeKeys(upcastSavedRecipeFog(board.recipe));
-  return {
-    recipe: recipe as unknown as BoardRecipeInput,
-    params: upcastSavedBoardParams(recipe, board.params, 1),
-  };
-}
 
 function withoutRoster({ descriptor }: ReturnType<typeof runBoardPipeline>) {
   if (descriptor.kind !== 'RECIPE' || !descriptor.params) return descriptor;
@@ -75,18 +60,19 @@ const COVERED_BATTLEFIELD = {
 } satisfies BoardRecipeInput;
 
 describe('REQ-GEN-KEY-02: boards keep their output after token keys moved into board data', () => {
-  it('saved pipeline 1 delve levels without a roster give the recorded maps', () => {
+  it('pinned pipeline 1 delve recipes give the recorded maps', () => {
     const digests = Object.fromEntries(
       DELVE_PROFILES.flatMap((profile) =>
         fixtures.map((fixture) => {
           const kind = fixture.recipe.id === 'cave-boss' ? 'boss' : 'cave';
           const params = { ...delveLevelBoard(profile, kind).params };
           delete params.delveRoster;
-          const { recipe, params: saved } = savedBoard({
-            recipe: fixture.recipe,
-            params,
-          });
-          return [`${profile.id}/${kind}`, digest(recipe, saved, 1)];
+          const roster =
+            'delveRoster' in fixture.params ? { delveRoster: fixture.params.delveRoster } : {};
+          return [
+            `${profile.id}/${kind}`,
+            digest(RecipeSchema.parse(fixture.recipe), { ...params, ...roster }, 1),
+          ];
         }),
       ),
     );

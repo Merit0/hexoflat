@@ -126,10 +126,10 @@ describe('knowledge command guards', () => {
     expect(session.status).toBe('done');
     expect(send({ kind: 'start', mode: 'hall', seed: 'again' })[0].type).toBe('KNOWLEDGE_REJECTED');
   });
-  it('drops a saved return challenge from the previous version', () => {
+  it('refuses a saved return challenge from the previous version', () => {
     const saved: Record<string, unknown> = { ...createKnowledgeState('hero') };
     saved.session = { id: 'hero:1', mode: 'return', status: 'result' };
-    expect(knowledgeStateSchema.parse(saved).session).toBeNull();
+    expect(knowledgeStateSchema.safeParse(saved).success).toBe(false);
   });
   it('offers the Hall only in a free zone, next to the book', () => {
     const { state, send } = fixture(0, { ...world });

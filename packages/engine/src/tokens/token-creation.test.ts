@@ -10,7 +10,6 @@ import { lootTableOf, SKELETON_KING_TABLE_ID } from '../content/loot-tables.cont
 import { emptyInventoryState, type InventoryStateItem } from '../inventory/inventory-state';
 import { planClaim } from '../quests/quest-log';
 import { QUESTS } from '../quests/quests.content';
-import { questDropContext } from '../quests/quest-drop-context';
 import {
   locationDropContext,
   tokenTypeOfBoard,
@@ -106,21 +105,6 @@ describe('LG5b step 4: every creation point gives tokens', () => {
       expect(drop.token!.id.startsWith(`${source}${separator}`)).toBe(true);
     }
     expect(new Set(gear.map((drop) => drop.token!.id)).size).toBe(gear.length);
-  });
-
-  it('a quest chest takes the token type of the map the field was cloned from', () => {
-    const field = {
-      origin: 'silesia' as const,
-      background: 'b',
-      exit: { columnIndex: 0, rowIndex: 0 },
-    };
-    expect(questDropContext({ field: { ...field, tiles: [], mapTier: 1 } })).toEqual({
-      tokenType: ETokenType.IDOL,
-      mapTier: 1,
-    });
-    expect(questDropContext({ field: { ...field, origin: 'cave', tiles: [] } }).tokenType).toBe(
-      ETokenType.GLOOM,
-    );
   });
 
   it('the first camp chest gives idol tokens for the four tools and weapons', () => {

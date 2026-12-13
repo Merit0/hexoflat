@@ -25,6 +25,7 @@ export function fakeEngageSquad(at: { columnIndex: number; rowIndex: number }) {
   );
   held.engagement = {
     squadId: `${at.columnIndex}:${at.rowIndex}:skeleton-pack`,
+    squadIds: [`${at.columnIndex}:${at.rowIndex}:skeleton-pack`],
     ambush: false,
     heroAt: { ...held.heroCoordinates! },
     heroIds: [fakeHeroId()],

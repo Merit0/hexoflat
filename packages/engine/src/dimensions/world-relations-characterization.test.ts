@@ -3,7 +3,6 @@ import { MapRegistry } from '../registry/world-map-registry';
 import { CONTENT } from '../content/content-map';
 import { locationDropContext } from '../registry/location-drop-context';
 import { cloneWorldField } from '../quests/cloned-field';
-import { questDropContext } from '../quests/quest-drop-context';
 import { createServerWorld } from '../world/open-board';
 import { EDimension } from './dimensions';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
@@ -51,6 +50,6 @@ describe('D4 existing world relations', () => {
     world.dropContext = locationDropContext('cave', world.descriptor);
     const field = cloneWorldField(world, world.heroCoordinates!);
     expect(field.origin).toBe('cave');
-    expect(questDropContext({ field })).toEqual({ tokenType: 'gloom', mapTier: 3 });
+    expect(field.dropContext).toEqual({ tokenType: 'gloom', mapTier: 3 });
   });
 });

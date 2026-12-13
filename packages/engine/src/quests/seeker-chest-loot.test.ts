@@ -236,9 +236,9 @@ describe('REQ-QST-028 a chest with no free place', () => {
     expect(first.events[0]).toEqual(second.events[0]);
   });
 
-  it('answers NO_ROOM_FOR_LOOT when nothing is guaranteed (a chest from before the stored drop)', () => {
+  it('answers NO_ROOM_FOR_LOOT when nothing is guaranteed', () => {
     const c = crowded('cave-chest-loot');
-    c.run = { ...c.run, chest: { ...c.run.chest!, drop: undefined, container: undefined } };
+    c.run = { ...c.run, chest: { ...c.run.chest!, container: undefined } };
     expect(open(c)).toMatchObject({
       ok: false,
       reason: 'NO_ROOM_FOR_LOOT',

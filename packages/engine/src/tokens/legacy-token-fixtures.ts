@@ -2,9 +2,11 @@ import { itemTokenSchema, type ItemToken } from './token-schema';
 
 export const LEGACY_SWORD: ItemToken = itemTokenSchema.parse({
   id: 'test:legacy:11',
-  origin: 'base',
+  tier: 'base',
+  baseKey: 'underworld-sword',
   type: 'sword',
-  rarity: 'gloom',
+  tokenType: 'gloom',
+  dimension: 'underworld',
   name: {
     kind: 'generated',
     prefix: 'content.tokens.prefix.bitter',
@@ -16,7 +18,7 @@ export const LEGACY_SWORD: ItemToken = itemTokenSchema.parse({
       key: 'content.tokens.line.kind',
       params: {
         type: 'content.tokens.noun.sword',
-        realm: 'content.tokens.realm.gloom',
+        tokenType: 'content.tokens.tokenType.gloom',
       },
     },
     {
@@ -46,7 +48,7 @@ export const LEGACY_SWORD: ItemToken = itemTokenSchema.parse({
   ],
   skills: [],
   price: 239,
-  sprite: 'idol-sword-01',
+  sprite: null,
   mapTier: 3,
   generatorVersion: 3,
   ext: {
@@ -57,9 +59,11 @@ export const LEGACY_SWORD: ItemToken = itemTokenSchema.parse({
 
 export const LEGACY_SHIELD: ItemToken = itemTokenSchema.parse({
   id: 'test:legacy:2',
-  origin: 'base',
+  tier: 'base',
+  baseKey: 'underworld-shield',
   type: 'shield',
-  rarity: 'gloom',
+  tokenType: 'gloom',
+  dimension: 'underworld',
   name: {
     kind: 'generated',
     noun: 'shield',
@@ -70,7 +74,7 @@ export const LEGACY_SHIELD: ItemToken = itemTokenSchema.parse({
       key: 'content.tokens.line.kind',
       params: {
         type: 'content.tokens.noun.shield',
-        realm: 'content.tokens.realm.gloom',
+        tokenType: 'content.tokens.tokenType.gloom',
       },
     },
     {
@@ -100,7 +104,7 @@ export const LEGACY_SHIELD: ItemToken = itemTokenSchema.parse({
   ],
   skills: [],
   price: 241,
-  sprite: 'idol-shield-01',
+  sprite: null,
   mapTier: 3,
   generatorVersion: 3,
   ext: {
@@ -111,10 +115,12 @@ export const LEGACY_SHIELD: ItemToken = itemTokenSchema.parse({
 
 export const LEGACY_UNIQUE: ItemToken = itemTokenSchema.parse({
   id: 'test:legacy:99',
-  origin: 'unique',
+  tier: 'unique',
   uniqueKey: 'lantern-eater',
+  instanceId: '631b65ae68d3305934825c5ff2bc2ba7',
   type: 'sword',
-  rarity: 'gloom',
+  tokenType: 'gloom',
+  dimension: 'underworld',
   name: {
     kind: 'authored',
     nameKey: 'content.tokens.unique.lantern-eater.name',
@@ -128,7 +134,7 @@ export const LEGACY_UNIQUE: ItemToken = itemTokenSchema.parse({
       key: 'content.tokens.line.kind',
       params: {
         type: 'content.tokens.noun.sword',
-        realm: 'content.tokens.realm.gloom',
+        tokenType: 'content.tokens.tokenType.gloom',
       },
     },
     {
@@ -153,12 +159,11 @@ export const LEGACY_UNIQUE: ItemToken = itemTokenSchema.parse({
   attributes: [
     {
       key: 'heart',
-      value: 1,
+      value: 2,
     },
   ],
   skills: [],
   price: 900,
-  sprite: '_placeholder',
   mapTier: 3,
   generatorVersion: 3,
   ext: {

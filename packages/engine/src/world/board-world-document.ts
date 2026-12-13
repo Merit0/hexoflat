@@ -30,26 +30,35 @@ const boardDescriptorSchema = z.discriminatedUnion('kind', [
   }),
 ]);
 
-export const boardWorldDocumentSchema = z.strictObject({
-  format: z.literal(BOARD_WORLD_FORMAT),
-  contentVersion: z.literal(CONTENT_VERSION),
-  locationKey: z.enum(LOCATION_KEYS),
-  mapId: z.string().min(1),
-  owner: boardOwnerSchema,
-  descriptor: boardDescriptorSchema.nullable(),
-  boardGeneration: boardGenerationSchema.optional(),
-  dropContext: dropContextSchema,
-  heroCoordinates: z
-    .strictObject({ columnIndex: z.number().int(), rowIndex: z.number().int() })
-    .nullable(),
-  worldSeed: z.string().min(1),
-  engagement: engagementSchema.nullable(),
-  battle: battleStateSchema.nullable(),
-  entryPuzzle: entryPuzzleStateSchema.optional(),
-  questEntrances: z.record(z.string(), z.string().min(1)).optional(),
-  nextTokenSerial: z.number().int().min(1).optional(),
-  board: boardDocumentSchema,
-});
+export const boardWorldDocumentSchema = z
+  .strictObject({
+    format: z.literal(BOARD_WORLD_FORMAT),
+    contentVersion: z.literal(CONTENT_VERSION),
+    locationKey: z.enum(LOCATION_KEYS),
+    mapId: z.string().min(1),
+    owner: boardOwnerSchema,
+    descriptor: boardDescriptorSchema.nullable(),
+    boardGeneration: boardGenerationSchema.optional(),
+    dropContext: dropContextSchema,
+    heroCoordinates: z
+      .strictObject({ columnIndex: z.number().int(), rowIndex: z.number().int() })
+      .nullable(),
+    worldSeed: z.string().min(1),
+    engagement: engagementSchema.nullable(),
+    battle: battleStateSchema.nullable(),
+    entryPuzzle: entryPuzzleStateSchema.optional(),
+    questEntrances: z.record(z.string(), z.string().min(1)).optional(),
+    nextTokenSerial: z.number().int().min(1).optional(),
+    board: boardDocumentSchema,
+  })
+  .refine(
+    ({ locationKey, nextTokenSerial }) =>
+      !isDelveLocation(locationKey) || nextTokenSerial !== undefined,
+    {
+      path: ['nextTokenSerial'],
+      message: 'A stored delve board needs its next token serial',
+    },
+  );
 export type BoardWorldDocument = z.infer<typeof boardWorldDocumentSchema>;
 
 export function writeBoardWorld(world: ServerWorld): BoardWorldDocument {
@@ -98,9 +107,7 @@ export function readBoardWorld(raw: unknown, now: number, game: GameBoards): Ser
     heroCoordinates: doc.heroCoordinates,
     worldSeed: doc.worldSeed,
     engagement: doc.engagement,
-    battle: doc.battle
-      ? { ...doc.battle, dropContext: doc.battle.dropContext ?? { ...doc.dropContext } }
-      : null,
+    battle: doc.battle,
     ...(doc.entryPuzzle ? { entryPuzzle: doc.entryPuzzle } : {}),
     questEntrances: isDelve ? undefined : { ...doc.questEntrances },
   };

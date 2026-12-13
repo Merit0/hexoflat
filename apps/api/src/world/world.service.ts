@@ -1,3 +1,4 @@
+import { readJournalEvents } from '../db/journal-events';
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
@@ -24,7 +25,6 @@ import {
   type BattleStep,
   type BattleWorldOutcome,
   type DomainEvent,
-  upcastJournalEvents,
   type Presence,
   type ProgressState,
   foldQuestEvents,
@@ -73,7 +73,6 @@ import {
 import { resetDelvesWorld } from '@hexoflat/engine/world/reset-delves-world';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
-import { squadIdsOf } from '@hexoflat/engine/squads/engagement';
 import {
   projectTokenEvents,
   visibleTokenSpots,
@@ -377,7 +376,7 @@ export class WorldService {
         before.set(world.mapId, spots);
         if (world.engagement) {
           const visibleIds = new Set(spots.values());
-          battleVisible = squadIdsOf(world.engagement).every((id) => visibleIds.has(id));
+          battleVisible = world.engagement.squadIds.every((id) => visibleIds.has(id));
         }
         if (world.battle && battleVisible) {
           const id = world.battle.boardId;
@@ -440,7 +439,7 @@ export class WorldService {
         result: prior.result,
         ...(prior.reason ? { code: prior.reason } : {}),
         replayed: true,
-        events: upcastJournalEvents(prior.events),
+        events: readJournalEvents(prior.events),
         tileDiffs: [],
         effects: [],
         hero: null,

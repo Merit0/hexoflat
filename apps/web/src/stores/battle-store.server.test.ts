@@ -50,6 +50,7 @@ describe('battle store over the server bridge', () => {
     store.restore(
       {
         squadId: 's',
+        squadIds: ['s'],
         ambush: false,
         heroAt: { columnIndex: 0, rowIndex: 0 },
         heroIds: ['hero'],
@@ -67,6 +68,7 @@ describe('battle store over the server bridge', () => {
     store.restore(
       {
         squadId: 's',
+        squadIds: ['s'],
         ambush: false,
         heroAt: { columnIndex: 0, rowIndex: 0 },
         heroIds: ['hero'],
@@ -94,6 +96,7 @@ describe('battle store over the server bridge', () => {
     store.restore(
       {
         squadId: 's',
+        squadIds: ['s'],
         ambush: false,
         heroAt: { columnIndex: 0, rowIndex: 0 },
         heroIds: ['hero'],
@@ -115,6 +118,7 @@ describe('battle store over the server bridge', () => {
     store.restore(
       {
         squadId: 's',
+        squadIds: ['s'],
         ambush: false,
         heroAt: { columnIndex: 0, rowIndex: 0 },
         heroIds: ['hero'],

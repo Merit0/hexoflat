@@ -7,7 +7,7 @@ import {
   type ContainerState,
 } from '../containers';
 import { type DropContext } from '../tokens/drop-context';
-import { questDropContext, questTokenSource } from './quest-drop-context';
+import { questTokenSource } from './quest-drop-context';
 import { lootTableOf } from '../content/loot-tables.content';
 import type { IInventoryDraft } from '../inventory/apply-stock';
 import type { InventoryState } from '../inventory/inventory-state';
@@ -63,7 +63,7 @@ export function createSeekerChestContainer(
     seed: run.seed,
     sourceId: run.seed,
     targetKey: coordinateKey(hex),
-    dropContext: questDropContext(run),
+    dropContext: run.dropContext,
     tokenSource: questTokenSource(run),
   });
 }
@@ -100,7 +100,7 @@ const CHEST_SPACE = questChestSpace({
       seed: source.seed,
       chestHex: source.chest!.hex,
       tableId,
-      dropContext: questDropContext(source),
+      dropContext: source.dropContext,
     }),
   seen: seenAround,
 });

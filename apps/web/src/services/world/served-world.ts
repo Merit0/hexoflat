@@ -1,6 +1,7 @@
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { toRaw } from 'vue';
 import { CONTENT_VERSION } from '@hexoflat/engine';
+import { locationDropContext } from '@hexoflat/engine/registry/location-drop-context';
 import { DELVE_LOCATION } from '@hexoflat/engine/registry/location-key';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
@@ -73,17 +74,21 @@ export interface ServedWorldView {
 
 export function serverWorldJson(view: ServedWorldView): string {
   const cached = readCachedWorld(view.locationKey);
-  return JSON.stringify({
+  const previous = cached?.mapId === view.mapId ? cached : null;
+  const document: SerializedWorld = {
     contentVersion: CONTENT_VERSION,
     locationKey: view.locationKey,
     mapId: view.mapId,
-    map: view.map,
+    map: view.map.toJSON(),
     descriptor: view.descriptor,
     heroCoordinates: view.heroCoordinates,
     worldSeed: view.worldSeed ?? 'local',
     engagement: view.engagement,
-    questEntrances: cached?.mapId === view.mapId ? cached.questEntrances : undefined,
-  });
+    dropContext: previous?.dropContext ?? locationDropContext(view.locationKey, view.descriptor),
+    battle: null,
+    questEntrances: previous?.questEntrances,
+  };
+  return JSON.stringify(document);
 }
 
 export interface ServerStepOutcome {

@@ -11,7 +11,6 @@ const TEST_FILE = /\.(test|spec)\.ts$|-test-setup\.ts$|world-test-support\.ts$|w
 const SITES: Record<string, string> = {
   'boards/hex-map-assembly.ts': 'layout',
   'map/models/hex-map-model.ts': 'restore and regrowth at load',
-  'boards/token-ids.ts': 'layout ids',
   'chests/create-chest-containers.ts': 'chest containers',
   'chests/world-container-space.ts': 'loot',
   'quests/seeker-board-tokens.ts': 'Seeker chest commands',
@@ -35,10 +34,8 @@ const FACTORY_OVERRIDES = 'overrides';
 const OUTSIDE_THE_LAYER: Record<string, string> = {
   'boards/static-board-state.ts Object.assign(fields, next)': '5b: the saved document',
   'boards/static-board-state.ts tile.hexobject = null': '5b: the saved document',
-  'world/delve-token-ids.ts object.creature.guards = rename(object.creature.guards)':
-    'L0: old delve save without nextTokenSerial (server-world.ts deserialize)',
-  'squads/squad-migration.ts Object.assign(squad.creature, instance)':
-    'an unplaced token being built; L0 for the legacy encounter reader',
+  'squads/squad-instance.ts Object.assign(squad.creature, instance)':
+    'an unplaced token being built',
   'factory/hex-object-factory.ts obj.container = containerStateSchema.parse(overrides.container)':
     'an unplaced token being built',
   'factory/hex-object-factory.ts obj.creature.guards = overrides.guards':

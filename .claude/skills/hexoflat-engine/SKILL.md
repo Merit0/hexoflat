@@ -46,9 +46,9 @@ Content (heroes, cards, enemies, items, statuses, maps, scenarios) is data, vali
 
 ## `CONTENT_VERSION` and snapshots
 
-`CONTENT_VERSION` (`src/content/content-version.ts`, currently `3` since DA5a-2) gates save compatibility. `isReadableContentVersion` accepts 2 and 3; any other version is stale (`StaleSnapshotError`, `StaleWorldError`) and its map is replaced — meaning **a bump without a reader for the old version wipes every player's save**.
+`CONTENT_VERSION` (`src/content/content-version.ts`, currently `3` since DA5a-2) gates save compatibility. Client world projections and standalone snapshots require the current content version. Stored world documents follow the stale-board contract in `references/server-world.md`.
 
-**No old save formats (Oleh 2026-12-07).** Saves are reset. Never add a legacy reader, upcaster, schema preprocess or conversion for an old shape; an unknown or old format fails with a clear error. The readers that exist today are removed in L0 (`docs/architecture/TRANSITIONS-PLAN.md` §2); do not extend them.
+**No old save formats (Oleh 2026-12-07).** Saves are reset. Never add a legacy reader, upcaster, schema preprocess or conversion for an old shape; an unknown or old format fails with a clear error. L0a.3 removed the shared save readers (`docs/architecture/TRANSITIONS-PLAN.md` §2). Pinned delve plans use current data with their recorded board pipeline version.
 
 Rule of thumb:
 

@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { THexobject } from '../abstraction/hexobject-abstraction';
 import { DELVE_PROFILES } from '../content/delves';
 import {
   currentLevelOf,
@@ -8,15 +7,12 @@ import {
   openDelve,
   type DelvesState,
 } from '../delves/delve-record';
-import { HexObjectFactory } from '../factory/hex-object-factory';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import type { ISerializedHexTile } from '../map/models/hex-map-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { engagedSquads, placedSquads } from '../squads/squad-state';
 import { coordinateKey } from '../utils/hex-utils';
 import { createDelveWorld } from './delve-world';
 import { deserializeWorld, serializeWorld, type ServerWorld } from './server-world';
-import { drawnTokenId } from '../boards/token-ids';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
 
@@ -54,42 +50,6 @@ function guardedLevel(): ServerWorld {
     if (level) return level;
   }
   throw new Error('no guarded chest in 200 visits');
-}
-
-function legacyId(tile: ISerializedHexTile, object: THexobject): string {
-  return `${coordinateKey(tile.coordinates!)}:${object.hexobjectKey}`;
-}
-
-function asLegacySave(world: ServerWorld): unknown {
-  const saved = structuredClone(serializeWorld(world));
-  delete saved.nextTokenSerial;
-  const old = new Map<string, string>();
-  for (const tile of saved.map.tiles) {
-    if (tile.hiddenObject) {
-      const hiddenId = legacyId(tile, tile.hiddenObject);
-      old.set(`hidden:${tile.hiddenObject.id}`, hiddenId);
-      tile.hiddenObject.id = hiddenId;
-    }
-    if (tile.hexobject) {
-      const id = legacyId(tile, tile.hexobject);
-      if (!tile.hiddenObject) old.set(tile.hexobject.id, id);
-      tile.hexobject.id = id;
-    }
-  }
-  for (const tile of saved.map.tiles)
-    for (const object of [tile.hexobject, tile.hiddenObject])
-      if (object && 'creature' in object && object.creature.guards)
-        object.creature.guards = old.get(object.creature.guards)!;
-  for (const placement of saved.map.config) {
-    const overrides = placement.hexobject?.overrides;
-    if (typeof overrides?.guards === 'string') overrides.guards = old.get(overrides.guards)!;
-  }
-  const engagement = saved.engagement;
-  if (engagement) {
-    engagement.squadId = old.get(engagement.squadId)!;
-    engagement.squadIds = engagement.squadIds?.map((id) => old.get(id)!);
-  }
-  return saved;
 }
 
 function engageGuards(world: ServerWorld): void {
@@ -153,22 +113,20 @@ describe('REQ-GEN-ID-01: delve token ids are unique on every level of a visit an
   });
 });
 
-describe('REQ-GEN-ID-04: an old open delve save reads with every id rewritten', () => {
+describe('REQ-GEN-ID-04: a current delve keeps its token ids', () => {
   it('a level with a guarded chest and an open engagement loads as the same world with board ids', () => {
     const world = guardedLevel();
     engageGuards(world);
-    const legacy = asLegacySave(world);
-    const text = JSON.stringify(legacy);
-    expect(text).not.toContain(`${world.mapId}:`);
+    const text = JSON.stringify(serializeWorld(world));
     const restored = deserializeWorld(JSON.parse(text), 0, testGame());
     expect(serializeWorld(restored)).toEqual(serializeWorld(world));
     expect(engagedSquads(restored.map, restored.engagement!)).not.toBeNull();
     expect(restored.map.mintTokenId()).toBe(`${world.mapId}:t1`);
   });
 
-  it('every level of an old visit loads with ids on its own board', () => {
+  it('every level of a visit loads with ids on its own board', () => {
     for (const world of visitLevels('legacy-visit')) {
-      const restored = deserializeWorld(asLegacySave(world), 0, testGame());
+      const restored = deserializeWorld(serializeWorld(world), 0, testGame());
       expect(serializeWorld(restored)).toEqual(serializeWorld(world));
     }
   });

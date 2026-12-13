@@ -11,7 +11,7 @@ import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { getMeta } from '../content/content-accessors';
 import { hexDistance } from '../utils/hex-utils';
 import { squadThreat, type Threat, type ThreatProfile } from '../battle/threat';
-import { squadIdsOf, type EngagementSquads } from './engagement';
+import type { EngagementSquads } from './engagement';
 import { squadSees, squadWatchRadius } from './squad-vision';
 import { tokenOn } from '../world/token-commands';
 
@@ -60,7 +60,7 @@ export function engagedSquads(
   engagement: EngagementSquads,
 ): PlacedSquad[] | null {
   const placed = new Map(placedSquads(map).map((group) => [group.squad.id, group]));
-  const groups = squadIdsOf(engagement).map((id) => placed.get(id));
+  const groups = engagement.squadIds.map((id) => placed.get(id));
   return groups.every((group) => group !== undefined) ? groups : null;
 }
 

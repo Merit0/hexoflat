@@ -46,7 +46,7 @@ function preDa5a2(offer: QuestOffer, name: 'tokenType' | 'realm' = 'tokenType') 
   };
 }
 
-describe('saved quest offers written before DA5a-2', () => {
+describe('current and retired saved quest offers', () => {
   const offers = offersOf('da5a2-offers');
 
   it('writes new offers without a dimension and with only a tier', () => {
@@ -59,19 +59,19 @@ describe('saved quest offers written before DA5a-2', () => {
   });
 
   it.each(['tokenType', 'realm'] as const)(
-    'drops only definition.dimension and rewardDropContext.%s',
+    'refuses definition.dimension and rewardDropContext.%s',
     (name) => {
       for (const offer of offers) {
         const old = preDa5a2(offer, name);
         const before = structuredClone(old);
-        expect(questOfferSchema.parse(old)).toEqual(offer);
+        expect(questOfferSchema.safeParse(old).success).toBe(false);
         expect(old).toEqual(before);
       }
     },
   );
 
   it('still refuses any other unknown field', () => {
-    const old = preDa5a2(offers[0]);
+    const old = offers[0];
     expect(questOfferSchema.safeParse({ ...old, extra: 1 }).success).toBe(false);
     expect(
       questOfferSchema.safeParse({ ...old, definition: { ...old.definition, extra: 1 } }).success,
@@ -79,7 +79,7 @@ describe('saved quest offers written before DA5a-2', () => {
     expect(questOfferSchema.safeParse({ ...old, definition: null }).success).toBe(false);
   });
 
-  it('reads them in a saved quest run', () => {
+  it('admits only a current offer inside a saved quest run', () => {
     const board = discBoard();
     const entered = enterQuest(seekerProgress('seeker-1'), {
       questId: 'seeker-1',
@@ -93,9 +93,7 @@ describe('saved quest offers written before DA5a-2', () => {
     if (!entered.ok) throw new Error('enter refused');
     const run = { ...entered.run, generatedOffer: offers[0] };
     const stored = { ...run, generatedOffer: preDa5a2(offers[0]) };
-    expect(parseQuestRun(JSON.parse(JSON.stringify(stored)))).toEqual(
-      parseQuestRun(JSON.parse(JSON.stringify(run))),
-    );
-    expect(parseQuestRun(JSON.parse(JSON.stringify(stored))).generatedOffer).toEqual(offers[0]);
+    expect(() => parseQuestRun(JSON.parse(JSON.stringify(stored)))).toThrow();
+    expect(parseQuestRun(JSON.parse(JSON.stringify(run))).generatedOffer).toEqual(offers[0]);
   });
 });

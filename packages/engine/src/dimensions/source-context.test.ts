@@ -8,7 +8,6 @@ import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import HexMapModel from '../map/models/hex-map-model';
 import { cloneWorldField } from '../quests/cloned-field';
 import { seekerFieldSchema } from '../quests/quest-state';
-import { questDropContext } from '../quests/quest-drop-context';
 import { deserializeWorld, serializeWorld, worldDropContext } from '../world/server-world';
 import { createServerWorld } from '../world/open-board';
 import { hexAction, lifecycle, squadWorld } from '../squads/squad-test-setup';
@@ -40,22 +39,20 @@ describe('captured dimension context', () => {
     expect(worldDropContext(restored)).toEqual({ tokenType: 'gloom', mapTier: 3 });
     const savedField = seekerFieldSchema.parse(JSON.parse(JSON.stringify(field)));
     savedField.mapTier = 1;
-    expect(questDropContext({ field: savedField })).toEqual({ tokenType: 'gloom', mapTier: 3 });
+    expect(savedField.dropContext!).toEqual({ tokenType: 'gloom', mapTier: 3 });
     expect(
       worldDropContext(
         createServerWorld('camping', 'camp', 'source-seed', 'hero', NO_GEAR, testGame()),
       ).tokenType,
     ).toBe('idol');
-    expect(questDropContext({ field: savedField }).tokenType).toBe('gloom');
+    expect(savedField.dropContext!.tokenType).toBe('gloom');
   });
 
-  it('hydrates existing worlds without a source snapshot and captures it on the next save', () => {
+  it('rejects a projection missing its captured source', () => {
     const saved = serializeWorld(
       createServerWorld('cave', 'old-map', 'source-seed', 'hero', NO_GEAR, testGame()),
     );
-    delete saved.dropContext;
-    const restored = deserializeWorld(saved, 0, testGame());
-    expect(serializeWorld(restored).dropContext).toEqual({ tokenType: 'gloom', mapTier: 1 });
+    expect(() => deserializeWorld({ ...saved, dropContext: undefined }, 0, testGame())).toThrow();
   });
 
   it('finishes a saved mining action with its starting scope even if the current context changes', () => {

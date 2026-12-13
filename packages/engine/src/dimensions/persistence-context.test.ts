@@ -33,11 +33,6 @@ describe('D5 persistence source and identity', () => {
         token,
       }),
     );
-    const legacy: Record<string, unknown> = { ...token };
-    delete legacy.dimension;
-    delete legacy.baseKey;
-    Object.assign(inventory.equip.weapon, { token: legacy });
-    Object.assign(tokenOn(map, map.tiles[0])!, { token: legacy });
     const payload = serializeState({ map, heroes: {}, inventory });
     const restored = deserializeState(payload, 0, testGame());
     expect(restored.inventory!.equip.weapon!.token).toEqual(token);
@@ -47,7 +42,7 @@ describe('D5 persistence source and identity', () => {
     );
   });
 
-  it('fills missing battle source from its saved world while retaining an existing source', () => {
+  it('keeps the saved battle source private when the world source changes', () => {
     const world = createServerWorld(
       'cave',
       'legacy-battle',
@@ -57,14 +52,14 @@ describe('D5 persistence source and identity', () => {
       testGame(),
     );
     const battle = fight([warrior('w', { columnIndex: 10, rowIndex: 8 })]);
-    delete battle.dropContext;
+    battle.dropContext = { tokenType: ETokenType.GLOOM, mapTier: 4 };
     world.battle = battle;
-    world.dropContext = { tokenType: ETokenType.GLOOM, mapTier: 4 };
+    world.dropContext = { tokenType: ETokenType.IDOL, mapTier: 1 };
     const restored = restoreTestWorldBattle(
       world,
       deserializeWorld(serializeWorld(world), 0, testGame()),
     );
-    expect(restored.battle!.dropContext).toEqual(world.dropContext);
+    expect(restored.battle!.dropContext).toEqual(battle.dropContext);
     const view = projectBattleForViewer(restored.battle!, 'heroes');
     expect(view.dimension).toBe('underworld');
     expect(view).not.toHaveProperty('dropContext');

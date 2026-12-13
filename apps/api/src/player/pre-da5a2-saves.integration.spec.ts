@@ -114,7 +114,7 @@ describe.skipIf(!inject('dbAvailable'))(
     const writeDocument = (expeditionId: string, key: string, value: unknown) =>
       kit.db.transaction((tx) => writeServerDocument(tx, expeditionId, key, JSON.stringify(value)));
 
-    it('DA5a2-3: an old offer is accepted, and its saved run in srv-quest plays on', async () => {
+    it('REQ-SAVE-17 rejects an old nested offer in the current srv-quest document', async () => {
       const player = await playerWithOffers();
       const offer = (await projectionOf(player)).questBoard.offers.find(
         (entry) => entry.expedition,
@@ -131,7 +131,6 @@ describe.skipIf(!inject('dbAvailable'))(
         return quests.execute(player.userId, command);
       };
       expect((await run('QUEST_ENTER', { questId: offer.id })).result).toBe('applied');
-      const before = await quests.snapshot(player.userId, player.heroId);
 
       type RunDoc = { run: { generatedOffer: StoredOffer; trail: object[] } };
       const { expeditionId, value } = await storedDocument<RunDoc>(player, 'srv-quest');
@@ -142,10 +141,14 @@ describe.skipIf(!inject('dbAvailable'))(
       expect(old.run.generatedOffer.definition.dimension).toBe('earth');
       await writeDocument(expeditionId, 'srv-quest', old);
 
-      expect(await quests.snapshot(player.userId, player.heroId)).toEqual(before);
-      expect((await run('QUEST_STEP', { hex: value.run.trail[0] })).result).toBe('applied');
+      await expect(quests.snapshot(player.userId, player.heroId)).rejects.toMatchObject({
+        code: 'SAVE_DOCUMENT_INVALID',
+      });
+      await expect(run('QUEST_STEP', { hex: value.run.trail[0] })).rejects.toMatchObject({
+        code: 'SAVE_DOCUMENT_INVALID',
+      });
       const stored = (await storedDocument<RunDoc>(player, 'srv-quest')).value;
-      expect(stored.run.generatedOffer).toEqual(value.run.generatedOffer);
+      expect(stored).toEqual(old);
     });
   },
 );

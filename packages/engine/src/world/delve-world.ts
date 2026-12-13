@@ -27,7 +27,7 @@ export function delveLevelSource(record: DelveRecord): BoardSource {
     worldSeed: delveLevelSeed(record.seed, level.index),
     recipe,
     params,
-    pipelineVersion: record.generation?.pipelineVersion,
+    pipelineVersion: record.generation.pipelineVersion,
   };
 }
 

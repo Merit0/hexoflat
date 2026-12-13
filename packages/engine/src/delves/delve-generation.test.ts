@@ -4,9 +4,8 @@ import { RecipeSchema } from '../content/boards/recipe-schema';
 import { sha256Hex } from '../utils/hash/sha256';
 import { withCellKeyIds } from '../boards/token-ids-test-setup';
 import fixtures from './fixtures/delve-generation-v1.json';
-import { upcastSavedRecipeFog } from './upcast-generation-fog';
-import { upcastSavedBoardParams, upcastSavedRecipeKeys } from './upcast-generation-keys';
 import { delveProfileOf } from '../content/delves';
+import { captureDelveGeneration, delveGenerationSchema } from './delve-generation';
 import { delveLevelBoard, type DelveLevelKind } from './delve-levels';
 import { testGame } from '../world/game-boards-test-setup';
 
@@ -14,12 +13,20 @@ describe('the pinned board pipeline', () => {
   it.each(fixtures)(
     'REQ-DELVE-006 pipeline 1 reproduces the saved $recipe.id recipe',
     ({ recipe, params, seed, hash, attempt }) => {
-      const saved = upcastSavedRecipeKeys(upcastSavedRecipeFog(recipe));
-      const built = runBoardPipeline(RecipeSchema.parse(saved), {
+      const kind = recipe.id === 'cave-boss' ? 'boss' : 'cave';
+      const plan = captureDelveGeneration(delveProfileOf('silesia-cave-south'));
+      const pinned = {
+        ...plan,
+        pipelineVersion: 1,
+        boards: { ...plan.boards, [kind]: { recipe, params } },
+      };
+      const stored = delveGenerationSchema.parse(JSON.parse(JSON.stringify(pinned)));
+      const board = stored.boards[kind];
+      const built = runBoardPipeline(board.recipe, {
         boardId: 'test',
         seed,
-        params: upcastSavedBoardParams(saved, params, 1),
-        pipelineVersion: 1,
+        params: board.params,
+        pipelineVersion: stored.pipelineVersion,
         game: testGame(),
       });
       expect(built.descriptor).toMatchObject({ attempt });
@@ -50,7 +57,7 @@ describe('the pinned board pipeline', () => {
   it('refuses to silently substitute a pipeline for an unsupported saved version', () => {
     const { recipe, params, seed } = fixtures[0];
     expect(() =>
-      runBoardPipeline(RecipeSchema.parse(upcastSavedRecipeFog(recipe)), {
+      runBoardPipeline(RecipeSchema.parse(recipe), {
         boardId: 'test',
         seed,
         params,

@@ -11,7 +11,6 @@ import { installQuestEntrances } from './world-entrances';
 import { enterQuest } from './seeker-actions';
 import { cloneWorldField } from './cloned-field';
 import { discBoard, seekerProgress } from './seeker-test-setup';
-import { questDropContext } from './quest-drop-context';
 import { parseQuestRun } from './quest-state';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
@@ -37,7 +36,7 @@ describe('quest run source', () => {
     if (result.ok) {
       const saved = parseQuestRun(JSON.parse(JSON.stringify(result.run)));
       expect(saved.dropContext).toEqual({ tokenType: 'gloom', mapTier: 1 });
-      expect(questDropContext(saved).tokenType).toBe('gloom');
+      expect(saved.dropContext.tokenType).toBe('gloom');
     }
   });
 });

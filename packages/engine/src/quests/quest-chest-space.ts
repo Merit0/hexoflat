@@ -9,7 +9,6 @@ import {
 import type { InventoryState } from '../inventory/inventory-state';
 import { applySpreadPlan, type LootDrop, type LootNeighbour } from '../loot';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { axialToOffset, coordinateKey, offsetToAxial, type Axial } from '../utils/hex-utils';
 import { withToken } from '../tokens/token-entry';
 import { positionOf, type QuestRun, type SeekerBoard } from './quest-state';
@@ -65,15 +64,11 @@ export function questChestSpace(
           }
         );
       }
-      const stored =
-        chest.kind === 'real'
-          ? chest.drop?.map((entry) => ({ ...entry, itemKey: entry.itemKey as THexobjectKey }))
-          : [];
       return {
         id: coordinateKey(chest.hex),
         kind: 'quest-chest',
         at: offsetToAxial(chest.hex),
-        contents: chest.container?.contents ?? (stored ? [stored] : null),
+        contents: chest.container?.contents ?? (chest.kind === 'lure' ? [[]] : null),
         status: state.source.collect ? 'empty' : (chest.container?.status ?? 'full'),
       };
     },

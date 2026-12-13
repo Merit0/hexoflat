@@ -1,10 +1,8 @@
-import { questDropContext } from './quest-drop-context';
 import { z } from 'zod';
 import { questOfferSchema } from './quest-offer';
 import { containerStateSchema } from '../containers/container';
 import { refineTokenEntry } from '../tokens/token-entry';
 import { itemTokenSchema } from '../tokens/token-schema';
-import { upcastDimensionVocabulary } from '../dimensions/upcast-vocabulary';
 import { dropContextSchema } from '../tokens/drop-context';
 import { mapTierSchema } from '../tokens/token-keys';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -32,18 +30,6 @@ const groundItemSchema = z
   })
   .strict()
   .superRefine(refineTokenEntry((item) => item.itemKey));
-
-export const chestDropSchema = z
-  .array(
-    z
-      .object({
-        itemKey: z.string().min(1),
-        amount: z.number().int().min(1),
-        guaranteed: z.boolean(),
-      })
-      .strict(),
-  )
-  .min(1);
 
 export const collectSchema = z
   .object({
@@ -84,7 +70,7 @@ export const QuestRunSchema = z
   .object({
     offerId: z.string().min(1),
     generatedOffer: questOfferSchema.optional(),
-    dropContext: dropContextSchema.optional(),
+    dropContext: dropContextSchema,
     seed: z.string().min(1),
     rule: z.object({ kind: z.string().min(1) }).passthrough(),
     terms: z.array(z.number().int()).min(1),
@@ -118,12 +104,11 @@ export const QuestRunSchema = z
         hex: hexSchema,
         kind: z.enum(['real', 'lure']),
         appearedAtStep: z.number().int().nonnegative(),
-        drop: chestDropSchema.optional(),
         container: containerStateSchema.optional(),
       })
       .strict()
       .nullable(),
-    collect: collectSchema.nullable().default(null),
+    collect: collectSchema.nullable(),
     phase: z.enum(['walking', 'collect', 'ambush', 'lost', 'ended']),
     outcome: z.enum(SEEKER_OUTCOMES).nullable(),
     resolution: z.enum(['treasure', 'lost']).optional(),
@@ -137,8 +122,7 @@ export type QuestRun = Omit<z.infer<typeof QuestRunSchema>, 'rule' | 'collect'> 
 };
 
 export function parseQuestRun(raw: unknown): QuestRun {
-  const run = QuestRunSchema.parse(upcastDimensionVocabulary(raw)) as unknown as QuestRun;
-  return { ...run, dropContext: questDropContext(run) };
+  return QuestRunSchema.parse(raw) as unknown as QuestRun;
 }
 
 export interface SeekerBoard {

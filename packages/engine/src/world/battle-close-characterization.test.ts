@@ -33,7 +33,6 @@ import {
   type TravelRun,
 } from './index';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { adoptDelveTokenIds } from './delve-token-ids';
 import { hexInDirection } from '../battle/hex-battle-geom';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
@@ -269,7 +268,6 @@ describe('REQ-LOOT-075 characterization: restoring a battle session', () => {
 
   it('survives a save and load of the world with the battle unchanged', () => {
     const run = ended(startedRun(), 'victory');
-    adoptDelveTokenIds(run.world);
     const restored = restoreTestWorldBattle(
       run.world,
       deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0, testGame()),

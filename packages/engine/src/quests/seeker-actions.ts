@@ -1,5 +1,5 @@
-import { dropContextOfBoard } from '../registry/location-drop-context';
-import { questDropContext } from './quest-drop-context';
+import { DEFAULT_MAP_TIER } from '../tokens/drop-context';
+import { dropContextOfBoard, locationDropContext } from '../registry/location-drop-context';
 import type { ProgressState } from '../aggregates/progress-state';
 import { questDefinitionFor } from './quest-lookup';
 import { questOfferFor } from './quest-board-state';
@@ -95,12 +95,17 @@ export function enterQuest(
   if (!trail) return reject(progress, input.questId, 'NO_ROOM_FOR_TRAIL');
 
   const generatedOffer = questOfferFor(progress.quests, input.questId);
+  const { field } = input;
+  const dropContext = field
+    ? (field.dropContext ?? {
+        tokenType: locationDropContext(field.origin).tokenType,
+        mapTier: field.mapTier ?? DEFAULT_MAP_TIER,
+      })
+    : dropContextOfBoard({ dimension: questDimension(quest) }, null);
   const run: QuestRun = {
     offerId: input.questId,
     ...(generatedOffer ? { generatedOffer } : {}),
-    dropContext: input.field
-      ? questDropContext({ field: input.field })
-      : dropContextOfBoard({ dimension: questDimension(quest) }, null),
+    dropContext,
     seed: input.seed,
     rule: sequence.rule,
     terms: sequence.terms,

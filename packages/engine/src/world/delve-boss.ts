@@ -1,7 +1,6 @@
 import type { ProgressState } from '../aggregates/progress-state';
 import type { DomainEvent } from '../commands/types';
-import { delveProfileOf } from '../content/delves';
-import { delveDescentKey } from '../delves/delve-level-keys';
+import { delveDescentKey, delveLevelBoardOf } from '../delves/delve-level-keys';
 import { openDelveAt, type DelveRecord } from '../delves/delve-record';
 import { applyEffectsCommand } from '../effects/apply-effects';
 import { engagedSquads } from '../squads/squad-state';
@@ -35,9 +34,7 @@ export function wonDelveBoss(
   if (battle.battle?.outcome !== 'victory' || !battle.engagement) return undefined;
   const record = bossRecord(progress, world.mapId);
   if (!record || record.bossDefeated) return undefined;
-  const builtBoss = world.descriptor?.kind === 'RECIPE' ? world.descriptor.params?.boss : undefined;
-  const key =
-    typeof builtBoss === 'string' ? builtBoss : delveProfileOf(record.profileId).boss.squad;
+  const key = delveLevelBoardOf(record, 'boss').params.boss;
   return engagedSquads(world.map, battle.engagement)?.some(
     ({ squad }) => squad.hexobjectKey === key,
   )

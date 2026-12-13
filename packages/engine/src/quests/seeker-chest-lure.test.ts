@@ -11,7 +11,6 @@ function pair(seed: string) {
   const real = structuredClone(end.run);
   const lure = structuredClone(end.run);
   lure.chest = { ...lure.chest!, kind: 'lure' };
-  delete lure.chest.drop;
   return { state, end, real, lure };
 }
 

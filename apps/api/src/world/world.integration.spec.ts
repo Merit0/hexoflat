@@ -1454,20 +1454,33 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       return (JSON.parse(raw!) as { worldSeed: string }).worldSeed;
     }
 
-    it('REQ-LOOT-066: the same commandId twice gives one charge and one set of items, and the second answer is marked replayed', async () => {
+    it('REQ-LOOT-066 / REQ-SAVE-19: the same commandId twice gives one charge and one set of items, and the second answer is marked replayed', async () => {
       const { userId, heroId, spot } = await scene();
       const revision = await progressRevision(userId, heroId);
       const commandId = randomUUID();
       const first = await openAt(userId, heroId, spot, { revision, commandId });
       const items = lootAround(await viewOf(userId, heroId), spot);
+      const ledger = await kit.db.select().from(itemLedger).where(eq(itemLedger.heroId, heroId));
+      const journal = await kit.db
+        .select()
+        .from(commandJournal)
+        .where(eq(commandJournal.heroId, heroId));
       const second = await openAt(userId, heroId, spot, { revision, commandId });
       expect(items.length).toBeGreaterThan(0);
       expect(second).toMatchObject({
         result: 'applied',
         replayed: true,
+        events: first.events,
         tileDiffs: [],
         hero: null,
       });
+      expect(await kit.db.select().from(itemLedger).where(eq(itemLedger.heroId, heroId))).toEqual(
+        ledger,
+      );
+      expect(
+        await kit.db.select().from(commandJournal).where(eq(commandJournal.heroId, heroId)),
+      ).toEqual(journal);
+      expect(await progressRevision(userId, heroId)).toBe(revision + 1);
       expect(willOf(second)).toBe(willOf(first));
       expect(lootAround(await viewOf(userId, heroId), spot)).toEqual(items);
     });

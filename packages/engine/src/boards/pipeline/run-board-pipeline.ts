@@ -204,13 +204,11 @@ function finalize(
   };
 }
 
-function runWithStages(
-  recipeInput: BoardRecipeInput,
+function runPreparedBoard(
+  prepared: PreparedBoardRecipe,
   input: RunBoardPipelineInput,
-  stages: typeof BOARD_PIPELINE_V1_STAGES,
   pipelineVersion: number,
 ): PipelineBoard {
-  const prepared = prepareBoardRecipe(recipeInput, stages, pipelineVersion >= 3);
   const { recipe } = prepared;
   const boardId = recipe.kind === 'static' ? recipe.id : input.boardId;
   const params = input.params ?? {};
@@ -238,12 +236,16 @@ const BOARD_PIPELINES = new Map([
   [3, BOARD_PIPELINE_V2_STAGES],
 ]);
 
+export function prepareBoardPipeline(recipe: BoardRecipeInput, version: number) {
+  const stages = BOARD_PIPELINES.get(version);
+  if (!stages) throw new Error(`Unsupported board pipeline version ${version}`);
+  return prepareBoardRecipe(recipe, stages, version >= 3);
+}
+
 export function runBoardPipeline(
   recipe: BoardRecipeInput,
   input: RunBoardPipelineInput,
 ): PipelineBoard {
   const version = input.pipelineVersion ?? BOARD_PIPELINE_VERSION;
-  const stages = BOARD_PIPELINES.get(version);
-  if (!stages) throw new Error(`Unsupported board pipeline version ${version}`);
-  return runWithStages(recipe, input, stages, version);
+  return runPreparedBoard(prepareBoardPipeline(recipe, version), input, version);
 }

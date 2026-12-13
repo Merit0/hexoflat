@@ -36,7 +36,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - Run SQL migration `0009_retire_shared_caves.sql` by hand on a `db:push` database (optional cleanup of orphan caves).
 - **Delves:** This supersedes every older text about sealing, `sealedUntil`, `respawn-schedule`, `SHARED_CAVE_PROFILES`, exhaustion and fresh dungeons.
 - Only `ENTER_DELVE` (level 1) and `DESCEND_DELVE` (next level, first arrival) create a delve level, from the profile of the entrance; `LEAVE_DELVE` and `ASCEND_DELVE` are free (R25); death closes the delve for `cooldownDays`.
-- Opening a delve pins the server-side recipe data, parameters, pipeline version and entry puzzle. Loading a built level uses its stored board. A legacy record without a plan pins the active generation settings the first time it builds another level.
+- Opening a delve pins the server-side recipe data, parameters, pipeline version and entry puzzle. Loading a built level uses its stored board. Progress v17 requires each delve record to carry that plan. Pipelines 1–3 reproduce boards from pinned recipes and parameters.
 - Before boss victory and while the entry puzzle has no wrong guess, a Return Scroll outside battle keeps the delve `OPEN` for a return to the saved level and hex. A confirmed scroll during an active delve battle triggers `WORLD_PORTAL_FLEE`, keeps current hearts, closes the delve for `cooldownDays` and releases its levels. Outside a delve, battle still blocks the scroll.
 - Closing a won boss battle reveals the free exit portal. Leaving the delve afterward through the portal, the level 1 exit or a Return Scroll closes it with `BOSS` for `cooldownDays` and releases its levels.
 - On every map a step stops in the first zone of a token with `watcher: true`, including an effort step. The token radius applies through fog, and one battle includes all watchers covering the hex. The generation buffer in `CHECKS:zones-clear` protects arrivals and gates.
@@ -95,7 +95,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 ## Quests
 
 - Saved domain state can coexist. `useActiveMapContext` owns the active hero position and world/quest object lookup; battle coordinates use `battleHexToOffset`. The host starts/stops the world loop; loading a world must not start it.
-- Quest entrance bindings belong to `ServerWorld.questEntrances`, never `IBaseHexobject`; preserve object IDs and migrate legacy saves.
+- Quest entrance bindings belong to `ServerWorld.questEntrances`, never `IBaseHexobject`; preserve object IDs through save and load.
 - **Quest code ([`Q0-AUDIT.md`](./quest-board/Q0-AUDIT.md)):** read §11 (where quest state and commands go: `QuestRun` inside `ServerWorld`, one `WORLD_QUEST` command, `treasure-field` as a DUNGEON location) and §13 (conflicts K1–K12 between the plan and the server-held world) before any quest code.
 - **The QUESTS tab in the hero panel is gone (Oleh, 2026-11-12): the quest board opens only from the board hex, like the Book of Will.**
 - Row commands and drag use the instance ID. Artwork, rule localization, and completion counts use the template ID.

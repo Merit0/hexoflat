@@ -151,10 +151,9 @@ describe('CH-P0 quest chest: empty roll and empty state', () => {
     expect(() => followTruth(state, 10)).toThrow('CHEST_DROP_EMPTY');
   });
 
-  it('a legacy chest with no stored drop and an empty table still opens: phase collect, placed and toBag empty', () => {
+  it('a standalone chest with an empty table still opens: phase collect, placed and toBag empty', () => {
     const { state, end } = atChest('empty-open');
     const legacy = structuredClone(end.run);
-    delete legacy.chest!.drop;
     delete legacy.chest!.container;
     const result = must(
       seekerOpenChest(end.progress, legacy, state.board, {

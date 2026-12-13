@@ -1,3 +1,4 @@
+import fixtures from './fixtures/delve-generation-v1.json';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { contentKey } from '../content/content-keys';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
@@ -13,7 +14,6 @@ import { delveLevelBoard } from './delve-levels';
 import { emptyDelves, delveEntranceId, enterDelveLevel, openDelve } from './delve-record';
 import type { DelveSimulationEntrance } from './delve-retreat-budget';
 import { simulateDelves } from './simulate-delves';
-import { upcastSavedBoardParams } from './upcast-generation-keys';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
@@ -126,7 +126,7 @@ describe('a data-defined delve on another surface', () => {
     const { map } = runBoardPipeline(recipe, {
       boardId: recipe.id,
       seed: 'delve-generation-v1',
-      params: upcastSavedBoardParams(recipe, params, 1),
+      params: { ...params, delveRoster: fixtures[0].params.delveRoster },
       pipelineVersion: 1,
       game: testGame(),
     });

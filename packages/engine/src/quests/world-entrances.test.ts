@@ -166,31 +166,6 @@ describe('Treasure Seeker world entrance', () => {
 });
 
 describe('quest entrance saved ownership', () => {
-  it('upcasts legacy quest ownership without retaining it on generic objects', () => {
-    const { world, progress } = setup();
-    installQuestEntrances(world, progress);
-    const saved = serializeWorld(world);
-    const objectId = world.questEntrances!['seeker-1'];
-    const marker = saved.map.tiles.find((tile) => tile.hexobject?.id === objectId)!;
-    Object.assign(marker.hexobject!, { questId: 'seeker-1' });
-    delete saved.questEntrances;
-    const restored = deserializeWorld(saved, 0, testGame());
-    expect(restored.questEntrances).toEqual({ 'seeker-1': objectId });
-    expect(
-      restored.map.tiles.some((tile) => {
-        const hexobject = tokenOn(restored.map, tile);
-        return hexobject && 'questId' in hexobject;
-      }),
-    ).toBe(false);
-    installQuestEntrances(restored, progress);
-    expect(
-      restored.map.tiles.filter(
-        (tile) => tokenOn(restored.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.TREASURE_MAP,
-      ),
-    ).toHaveLength(1);
-    expect(serializeWorld(restored).questEntrances).toEqual({ 'seeker-1': objectId });
-  });
-
   it('preserves stable generic object identities across world hydration', () => {
     const { world, progress } = setup();
     installQuestEntrances(world, progress);

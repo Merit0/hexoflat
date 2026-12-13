@@ -1,3 +1,4 @@
+import { readJournalEvents } from '../db/journal-events';
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
@@ -9,7 +10,6 @@ import {
   parseQuestRunDoc,
   projectQuestRunDoc,
   type DomainEvent,
-  upcastJournalEvents,
   type Presence,
   type ProgressState,
   type QuestProjection,
@@ -189,7 +189,7 @@ export class QuestRunService {
         }
         return respond(
           prior.result,
-          upcastJournalEvents(prior.events),
+          readJournalEvents(prior.events),
           prior.reason ?? undefined,
           doc,
           progress,

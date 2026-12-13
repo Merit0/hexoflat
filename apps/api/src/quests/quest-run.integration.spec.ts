@@ -8,7 +8,7 @@ import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spo
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { eq } from 'drizzle-orm';
-import { itemLedger } from '../db/schema';
+import { commandJournal, itemLedger } from '../db/schema';
 import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
 import { WorldService } from '../world/world.service';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
@@ -108,7 +108,7 @@ describe.skipIf(!dbAvailable)('the seeker run on the server (real Postgres)', ()
     expect(await trailOf(userId, heroId)).toBeNull();
   });
 
-  it('REQ-QST-018 applies a repeated commandId once and refuses another account', async () => {
+  it('REQ-QST-018 / REQ-SAVE-20 applies a repeated commandId once and refuses another account', async () => {
     const { userId, heroId } = await heroAt(NEAR);
     const entered = await send(userId, heroId, 'QUEST_ENTER', { questId: 'seeker-1' });
     const trail = (await trailOf(userId, heroId))!;
@@ -121,8 +121,20 @@ describe.skipIf(!dbAvailable)('the seeker run on the server (real Postgres)', ()
       commandId: id,
     });
     delete (again.command.payload as { revision?: number }).revision;
+    const ledger = await kit.db.select().from(itemLedger).where(eq(itemLedger.heroId, heroId));
+    const journal = await kit.db
+      .select()
+      .from(commandJournal)
+      .where(eq(commandJournal.heroId, heroId));
     const replay = await quests.execute(userId, again);
-    expect(replay.replayed).toBe(true);
+    expect(replay).toMatchObject({ replayed: true, events: first.events, quest: first.quest });
+    expect((await progressOf(userId, heroId)).revision).toBe(revision);
+    expect(await kit.db.select().from(itemLedger).where(eq(itemLedger.heroId, heroId))).toEqual(
+      ledger,
+    );
+    expect(
+      await kit.db.select().from(commandJournal).where(eq(commandJournal.heroId, heroId)),
+    ).toEqual(journal);
     expect(first.result).toBe('applied');
     expect((await stateOf(userId, heroId)).knowledge.current).toBe(willAfter);
     expect(entered.result).toBe('applied');

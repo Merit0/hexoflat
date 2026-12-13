@@ -47,6 +47,7 @@ function gloves(value: number) {
       ...upcastToken('hero', 'gloves', 'shield')!,
       type: 'gloves',
       baseKey: 'earth-gloves',
+      sprite: null,
       name: { kind: 'noun' as const, noun: 'gloves' },
       attributes: [{ key: 'deft-hands', value }],
     },

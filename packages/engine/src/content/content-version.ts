@@ -7,8 +7,6 @@
  */
 export const CONTENT_VERSION = 3;
 
-const READABLE_CONTENT_VERSIONS: readonly unknown[] = [2, CONTENT_VERSION];
-
 export function isReadableContentVersion(version: unknown): boolean {
-  return READABLE_CONTENT_VERSIONS.includes(version);
+  return version === CONTENT_VERSION;
 }

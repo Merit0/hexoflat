@@ -1,7 +1,4 @@
-import type { TokenLayer } from '../map/models/board-token-store';
 import type HexMapModel from '../map/models/hex-map-model';
-import type { HexTileModel } from '../map/models/hex-tile-model';
-import { placeToken, removeToken, tokenOn } from '../world/token-commands';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../utils/hex-utils';
 
@@ -33,32 +30,6 @@ export function assertDrawnTokenIds(map: HexMapModel, boardId: string): void {
         `static board "${boardId}" holds token "${tile.tokenId}" where "${id}" is drawn`,
       );
   }
-}
-
-function restampToken(map: HexMapModel, tile: HexTileModel, layer: TokenLayer, id: string): void {
-  const object = tokenOn(map, tile, layer);
-  if (!object || object.id === id) return;
-  removeToken('CROUPIER', map, tile, layer);
-  placeToken('CROUPIER', map, tile, { ...object, id }, layer);
-}
-
-export function stampPlacedTokenIds(
-  map: HexMapModel,
-  boardId: string,
-): ReadonlyMap<string, string> {
-  const renamed = new Map<string, string>();
-  for (const tile of map.tiles) {
-    const stamped: [TokenLayer, string][] = [
-      ['TOP', drawnTokenId(boardId, tile.coordinates)],
-      ['COVERED', coveredTokenId(boardId, tile.coordinates)],
-    ];
-    for (const [layer, id] of stamped) {
-      const object = tokenOn(map, tile, layer);
-      if (object && !renamed.has(object.id)) renamed.set(object.id, id);
-    }
-    for (const [layer, id] of stamped) restampToken(map, tile, layer, id);
-  }
-  return renamed;
 }
 
 export function nextPlaySerial(boardId: string, ids: Iterable<string>): number {

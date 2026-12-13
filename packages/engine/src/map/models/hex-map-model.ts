@@ -20,13 +20,8 @@ import { DEFAULT_TERRAIN, type TerrainId } from '../../boards/terrain';
 import { drawnTokenId, playTokenId } from '../../boards/token-ids';
 import { placeToken, restoreToken, tokenOn } from '../../world/token-commands';
 import type { ExitSide } from '../../boards/exits';
-import {
-  hexobjectFromLegacyEncounter,
-  legacySquadKey,
-  squadInstanceOf,
-  withSquadInstance,
-} from '../../squads/squad-migration';
-
+import { SaveDocumentInvalidError } from '../../world/save-document-error';
+import { squadInstanceOf, withSquadInstance } from '../../squads/squad-instance';
 export type TFogPolicy = 'FOG' | 'ALL_REVEALED';
 
 export interface TokenIdSource {
@@ -47,8 +42,6 @@ export interface ISerializedHexTile {
   imagePath?: string;
   tileKey?: RouteName | null;
   coordinates?: IHexCoordinates;
-  r?: number;
-  q?: number;
   isRevealed?: boolean;
   hexobject?: THexobject | null;
   hiddenObject?: THexobject;
@@ -59,7 +52,6 @@ export interface ISerializedHexTile {
   exit?: ExitSide;
   regionId?: string;
   secretPathNumber?: SecretPathNumber;
-  encounter?: unknown;
 }
 
 export interface ISerializedHexMap {
@@ -284,15 +276,12 @@ export default class HexMapModel implements IWorldMap {
       tile.joinStore(map.tokens);
       tile.isRevealed = t.isRevealed ?? false;
       tile.hexBackgroundImagePath = t.imagePath ?? '';
-      tile.coordinates = t.coordinates ?? { rowIndex: t.r ?? 0, columnIndex: t.q ?? 0 };
+      if (!t.coordinates || 'encounter' in t || 'questId' in (t.hexobject ?? {}))
+        throw new SaveDocumentInvalidError('serialized board cell');
+      tile.coordinates = t.coordinates;
 
-      const boardId = map._tokenIds?.boardId;
-      restoreToken(tile, 'TOP', this.restoreHexobject(t, tile.coordinates, boardId));
-      restoreToken(
-        tile,
-        'COVERED',
-        this.restoreHexobject({ hexobject: t.hiddenObject }, tile.coordinates, boardId),
-      );
+      restoreToken(tile, 'TOP', t.hexobject ? this.hydrateHexobject(t.hexobject) : null);
+      restoreToken(tile, 'COVERED', t.hiddenObject ? this.hydrateHexobject(t.hiddenObject) : null);
       tile.movementBlocked = t.movementBlocked ?? false;
 
       tile.resourceSpawner = t.resourceSpawner ?? null;
@@ -334,23 +323,6 @@ export default class HexMapModel implements IWorldMap {
     }
 
     return map;
-  }
-
-  private static restoreHexobject(
-    t: ISerializedHexTile,
-    coord: IHexCoordinates,
-    boardId: string | undefined,
-  ): THexobject | null {
-    const boardCellId = () => {
-      if (!boardId) throw new Error('TOKEN_ID_SOURCE_MISSING: a legacy squad needs a board id');
-      return drawnTokenId(boardId, coord);
-    };
-    const fromEncounter = hexobjectFromLegacyEncounter(t.encounter, boardCellId);
-    if (fromEncounter !== undefined) return fromEncounter;
-    if (!t.hexobject) return null;
-    const legacySquad = legacySquadKey(t.hexobject.hexobjectKey);
-    if (legacySquad) return HexObjectFactory.create(boardCellId(), legacySquad);
-    return this.hydrateHexobject(t.hexobject);
   }
 
   public static hydrateHexobject(saved: THexobject): THexobject {

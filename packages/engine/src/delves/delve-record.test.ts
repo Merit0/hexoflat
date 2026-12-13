@@ -9,18 +9,16 @@ import { GAME_DAY_RULES } from '../content/game-day.content';
 import { KNOWLEDGE_RULES } from '../knowledge/math';
 import { createDelveWorld } from '../world/delve-world';
 import { serializeWorld, worldDropContext } from '../world/server-world';
-import { BOARD_PIPELINE_VERSION, runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
+import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import {
   closeDelve,
   currentLevelOf,
   delveSeed,
   delveStatus,
-  delvesStateSchema,
   emptyDelves,
   enterDelveLevel,
   freeDueDelves,
   openDelve,
-  openDelveLevels,
 } from './delve-record';
 import { delveLevelBoard, delveLevelSeed, planDelveLevels } from './delve-levels';
 import { HERO, NORTH, PROFILE, SECRET, WEST, enter, types } from './delve-test-setup';
@@ -252,51 +250,19 @@ describe('the recipe version', () => {
   });
 });
 
-describe('a delve saved before levels (D2)', () => {
-  it('keeps its one cave level and loads without a change', () => {
-    const { delves } = enter(undefined);
-    const record = delves.records[NORTH];
-    const levels = [{ index: 0, kind: 'cave' as const, mapId: 'old-cave', recipeVersion: 1 }];
-    const old = { ...delves, records: { [NORTH]: { ...record, levels, generation: undefined } } };
-    expect(delvesStateSchema.parse(old)).toEqual(old);
-    const again = enter(old);
-    expect(again.entered).toMatchObject({ fresh: false, record: { levels } });
-    expect(openDelveLevels(old)).toEqual({ [NORTH]: ['old-cave'] });
-  });
-});
-
-it('REQ-DELVE-008 loads an older save and pins only its remaining levels on first build', () => {
-  const profile = { ...PROFILE, caveLevels: [1, 1] as [number, number] };
+it('REQ-SAVE-21 rejects a planless delve even with progress v17', () => {
   const { record, delves } = openDelve(emptyDelves(), {
     heroId: HERO,
     entranceId: NORTH,
     secret: SECRET,
-    profile,
+    profile: PROFILE,
   });
-  const levels = [
-    { ...record.levels[0], recipeVersion: 1 },
-    ...record.levels.slice(1).map(({ index, kind }) => ({ index, kind })),
-  ];
-  const legacy = { ...record, levels, generation: undefined };
-  const progress = {
-    ...emptyProgressState(HERO),
-    delves: { ...delves, records: { [NORTH]: legacy } },
-  };
-  const saved = readAggregate(
-    'progress',
-    AGGREGATES.progress.schemaVersion,
-    JSON.parse(JSON.stringify(progress)),
-  ).delves!;
-  const reentered = enter(saved).entered!;
-  expect(reentered.fresh).toBe(false);
-  expect(reentered.record).toMatchObject({ levels });
-  expect(reentered.record.generation).toBeUndefined();
-  const down = enterDelveLevel(saved, reentered.record, { heroId: HERO, index: 1 });
-  expect(down.record.generation?.pipelineVersion).toBe(BOARD_PIPELINE_VERSION);
-  expect(down.record.levels[0]).toEqual(levels[0]);
-  expect(down.record.levels[2].mapId).toBeUndefined();
-  expect(down.record.levels[2].recipeVersion).toBe(
-    down.record.generation?.boards.boss.recipe.version,
+  const progress = { ...emptyProgressState(HERO), delves };
+  const saved: unknown = JSON.parse(JSON.stringify(progress));
+  expect(readAggregate('progress', 17, saved)).toEqual(progress);
+  const old = { ...delves, records: { [NORTH]: { ...record, generation: undefined } } };
+  expect(() => readAggregate('progress', 17, { ...progress, delves: old })).toThrow(
+    expect.objectContaining({ code: 'SAVE_DOCUMENT_INVALID' }),
   );
 });
 

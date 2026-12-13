@@ -66,7 +66,7 @@ describe('snapshot: serializeState / deserializeState', () => {
     expect(payloadA.checksum).not.toBe(payloadB.checksum);
   });
 
-  it('reads a version 2 snapshot and keeps version 1 stale (DA5a-2)', () => {
+  it('REQ-SAVE-24 refuses old snapshot versions even with a valid checksum', () => {
     const state = buildState();
     const stored = (version: number) => {
       const { map, heroes, rngState } = serializeState(state);
@@ -74,10 +74,7 @@ describe('snapshot: serializeState / deserializeState', () => {
       return { ...old, checksum: sha256Hex(JSON.stringify(old)), rngState };
     };
 
-    const restored = deserializeState(stored(2), 0, testGame());
-    expect(restored.map.toJSON()).toEqual(state.map.toJSON());
-    expect(restored.heroes).toEqual(state.heroes);
-    expect(serializeState(restored).version).toBe(3);
+    expect(() => deserializeState(stored(2), 0, testGame())).toThrow(StaleSnapshotError);
     expect(() => deserializeState({ ...stored(2), version: 3 }, 0, testGame())).toThrow(
       SnapshotChecksumError,
     );

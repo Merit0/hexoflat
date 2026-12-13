@@ -106,7 +106,7 @@ export function projectEngagementForClient(engagement: Engagement | null): Engag
   const { squadId, squadIds, ambush, heroAt, heroIds, startItems } = engagement;
   return {
     squadId,
-    ...(squadIds ? { squadIds: [...squadIds] } : {}),
+    squadIds: [...squadIds],
     ambush,
     heroAt: { ...heroAt },
     heroIds: [...heroIds],

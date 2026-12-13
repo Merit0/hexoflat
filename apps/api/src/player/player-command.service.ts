@@ -1,3 +1,4 @@
+import { readJournalEvents } from '../db/journal-events';
 import { devTokenMint } from '@hexoflat/engine/inventory/apply-stock';
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
@@ -21,7 +22,6 @@ import {
   serverQuestContext,
   serverTradeContext,
   type DomainEvent,
-  upcastJournalEvents,
   type PlayerAggregates,
   type PlayerCommandOutcome,
   type TAggregateKind,
@@ -390,7 +390,7 @@ export class PlayerCommandService {
         result: prior.result,
         ...(prior.reason ? { code: prior.reason } : {}),
         replayed: true,
-        events: upcastJournalEvents(prior.events),
+        events: readJournalEvents(prior.events),
         aggregates: projectAll(loaded),
       };
     }

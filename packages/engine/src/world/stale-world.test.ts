@@ -41,15 +41,10 @@ describe('a world saved with another content version (LG5a, D5)', () => {
       ).toMatchObject({ found: version });
   });
 
-  it('reads a version 2 world without a change except the version (DA5a-2)', () => {
+  it('REQ-SAVE-24 rejects a version 2 client projection', () => {
     const old = storedWorld(2);
-    const before = structuredClone(old);
-    expect(staleWorldOf(old)).toBeNull();
-    const saved: unknown = JSON.parse(
-      JSON.stringify(serializeWorld(deserializeWorld(old, 0, testGame()))),
-    );
-    expect(saved).toEqual({ ...(before as object), contentVersion: 3 });
-    expect(old).toEqual(before);
+    expect(staleWorldOf(old)).toMatchObject({ found: 2 });
+    expect(() => deserializeWorld(old, 0, testGame())).toThrow(StaleWorldError);
   });
 
   it('throws a StaleWorldError on load instead of a parse error', () => {
