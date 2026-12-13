@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AttributeRegistry } from '../tokens/registries';
 import { attributeFailure } from '../tokens/attribute-rules';
-import { emptyProgressState } from '../aggregates/progress-state';
-import { AGGREGATES, upcastAggregate } from '../aggregates/registry';
+import { AGGREGATES } from '../aggregates/registry';
 import { executePlayerCommand } from '../aggregates/execute-player-command';
 import { PLAYER_COMMAND_AGGREGATES, playerCommandAggregate } from '../aggregates/player-commands';
 import { fogInventory, NO_GEAR } from '../map/hero-fog-test-setup';
@@ -149,19 +148,6 @@ describe('A04 Smart Step', () => {
 });
 
 describe('A04 content and progress compatibility', () => {
-  it('upcasts v10 additively without changing existing progress', () => {
-    const old: Partial<ReturnType<typeof emptyProgressState>> = emptyProgressState('hero-1');
-    delete old.paidSteps;
-    old.steps = 123;
-    old.kills = 7;
-    expect(AGGREGATES.progress.schemaVersion).toBe(17);
-    const stored = { ...old, ownedUniques: ['lantern-eater'] };
-    expect(upcastAggregate('progress', 10, stored, { heroId: 'hero-1' })).toEqual({
-      ...old,
-      paidSteps: 0,
-    });
-  });
-
   it('uses the smallest equipped N, including deprecated owned attributes', () => {
     const items = [equipment(5).equip.helm!, equipment(2).equip.helm!];
     const attributes = EQUIPMENT_ATTRIBUTES.map((entry) =>

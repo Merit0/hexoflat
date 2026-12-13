@@ -228,13 +228,4 @@ describe.skipIf(!inject('dbAvailable'))('DA5c: unique buy-back (real Postgres)',
     });
     expect((await read(owner)).progress.uniqueBuyback.ilva).toHaveLength(1);
   });
-
-  it('DA5c-5: a progress v13 save loads with an empty list', async () => {
-    const player = await kit.newPlayer();
-    const { progress } = await read(player);
-    const old: Record<string, unknown> = { ...progress, traders: {}, steps: 7 };
-    delete old.uniqueBuyback;
-    await writeState(player.heroId, 'progress', { schemaVersion: 13, state: old });
-    expect((await read(player)).progress).toMatchObject({ steps: 7, uniqueBuyback: {} });
-  });
 });

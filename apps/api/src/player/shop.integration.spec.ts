@@ -514,7 +514,7 @@ describe.skipIf(!dbAvailable)('the camp trader on the server (real Postgres)', (
     }
   });
 
-  it('creates a missing seed once for an old hero and keeps the same goods afterwards', async () => {
+  it('REQ-SAVE-12 diagnoses a missing stored seed and recreates it through reset', async () => {
     const { userId, heroId } = await kit.newPlayer();
     await snapshotOf(userId, heroId);
     await kit.db
@@ -522,13 +522,15 @@ describe.skipIf(!dbAvailable)('the camp trader on the server (real Postgres)', (
       .set({ serverState: {} })
       .where(and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'progress')));
 
-    const first = await progressOf(userId, heroId);
+    await expect(progressOf(userId, heroId)).rejects.toMatchObject({
+      code: 'SAVE_DOCUMENT_INVALID',
+    });
+    expect(await seedOf(heroId)).toBeUndefined();
+    const reset = await kit.service.resetHero(userId, heroId);
     const seed = await seedOf(heroId);
-    const second = await progressOf(userId, heroId);
-
     expect(seed).toMatch(/^[0-9a-f]{32}$/);
+    expect(await progressOf(userId, heroId)).toEqual(reset.aggregates.progress);
     expect(await seedOf(heroId)).toBe(seed);
-    expect(second.state).toEqual(first.state);
   });
 
   it('sets the trader through the dev fixture only when the fixtures flag is on', async () => {

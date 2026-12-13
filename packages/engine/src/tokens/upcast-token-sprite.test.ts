@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { ETokenType } from '../abstraction/hexobject-abstraction';
 import { emptyProgressState } from '../aggregates/progress-state';
-import { AGGREGATES, upcastAggregate } from '../aggregates/registry';
+import { AGGREGATES, readAggregate } from '../aggregates/registry';
 import { upcastJournalEvents } from '../dimensions/upcast-vocabulary';
-import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
-import { emptyInventoryState } from '../inventory/inventory-state';
 import { deserializeWorld, serializeWorld } from '../world/server-world';
 import { createServerWorld } from '../world/open-board';
 import { HexObjectFactory } from '../factory/hex-object-factory';
@@ -96,43 +94,10 @@ describe('DA4 O10: stored sprite keys of old saves', () => {
     expect(upcastTokenSprites(once)).toEqual(once);
   });
 
-  it('inventory v4 -> v5 normalizes the bag, the hands and the stash', () => {
-    expect(AGGREGATES.inventory.schemaVersion).toBe(6);
-    const cell = (id: string, token: Record<string, unknown>) => ({
-      id,
-      key: 'sword',
-      type: EHexobjectGroup.EQUIPMENT,
-      amount: 1,
-      token,
-    });
-    const state = emptyInventoryState('hero');
-    const stashToken = { ...GLOOM, id: 'test:stash:0' };
-    const old: unknown = JSON.parse(
-      JSON.stringify({
-        ...state,
-        bag: [cell('hero:0', oldSave(GLOOM, 'idol-sword-01')), ...state.bag.slice(1)],
-        equip: { ...state.equip, weapon: cell('hero:1', oldSave(UNIQUE, '_placeholder')) },
-        stash: {
-          ...state.stash,
-          cells: [
-            cell('hero:2', oldSave(stashToken, '_placeholder')),
-            ...state.stash.cells.slice(1),
-          ],
-        },
-      }),
-    );
-    const step = AGGREGATES.inventory.upcasters[4](old, { heroId: 'hero' }) as typeof state;
-    expect(step.bag[0]!.token).toEqual(GLOOM);
-    const loaded = upcastAggregate('inventory', 4, old, { heroId: 'hero' });
-    expect(loaded.bag[0]!.token).toEqual(GLOOM);
-    expect(loaded.equip.weapon!.token).toEqual(UNIQUE);
-    expect(loaded.stash.cells[0]!.token).toEqual(stashToken);
-  });
-
   it('progress listings, world ground items and journal events are normalized too', () => {
     const progress = emptyProgressState('hero');
     const listing = { key: 'sword', amount: 1, unitPrice: 100 };
-    const loaded = upcastAggregate(
+    const loaded = readAggregate(
       'progress',
       AGGREGATES.progress.schemaVersion,
       JSON.parse(
@@ -144,7 +109,6 @@ describe('DA4 O10: stored sprite keys of old saves', () => {
           ],
         }),
       ),
-      { heroId: 'hero' },
     );
     expect(loaded.listings[0]!.token).toEqual(GLOOM);
 

@@ -37,7 +37,6 @@ const OUTSIDE_THE_LAYER: Record<string, string> = {
   'boards/static-board-state.ts tile.hexobject = null': '5b: the saved document',
   'world/delve-token-ids.ts object.creature.guards = rename(object.creature.guards)':
     'L0: old delve save without nextTokenSerial (server-world.ts deserialize)',
-  'inventory/upcast-token-identities.ts cell.token.id = id': 'L0: old inventory upcaster',
   'squads/squad-migration.ts Object.assign(squad.creature, instance)':
     'an unplaced token being built; L0 for the legacy encounter reader',
   'factory/hex-object-factory.ts obj.container = containerStateSchema.parse(overrides.container)':

@@ -32,12 +32,16 @@ export async function findActiveExpedition(exec: Executor, heroId: string): Prom
   return existing?.id ?? null;
 }
 
+async function lockExpeditionCreation(tx: Tx, heroId: string): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`expedition:${heroId}`}))`);
+}
+
 export async function ensureExpedition(db: Db, userId: string, heroId: string): Promise<string> {
   const existing = await findActiveExpedition(db, heroId);
   if (existing) return existing;
 
   return db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`expedition:${heroId}`}))`);
+    await lockExpeditionCreation(tx, heroId);
     const again = await findActiveExpedition(tx, heroId);
     if (again) return again;
     const [created] = await tx
@@ -186,11 +190,14 @@ export async function patchBlobs(
 }
 
 export async function clearExpeditionBlobs(tx: Tx, heroId: string): Promise<void> {
+  await lockExpeditionCreation(tx, heroId);
   const members = await tx
     .select({ id: expeditionMembers.expeditionId })
     .from(expeditionMembers)
-    .where(eq(expeditionMembers.heroId, heroId));
+    .where(eq(expeditionMembers.heroId, heroId))
+    .orderBy(expeditionMembers.expeditionId);
   for (const { id } of members) {
+    await lockExpedition(tx, id);
     await tx.delete(expeditionBlobs).where(eq(expeditionBlobs.expeditionId, id));
     await tx
       .update(expeditions)

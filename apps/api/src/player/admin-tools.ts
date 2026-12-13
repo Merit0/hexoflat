@@ -1,10 +1,5 @@
 import { and, asc, desc, eq } from 'drizzle-orm';
-import {
-  upcastAggregate,
-  type AggregateStates,
-  type TAggregateKind,
-  AGGREGATES,
-} from '@hexoflat/engine';
+import { readAggregate, type TAggregateKind, AGGREGATES } from '@hexoflat/engine';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import type { Db } from '../db/db.module';
 import {
@@ -88,26 +83,6 @@ export interface RollbackPlan {
   newRevision: number;
 }
 
-export const UNVERSIONED_SNAPSHOT_SCHEMA = {
-  inventory: 6,
-  progress: 14,
-} as const satisfies Record<TAggregateKind, number>;
-
-function restoreSnapshot<K extends TAggregateKind>(
-  kind: K,
-  snapshot: typeof aggregateSnapshots.$inferSelect,
-): AggregateStates[K] {
-  const version = snapshot.schemaVersion ?? UNVERSIONED_SNAPSHOT_SCHEMA[kind];
-  try {
-    return upcastAggregate(kind, version, snapshot.state, { heroId: snapshot.heroId });
-  } catch (error) {
-    throw new AdminToolError(
-      `The snapshot of ${kind} at revision ${snapshot.revision} cannot be read as schema v${version}.`,
-      { cause: error },
-    );
-  }
-}
-
 export async function rollbackAggregate(
   db: Db,
   heroId: string,
@@ -144,9 +119,8 @@ export async function rollbackAggregate(
       toRevision: revision,
       newRevision: current.revision + 1,
     };
+    const restored = readAggregate(kind, snapshot.schemaVersion, snapshot.state);
     if (!options.confirm) return plan;
-
-    const restored = restoreSnapshot(kind, snapshot);
     await tx.insert(aggregateSnapshots).values({
       heroId,
       kind,

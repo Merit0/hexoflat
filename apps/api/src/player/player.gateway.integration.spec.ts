@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
+import { and, eq } from 'drizzle-orm';
 import { Global, Module } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -9,6 +10,7 @@ import { io, type Socket as ClientSocket } from 'socket.io-client';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { JwtAuthModule } from '../auth/jwt-auth.module';
 import { DB } from '../db/db.module';
+import { commandJournal, heroAggregates, heroes, itemLedger } from '../db/schema';
 import {
   ensureExpedition,
   readServerDocument,
@@ -232,6 +234,102 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
       expect(await response.json()).toEqual({ code });
       expect(await readServerDocument(kit.db, expeditionId, key)).toBe(stored);
     }
+  });
+
+  it.each([
+    ['inventory', 5, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['inventory', 7, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['inventory', 6, 500, 'SAVE_DOCUMENT_INVALID'],
+    ['progress', 16, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['progress', 18, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['progress', 17, 500, 'SAVE_DOCUMENT_INVALID'],
+  ] as const)(
+    'REQ-SAVE-12 HTTP and socket reject unusable %s v%s',
+    async (kind, schemaVersion, status, code) => {
+      const { userId, heroId } = await kit.newPlayer();
+      const row = and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, kind));
+      const [current] = await kit.db.select().from(heroAggregates).where(row);
+      const state = status === 409 ? current.state : { broken: true };
+      const [before] = await kit.db
+        .update(heroAggregates)
+        .set({ schemaVersion, state })
+        .where(row)
+        .returning();
+      const bearer = await jwt.signAsync({ sub: userId, tokenVersion: 0 });
+      const response = await fetch(`${url}/player/snapshot`, {
+        headers: { Authorization: `Bearer ${bearer}` },
+      });
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual({ code });
+      const client = await connect(userId);
+      try {
+        await waitFor(client, 'connect');
+        const error = waitFor(client, 'hero:error');
+        client.emit('hero:subscribe', {});
+        expect(await error).toEqual({ code });
+      } finally {
+        client.close();
+      }
+      expect(await kit.db.select().from(heroAggregates).where(row)).toEqual([before]);
+    },
+  );
+
+  it('REQ-SAVE-10 authenticated reset replaces unsupported rows and preserves revision history', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    await kit.db.transaction((tx) => writeServerDocument(tx, expeditionId, 'srv-index', '{}'));
+    await kit.db
+      .update(heroAggregates)
+      .set({ state: { obsolete: true }, schemaVersion: 1, revision: 49, serverState: {} })
+      .where(eq(heroAggregates.heroId, heroId));
+    const bearer = await jwt.signAsync({ sub: userId, tokenVersion: 0 });
+    const reset = (token?: string) =>
+      fetch(`${url}/player/dev/reset`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+    expect((await reset()).status).toBe(401);
+    vi.stubEnv('NODE_ENV', 'production');
+    try {
+      expect((await reset(bearer)).status).toBe(403);
+      expect(await readServerDocument(kit.db, expeditionId, 'srv-index')).toBe('{}');
+      await kit.db.update(heroes).set({ isSandbox: true }).where(eq(heroes.id, heroId));
+      const response = await reset(bearer);
+      expect(response.status).toBe(201);
+      const snapshot = (await response.json()) as Snapshot;
+      expect(snapshot).toMatchObject({
+        heroId,
+        aggregates: {
+          inventory: { revision: 50, state: { revision: 50 } },
+          progress: { revision: 50, state: { presence: null, steps: 0 } },
+        },
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(await readServerDocument(kit.db, expeditionId, 'srv-index')).toBeNull();
+    const [resetRow] = await kit.db
+      .select()
+      .from(commandJournal)
+      .where(
+        and(eq(commandJournal.heroId, heroId), eq(commandJournal.commandType, 'DEV_RESET_HERO')),
+      );
+    expect(resetRow).toMatchObject({ result: 'applied', newRevision: 50, events: [] });
+    expect(await kit.db.select().from(itemLedger).where(eq(itemLedger.heroId, heroId))).toEqual([]);
+    const [row] = await kit.db
+      .select()
+      .from(heroAggregates)
+      .where(and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'progress')));
+    expect(row.schemaVersion).toBe(17);
+    expect((row.serverState as { rngSeed?: string }).rngSeed).toMatch(/^[0-9a-f]{32}$/);
+    const entered = await app.get(WorldService).execute(userId, {
+      commandId: randomUUID(),
+      heroId,
+      aggregate: 'progress',
+      expectedRevision: 50,
+      command: { type: 'WORLD_ENTER', payload: { heroId, locationKey: 'camping' } },
+    });
+    expect(entered).toMatchObject({ result: 'applied', hero: { locationKey: 'camping' } });
   });
 
   it('REQ-SAVE-05 srv-quest without board and a damaged board produce distinct HTTP and socket codes', async () => {

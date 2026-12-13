@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { emptyProgressState } from '../aggregates/progress-state';
-import { AGGREGATES, upcastAggregate } from '../aggregates/registry';
+import { AGGREGATES, readAggregate } from '../aggregates/registry';
 import { TOKEN_UNIQUES } from '../content/token-uniques.content';
 import { upcastJournalEvents } from '../dimensions/upcast-vocabulary';
 import { HexObjectFactory } from '../factory/hex-object-factory';
-import { emptyInventoryState } from '../inventory/inventory-state';
 import { deserializeWorld, serializeWorld } from '../world/server-world';
 import { createServerWorld } from '../world/open-board';
 import { defaultFactory } from './factory/factory-test-setup';
@@ -107,38 +105,6 @@ describe('DA4b: unique tokens of old saves', () => {
     ).toBe(false);
   });
 
-  it('inventory v5 -> v6 reads the bag, the hands and the stash', () => {
-    expect(AGGREGATES.inventory.schemaVersion).toBe(6);
-    const cell = (id: string, token: Record<string, unknown>) => ({
-      id,
-      key: 'sword',
-      type: EHexobjectGroup.EQUIPMENT,
-      amount: 1,
-      token,
-    });
-    const state = emptyInventoryState('hero');
-    const base = sampleToken();
-    const old: unknown = JSON.parse(
-      JSON.stringify({
-        ...state,
-        bag: [cell('hero:0', oldUnique(0)), cell('hero:3', base), ...state.bag.slice(2)],
-        equip: { ...state.equip, weapon: cell('hero:1', oldUnique(1, 'last-verdict')) },
-        stash: {
-          ...state.stash,
-          cells: [cell('hero:2', oldUnique(2)), ...state.stash.cells.slice(1)],
-        },
-      }),
-    );
-    const step = AGGREGATES.inventory.upcasters[5](old, { heroId: 'hero' }) as typeof state;
-    expect(step.bag[0]!.token!.instanceId).toBeDefined();
-    const loaded = upcastAggregate('inventory', 5, old, { heroId: 'hero' });
-    expect(loaded.bag[0]!.token).toEqual(itemTokenSchema.parse(oldUnique(0)));
-    expect(loaded.bag[1]!.token).toEqual(base);
-    expect(loaded.equip.weapon!.token).toEqual(itemTokenSchema.parse(oldUnique(1, 'last-verdict')));
-    expect(loaded.stash.cells[0]!.token).toEqual(itemTokenSchema.parse(oldUnique(2)));
-    expect(upcastAggregate('inventory', 6, loaded, { heroId: 'hero' })).toEqual(loaded);
-  });
-
   it('progress listings, world ground items and journal events use the same reader', () => {
     const token = itemTokenSchema.parse(oldUnique());
     const progress = emptyProgressState('hero');
@@ -147,9 +113,7 @@ describe('DA4b: unique tokens of old saves', () => {
       JSON.stringify({ ...progress, listings: [listing, ...progress.listings.slice(1)] }),
     );
     const version = AGGREGATES.progress.schemaVersion;
-    expect(
-      upcastAggregate('progress', version, stored, { heroId: 'hero' }).listings[0]!.token,
-    ).toEqual(token);
+    expect(readAggregate('progress', version, stored).listings[0]!.token).toEqual(token);
 
     const world = createServerWorld('cave', 'da4b-map', 'da4b-seed', 'hero', NO_GEAR, testGame());
     const tile = world.map.tiles.find((entry) => entry.tokenId === null)!;

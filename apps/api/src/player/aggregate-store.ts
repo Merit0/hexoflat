@@ -5,11 +5,12 @@ import {
   AGGREGATES,
   AGGREGATE_KINDS,
   CONTENT_VERSION,
-  upcastAggregate,
+  readAggregate,
   type AggregateServerState,
   type AggregateStates,
   type TAggregateKind,
 } from '@hexoflat/engine';
+import { SaveDocumentInvalidError } from '@hexoflat/engine/world/save-document-error';
 import { readDevDelveAccess } from '../common/dev-delve-access';
 import type { Db } from '../db/db.module';
 import { aggregateSnapshots, heroAggregates } from '../db/schema';
@@ -45,28 +46,8 @@ export async function createInitialAggregates(exec: Executor, heroId: string): P
   await exec.insert(heroAggregates).values(rows).onConflictDoNothing();
 }
 
-async function ensureRngSeed(
-  exec: Executor,
-  heroId: string,
-  kinds: readonly TAggregateKind[],
-): Promise<void> {
-  if (!kinds.includes('progress')) return;
-  const seed = JSON.stringify({ rngSeed: newRngSeed() });
-  await exec
-    .update(heroAggregates)
-    .set({
-      serverState: sql`coalesce(${heroAggregates.serverState}, '{}'::jsonb) || ${seed}::jsonb`,
-    })
-    .where(
-      and(
-        eq(heroAggregates.heroId, heroId),
-        eq(heroAggregates.kind, 'progress'),
-        sql`coalesce(${heroAggregates.serverState}->>'rngSeed', '') = ''`,
-      ),
-    );
-}
-
-const serverStateSchema = z.object({ rngSeed: z.string().min(1).optional() });
+const rngSeedSchema = z.string().min(1);
+const serverStateSchema = z.object({ rngSeed: rngSeedSchema.optional() });
 
 function serverStateOf(raw: unknown): AggregateServerState {
   const parsed = serverStateSchema.safeParse(raw ?? {});
@@ -77,9 +58,12 @@ function loadOne<K extends TAggregateKind>(
   kind: K,
   row: typeof heroAggregates.$inferSelect,
 ): LoadedAggregate<K> {
-  const state = upcastAggregate(kind, row.schemaVersion, row.state, { heroId: row.heroId });
+  const state = readAggregate(kind, row.schemaVersion, row.state);
+  const serverState = serverStateOf(row.serverState);
+  if (kind === 'progress' && !serverState.rngSeed)
+    throw new SaveDocumentInvalidError('progress.serverState.rngSeed');
   if (kind === 'inventory') (state as AggregateStates['inventory']).revision = row.revision;
-  return { kind, revision: row.revision, state, serverState: serverStateOf(row.serverState) };
+  return { kind, revision: row.revision, state, serverState };
 }
 
 function toLoaded(rows: readonly (typeof heroAggregates.$inferSelect)[]): LoadedAggregates {
@@ -101,7 +85,6 @@ export async function loadAggregatesForUpdate(
   heroId: string,
   kinds: readonly TAggregateKind[],
 ): Promise<LoadedAggregates> {
-  await ensureRngSeed(tx, heroId, kinds);
   const rows = await tx
     .select()
     .from(heroAggregates)
@@ -111,12 +94,56 @@ export async function loadAggregatesForUpdate(
   return toLoaded(rows);
 }
 
+export async function resetAggregates(tx: Tx, heroId: string) {
+  await createInitialAggregates(tx, heroId);
+  const rows = await tx
+    .select({
+      kind: heroAggregates.kind,
+      revision: heroAggregates.revision,
+      rngSeed: sql<unknown>`${heroAggregates.serverState}->'rngSeed'`,
+      inventory: sql<unknown>`case when ${heroAggregates.kind} = 'inventory'
+        and ${heroAggregates.schemaVersion} = ${AGGREGATES.inventory.schemaVersion}
+        then ${heroAggregates.state} end`,
+    })
+    .from(heroAggregates)
+    .where(
+      and(eq(heroAggregates.heroId, heroId), inArray(heroAggregates.kind, [...AGGREGATE_KINDS])),
+    )
+    .orderBy(lockOrder())
+    .for('update');
+  const inventory = rows.find((row) => row.kind === 'inventory');
+  const progress = rows.find((row) => row.kind === 'progress');
+  if (!inventory || !progress) throw new Error(`Hero ${heroId} is missing aggregates`);
+
+  const fresh = AGGREGATES.inventory.createInitial({ heroId });
+  const previous = AGGREGATES.inventory.schema.safeParse(inventory.inventory);
+  const seed = rngSeedSchema.safeParse(progress.rngSeed);
+  const revision = await saveAggregate(tx, heroId, 'inventory', inventory.revision, {
+    ...fresh,
+    revision: inventory.revision + 1,
+  });
+  await saveAggregate(
+    tx,
+    heroId,
+    'progress',
+    progress.revision,
+    AGGREGATES.progress.createInitial({ heroId }),
+    { rngSeed: seed.success ? seed.data : newRngSeed() },
+  );
+  return {
+    revision,
+    previousInventory: previous.success
+      ? { ...previous.data, revision: inventory.revision }
+      : undefined,
+    fresh,
+  };
+}
+
 export async function loadAggregates(
   exec: Executor,
   heroId: string,
   kinds: readonly TAggregateKind[] = AGGREGATE_KINDS,
 ): Promise<LoadedAggregates> {
-  await ensureRngSeed(exec, heroId, kinds);
   const rows = await exec
     .select()
     .from(heroAggregates)
@@ -137,12 +164,14 @@ export async function saveAggregate<K extends TAggregateKind>(
   kind: K,
   expectedRevision: number,
   state: AggregateStates[K],
+  serverState?: AggregateServerState,
 ): Promise<number> {
   const revision = expectedRevision + 1;
   const updated = await tx
     .update(heroAggregates)
     .set({
       state,
+      serverState,
       revision,
       schemaVersion: AGGREGATES[kind].schemaVersion,
       contentVersion: String(CONTENT_VERSION),

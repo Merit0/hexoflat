@@ -1,18 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
-import { AGGREGATES, AGGREGATE_KINDS, type ProgressState } from '@hexoflat/engine';
+import { AGGREGATES, type ProgressState } from '@hexoflat/engine';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { aggregateSnapshots, heroAggregates, users } from '../db/schema';
-import {
-  AdminToolError,
-  UNVERSIONED_SNAPSHOT_SCHEMA,
-  heroHistory,
-  rollbackAggregate,
-  seedHero,
-} from './admin-tools';
-import { loadAggregates } from './aggregate-store';
+import { AdminToolError, heroHistory, rollbackAggregate, seedHero } from './admin-tools';
+import { loadAggregates, loadAggregatesForUpdate, saveAggregate } from './aggregate-store';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
 
 const dbAvailable = inject('dbAvailable');
@@ -69,7 +63,7 @@ describe.skipIf(!dbAvailable)('admin tools (real Postgres)', () => {
     expect(ledger).toHaveLength(4);
   });
 
-  it('rolls an aggregate back to a snapshot as a new revision, and only with confirmation', async () => {
+  it('REQ-SAVE-08 rolls inventory v6 back to a snapshot as a new revision', async () => {
     const { userId, heroId } = await kit.newPlayer();
     for (let revision = 0; revision < 53; revision += 1) {
       await kit.service.execute(
@@ -120,12 +114,6 @@ describe.skipIf(!dbAvailable)('admin tools (real Postgres)', () => {
     return row;
   };
 
-  const progressV11 = (state: unknown, steps: number) => {
-    const current = structuredClone(state) as Record<string, unknown>;
-    delete current.uniqueBuyback;
-    return { ...current, steps, ownedUniques: ['lantern-eater'] };
-  };
-
   const addSnapshot = async (
     heroId: string,
     state: unknown,
@@ -136,61 +124,87 @@ describe.skipIf(!dbAvailable)('admin tools (real Postgres)', () => {
       .insert(aggregateSnapshots)
       .values({ heroId, kind: 'progress', revision, schemaVersion, state, reason: 'periodic' });
 
-  it('DA6-1: rolls back to a snapshot taken before a schema bump and stores the upcast state', async () => {
+  it('REQ-SAVE-08 persists, reads and re-saves inventory v6 and progress v17', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    await kit.service.execute(userId, envelope(heroId, 'CLAIM_CAMP_CHEST', {}, 0));
+    const stored = () =>
+      kit.db.select().from(heroAggregates).where(eq(heroAggregates.heroId, heroId));
+    const before = await stored();
+    expect(
+      Object.fromEntries(before.map(({ kind, schemaVersion }) => [kind, schemaVersion])),
+    ).toEqual({
+      inventory: 6,
+      progress: 17,
+    });
+    await kit.db.transaction(async (tx) => {
+      const { inventory, progress } = await loadAggregatesForUpdate(tx, heroId, [
+        'progress',
+        'inventory',
+      ]);
+      await saveAggregate(tx, heroId, 'inventory', inventory!.revision, {
+        ...inventory!.state,
+        revision: inventory!.revision + 1,
+      });
+      await saveAggregate(tx, heroId, 'progress', progress!.revision, progress!.state);
+    });
+    for (const row of await stored()) {
+      const original = before.find(({ kind }) => kind === row.kind)!;
+      const revision = original.revision + 1;
+      expect(row).toMatchObject({
+        schemaVersion: original.schemaVersion,
+        contentVersion: original.contentVersion,
+        revision,
+        serverState: original.serverState,
+      });
+      expect(row.state).toEqual(
+        row.kind === 'inventory'
+          ? { ...(original.state as InventoryState), revision }
+          : original.state,
+      );
+    }
+    const loaded = await loadAggregates(kit.db, heroId);
+    expect(loaded.inventory!.state.revision).toBe(loaded.inventory!.revision);
+    expect(loaded.progress!.state).toEqual(before.find(({ kind }) => kind === 'progress')!.state);
+  });
+
+  it('REQ-SAVE-08 restores a progress v17 snapshot and keeps the previous revision', async () => {
     const { heroId } = await kit.newPlayer();
     const before = await storedProgress(heroId);
-    await addSnapshot(heroId, progressV11(before.state, 41), 1000, 11);
-
+    const state = { ...(before.state as ProgressState), steps: 41 };
+    await addSnapshot(heroId, state, 1000, 17);
     await rollbackAggregate(kit.db, heroId, 'progress', 1000, { confirm: true });
 
     const row = await storedProgress(heroId);
-    expect(row.schemaVersion).toBe(AGGREGATES.progress.schemaVersion);
-    expect(row.state).toEqual({ ...(before.state as ProgressState), steps: 41 });
-    expect((await loadAggregates(kit.db, heroId)).progress!.state.steps).toBe(41);
+    expect(row).toMatchObject({ schemaVersion: 17, revision: before.revision + 1, state });
+    expect((await loadAggregates(kit.db, heroId)).progress!.state).toEqual(state);
+    await rollbackAggregate(kit.db, heroId, 'progress', before.revision, { confirm: true });
+    expect((await storedProgress(heroId)).state).toEqual(before.state);
   });
 
-  it('DA6-1: the state replaced by a rollback keeps its own version and can be restored', async () => {
-    const { heroId } = await kit.newPlayer();
-    const before = await storedProgress(heroId);
-    await kit.db
-      .update(heroAggregates)
-      .set({ state: progressV11(before.state, 7), schemaVersion: 11 })
-      .where(and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'progress')));
-    await addSnapshot(heroId, before.state, 1000, AGGREGATES.progress.schemaVersion);
-    await rollbackAggregate(kit.db, heroId, 'progress', 1000, { confirm: true });
-
-    const [kept] = await kit.db
-      .select()
-      .from(aggregateSnapshots)
-      .where(and(eq(aggregateSnapshots.heroId, heroId), eq(aggregateSnapshots.reason, 'rollback')));
-    expect(kept.schemaVersion).toBe(11);
-
-    await rollbackAggregate(kit.db, heroId, 'progress', kept.revision, { confirm: true });
-    expect((await storedProgress(heroId)).state).toEqual({
-      ...(before.state as ProgressState),
-      steps: 7,
-    });
-  });
-
-  it('DA6-1: a snapshot without a version is read as the last version before DA6', async () => {
-    expect(UNVERSIONED_SNAPSHOT_SCHEMA).toEqual({ inventory: 6, progress: 14 });
-    expect(Object.keys(UNVERSIONED_SNAPSHOT_SCHEMA).sort()).toEqual([...AGGREGATE_KINDS].sort());
-    const { heroId } = await kit.newPlayer();
-    const before = await storedProgress(heroId);
-    await addSnapshot(heroId, { ...(before.state as ProgressState), steps: 5 }, 1000, null);
-    await rollbackAggregate(kit.db, heroId, 'progress', 1000, { confirm: true });
-    expect((await storedProgress(heroId)).state).toMatchObject({ steps: 5 });
-  });
-
-  it('DA6-1: an unversioned snapshot of an older shape is refused by name and changes nothing', async () => {
-    const { heroId } = await kit.newPlayer();
-    const before = await storedProgress(heroId);
-    await addSnapshot(heroId, progressV11(before.state, 41), 1000, null);
-    const error = await rollbackAggregate(kit.db, heroId, 'progress', 1000, {
-      confirm: true,
-    }).catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(AdminToolError);
-    expect((error as Error).message).toContain('cannot be read as schema v14');
-    expect(await storedProgress(heroId)).toEqual(before);
-  });
+  it.each([
+    [16, 'SAVE_FORMAT_UNSUPPORTED'],
+    [18, 'SAVE_FORMAT_UNSUPPORTED'],
+    [null, 'SAVE_FORMAT_UNSUPPORTED'],
+    [17, 'SAVE_DOCUMENT_INVALID'],
+  ] as const)(
+    'REQ-SAVE-11 rejects an unusable rollback snapshot (version %s)',
+    async (version, code) => {
+      const { heroId } = await kit.newPlayer();
+      const before = await storedProgress(heroId);
+      await addSnapshot(heroId, { ...(before.state as ProgressState), steps: -1 }, 1000, version);
+      for (const confirm of [false, true]) {
+        await expect(
+          rollbackAggregate(kit.db, heroId, 'progress', 1000, { confirm }),
+        ).rejects.toMatchObject({ code });
+      }
+      expect(await storedProgress(heroId)).toEqual(before);
+      const snapshots = await kit.db
+        .select()
+        .from(aggregateSnapshots)
+        .where(eq(aggregateSnapshots.heroId, heroId));
+      expect(snapshots.map(({ revision, reason }) => [revision, reason])).toEqual([
+        [1000, 'periodic'],
+      ]);
+    },
+  );
 });

@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { AGGREGATES, upcastAggregate } from '../aggregates/registry';
-import { emptyProgressState } from '../aggregates/progress-state';
 import { DEFAULT_DROP_CONTEXT } from '../tokens/drop-context';
 import { ETokenType } from '../abstraction/hexobject-abstraction';
 import { EDimension } from '../dimensions/dimensions';
@@ -81,17 +79,7 @@ describe('saved quest offers written before DA5a-2', () => {
     expect(questOfferSchema.safeParse({ ...old, definition: null }).success).toBe(false);
   });
 
-  it('reads them in progress v12 and in a saved quest run', () => {
-    const current = { ...emptyProgressState(HERO), quests: { active: [], done: {}, offers } };
-    const v12 = {
-      ...current,
-      ownedUniques: ['lantern-eater'],
-      quests: { ...current.quests, offers: offers.map((offer) => preDa5a2(offer)) },
-    };
-    expect(upcastAggregate('progress', 12, v12, { heroId: HERO })).toEqual(
-      AGGREGATES.progress.schema.parse(current),
-    );
-
+  it('reads them in a saved quest run', () => {
     const board = discBoard();
     const entered = enterQuest(seekerProgress('seeker-1'), {
       questId: 'seeker-1',

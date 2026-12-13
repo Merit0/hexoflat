@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { sampleToken } from '../tokens/token-test-setup';
 import { devTokenMint, grantToDraft, type IInventoryDraft } from './apply-stock';
 import { emptyInventoryState, inventoryStateSchema, mintItem } from './inventory-state';
-import { upcastTokenIdentities } from './upcast-token-identities';
 
 function draft(): IInventoryDraft {
   return { current: emptyInventoryState('hero'), events: [] };
@@ -47,17 +46,11 @@ describe('authoritative token supply', () => {
     expect(bag.current!.bag.filter(Boolean)).toHaveLength(1);
   });
 
-  it('repairs legacy duplicate identities without rerolling stats, and is idempotent', () => {
+  it('rejects duplicate token identities', () => {
     const inventory = emptyInventoryState('hero');
     inventory.bag[0] = { ...mintItem(inventory, 'sword', 1), token: sampleToken() };
+    inventory.idSeq += 1;
     inventory.bag[1] = { ...mintItem(inventory, 'sword', 1), token: sampleToken() };
     expect(inventoryStateSchema.safeParse(inventory).success).toBe(false);
-    const repaired = inventoryStateSchema.parse(
-      upcastTokenIdentities(inventory, { heroId: 'hero' }),
-    );
-    expect(repaired.bag[0]!.token!.id).not.toBe(repaired.bag[1]!.token!.id);
-    expect({ ...repaired.bag[1]!.token!, id: sampleToken().id }).toEqual(sampleToken());
-    expect(upcastTokenIdentities(repaired, { heroId: 'hero' })).toEqual(repaired);
-    expect(inventory.bag[0].token!.id).toBe(inventory.bag[1].token!.id);
   });
 });

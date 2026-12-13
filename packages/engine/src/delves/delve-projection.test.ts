@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
-import { AGGREGATES, upcastAggregate } from '../aggregates/registry';
+import { AGGREGATES } from '../aggregates/registry';
 import { closeDelve, delveEntranceHex, delveEntranceId, openDelveLevels } from './delve-record';
 import { projectDelves } from './delve-projection';
 import { DESCEND, HERO, NORTH, SECRET, enter, mapOf, move } from './delve-test-setup';
@@ -75,17 +75,5 @@ describe('the ids of an entrance and its levels', () => {
     }).delves;
     expect(openDelveLevels(undefined)).toEqual({});
     expect(openDelveLevels(closed)).toEqual({ [WEST]: [delves.records[WEST].levels[0].mapId] });
-  });
-});
-
-describe('progress saved by the first delve model (v14)', () => {
-  it('drops the retired fields and keeps the record', () => {
-    const { delves } = enter(undefined);
-    const current = { ...emptyProgressState(HERO), delves };
-    const stored = JSON.parse(JSON.stringify(current)) as typeof current & { sealedUntil?: object };
-    stored.sealedUntil = { cave: 60_000 };
-    const [level] = stored.delves.records[NORTH].levels as (object & { arrival?: object })[];
-    level.arrival = { columnIndex: 4, rowIndex: 4 };
-    expect(upcastAggregate('progress', 14, stored, { heroId: HERO })).toEqual(current);
   });
 });

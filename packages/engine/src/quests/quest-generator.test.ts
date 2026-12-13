@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
-import { AGGREGATES, upcastAggregate } from '../aggregates/registry';
+import { AGGREGATES, readAggregate } from '../aggregates/registry';
 import { ETokenType } from '../abstraction/hexobject-abstraction';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { DEFAULT_DROP_CONTEXT } from '../tokens/drop-context';
@@ -236,12 +236,7 @@ describe('generated quest execution and persistence', () => {
   it('loads old active quests and round trips the exact generated definition by offer ID', () => {
     const empty = emptyProgressState(input.heroId);
     const active = { questId: 'woodcutter', state: 'active' as const, progress: 0 };
-    const old = upcastAggregate(
-      'progress',
-      11,
-      { ...empty, quests: { active: [active], done: {} } },
-      { heroId: input.heroId },
-    );
+    const old = readAggregate('progress', 17, { ...empty, quests: { active: [active], done: {} } });
     expect(questDefinitionFor(old.quests, active.questId)).toBe(ALL_QUESTS.woodcutter);
     const offer = generateQuestOffers(input, { profiles: [wood] }).find(
       ({ variantId }) => variantId === 'evening-kindling',
@@ -250,11 +245,10 @@ describe('generated quest execution and persistence', () => {
       ...old,
       quests: { active: [{ ...active, questId: offer.id }], done: {}, offers: [offer] },
     };
-    const restored = upcastAggregate(
+    const restored = readAggregate(
       'progress',
       AGGREGATES.progress.schemaVersion,
       JSON.parse(JSON.stringify(stored)),
-      { heroId: input.heroId },
     );
     expect(questDefinitionFor(restored.quests, offer.id)).toEqual(offer.definition);
     const events = Array.from({ length: 7 }, () => event('RESOURCE_GATHERED', { action: 'CUT' }));

@@ -6,7 +6,7 @@ import { groundItemSchema } from '../battle/battle-state';
 import { traderGoodSchema, buybackEntrySchema } from '../trade/trade-state';
 import { listingSchema } from '../trade/listing-state';
 import { itemDimensionOf } from '../inventory/item-dimension';
-import { upcastAggregate } from '../aggregates/registry';
+import { readAggregate } from '../aggregates/registry';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { serializeWorld, deserializeWorld } from '../world/server-world';
 import { createServerWorld } from '../world/open-board';
@@ -162,7 +162,7 @@ describe('persisted dimension migration boundaries', () => {
       token: oldAlien(),
     };
     const raw = { ...old, bag: [cell, ...old.bag.slice(1)] };
-    const loaded = upcastAggregate('inventory', 3, raw, { heroId: 'hero' });
+    const loaded = readAggregate('inventory', 6, raw);
     expect(loaded.bag[0]).toEqual({ ...cell, token: itemTokenSchema.parse(cell.token) });
     expect(loaded.revision).toBe(raw.revision);
     const progress = emptyProgressState('hero');
@@ -173,7 +173,7 @@ describe('persisted dimension migration boundaries', () => {
         ...progress.listings.slice(1),
       ],
     };
-    const loadedProgress = upcastAggregate('progress', 11, rawProgress, { heroId: 'hero' });
+    const loadedProgress = readAggregate('progress', 17, rawProgress);
     expect(loadedProgress.listings[0]!.token).toEqual(itemTokenSchema.parse(oldAlien()));
   });
 

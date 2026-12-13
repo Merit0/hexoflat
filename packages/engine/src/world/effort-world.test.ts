@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contentKey } from '../content/content-keys';
-import { AGGREGATES, upcastAggregate } from '../aggregates/registry';
+import { AGGREGATES, readAggregate } from '../aggregates/registry';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { DELVE_PROFILES } from '../content/delves';
 import { GAME_DAY_RULES } from '../content/game-day.content';
@@ -372,22 +372,17 @@ describe('the stored challenge', () => {
   it('survives a save and a reload', () => {
     const run = asked(scene());
     const version = AGGREGATES.progress.schemaVersion;
-    const progress = upcastAggregate(
-      'progress',
-      version,
-      JSON.parse(JSON.stringify(run.progress)),
-      { heroId: HERO },
-    );
+    const progress = readAggregate('progress', version, JSON.parse(JSON.stringify(run.progress)));
     const world = withTestHeroBack(
       deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0, testGame()),
     );
     expect(applied(correct({ ...run, progress, world })).world.heroCoordinates).toEqual(TARGET);
   });
 
-  it('is absent from a progress saved before effort steps', () => {
+  it('is absent from fresh progress after reading it', () => {
     const old = emptyProgressState(HERO);
     expect(old).not.toHaveProperty('effort');
     const version = AGGREGATES.progress.schemaVersion;
-    expect(upcastAggregate('progress', version, old, { heroId: HERO })).toEqual(old);
+    expect(readAggregate('progress', version, old)).toEqual(old);
   });
 });

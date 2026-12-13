@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { upcastAggregate } from '../aggregates/registry';
 import { progressStateSchema } from '../aggregates/progress-state';
 import { inside } from '../world/delve-world-test-setup';
 import { upcastSavedBoardParams } from './upcast-generation-keys';
@@ -49,15 +48,6 @@ function savedBeforeKeys() {
 }
 
 describe('a saved delve generation keeps its boards after token keys moved into board data', () => {
-  it('progress 16 gets the keys the old code implied and parses as the current state', () => {
-    const { progress, saved } = savedBeforeKeys();
-    expect(JSON.stringify(saved)).not.toMatch(
-      /"hexobject":"stone-wall"|"chest":"chest"|failureEnemy/,
-    );
-    const upcast = upcastAggregate('progress', 16, saved, { heroId: progress.knowledge.heroId });
-    expect(progressStateSchema.parse(upcast)).toEqual(progress);
-  });
-
   it('a progress 16 entry puzzle without the failure enemy no longer parses without the upcaster', () => {
     const { saved } = savedBeforeKeys();
     expect(progressStateSchema.safeParse(saved).success).toBe(false);
@@ -72,9 +62,7 @@ describe('a saved delve generation keeps its boards after token keys moved into 
       spacing: 9,
       place: [{ squad: 'archer-watch', spot: 'deep', minSteps: 1 }],
     };
-    const upcast = upcastAggregate('progress', 16, saved, { heroId: 'hero' }) as SavedProgress;
-    const roster = Object.values(upcast.delves.records)[0].generation.boards.cave.params
-      .delveRoster;
+    const roster = upcastSavedBoardParams(cave.recipe, cave.params, 1).delveRoster;
     expect(roster).toEqual({
       spacing: 3,
       place: [

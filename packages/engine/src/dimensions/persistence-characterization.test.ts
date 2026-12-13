@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { upcastAggregate } from '../aggregates/registry';
+import { readAggregate } from '../aggregates/registry';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { ETokenType } from '../abstraction/hexobject-abstraction';
 import { sampleToken } from '../tokens/token-test-setup';
@@ -40,12 +40,12 @@ describe('D5 stored dimension characterization', () => {
       listings: [{ ...good, unitPrice: 73 }, ...progress.listings.slice(1)],
     };
     const before = structuredClone(raw);
-    const loaded = upcastAggregate('progress', 11, raw, { heroId: 'hero' });
+    const loaded = readAggregate('progress', 17, raw);
     const expected = itemTokenSchema.parse(legacy);
     expect(loaded.traders.ilva?.goods[0]?.token).toEqual(expected);
     expect(loaded.traders.ilva?.buyback[0]).toMatchObject({ unitPrice: 49, token: expected });
     expect(loaded.listings[0]).toMatchObject({ unitPrice: 73, token: expected });
-    expect(upcastAggregate('progress', 11, loaded, { heroId: 'hero' })).toEqual(loaded);
+    expect(readAggregate('progress', 17, loaded)).toEqual(loaded);
     expect(raw).toEqual(before);
   });
 

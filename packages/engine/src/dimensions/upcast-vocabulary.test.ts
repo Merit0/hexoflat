@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ETokenType } from '../abstraction/hexobject-abstraction';
-import { emptyProgressState } from '../aggregates/progress-state';
-import { AGGREGATES, upcastAggregate } from '../aggregates/registry';
 import { HexObjectFactory } from '../factory/hex-object-factory';
-import { emptyInventoryState } from '../inventory/inventory-state';
-import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
-import { generateQuestOffers } from '../quests/quest-generator';
-import { DEFAULT_DROP_CONTEXT } from '../tokens/drop-context';
 import { LEGACY_TOKENS } from '../tokens/legacy-token-fixtures';
 import { itemTokenSchema } from '../tokens/token-schema';
 import { sampleToken } from '../tokens/token-test-setup';
@@ -82,60 +76,6 @@ describe('DA3b-3: pre-DA3b saves load with identical tokens', () => {
       expect(itemTokenSchema.parse(old)).toEqual(token);
       expect(upcastDimensionVocabulary(old)).toEqual(token);
     }
-  });
-
-  it('upcasts inventory v3 to the current version without changing slots, ids or tokens', () => {
-    expect(AGGREGATES.inventory.schemaVersion).toBe(6);
-    const state = emptyInventoryState('hero');
-    state.bag[0] = {
-      id: 'hero:0',
-      key: 'sword',
-      type: EHexobjectGroup.EQUIPMENT,
-      amount: 1,
-      token: LEGACY_TOKENS[0],
-    };
-    const current = json(state);
-    const old = preDa3b(current);
-    const before = structuredClone(old);
-    expect(upcastAggregate('inventory', 3, old, { heroId: 'hero' })).toEqual(
-      AGGREGATES.inventory.schema.parse(current),
-    );
-    expect(old).toEqual(before);
-  });
-
-  it('upcasts progress v11 with quest offers, rewards, listings and drop contexts', () => {
-    expect(AGGREGATES.progress.schemaVersion).toBe(17);
-    const progress = emptyProgressState('hero');
-    const cave = { tokenType: ETokenType.GLOOM, mapTier: 3 } as const;
-    const offers = generateQuestOffers({
-      heroId: 'hero',
-      rngSeed: 'da3b-seed',
-      dayId: 1,
-      issuedToday: 0,
-      count: 7,
-      log: { active: [], done: {} },
-      locationDropContexts: {
-        camping: DEFAULT_DROP_CONTEXT,
-        silesia: DEFAULT_DROP_CONTEXT,
-        'silesia-north': DEFAULT_DROP_CONTEXT,
-        cave,
-      },
-    });
-    expect(offers.some(({ definition }) => definition.rewardDropContext)).toBe(true);
-    const current = json({
-      ...progress,
-      quests: { ...progress.quests, offers },
-      listings: [
-        { key: 'sword', amount: 1, unitPrice: 100, token: LEGACY_TOKENS[2] },
-        ...progress.listings.slice(1),
-      ],
-    });
-    const old = preDa3b(current);
-    expect(JSON.stringify(old)).toContain('"rewardOrigin"');
-    expect(JSON.stringify(old)).not.toContain('"rewardDropContext"');
-    expect(upcastAggregate('progress', 11, old, { heroId: 'hero' })).toEqual(
-      AGGREGATES.progress.schema.parse(current),
-    );
   });
 
   it('loads an old world document with tokenOrigin and old ground tokens', () => {

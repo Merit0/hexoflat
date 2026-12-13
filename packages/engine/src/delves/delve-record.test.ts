@@ -3,7 +3,7 @@ import { DELVE_ENTRY_MODEL } from '../content/boards/models/delve-entry';
 import { BOARD_MODELS } from '../content/boards/models';
 import { DELVE_PROFILES, DELVE_TABLE_RULES } from '../content/delves';
 import { emptyProgressState } from '../aggregates/progress-state';
-import { AGGREGATES, upcastAggregate } from '../aggregates/registry';
+import { AGGREGATES, readAggregate } from '../aggregates/registry';
 import { trackGameDay } from '../game-day/game-day';
 import { GAME_DAY_RULES } from '../content/game-day.content';
 import { KNOWLEDGE_RULES } from '../knowledge/math';
@@ -221,13 +221,10 @@ describe('the recipe version', () => {
     expect(opened.record.levels[1].mapId).toBeUndefined();
     expect(opened.record.levels[1].recipeVersion).toBe(model.version);
     const progress = { ...emptyProgressState(HERO), delves: opened.delves };
-    const saved = upcastAggregate(
+    const saved = readAggregate(
       'progress',
       AGGREGATES.progress.schemaVersion,
       JSON.parse(JSON.stringify(progress)),
-      {
-        heroId: HERO,
-      },
     ).delves!;
 
     try {
@@ -285,11 +282,10 @@ it('REQ-DELVE-008 loads an older save and pins only its remaining levels on firs
     ...emptyProgressState(HERO),
     delves: { ...delves, records: { [NORTH]: legacy } },
   };
-  const saved = upcastAggregate(
+  const saved = readAggregate(
     'progress',
     AGGREGATES.progress.schemaVersion,
     JSON.parse(JSON.stringify(progress)),
-    { heroId: HERO },
   ).delves!;
   const reentered = enter(saved).entered!;
   expect(reentered.fresh).toBe(false);
@@ -332,7 +328,7 @@ describe('the delves of a hero in the progress', () => {
   it('survive a save and are absent in an older one', () => {
     const version = AGGREGATES.progress.schemaVersion;
     const load = (state: unknown) =>
-      upcastAggregate('progress', version, JSON.parse(JSON.stringify(state)), { heroId: HERO });
+      readAggregate('progress', version, JSON.parse(JSON.stringify(state)));
     expect(load(progress)).toEqual(progress);
     expect(load(emptyProgressState(HERO)).delves).toBeUndefined();
   });
