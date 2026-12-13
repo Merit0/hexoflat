@@ -10,6 +10,7 @@ import { createTokenFactory } from '@hexoflat/engine/tokens/factory/create-token
 import { LEGACY_SHIELD, LEGACY_SWORD } from '@hexoflat/engine/tokens/legacy-token-fixtures';
 import { resolveTokenSprite } from '@hexoflat/engine/tokens/sprite-fallback';
 import { SPRITE_MANIFEST } from '@hexoflat/engine/tokens/sprite-manifest';
+import { writeBoardWorld } from '@hexoflat/engine/world/board-world-document';
 import type { ItemToken } from '@hexoflat/engine/tokens/token-schema';
 import type {
   InventoryState,
@@ -21,12 +22,7 @@ import {
   readServerDocument,
   writeServerDocument,
 } from '../expedition/expedition-store';
-import {
-  deserializeWorld,
-  onHeldMap,
-  placeHeroIn,
-  serializeWorld,
-} from '../world/world-test-support';
+import { deserializeWorld, onHeldMap, placeHeroIn } from '../world/world-test-support';
 import { WorldService } from '../world/world.service';
 import { createTestKit, envelope, type TestKit, withoutDelveEntrances } from './player-test-kit';
 
@@ -430,7 +426,7 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
         JSON.parse((await readServerDocument(kit.db, expeditionId, key))!),
         0,
       );
-      const raw = { ...serializeWorld(stored), contentVersion: 1 };
+      const raw = { ...writeBoardWorld(stored), contentVersion: 1 };
       await kit.db.transaction((tx) =>
         writeServerDocument(tx, expeditionId, key, JSON.stringify(raw)),
       );

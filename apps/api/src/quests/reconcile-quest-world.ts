@@ -22,7 +22,7 @@ export async function reconcileQuestWorld(
   requiredEntrance?: string,
 ): Promise<void> {
   const rawQuest = await readServerDocument(tx, expeditionId, 'srv-quest');
-  if (rawQuest && isStaleSuspendedRun(parseQuestRunDoc(rawQuest), progress))
+  if (rawQuest !== null && isStaleSuspendedRun(parseQuestRunDoc(rawQuest), progress))
     await deleteServerDocument(tx, expeditionId, 'srv-quest');
   const index = await readWorldIndex(tx, expeditionId);
   for (const mapId of mapIdsIn(index)) {

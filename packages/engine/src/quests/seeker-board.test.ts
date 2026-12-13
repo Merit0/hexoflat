@@ -7,6 +7,16 @@ import { HERO, seekerProgress } from './seeker-test-setup';
 import { generatedEntrance, questAtChest, requireQuestDoc } from './seeker-entrance-setup';
 import { executeQuestRunCommand, parseQuestRunDoc } from './seeker-commands';
 import { projectQuestRunDoc } from './projection';
+import { loadSeekerBoard, saveSeekerBoard } from './seeker-board';
+
+it('REQ-SAVE-02 the current srv-quest document survives loading and re-saving the visit', () => {
+  const { doc } = questAtChest('seeker-current-document');
+  const stored = JSON.parse(JSON.stringify(doc)) as unknown;
+  const loaded = parseQuestRunDoc(JSON.stringify(stored));
+  const { tokenMap } = loadSeekerBoard(loaded.board, loaded.run.seed, testGame());
+  const saved = { ...loaded, board: saveSeekerBoard(loaded.board, tokenMap) };
+  expect(JSON.parse(JSON.stringify(saved))).toEqual(stored);
+});
 
 it('REQ-ID-05 Seeker board instances with the same seed use distinct ids in one game registry', () => {
   const game = testGame();

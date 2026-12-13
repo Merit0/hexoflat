@@ -9,6 +9,12 @@ import { io, type Socket as ClientSocket } from 'socket.io-client';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { JwtAuthModule } from '../auth/jwt-auth.module';
 import { DB } from '../db/db.module';
+import {
+  ensureExpedition,
+  readServerDocument,
+  writeServerDocument,
+} from '../expedition/expedition-store';
+import { WorldService } from '../world/world.service';
 import { PlayerModule } from './player.module';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
 
@@ -184,6 +190,84 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
     const map = (await rest.json()) as { locationKey: string; heroCoordinates: unknown };
     expect(map.locationKey).toBe('camping');
     expect(map.heroCoordinates).toEqual(answer.hero.coordinates);
+  });
+
+  it('REQ-SAVE-04 HTTP refuses old world shapes and diagnoses damage to a current document', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const world = app.get(WorldService);
+    const entered = await world.execute(userId, {
+      commandId: randomUUID(),
+      heroId,
+      aggregate: 'progress',
+      expectedRevision: 0,
+      command: { type: 'WORLD_ENTER', payload: { heroId, locationKey: 'camping' } },
+    });
+    expect(entered.result).toBe('applied');
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    const key = `srv-world:${entered.hero!.mapId}`;
+    const current = JSON.parse((await readServerDocument(kit.db, expeditionId, key))!) as Record<
+      string,
+      unknown
+    >;
+    const bearer = await jwt.signAsync({ sub: userId, tokenVersion: 0 });
+
+    for (const [document, status, code] of [
+      [{ ...current, format: undefined, contentVersion: 1 }, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+      [{ ...current, format: 'static-board' }, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+      [{ ...current, format: 'unknown-board' }, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+      [{ ...current, board: {} }, 500, 'SAVE_DOCUMENT_INVALID'],
+      [{ ...current, engagement: {} }, 500, 'SAVE_DOCUMENT_INVALID'],
+      [
+        { ...current, board: { ...(current.board as object), tokens: [{}] } },
+        500,
+        'SAVE_DOCUMENT_INVALID',
+      ],
+    ] as const) {
+      const stored = JSON.stringify(document);
+      await kit.db.transaction((tx) => writeServerDocument(tx, expeditionId, key, stored));
+      const response = await fetch(`${url}/player/world`, {
+        headers: { Authorization: `Bearer ${bearer}` },
+      });
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual({ code });
+      expect(await readServerDocument(kit.db, expeditionId, key)).toBe(stored);
+    }
+  });
+
+  it('REQ-SAVE-05 srv-quest without board and a damaged board produce distinct HTTP and socket codes', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const client = await connect(userId);
+    await waitFor(client, 'connect');
+    const snapshot = waitFor<Snapshot>(client, 'hero:snapshot');
+    client.emit('hero:subscribe', {});
+    const { aggregates } = await snapshot;
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    const bearer = await jwt.signAsync({ sub: userId, tokenVersion: 0 });
+
+    for (const [board, status, code] of [
+      [undefined, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+      [null, 500, 'SAVE_DOCUMENT_INVALID'],
+    ] as const) {
+      const stored = JSON.stringify({ run: {}, camp: null, board });
+      await kit.db.transaction((tx) => writeServerDocument(tx, expeditionId, 'srv-quest', stored));
+      const response = await fetch(`${url}/player/quest`, {
+        headers: { Authorization: `Bearer ${bearer}` },
+      });
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual({ code });
+
+      const error = waitFor(client, 'hero:error');
+      const commandId = randomUUID();
+      client.emit('quest:command', {
+        commandId,
+        heroId,
+        aggregate: 'progress',
+        expectedRevision: aggregates.progress.revision,
+        command: { type: 'QUEST_PAUSE', payload: { heroId } },
+      });
+      expect(await error).toEqual({ code, commandId });
+      expect(await readServerDocument(kit.db, expeditionId, 'srv-quest')).toBe(stored);
+    }
   });
 
   it('refuses a world command before subscribing', async () => {

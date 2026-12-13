@@ -17,7 +17,13 @@ import {
 import { hexDistance } from '../utils/hex-utils';
 import { seekerFieldView, type SeekerEntrance } from './cloned-field';
 import type { GameBoards } from '../world/game-boards';
+import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { stepHero } from '../world/hero-presence';
+import {
+  parseSaveDocument,
+  SaveDocumentInvalidError,
+  SaveFormatUnsupportedError,
+} from '../world/save-document-error';
 import {
   createSeekerBoard,
   leaveQuestBoard,
@@ -88,15 +94,24 @@ const questRunDocSchema = z
     camp: presenceSchema.nullable(),
     suspended: z.boolean().optional(),
   })
-  .strict();
+  .strict()
+  .refine(
+    ({ board }) => board.board.tokens.some(({ key }) => key === HEXOBJECT_KEYS.CAMPING_ENTRANCE),
+    { path: ['board'], message: 'SEEKER_DOOR_MISSING' },
+  );
 
 export function parseQuestRunDoc(raw: string): QuestRunDoc {
-  const parsed = questRunDocSchema.safeParse(JSON.parse(raw));
-  if (!parsed.success) throw new Error('SEEKER_DOCUMENT_INVALID', { cause: parsed.error });
-  return {
-    ...parsed.data,
-    run: parseQuestRun(parsed.data.run),
-  };
+  const value = parseSaveDocument(raw, 'srv-quest');
+  if (!Object.hasOwn(value, 'board')) {
+    throw new SaveFormatUnsupportedError('srv-quest without board');
+  }
+  try {
+    const doc = questRunDocSchema.parse(value);
+    return { ...doc, run: parseQuestRun(doc.run) };
+  } catch (error) {
+    if (error instanceof z.ZodError) throw new SaveDocumentInvalidError('srv-quest', error);
+    throw error;
+  }
 }
 
 export function isStaleSuspendedRun(doc: QuestRunDoc, progress: ProgressState): boolean {

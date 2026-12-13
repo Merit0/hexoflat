@@ -124,7 +124,7 @@ describe('Treasure Seeker field cloned from the origin map', () => {
     const { entered } = enter();
     const { run, camp } = entered.doc!;
     expect(() => parseQuestRunDoc(JSON.stringify({ run, camp }))).toThrow(
-      'SEEKER_DOCUMENT_INVALID',
+      expect.objectContaining({ code: 'SAVE_FORMAT_UNSUPPORTED' }),
     );
   });
 

@@ -31,12 +31,7 @@ import {
   writeServerDocument,
 } from '../expedition/expedition-store';
 import { HeroesService } from '../heroes/heroes.service';
-import {
-  gameBoardsOf,
-  isStaleWorldDocument,
-  loadWorldDocument,
-  worldDocumentKey,
-} from '../world/world-documents';
+import { gameBoardsOf, loadWorldDocument, readStoredWorldHeader } from '../world/world-documents';
 import { readWorldIndex } from '../world/world-index';
 import { returnCellOf } from '../world/hero-place';
 import {
@@ -70,7 +65,7 @@ export interface QuestRunResponse {
 
 async function readDoc(tx: Tx | Db, expeditionId: string): Promise<QuestRunDoc | null> {
   const raw = await readServerDocument(tx, expeditionId, QUEST_RUN_KEY);
-  return raw ? parseQuestRunDoc(raw) : null;
+  return raw === null ? null : parseQuestRunDoc(raw);
 }
 
 async function battleOpen(
@@ -79,9 +74,8 @@ async function battleOpen(
   mapId: string | undefined,
 ): Promise<boolean> {
   if (!mapId) return false;
-  const raw = await readServerDocument(tx, expeditionId, worldDocumentKey(mapId));
-  if (!raw || isStaleWorldDocument(raw)) return false;
-  return !!(JSON.parse(raw) as { battle?: unknown }).battle;
+  const held = await readStoredWorldHeader(tx, expeditionId, mapId);
+  return !!held?.battleId && !held.stale;
 }
 
 async function entranceOf(

@@ -10,6 +10,10 @@ import {
 } from '@nestjs/websockets';
 import type { DefaultEventsMap, Namespace, Socket } from 'socket.io';
 import { z } from 'zod';
+import {
+  SaveDocumentInvalidError,
+  SaveFormatUnsupportedError,
+} from '@hexoflat/engine/world/save-document-error';
 import { verifyAccessToken } from '../auth/jwt-auth.guard';
 import { DB, type Db } from '../db/db.module';
 import { HeroesService } from '../heroes/heroes.service';
@@ -190,10 +194,12 @@ export class PlayerGateway implements OnGatewayInit, OnGatewayDisconnect {
   private fail(client: PlayerSocket, error: unknown, commandId?: unknown): void {
     const noArrival = noArrivalLine(error);
     if (noArrival) logger.error(noArrival);
-    const code: PlayerErrorCode | 'INTERNAL' =
+    const code =
       typeof error === 'string'
         ? (error as PlayerErrorCode)
-        : error instanceof PlayerCommandError
+        : error instanceof PlayerCommandError ||
+            error instanceof SaveFormatUnsupportedError ||
+            error instanceof SaveDocumentInvalidError
           ? error.code
           : 'INTERNAL';
     client.emit('hero:error', {

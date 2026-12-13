@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- L0a.1: world, battle, Seeker and index document readers distinguish unsupported shapes from damaged saves in HTTP and WebSocket (REQ-SAVE-01..07)
 - T5: Seeker opens through `openBoard` as an 18×17 VISIT with a unique id and shared registry (REQ-ID-05). The visit document holds door, chest and loot tokens. The hero uses ACTOR and the 32×24 recipe and fieldless Seeker reader are gone.
 - T4c-11b: web reads through the session registry, cache probes stay JSON, and visible token events redraw cells. The hero remains on TOP until Leave battle or login settlement carries the same token to camp (REQ-TOK-01, REQ-HERO-08).
 - T4c-11a: world command replies can include fog-filtered `tokenEvents` for UI reactions (REQ-CMD-04/06). `tileDiffs` updates the board and registry. Web migration and Playwright follow in T4c-11b.

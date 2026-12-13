@@ -1,7 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
-import { TRADERS, traderView, type ProgressState } from '@hexoflat/engine';
+import { createServerWorld, TRADERS, traderView, type ProgressState } from '@hexoflat/engine';
+import { battleWith, hero, skeleton } from '@hexoflat/engine/battle/battle-test-setup';
+import { BATTLE_CENTRE } from '@hexoflat/engine/battle/hex-battle-geom';
+import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spot';
 import { coinPriceOf } from '@hexoflat/engine/content/content-accessors';
 import { mintBaseToken } from '@hexoflat/engine/tokens/game-tokens';
@@ -11,7 +14,8 @@ import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state'
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { commandJournal, heroAggregates, itemLedger } from '../db/schema';
-import { ensureExpedition, writeServerDocument } from '../expedition/expedition-store';
+import { ensureExpedition } from '../expedition/expedition-store';
+import { saveWorldDocument } from '../world/world-documents';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
 
 const dbAvailable = inject('dbAvailable');
@@ -267,9 +271,19 @@ describe.skipIf(!dbAvailable)('the camp trader on the server (real Postgres)', (
   it('refuses buying and refreshing with BATTLE_OPEN while a battle is open on the map', async () => {
     const { userId, heroId, mapId, swordPrice } = await heroInCamp(NEAR);
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-    await kit.db.transaction((tx) =>
-      writeServerDocument(tx, expeditionId, `srv-world:${mapId}`, JSON.stringify({ battle: {} })),
+    const world = createServerWorld(
+      'camping',
+      mapId,
+      'shop-battle',
+      heroId,
+      { equip: {} },
+      testGame(),
     );
+    world.battle = battleWith([
+      hero(BATTLE_CENTRE, { id: heroId }),
+      skeleton('shop-enemy', getHexNeighbors(BATTLE_CENTRE)[0]),
+    ]);
+    await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, world));
     const before = await snapshotOf(userId, heroId);
 
     const bought = await kit.service.execute(

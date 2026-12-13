@@ -17,6 +17,7 @@ import {
 } from '@hexoflat/engine/world/server-world';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
+import { serializeWorldDocument } from '@hexoflat/engine/world/static-board-document';
 import { JwtAuthModule } from '../auth/jwt-auth.module';
 import { corsOptions } from '../cors';
 import { DB } from '../db/db.module';
@@ -201,7 +202,8 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
         .boardGeneration,
     ).toEqual(saved.boardGeneration);
     expect(projectWorldForClient(saved, 'PLAYER')).not.toHaveProperty('boardGeneration');
-    const raw = JSON.stringify(saved);
+    const stored = serializeWorldDocument(held);
+    const raw = JSON.stringify(stored);
     await kit.db.transaction(async (tx) => {
       await writeWorldIndex(tx, expeditionId, { surface: {}, delves: { [entrance]: [mapId] } });
       await writeServerDocument(tx, expeditionId, key, raw);
@@ -237,9 +239,13 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
         },
       });
       expect(await readServerDocument(kit.db, expeditionId, key)).toBe(raw);
-      delete saved.boardGeneration;
       await kit.db.transaction((tx) =>
-        writeServerDocument(tx, expeditionId, key, JSON.stringify(saved)),
+        writeServerDocument(
+          tx,
+          expeditionId,
+          key,
+          JSON.stringify({ ...stored, boardGeneration: undefined }),
+        ),
       );
       expect(await (await inspect(userId)).json()).toEqual({ mapId, status: 'UNAVAILABLE' });
       vi.stubEnv('NODE_ENV', 'production');

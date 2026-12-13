@@ -127,6 +127,42 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
     return { userId, heroId, expeditionId, docKey, spot, started };
   }
 
+  it('REQ-SAVE-03 an open battle and its source board keep their stored documents after re-saving', async () => {
+    const { expeditionId, docKey, started } = await openBattle(0, 'silesia');
+    const boardId = battleBoardMapId(started.steps![0].battle!.id);
+    const mapId = docKey.slice('srv-world:'.length);
+    const keys = [docKey, boardId];
+    const stored = await Promise.all(
+      keys.map((key) => readServerDocument(kit.db, expeditionId, key)),
+    );
+    const loaded = await readStoredWorld(kit.db, expeditionId, mapId);
+    await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, loaded));
+    for (const [index, key] of keys.entries()) {
+      expect(JSON.parse((await readServerDocument(kit.db, expeditionId, key))!)).toEqual(
+        JSON.parse(stored[index]!),
+      );
+    }
+  });
+
+  it('REQ-SAVE-06 diagnoses an unsupported battle format separately from damaged battle data', async () => {
+    const { userId, heroId, expeditionId, started } = await openBattle(0, 'silesia');
+    const boardId = battleBoardMapId(started.steps![0].battle!.id);
+    const current = JSON.parse(
+      (await readServerDocument(kit.db, expeditionId, boardId))!,
+    ) as Record<string, unknown>;
+    for (const [document, code] of [
+      [{ ...current, format: undefined }, 'SAVE_FORMAT_UNSUPPORTED'],
+      [{ ...current, format: 'battle-before-field' }, 'SAVE_FORMAT_UNSUPPORTED'],
+      [{ ...current, board: null }, 'SAVE_DOCUMENT_INVALID'],
+      [{ ...current, sourceMapId: 'other-map' }, 'SAVE_DOCUMENT_INVALID'],
+    ] as const) {
+      await kit.db.transaction((tx) =>
+        writeServerDocument(tx, expeditionId, boardId, JSON.stringify(document)),
+      );
+      await expect(world.snapshot(userId, heroId)).rejects.toMatchObject({ code });
+    }
+  });
+
   it('REQ-SRV-BTL-004 saves a used potion during battle and closing never spends it again', async () => {
     process.env.HEXOFLAT_E2E_FIXTURES = '1';
     try {

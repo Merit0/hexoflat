@@ -10,6 +10,7 @@ import {
   Inject,
   Post,
   Req,
+  UseFilters,
   UseGuards,
 } from '@nestjs/common';
 import { z } from 'zod';
@@ -21,9 +22,11 @@ import { QuestRunService } from '../quests/quest-run.service';
 import { HERO_SESSIONS, type HeroSessions } from './hero-sessions';
 import { PlayerCommandService } from './player-command.service';
 import { PlayerCommandError } from './player-command.types';
+import { SaveDocumentFilter } from '../common/save-document.filter';
 
 @Controller('player')
 @UseGuards(JwtAuthGuard)
+@UseFilters(SaveDocumentFilter)
 export class PlayerController {
   constructor(
     @Inject(PlayerCommandService) private readonly commands: PlayerCommandService,

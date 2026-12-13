@@ -8,6 +8,8 @@ import HexMapModel, {
 } from '../map/models/hex-map-model';
 import { coordinateKey } from '../utils/hex-utils';
 import {
+  BoardDocumentError,
+  boardDocumentCellSchema,
   boardDocumentTokenSchema,
   documentTokenOf,
   objectOfDocumentToken,
@@ -21,15 +23,32 @@ const staticTokenEntrySchema = boardDocumentTokenSchema.extend({
 });
 export type StaticTokenEntry = z.infer<typeof staticTokenEntrySchema>;
 
-const cellPatchSchema = z.record(z.string(), z.unknown());
+const savedTokenEntrySchema = staticTokenEntrySchema.extend({
+  key: z.string().min(1),
+});
+
+const cellFields = boardDocumentCellSchema.shape;
+const cellPatchSchema = z.strictObject({
+  imagePath: z.string().optional(),
+  tileKey: z.string().nullable().optional(),
+  movementBlocked: z.literal(true).nullable().optional(),
+  resourceSpawner: cellFields.resourceSpawner.nullable(),
+  pendingAction: cellFields.pendingAction.nullable(),
+  terrain: cellFields.terrain.nullable(),
+  exit: cellFields.exit.nullable(),
+  regionId: cellFields.regionId.nullable(),
+  secretPathNumber: cellFields.secretPathNumber.nullable(),
+});
+type CellPatch = z.infer<typeof cellPatchSchema>;
+const cellKeySchema = z.string().regex(/^\d+:\d+$/);
 
 export const staticBoardStateSchema = z.strictObject({
   schemaVersion: z.string().min(1),
   nextTokenSerial: z.number().int().min(1),
-  revealed: z.array(z.unknown()),
-  tokens: z.array(z.unknown()),
-  removed: z.record(z.string(), z.unknown()),
-  cells: z.record(z.string(), z.unknown()),
+  revealed: z.array(cellKeySchema),
+  tokens: z.array(savedTokenEntrySchema),
+  removed: z.record(z.string().min(1), z.string().min(1)),
+  cells: z.record(cellKeySchema, cellPatchSchema),
 });
 export type StaticBoardState = z.infer<typeof staticBoardStateSchema>;
 
@@ -58,10 +77,7 @@ const sameValue = (a: unknown, b: unknown) => canonical(a ?? null) === canonical
 
 const cellOf = (tile: ISerializedHexTile): string => coordinateKey(tile.coordinates!);
 
-function cellPatch(
-  drawn: ISerializedHexTile,
-  live: ISerializedHexTile,
-): Record<string, unknown> | null {
+function cellPatch(drawn: ISerializedHexTile, live: ISerializedHexTile): CellPatch | null {
   const fields = new Set([...Object.keys(drawn), ...Object.keys(live)]);
   const patch: Record<string, unknown> = {};
   for (const field of fields) {
@@ -84,7 +100,7 @@ export function diffStaticBoard(
   }
   const tokens: StaticTokenEntry[] = [];
   const removed: Record<string, string> = {};
-  const cells: Record<string, Record<string, unknown>> = {};
+  const cells: Record<string, CellPatch> = {};
   const revealed: string[] = [];
   const claimed = new Set<string>();
   for (const tile of live.tiles) {
@@ -162,18 +178,23 @@ export function applyStaticBoardState(
   schema: ISerializedHexMap,
   state: StaticBoardChanges,
   drop: (reason: string) => void,
+  drawingChanged: boolean,
 ): ISerializedHexMap {
   const map = structuredClone(schema);
   const tiles = new Map(map.tiles.map((tile) => [cellOf(tile), tile]));
   const drawnAt = new Map<string, ISerializedHexTile>();
   for (const tile of map.tiles) if (tile.hexobject) drawnAt.set(tile.hexobject.id, tile);
+  const incompatibleChange = (reason: string) => {
+    if (!drawingChanged) throw new BoardDocumentError(reason);
+    drop(reason);
+  };
 
-  const lift = (id: string, savedKey: unknown): boolean => {
+  const lift = (id: string, savedKey: string): boolean => {
     const tile = drawnAt.get(id);
-    if (!tile) drop(`token ${id}: no longer drawn`);
+    if (!tile) incompatibleChange(`token ${id}: no longer drawn`);
     else if (tile.hexobject?.hexobjectKey !== savedKey)
-      drop(
-        `token ${id}: drawn as ${String(tile.hexobject?.hexobjectKey)}, saved as ${String(savedKey)}`,
+      incompatibleChange(
+        `token ${id}: drawn as ${String(tile.hexobject?.hexobjectKey)}, saved as ${savedKey}`,
       );
     else {
       tile.hexobject = null;
@@ -188,41 +209,41 @@ export function applyStaticBoardState(
   for (const raw of state.tokens) {
     const entry = staticTokenEntrySchema.safeParse(raw);
     if (entry.success) entries.push(entry.data);
-    else drop('token: unreadable entry');
+    else incompatibleChange(`token ${raw.id}: unknown key`);
   }
-  const moved = entries.filter((entry) => entry.drawn !== undefined);
   const added = entries.filter((entry) => entry.drawn === undefined);
 
   const place = (token: BoardDocumentToken) => {
     const at = coordinateKey(token.at);
     const tile = tiles.get(at);
     const slot = token.covered ? 'hiddenObject' : 'hexobject';
-    if (!tile) return drop(`token ${token.id}: cell ${at} is not drawn`);
-    if (tile[slot]) return drop(`token ${token.id}: cell ${at} is taken`);
+    if (!tile) return incompatibleChange(`token ${token.id}: cell ${at} is not drawn`);
+    if (tile[slot]) return incompatibleChange(`token ${token.id}: cell ${at} is taken`);
     const object = objectOfDocumentToken(token);
-    if (!hydrates({ ...tile, [slot]: object })) return drop(`token ${token.id}: cannot be read`);
+    if (!hydrates({ ...tile, [slot]: object }))
+      throw new BoardDocumentError(`token ${token.id}: cannot be read`);
     tile[slot] = object;
   };
-  const lifted = moved.filter((entry) => lift(entry.id, entry.drawn));
+  const lifted = entries.filter(
+    (entry) => entry.drawn !== undefined && lift(entry.id, entry.drawn),
+  );
   lifted.forEach(place);
   added.forEach(place);
 
-  for (const [at, raw] of Object.entries(state.cells)) {
-    const patch = cellPatchSchema.safeParse(raw);
+  for (const [at, patch] of Object.entries(state.cells)) {
     const tile = tiles.get(at);
-    if (!patch.success) drop(`cell ${at}: unreadable entry`);
-    else if (!tile) drop(`cell ${at}: not drawn`);
+    if (!tile) incompatibleChange(`cell ${at}: not drawn`);
     else {
       const next = patched(
         tile,
-        withDrawnSpawner(tile, patch.data, (reason) => drop(`cell ${at}: ${reason}`)),
+        withDrawnSpawner(tile, patch, (reason) => drop(`cell ${at}: ${reason}`)),
       );
-      if (!hydrates(next)) drop(`cell ${at}: cannot be read`);
-      else replaceFields(tile, next);
+      if (!hydrates(next)) throw new BoardDocumentError(`cell ${at}: cannot be read`);
+      replaceFields(tile, next);
     }
   }
 
-  const revealed = new Set(state.revealed.filter((at) => typeof at === 'string'));
+  const revealed = new Set(state.revealed);
   for (const tile of map.tiles) tile.isRevealed = !!tile.isRevealed || revealed.has(cellOf(tile));
   return map;
 }

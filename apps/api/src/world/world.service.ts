@@ -502,7 +502,7 @@ export class WorldService {
     let world: ServerWorld | null;
     const progressState = structuredClone(progress.state);
     const heldQuest = await readServerDocument(tx, expeditionId, 'srv-quest');
-    if (heldQuest && !parseQuestRunDoc(heldQuest).suspended) {
+    if (heldQuest !== null && !parseQuestRunDoc(heldQuest).suspended) {
       await journal('rejected', [], 'QUEST_OPEN', null);
       return respond('rejected', 'QUEST_OPEN', [], [], null);
     }

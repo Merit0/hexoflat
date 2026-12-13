@@ -683,22 +683,18 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect(await worldKeys(player)).toEqual(before);
     });
 
-    it('drops the cave stub an older index names', async () => {
+    it('REQ-SAVE-07 refuses the shared cave entry of an older index without rewriting it', async () => {
       const player = await newHero();
       await placeHeroIn(world, player.userId, player.heroId, 'silesia');
       const index = await indexOf(player);
+      const old = JSON.stringify({ ...index, cave: randomUUID() });
       await kit.db.transaction((tx) =>
-        writeServerDocument(
-          tx,
-          player.expeditionId,
-          'srv-index',
-          JSON.stringify({ ...index, cave: randomUUID() }),
-        ),
+        writeServerDocument(tx, player.expeditionId, 'srv-index', old),
       );
-      const { mapId } = (await enterThrough(player, NORTH_GATE)).hero!;
-      const saved = await indexOf(player);
-      expect(saved).not.toHaveProperty('cave');
-      expect(saved.delves).toEqual({ [NORTH]: [mapId] });
+      await expect(world.ensure(player.userId, player.heroId, 'silesia')).rejects.toMatchObject({
+        code: 'SAVE_FORMAT_UNSUPPORTED',
+      });
+      expect(await readServerDocument(kit.db, player.expeditionId, 'srv-index')).toBe(old);
     });
   });
 

@@ -29,8 +29,10 @@ const actorPlacement = z.strictObject({
   remains: graveSchema.omit({ hex: true, id: true }).optional(),
 });
 
+export const BATTLE_DOCUMENT_FORMAT = 'battle-field' as const;
+
 const battleDocumentSchema = z.strictObject({
-  format: z.literal('battle-field'),
+  format: z.literal(BATTLE_DOCUMENT_FORMAT),
   owner: z.literal('BATTLE'),
   boardId: z.string().min(1),
   sourceMapId: z.string().min(1),
@@ -59,7 +61,7 @@ export function battleDocumentOf(battle: BattleState, sourceMapId: string): Batt
   });
   const { boardId } = battle;
   return {
-    format: 'battle-field',
+    format: BATTLE_DOCUMENT_FORMAT,
     owner: 'BATTLE',
     boardId,
     sourceMapId,

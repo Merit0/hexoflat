@@ -25,7 +25,7 @@ import {
   writeServerDocument,
 } from '../expedition/expedition-store';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
-import { isStaleWorldDocument, saveWorldDocument } from './world-documents';
+import { saveWorldDocument } from './world-documents';
 import { readStoredWorld } from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
 import {
@@ -768,7 +768,6 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(stored).toMatchObject({ format: 'static-board-field', locationKey: 'silesia' });
     expect(stored).not.toHaveProperty('map');
     expect(stored).not.toHaveProperty('contentVersion');
-    expect(isStaleWorldDocument(text)).toBe(false);
     expect(stored.board.schemaVersion).toBe(served.descriptor.drawingHash);
     const added = stored.board.tokens.filter((token) => token.drawn === undefined);
     expect(added.map(({ id }) => id).sort()).toEqual(['silesia:t1', 'silesia:t2']);

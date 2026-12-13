@@ -1,9 +1,15 @@
+import { z } from 'zod';
 import { openDelveLevels, type DelvesState } from '@hexoflat/engine/delves/delve-record';
 import {
+  DELVE_LOCATION,
   SURFACE_LOCATION_KEYS,
-  type LocationKey,
   type SurfaceLocationKey,
 } from '@hexoflat/engine/registry/location-key';
+import {
+  parseSaveDocument,
+  SaveDocumentInvalidError,
+  SaveFormatUnsupportedError,
+} from '@hexoflat/engine/world/save-document-error';
 import { readServerDocument, writeServerDocument } from '../expedition/expedition-store';
 import type { Executor, Tx } from '../player/aggregate-store';
 
@@ -14,16 +20,30 @@ export interface WorldIndex {
   delves: Record<string, string[]>;
 }
 
-type StoredIndex = Partial<Record<LocationKey, string>> & { delves?: Record<string, string[]> };
+const mapIdSchema = z.string().min(1);
+const surfaceShape = Object.fromEntries(
+  SURFACE_LOCATION_KEYS.map((key) => [key, mapIdSchema.optional()]),
+) as Record<SurfaceLocationKey, z.ZodOptional<typeof mapIdSchema>>;
+const storedIndexSchema = z.strictObject({
+  ...surfaceShape,
+  delves: z.record(z.string(), z.array(mapIdSchema)),
+});
 
 export async function readWorldIndex(exec: Executor, expeditionId: string): Promise<WorldIndex> {
   const raw = await readServerDocument(exec, expeditionId, INDEX_KEY);
-  const stored = raw ? (JSON.parse(raw) as StoredIndex) : {};
+  if (raw === null) return { surface: {}, delves: {} };
+  const value = parseSaveDocument(raw, INDEX_KEY);
+  if (!Object.hasOwn(value, 'delves') || Object.hasOwn(value, DELVE_LOCATION)) {
+    throw new SaveFormatUnsupportedError(INDEX_KEY);
+  }
+  const parsed = storedIndexSchema.safeParse(value);
+  if (!parsed.success) throw new SaveDocumentInvalidError(INDEX_KEY, parsed.error);
+  const stored = parsed.data;
   const surface = SURFACE_LOCATION_KEYS.flatMap((key) => {
     const mapId = stored[key];
     return mapId ? [[key, mapId] as const] : [];
   });
-  return { surface: Object.fromEntries(surface), delves: stored.delves ?? {} };
+  return { surface: Object.fromEntries(surface), delves: stored.delves };
 }
 
 export async function writeWorldIndex(

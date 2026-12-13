@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { battleStateSchema } from '../battle/battle-state';
-import type { BoardDescriptor } from '../boards/board-descriptors';
 import { boardDocumentOf, boardDocumentSchema, boardJsonOf } from '../boards/board-document';
 import { boardGenerationSchema } from '../boards/pipeline/generation-diagnostics';
 import { CONTENT_VERSION } from '../content/content-version';
@@ -12,8 +11,24 @@ import { dropContextSchema } from '../tokens/drop-context';
 import { boardOwnerSchema } from './board-owner';
 import type { GameBoards } from './game-boards';
 import { worldDropContext, type ServerWorld } from './server-world';
-import { BOARD_WORLD_FORMAT, documentFormatOf } from './world-document-format';
+import { BOARD_WORLD_FORMAT } from './world-document-format';
 import { returnHexOf } from './hero-presence';
+
+const boardDescriptorSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('STATIC'),
+    id: z.string().min(1),
+    drawingHash: z.string().min(1).optional(),
+  }),
+  z.strictObject({
+    kind: z.literal('RECIPE'),
+    recipeId: z.string().min(1),
+    version: z.number().int(),
+    seed: z.string(),
+    params: z.record(z.string(), z.unknown()),
+    attempt: z.number().int(),
+  }),
+]);
 
 export const boardWorldDocumentSchema = z.strictObject({
   format: z.literal(BOARD_WORLD_FORMAT),
@@ -21,7 +36,7 @@ export const boardWorldDocumentSchema = z.strictObject({
   locationKey: z.enum(LOCATION_KEYS),
   mapId: z.string().min(1),
   owner: boardOwnerSchema,
-  descriptor: z.custom<BoardDescriptor | null>((value) => typeof value === 'object'),
+  descriptor: boardDescriptorSchema.nullable(),
   boardGeneration: boardGenerationSchema.optional(),
   dropContext: dropContextSchema,
   heroCoordinates: z
@@ -36,10 +51,6 @@ export const boardWorldDocumentSchema = z.strictObject({
   board: boardDocumentSchema,
 });
 export type BoardWorldDocument = z.infer<typeof boardWorldDocumentSchema>;
-
-export function isBoardWorldDocument(raw: unknown): boolean {
-  return documentFormatOf(raw) === BOARD_WORLD_FORMAT;
-}
 
 export function writeBoardWorld(world: ServerWorld): BoardWorldDocument {
   return {
