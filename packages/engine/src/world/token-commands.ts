@@ -4,7 +4,7 @@ import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { assertNever } from '../utils/assert-never';
 import { GameBoards } from './game-boards';
-import type { TokenActor, TokenEventSink, TokenSpot } from './token-events';
+import type { TokenActor, TokenSpot } from './token-events';
 
 export type TokenCommandCode =
   'TOKEN_ACTOR_REFUSED' | 'TOKEN_CELL_TAKEN' | 'TOKEN_MISSING' | 'TOKEN_ID_CHANGED';
@@ -51,10 +51,8 @@ const spotOf = (tile: HexTileModel, layer: TokenLayer): TokenSpot => ({
   layer,
 });
 
-const sinkOf = (map: HexMapModel): TokenEventSink => GameBoards.ofBoard(map).tokenEvents;
-
-function base(actor: TokenActor, map: HexMapModel, tokenId: string) {
-  return { actor, tokenId, boardId: map.tokenIds?.boardId ?? null };
+function base(game: GameBoards, actor: TokenActor, map: HexMapModel, tokenId: string) {
+  return { actor, tokenId, boardId: game.boardIdOf(map) ?? map.tokenIds?.boardId ?? null };
 }
 
 function onlyCroupier(actor: TokenActor, verb: string): void {
@@ -124,16 +122,16 @@ export function placeToken(
   layer: TokenLayer = 'TOP',
 ): void {
   onlyCroupier(actor, 'place');
-  const sink = sinkOf(map);
+  const game = GameBoards.ofBoard(map);
   if (idOn(tile, layer) !== null)
     throw new TokenCommandError(
       'TOKEN_CELL_TAKEN',
       `${layer} of ${tile.tileId || 'the cell'} is taken`,
     );
   tile.holdToken(layer, token);
-  sink.push({
+  game.tokenEvents.push({
     type: 'TOKEN_PLACED',
-    payload: { ...base(actor, map, token.id), ...spotOf(tile, layer) },
+    payload: { ...base(game, actor, map, token.id), ...spotOf(tile, layer) },
   });
 }
 
@@ -144,13 +142,13 @@ export function removeToken(
   layer: TokenLayer = 'TOP',
 ): THexobject | null {
   onlyCroupier(actor, 'remove');
-  const sink = sinkOf(map);
+  const game = GameBoards.ofBoard(map);
   const token = tokenOn(map, tile, layer);
   if (!token) return null;
   tile.holdToken(layer, null);
-  sink.push({
+  game.tokenEvents.push({
     type: 'TOKEN_REMOVED',
-    payload: { ...base(actor, map, token.id), ...spotOf(tile, layer) },
+    payload: { ...base(game, actor, map, token.id), ...spotOf(tile, layer) },
   });
   return token;
 }
@@ -161,7 +159,7 @@ export function moveToken(
   from: TokenCell,
   to: TokenCell,
 ): void {
-  const sink = sinkOf(map);
+  const game = GameBoards.ofBoard(map);
   const token = heldOn(map, from.tile, from.layer);
   if (idOn(to.tile, to.layer) !== null)
     throw new TokenCommandError(
@@ -170,10 +168,10 @@ export function moveToken(
     );
   to.tile.holdToken(to.layer, token);
   from.tile.holdToken(from.layer, null);
-  sink.push({
+  game.tokenEvents.push({
     type: 'TOKEN_MOVED',
     payload: {
-      ...base(actor, map, token.id),
+      ...base(game, actor, map, token.id),
       from: spotOf(from.tile, from.layer),
       to: spotOf(to.tile, to.layer),
     },
@@ -188,7 +186,7 @@ export function changeTokenState(
   layer: TokenLayer = 'TOP',
   preserveInstance = false,
 ): void {
-  const sink = sinkOf(map);
+  const game = GameBoards.ofBoard(map);
   const current = heldOn(map, tile, layer);
   if (next.id !== current.id)
     throw new TokenCommandError('TOKEN_ID_CHANGED', `${current.id} cannot become ${next.id}`);
@@ -196,9 +194,9 @@ export function changeTokenState(
   if (!changed.length) return;
   if (preserveInstance) restoreTokenState(current, next);
   else tile.holdToken(layer, next);
-  sink.push({
+  game.tokenEvents.push({
     type: 'TOKEN_STATE_CHANGED',
-    payload: { ...base(actor, map, current.id), ...spotOf(tile, layer), changed },
+    payload: { ...base(game, actor, map, current.id), ...spotOf(tile, layer), changed },
   });
 }
 

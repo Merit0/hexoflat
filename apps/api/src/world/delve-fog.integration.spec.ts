@@ -405,4 +405,54 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     expect((await send(player, 'WORLD_BATTLE', { kind: 'start' })).result).toBe('applied');
     expect((await heldWorld(player)).battle).not.toBeNull();
   });
+
+  it('REQ-CMD-04 battle settlement reports the visible squad removal and withholds the fogged squad removal', async () => {
+    const player = await heroInDelve();
+    const held = await heldWorld(player);
+    const { near: visibleAt, tile: hiddenTile } = hiddenNear(held, 1, 2);
+    const visibleTile = freeTile(held, visibleAt)!;
+    visibleTile.isRevealed = true;
+    const visibleId = place(held, visibleTile, HEXOBJECT_KEYS.SKELETON_PACK);
+    const hiddenId = place(held, hiddenTile, HEXOBJECT_KEYS.LONE_SKELETON);
+    await saveHeld(player, held);
+    expect(cellOf(await snapshotOf(player), hiddenTile.coordinates).hexobject).toBeNull();
+
+    const attack = await send(player, 'WORLD_ACTION', {
+      coordinates: visibleAt,
+      actionType: EHexActionTypeForTests.ATTACK,
+      toolKey: HEXOBJECT_KEYS.HAND,
+    });
+    expect(attack.result).toBe('applied');
+    const engaged = await heldWorld(player);
+    engaged.engagement = { ...engaged.engagement!, squadIds: [visibleId, hiddenId] };
+    await saveHeld(player, engaged);
+    expect((await send(player, 'WORLD_BATTLE', { kind: 'start' })).result).toBe('applied');
+    await withFixtures(true, () =>
+      world.battleFixture(player.userId, player.heroId, { kind: 'finish', outcome: 'victory' }),
+    );
+
+    const closed = await send(player, 'WORLD_BATTLE', { kind: 'close' });
+    expect(closed.result).toBe('applied');
+    const settled = await heldWorld(player);
+    expect(settled.map.tiles.find((tile) => same(tile.coordinates, visibleAt))?.tokenId).toBeNull();
+    expect(
+      settled.map.tiles.find((tile) => same(tile.coordinates, hiddenTile.coordinates))?.tokenId,
+    ).toBeNull();
+    expect(closed).toHaveProperty(
+      'tokenEvents',
+      expect.arrayContaining([
+        {
+          type: 'TOKEN_REMOVED',
+          payload: {
+            actor: 'CROUPIER',
+            boardId: held.mapId,
+            tokenId: visibleId,
+            layer: 'TOP',
+            at: visibleAt,
+          },
+        },
+      ]),
+    );
+    expect(JSON.stringify(closed.tokenEvents ?? [])).not.toContain(hiddenId);
+  });
 });

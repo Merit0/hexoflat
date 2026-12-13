@@ -15,6 +15,7 @@ export class GameBoards {
   readonly tokens = new TokenRegistry();
   readonly tokenEvents = new TokenEventSink();
   private readonly boards = new Map<string, HexMapModel>();
+  private readonly boardIds = new WeakMap<HexMapModel, string>();
 
   constructor() {
     gamesOfRegistries.set(this.tokens, this);
@@ -41,6 +42,7 @@ export class GameBoards {
     if (held) this.unload(board.mapId);
     board.map.tokens.moveTo(this.tokens);
     this.boards.set(board.mapId, board.map);
+    this.boardIds.set(board.map, board.mapId);
   }
 
   unload(mapId: string): void {
@@ -48,6 +50,7 @@ export class GameBoards {
     if (!held) return;
     held.tokens.unload();
     this.boards.delete(mapId);
+    this.boardIds.delete(held);
   }
 
   loaded(): string[] {
@@ -56,6 +59,10 @@ export class GameBoards {
 
   boardOf(mapId: string): HexMapModel | null {
     return this.boards.get(mapId) ?? null;
+  }
+
+  boardIdOf(map: HexMapModel): string | null {
+    return this.boardIds.get(map) ?? null;
   }
 
   tokenById(id: string): THexobject | null {

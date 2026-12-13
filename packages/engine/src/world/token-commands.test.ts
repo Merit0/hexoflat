@@ -18,6 +18,7 @@ import {
 } from './token-commands';
 import type { TokenActor } from './token-events';
 import { testGame } from './game-boards-test-setup';
+import { projectTokenEvents, visibleTokenSpots } from './client-token-events';
 
 const A = { columnIndex: 1, rowIndex: 1 };
 const B = { columnIndex: 2, rowIndex: 1 };
@@ -56,6 +57,48 @@ function codeOf(run: () => unknown): string | null {
     return error instanceof TokenCommandError ? error.code : String(error);
   }
 }
+
+describe('REQ-CMD-04 token notices use the visible endpoints of a command', () => {
+  it('suppresses moves into or out of fog and keeps moves between visible hexes', () => {
+    const { game, map, a, b } = board();
+    a.isRevealed = true;
+    placeToken('CROUPIER', map, a, tree());
+    game.tokenEvents.drain();
+    const visible = () => new Map([['b', visibleTokenSpots(map, 'FOGGED')]]);
+    const move = (from: HexTileModel, to: HexTileModel) => {
+      const before = visible();
+      moveToken('PLAYER', map, { tile: from, layer: 'TOP' }, { tile: to, layer: 'TOP' });
+      return projectTokenEvents(game.tokenEvents.drain(), before, visible());
+    };
+
+    expect(move(a, b)).toEqual([]);
+    expect(move(b, a)).toEqual([]);
+    b.isRevealed = true;
+    expect(move(a, b).map(({ type }) => type)).toEqual(['TOKEN_MOVED']);
+  });
+
+  it('excludes the covered layer and strips private change fields', () => {
+    const { game, map, a, b } = board();
+    placeToken('CROUPIER', map, a, tree(), 'COVERED');
+    a.isRevealed = true;
+    const token = { ...tree('b:2:1'), alwaysVisible: true };
+    placeToken('CROUPIER', map, b, token);
+    const visible = () => new Map([['b', visibleTokenSpots(map, 'FOGGED')]]);
+    const before = visible();
+    changeTokenState('CROUPIER', map, b, { ...token, alwaysVisible: false });
+    expect(projectTokenEvents(game.tokenEvents.drain(), before, visible())).toEqual([]);
+
+    b.isRevealed = true;
+    const revealed = visible();
+    changeTokenState('CROUPIER', map, b, token);
+    expect(projectTokenEvents(game.tokenEvents.drain(), revealed, visible())).toEqual([
+      {
+        type: 'TOKEN_STATE_CHANGED',
+        payload: { actor: 'CROUPIER', tokenId: token.id, boardId: 'b', at: B, layer: 'TOP' },
+      },
+    ]);
+  });
+});
 
 describe('REQ-CMD-01 each token command emits exactly one matching event', () => {
   it('REQ-CMD-01 placeToken by the croupier emits TOKEN_PLACED', () => {

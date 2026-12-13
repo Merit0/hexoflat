@@ -72,6 +72,13 @@ import {
 } from '@hexoflat/engine/world/world-fixtures';
 import { resetDelvesWorld } from '@hexoflat/engine/world/reset-delves-world';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
+import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
+import { squadIdsOf } from '@hexoflat/engine/squads/engagement';
+import {
+  projectTokenEvents,
+  visibleTokenSpots,
+  type ClientTokenEvent,
+} from '@hexoflat/engine/world/client-token-events';
 import { readDevDelveAccess } from '../common/dev-delve-access';
 import { boardView, e2eFixturesEnabled } from '../common/e2e-fixtures';
 import { DB, type Db } from '../db/db.module';
@@ -122,6 +129,7 @@ export interface WorldResponse {
   code?: string;
   replayed?: boolean;
   events: DomainEvent[];
+  tokenEvents?: ClientTokenEvent[];
   tileDiffs: TileDiff[];
   effects: WorldEffect[];
   touched?: { locationKey: LocationKey; world: unknown }[];
@@ -356,9 +364,47 @@ export class WorldService {
     if (command.payload.heroId !== heroId) throw new PlayerCommandError('FORBIDDEN');
 
     const expeditionId = await ensureExpedition(this.db, userId, heroId);
-    return this.db.transaction((tx) =>
-      this.run(tx, { userId, heroId, commandId, expectedRevision, command, expeditionId }),
-    );
+    return this.db.transaction(async (tx) => {
+      const game = gameBoardsOf(tx);
+      const before = new Map<string, ReturnType<typeof visibleTokenSpots>>();
+      const source = new Map<string, ReturnType<typeof projectedBoardOf>>();
+      let battleVisible = false;
+      const prepare = (world: ServerWorld) => {
+        game.tokenEvents.drain();
+        const visibility = projectedBoardOf(world, 'PLAYER');
+        const spots = visibleTokenSpots(world.map, visibility);
+        source.set(world.mapId, visibility);
+        before.set(world.mapId, spots);
+        if (world.engagement) {
+          const visibleIds = new Set(spots.values());
+          battleVisible = squadIdsOf(world.engagement).every((id) => visibleIds.has(id));
+        }
+        if (world.battle && battleVisible) {
+          const id = world.battle.boardId;
+          const map = game.boardOf(id);
+          if (map) {
+            source.set(id, 'UNFOGGED');
+            before.set(id, visibleTokenSpots(map, 'UNFOGGED'));
+          }
+        }
+      };
+      const response = await this.run(
+        tx,
+        { userId, heroId, commandId, expectedRevision, command, expeditionId },
+        prepare,
+      );
+      const events = game.tokenEvents.drain();
+      if (!events.length || response.result !== 'applied' || !source.size) return response;
+      const battle = response.steps?.at(-1)?.battle;
+      if (battle && battleVisible) source.set(battleBoardMapId(battle.id), 'UNFOGGED');
+      const after = new Map<string, ReturnType<typeof visibleTokenSpots>>();
+      for (const [id, visibility] of source) {
+        const map = game.boardOf(id);
+        if (map) after.set(id, visibleTokenSpots(map, visibility));
+      }
+      const tokenEvents = projectTokenEvents(events, before, after);
+      return tokenEvents.length ? { ...response, tokenEvents } : response;
+    });
   }
 
   private async run(
@@ -371,6 +417,7 @@ export class WorldService {
       command: WorldPlayerCommand;
       expeditionId: string;
     },
+    prepareTokenEvents: (world: ServerWorld) => void,
   ): Promise<WorldResponse> {
     const { userId, heroId, commandId, expectedRevision, command, expeditionId } = input;
     await lockExpedition(tx, expeditionId);
@@ -529,6 +576,7 @@ export class WorldService {
     const finders = needsFinders
       ? await worldFinders(tx, { expeditionId, heroId, index, now, presence }, world)
       : noFinders(gameBoardsOf(tx));
+    prepareTokenEvents(world);
     if (
       command.type === 'DEV_RESET_DELVES' ||
       command.type === 'WORLD_TRAVEL' ||

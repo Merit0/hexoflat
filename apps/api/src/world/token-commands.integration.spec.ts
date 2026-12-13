@@ -13,7 +13,9 @@ const TOKEN_EVENT = /TOKEN_(PLACED|MOVED|REMOVED|STATE_CHANGED)/;
 function shapeOf(response: WorldResponse) {
   return {
     result: response.result,
-    keys: Object.keys(response).sort(),
+    keys: Object.keys(response)
+      .filter((key) => key !== 'tokenEvents')
+      .sort(),
     events: [...new Set(response.events.map(({ type }) => type))].sort(),
     effects: [
       ...new Set(response.effects.map((effect) => JSON.stringify(Object.keys(effect).sort()))),
@@ -74,6 +76,7 @@ describe.skipIf(!dbAvailable)(
       const { userId, heroId } = await kit.newPlayer();
       const entered = await send(userId, heroId, 'WORLD_ENTER', { locationKey: 'camping' });
       expect(entered.result).toBe('applied');
+      expect(entered).not.toHaveProperty('tokenEvents');
       expect(shapeOf(entered)).toMatchSnapshot();
     });
 
@@ -95,6 +98,22 @@ describe.skipIf(!dbAvailable)(
       }
       expect(finished).not.toBeNull();
       expect({ started: shapeOf(started), finished: shapeOf(finished!) }).toMatchSnapshot();
+      expect(finished?.tokenEvents?.find(({ type }) => type === 'TOKEN_REMOVED')).toMatchObject({
+        payload: { at: spot, boardId: started.hero?.mapId },
+      });
+      const progress = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
+      const replayed = await world.execute(userId, {
+        commandId: finished!.commandId,
+        heroId,
+        aggregate: 'progress',
+        expectedRevision: progress.revision,
+        command: {
+          type: 'WORLD_TICK',
+          payload: { heroId, ...onHeldMap('WORLD_TICK', {}, progress.state) },
+        },
+      });
+      expect(replayed.replayed).toBe(true);
+      expect(replayed).not.toHaveProperty('tokenEvents');
     });
 
     it('REQ-CMD-06 an opened chest answers with the same payload shape', async () => {
@@ -117,9 +136,13 @@ describe.skipIf(!dbAvailable)(
       expect(opened.events.map(({ type }) => type)).toContain('CONTAINER_OPENED');
     });
 
-    it('REQ-CMD-06 no answer carries a token command event', () => {
+    it('REQ-CMD-06 the legacy answer fields carry no token command events', () => {
       expect(answers.length).toBeGreaterThan(0);
-      expect(answers.filter((response) => TOKEN_EVENT.test(JSON.stringify(response)))).toEqual([]);
+      for (const response of answers) {
+        const answer = { ...response };
+        delete answer.tokenEvents;
+        expect(JSON.stringify(answer)).not.toMatch(TOKEN_EVENT);
+      }
     });
   },
 );
