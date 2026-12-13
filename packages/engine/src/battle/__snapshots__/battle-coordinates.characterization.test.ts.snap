@@ -3085,7 +3085,6 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
       "ring": [
        "<4|-2>",
        "<3|-1>",
-       "<3|0>",
        "<4|0>"
       ],
       "power": 2,
@@ -3148,7 +3147,6 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
       "ring": [
        "<4|-2>",
        "<3|-1>",
-       "<3|0>",
        "<4|0>"
       ],
       "critical": false,
@@ -3414,7 +3412,6 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
       "ring": [
        "<4|-2>",
        "<3|-1>",
-       "<3|0>",
        "<4|0>"
       ],
       "power": 2,
@@ -3606,7 +3603,6 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
       "ring": [
        "<4|-2>",
        "<3|-1>",
-       "<3|0>",
        "<4|0>"
       ],
       "critical": false,
@@ -3784,7 +3780,6 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
       "ring": [
        "<4|-2>",
        "<3|-1>",
-       "<3|0>",
        "<4|0>"
       ],
       "power": 2,
@@ -3877,7 +3872,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     "atMs": 24400,
     "action": {
      "kind": "place-shield",
-     "hex": "<3|0>"
+     "hex": "<3|-1>"
     }
    },
    "events": [
@@ -3967,18 +3962,45 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
    },
    "events": [
     {
-     "type": "REACTION_AIMING",
+     "type": "STRIKE_LANDED",
      "payload": {
       "attackerId": "<token#1>",
-      "defenderId": "hero-b",
-      "deadlineMs": 30200,
-      "options": [
-       "<4|0>",
-       "<3|0>",
+      "targetId": "hero-b",
+      "fromHex": "<4|0>",
+      "itemKey": "bone-blade",
+      "ring": [
+       "<4|-2>",
        "<3|-1>",
-       "<4|-2>"
+       "<4|0>"
       ],
-      "shieldCount": 1
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": true,
+      "damageBeforeBlock": 2,
+      "damageDealt": 0
+     }
+    },
+    {
+     "type": "STRIKES_RESOLVED",
+     "payload": {
+      "creatureId": "hero-b",
+      "results": [
+       {
+        "strikeId": "battle-char-0:strike:12",
+        "attackerId": "<token#1>",
+        "fromHex": "<4|0>",
+        "outcome": "blocked",
+        "damage": 0,
+        "critical": false,
+        "resolverId": "rng-chance",
+        "blocked": true,
+        "damageBeforeBlock": 2,
+        "damageDealt": 0
+       }
+      ],
+      "burnedShields": [
+       "<4|0>"
+      ]
      }
     }
    ],
@@ -4013,36 +4035,457 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
    },
    "events": [
     {
-     "type": "CREATURE_MOVED",
+     "type": "TURN_ENDED",
      "payload": {
       "creatureId": "<token#1>",
-      "from": "<4|0>",
-      "to": "<3|0>",
-      "cost": 1,
-      "willLeft": 12
+      "stance": 8
      }
     },
     {
-     "type": "CREATURE_MOVED",
+     "type": "TURN_STARTED",
+     "payload": {
+      "creatureId": "hero-b",
+      "round": 7,
+      "phase": "act",
+      "will": 20
+     }
+    }
+   ],
+   "positions": [
+    [
+     "hero-a",
+     0,
+     "<3|0>"
+    ],
+    [
+     "hero-b",
+     1,
+     "<4|-1>"
+    ],
+    [
+     "<token#1>",
+     1,
+     "<4|0>"
+    ],
+    [
+     "<token#2>",
+     0,
+     "<3|1>"
+    ]
+   ],
+   "boulders": []
+  },
+  {
+   "command": {
+    "kind": "hero",
+    "heroId": "hero-b",
+    "atMs": 26000,
+    "action": {
+     "kind": "strike",
+     "targetId": "<token#1>",
+     "hand": "right"
+    }
+   },
+   "events": [
+    {
+     "type": "STRIKE_DEALT",
+     "payload": {
+      "id": "battle-char-0:strike:13",
+      "attackerId": "hero-b",
+      "targetId": "<token#1>",
+      "fromHex": "<4|-1>",
+      "ring": [
+       "<4|-1>"
+      ],
+      "power": 2,
+      "hand": "right",
+      "itemKey": "sword",
+      "cost": 7,
+      "willLeft": 13
+     }
+    },
+    {
+     "type": "REACTION_OPENED",
+     "payload": {
+      "defenderId": "<token#1>",
+      "attackerId": "hero-b",
+      "deadlineMs": 31000
+     }
+    },
+    {
+     "type": "SHIELD_PLACED",
      "payload": {
       "creatureId": "<token#1>",
-      "from": "<3|0>",
-      "to": "<3|-1>",
-      "cost": 1,
-      "willLeft": 11
+      "hex": "<4|-1>"
      }
     },
     {
      "type": "STRIKE_LANDED",
      "payload": {
+      "attackerId": "hero-b",
+      "targetId": "<token#1>",
+      "fromHex": "<4|-1>",
+      "itemKey": "sword",
+      "ring": [
+       "<4|-1>"
+      ],
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": true,
+      "damageBeforeBlock": 2,
+      "damageDealt": 0
+     }
+    },
+    {
+     "type": "STRIKES_RESOLVED",
+     "payload": {
+      "creatureId": "<token#1>",
+      "results": [
+       {
+        "strikeId": "battle-char-0:strike:13",
+        "attackerId": "hero-b",
+        "fromHex": "<4|-1>",
+        "outcome": "blocked",
+        "damage": 0,
+        "critical": false,
+        "resolverId": "rng-chance",
+        "blocked": true,
+        "damageBeforeBlock": 2,
+        "damageDealt": 0
+       }
+      ],
+      "burnedShields": [
+       "<4|-1>"
+      ]
+     }
+    }
+   ],
+   "positions": [
+    [
+     "hero-a",
+     0,
+     "<3|0>"
+    ],
+    [
+     "hero-b",
+     1,
+     "<4|-1>"
+    ],
+    [
+     "<token#1>",
+     1,
+     "<4|0>"
+    ],
+    [
+     "<token#2>",
+     0,
+     "<3|1>"
+    ]
+   ],
+   "boulders": []
+  },
+  {
+   "command": {
+    "kind": "hero",
+    "heroId": "hero-b",
+    "atMs": 26400,
+    "action": {
+     "kind": "undo-step"
+    }
+   },
+   "events": [
+    {
+     "type": "BATTLE_REJECTED",
+     "payload": {
+      "rejected": "NOTHING_TO_UNDO",
+      "action": "undo-step"
+     }
+    }
+   ],
+   "positions": [
+    [
+     "hero-a",
+     0,
+     "<3|0>"
+    ],
+    [
+     "hero-b",
+     1,
+     "<4|-1>"
+    ],
+    [
+     "<token#1>",
+     1,
+     "<4|0>"
+    ],
+    [
+     "<token#2>",
+     0,
+     "<3|1>"
+    ]
+   ],
+   "boulders": []
+  },
+  {
+   "command": {
+    "kind": "hero",
+    "heroId": "hero-b",
+    "atMs": 26800,
+    "action": {
+     "kind": "strike",
+     "targetId": "<token#1>",
+     "hand": "right"
+    }
+   },
+   "events": [
+    {
+     "type": "BATTLE_REJECTED",
+     "payload": {
+      "rejected": "HAND_ALREADY_STRUCK",
+      "action": "strike"
+     }
+    }
+   ],
+   "positions": [
+    [
+     "hero-a",
+     0,
+     "<3|0>"
+    ],
+    [
+     "hero-b",
+     1,
+     "<4|-1>"
+    ],
+    [
+     "<token#1>",
+     1,
+     "<4|0>"
+    ],
+    [
+     "<token#2>",
+     0,
+     "<3|1>"
+    ]
+   ],
+   "boulders": []
+  },
+  {
+   "command": {
+    "kind": "hero",
+    "heroId": "hero-b",
+    "atMs": 27200,
+    "action": {
+     "kind": "strike",
+     "targetId": "<token#1>",
+     "hand": "left"
+    }
+   },
+   "events": [
+    {
+     "type": "BATTLE_REJECTED",
+     "payload": {
+      "rejected": "NO_WEAPON_IN_HAND",
+      "action": "strike"
+     }
+    }
+   ],
+   "positions": [
+    [
+     "hero-a",
+     0,
+     "<3|0>"
+    ],
+    [
+     "hero-b",
+     1,
+     "<4|-1>"
+    ],
+    [
+     "<token#1>",
+     1,
+     "<4|0>"
+    ],
+    [
+     "<token#2>",
+     0,
+     "<3|1>"
+    ]
+   ],
+   "boulders": []
+  },
+  {
+   "command": {
+    "kind": "hero",
+    "heroId": "hero-b",
+    "atMs": 27600,
+    "action": {
+     "kind": "end-turn"
+    }
+   },
+   "events": [
+    {
+     "type": "TURN_ENDED",
+     "payload": {
+      "creatureId": "hero-b",
+      "stance": 8
+     }
+    },
+    {
+     "type": "TURN_STARTED",
+     "payload": {
+      "creatureId": "<token#1>",
+      "round": 7,
+      "phase": "act",
+      "will": 20
+     }
+    }
+   ],
+   "positions": [
+    [
+     "hero-a",
+     0,
+     "<3|0>"
+    ],
+    [
+     "hero-b",
+     1,
+     "<4|-1>"
+    ],
+    [
+     "<token#1>",
+     1,
+     "<4|0>"
+    ],
+    [
+     "<token#2>",
+     0,
+     "<3|1>"
+    ]
+   ],
+   "boulders": []
+  },
+  {
+   "command": {
+    "kind": "run-enemy-turn",
+    "atMs": 28000
+   },
+   "events": [
+    {
+     "type": "STRIKE_DEALT",
+     "payload": {
+      "id": "battle-char-0:strike:14",
       "attackerId": "<token#1>",
       "targetId": "hero-b",
-      "fromHex": "<3|-1>",
+      "fromHex": "<4|0>",
+      "ring": [
+       "<4|-2>",
+       "<3|-1>",
+       "<4|0>"
+      ],
+      "power": 2,
+      "hand": "right",
+      "itemKey": "bone-blade",
+      "cost": 7,
+      "willLeft": 13
+     }
+    },
+    {
+     "type": "REACTION_OPENED",
+     "payload": {
+      "defenderId": "hero-b",
+      "attackerId": "<token#1>",
+      "deadlineMs": 33000
+     }
+    }
+   ],
+   "positions": [
+    [
+     "hero-a",
+     0,
+     "<3|0>"
+    ],
+    [
+     "hero-b",
+     1,
+     "<4|-1>"
+    ],
+    [
+     "<token#1>",
+     1,
+     "<4|0>"
+    ],
+    [
+     "<token#2>",
+     0,
+     "<3|1>"
+    ]
+   ],
+   "boulders": []
+  },
+  {
+   "command": {
+    "kind": "hero",
+    "heroId": "hero-b",
+    "atMs": 28400,
+    "action": {
+     "kind": "place-shield",
+     "hex": "<3|-1>"
+    }
+   },
+   "events": [
+    {
+     "type": "SHIELD_PLACED",
+     "payload": {
+      "creatureId": "hero-b",
+      "hex": "<3|-1>"
+     }
+    }
+   ],
+   "positions": [
+    [
+     "hero-a",
+     0,
+     "<3|0>"
+    ],
+    [
+     "hero-b",
+     1,
+     "<4|-1>"
+    ],
+    [
+     "<token#1>",
+     1,
+     "<4|0>"
+    ],
+    [
+     "<token#2>",
+     0,
+     "<3|1>"
+    ]
+   ],
+   "boulders": []
+  },
+  {
+   "command": {
+    "kind": "hero",
+    "heroId": "hero-b",
+    "atMs": 28800,
+    "action": {
+     "kind": "reaction-timeout"
+    }
+   },
+   "events": [
+    {
+     "type": "STRIKE_LANDED",
+     "payload": {
+      "attackerId": "<token#1>",
+      "targetId": "hero-b",
+      "fromHex": "<4|0>",
       "itemKey": "bone-blade",
       "ring": [
        "<4|-2>",
        "<3|-1>",
-       "<3|0>",
        "<4|0>"
       ],
       "critical": false,
@@ -4058,9 +4501,9 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
       "creatureId": "hero-b",
       "results": [
        {
-        "strikeId": "battle-char-0:strike:12",
+        "strikeId": "battle-char-0:strike:14",
         "attackerId": "<token#1>",
-        "fromHex": "<3|-1>",
+        "fromHex": "<4|0>",
         "outcome": "hit",
         "damage": 2,
         "critical": false,
@@ -4071,7 +4514,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
        }
       ],
       "burnedShields": [
-       "<4|0>"
+       "<3|-1>"
       ]
      }
     },
@@ -4124,7 +4567,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      1,
-     "<3|-1>"
+     "<4|0>"
     ],
     [
      "<token#2>",
@@ -18705,8 +19148,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
       "targetId": "hero-a",
       "fromHex": "<-2|-2>",
       "ring": [
-       "<1|-4>",
-       "<-1|-3>"
+       "<1|-4>"
       ],
       "power": 1,
       "hand": "right",
@@ -18768,9 +19210,39 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
      "payload": {
       "creatureId": "<token#1>",
       "from": "<-2|-2>",
-      "to": "<-1|-3>",
+      "to": "<-1|-2>",
       "cost": 1,
       "willLeft": 12
+     }
+    },
+    {
+     "type": "CREATURE_MOVED",
+     "payload": {
+      "creatureId": "<token#1>",
+      "from": "<-1|-2>",
+      "to": "<0|-2>",
+      "cost": 1,
+      "willLeft": 11
+     }
+    },
+    {
+     "type": "CREATURE_MOVED",
+     "payload": {
+      "creatureId": "<token#1>",
+      "from": "<0|-2>",
+      "to": "<1|-3>",
+      "cost": 1,
+      "willLeft": 10
+     }
+    },
+    {
+     "type": "CREATURE_MOVED",
+     "payload": {
+      "creatureId": "<token#1>",
+      "from": "<1|-3>",
+      "to": "<1|-4>",
+      "cost": 1,
+      "willLeft": 9
      }
     },
     {
@@ -18778,11 +19250,10 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
      "payload": {
       "attackerId": "<token#1>",
       "targetId": "hero-a",
-      "fromHex": "<-1|-3>",
+      "fromHex": "<1|-4>",
       "itemKey": "king-cleaver",
       "ring": [
-       "<1|-4>",
-       "<-1|-3>"
+       "<1|-4>"
       ],
       "critical": false,
       "resolverId": "rng-chance",
@@ -18799,7 +19270,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
        {
         "strikeId": "battle-char-3:strike:10",
         "attackerId": "<token#1>",
-        "fromHex": "<-1|-3>",
+        "fromHex": "<1|-4>",
         "outcome": "hit",
         "damage": 1,
         "critical": false,
@@ -18835,7 +19306,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      11,
-     "<-1|-3>"
+     "<1|-4>"
     ],
     [
      "<token#2>",
@@ -18887,7 +19358,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      11,
-     "<-1|-3>"
+     "<1|-4>"
     ],
     [
      "<token#2>",
@@ -18960,7 +19431,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      11,
-     "<-1|-3>"
+     "<1|-4>"
     ],
     [
      "<token#2>",
@@ -19048,7 +19519,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      11,
-     "<-1|-3>"
+     "<1|-4>"
     ],
     [
      "<token#2>",
@@ -19110,7 +19581,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      11,
-     "<-1|-3>"
+     "<1|-4>"
     ],
     [
      "<token#2>",
@@ -19145,9 +19616,9 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
       "targetId": "<token#1>",
       "fromHex": "<0|-4>",
       "ring": [
+       "<2|-4>",
        "<0|-4>",
-       "<-2|-2>",
-       "<-1|-2>"
+       "<1|-3>"
       ],
       "power": 2,
       "hand": "right",
@@ -19168,14 +19639,14 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
      "type": "SHIELD_PLACED",
      "payload": {
       "creatureId": "<token#1>",
-      "hex": "<-2|-2>"
+      "hex": "<2|-4>"
      }
     },
     {
      "type": "SHIELD_PLACED",
      "payload": {
       "creatureId": "<token#1>",
-      "hex": "<-1|-2>"
+      "hex": "<1|-3>"
      }
     },
     {
@@ -19186,9 +19657,9 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
       "fromHex": "<0|-4>",
       "itemKey": "sword",
       "ring": [
+       "<2|-4>",
        "<0|-4>",
-       "<-2|-2>",
-       "<-1|-2>"
+       "<1|-3>"
       ],
       "critical": false,
       "resolverId": "rng-chance",
@@ -19216,8 +19687,8 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
        }
       ],
       "burnedShields": [
-       "<-2|-2>",
-       "<-1|-2>"
+       "<2|-4>",
+       "<1|-3>"
       ]
      }
     },
@@ -19266,7 +19737,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      9,
-     "<-1|-3>"
+     "<1|-4>"
     ],
     [
      "<token#2>",
@@ -19315,7 +19786,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      9,
-     "<-1|-3>"
+     "<1|-4>"
     ],
     [
      "<token#2>",
@@ -19386,7 +19857,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      9,
-     "<-1|-3>"
+     "<1|-4>"
     ],
     [
      "<token#2>",
@@ -19451,7 +19922,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      9,
-     "<-1|-3>"
+     "<1|-4>"
     ],
     [
      "<token#2>",
@@ -19507,7 +19978,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      9,
-     "<-1|-3>"
+     "<1|-4>"
     ],
     [
      "<token#2>",
@@ -19536,7 +20007,6 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
       "targetId": "hero-a",
       "fromHex": "<0|-2>",
       "ring": [
-       "<1|-4>",
        "<0|-3>"
       ],
       "power": 2,
@@ -19569,7 +20039,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      9,
-     "<-1|-3>"
+     "<1|-4>"
     ],
     [
      "<token#2>",
@@ -19617,7 +20087,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      9,
-     "<-1|-3>"
+     "<1|-4>"
     ],
     [
      "<token#2>",
@@ -19639,14 +20109,14 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     "atMs": 22000,
     "action": {
      "kind": "place-shield",
-     "hex": "<1|-4>"
+     "hex": "<0|-3>"
     }
    },
    "events": [
     {
      "type": "BATTLE_REJECTED",
      "payload": {
-      "rejected": "SHIELD_CAPACITY_REACHED",
+      "rejected": "SHIELD_ALREADY_PLACED",
       "action": "place-shield"
      }
     }
@@ -19665,7 +20135,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      9,
-     "<-1|-3>"
+     "<1|-4>"
     ],
     [
      "<token#2>",
@@ -19691,16 +20161,53 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
    },
    "events": [
     {
-     "type": "REACTION_AIMING",
+     "type": "CREATURE_MOVED",
+     "payload": {
+      "creatureId": "<token#2>",
+      "from": "<0|-2>",
+      "to": "<0|-3>",
+      "cost": 1,
+      "willLeft": 12
+     }
+    },
+    {
+     "type": "STRIKE_LANDED",
      "payload": {
       "attackerId": "<token#2>",
-      "defenderId": "hero-a",
-      "deadlineMs": 27400,
-      "options": [
-       "<0|-3>",
-       "<1|-4>"
+      "targetId": "hero-a",
+      "fromHex": "<0|-3>",
+      "itemKey": "bone-blade",
+      "ring": [
+       "<0|-3>"
       ],
-      "shieldCount": 1
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": true,
+      "damageBeforeBlock": 2,
+      "damageDealt": 0
+     }
+    },
+    {
+     "type": "STRIKES_RESOLVED",
+     "payload": {
+      "creatureId": "hero-a",
+      "results": [
+       {
+        "strikeId": "battle-char-3:strike:13",
+        "attackerId": "<token#2>",
+        "fromHex": "<0|-3>",
+        "outcome": "blocked",
+        "damage": 0,
+        "critical": false,
+        "resolverId": "rng-chance",
+        "blocked": true,
+        "damageBeforeBlock": 2,
+        "damageDealt": 0
+       }
+      ],
+      "burnedShields": [
+       "<0|-3>"
+      ]
      }
     }
    ],
@@ -19718,12 +20225,12 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      9,
-     "<-1|-3>"
+     "<1|-4>"
     ],
     [
      "<token#2>",
      1,
-     "<0|-2>"
+     "<0|-3>"
     ],
     [
      "<token#3>",
@@ -19739,75 +20246,6 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     "atMs": 22800
    },
    "events": [
-    {
-     "type": "CREATURE_MOVED",
-     "payload": {
-      "creatureId": "<token#2>",
-      "from": "<0|-2>",
-      "to": "<0|-3>",
-      "cost": 1,
-      "willLeft": 12
-     }
-    },
-    {
-     "type": "CREATURE_MOVED",
-     "payload": {
-      "creatureId": "<token#2>",
-      "from": "<0|-3>",
-      "to": "<1|-4>",
-      "cost": 1,
-      "willLeft": 11
-     }
-    },
-    {
-     "type": "STRIKE_LANDED",
-     "payload": {
-      "attackerId": "<token#2>",
-      "targetId": "hero-a",
-      "fromHex": "<1|-4>",
-      "itemKey": "bone-blade",
-      "ring": [
-       "<1|-4>",
-       "<0|-3>"
-      ],
-      "critical": false,
-      "resolverId": "rng-chance",
-      "blocked": false,
-      "damageBeforeBlock": 2,
-      "damageDealt": 2
-     }
-    },
-    {
-     "type": "STRIKES_RESOLVED",
-     "payload": {
-      "creatureId": "hero-a",
-      "results": [
-       {
-        "strikeId": "battle-char-3:strike:13",
-        "attackerId": "<token#2>",
-        "fromHex": "<1|-4>",
-        "outcome": "hit",
-        "damage": 2,
-        "critical": false,
-        "resolverId": "rng-chance",
-        "blocked": false,
-        "damageBeforeBlock": 2,
-        "damageDealt": 2
-       }
-      ],
-      "burnedShields": [
-       "<0|-3>"
-      ]
-     }
-    },
-    {
-     "type": "CREATURE_DAMAGED",
-     "payload": {
-      "creatureId": "hero-a",
-      "amount": 2,
-      "hp": 1
-     }
-    },
     {
      "type": "TURN_ENDED",
      "payload": {
@@ -19828,7 +20266,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
    "positions": [
     [
      "hero-a",
-     1,
+     3,
      "<0|-4>"
     ],
     [
@@ -19839,12 +20277,12 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      9,
-     "<-1|-3>"
+     "<1|-4>"
     ],
     [
      "<token#2>",
      1,
-     "<1|-4>"
+     "<0|-3>"
     ],
     [
      "<token#3>",
@@ -19866,10 +20304,9 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
       "id": "battle-char-3:strike:14",
       "attackerId": "<token#1>",
       "targetId": "hero-a",
-      "fromHex": "<-1|-3>",
+      "fromHex": "<1|-4>",
       "ring": [
-       "<-1|-3>",
-       "<0|-3>"
+       "<1|-4>"
       ],
       "power": 1,
       "hand": "right",
@@ -19890,7 +20327,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
    "positions": [
     [
      "hero-a",
-     1,
+     3,
      "<0|-4>"
     ],
     [
@@ -19901,12 +20338,12 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      9,
-     "<-1|-3>"
+     "<1|-4>"
     ],
     [
      "<token#2>",
      1,
-     "<1|-4>"
+     "<0|-3>"
     ],
     [
      "<token#3>",
@@ -19923,7 +20360,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     "atMs": 23600,
     "action": {
      "kind": "place-shield",
-     "hex": "<0|-3>"
+     "hex": "<1|-4>"
     }
    },
    "events": [
@@ -19931,14 +20368,14 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
      "type": "SHIELD_PLACED",
      "payload": {
       "creatureId": "hero-a",
-      "hex": "<0|-3>"
+      "hex": "<1|-4>"
      }
     }
    ],
    "positions": [
     [
      "hero-a",
-     1,
+     3,
      "<0|-4>"
     ],
     [
@@ -19949,12 +20386,12 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      9,
-     "<-1|-3>"
+     "<1|-4>"
     ],
     [
      "<token#2>",
      1,
-     "<1|-4>"
+     "<0|-3>"
     ],
     [
      "<token#3>",
@@ -19975,23 +20412,50 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
    },
    "events": [
     {
-     "type": "REACTION_AIMING",
+     "type": "STRIKE_LANDED",
      "payload": {
       "attackerId": "<token#1>",
-      "defenderId": "hero-a",
-      "deadlineMs": 29000,
-      "options": [
-       "<-1|-3>",
-       "<0|-3>"
+      "targetId": "hero-a",
+      "fromHex": "<1|-4>",
+      "itemKey": "king-cleaver",
+      "ring": [
+       "<1|-4>"
       ],
-      "shieldCount": 1
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": true,
+      "damageBeforeBlock": 1,
+      "damageDealt": 0
+     }
+    },
+    {
+     "type": "STRIKES_RESOLVED",
+     "payload": {
+      "creatureId": "hero-a",
+      "results": [
+       {
+        "strikeId": "battle-char-3:strike:14",
+        "attackerId": "<token#1>",
+        "fromHex": "<1|-4>",
+        "outcome": "blocked",
+        "damage": 0,
+        "critical": false,
+        "resolverId": "rng-chance",
+        "blocked": true,
+        "damageBeforeBlock": 1,
+        "damageDealt": 0
+       }
+      ],
+      "burnedShields": [
+       "<1|-4>"
+      ]
      }
     }
    ],
    "positions": [
     [
      "hero-a",
-     1,
+     3,
      "<0|-4>"
     ],
     [
@@ -20002,12 +20466,12 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      9,
-     "<-1|-3>"
+     "<1|-4>"
     ],
     [
      "<token#2>",
      1,
-     "<1|-4>"
+     "<0|-3>"
     ],
     [
      "<token#3>",
@@ -20024,13 +20488,143 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
    },
    "events": [
     {
-     "type": "STRIKE_LANDED",
+     "type": "TURN_ENDED",
      "payload": {
-      "attackerId": "<token#1>",
+      "creatureId": "<token#1>",
+      "stance": 8
+     }
+    },
+    {
+     "type": "TURN_STARTED",
+     "payload": {
+      "creatureId": "<token#3>",
+      "round": 4,
+      "phase": "act",
+      "will": 20
+     }
+    }
+   ],
+   "positions": [
+    [
+     "hero-a",
+     3,
+     "<0|-4>"
+    ],
+    [
+     "hero-b",
+     0,
+     "<-1|-3>"
+    ],
+    [
+     "<token#1>",
+     9,
+     "<1|-4>"
+    ],
+    [
+     "<token#2>",
+     1,
+     "<0|-3>"
+    ],
+    [
+     "<token#3>",
+     2,
+     "<-1|0>"
+    ]
+   ],
+   "boulders": []
+  },
+  {
+   "command": {
+    "kind": "run-enemy-turn",
+    "atMs": 24800
+   },
+   "events": [
+    {
+     "type": "CREATURE_MOVED",
+     "payload": {
+      "creatureId": "<token#3>",
+      "from": "<-1|0>",
+      "to": "<-1|-1>",
+      "cost": 1,
+      "willLeft": 19
+     }
+    },
+    {
+     "type": "STRIKE_DEALT",
+     "payload": {
+      "id": "battle-char-3:strike:15",
+      "attackerId": "<token#3>",
       "targetId": "hero-a",
       "fromHex": "<-1|-3>",
-      "itemKey": "king-cleaver",
       "ring": [
+       "<-1|-4>",
+       "<-1|-3>",
+       "<0|-3>"
+      ],
+      "power": 1,
+      "hand": "right",
+      "itemKey": "bone-bow",
+      "cost": 7,
+      "willLeft": 12
+     }
+    },
+    {
+     "type": "REACTION_OPENED",
+     "payload": {
+      "defenderId": "hero-a",
+      "attackerId": "<token#3>",
+      "deadlineMs": 29800
+     }
+    }
+   ],
+   "positions": [
+    [
+     "hero-a",
+     3,
+     "<0|-4>"
+    ],
+    [
+     "hero-b",
+     0,
+     "<-1|-3>"
+    ],
+    [
+     "<token#1>",
+     9,
+     "<1|-4>"
+    ],
+    [
+     "<token#2>",
+     1,
+     "<0|-3>"
+    ],
+    [
+     "<token#3>",
+     2,
+     "<-1|-1>"
+    ]
+   ],
+   "boulders": []
+  },
+  {
+   "command": {
+    "kind": "hero",
+    "heroId": "hero-a",
+    "atMs": 25200,
+    "action": {
+     "kind": "reaction-timeout"
+    }
+   },
+   "events": [
+    {
+     "type": "STRIKE_LANDED",
+     "payload": {
+      "attackerId": "<token#3>",
+      "targetId": "hero-a",
+      "fromHex": "<-1|-4>",
+      "itemKey": "bone-bow",
+      "ring": [
+       "<-1|-4>",
        "<-1|-3>",
        "<0|-3>"
       ],
@@ -20047,9 +20641,9 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
       "creatureId": "hero-a",
       "results": [
        {
-        "strikeId": "battle-char-3:strike:14",
-        "attackerId": "<token#1>",
-        "fromHex": "<-1|-3>",
+        "strikeId": "battle-char-3:strike:15",
+        "attackerId": "<token#3>",
+        "fromHex": "<-1|-4>",
         "outcome": "hit",
         "damage": 1,
         "critical": false,
@@ -20059,9 +20653,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
         "damageDealt": 1
        }
       ],
-      "burnedShields": [
-       "<0|-3>"
-      ]
+      "burnedShields": []
      }
     },
     {
@@ -20069,6 +20661,271 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
      "payload": {
       "creatureId": "hero-a",
       "amount": 1,
+      "hp": 2
+     }
+    }
+   ],
+   "positions": [
+    [
+     "hero-a",
+     2,
+     "<0|-4>"
+    ],
+    [
+     "hero-b",
+     0,
+     "<-1|-3>"
+    ],
+    [
+     "<token#1>",
+     9,
+     "<1|-4>"
+    ],
+    [
+     "<token#2>",
+     1,
+     "<0|-3>"
+    ],
+    [
+     "<token#3>",
+     2,
+     "<-1|-1>"
+    ]
+   ],
+   "boulders": []
+  },
+  {
+   "command": {
+    "kind": "run-enemy-turn",
+    "atMs": 25600
+   },
+   "events": [
+    {
+     "type": "CREATURE_MOVED",
+     "payload": {
+      "creatureId": "<token#3>",
+      "from": "<-1|-1>",
+      "to": "<-1|0>",
+      "cost": 1,
+      "willLeft": 11
+     }
+    },
+    {
+     "type": "TURN_ENDED",
+     "payload": {
+      "creatureId": "<token#3>",
+      "stance": 8
+     }
+    },
+    {
+     "type": "TURN_STARTED",
+     "payload": {
+      "creatureId": "hero-a",
+      "round": 4,
+      "phase": "act",
+      "will": 20
+     }
+    }
+   ],
+   "positions": [
+    [
+     "hero-a",
+     2,
+     "<0|-4>"
+    ],
+    [
+     "hero-b",
+     0,
+     "<-1|-3>"
+    ],
+    [
+     "<token#1>",
+     9,
+     "<1|-4>"
+    ],
+    [
+     "<token#2>",
+     1,
+     "<0|-3>"
+    ],
+    [
+     "<token#3>",
+     2,
+     "<-1|0>"
+    ]
+   ],
+   "boulders": []
+  },
+  {
+   "command": {
+    "kind": "hero",
+    "heroId": "hero-a",
+    "atMs": 26000,
+    "action": {
+     "kind": "end-turn"
+    }
+   },
+   "events": [
+    {
+     "type": "TURN_ENDED",
+     "payload": {
+      "creatureId": "hero-a",
+      "stance": 8
+     }
+    },
+    {
+     "type": "TURN_STARTED",
+     "payload": {
+      "creatureId": "<token#2>",
+      "round": 5,
+      "phase": "act",
+      "will": 20
+     }
+    }
+   ],
+   "positions": [
+    [
+     "hero-a",
+     2,
+     "<0|-4>"
+    ],
+    [
+     "hero-b",
+     0,
+     "<-1|-3>"
+    ],
+    [
+     "<token#1>",
+     9,
+     "<1|-4>"
+    ],
+    [
+     "<token#2>",
+     1,
+     "<0|-3>"
+    ],
+    [
+     "<token#3>",
+     2,
+     "<-1|0>"
+    ]
+   ],
+   "boulders": []
+  },
+  {
+   "command": {
+    "kind": "run-enemy-turn",
+    "atMs": 26400
+   },
+   "events": [
+    {
+     "type": "STRIKE_DEALT",
+     "payload": {
+      "id": "battle-char-3:strike:16",
+      "attackerId": "<token#2>",
+      "targetId": "hero-a",
+      "fromHex": "<0|-3>",
+      "ring": [
+       "<0|-3>"
+      ],
+      "power": 2,
+      "hand": "right",
+      "itemKey": "bone-blade",
+      "cost": 7,
+      "willLeft": 13
+     }
+    },
+    {
+     "type": "REACTION_OPENED",
+     "payload": {
+      "defenderId": "hero-a",
+      "attackerId": "<token#2>",
+      "deadlineMs": 31400
+     }
+    }
+   ],
+   "positions": [
+    [
+     "hero-a",
+     2,
+     "<0|-4>"
+    ],
+    [
+     "hero-b",
+     0,
+     "<-1|-3>"
+    ],
+    [
+     "<token#1>",
+     9,
+     "<1|-4>"
+    ],
+    [
+     "<token#2>",
+     1,
+     "<0|-3>"
+    ],
+    [
+     "<token#3>",
+     2,
+     "<-1|0>"
+    ]
+   ],
+   "boulders": []
+  },
+  {
+   "command": {
+    "kind": "hero",
+    "heroId": "hero-a",
+    "atMs": 26800,
+    "action": {
+     "kind": "reaction-timeout"
+    }
+   },
+   "events": [
+    {
+     "type": "STRIKE_LANDED",
+     "payload": {
+      "attackerId": "<token#2>",
+      "targetId": "hero-a",
+      "fromHex": "<0|-3>",
+      "itemKey": "bone-blade",
+      "ring": [
+       "<0|-3>"
+      ],
+      "critical": false,
+      "resolverId": "rng-chance",
+      "blocked": false,
+      "damageBeforeBlock": 2,
+      "damageDealt": 2
+     }
+    },
+    {
+     "type": "STRIKES_RESOLVED",
+     "payload": {
+      "creatureId": "hero-a",
+      "results": [
+       {
+        "strikeId": "battle-char-3:strike:16",
+        "attackerId": "<token#2>",
+        "fromHex": "<0|-3>",
+        "outcome": "hit",
+        "damage": 2,
+        "critical": false,
+        "resolverId": "rng-chance",
+        "blocked": false,
+        "damageBeforeBlock": 2,
+        "damageDealt": 2
+       }
+      ],
+      "burnedShields": []
+     }
+    },
+    {
+     "type": "CREATURE_DAMAGED",
+     "payload": {
+      "creatureId": "hero-a",
+      "amount": 2,
       "hp": 0
      }
     },
@@ -20113,12 +20970,12 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     [
      "<token#1>",
      9,
-     "<-1|-3>"
+     "<1|-4>"
     ],
     [
      "<token#2>",
      1,
-     "<1|-4>"
+     "<0|-3>"
     ],
     [
      "<token#3>",
@@ -23422,8 +24279,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
        "<-1|2>",
        "<-2|2>",
        "<-3|3>",
-       "<-3|4>",
-       "<-2|4>"
+       "<-3|4>"
       ],
       "power": 2,
       "hand": "right",
@@ -23458,8 +24314,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
        "<-1|2>",
        "<-2|2>",
        "<-3|3>",
-       "<-3|4>",
-       "<-2|4>"
+       "<-3|4>"
       ],
       "critical": false,
       "resolverId": "rng-chance",
@@ -23590,33 +24445,10 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
    },
    "events": [
     {
-     "type": "DISPLACE_STARTED",
+     "type": "BATTLE_REJECTED",
      "payload": {
-      "creatureId": "hero-b",
-      "targetId": "<token#1>",
-      "mode": "push",
-      "cost": 6,
-      "willLeft": 7
-     }
-    },
-    {
-     "type": "TASK_ISSUED",
-     "payload": {
-      "taskId": "battle-char-4:task:3",
-      "kind": "push",
-      "creatureId": "hero-b",
-      "question": {
-       "operation": "divide",
-       "lhs": 18,
-       "rhs": 2
-      },
-      "options": [
-       3,
-       13,
-       9,
-       18
-      ],
-      "deadlineMs": 25000
+      "rejected": "NO_SPACE",
+      "action": "push"
      }
     }
    ],
@@ -23655,27 +24487,17 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     "heroId": "hero-b",
     "atMs": 20400,
     "action": {
-     "kind": "answer-task",
-     "option": 0
+     "kind": "strike",
+     "targetId": "<token#1>",
+     "hand": "left"
     }
    },
    "events": [
     {
-     "type": "TASK_RESOLVED",
+     "type": "BATTLE_REJECTED",
      "payload": {
-      "taskId": "battle-char-4:task:3",
-      "kind": "push",
-      "creatureId": "hero-b",
-      "correct": false,
-      "late": false,
-      "answer": 9
-     }
-    },
-    {
-     "type": "DISPLACE_FAILED",
-     "payload": {
-      "targetId": "<token#1>",
-      "reason": "TASK_FAILED"
+      "rejected": "NO_WEAPON_IN_HAND",
+      "action": "strike"
      }
     }
    ],
@@ -23714,17 +24536,16 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     "heroId": "hero-b",
     "atMs": 20800,
     "action": {
-     "kind": "strike",
-     "targetId": "<token#1>",
-     "hand": "right"
+     "kind": "push",
+     "targetId": "<token#1>"
     }
    },
    "events": [
     {
      "type": "BATTLE_REJECTED",
      "payload": {
-      "rejected": "HAND_ALREADY_STRUCK",
-      "action": "strike"
+      "rejected": "NO_SPACE",
+      "action": "push"
      }
     }
    ],
@@ -24163,7 +24984,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
      "type": "TURN_ENDED",
      "payload": {
       "creatureId": "hero-b",
-      "stance": 7
+      "stance": 8
      }
     },
     {
@@ -24793,33 +25614,10 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
    },
    "events": [
     {
-     "type": "DISPLACE_STARTED",
+     "type": "BATTLE_REJECTED",
      "payload": {
-      "creatureId": "hero-b",
-      "targetId": "<token#1>",
-      "mode": "push",
-      "cost": 6,
-      "willLeft": 7
-     }
-    },
-    {
-     "type": "TASK_ISSUED",
-     "payload": {
-      "taskId": "battle-char-4:task:4",
-      "kind": "push",
-      "creatureId": "hero-b",
-      "question": {
-       "operation": "divide",
-       "lhs": 21,
-       "rhs": 7
-      },
-      "options": [
-       11,
-       2,
-       3,
-       9
-      ],
-      "deadlineMs": 32600
+      "rejected": "NO_SPACE",
+      "action": "push"
      }
     }
    ],
@@ -24857,293 +25655,6 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
     "kind": "hero",
     "heroId": "hero-b",
     "atMs": 28000,
-    "action": {
-     "kind": "answer-task",
-     "option": 3
-    }
-   },
-   "events": [
-    {
-     "type": "TASK_RESOLVED",
-     "payload": {
-      "taskId": "battle-char-4:task:4",
-      "kind": "push",
-      "creatureId": "hero-b",
-      "correct": false,
-      "late": false,
-      "answer": 3
-     }
-    },
-    {
-     "type": "DISPLACE_FAILED",
-     "payload": {
-      "targetId": "<token#1>",
-      "reason": "TASK_FAILED"
-     }
-    }
-   ],
-   "positions": [
-    [
-     "hero-a",
-     0,
-     "<-2|4>"
-    ],
-    [
-     "hero-b",
-     1,
-     "<-2|2>"
-    ],
-    [
-     "<token#1>",
-     1,
-     "<-2|3>"
-    ],
-    [
-     "<token#2>",
-     0,
-     "<-1|0>"
-    ],
-    [
-     "<token#3>",
-     3,
-     "<-1|2>"
-    ]
-   ],
-   "boulders": []
-  },
-  {
-   "command": {
-    "kind": "hero",
-    "heroId": "hero-b",
-    "atMs": 28400,
-    "action": {
-     "kind": "push",
-     "targetId": "<token#3>"
-    }
-   },
-   "events": [
-    {
-     "type": "DISPLACE_STARTED",
-     "payload": {
-      "creatureId": "hero-b",
-      "targetId": "<token#3>",
-      "mode": "push",
-      "cost": 6,
-      "willLeft": 1
-     }
-    },
-    {
-     "type": "TASK_ISSUED",
-     "payload": {
-      "taskId": "battle-char-4:task:5",
-      "kind": "push",
-      "creatureId": "hero-b",
-      "question": {
-       "operation": "divide",
-       "lhs": 18,
-       "rhs": 9
-      },
-      "options": [
-       11,
-       6,
-       2,
-       7
-      ],
-      "deadlineMs": 33400
-     }
-    }
-   ],
-   "positions": [
-    [
-     "hero-a",
-     0,
-     "<-2|4>"
-    ],
-    [
-     "hero-b",
-     1,
-     "<-2|2>"
-    ],
-    [
-     "<token#1>",
-     1,
-     "<-2|3>"
-    ],
-    [
-     "<token#2>",
-     0,
-     "<-1|0>"
-    ],
-    [
-     "<token#3>",
-     3,
-     "<-1|2>"
-    ]
-   ],
-   "boulders": []
-  },
-  {
-   "command": {
-    "kind": "hero",
-    "heroId": "hero-b",
-    "atMs": 28800,
-    "action": {
-     "kind": "answer-task",
-     "option": 3
-    }
-   },
-   "events": [
-    {
-     "type": "TASK_RESOLVED",
-     "payload": {
-      "taskId": "battle-char-4:task:5",
-      "kind": "push",
-      "creatureId": "hero-b",
-      "correct": false,
-      "late": false,
-      "answer": 2
-     }
-    },
-    {
-     "type": "DISPLACE_FAILED",
-     "payload": {
-      "targetId": "<token#3>",
-      "reason": "TASK_FAILED"
-     }
-    }
-   ],
-   "positions": [
-    [
-     "hero-a",
-     0,
-     "<-2|4>"
-    ],
-    [
-     "hero-b",
-     1,
-     "<-2|2>"
-    ],
-    [
-     "<token#1>",
-     1,
-     "<-2|3>"
-    ],
-    [
-     "<token#2>",
-     0,
-     "<-1|0>"
-    ],
-    [
-     "<token#3>",
-     3,
-     "<-1|2>"
-    ]
-   ],
-   "boulders": []
-  },
-  {
-   "command": {
-    "kind": "hero",
-    "heroId": "hero-b",
-    "atMs": 29200,
-    "action": {
-     "kind": "strike",
-     "targetId": "<token#1>",
-     "hand": "left"
-    }
-   },
-   "events": [
-    {
-     "type": "BATTLE_REJECTED",
-     "payload": {
-      "rejected": "NO_WEAPON_IN_HAND",
-      "action": "strike"
-     }
-    }
-   ],
-   "positions": [
-    [
-     "hero-a",
-     0,
-     "<-2|4>"
-    ],
-    [
-     "hero-b",
-     1,
-     "<-2|2>"
-    ],
-    [
-     "<token#1>",
-     1,
-     "<-2|3>"
-    ],
-    [
-     "<token#2>",
-     0,
-     "<-1|0>"
-    ],
-    [
-     "<token#3>",
-     3,
-     "<-1|2>"
-    ]
-   ],
-   "boulders": []
-  },
-  {
-   "command": {
-    "kind": "hero",
-    "heroId": "hero-b",
-    "atMs": 29600,
-    "action": {
-     "kind": "strike",
-     "targetId": "<token#1>",
-     "hand": "left"
-    }
-   },
-   "events": [
-    {
-     "type": "BATTLE_REJECTED",
-     "payload": {
-      "rejected": "NO_WEAPON_IN_HAND",
-      "action": "strike"
-     }
-    }
-   ],
-   "positions": [
-    [
-     "hero-a",
-     0,
-     "<-2|4>"
-    ],
-    [
-     "hero-b",
-     1,
-     "<-2|2>"
-    ],
-    [
-     "<token#1>",
-     1,
-     "<-2|3>"
-    ],
-    [
-     "<token#2>",
-     0,
-     "<-1|0>"
-    ],
-    [
-     "<token#3>",
-     3,
-     "<-1|2>"
-    ]
-   ],
-   "boulders": []
-  },
-  {
-   "command": {
-    "kind": "hero",
-    "heroId": "hero-b",
-    "atMs": 30000,
     "action": {
      "kind": "strike",
      "targetId": "<token#3>",
@@ -25192,57 +25703,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
    "command": {
     "kind": "hero",
     "heroId": "hero-b",
-    "atMs": 30400,
-    "action": {
-     "kind": "push",
-     "targetId": "<token#1>"
-    }
-   },
-   "events": [
-    {
-     "type": "BATTLE_REJECTED",
-     "payload": {
-      "rejected": "INSUFFICIENT_WILL",
-      "cost": 6,
-      "left": 1,
-      "action": "push"
-     }
-    }
-   ],
-   "positions": [
-    [
-     "hero-a",
-     0,
-     "<-2|4>"
-    ],
-    [
-     "hero-b",
-     1,
-     "<-2|2>"
-    ],
-    [
-     "<token#1>",
-     1,
-     "<-2|3>"
-    ],
-    [
-     "<token#2>",
-     0,
-     "<-1|0>"
-    ],
-    [
-     "<token#3>",
-     3,
-     "<-1|2>"
-    ]
-   ],
-   "boulders": []
-  },
-  {
-   "command": {
-    "kind": "hero",
-    "heroId": "hero-b",
-    "atMs": 30800,
+    "atMs": 28400,
     "action": {
      "kind": "end-turn"
     }
@@ -25252,7 +25713,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
      "type": "TURN_ENDED",
      "payload": {
       "creatureId": "hero-b",
-      "stance": 1
+      "stance": 8
      }
     },
     {
@@ -25297,7 +25758,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
   {
    "command": {
     "kind": "run-enemy-turn",
-    "atMs": 31200
+    "atMs": 28800
    },
    "events": [
     {
@@ -25326,7 +25787,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
      "payload": {
       "defenderId": "hero-b",
       "attackerId": "<token#3>",
-      "deadlineMs": 36200
+      "deadlineMs": 33800
      }
     }
    ],
@@ -25363,7 +25824,7 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
    "command": {
     "kind": "hero",
     "heroId": "hero-b",
-    "atMs": 31600,
+    "atMs": 29200,
     "action": {
      "kind": "reaction-timeout"
     }
@@ -25492,7 +25953,6 @@ exports[`REQ-BT-05 battle on frame coordinates keeps the same battles > REQ-BT-0
   "CREATURE_FELL",
   "CREATURE_MOVED",
   "DISPLACED",
-  "DISPLACE_FAILED",
   "DISPLACE_STARTED",
   "GRAVES_MARKED",
   "MOVE_UNDONE",

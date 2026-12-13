@@ -1,3 +1,5 @@
+import { GameBoards } from './game-boards';
+import { liftHero } from './hero-presence';
 import { restoreTestWorldBattle } from './battle-world-test-setup';
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
@@ -73,7 +75,9 @@ function engaged(): TravelRun {
     engagement: state.engagement ?? null,
     battle: null,
   };
-  const camp = createServerWorld('camping', 'fresh-camp', 'expedition', HERO, NO_GEAR, testGame());
+  const game = GameBoards.ofBoard(state.map);
+  const camp = createServerWorld('camping', 'fresh-camp', 'expedition', HERO, NO_GEAR, game);
+  liftHero(camp, HERO);
   return {
     world,
     progress: emptyProgressState(HERO),
@@ -82,9 +86,8 @@ function engaged(): TravelRun {
     now: 10_000,
     loadStored: (key) => (key === 'camping' ? camp : null),
     loadById: () => null,
-    create: (key) =>
-      createServerWorld(key, `fresh-${key}`, 'expedition', HERO, NO_GEAR, testGame()),
-    game: testGame(),
+    create: (key) => createServerWorld(key, `fresh-${key}`, 'expedition', HERO, NO_GEAR, game),
+    game,
   };
 }
 

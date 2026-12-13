@@ -105,7 +105,7 @@ describe('the collection phase on the client', () => {
     expect(preview).toMatchObject({ cost: 0, reachable: true });
   });
 
-  it('offers the eye on a grave, examined or not, and take on a stack', () => {
+  it('offers the eye on an unexamined grave and take on a stack', () => {
     const state = victory();
     const projection = view(state);
     const hero = collectHero(projection, ['h'])!;
@@ -114,7 +114,7 @@ describe('the collection phase on the client', () => {
       action: 'eye',
     });
     state.collect!.graves[0].examined = true;
-    expect(collectToolTarget(view(state), hero, null)?.action).toBe('eye');
+    expect(collectToolTarget(view(state), hero, null)).toBeNull();
     state.collect!.items.push({
       hex: { columnIndex: 9, rowIndex: 9 },
       itemKey: 'coins',

@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T4c-11b: web reads through the session registry, cache probes stay JSON, and visible token events redraw cells. The hero remains on TOP until Leave battle or login settlement carries the same token to camp (REQ-TOK-01, REQ-HERO-08).
 - T4c-11a: world command replies can include fog-filtered `tokenEvents` for UI reactions (REQ-CMD-04/06). `tileDiffs` updates the board and registry. Web migration and Playwright follow in T4c-11b.
 - T4c-10c: the croupier settles source-board squads via `removeToken` or `changeTokenState` (REQ-BT-17), the hero returns to the start hex on victory, participant damage lives in `participants.ts`, and the embedded battle readers are gone.
 - T4c-10b′: battle commands run on registered tokens, with `boardId` in `BattleState` and the same hero token carried by the croupier. The API persists `battle:<battleId>` separately and rejects embedded battles (REQ-BT-07/11/15). Remains stay on TOP and block steps, inspection uses the chest mechanism, potions are spent on use, and the web receives the existing projection.

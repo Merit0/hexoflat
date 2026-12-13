@@ -192,7 +192,12 @@ export function showSecretPathNumbers(map: HexMapModel, puzzle: EntryPuzzleState
   const path = puzzle.lostTrail ?? [];
   const last = path.at(-1);
   const pastKeys = new Set([...past, ...path.map(({ hex }) => hex)].map(coordinateKey));
-  const reachable = enterableNeighbours(cellIndexOf(map), secretPathFrontier(puzzle), HERO_STEP);
+  const reachable = enterableNeighbours(
+    cellIndexOf(map),
+    secretPathFrontier(puzzle),
+    HERO_STEP,
+    map,
+  );
   const unvisited = reachable.filter(
     ({ coordinates }) => !pastKeys.has(coordinateKey(coordinates)),
   );

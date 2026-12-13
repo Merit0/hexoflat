@@ -16,7 +16,7 @@ export function useStashOpening(activeTool: ComputedRef<unknown>) {
   const chestCoordinates = computed<IHexCoordinates | null>(
     () =>
       worldStore.map?.tiles.find(
-        (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.STASH_CHEST,
+        (tile) => worldStore.getTileToken(tile)?.hexobjectKey === HEXOBJECT_KEYS.STASH_CHEST,
       )?.coordinates ?? null,
   );
 

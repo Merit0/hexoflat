@@ -97,7 +97,7 @@ const JUSTIFIED: Record<string, string> = {
   'packages/engine/src/content/loot-economy-setup.ts': 'loot economy measure of a bare cave map',
   'apps/web/src/composables/use-board-model-draft.ts': 'dev board editor preview',
   'apps/web/src/services/dev/board-model-save-handler.ts': 'dev board editor validation',
-  'apps/web/src/services/world/served-world.ts': 'the client reads the server projection',
+  'apps/web/src/services/player/world-sync.ts': 'the client reads the server projection',
 };
 
 function sourceFiles(dir: string): string[] {

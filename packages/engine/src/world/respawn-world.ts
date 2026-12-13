@@ -37,20 +37,23 @@ export function leaveBattleForCamp(run: TravelRun, reason: 'DEATH' | 'FLEE'): Tr
     { kind: reason },
   );
   progress.portal = hero.portal ?? null;
-  if (departed.battle) liftBattleTokens(departed, departed.battle, run.heroId);
-  departed.battle = null;
-  departed.engagement = null;
-
   const home = homeOf(heroJourneyOf(progress, departed));
   const destination = departed.locationKey === home.board ? departed : boardAt(run, home);
   if (!destination) return { ok: false, code: 'NO_WORLD', events: [], effects: [] };
   const touched = removeClosedPortals(closure, [departed, destination], run);
 
   const arrival = requireArrival(
-    destination === departed ? heroCellOf(departed, run.heroId) : returnHexOf(destination),
+    destination === departed
+      ? (heroCellOf(departed, run.heroId) ?? returnHexOf(departed))
+      : returnHexOf(destination),
     'RESPAWN',
     destination,
   );
+  if (departed.battle) {
+    liftBattleTokens(departed, departed.battle, run.heroId, destination, arrival);
+    departed.battle = null;
+  }
+  departed.engagement = null;
   carryHero(departed, destination, run.heroId, arrival);
   const fog = revealForHero(destination, arrival, run.inventory, 'respawn');
 

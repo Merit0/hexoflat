@@ -1,6 +1,8 @@
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { createServerWorld, serializeWorld } from '@hexoflat/engine';
+import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
+import { createServerWorld } from '@hexoflat/engine';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
@@ -68,8 +70,8 @@ describe('a world the server holds', () => {
     world.goToLocation('silesia');
     expect(world.currentMapId).toBe('served-map');
     expect(hero.heroCoordinates).toEqual(served.heroCoordinates);
-    expect(world.map?.tiles.map((t) => t.hexobject?.hexobjectKey ?? null)).toEqual(
-      served.map.tiles.map((t) => t.hexobject?.hexobjectKey ?? null),
+    expect(world.map?.tiles.map((t) => world.getTileToken(t)?.hexobjectKey ?? null)).toEqual(
+      served.map.tiles.map((t) => tokenOn(served.map, t)?.hexobjectKey ?? null),
     );
   });
 
@@ -85,12 +87,12 @@ describe('a world the server holds', () => {
     world.goToLocation('silesia');
     const cached = readCachedWorld('silesia')!;
     cached.questEntrances = { seeker: 'entrance-object' };
-    const view = { ...cached, questEntrances: undefined };
-    cacheServerWorld('silesia', JSON.stringify(serializeWorld(cached)));
+    const view = { ...cached, map: world.map as HexMapModel, descriptor: world.descriptor };
+    cacheServerWorld('silesia', JSON.stringify(cached));
     cacheServerWorld('silesia', serverWorldJson(view));
     expect(readCachedWorld('silesia')?.questEntrances).toEqual({ seeker: 'entrance-object' });
     cacheServerWorld('silesia', serverWorldJson({ ...view, mapId: 'replacement-map' }));
-    expect(readCachedWorld('silesia')?.questEntrances).toEqual({});
+    expect(readCachedWorld('silesia')?.questEntrances).toBeUndefined();
   });
 
   it('walks one hex through WORLD_STEP and takes the fog from the server, without ARRIVE', async () => {
@@ -102,7 +104,7 @@ describe('a world the server holds', () => {
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return !!tile && tile.isRevealed && !tile.hexobject && tile.terrain === 'ground';
+      return !!tile && tile.isRevealed && !tile.tokenId && tile.terrain === 'ground';
     })!;
     const hiddenBefore = world.map!.tiles.filter((t) => !t.isRevealed).length;
     expect(served.map.tiles.filter((t) => !t.isRevealed).length).toBe(hiddenBefore);
@@ -153,7 +155,7 @@ describe('actions and ticks through the server', () => {
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return !!tile && !tile.hexobject && tile.terrain === 'ground';
+      return !!tile && !tile.tokenId && tile.terrain === 'ground';
     })!;
     const tile = served.map.tiles.find(
       (t) =>
@@ -200,7 +202,7 @@ describe('actions and ticks through the server', () => {
     await world.serverTick();
     expect(sentCommands.some((c) => c.command.type === 'WORLD_TICK')).toBe(true);
     expect(tool.isLocked).toBe(false);
-    expect(tile.hexobject).toBeNull();
+    expect(tile.tokenId).toBeNull();
     const bag = useHeroInventoryStore();
     expect(bag.items.some((item) => item.key === HEXOBJECT_KEYS.HEALTH_BOTTLE)).toBe(true);
   });
@@ -277,7 +279,7 @@ describe('travel through the server', () => {
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return !!tile && !tile.hexobject && tile.terrain === 'ground';
+      return !!tile && !tile.tokenId && tile.terrain === 'ground';
     })!;
     const gate = silesia.map.tiles.find(
       (t) =>

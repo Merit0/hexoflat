@@ -22,6 +22,7 @@ export type TWorldCommand =
 export interface WorldCommandResult {
   ok: boolean;
   code?: string;
+  tokenEvents?: WorldCommandResponse['tokenEvents'];
   tileDiffs: TileDiff[];
   events: DomainEvent[];
   effects: WorldEffect[];

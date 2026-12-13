@@ -51,7 +51,7 @@ export function findShortestPath(
   }
 
   const targetTile = index.get(targetKey);
-  if (!canEnter(targetTile, HERO_STEP)) return null;
+  if (!canEnter(targetTile, HERO_STEP, map)) return null;
   if (Number.isFinite(safeMaxSteps) && hexDistance(start, target) > safeMaxSteps) return null;
 
   const openKeys = new Set<string>([startKey]);
@@ -83,7 +83,7 @@ export function findShortestPath(
     const currentScore = gScore.get(currentKey) ?? Number.POSITIVE_INFINITY;
     if (currentScore >= safeMaxSteps) continue;
 
-    for (const neighbor of enterableNeighbours(index, currentTile.coordinates, HERO_STEP)) {
+    for (const neighbor of enterableNeighbours(index, currentTile.coordinates, HERO_STEP, map)) {
       const neighborKey = coordinateKey(neighbor.coordinates);
       const tentativeScore = currentScore + 1;
 

@@ -1,7 +1,28 @@
+import { GameBoards } from '@hexoflat/engine/world/game-boards';
+import type { LocationKey } from '@hexoflat/engine/registry/location-key';
+import {
+  deserializeWorld,
+  type SerializedWorld,
+  type ServerWorld,
+} from '@hexoflat/engine/world/server-world';
 import { clearBoardReveals } from '@/services/world/board-reveals';
 
 const documents = new Map<string, string>();
 const evicted = new Set<string>();
+
+let game: GameBoards | undefined;
+const loadedIds = new Map<LocationKey, string>();
+
+export function openClientWorld(document: SerializedWorld): ServerWorld {
+  game ??= new GameBoards();
+  const previous = loadedIds.get(document.locationKey);
+  const served = game.replace(previous, (tokens) =>
+    deserializeWorld(document, Date.now(), { tokens }),
+  );
+  game.tokenEvents.drain();
+  loadedIds.set(served.locationKey, served.mapId);
+  return served;
+}
 
 function mapIdOf(json: string): string | null {
   try {
@@ -39,10 +60,12 @@ export function wasEvicted(locationKey: string): boolean {
 export function forgetAllServerWorlds(): void {
   documents.clear();
   evicted.clear();
+  for (const id of loadedIds.values()) game?.unload(id);
+  loadedIds.clear();
 }
 
 export function resetWorldSync(): void {
-  documents.clear();
-  evicted.clear();
+  forgetAllServerWorlds();
+  game = undefined;
   clearBoardReveals();
 }

@@ -14,6 +14,7 @@ export interface HeroSpot {
   mapId: string;
   map: HexMapModel;
   tile: HexTileModel;
+  layer: 'ACTOR' | 'TOP';
 }
 
 export function heroToken(heroId: string): THexobject {
@@ -44,8 +45,11 @@ export function heroSpotOf(game: GameBoards, heroId: string): HeroSpot | null {
   const mapId = game.placedOn(heroId);
   if (mapId === null) return null;
   const map = loadedBoard(game, mapId);
-  const tile = map.tiles.find((one) => one.actorTokenId === heroId);
-  return tile ? { mapId, map, tile } : null;
+  const actor = map.tiles.find((tile) => tile.actorTokenId === heroId);
+  if (actor) return { mapId, map, tile: actor, layer: 'ACTOR' };
+  if (!game.tokenById(heroId)?.battleParticipant?.killed) return null;
+  const remains = map.tiles.find((tile) => tile.tokenId === heroId);
+  return remains ? { mapId, map, tile: remains, layer: 'TOP' } : null;
 }
 
 export function placeHero(
@@ -65,7 +69,7 @@ export function placeHero(
 export function removeHero(actor: TokenActor, game: GameBoards, heroId: string): THexobject | null {
   const spot = heroSpotOf(game, heroId);
   if (!spot) return null;
-  return removeToken(actor, spot.map, spot.tile, 'ACTOR');
+  return removeToken(actor, spot.map, spot.tile, spot.layer);
 }
 
 export function transferHero(
@@ -79,7 +83,7 @@ export function transferHero(
   if (!spot) throw new TokenCommandError('TOKEN_MISSING', `hero ${heroId} stands on no board`);
   const map = loadedBoard(game, toMapId);
   const target = freeActorCell(map, at);
-  const hero = removeToken(actor, spot.map, spot.tile, 'ACTOR')!;
+  const hero = removeToken(actor, spot.map, spot.tile, spot.layer)!;
   placeToken(actor, map, target, hero, 'ACTOR');
   return hero;
 }

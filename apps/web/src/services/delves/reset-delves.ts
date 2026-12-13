@@ -8,6 +8,7 @@ import {
   installTravelledWorlds,
   keepStaleAnswer,
   refetchServedWorld,
+  cacheServedDocument,
 } from '@/services/world/served-world';
 import { useBattleStore } from '@/stores/battle-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
@@ -30,8 +31,10 @@ export async function resetDelves(): Promise<boolean> {
     let destination = installTravelledWorlds(result);
     if (result.replayed) {
       forgetServerWorld(DELVE_LOCATION);
-      destination = (await refetchServedWorld())?.locationKey ?? null;
+      const document = await refetchServedWorld();
       if (!holdsPlace(world, { locationKey, mapId })) return true;
+      if (document) cacheServedDocument(document);
+      destination = document?.locationKey ?? null;
     }
     if (!destination) return false;
 

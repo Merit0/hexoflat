@@ -10,7 +10,8 @@ function makeTile(columnIndex: number, rowIndex: number): IHexTile {
     isRevealed: true,
     coordinates: { columnIndex, rowIndex },
     coordinatesToString: () => `${columnIndex},${rowIndex}`,
-    hexobject: null,
+    tokenId: null,
+    coveredTokenId: null,
     resourceSpawner: null,
     pendingAction: null,
   };
@@ -26,6 +27,7 @@ describe('tiles-layer sparse map characterization', () => {
     const worldContainer = new Container();
     const deps: TilesLayerDeps = {
       worldContainer,
+      getToken: () => null,
       getTileSize: () => ({ w: 60, h: 60 }),
       onTileHover: () => {},
       onTileClick: () => {},
@@ -48,6 +50,7 @@ describe('tiles-layer background path', () => {
     const tiles = [makeTile(0, 0), { ...makeTile(1, 0), terrain: 'water' as const }];
     const layer = createTilesLayer({
       worldContainer: new Container(),
+      getToken: () => null,
       getTileSize: () => ({ w: 60, h: 60 }),
       onTileHover: () => {},
       onTileClick: () => {},
@@ -62,6 +65,7 @@ describe('tiles-layer hidden tiles', () => {
   function hiddenLayer(look: 'clouds' | 'mist') {
     const layer = createTilesLayer({
       worldContainer: new Container(),
+      getToken: () => null,
       getTileSize: () => ({ w: 60, h: 60 }),
       onTileHover: () => {},
       onTileClick: () => {},

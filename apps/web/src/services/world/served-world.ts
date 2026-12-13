@@ -1,3 +1,4 @@
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { toRaw } from 'vue';
 import { CONTENT_VERSION } from '@hexoflat/engine';
 import { DELVE_LOCATION } from '@hexoflat/engine/registry/location-key';
@@ -6,7 +7,7 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import type { BoardDescriptor } from '@hexoflat/engine/boards/board-descriptors';
 import type { Engagement } from '@hexoflat/engine/squads/engagement';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
-import { deserializeWorld, type ServerWorld } from '@hexoflat/engine/world/server-world';
+import { serializedWorldSchema, type SerializedWorld } from '@hexoflat/engine/world/server-world';
 import { applyTileDiffs } from '@hexoflat/engine/world/tile-diff';
 import { GameBoards } from '@hexoflat/engine/world/game-boards';
 import { queueDescentReveal } from './board-reveals';
@@ -32,28 +33,28 @@ import {
   cacheServerWorld,
 } from '@/services/player/world-sync';
 
-export function readCachedWorld(locationKey: LocationKey): ServerWorld | null {
+export function readCachedWorld(locationKey: LocationKey): SerializedWorld | null {
   const json = cachedWorldJson(locationKey);
   if (!json) return null;
   try {
-    return deserializeWorld(JSON.parse(json), Date.now(), new GameBoards());
+    return serializedWorldSchema.parse(JSON.parse(json));
   } catch {
     forgetServerWorld(locationKey);
     return null;
   }
 }
 
-export async function refetchServedWorld(): Promise<ServerWorld | null> {
+export async function refetchServedWorld(): Promise<SerializedWorld | null> {
   try {
     const body = await apiClient.get<Record<string, unknown> | null>('/player/world');
-    if (!body) return null;
-    const { battleView: _battleView, serverNowMs: _serverNowMs, ...world } = body;
-    const served = deserializeWorld(world, Date.now(), new GameBoards());
-    cacheServerWorld(served.locationKey, JSON.stringify(world));
-    return served;
+    return body ? serializedWorldSchema.parse(body) : null;
   } catch {
     return null;
   }
+}
+
+export function cacheServedDocument(document: SerializedWorld): void {
+  cacheServerWorld(document.locationKey, JSON.stringify(document));
 }
 
 export function servedGameOf(map: HexMapModel): GameBoards {
@@ -102,13 +103,14 @@ export function refusedStep(code: string | undefined): ServerStepOutcome {
 }
 
 export async function walkOnServerWorld(
-  at: { locationKey: LocationKey; mapId: string; map: HexMapModel; holds: () => boolean },
+  at: { locationKey: LocationKey; mapId: string; heldMap: () => HexMapModel | null },
   { type, payload }: WalkCommand,
 ): Promise<ServerStepOutcome> {
   if (!(await ensurePresence(at))) return refusedStep(HERO_ELSEWHERE);
   const result = await sendWorldCommand(type, { expectedMapId: at.mapId, ...payload });
   if (!result.ok) return refusedStep(result.code);
-  if (!at.holds()) {
+  const map = at.heldMap();
+  if (!map) {
     evictStaleServerWorld(at.locationKey, at.mapId);
     keepStaleAnswer(result);
     return refusedStep(MAP_MISMATCH);
@@ -118,7 +120,7 @@ export async function walkOnServerWorld(
     result.tileDiffs.map(({ tile }) => tile),
     result.events,
   );
-  const changed = applyTileDiffs(at.map, result.tileDiffs, servedGameOf(at.map));
+  const changed = syncWorldTiles(map, at.mapId, result);
   announceDelvePuzzleLost(result.events);
   const ambushed = result.events.some((event) => event.type === 'AMBUSH');
   const moved = result.events.some((event) => event.type === 'HERO_MOVED');
@@ -183,12 +185,30 @@ export function replayEffects(effects: WorldCommandResult['effects'], deps: Repl
   }
 }
 
+function syncWorldTiles(
+  map: HexMapModel,
+  boardId: string | null,
+  result: WorldCommandResult,
+): IHexCoordinates[] {
+  const changed = applyTileDiffs(map, result.tileDiffs, servedGameOf(map));
+  const redraw = new Map(changed.map((at) => [coordinateKey(at), at]));
+  for (const event of result.tokenEvents ?? []) {
+    if (event.payload.boardId !== boardId) continue;
+    const spots =
+      event.type === 'TOKEN_MOVED' ? [event.payload.from, event.payload.to] : [event.payload];
+    for (const { at, layer } of spots) {
+      if (layer === 'TOP') redraw.set(coordinateKey(at), at);
+    }
+  }
+  return [...redraw.values()];
+}
+
 export function applyWorldResult(
   map: HexMapModel,
   result: WorldCommandResult,
   deps: ReplayDeps,
 ): IHexCoordinates[] {
-  const changed = applyTileDiffs(map, result.tileDiffs, servedGameOf(map));
+  const changed = syncWorldTiles(map, servedGameOf(map).boardIdOf(toRaw(map)), result);
   replayEffects(result.effects, deps);
   return changed;
 }
@@ -218,7 +238,7 @@ export function hasDueWork(map: HexMapModel, now: number): boolean {
   return map.tiles.some(
     (tile) =>
       (tile.pendingAction !== null && tile.pendingAction.endsAt <= now) ||
-      (!tile.hexobject &&
+      (tile.tokenId === null &&
         !!tile.resourceSpawner?.enabled &&
         typeof tile.resourceSpawner.nextSpawnAt === 'number' &&
         tile.resourceSpawner.nextSpawnAt <= now),

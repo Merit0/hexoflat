@@ -1,3 +1,10 @@
+import { emptyProgressState } from '../aggregates/progress-state';
+import { EHexActionType } from '../enums/hex-action-type';
+import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { hexAction, squadWorld } from '../squads/squad-test-setup';
+import { createServerWorld } from './open-board';
+import type { ServerWorld } from './server-world';
+
 import { battleDocumentOf, restoreBattleDocument } from '../battle/battle-document';
 import { GameBoards } from './game-boards';
 import { expect } from 'vitest';
@@ -74,4 +81,51 @@ export function restoreTestWorldBattle(previous: TravelRun['world'], world: Trav
     locationKey: world.locationKey,
   });
   return world;
+}
+
+const HERO_AT = { columnIndex: 3, rowIndex: 4 };
+const SQUAD_AT = { columnIndex: 4, rowIndex: 4 };
+
+const camps = new Map<string, ServerWorld>();
+
+export function engaged(seed = 'seed-1'): TravelRun {
+  camps.clear();
+  const state = squadWorld({
+    squads: [{ key: HEXOBJECT_KEYS.SKELETON_PACK, at: SQUAD_AT }],
+    hero: HERO_AT,
+  });
+  hexAction(state, EHexActionType.ATTACK, SQUAD_AT);
+  const world: ServerWorld = {
+    locationKey: 'cave',
+    mapId: 'map-1',
+    owner: 'VISIT',
+    map: state.map,
+    descriptor: null,
+    heroCoordinates: { ...HERO_AT },
+    worldSeed: seed,
+    engagement: state.engagement ?? null,
+    battle: null,
+  };
+  const game = GameBoards.ofBoard(state.map);
+  return {
+    world,
+    progress: emptyProgressState(HERO),
+    inventory: inventory(),
+    heroId: HERO,
+    now: 10_000,
+    loadStored: (key) => (key === 'camping' ? (camps.get('camping') ?? null) : null),
+    loadById: () => null,
+    create: (key) => {
+      const created = createServerWorld(key, `fresh-${key}`, 'expedition', HERO, NO_GEAR, game);
+      if (key === 'camping') camps.set('camping', created);
+      return created;
+    },
+    game,
+  };
+}
+
+export function started(seed?: string): Table {
+  const table = new Table(engaged(seed));
+  ok(table.send({ kind: 'start', heroId: HERO }));
+  return table;
 }

@@ -17,9 +17,10 @@ const GROUND_GROUPS = new Set<EHexobjectGroup>([
 
 export const lootTestApi = {
   getGroundItems(): TestGroundItem[] {
-    const tiles = useWorldMapStore().map?.tiles ?? [];
+    const world = useWorldMapStore();
+    const tiles = world.map?.tiles ?? [];
     return tiles.flatMap((tile) => {
-      const object = tile.hexobject;
+      const object = world.getTileToken(tile);
       if (!object || !GROUND_GROUPS.has(object.groupType)) return [];
       const quantity =
         object.quantity ?? (object.groupType === EHexobjectGroup.LOOT ? object.loot.amount : 1);
@@ -36,9 +37,10 @@ export const lootTestApi = {
     });
   },
   getChests(): TestChest[] {
-    const tiles = useWorldMapStore().map?.tiles ?? [];
+    const world = useWorldMapStore();
+    const tiles = world.map?.tiles ?? [];
     return tiles.flatMap((tile) => {
-      const key = tile.hexobject?.hexobjectKey;
+      const key = world.getTileToken(tile)?.hexobjectKey;
       if (key !== HEXOBJECT_KEYS.CHEST && key !== HEXOBJECT_KEYS.CHEST_OPEN) return [];
       return [
         {

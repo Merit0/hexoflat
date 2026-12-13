@@ -1,3 +1,4 @@
+import type { THexobject } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { fogLookForBoardKind } from '@/render/fog-look';
 import { MapRegistry } from '@hexoflat/engine/registry/world-map-registry';
 import { onBeforeUnmount, onMounted, watch, type ComputedRef, type Ref } from 'vue';
@@ -36,6 +37,7 @@ export interface UseHexBoardOptions {
   canvasSize: ComputedRef<PaneSize>;
   camera: ComputedRef<BoardCamera>;
   tiles: ComputedRef<IHexTile[]>;
+  getToken: (tile: IHexTile) => THexobject | null;
   /**
    * Bumped by world-map-store.ts's markTileDirty/markTilesDirty/markAllTilesDirty
    * whenever a tile mutates. Watching this instead of deep-watching `tiles`
@@ -74,9 +76,12 @@ export interface UseHexBoardOptions {
 
 const getTileSize = () => HEX_WORLD_SIZE;
 
-function portalCoordinates(tiles: IHexTile[]): IHexCoordinates[] {
+function portalCoordinates(
+  tiles: IHexTile[],
+  getToken: UseHexBoardOptions['getToken'],
+): IHexCoordinates[] {
   return tiles
-    .filter((tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL)
+    .filter((tile) => getToken(tile)?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL)
     .map((tile) => tile.coordinates);
 }
 
@@ -126,13 +131,14 @@ export function useHexBoard(opts: UseHexBoardOptions) {
     tilesLayer = createTilesLayer({
       worldContainer: board.worldContainer,
       getTileSize,
+      getToken: opts.getToken,
       onTileHover: opts.onTileHover,
       onTileMove: opts.onTileMove,
       onTileLeave: opts.onTileLeave,
       onTileClick: opts.onTileClick,
       isForceRevealed: () => opts.devPanel?.showWholeBoard.value ?? false,
       isObjectHidden: isLootFlightPending,
-      takeObjectReveal: (tile) => takeDescentReveal(opts.boardKey.value, tile),
+      takeObjectReveal: (tile) => takeDescentReveal(opts.boardKey.value, tile, opts.getToken(tile)),
       getFogLook: () =>
         fogLookForBoardKind(MapRegistry.get(worldStore.currentLocationKey)?.boardKind),
       getZoneTint: (tile) =>
@@ -195,7 +201,10 @@ export function useHexBoard(opts: UseHexBoardOptions) {
         () => {
           const dirtyKeys = worldStore.consumeDirtyTileIds();
           tilesLayer?.syncTiles(opts.tiles.value, hasFullySynced ? dirtyKeys : undefined);
-          portalLayer?.sync(portalCoordinates(opts.tiles.value), opts.boardKey.value);
+          portalLayer?.sync(
+            portalCoordinates(opts.tiles.value, opts.getToken),
+            opts.boardKey.value,
+          );
           hasFullySynced = true;
           tilesLayer?.syncLockChips(opts.tiles.value);
         },
@@ -214,7 +223,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
     stopWatchers.push(
       watch(opts.tiles, (tiles) => {
         tilesLayer?.syncTiles(tiles);
-        portalLayer?.sync(portalCoordinates(tiles), opts.boardKey.value);
+        portalLayer?.sync(portalCoordinates(tiles, opts.getToken), opts.boardKey.value);
       }),
     );
 

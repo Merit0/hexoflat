@@ -181,7 +181,7 @@ describe('STATIC-BOARD:state a drawing edit reaches an old save (M4)', () => {
     const stands = loaded.heroCoordinates!;
     expect(stands).not.toEqual(BESIDE_TREE);
     expect(hexDistance(stands, BESIDE_TREE)).toBe(1);
-    expect(canEnter(tileAt(loaded, stands), HERO_ARRIVAL)).toBe(true);
+    expect(canEnter(tileAt(loaded, stands), HERO_ARRIVAL, loaded.map)).toBe(true);
     expect(tileAt(loaded, stands)!.isRevealed).toBe(true);
   });
 });

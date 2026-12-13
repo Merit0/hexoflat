@@ -1,3 +1,4 @@
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 import { expect, it, vi } from 'vitest';
 import { Container, Sprite, Texture } from 'pixi.js';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
@@ -20,14 +21,15 @@ it('fades in the revealed token once and cancels the tween when the board unmoun
   const cancel = vi.fn();
   vi.mocked(runTween).mockReturnValue({ done: Promise.resolve(), cancel });
   const takeObjectReveal = vi.fn().mockReturnValueOnce(true).mockReturnValue(false);
+  const board = testBoard();
   const layer = createTilesLayer({
+    getToken: (tile) => tokenOn(board, tile),
     worldContainer: new Container(),
     getTileSize: () => ({ w: 60, h: 60 }),
     onTileHover: () => {},
     onTileClick: () => {},
     takeObjectReveal,
   });
-  const board = testBoard();
   const tile = testCell(board);
   tile.isRevealed = true;
   putTestToken(

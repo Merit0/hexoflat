@@ -1,5 +1,11 @@
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
-import { forgetAllServerWorlds, cacheServerWorld, wasEvicted } from '@/services/player/world-sync';
+import {
+  forgetAllServerWorlds,
+  cacheServerWorld,
+  openClientWorld,
+  wasEvicted,
+} from '@/services/player/world-sync';
 import {
   reloadWorldCache,
   reloadWorldDocument,
@@ -56,7 +62,12 @@ const locationReloads = new Map<LocationKey, Promise<unknown>>();
 
 function cachedSwapOf(locationKey: LocationKey): MapSwap {
   const served = readCachedWorld(locationKey);
-  return served ? { kind: 'served', locationKey, served } : { kind: 'missing', locationKey };
+  if (!served) return { kind: 'missing', locationKey };
+  try {
+    return { kind: 'served', locationKey, served: openClientWorld(served) };
+  } catch {
+    return { kind: 'missing', locationKey };
+  }
 }
 
 export const useWorldMapStore = defineStore('world-map-store', {
@@ -167,10 +178,14 @@ export const useWorldMapStore = defineStore('world-map-store', {
       );
     },
 
+    getTileToken(tile: Pick<HexTileModel, 'tokenId' | 'coveredTokenId'> | null | undefined) {
+      return tile && this.map ? tokenOn(this.map as HexMapModel, tile) : null;
+    },
+
     hasGraveMarker() {
       if (!this.map) return false;
       const map = this.map as HexMapModel;
-      return map.tiles.some((tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.GRAVE);
+      return map.tiles.some((tile) => tokenOn(map, tile)?.hexobjectKey === HEXOBJECT_KEYS.GRAVE);
     },
 
     async respawnHeroAtCamping(result: WorldCommandResult) {
@@ -201,7 +216,7 @@ export const useWorldMapStore = defineStore('world-map-store', {
     },
 
     loadLocationMap(locationKey: LocationKey) {
-      if (!readCachedWorld(locationKey) && wasEvicted(locationKey)) {
+      if (wasEvicted(locationKey) && !readCachedWorld(locationKey)) {
         void this.reloadLocationMap(locationKey);
         return;
       }

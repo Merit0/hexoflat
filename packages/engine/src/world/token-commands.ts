@@ -81,7 +81,7 @@ function changedFields(before: THexobject, after: THexobject): string[] {
 }
 
 export function tokenOn(
-  map: HexMapModel,
+  map: Pick<HexMapModel, 'tokens'>,
   tile: TokenCellIds,
   layer: TokenLayer = 'TOP',
 ): THexobject | null {

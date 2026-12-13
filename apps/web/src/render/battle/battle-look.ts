@@ -15,7 +15,7 @@ export const BATTLE_TERRAIN_TOKENS: Partial<Record<TerrainId, string>> = {
 };
 
 export const BATTLE_GRAVE_SPRITES: Partial<Record<BattleSide, string>> = {
-  enemies: '/hex-assets/hex-constructs/battle/grave-hex.png',
+  enemies: CONTENT[HEXOBJECT_KEYS.SKELETOR]?.remainsSpritePath,
 };
 
 export const EXAMINED_GRAVE_ALPHA = 0.45;

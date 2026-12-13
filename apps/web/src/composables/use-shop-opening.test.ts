@@ -1,3 +1,5 @@
+import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
+import { putTestToken, testBoard, testCell } from '@hexoflat/engine/world/game-boards-test-setup';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { computed, createApp, defineComponent, nextTick, type App, type ComputedRef } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
@@ -24,15 +26,12 @@ describe('useShopOpening', () => {
     const pinia = createPinia();
     setActivePinia(pinia);
     tool = computed(() => useHeroToolStore().activeTool);
-    useWorldMapStore().map = {
-      tiles: [
-        { coordinates: { columnIndex: 1, rowIndex: 1 }, hexobject: { hexobjectKey: K.FIREPLACE } },
-        {
-          coordinates: { columnIndex: 10, rowIndex: 9 },
-          hexobject: { hexobjectKey: K.TRADER_STALL },
-        },
-      ],
-    } as never;
+    const map = testBoard();
+    const tile = testCell(map);
+    tile.coordinates = { columnIndex: 10, rowIndex: 9 };
+    map.tiles = [tile];
+    putTestToken(map, tile, HexObjectFactory.create('camp:10:9', K.TRADER_STALL));
+    useWorldMapStore().map = map;
     const Probe = defineComponent({
       setup() {
         probe = useShopOpening(tool);

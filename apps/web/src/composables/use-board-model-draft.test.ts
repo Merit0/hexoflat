@@ -1,3 +1,4 @@
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { seedFakeSession } from '@/test-support/fake-session';
@@ -78,7 +79,7 @@ describe('useBoardModelDraft', () => {
   it('inspecting a cell returns the trace entries that created it', () => {
     const model = useBoardModelDraft('cave');
     const rock = model.board.value!.map.tiles.find(
-      (tile) => tile.hexobject?.hexobjectKey === 'rock',
+      (tile) => tokenOn(model.board.value!.map, tile)?.hexobjectKey === 'rock',
     );
     model.inspectedCoordinates.value = rock!.coordinates;
 

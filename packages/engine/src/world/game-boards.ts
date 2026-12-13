@@ -1,7 +1,7 @@
 import type { THexobject } from '../abstraction/hexobject-abstraction';
 import type HexMapModel from '../map/models/hex-map-model';
 import { BoardNotLoadedError } from '../map/models/board-token-store';
-import { TokenRegistry } from '../map/models/token-registry';
+import { TokenIdTakenError, TokenRegistry } from '../map/models/token-registry';
 import { TokenEventSink } from './token-events';
 
 export interface LoadedBoard {
@@ -31,6 +31,23 @@ export class GameBoards {
   open<T extends LoadedBoard>(mapId: string | null, build: (game: GameBoards) => T): T {
     if (mapId !== null) this.unload(mapId);
     const board = build(this);
+    this.load(board);
+    return board;
+  }
+
+  replace<T extends LoadedBoard>(
+    previousId: string | undefined,
+    build: (tokens: TokenRegistry) => T,
+  ): T {
+    const staging = new TokenRegistry();
+    gamesOfRegistries.set(staging, this);
+    const board = build(staging);
+    const replaced = new Set([previousId, board.mapId]);
+    for (const id of staging.ids()) {
+      const current = this.placedOn(id);
+      if (current !== null && !replaced.has(current)) throw new TokenIdTakenError(id);
+    }
+    if (previousId !== undefined) this.unload(previousId);
     this.load(board);
     return board;
   }

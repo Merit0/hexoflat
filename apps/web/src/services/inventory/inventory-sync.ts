@@ -484,6 +484,7 @@ export function sendWorldCommand(
     if (response.result === 'conflict') warn(i18n.global.t('player.sync.restored'));
     const common = {
       tileDiffs: response.tileDiffs as TileDiff[],
+      tokenEvents: response.tokenEvents,
       events: response.events as DomainEvent[],
       effects: response.effects as WorldEffect[],
       engagement: (response.engagement as Engagement | null | undefined) ?? null,

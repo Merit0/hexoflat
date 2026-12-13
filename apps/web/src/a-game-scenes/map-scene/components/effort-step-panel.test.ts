@@ -50,7 +50,7 @@ const tileAt = (map: HexMapModel, at: IHexCoordinates) =>
 function walkable(map: HexMapModel, from: IHexCoordinates): IHexCoordinates[] {
   return getHexNeighbors(from).filter((hex) => {
     const tile = tileAt(map, hex);
-    return !!tile && tile.isRevealed && !tile.hexobject && tile.terrain === 'ground';
+    return !!tile && tile.isRevealed && !tile.tokenId && tile.terrain === 'ground';
   });
 }
 
@@ -260,7 +260,9 @@ describe('an effort step in the browser', () => {
       ),
     );
     const pricing = useWillPricing();
-    expect(pricing.canAfford(pricing.costOf(gate, EHexActionType.ENTER))).toBe(false);
+    expect(
+      pricing.canAfford(pricing.costOf(map.tokenAt(gate.coordinates), EHexActionType.ENTER)),
+    ).toBe(false);
     expect(pricing.shortageText()).toBe('Will required');
     hero.knowledge = { ...hero.knowledge!, current: 1 };
     expect(pricing.shortageText()).toBe('Not enough Will');

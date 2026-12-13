@@ -247,8 +247,9 @@ function closeBattleWorld(session: Session): BattleWorldOutcome {
   const boss = wonDelveBoss(session.progress, session.world, squadWorld);
   const outcome = closeBattle(squadWorld);
   if (!outcome.ok) return fail(session, outcome.reason);
-  if (battle) liftBattleTokens(session.world, battle, session.run.heroId);
-  session.world.battle = null;
+  const defeated = battle?.outcome === 'defeat';
+  if (battle && !defeated) liftBattleTokens(session.world, battle, session.run.heroId);
+  if (!defeated) session.world.battle = null;
   session.world.engagement = null;
   session.inventory = squadWorld.inventory ?? session.inventory;
   const closed = outcome.events.find((event) => event.type === 'BATTLE_CLOSED');
@@ -262,7 +263,6 @@ function closeBattleWorld(session: Session): BattleWorldOutcome {
     session.events.push(...revealed.events);
   }
   const done = finish(session, before, null);
-  const defeated = (closed?.payload as { outcome?: string } | undefined)?.outcome === 'defeat';
   if (!done.ok || !defeated) return done;
   const respawn = respawnWorld({
     ...session.run,

@@ -25,7 +25,8 @@ export interface IHexTile {
   movementBlocked?: boolean;
   coordinates: IHexCoordinates;
   coordinatesToString(): string;
-  readonly hexobject: THexobject | null;
+  readonly tokenId: string | null;
+  readonly coveredTokenId: string | null;
   resourceSpawner: IHexResourceSpawner | null;
   pendingAction: IPendingTileAction | null;
   terrain?: TerrainId;
@@ -109,14 +110,6 @@ export class HexTileModel implements IHexTile {
   private heldToken(layer: TokenLayer): THexobject | null {
     const id = this.idOn(layer);
     return id === null ? null : this.store().get(id, layer);
-  }
-
-  get hexobject(): THexobject | null {
-    return this.heldToken('TOP');
-  }
-
-  get hiddenObject(): THexobject | null {
-    return this.heldToken('COVERED');
   }
 
   private swapLayer(layer: TokenLayer, token: THexobject | null): void {

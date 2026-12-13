@@ -60,7 +60,8 @@ function fixtureTile(): IHexTile {
     isRevealed: true,
     coordinates: AT,
     coordinatesToString: () => '0,0',
-    hexobject: fixtureObject(),
+    tokenId: fixtureObject().id,
+    coveredTokenId: null,
     resourceSpawner: null,
     pendingAction: null,
   };
@@ -80,6 +81,7 @@ describe('REQ-TOK-02 a token type from content renders with its sprite and i18n 
     requested.length = 0;
     const layer = createTilesLayer({
       worldContainer: new Container(),
+      getToken: fixtureObject,
       getTileSize: () => ({ w: 60, h: 60 }),
       onTileHover: () => {},
       onTileClick: () => {},

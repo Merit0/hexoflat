@@ -1,3 +1,4 @@
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 import { describe, expect, it, vi } from 'vitest';
 import { contentKey } from '@hexoflat/engine/content/content-keys';
 import { shallowReactive } from 'vue';
@@ -52,8 +53,8 @@ describe('squad watch overlay data', () => {
     const adjacent = tile(3, 2);
     const distant = tile(4, 2);
     const wall = tile(2, 3, HEXOBJECT_KEYS.STONE_WALL);
-    asSquad(archer.hexobject)!.creature.visionRange = 1;
     const watched = board('silesia', [archer, adjacent, distant, wall]);
+    asSquad(tokenOn(world.map, archer))!.creature.visionRange = 1;
 
     expect(watched.value).toEqual({
       inDelve: false,
@@ -67,7 +68,7 @@ describe('squad watch overlay data', () => {
     const distant = tile(4, 2);
     const watched = board('cave', [squad, adjacent, distant]);
     squad.isRevealed = false;
-    const creature = asSquad(squad.hexobject)!.creature;
+    const creature = asSquad(tokenOn(world.map, squad))!.creature;
     creature.visionRange = 1;
     creature.squad.watcher = true;
 
@@ -88,11 +89,11 @@ describe('squad watch overlay data', () => {
     const overlap = tile(4, 2);
     const hiddenArcher = tile(10, 2, contentKey('archer-watch'));
     const nearHiddenArcher = tile(9, 2);
-    asSquad(west.hexobject)!.creature.squad.watcher = true;
-    asSquad(east.hexobject)!.creature.squad.watcher = true;
     overlap.isRevealed = false;
     hiddenArcher.isRevealed = false;
     const watched = board('cave', [west, east, overlap, hiddenArcher, nearHiddenArcher]);
+    asSquad(tokenOn(world.map, west))!.creature.squad.watcher = true;
+    asSquad(tokenOn(world.map, east))!.creature.squad.watcher = true;
 
     expect(watched.value.hexes).toEqual([west.coordinates, east.coordinates, overlap.coordinates]);
 

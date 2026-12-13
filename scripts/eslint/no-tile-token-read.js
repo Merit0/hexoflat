@@ -1,21 +1,20 @@
 const FACADE = new Set(['hexobject', 'hiddenObject']);
 const TILE_MODEL = /[\\/]map[\\/]models[\\/]hex-tile-model\.(d\.)?ts$/;
 
-function readsTileFacade(services, node, name) {
+function isTile(services, node) {
   const checker = services.program.getTypeChecker();
   const tsNode = services.esTreeNodeToTSNodeMap.get(node);
   const type = checker.getNonNullableType(checker.getTypeAtLocation(tsNode));
   const parts = type.isUnion() ? type.types : [type];
   return parts.some((part) =>
-    (checker.getPropertyOfType(part, name)?.declarations ?? []).some((declaration) =>
+    (checker.getPropertyOfType(part, 'tokenId')?.declarations ?? []).some((declaration) =>
       TILE_MODEL.test(declaration.getSourceFile().fileName),
     ),
   );
 }
 
 function keyName(property) {
-  if (property.computed) return null;
-  if (property.key.type === 'Identifier') return property.key.name;
+  if (!property.computed && property.key.type === 'Identifier') return property.key.name;
   return property.key.type === 'Literal' ? String(property.key.value) : null;
 }
 
@@ -34,16 +33,15 @@ export const noTileTokenRead = {
     if (!services?.program) return {};
     return {
       MemberExpression(node) {
-        if (node.computed || node.property.type !== 'Identifier') return;
-        const { name } = node.property;
-        if (!FACADE.has(name) || !readsTileFacade(services, node.object, name)) return;
+        const name = keyName({ key: node.property, computed: node.computed });
+        if (!FACADE.has(name) || !isTile(services, node.object)) return;
         context.report({ node: node.property, messageId: 'facade', data: { name } });
       },
       ObjectPattern(node) {
         for (const property of node.properties) {
           if (property.type !== 'Property') continue;
           const name = keyName(property);
-          if (!name || !FACADE.has(name) || !readsTileFacade(services, node, name)) continue;
+          if (!name || !FACADE.has(name) || !isTile(services, node)) continue;
           context.report({ node: property.key, messageId: 'facade', data: { name } });
         }
       },

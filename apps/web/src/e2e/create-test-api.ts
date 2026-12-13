@@ -155,7 +155,7 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
       const tile = worldStore.map?.tiles.find(
         (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(coordinates),
       );
-      return asSquad(tile?.hexobject) !== null;
+      return asSquad(worldStore.getTileToken(tile)) !== null;
     },
     getWillSlotKey() {
       return WILL_SLOT_KEY;
@@ -194,7 +194,7 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
     },
 
     getTileHexobjectKey(coordinates: TestHexCoordinates): string | null {
-      return findTile(coordinates)?.hexobject?.hexobjectKey ?? null;
+      return worldStore.getTileToken(findTile(coordinates))?.hexobjectKey ?? null;
     },
 
     getExitTile(side): TestHexCoordinates | null {
@@ -257,7 +257,7 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
 
     findTilesWithKey(key: string): TestHexCoordinates[] {
       return (worldStore.map?.tiles ?? [])
-        .filter((tile) => tile.hexobject?.hexobjectKey === key)
+        .filter((tile) => worldStore.getTileToken(tile)?.hexobjectKey === key)
         .map((tile) => ({
           columnIndex: tile.coordinates.columnIndex,
           rowIndex: tile.coordinates.rowIndex,

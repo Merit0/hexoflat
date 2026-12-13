@@ -56,7 +56,7 @@ export function collectRoute(
 
 function targetAt(view: BattleProjection, hex: IHexCoordinates): CollectToolAction | null {
   const collect = view.collect!;
-  if (collect.graves.some((grave) => sameHex(grave.hex, hex))) return 'eye';
+  if (collect.graves.some((grave) => !grave.examined && sameHex(grave.hex, hex))) return 'eye';
   if (collect.items.some((item) => sameHex(item.hex, hex))) return 'take';
   return null;
 }

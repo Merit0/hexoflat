@@ -23,7 +23,8 @@ function tileWith(key: THexobjectKey | null, columnIndex = 1, rowIndex = 1): IHe
     isRevealed: true,
     coordinates: { columnIndex, rowIndex },
     coordinatesToString: () => `${columnIndex},${rowIndex}`,
-    hexobject: key ? { ...getPrototype(key), id: `o-${key}` } : null,
+    tokenId: key,
+    coveredTokenId: null,
     resourceSpawner: null,
     pendingAction: null,
   };
@@ -32,6 +33,8 @@ function tileWith(key: THexobjectKey | null, columnIndex = 1, rowIndex = 1): IHe
 function tilesLayerOn(world: Container, extra: Partial<TilesLayerDeps> = {}) {
   return createTilesLayer({
     worldContainer: world,
+    getToken: (tile) =>
+      tile.tokenId ? { ...getPrototype(tile.tokenId as THexobjectKey), id: tile.tokenId } : null,
     getTileSize: () => SIZE,
     onTileHover: () => {},
     onTileClick: () => {},

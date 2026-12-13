@@ -126,10 +126,7 @@ export function isFreeHex(
     );
   }
   return !participantsOf(state).some(
-    (creature) =>
-      creature.id !== ignoreId &&
-      (isAlive(creature) || creature.side === 'enemies') &&
-      sameHex(positionOf(state, creature), hex),
+    (creature) => creature.id !== ignoreId && sameHex(positionOf(state, creature), hex),
   );
 }
 

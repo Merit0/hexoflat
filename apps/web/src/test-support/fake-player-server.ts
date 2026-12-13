@@ -1,3 +1,4 @@
+import { liftHero } from '@hexoflat/engine/world/hero-presence';
 import {
   AGGREGATES,
   playerCommandAggregate,
@@ -352,14 +353,16 @@ function handleWorld(envelope: PlayerEnvelope) {
 }
 
 function fakeFinders(current: ServerWorld) {
+  const away = (held: ServerWorld | undefined | null) => {
+    if (!held || held === current) return null;
+    if (current.battle) liftHero(held, store!.heroId);
+    return held;
+  };
   return {
     loadStored: (location: string) =>
-      [...storedWorlds.values()].find((w) => w.locationKey === location && w !== current) ?? null,
-    loadById: (mapId: string) => {
-      const held = storedWorlds.get(mapId) ?? null;
-      return held === current ? null : held;
-    },
-    create: freshWorld,
+      away([...storedWorlds.values()].find((w) => w.locationKey === location && w !== current)),
+    loadById: (mapId: string) => away(storedWorlds.get(mapId)),
+    create: (key: string) => away(freshWorld(key))!,
     game: testGame(),
   };
 }

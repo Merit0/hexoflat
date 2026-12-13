@@ -164,9 +164,9 @@ function standingCell(
 ): IHexCoordinates | null {
   if (!at) return null;
   const here = map.tiles.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(at));
-  if (canEnter(here, HERO_ARRIVAL)) return at;
+  if (canEnter(here, HERO_ARRIVAL, map)) return at;
   const nearest = map.tiles
-    .filter((tile) => canEnter(tile, HERO_ARRIVAL))
+    .filter((tile) => canEnter(tile, HERO_ARRIVAL, map))
     .sort(
       (a, b) =>
         hexDistance(at, a.coordinates) - hexDistance(at, b.coordinates) ||

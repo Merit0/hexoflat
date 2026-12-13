@@ -159,7 +159,7 @@ describe('REQ-HERO-02 the croupier places, transfers and removes the hero on the
   it('REQ-HERO-02 the hero on ACTOR does not block the cell for standing', () => {
     const { game, west } = twoBoards();
     placeHero('CROUPIER', game, 'west', A, heroToken(HERO_ID));
-    expect(canEnter(at(west, A), HERO_ARRIVAL)).toBe(true);
+    expect(canEnter(at(west, A), HERO_ARRIVAL, west)).toBe(true);
   });
 });
 

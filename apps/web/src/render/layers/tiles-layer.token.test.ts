@@ -6,7 +6,7 @@ import { HEXOBJECT_KEYS as K } from '@hexoflat/engine/registry/hexobjects-regist
 import { SPRITE_MANIFEST } from '@hexoflat/engine/tokens/sprite-manifest';
 import type { ItemToken } from '@hexoflat/engine/tokens/token-schema';
 import { baseTestToken, uniqueTestToken } from '@/test-support/token-fixtures';
-import { createTilesLayer, type TilesLayerDeps } from './tiles-layer';
+import { createTilesLayer } from './tiles-layer';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 const requested = vi.hoisted(() => [] as string[]);
@@ -21,17 +21,14 @@ vi.mock('@/render/texture-cache', () => ({
 
 function tileWith(token: ItemToken): IHexTile {
   const coordinates = { columnIndex: 0, rowIndex: 0 };
-  const hexobject = HexObjectFactory.create(
-    fixtureTokenId(token.type, coordinates),
-    token.type as typeof K.SWORD,
-  );
   return {
     tileId: '0:0',
     hexBackgroundImagePath: '',
     isRevealed: true,
     coordinates,
     coordinatesToString: () => '0,0',
-    hexobject: { ...hexobject, token },
+    tokenId: fixtureTokenId(token.type, coordinates),
+    coveredTokenId: null,
     resourceSpawner: null,
     pendingAction: null,
   };
@@ -41,6 +38,10 @@ function drawn(token: ItemToken): string[] {
   requested.length = 0;
   const layer = createTilesLayer({
     worldContainer: new Container(),
+    getToken: (tile) => ({
+      ...HexObjectFactory.create(tile.tokenId!, token.type as typeof K.SWORD),
+      token,
+    }),
     getTileSize: () => ({ w: 60, h: 60 }),
     onTileHover: () => {},
     onTileClick: () => {},

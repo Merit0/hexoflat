@@ -186,19 +186,24 @@ describe('REQ-CMD-05 the token sites write only through the command layer', () =
   });
 });
 
-describe('REQ-CMD-03 a cell has no token setter', () => {
-  it('REQ-CMD-03 the tile model only reads its top and covered tokens', () => {
-    const path = 'map/models/hex-tile-model.ts';
-    const source = ts.createSourceFile(path, textOf(path), ts.ScriptTarget.Latest, true);
-    const setters: string[] = [];
-    const visit = (node: ts.Node): void => {
-      if (ts.isSetAccessorDeclaration(node) && ts.isIdentifier(node.name))
-        setters.push(node.name.text);
-      ts.forEachChild(node, visit);
-    };
-    visit(source);
-    expect(setters.filter((name) => TOKEN_FIELDS.has(name))).toEqual([]);
-  });
+it('REQ-TOK-01 / REQ-CMD-03 cells expose neither token facade properties nor accessors', () => {
+  const path = 'map/models/hex-tile-model.ts';
+  const source = ts.createSourceFile(path, textOf(path), ts.ScriptTarget.Latest, true);
+  const facades: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      (ts.isGetAccessorDeclaration(node) ||
+        ts.isSetAccessorDeclaration(node) ||
+        ts.isPropertySignature(node) ||
+        ts.isPropertyDeclaration(node)) &&
+      ts.isIdentifier(node.name) &&
+      (node.name.text === 'hexobject' || node.name.text === 'hiddenObject')
+    )
+      facades.push(node.name.text);
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  expect(facades).toEqual([]);
 });
 
 describe('REQ-CMD-07 no world or delve code writes a token outside the layer', () => {

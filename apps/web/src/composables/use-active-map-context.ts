@@ -53,7 +53,7 @@ export function useActiveMapContext(): ComputedRef<ActiveMapContext> {
       objectAt: (hex: IHexCoordinates) => {
         const key = coordinateKey(hex);
         const tile = world.map?.tiles.find((tile) => coordinateKey(tile.coordinates) === key);
-        return tile?.isRevealed ? tile.hexobject : null;
+        return tile?.isRevealed ? world.getTileToken(tile) : null;
       },
     };
   });

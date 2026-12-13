@@ -1,3 +1,4 @@
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import {
@@ -42,13 +43,13 @@ const PORTAL = HEXOBJECT_KEYS.RETURN_PORTAL;
 
 function portalHexes(map: HexMapModel) {
   return map.tiles
-    .filter((tile) => tile.hexobject?.hexobjectKey === PORTAL)
+    .filter((tile) => tokenOn(map, tile)?.hexobjectKey === PORTAL)
     .map((tile) => coordinateKey(tile.coordinates));
 }
 
 function storedPortalHexes(locationKey: 'camping' | 'silesia') {
   const saved = fakeStoredWorldOf(locationKey)!.map;
-  return saved.tiles.filter((tile) => tile.hexobject?.hexobjectKey === PORTAL).length;
+  return portalHexes(saved).length;
 }
 
 beforeEach(() => {
@@ -75,7 +76,7 @@ function startInSilesia(
   const map = world.map as HexMapModel;
   const target = getHexNeighbors(hero.heroCoordinates!).find((c) => {
     const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(c));
-    return tile?.terrain === 'ground' && !tile.hexobject && !tile.exit;
+    return tile?.terrain === 'ground' && !tile.tokenId && !tile.exit;
   })!;
   return { hero, world, inventory, target, startHex: { ...hero.heroCoordinates! } };
 }
@@ -198,7 +199,9 @@ describe('usePortal', () => {
       (t) => coordinateKey(t.coordinates) === coordinateKey(CAMP_PORTAL_SPOT),
     )!;
     putTestToken(camp, spotTile, {
-      ...camp.tiles.find((t) => t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.FIREPLACE)!.hexobject!,
+      ...camp.tokens
+        .tokens('TOP')
+        .find((object) => object.hexobjectKey === HEXOBJECT_KEYS.FIREPLACE)!,
       id: 'camping:blocker',
     });
     hero.heroCoordinates = { ...startHex };
@@ -242,7 +245,7 @@ describe('usePortal', () => {
     const map = world.map as HexMapModel;
     const target = getHexNeighbors(hero.heroCoordinates!).find((c) => {
       const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(c));
-      return tile?.terrain === 'ground' && !tile.hexobject && !tile.exit;
+      return tile?.terrain === 'ground' && !tile.tokenId && !tile.exit;
     })!;
     const portal = usePortal();
 

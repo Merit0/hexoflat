@@ -21,7 +21,7 @@ export function getReachableTileDistances(
 
     if (currentDistance >= safeRadius) continue;
 
-    for (const neighbor of enterableNeighbours(index, current, HERO_STEP)) {
+    for (const neighbor of enterableNeighbours(index, current, HERO_STEP, map)) {
       const nextKey = coordinateKey(neighbor.coordinates);
       const nextDistance = currentDistance + 1;
 

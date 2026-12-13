@@ -17,8 +17,8 @@ export function useBookReading(activeTool: ComputedRef<unknown>) {
         ? HEXOBJECT_KEYS.QUEST_BOARD
         : HEXOBJECT_KEYS.KNOWLEDGE_BOOK;
     return (
-      worldStore.map?.tiles.find((tile) => tile.hexobject?.hexobjectKey === key)?.coordinates ??
-      null
+      worldStore.map?.tiles.find((tile) => worldStore.getTileToken(tile)?.hexobjectKey === key)
+        ?.coordinates ?? null
     );
   });
 

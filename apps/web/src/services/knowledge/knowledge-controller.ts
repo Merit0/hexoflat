@@ -90,15 +90,6 @@ export interface SquadHostState {
   engagement?: Engagement;
 }
 
-function targetTile(host: Omit<KnowledgeHost, 'state'>, command: StartHexActionCommand) {
-  const { coordinates } = command.payload;
-  return host.map.tiles.find(
-    (candidate) =>
-      candidate.coordinates.columnIndex === coordinates.columnIndex &&
-      candidate.coordinates.rowIndex === coordinates.rowIndex,
-  );
-}
-
 async function executeHexAction(
   host: Omit<KnowledgeHost, 'state'>,
   command: StartHexActionCommand,
@@ -114,14 +105,14 @@ async function executeHexAction(
     mapId: host.context.mapId,
     from,
   };
-  const tile = targetTile(host, command);
-  const destination = objectActionDestination(tile?.hexobject, actionType);
+  const object = host.map.tokenAt(command.payload.coordinates);
+  const destination = objectActionDestination(object, actionType);
   if (destination?.type === 'QUEST') {
     const stored = readCachedWorld(at.locationKey);
     const questId =
       stored?.mapId === at.mapId
         ? Object.entries(stored.questEntrances ?? {}).find(
-            ([, objectId]) => objectId === tile?.hexobject?.id,
+            ([, objectId]) => objectId === object?.id,
           )?.[0]
         : undefined;
     const events = await enterQuestDestination(
@@ -167,8 +158,8 @@ export function dispatchHexAction(
   command: StartHexActionCommand,
   held: SquadHostState = {},
 ) {
-  const tile = targetTile(host, command);
-  if (!objectActionDestination(tile?.hexobject, command.payload.actionType))
+  const object = host.map.tokenAt(command.payload.coordinates);
+  if (!objectActionDestination(object, command.payload.actionType))
     return executeHexAction(host, command, held);
   return runObjectTransition(
     `${host.heroId}:${host.context.mapId}`,

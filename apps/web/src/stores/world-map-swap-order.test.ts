@@ -78,7 +78,7 @@ function replayedAnswer(mapId: string): WorldCommandResult {
 function freeNeighbours(map: HexMapModel, from: { columnIndex: number; rowIndex: number }) {
   return getHexNeighbors(from).filter((at) => {
     const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
-    return tile?.terrain === 'ground' && !tile.hexobject && !tile.exit;
+    return tile?.terrain === 'ground' && !tile.tokenId && !tile.exit;
   });
 }
 

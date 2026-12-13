@@ -115,7 +115,7 @@ export function landingBehindExit(
   if (byKey.get(coordinateKey(gate))?.exit !== side) return null;
   const landing = inwardNeighbours(gate, side)
     .map((next) => byKey.get(coordinateKey(next)))
-    .find((tile) => canEnter(tile, HERO_ARRIVAL) && !tile.exit);
+    .find((tile) => canEnter(tile, HERO_ARRIVAL, map) && !tile.exit);
   return landing ? { ...landing.coordinates } : null;
 }
 

@@ -1,3 +1,5 @@
+import type HexMapModel from '../map/models/hex-map-model';
+import { tokenOn } from '../world/token-commands';
 import type { THexobject } from '../abstraction/hexobject-abstraction';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
@@ -10,7 +12,9 @@ export interface BoardCell {
   coordinates: IHexCoordinates;
   isRevealed: boolean;
   movementBlocked?: boolean;
-  hexobject: THexobject | null;
+  hexobject?: THexobject | null;
+  tokenId?: string | null;
+  coveredTokenId?: string | null;
   hiddenObject?: THexobject | null;
   terrain?: TerrainId;
   exit?: ExitSide;
@@ -18,6 +22,7 @@ export interface BoardCell {
 
 export interface BoardCells<T extends BoardCell = BoardCell> {
   tiles: readonly T[];
+  tokens?: HexMapModel['tokens'];
 }
 
 export type CellIndex<T extends BoardCell = BoardCell> = ReadonlyMap<string, T>;
@@ -51,8 +56,38 @@ export function terrainPassable(cell: BoardCell): boolean {
   return isTerrainPassable(cell.terrain);
 }
 
-export function blockedByToken(cell: BoardCell, actor: StandingActor = 'PLAYER'): boolean {
-  return !!cell.movementBlocked || !canActorStand(cell, actor);
+export function boardToken(
+  cell: BoardCell,
+  board: Pick<BoardCells, 'tokens'> | undefined,
+  layer: 'TOP' | 'COVERED' = 'TOP',
+): THexobject | null {
+  if (board?.tokens && cell.tokenId !== undefined && cell.coveredTokenId !== undefined)
+    return tokenOn(
+      { tokens: board.tokens },
+      {
+        tokenId: cell.tokenId,
+        coveredTokenId: cell.coveredTokenId,
+      },
+      layer,
+    );
+  return (layer === 'TOP' ? cell.hexobject : cell.hiddenObject) ?? null;
+}
+
+export function blockedByToken(
+  cell: BoardCell,
+  actor: StandingActor = 'PLAYER',
+  board?: Pick<BoardCells, 'tokens'>,
+): boolean {
+  return (
+    !!cell.movementBlocked ||
+    !canActorStand(
+      {
+        hexobject: boardToken(cell, board),
+        hiddenObject: boardToken(cell, board, 'COVERED'),
+      },
+      actor,
+    )
+  );
 }
 
 export function seenByHero(cell: BoardCell): boolean {
@@ -62,20 +97,27 @@ export function seenByHero(cell: BoardCell): boolean {
 export function canEnter<T extends BoardCell>(
   cell: T | null | undefined,
   ctx: EnterContext,
+  board?: Pick<BoardCells, 'tokens'>,
 ): cell is T {
   if (!cell) return false;
   if (ctx.sight === 'REQUIRED' && !seenByHero(cell)) return false;
-  return terrainPassable(cell) && !blockedByToken(cell, ctx.actor);
+  return terrainPassable(cell) && !blockedByToken(cell, ctx.actor, board);
 }
 
-export function canPlaceToken(cell: BoardCell, rule: PlacementRule): boolean {
+export function canPlaceToken(
+  cell: BoardCell,
+  rule: PlacementRule,
+  board?: Pick<BoardCells, 'tokens'>,
+): boolean {
   switch (rule) {
     case 'LOOT_DROP':
-      return terrainPassable(cell) && !cell.hexobject;
+      return terrainPassable(cell) && !boardToken(cell, board);
     case 'PORTAL':
-      return cell.terrain === 'ground' && !cell.exit && !cell.hexobject && !cell.movementBlocked;
+      return (
+        cell.terrain === 'ground' && !cell.exit && !boardToken(cell, board) && !cell.movementBlocked
+      );
     case 'REGROWTH':
-      return !cell.hexobject && !cell.movementBlocked;
+      return !boardToken(cell, board) && !cell.movementBlocked;
   }
 }
 
@@ -83,10 +125,11 @@ export function enterableNeighbours<T extends BoardCell>(
   cells: CellIndex<T>,
   center: IHexCoordinates,
   ctx: EnterContext,
+  board?: Pick<BoardCells, 'tokens'>,
 ): T[] {
   return getHexNeighbors(center)
     .map((at) => cellAt(cells, at))
-    .filter((cell): cell is T => canEnter(cell, ctx));
+    .filter((cell): cell is T => canEnter(cell, ctx, board));
 }
 
 export function freeCellNear(
@@ -94,7 +137,7 @@ export function freeCellNear(
   target: IHexCoordinates,
   random?: RandomNumberGenerator,
 ): IHexCoordinates | null {
-  const free = enterableNeighbours(cellIndexOf(board), target, HERO_ARRIVAL);
+  const free = enterableNeighbours(cellIndexOf(board), target, HERO_ARRIVAL, board);
   const chosen = random ? pickRandom(free, random) : (free[0] ?? null);
   return chosen ? { ...chosen.coordinates } : null;
 }
@@ -105,7 +148,9 @@ export function arrivalCellAt(
   random?: RandomNumberGenerator,
 ): IHexCoordinates | null {
   const cell = cellAt(cellIndexOf(board), at);
-  return canEnter(cell, HERO_ARRIVAL) ? { ...cell.coordinates } : freeCellNear(board, at, random);
+  return canEnter(cell, HERO_ARRIVAL, board)
+    ? { ...cell.coordinates }
+    : freeCellNear(board, at, random);
 }
 
 export function freeCellNearObject(
@@ -113,7 +158,9 @@ export function freeCellNearObject(
   hexobjectKey: string,
   random?: RandomNumberGenerator,
 ): IHexCoordinates | null {
-  const landmark = board.tiles.find((cell) => cell.hexobject?.hexobjectKey === hexobjectKey);
+  const landmark = board.tiles.find(
+    (cell) => boardToken(cell, board)?.hexobjectKey === hexobjectKey,
+  );
   return landmark ? freeCellNear(board, landmark.coordinates, random) : null;
 }
 

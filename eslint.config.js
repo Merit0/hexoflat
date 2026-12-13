@@ -65,7 +65,7 @@ const GAME_OWNER_FILES = [
   'packages/engine/src/world/static-board-document.ts',
   'apps/web/src/composables/use-board-model-draft.ts',
   'apps/web/src/services/dev/board-model-save-handler.ts',
-  'apps/web/src/services/world/served-world.ts',
+  'apps/web/src/services/player/world-sync.ts',
   'apps/web/src/stores/static-board-editor-store.ts',
   'apps/api/src/world/world-documents.ts',
 ];
@@ -98,7 +98,6 @@ const TOKEN_RULES = [
     owners: ['packages/engine/src/world/game-boards.ts'],
   },
 ];
-const LEGACY_TILE_READ_FILES = ['packages/engine/src/quests/quest-map-state.ts'];
 const BATTLE_TEST_FILES = [
   'packages/engine/src/**/*.test.ts',
   'packages/engine/src/**/*test-setup.ts',
@@ -305,8 +304,7 @@ export default tseslint.config(
   })),
 
   {
-    files: [...ENGINE_SRC_FILES, ...API_SRC_FILES],
-    ignores: LEGACY_TILE_READ_FILES,
+    files: [...ENGINE_SRC_FILES, ...API_SRC_FILES, ...APP_SRC_FILES],
     plugins: { hexoflat: tileTokenRead },
     rules: { 'hexoflat/no-tile-token-read': 'error' },
   },

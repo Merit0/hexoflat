@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
+import { putTestToken, testBoard, testCell } from '@hexoflat/engine/world/game-boards-test-setup';
 import type { StartHexActionCommand } from '@hexoflat/engine/commands/hex-engine-commands';
 import {
   actOnServerWorld,
@@ -36,18 +36,16 @@ function host(
     | typeof HEXOBJECT_KEYS.CAVE_EXIT = HEXOBJECT_KEYS.CAVE_ENTRANCE,
   locationKey = 'silesia',
 ): Omit<KnowledgeHost, 'state'> {
-  const map = {
-    tiles: [
-      { coordinates: GATE, hexobject: HexObjectFactory.create(fixtureTokenId(gate, GATE), gate) },
-      {
-        coordinates: TREE,
-        hexobject: HexObjectFactory.create(
-          fixtureTokenId(HEXOBJECT_KEYS.TREE, TREE),
-          HEXOBJECT_KEYS.TREE,
-        ),
-      },
-    ],
-  } as unknown as HexMapModel;
+  const map = testBoard();
+  for (const [coordinates, key] of [
+    [GATE, gate],
+    [TREE, HEXOBJECT_KEYS.TREE],
+  ] as const) {
+    const tile = testCell(map);
+    tile.coordinates = coordinates;
+    map.tiles.push(tile);
+    putTestToken(map, tile, HexObjectFactory.create(fixtureTokenId(key, coordinates), key));
+  }
   return {
     heroId: 'hero',
     map,

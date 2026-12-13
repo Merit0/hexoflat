@@ -5,7 +5,7 @@ import { standOverride } from './stand-override';
 export type StandingActor = 'PLAYER' | 'AI';
 
 export interface StandCell {
-  hexobject: THexobject | null;
+  hexobject?: THexobject | null;
   hiddenObject?: THexobject | null;
 }
 
@@ -20,7 +20,7 @@ export function actorMayStandOn(token: THexobject, actor: StandingActor): boolea
 }
 
 export function canActorStand(cell: StandCell, actor: StandingActor): boolean {
-  return [cell.hexobject, cell.hiddenObject ?? null].every(
+  return [cell.hexobject ?? null, cell.hiddenObject ?? null].every(
     (token) => token === null || actorMayStandOn(token, actor),
   );
 }

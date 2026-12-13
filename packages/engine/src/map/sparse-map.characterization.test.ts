@@ -37,7 +37,7 @@ describe('sparse map characterization', () => {
       { columnIndex: 2, rowIndex: 1 },
       { columnIndex: 2, rowIndex: 3 },
     ]) {
-      const neighbours = enterableNeighbours(index, neighborCoord, HERO_STEP);
+      const neighbours = enterableNeighbours(index, neighborCoord, HERO_STEP, map);
       expect(
         neighbours.some((n) => coordinateKey(n.coordinates) === coordinateKey(VOID_COORD)),
       ).toBe(false);

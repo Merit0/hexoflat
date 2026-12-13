@@ -1,3 +1,4 @@
+import type { THexobject } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { IHexTile } from '@hexoflat/engine/map/models/hex-tile-model';
@@ -29,12 +30,16 @@ export function queueDescentReveal(
   if (revealed.length) pending = { boardKey, tiles: new Set(revealed) };
 }
 
-export function takeDescentReveal(boardKey: string | null, tile: IHexTile): boolean {
+export function takeDescentReveal(
+  boardKey: string | null,
+  tile: IHexTile,
+  object: THexobject | null,
+): boolean {
   if (
     !pending ||
     pending.boardKey !== boardKey ||
     !tile.isRevealed ||
-    tile.hexobject?.hexobjectKey !== HEXOBJECT_KEYS.DELVE_DESCENT
+    object?.hexobjectKey !== HEXOBJECT_KEYS.DELVE_DESCENT
   )
     return false;
   const matches = pending.tiles.delete(coordinateKey(tile.coordinates));

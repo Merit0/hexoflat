@@ -42,7 +42,7 @@ function tileAt(world: ServerWorld, at: IHexCoordinates) {
 function freeAround(world: ServerWorld, at: IHexCoordinates): IHexCoordinates {
   const spot = getHexNeighbors(at).find((coord) => {
     const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(coord));
-    return !!tile && !tile.hexobject && tile.terrain === 'ground';
+    return !!tile && !tile.tokenId && tile.terrain === 'ground';
   });
   if (!spot) throw new Error('no free neighbour');
   return spot;
@@ -153,10 +153,10 @@ describe('a chest answer reaches the client state', () => {
     applyWorldResultAction(hostOf(client.map).host, hero, result);
 
     expect(hero.heroCoordinates).toEqual(chest);
-    expect(tileAt(client, chest).hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
+    expect(client.map.tokenAt(chest)?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
     for (const item of placed) {
-      const serverObject = tileAt(server, item.coordinates).hexobject;
-      const clientObject = tileAt(client, item.coordinates).hexobject;
+      const serverObject = server.map.tokenAt(item.coordinates);
+      const clientObject = client.map.tokenAt(item.coordinates);
       expect(clientObject?.hexobjectKey).toBe(serverObject?.hexobjectKey);
       expect(clientObject?.quantity).toBe(serverObject?.quantity);
     }
@@ -216,7 +216,7 @@ describe('a chest answer reaches the client state', () => {
 
     expect(hero.heroCoordinates).toEqual(chest);
     for (const item of payload.placed) {
-      expect(tileAt(client, item.coordinates).hexobject?.hexobjectKey).toBe(item.itemKey);
+      expect(client.map.tokenAt(item.coordinates)?.hexobjectKey).toBe(item.itemKey);
     }
     const flights = lootFlightRequest.value!.flights;
     expect(flights.filter((flight) => flight.to !== null)).toHaveLength(payload.placed.length);

@@ -16,7 +16,7 @@ const GAME_OWNERS = [
   'apps/api/src/world/world-documents.ts',
   'apps/web/src/composables/use-board-model-draft.ts',
   'apps/web/src/services/dev/board-model-save-handler.ts',
-  'apps/web/src/services/world/served-world.ts',
+  'apps/web/src/services/player/world-sync.ts',
   'apps/web/src/stores/static-board-editor-store.ts',
   'packages/engine/src/battle/battlefield.ts',
   'packages/engine/src/boards/static-board-state.ts',

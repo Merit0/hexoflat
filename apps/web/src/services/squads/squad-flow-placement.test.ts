@@ -57,7 +57,7 @@ function engageBesideHero() {
   const map = world.map as HexMapModel;
   const tile = getHexNeighbors(hero.heroCoordinates!)
     .map((at) => map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at)))
-    .find((t) => t?.terrain === 'ground' && !t.hexobject && !t.exit)!;
+    .find((t) => t?.terrain === 'ground' && !t.tokenId && !t.exit)!;
   putTestToken(
     toRaw(map),
     toRaw(tile),

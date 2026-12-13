@@ -34,7 +34,7 @@ describe('session restore with the hero standing on a chest hex', () => {
     );
     const spots = getHexNeighbors(chest).filter((at) => {
       const tile = tileAt(at);
-      return !!tile && !tile.hexobject;
+      return !!tile && !tile.tokenId;
     });
     const spot = spots[0];
     putTestToken(
@@ -50,9 +50,11 @@ describe('session restore with the hero standing on a chest hex', () => {
 
     const world = useWorldMapStore();
     expect(useHeroStore().heroCoordinates).toEqual(chest);
-    const restored = world.getTileAt(spot)!.hexobject!;
+    const restored = world.getTileToken(world.getTileAt(spot))!;
     expect(restored.hexobjectKey).toBe(HEXOBJECT_KEYS.COINS);
     expect(restored.quantity).toBe(9);
-    expect(world.getTileAt(chest)!.hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
+    expect(world.getTileToken(world.getTileAt(chest))?.hexobjectKey).toBe(
+      HEXOBJECT_KEYS.CHEST_OPEN,
+    );
   });
 });

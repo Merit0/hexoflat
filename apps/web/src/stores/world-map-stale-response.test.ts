@@ -55,7 +55,7 @@ const tileOf = (map: HexMapModel, at: IHexCoordinates) =>
 function walkableNeighbour(map: HexMapModel, from: IHexCoordinates): IHexCoordinates {
   return getHexNeighbors(from).find((hex) => {
     const tile = tileOf(map, hex);
-    return !!tile && tile.isRevealed && !tile.hexobject && tile.terrain === 'ground';
+    return !!tile && tile.isRevealed && !tile.tokenId && tile.terrain === 'ground';
   })!;
 }
 
@@ -159,7 +159,9 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     expect(moved).toBe(false);
     expect(world.currentLocationKey).toBe('camping');
     expect(world.currentMapId).toBe(camp.mapId);
-    expect(fog(world.map as HexMapModel)).toEqual(fog(camp.map));
+    expect(fog(world.map as HexMapModel)).toEqual(
+      camp.map.tiles.filter((tile) => !tile.isRevealed).map((tile) => tile.coordinates),
+    );
     expect(fog(map)).toEqual(silesiaFog);
     expect(hero.heroCoordinates).toEqual(camp.heroCoordinates);
     expect(inventorySession.steps).toBe(1);
@@ -170,7 +172,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
 
   it('REQ-4: drops an action answer that names another map than the one shown', () => {
     const { world, map } = inSilesia();
-    const tile = map.tiles.find((t) => t.isRevealed && !t.hexobject && t.terrain === 'ground')!;
+    const tile = map.tiles.find((t) => t.isRevealed && !t.tokenId && t.terrain === 'ground')!;
     const before = map.toJSON();
     const raw = before.tiles.find(
       (t) =>
@@ -335,7 +337,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
       world.swapMap({
         kind: 'served',
         locationKey: 'silesia',
-        served: readCachedWorld('silesia')!,
+        served: remade,
       });
     });
 

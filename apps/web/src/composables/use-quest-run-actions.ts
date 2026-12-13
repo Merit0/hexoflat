@@ -15,7 +15,7 @@ import { questRefusalText } from '@/composables/quest-messages';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { questRun } from '@/services/quests/quest-run-projection';
 import { isViewingWorldLocation, routeToLocation } from '@/services/world/location-navigator';
-import { refetchServedWorld } from '@/services/world/served-world';
+import { cacheServedDocument, refetchServedWorld } from '@/services/world/served-world';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import type { FieldClick } from '@/services/quests/quest-field-model';
@@ -27,7 +27,8 @@ async function leaveQuestField() {
   await closeKnowledgePanel(false);
   const place = heldLocationKey();
   if (!place) return;
-  await refetchServedWorld();
+  const document = await refetchServedWorld();
+  if (document) cacheServedDocument(document);
   useWorldMapStore().goToLocation(place);
   if (!isViewingWorldLocation(place)) await routeToLocation(place);
 }

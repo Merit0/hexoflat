@@ -37,7 +37,7 @@ function run(world: ServerWorld): WorldRun {
 function freeNeighbour(world: ServerWorld): IHexCoordinates {
   const free = getHexNeighbors(world.heroCoordinates!).find((at) => {
     const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
-    return !!tile && tile.isRevealed && !tile.hexobject && tile.terrain === 'ground';
+    return !!tile && tile.isRevealed && !tile.tokenId && tile.terrain === 'ground';
   });
   if (!free) throw new Error('no free neighbour');
   return free;

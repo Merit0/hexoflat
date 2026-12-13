@@ -1,3 +1,4 @@
+import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed, createApp, defineComponent, h, ref, type App } from 'vue';
 import { Ticker } from 'pixi.js';
@@ -68,10 +69,12 @@ const LOOT_PLAN = {
   totalMs: 600,
 };
 
+const portal = HexObjectFactory.create('test:return-portal', HEXOBJECT_KEYS.RETURN_PORTAL);
+
 function portalTile(coordinates: IHexCoordinates): IHexTile {
   return {
     coordinates,
-    hexobject: { hexobjectKey: HEXOBJECT_KEYS.RETURN_PORTAL },
+    tokenId: HEXOBJECT_KEYS.RETURN_PORTAL,
   } as unknown as IHexTile;
 }
 
@@ -91,6 +94,7 @@ const Board = defineComponent({
       canvasRef: ref(document.createElement('canvas')),
       canvasSize: computed(() => ({ width: 800, height: 600 })),
       camera: computed(() => IDENTITY_CAMERA),
+      getToken: (tile) => (tile.tokenId === HEXOBJECT_KEYS.RETURN_PORTAL ? portal : null),
       tiles: computed(() => tiles.value),
       tilesDirtyTick: computed(() => dirtyTick.value),
       boardKey: computed(() => 'camping-map'),

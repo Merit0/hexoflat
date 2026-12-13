@@ -11,9 +11,9 @@
       class="preview-grid__hex"
       :class="{
         'preview-grid__hex--blocked':
-          tile.movementBlocked || tile.hexobject?.collision === EHexCollision.SOLID,
+          tile.movementBlocked || tokenOn(map, tile)?.collision === EHexCollision.SOLID,
         'preview-grid__hex--water': tile.terrain === 'water',
-        'preview-grid__hex--object': tile.hexobject && !tile.movementBlocked,
+        'preview-grid__hex--object': tile.tokenId && !tile.movementBlocked,
         'preview-grid__hex--highlighted': highlights.has(coordinateKey(tile.coordinates)),
       }"
       :style="{
@@ -31,6 +31,7 @@
 </template>
 
 <script setup lang="ts">
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 import { EHexCollision } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';

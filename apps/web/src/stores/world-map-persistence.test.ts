@@ -41,7 +41,7 @@ describe('world persistence: the world is the server document', () => {
   it('cacheServedWorld refreshes the cached document with the changed map', () => {
     const worldStore = useWorldMapStore();
     worldStore.loadLocationMap('silesia');
-    const tile = worldStore.map!.tiles.find((candidate) => !candidate.hexobject)!;
+    const tile = worldStore.map!.tiles.find((candidate) => !candidate.tokenId)!;
     putTestToken(
       toRaw(worldStore.map!) as HexMapModel,
       toRaw(tile) as HexTileModel,
@@ -79,7 +79,7 @@ describe('world persistence: the world is the server document', () => {
 
   it('restores an engagement the server holds on the map', () => {
     const served = fakeStoredWorldOf('silesia')!;
-    const [heroTile, squadTile] = served.map.tiles.filter((candidate) => !candidate.hexobject);
+    const [heroTile, squadTile] = served.map.tiles.filter((candidate) => !candidate.tokenId);
     putTestToken(
       served.map,
       squadTile,

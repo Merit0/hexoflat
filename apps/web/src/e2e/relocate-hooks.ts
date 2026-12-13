@@ -40,8 +40,5 @@ export function findTilesWithKeyIn(raw: string, key: string): TestHexCoordinates
   if (!world) return [];
   return world.map.tiles
     .filter((tile) => tile.hexobject?.hexobjectKey === key)
-    .map(({ coordinates }) => ({
-      columnIndex: coordinates.columnIndex,
-      rowIndex: coordinates.rowIndex,
-    }));
+    .flatMap(({ coordinates }) => (coordinates ? [coordinates] : []));
 }

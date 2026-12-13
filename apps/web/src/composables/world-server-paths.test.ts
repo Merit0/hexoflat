@@ -1,3 +1,4 @@
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, toRaw } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
@@ -36,7 +37,7 @@ const PORTAL = HEXOBJECT_KEYS.RETURN_PORTAL;
 
 function portalKeys(map: HexMapModel) {
   return map.tiles
-    .filter((tile) => tile.hexobject?.hexobjectKey === PORTAL)
+    .filter((tile) => tokenOn(map, tile)?.hexobjectKey === PORTAL)
     .map((tile) => coordinateKey(tile.coordinates));
 }
 
@@ -54,7 +55,7 @@ function start(location: 'silesia' | 'cave') {
   const map = world.map as HexMapModel;
   const target = getHexNeighbors(hero.heroCoordinates!).find((c) => {
     const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(c));
-    return tile?.terrain === 'ground' && !tile.hexobject && !tile.exit;
+    return tile?.terrain === 'ground' && !tile.tokenId && !tile.exit;
   })!;
   return { hero, world, target };
 }
@@ -115,7 +116,7 @@ describe('the world paths reach the server through commands only', () => {
       const tile = (world.map as HexMapModel).tiles.find(
         (t) => coordinateKey(t.coordinates) === coordinateKey(c),
       );
-      return tile?.terrain === 'ground' && !tile.hexobject && !tile.exit;
+      return tile?.terrain === 'ground' && !tile.tokenId && !tile.exit;
     })!;
     const tile = (world.map as HexMapModel).tiles.find(
       (t) => coordinateKey(t.coordinates) === coordinateKey(at),
@@ -164,7 +165,7 @@ describe('the world paths reach the server through commands only', () => {
       const t = (world.map as HexMapModel).tiles.find(
         (x) => coordinateKey(x.coordinates) === coordinateKey(c),
       );
-      return t?.terrain === 'ground' && !t.hexobject && !t.exit;
+      return t?.terrain === 'ground' && !t.tokenId && !t.exit;
     })!;
     const tile = (world.map as HexMapModel).tiles.find(
       (t) => coordinateKey(t.coordinates) === coordinateKey(at),

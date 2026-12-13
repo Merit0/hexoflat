@@ -1,3 +1,5 @@
+import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+import { tokenOn } from './token-commands';
 import type { Presence } from '../aggregates/progress-state';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { heroCellOf, type HeroBoard } from './hero-presence';
@@ -39,7 +41,11 @@ export function presenceOn(
   if (world.battle) {
     const { boardId: mapId } = world.battle;
     const map = GameBoards.ofBoard(world.map).boardOf(mapId);
-    const coordinates = map && heroCellOf({ mapId, map, heroCoordinates: null });
+    const coordinates =
+      map &&
+      (heroCellOf({ mapId, map, heroCoordinates: null }) ??
+        map.tiles.find((tile) => tokenOn(map, tile)?.hexobjectKey === HEXOBJECT_KEYS.HERO)
+          ?.coordinates);
     if (coordinates) return { locationKey: world.locationKey, mapId, coordinates };
   }
   return {

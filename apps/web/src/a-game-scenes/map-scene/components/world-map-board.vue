@@ -38,6 +38,8 @@
   </div>
 </template>
 <script setup lang="ts">
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
+import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useWorldMapStore } from '@/stores/world-map-store';
@@ -100,12 +102,15 @@ const devPanelOptions = SHOW_DEV_TOOLS
     }
   : undefined;
 
-const tiles = computed(() => {
+const displayedMap = computed(() => {
   if (staticBoardEditorStore?.isEditing && staticBoardEditorStore.draftMap) {
-    return staticBoardEditorStore.draftMap.tiles;
+    return staticBoardEditorStore.draftMap;
   }
-  return worldStore.map?.tiles ?? [];
+  return worldStore.map;
 });
+const tiles = computed(() => displayedMap.value?.tiles ?? []);
+const displayedToken = (tile: IHexTile) =>
+  displayedMap.value ? tokenOn(displayedMap.value as HexMapModel, tile) : null;
 const boardFrame = computed(() =>
   worldStore.map ? { width: worldStore.map.width, height: worldStore.map.height } : null,
 );
@@ -146,11 +151,9 @@ function getTileByCoord(coord: IHexCoordinates) {
 watch(
   () => [heroToolStore.isDragging, heroToolStore.activeTool, heroToolStore.hover] as const,
   ([dragging, tool, hover]) => {
-    const tile = hover ? getTileByCoord(hover) : null;
+    const object = worldStore.getTileToken(hover ? getTileByCoord(hover) : null);
     heroToolStore.setResolvedActions(
-      dragging && tool && tile?.hexobject?.isInteractable
-        ? resolveActions(tool, tile.hexobject)
-        : [],
+      dragging && tool && object?.isInteractable ? resolveActions(tool, object) : [],
     );
   },
   { immediate: true },
@@ -163,6 +166,7 @@ useHexBoard({
   canvasSize,
   camera,
   tiles,
+  getToken: displayedToken,
   tilesDirtyTick,
   boardKey,
   heroCoordinates: heroCoordinatesComputed,
@@ -179,7 +183,7 @@ useHexBoard({
       staticBoardEditorStore.selectHex(tile.coordinates);
       return;
     }
-    void handleTileClick(tile);
+    void handleTileClick(tile, displayedToken(tile));
   },
   onBoardReady: () => {
     isBoardReady.value = true;

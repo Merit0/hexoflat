@@ -216,7 +216,7 @@ it('REQ-DELVE-012 a Return Scroll from a lost path closes the entrance without a
       (tile) =>
         coordinateKey(tile.coordinates) === coordinateKey(at) &&
         tile.tokenId === null &&
-        canEnter(tile, HERO_STEP),
+        canEnter(tile, HERO_STEP, run.world.map),
     ),
   )!;
   const opened = openPortalWorld({ ...run, inventory: stock.current }, target);

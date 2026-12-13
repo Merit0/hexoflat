@@ -11,7 +11,7 @@ type Board = Pick<ServerWorld, 'locationKey' | 'mapId' | 'heroCoordinates'> &
 
 function standingCellOn(game: GameBoards, heroId: string, board: Board): IHexCoordinates | null {
   const spot = heroSpotOf(game, heroId);
-  if (spot?.mapId === board.mapId) return { ...spot.tile.coordinates };
+  if (spot?.mapId === board.mapId && spot.layer === 'ACTOR') return { ...spot.tile.coordinates };
   if (board.battle && spot?.mapId === battleBoardMapId(board.battle.id))
     return board.heroCoordinates;
   return null;

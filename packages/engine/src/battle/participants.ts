@@ -197,18 +197,8 @@ export function moveParticipant(
   const map = boardOfBattle(state);
   const from = battleTokenCell(map, participant.id)!;
   const tile = requiredBattleCell(state, to);
-  if (tile !== from.tile) {
-    const occupant = tokenOn(map, tile, 'ACTOR')?.battleParticipant;
-    if (occupant?.side === 'heroes' && hpOf(occupant) === 0) {
-      moveToken(
-        'CROUPIER',
-        map,
-        { tile, layer: 'ACTOR' },
-        { tile, layer: tile.coveredTokenId ? 'TOP' : 'COVERED' },
-      );
-    }
+  if (tile !== from.tile)
     moveToken(participant.side === 'heroes' ? 'PLAYER' : 'AI', map, from, { tile, layer: 'ACTOR' });
-  }
   return { ...from.tile.coordinates };
 }
 
@@ -275,13 +265,13 @@ function writeParticipant(
   const map = boardOfBattle(state);
   const spot = battleTokenCell(map, participant.id)!;
   const token = tokenOn(map, tile, spot.layer)!;
-  const killed = participant.side === 'enemies' && participant.hp === 0;
+  const killed = participant.hp === 0;
   const revive = token.battleParticipant?.killed && !killed;
   const sprite = CONTENT[token.hexobjectKey]?.remainsSpritePath;
   const next = {
     ...(revive ? HexObjectFactory.create(token.id, token.hexobjectKey) : token),
     battleParticipant: { ...participant, ...(killed ? { killed: true as const } : {}) },
-    ...(killed && sprite
+    ...(killed && participant.side === 'enemies'
       ? { spritePath: sprite, isInteractable: token.container?.status !== 'empty' }
       : {}),
   };
