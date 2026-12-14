@@ -178,6 +178,15 @@ function loadStaticWorld(
 ): ServerWorld {
   const doc = staticWorldDocumentSchema.parse(raw);
   const drawn = drawnBoardOf(doc);
+  const prefix = `${drawn.boardId}:`;
+  const foreignId = [
+    ...Object.keys(doc.board.removed),
+    ...doc.board.tokens.flatMap(({ id, drawn: originalKey }) =>
+      originalKey === undefined ? [] : [id],
+    ),
+  ].find((id) => !id.startsWith(prefix));
+  if (foreignId !== undefined) throw new SaveFormatUnsupportedError(foreignId);
+
   let dropped = false;
   const dropEntry = (reason: string) => {
     dropped = true;

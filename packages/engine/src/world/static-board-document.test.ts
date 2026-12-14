@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { formatBoardRow, parseBoardRows } from '../boards/board-rows';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
+import { documentTokenOf } from '../boards/board-document';
+import { STATIC_WORLD_FORMAT } from '../boards/static-board-state';
 import { BOARD_TABLE_RULES } from '../content/board-rules.content';
 import { staticRecipe } from '../content/boards/recipes/static-recipe';
 import { EHexActionType } from '../enums/hex-action-type';
@@ -113,6 +115,52 @@ describe('STATIC-BOARD:state the saved document of a static board', () => {
   it('STATIC-BOARD:state gives drawn tokens the board and cell as their id', () => {
     const world = createServerWorld('silesia', 'silesia-map', 'seed', HERO, NO_GEAR, testGame());
     expect(tokenOn(world.map, tileAt(world, TREE)!)!.id).toBe('silesia:5:5');
+  });
+
+  it('STATIC-BOARD:state a tree stays cut after loading with the same drawing hash and prefix', () => {
+    const world = silesiaWithCutTree();
+    const stored = serializeWorldDocument(world);
+    if (stored.format !== STATIC_WORLD_FORMAT) throw new Error('Expected a static board');
+    expect(stored.board.removed).toEqual({ 'silesia:5:5': 'tree' });
+
+    const warnings: string[] = [];
+    const loaded = load(JSON.parse(JSON.stringify(stored)), warnings);
+    expect(warnings).toEqual([]);
+    expect(loaded.descriptor).toMatchObject({ drawingHash: stored.board.schemaVersion });
+    expect(tokenOn(loaded.map, tileAt(loaded, TREE)!)).toBeNull();
+    expect(serializeWorldDocument(loaded)).toMatchObject({
+      board: { schemaVersion: stored.board.schemaVersion, removed: stored.board.removed },
+    });
+  });
+
+  it.each([false, true])(
+    'STATIC-BOARD:state rejects a removal with an unknown prefix (drawing changed: %s)',
+    (drawingChanged) => {
+      const stored = serializeWorldDocument(silesiaWithCutTree());
+      if (stored.format !== STATIC_WORLD_FORMAT) throw new Error('Expected a static board');
+      stored.board.removed = { 'silesia-map:5:5': 'tree' };
+      if (drawingChanged) redrawSilesia([{ at: FAR_GROUND, symbol: 'A' }]);
+
+      const warnings: string[] = [];
+      expect(() => load(stored, warnings)).toThrow(
+        expect.objectContaining({ code: 'SAVE_FORMAT_UNSUPPORTED' }),
+      );
+      expect(warnings).toEqual([]);
+    },
+  );
+
+  it('STATIC-BOARD:state rejects a change to a drawn token with an unknown prefix', () => {
+    const world = createServerWorld('silesia', 'silesia-map', 'seed', HERO, NO_GEAR, testGame());
+    const tree = tokenOn(world.map, tileAt(world, TREE)!)!;
+    const stored = serializeWorldDocument(world);
+    if (stored.format !== STATIC_WORLD_FORMAT) throw new Error('Expected a static board');
+    stored.board.tokens = [
+      { ...documentTokenOf(tree, TREE, false), id: 'unknown:5:5', drawn: 'tree' },
+    ];
+
+    expect(() => load(stored)).toThrow(
+      expect.objectContaining({ code: 'SAVE_FORMAT_UNSUPPORTED' }),
+    );
   });
 
   it('STATIC-BOARD:state keeps a generated board in the full board-field format', () => {
