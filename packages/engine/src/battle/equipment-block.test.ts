@@ -1,5 +1,5 @@
 import { setEquipment } from './participants';
-import { upcastToken } from '../inventory/upcast-item-tokens';
+import { testItemToken } from '../tokens/item-token-test-setup';
 import { battleHeroStats } from './hero-stats';
 import { heroDoes } from './battle-test-setup';
 import { describe, expect, it } from 'vitest';
@@ -70,7 +70,7 @@ function shield(value = 0) {
   return {
     key: 'wooden-shield',
     token: {
-      ...upcastToken('hero', `shield-${value}`, 'shield')!,
+      ...testItemToken('hero', `shield-${value}`, 'shield')!,
       attributes: value ? [{ key: 'shield', value }] : [],
     },
   };

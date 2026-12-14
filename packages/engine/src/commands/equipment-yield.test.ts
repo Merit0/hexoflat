@@ -3,7 +3,7 @@ import { EHexActionType } from '../enums/hex-action-type';
 import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { emptyInventoryState, mintItem } from '../inventory/inventory-state';
-import { upcastToken } from '../inventory/upcast-item-tokens';
+import { testItemToken } from '../tokens/item-token-test-setup';
 import { applyCommand } from './apply-command';
 import { createContext, toState } from './command-test-context';
 import HexMapModel from '../map/models/hex-map-model';
@@ -27,7 +27,7 @@ function setup(type: 'CUT' | 'MINE', bonus = 0) {
   state.inventory.equip.weapon = {
     ...mintItem(state.inventory, tool, 1),
     token: {
-      ...upcastToken(HERO, 'tool', tool)!,
+      ...testItemToken(HERO, 'tool', tool)!,
       attributes: bonus ? [{ key: 'yield', value: bonus }] : [],
     },
   };
@@ -135,7 +135,7 @@ describe('A08 item-scoped harvest bonus', () => {
     inventory.equip.shield = {
       ...mintItem(inventory, 'axe', 1),
       token: {
-        ...upcastToken(HERO, 'second', 'axe')!,
+        ...testItemToken(HERO, 'second', 'axe')!,
         attributes: [{ key: 'yield', value: 2 }],
       },
     };

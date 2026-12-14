@@ -125,12 +125,15 @@ export function parseQuestRun(raw: unknown): QuestRun {
   return QuestRunSchema.parse(raw) as unknown as QuestRun;
 }
 
-export interface SeekerBoard {
+export interface SeekerFloor {
   floor: readonly IHexCoordinates[];
-  tokenMap?: HexMapModel;
 }
 
-export function floorKeys(board: SeekerBoard): Set<string> {
+export interface SeekerBoard extends SeekerFloor {
+  tokenMap: HexMapModel;
+}
+
+export function floorKeys(board: SeekerFloor): Set<string> {
   return new Set(board.floor.map(coordinateKey));
 }
 

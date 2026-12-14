@@ -50,27 +50,17 @@ export function questChestSpace(
     containerAt: (state): ContainerState | null => {
       const chest = state.source.chest;
       if (!chest) return null;
-      const { tokenMap: map } = state.board;
-      if (map) {
-        const token = map.tokenAt(chest.hex);
-        if (token?.hexobjectKey !== HEXOBJECT_KEYS.CHEST) return null;
-        return (
-          token.container ?? {
-            id: token.id,
-            kind: 'quest-chest',
-            at: offsetToAxial(chest.hex),
-            contents: chest.kind === 'lure' ? [[]] : null,
-            status: 'full',
-          }
-        );
-      }
-      return {
-        id: coordinateKey(chest.hex),
-        kind: 'quest-chest',
-        at: offsetToAxial(chest.hex),
-        contents: chest.container?.contents ?? (chest.kind === 'lure' ? [[]] : null),
-        status: state.source.collect ? 'empty' : (chest.container?.status ?? 'full'),
-      };
+      const token = state.board.tokenMap.tokenAt(chest.hex);
+      if (token?.hexobjectKey !== HEXOBJECT_KEYS.CHEST) return null;
+      return (
+        token.container ?? {
+          id: token.id,
+          kind: 'quest-chest',
+          at: offsetToAxial(chest.hex),
+          contents: chest.kind === 'lure' ? [[]] : null,
+          status: 'full',
+        }
+      );
     },
     neighbours: (state, container) => helpers.neighbours(state.source, state.board, container.at),
     rollContents: (state) => [helpers.generate(state)],
@@ -102,14 +92,12 @@ export function questChestSpace(
           },
           placement.token,
         );
-        if (map) placeSeekerLoot(map, stack);
-        else ground.push(stack);
+        placeSeekerLoot(map, stack);
         return { hex: placement.hex, itemKey: placement.itemKey, amount: placement.amount };
       });
       run.phase = 'collect';
       const empty = emptiedContainer(outcome.container);
-      if (map) emptySeekerChest(map, chest.hex, empty);
-      else run.chest = { ...chest, container: empty };
+      emptySeekerChest(map, chest.hex, empty);
       run.collect = {
         hero: { ...chest.hex },
         ground,

@@ -1,7 +1,7 @@
 import type { THexobject } from '../abstraction/hexobject-abstraction';
 import type { BoardField } from '../boards/board-field';
 import { HexObjectFactory } from '../factory/hex-object-factory';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+import { battleTokenKeyOfKind } from '../battle/battle-catalogue';
 import type { LocationKey } from '../registry/location-key';
 import { GameBoards } from './game-boards';
 import { heroSpotOf, placeHero, transferHero } from './hero-token';
@@ -83,10 +83,7 @@ export function loadBattleBoard(
       }
       put(
         { tile, layer },
-        HexObjectFactory.create(
-          participant.id,
-          hero ? HEXOBJECT_KEYS.HERO : HEXOBJECT_KEYS.SKELETOR,
-        ),
+        HexObjectFactory.create(participant.id, battleTokenKeyOfKind(participant.kind)),
       );
     }
     initializeParticipant(state, participant, tile, restoring === true);

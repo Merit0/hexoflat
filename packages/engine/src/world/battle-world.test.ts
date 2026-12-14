@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { WORLD_COMMAND_SCHEMAS } from '../aggregates/world-player-commands';
 import { BATTLE_RULES } from '../battle/battle-content';
 import { creatureById } from '../battle/battle-board';
-import { upcastToken } from '../inventory/upcast-item-tokens';
+import { testItemToken } from '../tokens/item-token-test-setup';
 import { mintItem } from '../inventory/inventory-state';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { findSquad } from '../squads/squad-state';
@@ -219,7 +219,7 @@ describe('REQ-SRV-BTL-003 hands are the inventory', () => {
     const table = started();
     table.playUntil('heroes');
     table.run.inventory.equip.weapon!.token = {
-      ...upcastToken(HERO, 'equip.weapon', 'sword')!,
+      ...testItemToken(HERO, 'equip.weapon', 'sword')!,
       attributes: [{ key: 'will', value: 5 }],
     };
     table.run.progress.knowledge.capacity = 55;

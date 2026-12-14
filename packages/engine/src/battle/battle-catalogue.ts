@@ -2,6 +2,7 @@ import { dimensionSchema, EDimension, locationDimensionSchema } from '../dimensi
 import { sharedWithSchema } from '../dimensions/availability';
 import { z } from 'zod';
 import { usePriceOf } from '../content/content-accessors';
+import { contentKey } from '../content/content-keys';
 import {
   SKELETON_ARCHER_TABLE_ID,
   SKELETON_KING_TABLE_ID,
@@ -40,6 +41,7 @@ export const battleCreatureDefSchema = z.object({
   id: z.string().min(1),
   dimension: locationDimensionSchema,
   behaviour: z.enum(BATTLE_BEHAVIOURS),
+  token: z.string().min(1),
   hp: z.number().int().positive(),
   weight: z.number().int().min(0),
   force: z.number().int().min(0),
@@ -113,6 +115,7 @@ export const BATTLE_CREATURES: Record<string, BattleCreatureDef> = byId(battleCr
     id: 'hero',
     dimension: EDimension.EARTH,
     behaviour: 'hero',
+    token: HEXOBJECT_KEYS.HERO,
     hp: 6,
     weight: 1,
     force: 1,
@@ -123,6 +126,7 @@ export const BATTLE_CREATURES: Record<string, BattleCreatureDef> = byId(battleCr
     id: 'skeleton-warrior',
     dimension: EDimension.UNDERWORLD,
     behaviour: 'warrior',
+    token: 'skeleton-warrior',
     hp: 5,
     weight: 1,
     force: 1,
@@ -135,6 +139,7 @@ export const BATTLE_CREATURES: Record<string, BattleCreatureDef> = byId(battleCr
     id: 'skeleton-king',
     dimension: EDimension.UNDERWORLD,
     behaviour: 'king',
+    token: 'skeleton-king',
     hp: 13,
     weight: 3,
     force: 2,
@@ -147,6 +152,7 @@ export const BATTLE_CREATURES: Record<string, BattleCreatureDef> = byId(battleCr
     id: 'skeleton-archer',
     dimension: EDimension.UNDERWORLD,
     behaviour: 'archer',
+    token: 'skeleton-archer',
     hp: 2,
     weight: 1,
     force: 1,
@@ -198,6 +204,12 @@ export function battleItem(id: string): BattleItem {
   if (def.heal) item.heal = def.heal;
   if (def.usePrice) item.usePrice = def.usePrice;
   return item;
+}
+
+export function battleTokenKeyOfKind(kind: string): THexobjectKey {
+  const def = BATTLE_CREATURES[kind];
+  if (!def) throw new Error(`Unknown battle creature kind: ${kind}`);
+  return contentKey(def.token);
 }
 
 export function behaviourOf(kind: string): BattleBehaviour {

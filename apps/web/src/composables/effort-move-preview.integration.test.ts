@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
-import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
+import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import { createKnowledgeState } from '@hexoflat/engine/knowledge/state';
 import { HexMapBuilder } from '@hexoflat/engine/map/builders/hex-map-builder';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
@@ -95,7 +95,7 @@ describe('the move preview at zero Will', () => {
         isNew: false,
         slotKey: 'eq:shield',
         token: {
-          ...upcastToken('hero-1', 'smart-step', 'shield')!,
+          ...testItemToken('hero-1', 'smart-step', 'shield')!,
           attributes: [{ key: 'smart-step', value: 5 }],
         },
       },

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import { mintItem, type InventoryState } from '@hexoflat/engine/inventory/inventory-state';
-import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
+import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import {
   battleWith,
   giveTurn,
@@ -36,7 +36,7 @@ describe.skipIf(!inject('dbAvailable'))('Block sides persistence (real Postgres)
       const current = (await kit.service.snapshot(userId, heroId)).aggregates.inventory!;
       const inventory = structuredClone(current.state) as InventoryState;
       const token = {
-        ...upcastToken(heroId, 'block', 'shield')!,
+        ...testItemToken(heroId, 'block', 'shield')!,
         attributes: bonus ? [{ key: 'shield', value: bonus }] : [],
       };
       inventory.equip.shield = { ...mintItem(inventory, 'shield', 1), token };

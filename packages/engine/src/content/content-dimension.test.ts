@@ -38,6 +38,9 @@ const OWNERS = {
   ],
   underworld: [
     'skeletor',
+    'skeleton-warrior',
+    'skeleton-king',
+    'skeleton-archer',
     'emitter',
     'inferno',
     'lone-skeleton',

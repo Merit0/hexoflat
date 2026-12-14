@@ -14,7 +14,7 @@ The battle board is drawn at the zoom of the map it came from: `fitAtReferenceZo
 
 ### Creature tokens — one component
 
-Every creature (hero on the map, squads on the dungeon map, heroes and enemies on the battle board) is drawn by `render/hex-token.ts` (`createHexToken`): a hex mask + the sprite cover-fit to the whole cell, body pivoted at the centre. No borders, rims, glows or stack shadows on creature hexes. Sprites come from one map, `creatureSprite(side, kind)` in `render/creature-sprites.ts` (hero `human-hex.png`, skeleton king `enemy-assets/boss-hex-images/skeleton-king-hex.png`, other enemies `enemy-assets/enemies-sprites/skeleton-hex.png`; all 512×512 from Inkscape). Never size or frame a creature differently from the hero.
+Every creature (hero on the map, squads on the dungeon map, heroes and enemies on the battle board) is drawn by `render/hex-token.ts` (`createHexToken`): a hex mask + the sprite cover-fit to the whole cell, body pivoted at the centre. No borders, rims, glows or stack shadows on creature hexes. Sprites come from the token type of the creature kind (T6b-2): `creatureSprite(kind)` and `remainsSprite(kind)` in `render/creature-sprites.ts` read `spritePath` / `remainsSpritePath` of `battleTokenKeyOfKind(kind)` in content (`skeleton-warrior`, `skeleton-king`, `skeleton-archer`, `hero`); no enemy key or sprite path in drawing code (`creature-sprites.static.test.ts`). Never size or frame a creature differently from the hero.
 
 ### Battle animations (B7)
 
@@ -30,7 +30,7 @@ Every creature (hero on the map, squads on the dungeon map, heroes and enemies o
 
 ## Graves and loot in a battle (L3b, 2026-11-14)
 
-`battle-token-layer.sync(creatures, activeId, targets, graves?)` draws graves as hex tokens from `collect.graves` (sprite `BATTLE_GRAVE_SPRITES.enemies` = `grave-hex.png`, `EXAMINED_GRAVE_ALPHA` 0.45); a dead enemy is not drawn as a second grave when `collect` exists and a creature still falling holds its grave back. `layers/battle-loot-layer.ts` draws ground items (skips hexes with a pending flight). `render/battle/grave-flights.ts` plays `GRAVE_LOOTED` through the shared `loot-flight-layer` (≤ 800 ms) and reports busy to `onAnimating`; the sync gate has a `loot` flag. Unit tests: `battle-token-layer.test.ts`, `loot-flight.test.ts` (`gravePlayedOf`).
+`battle-token-layer.sync(creatures, activeId, targets, graves?)` draws graves as hex tokens from `collect.graves` (sprite `remainsSprite(kind)` of the fallen enemy on that hex, `EXAMINED_GRAVE_ALPHA` 0.45); a dead enemy is not drawn as a second grave when `collect` exists and a creature still falling holds its grave back. `layers/battle-loot-layer.ts` draws ground items (skips hexes with a pending flight). `render/battle/grave-flights.ts` plays `GRAVE_LOOTED` through the shared `loot-flight-layer` (≤ 800 ms) and reports busy to `onAnimating`; the sync gate has a `loot` flag. Unit tests: `battle-token-layer.test.ts`, `loot-flight.test.ts` (`gravePlayedOf`).
 
 ## Walk onto a grave before the loot flies (L5, 2026-11-14)
 

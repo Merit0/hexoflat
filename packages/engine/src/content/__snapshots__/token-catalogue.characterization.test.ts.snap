@@ -1571,7 +1571,10 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "rock",
   "saw",
   "shield",
+  "skeleton-archer",
+  "skeleton-king",
   "skeleton-pack",
+  "skeleton-warrior",
   "skeletor",
   "stash-chest",
   "stone-wall",
@@ -2260,6 +2263,114 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
 }
 `;
 
+exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 skeleton-archer resolves to the same prototype, meta, tags and object 1`] = `
+{
+  "meta": {
+    "actions": undefined,
+    "enter": undefined,
+    "heal": undefined,
+    "key": "skeleton-archer",
+    "subtitle": undefined,
+    "title": "content.battle.skeleton-archer.title",
+    "traits": undefined,
+    "yields": undefined,
+  },
+  "object": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "creature": {
+      "attack": 1,
+      "faction": "enemy",
+      "hp": 2,
+      "hpMax": 2,
+      "name": "content.battle.skeleton-archer.title",
+    },
+    "description": "content.battle.skeleton-archer.tableRule",
+    "groupType": "creature",
+    "hexobjectKey": "skeleton-archer",
+    "id": "0:0:skeleton-archer",
+    "isInteractable": true,
+    "spritePath": "/enemy-assets/enemies-sprites/skeleton-hex.png",
+    "tileBackground": undefined,
+  },
+  "prototype": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "creature": {
+      "attack": 1,
+      "faction": "enemy",
+      "hp": 2,
+      "hpMax": 2,
+      "name": "content.battle.skeleton-archer.title",
+    },
+    "description": "content.battle.skeleton-archer.tableRule",
+    "groupType": "creature",
+    "hexobjectKey": "skeleton-archer",
+    "isInteractable": true,
+    "spritePath": "/enemy-assets/enemies-sprites/skeleton-hex.png",
+    "tileBackground": undefined,
+  },
+  "tags": [
+    "enemy",
+  ],
+  "transition": null,
+}
+`;
+
+exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 skeleton-king resolves to the same prototype, meta, tags and object 1`] = `
+{
+  "meta": {
+    "actions": undefined,
+    "enter": undefined,
+    "heal": undefined,
+    "key": "skeleton-king",
+    "subtitle": undefined,
+    "title": "content.battle.skeleton-king.title",
+    "traits": undefined,
+    "yields": undefined,
+  },
+  "object": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "creature": {
+      "attack": 1,
+      "faction": "enemy",
+      "hp": 13,
+      "hpMax": 13,
+      "name": "content.battle.skeleton-king.title",
+    },
+    "description": "content.battle.skeleton-king.tableRule",
+    "groupType": "creature",
+    "hexobjectKey": "skeleton-king",
+    "id": "0:0:skeleton-king",
+    "isInteractable": true,
+    "spritePath": "/enemy-assets/boss-hex-images/skeleton-king-hex.png",
+    "tileBackground": undefined,
+  },
+  "prototype": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "creature": {
+      "attack": 1,
+      "faction": "enemy",
+      "hp": 13,
+      "hpMax": 13,
+      "name": "content.battle.skeleton-king.title",
+    },
+    "description": "content.battle.skeleton-king.tableRule",
+    "groupType": "creature",
+    "hexobjectKey": "skeleton-king",
+    "isInteractable": true,
+    "spritePath": "/enemy-assets/boss-hex-images/skeleton-king-hex.png",
+    "tileBackground": undefined,
+  },
+  "tags": [
+    "enemy",
+  ],
+  "transition": null,
+}
+`;
+
 exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 skeleton-pack resolves to the same prototype, meta, tags and object 1`] = `
 {
   "meta": {
@@ -2337,6 +2448,60 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "description": "content.skeleton-pack.tableRule",
     "groupType": "creature",
     "hexobjectKey": "skeleton-pack",
+    "isInteractable": true,
+    "spritePath": "/enemy-assets/enemies-sprites/skeleton-hex.png",
+    "tileBackground": undefined,
+  },
+  "tags": [
+    "enemy",
+  ],
+  "transition": null,
+}
+`;
+
+exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 skeleton-warrior resolves to the same prototype, meta, tags and object 1`] = `
+{
+  "meta": {
+    "actions": undefined,
+    "enter": undefined,
+    "heal": undefined,
+    "key": "skeleton-warrior",
+    "subtitle": undefined,
+    "title": "content.battle.skeleton-warrior.title",
+    "traits": undefined,
+    "yields": undefined,
+  },
+  "object": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "creature": {
+      "attack": 1,
+      "faction": "enemy",
+      "hp": 5,
+      "hpMax": 5,
+      "name": "content.battle.skeleton-warrior.title",
+    },
+    "description": "content.battle.skeleton-warrior.tableRule",
+    "groupType": "creature",
+    "hexobjectKey": "skeleton-warrior",
+    "id": "0:0:skeleton-warrior",
+    "isInteractable": true,
+    "spritePath": "/enemy-assets/enemies-sprites/skeleton-hex.png",
+    "tileBackground": undefined,
+  },
+  "prototype": {
+    "alwaysVisible": undefined,
+    "collision": "solid",
+    "creature": {
+      "attack": 1,
+      "faction": "enemy",
+      "hp": 5,
+      "hpMax": 5,
+      "name": "content.battle.skeleton-warrior.title",
+    },
+    "description": "content.battle.skeleton-warrior.tableRule",
+    "groupType": "creature",
+    "hexobjectKey": "skeleton-warrior",
     "isInteractable": true,
     "spritePath": "/enemy-assets/enemies-sprites/skeleton-hex.png",
     "tileBackground": undefined,

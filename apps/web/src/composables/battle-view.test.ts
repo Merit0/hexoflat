@@ -1,5 +1,5 @@
 import { reloadedBattle } from '@hexoflat/engine/battle/battle-entry-test-setup';
-import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
+import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
@@ -87,7 +87,7 @@ describe('battle view', () => {
   it('plays a full turn: defend with a shield, act, undo a step, end turn into WAIT', async () => {
     const player = hero({ columnIndex: 9, rowIndex: 8 });
     handsOf(player).left!.token = {
-      ...upcastToken('hero', 'block-view', 'shield')!,
+      ...testItemToken('hero', 'block-view', 'shield')!,
       attributes: [{ key: 'shield', value: 1 }],
     };
     const store = await startedOn(

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
-import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
+import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import { CAMP_BOOK_HEX } from '@hexoflat/engine/knowledge/camp-book';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { battleWith, giveTurn, hero, skeleton } from '@hexoflat/engine/battle/battle-test-setup';
@@ -55,7 +55,7 @@ describe.skipIf(!inject('dbAvailable'))('A05 Wisdom persistence (real Postgres)'
       type: EHexobjectGroup.EQUIPMENT,
       amount: 1,
       token: {
-        ...upcastToken(heroId, 'wisdom', 'shield')!,
+        ...testItemToken(heroId, 'wisdom', 'shield')!,
         attributes: [{ key: 'wisdom', value: 4 }],
       },
     };

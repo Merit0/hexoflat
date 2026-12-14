@@ -20,6 +20,7 @@ export interface BattleCreatureRow {
   id: string;
   name: string;
   side: BattleCreature['side'];
+  kind: string;
   behaviour: BattleBehaviour;
   init: number | null;
   hp: number;

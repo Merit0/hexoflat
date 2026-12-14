@@ -10,6 +10,8 @@ const SQUAD_SPRITES = {
   skeletonKing: '/enemy-assets/boss-hex-images/skeleton-king-hex.png',
 } as const;
 
+const GRAVE_SPRITE = '/hex-assets/hex-constructs/battle/grave-hex.png';
+
 const SQUAD_ACTIONS = {
   [EHexActionType.ATTACK]: {
     label: 'squad.attack',
@@ -47,6 +49,32 @@ function squadContent(
   };
 }
 
+function battleCreatureContent(
+  key: string,
+  sprite: keyof typeof SQUAD_SPRITES,
+  hp: number,
+): TContentEntry {
+  return {
+    hexobjectKey: key,
+    dimension: EDimension.UNDERWORLD,
+    tags: ['enemy'],
+    groupType: EHexobjectGroup.CREATURE,
+    isInteractable: true,
+    title: `content.battle.${key}.title`,
+    description: `content.battle.${key}.tableRule`,
+    collision: EHexCollision.SOLID,
+    spritePath: SQUAD_SPRITES[sprite],
+    remainsSpritePath: GRAVE_SPRITE,
+    creature: {
+      name: `content.battle.${key}.title`,
+      hp,
+      hpMax: hp,
+      attack: 1,
+      faction: 'enemy',
+    },
+  };
+}
+
 export const CREATURE_CONTENT = {
   [HEXOBJECT_KEYS.LONE_SKELETON]: squadContent(HEXOBJECT_KEYS.LONE_SKELETON, 'skeleton', {
     members: ['skeleton-warrior'],
@@ -68,6 +96,10 @@ export const CREATURE_CONTENT = {
     watcher: false,
     boss: true,
   }),
+
+  'skeleton-warrior': battleCreatureContent('skeleton-warrior', 'skeleton', 5),
+  'skeleton-king': battleCreatureContent('skeleton-king', 'skeletonKing', 13),
+  'skeleton-archer': battleCreatureContent('skeleton-archer', 'skeleton', 2),
 
   [HEXOBJECT_KEYS.HERO]: {
     hexobjectKey: HEXOBJECT_KEYS.HERO,
@@ -97,7 +129,6 @@ export const CREATURE_CONTENT = {
     description: 'content.skeletor.description',
     collision: EHexCollision.SOLID,
     spritePath: '/enemy-assets/enemies-sprites/skeleton-hex.png',
-    remainsSpritePath: '/hex-assets/hex-constructs/battle/grave-hex.png',
     creature: {
       name: 'content.skeletor.title',
       hp: 2,

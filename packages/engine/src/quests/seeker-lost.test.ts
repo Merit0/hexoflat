@@ -36,6 +36,7 @@ import { parseQuestRunDoc } from './seeker-commands';
 import { projectQuestRunDoc } from './projection';
 import { HERO } from './quest-test-setup';
 import { createTreasureField } from './treasure-field-test-setup';
+import { seekerGround } from './seeker-board-tokens';
 
 const OFF: SeekerOptions = { ambushEnabled: false };
 const ON: SeekerOptions = { ambushEnabled: true };
@@ -237,9 +238,10 @@ describe('REQ-QST-038 the chest drop is generated once and stays hidden', () => 
             tableId: card.params.chestLootTableId,
           }),
         );
-        expect(opened.run.collect!.ground, `seed ${i}`).toHaveLength(4);
+        expect(opened.run.phase, `seed ${i}`).toBe('collect');
+        expect(seekerGround(field), `seed ${i}`).toHaveLength(4);
         const floor = floorKeys(field);
-        for (const item of opened.run.collect!.ground) {
+        for (const item of seekerGround(field)) {
           expect(floor.has(coordinateKey(item.hex))).toBe(true);
         }
         const toBag = opened.events.find((event) => event.type === 'CONTAINER_OPENED')!.payload as {

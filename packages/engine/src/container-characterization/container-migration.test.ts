@@ -5,8 +5,14 @@ import { chestScene, openAction, runOf, tileOf } from '../chests/chest-test-setu
 import { rollChestLoot } from '../chests/plan-chest-loot';
 import { createChestContainers } from '../chests/create-chest-containers';
 import { king, lootAt, play, TARGET, warrior, won } from '../battle/collect-test-setup';
-import { QuestRunSchema } from '../quests/quest-state';
-import { followTruth, must, openChestOf, startQuest } from '../quests/seeker-test-setup';
+import {
+  chestTokenOf,
+  followTruth,
+  forkSeekerBoard,
+  must,
+  openChestOf,
+  startQuest,
+} from '../quests/seeker-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { GOLDEN_SEEDS } from './golden-setup';
 import { testGame } from '../world/game-boards-test-setup';
@@ -71,11 +77,12 @@ describe('CH-P6 a save made before the container opens with the loot a fresh one
     (seed) => {
       const state = startQuest('seeker-1', seed);
       const end = followTruth(state, 10);
-      expect(end.run.chest!.container?.status).toBe('full');
-      const oldRun = QuestRunSchema.parse(JSON.parse(JSON.stringify(end.run)));
-      delete oldRun.chest!.container;
+      expect(chestTokenOf(state.board, end.run).container?.status).toBe('full');
+      const old = { ...state, board: forkSeekerBoard(state.board) };
+      delete chestTokenOf(old.board, end.run).container;
+      expect(chestTokenOf(old.board, end.run).container).toBeUndefined();
       const a = must(openChestOf(state, end));
-      const b = must(openChestOf(state, { progress: end.progress, run: oldRun as never }));
+      const b = must(openChestOf(old, end));
       expect(b.events).toEqual(a.events);
     },
   );
@@ -83,11 +90,9 @@ describe('CH-P6 a save made before the container opens with the loot a fresh one
   it('a standalone quest run without a container rolls lazily', () => {
     const state = startQuest('seeker-1', 'golden-1');
     const end = followTruth(state, 10);
-    const bare = structuredClone(end.run);
-    delete bare.chest!.container;
-    expect(must(openChestOf(state, { progress: end.progress, run: bare })).events).toEqual(
-      must(openChestOf(state, end)).events,
-    );
+    const bare = { ...state, board: forkSeekerBoard(state.board) };
+    delete chestTokenOf(bare.board, end.run).container;
+    expect(must(openChestOf(bare, end)).events).toEqual(must(openChestOf(state, end)).events);
   });
 });
 
@@ -162,15 +167,12 @@ describe('CH-P6 serialization keeps contents and status', () => {
   it('quest chest: contents and status survive a save and load, before and after OPEN', () => {
     const state = startQuest('seeker-1', 'golden-7');
     const end = followTruth(state, 10);
-    const before = end.run.chest!.container!;
+    const before = chestTokenOf(state.board, end.run).container!;
     expect(before.contents![0].length).toBeGreaterThan(0);
-    expect(QuestRunSchema.parse(JSON.parse(JSON.stringify(end.run))).chest!.container).toEqual(
-      before,
-    );
+    expect(chestTokenOf(forkSeekerBoard(state.board), end.run).container).toEqual(before);
     const opened = must(openChestOf(state, end)).run;
-    expect(opened.chest!.container).toMatchObject({ status: 'empty', contents: [] });
-    expect(QuestRunSchema.parse(JSON.parse(JSON.stringify(opened))).chest!.container).toEqual(
-      opened.chest!.container,
-    );
+    const emptied = chestTokenOf(state.board, opened).container;
+    expect(emptied).toMatchObject({ status: 'empty', contents: [] });
+    expect(chestTokenOf(forkSeekerBoard(state.board), opened).container).toEqual(emptied);
   });
 });

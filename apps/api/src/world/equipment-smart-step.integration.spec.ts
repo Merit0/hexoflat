@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
-import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
+import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { deserializeWorld, onHeldMap, placeHeroIn } from './world-test-support';
@@ -52,7 +52,7 @@ describe.skipIf(!inject('dbAvailable'))('EA-11 Smart Step persistence (real Post
       type: EHexobjectGroup.EQUIPMENT,
       amount: 1,
       token: {
-        ...upcastToken(heroId, 'smart-step', 'shield')!,
+        ...testItemToken(heroId, 'smart-step', 'shield')!,
         attributes: [{ key: 'smart-step', value: every }],
       },
     };

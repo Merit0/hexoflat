@@ -80,16 +80,14 @@ function lootStacks(placed: Placement[]): GroundStack[] {
     );
 }
 
-export function seekerGround(board: SeekerBoard, collect: QuestCollect): GroundStack[] {
+export function seekerGround(board: SeekerBoard): GroundStack[] {
   const { tokenMap: map } = board;
-  return map
-    ? lootStacks(
-        map.tiles.flatMap((tile) => {
-          const token = tokenOn(map, tile);
-          return token ? [{ token, at: tile.coordinates }] : [];
-        }),
-      )
-    : collect.ground;
+  return lootStacks(
+    map.tiles.flatMap((tile) => {
+      const token = tokenOn(map, tile);
+      return token ? [{ token, at: tile.coordinates }] : [];
+    }),
+  );
 }
 
 export function savedSeekerGround(board: BoardDocument): GroundStack[] {

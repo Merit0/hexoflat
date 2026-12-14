@@ -13,7 +13,7 @@ import { buybackEntrySchema, traderGoodSchema } from '../trade/trade-state';
 import { listingSchema, emptyListings } from '../trade/listing-state';
 import { sellPriceOf } from '../trade/price-of';
 import { HERO, ILVA, SWORD, inventoryWith, traderWith } from '../trade/trade-test-setup';
-import { upcastToken } from '../inventory/upcast-item-tokens';
+import { testItemToken } from './item-token-test-setup';
 import { ETokenType } from '../abstraction/hexobject-abstraction';
 import type { InventoryState } from '../inventory/inventory-state';
 import { createTokenFactory } from './factory/create-token-factory';
@@ -90,7 +90,7 @@ describe('a token keeps its data wherever the item goes (LG5a, D1)', () => {
   it('never merges two token swords in BUYBACK', () => {
     const inventory = inventoryWith({ 0: [SWORD, 1], 1: [SWORD, 1] });
     inventory.bag[0] = { ...inventory.bag[0]!, token: swordToken() };
-    inventory.bag[1] = { ...inventory.bag[1]!, token: upcastToken(HERO, 'bag.1', 'sword')! };
+    inventory.bag[1] = { ...inventory.bag[1]!, token: testItemToken(HERO, 'bag.1', 'sword')! };
     const first = planSell(inventory, traderWith([]), 0, {
       split: false,
       expectedPrice: sellPriceOf(ILVA, inventory.bag[0])!,

@@ -1,5 +1,5 @@
 import { locationDropContext } from '../registry/location-drop-context';
-import { upcastToken } from '../inventory/upcast-item-tokens';
+import { testItemToken } from '../tokens/item-token-test-setup';
 import { deriveStream } from '../utils/random-seeded';
 import { applyBattleCommand } from './apply-battle';
 import { BATTLE_RULES } from './battle-content';
@@ -21,7 +21,7 @@ export function playOutSquad(members: string[], battleId: string, fieldLabel: st
   // Keep the benchmark's historical two-side loadout through real equipment stats.
   const player = hero({ columnIndex: 9, rowIndex: 8 });
   handsOf(player).left!.token = {
-    ...upcastToken('hero', 'benchmark-shield', 'shield')!,
+    ...testItemToken('hero', 'benchmark-shield', 'shield')!,
     attributes: [{ key: 'shield', value: 1 }],
   };
   const { setup } = deployBattle({

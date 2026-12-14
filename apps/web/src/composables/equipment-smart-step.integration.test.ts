@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { HexMapBuilder } from '@hexoflat/engine/map/builders/hex-map-builder';
-import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
+import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import { createKnowledgeState } from '@hexoflat/engine/knowledge/state';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { useHeroStore } from '@/stores/hero-store';
@@ -40,7 +40,7 @@ function setup() {
       isNew: false,
       slotKey: 'eq:shield',
       token: {
-        ...upcastToken('hero-1', 'smart-step', 'shield')!,
+        ...testItemToken('hero-1', 'smart-step', 'shield')!,
         attributes: [{ key: 'smart-step', value: 5 }],
       },
     },

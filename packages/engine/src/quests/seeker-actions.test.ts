@@ -16,10 +16,12 @@ import {
   decoyHexAround,
   discBoard,
   followTruth,
-  openChestOf,
+  forkSeekerBoard,
   must,
+  openChestOf,
   seekerProgress,
   startQuest,
+  withChestAt,
 } from './seeker-test-setup';
 
 const SEEDS = Array.from({ length: 300 }, (_, i) => `seed-${i}`);
@@ -280,6 +282,7 @@ describe('REQ-QST-014 the chest', () => {
   it('opening the real chest starts the collect phase, the lure springs an ambush with the count', () => {
     const state = startQuest('seeker-1', 'seed-h');
     const end = followTruth(state, 10);
+    const unopened = { ...state, board: forkSeekerBoard(state.board) };
     const opened = must(openChestOf(state, end));
     expect(opened.run.phase).toBe('collect');
     const left = must(seekerReturn(opened.progress, opened.run));
@@ -290,7 +293,7 @@ describe('REQ-QST-014 the chest', () => {
     const lured = structuredClone(end.run);
     lured.chest = { ...lured.chest!, kind: 'lure' };
     lured.lines = [{ fromStep: 3, values: [5, 6] }];
-    const sprung = must(openChestOf(state, { progress: end.progress, run: lured }));
+    const sprung = must(openChestOf(unopened, { progress: end.progress, run: lured }));
     expect(sprung.run.phase).toBe('ambush');
     expect(sprung.events[0]).toMatchObject({ type: 'AMBUSH_SPRUNG', payload: { deviations: 1 } });
   });
@@ -299,9 +302,10 @@ describe('REQ-QST-014 the chest', () => {
     const state = startQuest('seeker-1', 'seed-h');
     expect(openChestOf(state, state)).toMatchObject({ reason: 'CONTAINER_EMPTY' });
     const end = followTruth(state, 10);
-    const far = structuredClone(end.run);
-    far.chest = { ...far.chest!, hex: state.run.start };
-    expect(openChestOf(state, { progress: end.progress, run: far })).toMatchObject({
+    const far = withChestAt(state.board, end.run, state.run.start);
+    expect(
+      openChestOf({ ...state, board: far.board }, { progress: end.progress, run: far.run }),
+    ).toMatchObject({
       reason: 'NOT_ADJACENT',
     });
   });

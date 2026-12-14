@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { projectQuestForClient } from './projection';
 import { inventoryWith } from './quest-test-setup';
 import { seekerOpenChest } from './seeker-chest';
-import { followTruth, openChestOf, startQuest } from './seeker-test-setup';
+import {
+  followTruth,
+  forkSeekerBoard,
+  openChestOf,
+  startQuest,
+  withChestAt,
+} from './seeker-test-setup';
 import { fullBag } from '../trade/trade-test-setup';
 
 function pair(seed: string) {
@@ -17,16 +23,19 @@ function pair(seed: string) {
 describe('REQ-QST-026 a lure chest refuses like a real one', () => {
   it('every refusal is identical for both kinds', () => {
     const { state, end, real, lure } = pair('lure-same');
-    const far = (run: typeof real) => {
-      const copy = structuredClone(run);
-      copy.chest = { ...copy.chest!, hex: state.run.start };
-      return copy;
+    const openFar = (run: typeof real) => {
+      const far = withChestAt(state.board, run, state.run.start);
+      return openChestOf({ ...state, board: far.board }, { progress: end.progress, run: far.run });
     };
     const ended = (run: typeof real) => ({ ...structuredClone(run), phase: 'ended' as const });
     const open = (run: typeof real, inventory = inventoryWith({})) =>
-      openChestOf(state, { progress: end.progress, run }, inventory);
+      openChestOf(
+        { ...state, board: forkSeekerBoard(state.board) },
+        { progress: end.progress, run },
+        inventory,
+      );
     const scenarios: [string, (run: typeof real) => unknown][] = [
-      ['NOT_ADJACENT', (run) => open(far(run))],
+      ['NOT_ADJACENT', (run) => openFar(run)],
       ['WRONG_PHASE', (run) => open(ended(run))],
       [
         'NO_INVENTORY',

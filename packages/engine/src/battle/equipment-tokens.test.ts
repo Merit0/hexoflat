@@ -1,7 +1,7 @@
 import { itemShieldBase } from './shield-stats';
 import { describe, expect, it } from 'vitest';
 import { emptyInventoryState, mintItem } from '../inventory/inventory-state';
-import { upcastToken } from '../inventory/upcast-item-tokens';
+import { testItemToken } from '../tokens/item-token-test-setup';
 import { loadoutFromInventory } from '../squads/inventory-loadout';
 import { heroBattleCreature } from '../squads/squad-battle';
 import { syncHandsToInventory, handTokensOf } from '../world/battle-hands-sync';
@@ -17,11 +17,11 @@ const EAST_3 = { columnIndex: 12, rowIndex: 8 };
 function equipped() {
   const inventory = emptyInventoryState('hero');
   const item = mintItem(inventory, 'sword', 1);
-  inventory.equip.weapon = { ...item, token: upcastToken('hero', 'equip.weapon', 'sword')! };
+  inventory.equip.weapon = { ...item, token: testItemToken('hero', 'equip.weapon', 'sword')! };
   inventory.equip.shield = {
     ...mintItem(inventory, 'shield', 1),
     token: {
-      ...upcastToken('hero', 'equip.shield', 'shield')!,
+      ...testItemToken('hero', 'equip.shield', 'shield')!,
       attributes: [{ key: 'heart', value: 3 }],
     },
   };
@@ -70,7 +70,7 @@ describe('EA5 tokens in battle equipment', () => {
     const incoming = {
       ...mintItem(inventory, 'shield', 1),
       token: {
-        ...upcastToken('hero', 'bag.0', 'shield')!,
+        ...testItemToken('hero', 'bag.0', 'shield')!,
         attributes: [{ key: 'deft-hands', value: 2 }],
       },
     };
@@ -112,11 +112,11 @@ describe('EA5 tokens in battle equipment', () => {
     inventory.equip.weapon = null;
     const first = {
       ...mintItem(inventory, 'sword', 1),
-      token: upcastToken('hero', 'bag.0', 'sword')!,
+      token: testItemToken('hero', 'bag.0', 'sword')!,
     };
     const second = {
       ...mintItem(inventory, 'sword', 1),
-      token: upcastToken('hero', 'bag.1', 'sword')!,
+      token: testItemToken('hero', 'bag.1', 'sword')!,
     };
     inventory.bag[0] = first;
     inventory.bag[1] = second;

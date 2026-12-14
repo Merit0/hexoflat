@@ -5,7 +5,17 @@ import { projectQuestForClient } from '../quests/projection';
 import { inventoryWith } from '../quests/quest-test-setup';
 import { positionOf } from '../quests/quest-state';
 import { seekerCollectStep, seekerOpenChest, seekerPickup } from '../quests/seeker-chest';
-import { followTruth, must, openChestOf, startQuest } from '../quests/seeker-test-setup';
+import {
+  chestTokenOf,
+  followTruth,
+  must,
+  openChestOf,
+  startQuest,
+  withChestAt,
+  withGroundStack,
+} from '../quests/seeker-test-setup';
+import { seekerGround } from '../quests/seeker-board-tokens';
+import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { fullBag } from '../trade/trade-test-setup';
 import { coordinateKey, getHexNeighbors, offsetToAxial } from '../utils/hex-utils';
 
@@ -53,21 +63,23 @@ describe('CH-P0 quest chest: check order (matrix row 1)', () => {
     expect(openChestOf(state, { progress: end.progress, run: noChest })).toMatchObject({
       reason: 'CONTAINER_EMPTY',
     });
-    const far = structuredClone(end.run);
-    far.chest = { ...far.chest!, hex: state.run.start };
-    expect(openChestOf(state, { progress: end.progress, run: far }, undefined)).toMatchObject({
+    const far = withChestAt(state.board, end.run, state.run.start);
+    expect(
+      openChestOf({ ...state, board: far.board }, { progress: end.progress, run: far.run }),
+    ).toMatchObject({
       reason: 'NOT_ADJACENT',
     });
   });
 
   it('NO_INVENTORY (a precondition) comes before "not adjacent"; "not adjacent" comes before the room and bag checks', () => {
     const { state, end } = atChest('order-b');
-    const far = structuredClone(end.run);
-    far.chest = { ...far.chest!, hex: state.run.start };
+    const far = withChestAt(state.board, end.run, state.run.start);
     expect(
-      seekerOpenChest(end.progress, far, state.board, { inventory: undefined, tableId: TABLE }),
+      seekerOpenChest(end.progress, far.run, far.board, { inventory: undefined, tableId: TABLE }),
     ).toMatchObject({ reason: 'NO_INVENTORY' });
-    expect(openChestOf(state, { progress: end.progress, run: far })).toMatchObject({
+    expect(
+      openChestOf({ ...state, board: far.board }, { progress: end.progress, run: far.run }),
+    ).toMatchObject({
       reason: 'NOT_ADJACENT',
     });
     expect(
@@ -101,11 +113,12 @@ describe('CH-P0 quest chest: price, hero move, room, bag', () => {
   });
 
   it('the hero moves onto the chest hex, the entry hex is empty, nothing lies on the chest', () => {
-    const { end, result } = opened('move');
+    const { state, end, result } = opened('move');
     const chest = end.run.chest!.hex;
     expect(positionOf(result.run)).toEqual(chest);
     expect(result.run.collect!.hero).toEqual(chest);
-    const keys = result.run.collect!.ground.map((item) => coordinateKey(item.hex));
+    const keys = seekerGround(state.board).map((item) => coordinateKey(item.hex));
+    expect(keys.length).toBeGreaterThan(0);
     expect(keys).not.toContain(coordinateKey(chest));
     expect(keys).not.toContain(coordinateKey(positionOf(end.run)));
     for (const key of keys) {
@@ -153,16 +166,15 @@ describe('CH-P0 quest chest: empty roll and empty state', () => {
 
   it('a standalone chest with an empty table still opens: phase collect, placed and toBag empty', () => {
     const { state, end } = atChest('empty-open');
-    const legacy = structuredClone(end.run);
-    delete legacy.chest!.container;
+    delete chestTokenOf(state.board, end.run).container;
     const result = must(
-      seekerOpenChest(end.progress, legacy, state.board, {
+      seekerOpenChest(end.progress, end.run, state.board, {
         inventory: inventoryWith({}),
         tableId: NOTHING_FIXTURE_TABLE_ID,
       }),
     );
     expect(result.run.phase).toBe('collect');
-    expect(result.run.collect!.ground).toEqual([]);
+    expect(seekerGround(state.board)).toEqual([]);
     expect(result.events[0].payload).toMatchObject({ placed: [], toBag: [] });
   });
 
@@ -178,46 +190,58 @@ describe('CH-P0 quest chest: empty roll and empty state', () => {
 describe('CH-P0 quest chest: pickup order differs from the grave', () => {
   it('WRONG_PHASE, then NO_INVENTORY, then NO_LOOT_THERE, then NOT_ADJACENT, then BAG_FULL', () => {
     const { state, end, result } = opened('pickup-order');
-    const ground = result.run.collect!.ground;
+    const { board } = state;
+    const ground = seekerGround(board);
     const near = ground[0].hex;
     const farHex = state.run.start;
 
-    expect(seekerPickup(end.progress, end.run, near, inventoryWith({}))).toMatchObject({
+    expect(seekerPickup(end.progress, end.run, near, inventoryWith({}), board)).toMatchObject({
       reason: 'WRONG_PHASE',
     });
-    expect(seekerPickup(result.progress, result.run, near, undefined)).toMatchObject({
+    expect(seekerPickup(result.progress, result.run, near, undefined, board)).toMatchObject({
       reason: 'NO_INVENTORY',
     });
-    expect(seekerPickup(result.progress, result.run, farHex, inventoryWith({}))).toMatchObject({
+    expect(
+      seekerPickup(result.progress, result.run, farHex, inventoryWith({}), board),
+    ).toMatchObject({
       reason: 'NO_LOOT_THERE',
     });
-    const farStack = structuredClone(result.run);
-    farStack.collect!.ground.push({ hex: farHex, itemKey: ground[0].itemKey, amount: 1 });
-    expect(seekerPickup(result.progress, farStack, farHex, inventoryWith({}))).toMatchObject({
+    const farStack = withGroundStack(board, {
+      hex: farHex,
+      itemKey: ground[0].itemKey as THexobjectKey,
+      amount: 1,
+    });
+    expect(
+      seekerPickup(result.progress, result.run, farHex, inventoryWith({}), farStack),
+    ).toMatchObject({
       reason: 'NOT_ADJACENT',
     });
     const empty = getHexNeighbors(result.run.collect!.hero).find(
       (hex) => !ground.some((item) => coordinateKey(item.hex) === coordinateKey(hex)),
     )!;
-    expect(seekerPickup(result.progress, result.run, empty, inventoryWith({}))).toMatchObject({
+    expect(
+      seekerPickup(result.progress, result.run, empty, inventoryWith({}), board),
+    ).toMatchObject({
       reason: 'NO_LOOT_THERE',
     });
     expect(
-      seekerPickup(result.progress, result.run, near, { ...fullBag(), capacityKg: 1000 }),
+      seekerPickup(result.progress, result.run, near, { ...fullBag(), capacityKg: 1000 }, board),
     ).toMatchObject({
       reason: 'BAG_FULL',
     });
   });
 
   it('QUEST_LOOT_TAKEN carries exactly heroId, questId, hex, itemKey, amount and the pickup is free', () => {
-    const { result } = opened('pickup-event');
-    const item = result.run.collect!.ground[0];
-    const taken = must(seekerPickup(result.progress, result.run, item.hex, inventoryWith({})));
+    const { state, result } = opened('pickup-event');
+    const item = seekerGround(state.board)[0];
+    const taken = must(
+      seekerPickup(result.progress, result.run, item.hex, inventoryWith({}), state.board),
+    );
     expect(taken.progress).toEqual(result.progress);
     const event = taken.events.find((candidate) => candidate.type === 'QUEST_LOOT_TAKEN')!;
     expect(keysOf(event.payload)).toEqual(['amount', 'heroId', 'hex', 'itemKey', 'questId']);
     expect(
-      taken.run.collect!.ground.some((x) => coordinateKey(x.hex) === coordinateKey(item.hex)),
+      seekerGround(state.board).some((x) => coordinateKey(x.hex) === coordinateKey(item.hex)),
     ).toBe(false);
   });
 });

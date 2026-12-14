@@ -21,7 +21,13 @@ import {
   offsetToAxial,
   type Axial,
 } from '../utils/hex-utils';
-import { floorKeys, positionOf, type QuestRun, type SeekerBoard } from './quest-state';
+import {
+  floorKeys,
+  positionOf,
+  type QuestRun,
+  type SeekerBoard,
+  type SeekerFloor,
+} from './quest-state';
 import { questChestSpace, type QuestChestOpening } from './quest-chest-space';
 import { reject, type SeekerRefusal, type SeekerResult } from './seeker-result';
 import { removeSeekerToken, seekerGround } from './seeker-board-tokens';
@@ -78,7 +84,7 @@ export function questLootNeighbours(
   target: Axial,
 ): LootNeighbour[] {
   const floor = floorKeys(board);
-  const ground = run.collect ? seekerGround(board, run.collect) : [];
+  const ground = run.collect ? seekerGround(board) : [];
   const taken = new Set(ground.map((item) => coordinateKey(item.hex)));
   taken.add(coordinateKey(positionOf(run)));
   if (run.chest) taken.add(coordinateKey(run.chest.hex));
@@ -88,7 +94,7 @@ export function questLootNeighbours(
   });
 }
 
-function seenAround(board: SeekerBoard, at: IHexCoordinates): string[] {
+function seenAround(board: SeekerFloor, at: IHexCoordinates): string[] {
   const floor = floorKeys(board);
   return [at, ...getHexNeighbors(at)].map(coordinateKey).filter((key) => floor.has(key));
 }
@@ -146,7 +152,7 @@ export function seekerCollectStep(
     return reject(progress, source, 'HEX_NOT_REVEALED');
   }
   const blocked =
-    seekerGround(board, collect).some((item) => sameHex(item.hex, hex)) ||
+    seekerGround(board).some((item) => sameHex(item.hex, hex)) ||
     (source.chest !== null && sameHex(source.chest.hex, hex));
   if (blocked) return reject(progress, source, 'HEX_BLOCKED');
   const run = structuredClone(source);
@@ -170,14 +176,14 @@ export function seekerPickup(
   source: QuestRun,
   hex: IHexCoordinates,
   inventory: InventoryState | undefined,
-  board?: SeekerBoard,
+  board: SeekerBoard,
 ): SeekerResult {
   const collect = source.collect;
   if (source.phase !== 'collect' || !collect) return reject(progress, source, 'WRONG_PHASE');
   if (!inventory) return reject(progress, source, 'NO_INVENTORY');
   const draft: IInventoryDraft = { current: inventory, events: [] };
   const picked = pickupStack({
-    stacks: board ? seekerGround(board, collect) : collect.ground,
+    stacks: seekerGround(board),
     isTarget: (candidate) => sameHex(candidate.hex, hex),
     adjacent: hexDistance(collect.hero, hex) === 1,
     bag: draft,
@@ -185,8 +191,7 @@ export function seekerPickup(
   if (!picked.ok) return reject(progress, source, picked.reason);
   const item = picked.stack;
   const run = structuredClone(source);
-  if (board?.tokenMap) removeSeekerToken(board.tokenMap, hex);
-  else run.collect!.ground = picked.remaining;
+  removeSeekerToken(board.tokenMap, hex);
   const taken: DomainEvent = {
     type: 'QUEST_LOOT_TAKEN',
     payload: {

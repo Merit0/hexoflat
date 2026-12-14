@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyInventoryState, mintItem, type InventoryState } from '../inventory/inventory-state';
 import { executePlayerCommand, type PlayerAggregates } from './execute-player-command';
 import { emptyProgressState } from './progress-state';
-import { upcastToken } from '../inventory/upcast-item-tokens';
+import { testItemToken } from '../tokens/item-token-test-setup';
 import { grantWill } from '../knowledge/will';
 import { progressStateSchema } from './progress-state';
 import { PLAYER_COMMAND_SCHEMAS } from './player-commands';
@@ -45,7 +45,7 @@ function withBonus(state: PlayerAggregates, bonus: number, equipped = true) {
   const item = {
     ...mintItem(inventory, 'shield', 1),
     token: {
-      ...upcastToken(HERO, 'bag.0', 'shield')!,
+      ...testItemToken(HERO, 'bag.0', 'shield')!,
       attributes: [{ key: 'will', value: bonus }],
     },
   };

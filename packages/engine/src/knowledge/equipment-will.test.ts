@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AttributeRegistry } from '../tokens/registries';
 import { EQUIPMENT_ATTRIBUTES } from '../content/equipment-attributes.content';
 import { EQUIPMENT_TYPES } from '../content/item-types.content';
-import { upcastToken } from '../inventory/upcast-item-tokens';
+import { testItemToken } from '../tokens/item-token-test-setup';
 import { resolveHeroStats } from '../tokens/equipment/hero-stats';
 import {
   createEquipmentAttributeGenerator,
@@ -15,7 +15,11 @@ import { syncEquipmentWill } from './equipment-will';
 function jewel(type: string, value: number) {
   return {
     key: type,
-    token: { ...upcastToken('hero', type, 'shield')!, type, attributes: [{ key: 'will', value }] },
+    token: {
+      ...testItemToken('hero', type, 'shield')!,
+      type,
+      attributes: [{ key: 'will', value }],
+    },
   };
 }
 

@@ -3,7 +3,7 @@ import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import { mintItem, type InventoryState } from '@hexoflat/engine/inventory/inventory-state';
-import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
+import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import {
   battleWith,
   giveTurn,
@@ -36,7 +36,7 @@ describe.skipIf(!inject('dbAvailable'))('shield healing persistence (real Postgr
       const current = snapshot.aggregates.inventory!;
       const inventory = structuredClone(current.state) as InventoryState;
       const token = {
-        ...upcastToken(heroId, 'healing', 'shield')!,
+        ...testItemToken(heroId, 'healing', 'shield')!,
         attributes: bonus ? [{ key: 'heal-on-block', value: bonus }] : [],
       };
       inventory.equip.shield = { ...mintItem(inventory, 'shield', 1), token };

@@ -1,4 +1,4 @@
-import { upcastToken } from '../inventory/upcast-item-tokens';
+import { testItemToken } from '../tokens/item-token-test-setup';
 import { describe, expect, it } from 'vitest';
 import { BATTLE_RULES } from './battle-content';
 import type { BattleState } from './battle-state';
@@ -53,7 +53,7 @@ describe('REQ-BTL-006 block window', () => {
   it('lets the enemy choose from where to strike once the shields are down, and blocks the shielded side', () => {
     let battle = heroUnderAttack();
     handsOf(participantsOf(battle).find((creature) => creature.side === 'heroes')!).left!.token = {
-      ...upcastToken('hero', 'block', 'shield')!,
+      ...testItemToken('hero', 'block', 'shield')!,
       attributes: [{ key: 'shield', value: 1 }],
     };
     battle = heroDoes(battle, { kind: 'place-shield', hex: EAST }).battle;
@@ -79,7 +79,7 @@ describe('REQ-BTL-006 block window', () => {
   it('lets a strike from an unshielded side through, and the enemy walks there', () => {
     let battle = heroUnderAttack();
     handsOf(participantsOf(battle).find((creature) => creature.side === 'heroes')!).left!.token = {
-      ...upcastToken('hero', 'block', 'shield')!,
+      ...testItemToken('hero', 'block', 'shield')!,
       attributes: [{ key: 'shield', value: 1 }],
     };
     battle = heroDoes(battle, { kind: 'place-shield', hex: EAST }).battle;
@@ -124,7 +124,7 @@ describe('REQ-BTL-006 block window', () => {
   it('caps shields at the capacity of the shield in hand', () => {
     let battle = heroUnderAttack();
     handsOf(participantsOf(battle).find((creature) => creature.side === 'heroes')!).left!.token = {
-      ...upcastToken('hero', 'block', 'shield')!,
+      ...testItemToken('hero', 'block', 'shield')!,
       attributes: [{ key: 'shield', value: 1 }],
     };
     battle = heroDoes(battle, { kind: 'place-shield', hex: EAST }).battle;

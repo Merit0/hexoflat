@@ -45,5 +45,12 @@ export function createTreasureField(seed: string): TreasureField {
   const floor = generated.regions.find((region) => region.id === 'field')!.cells;
   const start = generated.regions.find((region) => region.id === 'start')!.cells[0];
   const exit = generated.regions.find((region) => region.id === 'exit')!.cells[0];
-  return { floor, start, exit, map: generated.map, descriptor: generated.descriptor };
+  return {
+    floor,
+    start,
+    exit,
+    map: generated.map,
+    tokenMap: generated.map,
+    descriptor: generated.descriptor,
+  };
 }

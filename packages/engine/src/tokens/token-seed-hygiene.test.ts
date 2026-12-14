@@ -10,7 +10,7 @@ import { fight, setGraveTables, slay, warrior } from '../battle/collect-test-set
 import { planClaim } from '../quests/quest-log';
 import { AT_BOARD } from '../quests/quest-test-setup';
 import { questRunId } from '../quests/quest-drop-context';
-import { followTruth, startQuest } from '../quests/seeker-test-setup';
+import { chestTokenOf, followTruth, startQuest } from '../quests/seeker-test-setup';
 import { traderView } from '../trade/trader-view';
 import { worldTokenSecret } from '../world/server-world';
 import { createServerWorld } from '../world/hero-presence-test-setup';
@@ -99,8 +99,9 @@ describe('LG5f a token id never carries a seed', () => {
 
   it('Seeker chest: quest:<runId>.<c-r>, no run seed and no expedition seed', () => {
     const seed = `${EXPEDITION_SEED}:quest:4d9c2b1a-7e6f-4a5b-8c9d-0e1f2a3b4c5d`;
-    const { run } = followTruth(startQuest('seeker-1', seed), 10);
-    const tokens = (run.chest!.container!.contents ?? [])
+    const started = startQuest('seeker-1', seed);
+    const { run } = followTruth(started, 10);
+    const tokens = (chestTokenOf(started.board, run).container!.contents ?? [])
       .flat()
       .flatMap((drop) => (drop.token ? [drop.token] : []));
     for (const token of tokens) expect(token.id.startsWith(`quest:${questRunId(run)}.`)).toBe(true);

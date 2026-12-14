@@ -5,7 +5,7 @@ import { EQUIPMENT_TYPES } from '../content/item-types.content';
 import { resolveHeroStats } from '../tokens/equipment/hero-stats';
 import { createEquipmentAttributeGenerator } from '../tokens/equipment/generator';
 import { rollFor, typeOf } from '../tokens/equipment/generator/generator-test-setup';
-import { upcastToken } from '../inventory/upcast-item-tokens';
+import { testItemToken } from '../tokens/item-token-test-setup';
 import { usePriceFor } from '../inventory/use-price';
 import { battleHeroStats } from './hero-stats';
 import { rejectionOf } from './battle-test-setup';
@@ -44,7 +44,7 @@ function gloves(value: number) {
   return {
     key: 'gloves',
     token: {
-      ...upcastToken('hero', 'gloves', 'shield')!,
+      ...testItemToken('hero', 'gloves', 'shield')!,
       type: 'gloves',
       baseKey: 'earth-gloves',
       sprite: null,

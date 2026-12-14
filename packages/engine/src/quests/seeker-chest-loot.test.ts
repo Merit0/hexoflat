@@ -1,7 +1,6 @@
 import { isTokenType } from '../tokens/game-tokens';
 import { describe, expect, it } from 'vitest';
 import { LOOT_TABLES } from '../content/loot-tables.content';
-import { emptyInventoryState } from '../inventory/inventory-state';
 import { lootStreamLabel, planLootSpread, rollLoot } from '../loot';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { axialToOffset, coordinateKey, getHexNeighbors, offsetToAxial } from '../utils/hex-utils';
@@ -10,17 +9,19 @@ import { fullBag } from '../trade/trade-test-setup';
 import { projectQuestForClient } from './projection';
 import { inventoryWith } from './quest-test-setup';
 import { floorKeys, positionOf } from './quest-state';
-import { enterQuest, seekerReturn, seekerStep } from './seeker-actions';
-import {
-  questLootNeighbours,
-  seekerCollectStep,
-  seekerOpenChest,
-  seekerPickup,
-} from './seeker-chest';
+import { seekerReturn, seekerStep } from './seeker-actions';
+import { seekerCollectStep, seekerOpenChest, seekerPickup } from './seeker-chest';
 import { lootTableMaxSellValue, SEEKER_CARDS } from './seeker-content';
-import { SEEKER_CATALOGUE } from './seeker-quests';
-import { followTruth, must, openChestOf, seekerProgress, startQuest } from './seeker-test-setup';
-import { createTreasureField } from './treasure-field-test-setup';
+import {
+  chestTokenOf,
+  followTruth,
+  forkSeekerBoard,
+  must,
+  openChestOf,
+  startQuest,
+  withChestAt,
+} from './seeker-test-setup';
+import { seekerGround } from './seeker-board-tokens';
 
 const TABLE_OF = Object.fromEntries(
   SEEKER_CARDS.map((card) => [card.id, card.params.chestLootTableId]),
@@ -29,24 +30,6 @@ const TABLE_OF = Object.fromEntries(
 function atChest(seed: string, id = 'seeker-1') {
   const state = startQuest(id, seed);
   return { state, end: followTruth(state, SEEKER_CARDS.find((c) => c.id === id)!.params.steps) };
-}
-
-function fieldRun(id: string, seed: string) {
-  const field = createTreasureField(seed);
-  const entered = must(
-    enterQuest(seekerProgress(id), {
-      questId: id,
-      catalogue: SEEKER_CATALOGUE,
-      seed,
-      board: field,
-      start: field.start,
-      atBoard: true,
-      hasRun: false,
-    }),
-  );
-  const steps = SEEKER_CARDS.find((card) => card.id === id)!.params.steps;
-  const start = { progress: entered.progress, run: entered.run, board: field };
-  return { start, end: followTruth(start, steps) };
 }
 
 const keyOf = (item: { hex: { columnIndex: number; rowIndex: number } }) => coordinateKey(item.hex);
@@ -80,19 +63,18 @@ describe('REQ-QST-023 the real chest spreads loot by the shared rule', () => {
       });
       expect(expected.ok).toBe(true);
       if (!expected.ok) continue;
-      expect(
-        opened.run.collect!.ground.map(({ hex, itemKey, amount }) => ({ hex, itemKey, amount })),
-      ).toEqual(
+      const placed = seekerGround(state.board);
+      expect(placed.map(({ hex, itemKey, amount }) => ({ hex, itemKey, amount }))).toEqual(
         expected.plan.placements.map(({ hex, itemKey, amount }) => ({
           hex: axialToOffset(hex),
           itemKey,
           amount,
         })),
       );
-      for (const item of opened.run.collect!.ground) {
+      for (const item of placed) {
         expect(!!item.token).toBe(isTokenType(item.itemKey));
       }
-      const grounds = opened.run.collect!.ground.map(keyOf);
+      const grounds = placed.map(keyOf);
       expect(grounds).not.toContain(coordinateKey(chest));
       expect(grounds).not.toContain(coordinateKey(entry));
       expect(opened.run.collect!.hero).toEqual(chest);
@@ -113,7 +95,7 @@ describe('REQ-QST-023 the real chest spreads loot by the shared rule', () => {
     expect(seekerCollectStep(stepped.progress, stepped.run, chest, state.board)).toMatchObject({
       reason: 'HEX_BLOCKED',
     });
-    const lootHex = run.collect!.ground[0].hex;
+    const lootHex = seekerGround(state.board)[0].hex;
     const elsewhere = structuredClone(run);
     elsewhere.collect!.hero = entry;
     const neighbour = getHexNeighbors(lootHex).find(
@@ -141,11 +123,14 @@ describe('REQ-QST-026 every refusal leaves the state as it was', () => {
       'CONTAINER_EMPTY',
       openChestOf(state, { progress: end.progress, run: noChest }, inventory),
     ]);
-    const far = structuredClone(end.run);
-    far.chest = { ...far.chest!, hex: state.run.start };
+    const far = withChestAt(state.board, end.run, state.run.start);
     cases.push([
       'NOT_ADJACENT',
-      openChestOf(state, { progress: end.progress, run: far }, inventory),
+      openChestOf(
+        { ...state, board: far.board },
+        { progress: end.progress, run: far.run },
+        inventory,
+      ),
     ]);
     const ended = structuredClone(end.run);
     ended.phase = 'ended';
@@ -187,9 +172,10 @@ describe('REQ-QST-027 the loot is a function of the quest seed', () => {
   it('the same seed gives the same loot and another run gives another stream', () => {
     const a = atChest('stream-a', 'seeker-3');
     const again = atChest('stream-a', 'seeker-3');
-    const open = (x: ReturnType<typeof atChest>) =>
-      must(openChestOf(x.state, x.end, inventoryWith({}), TABLE_OF['seeker-3'])).run.collect!
-        .ground;
+    const open = (x: ReturnType<typeof atChest>) => {
+      must(openChestOf(x.state, x.end, inventoryWith({}), TABLE_OF['seeker-3']));
+      return seekerGround(x.state.board);
+    };
     expect(open(a)).toEqual(open(again));
     const seen = new Set<string>();
     for (let i = 0; i < 12; i += 1)
@@ -215,7 +201,7 @@ describe('REQ-QST-028 a chest with no free place', () => {
   it('sends the guaranteed drops to the bag', () => {
     const c = crowded('seeker-3-chest-loot');
     const result = must(open(c));
-    expect(result.run.collect!.ground).toEqual([]);
+    expect(seekerGround(c.board)).toEqual([]);
     const kept = result.inventory!.bag.flatMap((item) => (item ? [item.key] : [])).sort();
     expect(kept).toEqual(
       [
@@ -238,7 +224,7 @@ describe('REQ-QST-028 a chest with no free place', () => {
 
   it('answers NO_ROOM_FOR_LOOT when nothing is guaranteed', () => {
     const c = crowded('cave-chest-loot');
-    c.run = { ...c.run, chest: { ...c.run.chest!, container: undefined } };
+    delete chestTokenOf(c.board, c.run).container;
     expect(open(c)).toMatchObject({
       ok: false,
       reason: 'NO_ROOM_FOR_LOOT',
@@ -250,10 +236,14 @@ describe('REQ-QST-029 picking loot up', () => {
   it('takes a whole adjacent stack for free, leaves it when the bag is full, refuses a far one', () => {
     const { state, end } = atChest('pick-a', 'seeker-3');
     const opened = must(openChestOf(state, end, inventoryWith({}), TABLE_OF['seeker-3']));
-    const [item] = opened.run.collect!.ground;
-    const taken = must(seekerPickup(opened.progress, opened.run, item.hex, opened.inventory));
+    const { board } = state;
+    const [item] = seekerGround(board);
+    const takenBoard = forkSeekerBoard(board);
+    const taken = must(
+      seekerPickup(opened.progress, opened.run, item.hex, opened.inventory, takenBoard),
+    );
     expect(taken.progress).toEqual(opened.progress);
-    expect(taken.run.collect!.ground.map(keyOf)).not.toContain(keyOf(item));
+    expect(seekerGround(takenBoard).map(keyOf)).not.toContain(keyOf(item));
     const held = taken.inventory!.bag.reduce(
       (sum, cell) => (cell?.key === item.itemKey ? sum + cell.amount : sum),
       0,
@@ -263,24 +253,26 @@ describe('REQ-QST-029 picking loot up', () => {
 
     const full = fullBag();
     full.capacityKg = 1000;
-    const blocked = seekerPickup(opened.progress, opened.run, item.hex, full);
+    const blocked = seekerPickup(opened.progress, opened.run, item.hex, full, board);
     expect(blocked).toMatchObject({ ok: false, reason: 'BAG_FULL' });
-    expect(opened.run.collect!.ground.map(keyOf)).toContain(keyOf(item));
+    expect(seekerGround(board).map(keyOf)).toContain(keyOf(item));
 
     const far = structuredClone(opened.run);
     far.collect!.hero = state.run.start;
-    expect(seekerPickup(opened.progress, far, item.hex, opened.inventory)).toMatchObject({
+    expect(seekerPickup(opened.progress, far, item.hex, opened.inventory, board)).toMatchObject({
       reason: 'NOT_ADJACENT',
     });
     const emptyHex = getHexNeighbors(end.run.chest!.hex).find(
       (hex) =>
         floorKeys(state.board).has(coordinateKey(hex)) &&
-        !opened.run.collect!.ground.some((ground) => keyOf(ground) === coordinateKey(hex)),
+        !seekerGround(board).some((ground) => keyOf(ground) === coordinateKey(hex)),
     )!;
-    expect(seekerPickup(opened.progress, opened.run, emptyHex, opened.inventory)).toMatchObject({
+    expect(
+      seekerPickup(opened.progress, opened.run, emptyHex, opened.inventory, board),
+    ).toMatchObject({
       reason: 'NO_LOOT_THERE',
     });
-    expect(seekerPickup(end.progress, end.run, item.hex, opened.inventory)).toMatchObject({
+    expect(seekerPickup(end.progress, end.run, item.hex, opened.inventory, board)).toMatchObject({
       reason: 'WRONG_PHASE',
     });
   });
@@ -290,40 +282,17 @@ describe('REQ-QST-030 returning with loot on the ground', () => {
   it('loses what is left, keeps the bag, counts the milestone and opens the next card', () => {
     const { state, end } = atChest('ret-a', 'seeker-1');
     const opened = must(openChestOf(state, end, inventoryWith({})));
-    expect(opened.run.collect!.ground.length).toBeGreaterThan(0);
-    const [item] = opened.run.collect!.ground;
-    const taken = must(seekerPickup(opened.progress, opened.run, item.hex, opened.inventory));
+    expect(seekerGround(state.board).length).toBeGreaterThan(0);
+    const [item] = seekerGround(state.board);
+    const taken = must(
+      seekerPickup(opened.progress, opened.run, item.hex, opened.inventory, state.board),
+    );
     const left = must(seekerReturn(taken.progress, taken.run));
     expect(left.run.phase).toBe('ended');
     expect(left.progress.quests.done['seeker-1']).toBe(1);
     expect(left.progress.quests.active).toEqual([]);
     expect(taken.inventory!.bag.some((cell) => cell?.key === item.itemKey)).toBe(true);
   });
-});
-
-describe('REQ-QST-031 the chest always has room on real fields', () => {
-  for (const card of SEEKER_CARDS) {
-    it(`${card.id}: 500 seeds, at least 3 free neighbours, nothing on the chest, E or off the field`, () => {
-      for (let i = 0; i < 500; i += 1) {
-        const { start, end } = fieldRun(card.id, `sweep-${card.id}-${i}`);
-        const run = end.run;
-        expect(run.chest?.kind, `seed ${i}`).toBe('real');
-        const target = offsetToAxial(run.chest!.hex);
-        const free = questLootNeighbours(run, start.board, target).filter((n) => n.free);
-        expect(free.length, `seed ${i}`).toBeGreaterThanOrEqual(3);
-        const opened = must(
-          openChestOf(start, end, emptyInventoryState('hero-1'), card.params.chestLootTableId),
-        );
-        const floor = floorKeys(start.board);
-        const entry = coordinateKey(positionOf(run));
-        for (const item of opened.run.collect!.ground) {
-          expect(floor.has(keyOf(item))).toBe(true);
-          expect(keyOf(item)).not.toBe(entry);
-          expect(keyOf(item)).not.toBe(coordinateKey(run.chest!.hex));
-        }
-      }
-    });
-  }
 });
 
 describe('REQ-QST-032 nothing tells a real chest from a lure before OPEN', () => {

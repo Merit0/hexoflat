@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import { mintItem } from '@hexoflat/engine/inventory/inventory-state';
-import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
+import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
@@ -49,7 +49,7 @@ describe.skipIf(!inject('dbAvailable'))('A08 Yield persistence (real Postgres)',
       inventory.equip.weapon = {
         ...mintItem(inventory, tool, 1),
         token: {
-          ...upcastToken(heroId, 'harvest', tool)!,
+          ...testItemToken(heroId, 'harvest', tool)!,
           attributes: [{ key: 'yield', value: 2 }],
         },
       };

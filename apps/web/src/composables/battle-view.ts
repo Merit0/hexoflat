@@ -114,6 +114,7 @@ function creatureRow(
     id: creature.id,
     name: input.nameOf(creature.id),
     side: creature.side,
+    kind: creature.kind,
     behaviour: behaviourOf(creature.kind),
     init: view?.draws[creature.id] ?? null,
     hp: creature.hp,

@@ -1,6 +1,6 @@
 import { ETokenType } from '../abstraction/hexobject-abstraction';
-import { gameTokenFactory, tokenSourceIdOf } from '../tokens/game-tokens';
-import type { ItemToken } from '../tokens/token-schema';
+import { gameTokenFactory, tokenSourceIdOf } from './game-tokens';
+import type { ItemToken } from './token-schema';
 
 const UPCAST_MAP_TIER = 1;
 
@@ -12,7 +12,7 @@ function upcastSeed(heroId: string): string {
   return `upcast-seed/${heroId}`;
 }
 
-export function upcastToken(heroId: string, slot: string, type: string): ItemToken | null {
+export function testItemToken(heroId: string, slot: string, type: string): ItemToken | null {
   const result = gameTokenFactory().createBase({
     seed: upcastSeed(heroId),
     sourceId: upcastSourceId(heroId, slot),

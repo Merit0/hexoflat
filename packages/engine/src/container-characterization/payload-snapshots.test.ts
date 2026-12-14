@@ -25,7 +25,16 @@ import {
 import { inventoryWith } from '../quests/quest-test-setup';
 import { seekerCollectStep, seekerOpenChest, seekerPickup } from '../quests/seeker-chest';
 import { positionOf } from '../quests/quest-state';
-import { followTruth, must, openChestOf, startQuest } from '../quests/seeker-test-setup';
+import {
+  chestTokenOf,
+  followTruth,
+  forkSeekerBoard,
+  must,
+  openChestOf,
+  startQuest,
+  withChestAt,
+} from '../quests/seeker-test-setup';
+import { seekerGround } from '../quests/seeker-board-tokens';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { fullBag } from '../trade/trade-test-setup';
 import { actWorld } from '../world';
@@ -171,11 +180,12 @@ describe('CH-P0 payload snapshots: quest chest', () => {
 
   it('every refusal: the QUEST_REJECTED events', () => {
     const { state, end } = atChest();
+    const before = forkSeekerBoard(state.board);
+    const unopened = () => ({ ...state, board: forkSeekerBoard(before) });
     const opened = must(openChestOf(state, end));
     const noChest = structuredClone(end.run);
     noChest.chest = null;
-    const far = structuredClone(end.run);
-    far.chest = { ...far.chest!, hex: state.run.start };
+    const far = withChestAt(before, end.run, state.run.start);
     const ended = structuredClone(end.run);
     ended.phase = 'ended';
     const away = must(
@@ -186,25 +196,32 @@ describe('CH-P0 payload snapshots: quest chest', () => {
         state.board,
       ),
     );
-    const crowdedBoard = { ...state.board, floor: [positionOf(end.run), end.run.chest!.hex] };
+    const crowded = () => ({
+      ...forkSeekerBoard(before),
+      floor: [positionOf(end.run), end.run.chest!.hex],
+    });
+    const lazyCrowded = crowded();
+    delete chestTokenOf(lazyCrowded, end.run).container;
     const seeker3 = { inventory: inventoryWith({}), tableId: 'seeker-3-chest-loot' };
     expect({
       STANDING_ON_TARGET: openChestOf(state, opened).events,
       CONTAINER_EMPTY_EXAMINED: openChestOf(state, away).events,
-      WRONG_PHASE: openChestOf(state, { progress: end.progress, run: ended }).events,
-      CONTAINER_EMPTY_NO_CHEST: openChestOf(state, { progress: end.progress, run: noChest }).events,
-      NOT_ADJACENT: openChestOf(state, { progress: end.progress, run: far }).events,
-      NO_INVENTORY: seekerOpenChest(end.progress, end.run, state.board, {
+      WRONG_PHASE: openChestOf(unopened(), { progress: end.progress, run: ended }).events,
+      CONTAINER_EMPTY_NO_CHEST: openChestOf(unopened(), { progress: end.progress, run: noChest })
+        .events,
+      NOT_ADJACENT: openChestOf(
+        { ...state, board: far.board },
+        { progress: end.progress, run: far.run },
+      ).events,
+      NO_INVENTORY: seekerOpenChest(end.progress, end.run, unopened().board, {
         inventory: undefined,
         tableId: 'seeker-1-chest-loot',
       }).events,
-      NO_ROOM_FOR_LOOT: seekerOpenChest(
-        end.progress,
-        { ...end.run, chest: { ...end.run.chest!, container: undefined } },
-        crowdedBoard,
-        { inventory: inventoryWith({}), tableId: 'cave-chest-loot' },
-      ).events,
-      BAG_FULL: seekerOpenChest(end.progress, end.run, crowdedBoard, {
+      NO_ROOM_FOR_LOOT: seekerOpenChest(end.progress, end.run, lazyCrowded, {
+        inventory: inventoryWith({}),
+        tableId: 'cave-chest-loot',
+      }).events,
+      BAG_FULL: seekerOpenChest(end.progress, end.run, crowded(), {
         ...seeker3,
         inventory: fullBag(),
       }).events,
@@ -214,23 +231,29 @@ describe('CH-P0 payload snapshots: quest chest', () => {
   it('the pickup event and its refusals', () => {
     const { state, end } = atChest();
     const opened = must(openChestOf(state, end));
-    const ground = opened.run.collect!.ground;
+    const { board } = state;
+    const ground = seekerGround(board);
+    const hex = ground[0].hex;
     expect({
       QUEST_LOOT_TAKEN: must(
-        seekerPickup(opened.progress, opened.run, ground[0].hex, inventoryWith({})),
+        seekerPickup(opened.progress, opened.run, hex, inventoryWith({}), forkSeekerBoard(board)),
       ).events,
-      WRONG_PHASE: seekerPickup(end.progress, end.run, ground[0].hex, inventoryWith({})).events,
-      NO_INVENTORY: seekerPickup(opened.progress, opened.run, ground[0].hex, undefined).events,
+      WRONG_PHASE: seekerPickup(end.progress, end.run, hex, inventoryWith({}), board).events,
+      NO_INVENTORY: seekerPickup(opened.progress, opened.run, hex, undefined, board).events,
       NO_LOOT_THERE_FAR: seekerPickup(
         opened.progress,
         opened.run,
         state.run.start,
         inventoryWith({}),
+        board,
       ).events,
-      BAG_FULL: seekerPickup(opened.progress, opened.run, ground[0].hex, {
-        ...fullBag(),
-        capacityKg: 1000,
-      }).events,
+      BAG_FULL: seekerPickup(
+        opened.progress,
+        opened.run,
+        hex,
+        { ...fullBag(), capacityKg: 1000 },
+        board,
+      ).events,
     }).toMatchSnapshot();
   });
 });

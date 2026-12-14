@@ -23,7 +23,13 @@ import {
 } from '../battle/collect-test-setup';
 import { positionOf } from '../quests/quest-state';
 import { seekerCollectStep } from '../quests/seeker-chest';
-import { followTruth, must, openChestOf, startQuest } from '../quests/seeker-test-setup';
+import {
+  followTruth,
+  must,
+  openChestOf,
+  startQuest,
+  withChestAt,
+} from '../quests/seeker-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { hexDistance } from '../utils/hex-utils';
 
@@ -137,10 +143,12 @@ describe('CH-P0 double conditions, quest chest: today the winner is', () => {
 
   it('not adjacent AND no room -> NOT_ADJACENT', () => {
     const { state, end } = atChest();
-    const far = structuredClone(end.run);
-    far.chest = { ...far.chest!, hex: state.run.start };
-    const crowded = { ...state.board, floor: [positionOf(end.run), state.run.start] };
-    const result = openChestOf({ ...state, board: crowded }, { progress: end.progress, run: far });
+    const far = withChestAt(state.board, end.run, state.run.start);
+    const crowded = { ...far.board, floor: [positionOf(end.run), state.run.start] };
+    const result = openChestOf(
+      { ...state, board: crowded },
+      { progress: end.progress, run: far.run },
+    );
     expect(result).toMatchObject({ reason: 'NOT_ADJACENT' });
   });
 });

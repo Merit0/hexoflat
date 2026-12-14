@@ -12,7 +12,7 @@ import {
 } from '../battle/battle-test-setup';
 import { BATTLE_RULES } from '../battle/battle-content';
 import { emptyInventoryState } from '../inventory/inventory-state';
-import { upcastToken } from '../inventory/upcast-item-tokens';
+import { testItemToken } from '../tokens/item-token-test-setup';
 import {
   battleWorld,
   deserializeWorld,
@@ -39,7 +39,10 @@ function scene(value: number, equipped = true): TravelRun {
     key: 'shield' as const,
     type: EHexobjectGroup.EQUIPMENT,
     amount: 1,
-    token: { ...upcastToken('hero', 'wisdom', 'shield')!, attributes: [{ key: 'wisdom', value }] },
+    token: {
+      ...testItemToken('hero', 'wisdom', 'shield')!,
+      attributes: [{ key: 'wisdom', value }],
+    },
   };
   if (equipped) inventory.equip.shield = item;
   else inventory.bag[0] = item;

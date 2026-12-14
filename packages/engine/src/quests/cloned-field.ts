@@ -4,9 +4,9 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-regis
 import { worldDropContext } from '../world/server-world';
 import { coordinateKey } from '../utils/hex-utils';
 import type { ServerWorld } from '../world/server-world';
-import type { SeekerBoard, SeekerField } from './quest-state';
+import type { SeekerField, SeekerFloor } from './quest-state';
 
-export interface SeekerFieldView extends SeekerBoard {
+export interface SeekerFieldView extends SeekerFloor {
   background: string;
   exit: IHexCoordinates;
   blocked: { hex: IHexCoordinates; terrain: TerrainId }[];

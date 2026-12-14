@@ -16,6 +16,7 @@ import {
   positionOf,
   type QuestRun,
   type SeekerBoard,
+  type SeekerFloor,
   type SeekerField,
 } from './quest-state';
 import { generateSequence } from './sequences/generate';
@@ -54,7 +55,7 @@ export function enterQuest(
     questId: string;
     catalogue: QuestCatalogue;
     seed: string;
-    board: SeekerBoard;
+    board: SeekerFloor;
     start: IHexCoordinates;
     field?: SeekerField;
     atBoard: boolean;
@@ -154,7 +155,7 @@ function strandedCheck(
   return finishSeekerRun(progress, run, 'stranded', 'STRANDED');
 }
 
-function placeLure(run: QuestRun, board: SeekerBoard): IHexCoordinates | null {
+function placeLure(run: QuestRun, board: SeekerFloor): IHexCoordinates | null {
   const here = positionOf(run);
   const previous = run.path.length > 1 ? run.path[run.path.length - 2].hex : run.start;
   const floor = floorKeys(board);
@@ -193,12 +194,11 @@ function showChest(
   const table = real ? run.chestLootTableId : undefined;
   const container = table ? createSeekerChestContainer(run, hex, table) : undefined;
   if (table && !container?.contents?.[0]?.length) throw new Error(`CHEST_DROP_EMPTY:${table}`);
-  if (board.tokenMap) placeSeekerChest(board.tokenMap, hex, container);
+  placeSeekerChest(board.tokenMap, hex, container);
   run.chest = {
     hex,
     kind: real ? 'real' : 'lure',
     appearedAtStep: run.path.length,
-    ...(!board.tokenMap && container ? { container } : {}),
   };
   events.push({ type: 'CHEST_APPEARED', payload: { heroId, questId: run.offerId, hex } });
 }
@@ -328,7 +328,7 @@ export function seekerStepBack(
       payload: { heroId, questId: run.offerId, hex: run.chest.hex },
     });
     delete run.revealed[coordinateKey(run.chest.hex)];
-    if (board.tokenMap) removeSeekerToken(board.tokenMap, run.chest.hex);
+    removeSeekerToken(board.tokenMap, run.chest.hex);
     run.chest = null;
   }
   const stranded = strandedCheck(next, run);

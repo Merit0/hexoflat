@@ -1,5 +1,5 @@
 import { reloadedBattle } from '@hexoflat/engine/battle/battle-entry-test-setup';
-import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
+import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
@@ -194,7 +194,7 @@ describe('battle tool hex and statuses', () => {
               {
                 key: 'shield',
                 token: {
-                  ...upcastToken('hero', 'equip.shield', 'shield')!,
+                  ...testItemToken('hero', 'equip.shield', 'shield')!,
                   attributes: [{ key: 'deft-hands', value: discount }],
                 },
               },

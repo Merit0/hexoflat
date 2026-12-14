@@ -1,6 +1,14 @@
 import type { ProgressState } from '../aggregates/progress-state';
+import type { THexobject } from '../abstraction/hexobject-abstraction';
+import { boardDocumentOf, type BoardDocument } from '../boards/board-document';
+import { Complexity } from '../enums/complexity';
+import type HexMapModel from '../map/models/hex-map-model';
+import { openBoard } from '../world/open-board';
+import { testGame } from '../world/game-boards-test-setup';
+import { changeTokenState, moveToken } from '../world/token-commands';
+import { placeSeekerLoot } from './seeker-board-tokens';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { axialToOffset, coordinateKey, getHexNeighbors } from '../utils/hex-utils';
+import { axialToOffset, coordinateKey, getHexNeighbors, offsetToAxial } from '../utils/hex-utils';
 import { HERO, inventoryWith, progressWith } from './quest-test-setup';
 import type { InventoryState } from '../inventory/inventory-state';
 import { enterQuest, seekerOpenChest, seekerStep, type SeekerResult } from './seeker-actions';
@@ -11,6 +19,83 @@ import type { RuleRegistry } from './sequences/rules';
 
 const CENTER = { q: 12, r: 12 };
 
+function openTestVisit(mapId: string, board: BoardDocument, nextTokenSerial: number) {
+  return openBoard(
+    { kind: 'VISIT', mapId, locationKey: 'cave', worldSeed: mapId, nextTokenSerial, board },
+    { game: testGame() },
+  ).map;
+}
+
+export function seekerTokenMap(floor: readonly IHexCoordinates[]): HexMapModel {
+  const mapId = 'seeker-test-board';
+  return openTestVisit(
+    mapId,
+    {
+      name: mapId,
+      width: Math.max(...floor.map(({ columnIndex }) => columnIndex)) + 1,
+      height: Math.max(...floor.map(({ rowIndex }) => rowIndex)) + 1,
+      complexity: Complexity.NORMAL,
+      fogPolicy: 'FOG',
+      config: [],
+      cells: Object.fromEntries(floor.map((hex) => [coordinateKey(hex), {}])),
+      tokens: [],
+    },
+    1,
+  );
+}
+
+export function forkSeekerBoard<T extends SeekerBoard>(board: T): T {
+  const { boardId, next } = board.tokenMap.tokenIds!;
+  const tokenMap = openTestVisit(boardId, boardDocumentOf(board.tokenMap.toJSON()), next);
+  return { ...board, tokenMap };
+}
+
+export function chestTokenOf(board: SeekerBoard, run: QuestRun): THexobject {
+  return board.tokenMap.tokenAt(run.chest!.hex)!;
+}
+
+function tileOn(board: SeekerBoard, hex: IHexCoordinates) {
+  return board.tokenMap.tiles.find(
+    ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(hex),
+  )!;
+}
+
+export function withChestAt<T extends SeekerBoard>(
+  board: T,
+  run: QuestRun,
+  hex: IHexCoordinates,
+): { board: T; run: QuestRun } {
+  const forked = forkSeekerBoard(board);
+  moveToken(
+    'CROUPIER',
+    forked.tokenMap,
+    { tile: tileOn(forked, run.chest!.hex), layer: 'TOP' },
+    { tile: tileOn(forked, hex), layer: 'TOP' },
+  );
+  const chest = forked.tokenMap.tokenAt(hex)!;
+  if (chest.container)
+    changeTokenState(
+      'CROUPIER',
+      forked.tokenMap,
+      tileOn(forked, hex),
+      { ...chest, container: { ...chest.container, at: offsetToAxial(hex) } },
+      'TOP',
+      true,
+    );
+  const moved = structuredClone(run);
+  moved.chest = { ...moved.chest!, hex };
+  return { board: forked, run: moved };
+}
+
+export function withGroundStack<T extends SeekerBoard>(
+  board: T,
+  stack: Parameters<typeof placeSeekerLoot>[1],
+): T {
+  const forked = forkSeekerBoard(board);
+  placeSeekerLoot(forked.tokenMap, stack);
+  return forked;
+}
+
 export function discBoard(radius = 7): SeekerBoard & { start: IHexCoordinates } {
   const floor: IHexCoordinates[] = [];
   for (let dq = -radius; dq <= radius; dq += 1) {
@@ -19,7 +104,7 @@ export function discBoard(radius = 7): SeekerBoard & { start: IHexCoordinates } 
     }
   }
   const start = axialToOffset({ q: CENTER.q - radius + 1, r: CENTER.r });
-  return { floor, start };
+  return { floor, start, tokenMap: seekerTokenMap(floor) };
 }
 
 export function seekerProgress(questId: string, will = 50): ProgressState {

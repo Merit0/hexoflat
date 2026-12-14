@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import { mintItem, type InventoryState } from '@hexoflat/engine/inventory/inventory-state';
-import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
+import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
 import { battleWith, giveTurn, hero, skeleton } from '@hexoflat/engine/battle/battle-test-setup';
 import { prepareCritTarget } from '@hexoflat/engine/battle/crit-fixture';
@@ -31,7 +31,7 @@ describe.skipIf(!inject('dbAvailable'))('Weapon crit persistence (real Postgres)
       const current = snapshot.aggregates.inventory!;
       const inventory = structuredClone(current.state) as InventoryState;
       const token = {
-        ...upcastToken(heroId, 'trophy', 'sword')!,
+        ...testItemToken(heroId, 'trophy', 'sword')!,
         attributes: bonus
           ? [
               { key: 'crit-chance', value: 10 },
