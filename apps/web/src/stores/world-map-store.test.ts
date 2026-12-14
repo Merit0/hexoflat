@@ -6,6 +6,7 @@ import { HexMapBuilder } from '@hexoflat/engine/map/builders/hex-map-builder';
 import { useWorldMapStore } from './world-map-store';
 import { useHeroStore } from './hero-store';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { apiClient, ApiError } from '@/api/client';
 
 function buildRevealedMap(width = 3, height = 3) {
   const map = new HexMapBuilder(testGame()).name('move-test').width(width).height(height).build();
@@ -171,6 +172,25 @@ describe('useWorldMapStore: maps come from the server', () => {
     expect(worldStore.worldLoadFailed).toBe(false);
     expect(worldStore.map?.tiles.length).toBeGreaterThan(0);
   });
+
+  it.each(['reloadLocationMap', 'retryWorldLoad'] as const)(
+    'REQ-SAVE-26 preserves the 409 save error in %s even with a cached world',
+    async (load) => {
+      const world = useWorldMapStore();
+      const refusal = new ApiError(409, '', { code: 'SAVE_FORMAT_UNSUPPORTED' });
+      world.loadLocationMap('camping');
+      expect(world.map).not.toBeNull();
+
+      vi.mocked(apiClient.post).mockRejectedValueOnce(refusal);
+      await world[load]('camping');
+      expect(world.worldLoadError).toBe('unsupported-save');
+      expect(world.map).toBeNull();
+
+      await world.retryWorldLoad();
+      expect(world.worldLoadError).toBeNull();
+      expect(world.map).not.toBeNull();
+    },
+  );
 });
 
 describe('respawnHeroAtCampingAction: the server already moved the hero', () => {

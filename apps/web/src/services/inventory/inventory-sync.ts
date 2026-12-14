@@ -40,6 +40,7 @@ import {
   type WorldCommandResponse,
 } from '@/services/player/player-socket';
 import { reloadWorldCache, reloadWorldDocument } from '@/services/player/world-cache';
+import { isUnsupportedSave } from '@/services/player/save-load-error';
 import { resetWorldSync } from '@/services/player/world-sync';
 import {
   refusedWorldCommand,
@@ -63,7 +64,7 @@ import { MAP_MISMATCH } from '@hexoflat/engine/world/map-guard';
 import { bindInventoryMirror } from './inventory-mirror';
 import type { PortalLink } from '@hexoflat/engine/portal/portal-state';
 import type { KnowledgeState } from '@hexoflat/engine/knowledge/state';
-import { inventorySession, resetInventorySession } from './inventory-session';
+import { failInventoryStartup, inventorySession, resetInventorySession } from './inventory-session';
 import { readInventoryState, writeInventoryState } from './inventory-store-io';
 import { applyTraderProjection, resetTraderProjection } from '@/services/trade/trader-projection';
 import type { TraderProjection } from '@/services/trade/trader-projection';
@@ -263,7 +264,7 @@ export async function startPlayerSession(heroId: string): Promise<boolean> {
   resetInventorySession();
   inventorySession.heroId = heroId;
   inventorySession.status = 'connecting';
-  epoch += 1;
+  const started = ++epoch;
   try {
     socket.onTakenOver(() => lost(new PlayerSocketError('SESSION_TAKEN_OVER')));
     await socket.connect(token);
@@ -276,8 +277,8 @@ export async function startPlayerSession(heroId: string): Promise<boolean> {
     inventorySession.status = 'live';
     onExpeditionTakenOver(() => lost(new PlayerSocketError('SESSION_TAKEN_OVER')));
     return true;
-  } catch {
-    inventorySession.status = 'offline';
+  } catch (error) {
+    if (started === epoch) failInventoryStartup(isUnsupportedSave(error));
     return false;
   }
 }

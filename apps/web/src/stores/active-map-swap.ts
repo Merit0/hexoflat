@@ -8,18 +8,20 @@ import { reseedWorld } from '@/services/rng/world-rng';
 
 export type MapSwap =
   | { kind: 'served'; locationKey: LocationKey; served: ServerWorld }
-  | { kind: 'missing'; locationKey: LocationKey }
+  | { kind: 'missing'; locationKey: LocationKey; unsupportedSave?: boolean }
   | { kind: 'refetched'; served: ServerWorld }
   | { kind: 'cleared' };
 
 type SwapKind = MapSwap['kind'];
+
+export type WorldLoadError = 'unavailable' | 'unsupported-save';
 
 interface ActiveMapFields {
   map: unknown;
   descriptor: BoardDescriptor | null;
   currentMapId: string | null;
   currentLocationKey: LocationKey;
-  worldLoadFailed: boolean;
+  worldLoadError: WorldLoadError | null;
 }
 
 export interface MapSwapHost extends ActiveMapFields {
@@ -66,7 +68,7 @@ const CLEARED: ActiveMapFields = {
   descriptor: null,
   currentMapId: null,
   currentLocationKey: CAMP_LOCATION,
-  worldLoadFailed: false,
+  worldLoadError: null,
 };
 
 function nextFields(host: ActiveMapFields, swap: MapSwap): ActiveMapFields {
@@ -77,10 +79,14 @@ function nextFields(host: ActiveMapFields, swap: MapSwap): ActiveMapFields {
         descriptor: swap.served.descriptor,
         currentMapId: swap.served.mapId,
         currentLocationKey: swap.locationKey,
-        worldLoadFailed: false,
+        worldLoadError: null,
       };
     case 'missing':
-      return { ...CLEARED, currentLocationKey: swap.locationKey, worldLoadFailed: true };
+      return {
+        ...CLEARED,
+        currentLocationKey: swap.locationKey,
+        worldLoadError: swap.unsupportedSave ? 'unsupported-save' : 'unavailable',
+      };
     case 'refetched':
       return { ...host, map: swap.served.map };
     case 'cleared':
@@ -93,7 +99,7 @@ function assignActiveMap(host: ActiveMapFields, next: ActiveMapFields): void {
   host.descriptor = next.descriptor;
   host.currentMapId = next.currentMapId;
   host.currentLocationKey = next.currentLocationKey;
-  host.worldLoadFailed = next.worldLoadFailed;
+  host.worldLoadError = next.worldLoadError;
 }
 
 interface SwapStage {

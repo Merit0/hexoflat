@@ -9,6 +9,7 @@ import {
 import {
   reloadWorldCache,
   reloadWorldDocument,
+  startPlayerSession,
   type WorldCommandResult,
 } from '@/services/inventory/inventory-sync';
 import {
@@ -55,12 +56,21 @@ import {
   serverWorldJsonOfHost,
   walkOnServerAction,
 } from '@/stores/server-world-actions';
-import { claimMapSwap, swapActiveMap, type MapSwap } from '@/stores/active-map-swap';
+import {
+  claimMapSwap,
+  swapActiveMap,
+  type MapSwap,
+  type WorldLoadError,
+} from '@/stores/active-map-swap';
 import { respawnHeroAtCampingAction } from '@/stores/camp-respawn-action';
+import { isUnsupportedSave } from '@/services/player/save-load-error';
 
-const locationReloads = new Map<LocationKey, Promise<unknown>>();
+const locationReloads = new Map<LocationKey, Promise<boolean>>();
 
-function cachedSwapOf(locationKey: LocationKey): MapSwap {
+function cachedSwapOf(locationKey: LocationKey, unsupportedSave = false): MapSwap {
+  if (unsupportedSave || inventorySession.unsupportedSave) {
+    return { kind: 'missing', locationKey, unsupportedSave: true };
+  }
   const served = readCachedWorld(locationKey);
   if (!served) return { kind: 'missing', locationKey };
   try {
@@ -78,12 +88,16 @@ export const useWorldMapStore = defineStore('world-map-store', {
 
     currentLocationKey: initialLocationKey(),
     currentMapId: null as string | null,
-    worldLoadFailed: false,
+    worldLoadError: null as WorldLoadError | null,
 
     // Bumped whenever dirtyTileIds gains entries — the render layer watches
     // this (cheap, shallow) instead of deep-watching the tiles array itself.
     dirtyTick: 0,
   }),
+
+  getters: {
+    worldLoadFailed: (state): boolean => state.worldLoadError !== null,
+  },
 
   actions: {
     /**
@@ -228,20 +242,24 @@ export const useWorldMapStore = defineStore('world-map-store', {
       let request = locationReloads.get(locationKey);
       if (!request) {
         request = reloadWorldDocument(locationKey)
-          .catch(() => undefined)
+          .then(() => false, isUnsupportedSave)
           .finally(() => locationReloads.delete(locationKey));
         locationReloads.set(locationKey, request);
       }
-      return request.then(() => {
+      return request.then((unsupportedSave) => {
         const applied = ticket.latest();
-        if (applied) this.swapMap(cachedSwapOf(locationKey));
+        if (applied) this.swapMap(cachedSwapOf(locationKey, unsupportedSave));
         ticket.settle();
         return applied;
       });
     },
 
     failWorldLoad() {
-      this.swapMap({ kind: 'missing', locationKey: this.currentLocationKey });
+      this.swapMap({
+        kind: 'missing',
+        locationKey: this.currentLocationKey,
+        unsupportedSave: this.worldLoadError === 'unsupported-save',
+      });
     },
 
     swapMap(swap: MapSwap) {
@@ -256,11 +274,23 @@ export const useWorldMapStore = defineStore('world-map-store', {
     },
 
     async retryWorldLoad(locationKey?: LocationKey) {
+      if (this.worldLoadError === 'unsupported-save' && inventorySession.status === 'connecting') {
+        return;
+      }
       const target = locationKey ?? this.currentLocationKey;
       const ticket = claimMapSwap();
       try {
+        if (inventorySession.unsupportedSave) {
+          await startPlayerSession(inventorySession.heroId);
+          if (ticket.latest()) this.goToLocation(heldLocationKey() ?? target);
+          return;
+        }
         await reloadWorldCache();
         if (ticket.latest()) this.goToLocation(target);
+      } catch (error) {
+        if (!isUnsupportedSave(error)) throw error;
+        if (ticket.latest())
+          this.swapMap({ kind: 'missing', locationKey: target, unsupportedSave: true });
       } finally {
         ticket.settle();
       }

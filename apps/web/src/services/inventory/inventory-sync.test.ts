@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { HEXOBJECT_KEYS as K } from '@hexoflat/engine/registry/hexobjects-registry';
 import { emptyInventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { setAuthToken } from '@/api/auth-token';
-import { apiClient } from '@/api/client';
+import { apiClient, ApiError } from '@/api/client';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
@@ -13,6 +13,8 @@ import { inventoryStateFromStores } from './inventory-bridge';
 import { moveItem } from './stash-transfer';
 import { generatedQuestBoard } from '@/test-support/generated-quest-board';
 import { questBoardProjection } from '@/services/quests/quest-projection';
+import { useWorldMapStore } from '@/stores/world-map-store';
+import { fakeEnsureWorld, resetFakePlayerServer } from '@/test-support/fake-player-server';
 
 vi.mock('@/services/player/expedition-sync', () => ({
   flushExpedition: () => Promise.resolve(),
@@ -24,13 +26,11 @@ vi.mock('@/services/player/expedition-sync', () => ({
 const sent: PlayerEnvelope[] = [];
 let reply: (envelope: PlayerEnvelope) => PlayerCommandResponse | Error;
 let takenOver: (() => void) | null = null;
+let subscriptionError: Error | undefined;
 
-vi.mock('@/services/player/player-socket', () => {
-  class PlayerSocketError extends Error {
-    constructor(readonly code: string) {
-      super(code);
-    }
-  }
+vi.mock('@/services/player/player-socket', async (importOriginal) => {
+  const { PlayerSocketError } =
+    await importOriginal<typeof import('@/services/player/player-socket')>();
   class PlayerSocket {
     connected = true;
     onTakenOver(listener: () => void) {
@@ -40,6 +40,7 @@ vi.mock('@/services/player/player-socket', () => {
       return Promise.resolve();
     }
     subscribe(heroId: string) {
+      if (subscriptionError) return Promise.reject(subscriptionError);
       const inventory = emptyInventoryState(heroId);
       return Promise.resolve({
         heroId,
@@ -86,14 +87,15 @@ async function live() {
   return { inventory: useHeroInventoryStore(), stash: useHeroStashStore() };
 }
 
-describe('inventory sync with the server', () => {
-  beforeEach(() => {
-    vi.spyOn(apiClient, 'post').mockResolvedValue({});
-    vi.spyOn(apiClient, 'get').mockResolvedValue({ quest: null });
-    endPlayerSession();
-    resetInventorySession();
-  });
+beforeEach(() => {
+  subscriptionError = undefined;
+  vi.spyOn(apiClient, 'post').mockResolvedValue({});
+  vi.spyOn(apiClient, 'get').mockResolvedValue({ quest: null });
+  endPlayerSession();
+  resetInventorySession();
+});
 
+describe('player session startup', () => {
   it('does not start without a login token', async () => {
     setActivePinia(createPinia());
     setAuthToken(null);
@@ -101,6 +103,69 @@ describe('inventory sync with the server', () => {
     expect(inventorySession.status).toBe('offline');
   });
 
+  it.each([
+    ['HTTP connection failure', new TypeError('Failed to fetch'), undefined],
+    ['HTTP session conflict', new ApiError(409, '', { code: 'SESSION_TAKEN_OVER' }), undefined],
+    ['HTTP damaged save', new ApiError(500, '', { code: 'SAVE_DOCUMENT_INVALID' }), undefined],
+    ['WS damaged save', undefined, new PlayerSocketError('SAVE_DOCUMENT_INVALID')],
+  ])('keeps the player session offline after %s', async (_label, httpError, wsError) => {
+    setActivePinia(createPinia());
+    setAuthToken('token');
+    subscriptionError = wsError;
+    if (httpError) vi.mocked(apiClient.post).mockRejectedValueOnce(httpError);
+
+    expect(await startPlayerSession(HERO)).toBe(false);
+    expect(inventorySession.status).toBe('offline');
+    const world = useWorldMapStore();
+    world.bootstrapWorld();
+    expect(world.worldLoadError).toBe('unavailable');
+  });
+
+  it.each([
+    ['HTTP 409', new ApiError(409, '', { code: 'SAVE_FORMAT_UNSUPPORTED' }), undefined],
+    ['WS hero:error', undefined, new PlayerSocketError('SAVE_FORMAT_UNSUPPORTED')],
+  ])(
+    'REQ-SAVE-26 exposes an unsupported save from %s during world startup',
+    async (_label, httpError, wsError) => {
+      setActivePinia(createPinia());
+      setAuthToken('token');
+      subscriptionError = wsError;
+      if (httpError) vi.mocked(apiClient.post).mockRejectedValueOnce(httpError);
+
+      expect(await startPlayerSession(HERO)).toBe(false);
+      expect(inventorySession.status).toBe('offline');
+      const world = useWorldMapStore();
+      world.bootstrapWorld();
+      expect(world.worldLoadError).toBe('unsupported-save');
+      expect(world.map).toBeNull();
+
+      endPlayerSession();
+      world.bootstrapWorld();
+      expect(world.worldLoadError).toBe('unavailable');
+    },
+  );
+  it('REQ-SAVE-26 retries the WS subscription when the save is available again', async () => {
+    setActivePinia(createPinia());
+    setAuthToken('token');
+    subscriptionError = new PlayerSocketError('SAVE_FORMAT_UNSUPPORTED');
+    expect(await startPlayerSession(HERO)).toBe(false);
+    const world = useWorldMapStore();
+    world.bootstrapWorld();
+
+    subscriptionError = undefined;
+    resetFakePlayerServer(HERO);
+    vi.mocked(apiClient.post).mockImplementation((_path, body) =>
+      Promise.resolve(fakeEnsureWorld((body as { locationKey: string }).locationKey)),
+    );
+    await world.retryWorldLoad();
+
+    expect(inventorySession.status).toBe('live');
+    expect(world.worldLoadError).toBeNull();
+    expect(world.map).not.toBeNull();
+  });
+});
+
+describe('inventory sync with the server', () => {
   it('loads the hero snapshot into the stores and goes live', async () => {
     const { inventory, stash } = await live();
     expect(inventorySession.status).toBe('live');

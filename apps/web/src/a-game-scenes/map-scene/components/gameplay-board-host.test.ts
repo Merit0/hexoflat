@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, nextTick, shallowRef, type App } from 'vue';
+import { createApp, nextTick, shallowReactive, shallowRef, type App } from 'vue';
 import { i18n } from '@/i18n';
 import type { ActiveMapContext } from '@/composables/use-active-map-context';
+import en from '@/locales/en/ui.json';
+import uk from '@/locales/uk/ui.json';
+import type { WorldLoadError } from '@/stores/active-map-swap';
 import GameplayBoardHost from './gameplay-board-host.vue';
 
 const active = shallowRef<ActiveMapContext>({
@@ -17,10 +20,16 @@ const ports = vi.hoisted(() => ({
   hide: vi.fn(),
   stopTool: vi.fn(),
   cancelLockedAction: vi.fn(),
+  retryWorldLoad: vi.fn(),
 }));
+const world = shallowReactive({
+  ...ports,
+  map: null,
+  worldLoadError: null as WorldLoadError | null,
+});
 vi.mock('@/composables/use-active-map-context', () => ({ useActiveMapContext: () => active }));
 vi.mock('@/stores/world-map-store', () => ({
-  useWorldMapStore: () => ({ ...ports, map: null, worldLoadFailed: false }),
+  useWorldMapStore: () => world,
 }));
 vi.mock('@/stores/hero-tool-store', () => ({ useHeroToolStore: () => ports }));
 vi.mock('@/composables/use-hex-hover-info', () => ({ useHexHoverInfo: () => ports }));
@@ -60,9 +69,11 @@ vi.mock('./battle/battle-board-area.vue', async () => {
 
 let app: App;
 let host: HTMLDivElement;
+const initialLocale = i18n.global.locale.value;
 beforeEach(() => {
   vi.clearAllMocks();
   disposed.length = 0;
+  world.worldLoadError = null;
   active.value = { kind: 'world', mapId: 'world-1', heroPosition: null, objectAt: () => null };
   host = document.createElement('div');
   app = createApp(GameplayBoardHost, { stageElement: null }).use(i18n);
@@ -70,6 +81,30 @@ beforeEach(() => {
 });
 afterEach(() => {
   app.unmount();
+  i18n.global.locale.value = initialLocale;
+});
+
+it('shows the connection message and retry for a missing world', async () => {
+  i18n.global.locale.value = 'en';
+  world.worldLoadError = 'unavailable';
+  await nextTick();
+
+  expect(host.querySelector('[role="alert"]')?.textContent).toContain(en.world.loadError);
+  host.querySelector<HTMLButtonElement>('[data-testid="world-load-retry"]')?.click();
+  expect(ports.retryWorldLoad).toHaveBeenCalledOnce();
+});
+
+it.each([
+  ['en', en.world],
+  ['uk', uk.world],
+] as const)('REQ-SAVE-26 shows the hero reset instruction in %s', async (locale, messages) => {
+  i18n.global.locale.value = locale;
+  world.worldLoadError = 'unsupported-save';
+  await nextTick();
+
+  const alert = host.querySelector('[role="alert"]');
+  expect(alert?.textContent).toContain(messages.unsupportedSave);
+  expect(alert?.textContent).not.toContain(messages.loadError);
 });
 
 describe('one active gameplay board', () => {

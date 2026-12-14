@@ -8,12 +8,18 @@
     <quest-field-area v-else-if="active.kind === 'quest'" :reference-frame="worldFrame" />
     <battle-board-area v-else :reference-frame="worldFrame" />
     <div
-      v-if="active.kind === 'world' && world.worldLoadFailed"
+      v-if="active.kind === 'world' && world.worldLoadError"
       class="world-load-error"
       role="alert"
       data-testid="world-load-error"
     >
-      <p>{{ t('world.loadError') }}</p>
+      <p>
+        {{
+          world.worldLoadError === 'unsupported-save'
+            ? t('world.unsupportedSave')
+            : t('world.loadError')
+        }}
+      </p>
       <button type="button" data-testid="world-load-retry" @click="world.retryWorldLoad()">
         {{ t('world.retry') }}
       </button>

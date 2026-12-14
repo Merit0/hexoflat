@@ -7,6 +7,7 @@ export const LOCAL_HERO_ID = 'hero';
 
 export const inventorySession = {
   status: 'offline' as TSessionStatus,
+  unsupportedSave: false,
   heroId: LOCAL_HERO_ID,
   revision: 0,
   idSeq: 0,
@@ -29,8 +30,14 @@ export interface ServerPresence {
   coordinates: { columnIndex: number; rowIndex: number };
 }
 
+export function failInventoryStartup(unsupportedSave: boolean): void {
+  inventorySession.status = 'offline';
+  inventorySession.unsupportedSave = unsupportedSave;
+}
+
 export function resetInventorySession(): void {
   inventorySession.status = 'offline';
+  inventorySession.unsupportedSave = false;
   inventorySession.heroId = LOCAL_HERO_ID;
   inventorySession.revision = 0;
   inventorySession.idSeq = 0;

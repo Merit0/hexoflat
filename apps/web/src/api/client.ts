@@ -6,6 +6,7 @@ const API_BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 // where `message` is the raw array of zod issues (see zod-validation.pipe.ts).
 export type ApiValidationIssue = { message?: string; path?: Array<string | number> };
 export type ApiErrorBody = {
+  code?: string;
   statusCode?: number;
   error?: string;
   message?: string | ApiValidationIssue[];
