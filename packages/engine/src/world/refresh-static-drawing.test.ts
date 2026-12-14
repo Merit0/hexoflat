@@ -8,11 +8,10 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
 import { hasOutdatedDrawing, rebuildOutdatedDrawing } from './refresh-static-drawing';
 import { type ServerWorld } from './server-world';
-import { createServerWorld } from './open-board';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
-import { teleportHero } from './hero-presence-test-setup';
+import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-redrawn';
 

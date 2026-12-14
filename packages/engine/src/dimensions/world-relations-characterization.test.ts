@@ -3,7 +3,7 @@ import { MapRegistry } from '../registry/world-map-registry';
 import { CONTENT } from '../content/content-map';
 import { locationDropContext } from '../registry/location-drop-context';
 import { cloneWorldField } from '../quests/cloned-field';
-import { createServerWorld } from '../world/open-board';
+import { createServerWorld } from '../world/hero-presence-test-setup';
 import { EDimension } from './dimensions';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from '../world/game-boards-test-setup';

@@ -1,4 +1,5 @@
-import { createServerWorld, serializeWorld, type ServerWorld } from '@hexoflat/engine';
+import { serializeWorld, type ServerWorld } from '@hexoflat/engine';
+import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
 import type { HeroSight } from '@hexoflat/engine/map/hero-fog';
 import {
   projectDiffsForClient,

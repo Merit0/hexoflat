@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
-import { createServerWorld, TRADERS, traderView, type ProgressState } from '@hexoflat/engine';
+import { TRADERS, traderView, type ProgressState } from '@hexoflat/engine';
+import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { battleWith, hero, skeleton } from '@hexoflat/engine/battle/battle-test-setup';
 import { BATTLE_CENTRE } from '@hexoflat/engine/battle/hex-battle-geom';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';

@@ -160,6 +160,7 @@ async function engine() {
     ...setup,
     ...inventory,
     testGame: boards.testGame,
+    createServerWorld: presence.createServerWorld,
     teleportHero: presence.teleportHero,
   };
 }

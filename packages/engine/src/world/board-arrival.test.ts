@@ -11,10 +11,9 @@ import {
   visitTable,
 } from './journey-matrix-test-setup';
 import { NoArrivalError, presenceOn, type ArrivalStep } from './board-arrival';
-import { createServerWorld } from './open-board';
 import { leaveLostLevel } from './respawn-world';
 import { testGame } from './game-boards-test-setup';
-import { standTestHeroBack, teleportHero } from './hero-presence-test-setup';
+import { createServerWorld, standTestHeroBack, teleportHero } from './hero-presence-test-setup';
 
 const placement = vi.hoisted(() => ({ lost: false }));
 

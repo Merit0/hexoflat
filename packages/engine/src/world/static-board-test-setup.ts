@@ -14,12 +14,11 @@ import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { openPortalWorld } from './portal-world';
 import { type ServerWorld } from './server-world';
-import { createServerWorld } from './open-board';
 import { actWorld, stepWorld, tickWorld, type WorldOutcome, type WorldRun } from './world-commands';
 import { applyWorldFixture } from './world-fixtures';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
-import { teleportHero } from './hero-presence-test-setup';
+import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-s3';
 const DAY = 24 * 60 * 60 * 1000;

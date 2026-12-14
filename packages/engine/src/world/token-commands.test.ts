@@ -4,7 +4,8 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import HexMapModel from '../map/models/hex-map-model';
 import { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { catalogueBoardSource, createServerWorld, openBoard } from './open-board';
+import { catalogueBoardSource, openBoard } from './open-board';
+import { createServerWorld } from './hero-presence-test-setup';
 import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
 import { HERO, inside, SEED } from './delve-world-test-setup';
 import {

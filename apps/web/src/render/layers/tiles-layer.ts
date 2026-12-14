@@ -98,6 +98,8 @@ function gearLightUrl(hexobject: THexobject | null): string | null {
 
 function objectSpritePath(hexobject: THexobject | null): string | undefined {
   if (!hexobject) return undefined;
+  if (hexobject.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT)
+    return '/hex-assets/hex-constructs/delve-descent-token-image.png';
   return hexobject.token ? tokenSpriteUrl(hexobject.token) : hexobject.spritePath;
 }
 

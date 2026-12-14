@@ -15,12 +15,12 @@ import { emptyInventoryState } from '../inventory/inventory-state';
 import { upcastToken } from '../inventory/upcast-item-tokens';
 import {
   battleWorld,
-  createServerWorld,
   deserializeWorld,
   serializeWorld,
   type TravelRun,
   type BattleWorldOutcome,
 } from './index';
+import { createServerWorld } from './hero-presence-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
 

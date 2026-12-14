@@ -197,19 +197,3 @@ export function openBattlefieldBoard(
   const board = openBoard({ ...source, locationKey }, { game: newBattlefieldGame() });
   return battlefieldOf(board, source.biome, source.seed);
 }
-
-export function createServerWorld(
-  locationKey: LocationKey,
-  mapId: string,
-  expeditionSeed: string,
-  heroId: string,
-  sight: HeroSight,
-  game: GameBoards,
-): ServerWorld {
-  return openBoard(catalogueBoardSource(locationKey, mapId, expeditionSeed), {
-    heroId,
-    sight,
-    game,
-    presence: { mapId },
-  });
-}

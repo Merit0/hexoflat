@@ -7,7 +7,7 @@ import { asSquad } from '../squads/squad-state';
 import { coordinateKey } from '../utils/hex-utils';
 import { projectEngagementForClient, projectWorldForClient } from './client-projection';
 import { serializeWorld, type ServerWorld } from './server-world';
-import { createServerWorld } from './open-board';
+import { createServerWorld } from './hero-presence-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
 

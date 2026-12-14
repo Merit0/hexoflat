@@ -13,7 +13,7 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { applyEffectsCommand } from '../effects/apply-effects';
 import { projectDiffsForClient, projectWorldForClient } from './client-projection';
 import { GameBoards } from './game-boards';
-import { createServerWorld } from './open-board';
+import { createServerWorld } from './hero-presence-test-setup';
 import { deserializeWorld, serializeWorld, type ServerWorld } from './server-world';
 import { applyTileDiffs, diffTiles, snapshotTiles, type TileDiff } from './tile-diff';
 import { MOVE_FROM, MOVE_TO, moveScene, tileOf } from './tile-diff-test-setup';

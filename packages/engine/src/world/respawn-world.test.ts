@@ -8,7 +8,7 @@ import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { openPortalWorld } from './portal-world';
 import { respawnWorld } from './respawn-world';
 import { type ServerWorld } from './server-world';
-import { createServerWorld } from './open-board';
+import { createServerWorld } from './hero-presence-test-setup';
 import type { TravelRun } from './travel';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';

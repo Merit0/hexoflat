@@ -18,7 +18,7 @@ import {
   serializeWorld,
   type ServerWorld,
 } from '@hexoflat/engine/world/server-world';
-import { createServerWorld } from '@hexoflat/engine/world/open-board';
+import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import { finishLootFlights, lootFlightRequest } from '@/services/loot/loot-flight-state';

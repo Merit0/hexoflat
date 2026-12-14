@@ -4,7 +4,7 @@ import { emptyProgressState } from '../aggregates/progress-state';
 import { ETokenType } from '../abstraction/hexobject-abstraction';
 import { sampleToken } from '../tokens/token-test-setup';
 import { deserializeWorld, serializeWorld } from '../world/server-world';
-import { createServerWorld } from '../world/open-board';
+import { createServerWorld } from '../world/hero-presence-test-setup';
 import { projectWorldForClient } from '../world/client-projection';
 import { startQuest } from '../quests/seeker-test-setup';
 import { parseQuestRun } from '../quests/quest-state';

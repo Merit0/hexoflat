@@ -32,6 +32,22 @@ export function standTestHeroBack(board: HeroBoard, heroId?: string): void {
   if (!heroTileOn(board.map, heroId)) teleportHero(board, board.heroCoordinates, heroId);
 }
 
+export function createServerWorld(
+  locationKey: LocationKey,
+  mapId: string,
+  expeditionSeed: string,
+  heroId: string,
+  sight: HeroSight,
+  game: GameBoards,
+): ServerWorld {
+  return openBoard(catalogueBoardSource(locationKey, mapId, expeditionSeed), {
+    heroId,
+    sight,
+    game,
+    presence: { mapId },
+  });
+}
+
 export function createServerWorldWithoutHero(
   locationKey: LocationKey,
   mapId: string,

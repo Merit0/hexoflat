@@ -21,7 +21,6 @@ import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { journeyOf, journeyTop, type Journey } from '@hexoflat/engine/world/journey';
-import { createServerWorld } from '@hexoflat/engine/world/open-board';
 import { JwtAuthModule } from '../auth/jwt-auth.module';
 import { DB } from '../db/db.module';
 import { expeditionBlobs } from '../db/schema';
@@ -44,7 +43,7 @@ import { WorldService, type WorldResponse } from './world.service';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import { tokenOn } from '@hexoflat/engine/world/token-commands';
-import { teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
+import { createServerWorld, teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { participantsOf, setHp } from '@hexoflat/engine/battle/participants';
 
 const dbAvailable = inject('dbAvailable');

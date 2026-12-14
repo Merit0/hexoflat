@@ -13,7 +13,7 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { MapRegistry, type MapDefinition } from '../registry/world-map-registry';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { staleWorldOf, type ServerWorld } from './server-world';
-import { createServerWorld, openBoard } from './open-board';
+import { openBoard } from './open-board';
 import { GameBoards } from './game-boards';
 import { heroTileOn } from './hero-presence';
 import { presenceOn } from './board-arrival';
@@ -23,7 +23,7 @@ import { actWorld, tickWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
-import { teleportHero } from './hero-presence-test-setup';
+import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-s3';
 const TREE = { columnIndex: 5, rowIndex: 5 };

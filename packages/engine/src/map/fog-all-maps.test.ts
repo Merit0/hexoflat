@@ -7,6 +7,10 @@ import { NO_GEAR } from './hero-fog-test-setup';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import { CAVE_MODEL } from '../content/boards/models/cave';
 import { BOARD_CATALOGUE } from '../content/boards/board-catalogue';
+import { CAMPING_BOARD } from '../content/boards/static/camping';
+import type { StaticBoardDrawing } from '../content/boards/schemas';
+import { sha256Hex } from '../utils/hash/sha256';
+import { createServerWorld } from '../world/hero-presence-test-setup';
 import { isTerrainAlwaysVisible } from '../boards/terrain';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { testGame } from '../world/game-boards-test-setup';
@@ -22,7 +26,23 @@ describe('one fog rule for every board', () => {
     expect(CAVE_MODEL.fog).toBe('SIGHT');
     expect(RecipeSchema.parse(BOARD_CATALOGUE.silesia.recipe).fog).toBe('SIGHT');
     expect(RecipeSchema.parse(BOARD_CATALOGUE['silesia-north'].recipe).fog).toBe('SIGHT');
-    expect(BOARD_CATALOGUE.camping.recipe.fog).toBe('NONE');
+    expect(CAMPING_BOARD.fog).toBe('NONE');
+    expect(BOARD_CATALOGUE.camping.recipe.fog).toBe(CAMPING_BOARD.fog);
+  });
+
+  it('REQ-BOARD-014 camp opens fully revealed with its existing drawing hash', () => {
+    const { map, descriptor } = createServerWorld(
+      'camping',
+      'camping',
+      '',
+      'hero',
+      NO_GEAR,
+      testGame(),
+    );
+    const layout: StaticBoardDrawing = { ...CAMPING_BOARD };
+    delete layout.fog;
+    expect(map.tiles.every((tile) => tile.isRevealed)).toBe(true);
+    expect(descriptor).toMatchObject({ drawingHash: sha256Hex(JSON.stringify(layout)) });
   });
 
   it('opens only the hero hex and its six neighbours in every generated cave', () => {

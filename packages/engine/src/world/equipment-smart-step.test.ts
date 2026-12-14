@@ -16,11 +16,10 @@ import {
   seededRandomStreams,
 } from '../tokens/equipment/generator';
 import { deserializeWorld, serializeWorld } from './server-world';
-import { createServerWorld } from './open-board';
 import type { WorldRun } from './world-commands';
 import { stepWorld } from './world-commands';
 import { testGame } from './game-boards-test-setup';
-import { teleportHero } from './hero-presence-test-setup';
+import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 import { withTestHeroBack } from './hero-presence-test-setup';
 
 function equipment(every: number, equipped = true) {

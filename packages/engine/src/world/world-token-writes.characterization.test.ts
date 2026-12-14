@@ -18,13 +18,12 @@ import { parseCoordinateKey } from '../boards/board-cell-map';
 import { sha256Hex } from '../utils/hash/sha256';
 import { createDelveWorld } from './delve-world';
 import { GameBoards } from './game-boards';
-import { createServerWorld } from './open-board';
 import { enterPortalWorld, openPortalWorld, type PortalRun } from './portal-world';
 import type { ServerWorld } from './server-world';
 import type { WorldRun } from './world-commands';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
-import { teleportHero } from './hero-presence-test-setup';
+import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 

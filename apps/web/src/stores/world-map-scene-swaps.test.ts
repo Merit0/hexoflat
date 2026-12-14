@@ -6,7 +6,8 @@ import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
-import { createServerWorld, type ServerWorld } from '@hexoflat/engine';
+import { type ServerWorld } from '@hexoflat/engine';
+import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';

@@ -2,7 +2,6 @@ import { executeTestQuestRunCommand } from './seeker-entrance-setup';
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { deserializeWorld, serializeWorld } from '../world/server-world';
-import { createServerWorld } from '../world/open-board';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { questEntranceFor, installQuestEntrances } from './world-entrances';
@@ -13,7 +12,7 @@ import { progressStateSchema } from '../aggregates/progress-state';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
-import { teleportHero } from '../world/hero-presence-test-setup';
+import { createServerWorld, teleportHero } from '../world/hero-presence-test-setup';
 
 function setup() {
   const world = createServerWorld('silesia', 'silesia-map', 'seed', 'hero', NO_GEAR, testGame());

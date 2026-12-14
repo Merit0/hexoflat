@@ -55,7 +55,6 @@ function campBoard(title: string, drawing: StaticBoardDrawing): LocationBoardRow
     title,
     drawing,
     recipe: staticRecipe(drawing, {
-      fog: 'NONE',
       entryObject: HEXOBJECT_KEYS.HOMELAND_GATE,
     }),
   };

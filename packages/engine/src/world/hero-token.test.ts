@@ -11,7 +11,7 @@ import { HERO, inside, SEED } from './delve-world-test-setup';
 import { GameBoards } from './game-boards';
 import { testGame } from './game-boards-test-setup';
 import { heroSpotOf, heroToken, placeHero, removeHero, transferHero } from './hero-token';
-import { createServerWorld } from './open-board';
+import { createServerWorld } from './hero-presence-test-setup';
 import { serializeWorld, type ServerWorld } from './server-world';
 import { serializeWorldDocument } from './static-board-document';
 import { diffTiles, snapshotTiles } from './tile-diff';

@@ -3,7 +3,8 @@ import { sha256Hex } from '../utils/hash/sha256';
 import { JOURNEY_SCENARIOS } from './journey-scenarios-test-setup';
 import { serializeWorld } from './server-world';
 import { serializeWorldDocument } from './static-board-document';
-import { createServerWorld, openBoard } from './open-board';
+import { openBoard } from './open-board';
+import { createServerWorld } from './hero-presence-test-setup';
 import { testGame } from './game-boards-test-setup';
 
 const bytesOf = (value: unknown) => sha256Hex(JSON.stringify(value));

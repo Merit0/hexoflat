@@ -12,7 +12,6 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-regis
 import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { type ServerWorld } from './server-world';
-import { createServerWorld } from './open-board';
 import { travelWorld, type TravelRun } from './travel';
 import { battleWorld } from './battle-world';
 import { actWorld } from './world-commands';
@@ -22,6 +21,7 @@ import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { coveredOrTopTokenOn, tokenOn } from './token-commands';
 import {
+  createServerWorld,
   createServerWorldWithoutHero,
   standTestHeroBack,
   teleportHero,

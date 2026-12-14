@@ -4,7 +4,6 @@ import { isTerrainPassable } from '../boards/terrain';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import { sha256Hex } from '../utils/hash/sha256';
-import { createServerWorld } from '../world/open-board';
 import { ALL_QUESTS } from './all-quests';
 import { seekerBoardView } from './seeker-board';
 import { projectQuestRunDoc } from './projection';
@@ -14,7 +13,7 @@ import { executeTestQuestRunCommand } from './seeker-entrance-setup';
 import { installQuestEntrances, questEntranceFor } from './world-entrances';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
-import { teleportHero } from '../world/hero-presence-test-setup';
+import { createServerWorld, teleportHero } from '../world/hero-presence-test-setup';
 import { emptyInventoryState } from '../inventory/inventory-state';
 
 function besideMarker(activation = 1) {

@@ -50,7 +50,7 @@ export function withTransitionFixture(
     camping: {
       ...rows.camping,
       drawing: camp,
-      recipe: staticRecipe(camp, { fog: 'NONE', entryObject: HEXOBJECT_KEYS.HOMELAND_GATE }),
+      recipe: staticRecipe(camp, { entryObject: HEXOBJECT_KEYS.HOMELAND_GATE }),
     },
     [FIXTURE_BOARD]: surfaceBoard('Fixture Heaven', FIXTURE_DRAWING, { x: 9, y: 9 }),
   };

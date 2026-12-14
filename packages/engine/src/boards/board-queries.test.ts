@@ -124,26 +124,50 @@ describe('board queries: each condition', () => {
     expect(canEnter(cell({ movementBlocked: true }), HERO_ARRIVAL)).toBe(false);
   });
 
-  it('canPlaceToken LOOT_DROP: passable terrain and no token at all', () => {
-    expect(canPlaceToken(cell(), 'LOOT_DROP')).toBe(true);
-    expect(canPlaceToken(cell({ hexobject: holding(LOOSE) }), 'LOOT_DROP')).toBe(false);
-    expect(canPlaceToken(cell({ terrain: 'water' }), 'LOOT_DROP')).toBe(false);
-    expect(canPlaceToken(cell({ movementBlocked: true }), 'LOOT_DROP')).toBe(true);
+  it('REQ-PLACE-01 canPlaceToken LOOT_DROP: passable terrain and empty TOP', () => {
+    expect(canPlaceToken(cell(), HEXOBJECT_KEYS.DELVE_KEY)).toBe(true);
+    expect(canPlaceToken(cell({ hexobject: holding(LOOSE) }), HEXOBJECT_KEYS.DELVE_KEY)).toBe(
+      false,
+    );
+    expect(canPlaceToken(cell({ terrain: 'water' }), HEXOBJECT_KEYS.DELVE_KEY)).toBe(false);
+    expect(canPlaceToken(cell({ movementBlocked: true }), HEXOBJECT_KEYS.DELVE_KEY)).toBe(true);
+    expect(canPlaceToken(cell({ terrain: undefined }), HEXOBJECT_KEYS.DELVE_KEY)).toBe(true);
+    expect(
+      canPlaceToken(cell({ hiddenObject: holding(LOOSE), exit: 'N' }), HEXOBJECT_KEYS.DELVE_KEY),
+    ).toBe(true);
   });
 
-  it('canPlaceToken PORTAL: plain ground, no exit, no token, no movement block', () => {
-    expect(canPlaceToken(cell(), 'PORTAL')).toBe(true);
-    expect(canPlaceToken(cell({ terrain: 'rubble' }), 'PORTAL')).toBe(false);
-    expect(canPlaceToken(cell({ exit: 'N' }), 'PORTAL')).toBe(false);
-    expect(canPlaceToken(cell({ hexobject: holding(LOOSE) }), 'PORTAL')).toBe(false);
-    expect(canPlaceToken(cell({ movementBlocked: true }), 'PORTAL')).toBe(false);
+  it('REQ-PLACE-02 canPlaceToken PORTAL: plain ground, no exit, empty TOP, no movement block', () => {
+    expect(canPlaceToken(cell(), HEXOBJECT_KEYS.RETURN_PORTAL)).toBe(true);
+    expect(canPlaceToken(cell({ terrain: 'rubble' }), HEXOBJECT_KEYS.RETURN_PORTAL)).toBe(false);
+    expect(canPlaceToken(cell({ exit: 'N' }), HEXOBJECT_KEYS.RETURN_PORTAL)).toBe(false);
+    expect(canPlaceToken(cell({ hexobject: holding(LOOSE) }), HEXOBJECT_KEYS.RETURN_PORTAL)).toBe(
+      false,
+    );
+    expect(canPlaceToken(cell({ movementBlocked: true }), HEXOBJECT_KEYS.RETURN_PORTAL)).toBe(
+      false,
+    );
+    expect(canPlaceToken(cell({ terrain: undefined }), HEXOBJECT_KEYS.RETURN_PORTAL)).toBe(false);
+    expect(
+      canPlaceToken(cell({ hiddenObject: holding(LOOSE) }), HEXOBJECT_KEYS.RETURN_PORTAL),
+    ).toBe(true);
   });
 
-  it('canPlaceToken REGROWTH: no token and no movement block, whatever the terrain', () => {
-    expect(canPlaceToken(cell(), 'REGROWTH')).toBe(true);
-    expect(canPlaceToken(cell({ terrain: 'water' }), 'REGROWTH')).toBe(true);
-    expect(canPlaceToken(cell({ hexobject: holding(LOOSE) }), 'REGROWTH')).toBe(false);
-    expect(canPlaceToken(cell({ movementBlocked: true }), 'REGROWTH')).toBe(false);
+  it('REQ-PLACE-03 canPlaceToken REGROWTH: empty TOP and no movement block on any terrain', () => {
+    expect(canPlaceToken(cell(), HEXOBJECT_KEYS.TREE)).toBe(true);
+    expect(canPlaceToken(cell({ terrain: 'water' }), HEXOBJECT_KEYS.TREE)).toBe(true);
+    expect(canPlaceToken(cell({ hexobject: holding(LOOSE) }), HEXOBJECT_KEYS.TREE)).toBe(false);
+    expect(canPlaceToken(cell({ movementBlocked: true }), HEXOBJECT_KEYS.TREE)).toBe(false);
+    expect(
+      canPlaceToken(cell({ exit: 'N', hiddenObject: holding(LOOSE) }), HEXOBJECT_KEYS.TREE),
+    ).toBe(true);
+  });
+
+  it('REQ-PLACE-04 a token without placement restrictions still requires empty TOP', () => {
+    expect(canPlaceToken(cell({ terrain: 'water', exit: 'N' }), STANDABLE)).toBe(true);
+    const map = buildMap();
+    const tile = placeAt(map, AT, SOLID);
+    expect(canPlaceToken(tile, STANDABLE, map)).toBe(false);
   });
 });
 

@@ -85,7 +85,7 @@ beforeEach(() => {
 afterEach(() => vi.doUnmock(CATALOGUE));
 
 async function engine() {
-  const { createServerWorld, openBoard } = await import('../../world/open-board');
+  const { openBoard } = await import('../../world/open-board');
   const { travelWorld } = await import('../../world/travel');
   const { actWorld, tickWorld } = await import('../../world/world-commands');
   const { serializeWorldDocument, deserializeWorldDocument } =
@@ -93,7 +93,7 @@ async function engine() {
   const { emptyProgressState } = await import('../../aggregates/progress-state');
   const { emptyInventoryState } = await import('../../inventory/inventory-state');
   const { testGame } = await import('../../world/game-boards-test-setup');
-  const { teleportHero } = await import('../../world/hero-presence-test-setup');
+  const { createServerWorld, teleportHero } = await import('../../world/hero-presence-test-setup');
   return {
     testGame,
     teleportHero,

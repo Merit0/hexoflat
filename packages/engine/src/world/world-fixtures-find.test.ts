@@ -9,12 +9,11 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { squadsSeeing } from '../squads/squad-state';
 import { hexDistance } from '../utils/hex-utils';
 import { type ServerWorld } from './server-world';
-import { createServerWorld } from './open-board';
 import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testCell, testGame, testTokens } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
-import { teleportHero } from './hero-presence-test-setup';
+import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 

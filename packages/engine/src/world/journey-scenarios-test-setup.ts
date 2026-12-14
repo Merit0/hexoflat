@@ -20,7 +20,7 @@ import {
   type JourneyTable,
 } from './journey-matrix-test-setup';
 import { liftHero } from './hero-presence';
-import { createServerWorld } from './open-board';
+import { createServerWorld } from './hero-presence-test-setup';
 import { testGame } from './game-boards-test-setup';
 
 export interface JourneyScenario {

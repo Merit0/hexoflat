@@ -12,7 +12,7 @@ import {
   serializeWorld,
   type ServerWorld,
 } from '@hexoflat/engine/world/server-world';
-import { createServerWorld } from '@hexoflat/engine/world/open-board';
+import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { TileDiff } from '@hexoflat/engine/world/tile-diff';

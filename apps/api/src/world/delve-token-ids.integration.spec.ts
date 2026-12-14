@@ -9,6 +9,7 @@ import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { worldDropContext, type ServerWorld } from '@hexoflat/engine/world/server-world';
+import { pinDelveSeed } from '@hexoflat/engine/world/world-fixtures';
 import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
@@ -181,6 +182,12 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
     const player = await newHero();
     await kit.service.grantItem(player.userId, player.heroId, HEXOBJECT_KEYS.SWORD, 1, 'dev');
     await enterSouth(player);
+    await kit.db.transaction(async (tx) => {
+      const { progress } = await loadAggregatesForUpdate(tx, player.heroId, ['progress']);
+      const state = progress && pinDelveSeed(progress.state, 'delve-token-ids-guarded-chest');
+      if (!progress || !state) throw new Error('Expected to pin the seed before the first descent');
+      await saveAggregate(tx, player.heroId, 'progress', progress.revision, state);
+    });
     expect((await descend(player)).result).toBe('applied');
     const held = await heldWorld(player);
     const { mapId } = held;

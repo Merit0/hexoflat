@@ -4,7 +4,7 @@ import { HexObjectFactory } from '../../factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '../../registry/hexobjects-registry';
 import { coordinateKey } from '../../utils/hex-utils';
 import { inside } from '../../world/delve-world-test-setup';
-import { createServerWorld } from '../../world/open-board';
+import { createServerWorld } from '../../world/hero-presence-test-setup';
 import type { ServerWorld } from '../../world/server-world';
 import { NO_GEAR } from '../hero-fog-test-setup';
 import { HexTileBuilder } from '../builders/hex-tile-builder';

@@ -13,7 +13,7 @@ import { questRunId } from '../quests/quest-drop-context';
 import { followTruth, startQuest } from '../quests/seeker-test-setup';
 import { traderView } from '../trade/trader-view';
 import { worldTokenSecret } from '../world/server-world';
-import { createServerWorld } from '../world/open-board';
+import { createServerWorld } from '../world/hero-presence-test-setup';
 import { sourceIdContainsSeed } from './factory/token-factory';
 import { isTokenType } from './game-tokens';
 import type { ItemToken } from './token-schema';

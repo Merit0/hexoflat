@@ -4,7 +4,7 @@ import type HexMapModel from '../../map/models/hex-map-model';
 import type { LocationKey } from '../../registry/location-key';
 import { sha256Hex } from '../../utils/hash/sha256';
 import { deserializeWorld, serializeWorld } from '../../world/server-world';
-import { createServerWorld } from '../../world/open-board';
+import { createServerWorld } from '../../world/hero-presence-test-setup';
 import { NO_GEAR } from '../../map/hero-fog-test-setup';
 import { testGame } from '../../world/game-boards-test-setup';
 import { tokenOn } from '../../world/token-commands';

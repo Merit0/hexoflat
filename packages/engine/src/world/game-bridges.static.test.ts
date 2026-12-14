@@ -34,7 +34,6 @@ const NEEDS_GAME: Record<string, GameArgument> = {
   applyTileDiffs: { at: 2 },
   buildStaticBoard: { at: 2 },
   createDelveWorld: { at: 3 },
-  createServerWorld: { at: 5 },
   deserializeState: { at: 2 },
   deserializeWorld: { at: 2 },
   rebuildOutdatedDrawing: { at: 3 },
@@ -121,6 +120,12 @@ function missingGames(path: string, text: string): string[] {
 }
 
 describe('REQ-REG-10 production code passes its game explicitly', () => {
+  it('REQ-REG-11 createServerWorld belongs to test preparation only', () => {
+    expect(
+      PRODUCTION.filter(({ text }) => /\bcreateServerWorld\b/.test(text)).map(({ path }) => path),
+    ).toEqual([]);
+  });
+
   it('REQ-REG-10 every production call of a board builder or reader names its game', () => {
     expect(PRODUCTION.flatMap(({ path, text }) => missingGames(path, text))).toEqual([]);
   });

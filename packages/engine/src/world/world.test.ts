@@ -11,7 +11,6 @@ import { getHexNeighbors } from '../utils/hex-utils';
 import {
   actWorld,
   applyTileDiffs,
-  createServerWorld,
   deserializeWorld,
   serializeWorld,
   stepWorld,
@@ -19,6 +18,7 @@ import {
   type ServerWorld,
   type WorldRun,
 } from './index';
+import { createServerWorld } from './hero-presence-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { GameBoards } from './game-boards';

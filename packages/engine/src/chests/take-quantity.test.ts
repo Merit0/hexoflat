@@ -5,12 +5,11 @@ import { countItem } from '../inventory/plan-stock';
 import { fullBag } from '../trade/trade-test-setup';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { actWorld, deserializeWorld, serializeWorld, tickWorld } from '../world';
-import { createServerWorld } from '../world';
 import { freeNeighbour, HERO, putObject, runOf, tileOf } from './chest-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
-import { withTestHeroBack } from '../world/hero-presence-test-setup';
+import { createServerWorld, withTestHeroBack } from '../world/hero-presence-test-setup';
 
 function sceneWith(key: THexobjectKey, quantity?: number) {
   const world = createServerWorld('camping', 'map-take', 'take-seed', HERO, NO_GEAR, testGame());

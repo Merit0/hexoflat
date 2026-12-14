@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { reactive, toRaw } from 'vue';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { createServerWorld } from '@hexoflat/engine/world/open-board';
+import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { serializeWorld } from '@hexoflat/engine/world/server-world';
 import { diffTiles, snapshotTiles } from '@hexoflat/engine/world/tile-diff';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';

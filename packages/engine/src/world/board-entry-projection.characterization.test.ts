@@ -9,7 +9,7 @@ import { sha256Hex } from '../utils/hash/sha256';
 import { projectWorldForClient } from './client-projection';
 import { createDelveWorld } from './delve-world';
 import { buildServerWorld, serializeWorld, type ServerWorld } from './server-world';
-import { createServerWorld } from './open-board';
+import { createServerWorld } from './hero-presence-test-setup';
 import { testGame } from './game-boards-test-setup';
 
 const HERO = 'hero-c1';

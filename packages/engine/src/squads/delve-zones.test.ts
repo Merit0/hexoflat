@@ -7,7 +7,6 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { locationDropContext } from '../registry/location-drop-context';
 import { getHexNeighbors } from '../utils/hex-utils';
 import { answerEffortStep, requestEffortStep } from '../world/effort-world';
-import { createServerWorld } from '../world/open-board';
 import { stepWorld } from '../world/world-commands';
 import { beginBattle, heroBattleCreature, planSquadBattle } from './squad-battle';
 import { findSquad, placedSquads } from './squad-state';
@@ -15,7 +14,7 @@ import { HERO, eventTypes, idAt, lifecycle, moveHero, squadWorld } from './squad
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { sameHex } from '../battle/hex-battle-geom';
 import { testGame } from '../world/game-boards-test-setup';
-import { teleportHero } from '../world/hero-presence-test-setup';
+import { createServerWorld, teleportHero } from '../world/hero-presence-test-setup';
 import { participantsOf, hpOf, positionOf } from '../battle/participants';
 import { reloadedBattle } from '../battle/battle-entry-test-setup';
 

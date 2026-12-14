@@ -17,7 +17,8 @@ import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { createDelveWorld } from './delve-world';
 import { GameBoards, type LoadedBoard } from './game-boards';
-import { catalogueBoardSource, createServerWorld, openBoard } from './open-board';
+import { catalogueBoardSource, openBoard } from './open-board';
+import { createServerWorld } from './hero-presence-test-setup';
 import { deserializeWorld, serializeWorld } from './server-world';
 import { serializeWorldDocument } from './static-board-document';
 import { putTestToken, testGame } from './game-boards-test-setup';

@@ -331,6 +331,7 @@ export const CONSTRUCTION_CONTENT = {
 
   [HEXOBJECT_KEYS.RETURN_PORTAL]: {
     hexobjectKey: HEXOBJECT_KEYS.RETURN_PORTAL,
+    placement: { terrain: 'ground', avoidExit: true, requiresUnblocked: true },
     dimension: EDimension.HEAVEN,
     tags: ['portal'],
     groupType: EHexobjectGroup.CONSTRUCTION,

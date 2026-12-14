@@ -6,7 +6,7 @@ import { QuestDefinitionSchema, questDimension } from './quest-definition';
 import { applyQuestEvents, planClaim } from './quest-log';
 import { event, inventoryWith, progressWith, AT_BOARD } from './quest-test-setup';
 import { serializeWorld } from '../world/server-world';
-import { createServerWorld } from '../world/open-board';
+import { createServerWorld } from '../world/hero-presence-test-setup';
 import { installQuestEntrances } from './world-entrances';
 import { enterQuest } from './seeker-actions';
 import { cloneWorldField } from './cloned-field';

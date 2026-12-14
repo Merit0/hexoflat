@@ -19,7 +19,6 @@ import { boardFieldSchema } from '../boards/board-field';
 import { fieldBoulders, fieldLooks } from '../battle/battle-test-setup';
 import { battleWorld, serverBattleView } from './battle-world';
 import { freeBeside, inside, rich, standBeside, through } from './delve-world-test-setup';
-import { createServerWorld } from './open-board';
 import {
   buildServerWorld,
   deserializeWorld,
@@ -33,7 +32,7 @@ import { parseCoordinateKey } from '../boards/board-cell-map';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
-import { teleportHero } from './hero-presence-test-setup';
+import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 import { withTestHeroBack } from './hero-presence-test-setup';
 import { projectBattleForViewer } from '../battle/projection';
 

@@ -12,7 +12,8 @@ import type { BattleState } from '../battle/battle-state';
 import { isRejection } from '../battle/battle-rejection';
 import { battleWith, giveTurn, hero, skeleton } from '../battle/battle-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
-import { actInWorld, createServerWorld, type WorldRun } from '../world';
+import { actInWorld, type WorldRun } from '../world';
+import { createServerWorld } from '../world/hero-presence-test-setup';
 import { AI_ACTOR, CROUPIER_ACTOR, playerActor, type Actor } from './actor-command';
 
 const ENGINE = fileURLToPath(new URL('../', import.meta.url));

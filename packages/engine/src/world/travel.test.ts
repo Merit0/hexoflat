@@ -7,7 +7,6 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-regis
 import type { LocationKey } from '../registry/location-key';
 import { hexDistance, getHexNeighbors } from '../utils/hex-utils';
 import { type ServerWorld } from './server-world';
-import { createServerWorld } from './open-board';
 import { travelWorld, type TravelRun, type TravelVia } from './travel';
 import * as contentAccessors from '../content/content-accessors';
 import { EHexActionType } from '../enums/hex-action-type';
@@ -17,7 +16,7 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
-import { teleportHero } from './hero-presence-test-setup';
+import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 const SEED = 'seed';

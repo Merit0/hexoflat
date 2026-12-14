@@ -12,7 +12,7 @@ import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { projectWorldForClient, type BoardView } from './client-projection';
 import { createDelveWorld } from './delve-world';
 import { game, HERO, inside, place } from './delve-world-test-setup';
-import { createServerWorld } from './open-board';
+import { createServerWorld } from './hero-presence-test-setup';
 import { serializeWorld, type ServerWorld } from './server-world';
 import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
 import type { TravelRun } from './travel-types';

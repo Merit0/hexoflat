@@ -7,13 +7,13 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-regis
 import { getHexNeighbors } from '../utils/hex-utils';
 import {
   actWorld,
-  createServerWorld,
   tickWorld,
   type ServerWorld,
   type WorldClientHint,
   type WorldEffect,
   type WorldRun,
 } from './index';
+import { createServerWorld } from './hero-presence-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';

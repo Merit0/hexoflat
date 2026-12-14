@@ -2,6 +2,8 @@
 
 A new token type is one content entry (key, `spritePath`, tags, actions, `enter.transition`), a sprite file under `apps/web/public`, and `content.*` strings in `apps/web/src/locales/{en,uk}/content.json`. No TypeScript edit.
 
+A token type may declare `placement` for `canPlaceToken`: `terrain` accepts a terrain id or `PASSABLE`, `avoidExit` excludes exits, and `requiresUnblocked` excludes movement-blocked cells. The query always requires empty TOP.
+
 A token type may carry `actorStands: false` (T4c-7a): no actor may stand on it (all loot); absent means yes, read by `canActorStand`.
 
 A token type may carry `battle: { blocks?, pushable?, hazard? }` (T4b-2): the battle reads only these capabilities (`stone-wall` blocks, `rock` is pushable, `saw` is a hazard), so a recipe that places a type with a capability needs no TypeScript (REQ-BT-12).
@@ -30,16 +32,16 @@ Web tests close the loop: `render/content-sprites.test.ts` (every `spritePath` f
 
 ## Inventory: where a token type is read
 
-| Map                      | Source                                                                                                                                              |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Key type and schema      | content (`isContentKey`)                                                                                                                            |
-| Catalogue and validation | content (`CONTENT`, `tokenTypeFailures`)                                                                                                            |
-| Factory                  | content (`getPrototype`); code only: `DELVE_DESCENT` `isLocked` override (descent lock)                                                             |
-| Board sprite             | content `spritePath`; code only: `RETURN_PORTAL` (portal layer), `grave` (battle grave look)                                                        |
-| Name, subtitle           | content i18n keys + `content.json`                                                                                                                  |
-| Actions, transition      | content `actions` and `enter.transition`; code only: per-key mechanics in `tool-hex-tile.vue` (scroll, coins, stash, book, board, stall, fireplace) |
-| Hover card               | content (`getMeta`); optional icon in `ITEM_ICON_BY_KEY`, else the group icon; chest and delve tags are their own mechanics                         |
-| API `/content`           | content (`Object.keys(CONTENT)`, `isContentKey`)                                                                                                    |
+| Map                      | Source                                                                                                                                                               |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Key type and schema      | content (`isContentKey`)                                                                                                                                             |
+| Catalogue and validation | content (`CONTENT`, `tokenTypeFailures`)                                                                                                                             |
+| Factory                  | content (`getPrototype`); code only: `DELVE_DESCENT` `isLocked` override (descent lock)                                                                              |
+| Board sprite             | content `spritePath`; code only: `RETURN_PORTAL` (portal layer), `grave` (battle grave look), `DELVE_DESCENT` (temporary map sprite in `tiles-layer.ts`, REQ-TOK-05) |
+| Name, subtitle           | content i18n keys + `content.json`                                                                                                                                   |
+| Actions, transition      | content `actions` and `enter.transition`; code only: per-key mechanics in `tool-hex-tile.vue` (scroll, coins, stash, book, board, stall, fireplace)                  |
+| Hover card               | content (`getMeta`); optional icon in `ITEM_ICON_BY_KEY`, else the group icon; chest and delve tags are their own mechanics                                          |
+| API `/content`           | content (`Object.keys(CONTENT)`, `isContentKey`)                                                                                                                     |
 
 ## Tests
 

@@ -5,7 +5,7 @@ import { containerStateSchema } from '../containers/container';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { groundItemSchema } from '../battle/battle-state';
 import { deserializeWorld, serializeWorld } from '../world/server-world';
-import { createServerWorld } from '../world/open-board';
+import { createServerWorld } from '../world/hero-presence-test-setup';
 import { planBuy } from '../trade/plan-buy';
 import { planList, planUnlist } from '../trade/plan-listing';
 import { planSell } from '../trade/plan-sell';

@@ -25,13 +25,13 @@ import { findSquad } from '../squads/squad-state';
 import { HERO, hexAction, idAt, squadWorld } from '../squads/squad-test-setup';
 import {
   battleWorld,
-  createServerWorld,
   deserializeWorld,
   serializeWorld,
   type BattleWorldOutcome,
   type ServerWorld,
   type TravelRun,
 } from './index';
+import { createServerWorld } from './hero-presence-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { hexInDirection } from '../battle/hex-battle-geom';
 import { testGame } from './game-boards-test-setup';

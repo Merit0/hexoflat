@@ -17,14 +17,13 @@ import { deriveStream } from '../utils/random-seeded';
 import { enterPortalWorld, openPortalWorld } from './portal-world';
 import { respawnWorld } from './respawn-world';
 import { type ServerWorld } from './server-world';
-import { createServerWorld } from './open-board';
 import { STATIC_BOARDS } from './static-board-test-setup';
 import { travelWorld } from './travel';
 import type { TravelOutcome, TravelRun } from './travel-types';
 import { findArrivalHex, findEntryHex } from './hero-placement';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
-import { teleportHero } from './hero-presence-test-setup';
+import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, nextTick, toRaw, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
-import { createServerWorld } from '@hexoflat/engine';
+import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';

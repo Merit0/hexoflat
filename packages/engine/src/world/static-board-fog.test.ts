@@ -13,7 +13,6 @@ import {
 } from './client-projection';
 import { rebuildOutdatedDrawing } from './refresh-static-drawing';
 import { serializeWorld, type ServerWorld } from './server-world';
-import { createServerWorld } from './open-board';
 import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
 import { playStaticBoard, STATIC_BOARDS } from './static-board-test-setup';
 import { diffTiles, snapshotTiles } from './tile-diff';
@@ -23,7 +22,7 @@ import { applyWorldFixture } from './world-fixtures';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
-import { teleportHero } from './hero-presence-test-setup';
+import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 const CELL_FIELDS = ['coordinates', 'isRevealed', 'terrain', 'exit', 'imagePath', 'regionId'];

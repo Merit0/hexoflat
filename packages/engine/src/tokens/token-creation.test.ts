@@ -19,7 +19,7 @@ import {
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { rollTraderGoods, traderView } from '../trade/trader-view';
 import { TRADERS } from '../content/traders.content';
-import { createServerWorld } from '../world';
+import { createServerWorld } from '../world/hero-presence-test-setup';
 import { isTokenType, tokenSourceIdOf } from './game-tokens';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from '../world/game-boards-test-setup';

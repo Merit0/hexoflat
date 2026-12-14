@@ -82,7 +82,7 @@ describe('board catalogue: a new world board', () => {
   });
 
   it('is reached by travel across the east edge and left the same way', async () => {
-    const { createServerWorld } = await import('../../world/open-board');
+    const { createServerWorld } = await import('../../world/hero-presence-test-setup');
     const { travelWorld } = await import('../../world/travel');
     const { emptyProgressState } = await import('../../aggregates/progress-state');
     const { emptyInventoryState } = await import('../../inventory/inventory-state');

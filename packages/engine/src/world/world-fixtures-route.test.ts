@@ -7,11 +7,10 @@ import { asSquad, squadsSeeing } from '../squads/squad-state';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { createDelveWorld } from './delve-world';
 import { type ServerWorld } from './server-world';
-import { createServerWorld } from './open-board';
 import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
-import { teleportHero, withTestHeroBack } from './hero-presence-test-setup';
+import { createServerWorld, teleportHero, withTestHeroBack } from './hero-presence-test-setup';
 
 const BOSS = 'bone-court';
 const MAX_STEPS = 120;

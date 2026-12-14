@@ -16,14 +16,13 @@ import {
   worldDropContext,
   type ServerWorld,
 } from './server-world';
-import { createServerWorld } from './open-board';
 import { travelWorld, type TravelRun } from './travel';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
 import type HexMapModel from '../map/models/hex-map-model';
-import { teleportHero } from './hero-presence-test-setup';
+import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 const SEED = 'seed';

@@ -2,7 +2,7 @@ import { emptyProgressState } from '../aggregates/progress-state';
 import { EHexActionType } from '../enums/hex-action-type';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { hexAction, squadWorld } from '../squads/squad-test-setup';
-import { createServerWorld } from './open-board';
+import { createServerWorld } from './hero-presence-test-setup';
 import type { ServerWorld } from './server-world';
 
 import { battleDocumentOf, restoreBattleDocument } from '../battle/battle-document';

@@ -9,7 +9,7 @@ import HexMapModel from '../map/models/hex-map-model';
 import { cloneWorldField } from '../quests/cloned-field';
 import { seekerFieldSchema } from '../quests/quest-state';
 import { deserializeWorld, serializeWorld, worldDropContext } from '../world/server-world';
-import { createServerWorld } from '../world/open-board';
+import { createServerWorld } from '../world/hero-presence-test-setup';
 import { hexAction, lifecycle, squadWorld } from '../squads/squad-test-setup';
 import { heroBattleCreature } from '../squads/squad-battle';
 import { EDimension } from './dimensions';

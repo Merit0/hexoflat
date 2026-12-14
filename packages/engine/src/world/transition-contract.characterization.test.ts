@@ -7,7 +7,6 @@ import { STATIC_DRAWINGS } from '../content/boards';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { coordinateKey } from '../utils/hex-utils';
 import { type ServerWorld } from './server-world';
-import { createServerWorld } from './open-board';
 import { travelWorld, type TravelOutcome, type TravelRun } from './travel';
 import {
   HERO,
@@ -19,7 +18,7 @@ import {
   through,
 } from './delve-world-test-setup';
 import { testGame } from './game-boards-test-setup';
-import { teleportHero } from './hero-presence-test-setup';
+import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 const {
   CAMPING_ENTRANCE,

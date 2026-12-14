@@ -19,13 +19,12 @@ import {
 } from './delve-world-test-setup';
 import { leaveLostLevel, respawnWorld } from './respawn-world';
 import { worldDropContext } from './server-world';
-import { createServerWorld } from './open-board';
 import { travelWorld, type TravelRun } from './travel';
 import { actWorld, stepWorld, tickWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
-import { teleportHero, withTestHeroBack } from './hero-presence-test-setup';
+import { createServerWorld, teleportHero, withTestHeroBack } from './hero-presence-test-setup';
 
 describe('REQ-DELVE-003 the entrances of one location', () => {
   it('REQ-DELVE-003 two entrances open two caves with their own map and tier', () => {

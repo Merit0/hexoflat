@@ -1,6 +1,8 @@
 import type HexMapModel from '../map/models/hex-map-model';
 import { tokenOn } from '../world/token-commands';
 import type { THexobject } from '../abstraction/hexobject-abstraction';
+import { CONTENT } from '../content/content-map';
+import type { THexobjectKey } from '../registry/hexobjects-registry';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { pickRandom, type RandomNumberGenerator } from '../utils/random';
@@ -34,8 +36,6 @@ export interface EnterContext {
 
 export const HERO_STEP: EnterContext = { sight: 'REQUIRED', actor: 'PLAYER' };
 export const HERO_ARRIVAL: EnterContext = { sight: 'IGNORED', actor: 'PLAYER' };
-
-export type PlacementRule = 'LOOT_DROP' | 'PORTAL' | 'REGROWTH';
 
 export function cellIndexOf<T extends BoardCell>(board: BoardCells<T>): Map<string, T> {
   return new Map(board.tiles.map((cell) => [coordinateKey(cell.coordinates), cell]));
@@ -106,19 +106,19 @@ export function canEnter<T extends BoardCell>(
 
 export function canPlaceToken(
   cell: BoardCell,
-  rule: PlacementRule,
+  key: THexobjectKey,
   board?: Pick<BoardCells, 'tokens'>,
 ): boolean {
-  switch (rule) {
-    case 'LOOT_DROP':
-      return terrainPassable(cell) && !boardToken(cell, board);
-    case 'PORTAL':
-      return (
-        cell.terrain === 'ground' && !cell.exit && !boardToken(cell, board) && !cell.movementBlocked
-      );
-    case 'REGROWTH':
-      return !boardToken(cell, board) && !cell.movementBlocked;
-  }
+  const { placement } = CONTENT[key];
+  const terrain = placement?.terrain;
+  return (
+    (terrain === 'PASSABLE'
+      ? terrainPassable(cell)
+      : terrain === undefined || terrain === cell.terrain) &&
+    !(placement?.avoidExit && cell.exit) &&
+    !boardToken(cell, board) &&
+    !(placement?.requiresUnblocked && cell.movementBlocked)
+  );
 }
 
 export function enterableNeighbours<T extends BoardCell>(

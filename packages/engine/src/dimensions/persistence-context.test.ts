@@ -6,7 +6,7 @@ import { sampleToken } from '../tokens/token-test-setup';
 import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { serializeState, deserializeState } from '../commands/snapshot';
 import { serializeWorld, deserializeWorld } from '../world/server-world';
-import { createServerWorld } from '../world/open-board';
+import { createServerWorld } from '../world/hero-presence-test-setup';
 import { projectBattleForViewer } from '../battle/projection';
 import { fight, warrior } from '../battle/collect-test-setup';
 import { HexObjectFactory } from '../factory/hex-object-factory';

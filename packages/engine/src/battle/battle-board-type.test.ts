@@ -14,7 +14,8 @@ import { RecipeSchema, type BoardRecipeInput } from '../content/boards/recipe-sc
 import HexMapModel from '../map/models/hex-map-model';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { createServerWorld, openBattlefieldBoard, openBoard } from '../world/open-board';
+import { openBattlefieldBoard, openBoard } from '../world/open-board';
+import { createServerWorld } from '../world/hero-presence-test-setup';
 import { isPassableHex, pushableAt } from './battle-board';
 import { BATTLE_RULES } from './battle-content';
 import {

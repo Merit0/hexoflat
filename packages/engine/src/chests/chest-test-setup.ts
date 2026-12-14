@@ -10,13 +10,8 @@ import type { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { EHexActionType } from '../enums/hex-action-type';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import {
-  createServerWorld,
-  serializeWorld,
-  type ServerWorld,
-  type WorldOutcome,
-  type WorldRun,
-} from '../world';
+import { serializeWorld, type ServerWorld, type WorldOutcome, type WorldRun } from '../world';
+import { createServerWorld } from '../world/hero-presence-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { drawnTokenId } from '../boards/token-ids';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';

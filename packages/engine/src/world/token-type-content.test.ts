@@ -130,6 +130,7 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
       ...setup,
       ...inventory,
       testGame: boards.testGame,
+      createServerWorld: presence.createServerWorld,
       teleportHero: presence.teleportHero,
     };
   }

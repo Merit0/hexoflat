@@ -21,13 +21,13 @@ import {
   type PortalRun,
 } from './portal-world';
 import { serializeWorld, type ServerWorld } from './server-world';
-import { createServerWorld } from './open-board';
 import { travelWorld } from './travel';
 import type { WorldRun } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
 import {
+  createServerWorld,
   createServerWorldWithoutHero,
   standTestHeroBack,
   teleportHero,

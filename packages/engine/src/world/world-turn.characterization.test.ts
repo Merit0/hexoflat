@@ -7,7 +7,8 @@ import { getHexNeighbors } from '../utils/hex-utils';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { battleWith, hero, skeleton } from '../battle/battle-test-setup';
 import { testGame } from './game-boards-test-setup';
-import { actWorld, createServerWorld, serializeWorld, stepWorld, type WorldRun } from './index';
+import { actWorld, serializeWorld, stepWorld, type WorldRun } from './index';
+import { createServerWorld } from './hero-presence-test-setup';
 import type { ServerWorld } from './server-world';
 
 const HERO = 'hero-1';
