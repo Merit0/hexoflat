@@ -79,11 +79,11 @@ describe('REQ-GEN-KEY-02: boards keep their output after token keys moved into b
     expect(digests).toMatchInlineSnapshot(`
       {
         "silesia-cave-north/boss": "be38d451d42e9a8f7d6415a4922356f269e1bb51841fade217d0d3aa085b7a8b",
-        "silesia-cave-north/cave": "6ca0f2db4eb679f6759ef72c3d6468bf3c54cb0641f29c991276c4cb45b9e051",
+        "silesia-cave-north/cave": "884d3fcae979d7d732a0cab48e0fae9bbb67dc6c1850cc1d5e4b32f81696f71e",
         "silesia-cave-south/boss": "7e1a59c0a3348594e3a34478545e6d428c254334dcca1f48d2c50b7f800738f5",
-        "silesia-cave-south/cave": "cb4e7786c61b36e3aae4b93a5dfb437494a8703f414201992b519ca897c5a451",
+        "silesia-cave-south/cave": "85665da391c301af247c8fae92a5e4e7f1be1a9ac66a578b65529c113ad35f2e",
         "silesia-cave-west/boss": "7b3da9da2ffb56c97525726e592ddb7b5bada4ff44e6066224a91528453d50d1",
-        "silesia-cave-west/cave": "dcf1acb78c8497f75ffbf53b95165ba0e4cadcc034f4f30ddc542f43da1b6bf5",
+        "silesia-cave-west/cave": "e7b2f67cb525b549497173a91982a47362808c66e1045f812cd6f4b553861de5",
       }
     `);
   });

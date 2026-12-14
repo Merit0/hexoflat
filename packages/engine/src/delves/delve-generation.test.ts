@@ -35,7 +35,7 @@ describe('the pinned board pipeline', () => {
   );
 
   it.each([
-    ['cave', '2ff13f6cc19c8d0851a094df0d7ecdfdb33ccc12627e39b3c0e391e03a9a8fd8'],
+    ['cave', '579a81ab37ddcc81c24764c25afe353e40defad289716df62f93e7f2911288e2'],
     ['boss', 'd7811a321ca185bda2b21cd4f9b5baeba3ec7d3f6e691aec1c865d9c44be93f8'],
   ] as const satisfies readonly (readonly [DelveLevelKind, string])[])(
     'REQ-DELVE-006 preserves the pipeline 2 hash for %s when the recipe has no stream ids',

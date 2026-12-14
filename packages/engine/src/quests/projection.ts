@@ -8,7 +8,12 @@ import { questAnswerReview } from './quest-answer-review';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../utils/hex-utils';
-import { positionOf, type QuestRun, type SeekerOutcome } from './quest-state';
+import {
+  positionOf,
+  type QuestGroundStack,
+  type QuestRun,
+  type SeekerOutcome,
+} from './quest-state';
 import { projectQuestOffer, type QuestOfferProjection } from './quest-board-projection';
 
 export interface QuestBoardProjection {
@@ -49,12 +54,8 @@ function parseKey(key: string): IHexCoordinates {
 
 export function projectQuestRunDoc(doc: QuestRunDoc): QuestProjection {
   const { mapId, background, floor, border, blocked, exit } = seekerBoardView(doc.board);
-  const { run } = doc;
-  const collect = run.collect
-    ? { ...run.collect, ground: savedSeekerGround(doc.board.board) }
-    : null;
   return projectQuestForClient(
-    { ...run, collect },
+    doc.run,
     {
       mapId,
       background,
@@ -63,12 +64,14 @@ export function projectQuestRunDoc(doc: QuestRunDoc): QuestProjection {
       ...(blocked.length ? { terrain: blocked } : {}),
       exit,
     },
+    savedSeekerGround(doc.board.board),
   );
 }
 
 export function projectQuestForClient(
   run: QuestRun,
   board?: QuestBoardProjection,
+  ground: readonly QuestGroundStack[] = [],
 ): QuestProjection {
   const onPath = new Set(run.path.map((step) => coordinateKey(step.hex)));
   const hintActive = !run.everDeviated && !run.steppedBack && run.path.length < run.hintSteps;
@@ -96,7 +99,7 @@ export function projectQuestForClient(
     chest: run.chest ? { hex: run.chest.hex, empty: run.collect !== null } : null,
     collect: run.collect
       ? {
-          ground: run.collect.ground.map(({ hex, itemKey, amount, token }) => ({
+          ground: ground.map(({ hex, itemKey, amount, token }) => ({
             hex: { ...hex },
             itemKey,
             amount,

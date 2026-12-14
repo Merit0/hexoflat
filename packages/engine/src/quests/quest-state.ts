@@ -1,8 +1,6 @@
 import { z } from 'zod';
 import { questOfferSchema } from './quest-offer';
-import { containerStateSchema } from '../containers/container';
-import { refineTokenEntry } from '../tokens/token-entry';
-import { itemTokenSchema } from '../tokens/token-schema';
+import type { ItemToken } from '../tokens/token-schema';
 import { dropContextSchema } from '../tokens/drop-context';
 import { mapTierSchema } from '../tokens/token-keys';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -21,20 +19,16 @@ export const hexSchema = z
 
 const stepSchema = z.object({ hex: hexSchema, number: z.number().int() }).strict();
 
-const groundItemSchema = z
-  .object({
-    hex: hexSchema,
-    itemKey: z.string().min(1),
-    amount: z.number().int().min(1),
-    token: itemTokenSchema.optional(),
-  })
-  .strict()
-  .superRefine(refineTokenEntry((item) => item.itemKey));
+export interface QuestGroundStack {
+  hex: IHexCoordinates;
+  itemKey: string;
+  amount: number;
+  token?: ItemToken;
+}
 
 export const collectSchema = z
   .object({
     hero: hexSchema,
-    ground: z.array(groundItemSchema),
     seen: z.array(z.string()),
   })
   .strict();
@@ -104,7 +98,6 @@ export const QuestRunSchema = z
         hex: hexSchema,
         kind: z.enum(['real', 'lure']),
         appearedAtStep: z.number().int().nonnegative(),
-        container: containerStateSchema.optional(),
       })
       .strict()
       .nullable(),

@@ -686,7 +686,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "hexobjectKey": "delve-descent",
     "id": "0:0:delve-descent",
     "isInteractable": true,
-    "spritePath": "/hex-assets/hex-constructs/cave-entrance-token-image.png",
+    "spritePath": "/hex-assets/hex-constructs/delve-descent-token-image.png",
     "tileBackground": undefined,
   },
   "prototype": {
@@ -700,7 +700,7 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "groupType": "construction",
     "hexobjectKey": "delve-descent",
     "isInteractable": true,
-    "spritePath": "/hex-assets/hex-constructs/cave-entrance-token-image.png",
+    "spritePath": "/hex-assets/hex-constructs/delve-descent-token-image.png",
     "tileBackground": undefined,
   },
   "tags": [

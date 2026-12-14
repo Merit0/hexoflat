@@ -81,7 +81,6 @@ export function questChestSpace(
           ],
         };
       }
-      const ground: NonNullable<QuestRun['collect']>['ground'] = [];
       const { tokenMap: map } = state.board;
       const { placed, toBag } = applySpreadPlan(outcome.plan, bag, (placement) => {
         const stack = withToken(
@@ -100,7 +99,6 @@ export function questChestSpace(
       emptySeekerChest(map, chest.hex, empty);
       run.collect = {
         hero: { ...chest.hex },
-        ground,
         seen: helpers.seen(state.board, chest.hex),
       };
       return { opened: { from, placed, toBag }, events: [] };

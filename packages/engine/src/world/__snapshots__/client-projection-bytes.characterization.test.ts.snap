@@ -16,11 +16,11 @@ exports[`REQ-TS-03 characterization: the client projection keeps its bytes > cam
 exports[`REQ-TS-03 characterization: the client projection keeps its bytes > cave: on entry and after save and load 1`] = `
 {
   "entry": {
-    "DEV_WHOLE_BOARD": "7cedc1066d7cf5f0",
+    "DEV_WHOLE_BOARD": "d6d6fec7405d3e50",
     "PLAYER": "1440cc55d09e39cf",
   },
   "reloaded": {
-    "DEV_WHOLE_BOARD": "7cedc1066d7cf5f0",
+    "DEV_WHOLE_BOARD": "d6d6fec7405d3e50",
     "PLAYER": "1440cc55d09e39cf",
   },
 }

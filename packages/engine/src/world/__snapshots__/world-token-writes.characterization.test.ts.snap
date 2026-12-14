@@ -417,7 +417,7 @@ exports[`REQ-ACT-11 characterization: scouting a squad marks it scouted > the sq
 exports[`REQ-ACT-12 characterization: a fresh delve level and a tile list change > a fresh level keeps its token ids, serial and hash 1`] = `
 [
   {
-    "hash": "7d7f7e75404f317958cf8d253b4152cd6c90b99f8e788022dffa97e3a579d335",
+    "hash": "f74edf3fcc4cf994022dfe3c739cfd4b166cd880923366401ec2b59548101949",
     "ids": 49,
     "mapId": "d1362c0c-7b32-8732-6703-a54421fcd69b",
     "tokenIds": {
@@ -426,7 +426,7 @@ exports[`REQ-ACT-12 characterization: a fresh delve level and a tile list change
     },
   },
   {
-    "hash": "eab887d2b8145ab877811689ebd9698e7ef565c5e931904545be3a0a24e6d684",
+    "hash": "6d64b6b95552edce8fc4be3c79ea4b4bb491102489e902af49bf9533cc63cc14",
     "ids": 63,
     "mapId": "b1c51ed1-3400-15a2-39fa-b18f1599e07b",
     "tokenIds": {

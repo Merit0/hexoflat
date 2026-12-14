@@ -86,21 +86,17 @@ describe('D5 stored dimension characterization', () => {
         exit: run.start,
         tiles: [{ hex: run.start }],
       },
-      collect: {
-        hero: run.start,
-        ground: [{ hex: run.start, itemKey: 'sword', amount: 1, token }],
-        seen: [],
-      },
+      collect: { hero: run.start, seen: [] },
     };
     const loaded = parseQuestRun(raw);
     expect(loaded.dropContext).toEqual({ tokenType: 'idol', mapTier: 3 });
-    expect(loaded.collect!.ground[0].token).toEqual(token);
     expect(loaded).toEqual(raw);
     expect(parseQuestRun(JSON.parse(JSON.stringify(loaded)))).toEqual(loaded);
-    const view = projectQuestForClient(loaded);
+    const ground = [{ hex: run.start, itemKey: 'sword', amount: 1, token }];
+    const view = projectQuestForClient(loaded, undefined, ground);
     expect(view.dimension).toBe('earth');
-    expect(view.collect!.ground[0].token).toEqual(loaded.collect!.ground[0].token);
-    expect(view.collect!.ground[0].token).not.toBe(loaded.collect!.ground[0].token);
+    expect(view.collect!.ground[0].token).toEqual(token);
+    expect(view.collect!.ground[0].token).not.toBe(token);
     const projected = JSON.stringify(projectQuestForClient(loaded));
     expect(projected).not.toContain('private-quest-seed');
     expect(projected).not.toContain('chestLootTableId');

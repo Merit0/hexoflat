@@ -681,7 +681,7 @@ exports[`REQ-ACT-04 characterization: token state after save and load > on a del
         "stone-wall": 46,
       },
       "count": 48,
-      "hash": "c9c83db6204f3439",
+      "hash": "22f9bc2599408c0d",
       "hidden": 1,
     },
     "before": {
@@ -691,7 +691,7 @@ exports[`REQ-ACT-04 characterization: token state after save and load > on a del
         "stone-wall": 46,
       },
       "count": 48,
-      "hash": "c9c83db6204f3439",
+      "hash": "22f9bc2599408c0d",
       "hidden": 1,
     },
     "same": true,
@@ -705,7 +705,7 @@ exports[`REQ-ACT-04 characterization: token state after save and load > on a del
         "stone-wall": 46,
       },
       "count": 49,
-      "hash": "14053a9bb02b622e",
+      "hash": "12680c5c45d68e5c",
       "hidden": 1,
     },
     "before": {
@@ -716,7 +716,7 @@ exports[`REQ-ACT-04 characterization: token state after save and load > on a del
         "stone-wall": 46,
       },
       "count": 49,
-      "hash": "14053a9bb02b622e",
+      "hash": "12680c5c45d68e5c",
       "hidden": 1,
     },
     "same": true,
@@ -732,7 +732,7 @@ exports[`REQ-ACT-04 characterization: token state after save and load > on a del
     "stone-wall": 46,
   },
   "count": 48,
-  "hash": "c9c83db6204f3439",
+  "hash": "22f9bc2599408c0d",
   "hidden": 1,
 }
 `;

@@ -81,7 +81,10 @@ export function isQuestRunCommandType(type: string): type is QuestRunCommandType
   return Object.hasOwn(QUEST_RUN_COMMAND_SCHEMAS, type);
 }
 
+export const QUEST_RUN_DOC_VERSION = 2 as const;
+
 export interface QuestRunDoc {
+  version: typeof QUEST_RUN_DOC_VERSION;
   run: QuestRun;
   board: SeekerBoardDocument;
   camp: Presence | null;
@@ -90,6 +93,7 @@ export interface QuestRunDoc {
 
 const questRunDocSchema = z
   .object({
+    version: z.literal(QUEST_RUN_DOC_VERSION),
     run: z.unknown(),
     board: seekerBoardDocumentSchema,
     camp: presenceSchema.nullable(),
@@ -105,6 +109,9 @@ export function parseQuestRunDoc(raw: string): QuestRunDoc {
   const value = parseSaveDocument(raw, 'srv-quest');
   if (!Object.hasOwn(value, 'board')) {
     throw new SaveFormatUnsupportedError('srv-quest without board');
+  }
+  if (value.version !== QUEST_RUN_DOC_VERSION) {
+    throw new SaveFormatUnsupportedError(`srv-quest version ${String(value.version)}`);
   }
   try {
     const doc = questRunDocSchema.parse(value);
@@ -189,7 +196,12 @@ function enterRun(
   if (!entered.ok) return { ok: false, code: entered.reason, events: entered.events };
   const board = createSeekerBoard(input.entrance.field, input.newBoardId(), seed, game);
   delete entered.run.field;
-  const visit = { run: entered.run, board, camp: input.camp ?? progress.presence };
+  const visit: QuestRunDoc = {
+    version: QUEST_RUN_DOC_VERSION,
+    run: entered.run,
+    board,
+    camp: input.camp ?? progress.presence,
+  };
   const hero = standOnQuestBoard(game, visit, heroId);
   return {
     ok: true,

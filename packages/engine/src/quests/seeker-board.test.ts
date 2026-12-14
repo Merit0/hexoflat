@@ -65,6 +65,47 @@ it('REQ-SAVE-02 the current srv-quest document survives loading and re-saving th
   expect(JSON.parse(JSON.stringify(saved))).toEqual(stored);
 });
 
+it.each([
+  ['no version', undefined],
+  ['version 1', 1],
+])(
+  'REQ-SAVE-27 an srv-quest with %s and the old run shape is an unsupported format',
+  (_, version) => {
+    const { doc } = questAtChest('seeker-old-document');
+    const current = JSON.parse(JSON.stringify(doc)) as Record<string, unknown>;
+    delete current.version;
+    const run = current.run as { chest: object; collect: object | null };
+    const old = {
+      ...current,
+      ...(version === undefined ? {} : { version }),
+      run: {
+        ...run,
+        chest: { ...run.chest, container: { status: 'full' } },
+        collect: { hero: { columnIndex: 1, rowIndex: 1 }, ground: [], seen: [] },
+      },
+    };
+    expect(() => parseQuestRunDoc(JSON.stringify(old))).toThrow(
+      expect.objectContaining({ code: 'SAVE_FORMAT_UNSUPPORTED' }),
+    );
+  },
+);
+
+it('REQ-SAVE-27 a current srv-quest whose run still holds ground loot is a damaged document', () => {
+  const { doc } = questAtChest('seeker-ground-document');
+  const stored = JSON.parse(JSON.stringify(doc)) as { run: Record<string, unknown> };
+  const damaged = {
+    ...stored,
+    run: {
+      ...stored.run,
+      collect: { hero: { columnIndex: 1, rowIndex: 1 }, ground: [], seen: [] },
+    },
+  };
+  expect(() => parseQuestRunDoc(JSON.stringify(damaged))).toThrow(
+    expect.objectContaining({ code: 'SAVE_DOCUMENT_INVALID' }),
+  );
+  expect(stored).toMatchObject({ version: 2 });
+});
+
 it('REQ-ID-05 Seeker board instances with the same seed use distinct ids in one game registry', () => {
   const game = testGame();
   const entrance = generatedEntrance('same-seed');
@@ -126,7 +167,7 @@ it('REQ-ID-05 reload keeps the chest id and opening and pickup change registered
   const [picked] = projectQuestRunDoc(opened.doc).collect!.ground;
   const tokenId = `${mapId}:t2`;
   expect(game.boardOf(mapId)?.tokenAt(picked.hex)?.id).toBe(tokenId);
-  expect(opened.doc.run.collect?.ground).toEqual([]);
+  expect(opened.doc.run.collect).not.toHaveProperty('ground');
   const after = requireQuestDoc(
     executeQuestRunCommand({
       ...opened,

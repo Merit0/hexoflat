@@ -346,7 +346,7 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
       [undefined, 409, 'SAVE_FORMAT_UNSUPPORTED'],
       [null, 500, 'SAVE_DOCUMENT_INVALID'],
     ] as const) {
-      const stored = JSON.stringify({ run: {}, camp: null, board });
+      const stored = JSON.stringify({ version: 2, run: {}, camp: null, board });
       await kit.db.transaction((tx) => writeServerDocument(tx, expeditionId, 'srv-quest', stored));
       const response = await fetch(`${url}/player/quest`, {
         headers: { Authorization: `Bearer ${bearer}` },

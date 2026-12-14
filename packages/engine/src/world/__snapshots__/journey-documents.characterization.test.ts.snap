@@ -4,7 +4,7 @@ exports[`REQ-JR-01 board documents after every board change keep their bytes > R
 {
   "documents": [
     {
-      "document": "054a09f6521af5e3f91025ce9ba0be5a7402b24da8226e5743cd6e4bd7f0563b",
+      "document": "cc787de03ea48e4ff97a5edce9a24c9ab96ada133cad270b3cab016c77fc8094",
       "heroCoordinates": {
         "columnIndex": 2,
         "rowIndex": 3,
@@ -20,7 +20,7 @@ exports[`REQ-JR-01 board documents after every board change keep their bytes > R
       "mapId": "camping-1",
     },
     {
-      "document": "9a9c37b82838347c73e8a2e5d952222d6db895197df2be0e110795bd65d8e30e",
+      "document": "0fe85b9bda5f5ef96d9b05c853412bf0dc14755f1c3508746f19581e65f8d36a",
       "heroCoordinates": {
         "columnIndex": 15,
         "rowIndex": 9,
@@ -36,7 +36,7 @@ exports[`REQ-JR-01 board documents after every board change keep their bytes > R
       "mapId": "silesia-1",
     },
   ],
-  "projection": "19aeca9cf55178c3fe633cae349c3764872b67071da4e10832027186da97be47",
+  "projection": "aa1b0c8cdf81b35e87fc99872af3d0cc33d580d5d545fe27d350c879bcc0f775",
 }
 `;
 
@@ -140,7 +140,7 @@ exports[`REQ-JR-01 board documents after every board change keep their bytes > R
 {
   "documents": [
     {
-      "document": "054a09f6521af5e3f91025ce9ba0be5a7402b24da8226e5743cd6e4bd7f0563b",
+      "document": "cc787de03ea48e4ff97a5edce9a24c9ab96ada133cad270b3cab016c77fc8094",
       "heroCoordinates": {
         "columnIndex": 2,
         "rowIndex": 3,
@@ -156,7 +156,7 @@ exports[`REQ-JR-01 board documents after every board change keep their bytes > R
       "mapId": "camping-1",
     },
     {
-      "document": "9a9c37b82838347c73e8a2e5d952222d6db895197df2be0e110795bd65d8e30e",
+      "document": "0fe85b9bda5f5ef96d9b05c853412bf0dc14755f1c3508746f19581e65f8d36a",
       "heroCoordinates": {
         "columnIndex": 15,
         "rowIndex": 9,
@@ -172,7 +172,7 @@ exports[`REQ-JR-01 board documents after every board change keep their bytes > R
       "mapId": "silesia-1",
     },
   ],
-  "projection": "19aeca9cf55178c3fe633cae349c3764872b67071da4e10832027186da97be47",
+  "projection": "aa1b0c8cdf81b35e87fc99872af3d0cc33d580d5d545fe27d350c879bcc0f775",
 }
 `;
 
@@ -236,7 +236,7 @@ exports[`REQ-JR-01 board documents after every board change keep their bytes > R
 {
   "documents": [
     {
-      "document": "054a09f6521af5e3f91025ce9ba0be5a7402b24da8226e5743cd6e4bd7f0563b",
+      "document": "cc787de03ea48e4ff97a5edce9a24c9ab96ada133cad270b3cab016c77fc8094",
       "heroCoordinates": {
         "columnIndex": 2,
         "rowIndex": 3,
@@ -252,7 +252,7 @@ exports[`REQ-JR-01 board documents after every board change keep their bytes > R
       "mapId": "camping-1",
     },
     {
-      "document": "9a9c37b82838347c73e8a2e5d952222d6db895197df2be0e110795bd65d8e30e",
+      "document": "0fe85b9bda5f5ef96d9b05c853412bf0dc14755f1c3508746f19581e65f8d36a",
       "heroCoordinates": {
         "columnIndex": 15,
         "rowIndex": 9,
@@ -268,7 +268,7 @@ exports[`REQ-JR-01 board documents after every board change keep their bytes > R
       "mapId": "silesia-1",
     },
   ],
-  "projection": "19aeca9cf55178c3fe633cae349c3764872b67071da4e10832027186da97be47",
+  "projection": "aa1b0c8cdf81b35e87fc99872af3d0cc33d580d5d545fe27d350c879bcc0f775",
 }
 `;
 
@@ -300,7 +300,7 @@ exports[`REQ-JR-01 board documents after every board change keep their bytes > R
 {
   "documents": [
     {
-      "document": "69437b8fa898016dd22fb4f086ed3e68956453470ce54f5bae67562a0c5dff1f",
+      "document": "5fd75647404beff95b07f1c345d2ce57296faa35387ffb24b535306b922eaff3",
       "heroCoordinates": {
         "columnIndex": 10,
         "rowIndex": 1,
@@ -324,6 +324,6 @@ exports[`REQ-JR-01 board documents after every board change keep their bytes > R
       "mapId": "silesia-1",
     },
   ],
-  "projection": "32822a3927214ccd393ca681d5910df20be00dc18617662f02ba7b8bfda1edd9",
+  "projection": "f3323e1e788ab076c5a44cc316ff0d98e863d7601c31efb26255f900ac021563",
 }
 `;

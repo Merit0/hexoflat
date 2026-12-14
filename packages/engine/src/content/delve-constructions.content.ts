@@ -77,7 +77,7 @@ export const DELVE_CONSTRUCTION_CONTENT = {
     subtitle: 'content.delveDescent.subtitle',
     description: 'content.delveDescent.description',
     collision: EHexCollision.SOLID,
-    spritePath: `/hex-assets/hex-constructs/${HEXOBJECT_KEYS.CAVE_ENTRANCE}-token-image.png`,
+    spritePath: '/hex-assets/hex-constructs/delve-descent-token-image.png',
     construction: { integrity: 1000, isLocked: false },
     actions: {
       [EHexActionType.ENTER]: {

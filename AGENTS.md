@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T6b-2: enemy kinds have their own token types with remains sprites; Seeker always plays on its board (`srv-quest` version 2, no run ground or chest container); descent sprite from content; `testItemToken` in test setup; migration 0011 test on its own rows. `useVacatedEntry` kept, its rule wording is open (D).
 - T7c: Seeker's ACTOR token and progress presence share the VISIT board and hex. Reload restores the actor, pause and exit keep the captured camp hex (REQ-JR-12).
 - T7b: static deltas keep drawing-scoped token ids and reject foreign prefixes in drawn-token references with `SAVE_FORMAT_UNSUPPORTED`.
 - T7a: battle movement and projected paths share the token standing rule on TOP and COVERED (REQ-BT-19).

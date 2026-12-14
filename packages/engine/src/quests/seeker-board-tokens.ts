@@ -8,7 +8,7 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-regis
 import { coordinateKey } from '../utils/hex-utils';
 import { changeTokenState, placeToken, removeToken, tokenOn } from '../world/token-commands';
 import { withToken } from '../tokens/token-entry';
-import type { QuestCollect, SeekerBoard } from './quest-state';
+import type { QuestGroundStack, SeekerBoard } from './quest-state';
 
 function cellOf(map: HexMapModel, hex: IHexCoordinates) {
   const tile = map.tiles.find(
@@ -47,7 +47,7 @@ export function emptySeekerChest(
   changeTokenState('PLAYER', map, tile, { ...token, container }, 'TOP', true);
 }
 
-type GroundStack = QuestCollect['ground'][number];
+type GroundStack = QuestGroundStack;
 
 export function placeSeekerLoot(map: HexMapModel, stack: GroundStack & { itemKey: THexobjectKey }) {
   placeToken(
