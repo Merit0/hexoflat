@@ -2,8 +2,10 @@ import type { BattleCreature, BattleCreatureView, BattleState } from './battle-s
 import { hexNeighbours, sameHex } from './hex-battle-geom';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../utils/hex-utils';
-import type { BoardToken } from '../boards/board-field';
+import { actorMayStandOn, type StandingActor } from '../boards/actor-stand';
+import { tokensAt, type BoardToken } from '../boards/board-field';
 import { isTerrainPassable, type TerrainId } from '../boards/terrain';
+import { getPrototype } from '../content/content-accessors';
 import { tokenOn } from '../world/token-commands';
 import { capableTokenAt, tokenCan, type BattleCapability } from './battle-field';
 import {
@@ -110,6 +112,7 @@ export function isFreeHex(
   state: BattleBoardView,
   hex: IHexCoordinates,
   ignoreId?: string,
+  standingActor: StandingActor = 'PLAYER',
 ): boolean {
   if (!isPassableHex(state, hex)) return false;
   const pushable = pushableAt(state, hex);
@@ -118,15 +121,23 @@ export function isFreeHex(
   if ('boardId' in state) {
     const tile = battleCellAt(state, hex)!;
     const map = boardOfBattle(state);
-    const top = tokenOn(map, tile);
+    for (const layer of ['TOP', 'COVERED'] as const) {
+      const token = tokenOn(map, tile, layer);
+      if (token && token.id !== ignoreId && !actorMayStandOn(token, standingActor)) return false;
+    }
     const actor = tokenOn(map, tile, 'ACTOR');
     return (
-      (!top?.battleParticipant?.killed || top.id === ignoreId) &&
-      (!actor?.battleParticipant || hpOf(actor.battleParticipant) === 0 || actor.id === ignoreId)
+      !actor?.battleParticipant || hpOf(actor.battleParticipant) === 0 || actor.id === ignoreId
     );
   }
-  return !participantsOf(state).some(
-    (creature) => creature.id !== ignoreId && sameHex(positionOf(state, creature), hex),
+  return (
+    tokensAt(state.field, hex).every(
+      ({ id, key }) =>
+        id === ignoreId || actorMayStandOn({ ...getPrototype(key), id }, standingActor),
+    ) &&
+    !participantsOf(state).some(
+      (creature) => creature.id !== ignoreId && sameHex(positionOf(state, creature), hex),
+    )
   );
 }
 

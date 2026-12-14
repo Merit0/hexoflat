@@ -33,7 +33,8 @@ export function moveCreature(
   rules: BattleRules,
 ): DomainEvent[] | BattleRejection {
   if (!isAdjacentHex(positionOf(state, mover), hex)) return reject('NOT_ADJACENT');
-  if (!isFreeHex(state, hex)) return reject('HEX_BLOCKED');
+  if (!isFreeHex(state, hex, undefined, mover.side === 'heroes' ? 'PLAYER' : 'AI'))
+    return reject('HEX_BLOCKED');
   if (inCollectPhase(state)) return collectStep(state, mover, hex);
 
   const cost = stepCost(state, positionOf(state, mover), hex, rules);
@@ -90,6 +91,7 @@ export function cheapestPaths(
   const start = coordinateKey(positionOf(state, mover));
   const nodes = new Map<string, PathNode>([[start, { cost: 0, prev: null }]]);
   const open = [start];
+  const standingActor = mover.side === 'heroes' ? 'PLAYER' : 'AI';
   while (open.length) {
     open.sort(
       (a, b) =>
@@ -99,7 +101,7 @@ export function cheapestPaths(
     const currentKey = open.shift()!;
     const current = parseCoordinateKey(currentKey);
     for (const next of hexNeighbours(current)) {
-      if (!isFreeHex(state, next, mover.id) || isHazardHex(state, next)) continue;
+      if (!isFreeHex(state, next, mover.id, standingActor) || isHazardHex(state, next)) continue;
       const cost = nodes.get(currentKey)!.cost + stepCost(state, current, next, rules);
       const known = nodes.get(coordinateKey(next));
       if (known && known.cost <= cost) continue;

@@ -44,6 +44,8 @@ The old combat is gone (B6 deleted `src/combat/`, `EHexActionType.ATTACK/BLOCK` 
 
 ## Battle rule notes moved from the checklist
 
+- **Standing on a battle hex (T7a):** `isFreeHex` applies `actorMayStandOn` to TOP and COVERED on the live board and to the public field tokens in the projection. The field includes props placed after battle start. Walls, pushable objects, occupants and post-victory collection keep their battle checks. REQ-BT-19 covers a delve key placed by the croupier and the projected path.
+
 - **Window deadline, fuzz, cave exit (Oleh, 2026-11-01).** `performAction`'s guard rejects `place-shield`, `remove-shield` and `aim` with `WINDOW_CLOSED` once `atMs` passes `reaction.deadlineMs` (`reaction-timeout` and `take-hit` still close it). The cave `gates: entry` piece builds `cave-exit` into the outer wall of the entry room (the room farthest from the centre, chosen in `blobs`), so the entry coordinate is a wall cell on the border. `battle-fuzz.test.ts` (random play incl. garbage actions, `FUZZ_BATTLES` env) and `battle-adhoc.test.ts` guard the invariants; add a new rule's invariant there. Read `docs/battle-system/BATTLE-HANDOFF.md` first.
 
 ## Battle on the server (`src/world/battle-world.ts`, D4b-4 B1, 2026-11-10)

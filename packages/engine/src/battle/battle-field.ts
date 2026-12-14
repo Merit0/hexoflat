@@ -155,13 +155,12 @@ export function battleFieldOf(state: BattleState): BoardField {
       if (prop) props.set(prop.id, prop);
     }
   }
-  return {
-    cells,
-    tokens: battleBoardStore(state).propIds.flatMap((id) => {
-      const prop = props.get(id);
-      return prop ? [prop] : [];
-    }),
-  };
+  const orderedProps = battleBoardStore(state).propIds.flatMap((id) => {
+    const prop = props.get(id);
+    props.delete(id);
+    return prop ? [prop] : [];
+  });
+  return { cells, tokens: [...orderedProps, ...props.values()] };
 }
 
 export function setField(state: BattleState, field: BoardField): void {

@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T7a: battle movement and projected paths share the token standing rule on TOP and COVERED (REQ-BT-19).
 - T6: camp fog in the drawing, descent placeholder, content-driven placement, test-only `createServerWorld` and a pinned REQ-GEN-ID-03 seed (20/20); `start-battle` still serves guarded chests.
 - L0b (L0 closed): HTTP 409 and WS `hero:error` with `SAVE_FORMAT_UNSUPPORTED` show the hero reset instruction in the existing world-load alert (uk/en, REQ-SAVE-26).
 - L0a.3: shared save schemas and client world hydration read current shapes, progress v17 requires pinned delve plans for pipelines 1–3, and journal retries return stored events without conversions (REQ-SAVE-15..25)

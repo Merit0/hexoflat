@@ -54,7 +54,10 @@ import { testBattleStart } from './battle-entry-test-setup';
 
 vi.mock('../content/content-map', async (importOriginal) => {
   const real = await importOriginal<typeof import('../content/content-map')>();
-  return { ...real, CONTENT: { ...real.CONTENT, tree: { ...real.CONTENT.tree } } };
+  return {
+    ...real,
+    CONTENT: { ...real.CONTENT, tree: { ...real.CONTENT.tree }, hand: { ...real.CONTENT.hand } },
+  };
 });
 
 const SEED = battlefieldSeed('board-type', 0);
@@ -239,9 +242,9 @@ describe('REQ-BT-12 a content token type with a battle capability works by data 
   });
 
   describe('a capability added in content only', () => {
-    const tree = (CONTENT as Record<string, { battle?: BattleCapabilities }>)[HEXOBJECT_KEYS.TREE];
+    const hand = (CONTENT as Record<string, { battle?: BattleCapabilities }>)[HEXOBJECT_KEYS.HAND];
     afterEach(() => {
-      delete tree.battle;
+      delete hand.battle;
     });
 
     it('REQ-BT-12 a token type that gains hazard in content cuts like a saw', () => {
@@ -252,14 +255,15 @@ describe('REQ-BT-12 a content token type with a battle capability works by data 
       ]);
       {
         const field = fieldOf(battle);
-        field.tokens.push({ id: 'tree-1', key: HEXOBJECT_KEYS.TREE, at });
+        field.tokens.push({ id: 'hand-1', key: HEXOBJECT_KEYS.HAND, at });
         setField(battle, field);
       }
       giveTurn(battle, ['hero', 's1']);
       const plain = heroDoes(reloadedBattle(battle), { kind: 'move', hex: at }, 'hero', 1_000);
       expect(plain.battle.task).toBeUndefined();
+      expect(eventTypes(plain.events)).toContain('CREATURE_MOVED');
 
-      tree.battle = { hazard: true };
+      hand.battle = { hazard: true };
       const cut = heroDoes(reloadedBattle(battle), { kind: 'move', hex: at }, 'hero', 1_000);
       expect(cut.battle.task?.kind).toBe('saw');
       expect(eventTypes(cut.events)).toEqual(
