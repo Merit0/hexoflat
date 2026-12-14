@@ -39,7 +39,10 @@ export const delveTestApi = {
   },
   async solveDelveEntryPuzzle(): Promise<void> {
     if (import.meta.env.VITE_E2E_HOOKS !== 'true') return;
-    await postWorldFixture({ kind: 'solve-entry-puzzle' });
+    const solved = await postWorldFixture<{
+      aggregates?: { progress: Parameters<typeof applyProgress>[0] };
+    }>({ kind: 'solve-entry-puzzle' });
+    if (solved.aggregates) applyProgress(solved.aggregates.progress);
     const world = useWorldMapStore();
     await world.reloadLocationMap(world.currentLocationKey);
   },

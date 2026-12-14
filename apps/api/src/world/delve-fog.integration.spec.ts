@@ -246,6 +246,29 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     expect(found.found).toHaveLength(1);
   });
 
+  it('REQ-HERO-09 the solve-entry-puzzle fixture saves presence from the hero token, and a reload stands the hero on the moved hex', async () => {
+    const player = await heroInDelve();
+    const { userId, heroId } = player;
+    const before = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
+    const origin = (before.state as { presence: { coordinates: Hex } }).presence.coordinates;
+
+    const solved = (await withFixtures(true, () =>
+      world.worldFixture(userId, heroId, { kind: 'solve-entry-puzzle' }),
+    )) as {
+      coordinates: Hex;
+      aggregates: { progress: { revision: number; state: { presence: { coordinates: Hex } } } };
+    };
+    expect(same(solved.coordinates, origin)).toBe(false);
+
+    const after = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
+    const presence = (after.state as { presence: { coordinates: Hex } }).presence;
+    expect(presence.coordinates).toEqual(solved.coordinates);
+    expect(solved.aggregates.progress.revision).toBe(after.revision);
+    expect(solved.aggregates.progress.state.presence).toEqual(presence);
+    const reloaded = (await world.snapshot(userId, heroId)) as { heroCoordinates: Hex };
+    expect(reloaded.heroCoordinates).toEqual(solved.coordinates);
+  });
+
   it('REQ-GEN-FOG-06 the entry puzzle board shows the player the same hexes and objects as before G2', async () => {
     const player = await heroInDelve();
     const raw = serializeWorld(await heldWorld(player));

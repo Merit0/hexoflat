@@ -206,6 +206,34 @@ describe('REQ-LOOT-089 leaving the field', () => {
     expect(closed.progress.kills).toBe(2);
   });
 
+  it('REQ-LOOT-089 a hero on a grave boxed in by loot with a full bag cannot step or take, and still closes the battle', () => {
+    const run = wonRun();
+    const battle = run.world.battle!;
+    const hero = participantsOf(battle).find((c) => c.side === 'heroes')!;
+    const grave = battle.collect!.graves[0].hex;
+    moveParticipant(battle, hero, grave);
+    const ring = hexNeighbours(grave);
+    for (const hex of ring)
+      battle.collect!.items.push({ hex, itemKey: HEXOBJECT_KEYS.COINS, amount: 1 });
+    const full = inventory();
+    full.bag = full.bag.map(() => mintItem(full, HEXOBJECT_KEYS.SWORD, 1));
+    full.capacityKg = 1000;
+    const boxed = { ...run, inventory: full };
+    const view = projectBattleForViewer(battle, 'heroes');
+
+    for (const hex of ring) {
+      expect(isFreeHex(view, hex, hero.id)).toBe(false);
+      const step = send(boxed, heroAction({ kind: 'move', hex }));
+      expect(step.ok ? step.rejected : step.code).toBe('HEX_BLOCKED');
+      const take = send(boxed, heroAction({ kind: 'pickup-loot', hex }));
+      expect(take.ok ? take.rejected : take.code).toBe('BAG_FULL');
+    }
+    const closed = ok(send(boxed, { kind: 'close', heroId: HERO }));
+    expect(closed.world.battle).toBeNull();
+    expect(closed.world.engagement).toBeNull();
+    expect(JSON.stringify(closed.inventory)).toBe(JSON.stringify(full));
+  });
+
   it('is the same close as before when the flag is off', () => {
     const run = engaged();
     const off = adopt(run, ok(battleWorld(run, { kind: 'start', heroId: HERO }, OFF)));

@@ -322,6 +322,7 @@ export interface HexoflatTestApi {
     outcome: string | null;
     lootLeft: boolean;
     heroHex: TestHexCoordinates | null;
+    heroFreeHexes: TestHexCoordinates[];
     graves: {
       columnIndex: number;
       rowIndex: number;
@@ -334,6 +335,7 @@ export interface HexoflatTestApi {
       itemKey: string;
       amount: number;
       standHexes: TestHexCoordinates[];
+      besideHero: boolean;
     }[];
   } | null;
 

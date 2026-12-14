@@ -1,7 +1,7 @@
 import type { StrikeResolution } from '@hexoflat/engine/battle/strike-pipeline';
 import { aimOptions } from '@hexoflat/engine/battle/reaction';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
-import { battleDistance, hexNeighbours } from '@hexoflat/engine/battle/hex-battle-geom';
+import { battleDistance, hexNeighbours, sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
 import { isFreeHex } from '@hexoflat/engine/battle/battle-board';
 import {
   battleFieldLooks,
@@ -204,6 +204,7 @@ export interface BattleCollectSnapshot {
   outcome: string | null;
   lootLeft: boolean;
   heroHex: IHexCoordinates | null;
+  heroFreeHexes: IHexCoordinates[];
   graves: {
     columnIndex: number;
     rowIndex: number;
@@ -216,6 +217,7 @@ export interface BattleCollectSnapshot {
     itemKey: string;
     amount: number;
     standHexes: IHexCoordinates[];
+    besideHero: boolean;
   }[];
 }
 
@@ -228,6 +230,11 @@ export function readBattleCollect(): BattleCollectSnapshot | null {
     outcome: view.outcome ?? null,
     lootLeft: !!view.lootLeft,
     heroHex: hero ? { columnIndex: hero.pos.columnIndex, rowIndex: hero.pos.rowIndex } : null,
+    heroFreeHexes: hero
+      ? hexNeighbours(hero.pos)
+          .filter((hex) => isFreeHex(view, hex))
+          .map((hex) => ({ columnIndex: hex.columnIndex, rowIndex: hex.rowIndex }))
+      : [],
     graves: (view.collect?.graves ?? []).map((grave) => ({
       columnIndex: grave.hex.columnIndex,
       rowIndex: grave.hex.rowIndex,
@@ -244,6 +251,7 @@ export function readBattleCollect(): BattleCollectSnapshot | null {
       standHexes: hexNeighbours(item.hex)
         .filter((hex) => isFreeHex(view, hex))
         .map((hex) => ({ columnIndex: hex.columnIndex, rowIndex: hex.rowIndex })),
+      besideHero: !!hero && hexNeighbours(hero.pos).some((hex) => sameHex(hex, item.hex)),
     })),
   };
 }

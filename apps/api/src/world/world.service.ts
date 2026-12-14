@@ -1,5 +1,6 @@
 import { readJournalEvents } from '../db/journal-events';
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import {
@@ -78,6 +79,7 @@ import {
   visibleTokenSpots,
   type ClientTokenEvent,
 } from '@hexoflat/engine/world/client-token-events';
+import { presenceOn } from '@hexoflat/engine/world/board-arrival';
 import { readDevDelveAccess } from '../common/dev-delve-access';
 import { boardView, e2eFixturesEnabled } from '../common/e2e-fixtures';
 import { DB, type Db } from '../db/db.module';
@@ -1028,15 +1030,23 @@ export class WorldService {
     return this.db.transaction(async (tx) => {
       await lockExpedition(tx, expeditionId);
       const { progress } = await loadAggregatesForUpdate(tx, heroId, ['progress']);
-      const mapId = progress?.state.presence?.mapId;
-      const presence = progress?.state.presence ?? null;
+      if (!progress) throw new PlayerCommandError('INVALID_COMMAND');
+      const mapId = progress.state.presence?.mapId;
+      const presence = progress.state.presence ?? null;
       const place = { expeditionId, heroId, now: Date.now(), presence };
       const world = mapId ? await loadWorld(tx, place, mapId) : null;
       if (!world || world.battle) throw new PlayerCommandError('INVALID_COMMAND');
       const placed = applyWorldFixture(world, fixture.data);
       if (!placed) throw new PlayerCommandError('INVALID_COMMAND');
       await saveWorld(tx, expeditionId, world);
-      return placed;
+      const moved = presenceOn(world);
+      if (isDeepStrictEqual(moved, presence)) return placed;
+      const state = { ...progress.state, presence: moved };
+      const revision = await saveAggregate(tx, heroId, 'progress', progress.revision, state);
+      return {
+        ...placed,
+        aggregates: { progress: projectAggregate({ ...progress, revision, state }) },
+      };
     });
   }
 

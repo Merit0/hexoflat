@@ -15,6 +15,7 @@ export interface CollectItem {
   itemKey: string;
   amount: number;
   standHexes: { columnIndex: number; rowIndex: number }[];
+  besideHero: boolean;
 }
 
 export type UniqueItem = ReturnType<HexoflatTestApi['getBattleUniqueItems']>[number];
@@ -24,6 +25,7 @@ export interface CollectSnapshot {
   outcome: string | null;
   lootLeft: boolean;
   heroHex: { columnIndex: number; rowIndex: number } | null;
+  heroFreeHexes: { columnIndex: number; rowIndex: number }[];
   graves: CollectGrave[];
   items: CollectItem[];
 }

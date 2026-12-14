@@ -169,6 +169,7 @@ export class BattleCollectFeature extends BaseFeature {
   }
 
   private async lookThrough(grave: CollectGrave): Promise<void> {
+    await this.takeCommonLootBesideTheHeroWhenBoxedIn();
     const before = await this.collect.read();
     const stand = await this.collect.clickFirstUncoveredHex(grave.standHexes);
     await this.collect.verifyHeroStandsAt(stand);
@@ -189,6 +190,26 @@ export class BattleCollectFeature extends BaseFeature {
     for (const item of fresh)
       this.expected[item.itemKey] = (this.expected[item.itemKey] ?? 0) + item.amount;
     this.looted.push(...fresh);
+  }
+
+  private async takeCommonLootBesideTheHeroWhenBoxedIn(): Promise<void> {
+    const snapshot = await this.collect.read();
+    if (snapshot.heroFreeHexes.length > 0) return;
+    const uniques = await this.collect.uniqueItems();
+    const item = snapshot.items.find(
+      (candidate) =>
+        candidate.besideHero &&
+        !uniques.some(
+          (unique) =>
+            unique.columnIndex === candidate.columnIndex && unique.rowIndex === candidate.rowIndex,
+        ),
+    );
+    if (!item) throw new Error('The hero is boxed in and no common loot lies beside him.');
+    await this.collect.openTheHandTool();
+    await this.collect.hoverHex(item);
+    await this.collect.pressToolAction();
+    await this.collect.verifyItemGone(item);
+    await this.collect.waitForBoardStill();
   }
 
   async pickUpEverythingLyingAround(): Promise<void> {
