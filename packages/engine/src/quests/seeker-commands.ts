@@ -18,6 +18,7 @@ import { hexDistance } from '../utils/hex-utils';
 import { seekerFieldView, type SeekerEntrance } from './cloned-field';
 import type { GameBoards } from '../world/game-boards';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+import { presenceOn } from '../world/board-arrival';
 import { stepHero } from '../world/hero-presence';
 import {
   parseSaveDocument,
@@ -132,30 +133,6 @@ export type QuestRunOutcome =
     }
   | { ok: false; code: string; events: DomainEvent[] };
 
-function settle(
-  result: SeekerResult,
-  camp: Presence | null,
-  board: SeekerBoardDocument,
-): QuestRunOutcome {
-  if (!result.ok) return { ok: false, code: result.reason, events: result.events };
-  if (result.run.phase === 'ended') {
-    return {
-      ok: true,
-      progress: { ...result.progress, presence: camp },
-      doc: null,
-      events: result.events,
-      inventory: result.inventory,
-    };
-  }
-  return {
-    ok: true,
-    progress: { ...result.progress, presence: null },
-    doc: { run: result.run, board, camp },
-    events: result.events,
-    inventory: result.inventory,
-  };
-}
-
 function chestTableOf(questId: string): string | undefined {
   const objective = ALL_QUESTS[questId]?.objective;
   return objective?.kind === 'expedition' ? objective.params.chestLootTableId : undefined;
@@ -185,11 +162,10 @@ function enterRun(
     return { ok: false, code: 'OTHER_QUEST_SUSPENDED', events: [] };
   if (!input.entrance) return { ok: false, code: 'NOT_AT_QUEST_ENTRANCE', events: [] };
   if (doc) {
-    loadSeekerBoard(doc.board, doc.run.seed, game);
-    standOnQuestBoard(game, doc, heroId);
+    const hero = standOnQuestBoard(game, doc, heroId);
     return {
       ok: true,
-      progress: { ...progress, presence: null },
+      progress: { ...progress, presence: presenceOn(hero) },
       doc: { ...doc, suspended: false },
       events: [
         {
@@ -213,9 +189,15 @@ function enterRun(
   if (!entered.ok) return { ok: false, code: entered.reason, events: entered.events };
   const board = createSeekerBoard(input.entrance.field, input.newBoardId(), seed, game);
   delete entered.run.field;
-  const outcome = settle(entered, input.camp ?? progress.presence, board);
-  if (outcome.ok && outcome.doc) standOnQuestBoard(game, outcome.doc, heroId);
-  return outcome;
+  const visit = { run: entered.run, board, camp: input.camp ?? progress.presence };
+  const hero = standOnQuestBoard(game, visit, heroId);
+  return {
+    ok: true,
+    progress: { ...entered.progress, presence: presenceOn(hero) },
+    doc: visit,
+    events: entered.events,
+    inventory: entered.inventory,
+  };
 }
 
 export function executeQuestRunCommand(input: QuestRunInput): QuestRunOutcome {
@@ -239,6 +221,7 @@ export function executeQuestRunCommand(input: QuestRunInput): QuestRunOutcome {
     const exit = seekerBoardView(doc.board).exit;
     if (hexDistance(positionOf(doc.run), exit) !== 1)
       return { ok: false, code: 'NOT_ADJACENT', events: [] };
+    standOnQuestBoard(game, doc, heroId);
     leaveQuestBoard(game, doc, heroId);
     return {
       ok: true,
@@ -255,7 +238,7 @@ export function executeQuestRunCommand(input: QuestRunInput): QuestRunOutcome {
   const { run } = doc;
   const board = loadSeekerBoard(doc.board, run.seed, game);
   const hero = standOnQuestBoard(game, doc, heroId);
-  const result =
+  const result: SeekerResult =
     command.type === 'QUEST_STEP'
       ? seekerStep(progress, run, command.payload.hex, board)
       : command.type === 'QUEST_STEP_BACK'
@@ -271,10 +254,18 @@ export function executeQuestRunCommand(input: QuestRunInput): QuestRunOutcome {
               ? seekerReturn(progress, run)
               : seekerGiveUp(progress, run);
   if (!result.ok) return { ok: false, code: result.reason, events: result.events };
-  if (result.run.phase === 'ended') {
-    leaveQuestBoard(game, doc, heroId);
-    return settle(result, doc.camp, doc.board);
+  const ended = result.run.phase === 'ended';
+  if (ended) leaveQuestBoard(game, doc, heroId);
+  else {
+    stepHero(hero, heroId, positionOf(result.run));
   }
-  stepHero(hero, heroId, positionOf(result.run));
-  return settle(result, doc.camp, saveSeekerBoard(doc.board, board.tokenMap));
+  return {
+    ok: true,
+    progress: { ...result.progress, presence: ended ? doc.camp : presenceOn(hero) },
+    doc: ended
+      ? null
+      : { ...doc, run: result.run, board: saveSeekerBoard(doc.board, board.tokenMap) },
+    events: result.events,
+    inventory: result.inventory,
+  };
 }

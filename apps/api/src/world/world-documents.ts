@@ -35,6 +35,7 @@ import {
   writeServerDocument,
 } from '../expedition/expedition-store';
 import { loadAggregates, type Executor, type Tx } from '../player/aggregate-store';
+import { isSeekerBoardId } from '@hexoflat/engine/world/board-owner';
 
 const logger = new Logger('WorldDocuments');
 
@@ -55,6 +56,7 @@ function battleReference(battle: unknown): string | null {
 }
 
 export async function readStoredWorldHeader(exec: Executor, expeditionId: string, mapId: string) {
+  if (isSeekerBoardId(mapId)) return null;
   const raw = await readServerDocument(exec, expeditionId, worldDocumentKey(mapId));
   if (raw === null) return null;
   const document = parseSaveDocument(raw, 'srv-world');

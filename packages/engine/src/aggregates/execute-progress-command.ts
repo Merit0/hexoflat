@@ -15,7 +15,7 @@ import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { getPortalAbility } from '../skills/skill-rules';
 import { hexDistance } from '../utils/hex-utils';
 import type { PlayerCommand } from './player-commands';
-import type { Presence, ProgressState } from './progress-state';
+import { worldPresenceOf, type Presence, type ProgressState } from './progress-state';
 import type { InventoryState } from '../inventory/inventory-state';
 import { resolveHeroStats } from '../tokens/equipment/hero-stats';
 
@@ -50,11 +50,6 @@ export function serverKnowledgeContext(presence: Presence | null): KnowledgeCont
     atBook: standsAtCampBook(locationKey, presence?.coordinates ?? null),
     ...(presence ? { coordinates: presence.coordinates } : {}),
   };
-}
-
-function stepRefused(progress: ProgressState, target: { columnIndex: number; rowIndex: number }) {
-  const { presence } = progress;
-  return !presence || hexDistance(presence.coordinates, target) !== 1;
 }
 
 function refuse(heroId: string, reason: string, ref: string): ProgressOutcome {
@@ -96,7 +91,8 @@ export function executeProgressCommand(
   inventory?: InventoryState,
 ): ProgressOutcome | null {
   const next: ProgressState = structuredClone(progress);
-  const ctx = serverKnowledgeContext(next.presence);
+  const presence = worldPresenceOf(next);
+  const ctx = serverKnowledgeContext(presence);
   const stats = resolveHeroStats(Object.values(inventory?.equip ?? {}));
   ctx.answerWillReward = stats.answerWillReward;
   ctx.step = {
@@ -130,7 +126,10 @@ export function executeProgressCommand(
     }
     case 'KNOWLEDGE': {
       const { action } = command.payload;
-      if (action.kind === 'step' && (!action.target || stepRefused(next, action.target))) {
+      if (
+        action.kind === 'step' &&
+        (!action.target || !presence || hexDistance(presence.coordinates, action.target) !== 1)
+      ) {
         return {
           ok: false,
           code: 'INVALID_STEP',

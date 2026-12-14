@@ -8,6 +8,53 @@ import { generatedEntrance, questAtChest, requireQuestDoc } from './seeker-entra
 import { executeQuestRunCommand, parseQuestRunDoc } from './seeker-commands';
 import { projectQuestRunDoc } from './projection';
 import { loadSeekerBoard, saveSeekerBoard } from './seeker-board';
+import { heroTileOn } from '../world/hero-presence';
+import { journeyOf, journeyTop } from '../world/journey';
+
+it('REQ-JR-12 the Seeker actor, presence and journey agree after entry and a step on a reloaded board', () => {
+  const seed = 'same-seed';
+  const mapId = 'seeker:audit';
+  const entrance = generatedEntrance(seed);
+  const game = testGame();
+  const config = { newSeed: () => seed, newBoardId: () => mapId };
+  const entered = requireQuestDoc(
+    executeQuestRunCommand({
+      ...config,
+      progress: seekerProgress('seeker-1'),
+      command: { type: 'QUEST_ENTER', payload: { heroId: HERO, questId: 'seeker-1' } },
+      doc: null,
+      entrance,
+      game,
+    }),
+  );
+  const reloaded = testGame();
+  const [hex] = entered.doc.run.trail;
+  const stepped = requireQuestDoc(
+    executeQuestRunCommand({
+      ...config,
+      progress: entered.progress,
+      doc: parseQuestRunDoc(JSON.stringify(entered.doc)),
+      command: { type: 'QUEST_STEP', payload: { heroId: HERO, hex } },
+      entrance: null,
+      game: reloaded,
+    }),
+  );
+
+  for (const [state, registry, coordinates] of [
+    [entered, game, entrance.start],
+    [stepped, reloaded, hex],
+  ] as const) {
+    expect(registry.placedOn(HERO)).toBe(mapId);
+    expect(heroTileOn(registry.boardOf(mapId)!, HERO)?.coordinates).toEqual(coordinates);
+    expect(state.progress.presence).toEqual({ locationKey: 'silesia', mapId, coordinates });
+    expect(journeyTop(journeyOf(state.progress))).toEqual({
+      board: 'silesia',
+      mapId,
+      cell: coordinates,
+      owner: 'VISIT',
+    });
+  }
+});
 
 it('REQ-SAVE-02 the current srv-quest document survives loading and re-saving the visit', () => {
   const { doc } = questAtChest('seeker-current-document');

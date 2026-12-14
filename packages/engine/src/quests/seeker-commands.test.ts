@@ -72,7 +72,11 @@ function enter(seed = 's1') {
 describe('the seeker run commands', () => {
   it('leave the camp on ENTER, keep a document and give the camp back at the end', () => {
     const entered = enter();
-    expect(entered.progress.presence).toBeNull();
+    expect(entered.progress.presence).toEqual({
+      locationKey: 'silesia',
+      mapId: entered.doc?.board.mapId,
+      coordinates: entered.doc?.run.start,
+    });
     expect(entered.doc?.camp).toEqual(camp);
 
     const given = must(

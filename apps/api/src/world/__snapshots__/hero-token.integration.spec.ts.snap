@@ -250,7 +250,11 @@ exports[`the hero position in API answers (real Postgres) > REQ-HERO-04 every en
 
 exports[`the hero position in API answers (real Postgres) > REQ-HERO-04 the camp place a quest returns to is the camp the hero left 1`] = `
 {
-  "after": null,
+  "after": {
+    "coordinates": "cell#2",
+    "locationKey": "silesia",
+    "mapId": "board#3",
+  },
   "before": {
     "coordinates": "cell#1",
     "locationKey": "silesia",

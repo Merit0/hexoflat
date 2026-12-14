@@ -23,7 +23,7 @@ import { applyTradeCommand, type TradeContext } from './apply-trade-command';
 import { applyQuestCommand, type QuestApplyContext } from './apply-quest-command';
 import { foldQuestEvents } from '../quests/quest-hook';
 import type { PlayerCommand } from './player-commands';
-import type { ProgressState } from './progress-state';
+import { worldPresenceOf, type ProgressState } from './progress-state';
 
 export interface PlayerAggregates {
   inventory: InventoryState;
@@ -106,7 +106,7 @@ function foldQuest(
   const progress = outcome.changed.progress ?? aggregates.progress;
   const folded = foldQuestEvents(
     { progress, events: outcome.events },
-    aggregates.progress.presence?.locationKey,
+    worldPresenceOf(aggregates.progress)?.locationKey,
   );
   if (folded.progress === progress) return outcome;
   return {

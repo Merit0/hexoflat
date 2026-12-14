@@ -282,7 +282,7 @@ describe('Treasure Seeker entrance run lifecycle', () => {
     if (!resumed.ok) throw new Error(resumed.code);
     expect(resumed.doc?.run).toEqual(entered.doc?.run);
     expect(resumed.progress.knowledge.current).toBe(entered.progress.knowledge.current);
-    expect(resumed.progress.presence).toBeNull();
+    expect(resumed.progress.presence).toEqual(entered.progress.presence);
   });
 
   it('refuses another quest while a live run waits behind the door', () => {

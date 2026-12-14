@@ -564,12 +564,17 @@ describe.skipIf(!dbAvailable)(
       const ground = (opened.quest as { collect: { ground: { hex: unknown }[] } }).collect.ground;
       if (ground[0])
         answers.push(await sendQuest(userId, heroId, 'QUEST_PICKUP', { hex: ground[0].hex }));
-      answers.push(await quests.snapshot(userId, heroId));
+      const active = await quests.snapshot(userId, heroId);
+      answers.push(active);
       answers.push(await kit.service.snapshot(userId, heroId));
       answers.forEach((answer, index) =>
         expectNoSecrets(`quest answer #${index}`, answer, secrets, seeds),
       );
-      expect(((await progressOf(userId, heroId)).state as ProgressState).presence).toBeNull();
+      expect(((await progressOf(userId, heroId)).state as ProgressState).presence).toEqual({
+        locationKey: board.locationKey,
+        mapId: board.mapId,
+        coordinates: active.quest?.position,
+      });
     });
 
     it('DA5b-4 the same QUEST_CLAIM commandId sent twice leaves one unique instance', async () => {

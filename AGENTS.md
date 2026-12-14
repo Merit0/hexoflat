@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T7c: Seeker's ACTOR token and progress presence share the VISIT board and hex. Reload restores the actor, pause and exit keep the captured camp hex (REQ-JR-12).
 - T7b: static deltas keep drawing-scoped token ids and reject foreign prefixes in drawn-token references with `SAVE_FORMAT_UNSUPPORTED`.
 - T7a: battle movement and projected paths share the token standing rule on TOP and COVERED (REQ-BT-19).
 - T6: camp fog in the drawing, descent placeholder, content-driven placement, test-only `createServerWorld` and a pinned REQ-GEN-ID-03 seed (20/20); `start-battle` still serves guarded chests.

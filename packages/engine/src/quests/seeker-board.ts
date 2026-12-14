@@ -110,9 +110,10 @@ export function saveSeekerBoard(
 }
 
 export function standOnQuestBoard(game: GameBoards, doc: QuestRunDoc, heroId: string) {
-  const { mapId } = doc.board;
+  const { mapId, locationKey } = doc.board;
   const at = positionOf(doc.run);
-  const board = { mapId, map: game.boardOf(mapId)!, heroCoordinates: at };
+  const map = game.boardOf(mapId) ?? openSeekerBoard(doc.board, doc.run.seed, game);
+  const board = { mapId, locationKey, map, heroCoordinates: at };
   carryHero(board, board, heroId, at);
   return board;
 }

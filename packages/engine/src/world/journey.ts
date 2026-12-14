@@ -14,7 +14,7 @@ import {
   type CampLocationKey,
   type LocationKey,
 } from '../registry/location-key';
-import { boardOwnerOf, type BoardOwner } from './board-owner';
+import { boardOwnerOf, isSeekerBoardId, type BoardOwner } from './board-owner';
 import { presenceOn } from './board-arrival';
 import { HOME_LOCATION } from './enter-rule';
 import type { ServerWorld } from './server-world';
@@ -42,7 +42,7 @@ function frameOf(board: LocationKey, mapId: string | null, cell: IHexCoordinates
     board,
     mapId,
     cell: cell ? { ...cell } : null,
-    owner: boardOwnerOf(null, board),
+    owner: mapId && isSeekerBoardId(mapId) ? 'VISIT' : boardOwnerOf(null, board),
   };
 }
 
@@ -81,7 +81,8 @@ export function journeyOf(state: JourneyState): Journey {
     cell: presence.coordinates,
   };
   const { locationKey } = here;
-  if (!isCampLocation(locationKey)) return [home, ...framesTo(state, here)];
+  if (!isCampLocation(locationKey) || isSeekerBoardId(here.mapId))
+    return [home, ...framesTo(state, here)];
   const origin = portalOrigin(state);
   if (!origin || isCampLocation(origin.locationKey))
     return [{ ...frameOf(locationKey, here.mapId, here.cell), board: locationKey }];
