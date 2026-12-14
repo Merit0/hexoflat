@@ -420,6 +420,22 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
       expect(((await view(c)).collect as { items: unknown[] }).items).toEqual(placed.items);
     });
 
+    it('REQ-LOOT-115 a replayed loot between two views keeps the battle document and the same view', async () => {
+      const c = await won();
+      const revision = (await kit.service.snapshot(c.userId, c.heroId)).aggregates.progress!
+        .revision;
+      const commandId = randomUUID();
+      expect((await loot(c, { commandId, revision })).result).toBe('applied');
+      const first = await view(c);
+      const boardId = battleBoardMapId(String(first.id));
+      expect(await loot(c, { commandId, revision })).toMatchObject({ replayed: true });
+      expect(await readServerDocument(kit.db, c.expeditionId, boardId)).not.toBeNull();
+      expect(await view(c)).toEqual(first);
+      expect(await loot(c, { commandId, revision })).toMatchObject({ replayed: true });
+      expect(await view(c)).toEqual(first);
+      expect(await readServerDocument(kit.db, c.expeditionId, boardId)).not.toBeNull();
+    });
+
     it('REQ-LOOT-093 two different commandIds at once let exactly one succeed', async () => {
       const c = await won();
       const revision = (await kit.service.snapshot(c.userId, c.heroId)).aggregates.progress!

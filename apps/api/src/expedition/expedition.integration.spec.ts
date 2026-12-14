@@ -163,15 +163,45 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
     return rows.sort((a, b) => a.key.localeCompare(b.key));
   }
 
+  async function retiredOnlyIn(id: string) {
+    return kit.db.transaction(async (tx) => {
+      await tx.execute(
+        sql`create temp table expedition_blobs (like public.expedition_blobs including all) on commit drop`,
+      );
+      await tx.execute(
+        sql`insert into pg_temp.expedition_blobs select * from public.expedition_blobs where expedition_id = ${id}`,
+      );
+      await tx.execute(sql.raw(readFileSync(RETIRE_MIGRATION, 'utf8')));
+      const { rows } = await tx.execute<{ key: string; data: string }>(
+        sql`select key, data from pg_temp.expedition_blobs order by key`,
+      );
+      return rows.map(({ key, data }) => ({ key, data }));
+    });
+  }
+
   it('REQ-2: the migration deletes the retired documents and leaves the hero documents and the server maps untouched', async () => {
     const id = await expeditionWithRetiredRows();
 
-    await kit.db.execute(sql.raw(readFileSync(RETIRE_MIGRATION, 'utf8')));
-
-    expect(await rowsOf(id)).toEqual([
+    expect(await retiredOnlyIn(id)).toEqual([
       { key: 'nav', data: '{"k":1}' },
       { key: 'srv-index', data: '{}' },
     ]);
+    expect((await rowsOf(id)).map((row) => row.key)).toEqual(
+      [...RETIRED_KEYS, 'nav', 'srv-index'].sort((a, b) => a.localeCompare(b)),
+    );
+  });
+
+  it('REQ-2: running the migration in a test leaves the battle documents of other expeditions in place', async () => {
+    const id = await expeditionWithRetiredRows();
+    const other = await kit.newPlayer();
+    const otherId = await ensureExpedition(kit.db, other.userId, other.heroId);
+    await kit.db
+      .insert(expeditionBlobs)
+      .values({ expeditionId: otherId, key: 'battle:b1', data: '{}' });
+
+    await retiredOnlyIn(id);
+
+    expect(await rowsOf(otherId)).toEqual([{ key: 'battle:b1', data: '{}' }]);
   });
 
   it('REQ-1: never gives the browser a retired document still left in the database', async () => {
