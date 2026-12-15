@@ -3,7 +3,9 @@ import { EHexActionType } from '../enums/hex-action-type';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { hexAction, squadWorld } from '../squads/squad-test-setup';
 import { createServerWorld } from './hero-presence-test-setup';
-import type { ServerWorld } from './server-world';
+import { deserializeWorld, serializeWorld, type ServerWorld } from './server-world';
+import { testGame } from './game-boards-test-setup';
+import { standHeroAt } from './hero-presence';
 
 import { battleDocumentOf, restoreBattleDocument } from '../battle/battle-document';
 import { GameBoards } from './game-boards';
@@ -85,6 +87,18 @@ export function restoreTestWorldBattle(previous: TravelRun['world'], world: Trav
 
 const HERO_AT = { columnIndex: 3, rowIndex: 4 };
 const SQUAD_AT = { columnIndex: 4, rowIndex: 4 };
+
+export function restoreWithHeroOnSource({ world, now }: TravelRun) {
+  const game = testGame();
+  const stored: unknown = JSON.parse(JSON.stringify(serializeWorld(world)));
+  const restored = deserializeWorld(stored, now, game);
+  game.load(restored);
+  standHeroAt(restored, HERO, HERO_AT);
+  const sourceHero = game.tokenById(HERO);
+  game.tokenEvents.drain();
+  restoreTestWorldBattle(world, restored);
+  return { game, sourceHero };
+}
 
 const camps = new Map<string, ServerWorld>();
 

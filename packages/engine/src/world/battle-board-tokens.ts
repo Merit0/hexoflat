@@ -12,7 +12,6 @@ import {
   placeToken,
   removeToken,
   restoreToken,
-  tokenOn,
   type TokenCell,
 } from './token-commands';
 import { returnHexOf } from './hero-presence';
@@ -70,9 +69,8 @@ export function loadBattleBoard(
     const held = hero ? heroSpotOf(game, participant.id) : null;
     if (held && !restoring) transferHero('CROUPIER', game, participant.id, state.boardId, pos);
     else if (held) {
-      const token = tokenOn(held.map, held.tile, held.layer)!;
-      restoreToken(held.tile, held.layer, null);
-      restoreToken(tile, layer, token);
+      const token = removeToken('CROUPIER', held.map, held.tile, held.layer)!;
+      placeToken('CROUPIER', map, tile, token, layer);
     } else {
       if (layer === 'TOP' && tile.tokenId) {
         if (restoring) {

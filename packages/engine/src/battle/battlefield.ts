@@ -7,6 +7,7 @@ import { GameBoards } from '../world/game-boards';
 import HexMapModel from '../map/models/hex-map-model';
 import { HexTileModel } from '../map/models/hex-tile-model';
 import { parseCoordinateKey } from '../boards/board-cell-map';
+import { sha256Hex } from '../utils/hash/sha256';
 
 export const BATTLEFIELD_BIOMES = { crypt: BATTLEFIELD_CRYPT_MODEL } as const;
 export type BattlefieldBiome = keyof typeof BATTLEFIELD_BIOMES;
@@ -41,6 +42,10 @@ export type BattlefieldOpener = (source: BattleBoardSource) => Battlefield;
 
 export function battlefieldSeed(squadId: string, attempt: number): string {
   return `${squadId}:battlefield:${attempt}`;
+}
+
+export function battleRngSeed(worldSeed: string, fieldSeed: string): string {
+  return sha256Hex(JSON.stringify([worldSeed, fieldSeed]));
 }
 
 export function runBattlefieldPipeline(

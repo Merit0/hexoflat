@@ -21,7 +21,7 @@ import {
 } from './index';
 import { testGame } from './game-boards-test-setup';
 import { hpOf, handsOf, setHp, participantsOnSide, positionOf } from '../battle/participants';
-import { engaged, ok, started, Table } from './battle-world-test-setup';
+import { engaged, ok, restoreWithHeroOnSource, started, Table } from './battle-world-test-setup';
 import { GameBoards } from './game-boards';
 import { standHeroAt } from './hero-presence';
 import { battleBoardMapId } from '../battle/battle-field';
@@ -32,7 +32,7 @@ const SQUAD_AT = { columnIndex: 4, rowIndex: 4 };
 const PACK = idAt(HEXOBJECT_KEYS.SKELETON_PACK, SQUAD_AT);
 
 describe('REQ-SRV-BTL-001 a battle the server holds', () => {
-  it('REQ-HERO-01 carries the same hero token into battle and back, and moves remains to TOP', () => {
+  it('REQ-HERO-01 K2 carries the same hero token at battle start, restore and close', () => {
     const table = new Table(engaged());
     const game = GameBoards.ofBoard(table.run.world.map);
     game.load(table.run.world);
@@ -48,6 +48,29 @@ describe('REQ-SRV-BTL-001 a battle the server holds', () => {
     expect(game.tokenById(HERO)).toBe(hero);
     expect(game.placedOn(HERO)).toBe(boardId);
     expect(presenceOn(table.run.world).mapId).toBe(boardId);
+
+    const { game: restoredGame, sourceHero } = restoreWithHeroOnSource(table.run);
+    expect(sourceHero?.id).toBe(HERO);
+    expect(restoredGame.tokenEvents.drain()).toMatchObject([
+      {
+        type: 'TOKEN_REMOVED',
+        payload: {
+          actor: 'CROUPIER',
+          tokenId: HERO,
+          boardId: table.run.world.mapId,
+          at: HERO_AT,
+          layer: 'ACTOR',
+        },
+      },
+      {
+        type: 'TOKEN_PLACED',
+        payload: { actor: 'CROUPIER', tokenId: HERO, boardId, layer: 'ACTOR' },
+      },
+    ]);
+    expect(restoredGame.placedOn(HERO)).toBe(boardId);
+    expect(restoredGame.tokenById(HERO)).toBe(sourceHero);
+    expect(restoredGame.tokenById(HERO)?.id).toBe(HERO);
+
     const enemies = participantsOnSide(table.battle, 'enemies');
     const enemy = enemies[0];
     const token = game.tokenById(enemy.id);
@@ -80,7 +103,9 @@ describe('REQ-SRV-BTL-001 a battle the server holds', () => {
     });
     expect(game.boardOf(boardId)).toBeNull();
   });
+});
 
+describe('REQ-SRV-BTL-001 commands in a battle the server holds', () => {
   it('starts from the server state: hero health and hands come from progress and inventory', () => {
     const run = engaged();
     run.progress.health.current = 2;
@@ -106,12 +131,13 @@ describe('REQ-SRV-BTL-001 a battle the server holds', () => {
     );
   });
 
-  it('keeps every secret out of the answer: seed, RNG, history, wounds, clocks', () => {
-    const table = started();
+  it('K6 keeps every secret out of the answer: seed, RNG, history, wounds, clocks', () => {
+    const table = started('secret-world-a');
     table.playUntil('enemies');
     const out = ok(table.send({ kind: 'run-enemy-turn', heroId: HERO }, table.run.now + 1000));
     const text = JSON.stringify(out.steps);
     expect(text).not.toContain(table.battle.seed);
+    expect(text).not.toContain(table.run.world.worldSeed);
     for (const key of ['"seed"', '"taskHistory"', '"wounds"', '"turnClockMs"']) {
       expect(text).not.toContain(key);
     }

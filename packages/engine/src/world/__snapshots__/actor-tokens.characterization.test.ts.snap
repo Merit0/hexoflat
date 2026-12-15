@@ -277,7 +277,7 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
     "DELVE_CLOSED",
     "HERO_RESPAWNED",
   ],
-  "commands": 48,
+  "commands": 51,
   "creatures": [
     {
       "hp": 0,
@@ -292,7 +292,7 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
       "side": "enemies",
     },
     {
-      "hp": 3,
+      "hp": 5,
       "id": "<token#3>",
       "kind": "skeleton-warrior",
       "side": "enemies",
@@ -482,7 +482,7 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
     "BATTLE_CLOSED",
     "HERO_RESPAWNED",
   ],
-  "commands": 51,
+  "commands": 52,
   "creatures": [
     {
       "hp": 0,
@@ -491,7 +491,7 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
       "side": "heroes",
     },
     {
-      "hp": 1,
+      "hp": 0,
       "id": "<token#2>",
       "kind": "skeleton-warrior",
       "side": "enemies",
@@ -657,8 +657,8 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
 
 exports[`REQ-ACT-03 characterization: a reload in the middle of a battle > on a delve board: reloading the world before every command changes nothing 1`] = `
 {
-  "commands": 15,
-  "hash": "c86534845fee495f",
+  "commands": 13,
+  "hash": "0ca620e5f862df1a",
   "outcome": "defeat",
 }
 `;
@@ -666,7 +666,7 @@ exports[`REQ-ACT-03 characterization: a reload in the middle of a battle > on a 
 exports[`REQ-ACT-03 characterization: a reload in the middle of a battle > on a static board: reloading the world before every command changes nothing 1`] = `
 {
   "commands": 15,
-  "hash": "7aa67a1023f8e88b",
+  "hash": "68e02c2bf374432d",
   "outcome": "defeat",
 }
 `;

@@ -465,9 +465,7 @@ describe.skipIf(!dbAvailable)(
     const itemsOf = (lists: LootLists) =>
       lists.map((list) => list.map(({ itemKey, amount }) => ({ itemKey, amount })));
 
-    function predictFromPublicData(view: BattleProjection) {
-      const [squadId, attempt] = view.id.split('#');
-      const seed = battlefieldSeed(squadId, Number(attempt));
+    function predictFromPublicData(view: BattleProjection, fieldSeed: string) {
       return view.collect!.graves.map(({ hex }) => {
         const tables = view.creatures
           .filter((c) => c.side === 'enemies' && !isAlive(c) && sameHex(positionOf(view, c), hex))
@@ -477,7 +475,7 @@ describe.skipIf(!dbAvailable)(
           rollContainerContents({
             kind: 'grave',
             tables,
-            seed,
+            seed: fieldSeed,
             sourceId: view.id,
             targetKey: coordinateKey(hex),
             dropContext: locationDropContext('cave'),
@@ -488,15 +486,23 @@ describe.skipIf(!dbAvailable)(
 
     it('LG5g-1 the client cannot reproduce the grave contents from client-visible battle data', async () => {
       const c = await wonGrave(HEXOBJECT_KEYS.BONE_COURT);
-      const { battleView } = (await world.snapshot(c.userId, c.heroId)) as {
+      const snapshot = (await world.snapshot(c.userId, c.heroId)) as {
         battleView: BattleProjection;
       };
-      const stored = (await heldWorld(c.userId, c.heroId)).loaded.battle!.collect!.graves;
+      const { battleView } = snapshot;
+      const { loaded } = await heldWorld(c.userId, c.heroId);
+      const battle = loaded.battle!;
+      const [squadId, attempt] = battleView.id.split('#');
+      const fieldSeed = battlefieldSeed(squadId, Number(attempt));
+      expect(battle.seed).not.toBe(fieldSeed);
+      expect(battleView).not.toHaveProperty('seed');
+      expectNoSeeds('battle snapshot', snapshot, [battle.seed, loaded.worldSeed]);
+      const stored = battle.collect!.graves;
       const actual = battleView.collect!.graves.map(({ hex }) =>
         itemsOf(stored.find((grave) => sameHex(grave.hex, hex))!.container!.contents!),
       );
       expect(actual.flat(2).length).toBeGreaterThan(0);
-      expect(predictFromPublicData(battleView)).not.toEqual(actual);
+      expect(predictFromPublicData(battleView, fieldSeed)).not.toEqual(actual);
     });
 
     async function boardHero() {

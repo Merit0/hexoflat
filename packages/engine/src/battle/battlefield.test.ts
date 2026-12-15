@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import { BATTLEFIELD_CRYPT_MODEL } from '../content/boards/models/battlefield-crypt';
 import { battleDistance, hexNeighbours } from './hex-battle-geom';
-import { battlefieldSeed, generateBattlefield, type Battlefield } from './battlefield';
+import {
+  battleRngSeed,
+  battlefieldSeed,
+  generateBattlefield,
+  type Battlefield,
+} from './battlefield';
 import { coordinateKey } from '../utils/hex-utils';
 import { parseCoordinateKey } from '../boards/board-cell-map';
 import { fieldBoulders, fieldLooks } from './battle-test-setup';
@@ -53,6 +58,14 @@ function hasPushCombo(field: Battlefield): boolean {
       ),
     );
 }
+
+it('K6 derives a reproducible battle RNG seed from the private world and field seeds', () => {
+  const fieldSeed = battlefieldSeed('enc-7', 0);
+  const rngSeed = battleRngSeed('private-world-a', fieldSeed);
+  expect(battleRngSeed('private-world-a', fieldSeed)).toBe(rngSeed);
+  expect(battleRngSeed('private-world-b', fieldSeed)).not.toBe(rngSeed);
+  expect(rngSeed).not.toBe(fieldSeed);
+});
 
 describe('REQ-ENC-006 battlefield', () => {
   it('builds the same board from the same squad and attempt', () => {

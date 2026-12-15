@@ -15,6 +15,7 @@ import type {
   BattleState,
 } from '../battle/battle-state';
 import {
+  battleRngSeed,
   battlefieldSeed,
   generateBattlefield,
   type Battlefield,
@@ -243,6 +244,7 @@ export function beginBattle(
   const plan = deploySquads(groups, engagement, fighters, world.openBattlefield);
   const setup = {
     ...plan.deployment.setup,
+    seed: battleRngSeed(world.loot.seed, plan.field.seed),
     taskHistory: world.knowledge?.history ?? {},
     tokenSecret: { seed: world.loot.seed, mapId: world.loot.sourceId },
   };
