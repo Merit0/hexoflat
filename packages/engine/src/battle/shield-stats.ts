@@ -15,9 +15,7 @@ export function itemShieldBase(item: BattleItem | null | undefined): {
   const type = EQUIPMENT_TYPES.find((type) => type.key === typeKey);
   if (type) return { sides: type.block?.sides ?? 0 };
   const native = BATTLE_ITEMS[item.key]?.block;
-  if (native) return native;
-  // Keep unknown legacy battle items loadable; known gear always reads current content.
-  return { sides: item.shieldCapacity ?? 0 };
+  return native ?? { sides: 0 };
 }
 
 export function battleShieldSides(creature: Pick<BattleCreature, 'hands' | 'equipment'>): number {

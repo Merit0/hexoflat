@@ -51,7 +51,7 @@ describe('REQ-BTL-004 melee strike', () => {
         skeleton(
           's1',
           { columnIndex: 10, rowIndex: 8 },
-          { hands: { right: null, left: { key: 'bone-buckler', shieldCapacity: 1 } } },
+          { hands: { right: null, left: { key: 'bone-buckler' } } },
         ),
       ]),
       ['s1', 'hero'],

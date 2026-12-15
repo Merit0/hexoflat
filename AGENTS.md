@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T8-1 (K4a): battle items carry no `shieldCapacity`; shield sides come only from content (equipment `block.sides`, `BATTLE_ITEMS` block), an unknown item has 0
 - T6b (1–4): REQ-LOOT-092 fixed, enemy token types by kind, `srv-quest` version 2; grave entry-hex loot kept with its tableRule (`loot-plan.md` §1.1); e2e fixture `solve-entry-puzzle` saves presence (REQ-HERO-09); a boxed-in hero on a grave can always close the battle (REQ-LOOT-089). Known deviation: VISIT owner from the `seeker:` id prefix, revisit after T7.
 - T6b-2: enemy kinds have their own token types with remains sprites; Seeker always plays on its board (`srv-quest` version 2, no run ground or chest container); descent sprite from content; `testItemToken` in test setup; migration 0011 test on its own rows. `useVacatedEntry` kept, its rule wording is open (D).
 - T7c: Seeker's ACTOR token and progress presence share the VISIT board and hex. Reload restores the actor, pause and exit keep the captured camp hex (REQ-JR-12).

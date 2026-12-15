@@ -3,7 +3,7 @@ import type { BattleHand, BattleItem } from '@hexoflat/engine/battle/battle-stat
 import { weaponHandsLeft } from './battle-tool-hex';
 
 const SWORD: BattleItem = { key: 'sword', power: 2 };
-const SHIELD: BattleItem = { key: 'wooden-shield', shieldCapacity: 2 };
+const SHIELD: BattleItem = { key: 'wooden-shield' };
 
 function left(
   hands: Partial<Record<BattleHand, BattleItem | null>>,

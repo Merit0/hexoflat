@@ -109,7 +109,7 @@ describe('shield healing on a successful block', () => {
       ...bagOf(participantsOf(state)[0]),
       handsOf(participantsOf(state)[0]).left!,
     ]);
-    setHand(participantsOf(state)[0], 'left', { key: 'wooden-shield', shieldCapacity: 1 });
+    setHand(participantsOf(state)[0], 'left', { key: 'wooden-shield' });
     expect(hpOf(participantsOf(resolveBlock(state).battle)[0])).toBe(2);
   });
 

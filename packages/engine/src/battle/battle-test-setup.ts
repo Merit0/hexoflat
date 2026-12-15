@@ -41,7 +41,7 @@ export function hero(
     force: 1,
     hands: {
       right: { key: 'sword', power: 2 },
-      left: { key: 'wooden-shield', shieldCapacity: 2 },
+      left: { key: 'wooden-shield' },
     },
     bag: [],
     ...overrides,

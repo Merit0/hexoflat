@@ -21,7 +21,7 @@ const EAST = { columnIndex: 10, rowIndex: 8 };
 const WEST = { columnIndex: 8, rowIndex: 8 };
 const FAR_EAST = { columnIndex: 12, rowIndex: 8 };
 const FAR_WEST = { columnIndex: 6, rowIndex: 8 };
-const SHIELDED = { left: { key: 'wooden-shield', shieldCapacity: 2 } };
+const SHIELDED = { left: { key: 'wooden-shield' } };
 
 function bytes(battle: BattleState | undefined): string {
   return JSON.stringify(battle);

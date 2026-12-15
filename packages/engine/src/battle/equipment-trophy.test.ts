@@ -178,7 +178,7 @@ describe('A09 lethal weapon Trophy', () => {
 
   it('a blocked hit does not capture a Trophy bonus', () => {
     const state = ready(2);
-    setHand(participantsOf(state)[1], 'left', { key: 'bone-buckler', shieldCapacity: 2 });
+    setHand(participantsOf(state)[1], 'left', { key: 'bone-buckler' });
     const pending = strikeOpened(state, 'hero', 'target');
     const shielded = enemyDoes(
       pending,
