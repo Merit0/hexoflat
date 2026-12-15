@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T8-4c (K5): the player and quest services replay only their own journal record; another `aggregateKind` or command type is `FORBIDDEN` (REQ-SAVE-28).
 - T8-4b (K5): opaque squad battle IDs and fog-filtered client events, including journal replay. The field layout stays the same and battle RNG uses the new ID.
 - T8-4a (K5): client snapshots and command replies use a client engagement without squad IDs. Web hydrates it separately from the stored server engagement (REQ-GEN-FOG-11).
 - T8-3 (K2, K6): battle restore carries the same hero token through croupier remove and place events. Battle RNG combines the private world seed and the field seed with SHA-256.

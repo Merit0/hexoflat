@@ -368,6 +368,92 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
     }
   });
 
+  it('REQ-SAVE-28 a commandId replays only in the service and for the command type that journaled it', async () => {
+    const { userId } = await kit.newPlayer();
+    const client = await connect(userId);
+    await waitFor(client, 'connect');
+    const snapshot = waitFor<Snapshot>(client, 'hero:snapshot');
+    client.emit('hero:subscribe', {});
+    const { heroId, aggregates } = await snapshot;
+    const send = (channel: string, reply: string, body: Record<string, unknown>) => {
+      const answer = Promise.race([
+        waitFor<Record<string, unknown>>(client, reply).then((payload) => ({
+          channel: reply,
+          payload,
+        })),
+        waitFor<Record<string, unknown>>(client, 'hero:error').then((payload) => ({
+          channel: 'hero:error',
+          payload,
+        })),
+      ]);
+      client.emit(channel, body);
+      return answer;
+    };
+    const refused = (commandId: string) => ({
+      channel: 'hero:error',
+      payload: { code: 'FORBIDDEN', commandId },
+    });
+
+    const worldId = randomUUID();
+    const entered = await send('world:command', 'world:result', {
+      commandId: worldId,
+      heroId,
+      aggregate: 'progress',
+      expectedRevision: aggregates.progress.revision,
+      command: { type: 'WORLD_ENTER', payload: { heroId, locationKey: 'camping' } },
+    });
+    expect(entered.payload).toMatchObject({ result: 'applied' });
+    const progressRevision = (entered.payload as unknown as Result).aggregates.progress.revision;
+    const quest = (commandId: string) => ({
+      commandId,
+      heroId,
+      aggregate: 'progress',
+      expectedRevision: progressRevision,
+      command: { type: 'QUEST_PAUSE', payload: { heroId } },
+    });
+
+    const inventoryRevision = aggregates.inventory.revision;
+    const heroCommand = (type: string, commandId: string) =>
+      envelope(heroId, type, {}, inventoryRevision, { commandId });
+    expect(
+      await send('hero:command', 'hero:result', heroCommand('CLAIM_CAMP_CHEST', worldId)),
+    ).toEqual(refused(worldId));
+    expect(await send('quest:command', 'quest:result', quest(worldId))).toEqual(refused(worldId));
+
+    const claimId = randomUUID();
+    const claimed = await send(
+      'hero:command',
+      'hero:result',
+      heroCommand('CLAIM_CAMP_CHEST', claimId),
+    );
+    expect(claimed.channel).toBe('hero:result');
+    expect(
+      await send('hero:command', 'hero:result', heroCommand('CLAIM_CAMP_CHEST', claimId)),
+    ).toEqual({
+      channel: 'hero:result',
+      payload: expect.objectContaining({
+        result: claimed.payload.result,
+        events: claimed.payload.events,
+        replayed: true,
+      }) as unknown,
+    });
+    expect(await send('hero:command', 'hero:result', heroCommand('SORT_STASH', claimId))).toEqual(
+      refused(claimId),
+    );
+
+    const questId = randomUUID();
+    const paused = await send('quest:command', 'quest:result', quest(questId));
+    expect(paused.channel).toBe('quest:result');
+    expect(await send('quest:command', 'quest:result', quest(questId))).toEqual({
+      channel: 'quest:result',
+      payload: expect.objectContaining({
+        result: paused.payload.result,
+        events: paused.payload.events,
+        replayed: true,
+      }) as unknown,
+    });
+  });
+
   it('refuses a world command before subscribing', async () => {
     const mine = await kit.newPlayer();
     const client = await connect(mine.userId);

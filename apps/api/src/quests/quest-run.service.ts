@@ -190,7 +190,12 @@ export class QuestRunService {
         ...extra,
       });
       if (prior) {
-        if (prior.heroId !== heroId || prior.userId !== userId) {
+        if (
+          prior.heroId !== heroId ||
+          prior.userId !== userId ||
+          prior.aggregateKind !== aggregate ||
+          prior.commandType !== command.type
+        ) {
           throw new PlayerCommandError('FORBIDDEN');
         }
         return respond(

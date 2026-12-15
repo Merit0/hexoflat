@@ -382,7 +382,12 @@ export class PlayerCommandService {
       .where(eq(commandJournal.commandId, commandId))
       .limit(1);
     if (prior) {
-      if (prior.heroId !== heroId || prior.userId !== userId) {
+      if (
+        prior.heroId !== heroId ||
+        prior.userId !== userId ||
+        prior.aggregateKind !== input.aggregateKind ||
+        prior.commandType !== input.commandType
+      ) {
         throw new PlayerCommandError('FORBIDDEN');
       }
       return {
