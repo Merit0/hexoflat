@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import type { BattleCreatureView, BattleLayoutInput, BattleState } from '../battle/battle-state';
 import type { Vector } from '../battle/battlefield-setup';
+import { battlefieldSeed } from '../battle/battlefield';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import { normalizeTokenIds } from '../boards/token-ids-test-setup';
 import { delveProfileOf } from '../content/delves';
@@ -177,13 +178,19 @@ function started(run: TravelRun) {
   return outcome;
 }
 
+function fieldSeedOf(battleId: string): string {
+  if (battleId.includes('+')) return battlefieldSeed(battleId, 0);
+  const [squadId, attempt] = battleId.split('#');
+  return battlefieldSeed(squadId, Number(attempt));
+}
+
 function serverPlacement(battle: BattleState): Placement {
   const { biome, direction, ambush } = battle.placement!;
   const { field, creatures, advantage } = projectBattleForViewer(battle, 'heroes');
   return {
     battleId: battle.id,
     biome,
-    seed: battle.seed,
+    seed: fieldSeedOf(battle.id),
     direction,
     ambush,
     layout: { id: battle.id, seed: battle.seed, field, creatures, advantage },
