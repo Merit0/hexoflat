@@ -1,4 +1,5 @@
 import type HexMapModel from '../map/models/hex-map-model';
+import type { DomainEvent } from '../commands/types';
 import { coordinateKey } from '../utils/hex-utils';
 import type { ProjectedBoard } from './client-projection';
 import { tokenOn } from './token-commands';
@@ -27,6 +28,32 @@ export function visibleTokenSpots(map: HexMapModel, visibility: ProjectedBoard) 
 }
 
 export type VisibleTokenBoards = ReadonlyMap<string, ReadonlyMap<string, string>>;
+
+export interface SquadEventProjection {
+  battleId?: string;
+  visibleSquadIds: readonly string[];
+}
+
+export function projectSquadEvents(
+  events: readonly DomainEvent[],
+  { battleId, visibleSquadIds }: SquadEventProjection,
+): DomainEvent[] {
+  return events.flatMap((event) => {
+    switch (event.type) {
+      case 'AMBUSH':
+      case 'BATTLE_REQUESTED':
+      case 'BATTLE_CLOSED':
+        return battleId ? [{ type: event.type, payload: { battleId } }] : [];
+      case 'SQUAD_SCOUTED':
+      case 'SQUAD_DEFEATED': {
+        const { squadId } = event.payload as { squadId: string };
+        return visibleSquadIds.includes(squadId) ? [{ type: event.type, payload: {} }] : [];
+      }
+      default:
+        return [event];
+    }
+  });
+}
 
 export function projectTokenEvents(
   events: readonly TokenEvent[],

@@ -83,11 +83,16 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     return (await world.snapshot(userId, heroId)) as ClientWorld;
   }
 
-  async function send(player: Player, type: string, payload: Record<string, unknown>) {
+  async function send(
+    player: Player,
+    type: string,
+    payload: Record<string, unknown>,
+    commandId = randomUUID(),
+  ) {
     const { userId, heroId } = player;
     const progress = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
     return world.execute(userId, {
-      commandId: randomUUID(),
+      commandId,
       heroId,
       aggregate: 'progress',
       expectedRevision: progress.revision,
@@ -212,10 +217,22 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     expect(squadsSeeing(held.map, target)).toHaveLength(1);
     await saveHeld(player, held);
 
-    const stepped = await send(player, 'WORLD_STEP', { target });
+    const commandId = randomUUID();
+    const stepped = await send(player, 'WORLD_STEP', { target }, commandId);
 
     expect(stepped.result).toBe('applied');
-    expect(stepped.events.map(({ type }) => type)).toContain('AMBUSH');
+    const battleEvents = stepped.events.filter(({ type }) =>
+      ['AMBUSH', 'BATTLE_REQUESTED'].includes(type),
+    );
+    const battleId = (battleEvents[0]?.payload as { battleId?: string })?.battleId;
+    expect(battleId).toMatch(/^battle:[0-9a-f]{16}$/);
+    expect(battleEvents).toEqual([
+      { type: 'AMBUSH', payload: { battleId } },
+      { type: 'BATTLE_REQUESTED', payload: { battleId } },
+    ]);
+    const replay = await send(player, 'WORLD_STEP', { target }, commandId);
+    expect(replay.replayed).toBe(true);
+    expect(replay.events).toEqual(stepped.events);
     expect(stepped.engagement).toMatchObject({ ambush: true });
     expect(stepped.engagement).not.toHaveProperty('squadId');
     expect(stepped.engagement).not.toHaveProperty('squadIds');
@@ -225,6 +242,9 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
       same(candidate.coordinates, tile.coordinates),
     )!;
     expect(watcherTile.isRevealed).toBe(false);
+    expect((await send(player, 'WORLD_BATTLE', { kind: 'start' })).steps?.[0].battle?.id).toBe(
+      battleId,
+    );
   });
 
   it('REQ-GEN-FOG-05 the delve e2e fixtures are refused while e2e fixtures are disabled', async () => {
@@ -462,7 +482,8 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
       world.battleFixture(player.userId, player.heroId, { kind: 'finish', outcome: 'victory' }),
     );
 
-    const closed = await send(player, 'WORLD_BATTLE', { kind: 'close' });
+    const commandId = randomUUID();
+    const closed = await send(player, 'WORLD_BATTLE', { kind: 'close' }, commandId);
     expect(closed.result).toBe('applied');
     const settled = await heldWorld(player);
     expect(settled.map.tiles.find((tile) => same(tile.coordinates, visibleAt))?.tokenId).toBeNull();
@@ -485,5 +506,14 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
       ]),
     );
     expect(JSON.stringify(closed.tokenEvents ?? [])).not.toContain(hiddenId);
+    const defeated = { type: 'SQUAD_DEFEATED', payload: {} };
+    expect(closed.events.filter(({ type }) => type === defeated.type)).toEqual([defeated]);
+    expect(
+      closed.steps?.flatMap(({ events }) => events).filter(({ type }) => type === defeated.type),
+    ).toEqual([defeated]);
+    expect(JSON.stringify([closed.events, closed.steps])).not.toContain(hiddenId);
+    const replay = await send(player, 'WORLD_BATTLE', { kind: 'close' }, commandId);
+    expect(replay.replayed).toBe(true);
+    expect(replay.events).toEqual(closed.events);
   });
 });

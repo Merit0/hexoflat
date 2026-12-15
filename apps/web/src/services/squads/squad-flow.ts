@@ -67,11 +67,9 @@ function furnishDeploy() {
 async function settleClosed(reply: BattleReply): Promise<void> {
   const world = useWorldMapStore();
   const battleStore = useBattleStore();
-  const closed = reply.events.find((event) => event.type === 'BATTLE_CLOSED');
-  const outcome = (closed?.payload as { outcome?: string } | undefined)?.outcome;
   const result = reply.result;
   closeHeroOverlays();
-  if (outcome === 'defeat' && result?.travel) {
+  if (result?.travel) {
     await world.respawnHeroAtCamping(result);
     announceDelveClosed(result.events);
     return;

@@ -17,6 +17,10 @@ import { testGame } from '../world/game-boards-test-setup';
 import { createServerWorld, teleportHero } from '../world/hero-presence-test-setup';
 import { participantsOf, hpOf, positionOf } from '../battle/participants';
 import { reloadedBattle } from '../battle/battle-entry-test-setup';
+import { projectSquadEvents } from '../world/client-token-events';
+import { coordinateKey } from '../utils/hex-utils';
+import { squadBattleId } from './squad-battle';
+import { engagedSquads } from './squad-state';
 
 const START = { columnIndex: 1, rowIndex: 4 };
 const OVERLAP = { columnIndex: 2, rowIndex: 4 };
@@ -72,6 +76,30 @@ it.each(['cave', 'silesia'] as const)(
     expect(state.heroes[HERO].coordinates).toEqual(OVERLAP);
   },
 );
+
+it('REQ-GEN-FOG-13 a fogged ambush announces only an opaque, deterministic battle id', () => {
+  const state = delve();
+  const events = moveHero(state, END);
+  const groups = engagedSquads(state.map, state.engagement!)!;
+  expect(groups).toHaveLength(2);
+  expect(groups.every(({ tile }) => !tile.isRevealed)).toBe(true);
+
+  const worldSeed = state.loot!.seed;
+  const battleId = squadBattleId(worldSeed, groups);
+  expect(battleId).toMatch(/^battle:[0-9a-f]{16}$/);
+  expect(squadBattleId(worldSeed, groups)).toBe(battleId);
+  expect(squadBattleId(`another:${worldSeed}`, groups)).not.toBe(battleId);
+  expect(battleId).not.toContain(state.location!.mapId);
+  for (const { squad, tile } of groups) {
+    expect(battleId).not.toContain(squad.id);
+    expect(battleId).not.toContain(coordinateKey(tile.coordinates));
+  }
+
+  expect(projectSquadEvents(events.slice(1), { battleId, visibleSquadIds: [] })).toEqual([
+    { type: 'AMBUSH', payload: { battleId } },
+    { type: 'BATTLE_REQUESTED', payload: { battleId } },
+  ]);
+});
 
 describe('REQ-DELVE-011', () => {
   it('opens the same single engagement on a paid or effort step', () => {
@@ -152,7 +180,12 @@ describe('REQ-DELVE-011', () => {
     for (let attempt = 0; attempt < 70; attempt++) {
       boss.creature.attempts = attempt;
       for (const heroAt of getHexNeighbors(PACK_AT)) {
-        const plan = planSquadBattle(state.map, { ...state.engagement!, heroAt }, heroes);
+        const plan = planSquadBattle(
+          state.map,
+          { ...state.engagement!, heroAt },
+          heroes,
+          state.loot!.seed,
+        );
         expect(plan.deployment.setup.creatures.length, plan.battleId).toBe(7);
       }
     }

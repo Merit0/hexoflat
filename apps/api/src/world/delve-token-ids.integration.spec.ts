@@ -218,15 +218,15 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
       actionType: EHexActionTypeForTests.OPEN,
     });
     expect(guarded.result).toBe('applied');
-    expect(guarded.events.find(({ type }) => type === 'BATTLE_REQUESTED')?.payload).toMatchObject({
-      squadId: guardId,
-      squadIds: [guardId],
-    });
+    const requested = guarded.events.find(({ type }) => type === 'BATTLE_REQUESTED');
+    const battleId = (requested?.payload as { battleId?: string } | undefined)?.battleId;
+    expect(battleId).toMatch(/^battle:[0-9a-f]{16}$/);
+    expect(requested?.payload).toEqual({ battleId });
     expect((await heldWorld(player)).engagement).toMatchObject({ squadIds: [guardId] });
     expect((await send(player, 'WORLD_BATTLE', { kind: 'start' })).result).toBe('applied');
 
     const fighting = await heldWorld(player);
-    expect(fighting.battle!.id.startsWith(guardId)).toBe(true);
+    expect(battleId).toBe(fighting.battle!.id);
     for (const creature of participantsOf(fighting.battle!))
       if (creature.side === 'enemies') setHp(creature, 0);
     fighting.battle!.outcome = 'victory';
@@ -234,9 +234,10 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
     await saveWorld(player, fighting);
     const closed = await send(player, 'WORLD_BATTLE', { kind: 'close' });
     expect(closed.result).toBe('applied');
-    expect(closed.events.find(({ type }) => type === 'SQUAD_DEFEATED')?.payload).toEqual({
-      squadId: guardId,
-    });
+    expect(closed.events.find(({ type }) => type === 'SQUAD_DEFEATED')?.payload).toEqual({});
+    expect(closed.tokenEvents?.find(({ type }) => type === 'TOKEN_REMOVED')?.payload).toMatchObject(
+      { tokenId: guardId },
+    );
 
     const looted = await send(player, 'WORLD_ACTION', {
       ...open,

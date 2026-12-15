@@ -41,6 +41,7 @@ import { done, refuse, type Outcome, type SquadWorld } from './squad-actions';
 import { BATTLE_CENTRE } from '../battle/hex-battle-geom';
 import { battleBoardMapId } from '../battle/battle-field';
 import { changeTokenState, removeToken } from '../world/token-commands';
+import { sha256Hex } from '../utils/hash/sha256';
 import {
   hpOf,
   maxHpOf,
@@ -105,10 +106,23 @@ export function planSquadBattle(
   map: HexMapModel,
   engagement: Pick<Engagement, 'squadId' | 'squadIds' | 'ambush' | 'heroAt'>,
   heroes: BattleCreatureView[],
+  worldSeed: string,
 ): SquadBattlePlan {
   const groups = engagedSquads(map, engagement);
   if (!groups) throw new Error(`Unknown squad in engagement: ${engagement.squadId}`);
-  return deploySquads(groups, engagement, heroes);
+  return deploySquads(groups, engagement, heroes, worldSeed);
+}
+
+export function squadBattleId(worldSeed: string, groups: readonly PlacedSquad[]): string {
+  const attempts = groups.map(({ squad }) => [squad.id, squad.creature.attempts ?? 0]);
+  return `battle:${sha256Hex(JSON.stringify([worldSeed, attempts])).slice(0, 16)}`;
+}
+
+export function squadFieldSeed(groups: readonly PlacedSquad[]): string {
+  const { squad } = groups[0];
+  if (groups.length === 1) return battlefieldSeed(squad.id, squad.creature.attempts ?? 0);
+  const label = groups.map(({ squad }) => `${squad.id}#${squad.creature.attempts ?? 0}`).join('+');
+  return battlefieldSeed(label, 0);
 }
 
 export function battlePlacementOf(
@@ -130,15 +144,11 @@ function deploySquads(
   groups: readonly PlacedSquad[],
   engagement: Pick<Engagement, 'ambush' | 'heroAt'>,
   heroes: BattleCreatureView[],
+  worldSeed: string,
   openField: BattlefieldOpener = generateField,
 ): SquadBattlePlan {
-  const { squad } = groups[0];
-  const attempt = squad.creature.attempts ?? 0;
-  const battleId = groups
-    .map(({ squad }) => `${squad.id}#${squad.creature.attempts ?? 0}`)
-    .join('+');
-  const seed =
-    groups.length === 1 ? battlefieldSeed(squad.id, attempt) : battlefieldSeed(battleId, 0);
+  const battleId = squadBattleId(worldSeed, groups);
+  const seed = squadFieldSeed(groups);
   const placement = battlePlacementOf(groups, engagement);
   const field = openField({
     kind: 'BATTLE',
@@ -241,7 +251,7 @@ export function beginBattle(
   if (!groups) return refuse('UNKNOWN_SQUAD');
   if (!world.loot) throw new Error('NO_SERVER_SECRET');
   const fighters = heroes.map((hero) => withInventoryLoadout(hero, world.inventory));
-  const plan = deploySquads(groups, engagement, fighters, world.openBattlefield);
+  const plan = deploySquads(groups, engagement, fighters, world.loot.seed, world.openBattlefield);
   const setup = {
     ...plan.deployment.setup,
     seed: battleRngSeed(world.loot.seed, plan.field.seed),

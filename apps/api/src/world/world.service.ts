@@ -75,10 +75,14 @@ import {
 import { resetDelvesWorld } from '@hexoflat/engine/world/reset-delves-world';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
+import { squadBattleId } from '@hexoflat/engine/squads/squad-battle';
+import { engagedSquads } from '@hexoflat/engine/squads/squad-state';
 import {
+  projectSquadEvents,
   projectTokenEvents,
   visibleTokenSpots,
   type ClientTokenEvent,
+  type SquadEventProjection,
 } from '@hexoflat/engine/world/client-token-events';
 import { presenceOn } from '@hexoflat/engine/world/board-arrival';
 import { readDevDelveAccess } from '../common/dev-delve-access';
@@ -151,6 +155,7 @@ export interface WorldResponse {
 }
 
 const SURFACE_OF_DELVES = mainBoardOf(LOCATION_DIMENSIONS[CAMP_LOCATION]);
+const SQUAD_EVENT_PROJECTION = 'SQUAD_EVENT_PROJECTION';
 
 function trackWorldProgress<T extends { ok: boolean; events: DomainEvent[] }>(
   before: ProgressState,
@@ -389,6 +394,7 @@ export class WorldService {
             before.set(id, visibleTokenSpots(map, 'UNFOGGED'));
           }
         }
+        return spots;
       };
       const response = await this.run(
         tx,
@@ -419,7 +425,7 @@ export class WorldService {
       command: WorldPlayerCommand;
       expeditionId: string;
     },
-    prepareTokenEvents: (world: ServerWorld) => void,
+    prepareTokenEvents: (world: ServerWorld) => ReturnType<typeof visibleTokenSpots>,
   ): Promise<WorldResponse> {
     const { userId, heroId, commandId, expectedRevision, command, expeditionId } = input;
     await lockExpedition(tx, expeditionId);
@@ -437,12 +443,17 @@ export class WorldService {
       if (prior.heroId !== heroId || prior.userId !== userId) {
         throw new PlayerCommandError('FORBIDDEN');
       }
+      const events = readJournalEvents(prior.events);
+      const projection = events.find(({ type }) => type === SQUAD_EVENT_PROJECTION);
       return {
         commandId,
         result: prior.result,
         ...(prior.reason ? { code: prior.reason } : {}),
         replayed: true,
-        events: readJournalEvents(prior.events),
+        events: projectSquadEvents(
+          events.filter(({ type }) => type !== SQUAD_EVENT_PROJECTION),
+          (projection?.payload as SquadEventProjection | undefined) ?? { visibleSquadIds: [] },
+        ),
         tileDiffs: [],
         effects: [],
         hero: null,
@@ -453,13 +464,20 @@ export class WorldService {
       };
     }
 
+    const projection: SquadEventProjection = { visibleSquadIds: [] };
     const journal = (
       result: 'applied' | 'rejected' | 'conflict',
       events: DomainEvent[],
       reason: string | null,
       newRevision: number | null,
-    ) =>
-      tx.insert(commandJournal).values({
+    ) => {
+      const projected = projectSquadEvents(events, projection);
+      const journalEvents =
+        projected.length === events.length &&
+        projected.every((event, index) => event === events[index])
+          ? events
+          : [...events, { type: SQUAD_EVENT_PROJECTION, payload: projection }];
+      return tx.insert(commandJournal).values({
         commandId,
         userId,
         heroId,
@@ -469,9 +487,10 @@ export class WorldService {
         expectedRevision,
         result,
         reason,
-        events,
+        events: journalEvents,
         newRevision,
       });
+    };
     const respond = (
       result: WorldResponse['result'],
       code: string | undefined,
@@ -483,7 +502,7 @@ export class WorldService {
       commandId,
       result,
       ...(code ? { code } : {}),
-      events,
+      events: projectSquadEvents(events, projection),
       tileDiffs,
       effects,
       hero: world ? publicHeroPlaceOf(gameBoardsOf(tx), heroId, world) : null,
@@ -578,7 +597,9 @@ export class WorldService {
     const finders = needsFinders
       ? await worldFinders(tx, { expeditionId, heroId, index, now, presence }, world)
       : noFinders(gameBoardsOf(tx));
-    prepareTokenEvents(world);
+    const spots = prepareTokenEvents(world);
+    projection.visibleSquadIds = [...spots.values()];
+    if (world.battle) projection.battleId = world.battle.id;
     if (
       command.type === 'DEV_RESET_DELVES' ||
       command.type === 'WORLD_TRAVEL' ||
@@ -674,7 +695,15 @@ export class WorldService {
         fought,
       });
       await journal('applied', fought.events, null, committed.progressRevision);
-      return { commandId, ...committed.response };
+      return {
+        commandId,
+        ...committed.response,
+        events: projectSquadEvents(fought.events, projection),
+        steps: fought.steps.map((step) => ({
+          ...step,
+          events: projectSquadEvents(step.events, projection),
+        })),
+      };
     }
     const outcome: WorldOutcome = trackWorldProgress(
       progress.state,
@@ -733,11 +762,17 @@ export class WorldService {
     }
     await saveWorld(tx, expeditionId, outcome.world);
     for (const other of outcome.touched ?? []) await saveWorld(tx, expeditionId, other);
+    if (outcome.events.some(({ type }) => type === 'BATTLE_REQUESTED')) {
+      const { engagement, map, worldSeed } = outcome.world;
+      const squads = engagement && engagedSquads(map, engagement);
+      if (!squads) throw new Error('BATTLE_REQUEST_WITHOUT_SQUADS');
+      projection.battleId = squadBattleId(worldSeed, squads);
+    }
     await journal('applied', outcome.events, null, saved);
     return {
       commandId,
       result: 'applied',
-      events: outcome.events,
+      events: projectSquadEvents(outcome.events, projection),
       tileDiffs: projectDiffsForClient(
         outcome.tileDiffs,
         projectedBoardOf(outcome.world, boardView()),

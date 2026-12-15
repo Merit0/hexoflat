@@ -59,7 +59,7 @@ function engaged(): TravelRun {
     map: state.map,
     descriptor: null,
     heroCoordinates: { ...HERO_AT },
-    worldSeed: 'seed-1',
+    worldSeed: 'battle-collect-world',
     engagement: state.engagement ?? null,
     battle: null,
   };

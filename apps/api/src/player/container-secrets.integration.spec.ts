@@ -6,7 +6,9 @@ import { parseQuestRunDoc, type ProgressState } from '@hexoflat/engine';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { isAlive, isFreeHex } from '@hexoflat/engine/battle/battle-board';
 import { lootTableIdOfKind } from '@hexoflat/engine/battle/battle-catalogue';
-import { battlefieldSeed } from '@hexoflat/engine/battle/battlefield';
+import { battleRngSeed, battlefieldSeed } from '@hexoflat/engine/battle/battlefield';
+import { squadFieldSeed } from '@hexoflat/engine/squads/squad-battle';
+import { engagedSquads } from '@hexoflat/engine/squads/squad-state';
 import type { BattleProjection } from '@hexoflat/engine/battle/projection';
 import { hexNeighbours, sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
 import { rollContainerContents } from '@hexoflat/engine/containers/create-container';
@@ -492,9 +494,15 @@ describe.skipIf(!dbAvailable)(
       const { battleView } = snapshot;
       const { loaded } = await heldWorld(c.userId, c.heroId);
       const battle = loaded.battle!;
-      const [squadId, attempt] = battleView.id.split('#');
-      const fieldSeed = battlefieldSeed(squadId, Number(attempt));
-      expect(battle.seed).not.toBe(fieldSeed);
+      const groups = engagedSquads(loaded.map, loaded.engagement!)!;
+      const fieldSeed = squadFieldSeed(groups);
+      expect(battle.seed).toBe(battleRngSeed(loaded.worldSeed, fieldSeed));
+      expect(battleView.id).toMatch(/^battle:[0-9a-f]{16}$/);
+      expect(battleView.id).not.toContain(loaded.mapId);
+      for (const { squad } of groups) expect(battleView.id).not.toContain(squad.id);
+      const guessedSeed = battlefieldSeed(battleView.id, 0);
+      expect(guessedSeed).not.toBe(fieldSeed);
+      expect(guessedSeed).not.toBe(battle.seed);
       expect(battleView).not.toHaveProperty('seed');
       expectNoSeeds('battle snapshot', snapshot, [battle.seed, loaded.worldSeed]);
       const stored = battle.collect!.graves;
@@ -502,6 +510,7 @@ describe.skipIf(!dbAvailable)(
         itemsOf(stored.find((grave) => sameHex(grave.hex, hex))!.container!.contents!),
       );
       expect(actual.flat(2).length).toBeGreaterThan(0);
+      expect(predictFromPublicData(battleView, guessedSeed)).not.toEqual(actual);
       expect(predictFromPublicData(battleView, fieldSeed)).not.toEqual(actual);
     });
 

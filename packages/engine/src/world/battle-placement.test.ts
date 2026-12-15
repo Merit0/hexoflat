@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import type { BattleCreatureView, BattleLayoutInput, BattleState } from '../battle/battle-state';
 import type { Vector } from '../battle/battlefield-setup';
-import { battlefieldSeed } from '../battle/battlefield';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import { normalizeTokenIds } from '../boards/token-ids-test-setup';
 import { delveProfileOf } from '../content/delves';
@@ -13,7 +12,8 @@ import { HexObjectFactory } from '../factory/hex-object-factory';
 import { emptyInventoryState } from '../inventory/inventory-state';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { placedSquads } from '../squads/squad-state';
+import { squadFieldSeed } from '../squads/squad-battle';
+import { engagedSquads, placedSquads, type PlacedSquad } from '../squads/squad-state';
 import { HERO, hexAction, squadWorld } from '../squads/squad-test-setup';
 import { sha256Hex } from '../utils/hash/sha256';
 import { boardFieldSchema } from '../boards/board-field';
@@ -178,19 +178,17 @@ function started(run: TravelRun) {
   return outcome;
 }
 
-function fieldSeedOf(battleId: string): string {
-  if (battleId.includes('+')) return battlefieldSeed(battleId, 0);
-  const [squadId, attempt] = battleId.split('#');
-  return battlefieldSeed(squadId, Number(attempt));
+function fieldSeedOf(groups: readonly PlacedSquad[]): string {
+  return squadFieldSeed(groups);
 }
 
-function serverPlacement(battle: BattleState): Placement {
+function serverPlacement(battle: BattleState, groups: readonly PlacedSquad[]): Placement {
   const { biome, direction, ambush } = battle.placement!;
   const { field, creatures, advantage } = projectBattleForViewer(battle, 'heroes');
   return {
-    battleId: battle.id,
+    battleId: groups.map(({ squad }) => `${squad.id}#${squad.creature.attempts ?? 0}`).join('+'),
     biome,
-    seed: fieldSeedOf(battle.id),
+    seed: fieldSeedOf(groups),
     direction,
     ambush,
     layout: { id: battle.id, seed: battle.seed, field, creatures, advantage },
@@ -205,9 +203,11 @@ const SCENARIOS = [
 
 describe('REQ-BT-01 battle start placement', () => {
   it.each(SCENARIOS)('the server places %s as the web did before T4a', (_name, scenario) => {
-    const outcome = started(scenario());
+    const run = scenario();
+    const groups = engagedSquads(run.world.map, run.world.engagement!)!;
+    const outcome = started(run);
     const battle = outcome.world.battle!;
-    expect(summary(normalizeTokenIds(serverPlacement(battle)))).toMatchSnapshot();
+    expect(summary(normalizeTokenIds(serverPlacement(battle, groups)))).toMatchSnapshot();
     const [step] = outcome.steps;
     expect(step.battle!.placement).toEqual({ biome: battle.placement!.biome });
     expect(step.battle!.creatures.map(({ id, pos }) => ({ id, pos }))).toEqual(

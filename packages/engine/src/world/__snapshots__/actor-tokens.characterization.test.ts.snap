@@ -271,13 +271,13 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
       "<token#1>",
     ],
   },
-  "battleId": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b:t1#0",
+  "battleId": "battle:52ef3068f643cd4d",
   "closeEvents": [
     "BATTLE_CLOSED",
     "DELVE_CLOSED",
     "HERO_RESPAWNED",
   ],
-  "commands": 51,
+  "commands": 48,
   "creatures": [
     {
       "hp": 0,
@@ -292,7 +292,7 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
       "side": "enemies",
     },
     {
-      "hp": 5,
+      "hp": 3,
       "id": "<token#3>",
       "kind": "skeleton-warrior",
       "side": "enemies",
@@ -379,7 +379,7 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
       "<token#1>",
     ],
   },
-  "battleId": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b:t1#0",
+  "battleId": "battle:52ef3068f643cd4d",
   "closeEvents": [
     "SQUAD_DEFEATED",
     "BATTLE_CLOSED",
@@ -477,12 +477,12 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
       "<token#1>",
     ],
   },
-  "battleId": "silesia:t1#0",
+  "battleId": "battle:64828620bf397f18",
   "closeEvents": [
     "BATTLE_CLOSED",
     "HERO_RESPAWNED",
   ],
-  "commands": 52,
+  "commands": 51,
   "creatures": [
     {
       "hp": 0,
@@ -491,7 +491,7 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
       "side": "heroes",
     },
     {
-      "hp": 0,
+      "hp": 1,
       "id": "<token#2>",
       "kind": "skeleton-warrior",
       "side": "enemies",
@@ -584,7 +584,7 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
       "<token#1>",
     ],
   },
-  "battleId": "silesia:t1#0",
+  "battleId": "battle:64828620bf397f18",
   "closeEvents": [
     "SQUAD_DEFEATED",
     "BATTLE_CLOSED",
@@ -657,8 +657,8 @@ exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source
 
 exports[`REQ-ACT-03 characterization: a reload in the middle of a battle > on a delve board: reloading the world before every command changes nothing 1`] = `
 {
-  "commands": 13,
-  "hash": "0ca620e5f862df1a",
+  "commands": 15,
+  "hash": "9d11ea6277ac04b4",
   "outcome": "defeat",
 }
 `;
@@ -666,7 +666,7 @@ exports[`REQ-ACT-03 characterization: a reload in the middle of a battle > on a 
 exports[`REQ-ACT-03 characterization: a reload in the middle of a battle > on a static board: reloading the world before every command changes nothing 1`] = `
 {
   "commands": 15,
-  "hash": "68e02c2bf374432d",
+  "hash": "3d0b23c0852b97c3",
   "outcome": "defeat",
 }
 `;
