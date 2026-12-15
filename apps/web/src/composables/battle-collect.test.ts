@@ -1,13 +1,17 @@
 import { locationDropContext } from '@hexoflat/engine/registry/location-drop-context';
+import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
+import { battleFieldFromLooks } from '@hexoflat/engine/battle/battle-layout-test-setup';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
 import { COLLECT_REJECTION_CODES } from '@hexoflat/engine/battle/battle-rejection';
 import { enemyCreature } from '@hexoflat/engine/battle/battle-catalogue';
-import { applyDamage } from '@hexoflat/engine/battle/battle-end';
-import type { BattleCreature, BattleState } from '@hexoflat/engine/battle/battle-state';
+import { damageAndCheckBattleEnd } from '@hexoflat/engine/battle/battle-end';
+import type {
+  BattleCreatureView as BattleCreature,
+  BattleState,
+} from '@hexoflat/engine/battle/battle-state';
 import { projectBattleForViewer, type BattleProjection } from '@hexoflat/engine/battle/projection';
-import { startBattle } from '@hexoflat/engine/battle/start-battle';
 import { TEST_TOKEN_SECRET } from '@hexoflat/engine/battle/battle-test-setup';
 import { devBattleHero } from '@/a-game-scenes/battle-scene/dev-battlefield';
 import enUi from '@/locales/en/ui.json';
@@ -20,31 +24,38 @@ import { battleMovePreview, battleTapActions } from './battle-board-tap';
 import { collectHero, collectRoute, collectToolTarget } from './battle-collect';
 import { battleRejectKey } from './battle-hint';
 import { buildBattleToolHex } from './battle-tool-hex';
+import { sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
+import { hexagonBoard } from '@hexoflat/engine/battle/battle-test-setup';
+import {
+  participantsOf,
+  hpOf,
+  setHp,
+  fieldOf,
+  moveParticipant,
+} from '@hexoflat/engine/battle/participants';
+import { testBattleStart } from '@hexoflat/engine/battle/battle-entry-test-setup';
 
-function floor(): BattleState['board'] {
-  const tiles: BattleState['board'] = {};
-  for (let q = -3; q <= 3; q++) {
-    for (let r = -3; r <= 3; r++) if (Math.abs(q + r) <= 3) tiles[`${q},${r}`] = 'floor';
-  }
-  return tiles;
+function floor(): import('@hexoflat/engine/boards/board-field').BoardField {
+  return battleFieldFromLooks(battleBoardMapId('b1'), hexagonBoard(3));
 }
 
 function fight(): BattleState {
   const creatures: BattleCreature[] = [
-    { ...devBattleHero('h'), pos: { q: 0, r: 0 } },
-    enemyCreature('skeleton-warrior', 'w', { q: 1, r: 0 }),
+    { ...devBattleHero('h'), pos: { columnIndex: 9, rowIndex: 8 } },
+    enemyCreature('skeleton-warrior', 'w', { columnIndex: 10, rowIndex: 8 }),
   ];
-  const battle = startBattle(
-    { id: 'b', seed: 's', board: floor(), creatures, tokenSecret: TEST_TOKEN_SECRET },
+  const battle = testBattleStart(
+    { id: 'b', seed: 's', field: floor(), creatures, tokenSecret: TEST_TOKEN_SECRET },
     BATTLE_RULES,
   ).battle;
-  return { ...battle, dropContext: locationDropContext('cave') };
+  battle.dropContext = locationDropContext('cave');
+  return battle;
 }
 
 function victory(): BattleState {
   const state = fight();
-  const enemy = state.creatures.find((c) => c.id === 'w')!;
-  applyDamage(state, enemy, enemy.hp);
+  const enemy = participantsOf(state).find((c) => c.id === 'w')!;
+  damageAndCheckBattleEnd(state, enemy, hpOf(enemy));
   return state;
 }
 
@@ -72,15 +83,15 @@ describe('the collection phase on the client', () => {
   it('walks round graves with free steps and no price', () => {
     const projection = view(victory());
     const hero = collectHero(projection, ['h'])!;
-    expect(collectRoute(projection, hero, { q: 1, r: 0 })).toEqual([]);
-    const route = collectRoute(projection, hero, { q: 2, r: -1 });
+    expect(collectRoute(projection, hero, { columnIndex: 10, rowIndex: 8 })).toEqual([]);
+    const route = collectRoute(projection, hero, { columnIndex: 10, rowIndex: 7 });
     expect(route.length).toBeGreaterThan(1);
-    expect(route.some((hex) => hex.q === 1 && hex.r === 0)).toBe(false);
+    expect(route.some((hex) => sameHex(hex, { columnIndex: 10, rowIndex: 8 }))).toBe(false);
     const tap = battleTapActions({
       projection,
       localHeroIds: ['h'],
       mode: 'move',
-      hex: { q: 2, r: -1 },
+      hex: { columnIndex: 10, rowIndex: 7 },
       rules,
     });
     expect(tap.map((action) => action.kind)).toEqual(route.map(() => 'move'));
@@ -88,26 +99,30 @@ describe('the collection phase on the client', () => {
       projection,
       localHeroIds: ['h'],
       mode: 'move',
-      hex: { q: 2, r: -1 },
+      hex: { columnIndex: 10, rowIndex: 7 },
       rules,
     });
     expect(preview).toMatchObject({ cost: 0, reachable: true });
   });
 
-  it('offers the eye on a grave, examined or not, and take on a stack', () => {
+  it('offers the eye on an unexamined grave and take on a stack', () => {
     const state = victory();
     const projection = view(state);
     const hero = collectHero(projection, ['h'])!;
     expect(collectToolTarget(projection, hero, null)).toEqual({
-      at: { q: 1, r: 0 },
+      at: { columnIndex: 10, rowIndex: 8 },
       action: 'eye',
     });
     state.collect!.graves[0].examined = true;
-    expect(collectToolTarget(view(state), hero, null)?.action).toBe('eye');
-    state.collect!.items.push({ hex: { q: 0, r: 1 }, itemKey: 'coins', amount: 7 });
+    expect(collectToolTarget(view(state), hero, null)).toBeNull();
+    state.collect!.items.push({
+      hex: { columnIndex: 9, rowIndex: 9 },
+      itemKey: 'coins',
+      amount: 7,
+    });
     const stacked = view(state);
-    expect(collectToolTarget(stacked, hero, { q: 0, r: 1 })).toEqual({
-      at: { q: 0, r: 1 },
+    expect(collectToolTarget(stacked, hero, { columnIndex: 9, rowIndex: 9 })).toEqual({
+      at: { columnIndex: 9, rowIndex: 9 },
       action: 'take',
     });
   });
@@ -132,13 +147,13 @@ describe('the collection phase on the client', () => {
 
   it('shows the eye over a fallen enemy during the fight, to be refused on use', () => {
     const state = fight();
-    const enemy = state.creatures.find((c) => c.id === 'w')!;
-    enemy.hp = 0;
+    const enemy = participantsOf(state).find((c) => c.id === 'w')!;
+    setHp(enemy, 0);
     state.phase = 'act';
     const tool = buildBattleToolHex({
       projection: view(state),
       localHeroIds: ['h'],
-      ui: ui('right', { q: 1, r: 0 } as never),
+      ui: ui('right', { columnIndex: 10, rowIndex: 8 } as never),
       rules,
     });
     expect(tool?.action ?? 'eye').toBe('eye');
@@ -149,9 +164,8 @@ describe('hover cards of the collection phase', () => {
   const t = (key: string) => key;
   const te = () => false;
   const scene = (state: BattleState) => ({
-    board: state.board,
-    boulders: [],
-    creatures: state.creatures.filter((c) => c.id !== 'h'),
+    field: fieldOf(state),
+    creatures: view(state).creatures.filter((c) => c.id !== 'h'),
     collect: view(state).collect,
   });
 
@@ -160,29 +174,33 @@ describe('hover cards of the collection phase', () => {
 
   it('shows the grave with a sentence and no digits, and the stamp once examined', () => {
     const state = victory();
-    const fresh = buildBattleHexInfo({ q: 1, r: 0 }, scene(state), t, te)!;
+    const fresh = buildBattleHexInfo({ columnIndex: 10, rowIndex: 8 }, scene(state), t, te)!;
     expect(fresh.empty).toBe(false);
     expect(fresh.note).toBe('hexInfo.hints.graveLoot');
     expect(texts(fresh)).not.toMatch(/\d/);
     state.collect!.graves[0].examined = true;
-    const done = buildBattleHexInfo({ q: 1, r: 0 }, scene(state), t, te)!;
+    const done = buildBattleHexInfo({ columnIndex: 10, rowIndex: 8 }, scene(state), t, te)!;
     expect(done.empty).toBe(true);
     expect(texts(done)).not.toMatch(/\d/);
   });
 
   it('shows a ground stack with its quantity', () => {
     const state = victory();
-    state.collect!.items.push({ hex: { q: 0, r: 1 }, itemKey: 'coins', amount: 7 });
-    const card = buildBattleHexInfo({ q: 0, r: 1 }, scene(state), t, te)!;
+    state.collect!.items.push({
+      hex: { columnIndex: 9, rowIndex: 9 },
+      itemKey: 'coins',
+      amount: 7,
+    });
+    const card = buildBattleHexInfo({ columnIndex: 9, rowIndex: 9 }, scene(state), t, te)!;
     expect(card.stats.find((stat) => stat.id === 'amount')?.value).toBe('7');
   });
 
   it('shows nothing over a living hero standing on a grave', () => {
     const state = victory();
-    const hero = state.creatures.find((c) => c.id === 'h')!;
-    hero.pos = { q: 1, r: 0 };
-    const live = { ...scene(state), creatures: state.creatures };
-    expect(buildBattleHexInfo({ q: 1, r: 0 }, live, t, te)).toBeNull();
+    const hero = participantsOf(state).find((c) => c.id === 'h')!;
+    moveParticipant(state, hero, { columnIndex: 10, rowIndex: 8 });
+    const live = { ...scene(state), creatures: view(state).creatures };
+    expect(buildBattleHexInfo({ columnIndex: 10, rowIndex: 8 }, live, t, te)).toBeNull();
   });
 });
 
@@ -246,7 +264,7 @@ describe('the store in the collection phase', () => {
     state.activeId = 'w';
     store.localHeroIds = ['h'];
     store.projection = view(state);
-    await store.act({ kind: 'loot-grave', hex: { q: 1, r: 0 } });
+    await store.act({ kind: 'loot-grave', hex: { columnIndex: 10, rowIndex: 8 } });
     expect(request).toHaveBeenCalledTimes(1);
   });
 

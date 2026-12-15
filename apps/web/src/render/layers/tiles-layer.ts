@@ -1,3 +1,4 @@
+import type { THexobject } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { Container, Graphics, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
 import type { IHexTile } from '@hexoflat/engine/map/models/hex-tile-model';
 import { calcHexPixelPosition, coordinateKey } from '@hexoflat/engine/utils/hex-utils';
@@ -32,6 +33,7 @@ export interface TilePointer {
 
 export interface TilesLayerDeps {
   worldContainer: Container;
+  getToken(tile: IHexTile): THexobject | null;
   getTileSize(): { w: number; h: number };
   onTileHover: (tile: IHexTile, point: TilePointer) => void;
   onTileMove?: (tile: IHexTile, point: TilePointer) => void;
@@ -76,8 +78,7 @@ export interface TilesLayer {
   destroy(): void;
 }
 
-function constructionLockLabel(tile: IHexTile): string | null {
-  const hexobject = tile.hexobject;
+function constructionLockLabel(tile: IHexTile, hexobject: THexobject | null): string | null {
   if (!tile.isRevealed || !hexobject) return null;
   if (hexobject.groupType !== EHexobjectGroup.CONSTRUCTION) return null;
 
@@ -88,16 +89,14 @@ function constructionLockLabel(tile: IHexTile): string | null {
   return null;
 }
 
-function gearLightUrl(tile: IHexTile): string | null {
-  const hexobject = tile.hexobject;
+function gearLightUrl(hexobject: THexobject | null): string | null {
   if (!hexobject) return null;
   if (hexobject.token) return tokenLightUrl(hexobject.token);
   const tone = getObjectLightName(hexobject);
   return tone ? LIGHT_NAME_FRAME_URLS[tone] : null;
 }
 
-function objectSpritePath(tile: IHexTile): string | undefined {
-  const hexobject = tile.hexobject;
+function objectSpritePath(hexobject: THexobject | null): string | undefined {
   if (!hexobject) return undefined;
   return hexobject.token ? tokenSpriteUrl(hexobject.token) : hexobject.spritePath;
 }
@@ -115,7 +114,7 @@ function applyTexture(sprite: Sprite, path: string, node: TileNode, fit: () => v
 
 function objectAlpha(tile: IHexTile, deps: TilesLayerDeps): number {
   if (deps.isObjectHidden?.(coordinateKey(tile.coordinates))) return 0;
-  return tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CHEST_OPEN ? EMPTY_CHEST_ALPHA : 1;
+  return deps.getToken(tile)?.hexobjectKey === HEXOBJECT_KEYS.CHEST_OPEN ? EMPTY_CHEST_ALPHA : 1;
 }
 
 function revealObject(node: TileNode, deps: TilesLayerDeps): void {
@@ -137,6 +136,7 @@ function syncTileVisual(node: TileNode, tile: IHexTile, deps: TilesLayerDeps) {
   for (const unsub of node.unsubscribers) unsub();
   node.unsubscribers = [];
 
+  const object = deps.getToken(tile);
   const displayRevealed = tile.isRevealed || (deps.isForceRevealed?.() ?? false);
 
   const bgFit = () => {
@@ -149,9 +149,7 @@ function syncTileVisual(node: TileNode, tile: IHexTile, deps: TilesLayerDeps) {
   if (displayRevealed) {
     applyTexture(
       node.bg,
-      look?.background ??
-        tile.hexobject?.tileBackground ??
-        (tile.hexBackgroundImagePath || DEFAULT_BG_URL),
+      look?.background ?? object?.tileBackground ?? (tile.hexBackgroundImagePath || DEFAULT_BG_URL),
       node,
       bgFit,
     );
@@ -160,7 +158,7 @@ function syncTileVisual(node: TileNode, tile: IHexTile, deps: TilesLayerDeps) {
   }
   node.bg.tint = deps.getZoneTint?.(tile) ?? 0xffffff;
 
-  const gearLight = displayRevealed ? gearLightUrl(tile) : null;
+  const gearLight = displayRevealed ? gearLightUrl(object) : null;
   if (gearLight) {
     const frameFit = () => {
       const { w, h } = deps.getTileSize();
@@ -171,14 +169,14 @@ function syncTileVisual(node: TileNode, tile: IHexTile, deps: TilesLayerDeps) {
     node.frame.texture = Texture.EMPTY;
   }
 
-  const drawnByPortalLayer = tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL;
+  const drawnByPortalLayer = object?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL;
   const spritePath =
-    displayRevealed && !drawnByPortalLayer ? (objectSpritePath(tile) ?? look?.sprite) : null;
+    displayRevealed && !drawnByPortalLayer ? (objectSpritePath(object) ?? look?.sprite) : null;
   if (!node.reveal) node.sprite.alpha = objectAlpha(tile, deps);
   if (spritePath) {
     const spriteFit = () => {
       const { w, h } = deps.getTileSize();
-      applyObjectFit(node.sprite, w, h, tile.hexobject?.groupType);
+      applyObjectFit(node.sprite, w, h, deps.getToken(tile)?.groupType);
       revealObject(node, deps);
     };
     applyTexture(node.sprite, spritePath, node, spriteFit);
@@ -272,7 +270,7 @@ export function createTilesLayer(deps: TilesLayerDeps): TilesLayer {
         drawHexMask(node.mask, w, h);
         applyCoverFit(node.bg, w, h);
         applyCoverFit(node.frame, w, h);
-        applyObjectFit(node.sprite, w, h, tile.hexobject?.groupType);
+        applyObjectFit(node.sprite, w, h, deps.getToken(tile)?.groupType);
         node.root.hitArea = createHexHitArea(w, h);
 
         positionNode(node, tile, w, h);
@@ -300,7 +298,7 @@ export function createTilesLayer(deps: TilesLayerDeps): TilesLayer {
       const node = nodes.get(coordinateKey(tile.coordinates));
       if (!node) continue;
 
-      const label = constructionLockLabel(tile);
+      const label = constructionLockLabel(tile, deps.getToken(tile));
       const { w, h } = deps.getTileSize();
 
       if (!label) {

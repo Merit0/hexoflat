@@ -20,6 +20,7 @@ export interface RegionLink {
 }
 
 export interface BoardDraft {
+  boardId: string;
   frame: { columns: number; rows: number };
   background: string;
   entryObject?: THexobjectKey;
@@ -28,6 +29,8 @@ export interface BoardDraft {
   links: RegionLink[];
   trace: BoardTrace;
   drawing?: StaticBoardDrawing;
+  wallObject?: THexobjectKey;
+  descent?: IHexCoordinates;
 }
 
 export interface PieceContext {

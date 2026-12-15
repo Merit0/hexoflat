@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { contentKey } from '../content-keys';
 import { EHexobjectGroup } from '../../abstraction/hexobject-abstraction';
 import { buildStaticBoard } from '../../boards/build-static-board';
 import { EHexActionType } from '../../enums/hex-action-type';
@@ -10,9 +11,11 @@ import { coordinateKey, getHexNeighbors } from '../../utils/hex-utils';
 import type { THeroToolKey } from '../equipment.content';
 import { campObjectSpots, standsNextToCampObject } from './camp-object-spot';
 import { CAMPING_BOARD } from './static/camping';
+import { testGame } from '../../world/game-boards-test-setup';
+import { tokenOn } from '../../world/token-commands';
 
 const STALL = HEXOBJECT_KEYS.TRADER_STALL;
-const GROUNDS = HEXOBJECT_KEYS.TRAINING_GROUNDS;
+const GROUNDS = contentKey('training-grounds');
 const HERO_TOOLS: THeroToolKey[] = [
   HEXOBJECT_KEYS.HAND,
   HEXOBJECT_KEYS.AXE,
@@ -24,15 +27,17 @@ const HERO_TOOLS: THeroToolKey[] = [
 ];
 
 function camp() {
-  const { map } = buildStaticBoard(CAMPING_BOARD);
+  const { map } = buildStaticBoard(CAMPING_BOARD, undefined, testGame());
   for (const tile of map.tiles) tile.isRevealed = true;
   return map;
 }
 
 function tileOf(key: THexobjectKey) {
-  const tile = camp().tiles.find((candidate) => candidate.hexobject?.hexobjectKey === key);
-  if (!tile?.hexobject) throw new Error(`the camp drawing has no ${key}`);
-  return { tile, hexobject: tile.hexobject };
+  const map = camp();
+  const tile = map.tiles.find((candidate) => tokenOn(map, candidate)?.hexobjectKey === key);
+  const hexobject = tile ? tokenOn(map, tile) : null;
+  if (!tile || !hexobject) throw new Error(`the camp drawing has no ${key}`);
+  return { map, tile, hexobject };
 }
 
 describe('camp drawing: trader stall and Training Grounds', () => {
@@ -56,17 +61,17 @@ describe('camp drawing: trader stall and Training Grounds', () => {
   it('leaves every free camp hex reachable from the gate', () => {
     const map = camp();
     const index = cellIndexOf(map);
-    const free = map.tiles.filter((tile) => canEnter(tile, HERO_STEP));
+    const free = map.tiles.filter((tile) => canEnter(tile, HERO_STEP, map));
     const gate = tileOf(HEXOBJECT_KEYS.HOMELAND_GATE).tile.coordinates;
     const start = getHexNeighbors(gate).find((hex) =>
-      canEnter(index.get(coordinateKey(hex)), HERO_STEP),
+      canEnter(index.get(coordinateKey(hex)), HERO_STEP, map),
     );
     if (!start) throw new Error('nothing to stand on beside the gate');
     const seen = new Set([coordinateKey(start)]);
     const queue = [start];
     while (queue.length > 0) {
       const center = queue.shift()!;
-      for (const next of enterableNeighbours(index, center, HERO_STEP)) {
+      for (const next of enterableNeighbours(index, center, HERO_STEP, map)) {
         const key = coordinateKey(next.coordinates);
         if (seen.has(key)) continue;
         seen.add(key);
@@ -91,10 +96,10 @@ describe('camp drawing: trader stall and Training Grounds', () => {
 });
 
 describe('trader stall', () => {
-  const { tile, hexobject } = tileOf(STALL);
+  const { map, tile, hexobject } = tileOf(STALL);
 
   it('is solid', () => {
-    expect(canEnter(tile, HERO_STEP)).toBe(false);
+    expect(canEnter(tile, HERO_STEP, map)).toBe(false);
   });
 
   it('offers OPEN to the hand only, for free', () => {
@@ -116,10 +121,10 @@ describe('trader stall', () => {
 });
 
 describe('Training Grounds', () => {
-  const { tile, hexobject } = tileOf(GROUNDS);
+  const { map, tile, hexobject } = tileOf(GROUNDS);
 
   it('is solid, interactable and not marked locked', () => {
-    expect(canEnter(tile, HERO_STEP)).toBe(false);
+    expect(canEnter(tile, HERO_STEP, map)).toBe(false);
     expect(hexobject.isInteractable).toBe(true);
     expect(
       hexobject.groupType === EHexobjectGroup.CONSTRUCTION && hexobject.construction.isLocked,

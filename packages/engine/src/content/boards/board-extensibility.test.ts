@@ -11,6 +11,7 @@ import { formatBoardRow, parseBoardRows } from '../../boards/board-rows';
 import type * as Catalogue from './board-catalogue';
 import type { StaticBoardDrawing } from './schemas';
 import { SILESIA_NORTH_BOARD } from './static/silesia-north';
+import { tokenOn } from '../../world/token-commands';
 
 const CATALOGUE = './board-catalogue';
 const FAR_NORTH = 'far-north';
@@ -84,15 +85,20 @@ beforeEach(() => {
 afterEach(() => vi.doUnmock(CATALOGUE));
 
 async function engine() {
-  const { createServerWorld } = await import('../../world/server-world');
+  const { openBoard } = await import('../../world/open-board');
   const { travelWorld } = await import('../../world/travel');
   const { actWorld, tickWorld } = await import('../../world/world-commands');
   const { serializeWorldDocument, deserializeWorldDocument } =
     await import('../../world/static-board-document');
   const { emptyProgressState } = await import('../../aggregates/progress-state');
   const { emptyInventoryState } = await import('../../inventory/inventory-state');
+  const { testGame } = await import('../../world/game-boards-test-setup');
+  const { createServerWorld, teleportHero } = await import('../../world/hero-presence-test-setup');
   return {
+    testGame,
+    teleportHero,
     createServerWorld,
+    openBoard,
     travelWorld,
     actWorld,
     tickWorld,
@@ -119,11 +125,14 @@ function savedGame(api: Engine) {
   const store = new Map<string, unknown>();
   const save = (world: ServerWorld) =>
     store.set(world.locationKey, JSON.parse(JSON.stringify(api.serializeWorldDocument(world))));
-  const load = (key: string, now: number) => {
+  const load = (key: string, now: number, heroHere = false) => {
     const stored = store.get(key);
-    return stored === undefined
-      ? null
-      : api.deserializeWorldDocument(stored, { now, sight: NO_GEAR });
+    if (stored === undefined) return null;
+    const { mapId } = stored as { mapId: string };
+    return api.openBoard(
+      { kind: 'STORED', document: stored, now },
+      { heroId: HERO, sight: NO_GEAR, game: api.testGame(), presence: heroHere ? { mapId } : null },
+    );
   };
   const run = (world: ServerWorld, now: number): TravelRun => ({
     world,
@@ -133,7 +142,9 @@ function savedGame(api: Engine) {
     now,
     loadStored: (key: LocationKey) => load(key, now),
     loadById: () => null,
-    create: (key: LocationKey) => api.createServerWorld(key, `${key}-map`, 'seed', HERO, NO_GEAR),
+    create: (key: LocationKey) =>
+      api.createServerWorld(key, `${key}-map`, 'seed', HERO, NO_GEAR, api.testGame()),
+    game: api.testGame(),
   });
   return { save, load, run };
 }
@@ -192,41 +203,48 @@ describe('BOARD-DOMAIN:S6 a static board added by drawing, catalogue row and atl
     const cutAt = 2_000;
     const cutDone = cutAt + CUT_MS;
 
-    const north = api.createServerWorld('silesia-north', 'north-map', 'seed', HERO, NO_GEAR);
-    north.heroCoordinates = { ...NORTH_EXIT };
+    const north = api.createServerWorld(
+      'silesia-north',
+      'north-map',
+      'seed',
+      HERO,
+      NO_GEAR,
+      api.testGame(),
+    );
+    api.teleportHero(north, { ...NORTH_EXIT });
     const farNorth = cross(api, game.run(north, 1_000));
     expect(farNorth.locationKey).toBe(FAR_NORTH);
     expect(farNorth.heroCoordinates).toEqual(LANDING);
     expect(tileAt(farNorth, TREE)!.isRevealed).toBe(true);
 
     const played = cutTree(api, game.run(farNorth, cutAt));
-    expect(tileAt(played, TREE)!.hexobject).toBeNull();
+    expect(tokenOn(played.map, tileAt(played, TREE)!)).toBeNull();
     const timer = structuredClone(tileAt(played, TREE)!.resourceSpawner);
     const seen = revealedKeys(played);
     game.save(played);
 
-    const reloaded = game.load(FAR_NORTH, cutDone + 1_000)!;
+    const reloaded = game.load(FAR_NORTH, cutDone + 1_000, true)!;
     expect(reloaded.heroCoordinates).toEqual(LANDING);
-    expect(tileAt(reloaded, TREE)!.hexobject).toBeNull();
+    expect(tokenOn(reloaded.map, tileAt(reloaded, TREE)!)).toBeNull();
     expect(tileAt(reloaded, TREE)!.resourceSpawner).toEqual(timer);
     expect(revealedKeys(reloaded)).toEqual(seen);
 
-    reloaded.heroCoordinates = { ...SOUTH_EXIT };
+    api.teleportHero(reloaded, { ...SOUTH_EXIT });
     const back = cross(api, game.run(reloaded, cutDone + 2_000));
     expect(back.locationKey).toBe('silesia-north');
     expect(back.heroCoordinates).toEqual(LANDING_BACK);
     game.save(reloaded);
 
-    back.heroCoordinates = { ...NORTH_EXIT };
+    api.teleportHero(back, { ...NORTH_EXIT });
     const again = cross(api, game.run(back, cutDone + 3_000));
     expect(again.locationKey).toBe(FAR_NORTH);
     expect(again.mapId).toBe(played.mapId);
     expect(again.heroCoordinates).toEqual(LANDING);
-    expect(tileAt(again, TREE)!.hexobject).toBeNull();
+    expect(tokenOn(again.map, tileAt(again, TREE)!)).toBeNull();
     expect(revealedKeys(again)).toEqual(expect.arrayContaining(seen));
 
     const regrown = game.load(FAR_NORTH, cutDone + REGROW_MS)!;
-    expect(tileAt(regrown, TREE)!.hexobject).toMatchObject({
+    expect(tokenOn(regrown.map, tileAt(regrown, TREE)!)).toMatchObject({
       id: 'far-north:10:14',
       hexobjectKey: 'tree',
     });

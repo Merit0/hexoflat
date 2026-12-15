@@ -21,6 +21,8 @@ import { planSell } from '../trade/plan-sell';
 import { emptyListings } from '../trade/listing-state';
 import { HERO, inventoryWith, traderWith } from '../trade/trade-test-setup';
 import { syncHandsToInventory } from '../world/battle-hands-sync';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame } from '../world/game-boards-test-setup';
 
 const { SWORD, SHIELD, AXE, PICKAXE, HAND, COINS, TREE } = HEXOBJECT_KEYS;
 
@@ -29,9 +31,13 @@ function draftOf(): IInventoryDraft {
 }
 
 function startAction(objectKey: THexobjectKey, actionType: EHexActionType, toolKey: string) {
-  const map = new HexMapBuilder().name('tools').width(2).height(1).build();
+  const map = new HexMapBuilder(testGame()).name('tools').width(2).height(1).build();
   const tile = map.tiles[0];
-  tile.hexobject = HexObjectFactory.create(objectKey, tile.coordinates);
+  putTestToken(
+    map,
+    tile,
+    HexObjectFactory.create(fixtureTokenId(objectKey, tile.coordinates), objectKey),
+  );
   const result = applyCommand(
     toState(map),
     {

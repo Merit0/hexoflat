@@ -6,9 +6,11 @@ import type { LocationKey } from '../registry/location-key';
 import { MapRegistry } from '../registry/world-map-registry';
 import { landingBehindExit, lintSeam, mirrorAcrossSeam, seamArrivalHex } from './board-seams';
 import { EXIT_SIDES, type ExitSide } from './exits';
+import { testGame } from '../world/game-boards-test-setup';
 
 const drawing = (id: string) => STATIC_DRAWINGS.find((candidate) => candidate.id === id)!;
-const mapOf = (key: LocationKey) => MapRegistry.get(key).create({ seed: '' }).map;
+const mapOf = (key: LocationKey) =>
+  MapRegistry.get(key).create({ boardId: 'test', seed: '', game: testGame() }).map;
 const hex = (columnIndex: number, rowIndex: number) => ({ columnIndex, rowIndex });
 
 const seams = STATIC_DRAWINGS.flatMap((here) =>

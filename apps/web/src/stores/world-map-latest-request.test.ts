@@ -1,3 +1,5 @@
+import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { createApp, defineComponent, onMounted, type App } from 'vue';
@@ -5,7 +7,8 @@ import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
-import { createServerWorld } from '@hexoflat/engine';
+import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
+import { serializeWorld } from '@hexoflat/engine/world/server-world';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { apiClient } from '@/api/client';
@@ -26,6 +29,7 @@ import { useHeroStore } from './hero-store';
 import { useHeroToolStore } from './hero-tool-store';
 import { useWorldMapStore } from './world-map-store';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const fakeRouter = vi.hoisted(() => ({
   current: null as { value: { name: string; params: { locationKey?: string } } } | null,
@@ -170,7 +174,7 @@ function holdAnswerOf(type: string) {
 function freeNeighbour(map: HexMapModel, from: IHexCoordinates): IHexCoordinates {
   return getHexNeighbors(from).find((at) => {
     const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
-    return tile?.isRevealed && tile.terrain === 'ground' && !tile.hexobject && !tile.exit;
+    return tile?.isRevealed && tile.terrain === 'ground' && !tile.tokenId && !tile.exit;
   })!;
 }
 
@@ -182,14 +186,22 @@ function serverScrolls(): number {
 }
 
 function showAnotherSilesiaMap(world: ReturnType<typeof useWorldMapStore>) {
-  const other = createServerWorld('silesia', 'silesia-other', 'other-seed', HERO, NO_GEAR);
+  const other = createServerWorld(
+    'silesia',
+    'silesia-other',
+    'other-seed',
+    HERO,
+    NO_GEAR,
+    testGame(),
+  );
   world.swapMap({ kind: 'served', locationKey: 'silesia', served: other });
   return other;
 }
 
 function portalHexesOn(map: HexMapModel): number {
-  return map.tiles.filter((tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL)
-    .length;
+  return map.tiles.filter(
+    (tile) => tokenOn(map, tile)?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL,
+  ).length;
 }
 
 beforeEach(() => {
@@ -204,6 +216,44 @@ afterEach(() => {
 });
 
 describe('MAPFIX-7 #2: the latest map request wins', () => {
+  it('REQ-REG-10 a late refetch leaves the newer map installed', async () => {
+    const { world, swaps } = scene('camping');
+    const old = serializeWorld(fakeStoredWorldOf('camping')!);
+    const gate = deferred();
+    vi.mocked(apiClient.get).mockImplementationOnce(async () => {
+      await gate.promise;
+      return old;
+    });
+
+    world.applyWorldResult(replayedAnswer(world.currentMapId!));
+    world.goToLocation('silesia');
+    const shown = world.map;
+    const hydrate = vi.spyOn(HexObjectFactory, 'create');
+    gate.resolve();
+    await settle();
+
+    expect(world.map).toBe(shown);
+    expect(swaps).toEqual(['silesia']);
+    expect(hydrate).not.toHaveBeenCalled();
+  });
+
+  it('REQ-REG-10 applies a late step to the replacement of the same map', async () => {
+    const { hero, world } = scene('silesia');
+    const old = world.map as HexMapModel;
+    const target = freeNeighbour(old, hero.heroCoordinates!);
+    const answer = holdAnswerOf('WORLD_STEP');
+
+    const pending = world.stepOnServer(target);
+    await answer.sent;
+    await world.reloadLocationMap('silesia');
+    expect(world.map).not.toBe(old);
+    expect(old.tokens.loaded).toBe(false);
+    answer.release();
+
+    expect(await pending).toMatchObject({ ok: true, moved: true });
+    expect(world.map?.tokens.loaded).toBe(true);
+  });
+
   it('REQ-1: a refetch that swaps nothing does not cancel an evicted map load; route equals board', async () => {
     const { world } = scene('camping');
     const campId = world.currentMapId!;

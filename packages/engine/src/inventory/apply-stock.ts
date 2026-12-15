@@ -8,6 +8,7 @@ import { applyAggregate, toAggregate } from './inventory-adapter';
 import type { ConsumeItemCommand, GrantItemCommand } from './inventory-commands';
 import type { InventoryState } from './inventory-state';
 import { countItem, planConsume, planGrant } from './plan-stock';
+import type { TEquipSlot } from '../abstraction/hexobject-abstraction';
 
 export type GrantSource = GrantItemCommand['payload']['source'];
 
@@ -85,6 +86,7 @@ function consume(
   state: InventoryState | undefined,
   key: THexobjectKey,
   amount: number,
+  preferredSlot?: TEquipSlot,
 ): StockResult {
   const heroId = state?.heroId ?? '';
   const refuse = (reason: string): StockResult => ({
@@ -93,7 +95,7 @@ function consume(
     events: [{ type: 'ITEM_CONSUME_REJECTED', payload: { heroId, key, reason } }],
   });
   if (!state) return refuse('NO_INVENTORY');
-  const plan = planConsume(toAggregate(state), key, amount);
+  const plan = planConsume(toAggregate(state), key, amount, preferredSlot);
   if (!plan.ok) return refuse(plan.reason);
   const revision = state.revision + 1;
   return {
@@ -123,8 +125,9 @@ export function consumeFromDraft(
   draft: IInventoryDraft,
   key: THexobjectKey,
   amount: number,
+  preferredSlot?: TEquipSlot,
 ): boolean {
-  const result = consume(draft.current, key, amount);
+  const result = consume(draft.current, key, amount, preferredSlot);
   draft.current = result.inventory;
   draft.events.push(...result.events);
   return result.ok;

@@ -18,7 +18,7 @@ Map action destinations flow through `knowledge-controller.ts`; do not add Treas
 
 ## Active-map ownership (2026-11-15)
 
-`useActiveMapContext` is a read adapter over battle, quest and world projections (in that priority). Inventory tool activation and shared board input read its hero position; world/quest hover reads its `objectAt`. Battle positions must use `battleHexToOffset`, matching the renderer. Keep game rules in the engine.
+`useActiveMapContext` is a read adapter over battle, quest and world projections (in that priority). Inventory tool activation and shared board input read its hero position; world/quest hover reads its `objectAt`. Battle positions are already board frame offsets (T4b-1), the same as the renderer. Keep game rules in the engine.
 
 `gameplay-board-host.vue` owns world-loop startup/stop and clears tool/hover state on context changes. `loadLocationMap` must not start background simulation. The shell stops the loop on disposal. Quest entrance associations live in the served world's `questEntrances` namespace, not base hexobjects or a new Pinia field. `serverWorldJson` preserves cached bindings only for the same map ID.
 

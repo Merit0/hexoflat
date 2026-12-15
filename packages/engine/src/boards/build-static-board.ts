@@ -1,4 +1,5 @@
 import type HexMapModel from '../map/models/hex-map-model';
+import { contentKey } from '../content/content-keys';
 import type { TFogPolicy } from '../map/models/hex-map-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
@@ -12,8 +13,9 @@ import { terrainFromSymbol } from './terrain';
 import { classifyExits, exitSideAt, type ExitSide } from './exits';
 import { EXIT_SYMBOL } from './board-symbols';
 import { hashStaticDrawing } from './drawing-hash';
-import { stampDrawnTokenIds } from './token-ids';
+import { assertDrawnTokenIds } from './token-ids';
 import { assertExitsStandable, assertGatesStandable } from './walled-in-gates';
+import { GameBoards } from '../world/game-boards';
 
 const VOID_SYMBOL = '~';
 const GROUND_SYMBOL = '.';
@@ -42,7 +44,10 @@ export function resolveStaticDrawingCell(
   if (!legendEntry) {
     throw new Error(`static drawing "${drawing.id}": no legend entry for symbol "${symbol}"`);
   }
-  return { exists: true, hexobject: legendEntry };
+  return {
+    exists: true,
+    hexobject: { ...legendEntry, hexobjectKey: contentKey(legendEntry.hexobjectKey) },
+  };
 }
 
 export interface BuiltStaticBoard {
@@ -52,19 +57,22 @@ export interface BuiltStaticBoard {
 
 export function buildStaticBoard(
   drawing: StaticBoardDrawing,
-  fogPolicy?: TFogPolicy,
+  fogPolicy: TFogPolicy | undefined,
+  game: GameBoards,
 ): BuiltStaticBoard {
   const grid = parseBoardRows(drawing.rows);
   const exits = classifyExits(grid);
 
   const map = assembleHexMapModel({
+    boardId: drawing.id,
+    tokens: game.tokens,
     boardColumns: BOARD_COLUMNS,
     boardRows: BOARD_ROWS,
     background: drawing.background,
     fogPolicy,
     cellAt: (coordinates) => resolveStaticDrawingCell(drawing, grid, coordinates, exits),
   });
-  stampDrawnTokenIds(map, drawing.id);
+  assertDrawnTokenIds(map, drawing.id);
   assertGatesStandable(map, drawing.id);
   assertExitsStandable(map, drawing.id);
 

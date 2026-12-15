@@ -23,6 +23,7 @@ import {
   snapshotOf,
   tileOf,
 } from './chest-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 const GUARANTEED: LootTable = {
   id: 'test-guaranteed',
@@ -66,7 +67,7 @@ describe('a chest with no place around it and guaranteed drops', () => {
     expect(full.progress.knowledge.current).toBe(50);
     expect(full.inventory).toEqual(fullBag(HEXOBJECT_KEYS.SWORD));
     expect(world.heroCoordinates).toEqual(entry);
-    expect(tileOf(world, chest).hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST);
+    expect(tokenOn(world.map, tileOf(world, chest))?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST);
 
     const freed = actWorld(
       runOf(world, { inventory: emptyInventoryState('hero-1') }),

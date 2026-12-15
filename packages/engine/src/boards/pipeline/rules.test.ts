@@ -1,12 +1,23 @@
 import { EDimension } from '../../dimensions/dimensions';
+import { contentKey } from '../../content/content-keys';
 import { describe, expect, it } from 'vitest';
 import { HEXOBJECT_KEYS } from '../../registry/hexobjects-registry';
 import { objectKeysWithTag } from '../../content/content-accessors';
 import type { BoardRecipeInput } from '../../content/boards/recipe-schema';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../board-size';
 import { coordinateKey } from '../../utils/hex-utils';
-import { runBoardPipeline, type PipelineBoard } from './run-board-pipeline';
+import {
+  runBoardPipeline,
+  type PipelineBoard,
+  type RunBoardPipelineInput,
+} from './run-board-pipeline';
+import { testGame } from '../../world/game-boards-test-setup';
 import { summarizeRules } from './trace';
+
+const runTestPipeline = (
+  recipe: Parameters<typeof runBoardPipeline>[0],
+  input: Omit<RunBoardPipelineInput, 'game'>,
+) => runBoardPipeline(recipe, { ...input, game: testGame() });
 
 type RuleInput = Record<string, unknown>;
 
@@ -19,11 +30,11 @@ function caveWith(rules: RuleInput[]): BoardRecipeInput {
     kind: 'generated',
     frame: { columns: BOARD_COLUMNS, rows: BOARD_ROWS },
     background: '',
-    fog: 'FOG',
+    fog: 'SIGHT',
     entryObject: HEXOBJECT_KEYS.CAVE_EXIT,
     stages: {
       form: [{ kind: 'blobs', count: [4, 5], radius: 2, link: 'branch' }],
-      bounds: [{ kind: 'wall', enclose: true }],
+      bounds: [{ kind: 'wall', enclose: true, hexobject: 'stone-wall' }],
       gates: [{ kind: 'entry' }],
       objects: [{ kind: 'rules', rules }],
       checks: [{ kind: 'shape', minRegions: 4 }, { kind: 'reachable' }],
@@ -69,14 +80,14 @@ function cellsOfRule(built: PipelineBoard, ruleId: string): string[] {
 describe('OBJECTS:rules', () => {
   it('OBJECTS:rules tags resolve through the catalog', () => {
     expect(objectKeysWithTag('rest')).toEqual(
-      expect.arrayContaining([HEXOBJECT_KEYS.FIREPLACE, HEXOBJECT_KEYS.HEALING_SPRING]),
+      expect.arrayContaining([HEXOBJECT_KEYS.FIREPLACE, contentKey('healing-spring')]),
     );
     expect(objectKeysWithTag('treasure')).toContain(HEXOBJECT_KEYS.CHEST);
   });
 
   it('OBJECTS:rules every rule is fully done or has a reason in the trace (REQ-BOARD-006, REQ-BOARD-004) over 500 seeds', () => {
     for (let i = 0; i < 500; i += 1) {
-      const built = runBoardPipeline(caveWith(ALL_RULES), { seed: `r6-${i}` });
+      const built = runTestPipeline(caveWith(ALL_RULES), { boardId: 'test', seed: `r6-${i}` });
       expect(built.trace.ruleOutcomes.map((outcome) => outcome.ruleId)).toEqual(
         ALL_RULES.map((rule) => rule.id),
       );
@@ -98,7 +109,7 @@ describe('OBJECTS:rules', () => {
 
   it('OBJECTS:rules respects region, steps and spacing', () => {
     for (let i = 0; i < 100; i += 1) {
-      const built = runBoardPipeline(caveWith(ALL_RULES), { seed: `where-${i}` });
+      const built = runTestPipeline(caveWith(ALL_RULES), { boardId: 'test', seed: `where-${i}` });
       const deepCells = new Set(
         built.regions
           .filter((region) => region.role === 'deep')
@@ -116,7 +127,7 @@ describe('OBJECTS:rules', () => {
   it('OBJECTS:rules chance 1/6 fires in 13–20% of 600 seeds (REQ-BOARD-007)', () => {
     const rare: RuleInput = {
       id: 'rare',
-      pick: HEXOBJECT_KEYS.HEALING_SPRING,
+      pick: contentKey('healing-spring'),
       count: 1,
       where: { region: 'deep' },
       chance: '1/6',
@@ -124,7 +135,7 @@ describe('OBJECTS:rules', () => {
     let fired = 0;
     const seeds = 600;
     for (let i = 0; i < seeds; i += 1) {
-      const built = runBoardPipeline(caveWith([rare]), { seed: `chance-${i}` });
+      const built = runTestPipeline(caveWith([rare]), { boardId: 'test', seed: `chance-${i}` });
       if (built.trace.ruleOutcomes[0].outcome === 'placed') fired += 1;
     }
     expect(fired / seeds).toBeGreaterThanOrEqual(0.13);
@@ -132,8 +143,16 @@ describe('OBJECTS:rules', () => {
   });
 
   it('OBJECTS:rules gives the same board for the same seed and params (REQ-BOARD-007)', () => {
-    const first = runBoardPipeline(caveWith(ALL_RULES), { seed: 'same', params: { tier: 2 } });
-    const again = runBoardPipeline(caveWith(ALL_RULES), { seed: 'same', params: { tier: 2 } });
+    const first = runTestPipeline(caveWith(ALL_RULES), {
+      boardId: 'test',
+      seed: 'same',
+      params: { tier: 2 },
+    });
+    const again = runTestPipeline(caveWith(ALL_RULES), {
+      boardId: 'test',
+      seed: 'same',
+      params: { tier: 2 },
+    });
     expect(again.map.toJSON()).toEqual(first.map.toJSON());
   });
 
@@ -145,9 +164,17 @@ describe('OBJECTS:rules', () => {
       where: { region: 'deep' },
       when: { tier: '>=3' },
     };
-    const low = runBoardPipeline(caveWith([elite]), { seed: 'w', params: { tier: 2 } });
-    const high = runBoardPipeline(caveWith([elite]), { seed: 'w', params: { tier: 3 } });
-    const unset = runBoardPipeline(caveWith([elite]), { seed: 'w' });
+    const low = runTestPipeline(caveWith([elite]), {
+      boardId: 'test',
+      seed: 'w',
+      params: { tier: 2 },
+    });
+    const high = runTestPipeline(caveWith([elite]), {
+      boardId: 'test',
+      seed: 'w',
+      params: { tier: 3 },
+    });
+    const unset = runTestPipeline(caveWith([elite]), { boardId: 'test', seed: 'w' });
 
     expect(low.trace.ruleOutcomes[0].outcome).toBe('skipped');
     expect(unset.trace.ruleOutcomes[0].outcome).toBe('skipped');
@@ -161,7 +188,7 @@ describe('OBJECTS:rules', () => {
       count: 400,
       where: { region: 'deep' },
     };
-    const built = runBoardPipeline(caveWith([crowd]), { seed: 'crowd' });
+    const built = runTestPipeline(caveWith([crowd]), { boardId: 'test', seed: 'crowd' });
     const shortfall = built.trace.shortfalls[0];
 
     expect(shortfall.ruleId).toBe('crowd');
@@ -172,8 +199,14 @@ describe('OBJECTS:rules', () => {
 
 describe('OBJECTS:rules independence (REQ-BOARD-010)', () => {
   function pair(seed: string, rules: (rocks: RuleInput) => RuleInput[]) {
-    const few = runBoardPipeline(caveWith(rules({ ...ROCKS, count: 1 })), { seed });
-    const many = runBoardPipeline(caveWith(rules({ ...ROCKS, count: 8 })), { seed });
+    const few = runTestPipeline(caveWith(rules({ ...ROCKS, count: 1 })), {
+      boardId: 'test',
+      seed,
+    });
+    const many = runTestPipeline(caveWith(rules({ ...ROCKS, count: 8 })), {
+      boardId: 'test',
+      seed,
+    });
     const sameAttempt =
       few.descriptor.kind === 'RECIPE' &&
       many.descriptor.kind === 'RECIPE' &&
@@ -221,7 +254,7 @@ describe('summarizeRules', () => {
       count: 400,
       where: { region: 'deep' },
     };
-    const built = runBoardPipeline(caveWith([ROCKS, crowd]), { seed: 'summary' });
+    const built = runTestPipeline(caveWith([ROCKS, crowd]), { boardId: 'test', seed: 'summary' });
     const [rocks, crowded] = summarizeRules(built.trace);
 
     expect(rocks.outcome).toBe('placed');
@@ -248,19 +281,20 @@ describe('CHECKS:required', () => {
   }
 
   it('CHECKS:required rejects every attempt when a required rule always falls short', () => {
-    expect(() => runBoardPipeline(withRequiredCheck([impossible]), { seed: 'req' })).toThrow(
-      /required rule "impossible"/,
-    );
+    expect(() =>
+      runTestPipeline(withRequiredCheck([impossible]), { boardId: 'test', seed: 'req' }),
+    ).toThrow(/required rule "impossible"/);
   });
 
   it('CHECKS:required ignores shortfalls of rules that are not required', () => {
     const optional = { ...impossible, required: false };
-    const built = runBoardPipeline(withRequiredCheck([optional]), { seed: 'req' });
+    const built = runTestPipeline(withRequiredCheck([optional]), { boardId: 'test', seed: 'req' });
     expect(built.trace.shortfalls).toHaveLength(1);
   });
 
   it('CHECKS:required lets a satisfied required rule through on the first attempt', () => {
-    const built = runBoardPipeline(withRequiredCheck([{ ...TREASURE, required: true }]), {
+    const built = runTestPipeline(withRequiredCheck([{ ...TREASURE, required: true }]), {
+      boardId: 'test',
       seed: 'req',
     });
     expect(built.trace.shortfalls).toHaveLength(0);

@@ -1,4 +1,5 @@
-import { assertBoardPlacement, assertDrawingDimension } from '../board-dimension';
+import { fogPolicyOf } from '../board-fog-policy';
+import { assertDrawingDimension, boardPlacementViolation } from '../board-dimension';
 import { deriveStream } from '../../utils/random-seeded';
 import {
   STAGE_NAMES,
@@ -7,11 +8,13 @@ import {
   type StageName,
 } from '../../content/boards/recipe-schema';
 import type HexMapModel from '../../map/models/hex-map-model';
+import type { TokenRegistry } from '../../map/models/token-registry';
+import { GameBoards } from '../../world/game-boards';
 import { BoardCellMap } from '../board-cell-map';
 import { attemptSeed } from '../board-seed';
 import type { BoardDescriptor } from '../board-descriptors';
 import { hashStaticDrawing } from '../drawing-hash';
-import { stampDrawnTokenIds } from '../token-ids';
+import { assertDrawnTokenIds } from '../token-ids';
 import { assembleHexMapModel } from '../hex-map-assembly';
 import { measureBoard, type BoardMeasurements } from '../measure-board';
 import { VOID_CELL } from '../resolved-cell';
@@ -25,9 +28,11 @@ export const MAX_ATTEMPTS = 12;
 export const BOARD_PIPELINE_VERSION = 3;
 
 export interface RunBoardPipelineInput {
+  boardId: string;
   seed: string;
   params?: Record<string, unknown>;
   pipelineVersion?: number;
+  game: GameBoards;
 }
 
 export interface PipelineBoard {
@@ -93,6 +98,7 @@ function runStage(
 }
 
 function runAttempt(
+  boardId: string,
   prepared: PreparedBoardRecipe,
   attemptSeedValue: string,
   sourceSeed: string,
@@ -100,6 +106,7 @@ function runAttempt(
 ): AttemptResult {
   const { recipe } = prepared;
   const draft: BoardDraft = {
+    boardId,
     frame: recipe.frame,
     background: recipe.background,
     entryObject: recipe.entryObject,
@@ -113,7 +120,18 @@ function runAttempt(
     const result = runStage(stage, prepared, draft, attemptSeedValue, sourceSeed, params);
     if (!result.ok) return result;
   }
-  return { ok: true, draft };
+  return foreignPlacement(recipe, draft) ?? { ok: true, draft };
+}
+
+function foreignPlacement(recipe: BoardRecipe, draft: BoardDraft): RejectedCheck | null {
+  if (draft.drawing) assertDrawingDimension(recipe, draft.drawing);
+  for (const [, cell] of draft.cellMap.entries()) {
+    for (const key of [cell.hexobject?.hexobjectKey, cell.hexobject?.cover]) {
+      const reason = key && boardPlacementViolation(recipe, key);
+      if (reason) return { ok: false, check: 'dimension', code: 'FOREIGN_DIMENSION', reason };
+    }
+  }
+  return null;
 }
 
 function describeBoard(
@@ -152,21 +170,19 @@ function finalize(
   params: Record<string, unknown>,
   pipelineVersion: number,
   attempts: BoardAttempt[],
+  tokens: TokenRegistry,
 ): PipelineBoard {
   const map = assembleHexMapModel({
+    boardId: draft.boardId,
+    tokens,
     boardColumns: recipe.frame.columns,
     boardRows: recipe.frame.rows,
     background: recipe.background,
-    fogPolicy: recipe.fog,
+    fogPolicy: fogPolicyOf(recipe.fog),
     cellAt: (coord) => draft.cellMap.get(coord) ?? VOID_CELL,
   });
 
-  if (draft.drawing) assertDrawingDimension(recipe, draft.drawing);
-  if (recipe.kind === 'static') stampDrawnTokenIds(map, recipe.id);
-  for (const tile of map.tiles) {
-    if (tile.hexobject) assertBoardPlacement(recipe, tile.hexobject.hexobjectKey);
-    if (tile.hiddenObject) assertBoardPlacement(recipe, tile.hiddenObject.hexobjectKey);
-  }
+  if (recipe.kind === 'static') assertDrawnTokenIds(map, recipe.id);
   return {
     map,
     descriptor: describeBoard(recipe, draft, seed, attempts.length - 1, params),
@@ -188,14 +204,13 @@ function finalize(
   };
 }
 
-function runWithStages(
-  recipeInput: BoardRecipeInput,
+function runPreparedBoard(
+  prepared: PreparedBoardRecipe,
   input: RunBoardPipelineInput,
-  stages: typeof BOARD_PIPELINE_V1_STAGES,
   pipelineVersion: number,
 ): PipelineBoard {
-  const prepared = prepareBoardRecipe(recipeInput, stages, pipelineVersion >= 3);
   const { recipe } = prepared;
+  const boardId = recipe.kind === 'static' ? recipe.id : input.boardId;
   const params = input.params ?? {};
   const regularAttempts = recipe.kind === 'static' ? 1 : MAX_ATTEMPTS;
   const attempts: BoardAttempt[] = [];
@@ -203,10 +218,11 @@ function runWithStages(
     const fallback = attempt === regularAttempts;
     const seed = fallback ? recipe.fallbackSeed : attemptSeed(input.seed, attempt);
     if (seed === undefined) break;
-    const result = runAttempt(prepared, seed, input.seed, params);
+    const result = runAttempt(boardId, prepared, seed, input.seed, params);
     if (result.ok) {
       attempts.push({ attempt, fallback, outcome: 'accepted' });
-      return finalize(recipe, result.draft, input.seed, params, pipelineVersion, attempts);
+      const { tokens } = input.game;
+      return finalize(recipe, result.draft, input.seed, params, pipelineVersion, attempts, tokens);
     }
     const { check, code, reason } = result;
     attempts.push({ attempt, fallback, outcome: 'rejected', check, code, reason });
@@ -220,12 +236,16 @@ const BOARD_PIPELINES = new Map([
   [3, BOARD_PIPELINE_V2_STAGES],
 ]);
 
+export function prepareBoardPipeline(recipe: BoardRecipeInput, version: number) {
+  const stages = BOARD_PIPELINES.get(version);
+  if (!stages) throw new Error(`Unsupported board pipeline version ${version}`);
+  return prepareBoardRecipe(recipe, stages, version >= 3);
+}
+
 export function runBoardPipeline(
   recipe: BoardRecipeInput,
   input: RunBoardPipelineInput,
 ): PipelineBoard {
   const version = input.pipelineVersion ?? BOARD_PIPELINE_VERSION;
-  const stages = BOARD_PIPELINES.get(version);
-  if (!stages) throw new Error(`Unsupported board pipeline version ${version}`);
-  return runWithStages(recipe, input, stages, version);
+  return runPreparedBoard(prepareBoardPipeline(recipe, version), input, version);
 }

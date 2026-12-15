@@ -1,7 +1,7 @@
 import type { ItemToken } from '@hexoflat/engine/tokens/token-schema';
 import { itemLook } from '@/render/token-look';
 import { LIGHT_NAME_FRAME_URLS } from '@/render/light';
-import { CREATURE_SPRITES } from '@/render/creature-sprites';
+import { HERO_SPRITE } from '@/render/creature-sprites';
 import { Container, Graphics, Sprite, Text } from 'pixi.js';
 import { getPrototype } from '@hexoflat/engine';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
@@ -49,7 +49,7 @@ export function questLayerAssetPaths(floorSprite: string): string[] {
     '/hex-assets/hex-constructs/camping-door-hex.png',
     QUEST_CHEST_SPRITE,
     ...Object.values(LIGHT_NAME_FRAME_URLS),
-    CREATURE_SPRITES.hero,
+    HERO_SPRITE,
     hiddenTileLook('mist').url,
     ...terrainLookPaths(),
     ...[HEXOBJECT_KEYS.TREE, HEXOBJECT_KEYS.ROCK].flatMap((key) => {

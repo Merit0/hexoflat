@@ -10,6 +10,8 @@ import type { PortalLocation } from '../portal/portal-rules';
 import { approachDirection } from '../battle/battlefield-setup';
 import type { Engagement, SquadRejection } from './engagement';
 import { compositionKnown, findSquad, isAdjacent, type PlacedSquad } from './squad-state';
+import type { BattlefieldOpener } from '../battle/battlefield';
+import { changeTokenState } from '../world/token-commands';
 
 export interface SquadWorld {
   map: HexMapModel;
@@ -20,6 +22,7 @@ export interface SquadWorld {
   engagement?: Engagement;
   inventory?: InventoryState;
   loot?: ChestLootContext;
+  openBattlefield?: BattlefieldOpener;
 }
 
 export interface SquadInput {
@@ -108,9 +111,12 @@ export function attackSquad(world: SquadWorld, input: SquadInput): Outcome {
 export function scoutSquad(world: SquadWorld, input: SquadInput): Outcome {
   const target = activeTarget(world, input);
   if (typeof target === 'string') return refuse(target);
-  const { squad } = target.placed;
+  const { squad, tile } = target.placed;
   if (compositionKnown(squad)) return refuse('ALREADY_SCOUTED');
-  squad.creature.scouted = true;
+  changeTokenState('PLAYER', world.map, tile, {
+    ...squad,
+    creature: { ...squad.creature, scouted: true },
+  });
   return done([
     {
       type: 'SQUAD_SCOUTED',

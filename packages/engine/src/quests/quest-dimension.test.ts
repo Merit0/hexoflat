@@ -5,14 +5,15 @@ import { ALL_QUESTS } from './all-quests';
 import { QuestDefinitionSchema, questDimension } from './quest-definition';
 import { applyQuestEvents, planClaim } from './quest-log';
 import { event, inventoryWith, progressWith, AT_BOARD } from './quest-test-setup';
-import { createServerWorld, serializeWorld } from '../world/server-world';
+import { serializeWorld } from '../world/server-world';
+import { createServerWorld } from '../world/hero-presence-test-setup';
 import { installQuestEntrances } from './world-entrances';
 import { enterQuest } from './seeker-actions';
 import { cloneWorldField } from './cloned-field';
 import { discBoard, seekerProgress } from './seeker-test-setup';
-import { questDropContext } from './quest-drop-context';
 import { parseQuestRun } from './quest-state';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from '../world/game-boards-test-setup';
 
 describe('quest run source', () => {
   it('captures the authored source for new expeditions even without a copied field', () => {
@@ -35,7 +36,7 @@ describe('quest run source', () => {
     if (result.ok) {
       const saved = parseQuestRun(JSON.parse(JSON.stringify(result.run)));
       expect(saved.dropContext).toEqual({ tokenType: 'gloom', mapTier: 1 });
-      expect(questDropContext(saved).tokenType).toBe('gloom');
+      expect(saved.dropContext.tokenType).toBe('gloom');
     }
   });
 });
@@ -104,7 +105,7 @@ describe('quest execution dimensions', () => {
   });
 
   it('rejects placing an Earth quest entrance in the dungeon before changing the world', () => {
-    const world = createServerWorld('cave', 'cave-quest', 'scope', 'hero', NO_GEAR);
+    const world = createServerWorld('cave', 'cave-quest', 'scope', 'hero', NO_GEAR, testGame());
     const progress = seekerProgress('seeker-1');
     const quest = {
       ...ALL_QUESTS['seeker-1'],
@@ -121,7 +122,7 @@ describe('quest execution dimensions', () => {
   });
 
   it('refuses running an Earth expedition against an Underworld field', () => {
-    const world = createServerWorld('cave', 'cave-quest', 'scope', 'hero', NO_GEAR);
+    const world = createServerWorld('cave', 'cave-quest', 'scope', 'hero', NO_GEAR, testGame());
     const board = discBoard();
     const result = enterQuest(seekerProgress('seeker-1'), {
       questId: 'seeker-1',

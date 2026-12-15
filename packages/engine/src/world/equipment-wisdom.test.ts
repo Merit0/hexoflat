@@ -1,3 +1,4 @@
+import { restoreTestWorldBattle } from './battle-world-test-setup';
 import { describe, expect, it } from 'vitest';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { emptyProgressState } from '../aggregates/progress-state';
@@ -11,30 +12,37 @@ import {
 } from '../battle/battle-test-setup';
 import { BATTLE_RULES } from '../battle/battle-content';
 import { emptyInventoryState } from '../inventory/inventory-state';
-import { upcastToken } from '../inventory/upcast-item-tokens';
+import { testItemToken } from '../tokens/item-token-test-setup';
 import {
   battleWorld,
-  createServerWorld,
   deserializeWorld,
   serializeWorld,
   type TravelRun,
   type BattleWorldOutcome,
 } from './index';
+import { createServerWorld } from './hero-presence-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from './game-boards-test-setup';
 
 function scene(value: number, equipped = true): TravelRun {
-  const world = createServerWorld('cave', 'wisdom', 'seed', 'hero', NO_GEAR);
-  world.battle = giveTurn(battleWith([hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 })]), [
-    'hero',
-    's1',
-  ]);
+  const world = createServerWorld('cave', 'wisdom', 'seed', 'hero', NO_GEAR, testGame());
+  world.battle = giveTurn(
+    battleWith([
+      hero({ columnIndex: 9, rowIndex: 8 }),
+      skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+    ]),
+    ['hero', 's1'],
+  );
   const inventory = emptyInventoryState('hero');
   const item = {
     id: 'hero:wisdom',
     key: 'shield' as const,
     type: EHexobjectGroup.EQUIPMENT,
     amount: 1,
-    token: { ...upcastToken('hero', 'wisdom', 'shield')!, attributes: [{ key: 'wisdom', value }] },
+    token: {
+      ...testItemToken('hero', 'wisdom', 'shield')!,
+      attributes: [{ key: 'wisdom', value }],
+    },
   };
   if (equipped) inventory.equip.shield = item;
   else inventory.bag[0] = item;
@@ -48,7 +56,8 @@ function scene(value: number, equipped = true): TravelRun {
     now: 10_000,
     loadStored: () => null,
     loadById: () => null,
-    create: (key) => createServerWorld(key, 'other', 'seed', 'hero', NO_GEAR),
+    create: (key) => createServerWorld(key, 'other', 'seed', 'hero', NO_GEAR, testGame()),
+    game: testGame(),
   };
 }
 
@@ -76,7 +85,10 @@ describe('A05 battle Wisdom restores the hero Will reserve', () => {
   it.each([1, 4, 5])('grants +%s once and preserves the reward after a reload', (value) => {
     const run = pushing(scene(value));
     const turnWill = run.world.battle!.turnWill;
-    run.world = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0);
+    run.world = restoreTestWorldBattle(
+      run.world,
+      deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0, testGame()),
+    );
     const result = ok(answer(run));
     expect(result.progress.knowledge).toMatchObject({ current: 10 + value, revision: 1 });
     expect(result.world.battle!.turnWill).toBe(turnWill);
@@ -114,8 +126,13 @@ describe('A05 battle Wisdom restores the hero Will reserve', () => {
     const run = scene(4);
     run.inventory.equip.weapon = { ...run.inventory.equip.shield!, id: 'hero:other' };
     expect(ok(answer(pushing(run))).progress.knowledge.current).toBe(15);
-    run.progress.knowledge.current = 49;
-    const result = ok(answer(pushing(run)));
+    const nearCapacity = scene(4);
+    nearCapacity.inventory.equip.weapon = {
+      ...nearCapacity.inventory.equip.shield!,
+      id: 'hero:other',
+    };
+    nearCapacity.progress.knowledge.current = 49;
+    const result = ok(answer(pushing(nearCapacity)));
     expect(result.progress.knowledge.current).toBe(50);
     expect(result.events.filter((event) => event.type === 'WILL_GRANTED')).toMatchObject([
       { payload: { amount: 1 } },

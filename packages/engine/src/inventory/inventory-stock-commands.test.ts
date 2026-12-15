@@ -10,12 +10,15 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { toAggregate } from './inventory-adapter';
 import { emptyInventoryState, mintItem, type InventoryState } from './inventory-state';
 import { countItem } from './plan-stock';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 const HERO = 'h1';
 const POTION = HEXOBJECT_KEYS.HEALTH_BOTTLE;
 
 function world(inventory?: InventoryState): HexEngineState {
-  const map = new HexMapBuilder().name('stock').width(2).height(2).build();
+  const map = new HexMapBuilder(testGame()).name('stock').width(2).height(2).build();
   return {
     map,
     heroes: {},
@@ -104,7 +107,14 @@ describe('picking up from the map (TAKE finisher)', () => {
   function withPendingTake(inventory?: InventoryState) {
     const state = world(inventory);
     const tile = state.map.tiles[0];
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.SWORD, tile.coordinates);
+    putTestToken(
+      state.map,
+      tile,
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.SWORD, tile.coordinates),
+        HEXOBJECT_KEYS.SWORD,
+      ),
+    );
     tile.pendingAction = {
       type: EHexActionType.TAKE,
       startedAt: 0,
@@ -118,7 +128,7 @@ describe('picking up from the map (TAKE finisher)', () => {
   it('moves the object into the bag and reports ITEM_GRANTED with source pickup', () => {
     const { state, tile } = withPendingTake(emptyInventoryState(HERO));
     const result = run(state, tick);
-    expect(tile.hexobject).toBeNull();
+    expect(tokenOn(state.map, tile)).toBeNull();
     expect(result.state.inventory!.bag[0]?.key).toBe(HEXOBJECT_KEYS.SWORD);
     expect(result.events.map((e) => e.type)).toEqual([
       'WORLD_TICKED',
@@ -135,7 +145,7 @@ describe('picking up from the map (TAKE finisher)', () => {
     });
     const { state, tile } = withPendingTake(inv);
     const result = run(state, tick);
-    expect(tile.hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.SWORD);
+    expect(tokenOn(state.map, tile)?.hexobjectKey).toBe(HEXOBJECT_KEYS.SWORD);
     expect(result.events.some((e) => e.type === 'ITEM_GRANT_REJECTED')).toBe(true);
     expect(result.state.inventory).toEqual(inv);
   });
@@ -143,7 +153,7 @@ describe('picking up from the map (TAKE finisher)', () => {
   it('leaves the object alone when the state has no inventory', () => {
     const { state, tile } = withPendingTake();
     run(state, tick);
-    expect(tile.hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.SWORD);
+    expect(tokenOn(state.map, tile)?.hexobjectKey).toBe(HEXOBJECT_KEYS.SWORD);
     expect(state.inventory).toBeUndefined();
   });
 });

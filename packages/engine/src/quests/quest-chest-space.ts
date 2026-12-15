@@ -9,10 +9,11 @@ import {
 import type { InventoryState } from '../inventory/inventory-state';
 import { applySpreadPlan, type LootDrop, type LootNeighbour } from '../loot';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { axialToOffset, coordinateKey, offsetToAxial, type Axial } from '../utils/hex-utils';
 import { withToken } from '../tokens/token-entry';
 import { positionOf, type QuestRun, type SeekerBoard } from './quest-state';
+import { emptySeekerChest, placeSeekerLoot } from './seeker-board-tokens';
+import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 
 export type QuestChestPrecondition = 'WRONG_PHASE' | 'NO_INVENTORY';
 
@@ -49,17 +50,17 @@ export function questChestSpace(
     containerAt: (state): ContainerState | null => {
       const chest = state.source.chest;
       if (!chest) return null;
-      const stored =
-        chest.kind === 'real'
-          ? chest.drop?.map((entry) => ({ ...entry, itemKey: entry.itemKey as THexobjectKey }))
-          : [];
-      return {
-        id: coordinateKey(chest.hex),
-        kind: 'quest-chest',
-        at: offsetToAxial(chest.hex),
-        contents: chest.container?.contents ?? (stored ? [stored] : null),
-        status: chest.container?.status ?? (state.source.collect ? 'empty' : 'full'),
-      };
+      const token = state.board.tokenMap.tokenAt(chest.hex);
+      if (token?.hexobjectKey !== HEXOBJECT_KEYS.CHEST) return null;
+      return (
+        token.container ?? {
+          id: token.id,
+          kind: 'quest-chest',
+          at: offsetToAxial(chest.hex),
+          contents: chest.kind === 'lure' ? [[]] : null,
+          status: 'full',
+        }
+      );
     },
     neighbours: (state, container) => helpers.neighbours(state.source, state.board, container.at),
     rollContents: (state) => [helpers.generate(state)],
@@ -80,25 +81,24 @@ export function questChestSpace(
           ],
         };
       }
-      const ground: NonNullable<QuestRun['collect']>['ground'] = [];
+      const { tokenMap: map } = state.board;
       const { placed, toBag } = applySpreadPlan(outcome.plan, bag, (placement) => {
-        ground.push(
-          withToken(
-            {
-              hex: axialToOffset(placement.hex),
-              itemKey: placement.itemKey,
-              amount: placement.amount,
-            },
-            placement.token,
-          ),
+        const stack = withToken(
+          {
+            hex: axialToOffset(placement.hex),
+            itemKey: placement.itemKey,
+            amount: placement.amount,
+          },
+          placement.token,
         );
+        placeSeekerLoot(map, stack);
         return { hex: placement.hex, itemKey: placement.itemKey, amount: placement.amount };
       });
       run.phase = 'collect';
-      chest.container = emptiedContainer(outcome.container);
+      const empty = emptiedContainer(outcome.container);
+      emptySeekerChest(map, chest.hex, empty);
       run.collect = {
         hero: { ...chest.hex },
-        ground,
         seen: helpers.seen(state.board, chest.hex),
       };
       return { opened: { from, placed, toBag }, events: [] };

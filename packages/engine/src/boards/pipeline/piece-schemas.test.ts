@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { intOrRange, intRange } from './piece-schemas';
 import { runBoardPipeline } from './run-board-pipeline';
 import { CAVE_MODEL } from '../../content/boards/models/cave';
+import { testGame } from '../../world/game-boards-test-setup';
 
 describe('range schemas', () => {
   it('intRange accepts ordered pairs inside the bounds and rejects reversed ones', () => {
@@ -22,6 +23,8 @@ describe('range schemas', () => {
     const reversed = structuredClone(CAVE_MODEL);
     (reversed.stages.form[0] as { count: unknown }).count = [5, 3];
 
-    expect(() => runBoardPipeline(reversed, { seed: 'x' })).toThrow(/minimum must not exceed/);
+    expect(() =>
+      runBoardPipeline(reversed, { boardId: reversed.id, seed: 'x', game: testGame() }),
+    ).toThrow(/minimum must not exceed/);
   });
 });

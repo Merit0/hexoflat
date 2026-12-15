@@ -1,3 +1,4 @@
+import { liftHero } from '@hexoflat/engine/world/hero-presence';
 import {
   AGGREGATES,
   playerCommandAggregate,
@@ -24,9 +25,12 @@ import {
   type ServerWorld,
   type WorldClientHint,
 } from '@hexoflat/engine';
-import { clientDiffs, clientWorld, freshFakeWorld } from './fake-world-builders';
+import { clientDiffs, clientEngagement, clientWorld, freshFakeWorld } from './fake-world-builders';
 import { enterRefusal } from '@hexoflat/engine/world/enter-rule';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
+import { presenceOn } from '@hexoflat/engine/world/board-arrival';
+import { standTestHeroBack, teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
+import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import type {
   HeroSnapshot,
   PlayerCommandResponse,
@@ -188,7 +192,7 @@ export function fakePresence() {
 
 export function fakePlaceHero(at: { columnIndex: number; rowIndex: number }): void {
   const held = world!;
-  held.heroCoordinates = { ...at };
+  teleportHero(held, at, store!.heroId);
   const { presence } = store!.progress.state;
   if (presence) presence.coordinates = { ...at };
 }
@@ -203,11 +207,8 @@ export function fakeStoreWorld(held: ServerWorld): void {
 export function fakeRelocate(locationKey: string): void {
   const held = fakeStoredWorldOf(locationKey)!;
   const row = store!.progress;
-  row.state.presence = {
-    locationKey: held.locationKey,
-    mapId: held.mapId,
-    coordinates: { ...(held.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 }) },
-  };
+  standTestHeroBack(held, store!.heroId);
+  row.state.presence = presenceOn(held);
   row.revision += 1;
   world = held;
 }
@@ -246,12 +247,9 @@ function enterFake(envelope: PlayerEnvelope) {
   fakeEnsureWorld(locationKey);
   const entered = [...storedWorlds.values()].find((stored) => stored.locationKey === locationKey)!;
   world = entered;
+  standTestHeroBack(entered, s.heroId);
   const next = structuredClone(s.progress.state);
-  next.presence = {
-    locationKey: entered.locationKey,
-    mapId: entered.mapId,
-    coordinates: { ...(entered.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 }) },
-  };
+  next.presence = presenceOn(entered);
   s.progress = { revision: s.progress.revision + 1, state: next };
   return {
     ...base,
@@ -347,7 +345,7 @@ function handleWorld(envelope: PlayerEnvelope) {
     events: outcome.events,
     tileDiffs: clientDiffs(outcome.world, outcome.tileDiffs),
     effects: outcome.effects,
-    engagement: outcome.world.engagement,
+    engagement: clientEngagement(outcome.world),
     result: 'applied' as const,
     hero: null,
     aggregates: snapshot().aggregates,
@@ -355,14 +353,17 @@ function handleWorld(envelope: PlayerEnvelope) {
 }
 
 function fakeFinders(current: ServerWorld) {
+  const away = (held: ServerWorld | undefined | null) => {
+    if (!held || held === current) return null;
+    if (current.battle) liftHero(held, store!.heroId);
+    return held;
+  };
   return {
     loadStored: (location: string) =>
-      [...storedWorlds.values()].find((w) => w.locationKey === location && w !== current) ?? null,
-    loadById: (mapId: string) => {
-      const held = storedWorlds.get(mapId) ?? null;
-      return held === current ? null : held;
-    },
-    create: freshWorld,
+      away([...storedWorlds.values()].find((w) => w.locationKey === location && w !== current)),
+    loadById: (mapId: string) => away(storedWorlds.get(mapId)),
+    create: (key: string) => away(freshWorld(key))!,
+    game: testGame(),
   };
 }
 
@@ -446,7 +447,10 @@ function battleFake(
     storedWorlds.set(destination.mapId, destination);
     for (const other of respawn.touched) storedWorlds.set(other.mapId, other);
     nextWorld = destination;
-    travel = { locationKey: destination.locationKey, world: clientWorld(destination) };
+    travel = {
+      locationKey: destination.locationKey,
+      world: clientWorld(destination),
+    };
     touched = [departed, ...respawn.touched]
       .filter((other) => !removed.includes(other.mapId))
       .map((other) => ({
@@ -468,7 +472,7 @@ function battleFake(
     tileDiffs: clientDiffs(outcome.world, outcome.tileDiffs),
     steps: outcome.steps,
     serverNowMs: outcome.serverNowMs,
-    engagement: outcome.world.engagement,
+    engagement: clientEngagement(outcome.world),
     ...(outcome.rejected ? { code: outcome.rejected } : {}),
     ...(travel ? { travel, touched } : {}),
     result: 'applied' as const,

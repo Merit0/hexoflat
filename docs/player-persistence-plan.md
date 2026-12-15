@@ -57,7 +57,7 @@ command envelope  ──►  auth (JWT) → active-session check → hero owners
 1. **Клієнт надсилає команди, ніколи стан.** Ендпоінта на кшталт «збережи мій інвентар» немає й не буде.
 2. **Сервер виконує той самий `packages/engine`.** Правила живуть лише в engine. API — тільки оркестрація, сховище й безпека.
 3. **Агрегат = одиниця атомарності** з власним `revision` (оптимістичне блокування).
-4. **Стан агрегату — JSONB-документ** зі `schemaVersion` і `contentVersion`, валідований Zod. Новий вид прогресу = новий агрегат або нове поле + апкастер. Таблиці при цьому не змінюються.
+4. **Стан агрегату — JSONB-документ** зі `schemaVersion` і `contentVersion`, валідований Zod. Новий вид прогресу додається як агрегат або поле. Починаючи з L0a.2, читач приймає тільки чинний `schemaVersion`, а несумісний стан скидається.
 5. **Журнал команд (append-only)** дає ідемпотентність, аудит, пошук читів, реплей і відкат.
 
 ---
@@ -125,7 +125,6 @@ export interface IAggregateDefinition<TState> {
   kind: TAggregateKind;
   schemaVersion: number;
   schema: z.ZodType<TState>; // поточна версія, .strict()
-  upcasters: Record<number, (old: unknown) => unknown>; // v → v+1
   createInitial(ctx: { content: IContentBundle }): TState;
   project(state: TState): unknown; // що бачить клієнт
   commandTypes: readonly string[]; // які команди обробляє

@@ -1,8 +1,9 @@
-import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
+import { reloadedBattle } from '@hexoflat/engine/battle/battle-entry-test-setup';
+import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
-import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import { battleItem } from '@hexoflat/engine/battle/battle-catalogue';
 import { giveTurn, hero, skeleton } from '@hexoflat/engine/battle/battle-test-setup';
 import { localBattle } from '@/test-support/local-battle';
@@ -11,6 +12,7 @@ import { testDeploy } from '@/stores/battle-store.fixture';
 import { buildBattleView } from './battle-view';
 import { battleTapActions } from './battle-board-tap';
 import type { BattleUiState } from './battle-view-types';
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 
 const NAMES: Record<string, string> = { hero: 'Merito', s1: 'Skeleton', s2: 'Skeleton' };
 const MOVE: BattleUiState = {
@@ -40,7 +42,7 @@ async function startedOn(order: string[], creatures: BattleCreature[]) {
   const store = localBattle().store;
   store.prepare(testDeploy(creatures), ['hero']);
   await store.start();
-  localBattle().set(giveTurn(structuredClone(localBattle().state()), order));
+  localBattle().set(giveTurn(reloadedBattle(localBattle().state()), order));
   return store;
 }
 
@@ -61,7 +63,7 @@ describe('battle tool hex and statuses', () => {
   it('offers Attack with the sword beside a foe, glows the target and shows the plan price', async () => {
     const store = await startedOn(
       ['hero', 's1'],
-      [hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 })],
+      [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 10, rowIndex: 8 })],
     );
     let view = viewOf(ACTION);
     expect(view.board?.overlay.targets).toEqual(['s1']);
@@ -88,41 +90,60 @@ describe('battle tool hex and statuses', () => {
   });
 
   it('shows no tool in ACTION until a hand is picked by the wheel or a hand row', async () => {
-    await startedOn(['hero', 's1'], [hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 })]);
+    await startedOn(
+      ['hero', 's1'],
+      [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 10, rowIndex: 8 })],
+    );
     expect(viewOf({ ...ACTION, hand: null }).board?.tool).toBeNull();
     expect(viewOf({ ...ACTION, hand: 'right' }).board?.tool).toMatchObject({ action: 'attack' });
   });
 
   it('shows a tool only in ACTION', async () => {
-    await startedOn(['hero', 's1'], [hero({ q: 0, r: 0 }), skeleton('s1', { q: 3, r: 0 })]);
+    await startedOn(
+      ['hero', 's1'],
+      [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 12, rowIndex: 8 })],
+    );
     expect(viewOf(MOVE).board?.tool).toBeNull();
     expect(viewOf(ACTION).board?.tool).toMatchObject({ hand: 'right' });
   });
 
   it('offers no shield action on the hero turn', async () => {
-    await startedOn(['hero', 's1'], [hero({ q: 0, r: 0 }), skeleton('s1', { q: 3, r: 0 })]);
-    const shield: BattleUiState = { ...ACTION, hand: 'left', toolAt: { q: 1, r: 0 } };
+    await startedOn(
+      ['hero', 's1'],
+      [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 12, rowIndex: 8 })],
+    );
+    const shield: BattleUiState = {
+      ...ACTION,
+      hand: 'left',
+      toolAt: { columnIndex: 10, rowIndex: 8 },
+    };
     expect(viewOf(shield).board?.tool).toMatchObject({ toolKey: 'shield', action: null });
   });
 
   it('offers Block with the shield and Lift once the side is raised, inside the block window', async () => {
     const store = await startedOn(
       ['s1', 'hero'],
-      [hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 })],
+      [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 10, rowIndex: 8 })],
     );
     await localBattle().runEnemyTurn(0);
     store.setAnimating(false);
-    const shield: BattleUiState = { ...ACTION, hand: 'left', toolAt: { q: 1, r: 0 } };
+    const shield: BattleUiState = {
+      ...ACTION,
+      hand: 'left',
+      toolAt: { columnIndex: 10, rowIndex: 8 },
+    };
     expect(viewOf(shield).board?.tool).toMatchObject({
       toolKey: 'shield',
       action: 'block',
       price: 0,
     });
 
-    expect(await localBattle().act({ kind: 'place-shield', hex: { q: 1, r: 0 } }, 0)).toBe(true);
+    expect(
+      await localBattle().act({ kind: 'place-shield', hex: { columnIndex: 10, rowIndex: 8 } }, 0),
+    ).toBe(true);
     expect(viewOf(shield).board?.tool).toMatchObject({ action: 'unblock', price: 0 });
     expect(viewOf(shield).board?.overlay.marks).toContainEqual({
-      hex: { q: 1, r: 0 },
+      hex: { columnIndex: 10, rowIndex: 8 },
       tone: 'shield',
     });
   });
@@ -130,7 +151,7 @@ describe('battle tool hex and statuses', () => {
   it('keeps the shield tool hex after the last shield and offers Lift over a placed one', async () => {
     const store = await startedOn(
       ['s1', 'hero'],
-      [hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 })],
+      [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 10, rowIndex: 8 })],
     );
     await localBattle().runEnemyTurn(0);
     store.setAnimating(false);
@@ -146,10 +167,10 @@ describe('battle tool hex and statuses', () => {
       ['hero', 's1'],
       [
         hero(
-          { q: 0, r: 0 },
+          { columnIndex: 9, rowIndex: 8 },
           { hp: 3, hands: { right: battleItem('sword'), left: battleItem('health-potion') } },
         ),
-        skeleton('s1', { q: 3, r: 0 }),
+        skeleton('s1', { columnIndex: 12, rowIndex: 8 }),
       ],
     );
     expect(viewOf({ ...ACTION, hand: 'left' }).board?.tool).toMatchObject({
@@ -166,21 +187,21 @@ describe('battle tool hex and statuses', () => {
       ['hero', 's1'],
       [
         hero(
-          { q: 0, r: 0 },
+          { columnIndex: 9, rowIndex: 8 },
           {
             hands: { right: battleItem('sword'), left: battleItem('health-potion') },
             equipment: [
               {
                 key: 'shield',
                 token: {
-                  ...upcastToken('hero', 'equip.shield', 'shield')!,
+                  ...testItemToken('hero', 'equip.shield', 'shield')!,
                   attributes: [{ key: 'deft-hands', value: discount }],
                 },
               },
             ],
           },
         ),
-        skeleton('s1', { q: 3, r: 0 }),
+        skeleton('s1', { columnIndex: 12, rowIndex: 8 }),
       ],
     );
     const view = viewOf({ ...ACTION, hand: 'left' });
@@ -193,19 +214,25 @@ describe('battle tool hex and statuses', () => {
 
   describe('the cost shows the price of the next action', () => {
     it('shows the attack price only while the tool offers a valid attack', async () => {
-      await startedOn(['hero', 's1'], [hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 })]);
-      const onFoe = viewOf({ ...ACTION, toolAt: { q: 1, r: 0 } }).hero!;
+      await startedOn(
+        ['hero', 's1'],
+        [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 10, rowIndex: 8 })],
+      );
+      const onFoe = viewOf({ ...ACTION, toolAt: { columnIndex: 10, rowIndex: 8 } }).hero!;
       expect(onFoe.turnCost).toBe(BATTLE_RULES.strike);
       expect(onFoe.costTooHigh).toBe(false);
 
-      const onEmpty = viewOf({ ...ACTION, toolAt: { q: -1, r: 0 } }).hero!;
+      const onEmpty = viewOf({ ...ACTION, toolAt: { columnIndex: 8, rowIndex: 8 } }).hero!;
       expect(onEmpty.turnCost).toBe(0);
       expect(onEmpty.costTooHigh).toBe(false);
     });
 
     it('shows the price of the walk to the hovered hex, and nothing once the step is done', async () => {
-      await startedOn(['hero', 's1'], [hero({ q: 0, r: 0 }), skeleton('s1', { q: 3, r: 0 })]);
-      const near = viewOf({ ...MOVE, hover: { q: -1, r: 0 } });
+      await startedOn(
+        ['hero', 's1'],
+        [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 12, rowIndex: 8 })],
+      );
+      const near = viewOf({ ...MOVE, hover: { columnIndex: 8, rowIndex: 8 } });
       expect(near.hero!.turnCost).toBe(near.board!.preview!.cost);
       expect(near.hero!.costTooHigh).toBe(false);
 
@@ -215,14 +242,14 @@ describe('battle tool hex and statuses', () => {
     it('turns red when the next action costs more Will than the hero has left', async () => {
       const store = await startedOn(
         ['hero', 's1'],
-        [hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 })],
+        [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 10, rowIndex: 8 })],
       );
-      localBattle().set({ ...localBattle().state(), turnWill: 2 });
-      const attack = viewOf({ ...ACTION, toolAt: { q: 1, r: 0 } }).hero!;
+      localBattle().patch({ turnWill: 2 });
+      const attack = viewOf({ ...ACTION, toolAt: { columnIndex: 10, rowIndex: 8 } }).hero!;
       expect(attack.turnCost).toBe(BATTLE_RULES.strike);
       expect(attack.costTooHigh).toBe(true);
 
-      const walk = viewOf({ ...MOVE, hover: { q: -3, r: 0 } }).hero!;
+      const walk = viewOf({ ...MOVE, hover: { columnIndex: 6, rowIndex: 8 } }).hero!;
       expect(walk.turnCost).toBeGreaterThan(2);
       expect(walk.costTooHigh).toBe(true);
     });
@@ -235,13 +262,16 @@ describe('auto-selecting the closest foe', () => {
   });
 
   const CLOSE_AND_FAR = [
-    hero({ q: 0, r: 0 }),
-    skeleton('s1', { q: 1, r: 0 }),
-    skeleton('s2', { q: 0, r: 3 }),
+    hero({ columnIndex: 9, rowIndex: 8 }),
+    skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+    skeleton('s2', { columnIndex: 10, rowIndex: 11 }),
   ];
 
   it('selects the only foe in a 1 on 1 fight', async () => {
-    await startedOn(['hero', 's1'], [hero({ q: 0, r: 0 }), skeleton('s1', { q: 3, r: 0 })]);
+    await startedOn(
+      ['hero', 's1'],
+      [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 12, rowIndex: 8 })],
+    );
     expect(viewOf(MOVE).enemies.map((r) => r.selected)).toEqual([true]);
   });
 
@@ -253,10 +283,10 @@ describe('auto-selecting the closest foe', () => {
     expect(view.board?.tool).toMatchObject({
       action: 'attack',
       targetId: 's1',
-      at: { q: 1, r: 0 },
+      at: { columnIndex: 10, rowIndex: 8 },
     });
     expect(view.board?.overlay.marks).toContainEqual({
-      hex: { q: 1, r: 0 },
+      hex: { columnIndex: 10, rowIndex: 8 },
       tone: 'selected',
       followId: 's1',
     });
@@ -273,18 +303,31 @@ describe('auto-selecting the closest foe', () => {
   it('refuses to attack an unselected foe with the tool hex while another foe is chosen', async () => {
     await startedOn(
       ['hero', 's1', 's2'],
-      [hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 }), skeleton('s2', { q: 0, r: 1 })],
+      [
+        hero({ columnIndex: 9, rowIndex: 8 }),
+        skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+        skeleton('s2', { columnIndex: 9, rowIndex: 9 }),
+      ],
     );
-    const onOther = viewOf({ ...ACTION, selectedId: 's1', toolAt: { q: 0, r: 1 } }).board?.tool;
-    expect(onOther).toMatchObject({ at: { q: 0, r: 1 }, action: null, targetId: null });
-    const onChosen = viewOf({ ...ACTION, selectedId: 's1', toolAt: { q: 1, r: 0 } }).board?.tool;
+    const onOther = viewOf({ ...ACTION, selectedId: 's1', toolAt: { columnIndex: 9, rowIndex: 9 } })
+      .board?.tool;
+    expect(onOther).toMatchObject({
+      at: { columnIndex: 9, rowIndex: 9 },
+      action: null,
+      targetId: null,
+    });
+    const onChosen = viewOf({
+      ...ACTION,
+      selectedId: 's1',
+      toolAt: { columnIndex: 10, rowIndex: 8 },
+    }).board?.tool;
     expect(onChosen).toMatchObject({ action: 'attack', targetId: 's1' });
   });
 
   it('keeps the tool hex on the hovered hex instead of jumping to the target', async () => {
     await startedOn(['hero', 's1', 's2'], CLOSE_AND_FAR);
-    const hovered = viewOf({ ...ACTION, toolAt: { q: -1, r: 0 } }).board?.tool;
-    expect(hovered).toMatchObject({ at: { q: -1, r: 0 }, action: null });
+    const hovered = viewOf({ ...ACTION, toolAt: { columnIndex: 8, rowIndex: 8 } }).board?.tool;
+    expect(hovered).toMatchObject({ at: { columnIndex: 8, rowIndex: 8 }, action: null });
   });
 
   it('falls back to the closest foe when the selection is not a living foe', async () => {
@@ -300,11 +343,13 @@ describe('auto-selecting the closest foe', () => {
         projection: useBattleStore().projection,
         localHeroIds: ['hero'],
         mode: 'move',
-        hex: { q: -1, r: 0 },
+        hex: { columnIndex: 8, rowIndex: 8 },
         rules: BATTLE_RULES,
       }),
-    ).toEqual([{ kind: 'move', hex: { q: -1, r: 0 } }]);
-    expect(viewOf({ ...MOVE, hover: { q: -1, r: 0 } }).board?.preview).not.toBeNull();
+    ).toEqual([{ kind: 'move', hex: { columnIndex: 8, rowIndex: 8 } }]);
+    expect(
+      viewOf({ ...MOVE, hover: { columnIndex: 8, rowIndex: 8 } }).board?.preview,
+    ).not.toBeNull();
   });
 });
 
@@ -314,29 +359,36 @@ describe('decoy shields around the selected foe', () => {
   });
 
   const shieldBearer = () =>
-    skeleton('s1', { q: 2, r: 0 }, { hands: { right: null, left: battleItem('wooden-shield') } });
+    skeleton(
+      's1',
+      { columnIndex: 11, rowIndex: 8 },
+      { hands: { right: null, left: battleItem('wooden-shield') } },
+    );
   const decoys = (ui: BattleUiState) =>
     viewOf(ui)
       .board!.overlay.marks.filter((m) => m.tone === 'decoy')
-      .map((m) => `${m.hex.q},${m.hex.r}`)
+      .map((m) => coordinateKey(m.hex))
       .sort();
 
   it('fills every free hex around the selected foe, hiding the real ones', async () => {
-    await startedOn(['hero', 's1'], [hero({ q: 0, r: 0 }), shieldBearer()]);
+    await startedOn(['hero', 's1'], [hero({ columnIndex: 9, rowIndex: 8 }), shieldBearer()]);
     const around = decoys(MOVE);
     expect(around.length).toBeGreaterThan(2);
-    expect(around).not.toContain('2,0');
+    expect(around).not.toContain('11:8');
   });
 
   it('shows nothing around a foe without a shield', async () => {
-    await startedOn(['hero', 's1'], [hero({ q: 0, r: 0 }), skeleton('s1', { q: 2, r: 0 })]);
+    await startedOn(
+      ['hero', 's1'],
+      [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 11, rowIndex: 8 })],
+    );
     expect(decoys(MOVE)).toEqual([]);
   });
 
   it('gives way to the revealed real shields after the attack', async () => {
-    await startedOn(['hero', 's1'], [hero({ q: 0, r: 0 }), shieldBearer()]);
+    await startedOn(['hero', 's1'], [hero({ columnIndex: 9, rowIndex: 8 }), shieldBearer()]);
     const store = localBattle().store;
-    const real = [{ q: 3, r: 0 }];
+    const real = [{ columnIndex: 12, rowIndex: 8 }];
     const view = buildBattleView({
       deploy: store.deploy,
       projection: store.projection,
@@ -349,6 +401,6 @@ describe('decoy shields around the selected foe', () => {
       revealedShields: real,
     });
     const marks = view.board!.overlay.marks.filter((m) => m.tone === 'shield');
-    expect(marks.map((m) => `${m.hex.q},${m.hex.r}`)).toEqual(['3,0']);
+    expect(marks.map((m) => coordinateKey(m.hex))).toEqual(['12:8']);
   });
 });

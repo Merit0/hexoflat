@@ -12,6 +12,9 @@ import { closePortalOnTransition } from './portal-rules';
 import type { PortalLink } from './portal-state';
 
 import { enter, open, setup, tileAt } from './portal-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 describe('R4: pair lifetime', () => {
   it('R4 entering from the origin goes to the camping beside the camp spot and keeps the pair', () => {
@@ -44,10 +47,18 @@ describe('R4: pair lifetime', () => {
     camp.state.heroes = { [s.hero.id]: s.hero };
     camp.state.map = camp.state.map;
     const spot = tileAt(camp.state, CAMP_PORTAL_SPOT);
-    spot.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.RETURN_PORTAL, CAMP_PORTAL_SPOT);
+    putTestToken(
+      camp.state.map,
+      spot,
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.RETURN_PORTAL, CAMP_PORTAL_SPOT),
+        HEXOBJECT_KEYS.RETURN_PORTAL,
+      ),
+    );
+    s.hero.portal = { ...link, campTokenId: spot.tokenId! };
     s.hero.coordinates = getHexNeighbors(CAMP_PORTAL_SPOT).find((c) => {
       const t = tileAt(camp.state, c);
-      return t.terrain === 'ground' && !t.hexobject;
+      return t.terrain === 'ground' && t.tokenId === null;
     })!;
     camp.state.knowledge = s.state.knowledge;
 
@@ -99,9 +110,11 @@ describe('R4: other transitions close the pair', () => {
       originMapId: 'map-1',
       originHex: { columnIndex: 2, rowIndex: 2 },
       campHex: { ...CAMP_PORTAL_SPOT },
+      originTokenId: 'map-1:t1',
+      campTokenId: 'camping:t1',
     };
     const gate = s.state.map.tiles.find(
-      (t) => t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.HOMELAND_GATE,
+      (t) => tokenOn(s.state.map, t)?.hexobjectKey === HEXOBJECT_KEYS.HOMELAND_GATE,
     )!;
     gate.isRevealed = true;
     s.hero.coordinates = getHexNeighbors(gate.coordinates)[0];
@@ -132,6 +145,8 @@ describe('R4: other transitions close the pair', () => {
       originMapId: 'map-1',
       originHex: { columnIndex: 2, rowIndex: 2 },
       campHex: { ...CAMP_PORTAL_SPOT },
+      originTokenId: 'map-1:t1',
+      campTokenId: 'camping:t1',
     };
     const hero: HeroState = buildHero({ portal: link });
 
@@ -207,7 +222,7 @@ describe('R7: hero portal persistence', () => {
     const s = setup();
     applyCommand(s.state, open(s.hero.id, s.target), s.ctx);
 
-    const restored = deserializeState(serializeState(s.state), 0);
+    const restored = deserializeState(serializeState(s.state), 0, testGame());
 
     expect(restored.heroes[s.hero.id].portal).toEqual(s.hero.portal);
   });
@@ -216,7 +231,7 @@ describe('R7: hero portal persistence', () => {
     const s = setup();
     delete s.hero.portal;
 
-    const restored = deserializeState(serializeState(s.state), 0);
+    const restored = deserializeState(serializeState(s.state), 0, testGame());
 
     expect(restored.heroes[s.hero.id].portal ?? null).toBeNull();
   });

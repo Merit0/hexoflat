@@ -7,6 +7,9 @@ import { MapRegistry } from '../registry/world-map-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { mustBeReachable } from './board-reachability';
 import { isTerrainPassable } from './terrain';
+import { testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
+import type HexMapModel from '../map/models/hex-map-model';
 
 const BOARDS = [
   'camping',
@@ -17,26 +20,26 @@ const BOARDS = [
   'silesia-south',
 ] as const;
 
-function canBeCutAway(tile: HexTileModel): boolean {
-  const key = tile.hexobject?.hexobjectKey;
+function canBeCutAway(map: HexMapModel, tile: HexTileModel): boolean {
+  const key = tokenOn(map, tile)?.hexobjectKey;
   return !!key && !!getMeta(key).actions?.[EHexActionType.CUT];
 }
 
-function staysClosed(tile: HexTileModel): boolean {
+function staysClosed(map: HexMapModel, tile: HexTileModel): boolean {
   if (!isTerrainPassable(tile.terrain)) return true;
-  const key = tile.hexobject?.hexobjectKey;
-  return !!key && walledForBoardWalk(key) && !canBeCutAway(tile);
+  const key = tokenOn(map, tile)?.hexobjectKey;
+  return !!key && walledForBoardWalk(key) && !canBeCutAway(map, tile);
 }
 
-function stoodOn(tiles: HexTileModel[], start: HexTileModel): Set<string> {
+function stoodOn(map: HexMapModel, tiles: HexTileModel[], start: HexTileModel): Set<string> {
   const byKey = new Map(tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
   const reached = new Set<string>();
-  const queue = start.hexobject ? getHexNeighbors(start.coordinates) : [start.coordinates];
+  const queue = start.tokenId !== null ? getHexNeighbors(start.coordinates) : [start.coordinates];
   while (queue.length) {
     const here = queue.pop()!;
     const key = coordinateKey(here);
     const tile = byKey.get(key);
-    if (!tile || reached.has(key) || staysClosed(tile)) continue;
+    if (!tile || reached.has(key) || staysClosed(map, tile)) continue;
     reached.add(key);
     queue.push(...getHexNeighbors(here));
   }
@@ -45,28 +48,31 @@ function stoodOn(tiles: HexTileModel[], start: HexTileModel): Set<string> {
 
 function boardOf(key: (typeof BOARDS)[number]) {
   const definition = MapRegistry.get(key);
-  const { tiles } = definition.create({ seed: 'reach' }).map;
+  const { map } = definition.create({ boardId: 'test', seed: 'reach', game: testGame() });
+  const { tiles } = map;
   const exits = tiles.filter((tile) => tile.exit);
-  const gates = tiles.filter(
-    ({ hexobject }) => hexobject && getMeta(hexobject.hexobjectKey).enter !== undefined,
-  );
-  const targets = tiles.filter(
-    ({ hexobject }) => hexobject?.isInteractable && mustBeReachable(hexobject.hexobjectKey),
-  );
-  return { tiles, exits, gates, targets };
+  const gates = tiles.filter((tile) => {
+    const hexobject = tokenOn(map, tile);
+    return hexobject && getMeta(hexobject.hexobjectKey).enter !== undefined;
+  });
+  const targets = tiles.filter((tile) => {
+    const hexobject = tokenOn(map, tile);
+    return hexobject?.isInteractable && mustBeReachable(hexobject.hexobjectKey);
+  });
+  return { map, tiles, exits, gates, targets };
 }
 
 describe('static boards (REQ-BOARD-004)', () => {
   it.each(BOARDS)(
     'REQ-BOARD-004 %s: every interactable object and every exit is reachable from each way in, trees being cut on the way',
     (key) => {
-      const { tiles, exits, gates, targets } = boardOf(key);
+      const { map, tiles, exits, gates, targets } = boardOf(key);
       const starts = [...exits, ...gates];
       expect(starts.length).toBeGreaterThan(0);
       expect(targets.length).toBeGreaterThan(0);
 
       for (const start of starts) {
-        const reached = stoodOn(tiles, start);
+        const reached = stoodOn(map, tiles, start);
         for (const exit of exits) {
           expect(reached.has(coordinateKey(exit.coordinates)), `${key} exit`).toBe(true);
         }
@@ -74,7 +80,7 @@ describe('static boards (REQ-BOARD-004)', () => {
           const touched = getHexNeighbors(target.coordinates).some((hex) =>
             reached.has(coordinateKey(hex)),
           );
-          const label = `${key} ${target.hexobject!.hexobjectKey} ${coordinateKey(target.coordinates)}`;
+          const label = `${key} ${tokenOn(map, target)!.hexobjectKey} ${coordinateKey(target.coordinates)}`;
           expect(touched, label).toBe(true);
         }
       }
@@ -82,13 +88,13 @@ describe('static boards (REQ-BOARD-004)', () => {
   );
 
   it('REQ-BOARD-004 an object behind closed terrain counts as unreachable', () => {
-    const { tiles, exits, targets } = boardOf('silesia-north');
-    const rock = targets.find((tile) => tile.hexobject!.hexobjectKey === 'rock')!;
+    const { map, tiles, exits, targets } = boardOf('silesia-north');
+    const rock = targets.find((tile) => tokenOn(map, tile)!.hexobjectKey === 'rock')!;
     const around = new Set(getHexNeighbors(rock.coordinates).map(coordinateKey));
     for (const tile of tiles) {
       if (around.has(coordinateKey(tile.coordinates))) tile.terrain = 'water';
     }
-    const reached = stoodOn(tiles, exits[0]);
+    const reached = stoodOn(map, tiles, exits[0]);
     expect([...around].some((key) => reached.has(key))).toBe(false);
   });
 });

@@ -1,11 +1,9 @@
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 import { describe, expect, it } from 'vitest';
 import { TREASURE_SEEKER_MAP_KEY } from '@hexoflat/engine/registry/quest-map-key';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
-import {
-  FIELD_CENTER,
-  FIELD_RADIUS,
-  createTreasureField,
-} from '@hexoflat/engine/quests/treasure-field';
+import { FIELD_CENTER, FIELD_RADIUS } from '@hexoflat/engine/quests/treasure-field';
+import { createTreasureField } from '@hexoflat/engine/quests/treasure-field-test-setup';
 import {
   axialToOffset,
   coordinateKey,
@@ -29,8 +27,8 @@ function boardOf(field: ReturnType<typeof createTreasureField>) {
     floor: [...field.floor],
     exit: field.exit,
     border: field.map.tiles.flatMap((tile) =>
-      tile.regionId === 'border' && tile.hexobject
-        ? [{ hex: tile.coordinates, objectKey: tile.hexobject.hexobjectKey }]
+      tile.regionId === 'border' && tile.tokenId
+        ? [{ hex: tile.coordinates, objectKey: tokenOn(field.map, tile)!.hexobjectKey }]
         : [],
     ),
   };

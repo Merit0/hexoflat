@@ -3,8 +3,10 @@ import { battleHeroStats } from './hero-stats';
 import type { DomainEvent } from '../commands/types';
 import type { BattleRules } from './battle-content';
 import type { BattleCreature, BattleHand, BattleState } from './battle-state';
-import { BATTLE_ITEMS, battleItem } from './battle-catalogue';
+import { BATTLE_ITEMS, battleItem, hexobjectOfBattleItem } from './battle-catalogue';
 import { reject, spendTurnWill, type BattleRejection } from './battle-rejection';
+import { heal, hpOf, setBag, setHand, setHands as writeHands } from './participants';
+import { consumeFromDraft, type IInventoryDraft } from '../inventory/apply-stock';
 
 export function swapItem(
   state: BattleState,
@@ -19,9 +21,10 @@ export function swapItem(
   if (refused) return refused;
 
   const outgoing = actor.hands[hand];
-  actor.bag.splice(bagIndex, 1);
-  if (outgoing) actor.bag.push(outgoing);
-  actor.hands[hand] = incoming;
+  const bag = actor.bag.filter((_, index) => index !== bagIndex);
+  if (outgoing) bag.push(outgoing);
+  setBag(actor, bag);
+  setHand(actor, hand, incoming);
   state.undo = [];
   return [
     {
@@ -42,17 +45,23 @@ export function useItem(
   state: BattleState,
   actor: BattleCreature,
   hand: BattleHand,
+  inventory?: IInventoryDraft,
 ): DomainEvent[] | BattleRejection {
   const item = actor.hands[hand];
   if (!item) return reject('NO_SUCH_ITEM');
   if (!item.heal || !item.usePrice) return reject('NOT_USABLE');
   const cost = usePriceFor(item, battleHeroStats(actor));
-  const refused = spendTurnWill(state, cost);
-  if (refused) return refused;
+  if (state.turnWill < cost) return { rejected: 'INSUFFICIENT_WILL', cost, left: state.turnWill };
+  if (inventory?.current?.heroId === actor.id) {
+    const key = hexobjectOfBattleItem(item.key);
+    if (!key || !consumeFromDraft(inventory, key, 1, hand === 'right' ? 'weapon' : 'shield')) {
+      return reject('NO_SUCH_ITEM');
+    }
+  }
 
-  const before = actor.hp;
-  actor.hp = Math.min(actor.maxHp, actor.hp + item.heal);
-  actor.hands[hand] = null;
+  state.turnWill -= cost;
+  const healed = heal(actor, item.heal);
+  setHand(actor, hand, null);
   state.undo = [];
   return [
     {
@@ -61,8 +70,8 @@ export function useItem(
         creatureId: actor.id,
         hand,
         itemKey: item.key,
-        healed: actor.hp - before,
-        hp: actor.hp,
+        healed,
+        hp: hpOf(actor),
         cost,
         willLeft: state.turnWill,
       },
@@ -76,6 +85,10 @@ export function setHands(
   wanted: Record<BattleHand, string | null>,
   rules: BattleRules,
   tokenIds?: Record<BattleHand, string | null>,
+  prepare?: (
+    actor: BattleCreature,
+    hands: BattleCreature['hands'],
+  ) => BattleCreature['hands'] | null,
 ): DomainEvent[] | BattleRejection {
   const hands = Object.keys(wanted) as BattleHand[];
   if (hands.some((hand) => wanted[hand] !== null && !BATTLE_ITEMS[wanted[hand]])) {
@@ -103,24 +116,30 @@ export function setHands(
   );
   if (changed.length === 0) return [];
   const cost = rules.swap * changed.length;
-  const refused = spendTurnWill(state, cost);
-  if (refused) return { ...refused, cost, left: state.turnWill };
+  if (state.turnWill < cost) return { rejected: 'INSUFFICIENT_WILL', cost, left: state.turnWill };
 
+  const next = { ...actor.hands };
+  const bag = [...actor.bag];
   for (const hand of changed) {
     const outgoing = actor.hands[hand];
-    if (outgoing) actor.bag.push(outgoing);
+    if (outgoing) bag.push(outgoing);
   }
   for (const hand of changed) {
     const incoming = wanted[hand];
     let item = incoming ? battleItem(incoming) : null;
     if (incoming) {
-      const inBag = actor.bag.findIndex(
+      const inBag = bag.findIndex(
         (item) => item.key === incoming && (!tokenIds?.[hand] || item.token?.id === tokenIds[hand]),
       );
-      if (inBag >= 0) [item] = actor.bag.splice(inBag, 1);
+      if (inBag >= 0) [item] = bag.splice(inBag, 1);
     }
-    actor.hands[hand] = item;
+    next[hand] = item;
   }
+  const prepared = prepare ? prepare(actor, next) : next;
+  if (!prepared) return reject('HANDS_MISMATCH');
+  spendTurnWill(state, cost);
+  writeHands(actor, prepared);
+  setBag(actor, bag);
   state.undo = [];
   return [
     {

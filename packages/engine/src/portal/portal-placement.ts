@@ -5,6 +5,7 @@ import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
+import { placeToken, removeToken, tokenOn } from '../world/token-commands';
 
 function tileAt(map: HexMapModel, at: IHexCoordinates): HexTileModel | undefined {
   const key = coordinateKey(at);
@@ -16,7 +17,7 @@ function isFreeGround(tile: HexTileModel, occupied: Set<string>): boolean {
     isTerrainPassable(tile.terrain) &&
     tile.terrain === 'ground' &&
     !tile.exit &&
-    !tile.hexobject &&
+    tile.tokenId === null &&
     !tile.movementBlocked &&
     !occupied.has(coordinateKey(tile.coordinates))
   );
@@ -38,21 +39,17 @@ export function findPortalSpot(
   return free[0] ? { ...free[0].coordinates } : null;
 }
 
-export function placeReturnPortal(map: HexMapModel, spot: IHexCoordinates): boolean {
+export function placeReturnPortal(map: HexMapModel, spot: IHexCoordinates): string | null {
   const tile = tileAt(map, spot);
-  if (!tile) return false;
-  tile.hexobject = HexObjectFactory.create(
-    HEXOBJECT_KEYS.RETURN_PORTAL,
-    spot,
-    undefined,
-    map.mintTokenId(),
-  );
-  return true;
+  if (!tile) return null;
+  const id = map.mintTokenId();
+  placeToken('CROUPIER', map, tile, HexObjectFactory.create(id, HEXOBJECT_KEYS.RETURN_PORTAL));
+  return id;
 }
 
-export function removeReturnPortal(map: HexMapModel, hex: IHexCoordinates): boolean {
-  const tile = tileAt(map, hex);
-  if (tile?.hexobject?.hexobjectKey !== HEXOBJECT_KEYS.RETURN_PORTAL) return false;
-  tile.hexobject = null;
+export function removeReturnPortal(map: HexMapModel, tokenId: string): boolean {
+  const tile = map.tiles.find((cell) => cell.tokenId === tokenId);
+  if (!tile || tokenOn(map, tile)?.hexobjectKey !== HEXOBJECT_KEYS.RETURN_PORTAL) return false;
+  removeToken('CROUPIER', map, tile);
   return true;
 }

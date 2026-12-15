@@ -19,10 +19,13 @@ import { createSeededRandom } from '../utils/random-seeded';
 const T0 = 10_000;
 
 function scene(): BattleState {
-  return giveTurn(battleWith([hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 })]), [
-    'hero',
-    's1',
-  ]);
+  return giveTurn(
+    battleWith([
+      hero({ columnIndex: 9, rowIndex: 8 }),
+      skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+    ]),
+    ['hero', 's1'],
+  );
 }
 
 function pushing(): BattleState {

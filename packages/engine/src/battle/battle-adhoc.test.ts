@@ -4,8 +4,10 @@ import { BATTLE_RULES } from './battle-content';
 import { battlefieldSeed, generateBattlefield } from './battlefield';
 import { deployBattle } from './battlefield-setup';
 import { hero, TEST_TOKEN_SECRET } from './battle-test-setup';
-import { startBattle } from './start-battle';
 import type { BattleState } from './battle-state';
+import { battleBoardMapId } from './battle-field';
+import { participantsOf } from './participants';
+import { testBattleStart } from './battle-entry-test-setup';
 
 const SQUADS = [
   ['skeleton-warrior', 'skeleton-warrior', 'skeleton-warrior'],
@@ -16,18 +18,22 @@ const SQUADS = [
 function passiveFight(n: number): { outcome: string; commands: number } {
   const { setup } = deployBattle({
     battleId: `passive-${n}`,
-    field: generateBattlefield('crypt', battlefieldSeed(`passive-${n}`, 0)),
-    heroes: [hero({ q: 0, r: 0 }, { id: 'hero-0' })],
+    field: generateBattlefield(
+      'crypt',
+      battlefieldSeed(`passive-${n}`, 0),
+      battleBoardMapId(battlefieldSeed(`passive-${n}`, 0)),
+    ),
+    heroes: [hero({ columnIndex: 9, rowIndex: 8 }, { id: 'hero-0' })],
     members: SQUADS[n % SQUADS.length],
     direction: { x: -1, y: 0 },
     ambush: false,
   });
-  let battle: BattleState = startBattle(
+  let battle: BattleState = testBattleStart(
     { ...setup, tokenSecret: TEST_TOKEN_SECRET },
     BATTLE_RULES,
   ).battle;
   for (let i = 0, atMs = 0; i < 500 && battle.phase !== 'ended'; i++, atMs += 300) {
-    const active = battle.creatures.find((c) => c.id === battle.activeId)!;
+    const active = participantsOf(battle).find((c) => c.id === battle.activeId)!;
     const payload =
       active.side === 'enemies'
         ? ({ kind: 'run-enemy-turn', atMs } as const)

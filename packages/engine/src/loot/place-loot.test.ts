@@ -43,6 +43,18 @@ function expectNothingOnEntryOrTarget(result: ReturnType<typeof placeLoot>, entr
   }
 }
 
+it('REQ-LOOT-106 places one overflow drop on the vacated battle entry without changing the bag', () => {
+  const neighbours = allFreeExcept('E', 'SE', 'SW', 'W');
+  const drops = [[drop(SCROLL, 1, true), drop(POTION, 1), drop(ENERGY, 1)]];
+  const ordinary = run({ neighbours, drops });
+  const battle = run({ neighbours, drops, useVacatedEntry: true });
+  expect(placed(battle)).toEqual([
+    ...placed(ordinary),
+    { hex: hexAt('E'), itemKey: ENERGY, amount: 1, guaranteed: false },
+  ]);
+  expect(battle).toMatchObject({ toBag: [] });
+});
+
 const THREE = [drop(COINS, 4), drop(POTION, 1), drop(ENERGY, 1)];
 
 describe('placeLoot', () => {

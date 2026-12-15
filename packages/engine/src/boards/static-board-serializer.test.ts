@@ -22,6 +22,15 @@ describe('static board serializer/deserializer', () => {
     expect(roundTripped).toEqual(parsed);
   });
 
+  it('keeps the arrival marker through an editor round trip', () => {
+    const marked = StaticBoardDrawingSchema.parse({
+      ...SILESIA_BOARD,
+      arrival: { columnIndex: 4, rowIndex: 6 },
+    });
+    const text = serializeStaticBoardDrawing(marked);
+    expect(StaticBoardDrawingSchema.parse(deserializeStaticBoardDrawing(text))).toEqual(marked);
+  });
+
   it('is idempotent: serializing twice through a round trip gives the same text', () => {
     const text = serializeStaticBoardDrawing(SILESIA_BOARD);
     const textAgain = serializeStaticBoardDrawing(deserializeStaticBoardDrawing(text));

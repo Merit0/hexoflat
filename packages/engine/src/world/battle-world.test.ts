@@ -1,20 +1,15 @@
+import { heroSpotOf } from './hero-token';
 import { describe, expect, it } from 'vitest';
-import { emptyProgressState } from '../aggregates/progress-state';
 import { WORLD_COMMAND_SCHEMAS } from '../aggregates/world-player-commands';
 import { BATTLE_RULES } from '../battle/battle-content';
 import { creatureById } from '../battle/battle-board';
-import type { BattleState } from '../battle/battle-state';
-import { EHexActionType } from '../enums/hex-action-type';
-import { emptyInventoryState, mintItem, type InventoryState } from '../inventory/inventory-state';
-import { upcastToken } from '../inventory/upcast-item-tokens';
+import { testItemToken } from '../tokens/item-token-test-setup';
+import { mintItem } from '../inventory/inventory-state';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { findSquad } from '../squads/squad-state';
-import { HERO, hexAction, idAt, squadWorld } from '../squads/squad-test-setup';
+import { HERO, idAt } from '../squads/squad-test-setup';
 import {
-  battleWorld,
-  createServerWorld,
   deserializeWorld,
-  worldTokenSecret,
   diffTiles,
   projectDiffsForClient,
   projectTileForClient,
@@ -22,124 +17,104 @@ import {
   serializeWorld,
   snapshotTiles,
   stepWorld,
-  type BattleWorldOutcome,
-  type ServerWorld,
-  type TravelRun,
   type WorldRun,
 } from './index';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from './game-boards-test-setup';
+import { hpOf, handsOf, setHp, participantsOnSide, positionOf } from '../battle/participants';
+import { engaged, ok, restoreWithHeroOnSource, started, Table } from './battle-world-test-setup';
+import { GameBoards } from './game-boards';
+import { standHeroAt } from './hero-presence';
+import { battleBoardMapId } from '../battle/battle-field';
+import { presenceOn } from './board-arrival';
 
 const HERO_AT = { columnIndex: 3, rowIndex: 4 };
 const SQUAD_AT = { columnIndex: 4, rowIndex: 4 };
 const PACK = idAt(HEXOBJECT_KEYS.SKELETON_PACK, SQUAD_AT);
 
-function inventory(): InventoryState {
-  const inv = emptyInventoryState(HERO);
-  inv.equip.weapon = mintItem(inv, HEXOBJECT_KEYS.SWORD, 1);
-  inv.equip.shield = mintItem(inv, HEXOBJECT_KEYS.SHIELD, 1);
-  inv.bag[0] = mintItem(inv, HEXOBJECT_KEYS.HEALTH_BOTTLE, 1);
-  return inv;
-}
-
-const camps = new Map<string, ServerWorld>();
-
-function engaged(seed = 'seed-1'): TravelRun {
-  camps.clear();
-  const state = squadWorld({
-    squads: [{ key: HEXOBJECT_KEYS.SKELETON_PACK, at: SQUAD_AT }],
-    hero: HERO_AT,
-  });
-  hexAction(state, EHexActionType.ATTACK, SQUAD_AT);
-  const world: ServerWorld = {
-    locationKey: 'cave',
-    mapId: 'map-1',
-    map: state.map,
-    descriptor: null,
-    heroCoordinates: { ...HERO_AT },
-    worldSeed: seed,
-    engagement: state.engagement ?? null,
-    battle: null,
-  };
-  return {
-    world,
-    progress: emptyProgressState(HERO),
-    inventory: inventory(),
-    heroId: HERO,
-    now: 10_000,
-    loadStored: (key) => (key === 'camping' ? (camps.get('camping') ?? null) : null),
-    loadById: () => null,
-    create: (key) => {
-      const created = createServerWorld(key, `fresh-${key}`, 'expedition', HERO, NO_GEAR);
-      if (key === 'camping') camps.set('camping', created);
-      return created;
-    },
-  };
-}
-
-type Payload = Parameters<typeof battleWorld>[1];
-
-function ok(outcome: BattleWorldOutcome) {
-  if (!outcome.ok) throw new Error(`refused: ${outcome.code}`);
-  return outcome;
-}
-
-class Table {
-  run: TravelRun;
-  constructor(run: TravelRun) {
-    this.run = run;
-  }
-  send(payload: Payload, at: number = this.run.now): BattleWorldOutcome {
-    const outcome = battleWorld({ ...this.run, now: at }, payload);
-    if (outcome.ok) {
-      this.run = {
-        ...this.run,
-        world: outcome.world,
-        progress: outcome.progress,
-        inventory: outcome.inventory,
-        now: at,
-      };
-    }
-    return outcome;
-  }
-  hero(action: Extract<Payload, { kind: 'hero' }>['action'], at?: number) {
-    return this.send({ kind: 'hero', heroId: HERO, action }, at);
-  }
-  get battle(): BattleState {
-    return this.run.world.battle!;
-  }
-  get active() {
-    return creatureById(this.battle, this.battle.activeId)!;
-  }
-  playUntil(side: 'heroes' | 'enemies', limit = 60): void {
-    for (let i = 0; i < limit; i += 1) {
-      const idle = !this.battle.reaction && this.battle.phase === 'act';
-      if (this.battle.phase === 'ended' || (idle && this.active.side === side)) break;
-      const at = this.run.now + 1000;
-      if (this.battle.reaction && this.active.side === 'heroes')
-        this.hero({ kind: 'take-hit' }, at);
-      else if (this.active.side === 'heroes') this.hero({ kind: 'end-turn' }, at);
-      else this.send({ kind: 'run-enemy-turn', heroId: HERO }, at);
-    }
-    expect(this.active.side).toBe(side);
-  }
-}
-
-function started(seed?: string): Table {
-  const table = new Table(engaged(seed));
-  ok(table.send({ kind: 'start', heroId: HERO }));
-  return table;
-}
-
 describe('REQ-SRV-BTL-001 a battle the server holds', () => {
+  it('REQ-HERO-01 K2 carries the same hero token at battle start, restore and close', () => {
+    const table = new Table(engaged());
+    const game = GameBoards.ofBoard(table.run.world.map);
+    game.load(table.run.world);
+    standHeroAt(table.run.world, HERO, HERO_AT);
+    const hero = game.tokenById(HERO);
+    expect(hero).not.toBeNull();
+    ok(table.send({ kind: 'start', heroId: HERO }));
+    const boardId = battleBoardMapId(table.battle.id);
+    const board = game.boardOf(boardId)!;
+    expect(table.battle).toHaveProperty('boardId', boardId);
+    expect(table.battle).not.toHaveProperty('field');
+    expect(table.battle).not.toHaveProperty('creatures');
+    expect(game.tokenById(HERO)).toBe(hero);
+    expect(game.placedOn(HERO)).toBe(boardId);
+    expect(presenceOn(table.run.world).mapId).toBe(boardId);
+
+    const { game: restoredGame, sourceHero } = restoreWithHeroOnSource(table.run);
+    expect(sourceHero?.id).toBe(HERO);
+    expect(restoredGame.tokenEvents.drain()).toMatchObject([
+      {
+        type: 'TOKEN_REMOVED',
+        payload: {
+          actor: 'CROUPIER',
+          tokenId: HERO,
+          boardId: table.run.world.mapId,
+          at: HERO_AT,
+          layer: 'ACTOR',
+        },
+      },
+      {
+        type: 'TOKEN_PLACED',
+        payload: { actor: 'CROUPIER', tokenId: HERO, boardId, layer: 'ACTOR' },
+      },
+    ]);
+    expect(restoredGame.placedOn(HERO)).toBe(boardId);
+    expect(restoredGame.tokenById(HERO)).toBe(sourceHero);
+    expect(restoredGame.tokenById(HERO)?.id).toBe(HERO);
+
+    const enemies = participantsOnSide(table.battle, 'enemies');
+    const enemy = enemies[0];
+    const token = game.tokenById(enemy.id);
+    expect(token).not.toBeNull();
+    game.tokenEvents.drain();
+    for (const defeated of enemies) setHp(defeated, 0);
+    expect(
+      game.tokenEvents
+        .peek()
+        .some(
+          ({ type, payload }) =>
+            type === 'TOKEN_STATE_CHANGED' &&
+            payload.tokenId === enemy.id &&
+            payload.boardId === boardId,
+        ),
+    ).toBe(true);
+    expect(game.tokenById(enemy.id)).toBe(token);
+    expect(token?.battleParticipant?.killed).toBe(true);
+    expect(board.tiles.some(({ tokenId }) => tokenId === enemy.id)).toBe(true);
+    expect(board.tiles.some(({ actorTokenId }) => actorTokenId === enemy.id)).toBe(false);
+
+    table.battle.outcome = 'victory';
+    table.battle.phase = 'ended';
+    ok(table.send({ kind: 'close', heroId: HERO }));
+    expect(game.tokenById(HERO)).toBe(hero);
+    expect(heroSpotOf(game, HERO)).toMatchObject({
+      mapId: table.run.world.mapId,
+      layer: 'ACTOR',
+      tile: { coordinates: HERO_AT },
+    });
+    expect(game.boardOf(boardId)).toBeNull();
+  });
+});
+
+describe('REQ-SRV-BTL-001 commands in a battle the server holds', () => {
   it('starts from the server state: hero health and hands come from progress and inventory', () => {
     const run = engaged();
     run.progress.health.current = 2;
     const table = new Table(run);
     const out = ok(table.send({ kind: 'start', heroId: HERO }));
     const hero = creatureById(table.battle, HERO)!;
-    expect(hero.hp).toBe(4);
-    expect(hero.hands.right?.key).toBe('sword');
-    expect(hero.hands.left?.key).toBe('wooden-shield');
+    expect(hpOf(hero)).toBe(4);
+    expect(handsOf(hero).right?.key).toBe('sword');
+    expect(handsOf(hero).left?.key).toBe('wooden-shield');
     expect(out.steps[0].battle?.viewer).toBe('heroes');
     expect(table.run.world.battle).not.toBeNull();
   });
@@ -156,12 +131,13 @@ describe('REQ-SRV-BTL-001 a battle the server holds', () => {
     );
   });
 
-  it('keeps every secret out of the answer: seed, RNG, history, wounds, clocks', () => {
-    const table = started();
+  it('K6 keeps every secret out of the answer: seed, RNG, history, wounds, clocks', () => {
+    const table = started('secret-world-a');
     table.playUntil('enemies');
     const out = ok(table.send({ kind: 'run-enemy-turn', heroId: HERO }, table.run.now + 1000));
     const text = JSON.stringify(out.steps);
     expect(text).not.toContain(table.battle.seed);
+    expect(text).not.toContain(table.run.world.worldSeed);
     for (const key of ['"seed"', '"taskHistory"', '"wounds"', '"turnClockMs"']) {
       expect(text).not.toContain(key);
     }
@@ -183,7 +159,7 @@ describe('REQ-SRV-BTL-001 a battle the server holds', () => {
       const at = table.run.now + 1000;
       if (table.active.side === 'heroes') table.hero({ kind: 'end-turn' }, at);
       else table.send({ kind: 'run-enemy-turn', heroId: HERO }, at);
-      expect(table.run.progress.health.current * 2).toBe(creatureById(table.battle, HERO)!.hp);
+      expect(table.run.progress.health.current * 2).toBe(hpOf(creatureById(table.battle, HERO)!));
     }
   });
 
@@ -230,12 +206,12 @@ describe('REQ-SRV-BTL-002 the clock is the server clock', () => {
     const table = started();
     windowOpened(table);
     const { deadlineMs } = table.battle.reaction!;
-    const hpBefore = creatureById(table.battle, HERO)!.hp;
+    const hpBefore = hpOf(creatureById(table.battle, HERO)!);
     const back = deadlineMs + BATTLE_RULES.networkGraceMs + 1;
     const out = ok(table.send({ kind: 'sync', heroId: HERO }, back));
     expect(table.battle.reaction).toBeUndefined();
     expect(out.steps).toHaveLength(1);
-    expect(creatureById(table.battle, HERO)!.hp).toBeLessThanOrEqual(hpBefore);
+    expect(hpOf(creatureById(table.battle, HERO)!)).toBeLessThanOrEqual(hpBefore);
     const again = table.send({ kind: 'sync', heroId: HERO }, back);
     expect(again.ok).toBe(false);
   });
@@ -269,7 +245,7 @@ describe('REQ-SRV-BTL-003 hands are the inventory', () => {
     const table = started();
     table.playUntil('heroes');
     table.run.inventory.equip.weapon!.token = {
-      ...upcastToken(HERO, 'equip.weapon', 'sword')!,
+      ...testItemToken(HERO, 'equip.weapon', 'sword')!,
       attributes: [{ key: 'will', value: 5 }],
     };
     table.run.progress.knowledge.capacity = 55;
@@ -286,30 +262,35 @@ describe('REQ-SRV-BTL-003 hands are the inventory', () => {
 
 describe('REQ-SRV-BTL-004 closing the battle', () => {
   function won(table: Table, hpLeft = 4): void {
-    const battle = structuredClone(table.battle);
-    for (const creature of battle.creatures) if (creature.side === 'enemies') creature.hp = 0;
-    creatureById(battle, HERO)!.hp = hpLeft;
-    creatureById(battle, HERO)!.bag = [];
+    const battle = table.battle;
+    for (const enemy of participantsOnSide(battle, 'enemies')) setHp(enemy, 0);
+    setHp(creatureById(battle, HERO)!, hpLeft);
     battle.outcome = 'victory';
     battle.phase = 'ended';
     table.run = { ...table.run, world: { ...table.run.world, battle } };
   }
 
-  it('removes the squad, counts the kills in progress and spends the used items', () => {
-    const table = started();
+  it('REQ-SRV-BTL-004 spends the equipped potion on use and leaves the spare when closing', () => {
+    const table = new Table(engaged());
+    const { inventory: carried } = table.run;
+    carried.bag[1] = mintItem(carried, HEXOBJECT_KEYS.HEALTH_BOTTLE, 1);
+    ok(table.send({ kind: 'start', heroId: HERO }));
+    table.playUntil('heroes');
+    ok(table.hero({ kind: 'set-hands', right: 'health-potion', left: 'wooden-shield' }));
+    const used = ok(table.hero({ kind: 'use-item', hand: 'right' }));
+    expect(used.events.map(({ type }) => type)).toContain('ITEM_CONSUMED');
+    expect(used.inventory.equip.weapon).toBeNull();
+    expect(
+      used.inventory.bag.filter((cell) => cell?.key === HEXOBJECT_KEYS.HEALTH_BOTTLE),
+    ).toHaveLength(1);
     won(table);
-    const potionsBefore = table.run.inventory.bag.filter(
-      (cell) => cell?.key === HEXOBJECT_KEYS.HEALTH_BOTTLE,
-    ).length;
     const out = ok(table.send({ kind: 'close', heroId: HERO }));
-    expect(potionsBefore).toBe(1);
     expect(findSquad(table.run.world.map, PACK)).toBeNull();
     expect(table.run.world.battle).toBeNull();
     expect(table.run.world.engagement).toBeNull();
     expect(table.run.progress.kills).toBe(2);
-    expect(table.run.inventory.bag.some((cell) => cell?.key === HEXOBJECT_KEYS.HEALTH_BOTTLE)).toBe(
-      false,
-    );
+    expect(out.inventory).toEqual(used.inventory);
+    expect(out.events.map(({ type }) => type)).not.toContain('ITEM_CONSUMED');
     expect(out.tileDiffs.length).toBeGreaterThan(0);
   });
 
@@ -317,8 +298,8 @@ describe('REQ-SRV-BTL-004 closing the battle', () => {
     const table = started();
     const early = table.send({ kind: 'close', heroId: HERO });
     expect(early.ok).toBe(false);
-    const battle = structuredClone(table.battle);
-    creatureById(battle, HERO)!.hp = 0;
+    const battle = table.battle;
+    setHp(creatureById(battle, HERO)!, 0);
     battle.outcome = 'defeat';
     battle.phase = 'ended';
     table.run = { ...table.run, world: { ...table.run.world, battle } };
@@ -328,19 +309,39 @@ describe('REQ-SRV-BTL-004 closing the battle', () => {
     expect(table.run.progress.kills).toBe(0);
   });
 
-  it('respawns the hero in the camp on a defeat, in the same answer', () => {
+  it('REQ-HERO-08 carries the same fallen hero straight from the remains hex to camp', () => {
     const table = started();
-    const battle = structuredClone(table.battle);
-    creatureById(battle, HERO)!.hp = 0;
+    const battle = table.battle;
+    const game = GameBoards.ofBoard(table.run.world.map);
+    const hero = game.tokenById(HERO);
+    const fighter = creatureById(battle, HERO)!;
+    const at = positionOf(battle, fighter);
+    setHp(fighter, 0);
     battle.outcome = 'defeat';
     battle.phase = 'ended';
-    table.run = { ...table.run, world: { ...table.run.world, battle } };
+    const board = game.boardOf(battle.boardId)!;
+    expect(board.tokenAt(at)).toBe(hero);
+    expect(hero?.battleParticipant?.killed).toBe(true);
+    expect(presenceOn(table.run.world)).toMatchObject({ mapId: battle.boardId, coordinates: at });
+    game.tokenEvents.drain();
+
     const out = ok(table.send({ kind: 'close', heroId: HERO }));
-    expect(out.respawn?.destination.locationKey).toBe('camping');
+    const camp = out.respawn?.destination;
+    expect(camp?.locationKey).toBe('camping');
     expect(out.respawn?.removed).toEqual(['map-1']);
     expect(out.progress.health.current).toBe(1);
     expect(out.progress.presence?.locationKey).toBe('camping');
     expect(out.events.map((event) => event.type)).toContain('HERO_RESPAWNED');
+    expect(game.tokenById(HERO)).toBe(hero);
+    expect(game.placedOn(HERO)).toBe(camp?.mapId);
+    expect(hero?.battleParticipant).toBeUndefined();
+    expect(game.tokenEvents.peek().filter(({ payload }) => payload.tokenId === HERO)).toMatchObject(
+      [
+        { type: 'TOKEN_REMOVED', payload: { boardId: battle.boardId, layer: 'TOP', at } },
+        { type: 'TOKEN_PLACED', payload: { boardId: camp?.mapId, layer: 'ACTOR' } },
+        { type: 'TOKEN_STATE_CHANGED', payload: { boardId: camp?.mapId, layer: 'ACTOR' } },
+      ],
+    );
   });
 
   it('does not respawn after a victory', () => {
@@ -382,15 +383,9 @@ describe('REQ-SRV-BTL-005 the map the client gets hides an unscouted squad', () 
   });
 });
 
-describe('LG5g a battle saved before LG5f without a token secret', () => {
-  it('gets the secret from worldSeed and mapId on load, the same rule as a new battle', () => {
-    const table = started('seed-old');
-    const raw = serializeWorld(table.run.world);
-    const fresh = raw.battle!.tokenSecret;
-    delete (raw.battle as Partial<BattleState>).tokenSecret;
-    const loaded = deserializeWorld(JSON.parse(JSON.stringify(raw)), 0);
-    expect(loaded.battle!.tokenSecret).toEqual(worldTokenSecret(table.run.world));
-    expect(loaded.battle!.tokenSecret).toEqual(fresh);
-    expect(fresh).toEqual({ seed: 'seed-old', mapId: 'map-1' });
-  });
+it('REQ-SAVE-16 refuses to recreate a missing battle token secret', () => {
+  const { run } = started('seed-old');
+  const raw = serializeWorld(run.world);
+  const old = { ...raw, battle: { ...raw.battle, tokenSecret: undefined } };
+  expect(() => deserializeWorld(old, 0, testGame())).toThrow('tokenSecret');
 });

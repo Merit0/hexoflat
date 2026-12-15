@@ -5,13 +5,13 @@ import { refineTokenEntry } from '../tokens/token-entry';
 import { itemTokenSchema } from '../tokens/token-schema';
 import { dropContextSchema } from '../tokens/drop-context';
 import { basisPointsSchema, mapTierSchema } from '../tokens/token-keys';
+import { boardFieldSchema } from '../boards/board-field';
+import { battlefieldBiomeSchema } from './battlefield';
 
-export const axialSchema = z.object({ q: z.number().int(), r: z.number().int() });
-export type BattleHex = z.infer<typeof axialSchema>;
-
-export const BATTLE_TERRAINS = ['floor', 'wall', 'rubble', 'ledge', 'oil', 'saw'] as const;
-export const battleTerrainSchema = z.enum(BATTLE_TERRAINS);
-export type BattleTerrain = z.infer<typeof battleTerrainSchema>;
+export const hexCoordinatesSchema = z.object({
+  columnIndex: z.number().int(),
+  rowIndex: z.number().int(),
+});
 
 export const BATTLE_SIDES = ['heroes', 'enemies'] as const;
 export const battleSideSchema = z.enum(BATTLE_SIDES);
@@ -25,7 +25,6 @@ export const battleItemSchema = z.object({
   key: z.string().min(1),
   token: itemTokenSchema.optional(),
   power: z.number().int().min(0).optional(),
-  shieldCapacity: z.number().int().min(0).optional(),
   heal: z.number().int().positive().optional(),
   usePrice: z.number().int().positive().optional(),
   range: z.object({ min: z.number().int().min(1), max: z.number().int().min(1) }).optional(),
@@ -42,7 +41,7 @@ export const battleCreatureSchema = z.object({
   id: z.string().min(1),
   side: battleSideSchema,
   kind: z.string().min(1),
-  pos: axialSchema,
+  pos: hexCoordinatesSchema,
   hp: z.number().int().min(0),
   maxHp: z.number().int().positive(),
   weight: z.number().int().min(0),
@@ -52,27 +51,25 @@ export const battleCreatureSchema = z.object({
   equipment: z.array(battleEquipmentSchema).optional(),
   trophyBonus: z.number().int().min(0).max(2).optional(),
 });
-export type BattleCreature = z.infer<typeof battleCreatureSchema>;
+export type BattleCreatureView = z.infer<typeof battleCreatureSchema>;
+export type BattleCreature = Readonly<Omit<BattleCreatureView, 'pos'>>;
 
 export const pendingStrikeSchema = z.object({
   id: z.string().min(1),
   attackerId: z.string().min(1),
   targetId: z.string().min(1),
-  fromHex: axialSchema,
-  ring: z.array(axialSchema),
+  fromHex: hexCoordinatesSchema,
+  ring: z.array(hexCoordinatesSchema),
   power: z.number().int().min(0),
 });
 export type PendingStrike = z.infer<typeof pendingStrikeSchema>;
 
 export const undoStepSchema = z.object({
-  from: axialSchema,
-  to: axialSchema,
+  from: hexCoordinatesSchema,
+  to: hexCoordinatesSchema,
   cost: z.number().int().min(0),
 });
 export type UndoStep = z.infer<typeof undoStepSchema>;
-
-export const boulderSchema = z.object({ id: z.string().min(1), pos: axialSchema });
-export type Boulder = z.infer<typeof boulderSchema>;
 
 export const TASK_KINDS = ['saw', 'push'] as const;
 export const taskKindSchema = z.enum(TASK_KINDS);
@@ -92,8 +89,8 @@ export const battleTaskSchema = z.object({
   issuedAtMs: z.number().int().min(0),
   deadlineMs: z.number().int().min(0),
   targetId: z.string().optional(),
-  backHex: axialSchema.optional(),
-  pusherHex: axialSchema.optional(),
+  backHex: hexCoordinatesSchema.optional(),
+  pusherHex: hexCoordinatesSchema.optional(),
 });
 export type BattleTask = z.infer<typeof battleTaskSchema>;
 
@@ -111,11 +108,11 @@ export const reactionSchema = z.object({
   hand: battleHandSchema,
   ranged: z.boolean().default(false),
   deadlineMs: z.number().int().min(0),
-  shields: z.array(axialSchema),
+  shields: z.array(hexCoordinatesSchema),
   resume: z.object({
     phase: battlePhaseSchema,
     turnWill: z.number().int().min(0),
-    placedShields: z.array(axialSchema),
+    placedShields: z.array(hexCoordinatesSchema),
     struckHands: z.array(battleHandSchema),
     undo: z.array(undoStepSchema),
   }),
@@ -123,7 +120,8 @@ export const reactionSchema = z.object({
 export type BattleReaction = z.infer<typeof reactionSchema>;
 
 export const graveSchema = z.object({
-  hex: axialSchema,
+  id: z.string().min(1),
+  hex: hexCoordinatesSchema,
   tables: z.array(z.string().min(1)),
   dimensions: z.array(locationDimensionSchema).optional(),
   examined: z.boolean(),
@@ -134,7 +132,7 @@ export type Grave = z.infer<typeof graveSchema>;
 
 export const groundItemSchema = z
   .object({
-    hex: axialSchema,
+    hex: hexCoordinatesSchema,
     itemKey: z.string().min(1),
     amount: z.number().int().min(1),
     token: itemTokenSchema.optional(),
@@ -154,11 +152,16 @@ export const battleTokenSecretSchema = z.strictObject({
 });
 export type BattleTokenSecret = z.infer<typeof battleTokenSecretSchema>;
 
+export const battlePlacementSchema = z.strictObject({
+  biome: battlefieldBiomeSchema,
+  direction: z.strictObject({ x: z.number(), y: z.number() }),
+  ambush: z.boolean(),
+});
+export type BattlePlacement = z.infer<typeof battlePlacementSchema>;
+
 export const battleStateSchema = z.object({
   id: z.string().min(1),
   seed: z.string().min(1),
-  board: z.record(z.string(), battleTerrainSchema),
-  creatures: z.array(battleCreatureSchema).min(2),
   round: z.number().int().min(0),
   draws: z.record(z.string(), z.number().int().positive()),
   order: z.array(z.string()),
@@ -168,13 +171,11 @@ export const battleStateSchema = z.object({
   turnWill: z.number().int().min(0),
   stance: z.record(z.string(), z.number().int().min(0)),
   struckHands: z.array(battleHandSchema),
-  placedShields: z.array(axialSchema),
-  wounds: z.record(z.string(), z.array(axialSchema)).default({}),
+  wounds: z.record(z.string(), z.array(hexCoordinatesSchema)).default({}),
   pending: z.array(pendingStrikeSchema),
   reaction: reactionSchema.optional(),
   undo: z.array(undoStepSchema),
   strikeSeq: z.number().int().min(0),
-  boulders: z.array(boulderSchema).default([]),
   task: battleTaskSchema.optional(),
   taskSeq: z.number().int().min(0).default(0),
   advantage: battleSideSchema.optional(),
@@ -189,15 +190,22 @@ export const battleStateSchema = z.object({
   tokenSecret: battleTokenSecretSchema,
   critOverride: z.strictObject({ heroBaseCrit: z.number().int().min(0).max(100) }).optional(),
   uniqueDropOverride: z.strictObject({ chanceBp: basisPointsSchema }).optional(),
+  placement: battlePlacementSchema.optional(),
+  boardId: z.string().min(1),
 });
+
 export type BattleState = z.infer<typeof battleStateSchema>;
+export type BattleSnapshot = Omit<BattleState, 'boardId'> & {
+  field: z.infer<typeof boardFieldSchema>;
+  creatures: BattleCreatureView[];
+  placedShields: z.infer<typeof hexCoordinatesSchema>[];
+};
 
 export const battleSetupSchema = z.object({
   id: z.string().min(1),
   seed: z.string().min(1),
-  board: z.record(z.string(), battleTerrainSchema),
+  field: boardFieldSchema,
   creatures: z.array(battleCreatureSchema).min(2),
-  boulders: z.array(boulderSchema).default([]),
   advantage: battleSideSchema.optional(),
   taskHistory: z.record(z.string(), z.array(z.boolean())).optional(),
   tokenSecret: battleTokenSecretSchema,

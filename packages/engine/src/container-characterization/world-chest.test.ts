@@ -21,6 +21,8 @@ import { emptyInventoryState } from '../inventory/inventory-state';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, hexDistance, offsetToAxial } from '../utils/hex-utils';
 import { actWorld, type ServerWorld } from '../world';
+import { tokenOn } from '../world/token-commands';
+import { teleportHero } from '../world/hero-presence-test-setup';
 
 function worldOf(scene: ReturnType<typeof chestScene>, hero = scene.entry): ChestWorld {
   return {
@@ -37,7 +39,7 @@ function worldOf(scene: ReturnType<typeof chestScene>, hero = scene.entry): Ches
 function farSpot(world: ServerWorld) {
   const hero = world.heroCoordinates!;
   const tile = world.map.tiles.find(
-    (t) => t.terrain === 'ground' && !t.hexobject && hexDistance(hero, t.coordinates) >= 3,
+    (t) => t.terrain === 'ground' && t.tokenId === null && hexDistance(hero, t.coordinates) >= 3,
   );
   if (!tile) throw new Error('no far tile');
   return { ...tile.coordinates };
@@ -46,7 +48,7 @@ function farSpot(world: ServerWorld) {
 function standingOn(world: ServerWorld, key: typeof HEXOBJECT_KEYS.CHEST_OPEN) {
   const spot = freeNeighbour(world, world.heroCoordinates!);
   putObject(world, spot, key);
-  world.heroCoordinates = { ...spot };
+  teleportHero(world, { ...spot });
 }
 
 describe('CH-P0 world chest: check order (matrix row 1)', () => {
@@ -109,11 +111,11 @@ describe('CH-P0 world chest: re-entry ban and empty state', () => {
     const scene = chestScene('empty-state');
     const outcome = actWorld(runOf(scene.world), openAction(scene.chest));
     if (!outcome.ok) throw new Error(outcome.code);
-    expect(tileOf(outcome.world, scene.chest).hexobject?.hexobjectKey).toBe(
+    expect(tokenOn(outcome.world.map, tileOf(outcome.world, scene.chest))?.hexobjectKey).toBe(
       HEXOBJECT_KEYS.CHEST_OPEN,
     );
     const next = freeNeighbour(outcome.world, scene.chest);
-    outcome.world.heroCoordinates = { ...next };
+    teleportHero(outcome.world, { ...next });
     const again = actWorld(runOf(outcome.world), openAction(scene.chest));
     expect(JSON.stringify(again.events)).toContain('CONTAINER_EMPTY');
   });
@@ -202,7 +204,7 @@ describe('CH-P0 world chest: empty roll (matrix row "empty-roll behaviour")', ()
       scene.chest,
       draft,
     );
-    expect(tile.hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
+    expect(tokenOn(scene.world.map, tile)?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
     expect(world.heroes[HERO].coordinates).toEqual(scene.entry);
     expect(opened).toEqual({
       ok: true,

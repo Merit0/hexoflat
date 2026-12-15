@@ -1,18 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { applyDamage } from '../battle/battle-end';
-import { battleStateSchema } from '../battle/battle-state';
+import { damageAndCheckBattleEnd } from '../battle/battle-end';
+import { battleTokenId } from '../battle/battle-field';
 import { projectBattleForViewer } from '../battle/projection';
 import { runOf } from '../chests/chest-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { locationDropContext } from '../registry/location-drop-context';
 import { getHexNeighbors } from '../utils/hex-utils';
 import { answerEffortStep, requestEffortStep } from '../world/effort-world';
-import { createServerWorld } from '../world/server-world';
 import { stepWorld } from '../world/world-commands';
 import { beginBattle, heroBattleCreature, planSquadBattle } from './squad-battle';
 import { findSquad, placedSquads } from './squad-state';
 import { HERO, eventTypes, idAt, lifecycle, moveHero, squadWorld } from './squad-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { sameHex } from '../battle/hex-battle-geom';
+import { testGame } from '../world/game-boards-test-setup';
+import { createServerWorld, teleportHero } from '../world/hero-presence-test-setup';
+import { participantsOf, hpOf, positionOf } from '../battle/participants';
+import { reloadedBattle } from '../battle/battle-entry-test-setup';
+import { projectSquadEvents } from '../world/client-token-events';
+import { coordinateKey } from '../utils/hex-utils';
+import { squadBattleId } from './squad-battle';
+import { engagedSquads } from './squad-state';
 
 const START = { columnIndex: 1, rowIndex: 4 };
 const OVERLAP = { columnIndex: 2, rowIndex: 4 };
@@ -42,9 +50,9 @@ function delve() {
 }
 
 function worldRun(will: number) {
-  const world = createServerWorld('cave', 'cave', 'watchers', HERO, NO_GEAR);
+  const world = createServerWorld('cave', 'cave', 'watchers', HERO, NO_GEAR, testGame());
   world.map = delve().map;
-  world.heroCoordinates = { ...START };
+  teleportHero(world, { ...START });
   const run = runOf(world);
   run.progress.knowledge.current = will;
   return run;
@@ -68,6 +76,30 @@ it.each(['cave', 'silesia'] as const)(
     expect(state.heroes[HERO].coordinates).toEqual(OVERLAP);
   },
 );
+
+it('REQ-GEN-FOG-13 a fogged ambush announces only an opaque, deterministic battle id', () => {
+  const state = delve();
+  const events = moveHero(state, END);
+  const groups = engagedSquads(state.map, state.engagement!)!;
+  expect(groups).toHaveLength(2);
+  expect(groups.every(({ tile }) => !tile.isRevealed)).toBe(true);
+
+  const worldSeed = state.loot!.seed;
+  const battleId = squadBattleId(worldSeed, groups);
+  expect(battleId).toMatch(/^battle:[0-9a-f]{16}$/);
+  expect(squadBattleId(worldSeed, groups)).toBe(battleId);
+  expect(squadBattleId(`another:${worldSeed}`, groups)).not.toBe(battleId);
+  expect(battleId).not.toContain(state.location!.mapId);
+  for (const { squad, tile } of groups) {
+    expect(battleId).not.toContain(squad.id);
+    expect(battleId).not.toContain(coordinateKey(tile.coordinates));
+  }
+
+  expect(projectSquadEvents(events.slice(1), { battleId, visibleSquadIds: [] })).toEqual([
+    { type: 'AMBUSH', payload: { battleId } },
+    { type: 'BATTLE_REQUESTED', payload: { battleId } },
+  ]);
+});
 
 describe('REQ-DELVE-011', () => {
   it('opens the same single engagement on a paid or effort step', () => {
@@ -111,10 +143,10 @@ describe('REQ-DELVE-011', () => {
       ],
     });
     const battle = state.battle!;
-    const enemies = battle.creatures.filter(({ side }) => side === 'enemies');
+    const enemies = participantsOf(battle).filter(({ side }) => side === 'enemies');
     expect(enemies).toHaveLength(3);
     expect(new Set(enemies.map(({ id }) => id)).size).toBe(3);
-    for (const enemy of enemies) applyDamage(battle, enemy, enemy.hp);
+    for (const enemy of enemies) damageAndCheckBattleEnd(battle, enemy, hpOf(enemy));
     expect(battle.collect?.graves).toHaveLength(3);
 
     const events = lifecycle(state, { kind: 'close' });
@@ -148,28 +180,33 @@ describe('REQ-DELVE-011', () => {
     for (let attempt = 0; attempt < 70; attempt++) {
       boss.creature.attempts = attempt;
       for (const heroAt of getHexNeighbors(PACK_AT)) {
-        const plan = planSquadBattle(state.map, { ...state.engagement!, heroAt }, heroes);
+        const plan = planSquadBattle(
+          state.map,
+          { ...state.engagement!, heroAt },
+          heroes,
+          state.loot!.seed,
+        );
         expect(plan.deployment.setup.creatures.length, plan.battleId).toBe(7);
       }
     }
     boss.creature.attempts = 0;
     const started = beginBattle(state, heroes, undefined, (key) => (key === BONE_COURT ? 3 : null));
     expect(started.ok).toBe(true);
-    const battle = battleStateSchema.parse(structuredClone(state.battle));
+    const battle = reloadedBattle(state.battle!);
     expect(battle.dropContext?.mapTier).toBe(2);
     expect(battle.enemyLootTiers).toEqual({
-      'skeleton-king-1': 3,
-      'skeleton-warrior-2': 3,
-      'skeleton-warrior-3': 3,
+      [battleTokenId(battle.id, 1)]: 3,
+      [battleTokenId(battle.id, 2)]: 3,
+      [battleTokenId(battle.id, 3)]: 3,
     });
     expect(projectBattleForViewer(battle, 'heroes')).not.toHaveProperty('enemyLootTiers');
-    const enemies = battle.creatures.filter(({ side }) => side === 'enemies');
+    const enemies = participantsOf(battle).filter(({ side }) => side === 'enemies');
     expect(enemies).toHaveLength(6);
     battle.uniqueDropOverride = { chanceBp: 10_000 };
-    for (const enemy of enemies) applyDamage(battle, enemy, enemy.hp);
+    for (const enemy of enemies) damageAndCheckBattleEnd(battle, enemy, hpOf(enemy));
     expect(battle.collect?.graves).toHaveLength(6);
-    const bossGrave = battle.collect?.graves.find(
-      ({ hex }) => hex.q === enemies[0].pos.q && hex.r === enemies[0].pos.r,
+    const bossGrave = battle.collect?.graves.find(({ hex }) =>
+      sameHex(hex, positionOf(battle, enemies[0])),
     );
     const items = bossGrave?.container?.contents?.flat() ?? [];
     expect(items.find(({ token }) => token?.uniqueKey === 'lantern-eater')?.token?.mapTier).toBe(3);

@@ -5,9 +5,11 @@ import { createPinia, setActivePinia } from 'pinia';
 import { HexMapBuilder } from '@hexoflat/engine/map/builders/hex-map-builder';
 import { useWorldMapStore } from './world-map-store';
 import { useHeroStore } from './hero-store';
+import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { apiClient, ApiError } from '@/api/client';
 
 function buildRevealedMap(width = 3, height = 3) {
-  const map = new HexMapBuilder().name('move-test').width(width).height(height).build();
+  const map = new HexMapBuilder(testGame()).name('move-test').width(width).height(height).build();
   for (const tile of map.tiles) tile.isRevealed = true;
   return map;
 }
@@ -53,7 +55,7 @@ describe('useWorldMapStore', () => {
 
     it('marking one tile dirty does not mark the rest of the map', () => {
       const worldStore = useWorldMapStore();
-      const map = new HexMapBuilder().name('dirty-test').width(5).height(5).build();
+      const map = new HexMapBuilder(testGame()).name('dirty-test').width(5).height(5).build();
       for (const tile of map.tiles) tile.isRevealed = false;
       worldStore.map = map;
 
@@ -69,7 +71,11 @@ describe('useWorldMapStore', () => {
 
     it('consumeDirtyTileIds clears the pending set, so a second read is empty', () => {
       const worldStore = useWorldMapStore();
-      worldStore.map = new HexMapBuilder().name('dirty-test-2').width(2).height(1).build();
+      worldStore.map = new HexMapBuilder(testGame())
+        .name('dirty-test-2')
+        .width(2)
+        .height(1)
+        .build();
 
       worldStore.markTileDirty(worldStore.map.tiles[0].coordinates);
       worldStore.consumeDirtyTileIds();
@@ -79,7 +85,11 @@ describe('useWorldMapStore', () => {
 
     it('markTilesDirty is a no-op (no dirtyTick bump) for an empty list', () => {
       const worldStore = useWorldMapStore();
-      worldStore.map = new HexMapBuilder().name('dirty-test-3').width(2).height(1).build();
+      worldStore.map = new HexMapBuilder(testGame())
+        .name('dirty-test-3')
+        .width(2)
+        .height(1)
+        .build();
 
       const before = worldStore.dirtyTick;
       worldStore.markTilesDirty([]);
@@ -90,7 +100,7 @@ describe('useWorldMapStore', () => {
 
     it('markAllTilesDirty marks every tile on the current map', () => {
       const worldStore = useWorldMapStore();
-      const map = new HexMapBuilder().name('dirty-test-4').width(3).height(3).build();
+      const map = new HexMapBuilder(testGame()).name('dirty-test-4').width(3).height(3).build();
       worldStore.map = map;
 
       worldStore.markAllTilesDirty();
@@ -162,6 +172,25 @@ describe('useWorldMapStore: maps come from the server', () => {
     expect(worldStore.worldLoadFailed).toBe(false);
     expect(worldStore.map?.tiles.length).toBeGreaterThan(0);
   });
+
+  it.each(['reloadLocationMap', 'retryWorldLoad'] as const)(
+    'REQ-SAVE-26 preserves the 409 save error in %s even with a cached world',
+    async (load) => {
+      const world = useWorldMapStore();
+      const refusal = new ApiError(409, '', { code: 'SAVE_FORMAT_UNSUPPORTED' });
+      world.loadLocationMap('camping');
+      expect(world.map).not.toBeNull();
+
+      vi.mocked(apiClient.post).mockRejectedValueOnce(refusal);
+      await world[load]('camping');
+      expect(world.worldLoadError).toBe('unsupported-save');
+      expect(world.map).toBeNull();
+
+      await world.retryWorldLoad();
+      expect(world.worldLoadError).toBeNull();
+      expect(world.map).not.toBeNull();
+    },
+  );
 });
 
 describe('respawnHeroAtCampingAction: the server already moved the hero', () => {

@@ -3,24 +3,14 @@ import { EHexCollision, EHexobjectGroup } from '../abstraction/hexobject-abstrac
 import { EHexActionType } from '../enums/hex-action-type';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import type { ISquad } from '../abstraction/hexobject-abstraction';
-import type { TContentDefinition } from './content-schema';
-
-export type TSquadKeys =
-  | typeof HEXOBJECT_KEYS.LONE_SKELETON
-  | typeof HEXOBJECT_KEYS.SKELETON_PACK
-  | typeof HEXOBJECT_KEYS.ARCHER_WATCH
-  | typeof HEXOBJECT_KEYS.BONE_COURT;
-
-export type TCreatureKeys =
-  | typeof HEXOBJECT_KEYS.SKELETOR
-  | typeof HEXOBJECT_KEYS.EMITTER
-  | typeof HEXOBJECT_KEYS.INFERNO
-  | TSquadKeys;
+import type { TContentEntries, TContentEntry } from './content-schema';
 
 const SQUAD_SPRITES = {
   skeleton: '/enemy-assets/enemies-sprites/skeleton-hex.png',
   skeletonKing: '/enemy-assets/boss-hex-images/skeleton-king-hex.png',
 } as const;
+
+const GRAVE_SPRITE = '/hex-assets/hex-constructs/battle/grave-hex.png';
 
 const SQUAD_ACTIONS = {
   [EHexActionType.ATTACK]: {
@@ -33,10 +23,10 @@ const SQUAD_ACTIONS = {
 };
 
 function squadContent(
-  key: TSquadKeys,
+  key: string,
   sprite: keyof typeof SQUAD_SPRITES,
   squad: Omit<ISquad, 'tableRule' | 'battlefieldBiome'>,
-): TContentDefinition {
+): TContentEntry {
   return {
     hexobjectKey: key,
     dimension: EDimension.UNDERWORLD,
@@ -59,7 +49,33 @@ function squadContent(
   };
 }
 
-export const CREATURE_CONTENT: Record<TCreatureKeys, TContentDefinition> = {
+function battleCreatureContent(
+  key: string,
+  sprite: keyof typeof SQUAD_SPRITES,
+  hp: number,
+): TContentEntry {
+  return {
+    hexobjectKey: key,
+    dimension: EDimension.UNDERWORLD,
+    tags: ['enemy'],
+    groupType: EHexobjectGroup.CREATURE,
+    isInteractable: true,
+    title: `content.battle.${key}.title`,
+    description: `content.battle.${key}.tableRule`,
+    collision: EHexCollision.SOLID,
+    spritePath: SQUAD_SPRITES[sprite],
+    remainsSpritePath: GRAVE_SPRITE,
+    creature: {
+      name: `content.battle.${key}.title`,
+      hp,
+      hpMax: hp,
+      attack: 1,
+      faction: 'enemy',
+    },
+  };
+}
+
+export const CREATURE_CONTENT = {
   [HEXOBJECT_KEYS.LONE_SKELETON]: squadContent(HEXOBJECT_KEYS.LONE_SKELETON, 'skeleton', {
     members: ['skeleton-warrior'],
     watcher: false,
@@ -70,7 +86,7 @@ export const CREATURE_CONTENT: Record<TCreatureKeys, TContentDefinition> = {
     watcher: false,
     boss: false,
   }),
-  [HEXOBJECT_KEYS.ARCHER_WATCH]: squadContent(HEXOBJECT_KEYS.ARCHER_WATCH, 'skeleton', {
+  'archer-watch': squadContent('archer-watch', 'skeleton', {
     members: ['skeleton-archer', 'skeleton-archer'],
     watcher: true,
     boss: false,
@@ -80,6 +96,27 @@ export const CREATURE_CONTENT: Record<TCreatureKeys, TContentDefinition> = {
     watcher: false,
     boss: true,
   }),
+
+  'skeleton-warrior': battleCreatureContent('skeleton-warrior', 'skeleton', 5),
+  'skeleton-king': battleCreatureContent('skeleton-king', 'skeletonKing', 13),
+  'skeleton-archer': battleCreatureContent('skeleton-archer', 'skeleton', 2),
+
+  [HEXOBJECT_KEYS.HERO]: {
+    hexobjectKey: HEXOBJECT_KEYS.HERO,
+    dimension: EDimension.EARTH,
+    groupType: EHexobjectGroup.CREATURE,
+    isInteractable: false,
+    title: 'content.battle.hero.title',
+    collision: EHexCollision.NONE,
+    spritePath: '/hero-asssets/human-hex.png',
+    creature: {
+      name: 'content.battle.hero.title',
+      hp: 6,
+      hpMax: 6,
+      attack: 1,
+      faction: 'friendly',
+    },
+  },
 
   [HEXOBJECT_KEYS.SKELETOR]: {
     hexobjectKey: HEXOBJECT_KEYS.SKELETOR,
@@ -102,8 +139,8 @@ export const CREATURE_CONTENT: Record<TCreatureKeys, TContentDefinition> = {
     },
   },
 
-  [HEXOBJECT_KEYS.EMITTER]: {
-    hexobjectKey: HEXOBJECT_KEYS.EMITTER,
+  emitter: {
+    hexobjectKey: 'emitter',
     dimension: EDimension.UNDERWORLD,
     tags: ['enemy'],
     groupType: EHexobjectGroup.CREATURE,
@@ -123,8 +160,8 @@ export const CREATURE_CONTENT: Record<TCreatureKeys, TContentDefinition> = {
     },
   },
 
-  [HEXOBJECT_KEYS.INFERNO]: {
-    hexobjectKey: HEXOBJECT_KEYS.INFERNO,
+  inferno: {
+    hexobjectKey: 'inferno',
     dimension: EDimension.UNDERWORLD,
     tags: ['enemy'],
     groupType: EHexobjectGroup.CREATURE,
@@ -143,4 +180,4 @@ export const CREATURE_CONTENT: Record<TCreatureKeys, TContentDefinition> = {
       visionRange: 4,
     },
   },
-};
+} satisfies TContentEntries;

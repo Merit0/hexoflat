@@ -23,6 +23,11 @@ import { leaveBattleForCamp, leaveLostLevel, respawnWorld } from './respawn-worl
 import { buildServerWorld, deserializeWorld, serializeWorld } from './server-world';
 import { travelWorld, type TravelRun } from './travel';
 import { actWorld } from './world-commands';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
+import { withTestHeroBack } from './hero-presence-test-setup';
+import { participantsOf, setHp } from '../battle/participants';
 
 const { CHEST, CHEST_OPEN, CAVE_EXIT, DELVE_DESCENT, DELVE_KEY, HAND, LONE_SKELETON } =
   HEXOBJECT_KEYS;
@@ -34,13 +39,17 @@ function guardedCave() {
   const { recipe, params } = delveLevelBoard(profile, 'cave');
   const seed = 'delve-treasure';
   const built = runBoardPipeline(recipe, {
+    boardId: recipe.id,
     seed,
     params: { ...params, chestChance: '1/1', guardedChestChance: '1/1' },
+    game: testGame(),
   });
   const { mapId, locationKey } = arrived.run.world;
-  const world = buildServerWorld(
-    { locationKey, mapId, worldSeed: seed, recipe, heroId: HERO, sight: NO_GEAR },
-    built,
+  const world = withTestHeroBack(
+    buildServerWorld(
+      { locationKey, mapId, worldSeed: seed, recipe, heroId: HERO, sight: NO_GEAR },
+      built,
+    ),
   );
   table.save(world);
   return { ...table, run: rich({ ...arrived.run, world }) };
@@ -60,7 +69,8 @@ function victory(run: TravelRun) {
   const start = battleWorld(run, { kind: 'start', heroId: HERO });
   if (!start.ok) throw new Error(start.code);
   const battle = start.world.battle!;
-  for (const creature of battle.creatures) if (creature.side === 'enemies') creature.hp = 0;
+  for (const creature of participantsOf(battle))
+    if (creature.side === 'enemies') setHp(creature, 0);
   battle.outcome = 'victory';
   battle.phase = 'ended';
   const won = battleWorld({ ...run, ...start }, { kind: 'close', heroId: HERO });
@@ -78,14 +88,20 @@ describe('delve chest and descent', () => {
   it('REQ-DELVE-013 OPEN starts one battle with every linked guard and grants the key only on OPEN after victory', () => {
     const { run } = guardedCave();
     const at = standBeside(run.world, CHEST);
-    const chest = run.world.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === CHEST)!;
+    const chest = run.world.map.tiles.find(
+      (tile) => tokenOn(run.world.map, tile)?.hexobjectKey === CHEST,
+    )!;
     const spare = freeBeside(run.world);
-    spare.hexobject = HexObjectFactory.create(LONE_SKELETON, spare.coordinates, {
-      guards: chest.hexobject!.id,
-    });
-    run.world = deserializeWorld(serializeWorld(run.world), run.now);
+    putTestToken(
+      run.world.map,
+      spare,
+      HexObjectFactory.create(fixtureTokenId(LONE_SKELETON, spare.coordinates), LONE_SKELETON, {
+        guards: chest.tokenId!,
+      }),
+    );
+    run.world = withTestHeroBack(deserializeWorld(serializeWorld(run.world), run.now, testGame()));
     const guards = placedSquads(run.world.map).filter(
-      ({ squad }) => squad.creature.guards === chest.hexobject!.id,
+      ({ squad }) => squad.creature.guards === chest.tokenId!,
     );
     expect(guards).toHaveLength(2);
     const attack = open(run);
@@ -107,15 +123,16 @@ describe('delve chest and descent', () => {
       won.progress.knowledge.current - nominalActionWill(CHEST, EHexActionType.OPEN),
     );
     expect(
-      opened.world.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === CHEST_OPEN)
-        ?.coordinates,
+      opened.world.map.tiles.find(
+        (tile) => tokenOn(opened.world.map, tile)?.hexobjectKey === CHEST_OPEN,
+      )?.coordinates,
     ).toEqual(at);
     expect(open({ ...won, ...opened }, at).ok).toBe(false);
   });
 
   it('REQ-DELVE-014 the reloaded descent accepts only its carried key and uses it only on successful travel', () => {
     const { run } = guardedCave();
-    run.world = deserializeWorld(serializeWorld(run.world), run.now);
+    run.world = withTestHeroBack(deserializeWorld(serializeWorld(run.world), run.now, testGame()));
     const stale = withKey(run, 'another-cave');
     const via = { kind: 'gate', coordinates: standBeside(run.world, DELVE_DESCENT) } as const;
     expect(travelWorld(stale, via)).toMatchObject({ ok: false, code: 'DELVE_KEY_REQUIRED' });

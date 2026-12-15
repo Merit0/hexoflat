@@ -15,6 +15,7 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import { CAMP_LOCATION, type LocationKey } from '../registry/location-key';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
+import { placeToken } from '../world/token-commands';
 import {
   closePortalOnTransition,
   planPortalEntry,
@@ -29,6 +30,7 @@ interface PortalRemoval {
   locationKey: LocationKey;
   mapId: string | null;
   hex: IHexCoordinates;
+  tokenId: string | null;
 }
 
 const ref = (target: IHexCoordinates) => `${EHexActionType.USE}:${coordinateKey(target)}`;
@@ -105,21 +107,23 @@ export function applyOpenPortal(
   const { cost, events } = paid;
 
   const tile = state.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(target))!;
-  tile.hexobject = HexObjectFactory.create(
-    HEXOBJECT_KEYS.RETURN_PORTAL,
-    target,
-    undefined,
-    state.map.mintTokenId(),
+  const originTokenId = state.map.mintTokenId();
+  placeToken(
+    'CROUPIER',
+    state.map,
+    tile,
+    HexObjectFactory.create(originTokenId, HEXOBJECT_KEYS.RETURN_PORTAL),
   );
-  hero.portal = plan.link;
+  const link: PortalLink = { ...plan.link, originTokenId };
+  hero.portal = link;
 
   events.push({
     type: 'PORTAL_OPENED',
     payload: {
       heroId,
       target: { ...target },
-      link: plan.link,
-      oneWay: plan.link.campHex === null,
+      link,
+      oneWay: link.campHex === null,
       willSpent: cost,
     },
   });
@@ -181,8 +185,19 @@ export function closeEvent(
   link: PortalLink,
 ): DomainEvent {
   const remove: PortalRemoval[] = [
-    { locationKey: link.originLocationKey, mapId: link.originMapId, hex: link.originHex },
+    {
+      locationKey: link.originLocationKey,
+      mapId: link.originMapId,
+      hex: link.originHex,
+      tokenId: link.originTokenId,
+    },
   ];
-  if (link.campHex) remove.push({ locationKey: CAMP_LOCATION, mapId: null, hex: link.campHex });
+  if (link.campHex)
+    remove.push({
+      locationKey: CAMP_LOCATION,
+      mapId: null,
+      hex: link.campHex,
+      tokenId: link.campTokenId,
+    });
   return { type: 'PORTAL_CLOSED', payload: { heroId, reason, remove } };
 }

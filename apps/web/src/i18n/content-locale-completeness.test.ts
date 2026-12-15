@@ -30,4 +30,14 @@ describe('content locale completeness', () => {
       expect.any(String),
     );
   });
+
+  it.each(['heart', 'shield', 'force', 'mass', 'will', 'fog', 'bag'])(
+    'omits the retired item description key for %s',
+    (attribute) => {
+      const key = `content.tokens.attr.${attribute}`;
+      expect(keys).not.toContain(key);
+      expect(getByPath(enContent, key)).toBeUndefined();
+      expect(getByPath(ukContent, key)).toBeUndefined();
+    },
+  );
 });

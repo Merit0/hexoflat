@@ -4,16 +4,6 @@ import { ATTRIBUTE_FORMATS, type TAttributeFormat } from './equipment/equipment-
 import { WORD_KEY_ROOT } from './token-keys';
 import type { ItemToken } from './token-schema';
 
-export const LEGACY_ATTRIBUTE_LINE_KEYS = [
-  'heart',
-  'shield',
-  'force',
-  'mass',
-  'will',
-  'fog',
-  'bag',
-].map((key) => `${WORD_KEY_ROOT}.attr.${key}`);
-
 const HALF_HEARTS_PER_HEART = 2;
 
 export function attributeFormatKey(format: TAttributeFormat): string {
@@ -22,10 +12,6 @@ export function attributeFormatKey(format: TAttributeFormat): string {
 
 export function attributeFormatKeys(): string[] {
   return ATTRIBUTE_FORMATS.map(attributeFormatKey);
-}
-
-export function hasBakedAttributeLines(token: Pick<ItemToken, 'description'>): boolean {
-  return token.description.some((line) => LEGACY_ATTRIBUTE_LINE_KEYS.includes(line.key));
 }
 
 export interface AttributeRowData {
@@ -41,10 +27,9 @@ function displayValue(format: TAttributeFormat, value: number): number {
 }
 
 export function attributeRowsOf(
-  token: Pick<ItemToken, 'attributes' | 'description'>,
+  token: Pick<ItemToken, 'attributes'>,
   attributes: readonly EquipmentAttributeDefinition[] = EQUIPMENT_ATTRIBUTES,
 ): AttributeRowData[] {
-  if (hasBakedAttributeLines(token)) return [];
   return token.attributes.flatMap((attribute) => {
     const definition = attributes.find((candidate) => candidate.key === attribute.key);
     if (!definition) return [];

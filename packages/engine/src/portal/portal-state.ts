@@ -8,9 +8,12 @@ export const portalLinkSchema = z.object({
   originLocationKey: z.enum(LOCATION_KEYS),
   originMapId: z.string(),
   originHex: coordinatesSchema,
+  originTokenId: z.string().min(1),
   campHex: coordinatesSchema.nullable(),
+  campTokenId: z.string().min(1).nullable(),
 });
 export type PortalLink = z.infer<typeof portalLinkSchema>;
+export type PlannedPortalLink = Omit<PortalLink, 'originTokenId'>;
 
 export type PortalCloseReason = 'RETURNED' | 'OTHER_GATE' | 'DEATH' | 'FLEE';
 

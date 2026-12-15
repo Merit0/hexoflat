@@ -1,6 +1,5 @@
 import { isTerrainPassable } from '@hexoflat/engine/boards/terrain';
 import { KNOWLEDGE_RULES } from '@hexoflat/engine/knowledge/math';
-import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import {
   ensurePresence,
   pushHealthFixture,
@@ -22,6 +21,7 @@ import { skillIdSchema } from '@hexoflat/engine/skills/skill-content';
 import { usePortal } from '@/composables/use-portal';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { applyTileDiffs, type TileDiff } from '@hexoflat/engine/world/tile-diff';
+import { servedGameOf } from '@/services/world/served-world';
 import { apiClient } from '@/api/client';
 import { inventorySession } from '@/services/inventory/inventory-session';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
@@ -68,16 +68,11 @@ async function placeHexobjectOnServer(
     { kind: 'place-hexobject', key },
     { headers: { 'X-Player-Session': inventorySession.sessionToken ?? '' } },
   );
-  for (const coordinates of applyTileDiffs(map, placed.tileDiffs, Date.now())) {
+  for (const coordinates of applyTileDiffs(map, placed.tileDiffs, servedGameOf(map))) {
     worldStore.markTileDirty(coordinates);
   }
   worldStore.cacheServedWorld();
   return placed.coordinates;
-}
-
-function isConstructionLocked(at: TestHexCoordinates): boolean {
-  const object = useWorldMapStore().getTileAt(at)?.hexobject;
-  return object?.groupType === EHexobjectGroup.CONSTRUCTION && !!object.construction.isLocked;
 }
 
 export interface CreateTestApiOptions {
@@ -160,7 +155,7 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
       const tile = worldStore.map?.tiles.find(
         (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(coordinates),
       );
-      return asSquad(tile?.hexobject) !== null;
+      return asSquad(worldStore.getTileToken(tile)) !== null;
     },
     getWillSlotKey() {
       return WILL_SLOT_KEY;
@@ -199,7 +194,7 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
     },
 
     getTileHexobjectKey(coordinates: TestHexCoordinates): string | null {
-      return findTile(coordinates)?.hexobject?.hexobjectKey ?? null;
+      return worldStore.getTileToken(findTile(coordinates))?.hexobjectKey ?? null;
     },
 
     getExitTile(side): TestHexCoordinates | null {
@@ -262,14 +257,12 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
 
     findTilesWithKey(key: string): TestHexCoordinates[] {
       return (worldStore.map?.tiles ?? [])
-        .filter((tile) => tile.hexobject?.hexobjectKey === key)
+        .filter((tile) => worldStore.getTileToken(tile)?.hexobjectKey === key)
         .map((tile) => ({
           columnIndex: tile.coordinates.columnIndex,
           rowIndex: tile.coordinates.rowIndex,
         }));
     },
-
-    isConstructionLocked,
 
     findTilesWithKeyIn,
     getRenderStats: renderStats,

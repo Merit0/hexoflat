@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { BATTLE_GRAVE_SPRITES, battleAssetPaths } from './battle-look';
+import { battleAssetPaths } from './battle-look';
+import { remainsSprite } from '@/render/creature-sprites';
 
 describe('battleAssetPaths', () => {
-  it('preloads the skeleton grave so it is on screen the moment the skeleton falls', () => {
-    expect(battleAssetPaths('crypt')).toContain(BATTLE_GRAVE_SPRITES.enemies);
-  });
-
-  it('uses the grave hex sprite', () => {
-    expect(BATTLE_GRAVE_SPRITES.enemies).toBe('/hex-assets/hex-constructs/battle/grave-hex.png');
-  });
+  it.each(['skeleton-warrior', 'skeleton-king', 'skeleton-archer'])(
+    'preloads the %s remains so they are on screen the moment it falls',
+    (kind) => {
+      expect(battleAssetPaths('crypt')).toContain(remainsSprite(kind));
+    },
+  );
 
   it('never lists an empty path', () => {
     expect(battleAssetPaths('crypt').every((path) => path.length > 0)).toBe(true);

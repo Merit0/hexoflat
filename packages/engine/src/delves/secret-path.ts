@@ -8,10 +8,11 @@ import { matchingNexts } from '../quests/sequences/alternatives';
 import { pickDecoys } from '../quests/sequences/decoys';
 import { generateSequence } from '../quests/sequences/generate';
 import { continueFrom, SequenceRuleSchema, termsFitLimits } from '../quests/sequences/rules';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { pickRandom } from '../utils/random';
 import { deriveStream } from '../utils/random-seeded';
+import { tokenOn } from '../world/token-commands';
 
 const hex = z.object({ columnIndex: z.number().int(), rowIndex: z.number().int() });
 const MAX_DIGITS = 4;
@@ -54,7 +55,7 @@ function secretPathFloor(map: HexMapModel) {
       coordinates: tile.coordinates,
       isRevealed: true,
       movementBlocked: tile.movementBlocked,
-      hexobject: tile.hexobject,
+      hexobject: tokenOn(map, tile),
       terrain: tile.terrain,
     })),
   };
@@ -65,9 +66,10 @@ export function createSecretPath(
   origin: IHexCoordinates,
   settings: EntryPuzzle,
   seed: string,
+  descentKey: THexobjectKey,
 ): EntryPuzzleState | null {
   const descent = map.tiles.find(
-    ({ hiddenObject }) => hiddenObject?.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT,
+    (tile) => tokenOn(map, tile, 'COVERED')?.hexobjectKey === descentKey,
   )?.coordinates;
   if (!descent) return null;
   const floor = secretPathFloor(map);
@@ -190,7 +192,12 @@ export function showSecretPathNumbers(map: HexMapModel, puzzle: EntryPuzzleState
   const path = puzzle.lostTrail ?? [];
   const last = path.at(-1);
   const pastKeys = new Set([...past, ...path.map(({ hex }) => hex)].map(coordinateKey));
-  const reachable = enterableNeighbours(cellIndexOf(map), secretPathFrontier(puzzle), HERO_STEP);
+  const reachable = enterableNeighbours(
+    cellIndexOf(map),
+    secretPathFrontier(puzzle),
+    HERO_STEP,
+    map,
+  );
   const unvisited = reachable.filter(
     ({ coordinates }) => !pastKeys.has(coordinateKey(coordinates)),
   );
@@ -199,7 +206,8 @@ export function showSecretPathNumbers(map: HexMapModel, puzzle: EntryPuzzleState
     ? pickRandom(choices, deriveStream(seed, `lost-choice:${secretPathSteps(puzzle)}`))?.coordinates
     : puzzle.trail[puzzle.solved];
   const correctKey = anchor ? coordinateKey(anchor) : null;
-  const [next, ...decoys] = choiceNumbers(puzzle, choices.length, seed);
+  const correctShown = choices.some(({ coordinates }) => coordinateKey(coordinates) === correctKey);
+  const [next, ...decoys] = choiceNumbers(puzzle, choices.length + (correctShown ? 0 : 1), seed);
   for (const { coordinates } of choices) {
     const key = coordinateKey(coordinates);
     const tile = byKey.get(key)!;

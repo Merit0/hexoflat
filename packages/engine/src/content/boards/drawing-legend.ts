@@ -1,8 +1,21 @@
 import { BoardCatalogueError } from '../../boards/board-catalogue-error';
 import { StaticBoardDrawingSchema, type StaticBoardDrawing } from './schemas';
+import { TOKEN_UNKNOWN_KEY, isContentKey } from '../content-keys';
+
+function unknownLegendKeys(drawing: StaticBoardDrawing): string[] {
+  return Object.entries(drawing.legend)
+    .filter(([, { hexobjectKey }]) => !isContentKey(hexobjectKey))
+    .map(([letter, { hexobjectKey }]) => `letter "${letter}" is "${hexobjectKey}"`);
+}
 
 export function assertDrawingSchemas(drawings: readonly StaticBoardDrawing[]): void {
   for (const drawing of drawings) {
+    const unknown = unknownLegendKeys(drawing);
+    if (unknown.length > 0)
+      throw new BoardCatalogueError(
+        TOKEN_UNKNOWN_KEY,
+        `static drawing "${drawing.id}" names no content token type: ${unknown.join(', ')}`,
+      );
     const result = StaticBoardDrawingSchema.safeParse(drawing);
     if (result.success) continue;
     throw new BoardCatalogueError(

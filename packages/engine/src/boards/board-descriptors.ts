@@ -1,3 +1,5 @@
+import { assertNever } from '../utils/assert-never';
+
 export interface StaticBoardDescriptor {
   kind: 'STATIC';
   id: string;
@@ -14,3 +16,14 @@ export interface RecipeBoardDescriptor {
 }
 
 export type BoardDescriptor = StaticBoardDescriptor | RecipeBoardDescriptor;
+
+export function keepsFogFromPlayer(descriptor: BoardDescriptor | null | undefined): boolean {
+  if (!descriptor) return false;
+  switch (descriptor.kind) {
+    case 'STATIC':
+    case 'RECIPE':
+      return true;
+    default:
+      return assertNever(descriptor);
+  }
+}

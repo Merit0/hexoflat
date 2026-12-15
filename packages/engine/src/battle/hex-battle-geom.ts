@@ -1,43 +1,76 @@
-import { AXIAL_DIRS } from '../utils/hex-utils';
-import type { BattleHex } from './battle-state';
+import { BOARD_COLUMNS, BOARD_ROWS } from '../boards/board-size';
+import { battlefieldCenter } from '../boards/pipeline/pieces/battlefield';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import {
+  AXIAL_DIRS,
+  axialToOffset,
+  getHexNeighbors,
+  hexDistance,
+  offsetToAxial,
+  type Axial,
+} from '../utils/hex-utils';
 
-export function hexKey(hex: BattleHex): string {
-  return `${hex.q},${hex.r}`;
+export const BATTLE_FRAME = { columns: BOARD_COLUMNS, rows: BOARD_ROWS } as const;
+export const BATTLE_CENTRE: IHexCoordinates = battlefieldCenter({ frame: BATTLE_FRAME });
+
+const CENTRE_AXIAL = offsetToAxial(BATTLE_CENTRE);
+
+export function battleCentreOffset(hex: IHexCoordinates): Axial {
+  const a = offsetToAxial(hex);
+  return { q: a.q - CENTRE_AXIAL.q, r: a.r - CENTRE_AXIAL.r };
 }
 
-export function parseHexKey(key: string): BattleHex {
-  const [q, r] = key.split(',').map(Number);
-  return { q, r };
+export function battleHexFromCentreOffset(offset: Axial): IHexCoordinates {
+  return axialToOffset({ q: offset.q + CENTRE_AXIAL.q, r: offset.r + CENTRE_AXIAL.r });
 }
 
-export function sameHex(a: BattleHex, b: BattleHex): boolean {
-  return a.q === b.q && a.r === b.r;
+export function placeInBattleFrame(
+  areaCentre: IHexCoordinates,
+  hex: IHexCoordinates,
+): IHexCoordinates {
+  const a = offsetToAxial(hex);
+  const c = offsetToAxial(areaCentre);
+  return battleHexFromCentreOffset({ q: a.q - c.q, r: a.r - c.r });
 }
 
-export function hexNeighbours(hex: BattleHex): BattleHex[] {
-  return AXIAL_DIRS.map((d) => ({ q: hex.q + d.q, r: hex.r + d.r }));
+export function battleStableKey(hex: IHexCoordinates): string {
+  const offset = battleCentreOffset(hex);
+  return `${offset.q},${offset.r}`;
 }
 
-export function battleDistance(a: BattleHex, b: BattleHex): number {
-  const dq = a.q - b.q;
-  const dr = a.r - b.r;
-  return Math.max(Math.abs(dq), Math.abs(dr), Math.abs(dq + dr));
+export function compareBattleHexes(a: IHexCoordinates, b: IHexCoordinates): number {
+  return battleStableKey(a).localeCompare(battleStableKey(b));
 }
 
-export function isAdjacentHex(a: BattleHex, b: BattleHex): boolean {
+export function sameHex(a: IHexCoordinates, b: IHexCoordinates): boolean {
+  return a.columnIndex === b.columnIndex && a.rowIndex === b.rowIndex;
+}
+
+export function hexNeighbours(hex: IHexCoordinates): IHexCoordinates[] {
+  return getHexNeighbors(hex);
+}
+
+export function battleDistance(a: IHexCoordinates, b: IHexCoordinates): number {
+  return hexDistance(a, b);
+}
+
+export function isAdjacentHex(a: IHexCoordinates, b: IHexCoordinates): boolean {
   return battleDistance(a, b) === 1;
 }
 
-export function directionIndex(from: BattleHex, to: BattleHex): number {
-  return AXIAL_DIRS.findIndex((d) => from.q + d.q === to.q && from.r + d.r === to.r);
+export function directionIndex(from: IHexCoordinates, to: IHexCoordinates): number {
+  const a = offsetToAxial(from);
+  const b = offsetToAxial(to);
+  return AXIAL_DIRS.findIndex((d) => a.q + d.q === b.q && a.r + d.r === b.r);
 }
 
-export function hexInDirection(hex: BattleHex, index: number, steps = 1): BattleHex {
+export function hexInDirection(hex: IHexCoordinates, index: number, steps = 1): IHexCoordinates {
   const d = AXIAL_DIRS[((index % 6) + 6) % 6];
-  return { q: hex.q + d.q * steps, r: hex.r + d.r * steps };
+  const a = offsetToAxial(hex);
+  return axialToOffset({ q: a.q + d.q * steps, r: a.r + d.r * steps });
 }
 
-export function archerArc(target: BattleHex, archer: BattleHex): BattleHex[] {
+export function archerArc(target: IHexCoordinates, archer: IHexCoordinates): IHexCoordinates[] {
   const around = hexNeighbours(target);
   let nearest = 0;
   around.forEach((hex, index) => {

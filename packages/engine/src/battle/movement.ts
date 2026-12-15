@@ -1,17 +1,21 @@
 import type { DomainEvent } from '../commands/types';
 import type { BattleRules } from './battle-content';
-import type { BattleCreature, BattleHex, BattleState } from './battle-state';
-import { heightAt, isFreeHex, terrainAt, type BattleBoardView } from './battle-board';
-import { hexKey, hexNeighbours, isAdjacentHex, parseHexKey } from './hex-battle-geom';
+import type { BattleCreature, BattleState } from './battle-state';
+import { heightAt, isFreeHex, isHazardHex, terrainAt, type BattleBoardView } from './battle-board';
+import { compareBattleHexes, hexNeighbours, isAdjacentHex } from './hex-battle-geom';
 import { reject, spendTurnWill, type BattleRejection } from './battle-rejection';
 import { enterSaw } from './hazard';
 import { endTurnIfActiveFell } from './turn';
 import { collectStep, inCollectPhase } from './collect';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '../utils/hex-utils';
+import { parseCoordinateKey } from '../boards/board-cell-map';
+import { moveParticipant, positionOf } from './participants';
 
 export function stepCost(
   state: BattleBoardView,
-  from: BattleHex,
-  to: BattleHex,
+  from: IHexCoordinates,
+  to: IHexCoordinates,
   rules: BattleRules,
 ): number {
   if (terrainAt(state, to) === 'rubble') return rules.step.rubble;
@@ -24,26 +28,32 @@ export function stepCost(
 export function moveCreature(
   state: BattleState,
   mover: BattleCreature,
-  hex: BattleHex,
+  hex: IHexCoordinates,
   atMs: number,
   rules: BattleRules,
 ): DomainEvent[] | BattleRejection {
-  if (!isAdjacentHex(mover.pos, hex)) return reject('NOT_ADJACENT');
-  if (!isFreeHex(state, hex)) return reject('HEX_BLOCKED');
+  if (!isAdjacentHex(positionOf(state, mover), hex)) return reject('NOT_ADJACENT');
+  if (!isFreeHex(state, hex, undefined, mover.side === 'heroes' ? 'PLAYER' : 'AI'))
+    return reject('HEX_BLOCKED');
   if (inCollectPhase(state)) return collectStep(state, mover, hex);
 
-  const cost = stepCost(state, mover.pos, hex, rules);
+  const cost = stepCost(state, positionOf(state, mover), hex, rules);
   const refused = spendTurnWill(state, cost);
   if (refused) return refused;
 
-  const from = mover.pos;
-  mover.pos = { ...hex };
+  const from = moveParticipant(state, mover, hex);
   state.undo.push({ from, to: { ...hex }, cost });
   const moved: DomainEvent = {
     type: 'CREATURE_MOVED',
-    payload: { creatureId: mover.id, from, to: mover.pos, cost, willLeft: state.turnWill },
+    payload: {
+      creatureId: mover.id,
+      from,
+      to: positionOf(state, mover),
+      cost,
+      willLeft: state.turnWill,
+    },
   };
-  if (terrainAt(state, hex) !== 'saw') return [moved];
+  if (!isHazardHex(state, hex)) return [moved];
   state.undo = [];
   return [
     moved,
@@ -58,7 +68,7 @@ export function undoStep(
 ): DomainEvent[] | BattleRejection {
   const last = state.undo.pop();
   if (!last) return reject('NOTHING_TO_UNDO');
-  mover.pos = { ...last.from };
+  moveParticipant(state, mover, last.from);
   state.turnWill += last.cost;
   return [
     {
@@ -78,31 +88,37 @@ export function cheapestPaths(
   mover: BattleCreature,
   rules: BattleRules,
 ): Map<string, PathNode> {
-  const nodes = new Map<string, PathNode>([[hexKey(mover.pos), { cost: 0, prev: null }]]);
-  const open = [hexKey(mover.pos)];
+  const start = coordinateKey(positionOf(state, mover));
+  const nodes = new Map<string, PathNode>([[start, { cost: 0, prev: null }]]);
+  const open = [start];
+  const standingActor = mover.side === 'heroes' ? 'PLAYER' : 'AI';
   while (open.length) {
-    open.sort((a, b) => nodes.get(a)!.cost - nodes.get(b)!.cost || a.localeCompare(b));
+    open.sort(
+      (a, b) =>
+        nodes.get(a)!.cost - nodes.get(b)!.cost ||
+        compareBattleHexes(parseCoordinateKey(a), parseCoordinateKey(b)),
+    );
     const currentKey = open.shift()!;
-    const current = parseHexKey(currentKey);
+    const current = parseCoordinateKey(currentKey);
     for (const next of hexNeighbours(current)) {
-      if (!isFreeHex(state, next, mover.id) || terrainAt(state, next) === 'saw') continue;
+      if (!isFreeHex(state, next, mover.id, standingActor) || isHazardHex(state, next)) continue;
       const cost = nodes.get(currentKey)!.cost + stepCost(state, current, next, rules);
-      const known = nodes.get(hexKey(next));
+      const known = nodes.get(coordinateKey(next));
       if (known && known.cost <= cost) continue;
-      nodes.set(hexKey(next), { cost, prev: currentKey });
-      open.push(hexKey(next));
+      nodes.set(coordinateKey(next), { cost, prev: currentKey });
+      open.push(coordinateKey(next));
     }
   }
   return nodes;
 }
 
-export function pathTo(nodes: Map<string, PathNode>, target: BattleHex): BattleHex[] {
-  let key = hexKey(target);
+export function pathTo(nodes: Map<string, PathNode>, target: IHexCoordinates): IHexCoordinates[] {
+  let key = coordinateKey(target);
   if (!nodes.has(key)) return [];
-  const path: BattleHex[] = [];
+  const path: IHexCoordinates[] = [];
   let prev = nodes.get(key)!.prev;
   while (prev !== null) {
-    path.unshift(parseHexKey(key));
+    path.unshift(parseCoordinateKey(key));
     key = prev;
     prev = nodes.get(key)!.prev;
   }

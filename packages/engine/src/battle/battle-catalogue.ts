@@ -2,13 +2,16 @@ import { dimensionSchema, EDimension, locationDimensionSchema } from '../dimensi
 import { sharedWithSchema } from '../dimensions/availability';
 import { z } from 'zod';
 import { usePriceOf } from '../content/content-accessors';
+import { contentKey } from '../content/content-keys';
 import {
   SKELETON_ARCHER_TABLE_ID,
   SKELETON_KING_TABLE_ID,
   SKELETON_WARRIOR_TABLE_ID,
 } from '../content/loot-tables.content';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
-import type { BattleCreature, BattleHex, BattleItem } from './battle-state';
+import type { BattleCreatureView, BattleItem } from './battle-state';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { newParticipant, type ParticipantTraits } from './participants';
 
 const i18nKey = z.string().regex(/^content\.battle\.[a-z0-9-]+\.[a-zA-Z]+$/);
 
@@ -38,6 +41,7 @@ export const battleCreatureDefSchema = z.object({
   id: z.string().min(1),
   dimension: locationDimensionSchema,
   behaviour: z.enum(BATTLE_BEHAVIOURS),
+  token: z.string().min(1),
   hp: z.number().int().positive(),
   weight: z.number().int().min(0),
   force: z.number().int().min(0),
@@ -111,6 +115,7 @@ export const BATTLE_CREATURES: Record<string, BattleCreatureDef> = byId(battleCr
     id: 'hero',
     dimension: EDimension.EARTH,
     behaviour: 'hero',
+    token: HEXOBJECT_KEYS.HERO,
     hp: 6,
     weight: 1,
     force: 1,
@@ -121,6 +126,7 @@ export const BATTLE_CREATURES: Record<string, BattleCreatureDef> = byId(battleCr
     id: 'skeleton-warrior',
     dimension: EDimension.UNDERWORLD,
     behaviour: 'warrior',
+    token: 'skeleton-warrior',
     hp: 5,
     weight: 1,
     force: 1,
@@ -133,6 +139,7 @@ export const BATTLE_CREATURES: Record<string, BattleCreatureDef> = byId(battleCr
     id: 'skeleton-king',
     dimension: EDimension.UNDERWORLD,
     behaviour: 'king',
+    token: 'skeleton-king',
     hp: 13,
     weight: 3,
     force: 2,
@@ -145,6 +152,7 @@ export const BATTLE_CREATURES: Record<string, BattleCreatureDef> = byId(battleCr
     id: 'skeleton-archer',
     dimension: EDimension.UNDERWORLD,
     behaviour: 'archer',
+    token: 'skeleton-archer',
     hp: 2,
     weight: 1,
     force: 1,
@@ -182,8 +190,9 @@ export function battleItemOfHexobject(hexobjectKey: string): string | null {
   return BATTLE_ITEM_BY_HEXOBJECT[hexobjectKey] ?? null;
 }
 
-export function hexobjectOfBattleItem(itemKey: string): string | null {
-  return Object.entries(BATTLE_ITEM_BY_HEXOBJECT).find(([, key]) => key === itemKey)?.[0] ?? null;
+export function hexobjectOfBattleItem(itemKey: string): THexobjectKey | null {
+  const keys = Object.keys(BATTLE_ITEM_BY_HEXOBJECT) as THexobjectKey[];
+  return keys.find((key) => BATTLE_ITEM_BY_HEXOBJECT[key] === itemKey) ?? null;
 }
 
 export function battleItem(id: string): BattleItem {
@@ -197,20 +206,23 @@ export function battleItem(id: string): BattleItem {
   return item;
 }
 
+export function battleTokenKeyOfKind(kind: string): THexobjectKey {
+  const def = BATTLE_CREATURES[kind];
+  if (!def) throw new Error(`Unknown battle creature kind: ${kind}`);
+  return contentKey(def.token);
+}
+
 export function behaviourOf(kind: string): BattleBehaviour {
   return BATTLE_CREATURES[kind]?.behaviour ?? 'warrior';
 }
 
-export function enemyCreature(kind: string, id: string, pos: BattleHex): BattleCreature {
+export function enemyCreature(kind: string, id: string, pos: IHexCoordinates): BattleCreatureView {
   const def = BATTLE_CREATURES[kind];
   if (!def || def.behaviour === 'hero') throw new Error(`Unknown enemy kind: ${kind}`);
-  return {
+  const traits: ParticipantTraits = {
     id,
     side: 'enemies',
     kind,
-    pos: { ...pos },
-    hp: def.hp,
-    maxHp: def.hp,
     weight: def.weight,
     force: def.force,
     hands: {
@@ -219,6 +231,7 @@ export function enemyCreature(kind: string, id: string, pos: BattleHex): BattleC
     },
     bag: [],
   };
+  return newParticipant(traits, pos, def.hp, def.hp);
 }
 
 export function lootTableIdOfKind(kind: string): string | undefined {

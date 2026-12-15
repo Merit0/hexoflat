@@ -6,12 +6,14 @@ import { parseQuestRunDoc, type ProgressState } from '@hexoflat/engine';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { isAlive, isFreeHex } from '@hexoflat/engine/battle/battle-board';
 import { lootTableIdOfKind } from '@hexoflat/engine/battle/battle-catalogue';
-import { battlefieldSeed } from '@hexoflat/engine/battle/battlefield';
+import { battleRngSeed, battlefieldSeed } from '@hexoflat/engine/battle/battlefield';
+import { squadFieldSeed } from '@hexoflat/engine/squads/squad-battle';
+import { engagedSquads } from '@hexoflat/engine/squads/squad-state';
 import type { BattleProjection } from '@hexoflat/engine/battle/projection';
-import { hexKey, hexNeighbours, sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
+import { hexNeighbours, sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
 import { rollContainerContents } from '@hexoflat/engine/containers/create-container';
 import { createChestContainers } from '@hexoflat/engine/chests/create-chest-containers';
-import type { LootLists } from '@hexoflat/engine/containers/container';
+import { containerStateSchema, type LootLists } from '@hexoflat/engine/containers/container';
 import { lootTableOf } from '@hexoflat/engine/content/loot-tables.content';
 import { locationDropContext } from '@hexoflat/engine/registry/location-drop-context';
 import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spot';
@@ -21,27 +23,33 @@ import type { QuestDefinition } from '@hexoflat/engine/quests/quest-definition';
 import { lootStreamLabel } from '@hexoflat/engine/loot/roll-loot';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
+import { getHexNeighbors, coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { worldDropContext } from '@hexoflat/engine/world/server-world';
 import { heroAggregates } from '../db/schema';
 import {
   ensureExpedition,
   expeditionSeed,
   readServerDocument,
-  writeServerDocument,
 } from '../expedition/expedition-store';
 import { QuestRunService } from '../quests/quest-run.service';
 import {
   DESCENT,
   EHexActionTypeForTests,
   deserializeWorld,
+  readStoredWorld,
   onHeldMap,
-  serializeWorld,
   placeHeroIn,
   standBesideObject,
+  storeHeroOn,
 } from '../world/world-test-support';
+import { saveWorldDocument } from '../world/world-documents';
 import { WorldService, type WorldResponse } from '../world/world.service';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
+import { participantsOf, moveParticipant, positionOf } from '@hexoflat/engine/battle/participants';
 
 const dbAvailable = inject('dbAvailable');
 const [BOARD] = campObjectSpots(HEXOBJECT_KEYS.QUEST_BOARD);
@@ -168,29 +176,20 @@ describe.skipIf(!dbAvailable)(
       const expeditionId = await ensureExpedition(kit.db, userId, heroId);
       const presence = (await progressOf(userId, heroId)).state as { presence: { mapId: string } };
       const docKey = `srv-world:${presence.presence.mapId}`;
-      const loaded = deserializeWorld(
-        JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!),
-        0,
-      );
+      const loaded = await readStoredWorld(kit.db, expeditionId, presence.presence.mapId);
       return { expeditionId, docKey, loaded };
     }
 
-    async function saveWorld(
-      expeditionId: string,
-      docKey: string,
-      loaded: ReturnType<typeof deserializeWorld>,
-    ) {
-      await kit.db.transaction((tx) =>
-        writeServerDocument(tx, expeditionId, docKey, JSON.stringify(serializeWorld(loaded))),
-      );
+    async function saveWorld(expeditionId: string, loaded: ReturnType<typeof deserializeWorld>) {
+      await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, loaded));
     }
 
     async function enterChestLevel(userId: string, heroId: string) {
       await placeHeroIn(world, userId, heroId, 'cave');
       await sendWorld(userId, heroId, 'WORLD_ENTER', { locationKey: 'cave' });
-      const { expeditionId, docKey, loaded } = await heldWorld(userId, heroId);
+      const { expeditionId, loaded } = await heldWorld(userId, heroId);
       const coordinates = standBesideObject(loaded, DESCENT);
-      await saveWorld(expeditionId, docKey, loaded);
+      await storeHeroOn(kit.db, { heroId, expeditionId }, loaded);
       const down = await sendWorld(userId, heroId, 'WORLD_TRAVEL', {
         via: { kind: 'gate', coordinates },
       });
@@ -201,7 +200,7 @@ describe.skipIf(!dbAvailable)(
     }
 
     async function placeChestBeside(
-      { expeditionId, docKey, loaded }: Awaited<ReturnType<typeof heldWorld>>,
+      { expeditionId, loaded }: Awaited<ReturnType<typeof heldWorld>>,
       fill = false,
     ) {
       const spot = getHexNeighbors(loaded.heroCoordinates!).find((hex) => {
@@ -210,14 +209,18 @@ describe.skipIf(!dbAvailable)(
             t.coordinates.columnIndex === hex.columnIndex &&
             t.coordinates.rowIndex === hex.rowIndex,
         );
-        return !!tile && !tile.hexobject && tile.terrain === 'ground';
+        return !!tile && tile.tokenId === null && tile.terrain === 'ground';
       })!;
       const tile = loaded.map.tiles.find(
         (t) =>
           t.coordinates.columnIndex === spot.columnIndex &&
           t.coordinates.rowIndex === spot.rowIndex,
       )!;
-      tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.CHEST, spot);
+      putTestToken(
+        loaded.map,
+        tile,
+        HexObjectFactory.create(fixtureTokenId(HEXOBJECT_KEYS.CHEST, spot), HEXOBJECT_KEYS.CHEST),
+      );
       tile.isRevealed = true;
       if (fill)
         createChestContainers(loaded.map, {
@@ -225,7 +228,7 @@ describe.skipIf(!dbAvailable)(
           sourceId: loaded.mapId,
           dropContext: worldDropContext(loaded),
         });
-      await saveWorld(expeditionId, docKey, loaded);
+      await saveWorld(expeditionId, loaded);
       return tile;
     }
 
@@ -266,7 +269,7 @@ describe.skipIf(!dbAvailable)(
     it('CH-P6 world: a cave chest holds its contents in the server document only; the snapshot before and after OPEN shows none', async () => {
       const { userId, heroId } = await kit.newPlayer();
       const { expeditionId, docKey, loaded, chest } = await enterChestLevel(userId, heroId);
-      const contents = chest.hexobject!.container!.contents!;
+      const contents = tokenOn(loaded.map, chest)!.container!.contents!;
       expect(contents.length).toBeGreaterThan(0);
       expect(JSON.stringify(await readServerDocument(kit.db, expeditionId, docKey))).toContain(
         'contents',
@@ -311,23 +314,27 @@ describe.skipIf(!dbAvailable)(
       await kit.service.grantItem(userId, heroId, HEXOBJECT_KEYS.SWORD, 1, 'dev');
       await placeHeroIn(world, userId, heroId, 'cave');
       await sendWorld(userId, heroId, 'WORLD_ENTER', { locationKey: 'cave' });
-      const { expeditionId, docKey, loaded } = await heldWorld(userId, heroId);
+      const { expeditionId, loaded } = await heldWorld(userId, heroId);
       const spot = getHexNeighbors(loaded.heroCoordinates!).find((hex) => {
         const tile = loaded.map.tiles.find(
           (t) =>
             t.coordinates.columnIndex === hex.columnIndex &&
             t.coordinates.rowIndex === hex.rowIndex,
         );
-        return !!tile && !tile.hexobject && tile.terrain === 'ground';
+        return !!tile && tile.tokenId === null && tile.terrain === 'ground';
       })!;
       const tile = loaded.map.tiles.find(
         (t) =>
           t.coordinates.columnIndex === spot.columnIndex &&
           t.coordinates.rowIndex === spot.rowIndex,
       )!;
-      tile.hexobject = HexObjectFactory.create(squadKey as never, spot);
+      putTestToken(
+        loaded.map,
+        tile,
+        HexObjectFactory.create(fixtureTokenId(squadKey, spot), squadKey as never),
+      );
       tile.isRevealed = true;
-      await saveWorld(expeditionId, docKey, loaded);
+      await saveWorld(expeditionId, loaded);
       await sendWorld(userId, heroId, 'WORLD_ACTION', {
         coordinates: spot,
         actionType: EHexActionTypeForTests.ATTACK,
@@ -342,15 +349,19 @@ describe.skipIf(!dbAvailable)(
         seed: held.loaded.worldSeed,
         mapId: held.loaded.mapId,
       });
-      const roomy = (hex: { q: number; r: number }) =>
+      const roomy = (hex: IHexCoordinates) =>
         hexNeighbours(hex).filter((n) => isFreeHex(battle, n)).length;
       const graves = battle.collect!.graves.filter(
         ({ tables }) => !boss || tables.includes(boss.tableId),
       );
       const grave = graves.sort((a, b) => roomy(b.hex) - roomy(a.hex))[0].hex;
-      const hero = battle.creatures.find((c) => c.side === 'heroes')!;
-      hero.pos = hexNeighbours(grave).find((hex) => isFreeHex(battle, hex, hero.id))!;
-      await saveWorld(held.expeditionId, held.docKey, held.loaded);
+      const hero = participantsOf(battle).find((c) => c.side === 'heroes')!;
+      moveParticipant(
+        battle,
+        hero,
+        hexNeighbours(grave).find((hex) => isFreeHex(battle, hex, hero.id))!,
+      );
+      await saveWorld(held.expeditionId, held.loaded);
       return {
         userId,
         heroId,
@@ -383,7 +394,7 @@ describe.skipIf(!dbAvailable)(
       expect(looted.result).toBe('applied');
       expectNoSecrets('loot answer', looted, secrets, c.seeds);
       const view = (await world.snapshot(c.userId, c.heroId)) as {
-        battleView: { collect: { items: { hex: { q: number; r: number } }[] } };
+        battleView: { collect: { items: { hex: IHexCoordinates }[] } };
       };
       expectNoSecrets('battle view', view, secrets, c.seeds);
       const item = view.battleView.collect.items[0];
@@ -456,21 +467,19 @@ describe.skipIf(!dbAvailable)(
     const itemsOf = (lists: LootLists) =>
       lists.map((list) => list.map(({ itemKey, amount }) => ({ itemKey, amount })));
 
-    function predictFromPublicData(view: BattleProjection) {
-      const [squadId, attempt] = view.id.split('#');
-      const seed = battlefieldSeed(squadId, Number(attempt));
+    function predictFromPublicData(view: BattleProjection, fieldSeed: string) {
       return view.collect!.graves.map(({ hex }) => {
         const tables = view.creatures
-          .filter((c) => c.side === 'enemies' && !isAlive(c) && sameHex(c.pos, hex))
+          .filter((c) => c.side === 'enemies' && !isAlive(c) && sameHex(positionOf(view, c), hex))
           .flatMap((c) => lootTableIdOfKind(c.kind) ?? [])
           .map((id) => lootTableOf(id));
         return itemsOf(
           rollContainerContents({
             kind: 'grave',
             tables,
-            seed,
+            seed: fieldSeed,
             sourceId: view.id,
-            targetKey: hexKey(hex),
+            targetKey: coordinateKey(hex),
             dropContext: locationDropContext('cave'),
           }),
         );
@@ -479,15 +488,30 @@ describe.skipIf(!dbAvailable)(
 
     it('LG5g-1 the client cannot reproduce the grave contents from client-visible battle data', async () => {
       const c = await wonGrave(HEXOBJECT_KEYS.BONE_COURT);
-      const { battleView } = (await world.snapshot(c.userId, c.heroId)) as {
+      const snapshot = (await world.snapshot(c.userId, c.heroId)) as {
         battleView: BattleProjection;
       };
-      const stored = (await heldWorld(c.userId, c.heroId)).loaded.battle!.collect!.graves;
+      const { battleView } = snapshot;
+      const { loaded } = await heldWorld(c.userId, c.heroId);
+      const battle = loaded.battle!;
+      const groups = engagedSquads(loaded.map, loaded.engagement!)!;
+      const fieldSeed = squadFieldSeed(groups);
+      expect(battle.seed).toBe(battleRngSeed(loaded.worldSeed, fieldSeed));
+      expect(battleView.id).toMatch(/^battle:[0-9a-f]{16}$/);
+      expect(battleView.id).not.toContain(loaded.mapId);
+      for (const { squad } of groups) expect(battleView.id).not.toContain(squad.id);
+      const guessedSeed = battlefieldSeed(battleView.id, 0);
+      expect(guessedSeed).not.toBe(fieldSeed);
+      expect(guessedSeed).not.toBe(battle.seed);
+      expect(battleView).not.toHaveProperty('seed');
+      expectNoSeeds('battle snapshot', snapshot, [battle.seed, loaded.worldSeed]);
+      const stored = battle.collect!.graves;
       const actual = battleView.collect!.graves.map(({ hex }) =>
         itemsOf(stored.find((grave) => sameHex(grave.hex, hex))!.container!.contents!),
       );
       expect(actual.flat(2).length).toBeGreaterThan(0);
-      expect(predictFromPublicData(battleView)).not.toEqual(actual);
+      expect(predictFromPublicData(battleView, guessedSeed)).not.toEqual(actual);
+      expect(predictFromPublicData(battleView, fieldSeed)).not.toEqual(actual);
     });
 
     async function boardHero() {
@@ -539,10 +563,14 @@ describe.skipIf(!dbAvailable)(
       const seeds = [run.seed, ...(await serverSeeds(userId, heroId))];
       for (const hex of run.trail)
         answers.push(await sendQuest(userId, heroId, 'QUEST_STEP', { hex }));
-      const stored = (await docOf()).run.chest!.container!.contents![0];
+      const { board, run: solved } = await docOf();
+      const chest = board.board.tokens.find(({ key }) => key === HEXOBJECT_KEYS.CHEST);
+      const { contents } = containerStateSchema.parse(chest?.state.container);
+      const [stored] = contents!;
       expect(stored.length).toBeGreaterThan(0);
       secrets.push(JSON.stringify(stored));
-      expect((await docOf()).run.chest!.container!.contents!.length).toBe(1);
+      expect(contents).toHaveLength(1);
+      expect(solved.chest).not.toHaveProperty('container');
       answers.push(await quests.snapshot(userId, heroId));
       answers.push(await kit.service.snapshot(userId, heroId));
       const opened = await sendQuest(userId, heroId, 'QUEST_OPEN_CHEST');
@@ -551,12 +579,17 @@ describe.skipIf(!dbAvailable)(
       const ground = (opened.quest as { collect: { ground: { hex: unknown }[] } }).collect.ground;
       if (ground[0])
         answers.push(await sendQuest(userId, heroId, 'QUEST_PICKUP', { hex: ground[0].hex }));
-      answers.push(await quests.snapshot(userId, heroId));
+      const active = await quests.snapshot(userId, heroId);
+      answers.push(active);
       answers.push(await kit.service.snapshot(userId, heroId));
       answers.forEach((answer, index) =>
         expectNoSecrets(`quest answer #${index}`, answer, secrets, seeds),
       );
-      expect(((await progressOf(userId, heroId)).state as ProgressState).presence).toBeNull();
+      expect(((await progressOf(userId, heroId)).state as ProgressState).presence).toEqual({
+        locationKey: board.locationKey,
+        mapId: board.mapId,
+        coordinates: active.quest?.position,
+      });
     });
 
     it('DA5b-4 the same QUEST_CLAIM commandId sent twice leaves one unique instance', async () => {
@@ -636,7 +669,7 @@ describe('CH-P7 the secrets guard fails when a stored container reaches a respon
   const stored = {
     id: '3,4',
     kind: 'quest-chest',
-    at: { q: 1, r: 2 },
+    at: { columnIndex: 11, rowIndex: 10 },
     contents: [[{ itemKey: 'sword', amount: 1 }]],
     status: 'full',
   };
@@ -650,7 +683,11 @@ describe('CH-P7 the secrets guard fails when a stored container reaches a respon
 
   it('clean public data passes', () => {
     expect(() =>
-      expectNoSecrets('clean', { quest: { chest: { hex: { q: 1, r: 2 }, empty: false } } }, []),
+      expectNoSecrets(
+        'clean',
+        { quest: { chest: { hex: { columnIndex: 11, rowIndex: 10 }, empty: false } } },
+        [],
+      ),
     ).not.toThrow();
   });
 
@@ -659,7 +696,11 @@ describe('CH-P7 the secrets guard fails when a stored container reaches a respon
     ['in another key order', reordered],
   ])('a container injected %s is caught', (_name, container) => {
     expect(() =>
-      expectNoSecrets('answer', { quest: { chest: { hex: { q: 1, r: 2 }, container } } }, []),
+      expectNoSecrets(
+        'answer',
+        { quest: { chest: { hex: { columnIndex: 11, rowIndex: 10 }, container } } },
+        [],
+      ),
     ).toThrow();
   });
 

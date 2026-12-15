@@ -1,5 +1,6 @@
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp } from 'vue';
+import { createApp, toRaw } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { i18n } from '@/i18n';
@@ -20,6 +21,8 @@ import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroStore } from '@/stores/hero-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { usePortal } from './use-portal';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -34,7 +37,7 @@ const PORTAL = HEXOBJECT_KEYS.RETURN_PORTAL;
 
 function portalKeys(map: HexMapModel) {
   return map.tiles
-    .filter((tile) => tile.hexobject?.hexobjectKey === PORTAL)
+    .filter((tile) => tokenOn(map, tile)?.hexobjectKey === PORTAL)
     .map((tile) => coordinateKey(tile.coordinates));
 }
 
@@ -52,7 +55,7 @@ function start(location: 'silesia' | 'cave') {
   const map = world.map as HexMapModel;
   const target = getHexNeighbors(hero.heroCoordinates!).find((c) => {
     const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(c));
-    return tile?.terrain === 'ground' && !tile.hexobject && !tile.exit;
+    return tile?.terrain === 'ground' && !tile.tokenId && !tile.exit;
   })!;
   return { hero, world, target };
 }
@@ -113,12 +116,19 @@ describe('the world paths reach the server through commands only', () => {
       const tile = (world.map as HexMapModel).tiles.find(
         (t) => coordinateKey(t.coordinates) === coordinateKey(c),
       );
-      return tile?.terrain === 'ground' && !tile.hexobject && !tile.exit;
+      return tile?.terrain === 'ground' && !tile.tokenId && !tile.exit;
     })!;
     const tile = (world.map as HexMapModel).tiles.find(
       (t) => coordinateKey(t.coordinates) === coordinateKey(at),
     )!;
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates);
+    putTestToken(
+      toRaw(world.map as HexMapModel),
+      toRaw(tile),
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates),
+        HEXOBJECT_KEYS.SKELETON_PACK,
+      ),
+    );
     const engagement = fakeEngageSquad(at);
     const battle = useBattleStore();
     createApp({
@@ -155,12 +165,19 @@ describe('the world paths reach the server through commands only', () => {
       const t = (world.map as HexMapModel).tiles.find(
         (x) => coordinateKey(x.coordinates) === coordinateKey(c),
       );
-      return t?.terrain === 'ground' && !t.hexobject && !t.exit;
+      return t?.terrain === 'ground' && !t.tokenId && !t.exit;
     })!;
     const tile = (world.map as HexMapModel).tiles.find(
       (t) => coordinateKey(t.coordinates) === coordinateKey(at),
     )!;
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates);
+    putTestToken(
+      toRaw(world.map as HexMapModel),
+      toRaw(tile),
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates),
+        HEXOBJECT_KEYS.SKELETON_PACK,
+      ),
+    );
     const engagement = fakeEngageSquad(at);
     const battle = useBattleStore();
     createApp({

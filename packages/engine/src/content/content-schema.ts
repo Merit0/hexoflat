@@ -9,19 +9,19 @@ import {
   EHexCollision,
   EHexobjectGroup,
 } from '../abstraction/hexobject-abstraction';
-import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
+import type { THexobjectKey } from '../registry/hexobjects-registry';
+import { TOKEN_UNKNOWN_KEY, isContentKey } from './content-keys';
 import { EHexActionType } from '../enums/hex-action-type';
 import { MAX_EQUIPMENT_HEARTS } from '../combat/heart-slots';
-import type { LocationKey } from '../registry/location-key';
-import { LOCATION_KEYS } from '../registry/location-key';
+import { TransitionContractSchema, type TransitionContract } from './transition-contract';
 import { TREASURE_SEEKER_MAP_KEY } from '../registry/quest-map-key';
 import type { TToolKeys } from './tools.content';
+import { TERRAIN_IDS } from '../boards/terrain';
 
-const hexobjectKeys = Object.values(HEXOBJECT_KEYS) as [THexobjectKey, ...THexobjectKey[]];
-export const hexobjectKeySchema = z.enum(hexobjectKeys);
+export const hexobjectKeySchema = z.string().refine(isContentKey, { message: TOKEN_UNKNOWN_KEY });
 
 export const actionDestinationSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('WORLD'), locationKey: z.enum(LOCATION_KEYS) }),
+  z.object({ type: z.literal('WORLD'), transition: TransitionContractSchema.optional() }),
   z.object({ type: z.literal('PORTAL') }),
   z.object({ type: z.literal('QUEST'), mapKey: z.literal(TREASURE_SEEKER_MAP_KEY) }),
   z.object({ type: z.literal('BATTLE') }),
@@ -41,7 +41,7 @@ const actionConfigSchema = z.object({
 const enterSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('WORLD'),
-    locationKey: z.string(),
+    transition: TransitionContractSchema.optional(),
   }),
   z.object({ type: z.literal('PORTAL') }),
 ]);
@@ -65,6 +65,19 @@ export const OBJECT_TAGS = [
 export const objectTagSchema = z.enum(OBJECT_TAGS);
 export type ObjectTag = z.infer<typeof objectTagSchema>;
 
+export const battleCapabilitiesSchema = z.strictObject({
+  blocks: z.boolean().optional(),
+  pushable: z.strictObject({ weight: z.number().int().min(0) }).optional(),
+  hazard: z.boolean().optional(),
+});
+export type BattleCapabilities = z.infer<typeof battleCapabilitiesSchema>;
+
+const tokenPlacementSchema = z.strictObject({
+  terrain: z.enum(['PASSABLE', ...TERRAIN_IDS]).optional(),
+  avoidExit: z.boolean().optional(),
+  requiresUnblocked: z.boolean().optional(),
+});
+
 const baseContentFields = {
   hexobjectKey: hexobjectKeySchema,
   dimension: dimensionSchema,
@@ -72,7 +85,10 @@ const baseContentFields = {
   tags: z.array(objectTagSchema).optional(),
   isInteractable: z.boolean(),
   collision: z.enum(EHexCollision),
+  actorStands: z.boolean().optional(),
+  placement: tokenPlacementSchema.optional(),
   spritePath: z.string().optional(),
+  remainsSpritePath: z.string().optional(),
   alwaysVisible: z.boolean().optional(),
   tileBackground: z.string().optional(),
   description: z.string().optional(),
@@ -84,6 +100,7 @@ const baseContentFields = {
   enter: enterSchema.optional(),
   heal: healSchema.optional(),
   coinPrice: z.number().int().positive().optional(),
+  battle: battleCapabilitiesSchema.optional(),
 };
 
 const resourceSchema = z.object({
@@ -231,6 +248,8 @@ export const ContentDefinitionSchema = z
   .superRefine(validateContentDimension);
 
 export type TContentDefinition = z.infer<typeof ContentDefinitionSchema>;
+export type TContentEntry = z.input<typeof ContentDefinitionSchema>;
+export type TContentEntries = Readonly<Record<string, TContentEntry>>;
 
 const traderStockRangeSchema = z
   .object({
@@ -301,6 +320,6 @@ export interface IHexobjectMeta {
     weightKG?: number;
   };
   yields?: THexYields;
-  enter?: { type: 'WORLD'; locationKey: LocationKey } | { type: 'PORTAL' };
+  enter?: { type: 'WORLD'; transition?: TransitionContract } | { type: 'PORTAL' };
   heal?: { amountPerTick: number; radius?: number };
 }

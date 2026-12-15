@@ -3,6 +3,7 @@ import { deployBattle } from './battlefield-setup';
 import { battlefieldSeed, generateBattlefield } from './battlefield';
 import { hero } from './battle-test-setup';
 import { simulateBattle } from './battle-sim';
+import { battleBoardMapId } from './battle-field';
 
 const SEEDS = 500;
 
@@ -11,9 +12,13 @@ function winRate(members: string[], heroCount: number): number {
   for (let n = 0; n < SEEDS; n++) {
     const { setup } = deployBattle({
       battleId: 'sim',
-      field: generateBattlefield('crypt', battlefieldSeed(`balance-${n}`, 0)),
+      field: generateBattlefield(
+        'crypt',
+        battlefieldSeed(`balance-${n}`, 0),
+        battleBoardMapId(battlefieldSeed(`balance-${n}`, 0)),
+      ),
       heroes: Array.from({ length: heroCount }, (_, i) =>
-        hero({ q: 0, r: 0 }, { id: `hero-${i}` }),
+        hero({ columnIndex: 9, rowIndex: 8 }, { id: `hero-${i}` }),
       ),
       members,
       direction: { x: -1, y: 0 },

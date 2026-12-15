@@ -14,7 +14,7 @@ export const fogTestApi = {
     return (
       getHexNeighbors(hero).find((at) => {
         const tile = map.tiles.find((entry) => hexDistance(at, entry.coordinates) === 0);
-        return tile?.isRevealed && !tile.exit && !tile.hexobject && isEnterableTile(map, at);
+        return tile?.isRevealed && !tile.exit && !tile.tokenId && isEnterableTile(map, at);
       }) ?? null
     );
   },
@@ -32,7 +32,7 @@ export const fogTestApi = {
     return (
       getHexNeighbors(hero).find((at) => {
         const tile = map.tiles.find((entry) => hexDistance(at, entry.coordinates) === 0);
-        if (!tile || !tile.isRevealed || tile.exit || tile.hexobject || !isEnterableTile(map, at))
+        if (!tile || !tile.isRevealed || tile.exit || tile.tokenId || !isEnterableTile(map, at))
           return false;
         // Every scenario needs unexplored tiles in both outer rings, so it cannot pass on old fog.
         return [2, 3].every((distance) =>

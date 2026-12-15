@@ -1,0 +1,819 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`REQ-ACT-01 characterization: the hero moves on a world board > on a delve board: a step onto a token is refused and changes nothing 1`] = `
+{
+  "code": "BLOCKED",
+  "events": [],
+}
+`;
+
+exports[`REQ-ACT-01 characterization: the hero moves on a world board > on a delve board: one step per command, position kept in presence and heroCoordinates 1`] = `
+[
+  {
+    "events": [
+      "HERO_MOVED",
+      "KNOWLEDGE_CHANGED",
+      "WILL_SPENT",
+      "FOG_REVEALED",
+    ],
+    "heroCoordinates": "1:6",
+    "path": [
+      "1:5",
+      "1:6",
+    ],
+    "presence": {
+      "cell": "1:6",
+      "locationKey": "cave",
+      "mapId": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b",
+    },
+    "steps": 1,
+    "tileDiffs": 3,
+    "to": "1:6",
+    "will": 49,
+  },
+  {
+    "events": [
+      "HERO_MOVED",
+      "KNOWLEDGE_CHANGED",
+      "WILL_SPENT",
+      "FOG_REVEALED",
+    ],
+    "heroCoordinates": "1:7",
+    "path": [
+      "1:6",
+      "1:7",
+    ],
+    "presence": {
+      "cell": "1:7",
+      "locationKey": "cave",
+      "mapId": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b",
+    },
+    "steps": 2,
+    "tileDiffs": 3,
+    "to": "1:7",
+    "will": 48,
+  },
+  {
+    "events": [
+      "HERO_MOVED",
+      "KNOWLEDGE_CHANGED",
+      "WILL_SPENT",
+      "FOG_REVEALED",
+    ],
+    "heroCoordinates": "2:6",
+    "path": [
+      "1:7",
+      "2:6",
+    ],
+    "presence": {
+      "cell": "2:6",
+      "locationKey": "cave",
+      "mapId": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b",
+    },
+    "steps": 3,
+    "tileDiffs": 1,
+    "to": "2:6",
+    "will": 47,
+  },
+  {
+    "events": [
+      "HERO_MOVED",
+      "KNOWLEDGE_CHANGED",
+      "WILL_SPENT",
+      "FOG_REVEALED",
+    ],
+    "heroCoordinates": "2:5",
+    "path": [
+      "2:6",
+      "2:5",
+    ],
+    "presence": {
+      "cell": "2:5",
+      "locationKey": "cave",
+      "mapId": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b",
+    },
+    "steps": 4,
+    "tileDiffs": 2,
+    "to": "2:5",
+    "will": 46,
+  },
+  {
+    "events": [
+      "HERO_MOVED",
+      "KNOWLEDGE_CHANGED",
+      "WILL_SPENT",
+      "FOG_REVEALED",
+    ],
+    "heroCoordinates": "2:4",
+    "path": [
+      "2:5",
+      "2:4",
+    ],
+    "presence": {
+      "cell": "2:4",
+      "locationKey": "cave",
+      "mapId": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b",
+    },
+    "steps": 5,
+    "tileDiffs": 2,
+    "to": "2:4",
+    "will": 45,
+  },
+]
+`;
+
+exports[`REQ-ACT-01 characterization: the hero moves on a world board > on a static board: a step onto a token is refused and changes nothing 1`] = `
+{
+  "code": "BLOCKED",
+  "events": [],
+}
+`;
+
+exports[`REQ-ACT-01 characterization: the hero moves on a world board > on a static board: one step per command, position kept in presence and heroCoordinates 1`] = `
+[
+  {
+    "events": [
+      "HERO_MOVED",
+      "KNOWLEDGE_CHANGED",
+      "WILL_SPENT",
+      "FOG_REVEALED",
+    ],
+    "heroCoordinates": "10:4",
+    "path": [
+      "9:4",
+      "10:4",
+    ],
+    "presence": {
+      "cell": "10:4",
+      "locationKey": "silesia",
+      "mapId": "silesia-1",
+    },
+    "steps": 1,
+    "tileDiffs": 3,
+    "to": "10:4",
+    "will": 49,
+  },
+  {
+    "events": [
+      "HERO_MOVED",
+      "KNOWLEDGE_CHANGED",
+      "WILL_SPENT",
+      "FOG_REVEALED",
+    ],
+    "heroCoordinates": "10:5",
+    "path": [
+      "10:4",
+      "10:5",
+    ],
+    "presence": {
+      "cell": "10:5",
+      "locationKey": "silesia",
+      "mapId": "silesia-1",
+    },
+    "steps": 2,
+    "tileDiffs": 3,
+    "to": "10:5",
+    "will": 48,
+  },
+  {
+    "events": [
+      "HERO_MOVED",
+      "KNOWLEDGE_CHANGED",
+      "WILL_SPENT",
+      "FOG_REVEALED",
+    ],
+    "heroCoordinates": "10:6",
+    "path": [
+      "10:5",
+      "10:6",
+    ],
+    "presence": {
+      "cell": "10:6",
+      "locationKey": "silesia",
+      "mapId": "silesia-1",
+    },
+    "steps": 3,
+    "tileDiffs": 3,
+    "to": "10:6",
+    "will": 47,
+  },
+  {
+    "events": [
+      "HERO_MOVED",
+      "KNOWLEDGE_CHANGED",
+      "WILL_SPENT",
+      "FOG_REVEALED",
+    ],
+    "heroCoordinates": "10:7",
+    "path": [
+      "10:6",
+      "10:7",
+    ],
+    "presence": {
+      "cell": "10:7",
+      "locationKey": "silesia",
+      "mapId": "silesia-1",
+    },
+    "steps": 4,
+    "tileDiffs": 3,
+    "to": "10:7",
+    "will": 46,
+  },
+  {
+    "events": [
+      "HERO_MOVED",
+      "KNOWLEDGE_CHANGED",
+      "WILL_SPENT",
+      "FOG_REVEALED",
+    ],
+    "heroCoordinates": "10:8",
+    "path": [
+      "10:7",
+      "10:8",
+    ],
+    "presence": {
+      "cell": "10:8",
+      "locationKey": "silesia",
+      "mapId": "silesia-1",
+    },
+    "steps": 5,
+    "tileDiffs": 3,
+    "to": "10:8",
+    "will": 45,
+  },
+]
+`;
+
+exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source board > on a delve board: a lost battle played by commands keeps the squad and bumps its attempts 1`] = `
+{
+  "attackEvents": [
+    "WILL_SPENT",
+    "BATTLE_REQUESTED",
+    "HEX_ACTION_STARTED",
+  ],
+  "battleClosed": {
+    "dimension": "underworld",
+    "heroAt": {
+      "columnIndex": 1,
+      "rowIndex": 5,
+    },
+    "heroes": [
+      {
+        "consumed": [],
+        "hearts": 0,
+        "id": "hero-1",
+      },
+    ],
+    "kills": 0,
+    "outcome": "defeat",
+    "squadId": "<token#1>",
+    "squadIds": [
+      "<token#1>",
+    ],
+  },
+  "battleId": "battle:52ef3068f643cd4d",
+  "closeEvents": [
+    "BATTLE_CLOSED",
+    "DELVE_CLOSED",
+    "HERO_RESPAWNED",
+  ],
+  "commands": 48,
+  "creatures": [
+    {
+      "hp": 0,
+      "id": "hero-1",
+      "kind": "hero",
+      "side": "heroes",
+    },
+    {
+      "hp": 5,
+      "id": "<token#2>",
+      "kind": "skeleton-warrior",
+      "side": "enemies",
+    },
+    {
+      "hp": 3,
+      "id": "<token#3>",
+      "kind": "skeleton-warrior",
+      "side": "enemies",
+    },
+  ],
+  "fieldTokenIdPrefixes": [
+    "battle",
+  ],
+  "fieldTokens": 33,
+  "outcome": "defeat",
+  "progress": {
+    "health": {
+      "bonus": 0,
+      "current": 1,
+      "debt": 0,
+    },
+    "kills": 0,
+    "presence": {
+      "cell": "7:5",
+      "locationKey": "camping",
+    },
+  },
+  "respawn": {
+    "heroCoordinates": "7:5",
+    "locationKey": "camping",
+  },
+  "sourceBoardChanges": [
+    {
+      "after": [
+        {
+          "attempts": 1,
+          "id": "<token#1>",
+          "key": "skeleton-pack",
+        },
+      ],
+      "before": [
+        {
+          "attempts": undefined,
+          "id": "<token#1>",
+          "key": "skeleton-pack",
+        },
+      ],
+      "cell": "2:4",
+    },
+  ],
+  "squadAt": "2:4",
+  "squadIsToken": "<token#1>",
+  "tileDiffs": [
+    "2:4",
+  ],
+  "worldAfter": {
+    "battle": null,
+    "engagement": null,
+    "heroCoordinates": "1:5",
+    "mapId": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b",
+  },
+}
+`;
+
+exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source board > on a delve board: a won battle (finish fixture) removes the squad token 1`] = `
+{
+  "attackEvents": [
+    "WILL_SPENT",
+    "BATTLE_REQUESTED",
+    "HEX_ACTION_STARTED",
+  ],
+  "battleClosed": {
+    "dimension": "underworld",
+    "heroAt": {
+      "columnIndex": 1,
+      "rowIndex": 5,
+    },
+    "heroes": [
+      {
+        "consumed": [],
+        "hearts": 3,
+        "id": "hero-1",
+      },
+    ],
+    "kills": 2,
+    "outcome": "victory",
+    "squadId": "<token#1>",
+    "squadIds": [
+      "<token#1>",
+    ],
+  },
+  "battleId": "battle:52ef3068f643cd4d",
+  "closeEvents": [
+    "SQUAD_DEFEATED",
+    "BATTLE_CLOSED",
+  ],
+  "commands": 0,
+  "creatures": [
+    {
+      "hp": 6,
+      "id": "hero-1",
+      "kind": "hero",
+      "side": "heroes",
+    },
+    {
+      "hp": 0,
+      "id": "<token#2>",
+      "kind": "skeleton-warrior",
+      "side": "enemies",
+    },
+    {
+      "hp": 0,
+      "id": "<token#3>",
+      "kind": "skeleton-warrior",
+      "side": "enemies",
+    },
+  ],
+  "fieldTokenIdPrefixes": [
+    "battle",
+  ],
+  "fieldTokens": 33,
+  "outcome": "victory",
+  "progress": {
+    "health": {
+      "bonus": 0,
+      "current": 3,
+      "debt": 0,
+    },
+    "kills": 2,
+    "presence": {
+      "cell": "1:5",
+      "locationKey": "cave",
+    },
+  },
+  "respawn": null,
+  "sourceBoardChanges": [
+    {
+      "after": [],
+      "before": [
+        {
+          "attempts": undefined,
+          "id": "<token#1>",
+          "key": "skeleton-pack",
+        },
+      ],
+      "cell": "2:4",
+    },
+  ],
+  "squadAt": "2:4",
+  "squadIsToken": "<token#1>",
+  "tileDiffs": [
+    "2:4",
+  ],
+  "worldAfter": {
+    "battle": null,
+    "engagement": null,
+    "heroCoordinates": "1:5",
+    "mapId": "e5a674f9-0b4c-b6b2-b445-268f9439eb3b",
+  },
+}
+`;
+
+exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source board > on a static board: a lost battle played by commands keeps the squad and bumps its attempts 1`] = `
+{
+  "attackEvents": [
+    "WILL_SPENT",
+    "BATTLE_REQUESTED",
+    "HEX_ACTION_STARTED",
+  ],
+  "battleClosed": {
+    "dimension": "earth",
+    "heroAt": {
+      "columnIndex": 9,
+      "rowIndex": 4,
+    },
+    "heroes": [
+      {
+        "consumed": [],
+        "hearts": 0,
+        "id": "hero-1",
+      },
+    ],
+    "kills": 0,
+    "outcome": "defeat",
+    "squadId": "<token#1>",
+    "squadIds": [
+      "<token#1>",
+    ],
+  },
+  "battleId": "battle:64828620bf397f18",
+  "closeEvents": [
+    "BATTLE_CLOSED",
+    "HERO_RESPAWNED",
+  ],
+  "commands": 51,
+  "creatures": [
+    {
+      "hp": 0,
+      "id": "hero-1",
+      "kind": "hero",
+      "side": "heroes",
+    },
+    {
+      "hp": 1,
+      "id": "<token#2>",
+      "kind": "skeleton-warrior",
+      "side": "enemies",
+    },
+    {
+      "hp": 1,
+      "id": "<token#3>",
+      "kind": "skeleton-warrior",
+      "side": "enemies",
+    },
+  ],
+  "fieldTokenIdPrefixes": [
+    "battle",
+  ],
+  "fieldTokens": 32,
+  "outcome": "defeat",
+  "progress": {
+    "health": {
+      "bonus": 0,
+      "current": 1,
+      "debt": 0,
+    },
+    "kills": 0,
+    "presence": {
+      "cell": "7:5",
+      "locationKey": "camping",
+    },
+  },
+  "respawn": {
+    "heroCoordinates": "7:5",
+    "locationKey": "camping",
+  },
+  "sourceBoardChanges": [
+    {
+      "after": [
+        {
+          "attempts": 1,
+          "id": "<token#1>",
+          "key": "skeleton-pack",
+        },
+      ],
+      "before": [
+        {
+          "attempts": undefined,
+          "id": "<token#1>",
+          "key": "skeleton-pack",
+        },
+      ],
+      "cell": "8:3",
+    },
+  ],
+  "squadAt": "8:3",
+  "squadIsToken": "<token#1>",
+  "tileDiffs": [
+    "8:3",
+  ],
+  "worldAfter": {
+    "battle": null,
+    "engagement": null,
+    "heroCoordinates": "9:4",
+    "mapId": "silesia-1",
+  },
+}
+`;
+
+exports[`REQ-ACT-02 characterization: squad, battle and settlement on the source board > on a static board: a won battle (finish fixture) removes the squad token 1`] = `
+{
+  "attackEvents": [
+    "WILL_SPENT",
+    "BATTLE_REQUESTED",
+    "HEX_ACTION_STARTED",
+  ],
+  "battleClosed": {
+    "dimension": "earth",
+    "heroAt": {
+      "columnIndex": 9,
+      "rowIndex": 4,
+    },
+    "heroes": [
+      {
+        "consumed": [],
+        "hearts": 3,
+        "id": "hero-1",
+      },
+    ],
+    "kills": 2,
+    "outcome": "victory",
+    "squadId": "<token#1>",
+    "squadIds": [
+      "<token#1>",
+    ],
+  },
+  "battleId": "battle:64828620bf397f18",
+  "closeEvents": [
+    "SQUAD_DEFEATED",
+    "BATTLE_CLOSED",
+  ],
+  "commands": 0,
+  "creatures": [
+    {
+      "hp": 6,
+      "id": "hero-1",
+      "kind": "hero",
+      "side": "heroes",
+    },
+    {
+      "hp": 0,
+      "id": "<token#2>",
+      "kind": "skeleton-warrior",
+      "side": "enemies",
+    },
+    {
+      "hp": 0,
+      "id": "<token#3>",
+      "kind": "skeleton-warrior",
+      "side": "enemies",
+    },
+  ],
+  "fieldTokenIdPrefixes": [
+    "battle",
+  ],
+  "fieldTokens": 32,
+  "outcome": "victory",
+  "progress": {
+    "health": {
+      "bonus": 0,
+      "current": 3,
+      "debt": 0,
+    },
+    "kills": 2,
+    "presence": {
+      "cell": "9:4",
+      "locationKey": "silesia",
+    },
+  },
+  "respawn": null,
+  "sourceBoardChanges": [
+    {
+      "after": [],
+      "before": [
+        {
+          "attempts": undefined,
+          "id": "<token#1>",
+          "key": "skeleton-pack",
+        },
+      ],
+      "cell": "8:3",
+    },
+  ],
+  "squadAt": "8:3",
+  "squadIsToken": "<token#1>",
+  "tileDiffs": [
+    "8:3",
+  ],
+  "worldAfter": {
+    "battle": null,
+    "engagement": null,
+    "heroCoordinates": "9:4",
+    "mapId": "silesia-1",
+  },
+}
+`;
+
+exports[`REQ-ACT-03 characterization: a reload in the middle of a battle > on a delve board: reloading the world before every command changes nothing 1`] = `
+{
+  "commands": 15,
+  "hash": "9d11ea6277ac04b4",
+  "outcome": "defeat",
+}
+`;
+
+exports[`REQ-ACT-03 characterization: a reload in the middle of a battle > on a static board: reloading the world before every command changes nothing 1`] = `
+{
+  "commands": 15,
+  "hash": "3d0b23c0852b97c3",
+  "outcome": "defeat",
+}
+`;
+
+exports[`REQ-ACT-04 characterization: token state after save and load > on a delve board: tokens after a settled battle survive save and load 1`] = `
+[
+  {
+    "after": {
+      "byKey": {
+        "cave-exit": 1,
+        "delve-descent": 1,
+        "stone-wall": 46,
+      },
+      "count": 48,
+      "hash": "22f9bc2599408c0d",
+      "hidden": 1,
+    },
+    "before": {
+      "byKey": {
+        "cave-exit": 1,
+        "delve-descent": 1,
+        "stone-wall": 46,
+      },
+      "count": 48,
+      "hash": "22f9bc2599408c0d",
+      "hidden": 1,
+    },
+    "same": true,
+  },
+  {
+    "after": {
+      "byKey": {
+        "cave-exit": 1,
+        "delve-descent": 1,
+        "skeleton-pack": 1,
+        "stone-wall": 46,
+      },
+      "count": 49,
+      "hash": "12680c5c45d68e5c",
+      "hidden": 1,
+    },
+    "before": {
+      "byKey": {
+        "cave-exit": 1,
+        "delve-descent": 1,
+        "skeleton-pack": 1,
+        "stone-wall": 46,
+      },
+      "count": 49,
+      "hash": "12680c5c45d68e5c",
+      "hidden": 1,
+    },
+    "same": true,
+  },
+]
+`;
+
+exports[`REQ-ACT-04 characterization: token state after save and load > on a delve board: tokens after a walk survive save and load 1`] = `
+{
+  "byKey": {
+    "cave-exit": 1,
+    "delve-descent": 1,
+    "stone-wall": 46,
+  },
+  "count": 48,
+  "hash": "22f9bc2599408c0d",
+  "hidden": 1,
+}
+`;
+
+exports[`REQ-ACT-04 characterization: token state after save and load > on a static board: tokens after a settled battle survive save and load 1`] = `
+[
+  {
+    "after": {
+      "byKey": {
+        "camping-entrance": 1,
+        "cave-entrance": 1,
+        "health-bottle": 1,
+        "mountain": 21,
+        "rock": 3,
+        "tree": 57,
+      },
+      "count": 84,
+      "hash": "dddf7a884c016733",
+      "hidden": 0,
+    },
+    "before": {
+      "byKey": {
+        "camping-entrance": 1,
+        "cave-entrance": 1,
+        "health-bottle": 1,
+        "mountain": 21,
+        "rock": 3,
+        "tree": 57,
+      },
+      "count": 84,
+      "hash": "dddf7a884c016733",
+      "hidden": 0,
+    },
+    "same": true,
+  },
+  {
+    "after": {
+      "byKey": {
+        "camping-entrance": 1,
+        "cave-entrance": 1,
+        "health-bottle": 1,
+        "mountain": 21,
+        "rock": 3,
+        "skeleton-pack": 1,
+        "tree": 57,
+      },
+      "count": 85,
+      "hash": "96ae84f04b7bd919",
+      "hidden": 0,
+    },
+    "before": {
+      "byKey": {
+        "camping-entrance": 1,
+        "cave-entrance": 1,
+        "health-bottle": 1,
+        "mountain": 21,
+        "rock": 3,
+        "skeleton-pack": 1,
+        "tree": 57,
+      },
+      "count": 85,
+      "hash": "96ae84f04b7bd919",
+      "hidden": 0,
+    },
+    "same": true,
+  },
+]
+`;
+
+exports[`REQ-ACT-04 characterization: token state after save and load > on a static board: tokens after a walk survive save and load 1`] = `
+{
+  "byKey": {
+    "camping-entrance": 1,
+    "cave-entrance": 1,
+    "health-bottle": 1,
+    "mountain": 21,
+    "rock": 3,
+    "tree": 57,
+  },
+  "count": 84,
+  "hash": "dddf7a884c016733",
+  "hidden": 0,
+}
+`;

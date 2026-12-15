@@ -1,5 +1,11 @@
+import type { THexobject } from '../abstraction/hexobject-abstraction';
 import HexMapModel from '../map/models/hex-map-model';
+import type { HexTileModel } from '../map/models/hex-tile-model';
+import { TokenIdTakenError } from '../map/models/token-registry';
+import { DEFAULT_TERRAIN } from '../boards/terrain';
 import { coordinateKey } from '../utils/hex-utils';
+import type { GameBoards } from './game-boards';
+import { restoreToken, restoreTokenState, tokenOn } from './token-commands';
 
 export type TileSnapshot = Map<string, string>;
 
@@ -29,44 +35,75 @@ export function diffTiles(before: TileSnapshot, map: HexMapModel): TileDiff[] {
   return diffs;
 }
 
+interface DiffTarget {
+  diff: TileDiff;
+  target: HexTileModel;
+}
+
+function targetsOf(map: HexMapModel, diffs: readonly TileDiff[]): DiffTarget[] {
+  const cells = new Map(map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
+  return diffs.flatMap((diff) => {
+    const target = cells.get(coordinateKey(diff.coordinates));
+    return target ? [{ diff, target }] : [];
+  });
+}
+
+function savedTokensOf(tile: SerializedTile): THexobject[] {
+  return [tile.hexobject, tile.hiddenObject].filter((token): token is THexobject => !!token);
+}
+
+function refuseForeignIds(
+  map: HexMapModel,
+  targets: readonly DiffTarget[],
+  game: GameBoards,
+): void {
+  const cleared = new Set(
+    targets.flatMap(({ target }) => [target.tokenId, target.coveredTokenId]).filter(Boolean),
+  );
+  for (const { diff } of targets)
+    for (const { id } of savedTokensOf(diff.tile))
+      if (!cleared.has(id) && !map.tokens.holds(id) && game.tokenById(id) !== null)
+        throw new TokenIdTakenError(id);
+}
+
+function clearTargets(map: HexMapModel, targets: readonly DiffTarget[]): Map<string, THexobject> {
+  const held = new Map<string, THexobject>();
+  for (const { target } of targets) {
+    for (const token of [tokenOn(map, target), tokenOn(map, target, 'COVERED')])
+      if (token) held.set(token.id, token);
+    restoreToken(target, 'TOP', null);
+    restoreToken(target, 'COVERED', null);
+  }
+  return held;
+}
+
 export function applyTileDiffs(
   map: HexMapModel,
   diffs: readonly TileDiff[],
-  now: number,
+  game: GameBoards,
 ): { columnIndex: number; rowIndex: number }[] {
-  const changed: { columnIndex: number; rowIndex: number }[] = [];
-  for (const diff of diffs) {
-    const target = map.tiles.find(
-      (tile) =>
-        tile.coordinates.columnIndex === diff.coordinates.columnIndex &&
-        tile.coordinates.rowIndex === diff.coordinates.rowIndex,
-    );
-    if (!target) continue;
-    const [restored] = HexMapModel.fromJSON(
-      {
-        name: map.name,
-        width: map.width,
-        height: map.height,
-        complexity: map.complexity,
-        config: map.config,
-        fogPolicy: map.fogPolicy,
-        tiles: [diff.tile],
-      },
-      now,
-      { keepUseActions: true },
-    ).tiles;
-    target.isRevealed = restored.isRevealed;
-    target.hexBackgroundImagePath = restored.hexBackgroundImagePath;
-    target.hexobject = restored.hexobject;
-    target.hiddenObject = restored.hiddenObject;
-    target.movementBlocked = diff.tile.movementBlocked ?? false;
-    target.resourceSpawner = restored.resourceSpawner;
-    target.pendingAction = restored.pendingAction;
-    target.terrain = restored.terrain;
-    target.exit = restored.exit;
-    target.regionId = restored.regionId;
-    target.secretPathNumber = restored.secretPathNumber;
-    changed.push({ ...diff.coordinates });
+  const targets = targetsOf(map, diffs);
+  refuseForeignIds(map, targets, game);
+  const held = clearTargets(map, targets);
+  const placed = (saved: THexobject | null | undefined): THexobject | null => {
+    if (!saved) return null;
+    const built = HexMapModel.hydrateHexobject(saved);
+    const live = held.get(built.id) ?? map.tokens.byId(built.id);
+    return live ? restoreTokenState(live, built) : built;
+  };
+  for (const { diff, target } of targets) {
+    const { tile } = diff;
+    target.isRevealed = tile.isRevealed ?? false;
+    target.hexBackgroundImagePath = tile.imagePath ?? '';
+    restoreToken(target, 'TOP', placed(tile.hexobject));
+    restoreToken(target, 'COVERED', placed(tile.hiddenObject));
+    target.movementBlocked = tile.movementBlocked ?? false;
+    target.resourceSpawner = tile.resourceSpawner ?? null;
+    target.pendingAction = tile.pendingAction ?? null;
+    target.terrain = tile.terrain ?? DEFAULT_TERRAIN;
+    target.exit = tile.exit;
+    target.regionId = tile.regionId;
+    target.secretPathNumber = tile.secretPathNumber;
   }
-  return changed;
+  return targets.map(({ diff }) => ({ ...diff.coordinates }));
 }

@@ -10,6 +10,7 @@ import { uniqueBuybackSchema } from '../trade/unique-buyback';
 import { delvesStateSchema } from '../delves/delve-record';
 import { effortStateSchema } from '../effort/effort-state';
 import { gameDaySchema } from '../game-day/game-day-state';
+import { isSeekerBoardId } from '../world/board-owner';
 
 export const CAMP_FIRST_CHEST_REWARD = 'camp-first-chest';
 
@@ -24,6 +25,10 @@ export const presenceSchema = z
   })
   .strict();
 export type Presence = z.infer<typeof presenceSchema>;
+
+export function worldPresenceOf({ presence }: Pick<ProgressState, 'presence'>): Presence | null {
+  return presence && !isSeekerBoardId(presence.mapId) ? presence : null;
+}
 
 export const heroHealthSchema = z
   .object({

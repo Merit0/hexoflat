@@ -17,6 +17,7 @@ import {
 import { STATIC_DRAWINGS } from '@hexoflat/engine/content/boards/index';
 import { legendLettersOutside } from '@hexoflat/engine/content/boards/drawing-legend';
 import { saveStaticBoardDrawing } from '@/services/dev/static-board-save-client';
+import { GameBoards } from '@hexoflat/engine/world/game-boards';
 
 export const useStaticBoardEditorStore = defineStore('static-board-editor-store', {
   state: () => ({
@@ -32,7 +33,8 @@ export const useStaticBoardEditorStore = defineStore('static-board-editor-store'
   }),
 
   getters: {
-    draftMap: (state) => (state.draft ? buildStaticBoard(state.draft).map : null),
+    draftMap: (state) =>
+      state.draft ? buildStaticBoard(state.draft, undefined, new GameBoards()).map : null,
     isPaletteOpen: (state) => state.selectedCoordinates !== null,
     boardObjects: (state) => (state.draft ? listBoardObjects(state.draft) : []),
   },

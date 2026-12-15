@@ -9,6 +9,7 @@ import { toAggregate } from '../inventory/inventory-adapter';
 import { countItem } from '../inventory/plan-stock';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
+import { testGame } from '../world/game-boards-test-setup';
 
 const SCROLL = HEXOBJECT_KEYS.RETURN_SCROLL;
 
@@ -23,11 +24,15 @@ export function setup(
   } = {},
 ) {
   const locationKey = options.location ?? 'silesia';
-  const { map } = MapRegistry.get(locationKey).create({ seed: '' });
-  const free = map.tiles.filter((t) => t.terrain === 'ground' && !t.hexobject && !t.exit);
+  const { map } = MapRegistry.get(locationKey).create({
+    boardId: locationKey,
+    seed: '',
+    game: testGame(),
+  });
+  const free = map.tiles.filter((t) => t.terrain === 'ground' && t.tokenId === null && !t.exit);
   const isFree = (c: IHexCoordinates) => {
     const n = map.tiles.find((x) => coordinateKey(x.coordinates) === coordinateKey(c));
-    return !!n && n.terrain === 'ground' && !n.hexobject && !n.exit;
+    return !!n && n.terrain === 'ground' && n.tokenId === null && !n.exit;
   };
   const heroTile = free.find((t) => getHexNeighbors(t.coordinates).some(isFree))!;
   const hero = buildHero({ coordinates: { ...heroTile.coordinates } });

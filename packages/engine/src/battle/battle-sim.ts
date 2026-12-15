@@ -13,10 +13,12 @@ import type {
   BattleTokenSecret,
 } from './battle-state';
 import { applyBattleCommand } from './apply-battle';
+import { newBattlefieldGame } from './battlefield';
 import { startBattle } from './start-battle';
 import { projectBattleForViewer, type BattleProjection } from './projection';
 import { activeSelf, aimAction } from './ai/ai-common';
 import { meleeAction } from './ai/melee-ai';
+import { hpOf, participantById } from './participants';
 
 export interface SimOptions {
   accuracy: number;
@@ -43,7 +45,7 @@ export function heroBotAction(view: BattleProjection, rules: BattleRules): Battl
   if (aim) return aim;
   const potionHand = (['right', 'left'] as BattleHand[]).find((h) => self.hands[h]?.usePrice);
   const potionPrice = potionHand ? usePriceFor(self.hands[potionHand]!, battleHeroStats(self)) : 0;
-  if (view.phase === 'act' && potionHand && self.hp <= 2 && view.turnWill >= potionPrice) {
+  if (view.phase === 'act' && potionHand && hpOf(self) <= 2 && view.turnWill >= potionPrice) {
     return { kind: 'use-item', hand: potionHand };
   }
   return meleeAction(view, rules, false);
@@ -68,7 +70,7 @@ function nextPayload(
   options: SimOptions,
 ) {
   if (battle.task) return answerTask(battle, rng, options.accuracy);
-  const active = battle.creatures.find((c) => c.id === battle.activeId)!;
+  const active = participantById(battle, battle.activeId)!;
   if (active.side === 'enemies') return { kind: 'run-enemy-turn' as const, atMs };
   const action = heroBotAction(projectBattleForViewer(battle, 'heroes'), options.rules);
   return { kind: 'hero' as const, heroId: active.id, atMs, action };
@@ -80,7 +82,11 @@ export function simulateBattle(
 ): BattleOutcome | 'stalemate' {
   const options = { ...DEFAULT_SIM, ...overrides };
   const rng = deriveStream(setup.seed, 'sim:answers');
-  let battle = startBattle({ ...setup, tokenSecret: options.tokenSecret }, options.rules).battle;
+  let battle = startBattle(
+    { ...setup, tokenSecret: options.tokenSecret },
+    { game: newBattlefieldGame(), locationKey: 'cave' },
+    options.rules,
+  ).battle;
   for (let i = 0, atMs = 0; i < MAX_COMMANDS; i++, atMs += 1_000) {
     if (battle.outcome) return battle.outcome;
     if (battle.round > options.maxRounds) return 'stalemate';

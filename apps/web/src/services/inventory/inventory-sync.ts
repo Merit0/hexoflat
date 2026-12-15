@@ -22,7 +22,7 @@ import type { HexEngineCommand } from '@hexoflat/engine/commands/hex-engine-comm
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { getAuthToken } from '@/api/auth-token';
-import type { Engagement } from '@hexoflat/engine/squads/engagement';
+import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import type { TileDiff } from '@hexoflat/engine/world/tile-diff';
 import type { WorldEffect } from '@hexoflat/engine/world/server-ports';
@@ -40,6 +40,7 @@ import {
   type WorldCommandResponse,
 } from '@/services/player/player-socket';
 import { reloadWorldCache, reloadWorldDocument } from '@/services/player/world-cache';
+import { isUnsupportedSave } from '@/services/player/save-load-error';
 import { resetWorldSync } from '@/services/player/world-sync';
 import {
   refusedWorldCommand,
@@ -63,7 +64,7 @@ import { MAP_MISMATCH } from '@hexoflat/engine/world/map-guard';
 import { bindInventoryMirror } from './inventory-mirror';
 import type { PortalLink } from '@hexoflat/engine/portal/portal-state';
 import type { KnowledgeState } from '@hexoflat/engine/knowledge/state';
-import { inventorySession, resetInventorySession } from './inventory-session';
+import { failInventoryStartup, inventorySession, resetInventorySession } from './inventory-session';
 import { readInventoryState, writeInventoryState } from './inventory-store-io';
 import { applyTraderProjection, resetTraderProjection } from '@/services/trade/trader-projection';
 import type { TraderProjection } from '@/services/trade/trader-projection';
@@ -263,7 +264,7 @@ export async function startPlayerSession(heroId: string): Promise<boolean> {
   resetInventorySession();
   inventorySession.heroId = heroId;
   inventorySession.status = 'connecting';
-  epoch += 1;
+  const started = ++epoch;
   try {
     socket.onTakenOver(() => lost(new PlayerSocketError('SESSION_TAKEN_OVER')));
     await socket.connect(token);
@@ -276,8 +277,8 @@ export async function startPlayerSession(heroId: string): Promise<boolean> {
     inventorySession.status = 'live';
     onExpeditionTakenOver(() => lost(new PlayerSocketError('SESSION_TAKEN_OVER')));
     return true;
-  } catch {
-    inventorySession.status = 'offline';
+  } catch (error) {
+    if (started === epoch) failInventoryStartup(isUnsupportedSave(error));
     return false;
   }
 }
@@ -484,9 +485,10 @@ export function sendWorldCommand(
     if (response.result === 'conflict') warn(i18n.global.t('player.sync.restored'));
     const common = {
       tileDiffs: response.tileDiffs as TileDiff[],
+      tokenEvents: response.tokenEvents,
       events: response.events as DomainEvent[],
       effects: response.effects as WorldEffect[],
-      engagement: (response.engagement as Engagement | null | undefined) ?? null,
+      engagement: (response.engagement as ClientEngagement | null | undefined) ?? null,
       travel: response.travel,
       touched: response.touched,
       steps: response.steps ?? [],

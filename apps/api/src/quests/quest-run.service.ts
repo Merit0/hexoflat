@@ -1,3 +1,4 @@
+import { readJournalEvents } from '../db/journal-events';
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
@@ -7,9 +8,8 @@ import {
   executeQuestRunCommand,
   isQuestRunCommandType,
   parseQuestRunDoc,
-  projectQuestForClient,
+  projectQuestRunDoc,
   type DomainEvent,
-  upcastJournalEvents,
   type Presence,
   type ProgressState,
   type QuestProjection,
@@ -20,6 +20,8 @@ import { CAMP_LOCATION, isDelveLocation } from '@hexoflat/engine/registry/locati
 import { trackGameDay } from '@hexoflat/engine/game-day/game-day';
 import { refillQuestBoard } from '@hexoflat/engine/quests/quest-board';
 import { questDefinitionFor } from '@hexoflat/engine/quests/quest-lookup';
+import { standOnQuestBoard } from '@hexoflat/engine/quests/seeker-board';
+import { presenceOn } from '@hexoflat/engine/world/board-arrival';
 import { DB, type Db } from '../db/db.module';
 import { commandJournal, itemLedger } from '../db/schema';
 import {
@@ -31,12 +33,9 @@ import {
   writeServerDocument,
 } from '../expedition/expedition-store';
 import { HeroesService } from '../heroes/heroes.service';
-import {
-  isStaleWorldDocument,
-  loadWorldDocument,
-  worldDocumentKey,
-} from '../world/world-documents';
+import { gameBoardsOf, loadWorldDocument, readStoredWorldHeader } from '../world/world-documents';
 import { readWorldIndex } from '../world/world-index';
+import { returnCellOf } from '../world/hero-place';
 import {
   createInitialAggregates,
   loadAggregatesForUpdate,
@@ -66,9 +65,9 @@ export interface QuestRunResponse {
   aggregates: ProjectedAggregates;
 }
 
-async function readDoc(tx: Tx | Db, expeditionId: string): Promise<QuestRunDoc | null> {
+async function readDoc(tx: Tx, expeditionId: string): Promise<QuestRunDoc | null> {
   const raw = await readServerDocument(tx, expeditionId, QUEST_RUN_KEY);
-  return raw ? parseQuestRunDoc(raw) : null;
+  return raw === null ? null : parseQuestRunDoc(raw);
 }
 
 async function battleOpen(
@@ -77,13 +76,8 @@ async function battleOpen(
   mapId: string | undefined,
 ): Promise<boolean> {
   if (!mapId) return false;
-  const raw = await readServerDocument(tx, expeditionId, worldDocumentKey(mapId));
-  if (!raw || isStaleWorldDocument(raw)) return false;
-  return !!(JSON.parse(raw) as { battle?: unknown }).battle;
-}
-
-function loadWorldDoc(tx: Tx, expeditionId: string, heroId: string, mapId: string, now: number) {
-  return loadWorldDocument(tx, { expeditionId, heroId, mapId, now });
+  const held = await readStoredWorldHeader(tx, expeditionId, mapId);
+  return !!held?.battleId && !held.stale;
 }
 
 async function entranceOf(
@@ -101,6 +95,7 @@ async function entranceOf(
     heroId,
     mapId: presence.mapId,
     now,
+    presence,
     delves: progress.delves,
   });
   if (!world || isDelveLocation(world.locationKey)) return null;
@@ -113,12 +108,17 @@ async function campPlace(
   tx: Tx,
   expeditionId: string,
   heroId: string,
+  progress: ProgressState,
   now: number,
 ): Promise<Presence | null> {
-  const campId = (await readWorldIndex(tx, expeditionId)).surface.camping;
-  const camp = campId ? await loadWorldDoc(tx, expeditionId, heroId, campId, now) : null;
-  return camp?.heroCoordinates
-    ? { locationKey: CAMP_LOCATION, mapId: camp.mapId, coordinates: { ...camp.heroCoordinates } }
+  const mapId = (await readWorldIndex(tx, expeditionId)).surface.camping;
+  const { presence } = progress;
+  const camp = mapId
+    ? await loadWorldDocument(tx, { expeditionId, heroId, mapId, now, presence })
+    : null;
+  const coordinates = camp ? returnCellOf(gameBoardsOf(tx), heroId, camp) : null;
+  return camp && coordinates
+    ? { locationKey: CAMP_LOCATION, mapId: camp.mapId, coordinates }
     : null;
 }
 
@@ -133,8 +133,12 @@ export class QuestRunService {
     const hero = await this.heroes.findOwned(heroId, userId);
     if (!hero) throw new PlayerCommandError('FORBIDDEN');
     const expeditionId = await ensureExpedition(this.db, userId, heroId);
-    const doc = await readDoc(this.db, expeditionId);
-    return { quest: doc && !doc.suspended ? projectQuestForClient(doc.run) : null };
+    return this.db.transaction(async (tx) => {
+      const doc = await readDoc(tx, expeditionId);
+      if (!doc || doc.suspended) return { quest: null };
+      const hero = standOnQuestBoard(gameBoardsOf(tx), doc, heroId);
+      return { quest: { ...projectQuestRunDoc(doc), position: presenceOn(hero).coordinates } };
+    });
   }
 
   async execute(userId: string, raw: unknown): Promise<QuestRunResponse> {
@@ -181,17 +185,22 @@ export class QuestRunService {
         result,
         ...(code ? { code } : {}),
         events,
-        quest: quest && !quest.suspended ? projectQuestForClient(quest.run) : null,
+        quest: quest && !quest.suspended ? projectQuestRunDoc(quest) : null,
         aggregates: { progress: projectAggregate(state), inventory: projectAggregate(bag) },
         ...extra,
       });
       if (prior) {
-        if (prior.heroId !== heroId || prior.userId !== userId) {
+        if (
+          prior.heroId !== heroId ||
+          prior.userId !== userId ||
+          prior.aggregateKind !== aggregate ||
+          prior.commandType !== command.type
+        ) {
           throw new PlayerCommandError('FORBIDDEN');
         }
         return respond(
           prior.result,
-          upcastJournalEvents(prior.events),
+          readJournalEvents(prior.events),
           prior.reason ?? undefined,
           doc,
           progress,
@@ -238,15 +247,32 @@ export class QuestRunService {
       const entrance = entering
         ? await entranceOf(tx, expeditionId, heroId, progress.state, command.payload.questId, now)
         : null;
+      if (
+        doc?.camp &&
+        !doc.suspended &&
+        (command.type === 'QUEST_PAUSE' ||
+          command.type === 'QUEST_RETURN' ||
+          command.type === 'QUEST_GIVE_UP')
+      ) {
+        await loadWorldDocument(tx, {
+          expeditionId,
+          heroId,
+          mapId: doc.camp.mapId,
+          now,
+          presence: progress.state.presence,
+        });
+      }
       const seed = await expeditionSeed(tx, expeditionId);
       const executed = executeQuestRunCommand({
         progress: progress.state,
         doc,
         command,
         entrance,
-        camp: entering ? await campPlace(tx, expeditionId, heroId, now) : null,
+        camp: entering ? await campPlace(tx, expeditionId, heroId, progress.state, now) : null,
         inventory: inventory.state,
         newSeed: () => `${seed}:quest:${randomUUID()}`,
+        newBoardId: () => `seeker:${randomUUID()}`,
+        game: gameBoardsOf(tx),
       });
       if (!executed.ok) {
         await journal('rejected', executed.events, executed.code, null);

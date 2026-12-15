@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { BATTLE_RULES } from './battle-content';
 import { battleHeroStats } from './hero-stats';
 import { critResolverOf, type CritContext } from './crit-resolver';
-import { battleStateSchema } from './battle-state';
 import { battleWith, enemyDoes, giveTurn, hero, skeleton, strikeOpened } from './battle-test-setup';
 import {
   BaseStrikeDamage,
@@ -11,29 +10,34 @@ import {
   StrikeEvents,
   type StrikeContext,
 } from './strike-pipeline';
+import { participantsOf, handsOf, positionOf } from './participants';
+import { reloadedBattle } from './battle-entry-test-setup';
 
 function context(blocked: boolean): StrikeContext {
-  const state = battleWith([hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 })]);
-  const [attacker, target] = state.creatures;
+  const state = battleWith([
+    hero({ columnIndex: 9, rowIndex: 8 }),
+    skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+  ]);
+  const [attacker, target] = participantsOf(state);
   return {
     state,
     attacker,
     target,
-    weapon: attacker.hands.right,
+    weapon: handsOf(attacker).right,
     attackerStats: battleHeroStats(attacker),
     targetStats: battleHeroStats(target),
     strike: {
       id: 'b1:strike:1',
       attackerId: attacker.id,
       targetId: target.id,
-      fromHex: attacker.pos,
+      fromHex: positionOf(state, attacker),
       ring: [],
       power: 2,
     },
-    fromHex: attacker.pos,
+    fromHex: positionOf(state, attacker),
     power: 2,
     blocked,
-    shields: blocked ? [attacker.pos] : [],
+    shields: blocked ? [positionOf(state, attacker)] : [],
   };
 }
 
@@ -86,12 +90,15 @@ describe('EA5 strike pipeline', () => {
   );
 
   it('resolves a saved block window identically and records the result without needing a new roll for playback', () => {
-    const start = giveTurn(battleWith([hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 })]), [
-      'hero',
-      's1',
-    ]);
+    const start = giveTurn(
+      battleWith([
+        hero({ columnIndex: 9, rowIndex: 8 }),
+        skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+      ]),
+      ['hero', 's1'],
+    );
     const pending = strikeOpened(start, 'hero', 's1');
-    const restored = battleStateSchema.parse(JSON.parse(JSON.stringify(pending)));
+    const restored = reloadedBattle(pending);
     const run = (state: typeof pending) => enemyDoes(state, { kind: 'take-hit' }, 's1');
     expect(run(restored)).toEqual(run(pending));
     const event = run(restored).events.find((entry) => entry.type === 'STRIKE_LANDED')!;

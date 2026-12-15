@@ -369,6 +369,7 @@
   },
   "world": {
     "loadError": "Could not load the world from the server. Check the connection and try again.",
+    "unsupportedSave": "Your hero’s save is outdated. Reset your hero to continue.",
     "retry": "Try again"
   },
   "battle": {

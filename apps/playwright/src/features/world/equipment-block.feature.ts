@@ -53,10 +53,10 @@ export class EquipmentBlockFeature extends BaseFeature {
       const attacker = state!.creatures.find(
         (creature) => creature.id === state!.reaction!.attackerId,
       )!;
-      const hexes = [...state!.heroFreeNeighbours, { q: attacker.q, r: attacker.r }].slice(
-        0,
-        capacity + 1,
-      );
+      const hexes = [
+        ...state!.heroFreeNeighbours,
+        { columnIndex: attacker.columnIndex, rowIndex: attacker.rowIndex },
+      ].slice(0, capacity + 1);
       if (hexes.length <= capacity) throw new Error('Not enough shield directions');
       for (const hex of hexes) {
         const point = await this.map.hexBoard.battleHexPoint(hex);

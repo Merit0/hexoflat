@@ -1,6 +1,6 @@
 import { travelStepBudget } from '@hexoflat/engine/knowledge/math';
 import { computed, type Ref } from 'vue';
-import type { IHexTile } from '@hexoflat/engine/map/models/hex-tile-model';
+import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { findShortestPath } from '@hexoflat/engine/hero-movement/pathfinding-service';
 import { getScoutMoveStepsForSteps } from '@hexoflat/engine/hero-movement/scout-progression';
@@ -19,7 +19,7 @@ import { useUiSettingsStore } from '@/stores/ui-settings-store';
 
 export interface UseMovePreviewDeps {
   hoveredTileCoord: Ref<IHexCoordinates | null>;
-  getTileByCoord: (coord: IHexCoordinates) => IHexTile | undefined;
+  getTileByCoord: (coord: IHexCoordinates) => HexTileModel | undefined;
 }
 
 /**
@@ -69,21 +69,22 @@ export function useMovePreview(deps: UseMovePreviewDeps) {
 
     const moveSteps = availableWorldSteps.value;
     const path = findShortestPath(
-      worldStore.map,
+      worldStore.map as HexMapModel,
       heroStore.heroCoordinates,
       hoveredTileCoord,
       null,
     );
 
+    const object = worldStore.getTileToken(targetTile);
     const isTraversableTarget = Boolean(
       targetTile.isRevealed &&
-      targetTile.hexobject?.groupType !== EHexobjectGroup.CONSTRUCTION &&
-      targetTile.hexobject?.collision !== EHexCollision.SOLID,
+      object?.groupType !== EHexobjectGroup.CONSTRUCTION &&
+      object?.collision !== EHexCollision.SOLID,
     );
 
     const route = path?.slice(1) ?? [];
     const affordable = isTraversableTarget && route.length > 0 && route.length <= moveSteps;
-    const effort = !affordable && !targetTile.hexobject && needsEffortStep(hoveredTileCoord);
+    const effort = !affordable && !object && needsEffortStep(hoveredTileCoord);
     const reachable = affordable || effort;
     const map = worldStore.map as HexMapModel;
     const seen = reachable && route.some((step) => squadsSeeing(map, step, true).length > 0);

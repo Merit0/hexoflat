@@ -20,7 +20,7 @@ describe('item icon set', () => {
 
   it('only maps content keys to icons that exist', () => {
     for (const icon of Object.values(ITEM_ICON_BY_KEY)) {
-      expect(ICON_PATHS[icon]).toBeTruthy();
+      expect(icon && ICON_PATHS[icon]).toBeTruthy();
     }
   });
 });

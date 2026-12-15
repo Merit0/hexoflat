@@ -11,6 +11,9 @@ import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 const SCROLL = HEXOBJECT_KEYS.RETURN_SCROLL;
 
 import { enter, open, setup, tileAt } from './portal-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 describe('R3: OPEN_PORTAL refusals', () => {
   function expectRefused(
@@ -31,7 +34,9 @@ describe('R3: OPEN_PORTAL refusals', () => {
     const tile = s.state.map.tiles.find(
       (t) => coordinateKey(t.coordinates) === coordinateKey(target),
     );
-    expect(tile?.hexobject?.hexobjectKey).not.toBe(HEXOBJECT_KEYS.RETURN_PORTAL);
+    expect((tile ? tokenOn(s.state.map, tile) : undefined)?.hexobjectKey).not.toBe(
+      HEXOBJECT_KEYS.RETURN_PORTAL,
+    );
   }
 
   it('R3 refuses a target that is not adjacent', () => {
@@ -60,7 +65,11 @@ describe('R3: OPEN_PORTAL refusals', () => {
 
   it('R3 refuses a hex that already holds an object', () => {
     const s = setup();
-    tileAt(s.state, s.target).hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.COINS, s.target);
+    putTestToken(
+      s.state.map,
+      tileAt(s.state, s.target),
+      HexObjectFactory.create(fixtureTokenId(HEXOBJECT_KEYS.COINS, s.target), HEXOBJECT_KEYS.COINS),
+    );
     expectRefused(s, s.target, 'TILE_OCCUPIED');
   });
 
@@ -93,6 +102,8 @@ describe('R3: OPEN_PORTAL refusals', () => {
       originMapId: 'map-1',
       originHex: { columnIndex: 1, rowIndex: 1 },
       campHex: { ...CAMP_PORTAL_SPOT },
+      originTokenId: 'map-1:t1',
+      campTokenId: 'camping:t1',
     };
     expectRefused(s, s.target, 'PORTAL_ALREADY_OPEN');
   });
@@ -155,7 +166,7 @@ describe('Teleport skill', () => {
     expect(s.state.knowledge!.current).toBe(20);
     expect(s.scrolls()).toBe(1);
     expect(s.hero.portal).toBeNull();
-    expect(tileAt(s.state, s.target).hexobject).toBeNull();
+    expect(tokenOn(s.state.map, tileAt(s.state, s.target))).toBeNull();
   });
 
   it('the skill alone is not enough: no scroll still means NO_SCROLL', () => {
@@ -195,12 +206,16 @@ describe('R2: portal cost', () => {
 
     expect(s.state.knowledge!.current).toBe(15);
     expect(s.scrolls()).toBe(0);
-    expect(tileAt(s.state, s.target).hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.RETURN_PORTAL);
+    expect(tokenOn(s.state.map, tileAt(s.state, s.target))?.hexobjectKey).toBe(
+      HEXOBJECT_KEYS.RETURN_PORTAL,
+    );
     expect(s.hero.portal).toEqual({
       originLocationKey: 'silesia',
       originMapId: 'map-1',
       originHex: s.target,
+      originTokenId: tileAt(s.state, s.target).tokenId!,
       campHex: CAMP_PORTAL_SPOT,
+      campTokenId: null,
     });
     expect(events.map((e) => e.type)).toEqual([
       'WILL_SPENT',
@@ -220,7 +235,7 @@ describe('R2: portal cost', () => {
     expect(s.state.knowledge!.current).toBe(4);
     expect(s.scrolls()).toBe(1);
     expect(s.hero.portal).toBeNull();
-    expect(tileAt(s.state, s.target).hexobject).toBeNull();
+    expect(tokenOn(s.state.map, tileAt(s.state, s.target))).toBeNull();
   });
 
   it('R2 entering a portal costs no Will', () => {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { contentKey } from '../../content-keys';
 import { neckWidths, regionFloorSizes } from '../../../boards/pipeline/neck-width-test-setup';
 import { runBoardPipeline, type PipelineBoard } from '../../../boards/pipeline/run-board-pipeline';
 import {
@@ -14,6 +15,8 @@ import { coordinateKey, getHexNeighbors } from '../../../utils/hex-utils';
 import { DELVE_PROFILES } from '../../delves';
 import { isSquadKey } from '../../squad-keys';
 import { RecipeSchema } from '../recipe-schema';
+import { testGame } from '../../../world/game-boards-test-setup';
+import { coveredOrTopTokenOn, tokenOn } from '../../../world/token-commands';
 
 const SEEDS = 500;
 const LEVEL_KINDS = DELVE_LEVEL_KINDS.map((kind) => [kind] as const);
@@ -27,20 +30,18 @@ function eachBoard(kind: DelveLevelKind, check: (built: PipelineBoard, seed: str
   for (let n = 0; n < SEEDS; n += 1) {
     const { recipe, params } = delveLevelBoard(DELVE_PROFILES[n % DELVE_PROFILES.length], kind);
     const seed = `${kind}-level-${n}`;
-    check(runBoardPipeline(recipe, { seed, params }), seed);
+    check(runBoardPipeline(recipe, { boardId: recipe.id, seed, params, game: testGame() }), seed);
   }
 }
 
 const keysOf = ({ map }: PipelineBoard) =>
-  map.tiles.flatMap(({ hiddenObject, hexobject }) => {
-    const object = hiddenObject ?? hexobject;
+  map.tiles.flatMap((tile) => {
+    const object = coveredOrTopTokenOn(map, tile);
     return object ? [object.hexobjectKey] : [];
   });
 
 function tileOf({ map }: PipelineBoard, key: string) {
-  return map.tiles.find(
-    ({ hiddenObject, hexobject }) => (hiddenObject ?? hexobject)?.hexobjectKey === key,
-  )!;
+  return map.tiles.find((tile) => coveredOrTopTokenOn(map, tile)?.hexobjectKey === key)!;
 }
 
 function cellsOf({ regions }: PipelineBoard, role: string): Set<string> {
@@ -55,7 +56,12 @@ describe.each(LEVEL_KINDS)('the %s level board', (kind) => {
   it(`REQ-BOARD-001 is a valid recipe that fits the frame, with a fallback seed that builds`, () => {
     const { recipe, params } = delveLevelBoard(DELVE_PROFILES[0], kind);
     expect(() => RecipeSchema.parse(recipe)).not.toThrow();
-    const built = runBoardPipeline(recipe, { seed: recipe.fallbackSeed!, params });
+    const built = runBoardPipeline(recipe, {
+      boardId: recipe.id,
+      seed: recipe.fallbackSeed!,
+      params,
+      game: testGame(),
+    });
     expect(built.map.tiles.length).toBeGreaterThan(0);
   });
 
@@ -92,7 +98,12 @@ describe.each(LEVEL_KINDS)('the %s level board', (kind) => {
     const { recipe, params } = delveLevelBoard(DELVE_PROFILES[1], kind);
     for (let n = 0; n < 50; n += 1) {
       const [first, second] = [0, 1].map(() =>
-        runBoardPipeline(recipe, { seed: `same-${n}`, params }),
+        runBoardPipeline(recipe, {
+          boardId: recipe.id,
+          seed: `same-${n}`,
+          params,
+          game: testGame(),
+        }),
       );
       expect(second.map.toJSON()).toEqual(first.map.toJSON());
     }
@@ -111,7 +122,7 @@ describe.each(LEVEL_KINDS)('the %s level board', (kind) => {
       );
       expect(near, seed).toContain(undefined);
       const floor = near.filter(
-        (tile) => tile && tile.hexobject?.hexobjectKey !== HEXOBJECT_KEYS.STONE_WALL,
+        (tile) => tile && tokenOn(built.map, tile)?.hexobjectKey !== HEXOBJECT_KEYS.STONE_WALL,
       );
       expect(floor.length, seed).toBeGreaterThan(0);
       for (const tile of floor) expect(deep.has(coordinateKey(tile!.coordinates)), seed).toBe(true);
@@ -142,8 +153,10 @@ describe('what stands on each level', () => {
     eachBoard('entry', (built, seed) => {
       const tile = tileOf(built, HEXOBJECT_KEYS.DELVE_DESCENT);
       tile.isRevealed = true;
-      expect(tile.hexobject?.hexobjectKey, seed).toBe(HEXOBJECT_KEYS.STONE_WALL);
-      expect(tile.hiddenObject?.hexobjectKey, seed).toBe(HEXOBJECT_KEYS.DELVE_DESCENT);
+      expect(tokenOn(built.map, tile)?.hexobjectKey, seed).toBe(HEXOBJECT_KEYS.STONE_WALL);
+      expect(tokenOn(built.map, tile, 'COVERED')?.hexobjectKey, seed).toBe(
+        HEXOBJECT_KEYS.DELVE_DESCENT,
+      );
       expect(isEnterableTile(built.map, tile.coordinates), seed).toBe(false);
       const saved = built.map.toJSON().tiles.find(({ hiddenObject }) => hiddenObject)!;
       expect(projectTileForClient(saved, 'UNFOGGED'), seed).not.toHaveProperty('hiddenObject');
@@ -167,19 +180,29 @@ describe('what stands on each level', () => {
   });
 
   it('the boss squad comes from the profile, not from the recipe', () => {
-    const profile = { ...DELVE_PROFILES[0], boss: { squad: 'archer-watch' as const } };
+    const profile = { ...DELVE_PROFILES[0], boss: { squad: contentKey('archer-watch') } };
     const { recipe, params } = delveLevelBoard(profile, 'boss');
-    const keys = keysOf(runBoardPipeline(recipe, { seed: 'other-boss', params }));
+    const keys = keysOf(
+      runBoardPipeline(recipe, {
+        boardId: recipe.id,
+        seed: 'other-boss',
+        params,
+        game: testGame(),
+      }),
+    );
     expect(keys).toContain('archer-watch');
     expect(keys).not.toContain('bone-court');
   });
 
   it('the exit portal is inactive until D8: it offers no action', () => {
     const { recipe, params } = delveLevelBoard(DELVE_PROFILES[0], 'boss');
-    const { hexobject } = tileOf(
-      runBoardPipeline(recipe, { seed: 'portal', params }),
-      HEXOBJECT_KEYS.DELVE_EXIT_PORTAL,
-    );
+    const board = runBoardPipeline(recipe, {
+      boardId: recipe.id,
+      seed: 'portal',
+      params,
+      game: testGame(),
+    });
+    const hexobject = tokenOn(board.map, tileOf(board, HEXOBJECT_KEYS.DELVE_EXIT_PORTAL));
     expect(hexobject).toMatchObject({ isInteractable: false });
     expect(objectDestinationAction(hexobject, 'WORLD')).toBeNull();
   });

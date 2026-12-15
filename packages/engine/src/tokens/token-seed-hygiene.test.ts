@@ -10,13 +10,16 @@ import { fight, setGraveTables, slay, warrior } from '../battle/collect-test-set
 import { planClaim } from '../quests/quest-log';
 import { AT_BOARD } from '../quests/quest-test-setup';
 import { questRunId } from '../quests/quest-drop-context';
-import { followTruth, startQuest } from '../quests/seeker-test-setup';
+import { chestTokenOf, followTruth, startQuest } from '../quests/seeker-test-setup';
 import { traderView } from '../trade/trader-view';
-import { createServerWorld, worldTokenSecret } from '../world/server-world';
+import { worldTokenSecret } from '../world/server-world';
+import { createServerWorld } from '../world/hero-presence-test-setup';
 import { sourceIdContainsSeed } from './factory/token-factory';
 import { isTokenType } from './game-tokens';
 import type { ItemToken } from './token-schema';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 const HERO = 'hero-1';
 const EXPEDITION_SEED = '7c1f0a9e5b3d48e2a6c4f1b9d0e8a7c3';
@@ -39,7 +42,7 @@ function campChestTokens(rngSeed: string): ItemToken[] {
 }
 
 function graveContents(secret: BattleTokenSecret, battleSeed = BATTLE_SEED): LootLists[] {
-  const state: BattleState = fight([warrior('w1', { q: 2, r: 0 })], {
+  const state: BattleState = fight([warrior('w1', { columnIndex: 11, rowIndex: 8 })], {
     seed: battleSeed,
     tokenSecret: secret,
   });
@@ -62,7 +65,7 @@ const itemsOf = (graves: LootLists[]) =>
   graves.map((lists) => lists.map((list) => list.map(({ itemKey, amount }) => [itemKey, amount])));
 
 function worldOf(mapId: string) {
-  return createServerWorld('cave', mapId, EXPEDITION_SEED, HERO, NO_GEAR);
+  return createServerWorld('cave', mapId, EXPEDITION_SEED, HERO, NO_GEAR, testGame());
 }
 
 describe('LG5f a token id never carries a seed', () => {
@@ -72,7 +75,7 @@ describe('LG5f a token id never carries a seed', () => {
     );
     for (const world of worlds) {
       const tokens = world.map.tiles.flatMap((tile) =>
-        (tile.hexobject?.container?.contents ?? [])
+        (tokenOn(world.map, tile)?.container?.contents ?? [])
           .flat()
           .flatMap((drop) => (drop.token ? [drop.token] : [])),
       );
@@ -82,9 +85,9 @@ describe('LG5f a token id never carries a seed', () => {
         expect(sourceIdContainsSeed(token.id, EXPEDITION_SEED)).toBe(false);
       }
     }
-    expect(worlds.some((world) => world.map.tiles.some((tile) => tile.hexobject?.container))).toBe(
-      true,
-    );
+    expect(
+      worlds.some((world) => world.map.tiles.some((tile) => tokenOn(world.map, tile)?.container)),
+    ).toBe(true);
   });
 
   it('grave: grave:<mapId>.<battleId>.<q-r>, no world seed and no battle seed', () => {
@@ -96,8 +99,9 @@ describe('LG5f a token id never carries a seed', () => {
 
   it('Seeker chest: quest:<runId>.<c-r>, no run seed and no expedition seed', () => {
     const seed = `${EXPEDITION_SEED}:quest:4d9c2b1a-7e6f-4a5b-8c9d-0e1f2a3b4c5d`;
-    const { run } = followTruth(startQuest('seeker-1', seed), 10);
-    const tokens = (run.chest!.container!.contents ?? [])
+    const started = startQuest('seeker-1', seed);
+    const { run } = followTruth(started, 10);
+    const tokens = (chestTokenOf(started.board, run).container!.contents ?? [])
       .flat()
       .flatMap((drop) => (drop.token ? [drop.token] : []));
     for (const token of tokens) expect(token.id.startsWith(`quest:${questRunId(run)}.`)).toBe(true);
@@ -123,7 +127,7 @@ describe('LG5f a token id never carries a seed', () => {
   });
 
   it('the battle projection hides the token secret', () => {
-    const state = fight([warrior('w1', { q: 2, r: 0 })], {
+    const state = fight([warrior('w1', { columnIndex: 11, rowIndex: 8 })], {
       seed: BATTLE_SEED,
       tokenSecret: worldTokenSecret(worldOf(MAP_A)),
     });
@@ -166,7 +170,7 @@ describe('LG5f token values follow the server secret', () => {
 
   it('LG5g the battle projection and its JSON never carry the token secret', () => {
     const secret = worldTokenSecret(worldOf(MAP_A));
-    const state = fight([warrior('w1', { q: 2, r: 0 })], {
+    const state = fight([warrior('w1', { columnIndex: 11, rowIndex: 8 })], {
       seed: BATTLE_SEED,
       tokenSecret: secret,
     });

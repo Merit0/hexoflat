@@ -310,7 +310,7 @@ exports[`CH-P0 payload snapshots: quest chest > the full opening: CONTAINER_OPEN
   {
     "payload": {
       "actorId": "hero-1",
-      "containerId": "14:16",
+      "containerId": "seeker-test-board:t1",
       "from": {
         "q": 5,
         "r": 16,

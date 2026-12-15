@@ -34,7 +34,7 @@ const SURFACES = [
   'silesia-south',
 ];
 
-const EARTH_DELVE = { dimension: EDimension.EARTH, caveRecipe: 'treasure-seeker-map' };
+const EARTH_DELVE = { dimension: EDimension.EARTH };
 
 describe('delve profiles (REQ-DELVE-001)', () => {
   it('REQ-DELVE-001 the shipped profiles and entrances are valid and part of validateContent', () => {
@@ -99,7 +99,7 @@ describe('delve profiles (REQ-DELVE-001)', () => {
       const all = changed({ ...EARTH_DELVE, allowForeign: [...allowed, squad] });
       expect(delveProfileProblems(all)).toEqual([
         'recipe "delve-entry" belongs to underworld, not to earth',
-        'recipe "treasure-seeker-map" for cave needs exactly one entry gate using cave-exit',
+        'recipe "delve-cave" belongs to underworld, not to earth',
         'recipe "cave-boss" belongs to underworld, not to earth',
       ]);
       expect(delveProfileProblems(changed({ ...EARTH_DELVE, allowForeign: allowed }))).toEqual([
@@ -114,11 +114,6 @@ describe('delve profiles (REQ-DELVE-001)', () => {
     ['boss', { boss: { squad: 'chest' } }, '"chest" is not a squad'],
     ['allowForeign', { allowForeign: ['chest'] }, '"chest" in allowForeign is not a squad'],
     ['recipe', { caveRecipe: 'no-such-cave' }, 'unknown recipe "no-such-cave"'],
-    [
-      'recipe dimension',
-      { caveRecipe: 'treasure-seeker-map' },
-      'recipe "treasure-seeker-map" belongs to earth, not to underworld',
-    ],
   ])('REQ-DELVE-001 a wrong %s reference is reported', (_label, patch, problem) => {
     expect(delveProfileProblems(changed(patch))).toEqual([problem]);
   });

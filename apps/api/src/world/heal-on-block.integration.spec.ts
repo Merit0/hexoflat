@@ -3,7 +3,7 @@ import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import { mintItem, type InventoryState } from '@hexoflat/engine/inventory/inventory-state';
-import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
+import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import {
   battleWith,
   giveTurn,
@@ -12,13 +12,11 @@ import {
   strikeOpened,
 } from '@hexoflat/engine/battle/battle-test-setup';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
-import {
-  ensureExpedition,
-  readServerDocument,
-  writeServerDocument,
-} from '../expedition/expedition-store';
-import { deserializeWorld, onHeldMap, placeHeroIn, serializeWorld } from './world-test-support';
+import { ensureExpedition } from '../expedition/expedition-store';
+import { saveWorldDocument } from './world-documents';
+import { onHeldMap, placeHeroIn, readStoredWorld } from './world-test-support';
 import { WorldService } from './world.service';
+import { handsOf, hpOf, participantsOf } from '@hexoflat/engine/battle/participants';
 
 describe.skipIf(!inject('dbAvailable'))('shield healing persistence (real Postgres)', () => {
   let kit: TestKit;
@@ -38,7 +36,7 @@ describe.skipIf(!inject('dbAvailable'))('shield healing persistence (real Postgr
       const current = snapshot.aggregates.inventory!;
       const inventory = structuredClone(current.state) as InventoryState;
       const token = {
-        ...upcastToken(heroId, 'healing', 'shield')!,
+        ...testItemToken(heroId, 'healing', 'shield')!,
         attributes: bonus ? [{ key: 'heal-on-block', value: bonus }] : [],
       };
       inventory.equip.shield = { ...mintItem(inventory, 'shield', 1), token };
@@ -53,22 +51,18 @@ describe.skipIf(!inject('dbAvailable'))('shield healing persistence (real Postgr
       const progress = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
       const state = progress.state as ProgressState;
       const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-      const key = `srv-world:${state.presence!.mapId}`;
-      const load = async () =>
-        deserializeWorld(JSON.parse((await readServerDocument(kit.db, expeditionId, key))!), 0);
+      const load = () => readStoredWorld(kit.db, expeditionId, state.presence!.mapId);
       const held = await load();
-      const player = hero({ q: 0, r: 0 }, { id: heroId, hp: 2 });
-      player.hands.left!.token = token;
-      const ready = giveTurn(battleWith([player, skeleton('enemy', { q: 1, r: 0 })]), [
-        'enemy',
-        heroId,
-      ]);
+      const player = hero({ columnIndex: 9, rowIndex: 8 }, { id: heroId, hp: 2 });
+      handsOf(player).left!.token = token;
+      const ready = giveTurn(
+        battleWith([player, skeleton('enemy', { columnIndex: 10, rowIndex: 8 })]),
+        ['enemy', heroId],
+      );
       ready.turnWill = BATTLE_RULES.strike;
       held.battle = strikeOpened(ready, 'enemy', heroId, 'right', Date.now());
       held.battle.tokenSecret = { seed: held.worldSeed, mapId: held.mapId };
-      await kit.db.transaction((tx) =>
-        writeServerDocument(tx, expeditionId, key, JSON.stringify(serializeWorld(held))),
-      );
+      await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
       const command = (revision: number, action: Record<string, unknown>) => ({
         commandId: randomUUID(),
         heroId,
@@ -79,7 +73,10 @@ describe.skipIf(!inject('dbAvailable'))('shield healing persistence (real Postgr
           payload: { heroId, ...onHeldMap('WORLD_BATTLE', { kind: 'hero', action }, state) },
         },
       });
-      const place = command(progress.revision, { kind: 'place-shield', hex: { q: 1, r: 0 } });
+      const place = command(progress.revision, {
+        kind: 'place-shield',
+        hex: { columnIndex: 10, rowIndex: 8 },
+      });
       expect((await world.execute(userId, place)).result).toBe('applied');
       const next = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
       const clock = vi.spyOn(Date, 'now').mockReturnValue(held.battle.reaction!.deadlineMs);
@@ -88,7 +85,7 @@ describe.skipIf(!inject('dbAvailable'))('shield healing persistence (real Postgr
         const answer = await world.execute(userId, finish);
         expect(answer.result).toBe('applied');
         expect(
-          (await load()).battle!.creatures.find((creature) => creature.id === heroId)!.hp,
+          hpOf(participantsOf((await load()).battle!).find((creature) => creature.id === heroId)!),
         ).toBe(2 + bonus);
         expect(answer.events.filter((event) => event.type === 'CREATURE_HEALED')).toHaveLength(
           bonus ? 1 : 0,
@@ -99,7 +96,7 @@ describe.skipIf(!inject('dbAvailable'))('shield healing persistence (real Postgr
           .state as ProgressState;
         expect(restored.health.current).toBe(1 + bonus / 2);
         expect(
-          (await load()).battle!.creatures.find((creature) => creature.id === heroId)!.hp,
+          hpOf(participantsOf((await load()).battle!).find((creature) => creature.id === heroId)!),
         ).toBe(2 + bonus);
       } finally {
         clock.mockRestore();

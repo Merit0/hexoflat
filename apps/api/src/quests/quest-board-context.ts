@@ -2,9 +2,9 @@ import type { QuestBoardContext } from '@hexoflat/engine/quests/quest-board';
 import { LOCATION_KEYS, isSurfaceLocation } from '@hexoflat/engine/registry/location-key';
 import { locationDropContext } from '@hexoflat/engine/registry/location-drop-context';
 import { dropContextSchema } from '@hexoflat/engine/tokens/drop-context';
-import { readServerDocument } from '../expedition/expedition-store';
+import { SaveDocumentInvalidError } from '@hexoflat/engine/world/save-document-error';
 import type { LoadedAggregate, Tx } from '../player/aggregate-store';
-import { isStaleWorldDocument, worldDocumentKey } from '../world/world-documents';
+import { readStoredWorldHeader } from '../world/world-documents';
 import { readWorldIndex } from '../world/world-index';
 
 /** The authored destinations are reachable from camp. Prefer the tier of a held world. */
@@ -19,13 +19,11 @@ export async function questBoardContext(
   const dropContexts = await Promise.all(
     LOCATION_KEYS.map(async (key) => {
       const mapId = isSurfaceLocation(key) ? surface[key] : undefined;
-      const raw = mapId
-        ? await readServerDocument(tx, expeditionId, worldDocumentKey(mapId))
-        : null;
-      if (raw && !isStaleWorldDocument(raw)) {
-        const { dropContext } = JSON.parse(raw) as { dropContext?: unknown };
-        const saved = dropContextSchema.safeParse(dropContext);
-        if (saved.success) return [key, saved.data] as const;
+      const held = mapId ? await readStoredWorldHeader(tx, expeditionId, mapId) : null;
+      if (held && !held.stale) {
+        const saved = dropContextSchema.safeParse(held.document.dropContext);
+        if (!saved.success) throw new SaveDocumentInvalidError('world drop context', saved.error);
+        return [key, saved.data] as const;
       }
       return [key, locationDropContext(key)] as const;
     }),

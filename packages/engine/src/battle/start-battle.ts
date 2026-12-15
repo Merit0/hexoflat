@@ -2,15 +2,21 @@ import type { DomainEvent } from '../commands/types';
 import { BATTLE_RULES, type BattleRules } from './battle-content';
 import { battleSetupSchema, type BattleSetupInput, type BattleState } from './battle-state';
 import type { BattleResult } from './apply-battle';
+import { loadBattleBoard, type BattleBoardOptions } from '../world/battle-board-tokens';
+import { battleBoardMapId } from './battle-field';
 import { startRound } from './turn';
+import { battleLayoutOf, participantsOf, positionOf } from './participants';
 
 export function startBattle(
   setup: BattleSetupInput,
+  options: BattleBoardOptions,
   rules: BattleRules = BATTLE_RULES,
 ): BattleResult {
   const parsed = battleSetupSchema.parse(setup);
+  const layout = battleLayoutOf(parsed);
   const battle: BattleState = {
-    ...structuredClone(parsed),
+    ...structuredClone(layout.control),
+    boardId: battleBoardMapId(parsed.id),
     round: 0,
     draws: {},
     order: [],
@@ -20,7 +26,6 @@ export function startBattle(
     turnWill: 0,
     stance: {},
     struckHands: [],
-    placedShields: [],
     wounds: {},
     pending: [],
     undo: [],
@@ -28,15 +33,16 @@ export function startBattle(
     taskSeq: 0,
     ...(rules.graveLootEnabled ? { lootEnabled: true, fallen: [] } : {}),
   };
+  loadBattleBoard(battle, layout.field, layout.participants, options);
   const started: DomainEvent = {
     type: 'BATTLE_STARTED',
     payload: {
       battleId: battle.id,
-      creatures: battle.creatures.map((c) => ({
+      creatures: participantsOf(battle).map((c) => ({
         id: c.id,
         side: c.side,
         kind: c.kind,
-        pos: c.pos,
+        pos: positionOf(battle, c),
       })),
     },
   };

@@ -1,5 +1,3 @@
-import { coordinateKey } from '../utils/hex-utils';
-import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import {
   EHexobjectGroup,
   type THexobject,
@@ -15,12 +13,7 @@ function isPieceCount(value: unknown): value is number {
 }
 
 export class HexObjectFactory {
-  static create(
-    key: THexobjectKey,
-    coord: IHexCoordinates,
-    overrides?: Record<string, unknown>,
-    id = `${coordinateKey(coord)}:${key}`,
-  ): THexobject {
+  static create(id: string, key: THexobjectKey, overrides?: Record<string, unknown>): THexobject {
     const proto: THexobjectPrototype = getPrototype(key);
     const base: THexobjectPrototype = structuredClone(proto);
     const built: THexobject = { ...base, id };

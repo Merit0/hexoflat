@@ -1,31 +1,30 @@
 import type { DomainEvent } from '../commands/types';
 import type { BattleRules } from './battle-content';
-import type {
-  BattleCreature,
-  BattleHand,
-  BattleHex,
-  BattleItem,
-  BattleState,
-} from './battle-state';
+import type { BattleCreature, BattleHand, BattleItem, BattleState } from './battle-state';
 import {
   creatureById,
   freeNeighbours,
   strikeSideHexes,
   heightAt,
   isAlive,
+  isHazardHex,
   terrainAt,
   type BattleBoardView,
 } from './battle-board';
-import { archerArc, battleDistance, hexKey, isAdjacentHex } from './hex-battle-geom';
+import { archerArc, battleDistance, isAdjacentHex } from './hex-battle-geom';
 import { cheapestPaths } from './movement';
 import { reject, spendTurnWill, type BattleRejection } from './battle-rejection';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '../utils/hex-utils';
+import { positionOf } from './participants';
 
 export function isRangedStrike(
+  state: BattleBoardView,
   weapon: BattleItem | null,
   attacker: BattleCreature,
   target: BattleCreature,
 ): boolean {
-  return !!weapon?.range && !isAdjacentHex(attacker.pos, target.pos);
+  return !!weapon?.range && !isAdjacentHex(positionOf(state, attacker), positionOf(state, target));
 }
 
 export function strikeRing(
@@ -33,30 +32,34 @@ export function strikeRing(
   target: BattleCreature,
   attacker: BattleCreature,
   ranged: boolean,
-): BattleHex[] {
-  if (!ranged) return strikeSideHexes(state, target.pos, attacker.id);
-  return archerArc(target.pos, attacker.pos).filter((hex) => {
-    const terrain = terrainAt(state, hex);
-    return terrain !== null && terrain !== 'saw';
+): IHexCoordinates[] {
+  if (!ranged) return strikeSideHexes(state, positionOf(state, target), attacker.id);
+  return archerArc(positionOf(state, target), positionOf(state, attacker)).filter((hex) => {
+    return terrainAt(state, hex) !== null && !isHazardHex(state, hex);
   });
 }
 
-function strikeSide(target: BattleCreature, attacker: BattleCreature, ranged: boolean): BattleHex {
-  if (!ranged) return { ...attacker.pos };
-  return archerArc(target.pos, attacker.pos)[1];
+function strikeSide(
+  state: BattleBoardView,
+  target: BattleCreature,
+  attacker: BattleCreature,
+  ranged: boolean,
+): IHexCoordinates {
+  if (!ranged) return { ...positionOf(state, attacker) };
+  return archerArc(positionOf(state, target), positionOf(state, attacker))[1];
 }
 
 export function reachableRing(
   state: BattleBoardView,
   attacker: BattleCreature,
-  ring: readonly BattleHex[],
+  ring: readonly IHexCoordinates[],
   willLeft: number,
   rules: BattleRules,
-): BattleHex[] {
+): IHexCoordinates[] {
   const nodes = cheapestPaths(state, attacker, rules);
   return ring
-    .map((hex) => ({ hex, cost: nodes.get(hexKey(hex))?.cost }))
-    .filter((entry): entry is { hex: BattleHex; cost: number } => {
+    .map((hex) => ({ hex, cost: nodes.get(coordinateKey(hex))?.cost }))
+    .filter((entry): entry is { hex: IHexCoordinates; cost: number } => {
       return entry.cost !== undefined && entry.cost <= willLeft;
     })
     .sort((a, b) => a.cost - b.cost)
@@ -64,7 +67,7 @@ export function reachableRing(
 }
 
 export function isCornered(state: BattleBoardView, creature: BattleCreature): boolean {
-  return freeNeighbours(state, creature.pos).every((hex) => terrainAt(state, hex) === 'saw');
+  return freeNeighbours(state, positionOf(state, creature)).every((hex) => isHazardHex(state, hex));
 }
 
 export function reachRefusal(
@@ -75,9 +78,9 @@ export function reachRefusal(
   willLeft: number,
   rules: BattleRules,
 ): BattleRejection | null {
-  const distance = battleDistance(attacker.pos, target.pos);
+  const distance = battleDistance(positionOf(state, attacker), positionOf(state, target));
   if (!weapon.range) {
-    const ring = strikeSideHexes(state, target.pos, attacker.id);
+    const ring = strikeSideHexes(state, positionOf(state, target), attacker.id);
     return reachableRing(state, attacker, ring, willLeft, rules).length > 0
       ? null
       : reject('NOT_ADJACENT');
@@ -106,7 +109,8 @@ export function strikePower(
   rules: BattleRules,
 ): number {
   const base = strikingItem(attacker, hand, rules)?.power ?? 0;
-  const fromAbove = heightAt(state, attacker.pos) > heightAt(state, target.pos);
+  const fromAbove =
+    heightAt(state, positionOf(state, attacker)) > heightAt(state, positionOf(state, target));
   return base + (fromAbove ? rules.ledgeStrikeBonus : 0);
 }
 
@@ -138,13 +142,13 @@ export function strike(
   const refused = spendTurnWill(state, rules.strike);
   if (refused) return refused;
 
-  const ranged = isRangedStrike(strikingItem(attacker, hand, rules), attacker, target!);
+  const ranged = isRangedStrike(state, strikingItem(attacker, hand, rules), attacker, target!);
   state.strikeSeq += 1;
   const pending = {
     id: `${state.id}:strike:${state.strikeSeq}`,
     attackerId: attacker.id,
     targetId: target!.id,
-    fromHex: strikeSide(target!, attacker, ranged),
+    fromHex: strikeSide(state, target!, attacker, ranged),
     ring: strikeRing(state, target!, attacker, ranged),
     power: strikePower(state, attacker, target!, hand, rules),
   };

@@ -5,11 +5,8 @@ export const HEXOBJECT_KEYS = {
   ROCK: 'rock',
   MOUNTAIN: 'mountain',
   SKELETOR: 'skeletor',
-  EMITTER: 'emitter',
-  INFERNO: 'inferno',
   LONE_SKELETON: 'lone-skeleton',
   SKELETON_PACK: 'skeleton-pack',
-  ARCHER_WATCH: 'archer-watch',
   BONE_COURT: 'bone-court',
   AXE: 'axe',
   HAND: 'hand',
@@ -27,19 +24,24 @@ export const HEXOBJECT_KEYS = {
   ENERGY_BOTTLE: 'energy-bottle',
   MANA_BOTTLE: 'mana-bottle',
   FIREPLACE: 'fireplace',
-  HEALING_SPRING: 'healing-spring',
   WOOD_AND_LEAVES: 'wood-and-leaves',
   GRAVE: 'grave',
   CHEST: 'chest',
   CHEST_OPEN: 'chest-open',
   STASH_CHEST: 'stash-chest',
   TRADER_STALL: 'trader-stall',
-  TRAINING_GROUNDS: 'training-grounds',
   QUEST_BOARD: 'quest-board',
   TREASURE_MAP: 'treasure-map',
   STONE_WALL: 'stone-wall',
   RETURN_SCROLL: 'return-scroll',
   RETURN_PORTAL: 'return-portal',
+  HERO: 'hero',
 } as const;
 
-export type THexobjectKey = (typeof HEXOBJECT_KEYS)[keyof typeof HEXOBJECT_KEYS];
+export const HEXOBJECT_KEY_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+export type TCodeHexobjectKey = (typeof HEXOBJECT_KEYS)[keyof typeof HEXOBJECT_KEYS];
+
+export type TContentHexobjectKey = string & { readonly __brand: 'HexobjectKey' };
+
+export type THexobjectKey = TCodeHexobjectKey | TContentHexobjectKey;

@@ -1,10 +1,9 @@
+import { readJournalEvents } from '../db/journal-events';
 import { devTokenMint } from '@hexoflat/engine/inventory/apply-stock';
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import {
-  AGGREGATES,
-  AGGREGATE_KINDS,
   PLAYER_COMMAND_AGGREGATES,
   playerCommandAggregate,
   applyQuestFixture,
@@ -23,12 +22,10 @@ import {
   serverQuestContext,
   serverTradeContext,
   type DomainEvent,
-  upcastJournalEvents,
   type PlayerAggregates,
   type PlayerCommandOutcome,
   type TAggregateKind,
 } from '@hexoflat/engine';
-import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { emptyInventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { gameDayAt, trackGameDay } from '@hexoflat/engine/game-day/game-day';
 import { refillQuestBoard, type QuestBoardContext } from '@hexoflat/engine/quests/quest-board';
@@ -43,6 +40,7 @@ import {
   loadAggregates,
   loadAggregatesForUpdate,
   projectAggregate,
+  resetAggregates,
   saveAggregate,
   type LoadedAggregates,
   type Tx,
@@ -51,11 +49,10 @@ import {
   clearExpeditionBlobs,
   lockExpedition,
   ensureExpedition,
-  readServerDocument,
 } from '../expedition/expedition-store';
 import { QuestEntrancePlacementError, reconcileQuestWorld } from '../quests/reconcile-quest-world';
 import { questBoardContext } from '../quests/quest-board-context';
-import { isStaleWorldDocument, worldDocumentKey } from '../world/world-documents';
+import { readStoredWorldHeader } from '../world/world-documents';
 import { e2eFixturesEnabled } from '../common/e2e-fixtures';
 import { ledgerEntriesFor } from './item-ledger';
 import {
@@ -88,9 +85,8 @@ interface LockedRun {
 async function battleOpen(tx: Tx, expeditionId: string, loaded: LoadedAggregates) {
   const mapId = loaded.progress?.state.presence?.mapId;
   if (!mapId) return null;
-  const raw = await readServerDocument(tx, expeditionId, worldDocumentKey(mapId));
-  const held = raw && !isStaleWorldDocument(raw) ? (JSON.parse(raw) as { battle?: unknown }) : null;
-  return held?.battle ? 'BATTLE_OPEN' : null;
+  const held = await readStoredWorldHeader(tx, expeditionId, mapId);
+  return held?.battleId && !held.stale ? 'BATTLE_OPEN' : null;
 }
 
 function projectAll(loaded: LoadedAggregates): ProjectedAggregates {
@@ -209,27 +205,16 @@ export class PlayerCommandService {
     if (process.env.NODE_ENV === 'production' && !hero.isSandbox) {
       throw new PlayerCommandError('FORBIDDEN');
     }
-    await this.db.transaction(async (tx) => {
-      await createInitialAggregates(tx, heroId);
-      const loaded = await loadAggregatesForUpdate(tx, heroId, AGGREGATE_KINDS);
-      const inventory = loaded.inventory;
-      if (!inventory) throw new Error(`Hero ${heroId} has no inventory aggregate`);
-      const replaced = replaceInventory(inventory.state, {
-        heroId,
-        revision: inventory.state.revision,
-        inventory: AGGREGATES.inventory.createInitial({ heroId }),
-      });
-      const events = replaced.events;
-      for (const kind of AGGREGATE_KINDS) {
-        const before = loaded[kind];
-        if (!before) continue;
-        const fresh =
-          kind === 'inventory'
-            ? { ...(replaced.inventory as InventoryState), revision: before.revision + 1 }
-            : AGGREGATES[kind].createInitial({ heroId });
-        await saveAggregate(tx, heroId, kind, before.revision, fresh as never);
-      }
+    return this.db.transaction(async (tx) => {
       await clearExpeditionBlobs(tx, heroId);
+      const { revision, previousInventory, fresh } = await resetAggregates(tx, heroId);
+      const events = previousInventory
+        ? replaceInventory(previousInventory, {
+            heroId,
+            revision: previousInventory.revision,
+            inventory: fresh,
+          }).events
+        : [];
       await tx.insert(commandJournal).values({
         commandId: randomUUID(),
         userId,
@@ -241,9 +226,9 @@ export class PlayerCommandService {
         result: 'applied',
         reason: null,
         events,
-        newRevision: inventory.revision + 1,
+        newRevision: revision,
       });
-      const entries = ledgerEntriesFor(events, inventory.state);
+      const entries = previousInventory ? ledgerEntriesFor(events, previousInventory) : [];
       if (entries.length > 0) {
         await tx.insert(itemLedger).values(
           entries.map((entry) => ({
@@ -254,8 +239,8 @@ export class PlayerCommandService {
           })),
         );
       }
+      return { heroId, aggregates: projectAll(await loadAggregates(tx, heroId)) };
     });
-    return this.snapshot(userId, heroId);
   }
 
   async traderFixture(
@@ -397,7 +382,12 @@ export class PlayerCommandService {
       .where(eq(commandJournal.commandId, commandId))
       .limit(1);
     if (prior) {
-      if (prior.heroId !== heroId || prior.userId !== userId) {
+      if (
+        prior.heroId !== heroId ||
+        prior.userId !== userId ||
+        prior.aggregateKind !== input.aggregateKind ||
+        prior.commandType !== input.commandType
+      ) {
         throw new PlayerCommandError('FORBIDDEN');
       }
       return {
@@ -405,7 +395,7 @@ export class PlayerCommandService {
         result: prior.result,
         ...(prior.reason ? { code: prior.reason } : {}),
         replayed: true,
-        events: upcastJournalEvents(prior.events),
+        events: readJournalEvents(prior.events),
         aggregates: projectAll(loaded),
       };
     }

@@ -15,22 +15,24 @@ import {
   StrikeEvents,
   type StrikeContext,
 } from './strike-pipeline';
+import { handsOf, positionOf } from './participants';
 
 const NO_BASE = NO_BASE_CRIT_RULES;
 const STRIKES = 2000;
 
 function context(attributes: { key: string; value: number }[] = []): StrikeContext {
-  const attacker = hero({ q: 0, r: 0 });
-  attacker.hands.right!.token = sampleToken({ attributes });
-  const target = skeleton('target', { q: 1, r: 0 }, { hp: 30, maxHp: 30 });
+  const attacker = hero({ columnIndex: 9, rowIndex: 8 });
+  handsOf(attacker).right!.token = sampleToken({ attributes });
+  const target = skeleton('target', { columnIndex: 10, rowIndex: 8 }, { hp: 30, maxHp: 30 });
+  const state = battleWith([attacker, target]);
   return {
-    state: battleWith([attacker, target]),
+    state,
     attacker,
     target,
-    weapon: attacker.hands.right,
+    weapon: handsOf(attacker).right,
     attackerStats: battleHeroStats(attacker),
     targetStats: battleHeroStats(target),
-    fromHex: attacker.pos,
+    fromHex: positionOf(state, attacker),
     power: 2,
     blocked: false,
     shields: [],
@@ -38,7 +40,7 @@ function context(attributes: { key: string; value: number }[] = []): StrikeConte
       id: 'base-crit:strike:0',
       attackerId: attacker.id,
       targetId: target.id,
-      fromHex: attacker.pos,
+      fromHex: positionOf(state, attacker),
       ring: [],
       power: 2,
     },
@@ -82,7 +84,7 @@ describe('crit rating characterization (before the hero base chance)', () => {
 
   it('gives an enemy rating 0 even with a crit weapon', () => {
     const ctx = context([{ key: 'crit-chance', value: 10 }]);
-    ctx.attacker.side = 'enemies';
+    ctx.attacker = { ...ctx.attacker, side: 'enemies' };
     expect(ratingOf(ctx, BATTLE_RULES)).toBe(0);
   });
 
@@ -133,7 +135,7 @@ describe('AG4 hero base crit chance', () => {
       { key: 'crit-chance', value: 10 },
       { key: 'crit-dmg', value: 5 },
     ]);
-    ctx.attacker.side = 'enemies';
+    ctx.attacker = { ...ctx.attacker, side: 'enemies' };
     ctx.attackerStats = { ...ctx.attackerStats, heroCritPoints: 25 };
     expect(ratingOf(ctx, BATTLE_RULES)).toBe(0);
     expect(criticalStrikes(ctx, BATTLE_RULES)).toEqual([]);

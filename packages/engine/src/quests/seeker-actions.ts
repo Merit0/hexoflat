@@ -1,5 +1,5 @@
-import { dropContextOfBoard } from '../registry/location-drop-context';
-import { questDropContext } from './quest-drop-context';
+import { DEFAULT_MAP_TIER } from '../tokens/drop-context';
+import { dropContextOfBoard, locationDropContext } from '../registry/location-drop-context';
 import type { ProgressState } from '../aggregates/progress-state';
 import { questDefinitionFor } from './quest-lookup';
 import { questOfferFor } from './quest-board-state';
@@ -16,12 +16,14 @@ import {
   positionOf,
   type QuestRun,
   type SeekerBoard,
+  type SeekerFloor,
   type SeekerField,
 } from './quest-state';
 import { generateSequence } from './sequences/generate';
 import { RULES, continueFrom, type RuleRegistry } from './sequences/rules';
 import { generateTrail } from './trail';
 import { createSeekerChestContainer, seekerCollectStep } from './seeker-chest';
+import { placeSeekerChest, removeSeekerToken } from './seeker-board-tokens';
 import { SEEKER_RULES } from './seeker-content';
 import { reject, type SeekerResult } from './seeker-result';
 
@@ -53,7 +55,7 @@ export function enterQuest(
     questId: string;
     catalogue: QuestCatalogue;
     seed: string;
-    board: SeekerBoard;
+    board: SeekerFloor;
     start: IHexCoordinates;
     field?: SeekerField;
     atBoard: boolean;
@@ -94,12 +96,17 @@ export function enterQuest(
   if (!trail) return reject(progress, input.questId, 'NO_ROOM_FOR_TRAIL');
 
   const generatedOffer = questOfferFor(progress.quests, input.questId);
+  const { field } = input;
+  const dropContext = field
+    ? (field.dropContext ?? {
+        tokenType: locationDropContext(field.origin).tokenType,
+        mapTier: field.mapTier ?? DEFAULT_MAP_TIER,
+      })
+    : dropContextOfBoard({ dimension: questDimension(quest) }, null);
   const run: QuestRun = {
     offerId: input.questId,
     ...(generatedOffer ? { generatedOffer } : {}),
-    dropContext: input.field
-      ? questDropContext({ field: input.field })
-      : dropContextOfBoard({ dimension: questDimension(quest) }, null),
+    dropContext,
     seed: input.seed,
     rule: sequence.rule,
     terms: sequence.terms,
@@ -148,7 +155,7 @@ function strandedCheck(
   return finishSeekerRun(progress, run, 'stranded', 'STRANDED');
 }
 
-function placeLure(run: QuestRun, board: SeekerBoard): IHexCoordinates | null {
+function placeLure(run: QuestRun, board: SeekerFloor): IHexCoordinates | null {
   const here = positionOf(run);
   const previous = run.path.length > 1 ? run.path[run.path.length - 2].hex : run.start;
   const floor = floorKeys(board);
@@ -184,13 +191,15 @@ function showChest(
   }
   const hex = real ? run.chestHex : placeLure(run, board);
   if (!hex) return;
-  run.chest = { hex, kind: real ? 'real' : 'lure', appearedAtStep: run.path.length };
-  if (real && run.chestLootTableId) {
-    const container = createSeekerChestContainer(run, hex, run.chestLootTableId);
-    const drop = container.contents?.[0] ?? [];
-    if (drop.length === 0) throw new Error(`CHEST_DROP_EMPTY:${run.chestLootTableId}`);
-    run.chest.container = container;
-  }
+  const table = real ? run.chestLootTableId : undefined;
+  const container = table ? createSeekerChestContainer(run, hex, table) : undefined;
+  if (table && !container?.contents?.[0]?.length) throw new Error(`CHEST_DROP_EMPTY:${table}`);
+  placeSeekerChest(board.tokenMap, hex, container);
+  run.chest = {
+    hex,
+    kind: real ? 'real' : 'lure',
+    appearedAtStep: run.path.length,
+  };
   events.push({ type: 'CHEST_APPEARED', payload: { heroId, questId: run.offerId, hex } });
 }
 
@@ -270,7 +279,6 @@ export function seekerStepBack(
   options: SeekerOptions = {},
 ): SeekerResult {
   void options;
-  void board;
   if (source.phase !== 'walking' || source.resolution)
     return reject(progress, source, 'WRONG_PHASE');
   if (source.path.length === 0) return reject(progress, source, 'NOTHING_TO_STEP_BACK');
@@ -320,6 +328,7 @@ export function seekerStepBack(
       payload: { heroId, questId: run.offerId, hex: run.chest.hex },
     });
     delete run.revealed[coordinateKey(run.chest.hex)];
+    removeSeekerToken(board.tokenMap, run.chest.hex);
     run.chest = null;
   }
   const stranded = strandedCheck(next, run);

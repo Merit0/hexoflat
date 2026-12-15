@@ -1,14 +1,20 @@
 import { locationDimensionSchema } from '../../dimensions/dimensions';
 import { z } from 'zod';
 import { hexobjectKeySchema } from '../content-schema';
+import { TransitionOverridesSchema } from '../transition-contract';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../../boards/board-size';
 import { parseBoardRow } from '../../boards/board-rows';
 
 const LEGEND_LETTER = /^[A-Z0-9]$/;
 
+export const BOARD_FOG_MODES = ['SIGHT', 'NONE'] as const;
+export const BoardFogSchema = z.enum(BOARD_FOG_MODES);
+export type BoardFog = z.infer<typeof BoardFogSchema>;
+
 export const LegendOverridesSchema = z.strictObject({
   regrowMs: z.number().int().positive().optional(),
   delveProfileId: z.string().min(1).optional(),
+  ...TransitionOverridesSchema.shape,
 });
 export type LegendOverrides = z.infer<typeof LegendOverridesSchema>;
 
@@ -16,7 +22,7 @@ export const LegendEntrySchema = z.strictObject({
   hexobjectKey: hexobjectKeySchema,
   overrides: LegendOverridesSchema.optional(),
 });
-export type LegendEntry = z.infer<typeof LegendEntrySchema>;
+export type LegendEntry = z.input<typeof LegendEntrySchema>;
 
 const rowsSchema = z
   .array(z.string())
@@ -31,10 +37,17 @@ export const StaticBoardDrawingSchema = z.object({
   id: z.string().min(1),
   dimension: locationDimensionSchema,
   background: z.string(),
+  fog: BoardFogSchema.optional(),
+  arrival: z
+    .strictObject({
+      columnIndex: z.number().int().nonnegative(),
+      rowIndex: z.number().int().nonnegative(),
+    })
+    .optional(),
   legend: legendSchema,
   rows: rowsSchema,
 });
-export type StaticBoardDrawing = z.infer<typeof StaticBoardDrawingSchema>;
+export type StaticBoardDrawing = z.input<typeof StaticBoardDrawingSchema>;
 
 export const BOARD_BIOMES = ['CAVE', 'CRYPT'] as const;
 export const BiomeSchema = z.enum(BOARD_BIOMES);

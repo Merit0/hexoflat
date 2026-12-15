@@ -6,7 +6,6 @@ import { lootTableOf } from '../content/loot-tables.content';
 import { lootStreamLabel, rollLoot } from '../loot';
 import { generateChestDrop } from '../quests/seeker-chest';
 import { deriveStream } from '../utils/random-seeded';
-import { hexKey } from '../battle/hex-battle-geom';
 import { TARGET } from '../battle/collect-test-setup';
 import { graveLootSource } from '../battle/grave-token-source';
 import {
@@ -17,6 +16,7 @@ import {
   questChestGolden,
   worldChestGolden,
 } from './golden-setup';
+import { battleStableKey } from '../battle/hex-battle-geom';
 
 const WORLD: string[] = [
   '1,3=axex1;3,4=coinsx32 | bag -',
@@ -139,7 +139,7 @@ describe('CH-P0 golden loot: the exact drop of 20 fixed seeds per space (guards 
     const scene = chestScene('golden-3');
     expect(`${scene.chest.columnIndex}:${scene.chest.rowIndex}`).toBe('4:2');
     expect(lootStreamLabel(scene.world.mapId, '4:2')).toBe('loot:map-chest:4:2');
-    const viaRule = rollChestLoot(tileOf(scene.world, scene.chest), {
+    const viaRule = rollChestLoot(scene.world.map, tileOf(scene.world, scene.chest), {
       seed: scene.world.worldSeed,
       sourceId: scene.world.mapId,
       dropContext: locationDropContext('cave'),
@@ -157,7 +157,7 @@ describe('CH-P0 golden loot: the exact drop of 20 fixed seeds per space (guards 
     expect(actual).toEqual(WARRIOR_GRAVE);
     const source = graveLootSource(
       { id: 'b1', tokenSecret: { seed: 'golden-3', mapId: GOLDEN_GRAVE_MAP } },
-      hexKey(TARGET),
+      battleStableKey(TARGET),
     );
     expect(source.seed).toBe('golden-3');
     expect(lootStreamLabel(source.sourceId, source.targetKey)).toBe('loot:grave:golden-map.b1:1,0');

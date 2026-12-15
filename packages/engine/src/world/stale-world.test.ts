@@ -1,20 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT_VERSION } from '../content/content-version';
-import {
-  createServerWorld,
-  deserializeWorld,
-  serializeWorld,
-  StaleWorldError,
-  staleWorldOf,
-} from './server-world';
+import { deserializeWorld, serializeWorld, StaleWorldError, staleWorldOf } from './server-world';
+import { createServerWorld } from './hero-presence-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from './game-boards-test-setup';
 
 const OBSOLETE_VERSION = 1;
 
 function storedWorld(contentVersion: number): unknown {
   const raw = JSON.parse(
     JSON.stringify(
-      serializeWorld(createServerWorld('silesia', 'map-s', 'seed-s', 'hero-1', NO_GEAR)),
+      serializeWorld(
+        createServerWorld('silesia', 'map-s', 'seed-s', 'hero-1', NO_GEAR, testGame()),
+      ),
     ),
   ) as { contentVersion: number };
   raw.contentVersion = contentVersion;
@@ -43,16 +41,15 @@ describe('a world saved with another content version (LG5a, D5)', () => {
       ).toMatchObject({ found: version });
   });
 
-  it('reads a version 2 world without a change except the version (DA5a-2)', () => {
+  it('REQ-SAVE-24 rejects a version 2 client projection', () => {
     const old = storedWorld(2);
-    const before = structuredClone(old);
-    expect(staleWorldOf(old)).toBeNull();
-    const saved: unknown = JSON.parse(JSON.stringify(serializeWorld(deserializeWorld(old, 0))));
-    expect(saved).toEqual({ ...(before as object), contentVersion: 3 });
-    expect(old).toEqual(before);
+    expect(staleWorldOf(old)).toMatchObject({ found: 2 });
+    expect(() => deserializeWorld(old, 0, testGame())).toThrow(StaleWorldError);
   });
 
   it('throws a StaleWorldError on load instead of a parse error', () => {
-    expect(() => deserializeWorld(storedWorld(OBSOLETE_VERSION), 0)).toThrow(StaleWorldError);
+    expect(() => deserializeWorld(storedWorld(OBSOLETE_VERSION), 0, testGame())).toThrow(
+      StaleWorldError,
+    );
   });
 });

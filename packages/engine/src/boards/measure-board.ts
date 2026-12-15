@@ -7,6 +7,7 @@ import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { isTerrainPassable } from './terrain';
 import { walledForBoardWalk } from '../content/squad-keys';
 import { mustBeReachable } from './board-reachability';
+import { coveredOrTopTokenOn } from '../world/token-commands';
 
 export interface BoardMeasurements {
   totalTiles: number;
@@ -54,7 +55,7 @@ export function measureBoard(
   const tiles = map.tiles;
   const passable = new Set<string>();
   for (const tile of tiles) {
-    const key = (tile.hiddenObject ?? tile.hexobject)?.hexobjectKey;
+    const key = coveredOrTopTokenOn(map, tile)?.hexobjectKey;
     const solid = !!key && walledForBoardWalk(key);
     if (!solid && isTerrainPassable(tile.terrain)) {
       passable.add(coordinateKey(tile.coordinates));
@@ -73,7 +74,7 @@ export function measureBoard(
   }
 
   const entryTile = tiles.find(
-    (tile) => (tile.hiddenObject ?? tile.hexobject)?.hexobjectKey === entryHexobjectKey,
+    (tile) => coveredOrTopTokenOn(map, tile)?.hexobjectKey === entryHexobjectKey,
   );
   const steps = entryTile
     ? bfsSteps(passable, getHexNeighbors(entryTile.coordinates))
@@ -82,7 +83,7 @@ export function measureBoard(
   const stepsToObject: Record<string, number | null> = {};
   let willCostTotal = 0;
   for (const tile of tiles) {
-    const key = (tile.hiddenObject ?? tile.hexobject)?.hexobjectKey;
+    const key = coveredOrTopTokenOn(map, tile)?.hexobjectKey;
     if (!key) continue;
     willCostTotal += objectWillCost(key);
     if (key === HEXOBJECT_KEYS.STONE_WALL || !mustBeReachable(key)) continue;

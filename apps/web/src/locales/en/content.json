@@ -311,15 +311,6 @@
         "spark": "Spark",
         "alien": "Alien"
       },
-      "attr": {
-        "heart": "Health: +{value}",
-        "shield": "Shield +{value}",
-        "force": "Force +{value}",
-        "mass": "Mass +{value}",
-        "will": "Will +{value}",
-        "fog": "Fog +{value}",
-        "bag": "Bag +{value}"
-      },
       "tool": {
         "cut": "Chopping",
         "mine": "Mining"

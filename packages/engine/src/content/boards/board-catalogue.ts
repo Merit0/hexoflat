@@ -1,6 +1,5 @@
 import { EDimension } from '../../dimensions/dimensions';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../../registry/hexobjects-registry';
-import { TREASURE_SEEKER_MAP_KEY } from '../../registry/quest-map-key';
 import type { WillZone } from '../../knowledge/will-zone';
 import type { BoardRecipeInput } from './recipe-schema';
 import type { StaticBoardDrawing } from './schemas';
@@ -16,7 +15,6 @@ import { CAVE_BOSS_MODEL } from './models/cave-boss';
 import { DELVE_ENTRY_MODEL } from './models/delve-entry';
 import { DELVE_CAVE_MODEL } from './models/delve-cave';
 import { BATTLEFIELD_CRYPT_MODEL } from './models/battlefield-crypt';
-import { TREASURE_SEEKER_MAP_MODEL } from './models/treasure-seeker-map';
 
 export type BoardOrigin = 'static' | 'generated';
 export type BoardRole = 'camp' | 'surface' | 'delve' | 'battlefield' | 'quest';
@@ -57,7 +55,6 @@ function campBoard(title: string, drawing: StaticBoardDrawing): LocationBoardRow
     title,
     drawing,
     recipe: staticRecipe(drawing, {
-      fog: 'ALL_REVEALED',
       entryObject: HEXOBJECT_KEYS.HOMELAND_GATE,
     }),
   };
@@ -78,7 +75,7 @@ export function surfaceBoard(
     title,
     drawing,
     atlas,
-    recipe: staticRecipe(drawing, { fog: 'FOG', entryObject }),
+    recipe: staticRecipe(drawing, { entryObject }),
   };
 }
 
@@ -110,7 +107,6 @@ export const BOARD_CATALOGUE = {
   'delve-entry': generatedBoard('delve', DELVE_ENTRY_MODEL),
   'delve-cave': generatedBoard('delve', DELVE_CAVE_MODEL),
   'battlefield-crypt': generatedBoard('battlefield', BATTLEFIELD_CRYPT_MODEL),
-  [TREASURE_SEEKER_MAP_KEY]: generatedBoard('quest', TREASURE_SEEKER_MAP_MODEL),
 } satisfies Record<string, BoardCatalogueRow>;
 
 export const DIMENSION_MAIN_BOARD = {

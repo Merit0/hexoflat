@@ -26,6 +26,9 @@ import { travelWorld, type TravelRun } from './travel';
 import { actWorld, stepWorld } from './world-commands';
 import { EHexActionType } from '../enums/hex-action-type';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
+import { teleportHero, withTestHeroBack } from './hero-presence-test-setup';
 
 const SOUTH = 'silesia-cave-south';
 const { DELVE_DESCENT, CAVE_EXIT } = HEXOBJECT_KEYS;
@@ -54,7 +57,9 @@ describe('REQ-DELVE-004 the way down', () => {
     expect(out.removed).toEqual([]);
     expect(run.world.locationKey).toBe('cave');
     expect(run.world.mapId).not.toBe(table.run.world.mapId);
-    const up = run.world.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === CAVE_EXIT)!;
+    const up = run.world.map.tiles.find(
+      (tile) => tokenOn(run.world.map, tile)?.hexobjectKey === CAVE_EXIT,
+    )!;
     expect(hexDistance(run.world.heroCoordinates!, up.coordinates)).toBe(1);
     expect(out.progress.presence).toEqual({
       locationKey: 'cave',
@@ -119,7 +124,7 @@ describe('REQ-DELVE-004 the way down', () => {
 
   it('REQ-DELVE-004 a descent outside a delve leads nowhere', () => {
     const table = inside(SOUTH);
-    const surface = table.docs.get('silesia-1')!;
+    const surface = withTestHeroBack(table.docs.get('silesia-1')!);
     const spot = place(surface, DELVE_DESCENT);
     const run = { ...table.run, world: surface };
     expect(travelWorld(run, { kind: 'gate', coordinates: spot })).toMatchObject({
@@ -182,7 +187,10 @@ describe('REQ-DELVE-021 the retreat is free', () => {
   function walkable(world: ServerWorld): Set<string> {
     return new Set(
       world.map.tiles
-        .filter(({ hexobject }) => !hexobject || !walledForBoardWalk(hexobject.hexobjectKey))
+        .filter((tile) => {
+          const hexobject = tokenOn(world.map, tile);
+          return !hexobject || !walledForBoardWalk(hexobject.hexobjectKey);
+        })
         .map(({ coordinates }) => coordinateKey(coordinates)),
     );
   }
@@ -214,12 +222,14 @@ describe('REQ-DELVE-021 the retreat is free', () => {
         kinds.add(kind);
         if (index > 0)
           ({ delves, record } = enterDelveLevel(delves, record, { heroId: HERO, index }));
-        const world = createDelveWorld(record, HERO, NO_GEAR);
+        const world = createDelveWorld(record, HERO, NO_GEAR, testGame());
         const label = `${n}/${index} ${currentLevelOf(record).kind}`;
         const open = walkable(world);
         const arrival = coordinateKey(world.heroCoordinates!);
         expect(reachedFrom(arrival, open).size, label).toBe(open.size);
-        const up = world.map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === CAVE_EXIT)!;
+        const up = world.map.tiles.find(
+          (tile) => tokenOn(world.map, tile)?.hexobjectKey === CAVE_EXIT,
+        )!;
         expect(hexDistance(up.coordinates, world.heroCoordinates!), label).toBe(1);
       }
     }
@@ -234,13 +244,13 @@ describe('the tier of the boss', () => {
       (placed) => placed.squad.hexobjectKey === squad,
     )!;
     target.tile.isRevealed = true;
-    run.world.heroCoordinates = {
+    teleportHero(run.world, {
       ...getHexNeighbors(target.tile.coordinates).find((hex) =>
         run.world.map.tiles.some(
-          (tile) => coordinateKey(tile.coordinates) === coordinateKey(hex) && !tile.hexobject,
+          (tile) => coordinateKey(tile.coordinates) === coordinateKey(hex) && tile.tokenId === null,
         ),
       )!,
-    };
+    });
     const attack = actWorld(rich(run), {
       heroId: HERO,
       coordinates: target.tile.coordinates,

@@ -63,7 +63,8 @@
       "HAZARDS_OUT_OF_RANGE": "Hazard count is out of range",
       "TOO_FEW_LEDGES": "Too few ledges",
       "COVER_OUT_OF_RANGE": "Cover count is out of range",
-      "TOO_FEW_PUSH_COMBOS": "Too few push combinations"
+      "TOO_FEW_PUSH_COMBOS": "Too few push combinations",
+      "FOREIGN_DIMENSION": "Object from another dimension"
     }
   },
   "delves": {

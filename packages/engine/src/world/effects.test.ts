@@ -7,31 +7,33 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-regis
 import { getHexNeighbors } from '../utils/hex-utils';
 import {
   actWorld,
-  createServerWorld,
   tickWorld,
   type ServerWorld,
   type WorldClientHint,
   type WorldEffect,
   type WorldRun,
 } from './index';
+import { createServerWorld } from './hero-presence-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame } from './game-boards-test-setup';
 
 const HERO = 'hero-1';
 
 function setup(key: THexobjectKey) {
-  const world = createServerWorld('camping', 'map-fx', 'seed', HERO, NO_GEAR);
+  const world = createServerWorld('camping', 'map-fx', 'seed', HERO, NO_GEAR, testGame());
   const spot = getHexNeighbors(world.heroCoordinates!).find((hex) => {
     const tile = world.map.tiles.find(
       (t) =>
         t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
     );
-    return !!tile && !tile.hexobject && tile.terrain === 'ground';
+    return !!tile && tile.tokenId === null && tile.terrain === 'ground';
   })!;
   const tile = world.map.tiles.find(
     (t) =>
       t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
   )!;
-  tile.hexobject = HexObjectFactory.create(key, spot);
+  putTestToken(world.map, tile, HexObjectFactory.create(fixtureTokenId(key, spot), key));
   tile.isRevealed = true;
   return { world, spot };
 }
@@ -184,19 +186,19 @@ describe('what an action asks the client to replay', () => {
 
 describe('what an action costs, from content and the location only', () => {
   function atCave(key: THexobjectKey) {
-    const world = createServerWorld('silesia', 'map-cost', 'seed', HERO, NO_GEAR);
+    const world = createServerWorld('silesia', 'map-cost', 'seed', HERO, NO_GEAR, testGame());
     const spot = getHexNeighbors(world.heroCoordinates!).find((hex) => {
       const tile = world.map.tiles.find(
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return !!tile && !tile.hexobject && tile.terrain === 'ground';
+      return !!tile && tile.tokenId === null && tile.terrain === 'ground';
     })!;
     const tile = world.map.tiles.find(
       (t) =>
         t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
     )!;
-    tile.hexobject = HexObjectFactory.create(key, spot);
+    putTestToken(world.map, tile, HexObjectFactory.create(fixtureTokenId(key, spot), key));
     tile.isRevealed = true;
     return { world, spot };
   }

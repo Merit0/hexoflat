@@ -3,19 +3,14 @@ import type { DomainEvent } from '../commands/types';
 import type { HeroStats } from '../tokens/equipment/hero-stats';
 import { deriveStream } from '../utils/random-seeded';
 import type { BattleRules } from './battle-content';
-import type {
-  BattleCreature,
-  BattleHex,
-  BattleItem,
-  BattleState,
-  PendingStrike,
-} from './battle-state';
+import type { BattleCreature, BattleItem, BattleState, PendingStrike } from './battle-state';
 import {
   critResolverOf,
   type CritOutcome,
   type CritResolverId,
   type ICritResolver,
 } from './crit-resolver';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 
 export interface StrikeContext {
   state: BattleState;
@@ -25,10 +20,10 @@ export interface StrikeContext {
   weapon: BattleItem | null;
   attackerStats: HeroStats;
   targetStats: HeroStats;
-  fromHex: BattleHex;
+  fromHex: IHexCoordinates;
   power: number;
   blocked: boolean;
-  shields: BattleHex[];
+  shields: IHexCoordinates[];
   sweep?: boolean;
 }
 

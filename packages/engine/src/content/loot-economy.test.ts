@@ -153,6 +153,7 @@ describe('REQ-LOOT-104 the tables hold what the plan says', () => {
 
   it('sends the guaranteed boss drops to the bag when no place is free, with the real table', () => {
     const boss = lootTableOf(SKELETON_KING_TABLE_ID)!;
+    const target = { q: 1, r: 0 };
     const entry = { q: 0, r: 0 };
     const neighbours = [
       { q: 2, r: 0 },
@@ -164,7 +165,7 @@ describe('REQ-LOOT-104 the tables hold what the plan says', () => {
     ].map((hex) => ({ hex, free: false }));
     for (let i = 0; i < 200; i += 1) {
       const result = placeLoot({
-        target: TARGET,
+        target,
         entry,
         neighbours,
         drops: [rollLoot(boss, deriveStream(`boxed-${i}`, 'boss'))],

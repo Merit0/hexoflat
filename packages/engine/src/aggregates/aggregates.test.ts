@@ -13,7 +13,7 @@ import {
   emptyProgressState,
   executePlayerCommand,
   grantItemServerSide,
-  upcastAggregate,
+  readAggregate,
   type PlayerAggregates,
   type PlayerCommand,
   type PlayerCommandContext,
@@ -51,38 +51,30 @@ describe('aggregate registry', () => {
     expect(progress.presence).toBeNull();
   });
 
-  it('upcasts a stored v1 document unchanged and refuses unknown fields', () => {
-    const stored = { claimedRewards: [CAMP_FIRST_CHEST_REWARD] };
-    expect(upcastAggregate('progress', 1, stored, { heroId: HERO })).toEqual({
-      ...emptyProgressState(HERO),
-      claimedRewards: [CAMP_FIRST_CHEST_REWARD],
-    });
-    expect(() =>
-      upcastAggregate('progress', 1, { ...stored, coins: 99 }, { heroId: HERO }),
-    ).toThrow();
-    const current = emptyProgressState(HERO);
-    expect(
-      upcastAggregate('progress', 2, JSON.parse(JSON.stringify(current)), { heroId: HERO }),
-    ).toEqual(current);
-  });
-
-  it('upcasts a stored v4 progress document with a zero kill count', () => {
-    const v4: Partial<ReturnType<typeof emptyProgressState>> = emptyProgressState(HERO);
-    delete v4.kills;
-    const upcast = upcastAggregate('progress', 4, JSON.parse(JSON.stringify(v4)), { heroId: HERO });
-    expect(upcast.kills).toBe(0);
-    expect(upcast).toEqual(emptyProgressState(HERO));
-  });
-
-  it('keeps inventory v1 valid after a round trip through JSON', () => {
-    const inventory = AGGREGATES.inventory.createInitial({ heroId: HERO });
-    const stored: unknown = JSON.parse(JSON.stringify(inventory));
-    expect(upcastAggregate('inventory', 1, stored, { heroId: HERO })).toEqual(inventory);
-  });
-
-  it('throws when a stored version has no upcaster', () => {
-    expect(() => upcastAggregate('progress', 0, {}, { heroId: HERO })).toThrow(/No upcaster/);
-  });
+  it.each([
+    ['inventory', 6],
+    ['progress', 17],
+  ] as const)(
+    'REQ-SAVE-13 only reads %s v%s and distinguishes invalid current data',
+    (kind, version) => {
+      const current = AGGREGATES[kind].createInitial({ heroId: HERO });
+      expect(readAggregate(kind, version, JSON.parse(JSON.stringify(current)))).toEqual(current);
+      for (const unsupported of [
+        ...Array.from({ length: version }, (_, index) => index),
+        version + 1,
+        String(version),
+        undefined,
+        null,
+      ]) {
+        expect(() => readAggregate(kind, unsupported, current)).toThrow(
+          expect.objectContaining({ code: 'SAVE_FORMAT_UNSUPPORTED' }),
+        );
+      }
+      expect(() => readAggregate(kind, version, {})).toThrow(
+        expect.objectContaining({ code: 'SAVE_DOCUMENT_INVALID' }),
+      );
+    },
+  );
 });
 
 describe('player command schemas', () => {

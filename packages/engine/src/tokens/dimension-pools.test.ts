@@ -120,14 +120,11 @@ describe('separate concrete dimensional catalogues', () => {
   });
 });
 
-describe('stored base identity migration', () => {
-  it('adds a concrete identity to a v5 token without changing any rolled fields', () => {
-    const made = baseToken('heaven-sword');
-    const old: Record<string, unknown> = { ...made, generatorVersion: 5 };
-    delete old.baseKey;
-    const loaded = itemTokenSchema.parse(old);
-    expect(loaded).toEqual({ ...old, baseKey: 'heaven-sword' });
-    expect(itemTokenSchema.parse(loaded)).toEqual(loaded);
+describe('stored base identity', () => {
+  it('REQ-SAVE-23 preserves v5 rolled fields when base identity is present', () => {
+    const token = { ...baseToken('heaven-sword'), generatorVersion: 5 };
+    expect(itemTokenSchema.parse(JSON.parse(JSON.stringify(token)))).toEqual(token);
+    expect(itemTokenSchema.safeParse({ ...token, baseKey: undefined }).success).toBe(false);
   });
 });
 

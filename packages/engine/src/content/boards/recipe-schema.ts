@@ -2,7 +2,7 @@ import { locationDimensionSchema } from '../../dimensions/dimensions';
 import { z } from 'zod';
 import { hexobjectKeySchema } from '../content-schema';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../../boards/board-size';
-import { BiomeSchema } from './schemas';
+import { BiomeSchema, BoardFogSchema } from './schemas';
 
 export const STAGE_NAMES = ['form', 'relief', 'bounds', 'gates', 'objects', 'checks'] as const;
 export type StageName = (typeof STAGE_NAMES)[number];
@@ -32,9 +32,15 @@ export const RecipeSchema = z
       columns: z.number().int().min(1).max(64),
       rows: z.number().int().min(1).max(64),
     }),
+    visibleArea: z
+      .strictObject({
+        columns: z.number().int().min(1).max(64),
+        rows: z.number().int().min(1).max(64),
+      })
+      .optional(),
     biome: BiomeSchema.optional(),
     background: z.string(),
-    fog: z.enum(['FOG', 'ALL_REVEALED']),
+    fog: BoardFogSchema.default('SIGHT'),
     willZone: z.enum(['paid', 'free']).optional(),
     entryObject: hexobjectKeySchema.optional(),
     fallbackSeed: z.string().optional(),
@@ -57,6 +63,11 @@ export const RecipeSchema = z
       recipe.layout === 'extended' ||
       (recipe.frame.columns <= BOARD_COLUMNS && recipe.frame.rows <= BOARD_ROWS),
     { message: 'World recipes must fit the world board frame', path: ['frame'] },
+  )
+  .refine(
+    ({ frame, visibleArea }) =>
+      !visibleArea || (visibleArea.columns <= frame.columns && visibleArea.rows <= frame.rows),
+    { message: 'The visible area must fit the frame', path: ['visibleArea'] },
   );
 export type BoardRecipe = z.infer<typeof RecipeSchema>;
 export type BoardRecipeInput = z.input<typeof RecipeSchema>;

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { contentKey } from '../../../content/content-keys';
 import { CONTENT } from '../../../content';
 import { StaticBoardDrawingSchema } from '../../../content/boards/schemas';
 import { HEXOBJECT_KEYS } from '../../../registry/hexobjects-registry';
@@ -72,10 +73,11 @@ function placeLegendObjects(
     const symbol = grid[coordinates.rowIndex]?.[coordinates.columnIndex];
     const entry = symbol === undefined ? undefined : drawing.legend[symbol];
     if (!entry) return;
-    const isGate = CONTENT[entry.hexobjectKey]?.enter !== undefined;
+    const hexobjectKey = contentKey(entry.hexobjectKey);
+    const isGate = CONTENT[hexobjectKey]?.enter !== undefined;
     if (isGate !== wantsGate) return;
 
-    const cell: ResolvedCell = { exists: true, hexobject: entry };
+    const cell: ResolvedCell = { exists: true, hexobject: { ...entry, hexobjectKey } };
     draft.cellMap.set(coordinates, cell);
     draft.trace.record(coordinates, { stage, pieceId, note: entry.hexobjectKey });
   });

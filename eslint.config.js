@@ -7,6 +7,8 @@ import prettierConfig from 'eslint-config-prettier';
 import vueI18nPlugin from '@intlify/eslint-plugin-vue-i18n';
 import importXPlugin from 'eslint-plugin-import-x';
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
+import tileTokenRead from './scripts/eslint/no-tile-token-read.js';
+import battleStorageAccess from './scripts/eslint/no-battle-storage-access.js';
 
 const repoRoot = path.dirname(fileURLToPath(import.meta.url));
 const webTsconfigRootDir = path.join(repoRoot, 'apps/web');
@@ -50,6 +52,74 @@ const KNOWN_CYCLE_FILES = [
   'apps/web/src/stores/user-store.ts',
   'apps/web/src/stores/world-map-store.ts',
 ];
+
+const GAME_OWNER_FILES = [
+  'packages/engine/src/battle/battlefield.ts',
+  'packages/engine/src/boards/static-board-state.ts',
+  'packages/engine/src/content/boards/validate-board-content.ts',
+  'packages/engine/src/content/delves/validate-delve-recipes.ts',
+  'packages/engine/src/delves/delve-retreat-budget.ts',
+  'packages/engine/src/delves/simulate-delves.ts',
+  'packages/engine/src/quests/treasure-field.ts',
+  'packages/engine/src/world/game-boards-test-setup.ts',
+  'packages/engine/src/world/static-board-document.ts',
+  'apps/web/src/composables/use-board-model-draft.ts',
+  'apps/web/src/services/dev/board-model-save-handler.ts',
+  'apps/web/src/services/player/world-sync.ts',
+  'apps/web/src/stores/static-board-editor-store.ts',
+  'apps/api/src/world/world-documents.ts',
+];
+const TOKEN_RULES = [
+  {
+    selector: "NewExpression[callee.name='TokenRegistry']",
+    message: 'A token registry belongs to the game: take it from a GameBoards.',
+    owners: ['packages/engine/src/world/game-boards.ts'],
+  },
+  {
+    selector: "NewExpression[callee.name='GameBoards']",
+    message:
+      'Only an owner module opens a game; tests take testGame() from game-boards-test-setup.',
+    owners: GAME_OWNER_FILES,
+  },
+  {
+    selector: "NewExpression[callee.name='BoardTokenStore']",
+    message: 'A board token store belongs to its board.',
+    owners: ['packages/engine/src/map/models/hex-map-model.ts'],
+  },
+  {
+    selector: "CallExpression[callee.property.name='holdToken']",
+    message: 'Tokens change only through world/token-commands.ts.',
+    owners: ['packages/engine/src/world/token-commands.ts'],
+  },
+  {
+    selector:
+      "CallExpression[callee.object.property.name='tokens'][callee.property.name=/^(moveTo|unload)$/]",
+    message: 'Only GameBoards loads and unloads board tokens.',
+    owners: ['packages/engine/src/world/game-boards.ts'],
+  },
+];
+const BATTLE_TEST_FILES = [
+  'packages/engine/src/**/*.test.ts',
+  'packages/engine/src/**/*test-setup.ts',
+  'packages/engine/src/battle/battle-fuzz-helpers.ts',
+  'packages/engine/src/battle/collect-playout-setup.ts',
+  'packages/engine/src/content/loot-economy-setup.ts',
+  'packages/engine/src/container-characterization/golden-setup.ts',
+  'apps/api/src/**/*.{spec,test}.ts',
+  'apps/api/src/test-support/**/*.ts',
+  'apps/api/src/world/world-test-support.ts',
+  'apps/api/src/player/player-test-kit.ts',
+  'apps/web/src/**/*.test.ts',
+  'apps/web/src/**/*.fixture.ts',
+  'apps/web/src/test-support/**/*.ts',
+];
+const BATTLE_TEST_ENTRY = ['packages/engine/src/battle/battle-entry-test-setup.ts'];
+const TOKEN_OWNER_FILES = [...new Set(TOKEN_RULES.flatMap(({ owners }) => owners))];
+const tokenRulesFor = (file) =>
+  TOKEN_RULES.filter(({ owners }) => !owners.includes(file)).map(({ selector, message }) => ({
+    selector,
+    message,
+  }));
 
 export default tseslint.config(
   {
@@ -221,6 +291,29 @@ export default tseslint.config(
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/explicit-function-return-type': 'off',
     },
+  },
+
+  {
+    files: [...APP_SRC_FILES, ...ENGINE_SRC_FILES, ...API_SRC_FILES],
+    ignores: TOKEN_OWNER_FILES,
+    rules: { 'no-restricted-syntax': ['error', ...tokenRulesFor(null)] },
+  },
+  ...TOKEN_OWNER_FILES.map((file) => ({
+    files: [file],
+    rules: { 'no-restricted-syntax': ['error', ...tokenRulesFor(file)] },
+  })),
+
+  {
+    files: [...ENGINE_SRC_FILES, ...API_SRC_FILES, ...APP_SRC_FILES],
+    plugins: { hexoflat: tileTokenRead },
+    rules: { 'hexoflat/no-tile-token-read': 'error' },
+  },
+
+  {
+    files: BATTLE_TEST_FILES,
+    ignores: BATTLE_TEST_ENTRY,
+    plugins: { 'hexoflat-battle': battleStorageAccess },
+    rules: { 'hexoflat-battle/no-battle-storage-access': 'error' },
   },
 
   // apps/playwright, part 1: type-aware linting for the whole e2e package.

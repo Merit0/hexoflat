@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { deriveStream } from '../utils/random-seeded';
-import { rollGoods } from '../trade/roll-goods';
 import { rollTraderGoods } from '../trade/trader-view';
 import { traderView, walletCoins } from '../trade/trader-view';
 import { ILVA, inventoryWith } from '../trade/trade-test-setup';
@@ -11,7 +9,7 @@ import {
   PLAYER_COMMAND_SCHEMAS,
   emptyProgressState,
   executePlayerCommand,
-  upcastAggregate,
+  readAggregate,
   type PlayerAggregates,
   type PlayerCommand,
   type PlayerCommandContext,
@@ -249,30 +247,14 @@ describe('SHOP_REFRESH', () => {
 });
 
 describe('progress v6', () => {
-  it('upcasts a stored v5 document with no trips and no traders', () => {
-    const v5: Partial<ReturnType<typeof emptyProgressState>> = emptyProgressState(HERO);
-    delete v5.trips;
-    delete v5.traders;
-    const upcast = upcastAggregate('progress', 5, JSON.parse(JSON.stringify(v5)), { heroId: HERO });
-    expect(upcast).toEqual(emptyProgressState(HERO));
-    expect(upcast).toMatchObject({ trips: 0, traders: {} });
-  });
-
   it('refuses a stored trader with an unknown item or an unknown trader key', () => {
     const progress = { ...emptyProgressState(HERO) } as Record<string, unknown>;
     const trader = { serial: 0, trip: 0, paidRefreshes: 0, goods: [], buyback: [] };
     expect(() =>
-      upcastAggregate(
-        'progress',
-        6,
-        { ...progress, traders: { nobody: trader } },
-        { heroId: HERO },
-      ),
+      readAggregate('progress', 17, { ...progress, traders: { nobody: trader } }),
     ).toThrow();
     const odd = { ...trader, goods: [{ key: 'gold-bar', amount: 1 }] };
-    expect(() =>
-      upcastAggregate('progress', 6, { ...progress, traders: { ilva: odd } }, { heroId: HERO }),
-    ).toThrow();
+    expect(() => readAggregate('progress', 17, { ...progress, traders: { ilva: odd } })).toThrow();
   });
 });
 

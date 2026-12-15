@@ -1,5 +1,5 @@
 import { computed } from 'vue';
-import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
+import type { THexobject } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import type { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
 import { actionWillCost } from '@hexoflat/engine/knowledge/will';
 import { willZoneCharges } from '@hexoflat/engine/knowledge/will-zone';
@@ -11,9 +11,9 @@ export function useWillPricing() {
   const will = computed(() => heroStore.knowledge?.current ?? 0);
   const charges = computed(() => willZoneCharges(heroStore.willZoneContext));
 
-  function costOf(tile: HexTileModel | null, actionType: EHexActionType | undefined): number {
-    if (!tile || !actionType || !charges.value) return 0;
-    return actionWillCost(tile, actionType);
+  function costOf(object: THexobject | null, actionType: EHexActionType | undefined): number {
+    if (!object || !actionType || !charges.value) return 0;
+    return actionWillCost(object, actionType);
   }
 
   function canAfford(cost: number): boolean {

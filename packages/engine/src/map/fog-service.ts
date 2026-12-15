@@ -3,6 +3,7 @@ import type { IHexCoordinates } from './interfaces/hex-tile-config-interface';
 import type { IHexMapPlacement } from '../abstraction/hex-map-placement';
 import { coordinateKey } from '../utils/hex-utils';
 import { isTerrainAlwaysVisible } from '../boards/terrain';
+import { tokenOn } from '../world/token-commands';
 
 export const BASE_FOG_RADIUS = 1;
 
@@ -10,7 +11,7 @@ export function initFog(map: HexMapModel): IHexCoordinates[] {
   const revealed = map.fogPolicy === 'ALL_REVEALED';
   for (const tile of map.tiles)
     tile.isRevealed =
-      revealed || isTerrainAlwaysVisible(tile.terrain) || !!tile.hexobject?.alwaysVisible;
+      revealed || isTerrainAlwaysVisible(tile.terrain) || !!tokenOn(map, tile)?.alwaysVisible;
 
   return map.tiles.map((tile) => tile.coordinates);
 }

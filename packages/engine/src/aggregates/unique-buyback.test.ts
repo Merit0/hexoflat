@@ -15,7 +15,7 @@ import {
   PLAYER_COMMAND_SCHEMAS,
   emptyProgressState,
   executePlayerCommand,
-  upcastAggregate,
+  readAggregate,
   type PlayerAggregates,
   type PlayerCommandOutcome,
   type ProgressState,
@@ -334,21 +334,12 @@ describe('DA5c-4: the list belongs to one hero', () => {
 });
 
 describe('DA5c-5: progress schema 14', () => {
-  it('loads a v13 save with an empty list and changes nothing else', () => {
-    const v13: Record<string, unknown> = { ...emptyProgressState(HERO), steps: 41, trips: 2 };
-    delete v13.uniqueBuyback;
-    expect(upcastAggregate('progress', 13, v13, { heroId: HERO })).toEqual({
-      ...v13,
-      uniqueBuyback: {},
-    });
-  });
-
   it('round-trips a held instance and refuses a base token', () => {
     const token = unique();
     const start = heroWith([token]);
     const { progress } = apply(start, sell(start)).aggregates;
     const stored = JSON.parse(JSON.stringify(progress)) as ProgressState;
-    expect(upcastAggregate('progress', 14, stored, { heroId: HERO })).toEqual(progress);
+    expect(readAggregate('progress', 17, stored)).toEqual(progress);
 
     const forged = {
       ...progress,

@@ -21,8 +21,8 @@ export function useShopOpening(activeTool: ComputedRef<unknown>) {
     if (!key) return null;
     const stall = TRADERS[key].stallHexobjectKey;
     return (
-      worldStore.map?.tiles.find((tile) => tile.hexobject?.hexobjectKey === stall)?.coordinates ??
-      null
+      worldStore.map?.tiles.find((tile) => worldStore.getTileToken(tile)?.hexobjectKey === stall)
+        ?.coordinates ?? null
     );
   });
 

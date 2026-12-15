@@ -1,9 +1,10 @@
-import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
+import { reloadedBattle } from '@hexoflat/engine/battle/battle-entry-test-setup';
+import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
-import type { BattleCreature, BattleHex } from '@hexoflat/engine/battle/battle-state';
-import { giveTurn, hero, skeleton } from '@hexoflat/engine/battle/battle-test-setup';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import { giveTurn, hero, hexagonBoard, skeleton } from '@hexoflat/engine/battle/battle-test-setup';
 import { hexNeighbours } from '@hexoflat/engine/battle/hex-battle-geom';
 import { localBattle } from '@/test-support/local-battle';
 import { useBattleStore } from '@/stores/battle-store';
@@ -11,6 +12,8 @@ import { testDeploy } from '@/stores/battle-store.fixture';
 import { battleTapActions } from './battle-board-tap';
 import { buildBattleView } from './battle-view';
 import type { BattleUiState } from './battle-view-types';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { handsOf } from '@hexoflat/engine/battle/participants';
 
 const NAMES: Record<string, string> = { hero: 'Merito', s1: 'Skeleton', s2: 'Skeleton' };
 const MOVE: BattleUiState = {
@@ -36,7 +39,7 @@ function viewOf(ui: BattleUiState = MOVE) {
   });
 }
 
-async function tap(hex: BattleHex, ui: BattleUiState = MOVE): Promise<boolean> {
+async function tap(hex: IHexCoordinates, ui: BattleUiState = MOVE): Promise<boolean> {
   const store = localBattle().store;
   const actions = battleTapActions({
     projection: store.projection,
@@ -48,11 +51,15 @@ async function tap(hex: BattleHex, ui: BattleUiState = MOVE): Promise<boolean> {
   return actions.length > 0 && (await localBattle().actAll(actions, 0));
 }
 
-async function startedOn(order: string[], creatures: BattleCreature[]) {
+async function startedOn(
+  order: string[],
+  creatures: BattleCreature[],
+  board: Parameters<typeof testDeploy>[1] = hexagonBoard(3),
+) {
   const store = localBattle().store;
-  store.prepare(testDeploy(creatures), ['hero']);
+  store.prepare(testDeploy(creatures, board), ['hero']);
   await store.start();
-  localBattle().set(giveTurn(structuredClone(localBattle().state()), order));
+  localBattle().set(giveTurn(reloadedBattle(localBattle().state()), order));
   return store;
 }
 
@@ -63,9 +70,9 @@ describe('battle view', () => {
     const store = localBattle().store;
     store.prepare(
       testDeploy([
-        hero({ q: -2, r: 0 }),
-        skeleton('s1', { q: 2, r: 0 }),
-        skeleton('s2', { q: 2, r: 1 }),
+        hero({ columnIndex: 7, rowIndex: 8 }),
+        skeleton('s1', { columnIndex: 11, rowIndex: 8 }),
+        skeleton('s2', { columnIndex: 11, rowIndex: 9 }),
       ]),
       ['hero'],
     );
@@ -78,14 +85,18 @@ describe('battle view', () => {
   });
 
   it('plays a full turn: defend with a shield, act, undo a step, end turn into WAIT', async () => {
-    const player = hero({ q: 0, r: 0 });
-    player.hands.left!.token = {
-      ...upcastToken('hero', 'block-view', 'shield')!,
+    const player = hero({ columnIndex: 9, rowIndex: 8 });
+    handsOf(player).left!.token = {
+      ...testItemToken('hero', 'block-view', 'shield')!,
       attributes: [{ key: 'shield', value: 1 }],
     };
     const store = await startedOn(
       ['s1', 'hero', 's2'],
-      [player, skeleton('s1', { q: 2, r: 0 }), skeleton('s2', { q: -3, r: 3 })],
+      [
+        player,
+        skeleton('s1', { columnIndex: 11, rowIndex: 8 }),
+        skeleton('s2', { columnIndex: 7, rowIndex: 11 }),
+      ],
     );
     await localBattle().runEnemyTurn(0);
 
@@ -149,12 +160,15 @@ describe('battle view', () => {
   it('explains a refusal in the hint line', async () => {
     await startedOn(
       ['hero', 's1'],
-      [hero({ q: 0, r: 0 }, { bag: [] }), skeleton('s1', { q: 3, r: 0 })],
+      [
+        hero({ columnIndex: 9, rowIndex: 8 }, { bag: [] }),
+        skeleton('s1', { columnIndex: 12, rowIndex: 8 }),
+      ],
     );
     const store = localBattle().store;
     await localBattle().act({ kind: 'swap-item', hand: 'left', bagIndex: 0 }, 0);
     expect(viewOf().hero?.hint).toMatchObject({ key: 'battle.reject.NO_SUCH_ITEM' });
-    localBattle().set({ ...localBattle().state(), turnWill: 8 });
+    localBattle().patch({ turnWill: 8 });
     await localBattle().act({ kind: 'strike', targetId: 's1', hand: 'right' }, 0);
     expect(viewOf().hero?.hint).toMatchObject({ key: 'battle.reject.NOT_ADJACENT' });
   });
@@ -163,13 +177,12 @@ describe('battle view', () => {
     const store = await startedOn(
       ['s2', 'hero', 's1'],
       [
-        hero({ q: 0, r: 0 }),
-        skeleton('s1', { q: 3, r: 0 }),
-        skeleton('s2', { q: -3, r: 0 }, { hp: 0 }),
+        hero({ columnIndex: 9, rowIndex: 8 }),
+        skeleton('s1', { columnIndex: 12, rowIndex: 8 }),
+        skeleton('s2', { columnIndex: 6, rowIndex: 8 }, { hp: 0 }),
       ],
     );
-    localBattle().set({
-      ...localBattle().state(),
+    localBattle().patch({
       turnIndex: 1,
       activeId: 'hero',
       phase: 'act',
@@ -191,13 +204,10 @@ describe('battle view', () => {
   it('locks the board and shows the task while one is open', async () => {
     const store = await startedOn(
       ['hero', 's1'],
-      [hero({ q: 0, r: 0 }), skeleton('s1', { q: 3, r: 0 })],
+      [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 12, rowIndex: 8 })],
+      hexagonBoard(3, { '10:8': 'saw' }),
     );
-    localBattle().set({
-      ...localBattle().state(),
-      board: { ...localBattle().state().board, '1,0': 'saw' },
-    });
-    expect(await tap({ q: 1, r: 0 })).toBe(true);
+    expect(await tap({ columnIndex: 10, rowIndex: 8 })).toBe(true);
     const view = viewOf();
     expect(view.task?.kind).toBe('saw');
     expect(view.task?.options).toHaveLength(4);
@@ -207,7 +217,7 @@ describe('battle view', () => {
         projection: store.projection,
         localHeroIds: ['hero'],
         mode: 'move',
-        hex: { q: -1, r: 0 },
+        hex: { columnIndex: 8, rowIndex: 8 },
         rules: BATTLE_RULES,
       }),
     ).toEqual([]);
@@ -220,9 +230,9 @@ describe('battle view', () => {
   it('shows the victory card once the last enemy falls', async () => {
     const store = await startedOn(
       ['hero', 's1'],
-      [hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 })],
+      [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 10, rowIndex: 8 })],
     );
-    localBattle().set({ ...localBattle().state(), phase: 'ended', outcome: 'victory' });
+    localBattle().patch({ phase: 'ended', outcome: 'victory' });
     const view = viewOf();
     expect(view.stage).toBe('ended');
     expect(view.hero?.state).toBe('victory');

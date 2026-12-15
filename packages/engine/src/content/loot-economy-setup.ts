@@ -1,3 +1,5 @@
+import { reloadedBattle } from '../battle/battle-entry-test-setup';
+import { setParticipantContainer } from '../battle/participants';
 import { locationDropContext } from '../registry/location-drop-context';
 import { DEFAULT_DROP_CONTEXT } from '../tokens/drop-context';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
@@ -7,7 +9,7 @@ import { BATTLE_RULES } from '../battle/battle-content';
 import type { BattleState } from '../battle/battle-state';
 import { playOutSquad } from '../battle/collect-playout-setup';
 import { graveLootSource, graveTokenSource } from '../battle/grave-token-source';
-import { hexKey, hexNeighbours } from '../battle/hex-battle-geom';
+import { battleStableKey, hexNeighbours } from '../battle/hex-battle-geom';
 import { isTerrainPassable } from '../boards/terrain';
 import type { ChestWorld } from '../chests/open-chest';
 import { rollChestLoot } from '../chests/plan-chest-loot';
@@ -27,6 +29,9 @@ import { deriveStream } from '../utils/random-seeded';
 import { getPrototype } from './content-accessors';
 import { lootTableOf, SKELETON_KING_TABLE_ID } from './loot-tables.content';
 import { TRADERS } from './traders.content';
+import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
+import { participantsOf, moveParticipant } from '../battle/participants';
 
 const ON = { ...BATTLE_RULES, graveLootEnabled: true };
 const COURT = ['skeleton-king', 'skeleton-warrior', 'skeleton-warrior'];
@@ -65,19 +70,23 @@ function victories(members: string[], label: string, count: number): BattleState
 }
 
 function cavePool(seed: string): CavePool | null {
-  const { map } = MapRegistry.get('cave').create({ seed });
+  const { map } = MapRegistry.get('cave').create({
+    boardId: `economy-${seed}`,
+    seed,
+    game: testGame(),
+  });
   for (const tile of map.tiles) {
-    const object = tile.hexobject;
+    const object = tokenOn(map, tile);
     if (object?.groupType === EHexobjectGroup.CREATURE && object.creature.squad) {
-      tile.hexobject = null;
+      putTestToken(map, tile, null);
     }
   }
   const byKey = new Map(map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
-  const chest = map.tiles.find((tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CHEST);
+  const chest = map.tiles.find((tile) => tokenOn(map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CHEST);
   if (!chest) return null;
   const entry = getHexNeighbors(chest.coordinates).find((coord) => {
     const tile = byKey.get(coordinateKey(coord));
-    return !!tile && isTerrainPassable(tile.terrain) && !tile.hexobject;
+    return !!tile && isTerrainPassable(tile.terrain) && tile.tokenId === null;
   });
   return entry ? { map, chest, entry } : null;
 }
@@ -139,12 +148,12 @@ function lootChest(pool: CavePool, runSeed: string, result: RunResult): void {
     sourceId: `cave-${runSeed}`,
     dropContext: locationDropContext('cave'),
   };
-  const rolled = mergedCount([rollChestLoot(pool.chest, context)]);
-  const original = pool.chest.hexobject!;
+  const rolled = mergedCount([rollChestLoot(pool.map, pool.chest, context)]);
+  const original = tokenOn(pool.map, pool.chest)!;
   const ring = getHexNeighbors(pool.chest.coordinates).map((coords) => tileAt(pool.map, coords));
-  const ringBefore = ring.map((tile) => tile?.hexobject ?? null);
+  const ringBefore = ring.map((tile) => (tile ? tokenOn(pool.map, tile) : null));
   const key = coordinateKey(pool.chest.coordinates);
-  pool.chest.hexobject = {
+  putTestToken(pool.map, pool.chest, {
     ...original,
     container: createContainer({
       id: key,
@@ -156,7 +165,7 @@ function lootChest(pool: CavePool, runSeed: string, result: RunResult): void {
       targetKey: key,
       dropContext: context.dropContext,
     }),
-  };
+  });
   const hero = 'economy-hero';
   const world: ChestWorld = {
     map: pool.map,
@@ -173,9 +182,9 @@ function lootChest(pool: CavePool, runSeed: string, result: RunResult): void {
   const event = opened.events.find((candidate) => candidate.type === 'CONTAINER_OPENED');
   const payload = event?.payload as GravePayload | undefined;
   take(result, payload ? [...payload.placed, ...payload.toBag] : [], rolled);
-  pool.chest.hexobject = original;
+  putTestToken(pool.map, pool.chest, original);
   ring.forEach((tile, index) => {
-    if (tile) tile.hexobject = ringBefore[index];
+    if (tile) putTestToken(pool.map, tile, ringBefore[index]);
   });
 }
 
@@ -198,24 +207,26 @@ interface GravePayload {
 }
 
 function lootGraves(source: BattleState, runSeed: string, label: string, result: RunResult): void {
-  let battle: BattleState = {
-    ...structuredClone(source),
-    tokenSecret: { seed: `${runSeed}:${label}`, mapId: ECONOMY_MAP_ID },
-  };
+  let battle = reloadedBattle(source);
+  battle.tokenSecret = { seed: `${runSeed}:${label}`, mapId: ECONOMY_MAP_ID };
   for (const grave of battle.collect!.graves) {
-    grave.container = createContainer({
-      id: hexKey(grave.hex),
-      kind: 'grave',
-      at: grave.hex,
-      tables: grave.tables.map((id) => lootTableOf(id)),
-      ...graveLootSource(battle, hexKey(grave.hex)),
-      dropContext: battle.dropContext ?? DEFAULT_DROP_CONTEXT,
-      tokenSource: graveTokenSource(battle),
-    });
+    setParticipantContainer(
+      battle,
+      grave.id,
+      createContainer({
+        id: battleStableKey(grave.hex),
+        kind: 'grave',
+        at: offsetToAxial(grave.hex),
+        tables: grave.tables.map((id) => lootTableOf(id)),
+        ...graveLootSource(battle, battleStableKey(grave.hex)),
+        dropContext: battle.dropContext ?? DEFAULT_DROP_CONTEXT,
+        tokenSource: graveTokenSource(battle),
+      }),
+    );
   }
   for (const { hex, tables } of structuredClone(battle.collect!.graves)) {
     const grave = { hex, tables };
-    const stream = graveLootSource(battle, hexKey(grave.hex));
+    const stream = graveLootSource(battle, battleStableKey(grave.hex));
     const rng = deriveStream(stream.seed, lootStreamLabel(stream.sourceId, stream.targetKey));
     const lists = grave.tables.map((id) => rollLoot(lootTableOf(id)!, rng));
     const rolled = mergedCount(lists);
@@ -224,13 +235,13 @@ function lootGraves(source: BattleState, runSeed: string, label: string, result:
       result.ordinaryGraves += 1;
       if (rolled === 0) result.emptyOrdinaryGraves += 1;
     }
-    const player = battle.creatures.find((c) => c.side === 'heroes')!;
+    const player = participantsOf(battle).find((c) => c.side === 'heroes')!;
     const entry = hexNeighbours(grave.hex).find((hex) => isFreeHex(battle, hex, player.id));
     if (!entry) {
       take(result, [], rolled);
       continue;
     }
-    player.pos = { ...entry };
+    moveParticipant(battle, player, { ...entry });
     const answer = applyBattleCommand(
       battle,
       {

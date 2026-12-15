@@ -2,7 +2,7 @@ import { useBattleStore } from '@/stores/battle-store';
 import { testDeploy } from '@/stores/battle-store.fixture';
 import { battleWith, hero, skeleton } from '@hexoflat/engine/battle/battle-test-setup';
 import { projectBattleForViewer } from '@hexoflat/engine/battle/projection';
-import { applyDamage } from '@hexoflat/engine/battle/battle-end';
+import { damageAndCheckBattleEnd } from '@hexoflat/engine/battle/battle-end';
 import { battleUi, resetBattleUi } from '@/composables/battle-ui-state';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp, type App } from 'vue';
@@ -15,6 +15,7 @@ import type { QuestProjection } from '@hexoflat/engine/quests/projection';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
 import EquipToken from './equip-token.vue';
+import { participantsOf, hpOf } from '@hexoflat/engine/battle/participants';
 
 const worldPosition = { columnIndex: 2, rowIndex: 3 };
 const questPosition = { columnIndex: 18, rowIndex: 16 };
@@ -89,11 +90,15 @@ describe('Inventory hand position on the active map', () => {
 
 describe('Inventory USE on the hand in a battle', () => {
   it.each([false, true])('only activates the hand when all enemies are dead: %s', (won) => {
-    const creatures = [hero({ q: 0, r: 0 }), skeleton('s1', { q: 1, r: 0 })];
+    const creatures = [
+      hero({ columnIndex: 9, rowIndex: 8 }),
+      skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+    ];
     const store = useBattleStore();
     store.prepare(testDeploy(creatures), ['hero']);
     const state = battleWith(creatures);
-    if (won) applyDamage(state, state.creatures[1], state.creatures[1].hp);
+    if (won)
+      damageAndCheckBattleEnd(state, participantsOf(state)[1], hpOf(participantsOf(state)[1]));
     store.projection = projectBattleForViewer(state, 'heroes');
     host.querySelector<HTMLButtonElement>('button')!.click();
     expect(battleUi.stage).toBe(won ? 'action' : 'move');

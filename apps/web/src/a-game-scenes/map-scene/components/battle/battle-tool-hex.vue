@@ -25,7 +25,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getPrototype } from '@hexoflat/engine';
-import { battleHexToOffset, type BattlefieldBiome } from '@hexoflat/engine/battle/battlefield';
+import type { BattlefieldBiome } from '@hexoflat/engine/battle/battlefield';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import ToolHexAnchor from '@/components/gui/tool-hex/tool-hex-anchor.vue';
 import ToolHexFace from '@/components/gui/tool-hex/tool-hex-face.vue';
@@ -41,8 +41,8 @@ const props = defineProps<{
 const emit = defineEmits<{ act: []; hide: [] }>();
 const { t } = useI18n();
 
-const at = computed(() => battleHexToOffset(props.biome, props.tool.at));
-const heroHex = computed(() => battleHexToOffset(props.biome, props.tool.heroHex));
+const at = computed(() => props.tool.at);
+const heroHex = computed(() => props.tool.heroHex);
 const iconPath = computed(() => getPrototype(props.tool.toolKey as THexobjectKey).spritePath ?? '');
 const label = computed(() => {
   if (props.tool.action === 'attack') return t('battle.tool.attack');

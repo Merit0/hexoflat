@@ -2,7 +2,11 @@ import { itemShieldBase, itemShieldSides } from '@hexoflat/engine/battle/shield-
 import { shieldCapacity } from '@hexoflat/engine/battle/defend';
 import { usePriceFor } from '@hexoflat/engine/inventory/use-price';
 import { battleHeroStats } from '@hexoflat/engine/battle/hero-stats';
-import type { BattleCreature, BattleHand, BattleItem } from '@hexoflat/engine/battle/battle-state';
+import type {
+  BattleCreatureView as BattleCreature,
+  BattleHand,
+  BattleItem,
+} from '@hexoflat/engine/battle/battle-state';
 import { BATTLE_HANDS } from '@hexoflat/engine/battle/battle-state';
 import { creatureById, isAlive } from '@hexoflat/engine/battle/battle-board';
 import type { BattleProjection } from '@hexoflat/engine/battle/projection';

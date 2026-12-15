@@ -1,5 +1,5 @@
 import type { IHexCoordinates } from '../../../map/interfaces/hex-tile-config-interface';
-import { HEXOBJECT_KEYS, type THexobjectKey } from '../../../registry/hexobjects-registry';
+import type { THexobjectKey } from '../../../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../../../utils/hex-utils';
 import type { SeededRandom } from '../../../utils/random-seeded';
 import { parseCoordinateKey } from '../../board-cell-map';
@@ -7,11 +7,13 @@ import { isFloor } from '../piece-utils';
 import type { BoardDraft, BoardRegion } from '../types';
 
 export function wallsOfRegion(draft: BoardDraft, region: BoardRegion): IHexCoordinates[] {
+  const { wallObject } = draft;
+  if (!wallObject) return [];
   const roomFloor = new Set(
     region.cells.filter((cell) => isFloor(draft, cell)).map((cell) => coordinateKey(cell)),
   );
   const walls = [...draft.cellMap.entries()]
-    .filter(([, cell]) => cell.exists && cell.hexobject?.hexobjectKey === HEXOBJECT_KEYS.STONE_WALL)
+    .filter(([, cell]) => cell.exists && cell.hexobject?.hexobjectKey === wallObject)
     .map(([key]) => parseCoordinateKey(key))
     .filter((wall) => getHexNeighbors(wall).some((n) => roomFloor.has(coordinateKey(n))));
   const onTheEdge = walls.filter((wall) =>

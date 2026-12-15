@@ -2,15 +2,9 @@ import { EHexCollision, EHexobjectGroup } from '../abstraction/hexobject-abstrac
 import { EDimension } from '../dimensions/dimensions';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import type { TContentDefinition } from './content-schema';
+import type { TContentEntries } from './content-schema';
 
-type TDelveConstructionKeys =
-  | typeof HEXOBJECT_KEYS.CAVE_ENTRANCE
-  | typeof HEXOBJECT_KEYS.CAVE_EXIT
-  | typeof HEXOBJECT_KEYS.DELVE_DESCENT
-  | typeof HEXOBJECT_KEYS.DELVE_EXIT_PORTAL;
-
-export const DELVE_CONSTRUCTION_CONTENT: Record<TDelveConstructionKeys, TContentDefinition> = {
+export const DELVE_CONSTRUCTION_CONTENT = {
   [HEXOBJECT_KEYS.CAVE_ENTRANCE]: {
     hexobjectKey: HEXOBJECT_KEYS.CAVE_ENTRANCE,
     dimension: EDimension.EARTH,
@@ -31,7 +25,15 @@ export const DELVE_CONSTRUCTION_CONTENT: Record<TDelveConstructionKeys, TContent
         willCost: 2,
       },
     },
-    enter: { type: 'WORLD', locationKey: 'cave' },
+    enter: {
+      type: 'WORLD',
+      transition: {
+        from: ['surface'],
+        to: { source: 'DELVE' },
+        arrival: 'VISIT',
+        crossesDimension: true,
+      },
+    },
   },
 
   [HEXOBJECT_KEYS.CAVE_EXIT]: {
@@ -54,7 +56,15 @@ export const DELVE_CONSTRUCTION_CONTENT: Record<TDelveConstructionKeys, TContent
         willCost: 0,
       },
     },
-    enter: { type: 'WORLD', locationKey: 'silesia' },
+    enter: {
+      type: 'WORLD',
+      transition: {
+        from: ['delve'],
+        to: { source: 'LEVEL_UP', orphanBoard: 'silesia' },
+        arrival: 'VISIT',
+        crossesDimension: true,
+      },
+    },
   },
 
   [HEXOBJECT_KEYS.DELVE_DESCENT]: {
@@ -67,7 +77,7 @@ export const DELVE_CONSTRUCTION_CONTENT: Record<TDelveConstructionKeys, TContent
     subtitle: 'content.delveDescent.subtitle',
     description: 'content.delveDescent.description',
     collision: EHexCollision.SOLID,
-    spritePath: `/hex-assets/hex-constructs/${HEXOBJECT_KEYS.CAVE_ENTRANCE}-token-image.png`,
+    spritePath: '/hex-assets/hex-constructs/delve-descent-token-image.png',
     construction: { integrity: 1000, isLocked: false },
     actions: {
       [EHexActionType.ENTER]: {
@@ -77,7 +87,10 @@ export const DELVE_CONSTRUCTION_CONTENT: Record<TDelveConstructionKeys, TContent
         willCost: 2,
       },
     },
-    enter: { type: 'WORLD', locationKey: 'cave' },
+    enter: {
+      type: 'WORLD',
+      transition: { from: ['delve'], to: { source: 'LEVEL_DOWN' }, arrival: 'VISIT' },
+    },
   },
 
   [HEXOBJECT_KEYS.DELVE_EXIT_PORTAL]: {
@@ -100,6 +113,14 @@ export const DELVE_CONSTRUCTION_CONTENT: Record<TDelveConstructionKeys, TContent
         willCost: 0,
       },
     },
-    enter: { type: 'WORLD', locationKey: 'silesia' },
+    enter: {
+      type: 'WORLD',
+      transition: {
+        from: ['delve'],
+        to: { source: 'VISIT_EXIT' },
+        arrival: 'VISIT',
+        crossesDimension: true,
+      },
+    },
   },
-};
+} satisfies TContentEntries;

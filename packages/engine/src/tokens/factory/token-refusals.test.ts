@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AttributeRegistry } from '../registries';
+import { TOKEN_SOURCE_KINDS } from '../token-keys';
 import { ETokenType } from '../../abstraction/hexobject-abstraction';
 import { createTokenFactory } from './create-token-factory';
 import {
@@ -114,7 +115,7 @@ describe('TokenFactory.createBase refusals', () => {
   });
 
   it('accepts every source kind', () => {
-    for (const kind of ['chest', 'grave', 'quest', 'shop', 'upcast', 'dev', 'test']) {
+    for (const kind of TOKEN_SOURCE_KINDS) {
       expect(refusalOf(contextFor(3, { sourceId: `${kind}:map-1.4_7` }))).toBeNull();
     }
   });

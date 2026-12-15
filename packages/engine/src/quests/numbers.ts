@@ -5,7 +5,7 @@ import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { matchingNexts } from './sequences/alternatives';
 import { decoyCandidates } from './sequences/decoys';
 import { RULES, ruleKindOf, type RuleRegistry } from './sequences/rules';
-import { floorKeys, positionOf, type QuestRun, type SeekerBoard } from './quest-state';
+import { floorKeys, positionOf, type QuestRun, type SeekerFloor } from './quest-state';
 
 export interface RevealedHex {
   hex: IHexCoordinates;
@@ -31,7 +31,7 @@ function pickOne<T>(items: readonly T[], random: RandomNumberGenerator): T {
 export function openNeighbors(
   run: QuestRun,
   at: IHexCoordinates,
-  board: SeekerBoard,
+  board: SeekerFloor,
 ): IHexCoordinates[] {
   const floor = floorKeys(board);
   const startKey = coordinateKey(run.start);
@@ -94,7 +94,7 @@ interface Placed {
 
 export function revealRing(
   run: QuestRun,
-  board: SeekerBoard,
+  board: SeekerFloor,
   registry: RuleRegistry = RULES,
 ): RingResult {
   const at = positionOf(run);

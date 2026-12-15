@@ -10,6 +10,7 @@ export interface LootSpreadInput {
   neighbours: readonly LootNeighbour[];
   lists: readonly (readonly LootDrop[])[];
   bag: IInventoryDraft;
+  useVacatedEntry?: boolean;
 }
 
 export interface SpreadDrop {
@@ -44,6 +45,7 @@ export function planLootSpread(input: LootSpreadInput): LootSpreadResult {
     entry: input.entry,
     neighbours: input.neighbours,
     drops: input.lists,
+    useVacatedEntry: input.useVacatedEntry,
   });
   if (result.kind === 'refused') return { ok: false, reason: result.refusal.reason };
   if (!bagTakesAll(input.bag, result.toBag)) return { ok: false, reason: 'BAG_FULL' };

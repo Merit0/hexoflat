@@ -14,6 +14,7 @@ import {
   delveRefusalText,
   withDelveEntrance,
 } from './delve-messages';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 
 const t = (key: string, params?: Record<string, unknown>) => i18n.global.t(key, params ?? {});
 const rejected = (reason: string, closedUntilDay?: number) => [
@@ -81,10 +82,13 @@ describe('the messages of a delve', () => {
   ] as const)(
     'the hover card of a %s entrance says the Will and the state',
     (status, day, label, tone) => {
-      const object = HexObjectFactory.create(HEXOBJECT_KEYS.CAVE_ENTRANCE, {
-        columnIndex: 10,
-        rowIndex: 3,
-      });
+      const object = HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.CAVE_ENTRANCE, {
+          columnIndex: 10,
+          rowIndex: 3,
+        }),
+        HEXOBJECT_KEYS.CAVE_ENTRANCE,
+      );
       const info = buildHexInfo(object, '', t, (key) => i18n.global.te(key));
       const view = withDelveEntrance(
         info,

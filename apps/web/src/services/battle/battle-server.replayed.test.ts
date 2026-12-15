@@ -27,7 +27,10 @@ describe('a replayed battle answer', () => {
       steps: [],
       events: [{ type: 'GRAVE_LOOTED', payload: {} }],
     });
-    const reply = await sendBattle({ kind: 'hero', action: { kind: 'move', hex: { q: 0, r: 0 } } });
+    const reply = await sendBattle({
+      kind: 'hero',
+      action: { kind: 'move', hex: { columnIndex: 9, rowIndex: 8 } },
+    });
     expect(get).toHaveBeenCalledTimes(1);
     expect(reply.steps).toEqual([{ battle: view, events: [] }]);
   });

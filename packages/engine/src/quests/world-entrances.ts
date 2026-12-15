@@ -10,19 +10,22 @@ import { objectDestinationAction, objectTransitionRefusal } from '../map/object-
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { deriveStream } from '../utils/random-seeded';
 import type { ServerWorld } from '../world/server-world';
+import { removeToken, tokenOn } from '../world/token-commands';
 import { ALL_QUESTS } from './all-quests';
 import type { QuestCatalogue } from './quest-definition';
 import type { LocationKey } from '../registry/location-key';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { cloneWorldField, type SeekerEntrance } from './cloned-field';
 import { questDefinitionFor } from './quest-lookup';
+import { heroCellOf, returnHexOf } from '../world/hero-presence';
 
 export const questEntranceId = (questId: string) => `quest-entrance:${questId}`;
 
 function reachableHexes(world: ServerWorld): Set<string> {
   const byKey = new Map(world.map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
   const visited = new Set<string>();
-  const queue = world.heroCoordinates ? [world.heroCoordinates] : [];
+  const start = returnHexOf(world);
+  const queue = start ? [start] : [];
   for (let i = 0; i < queue.length; i++) {
     const at = queue[i];
     const key = coordinateKey(at);
@@ -31,7 +34,7 @@ function reachableHexes(world: ServerWorld): Set<string> {
     if (
       !tile ||
       !isTerrainPassable(tile.terrain) ||
-      tile.hexobject?.collision === EHexCollision.SOLID
+      tokenOn(world.map, tile)?.collision === EHexCollision.SOLID
     )
       continue;
     visited.add(key);
@@ -77,8 +80,8 @@ export function installQuestEntrances(
   let changed = false;
   for (const [questId, objectId] of Object.entries(bindings)) {
     if (wanted.has(questId)) continue;
-    const tile = world.map.tiles.find((entry) => entry.hexobject?.id === objectId);
-    if (tile) tile.hexobject = null;
+    const tile = world.map.tiles.find((entry) => entry.tokenId === objectId);
+    if (tile) removeToken('CROUPIER', world.map, tile);
     delete bindings[questId];
     changed = true;
   }
@@ -87,6 +90,7 @@ export function installQuestEntrances(
   );
   if (!missing.length) return changed;
   const reachable = reachableHexes(world);
+  const hero = returnHexOf(world);
   for (const { questId, placement } of missing) {
     const id = questEntranceId(questId);
     const activation = progress.quests.placementActivations?.[questId];
@@ -98,7 +102,7 @@ export function installQuestEntrances(
         random: deriveStream(world.worldSeed, activation ? `${id}:${activation}` : id),
       },
       {
-        occupied: world.heroCoordinates ? [world.heroCoordinates] : [],
+        occupied: hero ? [hero] : [],
         eligible: (tile) => reachable.has(coordinateKey(tile.coordinates)),
       },
     );
@@ -117,7 +121,7 @@ function placedEntranceTile(
   const objectId = world.questEntrances?.[questId];
   return objectId
     ? world.map.tiles.find(
-        (tile) => tile.hexobject?.hexobjectKey === objectKey && tile.hexobject.id === objectId,
+        (tile) => tile.tokenId === objectId && tokenOn(world.map, tile)?.hexobjectKey === objectKey,
       )
     : undefined;
 }
@@ -144,12 +148,14 @@ function entranceTile(
   const placement = quest.mapObjectPlacement;
   if (world.locationKey !== placement?.targetMap) return null;
   const tile = placedEntranceTile(world, questId, placement.objectKey);
-  if (!tile?.hexobject) return null;
-  const action = objectDestinationAction(tile.hexobject, 'QUEST');
+  const object = tile ? tokenOn(world.map, tile) : null;
+  if (!tile || !object) return null;
+  const action = objectDestinationAction(object, 'QUEST');
   if (action === null) return null;
   const refusal = objectTransitionRefusal(
+    world.map,
     tile,
-    world.heroCoordinates,
+    heroCellOf(world),
     !!(world.battle || world.engagement),
     action,
     HEXOBJECT_KEYS.HAND,
@@ -163,9 +169,10 @@ export function questEntranceFor(
   catalogue: QuestCatalogue = ALL_QUESTS,
 ): SeekerEntrance | null {
   const tile = entranceTile(world, questId, catalogue);
-  if (!tile || !world.heroCoordinates) return null;
+  const start = heroCellOf(world);
+  if (!tile || !start) return null;
   return {
     field: cloneWorldField(world, tile.coordinates),
-    start: { ...world.heroCoordinates },
+    start,
   };
 }

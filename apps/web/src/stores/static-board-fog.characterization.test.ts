@@ -46,7 +46,8 @@ function digest(entries: string[]): string {
 }
 
 function onScreen(tile: IHexTile): boolean {
-  return !!tile.hexobject && (tile.isRevealed || !!tile.hexobject.alwaysVisible);
+  const object = useWorldMapStore().getTileToken(tile);
+  return !!object && (tile.isRevealed || !!object.alwaysVisible);
 }
 
 function frame() {
@@ -59,7 +60,10 @@ function frame() {
     tokens: digest(
       tiles
         .filter(onScreen)
-        .map((t) => `${t.hexobject!.hexobjectKey}@${coordinateKey(t.coordinates)}`),
+        .map(
+          (t) =>
+            `${useWorldMapStore().getTileToken(t)!.hexobjectKey}@${coordinateKey(t.coordinates)}`,
+        ),
     ),
   };
 }
@@ -103,7 +107,7 @@ function freeNeighbour(from: { columnIndex: number; rowIndex: number }, avoid: S
     return (
       tile?.isRevealed &&
       tile.terrain === 'ground' &&
-      !tile.hexobject &&
+      !tile.tokenId &&
       !tile.exit &&
       !avoid.has(coordinateKey(at))
     );
@@ -147,10 +151,12 @@ async function crossNorth() {
 async function enterGate() {
   const world = useWorldMapStore();
   const hero = useHeroStore();
-  const gate = tilesOf().find((t) => t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.HOMELAND_GATE)!;
+  const gate = tilesOf().find(
+    (t) => useWorldMapStore().getTileToken(t)?.hexobjectKey === HEXOBJECT_KEYS.HOMELAND_GATE,
+  )!;
   const beside = getHexNeighbors(gate.coordinates).find((at) => {
     const tile = tileAt(at);
-    return tile && !tile.hexobject && !tile.exit && tile.terrain === 'ground';
+    return tile && !tile.tokenId && !tile.exit && tile.terrain === 'ground';
   })!;
   const at = { locationKey: world.currentLocationKey, mapId: world.currentMapId! };
   await ensurePresence(at);

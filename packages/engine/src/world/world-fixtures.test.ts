@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { hexDistance } from '../utils/hex-utils';
-import { createServerWorld } from './server-world';
 import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
+import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 describe('world fixtures', () => {
   it('places an object on a free hex next to the hero and reports the changed tile', () => {
-    const world = createServerWorld('camping', 'map-1', 'seed', 'hero-1', NO_GEAR);
+    const world = createServerWorld('camping', 'map-1', 'seed', 'hero-1', NO_GEAR, testGame());
     const placed = applyWorldFixture(world, {
       kind: 'place-hexobject',
       key: HEXOBJECT_KEYS.HEALTH_BOTTLE,
@@ -19,12 +21,14 @@ describe('world fixtures', () => {
         t.coordinates.columnIndex === placed.coordinates.columnIndex &&
         t.coordinates.rowIndex === placed.coordinates.rowIndex,
     );
-    expect(tile?.hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.HEALTH_BOTTLE);
+    expect((tile ? tokenOn(world.map, tile) : undefined)?.hexobjectKey).toBe(
+      HEXOBJECT_KEYS.HEALTH_BOTTLE,
+    );
   });
 
   it('does nothing for a hero who stands nowhere', () => {
-    const world = createServerWorld('camping', 'map-1', 'seed', 'hero-1', NO_GEAR);
-    world.heroCoordinates = null;
+    const world = createServerWorld('camping', 'map-1', 'seed', 'hero-1', NO_GEAR, testGame());
+    teleportHero(world, null);
     expect(
       applyWorldFixture(world, { kind: 'place-hexobject', key: HEXOBJECT_KEYS.HEALTH_BOTTLE }),
     ).toBeNull();

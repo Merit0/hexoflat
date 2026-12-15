@@ -3,9 +3,8 @@ import { usePriceFor } from '@hexoflat/engine/inventory/use-price';
 import { battleHeroStats } from '@hexoflat/engine/battle/hero-stats';
 import type { BattleRules } from '@hexoflat/engine/battle/battle-content';
 import {
-  type BattleCreature,
+  type BattleCreatureView as BattleCreature,
   type BattleHand,
-  type BattleHex,
   type BattleItem,
 } from '@hexoflat/engine/battle/battle-state';
 import type { BattleProjection } from '@hexoflat/engine/battle/projection';
@@ -19,12 +18,13 @@ import { controlledHero } from './battle-board-tap';
 import { collectHero, collectToolTarget, deadEnemyAt } from './battle-collect';
 import { effectiveTarget } from './battle-target';
 import type { BattleStage } from './battle-stage';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 
 export type BattleToolAction = 'attack' | 'block' | 'unblock' | 'use' | 'eye' | 'take';
 
 export interface BattleToolHex {
-  heroHex: BattleHex;
-  at: BattleHex;
+  heroHex: IHexCoordinates;
+  at: IHexCoordinates;
   hand: BattleHand;
   toolKey: string;
   action: BattleToolAction | null;
@@ -39,7 +39,7 @@ export interface BattleToolInput {
   ui: {
     stage: BattleStage;
     hand: BattleHand | null;
-    toolAt: BattleHex | null;
+    toolAt: IHexCoordinates | null;
     selectedId?: string | null;
   };
   rules: BattleRules;
@@ -53,26 +53,26 @@ export function battleToolKey(item: BattleItem | null): string {
 function foeAt(
   view: BattleProjection,
   self: BattleCreature,
-  hex: BattleHex,
+  hex: IHexCoordinates,
 ): BattleCreature | null {
   const creature = livingCreatureAt(view, hex);
   return creature && creature.side !== self.side ? creature : null;
 }
 
-function ringOf(view: BattleProjection, self: BattleCreature): BattleHex[] {
+function ringOf(view: BattleProjection, self: BattleCreature): IHexCoordinates[] {
   return view.pending.filter((s) => s.targetId === self.id).flatMap((s) => s.ring);
 }
 
-function inRing(view: BattleProjection, self: BattleCreature, hex: BattleHex): boolean {
+function inRing(view: BattleProjection, self: BattleCreature, hex: IHexCoordinates): boolean {
   return ringOf(view, self).some((h) => sameHex(h, hex));
 }
 
 function toolAnchor(
   view: BattleProjection,
   self: BattleCreature,
-  preferred: BattleHex | null,
+  preferred: IHexCoordinates | null,
   item: BattleItem | null,
-): BattleHex | null {
+): IHexCoordinates | null {
   if (preferred && (isAdjacentHex(self.pos, preferred) || foeAt(view, self, preferred))) {
     return preferred;
   }
@@ -111,7 +111,7 @@ function attackDecision(
   view: BattleProjection,
   self: BattleCreature,
   hand: BattleHand,
-  at: BattleHex,
+  at: IHexCoordinates,
   rules: BattleRules,
   chosenId: string | null,
 ): Decision {
@@ -131,7 +131,7 @@ function attackDecision(
 function blockDecision(
   view: BattleProjection,
   self: BattleCreature,
-  at: BattleHex,
+  at: IHexCoordinates,
   rules: BattleRules,
 ): Decision {
   if (view.placedShields.some((hex) => sameHex(hex, at)))
@@ -154,7 +154,7 @@ function decide(
   view: BattleProjection,
   self: BattleCreature,
   hand: BattleHand,
-  at: BattleHex,
+  at: IHexCoordinates,
   rules: BattleRules,
   chosenId: string | null,
 ): Decision {
@@ -168,7 +168,7 @@ function defaultAnchor(
   self: BattleCreature,
   target: BattleCreature | null,
   chosen: boolean,
-): BattleHex | null {
+): IHexCoordinates | null {
   if (!target) return null;
   return chosen || isAdjacentHex(self.pos, target.pos) ? target.pos : null;
 }
@@ -194,7 +194,7 @@ function buildCollectToolHex(input: BattleToolInput): BattleToolHex | null {
 function eyeOverFallen(
   decision: Decision,
   view: BattleProjection,
-  at: BattleHex,
+  at: IHexCoordinates,
   hand: BattleHand,
   self: BattleCreature,
 ): Decision {

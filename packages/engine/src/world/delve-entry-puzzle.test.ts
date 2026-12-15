@@ -9,7 +9,7 @@ import { delveLevelBoard, delveLevelSeed } from '../delves/delve-levels';
 import { delveStatus } from '../delves/delve-record';
 import { measureDelveEntry } from '../delves/measure-delve-entry';
 import { objectDestinationAction } from '../map/object-transition';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { asSquad } from '../squads/squad-state';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { projectWorldForClient } from './client-projection';
@@ -18,6 +18,9 @@ import { deserializeWorld, serializeWorld } from './server-world';
 import { enterPortalWorld, openPortalWorld } from './portal-world';
 import type { TravelRun } from './travel-types';
 import { actWorld, stepWorld } from './world-commands';
+import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
+import { withTestHeroBack } from './hero-presence-test-setup';
 
 it('REQ-DELVE-012 follows a numbered route on the held map and reveals its descent', () => {
   let { run } = inside();
@@ -38,13 +41,15 @@ it('REQ-DELVE-012 follows a numbered route on the held map and reveals its desce
     )?.secretPathNumber;
     expect(label).toEqual({ value: puzzle.terms[index], hint: index < puzzle.hintSteps });
     expect(
-      tiles.some(({ hexobject }) => hexobject?.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT),
+      tiles.some(
+        (tile) => tokenOn(run.world.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT,
+      ),
     ).toBe(false);
     const outcome = stepWorld(run, target);
     if (!outcome.ok) throw new Error(outcome.code);
     run = {
       ...run,
-      world: deserializeWorld(serializeWorld(outcome.world), 0),
+      world: withTestHeroBack(deserializeWorld(serializeWorld(outcome.world), 0, testGame())),
       progress: outcome.progress,
     };
     expect(run.world.entryPuzzle?.solved).toBe(index + 1);
@@ -57,7 +62,7 @@ it('REQ-DELVE-012 follows a numbered route on the held map and reveals its desce
   }
   expect(
     run.world.map.tiles.find(
-      ({ hexobject }) => hexobject?.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT,
+      (tile) => tokenOn(run.world.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT,
     ),
   ).toMatchObject({ isRevealed: true });
 });
@@ -104,25 +109,30 @@ function numberedChoice(run: TravelRun, exclude?: number) {
   );
 }
 
-function failPath() {
+function failPath(failureEnemy: THexobjectKey = HEXOBJECT_KEYS.LONE_SKELETON) {
   const fixture = inside();
   let { run } = fixture;
+  const generation = run.progress.delves!.records[fixture.gate.id].generation;
+  generation.entryPuzzle = { ...generation.entryPuzzle, failureEnemy };
   const puzzle = run.world.entryPuzzle!;
   for (const target of puzzle.trail.slice(0, puzzle.hintSteps)) run = advance(run, target);
   let enteredWrong = false;
   for (let index = puzzle.hintSteps; index < puzzle.trail.length; index += 1) {
-    expect(run.world.map.tiles.some(({ hexobject }) => asSquad(hexobject))).toBe(false);
+    expect(run.world.map.tiles.some((tile) => asSquad(tokenOn(run.world.map, tile)))).toBe(false);
     const wrong = numberedChoice(run, enteredWrong ? undefined : puzzle.terms[index]);
     run = advance(run, wrong?.coordinates ?? puzzle.trail[index]);
-    if (!enteredWrong && wrong) run.world = deserializeWorld(serializeWorld(run.world), run.now);
+    if (!enteredWrong && wrong)
+      run.world = withTestHeroBack(
+        deserializeWorld(serializeWorld(run.world), run.now, testGame()),
+      );
     enteredWrong ||= !!wrong;
   }
   expect(enteredWrong).toBe(true);
-  const world = deserializeWorld(serializeWorld(run.world), run.now);
+  const world = withTestHeroBack(deserializeWorld(serializeWorld(run.world), run.now, testGame()));
   const enemy = world.map.tiles.find(
-    ({ hexobject }) => hexobject?.hexobjectKey === HEXOBJECT_KEYS.LONE_SKELETON,
+    (tile) => tokenOn(world.map, tile)?.hexobjectKey === failureEnemy,
   )!;
-  expect(enemy).toMatchObject({
+  expect({ isRevealed: enemy.isRevealed, hexobject: tokenOn(world.map, enemy) }).toMatchObject({
     isRevealed: true,
     hexobject: { creature: { squad: { watcher: false } } },
   });
@@ -130,7 +140,7 @@ function failPath() {
   expect(world.engagement).toBeNull();
   expect(
     world.map.tiles.some(
-      ({ hexobject }) => hexobject?.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT,
+      (tile) => tokenOn(world.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT,
     ),
   ).toBe(false);
   return { ...fixture, run: { ...run, world }, enemy };
@@ -156,7 +166,7 @@ it('REQ-DELVE-012 a wrong guess leaves an optional enemy at the end and the gate
     expect(run.world.engagement).toBeNull();
   }
   const exit = run.world.map.tiles.find(
-    ({ hexobject }) => hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
+    (tile) => tokenOn(run.world.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
   )!;
   const left = travel(run, exit.coordinates);
   expect(left.progress.delves?.records[gate.id]).toMatchObject({
@@ -169,6 +179,17 @@ it('REQ-DELVE-012 a wrong guess leaves an optional enemy at the end and the gate
     reason: 'PUZZLE_LOST',
   });
   expect(left.removed).toContain(run.world.mapId);
+});
+
+it('REQ-GEN-KEY-04 the enemy placed on a lost secret path is the one the delve profile names', () => {
+  const { run, gate } = inside();
+  const pinned = run.progress.delves!.records[gate.id].generation.entryPuzzle;
+  expect(pinned.failureEnemy).toBe(DELVE_PROFILES[0].entryPuzzle.failureEnemy);
+  const { run: lost } = failPath(HEXOBJECT_KEYS.SKELETON_PACK);
+  const placed = lost.world.map.tiles.filter((tile) => asSquad(tokenOn(lost.world.map, tile)));
+  expect(placed.map((tile) => tokenOn(lost.world.map, tile)?.hexobjectKey)).toEqual([
+    HEXOBJECT_KEYS.SKELETON_PACK,
+  ]);
 });
 
 it('REQ-DELVE-012 the failure enemy fights only after Attack', () => {
@@ -194,8 +215,8 @@ it('REQ-DELVE-012 a Return Scroll from a lost path closes the entrance without a
     run.world.map.tiles.some(
       (tile) =>
         coordinateKey(tile.coordinates) === coordinateKey(at) &&
-        !tile.hexobject &&
-        canEnter(tile, HERO_STEP),
+        tile.tokenId === null &&
+        canEnter(tile, HERO_STEP, run.world.map),
     ),
   )!;
   const opened = openPortalWorld({ ...run, inventory: stock.current }, target);
@@ -218,7 +239,12 @@ it.each(DELVE_PROFILES)(
     const { recipe, params } = delveLevelBoard(profile, 'entry');
     for (let index = 0; index < 500; index += 1) {
       const seed = `secret-path-check:${index}`;
-      const board = runBoardPipeline(recipe, { seed: delveLevelSeed(seed, 0), params });
+      const board = runBoardPipeline(recipe, {
+        boardId: recipe.id,
+        seed: delveLevelSeed(seed, 0),
+        params,
+        game: testGame(),
+      });
       const { legs } = measureDelveEntry(board, profile, seed, 0);
       expect(legs.length, seed).toBeGreaterThan(0);
       expect(

@@ -55,6 +55,7 @@ import type { ChestLootContext } from '../chests/plan-chest-loot';
 import { isChestOpening } from '../chests/open-chest';
 import { openWorldChest } from '../chests/world-container-space';
 import { type ContainerPrice } from '../containers';
+import { tokenOn } from '../world/token-commands';
 
 export interface HexEngineState {
   map: HexMapModel;
@@ -227,8 +228,8 @@ function applyBattleState(state: HexEngineState, command: BattleCommand): Domain
   return isSquadLifecycleCommand(command) ? applySquadLifecycle(state, command) : [];
 }
 
-function isWorldGate(tile: HexTileModel, actionType: EHexActionType): boolean {
-  return objectActionDestination(tile.hexobject, actionType)?.type === 'WORLD';
+function isWorldGate(map: HexMapModel, tile: HexTileModel, actionType: EHexActionType): boolean {
+  return objectActionDestination(tokenOn(map, tile), actionType)?.type === 'WORLD';
 }
 
 function applyStartHexAction(
@@ -253,7 +254,7 @@ function applyStartHexAction(
 
   const cost = actionCharge(state, tile, actionType);
   const price = willPriceOf(state, parsed.payload, cost);
-  if (isChestOpening(tile, actionType)) {
+  if (isChestOpening(state.map, tile, actionType)) {
     const opened = openWorldChest(state, parsed.payload, ctx.inventory, price);
     if (!opened.ok) return opened.events;
     return [
@@ -283,7 +284,7 @@ function applyStartHexAction(
     });
   }
 
-  if (result.ok && isWorldGate(tile, actionType)) {
+  if (result.ok && isWorldGate(state.map, tile, actionType)) {
     out.push(...closePortalIfOpen(state, parsed.payload.heroId, { kind: 'GATE' }));
   }
 
@@ -345,7 +346,7 @@ function rejectedStart(
 }
 
 function actionCharge(state: HexEngineState, tile: HexTileModel, actionType: EHexActionType) {
-  const cost = actionWillCost(tile, actionType);
+  const cost = actionWillCost(tokenOn(state.map, tile), actionType);
   if (cost <= 0) return 0;
   if (!state.knowledgeContext) return 0;
   return willZoneCharges(state.knowledgeContext) ? cost : 0;

@@ -1,0 +1,270 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the hero position in API answers (real Postgres) > REQ-HERO-04 every endpoint that answers with the hero position answers as recorded 1`] = `
+[
+  {
+    "name": "fresh hero",
+    "presence": null,
+  },
+  {
+    "code": null,
+    "hero": {
+      "coordinates": "7:5",
+      "locationKey": "camping",
+      "mapId": "board#1",
+    },
+    "name": "enter camp",
+    "presence": {
+      "coordinates": "7:5",
+      "locationKey": "camping",
+      "mapId": "board#1",
+    },
+    "result": "applied",
+    "touched": [],
+    "travel": null,
+  },
+  {
+    "name": "ensure camp",
+    "view": {
+      "coordinates": "7:5",
+      "locationKey": "camping",
+      "mapId": "board#1",
+    },
+  },
+  {
+    "code": null,
+    "hero": {
+      "coordinates": "8:5",
+      "locationKey": "camping",
+      "mapId": "board#1",
+    },
+    "name": "step in camp",
+    "presence": {
+      "coordinates": "8:5",
+      "locationKey": "camping",
+      "mapId": "board#1",
+    },
+    "result": "applied",
+    "touched": [],
+    "travel": null,
+  },
+  {
+    "code": "INVALID_STEP",
+    "hero": {
+      "coordinates": "8:5",
+      "locationKey": "camping",
+      "mapId": "board#1",
+    },
+    "name": "refused far step",
+    "presence": {
+      "coordinates": "8:5",
+      "locationKey": "camping",
+      "mapId": "board#1",
+    },
+    "result": "rejected",
+    "touched": [],
+    "travel": null,
+  },
+  {
+    "name": "snapshot camp",
+    "view": {
+      "coordinates": "8:5",
+      "locationKey": "camping",
+      "mapId": "board#1",
+    },
+  },
+  {
+    "code": null,
+    "hero": {
+      "coordinates": "8:5",
+      "locationKey": "camping",
+      "mapId": "board#1",
+    },
+    "name": "enter camp again",
+    "presence": {
+      "coordinates": "8:5",
+      "locationKey": "camping",
+      "mapId": "board#1",
+    },
+    "result": "applied",
+    "touched": [],
+    "travel": null,
+  },
+  {
+    "code": "HERO_ELSEWHERE",
+    "hero": null,
+    "name": "enter elsewhere",
+    "presence": {
+      "coordinates": "8:5",
+      "locationKey": "camping",
+      "mapId": "board#1",
+    },
+    "result": "rejected",
+    "touched": [],
+    "travel": null,
+  },
+  {
+    "hero": {
+      "coordinates": "cell#1",
+      "locationKey": "silesia",
+      "mapId": "board#2",
+    },
+    "name": "relocate silesia",
+    "presence": {
+      "coordinates": "cell#1",
+      "locationKey": "silesia",
+      "mapId": "board#2",
+    },
+  },
+  {
+    "code": null,
+    "hero": {
+      "coordinates": "cell#2",
+      "locationKey": "silesia",
+      "mapId": "board#2",
+    },
+    "name": "step in silesia",
+    "presence": {
+      "coordinates": "cell#2",
+      "locationKey": "silesia",
+      "mapId": "board#2",
+    },
+    "result": "applied",
+    "touched": [],
+    "travel": null,
+  },
+  {
+    "name": "ensure silesia",
+    "view": {
+      "coordinates": "cell#2",
+      "locationKey": "silesia",
+      "mapId": "board#2",
+    },
+  },
+  {
+    "hero": {
+      "coordinates": "8:5",
+      "locationKey": "camping",
+      "mapId": "board#1",
+    },
+    "name": "relocate camp",
+    "presence": {
+      "coordinates": "8:5",
+      "locationKey": "camping",
+      "mapId": "board#1",
+    },
+  },
+  {
+    "name": "snapshot camp after return",
+    "view": {
+      "coordinates": "8:5",
+      "locationKey": "camping",
+      "mapId": "board#1",
+    },
+  },
+  {
+    "hero": {
+      "coordinates": "cell#3",
+      "locationKey": "cave",
+      "mapId": "board#3",
+    },
+    "name": "relocate cave",
+    "presence": {
+      "coordinates": "cell#3",
+      "locationKey": "cave",
+      "mapId": "board#3",
+    },
+  },
+  {
+    "code": null,
+    "hero": {
+      "coordinates": "cell#4",
+      "locationKey": "cave",
+      "mapId": "board#3",
+    },
+    "name": "step in cave",
+    "presence": {
+      "coordinates": "cell#4",
+      "locationKey": "cave",
+      "mapId": "board#3",
+    },
+    "result": "applied",
+    "touched": [],
+    "travel": null,
+  },
+  {
+    "name": "ensure cave",
+    "view": {
+      "coordinates": "cell#4",
+      "locationKey": "cave",
+      "mapId": "board#3",
+    },
+  },
+  {
+    "name": "snapshot cave",
+    "view": {
+      "coordinates": "cell#4",
+      "locationKey": "cave",
+      "mapId": "board#3",
+    },
+  },
+  {
+    "code": null,
+    "hero": {
+      "coordinates": "8:5",
+      "locationKey": "camping",
+      "mapId": "board#1",
+    },
+    "name": "reset delves",
+    "presence": {
+      "coordinates": "8:5",
+      "locationKey": "camping",
+      "mapId": "board#1",
+    },
+    "result": "applied",
+    "touched": [],
+    "travel": {
+      "coordinates": "8:5",
+      "locationKey": "camping",
+      "mapId": "board#1",
+    },
+  },
+  {
+    "name": "snapshot after reset",
+    "view": {
+      "coordinates": "8:5",
+      "locationKey": "camping",
+      "mapId": "board#1",
+    },
+  },
+  {
+    "name": "stored presence",
+    "presence": {
+      "coordinates": "8:5",
+      "locationKey": "camping",
+      "mapId": "board#1",
+    },
+  },
+]
+`;
+
+exports[`the hero position in API answers (real Postgres) > REQ-HERO-04 the camp place a quest returns to is the camp the hero left 1`] = `
+{
+  "after": {
+    "coordinates": "cell#2",
+    "locationKey": "silesia",
+    "mapId": "board#3",
+  },
+  "before": {
+    "coordinates": "cell#1",
+    "locationKey": "silesia",
+    "mapId": "board#1",
+  },
+  "camp": {
+    "coordinates": "7:5",
+    "locationKey": "camping",
+    "mapId": "board#2",
+  },
+  "result": "applied",
+}
+`;

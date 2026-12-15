@@ -1,4 +1,3 @@
-import { LEGACY_ATTRIBUTE_LINE_KEYS } from '../attribute-display';
 import { TOOL_ACTIONS } from '../token-content-schema';
 import { ETokenType } from '../../abstraction/hexobject-abstraction';
 import type { DescriptionLine } from '../token-schema';
@@ -22,7 +21,6 @@ export function descriptionLocaleKeys(): string[] {
   return [
     ...Object.values(TOKEN_LINE_KEYS),
     ...Object.values(ETokenType).map(tokenTypeTextKey),
-    ...LEGACY_ATTRIBUTE_LINE_KEYS,
     ...TOOL_ACTIONS.map(toolTextKey),
   ];
 }

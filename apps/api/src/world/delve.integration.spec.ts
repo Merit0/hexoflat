@@ -22,13 +22,19 @@ import { createTestKit, type TestKit } from '../player/player-test-kit';
 import {
   DESCENT,
   EHexActionTypeForTests,
-  deserializeWorld,
+  findStoredWorld,
   onHeldMap,
   placeHeroIn,
-  serializeWorld,
   standBesideObject,
+  storeHeroOn,
 } from './world-test-support';
+import { saveWorldDocument } from './world-documents';
 import { WorldService, type WorldResponse } from './world.service';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
+import { setHp, participantsOf } from '@hexoflat/engine/battle/participants';
+import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -102,33 +108,25 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
 
   async function heldWorld(player: Player, mapId?: string) {
     const id = mapId ?? (await progressOf(player)).presence.mapId;
-    const raw = await readServerDocument(kit.db, player.expeditionId, `srv-world:${id}`);
-    return raw ? deserializeWorld(JSON.parse(raw), 0) : null;
+    return findStoredWorld(kit.db, player.expeditionId, id);
   }
 
   async function saveWorld(
     { expeditionId }: Player,
     held: NonNullable<Awaited<ReturnType<typeof heldWorld>>>,
   ) {
-    await kit.db.transaction((tx) =>
-      writeServerDocument(
-        tx,
-        expeditionId,
-        `srv-world:${held.mapId}`,
-        JSON.stringify(serializeWorld(held)),
-      ),
-    );
+    await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
   }
 
   async function standBeside(player: Player, { location, hex: gate }: Gate) {
     await placeHeroIn(world, player.userId, player.heroId, location);
     const surface = (await heldWorld(player))!;
     const tileAt = (hex: Hex) => surface.map.tiles.find((tile) => same(tile.coordinates, hex));
-    surface.heroCoordinates = getHexNeighbors(gate).find(
-      (hex) => tileAt(hex)?.terrain === 'ground' && !tileAt(hex)?.hexobject,
+    const stand = getHexNeighbors(gate).find(
+      (hex) => tileAt(hex)?.terrain === 'ground' && tileAt(hex)?.tokenId == null,
     )!;
     tileAt(gate)!.isRevealed = true;
-    await saveWorld(player, surface);
+    await storeHeroOn(kit.db, player, surface, stand);
     await placeHeroIn(world, player.userId, player.heroId, location);
   }
 
@@ -140,7 +138,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
   async function leave(player: Player) {
     const held = (await heldWorld(player))!;
     const exit = held.map.tiles.find(
-      ({ hexobject }) => hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
+      (tile) => tokenOn(held.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
     )!;
     return send(player, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates: exit.coordinates } });
   }
@@ -171,7 +169,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
     const held = (await heldWorld(player))!;
     return getHexNeighbors(held.heroCoordinates!).find((hex) =>
       held.map.tiles.some(
-        (tile) => same(tile.coordinates, hex) && tile.terrain === 'ground' && !tile.hexobject,
+        (tile) => same(tile.coordinates, hex) && tile.terrain === 'ground' && tile.tokenId === null,
       ),
     )!;
   }
@@ -213,7 +211,11 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       const spot = await freeBeside(player);
       const held = (await heldWorld(player))!;
       const tile = held.map.tiles.find((candidate) => same(candidate.coordinates, spot))!;
-      tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.GRAVE, spot);
+      putTestToken(
+        held.map,
+        tile,
+        HexObjectFactory.create(fixtureTokenId(HEXOBJECT_KEYS.GRAVE, spot), HEXOBJECT_KEYS.GRAVE),
+      );
       await saveWorld(player, held);
       const snapshot = (await world.snapshot(player.userId, player.heroId)) as {
         mapId: string;
@@ -234,7 +236,14 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       const spot = await freeBeside(player);
       const held = (await heldWorld(player))!;
       const tile = held.map.tiles.find((candidate) => same(candidate.coordinates, spot))!;
-      tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.SKELETON_PACK, spot);
+      putTestToken(
+        held.map,
+        tile,
+        HexObjectFactory.create(
+          fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, spot),
+          HEXOBJECT_KEYS.SKELETON_PACK,
+        ),
+      );
       tile.isRevealed = true;
       await saveWorld(player, held);
       const attack = await send(player, 'WORLD_ACTION', {
@@ -245,7 +254,10 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect(attack.result).toBe('applied');
       expect((await send(player, 'WORLD_BATTLE', { kind: 'start' })).result).toBe('applied');
       const fighting = (await heldWorld(player))!;
-      fighting.battle!.creatures.find((creature) => creature.side === 'heroes')!.hp = 0;
+      setHp(
+        participantsOf(fighting.battle!).find((creature) => creature.side === 'heroes')!,
+        0,
+      );
       fighting.battle!.outcome = 'defeat';
       fighting.battle!.phase = 'ended';
       await saveWorld(player, fighting);
@@ -432,14 +444,15 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
     async function passThrough(player: Player, key: THexobjectKey) {
       const held = (await heldWorld(player))!;
       const coordinates = standBesideObject(held, key);
-      const gate = held.map.tiles.find((tile) => same(tile.coordinates, coordinates))?.hexobject;
+      const gateTile = held.map.tiles.find((tile) => same(tile.coordinates, coordinates));
+      const gate = gateTile ? tokenOn(held.map, gateTile) : undefined;
       if (
         key === DESCENT &&
         gate?.groupType === EHexobjectGroup.CONSTRUCTION &&
         gate.construction.isLocked
       )
         await giveDelveKeys(player, held.mapId);
-      await saveWorld(player, held);
+      await storeHeroOn(kit.db, player, held);
       const passed = await send(player, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates } });
       expect(passed.result).toBe('applied');
       return passed;
@@ -490,7 +503,14 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       const map = (await heldWorld(player))!;
       const spot = await freeBeside(player);
       const tile = map.map.tiles.find(({ coordinates }) => same(coordinates, spot))!;
-      tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.SKELETON_PACK, spot);
+      putTestToken(
+        map.map,
+        tile,
+        HexObjectFactory.create(
+          fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, spot),
+          HEXOBJECT_KEYS.SKELETON_PACK,
+        ),
+      );
       tile.isRevealed = true;
       await saveWorld(player, map);
       expect(
@@ -528,6 +548,9 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect(
         (await worldKeys(player)).filter((key) => levels.some((id) => key === `srv-world:${id}`)),
       ).toEqual([]);
+      expect(
+        await readServerDocument(kit.db, player.expeditionId, battleBoardMapId(battle.id)),
+      ).toBeNull();
       const ledger = await kit.db
         .select()
         .from(itemLedger)
@@ -612,7 +635,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       });
       const held = (await heldWorld(player))!;
       const coordinates = standBesideObject(held, DESCENT);
-      await saveWorld(player, held);
+      await storeHeroOn(kit.db, player, held);
       const refused = await send(player, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates } });
       expect(refused.result).toBe('rejected');
       expect((await indexOf(player)).delves).toEqual({ [SOUTH]: [mapId] });
@@ -660,22 +683,18 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect(await worldKeys(player)).toEqual(before);
     });
 
-    it('drops the cave stub an older index names', async () => {
+    it('REQ-SAVE-07 refuses the shared cave entry of an older index without rewriting it', async () => {
       const player = await newHero();
       await placeHeroIn(world, player.userId, player.heroId, 'silesia');
       const index = await indexOf(player);
+      const old = JSON.stringify({ ...index, cave: randomUUID() });
       await kit.db.transaction((tx) =>
-        writeServerDocument(
-          tx,
-          player.expeditionId,
-          'srv-index',
-          JSON.stringify({ ...index, cave: randomUUID() }),
-        ),
+        writeServerDocument(tx, player.expeditionId, 'srv-index', old),
       );
-      const { mapId } = (await enterThrough(player, NORTH_GATE)).hero!;
-      const saved = await indexOf(player);
-      expect(saved).not.toHaveProperty('cave');
-      expect(saved.delves).toEqual({ [NORTH]: [mapId] });
+      await expect(world.ensure(player.userId, player.heroId, 'silesia')).rejects.toMatchObject({
+        code: 'SAVE_FORMAT_UNSUPPORTED',
+      });
+      expect(await readServerDocument(kit.db, player.expeditionId, 'srv-index')).toBe(old);
     });
   });
 

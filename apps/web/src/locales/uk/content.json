@@ -311,15 +311,6 @@
         "spark": "Іскра",
         "alien": "Прибулець"
       },
-      "attr": {
-        "heart": "Життя: +{value}",
-        "shield": "Щит +{value}",
-        "force": "Сила +{value}",
-        "mass": "Маса +{value}",
-        "will": "Воля +{value}",
-        "fog": "Туман +{value}",
-        "bag": "Сумка +{value}"
-      },
       "tool": {
         "cut": "Рубка",
         "mine": "Видобуток"

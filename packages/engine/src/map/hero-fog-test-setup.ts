@@ -1,6 +1,6 @@
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { emptyInventoryState } from '../inventory/inventory-state';
-import { upcastToken } from '../inventory/upcast-item-tokens';
+import { testItemToken } from '../tokens/item-token-test-setup';
 import type { HeroSight } from './hero-fog';
 
 // Owned legacy tokens keep their attributes even when that type cannot roll them now.
@@ -12,7 +12,7 @@ export function fogInventory(value: number, equipped = true) {
     type: EHexobjectGroup.EQUIPMENT,
     amount: 1,
     token: {
-      ...upcastToken('hero-1', 'equip.helm', 'shield')!,
+      ...testItemToken('hero-1', 'equip.helm', 'shield')!,
       attributes: [{ key: 'fog', value }],
     },
   };

@@ -3,25 +3,31 @@ import { EHexActionType } from '../enums/hex-action-type';
 import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { emptyInventoryState, mintItem } from '../inventory/inventory-state';
-import { upcastToken } from '../inventory/upcast-item-tokens';
+import { testItemToken } from '../tokens/item-token-test-setup';
 import { applyCommand } from './apply-command';
 import { createContext, toState } from './command-test-context';
 import HexMapModel from '../map/models/hex-map-model';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame, testTokens } from '../world/game-boards-test-setup';
 
 const HERO = 'hero-1';
 
 function setup(type: 'CUT' | 'MINE', bonus = 0) {
   const tool = type === 'CUT' ? 'axe' : 'pickaxe';
   const resource = type === 'CUT' ? 'tree' : 'rock';
-  const map = new HexMapBuilder().name('yield-test').width(2).height(1).build();
+  const map = new HexMapBuilder(testGame()).name('yield-test').width(2).height(1).build();
   const tile = map.tiles[0];
-  tile.hexobject = HexObjectFactory.create(resource, tile.coordinates);
+  putTestToken(
+    map,
+    tile,
+    HexObjectFactory.create(fixtureTokenId(resource, tile.coordinates), resource),
+  );
   const state = toState(map);
   state.inventory = emptyInventoryState(HERO);
   state.inventory.equip.weapon = {
     ...mintItem(state.inventory, tool, 1),
     token: {
-      ...upcastToken(HERO, 'tool', tool)!,
+      ...testItemToken(HERO, 'tool', tool)!,
       attributes: bonus ? [{ key: 'yield', value: bonus }] : [],
     },
   };
@@ -129,7 +135,7 @@ describe('A08 item-scoped harvest bonus', () => {
     inventory.equip.shield = {
       ...mintItem(inventory, 'axe', 1),
       token: {
-        ...upcastToken(HERO, 'second', 'axe')!,
+        ...testItemToken(HERO, 'second', 'axe')!,
         attributes: [{ key: 'yield', value: 2 }],
       },
     };
@@ -152,7 +158,7 @@ describe('A08 item-scoped harvest bonus', () => {
     const saved = JSON.parse(JSON.stringify(test.state.map.toJSON())) as ReturnType<
       HexMapModel['toJSON']
     >;
-    test.state.map = HexMapModel.fromJSON(saved, 1000);
+    test.state.map = HexMapModel.fromJSON(saved, 1000, { tokens: testTokens() });
     test.finish();
     expect(test.ctx.gathering.add).toHaveBeenCalledWith('tree', 3);
     expect(test.tile.pendingAction!.harvestBonus).toBe(2);

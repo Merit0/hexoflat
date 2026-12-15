@@ -1,6 +1,10 @@
 import type { SecretPathNumber } from './hex-tile-model';
 import { Complexity } from '../../enums/complexity';
 import { HexTileModel } from './hex-tile-model';
+import { BoardNotLoadedError, BoardTokenStore } from './board-token-store';
+import type { TokenRegistry } from './token-registry';
+import { plainCopy } from '../../utils/plain-copy';
+import { savedIdOf, savedLock } from './saved-token-fields';
 import { HexTileBuilder } from '../builders/hex-tile-builder';
 import { IHexMapPlacement } from '../../abstraction/hex-map-placement';
 import { IHexCoordinates } from '../interfaces/hex-tile-config-interface';
@@ -14,14 +18,10 @@ import type { IPendingTileAction } from '../../abstraction/hex-tile-abstraction'
 import { EHexActionType } from '../../enums/hex-action-type';
 import { DEFAULT_TERRAIN, type TerrainId } from '../../boards/terrain';
 import { drawnTokenId, playTokenId } from '../../boards/token-ids';
+import { placeToken, restoreToken, tokenOn } from '../../world/token-commands';
 import type { ExitSide } from '../../boards/exits';
-import {
-  hexobjectFromLegacyEncounter,
-  legacySquadKey,
-  squadInstanceOf,
-  withSquadInstance,
-} from '../../squads/squad-migration';
-
+import { SaveDocumentInvalidError } from '../../world/save-document-error';
+import { squadInstanceOf, withSquadInstance } from '../../squads/squad-instance';
 export type TFogPolicy = 'FOG' | 'ALL_REVEALED';
 
 export interface TokenIdSource {
@@ -42,8 +42,6 @@ export interface ISerializedHexTile {
   imagePath?: string;
   tileKey?: RouteName | null;
   coordinates?: IHexCoordinates;
-  r?: number;
-  q?: number;
   isRevealed?: boolean;
   hexobject?: THexobject | null;
   hiddenObject?: THexobject;
@@ -54,7 +52,6 @@ export interface ISerializedHexTile {
   exit?: ExitSide;
   regionId?: string;
   secretPathNumber?: SecretPathNumber;
-  encounter?: unknown;
 }
 
 export interface ISerializedHexMap {
@@ -67,20 +64,6 @@ export interface ISerializedHexMap {
   fogPolicy?: TFogPolicy;
 }
 
-function restoreObjectIdentity(saved: THexobject, built: THexobject): void {
-  if (typeof saved.id === 'string' && saved.id.length > 0) built.id = saved.id;
-}
-
-function savedLock(
-  key: string,
-  built: { chestType?: unknown; isLocked?: boolean },
-  saved: { isLocked?: boolean },
-): boolean | undefined {
-  return built.chestType || key === 'delve-descent'
-    ? (saved.isLocked ?? built.isLocked)
-    : built.isLocked;
-}
-
 export default class HexMapModel implements IWorldMap {
   private _name = '';
   private _width = 0;
@@ -90,6 +73,11 @@ export default class HexMapModel implements IWorldMap {
   private _tiles: HexTileModel[] = [];
   private _fogPolicy: TFogPolicy = 'FOG';
   private _tokenIds: TokenIdSource | null = null;
+  private _tokens: BoardTokenStore;
+
+  constructor(tokens: TokenRegistry) {
+    this._tokens = new BoardTokenStore(tokens);
+  }
 
   set name(mapName: string) {
     this._name = mapName;
@@ -136,7 +124,36 @@ export default class HexMapModel implements IWorldMap {
   }
 
   set tiles(tiles: HexTileModel[]) {
+    if (!this._tokens.loaded) throw new BoardNotLoadedError();
+    const kept = new Set(tiles);
+    for (const tile of this._tiles) if (!kept.has(tile)) tile.joinStore(null);
+    for (const tile of tiles) tile.joinStore(this._tokens);
     this._tiles = tiles;
+  }
+
+  get tokens(): BoardTokenStore {
+    return this._tokens;
+  }
+
+  public tokenById(id: string): THexobject | null {
+    return this._tokens.byId(id);
+  }
+
+  public tokenAt(at: IHexCoordinates): THexobject | null {
+    const tile = this.tileAt(at);
+    return tile ? tokenOn(this, tile) : null;
+  }
+
+  public coveredTokenAt(at: IHexCoordinates): THexobject | null {
+    const tile = this.tileAt(at);
+    return tile ? tokenOn(this, tile, 'COVERED') : null;
+  }
+
+  private tileAt(at: IHexCoordinates): HexTileModel | undefined {
+    return this._tiles.find(
+      ({ coordinates }) =>
+        coordinates.columnIndex === at.columnIndex && coordinates.rowIndex === at.rowIndex,
+    );
   }
 
   get fogPolicy(): TFogPolicy {
@@ -155,24 +172,29 @@ export default class HexMapModel implements IWorldMap {
     this._tokenIds = source ? { ...source } : null;
   }
 
-  public mintTokenId(): string | undefined {
-    if (!this._tokenIds) return undefined;
-    const id = playTokenId(this._tokenIds.boardId, this._tokenIds.next);
-    this._tokenIds.next += 1;
+  public mintTokenId(): string {
+    const source = this.tokenIdSource();
+    const id = playTokenId(source.boardId, source.next);
+    source.next += 1;
     return id;
   }
 
-  public regrownTokenId(at: IHexCoordinates): string | undefined {
-    return this._tokenIds ? drawnTokenId(this._tokenIds.boardId, at) : undefined;
+  public regrownTokenId(at: IHexCoordinates): string {
+    return drawnTokenId(this.tokenIdSource().boardId, at);
+  }
+
+  private tokenIdSource(): TokenIdSource {
+    if (!this._tokenIds) throw new Error('TOKEN_ID_SOURCE_MISSING: the board has no id');
+    return this._tokenIds;
   }
 
   public generateTiles(): void {
-    this._tiles = [];
+    this.tiles = [];
 
     for (let columnIndex = 0; columnIndex < this.width; columnIndex++) {
       for (let rowIndex = 0; rowIndex < this.height; rowIndex++) {
         const hex = new HexTileBuilder().coordinates({ columnIndex, rowIndex }).build();
-
+        hex.joinStore(this._tokens);
         this._tiles.push(hex);
       }
     }
@@ -210,7 +232,7 @@ export default class HexMapModel implements IWorldMap {
   }
 
   public toJSON() {
-    return {
+    return plainCopy({
       name: this.name,
       width: this.width,
       height: this.height,
@@ -222,9 +244,9 @@ export default class HexMapModel implements IWorldMap {
         tileKey: t.tileKey,
         coordinates: t.coordinates,
         isRevealed: t.isRevealed,
-        hexobject: t.hexobject,
-        ...(t.hiddenObject ? { hiddenObject: t.hiddenObject } : {}),
-        ...(!t.hiddenObject && t.movementBlocked ? { movementBlocked: true } : {}),
+        hexobject: tokenOn(this, t),
+        ...(t.coveredTokenId !== null ? { hiddenObject: tokenOn(this, t, 'COVERED')! } : {}),
+        ...(t.coveredTokenId === null && t.movementBlocked ? { movementBlocked: true } : {}),
         resourceSpawner: t.resourceSpawner,
         pendingAction: t.pendingAction,
         ...(t.terrain === DEFAULT_TERRAIN ? {} : { terrain: t.terrain }),
@@ -232,15 +254,15 @@ export default class HexMapModel implements IWorldMap {
         ...(t.regionId ? { regionId: t.regionId } : {}),
         ...(t.secretPathNumber ? { secretPathNumber: t.secretPathNumber } : {}),
       })),
-    };
+    });
   }
 
   public static fromJSON(
     raw: ISerializedHexMap,
     now: number,
-    options: { keepUseActions?: boolean; tokenIds?: TokenIdSource } = {},
+    options: { keepUseActions?: boolean; tokenIds?: TokenIdSource; tokens: TokenRegistry },
   ): HexMapModel {
-    const map = new HexMapModel();
+    const map = new HexMapModel(options.tokens);
     map.tokenIds = options.tokenIds ?? null;
     map.name = raw.name;
     map.width = raw.width;
@@ -251,12 +273,15 @@ export default class HexMapModel implements IWorldMap {
 
     map.tiles = raw.tiles.map((t) => {
       const tile = new HexTileModel();
+      tile.joinStore(map.tokens);
       tile.isRevealed = t.isRevealed ?? false;
       tile.hexBackgroundImagePath = t.imagePath ?? '';
-      tile.coordinates = t.coordinates ?? { rowIndex: t.r ?? 0, columnIndex: t.q ?? 0 };
+      if (!t.coordinates || 'encounter' in t || 'questId' in (t.hexobject ?? {}))
+        throw new SaveDocumentInvalidError('serialized board cell');
+      tile.coordinates = t.coordinates;
 
-      tile.hexobject = this.restoreHexobject(t, tile.coordinates);
-      tile.hiddenObject = this.restoreHexobject({ hexobject: t.hiddenObject }, tile.coordinates);
+      restoreToken(tile, 'TOP', t.hexobject ? this.hydrateHexobject(t.hexobject) : null);
+      restoreToken(tile, 'COVERED', t.hiddenObject ? this.hydrateHexobject(t.hiddenObject) : null);
       tile.movementBlocked = t.movementBlocked ?? false;
 
       tile.resourceSpawner = t.resourceSpawner ?? null;
@@ -277,17 +302,21 @@ export default class HexMapModel implements IWorldMap {
 
       const s = tile.resourceSpawner;
       if (
-        !tile.hexobject &&
+        tile.tokenId === null &&
         !tile.movementBlocked &&
         s?.enabled &&
         typeof s.nextSpawnAt === 'number' &&
         now >= s.nextSpawnAt
       ) {
-        tile.hexobject = HexObjectFactory.create(
-          s.proto.hexobjectKey,
-          tile.coordinates,
-          s.proto.overrides,
-          map.regrownTokenId(tile.coordinates),
+        placeToken(
+          'CROUPIER',
+          map,
+          tile,
+          HexObjectFactory.create(
+            map.regrownTokenId(tile.coordinates),
+            s.proto.hexobjectKey,
+            s.proto.overrides,
+          ),
         );
         s.nextSpawnAt = null;
       }
@@ -296,19 +325,7 @@ export default class HexMapModel implements IWorldMap {
     return map;
   }
 
-  private static restoreHexobject(
-    t: ISerializedHexTile,
-    coord: IHexCoordinates,
-  ): THexobject | null {
-    const fromEncounter = hexobjectFromLegacyEncounter(t.encounter, coord);
-    if (fromEncounter !== undefined) return fromEncounter;
-    if (!t.hexobject) return null;
-    const legacySquad = legacySquadKey(t.hexobject.hexobjectKey);
-    if (legacySquad) return HexObjectFactory.create(legacySquad, coord);
-    return this.hydrateHexobject(t.hexobject, coord);
-  }
-
-  private static hydrateHexobject(saved: THexobject, coord: IHexCoordinates): THexobject {
+  public static hydrateHexobject(saved: THexobject): THexobject {
     const overrides: Record<string, any> = {};
 
     if (typeof saved.quantity === 'number') overrides.quantity = saved.quantity;
@@ -335,8 +352,7 @@ export default class HexMapModel implements IWorldMap {
     if (saved.groupType === EHexobjectGroup.CONSTRUCTION)
       overrides.delveProfileId = saved.construction?.delveProfileId;
 
-    const built = HexObjectFactory.create(saved.hexobjectKey, coord, overrides);
-    restoreObjectIdentity(saved, built);
+    const built = HexObjectFactory.create(savedIdOf(saved), saved.hexobjectKey, overrides);
 
     switch (saved.groupType) {
       case EHexobjectGroup.CREATURE: {

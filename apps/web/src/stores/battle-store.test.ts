@@ -1,6 +1,7 @@
+import { reloadedBattle } from '@hexoflat/engine/battle/battle-entry-test-setup';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import {
   giveTurn,
   hero,
@@ -16,7 +17,7 @@ async function startedOn(order: string[], creatures: BattleCreature[], board = h
   const store = localBattle().store;
   store.prepare(testDeploy(creatures, board), ['hero']);
   await store.start();
-  localBattle().set(giveTurn(structuredClone(localBattle().state()), order));
+  localBattle().set(giveTurn(reloadedBattle(localBattle().state()), order));
   store.takeEvents();
   return store;
 }
@@ -27,7 +28,13 @@ describe('battle store', () => {
   it('opens on prepare, starts only on START BATTLE and closes cleanly', async () => {
     const store = localBattle().store;
     expect(store.isOpen).toBe(false);
-    store.prepare(testDeploy([hero({ q: -2, r: 0 }), skeleton('s1', { q: 2, r: 0 })]), ['hero']);
+    store.prepare(
+      testDeploy([
+        hero({ columnIndex: 7, rowIndex: 8 }),
+        skeleton('s1', { columnIndex: 11, rowIndex: 8 }),
+      ]),
+      ['hero'],
+    );
     expect(store.isOpen).toBe(true);
     expect(store.projection).toBeNull();
 
@@ -44,13 +51,17 @@ describe('battle store', () => {
   it('acts for the local hero on its turn and keeps the batch for the hint line', async () => {
     const store = await startedOn(
       ['hero', 's1'],
-      [hero({ q: 0, r: 0 }), skeleton('s1', { q: 3, r: 0 })],
+      [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 12, rowIndex: 8 })],
     );
-    expect(await localBattle().act({ kind: 'move', hex: { q: 1, r: 0 } }, 10)).toBe(true);
+    expect(
+      await localBattle().act({ kind: 'move', hex: { columnIndex: 10, rowIndex: 8 } }, 10),
+    ).toBe(true);
     expect(store.lastHeroEvents.map((e) => e.type)).toEqual(['CREATURE_MOVED']);
     expect(store.projection?.turnWill).toBe(19);
 
-    expect(await localBattle().act({ kind: 'move', hex: { q: 3, r: 0 } }, 10)).toBe(false);
+    expect(
+      await localBattle().act({ kind: 'move', hex: { columnIndex: 12, rowIndex: 8 } }, 10),
+    ).toBe(false);
     expect(store.lastHeroEvents[0].type).toBe('BATTLE_REJECTED');
     expect(store.projection?.turnWill).toBe(19);
   });
@@ -58,12 +69,16 @@ describe('battle store', () => {
   it('keeps hero clicks while the hero walks, but holds the enemy turn until the board is still', async () => {
     const store = await startedOn(
       ['hero', 's1'],
-      [hero({ q: 0, r: 0 }), skeleton('s1', { q: 3, r: 0 })],
+      [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 12, rowIndex: 8 })],
     );
     store.setAnimating(true);
     expect(store.inputLocked).toBe(false);
-    expect(await localBattle().act({ kind: 'move', hex: { q: 1, r: 0 } }, 10)).toBe(true);
-    expect(await localBattle().act({ kind: 'move', hex: { q: 2, r: 0 } }, 10)).toBe(true);
+    expect(
+      await localBattle().act({ kind: 'move', hex: { columnIndex: 10, rowIndex: 8 } }, 10),
+    ).toBe(true);
+    expect(
+      await localBattle().act({ kind: 'move', hex: { columnIndex: 11, rowIndex: 8 } }, 10),
+    ).toBe(true);
     expect(store.projection?.turnWill).toBe(18);
     store.setAnimating(false);
     expect(await localBattle().act({ kind: 'end-turn' }, 10)).toBe(true);
@@ -77,7 +92,7 @@ describe('battle store', () => {
   it('locks hero input while an enemy turn plays and frees it afterwards', async () => {
     const store = await startedOn(
       ['s1', 'hero'],
-      [hero({ q: 0, r: 0 }), skeleton('s1', { q: 3, r: 0 })],
+      [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 12, rowIndex: 8 })],
     );
     await localBattle().runEnemyTurn(10);
     store.setAnimating(true);
@@ -94,7 +109,7 @@ describe('battle store', () => {
   it('refuses to act for anyone when an enemy holds the turn', async () => {
     const store = await startedOn(
       ['s1', 'hero'],
-      [hero({ q: 0, r: 0 }), skeleton('s1', { q: 3, r: 0 })],
+      [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 12, rowIndex: 8 })],
     );
     expect(store.needsEnemyTurn).toBe(true);
     expect(await localBattle().act({ kind: 'end-turn' })).toBe(false);
@@ -104,22 +119,25 @@ describe('battle store', () => {
   it('walks a path step by step and stops at the first refusal', async () => {
     const store = await startedOn(
       ['hero', 's1'],
-      [hero({ q: 0, r: 0 }), skeleton('s1', { q: 3, r: 0 })],
+      [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 12, rowIndex: 8 })],
     );
     const ok = await localBattle().actAll([
-      { kind: 'move', hex: { q: 1, r: 0 } },
-      { kind: 'move', hex: { q: 3, r: 0 } },
-      { kind: 'move', hex: { q: 1, r: 1 } },
+      { kind: 'move', hex: { columnIndex: 10, rowIndex: 8 } },
+      { kind: 'move', hex: { columnIndex: 12, rowIndex: 8 } },
+      { kind: 'move', hex: { columnIndex: 10, rowIndex: 9 } },
     ]);
     expect(ok).toBe(false);
     expect(store.lastHeroEvents.map((e) => e.type)).toEqual(['CREATURE_MOVED', 'BATTLE_REJECTED']);
-    expect(store.projection?.creatures.find((c) => c.id === 'hero')?.pos).toEqual({ q: 1, r: 0 });
+    expect(store.projection?.creatures.find((c) => c.id === 'hero')?.pos).toEqual({
+      columnIndex: 10,
+      rowIndex: 8,
+    });
   });
 
   it('runs the enemy turn and hides where the enemy struck from in the queue', async () => {
     const store = await startedOn(
       ['s1', 'hero'],
-      [hero({ q: 0, r: 0 }), skeleton('s1', { q: 2, r: 0 })],
+      [hero({ columnIndex: 9, rowIndex: 8 }), skeleton('s1', { columnIndex: 11, rowIndex: 8 })],
     );
     await localBattle().runEnemyTurn(5);
     const events = store.takeEvents();
@@ -133,9 +151,17 @@ describe('battle store', () => {
   });
 
   it('lets the hero answer a task that opened on the enemy turn', async () => {
-    const board = hexagonBoard(3, { '-1,0': 'saw' });
-    const king = skeleton('k', { q: 1, r: 0 }, { kind: 'skeleton-king', force: 2, weight: 3 });
-    const store = await startedOn(['k', 'hero'], [hero({ q: 0, r: 0 }), king], board);
+    const board = hexagonBoard(3, { '8:8': 'saw' });
+    const king = skeleton(
+      'k',
+      { columnIndex: 10, rowIndex: 8 },
+      { kind: 'skeleton-king', force: 2, weight: 3 },
+    );
+    const store = await startedOn(
+      ['k', 'hero'],
+      [hero({ columnIndex: 9, rowIndex: 8 }), king],
+      board,
+    );
     await localBattle().runEnemyTurn(0);
     expect(store.projection?.task?.creatureId).toBe('hero');
     expect(store.needsEnemyTurn).toBe(false);

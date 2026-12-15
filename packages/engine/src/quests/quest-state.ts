@@ -1,10 +1,6 @@
-import { questDropContext } from './quest-drop-context';
 import { z } from 'zod';
 import { questOfferSchema } from './quest-offer';
-import { containerStateSchema } from '../containers/container';
-import { refineTokenEntry } from '../tokens/token-entry';
-import { itemTokenSchema } from '../tokens/token-schema';
-import { upcastDimensionVocabulary } from '../dimensions/upcast-vocabulary';
+import type { ItemToken } from '../tokens/token-schema';
 import { dropContextSchema } from '../tokens/drop-context';
 import { mapTierSchema } from '../tokens/token-keys';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -12,6 +8,7 @@ import { coordinateKey } from '../utils/hex-utils';
 import { TERRAIN_IDS } from '../boards/terrain';
 import { LOCATION_KEYS } from '../registry/location-key';
 import type { SequenceRule } from './sequences/rules';
+import type HexMapModel from '../map/models/hex-map-model';
 
 export const hexSchema = z
   .object({
@@ -22,32 +19,16 @@ export const hexSchema = z
 
 const stepSchema = z.object({ hex: hexSchema, number: z.number().int() }).strict();
 
-const groundItemSchema = z
-  .object({
-    hex: hexSchema,
-    itemKey: z.string().min(1),
-    amount: z.number().int().min(1),
-    token: itemTokenSchema.optional(),
-  })
-  .strict()
-  .superRefine(refineTokenEntry((item) => item.itemKey));
-
-export const chestDropSchema = z
-  .array(
-    z
-      .object({
-        itemKey: z.string().min(1),
-        amount: z.number().int().min(1),
-        guaranteed: z.boolean(),
-      })
-      .strict(),
-  )
-  .min(1);
+export interface QuestGroundStack {
+  hex: IHexCoordinates;
+  itemKey: string;
+  amount: number;
+  token?: ItemToken;
+}
 
 export const collectSchema = z
   .object({
     hero: hexSchema,
-    ground: z.array(groundItemSchema),
     seen: z.array(z.string()),
   })
   .strict();
@@ -83,7 +64,7 @@ export const QuestRunSchema = z
   .object({
     offerId: z.string().min(1),
     generatedOffer: questOfferSchema.optional(),
-    dropContext: dropContextSchema.optional(),
+    dropContext: dropContextSchema,
     seed: z.string().min(1),
     rule: z.object({ kind: z.string().min(1) }).passthrough(),
     terms: z.array(z.number().int()).min(1),
@@ -117,12 +98,10 @@ export const QuestRunSchema = z
         hex: hexSchema,
         kind: z.enum(['real', 'lure']),
         appearedAtStep: z.number().int().nonnegative(),
-        drop: chestDropSchema.optional(),
-        container: containerStateSchema.optional(),
       })
       .strict()
       .nullable(),
-    collect: collectSchema.nullable().default(null),
+    collect: collectSchema.nullable(),
     phase: z.enum(['walking', 'collect', 'ambush', 'lost', 'ended']),
     outcome: z.enum(SEEKER_OUTCOMES).nullable(),
     resolution: z.enum(['treasure', 'lost']).optional(),
@@ -136,15 +115,18 @@ export type QuestRun = Omit<z.infer<typeof QuestRunSchema>, 'rule' | 'collect'> 
 };
 
 export function parseQuestRun(raw: unknown): QuestRun {
-  const run = QuestRunSchema.parse(upcastDimensionVocabulary(raw)) as unknown as QuestRun;
-  return { ...run, dropContext: questDropContext(run) };
+  return QuestRunSchema.parse(raw) as unknown as QuestRun;
 }
 
-export interface SeekerBoard {
+export interface SeekerFloor {
   floor: readonly IHexCoordinates[];
 }
 
-export function floorKeys(board: SeekerBoard): Set<string> {
+export interface SeekerBoard extends SeekerFloor {
+  tokenMap: HexMapModel;
+}
+
+export function floorKeys(board: SeekerFloor): Set<string> {
   return new Set(board.floor.map(coordinateKey));
 }
 

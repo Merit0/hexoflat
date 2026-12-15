@@ -16,11 +16,14 @@ import { getHexNeighbors } from '../utils/hex-utils';
 import { deriveStream } from '../utils/random-seeded';
 import { enterPortalWorld, openPortalWorld } from './portal-world';
 import { respawnWorld } from './respawn-world';
-import { createServerWorld, type ServerWorld } from './server-world';
+import { type ServerWorld } from './server-world';
 import { STATIC_BOARDS } from './static-board-test-setup';
 import { travelWorld } from './travel';
 import type { TravelOutcome, TravelRun } from './travel-types';
 import { findArrivalHex, findEntryHex } from './hero-placement';
+import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
+import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 
@@ -28,7 +31,7 @@ const cellOf = (at: IHexCoordinates | null | undefined): string =>
   at ? `${at.columnIndex}:${at.rowIndex}` : '-';
 
 function freshWorld(key: LocationKey, mapId = `${key}-map`): ServerWorld {
-  return createServerWorld(key, mapId, 'seed', HERO, NO_GEAR);
+  return createServerWorld(key, mapId, 'seed', HERO, NO_GEAR, testGame());
 }
 
 function withScroll(): InventoryState {
@@ -54,6 +57,7 @@ function runFrom(world: ServerWorld, stored: ServerWorld[] = []): TravelRun {
     loadStored: (key) => stored.find((held) => held.locationKey === key) ?? null,
     loadById: (id) => stored.find((held) => held.mapId === id) ?? null,
     create: (key) => freshWorld(key, `fresh-${key}`),
+    game: testGame(),
   };
 }
 
@@ -65,7 +69,9 @@ function arrivalOf(outcome: TravelOutcome): string {
 
 function gateTiles(world: ServerWorld) {
   return world.map.tiles.filter((tile) =>
-    Object.values(EHexActionType).some((action) => objectActionDestination(tile.hexobject, action)),
+    Object.values(EHexActionType).some((action) =>
+      objectActionDestination(tokenOn(world.map, tile), action),
+    ),
   );
 }
 
@@ -112,11 +118,11 @@ function gateArrivals(key: LocationKey): string[] {
   return gateTiles(freshWorld(key)).map((gate) => {
     const world = freshWorld(key);
     const stand = freeCellNear(world.map, gate.coordinates);
-    world.heroCoordinates = stand ? { ...stand } : null;
+    teleportHero(world, stand ? { ...stand } : null);
     for (const tile of world.map.tiles)
       if (cellOf(tile.coordinates) === cellOf(gate.coordinates)) tile.isRevealed = true;
     const outcome = travelWorld(runFrom(world), { kind: 'gate', coordinates: gate.coordinates });
-    return `${gate.hexobject!.hexobjectKey}@${cellOf(gate.coordinates)} -> ${arrivalOf(outcome)}`;
+    return `${tokenOn(world.map, gate)!.hexobjectKey}@${cellOf(gate.coordinates)} -> ${arrivalOf(outcome)}`;
   });
 }
 
@@ -132,7 +138,7 @@ function edgeCrossings(key: LocationKey): string[] {
   const exits = freshWorld(key).map.tiles.filter((tile) => tile.exit);
   return exits.map((exit) => {
     const world = freshWorld(key);
-    world.heroCoordinates = { ...exit.coordinates };
+    teleportHero(world, { ...exit.coordinates });
     const plan = planBoardCrossing(world.map, exit.coordinates, key, { combatActive: false });
     const resting = plan.ok ? cellOf(plan.crossing.restingSpot) : plan.reason;
     const arrival = findArrivalHex(world.map, exit.exit!, deriveStream('seed', 'arrival'));
@@ -145,7 +151,7 @@ function portalRoundTrip(key: LocationKey): string {
   const world = freshWorld(key);
   const target = getHexNeighbors(world.heroCoordinates!).find((at) => {
     const tile = world.map.tiles.find((one) => cellOf(one.coordinates) === cellOf(at));
-    return !!tile && tile.terrain === 'ground' && !tile.exit && !tile.hexobject;
+    return !!tile && tile.terrain === 'ground' && !tile.exit && tile.tokenId === null;
   });
   const opened = openPortalWorld(runFrom(world), target!);
   if (!opened.ok) return `open refused ${opened.code}`;

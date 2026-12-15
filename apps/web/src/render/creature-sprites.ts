@@ -1,12 +1,27 @@
-export const CREATURE_SPRITES = {
-  hero: '/hero-asssets/human-hex.png',
-  skeleton: '/enemy-assets/enemies-sprites/skeleton-hex.png',
-  skeletonKing: '/enemy-assets/boss-hex-images/skeleton-king-hex.png',
-} as const;
+import { CONTENT } from '@hexoflat/engine/content/content-map';
+import { BATTLE_CREATURES, battleTokenKeyOfKind } from '@hexoflat/engine/battle/battle-catalogue';
+import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 
-const KING_KINDS = new Set(['skeleton-king', 'king']);
+type SpriteField = 'spritePath' | 'remainsSpritePath';
 
-export function creatureSprite(side: 'heroes' | 'enemies', kind?: string): string {
-  if (side === 'heroes') return CREATURE_SPRITES.hero;
-  return kind && KING_KINDS.has(kind) ? CREATURE_SPRITES.skeletonKing : CREATURE_SPRITES.skeleton;
+function spriteOfType(key: string, field: SpriteField): string {
+  return (
+    (CONTENT as Readonly<Record<string, Partial<Record<SpriteField, string>>>>)[key]?.[field] ?? ''
+  );
+}
+
+export const HERO_SPRITE = spriteOfType(HEXOBJECT_KEYS.HERO, 'spritePath');
+
+export function creatureSprite(kind: string): string {
+  return spriteOfType(battleTokenKeyOfKind(kind), 'spritePath');
+}
+
+export function remainsSprite(kind: string): string {
+  return spriteOfType(battleTokenKeyOfKind(kind), 'remainsSpritePath');
+}
+
+export function battleCreatureSprites(): string[] {
+  return Object.keys(BATTLE_CREATURES)
+    .flatMap((kind) => [creatureSprite(kind), remainsSprite(kind)])
+    .filter(Boolean);
 }

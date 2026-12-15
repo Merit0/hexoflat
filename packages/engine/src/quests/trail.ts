@@ -1,7 +1,7 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { RandomNumberGenerator } from '../utils/random';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { floorKeys, type SeekerBoard } from './quest-state';
+import { floorKeys, type SeekerFloor } from './quest-state';
 
 export interface Trail {
   trail: IHexCoordinates[];
@@ -106,7 +106,7 @@ function hasRoomAroundTrail(
 }
 
 export function generateTrail(
-  board: SeekerBoard,
+  board: SeekerFloor,
   start: IHexCoordinates,
   length: number,
   random: RandomNumberGenerator,

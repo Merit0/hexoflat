@@ -12,6 +12,8 @@ import { findEntryCoord, floorStepsFrom, openNeighbourCount } from './pieces/rul
 import { cellKeys, draftFrom, pieceContext } from './piece-test-setup';
 import { runBoardPipeline } from './run-board-pipeline';
 import type { BoardDraft } from './types';
+import { testGame } from '../../world/game-boards-test-setup';
+import { tokenOn } from '../../world/token-commands';
 
 const SEEDS = 200;
 
@@ -165,10 +167,15 @@ describe('OBJECTS:squads', () => {
     (model, count) => {
       for (let i = 0; i < SEEDS; i += 1) {
         const seed = `cave-squads-${i}`;
-        const { map, measures } = runBoardPipeline(model, { seed });
-        const squads = map.tiles.filter(
-          ({ hexobject }) => hexobject && isSquadKey(hexobject.hexobjectKey),
-        );
+        const { map, measures } = runBoardPipeline(model, {
+          boardId: model.id,
+          seed,
+          game: testGame(),
+        });
+        const squads = map.tiles.filter((tile) => {
+          const hexobject = tokenOn(map, tile);
+          return hexobject && isSquadKey(hexobject.hexobjectKey);
+        });
         expect(squads, seed).toHaveLength(count);
         for (const a of squads) {
           for (const b of squads) {

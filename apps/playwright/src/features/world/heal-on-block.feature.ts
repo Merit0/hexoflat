@@ -63,7 +63,10 @@ export class HealOnBlockFeature extends BaseFeature {
         const attacker = state!.creatures.find(
           (creature) => creature.id === state!.reaction!.attackerId,
         )!;
-        const point = await this.map.hexBoard.battleHexPoint({ q: attacker.q, r: attacker.r });
+        const point = await this.map.hexBoard.battleHexPoint({
+          columnIndex: attacker.columnIndex,
+          rowIndex: attacker.rowIndex,
+        });
         if (!point) throw new Error('No incoming attacker on the board');
         await this.map.battleTab.clickBoardPoint(point);
         await this.map.battleTab.verifyShieldCount(1, 1);

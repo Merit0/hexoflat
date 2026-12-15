@@ -47,7 +47,8 @@ function checkView(built: ReturnType<typeof view>, will: number): string[] {
   if (tool && (tool.price < 0 || !Number.isFinite(tool.price)))
     problems.push(`tool price ${tool.price}`);
   for (const mark of built.board?.overlay.marks ?? []) {
-    if (!Number.isInteger(mark.hex.q) || !Number.isInteger(mark.hex.r)) problems.push('bad mark');
+    if (!Number.isInteger(mark.hex.columnIndex) || !Number.isInteger(mark.hex.rowIndex))
+      problems.push('bad mark');
   }
   return problems;
 }
@@ -63,10 +64,10 @@ describe('battle view model under random play', () => {
       const store = localBattle().store;
       store.prepare(
         testDeploy([
-          hero({ q: 0, r: 0 }, { hp: 12, maxHp: 12 }),
-          skeleton('s1', { q: 2, r: 0 }),
-          enemyCreature('skeleton-king', 'k', { q: -2, r: 1 }),
-          enemyCreature('skeleton-archer', 'a', { q: 0, r: -3 }),
+          hero({ columnIndex: 9, rowIndex: 8 }, { hp: 12, maxHp: 12 }),
+          skeleton('s1', { columnIndex: 11, rowIndex: 8 }),
+          enemyCreature('skeleton-king', 'k', { columnIndex: 7, rowIndex: 9 }),
+          enemyCreature('skeleton-archer', 'a', { columnIndex: 7, rowIndex: 5 }),
         ]),
         ['hero'],
       );

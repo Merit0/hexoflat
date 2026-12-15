@@ -40,19 +40,22 @@ Content (heroes, cards, enemies, items, statuses, maps, scenarios) is data, vali
 - Schemas: `content-schema.ts`. Content files: `*.content.ts`. Registration: `content-map.ts`, `index.ts`.
 - Display strings are **i18n keys**, never literal text — the engine is language-neutral and `apps/web` resolves them through vue-i18n against `src/locales/{uk,en}/content.json`.
 - `enter.locationKey` in `content-schema.ts` is a plain `z.string()` on purpose: `LocationKey` lives in `world-map-registry.ts`, which pulls in rendering code, and content must stay framework-agnostic.
+- Token type keys are content-checked strings, not a TS union: a new type is one content entry, a sprite file and i18n strings. `HEXOBJECT_KEYS` holds only keys code names; elsewhere use `contentKey('…')`. See `references/token-types.md`.
 - Prefer capability fields over key checks. Example already in the codebase: any object carrying a `heal` field is a valid `USE` target, so adding a new healing object needs no `hexobjectKey` branch anywhere.
 - Write a schema only when a near-term consumer exists. A schema nobody reads is an unverified guess frozen into code.
 
 ## `CONTENT_VERSION` and snapshots
 
-`CONTENT_VERSION` (`src/content/content-version.ts`, currently `3` since DA5a-2) gates save compatibility. `isReadableContentVersion` accepts 2 and 3; any other version is stale (`StaleSnapshotError`, `StaleWorldError`) and its map is replaced — meaning **a bump without a reader for the old version wipes every player's save**.
+`CONTENT_VERSION` (`src/content/content-version.ts`, currently `3` since DA5a-2) gates save compatibility. Client world projections and standalone snapshots require the current content version. Stored world documents follow the stale-board contract in `references/server-world.md`.
+
+**No old save formats (Oleh 2026-12-07).** Saves are reset. Never add a legacy reader, upcaster, schema preprocess or conversion for an old shape; an unknown or old format fails with a clear error. L0a.3 removed the shared save readers (`docs/architecture/TRANSITIONS-PLAN.md` §2). Pinned delve plans use current data with their recorded board pipeline version.
 
 Rule of thumb:
 
-- **Additive change** (new optional field, new content category, new command) → do **not** bump. Old payloads must load with a sensible default.
-- **Breaking change** (field removed, meaning changed, incompatible shape) → stop and ask Oleh for the bump, and say so explicitly in the summary so the save wipe is a decision and not a surprise.
+- **Shape change** (new or removed field, new meaning) → change the schema and its writer; tests cover only the new shape.
+- **`CONTENT_VERSION` bump** → only with Oleh; say so explicitly in the summary.
 
-`serializeState` also writes a SHA-256 checksum over `{version, map, heroes}`; changing what goes into that object changes the checksum shape. Cover both the old-payload and new-payload path with tests.
+`serializeState` also writes a SHA-256 checksum over `{version, map, heroes}`; changing what goes into that object changes the checksum shape. Test the new payload only.
 
 ## Where things live (`packages/engine/src/`)
 
@@ -84,12 +87,13 @@ Read only the file of the topic you touch. Paths are relative to this skill.
 | Inventory and stash                | `references/inventory-stash.md`      | you touch `src/inventory/`, transfers, chests of the camp stash                                                                  |
 | Player aggregates and server world | `references/server-world.md`         | you touch `src/aggregates/`, `src/world/`, presence, travel, projections of the world                                            |
 | Quests and game day                | `references/quests.md`               | you touch `src/quests/`, `src/game-day/`, the quest board, offers, Treasure Seeker, its field or entrances                       |
-| Map placement and destinations     | `references/map-destinations.md`     | you place an object or the hero, ask can stand / can place, change a destination                                                 |
+| Map placement and destinations     | `references/map-destinations.md`     | you place, remove, move or change a token (command layer), ask can stand / can place, change a destination                       |
 | Containers, loot and graves        | `references/loot-containers.md`      | you touch `src/containers/`, `src/loot/`, `src/chests/`, graves, battle collection                                               |
 | Item tokens                        | `references/tokens.md`               | you touch `src/tokens/`, minting, sprites, names, uniques, token storage, secrets                                                |
 | Equipment core and content rules   | `references/equipment.md`            | you touch the attribute registry, its content rules, caps, `resolveHeroStats`, crit, the strike pipeline, hands                  |
 | Each attribute (A01–A10)           | `references/equipment-attributes.md` | you touch sight, Will, Deft Hands, Smart Step, Wisdom, Yield, Trophy, heal on block, block sides                                 |
 | Board generator and delves         | `references/boards-delves.md`        | you touch `src/boards/`, `src/delves/`, `content/delves/`, `src/effort/`                                                         |
+| Token types from content           | `references/token-types.md`          | you add a token type, touch `HEXOBJECT_KEYS`, `contentKey`, `hexobjectKeySchema`, content records or `TOKEN_*` checks            |
 
 ## Checklist before finishing
 

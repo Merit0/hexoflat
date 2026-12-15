@@ -6,8 +6,11 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { asSquad, squadsSeeing } from '../squads/squad-state';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { createDelveWorld } from './delve-world';
-import { createServerWorld, type ServerWorld } from './server-world';
+import { type ServerWorld } from './server-world';
 import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
+import { putTestToken, testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
+import { createServerWorld, teleportHero, withTestHeroBack } from './hero-presence-test-setup';
 
 const BOSS = 'bone-court';
 const MAX_STEPS = 120;
@@ -24,7 +27,7 @@ function enterableOnServer(world: ServerWorld, at: IHexCoordinates): boolean {
       coordinates: tile.coordinates,
       terrain: tile.terrain,
       movementBlocked: tile.movementBlocked,
-      hexobject: tile.hexobject,
+      hexobject: tokenOn(world.map, tile),
       isRevealed: true,
     },
     HERO_STEP,
@@ -41,18 +44,22 @@ function routeTo(world: ServerWorld, to: IHexCoordinates, beside = false, throug
 function bossLevel(secret: string): ServerWorld {
   const entered = enter(undefined, NORTH, { secret });
   const down = move(entered.delves, DESCEND, { secret });
-  return createDelveWorld(down.delves.records[NORTH], 'hero-1', NO_GEAR);
+  return withTestHeroBack(
+    createDelveWorld(down.delves.records[NORTH], 'hero-1', NO_GEAR, testGame()),
+  );
 }
 
 function bossOf(world: ServerWorld): IHexCoordinates {
-  const tile = world.map.tiles.find((candidate) => candidate.hexobject?.hexobjectKey === BOSS);
+  const tile = world.map.tiles.find(
+    (candidate) => tokenOn(world.map, candidate)?.hexobjectKey === BOSS,
+  );
   if (!tile) throw new Error('no boss on this level');
   return tile.coordinates;
 }
 
 describe('the e2e route-to-hex fixture answers from the server map', () => {
   it('REQ-BOARD-013 routes across fog only over hexes the server lets the hero enter', () => {
-    const world = createServerWorld('silesia', 'route-map', 'seed', 'hero-1', NO_GEAR);
+    const world = createServerWorld('silesia', 'route-map', 'seed', 'hero-1', NO_GEAR, testGame());
     const route = routeTo(world, EAST_PASSAGE_TOP)!;
     expect(route.at(-1)).toEqual(EAST_PASSAGE_TOP);
     let from = world.heroCoordinates!;
@@ -68,7 +75,7 @@ describe('the e2e route-to-hex fixture answers from the server map', () => {
   });
 
   it('routes beside a hex and refuses an unreachable one', () => {
-    const world = createServerWorld('silesia', 'route-map', 'seed', 'hero-1', NO_GEAR);
+    const world = createServerWorld('silesia', 'route-map', 'seed', 'hero-1', NO_GEAR, testGame());
     const route = routeTo(world, EAST_PASSAGE_TOP, true)!;
     expect(hexDistance(route.at(-1)!, EAST_PASSAGE_TOP)).toBe(1);
     const walled = world.map.tiles.find((tile) => !enterableOnServer(world, tile.coordinates))!;
@@ -100,16 +107,16 @@ describe('the e2e route-to-hex fixture answers from the server map', () => {
       ) {
         const [step] = routeTo(world, bossOf(world), true, true)!;
         const tile = tileAt(world, step);
-        if (asSquad(tile.hexobject)) {
-          expect(tile.hexobject!.hexobjectKey).not.toBe(BOSS);
-          tile.hexobject = null;
+        if (asSquad(tokenOn(world.map, tile))) {
+          expect(tokenOn(world.map, tile)!.hexobjectKey).not.toBe(BOSS);
+          putTestToken(world.map, tile, null);
           battles += 1;
           continue;
         }
         expect(enterableOnServer(world, step)).toBe(true);
-        world.heroCoordinates = step;
+        teleportHero(world, step);
         for (const seen of squadsSeeing(world.map, step)) {
-          seen.tile.hexobject = null;
+          putTestToken(world.map, seen.tile, null);
           battles += 1;
         }
       }

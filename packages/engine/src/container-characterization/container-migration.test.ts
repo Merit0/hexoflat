@@ -5,11 +5,27 @@ import { chestScene, openAction, runOf, tileOf } from '../chests/chest-test-setu
 import { rollChestLoot } from '../chests/plan-chest-loot';
 import { createChestContainers } from '../chests/create-chest-containers';
 import { king, lootAt, play, TARGET, warrior, won } from '../battle/collect-test-setup';
-import { battleStateSchema } from '../battle/battle-state';
-import { QuestRunSchema } from '../quests/quest-state';
-import { followTruth, must, openChestOf, startQuest } from '../quests/seeker-test-setup';
+import {
+  chestTokenOf,
+  followTruth,
+  forkSeekerBoard,
+  must,
+  openChestOf,
+  startQuest,
+} from '../quests/seeker-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { GOLDEN_SEEDS } from './golden-setup';
+import { testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
+import {
+  readTestBattle,
+  reloadedBattle,
+  snapshotTestBattle,
+} from '../battle/battle-entry-test-setup';
+
+function tokenAt(world: Parameters<typeof tileOf>[0], at: Parameters<typeof tileOf>[1]) {
+  return tokenOn(world.map, tileOf(world, at));
+}
 
 function worldPayload(withContainer: boolean, seed: string) {
   const scene = chestScene(seed);
@@ -19,7 +35,7 @@ function worldPayload(withContainer: boolean, seed: string) {
       sourceId: scene.world.mapId,
       dropContext: worldDropContext(scene.world),
     });
-  const stored = tileOf(scene.world, scene.chest).hexobject!.container;
+  const stored = tokenAt(scene.world, scene.chest)!.container;
   const outcome = actWorld(runOf(scene.world), openAction(scene.chest));
   if (!outcome.ok) throw new Error(outcome.code);
   return {
@@ -45,9 +61,9 @@ describe('CH-P6 a save made before the container opens with the loot a fresh one
     for (const make of [() => warrior('e1', TARGET), () => king('e1', TARGET)]) {
       const fresh = won([make()], { seed });
       expect(fresh.collect!.graves[0].container?.status).toBe('full');
-      const oldJson = structuredClone(fresh);
+      const oldJson = snapshotTestBattle(fresh);
       delete oldJson.collect!.graves[0].container;
-      const old = battleStateSchema.parse(JSON.parse(JSON.stringify(oldJson)));
+      const old = readTestBattle(oldJson);
       expect(old.collect!.graves[0].container).toBeUndefined();
       const a = play(fresh, lootAt(TARGET));
       const b = play(old, lootAt(TARGET));
@@ -56,26 +72,27 @@ describe('CH-P6 a save made before the container opens with the loot a fresh one
     }
   });
 
-  it.each(GOLDEN_SEEDS)('quest chest, seed %s: old run (drop only) = fresh container', (seed) => {
-    const state = startQuest('seeker-1', seed);
-    const end = followTruth(state, 10);
-    expect(end.run.chest!.container?.status).toBe('full');
-    const oldRun = QuestRunSchema.parse(JSON.parse(JSON.stringify(end.run)));
-    delete oldRun.chest!.container;
-    const a = must(openChestOf(state, end));
-    const b = must(openChestOf(state, { progress: end.progress, run: oldRun as never }));
-    expect(b.events).toEqual(a.events);
-  });
+  it.each(GOLDEN_SEEDS)(
+    'quest chest, seed %s: a lazy roll matches the stored container',
+    (seed) => {
+      const state = startQuest('seeker-1', seed);
+      const end = followTruth(state, 10);
+      expect(chestTokenOf(state.board, end.run).container?.status).toBe('full');
+      const old = { ...state, board: forkSeekerBoard(state.board) };
+      delete chestTokenOf(old.board, end.run).container;
+      expect(chestTokenOf(old.board, end.run).container).toBeUndefined();
+      const a = must(openChestOf(state, end));
+      const b = must(openChestOf(old, end));
+      expect(b.events).toEqual(a.events);
+    },
+  );
 
-  it('a quest run with neither drop nor container still rolls lazily', () => {
+  it('a standalone quest run without a container rolls lazily', () => {
     const state = startQuest('seeker-1', 'golden-1');
     const end = followTruth(state, 10);
-    const bare = structuredClone(end.run);
-    delete bare.chest!.container;
-    delete bare.chest!.drop;
-    expect(must(openChestOf(state, { progress: end.progress, run: bare })).events).toEqual(
-      must(openChestOf(state, end)).events,
-    );
+    const bare = { ...state, board: forkSeekerBoard(state.board) };
+    delete chestTokenOf(bare.board, end.run).container;
+    expect(must(openChestOf(bare, end)).events).toEqual(must(openChestOf(state, end)).events);
   });
 });
 
@@ -85,18 +102,20 @@ describe('CH-P6 the generated cave', () => {
     (seed) => {
       const { world } = chestScene(seed);
       const chests = world.map.tiles.filter(
-        (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CHEST && tile.hexobject.container,
+        (tile) =>
+          tokenOn(world.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CHEST &&
+          tokenOn(world.map, tile)!.container,
       );
       expect(chests.length).toBeGreaterThan(0);
       for (const tile of chests) {
         const lazy = [
-          rollChestLoot(tile, {
+          rollChestLoot(world.map, tile, {
             seed: world.worldSeed,
             sourceId: world.mapId,
             dropContext: worldDropContext(world),
           }),
         ];
-        expect(tile.hexobject!.container!.contents).toEqual(lazy);
+        expect(tokenOn(world.map, tile)!.container!.contents).toEqual(lazy);
       }
     },
   );
@@ -105,11 +124,15 @@ describe('CH-P6 the generated cave', () => {
 describe('CH-P6 serialization keeps contents and status', () => {
   it('world: a full chest and the emptied open chest survive a save and load', () => {
     const { scene } = worldPayload(true, 'golden-4');
-    const opened = tileOf(scene.world, scene.chest).hexobject!;
+    const opened = tokenAt(scene.world, scene.chest)!;
     expect(opened.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
     expect(opened.container).toMatchObject({ status: 'empty', contents: [] });
-    const loaded = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(scene.world))), 1_000);
-    expect(tileOf(loaded, scene.chest).hexobject!.container).toEqual(opened.container);
+    const loaded = deserializeWorld(
+      JSON.parse(JSON.stringify(serializeWorld(scene.world))),
+      1_000,
+      testGame(),
+    );
+    expect(tokenAt(loaded, scene.chest)!.container).toEqual(opened.container);
 
     const fresh = chestScene('golden-5');
     createChestContainers(fresh.world.map, {
@@ -117,17 +140,20 @@ describe('CH-P6 serialization keeps contents and status', () => {
       sourceId: fresh.world.mapId,
       dropContext: worldDropContext(fresh.world),
     });
-    const full = tileOf(fresh.world, fresh.chest).hexobject!.container!;
+    const full = tokenAt(fresh.world, fresh.chest)!.container!;
     expect(full.status).toBe('full');
     expect(full.contents!.length).toBe(1);
-    const back = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(fresh.world))), 1_000);
-    expect(tileOf(back, fresh.chest).hexobject!.container).toEqual(full);
+    const back = deserializeWorld(
+      JSON.parse(JSON.stringify(serializeWorld(fresh.world))),
+      1_000,
+      testGame(),
+    );
+    expect(tokenAt(back, fresh.chest)!.container).toEqual(full);
   });
 
   it('grave: contents and status survive a save and load, before and after looting', () => {
     const fresh = won([king('e1', TARGET)], { seed: 'golden-6' });
-    const roundTrip = (state: typeof fresh) =>
-      battleStateSchema.parse(JSON.parse(JSON.stringify(state)));
+    const roundTrip = (state: typeof fresh) => reloadedBattle(state);
     const before = fresh.collect!.graves[0].container!;
     expect(before.contents!.flat().length).toBeGreaterThan(0);
     expect(roundTrip(fresh).collect!.graves[0].container).toEqual(before);
@@ -141,15 +167,12 @@ describe('CH-P6 serialization keeps contents and status', () => {
   it('quest chest: contents and status survive a save and load, before and after OPEN', () => {
     const state = startQuest('seeker-1', 'golden-7');
     const end = followTruth(state, 10);
-    const before = end.run.chest!.container!;
+    const before = chestTokenOf(state.board, end.run).container!;
     expect(before.contents![0].length).toBeGreaterThan(0);
-    expect(QuestRunSchema.parse(JSON.parse(JSON.stringify(end.run))).chest!.container).toEqual(
-      before,
-    );
+    expect(chestTokenOf(forkSeekerBoard(state.board), end.run).container).toEqual(before);
     const opened = must(openChestOf(state, end)).run;
-    expect(opened.chest!.container).toMatchObject({ status: 'empty', contents: [] });
-    expect(QuestRunSchema.parse(JSON.parse(JSON.stringify(opened))).chest!.container).toEqual(
-      opened.chest!.container,
-    );
+    const emptied = chestTokenOf(state.board, opened).container;
+    expect(emptied).toMatchObject({ status: 'empty', contents: [] });
+    expect(chestTokenOf(forkSeekerBoard(state.board), opened).container).toEqual(emptied);
   });
 });

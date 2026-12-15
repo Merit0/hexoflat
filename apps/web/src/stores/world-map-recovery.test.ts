@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { createApp, defineComponent } from 'vue';
-import { createServerWorld } from '@hexoflat/engine';
+import { createApp, defineComponent, toRaw } from 'vue';
+import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
@@ -24,6 +24,8 @@ import { holdServedWorld, fakeStandIn, seedFakeSession } from '@/test-support/fa
 import { useHeroStore } from './hero-store';
 import { useWorldMapStore } from './world-map-store';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -47,7 +49,7 @@ const tileOf = (map: HexMapModel, at: IHexCoordinates) =>
 function walkableNeighbour(map: HexMapModel, from: IHexCoordinates): IHexCoordinates {
   return getHexNeighbors(from).find((hex) => {
     const tile = tileOf(map, hex);
-    return !!tile && tile.isRevealed && !tile.hexobject && tile.terrain === 'ground';
+    return !!tile && tile.isRevealed && !tile.tokenId && tile.terrain === 'ground';
   })!;
 }
 
@@ -57,7 +59,9 @@ function inSilesia() {
   hero.hero.id = HERO;
   seedFakeSession(HERO);
   hero.loadKnowledge();
-  holdServedWorld(createServerWorld('silesia', 'silesia-map', 'expedition-seed', HERO, NO_GEAR));
+  holdServedWorld(
+    createServerWorld('silesia', 'silesia-map', 'expedition-seed', HERO, NO_GEAR, testGame()),
+  );
   fakeStandIn('silesia');
   const world = useWorldMapStore();
   world.goToLocation('silesia');
@@ -92,12 +96,23 @@ function holdHeroInCave(): string {
 
 function bottleBeside(map: HexMapModel, from: IHexCoordinates) {
   const spot = walkableNeighbour(map, from);
-  tileOf(fakeStoredWorld('silesia-map')!.map, spot)!.hexobject = HexObjectFactory.create(
-    HEXOBJECT_KEYS.HEALTH_BOTTLE,
-    spot,
+  putTestToken(
+    fakeStoredWorld('silesia-map')!.map,
+    tileOf(fakeStoredWorld('silesia-map')!.map, spot)!,
+    HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot),
+      HEXOBJECT_KEYS.HEALTH_BOTTLE,
+    ),
   );
   const tile = tileOf(map, spot)!;
-  tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot);
+  putTestToken(
+    toRaw(map),
+    toRaw(tile),
+    HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot),
+      HEXOBJECT_KEYS.HEALTH_BOTTLE,
+    ),
+  );
   return tile;
 }
 
@@ -160,7 +175,9 @@ describe('recovering the map the server holds (MAPFIX-6)', () => {
   it('REQ-3: two MAP_MISMATCH refusals in a row make one recovery request and no error screen', async () => {
     const { world } = inSilesia();
     const view = showRouteOf('silesia');
-    fakeStoreWorld(createServerWorld('silesia', 'silesia-remade', 'remade-seed', HERO, NO_GEAR));
+    fakeStoreWorld(
+      createServerWorld('silesia', 'silesia-remade', 'remade-seed', HERO, NO_GEAR, testGame()),
+    );
     fakeStandIn('silesia');
     const post = vi.mocked(apiClient.post).getMockImplementation()!;
     let release: () => void = () => {};

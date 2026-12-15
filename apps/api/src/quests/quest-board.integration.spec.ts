@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
-import { parseQuestRunDoc, serializeWorld, type ProgressState } from '@hexoflat/engine';
+import { parseQuestRunDoc, serializeWorldDocument, type ProgressState } from '@hexoflat/engine';
 import { deserializeWorld } from '../world/world-test-support';
 import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spot';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
@@ -14,6 +14,7 @@ import {
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
 import { arriveAtQuestEntrance } from '../test-support/quest-entrance';
+import { teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { WorldService } from '../world/world.service';
 import { QuestRunService } from './quest-run.service';
 
@@ -334,9 +335,9 @@ describe.skipIf(!dbAvailable)('generated quest board (PostgreSQL)', () => {
       await world.ensure(player.userId, player.heroId, 'silesia'),
       Date.now(),
     );
-    terrain.heroCoordinates = null;
+    teleportHero(terrain, null);
     const expeditionId = await ensureExpedition(kit.db, player.userId, player.heroId);
-    const raw = JSON.stringify(serializeWorld(terrain));
+    const raw = JSON.stringify(serializeWorldDocument(terrain));
     const key = `srv-world:${terrain.mapId}`;
     await kit.db.transaction((tx) => writeServerDocument(tx, expeditionId, key, raw));
     const offer = (await board(player)).offers.find(({ templateId }) => templateId === 'seeker-1')!;

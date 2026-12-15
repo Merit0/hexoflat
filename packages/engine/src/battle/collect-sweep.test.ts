@@ -6,7 +6,9 @@ import { BATTLE_RULES } from './battle-content';
 import type { BattleState } from './battle-state';
 import { playOutSquad } from './collect-playout-setup';
 import { graveAt } from './collect';
-import { hexKey, hexNeighbours } from './hex-battle-geom';
+import { hexNeighbours } from './hex-battle-geom';
+import { coordinateKey } from '../utils/hex-utils';
+import { participantsOf, hpOf, moveParticipant, positionOf } from './participants';
 
 const ON = { ...BATTLE_RULES, graveLootEnabled: true };
 const SEEDS = 500;
@@ -17,7 +19,7 @@ function playOut(seed: number): BattleState {
 }
 
 describe('REQ-LOOT-087 500 battles played by the hero bot', () => {
-  it('makes one grave per death hex and never drops loot onto a grave, a wall or the entry hex', () => {
+  it('makes one grave per death hex and only uses the vacated entry for the last drop', () => {
     let victories = 0;
     let looted = 0;
     for (let seed = 0; seed < SEEDS; seed++) {
@@ -28,20 +30,20 @@ describe('REQ-LOOT-087 500 battles played by the hero bot', () => {
       }
       victories++;
       const deathHexes = new Set(
-        battle.creatures
-          .filter((c) => c.side === 'enemies' && c.hp === 0)
-          .map((c) => hexKey(c.pos)),
+        participantsOf(battle)
+          .filter((c) => c.side === 'enemies' && hpOf(c) === 0)
+          .map((c) => coordinateKey(positionOf(battle, c))),
       );
-      expect(battle.collect!.graves.map((g) => hexKey(g.hex)).sort()).toEqual(
+      expect(battle.collect!.graves.map((g) => coordinateKey(g.hex)).sort()).toEqual(
         [...deathHexes].sort(),
       );
 
       for (const grave of [...battle.collect!.graves]) {
-        const player = battle.creatures.find((c) => c.side === 'heroes')!;
+        const player = participantsOf(battle).find((c) => c.side === 'heroes')!;
         const around = hexNeighbours(grave.hex).filter((hex) => isFreeHex(battle, hex, player.id));
         if (around.length === 0) continue;
         const entry = around[0];
-        player.pos = { ...entry };
+        moveParticipant(battle, player, { ...entry });
         const before = battle.collect!.items.length;
         const result = applyBattleCommand(
           battle,
@@ -64,14 +66,18 @@ describe('REQ-LOOT-087 500 battles played by the hero bot', () => {
         for (const item of fresh) {
           expect(isPassableHex(next, item.hex)).toBe(true);
           expect(graveAt(next.collect!, item.hex)).toBeNull();
-          expect(hexKey(item.hex)).not.toBe(hexKey(entry));
         }
-        expect(next.collect!.items.some((item) => hexKey(item.hex) === hexKey(entry))).toBe(false);
-        expect(new Set(next.collect!.items.map((item) => hexKey(item.hex))).size).toBe(
+        const entryKey = coordinateKey(entry);
+        if (fresh.some((item) => coordinateKey(item.hex) === entryKey)) {
+          expect(around.length).toBeGreaterThanOrEqual(3);
+          expect(fresh).toHaveLength(around.length);
+          expect(coordinateKey(fresh.at(-1)!.hex)).toBe(entryKey);
+          expect(positionOf(next, player)).toEqual(grave.hex);
+        }
+        expect(new Set(next.collect!.items.map((item) => coordinateKey(item.hex))).size).toBe(
           next.collect!.items.length,
         );
         battle.collect = next.collect;
-        battle.creatures = next.creatures;
       }
     }
     expect(victories).toBeGreaterThan(50);

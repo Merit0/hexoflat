@@ -1,4 +1,8 @@
-import type { BattleCreature, BattleHand, BattleItem } from '@hexoflat/engine/battle/battle-state';
+import type {
+  BattleCreatureView as BattleCreature,
+  BattleHand,
+  BattleItem,
+} from '@hexoflat/engine/battle/battle-state';
 import { battleToolKeyOf } from '@/render/battle/battle-tool-key';
 
 export interface BattleRowHand {

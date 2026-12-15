@@ -4,18 +4,26 @@ import { pickupStack } from '../loot';
 import { openInSpace } from '../containers';
 import { carriesUniqueDrops } from '../containers/unique-drops';
 import { lootTableOf } from '../content/loot-tables.content';
-import { fallenEnemies, graveCarriersAt } from './grave-carriers';
+import { fallenEnemies } from './grave-carriers';
+import { BATTLE_CREATURES, lootTableIdOfKind } from './battle-catalogue';
 import { createGraveContainer } from './grave-contents';
 import { collectActorRefusal, graveAt, graveSpace } from './grave-container-space';
 import { isFreeHex } from './battle-board';
 import type { BattleAction } from './battle-commands';
-import type { BattleCreature, BattleHex, BattleState, CollectState, Grave } from './battle-state';
+import type { BattleCreature, BattleState, CollectState, Grave } from './battle-state';
 import { isAdjacentHex, sameHex } from './hex-battle-geom';
+import { moveParticipant, positionOf, attachGraveContainer } from './participants';
 import { reject, type BattleRejection } from './battle-rejection';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 
 export { graveAt };
 
 export interface CollectContext {
+  game?: import('../world/game-boards').GameBoards;
+  prepareHands?: (
+    actor: BattleCreature,
+    hands: BattleCreature['hands'],
+  ) => BattleCreature['hands'] | null;
   inventory?: IInventoryDraft;
 }
 
@@ -35,20 +43,20 @@ export function lootLeft(collect: CollectState): boolean {
 
 export function enterCollectPhase(state: BattleState): DomainEvent[] {
   const graves: Grave[] = [];
-  for (const { pos } of fallenEnemies(state)) {
-    if (graves.some((grave) => sameHex(grave.hex, pos))) continue;
-    const carriers = graveCarriersAt(state, pos);
-    const bonuses = carriers.map(({ creature }) => creature.trophyBonus ?? 0);
+  for (const creature of fallenEnemies(state)) {
+    const table = lootTableIdOfKind(creature.kind);
     const grave: Grave = {
-      hex: { ...pos },
-      tables: carriers.map(({ tableId }) => tableId),
-      dimensions: carriers.map(({ dimension }) => dimension),
+      id: creature.id,
+      hex: { ...positionOf(state, creature) },
+      tables: table ? [table] : [],
+      dimensions: table ? [BATTLE_CREATURES[creature.kind].dimension] : [],
       examined: false,
-      ...(bonuses.some((bonus) => bonus > 0) ? { trophyBonuses: bonuses } : {}),
+      ...(creature.trophyBonus ? { trophyBonuses: [creature.trophyBonus] } : {}),
     };
-    graves.push({ ...grave, container: createGraveContainer(state, grave) });
-    if (grave.tables.some((id) => carriesUniqueDrops(lootTableOf(id))))
-      delete state.uniqueDropOverride;
+    const withContents = { ...grave, container: createGraveContainer(state, grave) };
+    attachGraveContainer(state, withContents);
+    graves.push(withContents);
+    if (table && carriesUniqueDrops(lootTableOf(table))) delete state.uniqueDropOverride;
   }
   state.collect = { graves, items: [] };
   return [
@@ -66,7 +74,7 @@ function noInventory(): IInventoryDraft {
 export function lootGrave(
   state: BattleState,
   actor: BattleCreature,
-  hex: BattleHex,
+  hex: IHexCoordinates,
   ctx: CollectContext,
 ): DomainEvent[] | BattleRejection {
   const opened = openInSpace(graveSpace(), state, actor.id, hex, ctx.inventory ?? noInventory());
@@ -76,14 +84,14 @@ export function lootGrave(
 export function pickupLoot(
   state: BattleState,
   actor: BattleCreature,
-  hex: BattleHex,
+  hex: IHexCoordinates,
   ctx: CollectContext,
 ): DomainEvent[] | BattleRejection {
   const collect = state.collect!;
   const picked = pickupStack({
     stacks: collect.items,
     isTarget: (item) => sameHex(item.hex, hex),
-    adjacent: isAdjacentHex(actor.pos, hex),
+    adjacent: isAdjacentHex(positionOf(state, actor), hex),
     bag: ctx.inventory ?? noInventory(),
   });
   if (!picked.ok) return reject(picked.reason);
@@ -105,12 +113,11 @@ export function pickupLoot(
 export function collectStep(
   state: BattleState,
   mover: BattleCreature,
-  hex: BattleHex,
+  hex: IHexCoordinates,
 ): DomainEvent[] | BattleRejection {
-  if (!isAdjacentHex(mover.pos, hex)) return reject('NOT_ADJACENT');
+  if (!isAdjacentHex(positionOf(state, mover), hex)) return reject('NOT_ADJACENT');
   if (!isFreeHex(state, hex)) return reject('HEX_BLOCKED');
-  const from = { ...mover.pos };
-  mover.pos = { ...hex };
+  const from = moveParticipant(state, mover, hex);
   return [
     {
       type: 'CREATURE_MOVED',

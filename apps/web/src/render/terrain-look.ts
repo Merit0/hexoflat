@@ -20,7 +20,7 @@ const TERRAIN_LOOKS: Partial<Record<TerrainId, TerrainLook>> = {
     sprite: null,
   },
   ...Object.fromEntries(
-    (['rubble', 'ledge', 'oil', 'saw'] as const).map((id) => [id, BATTLE_RELIEF_ON_MAP]),
+    (['rubble', 'ledge', 'oil'] as const).map((id) => [id, BATTLE_RELIEF_ON_MAP]),
   ),
 };
 

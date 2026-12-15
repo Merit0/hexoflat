@@ -1,9 +1,11 @@
 import { battleItem } from '@hexoflat/engine/battle/battle-catalogue';
-import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import { BATTLE_CENTRE } from '@hexoflat/engine/battle/hex-battle-geom';
+import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
 import { battlefieldSeed, generateBattlefield } from '@hexoflat/engine/battle/battlefield';
 import { deployBattle, type Vector } from '@hexoflat/engine/battle/battlefield-setup';
 import { CAVE_MODEL } from '@hexoflat/engine/content/boards/models/cave';
-import type { BattleDeploy } from '@/stores/battle-store';
+import type { BattleLayoutDeploy } from '@/stores/battle-store';
 
 export const DEV_REFERENCE_FRAME = {
   width: CAVE_MODEL.frame.columns,
@@ -47,7 +49,7 @@ export function devBattleHero(id: string): BattleCreature {
     id,
     side: 'heroes',
     kind: 'hero',
-    pos: { q: 0, r: 0 },
+    pos: { ...BATTLE_CENTRE },
     hp: 6,
     maxHp: 6,
     weight: 1,
@@ -66,12 +68,16 @@ export interface DevBattlefieldOptions {
 }
 
 export interface DevBattle {
-  deploy: BattleDeploy;
+  deploy: BattleLayoutDeploy;
   heroIds: string[];
 }
 
 export function buildDevBattle(options: DevBattlefieldOptions): DevBattle {
-  const field = generateBattlefield('crypt', battlefieldSeed(options.seed, 0));
+  const field = generateBattlefield(
+    'crypt',
+    battlefieldSeed(options.seed, 0),
+    battleBoardMapId('dev'),
+  );
   const heroes = DEV_HEROES.slice(0, options.withFriend ? 2 : 1);
   const { setup, zones } = deployBattle({
     battleId: 'dev',

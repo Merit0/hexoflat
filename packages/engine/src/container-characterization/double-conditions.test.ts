@@ -23,7 +23,13 @@ import {
 } from '../battle/collect-test-setup';
 import { positionOf } from '../quests/quest-state';
 import { seekerCollectStep } from '../quests/seeker-chest';
-import { followTruth, must, openChestOf, startQuest } from '../quests/seeker-test-setup';
+import {
+  followTruth,
+  must,
+  openChestOf,
+  startQuest,
+  withChestAt,
+} from '../quests/seeker-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { hexDistance } from '../utils/hex-utils';
 
@@ -40,7 +46,8 @@ function worldOf(
 
 function farGround(scene: ReturnType<typeof chestScene>) {
   return scene.world.map.tiles.find(
-    (t) => t.terrain === 'ground' && !t.hexobject && hexDistance(scene.entry, t.coordinates) >= 3,
+    (t) =>
+      t.terrain === 'ground' && t.tokenId === null && hexDistance(scene.entry, t.coordinates) >= 3,
   )!.coordinates;
 }
 
@@ -85,22 +92,25 @@ describe('CH-P0 double conditions, grave: today the winner is', () => {
   });
 
   it('empty AND not adjacent -> CONTAINER_EMPTY', () => {
-    const away = play(play(stoodOn(), stepTo(ORIGIN)).battle, stepTo({ q: -1, r: 0 })).battle;
+    const away = play(
+      play(stoodOn(), stepTo(ORIGIN)).battle,
+      stepTo({ columnIndex: 8, rowIndex: 8 }),
+    ).battle;
     expectRefused(away, lootAt(TARGET), 'CONTAINER_EMPTY');
   });
 
   it('not adjacent AND no room -> NOT_ADJACENT', () => {
-    const state = won([warrior('e1', { q: 2, r: 0 })], {
+    const state = won([warrior('e1', { columnIndex: 11, rowIndex: 8 })], {
       seed: 'dc-g',
       board: hexagonBoard(3, {
         ...RING_OF_TARGET,
-        '3,0': 'wall',
-        '3,-1': 'wall',
-        '2,1': 'wall',
-        '1,0': 'wall',
+        '12:8': 'wall',
+        '11:7': 'wall',
+        '11:9': 'wall',
+        '10:8': 'wall',
       }),
     });
-    expectRefused(state, lootAt({ q: 2, r: 0 }), 'NOT_ADJACENT');
+    expectRefused(state, lootAt({ columnIndex: 11, rowIndex: 8 }), 'NOT_ADJACENT');
   });
 });
 
@@ -133,10 +143,12 @@ describe('CH-P0 double conditions, quest chest: today the winner is', () => {
 
   it('not adjacent AND no room -> NOT_ADJACENT', () => {
     const { state, end } = atChest();
-    const far = structuredClone(end.run);
-    far.chest = { ...far.chest!, hex: state.run.start };
-    const crowded = { ...state.board, floor: [positionOf(end.run), state.run.start] };
-    const result = openChestOf({ ...state, board: crowded }, { progress: end.progress, run: far });
+    const far = withChestAt(state.board, end.run, state.run.start);
+    const crowded = { ...far.board, floor: [positionOf(end.run), state.run.start] };
+    const result = openChestOf(
+      { ...state, board: crowded },
+      { progress: end.progress, run: far.run },
+    );
     expect(result).toMatchObject({ reason: 'NOT_ADJACENT' });
   });
 });

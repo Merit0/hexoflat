@@ -5,12 +5,14 @@ import { countItem } from '../inventory/plan-stock';
 import { fullBag } from '../trade/trade-test-setup';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { actWorld, deserializeWorld, serializeWorld, tickWorld } from '../world';
-import { createServerWorld } from '../world';
 import { freeNeighbour, HERO, putObject, runOf, tileOf } from './chest-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
+import { createServerWorld, withTestHeroBack } from '../world/hero-presence-test-setup';
 
 function sceneWith(key: THexobjectKey, quantity?: number) {
-  const world = createServerWorld('camping', 'map-take', 'take-seed', HERO, NO_GEAR);
+  const world = createServerWorld('camping', 'map-take', 'take-seed', HERO, NO_GEAR, testGame());
   const spot = freeNeighbour(world, world.heroCoordinates!);
   putObject(world, spot, key, quantity === undefined ? undefined : { quantity });
   return { world, spot };
@@ -53,7 +55,7 @@ describe('taking a stack from a hex', () => {
     const { world, spot } = sceneWith(HEXOBJECT_KEYS.COINS, 7);
     const done = takeAll(world, spot);
     expect(countItem(toAggregate(done.inventory), HEXOBJECT_KEYS.COINS)).toBe(7);
-    expect(tileOf(done.world, spot).hexobject).toBeNull();
+    expect(tokenOn(done.world.map, tileOf(done.world, spot))).toBeNull();
   });
 
   it('REQ-LOOT-029: a stack that does not fit is refused as a whole and stays on the hex', () => {
@@ -62,8 +64,10 @@ describe('taking a stack from a hex', () => {
     const done = takeAll(world, spot, full);
     expect(countItem(toAggregate(done.inventory), HEXOBJECT_KEYS.HEALTH_BOTTLE)).toBe(0);
     expect(done.inventory).toEqual(full);
-    expect(tileOf(done.world, spot).hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.HEALTH_BOTTLE);
-    expect(tileOf(done.world, spot).hexobject?.quantity).toBe(7);
+    expect(tokenOn(done.world.map, tileOf(done.world, spot))?.hexobjectKey).toBe(
+      HEXOBJECT_KEYS.HEALTH_BOTTLE,
+    );
+    expect(tokenOn(done.world.map, tileOf(done.world, spot))?.quantity).toBe(7);
   });
 
   it('REQ-LOOT-070: a refused pickup says BAG_FULL, a successful one says nothing', () => {
@@ -81,18 +85,18 @@ describe('taking a stack from a hex', () => {
 
   it('REQ-LOOT-030: a quantity survives a save, an old item without one loads as a single piece', () => {
     const { world, spot } = sceneWith(HEXOBJECT_KEYS.COINS, 7);
-    const back = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0);
-    expect(tileOf(back, spot).hexobject?.quantity).toBe(7);
-    expect(tileOf(back, spot).hexobject).toEqual(tileOf(world, spot).hexobject);
+    const back = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0, testGame());
+    expect(tokenOn(back.map, tileOf(back, spot))?.quantity).toBe(7);
+    expect(tokenOn(back.map, tileOf(back, spot))).toEqual(tokenOn(world.map, tileOf(world, spot)));
 
     const old: unknown = JSON.parse(
       JSON.stringify(serializeWorld(sceneWith(HEXOBJECT_KEYS.COINS).world)),
     );
-    const loaded = deserializeWorld(old, 0);
+    const loaded = withTestHeroBack(deserializeWorld(old, 0, testGame()));
     const coinTile = loaded.map.tiles.find(
-      (t) => t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.COINS,
+      (t) => tokenOn(loaded.map, t)?.hexobjectKey === HEXOBJECT_KEYS.COINS,
     )!;
-    expect(coinTile.hexobject?.quantity).toBeUndefined();
+    expect(tokenOn(loaded.map, coinTile)?.quantity).toBeUndefined();
     const done = takeAll(loaded, coinTile.coordinates);
     expect(countItem(toAggregate(done.inventory), HEXOBJECT_KEYS.COINS)).toBe(1);
   });

@@ -1,3 +1,4 @@
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import {
@@ -25,6 +26,8 @@ import { useHeroStore } from '@/stores/hero-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { crossExitIfStanding } from './use-board-crossing';
 import { usePortal } from './use-portal';
+import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
+import { participantsOf } from '@hexoflat/engine/battle/participants';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -40,13 +43,13 @@ const PORTAL = HEXOBJECT_KEYS.RETURN_PORTAL;
 
 function portalHexes(map: HexMapModel) {
   return map.tiles
-    .filter((tile) => tile.hexobject?.hexobjectKey === PORTAL)
+    .filter((tile) => tokenOn(map, tile)?.hexobjectKey === PORTAL)
     .map((tile) => coordinateKey(tile.coordinates));
 }
 
 function storedPortalHexes(locationKey: 'camping' | 'silesia') {
   const saved = fakeStoredWorldOf(locationKey)!.map;
-  return saved.tiles.filter((tile) => tile.hexobject?.hexobjectKey === PORTAL).length;
+  return portalHexes(saved).length;
 }
 
 beforeEach(() => {
@@ -73,7 +76,7 @@ function startInSilesia(
   const map = world.map as HexMapModel;
   const target = getHexNeighbors(hero.heroCoordinates!).find((c) => {
     const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(c));
-    return tile?.terrain === 'ground' && !tile.hexobject && !tile.exit;
+    return tile?.terrain === 'ground' && !tile.tokenId && !tile.exit;
   })!;
   return { hero, world, inventory, target, startHex: { ...hero.heroCoordinates! } };
 }
@@ -195,9 +198,12 @@ describe('usePortal', () => {
     const spotTile = camp.tiles.find(
       (t) => coordinateKey(t.coordinates) === coordinateKey(CAMP_PORTAL_SPOT),
     )!;
-    spotTile.hexobject = {
-      ...camp.tiles.find((t) => t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.FIREPLACE)!.hexobject!,
-    };
+    putTestToken(camp, spotTile, {
+      ...camp.tokens
+        .tokens('TOP')
+        .find((object) => object.hexobjectKey === HEXOBJECT_KEYS.FIREPLACE)!,
+      id: 'camping:blocker',
+    });
     hero.heroCoordinates = { ...startHex };
 
     await portal.enterPortal();
@@ -239,7 +245,7 @@ describe('usePortal', () => {
     const map = world.map as HexMapModel;
     const target = getHexNeighbors(hero.heroCoordinates!).find((c) => {
       const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(c));
-      return tile?.terrain === 'ground' && !tile.hexobject && !tile.exit;
+      return tile?.terrain === 'ground' && !tile.tokenId && !tile.exit;
     })!;
     const portal = usePortal();
 
@@ -269,11 +275,11 @@ it('REQ-DELVE-009 asks about the projected cooldown before sending a flee', asyn
     },
   });
   const fight = battleWith([
-    battleHero({ q: 0, r: 0 }, { id: hero.hero.id }),
-    skeleton('enemy', { q: 1, r: 0 }),
+    battleHero({ columnIndex: 9, rowIndex: 8 }, { id: hero.hero.id }),
+    skeleton('enemy', { columnIndex: 10, rowIndex: 8 }),
   ]);
   const battle = useBattleStore();
-  battle.deploy = testDeploy(fight.creatures);
+  battle.deploy = testDeploy(projectBattleForViewer(fight, 'heroes').creatures);
   battle.projection = projectBattleForViewer(fight, 'heroes');
   const send = vi.spyOn(servedWorld, 'portalCommandOnServer').mockResolvedValue({
     ...refusedWorldCommand('', caveId),

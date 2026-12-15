@@ -2,23 +2,29 @@ import { defineStore } from 'pinia';
 import { computed, ref, shallowRef, type Ref } from 'vue';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import type { BattleAction } from '@hexoflat/engine/battle/battle-commands';
-import type { BattleHex, BattleLayoutInput } from '@hexoflat/engine/battle/battle-state';
+import type { BattleLayoutInput } from '@hexoflat/engine/battle/battle-state';
 import type { BattleProjection } from '@hexoflat/engine/battle/projection';
 import type { BattlefieldBiome } from '@hexoflat/engine/battle/battlefield';
 import type { DeploymentZones } from '@hexoflat/engine/battle/battlefield-setup';
-import type { Engagement } from '@hexoflat/engine/squads/engagement';
+import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import type { BattleReply, BattleRequest } from '@/services/battle/battle-reply';
 import { inCollect } from '@/composables/battle-collect';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 
 export interface BattleDeploy {
-  setup: BattleLayoutInput;
-  zones: DeploymentZones;
+  setup?: BattleLayoutInput;
+  zones?: DeploymentZones;
   biome: BattlefieldBiome;
   place: string;
-  approach: string;
+  approach?: string;
   ambush: boolean;
   names: Record<string, string>;
 }
+
+export type BattleLayoutDeploy = BattleDeploy & {
+  setup: BattleLayoutInput;
+  zones: DeploymentZones;
+};
 
 export type BattleBatchSource = 'hero' | 'enemy';
 
@@ -50,11 +56,11 @@ function animatesForeignCreature(
   });
 }
 
-function burnedShieldsOf(events: DomainEvent[]): BattleHex[] | null {
+function burnedShieldsOf(events: DomainEvent[]): IHexCoordinates[] | null {
   const resolved = [...events].reverse().find((e) => e.type === 'STRIKES_RESOLVED');
   if (!resolved) return null;
-  const { burnedShields } = resolved.payload as { burnedShields: BattleHex[] };
-  return burnedShields.map((hex) => ({ q: hex.q, r: hex.r }));
+  const { burnedShields } = resolved.payload as { burnedShields: IHexCoordinates[] };
+  return burnedShields.map((hex) => ({ columnIndex: hex.columnIndex, rowIndex: hex.rowIndex }));
 }
 
 function actorFor(
@@ -87,7 +93,7 @@ function isStale(reply: BattleReply): boolean {
   return reply.code === STALE_REPLY;
 }
 
-function createShieldReveal(revealed: Ref<BattleHex[]>) {
+function createShieldReveal(revealed: Ref<IHexCoordinates[]>) {
   let timer: ReturnType<typeof setTimeout> | null = null;
   function clear() {
     if (timer) clearTimeout(timer);
@@ -124,7 +130,7 @@ export function createBattleStore(id: string) {
     let bridge: BattleServerBridge | null = null;
     const session = createReplySession();
     const deploy = shallowRef<BattleDeploy | null>(null);
-    const engagement = shallowRef<Engagement | null>(null);
+    const engagement = shallowRef<ClientEngagement | null>(null);
     const projection = shallowRef<BattleProjection | null>(null);
     const localHeroIds = ref<string[]>([]);
     const lastHeroEvents = shallowRef<DomainEvent[]>([]);
@@ -135,7 +141,7 @@ export function createBattleStore(id: string) {
     const waiting = ref(false);
     const connectionLost = ref(false);
     const refusedEnemyTurn = shallowRef<BattleProjection | null>(null);
-    const revealedShields = shallowRef<BattleHex[]>([]);
+    const revealedShields = shallowRef<IHexCoordinates[]>([]);
     const shieldReveal = createShieldReveal(revealedShields);
 
     const inputLocked = computed(() => animating.value && enemyTurnPlaying.value);
@@ -192,8 +198,14 @@ export function createBattleStore(id: string) {
       turnStartWill.value = resumed?.turnWill ?? 0;
     }
 
+    function furnish(next: BattleDeploy, heroes: string[]) {
+      deploy.value = next;
+      localHeroIds.value = [...heroes];
+    }
+
     async function start(): Promise<boolean> {
-      if (!deploy.value || projection.value || waiting.value) return false;
+      if (!deploy.value && !engagement.value) return false;
+      if (projection.value || waiting.value) return false;
       const live = session.capture();
       const reply = await run({ kind: 'start' });
       if (reply.ok) return true;
@@ -209,11 +221,11 @@ export function createBattleStore(id: string) {
       bridge = next;
     }
 
-    function engage(next: Engagement | null) {
+    function engage(next: ClientEngagement | null) {
       engagement.value = next;
     }
 
-    function restore(saved: Engagement | null, view: BattleProjection | null) {
+    function restore(saved: ClientEngagement | null, view: BattleProjection | null) {
       close();
       engagement.value = saved;
       projection.value = saved ? view : null;
@@ -314,6 +326,7 @@ export function createBattleStore(id: string) {
       inBattle,
       needsEnemyTurn,
       prepare,
+      furnish,
       start,
       act,
       actAll,

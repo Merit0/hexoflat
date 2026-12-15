@@ -3,17 +3,20 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import { removeReturnPortal } from '../portal/portal-placement';
 import type { LocationKey, SurfaceLocationKey } from '../registry/location-key';
 import type { ServerWorld } from './server-world';
+import type { GameBoards } from './game-boards';
 
 export interface WorldFinders {
   loadStored(locationKey: LocationKey): ServerWorld | null;
   loadById(mapId: string): ServerWorld | null;
   create(locationKey: SurfaceLocationKey): ServerWorld;
+  game: GameBoards;
 }
 
 interface Removal {
   locationKey: LocationKey;
   mapId: string | null;
   hex: IHexCoordinates;
+  tokenId: string | null;
 }
 
 export function removeClosedPortals(
@@ -33,7 +36,7 @@ export function removeClosedPortals(
         ) ??
         touched.find((world) => world.locationKey === entry.locationKey) ??
         (entry.mapId ? finders.loadById(entry.mapId) : finders.loadStored(entry.locationKey));
-      if (!target || !removeReturnPortal(target.map, entry.hex)) continue;
+      if (!entry.tokenId || !target || !removeReturnPortal(target.map, entry.tokenId)) continue;
       if (!known.includes(target) && !touched.includes(target)) touched.push(target);
     }
   }

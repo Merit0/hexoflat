@@ -1,3 +1,4 @@
+import { projectBattleForViewer } from '@hexoflat/engine/battle/projection';
 import { randomUUID } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -7,8 +8,10 @@ import {
   onHeldMap,
   placeHeroIn,
   serializeWorld,
+  serializeWorldDocument,
 } from './world-test-support';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
+import { contentKey } from '@hexoflat/engine/content/content-keys';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import type { GameDay } from '@hexoflat/engine/game-day/game-day-state';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
@@ -22,8 +25,27 @@ import {
   writeServerDocument,
 } from '../expedition/expedition-store';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
-import { isStaleWorldDocument } from './world-documents';
+import { saveWorldDocument } from './world-documents';
+import { readStoredWorld } from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
+import {
+  savedBeforeBoardField,
+  savedBeforeFrameCoordinates,
+} from '@hexoflat/engine/battle/legacy-battle-test-setup';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
+import { participantsOf, setHp, positionOf } from '@hexoflat/engine/battle/participants';
+
+interface ActiveBattle {
+  activeId: string;
+  creatures: { id: string; side: string }[];
+}
+
+function enemyActive(battle: ActiveBattle): boolean {
+  return battle.creatures.find(({ id }) => id === battle.activeId)?.side === 'enemies';
+}
 
 const dbAvailable = inject('dbAvailable');
 
@@ -81,16 +103,20 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return !!tile && !tile.hexobject && tile.terrain === 'ground';
+      return !!tile && tile.tokenId === null && tile.terrain === 'ground';
     })!;
     const tile = loaded.map.tiles.find(
       (t) =>
         t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
     )!;
-    tile.hexobject = HexObjectFactory.create(
-      key as never,
-      spot,
-      key === HEXOBJECT_KEYS.CAVE_ENTRANCE ? { delveProfileId: 'silesia-cave-north' } : undefined,
+    putTestToken(
+      loaded.map,
+      tile,
+      HexObjectFactory.create(
+        fixtureTokenId(key, spot),
+        key as never,
+        key === HEXOBJECT_KEYS.CAVE_ENTRANCE ? { delveProfileId: 'silesia-cave-north' } : undefined,
+      ),
     );
     tile.isRevealed = true;
     await kit.db.transaction((tx) =>
@@ -98,7 +124,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
         tx,
         expeditionId,
         `srv-world:${presence.mapId}`,
-        JSON.stringify(serializeWorld(loaded)),
+        JSON.stringify(serializeWorldDocument(loaded)),
       ),
     );
     return { spot, expeditionId, mapId: presence.mapId };
@@ -163,7 +189,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return !!tile && tile.isRevealed && !tile.hexobject && tile.terrain === 'ground';
+      return !!tile && tile.isRevealed && tile.tokenId === null && tile.terrain === 'ground';
     })!;
   }
 
@@ -683,7 +709,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return !!tile && tile.terrain === 'ground' && !tile.hexobject && !tile.exit;
+      return !!tile && tile.terrain === 'ground' && tile.tokenId === null && !tile.exit;
     })!;
 
     const far = await send(userId, heroId, 'WORLD_PORTAL_OPEN', {
@@ -737,24 +763,23 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const docKey = `srv-world:${served.mapId}`;
     const text = (await readServerDocument(kit.db, expeditionId, docKey))!;
     const stored = JSON.parse(text) as {
-      board: { schemaVersion: string; added: { object: { id: string } }[] };
+      board: { schemaVersion: string; tokens: { id: string; drawn?: string }[] };
     };
-    expect(stored).toMatchObject({ format: 'static-board', locationKey: 'silesia' });
+    expect(stored).toMatchObject({ format: 'static-board-field', locationKey: 'silesia' });
     expect(stored).not.toHaveProperty('map');
     expect(stored).not.toHaveProperty('contentVersion');
-    expect(isStaleWorldDocument(text)).toBe(false);
     expect(stored.board.schemaVersion).toBe(served.descriptor.drawingHash);
-    expect(stored.board.added.map(({ object }) => object.id).sort()).toEqual([
-      'silesia:t1',
-      'silesia:t2',
-    ]);
+    const added = stored.board.tokens.filter((token) => token.drawn === undefined);
+    expect(added.map(({ id }) => id).sort()).toEqual(['silesia:t1', 'silesia:t2']);
 
     expect(await world.ensure(userId, heroId, 'silesia')).toEqual(served);
     const full = serializeWorld(deserializeWorld(stored, 0));
     await kit.db.transaction((tx) =>
       writeServerDocument(tx, expeditionId, docKey, JSON.stringify(full)),
     );
-    expect(await world.ensure(userId, heroId, 'silesia')).toEqual(served);
+    await expect(world.ensure(userId, heroId, 'silesia')).rejects.toMatchObject({
+      code: 'SAVE_FORMAT_UNSUPPORTED',
+    });
   });
 
   it('builds a location on request without moving the hero, and keeps it', async () => {
@@ -771,7 +796,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     });
   });
 
-  it('REQ-BOARD-012 sets a drawn board up again from a newer drawing, on the same map, and saves it', async () => {
+  it('REQ-BOARD-012 serves a board saved under an older drawing from the newer drawing, on the same map', async () => {
     type Served = {
       mapId: string;
       descriptor: { drawingHash?: string };
@@ -792,14 +817,10 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const drawnExits = exitsOn(kept);
     expect(drawnExits).toBeGreaterThan(0);
 
-    const saved = serializeWorld(
-      deserializeWorld(JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!), 0),
-    ) as unknown as {
-      descriptor: { drawingHash: string };
-      map: { tiles: { exit?: string }[] };
+    const saved = JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!) as {
+      board: { schemaVersion: string };
     };
-    saved.descriptor.drawingHash = 'drawn-before';
-    for (const tile of saved.map.tiles) delete tile.exit;
+    saved.board.schemaVersion = 'drawn-before';
     await kit.db.transaction((tx) =>
       writeServerDocument(tx, expeditionId, docKey, JSON.stringify(saved)),
     );
@@ -808,12 +829,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(redrawn.mapId).toBe(mapId);
     expect(redrawn.descriptor.drawingHash).toBe(currentHash);
     expect(exitsOn(redrawn)).toBe(drawnExits);
-    expect(coinsOn(redrawn)).toBe(0);
-    const stored = serializeWorld(
-      deserializeWorld(JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!), 0),
-    ) as unknown as Served;
-    expect(stored.descriptor.drawingHash).toBe(currentHash);
-    expect(exitsOn(stored)).toBe(drawnExits);
+    expect(coinsOn(redrawn)).toBe(coinsOn(kept));
   });
 
   it('adds the trader stall and Training Grounds to a camp saved before them, on the same map', async () => {
@@ -821,19 +837,10 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const before = (await world.ensure(userId, heroId, 'camping')) as { mapId: string };
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
     const docKey = `srv-world:${before.mapId}`;
-    const stored = deserializeWorld(
-      JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!),
-      0,
-    );
-    const facilities: string[] = [HEXOBJECT_KEYS.TRADER_STALL, HEXOBJECT_KEYS.TRAINING_GROUNDS];
-    const old = serializeWorld(stored) as {
-      descriptor: { drawingHash: string };
-      map: { tiles: { hexobject: { hexobjectKey: string } | null }[] };
+    const old = JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!) as {
+      board: { schemaVersion: string };
     };
-    old.descriptor.drawingHash = 'drawn-before-the-shop';
-    for (const tile of old.map.tiles) {
-      if (tile.hexobject && facilities.includes(tile.hexobject.hexobjectKey)) tile.hexobject = null;
-    }
+    old.board.schemaVersion = 'drawn-before-the-shop';
     await kit.db.transaction((tx) =>
       writeServerDocument(tx, expeditionId, docKey, JSON.stringify(old)),
     );
@@ -852,7 +859,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(where(served.map.tiles, HEXOBJECT_KEYS.TRADER_STALL)).toEqual([
       { columnIndex: 10, rowIndex: 9 },
     ]);
-    expect(where(served.map.tiles, HEXOBJECT_KEYS.TRAINING_GROUNDS)).toEqual([
+    expect(where(served.map.tiles, contentKey('training-grounds'))).toEqual([
       { columnIndex: 10, rowIndex: 5 },
     ]);
 
@@ -949,11 +956,8 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     return { userId, heroId, expeditionId, mapId, attack, start };
   }
 
-  const storedWorld = async (expeditionId: string, mapId: string) =>
-    deserializeWorld(
-      JSON.parse((await readServerDocument(kit.db, expeditionId, `srv-world:${mapId}`))!),
-      0,
-    );
+  const storedWorld = (expeditionId: string, mapId: string) =>
+    readStoredWorld(kit.db, expeditionId, mapId);
 
   it('starts a battle on the server and never sends its secrets to the client', async () => {
     const { start, expeditionId, mapId } = await openBattle();
@@ -969,9 +973,30 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(held.battle!.seed.length).toBeGreaterThan(0);
   });
 
-  it('resumes a battle after a reload and shows only the projection', async () => {
+  it('REQ-BT-15 reloads a separate BATTLE document and shows the old projection', async () => {
     const { userId, heroId, start, expeditionId, mapId } = await openBattle();
     const held = await storedWorld(expeditionId, mapId);
+    const boardId = held.battle!.boardId;
+    const source: unknown = JSON.parse(
+      (await readServerDocument(kit.db, expeditionId, `srv-world:${mapId}`))!,
+    );
+    const record = JSON.parse((await readServerDocument(kit.db, expeditionId, boardId))!) as {
+      owner: string;
+      boardId: string;
+      sourceMapId: string;
+      state: unknown;
+      board: { actors: { layer: string; state: { id: string } }[] };
+    };
+    expect(source).toHaveProperty('battle', { boardId });
+    expect(record).toMatchObject({
+      owner: 'BATTLE',
+      boardId,
+      sourceMapId: mapId,
+      state: { boardId },
+    });
+    expect(record.board.actors.find(({ state }) => state.id === heroId)?.layer).toBe('ACTOR');
+    expect(held.battle).not.toHaveProperty('field');
+    expect(held.battle).not.toHaveProperty('creatures');
     const snap = (await world.snapshot(userId, heroId)) as {
       battle: unknown;
       battleView: { activeId: string; viewer: string } | null;
@@ -979,22 +1004,88 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     };
     expect(snap.battle).toBeNull();
     expect(snap.battleView?.viewer).toBe('heroes');
+    expect(snap.battleView).not.toHaveProperty('boardId');
+    expect(snap.battleView).toHaveProperty('field');
+    expect(snap.battleView).toHaveProperty('creatures');
     expect(snap.battleView?.activeId).toBe(start.steps![0].battle!.activeId);
     expect(snap.serverNowMs).toBeGreaterThan(0);
     expect(JSON.stringify(snap)).not.toContain(held.battle!.seed);
   });
 
+  it('REQ-BT-03 battle start and a reload mid-battle serve the same placement the server stored', async () => {
+    const { userId, heroId, start, expeditionId, mapId } = await openBattle();
+    const started = start.steps![0].battle!;
+    const held = await storedWorld(expeditionId, mapId);
+    expect(held.battle!.placement).toMatchObject({ biome: 'crypt', ambush: false });
+    expect(started.placement).toEqual({ biome: held.battle!.placement!.biome });
+    const placed = ({ id, pos }: { id: string; pos: IHexCoordinates }) => ({ id, pos });
+    expect(started.creatures.map(placed)).toEqual(
+      participantsOf(held.battle!).map((c) =>
+        placed({ id: c.id, pos: positionOf(held.battle!, c) }),
+      ),
+    );
+    if (started.activeId === heroId) {
+      const turned = await send(userId, heroId, 'WORLD_BATTLE', {
+        kind: 'hero',
+        action: { kind: 'end-turn' },
+      });
+      expect(turned.result).toBe('applied');
+      expect(turned.steps!.every(({ battle }) => battle?.placement)).toBe(true);
+    }
+    const snap = (await world.snapshot(userId, heroId)) as {
+      battleView: { placement?: unknown; round: number; turnIndex: number };
+    };
+    expect(snap.battleView.placement).toEqual(started.placement);
+    const again = (await world.snapshot(userId, heroId)) as typeof snap;
+    expect(again.battleView.placement).toEqual(started.placement);
+  });
+
+  it('REQ-BT-04 the battle replies and the reload send no squad data beyond the battle view', async () => {
+    const { userId, heroId, attack, start } = await openBattle();
+    const allowlisted = ['ambush', 'heroAt', 'heroIds', 'startItems'];
+    const snap = (await world.snapshot(userId, heroId)) as {
+      engagement: object;
+      battleView: { placement: object };
+    };
+    for (const engagement of [attack.engagement, start.engagement, snap.engagement]) {
+      expect(Object.keys(engagement as object).sort()).toEqual(allowlisted);
+    }
+    expect(start.steps![0].battle!.placement).toEqual({ biome: 'crypt' });
+    expect(snap.battleView.placement).toEqual({ biome: 'crypt' });
+    const battleParts = [attack.engagement, start.engagement, start.steps, snap.engagement, snap];
+    for (const part of battleParts.map((value) => JSON.stringify(value))) {
+      expect(part).not.toContain('"squads"');
+    }
+    for (const part of [start.steps, snap.battleView].map((value) => JSON.stringify(value))) {
+      for (const key of ['"members"', '"creature"', '"seed"', '"direction"', '"ambush"'])
+        expect(part).not.toContain(key);
+    }
+  });
+
+  it.each([
+    ['REQ-BT-07', savedBeforeFrameCoordinates],
+    ['REQ-BT-11', savedBeforeBoardField],
+  ])('%s refuses an old world document with an embedded battle', async (_, legacyBattle) => {
+    const { userId, heroId, expeditionId, mapId } = await openBattle();
+    const current = await storedWorld(expeditionId, mapId);
+    const saved = { ...serializeWorldDocument(current), battle: legacyBattle(current.battle!) };
+    await kit.db.transaction((tx) =>
+      writeServerDocument(tx, expeditionId, `srv-world:${mapId}`, JSON.stringify(saved)),
+    );
+    await expect(world.snapshot(userId, heroId)).rejects.toMatchObject({
+      code: 'SAVE_FORMAT_UNSUPPORTED',
+    });
+  });
+
   it('answers a repeated command from the journal and refuses a hero action in an enemy turn', async () => {
     const { userId, heroId } = await openBattle();
-    let view = ((await world.snapshot(userId, heroId)) as { battleView: { activeId: string } })
-      .battleView;
-    for (let i = 0; i < 30 && !view.activeId.startsWith('skeleton'); i += 1) {
+    let view = ((await world.snapshot(userId, heroId)) as { battleView: ActiveBattle }).battleView;
+    for (let i = 0; i < 30 && !enemyActive(view); i += 1) {
       await send(userId, heroId, 'WORLD_BATTLE', {
         kind: 'hero',
         action: { kind: 'end-turn' },
       });
-      view = ((await world.snapshot(userId, heroId)) as { battleView: { activeId: string } })
-        .battleView;
+      view = ((await world.snapshot(userId, heroId)) as { battleView: ActiveBattle }).battleView;
     }
     const refused = await send(userId, heroId, 'WORLD_BATTLE', {
       kind: 'hero',
@@ -1030,22 +1121,15 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
   it('plays an overdue enemy turn exactly once when the player comes back', async () => {
     const { userId, heroId, expeditionId, mapId } = await openBattle();
     for (let i = 0; i < 30; i += 1) {
-      const view = ((await world.snapshot(userId, heroId)) as { battleView: { activeId: string } })
+      const view = ((await world.snapshot(userId, heroId)) as { battleView: ActiveBattle })
         .battleView;
-      if (view.activeId.startsWith('skeleton')) break;
+      if (enemyActive(view)) break;
       await send(userId, heroId, 'WORLD_BATTLE', { kind: 'hero', action: { kind: 'end-turn' } });
     }
     const held = await storedWorld(expeditionId, mapId);
-    expect(held.battle!.activeId.startsWith('skeleton')).toBe(true);
+    expect(enemyActive(projectBattleForViewer(held.battle!, 'heroes'))).toBe(true);
     held.battle!.turnClockMs = 1;
-    await kit.db.transaction((tx) =>
-      writeServerDocument(
-        tx,
-        expeditionId,
-        `srv-world:${mapId}`,
-        JSON.stringify(serializeWorld(held)),
-      ),
-    );
+    await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
     const before = await progressRevision(userId, heroId);
     const first = (await world.snapshot(userId, heroId)) as { serverNowMs: number };
     const played = await progressRevision(userId, heroId);
@@ -1087,17 +1171,13 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const { userId, heroId, expeditionId, mapId } = await openBattle();
     const held = await storedWorld(expeditionId, mapId);
     const battle = held.battle!;
-    battle.creatures.find((c) => c.side === 'heroes')!.hp = 0;
+    setHp(
+      participantsOf(battle).find((c) => c.side === 'heroes')!,
+      0,
+    );
     battle.outcome = 'defeat';
     battle.phase = 'ended';
-    await kit.db.transaction((tx) =>
-      writeServerDocument(
-        tx,
-        expeditionId,
-        `srv-world:${mapId}`,
-        JSON.stringify(serializeWorld(held)),
-      ),
-    );
+    await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
     const closed = await send(userId, heroId, 'WORLD_BATTLE', { kind: 'close' });
     expect(closed.result).toBe('applied');
     expect(closed.travel?.locationKey).toBe('camping');
@@ -1110,23 +1190,20 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(progress.presence.locationKey).toBe('camping');
     expect(progress.health.current).toBe(1);
     expect(await readServerDocument(kit.db, expeditionId, `srv-world:${mapId}`)).toBeNull();
+    expect(await readServerDocument(kit.db, expeditionId, battleBoardMapId(battle.id))).toBeNull();
     expect(JSON.stringify(closed)).not.toContain(battle.seed);
   });
 
   it('sends the hero home when he comes back to a lost battle he never left', async () => {
     const { userId, heroId, expeditionId, mapId } = await openBattle();
     const held = await storedWorld(expeditionId, mapId);
-    held.battle!.creatures.find((c) => c.side === 'heroes')!.hp = 0;
+    setHp(
+      participantsOf(held.battle!).find((c) => c.side === 'heroes')!,
+      0,
+    );
     held.battle!.outcome = 'defeat';
     held.battle!.phase = 'ended';
-    await kit.db.transaction((tx) =>
-      writeServerDocument(
-        tx,
-        expeditionId,
-        `srv-world:${mapId}`,
-        JSON.stringify(serializeWorld(held)),
-      ),
-    );
+    await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
     await world.settleDefeat(userId, heroId);
     const snapshot = (await world.snapshot(userId, heroId)) as {
       locationKey: string;
@@ -1377,20 +1454,33 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       return (JSON.parse(raw!) as { worldSeed: string }).worldSeed;
     }
 
-    it('REQ-LOOT-066: the same commandId twice gives one charge and one set of items, and the second answer is marked replayed', async () => {
+    it('REQ-LOOT-066 / REQ-SAVE-19: the same commandId twice gives one charge and one set of items, and the second answer is marked replayed', async () => {
       const { userId, heroId, spot } = await scene();
       const revision = await progressRevision(userId, heroId);
       const commandId = randomUUID();
       const first = await openAt(userId, heroId, spot, { revision, commandId });
       const items = lootAround(await viewOf(userId, heroId), spot);
+      const ledger = await kit.db.select().from(itemLedger).where(eq(itemLedger.heroId, heroId));
+      const journal = await kit.db
+        .select()
+        .from(commandJournal)
+        .where(eq(commandJournal.heroId, heroId));
       const second = await openAt(userId, heroId, spot, { revision, commandId });
       expect(items.length).toBeGreaterThan(0);
       expect(second).toMatchObject({
         result: 'applied',
         replayed: true,
+        events: first.events,
         tileDiffs: [],
         hero: null,
       });
+      expect(await kit.db.select().from(itemLedger).where(eq(itemLedger.heroId, heroId))).toEqual(
+        ledger,
+      );
+      expect(
+        await kit.db.select().from(commandJournal).where(eq(commandJournal.heroId, heroId)),
+      ).toEqual(journal);
+      expect(await progressRevision(userId, heroId)).toBe(revision + 1);
       expect(willOf(second)).toBe(willOf(first));
       expect(lootAround(await viewOf(userId, heroId), spot)).toEqual(items);
     });

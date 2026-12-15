@@ -3,8 +3,11 @@ import { EHexobjectGroup, type THexobject } from '../../abstraction/hexobject-ab
 import type HexMapModel from '../../map/models/hex-map-model';
 import type { LocationKey } from '../../registry/location-key';
 import { sha256Hex } from '../../utils/hash/sha256';
-import { createServerWorld, deserializeWorld, serializeWorld } from '../../world/server-world';
+import { deserializeWorld, serializeWorld } from '../../world/server-world';
+import { createServerWorld } from '../../world/hero-presence-test-setup';
 import { NO_GEAR } from '../../map/hero-fog-test-setup';
+import { testGame } from '../../world/game-boards-test-setup';
+import { tokenOn } from '../../world/token-commands';
 
 const STATIC_BOARDS: readonly LocationKey[] = [
   'camping',
@@ -24,9 +27,10 @@ function overridesOf(hexobject: THexobject): string {
 }
 
 function boardTokens(map: HexMapModel) {
-  const placed = map.tiles.flatMap((tile) =>
-    tile.hexobject ? [{ tile, hexobject: tile.hexobject }] : [],
-  );
+  const placed = map.tiles.flatMap((tile) => {
+    const hexobject = tokenOn(map, tile);
+    return hexobject ? [{ tile, hexobject }] : [];
+  });
   const tokens = placed.map(
     ({ tile, hexobject }) =>
       `${tile.coordinates.columnIndex}:${tile.coordinates.rowIndex} ${hexobject.hexobjectKey}${overridesOf(hexobject)}`,
@@ -42,13 +46,17 @@ function boardTokens(map: HexMapModel) {
 
 describe('STATIC-BOARD:tokens a static board built from an empty save', () => {
   it.each(STATIC_BOARDS)('STATIC-BOARD:tokens %s shows the same tokens as before S2', (key) => {
-    const world = createServerWorld(key, `${key}-map`, 'seed', 'hero-1', NO_GEAR);
+    const world = createServerWorld(key, `${key}-map`, 'seed', 'hero-1', NO_GEAR, testGame());
     expect(boardTokens(world.map)).toMatchSnapshot();
   });
 
   it.each(STATIC_BOARDS)('STATIC-BOARD:tokens %s shows the same tokens after a reload', (key) => {
-    const world = createServerWorld(key, `${key}-map`, 'seed', 'hero-1', NO_GEAR);
-    const loaded = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0);
+    const world = createServerWorld(key, `${key}-map`, 'seed', 'hero-1', NO_GEAR, testGame());
+    const loaded = deserializeWorld(
+      JSON.parse(JSON.stringify(serializeWorld(world))),
+      0,
+      testGame(),
+    );
     expect(boardTokens(loaded.map)).toEqual(boardTokens(world.map));
   });
 });

@@ -14,21 +14,23 @@ import {
 } from '@hexoflat/engine/utils/hex-utils';
 import { actWorld, type WorldRun } from '@hexoflat/engine/world/world-commands';
 import {
-  createServerWorld,
   deserializeWorld,
   serializeWorld,
   type ServerWorld,
 } from '@hexoflat/engine/world/server-world';
+import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import { finishLootFlights, lootFlightRequest } from '@/services/loot/loot-flight-state';
 import { applyWorldResultAction, type ServerWorldHost } from './server-world-actions';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const HERO_ID = 'hero-1';
 
 function sceneWorld(): ServerWorld {
-  return createServerWorld('camping', 'map-client', 'client-seed', HERO_ID, NO_GEAR);
+  return createServerWorld('camping', 'map-client', 'client-seed', HERO_ID, NO_GEAR, testGame());
 }
 
 function tileAt(world: ServerWorld, at: IHexCoordinates) {
@@ -40,14 +42,14 @@ function tileAt(world: ServerWorld, at: IHexCoordinates) {
 function freeAround(world: ServerWorld, at: IHexCoordinates): IHexCoordinates {
   const spot = getHexNeighbors(at).find((coord) => {
     const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(coord));
-    return !!tile && !tile.hexobject && tile.terrain === 'ground';
+    return !!tile && !tile.tokenId && tile.terrain === 'ground';
   });
   if (!spot) throw new Error('no free neighbour');
   return spot;
 }
 
 function copyOf(world: ServerWorld): ServerWorld {
-  return deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0);
+  return deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0, testGame());
 }
 
 function runOn(world: ServerWorld): WorldRun {
@@ -123,7 +125,11 @@ function chestScene() {
   const server = sceneWorld();
   const entry = { ...server.heroCoordinates! };
   const chest = freeAround(server, entry);
-  tileAt(server, chest).hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.CHEST, chest);
+  putTestToken(
+    server.map,
+    tileAt(server, chest),
+    HexObjectFactory.create(fixtureTokenId(HEXOBJECT_KEYS.CHEST, chest), HEXOBJECT_KEYS.CHEST),
+  );
   tileAt(server, chest).isRevealed = true;
   return { server, client: copyOf(server), entry, chest };
 }
@@ -147,10 +153,10 @@ describe('a chest answer reaches the client state', () => {
     applyWorldResultAction(hostOf(client.map).host, hero, result);
 
     expect(hero.heroCoordinates).toEqual(chest);
-    expect(tileAt(client, chest).hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
+    expect(client.map.tokenAt(chest)?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
     for (const item of placed) {
-      const serverObject = tileAt(server, item.coordinates).hexobject;
-      const clientObject = tileAt(client, item.coordinates).hexobject;
+      const serverObject = server.map.tokenAt(item.coordinates);
+      const clientObject = client.map.tokenAt(item.coordinates);
       expect(clientObject?.hexobjectKey).toBe(serverObject?.hexobjectKey);
       expect(clientObject?.quantity).toBe(serverObject?.quantity);
     }
@@ -210,7 +216,7 @@ describe('a chest answer reaches the client state', () => {
 
     expect(hero.heroCoordinates).toEqual(chest);
     for (const item of payload.placed) {
-      expect(tileAt(client, item.coordinates).hexobject?.hexobjectKey).toBe(item.itemKey);
+      expect(client.map.tokenAt(item.coordinates)?.hexobjectKey).toBe(item.itemKey);
     }
     const flights = lootFlightRequest.value!.flights;
     expect(flights.filter((flight) => flight.to !== null)).toHaveLength(payload.placed.length);
@@ -245,9 +251,13 @@ describe('other tool-ring actions leave the hero where he is', () => {
     const server = sceneWorld();
     const entry = { ...server.heroCoordinates! };
     const spot = freeAround(server, entry);
-    tileAt(server, spot).hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.COINS, spot, {
-      quantity: 5,
-    });
+    putTestToken(
+      server.map,
+      tileAt(server, spot),
+      HexObjectFactory.create(fixtureTokenId(HEXOBJECT_KEYS.COINS, spot), HEXOBJECT_KEYS.COINS, {
+        quantity: 5,
+      }),
+    );
     const client = copyOf(server);
     const started = resultOf(actWorld(runOn(server), action(spot, EHexActionType.TAKE)));
     const hero = heroAt(entry);

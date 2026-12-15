@@ -7,24 +7,30 @@ import { walledForBoardWalk } from '../content/squad-keys';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import { buildStaticBoard } from './build-static-board';
 import { isTerrainPassable } from './terrain';
+import { testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 const STEPS_OF_THE_FIRST_ENTRANCE = 0;
 
-const { map } = buildStaticBoard(SILESIA_BOARD);
-const gate = map.tiles.find((tile) => tile.hexobject?.hexobjectKey === 'camping-entrance')!;
+const { map } = buildStaticBoard(SILESIA_BOARD, undefined, testGame());
+const gate = map.tiles.find((tile) => tokenOn(map, tile)?.hexobjectKey === 'camping-entrance')!;
 const open = new Set(
   map.tiles
     .filter(({ terrain }) => isTerrainPassable(terrain))
-    .filter(({ hexobject }) => !hexobject || !walledForBoardWalk(hexobject.hexobjectKey))
+    .filter((tile) => {
+      const hexobject = tokenOn(map, tile);
+      return !hexobject || !walledForBoardWalk(hexobject.hexobjectKey);
+    })
     .map(({ coordinates }) => coordinateKey(coordinates)),
 );
 
-const entrances = map.tiles.flatMap(({ coordinates, hexobject }) =>
-  hexobject?.hexobjectKey === 'cave-entrance' &&
-  hexobject.groupType === EHexobjectGroup.CONSTRUCTION
-    ? [{ coordinates, profileId: hexobject.construction.delveProfileId }]
-    : [],
-);
+const entrances = map.tiles.flatMap((tile) => {
+  const hexobject = tokenOn(map, tile);
+  return hexobject?.hexobjectKey === 'cave-entrance' &&
+    hexobject.groupType === EHexobjectGroup.CONSTRUCTION
+    ? [{ coordinates: tile.coordinates, profileId: hexobject.construction.delveProfileId }]
+    : [];
+});
 
 function stepsFromGate(to: { columnIndex: number; rowIndex: number }): number | null {
   const goals = new Set(getHexNeighbors(to).map(coordinateKey));

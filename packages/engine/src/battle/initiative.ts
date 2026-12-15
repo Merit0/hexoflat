@@ -2,6 +2,7 @@ import { deriveStream } from '../utils/random-seeded';
 import type { RandomNumberGenerator } from '../utils/random';
 import type { BattleState } from './battle-state';
 import { isAlive } from './battle-board';
+import { participantsOf, participantsOnSide } from './participants';
 
 export function initiativeStream(state: BattleState, round: number): RandomNumberGenerator {
   return deriveStream(state.seed, `battle:${state.id}:init:${round}`);
@@ -39,11 +40,13 @@ export function drawWithAdvantage(
 
 function favouredIds(state: BattleState): ReadonlySet<string> {
   if (state.round !== 1 || !state.advantage) return new Set();
-  return new Set(state.creatures.filter((c) => c.side === state.advantage).map((c) => c.id));
+  return new Set(participantsOnSide(state, state.advantage).map((c) => c.id));
 }
 
 export function rollRound(state: BattleState): { draws: Record<string, number>; order: string[] } {
-  const ids = state.creatures.filter(isAlive).map((c) => c.id);
+  const ids = participantsOf(state)
+    .filter(isAlive)
+    .map((c) => c.id);
   const favoured = favouredIds(state);
   const rng = initiativeStream(state, state.round);
   const draws = favoured.size ? drawWithAdvantage(ids, favoured, rng) : drawInitiative(ids, rng);

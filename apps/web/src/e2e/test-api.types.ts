@@ -164,6 +164,11 @@ export interface TestHexRouteOptions {
   throughSquads?: boolean;
 }
 
+export interface TestServerToken {
+  coordinates: TestHexCoordinates;
+  locked: boolean;
+}
+
 export interface TestTokenRoute {
   marker: TestHexCoordinates;
   route: TestHexCoordinates[];
@@ -181,8 +186,8 @@ export interface HexoflatTestApi {
   prepareCritTarget(): Promise<void>;
   forceUniqueDrops(): Promise<void>;
   getBattleUniqueItems(): {
-    q: number;
-    r: number;
+    columnIndex: number;
+    rowIndex: number;
     tokenId: string;
     uniqueKey: string | null;
     tokenType: string;
@@ -197,7 +202,7 @@ export interface HexoflatTestApi {
   getBattleTrophy(): {
     corpses: { id: string; bonus: number }[];
     items: {
-      hex: { q: number; r: number };
+      hex: TestHexCoordinates;
       itemKey: string;
       amount: number;
       token?: TestItemToken;
@@ -270,12 +275,15 @@ export interface HexoflatTestApi {
   getCurrentLocationKey(): string;
 
   findTilesWithKey(key: string): TestHexCoordinates[];
-  isConstructionLocked(at: TestHexCoordinates): boolean;
   findTilesWithKeyIn(locationKey: string, key: string): TestHexCoordinates[];
   getRenderStats(): TestRenderStats;
   getDelveEntrances(): Record<string, TestDelveEntrance>;
   getSecretPathChoices(): { at: TestHexCoordinates; value: number; hint: boolean }[];
-  findDelveStep(): TestHexCoordinates | null;
+  findDelveStepOnServer(): Promise<TestHexCoordinates>;
+  findSafeDelveStepOnServer(to: TestHexCoordinates): Promise<TestHexCoordinates | null>;
+  pinDelveSeed(seed: string): Promise<void>;
+  solveDelveEntryPuzzle(): Promise<void>;
+  findTilesWithKeyOnServer(key: string): Promise<TestServerToken[]>;
   getHeldMapId(): string | null;
 
   getInventoryItemAmount(key: string): number;
@@ -313,19 +321,21 @@ export interface HexoflatTestApi {
     collecting: boolean;
     outcome: string | null;
     lootLeft: boolean;
-    heroHex: { q: number; r: number } | null;
+    heroHex: TestHexCoordinates | null;
+    heroFreeHexes: TestHexCoordinates[];
     graves: {
-      q: number;
-      r: number;
+      columnIndex: number;
+      rowIndex: number;
       examined: boolean;
-      standHexes: { q: number; r: number }[];
+      standHexes: TestHexCoordinates[];
     }[];
     items: {
-      q: number;
-      r: number;
+      columnIndex: number;
+      rowIndex: number;
       itemKey: string;
       amount: number;
-      standHexes: { q: number; r: number }[];
+      standHexes: TestHexCoordinates[];
+      besideHero: boolean;
     }[];
   } | null;
 
@@ -337,20 +347,27 @@ export interface HexoflatTestApi {
     draws: Record<string, number>;
     turnWill: number;
     reaction: { stage: 'block' | 'aim'; attackerId: string; defenderId: string } | null;
-    creatures: { id: string; side: string; hp: number; maxHp: number; q: number; r: number }[];
-    wounds: Record<string, { q: number; r: number }[]>;
+    creatures: {
+      id: string;
+      side: string;
+      hp: number;
+      maxHp: number;
+      columnIndex: number;
+      rowIndex: number;
+    }[];
+    wounds: Record<string, TestHexCoordinates[]>;
     heroDistances: Record<string, number>;
     placedShields: number;
     revealedShields: number;
-    heroFreeNeighbours: { q: number; r: number }[];
+    heroFreeNeighbours: TestHexCoordinates[];
     terrain: Record<string, number>;
     terrainByHex: Record<string, string>;
-    aimOptions: { q: number; r: number }[];
+    aimOptions: TestHexCoordinates[];
   } | null;
   giveEnemyTheTurn(): Promise<void>;
   crowdTheHero(adjacent?: number, far?: number): Promise<void>;
   holdTheWindowOpen(extraMs: number): Promise<void>;
-  getBattleHexPoint(q: number, r: number): { x: number; y: number } | null;
+  getBattleHexPoint(columnIndex: number, rowIndex: number): { x: number; y: number } | null;
 
   previewPortalOpening(coordinates: TestHexCoordinates): TestPortalPreview;
 

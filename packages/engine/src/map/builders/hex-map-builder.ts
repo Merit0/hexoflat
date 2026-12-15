@@ -1,6 +1,7 @@
 import { Complexity } from '../../enums/complexity';
 import HexMapModel from '../models/hex-map-model';
 import { IHexMapPlacement } from '../../abstraction/hex-map-placement';
+import { GameBoards } from '../../world/game-boards';
 
 interface IHexMapBuilder {
   name(mapName: string): this;
@@ -10,8 +11,26 @@ interface IHexMapBuilder {
   config(mapTilesConfig: IHexMapPlacement[]): this;
 }
 
+interface HexMapDraft {
+  name: string;
+  complexity: Complexity;
+  width: number;
+  height: number;
+  config: IHexMapPlacement[];
+}
+
+const emptyDraft = (): HexMapDraft => ({
+  name: '',
+  complexity: Complexity.NORMAL,
+  width: 0,
+  height: 0,
+  config: [],
+});
+
 export class HexMapBuilder implements IHexMapBuilder {
-  private draft: HexMapModel = new HexMapModel();
+  private draft: HexMapDraft = emptyDraft();
+
+  constructor(private readonly game: GameBoards) {}
 
   public name(mapName: string): this {
     this.draft.name = mapName;
@@ -43,14 +62,11 @@ export class HexMapBuilder implements IHexMapBuilder {
     return this;
   }
 
-  private reset(): void {
-    this.draft = new HexMapModel();
-  }
-
   build(): HexMapModel {
-    const map = new HexMapModel();
+    const map = new HexMapModel(this.game.tokens);
 
     map.name = this.draft.name;
+    map.tokenIds = { boardId: this.draft.name || 'builder', next: 1 };
     map.complexity = this.draft.complexity;
     map.width = this.draft.width;
     map.height = this.draft.height;
@@ -58,7 +74,7 @@ export class HexMapBuilder implements IHexMapBuilder {
     map.generateTiles();
     if (!map.tiles.length) throw new Error('Tiles were not generated.');
 
-    this.reset();
+    this.draft = emptyDraft();
 
     return map;
   }

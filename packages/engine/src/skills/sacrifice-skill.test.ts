@@ -9,6 +9,7 @@ import { createKnowledgeState, knowledgeStateSchema } from '../knowledge/state';
 import type { KnowledgeContext } from '../knowledge/commands';
 import type { SacrificeOptionId } from './sacrifice-rules';
 import type { SkillId } from './skill-content';
+import { testGame } from '../world/game-boards-test-setup';
 
 function stateFixture(
   will: number,
@@ -19,7 +20,7 @@ function stateFixture(
   knowledge.capacity = capacity;
   knowledge.current = will;
   return {
-    map: new HexMapBuilder().name('camp').width(2).height(2).build(),
+    map: new HexMapBuilder(testGame()).name('camp').width(2).height(2).build(),
     heroes: {},
     knowledge,
     knowledgeContext: {
@@ -206,10 +207,10 @@ describe('SACRIFICE_TO_SKILL refusals', () => {
 });
 
 describe('knowledge state skill progress', () => {
-  it('loads a save written before progress existed with an empty bar', () => {
+  it('refuses a save without its skill progress', () => {
     const legacy: Record<string, unknown> = { ...createKnowledgeState('hero') };
     delete legacy.skillProgress;
-    expect(knowledgeStateSchema.parse(legacy)).toMatchObject({ skillProgress: {} });
+    expect(knowledgeStateSchema.safeParse(legacy).success).toBe(false);
   });
 
   it('keeps progress through a parse round trip', () => {
@@ -225,16 +226,14 @@ describe('knowledge state skill progress', () => {
     expect(knowledgeStateSchema.safeParse(state).success).toBe(false);
   });
 
-  it('migrates legacy attack/defense ranks to the bionic nodes', () => {
+  it('refuses retired attack and defense ids', () => {
     const legacy = { ...createKnowledgeState('hero'), skills: { attack: 7, defense: 1, luck: 3 } };
-    expect(knowledgeStateSchema.parse(legacy)).toMatchObject({
-      skills: { b_strike: 7, b_guard: 1 },
-    });
+    expect(knowledgeStateSchema.safeParse(legacy).success).toBe(false);
   });
 
-  it('keeps the larger rank when a legacy key and its new key both exist', () => {
+  it('refuses a retired id alongside its replacement', () => {
     const legacy = { ...createKnowledgeState('hero'), skills: { attack: 2, b_strike: 5 } };
-    expect(knowledgeStateSchema.parse(legacy).skills).toEqual({ b_strike: 5 });
+    expect(knowledgeStateSchema.safeParse(legacy).success).toBe(false);
   });
 });
 

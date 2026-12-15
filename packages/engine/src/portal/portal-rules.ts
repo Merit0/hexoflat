@@ -5,11 +5,18 @@ import type { HeroState } from '../hero-movement/hero-state';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { CAMP_LOCATION, isCampLocation, type LocationKey } from '../registry/location-key';
+import { isCampLocation, type LocationKey } from '../registry/location-key';
 import { getPortalAbility, type SkillRanks } from '../skills/skill-rules';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
-import { heroPortal, type PortalCloseReason, type PortalLink } from './portal-state';
+import {
+  heroPortal,
+  type PlannedPortalLink,
+  type PortalCloseReason,
+  type PortalLink,
+} from './portal-state';
 import type { BoardKind } from '../registry/board-kind';
+import { journeyOf, portalTargetOf } from '../world/journey';
+import { tokenOn } from '../world/token-commands';
 
 export type { BoardKind };
 
@@ -59,7 +66,7 @@ export function planPortalOpening(
   target: IHexCoordinates,
   location: PortalLocation,
   combatActive: boolean,
-): { ok: true; link: PortalLink } | { ok: false; reason: OpenPortalRejection } {
+): { ok: true; link: PlannedPortalLink } | { ok: false; reason: OpenPortalRejection } {
   if (isCampLocation(location.locationKey)) return { ok: false, reason: 'IN_CAMPING' };
   if (!returnPortalConnects(location.locationKey)) return { ok: false, reason: 'NO_LOCATION' };
   if (combatActive) return { ok: false, reason: 'IN_COMBAT' };
@@ -74,7 +81,7 @@ export function planPortalOpening(
   }
   if (tile.exit) return { ok: false, reason: 'EXIT_HEX' };
   const occupiedByHero = Object.values(heroes).some((h) => coordinateKey(h.coordinates) === key);
-  if (tile.hexobject || tile.movementBlocked || occupiedByHero)
+  if (tile.tokenId !== null || tile.movementBlocked || occupiedByHero)
     return { ok: false, reason: 'TILE_OCCUPIED' };
 
   return {
@@ -84,6 +91,7 @@ export function planPortalOpening(
       originMapId: location.mapId,
       originHex: { ...target },
       campHex: { ...CAMP_PORTAL_SPOT },
+      campTokenId: null,
     },
   };
 }
@@ -110,52 +118,47 @@ export function planPortalEntry(
 
   const adjacent = map.tiles.filter(
     (t) =>
-      t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL &&
+      tokenOn(map, t)?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL &&
       hexDistance(hero.coordinates, t.coordinates) === 1,
   );
   if (adjacent.length === 0) {
     const anyPortal = map.tiles.some(
-      (t) => t.hexobject?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL,
+      (t) => tokenOn(map, t)?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL,
     );
     return { ok: false, reason: anyPortal ? 'NOT_ADJACENT' : 'NO_PORTAL' };
   }
 
   const link = heroPortal(hero);
-  const owned = link
-    ? adjacent.find((t) => isPairPortal(link, location, t.coordinates))
-    : undefined;
+  const owned = link ? adjacent.find((t) => isPairPortal(link, location, t.tokenId!)) : undefined;
   if (!link || !owned) return { ok: false, reason: 'NOT_YOUR_PORTAL' };
   if (!returnPortalConnects(link.originLocationKey)) return { ok: false, reason: 'NO_LOCATION' };
 
-  if (isCampLocation(location.locationKey)) {
-    return {
-      ok: true,
-      portalHex: { ...owned.coordinates },
-      destination: {
-        locationKey: link.originLocationKey,
-        mapId: link.originMapId,
-        arrivalNear: { ...link.originHex },
-        closesPair: true,
+  const target = portalTargetOf(
+    journeyOf({
+      presence: {
+        locationKey: location.locationKey,
+        mapId: location.mapId,
+        coordinates: hero.coordinates,
       },
-    };
-  }
+      portal: link,
+    }),
+  );
   return {
     ok: true,
     portalHex: { ...owned.coordinates },
     destination: {
-      locationKey: CAMP_LOCATION,
-      mapId: null,
-      arrivalNear: link.campHex ? { ...link.campHex } : null,
-      closesPair: false,
+      locationKey: target.board,
+      mapId: target.mapId,
+      arrivalNear: target.cell,
+      closesPair: isCampLocation(location.locationKey),
     },
   };
 }
 
-function isPairPortal(link: PortalLink, location: PortalLocation, at: IHexCoordinates): boolean {
-  if (isCampLocation(location.locationKey)) {
-    return !!link.campHex && coordinateKey(link.campHex) === coordinateKey(at);
-  }
-  return location.mapId === link.originMapId && coordinateKey(link.originHex) === coordinateKey(at);
+function isPairPortal(link: PortalLink, location: PortalLocation, tokenId: string): boolean {
+  return isCampLocation(location.locationKey)
+    ? link.campTokenId === tokenId
+    : link.originTokenId === tokenId;
 }
 
 export interface LocationTransition {

@@ -1,11 +1,22 @@
 import { assertBattleDimensions } from './battle-dimension';
 import { z } from 'zod';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { axialToPixelPointy, offsetToAxial } from '../utils/hex-utils';
+import { axialToPixelPointy, offsetToAxial, coordinateKey } from '../utils/hex-utils';
 import { enemyCreature } from './battle-catalogue';
-import type { BattleCreature, BattleHex, BattleLayoutInput, BattleSide } from './battle-state';
+import type { BattleCreatureView, BattleLayoutInput, BattleSide } from './battle-state';
 import type { Battlefield } from './battlefield';
-import { battleDistance, hexKey, parseHexKey } from './hex-battle-geom';
+import {
+  BATTLE_CENTRE,
+  battleCentreOffset,
+  battleDistance,
+  compareBattleHexes,
+} from './hex-battle-geom';
+import { parseCoordinateKey } from '../boards/board-cell-map';
+import { isTerrainPassable } from '../boards/terrain';
+import { battleTokenId, capableTokenAt, type BattleCapability } from './battle-field';
+import { placedAt, positionOf } from './participants';
+
+const BLOCKING_DEPLOYMENT: readonly BattleCapability[] = ['blocks', 'hazard', 'pushable'];
 
 export const deploymentRulesSchema = z.object({
   heroZoneMinRing: z.number().int().min(0),
@@ -32,7 +43,6 @@ export interface Vector {
 }
 
 const DEFAULT_APPROACH: Vector = { x: -1, y: 0 };
-const CENTER: BattleHex = { q: 0, r: 0 };
 
 export function approachDirection(squad: IHexCoordinates, hero: IHexCoordinates): Vector {
   const from = axialToPixelPointy(offsetToAxial(squad), 1);
@@ -43,21 +53,21 @@ export function approachDirection(squad: IHexCoordinates, hero: IHexCoordinates)
   return length ? { x: x / length, y: y / length } : DEFAULT_APPROACH;
 }
 
-export function cosineTo(hex: BattleHex, direction: Vector): number {
-  const p = axialToPixelPointy(hex, 1);
+export function cosineTo(hex: IHexCoordinates, direction: Vector): number {
+  const p = axialToPixelPointy(battleCentreOffset(hex), 1);
   const length = Math.hypot(p.x, p.y);
   return length ? (p.x * direction.x + p.y * direction.y) / length : 0;
 }
 
 export interface DeploymentZones {
-  heroes: BattleHex[];
-  enemies: BattleHex[];
+  heroes: IHexCoordinates[];
+  enemies: IHexCoordinates[];
 }
 
-function placeable(field: Battlefield, hex: BattleHex): boolean {
-  const terrain = field.board[hexKey(hex)];
-  if (!terrain || terrain === 'wall' || terrain === 'saw') return false;
-  return !field.boulders.some((b) => b.pos.q === hex.q && b.pos.r === hex.r);
+function placeable({ field }: Battlefield, hex: IHexCoordinates): boolean {
+  const terrain = field.cells[coordinateKey(hex)];
+  if (!terrain || !isTerrainPassable(terrain)) return false;
+  return BLOCKING_DEPLOYMENT.every((capability) => !capableTokenAt(field, hex, capability));
 }
 
 export function deploymentZones(
@@ -66,19 +76,19 @@ export function deploymentZones(
   ambush: boolean,
   rules: DeploymentRules = DEPLOYMENT_RULES,
 ): DeploymentZones {
-  const hexes = Object.keys(field.board)
-    .map(parseHexKey)
+  const hexes = Object.keys(field.field.cells)
+    .map(parseCoordinateKey)
     .filter((hex) => placeable(field, hex));
-  const ring = (hex: BattleHex) => battleDistance(hex, CENTER);
-  const cos = (hex: BattleHex) => cosineTo(hex, direction);
+  const ring = (hex: IHexCoordinates) => battleDistance(hex, BATTLE_CENTRE);
+  const cos = (hex: IHexCoordinates) => cosineTo(hex, direction);
   const heroes = hexes.filter(
     (h) => ring(h) >= rules.heroZoneMinRing && cos(h) > rules.heroZoneCos,
   );
-  const inHeroZone = new Set(heroes.map(hexKey));
+  const inHeroZone = new Set(heroes.map(coordinateKey));
   const enemies = ambush
     ? hexes.filter(
         (h) =>
-          !inHeroZone.has(hexKey(h)) &&
+          !inHeroZone.has(coordinateKey(h)) &&
           ring(h) >= rules.ambushRing[0] &&
           ring(h) <= rules.ambushRing[1] &&
           cos(h) >= rules.ambushCos[0] &&
@@ -88,24 +98,28 @@ export function deploymentZones(
   return { heroes, enemies };
 }
 
-function farthestFirst(hexes: BattleHex[], direction: Vector, toward: 1 | -1): BattleHex[] {
+function farthestFirst(
+  hexes: IHexCoordinates[],
+  direction: Vector,
+  toward: 1 | -1,
+): IHexCoordinates[] {
   return [...hexes].sort(
     (a, b) =>
-      battleDistance(b, CENTER) - battleDistance(a, CENTER) ||
+      battleDistance(b, BATTLE_CENTRE) - battleDistance(a, BATTLE_CENTRE) ||
       toward * (cosineTo(b, direction) - cosineTo(a, direction)) ||
-      hexKey(a).localeCompare(hexKey(b)),
+      compareBattleHexes(a, b),
   );
 }
 
-function nearestTo(hexes: BattleHex[], anchors: BattleHex[]): BattleHex[] {
-  const reach = (hex: BattleHex) => Math.min(...anchors.map((a) => battleDistance(a, hex)));
-  return [...hexes].sort((a, b) => reach(a) - reach(b) || hexKey(a).localeCompare(hexKey(b)));
+function nearestTo(hexes: IHexCoordinates[], anchors: IHexCoordinates[]): IHexCoordinates[] {
+  const reach = (hex: IHexCoordinates) => Math.min(...anchors.map((a) => battleDistance(a, hex)));
+  return [...hexes].sort((a, b) => reach(a) - reach(b) || compareBattleHexes(a, b));
 }
 
 export interface DeploymentInput {
   battleId: string;
   field: Battlefield;
-  heroes: BattleCreature[];
+  heroes: BattleCreatureView[];
   members: string[];
   direction: Vector;
   ambush: boolean;
@@ -122,27 +136,28 @@ export function deployBattle(input: DeploymentInput): Deployment {
   assertBattleDimensions(field, input.members);
   const zones = deploymentZones(field, direction, ambush, input.rules);
   const heroSpots = farthestFirst(zones.heroes, direction, 1);
-  const heroes = input.heroes.map((hero, i) => ({ ...hero, pos: heroSpots[i] }));
-  const taken = new Set(heroes.map((h) => hexKey(h.pos)));
+  const heroes = input.heroes.map((hero, i) => placedAt(hero, heroSpots[i]));
+  const taken = new Set(heroes.map((h) => coordinateKey(positionOf({ creatures: heroes }, h))));
   const enemyOrder = ambush
     ? nearestTo(
         zones.enemies,
-        heroes.map((h) => h.pos),
+        heroes.map((h) => positionOf({ creatures: heroes }, h)),
       )
     : farthestFirst(zones.enemies, direction, -1);
-  const free = enemyOrder.filter((hex) => !taken.has(hexKey(hex)));
+  const free = enemyOrder.filter((hex) => !taken.has(coordinateKey(hex)));
   if (heroSpots.length < heroes.length || free.length < input.members.length) {
     throw new Error(`battlefield ${field.seed}: deployment zone too small`);
   }
-  const enemies = input.members.map((kind, i) => enemyCreature(kind, `${kind}-${i + 1}`, free[i]));
+  const enemies = input.members.map((kind, i) =>
+    enemyCreature(kind, battleTokenId(input.battleId, i + 1), free[i]),
+  );
   const advantage: BattleSide = ambush ? 'enemies' : 'heroes';
   return {
     zones,
     setup: {
       id: input.battleId,
       seed: field.seed,
-      board: field.board,
-      boulders: field.boulders,
+      field: field.field,
       creatures: [...heroes, ...enemies],
       advantage,
     },

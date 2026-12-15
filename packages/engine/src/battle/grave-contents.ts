@@ -9,11 +9,12 @@ import { deriveStream } from '../utils/random-seeded';
 import type { BattleState, Grave } from './battle-state';
 import { graveCarriersAt, graveDimensions } from './grave-carriers';
 import { graveLootSource, graveTokenSource } from './grave-token-source';
-import { hexKey } from './hex-battle-geom';
+import { battleStableKey } from './hex-battle-geom';
+import { offsetToAxial } from '../utils/hex-utils';
 
 /** Preserve the ordinary roll and token identities; Trophy owns a separate stream and namespace. */
 export function createGraveContainer(state: BattleState, grave: Grave): ContainerState {
-  const id = hexKey(grave.hex);
+  const id = battleStableKey(grave.hex);
   const source = graveLootSource(state, id);
   const tokens = graveTokenSource(state);
   if (!state.dropContext) throw new Error('DROP_CONTEXT_REQUIRED: grave');
@@ -29,7 +30,7 @@ export function createGraveContainer(state: BattleState, grave: Grave): Containe
   const container = createContainer({
     id,
     kind: 'grave',
-    at: grave.hex,
+    at: offsetToAxial(grave.hex),
     tables,
     ...source,
     dropContext,

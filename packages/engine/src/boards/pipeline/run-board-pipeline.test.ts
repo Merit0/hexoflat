@@ -1,3 +1,4 @@
+import { fogPolicyOf } from '../board-fog-policy';
 import { EDimension } from '../../dimensions/dimensions';
 import { describe, expect, it, vi } from 'vitest';
 import { buildStaticBoard } from '../build-static-board';
@@ -11,26 +12,32 @@ import { hashStaticDrawing } from '../drawing-hash';
 import { checkReachable } from './pieces/checks';
 import { objectsRules } from './pieces/rules';
 import { MAX_ATTEMPTS, pieceStreamLabel, runBoardPipeline } from './run-board-pipeline';
+import { testGame } from '../../world/game-boards-test-setup';
+import { tokenOn } from '../../world/token-commands';
 
 function recipeFor(
   drawing: StaticBoardDrawing,
   extra: Partial<BoardRecipeInput> = {},
 ): BoardRecipeInput {
   return {
-    ...staticRecipe(drawing, { fog: 'FOG', entryObject: HEXOBJECT_KEYS.CAMPING_ENTRANCE }),
+    ...staticRecipe(drawing, { fog: 'SIGHT', entryObject: HEXOBJECT_KEYS.CAMPING_ENTRANCE }),
     ...extra,
   };
 }
 
 describe('runBoardPipeline', () => {
   it.each([
-    ['silesia', SILESIA_BOARD, 'FOG' as const],
-    ['camping', CAMPING_BOARD, 'ALL_REVEALED' as const],
+    ['silesia', SILESIA_BOARD, 'SIGHT' as const],
+    ['camping', CAMPING_BOARD, 'NONE' as const],
   ])(
     'FORM:drawing + GATES:drawing + OBJECTS:drawing rebuild %s exactly like buildStaticBoard',
     (_name, drawing, fog) => {
-      const legacy = buildStaticBoard(drawing, fog);
-      const built = runBoardPipeline(recipeFor(drawing, { fog }), { seed: '' });
+      const legacy = buildStaticBoard(drawing, fogPolicyOf(fog), testGame());
+      const built = runBoardPipeline(recipeFor(drawing, { fog }), {
+        boardId: 'test',
+        seed: '',
+        game: testGame(),
+      });
 
       expect(built.map.toJSON()).toEqual(legacy.map.toJSON());
       expect(built.map.fogPolicy).toBe(legacy.map.fogPolicy);
@@ -43,11 +50,15 @@ describe('runBoardPipeline', () => {
   );
 
   it('records a trace entry for every placed cell', () => {
-    const built = runBoardPipeline(recipeFor(SILESIA_BOARD), { seed: '' });
+    const built = runBoardPipeline(recipeFor(SILESIA_BOARD), {
+      boardId: 'test',
+      seed: '',
+      game: testGame(),
+    });
 
     expect(built.trace.cellCount).toBe(built.map.tiles.length);
     const gate = built.map.tiles.find(
-      (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAVE_ENTRANCE,
+      (tile) => tokenOn(built.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAVE_ENTRANCE,
     );
     const stages = built.trace.entriesAt(gate!.coordinates).map((entry) => entry.stage);
     expect(stages).toEqual(['form', 'gates']);
@@ -63,7 +74,7 @@ describe('runBoardPipeline', () => {
           objects: [{ kind: 'drawing' }],
         },
       }),
-      { seed: '' },
+      { boardId: 'test', seed: '', game: testGame() },
     );
 
     const toCave = built.measures?.stepsToObject[HEXOBJECT_KEYS.CAVE_ENTRANCE];
@@ -81,7 +92,7 @@ describe('runBoardPipeline', () => {
             checks: [{ kind: 'reachable' }],
           },
         }),
-        { seed: '' },
+        { boardId: 'test', seed: '', game: testGame() },
       ),
     ).toThrow(/every attempt failed/);
   });
@@ -107,7 +118,7 @@ describe('board generation attempts', () => {
           fallbackSeed: 'fallback',
           stages: { ...recipe.stages, checks: [{ kind: 'reachable' }] },
         },
-        { seed: 'force-fallback' },
+        { boardId: 'test', seed: 'force-fallback', game: testGame() },
       );
       expect(built.descriptor).toMatchObject({ attempt: MAX_ATTEMPTS });
       expect(built).toMatchObject({
@@ -140,7 +151,7 @@ describe('board generation attempts', () => {
           entryObject: undefined,
           stages: { ...recipe.stages, checks: [{ kind: 'reachable' }] },
         },
-        { seed: 'failed-first-attempt' },
+        { boardId: 'test', seed: 'failed-first-attempt', game: testGame() },
       ),
     ).toThrow(
       expect.objectContaining({
@@ -165,12 +176,17 @@ describe('board recipe validation and assembly', () => {
     const wallKey = HEXOBJECT_KEYS.STONE_WALL;
     const built = runBoardPipeline(
       recipeFor(drawing, {
-        stages: { form: [{ kind: 'drawing', drawing }], bounds: [{ kind: 'wall' }] },
+        stages: {
+          form: [{ kind: 'drawing', drawing }],
+          bounds: [{ kind: 'wall', hexobject: wallKey }],
+        },
       }),
-      { seed: '' },
+      { boardId: 'test', seed: '', game: testGame() },
     );
 
-    const walls = built.map.tiles.filter((tile) => tile.hexobject?.hexobjectKey === wallKey);
+    const walls = built.map.tiles.filter(
+      (tile) => tokenOn(built.map, tile)?.hexobjectKey === wallKey,
+    );
     expect(walls.map((tile) => tile.coordinates)).toEqual([{ columnIndex: 1, rowIndex: 0 }]);
   });
 
@@ -180,7 +196,7 @@ describe('board recipe validation and assembly', () => {
         recipeFor(SILESIA_BOARD, {
           stages: { form: [{ kind: 'nope' }] },
         }),
-        { seed: '' },
+        { boardId: 'test', seed: '', game: testGame() },
       ),
     ).toThrow(/no form piece "nope"/);
   });
@@ -188,7 +204,9 @@ describe('board recipe validation and assembly', () => {
   it('keeps a frame inside the 18x17 limit', () => {
     expect(() =>
       runBoardPipeline(recipeFor(SILESIA_BOARD, { frame: { columns: 19, rows: 17 } }), {
+        boardId: 'test',
         seed: '',
+        game: testGame(),
       }),
     ).toThrow();
   });
@@ -208,7 +226,7 @@ describe('piece RNG streams', () => {
     const build = (objects: BoardRecipeInput['stages']['objects']) =>
       runBoardPipeline(
         { ...drawing, stages: { ...drawing.stages, objects } },
-        { seed: 'named-streams' },
+        { boardId: 'test', seed: 'named-streams', game: testGame() },
       );
     const run = vi.spyOn(objectsRules, 'run').mockImplementation(() => {});
     try {
@@ -245,7 +263,7 @@ describe('piece RNG streams', () => {
             ],
           },
         },
-        { seed: '' },
+        { boardId: 'test', seed: '', game: testGame() },
       ),
     ).toThrow(/unique/);
   });

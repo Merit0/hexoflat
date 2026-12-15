@@ -15,6 +15,7 @@ Owner: Oleh. Reply in Ukrainian. References to Claude in project docs mean any c
 - State changes only through Zod-validated commands that emit domain events. Randomness only through the seeded RNG.
 - Hidden server data (seed, secret, answers) never reaches the client.
 - No `CONTENT_VERSION` bump without Oleh. Content is data, validated, apart from runtime state.
+- No old save formats: saves are reset; never add legacy readers, upcasters or conversions; an unknown format is a clear error (Oleh 2026-12-07; existing ones go in L0).
 - UI text only through i18n (`uk`, `en`). Selectors only in Components (`src/components/*.component.ts`); specs call Features only, no `page`, locators or `waitForTimeout`.
 - Every mechanic has a `tableRule`: one sentence for the physical table.
 - Changing behaviour starts with characterization tests. Never raise lint or coverage thresholds.
@@ -23,7 +24,7 @@ Owner: Oleh. Reply in Ukrainian. References to Claude in project docs mean any c
 ## Commands
 
 - `pnpm lint`, `pnpm typecheck`, `pnpm test` from the root. One engine test: `cd packages/engine && pnpm exec vitest run <path>`.
-- Web and e2e read `packages/engine/dist`: `pnpm build` after engine edits.
+- Web Vitest reads engine `src` (test alias); web build, typecheck, API and e2e read `packages/engine/dist`, which `pre-push-e2e.sh` and the Playwright webServer rebuild. Other runs: `pnpm build` after engine edits.
 - E2E only via `sh scripts/pre-push-e2e.sh <spec> --workers=2`; slow: prefix `E2E_INCLUDE_SLOW=1`. Never stop the dev stack.
 
 ## Tests
@@ -108,6 +109,10 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- G3b (GG13): legacy boss-level migration removed (0 saved boss levels below version 3)
+- G3 (GG4, GG2): delve token ids `mapId:col:row` / `mapId:tN` (serial in `nextTokenSerial`, old saves upcast at load); a foreign-dimension placement rejects the attempt (`FOREIGN_DIMENSION`)
+- G2b (Part C): content `fog: 'SIGHT' | 'NONE'` on recipe and drawing (progress upcaster 15 → 16); an old delve world without descriptor is fogged
+- G2 (GG3): delve boards fogged like static boards; battle squads under fog never reach the client (T4a)
 - Board seams: touching boards share one edge line, crossing keeps the hex (REQ-BOARD-013)
 - Redrawn static boards: a stored map with an old `drawingHash` is rebuilt on load (REQ-BOARD-012)
 - Five Silesia boards: west, east, south added; south cave on its own board, retreat budget crosses one board
@@ -140,6 +145,57 @@ Roadmap
 - D2a: `DelveRecord`; day = 500 Will
 - D1: delve profiles, linter, entrance tier
 - D0: board generator hardened, REQ-BOARD tests
+
+`docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
+
+- T8-4c (K5): the player, quest and world services replay only their own journal record; another `aggregateKind` or command type is `FORBIDDEN` (REQ-SAVE-28).
+- T8-4b (K5): opaque squad battle IDs and fog-filtered client events, including journal replay. The field layout stays the same and battle RNG uses the new ID.
+- T8-4a (K5): client snapshots and command replies use a client engagement without squad IDs. Web hydrates it separately from the stored server engagement (REQ-GEN-FOG-11).
+- T8-3 (K2, K6): battle restore carries the same hero token through croupier remove and place events. Battle RNG combines the private world seed and the field seed with SHA-256.
+- T8-2 (K4b): item tooltip attribute rows come from token attributes; baked description keys and the old source kind are gone
+- T8-1 (K4a): battle items carry no `shieldCapacity`; shield sides come only from content (equipment `block.sides`, `BATTLE_ITEMS` block), an unknown item has 0
+- T6b (1–4): REQ-LOOT-092 fixed, enemy token types by kind, `srv-quest` version 2; grave entry-hex loot kept with its tableRule (`loot-plan.md` §1.1); e2e fixture `solve-entry-puzzle` saves presence (REQ-HERO-09); a boxed-in hero on a grave can always close the battle (REQ-LOOT-089). Known deviation: VISIT owner from the `seeker:` id prefix, revisit after T7.
+- T6b-2: enemy kinds have their own token types with remains sprites; Seeker always plays on its board (`srv-quest` version 2, no run ground or chest container); descent sprite from content; `testItemToken` in test setup; migration 0011 test on its own rows. `useVacatedEntry` kept, its rule wording is open (D).
+- T7c: Seeker's ACTOR token and progress presence share the VISIT board and hex. Reload restores the actor, pause and exit keep the captured camp hex (REQ-JR-12).
+- T7b: static deltas keep drawing-scoped token ids and reject foreign prefixes in drawn-token references with `SAVE_FORMAT_UNSUPPORTED`.
+- T7a: battle movement and projected paths share the token standing rule on TOP and COVERED (REQ-BT-19).
+- T6: camp fog in the drawing, descent placeholder, content-driven placement, test-only `createServerWorld` and a pinned REQ-GEN-ID-03 seed (20/20); `start-battle` still serves guarded chests.
+- L0b (L0 closed): HTTP 409 and WS `hero:error` with `SAVE_FORMAT_UNSUPPORTED` show the hero reset instruction in the existing world-load alert (uk/en, REQ-SAVE-26).
+- L0a.3: shared save schemas and client world hydration read current shapes, progress v17 requires pinned delve plans for pipelines 1–3, and journal retries return stored events without conversions (REQ-SAVE-15..25)
+- L0a.2: inventory v6 and progress v17 require exact versions, rollback requires a versioned current snapshot, and authenticated reset replaces unsupported aggregate rows in one transaction (REQ-SAVE-08..14)
+- L0a.1: world, battle, Seeker and index document readers distinguish unsupported shapes from damaged saves in HTTP and WebSocket (REQ-SAVE-01..07)
+- T5: Seeker opens through `openBoard` as an 18×17 VISIT with a unique id and shared registry (REQ-ID-05). The visit document holds door, chest and loot tokens. The hero uses ACTOR and the 32×24 recipe and fieldless Seeker reader are gone.
+- T4c-11b: web reads through the session registry, cache probes stay JSON, and visible token events redraw cells. The hero remains on TOP until Leave battle or login settlement carries the same token to camp (REQ-TOK-01, REQ-HERO-08).
+- T4c-11a: world command replies can include fog-filtered `tokenEvents` for UI reactions (REQ-CMD-04/06). `tileDiffs` updates the board and registry. Web migration and Playwright follow in T4c-11b.
+- T4c-10c: the croupier settles source-board squads via `removeToken` or `changeTokenState` (REQ-BT-17), the hero returns to the start hex on victory, participant damage lives in `participants.ts`, and the embedded battle readers are gone.
+- T4c-10b′: battle commands run on registered tokens, with `boardId` in `BattleState` and the same hero token carried by the croupier. The API persists `battle:<battleId>` separately and rejects embedded battles (REQ-BT-07/11/15). Remains stay on TOP and block steps, inspection uses the chest mechanism, potions are spent on use, and the web receives the existing projection.
+- T4c-10a′: tests build a battle only through `battle/battle-entry-test-setup.ts` (`testBattleStart` over `startBattle`, `battleWith`, `reloadedBattle`; web `local-battle.ts` starts through it) and read or set participants only through `participants.ts` or the projection; ESLint `hexoflat-battle/no-battle-storage-access` on test files (REQ-BT-18)
+- T4c-9 (chain 2/3): one actor command `{ actor, action }` (`src/actors/actor-command.ts`): battle `actInBattle` (turn by `battle-turn-system.ts` `grantTurn` before validation; AI only after the croupier `NEXT`, which `run-enemy-turn` maps to), world `actInWorld` (`BATTLE_OPEN`, `NOT_YOUR_TURN`); validate then apply, no clone rollback (REQ-SYS-01/02); `positionOf(store, p)`, `setShields`/`shieldsOf`; turn files in REQ-BT-16
+- T4c-8b (chain 1/3): placement, movement, strike, push/saw, heal, items, catalogue, sim and `battle-board.ts` read and write participants and field tokens only through `battle/participants.ts` (storage still `BattleState`, REQ-BT-16 AST scan); `stampDrawnTokenIds` → `assertDrawnTokenIds` (REQ-ID-04)
+- T4c-7c-2: outside battle nothing seats the hero: `seatHero` only in `battleHeroOf` (`world/battle-seat.ts`, `// T4c-8: remove seating`), `heroCellOf` has no fallback, `heroCoordinates` read only via `returnHexOf` or as an arrival fallback (REQ-HERO-06 AST scan); `createServerWorld` opens with presence; tests: `teleportHero` places if absent, `createServerWorldWithoutHero`, `withTestHeroBack`
+- T4c-7c-1: every API load passes `presence` to `openBoard` (hero placed by the croupier at the presence cell; a redrawn or new board uses its own cell); `WORLD_ENTER`, relocate and the delve fixture stand the hero via `standHeroOn`; `standIn`, answer `hero` and `campPlace` read the token (`api/world/hero-place.ts`); API fixtures use `storeHeroOn`; REQ-HERO-04/07 on Postgres
+- T4c-7b: the hero token stands on the presence board's `ACTOR` layer: the croupier seats it on open (`OpenBoardContext.presence`; a reopened or redrawn `mapId` carries the same object) and at a command boundary (`seatHero`, until 7c); a step is `moveToken(PLAYER)` in `arriveAt`; travel, portal, respawn, reset, refresh and a lost level use `carryHero` (REMOVED + PLACED, same instance); `presenceOn`, `heroJourneyOf` and saved/projected `heroCoordinates` read the token (`world/hero-presence.ts`); tests teleport with `teleportHero` (REQ-HERO-01/03/05)
+- T4c-7a: third cell layer `ACTOR` (excluded from document, diff, projection, tile diffs); content token `hero` (NONE); content `actorStands` (loot `false`) read by `canActorStand` with one `standOverride` hook, used by `canEnter`; `placeHero`/`transferHero`/`removeHero` (`world/hero-token.ts`) croupier only (REQ-STAND-01, REQ-HERO-02/04a); production does not place the hero yet (T4c-7b)
+- T4c-6b: engine and API tests read tokens only via `tokenOn` / `coveredOrTopTokenOn`, presence via `tile.tokenId`; `hexoflat/no-tile-token-read` covers engine and API tests (exempt only L0 `quest-map-state.ts`; web until T4c-11)
+- T4c-6a: engine production and API test-support read tokens only via `tokenOn(map, tile, layer)` / `coveredOrTopTokenOn` (registry of `map.tokens`, `TOKEN_MISSING` on an unknown id, REQ-TOK-02), presence via `tile.tokenId`/`coveredTokenId`; type-aware ESLint `hexoflat/no-tile-token-read` (tests and web until 6b/T4c-11)
+- T4c-5d: `game` required everywhere (no default), `new GameBoards(` only in owner modules (REQ-REG-08, ESLint); `tile.hexobject`/`hiddenObject` setters removed, tests write through `putTestToken` (croupier) and take `testGame()` (REQ-CMD-03)
+- T4c-5c: portals, quest entrances, `placeMapObject`, SCOUT, `tile-diff` restore and `joinStore` go through the token layer; a delve level is assembled with final `<mapId>:…` ids, no rename on a fresh level (REQ-CMD-07, REQ-ID-03); slow engine files in the Vitest project `engine-slow`
+- T4c-5b: token command layer `world/token-commands.ts` (`placeToken`, `moveToken`, `removeToken`, `changeTokenState` with an actor); one `TOKEN_*` event per change into `GameBoards.tokenEvents`, never in an answer; only the croupier places and removes (`TOKEN_ACTOR_REFUSED`); layout, loot, chest containers, regrowth, finishers and effects go through it; a restored document emits nothing (REQ-CMD-01/02/05/06)
+- T4c-5a-2a: `applyTileDiffs(map, diffs, game)` keeps token objects in the live game (two passes, same id = same object, REQ-REG-09); battle, Seeker, tools and editors build into their own `new GameBoards()`, web uses each served world's game (`servedGameOf`); production calls name their game (REQ-REG-10 scan)
+- T4c-5a-1: only `GameBoards` makes a `TokenRegistry`; every board is built with a game's registry (`game` option, bridge `new GameBoards()` until 5a-2), API builds into `gameBoardsOf(tx)`; an unloaded board keeps ids, reads throw `BOARD_NOT_LOADED` (REQ-REG-04/05/07)
+- T4c-4: one `TokenRegistry` per game state (`GameBoards` load/unload; API `gameBoardsOf(tx)` per transaction), `BoardTokenStore` holds only ids; covered tokens `<boardId>:c:r:covered` (REQ-REG-01..03)
+- T4c-3: every token id is board-scoped: pipeline `runBoardPipeline({ boardId })` emits `<boardId>:c:r`, play `<boardId>:tN`, battle board `battle:<battleId>`, `HexObjectFactory.create(id, key, overrides?)` without a default; portal pair by token ids (REQ-ID-01/02)
+- T4c-2: one `BoardTokenStore` per board (layers TOP/COVERED), a cell holds only token ids (`tile.hexobject` is a facade until T4c-4); saved boards are `board-field` / `static-board-field` in `BoardField` shape, any other format is `SAVE_FORMAT_UNSUPPORTED`; `toJSON` returns copies (REQ-TS-01..03)
+- T4c-1: tokens and actors measured (a)–(f), split T4c-2..11 proposed in §2, characterization REQ-ACT-01..04 in `world/actor-tokens.characterization.test.ts` (hero step, squad → battle → settle, reload mid-battle, tokens after save/load)
+- T4b-2 (GG7 done): the battlefield is a `BoardField` (cells + token placements) opened by `openBoard({ kind: 'BATTLE' })`, owner BATTLE, recipe on the 18x17 frame; walls, boulders and saws are tokens read by content capabilities `battle: { blocks, pushable, hazard }`; old `board`/`boulders` read once by `readLegacyBattle` (REQ-BT-09..12); visible area is recipe `visibleArea`, push weight is content `pushable: { weight }` (REQ-BT-13/14)
+- T4b-1 (GG7, part 1): battle on board frame coordinates `{ columnIndex, rowIndex }` of the 18x17 frame (`BATTLE_CENTRE` 9:8, keys `c:r`); old `{ q, r }` battles read once in `battleStateSchema`; ties, AI hash and grave ids keep `battleStableKey` (REQ-BT-05..08)
+- T4a (GG11): the server stores the battle placement (`BattleState.placement`: biome, direction, ambush) at start and sends only its biome in the battle view; the web computes no placement and the engagement carries no squads (REQ-BT-01..04)
+- T3d (T3 done): `journeyOf` top always equals presence (board, mapId, cell; camp too); REQ-JR-02/03 on Postgres in `journey.integration.spec.ts`; flee e2e REQ-JR-11 `slow/board/delve-flee.spec.ts`, its seed `delve-guarded-key-8` guarded in `delve-seed-fixture.test.ts`
+- T3c: return targets from `journeyOf(progress)` (home → entrance → levels → current board; derived, not stored); visit boards deleted only by `closedVisitBoards` (owner VISIT)
+- T3b: every world board through `openBoard(source, ctx)` (STATIC / RECIPE / STORED), `owner` WORLD | VISIT saved with the document; no (0,0) fallback (`NoArrivalError`, `NO_ARRIVAL`)
+- T1b: token types from content: `THexobjectKey` = code key | content-checked string (`contentKey`, `TOKEN_UNKNOWN_KEY`); `HEXOBJECT_KEYS` only code-named keys; `TOKEN_*` load checks; fixture `test-heaven-gate`; T2 merged into T3
+- T1 (S7): gate types carry a transition contract (`enter.transition`, legend `transitionBoard`); `resolveTransition` decides every gate target; `GATES` table deleted; a drawing may set an `arrival` marker; load fails on `TRANSITION_*`
+- H2 (GG1): token keys in board data (recipe piece fields, `entryPuzzle.failureEnemy`); progress upcaster 16 → 17 adds the old implied keys; dev preview takes delve params from the first profile
 
 `docs/audits/BOARD-DOMAIN-PLAN.md`
 

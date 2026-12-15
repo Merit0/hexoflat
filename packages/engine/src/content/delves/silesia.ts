@@ -26,6 +26,7 @@ export const SILESIA_DELVES: readonly DelveProfile[] = [
     tier: 1,
     entryPuzzle: {
       kind: 'secret-path',
+      failureEnemy: 'lone-skeleton',
       hintSteps: 3,
       rulePool: [{ kind: 'arith', weight: 1, params: { start: 1, step: 1 } }],
     },
@@ -39,6 +40,7 @@ export const SILESIA_DELVES: readonly DelveProfile[] = [
     tier: 2,
     entryPuzzle: {
       kind: 'secret-path',
+      failureEnemy: 'lone-skeleton',
       hintSteps: 3,
       rulePool: [
         { kind: 'arith', weight: 1, params: { start: { min: 1, max: 30 }, step: [2, 3, 4, 5] } },
@@ -54,6 +56,7 @@ export const SILESIA_DELVES: readonly DelveProfile[] = [
     tier: 3,
     entryPuzzle: {
       kind: 'secret-path',
+      failureEnemy: 'lone-skeleton',
       hintSteps: 4,
       rulePool: [
         {

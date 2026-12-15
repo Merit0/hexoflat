@@ -22,19 +22,24 @@ export type DelveStatus = 'FREE' | 'OPEN' | 'CLOSED';
 const count = z.number().int().nonnegative();
 const entranceIdSchema = z.string().min(1).max(64);
 
-export const delveRecordSchema = z.strictObject({
-  entranceId: entranceIdSchema,
-  profileId: z.string().min(1),
-  profileVersion: z.number().int().positive(),
-  contentVersion: z.number().int().positive(),
-  seed: z.string().min(1),
-  status: z.enum(['OPEN', 'CLOSED']),
-  closedUntilDay: z.number().int().positive().optional(),
-  levels: z.array(delveLevelSchema),
-  generation: delveGenerationSchema.optional(),
-  currentLevel: count,
-  bossDefeated: z.boolean(),
-});
+export const delveRecordSchema = z
+  .strictObject({
+    entranceId: entranceIdSchema,
+    profileId: z.string().min(1),
+    profileVersion: z.number().int().positive(),
+    contentVersion: z.number().int().positive(),
+    seed: z.string().min(1),
+    status: z.enum(['OPEN', 'CLOSED']),
+    closedUntilDay: z.number().int().positive().optional(),
+    levels: z.array(delveLevelSchema),
+    generation: delveGenerationSchema,
+    currentLevel: count,
+    bossDefeated: z.boolean(),
+  })
+  .refine(({ levels }) => levels.every(({ recipeVersion }) => recipeVersion !== undefined), {
+    path: ['levels'],
+    message: 'Each delve level needs its pinned recipe version',
+  });
 export type DelveRecord = z.infer<typeof delveRecordSchema>;
 
 export const delvesStateSchema = z.strictObject({
@@ -137,19 +142,6 @@ function mapIdsOf(record: DelveRecord): string[] {
   return record.levels.filter(isBuilt).map(({ mapId }) => mapId);
 }
 
-function pinDelveGeneration(record: DelveRecord, profile: DelveProfile): DelveRecord {
-  const generation = captureDelveGeneration(profile);
-  return {
-    ...record,
-    generation,
-    levels: record.levels.map((level) =>
-      isBuilt(level)
-        ? level
-        : { ...level, recipeVersion: generation.boards[level.kind].recipe.version },
-    ),
-  };
-}
-
 export function openDelve(
   delves: DelvesState,
   input: { heroId: string; entranceId: string; secret: string; profile: DelveProfile },
@@ -157,6 +149,7 @@ export function openDelve(
   const { heroId, entranceId, secret, profile } = input;
   const openCounter = (delves.opened[entranceId] ?? 0) + 1;
   const seed = delveSeed(secret, heroId, entranceId, openCounter);
+  const generation = captureDelveGeneration(profile);
   const planned: DelveRecord = {
     entranceId,
     profileId: profile.id,
@@ -164,11 +157,15 @@ export function openDelve(
     contentVersion: CONTENT_VERSION,
     seed,
     status: 'OPEN',
-    levels: planDelveLevels(profile, seed),
+    generation,
+    levels: planDelveLevels(profile, seed).map((level) => ({
+      ...level,
+      recipeVersion: generation.boards[level.kind].recipe.version,
+    })),
     currentLevel: 0,
     bossDefeated: false,
   };
-  const { record, events } = buildDelveLevel(pinDelveGeneration(planned, profile), {
+  const { record, events } = buildDelveLevel(planned, {
     heroId,
     openCounter,
     index: 0,
@@ -198,12 +195,8 @@ export function enterDelveLevel(
   const { entranceId, currentLevel: from } = record;
   const target = record.levels.find((level) => level.index === index);
   const fresh = !!target && !isBuilt(target);
-  const pinned =
-    fresh && !record.generation
-      ? pinDelveGeneration(record, delveProfileOf(record.profileId))
-      : record;
   const built = fresh
-    ? buildDelveLevel(pinned, { heroId, openCounter: delves.opened[entranceId], index })
+    ? buildDelveLevel(record, { heroId, openCounter: delves.opened[entranceId], index })
     : { record, events: [] };
   const entered: DelveRecord = { ...built.record, currentLevel: index };
   return {

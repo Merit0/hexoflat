@@ -1,10 +1,12 @@
 import type { DomainEvent } from '../commands/types';
 import type { BattleRules } from './battle-content';
-import type { BattleCreature, BattleHex, BattleState, PendingStrike } from './battle-state';
+import type { BattleCreature, BattleState, PendingStrike } from './battle-state';
 import { battleShieldSides } from './shield-stats';
 import { sameHex } from './hex-battle-geom';
 import { reject, type BattleRejection } from './battle-rejection';
-import { aimTimeout, finishBlock } from './reaction';
+import { aimTimeout, blockRefusal, finishBlock, settleBlock } from './reaction';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { setShields, shieldsOf } from './participants';
 
 export function shieldCapacity(creature: BattleCreature, rules: BattleRules): number {
   return Math.min(rules.maxShieldSides, battleShieldSides(creature));
@@ -14,14 +16,14 @@ export function strikesOn(state: BattleState, creatureId: string): PendingStrike
   return state.pending.filter((s) => s.targetId === creatureId);
 }
 
-function inAnyRing(strikes: PendingStrike[], hex: BattleHex): boolean {
+function inAnyRing(strikes: PendingStrike[], hex: IHexCoordinates): boolean {
   return strikes.some((s) => s.ring.some((h) => sameHex(h, hex)));
 }
 
 function ringRefusal(
   state: BattleState,
   defender: BattleCreature,
-  hex: BattleHex,
+  hex: IHexCoordinates,
 ): BattleRejection | null {
   return inAnyRing(strikesOn(state, defender.id), hex) ? null : reject('NOT_IN_RING');
 }
@@ -29,29 +31,34 @@ function ringRefusal(
 export function placeShield(
   state: BattleState,
   defender: BattleCreature,
-  hex: BattleHex,
+  hex: IHexCoordinates,
   rules: BattleRules,
 ): DomainEvent[] | BattleRejection {
   if (shieldCapacity(defender, rules) === 0) return reject('NO_SHIELD_IN_HAND');
   const refusedHex = ringRefusal(state, defender, hex);
   if (refusedHex) return refusedHex;
-  if (state.placedShields.some((h) => sameHex(h, hex))) return reject('SHIELD_ALREADY_PLACED');
-  if (state.placedShields.length >= shieldCapacity(defender, rules)) {
+  const placed = shieldsOf(state);
+  if (placed.some((h) => sameHex(h, hex))) return reject('SHIELD_ALREADY_PLACED');
+  if (placed.length >= shieldCapacity(defender, rules)) {
     return reject('SHIELD_CAPACITY_REACHED');
   }
 
-  state.placedShields.push({ ...hex });
+  setShields(state, [...placed, { ...hex }]);
   return [{ type: 'SHIELD_PLACED', payload: { creatureId: defender.id, hex } }];
 }
 
 export function removeShield(
   state: BattleState,
   defender: BattleCreature,
-  hex: BattleHex,
+  hex: IHexCoordinates,
 ): DomainEvent[] | BattleRejection {
-  const index = state.placedShields.findIndex((h) => sameHex(h, hex));
+  const placed = shieldsOf(state);
+  const index = placed.findIndex((h) => sameHex(h, hex));
   if (index < 0) return reject('NO_SHIELD_THERE');
-  state.placedShields.splice(index, 1);
+  setShields(
+    state,
+    placed.filter((_, at) => at !== index),
+  );
   return [{ type: 'SHIELD_REMOVED', payload: { creatureId: defender.id, hex } }];
 }
 
@@ -61,8 +68,10 @@ export function takeHit(
   atMs: number,
   rules: BattleRules,
 ): DomainEvent[] | BattleRejection {
-  state.placedShields = [];
-  return finishBlock(state, defender, atMs, rules);
+  const refused = blockRefusal(state);
+  if (refused) return refused;
+  setShields(state, []);
+  return settleBlock(state, defender, atMs, rules);
 }
 
 export function reactionTimeout(

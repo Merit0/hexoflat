@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState, type ProgressState } from '../aggregates/progress-state';
-import { upcastAggregate } from '../aggregates/registry';
+import { readAggregate } from '../aggregates/registry';
 import type { DomainEvent } from '../commands/types';
 import { GAME_DAY_RULES } from '../content/game-day.content';
 import { WILL_SPEND_REASONS } from '../knowledge/will';
@@ -32,8 +32,8 @@ function apply(
 }
 
 describe('game day', () => {
-  it('loads pre-day saves and round trips the first played day without changing the quest log', () => {
-    const previous = upcastAggregate('progress', 11, fresh, { heroId });
+  it('starts the first day and round trips it without changing the quest log', () => {
+    const previous = readAggregate('progress', 17, fresh);
     expect(previous.day).toBeUndefined();
     const started = apply(previous, [will(2)]);
     expect(started.progress.day).toEqual({
@@ -44,9 +44,9 @@ describe('game day', () => {
       caveTrips: 0,
     });
     expect(started.progress.quests).toBe(previous.quests);
-    expect(
-      upcastAggregate('progress', 11, JSON.parse(JSON.stringify(started.progress)), { heroId }),
-    ).toEqual(started.progress);
+    expect(readAggregate('progress', 17, JSON.parse(JSON.stringify(started.progress)))).toEqual(
+      started.progress,
+    );
   });
 
   it('REQ-DELVE-017 neither UTC midnight nor a long absence ends the day', () => {

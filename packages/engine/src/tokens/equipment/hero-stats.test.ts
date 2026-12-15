@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EQUIPMENT_ATTRIBUTES } from '../../content/equipment-attributes.content';
 import { EQUIPMENT_TYPES } from '../../content/item-types.content';
-import { upcastToken } from '../../inventory/upcast-item-tokens';
+import { testItemToken } from '../item-token-test-setup';
 import type { TokenAttribute } from '../token-schema';
 import { resolveHeroStats } from './hero-stats';
 import {
@@ -14,7 +14,7 @@ import {
 import { ATTRIBUTE_PROFILES } from '../../content/attribute-profiles.content';
 
 function cell(type: string, attributes: TokenAttribute[] = []) {
-  return { key: type, token: { ...upcastToken('hero', 'bag.0', 'shield')!, type, attributes } };
+  return { key: type, token: { ...testItemToken('hero', 'bag.0', 'shield')!, type, attributes } };
 }
 
 describe('EA4 hero stats', () => {

@@ -10,6 +10,7 @@ import {
   Inject,
   Post,
   Req,
+  UseFilters,
   UseGuards,
 } from '@nestjs/common';
 import { z } from 'zod';
@@ -21,9 +22,11 @@ import { QuestRunService } from '../quests/quest-run.service';
 import { HERO_SESSIONS, type HeroSessions } from './hero-sessions';
 import { PlayerCommandService } from './player-command.service';
 import { PlayerCommandError } from './player-command.types';
+import { SaveDocumentFilter } from '../common/save-document.filter';
 
 @Controller('player')
 @UseGuards(JwtAuthGuard)
+@UseFilters(SaveDocumentFilter)
 export class PlayerController {
   constructor(
     @Inject(PlayerCommandService) private readonly commands: PlayerCommandService,
@@ -74,6 +77,24 @@ export class PlayerController {
     }
     try {
       return await this.world.worldFixture(request.user.sub, hero.id, body);
+    } catch (error) {
+      if (error instanceof PlayerCommandError) throw new ForbiddenException({ code: error.code });
+      throw error;
+    }
+  }
+
+  @Post('dev/delve-seed-fixture')
+  async delveSeedFixture(
+    @Req() request: AuthenticatedRequest,
+    @Headers('x-player-session') sessionToken: string | undefined,
+    @Body() body: unknown,
+  ) {
+    const hero = await this.heroes.findOrCreateByUserId(request.user.sub);
+    if (!this.sessions.isValidToken(hero.id, sessionToken)) {
+      throw new ConflictException({ code: 'SESSION_TAKEN_OVER' });
+    }
+    try {
+      return await this.world.delveSeedFixture(request.user.sub, hero.id, body);
     } catch (error) {
       if (error instanceof PlayerCommandError) throw new ForbiddenException({ code: error.code });
       throw error;

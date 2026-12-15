@@ -14,6 +14,7 @@ import {
   won,
   setGraveTables,
 } from './collect-test-setup';
+import { positionOf } from './participants';
 
 function emptyGrave(board = hexagonBoard()) {
   const state = won([warrior('s1', TARGET)], { board });
@@ -25,7 +26,7 @@ describe('REQ-LOOT-100 a grave with an empty loot list', () => {
   it('answers "nothing", examines the grave and leaves the hero where he stands', () => {
     const looted = play(emptyGrave(), lootAt(TARGET));
     expect(looted.refused).toBeNull();
-    expect(creatureById(looted.battle, 'hero')!.pos).toEqual(ORIGIN);
+    expect(positionOf(looted.battle, creatureById(looted.battle, 'hero')!)).toEqual(ORIGIN);
     expect(looted.battle.collect!.graves[0].examined).toBe(true);
     expect(looted.battle.collect!.items).toEqual([]);
     expect(looted.events.map((event) => event.type)).toEqual(['CONTAINER_OPENED']);
@@ -48,7 +49,7 @@ describe('REQ-LOOT-100 a grave with an empty loot list', () => {
 
   it('counts as no loot left', () => {
     const looted = play(emptyGrave(), lootAt(TARGET));
-    expect(play(looted.battle, stepTo({ q: 0, r: 1 })).refused).toBeNull();
+    expect(play(looted.battle, stepTo({ columnIndex: 9, rowIndex: 9 })).refused).toBeNull();
   });
 
   it('a grave with no table at all gives the same answer', () => {

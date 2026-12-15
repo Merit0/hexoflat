@@ -36,15 +36,17 @@ function describeHexobject(hexobject: THexobject): string {
   }
 }
 
-function describeTile(tile: IHexTile): string {
+function describeTile(tile: IHexTile, object: THexobject | null): string {
   if (!tile.isRevealed) return 'fogged (unrevealed)';
-  if (!tile.hexobject) return 'empty (walkable) — click will move hero here';
-  return describeHexobject(tile.hexobject);
+  if (!object) return 'empty (walkable) — click will move hero here';
+  return describeHexobject(object);
 }
 
-function logTileClick(tile: IHexTile) {
+function logTileClick(tile: IHexTile, object: THexobject | null) {
   const { columnIndex, rowIndex } = tile.coordinates;
-  console.log(`[tile-click] (${columnIndex}, ${rowIndex}) ${tile.tileId} — ${describeTile(tile)}`);
+  console.log(
+    `[tile-click] (${columnIndex}, ${rowIndex}) ${tile.tileId} — ${describeTile(tile, object)}`,
+  );
 }
 
 export function useTileClick() {
@@ -54,8 +56,8 @@ export function useTileClick() {
   const stashStore = useHeroStashStore();
   const traderStore = useTraderStore();
 
-  async function handleTileClick(tile: IHexTile) {
-    logTileClick(tile);
+  async function handleTileClick(tile: IHexTile, object: THexobject | null = null) {
+    logTileClick(tile, object);
 
     if (battleStore.inBattle) {
       heroToolStore.setActionMessage(i18n.global.t('moveBlocked.inBattle'));
@@ -75,7 +77,7 @@ export function useTileClick() {
 
     if (!tile.isRevealed) return;
 
-    if (tile.hexobject) return;
+    if (object) return;
 
     if (needsEffortStep(tile.coordinates)) {
       await askEffortStep(tile.coordinates);

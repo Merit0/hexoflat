@@ -7,7 +7,7 @@ import { emptyInventoryState } from '../inventory/inventory-state';
 import { CAMP_BOOK_HEX } from './camp-book';
 import { getHexNeighbors } from '../utils/hex-utils';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
-import { upcastToken } from '../inventory/upcast-item-tokens';
+import { testItemToken } from '../tokens/item-token-test-setup';
 import { resolveHeroStats } from '../tokens/equipment/hero-stats';
 import { EQUIPMENT_ATTRIBUTES } from '../content/equipment-attributes.content';
 import { EQUIPMENT_TYPES } from '../content/item-types.content';
@@ -58,7 +58,10 @@ function wisdom(state: PlayerAggregates, value: number, equipped = true) {
     key: 'shield' as const,
     type: EHexobjectGroup.EQUIPMENT,
     amount: 1,
-    token: { ...upcastToken('hero', 'wisdom', 'shield')!, attributes: [{ key: 'wisdom', value }] },
+    token: {
+      ...testItemToken('hero', 'wisdom', 'shield')!,
+      attributes: [{ key: 'wisdom', value }],
+    },
   };
   if (equipped) state.inventory.equip.shield = item;
   else state.inventory.bag[0] = item;

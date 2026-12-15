@@ -11,6 +11,7 @@ import { dimensionOfTokenType, tokenTypeOfDimension } from '../dimensions/dimens
 import { baseTokenTypeSchema } from '../tokens/token-keys';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { HEXOBJECT_KEYS } from './hexobjects-registry';
+import { removeToken, tokenOn } from '../world/token-commands';
 
 export type ActionFinisher = (
   tile: HexTileModel,
@@ -33,12 +34,8 @@ function logAction(ctx: IActionContext, message: string) {
   ctx.events.push(heroName, message, 'ACTION');
 }
 
-// Deliberate in-place mutation of the tile, same reasoning as
-// apply-command.ts's MOVE_HERO case: applyCommand's single-writer loop is the
-// only thing ever touching `state`, so there's no shared-reference hazard to
-// guard against — don't turn this into a tile-rebuilding update by "mistake".
-function consumeTileHexobject(tile: HexTileModel) {
-  tile.hexobject = null;
+function consumeTileHexobject(tile: HexTileModel, ctx: IActionContext) {
+  removeToken('CROUPIER', ctx.map, tile);
 }
 
 function scheduleRespawn(tile: HexTileModel, now: number) {
@@ -52,8 +49,9 @@ const FINISH_UNLOCK_ONLY: ActionFinisher = (_tile, _action, ctx) => {
 };
 
 function takeSupply(tile: HexTileModel, ctx: IActionContext): TokenSupply {
-  const token = tile.hexobject?.token;
-  if (token || !ctx.loot?.dropContext || !tile.hexobject) return { tokens: [token] };
+  const object = tokenOn(ctx.map, tile);
+  const token = object?.token;
+  if (token || !ctx.loot?.dropContext || !object) return { tokens: [token] };
   return {
     mint: {
       seed: ctx.loot.seed,
@@ -62,7 +60,7 @@ function takeSupply(tile: HexTileModel, ctx: IActionContext): TokenSupply {
       dropContext: {
         ...ctx.loot.dropContext,
         tokenType: baseTokenTypeSchema.parse(
-          tokenTypeOfDimension(CONTENT[tile.hexobject.hexobjectKey].dimension),
+          tokenTypeOfDimension(CONTENT[object.hexobjectKey].dimension),
         ),
       },
     },
@@ -88,7 +86,7 @@ export const ACTION_FINISHERS: Record<EHexActionType, ActionFinisher> = {
       },
     });
 
-    consumeTileHexobject(tile);
+    consumeTileHexobject(tile, ctx);
 
     const meta = getMeta(action.hexobjectKey);
     const wood = meta?.yields?.wood ?? 0;
@@ -107,7 +105,10 @@ export const ACTION_FINISHERS: Record<EHexActionType, ActionFinisher> = {
     const meta = getMeta(action.hexobjectKey);
     const stone = meta?.yields?.stone ?? 0;
     const amount = stone > 0 ? stone + (action.harvestBonus ?? 0) : 0;
-    logAction(ctx, `Mine the ${amount} ${tile.hexobject?.hexobjectKey ?? action.hexobjectKey}`);
+    logAction(
+      ctx,
+      `Mine the ${amount} ${tokenOn(ctx.map, tile)?.hexobjectKey ?? action.hexobjectKey}`,
+    );
     ctx.gathering.add(action.hexobjectKey, amount);
     ctx.emit?.({
       type: 'RESOURCE_GATHERED',
@@ -133,7 +134,7 @@ export const ACTION_FINISHERS: Record<EHexActionType, ActionFinisher> = {
   [EHexActionType.TAKE]: (tile, action, ctx) => {
     if (handleCancelled(action, ctx)) return true;
 
-    const hexobject = tile.hexobject;
+    const hexobject = tokenOn(ctx.map, tile);
     if (!hexobject) {
       ensureUnlocked(ctx);
       return false;
@@ -153,7 +154,7 @@ export const ACTION_FINISHERS: Record<EHexActionType, ActionFinisher> = {
       return false;
     }
 
-    consumeTileHexobject(tile);
+    consumeTileHexobject(tile, ctx);
     if (hexobject.groupType === EHexobjectGroup.RESOURCE) {
       scheduleRespawn(tile, ctx.now);
     }

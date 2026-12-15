@@ -1,17 +1,8 @@
 import { watch, type ComputedRef, type Ref } from 'vue';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
-import type {
-  BattleCreature,
-  BattleHex,
-  BattleTerrain,
-  Boulder,
-} from '@hexoflat/engine/battle/battle-state';
-import {
-  battleHexToOffset,
-  BATTLEFIELD_BIOMES,
-  type BattlefieldBiome,
-} from '@hexoflat/engine/battle/battlefield';
-import { calcHexPixelPosition } from '@hexoflat/engine/utils/hex-utils';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BoardFieldInput } from '@hexoflat/engine/boards/board-field';
+import type { BattlefieldBiome } from '@hexoflat/engine/battle/battlefield';
 import type { HexBoardApp } from '@/render/pixi-app';
 import { useObservedBoardApp } from '@/render/use-observed-board-app';
 import {
@@ -51,11 +42,12 @@ import { createMovePreviewLayer, type MovePreviewLayer } from '@/render/layers/m
 import type { BattleMovePreview } from '@/composables/battle-board-tap';
 import { createBattleAnimator, type BattleAnimator } from './battle-animator';
 import type { BattleOverlayModel } from './battle-overlay-model';
+import { battleAreaWorldRect, battleHexWorldPosition } from './battle-board-geometry';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 
 export interface BattleBoardScene {
   biome: BattlefieldBiome;
-  board: Record<string, BattleTerrain>;
-  boulders: Boulder[];
+  field: BoardFieldInput;
   creatures: BattleCreature[];
   activeId: string | null;
   collect: ProjectedCollect | null;
@@ -69,9 +61,9 @@ export interface UseBattleBoardOptions {
   preview: ComputedRef<BattleMovePreview | null>;
   referenceFrame?: ComputedRef<BoardFrame | null>;
   onReady?: () => void;
-  onHexTap?: (hex: BattleHex) => void;
-  onHexHover?: (hex: BattleHex) => void;
-  onHexPointer?: (hex: BattleHex | null, anchor: TileAnchor | null) => void;
+  onHexTap?: (hex: IHexCoordinates) => void;
+  onHexHover?: (hex: IHexCoordinates) => void;
+  onHexPointer?: (hex: IHexCoordinates | null, anchor: TileAnchor | null) => void;
   takeEvents?: () => DomainEvent[];
   onAnimating?: (busy: boolean) => void;
   onCamera?: (camera: BoardCamera) => void;
@@ -93,12 +85,7 @@ export function useBattleBoard(options: UseBattleBoardOptions): void {
   let pixi: HexBoardApp | null = null;
   let layers: Layers | null = null;
 
-  const positionOf = (hex: BattleHex) =>
-    calcHexPixelPosition(
-      { coordinates: battleHexToOffset(options.scene.value.biome, hex) },
-      HEX_WORLD_WIDTH,
-      HEX_WORLD_HEIGHT,
-    );
+  const positionOf = (hex: IHexCoordinates) => battleHexWorldPosition(hex);
 
   let paneSize = { width: 0, height: 0 };
   let currentCamera: BoardCamera | null = null;
@@ -106,11 +93,10 @@ export function useBattleBoard(options: UseBattleBoardOptions): void {
   function fit(width: number, height: number) {
     if (!pixi) return;
     paneSize = { width, height };
-    const { frame } = BATTLEFIELD_BIOMES[options.scene.value.biome];
     const reference = options.referenceFrame?.value ?? null;
     pixi.resize(width, height);
     const camera = fitAtReferenceZoom({
-      frameRect: frameWorldRect({ width: frame.columns, height: frame.rows }),
+      frameRect: battleAreaWorldRect(options.scene.value.biome),
       referenceRect: reference ? frameWorldRect(reference) : null,
       pane: { width, height },
     });
@@ -121,9 +107,7 @@ export function useBattleBoard(options: UseBattleBoardOptions): void {
   }
 
   const syncGate = createBattleSyncGate();
-  const offsetOf = (hex: BattleHex) => battleHexToOffset(options.scene.value.biome, hex);
   const graveFlights = createGraveFlights({
-    offsetOf,
     flightLayer: () => layers?.flight ?? null,
     onBusy: (busy) => options.onAnimating?.(busy),
   });
@@ -134,7 +118,7 @@ export function useBattleBoard(options: UseBattleBoardOptions): void {
     const overlay = options.overlay.value;
     const changed = syncGate.diff(scene, overlay);
     if (changed.board) {
-      layers.board.sync({ biome: scene.biome, board: scene.board, boulders: scene.boulders });
+      layers.board.sync({ biome: scene.biome, field: scene.field });
     }
     if (changed.overlay) layers.overlay.sync(overlay);
     syncPreview();
@@ -150,8 +134,7 @@ export function useBattleBoard(options: UseBattleBoardOptions): void {
   function syncPreview() {
     if (!layers) return;
     const preview = options.preview.value;
-    const biome = options.scene.value.biome;
-    const segments = (preview?.path ?? []).map((hex) => battleHexToOffset(biome, hex));
+    const segments = preview?.path ?? [];
     layers.preview.sync({
       segments,
       reachable: preview?.reachable ?? false,
@@ -181,7 +164,7 @@ export function useBattleBoard(options: UseBattleBoardOptions): void {
       worldContainer: app.worldContainer,
       tileSize: deps.tileSize,
       positionOf,
-      isHidden: (hex) => isLootFlightPending(coordinateKey(offsetOf(hex))),
+      isHidden: (hex) => isLootFlightPending(coordinateKey(hex)),
     });
     const tokens = createBattleTokenLayer(deps);
     const fx = createBattleFxLayer(deps);

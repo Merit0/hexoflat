@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { formatBoardRow, parseBoardRows } from '../boards/board-rows';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
+import { documentTokenOf } from '../boards/board-document';
+import { STATIC_WORLD_FORMAT } from '../boards/static-board-state';
 import { BOARD_TABLE_RULES } from '../content/board-rules.content';
 import { staticRecipe } from '../content/boards/recipes/static-recipe';
 import { EHexActionType } from '../enums/hex-action-type';
@@ -12,11 +14,18 @@ import { placeReturnPortal } from '../portal/portal-placement';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { MapRegistry, type MapDefinition } from '../registry/world-map-registry';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
-import { createServerWorld, staleWorldOf, type ServerWorld } from './server-world';
+import { staleWorldOf, type ServerWorld } from './server-world';
+import { openBoard } from './open-board';
+import { GameBoards } from './game-boards';
+import { heroTileOn } from './hero-presence';
+import { presenceOn } from './board-arrival';
 import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
 import { playStaticBoard } from './static-board-test-setup';
 import { actWorld, tickWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { putTestToken, testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
+import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-s3';
 const TREE = { columnIndex: 5, rowIndex: 5 };
@@ -39,7 +48,7 @@ function redrawSilesia(edits: { at: IHexCoordinates; symbol: string }[]): void {
     ...real,
     staticDrawing: drawing,
     recipe,
-    create: () => runBoardPipeline(recipe, { seed: '' }),
+    create: () => runBoardPipeline(recipe, { boardId: recipe.id, seed: '', game: testGame() }),
   };
   vi.spyOn(MapRegistry, 'get').mockImplementation((key) =>
     key === 'silesia' ? redrawn : realGet(key),
@@ -58,12 +67,13 @@ function load(stored: unknown, warnings: string[] = []): ServerWorld {
     now: 62_000,
     sight: NO_GEAR,
     warn: (text) => warnings.push(text),
+    game: testGame(),
   });
 }
 
 function silesiaWithCutTree(): ServerWorld {
-  const world = createServerWorld('silesia', 'silesia-map', 'seed', HERO, NO_GEAR);
-  world.heroCoordinates = { ...BESIDE_TREE };
+  const world = createServerWorld('silesia', 'silesia-map', 'seed', HERO, NO_GEAR, testGame());
+  teleportHero(world, { ...BESIDE_TREE });
   tileAt(world, TREE)!.isRevealed = true;
   const run = {
     world,
@@ -82,7 +92,7 @@ function silesiaWithCutTree(): ServerWorld {
   if (!started.ok) throw new Error(started.code);
   const finished = tickWorld({ ...run, ...started, now: 61_000 });
   if (!finished.ok) throw new Error(finished.code);
-  expect(tileAt(finished.world, TREE)!.hexobject).toBeNull();
+  expect(tokenOn(finished.world.map, tileAt(finished.world, TREE)!)).toBeNull();
   return finished.world;
 }
 
@@ -95,21 +105,71 @@ describe('STATIC-BOARD:state the saved document of a static board', () => {
     const stored = save(silesiaWithCutTree()) as Record<string, unknown>;
     expect(stored).not.toHaveProperty('map');
     expect(stored).not.toHaveProperty('contentVersion');
-    expect(stored).toMatchObject({ format: 'static-board', locationKey: 'silesia' });
-    const board = stored.board as { tokens: Record<string, unknown>; added: unknown[] };
-    expect(board.tokens).toEqual({ 'silesia:5:5': { drawn: 'tree' } });
-    expect(board.added).toEqual([]);
+    expect(stored).toMatchObject({ format: 'static-board-field', locationKey: 'silesia' });
+    const board = stored.board as { tokens: unknown[]; removed: Record<string, string> };
+    expect(board.removed).toEqual({ 'silesia:5:5': 'tree' });
+    expect(board.tokens).toEqual([]);
     expect(JSON.stringify(stored).length).toBeLessThan(6_000);
   });
 
   it('STATIC-BOARD:state gives drawn tokens the board and cell as their id', () => {
-    const world = createServerWorld('silesia', 'silesia-map', 'seed', HERO, NO_GEAR);
-    expect(tileAt(world, TREE)!.hexobject!.id).toBe('silesia:5:5');
+    const world = createServerWorld('silesia', 'silesia-map', 'seed', HERO, NO_GEAR, testGame());
+    expect(tokenOn(world.map, tileAt(world, TREE)!)!.id).toBe('silesia:5:5');
   });
 
-  it('STATIC-BOARD:state keeps a generated board in the full format', () => {
-    const cave = createServerWorld('cave', 'cave-map', 'seed', HERO, NO_GEAR);
-    expect(save(cave)).toHaveProperty('map');
+  it('STATIC-BOARD:state a tree stays cut after loading with the same drawing hash and prefix', () => {
+    const world = silesiaWithCutTree();
+    const stored = serializeWorldDocument(world);
+    if (stored.format !== STATIC_WORLD_FORMAT) throw new Error('Expected a static board');
+    expect(stored.board.removed).toEqual({ 'silesia:5:5': 'tree' });
+
+    const warnings: string[] = [];
+    const loaded = load(JSON.parse(JSON.stringify(stored)), warnings);
+    expect(warnings).toEqual([]);
+    expect(loaded.descriptor).toMatchObject({ drawingHash: stored.board.schemaVersion });
+    expect(tokenOn(loaded.map, tileAt(loaded, TREE)!)).toBeNull();
+    expect(serializeWorldDocument(loaded)).toMatchObject({
+      board: { schemaVersion: stored.board.schemaVersion, removed: stored.board.removed },
+    });
+  });
+
+  it.each([false, true])(
+    'STATIC-BOARD:state rejects a removal with an unknown prefix (drawing changed: %s)',
+    (drawingChanged) => {
+      const stored = serializeWorldDocument(silesiaWithCutTree());
+      if (stored.format !== STATIC_WORLD_FORMAT) throw new Error('Expected a static board');
+      stored.board.removed = { 'silesia-map:5:5': 'tree' };
+      if (drawingChanged) redrawSilesia([{ at: FAR_GROUND, symbol: 'A' }]);
+
+      const warnings: string[] = [];
+      expect(() => load(stored, warnings)).toThrow(
+        expect.objectContaining({ code: 'SAVE_FORMAT_UNSUPPORTED' }),
+      );
+      expect(warnings).toEqual([]);
+    },
+  );
+
+  it('STATIC-BOARD:state rejects a change to a drawn token with an unknown prefix', () => {
+    const world = createServerWorld('silesia', 'silesia-map', 'seed', HERO, NO_GEAR, testGame());
+    const tree = tokenOn(world.map, tileAt(world, TREE)!)!;
+    const stored = serializeWorldDocument(world);
+    if (stored.format !== STATIC_WORLD_FORMAT) throw new Error('Expected a static board');
+    stored.board.tokens = [
+      { ...documentTokenOf(tree, TREE, false), id: 'unknown:5:5', drawn: 'tree' },
+    ];
+
+    expect(() => load(stored)).toThrow(
+      expect.objectContaining({ code: 'SAVE_FORMAT_UNSUPPORTED' }),
+    );
+  });
+
+  it('STATIC-BOARD:state keeps a generated board in the full board-field format', () => {
+    const cave = createServerWorld('cave', 'cave-map', 'seed', HERO, NO_GEAR, testGame());
+    const stored = save(cave);
+    expect(stored).toMatchObject({ format: 'board-field', locationKey: 'cave' });
+    expect(stored).toHaveProperty('board.cells');
+    expect(stored).toHaveProperty('board.tokens');
+    expect(stored).not.toHaveProperty('map');
   });
 });
 
@@ -123,10 +183,11 @@ describe('STATIC-BOARD:state a drawing edit reaches an old save (M4)', () => {
 
     const loaded = load(stored);
     expect(tileAt(loaded, SOUTH_EXIT)!.exit).toBe(
-      tileAt(createServerWorld('silesia', 'fresh', 'seed', HERO, NO_GEAR), SOUTH_EXIT)!.exit,
+      tileAt(createServerWorld('silesia', 'fresh', 'seed', HERO, NO_GEAR, testGame()), SOUTH_EXIT)!
+        .exit,
     );
     expect(tileAt(loaded, SOUTH_EXIT)!.exit).toBeDefined();
-    expect(tileAt(loaded, TREE)!.hexobject).toBeNull();
+    expect(tokenOn(loaded.map, tileAt(loaded, TREE)!)).toBeNull();
   });
 
   it('STATIC-BOARD:state a cut tree stays cut after an unrelated drawing edit', () => {
@@ -138,9 +199,11 @@ describe('STATIC-BOARD:state a drawing edit reaches an old save (M4)', () => {
     const warnings: string[] = [];
     const loaded = load(stored, warnings);
     expect(warnings).toEqual([]);
-    expect(tileAt(loaded, TREE)!.hexobject).toBeNull();
+    expect(tokenOn(loaded.map, tileAt(loaded, TREE)!)).toBeNull();
     expect(tileAt(loaded, TREE)!.resourceSpawner).toEqual(timer);
-    expect(tileAt(loaded, FAR_GROUND)!.hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.TREE);
+    expect(tokenOn(loaded.map, tileAt(loaded, FAR_GROUND)!)?.hexobjectKey).toBe(
+      HEXOBJECT_KEYS.TREE,
+    );
     expect(loaded.heroCoordinates).toEqual(BESIDE_TREE);
   });
 
@@ -154,7 +217,7 @@ describe('STATIC-BOARD:state a drawing edit reaches an old save (M4)', () => {
       'World silesia-map (silesia) dropped token silesia:5:5: no longer drawn',
       'World silesia-map (silesia) dropped cell 5:5: the regrowth timer belongs to a token that is no longer drawn',
     ]);
-    expect(tileAt(loaded, TREE)!.hexobject).toBeNull();
+    expect(tokenOn(loaded.map, tileAt(loaded, TREE)!)).toBeNull();
     expect(tileAt(loaded, TREE)!.resourceSpawner).toBeNull();
   });
 
@@ -166,8 +229,29 @@ describe('STATIC-BOARD:state a drawing edit reaches an old save (M4)', () => {
     const stands = loaded.heroCoordinates!;
     expect(stands).not.toEqual(BESIDE_TREE);
     expect(hexDistance(stands, BESIDE_TREE)).toBe(1);
-    expect(canEnter(tileAt(loaded, stands), HERO_ARRIVAL)).toBe(true);
+    expect(canEnter(tileAt(loaded, stands), HERO_ARRIVAL, loaded.map)).toBe(true);
     expect(tileAt(loaded, stands)!.isRevealed).toBe(true);
+  });
+});
+
+describe('REQ-HERO-01 a redrawn static board opened again carries the hero', () => {
+  it('REQ-HERO-01 the same hero object stands on the shifted cell and presence follows it', () => {
+    const world = silesiaWithCutTree();
+    const game = GameBoards.ofBoard(world.map);
+    const hero = game.tokenById(HERO)!;
+    expect(heroTileOn(world.map, HERO)).not.toBeNull();
+    const stored = save(world);
+    redrawSilesia([{ at: BESIDE_TREE, symbol: 'K' }]);
+
+    const opened = openBoard(
+      { kind: 'STORED', document: stored, now: 62_000 },
+      { heroId: HERO, sight: NO_GEAR, game },
+    );
+    const stands = opened.heroCoordinates!;
+    expect(stands).not.toEqual(BESIDE_TREE);
+    expect(game.tokenById(HERO)).toBe(hero);
+    expect(heroTileOn(opened.map, HERO)!.coordinates).toEqual(stands);
+    expect(presenceOn(opened).coordinates).toEqual(stands);
   });
 });
 
@@ -183,20 +267,21 @@ describe('STATIC-BOARD:state content versions (M5)', () => {
   it('STATIC-BOARD:state a static document is never stale for a content version', () => {
     const stored = save(silesiaWithCutTree());
     expect(staleWorldOf(stored)).toBeNull();
-    expect(tileAt(load(stored), TREE)!.hexobject).toBeNull();
+    const loaded = load(stored);
+    expect(tokenOn(loaded.map, tileAt(loaded, TREE)!)).toBeNull();
   });
 });
 
 describe('STATIC-BOARD:state tokens created during play (M6)', () => {
   it('STATIC-BOARD:state two tokens created on the same cell never share an id, also after a reload', () => {
-    const world = createServerWorld('silesia', 'silesia-map', 'seed', HERO, NO_GEAR);
+    const world = createServerWorld('silesia', 'silesia-map', 'seed', HERO, NO_GEAR, testGame());
     const spot = world.heroCoordinates!;
     const ids: string[] = [];
     const placeAndRemove = (target: ServerWorld) => {
-      expect(placeReturnPortal(target.map, spot)).toBe(true);
+      expect(placeReturnPortal(target.map, spot)).not.toBeNull();
       const portal = tileAt(target, spot)!;
-      ids.push(portal.hexobject!.id);
-      portal.hexobject = null;
+      ids.push(portal.tokenId!);
+      putTestToken(target.map, portal, null);
     };
     placeAndRemove(world);
     placeAndRemove(world);
@@ -209,7 +294,10 @@ describe('STATIC-BOARD:state tokens created during play (M6)', () => {
     'STATIC-BOARD:state every token on a played %s has its own id',
     (key) => {
       const { world } = playStaticBoard(key);
-      const ids = world.map.tiles.flatMap((tile) => (tile.hexobject ? [tile.hexobject.id] : []));
+      const ids = world.map.tiles.flatMap((tile) => {
+        const hexobject = tokenOn(world.map, tile);
+        return hexobject ? [hexobject.id] : [];
+      });
       expect(new Set(ids).size).toBe(ids.length);
       expect(ids.filter((id) => /:t\d+$/.test(id)).length).toBeGreaterThan(0);
     },

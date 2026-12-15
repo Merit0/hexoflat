@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { HexMapBuilder } from '@hexoflat/engine/map/builders/hex-map-builder';
-import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
+import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import { createKnowledgeState } from '@hexoflat/engine/knowledge/state';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { useHeroStore } from '@/stores/hero-store';
@@ -11,6 +11,7 @@ import { useWorldMapStore } from '@/stores/world-map-store';
 import { applyProgress } from '@/services/inventory/inventory-sync';
 import { inventorySession } from '@/services/inventory/inventory-session';
 import { useMovePreview } from './use-move-preview';
+import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const TARGET = { columnIndex: 1, rowIndex: 0 };
 
@@ -18,7 +19,7 @@ function setup() {
   const world = useWorldMapStore();
   const hero = useHeroStore();
   const inventory = useHeroInventoryStore();
-  const map = new HexMapBuilder().name('smart-step').width(4).height(4).build();
+  const map = new HexMapBuilder(testGame()).name('smart-step').width(4).height(4).build();
   for (const tile of map.tiles) tile.isRevealed = true;
   world.map = map;
   world.currentLocationKey = 'silesia';
@@ -39,7 +40,7 @@ function setup() {
       isNew: false,
       slotKey: 'eq:shield',
       token: {
-        ...upcastToken('hero-1', 'smart-step', 'shield')!,
+        ...testItemToken('hero-1', 'smart-step', 'shield')!,
         attributes: [{ key: 'smart-step', value: 5 }],
       },
     },

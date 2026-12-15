@@ -12,17 +12,30 @@ import { applyTileDiffs, diffTiles, snapshotTiles } from '../world/tile-diff';
 import { travelWorld } from '../world/travel';
 import { actWorld } from '../world/world-commands';
 import { applyEffectsCommand } from './apply-effects';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame, testTokens } from '../world/game-boards-test-setup';
+import { GameBoards } from '../world/game-boards';
+import { tokenOn } from '../world/token-commands';
+import { teleportHero } from '../world/hero-presence-test-setup';
 
 it('reveal-object makes the saved descent visible and usable through the ordinary gate command', () => {
   const { run } = inside();
-  run.world = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0);
+  run.world = deserializeWorld(
+    JSON.parse(JSON.stringify(serializeWorld(run.world))),
+    0,
+    testGame(),
+  );
   const { world } = run;
-  const tile = world.map.tiles.find(({ hiddenObject }) => hiddenObject)!;
+  const tile = world.map.tiles.find((tile) => tokenOn(world.map, tile, 'COVERED'))!;
   const coordinates = tile.coordinates;
   const near = getHexNeighbors(coordinates).map(coordinateKey);
-  world.heroCoordinates = world.map.tiles.find(
-    (candidate) => near.includes(coordinateKey(candidate.coordinates)) && !candidate.hexobject,
-  )!.coordinates;
+  teleportHero(
+    world,
+    world.map.tiles.find(
+      (candidate) =>
+        near.includes(coordinateKey(candidate.coordinates)) && candidate.tokenId === null,
+    )!.coordinates,
+  );
   tile.isRevealed = true;
   const via = { kind: 'gate', coordinates } as const;
   const before = snapshotTiles(world.map);
@@ -58,28 +71,38 @@ it('reveal-object makes the saved descent visible and usable through the ordinar
 it('hidden objects without a cover block movement in snapshots and tile diffs without exposing the object', () => {
   const { run } = inside();
   const tile = run.world.map.tiles.find(
-    (candidate) => candidate.isRevealed && !candidate.hexobject,
+    (candidate) => candidate.isRevealed && candidate.tokenId === null,
   )!;
   const { coordinates } = tile;
   const before = snapshotTiles(run.world.map);
   const clientMap = HexMapModel.fromJSON(
     projectWorldForClient(serializeWorld(run.world), 'PLAYER').map,
     0,
+    { tokens: testTokens() },
   );
   expect(isEnterableTile(clientMap, coordinates)).toBe(true);
 
-  tile.hiddenObject = HexObjectFactory.create(HEXOBJECT_KEYS.SWORD, coordinates);
+  putTestToken(
+    run.world.map,
+    tile,
+    HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.SWORD, coordinates),
+      HEXOBJECT_KEYS.SWORD,
+    ),
+    'COVERED',
+  );
   expect(isEnterableTile(run.world.map, coordinates)).toBe(false);
   const blocked = projectDiffsForClient(diffTiles(before, run.world.map), 'UNFOGGED');
   expect(blocked).toMatchObject([
     { coordinates, tile: { hexobject: null, movementBlocked: true } },
   ]);
   expect(blocked[0].tile).not.toHaveProperty('hiddenObject');
-  applyTileDiffs(clientMap, blocked, 0);
+  applyTileDiffs(clientMap, blocked, GameBoards.ofBoard(clientMap));
   expect(isEnterableTile(clientMap, coordinates)).toBe(false);
   const projected = HexMapModel.fromJSON(
     projectWorldForClient(serializeWorld(run.world), 'PLAYER').map,
     0,
+    { tokens: testTokens() },
   );
   expect(isEnterableTile(projected, coordinates)).toBe(false);
 
@@ -94,7 +117,7 @@ it('hidden objects without a cover block movement in snapshots and tile diffs wi
   applyTileDiffs(
     clientMap,
     projectDiffsForClient(diffTiles(beforeRemoval, run.world.map), 'UNFOGGED'),
-    0,
+    GameBoards.ofBoard(clientMap),
   );
   expect(isEnterableTile(clientMap, coordinates)).toBe(true);
 });

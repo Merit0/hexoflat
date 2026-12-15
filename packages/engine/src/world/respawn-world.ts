@@ -1,19 +1,21 @@
 import { revealForHero } from './hero-sight-reveal';
+import { presenceOn, requireArrival } from './board-arrival';
+import { carryHero, heroCellOf, returnHexOf } from './hero-presence';
 import type { ProgressState } from '../aggregates/progress-state';
 import type { DomainEvent } from '../commands/types';
 import { freeDelve, openDelveAt, releasedLevels } from '../delves/delve-record';
+import { boardOwnerOf } from './board-owner';
+import { boardAt, closedVisitBoards, heroJourneyOf, homeOf, journeyOf } from './journey';
 import { discardClosedDelveKeys } from '../delves/delve-keys';
 import type { InventoryState } from '../inventory/inventory-state';
 import { closePortalIfOpen } from '../portal/apply-portal';
 import type { ServerWorld } from './server-world';
 import { removeClosedPortals } from './world-leave';
-import { heroOf } from './world-commands';
-import { closeDelveAt, removedWorlds } from './delve-world';
+import { heroAt } from './world-commands';
+import { liftBattleTokens } from './battle-board-tokens';
+import { closeDelveAt } from './delve-world';
 import type { TravelOutcome, TravelRun } from './travel-types';
-import { withLegacyBossVictory } from './delve-boss';
-import { CAMP_LOCATION } from '../registry/location-key';
 
-export const RESPAWN_LOCATION = CAMP_LOCATION;
 const RESPAWN_HEARTS = 1;
 
 export function respawnWorld(run: TravelRun): TravelOutcome {
@@ -22,8 +24,11 @@ export function respawnWorld(run: TravelRun): TravelOutcome {
 
 export function leaveBattleForCamp(run: TravelRun, reason: 'DEATH' | 'FLEE'): TravelOutcome {
   const { world: departed } = run;
-  const progress = withLegacyBossVictory(structuredClone(run.progress), run);
-  const hero = heroOf({ ...run, progress });
+  const progress = structuredClone(run.progress);
+  const hero = heroAt(
+    { ...run, progress },
+    heroCellOf(departed, run.heroId) ?? returnHexOf(departed),
+  );
   if (!hero) return { ok: false, code: 'NO_POSITION', events: [], effects: [] };
 
   const closure = closePortalIfOpen(
@@ -32,24 +37,28 @@ export function leaveBattleForCamp(run: TravelRun, reason: 'DEATH' | 'FLEE'): Tr
     { kind: reason },
   );
   progress.portal = hero.portal ?? null;
-  departed.battle = null;
-  departed.engagement = null;
-
-  const inCamp = departed.locationKey === RESPAWN_LOCATION;
-  const destination: ServerWorld = inCamp
-    ? departed
-    : (run.loadStored(RESPAWN_LOCATION) ?? run.create(RESPAWN_LOCATION));
+  const home = homeOf(heroJourneyOf(progress, departed));
+  const destination = departed.locationKey === home.board ? departed : boardAt(run, home);
+  if (!destination) return { ok: false, code: 'NO_WORLD', events: [], effects: [] };
   const touched = removeClosedPortals(closure, [departed, destination], run);
 
-  destination.heroCoordinates = destination.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 };
-  const fog = revealForHero(destination, destination.heroCoordinates, run.inventory, 'respawn');
+  const arrival = requireArrival(
+    destination === departed
+      ? (heroCellOf(departed, run.heroId) ?? returnHexOf(departed))
+      : returnHexOf(destination),
+    'RESPAWN',
+    destination,
+  );
+  if (departed.battle) {
+    liftBattleTokens(departed, departed.battle, run.heroId, destination, arrival);
+    departed.battle = null;
+  }
+  departed.engagement = null;
+  carryHero(departed, destination, run.heroId, arrival);
+  const fog = revealForHero(destination, arrival, run.inventory, 'respawn');
 
   if (reason === 'DEATH') progress.health.current = RESPAWN_HEARTS;
-  progress.presence = {
-    locationKey: RESPAWN_LOCATION,
-    mapId: destination.mapId,
-    coordinates: { ...destination.heroCoordinates },
-  };
+  progress.presence = { ...presenceOn(destination), locationKey: home.board };
   const events = [
     ...closure,
     ...closeDelveAt(
@@ -63,20 +72,20 @@ export function leaveBattleForCamp(run: TravelRun, reason: 'DEATH' | 'FLEE'): Tr
     reason === 'DEATH'
       ? {
           type: 'HERO_RESPAWNED',
-          payload: { heroId: run.heroId, from: departed.locationKey, to: RESPAWN_LOCATION },
+          payload: { heroId: run.heroId, from: departed.locationKey, to: home.board },
         }
       : {
           type: 'WORLD_TRAVELLED',
           payload: {
             heroId: run.heroId,
             from: departed.locationKey,
-            to: RESPAWN_LOCATION,
+            to: home.board,
             via: 'portal',
           },
         },
     ...fog,
   ];
-  const removed = removedWorlds(departed, progress.delves, events);
+  const removed = closedVisitBoards(releasedLevels(events), departed, progress);
   return {
     ok: true,
     departed,
@@ -100,23 +109,30 @@ export function leaveLostLevel(
   events: DomainEvent[];
   removed: string[];
 } {
-  const lost = progress.presence?.mapId ?? '';
+  const { presence } = progress;
+  const lost = presence?.mapId ?? '';
   const record = openDelveAt(progress.delves, lost);
   const { heroId } = progress.knowledge;
   const freed =
     progress.delves && record
       ? freeDelve(progress.delves, record, { heroId, reason: 'LEVEL_LOST' })
       : { delves: progress.delves, events: [] };
-  const coordinates = { ...(camp.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 }) };
-  const removed = releasedLevels(freed.events);
+  const home = homeOf(journeyOf(progress));
+  const coordinates = { ...requireArrival(camp.heroCoordinates, 'LOST_LEVEL', camp) };
+  carryHero(camp, camp, heroId, coordinates);
+  const after: ProgressState = {
+    ...progress,
+    ...(freed.delves ? { delves: freed.delves } : {}),
+    portal: progress.portal?.originMapId === lost ? null : progress.portal,
+    presence: { locationKey: home.board, mapId: camp.mapId, coordinates },
+  };
+  const departed = presence
+    ? { mapId: lost, owner: boardOwnerOf(null, presence.locationKey) }
+    : null;
+  const removed = closedVisitBoards(releasedLevels(freed.events), departed, after);
   return {
-    progress: {
-      ...progress,
-      ...(freed.delves ? { delves: freed.delves } : {}),
-      portal: progress.portal?.originMapId === lost ? null : progress.portal,
-      presence: { locationKey: RESPAWN_LOCATION, mapId: camp.mapId, coordinates },
-    },
-    inventory: discardClosedDelveKeys(inventory, [...removed, lost], freed.events),
+    progress: after,
+    inventory: discardClosedDelveKeys(inventory, removed, freed.events),
     events: freed.events,
     removed,
   };

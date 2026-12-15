@@ -12,6 +12,7 @@ import {
   deserializeWorld,
   serializeWorld,
   stepWorld,
+  type ServerWorld,
   type WorldOutcome,
 } from '../world';
 import {
@@ -25,6 +26,15 @@ import {
   snapshotOf,
   tileOf,
 } from './chest-test-setup';
+import { GameBoards } from '../world/game-boards';
+import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { teleportHero } from '../world/hero-presence-test-setup';
+
+function keyAt(world: ServerWorld, at: IHexCoordinates) {
+  return tokenOn(world.map, tileOf(world, at))?.hexobjectKey;
+}
 
 function applied(outcome: WorldOutcome) {
   if (!outcome.ok) throw new Error(outcome.code);
@@ -50,7 +60,7 @@ describe('opening a chest', () => {
   it('REQ-LOOT-032: the registry starter for OPEN still answers "broken" for a hand-made object that is not a loot chest', () => {
     const { world, chest } = chestScene();
     const tile = tileOf(world, chest);
-    tile.hexobject = null;
+    putTestToken(world.map, tile, null);
     const starter = ACTION_STARTERS[EHexActionType.OPEN];
     const stash = putObject(world, chest, HEXOBJECT_KEYS.STASH_CHEST);
     expect(starter(stash, HEXOBJECT_KEYS.HAND, 1_000, {} as never)).toMatchObject({
@@ -63,7 +73,7 @@ describe('opening a chest', () => {
     const { chest, entry, outcome } = opened();
     expect(outcome.progress.knowledge.current).toBe(48);
     expect(outcome.world.heroCoordinates).toEqual(chest);
-    expect(tileOf(outcome.world, chest).hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
+    expect(keyAt(outcome.world, chest)).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
     const openings = outcome.events.filter((event) => event.type === 'CONTAINER_OPENED');
     expect(openings).toHaveLength(1);
     expect(openings[0].payload).toMatchObject({
@@ -101,9 +111,9 @@ describe('opening a chest', () => {
     const { world, chest } = chestScene();
     const standOn = freeNeighbour(world, chest);
     putObject(world, standOn, HEXOBJECT_KEYS.CHEST);
-    world.heroCoordinates = { ...standOn };
+    teleportHero(world, { ...standOn });
     const target = getHexNeighbors(standOn).find(
-      (coord) => tileOf(world, coord).hexobject === null && coord.columnIndex !== chest.columnIndex,
+      (coord) => tileOf(world, coord).tokenId === null && coord.columnIndex !== chest.columnIndex,
     );
     const second = target ?? chest;
     putObject(world, second, HEXOBJECT_KEYS.CHEST);
@@ -125,7 +135,7 @@ describe('opening a chest', () => {
     const { world, chest } = chestScene();
     const standOn = freeNeighbour(world, chest);
     putObject(world, standOn, HEXOBJECT_KEYS.CHEST);
-    world.heroCoordinates = { ...standOn };
+    teleportHero(world, { ...standOn });
     const poor = runOf(world);
     poor.progress.knowledge.current = 0;
     const outcome = actWorld(poor, openAction(chest));
@@ -135,7 +145,7 @@ describe('opening a chest', () => {
 
   it('REQ-LOOT-038: a chest that is not beside the hero is refused (TOO_FAR from the world, NOT_ADJACENT from the rule)', () => {
     const { world, chest } = chestScene();
-    const faraway = { columnIndex: chest.columnIndex + 3, rowIndex: chest.rowIndex };
+    const faraway = { columnIndex: chest.columnIndex - 3, rowIndex: chest.rowIndex };
     const hero = {
       id: 'hero-1',
       controlledBy: null,
@@ -146,7 +156,7 @@ describe('opening a chest', () => {
     expect(
       openRefusal({ map: world.map, heroes: { 'hero-1': hero } }, tileOf(world, chest), 'hero-1'),
     ).toBe('NOT_ADJACENT');
-    world.heroCoordinates = faraway;
+    teleportHero(world, faraway);
     const before = snapshotOf(world);
     expect(actWorld(runOf(world), openAction(chest))).toMatchObject({ ok: false, code: 'TOO_FAR' });
     expect(snapshotOf(world)).toBe(before);
@@ -217,18 +227,22 @@ describe('a hero standing on the chest hex', () => {
 
   it('REQ-LOOT-045: the world survives a save and a load with the hero on the chest hex', () => {
     const { chest, outcome } = opened();
-    const back = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(outcome.world))), 0);
+    const back = deserializeWorld(
+      JSON.parse(JSON.stringify(serializeWorld(outcome.world))),
+      0,
+      testGame(),
+    );
     expect(back.heroCoordinates).toEqual(chest);
-    expect(tileOf(back, chest).hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
+    expect(keyAt(back, chest)).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
     expect(snapshotOf(back)).toBe(snapshotOf(outcome.world));
   });
 
   it('REQ-LOOT-046: a client copy that applies the tile diffs shows the empty chest', () => {
     const scene = chestScene();
-    const copy = deserializeWorld(serializeWorld(scene.world), 0);
+    const copy = deserializeWorld(serializeWorld(scene.world), 0, testGame());
     const outcome = applied(actWorld(runOf(scene.world), openAction(scene.chest)));
-    applyTileDiffs(copy.map, outcome.tileDiffs, 0);
-    expect(tileOf(copy, scene.chest).hexobject?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
+    applyTileDiffs(copy.map, outcome.tileDiffs, GameBoards.ofBoard(copy.map));
+    expect(keyAt(copy, scene.chest)).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
   });
 
   it('REQ-LOOT-047: opening reveals the hexes around the chest', () => {

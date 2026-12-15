@@ -23,6 +23,8 @@ import {
 } from './delve-retreat-budget';
 import { budgetObject, measureDelveLegs, type DelveLegCost } from './delve-will-budget';
 import { measureDelveEntry } from './measure-delve-entry';
+import { GameBoards } from '../world/game-boards';
+import { tokenOn } from '../world/token-commands';
 
 const { CHEST, DELVE_DESCENT } = HEXOBJECT_KEYS;
 const NOVICE_TARGET = 0.8;
@@ -76,9 +78,11 @@ function collectLevel(
   const groups = placedSquads(map);
   const caveChest =
     kind === 'cave'
-      ? map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === CHEST)?.hexobject
+      ? (map.tiles
+          .map((tile) => tokenOn(map, tile))
+          .find((token) => token?.hexobjectKey === CHEST) ?? null)
       : null;
-  const descent = kind === 'cave' ? budgetObject(map, DELVE_DESCENT).hexobject : null;
+  const descent = kind === 'cave' ? tokenOn(map, budgetObject(map, DELVE_DESCENT)) : null;
   return {
     kind,
     steps: worst.steps,
@@ -99,7 +103,12 @@ function simulateOne(
 ) {
   const build = (kind: DelveLevelKind, index: number) => {
     const { recipe, params } = delveLevelBoard(profile, kind);
-    return runBoardPipeline(recipe, { seed: delveLevelSeed(seed, index), params });
+    return runBoardPipeline(recipe, {
+      boardId: `simulation:${index}`,
+      seed: delveLevelSeed(seed, index),
+      params,
+      game: new GameBoards(),
+    });
   };
   const entry = build('entry', 0);
   const { legs, noviceCompletes, noviceWill } = measureDelveEntry(

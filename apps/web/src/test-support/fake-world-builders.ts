@@ -1,10 +1,13 @@
-import { createServerWorld, serializeWorld, type ServerWorld } from '@hexoflat/engine';
+import { serializeWorld, type ServerWorld } from '@hexoflat/engine';
+import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
 import type { HeroSight } from '@hexoflat/engine/map/hero-fog';
 import {
   projectDiffsForClient,
+  projectEngagementForClient,
   projectedBoardOf,
   projectWorldForClient,
 } from '@hexoflat/engine/world/client-projection';
+import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 export function freshFakeWorld(
   location: string,
@@ -17,12 +20,15 @@ export function freshFakeWorld(
     'fake-seed',
     hero.heroId,
     hero.inventory.state,
+    testGame(),
   );
 }
 
 export const clientWorld = (held: ServerWorld) =>
   projectWorldForClient(serializeWorld(held), 'PLAYER');
 
+export const clientEngagement = (held: ServerWorld) => projectEngagementForClient(held.engagement);
+
 export function clientDiffs(held: ServerWorld, diffs: Parameters<typeof projectDiffsForClient>[0]) {
-  return projectDiffsForClient(diffs, projectedBoardOf(held.descriptor, 'PLAYER'));
+  return projectDiffsForClient(diffs, projectedBoardOf(held, 'PLAYER'));
 }

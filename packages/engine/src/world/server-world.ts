@@ -1,12 +1,11 @@
 import { entryPuzzleStateSchema, type EntryPuzzleState } from '../delves/secret-path';
 import { z } from 'zod';
-import { restoreQuestEntrances, type QuestEntranceAssociations } from '../quests/quest-map-state';
+import type { QuestEntranceAssociations } from '../quests/quest-map-state';
 import { CONTENT_VERSION, isReadableContentVersion } from '../content/content-version';
 import { initFog, revealEntryTile } from '../map/fog-service';
 import { revealHeroSight, type HeroSight } from '../map/hero-fog';
 import { createChestContainers } from '../chests/create-chest-containers';
-import { STATIC_WORLD_FORMAT } from '../boards/static-board-state';
-import { nextPlaySerial } from '../boards/token-ids';
+import { cellAnchoredTokenIds, nextPlaySerial } from '../boards/token-ids';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
 import { findTilesMissingSpawners } from '../map/resource-hydration';
@@ -14,7 +13,6 @@ import { LOCATION_KEYS, isDelveLocation, type LocationKey } from '../registry/lo
 import { MapRegistry, type CreatedBoard } from '../registry/world-map-registry';
 import type { BoardRecipeInput } from '../content/boards/recipe-schema';
 import { locationDropContext } from '../registry/location-drop-context';
-import { upcastDimensionVocabulary } from '../dimensions/upcast-vocabulary';
 import { dropContextSchema, type DropContext } from '../tokens/drop-context';
 import type { BoardDescriptor } from '../boards/board-descriptors';
 import {
@@ -24,7 +22,12 @@ import {
 import { sha256Hex } from '../utils/hash/sha256';
 import { deriveStream } from '../utils/random-seeded';
 import { applyCommand } from '../commands/apply-command';
-import { engagementSchema, type Engagement } from '../squads/engagement';
+import {
+  clientEngagementSchema,
+  engagementSchema,
+  type ClientEngagement,
+  type Engagement,
+} from '../squads/engagement';
 import {
   battleStateSchema,
   type BattleState,
@@ -32,11 +35,16 @@ import {
 } from '../battle/battle-state';
 import { createRecordingPorts } from './server-ports';
 import { findEntryHex } from './hero-placement';
-import { restoreLegacyBossPortal } from './delve-boss';
+import { boardOwnerOf, boardOwnerSchema, type BoardOwner } from './board-owner';
+import { requireArrival } from './board-arrival';
+import { GameBoards } from './game-boards';
+import { BOARD_WORLD_FORMAT, documentFormatOf } from './world-document-format';
+import { returnHexOf } from './hero-presence';
 
 export interface ServerWorld {
   locationKey: LocationKey;
   mapId: string;
+  owner: BoardOwner;
   map: HexMapModel;
   descriptor: BoardDescriptor | null;
   boardGeneration?: BoardGeneration;
@@ -49,44 +57,54 @@ export interface ServerWorld {
   questEntrances?: QuestEntranceAssociations;
 }
 
-const MAP_ORIGIN: IHexCoordinates = { columnIndex: 0, rowIndex: 0 };
-
 export const serializedWorldSchema = z.object({
   contentVersion: z.literal(CONTENT_VERSION),
   locationKey: z.enum(LOCATION_KEYS),
   mapId: z.string().min(1),
+  owner: boardOwnerSchema.optional(),
   map: z.custom<ISerializedHexMap>((value) => typeof value === 'object' && value !== null),
   descriptor: z.unknown().nullable(),
-  boardGeneration: boardGenerationSchema.optional().catch(undefined),
-  dropContext: dropContextSchema.optional(),
+  boardGeneration: boardGenerationSchema.optional(),
+  dropContext: dropContextSchema,
   heroCoordinates: z
     .object({ columnIndex: z.number().int(), rowIndex: z.number().int() })
     .nullable(),
   worldSeed: z.string().min(1),
-  engagement: engagementSchema.nullable().default(null),
-  battle: battleStateSchema.nullable().default(null),
+  engagement: engagementSchema.nullable(),
+  battle: battleStateSchema.nullable(),
   current: z.boolean().optional(),
   entryPuzzle: entryPuzzleStateSchema.optional(),
   questEntrances: z.record(z.string(), z.string().min(1)).optional(),
+  nextTokenSerial: z.number().int().min(1).optional(),
 });
 export type SerializedWorld = z.infer<typeof serializedWorldSchema>;
+
+export const clientWorldSnapshotSchema = serializedWorldSchema.extend({
+  engagement: clientEngagementSchema.nullable(),
+});
+export type ClientWorldSnapshot = z.infer<typeof clientWorldSnapshotSchema>;
+export type ClientWorld = Omit<ServerWorld, 'engagement'> & { engagement: ClientEngagement | null };
 
 export function serializeWorld(world: ServerWorld): SerializedWorld {
   return {
     contentVersion: CONTENT_VERSION,
     locationKey: world.locationKey,
     mapId: world.mapId,
+    owner: world.owner,
     map: world.map.toJSON(),
     descriptor: world.descriptor,
     ...(world.boardGeneration ? { boardGeneration: world.boardGeneration } : {}),
     dropContext: worldDropContext(world),
-    heroCoordinates: world.heroCoordinates,
+    heroCoordinates: returnHexOf(world),
     worldSeed: world.worldSeed,
     engagement: world.engagement,
     battle: world.battle,
     ...(world.entryPuzzle ? { entryPuzzle: world.entryPuzzle } : {}),
     ...(world.questEntrances && Object.keys(world.questEntrances).length
       ? { questEntrances: world.questEntrances }
+      : {}),
+    ...(isDelveLocation(world.locationKey) && world.map.tokenIds
+      ? { nextTokenSerial: world.map.tokenIds.next }
       : {}),
   };
 }
@@ -109,7 +127,8 @@ const staleWorldHeaderSchema = z.object({
 });
 
 export function staleWorldOf(raw: unknown): StaleWorldError | null {
-  if ((raw as { format?: unknown } | null)?.format === STATIC_WORLD_FORMAT) return null;
+  const format = documentFormatOf(raw);
+  if (format !== undefined && format !== BOARD_WORLD_FORMAT) return null;
   const header = staleWorldHeaderSchema.safeParse(raw);
   if (!header.success || isReadableContentVersion(header.data.contentVersion)) return null;
   return new StaleWorldError(
@@ -131,41 +150,38 @@ export function worldTokenSecret(
   return { seed: world.worldSeed, mapId: world.mapId };
 }
 
-function withBattleSecret(raw: unknown): unknown {
-  if (!raw || typeof raw !== 'object') return raw;
-  const world = raw as { worldSeed?: unknown; mapId?: unknown; battle?: unknown };
-  const battle = world.battle as { tokenSecret?: unknown } | null | undefined;
-  if (!battle || typeof battle !== 'object' || battle.tokenSecret) return raw;
-  if (typeof world.worldSeed !== 'string' || typeof world.mapId !== 'string') return raw;
-  const tokenSecret = worldTokenSecret({ worldSeed: world.worldSeed, mapId: world.mapId });
-  return { ...world, battle: { ...battle, tokenSecret } };
-}
-
-function upcastWorldContent(raw: unknown): unknown {
-  const world = withBattleSecret(upcastDimensionVocabulary(raw));
-  const header = staleWorldHeaderSchema.safeParse(world);
-  if (!header.success || !isReadableContentVersion(header.data.contentVersion)) return world;
-  return { ...(world as object), contentVersion: CONTENT_VERSION };
-}
-
-export function deserializeWorld(raw: unknown, now: number): ServerWorld {
+export function deserializeWorld(
+  raw: unknown,
+  now: number,
+  game: Pick<GameBoards, 'tokens'>,
+): ServerWorld {
   const stale = staleWorldOf(raw);
   if (stale) throw stale;
-  const parsed = serializedWorldSchema.parse(upcastWorldContent(raw));
+  return hydrateWorld(serializedWorldSchema.parse(raw), now, game);
+}
+
+export function deserializeClientWorld(
+  raw: unknown,
+  now: number,
+  game: Pick<GameBoards, 'tokens'>,
+): ClientWorld {
+  const stale = staleWorldOf(raw);
+  if (stale) throw stale;
+  return hydrateWorld(clientWorldSnapshotSchema.parse(raw), now, game);
+}
+
+function hydrateWorld<T extends ClientEngagement>(
+  parsed: Omit<SerializedWorld, 'engagement'> & { engagement: T | null },
+  now: number,
+  game: Pick<GameBoards, 'tokens'>,
+): Omit<ServerWorld, 'engagement'> & { engagement: T | null } {
   const isDelve = isDelveLocation(parsed.locationKey);
-  const mapData = isDelve
-    ? {
-        ...parsed.map,
-        tiles: parsed.map.tiles.map((tile) =>
-          String(tile.hexobject?.hexobjectKey) === 'delve-entry-quest'
-            ? { ...tile, hexobject: null }
-            : tile,
-        ),
-      }
-    : parsed.map;
+  const mapData = parsed.map;
   const boardId = MapRegistry.get(parsed.locationKey).staticDrawing?.id;
+  const delveSerial = isDelve ? parsed.nextTokenSerial : undefined;
   const map = HexMapModel.fromJSON(mapData, now, {
     keepUseActions: true,
+    tokens: game.tokens,
     ...(boardId
       ? {
           tokenIds: {
@@ -177,45 +193,24 @@ export function deserializeWorld(raw: unknown, now: number): ServerWorld {
           },
         }
       : {}),
+    ...(delveSerial ? { tokenIds: { boardId: parsed.mapId, next: delveSerial } } : {}),
   });
-  const dropContext =
-    parsed.dropContext ??
-    locationDropContext(parsed.locationKey, parsed.descriptor as BoardDescriptor | null);
-  const world: ServerWorld = {
+  const descriptor = parsed.descriptor as BoardDescriptor | null;
+  return {
     locationKey: parsed.locationKey,
     mapId: parsed.mapId,
+    owner: parsed.owner ?? boardOwnerOf(descriptor, parsed.locationKey),
     map,
-    descriptor: parsed.descriptor as BoardDescriptor | null,
+    descriptor,
     ...(parsed.boardGeneration ? { boardGeneration: parsed.boardGeneration } : {}),
-    dropContext,
+    dropContext: parsed.dropContext,
     heroCoordinates: parsed.heroCoordinates,
     worldSeed: parsed.worldSeed,
     engagement: parsed.engagement,
-    battle: parsed.battle
-      ? { ...parsed.battle, dropContext: parsed.battle.dropContext ?? { ...dropContext } }
-      : null,
+    battle: parsed.battle,
     ...(parsed.entryPuzzle ? { entryPuzzle: parsed.entryPuzzle } : {}),
-    questEntrances: isDelve
-      ? undefined
-      : restoreQuestEntrances(parsed.map, map, parsed.questEntrances),
+    questEntrances: isDelve ? undefined : { ...parsed.questEntrances },
   };
-  restoreLegacyBossPortal(world);
-  return world;
-}
-
-export function createServerWorld(
-  locationKey: LocationKey,
-  mapId: string,
-  expeditionSeed: string,
-  heroId: string,
-  sight: HeroSight,
-): ServerWorld {
-  const worldSeed = `${expeditionSeed}:${mapId}`;
-  const created = MapRegistry.get(locationKey).create({ seed: worldSeed });
-  return buildServerWorld(
-    { locationKey, mapId, worldSeed, recipe: MapRegistry.get(locationKey).recipe, heroId, sight },
-    created,
-  );
 }
 
 export function buildServerWorld(
@@ -233,7 +228,7 @@ export function buildServerWorld(
   const { map, generation } = created;
   const boardGeneration = generation && {
     ...generation,
-    hash: sha256Hex(JSON.stringify(map.toJSON())),
+    hash: sha256Hex(JSON.stringify(cellAnchoredTokenIds(map.toJSON()))),
   };
   initFog(map);
   if (created.descriptor.kind === 'STATIC')
@@ -256,15 +251,18 @@ export function buildServerWorld(
     dropContext: locationDropContext(locationKey, created.descriptor),
   });
 
-  const entry = findEntryHex(map, locationKey, deriveStream(worldSeed, 'world')) ?? {
-    ...MAP_ORIGIN,
-  };
+  const entry = requireArrival(
+    findEntryHex(map, locationKey, deriveStream(worldSeed, 'world')),
+    'BOARD_ENTRY',
+    { locationKey, mapId },
+  );
   revealHeroSight(map, entry, sight);
   revealEntryTile(map);
 
   return {
     locationKey,
     mapId,
+    owner: boardOwnerOf(created.descriptor, locationKey),
     map,
     descriptor: created.descriptor,
     ...(boardGeneration ? { boardGeneration } : {}),

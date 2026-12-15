@@ -4,7 +4,8 @@ import { emptyProgressState } from '../aggregates/progress-state';
 import { containerStateSchema } from '../containers/container';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { groundItemSchema } from '../battle/battle-state';
-import { createServerWorld, deserializeWorld, serializeWorld } from '../world/server-world';
+import { deserializeWorld, serializeWorld } from '../world/server-world';
+import { createServerWorld } from '../world/hero-presence-test-setup';
 import { planBuy } from '../trade/plan-buy';
 import { planList, planUnlist } from '../trade/plan-listing';
 import { planSell } from '../trade/plan-sell';
@@ -12,12 +13,15 @@ import { buybackEntrySchema, traderGoodSchema } from '../trade/trade-state';
 import { listingSchema, emptyListings } from '../trade/listing-state';
 import { sellPriceOf } from '../trade/price-of';
 import { HERO, ILVA, SWORD, inventoryWith, traderWith } from '../trade/trade-test-setup';
-import { upcastToken } from '../inventory/upcast-item-tokens';
+import { testItemToken } from './item-token-test-setup';
 import { ETokenType } from '../abstraction/hexobject-abstraction';
 import type { InventoryState } from '../inventory/inventory-state';
 import { createTokenFactory } from './factory/create-token-factory';
 import type { ItemToken } from './token-schema';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 function swordToken(): ItemToken {
   const result = createTokenFactory().createBase({
@@ -86,7 +90,7 @@ describe('a token keeps its data wherever the item goes (LG5a, D1)', () => {
   it('never merges two token swords in BUYBACK', () => {
     const inventory = inventoryWith({ 0: [SWORD, 1], 1: [SWORD, 1] });
     inventory.bag[0] = { ...inventory.bag[0]!, token: swordToken() };
-    inventory.bag[1] = { ...inventory.bag[1]!, token: upcastToken(HERO, 'bag.1', 'sword')! };
+    inventory.bag[1] = { ...inventory.bag[1]!, token: testItemToken(HERO, 'bag.1', 'sword')! };
     const first = planSell(inventory, traderWith([]), 0, {
       split: false,
       expectedPrice: sellPriceOf(ILVA, inventory.bag[0])!,
@@ -111,16 +115,26 @@ describe('a token keeps its data wherever the item goes (LG5a, D1)', () => {
   });
 
   it('stays on a map hexobject through a world save and load', () => {
-    const world = createServerWorld('camping', 'map-t', 'seed-t', HERO, NO_GEAR);
-    const tile = world.map.tiles.find((t) => !t.hexobject && t.terrain === 'ground')!;
-    tile.hexobject = HexObjectFactory.create(SWORD, tile.coordinates, { token: swordToken() });
-    const loaded = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0);
+    const world = createServerWorld('camping', 'map-t', 'seed-t', HERO, NO_GEAR, testGame());
+    const tile = world.map.tiles.find((t) => t.tokenId === null && t.terrain === 'ground')!;
+    putTestToken(
+      world.map,
+      tile,
+      HexObjectFactory.create(fixtureTokenId(SWORD, tile.coordinates), SWORD, {
+        token: swordToken(),
+      }),
+    );
+    const loaded = deserializeWorld(
+      JSON.parse(JSON.stringify(serializeWorld(world))),
+      0,
+      testGame(),
+    );
     const again = loaded.map.tiles.find(
       (t) =>
         t.coordinates.columnIndex === tile.coordinates.columnIndex &&
         t.coordinates.rowIndex === tile.coordinates.rowIndex,
     )!;
-    expect(again.hexobject?.token).toEqual(swordToken());
+    expect(tokenOn(loaded.map, again)?.token).toEqual(swordToken());
   });
 });
 
@@ -136,7 +150,12 @@ describe('token entry schemas (LG0 B, K)', () => {
       true,
     );
     expect(
-      groundItemSchema.safeParse({ hex: { q: 0, r: 0 }, itemKey: SWORD, amount: 1, token }).success,
+      groundItemSchema.safeParse({
+        hex: { columnIndex: 0, rowIndex: 0 },
+        itemKey: SWORD,
+        amount: 1,
+        token,
+      }).success,
     ).toBe(true);
     expect(
       containerStateSchema.safeParse({
@@ -155,7 +174,12 @@ describe('token entry schemas (LG0 B, K)', () => {
       false,
     );
     expect(
-      groundItemSchema.safeParse({ hex: { q: 0, r: 0 }, itemKey: 'axe', amount: 1, token }).success,
+      groundItemSchema.safeParse({
+        hex: { columnIndex: 0, rowIndex: 0 },
+        itemKey: 'axe',
+        amount: 1,
+        token,
+      }).success,
     ).toBe(false);
     expect(
       containerStateSchema.safeParse({

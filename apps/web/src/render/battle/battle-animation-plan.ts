@@ -1,17 +1,20 @@
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
-import type { BattleHex, BattleSide } from '@hexoflat/engine/battle/battle-state';
+import type { BattleSide } from '@hexoflat/engine/battle/battle-state';
 import { battleToolKeyOf } from './battle-tool-key';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { BATTLE_TIMING } from './battle-timing';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { axialToOffset, type Axial } from '@hexoflat/engine/utils/hex-utils';
+import { sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
 
 export interface AnimatedCreature {
   id: string;
   side: BattleSide;
-  pos: BattleHex;
+  pos: IHexCoordinates;
 }
 
 export interface StrikeHit {
-  at: BattleHex;
+  at: IHexCoordinates;
   damage: number;
 }
 
@@ -19,22 +22,34 @@ export type BattleAnimationStep =
   | {
       kind: 'strike';
       targetId: string;
-      target: BattleHex;
-      from: BattleHex | null;
+      target: IHexCoordinates;
+      from: IHexCoordinates | null;
       toolKey: string;
-      ring: BattleHex[];
-      splashAt: BattleHex[];
+      ring: IHexCoordinates[];
+      splashAt: IHexCoordinates[];
       hits: StrikeHit[];
       durationMs: number;
     }
-  | { kind: 'slide'; creatureId: string; path: BattleHex[]; durationMs: number }
-  | { kind: 'walk'; creatureId: string; from: BattleHex; to: BattleHex; durationMs: number }
-  | { kind: 'eject'; creatureId: string; from: BattleHex; to: BattleHex; durationMs: number }
-  | { kind: 'fall'; creatureId: string; at: BattleHex; durationMs: number }
+  | { kind: 'slide'; creatureId: string; path: IHexCoordinates[]; durationMs: number }
+  | {
+      kind: 'walk';
+      creatureId: string;
+      from: IHexCoordinates;
+      to: IHexCoordinates;
+      durationMs: number;
+    }
+  | {
+      kind: 'eject';
+      creatureId: string;
+      from: IHexCoordinates;
+      to: IHexCoordinates;
+      durationMs: number;
+    }
+  | { kind: 'fall'; creatureId: string; at: IHexCoordinates; durationMs: number }
   | {
       kind: 'shake';
       creatureId: string;
-      at: BattleHex;
+      at: IHexCoordinates;
       style: 'hit' | 'fall' | 'soft';
       damage?: number;
       durationMs: number;
@@ -42,13 +57,13 @@ export type BattleAnimationStep =
 
 interface Moved {
   creatureId: string;
-  from: BattleHex;
-  to: BattleHex;
+  from: IHexCoordinates;
+  to: IHexCoordinates;
 }
 interface GraveLooted {
   actorId: string;
-  hex: BattleHex;
-  from: BattleHex;
+  hex: Axial;
+  from: Axial;
   nothing?: boolean;
 }
 interface Resolved {
@@ -62,14 +77,14 @@ interface Swept {
 interface Struck {
   attackerId: string;
   targetId: string;
-  fromHex: BattleHex | null;
+  fromHex: IHexCoordinates | null;
   itemKey?: string;
-  ring: BattleHex[];
+  ring: IHexCoordinates[];
 }
 interface Displaced {
   targetId: string;
-  from: BattleHex;
-  path: BattleHex[];
+  from: IHexCoordinates;
+  path: IHexCoordinates[];
   fell: boolean;
 }
 interface Damaged {
@@ -78,8 +93,8 @@ interface Damaged {
 }
 interface Thrown {
   creatureId: string;
-  from: BattleHex;
-  to: BattleHex;
+  from: IHexCoordinates;
+  to: IHexCoordinates;
 }
 
 const SHAKE_MS = {
@@ -88,9 +103,15 @@ const SHAKE_MS = {
   soft: BATTLE_TIMING.softShakeMs,
 } as const;
 
-const copy = (hex: BattleHex): BattleHex => ({ q: hex.q, r: hex.r });
+const copy = (hex: IHexCoordinates): IHexCoordinates => ({
+  columnIndex: hex.columnIndex,
+  rowIndex: hex.rowIndex,
+});
 
-function rewind(events: DomainEvent[], creatures: AnimatedCreature[]): Map<string, BattleHex> {
+function rewind(
+  events: DomainEvent[],
+  creatures: AnimatedCreature[],
+): Map<string, IHexCoordinates> {
   const pos = new Map(creatures.map((c) => [c.id, copy(c.pos)]));
   for (const event of [...events].reverse()) {
     const p = event.payload as Partial<Moved & Displaced & { actorId: string }>;
@@ -104,7 +125,8 @@ function rewind(events: DomainEvent[], creatures: AnimatedCreature[]): Map<strin
     if (event.type === 'CREATURE_MOVED' || event.type === 'THROWN_CLEAR')
       pos.set(id, copy(p.from!));
     if (event.type === 'MOVE_UNDONE') pos.set(id, copy(p.from!));
-    if (event.type === 'CONTAINER_OPENED') pos.set(id, copy(p.from!));
+    if (event.type === 'CONTAINER_OPENED')
+      pos.set(id, axialToOffset((p as Partial<GraveLooted>).from!));
     if (event.type === 'DISPLACED') pos.set(id, copy(p.from!));
   }
   return pos;
@@ -114,7 +136,7 @@ class Planner {
   readonly steps: BattleAnimationStep[] = [];
   private readonly covered: string[] = [];
 
-  constructor(private readonly pos: Map<string, BattleHex>) {}
+  constructor(private readonly pos: Map<string, IHexCoordinates>) {}
 
   read(event: DomainEvent, later: DomainEvent[] = []) {
     if (event.type === 'CREATURE_MOVED') this.moved(event.payload as Moved);
@@ -144,8 +166,10 @@ class Planner {
   }
 
   private graveLooted({ actorId, hex, from, nothing }: GraveLooted) {
-    if (nothing === true || (from.q === hex.q && from.r === hex.r)) return;
-    this.moved({ creatureId: actorId, from, to: hex });
+    const to = axialToOffset(hex);
+    const start = axialToOffset(from);
+    if (nothing === true || sameHex(start, to)) return;
+    this.moved({ creatureId: actorId, from: start, to });
   }
 
   private struck({ attackerId, targetId, itemKey, ring }: Struck, later: DomainEvent[]) {

@@ -2,7 +2,7 @@ import { mathExpression } from '@/services/knowledge/math-expression';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import { rowHands } from './battle-row-hands';
 import { behaviourOf } from '@hexoflat/engine/battle/battle-catalogue';
-import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import { creatureById, isAlive } from '@hexoflat/engine/battle/battle-board';
 import type { BattleProjection } from '@hexoflat/engine/battle/projection';
 import type { BattleBannerProps } from '@/render/battle/battle-banner';
@@ -19,6 +19,9 @@ import { effectiveTarget } from './battle-target';
 import { nextActionCost } from './battle-next-cost';
 import { buildHeroCard, type BattleHeroCard } from './battle-hero-card';
 import type { BattleCreatureRow, BattleRowTag, BattleViewInput } from './battle-view-types';
+import type { BoardFieldInput } from '@hexoflat/engine/boards/board-field';
+
+const EMPTY_FIELD: BoardFieldInput = { cells: {}, tokens: [] };
 
 export interface BattleInitChip {
   id: string;
@@ -111,6 +114,7 @@ function creatureRow(
     id: creature.id,
     name: input.nameOf(creature.id),
     side: creature.side,
+    kind: creature.kind,
     behaviour: behaviourOf(creature.kind),
     init: view?.draws[creature.id] ?? null,
     hp: creature.hp,
@@ -184,19 +188,18 @@ function boardView(input: BattleViewInput): BattleBoardView | null {
   const controlled = controlledHero(view, input.localHeroIds);
   const overlay = battleOverlayModel({
     projection: view,
-    zones: view ? null : deploy.zones,
+    zones: view ? null : (deploy.zones ?? null),
     mode: controlled ? overlayMode(input) : null,
     results: defendResults(input.lastHeroEvents),
     revealed: input.revealedShields ?? [],
     selectedId: targetIdOf(input),
     animating: input.animating,
   });
-  const creatures = (view?.creatures ?? deploy.setup.creatures) as BattleCreature[];
+  const creatures = (view?.creatures ?? deploy.setup?.creatures ?? []) as BattleCreature[];
   return {
     scene: {
       biome: deploy.biome,
-      board: view?.board ?? deploy.setup.board,
-      boulders: view?.boulders ?? deploy.setup.boulders ?? [],
+      field: view?.field ?? deploy.setup?.field ?? EMPTY_FIELD,
       creatures,
       activeId: view && view.phase !== 'ended' ? view.activeId : null,
       collect: view?.collect ?? null,
@@ -230,7 +233,7 @@ function boardView(input: BattleViewInput): BattleBoardView | null {
 
 function deployView(input: BattleViewInput): BattleDeployView | null {
   const deploy = input.deploy;
-  if (!deploy || input.projection) return null;
+  if (!deploy?.setup || deploy.approach === undefined || input.projection) return null;
   const enemies = (deploy.setup.creatures as BattleCreature[])
     .filter((c) => c.side === 'enemies')
     .map((c) => creatureRow(c, input, new Set(), null));

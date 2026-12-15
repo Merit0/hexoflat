@@ -1,47 +1,91 @@
 import { describe, expect, it } from 'vitest';
 import {
   archerArc,
+  BATTLE_CENTRE,
   battleDistance,
+  battleHexFromCentreOffset,
+  battleStableKey,
+  compareBattleHexes,
   directionIndex,
   hexInDirection,
-  hexKey,
   hexNeighbours,
-  parseHexKey,
+  placeInBattleFrame,
 } from './hex-battle-geom';
-import { axialToOffset, offsetToAxial } from '../utils/hex-utils';
+import { BOARD_COLUMNS, BOARD_ROWS } from '../boards/board-size';
+import { coordinateKey } from '../utils/hex-utils';
+import { parseCoordinateKey } from '../boards/board-cell-map';
+
+const EAST = { columnIndex: 10, rowIndex: 8 };
 
 describe('battle hex geometry', () => {
   it('lists six neighbours, each one step away', () => {
-    const around = hexNeighbours({ q: 0, r: 0 });
+    const around = hexNeighbours(BATTLE_CENTRE);
     expect(around).toHaveLength(6);
-    expect(around.every((h) => battleDistance(h, { q: 0, r: 0 }) === 1)).toBe(true);
+    expect(around.every((h) => battleDistance(h, BATTLE_CENTRE) === 1)).toBe(true);
   });
 
-  it('measures axial distance', () => {
-    expect(battleDistance({ q: 0, r: 0 }, { q: 2, r: -1 })).toBe(2);
-    expect(battleDistance({ q: -3, r: 1 }, { q: 2, r: -1 })).toBe(5);
+  it('measures distance on the frame', () => {
+    expect(battleDistance(BATTLE_CENTRE, { columnIndex: 10, rowIndex: 7 })).toBe(2);
+    expect(battleDistance({ columnIndex: 6, rowIndex: 9 }, { columnIndex: 10, rowIndex: 7 })).toBe(
+      5,
+    );
   });
 
   it('round-trips hex keys', () => {
-    expect(parseHexKey(hexKey({ q: -2, r: 3 }))).toEqual({ q: -2, r: 3 });
+    expect(parseCoordinateKey(coordinateKey({ columnIndex: 8, rowIndex: 11 }))).toEqual({
+      columnIndex: 8,
+      rowIndex: 11,
+    });
   });
 
   it('finds the direction to a neighbour and walks back along it', () => {
-    const index = directionIndex({ q: 0, r: 0 }, { q: 0, r: -1 });
-    expect(hexInDirection({ q: 0, r: 0 }, index)).toEqual({ q: 0, r: -1 });
-    expect(directionIndex({ q: 0, r: 0 }, { q: 2, r: 0 })).toBe(-1);
-  });
-
-  it('agrees with the odd-r offset grid used by the map', () => {
-    const axial = { q: -1, r: 3 };
-    expect(offsetToAxial(axialToOffset(axial))).toEqual(axial);
+    const north = { columnIndex: 9, rowIndex: 7 };
+    const index = directionIndex(BATTLE_CENTRE, north);
+    expect(hexInDirection(BATTLE_CENTRE, index)).toEqual(north);
+    expect(directionIndex(BATTLE_CENTRE, { columnIndex: 11, rowIndex: 8 })).toBe(-1);
   });
 
   it('gives the archer arc as the side facing the archer plus its two neighbours', () => {
-    const arc = archerArc({ q: 0, r: 0 }, { q: 3, r: 0 });
+    const arc = archerArc(BATTLE_CENTRE, { columnIndex: 12, rowIndex: 8 });
     expect(arc).toHaveLength(3);
-    expect(arc).toContainEqual({ q: 1, r: 0 });
-    expect(arc.every((h) => battleDistance(h, { q: 0, r: 0 }) === 1)).toBe(true);
-    expect(arc.every((h) => battleDistance(h, { q: 1, r: 0 }) <= 1)).toBe(true);
+    expect(arc).toContainEqual(EAST);
+    expect(arc.every((h) => battleDistance(h, BATTLE_CENTRE) === 1)).toBe(true);
+    expect(arc.every((h) => battleDistance(h, EAST) <= 1)).toBe(true);
+  });
+
+  it('puts the battle centre at the centre of the 18x17 board frame', () => {
+    expect(BATTLE_CENTRE).toEqual({
+      columnIndex: Math.floor(BOARD_COLUMNS / 2),
+      rowIndex: Math.floor(BOARD_ROWS / 2),
+    });
+  });
+
+  it('places the centre of a 13x11 area on the battle centre and keeps every step', () => {
+    const areaCentre = { columnIndex: 6, rowIndex: 5 };
+    expect(placeInBattleFrame(areaCentre, areaCentre)).toEqual(BATTLE_CENTRE);
+    for (let rowIndex = 0; rowIndex < 11; rowIndex++) {
+      for (let columnIndex = 0; columnIndex < 13; columnIndex++) {
+        const placed = placeInBattleFrame(areaCentre, { columnIndex, rowIndex });
+        expect(placed.columnIndex).toBeGreaterThanOrEqual(0);
+        expect(placed.columnIndex).toBeLessThan(BOARD_COLUMNS);
+        expect(placed.rowIndex).toBeGreaterThanOrEqual(0);
+        expect(placed.rowIndex).toBeLessThan(BOARD_ROWS);
+        expect(battleDistance(placed, BATTLE_CENTRE)).toBe(
+          battleDistance({ columnIndex, rowIndex }, areaCentre),
+        );
+      }
+    }
+  });
+
+  it('keeps the stable key and the order of the saved battles', () => {
+    expect(battleStableKey(BATTLE_CENTRE)).toBe('0,0');
+    expect(battleStableKey(EAST)).toBe('1,0');
+    expect(battleHexFromCentreOffset({ q: -1, r: 1 })).toEqual({ columnIndex: 8, rowIndex: 9 });
+    const hexes = [EAST, BATTLE_CENTRE, { columnIndex: 8, rowIndex: 9 }];
+    expect([...hexes].sort(compareBattleHexes).map(battleStableKey)).toEqual([
+      '-1,1',
+      '0,0',
+      '1,0',
+    ]);
   });
 });

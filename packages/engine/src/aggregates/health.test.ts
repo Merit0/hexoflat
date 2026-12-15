@@ -5,7 +5,7 @@ import { executePlayerCommand, type PlayerAggregates } from './execute-player-co
 import { PLAYER_COMMAND_SCHEMAS } from './player-commands';
 import { emptyProgressState } from './progress-state';
 import { EQUIPMENT_ATTRIBUTES } from '../content/equipment-attributes.content';
-import { upcastToken } from '../inventory/upcast-item-tokens';
+import { testItemToken } from '../tokens/item-token-test-setup';
 
 const HERO = 'hero-1';
 const CTX = { devGrantAllowed: true, inventory: { stashOpen: true, battleOpen: false } };
@@ -110,7 +110,7 @@ describe('the hero health on the server', () => {
     expect(attribute.stat).toBe('maxHearts');
     const command = withShield(true);
     command.payload.inventory.equip.shield!.token = {
-      ...upcastToken(HERO, 'equip.shield', 'shield')!,
+      ...testItemToken(HERO, 'equip.shield', 'shield')!,
       attributes: [{ key: attribute.key, value: 1 }],
     };
     const outcome = executePlayerCommand(fresh(), command, CTX);
@@ -122,7 +122,7 @@ describe('the hero health on the server', () => {
     const command = withShield(true);
     const shield = command.payload.inventory.equip.shield!;
     shield.token = {
-      ...upcastToken(HERO, 'equip.shield', 'shield')!,
+      ...testItemToken(HERO, 'equip.shield', 'shield')!,
       attributes: [{ key: 'heart', value: 8 }],
     };
     command.payload.inventory.equip.weapon = {
@@ -131,7 +131,7 @@ describe('the hero health on the server', () => {
       key: 'sword',
       amount: 1,
       token: {
-        ...upcastToken(HERO, 'equip.weapon', 'sword')!,
+        ...testItemToken(HERO, 'equip.weapon', 'sword')!,
         attributes: [{ key: 'heart', value: 8 }],
       },
     };

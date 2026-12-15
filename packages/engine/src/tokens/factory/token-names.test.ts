@@ -117,19 +117,16 @@ describe('token names and descriptions', () => {
         params: { type: 'content.tokens.noun.sword', tokenType: 'content.tokens.tokenType.gloom' },
       },
       { key: 'content.tokens.line.strike', params: { strike: 1 } },
-      { key: 'content.tokens.attr.heart', params: { value: 0.5 } },
       { key: 'content.tokens.line.tier', params: { tier: 2 } },
     ];
     expect(formatTokenDescription(lines, DICTIONARIES.en)).toEqual([
       'Sword · Gloom',
       'Strike 1',
-      'Health: +0.5',
       'Tier 2',
     ]);
     expect(formatTokenDescription(lines, DICTIONARIES.uk)).toEqual([
       'Меч · Морок',
       'Удар 1',
-      'Життя: +0.5',
       'Рівень 2',
     ]);
   });

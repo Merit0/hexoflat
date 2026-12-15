@@ -10,7 +10,6 @@ import { lootTableOf, SKELETON_KING_TABLE_ID } from '../content/loot-tables.cont
 import { emptyInventoryState, type InventoryStateItem } from '../inventory/inventory-state';
 import { planClaim } from '../quests/quest-log';
 import { QUESTS } from '../quests/quests.content';
-import { questDropContext } from '../quests/quest-drop-context';
 import {
   locationDropContext,
   tokenTypeOfBoard,
@@ -20,11 +19,15 @@ import {
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { rollTraderGoods, traderView } from '../trade/trader-view';
 import { TRADERS } from '../content/traders.content';
-import { createServerWorld } from '../world';
+import { createServerWorld } from '../world/hero-presence-test-setup';
 import { isTokenType, tokenSourceIdOf } from './game-tokens';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from '../world/game-boards-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 const HERO = 'hero-1';
+const caveWorld = (seed: number) =>
+  createServerWorld('cave', `map-${seed}`, `seed-${seed}`, HERO, NO_GEAR, testGame());
 
 function heldTokens(cells: (InventoryStateItem | null)[]) {
   return cells.filter((cell) => cell !== null && isTokenType(cell.key));
@@ -64,9 +67,9 @@ describe('LG5b step 4: every creation point gives tokens', () => {
   it('a cave chest holds gloom tokens of the board tier, one item each', () => {
     let checked = 0;
     for (let seed = 0; seed < 40 && checked === 0; seed += 1) {
-      const world = createServerWorld('cave', `map-${seed}`, `seed-${seed}`, HERO, NO_GEAR);
+      const world = caveWorld(seed);
       for (const tile of world.map.tiles) {
-        for (const drop of tile.hexobject?.container?.contents?.flat() ?? []) {
+        for (const drop of tokenOn(world.map, tile)?.container?.contents?.flat() ?? []) {
           if (!isTokenType(drop.itemKey)) continue;
           expect(drop.amount).toBe(1);
           expect(drop.token).toMatchObject({ tokenType: ETokenType.GLOOM, mapTier: 1 });
@@ -102,21 +105,6 @@ describe('LG5b step 4: every creation point gives tokens', () => {
       expect(drop.token!.id.startsWith(`${source}${separator}`)).toBe(true);
     }
     expect(new Set(gear.map((drop) => drop.token!.id)).size).toBe(gear.length);
-  });
-
-  it('a quest chest takes the token type of the map the field was cloned from', () => {
-    const field = {
-      origin: 'silesia' as const,
-      background: 'b',
-      exit: { columnIndex: 0, rowIndex: 0 },
-    };
-    expect(questDropContext({ field: { ...field, tiles: [], mapTier: 1 } })).toEqual({
-      tokenType: ETokenType.IDOL,
-      mapTier: 1,
-    });
-    expect(questDropContext({ field: { ...field, origin: 'cave', tiles: [] } }).tokenType).toBe(
-      ETokenType.GLOOM,
-    );
   });
 
   it('the first camp chest gives idol tokens for the four tools and weapons', () => {

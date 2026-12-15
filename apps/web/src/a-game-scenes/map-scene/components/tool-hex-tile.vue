@@ -103,6 +103,8 @@ const hoveredTile = computed<HexTileModel | null>(() => {
   );
 });
 
+const hoveredObject = computed(() => worldMapStore.getTileToken(hoveredTile.value));
+
 const { isReading, anchor: bookAnchor } = useBookReading(activeToolKey);
 const { isOpening: isOpeningStash, anchor: stashAnchor } = useStashOpening(activeToolKey);
 const { isOpening: isOpeningShop, anchor: shopAnchor } = useShopOpening(activeToolKey);
@@ -133,21 +135,22 @@ function actionsForTool(tool: THeroToolKey, tile: HexTileModel | null): Resolved
       : [];
   }
 
+  const object = worldMapStore.getTileToken(tile);
   if (tool === HEXOBJECT_KEYS.COINS) {
-    const atStashChest = tile?.hexobject?.hexobjectKey === HEXOBJECT_KEYS.STASH_CHEST;
+    const atStashChest = object?.hexobjectKey === HEXOBJECT_KEYS.STASH_CHEST;
     const hasLockedChest = stashStore.chests < STASH_MAX_CHESTS;
     return atStashChest && hasLockedChest
       ? [{ actioType: 'USE', label: t('stash.unlock'), priority: 95 } satisfies ResolvedAction]
       : [];
   }
 
-  if (!tile?.hexobject) return [];
+  if (!object) return [];
 
-  if (tile.hexobject.groupType === EHexobjectGroup.CONSTRUCTION) {
-    if (!tile.hexobject.isInteractable) return [];
+  if (object.groupType === EHexobjectGroup.CONSTRUCTION) {
+    if (!object.isInteractable) return [];
   }
 
-  return resolveActions(tool, tile.hexobject);
+  return resolveActions(tool, object);
 }
 
 const inventoryStore = useHeroInventoryStore();
@@ -219,14 +222,14 @@ const bestAction = computed<ResolvedAction | null>(() => {
 
 const isReadAction = computed(
   () =>
-    (hoveredTile.value?.hexobject?.hexobjectKey === HEXOBJECT_KEYS.KNOWLEDGE_BOOK ||
-      hoveredTile.value?.hexobject?.hexobjectKey === HEXOBJECT_KEYS.QUEST_BOARD) &&
+    (hoveredObject.value?.hexobjectKey === HEXOBJECT_KEYS.KNOWLEDGE_BOOK ||
+      hoveredObject.value?.hexobjectKey === HEXOBJECT_KEYS.QUEST_BOARD) &&
     activeToolKey.value === HEXOBJECT_KEYS.HAND,
 );
 const bestActionLabel = computed(() => {
   if (!bestAction.value) return null;
   if (isScrollTool.value || isCoinsTool.value) return bestAction.value.label;
-  const object = hoveredTile.value?.hexobject;
+  const object = hoveredObject.value;
   if (isReadAction.value) return t('tool.read');
   const isHandOnBuilding =
     activeToolKey.value === HEXOBJECT_KEYS.HAND &&
@@ -248,7 +251,7 @@ const bestActionCost = computed(() =>
     : isScrollTool.value
       ? (portalPreview.value?.cost ?? 0)
       : pricing.costOf(
-          hoveredTile.value,
+          hoveredObject.value,
           bestAction.value ? ACTION_TYPE_MAP[bestAction.value.actioType] : undefined,
         ),
 );
@@ -377,7 +380,8 @@ async function executeAction() {
   const actionType = ACTION_TYPE_MAP[best.actioType];
   if (!actionType) return;
 
-  if (objectActionDestination(tile.hexobject, actionType)?.type === 'PORTAL') {
+  const object = worldMapStore.getTileToken(tile);
+  if (objectActionDestination(object, actionType)?.type === 'PORTAL') {
     const entered = await portal.enterPortal();
     if (!entered.ok && entered.reason) {
       flashDenied();
@@ -386,7 +390,7 @@ async function executeAction() {
     return;
   }
 
-  if (tile.hexobject?.hexobjectKey === 'knowledge-book') {
+  if (object?.hexobjectKey === 'knowledge-book') {
     if (await heroStore.knowledgeAction({ kind: 'open' })) {
       openKnowledgePanel('hall');
     } else {
@@ -396,20 +400,20 @@ async function executeAction() {
     return;
   }
 
-  if (openQuestObject(tile.hexobject)) return;
+  if (openQuestObject(object)) return;
 
-  if (tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.STASH_CHEST) {
+  if (object?.hexobjectKey === HEXOBJECT_KEYS.STASH_CHEST) {
     await openStashBoard();
     return;
   }
 
-  const stallTrader = traderAtStall(tile.hexobject?.hexobjectKey);
+  const stallTrader = traderAtStall(object?.hexobjectKey);
   if (stallTrader) {
     openShopBoard(stallTrader);
     return;
   }
 
-  const onSquad = !!asSquad(tile.hexobject);
+  const onSquad = !!asSquad(object);
   const res = await worldMapStore.executeHexAction(tile, actionType, activeToolKey.value);
   const squadRejection = onSquad ? applySquadEvents(res.events) : null;
   const refusal =

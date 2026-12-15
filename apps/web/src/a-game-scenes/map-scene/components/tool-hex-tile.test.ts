@@ -12,6 +12,8 @@ import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useTraderStore } from '@/stores/trader-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import ToolHexTile from './tool-hex-tile.vue';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const HERO_AT = { columnIndex: 1, rowIndex: 1 };
 const STALL_AT = { columnIndex: 1, rowIndex: 0 };
@@ -25,14 +27,18 @@ describe('the hand tool on the trader stall', () => {
   beforeEach(async () => {
     const pinia = createPinia();
     setActivePinia(pinia);
-    const map = new HexMapBuilder().name('stall-test').width(3).height(3).build();
+    const map = new HexMapBuilder(testGame()).name('stall-test').width(3).height(3).build();
     for (const tile of map.tiles) tile.isRevealed = true;
     const stall = map.tiles.find(
       (tile) =>
         tile.coordinates.columnIndex === STALL_AT.columnIndex &&
         tile.coordinates.rowIndex === STALL_AT.rowIndex,
     )!;
-    stall.hexobject = HexObjectFactory.create(K.TRADER_STALL, stall.coordinates);
+    putTestToken(
+      map,
+      stall,
+      HexObjectFactory.create(fixtureTokenId(K.TRADER_STALL, stall.coordinates), K.TRADER_STALL),
+    );
     useWorldMapStore().map = map;
     useHeroStore().heroCoordinates = { ...HERO_AT };
     useHeroToolStore().useTool(K.HAND, HERO_AT, STALL_AT);
@@ -66,7 +72,7 @@ describe('the hand reading the quest board', () => {
   beforeEach(async () => {
     const pinia = createPinia();
     setActivePinia(pinia);
-    const map = new HexMapBuilder().name('board-test').width(3).height(3).build();
+    const map = new HexMapBuilder(testGame()).name('board-test').width(3).height(3).build();
     for (const tile of map.tiles) tile.isRevealed = true;
     const at = (coords: typeof BOARD_AT) =>
       map.tiles.find(
@@ -74,8 +80,16 @@ describe('the hand reading the quest board', () => {
           tile.coordinates.columnIndex === coords.columnIndex &&
           tile.coordinates.rowIndex === coords.rowIndex,
       )!;
-    at(BOARD_AT).hexobject = HexObjectFactory.create(K.QUEST_BOARD, BOARD_AT);
-    at(TREE_AT).hexobject = HexObjectFactory.create(K.TREE, TREE_AT);
+    putTestToken(
+      map,
+      at(BOARD_AT),
+      HexObjectFactory.create(fixtureTokenId(K.QUEST_BOARD, BOARD_AT), K.QUEST_BOARD),
+    );
+    putTestToken(
+      map,
+      at(TREE_AT),
+      HexObjectFactory.create(fixtureTokenId(K.TREE, TREE_AT), K.TREE),
+    );
     useWorldMapStore().map = map;
     useHeroStore().heroCoordinates = { ...HERO_AT };
     const inventory = useHeroInventoryStore();

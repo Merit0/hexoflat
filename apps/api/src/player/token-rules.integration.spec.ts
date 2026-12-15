@@ -20,10 +20,13 @@ import {
   deserializeWorld,
   onHeldMap,
   placeHeroIn,
-  serializeWorld,
+  serializeWorldDocument,
 } from '../world/world-test-support';
 import { WorldService } from '../world/world.service';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
+import { tokenOn } from '@hexoflat/engine/world/token-commands';
 
 const dbAvailable = inject('dbAvailable');
 const { CHEST, SWORD, HAND } = HEXOBJECT_KEYS;
@@ -80,7 +83,7 @@ describe.skipIf(!dbAvailable)('LG5b game rules read item tokens (real Postgres)'
       );
     const isFree = (spot: { columnIndex: number; rowIndex: number }) => {
       const tile = tileAt(spot);
-      return !!tile && !tile.hexobject && tile.terrain === 'ground';
+      return !!tile && tile.tokenId === null && tile.terrain === 'ground';
     };
     const hero = loaded.heroCoordinates!;
     for (const spot of getHexNeighbors(hero)) {
@@ -91,10 +94,10 @@ describe.skipIf(!dbAvailable)('LG5b game rules read item tokens (real Postgres)'
           isFree(next) &&
           !(next.columnIndex === hero.columnIndex && next.rowIndex === hero.rowIndex),
       ).length;
-      tile.hexobject = HexObjectFactory.create(CHEST, spot);
-      const drops = rollChestLoot(tile, loot);
+      putTestToken(loaded.map, tile, HexObjectFactory.create(fixtureTokenId(CHEST, spot), CHEST));
+      const drops = rollChestLoot(loaded.map, tile, loot);
       if (drops.length <= room && drops.some((drop) => isTokenType(drop.itemKey))) return tile;
-      tile.hexobject = null;
+      putTestToken(loaded.map, tile, null);
     }
     return null;
   }
@@ -112,7 +115,12 @@ describe.skipIf(!dbAvailable)('LG5b game rules read item tokens (real Postgres)'
       if (!tile) continue;
       tile.isRevealed = true;
       await kit.db.transaction((tx) =>
-        writeServerDocument(tx, expeditionId, docKey, JSON.stringify(serializeWorld(loaded))),
+        writeServerDocument(
+          tx,
+          expeditionId,
+          docKey,
+          JSON.stringify(serializeWorldDocument(loaded)),
+        ),
       );
       return { userId, heroId, spot: tile.coordinates };
     }
@@ -131,7 +139,7 @@ describe.skipIf(!dbAvailable)('LG5b game rules read item tokens (real Postgres)'
 
     const { loaded } = await heldWorld(userId, heroId);
     const onMap = loaded.map.tiles
-      .map((tile) => tile.hexobject)
+      .map((tile) => tokenOn(loaded.map, tile))
       .filter((object) => object && isTokenType(object.hexobjectKey));
     const inBag = ((await inventoryOf(userId, heroId)).state as InventoryState).bag.filter(
       (cell) => cell && isTokenType(cell.key),

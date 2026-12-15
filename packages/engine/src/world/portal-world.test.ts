@@ -1,3 +1,6 @@
+import { restoreTestWorldBattle } from './battle-world-test-setup';
+import { GameBoards } from './game-boards';
+import { reloadedBattle } from '../battle/battle-entry-test-setup';
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { battleWith, hero, skeleton } from '../battle/battle-test-setup';
@@ -17,10 +20,19 @@ import {
   openPortalWorld,
   type PortalRun,
 } from './portal-world';
-import { createServerWorld, type ServerWorld } from './server-world';
+import { serializeWorld, type ServerWorld } from './server-world';
 import { travelWorld } from './travel';
 import type { WorldRun } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
+import {
+  createServerWorld,
+  createServerWorldWithoutHero,
+  standTestHeroBack,
+  teleportHero,
+  withTestHeroBack,
+} from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 
@@ -41,42 +53,63 @@ function finders(known: ServerWorld[]) {
   return {
     loadStored: (key: LocationKey) => known.find((w) => w.locationKey === key) ?? null,
     loadById: (id: string) => known.find((w) => w.mapId === id) ?? null,
-    create: (key: LocationKey) => createServerWorld(key, `fresh-${key}`, 'seed', HERO, NO_GEAR),
+    create: (key: LocationKey) =>
+      createServerWorld(key, `fresh-${key}`, 'seed', HERO, NO_GEAR, testGame()),
   };
 }
 
 function freeBeside(world: ServerWorld) {
   return getHexNeighbors(world.heroCoordinates!).find((hex) => {
     const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(hex));
-    return !!tile && tile.terrain === 'ground' && !tile.hexobject && !tile.exit;
+    return !!tile && tile.terrain === 'ground' && tile.tokenId === null && !tile.exit;
   })!;
 }
 
 function portalHexes(world: ServerWorld) {
   return world.map.tiles
-    .filter((tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL)
+    .filter((tile) => tokenOn(world.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL)
     .map((tile) => coordinateKey(tile.coordinates));
 }
 
 function inDelve(): PortalRun {
   const entry = enter(undefined);
   const down = move(entry.delves, DESCEND);
-  const upper = createDelveWorld(entry.delves.records[NORTH], HERO, NO_GEAR);
-  const cave = createDelveWorld(down.delves.records[NORTH], HERO, NO_GEAR);
-  const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR);
+  const upper = createDelveWorld(entry.delves.records[NORTH], HERO, NO_GEAR, testGame());
+  const cave = withTestHeroBack(
+    createDelveWorld(down.delves.records[NORTH], HERO, NO_GEAR, testGame()),
+  );
+  const camp = createServerWorldWithoutHero('camping', 'camp-1', 'seed', HERO, NO_GEAR, testGame());
   const run = baseRun(cave);
   run.progress.delves = down.delves;
-  return { ...run, ...finders([upper, cave, camp]) };
+  return { ...run, ...finders([upper, cave, camp]), game: testGame() };
 }
 
 function withBattle(run: PortalRun): PortalRun {
   run.world.battle = battleWith([
-    hero({ q: 0, r: 0 }, { id: HERO, hp: 5 }),
-    skeleton('enemy', { q: 1, r: 0 }),
+    hero({ columnIndex: 9, rowIndex: 8 }, { id: HERO, hp: 5 }),
+    skeleton('enemy', { columnIndex: 10, rowIndex: 8 }),
   ]);
   run.progress.health.current = 2.5;
   return run;
 }
+
+describe('REQ-BT-10 fleeing a battle takes its board away', () => {
+  it('REQ-BT-10 the Return Scroll flee leaves no battle board behind', () => {
+    const run = withBattle(inDelve());
+    const battle = run.world.battle!;
+    const game = GameBoards.ofBoard(run.world.map);
+    run.world = restoreTestWorldBattle(run.world, { ...run.world, battle: reloadedBattle(battle) });
+    const boardId = battle.boardId;
+    const out = fleePortalWorld(run, { battleId: run.world.battle!.id, closedUntilDay: 2 });
+    if (!out.ok) throw new Error(out.code);
+    expect(game.boardOf(boardId)).toBeNull();
+    for (const world of [out.departed, out.destination]) {
+      expect(world.battle).toBeNull();
+      expect(world.owner).not.toBe('BATTLE');
+      expect(JSON.stringify(serializeWorld(world))).not.toContain('"field"');
+    }
+  });
+});
 
 describe('REQ-DELVE-004 Return Scroll', () => {
   it.each([false, true])(
@@ -112,8 +145,11 @@ describe('REQ-DELVE-004 Return Scroll', () => {
     const run =
       location === 'cave'
         ? inDelve()
-        : baseRun(createServerWorld(location, 'land', 'seed', HERO, NO_GEAR));
-    run.world.battle = battleWith([hero({ q: 0, r: 0 }), skeleton('enemy', { q: 1, r: 0 })]);
+        : baseRun(createServerWorld(location, 'land', 'seed', HERO, NO_GEAR, testGame()));
+    run.world.battle = battleWith([
+      hero({ columnIndex: 9, rowIndex: 8 }),
+      skeleton('enemy', { columnIndex: 10, rowIndex: 8 }),
+    ]);
 
     expect(openPortalWorld(run, freeBeside(run.world))).toMatchObject({
       ok: false,
@@ -165,7 +201,7 @@ describe('REQ-DELVE-004 Return Scroll', () => {
       code: 'FLEE_DAY_CHANGED',
     });
 
-    const surface = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR);
+    const surface = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR, testGame());
     surface.battle = battle;
     expect(fleePortalWorld({ ...run, world: surface }, quote)).toMatchObject({
       ok: false,
@@ -192,7 +228,7 @@ describe('REQ-DELVE-004 Return Scroll', () => {
 
 describe('a portal on the server', () => {
   it('opens beside the hero: a scroll and the Will go, the link is kept in the progress', () => {
-    const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR);
+    const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR, testGame());
     const target = freeBeside(silesia);
     const opened = openPortalWorld(baseRun(silesia), target);
     if (!opened.ok) throw new Error(opened.code);
@@ -207,14 +243,14 @@ describe('a portal on the server', () => {
   });
 
   it('refuses without the skill, without a scroll, in the camp and with a portal already open', () => {
-    const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR);
+    const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR, testGame());
     const target = freeBeside(silesia);
     const noSkill = baseRun(silesia);
     noSkill.progress.knowledge.skills = {};
     expect(openPortalWorld(noSkill, target)).toMatchObject({ ok: false, code: 'NOT_AN_ANGEL' });
     const noScroll = { ...baseRun(silesia), inventory: emptyInventoryState(HERO) };
     expect(openPortalWorld(noScroll, target)).toMatchObject({ ok: false, code: 'NO_SCROLL' });
-    const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR);
+    const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR, testGame());
     expect(openPortalWorld(baseRun(camp), freeBeside(camp))).toMatchObject({
       ok: false,
       code: 'IN_CAMPING',
@@ -233,18 +269,19 @@ describe('a portal on the server', () => {
   });
 
   it('takes the hero to the camp, puts the camp portal beside him, and back again closes both', () => {
-    const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR);
-    const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR);
+    const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR, testGame());
+    const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR, testGame());
     const target = freeBeside(silesia);
     const opened = openPortalWorld(baseRun(silesia), target);
     if (!opened.ok) throw new Error(opened.code);
-    silesia.heroCoordinates = { ...opened.world.heroCoordinates! };
+    teleportHero(silesia, { ...opened.world.heroCoordinates! });
 
     const run: PortalRun = {
       ...baseRun(silesia),
       progress: opened.progress,
       inventory: opened.inventory,
       ...finders([silesia, camp]),
+      game: testGame(),
     };
     const there = enterPortalWorld(run);
     if (!there.ok) throw new Error(there.code);
@@ -257,6 +294,7 @@ describe('a portal on the server', () => {
       ...baseRun(there.destination),
       progress: there.progress,
       ...finders([silesia, there.destination]),
+      game: testGame(),
     });
     if (!back.ok) throw new Error(back.code);
     expect(back.destination.mapId).toBe('silesia-1');
@@ -266,22 +304,22 @@ describe('a portal on the server', () => {
   });
 
   it('refuses to enter far from a portal or without one', () => {
-    const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR);
-    const run: PortalRun = { ...baseRun(silesia), ...finders([silesia]) };
+    const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR, testGame());
+    const run: PortalRun = { ...baseRun(silesia), ...finders([silesia]), game: testGame() };
     expect(enterPortalWorld(run)).toMatchObject({ ok: false, code: 'NO_PORTAL' });
   });
 });
 
 describe('a portal closed on the server', () => {
   it('is closed by crossing a board edge, which removes the portal hex it left behind', () => {
-    const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR);
+    const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR, testGame());
     const target = freeBeside(silesia);
     const opened = openPortalWorld(baseRun(silesia), target);
     if (!opened.ok) throw new Error(opened.code);
     const exit = silesia.map.tiles.find((tile) => tile.exit)!;
-    silesia.heroCoordinates = { ...exit.coordinates };
+    teleportHero(silesia, { ...exit.coordinates });
     const crossed = travelWorld(
-      { ...baseRun(silesia), progress: opened.progress, ...finders([]) },
+      { ...baseRun(silesia), progress: opened.progress, ...finders([]), game: testGame() },
       { kind: 'exit' },
     );
     if (!crossed.ok) throw new Error(crossed.code);
@@ -291,8 +329,8 @@ describe('a portal closed on the server', () => {
   });
 
   it('is closed on death, wherever the other end was, and does nothing without a portal', () => {
-    const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR);
-    const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR);
+    const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR, testGame());
+    const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR, testGame());
     const opened = openPortalWorld(baseRun(silesia), freeBeside(silesia));
     if (!opened.ok) throw new Error(opened.code);
     const there = enterPortalWorld({
@@ -300,6 +338,7 @@ describe('a portal closed on the server', () => {
       progress: opened.progress,
       inventory: opened.inventory,
       ...finders([silesia, camp]),
+      game: testGame(),
     });
     if (!there.ok) throw new Error(there.code);
     const dead = closePortalWorld({
@@ -312,6 +351,7 @@ describe('a portal closed on the server', () => {
     expect(portalHexes(silesia)).toEqual([]);
     expect(portalHexes(dead.world)).toEqual([]);
     expect(dead.touched?.map((w) => w.mapId)).toEqual(['silesia-1']);
+    standTestHeroBack(silesia);
     expect(closePortalWorld({ ...baseRun(silesia), ...finders([]) })).toMatchObject({
       ok: false,
       code: 'NO_PORTAL',

@@ -10,6 +10,7 @@ import {
   skeleton,
   strikeOpened,
 } from './battle-test-setup';
+import { participantsOf, hpOf } from './participants';
 
 describe('EA5 strike characterization', () => {
   it.each([
@@ -23,15 +24,15 @@ describe('EA5 strike characterization', () => {
       const before = giveTurn(
         battleWith(
           [
-            hero({ q: 0, r: 0 }),
+            hero({ columnIndex: 9, rowIndex: 8 }),
             skeleton(
               'target',
-              { q: 1, r: 0 },
+              { columnIndex: 10, rowIndex: 8 },
               { hp: 8, maxHp: 8, hands: { right: null, left: battleItem('bone-buckler') } },
             ),
-            skeleton('bystander', { q: 0, r: 1 }, { hp: 8, maxHp: 8 }),
+            skeleton('bystander', { columnIndex: 9, rowIndex: 9 }, { hp: 8, maxHp: 8 }),
           ],
-          hexagonBoard(3, ledge ? { '0,0': 'ledge' } : {}),
+          hexagonBoard(3, ledge ? { '9:8': 'ledge' } : {}),
         ),
         ['hero', 'target', 'bystander'],
       );
@@ -39,7 +40,7 @@ describe('EA5 strike characterization', () => {
       if (blocked)
         pending = enemyDoes(
           pending,
-          { kind: 'place-shield', hex: { q: 0, r: 0 } },
+          { kind: 'place-shield', hex: { columnIndex: 9, rowIndex: 8 } },
           'target',
         ).battle;
       const { battle, events } = enemyDoes(
@@ -49,7 +50,7 @@ describe('EA5 strike characterization', () => {
         0,
         NO_BASE_CRIT_RULES,
       );
-      expect(battle.creatures.map((creature) => creature.hp)).toEqual([
+      expect(participantsOf(battle).map((creature) => hpOf(creature))).toEqual([
         6,
         8 - damage,
         ledge ? 5 : 6,
@@ -64,7 +65,7 @@ describe('EA5 strike characterization', () => {
       expect(events.find((event) => event.type === 'STRIKE_SWEPT')?.payload).toMatchObject({
         damage: ledge ? 3 : 2,
       });
-      expect(before.creatures.map((creature) => creature.hp)).toEqual([6, 8, 8]);
+      expect(participantsOf(before).map((creature) => hpOf(creature))).toEqual([6, 8, 8]);
     },
   );
 });

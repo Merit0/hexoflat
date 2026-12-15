@@ -1,0 +1,69 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`REQ-BT-01 battle start placement > the server places a single squad as the web did before T4a 1`] = `
+{
+  "advantage": "heroes",
+  "ambush": false,
+  "battleId": "4:4:skeleton-pack#0",
+  "biome": "crypt",
+  "board": "0f622bb6c803d42897f6761fe5df0338c81d7cf700287998b641440fdc8b6614",
+  "boulders": [],
+  "cells": 90,
+  "creatures": [
+    "heroes:hero:hero-1@-4,0",
+    "enemies:skeleton-warrior:<token#34>@4,0",
+    "enemies:skeleton-warrior:<token#35>@3,1",
+  ],
+  "direction": {
+    "x": -1,
+    "y": 0,
+  },
+  "seed": "4:4:skeleton-pack:battlefield:0",
+}
+`;
+
+exports[`REQ-BT-01 battle start placement > the server places chest guards as the web did before T4a 1`] = `
+{
+  "advantage": "enemies",
+  "ambush": true,
+  "battleId": "4:1:lone-skeleton#0+5fac4854-93c5-3dc6-9d97-282b16016e6a:3:3#0",
+  "biome": "crypt",
+  "board": "f3804422ad3d081d3ec9eb6d808e295694758981995a8f55d3250a58c44ea4cc",
+  "boulders": [],
+  "cells": 90,
+  "creatures": [
+    "heroes:hero:hero-1@-3,-1",
+    "enemies:skeleton-warrior:<token#34>@0,-2",
+    "enemies:skeleton-warrior:<token#35>@0,-3",
+    "enemies:skeleton-warrior:<token#36>@-2,2",
+  ],
+  "direction": {
+    "x": -1,
+    "y": 0,
+  },
+  "seed": "4:1:lone-skeleton#0+5fac4854-93c5-3dc6-9d97-282b16016e6a:3:3#0:battlefield:0",
+}
+`;
+
+exports[`REQ-BT-01 battle start placement > the server places several zones at once as the web did before T4a 1`] = `
+{
+  "advantage": "enemies",
+  "ambush": true,
+  "battleId": "3:2:skeleton-pack#0+3:6:lone-skeleton#0",
+  "biome": "crypt",
+  "board": "d45cd7562d7eeba295444c7551ee3e8aa07a536fb88064264e8f3ef62f364019",
+  "boulders": [],
+  "cells": 90,
+  "creatures": [
+    "heroes:hero:hero-1@-4,3",
+    "enemies:skeleton-warrior:<token#34>@-2,0",
+    "enemies:skeleton-warrior:<token#35>@-3,0",
+    "enemies:skeleton-warrior:<token#36>@-1,-1",
+  ],
+  "direction": {
+    "x": -0.5,
+    "y": 0.8660254037844385,
+  },
+  "seed": "3:2:skeleton-pack#0+3:6:lone-skeleton#0:battlefield:0",
+}
+`;

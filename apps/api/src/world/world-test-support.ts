@@ -1,13 +1,48 @@
 export { EHexActionType as EHexActionTypeForTests } from '@hexoflat/engine/enums/hex-action-type';
 export { serializeWorld, serializeWorldDocument } from '@hexoflat/engine';
-import { deserializeWorldDocument, type ServerWorld } from '@hexoflat/engine';
+import { openBoard, type ServerWorld } from '@hexoflat/engine';
+import { deserializeWorld as readProjection } from '@hexoflat/engine/world/server-world';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { MAP_BOUND_WORLD_COMMANDS } from '@hexoflat/engine/aggregates/world-player-commands';
 import { applyEffectsCommand } from '@hexoflat/engine/effects/apply-effects';
+import { GameBoards } from '@hexoflat/engine/world/game-boards';
+import { restoreBattleDocument } from '@hexoflat/engine/battle/battle-document';
+import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { coveredOrTopTokenOn } from '@hexoflat/engine/world/token-commands';
+import { teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
+import type { Db } from '../db/db.module';
+import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
+import { readWorldDocuments, saveWorldDocument } from './world-documents';
+
+type Hex = { columnIndex: number; rowIndex: number };
 
 export function deserializeWorld(raw: unknown, now: number): ServerWorld {
-  return deserializeWorldDocument(raw, { now, sight: { equip: {} } });
+  if (!(raw as { format?: unknown }).format) return readProjection(raw, now, testGame());
+  return openBoard(
+    { kind: 'STORED', document: raw, now },
+    { heroId: 'test-reader', sight: { equip: {} }, game: testGame() },
+  );
+}
+
+export async function findStoredWorld(db: Db, expeditionId: string, mapId: string) {
+  const raw = await readWorldDocuments(db, expeditionId, mapId);
+  if (!raw) return null;
+  const world = deserializeWorld(raw.document, 0);
+  if (raw.savedBattle) {
+    world.battle = raw.savedBattle.battle;
+    restoreBattleDocument(world.battle, raw.savedBattle.document, {
+      game: GameBoards.ofBoard(world.map),
+      locationKey: world.locationKey,
+    });
+  }
+  return world;
+}
+
+export async function readStoredWorld(db: Db, expeditionId: string, mapId: string) {
+  const world = await findStoredWorld(db, expeditionId, mapId);
+  if (!world) throw new Error(`Missing world document ${mapId}`);
+  return world;
 }
 
 const MAP_BOUND: ReadonlySet<string> = new Set(MAP_BOUND_WORLD_COMMANDS);
@@ -47,9 +82,9 @@ export function standBesideObject(
   key: THexobjectKey,
 ): { columnIndex: number; rowIndex: number } {
   const gate = held.map.tiles.find(
-    ({ hexobject, hiddenObject }) => (hiddenObject ?? hexobject)?.hexobjectKey === key,
+    (tile) => coveredOrTopTokenOn(held.map, tile)?.hexobjectKey === key,
   )!;
-  if (gate.hiddenObject)
+  if (gate.coveredTokenId !== null)
     applyEffectsCommand(
       { map: held.map, heroes: {} },
       {
@@ -59,12 +94,31 @@ export function standBesideObject(
     );
   const near = new Set(getHexNeighbors(gate.coordinates).map(coordinateKey));
   const stand = held.map.tiles.find(
-    ({ coordinates, hexobject, terrain }) =>
-      near.has(coordinateKey(coordinates)) && !hexobject && terrain === 'ground',
+    ({ coordinates, tokenId, terrain }) =>
+      near.has(coordinateKey(coordinates)) && tokenId === null && terrain === 'ground',
   )!;
   gate.isRevealed = true;
-  held.heroCoordinates = { ...stand.coordinates };
+  teleportHero(held, stand.coordinates);
   return gate.coordinates;
+}
+
+export async function storeHeroOn(
+  db: Db,
+  { heroId, expeditionId }: { heroId: string; expeditionId: string },
+  held: ServerWorld,
+  at?: Hex | null,
+): Promise<void> {
+  if (at !== undefined) teleportHero(held, at);
+  const coordinates = held.heroCoordinates;
+  const presence = coordinates
+    ? { locationKey: held.locationKey, mapId: held.mapId, coordinates: { ...coordinates } }
+    : null;
+  await db.transaction(async (tx) => {
+    await saveWorldDocument(tx, expeditionId, held);
+    const { progress } = await loadAggregatesForUpdate(tx, heroId, ['progress']);
+    if (!progress) throw new Error(`Hero ${heroId} has no progress aggregate`);
+    await saveAggregate(tx, heroId, 'progress', progress.revision, { ...progress.state, presence });
+  });
 }
 
 export const DESCENT = HEXOBJECT_KEYS.DELVE_DESCENT;

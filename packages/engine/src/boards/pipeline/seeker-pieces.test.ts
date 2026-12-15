@@ -6,6 +6,8 @@ import { axialToOffset, coordinateKey, getHexNeighbors, hexDistance } from '../.
 import { gatesSeekerCamp } from './pieces/seeker-field';
 import { draftFrom, pieceContext } from './piece-test-setup';
 import { runBoardPipeline } from './run-board-pipeline';
+import { testGame } from '../../world/game-boards-test-setup';
+import { tokenOn } from '../../world/token-commands';
 
 const SEEDS = 200;
 const CENTER = { q: 5, r: 6 };
@@ -22,17 +24,19 @@ function seekerBoard(seed: string, stages: Partial<BoardRecipeInput['stages']> =
       layout: 'extended',
       frame: { columns: 24, rows: 18 },
       background: '',
-      fog: 'FOG',
+      fog: 'SIGHT',
       stages: {
         form: [{ kind: 'seeker-field', center: CENTER, radius: RADIUS, edgeGapChance: 0.35 }],
         ...stages,
       },
     },
-    { seed },
+    { boardId: 'test', seed, game: testGame() },
   );
 }
 
-const BORDER = [{ kind: 'seeker-border', center: CENTER, radius: RADIUS + 1 }];
+const BORDER = [
+  { kind: 'seeker-border', center: CENTER, radius: RADIUS + 1, pattern: ['tree', 'rock', 'rock'] },
+];
 const regionOf = (built: ReturnType<typeof seekerBoard>, id: string) =>
   built.regions.find((region) => region.id === id)!.cells;
 
@@ -64,7 +68,7 @@ describe('BOUNDS:seeker-border', () => {
       const { map } = seekerBoard(`border-${i}`, { bounds: BORDER });
       const border = map.tiles.filter((tile) => tile.regionId === 'border');
       expect(border).toHaveLength(6 * (RADIUS + 1));
-      const kinds = border.map((tile) => tile.hexobject!.hexobjectKey);
+      const kinds = border.map((tile) => tokenOn(map, tile)!.hexobjectKey);
       expect(kinds.filter((key) => key === HEXOBJECT_KEYS.TREE)).toHaveLength(10);
       expect(kinds.filter((key) => key === HEXOBJECT_KEYS.ROCK)).toHaveLength(20);
       expect(border.every((tile) => hexDistance(centre, tile.coordinates) === RADIUS + 1)).toBe(
@@ -77,9 +81,12 @@ describe('BOUNDS:seeker-border', () => {
 describe('GATES:seeker-camp', () => {
   it('GATES:seeker-camp replaces exactly one border object beside the hero start with the camping door', () => {
     for (let i = 0; i < SEEDS; i += 1) {
-      const built = seekerBoard(`camp-${i}`, { bounds: BORDER, gates: [{ kind: 'seeker-camp' }] });
+      const built = seekerBoard(`camp-${i}`, {
+        bounds: BORDER,
+        gates: [{ kind: 'seeker-camp', hexobject: 'camping-entrance' }],
+      });
       const doors = built.map.tiles.filter(
-        (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAMPING_ENTRANCE,
+        (tile) => tokenOn(built.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAMPING_ENTRANCE,
       );
       expect(doors).toHaveLength(1);
       expect(doors[0].regionId).toBe('border');
@@ -92,7 +99,12 @@ describe('GATES:seeker-camp', () => {
 
   it('GATES:seeker-camp refuses a board with no hero start or no border beside it', () => {
     const draft = draftFrom(['F F', 'F F']);
-    const run = () => gatesSeekerCamp.run(draft, { kind: 'seeker-camp' }, pieceContext('camp'));
+    const run = () =>
+      gatesSeekerCamp.run(
+        draft,
+        { kind: 'seeker-camp', hexobject: HEXOBJECT_KEYS.CAMPING_ENTRANCE },
+        pieceContext('camp'),
+      );
     expect(run).toThrow(/hero start/);
     const cells = [{ columnIndex: 0, rowIndex: 0 }];
     draft.regions.push({ id: 'start', role: 'hero-start', cells });

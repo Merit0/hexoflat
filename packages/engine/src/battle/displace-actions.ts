@@ -13,7 +13,7 @@ export function startPush(
   atMs: number,
   rules: BattleRules,
 ): DomainEvent[] | BattleRejection {
-  const target = findDisplaceable(state, targetId, rules);
+  const target = findDisplaceable(state, targetId);
   const invalid = validatePush(state, actor, target);
   if (invalid) return invalid;
   const refused = spendTurnWill(state, rules.push);

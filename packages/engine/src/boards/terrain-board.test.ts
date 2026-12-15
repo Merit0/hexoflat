@@ -11,6 +11,7 @@ import { measureBoard } from './measure-board';
 import { runBoardPipeline } from './pipeline/run-board-pipeline';
 import { serializeStaticBoardDrawing } from './static-board-serializer';
 import { deserializeStaticBoardDrawing } from './static-board-deserializer';
+import { testGame, testTokens } from '../world/game-boards-test-setup';
 
 function drawing(rows: string[], legend: StaticBoardDrawing['legend'] = {}): StaticBoardDrawing {
   return { id: 'terrain-probe', dimension: EDimension.EARTH, background: '', legend, rows };
@@ -30,21 +31,21 @@ function revealAll(map: HexMapModel): void {
 
 describe('terrain on boards', () => {
   it('buildStaticBoard reads ^ and = into tile terrain and leaves other tiles ground', () => {
-    const { map } = buildStaticBoard(drawing(['. ^ =']));
+    const { map } = buildStaticBoard(drawing(['. ^ =']), undefined, testGame());
     expect(map.tiles.map((tile) => tile.terrain)).toEqual(['ground', 'mountain', 'water']);
   });
 
   it('RELIEF:drawing gives the pipeline the same terrain as buildStaticBoard', () => {
     const built = runBoardPipeline(
-      staticRecipe(RIVER, { fog: 'FOG', entryObject: HEXOBJECT_KEYS.CAMPING_ENTRANCE }),
-      { seed: '' },
+      staticRecipe(RIVER, { fog: 'SIGHT', entryObject: HEXOBJECT_KEYS.CAMPING_ENTRANCE }),
+      { boardId: 'test', seed: '', game: testGame() },
     );
-    expect(built.map.toJSON()).toEqual(buildStaticBoard(RIVER).map.toJSON());
+    expect(built.map.toJSON()).toEqual(buildStaticBoard(RIVER, undefined, testGame()).map.toJSON());
     expect(built.map.tiles.filter((tile) => tile.terrain === 'water')).toHaveLength(4);
   });
 
   it('pathfinding goes around water through the only gap', () => {
-    const { map } = buildStaticBoard(RIVER);
+    const { map } = buildStaticBoard(RIVER, undefined, testGame());
     revealAll(map);
 
     const path = findShortestPath(
@@ -66,7 +67,7 @@ describe('terrain on boards', () => {
   });
 
   it('pathfinding refuses to end on a mountain or water tile', () => {
-    const { map } = buildStaticBoard(drawing(['. ^ =']));
+    const { map } = buildStaticBoard(drawing(['. ^ =']), undefined, testGame());
     revealAll(map);
     const start = { columnIndex: 0, rowIndex: 0 };
 
@@ -75,18 +76,24 @@ describe('terrain on boards', () => {
   });
 
   it('terrain survives toJSON/fromJSON and old saves without terrain load as ground', () => {
-    const { map } = buildStaticBoard(drawing(['. ^ =']));
+    const { map } = buildStaticBoard(drawing(['. ^ =']), undefined, testGame());
     const json = map.toJSON();
 
     expect(json.tiles.map((tile) => 'terrain' in tile)).toEqual([false, true, true]);
-    const restored = HexMapModel.fromJSON(JSON.parse(JSON.stringify(json)) as ISerializedHexMap, 0);
+    const restored = HexMapModel.fromJSON(
+      JSON.parse(JSON.stringify(json)) as ISerializedHexMap,
+      0,
+      { tokens: testTokens() },
+    );
     expect(restored.tiles.map((tile) => tile.terrain)).toEqual(['ground', 'mountain', 'water']);
 
     const legacy = JSON.parse(JSON.stringify(json)) as ISerializedHexMap;
     for (const tile of legacy.tiles) delete tile.terrain;
-    expect(HexMapModel.fromJSON(legacy, 0).tiles.every((tile) => tile.terrain === 'ground')).toBe(
-      true,
-    );
+    expect(
+      HexMapModel.fromJSON(legacy, 0, { tokens: testTokens() }).tiles.every(
+        (tile) => tile.terrain === 'ground',
+      ),
+    ).toBe(true);
   });
 
   it('CHECKS:reachable fails when water cuts an object off from the entrance', () => {
@@ -96,14 +103,15 @@ describe('terrain on boards', () => {
     };
     const build = (rows: string[]) => {
       const recipe = staticRecipe(drawing(rows, legend), {
-        fog: 'FOG',
+        fog: 'SIGHT',
         entryObject: HEXOBJECT_KEYS.CAMPING_ENTRANCE,
       });
       const withCheck = {
         ...recipe,
         stages: { ...recipe.stages, checks: [{ kind: 'reachable' }] },
       };
-      return () => runBoardPipeline(withCheck, { seed: '' });
+      return () =>
+        runBoardPipeline(withCheck, { boardId: withCheck.id, seed: '', game: testGame() });
     };
 
     expect(build(['R = G .', ' . = . .', '. = . .'])).toThrow(/every attempt failed/);
@@ -117,7 +125,7 @@ describe('terrain on boards', () => {
       R: { hexobjectKey: HEXOBJECT_KEYS.ROCK },
     };
     const measured = measureBoard(
-      buildStaticBoard(drawing(rows, legend)).map,
+      buildStaticBoard(drawing(rows, legend), undefined, testGame()).map,
       HEXOBJECT_KEYS.CAMPING_ENTRANCE,
     );
 

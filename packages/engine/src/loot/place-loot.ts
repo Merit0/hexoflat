@@ -14,6 +14,7 @@ export interface PlaceLootInput {
   entry: Axial;
   neighbours: readonly LootNeighbour[];
   drops: readonly (readonly LootDrop[])[];
+  useVacatedEntry?: boolean;
 }
 
 export interface LootPlacement {
@@ -105,9 +106,18 @@ function split(
 
 export function placeLoot(input: PlaceLootInput): PlaceLootResult {
   const places = freePlaces(input);
-  const { placed, toBag } = split(mergeCoins(input.drops.flat()), places.length);
+  const drops = mergeCoins(input.drops.flat());
+  const { placed, toBag } = split(drops, places.length);
   if (places.length === 0 && toBag.length === 0) {
     return { kind: 'refused', refusal: lootRefusal('NO_ROOM_FOR_LOOT') };
+  }
+  if (input.useVacatedEntry && places.length >= 2) {
+    const rolledPlaced = placed.filter((drop) => !drop.guaranteed).length;
+    const overflow = drops.filter((drop) => !drop.guaranteed).slice(rolledPlaced);
+    if (overflow.length === 1 || (overflow.length > 1 && places.length >= 3)) {
+      places.push(input.entry);
+      placed.push(overflow[0]);
+    }
   }
   const placements = placed.map((drop, index) =>
     withToken(

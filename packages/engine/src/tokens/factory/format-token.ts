@@ -108,7 +108,7 @@ export function formatTokenDescription(
 }
 
 export function formatTokenAttributes(
-  token: Pick<ItemToken, 'attributes' | 'description'>,
+  token: Pick<ItemToken, 'attributes'>,
   dictionary: TokenDictionary,
   attributes?: readonly EquipmentAttributeDefinition[],
 ): TokenAttributeRow[] {

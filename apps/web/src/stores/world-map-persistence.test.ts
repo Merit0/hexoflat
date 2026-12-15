@@ -1,13 +1,18 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
+import { toRaw } from 'vue';
+import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
+import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { holdServedWorld, seedFakeSession } from '@/test-support/fake-session';
 import { fakeStoredWorldOf } from '@/test-support/fake-player-server';
 import { cachedWorldJson } from '@/services/player/world-sync';
 import { useWorldMapStore } from './world-map-store';
-import { useBattleStore } from './battle-store';
+import { useBattleStore, type BattleServerBridge } from './battle-store';
 import { useHeroStore } from './hero-store';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 
 describe('world persistence: the world is the server document', () => {
   beforeEach(() => {
@@ -36,8 +41,15 @@ describe('world persistence: the world is the server document', () => {
   it('cacheServedWorld refreshes the cached document with the changed map', () => {
     const worldStore = useWorldMapStore();
     worldStore.loadLocationMap('silesia');
-    const tile = worldStore.map!.tiles.find((candidate) => !candidate.hexobject)!;
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.COINS, tile.coordinates);
+    const tile = worldStore.map!.tiles.find((candidate) => !candidate.tokenId)!;
+    putTestToken(
+      toRaw(worldStore.map!) as HexMapModel,
+      toRaw(tile) as HexTileModel,
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.COINS, tile.coordinates),
+        HEXOBJECT_KEYS.COINS,
+      ),
+    );
 
     worldStore.cacheServedWorld();
 
@@ -65,17 +77,22 @@ describe('world persistence: the world is the server document', () => {
     expect(useBattleStore().inBattle).toBe(false);
   });
 
-  it('restores an engagement the server holds on the map', () => {
+  it('restores an engagement the server holds on the map and requests battle start', async () => {
     const served = fakeStoredWorldOf('silesia')!;
-    const [heroTile, squadTile] = served.map.tiles.filter((candidate) => !candidate.hexobject);
-    squadTile.hexobject = HexObjectFactory.create(
-      HEXOBJECT_KEYS.SKELETON_PACK,
-      squadTile.coordinates,
+    const [heroTile, squadTile] = served.map.tiles.filter((candidate) => !candidate.tokenId);
+    putTestToken(
+      served.map,
+      squadTile,
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, squadTile.coordinates),
+        HEXOBJECT_KEYS.SKELETON_PACK,
+      ),
     );
     served.heroCoordinates = { ...heroTile.coordinates };
     const squadId = `${squadTile.coordinates.columnIndex}:${squadTile.coordinates.rowIndex}:skeleton-pack`;
     served.engagement = {
       squadId,
+      squadIds: [squadId],
       ambush: false,
       heroAt: { ...heroTile.coordinates },
       heroIds: ['hero-persist'],
@@ -85,6 +102,19 @@ describe('world persistence: the world is the server document', () => {
 
     useWorldMapStore().loadLocationMap('silesia');
 
-    expect(useBattleStore().engagement?.squadId).toBe(squadId);
+    const battle = useBattleStore();
+    expect(battle.engagement?.ambush).toBe(false);
+    expect(battle.inBattle).toBe(true);
+    const request = vi.fn<BattleServerBridge['request']>().mockResolvedValue({
+      ok: true,
+      code: null,
+      steps: [],
+      events: [],
+      closed: false,
+      result: null,
+    });
+    battle.bindBridge({ request, onStep: vi.fn(), closed: vi.fn(), restore: vi.fn() });
+    await expect(battle.start()).resolves.toBe(true);
+    expect(request).toHaveBeenCalledWith({ kind: 'start' });
   });
 });

@@ -8,12 +8,13 @@ import { DELVE_LEVEL_KINDS, delveLevelBoard } from '../delves/delve-levels';
 import { measureDelveLegs, nominalActionWill } from '../delves/delve-will-budget';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+import { testGame } from '../world/game-boards-test-setup';
 
 const SEEDS = 500;
 
 describe('Will budget of a delve (REQ-BOARD-008)', () => {
   const silesia = measureBoard(
-    buildStaticBoard(SILESIA_BOARD).map,
+    buildStaticBoard(SILESIA_BOARD, undefined, testGame()).map,
     HEXOBJECT_KEYS.CAMPING_ENTRANCE,
   );
   const toCave = silesia.stepsToObject[HEXOBJECT_KEYS.CAVE_ENTRANCE] as number;
@@ -45,7 +46,12 @@ describe('Will budget of a delve (REQ-BOARD-008)', () => {
         for (const kind of DELVE_LEVEL_KINDS) {
           const { recipe, params } = delveLevelBoard(profile, kind);
           const seed = `budget-${kind}-${i}`;
-          const { map } = runBoardPipeline(recipe, { seed, params });
+          const { map } = runBoardPipeline(recipe, {
+            boardId: recipe.id,
+            seed,
+            params,
+            game: testGame(),
+          });
           const boss = kind === 'boss';
           const legs = measureDelveLegs(
             map,

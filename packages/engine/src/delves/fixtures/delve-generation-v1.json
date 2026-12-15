@@ -12,7 +12,7 @@
       },
       "biome": "CAVE",
       "background": "/hex-assets/board-hexes/stone-hex.png",
-      "fog": "FOG",
+      "fog": "SIGHT",
       "willZone": "paid",
       "entryObject": "cave-exit",
       "fallbackSeed": "delve-cave-fallback",
@@ -31,7 +31,8 @@
         "bounds": [
           {
             "kind": "wall",
-            "enclose": true
+            "enclose": true,
+            "hexobject": "stone-wall"
           }
         ],
         "gates": [
@@ -39,7 +40,8 @@
             "kind": "entry"
           },
           {
-            "kind": "descent"
+            "kind": "descent",
+            "hexobject": "delve-descent"
           }
         ],
         "objects": [
@@ -58,7 +60,8 @@
             ]
           },
           {
-            "kind": "delve-treasure"
+            "kind": "delve-treasure",
+            "chest": "chest"
           }
         ],
         "checks": [
@@ -82,10 +85,26 @@
     "params": {
       "tier": 2,
       "chestChance": "1/1",
-      "guardedChestChance": "1/1"
+      "guardedChestChance": "1/1",
+      "delveRoster": {
+        "spacing": 3,
+        "place": [
+          {
+            "squad": "skeleton-pack",
+            "spot": "deep",
+            "minSteps": 3,
+            "guardsChest": true
+          },
+          {
+            "squad": "lone-skeleton",
+            "spot": "dead-end",
+            "minSteps": 3
+          }
+        ]
+      }
     },
     "seed": "delve-generation-v1",
-    "hash": "38249e36c138b93bdbcc28758d4323f1c0bb49cb65665afb7ab579700831a780",
+    "hash": "a847af91802e5950b6baa503a939a1c4a86b4f9ccd2cab0a05c6b19aa063827d",
     "attempt": 0
   },
   {
@@ -101,7 +120,7 @@
       },
       "biome": "CAVE",
       "background": "/hex-assets/board-hexes/stone-hex.png",
-      "fog": "FOG",
+      "fog": "SIGHT",
       "willZone": "paid",
       "entryObject": "cave-exit",
       "fallbackSeed": "cave-boss-fallback",
@@ -120,7 +139,8 @@
         "bounds": [
           {
             "kind": "wall",
-            "enclose": true
+            "enclose": true,
+            "hexobject": "stone-wall"
           }
         ],
         "gates": [

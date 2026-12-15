@@ -5,6 +5,7 @@ import { ensureExpedition, writeServerDocument } from '../expedition/expedition-
 import { envelope, type TestKit } from '../player/player-test-kit';
 import type { WorldService } from '../world/world.service';
 import { loadWorldDocument } from '../world/world-documents';
+import { teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
 
 export async function arriveAtQuestEntrance(
   kit: TestKit,
@@ -18,20 +19,18 @@ export async function arriveAtQuestEntrance(
   const { mapId } = (await world.ensure(userId, heroId, 'silesia')) as { mapId: string };
   const expeditionId = await ensureExpedition(kit.db, userId, heroId);
   const held = (await kit.db.transaction((tx) =>
-    loadWorldDocument(tx, { expeditionId, heroId, mapId, now: Date.now() }),
+    loadWorldDocument(tx, { expeditionId, heroId, mapId, now: Date.now(), presence: null }),
   ))!;
-  const marker = held.map.tiles.find(
-    (tile) => tile.hexobject?.id === held.questEntrances?.[questId],
-  )!;
+  const marker = held.map.tiles.find((tile) => tile.tokenId === held.questEntrances?.[questId])!;
   const stand = getHexNeighbors(marker.coordinates).find((hex) =>
     held.map.tiles.some(
       (tile) =>
         coordinateKey(tile.coordinates) === coordinateKey(hex) &&
-        !tile.hexobject &&
+        tile.tokenId === null &&
         isTerrainPassable(tile.terrain),
     ),
   );
-  held.heroCoordinates = adjacent ? stand! : marker.coordinates;
+  teleportHero(held, adjacent ? stand! : marker.coordinates);
   marker.isRevealed = true;
   await kit.db.transaction((tx) =>
     writeServerDocument(

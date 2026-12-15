@@ -7,6 +7,8 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import type { DropContext } from '../tokens/drop-context';
 import { coordinateKey, offsetToAxial } from '../utils/hex-utils';
 import { placedSquads } from '../squads/squad-state';
+import { changeTokenState } from '../world/token-commands';
+import { tokenOn } from '../world/token-commands';
 
 export function createChestContainers(
   map: HexMapModel,
@@ -14,7 +16,7 @@ export function createChestContainers(
 ): void {
   const guarded = new Set(placedSquads(map).map(({ squad }) => squad.creature.guards));
   for (const tile of map.tiles) {
-    const object = tile.hexobject;
+    const object = tokenOn(map, tile);
     if (object?.hexobjectKey !== HEXOBJECT_KEYS.CHEST || object.container) continue;
     const proto = getPrototype(object.hexobjectKey);
     const tableId =
@@ -30,6 +32,9 @@ export function createChestContainers(
       targetKey: key,
       dropContext: source.dropContext,
     });
-    object.container = guarded.has(object.id) ? { ...container, delveKey: true } : container;
+    changeTokenState('CROUPIER', map, tile, {
+      ...object,
+      container: guarded.has(object.id) ? { ...container, delveKey: true } : container,
+    });
   }
 }

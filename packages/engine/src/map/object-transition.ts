@@ -7,6 +7,8 @@ import { resolveActions } from '../game-resolvers/interactions-resolver';
 import type { IHexCoordinates } from './interfaces/hex-tile-config-interface';
 import type { HexTileModel } from './models/hex-tile-model';
 import { hexDistance } from '../utils/hex-utils';
+import type HexMapModel from './models/hex-map-model';
+import { tokenOn } from '../world/token-commands';
 
 export function objectActionDestination(
   object: THexobject | null | undefined,
@@ -41,6 +43,7 @@ export const TRANSITION_REFUSAL_MESSAGES: Record<TransitionRefusal, string> = {
 };
 
 export function objectTransitionRefusal(
+  map: HexMapModel,
   tile: HexTileModel,
   hero: IHexCoordinates | null,
   combatActive: boolean,
@@ -53,8 +56,9 @@ export function objectTransitionRefusal(
   if (!tile.isRevealed) return 'HIDDEN';
   const distance = hexDistance(hero, tile.coordinates);
   if (distance > 1 || (!allowStandingOnTarget && distance === 0)) return 'TOO_FAR';
-  if (!tile.hexobject || !objectActionDestination(tile.hexobject, action)) return 'INVALID_ACTION';
-  return resolveActions(tool, tile.hexobject).some(
+  const object = tokenOn(map, tile);
+  if (!object || !objectActionDestination(object, action)) return 'INVALID_ACTION';
+  return resolveActions(tool, object).some(
     (candidate) => String(candidate.actioType) === String(action),
   )
     ? null

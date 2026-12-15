@@ -17,13 +17,15 @@ import { priceOf, sellPriceOf } from '../trade/price-of';
 import { emptyListings } from '../trade/listing-state';
 import { HERO, inventoryWith, traderWith } from '../trade/trade-test-setup';
 import { TRADERS } from '../content/traders.content';
-import { actWorld, createServerWorld, tickWorld } from '../world';
+import { actWorld, tickWorld } from '../world';
+import { createServerWorld } from '../world/hero-presence-test-setup';
 import { syncHandsToInventory } from '../world/battle-hands-sync';
 import { gameTokenFactory } from './game-tokens';
 import { sampleToken } from './token-test-setup';
 import { toolActionOf } from './tool-action';
 import type { ItemToken } from './token-schema';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from '../world/game-boards-test-setup';
 
 const { SWORD, SHIELD, AXE, PICKAXE, HAND, COINS } = HEXOBJECT_KEYS;
 const CTX = { devGrantAllowed: true, inventory: { stashOpen: true, battleOpen: false } };
@@ -79,7 +81,7 @@ describe('LG5b step 5: moving an item keeps its token', () => {
   });
 
   it('TAKE keeps the token of the map object, and gives a tokenless one a token of the map', () => {
-    const world = createServerWorld('camping', 'map-take', 'take-seed', HERO, NO_GEAR);
+    const world = createServerWorld('camping', 'map-take', 'take-seed', HERO, NO_GEAR, testGame());
     const token = swordToken();
     const withToken = freeNeighbour(world, world.heroCoordinates!);
     const plain = freeNeighbour(world, world.heroCoordinates!, 1);

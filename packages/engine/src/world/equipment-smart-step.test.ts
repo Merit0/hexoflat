@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { AttributeRegistry } from '../tokens/registries';
 import { attributeFailure } from '../tokens/attribute-rules';
-import { emptyProgressState } from '../aggregates/progress-state';
-import { AGGREGATES, upcastAggregate } from '../aggregates/registry';
+import { AGGREGATES } from '../aggregates/registry';
 import { executePlayerCommand } from '../aggregates/execute-player-command';
 import { PLAYER_COMMAND_AGGREGATES, playerCommandAggregate } from '../aggregates/player-commands';
 import { fogInventory, NO_GEAR } from '../map/hero-fog-test-setup';
@@ -16,9 +15,12 @@ import {
   createEquipmentAttributeGenerator,
   seededRandomStreams,
 } from '../tokens/equipment/generator';
-import { createServerWorld, deserializeWorld, serializeWorld } from './server-world';
+import { deserializeWorld, serializeWorld } from './server-world';
 import type { WorldRun } from './world-commands';
 import { stepWorld } from './world-commands';
+import { testGame } from './game-boards-test-setup';
+import { createServerWorld, teleportHero } from './hero-presence-test-setup';
+import { withTestHeroBack } from './hero-presence-test-setup';
 
 function equipment(every: number, equipped = true) {
   const inventory = fogInventory(every, equipped);
@@ -28,10 +30,10 @@ function equipment(every: number, equipped = true) {
 }
 
 function scene(every = 5, equipped = true): WorldRun {
-  const world = createServerWorld('silesia', 'smart-step', 'seed', 'hero-1', NO_GEAR);
-  world.map = new HexMapBuilder().name('steps').width(5).height(5).build();
+  const world = createServerWorld('silesia', 'smart-step', 'seed', 'hero-1', NO_GEAR, testGame());
+  world.map = new HexMapBuilder(testGame()).name('steps').width(5).height(5).build();
   for (const tile of world.map.tiles) tile.isRevealed = true;
-  world.heroCoordinates = { columnIndex: 2, rowIndex: 2 };
+  teleportHero(world, { columnIndex: 2, rowIndex: 2 });
   return runOf(world, { inventory: equipment(every, equipped) });
 }
 
@@ -63,7 +65,9 @@ describe('A04 Smart Step', () => {
       run = {
         ...run,
         progress: AGGREGATES.progress.schema.parse(JSON.parse(JSON.stringify(run.progress))),
-        world: deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0),
+        world: withTestHeroBack(
+          deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0, testGame()),
+        ),
       };
     }
     expect(costs).toEqual([1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0]);
@@ -143,19 +147,6 @@ describe('A04 Smart Step', () => {
 });
 
 describe('A04 content and progress compatibility', () => {
-  it('upcasts v10 additively without changing existing progress', () => {
-    const old: Partial<ReturnType<typeof emptyProgressState>> = emptyProgressState('hero-1');
-    delete old.paidSteps;
-    old.steps = 123;
-    old.kills = 7;
-    expect(AGGREGATES.progress.schemaVersion).toBe(15);
-    const stored = { ...old, ownedUniques: ['lantern-eater'] };
-    expect(upcastAggregate('progress', 10, stored, { heroId: 'hero-1' })).toEqual({
-      ...old,
-      paidSteps: 0,
-    });
-  });
-
   it('uses the smallest equipped N, including deprecated owned attributes', () => {
     const items = [equipment(5).equip.helm!, equipment(2).equip.helm!];
     const attributes = EQUIPMENT_ATTRIBUTES.map((entry) =>

@@ -26,6 +26,7 @@ function ordered([min, max]: [number, number]): boolean {
 export const entryPuzzleSchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('secret-path'),
+    failureEnemy: hexobjectKeySchema,
     hintSteps: z.number().int().min(2).max(4),
     rulePool: z.array(RulePoolEntrySchema).min(1),
   }),

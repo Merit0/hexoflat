@@ -1,4 +1,7 @@
 export * from './server-world';
+export * from './open-board';
+export * from './board-owner';
+export * from './board-arrival';
 export * from './static-board-document';
 export * from './server-ports';
 export * from './tile-diff';
@@ -14,5 +17,6 @@ export * from './flee-portal-world';
 export * from './battle-world';
 export * from './client-projection';
 export * from './respawn-world';
+export * from './journey';
 export * from './world-fixtures';
 export * from './enter-rule';

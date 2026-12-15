@@ -3,7 +3,6 @@ import type { THexobject } from '@hexoflat/engine/abstraction/hexobject-abstract
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { TREASURE_SEEKER_MAP_KEY } from '@hexoflat/engine/registry/quest-map-key';
-import { battleHexToOffset } from '@hexoflat/engine/battle/battlefield';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useHeroStore } from '@/stores/hero-store';
 import { useBattleStore } from '@/stores/battle-store';
@@ -32,17 +31,14 @@ export function useActiveMapContext(): ComputedRef<ActiveMapContext> {
       return {
         kind: 'battle',
         mapId: null,
-        heroPosition:
-          controlled && battle.deploy
-            ? battleHexToOffset(battle.deploy.biome, controlled.pos)
-            : null,
+        heroPosition: controlled && battle.deploy ? controlled.pos : null,
         objectAt: () => null,
       };
     }
     if (questRun.value) {
       return {
         kind: 'quest',
-        mapId: TREASURE_SEEKER_MAP_KEY,
+        mapId: questRun.value.board?.mapId ?? TREASURE_SEEKER_MAP_KEY,
         heroPosition: questRun.value.position,
         objectAt: (hex: IHexCoordinates) => {
           const field = questField.value;
@@ -57,7 +53,7 @@ export function useActiveMapContext(): ComputedRef<ActiveMapContext> {
       objectAt: (hex: IHexCoordinates) => {
         const key = coordinateKey(hex);
         const tile = world.map?.tiles.find((tile) => coordinateKey(tile.coordinates) === key);
-        return tile?.isRevealed ? tile.hexobject : null;
+        return tile?.isRevealed ? world.getTileToken(tile) : null;
       },
     };
   });

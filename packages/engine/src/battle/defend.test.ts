@@ -1,4 +1,4 @@
-import { upcastToken } from '../inventory/upcast-item-tokens';
+import { testItemToken } from '../tokens/item-token-test-setup';
 import { describe, expect, it } from 'vitest';
 import { BATTLE_RULES } from './battle-content';
 import type { BattleState } from './battle-state';
@@ -13,20 +13,25 @@ import {
   rejectionOf,
   skeleton,
 } from './battle-test-setup';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { shieldsOf, handsOf, participantsOf, hpOf, positionOf } from './participants';
 
-const EAST = { q: 1, r: 0 };
-const SOUTH = { q: 0, r: 1 };
-const WEST = { q: -1, r: 0 };
+const EAST = { columnIndex: 10, rowIndex: 8 };
+const SOUTH = { columnIndex: 9, rowIndex: 9 };
+const WEST = { columnIndex: 8, rowIndex: 8 };
 
 function heroUnderAttack(heroOverrides = {}): BattleState {
   const start = giveTurn(
-    battleWith([hero({ q: 0, r: 0 }, heroOverrides), skeleton('s1', { q: 1, r: 0 })]),
+    battleWith([
+      hero({ columnIndex: 9, rowIndex: 8 }, heroOverrides),
+      skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+    ]),
     ['s1', 'hero'],
   );
   return enemyTurn(start).battle;
 }
 
-function aimAt(battle: BattleState, hex: { q: number; r: number }) {
+function aimAt(battle: BattleState, hex: IHexCoordinates) {
   return enemyDoes(battle, { kind: 'aim', hex });
 }
 
@@ -42,13 +47,13 @@ describe('REQ-BTL-006 block window', () => {
   it('blocks without spending any Will', () => {
     const battle = heroDoes(heroUnderAttack(), { kind: 'place-shield', hex: EAST }).battle;
     expect(battle.turnWill).toBe(0);
-    expect(battle.placedShields).toEqual([EAST]);
+    expect(shieldsOf(battle)).toEqual([EAST]);
   });
 
   it('lets the enemy choose from where to strike once the shields are down, and blocks the shielded side', () => {
     let battle = heroUnderAttack();
-    battle.creatures.find((creature) => creature.side === 'heroes')!.hands.left!.token = {
-      ...upcastToken('hero', 'block', 'shield')!,
+    handsOf(participantsOf(battle).find((creature) => creature.side === 'heroes')!).left!.token = {
+      ...testItemToken('hero', 'block', 'shield')!,
       attributes: [{ key: 'shield', value: 1 }],
     };
     battle = heroDoes(battle, { kind: 'place-shield', hex: EAST }).battle;
@@ -59,7 +64,7 @@ describe('REQ-BTL-006 block window', () => {
     expect(done.battle.reaction!.stage).toBe('aim');
 
     const { battle: after, events } = aimAt(done.battle, EAST);
-    expect(after.creatures[0].hp).toBe(6);
+    expect(hpOf(participantsOf(after)[0])).toBe(6);
     expect(after.reaction).toBeUndefined();
     expect(after.pending).toEqual([]);
     expect(after.activeId).toBe('s1');
@@ -73,15 +78,15 @@ describe('REQ-BTL-006 block window', () => {
 
   it('lets a strike from an unshielded side through, and the enemy walks there', () => {
     let battle = heroUnderAttack();
-    battle.creatures.find((creature) => creature.side === 'heroes')!.hands.left!.token = {
-      ...upcastToken('hero', 'block', 'shield')!,
+    handsOf(participantsOf(battle).find((creature) => creature.side === 'heroes')!).left!.token = {
+      ...testItemToken('hero', 'block', 'shield')!,
       attributes: [{ key: 'shield', value: 1 }],
     };
     battle = heroDoes(battle, { kind: 'place-shield', hex: EAST }).battle;
     const aiming = heroDoes(battle, { kind: 'reaction-timeout' }).battle;
     const { battle: after, events } = aimAt(aiming, SOUTH);
-    expect(after.creatures[0].hp).toBe(4);
-    expect(after.creatures[1].pos).toEqual(SOUTH);
+    expect(hpOf(participantsOf(after)[0])).toBe(4);
+    expect(positionOf(after, participantsOf(after)[1])).toEqual(SOUTH);
     expect(eventTypes(events)).toContain('CREATURE_MOVED');
   });
 
@@ -90,14 +95,16 @@ describe('REQ-BTL-006 block window', () => {
       heroDoes(heroUnderAttack(), { kind: 'place-shield', hex: EAST }).battle,
       { kind: 'reaction-timeout' },
     ).battle;
-    expect(rejectionOf(aimAt(aiming, { q: 5, r: 5 }).events)).toBe('NOT_AN_OPTION');
+    expect(rejectionOf(aimAt(aiming, { columnIndex: 16, rowIndex: 13 }).events)).toBe(
+      'NOT_AN_OPTION',
+    );
     expect(rejectionOf(enemyDoes(aiming, { kind: 'end-turn' }).events)).toBe('AIM_PENDING');
   });
 
   it('hits at once, from where the enemy stands, when the hero takes the hit without a shield', () => {
     const battle = heroUnderAttack();
     const { battle: after, events } = heroDoes(battle, { kind: 'take-hit' });
-    expect(after.creatures[0].hp).toBe(4);
+    expect(hpOf(participantsOf(after)[0])).toBe(4);
     expect(after.activeId).toBe('s1');
     expect(after.phase).toBe('act');
     expect(eventTypes(events)).toContain('STRIKES_RESOLVED');
@@ -105,19 +112,19 @@ describe('REQ-BTL-006 block window', () => {
 
   it('counts the shields standing when the five seconds run out, and takes the hit if there are none', () => {
     const idle = heroDoes(heroUnderAttack(), { kind: 'reaction-timeout' }, 'hero', 5000).battle;
-    expect(idle.creatures[0].hp).toBe(4);
+    expect(hpOf(participantsOf(idle)[0])).toBe(4);
 
     const shielded = heroDoes(heroUnderAttack(), { kind: 'place-shield', hex: EAST }).battle;
     const aiming = heroDoes(shielded, { kind: 'reaction-timeout' }, 'hero', 5000).battle;
     expect(aiming.reaction!.stage).toBe('aim');
     const late = enemyDoes(aiming, { kind: 'reaction-timeout' }, 's1', 10_000);
-    expect(late.battle.creatures[0].hp).toBe(6);
+    expect(hpOf(participantsOf(late.battle)[0])).toBe(6);
   });
 
   it('caps shields at the capacity of the shield in hand', () => {
     let battle = heroUnderAttack();
-    battle.creatures.find((creature) => creature.side === 'heroes')!.hands.left!.token = {
-      ...upcastToken('hero', 'block', 'shield')!,
+    handsOf(participantsOf(battle).find((creature) => creature.side === 'heroes')!).left!.token = {
+      ...testItemToken('hero', 'block', 'shield')!,
       attributes: [{ key: 'shield', value: 1 }],
     };
     battle = heroDoes(battle, { kind: 'place-shield', hex: EAST }).battle;
@@ -137,14 +144,16 @@ describe('REQ-BTL-006 block window', () => {
   it('refuses shields off the ring', () => {
     const battle = heroUnderAttack();
     expect(
-      rejectionOf(heroDoes(battle, { kind: 'place-shield', hex: { q: 2, r: 0 } }).events),
+      rejectionOf(
+        heroDoes(battle, { kind: 'place-shield', hex: { columnIndex: 11, rowIndex: 8 } }).events,
+      ),
     ).toBe('NOT_IN_RING');
   });
 
   it('takes a raised shield back at no cost', () => {
     let battle = heroDoes(heroUnderAttack(), { kind: 'place-shield', hex: EAST }).battle;
     battle = heroDoes(battle, { kind: 'remove-shield', hex: EAST }).battle;
-    expect(battle.placedShields).toEqual([]);
+    expect(shieldsOf(battle)).toEqual([]);
   });
 
   it('keeps defend and act apart', () => {
@@ -157,7 +166,7 @@ describe('REQ-BTL-006 block window: who may act and until when', () => {
   it('keeps the attacker standing still while the defender decides', () => {
     const battle = heroUnderAttack();
     const attempts = [
-      { kind: 'move', hex: { q: 1, r: 1 } },
+      { kind: 'move', hex: { columnIndex: 10, rowIndex: 9 } },
       { kind: 'strike', targetId: 'hero', hand: 'right' },
       { kind: 'end-turn' },
       { kind: 'undo-step' },
@@ -179,7 +188,9 @@ describe('REQ-BTL-006 block window: who may act and until when', () => {
     expect(
       heroDoes(battle, { kind: 'reaction-timeout' }, 'hero', late).battle.reaction,
     ).toBeUndefined();
-    expect(heroDoes(battle, { kind: 'take-hit' }, 'hero', late).battle.creatures[0].hp).toBe(4);
+    expect(
+      hpOf(participantsOf(heroDoes(battle, { kind: 'take-hit' }, 'hero', late).battle)[0]),
+    ).toBe(4);
 
     const placed = heroDoes(battle, { kind: 'place-shield', hex: EAST }, 'hero', 100).battle;
     const aiming = heroDoes(placed, { kind: 'reaction-timeout' }, 'hero', 100).battle;

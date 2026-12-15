@@ -3,18 +3,21 @@ import { emptyProgressState, progressStateSchema } from '../aggregates/progress-
 import { isTerrainPassable } from '../boards/terrain';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
-import { createServerWorld } from '../world/server-world';
+import { sha256Hex } from '../utils/hash/sha256';
 import { ALL_QUESTS } from './all-quests';
-import { seekerBoardOf } from './cloned-field';
-import { projectQuestForClient } from './projection';
+import { seekerBoardView } from './seeker-board';
+import { projectQuestRunDoc } from './projection';
 import { planAccept } from './quest-log';
-import { executeQuestRunCommand, parseQuestRunDoc } from './seeker-commands';
-import { generatedEntrance } from './seeker-entrance-setup';
+import { parseQuestRunDoc } from './seeker-commands';
+import { executeTestQuestRunCommand } from './seeker-entrance-setup';
 import { installQuestEntrances, questEntranceFor } from './world-entrances';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from '../world/game-boards-test-setup';
+import { createServerWorld, teleportHero } from '../world/hero-presence-test-setup';
+import { emptyInventoryState } from '../inventory/inventory-state';
 
 function besideMarker(activation = 1) {
-  const world = createServerWorld('silesia', 'silesia-map', 'seed', 'hero', NO_GEAR);
+  const world = createServerWorld('silesia', 'silesia-map', 'seed', 'hero', NO_GEAR, testGame());
   let progress = emptyProgressState('hero');
   for (let i = 0; i < activation; i += 1) {
     progress.knowledge.current = 50;
@@ -28,23 +31,24 @@ function besideMarker(activation = 1) {
   }
   installQuestEntrances(world, progress);
   const marker = world.map.tiles.find(
-    (tile) => tile.hexobject?.id === world.questEntrances?.['seeker-1'],
+    (tile) => (tile.tokenId ?? undefined) === world.questEntrances?.['seeker-1'],
   )!;
   marker.isRevealed = true;
   const free = new Set(
     world.map.tiles
-      .filter((tile) => !tile.hexobject && isTerrainPassable(tile.terrain))
+      .filter((tile) => tile.tokenId === null && isTerrainPassable(tile.terrain))
       .map((tile) => coordinateKey(tile.coordinates)),
   );
-  world.heroCoordinates = getHexNeighbors(marker.coordinates).find((hex) =>
-    free.has(coordinateKey(hex)),
-  )!;
+  teleportHero(
+    world,
+    getHexNeighbors(marker.coordinates).find((hex) => free.has(coordinateKey(hex))),
+  );
   return { world, progress, marker };
 }
 
 function enter(activation = 1) {
   const setup = besideMarker(activation);
-  const entered = executeQuestRunCommand({
+  const entered = executeTestQuestRunCommand({
     progress: setup.progress,
     doc: null,
     entrance: questEntranceFor(setup.world, 'seeker-1'),
@@ -71,7 +75,7 @@ describe('Treasure Seeker field cloned from the origin map', () => {
     const { world, marker, entered } = enter();
     const run = entered.doc!.run;
     expect(run.start).toEqual(world.heroCoordinates);
-    const view = projectQuestForClient(run);
+    const view = projectQuestRunDoc(entered.doc!);
     expect(view.position).toEqual(world.heroCoordinates);
     expect(view.board?.exit).toEqual(marker.coordinates);
     expect(view.board?.border).toEqual([
@@ -85,7 +89,7 @@ describe('Treasure Seeker field cloned from the origin map', () => {
     for (let activation = 1; activation <= 12; activation += 1) {
       const { world, entered } = enter(activation);
       const run = entered.doc!.run;
-      const board = seekerBoardOf(run);
+      const board = seekerBoardView(entered.doc!.board);
       const walkable = new Set(
         world.map.tiles
           .filter((tile) => isTerrainPassable(tile.terrain))
@@ -101,7 +105,7 @@ describe('Treasure Seeker field cloned from the origin map', () => {
 
   it('shows the impassable terrain of the origin map on the quest field', () => {
     const { world, entered } = enter();
-    const terrain = projectQuestForClient(entered.doc!.run).board?.terrain ?? [];
+    const terrain = projectQuestRunDoc(entered.doc!).board?.terrain ?? [];
     const blocked = world.map.tiles.filter((tile) => !isTerrainPassable(tile.terrain));
     expect(blocked.length).toBeGreaterThan(0);
     expect(terrain.map(({ hex, terrain: kind }) => [coordinateKey(hex), kind])).toEqual(
@@ -112,26 +116,15 @@ describe('Treasure Seeker field cloned from the origin map', () => {
   it('keeps the cloned field through a save and load of the run document', () => {
     const { entered } = enter();
     const restored = parseQuestRunDoc(JSON.stringify(entered.doc));
-    expect(restored.run.field).toEqual(entered.doc!.run.field);
-    expect(seekerBoardOf(restored.run)).toEqual(seekerBoardOf(entered.doc!.run));
+    expect(restored.board).toEqual(entered.doc!.board);
   });
 
-  it('keeps the generated ring field for runs saved before the clone', () => {
-    const entrance = generatedEntrance('legacy');
-    const progress = { ...emptyProgressState('hero') };
-    progress.quests.active = [{ questId: 'seeker-1', progress: 0, state: 'active' }];
-    const entered = executeQuestRunCommand({
-      progress,
-      doc: null,
-      entrance,
-      newSeed: () => 'legacy',
-      command: { type: 'QUEST_ENTER', payload: { heroId: 'hero', questId: 'seeker-1' } },
-    });
-    if (!entered.ok) throw new Error(entered.code);
-    const legacy = { ...entered.doc!.run };
-    delete legacy.field;
-    expect(seekerBoardOf(legacy).border.length).toBeGreaterThan(1);
-    expect(seekerBoardOf(legacy).exit).toEqual(entrance.field.exit);
+  it('rejects a run document without a visit board', () => {
+    const { entered } = enter();
+    const { run, camp } = entered.doc!;
+    expect(() => parseQuestRunDoc(JSON.stringify({ run, camp }))).toThrow(
+      expect.objectContaining({ code: 'SAVE_FORMAT_UNSUPPORTED' }),
+    );
   });
 
   it('refuses the quest without charging anything when no trail fits around the hero', () => {
@@ -144,7 +137,7 @@ describe('Treasure Seeker field cloned from the origin map', () => {
         tiles: entrance.field.tiles.filter(({ hex }) => hexDistance(hex, entrance.start) <= 1),
       },
     };
-    const refused = executeQuestRunCommand({
+    const refused = executeTestQuestRunCommand({
       progress,
       doc: null,
       entrance: cramped,
@@ -154,3 +147,55 @@ describe('Treasure Seeker field cloned from the origin map', () => {
     expect(refused).toMatchObject({ ok: false, code: 'NO_ROOM_FOR_TRAIL' });
   });
 });
+
+it('records the world entrance, solved trail, reload and chest opening', () => {
+  const { entered } = enter();
+  const entrance = projectQuestRunDoc(entered.doc!);
+  let current = entered;
+  const heroId = 'hero';
+  for (const hex of entered.doc!.run.trail) {
+    const step = executeTestQuestRunCommand({
+      progress: current.progress,
+      doc: current.doc,
+      entrance: null,
+      newSeed: () => 'unused',
+      command: { type: 'QUEST_STEP', payload: { heroId, hex } },
+    });
+    if (!step.ok) throw new Error(step.code);
+    current = step;
+  }
+  const doc = parseQuestRunDoc(JSON.stringify(current.doc));
+  const atChest = projectQuestRunDoc(doc);
+  expect(atChest).toEqual(projectQuestRunDoc(current.doc!));
+  const opened = executeTestQuestRunCommand({
+    progress: current.progress,
+    doc,
+    entrance: null,
+    inventory: emptyInventoryState(heroId),
+    newSeed: () => 'unused',
+    command: { type: 'QUEST_OPEN_CHEST', payload: { heroId } },
+  });
+  if (!opened.ok) throw new Error(opened.code);
+  const collecting = projectQuestRunDoc(opened.doc!);
+  expect(collecting.chest?.empty).toBe(true);
+  expect({
+    entrance: projectionDigest(entrance),
+    floor: entrance.board?.floor.length,
+    terrain: entrance.board?.terrain?.length,
+    start: entrance.start,
+    exit: entrance.board?.exit,
+    path: atChest.path,
+    chest: atChest.chest,
+    atChest: projectionDigest(atChest),
+    collecting: projectionDigest(collecting),
+  }).toMatchSnapshot();
+});
+
+function projectionDigest(projection: ReturnType<typeof projectQuestRunDoc>) {
+  return sha256Hex(
+    JSON.stringify({
+      ...projection,
+      board: { ...projection.board, mapId: 'treasure-seeker-map' },
+    }),
+  );
+}

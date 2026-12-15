@@ -7,9 +7,11 @@ import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { openPortalWorld } from './portal-world';
 import { respawnWorld } from './respawn-world';
-import { createServerWorld, type ServerWorld } from './server-world';
+import { type ServerWorld } from './server-world';
+import { createServerWorld } from './hero-presence-test-setup';
 import type { TravelRun } from './travel';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from './game-boards-test-setup';
 
 const HERO = 'hero-1';
 
@@ -31,21 +33,23 @@ function runIn(world: ServerWorld, camp: ServerWorld | null): TravelRun {
     now: 5_000,
     loadStored: (key: LocationKey) => (key === 'camping' ? camp : null),
     loadById: () => null,
-    create: (key: LocationKey) => createServerWorld(key, `fresh-${key}`, 'seed', HERO, NO_GEAR),
+    create: (key: LocationKey) =>
+      createServerWorld(key, `fresh-${key}`, 'seed', HERO, NO_GEAR, testGame()),
+    game: testGame(),
   };
 }
 
 function freeBeside(world: ServerWorld) {
   return getHexNeighbors(world.heroCoordinates!).find((hex) => {
     const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(hex));
-    return !!tile && tile.terrain === 'ground' && !tile.hexobject && !tile.exit;
+    return !!tile && tile.terrain === 'ground' && tile.tokenId === null && !tile.exit;
   })!;
 }
 
 describe('REQ-SRV-RSP-001 a defeated hero is respawned in the camp by the server', () => {
   it('closes the open portal, creates no dungeon, puts the hero in the camp with one heart', () => {
-    const cave = createServerWorld('cave', 'cave-1', 'seed', HERO, NO_GEAR);
-    const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR);
+    const cave = createServerWorld('cave', 'cave-1', 'seed', HERO, NO_GEAR, testGame());
+    const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR, testGame());
     const run = runIn(cave, camp);
     const opened = openPortalWorld(run, freeBeside(cave));
     if (!opened.ok) throw new Error(opened.code);
@@ -67,8 +71,8 @@ describe('REQ-SRV-RSP-001 a defeated hero is respawned in the camp by the server
   });
 
   it('keeps a static location as it is and leaves the Will and skills alone', () => {
-    const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR);
-    const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR);
+    const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR, testGame());
+    const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR, testGame());
     const run = runIn(silesia, camp);
     const will = run.progress.knowledge.current;
     const out = respawnWorld(run);
@@ -80,7 +84,7 @@ describe('REQ-SRV-RSP-001 a defeated hero is respawned in the camp by the server
   });
 
   it('builds the camp when none is stored yet', () => {
-    const cave = createServerWorld('cave', 'cave-1', 'seed', HERO, NO_GEAR);
+    const cave = createServerWorld('cave', 'cave-1', 'seed', HERO, NO_GEAR, testGame());
     const out = respawnWorld(runIn(cave, null));
     if (!out.ok) throw new Error(out.code);
     expect(out.destination.locationKey).toBe('camping');
@@ -88,7 +92,7 @@ describe('REQ-SRV-RSP-001 a defeated hero is respawned in the camp by the server
   });
 
   it('does not move anyone from the camp to a copy of the camp', () => {
-    const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR);
+    const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR, testGame());
     const out = respawnWorld(runIn(camp, camp));
     if (!out.ok) throw new Error(out.code);
     expect(out.destination).toBe(camp);

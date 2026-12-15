@@ -1,3 +1,5 @@
+import { fogPolicyOf } from '../boards/board-fog-policy';
+import { contentKey } from '../content/content-keys';
 import type { EDimension } from '../dimensions/dimensions';
 import { locationDimensionSchema } from '../dimensions/dimensions';
 import type HexMapModel from '../map/models/hex-map-model';
@@ -13,12 +15,15 @@ import type { BoardRecipeInput } from '../content/boards/recipe-schema';
 import type { BoardOrigin, LocationBoardRow } from '../content/boards/board-catalogue';
 import type { WillZone } from '../knowledge/will-zone';
 import { assertNever } from '../utils/assert-never';
+import type { GameBoards } from '../world/game-boards';
 
 export type { LocationKey };
 
 export interface CreateBoardContext {
+  boardId: string;
   seed: string;
   params?: Record<string, unknown>;
+  game: GameBoards;
 }
 
 export interface CreatedBoard {
@@ -53,8 +58,15 @@ function boardKindOf(origin: BoardOrigin): BoardKind {
 }
 
 function creatorOf({ origin, recipe }: LocationBoardRow): MapDefinition['create'] {
-  if (origin === 'static') return () => runBoardPipeline(recipe, { seed: '' });
-  return (ctx) => runBoardPipeline(recipe, { seed: ctx.seed, params: ctx.params });
+  if (origin === 'static')
+    return (ctx) => runBoardPipeline(recipe, { boardId: recipe.id, seed: '', game: ctx.game });
+  return (ctx) =>
+    runBoardPipeline(recipe, {
+      boardId: ctx.boardId,
+      seed: ctx.seed,
+      params: ctx.params,
+      game: ctx.game,
+    });
 }
 
 function definitionOf(key: LocationKey): MapDefinition {
@@ -67,10 +79,11 @@ function definitionOf(key: LocationKey): MapDefinition {
     recipe: row.recipe,
     create: creatorOf(row),
     staticDrawing: row.drawing,
-    entryHexobjectKey: row.recipe.entryObject,
+    entryHexobjectKey:
+      row.recipe.entryObject === undefined ? undefined : contentKey(row.recipe.entryObject),
     willZone: row.willZone,
     safeZoneRadius: 1,
-    fogPolicy: row.recipe.fog,
+    fogPolicy: fogPolicyOf(row.recipe.fog),
   };
 }
 

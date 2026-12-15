@@ -7,5 +7,5 @@ export function isEnterableTile(map: HexMapModel, target: IHexCoordinates): bool
   const targetKey = coordinateKey(target);
   const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === targetKey);
 
-  return canEnter(tile, HERO_STEP);
+  return canEnter(tile, HERO_STEP, map);
 }

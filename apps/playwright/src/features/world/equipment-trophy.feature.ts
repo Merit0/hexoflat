@@ -51,7 +51,10 @@ export class EquipmentTrophyFeature extends BaseFeature {
         const enemy = snapshot!.creatures.find(
           (creature) => creature.side === 'enemies' && creature.hp > 0,
         )!;
-        const point = await this.map.hexBoard.battleHexPoint({ q: enemy.q, r: enemy.r });
+        const point = await this.map.hexBoard.battleHexPoint({
+          columnIndex: enemy.columnIndex,
+          rowIndex: enemy.rowIndex,
+        });
         if (!point) throw new Error('No target on the battle board');
         await this.map.battleTab.clickBoardPoint(point);
         await this.tabs.switchTo('inventory');

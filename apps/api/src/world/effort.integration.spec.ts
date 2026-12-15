@@ -85,7 +85,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
           tile.coordinates.rowIndex === hex.rowIndex &&
           tile.isRevealed &&
           tile.terrain === 'ground' &&
-          !tile.hexobject,
+          tile.tokenId === null,
       ),
     );
   }

@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
-import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
+import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import { createKnowledgeState } from '@hexoflat/engine/knowledge/state';
 import { HexMapBuilder } from '@hexoflat/engine/map/builders/hex-map-builder';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
@@ -14,6 +14,8 @@ import { useHeroStore } from '@/stores/hero-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useMovePreview } from './use-move-preview';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const HERO_AT = { columnIndex: 1, rowIndex: 1 };
 const NEAR = { columnIndex: 1, rowIndex: 0 };
@@ -22,7 +24,7 @@ const FAR = { columnIndex: 1, rowIndex: 3 };
 function setup(will: number, locationKey: 'silesia' | 'camping' = 'silesia', heroSteps = 0) {
   const world = useWorldMapStore();
   const hero = useHeroStore();
-  const map = new HexMapBuilder().name('effort-preview').width(4).height(5).build();
+  const map = new HexMapBuilder(testGame()).name('effort-preview').width(4).height(5).build();
   for (const tile of map.tiles) tile.isRevealed = true;
   world.map = map;
   world.currentLocationKey = locationKey;
@@ -46,7 +48,7 @@ function setup(will: number, locationKey: 'silesia' | 'camping' = 'silesia', her
     hero,
     look,
     put: (at: IHexCoordinates, key: typeof K.TREE) => {
-      tileAt(at)!.hexobject = HexObjectFactory.create(key, at);
+      putTestToken(map, tileAt(at)!, HexObjectFactory.create(fixtureTokenId(key, at), key));
     },
   };
 }
@@ -93,7 +95,7 @@ describe('the move preview at zero Will', () => {
         isNew: false,
         slotKey: 'eq:shield',
         token: {
-          ...upcastToken('hero-1', 'smart-step', 'shield')!,
+          ...testItemToken('hero-1', 'smart-step', 'shield')!,
           attributes: [{ key: 'smart-step', value: 5 }],
         },
       },

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sha256Hex } from '../utils/hash/sha256';
-import { createTreasureField } from './treasure-field';
+import { createTreasureField } from './treasure-field-test-setup';
+import { tokenOn } from '../world/token-commands';
 
 describe('saved Treasure Seeker geometry', () => {
   it.each(['same', 'seed-secret', 'quest-seed'])(
@@ -10,6 +11,28 @@ describe('saved Treasure Seeker geometry', () => {
       expect(sha256Hex(JSON.stringify({ floor, start }))).toMatchSnapshot();
     },
   );
+
+  it('records the public footprint of the 32×24 ring field', () => {
+    const field = createTreasureField('quest-seed');
+    const visible = field.map.tiles.map((tile) => ({
+      hex: tile.coordinates,
+      region: tile.regionId,
+      object: tokenOn(field.map, tile)?.hexobjectKey,
+    }));
+    const outside = visible.filter(({ hex }) => hex.columnIndex >= 18 || hex.rowIndex >= 17);
+    const columns = visible.map(({ hex }) => hex.columnIndex);
+    const rows = visible.map(({ hex }) => hex.rowIndex);
+    expect({
+      columns: [Math.min(...columns), Math.max(...columns)],
+      rows: [Math.min(...rows), Math.max(...rows)],
+      visible: visible.length,
+      outsideFloor: outside.filter(({ region }) => region === 'field').length,
+      outsideBorder: outside.filter(({ region }) => region === 'border').length,
+      start: field.start,
+      exit: field.exit,
+      footprint: sha256Hex(JSON.stringify(visible)),
+    }).toMatchSnapshot();
+  });
 });
 
 it('pipeline owns real floor, border objects and a replacement door next to the start', () => {
@@ -17,9 +40,11 @@ it('pipeline owns real floor, border objects and a replacement door next to the 
   const floor = field.map.tiles.filter((tile) => tile.regionId === 'field');
   const border = field.map.tiles.filter((tile) => tile.regionId === 'border');
   expect(floor).toHaveLength(field.floor.length);
-  expect(floor.every((tile) => tile.hexobject === null)).toBe(true);
+  expect(floor.every((tile) => tile.tokenId === null)).toBe(true);
   expect(border).toHaveLength(42);
-  const doors = border.filter((tile) => tile.hexobject?.hexobjectKey === 'camping-entrance');
+  const doors = border.filter(
+    (tile) => tokenOn(field.map, tile)?.hexobjectKey === 'camping-entrance',
+  );
   expect(doors).toHaveLength(1);
   expect(doors[0].coordinates).toEqual(field.exit);
   expect(

@@ -7,9 +7,6 @@ import {
   TOKEN_TIERS,
   tokenTypeAllowsTier,
 } from '../dimensions/dimensions';
-import { upcastTokenDimension } from './upcast-token-dimension';
-import { upcastTokenSprite } from './upcast-token-sprite';
-import { upcastUniqueInstance } from './upcast-unique-instance';
 import { z } from 'zod';
 import { ETokenType } from '../abstraction/hexobject-abstraction';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
@@ -184,11 +181,7 @@ export const currentItemTokenSchema = z
       ctx.addIssue({ code: 'custom', path: ['skills'], message: 'a skill is listed twice' });
     }
   });
-/** Persisted readers normalize legacy family/ownership before strict validation. */
-export const itemTokenSchema = z.preprocess(
-  (raw) => upcastUniqueInstance(upcastTokenSprite(upcastTokenDimension(raw))),
-  currentItemTokenSchema,
-);
+export const itemTokenSchema = currentItemTokenSchema;
 export type ItemToken = z.infer<typeof currentItemTokenSchema>;
 
 const KNOWN_ITEM_KEYS: ReadonlySet<string> = new Set(Object.values(HEXOBJECT_KEYS));

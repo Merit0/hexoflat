@@ -4,6 +4,7 @@ import type { StaticBoardDrawing } from '../schemas';
 export const CAMPING_BOARD = {
   id: 'camping',
   dimension: EDimension.EARTH,
+  fog: 'NONE',
   background: '/hex-assets/board-hexes/stone-hex.png',
   legend: {
     B: { hexobjectKey: 'knowledge-book' },

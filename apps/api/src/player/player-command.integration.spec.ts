@@ -8,6 +8,11 @@ import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import type { Db } from '../db/db.module';
 import { commandJournal, heroAggregates, heroes, itemLedger } from '../db/schema';
+import {
+  ensureExpedition,
+  readServerDocument,
+  writeServerDocument,
+} from '../expedition/expedition-store';
 import { PlayerCommandError } from './player-command.types';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
 
@@ -443,7 +448,7 @@ describe.skipIf(!dbAvailable)('player command pipeline (real Postgres)', () => {
     expect((await kit.service.execute(userId, devGrant(heroId, 0, 5))).result).toBe('applied');
   });
 
-  it('writes nothing when the journal cannot be written', async () => {
+  it('REQ-SAVE-09 rolls back a command and a reset when the journal cannot be written', async () => {
     const failing = createTestKit((db) => {
       const transaction = db.transaction.bind(db);
       return new Proxy(db, {
@@ -477,37 +482,83 @@ describe.skipIf(!dbAvailable)('player command pipeline (real Postgres)', () => {
       expect(
         await failing.db.select().from(itemLedger).where(eq(itemLedger.heroId, heroId)),
       ).toHaveLength(0);
+      const expeditionId = await ensureExpedition(failing.db, userId, heroId);
+      await failing.db.transaction((tx) =>
+        writeServerDocument(tx, expeditionId, 'srv-index', '{}'),
+      );
+      const oldProgress = and(
+        eq(heroAggregates.heroId, heroId),
+        eq(heroAggregates.kind, 'progress'),
+      );
+      const [before] = await failing.db
+        .update(heroAggregates)
+        .set({ schemaVersion: 16 })
+        .where(oldProgress)
+        .returning();
+      await expect(failing.service.resetHero(userId, heroId)).rejects.toThrow('journal is down');
+      expect(await failing.db.select().from(heroAggregates).where(oldProgress)).toEqual([before]);
+      expect(await readServerDocument(failing.db, expeditionId, 'srv-index')).toBe('{}');
     } finally {
       await failing.close();
     }
   });
 
-  it('resets a hero for dev: empty again, claimable again, ledger written off, revisions keep growing', async () => {
-    const { userId, heroId } = await kit.newPlayer();
-    await kit.service.execute(userId, envelope(heroId, 'CLAIM_CAMP_CHEST', {}, 0));
-    await kit.service.execute(userId, devGrant(heroId, 1, 30));
-    const snapshot = await kit.service.resetHero(userId, heroId);
-    expect(snapshot.aggregates.inventory!.revision).toBe(3);
-    expect(coinsHeld(snapshot.aggregates.inventory!)).toBe(0);
-    expect((snapshot.aggregates.inventory!.state as InventoryState).stash.chests).toBe(0);
-    expect(snapshot.aggregates.progress!.state).toMatchObject({
-      claimedRewards: [],
-      presence: null,
-      steps: 0,
-    });
+  it.each([17, 16])(
+    'REQ-SAVE-09 resets with progress v%s, clears expedition documents and balances the ledger',
+    async (schemaVersion) => {
+      const { userId, heroId } = await kit.newPlayer();
+      await kit.service.execute(userId, envelope(heroId, 'CLAIM_CAMP_CHEST', {}, 0));
+      await kit.service.execute(userId, devGrant(heroId, 1, 30));
+      const before = await kit.service.snapshot(userId, heroId);
+      const progressRow = and(
+        eq(heroAggregates.heroId, heroId),
+        eq(heroAggregates.kind, 'progress'),
+      );
+      const [oldProgress] = await kit.db
+        .update(heroAggregates)
+        .set({ schemaVersion })
+        .where(progressRow)
+        .returning();
+      const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+      await kit.db.transaction((tx) => writeServerDocument(tx, expeditionId, 'srv-index', '{}'));
+      const snapshot = await kit.service.resetHero(userId, heroId);
+      expect(snapshot.aggregates.inventory!.revision).toBe(3);
+      expect(snapshot.aggregates.progress!.revision).toBe(before.aggregates.progress!.revision + 1);
+      const [newProgress] = await kit.db.select().from(heroAggregates).where(progressRow);
+      expect(newProgress.serverState).toEqual(oldProgress.serverState);
+      expect(await readServerDocument(kit.db, expeditionId, 'srv-index')).toBeNull();
+      const [reset] = await kit.db
+        .select()
+        .from(commandJournal)
+        .where(
+          and(eq(commandJournal.heroId, heroId), eq(commandJournal.commandType, 'DEV_RESET_HERO')),
+        );
+      expect(reset).toMatchObject({
+        result: 'applied',
+        newRevision: 3,
+        events: [{ type: 'INVENTORY_REPLACED' }, { type: 'INVENTORY_CHANGED' }],
+      });
+      expect(coinsHeld(snapshot.aggregates.inventory!)).toBe(0);
+      expect((snapshot.aggregates.inventory!.state as InventoryState).stash.chests).toBe(0);
+      expect(snapshot.aggregates.progress!.state).toMatchObject({
+        claimedRewards: [],
+        presence: null,
+        steps: 0,
+      });
 
-    const again = await kit.service.execute(
-      userId,
-      envelope(heroId, 'CLAIM_CAMP_CHEST', {}, snapshot.aggregates.inventory!.revision),
-    );
-    expect(again.result).toBe('applied');
+      const again = await kit.service.execute(
+        userId,
+        envelope(heroId, 'CLAIM_CAMP_CHEST', {}, snapshot.aggregates.inventory!.revision),
+      );
+      expect(again.result).toBe('applied');
 
-    const coins = await kit.db
-      .select()
-      .from(itemLedger)
-      .where(and(eq(itemLedger.heroId, heroId), eq(itemLedger.itemKey, COINS)));
-    expect(coins.reduce((sum, row) => sum + row.delta, 0)).toBe(0);
-  });
+      const coins = await kit.db
+        .select()
+        .from(itemLedger)
+        .where(and(eq(itemLedger.heroId, heroId), eq(itemLedger.itemKey, COINS)));
+      expect(coins.reduce((sum, row) => sum + row.delta, 0)).toBe(0);
+    },
+  );
 
   it('refuses to reset an ordinary hero in production', async () => {
     const { userId, heroId } = await kit.newPlayer();
@@ -519,6 +570,16 @@ describe.skipIf(!dbAvailable)('player command pipeline (real Postgres)', () => {
     } finally {
       vi.unstubAllEnvs();
     }
+  });
+
+  it('REQ-SAVE-10 refuses a reset for a hero owned by another user', async () => {
+    const owner = await kit.newPlayer();
+    const other = await kit.newPlayer();
+    const before = await kit.service.snapshot(owner.userId, owner.heroId);
+    await expect(kit.service.resetHero(other.userId, owner.heroId)).rejects.toMatchObject({
+      code: 'FORBIDDEN',
+    });
+    expect(await kit.service.snapshot(owner.userId, owner.heroId)).toEqual(before);
   });
 
   const progressOf = async (userId: string, heroId: string) =>
@@ -580,34 +641,6 @@ describe.skipIf(!dbAvailable)('player command pipeline (real Postgres)', () => {
     );
     expect(results.filter((r) => r.result === 'applied')).toHaveLength(1);
     expect(knowledgeOf((await progressOf(userId, heroId)).state).current).toBe(49);
-  });
-
-  it('upgrades a hero stored before Will lived on the server, keeping what he had claimed', async () => {
-    const { userId, heroId } = await kit.newPlayer();
-    await kit.db
-      .update(heroAggregates)
-      .set({ schemaVersion: 1, state: { claimedRewards: ['camp-first-chest'] } })
-      .where(and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'progress')));
-    const progress = await progressOf(userId, heroId);
-    expect(progress.state).toMatchObject({
-      claimedRewards: ['camp-first-chest'],
-      steps: 0,
-      portal: null,
-      health: { current: 3, bonus: 0, debt: 0 },
-      trips: 0,
-      traders: {},
-    });
-    expect(knowledgeOf(progress.state).current).toBe(50);
-    const arrived = await kit.service.execute(
-      userId,
-      arrive(heroId, progress.revision, 'camping', 1, 1),
-    );
-    expect(arrived.result).toBe('applied');
-    const [row] = await kit.db
-      .select()
-      .from(heroAggregates)
-      .where(and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'progress')));
-    expect(row.schemaVersion).toBe(15);
   });
 
   it('takes a snapshot every 50 revisions', async () => {

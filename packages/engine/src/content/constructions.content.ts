@@ -2,15 +2,12 @@ import { EDimension } from '../dimensions/dimensions';
 import { EChestType, EHexCollision, EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { EHexActionType } from '../enums/hex-action-type';
-import type { TContentDefinition } from './content-schema';
+import type { TContentEntries } from './content-schema';
 import { DELVE_CONSTRUCTION_CONTENT } from './delve-constructions.content';
 import { CAVE_CHEST_TABLE_ID } from './loot-tables.content';
 import { TREASURE_SEEKER_MAP_KEY } from '../registry/quest-map-key';
 
-import type { TConstructionKeys } from './construction-keys';
-export type { TConstructionKeys } from './construction-keys';
-
-export const CONSTRUCTION_CONTENT: Record<TConstructionKeys, TContentDefinition> = {
+export const CONSTRUCTION_CONTENT = {
   [HEXOBJECT_KEYS.TREASURE_MAP]: {
     hexobjectKey: HEXOBJECT_KEYS.TREASURE_MAP,
     dimension: EDimension.EARTH,
@@ -72,7 +69,14 @@ export const CONSTRUCTION_CONTENT: Record<TConstructionKeys, TContentDefinition>
         willCost: 0,
       },
     },
-    enter: { type: 'WORLD', locationKey: 'camping' },
+    enter: {
+      type: 'WORLD',
+      transition: {
+        from: ['surface'],
+        to: { source: 'BOARD', board: 'camping' },
+        arrival: 'RETURN_GATE',
+      },
+    },
   },
 
   ...DELVE_CONSTRUCTION_CONTENT,
@@ -97,7 +101,14 @@ export const CONSTRUCTION_CONTENT: Record<TConstructionKeys, TContentDefinition>
         willCost: 0,
       },
     },
-    enter: { type: 'WORLD', locationKey: 'silesia' },
+    enter: {
+      type: 'WORLD',
+      transition: {
+        from: ['camp'],
+        to: { source: 'BOARD', board: 'silesia' },
+        arrival: 'RETURN_GATE',
+      },
+    },
   },
 
   [HEXOBJECT_KEYS.FIREPLACE]: {
@@ -123,8 +134,8 @@ export const CONSTRUCTION_CONTENT: Record<TConstructionKeys, TContentDefinition>
     heal: { amountPerTick: 1 },
   },
 
-  [HEXOBJECT_KEYS.HEALING_SPRING]: {
-    hexobjectKey: HEXOBJECT_KEYS.HEALING_SPRING,
+  'healing-spring': {
+    hexobjectKey: 'healing-spring',
     dimension: EDimension.EARTH,
     tags: ['rest'],
     groupType: EHexobjectGroup.CONSTRUCTION,
@@ -239,8 +250,8 @@ export const CONSTRUCTION_CONTENT: Record<TConstructionKeys, TContentDefinition>
     },
   },
 
-  [HEXOBJECT_KEYS.TRAINING_GROUNDS]: {
-    hexobjectKey: HEXOBJECT_KEYS.TRAINING_GROUNDS,
+  'training-grounds': {
+    hexobjectKey: 'training-grounds',
     dimension: EDimension.EARTH,
     groupType: EHexobjectGroup.CONSTRUCTION,
     isInteractable: true,
@@ -291,6 +302,19 @@ export const CONSTRUCTION_CONTENT: Record<TConstructionKeys, TContentDefinition>
     collision: EHexCollision.SOLID,
     spritePath: '/hex-assets/hex-resources/rock-token-image.png',
     construction: { integrity: 1000, isLocked: false },
+    battle: { blocks: true },
+  },
+
+  saw: {
+    hexobjectKey: 'saw',
+    dimension: EDimension.UNDERWORLD,
+    groupType: EHexobjectGroup.CONSTRUCTION,
+    isInteractable: false,
+    title: 'content.battle.saw.title',
+    collision: EHexCollision.NONE,
+    spritePath: '/hex-assets/hex-constructs/saw-token.png',
+    construction: { integrity: 1000, isLocked: false },
+    battle: { hazard: true },
   },
 
   [HEXOBJECT_KEYS.GRAVE]: {
@@ -307,6 +331,7 @@ export const CONSTRUCTION_CONTENT: Record<TConstructionKeys, TContentDefinition>
 
   [HEXOBJECT_KEYS.RETURN_PORTAL]: {
     hexobjectKey: HEXOBJECT_KEYS.RETURN_PORTAL,
+    placement: { terrain: 'ground', avoidExit: true, requiresUnblocked: true },
     dimension: EDimension.HEAVEN,
     tags: ['portal'],
     groupType: EHexobjectGroup.CONSTRUCTION,
@@ -328,4 +353,4 @@ export const CONSTRUCTION_CONTENT: Record<TConstructionKeys, TContentDefinition>
     },
     enter: { type: 'PORTAL' },
   },
-};
+} satisfies TContentEntries;

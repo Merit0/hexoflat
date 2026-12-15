@@ -6,7 +6,8 @@ import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
-import { createServerWorld, type ServerWorld } from '@hexoflat/engine';
+import { type ServerWorld } from '@hexoflat/engine';
+import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
@@ -33,6 +34,8 @@ import { useHeroInventoryStore } from './hero-inventory-store';
 import { useHeroStore } from './hero-store';
 import { useWorldMapStore } from './world-map-store';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const fakeRouter = vi.hoisted(() => ({
   current: null as { value: { name: string; params: { locationKey?: string } } } | null,
@@ -83,7 +86,7 @@ function routeKey(): LocationKey | undefined {
 function freeNeighbour(map: HexMapModel, from: IHexCoordinates): IHexCoordinates {
   return getHexNeighbors(from).find((at) => {
     const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
-    return tile?.terrain === 'ground' && !tile.hexobject && !tile.exit;
+    return tile?.terrain === 'ground' && !tile.tokenId && !tile.exit;
   })!;
 }
 
@@ -222,12 +225,27 @@ function inScene(locationKey: LocationKey, served?: ServerWorld) {
 }
 
 function silesiaWithGate(): { served: ServerWorld; gate: IHexCoordinates } {
-  const served = createServerWorld('silesia', 'silesia-gate-map', 'seed', HERO, NO_GEAR);
+  const served = createServerWorld(
+    'silesia',
+    'silesia-gate-map',
+    'seed',
+    HERO,
+    NO_GEAR,
+    testGame(),
+  );
   const gate = freeNeighbour(served.map, served.heroCoordinates!);
   const tile = served.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(gate))!;
-  tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.CAVE_ENTRANCE, gate, {
-    delveProfileId: 'silesia-cave-north',
-  });
+  putTestToken(
+    served.map,
+    tile,
+    HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.CAVE_ENTRANCE, gate),
+      HEXOBJECT_KEYS.CAVE_ENTRANCE,
+      {
+        delveProfileId: 'silesia-cave-north',
+      },
+    ),
+  );
   tile.isRevealed = true;
   return { served, gate };
 }

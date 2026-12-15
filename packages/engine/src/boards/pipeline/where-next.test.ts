@@ -6,6 +6,8 @@ import type { StaticBoardDrawing } from '../../content/boards/schemas';
 import { getHexNeighbors, hexDistance } from '../../utils/hex-utils';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../board-size';
 import { runBoardPipeline } from './run-board-pipeline';
+import { testGame } from '../../world/game-boards-test-setup';
+import { tokenOn } from '../../world/token-commands';
 
 type Piece = { kind: string; [key: string]: unknown };
 
@@ -34,7 +36,7 @@ function fieldWith(waterRows: number, objects: Piece[]): BoardRecipeInput {
     kind: 'generated',
     frame: { columns: BOARD_COLUMNS, rows: BOARD_ROWS },
     background: '',
-    fog: 'FOG',
+    fog: 'SIGHT',
     stages: {
       form: [{ kind: 'drawing', drawing }],
       relief: [{ kind: 'drawing' }],
@@ -59,9 +61,13 @@ describe('WHERE:next', () => {
       },
     ];
     for (let i = 0; i < 50; i += 1) {
-      const built = runBoardPipeline(fieldWith(SHORE_ROWS, rules), { seed: `next-${i}` });
+      const built = runBoardPipeline(fieldWith(SHORE_ROWS, rules), {
+        boardId: 'test',
+        seed: `next-${i}`,
+        game: testGame(),
+      });
       const rocks = built.map.tiles.filter(
-        (tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.ROCK,
+        (tile) => tokenOn(built.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.ROCK,
       );
       expect(rocks).toHaveLength(5);
       for (const rock of rocks) {
@@ -83,7 +89,7 @@ describe('WHERE:next', () => {
           rules: [{ id: 'dry', pick: HEXOBJECT_KEYS.ROCK, count: 2, where: { next: 'water' } }],
         },
       ]),
-      { seed: 'dry' },
+      { boardId: 'test', seed: 'dry', game: testGame() },
     );
     expect(built.trace.shortfalls[0]?.ruleId).toBe('dry');
     expect(built.trace.shortfalls[0]?.placed).toBe(0);

@@ -14,6 +14,7 @@ import {
   type SquadWorld,
 } from './squad-actions';
 import { beginBattle, closeBattle } from './squad-battle';
+import { tokenOn } from '../world/token-commands';
 
 const SQUAD_ACTIONS = new Set<EHexActionType>([EHexActionType.ATTACK, EHexActionType.SCOUT]);
 
@@ -30,7 +31,7 @@ export function startSquadAction(
   tile: HexTileModel,
   input: { heroId: string; actionType: EHexActionType; now: number },
 ): SquadStart {
-  const squad = asSquad(tile.hexobject);
+  const squad = asSquad(tokenOn(world.map, tile));
   const outcome = squad
     ? runSquadAction(world, input.actionType, { ...input, atMs: input.now, squadId: squad.id })
     : refuse('UNKNOWN_SQUAD');

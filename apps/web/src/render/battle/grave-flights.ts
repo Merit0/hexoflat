@@ -1,6 +1,5 @@
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
-import type { BattleHex } from '@hexoflat/engine/battle/battle-state';
-import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { axialToOffset } from '@hexoflat/engine/utils/hex-utils';
 import type { LootFlightLayer } from '@/render/layers/loot-flight-layer';
 import { containerOpenedOf, graveWalkLeadMs, planLootFlights } from '@/services/loot/loot-flight';
 import { BATTLE_TIMING } from './battle-timing';
@@ -11,7 +10,6 @@ import {
 } from '@/services/loot/loot-flight-state';
 
 export interface GraveFlightsDeps {
-  offsetOf: (hex: BattleHex) => IHexCoordinates;
   flightLayer: () => LootFlightLayer | null;
   onBusy: (busy: boolean) => void;
 }
@@ -32,7 +30,7 @@ export function createGraveFlights(deps: GraveFlightsDeps) {
       report();
     },
     start(events: DomainEvent[]) {
-      const played = containerOpenedOf(events, deps.offsetOf);
+      const played = containerOpenedOf(events, axialToOffset);
       if (!played) return;
       startLootFlights(planLootFlights(played, graveWalkLeadMs(events, BATTLE_TIMING.stepMs)));
       const request = lootFlightRequest.value;

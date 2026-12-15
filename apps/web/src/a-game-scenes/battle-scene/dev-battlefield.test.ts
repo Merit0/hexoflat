@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { battleOverlayModel } from '@/render/battle/battle-overlay-model';
 import { buildDevBattle, type DevBattlefieldOptions } from './dev-battlefield';
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
+import { battleCentreOffset } from '@hexoflat/engine/battle/hex-battle-geom';
 
 const base: DevBattlefieldOptions = {
   seed: 'bone-crypt-1',
@@ -14,7 +16,7 @@ function zoneKeys(options: DevBattlefieldOptions, tone: 'heroZone' | 'enemyZone'
   const { deploy } = buildDevBattle(options);
   return battleOverlayModel({ projection: null, zones: deploy.zones, mode: null, results: [] })
     .marks.filter((m) => m.tone === tone)
-    .map((m) => `${m.hex.q},${m.hex.r}`);
+    .map((m) => coordinateKey(m.hex));
 }
 
 describe('dev battlefield', () => {
@@ -35,7 +37,11 @@ describe('dev battlefield', () => {
       zoneKeys(base, 'enemyZone'),
     );
     const westmost = (b: typeof normal) =>
-      Math.min(...b.deploy.setup.creatures.filter((c) => c.side === 'enemies').map((c) => c.pos.q));
+      Math.min(
+        ...b.deploy.setup.creatures
+          .filter((c) => c.side === 'enemies')
+          .map((c) => battleCentreOffset(c.pos).q),
+      );
     expect(westmost(ambush)).toBeLessThan(westmost(normal));
     expect(ambush.deploy.setup.advantage).toBe('enemies');
     expect(normal.deploy.setup.advantage).toBe('heroes');

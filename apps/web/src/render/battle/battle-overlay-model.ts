@@ -1,5 +1,5 @@
 import { shieldCapacity } from '@hexoflat/engine/battle/defend';
-import type { BattleCreature, BattleHex } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import type { BattleProjection } from '@hexoflat/engine/battle/projection';
 import {
   creatureById,
@@ -13,17 +13,18 @@ import { aimOptions } from '@hexoflat/engine/battle/reaction';
 import { reachableRing } from '@hexoflat/engine/battle/strike';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
 import type { BattleOverlayTone } from './battle-look';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 
 export type BattleTargetMode = 'move' | 'strike' | 'push';
 
 export interface BattleMark {
-  hex: BattleHex;
+  hex: IHexCoordinates;
   tone: BattleOverlayTone;
   followId?: string;
 }
 
 export interface DefendResultMark {
-  fromHex: BattleHex;
+  fromHex: IHexCoordinates;
   outcome: 'blocked' | 'hit' | 'dodged';
 }
 
@@ -32,7 +33,7 @@ export interface BattleOverlayInput {
   zones: DeploymentZones | null;
   mode: BattleTargetMode | null;
   results: DefendResultMark[];
-  revealed?: readonly BattleHex[];
+  revealed?: readonly IHexCoordinates[];
   selectedId?: string | null;
   animating?: boolean;
 }

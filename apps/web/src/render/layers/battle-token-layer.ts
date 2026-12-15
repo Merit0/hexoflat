@@ -1,12 +1,13 @@
 import { Container } from 'pixi.js';
-import type { BattleCreature, BattleHex } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import { sameHex } from '@hexoflat/engine/battle/hex-battle-geom';
-import { creatureSprite } from '@/render/creature-sprites';
+import { creatureSprite, remainsSprite } from '@/render/creature-sprites';
 import { createHexToken, type HexToken } from '@/render/hex-token';
-import { BATTLE_GRAVE_SPRITES, EXAMINED_GRAVE_ALPHA } from '@/render/battle/battle-look';
+import { EXAMINED_GRAVE_ALPHA } from '@/render/battle/battle-look';
 import { drawBattleGrave } from './battle-grave';
 import type { TokenPose } from '@/render/battle/battle-animation-sample';
 import type { BattleLayerDeps } from './battle-board-layer';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 
 export interface BattleTokenLayer {
   sync(
@@ -21,7 +22,7 @@ export interface BattleTokenLayer {
 }
 
 export interface BattleGraveMark {
-  hex: BattleHex;
+  hex: IHexCoordinates;
   examined: boolean;
 }
 
@@ -55,7 +56,7 @@ export function createBattleTokenLayer(deps: Omit<BattleLayerDeps, 'ticker'>): B
 
   function holderOf(creature: BattleCreature): PlacedToken {
     const holder = new Container();
-    const token = createHexToken(creatureSprite(creature.side, creature.kind));
+    const token = createHexToken(creatureSprite(creature.kind));
     token.layout(w, h);
     token.body.position.set(w / 2, h / 2);
     token.root.position.set(-w / 2, -h / 2);
@@ -74,8 +75,8 @@ export function createBattleTokenLayer(deps: Omit<BattleLayerDeps, 'ticker'>): B
 
   let graveTokens: HexToken[] = [];
 
-  function hexGraveAt(hex: BattleHex, examined: boolean): Container | null {
-    const path = BATTLE_GRAVE_SPRITES.enemies;
+  function hexGraveAt(kind: string, hex: IHexCoordinates, examined: boolean): Container | null {
+    const path = remainsSprite(kind);
     if (!path) return null;
     const token = createHexToken(path);
     token.layout(w, h);
@@ -92,7 +93,7 @@ export function createBattleTokenLayer(deps: Omit<BattleLayerDeps, 'ticker'>): B
 
   function graveOf(creature: BattleCreature): Container {
     if (creature.side === 'enemies') {
-      const grave = hexGraveAt(creature.pos, false);
+      const grave = hexGraveAt(creature.kind, creature.pos, false);
       if (grave) return grave;
     }
     const grave = drawBattleGrave(h);
@@ -120,8 +121,11 @@ export function createBattleTokenLayer(deps: Omit<BattleLayerDeps, 'ticker'>): B
       }
     }
     for (const mark of graveMarks ?? []) {
-      const covered = creatures.some((c) => dying.has(c.id) && sameHex(c.pos, mark.hex));
-      const grave = covered ? null : hexGraveAt(mark.hex, mark.examined);
+      const fallen = creatures.find(
+        (c) => c.side === 'enemies' && c.hp === 0 && sameHex(c.pos, mark.hex),
+      );
+      const covered = !!fallen && dying.has(fallen.id);
+      const grave = !fallen || covered ? null : hexGraveAt(fallen.kind, mark.hex, mark.examined);
       if (grave) graves.addChild(grave);
     }
     applyPoses();

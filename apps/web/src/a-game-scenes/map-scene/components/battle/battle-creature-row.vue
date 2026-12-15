@@ -10,7 +10,7 @@
   >
     <battle-hex-token
       :side="row.side"
-      :kind="row.behaviour"
+      :kind="row.kind"
       :init="row.init"
       :active="row.active"
       :fallen="row.fallen"

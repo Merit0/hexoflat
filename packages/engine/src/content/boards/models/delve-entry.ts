@@ -10,15 +10,15 @@ export const DELVE_ENTRY_MODEL = {
   frame: { columns: 18, rows: 17 },
   biome: 'CAVE',
   background: '/hex-assets/board-hexes/stone-hex.png',
-  fog: 'FOG',
+  fog: 'SIGHT',
   willZone: 'paid',
   entryObject: 'cave-exit',
   fallbackSeed: 'delve-entry-fallback',
   params: { tier: [1, 4] },
   stages: {
     form: [{ kind: 'blobs', count: [2, 3], radius: 2, link: 'chain' }],
-    bounds: [{ kind: 'wall', enclose: true }],
-    gates: [{ kind: 'entry' }, { kind: 'descent', hidden: true }],
+    bounds: [{ kind: 'wall', enclose: true, hexobject: 'stone-wall' }],
+    gates: [{ kind: 'entry' }, { kind: 'descent', hexobject: 'delve-descent', hidden: true }],
     checks: [
       { kind: 'shape', minRegions: 2, minRegionHexes: 19 },
       { kind: 'reachable' },

@@ -16,7 +16,7 @@ export class BattleHexInfoFeature extends BaseFeature {
       const snapshot = await this.campingMap.hexBoard.readBattleSnapshot();
       const creature = snapshot?.creatures.find((c) => c.side === side && c.hp > 0);
       if (!creature) throw new Error(`No living creature on the ${side} side.`);
-      await this.hoverHex({ q: creature.q, r: creature.r });
+      await this.hoverHex({ columnIndex: creature.columnIndex, rowIndex: creature.rowIndex });
     });
   }
 
@@ -27,12 +27,12 @@ export class BattleHexInfoFeature extends BaseFeature {
         (hexKey) => snapshot?.terrainByHex[hexKey] === terrain,
       );
       if (!key) throw new Error(`The battlefield has no "${terrain}" hex.`);
-      const [q, r] = key.split(',').map(Number);
-      await this.hoverHex({ q, r });
+      const [columnIndex, rowIndex] = key.split(':').map(Number);
+      await this.hoverHex({ columnIndex, rowIndex });
     });
   }
 
-  private async hoverHex(hex: { q: number; r: number }): Promise<void> {
+  private async hoverHex(hex: { columnIndex: number; rowIndex: number }): Promise<void> {
     const point = await this.campingMap.hexBoard.battleHexPoint(hex);
     if (!point) throw new Error('The battle board did not report a point for the hex.');
     await this.campingMap.battleTab.hoverBoardPoint(point);

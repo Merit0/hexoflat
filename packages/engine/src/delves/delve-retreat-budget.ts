@@ -14,11 +14,12 @@ import { coordinateKey } from '../utils/hex-utils';
 import {
   arrivalTiles,
   budgetBoard,
-  budgetObject,
   nominalActionWill,
   shortestBudgetRoute,
   type BudgetBoard,
 } from './delve-will-budget';
+import { GameBoards } from '../world/game-boards';
+import { tokenOn } from '../world/token-commands';
 
 const { CAMPING_ENTRANCE, HOMELAND_GATE, CAVE_EXIT } = HEXOBJECT_KEYS;
 
@@ -37,7 +38,7 @@ function measureOnSurface(
   const tileAt = (at: IHexCoordinates) =>
     map.tiles.find(({ coordinates }) => coordinateKey(coordinates) === coordinateKey(at));
   const entrance = tileAt(hex);
-  const gate = entrance?.hexobject;
+  const gate = entrance ? tokenOn(map, entrance) : null;
   if (
     !entrance ||
     gate?.groupType !== EHexobjectGroup.CONSTRUCTION ||
@@ -47,8 +48,8 @@ function measureOnSurface(
   const { delveProfileId: profileId } = gate.construction;
   const campGate = tileAt(campRoute.surfaceAccess);
   if (!campGate) throw new Error(`Missing camp route access on ${locationKey}`);
-  const camp = arrivalTiles(board, campGate);
-  const beside = arrivalTiles(board, entrance);
+  const camp = arrivalTiles(map, board, campGate);
+  const beside = arrivalTiles(map, board, entrance);
   if (!camp.length || !beside.length) throw new Error(`Walled-in gate for ${profileId}`);
   const out = Math.max(
     ...camp.map((tile) => shortestBudgetRoute(board, tile, beside)?.steps ?? Infinity),
@@ -67,12 +68,12 @@ export function measureDelveRetreat(entrance: DelveSimulationEntrance) {
   const { surface, campRoute } = entrance;
   if (!Number.isFinite(campRoute.outsideWill) || campRoute.outsideWill < 0)
     throw new Error('Expected a nonnegative finite Will cost for travel outside the surface');
-  const { map } = buildStaticBoard(surface);
+  const { map } = buildStaticBoard(surface, undefined, new GameBoards());
   return measureOnSurface(map, budgetBoard(map), surface.id, entrance);
 }
 
 function campGateOf(map: HexMapModel): HexTileModel | undefined {
-  return map.tiles.find(({ hexobject }) => hexobject?.hexobjectKey === CAMPING_ENTRANCE);
+  return map.tiles.find((tile) => tokenOn(map, tile)?.hexobjectKey === CAMPING_ENTRANCE);
 }
 
 function exitOf(map: HexMapModel, side: ExitSide): HexTileModel | undefined {
@@ -87,15 +88,17 @@ function neighbourCampRoute(surfaceId: string, map: HexMapModel, gateWill: numbe
   for (const side of expectedExitSides(surfaceId)) {
     const drawing = STATIC_DRAWINGS.find(({ id }) => id === atlasNeighbour(surfaceId, side));
     if (!drawing) continue;
-    const { map: next } = buildStaticBoard(drawing);
+    const { map: next } = buildStaticBoard(drawing, undefined, new GameBoards());
     const campGate = campGateOf(next);
     const arrival = exitOf(next, OPPOSITE_SIDE[side]);
     const leave = exitOf(map, side);
     if (!campGate || !arrival || !leave) continue;
     const board = budgetBoard(next);
-    const camp = arrivalTiles(board, campGate);
+    const camp = arrivalTiles(next, board, campGate);
     const steps =
-      legSteps(board, camp, [arrival]) + legSteps(board, arrivalTiles(board, arrival), camp) + 1;
+      legSteps(board, camp, [arrival]) +
+      legSteps(board, arrivalTiles(next, board, arrival), camp) +
+      1;
     return {
       surfaceAccess: leave.coordinates,
       outsideWill: gateWill + steps * KNOWLEDGE_RULES.worldStepCost,
@@ -113,7 +116,7 @@ export function measureDelveRetreats(profileId?: string) {
       (entrance) => profileId === undefined || entrance.profileId === profileId,
     );
     if (!entrances.length) return [];
-    const { map } = buildStaticBoard(surface);
+    const { map } = buildStaticBoard(surface, undefined, new GameBoards());
     const board = budgetBoard(map);
     const campGate = campGateOf(map);
     const campRoute = campGate

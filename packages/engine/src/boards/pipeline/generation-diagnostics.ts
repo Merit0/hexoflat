@@ -16,6 +16,7 @@ export const boardRejectionCodeSchema = z.enum([
   'TOO_FEW_LEDGES',
   'COVER_OUT_OF_RANGE',
   'TOO_FEW_PUSH_COMBOS',
+  'FOREIGN_DIMENSION',
 ]);
 
 const attemptFields = { attempt: z.number().int().nonnegative(), fallback: z.boolean() };

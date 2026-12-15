@@ -47,7 +47,6 @@ describe('grave flights on the battle board', () => {
       onLanded: vi.fn(),
     });
     const flights = createGraveFlights({
-      offsetOf: ({ q, r }) => ({ columnIndex: q, rowIndex: r }),
       flightLayer: () => layer,
       onBusy,
     });

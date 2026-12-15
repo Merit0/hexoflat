@@ -1,14 +1,8 @@
 import type { DomainEvent } from '../commands/types';
 import type { BattleRules } from './battle-content';
-import type {
-  BattleCreature,
-  BattleHand,
-  BattleHex,
-  BattleState,
-  PendingStrike,
-} from './battle-state';
+import type { BattleCreature, BattleHand, BattleState, PendingStrike } from './battle-state';
 import { creatureById, isAlive } from './battle-board';
-import { applyDamage } from './battle-end';
+import { damageAndCheckBattleEnd } from './battle-end';
 import { resolveStrike } from './strike-pipeline';
 import { battleHeroStats } from './hero-stats';
 import { trophyBonusFor } from './trophy-bonus';
@@ -17,6 +11,8 @@ import { isAdjacentHex, sameHex } from './hex-battle-geom';
 import { cheapestPaths, moveCreature, pathTo } from './movement';
 import { reject, type BattleRejection } from './battle-rejection';
 import { isRangedStrike, reachableRing, strikePower, strikingItem } from './strike';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { participantsOf, positionOf, setShields, shieldsOf } from './participants';
 
 export function openReaction(
   state: BattleState,
@@ -32,20 +28,20 @@ export function openReaction(
     attackerId: attacker.id,
     defenderId: defender.id,
     hand,
-    ranged: isRangedStrike(strikingItem(attacker, hand, rules), attacker, defender),
+    ranged: isRangedStrike(state, strikingItem(attacker, hand, rules), attacker, defender),
     deadlineMs,
     shields: [],
     resume: {
       phase: state.phase,
       turnWill: state.turnWill,
-      placedShields: state.placedShields,
+      placedShields: shieldsOf(state),
       struckHands: state.struckHands,
       undo: state.undo,
     },
   };
   state.activeId = defender.id;
   state.phase = 'defend';
-  state.placedShields = [];
+  setShields(state, []);
   state.struckHands = [];
   state.undo = [];
   state.turnWill = 0;
@@ -60,10 +56,11 @@ export function openReaction(
 function restoreAttacker(state: BattleState): void {
   const reaction = state.reaction!;
   const { resume } = reaction;
+  setShields(state, []);
   state.activeId = reaction.attackerId;
   state.phase = resume.phase;
   state.turnWill = resume.turnWill;
-  state.placedShields = resume.placedShields;
+  setShields(state, resume.placedShields);
   state.struckHands = resume.struckHands;
   state.undo = resume.undo;
 }
@@ -75,7 +72,7 @@ export function aimOptions(
   willLeft: number,
   rules: BattleRules,
   ranged: boolean,
-): BattleHex[] {
+): IHexCoordinates[] {
   if (!creatureById(state, strike.targetId)) return [];
   if (ranged) return strike.ring.map((hex) => ({ ...hex }));
   return reachableRing(state, attacker, strike.ring, willLeft, rules);
@@ -97,12 +94,12 @@ function sweepAround(
   const weapon = strikingItem(attacker, hand, rules);
   if (weapon?.range) return [];
   const events: DomainEvent[] = [];
-  const victims = state.creatures.filter(
+  const victims = participantsOf(state).filter(
     (c) =>
       c.side !== attacker.side &&
       c.id !== target.id &&
       isAlive(c) &&
-      isAdjacentHex(attacker.pos, c.pos),
+      isAdjacentHex(positionOf(state, attacker), positionOf(state, c)),
   );
   for (const victim of victims) {
     if (state.phase === 'ended') break;
@@ -115,7 +112,7 @@ function sweepAround(
         weapon,
         attackerStats: battleHeroStats(attacker),
         targetStats: battleHeroStats(victim),
-        fromHex: { ...attacker.pos },
+        fromHex: { ...positionOf(state, attacker) },
         power: strikePower(state, attacker, victim, hand, rules),
         blocked: false,
         shields: [],
@@ -125,10 +122,18 @@ function sweepAround(
     );
     events.push(...resolved.events);
     if (attacker.side === 'enemies') {
-      state.wounds[victim.id] = [...(state.wounds[victim.id] ?? []), { ...attacker.pos }];
+      state.wounds[victim.id] = [
+        ...(state.wounds[victim.id] ?? []),
+        { ...positionOf(state, attacker) },
+      ];
     }
     events.push(
-      ...applyDamage(state, victim, resolved.result.damageDealt, trophyBonusFor(attacker, weapon)),
+      ...damageAndCheckBattleEnd(
+        state,
+        victim,
+        resolved.result.damageDealt,
+        trophyBonusFor(attacker, weapon),
+      ),
     );
   }
   return events;
@@ -137,7 +142,7 @@ function sweepAround(
 function resolveAt(
   state: BattleState,
   attacker: BattleCreature,
-  fromHex: BattleHex,
+  fromHex: IHexCoordinates,
   atMs: number,
   rules: BattleRules,
 ): DomainEvent[] {
@@ -145,7 +150,7 @@ function resolveAt(
   const strike = pendingOf(state)!;
   const defender = creatureById(state, reaction.defenderId)!;
   const events: DomainEvent[] = [];
-  if (!reaction.ranged && !sameHex(attacker.pos, fromHex)) {
+  if (!reaction.ranged && !sameHex(positionOf(state, attacker), fromHex)) {
     const nodes = cheapestPaths(state, attacker, rules);
     for (const step of pathTo(nodes, fromHex)) {
       events.push(...(moveCreature(state, attacker, step, atMs, rules) as DomainEvent[]));
@@ -180,7 +185,12 @@ function resolveAt(
   return [
     ...events,
     ...resolved.events,
-    ...applyDamage(state, defender, resolved.result.damageDealt, trophyBonusFor(attacker, weapon)),
+    ...damageAndCheckBattleEnd(
+      state,
+      defender,
+      resolved.result.damageDealt,
+      trophyBonusFor(attacker, weapon),
+    ),
     ...healBlockedStrike(defender, resolved.result),
     ...(reaction.ranged
       ? []
@@ -188,21 +198,24 @@ function resolveAt(
   ];
 }
 
-export function finishBlock(
+export function blockRefusal(state: BattleState): BattleRejection | null {
+  return state.reaction?.stage === 'block' ? null : reject('WRONG_PHASE');
+}
+
+export function settleBlock(
   state: BattleState,
   defender: BattleCreature,
   atMs: number,
   rules: BattleRules,
-): DomainEvent[] | BattleRejection {
-  const reaction = state.reaction;
-  if (!reaction || reaction.stage !== 'block') return reject('WRONG_PHASE');
-  reaction.shields = state.placedShields.map((hex) => ({ ...hex }));
+): DomainEvent[] {
+  const reaction = state.reaction!;
+  reaction.shields = shieldsOf(state).map((hex) => ({ ...hex }));
   restoreAttacker(state);
   const attacker = creatureById(state, reaction.attackerId)!;
   const strike = pendingOf(state)!;
   const options = aimOptions(state, attacker, strike, state.turnWill, rules, reaction.ranged);
   if (reaction.shields.length === 0 || options.length < 2 || attacker.side === 'heroes') {
-    return resolveAt(state, attacker, options[0] ?? attacker.pos, atMs, rules);
+    return resolveAt(state, attacker, options[0] ?? positionOf(state, attacker), atMs, rules);
   }
   reaction.stage = 'aim';
   reaction.deadlineMs = atMs + rules.blockWindowMs;
@@ -220,10 +233,19 @@ export function finishBlock(
   ];
 }
 
+export function finishBlock(
+  state: BattleState,
+  defender: BattleCreature,
+  atMs: number,
+  rules: BattleRules,
+): DomainEvent[] | BattleRejection {
+  return blockRefusal(state) ?? settleBlock(state, defender, atMs, rules);
+}
+
 export function aimStrike(
   state: BattleState,
   attacker: BattleCreature,
-  hex: BattleHex,
+  hex: IHexCoordinates,
   atMs: number,
   rules: BattleRules,
 ): DomainEvent[] | BattleRejection {
@@ -245,6 +267,7 @@ export function aimTimeout(
   if (!reaction || reaction.stage !== 'aim') return reject('WRONG_PHASE');
   const strike = pendingOf(state)!;
   const options = aimOptions(state, attacker, strike, state.turnWill, rules, reaction.ranged);
-  const stay = options.find((h) => sameHex(h, attacker.pos)) ?? options[0] ?? strike.fromHex;
+  const here = positionOf(state, attacker);
+  const stay = options.find((h) => sameHex(h, here)) ?? options[0] ?? strike.fromHex;
   return resolveAt(state, attacker, stay, atMs, rules);
 }

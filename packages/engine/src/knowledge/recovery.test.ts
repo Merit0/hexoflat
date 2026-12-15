@@ -70,7 +70,7 @@ describe('challenge recovery and isolation', () => {
   it('drops an unfinished 20-question Hall saved by the previous version', () => {
     const legacy: Record<string, unknown> = { ...createKnowledgeState('hero') };
     legacy.session = { id: 'hero:1', mode: 'hall', questions: [], answers: [] };
-    expect(knowledgeStateSchema.parse(legacy).session).toBeNull();
+    expect(knowledgeStateSchema.safeParse(legacy).success).toBe(false);
   });
   it('always starts the Hall from the initial state when the book is opened again', () => {
     const h = harness();

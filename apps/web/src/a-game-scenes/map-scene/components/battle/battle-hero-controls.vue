@@ -8,6 +8,7 @@
     <header class="hero-card__head">
       <battle-hex-token
         side="heroes"
+        :kind="card.row.kind"
         :init="card.row.init"
         :active="card.row.active"
         :fallen="card.row.fallen"

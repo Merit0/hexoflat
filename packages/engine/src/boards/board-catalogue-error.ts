@@ -7,9 +7,15 @@ export type BoardCatalogueErrorCode =
   | 'ATLAS_EXIT_UNRESOLVED'
   | 'ATLAS_EXIT_AMBIGUOUS'
   | 'DRAWING_INVALID'
+  | 'TOKEN_UNKNOWN_KEY'
   | 'GATE_WALLED_IN'
   | 'EXIT_WALLED_IN'
-  | 'LEGEND_LETTER_CONFLICT';
+  | 'LEGEND_LETTER_CONFLICT'
+  | 'TRANSITION_UNKNOWN_TARGET'
+  | 'TRANSITION_CONTRACT_MISSING'
+  | 'TRANSITION_WITHOUT_ENTER'
+  | 'TRANSITION_FOREIGN_DIMENSION'
+  | 'TRANSITION_NO_ARRIVAL';
 
 export class BoardCatalogueError extends Error {
   override readonly name = 'BoardCatalogueError';

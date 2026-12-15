@@ -1,8 +1,15 @@
 import { axialToOffset } from '../utils/hex-utils';
+import { battleStableKey } from '../battle/hex-battle-geom';
 import { actWorld } from '../world';
 import { chestScene, openAction, runOf } from '../chests/chest-test-setup';
 import { king, lootAt, play, TARGET, warrior, won } from '../battle/collect-test-setup';
-import { followTruth, must, openChestOf, startQuest } from '../quests/seeker-test-setup';
+import {
+  chestTokenOf,
+  followTruth,
+  must,
+  openChestOf,
+  startQuest,
+} from '../quests/seeker-test-setup';
 
 export const GOLDEN_SEEDS = Array.from({ length: 20 }, (_, index) => `golden-${index + 1}`);
 
@@ -56,7 +63,7 @@ export function graveGolden(seed: string, kind: 'warrior' | 'king'): string {
     nothing?: boolean;
   };
   const text = placementsOf(
-    payload.placed.map((item) => ({ ...item, at: `${item.hex.q},${item.hex.r}` })),
+    payload.placed.map((item) => ({ ...item, at: battleStableKey(axialToOffset(item.hex)) })),
     payload.toBag,
   );
   return payload.nothing ? `nothing ${text}` : text;
@@ -65,7 +72,7 @@ export function graveGolden(seed: string, kind: 'warrior' | 'king'): string {
 export function questChestGolden(seed: string): { stored: string; text: string } {
   const state = startQuest('seeker-1', seed);
   const end = followTruth(state, 10);
-  const stored = listOf(end.run.chest!.container?.contents?.[0] ?? end.run.chest!.drop ?? []);
+  const stored = listOf(chestTokenOf(state.board, end.run).container?.contents?.[0] ?? []);
   const opened = must(openChestOf(state, end));
   const payload = opened.events[0].payload as {
     placed: { hex: { q: number; r: number }; itemKey: string; amount: number }[];

@@ -3,28 +3,27 @@ import { DELVE_ENTRY_MODEL } from '../content/boards/models/delve-entry';
 import { BOARD_MODELS } from '../content/boards/models';
 import { DELVE_PROFILES, DELVE_TABLE_RULES } from '../content/delves';
 import { emptyProgressState } from '../aggregates/progress-state';
-import { AGGREGATES, upcastAggregate } from '../aggregates/registry';
+import { AGGREGATES, readAggregate } from '../aggregates/registry';
 import { trackGameDay } from '../game-day/game-day';
 import { GAME_DAY_RULES } from '../content/game-day.content';
 import { KNOWLEDGE_RULES } from '../knowledge/math';
 import { createDelveWorld } from '../world/delve-world';
 import { serializeWorld, worldDropContext } from '../world/server-world';
-import { BOARD_PIPELINE_VERSION, runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
+import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import {
   closeDelve,
   currentLevelOf,
   delveSeed,
   delveStatus,
-  delvesStateSchema,
   emptyDelves,
   enterDelveLevel,
   freeDueDelves,
   openDelve,
-  openDelveLevels,
 } from './delve-record';
 import { delveLevelBoard, delveLevelSeed, planDelveLevels } from './delve-levels';
 import { HERO, NORTH, PROFILE, SECRET, WEST, enter, types } from './delve-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from '../world/game-boards-test-setup';
 
 describe('REQ-DELVE-005 the cooldown', () => {
   function closedOnDay(dayId: number) {
@@ -99,7 +98,9 @@ describe('REQ-DELVE-006 the same inputs give the same delve', () => {
       for (const { index, kind } of first.levels) {
         const { recipe, params } = delveLevelBoard(profile, kind);
         const seed = delveLevelSeed(first.seed, index);
-        const [board, again] = [0, 1].map(() => runBoardPipeline(recipe, { seed, params }));
+        const [board, again] = [0, 1].map(() =>
+          runBoardPipeline(recipe, { boardId: recipe.id, seed, params, game: testGame() }),
+        );
         expect(JSON.stringify(again.map.toJSON())).toBe(JSON.stringify(board.map.toJSON()));
         expect(again.descriptor).toEqual(board.descriptor);
       }
@@ -119,7 +120,9 @@ describe('REQ-DELVE-006 the same inputs give the same delve', () => {
         if (index > 0)
           ({ delves, record } = enterDelveLevel(delves, record, { heroId: HERO, index }));
         const level = record;
-        const [first, second] = [0, 1].map(() => createDelveWorld(level, HERO, NO_GEAR));
+        const [first, second] = [0, 1].map(() =>
+          createDelveWorld(level, HERO, NO_GEAR, testGame()),
+        );
         expect(JSON.stringify(serializeWorld(second))).toBe(JSON.stringify(serializeWorld(first)));
         expect(worldDropContext(first).mapTier).toBe(profile.tier);
         expect(first.mapId).toBe(currentLevelOf(record).mapId);
@@ -201,7 +204,9 @@ describe('the recipe version', () => {
     expect(again.delves.records[NORTH].levels[0].recipeVersion).toBe(DELVE_ENTRY_MODEL.version);
     const other = enter(delves, WEST);
     expect(other.entered?.record.levels[0].recipeVersion).toBe(version);
-    expect(createDelveWorld(other.entered!.record, HERO, NO_GEAR).descriptor).toMatchObject({
+    expect(
+      createDelveWorld(other.entered!.record, HERO, NO_GEAR, testGame()).descriptor,
+    ).toMatchObject({
       version,
     });
   });
@@ -214,13 +219,10 @@ describe('the recipe version', () => {
     expect(opened.record.levels[1].mapId).toBeUndefined();
     expect(opened.record.levels[1].recipeVersion).toBe(model.version);
     const progress = { ...emptyProgressState(HERO), delves: opened.delves };
-    const saved = upcastAggregate(
+    const saved = readAggregate(
       'progress',
       AGGREGATES.progress.schemaVersion,
       JSON.parse(JSON.stringify(progress)),
-      {
-        heroId: HERO,
-      },
     ).delves!;
 
     try {
@@ -238,7 +240,7 @@ describe('the recipe version', () => {
         [next.record, BOARD_MODELS[profile.caveRecipe], 1],
       ] as const) {
         expect(currentLevelOf(record).recipeVersion).toBe(recipe.version);
-        const world = createDelveWorld(record, HERO, NO_GEAR);
+        const world = createDelveWorld(record, HERO, NO_GEAR, testGame());
         expect(world.descriptor).toMatchObject({ version: recipe.version, params: { tier } });
         expect(world.map.tiles[0].hexBackgroundImagePath).toBe(recipe.background);
       }
@@ -248,52 +250,19 @@ describe('the recipe version', () => {
   });
 });
 
-describe('a delve saved before levels (D2)', () => {
-  it('keeps its one cave level and loads without a change', () => {
-    const { delves } = enter(undefined);
-    const record = delves.records[NORTH];
-    const levels = [{ index: 0, kind: 'cave' as const, mapId: 'old-cave', recipeVersion: 1 }];
-    const old = { ...delves, records: { [NORTH]: { ...record, levels, generation: undefined } } };
-    expect(delvesStateSchema.parse(old)).toEqual(old);
-    const again = enter(old);
-    expect(again.entered).toMatchObject({ fresh: false, record: { levels } });
-    expect(openDelveLevels(old)).toEqual({ [NORTH]: ['old-cave'] });
-  });
-});
-
-it('REQ-DELVE-008 loads an older save and pins only its remaining levels on first build', () => {
-  const profile = { ...PROFILE, caveLevels: [1, 1] as [number, number] };
+it('REQ-SAVE-21 rejects a planless delve even with progress v17', () => {
   const { record, delves } = openDelve(emptyDelves(), {
     heroId: HERO,
     entranceId: NORTH,
     secret: SECRET,
-    profile,
+    profile: PROFILE,
   });
-  const levels = [
-    { ...record.levels[0], recipeVersion: 1 },
-    ...record.levels.slice(1).map(({ index, kind }) => ({ index, kind })),
-  ];
-  const legacy = { ...record, levels, generation: undefined };
-  const progress = {
-    ...emptyProgressState(HERO),
-    delves: { ...delves, records: { [NORTH]: legacy } },
-  };
-  const saved = upcastAggregate(
-    'progress',
-    AGGREGATES.progress.schemaVersion,
-    JSON.parse(JSON.stringify(progress)),
-    { heroId: HERO },
-  ).delves!;
-  const reentered = enter(saved).entered!;
-  expect(reentered.fresh).toBe(false);
-  expect(reentered.record).toMatchObject({ levels });
-  expect(reentered.record.generation).toBeUndefined();
-  const down = enterDelveLevel(saved, reentered.record, { heroId: HERO, index: 1 });
-  expect(down.record.generation?.pipelineVersion).toBe(BOARD_PIPELINE_VERSION);
-  expect(down.record.levels[0]).toEqual(levels[0]);
-  expect(down.record.levels[2].mapId).toBeUndefined();
-  expect(down.record.levels[2].recipeVersion).toBe(
-    down.record.generation?.boards.boss.recipe.version,
+  const progress = { ...emptyProgressState(HERO), delves };
+  const saved: unknown = JSON.parse(JSON.stringify(progress));
+  expect(readAggregate('progress', 17, saved)).toEqual(progress);
+  const old = { ...delves, records: { [NORTH]: { ...record, generation: undefined } } };
+  expect(() => readAggregate('progress', 17, { ...progress, delves: old })).toThrow(
+    expect.objectContaining({ code: 'SAVE_DOCUMENT_INVALID' }),
   );
 });
 
@@ -304,7 +273,7 @@ it('REQ-DELVE-006 installs the entry puzzle pinned when the delve opened', () =>
     secret: SECRET,
     profile: { ...PROFILE, entryPuzzle: { ...PROFILE.entryPuzzle, hintSteps: 4 } },
   });
-  const world = createDelveWorld(record, HERO, NO_GEAR);
+  const world = createDelveWorld(record, HERO, NO_GEAR, testGame());
   expect(world.entryPuzzle).toMatchObject({ kind: 'secret-path', hintSteps: 4 });
 });
 
@@ -325,7 +294,7 @@ describe('the delves of a hero in the progress', () => {
   it('survive a save and are absent in an older one', () => {
     const version = AGGREGATES.progress.schemaVersion;
     const load = (state: unknown) =>
-      upcastAggregate('progress', version, JSON.parse(JSON.stringify(state)), { heroId: HERO });
+      readAggregate('progress', version, JSON.parse(JSON.stringify(state)));
     expect(load(progress)).toEqual(progress);
     expect(load(emptyProgressState(HERO)).delves).toBeUndefined();
   });

@@ -13,9 +13,12 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-regis
 import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { openPortalWorld } from './portal-world';
-import { createServerWorld, type ServerWorld } from './server-world';
+import { type ServerWorld } from './server-world';
 import { actWorld, stepWorld, tickWorld, type WorldOutcome, type WorldRun } from './world-commands';
 import { applyWorldFixture } from './world-fixtures';
+import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
+import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-s3';
 const DAY = 24 * 60 * 60 * 1000;
@@ -61,17 +64,21 @@ const tileAt = (world: ServerWorld, at: IHexCoordinates) =>
   world.map.tiles.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(at));
 
 const standable = (tile: HexTileModel | undefined): tile is HexTileModel =>
-  !!tile && !tile.exit && !tile.hexobject && !tile.movementBlocked && tile.terrain === 'ground';
+  !!tile &&
+  !tile.exit &&
+  tile.tokenId === null &&
+  !tile.movementBlocked &&
+  tile.terrain === 'ground';
 
 function standBeside(session: Session, key: THexobjectKey, skip = 0): IHexCoordinates | null {
   const { world } = session;
-  const targets = world.map.tiles.filter((tile) => tile.hexobject?.hexobjectKey === key);
+  const targets = world.map.tiles.filter((tile) => tokenOn(world.map, tile)?.hexobjectKey === key);
   for (const target of targets.slice(skip)) {
     const stand = getHexNeighbors(target.coordinates)
       .map((hex) => tileAt(world, hex))
       .find(standable);
     if (!stand) continue;
-    world.heroCoordinates = { ...stand.coordinates };
+    teleportHero(world, { ...stand.coordinates });
     if (session.progress.presence)
       session.progress.presence = {
         ...session.progress.presence,
@@ -137,7 +144,14 @@ function placeQuestEntrance(session: Session) {
 }
 
 export function playStaticBoard(locationKey: LocationKey): Session {
-  const world = createServerWorld(locationKey, `${locationKey}-map`, 'seed', HERO, NO_GEAR);
+  const world = createServerWorld(
+    locationKey,
+    `${locationKey}-map`,
+    'seed',
+    HERO,
+    NO_GEAR,
+    testGame(),
+  );
   const progress = emptyProgressState(HERO);
   progress.knowledge.skills = { a_crest: 1, a_teleport: 6 };
   progress.presence = {
@@ -152,8 +166,12 @@ export function playStaticBoard(locationKey: LocationKey): Session {
   if (firstTree) act(session, 'cut tree', firstTree, EHexActionType.CUT, HEXOBJECT_KEYS.AXE);
   session.now += DAY;
   commit(session, 'regrowth tick', tickWorld(runOf(session)));
-  if (firstTree)
-    session.log.push(`regrown: ${tileAt(session.world, firstTree)?.hexobject?.hexobjectKey}`);
+  if (firstTree) {
+    const regrown = tileAt(session.world, firstTree);
+    session.log.push(
+      `regrown: ${(regrown ? tokenOn(session.world.map, regrown) : undefined)?.hexobjectKey}`,
+    );
+  }
   const secondTree = standBeside(session, HEXOBJECT_KEYS.TREE, 1);
   if (secondTree) act(session, 'cut tree', secondTree, EHexActionType.CUT, HEXOBJECT_KEYS.AXE);
   const rock = standBeside(session, HEXOBJECT_KEYS.ROCK);

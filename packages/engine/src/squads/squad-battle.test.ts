@@ -19,6 +19,10 @@ import {
   rejection,
   squadWorld,
 } from './squad-test-setup';
+import { testTokens } from '../world/game-boards-test-setup';
+import { GameBoards } from '../world/game-boards';
+import { tokenOn } from '../world/token-commands';
+import { participantsOf, setHp, setBag } from '../battle/participants';
 
 const HERO_AT = { columnIndex: 3, rowIndex: 4 };
 const SQUAD_AT = { columnIndex: 4, rowIndex: 4 };
@@ -65,10 +69,10 @@ describe('squad battles, loot, threat and saves', () => {
     expect(rejection(lifecycle(state, { kind: 'close' }))).toBe('BATTLE_NOT_ENDED');
 
     const battle = state.battle!;
-    for (const c of battle.creatures) if (c.side === 'enemies') c.hp = 0;
-    const me = battle.creatures.find((c) => c.id === HERO)!;
-    me.hp = 3;
-    me.bag = [];
+    for (const c of participantsOf(battle)) if (c.side === 'enemies') setHp(c, 0);
+    const me = participantsOf(battle).find((c) => c.id === HERO)!;
+    setHp(me, 3);
+    setBag(me, []);
     battle.outcome = 'victory';
     battle.phase = 'ended';
 
@@ -84,7 +88,7 @@ describe('squad battles, loot, threat and saves', () => {
     expect(state.engagement).toBeUndefined();
     expect(heroAt(state)).toEqual(HERO_AT);
     expect(projectSquads(state.map, STRONG)).toEqual([]);
-    expect(tileAt(state.map, SQUAD_AT).hexobject).toBeNull();
+    expect(tokenOn(state.map, tileAt(state.map, SQUAD_AT))).toBeNull();
   });
 
   it('REQ-ENC-007: defeat keeps the squad and counts the attempt for the next battlefield seed', () => {
@@ -137,75 +141,76 @@ describe('squad battles, loot, threat and saves', () => {
     hexAction(state, EHexActionType.SCOUT, SQUAD_AT);
     findSquad(state.map, PACK)!.squad.creature.attempts = 2;
     const saved = JSON.parse(JSON.stringify(state.map.toJSON())) as ISerializedHexMap;
-    const loaded = HexMapModel.fromJSON(saved, 0);
+    const loaded = HexMapModel.fromJSON(saved, 0, { tokens: testTokens() });
     expect(findSquad(loaded, PACK)?.squad.creature).toMatchObject({ scouted: true, attempts: 2 });
   });
 });
 
-describe('B6b save migration (D1, no CONTENT_VERSION bump)', () => {
-  function savedWith(edit: (tile: ISerializedHexMap['tiles'][number]) => void): ISerializedHexMap {
-    const state = squadWorld({ squads: [], hero: HERO_AT });
-    const saved = JSON.parse(JSON.stringify(state.map.toJSON())) as ISerializedHexMap;
-    const tile = saved.tiles.find(
-      (t) => t.coordinates?.columnIndex === 6 && t.coordinates.rowIndex === 6,
-    )!;
-    edit(tile);
-    return saved;
-  }
-  const AT = { columnIndex: 6, rowIndex: 6 };
+describe('battle settlement on the source board', () => {
+  it.each(['victory', 'defeat'] as const)(
+    'REQ-BT-17 the croupier settles every engaged squad on the source board after %s',
+    (outcome) => {
+      const otherHex = { columnIndex: 4, rowIndex: 3 };
+      const otherId = idAt(HEXOBJECT_KEYS.LONE_SKELETON, otherHex);
+      const state = squadWorld({
+        hero: HERO_AT,
+        squads: [
+          { key: HEXOBJECT_KEYS.SKELETON_PACK, at: SQUAD_AT },
+          { key: HEXOBJECT_KEYS.LONE_SKELETON, at: otherHex },
+        ],
+      });
+      hexAction(state, EHexActionType.ATTACK, SQUAD_AT);
+      state.engagement!.squadIds = [PACK, otherId];
+      lifecycle(state, {
+        kind: 'start',
+        heroes: [heroBattleCreature({ id: HERO, hearts: 3, weapon: null, shield: null, bag: [] })],
+      });
+      const battle = state.battle!;
+      battle.outcome = outcome;
+      battle.phase = 'ended';
+      const game = GameBoards.ofBoard(state.map);
+      const squads = [PACK, otherId].map((id) => findSquad(state.map, id)!);
+      game.tokenEvents.drain();
 
-  it('an active tile.encounter becomes the squad token with its instance state', () => {
-    const saved = savedWith((t) => {
-      t.encounter = {
-        id: 'skeleton-pack@6-6',
-        contentId: 'skeleton-pack',
-        scouted: true,
-        status: 'active',
-        attempts: 1,
-      };
-    });
-    const loaded = HexMapModel.fromJSON(saved, 0);
-    const squad = findSquad(loaded, idAt(HEXOBJECT_KEYS.SKELETON_PACK, AT))!.squad;
-    expect(squad.creature).toMatchObject({ scouted: true, attempts: 1 });
-    expect(JSON.stringify(loaded.toJSON())).not.toContain('"encounter"');
-  });
+      const events = lifecycle(state, { kind: 'close' });
 
-  it('a legacy loot or looted encounter leaves the hex empty', () => {
-    const loot = HexMapModel.fromJSON(
-      savedWith((t) => {
-        t.encounter = { id: 'x', contentId: 'skeleton-pack', status: 'loot' };
-      }),
-      0,
-    );
-    expect(tileAt(loot, AT).hexobject).toBeNull();
+      const victory = outcome === 'victory';
+      expect(eventTypes(events)).toEqual(
+        victory ? ['SQUAD_DEFEATED', 'SQUAD_DEFEATED', 'BATTLE_CLOSED'] : ['BATTLE_CLOSED'],
+      );
+      expect(game.tokenEvents.drain()).toEqual(
+        squads.map(({ squad, tile }) => ({
+          type: victory ? 'TOKEN_REMOVED' : 'TOKEN_STATE_CHANGED',
+          payload: {
+            actor: 'CROUPIER',
+            boardId: state.map.tokenIds!.boardId,
+            tokenId: squad.id,
+            at: tile.coordinates,
+            layer: 'TOP',
+            ...(victory ? {} : { changed: ['creature'] }),
+          },
+        })),
+      );
+      for (const { squad } of squads) {
+        expect(game.tokenById(squad.id)).toBe(victory ? null : squad);
+        if (!victory) expect(squad.creature.attempts).toBe(1);
+      }
+    },
+  );
+});
 
-    const looted = HexMapModel.fromJSON(
-      savedWith((t) => {
-        t.encounter = { id: 'x', contentId: 'skeleton-pack', status: 'looted' };
-      }),
-      0,
-    );
-    expect(tileAt(looted, AT).hexobject).toBeNull();
-  });
-
-  it('a legacy skeletor hexobject becomes a lone-skeleton squad', () => {
-    const loaded = HexMapModel.fromJSON(
-      savedWith((t) => {
-        t.hexobject = { hexobjectKey: 'skeletor', groupType: 'CREATURE' } as never;
-      }),
-      0,
-    );
-    expect(findSquad(loaded, idAt(HEXOBJECT_KEYS.LONE_SKELETON, AT))).not.toBeNull();
-  });
-
-  it('an old engagement with encounterId parses to the squad id', () => {
-    const parsed = engagementSchema.parse({
+it('REQ-SAVE-22 rejects a saved encounter in place of a squad token', () => {
+  const saved = squadWorld({ squads: [], hero: HERO_AT }).map.toJSON();
+  Object.assign(saved.tiles[0], { encounter: { id: 'skeleton-pack@6-6' } });
+  expect(() => HexMapModel.fromJSON(saved, 0, { tokens: testTokens() })).toThrow(
+    expect.objectContaining({ code: 'SAVE_DOCUMENT_INVALID' }),
+  );
+  expect(
+    engagementSchema.safeParse({
       encounterId: 'bone-court@6-6',
       ambush: false,
       heroAt: { columnIndex: 5, rowIndex: 6 },
       heroIds: [HERO],
-    });
-    expect(parsed.squadId).toBe(idAt(HEXOBJECT_KEYS.BONE_COURT, AT));
-    expect(parsed.squadIds).toEqual([parsed.squadId]);
-  });
+    }).success,
+  ).toBe(false);
 });

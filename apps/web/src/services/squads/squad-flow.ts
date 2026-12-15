@@ -2,12 +2,8 @@ import { announceDelveBossDefeated, announceDelveClosed } from '@/services/delve
 import { holdsMap } from '@/services/world/held-map';
 import { watch } from 'vue';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
-import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
-import { planSquadBattle } from '@hexoflat/engine/squads/squad-battle';
-import { findSquad } from '@hexoflat/engine/squads/squad-state';
 import { MapRegistry } from '@hexoflat/engine/registry/world-map-registry';
 import { i18n } from '@/i18n';
-import { compassOf, heroCreatureFrom, type LoadoutSource } from './squad-loadout';
 import { useBattleStore } from '@/stores/battle-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useHeroStore } from '@/stores/hero-store';
@@ -21,15 +17,6 @@ import {
 } from '@/services/battle/battle-server';
 import { useBattleWarnings } from '@/composables/use-battle-warnings';
 import { closeHeroOverlays } from './close-hero-overlays';
-
-export function squadLoadoutSource(): LoadoutSource {
-  const heroStore = useHeroStore();
-  return {
-    heroId: heroStore.hero.id,
-    hearts: heroStore.hero.currentHealth,
-    maxHearts: heroStore.heroHpMax,
-  };
-}
 
 function applySquadEvent(event: DomainEvent): string | null {
   const t = i18n.global.t;
@@ -58,39 +45,31 @@ export function applySquadEvents(events: DomainEvent[]): string | null {
   return rejection;
 }
 
-function prepareDeploy() {
+function furnishDeploy() {
   const world = useWorldMapStore();
   const heroStore = useHeroStore();
   const battleStore = useBattleStore();
+  const placement = battleStore.projection?.placement;
   const engagement = battleStore.engagement;
-  const map = world.map as HexMapModel | null;
-  if (!engagement || !map || battleStore.deploy || !findSquad(map, engagement.squadId)) return;
-  const hero = heroCreatureFrom(squadLoadoutSource());
-  const plan = planSquadBattle(map, engagement, [hero]);
-  battleStore.prepare(
+  if (!placement || !engagement || battleStore.deploy) return;
+  const heroId = heroStore.hero.id;
+  battleStore.furnish(
     {
-      setup: plan.deployment.setup,
-      zones: plan.deployment.zones,
-      biome: plan.field.biome,
+      biome: placement.biome,
       place: MapRegistry.get(world.currentLocationKey)?.title ?? world.currentLocationKey,
-      approach: compassOf(plan.direction),
       ambush: engagement.ambush,
-      names: { [hero.id]: heroStore.hero.name || 'Hero' },
+      names: { [heroId]: heroStore.hero.name || 'Hero' },
     },
-    [hero.id],
-    battleStore.projection,
+    [heroId],
   );
-  battleStore.engage(engagement);
 }
 
 async function settleClosed(reply: BattleReply): Promise<void> {
   const world = useWorldMapStore();
   const battleStore = useBattleStore();
-  const closed = reply.events.find((event) => event.type === 'BATTLE_CLOSED');
-  const outcome = (closed?.payload as { outcome?: string } | undefined)?.outcome;
   const result = reply.result;
   closeHeroOverlays();
-  if (outcome === 'defeat' && result?.travel) {
+  if (result?.travel) {
     await world.respawnHeroAtCamping(result);
     announceDelveClosed(result.events);
     return;
@@ -106,6 +85,7 @@ function bindBattleBridge() {
   useBattleStore().bindBridge({
     request: sendBattle,
     onStep(step) {
+      furnishDeploy();
       logBattleEvents(step.events, step.battle);
     },
     closed: settleClosed,
@@ -128,10 +108,10 @@ export function useSquadFlow() {
   );
 
   watch(
-    () => [battleStore.engagement, battleStore.deploy, world.map] as const,
+    () => [battleStore.engagement, battleStore.projection, world.map] as const,
     () => {
-      if (battleStore.engagement && !battleStore.deploy) prepareDeploy();
-      if (battleStore.deploy && !battleStore.projection) void battleStore.start();
+      furnishDeploy();
+      if (battleStore.engagement && !battleStore.projection && world.map) void battleStore.start();
     },
     { immediate: true },
   );

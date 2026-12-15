@@ -82,7 +82,7 @@ export const ${constName} = {
   id: '${drawing.id}',
   dimension: EDimension.${drawing.dimension.toUpperCase()},
   background: '${drawing.background}',
-  legend: {
+${drawing.arrival ? `  arrival: { columnIndex: ${drawing.arrival.columnIndex}, rowIndex: ${drawing.arrival.rowIndex} },\n` : ''}  legend: {
 ${legendBody}
   },
 ${columnHeaderComment(width)}

@@ -19,8 +19,8 @@ export class BattleFlowFeature extends BaseFeature {
   private readonly campingMap = new CampingMapPage();
   private before: Snapshot | null = null;
   private shownCost = 0;
-  private walkTo: { q: number; r: number } | null = null;
-  private tappedShields: { q: number; r: number }[] = [];
+  private walkTo: { columnIndex: number; rowIndex: number } | null = null;
+  private tappedShields: { columnIndex: number; rowIndex: number }[] = [];
   private attackerId: string | null = null;
 
   private async snapshot(): Promise<Snapshot> {
@@ -188,8 +188,8 @@ export class BattleFlowFeature extends BaseFeature {
         expect(now.phase).toBe('defend');
         expect(now.activeId).toBe(hero.id);
         expect(this.creature(now, this.attackerId!)).toMatchObject({
-          q: this.creature(this.before!, this.attackerId!).q,
-          r: this.creature(this.before!, this.attackerId!).r,
+          columnIndex: this.creature(this.before!, this.attackerId!).columnIndex,
+          rowIndex: this.creature(this.before!, this.attackerId!).rowIndex,
         });
         expect(now.turnWill).toBe(0);
         await this.campingMap.battleTab.verifyHeroCardState('defend');
@@ -342,7 +342,10 @@ export class BattleFlowFeature extends BaseFeature {
           (a, b) => this.before!.heroDistances[a.id] - this.before!.heroDistances[b.id],
         )[0];
         this.attackerId = enemy.id;
-        const point = await this.campingMap.hexBoard.battleHexPoint({ q: enemy.q, r: enemy.r });
+        const point = await this.campingMap.hexBoard.battleHexPoint({
+          columnIndex: enemy.columnIndex,
+          rowIndex: enemy.rowIndex,
+        });
         if (!point) throw new Error('The battle board did not report a point for the enemy hex.');
         await this.campingMap.battleTab.clickBoardPoint(point);
         await this.campingMap.battleTab.verifyEnemySelected(enemy.id);
@@ -386,8 +389,9 @@ export class BattleFlowFeature extends BaseFeature {
       await this.campingMap.battleTab.verifyHeroCardState('aim');
       const standing = this.hero(now);
       const choice =
-        now.aimOptions.find((h) => h.q === standing.q && h.r === standing.r) ??
-        now.aimOptions[now.aimOptions.length - 1];
+        now.aimOptions.find(
+          (h) => h.columnIndex === standing.columnIndex && h.rowIndex === standing.rowIndex,
+        ) ?? now.aimOptions[now.aimOptions.length - 1];
       const point = await this.campingMap.hexBoard.battleHexPoint(choice);
       if (!point) throw new Error('The battle board did not report a point for the option hex.');
       await this.campingMap.battleTab.clickBoardPoint(point);
@@ -413,7 +417,7 @@ export class BattleFlowFeature extends BaseFeature {
     );
   }
 
-  private async pointOf(hex: { q: number; r: number }) {
+  private async pointOf(hex: { columnIndex: number; rowIndex: number }) {
     const point = await this.campingMap.hexBoard.battleHexPoint(hex);
     if (!point) throw new Error('The battle board did not report a point for that hex.');
     return point;
@@ -535,7 +539,9 @@ export class BattleFlowFeature extends BaseFeature {
       await expect
         .poll(async () => {
           const hero = this.hero(await this.snapshot());
-          return hero.q === this.walkTo!.q && hero.r === this.walkTo!.r;
+          return (
+            hero.columnIndex === this.walkTo!.columnIndex && hero.rowIndex === this.walkTo!.rowIndex
+          );
         })
         .toBe(true);
       const now = await this.snapshot();
@@ -552,7 +558,11 @@ export class BattleFlowFeature extends BaseFeature {
           const now = await this.snapshot();
           const hero = this.hero(now);
           const start = this.hero(this.before!);
-          return hero.q === start.q && hero.r === start.r && now.turnWill === this.before!.turnWill;
+          return (
+            hero.columnIndex === start.columnIndex &&
+            hero.rowIndex === start.rowIndex &&
+            now.turnWill === this.before!.turnWill
+          );
         })
         .toBe(true);
     });

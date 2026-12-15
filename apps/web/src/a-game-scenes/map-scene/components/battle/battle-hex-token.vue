@@ -17,14 +17,14 @@ import { creatureSprite } from '@/render/creature-sprites';
 
 const props = defineProps<{
   side: BattleSide;
-  kind?: string;
+  kind: string;
   init: number | null;
   active?: boolean;
   fallen?: boolean;
   plain?: boolean;
 }>();
 
-const face = computed(() => creatureSprite(props.side, props.kind));
+const face = computed(() => creatureSprite(props.kind));
 </script>
 
 <style scoped>

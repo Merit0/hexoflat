@@ -18,10 +18,13 @@ import {
   types,
 } from './delve-world-test-setup';
 import { leaveLostLevel, respawnWorld } from './respawn-world';
-import { createServerWorld, worldDropContext } from './server-world';
+import { worldDropContext } from './server-world';
 import { travelWorld, type TravelRun } from './travel';
 import { actWorld, stepWorld, tickWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
+import { createServerWorld, teleportHero, withTestHeroBack } from './hero-presence-test-setup';
 
 describe('REQ-DELVE-003 the entrances of one location', () => {
   it('REQ-DELVE-003 two entrances open two caves with their own map and tier', () => {
@@ -101,7 +104,7 @@ describe('REQ-DELVE-005 a closed entrance', () => {
     if (!dead.ok) throw new Error(dead.code);
     const outside: TravelRun = {
       ...run,
-      world: docs.get('silesia-1')!,
+      world: withTestHeroBack(docs.get('silesia-1')!),
       progress: dead.progress,
     };
     const before = structuredClone(dead.progress);
@@ -125,19 +128,22 @@ describe('REQ-DELVE-004 the way home from a delve', () => {
     for (const { hex, profileId } of drawnDelveEntrances('silesia')) {
       const table = game();
       const { run, save } = table;
-      run.world.heroCoordinates = getHexNeighbors(hex).find((near) =>
-        run.world.map.tiles.some(
-          (tile) =>
-            coordinateKey(tile.coordinates) === coordinateKey(near) &&
-            !tile.hexobject &&
-            tile.terrain === 'ground',
+      teleportHero(
+        run.world,
+        getHexNeighbors(hex).find((near) =>
+          run.world.map.tiles.some(
+            (tile) =>
+              coordinateKey(tile.coordinates) === coordinateKey(near) &&
+              tile.tokenId === null &&
+              tile.terrain === 'ground',
+          ),
         ),
-      )!;
+      );
       for (const tile of run.world.map.tiles) tile.isRevealed = true;
       const entered = travel(run, hex);
       expect(worldDropContext(entered.destination).mapTier).toBe(delveProfileOf(profileId).tier);
       save(entered.destination);
-      run.world.heroCoordinates = { columnIndex: 2, rowIndex: 9 };
+      teleportHero(run.world, { columnIndex: 2, rowIndex: 9 });
       const back: TravelRun = { ...run, world: entered.destination, progress: entered.progress };
       const left = travel(back, place(entered.destination, HEXOBJECT_KEYS.CAVE_EXIT));
       expect(hexDistance(left.destination.heroCoordinates!, hex)).toBe(1);
@@ -165,7 +171,7 @@ describe('REQ-DELVE-004 the way home from a delve', () => {
 describe('a cave of an older save that no delve holds', () => {
   function legacy() {
     const { run } = game();
-    const world = createServerWorld('cave', 'legacy-cave', 'seed', HERO, NO_GEAR);
+    const world = createServerWorld('cave', 'legacy-cave', 'seed', HERO, NO_GEAR, testGame());
     return { ...run, world };
   }
 
@@ -185,7 +191,7 @@ describe('a cave of an older save that no delve holds', () => {
 describe('a level whose document is lost', () => {
   it('frees its delve and moves the hero to the camp, and only its own delve', () => {
     const { run, gate } = inside();
-    const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR);
+    const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR, testGame());
     const home = leaveLostLevel(run.progress, camp, run.inventory);
     expect(home.progress.presence).toMatchObject({ locationKey: 'camping', mapId: 'camp-1' });
     expect(home.progress.delves?.records[gate.id]).toBeUndefined();
@@ -274,7 +280,7 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
   });
 
   it('REQ-DELVE-020 500 seeds: the exit is always beside the arrival hex', () => {
-    const surface = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR);
+    const surface = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR, testGame());
     const gate = entrance(surface, NORTH);
     for (let n = 0; n < 500; n += 1) {
       const { run } = game();
@@ -283,10 +289,12 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
       const tile = world.map.tiles.find(
         ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(gate.coordinates),
       )!;
-      (tile.hexobject as { construction?: object }).construction = { delveProfileId: profile };
+      (tokenOn(world.map, tile) as { construction?: object }).construction = {
+        delveProfileId: profile,
+      };
       const { destination } = travel({ ...run, world }, gate.coordinates);
       const exits = destination.map.tiles.filter(
-        ({ hexobject }) => hexobject?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
+        (tile) => tokenOn(destination.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
       );
       expect(
         exits.some((exit) => hexDistance(exit.coordinates, destination.heroCoordinates!) === 1),

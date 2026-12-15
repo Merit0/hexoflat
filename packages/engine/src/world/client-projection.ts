@@ -1,5 +1,8 @@
+import { boardKeepsFog, type FogBoard } from './board-fog';
+import { TransitionOverridesSchema } from '../content/transition-contract';
+import type { ClientEngagement, Engagement } from '../squads/engagement';
 import { sha256Hex } from '../utils/hash/sha256';
-import type { SerializedWorld } from './server-world';
+import type { ClientWorldSnapshot, SerializedWorld } from './server-world';
 import type { TileDiff } from './tile-diff';
 import { squadWatchRadius } from '../squads/squad-vision';
 import { EHexCollision } from '../abstraction/hexobject-abstraction';
@@ -78,9 +81,8 @@ function foggedCell<T extends object>(tile: T): T {
   return { ...cell, hexobject: null, resourceSpawner: null, pendingAction: null } as T;
 }
 
-export function projectedBoardOf(descriptor: unknown, view: BoardView): ProjectedBoard {
-  const isStatic = (descriptor as { kind?: unknown } | null)?.kind === 'STATIC';
-  return isStatic && view === 'PLAYER' ? 'FOGGED' : 'UNFOGGED';
+export function projectedBoardOf(board: FogBoard, view: BoardView): ProjectedBoard {
+  return boardKeepsFog(board) && view === 'PLAYER' ? 'FOGGED' : 'UNFOGGED';
 }
 
 export function projectTileForClient<T extends object>(tile: T, board: ProjectedBoard): T {
@@ -99,6 +101,17 @@ export function projectTileForClient<T extends object>(tile: T, board: Projected
   return copy;
 }
 
+export function projectEngagementForClient(engagement: Engagement | null): ClientEngagement | null {
+  if (!engagement) return null;
+  const { ambush, heroAt, heroIds, startItems } = engagement;
+  return {
+    ambush,
+    heroAt: { ...heroAt },
+    heroIds: [...heroIds],
+    startItems: structuredClone(startItems),
+  };
+}
+
 export function projectDiffsForClient(
   diffs: readonly TileDiff[],
   board: ProjectedBoard,
@@ -106,7 +119,23 @@ export function projectDiffsForClient(
   return diffs.map((diff) => ({ ...diff, tile: projectTileForClient(diff.tile, board) }));
 }
 
+type ConfigPlacement = SerializedWorld['map']['config'][number];
+
+function withoutTransition(placement: ConfigPlacement): ConfigPlacement {
+  const overrides = placement.hexobject?.overrides;
+  if (!overrides || !Object.keys(TransitionOverridesSchema.shape).some((key) => key in overrides))
+    return placement;
+  const kept = Object.fromEntries(
+    Object.entries(overrides).filter(([key]) => !(key in TransitionOverridesSchema.shape)),
+  );
+  return { ...placement, hexobject: { ...placement.hexobject!, overrides: kept } };
+}
+
 function projectConfigForClient(map: SerializedWorld['map'], board: ProjectedBoard) {
+  return visibleConfig(map, board).map(withoutTransition);
+}
+
+function visibleConfig(map: SerializedWorld['map'], board: ProjectedBoard) {
   if (board !== 'FOGGED') return map.config;
   const seen = new Set(
     map.tiles.filter(seenOnBoard).map((tile) => coordinateKey(tile.coordinates!)),
@@ -134,10 +163,14 @@ function projectDescriptorForClient(descriptor: unknown): unknown {
   };
 }
 
-export function projectWorldForClient(world: SerializedWorld, view: BoardView): SerializedWorld {
-  const board = projectedBoardOf(world.descriptor, view);
+export function projectWorldForClient(
+  world: SerializedWorld,
+  view: BoardView,
+): ClientWorldSnapshot {
+  const board = projectedBoardOf(world, view);
   const projected = {
     ...world,
+    engagement: projectEngagementForClient(world.engagement),
     worldSeed: cosmeticSeedFor(world.worldSeed),
     descriptor: projectDescriptorForClient(world.descriptor),
     map: {
@@ -149,5 +182,7 @@ export function projectWorldForClient(world: SerializedWorld, view: BoardView): 
   };
   delete projected.boardGeneration;
   delete projected.entryPuzzle;
+  delete projected.nextTokenSerial;
+  delete projected.owner;
   return projected;
 }

@@ -1,7 +1,7 @@
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import type { BattleHex } from '@hexoflat/engine/battle/battle-state';
 import type { BattleAnimationStep } from './battle-animation-plan';
 import { BATTLE_MOTION } from './battle-timing';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 
 export interface Point {
   x: number;
@@ -44,7 +44,7 @@ export interface StrikeFx {
 }
 
 export interface AnimationGeometry {
-  centreOf(hex: BattleHex): Point;
+  centreOf(hex: IHexCoordinates): Point;
   tileHeight: number;
 }
 
@@ -65,7 +65,7 @@ export function movesToken(step: BattleAnimationStep): boolean {
   return step.kind !== 'strike';
 }
 
-function slidePoint(path: BattleHex[], t: number, geo: AnimationGeometry): Point {
+function slidePoint(path: IHexCoordinates[], t: number, geo: AnimationGeometry): Point {
   const legs = path.length - 1;
   const at = easeInOut(t) * legs;
   const leg = Math.min(legs - 1, Math.floor(at));

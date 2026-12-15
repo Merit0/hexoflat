@@ -3,17 +3,14 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
-import { upcastToken } from '@hexoflat/engine/inventory/upcast-item-tokens';
+import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import { CAMP_BOOK_HEX } from '@hexoflat/engine/knowledge/camp-book';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { battleWith, giveTurn, hero, skeleton } from '@hexoflat/engine/battle/battle-test-setup';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
-import {
-  ensureExpedition,
-  readServerDocument,
-  writeServerDocument,
-} from '../expedition/expedition-store';
-import { deserializeWorld, onHeldMap, placeHeroIn, serializeWorld } from './world-test-support';
+import { ensureExpedition } from '../expedition/expedition-store';
+import { saveWorldDocument } from './world-documents';
+import { onHeldMap, placeHeroIn, readStoredWorld } from './world-test-support';
 import { WorldService } from './world.service';
 
 describe.skipIf(!inject('dbAvailable'))('A05 Wisdom persistence (real Postgres)', () => {
@@ -58,7 +55,7 @@ describe.skipIf(!inject('dbAvailable'))('A05 Wisdom persistence (real Postgres)'
       type: EHexobjectGroup.EQUIPMENT,
       amount: 1,
       token: {
-        ...upcastToken(heroId, 'wisdom', 'shield')!,
+        ...testItemToken(heroId, 'wisdom', 'shield')!,
         attributes: [{ key: 'wisdom', value: 4 }],
       },
     };
@@ -130,18 +127,15 @@ describe.skipIf(!inject('dbAvailable'))('A05 Wisdom persistence (real Postgres)'
     await placeHeroIn(world, userId, heroId, 'camping');
     const current = await progress(userId, heroId);
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-    const key = `srv-world:${current.state.presence!.mapId}`;
-    const held = deserializeWorld(
-      JSON.parse((await readServerDocument(kit.db, expeditionId, key))!),
-      0,
-    );
+    const held = await readStoredWorld(kit.db, expeditionId, current.state.presence!.mapId);
     held.battle = giveTurn(
-      battleWith([hero({ q: 0, r: 0 }, { id: heroId }), skeleton('s1', { q: 1, r: 0 })]),
+      battleWith([
+        hero({ columnIndex: 9, rowIndex: 8 }, { id: heroId }),
+        skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
+      ]),
       [heroId, 's1'],
     );
-    await kit.db.transaction((tx) =>
-      writeServerDocument(tx, expeditionId, key, JSON.stringify(serializeWorld(held))),
-    );
+    await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
     const fixture = (await world.battleFixture(userId, heroId, { kind: 'saw-task' })) as {
       taskCorrectOption: number;
     };

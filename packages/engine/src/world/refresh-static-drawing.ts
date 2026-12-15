@@ -4,7 +4,10 @@ import { revealHeroSight, type HeroSight } from '../map/hero-fog';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
 import { MapRegistry } from '../registry/world-map-registry';
-import { buildServerWorld, type ServerWorld } from './server-world';
+import type { ServerWorld } from './server-world';
+import { openBoard } from './open-board';
+import type { GameBoards } from './game-boards';
+import { liftHero, placeHeroOn, returnHexOf } from './hero-presence';
 
 export function hasOutdatedDrawing(
   world: Pick<ServerWorld, 'locationKey' | 'descriptor'>,
@@ -17,22 +20,26 @@ export function hasOutdatedDrawing(
 
 function isOpenGround(map: HexMapModel, at: IHexCoordinates): boolean {
   const tile = cellAt(cellIndexOf(map), at);
-  return canEnter(tile, HERO_ARRIVAL) && !tile.exit && !tile.hexobject;
+  return canEnter(tile, HERO_ARRIVAL, map) && !tile.exit && tile.tokenId === null;
 }
 
 export function rebuildOutdatedDrawing(
   world: ServerWorld,
   heroId: string,
   sight: HeroSight,
+  game: GameBoards,
 ): ServerWorld | null {
   if (world.battle || world.engagement || !hasOutdatedDrawing(world)) return null;
-  const { locationKey, mapId, worldSeed, heroCoordinates } = world;
-  const definition = MapRegistry.get(locationKey);
-  const fresh = buildServerWorld(
-    { locationKey, mapId, worldSeed, recipe: definition.recipe, heroId, sight },
-    definition.create({ seed: worldSeed }),
+  const { locationKey, mapId, worldSeed } = world;
+  const heroCoordinates = returnHexOf(world);
+  const hero = liftHero(world, heroId);
+  const fresh = openBoard(
+    { kind: 'STATIC', locationKey, mapId, worldSeed },
+    { heroId, sight, game },
   );
-  if (!heroCoordinates || !isOpenGround(fresh.map, heroCoordinates)) return fresh;
-  revealHeroSight(fresh.map, heroCoordinates, sight);
-  return { ...fresh, heroCoordinates: { ...heroCoordinates } };
+  const kept = heroCoordinates && isOpenGround(fresh.map, heroCoordinates);
+  if (kept) revealHeroSight(fresh.map, heroCoordinates, sight);
+  if (kept) fresh.heroCoordinates = { ...heroCoordinates };
+  if (hero) placeHeroOn(fresh, hero);
+  return fresh;
 }

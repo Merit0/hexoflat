@@ -1,4 +1,4 @@
-import type { BattleCreature } from '@hexoflat/engine/battle/battle-state';
+import type { BattleCreatureView as BattleCreature } from '@hexoflat/engine/battle/battle-state';
 import type { BattleProjection } from '@hexoflat/engine/battle/projection';
 import { livingOnSide } from '@hexoflat/engine/battle/battle-board';
 import { battleDistance } from '@hexoflat/engine/battle/hex-battle-geom';

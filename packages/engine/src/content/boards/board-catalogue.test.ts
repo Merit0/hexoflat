@@ -82,10 +82,12 @@ describe('board catalogue: a new world board', () => {
   });
 
   it('is reached by travel across the east edge and left the same way', async () => {
-    const { createServerWorld } = await import('../../world/server-world');
+    const { createServerWorld } = await import('../../world/hero-presence-test-setup');
     const { travelWorld } = await import('../../world/travel');
     const { emptyProgressState } = await import('../../aggregates/progress-state');
     const { emptyInventoryState } = await import('../../inventory/inventory-state');
+    const { testGame } = await import('../../world/game-boards-test-setup');
+    const { teleportHero } = await import('../../world/hero-presence-test-setup');
     const run = (world: ReturnType<typeof createServerWorld>) => ({
       world,
       progress: emptyProgressState('hero'),
@@ -94,11 +96,13 @@ describe('board catalogue: a new world board', () => {
       now: 1_000,
       loadStored: () => null,
       loadById: () => null,
-      create: (key: LocationKey) => createServerWorld(key, `fresh-${key}`, 'seed', 'hero', NO_GEAR),
+      create: (key: LocationKey) =>
+        createServerWorld(key, `fresh-${key}`, 'seed', 'hero', NO_GEAR, testGame()),
+      game: testGame(),
     });
 
-    const east = createServerWorld('silesia-east', 'east-1', 'seed', 'hero', NO_GEAR);
-    east.heroCoordinates = { columnIndex: 17, rowIndex: 8 };
+    const east = createServerWorld('silesia-east', 'east-1', 'seed', 'hero', NO_GEAR, testGame());
+    teleportHero(east, { columnIndex: 17, rowIndex: 8 });
     const there = travelWorld(run(east), { kind: 'exit' });
     if (!there.ok) throw new Error(there.code);
     expect(there.destination.locationKey).toBe(FAR_EAST);

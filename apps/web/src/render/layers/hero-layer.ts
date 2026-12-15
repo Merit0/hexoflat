@@ -1,13 +1,13 @@
 import type { Container } from 'pixi.js';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { calcHexPixelPosition, coordinateKey } from '@hexoflat/engine/utils/hex-utils';
-import { CREATURE_SPRITES } from '@/render/creature-sprites';
+import { HERO_SPRITE } from '@/render/creature-sprites';
 import { createHexToken } from '@/render/hex-token';
 import { easeOutCubic, runTween, type Tween } from '@/render/tween';
 import { PORTAL_FX } from '@/render/portal-fx-config';
 import { registerHeroToken } from '@/render/render-stats';
 
-const HERO_SPRITE_URL = CREATURE_SPRITES.hero;
+const HERO_SPRITE_URL = HERO_SPRITE;
 
 const MOVE_DURATION_MS = 180;
 

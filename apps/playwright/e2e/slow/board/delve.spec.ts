@@ -68,13 +68,15 @@ test.describe('delves behind the cave entrances', { tag: ['@board'] }, () => {
     await delve.verifyEntranceState('caveEntrance', 'CLOSED');
   });
 
-  test('REQ-DELVE-015 the boss reveals a portal back to the entrance and closes the delve', async () => {
-    test.setTimeout(180_000);
-    const delve = new DelveFeature();
-    await delve.enter('caveEntrance');
-    await delve.solveSecretPath();
-    await delve.reachBossLevel();
-    await delve.defeatBoss();
-    await delve.leaveThroughBossPortal('caveEntrance');
-  });
+  for (const levelTwo of ['boss', 'cave'] as const) {
+    test(`REQ-DELVE-015 the boss reveals a portal back to the entrance and closes the delve (level 2: ${levelTwo})`, async () => {
+      test.setTimeout(180_000);
+      const delve = new DelveFeature();
+      await delve.enter('caveEntrance');
+      await delve.skipSecretPath();
+      await delve.reachBossLevel(levelTwo);
+      await delve.defeatBoss();
+      await delve.leaveThroughBossPortal('caveEntrance');
+    });
+  }
 });

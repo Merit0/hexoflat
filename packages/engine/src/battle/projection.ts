@@ -1,10 +1,20 @@
 import { dimensionOfTokenType, type EDimension } from '../dimensions/dimensions';
 import type { DomainEvent } from '../commands/types';
-import type { BattleHex, BattleSide, BattleState, GroundItem, PendingStrike } from './battle-state';
+import type {
+  BattlePlacement,
+  BattleSide,
+  BattleState,
+  BattleSnapshot,
+  GroundItem,
+  PendingStrike,
+} from './battle-state';
 import { lootLeft } from './collect';
 import { creatureById } from './battle-board';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 
-export type ProjectedStrike = Omit<PendingStrike, 'fromHex'> & { fromHex: BattleHex | null };
+import { fieldOf, participantsOf, participantSnapshot, shieldsOf } from './participants';
+
+export type ProjectedStrike = Omit<PendingStrike, 'fromHex'> & { fromHex: IHexCoordinates | null };
 type HiddenFields =
   | 'pending'
   | 'seed'
@@ -19,14 +29,16 @@ type HiddenFields =
   | 'dropContext'
   | 'enemyLootTiers'
   | 'critOverride'
-  | 'uniqueDropOverride';
+  | 'uniqueDropOverride'
+  | 'placement';
 export interface ProjectedCollect {
-  graves: { hex: BattleHex; examined: boolean }[];
+  graves: { hex: IHexCoordinates; examined: boolean }[];
   items: GroundItem[];
 }
-export type BattleProjection = Omit<BattleState, HiddenFields> & {
+export type BattleProjection = Omit<BattleSnapshot, HiddenFields> & {
   viewer: BattleSide;
   dimension?: EDimension;
+  placement?: Pick<BattlePlacement, 'biome'>;
   collect?: ProjectedCollect;
   lootLeft?: boolean;
   pending: ProjectedStrike[];
@@ -53,8 +65,24 @@ function projectStrike(
   return { ...strike, fromHex: own ? { ...strike.fromHex } : null };
 }
 
-function publicPart(state: BattleState, viewer: BattleSide): Omit<BattleState, HiddenFields> {
-  const copy: Partial<BattleState> = structuredClone(state);
+function publicPart(state: BattleState, viewer: BattleSide): Omit<BattleSnapshot, HiddenFields> {
+  const { id, seed, boardId: _, ...control } = state;
+  const copy: Partial<BattleSnapshot> = {
+    id,
+    seed,
+    field: fieldOf(state),
+    creatures: participantsOf(state).map((participant) => participantSnapshot(state, participant)),
+    ...Object.fromEntries(
+      Object.entries(structuredClone(control)).flatMap<[string, unknown]>(([key, value]) =>
+        key === 'struckHands'
+          ? [
+              [key, value],
+              ['placedShields', shieldsOf(state)],
+            ]
+          : [[key, value]],
+      ),
+    ),
+  };
   delete copy.seed;
   delete copy.pending;
   delete copy.reaction;
@@ -69,12 +97,13 @@ function publicPart(state: BattleState, viewer: BattleSide): Omit<BattleState, H
   delete copy.lootEnabled;
   delete copy.fallen;
   delete copy.collect;
+  delete copy.placement;
   if (copy.task) copy.task = { ...copy.task, answer: 0 };
   copy.creatures = copy.creatures?.map((creature) =>
     creature.side === viewer ? creature : { ...creature, bag: [] },
   );
   if (creatureById(state, state.activeId)?.side !== viewer) copy.undo = [];
-  return copy as Omit<BattleState, HiddenFields>;
+  return copy as Omit<BattleSnapshot, HiddenFields>;
 }
 
 function collectPart(state: BattleState): Pick<BattleProjection, 'collect' | 'lootLeft'> {
@@ -120,6 +149,7 @@ export function projectBattleForViewer(state: BattleState, viewer: BattleSide): 
     ...publicPart(state, viewer),
     viewer,
     ...(state.dropContext ? { dimension: dimensionOfTokenType(state.dropContext.tokenType) } : {}),
+    ...(state.placement ? { placement: { biome: state.placement.biome } } : {}),
     pending,
     reaction,
     shieldsRaised: false,
@@ -127,7 +157,7 @@ export function projectBattleForViewer(state: BattleState, viewer: BattleSide): 
   };
   if (state.reaction?.stage === 'aim') return aimView(state, view, viewer);
   return hidesActiveShields(state, viewer)
-    ? { ...view, placedShields: [], shieldsRaised: state.placedShields.length > 0 }
+    ? { ...view, placedShields: [], shieldsRaised: shieldsOf(state).length > 0 }
     : view;
 }
 
@@ -142,12 +172,12 @@ export function projectBattleEvent(
     return { type: event.type, payload: { creatureId: shield.creatureId } };
   }
   if (event.type === 'REACTION_AIMING') {
-    const aiming = event.payload as { attackerId: string; options: BattleHex[] };
+    const aiming = event.payload as { attackerId: string; options: IHexCoordinates[] };
     if (attackerSide(state, aiming.attackerId) === viewer) return event;
     return { type: event.type, payload: { ...aiming, options: [] } };
   }
   if (event.type !== 'STRIKE_DEALT') return event;
-  const payload = event.payload as { attackerId: string; fromHex: BattleHex };
+  const payload = event.payload as { attackerId: string; fromHex: IHexCoordinates };
   if (attackerSide(state, payload.attackerId) === viewer) return event;
   return { type: event.type, payload: { ...payload, fromHex: null } };
 }

@@ -19,7 +19,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
-import type { BattleHex } from '@hexoflat/engine/battle/battle-state';
 import BattleBanner from '@/components/battle/battle-banner.vue';
 import type { BattleBannerProps } from '@/render/battle/battle-banner';
 import { useBattleBoard, type BattleBoardScene } from '@/render/battle/use-battle-board';
@@ -27,6 +26,7 @@ import type { BattleOverlayModel } from '@/render/battle/battle-overlay-model';
 import type { BattleMovePreview } from '@/composables/battle-board-tap';
 import type { TileAnchor } from '@/render/layers/tiles-layer';
 import type { BoardCamera, BoardFrame } from '@/render/board-camera';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 
 const props = defineProps<{
   scene: BattleBoardScene;
@@ -38,9 +38,9 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  'hex-tap': [hex: BattleHex];
-  'hex-hover': [hex: BattleHex | null];
-  'hex-pointer': [hex: BattleHex | null, anchor: TileAnchor | null];
+  'hex-tap': [hex: IHexCoordinates];
+  'hex-hover': [hex: IHexCoordinates | null];
+  'hex-pointer': [hex: IHexCoordinates | null, anchor: TileAnchor | null];
   animating: [busy: boolean];
   camera: [camera: BoardCamera];
 }>();

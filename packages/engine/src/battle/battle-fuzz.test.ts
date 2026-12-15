@@ -1,4 +1,6 @@
 import { locationDropContext } from '../registry/location-drop-context';
+import { battleHexLook } from './battle-field';
+import { pushableAt } from './battle-board';
 import { describe, expect, it } from 'vitest';
 import type { DomainEvent } from '../commands/types';
 import { createSeededRandom } from '../utils/random-seeded';
@@ -6,14 +8,18 @@ import { applyBattleCommand } from './apply-battle';
 import type { BattleAction } from './battle-commands';
 import { BATTLE_RULES } from './battle-content';
 import { creatureById, isAlive } from './battle-fuzz-helpers';
-import { battleStateSchema, type BattleHex, type BattleState } from './battle-state';
+import { type BattleState } from './battle-state';
 import { battlefieldSeed, generateBattlefield } from './battlefield';
 import { deployBattle } from './battlefield-setup';
-import { hexKey, hexNeighbours, sameHex } from './hex-battle-geom';
+import { hexNeighbours } from './hex-battle-geom';
 import { hero, TEST_TOKEN_SECRET } from './battle-test-setup';
 import { projectBattleForViewer } from './projection';
 import { shieldCapacity } from './defend';
-import { startBattle } from './start-battle';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '../utils/hex-utils';
+import { battleBoardMapId } from './battle-field';
+import { participantsOf, shieldsOf, hpOf, maxHpOf, positionOf, fieldOf } from './participants';
+import { checkTestBattle, snapshotTestBattle, testBattleStart } from './battle-entry-test-setup';
 
 const BATTLES = Number(process.env.FUZZ_BATTLES ?? 120);
 const MAX_COMMANDS = 600;
@@ -29,9 +35,9 @@ type Rng = () => number;
 const pick = <T>(items: T[], rng: Rng): T => items[Math.floor(rng() * items.length)];
 
 function randomAction(battle: BattleState, rng: Rng): BattleAction {
-  const heroes = battle.creatures.filter((c) => c.side === 'heroes' && isAlive(c));
+  const heroes = participantsOf(battle).filter((c) => c.side === 'heroes' && isAlive(c));
   const me = pick(heroes, rng);
-  const foes = battle.creatures.filter((c) => c.side === 'enemies' && isAlive(c));
+  const foes = participantsOf(battle).filter((c) => c.side === 'enemies' && isAlive(c));
   const view = projectBattleForViewer(battle, 'heroes');
   const roll = rng();
   if (battle.task) {
@@ -48,14 +54,14 @@ function randomAction(battle: BattleState, rng: Rng): BattleAction {
   }
   if (battle.reaction?.stage === 'block') {
     const ring = view.pending[0]?.ring ?? [];
-    if (roll < 0.1) return { kind: 'move', hex: pick(hexNeighbours(me.pos), rng) };
+    if (roll < 0.1) return { kind: 'move', hex: pick(hexNeighbours(positionOf(battle, me)), rng) };
     if (roll < 0.45 && ring.length) return { kind: 'place-shield', hex: pick(ring, rng) };
-    if (roll < 0.55 && battle.placedShields.length)
-      return { kind: 'remove-shield', hex: pick(battle.placedShields, rng) };
+    if (roll < 0.55 && shieldsOf(battle).length)
+      return { kind: 'remove-shield', hex: pick(shieldsOf(battle), rng) };
     if (roll < 0.7) return { kind: 'take-hit' };
     return { kind: 'reaction-timeout' };
   }
-  if (roll < 0.5) return { kind: 'move', hex: pick(hexNeighbours(me.pos), rng) };
+  if (roll < 0.5) return { kind: 'move', hex: pick(hexNeighbours(positionOf(battle, me)), rng) };
   if (roll < 0.72 && foes.length)
     return {
       kind: 'strike',
@@ -71,7 +77,8 @@ function randomAction(battle: BattleState, rng: Rng): BattleAction {
       right: pick(['sword', 'dagger', null, 'nonsense'], rng),
       left: pick(['wooden-shield', null, 'sword'], rng),
     };
-  if (roll < 0.94) return { kind: 'place-shield', hex: pick(hexNeighbours(me.pos), rng) };
+  if (roll < 0.94)
+    return { kind: 'place-shield', hex: pick(hexNeighbours(positionOf(battle, me)), rng) };
   if (roll < 0.96) return { kind: 'use-item', hand: pick(['right', 'left'] as const, rng) };
   if (roll < 0.98) return { kind: 'swap-item', hand: 'left', bagIndex: Math.floor(rng() * 3) };
   return { kind: 'take-hit' };
@@ -79,21 +86,20 @@ function randomAction(battle: BattleState, rng: Rng): BattleAction {
 
 function violations(battle: BattleState, events: DomainEvent[], before: BattleState): string[] {
   const bad: string[] = [];
-  const parsed = battleStateSchema.safeParse(battle);
+  const parsed = checkTestBattle(battle);
   if (!parsed.success) bad.push(`schema: ${parsed.error.issues[0]?.message}`);
-  const alive = battle.creatures.filter(isAlive);
+  const alive = participantsOf(battle).filter(isAlive);
   const seen = new Set<string>();
-  for (const creature of battle.creatures) {
-    if (creature.hp < 0 || creature.hp > creature.maxHp)
-      bad.push(`hp ${creature.id} ${creature.hp}`);
+  for (const creature of participantsOf(battle)) {
+    if (hpOf(creature) < 0 || hpOf(creature) > maxHpOf(creature))
+      bad.push(`hp ${creature.id} ${hpOf(creature)}`);
     if (!isAlive(creature)) continue;
-    const key = hexKey(creature.pos);
+    const key = coordinateKey(positionOf(battle, creature));
     if (seen.has(key)) bad.push(`two creatures on ${key}`);
     seen.add(key);
-    const terrain = battle.board[key];
+    const terrain = battleHexLook(fieldOf(battle), positionOf(battle, creature));
     if (!terrain || terrain === 'wall') bad.push(`${creature.id} stands on ${terrain}`);
-    if (battle.boulders.some((b) => sameHex(b.pos, creature.pos)))
-      bad.push(`${creature.id} in a boulder`);
+    if (pushableAt(battle, positionOf(battle, creature))) bad.push(`${creature.id} in a boulder`);
   }
   if (battle.turnWill < 0) bad.push(`will ${battle.turnWill}`);
   if (battle.phase === 'ended') {
@@ -110,7 +116,7 @@ function violations(battle: BattleState, events: DomainEvent[], before: BattleSt
       if (battle.phase !== 'defend' || battle.activeId !== reaction.defenderId)
         bad.push('block stage without the defender active');
       const defender = creatureById(battle, reaction.defenderId);
-      if (defender && battle.placedShields.length > shieldCapacity(defender, BATTLE_RULES))
+      if (defender && shieldsOf(battle).length > shieldCapacity(defender, BATTLE_RULES))
         bad.push('more shields than the capacity');
     } else if (battle.phase !== 'act' || battle.activeId !== reaction.attackerId) {
       bad.push('aim stage without the attacker active');
@@ -119,7 +125,7 @@ function violations(battle: BattleState, events: DomainEvent[], before: BattleSt
   } else {
     if (battle.phase !== 'act') bad.push(`phase ${battle.phase} without a reaction`);
     if (battle.pending.length) bad.push('pending strikes without a reaction');
-    if (battle.placedShields.length && !before.reaction) bad.push('shields outside a window');
+    if (shieldsOf(battle).length && !before.reaction) bad.push('shields outside a window');
   }
   if (reaction?.stage === 'block' && active) {
     const watcher = active.side === 'heroes' ? 'enemies' : 'heroes';
@@ -147,15 +153,22 @@ function playBattle(n: number): { bad: string[]; outcome: string; log: string[] 
   const heroCount = 1 + (n % 3 === 0 ? 1 : 0);
   const { setup } = deployBattle({
     battleId: `fuzz-${n}`,
-    field: generateBattlefield('crypt', battlefieldSeed(`fuzz-${n}`, 0)),
+    field: generateBattlefield(
+      'crypt',
+      battlefieldSeed(`fuzz-${n}`, 0),
+      battleBoardMapId(battlefieldSeed(`fuzz-${n}`, 0)),
+    ),
     heroes: Array.from({ length: heroCount }, (_, i) =>
-      hero({ q: 0, r: 0 }, { id: `hero-${i}`, hp: 6 + (n % 5), maxHp: 6 + (n % 5) }),
+      hero(
+        { columnIndex: 9, rowIndex: 8 },
+        { id: `hero-${i}`, hp: 6 + (n % 5), maxHp: 6 + (n % 5) },
+      ),
     ),
     members: squad,
     direction: { x: -1, y: 0 },
     ambush: n % 4 === 0,
   });
-  let battle = startBattle({ ...setup, tokenSecret: TEST_TOKEN_SECRET }, BATTLE_RULES).battle;
+  let battle = testBattleStart({ ...setup, tokenSecret: TEST_TOKEN_SECRET }, BATTLE_RULES).battle;
   battle.dropContext = locationDropContext('cave');
   const log: string[] = [];
   const bad: string[] = [];
@@ -175,7 +188,7 @@ function playBattle(n: number): { bad: string[]; outcome: string; log: string[] 
       bad.push(`a rejected command changed the state: ${log.at(-1)}`);
     battle = result.battle ?? before;
     if (i % 20 === 0) {
-      const restored = battleStateSchema.safeParse(JSON.parse(JSON.stringify(battle)));
+      const restored = checkTestBattle(JSON.parse(JSON.stringify(snapshotTestBattle(battle))));
       if (!restored.success)
         bad.push(`a saved state does not load: ${restored.error.issues[0]?.message}`);
       else if (JSON.stringify(restored.data) !== JSON.stringify(restored.data))

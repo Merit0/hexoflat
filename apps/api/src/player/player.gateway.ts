@@ -1,4 +1,4 @@
-import { Inject } from '@nestjs/common';
+import { Inject, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import {
   ConnectedSocket,
@@ -10,6 +10,10 @@ import {
 } from '@nestjs/websockets';
 import type { DefaultEventsMap, Namespace, Socket } from 'socket.io';
 import { z } from 'zod';
+import {
+  SaveDocumentInvalidError,
+  SaveFormatUnsupportedError,
+} from '@hexoflat/engine/world/save-document-error';
 import { verifyAccessToken } from '../auth/jwt-auth.guard';
 import { DB, type Db } from '../db/db.module';
 import { HeroesService } from '../heroes/heroes.service';
@@ -18,6 +22,9 @@ import { WorldService } from '../world/world.service';
 import { QuestRunService } from '../quests/quest-run.service';
 import { PlayerCommandService } from './player-command.service';
 import { PlayerCommandError, type PlayerErrorCode } from './player-command.types';
+import { noArrivalLine } from '../world/no-arrival-log';
+
+const logger = new Logger('PlayerGateway');
 
 interface PlayerSocketData {
   userId: string;
@@ -185,10 +192,14 @@ export class PlayerGateway implements OnGatewayInit, OnGatewayDisconnect {
   }
 
   private fail(client: PlayerSocket, error: unknown, commandId?: unknown): void {
-    const code: PlayerErrorCode | 'INTERNAL' =
+    const noArrival = noArrivalLine(error);
+    if (noArrival) logger.error(noArrival);
+    const code =
       typeof error === 'string'
         ? (error as PlayerErrorCode)
-        : error instanceof PlayerCommandError
+        : error instanceof PlayerCommandError ||
+            error instanceof SaveFormatUnsupportedError ||
+            error instanceof SaveDocumentInvalidError
           ? error.code
           : 'INTERNAL';
     client.emit('hero:error', {

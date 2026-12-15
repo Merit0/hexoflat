@@ -3,9 +3,10 @@ import { HexMapBuilder } from './builders/hex-map-builder';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
 import { findTilesMissingSpawners } from './resource-hydration';
+import { testGame } from '../world/game-boards-test-setup';
 
 function buildMap(width = 3, height = 3) {
-  return new HexMapBuilder().name('hydration').width(width).height(height).build();
+  return new HexMapBuilder(testGame()).name('hydration').width(width).height(height).build();
 }
 
 function configFor(coords: { columnIndex: number; rowIndex: number }[]) {

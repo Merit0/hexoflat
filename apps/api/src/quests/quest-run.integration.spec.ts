@@ -7,8 +7,9 @@ import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state'
 import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spot';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
+import { journeyOf, journeyTop } from '@hexoflat/engine/world/journey';
 import { eq } from 'drizzle-orm';
-import { itemLedger } from '../db/schema';
+import { commandJournal, itemLedger } from '../db/schema';
 import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
 import { WorldService } from '../world/world.service';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
@@ -84,7 +85,11 @@ describe.skipIf(!dbAvailable)('the seeker run on the server (real Postgres)', ()
     expect(entered.result).toBe('applied');
     expect(entered.quest).toMatchObject({ phase: 'walking' });
     const start = await stateOf(userId, heroId);
-    expect(start.presence).toBeNull();
+    expect(start.presence).toEqual({
+      locationKey: 'silesia',
+      mapId: entered.quest?.board?.mapId,
+      coordinates: entered.quest?.position,
+    });
     expect(start.day?.questsCompleted).toBe(0);
 
     const trail = (await trailOf(userId, heroId))!;
@@ -108,7 +113,7 @@ describe.skipIf(!dbAvailable)('the seeker run on the server (real Postgres)', ()
     expect(await trailOf(userId, heroId)).toBeNull();
   });
 
-  it('REQ-QST-018 applies a repeated commandId once and refuses another account', async () => {
+  it('REQ-QST-018 / REQ-SAVE-20 applies a repeated commandId once and refuses another account', async () => {
     const { userId, heroId } = await heroAt(NEAR);
     const entered = await send(userId, heroId, 'QUEST_ENTER', { questId: 'seeker-1' });
     const trail = (await trailOf(userId, heroId))!;
@@ -121,8 +126,20 @@ describe.skipIf(!dbAvailable)('the seeker run on the server (real Postgres)', ()
       commandId: id,
     });
     delete (again.command.payload as { revision?: number }).revision;
+    const ledger = await kit.db.select().from(itemLedger).where(eq(itemLedger.heroId, heroId));
+    const journal = await kit.db
+      .select()
+      .from(commandJournal)
+      .where(eq(commandJournal.heroId, heroId));
     const replay = await quests.execute(userId, again);
-    expect(replay.replayed).toBe(true);
+    expect(replay).toMatchObject({ replayed: true, events: first.events, quest: first.quest });
+    expect((await progressOf(userId, heroId)).revision).toBe(revision);
+    expect(await kit.db.select().from(itemLedger).where(eq(itemLedger.heroId, heroId))).toEqual(
+      ledger,
+    );
+    expect(
+      await kit.db.select().from(commandJournal).where(eq(commandJournal.heroId, heroId)),
+    ).toEqual(journal);
     expect(first.result).toBe('applied');
     expect((await stateOf(userId, heroId)).knowledge.current).toBe(willAfter);
     expect(entered.result).toBe('applied');
@@ -386,6 +403,78 @@ describe.skipIf(!dbAvailable)('the seeker run on the server (real Postgres)', ()
     expect(await readServerDocument(kit.db, expeditionId, 'srv-quest')).toBeNull();
   });
 
+  it('REQ-JR-12 reload, pause, resume and return preserve the visit and the captured camp hex', async () => {
+    const { userId, heroId } = await heroAt(NEAR);
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    const entered = await send(userId, heroId, 'QUEST_ENTER', { questId: 'seeker-1' });
+    expect(entered.result).toBe('applied');
+    const stored = parseQuestRunDoc((await readServerDocument(kit.db, expeditionId, 'srv-quest'))!);
+    const camp = stored.camp!;
+    const visit = {
+      locationKey: stored.board.locationKey,
+      mapId: stored.board.mapId,
+      coordinates: entered.quest!.position,
+    };
+    const expectPlace = async (place: typeof visit, owner: 'VISIT' | 'WORLD') => {
+      const progress = await stateOf(userId, heroId);
+      expect(progress.presence).toEqual(place);
+      expect(journeyTop(journeyOf(progress))).toEqual({
+        board: place.locationKey,
+        mapId: place.mapId,
+        cell: place.coordinates,
+        owner,
+      });
+    };
+
+    await expectPlace(visit, 'VISIT');
+    await world.settleDefeat(userId, heroId);
+    expect(await world.snapshot(userId, heroId)).toBeNull();
+    expect((await quests.snapshot(userId, heroId)).quest).toEqual(entered.quest);
+    await expectPlace(visit, 'VISIT');
+
+    const active = await progressOf(userId, heroId);
+    const [target] = stored.run.trail;
+    const ordinaryStep = await kit.service.execute(
+      userId,
+      envelope(
+        heroId,
+        'KNOWLEDGE',
+        {
+          revision: (active.state as ProgressState).knowledge.revision,
+          action: { kind: 'step', target },
+        },
+        active.revision,
+        { aggregate: 'progress' },
+      ),
+    );
+    expect(ordinaryStep).toMatchObject({ result: 'rejected', code: 'INVALID_STEP' });
+    await expectPlace(visit, 'VISIT');
+
+    const paused = await send(userId, heroId, 'QUEST_PAUSE');
+    expect(paused).toMatchObject({ result: 'applied', quest: null });
+    expect((await quests.snapshot(userId, heroId)).quest).toBeNull();
+    await expectPlace(camp, 'WORLD');
+
+    await arriveAtQuestEntrance(kit, world, userId, heroId, true);
+    const resumed = await send(userId, heroId, 'QUEST_ENTER', { questId: 'seeker-1' });
+    expect(resumed).toMatchObject({ result: 'applied', quest: entered.quest });
+    await expectPlace(visit, 'VISIT');
+
+    const stepped = await send(userId, heroId, 'QUEST_STEP', { hex: target });
+    expect(stepped).toMatchObject({ result: 'applied', quest: { position: target } });
+    expect((await quests.snapshot(userId, heroId)).quest).toEqual(stepped.quest);
+    await expectPlace({ ...visit, coordinates: target }, 'VISIT');
+
+    const ended = await send(userId, heroId, 'QUEST_GIVE_UP');
+    expect(ended).toMatchObject({ result: 'applied', quest: null });
+    expect((await quests.snapshot(userId, heroId)).quest).toBeNull();
+    await expectPlace(camp, 'WORLD');
+    expect(await world.snapshot(userId, heroId)).toMatchObject({
+      mapId: camp.mapId,
+      heroCoordinates: camp.coordinates,
+    });
+  });
+
   it('clones the origin map: hero where he stood, camping door on the marker hex, return to camp', async () => {
     const { userId, heroId } = await heroAt(NEAR);
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
@@ -396,7 +485,7 @@ describe.skipIf(!dbAvailable)('the seeker run on the server (real Postgres)', ()
     const silesia = await world.ensure(userId, heroId, 'silesia');
     const held = deserializeWorld(silesia, Date.now());
     const marker = held.map.tiles.find(
-      (tile) => tile.hexobject?.id === entranceWorld.questEntrances['seeker-1'],
+      (tile) => (tile.tokenId ?? undefined) === entranceWorld.questEntrances['seeker-1'],
     )!;
 
     const entered = await send(userId, heroId, 'QUEST_ENTER', { questId: 'seeker-1' });
@@ -409,8 +498,9 @@ describe.skipIf(!dbAvailable)('the seeker run on the server (real Postgres)', ()
     expect(entered.quest?.chest).toBeNull();
     const stored = parseQuestRunDoc((await readServerDocument(kit.db, expeditionId, 'srv-quest'))!);
     expect(stored.run.start).toEqual(presence.coordinates);
-    expect(stored.run.field?.origin).toBe('silesia');
-    expect(stored.run.field?.tiles).toHaveLength(held.map.tiles.length);
+    expect(stored.board.locationKey).toBe('silesia');
+    expect(Object.keys(stored.board.board.cells)).toHaveLength(held.map.tiles.length);
+    expect(entered.quest?.board?.mapId).toBe(stored.board.mapId);
     expect(stored.camp?.locationKey).toBe('camping');
     expect(JSON.stringify(entered)).not.toContain('"tiles"');
   });

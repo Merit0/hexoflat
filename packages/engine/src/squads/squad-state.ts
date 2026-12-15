@@ -11,8 +11,9 @@ import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { getMeta } from '../content/content-accessors';
 import { hexDistance } from '../utils/hex-utils';
 import { squadThreat, type Threat, type ThreatProfile } from '../battle/threat';
-import { squadIdsOf, type EngagementSquads } from './engagement';
+import type { EngagementSquads } from './engagement';
 import { squadSees, squadWatchRadius } from './squad-vision';
+import { tokenOn } from '../world/token-commands';
 
 export type SquadObject = Extract<THexobject, { groupType: EHexobjectGroup.CREATURE }> & {
   creature: ICreature & { squad: ISquad };
@@ -45,7 +46,7 @@ export function asSquad(obj: THexobject | null | undefined): SquadObject | null 
 
 export function placedSquads(map: HexMapModel): PlacedSquad[] {
   return map.tiles.flatMap((tile) => {
-    const squad = asSquad(tile.hexobject);
+    const squad = asSquad(tokenOn(map, tile));
     return squad ? [{ tile, squad }] : [];
   });
 }
@@ -59,7 +60,7 @@ export function engagedSquads(
   engagement: EngagementSquads,
 ): PlacedSquad[] | null {
   const placed = new Map(placedSquads(map).map((group) => [group.squad.id, group]));
-  const groups = squadIdsOf(engagement).map((id) => placed.get(id));
+  const groups = engagement.squadIds.map((id) => placed.get(id));
   return groups.every((group) => group !== undefined) ? groups : null;
 }
 

@@ -1,7 +1,8 @@
 import { Container, Sprite, type FederatedPointerEvent, type Ticker } from 'pixi.js';
-import type { BattleHex, BattleTerrain, Boulder } from '@hexoflat/engine/battle/battle-state';
+import type { BoardFieldInput, FieldToken } from '@hexoflat/engine/boards/board-field';
+import { tokensAt } from '@hexoflat/engine/boards/board-field';
+import { tokenCan, type BattleCapability } from '@hexoflat/engine/battle/battle-field';
 import type { BattlefieldBiome } from '@hexoflat/engine/battle/battlefield';
-import { hexKey, parseHexKey } from '@hexoflat/engine/battle/hex-battle-geom';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import type { TileAnchor } from '@/render/layers/tiles-layer';
 import { createHexHitArea, createHexMask } from '@/render/hex-geometry';
@@ -11,24 +12,35 @@ import {
   BATTLE_TERRAIN_TOKENS,
   SAW_SPIN_RADIANS_PER_SECOND,
   battleFloorSprite,
-  battleObjectSprite,
+  battleTokenSprite,
 } from '@/render/battle/battle-look';
 import { subscribeTicker } from '@/render/ticker-subscription';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
+import { parseCoordinateKey } from '@hexoflat/engine/boards/board-cell-map';
 
 export interface BattleLayerDeps {
   worldContainer: Container;
   ticker: Ticker;
   tileSize: { w: number; h: number };
-  positionOf(hex: BattleHex): { x: number; y: number };
-  onHexTap?: (hex: BattleHex) => void;
-  onHexHover?: (hex: BattleHex) => void;
-  onHexPointer?: (hex: BattleHex | null, anchor: TileAnchor | null) => void;
+  positionOf(hex: IHexCoordinates): { x: number; y: number };
+  onHexTap?: (hex: IHexCoordinates) => void;
+  onHexHover?: (hex: IHexCoordinates) => void;
+  onHexPointer?: (hex: IHexCoordinates | null, anchor: TileAnchor | null) => void;
 }
 
 export interface BattleBoardSyncParams {
   biome: BattlefieldBiome;
-  board: Record<string, BattleTerrain>;
-  boulders: Boulder[];
+  field: BoardFieldInput;
+}
+
+type BattleToken = FieldToken<BoardFieldInput>;
+
+const BELOW_RELIEF: readonly BattleCapability[] = ['blocks'];
+const ABOVE_RELIEF: readonly BattleCapability[] = ['hazard', 'pushable'];
+
+function tokensWith(tokens: BattleToken[], order: readonly BattleCapability[]): BattleToken[] {
+  return order.flatMap((capability) => tokens.filter((token) => tokenCan(token, capability)));
 }
 
 export interface BattleBoardLayer {
@@ -92,7 +104,7 @@ export function createBattleBoardLayer(deps: BattleLayerDeps): BattleBoardLayer 
     return { centerX: top.x + offsetX, top: top.y + offsetY, bottom: bottom.y + offsetY };
   }
 
-  function tileAt(hex: BattleHex, layers: Sprite[]): Container {
+  function tileAt(hex: IHexCoordinates, layers: Sprite[]): Container {
     const tile = new Container();
     const mask = createHexMask(w, h);
     tile.addChild(mask, ...layers);
@@ -113,17 +125,22 @@ export function createBattleBoardLayer(deps: BattleLayerDeps): BattleBoardLayer 
     return tile;
   }
 
-  function drawTile(floor: string, terrain: BattleTerrain, boulder: boolean): Sprite[] {
-    const layers = [textured(floor, coverTile)];
-    if (terrain === 'wall') layers.push(textured(battleObjectSprite('wall'), coverTile));
-    const token = BATTLE_TERRAIN_TOKENS[terrain];
-    if (token) {
-      const sprite = textured(token, terrain === 'saw' ? spinningTile : coverTile);
-      if (terrain === 'saw') blades.push(sprite);
-      layers.push(sprite);
-    }
-    if (boulder) layers.push(textured(battleObjectSprite('boulder'), coverTile));
-    return layers;
+  function tokenSprite(token: BattleToken): Sprite {
+    const spinning = tokenCan(token, 'hazard');
+    const sprite = textured(battleTokenSprite(token.key), spinning ? spinningTile : coverTile);
+    if (spinning) blades.push(sprite);
+    return sprite;
+  }
+
+  function drawTile(floor: string, field: BoardFieldInput, hex: IHexCoordinates): Sprite[] {
+    const tokens = tokensAt(field, hex);
+    const layers = [
+      textured(floor, coverTile),
+      ...tokensWith(tokens, BELOW_RELIEF).map(tokenSprite),
+    ];
+    const relief = BATTLE_TERRAIN_TOKENS[field.cells[coordinateKey(hex)]];
+    if (relief) layers.push(textured(relief, coverTile));
+    return [...layers, ...tokensWith(tokens, ABOVE_RELIEF).map(tokenSprite)];
   }
 
   function clear() {
@@ -133,14 +150,12 @@ export function createBattleBoardLayer(deps: BattleLayerDeps): BattleBoardLayer 
     container.removeChildren().forEach((child) => child.destroy({ children: true }));
   }
 
-  function sync({ biome, board, boulders }: BattleBoardSyncParams) {
+  function sync({ biome, field }: BattleBoardSyncParams) {
     clear();
     const floor = battleFloorSprite(biome);
-    const boulderKeys = new Set(boulders.map((b) => hexKey(b.pos)));
-    for (const [key, terrain] of Object.entries(board)) {
-      const hex = parseHexKey(key);
-      const layers = drawTile(floor, terrain, boulderKeys.has(key));
-      container.addChild(tileAt(hex, layers));
+    for (const key of Object.keys(field.cells)) {
+      const hex = parseCoordinateKey(key);
+      container.addChild(tileAt(hex, drawTile(floor, field, hex)));
     }
     setSpinning(container.visible);
   }

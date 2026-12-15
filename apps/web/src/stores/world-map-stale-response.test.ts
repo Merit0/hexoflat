@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { createApp, defineComponent } from 'vue';
-import { createServerWorld } from '@hexoflat/engine';
+import { createApp, defineComponent, toRaw } from 'vue';
+import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
@@ -28,6 +28,8 @@ import { useHeroStore } from './hero-store';
 import { useHeroToolStore } from './hero-tool-store';
 import { useWorldMapStore } from './world-map-store';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -53,7 +55,7 @@ const tileOf = (map: HexMapModel, at: IHexCoordinates) =>
 function walkableNeighbour(map: HexMapModel, from: IHexCoordinates): IHexCoordinates {
   return getHexNeighbors(from).find((hex) => {
     const tile = tileOf(map, hex);
-    return !!tile && tile.isRevealed && !tile.hexobject && tile.terrain === 'ground';
+    return !!tile && tile.isRevealed && !tile.tokenId && tile.terrain === 'ground';
   })!;
 }
 
@@ -63,7 +65,9 @@ function inSilesia() {
   hero.hero.id = HERO;
   seedFakeSession(HERO);
   hero.loadKnowledge();
-  holdServedWorld(createServerWorld('silesia', 'silesia-map', 'expedition-seed', HERO, NO_GEAR));
+  holdServedWorld(
+    createServerWorld('silesia', 'silesia-map', 'expedition-seed', HERO, NO_GEAR, testGame()),
+  );
   fakeStandIn('silesia');
   const world = useWorldMapStore();
   world.goToLocation('silesia');
@@ -112,8 +116,12 @@ function stepsSent(): string[] {
     .map((sent) => (sent.command.payload as { expectedMapId: string }).expectedMapId);
 }
 
+function remadeSilesia() {
+  return createServerWorld('silesia', 'silesia-remade', 'another-seed', HERO, NO_GEAR, testGame());
+}
+
 function remakeServerSilesia(mapId: string) {
-  const remade = createServerWorld('silesia', mapId, `${mapId}-seed`, HERO, NO_GEAR);
+  const remade = createServerWorld('silesia', mapId, `${mapId}-seed`, HERO, NO_GEAR, testGame());
   fakeStoreWorld(remade);
   fakeStandIn('silesia');
   return remade;
@@ -151,7 +159,9 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     expect(moved).toBe(false);
     expect(world.currentLocationKey).toBe('camping');
     expect(world.currentMapId).toBe(camp.mapId);
-    expect(fog(world.map as HexMapModel)).toEqual(fog(camp.map));
+    expect(fog(world.map as HexMapModel)).toEqual(
+      camp.map.tiles.filter((tile) => !tile.isRevealed).map((tile) => tile.coordinates),
+    );
     expect(fog(map)).toEqual(silesiaFog);
     expect(hero.heroCoordinates).toEqual(camp.heroCoordinates);
     expect(inventorySession.steps).toBe(1);
@@ -162,7 +172,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
 
   it('REQ-4: drops an action answer that names another map than the one shown', () => {
     const { world, map } = inSilesia();
-    const tile = map.tiles.find((t) => t.isRevealed && !t.hexobject && t.terrain === 'ground')!;
+    const tile = map.tiles.find((t) => t.isRevealed && !t.tokenId && t.terrain === 'ground')!;
     const before = map.toJSON();
     const raw = before.tiles.find(
       (t) =>
@@ -204,12 +214,23 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     const { world, map, hero } = inSilesia();
     const spot = walkableNeighbour(map, hero.heroCoordinates!);
     const served = fakeStoredWorld('silesia-map')!;
-    tileOf(served.map, spot)!.hexobject = HexObjectFactory.create(
-      HEXOBJECT_KEYS.HEALTH_BOTTLE,
-      spot,
+    putTestToken(
+      served.map,
+      tileOf(served.map, spot)!,
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot),
+        HEXOBJECT_KEYS.HEALTH_BOTTLE,
+      ),
     );
     const tile = tileOf(map, spot)!;
-    tile.hexobject = HexObjectFactory.create(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot);
+    putTestToken(
+      toRaw(map),
+      toRaw(tile),
+      HexObjectFactory.create(
+        fixtureTokenId(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot),
+        HEXOBJECT_KEYS.HEALTH_BOTTLE,
+      ),
+    );
     const started = await world.executeHexAction(tile, EHexActionType.TAKE, HEXOBJECT_KEYS.HAND);
     expect(started.ok).toBe(true);
     tile.pendingAction!.endsAt = Date.now() - 1;
@@ -227,7 +248,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     const { hero, world, map } = inSilesia();
     const view = showRouteOf('silesia');
     const target = walkableNeighbour(map, hero.heroCoordinates!);
-    const remade = createServerWorld('silesia', 'silesia-remade', 'another-seed', HERO, NO_GEAR);
+    const remade = remadeSilesia();
     fakeStoreWorld(remade);
     fakeStandIn('silesia');
     expect(inventorySession.presence?.mapId).toBe('silesia-remade');
@@ -310,13 +331,13 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
   it('REQ-8: keeps the cached document when its location already shows a newer map', async () => {
     const { hero, world, map } = inSilesia();
     const target = walkableNeighbour(map, hero.heroCoordinates!);
-    const remade = createServerWorld('silesia', 'silesia-remade', 'another-seed', HERO, NO_GEAR);
+    const remade = remadeSilesia();
     answerAfterMapChange('WORLD_STEP', () => {
       holdServedWorld(remade);
       world.swapMap({
         kind: 'served',
         locationKey: 'silesia',
-        served: readCachedWorld('silesia')!,
+        served: remade,
       });
     });
 

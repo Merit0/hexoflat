@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
+import { and, eq } from 'drizzle-orm';
 import { Global, Module } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
@@ -9,6 +10,13 @@ import { io, type Socket as ClientSocket } from 'socket.io-client';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { JwtAuthModule } from '../auth/jwt-auth.module';
 import { DB } from '../db/db.module';
+import { commandJournal, heroAggregates, heroes, itemLedger } from '../db/schema';
+import {
+  ensureExpedition,
+  readServerDocument,
+  writeServerDocument,
+} from '../expedition/expedition-store';
+import { WorldService } from '../world/world.service';
 import { PlayerModule } from './player.module';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
 
@@ -184,6 +192,280 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
     const map = (await rest.json()) as { locationKey: string; heroCoordinates: unknown };
     expect(map.locationKey).toBe('camping');
     expect(map.heroCoordinates).toEqual(answer.hero.coordinates);
+  });
+
+  it('REQ-SAVE-04 HTTP refuses old world shapes and diagnoses damage to a current document', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const world = app.get(WorldService);
+    const entered = await world.execute(userId, {
+      commandId: randomUUID(),
+      heroId,
+      aggregate: 'progress',
+      expectedRevision: 0,
+      command: { type: 'WORLD_ENTER', payload: { heroId, locationKey: 'camping' } },
+    });
+    expect(entered.result).toBe('applied');
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    const key = `srv-world:${entered.hero!.mapId}`;
+    const current = JSON.parse((await readServerDocument(kit.db, expeditionId, key))!) as Record<
+      string,
+      unknown
+    >;
+    const bearer = await jwt.signAsync({ sub: userId, tokenVersion: 0 });
+
+    for (const [document, status, code] of [
+      [{ ...current, format: undefined, contentVersion: 1 }, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+      [{ ...current, format: 'static-board' }, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+      [{ ...current, format: 'unknown-board' }, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+      [{ ...current, board: {} }, 500, 'SAVE_DOCUMENT_INVALID'],
+      [{ ...current, engagement: {} }, 500, 'SAVE_DOCUMENT_INVALID'],
+      [
+        { ...current, board: { ...(current.board as object), tokens: [{}] } },
+        500,
+        'SAVE_DOCUMENT_INVALID',
+      ],
+    ] as const) {
+      const stored = JSON.stringify(document);
+      await kit.db.transaction((tx) => writeServerDocument(tx, expeditionId, key, stored));
+      const response = await fetch(`${url}/player/world`, {
+        headers: { Authorization: `Bearer ${bearer}` },
+      });
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual({ code });
+      expect(await readServerDocument(kit.db, expeditionId, key)).toBe(stored);
+    }
+  });
+
+  it.each([
+    ['inventory', 5, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['inventory', 7, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['inventory', 6, 500, 'SAVE_DOCUMENT_INVALID'],
+    ['progress', 16, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['progress', 18, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+    ['progress', 17, 500, 'SAVE_DOCUMENT_INVALID'],
+  ] as const)(
+    'REQ-SAVE-12 HTTP and socket reject unusable %s v%s',
+    async (kind, schemaVersion, status, code) => {
+      const { userId, heroId } = await kit.newPlayer();
+      const row = and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, kind));
+      const [current] = await kit.db.select().from(heroAggregates).where(row);
+      const state = status === 409 ? current.state : { broken: true };
+      const [before] = await kit.db
+        .update(heroAggregates)
+        .set({ schemaVersion, state })
+        .where(row)
+        .returning();
+      const bearer = await jwt.signAsync({ sub: userId, tokenVersion: 0 });
+      const response = await fetch(`${url}/player/snapshot`, {
+        headers: { Authorization: `Bearer ${bearer}` },
+      });
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual({ code });
+      const client = await connect(userId);
+      try {
+        await waitFor(client, 'connect');
+        const error = waitFor(client, 'hero:error');
+        client.emit('hero:subscribe', {});
+        expect(await error).toEqual({ code });
+      } finally {
+        client.close();
+      }
+      expect(await kit.db.select().from(heroAggregates).where(row)).toEqual([before]);
+    },
+  );
+
+  it('REQ-SAVE-10 authenticated reset replaces unsupported rows and preserves revision history', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    await kit.db.transaction((tx) => writeServerDocument(tx, expeditionId, 'srv-index', '{}'));
+    await kit.db
+      .update(heroAggregates)
+      .set({ state: { obsolete: true }, schemaVersion: 1, revision: 49, serverState: {} })
+      .where(eq(heroAggregates.heroId, heroId));
+    const bearer = await jwt.signAsync({ sub: userId, tokenVersion: 0 });
+    const reset = (token?: string) =>
+      fetch(`${url}/player/dev/reset`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+    expect((await reset()).status).toBe(401);
+    vi.stubEnv('NODE_ENV', 'production');
+    try {
+      expect((await reset(bearer)).status).toBe(403);
+      expect(await readServerDocument(kit.db, expeditionId, 'srv-index')).toBe('{}');
+      await kit.db.update(heroes).set({ isSandbox: true }).where(eq(heroes.id, heroId));
+      const response = await reset(bearer);
+      expect(response.status).toBe(201);
+      const snapshot = (await response.json()) as Snapshot;
+      expect(snapshot).toMatchObject({
+        heroId,
+        aggregates: {
+          inventory: { revision: 50, state: { revision: 50 } },
+          progress: { revision: 50, state: { presence: null, steps: 0 } },
+        },
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+    expect(await readServerDocument(kit.db, expeditionId, 'srv-index')).toBeNull();
+    const [resetRow] = await kit.db
+      .select()
+      .from(commandJournal)
+      .where(
+        and(eq(commandJournal.heroId, heroId), eq(commandJournal.commandType, 'DEV_RESET_HERO')),
+      );
+    expect(resetRow).toMatchObject({ result: 'applied', newRevision: 50, events: [] });
+    expect(await kit.db.select().from(itemLedger).where(eq(itemLedger.heroId, heroId))).toEqual([]);
+    const [row] = await kit.db
+      .select()
+      .from(heroAggregates)
+      .where(and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'progress')));
+    expect(row.schemaVersion).toBe(17);
+    expect((row.serverState as { rngSeed?: string }).rngSeed).toMatch(/^[0-9a-f]{32}$/);
+    const entered = await app.get(WorldService).execute(userId, {
+      commandId: randomUUID(),
+      heroId,
+      aggregate: 'progress',
+      expectedRevision: 50,
+      command: { type: 'WORLD_ENTER', payload: { heroId, locationKey: 'camping' } },
+    });
+    expect(entered).toMatchObject({ result: 'applied', hero: { locationKey: 'camping' } });
+  });
+
+  it('REQ-SAVE-05 srv-quest without board and a damaged board produce distinct HTTP and socket codes', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const client = await connect(userId);
+    await waitFor(client, 'connect');
+    const snapshot = waitFor<Snapshot>(client, 'hero:snapshot');
+    client.emit('hero:subscribe', {});
+    const { aggregates } = await snapshot;
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    const bearer = await jwt.signAsync({ sub: userId, tokenVersion: 0 });
+
+    for (const [board, status, code] of [
+      [undefined, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+      [null, 500, 'SAVE_DOCUMENT_INVALID'],
+    ] as const) {
+      const stored = JSON.stringify({ version: 2, run: {}, camp: null, board });
+      await kit.db.transaction((tx) => writeServerDocument(tx, expeditionId, 'srv-quest', stored));
+      const response = await fetch(`${url}/player/quest`, {
+        headers: { Authorization: `Bearer ${bearer}` },
+      });
+      expect(response.status).toBe(status);
+      expect(await response.json()).toEqual({ code });
+
+      const error = waitFor(client, 'hero:error');
+      const commandId = randomUUID();
+      client.emit('quest:command', {
+        commandId,
+        heroId,
+        aggregate: 'progress',
+        expectedRevision: aggregates.progress.revision,
+        command: { type: 'QUEST_PAUSE', payload: { heroId } },
+      });
+      expect(await error).toEqual({ code, commandId });
+      expect(await readServerDocument(kit.db, expeditionId, 'srv-quest')).toBe(stored);
+    }
+  });
+
+  it('REQ-SAVE-28 a commandId replays only in the service and for the command type that journaled it', async () => {
+    const { userId } = await kit.newPlayer();
+    const client = await connect(userId);
+    await waitFor(client, 'connect');
+    const snapshot = waitFor<Snapshot>(client, 'hero:snapshot');
+    client.emit('hero:subscribe', {});
+    const { heroId, aggregates } = await snapshot;
+    const send = (channel: string, reply: string, body: Record<string, unknown>) => {
+      const answer = Promise.race([
+        waitFor<Record<string, unknown>>(client, reply).then((payload) => ({
+          channel: reply,
+          payload,
+        })),
+        waitFor<Record<string, unknown>>(client, 'hero:error').then((payload) => ({
+          channel: 'hero:error',
+          payload,
+        })),
+      ]);
+      client.emit(channel, body);
+      return answer;
+    };
+    const refused = (commandId: string) => ({
+      channel: 'hero:error',
+      payload: { code: 'FORBIDDEN', commandId },
+    });
+
+    const worldId = randomUUID();
+    const entered = await send('world:command', 'world:result', {
+      commandId: worldId,
+      heroId,
+      aggregate: 'progress',
+      expectedRevision: aggregates.progress.revision,
+      command: { type: 'WORLD_ENTER', payload: { heroId, locationKey: 'camping' } },
+    });
+    expect(entered.payload).toMatchObject({ result: 'applied' });
+    const progressRevision = (entered.payload as unknown as Result).aggregates.progress.revision;
+    const quest = (commandId: string) => ({
+      commandId,
+      heroId,
+      aggregate: 'progress',
+      expectedRevision: progressRevision,
+      command: { type: 'QUEST_PAUSE', payload: { heroId } },
+    });
+
+    const inventoryRevision = aggregates.inventory.revision;
+    const heroCommand = (type: string, commandId: string) =>
+      envelope(heroId, type, {}, inventoryRevision, { commandId });
+    expect(
+      await send('hero:command', 'hero:result', heroCommand('CLAIM_CAMP_CHEST', worldId)),
+    ).toEqual(refused(worldId));
+    expect(await send('quest:command', 'quest:result', quest(worldId))).toEqual(refused(worldId));
+
+    const claimId = randomUUID();
+    const claimed = await send(
+      'hero:command',
+      'hero:result',
+      heroCommand('CLAIM_CAMP_CHEST', claimId),
+    );
+    expect(claimed.channel).toBe('hero:result');
+    expect(
+      await send('hero:command', 'hero:result', heroCommand('CLAIM_CAMP_CHEST', claimId)),
+    ).toEqual({
+      channel: 'hero:result',
+      payload: expect.objectContaining({
+        result: claimed.payload.result,
+        events: claimed.payload.events,
+        replayed: true,
+      }) as unknown,
+    });
+    expect(await send('hero:command', 'hero:result', heroCommand('SORT_STASH', claimId))).toEqual(
+      refused(claimId),
+    );
+
+    const questId = randomUUID();
+    const paused = await send('quest:command', 'quest:result', quest(questId));
+    expect(paused.channel).toBe('quest:result');
+    expect(await send('quest:command', 'quest:result', quest(questId))).toEqual({
+      channel: 'quest:result',
+      payload: expect.objectContaining({
+        result: paused.payload.result,
+        events: paused.payload.events,
+        replayed: true,
+      }) as unknown,
+    });
+
+    const world = (commandId: string) => ({
+      commandId,
+      heroId,
+      aggregate: 'progress',
+      expectedRevision: progressRevision,
+      command: { type: 'WORLD_ENTER', payload: { heroId, locationKey: 'camping' } },
+    });
+    expect(await send('world:command', 'world:result', world(claimId))).toEqual(refused(claimId));
+    expect(await send('world:command', 'world:result', world(questId))).toEqual(refused(questId));
+    expect(await send('world:command', 'world:result', world(worldId))).toEqual({
+      channel: 'world:result',
+      payload: expect.objectContaining({ result: 'applied', replayed: true }) as unknown,
+    });
   });
 
   it('refuses a world command before subscribing', async () => {

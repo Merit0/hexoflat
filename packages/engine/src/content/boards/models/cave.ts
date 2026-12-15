@@ -10,15 +10,15 @@ export const CAVE_MODEL = {
   frame: { columns: 18, rows: 17 },
   biome: 'CAVE',
   background: '/hex-assets/board-hexes/stone-hex.png',
-  fog: 'FOG',
+  fog: 'SIGHT',
   willZone: 'paid',
   entryObject: 'cave-exit',
   fallbackSeed: 'cave-fallback',
   params: { tier: [1, 4] },
   stages: {
     form: [{ kind: 'blobs', count: [4, 5], radius: 2, link: 'branch' }],
-    bounds: [{ kind: 'wall', enclose: true }],
-    gates: [{ kind: 'entry' }, { kind: 'descent' }],
+    bounds: [{ kind: 'wall', enclose: true, hexobject: 'stone-wall' }],
+    gates: [{ kind: 'entry' }, { kind: 'descent', hexobject: 'delve-descent' }],
     objects: [
       {
         kind: 'rules',
