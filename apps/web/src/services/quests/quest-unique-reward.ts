@@ -28,7 +28,6 @@ export interface UniqueRewardPreview {
 function rangeOf({ attribute, min, max }: AuthoredAttribute): UniqueRewardRange[] {
   const rows = attributeRowsOf({
     attributes: [min, max].map((value) => ({ key: attribute, value })),
-    description: [],
   });
   if (rows.length === 0) return [];
   const [low, high] = rows;

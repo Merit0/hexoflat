@@ -38,7 +38,7 @@ Normal player commands never accept client dimension/dropContext as generation a
 
 One meaning per word: `dimension` = world (Heaven/Earth/Underworld/Nowhere); `tokenType` = Spark/Idol/Gloom/Alien (`ETokenType`, `TTokenType`, `TBaseTokenType`, `BASE_TOKEN_TYPES`); `tier` = base/unique (`TOKEN_TIERS`, token field `tier`); `light` = glow (`TLightTone`, `TLightName`, `lightNameOf`). A drop is generated from a `DropContext { tokenType, mapTier }` (`tokens/drop-context.ts`; fields `dropContext`, quest `rewardDropContext`, trader `dropContext`, `locationDropContext`, `worldDropContext`, `dropContextOfBoard`). The word `origin` is free for `hero.origin` (DA6); `QuestRun.field.origin` (the location a Seeker field is cloned from) is the one persisted exception. Do not bring back `realm`, `rarity`, `family` or `TokenOrigin`. Full map: `docs/audits/dimensions-audit-plan.md` §2e O5.
 
-L0a.3 removed the shared vocabulary and instance readers. `tokens/legacy-token-fixtures.ts` stores valid current shapes with their original IDs, historical generator versions, prices and rolled attributes.
+L0a.3 removed the shared vocabulary and instance readers. T8-2 removed the old-token fixtures; tests build current tokens with `testItemToken` (`tokens/item-token-test-setup.ts`).
 
 Hero origin (DA6): `hero.origin` is a Dimension set once at creation, default Nowhere (`dimensions/hero-origin.ts`). It cannot change because nothing writes `heroes.data` after creation. Never derive a gameplay effect from it before C9 is decided.
 

@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import { ETokenType } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { mintItem } from '@hexoflat/engine/inventory/inventory-state';
 import { createTokenFactory } from '@hexoflat/engine/tokens/factory/create-token-factory';
-import { LEGACY_SHIELD, LEGACY_SWORD } from '@hexoflat/engine/tokens/legacy-token-fixtures';
+import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import { writeBoardWorld } from '@hexoflat/engine/world/board-world-document';
 import type { ItemToken } from '@hexoflat/engine/tokens/token-schema';
 import type {
@@ -61,7 +61,8 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
 
   async function storeEquippedSword(userId: string, heroId: string) {
     const state = await inventoryOf(userId, heroId);
-    state.equip.weapon = { ...mintItem(state, 'sword', 1), token: LEGACY_SWORD };
+    const sword = testItemToken(heroId, 'equipped-sword', 'sword')!;
+    state.equip.weapon = { ...mintItem(state, 'sword', 1), token: sword };
     state.idSeq += 1;
     await kit.db
       .update(heroAggregates)
@@ -148,7 +149,7 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
     });
   });
 
-  describe('TG-12 (EA3): new and old tokens survive a save and a reload', () => {
+  describe('TG-12 (EA3): item tokens survive a save and a reload', () => {
     function newShield(): ItemToken {
       const result = createTokenFactory().createBase(
         {
@@ -211,14 +212,16 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
       expect(saved(reloaded.bag[7]!.token!)).toEqual(saved(token));
     });
 
-    it('reloads old generator tokens unchanged, baked lines and all', async () => {
+    it('reloads both stored item tokens unchanged', async () => {
       const { userId, heroId } = await kit.newPlayer();
-      await storeTokens(userId, heroId, [LEGACY_SWORD, LEGACY_SHIELD]);
+      const sword = testItemToken(heroId, 'bag-sword', 'sword')!;
+      const shield = newShield();
+      await storeTokens(userId, heroId, [sword, shield]);
 
       const reloaded = await inventoryOf(userId, heroId);
-      expect(reloaded.bag[0]!.token).toEqual(LEGACY_SWORD);
-      expect(reloaded.bag[1]!.token).toEqual(LEGACY_SHIELD);
-      expect(reloaded.bag[0]!.token!.name.kind).toBe('generated');
+      expect(reloaded.bag[0]!.token).toEqual(sword);
+      expect(reloaded.bag[1]!.token).toEqual(shield);
+      expect(reloaded.bag[0]!.token!.name.kind).toBe('adjective');
     });
   });
 

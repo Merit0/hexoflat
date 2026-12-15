@@ -29,7 +29,6 @@ export const TOKEN_SOURCE_KINDS = [
   'grave',
   'quest',
   'shop',
-  'upcast',
   'grant',
   'repair',
   'dev',

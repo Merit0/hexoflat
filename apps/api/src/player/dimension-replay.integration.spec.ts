@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { and, eq } from 'drizzle-orm';
-import { LEGACY_SWORD } from '@hexoflat/engine/tokens/legacy-token-fixtures';
+import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import { mintItem, type InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { commandJournal, heroAggregates, itemLedger } from '../db/schema';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
@@ -21,12 +21,13 @@ describe.skipIf(!inject('dbAvailable'))(
       const snapshot = await kit.service.snapshot(userId, heroId);
       const inventory = structuredClone(snapshot.aggregates.inventory!.state as InventoryState);
       const cell = mintItem(inventory, 'sword', 1);
+      const sword = testItemToken(heroId, 'equipped-sword', 'sword')!;
       await kit.db
         .update(heroAggregates)
         .set({
           state: {
             ...inventory,
-            equip: { ...inventory.equip, weapon: { ...cell, token: LEGACY_SWORD } },
+            equip: { ...inventory.equip, weapon: { ...cell, token: sword } },
           },
         })
         .where(and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'inventory')));
@@ -42,7 +43,7 @@ describe.skipIf(!inject('dbAvailable'))(
       const first = await kit.service.execute(userId, command);
       expect(first.result).toBe('applied');
       const firstInventory = first.aggregates.inventory!.state as InventoryState;
-      expect(firstInventory.bag[0]?.token).toEqual(LEGACY_SWORD);
+      expect(firstInventory.bag[0]?.token).toEqual(sword);
       const ledger = await kit.db.select().from(itemLedger).where(eq(itemLedger.heroId, heroId));
       const journal = await kit.db
         .select()
