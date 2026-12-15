@@ -10,7 +10,7 @@ import type { KnowledgeState } from '@hexoflat/engine/knowledge/state';
 import type { HeroState } from '@hexoflat/engine/hero-movement/hero-state';
 import type { PortalLocation } from '@hexoflat/engine/portal/portal-rules';
 import type { BattleState } from '@hexoflat/engine/battle/battle-state';
-import type { Engagement } from '@hexoflat/engine/squads/engagement';
+import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import {
   ensurePresence,
   sendProgress,
@@ -87,7 +87,7 @@ export function locationWillZone(locationKey: LocationKey): WillZone {
 
 export interface SquadHostState {
   battle?: BattleState;
-  engagement?: Engagement;
+  engagement?: ClientEngagement;
 }
 
 async function executeHexAction(

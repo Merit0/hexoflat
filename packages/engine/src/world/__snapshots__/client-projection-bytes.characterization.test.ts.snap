@@ -64,12 +64,12 @@ exports[`REQ-TS-03 characterization: the client projection keeps its bytes > del
 exports[`REQ-TS-03 characterization: the client projection keeps its bytes > delve board: with an engaged squad 1`] = `
 {
   "engaged": {
-    "DEV_WHOLE_BOARD": "5aed41bebefa6a7a",
-    "PLAYER": "8544065846284dc5",
+    "DEV_WHOLE_BOARD": "6f119107e4d3a72c",
+    "PLAYER": "b1292d2eb2a43d70",
   },
   "reloaded": {
-    "DEV_WHOLE_BOARD": "5aed41bebefa6a7a",
-    "PLAYER": "8544065846284dc5",
+    "DEV_WHOLE_BOARD": "6f119107e4d3a72c",
+    "PLAYER": "b1292d2eb2a43d70",
   },
 }
 `;
@@ -190,12 +190,12 @@ exports[`REQ-TS-03 characterization: the client projection keeps its bytes > sta
 exports[`REQ-TS-03 characterization: the client projection keeps its bytes > static board: with an engaged squad 1`] = `
 {
   "engaged": {
-    "DEV_WHOLE_BOARD": "ae1791bf52ca9402",
-    "PLAYER": "7456668574e9f8d9",
+    "DEV_WHOLE_BOARD": "2e0345f9f4e7284a",
+    "PLAYER": "40c699a53da42aa9",
   },
   "reloaded": {
-    "DEV_WHOLE_BOARD": "ae1791bf52ca9402",
-    "PLAYER": "7456668574e9f8d9",
+    "DEV_WHOLE_BOARD": "2e0345f9f4e7284a",
+    "PLAYER": "40c699a53da42aa9",
   },
 }
 `;

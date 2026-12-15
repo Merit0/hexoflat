@@ -47,14 +47,15 @@ function projected(world: ServerWorld) {
   return projectWorldForClient(serializeWorld(world), 'PLAYER');
 }
 
-const ENGAGEMENT_FIELDS = ['ambush', 'heroAt', 'heroIds', 'squadId', 'squadIds', 'startItems'];
+const ENGAGEMENT_FIELDS = ['ambush', 'heroAt', 'heroIds', 'startItems'];
 
 describe('REQ-GEN-FOG-11 REQ-BT-04 an open battle sends the client no squad data', () => {
   it('the engagement carries only its allowlisted fields while the squad cells stay fogged', () => {
     const { world, guards, outside } = battleWithHiddenGuards();
     const client = projected(world);
     expect(Object.keys(client.engagement!).sort()).toEqual(ENGAGEMENT_FIELDS);
-    expect(client.engagement).toEqual(world.engagement);
+    const { ambush, heroAt, heroIds, startItems, squadIds } = world.engagement!;
+    expect(client.engagement).toEqual({ ambush, heroAt, heroIds, startItems });
     for (const tile of [...guards, outside]) {
       const cell = client.map.tiles.find(
         ({ coordinates }) => coordinateKey(coordinates!) === coordinateKey(tile.coordinates),
@@ -62,6 +63,7 @@ describe('REQ-GEN-FOG-11 REQ-BT-04 an open battle sends the client no squad data
       expect(cell.hexobject).toBeNull();
     }
     const json = JSON.stringify(client);
+    for (const id of squadIds) expect(json).not.toContain(id);
     expect(json).not.toContain((tokenOn(world.map, outside) as { id: string }).id);
     for (const key of ['members', 'creature', 'squads']) expect(json).not.toContain(`"${key}"`);
   });

@@ -1,8 +1,8 @@
 import { boardKeepsFog, type FogBoard } from './board-fog';
 import { TransitionOverridesSchema } from '../content/transition-contract';
-import type { Engagement } from '../squads/engagement';
+import type { ClientEngagement, Engagement } from '../squads/engagement';
 import { sha256Hex } from '../utils/hash/sha256';
-import type { SerializedWorld } from './server-world';
+import type { ClientWorldSnapshot, SerializedWorld } from './server-world';
 import type { TileDiff } from './tile-diff';
 import { squadWatchRadius } from '../squads/squad-vision';
 import { EHexCollision } from '../abstraction/hexobject-abstraction';
@@ -101,12 +101,10 @@ export function projectTileForClient<T extends object>(tile: T, board: Projected
   return copy;
 }
 
-export function projectEngagementForClient(engagement: Engagement | null): Engagement | null {
+export function projectEngagementForClient(engagement: Engagement | null): ClientEngagement | null {
   if (!engagement) return null;
-  const { squadId, squadIds, ambush, heroAt, heroIds, startItems } = engagement;
+  const { ambush, heroAt, heroIds, startItems } = engagement;
   return {
-    squadId,
-    squadIds: [...squadIds],
     ambush,
     heroAt: { ...heroAt },
     heroIds: [...heroIds],
@@ -165,7 +163,10 @@ function projectDescriptorForClient(descriptor: unknown): unknown {
   };
 }
 
-export function projectWorldForClient(world: SerializedWorld, view: BoardView): SerializedWorld {
+export function projectWorldForClient(
+  world: SerializedWorld,
+  view: BoardView,
+): ClientWorldSnapshot {
   const board = projectedBoardOf(world, view);
   const projected = {
     ...world,

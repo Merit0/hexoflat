@@ -6,7 +6,7 @@ import type { BattleLayoutInput } from '@hexoflat/engine/battle/battle-state';
 import type { BattleProjection } from '@hexoflat/engine/battle/projection';
 import type { BattlefieldBiome } from '@hexoflat/engine/battle/battlefield';
 import type { DeploymentZones } from '@hexoflat/engine/battle/battlefield-setup';
-import type { Engagement } from '@hexoflat/engine/squads/engagement';
+import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import type { BattleReply, BattleRequest } from '@/services/battle/battle-reply';
 import { inCollect } from '@/composables/battle-collect';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
@@ -130,7 +130,7 @@ export function createBattleStore(id: string) {
     let bridge: BattleServerBridge | null = null;
     const session = createReplySession();
     const deploy = shallowRef<BattleDeploy | null>(null);
-    const engagement = shallowRef<Engagement | null>(null);
+    const engagement = shallowRef<ClientEngagement | null>(null);
     const projection = shallowRef<BattleProjection | null>(null);
     const localHeroIds = ref<string[]>([]);
     const lastHeroEvents = shallowRef<DomainEvent[]>([]);
@@ -221,11 +221,11 @@ export function createBattleStore(id: string) {
       bridge = next;
     }
 
-    function engage(next: Engagement | null) {
+    function engage(next: ClientEngagement | null) {
       engagement.value = next;
     }
 
-    function restore(saved: Engagement | null, view: BattleProjection | null) {
+    function restore(saved: ClientEngagement | null, view: BattleProjection | null) {
       close();
       engagement.value = saved;
       projection.value = saved ? view : null;

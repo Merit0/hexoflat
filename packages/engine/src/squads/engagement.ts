@@ -5,14 +5,19 @@ const coordinatesSchema = z.strictObject({
   rowIndex: z.number().int(),
 });
 
+export const clientEngagementSchema = z.strictObject({
+  ambush: z.boolean(),
+  heroAt: coordinatesSchema,
+  heroIds: z.array(z.string().min(1)).min(1),
+  startItems: z.record(z.string(), z.array(z.string())),
+});
+export type ClientEngagement = z.infer<typeof clientEngagementSchema>;
+
 export const engagementSchema = z
   .strictObject({
     squadId: z.string().min(1),
     squadIds: z.array(z.string().min(1)).min(1),
-    ambush: z.boolean(),
-    heroAt: coordinatesSchema,
-    heroIds: z.array(z.string().min(1)).min(1),
-    startItems: z.record(z.string(), z.array(z.string())),
+    ...clientEngagementSchema.shape,
   })
   .refine(
     ({ squadId, squadIds }) =>

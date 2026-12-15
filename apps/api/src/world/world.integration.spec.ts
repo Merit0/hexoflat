@@ -1042,7 +1042,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
 
   it('REQ-BT-04 the battle replies and the reload send no squad data beyond the battle view', async () => {
     const { userId, heroId, attack, start } = await openBattle();
-    const allowlisted = ['ambush', 'heroAt', 'heroIds', 'squadId', 'squadIds', 'startItems'];
+    const allowlisted = ['ambush', 'heroAt', 'heroIds', 'startItems'];
     const snap = (await world.snapshot(userId, heroId)) as {
       engagement: object;
       battleView: { placement: object };

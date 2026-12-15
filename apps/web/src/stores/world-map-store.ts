@@ -19,7 +19,7 @@ import {
   type WalkCommand,
 } from '@/services/world/served-world';
 import { takeServerBattleView } from '@/services/battle/battle-server';
-import type { Engagement } from '@hexoflat/engine/squads/engagement';
+import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import { defineStore } from 'pinia';
 import HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
@@ -296,7 +296,7 @@ export const useWorldMapStore = defineStore('world-map-store', {
       }
     },
 
-    serverWorldJson(engagement?: Engagement | null): string | null {
+    serverWorldJson(engagement?: ClientEngagement | null): string | null {
       const held = engagement === undefined ? (useBattleStore().engagement ?? null) : engagement;
       return serverWorldJsonOfHost(this, useHeroStore().heroCoordinates, held);
     },
@@ -309,7 +309,7 @@ export const useWorldMapStore = defineStore('world-map-store', {
       return walkOnServerAction(this, useHeroStore(), command);
     },
 
-    cacheServedWorld(engagement?: Engagement | null) {
+    cacheServedWorld(engagement?: ClientEngagement | null) {
       if (!this.currentMapId) return;
       const json = this.serverWorldJson(engagement);
       if (json) cacheServerWorld(this.currentLocationKey, json);

@@ -6,9 +6,12 @@ import { DELVE_LOCATION } from '@hexoflat/engine/registry/location-key';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { BoardDescriptor } from '@hexoflat/engine/boards/board-descriptors';
-import type { Engagement } from '@hexoflat/engine/squads/engagement';
+import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
-import { serializedWorldSchema, type SerializedWorld } from '@hexoflat/engine/world/server-world';
+import {
+  clientWorldSnapshotSchema,
+  type ClientWorldSnapshot,
+} from '@hexoflat/engine/world/server-world';
 import { applyTileDiffs } from '@hexoflat/engine/world/tile-diff';
 import { GameBoards } from '@hexoflat/engine/world/game-boards';
 import { queueDescentReveal } from './board-reveals';
@@ -34,27 +37,27 @@ import {
   cacheServerWorld,
 } from '@/services/player/world-sync';
 
-export function readCachedWorld(locationKey: LocationKey): SerializedWorld | null {
+export function readCachedWorld(locationKey: LocationKey): ClientWorldSnapshot | null {
   const json = cachedWorldJson(locationKey);
   if (!json) return null;
   try {
-    return serializedWorldSchema.parse(JSON.parse(json));
+    return clientWorldSnapshotSchema.parse(JSON.parse(json));
   } catch {
     forgetServerWorld(locationKey);
     return null;
   }
 }
 
-export async function refetchServedWorld(): Promise<SerializedWorld | null> {
+export async function refetchServedWorld(): Promise<ClientWorldSnapshot | null> {
   try {
     const body = await apiClient.get<Record<string, unknown> | null>('/player/world');
-    return body ? serializedWorldSchema.parse(body) : null;
+    return body ? clientWorldSnapshotSchema.parse(body) : null;
   } catch {
     return null;
   }
 }
 
-export function cacheServedDocument(document: SerializedWorld): void {
+export function cacheServedDocument(document: ClientWorldSnapshot): void {
   cacheServerWorld(document.locationKey, JSON.stringify(document));
 }
 
@@ -69,13 +72,13 @@ export interface ServedWorldView {
   descriptor: BoardDescriptor | null;
   heroCoordinates: IHexCoordinates | null;
   worldSeed: string | null;
-  engagement: Engagement | null;
+  engagement: ClientEngagement | null;
 }
 
 export function serverWorldJson(view: ServedWorldView): string {
   const cached = readCachedWorld(view.locationKey);
   const previous = cached?.mapId === view.mapId ? cached : null;
-  const document: SerializedWorld = {
+  const document: ClientWorldSnapshot = {
     contentVersion: CONTENT_VERSION,
     locationKey: view.locationKey,
     mapId: view.mapId,
@@ -95,7 +98,7 @@ export interface ServerStepOutcome {
   ok: boolean;
   code?: string;
   moved: boolean;
-  ambush: Engagement | null;
+  ambush: ClientEngagement | null;
   changed: IHexCoordinates[];
 }
 

@@ -2,14 +2,14 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import { CAMP_LOCATION } from '@hexoflat/engine/registry/location-key';
 import type { BoardDescriptor } from '@hexoflat/engine/boards/board-descriptors';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
-import type { ServerWorld } from '@hexoflat/engine/world/server-world';
-import type { Engagement } from '@hexoflat/engine/squads/engagement';
+import type { ClientWorld } from '@hexoflat/engine/world/server-world';
+import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import { reseedWorld } from '@/services/rng/world-rng';
 
 export type MapSwap =
-  | { kind: 'served'; locationKey: LocationKey; served: ServerWorld }
+  | { kind: 'served'; locationKey: LocationKey; served: ClientWorld }
   | { kind: 'missing'; locationKey: LocationKey; unsupportedSave?: boolean }
-  | { kind: 'refetched'; served: ServerWorld }
+  | { kind: 'refetched'; served: ClientWorld }
   | { kind: 'cleared' };
 
 type SwapKind = MapSwap['kind'];
@@ -26,7 +26,7 @@ interface ActiveMapFields {
 
 export interface MapSwapHost extends ActiveMapFields {
   stopWorldLoop(): void;
-  cacheServedWorld(engagement?: Engagement | null): void;
+  cacheServedWorld(engagement?: ClientEngagement | null): void;
   markAllTilesDirty(): void;
 }
 
@@ -35,7 +35,7 @@ export interface MapSwapDeps {
     heroCoordinates: IHexCoordinates | null;
     setLocation(locationKey: LocationKey, mapId: string): void;
   };
-  restoreBattle(engagement: Engagement | null): void;
+  restoreBattle(engagement: ClientEngagement | null): void;
 }
 
 let generation = 0;

@@ -1,9 +1,9 @@
 import { GameBoards } from '@hexoflat/engine/world/game-boards';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import {
-  deserializeWorld,
-  type SerializedWorld,
-  type ServerWorld,
+  deserializeClientWorld,
+  type ClientWorldSnapshot,
+  type ClientWorld,
 } from '@hexoflat/engine/world/server-world';
 import { clearBoardReveals } from '@/services/world/board-reveals';
 
@@ -13,11 +13,11 @@ const evicted = new Set<string>();
 let game: GameBoards | undefined;
 const loadedIds = new Map<LocationKey, string>();
 
-export function openClientWorld(document: SerializedWorld): ServerWorld {
+export function openClientWorld(document: ClientWorldSnapshot): ClientWorld {
   game ??= new GameBoards();
   const previous = loadedIds.get(document.locationKey);
   const served = game.replace(previous, (tokens) =>
-    deserializeWorld(document, Date.now(), { tokens }),
+    deserializeClientWorld(document, Date.now(), { tokens }),
   );
   game.tokenEvents.drain();
   loadedIds.set(served.locationKey, served.mapId);

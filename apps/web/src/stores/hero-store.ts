@@ -32,7 +32,8 @@ import { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import { applyCommand, type HexEngineState } from '@hexoflat/engine';
-import type { Engagement } from '@hexoflat/engine/squads/engagement';
+import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
+import { projectEngagementForClient } from '@hexoflat/engine/world/client-projection';
 import { isEnterableTile } from '@hexoflat/engine/hero-movement/move-planner';
 import type { HeroState } from '@hexoflat/engine/hero-movement/hero-state';
 import type { PortalLink } from '@hexoflat/engine/portal/portal-state';
@@ -347,14 +348,12 @@ export const useHeroStore = defineStore('hero', {
     planFreeRoamRoute(
       map: HexMapModel,
       target: IHexCoordinates,
-    ): { route: IHexCoordinates[] | null; affordable: boolean; ambush: Engagement | null } {
+    ): { route: IHexCoordinates[] | null; affordable: boolean; ambush: ClientEngagement | null } {
       const worldStore = useWorldMapStore();
-      const battleStore = useBattleStore();
       const heroState = this.engineHeroState(this.heroCoordinates!);
       const planned: HexEngineState = {
         map,
         heroes: { [heroState.id]: heroState },
-        engagement: battleStore.engagement ?? undefined,
       };
 
       const { events } = applyCommand(
@@ -374,11 +373,11 @@ export const useHeroStore = defineStore('hero', {
         this.worldStepContext,
       );
       const affordable = !route || route.length <= budget;
-      const ambush = events.some((e) => e.type === 'AMBUSH') ? (planned.engagement ?? null) : null;
+      const ambush = projectEngagementForClient(planned.engagement ?? null);
       return { route: affordable ? route : null, affordable, ambush };
     },
 
-    engageAmbush(engagement: Engagement) {
+    engageAmbush(engagement: ClientEngagement) {
       useBattleStore().engage(engagement);
       useGameEventsStore().push(this.hero.name ?? 'Hero', i18n.global.t('squad.spotted'), 'BATTLE');
     },

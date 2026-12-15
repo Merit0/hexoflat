@@ -8,7 +8,7 @@ import {
   skeleton,
   TEST_TOKEN_SECRET,
 } from '@hexoflat/engine/battle/battle-test-setup';
-import type { Engagement } from '@hexoflat/engine/squads/engagement';
+import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import type { BattleReply, BattleRequest } from '@/services/battle/battle-reply';
 import { useBattleStore, type BattleStep } from './battle-store';
 import { testDeploy } from './battle-store.fixture';
@@ -33,9 +33,7 @@ function collecting(): BattleProjection {
   };
 }
 
-const engagement: Engagement = {
-  squadId: 's',
-  squadIds: ['s'],
+const engagement: ClientEngagement = {
   ambush: false,
   heroAt: { columnIndex: 0, rowIndex: 0 },
   heroIds: ['hero'],

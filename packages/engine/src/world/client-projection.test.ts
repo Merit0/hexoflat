@@ -1,9 +1,46 @@
 import { describe, expect, it } from 'vitest';
 import { cosmeticSeedFor, projectWorldForClient } from './client-projection';
-import { serializeWorld } from './server-world';
+import { clientWorldSnapshotSchema, serializeWorld } from './server-world';
 import { createServerWorld } from './hero-presence-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { testGame } from './game-boards-test-setup';
+import { putTestToken, testGame } from './game-boards-test-setup';
+import { HexObjectFactory } from '../factory/hex-object-factory';
+import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { coordinateKey } from '../utils/hex-utils';
+
+function expectEngagementProjection() {
+  const world = createServerWorld(
+    'cave',
+    'engagement-map',
+    'expedition',
+    'hero-1',
+    NO_GEAR,
+    testGame(),
+  );
+  const tile = world.map.tiles.find((tile) => tile.terrain === 'ground' && !tile.tokenId)!;
+  const key = HEXOBJECT_KEYS.LONE_SKELETON;
+  const id = fixtureTokenId(key, tile.coordinates);
+  putTestToken(world.map, tile, HexObjectFactory.create(id, key));
+  const publicEngagement = {
+    ambush: true,
+    heroAt: { ...world.heroCoordinates! },
+    heroIds: ['hero-1'],
+    startItems: {},
+  };
+  world.engagement = { ...publicEngagement, squadId: id, squadIds: [id] };
+  const at = coordinateKey(tile.coordinates);
+  for (const isRevealed of [true, false]) {
+    tile.isRevealed = isRevealed;
+    const snapshot = projectWorldForClient(serializeWorld(world), 'PLAYER');
+    expect(
+      snapshot.map.tiles.find(({ coordinates }) => coordinates && coordinateKey(coordinates) === at)
+        ?.hexobject?.id === id,
+    ).toBe(isRevealed);
+    expect(snapshot.engagement).toEqual(publicEngagement);
+    expect(clientWorldSnapshotSchema.parse(snapshot).engagement).toEqual(publicEngagement);
+  }
+}
 
 describe('what the client sees of a world seed', () => {
   const world = createServerWorld(
@@ -16,11 +53,12 @@ describe('what the client sees of a world seed', () => {
   );
   const sent = projectWorldForClient(serializeWorld(world), 'PLAYER');
 
-  it('is derived, never the seed the server rolls loot and ambushes from', () => {
+  it('hides the seed and omits squad ids from visible and fogged engagements', () => {
     expect(sent.worldSeed).toBe(cosmeticSeedFor(world.worldSeed));
     expect(sent.worldSeed).not.toBe(world.worldSeed);
     expect(JSON.stringify(sent)).not.toContain(world.worldSeed);
     expect(JSON.stringify(sent)).not.toContain('expedition-secret');
+    expectEngagementProjection();
   });
 
   it('hides the descriptor seed the same way and keeps the rest of the descriptor', () => {

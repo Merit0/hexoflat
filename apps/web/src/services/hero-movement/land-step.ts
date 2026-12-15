@@ -1,4 +1,4 @@
-import type { Engagement } from '@hexoflat/engine/squads/engagement';
+import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { inventorySession } from '@/services/inventory/inventory-session';
 import { useGameEventsStore } from '@/stores/game-events-store';
@@ -8,7 +8,7 @@ export interface SteppingHero {
   hero: { name?: string | null };
   knowledge: KnowledgeState | null;
   heroCoordinates: IHexCoordinates | null;
-  engageAmbush(engagement: Engagement): void;
+  engageAmbush(engagement: ClientEngagement): void;
 }
 
 const BLOCKED_STEP_CODES = ['BLOCKED', 'INVALID_STEP', 'UNREACHABLE', 'NO_WORLD'];
@@ -21,7 +21,7 @@ export function landStep(
   hero: SteppingHero,
   world: { cacheServedWorld(): void },
   hex: IHexCoordinates,
-  engagement: Engagement | null,
+  engagement: ClientEngagement | null,
 ): void {
   hero.knowledge = inventorySession.knowledge;
   hero.heroCoordinates = { ...hex };

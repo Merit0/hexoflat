@@ -82,8 +82,6 @@ describe('crossExitIfStanding', () => {
     const world = useWorldMapStore();
     useHeroStore().heroCoordinates = { ...exitTile('N').coordinates };
     useBattleStore().engage({
-      squadId: '2:2:lone-skeleton',
-      squadIds: ['2:2:lone-skeleton'],
       ambush: false,
       heroAt: { columnIndex: 0, rowIndex: 0 },
       heroIds: ['hero'],

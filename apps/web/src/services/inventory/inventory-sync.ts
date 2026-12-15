@@ -22,7 +22,7 @@ import type { HexEngineCommand } from '@hexoflat/engine/commands/hex-engine-comm
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { getAuthToken } from '@/api/auth-token';
-import type { Engagement } from '@hexoflat/engine/squads/engagement';
+import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import type { TileDiff } from '@hexoflat/engine/world/tile-diff';
 import type { WorldEffect } from '@hexoflat/engine/world/server-ports';
@@ -488,7 +488,7 @@ export function sendWorldCommand(
       tokenEvents: response.tokenEvents,
       events: response.events as DomainEvent[],
       effects: response.effects as WorldEffect[],
-      engagement: (response.engagement as Engagement | null | undefined) ?? null,
+      engagement: (response.engagement as ClientEngagement | null | undefined) ?? null,
       travel: response.travel,
       touched: response.touched,
       steps: response.steps ?? [],

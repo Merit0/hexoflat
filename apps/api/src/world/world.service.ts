@@ -2,6 +2,7 @@ import { readJournalEvents } from '../db/journal-events';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { Inject, Injectable } from '@nestjs/common';
+import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import { eq } from 'drizzle-orm';
 import {
   AGGREGATE_KINDS,
@@ -138,7 +139,7 @@ export interface WorldResponse {
     locationKey: LocationKey;
     world: unknown;
   };
-  engagement?: unknown;
+  engagement?: ClientEngagement | null;
   steps?: BattleStep[];
   serverNowMs?: number;
   hero: {

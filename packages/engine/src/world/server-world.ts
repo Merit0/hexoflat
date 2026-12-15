@@ -22,7 +22,12 @@ import {
 import { sha256Hex } from '../utils/hash/sha256';
 import { deriveStream } from '../utils/random-seeded';
 import { applyCommand } from '../commands/apply-command';
-import { engagementSchema, type Engagement } from '../squads/engagement';
+import {
+  clientEngagementSchema,
+  engagementSchema,
+  type ClientEngagement,
+  type Engagement,
+} from '../squads/engagement';
 import {
   battleStateSchema,
   type BattleState,
@@ -73,6 +78,12 @@ export const serializedWorldSchema = z.object({
   nextTokenSerial: z.number().int().min(1).optional(),
 });
 export type SerializedWorld = z.infer<typeof serializedWorldSchema>;
+
+export const clientWorldSnapshotSchema = serializedWorldSchema.extend({
+  engagement: clientEngagementSchema.nullable(),
+});
+export type ClientWorldSnapshot = z.infer<typeof clientWorldSnapshotSchema>;
+export type ClientWorld = Omit<ServerWorld, 'engagement'> & { engagement: ClientEngagement | null };
 
 export function serializeWorld(world: ServerWorld): SerializedWorld {
   return {
@@ -146,7 +157,24 @@ export function deserializeWorld(
 ): ServerWorld {
   const stale = staleWorldOf(raw);
   if (stale) throw stale;
-  const parsed = serializedWorldSchema.parse(raw);
+  return hydrateWorld(serializedWorldSchema.parse(raw), now, game);
+}
+
+export function deserializeClientWorld(
+  raw: unknown,
+  now: number,
+  game: Pick<GameBoards, 'tokens'>,
+): ClientWorld {
+  const stale = staleWorldOf(raw);
+  if (stale) throw stale;
+  return hydrateWorld(clientWorldSnapshotSchema.parse(raw), now, game);
+}
+
+function hydrateWorld<T extends ClientEngagement>(
+  parsed: Omit<SerializedWorld, 'engagement'> & { engagement: T | null },
+  now: number,
+  game: Pick<GameBoards, 'tokens'>,
+): Omit<ServerWorld, 'engagement'> & { engagement: T | null } {
   const isDelve = isDelveLocation(parsed.locationKey);
   const mapData = parsed.map;
   const boardId = MapRegistry.get(parsed.locationKey).staticDrawing?.id;

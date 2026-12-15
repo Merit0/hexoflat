@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- T8-4a (K5): client snapshots and command replies use a client engagement without squad IDs. Web hydrates it separately from the stored server engagement (REQ-GEN-FOG-11).
 - T8-3 (K2, K6): battle restore carries the same hero token through croupier remove and place events. Battle RNG combines the private world seed and the field seed with SHA-256.
 - T8-2 (K4b): item tooltip attribute rows come from token attributes; baked description keys and the old source kind are gone
 - T8-1 (K4a): battle items carry no `shieldCapacity`; shield sides come only from content (equipment `block.sides`, `BATTLE_ITEMS` block), an unknown item has 0

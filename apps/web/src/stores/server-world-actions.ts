@@ -4,7 +4,7 @@ import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import type { BoardDescriptor } from '@hexoflat/engine/boards/board-descriptors';
-import type { Engagement } from '@hexoflat/engine/squads/engagement';
+import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import { getWorldSeed } from '@/services/rng/world-rng';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
@@ -146,7 +146,7 @@ export async function walkOnServerAction(
 export function serverWorldJsonOfHost(
   host: ServerWorldHost & { descriptor: BoardDescriptor | null },
   heroCoordinates: IHexCoordinates | null,
-  engagement: Engagement | null,
+  engagement: ClientEngagement | null,
 ): string | null {
   if (!host.map || !host.currentMapId) return null;
   return serverWorldJson({

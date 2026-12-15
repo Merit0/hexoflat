@@ -6,6 +6,7 @@ import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { squadsSeeing } from '@hexoflat/engine/squads/squad-state';
+import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import { coordinateKey, getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
 import {
   projectTileForClient,
@@ -43,7 +44,7 @@ type ClientTile = {
 };
 type ClientWorld = {
   map: { tiles: ClientTile[] };
-  engagement: { squadIds?: string[] };
+  engagement: ClientEngagement | null;
 };
 
 const same = (a: Hex, b: Hex) => coordinateKey(a) === coordinateKey(b);
@@ -215,8 +216,12 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
 
     expect(stepped.result).toBe('applied');
     expect(stepped.events.map(({ type }) => type)).toContain('AMBUSH');
-    expect(stepped.engagement).toMatchObject({ ambush: true, squadId: watcherId });
-    const watcherTile = (await heldWorld(player)).map.tiles.find((candidate) =>
+    expect(stepped.engagement).toMatchObject({ ambush: true });
+    expect(stepped.engagement).not.toHaveProperty('squadId');
+    expect(stepped.engagement).not.toHaveProperty('squadIds');
+    const stored = await heldWorld(player);
+    expect(stored.engagement).toMatchObject({ squadId: watcherId, squadIds: [watcherId] });
+    const watcherTile = stored.map.tiles.find((candidate) =>
       same(candidate.coordinates, tile.coordinates),
     )!;
     expect(watcherTile.isRevealed).toBe(false);
@@ -406,8 +411,10 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
 
     expect(opened.result).toBe('applied');
     expect(opened.events.map(({ type }) => type)).toContain('BATTLE_REQUESTED');
-    const engagement = opened.engagement as ClientWorld['engagement'];
-    expect(engagement.squadIds).toEqual([guardId]);
+    const engagement = opened.engagement;
+    expect(engagement).toMatchObject({ ambush: true });
+    expect(engagement).not.toHaveProperty('squadId');
+    expect(engagement).not.toHaveProperty('squadIds');
     expect(engagement).not.toHaveProperty('squads');
     expect(
       opened.tileDiffs.every(({ tile }) => (tile as ClientTile).hexobject?.id !== guardId),
@@ -421,6 +428,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     });
 
     const fighting = await heldWorld(player);
+    expect(fighting.engagement).toMatchObject({ squadId: guardId, squadIds: [guardId] });
     const client = projectWorldForClient(serializeWorld(fighting), 'PLAYER');
     expect(cellOf(client as unknown as ClientWorld, guardTile.coordinates).hexobject).toBeNull();
     expect(JSON.stringify(client.map)).not.toContain(guardId);
