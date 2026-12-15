@@ -440,7 +440,12 @@ export class WorldService {
       .where(eq(commandJournal.commandId, commandId))
       .limit(1);
     if (prior) {
-      if (prior.heroId !== heroId || prior.userId !== userId) {
+      if (
+        prior.heroId !== heroId ||
+        prior.userId !== userId ||
+        prior.aggregateKind !== 'progress' ||
+        prior.commandType !== command.type
+      ) {
         throw new PlayerCommandError('FORBIDDEN');
       }
       const events = readJournalEvents(prior.events);

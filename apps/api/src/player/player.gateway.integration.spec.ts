@@ -452,6 +452,20 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
         replayed: true,
       }) as unknown,
     });
+
+    const world = (commandId: string) => ({
+      commandId,
+      heroId,
+      aggregate: 'progress',
+      expectedRevision: progressRevision,
+      command: { type: 'WORLD_ENTER', payload: { heroId, locationKey: 'camping' } },
+    });
+    expect(await send('world:command', 'world:result', world(claimId))).toEqual(refused(claimId));
+    expect(await send('world:command', 'world:result', world(questId))).toEqual(refused(questId));
+    expect(await send('world:command', 'world:result', world(worldId))).toEqual({
+      channel: 'world:result',
+      payload: expect.objectContaining({ result: 'applied', replayed: true }) as unknown,
+    });
   });
 
   it('refuses a world command before subscribing', async () => {
