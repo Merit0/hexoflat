@@ -85,6 +85,17 @@ describe('useUserStore restoreSession', () => {
     expect(localStorage.getItem('hero')).not.toBeNull();
   });
 
+  it('signing in loads no hero: the game loads it when its scene opens', async () => {
+    loginMock.mockResolvedValue({
+      user: { id: 'user-1', username: 'merito', name: 'Merito' },
+      accessToken: 'fresh-token',
+    });
+
+    expect(await useUserStore().login('merito', 'secret')).toBe(true);
+
+    expect(fetchHeroMock).not.toHaveBeenCalled();
+  });
+
   it('login still clears any previous session leftovers in localStorage["hero"]', async () => {
     localStorage.setItem('hero', JSON.stringify({ nav: { locationKey: 'cave' } }));
     loginMock.mockResolvedValue({

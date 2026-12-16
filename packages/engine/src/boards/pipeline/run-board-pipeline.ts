@@ -42,6 +42,7 @@ export interface PipelineBoard {
   trace: BoardTrace;
   regions: BoardRegion[];
   links: RegionLink[];
+  cells: BoardCellMap;
   measures: BoardMeasurements | null;
 }
 
@@ -200,7 +201,8 @@ function finalize(
     trace: draft.trace,
     regions: draft.regions,
     links: draft.links,
-    measures: recipe.entryObject ? measureBoard(map, recipe.entryObject) : null,
+    cells: draft.cellMap,
+    measures: recipe.entryObject ? measureBoard(draft.cellMap, recipe.entryObject) : null,
   };
 }
 

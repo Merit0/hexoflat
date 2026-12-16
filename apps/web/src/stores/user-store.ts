@@ -8,11 +8,6 @@ import {
 import { ApiError, type ApiValidationIssue } from '../api/client';
 import { setAuthToken } from '../api/auth-token';
 import UserModel from '@hexoflat/engine/models/user-model';
-import router, { ROUTES } from '../router';
-import { endPlayerSession } from '@/services/inventory/inventory-sync';
-import { useHeroStore } from './hero-store';
-import { useWorldMapStore } from '@/stores/world-map-store';
-import { useOverlayStore } from '@/stores/overlay-store';
 
 // ✅ Тільки ключі гри/сесії користувача. НЕ чіпаємо device-level UI-налаштування
 // (наприклад "hexoflat:ui-settings:v1"), бо вони мають переживати логін/логаут.
@@ -61,10 +56,10 @@ export const useUserStore = defineStore('user', {
     // stop refresh from losing anything at all. login()/register() still
     // want the clear: a genuinely new session starting should not inherit
     // whatever the previous user (on a shared device) left behind.
-    async applyAuthResult(
+    applyAuthResult(
       { user: userFromApi, accessToken }: AuthResponse,
       { clearPriorSession }: { clearPriorSession: boolean },
-    ): Promise<void> {
+    ): void {
       this.user
         .setName(userFromApi.name)
         .setUsername(userFromApi.username)
@@ -77,14 +72,11 @@ export const useUserStore = defineStore('user', {
         clearSessionStorage();
       }
       localStorage.setItem('uStatus', 'true');
-
-      const heroStore = useHeroStore();
-      await heroStore.getHero();
     },
     async login(username: string, password: string, rememberMe = true) {
       try {
         const authResult = await loginRequest({ username, password, rememberMe });
-        await this.applyAuthResult(authResult, { clearPriorSession: true });
+        this.applyAuthResult(authResult, { clearPriorSession: true });
 
         this.error = '';
         this.errorKind = null;
@@ -107,7 +99,7 @@ export const useUserStore = defineStore('user', {
     async register(username: string, password: string, name: string) {
       try {
         const authResult = await registerRequest({ username, password, name });
-        await this.applyAuthResult(authResult, { clearPriorSession: true });
+        this.applyAuthResult(authResult, { clearPriorSession: true });
 
         this.error = '';
         this.errorKind = null;
@@ -133,46 +125,18 @@ export const useUserStore = defineStore('user', {
     async restoreSession(): Promise<boolean> {
       try {
         const authResult = await fetchSession();
-        await this.applyAuthResult(authResult, { clearPriorSession: false });
+        this.applyAuthResult(authResult, { clearPriorSession: false });
         return true;
       } catch {
         return false;
       }
     },
-    async logout(): Promise<void> {
-      const heroStore = useHeroStore();
-      const worldMapStore = useWorldMapStore();
-      const overlayStore = useOverlayStore();
-
-      endPlayerSession();
-      try {
-        this.user.setLoggedIn(false);
-        this.accessToken = null;
-        setAuthToken(null);
-      } catch (error) {
-        console.error('Error during logout:', error);
-      } finally {
-        overlayStore.closeOverlay();
-        worldMapStore.clearAllWorlds();
-        heroStore.resetHero();
-
-        clearSessionStorage();
-        localStorage.setItem('uStatus', 'false');
-
-        // Skip the redirect when already on a public auth screen (/login or
-        // /register) — login-form.vue's onMounted calls logout() on every
-        // mount to defensively clear stale session state, and forcing
-        // /login here would stomp a direct visit/reload of /register right
-        // back to /login (both routes render the same component).
-        const currentRouteName = router.currentRoute.value.name;
-        if (currentRouteName !== ROUTES.LOGIN && currentRouteName !== ROUTES.REGISTER) {
-          try {
-            await router.push('/login');
-          } catch (e) {
-            console.error('Router push failed during logout:', e);
-          }
-        }
-      }
+    logout(): void {
+      this.user.setLoggedIn(false);
+      this.accessToken = null;
+      setAuthToken(null);
+      clearSessionStorage();
+      localStorage.setItem('uStatus', 'false');
     },
     clearErrorMsg() {
       this.error = '';

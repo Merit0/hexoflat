@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { createApp, defineComponent, onMounted, type App } from 'vue';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
+import { TokenRegistry } from '@hexoflat/engine/map/models/token-registry';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
@@ -36,7 +37,7 @@ const fakeRouter = vi.hoisted(() => ({
   log: [] as string[],
 }));
 
-vi.mock('@/router', async () => {
+vi.mock('@/router/app-router', async () => {
   const { shallowRef } = await import('vue');
   fakeRouter.current = shallowRef({ name: 'world', params: {} });
   const go = (to: { name: string; params?: { locationKey?: string } }) => {
@@ -44,10 +45,8 @@ vi.mock('@/router', async () => {
     fakeRouter.log.push(to.params?.locationKey ? `${to.name}:${to.params.locationKey}` : to.name);
     return Promise.resolve();
   };
-  return {
-    ROUTES: { WORLD: 'world', QUEST_MAP: 'quest-map' },
-    default: { currentRoute: fakeRouter.current, push: go, replace: go },
-  };
+  const router = { currentRoute: fakeRouter.current, push: go, replace: go };
+  return { appRouter: () => router };
 });
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -247,11 +246,11 @@ describe('MAPFIX-7 #2: the latest map request wins', () => {
     await answer.sent;
     await world.reloadLocationMap('silesia');
     expect(world.map).not.toBe(old);
-    expect(old.tokens.loaded).toBe(false);
+    expect(TokenRegistry.of(old)).toBeNull();
     answer.release();
 
     expect(await pending).toMatchObject({ ok: true, moved: true });
-    expect(world.map?.tokens.loaded).toBe(true);
+    expect(TokenRegistry.of(world.map as HexMapModel)).not.toBeNull();
   });
 
   it('REQ-1: a refetch that swaps nothing does not cancel an evicted map load; route equals board', async () => {

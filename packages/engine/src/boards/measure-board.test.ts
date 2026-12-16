@@ -10,9 +10,9 @@ import { testGame } from '../world/game-boards-test-setup';
 const CAVE_SEEDS = 20;
 
 describe('measureBoard', () => {
-  it.skip('measures silesia: every object is reachable and the cave entrance is within 4 steps of the camp', () => {
+  it('measures silesia: every object is reachable and the cave entrance is within 4 steps of the camp', () => {
     const measured = measureBoard(
-      buildStaticBoard(SILESIA_BOARD, undefined, testGame()).map,
+      buildStaticBoard(SILESIA_BOARD, undefined, testGame()).cells,
       HEXOBJECT_KEYS.CAMPING_ENTRANCE,
     );
 
@@ -24,14 +24,14 @@ describe('measureBoard', () => {
     expect(measured.willCostTotal).toBeGreaterThan(0);
   });
 
-  it.skip(`measures ${CAVE_SEEDS} cave seeds: 60–115 passable hexes, 3.2–4.4 neighbours, farthest ≤ 32 steps`, () => {
+  it(`measures ${CAVE_SEEDS} cave seeds: 60–115 passable hexes, 3.2–4.4 neighbours, farthest ≤ 32 steps`, () => {
     for (let i = 0; i < CAVE_SEEDS; i += 1) {
       const measured = measureBoard(
         runBoardPipeline(CAVE_MODEL, {
           boardId: CAVE_MODEL.id,
           seed: `cave-seed-${i}`,
           game: testGame(),
-        }).map,
+        }).cells,
         HEXOBJECT_KEYS.CAVE_EXIT,
       );
 
@@ -46,8 +46,8 @@ describe('measureBoard', () => {
   });
 
   it('reports null for objects with no reachable passable neighbour', () => {
-    const { map } = buildStaticBoard(SILESIA_BOARD, undefined, testGame());
-    const measured = measureBoard(map, HEXOBJECT_KEYS.CAVE_EXIT);
+    const { cells } = buildStaticBoard(SILESIA_BOARD, undefined, testGame());
+    const measured = measureBoard(cells, HEXOBJECT_KEYS.CAVE_EXIT);
 
     expect(measured.farthestPassableSteps).toBe(0);
     expect(Object.values(measured.stepsToObject).every((steps) => steps === null)).toBe(true);

@@ -1,5 +1,6 @@
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
-import router, { ROUTES } from '@/router';
+import { appRouter } from '@/router/app-router';
+import { ROUTES } from '@/router/routes';
 
 /**
  * The store's only door to vue-router.
@@ -11,7 +12,7 @@ import router, { ROUTES } from '@/router';
  */
 
 export function navigateToLocation(locationKey: LocationKey): void {
-  void router
+  void appRouter()
     .push({ name: ROUTES.WORLD, params: { locationKey } })
     .catch((e: unknown) => console.error('Router push failed:', e));
 }
@@ -23,21 +24,21 @@ export function navigateToLocation(locationKey: LocationKey): void {
  * user is already on.
  */
 export function isViewingOtherWorldLocation(locationKey: LocationKey): boolean {
-  const current = router.currentRoute.value;
+  const current = appRouter().currentRoute.value;
   return current.name === ROUTES.WORLD && current.params.locationKey !== locationKey;
 }
 
 export async function routeToLocation(locationKey: LocationKey): Promise<void> {
-  await router.push({ name: ROUTES.WORLD, params: { locationKey } });
+  await appRouter().push({ name: ROUTES.WORLD, params: { locationKey } });
 }
 
 export async function replaceLocationRoute(locationKey: LocationKey): Promise<void> {
-  await router
+  await appRouter()
     .replace({ name: ROUTES.WORLD, params: { locationKey } })
     .catch((e: unknown) => console.error('Router replace failed:', e));
 }
 
 export function isViewingWorldLocation(locationKey: LocationKey): boolean {
-  const current = router.currentRoute.value;
+  const current = appRouter().currentRoute.value;
   return current.name === ROUTES.WORLD && current.params.locationKey === locationKey;
 }

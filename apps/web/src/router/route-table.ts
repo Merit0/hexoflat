@@ -1,12 +1,16 @@
-import type { RouteRecordRaw } from 'vue-router';
-import { CAMP_LOCATION } from '@hexoflat/engine/registry/location-key';
+import type { NavigationGuardWithThis, RouteRecordRaw } from 'vue-router';
 import { TREASURE_SEEKER_MAP_KEY } from '@hexoflat/engine/registry/quest-map-key';
 
 const LoginPage = () => import('@/a-game-scenes/login-scene/components/login-view.vue');
-const HexWorldMap = () => import('@/a-game-scenes/map-scene/components/hex-world-map.vue');
+const GameEntry = () => import('@/a-game-scenes/map-scene/components/game-entry.vue');
 const DevBattlefieldPage = import.meta.env.DEV
   ? () => import('@/a-game-scenes/battle-scene/components/dev-battlefield-page.vue')
   : null;
+
+const loadContentTexts: NavigationGuardWithThis<undefined> = async () => {
+  await (await import('@/i18n/content-messages')).loadContentMessages();
+  return true;
+};
 
 export const ROUTES = {
   LOGIN: 'login',
@@ -24,6 +28,7 @@ const DEV_ROUTES: RouteRecordRaw[] =
           path: '/dev/battlefield',
           name: ROUTES.DEV_BATTLEFIELD,
           component: DevBattlefieldPage,
+          beforeEnter: loadContentTexts,
           meta: { requiresAuth: false },
         },
       ]
@@ -49,16 +54,14 @@ export const routeTable: RouteRecordRaw[] = [
   {
     path: `/world/${TREASURE_SEEKER_MAP_KEY}`,
     name: ROUTES.QUEST_MAP,
-    component: HexWorldMap,
+    component: GameEntry,
     meta: { requiresAuth: true },
   },
   {
     path: '/world/:locationKey?',
     name: ROUTES.WORLD,
-    component: HexWorldMap,
-    props: (route) => ({
-      locationKey: (route.params.locationKey as string | undefined) || CAMP_LOCATION,
-    }),
+    component: GameEntry,
+    props: (route) => ({ locationKey: route.params.locationKey }),
     meta: { requiresAuth: true },
   },
   ...DEV_ROUTES,

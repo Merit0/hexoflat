@@ -14,12 +14,12 @@ const SEEDS = 500;
 
 describe('Will budget of a delve (REQ-BOARD-008)', () => {
   const silesia = measureBoard(
-    buildStaticBoard(SILESIA_BOARD, undefined, testGame()).map,
+    buildStaticBoard(SILESIA_BOARD, undefined, testGame()).cells,
     HEXOBJECT_KEYS.CAMPING_ENTRANCE,
   );
   const toCave = silesia.stepsToObject[HEXOBJECT_KEYS.CAVE_ENTRANCE] as number;
 
-  it.skip('silesia puts the cave entrance within 4 steps of the camping entrance', () => {
+  it('silesia puts the cave entrance within 4 steps of the camping entrance', () => {
     expect(toCave).toBeGreaterThanOrEqual(0);
     expect(toCave).toBeLessThanOrEqual(4);
   });

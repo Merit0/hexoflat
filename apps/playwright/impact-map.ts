@@ -108,6 +108,8 @@ const impactMapInput = {
         `${WEB}/services/auth-gateway.ts`,
         `${WEB}/styles/auth-*.css`,
         `${WEB}/stores/user-store.ts`,
+        `${SCENES}/map-scene/components/game-entry.vue`,
+        `${WEB}/services/player/game-session.ts`,
         `${WEB}/api/auth-token.ts`,
         'apps/api/src/auth/**',
       ],
@@ -117,6 +119,7 @@ const impactMapInput = {
       roots: [
         `${WEB}/render/**`,
         `${SCENES}/map-scene/components/hex-world-map.vue`,
+        `${SCENES}/map-scene/components/game-entry.vue`,
         `${SCENES}/map-scene/components/dev-board-*`,
         `${WEB}/components/gui/board/**`,
         `${WEB}/composables/use-hex-board-input.ts`,

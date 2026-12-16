@@ -42,7 +42,7 @@ const fakeRouter = vi.hoisted(() => ({
   log: [] as string[],
 }));
 
-vi.mock('@/router', async () => {
+vi.mock('@/router/app-router', async () => {
   const { shallowRef } = await import('vue');
   fakeRouter.current = shallowRef({ name: 'world', params: {} });
   const go = (to: { name: string; params?: { locationKey?: string } }) => {
@@ -50,10 +50,8 @@ vi.mock('@/router', async () => {
     fakeRouter.log.push(to.params?.locationKey ? `${to.name}:${to.params.locationKey}` : to.name);
     return Promise.resolve();
   };
-  return {
-    ROUTES: { WORLD: 'world', QUEST_MAP: 'quest-map' },
-    default: { currentRoute: fakeRouter.current, push: go, replace: go },
-  };
+  const router = { currentRoute: fakeRouter.current, push: go, replace: go };
+  return { appRouter: () => router };
 });
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),

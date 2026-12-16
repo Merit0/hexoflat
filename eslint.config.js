@@ -37,19 +37,13 @@ const I18N_MIGRATED_VUE_FILES = [
   'apps/web/src/components/overlays/hex-tile-details-overlay.vue',
   'apps/web/src/a-game-scenes/inventory-scene/components/token-details-panel.vue',
 ];
-// G6 ratchet: the 11 cycles these 6 files carry today were reviewed and
-// deliberately kept, not missed — mainly Pinia's use*Store()-at-module-scope
-// pattern (world-map-store <-> hero-store from G4.5, router <-> user-store
-// <-> world-map-store). Grandfathered to `warn` so import-x/no-cycle can go
+// G6 ratchet: the cycle these 2 files carry today was reviewed and
+// deliberately kept, not missed — Pinia's use*Store()-at-module-scope
+// pattern (world-map-store <-> hero-store from G4.5). Grandfathered to `warn` so import-x/no-cycle can go
 // to `error` everywhere else without failing CI on architecture that was
 // already reviewed and accepted.
 const KNOWN_CYCLE_FILES = [
-  'apps/web/src/a-game-scenes/login-scene/components/login-view.vue',
-  'apps/web/src/a-game-scenes/map-scene/components/hex-world-map.vue',
-  'apps/web/src/router/index.ts',
-  'apps/web/src/services/world/location-navigator.ts',
   'apps/web/src/stores/hero-store.ts',
-  'apps/web/src/stores/user-store.ts',
   'apps/web/src/stores/world-map-store.ts',
 ];
 

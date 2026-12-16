@@ -16,6 +16,7 @@ import { hashStaticDrawing } from './drawing-hash';
 import { assertDrawnTokenIds } from './drawn-token-ids';
 import { assertExitsStandable, assertGatesStandable } from './walled-in-gates';
 import { GameBoards } from '../world/game-boards';
+import { BoardCellMap } from './board-cell-map';
 
 const VOID_SYMBOL = '~';
 const GROUND_SYMBOL = '.';
@@ -53,6 +54,21 @@ export function resolveStaticDrawingCell(
 export interface BuiltStaticBoard {
   map: HexMapModel;
   descriptor: StaticBoardDescriptor;
+  cells: BoardCellMap;
+}
+
+function drawingCells(drawing: StaticBoardDrawing): BoardCellMap {
+  const grid = parseBoardRows(drawing.rows);
+  const exits = classifyExits(grid);
+  const cells = new BoardCellMap();
+  for (let rowIndex = 0; rowIndex < BOARD_ROWS; rowIndex += 1) {
+    for (let columnIndex = 0; columnIndex < BOARD_COLUMNS; columnIndex += 1) {
+      const coordinates = { columnIndex, rowIndex };
+      const cell = resolveStaticDrawingCell(drawing, grid, coordinates, exits);
+      if (cell.exists) cells.set(coordinates, cell);
+    }
+  }
+  return cells;
 }
 
 export function buildStaticBoard(
@@ -60,8 +76,7 @@ export function buildStaticBoard(
   fogPolicy: TFogPolicy | undefined,
   game: GameBoards,
 ): BuiltStaticBoard {
-  const grid = parseBoardRows(drawing.rows);
-  const exits = classifyExits(grid);
+  const cells = drawingCells(drawing);
 
   const map = assembleHexMapModel({
     boardId: drawing.id,
@@ -70,7 +85,7 @@ export function buildStaticBoard(
     boardRows: BOARD_ROWS,
     background: drawing.background,
     fogPolicy,
-    cellAt: (coordinates) => resolveStaticDrawingCell(drawing, grid, coordinates, exits),
+    cellAt: (coordinates) => cells.get(coordinates) ?? VOID_CELL,
   });
   assertDrawnTokenIds(map, drawing.id);
   assertGatesStandable(map, drawing.id);
@@ -79,5 +94,6 @@ export function buildStaticBoard(
   return {
     map,
     descriptor: { kind: 'STATIC', id: drawing.id, drawingHash: hashStaticDrawing(drawing) },
+    cells,
   };
 }

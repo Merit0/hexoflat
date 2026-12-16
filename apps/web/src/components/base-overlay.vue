@@ -19,16 +19,22 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, watch, type Component } from 'vue';
+import {
+  defineAsyncComponent,
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  watch,
+  type Component,
+} from 'vue';
 import type { ComponentPublicInstance } from 'vue';
 import { useOverlayStore } from '@/stores/overlay-store';
 import type { OverlayType } from '@/types/overlay-types';
-import SettingsOverlay from '@/components/overlays/settings-overlay.vue';
 
 const overlay = useOverlayStore();
 
 const registry: Partial<Record<OverlayType, Component>> = {
-  settings: SettingsOverlay,
+  settings: defineAsyncComponent(() => import('@/components/overlays/settings-overlay.vue')),
 };
 
 const overlayEls = new Map<number, HTMLElement>();

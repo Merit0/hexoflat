@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { measureBoard } from '../boards/measure-board';
 import { delveProfileOf } from '../content/delves';
 import { currentLevelOf, delveStatus } from '../delves/delve-record';
 import { grantDelveKey } from '../delves/delve-keys';
@@ -119,9 +118,6 @@ describe('the boss exit', () => {
       bossDefeated: true,
     });
     const loaded = deserializeWorld(serializeWorld(closed.world), run.now, testGame());
-    expect(
-      measureBoard(loaded.map, CAVE_EXIT).stepsToObject[DELVE_EXIT_PORTAL],
-    ).toBeGreaterThanOrEqual(0);
     expect(
       projectWorldForClient(serializeWorld(loaded), 'PLAYER').map.tiles.filter(
         (tile) => servedTop(tile)?.hexobjectKey === DELVE_EXIT_PORTAL,

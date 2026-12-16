@@ -1,13 +1,12 @@
-import type HexMapModel from '../map/models/hex-map-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { getMeta } from '../content/content-accessors';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { isTerrainPassable } from './terrain';
+import { DEFAULT_TERRAIN, isTerrainPassable, type TerrainId } from './terrain';
 import { walledForBoardWalk } from '../content/squad-keys';
 import { mustBeReachable } from './board-reachability';
-import { coveredOrTopTokenOn } from '../world/token-commands';
+import { parseCoordinateKey, type BoardCellMap } from './board-cell-map';
 
 export interface BoardMeasurements {
   totalTiles: number;
@@ -48,15 +47,30 @@ function bfsSteps(passable: Set<string>, starts: IHexCoordinates[]): Map<string,
   return steps;
 }
 
+interface MeasuredCell {
+  coordinates: IHexCoordinates;
+  terrain: TerrainId;
+  key: THexobjectKey | undefined;
+}
+
+function measuredCellsOf(cells: BoardCellMap): MeasuredCell[] {
+  return [...cells.entries()]
+    .filter(([, cell]) => cell.exists)
+    .map(([at, cell]) => ({
+      coordinates: parseCoordinateKey(at),
+      terrain: cell.terrain ?? DEFAULT_TERRAIN,
+      key: cell.hexobject?.hexobjectKey,
+    }));
+}
+
 export function measureBoard(
-  map: HexMapModel,
+  cells: BoardCellMap,
   entryHexobjectKey: THexobjectKey,
 ): BoardMeasurements {
-  const tiles = map.tiles;
+  const tiles = measuredCellsOf(cells);
   const passable = new Set<string>();
   for (const tile of tiles) {
-    const key = coveredOrTopTokenOn(map, tile)?.hexobjectKey;
-    const solid = !!key && walledForBoardWalk(key);
+    const solid = !!tile.key && walledForBoardWalk(tile.key);
     if (!solid && isTerrainPassable(tile.terrain)) {
       passable.add(coordinateKey(tile.coordinates));
     }
@@ -73,21 +87,18 @@ export function measureBoard(
     if (degree <= LOW_DEGREE_MAX_NEIGHBOURS) lowDegree += 1;
   }
 
-  const entryTile = tiles.find(
-    (tile) => coveredOrTopTokenOn(map, tile)?.hexobjectKey === entryHexobjectKey,
-  );
+  const entryTile = tiles.find((tile) => tile.key === entryHexobjectKey);
   const steps = entryTile
     ? bfsSteps(passable, getHexNeighbors(entryTile.coordinates))
     : new Map<string, number>();
 
   const stepsToObject: Record<string, number | null> = {};
   let willCostTotal = 0;
-  for (const tile of tiles) {
-    const key = coveredOrTopTokenOn(map, tile)?.hexobjectKey;
+  for (const { coordinates, key } of tiles) {
     if (!key) continue;
     willCostTotal += objectWillCost(key);
     if (key === HEXOBJECT_KEYS.STONE_WALL || !mustBeReachable(key)) continue;
-    const reached = getHexNeighbors(tile.coordinates)
+    const reached = getHexNeighbors(coordinates)
       .map((n) => steps.get(coordinateKey(n)))
       .filter((value): value is number => value !== undefined);
     const best = reached.length ? Math.min(...reached) : null;

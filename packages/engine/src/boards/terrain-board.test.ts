@@ -117,14 +117,14 @@ describe('terrain on boards', () => {
     expect(build(['R . G .', ' . . . .', '. . . .'])).not.toThrow();
   });
 
-  it.skip('measureBoard treats water as impassable', () => {
+  it('measureBoard treats water as impassable', () => {
     const rows = ['G . = . .', ' . . = . .', '. . = . R'];
     const legend = {
       G: { hexobjectKey: HEXOBJECT_KEYS.CAMPING_ENTRANCE },
       R: { hexobjectKey: HEXOBJECT_KEYS.ROCK },
     };
     const measured = measureBoard(
-      buildStaticBoard(drawing(rows, legend), undefined, testGame()).map,
+      buildStaticBoard(drawing(rows, legend), undefined, testGame()).cells,
       HEXOBJECT_KEYS.CAMPING_ENTRANCE,
     );
 

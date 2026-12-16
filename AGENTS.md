@@ -87,6 +87,7 @@ Will and delves
 Server and web
 
 - Command envelope `{ commandId, heroId, aggregate, expectedRevision, command }`, idempotent, revision-checked, journaled in one transaction.
+- Login shell knows no game: `user-store` is auth only, game code navigates via `appRouter()`, content is validated in the API, never in the browser.
 - `swapActiveMap` is the only map writer; a late answer drops the render, never the server's effect. Tickers only via `subscribeTicker`.
 - New verbs/headers go to `apps/api/src/cors.ts`. `DEV_*` needs `e2eFixturesEnabled()`. Expedition documents: 3 MB each.
 - Tools: `pnpm --filter @hexoflat/api seed-hero|hero-history|hero-rollback`. SQL `0009_retire_shared_caves.sql` is run by hand.
@@ -148,6 +149,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- LOGIN-SHELL: before sign-in the web loads no game code or content; `game-entry.vue` enters the game, content validation runs at API start and in engine tests, recipe checks read recipe cells.
 - BOARD-EMPTY (engine + API): a board knows no token, the `TokenRegistry` holds each token's place; every board is assembled empty, documents and diffs carry cells only (SQL `0012_boards_without_tokens.sql`), the hero is `heroCoordinates`; token tests are `skip`, web + e2e follow.
 - T9-1 (K7a): world actions use the server’s equipped item token, and tool wear is persisted with TOOL_WORN even when the action breaks the tool and is refused (REQ-TOOL-WEAR-01–08).
 - T8-4c (K5): the player, quest and world services replay only their own journal record; another `aggregateKind` or command type is `FORBIDDEN` (REQ-SAVE-28).

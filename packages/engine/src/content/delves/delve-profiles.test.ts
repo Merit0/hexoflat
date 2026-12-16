@@ -37,7 +37,7 @@ const SURFACES = [
 const EARTH_DELVE = { dimension: EDimension.EARTH };
 
 describe('delve profiles (REQ-DELVE-001)', () => {
-  it.skip('REQ-DELVE-001 the shipped profiles and entrances are valid and part of validateContent', () => {
+  it('REQ-DELVE-001 the shipped profiles and entrances are valid and part of validateContent', () => {
     expect(delveContentFailures()).toEqual([]);
     expect(() => validateContent()).not.toThrow();
   });

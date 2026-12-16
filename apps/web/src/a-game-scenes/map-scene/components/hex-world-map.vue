@@ -25,7 +25,7 @@
           type="button"
           aria-label="Logout"
           data-testid="topbar-logout-button"
-          @click="userStore.logout()"
+          @click="signOut"
         >
           ⏻
         </button>
@@ -39,6 +39,8 @@
 
 <script setup lang="ts">
 import { defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { ROUTES } from '@/router/routes';
 import { devBoardPanelEnabled } from '@/composables/dev-board-panel-flag';
 import { closeKnowledgePanel, knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import { useKnowledgeChallenge } from '@/composables/use-knowledge-challenge';
@@ -70,6 +72,7 @@ const worldStore = useWorldMapStore();
 const heroToolStore = useHeroToolStore();
 const userStore = useUserStore();
 const overlayStore = useOverlayStore();
+const router = useRouter();
 const DevBoardPanel =
   import.meta.env.DEV &&
   (import.meta.env.VITE_E2E_HOOKS !== 'true' ||
@@ -98,6 +101,10 @@ onMounted(() => {
     );
   }
 });
+async function signOut() {
+  userStore.logout();
+  await router.push({ name: ROUTES.LOGIN });
+}
 function openSettings() {
   overlayStore.openOverlay('settings');
 }

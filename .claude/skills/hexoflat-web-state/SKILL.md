@@ -62,6 +62,14 @@ After extracting anything, verify the old call site actually imports it and the 
 - `overlay-store` is for genuinely modal things only.
 - E2E hooks (`apps/web/src/e2e/`) are gated behind `import.meta.env.VITE_E2E_HOOKS !== 'true'` checked **inline**, so Vite can statically fold the branch away and keep the hooks out of production bundles. Keep the condition inline — do not extract it into a helper.
 
+## Login shell knows no game (Oleh, 2026-12-16)
+
+- Before sign-in the app loads only the shell: `main.ts`, `App.vue`, `router/`, `user-store`, `auth-gateway`, `login-scene`, ui texts. None of them imports a game store, a game service or engine content (`location-key` pulls the whole board catalogue).
+- `user-store` is auth only: no hero load, no game reset, no router. The game enters in `game-entry.vue` (route view of `WORLD` and `QUEST_MAP`) through `services/player/game-session.ts` `enterGame()`: content texts (`i18n/content-messages.ts`), hero, camp key in the URL. Sign-out reaches the game through `userStore.$onAction('logout')`.
+- Game code navigates through `router/app-router.ts` `appRouter()` and `router/routes.ts`, never `import router from '@/router'` (cycle through the route table). Tests mock `@/router/app-router`.
+- Overlays load their component lazily (`base-overlay.vue` registry). Content validation runs in the API at start and in engine tests, never in the browser.
+- Check: `vite build --manifest`; the entry chunk holds no engine content and `size-limit` "Main bundle" passes.
+
 ## Layout width guards
 
 - The map/hero-board split is `use-game-layout.ts` percentages only. Grid tracks in `hex-world-map.vue` are `minmax(0, var(--…))`, `.map-pane` and `.hero-board-panel` use `contain: inline-size` + `min-width: 0`, and `.hero-board-body` has an explicit `grid-template-columns: minmax(0, 1fr)`. Content wider than a pane is clipped, never stretches the layout. Do not use `contain: layout`/`paint` there (it makes the block the containing block for `position: fixed` descendants).

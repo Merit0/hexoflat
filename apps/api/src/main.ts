@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { setSpriteFallbackLog } from '@hexoflat/engine';
+import { validateContent } from '@hexoflat/engine/content/validate-content';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { NamespacedIoAdapter } from './socket-adapter';
 import helmet from '@fastify/helmet';
@@ -12,6 +13,7 @@ import { assertE2eFixturesSafe } from './common/e2e-fixtures';
 
 async function bootstrap() {
   assertE2eFixturesSafe();
+  validateContent();
   if (process.env.NODE_ENV !== 'production') {
     const logger = new Logger('Sprites');
     setSpriteFallbackLog((message) => logger.warn(message));

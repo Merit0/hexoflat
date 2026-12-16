@@ -1,22 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope, nextTick } from 'vue';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
-import router, { ROUTES } from '@/router';
+import { appRouter } from '@/router/app-router';
+import { ROUTES } from '@/router/routes';
 import { applyQuestRun, questRun, resetQuestRun } from '@/services/quests/quest-run-projection';
 import { closeKnowledgePanel } from './use-knowledge-panel';
 import { useQuestMapRoute } from './use-quest-map-route';
 
 const { replace } = vi.hoisted(() => ({ replace: vi.fn().mockResolvedValue(undefined) }));
 
-vi.mock('@/router', async () => {
+vi.mock('@/router/app-router', async () => {
   const { shallowRef } = await import('vue');
-  return {
-    ROUTES: { WORLD: 'world', QUEST_MAP: 'quest-map' },
-    default: {
-      currentRoute: shallowRef({ name: 'world' }),
-      replace,
-    },
-  };
+  const router = { currentRoute: shallowRef({ name: 'world' }), replace };
+  return { appRouter: () => router };
 });
 vi.mock('./use-knowledge-panel', () => ({ closeKnowledgePanel: vi.fn() }));
 
@@ -26,7 +22,9 @@ describe('quest map route synchronization', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     resetQuestRun();
-    router.currentRoute.value = { name: ROUTES.WORLD } as typeof router.currentRoute.value;
+    appRouter().currentRoute.value = { name: ROUTES.WORLD } as ReturnType<
+      typeof appRouter
+    >['currentRoute']['value'];
     scope = effectScope();
   });
 
@@ -45,7 +43,9 @@ describe('quest map route synchronization', () => {
   });
 
   it('restores an active run at the quest URL without replacing that route', () => {
-    router.currentRoute.value = { name: ROUTES.QUEST_MAP } as typeof router.currentRoute.value;
+    appRouter().currentRoute.value = { name: ROUTES.QUEST_MAP } as ReturnType<
+      typeof appRouter
+    >['currentRoute']['value'];
     questRun.value = { phase: 'walking' } as QuestProjection;
     start();
     expect(closeKnowledgePanel).toHaveBeenCalledWith(false);
@@ -53,7 +53,9 @@ describe('quest map route synchronization', () => {
   });
 
   it('waits on the quest URL until the server has said whether a run exists', async () => {
-    router.currentRoute.value = { name: ROUTES.QUEST_MAP } as typeof router.currentRoute.value;
+    appRouter().currentRoute.value = { name: ROUTES.QUEST_MAP } as ReturnType<
+      typeof appRouter
+    >['currentRoute']['value'];
     start();
     expect(replace).not.toHaveBeenCalled();
     applyQuestRun({ phase: 'walking' } as QuestProjection);
@@ -62,7 +64,9 @@ describe('quest map route synchronization', () => {
   });
 
   it('falls back to the origin map when a quest URL has no active run', () => {
-    router.currentRoute.value = { name: ROUTES.QUEST_MAP } as typeof router.currentRoute.value;
+    appRouter().currentRoute.value = { name: ROUTES.QUEST_MAP } as ReturnType<
+      typeof appRouter
+    >['currentRoute']['value'];
     applyQuestRun(null);
     start();
     expect(replace).toHaveBeenCalledExactlyOnceWith({
@@ -72,7 +76,9 @@ describe('quest map route synchronization', () => {
   });
 
   it('leaves the quest URL when the run is suspended or ended', async () => {
-    router.currentRoute.value = { name: ROUTES.QUEST_MAP } as typeof router.currentRoute.value;
+    appRouter().currentRoute.value = { name: ROUTES.QUEST_MAP } as ReturnType<
+      typeof appRouter
+    >['currentRoute']['value'];
     applyQuestRun({ phase: 'walking' } as QuestProjection);
     start();
     applyQuestRun(null);

@@ -6,14 +6,13 @@ import {
   type DelveLevelKind,
 } from '../../delves/delve-levels';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../../registry/hexobjects-registry';
-import { placedSquads } from '../../squads/squad-state';
-import { coordinateKey } from '../../utils/hex-utils';
 import { BOARD_MODELS } from '../boards/models';
 import type { BoardRecipeInput } from '../boards/recipe-schema';
 import { isSquadKey } from '../squad-keys';
 import { DELVE_PROFILES, type DelveProfile } from '.';
 import { GameBoards } from '../../world/game-boards';
-import { coveredOrTopTokenOn, tokenIdOn, tokenOn } from '../../world/token-commands';
+import type { ResolvedCell } from '../../boards/resolved-cell';
+import { coordinateKey } from '../../utils/hex-utils';
 
 const { CAVE_EXIT, CHEST, DELVE_DESCENT, DELVE_EXIT_PORTAL } = HEXOBJECT_KEYS;
 
@@ -23,13 +22,26 @@ const ONWARD = {
   boss: { key: DELVE_EXIT_PORTAL, hidden: true },
 } as const;
 
+interface PlacedObject {
+  at: string;
+  key: THexobjectKey;
+  top: THexobjectKey;
+  hidden: boolean;
+}
+
+function placedObjects(board: PipelineBoard): PlacedObject[] {
+  return [...board.cells.entries()].flatMap(([at, cell]: [string, ResolvedCell]) => {
+    if (!cell.exists || !cell.hexobject) return [];
+    const { hexobjectKey, cover } = cell.hexobject;
+    return [{ at, key: hexobjectKey, top: cover ?? hexobjectKey, hidden: cover !== undefined }];
+  });
+}
+
 function hasReachableObject(board: PipelineBoard, key: THexobjectKey, hidden = false): boolean {
-  const matches = board.map.tiles.filter(
-    (tile) => coveredOrTopTokenOn(board.map, tile)?.hexobjectKey === key,
-  );
+  const matches = placedObjects(board).filter((placed) => placed.key === key);
   return (
     matches.length === 1 &&
-    (tokenIdOn(board.map, matches[0], 'COVERED') !== null) === hidden &&
+    matches[0].hidden === hidden &&
     board.measures?.stepsToObject[key] != null
   );
 }
@@ -43,15 +55,13 @@ function generatedRoleProblem(
   if (!hasReachableObject(board, CAVE_EXIT)) return 'must build exactly one reachable way up';
   if (!hasReachableObject(board, key, hidden)) return `must build exactly one reachable ${key}`;
 
-  const squads = placedSquads(board.map);
+  const placed = placedObjects(board);
+  const squads = placed.filter(({ top }) => isSquadKey(top));
   if (kind === 'entry') {
-    if (
-      squads.length ||
-      board.map.tiles.some((tile) => tokenOn(board.map, tile)?.hexobjectKey === CHEST)
-    )
+    if (squads.length || placed.some(({ top }) => top === CHEST))
       return 'must start without squads or chests';
   }
-  const bosses = squads.filter(({ squad }) => squad.hexobjectKey === profile.boss.squad);
+  const bosses = squads.filter(({ top }) => top === profile.boss.squad);
   if (kind === 'cave' && bosses.length) return 'must have no boss squad';
   if (kind === 'boss') {
     const deep = new Set(
@@ -61,7 +71,7 @@ function generatedRoleProblem(
     );
     if (
       bosses.length !== 1 ||
-      !deep.has(coordinateKey(bosses[0].tile.coordinates)) ||
+      !deep.has(bosses[0].at) ||
       board.measures?.stepsToObject[profile.boss.squad] == null
     )
       return 'must build the profile boss in a reachable deep room';
@@ -69,8 +79,8 @@ function generatedRoleProblem(
   if (kind !== 'entry') {
     const expected = profile.squads.map(({ squad }) => squad);
     if (kind === 'boss') expected.push(profile.boss.squad);
-    const placed = squads.map(({ squad }) => squad.hexobjectKey).sort();
-    if (placed.join(',') !== expected.sort().join(','))
+    const roster = squads.map(({ top }) => top).sort();
+    if (roster.join(',') !== expected.sort().join(','))
       return 'must build the configured squad roster';
   }
   return undefined;
