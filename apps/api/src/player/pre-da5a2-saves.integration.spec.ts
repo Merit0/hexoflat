@@ -1,3 +1,4 @@
+import { readWorldIndex } from '../world/world-index';
 import { Logger } from '@nestjs/common';
 import {
   afterAll,
@@ -11,7 +12,6 @@ import {
   vi,
 } from 'vitest';
 import { type ProgressState } from '@hexoflat/engine';
-import { deserializeWorld } from '../world/world-test-support';
 import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spot';
 import { tokenTypeOfDimension } from '@hexoflat/engine/dimensions/dimensions';
 import { questDimension, type QuestDefinition } from '@hexoflat/engine/quests/quest-definition';
@@ -91,10 +91,9 @@ describe.skipIf(!inject('dbAvailable'))(
 
     async function playerWithOffers(): Promise<Player> {
       const player = await kit.newPlayer();
-      const { mapId } = deserializeWorld(
-        await world.ensure(player.userId, player.heroId, 'camping'),
-        Date.now(),
-      );
+      await world.ensure(player.userId, player.heroId, 'camping');
+      const expeditionId = await ensureExpedition(kit.db, player.userId, player.heroId);
+      const mapId = (await readWorldIndex(kit.db, expeditionId)).surface.camping!;
       await playerCommand(
         player,
         'ARRIVE',

@@ -1,5 +1,9 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { cosmeticSeedFor, projectWorldForClient } from './client-projection';
+import {
+  cosmeticSeedFor,
+  InvalidClientCellError,
+  projectWorldForClient,
+} from './client-projection';
 import { clientWorldSnapshotSchema, serializeWorld } from './server-world';
 import { createServerWorld } from './hero-presence-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
@@ -9,7 +13,6 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { coordinateKey } from '../utils/hex-utils';
 import { tokenIdOn } from './token-commands';
-import { servedTop } from './served-tile-test-setup';
 
 function expectEngagementProjection() {
   const world = createServerWorld(
@@ -37,13 +40,9 @@ function expectEngagementProjection() {
   for (const isRevealed of [true, false]) {
     tile.isRevealed = isRevealed;
     const snapshot = projectWorldForClient(serializeWorld(world), 'PLAYER');
-    expect(
-      servedTop(
-        snapshot.map.tiles.find(
-          ({ coordinates }) => coordinates && coordinateKey(coordinates) === at,
-        ),
-      )?.id === id,
-    ).toBe(isRevealed);
+    expect(snapshot.cells.find(({ coordinates }) => coordinateKey(coordinates) === at)?.kind).toBe(
+      isRevealed ? 'revealed' : 'hidden',
+    );
     expect(snapshot.engagement).toEqual(publicEngagement);
     expect(clientWorldSnapshotSchema.parse(snapshot).engagement).toEqual(publicEngagement);
   }
@@ -85,5 +84,108 @@ describe.skip('what the client sees of a world seed', () => {
     );
     expect(again.worldSeed).toBe(sent.worldSeed);
     expect(other.worldSeed).not.toBe(sent.worldSeed);
+  });
+});
+
+describe('REQ-WB-0A the client board projection', () => {
+  it.each(['camping', 'silesia', 'cave'] as const)('parses the %s projection', (locationKey) => {
+    const world = createServerWorld(
+      locationKey,
+      'schema-board',
+      'seed',
+      'hero',
+      NO_GEAR,
+      testGame(),
+    );
+    const snapshot = projectWorldForClient(serializeWorld(world), 'PLAYER');
+
+    expect(clientWorldSnapshotSchema.parse(snapshot)).toEqual(snapshot);
+    expect(snapshot.boardId).toBe(world.mapId);
+    expect(JSON.stringify(snapshot)).not.toMatch(
+      /"(config|fogPolicy|movementBlocked|resourceSpawner|pendingAction|tileKey|secretPathNumber|battle)":/,
+    );
+  });
+
+  it('sends exactly two keys on a hidden cell', () => {
+    const world = createServerWorld('silesia', 'schema-fog', 'seed', 'hero', NO_GEAR, testGame());
+    const snapshot = projectWorldForClient(serializeWorld(world), 'PLAYER');
+
+    expect(Object.keys(snapshot.cells.find(({ kind }) => kind === 'hidden')!).sort()).toEqual([
+      'coordinates',
+      'kind',
+    ]);
+  });
+
+  it('sends exactly six keys on a revealed cell', () => {
+    const world = createServerWorld(
+      'camping',
+      'schema-revealed',
+      'seed',
+      'hero',
+      NO_GEAR,
+      testGame(),
+    );
+    const snapshot = projectWorldForClient(serializeWorld(world), 'PLAYER');
+
+    expect(Object.keys(snapshot.cells.find(({ kind }) => kind === 'revealed')!).sort()).toEqual([
+      'background',
+      'cellType',
+      'coordinates',
+      'kind',
+      'mapConnector',
+      'regionId',
+    ]);
+  });
+});
+
+describe('REQ-WB-0A-FIX the strict snapshot contract', () => {
+  function camp() {
+    return serializeWorld(
+      createServerWorld('camping', 'schema-camp', 'seed', 'hero', NO_GEAR, testGame()),
+    );
+  }
+
+  it('REQ-WB-0A-FIX rejects a top-level config field', () => {
+    const snapshot = projectWorldForClient(camp(), 'PLAYER');
+
+    expect(() => clientWorldSnapshotSchema.parse({ ...snapshot, config: [] })).toThrow();
+  });
+
+  it('REQ-WB-0A-FIX rejects an extra field inside cell coordinates', () => {
+    const snapshot = projectWorldForClient(camp(), 'PLAYER');
+    const [cell] = snapshot.cells;
+    const coordinates = { ...cell.coordinates, extra: true };
+
+    expect(() =>
+      clientWorldSnapshotSchema.parse({ ...snapshot, cells: [{ ...cell, coordinates }] }),
+    ).toThrow();
+  });
+
+  it('REQ-WB-0A-FIX rejects delveRoster in public recipe parameters', () => {
+    const snapshot = projectWorldForClient(camp(), 'PLAYER');
+    const descriptor = {
+      kind: 'RECIPE',
+      recipeId: 'recipe',
+      version: 1,
+      seed: cosmeticSeedFor('seed'),
+      params: { tier: 1, delveRoster: {} },
+      attempt: 1,
+    };
+
+    expect(() => clientWorldSnapshotSchema.parse({ ...snapshot, descriptor })).toThrow();
+  });
+
+  it('REQ-WB-0A-FIX throws a domain error if a revealed cell has no imagePath', () => {
+    const world = camp();
+    delete world.map.tiles[0].imagePath;
+
+    expect(() => projectWorldForClient(world, 'DEV_WHOLE_BOARD')).toThrow(InvalidClientCellError);
+  });
+
+  it('REQ-WB-0A-FIX throws a domain error if a cell has no coordinates', () => {
+    const world = camp();
+    delete world.map.tiles[0].coordinates;
+
+    expect(() => projectWorldForClient(world, 'PLAYER')).toThrow(InvalidClientCellError);
   });
 });

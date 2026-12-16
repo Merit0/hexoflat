@@ -9,7 +9,6 @@ import {
 } from '../../../delves/delve-levels';
 import { objectDestinationAction } from '../../../map/object-transition';
 import { isEnterableTile } from '../../../hero-movement/move-planner';
-import { projectTileForClient } from '../../../world/client-projection';
 import { HEXOBJECT_KEYS } from '../../../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../../../utils/hex-utils';
 import { DELVE_PROFILES } from '../../delves';
@@ -17,7 +16,6 @@ import { isSquadKey } from '../../squad-keys';
 import { RecipeSchema } from '../recipe-schema';
 import { testGame } from '../../../world/game-boards-test-setup';
 import { coveredOrTopTokenOn, tokenOn } from '../../../world/token-commands';
-import { servedHidden } from '../../../world/served-tile-test-setup';
 
 const SEEDS = 500;
 const LEVEL_KINDS = DELVE_LEVEL_KINDS.map((kind) => [kind] as const);
@@ -159,8 +157,6 @@ describe('what stands on each level', () => {
         HEXOBJECT_KEYS.DELVE_DESCENT,
       );
       expect(isEnterableTile(built.map, tile.coordinates), seed).toBe(false);
-      const saved = built.map.toJSON().tiles.find((tile) => servedHidden(tile))!;
-      expect(projectTileForClient(saved, 'UNFOGGED'), seed).not.toHaveProperty('hiddenObject');
       expect(JSON.stringify(built.map.config), seed).not.toContain(HEXOBJECT_KEYS.DELVE_DESCENT);
     });
   });

@@ -12,6 +12,7 @@ import {
   installQuestEntrances,
   parseQuestRunDoc,
   battleWorld,
+  clientWorldSnapshotSchema,
   serverBattleView,
   catalogueBoardSource,
   openBoard,
@@ -340,7 +341,7 @@ const noFinders = (game: GameBoards): WorldFinders => ({
 });
 
 function clientWorld(world: ServerWorld) {
-  return projectWorldForClient(serializeWorld(world), boardView());
+  return clientWorldSnapshotSchema.parse(projectWorldForClient(serializeWorld(world), boardView()));
 }
 
 @Injectable()

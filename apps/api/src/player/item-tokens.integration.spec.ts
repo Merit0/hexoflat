@@ -1,3 +1,4 @@
+import { readWorldIndex } from '../world/world-index';
 import { randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
@@ -101,13 +102,12 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
   describe('characterization', () => {
     it('loads a world saved with the current content version on the same map', async () => {
       const { userId, heroId } = await kit.newPlayer();
-      const first = (await world.ensure(userId, heroId, 'camping')) as { mapId: string };
+      const first = (await world.ensure(userId, heroId, 'camping')) as { boardId: string };
       const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-      expect(
-        await readServerDocument(kit.db, expeditionId, `srv-world:${first.mapId}`),
-      ).not.toBeNull();
-      const again = (await world.ensure(userId, heroId, 'camping')) as { mapId: string };
-      expect(again.mapId).toBe(first.mapId);
+      const mapId = (await readWorldIndex(kit.db, expeditionId)).surface.camping!;
+      expect(await readServerDocument(kit.db, expeditionId, `srv-world:${mapId}`)).not.toBeNull();
+      const again = (await world.ensure(userId, heroId, 'camping')) as { boardId: string };
+      expect(again.boardId).toBe(first.boardId);
     });
   });
 
@@ -257,16 +257,17 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
 
     it('is replaced by a fresh map with the same id, with one warning and no error', async () => {
       const { userId, heroId } = await kit.newPlayer();
-      const first = (await world.ensure(userId, heroId, 'camping')) as { mapId: string };
+      const first = (await world.ensure(userId, heroId, 'camping')) as { boardId: string };
       const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-      await makeStale(expeditionId, first.mapId);
+      const mapId = (await readWorldIndex(kit.db, expeditionId)).surface.camping!;
+      await makeStale(expeditionId, mapId);
       const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
       try {
-        const again = (await world.ensure(userId, heroId, 'camping')) as { mapId: string };
-        expect(again.mapId).toBe(first.mapId);
+        const again = (await world.ensure(userId, heroId, 'camping')) as { boardId: string };
+        expect(again.boardId).toBe(first.boardId);
         expect(warn).toHaveBeenCalledTimes(1);
         const saved = JSON.parse(
-          (await readServerDocument(kit.db, expeditionId, `srv-world:${first.mapId}`))!,
+          (await readServerDocument(kit.db, expeditionId, `srv-world:${mapId}`))!,
         ) as { contentVersion?: number };
         expect(saved).toMatchObject({ format: 'static-board-cells' });
         expect(saved.contentVersion).toBeUndefined();

@@ -5,6 +5,7 @@ import { ensureExpedition, writeServerDocument } from '../expedition/expedition-
 import { envelope, type TestKit } from '../player/player-test-kit';
 import type { WorldService } from '../world/world.service';
 import { loadWorldDocument } from '../world/world-documents';
+import { readWorldIndex } from '../world/world-index';
 import { teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 
@@ -17,8 +18,9 @@ export async function arriveAtQuestEntrance(
   questId = 'seeker-1',
 ) {
   await world.ensure(userId, heroId, 'camping');
-  const { mapId } = (await world.ensure(userId, heroId, 'silesia')) as { mapId: string };
+  await world.ensure(userId, heroId, 'silesia');
   const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+  const mapId = (await readWorldIndex(kit.db, expeditionId)).surface.silesia!;
   const held = (await kit.db.transaction((tx) =>
     loadWorldDocument(tx, { expeditionId, heroId, mapId, now: Date.now(), presence: null }),
   ))!;

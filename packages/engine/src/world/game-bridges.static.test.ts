@@ -36,7 +36,6 @@ const NEEDS_GAME: Record<string, GameArgument> = {
   createDelveWorld: { at: 3 },
   deserializeState: { at: 2 },
   deserializeWorld: { at: 2 },
-  deserializeClientWorld: { at: 2 },
   rebuildOutdatedDrawing: { at: 3 },
   HexMapBuilder: { at: 0 },
   deserializeWorldDocument: { at: 1, option: true },
@@ -157,14 +156,13 @@ describe('REQ-REG-10 production code passes its game explicitly', () => {
       'definition.create({ boardId, seed });',
       'applyTileDiffs(map, diffs);',
       'openBoard(battleSource);',
-      'deserializeClientWorld(raw, now);',
     ].join('\n');
     expect(missingGames('probe.ts', text)).toEqual([
       'probe.ts:1 deserializeWorld',
       'probe.ts:2 runBoardPipeline',
       'probe.ts:3 create',
+      'probe.ts:4 applyTileDiffs',
       'probe.ts:5 openBoard',
-      'probe.ts:6 deserializeClientWorld',
     ]);
   });
 });

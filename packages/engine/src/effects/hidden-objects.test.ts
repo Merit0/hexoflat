@@ -5,19 +5,17 @@ import { isEnterableTile } from '../hero-movement/move-planner';
 
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { getHexNeighbors, coordinateKey } from '../utils/hex-utils';
-import { projectDiffsForClient, projectWorldForClient } from '../world/client-projection';
+import { projectWorldForClient } from '../world/client-projection';
 import { inside } from '../world/delve-world-test-setup';
 import { deserializeWorld, serializeWorld } from '../world/server-world';
-import { applyTileDiffs, diffTiles, snapshotTiles } from '../world/tile-diff';
 import { travelWorld } from '../world/travel';
 import { actWorld } from '../world/world-commands';
 import { applyEffectsCommand } from './apply-effects';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { putTestToken, testGame, testTokens } from '../world/game-boards-test-setup';
+import { putTestToken, testGame } from '../world/game-boards-test-setup';
 
 import { tokenIdOn, tokenOn } from '../world/token-commands';
 import { teleportHero } from '../world/hero-presence-test-setup';
-import { boardFromJson } from '../world/game-boards';
 
 it.skip('reveal-object makes the saved descent visible and usable through the ordinary gate command', () => {
   const { run } = inside();
@@ -40,7 +38,6 @@ it.skip('reveal-object makes the saved descent visible and usable through the or
   );
   tile.isRevealed = true;
   const via = { kind: 'gate', coordinates } as const;
-  const before = snapshotTiles(world.map);
   const sent = projectWorldForClient(serializeWorld(world), 'PLAYER');
   expect(JSON.stringify(sent)).not.toContain(HEXOBJECT_KEYS.DELVE_DESCENT);
   expect(travelWorld(run, via)).toMatchObject({ ok: false, code: 'NOT_A_GATE' });
@@ -62,27 +59,16 @@ it.skip('reveal-object makes the saved descent visible and usable through the or
     },
   );
 
-  const diffs = projectDiffsForClient(diffTiles(before, world.map), 'UNFOGGED');
-  expect(diffs).toMatchObject([
-    { coordinates, tile: { hexobject: { hexobjectKey: HEXOBJECT_KEYS.DELVE_DESCENT } } },
-  ]);
-  expect(diffs[0].tile).not.toHaveProperty('hiddenObject');
   expect(travelWorld(run, via).ok).toBe(true);
 });
 
-it.skip('hidden objects without a cover block movement in snapshots and tile diffs without exposing the object', () => {
+it.skip('hidden objects block movement on the server without exposing their state in snapshots', () => {
   const { run } = inside();
   const tile = run.world.map.tiles.find(
     (candidate) => candidate.isRevealed && tokenIdOn(run.world.map, candidate) === null,
   )!;
   const { coordinates } = tile;
-  const before = snapshotTiles(run.world.map);
-  const clientMap = boardFromJson(
-    projectWorldForClient(serializeWorld(run.world), 'PLAYER').map,
-    0,
-    { tokens: testTokens() },
-  );
-  expect(isEnterableTile(clientMap, coordinates)).toBe(true);
+  expect(isEnterableTile(run.world.map, coordinates)).toBe(true);
 
   putTestToken(
     run.world.map,
@@ -94,21 +80,11 @@ it.skip('hidden objects without a cover block movement in snapshots and tile dif
     'COVERED',
   );
   expect(isEnterableTile(run.world.map, coordinates)).toBe(false);
-  const blocked = projectDiffsForClient(diffTiles(before, run.world.map), 'UNFOGGED');
-  expect(blocked).toMatchObject([
-    { coordinates, tile: { hexobject: null, movementBlocked: true } },
-  ]);
-  expect(blocked[0].tile).not.toHaveProperty('hiddenObject');
-  applyTileDiffs(clientMap, blocked);
-  expect(isEnterableTile(clientMap, coordinates)).toBe(false);
-  const projected = boardFromJson(
-    projectWorldForClient(serializeWorld(run.world), 'PLAYER').map,
-    0,
-    { tokens: testTokens() },
-  );
-  expect(isEnterableTile(projected, coordinates)).toBe(false);
+  const projected = projectWorldForClient(serializeWorld(run.world), 'PLAYER');
+  expect(
+    projected.cells.find((cell) => coordinateKey(cell.coordinates) === coordinateKey(coordinates)),
+  ).not.toHaveProperty('movementBlocked');
 
-  const beforeRemoval = snapshotTiles(run.world.map);
   applyEffectsCommand(
     { map: run.world.map, heroes: {} },
     {
@@ -116,9 +92,5 @@ it.skip('hidden objects without a cover block movement in snapshots and tile dif
       payload: { effects: [{ effectId: 'remove-object', target: coordinates }] },
     },
   );
-  applyTileDiffs(
-    clientMap,
-    projectDiffsForClient(diffTiles(beforeRemoval, run.world.map), 'UNFOGGED'),
-  );
-  expect(isEnterableTile(clientMap, coordinates)).toBe(true);
+  expect(isEnterableTile(run.world.map, coordinates)).toBe(true);
 });

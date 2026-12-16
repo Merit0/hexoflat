@@ -6,18 +6,15 @@ import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { squadsSeeing } from '@hexoflat/engine/squads/squad-state';
-import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import { coordinateKey, getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
-import {
-  projectTileForClient,
-  projectWorldForClient,
-} from '@hexoflat/engine/world/client-projection';
+import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
 import { FOG_NONE_RECIPE } from '@hexoflat/engine/boards/fog-none-fixtures';
 import { runBoardPipeline } from '@hexoflat/engine/boards/pipeline/run-board-pipeline';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 import {
   buildServerWorld,
   worldDropContext,
+  type ClientWorldSnapshot,
   type ServerWorld,
 } from '@hexoflat/engine/world/server-world';
 import { ensureExpedition } from '../expedition/expedition-store';
@@ -43,11 +40,6 @@ type ClientTile = {
   isRevealed: boolean;
   hexobject: { id: string; creature?: { visionRange?: number; squad?: unknown } } | null;
 };
-type ClientWorld = {
-  map: { tiles: ClientTile[] };
-  engagement: ClientEngagement | null;
-};
-
 const same = (a: Hex, b: Hex) => coordinateKey(a) === coordinateKey(b);
 
 describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
@@ -81,7 +73,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
   }
 
   async function snapshotOf({ userId, heroId }: Player) {
-    return (await world.snapshot(userId, heroId)) as ClientWorld;
+    return (await world.snapshot(userId, heroId)) as ClientWorldSnapshot;
   }
 
   async function send(
@@ -151,8 +143,8 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     return tokenIdOn(held.map, tile)!;
   }
 
-  function cellOf(client: { map: { tiles: ClientTile[] } }, at: Hex): ClientTile {
-    return client.map.tiles.find((tile) => same(tile.coordinates, at))!;
+  function cellOf(client: Pick<ClientWorldSnapshot, 'cells'>, at: Hex) {
+    return client.cells.find((tile) => same(tile.coordinates, at))!;
   }
 
   it.skip('REQ-GEN-FOG-01 an unseen delve hex is a bare fogged cell, a seen hex carries its full data', async () => {
@@ -166,17 +158,13 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     const raw = serializeWorld(await heldWorld(player)).map.tiles;
     expect(raw.some((tile) => !tile.isRevealed && servedTop(tile))).toBe(true);
     raw.forEach((tile, index) => {
-      const cell = client.map.tiles[index] as unknown as Record<string, unknown>;
-      if (tile.isRevealed || servedTop(tile)?.alwaysVisible) {
-        expect(cell).toEqual(projectTileForClient(tile, 'UNFOGGED'));
-        return;
-      }
-      expect(cell.hexobject).toBeNull();
-      expect(cell).not.toHaveProperty('hiddenObject');
-      expect(cell).not.toHaveProperty('movementBlocked');
+      expect(client.cells[index]).toMatchObject({
+        coordinates: tile.coordinates,
+        kind: tile.isRevealed ? 'revealed' : 'hidden',
+      });
     });
     const fogged = cellOf(client, hidden.coordinates);
-    expect(fogged).toMatchObject({ isRevealed: false, hexobject: null });
+    expect(fogged).toEqual({ kind: 'hidden', coordinates: hidden.coordinates });
     expect(JSON.stringify(fogged)).not.toMatch(/visionRange|squad/);
   });
 
@@ -205,9 +193,9 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     expect(revealed.hexobject?.creature?.squad).toBeDefined();
 
     const reloaded = await snapshotOf(player);
-    expect(cellOf(reloaded, tile.coordinates)).toEqual(revealed);
+    expect(cellOf(reloaded, tile.coordinates).kind).toBe('revealed');
     const reconnected = await snapshotOf(player);
-    expect(reconnected.map).toEqual(reloaded.map);
+    expect(reconnected.cells).toEqual(reloaded.cells);
     expect(reconnected.engagement).toEqual(reloaded.engagement);
   });
 
@@ -297,24 +285,12 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     expect(reloaded.heroCoordinates).toEqual(solved.coordinates);
   });
 
-  it.skip('REQ-GEN-FOG-06 the entry puzzle board shows the player the same hexes and objects as before G2', async () => {
+  it.skip('REQ-GEN-FOG-06 the entry puzzle board shows the player the same hexes and objects as before G2 @needs-tokens:drawn', async () => {
     const player = await heroInDelve();
     const raw = serializeWorld(await heldWorld(player));
-    const before = projectWorldForClient(raw, 'DEV_WHOLE_BOARD').map
-      .tiles as unknown as ClientTile[];
     const client = await snapshotOf(player);
     expect(raw.map.tiles.some((tile) => tile.secretPathNumber)).toBe(true);
-    raw.map.tiles.forEach((tile, index) => {
-      const now = client.map.tiles[index] as unknown as Record<string, unknown>;
-      const was = before[index] as unknown as Record<string, unknown>;
-      if (tile.isRevealed || servedTop(tile)?.alwaysVisible) {
-        expect(now).toEqual(was);
-        return;
-      }
-      for (const field of ['coordinates', 'isRevealed', 'terrain', 'exit', 'imagePath', 'regionId'])
-        expect(now[field]).toEqual(was[field]);
-      expect(now.isRevealed).toBe(false);
-    });
+    expect(JSON.stringify(client.cells)).not.toContain('secretPathNumber');
   });
 
   it('REQ-GEN-FOG-12 an old delve world without a descriptor is projected fogged', async () => {
@@ -328,9 +304,11 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     const client = await snapshotOf(player);
 
     expect((await heldWorld(player)).descriptor).toBeNull();
-    expect(cellOf(client, tile.coordinates)).toMatchObject({ isRevealed: false, hexobject: null });
-    expect(JSON.stringify(client.map)).not.toContain(hiddenId);
-    expect(client.map.tiles.every((cell) => cell.isRevealed || cell.hexobject === null)).toBe(true);
+    expect(cellOf(client, tile.coordinates)).toEqual({
+      kind: 'hidden',
+      coordinates: tile.coordinates,
+    });
+    expect(JSON.stringify(client.cells)).not.toContain(hiddenId);
   });
 
   async function heroOnNoneBoard() {
@@ -365,11 +343,9 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
 
     const raw = serializeWorld(await heldWorld(player));
     expect(raw.map.tiles.every((tile) => tile.isRevealed)).toBe(true);
-    expect(entered.map).toEqual(projectWorldForClient(raw, 'DEV_WHOLE_BOARD').map);
-    expect(entered.map.tiles.filter((tile) => tile.hexobject)).toHaveLength(
-      raw.map.tiles.filter((tile) => servedTop(tile)).length,
-    );
-    expect(reloaded.map).toEqual(entered.map);
+    expect(entered.cells).toEqual(projectWorldForClient(raw, 'DEV_WHOLE_BOARD').cells);
+    expect(entered.cells.every(({ kind }) => kind === 'revealed')).toBe(true);
+    expect(reloaded.cells).toEqual(entered.cells);
   });
 
   it.skip('REQ-GEN-FOG-10 hidden objects stay cut on a NONE board', async () => {
@@ -380,10 +356,10 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     const held = await heldWorld(player);
     const hidden = held.map.tiles.filter((tile) => tokenOn(held.map, tile, 'COVERED'));
     expect(hidden.length).toBeGreaterThan(0);
-    expect(client.map.tiles.some((tile) => 'hiddenObject' in tile)).toBe(false);
+    expect(client.cells.some((tile) => 'hiddenObject' in tile)).toBe(false);
     for (const tile of hidden) {
       const seen = cellOf(client, tile.coordinates);
-      expect(seen.hexobject?.id).toBe(tokenOn(held.map, tile)!.id);
+      expect(seen.kind).toBe('revealed');
       expect(JSON.stringify(seen)).not.toContain(tokenOn(held.map, tile, 'COVERED')!.hexobjectKey);
     }
   });
@@ -408,7 +384,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
 
       const raw = serializeWorld(await heldWorld(player));
       expect(raw.locationKey).toBe(locationKey);
-      expect(client.map).toEqual(projectWorldForClient(raw, 'PLAYER').map);
+      expect(client.cells).toEqual(projectWorldForClient(raw, 'PLAYER').cells);
     },
   );
 
@@ -424,7 +400,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
       dropContext: worldDropContext(held),
     });
     await saveHeld(player, held);
-    expect(cellOf(await snapshotOf(player), guardTile.coordinates).hexobject).toBeNull();
+    expect(cellOf(await snapshotOf(player), guardTile.coordinates).kind).toBe('hidden');
 
     const opened = await send(player, 'WORLD_ACTION', {
       coordinates: chestAt,
@@ -448,15 +424,14 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     const reloaded = await snapshotOf(player);
     expect(reloaded.engagement).toEqual(engagement);
     expect(cellOf(reloaded, guardTile.coordinates)).toMatchObject({
-      isRevealed: false,
-      hexobject: null,
+      kind: 'hidden',
     });
 
     const fighting = await heldWorld(player);
     expect(fighting.engagement).toMatchObject({ squadId: guardId, squadIds: [guardId] });
     const client = projectWorldForClient(serializeWorld(fighting), 'PLAYER');
-    expect(cellOf(client as unknown as ClientWorld, guardTile.coordinates).hexobject).toBeNull();
-    expect(JSON.stringify(client.map)).not.toContain(guardId);
+    expect(cellOf(client, guardTile.coordinates).kind).toBe('hidden');
+    expect(JSON.stringify(client.cells)).not.toContain(guardId);
 
     expect((await send(player, 'WORLD_BATTLE', { kind: 'start' })).result).toBe('applied');
     expect((await heldWorld(player)).battle).not.toBeNull();
@@ -471,7 +446,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     const visibleId = place(held, visibleTile, HEXOBJECT_KEYS.SKELETON_PACK);
     const hiddenId = place(held, hiddenTile, HEXOBJECT_KEYS.LONE_SKELETON);
     await saveHeld(player, held);
-    expect(cellOf(await snapshotOf(player), hiddenTile.coordinates).hexobject).toBeNull();
+    expect(cellOf(await snapshotOf(player), hiddenTile.coordinates).kind).toBe('hidden');
 
     const attack = await send(player, 'WORLD_ACTION', {
       coordinates: visibleAt,

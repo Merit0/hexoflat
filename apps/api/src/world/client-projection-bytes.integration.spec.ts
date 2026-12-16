@@ -1,8 +1,10 @@
+import { readWorldIndex } from './world-index';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
+import { clientWorldSnapshotSchema } from '@hexoflat/engine/world/server-world';
 import { serializeWorld } from '@hexoflat/engine/world/server-world';
 import { boardView } from '../common/e2e-fixtures';
 import {
@@ -71,11 +73,13 @@ describe.skipIf(!inject('dbAvailable'))(
       return JSON.stringify(await world.ensure(player.userId, player.heroId, key));
     }
 
-    async function expectSameBytes(player: Player, key: LocationKey) {
+    async function expectSameBytes(player: Player, key: LocationKey, mapId: string) {
       const first = await servedBytes(player, key);
-      const { mapId } = JSON.parse(first) as { mapId: string };
       const held = deserializeWorld(await storedDocument(player, mapId), Date.now());
-      expect(JSON.stringify(projectWorldForClient(serializeWorld(held), boardView()))).toBe(first);
+      const projected = clientWorldSnapshotSchema.parse(
+        projectWorldForClient(serializeWorld(held), boardView()),
+      );
+      expect(JSON.stringify(projected)).toBe(first);
       expect(await servedBytes(player, key)).toBe(first);
       await rewrite(player, mapId, JSON.parse(JSON.stringify(serializeWorldDocument(held))));
       expect(await servedBytes(player, key)).toBe(first);
@@ -84,7 +88,10 @@ describe.skipIf(!inject('dbAvailable'))(
     it.each(['camping', 'silesia', 'silesia-south'] as const)(
       'REQ-TS-03 static board %s: served, read back and written again, the same bytes',
       async (key) => {
-        await expectSameBytes(await newHero(), key);
+        const player = await newHero();
+        await world.ensure(player.userId, player.heroId, key);
+        const mapId = (await readWorldIndex(kit.db, player.expeditionId)).surface[key]!;
+        await expectSameBytes(player, key, mapId);
       },
     );
 
@@ -94,7 +101,7 @@ describe.skipIf(!inject('dbAvailable'))(
       const surface = deserializeWorld(
         await storedDocument(
           player,
-          (JSON.parse(await servedBytes(player, 'silesia-south')) as { mapId: string }).mapId,
+          (await readWorldIndex(kit.db, player.expeditionId)).surface['silesia-south']!,
         ),
         0,
       );
@@ -112,9 +119,9 @@ describe.skipIf(!inject('dbAvailable'))(
         via: { kind: 'gate', coordinates: SOUTH_GATE.hex },
       });
       expect(entered.result).toBe('applied');
-      const { mapId } = JSON.parse(await servedBytes(player, 'cave')) as { mapId: string };
+      const { mapId } = entered.hero!;
       expect(await storedDocument(player, mapId)).toMatchObject({ format: 'board-cells' });
-      await expectSameBytes(player, 'cave');
+      await expectSameBytes(player, 'cave', mapId);
     });
   },
 );

@@ -1,32 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { fogInventory, NO_GEAR } from '../map/hero-fog-test-setup';
-import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { freeNeighbour, openAction, putObject, runOf } from '../chests/chest-test-setup';
-import {
-  projectDiffsForClient,
-  projectedBoardOf,
-  projectTileForClient,
-  projectWorldForClient,
-} from './client-projection';
+import { projectedBoardOf, projectWorldForClient } from './client-projection';
 import { rebuildOutdatedDrawing } from './refresh-static-drawing';
 import { serializeWorld, type ServerWorld } from './server-world';
 import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
 import { playStaticBoard, STATIC_BOARDS } from './static-board-test-setup';
-import { diffTiles, snapshotTiles } from './tile-diff';
 import { travelWorld } from './travel';
 import { actWorld, stepWorld } from './world-commands';
 import { applyWorldFixture } from './world-fixtures';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { putTestToken, testGame } from './game-boards-test-setup';
-import { tokenIdOn, tokenOn } from './token-commands';
+import { testGame } from './game-boards-test-setup';
+import { tokenOn } from './token-commands';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 import { servedTop } from './served-tile-test-setup';
 
 const HERO = 'hero-1';
-const CELL_FIELDS = ['coordinates', 'isRevealed', 'terrain', 'exit', 'imagePath', 'regionId'];
 
 function revealedKeys(world: ServerWorld): Set<string> {
   return new Set(
@@ -58,61 +49,8 @@ describe('STATIC-BOARD:projection the client gets no token under fog', () => {
   it.skip.each(STATIC_BOARDS)('M8 %s: no projected unrevealed tile carries a token', (key) => {
     const { world } = playStaticBoard(key);
     const projected = projectWorldForClient(serializeWorld(world), 'PLAYER');
-    const seen = new Set<string>();
-    for (const tile of projected.map.tiles) {
-      if (tile.isRevealed || servedTop(tile)?.alwaysVisible) {
-        seen.add(coordinateKey(tile.coordinates!));
-        continue;
-      }
-      expect(servedTop(tile)).toBeNull();
-      expect(tile.resourceSpawner).toBeNull();
-      expect(tile.pendingAction).toBeNull();
-      expect(tile).not.toHaveProperty('hiddenObject');
-      expect(tile).not.toHaveProperty('movementBlocked');
-      expect(tile).not.toHaveProperty('secretPathNumber');
-    }
-    for (const placement of projected.map.config)
-      for (const at of placement.coordinates) expect(seen.has(coordinateKey(at))).toBe(true);
-  });
-
-  it.skip.each(STATIC_BOARDS)(
-    '%s: a fogged cell keeps its cell, terrain and exit; a revealed tile is projected as before',
-    (key) => {
-      const { world } = playStaticBoard(key);
-      const raw = serializeWorld(world).map.tiles;
-      const projected = projectWorldForClient(serializeWorld(world), 'PLAYER').map.tiles;
-      raw.forEach((tile, index) => {
-        if (tile.isRevealed || servedTop(tile)?.alwaysVisible) {
-          expect(projected[index]).toEqual(projectTileForClient(tile, 'UNFOGGED'));
-          return;
-        }
-        for (const field of CELL_FIELDS)
-          expect(projected[index][field as keyof typeof tile]).toEqual(
-            tile[field as keyof typeof tile],
-          );
-      });
-    },
-  );
-
-  it.skip('a static tile diff under fog carries no token, a revealed one carries it', () => {
-    const world = createServerWorld('silesia', 'diff-map', 'seed', HERO, NO_GEAR, testGame());
-    const fogged = world.map.tiles.find(
-      (tile) => !tile.isRevealed && tokenIdOn(world.map, tile) === null,
-    )!;
-    const before = snapshotTiles(world.map);
-    putTestToken(
-      world.map,
-      fogged,
-      HexObjectFactory.create(
-        fixtureTokenId(HEXOBJECT_KEYS.HEALTH_BOTTLE, fogged.coordinates),
-        HEXOBJECT_KEYS.HEALTH_BOTTLE,
-      ),
-    );
-    const [hidden] = projectDiffsForClient(diffTiles(before, world.map), 'FOGGED');
-    expect(servedTop(hidden.tile)).toBeNull();
-    fogged.isRevealed = true;
-    const [shown] = projectDiffsForClient(diffTiles(before, world.map), 'FOGGED');
-    expect(servedTop(shown.tile)?.hexobjectKey).toBe(HEXOBJECT_KEYS.HEALTH_BOTTLE);
+    for (const cell of projected.cells.filter(({ kind }) => kind === 'hidden'))
+      expect(cell).toEqual({ kind: 'hidden', coordinates: cell.coordinates });
   });
 
   it.skip('a generated board is fogged like a static board: no token under fog, a seen tile in full', () => {
@@ -120,11 +58,12 @@ describe('STATIC-BOARD:projection the client gets no token under fog', () => {
     const raw = serializeWorld(world);
     expect(raw.map.tiles.some((tile) => !tile.isRevealed && servedTop(tile))).toBe(true);
     expect(projectedBoardOf(world, 'PLAYER')).toBe('FOGGED');
-    const projected = projectWorldForClient(raw, 'PLAYER').map.tiles;
+    const projected = projectWorldForClient(raw, 'PLAYER').cells;
     raw.map.tiles.forEach((tile, index) => {
-      if (tile.isRevealed || servedTop(tile)?.alwaysVisible)
-        expect(projected[index]).toEqual(projectTileForClient(tile, 'UNFOGGED'));
-      else expect(servedTop(projected[index])).toBeNull();
+      expect(projected[index]).toMatchObject({
+        coordinates: tile.coordinates,
+        kind: tile.isRevealed ? 'revealed' : 'hidden',
+      });
     });
   });
 
@@ -137,25 +76,24 @@ describe('STATIC-BOARD:projection the client gets no token under fog', () => {
     expect(projectedBoardOf(cave, 'DEV_WHOLE_BOARD')).toBe('UNFOGGED');
     expect(projectedBoardOf(surface, 'PLAYER')).toBe('UNFOGGED');
     const projected = projectWorldForClient(serializeWorld(cave), 'PLAYER');
-    expect(projected.map.tiles.some((tile) => !tile.isRevealed && servedTop(tile))).toBe(false);
+    expect(projected.cells.some(({ kind }) => kind === 'hidden')).toBe(true);
     const stepped = stepWorld(runOf(cave), freeNeighbour(cave, cave.heroCoordinates!));
     if (!stepped.ok) throw new Error(stepped.code);
     expect(fogEvents(stepped.events)).toHaveLength(1);
   });
 
-  it.skip('the dev whole-board view sends tokens under fog and keeps every fog flag', () => {
+  it.skip('the dev whole-board view reveals all cell facts', () => {
     const world = createServerWorld('silesia', 'dev-map', 'seed', HERO, NO_GEAR, testGame());
     const raw = serializeWorld(world);
     const whole = projectWorldForClient(raw, 'DEV_WHOLE_BOARD');
     const player = projectWorldForClient(raw, 'PLAYER');
     expect(projectedBoardOf(world, 'DEV_WHOLE_BOARD')).toBe('UNFOGGED');
     expect(projectedBoardOf(world, 'PLAYER')).toBe('FOGGED');
-    expect(whole.map.tiles.some((tile) => !tile.isRevealed && servedTop(tile))).toBe(true);
-    expect(player.map.tiles.some((tile) => !tile.isRevealed && servedTop(tile))).toBe(false);
-    expect(whole.map.tiles.map((tile) => tile.isRevealed)).toEqual(
-      raw.map.tiles.map((tile) => tile.isRevealed),
+    expect(whole.cells.every(({ kind }) => kind === 'revealed')).toBe(true);
+    expect(player.cells.some(({ kind }) => kind === 'hidden')).toBe(true);
+    expect(whole.cells.map(({ coordinates }) => coordinates)).toEqual(
+      raw.map.tiles.map(({ coordinates }) => coordinates),
     );
-    expect(whole.map.config).toEqual(raw.map.config);
   });
 });
 

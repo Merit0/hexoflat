@@ -1,7 +1,8 @@
+import { readWorldIndex } from '../world/world-index';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import { parseQuestRunDoc, serializeWorldDocument, type ProgressState } from '@hexoflat/engine';
-import { deserializeWorld } from '../world/world-test-support';
+import { readStoredWorld } from '../world/world-test-support';
 import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spot';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import type { QuestOfferBoardProjection } from '@hexoflat/engine/quests/quest-board-projection';
@@ -43,10 +44,9 @@ describe.skipIf(!dbAvailable)('generated quest board (PostgreSQL)', () => {
 
   async function campPlayer(at = near) {
     const player = await kit.newPlayer();
-    const { mapId } = deserializeWorld(
-      await world.ensure(player.userId, player.heroId, 'camping'),
-      Date.now(),
-    );
+    await world.ensure(player.userId, player.heroId, 'camping');
+    const expeditionId = await ensureExpedition(kit.db, player.userId, player.heroId);
+    const mapId = (await readWorldIndex(kit.db, expeditionId)).surface.camping!;
     const { progress } = (await snapshot(player)).aggregates;
     const arrive = envelope(
       player.heroId,
@@ -331,12 +331,11 @@ describe.skipIf(!dbAvailable)('generated quest board (PostgreSQL)', () => {
   it.skip('rejects a generated entrance with no reachable tile before charging', async () => {
     const player = await campPlayer();
     await send(player, 'QUEST_BOARD_SYNC');
-    const terrain = deserializeWorld(
-      await world.ensure(player.userId, player.heroId, 'silesia'),
-      Date.now(),
-    );
-    teleportHero(terrain, null);
+    await world.ensure(player.userId, player.heroId, 'silesia');
     const expeditionId = await ensureExpedition(kit.db, player.userId, player.heroId);
+    const mapId = (await readWorldIndex(kit.db, expeditionId)).surface.silesia!;
+    const terrain = await readStoredWorld(kit.db, expeditionId, mapId);
+    teleportHero(terrain, null);
     const raw = JSON.stringify(serializeWorldDocument(terrain));
     const key = `srv-world:${terrain.mapId}`;
     await kit.db.transaction((tx) => writeServerDocument(tx, expeditionId, key, raw));

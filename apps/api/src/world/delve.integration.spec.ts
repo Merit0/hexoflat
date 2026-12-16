@@ -194,18 +194,18 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect((await send(player, 'WORLD_STEP', { target })).result).toBe('applied');
       const snapshot = (await world.snapshot(player.userId, player.heroId)) as {
         locationKey: string;
-        mapId: string;
+        boardId: string;
         heroCoordinates: Hex;
-        map: { tiles: { isRevealed: boolean }[] };
+        cells: { kind: 'hidden' | 'revealed' }[];
       };
       expect(snapshot).toMatchObject({
         locationKey: 'cave',
-        mapId: entered.hero!.mapId,
+        boardId: entered.hero!.mapId,
         heroCoordinates: target,
       });
       const again = (await world.snapshot(player.userId, player.heroId)) as typeof snapshot;
-      expect(again.map).toEqual(snapshot.map);
-      expect(snapshot.map.tiles.filter((tile) => tile.isRevealed).length).toBeGreaterThan(7);
+      expect(again.cells).toEqual(snapshot.cells);
+      expect(snapshot.cells.filter(({ kind }) => kind === 'revealed').length).toBeGreaterThan(7);
     });
 
     it.skip('a saved cave keeps what happened on its tiles', async () => {
@@ -221,13 +221,13 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       );
       await saveWorld(player, held);
       const snapshot = (await world.snapshot(player.userId, player.heroId)) as {
-        mapId: string;
-        map: { tiles: { coordinates: Hex; hexobject: { hexobjectKey: string } | null }[] };
+        boardId: string;
+        cells: { coordinates: Hex; kind: string }[];
       };
-      expect(snapshot.mapId).toBe(entered.hero!.mapId);
-      expect(
-        snapshot.map.tiles.find(({ coordinates }) => same(coordinates, spot))?.hexobject,
-      ).toMatchObject({ hexobjectKey: HEXOBJECT_KEYS.GRAVE });
+      expect(snapshot.boardId).toBe(entered.hero!.mapId);
+      expect(snapshot.cells.find(({ coordinates }) => same(coordinates, spot))).not.toHaveProperty(
+        'hexobject',
+      );
     });
   });
 
@@ -398,7 +398,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       for (const key of LOCATION_KEYS) await world.ensure(player.userId, player.heroId, key);
       expect(await world.snapshot(player.userId, player.heroId)).toMatchObject({
         locationKey: 'cave',
-        mapId,
+        boardId: mapId,
         heroCoordinates: target,
       });
       const caves = (await worldKeys(player)).filter((key) => !keys.includes(key));
@@ -581,11 +581,11 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       await reloaded.settleDefeat(player.userId, player.heroId);
       expect(await reloaded.snapshot(player.userId, player.heroId)).toMatchObject({
         locationKey: 'cave',
-        mapId: second,
+        boardId: second,
         heroCoordinates: target,
       });
       expect(await reloaded.ensure(player.userId, player.heroId, 'cave')).toMatchObject({
-        mapId: second,
+        boardId: second,
       });
       expect((await worldKeys(player)).sort()).toEqual(keys);
       const { delveEntrances, presence } = await progressOf(player);

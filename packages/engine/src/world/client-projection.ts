@@ -1,104 +1,26 @@
 import { boardKeepsFog, type FogBoard } from './board-fog';
-import { TransitionOverridesSchema } from '../content/transition-contract';
+import { DEFAULT_TERRAIN } from '../boards/terrain';
 import type { ClientEngagement, Engagement } from '../squads/engagement';
 import { sha256Hex } from '../utils/hash/sha256';
-import type { ClientWorldSnapshot, SerializedWorld } from './server-world';
+import type { BoardDescriptor } from '../boards/board-descriptors';
+import type { ClientCellView, serializeWorld } from './server-world';
 import type { TileDiff } from './tile-diff';
-import { squadWatchRadius } from '../squads/squad-vision';
-import { EHexCollision } from '../abstraction/hexobject-abstraction';
-import { coordinateKey } from '../utils/hex-utils';
-
-interface SquadBlock {
-  members: string[];
-  watcher: boolean;
-}
-
-function squadOf(tile: object): { creature: Record<string, unknown>; squad: SquadBlock } | null {
-  const creature = (
-    (tile as { hexobject?: unknown }).hexobject as { creature?: Record<string, unknown> } | null
-  )?.creature;
-  const squad = creature?.squad as SquadBlock | undefined;
-  return creature && squad && Array.isArray(squad.members) ? { creature, squad } : null;
-}
-
-function withoutLootTable<T extends object>(tile: T): T {
-  const construction = (
-    (tile as { hexobject?: unknown }).hexobject as { construction?: Record<string, unknown> } | null
-  )?.construction;
-  if (!construction || !('lootTableId' in construction)) return tile;
-  const copy = structuredClone(tile);
-  const hidden = (copy as { hexobject: { construction: Record<string, unknown> } }).hexobject;
-  delete hidden.construction.lootTableId;
-  return copy;
-}
-
-function withoutContainer<T extends object>(tile: T): T {
-  const object = (tile as { hexobject?: unknown }).hexobject as Record<string, unknown> | null;
-  if (!object || !('container' in object)) return tile;
-  const copy = structuredClone(tile);
-  delete (copy as { hexobject: Record<string, unknown> }).hexobject.container;
-  return copy;
-}
-
-function withoutHiddenObject<T extends object>(tile: T): T {
-  if (!('hiddenObject' in tile)) return tile;
-  const copy = { ...tile };
-  const visible = copy as { hiddenObject?: unknown; hexobject?: { collision?: EHexCollision } };
-  delete visible.hiddenObject;
-  return visible.hexobject?.collision === EHexCollision.SOLID
-    ? copy
-    : { ...copy, movementBlocked: true };
-}
 
 export type ProjectedBoard = 'FOGGED' | 'UNFOGGED';
 
 export type BoardView = 'PLAYER' | 'DEV_WHOLE_BOARD';
 
-const FOGGED_CELL_FIELDS = new Set([
-  'imagePath',
-  'tileKey',
-  'coordinates',
-  'isRevealed',
-  'terrain',
-  'exit',
-  'regionId',
-]);
+export class InvalidClientCellError extends Error {
+  readonly code = 'INVALID_CLIENT_CELL';
 
-interface FogView {
-  isRevealed?: boolean;
-  hexobject?: { alwaysVisible?: boolean } | null;
-}
-
-function seenOnBoard(tile: object): boolean {
-  const view = tile as FogView;
-  return !!view.isRevealed || !!view.hexobject?.alwaysVisible;
-}
-
-function foggedCell<T extends object>(tile: T): T {
-  const cell = Object.fromEntries(
-    Object.entries(tile).filter(([field]) => FOGGED_CELL_FIELDS.has(field)),
-  );
-  return { ...cell, hexobject: null, resourceSpawner: null, pendingAction: null } as T;
+  constructor(boardId: string, field: 'coordinates' | 'background') {
+    super(`Board ${boardId} has a client cell without ${field}`);
+    this.name = 'InvalidClientCellError';
+  }
 }
 
 export function projectedBoardOf(board: FogBoard, view: BoardView): ProjectedBoard {
   return boardKeepsFog(board) && view === 'PLAYER' ? 'FOGGED' : 'UNFOGGED';
-}
-
-export function projectTileForClient<T extends object>(tile: T, board: ProjectedBoard): T {
-  if (board === 'FOGGED' && !seenOnBoard(tile)) return foggedCell(tile);
-  const clean = withoutHiddenObject(withoutContainer(withoutLootTable(tile)));
-  const found = squadOf(clean);
-  if (!found) return clean;
-  const copy = structuredClone(clean);
-  const { creature, squad } = squadOf(copy)!;
-  const range = typeof creature.visionRange === 'number' ? creature.visionRange : undefined;
-  creature.visionRange = squadWatchRadius(squad, range);
-  if (creature.scouted !== true && squad.members.length > 1) {
-    const leader = squad.members[0];
-    squad.members = squad.members.map(() => leader);
-  }
-  return copy;
 }
 
 export function projectEngagementForClient(engagement: Engagement | null): ClientEngagement | null {
@@ -116,33 +38,22 @@ export function projectDiffsForClient(
   diffs: readonly TileDiff[],
   board: ProjectedBoard,
 ): TileDiff[] {
-  return diffs.map((diff) => ({ ...diff, tile: projectTileForClient(diff.tile, board) }));
-}
-
-type ConfigPlacement = SerializedWorld['map']['config'][number];
-
-function withoutTransition(placement: ConfigPlacement): ConfigPlacement {
-  const overrides = placement.hexobject?.overrides;
-  if (!overrides || !Object.keys(TransitionOverridesSchema.shape).some((key) => key in overrides))
-    return placement;
-  const kept = Object.fromEntries(
-    Object.entries(overrides).filter(([key]) => !(key in TransitionOverridesSchema.shape)),
-  );
-  return { ...placement, hexobject: { ...placement.hexobject!, overrides: kept } };
-}
-
-function projectConfigForClient(map: SerializedWorld['map'], board: ProjectedBoard) {
-  return visibleConfig(map, board).map(withoutTransition);
-}
-
-function visibleConfig(map: SerializedWorld['map'], board: ProjectedBoard) {
-  if (board !== 'FOGGED') return map.config;
-  const seen = new Set(
-    map.tiles.filter(seenOnBoard).map((tile) => coordinateKey(tile.coordinates!)),
-  );
-  return map.config.flatMap((placement) => {
-    const coordinates = placement.coordinates.filter((at) => seen.has(coordinateKey(at)));
-    return coordinates.length ? [{ ...placement, coordinates }] : [];
+  return diffs.map((diff) => {
+    if (board !== 'FOGGED' || diff.tile.isRevealed) return { ...diff };
+    const { imagePath, tileKey, coordinates, isRevealed, terrain, exit, regionId } = diff.tile;
+    const tile = {
+      imagePath,
+      tileKey,
+      coordinates,
+      isRevealed,
+      ...(terrain === undefined ? {} : { terrain }),
+      ...(exit === undefined ? {} : { exit }),
+      ...(regionId === undefined ? {} : { regionId }),
+      hexobject: null,
+      resourceSpawner: null,
+      pendingAction: null,
+    };
+    return { ...diff, tile };
   });
 }
 
@@ -150,39 +61,45 @@ export function cosmeticSeedFor(serverSeed: string): string {
   return sha256Hex(`cosmetic:${serverSeed}`);
 }
 
-function projectDescriptorForClient(descriptor: unknown): unknown {
-  if (!descriptor || typeof descriptor !== 'object' || !('seed' in descriptor)) return descriptor;
-  const { seed } = descriptor;
-  const projected =
-    typeof seed === 'string' ? { ...descriptor, seed: cosmeticSeedFor(seed) } : descriptor;
-  const params = 'params' in projected ? projected.params : null;
-  if (!params || typeof params !== 'object' || !('delveRoster' in params)) return projected;
+function projectDescriptorForClient(descriptor: BoardDescriptor | null) {
+  if (descriptor?.kind !== 'RECIPE') return structuredClone(descriptor);
+  const { kind, recipeId, version, seed, attempt, params } = descriptor;
   return {
-    ...projected,
-    params: Object.fromEntries(Object.entries(params).filter(([key]) => key !== 'delveRoster')),
+    kind,
+    recipeId,
+    version,
+    seed: cosmeticSeedFor(seed),
+    params: params.tier === undefined ? {} : { tier: params.tier },
+    attempt,
   };
 }
 
-export function projectWorldForClient(
-  world: SerializedWorld,
-  view: BoardView,
-): ClientWorldSnapshot {
+export function projectWorldForClient(world: ReturnType<typeof serializeWorld>, view: BoardView) {
   const board = projectedBoardOf(world, view);
-  const projected = {
-    ...world,
-    engagement: projectEngagementForClient(world.engagement),
-    worldSeed: cosmeticSeedFor(world.worldSeed),
+  const cells = world.map.tiles.map((tile): ClientCellView => {
+    if (!tile.coordinates) throw new InvalidClientCellError(world.mapId, 'coordinates');
+    const coordinates = { ...tile.coordinates };
+    if (board === 'FOGGED' && !tile.isRevealed) return { kind: 'hidden', coordinates };
+    if (!tile.imagePath) throw new InvalidClientCellError(world.mapId, 'background');
+    return {
+      kind: 'revealed',
+      coordinates,
+      cellType: tile.terrain ?? DEFAULT_TERRAIN,
+      mapConnector: tile.exit ?? null,
+      regionId: tile.regionId ?? null,
+      background: tile.imagePath,
+    };
+  });
+  return {
+    boardId: world.mapId,
+    cells,
+    contentVersion: world.contentVersion,
+    locationKey: world.locationKey,
     descriptor: projectDescriptorForClient(world.descriptor),
-    map: {
-      ...world.map,
-      config: projectConfigForClient(world.map, board),
-      tiles: world.map.tiles.map((tile) => projectTileForClient(tile, board)),
-    },
-    battle: null,
+    dropContext: { ...world.dropContext },
+    heroCoordinates: world.heroCoordinates && { ...world.heroCoordinates },
+    worldSeed: cosmeticSeedFor(world.worldSeed),
+    engagement: projectEngagementForClient(world.engagement),
+    ...(world.questEntrances ? { questEntrances: { ...world.questEntrances } } : {}),
   };
-  delete projected.boardGeneration;
-  delete projected.entryPuzzle;
-  delete projected.nextTokenSerial;
-  delete projected.owner;
-  return projected;
 }

@@ -10,17 +10,14 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { applyEffectsCommand } from '../effects/apply-effects';
-import { projectDiffsForClient, projectWorldForClient } from './client-projection';
 
 import { createServerWorld } from './hero-presence-test-setup';
 import { deserializeWorld, serializeWorld, type ServerWorld } from './server-world';
-import { applyTileDiffs, diffTiles, snapshotTiles, type TileDiff } from './tile-diff';
+import { applyTileDiffs, type TileDiff } from './tile-diff';
 import { MOVE_FROM, MOVE_TO, moveScene, tileOf } from './tile-diff-test-setup';
 import { actWorld, stepWorld, type WorldRun } from './world-commands';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenIdOn, tokenOn } from './token-commands';
-import { boardFromJson } from './game-boards';
 
 const HERO = 'hero-1';
 const SEED = 'tile-diff-seed';
@@ -86,36 +83,7 @@ function chestScene() {
   return { server: outcome.world.map, copy: copy.map, diffs: outcome.tileDiffs };
 }
 
-function hiddenScene() {
-  const world = createServerWorld('silesia', 'map-hidden', SEED, HERO, NO_GEAR, testGame());
-  const at = freeNeighbour(world);
-  const client = () =>
-    boardFromJson(projectWorldForClient(serializeWorld(world), 'PLAYER').map, 0, {
-      tokens: testGame().tokens,
-    });
-  const copy = client();
-  const before = snapshotTiles(world.map);
-  putTestToken(
-    world.map,
-    tileOf(world.map, at),
-    HexObjectFactory.create(fixtureTokenId(HEXOBJECT_KEYS.SWORD, at), HEXOBJECT_KEYS.SWORD),
-    'COVERED',
-  );
-  const blocked = projectDiffsForClient(diffTiles(before, world.map), 'UNFOGGED');
-  apply(copy, blocked);
-  const beforeRemoval = snapshotTiles(world.map);
-  applyEffectsCommand(
-    { map: world.map, heroes: {} },
-    { type: 'APPLY_EFFECTS', payload: { effects: [{ effectId: 'remove-object', target: at }] } },
-  );
-  return {
-    server: client(),
-    copy,
-    diffs: projectDiffsForClient(diffTiles(beforeRemoval, world.map), 'UNFOGGED'),
-  };
-}
-
-const SCENES = { step: stepScene, chest: chestScene, hidden: hiddenScene };
+const SCENES = { step: stepScene, chest: chestScene };
 
 describe('TILE-DIFF characterization: the client board after applying diffs', () => {
   it.skip.each(Object.keys(SCENES) as (keyof typeof SCENES)[])(

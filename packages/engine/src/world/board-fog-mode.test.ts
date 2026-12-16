@@ -12,7 +12,7 @@ import { coordinateKey } from '../utils/hex-utils';
 import { projectWorldForClient } from './client-projection';
 import { buildServerWorld, serializeWorld, type ServerWorld } from './server-world';
 import { testGame } from './game-boards-test-setup';
-import { servedHidden, servedTop } from './served-tile-test-setup';
+import { servedHidden } from './served-tile-test-setup';
 
 const HERO = 'hero-none';
 const SEED = 'fog-none-seed';
@@ -43,10 +43,8 @@ describe('C3 a board with fog NONE is revealed in full on build', () => {
     const raw = serializeWorld(world);
     expect(raw.map.tiles.every((tile) => tile.isRevealed)).toBe(true);
     const player = projectWorldForClient(raw, 'PLAYER');
-    expect(player.map).toEqual(projectWorldForClient(raw, 'DEV_WHOLE_BOARD').map);
-    expect(player.map.tiles.filter((tile) => servedTop(tile)).length).toBe(
-      raw.map.tiles.filter((tile) => servedTop(tile)).length,
-    );
+    expect(player.cells).toEqual(projectWorldForClient(raw, 'DEV_WHOLE_BOARD').cells);
+    expect(player.cells.every(({ kind }) => kind === 'revealed')).toBe(true);
   });
 
   it.skip('REQ-GEN-FOG-10 a hidden object stays cut on a NONE board', () => {
@@ -54,11 +52,11 @@ describe('C3 a board with fog NONE is revealed in full on build', () => {
     const hidden = raw.map.tiles.filter((tile) => servedHidden(tile));
     expect(hidden.length).toBeGreaterThan(0);
     const player = projectWorldForClient(raw, 'PLAYER');
-    expect(player.map.tiles.some((tile) => 'hiddenObject' in tile)).toBe(false);
+    expect(player.cells.some((tile) => 'hiddenObject' in tile)).toBe(false);
     for (const tile of hidden) {
       const at = coordinateKey(tile.coordinates!);
-      const seen = player.map.tiles.find((cell) => coordinateKey(cell.coordinates!) === at);
-      expect(servedTop(seen)?.id).toBe(servedTop(tile)!.id);
+      const seen = player.cells.find((cell) => coordinateKey(cell.coordinates) === at);
+      expect(seen?.kind).toBe('revealed');
       expect(JSON.stringify(seen)).not.toContain(servedHidden(tile)!.hexobjectKey);
     }
   });

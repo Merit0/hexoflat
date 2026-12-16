@@ -110,6 +110,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- WB-0a: server board snapshots expose `boardId` and Zod-validated `cells`; server fixtures load stored board documents.
 - G3b (GG13): legacy boss-level migration removed (0 saved boss levels below version 3)
 - G3 (GG4, GG2): delve token ids `mapId:col:row` / `mapId:tN` (serial in `nextTokenSerial`, old saves upcast at load); a foreign-dimension placement rejects the attempt (`FOREIGN_DIMENSION`)
 - G2b (Part C): content `fog: 'SIGHT' | 'NONE'` on recipe and drawing (progress upcaster 15 → 16); an old delve world without descriptor is fogged

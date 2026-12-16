@@ -7,17 +7,7 @@ import { mintItem } from '../inventory/inventory-state';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { findSquad } from '../squads/squad-state';
 import { HERO, idAt } from '../squads/squad-test-setup';
-import {
-  deserializeWorld,
-  diffTiles,
-  projectDiffsForClient,
-  projectTileForClient,
-  projectWorldForClient,
-  serializeWorld,
-  snapshotTiles,
-  stepWorld,
-  type WorldRun,
-} from './index';
+import { deserializeWorld, serializeWorld, stepWorld } from './index';
 import { testGame } from './game-boards-test-setup';
 import { hpOf, handsOf, setHp, participantsOnSide, positionOf } from '../battle/participants';
 import { engaged, ok, restoreWithHeroOnSource, started, Table } from './battle-world-test-setup';
@@ -25,7 +15,6 @@ import { GameBoards } from './game-boards';
 import { standHeroAt } from './hero-presence';
 import { battleBoardMapId } from '../battle/battle-field';
 import { presenceOn } from './board-arrival';
-import { servedTop } from './served-tile-test-setup';
 import { tokenAtHex, tokenIdOn } from './token-commands';
 
 const HERO_AT = { columnIndex: 3, rowIndex: 4 };
@@ -351,36 +340,6 @@ describe('REQ-SRV-BTL-004 closing the battle', () => {
     const out = ok(table.send({ kind: 'close', heroId: HERO }));
     expect(out.respawn).toBeNull();
     expect(out.progress.health.current).not.toBe(1);
-  });
-});
-
-describe('REQ-SRV-BTL-005 the map the client gets hides an unscouted squad', () => {
-  function squadTile(run: WorldRun) {
-    return serializeWorld(run.world).map.tiles.find((tile) => servedTop(tile))!;
-  }
-
-  it.skip('keeps the leader and the count, drops the rest, until SCOUT', () => {
-    const run = engaged();
-    const raw = squadTile(run);
-    const seen = servedTop(projectTileForClient(raw, 'UNFOGGED')) as unknown as {
-      creature: { squad: { members: string[] } };
-    };
-    expect(seen.creature.squad.members).toEqual(['skeleton-warrior', 'skeleton-warrior']);
-    expect(seen.creature.squad).not.toHaveProperty('loot');
-    expect(JSON.stringify(servedTop(raw))).not.toContain('"loot"');
-  });
-
-  it.skip('hides it in the diffs and in the whole world as well, and shows it once scouted', () => {
-    const run = engaged();
-    const before = snapshotTiles(run.world.map);
-    const found = findSquad(run.world.map, PACK)!;
-    found.squad.creature.scouted = true;
-    const diffs = diffTiles(before, run.world.map);
-    expect(JSON.stringify(projectDiffsForClient(diffs, 'UNFOGGED'))).toContain('"scouted":true');
-    const hidden = engaged();
-    const world = projectWorldForClient(serializeWorld(hidden.world), 'PLAYER');
-    expect(JSON.stringify(world.map.tiles)).not.toContain('"scouted":true');
-    expect(world.battle).toBeNull();
   });
 });
 

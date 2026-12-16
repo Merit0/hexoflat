@@ -1,5 +1,7 @@
 import { entryPuzzleStateSchema, type EntryPuzzleState } from '../delves/secret-path';
 import { z } from 'zod';
+import { TERRAIN_IDS } from '../boards/terrain';
+import { EXIT_SIDES } from '../boards/exits';
 import type { QuestEntranceAssociations } from '../quests/quest-map-state';
 import { CONTENT_VERSION, isReadableContentVersion } from '../content/content-version';
 import { initFog, revealEntryTile } from '../map/fog-service';
@@ -14,7 +16,7 @@ import { MapRegistry, type CreatedBoard } from '../registry/world-map-registry';
 import type { BoardRecipeInput } from '../content/boards/recipe-schema';
 import { locationDropContext } from '../registry/location-drop-context';
 import { dropContextSchema, type DropContext } from '../tokens/drop-context';
-import type { BoardDescriptor } from '../boards/board-descriptors';
+import { clientBoardDescriptorSchema, type BoardDescriptor } from '../boards/board-descriptors';
 import {
   boardGenerationSchema,
   type BoardGeneration,
@@ -80,13 +82,42 @@ export const serializedWorldSchema = z.object({
 });
 export type SerializedWorld = z.infer<typeof serializedWorldSchema>;
 
-export const clientWorldSnapshotSchema = serializedWorldSchema.extend({
+const cellCoordinatesSchema = serializedWorldSchema.shape.heroCoordinates.unwrap().strict();
+const clientCellViewSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('revealed'),
+    coordinates: cellCoordinatesSchema,
+    cellType: z.enum(TERRAIN_IDS),
+    mapConnector: z.enum(EXIT_SIDES).nullable(),
+    regionId: z.string().nullable(),
+    background: z.string().min(1),
+  }),
+  z.strictObject({
+    kind: z.literal('hidden'),
+    coordinates: cellCoordinatesSchema,
+  }),
+]);
+export type ClientCellView = Readonly<z.infer<typeof clientCellViewSchema>>;
+
+export const clientWorldSnapshotSchema = z.strictObject({
+  contentVersion: serializedWorldSchema.shape.contentVersion,
+  locationKey: serializedWorldSchema.shape.locationKey,
+  descriptor: clientBoardDescriptorSchema.nullable(),
+  dropContext: serializedWorldSchema.shape.dropContext,
+  heroCoordinates: cellCoordinatesSchema.nullable(),
+  worldSeed: serializedWorldSchema.shape.worldSeed,
+  questEntrances: serializedWorldSchema.shape.questEntrances,
+  boardId: serializedWorldSchema.shape.mapId,
+  cells: z.array(clientCellViewSchema),
   engagement: clientEngagementSchema.nullable(),
 });
+
 export type ClientWorldSnapshot = z.infer<typeof clientWorldSnapshotSchema>;
 export type ClientWorld = Omit<ServerWorld, 'engagement'> & { engagement: ClientEngagement | null };
 
-export function serializeWorld(world: ServerWorld): SerializedWorld {
+export function serializeWorld(
+  world: ServerWorld,
+): SerializedWorld & Pick<ServerWorld, 'descriptor'> {
   return {
     contentVersion: CONTENT_VERSION,
     locationKey: world.locationKey,
@@ -161,21 +192,11 @@ export function deserializeWorld(
   return hydrateWorld(serializedWorldSchema.parse(raw), now, game);
 }
 
-export function deserializeClientWorld(
-  raw: unknown,
+function hydrateWorld(
+  parsed: SerializedWorld,
   now: number,
   game: Pick<GameBoards, 'tokens'>,
-): ClientWorld {
-  const stale = staleWorldOf(raw);
-  if (stale) throw stale;
-  return hydrateWorld(clientWorldSnapshotSchema.parse(raw), now, game);
-}
-
-function hydrateWorld<T extends ClientEngagement>(
-  parsed: Omit<SerializedWorld, 'engagement'> & { engagement: T | null },
-  now: number,
-  game: Pick<GameBoards, 'tokens'>,
-): Omit<ServerWorld, 'engagement'> & { engagement: T | null } {
+): ServerWorld {
   const isDelve = isDelveLocation(parsed.locationKey);
   const mapData = parsed.map;
   const boardId = MapRegistry.get(parsed.locationKey).staticDrawing?.id;

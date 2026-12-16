@@ -92,12 +92,12 @@ describe.skipIf(!inject('dbAvailable'))(
       expect(travelled).toMatchObject({ result: 'applied' });
       expect(travelled.travel?.locationKey).toBe(fixtures.FIXTURE_BOARD);
       const projected = travelled.travel!.world as {
-        map: { tiles: { isRevealed: boolean }[] };
+        cells: { kind: 'revealed' | 'hidden' }[];
         descriptor: { kind: string; id: string };
       };
       expect(projected.descriptor).toMatchObject({ kind: 'STATIC', id: fixtures.FIXTURE_BOARD });
-      expect(projected.map.tiles.some(({ isRevealed }) => !isRevealed)).toBe(true);
-      expect(projected.map.tiles.some(({ isRevealed }) => isRevealed)).toBe(true);
+      expect(projected.cells.some(({ kind }) => kind === 'hidden')).toBe(true);
+      expect(projected.cells.some(({ kind }) => kind === 'revealed')).toBe(true);
 
       const held = await presence(userId, heroId);
       expect(held.locationKey).toBe(fixtures.FIXTURE_BOARD);
@@ -109,9 +109,9 @@ describe.skipIf(!inject('dbAvailable'))(
         await store.readServerDocument(kit.db, expeditionId, `srv-world:${held.mapId}`),
       ).not.toBeNull();
       const again = (await world.ensure(userId, heroId, fixtures.FIXTURE_BOARD as never)) as {
-        mapId: string;
+        boardId: string;
       };
-      expect(again.mapId).toBe(held.mapId);
+      expect(again.boardId).toBe(held.mapId);
     });
 
     it('REQ-TR-05 the projection sends the client no transition target', async () => {

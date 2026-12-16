@@ -1,3 +1,4 @@
+import { clientWorldSnapshotSchema } from '@hexoflat/engine/world/server-world';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import { and, eq } from 'drizzle-orm';
@@ -190,7 +191,11 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
       headers: { Authorization: `Bearer ${bearer}` },
     });
     expect(rest.status).toBe(200);
-    const map = (await rest.json()) as { locationKey: string; heroCoordinates: unknown };
+    const snapshotBody = (await rest.json()) as Record<string, unknown>;
+    const { battleView, serverNowMs, ...body } = snapshotBody;
+    const map = clientWorldSnapshotSchema.parse(body);
+    expect(battleView).toBeNull();
+    expect(typeof serverNowMs).toBe('number');
     expect(map.locationKey).toBe('camping');
     expect(map.heroCoordinates).toEqual(answer.hero.coordinates);
   });

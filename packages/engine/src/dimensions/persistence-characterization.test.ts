@@ -3,7 +3,7 @@ import { readAggregate } from '../aggregates/registry';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { ETokenType } from '../abstraction/hexobject-abstraction';
 import { sampleToken } from '../tokens/token-test-setup';
-import { deserializeWorld, serializeWorld } from '../world/server-world';
+import { clientWorldSnapshotSchema, deserializeWorld, serializeWorld } from '../world/server-world';
 import { createServerWorld } from '../world/hero-presence-test-setup';
 import { projectWorldForClient } from '../world/client-projection';
 import { startQuest } from '../quests/seeker-test-setup';
@@ -66,13 +66,13 @@ describe('D5 stored dimension characterization', () => {
     ).toBeNull();
     expect(roundTrip.dropContext).toEqual({ tokenType: 'gloom', mapTier: 1 });
     const publicWorld = projectWorldForClient(roundTrip, 'PLAYER');
-    expect(publicWorld.map.tiles.every((tile) => !servedTop(tile)?.container)).toBe(true);
+    expect(JSON.stringify(publicWorld.cells)).not.toContain('container');
     expect(JSON.stringify(publicWorld)).not.toContain(world.worldSeed);
     expect(publicWorld).not.toHaveProperty('nextTokenSerial');
     expect(publicWorld).not.toHaveProperty('boardGeneration');
-    const client = deserializeWorld(JSON.parse(JSON.stringify(publicWorld)), 0, testGame());
-    expect(client.map.toJSON()).toEqual(publicWorld.map);
-    expect(client.worldSeed).toBe(publicWorld.worldSeed);
+    expect(clientWorldSnapshotSchema.parse(JSON.parse(JSON.stringify(publicWorld)))).toEqual(
+      publicWorld,
+    );
   });
 
   it('REQ-SAVE-17 round trips current quest loot and keeps unopened chest data private', () => {

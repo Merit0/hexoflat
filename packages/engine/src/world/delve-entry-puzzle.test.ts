@@ -8,7 +8,6 @@ import { DELVE_PROFILES } from '../content/delves';
 import { delveLevelBoard, delveLevelSeed } from '../delves/delve-levels';
 import { delveStatus } from '../delves/delve-record';
 import { measureDelveEntry } from '../delves/measure-delve-entry';
-import { objectDestinationAction } from '../map/object-transition';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { asSquad } from '../squads/squad-state';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
@@ -21,18 +20,13 @@ import { actWorld, stepWorld } from './world-commands';
 import { testGame } from './game-boards-test-setup';
 import { boardCellsWithTokens, tokenIdOn, tokenOn } from './token-commands';
 import { withTestHeroBack } from './hero-presence-test-setup';
-import { servedHidden, servedTop } from './served-tile-test-setup';
 
 it.skip('REQ-DELVE-012 follows a numbered route on the held map and reveals its descent', () => {
   let { run } = inside();
   const puzzle = run.world.entryPuzzle!;
   const projected = projectWorldForClient(serializeWorld(run.world), 'PLAYER');
   expect(projected).not.toHaveProperty('entryPuzzle');
-  expect(projected.map.tiles.some((tile) => servedHidden(tile))).toBe(false);
-  expect(
-    projected.map.tiles.some((tile) => objectDestinationAction(servedTop(tile), 'QUEST')),
-  ).toBe(false);
-  expect(projected.map.tiles.some(({ isRevealed }) => !isRevealed)).toBe(true);
+  expect(projected.cells.some(({ kind }) => kind === 'hidden')).toBe(true);
 
   for (const [index, target] of puzzle.trail.entries()) {
     const tiles = run.world.map.tiles;
@@ -54,7 +48,7 @@ it.skip('REQ-DELVE-012 follows a numbered route on the held map and reveals its 
       progress: outcome.progress,
     };
     expect(run.world.entryPuzzle?.solved).toBe(index + 1);
-    expect(run.world.mapId).toBe(projected.mapId);
+    expect(run.world.mapId).toBe(projected.boardId);
     if (index === puzzle.trail.length - 1)
       expect(outcome.events).toContainEqual({
         type: 'EFFECT_APPLIED',
@@ -148,16 +142,10 @@ function failPath(failureEnemy: THexobjectKey = HEXOBJECT_KEYS.LONE_SKELETON) {
 }
 
 it.skip('REQ-DELVE-012 a wrong guess leaves an optional enemy at the end and the gate closes until the next day', () => {
-  const { run: failedRun, gate, enemy } = failPath();
+  const { run: failedRun, gate } = failPath();
   let run = failedRun;
   const projection = projectWorldForClient(serializeWorld(run.world), 'PLAYER');
-  expect(
-    servedTop(
-      projection.map.tiles.find(
-        ({ coordinates }) => coordinateKey(coordinates!) === coordinateKey(enemy.coordinates),
-      ),
-    ),
-  ).toMatchObject({ creature: { visionRange: 0 } });
+  expect(JSON.stringify(projection.cells)).not.toContain('visionRange');
   const route = findShortestPath(
     run.world.map,
     run.world.heroCoordinates!,

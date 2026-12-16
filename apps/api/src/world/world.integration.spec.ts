@@ -1,3 +1,4 @@
+import { readWorldIndex } from './world-index';
 import { projectBattleForViewer } from '@hexoflat/engine/battle/projection';
 import { randomUUID } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
@@ -38,7 +39,7 @@ import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 import { participantsOf, setHp, positionOf } from '@hexoflat/engine/battle/participants';
-import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
+import { tokenIdOn, tokenOn } from '@hexoflat/engine/world/token-commands';
 import { servedTop } from '@hexoflat/engine/world/served-tile-test-setup';
 
 interface ActiveBattle {
@@ -141,8 +142,8 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(first.hero!.coordinates).not.toBeNull();
     const again = await arrive(userId, heroId, 'silesia');
     expect(again.hero!.mapId).toBe(first.hero!.mapId);
-    const other = (await world.ensure(userId, heroId, 'camping')) as { mapId: string };
-    expect(other.mapId).not.toBe(first.hero!.mapId);
+    const other = (await world.ensure(userId, heroId, 'camping')) as { boardId: string };
+    expect(other.boardId).not.toBe(first.hero!.mapId);
     expect((await enter(userId, heroId, 'camping')).code).toBe('HERO_ELSEWHERE');
   });
 
@@ -791,7 +792,8 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     await arrive(userId, heroId, 'silesia');
     await equipForPortal(userId, heroId);
     const before = (await presenceOf(userId, heroId)).presence;
-    const held = deserializeWorld(await world.snapshot(userId, heroId), 0);
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    const held = await readStoredWorld(kit.db, expeditionId, before.mapId);
     const target = getHexNeighbors(held.heroCoordinates!).find((hex) => {
       const tile = held.map.tiles.find(
         (t) =>
@@ -846,11 +848,12 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       else process.env.HEXOFLAT_E2E_FIXTURES = previous;
     }
     const served = (await world.ensure(userId, heroId, 'silesia')) as {
-      mapId: string;
+      boardId: string;
       descriptor: { drawingHash: string };
     };
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-    const docKey = `srv-world:${served.mapId}`;
+    const mapId = (await readWorldIndex(kit.db, expeditionId)).surface.silesia!;
+    const docKey = `srv-world:${mapId}`;
     const text = (await readServerDocument(kit.db, expeditionId, docKey))!;
     const stored = JSON.parse(text) as {
       board: { schemaVersion: string; tokens: { id: string; drawn?: string }[] };
@@ -874,9 +877,9 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
 
   it('builds a location on request without moving the hero, and keeps it', async () => {
     const { userId, heroId } = await kit.newPlayer();
-    const a = (await world.ensure(userId, heroId, 'silesia')) as { mapId: string };
-    const b = (await world.ensure(userId, heroId, 'silesia')) as { mapId: string };
-    expect(b.mapId).toBe(a.mapId);
+    const a = (await world.ensure(userId, heroId, 'silesia')) as { boardId: string };
+    const b = (await world.ensure(userId, heroId, 'silesia')) as { boardId: string };
+    expect(b.boardId).toBe(a.boardId);
     const presence = (await kit.service.snapshot(userId, heroId)).aggregates.progress!.state as {
       presence: unknown;
     };
@@ -888,21 +891,17 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
 
   it.skip('REQ-BOARD-012 serves a board saved under an older drawing from the newer drawing, on the same map', async () => {
     type Served = {
-      mapId: string;
+      boardId: string;
       descriptor: { drawingHash?: string };
-      map: { tiles: { exit?: string; hexobject: { hexobjectKey: string } | null }[] };
+      cells: { mapConnector?: string }[];
     };
-    const coinsOn = (served: Served) =>
-      served.map.tiles.filter((tile) => tile.hexobject?.hexobjectKey === HEXOBJECT_KEYS.COINS)
-        .length;
-    const exitsOn = (served: Served) => served.map.tiles.filter((tile) => tile.exit).length;
+    const exitsOn = (served: Served) => served.cells.filter((cell) => cell.mapConnector).length;
     const { userId, heroId } = await kit.newPlayer();
     await arrive(userId, heroId, 'silesia');
     const { expeditionId, mapId } = await placeBesideHero(userId, heroId, HEXOBJECT_KEYS.COINS);
     const docKey = `srv-world:${mapId}`;
     const kept = (await world.ensure(userId, heroId, 'silesia')) as Served;
-    expect(kept.mapId).toBe(mapId);
-    expect(coinsOn(kept)).toBeGreaterThan(0);
+    expect(kept.boardId).toBe(mapId);
     const currentHash = kept.descriptor.drawingHash;
     const drawnExits = exitsOn(kept);
     expect(drawnExits).toBeGreaterThan(0);
@@ -916,17 +915,21 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     );
 
     const redrawn = (await world.ensure(userId, heroId, 'silesia')) as Served;
-    expect(redrawn.mapId).toBe(mapId);
+    expect(redrawn.boardId).toBe(mapId);
     expect(redrawn.descriptor.drawingHash).toBe(currentHash);
     expect(exitsOn(redrawn)).toBe(drawnExits);
-    expect(coinsOn(redrawn)).toBe(coinsOn(kept));
+    const held = await readStoredWorld(kit.db, expeditionId, mapId);
+    expect(
+      held.map.tiles.some((tile) => tokenOn(held.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.COINS),
+    ).toBe(true);
   });
 
   it.skip('adds the trader stall and Training Grounds to a camp saved before them, on the same map', async () => {
     const { userId, heroId } = await kit.newPlayer();
-    const before = (await world.ensure(userId, heroId, 'camping')) as { mapId: string };
+    await world.ensure(userId, heroId, 'camping');
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-    const docKey = `srv-world:${before.mapId}`;
+    const mapId = (await readWorldIndex(kit.db, expeditionId)).surface.camping!;
+    const docKey = `srv-world:${mapId}`;
     const old = JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!) as {
       board: { schemaVersion: string };
     };
@@ -941,25 +944,17 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     };
     const where = (tiles: Tile[], key: string) =>
       tiles.filter((tile) => tile.hexobject?.hexobjectKey === key).map((tile) => tile.coordinates);
-    const served = (await world.ensure(userId, heroId, 'camping')) as {
-      mapId: string;
-      map: { tiles: Tile[] };
-    };
-    expect(served.mapId).toBe(before.mapId);
-    expect(where(served.map.tiles, HEXOBJECT_KEYS.TRADER_STALL)).toEqual([
-      { columnIndex: 10, rowIndex: 9 },
-    ]);
-    expect(where(served.map.tiles, contentKey('training-grounds'))).toEqual([
-      { columnIndex: 10, rowIndex: 5 },
-    ]);
-
+    expect(await world.ensure(userId, heroId, 'camping')).toMatchObject({ boardId: mapId });
     const entered = await enter(userId, heroId, 'camping');
-    expect(entered.hero!.mapId).toBe(before.mapId);
+    expect(entered.hero!.mapId).toBe(mapId);
     const saved = serializeWorld(
       deserializeWorld(JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!), 0),
     ) as unknown as { map: { tiles: Tile[] } };
     expect(where(saved.map.tiles, HEXOBJECT_KEYS.TRADER_STALL)).toEqual([
       { columnIndex: 10, rowIndex: 9 },
+    ]);
+    expect(where(saved.map.tiles, contentKey('training-grounds'))).toEqual([
+      { columnIndex: 10, rowIndex: 5 },
     ]);
   });
 
@@ -1397,7 +1392,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     await placeBesideHero(userId, heroId, HEXOBJECT_KEYS.SKELETON_PACK);
     const ensured = JSON.stringify(await world.ensure(userId, heroId, 'cave'));
     expect(ensured).not.toContain('"loot":"sword"');
-    expect(ensured).toContain('skeleton-pack');
+    expect(ensured).not.toContain('skeleton-pack');
     const snap = JSON.stringify(await world.snapshot(userId, heroId));
     expect(snap).not.toContain('"loot":"sword"');
   });
@@ -1434,12 +1429,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const viewOf = async (userId: string, heroId: string) =>
       (await world.snapshot(userId, heroId)) as {
         heroCoordinates: { columnIndex: number; rowIndex: number };
-        map: {
-          tiles: {
-            coordinates: { columnIndex: number; rowIndex: number };
-            hexobject: { hexobjectKey: string } | null;
-          }[];
-        };
+        cells: { coordinates: { columnIndex: number; rowIndex: number }; kind: string }[];
       };
 
     it.skip('REQ-LOOT-048: opens through the world command, charges the Will once and puts the hero on the chest hex', async () => {
@@ -1460,12 +1450,12 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       await openAt(userId, heroId, spot);
       const view = await viewOf(userId, heroId);
       expect(view.heroCoordinates).toEqual(spot);
-      const tile = view.map.tiles.find(
+      const tile = view.cells.find(
         (t) =>
           t.coordinates.columnIndex === spot.columnIndex &&
           t.coordinates.rowIndex === spot.rowIndex,
       );
-      expect(tile?.hexobject?.hexobjectKey).toBe('chest-open');
+      expect(tile).toMatchObject({ kind: 'revealed' });
       const progress = (await kit.service.snapshot(userId, heroId)).aggregates.progress!.state as {
         presence: { coordinates: { columnIndex: number; rowIndex: number } };
       };
@@ -1501,27 +1491,32 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       await expect(openAt(other.userId, heroId, spot)).rejects.toMatchObject({
         code: 'FORBIDDEN',
       });
-      const view = await viewOf(userId, heroId);
-      expect(
-        view.map.tiles.find(
-          (t) =>
-            t.coordinates.columnIndex === spot.columnIndex &&
-            t.coordinates.rowIndex === spot.rowIndex,
-        )?.hexobject?.hexobjectKey,
-      ).toBe('chest');
+      const held = await storedScene(userId, heroId);
+      const tile = held.map.tiles.find(
+        (t) =>
+          t.coordinates.columnIndex === spot.columnIndex &&
+          t.coordinates.rowIndex === spot.rowIndex,
+      )!;
+      expect(tokenOn(held.map, tile)?.hexobjectKey).toBe('chest');
     });
 
+    async function storedScene(userId: string, heroId: string) {
+      const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+      const { presence } = await presenceOf(userId, heroId);
+      return readStoredWorld(kit.db, expeditionId, presence.mapId);
+    }
+
     const lootAround = (
-      view: Awaited<ReturnType<typeof viewOf>>,
+      held: Awaited<ReturnType<typeof storedScene>>,
       spot: { columnIndex: number; rowIndex: number },
     ) =>
       getHexNeighbors(spot).flatMap((coord) => {
-        const tile = view.map.tiles.find(
+        const tile = held.map.tiles.find(
           (t) =>
             t.coordinates.columnIndex === coord.columnIndex &&
             t.coordinates.rowIndex === coord.rowIndex,
         );
-        const object = tile?.hexobject as {
+        const object = (tile && tokenOn(held.map, tile)) as {
           hexobjectKey: string;
           groupType: string;
           quantity?: number;
@@ -1549,7 +1544,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       const revision = await progressRevision(userId, heroId);
       const commandId = randomUUID();
       const first = await openAt(userId, heroId, spot, { revision, commandId });
-      const items = lootAround(await viewOf(userId, heroId), spot);
+      const items = lootAround(await storedScene(userId, heroId), spot);
       const ledger = await kit.db.select().from(itemLedger).where(eq(itemLedger.heroId, heroId));
       const journal = await kit.db
         .select()
@@ -1572,7 +1567,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       ).toEqual(journal);
       expect(await progressRevision(userId, heroId)).toBe(revision + 1);
       expect(willOf(second)).toBe(willOf(first));
-      expect(lootAround(await viewOf(userId, heroId), spot)).toEqual(items);
+      expect(lootAround(await storedScene(userId, heroId), spot)).toEqual(items);
     });
 
     it.skip('REQ-LOOT-067: two different commandIds at once let exactly one open the chest and place the items once', async () => {
@@ -1587,7 +1582,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       const placed = (
         winner.events.find((e) => e.type === 'CONTAINER_OPENED')!.payload as { placed: unknown[] }
       ).placed.length;
-      expect(lootAround(await viewOf(userId, heroId), spot)).toHaveLength(placed);
+      expect(lootAround(await storedScene(userId, heroId), spot)).toHaveLength(placed);
     });
 
     it.skip('REQ-LOOT-068: no response and no projection carries the seed, a table or a discarded drop', async () => {
@@ -1607,7 +1602,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
         expect(text).not.toContain('"weight"');
         expect(text).not.toContain('"entries"');
       }
-      expect(lootAround(await viewOf(userId, heroId), spot)).toHaveLength(placed);
+      expect(lootAround(await storedScene(userId, heroId), spot)).toHaveLength(placed);
     });
 
     it.skip('REQ-LOOT-069: a restored session shows the same items with the same quantities and the hero on the chest hex', async () => {
@@ -1624,7 +1619,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       }));
       const restored = await viewOf(userId, heroId);
       expect(restored.heroCoordinates).toEqual(spot);
-      expect(lootAround(restored, spot).sort()).toEqual(
+      expect(lootAround(await storedScene(userId, heroId), spot).sort()).toEqual(
         placed
           .map(
             (p) =>

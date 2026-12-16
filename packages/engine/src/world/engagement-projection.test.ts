@@ -10,7 +10,6 @@ import { serializeWorld, type ServerWorld } from './server-world';
 import { createServerWorld } from './hero-presence-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenIdOn, tokenOn } from './token-commands';
-import { servedTop } from './served-tile-test-setup';
 
 const HERO = 'hero-1';
 
@@ -61,10 +60,10 @@ describe('REQ-GEN-FOG-11 REQ-BT-04 an open battle sends the client no squad data
     const { ambush, heroAt, heroIds, startItems, squadIds } = world.engagement!;
     expect(client.engagement).toEqual({ ambush, heroAt, heroIds, startItems });
     for (const tile of [...guards, outside]) {
-      const cell = client.map.tiles.find(
-        ({ coordinates }) => coordinateKey(coordinates!) === coordinateKey(tile.coordinates),
+      const cell = client.cells.find(
+        ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(tile.coordinates),
       )!;
-      expect(servedTop(cell)).toBeNull();
+      expect(cell.kind).toBe('hidden');
     }
     const json = JSON.stringify(client);
     for (const id of squadIds) expect(json).not.toContain(id);

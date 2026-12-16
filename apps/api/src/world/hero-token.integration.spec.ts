@@ -32,7 +32,7 @@ const CAMP = 'camping';
 
 type Hex = { columnIndex: number; rowIndex: number };
 type Place = { locationKey: string; mapId: string; coordinates: Hex | null } | null;
-type Projection = { locationKey: string; mapId: string; heroCoordinates: Hex | null };
+type Projection = { locationKey: string; boardId: string; heroCoordinates: Hex | null };
 
 class Labels {
   private readonly boards = new Map<string, string>();
@@ -63,8 +63,8 @@ class Labels {
 
   projection(world: Projection | null) {
     if (!world) return null;
-    const { locationKey, mapId, heroCoordinates } = world;
-    return this.place({ locationKey, mapId, coordinates: heroCoordinates });
+    const { locationKey, boardId, heroCoordinates } = world;
+    return this.place({ locationKey, mapId: boardId, coordinates: heroCoordinates });
   }
 
   response(answer: WorldResponse) {
@@ -301,7 +301,10 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
         code: undefined,
         hero: presence,
       });
-      expect({ path, served: [served.locationKey, served.mapId, served.heroCoordinates] }).toEqual({
+      expect({
+        path,
+        served: [served.locationKey, served.boardId, served.heroCoordinates],
+      }).toEqual({
         path,
         served: [presence!.locationKey, presence!.mapId, presence!.coordinates],
       });

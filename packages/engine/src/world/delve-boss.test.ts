@@ -26,7 +26,7 @@ import { hexDistance } from '../utils/hex-utils';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
 import { participantsOf, setHp } from '../battle/participants';
-import { servedHidden, servedTop } from './served-tile-test-setup';
+import { servedHidden } from './served-tile-test-setup';
 
 const {
   BONE_COURT,
@@ -84,10 +84,8 @@ describe('the boss exit', () => {
     )!;
     expect(tokenOn(run.world.map, hidden)?.hexobjectKey).toBe(STONE_WALL);
     expect(
-      projectWorldForClient(serializeWorld(run.world), 'PLAYER').map.tiles.some(
-        (tile) => (servedHidden(tile) ?? servedTop(tile))?.hexobjectKey === DELVE_EXIT_PORTAL,
-      ),
-    ).toBe(false);
+      JSON.stringify(projectWorldForClient(serializeWorld(run.world), 'PLAYER')),
+    ).not.toContain(DELVE_EXIT_PORTAL);
     expect(travelWorld(run, { kind: 'gate', coordinates: hidden.coordinates })).toMatchObject({
       ok: false,
       code: 'NOT_A_GATE',
@@ -119,8 +117,8 @@ describe('the boss exit', () => {
     });
     const loaded = deserializeWorld(serializeWorld(closed.world), run.now, testGame());
     expect(
-      projectWorldForClient(serializeWorld(loaded), 'PLAYER').map.tiles.filter(
-        (tile) => servedTop(tile)?.hexobjectKey === DELVE_EXIT_PORTAL,
+      loaded.map.tiles.filter(
+        (tile) => tokenOn(loaded.map, tile)?.hexobjectKey === DELVE_EXIT_PORTAL,
       ),
     ).toHaveLength(1);
   });
@@ -211,7 +209,8 @@ describe('REQ-GEN-LEG-01: the boss level has no legacy migration', () => {
   it.skip('an older boss level with an open exit portal loads as saved, with no cover put on the portal', () => {
     const { run } = bossLevel();
     const raw = serializeWorld(run.world);
-    raw.descriptor = { ...run.world.descriptor!, version: 2 };
+    if (raw.descriptor?.kind !== 'RECIPE') throw new Error('Expected a boss recipe');
+    raw.descriptor = { ...raw.descriptor, version: 2 };
     const portal = raw.map.tiles.find(
       (tile) => servedHidden(tile)?.hexobjectKey === DELVE_EXIT_PORTAL,
     )!;

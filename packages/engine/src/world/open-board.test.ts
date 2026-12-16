@@ -83,7 +83,7 @@ describe('REQ-JR-07 a board carries its owner: WORLD for static boards, VISIT fo
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const ROOTS = ['packages/engine/src', 'apps/web/src', 'apps/api/src'];
 const BUILDS_A_BOARD =
-  /(?<!function\s)\b(buildServerWorld|runBoardPipeline|deserializeWorldDocument|deserializeWorld|deserializeClientWorld)\(|\.create\(\{\s*(?:boardId:[^,]+,\s*)?seed/;
+  /(?<!function\s)\b(buildServerWorld|runBoardPipeline|deserializeWorldDocument|deserializeWorld)\(|\.create\(\{\s*(?:boardId:[^,]+,\s*)?seed/;
 const TEST_FILE = /\.(test|spec)\.ts$|-test-(setup|support)\.ts$|[\\/]test-support[\\/]/;
 
 const JUSTIFIED: Record<string, string> = {
@@ -97,7 +97,6 @@ const JUSTIFIED: Record<string, string> = {
   'packages/engine/src/content/loot-economy-setup.ts': 'loot economy measure of a bare cave map',
   'apps/web/src/composables/use-board-model-draft.ts': 'dev board editor preview',
   'apps/web/src/services/dev/board-model-save-handler.ts': 'dev board editor validation',
-  'apps/web/src/services/player/world-sync.ts': 'the client reads the server projection',
 };
 
 function sourceFiles(dir: string): string[] {

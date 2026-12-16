@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { boardDescriptorSchema } from '../boards/board-descriptors';
 import { battleStateSchema } from '../battle/battle-state';
 import { boardDocumentOf, boardDocumentSchema, boardJsonOf } from '../boards/board-document';
 import { boardGenerationSchema } from '../boards/pipeline/generation-diagnostics';
@@ -14,22 +15,6 @@ import { worldDropContext, type ServerWorld } from './server-world';
 import { BOARD_WORLD_FORMAT } from './world-document-format';
 import { returnHexOf } from './hero-presence';
 import { boardFromJson } from './game-boards';
-
-const boardDescriptorSchema = z.discriminatedUnion('kind', [
-  z.strictObject({
-    kind: z.literal('STATIC'),
-    id: z.string().min(1),
-    drawingHash: z.string().min(1).optional(),
-  }),
-  z.strictObject({
-    kind: z.literal('RECIPE'),
-    recipeId: z.string().min(1),
-    version: z.number().int(),
-    seed: z.string(),
-    params: z.record(z.string(), z.unknown()),
-    attempt: z.number().int(),
-  }),
-]);
 
 export const boardWorldDocumentSchema = z
   .strictObject({

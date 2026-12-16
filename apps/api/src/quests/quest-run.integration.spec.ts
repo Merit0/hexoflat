@@ -1,8 +1,8 @@
+import { readStoredWorld } from '../world/world-test-support';
 import { arriveAtQuestEntrance } from '../test-support/quest-entrance';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { parseQuestRunDoc, type ProgressState } from '@hexoflat/engine';
-import { deserializeWorld } from '../world/world-test-support';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spot';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
@@ -471,7 +471,7 @@ describe.skipIf(!dbAvailable)('the seeker run on the server (real Postgres)', ()
     expect((await quests.snapshot(userId, heroId)).quest).toBeNull();
     await expectPlace(camp, 'WORLD');
     expect(await world.snapshot(userId, heroId)).toMatchObject({
-      mapId: camp.mapId,
+      boardId: camp.mapId,
       heroCoordinates: camp.coordinates,
     });
   });
@@ -483,8 +483,7 @@ describe.skipIf(!dbAvailable)('the seeker run on the server (real Postgres)', ()
     const entranceWorld = JSON.parse(
       (await readServerDocument(kit.db, expeditionId, `srv-world:${presence.mapId}`))!,
     ) as { questEntrances: Record<string, string>; map: { tiles: unknown[] } };
-    const silesia = await world.ensure(userId, heroId, 'silesia');
-    const held = deserializeWorld(silesia, Date.now());
+    const held = await readStoredWorld(kit.db, expeditionId, presence.mapId);
     const marker = held.map.tiles.find(
       (tile) =>
         (tokenIdOn(held.map, tile) ?? undefined) === entranceWorld.questEntrances['seeker-1'],

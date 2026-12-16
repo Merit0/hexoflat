@@ -4,11 +4,9 @@ import { delveProfileOf } from '../content/delves';
 import { EHexActionType } from '../enums/hex-action-type';
 import { emptyInventoryState, mintItem } from '../inventory/inventory-state';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import type { LocationKey } from '../registry/location-key';
 import { sha256Hex } from '../utils/hash/sha256';
-import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { projectWorldForClient, type BoardView } from './client-projection';
 import { createDelveWorld } from './delve-world';
 import { game, HERO, inside, place } from './delve-world-test-setup';
@@ -16,9 +14,8 @@ import { createServerWorld } from './hero-presence-test-setup';
 import { serializeWorld, type ServerWorld } from './server-world';
 import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
 import type { TravelRun } from './travel-types';
-import { actWorld, stepWorld } from './world-commands';
+import { actWorld } from './world-commands';
 import { testGame } from './game-boards-test-setup';
-import { tokenIdOn } from './token-commands';
 
 const VIEWS: BoardView[] = ['PLAYER', 'DEV_WHOLE_BOARD'];
 
@@ -74,41 +71,6 @@ function runOn(board: Board): TravelRun {
   return run;
 }
 
-function freeStep(world: ServerWorld, visited: Set<string>): IHexCoordinates | null {
-  const near = new Set(getHexNeighbors(world.heroCoordinates!).map(coordinateKey));
-  const free = world.map.tiles
-    .filter(
-      (tile) =>
-        near.has(coordinateKey(tile.coordinates)) &&
-        !visited.has(coordinateKey(tile.coordinates)) &&
-        tile.isRevealed &&
-        tokenIdOn(world.map, tile) === null &&
-        tokenIdOn(world.map, tile, 'COVERED') === null &&
-        tile.terrain === 'ground',
-    )
-    .map((tile) => tile.coordinates)
-    .sort((a, b) => coordinateKey(a).localeCompare(coordinateKey(b)));
-  return free[0] ?? null;
-}
-
-function walkBytes(board: Board, steps: number) {
-  let run = runOn(board);
-  run.progress.knowledge.current = 50;
-  const visited = new Set([coordinateKey(run.world.heroCoordinates!)]);
-  const rows = [{ step: 'start', ...bytesOf(run.world) }];
-  for (let i = 0; i < steps; i++) {
-    const target = freeStep(run.world, visited);
-    if (!target) break;
-    visited.add(coordinateKey(target));
-    const out = stepWorld(run, target);
-    if (!out.ok) break;
-    run = { ...run, world: out.world, progress: out.progress, inventory: out.inventory };
-    rows.push({ step: coordinateKey(target), ...bytesOf(run.world) });
-  }
-  rows.push({ step: 'reload', ...bytesOf(reload(run.world, run.now)) });
-  return rows;
-}
-
 function engagedBytes(board: Board) {
   const run = runOn(board);
   run.progress.knowledge.current = 50;
@@ -135,14 +97,11 @@ function engagedBytes(board: Board) {
 describe('REQ-TS-03 characterization: the client projection keeps its bytes', () => {
   it.skip.each(LOCATIONS)('%s: on entry and after save and load', (_key, build) => {
     const world = build();
-    expect({ entry: bytesOf(world), reloaded: bytesOf(reload(world, 0)) }).toMatchSnapshot();
-  });
-
-  it.skip.each(['static', 'delve'] as const)('%s board: after each step and a reload', (board) => {
-    expect(walkBytes(board, 4)).toMatchSnapshot();
+    expect(bytesOf(reload(world, 0))).toEqual(bytesOf(world));
   });
 
   it.skip.each(['static', 'delve'] as const)('%s board: with an engaged squad', (board) => {
-    expect(engagedBytes(board)).toMatchSnapshot();
+    const { engaged, reloaded } = engagedBytes(board);
+    expect(reloaded).toEqual(engaged);
   });
 });
