@@ -12,7 +12,8 @@ import {
 } from './world-test-support';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { contentKey } from '@hexoflat/engine/content/content-keys';
-import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
+import { mintItem, type InventoryState } from '@hexoflat/engine/inventory/inventory-state';
+import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import type { GameDay } from '@hexoflat/engine/game-day/game-day-state';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { axialToOffset, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
@@ -446,7 +447,23 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     ).toBe(true);
   });
 
-  it('counts a tree cut on the server for an active quest and marks it ready at the target', async () => {
+  async function equipAxe(userId: string, heroId: string, durability?: number) {
+    const current = (await kit.service.snapshot(userId, heroId)).aggregates.inventory!;
+    const inventory = structuredClone(current.state) as InventoryState;
+    const token = testItemToken(heroId, 'world-axe', HEXOBJECT_KEYS.AXE)!;
+    inventory.equip.weapon = {
+      ...mintItem(inventory, HEXOBJECT_KEYS.AXE, 1),
+      token: { ...token, ...(durability === undefined ? {} : { durability }) },
+    };
+    const result = await kit.service.execute(
+      userId,
+      envelope(heroId, 'DEV_SET_INVENTORY', { inventory }, current.revision),
+    );
+    expect(result.result).toBe('applied');
+    return token.id;
+  }
+
+  it('REQ-TOOL-WEAR-05: counts a tree cut toward the active quest and saves wear from the held axe', async () => {
     const { userId, heroId } = await kit.newPlayer();
     await enter(userId, heroId, 'camping');
     await kit.db
@@ -456,7 +473,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       })
       .where(and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'progress')));
     const { spot } = await placeBesideHero(userId, heroId, HEXOBJECT_KEYS.TREE);
-    const started = await send(userId, heroId, 'WORLD_ACTION', {
+    const cut = {
       coordinates: spot,
       actionType: EHexActionTypeForTests.CUT,
       toolKey: HEXOBJECT_KEYS.AXE,
@@ -468,8 +485,16 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
           durability: { current: 50, max: 100 },
         },
       },
-    });
+    };
+    const unheld = await send(userId, heroId, 'WORLD_ACTION', cut);
+    expect(unheld).toMatchObject({ result: 'rejected', code: 'ACTION_REJECTED' });
+    const tokenId = await equipAxe(userId, heroId);
+    const started = await send(userId, heroId, 'WORLD_ACTION', cut);
     expect(started.result).toBe('applied');
+    expect(started.events).toContainEqual({
+      type: 'TOOL_WORN',
+      payload: { tokenId, durability: 90 },
+    });
 
     let ready = false;
     for (let i = 0; i < 40 && !ready; i += 1) {
@@ -562,28 +587,61 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(full).toMatchObject({ result: 'rejected', effects: [] });
   });
 
-  it('reports the wear of a tool that breaks on this use even though the action is refused', async () => {
+  it('REQ-TOOL-WEAR-06: journals a refused break once and the axe stays broken after returning to camp', async () => {
     const { userId, heroId } = await kit.newPlayer();
-    await enter(userId, heroId, 'camping');
+    await world.ensure(userId, heroId, 'camping');
+    await arrive(userId, heroId, 'silesia');
+    await equipForPortal(userId, heroId);
+    const tokenId = await equipAxe(userId, heroId, 10);
     const { spot } = await placeBesideHero(userId, heroId, HEXOBJECT_KEYS.TREE);
-    const refused = await send(userId, heroId, 'WORLD_ACTION', {
-      coordinates: spot,
+    const cut = (coordinates: IHexCoordinates) => ({
+      coordinates,
       actionType: EHexActionTypeForTests.CUT,
       toolKey: HEXOBJECT_KEYS.AXE,
       client: {
         tool: {
           dragging: true,
-          hover: spot,
+          hover: coordinates,
           active: HEXOBJECT_KEYS.AXE,
-          durability: { current: 1, max: 100 },
+          durability: { current: 100000, max: 100000 },
         },
       },
     });
+    const commandId = randomUUID();
+    const refused = await send(userId, heroId, 'WORLD_ACTION', cut(spot), { commandId });
     expect(refused).toMatchObject({ result: 'rejected', code: 'ACTION_REJECTED' });
     expect(refused.effects.map((effect) => effect.kind)).toEqual([
       'consumeDurability',
       'setActiveTool',
     ]);
+    expect(refused.events).toContainEqual({
+      type: 'TOOL_WORN',
+      payload: { tokenId, durability: 0 },
+    });
+    const replay = await send(userId, heroId, 'WORLD_ACTION', cut(spot), { commandId });
+    expect(replay).toMatchObject({
+      result: 'rejected',
+      replayed: true,
+      events: refused.events,
+      aggregates: { inventory: refused.aggregates.inventory },
+    });
+
+    const target = await firstStepTarget(userId, heroId);
+    const opened = await send(userId, heroId, 'WORLD_PORTAL_OPEN', { target });
+    expect(opened.result).toBe('applied');
+    const camp = await send(userId, heroId, 'WORLD_PORTAL_ENTER', {});
+    expect(camp).toMatchObject({ result: 'applied', hero: { locationKey: 'camping' } });
+
+    const reloaded = (await kit.service.snapshot(userId, heroId)).aggregates.inventory!
+      .state as InventoryState;
+    expect(reloaded.equip.weapon?.token).toMatchObject({ id: tokenId, durability: 0 });
+    const campTree = await placeBesideHero(userId, heroId, HEXOBJECT_KEYS.TREE);
+    const stillBroken = await send(userId, heroId, 'WORLD_ACTION', cut(campTree.spot));
+    expect(stillBroken).toMatchObject({
+      result: 'rejected',
+      code: 'ACTION_REJECTED',
+      events: [{ type: 'HEX_ACTION_START_REJECTED', payload: { message: 'Tool is broken!' } }],
+    });
   });
 
   it('refuses a client hint that carries anything else', async () => {

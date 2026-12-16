@@ -7,7 +7,8 @@ import { STATIC_WORLD_FORMAT } from '../boards/static-board-state';
 import { BOARD_TABLE_RULES } from '../content/board-rules.content';
 import { staticRecipe } from '../content/boards/recipes/static-recipe';
 import { EHexActionType } from '../enums/hex-action-type';
-import { emptyInventoryState } from '../inventory/inventory-state';
+import { emptyInventoryState, mintItem } from '../inventory/inventory-state';
+import { testItemToken } from '../tokens/item-token-test-setup';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { canEnter, HERO_ARRIVAL } from '../boards/board-queries';
 import { placeReturnPortal } from '../portal/portal-placement';
@@ -75,10 +76,15 @@ function silesiaWithCutTree(): ServerWorld {
   const world = createServerWorld('silesia', 'silesia-map', 'seed', HERO, NO_GEAR, testGame());
   teleportHero(world, { ...BESIDE_TREE });
   tileAt(world, TREE)!.isRevealed = true;
+  const inventory = emptyInventoryState(HERO);
+  inventory.equip.weapon = {
+    ...mintItem(inventory, HEXOBJECT_KEYS.AXE, 1),
+    token: testItemToken(HERO, 'axe', HEXOBJECT_KEYS.AXE)!,
+  };
   const run = {
     world,
     progress: emptyProgressState(HERO),
-    inventory: emptyInventoryState(HERO),
+    inventory,
     heroId: HERO,
     now: 1_000,
   };

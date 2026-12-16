@@ -733,16 +733,9 @@ export class WorldService {
                   : tickWorld(run),
       now,
     );
-    if (!outcome.ok) {
-      await journal('rejected', outcome.events, outcome.code, null);
-      return respond('rejected', outcome.code, outcome.events, [], world, outcome.effects);
-    }
-
-    const saved = await saveAggregate(tx, heroId, 'progress', progress.revision, outcome.progress);
-    const aggregates: ProjectedAggregates = {
-      progress: projectAggregate({ ...progress, revision: saved, state: outcome.progress }),
-    };
+    const aggregates: ProjectedAggregates = {};
     if (
+      outcome.inventory &&
       outcome.inventory !== inventory.state &&
       JSON.stringify(outcome.inventory) !== JSON.stringify(inventory.state)
     ) {
@@ -765,6 +758,25 @@ export class WorldService {
           .values(entries.map((entry) => ({ heroId, commandId, ...entry })));
       }
     }
+    if (!outcome.ok) {
+      await journal('rejected', outcome.events, outcome.code, null);
+      const response = respond(
+        'rejected',
+        outcome.code,
+        outcome.events,
+        [],
+        world,
+        outcome.effects,
+      );
+      return { ...response, aggregates: { ...response.aggregates, ...aggregates } };
+    }
+
+    const saved = await saveAggregate(tx, heroId, 'progress', progress.revision, outcome.progress);
+    aggregates.progress = projectAggregate({
+      ...progress,
+      revision: saved,
+      state: outcome.progress,
+    });
     await saveWorld(tx, expeditionId, outcome.world);
     for (const other of outcome.touched ?? []) await saveWorld(tx, expeditionId, other);
     if (outcome.events.some(({ type }) => type === 'BATTLE_REQUESTED')) {

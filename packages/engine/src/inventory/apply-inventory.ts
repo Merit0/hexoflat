@@ -1,4 +1,6 @@
 import type { DomainEvent } from '../commands/types';
+import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
+import { getPrototype } from '../content/content-accessors';
 import { coinHandSlot, planUnlockStashChest } from './plan-unlock-chest';
 import { planItemAutoPlace } from './plan-auto-place';
 import { planItemMove } from './plan-item-move';
@@ -131,6 +133,36 @@ function commit(state: InventoryState, next: InventoryState, seq: number, events
         payload: { heroId: state.heroId, revision: committed.revision },
       },
     ],
+  };
+}
+
+export const TOOL_WEAR_RULE = {
+  tableRule: {
+    en: 'Each tool card holds wear tokens, each use removes its wear cost, and a tool with none left can never be used or restored.',
+    uk: 'На картці кожного інструмента лежать жетони міцності, кожне застосування знімає їх за ціною дії, а інструмент без жетонів більше не можна використати чи відновити.',
+  },
+};
+
+export function applyToolWear(state: InventoryState, slot: 'weapon' | 'shield', pct: number) {
+  const item = state.equip[slot];
+  const prototype = item?.token ? getPrototype(item.key) : null;
+  if (!item?.token || prototype?.groupType !== EHexobjectGroup.TOOL)
+    return { usable: true, inventory: state, events: [] };
+  const max = prototype.tool.durabilityMax;
+  const current = item.token.durability ?? max;
+  if (current === 0 || !Number.isFinite(pct) || pct <= 0) {
+    return { usable: current > 0, inventory: state, events: [] };
+  }
+  const durability = Math.max(0, current - Math.max(1, Math.ceil(max * pct)));
+  const next = {
+    ...state,
+    equip: { ...state.equip, [slot]: { ...item, token: { ...item.token, durability } } },
+  };
+  return {
+    usable: durability > 0,
+    ...commit(state, next, state.idSeq, [
+      { type: 'TOOL_WORN', payload: { tokenId: item.token.id, durability } },
+    ]),
   };
 }
 
