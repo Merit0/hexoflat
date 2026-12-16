@@ -104,7 +104,20 @@ it('REQ-SAVE-27 a current srv-quest whose run still holds ground loot is a damag
   expect(() => parseQuestRunDoc(JSON.stringify(damaged))).toThrow(
     expect.objectContaining({ code: 'SAVE_DOCUMENT_INVALID' }),
   );
-  expect(stored).toMatchObject({ version: 2 });
+  expect(stored).toMatchObject({ version: 3 });
+});
+
+it('REQ-SAVE-29 an srv-quest version 2 with board tokens is an unsupported format', () => {
+  const { doc } = questAtChest('seeker-token-document');
+  const stored = JSON.parse(JSON.stringify(doc)) as { board: { board: object } };
+  const old = {
+    ...stored,
+    version: 2,
+    board: { ...stored.board, board: { ...stored.board.board, tokens: [] } },
+  };
+  expect(() => parseQuestRunDoc(JSON.stringify(old))).toThrow(
+    expect.objectContaining({ code: 'SAVE_FORMAT_UNSUPPORTED' }),
+  );
 });
 
 it.skip('REQ-ID-05 Seeker board instances with the same seed use distinct ids in one game registry', () => {

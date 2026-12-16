@@ -8,6 +8,7 @@ import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fa
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import { io, type Socket as ClientSocket } from 'socket.io-client';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
+import { QUEST_RUN_DOC_VERSION } from '@hexoflat/engine/quests/seeker-commands';
 import { JwtAuthModule } from '../auth/jwt-auth.module';
 import { DB } from '../db/db.module';
 import { commandJournal, heroAggregates, heroes, itemLedger } from '../db/schema';
@@ -216,6 +217,7 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
     for (const [document, status, code] of [
       [{ ...current, format: undefined, contentVersion: 1 }, 409, 'SAVE_FORMAT_UNSUPPORTED'],
       [{ ...current, format: 'static-board' }, 409, 'SAVE_FORMAT_UNSUPPORTED'],
+      [{ ...current, format: 'static-board-field' }, 409, 'SAVE_FORMAT_UNSUPPORTED'],
       [{ ...current, format: 'unknown-board' }, 409, 'SAVE_FORMAT_UNSUPPORTED'],
       [{ ...current, board: {} }, 500, 'SAVE_DOCUMENT_INVALID'],
       [{ ...current, engagement: {} }, 500, 'SAVE_DOCUMENT_INVALID'],
@@ -346,7 +348,7 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
       [undefined, 409, 'SAVE_FORMAT_UNSUPPORTED'],
       [null, 500, 'SAVE_DOCUMENT_INVALID'],
     ] as const) {
-      const stored = JSON.stringify({ version: 2, run: {}, camp: null, board });
+      const stored = JSON.stringify({ version: QUEST_RUN_DOC_VERSION, run: {}, camp: null, board });
       await kit.db.transaction((tx) => writeServerDocument(tx, expeditionId, 'srv-quest', stored));
       const response = await fetch(`${url}/player/quest`, {
         headers: { Authorization: `Bearer ${bearer}` },

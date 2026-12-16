@@ -47,7 +47,7 @@ import { heldLocationKey } from '@/services/world/presence-location';
 
 import { useBattleStore } from '@/stores/battle-store';
 import { initialLocationKey, servedEngagement } from '@/stores/world-map-store-helpers';
-import { inventorySession } from '@/services/inventory/inventory-session';
+import { inventorySession, LOCAL_HERO_ID } from '@/services/inventory/inventory-session';
 
 import {
   applyWorldResultAction,
@@ -280,7 +280,7 @@ export const useWorldMapStore = defineStore('world-map-store', {
       const target = locationKey ?? this.currentLocationKey;
       const ticket = claimMapSwap();
       try {
-        if (inventorySession.unsupportedSave) {
+        if (inventorySession.status === 'offline' && inventorySession.heroId !== LOCAL_HERO_ID) {
           await startPlayerSession(inventorySession.heroId);
           if (ticket.latest()) this.goToLocation(heldLocationKey() ?? target);
           return;

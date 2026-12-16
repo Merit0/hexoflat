@@ -81,7 +81,7 @@ export function isQuestRunCommandType(type: string): type is QuestRunCommandType
   return Object.hasOwn(QUEST_RUN_COMMAND_SCHEMAS, type);
 }
 
-export const QUEST_RUN_DOC_VERSION = 2 as const;
+export const QUEST_RUN_DOC_VERSION = 3 as const;
 
 export interface QuestRunDoc {
   version: typeof QUEST_RUN_DOC_VERSION;

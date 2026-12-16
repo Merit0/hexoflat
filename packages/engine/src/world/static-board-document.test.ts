@@ -110,7 +110,7 @@ describe('STATIC-BOARD:state the saved document of a static board', () => {
     const stored = save(silesiaWithCutTree()) as Record<string, unknown>;
     expect(stored).not.toHaveProperty('map');
     expect(stored).not.toHaveProperty('contentVersion');
-    expect(stored).toMatchObject({ format: 'static-board-field', locationKey: 'silesia' });
+    expect(stored).toMatchObject({ format: 'static-board-cells', locationKey: 'silesia' });
     const board = stored.board as { tokens: unknown[]; removed: Record<string, string> };
     expect(board.removed).toEqual({ 'silesia:5:5': 'tree' });
     expect(board.tokens).toEqual([]);
@@ -171,7 +171,7 @@ describe('STATIC-BOARD:state the saved document of a static board', () => {
   it.skip('STATIC-BOARD:state keeps a generated board in the full board-field format', () => {
     const cave = createServerWorld('cave', 'cave-map', 'seed', HERO, NO_GEAR, testGame());
     const stored = save(cave);
-    expect(stored).toMatchObject({ format: 'board-field', locationKey: 'cave' });
+    expect(stored).toMatchObject({ format: 'board-cells', locationKey: 'cave' });
     expect(stored).toHaveProperty('board.cells');
     expect(stored).toHaveProperty('board.tokens');
     expect(stored).not.toHaveProperty('map');

@@ -855,7 +855,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const stored = JSON.parse(text) as {
       board: { schemaVersion: string; tokens: { id: string; drawn?: string }[] };
     };
-    expect(stored).toMatchObject({ format: 'static-board-field', locationKey: 'silesia' });
+    expect(stored).toMatchObject({ format: 'static-board-cells', locationKey: 'silesia' });
     expect(stored).not.toHaveProperty('map');
     expect(stored).not.toHaveProperty('contentVersion');
     expect(stored.board.schemaVersion).toBe(served.descriptor.drawingHash);

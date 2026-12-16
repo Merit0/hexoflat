@@ -7,7 +7,7 @@ import HexMapModel, {
 import { coordinateKey } from '../utils/hex-utils';
 import { BoardDocumentError, boardDocumentCellSchema } from './board-document';
 
-export const STATIC_WORLD_FORMAT = 'static-board-field' as const;
+export const STATIC_WORLD_FORMAT = 'static-board-cells' as const;
 
 const cellFields = boardDocumentCellSchema.shape;
 const cellPatchSchema = z.strictObject({

@@ -113,7 +113,7 @@ describe.skipIf(!inject('dbAvailable'))(
       });
       expect(entered.result).toBe('applied');
       const { mapId } = JSON.parse(await servedBytes(player, 'cave')) as { mapId: string };
-      expect(await storedDocument(player, mapId)).toMatchObject({ format: 'board-field' });
+      expect(await storedDocument(player, mapId)).toMatchObject({ format: 'board-cells' });
       await expectSameBytes(player, 'cave');
     });
   },

@@ -90,7 +90,7 @@ Server and web
 - Login shell knows no game: `user-store` is auth only, game code navigates via `appRouter()`, content is validated in the API, never in the browser.
 - `swapActiveMap` is the only map writer; a late answer drops the render, never the server's effect. Tickers only via `subscribeTicker`.
 - New verbs/headers go to `apps/api/src/cors.ts`. `DEV_*` needs `e2eFixturesEnabled()`. Expedition documents: 3 MB each.
-- Tools: `pnpm --filter @hexoflat/api seed-hero|hero-history|hero-rollback`. SQL `0009_retire_shared_caves.sql` is run by hand.
+- Tools: `pnpm --filter @hexoflat/api seed-hero|hero-history|hero-rollback`. Data SQL (`0009`, `0012`, `0013`) is run by hand on the dev DB (it keeps no drizzle journal). A new document shape gets a new format name.
 - Stack decisions: Drizzle, custom JWT, Playwright, REST + WebSocket; no Prisma, Keycloak, Cypress. No new import cycles (`KNOWN_CYCLE_FILES` is frozen).
 - E2E groups and tags: `apps/playwright/README.md`; a new feature folder goes to a group's `roots` in `impact-map.ts`.
 

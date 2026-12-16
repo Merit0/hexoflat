@@ -163,6 +163,28 @@ describe('player session startup', () => {
     expect(world.worldLoadError).toBeNull();
     expect(world.map).not.toBeNull();
   });
+
+  it('REQ-SAVE-29 retries a world startup that failed on a damaged save with a new session', async () => {
+    setActivePinia(createPinia());
+    setAuthToken('token');
+    resetFakePlayerServer(HERO);
+    vi.mocked(apiClient.post).mockRejectedValueOnce(
+      new ApiError(500, '', { code: 'SAVE_DOCUMENT_INVALID' }),
+    );
+    expect(await startPlayerSession(HERO)).toBe(false);
+    const world = useWorldMapStore();
+    world.bootstrapWorld();
+    expect(world.map).toBeNull();
+
+    vi.mocked(apiClient.post).mockImplementation((_path, body) =>
+      Promise.resolve(fakeEnsureWorld((body as { locationKey: string }).locationKey)),
+    );
+    await world.retryWorldLoad();
+
+    expect(inventorySession.status).toBe('live');
+    expect(world.worldLoadError).toBeNull();
+    expect(world.map).not.toBeNull();
+  });
 });
 
 describe('inventory sync with the server', () => {

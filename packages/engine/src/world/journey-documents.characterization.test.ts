@@ -28,8 +28,8 @@ describe('REQ-JR-01 board documents after every board change keep their bytes', 
 });
 
 it.skip.each([
-  ['camping', 'static-board-field'],
-  ['cave', 'board-field'],
+  ['camping', 'static-board-cells'],
+  ['cave', 'board-cells'],
 ] as const)('REQ-SAVE-01 %s keeps its %s document after re-saving', (location, format) => {
   const heroId = 'save-hero';
   const sight = { equip: {} };
