@@ -5,7 +5,7 @@ import { applyBattleCommand } from './apply-battle';
 import { BATTLE_RULES } from './battle-content';
 import { battlefieldSeed, generateBattlefield } from './battlefield';
 import { deployBattle } from './battlefield-setup';
-import { heroBotAction } from './battle-sim';
+import { heroBotAction } from './battle-sim-test-setup';
 import type { BattleState } from './battle-state';
 import { hero, TEST_TOKEN_SECRET } from './battle-test-setup';
 import { projectBattleForViewer } from './projection';

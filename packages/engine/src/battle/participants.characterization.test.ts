@@ -7,7 +7,7 @@ import { enemyCreature } from './battle-catalogue';
 import { battleBoardMapId } from './battle-field';
 import { battlefieldSeed, generateBattlefield } from './battlefield';
 import { deployBattle } from './battlefield-setup';
-import { simulateBattle, SIM_TOKEN_SECRET } from './battle-sim';
+import { simulateBattle, SIM_TOKEN_SECRET } from './battle-sim-test-setup';
 import { hero } from './battle-test-setup';
 import { BATTLE_CENTRE } from './hex-battle-geom';
 

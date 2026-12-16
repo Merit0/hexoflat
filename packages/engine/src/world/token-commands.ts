@@ -7,6 +7,7 @@ import type { BoardCells } from '../boards/board-queries';
 import { GameBoards } from './game-boards';
 import type { TokenActor, TokenSpot } from './token-events';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { playTokenId } from '../boards/token-ids';
 
 export type TokenCommandCode =
   'TOKEN_ACTOR_REFUSED' | 'TOKEN_CELL_TAKEN' | 'TOKEN_MISSING' | 'TOKEN_ID_CHANGED';
@@ -39,6 +40,9 @@ export type TokenPlacement =
   | { readonly kind: 'REFUSED'; readonly tokenKind: THexobject['groupType'] };
 
 const PLACED: TokenPlacement = { kind: 'PLACED' };
+
+export type NewTokenPlacement<T extends THexobject> =
+  { readonly kind: 'PLACED'; readonly token: T } | Extract<TokenPlacement, { kind: 'REFUSED' }>;
 
 function refusedOn(map: HexMapModel, token: THexobject): TokenPlacement | null {
   return GameBoards.ofBoard(map).enabledTokenKinds.has(token.groupType)
@@ -194,6 +198,23 @@ export function placeToken(
     payload: { ...base(game, actor, map, token.id), ...spotOf(tile, layer) },
   });
   return PLACED;
+}
+
+function nextTokenId(map: HexMapModel): string {
+  const source = map.tokenIds;
+  return source ? playTokenId(source.boardId, source.next) : map.mintTokenId();
+}
+
+export function placeNewToken<T extends THexobject>(
+  map: HexMapModel,
+  tile: HexTileModel,
+  create: (id: string) => T,
+): NewTokenPlacement<T> {
+  const token = create(nextTokenId(map));
+  const placement = placeToken('CROUPIER', map, tile, token);
+  if (placement.kind === 'REFUSED') return placement;
+  map.mintTokenId();
+  return { kind: 'PLACED', token };
 }
 
 export function removeToken(

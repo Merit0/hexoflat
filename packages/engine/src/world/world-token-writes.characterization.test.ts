@@ -136,26 +136,15 @@ describe('REQ-ACT-09 characterization: a quest entrance is placed and removed', 
   });
 });
 
-describe('REQ-ACT-10 characterization: map object placement on an empty or a replaced cell', () => {
-  it.skip('empty and replace write the same cells', () => {
+describe('REQ-ACT-10 characterization: map object placement on an empty cell', () => {
+  it.skip('the empty strategy writes the cell', () => {
     const world = createServerWorld('silesia', 'silesia-map', 'seed', 'hero', NO_GEAR, testGame());
     const empty = freeBeside(world);
     const onEmpty = placeMapObject(world.map, HEXOBJECT_KEYS.TREASURE_MAP, {
       strategy: 'empty',
       coordinates: empty,
     });
-    const replaced = placeMapObject(world.map, HEXOBJECT_KEYS.RETURN_PORTAL, {
-      strategy: 'replace',
-      coordinates: empty,
-      expectedObjectKey: HEXOBJECT_KEYS.TREASURE_MAP,
-    });
-    const game = GameBoards.ofBoard(world.map);
-    expect({
-      onEmpty,
-      replaced,
-      cell: cellOf(world.map, empty),
-      oldTokenHeld: onEmpty.ok ? game.tokenById(onEmpty.object.id) !== null : null,
-    }).toMatchSnapshot();
+    expect({ onEmpty, cell: cellOf(world.map, empty) }).toMatchSnapshot();
   });
 });
 

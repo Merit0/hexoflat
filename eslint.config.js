@@ -96,7 +96,6 @@ const BATTLE_TEST_FILES = [
   'packages/engine/src/**/*.test.ts',
   'packages/engine/src/**/*test-setup.ts',
   'packages/engine/src/battle/battle-fuzz-helpers.ts',
-  'packages/engine/src/battle/collect-playout-setup.ts',
   'packages/engine/src/content/loot-economy-setup.ts',
   'packages/engine/src/container-characterization/golden-setup.ts',
   'apps/api/src/**/*.{spec,test}.ts',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heroBotAction } from './battle-sim';
+import { heroBotAction } from './battle-sim-test-setup';
 import { projectBattleForViewer } from './projection';
 import { applyCommand, type HexEngineState } from '../commands/apply-command';
 import { createContext } from '../commands/command-test-context';

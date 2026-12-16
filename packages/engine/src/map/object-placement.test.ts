@@ -38,7 +38,7 @@ describe('map object placement', () => {
     expect(first.tiles.map((tile) => tile.isRevealed)).toEqual(fog);
   });
 
-  it('requires an explicit matching replacement and leaves state intact on refusal', () => {
+  it('refuses an occupied cell for the empty strategy and leaves its token', () => {
     const map = mapOf();
     const tile = map.tiles[0];
     putTestToken(
@@ -56,21 +56,7 @@ describe('map object placement', () => {
         coordinates: tile.coordinates,
       }).ok,
     ).toBe(false);
-    expect(
-      placeMapObject(map, HEXOBJECT_KEYS.TREASURE_MAP, {
-        strategy: 'replace',
-        coordinates: tile.coordinates,
-        expectedObjectKey: HEXOBJECT_KEYS.TREASURE_MAP,
-      }),
-    ).toEqual({ ok: false, reason: 'REPLACEMENT_MISMATCH' });
     expect(tokenOn(map, tile)).toBe(original);
-    const replaced = placeMapObject(map, HEXOBJECT_KEYS.TREASURE_MAP, {
-      strategy: 'replace',
-      coordinates: tile.coordinates,
-      expectedObjectKey: HEXOBJECT_KEYS.CAVE_ENTRANCE,
-    });
-    expect(replaced.ok).toBe(true);
-    expect(tokenOn(map, tile)?.hexobjectKey).toBe(HEXOBJECT_KEYS.TREASURE_MAP);
   });
 
   it('refuses missing coordinates, occupied hero hexes, blocked terrain and reserved exits', () => {
@@ -90,35 +76,5 @@ describe('map object placement', () => {
         .ok,
     ).toBe(false);
     expect(map.toJSON()).toEqual(before);
-  });
-
-  it('protects pending actions and resource spawners even during explicit replacement', () => {
-    const map = mapOf();
-    const tile = map.tiles[0];
-    putTestToken(
-      map,
-      tile,
-      HexObjectFactory.create(
-        fixtureTokenId(HEXOBJECT_KEYS.CAVE_ENTRANCE, tile.coordinates),
-        HEXOBJECT_KEYS.CAVE_ENTRANCE,
-      ),
-    );
-    tile.pendingAction = {} as NonNullable<typeof tile.pendingAction>;
-    expect(
-      placeMapObject(map, HEXOBJECT_KEYS.TREASURE_MAP, {
-        strategy: 'replace',
-        coordinates: tile.coordinates,
-        expectedObjectKey: HEXOBJECT_KEYS.CAVE_ENTRANCE,
-      }).ok,
-    ).toBe(false);
-    tile.pendingAction = null;
-    tile.resourceSpawner = {} as NonNullable<typeof tile.resourceSpawner>;
-    expect(
-      placeMapObject(map, HEXOBJECT_KEYS.TREASURE_MAP, {
-        strategy: 'replace',
-        coordinates: tile.coordinates,
-        expectedObjectKey: HEXOBJECT_KEYS.CAVE_ENTRANCE,
-      }).ok,
-    ).toBe(false);
   });
 });

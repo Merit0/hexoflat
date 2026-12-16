@@ -8,14 +8,13 @@ import type {
 } from '../commands/apply-command';
 import type { EnterPortalCommand, OpenPortalCommand } from '../commands/hex-engine-commands';
 import { EHexActionType } from '../enums/hex-action-type';
-import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { KnowledgeState } from '../knowledge/state';
 import { spendWill, willRejected } from '../knowledge/will';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { CAMP_LOCATION, type LocationKey } from '../registry/location-key';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
-import { placeToken } from '../world/token-commands';
+import { placeReturnPortal } from './portal-placement';
 import {
   closePortalOnTransition,
   planPortalEntry,
@@ -38,7 +37,7 @@ const ref = (target: IHexCoordinates) => `${EHexActionType.USE}:${coordinateKey(
 function openRejected(
   heroId: string,
   target: IHexCoordinates,
-  reason: OpenPortalRejection | 'NO_LOCATION',
+  reason: OpenPortalRejection | 'NO_LOCATION' | 'TOKEN_REFUSED',
 ): DomainEvent {
   return { type: 'PORTAL_OPEN_REJECTED', payload: { heroId, target, reason } };
 }
@@ -51,17 +50,20 @@ type ScrollPayment =
   | { ok: true; cost: number; events: DomainEvent[] }
   | { ok: false; reason: OpenPortalRejection; events: DomainEvent[] };
 
-export function payForReturnScroll(
+type ScrollCharge =
+  | { ok: true; cost: number; knowledge: KnowledgeState }
+  | { ok: false; reason: OpenPortalRejection; events: DomainEvent[] };
+
+function planReturnScrollCharge(
   heroId: string,
   knowledge: KnowledgeState | undefined,
   inventory: IInventoryDraft,
   reference: string,
-): ScrollPayment {
-  const scrollKey = HEXOBJECT_KEYS.RETURN_SCROLL;
+): ScrollCharge {
   const ownKnowledge = knowledge?.heroId === heroId ? knowledge : undefined;
   const costPlan = resolvePortalCost(
     ownKnowledge?.skills,
-    ownScrolls(inventory, heroId, scrollKey),
+    ownScrolls(inventory, heroId, HEXOBJECT_KEYS.RETURN_SCROLL),
   );
   if (!costPlan.ok) {
     const reason =
@@ -75,12 +77,30 @@ export function payForReturnScroll(
     const reason = 'INSUFFICIENT_WILL';
     return { ok: false, reason, events: [willRejected(heroId, reason, reference)] };
   }
-  if (!consumeFromDraft(inventory, scrollKey, 1)) {
+  return { ok: true, cost, knowledge: ownKnowledge };
+}
+
+function chargeReturnScroll(
+  charge: Extract<ScrollCharge, { ok: true }>,
+  inventory: IInventoryDraft,
+  reference: string,
+): ScrollPayment {
+  if (!consumeFromDraft(inventory, HEXOBJECT_KEYS.RETURN_SCROLL, 1)) {
     return { ok: false, reason: 'NO_SCROLL', events: [] };
   }
-  const { events } = spendWill(ownKnowledge, cost, 'action', reference);
-  ownKnowledge.revision++;
-  return { ok: true, cost, events };
+  const { events } = spendWill(charge.knowledge, charge.cost, 'action', reference);
+  charge.knowledge.revision++;
+  return { ok: true, cost: charge.cost, events };
+}
+
+export function payForReturnScroll(
+  heroId: string,
+  knowledge: KnowledgeState | undefined,
+  inventory: IInventoryDraft,
+  reference: string,
+): ScrollPayment {
+  const charge = planReturnScrollCharge(heroId, knowledge, inventory, reference);
+  return charge.ok ? chargeReturnScroll(charge, inventory, reference) : charge;
 }
 
 export function applyOpenPortal(
@@ -102,18 +122,14 @@ export function applyOpenPortal(
   );
   if (!plan.ok) return [openRejected(heroId, target, plan.reason)];
 
-  const paid = payForReturnScroll(heroId, state.knowledge, ctx.inventory, ref(target));
-  if (!paid.ok) return [...paid.events, openRejected(heroId, target, paid.reason)];
-  const { cost, events } = paid;
+  const charge = planReturnScrollCharge(heroId, state.knowledge, ctx.inventory, ref(target));
+  if (!charge.ok) return [...charge.events, openRejected(heroId, target, charge.reason)];
 
-  const tile = state.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(target))!;
-  const originTokenId = state.map.mintTokenId();
-  placeToken(
-    'CROUPIER',
-    state.map,
-    tile,
-    HexObjectFactory.create(originTokenId, HEXOBJECT_KEYS.RETURN_PORTAL),
-  );
+  const originTokenId = placeReturnPortal(state.map, target);
+  if (!originTokenId) return [openRejected(heroId, target, 'TOKEN_REFUSED')];
+  const paid = chargeReturnScroll(charge, ctx.inventory, ref(target));
+  if (!paid.ok) throw new Error(`RETURN_SCROLL_CHARGE_FAILED: ${paid.reason}`);
+  const { cost, events } = paid;
   const link: PortalLink = { ...plan.link, originTokenId };
   hero.portal = link;
 

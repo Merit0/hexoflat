@@ -86,9 +86,12 @@ function revealFailureEnemy(
       strategy: 'empty',
       coordinates: tile.coordinates,
     });
-    if (!placed.ok) continue;
-    tile.isRevealed = true;
-    return [{ type: 'DELVE_ENTRY_PUZZLE_LOST', payload: { target: tile.coordinates } }];
+    if (placed.ok) {
+      tile.isRevealed = true;
+      return [{ type: 'DELVE_ENTRY_PUZZLE_LOST', payload: { target: tile.coordinates } }];
+    }
+    if (placed.reason === 'TOKEN_REFUSED')
+      return [{ type: 'DELVE_ENTRY_PUZZLE_LOST', payload: {} }];
   }
   throw new Error('No place for the secret path enemy');
 }

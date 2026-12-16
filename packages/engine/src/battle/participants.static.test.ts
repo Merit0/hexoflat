@@ -20,7 +20,7 @@ const PARTICIPANT_FILES = [
   'battle/items.ts',
   'battle/threat.ts',
   'battle/battle-catalogue.ts',
-  'battle/battle-sim.ts',
+  'battle/battle-sim-test-setup.ts',
   'battle/battle-fuzz-helpers.ts',
   'battle/battle-board.ts',
 ];

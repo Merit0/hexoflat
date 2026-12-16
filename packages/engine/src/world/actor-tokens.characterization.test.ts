@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DomainEvent } from '../commands/types';
-import { heroBotAction } from '../battle/battle-sim';
+import { heroBotAction } from '../battle/battle-sim-test-setup';
 import { BATTLE_RULES } from '../battle/battle-content';
 import { applyBattleFixture } from '../battle/battle-fixtures';
 import type { BattleAction } from '../battle/battle-commands';

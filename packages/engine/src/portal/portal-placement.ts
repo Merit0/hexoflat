@@ -5,7 +5,13 @@ import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
-import { placeToken, removeToken, tokenCellOf, tokenIdOn, tokenOn } from '../world/token-commands';
+import {
+  placeNewToken,
+  removeToken,
+  tokenCellOf,
+  tokenIdOn,
+  tokenOn,
+} from '../world/token-commands';
 
 function tileAt(map: HexMapModel, at: IHexCoordinates): HexTileModel | undefined {
   const key = coordinateKey(at);
@@ -42,9 +48,10 @@ export function findPortalSpot(
 export function placeReturnPortal(map: HexMapModel, spot: IHexCoordinates): string | null {
   const tile = tileAt(map, spot);
   if (!tile) return null;
-  const id = map.mintTokenId();
-  placeToken('CROUPIER', map, tile, HexObjectFactory.create(id, HEXOBJECT_KEYS.RETURN_PORTAL));
-  return id;
+  const placed = placeNewToken(map, tile, (id) =>
+    HexObjectFactory.create(id, HEXOBJECT_KEYS.RETURN_PORTAL),
+  );
+  return placed.kind === 'PLACED' ? placed.token.id : null;
 }
 
 export function removeReturnPortal(map: HexMapModel, tokenId: string): boolean {

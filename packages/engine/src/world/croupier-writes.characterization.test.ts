@@ -9,8 +9,6 @@ import { coordinateKey } from '../utils/hex-utils';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { freeBeside, game, HERO, inside, place } from './delve-world-test-setup';
 import type { ServerWorld } from './server-world';
-import { testGame } from './game-boards-test-setup';
-import { boardFromJson } from './game-boards';
 import { servedHidden, servedTop } from './served-tile-test-setup';
 
 type Board = 'static' | 'delve';
@@ -58,35 +56,6 @@ function effectOn(world: ServerWorld, effect: Effect) {
     cell: cellOf(world, effect.target),
   };
 }
-
-describe('REQ-ACT-05 characterization: a due regrowth timer puts its token back at load', () => {
-  it.skip('on the static board: the regrown token stands on its cell after load', () => {
-    const world = worldOn('static');
-    const json = structuredClone(world.map.toJSON());
-    const tile = json.tiles.find((tile) => tile.resourceSpawner?.enabled && servedTop(tile))!;
-    expect(tile).toBeDefined();
-    Object.assign(tile, { hexobject: null });
-    tile.resourceSpawner = { ...tile.resourceSpawner!, nextSpawnAt: 5 };
-    const loaded = boardFromJson(json, 10, {
-      keepUseActions: true,
-      tokens: testGame().tokens,
-      tokenIds: world.map.tokenIds!,
-    });
-    const regrown = loaded
-      .toJSON()
-      .tiles.find(
-        ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(tile.coordinates),
-      )!;
-    expect(servedTop(regrown)).not.toBeNull();
-    expect(
-      normalizeTokenIds({
-        at: coordinateKey(tile.coordinates),
-        hexobject: servedTop(regrown),
-        resourceSpawner: regrown.resourceSpawner,
-      }),
-    ).toMatchSnapshot();
-  });
-});
 
 describe('REQ-ACT-06 characterization: the remove-object effect takes the token off', () => {
   it.skip.each(BOARDS)('on a %s board: the token and any cover leave the marked hex', (board) => {

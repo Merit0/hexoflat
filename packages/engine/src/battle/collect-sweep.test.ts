@@ -4,7 +4,7 @@ import { applyBattleCommand } from './apply-battle';
 import { isFreeHex, isPassableHex } from './battle-board';
 import { BATTLE_RULES } from './battle-content';
 import type { BattleState } from './battle-state';
-import { playOutSquad } from './collect-playout-setup';
+import { playOutSquad } from './collect-playout-test-setup';
 import { graveAt } from './collect';
 import { hexNeighbours } from './hex-battle-geom';
 import { coordinateKey } from '../utils/hex-utils';

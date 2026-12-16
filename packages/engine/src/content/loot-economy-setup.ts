@@ -7,7 +7,7 @@ import { applyBattleCommand } from '../battle/apply-battle';
 import { isFreeHex } from '../battle/battle-board';
 import { BATTLE_RULES } from '../battle/battle-content';
 import type { BattleState } from '../battle/battle-state';
-import { playOutSquad } from '../battle/collect-playout-setup';
+import { playOutSquad } from '../battle/collect-playout-test-setup';
 import { graveLootSource, graveTokenSource } from '../battle/grave-token-source';
 import { battleStableKey, hexNeighbours } from '../battle/hex-battle-geom';
 import { isTerrainPassable } from '../boards/terrain';

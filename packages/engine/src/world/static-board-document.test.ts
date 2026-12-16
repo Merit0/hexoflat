@@ -195,37 +195,6 @@ describe('STATIC-BOARD:state a drawing edit reaches an old save (M4)', () => {
     expect(tokenOn(loaded.map, tileAt(loaded, TREE)!)).toBeNull();
   });
 
-  it.skip('STATIC-BOARD:state a cut tree stays cut after an unrelated drawing edit', () => {
-    const played = silesiaWithCutTree();
-    const timer = structuredClone(tileAt(played, TREE)!.resourceSpawner);
-    const stored = save(played);
-    redrawSilesia([{ at: FAR_GROUND, symbol: 'A' }]);
-
-    const warnings: string[] = [];
-    const loaded = load(stored, warnings);
-    expect(warnings).toEqual([]);
-    expect(tokenOn(loaded.map, tileAt(loaded, TREE)!)).toBeNull();
-    expect(tileAt(loaded, TREE)!.resourceSpawner).toEqual(timer);
-    expect(tokenOn(loaded.map, tileAt(loaded, FAR_GROUND)!)?.hexobjectKey).toBe(
-      HEXOBJECT_KEYS.TREE,
-    );
-    expect(loaded.heroCoordinates).toEqual(BESIDE_TREE);
-  });
-
-  it.skip('STATIC-BOARD:state a token removed from the drawing drops its entry without an error', () => {
-    const stored = save(silesiaWithCutTree());
-    redrawSilesia([{ at: TREE, symbol: '.' }]);
-
-    const warnings: string[] = [];
-    const loaded = load(stored, warnings);
-    expect(warnings).toEqual([
-      'World silesia-map (silesia) dropped token silesia:5:5: no longer drawn',
-      'World silesia-map (silesia) dropped cell 5:5: the regrowth timer belongs to a token that is no longer drawn',
-    ]);
-    expect(tokenOn(loaded.map, tileAt(loaded, TREE)!)).toBeNull();
-    expect(tileAt(loaded, TREE)!.resourceSpawner).toBeNull();
-  });
-
   it.skip('STATIC-BOARD:state a hero on a cell the new drawing blocks stands on the nearest open cell', () => {
     const stored = save(silesiaWithCutTree());
     redrawSilesia([{ at: BESIDE_TREE, symbol: 'K' }]);

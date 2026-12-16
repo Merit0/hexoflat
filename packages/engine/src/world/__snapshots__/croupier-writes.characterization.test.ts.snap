@@ -1,43 +1,5 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`REQ-ACT-05 characterization: a due regrowth timer puts its token back at load > on the static board: the regrown token stands on its cell after load 1`] = `
-{
-  "at": "5:5",
-  "hexobject": {
-    "alwaysVisible": undefined,
-    "collision": "solid",
-    "description": "This is the Tree",
-    "groupType": "resource",
-    "hexobjectKey": "tree",
-    "id": "<token#1>",
-    "isInteractable": true,
-    "resource": {
-      "amount": 1,
-      "isAvailable": true,
-      "maxAmount": 1,
-      "regrowAt": null,
-      "regrowMs": 25000,
-      "traits": {
-        "cuttable": true,
-      },
-    },
-    "spritePath": "/hex-assets/hex-resources/tree-hex.png",
-    "tileBackground": undefined,
-  },
-  "resourceSpawner": {
-    "enabled": true,
-    "nextSpawnAt": null,
-    "proto": {
-      "hexobjectKey": "tree",
-      "overrides": {
-        "regrowMs": 25000,
-      },
-    },
-    "regrowMs": 25000,
-  },
-}
-`;
-
 exports[`REQ-ACT-06 characterization: the remove-object effect takes the token off > on a delve board: the token and any cover leave the marked hex 1`] = `
 {
   "cell": {

@@ -13,12 +13,11 @@ import type {
   BattleTokenSecret,
 } from './battle-state';
 import { applyBattleCommand } from './apply-battle';
-import { testGame } from '../world/game-boards-test-setup';
-import { startBattle } from './start-battle';
+import { testBattleStart } from './battle-entry-test-setup';
 import { projectBattleForViewer, type BattleProjection } from './projection';
 import { activeSelf, aimAction } from './ai/ai-common';
 import { meleeAction } from './ai/melee-ai';
-import { hpOf, participantById } from './participants';
+import { handsOf, hpOf, participantById } from './participants';
 
 export interface SimOptions {
   accuracy: number;
@@ -43,8 +42,9 @@ export function heroBotAction(view: BattleProjection, rules: BattleRules): Battl
   const self = activeSelf(view);
   const aim = aimAction(view, self, rules);
   if (aim) return aim;
-  const potionHand = (['right', 'left'] as BattleHand[]).find((h) => self.hands[h]?.usePrice);
-  const potionPrice = potionHand ? usePriceFor(self.hands[potionHand]!, battleHeroStats(self)) : 0;
+  const hands = handsOf(self);
+  const potionHand = (['right', 'left'] as BattleHand[]).find((h) => hands[h]?.usePrice);
+  const potionPrice = potionHand ? usePriceFor(hands[potionHand]!, battleHeroStats(self)) : 0;
   if (view.phase === 'act' && potionHand && hpOf(self) <= 2 && view.turnWill >= potionPrice) {
     return { kind: 'use-item', hand: potionHand };
   }
@@ -82,9 +82,8 @@ export function simulateBattle(
 ): BattleOutcome | 'stalemate' {
   const options = { ...DEFAULT_SIM, ...overrides };
   const rng = deriveStream(setup.seed, 'sim:answers');
-  let battle = startBattle(
+  let battle = testBattleStart(
     { ...setup, tokenSecret: options.tokenSecret },
-    { game: testGame(), locationKey: 'cave' },
     options.rules,
   ).battle;
   for (let i = 0, atMs = 0; i < MAX_COMMANDS; i++, atMs += 1_000) {

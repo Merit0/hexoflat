@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { deployBattle } from './battlefield-setup';
 import { battlefieldSeed, generateBattlefield } from './battlefield';
 import { hero } from './battle-test-setup';
-import { simulateBattle } from './battle-sim';
+import { simulateBattle } from './battle-sim-test-setup';
 import { battleBoardMapId } from './battle-field';
 
 const SEEDS = 500;
