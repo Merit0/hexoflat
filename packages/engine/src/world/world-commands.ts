@@ -289,7 +289,12 @@ function actPlayer(
   const hero = heroOf(run);
   if (!hero) return refuse('NO_POSITION');
   if (hexDistance(hero.coordinates, command.coordinates) > 1) return refuse('TOO_FAR');
-  const { held, missing } = heldToolFor(run.inventory, command.toolKey, run.client?.tool.active);
+  const { held, missing } = heldToolFor(
+    run.inventory,
+    command.toolKey,
+    run.client?.tool.active,
+    run.client?.tool.itemId,
+  );
   if (missing)
     return refuse('ACTION_REJECTED', [startRejected(command, `Need a tool: ${missing}`)]);
   if (held?.item.token?.durability === 0) {

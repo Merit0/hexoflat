@@ -137,21 +137,23 @@ function commit(state: InventoryState, next: InventoryState, seq: number, events
   };
 }
 
-export const TOOL_WEAR_RULE = {
-  tableRule: {
-    en: 'Each tool card holds wear tokens, each use removes its wear cost, and a tool with none left can never be used or restored.',
-    uk: 'На картці кожного інструмента лежать жетони міцності, кожне застосування знімає їх за ціною дії, а інструмент без жетонів більше не можна використати чи відновити.',
-  },
-};
-
-export function heldToolFor(inventory: InventoryState, toolKey: string, active?: string | null) {
-  const hands = (['weapon', 'shield'] as const)
-    .flatMap((slot) => {
-      const item = inventory.equip[slot];
-      return item && (item.type !== EHexobjectGroup.TOOL || item.token) ? [{ slot, item }] : [];
-    })
-    .sort((a, b) => a.item.id.localeCompare(b.item.id, 'en'));
+export function heldToolFor(
+  inventory: InventoryState,
+  toolKey: string,
+  active?: string | null,
+  itemId?: string,
+) {
+  const hands = (['weapon', 'shield'] as const).flatMap((slot) => {
+    const item = inventory.equip[slot];
+    return item && (item.type !== EHexobjectGroup.TOOL || item.token) ? [{ slot, item }] : [];
+  });
   const matching = hands.filter(({ item }) => item.key === toolKey);
+  if (itemId !== undefined) {
+    const held = matching.find(({ item }) => item.id === itemId);
+    const requested = toolKey === HEXOBJECT_KEYS.HAND ? (active ?? toolKey) : toolKey;
+    return { held, missing: held ? null : requested };
+  }
+
   const held = matching.find(({ item }) => item.token?.durability !== 0) ?? matching[0];
   const missing =
     toolKey !== HEXOBJECT_KEYS.HAND && !held

@@ -21,8 +21,6 @@ interface HeroToolState {
   actionMessageIcon: ActionMessageIcon | null;
   actionMessageTone: ActionMessageTone;
   actionMessageWillCost: number | null;
-  durability: number;
-  durabilityMax: number;
   isLocked: boolean;
   lockedTile: HexTileModel | null;
   lockedUntil: number | null;
@@ -51,9 +49,6 @@ export const useHeroToolStore = defineStore('heroTool', {
     lockedTile: null,
     holds: 0,
 
-    durability: 100,
-    durabilityMax: 100,
-
     treesCut: 0,
     stoneCollected: 0,
   }),
@@ -77,12 +72,6 @@ export const useHeroToolStore = defineStore('heroTool', {
       this.isDragging = true;
       this.heroHex = { ...heroCoords };
       this.hover = null;
-
-      if (tool === HEXOBJECT_KEYS.HAND) {
-      } else if (this.durabilityMax <= 0) {
-        this.durabilityMax = 100;
-        this.durability = Math.min(this.durability, this.durabilityMax);
-      }
 
       const neighbors = getHexNeighbors(heroCoords);
       this.allowedKeys = neighbors.map((c) => coordinateKey(c));
@@ -168,27 +157,8 @@ export const useHeroToolStore = defineStore('heroTool', {
       this.hintLabel = null;
     },
 
-    /**
-     * Consume durability as percent of durabilityMax.
-     * Example: consumeDurability(0.1) => -10% of max (min -1)
-     * Returns false if tool is broken (durability hits 0).
-     */
-    consumeDurability(percent: number): boolean {
-      // no tool / hand => no durability system
-      if (!this.activeTool || this.activeTool === HEXOBJECT_KEYS.HAND) return true;
-
-      if (!Number.isFinite(percent) || percent <= 0) return true;
-      if (!Number.isFinite(this.durabilityMax) || this.durabilityMax <= 0) return false;
-
-      if (this.durability <= 0) {
-        this.durability = 0;
-        return false;
-      }
-
-      const amount = Math.max(1, Math.ceil(this.durabilityMax * percent));
-      this.durability = Math.max(0, this.durability - amount);
-
-      return this.durability > 0;
+    consumeDurability(): true {
+      return true;
     },
 
     addTreeCut(amount = 1) {
@@ -197,11 +167,6 @@ export const useHeroToolStore = defineStore('heroTool', {
 
     collectStones(amount = 1) {
       this.stoneCollected += amount;
-    },
-
-    setToolDurability(durability: number, durabilityMax: number) {
-      this.durabilityMax = Math.max(0, Math.floor(durabilityMax));
-      this.durability = Math.min(Math.max(0, Math.floor(durability)), this.durabilityMax);
     },
 
     cancelLockedAction(reason: 'ESC' | 'HIDE' | 'MOVE' = 'ESC'): boolean {

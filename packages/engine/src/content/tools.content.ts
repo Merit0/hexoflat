@@ -6,6 +6,13 @@ import type { TContentEntries } from './content-schema';
 export type TToolKeys =
   typeof HEXOBJECT_KEYS.AXE | typeof HEXOBJECT_KEYS.HAND | typeof HEXOBJECT_KEYS.PICKAXE;
 
+export const TOOL_WEAR_RULE = {
+  tableRule: {
+    en: 'Each tool card holds wear tokens, each use removes its wear cost, and a tool with none left can never be used or restored.',
+    uk: 'На картці кожного інструмента лежать жетони міцності, кожне застосування знімає їх за ціною дії, а інструмент без жетонів більше не можна використати чи відновити.',
+  },
+};
+
 export const TOOL_CONTENT = {
   [HEXOBJECT_KEYS.AXE]: {
     hexobjectKey: HEXOBJECT_KEYS.AXE,

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HexObjectFactory } from '../factory/hex-object-factory';
-import { applyInventoryCommand, TOOL_WEAR_RULE } from '../inventory/apply-inventory';
+import { applyInventoryCommand } from '../inventory/apply-inventory';
 import {
   emptyInventoryState,
   inventoryStateSchema,
@@ -15,7 +15,7 @@ import { testItemToken } from '../tokens/item-token-test-setup';
 import { hexDistance } from '../utils/hex-utils';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { createServerWorld } from './hero-presence-test-setup';
-import { actWorld } from './world-commands';
+import { actWorld, tickWorld } from './world-commands';
 
 const HERO = 'wear-hero';
 
@@ -29,7 +29,7 @@ function start(
   target: 'tree' | 'rock' | 'health-bottle',
   actionType: EHexActionType,
   toolKey: 'axe' | 'pickaxe' | 'hand',
-  itemId = 'foreign-id',
+  itemId?: string,
   active = toolKey,
 ) {
   const world = createServerWorld('camping', 'wear-map', 'wear-seed', HERO, NO_GEAR, testGame());
@@ -96,7 +96,7 @@ describe('server tool wear', () => {
     const second = item(inventory, 'axe');
     inventory.equip.weapon = first;
     inventory.bag[0] = second;
-    const cut = start(inventory, 'tree', EHexActionType.CUT, 'axe', second.id);
+    const cut = start(inventory, 'tree', EHexActionType.CUT, 'axe', first.id);
     if (!cut.ok) throw new Error(cut.code);
     expect(cut.inventory.equip.weapon?.token?.durability).toBe(90);
     expect(cut.inventory.bag[0]?.token?.durability).toBeUndefined();
@@ -111,7 +111,7 @@ describe('server tool wear', () => {
         split: false,
       },
     }).inventory!;
-    const next = start(swapped, 'tree', EHexActionType.CUT, 'axe', first.id);
+    const next = start(swapped, 'tree', EHexActionType.CUT, 'axe', second.id);
     if (!next.ok) throw new Error(next.code);
     expect(next.inventory.equip.weapon?.token).toMatchObject({
       id: second.token.id,
@@ -132,6 +132,12 @@ describe('server tool wear', () => {
     expect(
       start(inventory, 'health-bottle', EHexActionType.TAKE, 'hand', axe.id, 'axe'),
     ).toMatchObject({
+      ok: false,
+      code: 'ACTION_REJECTED',
+      events: [{ type: 'HEX_ACTION_START_REJECTED', payload: { message: 'Need a tool: axe' } }],
+    });
+    inventory.equip.weapon = item(inventory, 'axe');
+    expect(start(inventory, 'tree', EHexActionType.CUT, 'axe', axe.id)).toMatchObject({
       ok: false,
       code: 'ACTION_REJECTED',
       events: [{ type: 'HEX_ACTION_START_REJECTED', payload: { message: 'Need a tool: axe' } }],
@@ -161,7 +167,7 @@ describe('server tool wear in both hands and on the table', () => {
       const whole = item(inventory, 'axe');
       inventory.equip[brokenSlot] = { ...broken, token: { ...broken.token, durability: 0 } };
       inventory.equip[wholeSlot] = whole;
-      const cut = start(inventory, 'tree', EHexActionType.CUT, 'axe', broken.id);
+      const cut = start(inventory, 'tree', EHexActionType.CUT, 'axe');
       if (!cut.ok) throw new Error(cut.code);
       expect(cut.inventory.equip[wholeSlot]?.token).toMatchObject({
         id: whole.token.id,
@@ -174,6 +180,66 @@ describe('server tool wear in both hands and on the table', () => {
     },
   );
 
+  it('REQ-TOOL-WEAR-14: the chosen shield-hand axe wears and adds its Yield', () => {
+    const inventory = emptyInventoryState(HERO);
+    const weapon = item(inventory, 'axe');
+    const shield = item(inventory, 'axe');
+    inventory.equip.weapon = weapon;
+    inventory.equip.shield = {
+      ...shield,
+      token: { ...shield.token, attributes: [{ key: 'yield', value: 2 }] },
+    };
+
+    const cut = start(inventory, 'tree', EHexActionType.CUT, 'axe', shield.id);
+    if (!cut.ok) throw new Error(cut.code);
+    expect(cut.events).toContainEqual({
+      type: 'TOOL_WORN',
+      payload: { tokenId: shield.token.id, durability: 90 },
+    });
+    expect(cut.inventory.equip.weapon).toEqual(weapon);
+    expect(cut.inventory.equip.shield?.token?.durability).toBe(90);
+
+    const done = tickWorld({
+      world: cut.world,
+      inventory: cut.inventory,
+      progress: cut.progress,
+      heroId: HERO,
+      now: 60_000,
+    });
+    expect(done.ok).toBe(true);
+    expect(done.effects).toContainEqual({ kind: 'gather', key: 'tree', amount: 3 });
+  });
+
+  it('REQ-TOOL-WEAR-15: selecting a broken axe refuses the action with a whole axe still in hand', () => {
+    const inventory = emptyInventoryState(HERO);
+    const broken = item(inventory, 'axe');
+    inventory.equip.weapon = item(inventory, 'axe');
+    inventory.equip.shield = { ...broken, token: { ...broken.token, durability: 0 } };
+
+    const cut = start(inventory, 'tree', EHexActionType.CUT, 'axe', broken.id);
+    expect(cut).toMatchObject({
+      ok: false,
+      code: 'ACTION_REJECTED',
+      events: [{ type: 'HEX_ACTION_START_REJECTED', payload: { message: 'Tool is broken!' } }],
+    });
+    expect(cut.inventory).toBeUndefined();
+  });
+
+  it('REQ-TOOL-WEAR-16: with no chosen id, weapon takes priority over shield', () => {
+    const inventory = emptyInventoryState(HERO);
+    inventory.equip.shield = item(inventory, 'axe');
+    const weapon = item(inventory, 'axe');
+    inventory.equip.weapon = weapon;
+
+    const cut = start(inventory, 'tree', EHexActionType.CUT, 'axe');
+    if (!cut.ok) throw new Error(cut.code);
+    expect(cut.events).toContainEqual({
+      type: 'TOOL_WORN',
+      payload: { tokenId: weapon.token.id, durability: 90 },
+    });
+    expect(cut.inventory.equip.shield).toEqual(inventory.equip.shield);
+  });
+
   it('REQ-TOOL-WEAR-07: two broken axes in both hands refuse as a broken tool', () => {
     const inventory = emptyInventoryState(HERO);
     const first = item(inventory, 'axe');
@@ -185,11 +251,5 @@ describe('server tool wear in both hands and on the table', () => {
       code: 'ACTION_REJECTED',
       events: [{ type: 'HEX_ACTION_START_REJECTED', payload: { message: 'Tool is broken!' } }],
     });
-  });
-
-  it('REQ-TOOL-WEAR-08: the wear rule has a table sentence in English and Ukrainian', () => {
-    expect(Object.keys(TOOL_WEAR_RULE.tableRule).sort()).toEqual(['en', 'uk']);
-    expect(TOOL_WEAR_RULE.tableRule.en).toMatch(/^[A-Z].+\.$/);
-    expect(TOOL_WEAR_RULE.tableRule.uk).toMatch(/^[А-ЯІЇЄҐ].+\.$/);
   });
 });

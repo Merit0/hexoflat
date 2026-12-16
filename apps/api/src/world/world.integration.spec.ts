@@ -482,7 +482,6 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
           dragging: true,
           hover: spot,
           active: HEXOBJECT_KEYS.AXE,
-          durability: { current: 50, max: 100 },
         },
       },
     };
@@ -603,7 +602,6 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
           dragging: true,
           hover: coordinates,
           active: HEXOBJECT_KEYS.AXE,
-          durability: { current: 100000, max: 100000 },
         },
       },
     });
@@ -642,6 +640,31 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       code: 'ACTION_REJECTED',
       events: [{ type: 'HEX_ACTION_START_REJECTED', payload: { message: 'Tool is broken!' } }],
     });
+  });
+
+  it('REQ-TOOL-WEAR-11: accepts a HAND action once the active axe is in the bag', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    await enter(userId, heroId, 'camping');
+    await equipAxe(userId, heroId);
+    const current = (await kit.service.snapshot(userId, heroId)).aggregates.inventory!;
+    const inventory = structuredClone(current.state) as InventoryState;
+    inventory.bag[0] = inventory.equip.weapon;
+    inventory.equip.weapon = null;
+    const unequipped = await kit.service.execute(
+      userId,
+      envelope(heroId, 'DEV_SET_INVENTORY', { inventory }, current.revision),
+    );
+    expect(unequipped.result).toBe('applied');
+
+    const { spot } = await placeBesideHero(userId, heroId, HEXOBJECT_KEYS.HEALTH_BOTTLE);
+    const taken = await send(userId, heroId, 'WORLD_ACTION', {
+      coordinates: spot,
+      actionType: EHexActionTypeForTests.TAKE,
+      toolKey: HEXOBJECT_KEYS.HAND,
+      client: { tool: { dragging: true, hover: spot, active: HEXOBJECT_KEYS.HAND } },
+    });
+    expect(taken.result).toBe('applied');
+    expect(taken.events).toContainEqual(expect.objectContaining({ type: 'HEX_ACTION_STARTED' }));
   });
 
   it('refuses a client hint that carries anything else', async () => {
