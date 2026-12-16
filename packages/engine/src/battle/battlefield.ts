@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { boardFieldOf, type BoardField } from '../boards/board-field';
 import { runBoardPipeline, type PipelineBoard } from '../boards/pipeline/run-board-pipeline';
-import { assertDrawnTokenIds } from '../boards/token-ids';
+import { assertDrawnTokenIds } from '../boards/drawn-token-ids';
 import { BATTLEFIELD_CRYPT_MODEL } from '../content/boards/models/battlefield-crypt';
 import { GameBoards } from '../world/game-boards';
 import HexMapModel from '../map/models/hex-map-model';
@@ -69,7 +69,7 @@ export function newBattlefieldGame(): GameBoards {
 
 export function battleMapOf(source: BattleBoardSource, game: GameBoards): HexMapModel {
   if (!source.field) throw new Error('BATTLE_FIELD_REQUIRED');
-  const map = new HexMapModel(game.tokens);
+  const map = game.tokens.adopt(new HexMapModel());
   const { columns, rows } = BATTLEFIELD_BIOMES[source.biome].frame;
   map.name = source.boardId;
   map.width = columns;

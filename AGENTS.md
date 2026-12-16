@@ -148,6 +148,7 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
+- BOARD-EMPTY (engine + API): a board knows no token, the `TokenRegistry` holds each token's place; every board is assembled empty, documents and diffs carry cells only (SQL `0012_boards_without_tokens.sql`), the hero is `heroCoordinates`; token tests are `skip`, web + e2e follow.
 - T9-1 (K7a): world actions use the server’s equipped item token, and tool wear is persisted with TOOL_WORN even when the action breaks the tool and is refused (REQ-TOOL-WEAR-01–08).
 - T8-4c (K5): the player, quest and world services replay only their own journal record; another `aggregateKind` or command type is `FORBIDDEN` (REQ-SAVE-28).
 - T8-4b (K5): opaque squad battle IDs and fog-filtered client events, including journal replay. The field layout stays the same and battle RNG uses the new ID.

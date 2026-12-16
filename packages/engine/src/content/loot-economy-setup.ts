@@ -30,7 +30,7 @@ import { getPrototype } from './content-accessors';
 import { lootTableOf, SKELETON_KING_TABLE_ID } from './loot-tables.content';
 import { TRADERS } from './traders.content';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
-import { tokenOn } from '../world/token-commands';
+import { tokenIdOn, tokenOn } from '../world/token-commands';
 import { participantsOf, moveParticipant } from '../battle/participants';
 
 const ON = { ...BATTLE_RULES, graveLootEnabled: true };
@@ -86,7 +86,7 @@ function cavePool(seed: string): CavePool | null {
   if (!chest) return null;
   const entry = getHexNeighbors(chest.coordinates).find((coord) => {
     const tile = byKey.get(coordinateKey(coord));
-    return !!tile && isTerrainPassable(tile.terrain) && tile.tokenId === null;
+    return !!tile && isTerrainPassable(tile.terrain) && tokenIdOn(map, tile) === null;
   });
   return entry ? { map, chest, entry } : null;
 }

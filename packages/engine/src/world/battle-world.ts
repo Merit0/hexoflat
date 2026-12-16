@@ -26,7 +26,7 @@ import {
 } from '../squads/squad-battle';
 import { engagedSquads } from '../squads/squad-state';
 import { heroAt, heroModelOf } from './world-commands';
-import { heroCellOf, returnHexOf } from './hero-presence';
+import { heroCellOf } from './hero-presence';
 import { GameBoards } from './game-boards';
 import { liftBattleTokens } from './battle-board-tokens';
 import { respawnWorld } from './respawn-world';
@@ -192,10 +192,7 @@ function finish(
 
 function squadWorldOf(session: Session): SquadWorld | null {
   const { world, run, progress } = session;
-  const hero = heroAt(
-    { ...run, world, progress },
-    heroCellOf(world, run.heroId) ?? returnHexOf(world),
-  );
+  const hero = heroAt({ ...run, world, progress }, heroCellOf(world));
   if (!hero) return null;
   return {
     map: session.world.map,

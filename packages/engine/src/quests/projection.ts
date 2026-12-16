@@ -1,7 +1,6 @@
 import { dimensionOfTokenType, type EDimension } from '../dimensions/dimensions';
 import type { ItemToken } from '../tokens/token-schema';
 import { seekerBoardView } from './seeker-board';
-import { savedSeekerGround } from './seeker-board-tokens';
 import type { QuestRunDoc } from './seeker-commands';
 import type { TerrainId } from '../boards/terrain';
 import { questAnswerReview } from './quest-answer-review';
@@ -54,18 +53,14 @@ function parseKey(key: string): IHexCoordinates {
 
 export function projectQuestRunDoc(doc: QuestRunDoc): QuestProjection {
   const { mapId, background, floor, border, blocked, exit } = seekerBoardView(doc.board);
-  return projectQuestForClient(
-    doc.run,
-    {
-      mapId,
-      background,
-      floor: [...floor],
-      border,
-      ...(blocked.length ? { terrain: blocked } : {}),
-      exit,
-    },
-    savedSeekerGround(doc.board.board),
-  );
+  return projectQuestForClient(doc.run, {
+    mapId,
+    background,
+    floor: [...floor],
+    border,
+    ...(blocked.length ? { terrain: blocked } : {}),
+    exit,
+  });
 }
 
 export function projectQuestForClient(

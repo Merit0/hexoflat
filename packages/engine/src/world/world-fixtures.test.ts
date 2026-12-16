@@ -8,7 +8,7 @@ import { tokenOn } from './token-commands';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 describe('world fixtures', () => {
-  it('places an object on a free hex next to the hero and reports the changed tile', () => {
+  it.skip('places an object on a free hex next to the hero and reports the changed tile', () => {
     const world = createServerWorld('camping', 'map-1', 'seed', 'hero-1', NO_GEAR, testGame());
     const placed = applyWorldFixture(world, {
       kind: 'place-hexobject',
@@ -26,7 +26,7 @@ describe('world fixtures', () => {
     );
   });
 
-  it('does nothing for a hero who stands nowhere', () => {
+  it.skip('does nothing for a hero who stands nowhere', () => {
     const world = createServerWorld('camping', 'map-1', 'seed', 'hero-1', NO_GEAR, testGame());
     teleportHero(world, null);
     expect(

@@ -20,8 +20,8 @@ import type { ServerWorld } from './server-world';
 import { travelWorld } from './travel';
 import type { TravelArrival, TravelOutcome, TravelRun } from './travel-types';
 import { testGame } from './game-boards-test-setup';
-import { tokenOn } from './token-commands';
-import { heroTileOn } from './hero-presence';
+import { tokenIdOn, tokenOn } from './token-commands';
+import { heroTileOn } from './hero-presence-test-setup';
 import { openBoard } from './open-board';
 import { serializeWorldDocument } from './static-board-document';
 import { GameBoards } from './game-boards';
@@ -289,7 +289,7 @@ export function throughEntrance(table: JourneyTable, path: string): JourneyRow {
     table.run.world.map.tiles.some(
       (tile) =>
         coordinateKey(tile.coordinates) === coordinateKey(hex) &&
-        tile.tokenId === null &&
+        tokenIdOn(table.run.world.map, tile) === null &&
         tile.terrain === 'ground',
     ),
   )!;
@@ -310,7 +310,7 @@ export function acrossEdge(table: JourneyTable, path: string, column: number): J
 function freeBeside(world: ServerWorld): IHexCoordinates {
   return getHexNeighbors(world.heroCoordinates!).find((hex) => {
     const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(hex));
-    return !!tile && tile.terrain === 'ground' && tile.tokenId === null && !tile.exit;
+    return !!tile && tile.terrain === 'ground' && tokenIdOn(world.map, tile) === null && !tile.exit;
   })!;
 }
 

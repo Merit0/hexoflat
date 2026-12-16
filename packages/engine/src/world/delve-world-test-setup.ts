@@ -16,10 +16,10 @@ import { travelWorld, type TravelRun } from './travel';
 import { battleWorld } from './battle-world';
 import { actWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { drawnTokenId } from '../boards/token-ids';
+
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
-import { coveredOrTopTokenOn, tokenOn } from './token-commands';
+import { coveredOrTopTokenOn, tokenIdOn, tokenOn } from './token-commands';
 import {
   createServerWorld,
   createServerWorldWithoutHero,
@@ -64,7 +64,7 @@ export function freeBeside(world: ServerWorld) {
       getHexNeighbors(world.heroCoordinates!).some(
         (hex) => coordinateKey(hex) === coordinateKey(tile.coordinates),
       ) &&
-      tile.tokenId === null &&
+      tokenIdOn(world.map, tile) === null &&
       tile.terrain === 'ground',
   )!;
 }
@@ -91,7 +91,7 @@ export function entrance(world: ServerWorld, profileId: string) {
 }
 
 export function travel(run: TravelRun, coordinates: { columnIndex: number; rowIndex: number }) {
-  standTestHeroBack(run.world, run.heroId);
+  standTestHeroBack(run.world);
   const out = travelWorld(run, { kind: 'gate', coordinates });
   if (!out.ok) throw new Error(out.code);
   return out;
@@ -112,7 +112,7 @@ export function gateOf(world: ServerWorld, key: THexobjectKey) {
   const gate = world.map.tiles.find(
     (tile) => coveredOrTopTokenOn(world.map, tile)?.hexobjectKey === key,
   )!;
-  if (gate.coveredTokenId !== null)
+  if (tokenIdOn(world.map, gate, 'COVERED') !== null)
     applyEffectsCommand(
       { map: world.map, heroes: {} },
       {
@@ -128,8 +128,10 @@ export function standBeside(world: ServerWorld, key: THexobjectKey) {
   const gate = gateOf(world, key);
   const near = new Set(getHexNeighbors(gate).map(coordinateKey));
   const tile = world.map.tiles.find(
-    ({ coordinates, tokenId, terrain }) =>
-      near.has(coordinateKey(coordinates)) && tokenId === null && terrain === 'ground',
+    (cell) =>
+      near.has(coordinateKey(cell.coordinates)) &&
+      tokenIdOn(world.map, cell) === null &&
+      cell.terrain === 'ground',
   )!;
   teleportHero(world, { ...tile.coordinates });
   return gate;

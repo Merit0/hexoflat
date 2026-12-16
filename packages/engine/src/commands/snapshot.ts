@@ -1,5 +1,5 @@
 import { knowledgeStateSchema, type KnowledgeState } from '../knowledge/state';
-import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
+import { type ISerializedHexMap } from '../map/models/hex-map-model';
 import type { HeroState } from '../hero-movement/hero-state';
 import { CONTENT_VERSION, isReadableContentVersion } from '../content/content-version';
 import { normalizeHeroPortal } from '../portal/portal-state';
@@ -15,6 +15,7 @@ import {
 } from '../battle/battle-document';
 import { engagementSchema, type Engagement } from '../squads/engagement';
 import { inventoryStateSchema, type InventoryState } from '../inventory/inventory-state';
+import { boardFromJson } from '../world/game-boards';
 
 export interface SnapshotPayload {
   version: number;
@@ -98,7 +99,7 @@ export function deserializeState(
   if (saved) restoreBattleDocument(saved.battle, saved.document, { game, locationKey: 'cave' });
 
   return {
-    map: HexMapModel.fromJSON(payload.map, now, { tokens: game.tokens }),
+    map: boardFromJson(payload.map, now, { tokens: game.tokens }),
     heroes: Object.fromEntries(
       Object.entries(payload.heroes).map(([id, hero]) => [id, normalizeHeroPortal(hero)]),
     ),

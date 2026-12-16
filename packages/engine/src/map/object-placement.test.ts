@@ -10,7 +10,7 @@ import { putTestToken, testTokens } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
 
 function mapOf() {
-  const map = new HexMapModel(testTokens());
+  const map = testTokens().adopt(new HexMapModel());
   map.tokenIds = { boardId: 'placement', next: 1 };
   map.tiles = Array.from({ length: 4 }, (_, columnIndex) => {
     const tile = new HexTileModel();

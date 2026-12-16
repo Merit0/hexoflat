@@ -1,10 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { MapRegistry } from '../registry/world-map-registry';
 import { hexDistance } from '../utils/hex-utils';
 import { applyCommand } from './apply-command';
 import { buildHero, createContext, toState } from './command-test-context';
 import type { HexEngineCommand } from './hex-engine-commands';
 import { testGame } from '../world/game-boards-test-setup';
+import { tokenIdOn } from '../world/token-commands';
 
 describe('applyCommand: CROSS_EXIT', () => {
   function silesiaWithHeroOn(side: 'N' | null) {
@@ -14,7 +15,7 @@ describe('applyCommand: CROSS_EXIT', () => {
       game: testGame(),
     });
     const exit = map.tiles.find((tile) => tile.exit === 'N')!;
-    const elsewhere = map.tiles.find((tile) => !tile.exit && tile.tokenId === null)!;
+    const elsewhere = map.tiles.find((tile) => !tile.exit && tokenIdOn(map, tile) === null)!;
     const hero = buildHero({ coordinates: { ...(side ? exit : elsewhere).coordinates } });
     return { map, hero, exit };
   }

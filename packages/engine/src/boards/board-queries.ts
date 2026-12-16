@@ -1,5 +1,3 @@
-import type HexMapModel from '../map/models/hex-map-model';
-import { tokenOn } from '../world/token-commands';
 import type { THexobject } from '../abstraction/hexobject-abstraction';
 import { CONTENT } from '../content/content-map';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
@@ -15,8 +13,6 @@ export interface BoardCell {
   isRevealed: boolean;
   movementBlocked?: boolean;
   hexobject?: THexobject | null;
-  tokenId?: string | null;
-  coveredTokenId?: string | null;
   hiddenObject?: THexobject | null;
   terrain?: TerrainId;
   exit?: ExitSide;
@@ -24,8 +20,10 @@ export interface BoardCell {
 
 export interface BoardCells<T extends BoardCell = BoardCell> {
   tiles: readonly T[];
-  tokens?: HexMapModel['tokens'];
+  tokenAt?: (cell: BoardCell, layer: 'TOP' | 'COVERED') => THexobject | null;
 }
+
+type TokenLookup = Pick<BoardCells, 'tokenAt'>;
 
 export type CellIndex<T extends BoardCell = BoardCell> = ReadonlyMap<string, T>;
 
@@ -58,25 +56,17 @@ export function terrainPassable(cell: BoardCell): boolean {
 
 export function boardToken(
   cell: BoardCell,
-  board: Pick<BoardCells, 'tokens'> | undefined,
+  board: TokenLookup | undefined,
   layer: 'TOP' | 'COVERED' = 'TOP',
 ): THexobject | null {
-  if (board?.tokens && cell.tokenId !== undefined && cell.coveredTokenId !== undefined)
-    return tokenOn(
-      { tokens: board.tokens },
-      {
-        tokenId: cell.tokenId,
-        coveredTokenId: cell.coveredTokenId,
-      },
-      layer,
-    );
+  if (board?.tokenAt) return board.tokenAt(cell, layer);
   return (layer === 'TOP' ? cell.hexobject : cell.hiddenObject) ?? null;
 }
 
 export function blockedByToken(
   cell: BoardCell,
   actor: StandingActor = 'PLAYER',
-  board?: Pick<BoardCells, 'tokens'>,
+  board?: TokenLookup,
 ): boolean {
   return (
     !!cell.movementBlocked ||
@@ -97,18 +87,14 @@ export function seenByHero(cell: BoardCell): boolean {
 export function canEnter<T extends BoardCell>(
   cell: T | null | undefined,
   ctx: EnterContext,
-  board?: Pick<BoardCells, 'tokens'>,
+  board?: TokenLookup,
 ): cell is T {
   if (!cell) return false;
   if (ctx.sight === 'REQUIRED' && !seenByHero(cell)) return false;
   return terrainPassable(cell) && !blockedByToken(cell, ctx.actor, board);
 }
 
-export function canPlaceToken(
-  cell: BoardCell,
-  key: THexobjectKey,
-  board?: Pick<BoardCells, 'tokens'>,
-): boolean {
+export function canPlaceToken(cell: BoardCell, key: THexobjectKey, board?: TokenLookup): boolean {
   const { placement } = CONTENT[key];
   const terrain = placement?.terrain;
   return (
@@ -125,7 +111,7 @@ export function enterableNeighbours<T extends BoardCell>(
   cells: CellIndex<T>,
   center: IHexCoordinates,
   ctx: EnterContext,
-  board?: Pick<BoardCells, 'tokens'>,
+  board?: TokenLookup,
 ): T[] {
   return getHexNeighbors(center)
     .map((at) => cellAt(cells, at))
@@ -138,6 +124,15 @@ export function freeCellNear(
   random?: RandomNumberGenerator,
 ): IHexCoordinates | null {
   const free = enterableNeighbours(cellIndexOf(board), target, HERO_ARRIVAL, board);
+  const chosen = random ? pickRandom(free, random) : (free[0] ?? null);
+  return chosen ? { ...chosen.coordinates } : null;
+}
+
+export function anyFreeCell(
+  board: BoardCells,
+  random?: RandomNumberGenerator,
+): IHexCoordinates | null {
+  const free = board.tiles.filter((cell) => canEnter(cell, HERO_ARRIVAL, board));
   const chosen = random ? pickRandom(free, random) : (free[0] ?? null);
   return chosen ? { ...chosen.coordinates } : null;
 }

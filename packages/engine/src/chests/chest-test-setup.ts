@@ -13,10 +13,10 @@ import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { serializeWorld, type ServerWorld, type WorldOutcome, type WorldRun } from '../world';
 import { createServerWorld } from '../world/hero-presence-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { drawnTokenId } from '../boards/token-ids';
+
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
-import { tokenOn } from '../world/token-commands';
+import { tokenIdOn, tokenOn } from '../world/token-commands';
 
 export const HERO = 'hero-1';
 
@@ -60,7 +60,7 @@ export function putObject(
 export function freeNeighbour(world: ServerWorld, around: IHexCoordinates, skip = 0) {
   const spots = getHexNeighbors(around).filter((coord) => {
     const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(coord));
-    return !!tile && tile.tokenId === null && tile.terrain === 'ground';
+    return !!tile && tokenIdOn(world.map, tile) === null && tile.terrain === 'ground';
   });
   const spot = spots[skip];
   if (!spot) throw new Error('no free neighbour');
@@ -119,11 +119,15 @@ export function blockAround(
   for (const coord of spots) {
     const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(coord));
     if (!tile) continue;
-    if (free.length < leaveFree && tile.tokenId === null && tile.terrain === 'ground') {
+    if (
+      free.length < leaveFree &&
+      tokenIdOn(world.map, tile) === null &&
+      tile.terrain === 'ground'
+    ) {
       free.push(coord);
       continue;
     }
-    if (tile.tokenId === null) putObject(world, coord, HEXOBJECT_KEYS.STONE_WALL);
+    if (tokenIdOn(world.map, tile) === null) putObject(world, coord, HEXOBJECT_KEYS.STONE_WALL);
   }
   return free;
 }

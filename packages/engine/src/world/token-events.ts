@@ -1,6 +1,6 @@
 import type { DomainEvent } from '../commands/types';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import type { TokenLayer } from '../map/models/board-token-store';
+import type { TokenLayer } from '../map/models/token-registry';
 import type { ActorKind } from '../actors/actor-command';
 
 export type TokenActor = ActorKind;

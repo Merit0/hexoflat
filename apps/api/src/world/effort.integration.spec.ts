@@ -11,6 +11,7 @@ import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-stor
 import { createTestKit, type TestKit } from '../player/player-test-kit';
 import { deserializeWorld, onHeldMap, placeHeroIn } from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
+import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 
 type Hex = { columnIndex: number; rowIndex: number };
 type Projected = Omit<ProgressState, 'effort'> & { effortChallenge?: EffortChallengeView };
@@ -85,7 +86,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
           tile.coordinates.rowIndex === hex.rowIndex &&
           tile.isRevealed &&
           tile.terrain === 'ground' &&
-          tile.tokenId === null,
+          tokenIdOn(held.map, tile) === null,
       ),
     );
   }

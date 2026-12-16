@@ -6,6 +6,7 @@ import { envelope, type TestKit } from '../player/player-test-kit';
 import type { WorldService } from '../world/world.service';
 import { loadWorldDocument } from '../world/world-documents';
 import { teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
+import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 
 export async function arriveAtQuestEntrance(
   kit: TestKit,
@@ -21,12 +22,14 @@ export async function arriveAtQuestEntrance(
   const held = (await kit.db.transaction((tx) =>
     loadWorldDocument(tx, { expeditionId, heroId, mapId, now: Date.now(), presence: null }),
   ))!;
-  const marker = held.map.tiles.find((tile) => tile.tokenId === held.questEntrances?.[questId])!;
+  const marker = held.map.tiles.find(
+    (tile) => tokenIdOn(held.map, tile) === held.questEntrances?.[questId],
+  )!;
   const stand = getHexNeighbors(marker.coordinates).find((hex) =>
     held.map.tiles.some(
       (tile) =>
         coordinateKey(tile.coordinates) === coordinateKey(hex) &&
-        tile.tokenId === null &&
+        tokenIdOn(held.map, tile) === null &&
         isTerrainPassable(tile.terrain),
     ),
   );

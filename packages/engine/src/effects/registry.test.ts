@@ -13,14 +13,14 @@ import { applyEffectsCommand, ApplyEffectsCommandSchema } from './apply-effects'
 import { EFFECTS, type Effect } from './registry';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testBoard, testCell } from '../world/game-boards-test-setup';
-import { tokenOn } from '../world/token-commands';
+import { tokenIdOn, tokenOn } from '../world/token-commands';
 
 const target = { columnIndex: 2, rowIndex: 1 };
 const hero = buildHero({ coordinates: { columnIndex: 1, rowIndex: 1 } });
 
 function fixture(key?: THexobjectKey) {
   const map = testBoard();
-  const tile = testCell(map);
+  const tile = testCell();
   tile.coordinates = target;
   if (key) putTestToken(map, tile, HexObjectFactory.create(fixtureTokenId(key, target), key));
   map.tiles = [tile];
@@ -137,11 +137,11 @@ describe('REQ-DELVE-016 board effects registry', () => {
     expect(events).toHaveLength(2);
     expect(events[0]).toMatchObject({
       type: 'BATTLE_REQUESTED',
-      payload: { squadId: tile.tokenId! },
+      payload: { squadId: tokenIdOn(state.map, tile)! },
     });
     expect(events[1]).toEqual(applied('start-battle'));
     expect(state.engagement).toMatchObject({
-      squadIds: [tile.tokenId!],
+      squadIds: [tokenIdOn(state.map, tile)!],
       heroIds: [hero.id],
     });
   });

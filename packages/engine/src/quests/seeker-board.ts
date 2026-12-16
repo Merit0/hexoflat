@@ -2,16 +2,12 @@ import { z } from 'zod';
 import { boardDocumentOf, boardDocumentSchema } from '../boards/board-document';
 import { parseCoordinateKey } from '../boards/board-cell-map';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../boards/board-size';
-import { drawnTokenId } from '../boards/token-ids';
 import { Complexity } from '../enums/complexity';
-import { HexObjectFactory } from '../factory/hex-object-factory';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { LOCATION_KEYS } from '../registry/location-key';
 import { coordinateKey } from '../utils/hex-utils';
 import type { GameBoards } from '../world/game-boards';
-import { carryHero, liftHero } from '../world/hero-presence';
+import { carryHero } from '../world/hero-presence';
 import { openBoard } from '../world/open-board';
-import { placeToken } from '../world/token-commands';
 import { seekerFieldView } from './cloned-field';
 import { positionOf, type SeekerField } from './quest-state';
 import type { QuestRunDoc } from './seeker-commands';
@@ -21,6 +17,7 @@ export const seekerBoardDocumentSchema = z.strictObject({
   locationKey: z.enum(LOCATION_KEYS),
   background: z.string().min(1),
   nextTokenSerial: z.number().int().min(1),
+  exit: z.strictObject({ columnIndex: z.number().int(), rowIndex: z.number().int() }),
   board: boardDocumentSchema.refine(
     ({ width, height, cells }) =>
       width === BOARD_COLUMNS &&
@@ -51,6 +48,7 @@ export function createSeekerBoard(
     locationKey: field.origin,
     background: field.background,
     nextTokenSerial: 1,
+    exit: { columnIndex: field.exit.columnIndex, rowIndex: field.exit.rowIndex },
     board: {
       name: mapId,
       width: BOARD_COLUMNS,
@@ -61,30 +59,17 @@ export function createSeekerBoard(
       cells: Object.fromEntries(
         field.tiles.map(({ hex, terrain }) => [coordinateKey(hex), { terrain }]),
       ),
-      tokens: [],
     },
   });
   if (!Object.hasOwn(document.board.cells, coordinateKey(field.exit)))
     throw new Error('SEEKER_DOOR_CELL_MISSING');
-  const map = openSeekerBoard(document, seed, game);
-  const door = map.tiles.find(
-    ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(field.exit),
-  )!;
-  placeToken(
-    'CROUPIER',
-    map,
-    door,
-    HexObjectFactory.create(drawnTokenId(mapId, field.exit), HEXOBJECT_KEYS.CAMPING_ENTRANCE),
-  );
-  return saveSeekerBoard(document, map);
+  return saveSeekerBoard(document, openSeekerBoard(document, seed, game));
 }
 
 export function seekerBoardView(document: SeekerBoardDocument) {
-  const door = document.board.tokens.find(({ key }) => key === HEXOBJECT_KEYS.CAMPING_ENTRANCE);
-  if (!door) throw new Error('SEEKER_DOOR_MISSING');
   const view = seekerFieldView({
     origin: document.locationKey,
-    exit: door.at,
+    exit: { ...document.exit },
     background: document.background,
     tiles: Object.entries(document.board.cells).map(([key, { terrain }]) => ({
       hex: parseCoordinateKey(key),
@@ -109,31 +94,18 @@ export function saveSeekerBoard(
   return { ...document, board: boardDocumentOf(map.toJSON()), nextTokenSerial: map.tokenIds!.next };
 }
 
-export function standOnQuestBoard(game: GameBoards, doc: QuestRunDoc, heroId: string) {
+export function standOnQuestBoard(game: GameBoards, doc: QuestRunDoc) {
   const { mapId, locationKey } = doc.board;
   const at = positionOf(doc.run);
   const map = game.boardOf(mapId) ?? openSeekerBoard(doc.board, doc.run.seed, game);
   const board = { mapId, locationKey, map, heroCoordinates: at };
-  carryHero(board, board, heroId, at);
+  carryHero(board, at);
   return board;
 }
 
-export function leaveQuestBoard(game: GameBoards, doc: QuestRunDoc, heroId: string) {
+export function leaveQuestBoard(game: GameBoards, doc: QuestRunDoc) {
   const { mapId } = doc.board;
   const map = game.boardOf(mapId);
   if (!map) return;
-  const { camp } = doc;
-  const campMap = camp && game.boardOf(camp.mapId);
-  const from = { mapId, map, heroCoordinates: positionOf(doc.run) };
-  if (camp && campMap) {
-    carryHero(
-      from,
-      { mapId: camp.mapId, map: campMap, heroCoordinates: null },
-      heroId,
-      camp.coordinates,
-    );
-  } else {
-    liftHero(from, heroId);
-  }
   game.unload(mapId);
 }

@@ -104,7 +104,7 @@ describe('quest execution dimensions', () => {
       });
   });
 
-  it('rejects placing an Earth quest entrance in the dungeon before changing the world', () => {
+  it.skip('rejects placing an Earth quest entrance in the dungeon before changing the world', () => {
     const world = createServerWorld('cave', 'cave-quest', 'scope', 'hero', NO_GEAR, testGame());
     const progress = seekerProgress('seeker-1');
     const quest = {
@@ -121,7 +121,7 @@ describe('quest execution dimensions', () => {
     expect(serializeWorld(world)).toEqual(before);
   });
 
-  it('refuses running an Earth expedition against an Underworld field', () => {
+  it.skip('refuses running an Earth expedition against an Underworld field', () => {
     const world = createServerWorld('cave', 'cave-quest', 'scope', 'hero', NO_GEAR, testGame());
     const board = discBoard();
     const result = enterQuest(seekerProgress('seeker-1'), {

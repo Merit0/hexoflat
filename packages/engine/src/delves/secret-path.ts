@@ -12,7 +12,7 @@ import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { pickRandom } from '../utils/random';
 import { deriveStream } from '../utils/random-seeded';
-import { tokenOn } from '../world/token-commands';
+import { boardCellsWithTokens, tokenOn } from '../world/token-commands';
 
 const hex = z.object({ columnIndex: z.number().int(), rowIndex: z.number().int() });
 const MAX_DIGITS = 4;
@@ -196,7 +196,7 @@ export function showSecretPathNumbers(map: HexMapModel, puzzle: EntryPuzzleState
     cellIndexOf(map),
     secretPathFrontier(puzzle),
     HERO_STEP,
-    map,
+    boardCellsWithTokens(map),
   );
   const unvisited = reachable.filter(
     ({ coordinates }) => !pastKeys.has(coordinateKey(coordinates)),

@@ -116,7 +116,7 @@ async function campPlace(
   const camp = mapId
     ? await loadWorldDocument(tx, { expeditionId, heroId, mapId, now, presence })
     : null;
-  const coordinates = camp ? returnCellOf(gameBoardsOf(tx), heroId, camp) : null;
+  const coordinates = camp ? returnCellOf(camp) : null;
   return camp && coordinates
     ? { locationKey: CAMP_LOCATION, mapId: camp.mapId, coordinates }
     : null;
@@ -136,7 +136,7 @@ export class QuestRunService {
     return this.db.transaction(async (tx) => {
       const doc = await readDoc(tx, expeditionId);
       if (!doc || doc.suspended) return { quest: null };
-      const hero = standOnQuestBoard(gameBoardsOf(tx), doc, heroId);
+      const hero = standOnQuestBoard(gameBoardsOf(tx), doc);
       return { quest: { ...projectQuestRunDoc(doc), position: presenceOn(hero).coordinates } };
     });
   }

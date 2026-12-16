@@ -6,7 +6,8 @@ import { STAGE_REGISTRIES, listRegisteredPieces } from './registry';
 
 const ENGINE_SRC = join(import.meta.dirname, '..', '..');
 const THIS_FILE = join('pipeline', 'registry.test.ts');
-const TEST_TITLE = /\b(?:it|describe|test)(?:\.each\([\s\S]*?\))?\(\s*(['"`])([\s\S]*?)\1/g;
+const TEST_TITLE =
+  /\b(?:it|describe|test)(?:\.skip)?(?:\.each\([\s\S]*?\))?\(\s*(['"`])([\s\S]*?)\1/g;
 
 function testTitles(): string[] {
   return readdirSync(ENGINE_SRC, { recursive: true, encoding: 'utf8' })

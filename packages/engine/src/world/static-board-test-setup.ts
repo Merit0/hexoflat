@@ -18,7 +18,7 @@ import { type ServerWorld } from './server-world';
 import { actWorld, stepWorld, tickWorld, type WorldOutcome, type WorldRun } from './world-commands';
 import { applyWorldFixture } from './world-fixtures';
 import { testGame } from './game-boards-test-setup';
-import { tokenOn } from './token-commands';
+import { tokenIdOn, tokenOn } from './token-commands';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-s3';
@@ -74,10 +74,10 @@ function commit(session: Session, label: string, outcome: WorldOutcome): boolean
 const tileAt = (world: ServerWorld, at: IHexCoordinates) =>
   world.map.tiles.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(at));
 
-const standable = (tile: HexTileModel | undefined): tile is HexTileModel =>
+const standable = (world: ServerWorld, tile: HexTileModel | undefined): tile is HexTileModel =>
   !!tile &&
   !tile.exit &&
-  tile.tokenId === null &&
+  tokenIdOn(world.map, tile) === null &&
   !tile.movementBlocked &&
   tile.terrain === 'ground';
 
@@ -87,7 +87,7 @@ function standBeside(session: Session, key: THexobjectKey, skip = 0): IHexCoordi
   for (const target of targets.slice(skip)) {
     const stand = getHexNeighbors(target.coordinates)
       .map((hex) => tileAt(world, hex))
-      .find(standable);
+      .find((tile) => standable(world, tile));
     if (!stand) continue;
     teleportHero(world, { ...stand.coordinates });
     if (session.progress.presence)
@@ -128,7 +128,7 @@ function stepAside(session: Session, label: string) {
   const { world } = session;
   const target = getHexNeighbors(world.heroCoordinates!).find((hex) => {
     const tile = tileAt(world, hex);
-    return standable(tile) && tile.isRevealed;
+    return standable(world, tile) && tile.isRevealed;
   });
   if (target) commit(session, label, stepWorld(runOf(session), target));
 }
@@ -200,7 +200,7 @@ export function playStaticBoard(locationKey: LocationKey): Session {
     `kept bottle: ${!!applyWorldFixture(session.world, { kind: 'place-hexobject', key: HEXOBJECT_KEYS.HEALTH_BOTTLE })}`,
   );
   const portalAt = getHexNeighbors(session.world.heroCoordinates!).find((hex) =>
-    standable(tileAt(session.world, hex)),
+    standable(session.world, tileAt(session.world, hex)),
   );
   if (portalAt) commit(session, 'open portal', openPortalWorld(runOf(session), portalAt));
   placeQuestEntrance(session);

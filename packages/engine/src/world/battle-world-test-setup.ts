@@ -93,7 +93,7 @@ export function restoreWithHeroOnSource({ world, now }: TravelRun) {
   const stored: unknown = JSON.parse(JSON.stringify(serializeWorld(world)));
   const restored = deserializeWorld(stored, now, game);
   game.load(restored);
-  standHeroAt(restored, HERO, HERO_AT);
+  standHeroAt(restored, HERO_AT);
   const sourceHero = game.tokenById(HERO);
   game.tokenEvents.drain();
   restoreTestWorldBattle(world, restored);

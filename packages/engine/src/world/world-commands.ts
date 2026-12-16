@@ -67,7 +67,7 @@ export function heroModelOf(progress: ProgressState): HeroModel {
 }
 
 export function heroOf(run: WorldRun): HeroState | null {
-  return heroAt(run, heroCellOf(run.world, run.heroId));
+  return heroAt(run, heroCellOf(run.world));
 }
 
 export function heroAt(run: WorldRun, heroCoordinates: IHexCoordinates | null): HeroState | null {
@@ -183,9 +183,9 @@ export function arriveAt(
   move: Extract<HexMove, { ok: true }>,
   paid: { progress: ProgressState; events: DomainEvent[] },
 ): WorldOutcome {
-  const from = heroCellOf(run.world, run.heroId)!;
+  const from = heroCellOf(run.world)!;
   const world: ServerWorld = { ...run.world, engagement: move.engagement };
-  stepHero(world, run.heroId, target);
+  stepHero(world, target);
   const progress = paid.progress.presence
     ? { ...paid.progress, presence: presenceOn(world) }
     : paid.progress;
@@ -376,7 +376,7 @@ function actPlayer(
   world.engagement = state.engagement ?? world.engagement;
   const stands = hero.coordinates;
   if (hexDistance(stands, from) > 0) {
-    stepHero(world, run.heroId, stands);
+    stepHero(world, stands);
     if (progress.presence) progress.presence = presenceOn(world);
   }
   progress.health = model.healthState();

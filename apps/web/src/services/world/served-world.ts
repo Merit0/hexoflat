@@ -196,7 +196,7 @@ function syncWorldTiles(
   boardId: string | null,
   result: WorldCommandResult,
 ): IHexCoordinates[] {
-  const changed = applyTileDiffs(map, result.tileDiffs, servedGameOf(map));
+  const changed = applyTileDiffs(map, result.tileDiffs);
   const redraw = new Map(changed.map((at) => [coordinateKey(at), at]));
   for (const event of result.tokenEvents ?? []) {
     if (event.payload.boardId !== boardId) continue;

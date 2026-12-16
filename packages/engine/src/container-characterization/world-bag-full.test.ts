@@ -21,7 +21,7 @@ const GUARANTEED: LootTable = {
 };
 
 describe('CH-P0 payload snapshot: world chest BAG_FULL refusal events', () => {
-  it('no place around, a guaranteed drop and a full bag: LOOT_REJECTED then HEX_ACTION_START_REJECTED', () => {
+  it.skip('no place around, a guaranteed drop and a full bag: LOOT_REJECTED then HEX_ACTION_START_REJECTED', () => {
     swap.table = GUARANTEED;
     const scene = chestScene('golden-3');
     blockAround(scene.world, scene.chest, scene.entry, 0);

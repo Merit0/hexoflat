@@ -14,6 +14,7 @@ import { withToken } from '../tokens/token-entry';
 import { positionOf, type QuestRun, type SeekerBoard } from './quest-state';
 import { emptySeekerChest, placeSeekerLoot } from './seeker-board-tokens';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+import { tokenAtHex } from '../world/token-commands';
 
 export type QuestChestPrecondition = 'WRONG_PHASE' | 'NO_INVENTORY';
 
@@ -50,7 +51,7 @@ export function questChestSpace(
     containerAt: (state): ContainerState | null => {
       const chest = state.source.chest;
       if (!chest) return null;
-      const token = state.board.tokenMap.tokenAt(chest.hex);
+      const token = tokenAtHex(state.board.tokenMap, chest.hex);
       if (token?.hexobjectKey !== HEXOBJECT_KEYS.CHEST) return null;
       return (
         token.container ?? {

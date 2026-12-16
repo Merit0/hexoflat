@@ -7,6 +7,7 @@ import { NO_GEAR } from './hero-fog-test-setup';
 import { findShortestPath } from '../hero-movement/pathfinding-service';
 import { cellIndexOf, enterableNeighbours, freeCellNear, HERO_STEP } from '../boards/board-queries';
 import { testGame } from '../world/game-boards-test-setup';
+import { boardCellsWithTokens } from '../world/token-commands';
 
 const VOID_COORD = { columnIndex: 2, rowIndex: 2 };
 
@@ -37,7 +38,12 @@ describe('sparse map characterization', () => {
       { columnIndex: 2, rowIndex: 1 },
       { columnIndex: 2, rowIndex: 3 },
     ]) {
-      const neighbours = enterableNeighbours(index, neighborCoord, HERO_STEP, map);
+      const neighbours = enterableNeighbours(
+        index,
+        neighborCoord,
+        HERO_STEP,
+        boardCellsWithTokens(map),
+      );
       expect(
         neighbours.some((n) => coordinateKey(n.coordinates) === coordinateKey(VOID_COORD)),
       ).toBe(false);

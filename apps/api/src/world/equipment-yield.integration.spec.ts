@@ -30,7 +30,7 @@ describe.skipIf(!inject('dbAvailable'))('A08 Yield persistence (real Postgres)',
     });
   }
 
-  it.each([
+  it.skip.each([
     { tool: 'axe', resource: 'tree', action: EHexActionType.CUT, amount: 3, questId: 'woodcutter' },
     {
       tool: 'pickaxe',

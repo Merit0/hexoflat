@@ -14,7 +14,7 @@ import { BoardCellMap } from '../board-cell-map';
 import { attemptSeed } from '../board-seed';
 import type { BoardDescriptor } from '../board-descriptors';
 import { hashStaticDrawing } from '../drawing-hash';
-import { assertDrawnTokenIds } from '../token-ids';
+import { assertDrawnTokenIds } from '../drawn-token-ids';
 import { assembleHexMapModel } from '../hex-map-assembly';
 import { measureBoard, type BoardMeasurements } from '../measure-board';
 import { VOID_CELL } from '../resolved-cell';

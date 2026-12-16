@@ -63,7 +63,7 @@ export class HexMapBuilder implements IHexMapBuilder {
   }
 
   build(): HexMapModel {
-    const map = new HexMapModel(this.game.tokens);
+    const map = this.game.tokens.adopt(new HexMapModel());
 
     map.name = this.draft.name;
     map.tokenIds = { boardId: this.draft.name || 'builder', next: 1 };

@@ -1,8 +1,6 @@
 import { z } from 'zod';
-import type { THexobject } from '../abstraction/hexobject-abstraction';
 import type { IHexResourceSpawner } from '../abstraction/hex-resource-spawner';
 import type { IPendingTileAction } from '../abstraction/hex-tile-abstraction';
-import { hexobjectKeySchema } from '../content/content-schema';
 import { Complexity } from '../enums/complexity';
 import type { IHexMapPlacement } from '../abstraction/hex-map-placement';
 import type { ISerializedHexMap, ISerializedHexTile } from '../map/models/hex-map-model';
@@ -11,19 +9,8 @@ import { EXIT_SIDES } from './exits';
 import { TERRAIN_IDS } from './terrain';
 
 const cellKeySchema = z.string().regex(/^\d+:\d+$/);
-const atSchema = z.strictObject({ columnIndex: z.number().int(), rowIndex: z.number().int() });
-const stateSchema = z.record(z.string(), z.unknown());
 const isRecord = (value: unknown) =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
-
-export const boardDocumentTokenSchema = z.strictObject({
-  id: z.string().min(1),
-  key: hexobjectKeySchema,
-  at: atSchema,
-  covered: z.literal(true).optional(),
-  state: stateSchema,
-});
-export type BoardDocumentToken = z.infer<typeof boardDocumentTokenSchema>;
 
 export const boardDocumentCellSchema = z.strictObject({
   imagePath: z.string().min(1).optional(),
@@ -46,7 +33,6 @@ export const boardDocumentSchema = z.strictObject({
   config: z.array(z.custom<IHexMapPlacement>(isRecord)),
   fogPolicy: z.enum(['FOG', 'ALL_REVEALED']),
   cells: z.record(cellKeySchema, boardDocumentCellSchema),
-  tokens: z.array(boardDocumentTokenSchema),
 });
 export type BoardDocument = z.infer<typeof boardDocumentSchema>;
 
@@ -57,25 +43,6 @@ export class BoardDocumentError extends Error {
     super(message);
     this.name = 'BoardDocumentError';
   }
-}
-
-export function documentTokenOf(
-  object: THexobject,
-  at: { columnIndex: number; rowIndex: number },
-  covered: boolean,
-): BoardDocumentToken {
-  const { id, hexobjectKey, ...state } = structuredClone(object);
-  return {
-    id,
-    key: hexobjectKey,
-    at: { columnIndex: at.columnIndex, rowIndex: at.rowIndex },
-    ...(covered ? { covered: true as const } : {}),
-    state,
-  };
-}
-
-export function objectOfDocumentToken(token: BoardDocumentToken): THexobject {
-  return { ...structuredClone(token.state), id: token.id, hexobjectKey: token.key } as THexobject;
 }
 
 function cellOf(tile: ISerializedHexTile): BoardDocumentCell {
@@ -94,13 +61,7 @@ function cellOf(tile: ISerializedHexTile): BoardDocumentCell {
 
 export function boardDocumentOf(json: ISerializedHexMap): BoardDocument {
   const cells: BoardDocument['cells'] = {};
-  const tokens: BoardDocumentToken[] = [];
-  for (const tile of json.tiles) {
-    const at = tile.coordinates!;
-    cells[coordinateKey(at)] = cellOf(tile);
-    if (tile.hexobject) tokens.push(documentTokenOf(tile.hexobject, at, false));
-    if (tile.hiddenObject) tokens.push(documentTokenOf(tile.hiddenObject, at, true));
-  }
+  for (const tile of json.tiles) cells[coordinateKey(tile.coordinates!)] = cellOf(tile);
   return {
     name: json.name,
     width: json.width,
@@ -109,7 +70,6 @@ export function boardDocumentOf(json: ISerializedHexMap): BoardDocument {
     config: structuredClone(json.config),
     fogPolicy: json.fogPolicy ?? 'FOG',
     cells,
-    tokens,
   };
 }
 
@@ -123,7 +83,6 @@ function tileOf(key: string, cell: BoardDocumentCell): ISerializedHexTile {
     imagePath: cell.imagePath ?? '',
     coordinates: coordinatesOf(key),
     isRevealed: cell.isRevealed ?? false,
-    hexobject: null,
     ...(cell.movementBlocked ? { movementBlocked: true } : {}),
     resourceSpawner: cell.resourceSpawner ?? null,
     pendingAction: cell.pendingAction ?? null,
@@ -135,16 +94,7 @@ function tileOf(key: string, cell: BoardDocumentCell): ISerializedHexTile {
 }
 
 export function boardJsonOf(document: BoardDocument): ISerializedHexMap {
-  const tiles = new Map(
-    Object.entries(document.cells).map(([key, cell]) => [key, tileOf(key, cell)]),
-  );
-  for (const token of document.tokens) {
-    const tile = tiles.get(coordinateKey(token.at));
-    if (!tile) throw new BoardDocumentError(`Token ${token.id} stands on a missing cell`);
-    const slot = token.covered ? 'hiddenObject' : 'hexobject';
-    if (tile[slot]) throw new BoardDocumentError(`Token ${token.id} shares its cell slot`);
-    tile[slot] = objectOfDocumentToken(token);
-  }
+  const tiles = Object.entries(document.cells).map(([key, cell]) => tileOf(key, cell));
   return {
     name: document.name,
     width: document.width,
@@ -152,6 +102,6 @@ export function boardJsonOf(document: BoardDocument): ISerializedHexMap {
     complexity: document.complexity,
     config: structuredClone(document.config),
     fogPolicy: document.fogPolicy,
-    tiles: [...tiles.values()],
+    tiles,
   };
 }

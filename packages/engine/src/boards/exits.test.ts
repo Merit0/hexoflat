@@ -1,6 +1,6 @@
 import { EDimension } from '../dimensions/dimensions';
 import { describe, expect, it } from 'vitest';
-import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
+import { type ISerializedHexMap } from '../map/models/hex-map-model';
 import { findShortestPath } from '../hero-movement/pathfinding-service';
 import {
   BOARD_ATLAS,
@@ -19,7 +19,8 @@ import { parseBoardRows } from './board-rows';
 import { freeCellNear, freeCellNearExit } from './board-queries';
 import { runBoardPipeline } from './pipeline/run-board-pipeline';
 import { testGame, testTokens } from '../world/game-boards-test-setup';
-import { tokenOn } from '../world/token-commands';
+import { tokenIdOn, tokenOn } from '../world/token-commands';
+import { boardFromJson } from '../world/game-boards';
 
 function drawing(rows: string[]): StaticBoardDrawing {
   return { id: 'exit-probe', dimension: EDimension.EARTH, background: '', legend: {}, rows };
@@ -77,7 +78,7 @@ describe('exit tiles', () => {
   it('exit sides survive toJSON/fromJSON and tiles without an exit stay clean', () => {
     const { map } = buildStaticBoard(plain, undefined, testGame());
     const json = JSON.parse(JSON.stringify(map.toJSON())) as ISerializedHexMap;
-    const restored = HexMapModel.fromJSON(json, 0, { tokens: testTokens() });
+    const restored = boardFromJson(json, 0, { tokens: testTokens() });
 
     expect(restored.tiles.filter((tile) => tile.exit).map((tile) => tile.exit)).toEqual(['N']);
     expect(json.tiles.filter((tile) => 'exit' in tile)).toHaveLength(1);
@@ -114,7 +115,7 @@ describe('atlas', () => {
       const { map } = buildStaticBoard(board, undefined, testGame());
       for (const tile of map.tiles) tile.isRevealed = true;
       const anchor = map.tiles.find(
-        (tile) => !tile.exit && tile.tokenId === null && tile.terrain === 'ground',
+        (tile) => !tile.exit && tokenIdOn(map, tile) === null && tile.terrain === 'ground',
       )!;
       const camp = map.tiles.find(
         (tile) => tokenOn(map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAMPING_ENTRANCE,
@@ -124,7 +125,7 @@ describe('atlas', () => {
       if (camp) {
         const neighbour = map.tiles.find(
           (tile) =>
-            tile.tokenId === null &&
+            tokenIdOn(map, tile) === null &&
             Math.abs(tile.coordinates.columnIndex - camp.coordinates.columnIndex) <= 1 &&
             Math.abs(tile.coordinates.rowIndex - camp.coordinates.rowIndex) <= 1 &&
             tile.terrain === 'ground',

@@ -12,7 +12,7 @@ import { isSquadKey } from '../content/squad-keys';
 import { isTerrainPassable } from '../boards/terrain';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
-import { coveredOrTopTokenOn, tokenOn, type TokenChange } from '../world/token-commands';
+import { coveredOrTopTokenOn, type TokenChange, tokenIdOn, tokenOn } from '../world/token-commands';
 
 interface EffectParameters {
   target: IHexCoordinates;
@@ -73,8 +73,8 @@ export const EFFECTS = {
     'reveal-object',
     targeted('reveal-object'),
     'Replace the cover, if any, with the object hidden on the marked hex.',
-    ({ tile }) =>
-      tile.coveredTokenId !== null
+    ({ tile, world }) =>
+      tokenIdOn(world.map, tile, 'COVERED') !== null
         ? {
             tokens: [
               { kind: 'remove', layer: 'TOP' },
@@ -88,8 +88,8 @@ export const EFFECTS = {
     'remove-object',
     targeted('remove-object'),
     'Take the object and any cover off the marked hex.',
-    ({ tile }) =>
-      tile.tokenId !== null || tile.coveredTokenId !== null
+    ({ tile, world }) =>
+      tokenIdOn(world.map, tile) !== null || tokenIdOn(world.map, tile, 'COVERED') !== null
         ? {
             tokens: [
               { kind: 'remove', layer: 'TOP' },
@@ -129,7 +129,7 @@ export const EFFECTS = {
           ? planBattleRequest(world.heroes, [{ tile, squad: placed }], hero, false)
           : null;
       if (
-        tile.tokenId !== null ||
+        tokenIdOn(world.map, tile) !== null ||
         tile.movementBlocked ||
         tile.resourceSpawner ||
         tile.exit ||
@@ -162,7 +162,7 @@ export const EFFECTS = {
           {
             kind: 'state',
             token: unlocked,
-            layer: tile.coveredTokenId === null ? 'TOP' : 'COVERED',
+            layer: tokenIdOn(world.map, tile, 'COVERED') === null ? 'TOP' : 'COVERED',
           },
         ],
       };

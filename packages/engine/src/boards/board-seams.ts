@@ -12,6 +12,7 @@ import {
   WATER_SYMBOL,
 } from './board-symbols';
 import { OPPOSITE_SIDE, type ExitSide } from './exits';
+import { boardCellsWithTokens } from '../world/token-commands';
 
 const SEAM_SYMBOLS = new Set([
   EXIT_SYMBOL,
@@ -115,7 +116,7 @@ export function landingBehindExit(
   if (byKey.get(coordinateKey(gate))?.exit !== side) return null;
   const landing = inwardNeighbours(gate, side)
     .map((next) => byKey.get(coordinateKey(next)))
-    .find((tile) => canEnter(tile, HERO_ARRIVAL, map) && !tile.exit);
+    .find((tile) => canEnter(tile, HERO_ARRIVAL, boardCellsWithTokens(map)) && !tile.exit);
   return landing ? { ...landing.coordinates } : null;
 }
 

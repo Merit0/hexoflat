@@ -268,7 +268,7 @@ function arrivalHex(
 
 export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
   const { world: departed, heroId } = run;
-  const position = heroCellOf(departed, heroId);
+  const position = heroCellOf(departed);
   if (!position) return refuse('NO_POSITION');
   if (worldBattleOpen(departed)) return refuse('BATTLE_OPEN');
   const route =
@@ -288,7 +288,7 @@ export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
   const touched = removeClosedPortals(closure, [departed, destination], run);
   const arrival = arrivalHex(run, route, destination);
   departed.heroCoordinates = { ...(route.resting ?? position) };
-  carryHero(departed, destination, heroId, arrival);
+  carryHero(destination, arrival);
   const fog = revealForHero(destination, arrival, inventory, 'arrival');
 
   if (departed.locationKey !== to && countsAsTrip(MapRegistry.get(to).boardKind))

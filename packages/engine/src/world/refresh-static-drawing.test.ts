@@ -12,6 +12,8 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
+import { tokenIdOn } from './token-commands';
+import { servedTop } from './served-tile-test-setup';
 
 const HERO = 'hero-redrawn';
 
@@ -37,7 +39,7 @@ const openGround = (world: ServerWorld, entryKey: string) =>
   world.map.tiles.find(
     (tile) =>
       !tile.exit &&
-      tile.tokenId === null &&
+      tokenIdOn(world.map, tile) === null &&
       !tile.movementBlocked &&
       isTerrainPassable(tile.terrain) &&
       coordinateKey(tile.coordinates) !== entryKey,
@@ -92,8 +94,8 @@ describe('REQ-BOARD-012 a drawn board saved from an older drawing', () => {
     });
     expect(exitsOf(rebuilt)).toHaveLength(8);
     expect(exitsOf(rebuilt)).toEqual(exitsOf(fresh));
-    expect(rebuilt.map.toJSON().tiles.map((tile) => tile.hexobject?.hexobjectKey)).toEqual(
-      fresh.map.toJSON().tiles.map((tile) => tile.hexobject?.hexobjectKey),
+    expect(rebuilt.map.toJSON().tiles.map((tile) => servedTop(tile)?.hexobjectKey)).toEqual(
+      fresh.map.toJSON().tiles.map((tile) => servedTop(tile)?.hexobjectKey),
     );
     expect(hasOutdatedDrawing(rebuilt)).toBe(false);
   });

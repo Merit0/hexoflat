@@ -8,7 +8,7 @@ const coordinates = Array.from({ length: 24 }, (_, index) => ({
 }));
 
 function backgrounds(): string[] {
-  const map = new HexMapModel(testTokens());
+  const map = testTokens().adopt(new HexMapModel());
   map.width = 6;
   map.height = 4;
   map.config = [{ initialTileImage: 'abcd', coordinates }];

@@ -13,7 +13,7 @@ import { terrainFromSymbol } from './terrain';
 import { classifyExits, exitSideAt, type ExitSide } from './exits';
 import { EXIT_SYMBOL } from './board-symbols';
 import { hashStaticDrawing } from './drawing-hash';
-import { assertDrawnTokenIds } from './token-ids';
+import { assertDrawnTokenIds } from './drawn-token-ids';
 import { assertExitsStandable, assertGatesStandable } from './walled-in-gates';
 import { GameBoards } from '../world/game-boards';
 

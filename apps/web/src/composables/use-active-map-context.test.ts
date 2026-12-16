@@ -49,7 +49,7 @@ afterEach(() => {
 describe('the active map context', () => {
   it('exposes only revealed objects and follows world object replacement', () => {
     const world = useWorldMapStore();
-    const map = new HexMapModel(testTokens());
+    const map = testTokens().adopt(new HexMapModel());
     const tile = testCell(map);
     tile.coordinates = worldPosition;
     putTestToken(map, tile, HexObjectFactory.create(fixtureTokenId(K.TREE, worldPosition), K.TREE));

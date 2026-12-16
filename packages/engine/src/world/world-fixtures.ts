@@ -24,8 +24,8 @@ import { asSquad, squadsSeeing } from '../squads/squad-state';
 import { worldDropContext, type ServerWorld } from './server-world';
 import { diffTiles, snapshotTiles, type TileDiff } from './tile-diff';
 import { putTestToken } from './game-boards-test-setup';
-import { tokenOn } from './token-commands';
-import { heroCellOf, relocateHero } from './hero-presence';
+import { tokenIdOn, tokenOn } from './token-commands';
+import { carryHero, heroCellOf } from './hero-presence';
 
 const KNOWN_KEYS = new Set<string>(Object.values(HEXOBJECT_KEYS));
 const FIXTURE_SIGHT: HeroSight = { equip: {} };
@@ -169,7 +169,9 @@ function delveStep(world: ServerWorld, to?: IHexCoordinates): WorldFixtureResult
     const tile = world.map.tiles.find(
       (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(at),
     );
-    return !!tile && !tile.exit && tile.tokenId === null && isEnterableTile(world.map, at);
+    return (
+      !!tile && !tile.exit && tokenIdOn(world.map, tile) === null && isEnterableTile(world.map, at)
+    );
   });
   const step = walkable.find((at) => squadsSeeing(world.map, at).length === 0) ?? walkable[0];
   return step ? { coordinates: { ...step }, tileDiffs: [] } : null;
@@ -187,7 +189,7 @@ function solveEntryPuzzle(world: ServerWorld): WorldFixtureResult | null {
     revealHeroSight(world.map, target, FIXTURE_SIGHT);
     from = target;
   }
-  relocateHero(world, from);
+  carryHero(world, from);
   return {
     coordinates: { columnIndex: from.columnIndex, rowIndex: from.rowIndex },
     tileDiffs: diffTiles(before, world.map),

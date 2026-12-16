@@ -1,6 +1,10 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import type { THexobject } from '../abstraction/hexobject-abstraction';
+import type HexMapModel from '../map/models/hex-map-model';
+import type { HexTileModel } from '../map/models/hex-tile-model';
 import { GameBoards } from './game-boards';
-import { carryHero, heroTileOn, liftHero, type HeroBoard } from './hero-presence';
+import { carryHero, type HeroBoard } from './hero-presence';
+import { removeToken, tokenIdOn } from './token-commands';
 import type { HeroSight } from '../map/hero-fog';
 import type { LocationKey } from '../registry/location-key';
 import { catalogueBoardSource, openBoard } from './open-board';
@@ -13,23 +17,26 @@ function loadIntoItsGame(board: HeroBoard): void {
   if (game.boardOf(board.mapId) !== board.map) game.load(board);
 }
 
-export function teleportHero(
-  board: HeroBoard,
-  at: IHexCoordinates | null | undefined,
-  heroId?: string,
-): void {
-  const standing = heroTileOn(board.map)?.actorTokenId ?? null;
+export function heroTileOn(map: HexMapModel, heroId = TEST_HERO): HexTileModel | null {
+  return map.tiles.find((tile) => tokenIdOn(map, tile, 'ACTOR') === heroId) ?? null;
+}
+
+export function liftHero(board: HeroBoard, heroId = TEST_HERO): THexobject | null {
+  const tile = heroTileOn(board.map, heroId);
+  return tile ? removeToken('CROUPIER', board.map, tile, 'ACTOR') : null;
+}
+
+export function teleportHero(board: HeroBoard, at: IHexCoordinates | null | undefined): void {
   if (!at) {
-    if (standing) liftHero(board, standing);
     board.heroCoordinates = null;
     return;
   }
   loadIntoItsGame(board);
-  carryHero(board, board, heroId ?? standing ?? TEST_HERO, at);
+  carryHero(board, at);
 }
 
-export function standTestHeroBack(board: HeroBoard, heroId?: string): void {
-  if (!heroTileOn(board.map, heroId)) teleportHero(board, board.heroCoordinates, heroId);
+export function standTestHeroBack(board: HeroBoard): void {
+  teleportHero(board, board.heroCoordinates);
 }
 
 export function createServerWorld(
@@ -63,7 +70,7 @@ export function createServerWorldWithoutHero(
   });
 }
 
-export function withTestHeroBack<T extends HeroBoard>(board: T, heroId?: string): T {
-  standTestHeroBack(board, heroId);
+export function withTestHeroBack<T extends HeroBoard>(board: T): T {
+  standTestHeroBack(board);
   return board;
 }

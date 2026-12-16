@@ -22,7 +22,7 @@ const world = shallowReactive<{
   currentLocationKey: LocationKey;
   dirtyTick: number;
 }>({
-  map: new HexMapModel(testTokens()),
+  map: testTokens().adopt(new HexMapModel()),
   currentLocationKey: 'silesia',
   dirtyTick: 0,
 });
@@ -40,7 +40,7 @@ function tile(columnIndex: number, rowIndex: number, key?: THexobjectKey): HexTi
 }
 
 function board(location: LocationKey, tiles: HexTileModel[]) {
-  const map = new HexMapModel(testTokens());
+  const map = testTokens().adopt(new HexMapModel());
   map.tiles = tiles;
   world.map = map;
   world.currentLocationKey = location;

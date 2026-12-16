@@ -15,11 +15,12 @@ import { buildServerWorld, type ServerWorld } from './server-world';
 import { deserializeWorldDocument } from './static-board-document';
 import { GameBoards } from './game-boards';
 import type { Presence } from '../aggregates/progress-state';
-import { liftHero, placeHeroOn, standHeroAt } from './hero-presence';
+import { standHeroAt } from './hero-presence';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../utils/hex-utils';
 import { boardJsonOf, type BoardDocument } from '../boards/board-document';
-import HexMapModel from '../map/models/hex-map-model';
+
+import { boardFromJson } from './game-boards';
 
 interface BoardPlace {
   locationKey: LocationKey;
@@ -84,16 +85,10 @@ export function openBoard(
       return openVisitBoard(source, game);
   }
   if (!('heroId' in ctx)) throw new Error(`openBoard ${source.kind} needs a hero context`);
-  const { heroId } = ctx;
   const mapId = sourceMapIdOf(source);
-  const held = mapId === null ? null : game.boardOf(mapId);
-  const carried = held
-    ? liftHero({ mapId: mapId!, map: held, heroCoordinates: null }, heroId)
-    : null;
   const world = game.open(mapId, (into) => openInto(source, ctx, into));
-  if (carried) placeHeroOn(world, carried);
-  else if (ctx.presence?.mapId === world.mapId)
-    standHeroAt(world, heroId, presenceCellOf(source, world, ctx.presence.coordinates));
+  if (ctx.presence?.mapId === world.mapId)
+    standHeroAt(world, presenceCellOf(source, world, ctx.presence.coordinates));
   return world;
 }
 
@@ -163,7 +158,7 @@ function openVisitBoard(source: VisitSource, game: GameBoards): ServerWorld {
     worldSeed,
     owner: 'VISIT',
     descriptor: null,
-    map: HexMapModel.fromJSON(boardJsonOf(board), 0, {
+    map: boardFromJson(boardJsonOf(board), 0, {
       keepUseActions: true,
       tokens: into.tokens,
       tokenIds: { boardId: mapId, next: nextTokenSerial },

@@ -9,7 +9,7 @@ import { applyEffectsCommand } from '@hexoflat/engine/effects/apply-effects';
 import { GameBoards } from '@hexoflat/engine/world/game-boards';
 import { restoreBattleDocument } from '@hexoflat/engine/battle/battle-document';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
-import { coveredOrTopTokenOn } from '@hexoflat/engine/world/token-commands';
+import { coveredOrTopTokenOn, tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
 import type { Db } from '../db/db.module';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
@@ -84,7 +84,7 @@ export function standBesideObject(
   const gate = held.map.tiles.find(
     (tile) => coveredOrTopTokenOn(held.map, tile)?.hexobjectKey === key,
   )!;
-  if (gate.coveredTokenId !== null)
+  if (tokenIdOn(held.map, gate, 'COVERED') !== null)
     applyEffectsCommand(
       { map: held.map, heroes: {} },
       {
@@ -94,8 +94,10 @@ export function standBesideObject(
     );
   const near = new Set(getHexNeighbors(gate.coordinates).map(coordinateKey));
   const stand = held.map.tiles.find(
-    ({ coordinates, tokenId, terrain }) =>
-      near.has(coordinateKey(coordinates)) && tokenId === null && terrain === 'ground',
+    (tile) =>
+      near.has(coordinateKey(tile.coordinates)) &&
+      tokenIdOn(held.map, tile) === null &&
+      tile.terrain === 'ground',
   )!;
   gate.isRevealed = true;
   teleportHero(held, stand.coordinates);

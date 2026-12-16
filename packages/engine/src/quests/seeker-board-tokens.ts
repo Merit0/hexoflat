@@ -1,6 +1,5 @@
 import type { ContainerState } from '../containers';
 import type { THexobject } from '../abstraction/hexobject-abstraction';
-import { objectOfDocumentToken, type BoardDocument } from '../boards/board-document';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
@@ -87,11 +86,5 @@ export function seekerGround(board: SeekerBoard): GroundStack[] {
       const token = tokenOn(map, tile);
       return token ? [{ token, at: tile.coordinates }] : [];
     }),
-  );
-}
-
-export function savedSeekerGround(board: BoardDocument): GroundStack[] {
-  return lootStacks(
-    board.tokens.map((token) => ({ token: objectOfDocumentToken(token), at: token.at })),
   );
 }

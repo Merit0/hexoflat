@@ -10,6 +10,7 @@ import { countItem } from '../inventory/plan-stock';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { testGame } from '../world/game-boards-test-setup';
+import { tokenIdOn } from '../world/token-commands';
 
 const SCROLL = HEXOBJECT_KEYS.RETURN_SCROLL;
 
@@ -29,10 +30,12 @@ export function setup(
     seed: '',
     game: testGame(),
   });
-  const free = map.tiles.filter((t) => t.terrain === 'ground' && t.tokenId === null && !t.exit);
+  const free = map.tiles.filter(
+    (t) => t.terrain === 'ground' && tokenIdOn(map, t) === null && !t.exit,
+  );
   const isFree = (c: IHexCoordinates) => {
     const n = map.tiles.find((x) => coordinateKey(x.coordinates) === coordinateKey(c));
-    return !!n && n.terrain === 'ground' && n.tokenId === null && !n.exit;
+    return !!n && n.terrain === 'ground' && tokenIdOn(map, n) === null && !n.exit;
   };
   const heroTile = free.find((t) => getHexNeighbors(t.coordinates).some(isFree))!;
   const hero = buildHero({ coordinates: { ...heroTile.coordinates } });

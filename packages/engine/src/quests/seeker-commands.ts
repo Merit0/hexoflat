@@ -17,7 +17,7 @@ import {
 import { hexDistance } from '../utils/hex-utils';
 import { seekerFieldView, type SeekerEntrance } from './cloned-field';
 import type { GameBoards } from '../world/game-boards';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+
 import { presenceOn } from '../world/board-arrival';
 import { stepHero } from '../world/hero-presence';
 import {
@@ -99,11 +99,7 @@ const questRunDocSchema = z
     camp: presenceSchema.nullable(),
     suspended: z.boolean().optional(),
   })
-  .strict()
-  .refine(
-    ({ board }) => board.board.tokens.some(({ key }) => key === HEXOBJECT_KEYS.CAMPING_ENTRANCE),
-    { path: ['board'], message: 'SEEKER_DOOR_MISSING' },
-  );
+  .strict();
 
 export function parseQuestRunDoc(raw: string): QuestRunDoc {
   const value = parseSaveDocument(raw, 'srv-quest');
@@ -162,14 +158,14 @@ function enterRun(
   command: Extract<QuestRunCommand, { type: 'QUEST_ENTER' }>,
 ): QuestRunOutcome {
   const { game, progress } = input;
-  const { heroId, questId } = command.payload;
+  const { questId } = command.payload;
   const doc = input.doc && isStaleSuspendedRun(input.doc, progress) ? null : input.doc;
   if (doc && !doc.suspended) return { ok: false, code: 'QUEST_IN_PROGRESS', events: [] };
   if (doc && doc.run.offerId !== questId)
     return { ok: false, code: 'OTHER_QUEST_SUSPENDED', events: [] };
   if (!input.entrance) return { ok: false, code: 'NOT_AT_QUEST_ENTRANCE', events: [] };
   if (doc) {
-    const hero = standOnQuestBoard(game, doc, heroId);
+    const hero = standOnQuestBoard(game, doc);
     return {
       ok: true,
       progress: { ...progress, presence: presenceOn(hero) },
@@ -202,7 +198,7 @@ function enterRun(
     board,
     camp: input.camp ?? progress.presence,
   };
-  const hero = standOnQuestBoard(game, visit, heroId);
+  const hero = standOnQuestBoard(game, visit);
   return {
     ok: true,
     progress: { ...entered.progress, presence: presenceOn(hero) },
@@ -228,13 +224,12 @@ export function executeQuestRunCommand(input: QuestRunInput): QuestRunOutcome {
     };
   }
   if (doc.suspended) return { ok: false, code: 'QUEST_SUSPENDED', events: [] };
-  const { heroId } = command.payload;
   if (command.type === 'QUEST_PAUSE') {
     const exit = seekerBoardView(doc.board).exit;
     if (hexDistance(positionOf(doc.run), exit) !== 1)
       return { ok: false, code: 'NOT_ADJACENT', events: [] };
-    standOnQuestBoard(game, doc, heroId);
-    leaveQuestBoard(game, doc, heroId);
+    standOnQuestBoard(game, doc);
+    leaveQuestBoard(game, doc);
     return {
       ok: true,
       progress: { ...progress, presence: doc.camp },
@@ -249,7 +244,7 @@ export function executeQuestRunCommand(input: QuestRunInput): QuestRunOutcome {
   }
   const { run } = doc;
   const board = loadSeekerBoard(doc.board, run.seed, game);
-  const hero = standOnQuestBoard(game, doc, heroId);
+  const hero = standOnQuestBoard(game, doc);
   const result: SeekerResult =
     command.type === 'QUEST_STEP'
       ? seekerStep(progress, run, command.payload.hex, board)
@@ -267,9 +262,9 @@ export function executeQuestRunCommand(input: QuestRunInput): QuestRunOutcome {
               : seekerGiveUp(progress, run);
   if (!result.ok) return { ok: false, code: result.reason, events: result.events };
   const ended = result.run.phase === 'ended';
-  if (ended) leaveQuestBoard(game, doc, heroId);
+  if (ended) leaveQuestBoard(game, doc);
   else {
-    stepHero(hero, heroId, positionOf(result.run));
+    stepHero(hero, positionOf(result.run));
   }
   return {
     ok: true,

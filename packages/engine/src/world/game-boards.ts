@@ -1,7 +1,13 @@
 import type { THexobject } from '../abstraction/hexobject-abstraction';
-import type HexMapModel from '../map/models/hex-map-model';
-import { BoardNotLoadedError } from '../map/models/board-token-store';
-import { TokenIdTakenError, TokenRegistry } from '../map/models/token-registry';
+import HexMapModel, {
+  type BoardJsonOptions,
+  type ISerializedHexMap,
+} from '../map/models/hex-map-model';
+import {
+  BoardNotLoadedError,
+  TokenIdTakenError,
+  TokenRegistry,
+} from '../map/models/token-registry';
 import { TokenEventSink } from './token-events';
 
 export interface LoadedBoard {
@@ -10,6 +16,10 @@ export interface LoadedBoard {
 }
 
 const gamesOfRegistries = new WeakMap<TokenRegistry, GameBoards>();
+
+export function newBoard(tokens: TokenRegistry): HexMapModel {
+  return tokens.adopt(new HexMapModel());
+}
 
 export class GameBoards {
   readonly tokens = new TokenRegistry();
@@ -22,7 +32,7 @@ export class GameBoards {
   }
 
   static ofBoard(map: HexMapModel): GameBoards {
-    const { registry } = map.tokens;
+    const registry = TokenRegistry.of(map);
     const game = registry ? gamesOfRegistries.get(registry) : undefined;
     if (!game) throw new BoardNotLoadedError();
     return game;
@@ -55,9 +65,9 @@ export class GameBoards {
   load(board: LoadedBoard): void {
     const held = this.boards.get(board.mapId);
     if (held === board.map) return;
-    if (!board.map.tokens.loaded) throw new BoardNotLoadedError();
+    if (!TokenRegistry.of(board.map)) throw new BoardNotLoadedError();
     if (held) this.unload(board.mapId);
-    board.map.tokens.moveTo(this.tokens);
+    this.tokens.adopt(board.map);
     this.boards.set(board.mapId, board.map);
     this.boardIds.set(board.map, board.mapId);
   }
@@ -65,7 +75,7 @@ export class GameBoards {
   unload(mapId: string): void {
     const held = this.boards.get(mapId);
     if (!held) return;
-    held.tokens.unload();
+    this.tokens.release(held);
     this.boards.delete(mapId);
     this.boardIds.delete(held);
   }
@@ -87,7 +97,16 @@ export class GameBoards {
   }
 
   placedOn(id: string): string | null {
-    for (const [mapId, map] of this.boards) if (map.tokens.holds(id)) return mapId;
-    return null;
+    const place = this.tokens.placeOf(id);
+    return place ? this.boardIdOf(place.board) : null;
   }
+}
+
+export function boardFromJson(
+  raw: ISerializedHexMap,
+  now: number,
+  options: BoardJsonOptions & { tokens: TokenRegistry },
+): HexMapModel {
+  const { tokens, ...rest } = options;
+  return tokens.adopt(HexMapModel.fromJSON(raw, now, rest));
 }

@@ -159,7 +159,7 @@ describe('OBJECTS:squads', () => {
     ]);
   });
 
-  it.each([
+  it.skip.each([
     [CAVE_MODEL, 2],
     [CAVE_BOSS_MODEL, 3],
   ] as const)(

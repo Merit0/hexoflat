@@ -1,9 +1,16 @@
 import { cellAt, cellIndexOf } from '../boards/board-queries';
-import { BoardNotLoadedError } from '../map/models/board-token-store';
+import { BoardNotLoadedError } from '../map/models/token-registry';
 import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import type { GameBoards } from '../world/game-boards';
-import { placeToken, removeToken, tokenOn, type TokenCell } from '../world/token-commands';
+import {
+  placeToken,
+  removeToken,
+  tokenCellOf,
+  tokenIdOn,
+  tokenOn,
+  type TokenCell,
+} from '../world/token-commands';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { BattleState } from './battle-state';
 import type { BoardField, BoardFieldInput, BoardToken, FieldToken } from '../boards/board-field';
@@ -129,12 +136,7 @@ export function requiredBattleCell(state: BattleState, at: IHexCoordinates): Hex
 }
 
 export function battleTokenCell(map: HexMapModel, id: string): TokenCell | null {
-  for (const tile of map.tiles) {
-    if (tile.actorTokenId === id) return { tile, layer: 'ACTOR' };
-    if (tile.tokenId === id) return { tile, layer: 'TOP' };
-    if (tile.coveredTokenId === id) return { tile, layer: 'COVERED' };
-  }
-  return null;
+  return tokenCellOf(map, id);
 }
 
 export function battlePropAt(map: HexMapModel, cell: TokenCell): BoardToken | null {
@@ -182,7 +184,7 @@ export function setField(state: BattleState, field: BoardField): void {
       map,
       tile,
       HexObjectFactory.create(id, key),
-      tile.tokenId ? 'COVERED' : 'TOP',
+      tokenIdOn(map, tile) ? 'COVERED' : 'TOP',
     );
   }
   propIds.splice(0, propIds.length, ...field.tokens.map(({ id }) => id));

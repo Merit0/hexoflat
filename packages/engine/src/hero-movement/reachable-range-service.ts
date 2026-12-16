@@ -2,6 +2,7 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import type HexMapModel from '../map/models/hex-map-model';
 import { cellIndexOf, enterableNeighbours, HERO_STEP } from '../boards/board-queries';
 import { coordinateKey } from '../utils/hex-utils';
+import { boardCellsWithTokens } from '../world/token-commands';
 
 export function getReachableTileDistances(
   map: HexMapModel,
@@ -10,6 +11,7 @@ export function getReachableTileDistances(
 ): Map<string, number> {
   const safeRadius = Math.max(0, Math.floor(radius || 0));
   const index = cellIndexOf(map);
+  const tokens = boardCellsWithTokens(map);
   const startKey = coordinateKey(start);
   const distances = new Map<string, number>([[startKey, 0]]);
   const queue: IHexCoordinates[] = [{ ...start }];
@@ -21,7 +23,7 @@ export function getReachableTileDistances(
 
     if (currentDistance >= safeRadius) continue;
 
-    for (const neighbor of enterableNeighbours(index, current, HERO_STEP, map)) {
+    for (const neighbor of enterableNeighbours(index, current, HERO_STEP, tokens)) {
       const nextKey = coordinateKey(neighbor.coordinates);
       const nextDistance = currentDistance + 1;
 

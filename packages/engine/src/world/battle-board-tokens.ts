@@ -4,17 +4,17 @@ import { HexObjectFactory } from '../factory/hex-object-factory';
 import { battleTokenKeyOfKind } from '../battle/battle-catalogue';
 import type { LocationKey } from '../registry/location-key';
 import { GameBoards } from './game-boards';
-import { heroSpotOf, placeHero, transferHero } from './hero-token';
 import { openBattleMap } from '../battle/battlefield';
 import {
-  changeTokenState,
   moveToken,
   placeToken,
   removeToken,
   restoreToken,
   type TokenCell,
+  tokenIdOn,
+  tokenOn,
 } from './token-commands';
-import { returnHexOf } from './hero-presence';
+import { carryHero, returnHexOf } from './hero-presence';
 import type { ServerWorld } from './server-world';
 import { battleTokenCell, bindBattleBoard, requiredBattleCell } from '../battle/participants';
 import type { BattleCreatureView, BattleState } from '../battle/battle-state';
@@ -52,38 +52,33 @@ export function loadBattleBoard(
   );
 
   function put({ tile, layer }: TokenCell, token: THexobject) {
-    if (restoring) restoreToken(tile, layer, token);
+    if (restoring) restoreToken(map, tile, layer, token);
     else placeToken('CROUPIER', map, tile, token, layer);
   }
 
   for (const { id, key, at } of field.tokens) {
     const tile = requiredBattleCell(state, at);
-    put({ tile, layer: tile.tokenId ? 'COVERED' : 'TOP' }, HexObjectFactory.create(id, key));
+    put(
+      { tile, layer: tokenIdOn(map, tile) ? 'COVERED' : 'TOP' },
+      HexObjectFactory.create(id, key),
+    );
   }
   for (const { pos, layer: savedLayer, ...participant } of [...creatures].sort(
     (a, b) => Number(a.hp === 0) - Number(b.hp === 0),
   )) {
     const tile = requiredBattleCell(state, pos);
-    const hero = participant.side === 'heroes';
     const layer = savedLayer ?? (participant.hp !== 0 ? 'ACTOR' : 'TOP');
-    const held = hero ? heroSpotOf(game, participant.id) : null;
-    if (held && !restoring) transferHero('CROUPIER', game, participant.id, state.boardId, pos);
-    else if (held) {
-      const token = removeToken('CROUPIER', held.map, held.tile, held.layer)!;
-      placeToken('CROUPIER', map, tile, token, layer);
-    } else {
-      if (layer === 'TOP' && tile.tokenId) {
-        if (restoring) {
-          const covered = map.tokens.get(tile.tokenId, 'TOP')!;
-          restoreToken(tile, 'COVERED', covered);
-          restoreToken(tile, 'TOP', null);
-        } else moveToken('CROUPIER', map, { tile, layer: 'TOP' }, { tile, layer: 'COVERED' });
-      }
-      put(
-        { tile, layer },
-        HexObjectFactory.create(participant.id, battleTokenKeyOfKind(participant.kind)),
-      );
+    if (layer === 'TOP' && tokenIdOn(map, tile)) {
+      if (restoring) {
+        const covered = tokenOn(map, tile)!;
+        restoreToken(map, tile, 'TOP', null);
+        restoreToken(map, tile, 'COVERED', covered);
+      } else moveToken('CROUPIER', map, { tile, layer: 'TOP' }, { tile, layer: 'COVERED' });
     }
+    put(
+      { tile, layer },
+      HexObjectFactory.create(participant.id, battleTokenKeyOfKind(participant.kind)),
+    );
     initializeParticipant(state, participant, tile, restoring === true);
   }
 }
@@ -99,13 +94,9 @@ export function liftBattleTokens(
   const board = game.boardOf(boardId);
   const spot = board && battleTokenCell(board, heroId);
   if (spot && at) {
-    const targetGame = GameBoards.ofBoard(destination.map);
-    targetGame.load(destination);
-    const token = removeToken('CROUPIER', board, spot.tile, spot.layer)!;
-    placeHero('CROUPIER', targetGame, destination.mapId, at, token);
-    const { battleParticipant: _, battleShields: _shields, ...state } = token;
-    const tile = heroSpotOf(targetGame, heroId)!.tile;
-    changeTokenState('CROUPIER', destination.map, tile, state, 'ACTOR', true);
+    GameBoards.ofBoard(destination.map).load(destination);
+    removeToken('CROUPIER', board, spot.tile, spot.layer);
+    carryHero(destination, at);
   }
   game.unload(boardId);
 }

@@ -10,7 +10,9 @@ import {
   moveToken,
   removeToken,
   restoreTokenState,
+  tokenIdOn,
   tokenOn,
+  tokenOnBoard,
 } from '../world/token-commands';
 import type {
   BattleCreature,
@@ -68,7 +70,7 @@ export function placedAt(participant: BattleCreature, at: IHexCoordinates): Batt
 }
 
 function storedParticipant(state: BattleState, id: string) {
-  const token = boardOfBattle(state).tokens.byId(id);
+  const token = tokenOnBoard(boardOfBattle(state), id);
   if (!token?.battleParticipant) throw new Error(`PARTICIPANT_MISSING: ${id}`);
   return token.battleParticipant;
 }
@@ -82,7 +84,7 @@ export function participantById(store: ParticipantSource, id: string): BattleCre
     views = new Map<string, BattleCreature>();
     battleParticipants.set(store, views);
   }
-  if (!boardOfBattle(store).tokens.byId(id)?.battleParticipant) return null;
+  if (!tokenOnBoard(boardOfBattle(store), id)?.battleParticipant) return null;
   const existing = views.get(id);
   if (existing) return existing;
   const read = () => storedParticipant(store, id);
@@ -151,11 +153,7 @@ export function shieldsOf(store: ShieldStore): IHexCoordinates[] {
 }
 
 export function participantShields(state: BattleState, id: string): IHexCoordinates[] {
-  return (
-    boardOfBattle(state)
-      .tokens.byId(id)
-      ?.battleShields?.map((at) => ({ ...at })) ?? []
-  );
+  return tokenOnBoard(boardOfBattle(state), id)?.battleShields?.map((at) => ({ ...at })) ?? [];
 }
 
 export function setShields(state: BattleState, shields: IHexCoordinates[]): void {
@@ -227,7 +225,7 @@ export function moveFieldToken(state: BattleState, token: BoardToken, to: IHexCo
   const board = boardOfBattle(state);
   const from = battleTokenCell(board, token.id)!;
   const tile = requiredBattleCell(state, to);
-  const layer = tile.tokenId === null ? 'TOP' : 'COVERED';
+  const layer = tokenIdOn(board, tile) === null ? 'TOP' : 'COVERED';
   moveToken('CROUPIER', board, from, { tile, layer });
 }
 
@@ -278,12 +276,12 @@ function writeParticipant(
   if (restoring) restoreTokenState(token, next);
   else changeTokenState('CROUPIER', map, tile, next, spot.layer, true);
   if (killed && spot.layer === 'ACTOR') {
-    if (tile.tokenId)
+    if (tokenIdOn(map, tile))
       moveToken('CROUPIER', map, { tile, layer: 'TOP' }, { tile, layer: 'COVERED' });
     moveToken('CROUPIER', map, spot, { tile, layer: 'TOP' });
   } else if (revive) {
     moveToken('CROUPIER', map, spot, { tile, layer: 'ACTOR' });
-    if (tile.coveredTokenId)
+    if (tokenIdOn(map, tile, 'COVERED'))
       moveToken('CROUPIER', map, { tile, layer: 'COVERED' }, { tile, layer: 'TOP' });
   }
 }
@@ -365,7 +363,7 @@ export function setParticipantContainer(
 }
 
 export function participantContainer(state: BattleState, id: string): ContainerState | undefined {
-  return boardOfBattle(state).tokens.byId(id)?.container;
+  return tokenOnBoard(boardOfBattle(state), id)?.container;
 }
 
 export function retainParticipants(state: BattleState, ids: string[]): void {

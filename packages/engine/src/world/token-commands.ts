@@ -1,10 +1,12 @@
 import type { THexobject } from '../abstraction/hexobject-abstraction';
-import { BoardNotLoadedError, type TokenLayer } from '../map/models/board-token-store';
+import { BoardNotLoadedError, TokenRegistry, type TokenLayer } from '../map/models/token-registry';
 import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { assertNever } from '../utils/assert-never';
+import type { BoardCells } from '../boards/board-queries';
 import { GameBoards } from './game-boards';
 import type { TokenActor, TokenSpot } from './token-events';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 
 export type TokenCommandCode =
   'TOKEN_ACTOR_REFUSED' | 'TOKEN_CELL_TAKEN' | 'TOKEN_MISSING' | 'TOKEN_ID_CHANGED';
@@ -30,20 +32,49 @@ export type TokenChange =
   | { kind: 'move'; from: TokenLayer; to: TokenLayer }
   | { kind: 'state'; token: THexobject; layer: TokenLayer };
 
-type TokenCellIds = Pick<HexTileModel, 'tokenId' | 'coveredTokenId'> &
-  Partial<Pick<HexTileModel, 'actorTokenId'>>;
+type TokenCellAt = Pick<HexTileModel, 'coordinates'>;
 
-function idOn(tile: TokenCellIds, layer: TokenLayer): string | null {
-  switch (layer) {
-    case 'TOP':
-      return tile.tokenId;
-    case 'COVERED':
-      return tile.coveredTokenId;
-    case 'ACTOR':
-      return tile.actorTokenId ?? null;
-    default:
-      return assertNever(layer);
-  }
+function registryOf(map: HexMapModel): TokenRegistry {
+  const registry = TokenRegistry.of(map);
+  if (!registry) throw new BoardNotLoadedError();
+  return registry;
+}
+
+export function tokenIdOn(
+  map: HexMapModel,
+  tile: TokenCellAt,
+  layer: TokenLayer = 'TOP',
+): string | null {
+  return registryOf(map).idAt(map, tile.coordinates, layer);
+}
+
+export function tokenAtHex(map: HexMapModel, at: IHexCoordinates): THexobject | null {
+  return tokenOn(map, { coordinates: at });
+}
+
+export function tokenOnBoard(map: HexMapModel, id: string): THexobject | null {
+  const registry = registryOf(map);
+  return registry.holds(map, id) ? registry.get(id) : null;
+}
+
+export function tokenCellOf(map: HexMapModel, id: string): TokenCell | null {
+  const place = registryOf(map).placeOf(id);
+  if (!place || place.board !== map) return null;
+  const tile = map.tileAt(place.at);
+  return tile ? { tile, layer: place.layer } : null;
+}
+
+export function boardCellsWithTokens(map: HexMapModel): BoardCells<HexTileModel> {
+  if (!TokenRegistry.of(map)) return { tiles: map.tiles };
+  return {
+    tiles: map.tiles,
+    tokenAt: (cell, layer) => tokenOn(map, cell, layer),
+  };
+}
+
+export function tokensOnBoard(map: HexMapModel, layer?: TokenLayer): THexobject[] {
+  const registry = registryOf(map);
+  return registry.idsOn(map, layer).map((id) => registry.get(id)!);
 }
 
 const spotOf = (tile: HexTileModel, layer: TokenLayer): TokenSpot => ({
@@ -81,30 +112,42 @@ function changedFields(before: THexobject, after: THexobject): string[] {
 }
 
 export function tokenOn(
-  map: Pick<HexMapModel, 'tokens'>,
-  tile: TokenCellIds,
+  map: HexMapModel,
+  tile: TokenCellAt,
   layer: TokenLayer = 'TOP',
 ): THexobject | null {
-  const id = idOn(tile, layer);
+  const registry = registryOf(map);
+  const id = registry.idAt(map, tile.coordinates, layer);
   if (id === null) return null;
-  const { registry } = map.tokens;
-  if (!registry) throw new BoardNotLoadedError();
   const token = registry.get(id);
   if (!token)
     throw new TokenCommandError('TOKEN_MISSING', `token ${id} is not in the game registry`);
   return token;
 }
 
-export function coveredOrTopTokenOn(map: HexMapModel, tile: TokenCellIds): THexobject | null {
+export function coveredOrTopTokenOn(map: HexMapModel, tile: TokenCellAt): THexobject | null {
   return tokenOn(map, tile, 'COVERED') ?? tokenOn(map, tile, 'TOP');
 }
 
-export function restoreToken(
-  tile: HexTileModel,
+function holdOn(
+  map: HexMapModel,
+  tile: TokenCellAt,
   layer: TokenLayer,
   token: THexobject | null,
 ): void {
-  tile.holdToken(layer, token);
+  const registry = registryOf(map);
+  const held = registry.idAt(map, tile.coordinates, layer);
+  if (held !== null && held !== token?.id) registry.take(held);
+  if (token) registry.put(token, { board: map, at: tile.coordinates, layer });
+}
+
+export function restoreToken(
+  map: HexMapModel,
+  tile: TokenCellAt,
+  layer: TokenLayer,
+  token: THexobject | null,
+): void {
+  holdOn(map, tile, layer, token);
 }
 
 export function restoreTokenState(live: THexobject, saved: THexobject): THexobject {
@@ -123,12 +166,12 @@ export function placeToken(
 ): void {
   onlyCroupier(actor, 'place');
   const game = GameBoards.ofBoard(map);
-  if (idOn(tile, layer) !== null)
+  if (tokenIdOn(map, tile, layer) !== null)
     throw new TokenCommandError(
       'TOKEN_CELL_TAKEN',
       `${layer} of ${tile.tileId || 'the cell'} is taken`,
     );
-  tile.holdToken(layer, token);
+  holdOn(map, tile, layer, token);
   game.tokenEvents.push({
     type: 'TOKEN_PLACED',
     payload: { ...base(game, actor, map, token.id), ...spotOf(tile, layer) },
@@ -145,7 +188,7 @@ export function removeToken(
   const game = GameBoards.ofBoard(map);
   const token = tokenOn(map, tile, layer);
   if (!token) return null;
-  tile.holdToken(layer, null);
+  holdOn(map, tile, layer, null);
   game.tokenEvents.push({
     type: 'TOKEN_REMOVED',
     payload: { ...base(game, actor, map, token.id), ...spotOf(tile, layer) },
@@ -161,13 +204,13 @@ export function moveToken(
 ): void {
   const game = GameBoards.ofBoard(map);
   const token = heldOn(map, from.tile, from.layer);
-  if (idOn(to.tile, to.layer) !== null)
+  if (tokenIdOn(map, to.tile, to.layer) !== null)
     throw new TokenCommandError(
       'TOKEN_CELL_TAKEN',
       `${to.layer} of ${to.tile.tileId || 'the cell'} is taken`,
     );
-  to.tile.holdToken(to.layer, token);
-  from.tile.holdToken(from.layer, null);
+  holdOn(map, from.tile, from.layer, null);
+  holdOn(map, to.tile, to.layer, token);
   game.tokenEvents.push({
     type: 'TOKEN_MOVED',
     payload: {
@@ -193,7 +236,10 @@ export function changeTokenState(
   const changed = changedFields(current, next);
   if (!changed.length) return;
   if (preserveInstance) restoreTokenState(current, next);
-  else tile.holdToken(layer, next);
+  else {
+    holdOn(map, tile, layer, null);
+    holdOn(map, tile, layer, next);
+  }
   game.tokenEvents.push({
     type: 'TOKEN_STATE_CHANGED',
     payload: { ...base(game, actor, map, current.id), ...spotOf(tile, layer), changed },

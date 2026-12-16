@@ -124,7 +124,7 @@ export function enterPortalWorld(run: PortalRun): TravelOutcome {
   }
   const stand = !isDelveLocation(to) && anchor ? freeCellNear(destination.map, anchor) : null;
   const arrival = requireArrival(stand ?? destination.heroCoordinates, 'PORTAL', destination);
-  carryHero(world, destination, run.heroId, arrival);
+  carryHero(destination, arrival);
   const fog = revealForHero(destination, arrival, run.inventory, 'portal');
   const touched = removeClosedPortals(events, [world, destination], run);
   progress.portal = hero.portal ?? null;

@@ -40,6 +40,7 @@ import { requireArrival } from './board-arrival';
 import { GameBoards } from './game-boards';
 import { BOARD_WORLD_FORMAT, documentFormatOf } from './world-document-format';
 import { returnHexOf } from './hero-presence';
+import { boardFromJson } from './game-boards';
 
 export interface ServerWorld {
   locationKey: LocationKey;
@@ -179,17 +180,14 @@ function hydrateWorld<T extends ClientEngagement>(
   const mapData = parsed.map;
   const boardId = MapRegistry.get(parsed.locationKey).staticDrawing?.id;
   const delveSerial = isDelve ? parsed.nextTokenSerial : undefined;
-  const map = HexMapModel.fromJSON(mapData, now, {
+  const map = boardFromJson(mapData, now, {
     keepUseActions: true,
     tokens: game.tokens,
     ...(boardId
       ? {
           tokenIds: {
             boardId,
-            next: nextPlaySerial(
-              boardId,
-              mapData.tiles.flatMap((tile) => (tile.hexobject ? [tile.hexobject.id] : [])),
-            ),
+            next: nextPlaySerial(boardId, []),
           },
         }
       : {}),

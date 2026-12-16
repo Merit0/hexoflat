@@ -8,6 +8,7 @@ import { GameBoards } from './game-boards';
 import { diffTiles, snapshotTiles } from './tile-diff';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
+import { boardFromJson } from './game-boards';
 
 export function tileOf(map: HexMapModel, at: IHexCoordinates) {
   const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
@@ -20,7 +21,7 @@ export const MOVE_TO = { columnIndex: 1, rowIndex: 0 };
 
 export function moveBoard(game: GameBoards): HexMapModel {
   const cells = [MOVE_TO, { columnIndex: 2, rowIndex: 0 }, MOVE_FROM];
-  return HexMapModel.fromJSON(
+  return boardFromJson(
     {
       name: 'move',
       width: 5,
@@ -49,7 +50,7 @@ export function moveScene() {
     HexObjectFactory.create('move:4:1', HEXOBJECT_KEYS.SWORD),
   );
   const game = testGame();
-  const copy = HexMapModel.fromJSON(server.toJSON(), 0, { tokens: game.tokens });
+  const copy = boardFromJson(server.toJSON(), 0, { tokens: game.tokens });
   const before = snapshotTiles(server);
   putTestToken(server, tileOf(server, MOVE_TO), tokenOn(server, tileOf(server, MOVE_FROM)));
   putTestToken(server, tileOf(server, MOVE_FROM), null);

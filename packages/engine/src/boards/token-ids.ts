@@ -1,4 +1,3 @@
-import type HexMapModel from '../map/models/hex-map-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../utils/hex-utils';
 
@@ -18,18 +17,6 @@ export function hoverId(at: IHexCoordinates): string {
 
 export function playTokenId(boardId: string, serial: number): string {
   return `${boardId}:t${serial}`;
-}
-
-export function assertDrawnTokenIds(map: HexMapModel, boardId: string): void {
-  for (const tile of map.tiles) {
-    if (tile.coveredTokenId !== null)
-      throw new Error(`static board "${boardId}" draws a covered token`);
-    const id = drawnTokenId(boardId, tile.coordinates);
-    if (tile.tokenId !== null && tile.tokenId !== id)
-      throw new Error(
-        `static board "${boardId}" holds token "${tile.tokenId}" where "${id}" is drawn`,
-      );
-  }
 }
 
 export function nextPlaySerial(boardId: string, ids: Iterable<string>): number {

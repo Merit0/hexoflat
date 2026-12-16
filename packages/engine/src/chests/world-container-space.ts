@@ -27,7 +27,7 @@ import { grantDelveKey } from '../delves/delve-keys';
 import type { IInventoryDraft } from '../inventory/apply-stock';
 import type { SquadWorld } from '../squads/squad-actions';
 import { applyEffectsCommand } from '../effects/apply-effects';
-import { changeTokenState, placeToken, tokenOn } from '../world/token-commands';
+import { changeTokenState, placeToken, tokenIdOn, tokenOn } from '../world/token-commands';
 
 const LOOT_TARGET_KEYS: readonly THexobjectKey[] = [
   HEXOBJECT_KEYS.CHEST,
@@ -81,7 +81,7 @@ export function worldChestSpace(
         'CROUPIER',
         world.map,
         tile,
-        HexObjectFactory.create(tile.tokenId!, HEXOBJECT_KEYS.CHEST_OPEN, {
+        HexObjectFactory.create(tokenIdOn(world.map, tile)!, HEXOBJECT_KEYS.CHEST_OPEN, {
           container: emptiedContainer(outcome.container),
         }),
       );

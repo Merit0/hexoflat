@@ -4,7 +4,7 @@ import { boardDocumentOf, boardDocumentSchema, boardJsonOf } from '../boards/boa
 import { boardGenerationSchema } from '../boards/pipeline/generation-diagnostics';
 import { CONTENT_VERSION } from '../content/content-version';
 import { entryPuzzleStateSchema } from '../delves/secret-path';
-import HexMapModel from '../map/models/hex-map-model';
+
 import { isDelveLocation, LOCATION_KEYS } from '../registry/location-key';
 import { engagementSchema } from '../squads/engagement';
 import { dropContextSchema } from '../tokens/drop-context';
@@ -13,6 +13,7 @@ import type { GameBoards } from './game-boards';
 import { worldDropContext, type ServerWorld } from './server-world';
 import { BOARD_WORLD_FORMAT } from './world-document-format';
 import { returnHexOf } from './hero-presence';
+import { boardFromJson } from './game-boards';
 
 const boardDescriptorSchema = z.discriminatedUnion('kind', [
   z.strictObject({
@@ -89,7 +90,7 @@ export function writeBoardWorld(world: ServerWorld): BoardWorldDocument {
 export function readBoardWorld(raw: unknown, now: number, game: GameBoards): ServerWorld {
   const doc = boardWorldDocumentSchema.parse(raw);
   const isDelve = isDelveLocation(doc.locationKey);
-  const map = HexMapModel.fromJSON(boardJsonOf(doc.board), now, {
+  const map = boardFromJson(boardJsonOf(doc.board), now, {
     keepUseActions: true,
     tokens: game.tokens,
     ...(isDelve && doc.nextTokenSerial

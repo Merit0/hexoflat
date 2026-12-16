@@ -2,7 +2,7 @@ import type HexMapModel from '../map/models/hex-map-model';
 import type { DomainEvent } from '../commands/types';
 import { coordinateKey } from '../utils/hex-utils';
 import type { ProjectedBoard } from './client-projection';
-import { tokenOn } from './token-commands';
+import { tokenIdOn, tokenOn } from './token-commands';
 import type { TokenEvent, TokenSpot, TokenStateChanged } from './token-events';
 
 export type ClientTokenEvent =
@@ -17,11 +17,13 @@ export function visibleTokenSpots(map: HexMapModel, visibility: ProjectedBoard) 
   const spots = new Map<string, string>();
   for (const tile of map.tiles) {
     const revealed = visibility === 'UNFOGGED' || tile.isRevealed;
-    if (tile.tokenId && (revealed || tokenOn(map, tile)?.alwaysVisible)) {
-      spots.set(spotKey({ at: tile.coordinates, layer: 'TOP' }), tile.tokenId);
+    const top = tokenIdOn(map, tile);
+    if (top && (revealed || tokenOn(map, tile)?.alwaysVisible)) {
+      spots.set(spotKey({ at: tile.coordinates, layer: 'TOP' }), top);
     }
-    if (tile.actorTokenId && revealed) {
-      spots.set(spotKey({ at: tile.coordinates, layer: 'ACTOR' }), tile.actorTokenId);
+    const actor = tokenIdOn(map, tile, 'ACTOR');
+    if (actor && revealed) {
+      spots.set(spotKey({ at: tile.coordinates, layer: 'ACTOR' }), actor);
     }
   }
   return spots;

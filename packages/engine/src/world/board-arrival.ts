@@ -43,9 +43,8 @@ export function presenceOn(
     const map = GameBoards.ofBoard(world.map).boardOf(mapId);
     const coordinates =
       map &&
-      (heroCellOf({ mapId, map, heroCoordinates: null }) ??
-        map.tiles.find((tile) => tokenOn(map, tile)?.hexobjectKey === HEXOBJECT_KEYS.HERO)
-          ?.coordinates);
+      map.tiles.find((tile) => tokenOn(map, tile)?.hexobjectKey === HEXOBJECT_KEYS.HERO)
+        ?.coordinates;
     if (coordinates) return { locationKey: world.locationKey, mapId, coordinates };
   }
   return {

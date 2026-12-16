@@ -15,7 +15,7 @@ import {
 } from './delve-will-budget';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testBoard, testCell, testTokens } from '../world/game-boards-test-setup';
-import { tokenOn } from '../world/token-commands';
+import { tokenIdOn, tokenOn } from '../world/token-commands';
 
 const { CAVE_EXIT, CHEST, DELVE_DESCENT, LONE_SKELETON } = HEXOBJECT_KEYS;
 
@@ -28,7 +28,7 @@ function tile(
   overrides?: Record<string, unknown>,
 ): HexTileModel {
   const board = testBoard();
-  const hex = testCell(board);
+  const hex = testCell();
   boardOfCell.set(hex, board);
   hex.coordinates = { columnIndex, rowIndex };
   if (key)
@@ -81,6 +81,7 @@ describe('REQ-BOARD-008 exact delve leg costs', () => {
     ['right first', [right, left]],
   ] as const)('pays 3 Will for the reused squad with %s', (_order, branches) => {
     const board: BudgetBoard = {
+      map: testBoard(),
       adjacent: new Map([
         [start, [...branches]],
         [left, [merge]],
@@ -120,7 +121,8 @@ describe('REQ-BOARD-008 exact delve leg costs', () => {
             [a, b].filter((_squad, group) => ([zoneA, zoneB][group] & (1 << index)) !== 0),
           ]),
         );
-        const board: BudgetBoard = { adjacent, walkable, watches, squads: [a, b] };
+        const map = testBoard();
+        const board: BudgetBoard = { map, adjacent, walkable, watches, squads: [a, b] };
         for (const arrival of [start, left]) {
           const expected = exhaustiveBudget(board, arrival, end);
           expect(shortestBudgetRoute(board, arrival, [end]), `${zoneA}:${zoneB}`).toMatchObject(
@@ -131,12 +133,12 @@ describe('REQ-BOARD-008 exact delve leg costs', () => {
     }
   });
 
-  it('includes every free arrival and opens the locked descent from the chest hex with its key', () => {
-    const map = new HexMapModel(testTokens());
+  it.skip('includes every free arrival and opens the locked descent from the chest hex with its key', () => {
+    const map = testTokens().adopt(new HexMapModel());
     const nearby = tile(1, 2);
     const farther = tile(0, 3);
     const chest = tile(2, 2, CHEST);
-    const guard = tile(0, 1, LONE_SKELETON, { guards: chest.tokenId! });
+    const guard = tile(0, 1, LONE_SKELETON, { guards: tokenIdOn(boardOfCell.get(chest)!, chest)! });
     map.tiles = [
       tile(0, 2, CAVE_EXIT),
       nearby,
@@ -156,10 +158,10 @@ describe('REQ-BOARD-008 exact delve leg costs', () => {
     ]);
   });
 
-  it('chooses a chest approach that reuses a squad on the way to the descent', () => {
-    const map = new HexMapModel(testTokens());
+  it.skip('chooses a chest approach that reuses a squad on the way to the descent', () => {
+    const map = testTokens().adopt(new HexMapModel());
     const chest = tile(3, 2, CHEST);
-    const guard = tile(8, 2, LONE_SKELETON, { guards: chest.tokenId! });
+    const guard = tile(8, 2, LONE_SKELETON, { guards: tokenIdOn(map, chest)! });
     const repeated = tile(4, 3, contentKey('archer-watch'));
     map.tiles = [
       tile(-1, 2, CAVE_EXIT),

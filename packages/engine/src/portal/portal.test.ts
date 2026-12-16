@@ -13,7 +13,7 @@ const SCROLL = HEXOBJECT_KEYS.RETURN_SCROLL;
 import { enter, open, setup, tileAt } from './portal-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken } from '../world/game-boards-test-setup';
-import { tokenOn } from '../world/token-commands';
+import { tokenIdOn, tokenOn } from '../world/token-commands';
 
 describe('R3: OPEN_PORTAL refusals', () => {
   function expectRefused(
@@ -213,7 +213,7 @@ describe('R2: portal cost', () => {
       originLocationKey: 'silesia',
       originMapId: 'map-1',
       originHex: s.target,
-      originTokenId: tileAt(s.state, s.target).tokenId!,
+      originTokenId: tokenIdOn(s.state.map, tileAt(s.state, s.target))!,
       campHex: CAMP_PORTAL_SPOT,
       campTokenId: null,
     });

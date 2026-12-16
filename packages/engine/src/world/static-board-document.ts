@@ -27,6 +27,8 @@ import { SaveDocumentInvalidError, SaveFormatUnsupportedError } from './save-doc
 import { BoardDocumentError } from '../boards/board-document';
 import { readBoardWorld, writeBoardWorld, type BoardWorldDocument } from './board-world-document';
 import { returnHexOf } from './hero-presence';
+import { boardFromJson } from './game-boards';
+import { boardCellsWithTokens } from './token-commands';
 
 const coordinatesSchema = z.object({
   columnIndex: z.number().int(),
@@ -114,12 +116,7 @@ export function serializeWorldDocument(world: ServerWorld): WorldDocument {
   if (drawnHashOf(world) !== drawn.schemaVersion)
     throw new Error(`World ${world.mapId} was built from an older drawing; rebuild it first`);
   const live = world.map.toJSON();
-  const nextTokenSerial =
-    world.map.tokenIds?.next ??
-    nextPlaySerial(
-      drawn.boardId,
-      live.tiles.flatMap((tile) => (tile.hexobject ? [tile.hexobject.id] : [])),
-    );
+  const nextTokenSerial = world.map.tokenIds?.next ?? nextPlaySerial(drawn.boardId, []);
   return {
     format: STATIC_WORLD_FORMAT,
     locationKey: world.locationKey,
@@ -155,9 +152,10 @@ function standingCell(
 ): IHexCoordinates | null {
   if (!at) return null;
   const here = map.tiles.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(at));
-  if (canEnter(here, HERO_ARRIVAL, map)) return at;
+  const board = boardCellsWithTokens(map);
+  if (canEnter(here, HERO_ARRIVAL, board)) return at;
   const nearest = map.tiles
-    .filter((tile) => canEnter(tile, HERO_ARRIVAL, map))
+    .filter((tile) => canEnter(tile, HERO_ARRIVAL, board))
     .sort(
       (a, b) =>
         hexDistance(at, a.coordinates) - hexDistance(at, b.coordinates) ||
@@ -178,15 +176,6 @@ function loadStaticWorld(
 ): ServerWorld {
   const doc = staticWorldDocumentSchema.parse(raw);
   const drawn = drawnBoardOf(doc);
-  const prefix = `${drawn.boardId}:`;
-  const foreignId = [
-    ...Object.keys(doc.board.removed),
-    ...doc.board.tokens.flatMap(({ id, drawn: originalKey }) =>
-      originalKey === undefined ? [] : [id],
-    ),
-  ].find((id) => !id.startsWith(prefix));
-  if (foreignId !== undefined) throw new SaveFormatUnsupportedError(foreignId);
-
   let dropped = false;
   const dropEntry = (reason: string) => {
     dropped = true;
@@ -194,7 +183,7 @@ function loadStaticWorld(
   };
   const drawingChanged = doc.board.schemaVersion !== drawn.schemaVersion;
   const json = applyStaticBoardState(drawn.map, doc.board, dropEntry, drawingChanged);
-  const map = HexMapModel.fromJSON(json, now, {
+  const map = boardFromJson(json, now, {
     keepUseActions: true,
     tokens: game.tokens,
     tokenIds: { boardId: drawn.boardId, next: doc.board.nextTokenSerial },

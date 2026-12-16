@@ -10,7 +10,7 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-regis
 import { placedSquads, type SquadObject } from '../squads/squad-state';
 import { squadSees, squadWatchRadius } from '../squads/squad-vision';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { coveredOrTopTokenOn, tokenOn } from '../world/token-commands';
+import { coveredOrTopTokenOn, tokenIdOn, tokenOn } from '../world/token-commands';
 
 const { CAVE_EXIT, CHEST, DELVE_DESCENT } = HEXOBJECT_KEYS;
 
@@ -31,6 +31,7 @@ export function budgetObject(map: HexMapModel, key: THexobjectKey): HexTileModel
 }
 
 export interface BudgetBoard {
+  map: HexMapModel;
   adjacent: ReadonlyMap<HexTileModel, HexTileModel[]>;
   walkable: ReadonlySet<HexTileModel>;
   watches: ReadonlyMap<HexTileModel, SquadObject[]>;
@@ -71,7 +72,7 @@ export function budgetBoard(map: HexMapModel): BudgetBoard {
       );
     }
   }
-  return { adjacent, walkable, watches, squads: groups.map(({ squad }) => squad) };
+  return { map, adjacent, walkable, watches, squads: groups.map(({ squad }) => squad) };
 }
 
 export function arrivalTiles(
@@ -191,7 +192,7 @@ function guardedChestRoute(
   ends: readonly HexTileModel[],
 ): (arrival: HexTileModel) => Route | null {
   const guards = board.squads.filter(
-    ({ creature }) => creature.guards === (chest.tokenId ?? undefined),
+    ({ creature }) => creature.guards === (tokenIdOn(board.map, chest) ?? undefined),
   );
   const stands = board.adjacent.get(chest) ?? [];
   const afterOpen = shortestRoutes(board, chest, ends, { ignoreStartWatch: true });

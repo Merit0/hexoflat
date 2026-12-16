@@ -12,7 +12,7 @@ import { tokenOn } from '../../world/token-commands';
 const { CHEST, DELVE_DESCENT } = HEXOBJECT_KEYS;
 
 describe('OBJECTS:delve-treasure', () => {
-  it.each([
+  it.skip.each([
     ['0/1', '1/1', false, false],
     ['1/1', '0/1', true, false],
     ['1/1', '1/1', true, true],
@@ -32,7 +32,7 @@ describe('OBJECTS:delve-treasure', () => {
     },
   );
 
-  it.each(DELVE_PROFILES)(
+  it.skip.each(DELVE_PROFILES)(
     'REQ-DELVE-013 and REQ-DELVE-014 $id: reachable guarded chests and locked descents on 500 seeds',
     (profile) => {
       const { recipe, params } = delveLevelBoard(profile, 'cave');

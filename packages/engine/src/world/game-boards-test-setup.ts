@@ -1,12 +1,12 @@
 import type { THexobject } from '../abstraction/hexobject-abstraction';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import type { TokenLayer } from '../map/models/board-token-store';
+import type { TokenLayer } from '../map/models/token-registry';
 import HexMapModel from '../map/models/hex-map-model';
 import { HexTileModel } from '../map/models/hex-tile-model';
 import type { TokenRegistry } from '../map/models/token-registry';
 import { coordinateKey } from '../utils/hex-utils';
 import { GameBoards } from './game-boards';
-import { placeToken, removeToken, tokenOn } from './token-commands';
+import { placeToken, removeToken, tokenIdOn, tokenOn } from './token-commands';
 
 export function testGame(): GameBoards {
   return new GameBoards();
@@ -27,13 +27,11 @@ export function putTestToken(
 }
 
 export function testBoard(): HexMapModel {
-  return new HexMapModel(testTokens());
+  return testTokens().adopt(new HexMapModel());
 }
 
-export function testCell(board: HexMapModel = testBoard()): HexTileModel {
-  const tile = new HexTileModel();
-  tile.joinStore(board.tokens);
-  return tile;
+export function testCell(): HexTileModel {
+  return new HexTileModel();
 }
 
 function tileOf(map: HexMapModel, at: IHexCoordinates): HexTileModel {
@@ -52,7 +50,7 @@ export function moveTokenBetweenBoards(
   const target = tileOf(to.map, to.at);
   const token = tokenOn(from.map, source);
   if (!token) throw new Error(`No token on ${coordinateKey(from.at)}`);
-  if (target.tokenId !== null) throw new Error(`Cell ${coordinateKey(to.at)} is taken`);
+  if (tokenIdOn(to.map, target) !== null) throw new Error(`Cell ${coordinateKey(to.at)} is taken`);
   putTestToken(to.map, target, token);
   putTestToken(from.map, source, null);
   return token;

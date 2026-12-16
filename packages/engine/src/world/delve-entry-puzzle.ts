@@ -16,7 +16,7 @@ import { placeMapObject } from '../map/object-placement';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import type { ServerWorld } from './server-world';
-import { tokenOn } from './token-commands';
+import { tokenIdOn, tokenOn } from './token-commands';
 import { returnHexOf } from './hero-presence';
 
 export function ensureDelveEntryPuzzle(world: ServerWorld, record: DelveRecord): boolean {
@@ -77,7 +77,8 @@ function revealFailureEnemy(
   const retreat = secretPathRetreat(world.map, puzzle, from);
   const candidates = world.map.tiles
     .filter(
-      ({ coordinates, tokenId }) => tokenId === null && !retreat.has(coordinateKey(coordinates)),
+      (tile) =>
+        tokenIdOn(world.map, tile) === null && !retreat.has(coordinateKey(tile.coordinates)),
     )
     .sort((a, b) => hexDistance(from, a.coordinates) - hexDistance(from, b.coordinates));
   for (const tile of candidates) {

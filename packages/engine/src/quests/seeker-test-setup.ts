@@ -5,7 +5,7 @@ import { Complexity } from '../enums/complexity';
 import type HexMapModel from '../map/models/hex-map-model';
 import { openBoard } from '../world/open-board';
 import { testGame } from '../world/game-boards-test-setup';
-import { changeTokenState, moveToken } from '../world/token-commands';
+import { changeTokenState, moveToken, tokenAtHex } from '../world/token-commands';
 import { placeSeekerLoot } from './seeker-board-tokens';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { axialToOffset, coordinateKey, getHexNeighbors, offsetToAxial } from '../utils/hex-utils';
@@ -38,7 +38,6 @@ export function seekerTokenMap(floor: readonly IHexCoordinates[]): HexMapModel {
       fogPolicy: 'FOG',
       config: [],
       cells: Object.fromEntries(floor.map((hex) => [coordinateKey(hex), {}])),
-      tokens: [],
     },
     1,
   );
@@ -51,7 +50,7 @@ export function forkSeekerBoard<T extends SeekerBoard>(board: T): T {
 }
 
 export function chestTokenOf(board: SeekerBoard, run: QuestRun): THexobject {
-  return board.tokenMap.tokenAt(run.chest!.hex)!;
+  return tokenAtHex(board.tokenMap, run.chest!.hex)!;
 }
 
 function tileOn(board: SeekerBoard, hex: IHexCoordinates) {
@@ -72,7 +71,7 @@ export function withChestAt<T extends SeekerBoard>(
     { tile: tileOn(forked, run.chest!.hex), layer: 'TOP' },
     { tile: tileOn(forked, hex), layer: 'TOP' },
   );
-  const chest = forked.tokenMap.tokenAt(hex)!;
+  const chest = tokenAtHex(forked.tokenMap, hex)!;
   if (chest.container)
     changeTokenState(
       'CROUPIER',
@@ -180,3 +179,14 @@ export function openChestOf(
 }
 
 export { HERO };
+
+interface SavedSeekerToken {
+  id: string;
+  key: string;
+  at: IHexCoordinates;
+  state: Partial<THexobject>;
+}
+
+export function savedTokens(doc: { board: { board: object } }): SavedSeekerToken[] {
+  return (doc.board.board as { tokens?: SavedSeekerToken[] }).tokens ?? [];
+}

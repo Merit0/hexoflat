@@ -10,6 +10,7 @@ import { testGame } from './game-boards-test-setup';
 import { actWorld, serializeWorld, stepWorld, type WorldRun } from './index';
 import { createServerWorld } from './hero-presence-test-setup';
 import type { ServerWorld } from './server-world';
+import { tokenIdOn } from './token-commands';
 
 const HERO = 'hero-1';
 const SEED = 'expedition-seed';
@@ -97,7 +98,7 @@ describe('REQ-SYS-01 world turn (characterization)', () => {
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return tile?.isRevealed && tile.tokenId === null && tile.terrain === 'ground';
+      return tile?.isRevealed && tokenIdOn(world.map, tile) === null && tile.terrain === 'ground';
     })!;
     const before = bytes(target);
     expect(stepWorld(target, free)).toMatchObject({ ok: false, code: 'INSUFFICIENT_WILL' });

@@ -13,7 +13,7 @@ import type { BoardRecipeInput } from '../boards/recipe-schema';
 import { isSquadKey } from '../squad-keys';
 import { DELVE_PROFILES, type DelveProfile } from '.';
 import { GameBoards } from '../../world/game-boards';
-import { coveredOrTopTokenOn, tokenOn } from '../../world/token-commands';
+import { coveredOrTopTokenOn, tokenIdOn, tokenOn } from '../../world/token-commands';
 
 const { CAVE_EXIT, CHEST, DELVE_DESCENT, DELVE_EXIT_PORTAL } = HEXOBJECT_KEYS;
 
@@ -29,7 +29,7 @@ function hasReachableObject(board: PipelineBoard, key: THexobjectKey, hidden = f
   );
   return (
     matches.length === 1 &&
-    (matches[0].coveredTokenId !== null) === hidden &&
+    (tokenIdOn(board.map, matches[0], 'COVERED') !== null) === hidden &&
     board.measures?.stepsToObject[key] != null
   );
 }

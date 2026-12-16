@@ -17,13 +17,12 @@ export function resetDelvesWorld(run: TravelRun): TravelOutcome {
   if (inDelve && departed.battle) liftBattleTokens(departed, departed.battle, heroId);
   const destination = inDelve ? boardAt(run, homeOf(heroJourneyOf(progress, departed))) : departed;
   const arrival =
-    destination &&
-    (destination === departed ? heroCellOf(departed, heroId) : returnHexOf(destination));
+    destination && (destination === departed ? heroCellOf(departed) : returnHexOf(destination));
   if (!destination || !arrival) return { ok: false, code: 'NO_POSITION', effects: [], events: [] };
 
   const released = Object.values(openDelveLevels(progress.delves)).flat();
   if (progress.delves) progress.delves.records = {};
-  carryHero(departed, destination, heroId, arrival);
+  carryHero(destination, arrival);
   progress.presence = presenceOn(destination);
   const events: DomainEvent[] = [{ type: 'DELVES_RESET', payload: { heroId } }];
   if (progress.portal && isDelveLocation(progress.portal.originLocationKey)) {

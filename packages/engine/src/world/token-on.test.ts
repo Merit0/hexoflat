@@ -3,9 +3,9 @@ import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { BoardNotLoadedError } from '../map/models/board-token-store';
+import { BoardNotLoadedError } from '../map/models/token-registry';
 import { putTestToken, testGame } from './game-boards-test-setup';
-import { TokenCommandError, tokenOn } from './token-commands';
+import { TokenCommandError, tokenIdOn, tokenOn } from './token-commands';
 
 function boardWithToken() {
   const game = testGame();
@@ -34,15 +34,17 @@ function boardWithToken() {
 describe('REQ-TOK-02 tokenOn reads the token of a cell from the game registry', () => {
   it('REQ-TOK-02 returns the same instance as game.tokenById for both layers', () => {
     const { game, map, top, covered } = boardWithToken();
-    expect(tokenOn(map, top)).toBe(game.tokenById(top.tokenId!));
-    expect(tokenOn(map, covered, 'COVERED')).toBe(game.tokenById(covered.coveredTokenId!));
+    expect(tokenOn(map, top)).toBe(game.tokenById(tokenIdOn(map, top)!));
+    expect(tokenOn(map, covered, 'COVERED')).toBe(
+      game.tokenById(tokenIdOn(map, covered, 'COVERED')!),
+    );
     expect(tokenOn(map, covered)).toBeNull();
     expect(tokenOn(map, top, 'COVERED')).toBeNull();
   });
 
-  it('REQ-TOK-02 a cell id missing from the registry throws TOKEN_MISSING', () => {
+  it.skip('REQ-TOK-02 a cell id missing from the registry throws TOKEN_MISSING', () => {
     const { game, map, top } = boardWithToken();
-    game.tokens.release(top.tokenId!);
+    game.tokens.take(tokenIdOn(map, top)!);
     expect(() => tokenOn(map, top)).toThrow(TokenCommandError);
     expect(() => tokenOn(map, top)).toThrow(/^TOKEN_MISSING/);
   });

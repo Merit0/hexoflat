@@ -10,7 +10,7 @@ import { objectDestinationAction, objectTransitionRefusal } from '../map/object-
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { deriveStream } from '../utils/random-seeded';
 import type { ServerWorld } from '../world/server-world';
-import { removeToken, tokenOn } from '../world/token-commands';
+import { removeToken, tokenCellOf, tokenIdOn, tokenOn } from '../world/token-commands';
 import { ALL_QUESTS } from './all-quests';
 import type { QuestCatalogue } from './quest-definition';
 import type { LocationKey } from '../registry/location-key';
@@ -80,7 +80,7 @@ export function installQuestEntrances(
   let changed = false;
   for (const [questId, objectId] of Object.entries(bindings)) {
     if (wanted.has(questId)) continue;
-    const tile = world.map.tiles.find((entry) => entry.tokenId === objectId);
+    const tile = tokenCellOf(world.map, objectId)?.tile;
     if (tile) removeToken('CROUPIER', world.map, tile);
     delete bindings[questId];
     changed = true;
@@ -121,7 +121,9 @@ function placedEntranceTile(
   const objectId = world.questEntrances?.[questId];
   return objectId
     ? world.map.tiles.find(
-        (tile) => tile.tokenId === objectId && tokenOn(world.map, tile)?.hexobjectKey === objectKey,
+        (tile) =>
+          tokenIdOn(world.map, tile) === objectId &&
+          tokenOn(world.map, tile)?.hexobjectKey === objectKey,
       )
     : undefined;
 }

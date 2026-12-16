@@ -16,7 +16,7 @@ import {
 } from './portal-state';
 import type { BoardKind } from '../registry/board-kind';
 import { journeyOf, portalTargetOf } from '../world/journey';
-import { tokenOn } from '../world/token-commands';
+import { tokenIdOn, tokenOn } from '../world/token-commands';
 
 export type { BoardKind };
 
@@ -81,7 +81,7 @@ export function planPortalOpening(
   }
   if (tile.exit) return { ok: false, reason: 'EXIT_HEX' };
   const occupiedByHero = Object.values(heroes).some((h) => coordinateKey(h.coordinates) === key);
-  if (tile.tokenId !== null || tile.movementBlocked || occupiedByHero)
+  if (tokenIdOn(map, tile) !== null || tile.movementBlocked || occupiedByHero)
     return { ok: false, reason: 'TILE_OCCUPIED' };
 
   return {
@@ -129,7 +129,9 @@ export function planPortalEntry(
   }
 
   const link = heroPortal(hero);
-  const owned = link ? adjacent.find((t) => isPairPortal(link, location, t.tokenId!)) : undefined;
+  const owned = link
+    ? adjacent.find((t) => isPairPortal(link, location, tokenIdOn(map, t)!))
+    : undefined;
   if (!link || !owned) return { ok: false, reason: 'NOT_YOUR_PORTAL' };
   if (!returnPortalConnects(link.originLocationKey)) return { ok: false, reason: 'NO_LOCATION' };
 

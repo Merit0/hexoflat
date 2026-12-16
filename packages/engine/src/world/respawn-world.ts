@@ -25,10 +25,7 @@ export function respawnWorld(run: TravelRun): TravelOutcome {
 export function leaveBattleForCamp(run: TravelRun, reason: 'DEATH' | 'FLEE'): TravelOutcome {
   const { world: departed } = run;
   const progress = structuredClone(run.progress);
-  const hero = heroAt(
-    { ...run, progress },
-    heroCellOf(departed, run.heroId) ?? returnHexOf(departed),
-  );
+  const hero = heroAt({ ...run, progress }, heroCellOf(departed));
   if (!hero) return { ok: false, code: 'NO_POSITION', events: [], effects: [] };
 
   const closure = closePortalIfOpen(
@@ -43,9 +40,7 @@ export function leaveBattleForCamp(run: TravelRun, reason: 'DEATH' | 'FLEE'): Tr
   const touched = removeClosedPortals(closure, [departed, destination], run);
 
   const arrival = requireArrival(
-    destination === departed
-      ? (heroCellOf(departed, run.heroId) ?? returnHexOf(departed))
-      : returnHexOf(destination),
+    destination === departed ? heroCellOf(departed) : returnHexOf(destination),
     'RESPAWN',
     destination,
   );
@@ -54,7 +49,7 @@ export function leaveBattleForCamp(run: TravelRun, reason: 'DEATH' | 'FLEE'): Tr
     departed.battle = null;
   }
   departed.engagement = null;
-  carryHero(departed, destination, run.heroId, arrival);
+  carryHero(destination, arrival);
   const fog = revealForHero(destination, arrival, run.inventory, 'respawn');
 
   if (reason === 'DEATH') progress.health.current = RESPAWN_HEARTS;
@@ -119,7 +114,7 @@ export function leaveLostLevel(
       : { delves: progress.delves, events: [] };
   const home = homeOf(journeyOf(progress));
   const coordinates = { ...requireArrival(camp.heroCoordinates, 'LOST_LEVEL', camp) };
-  carryHero(camp, camp, heroId, coordinates);
+  carryHero(camp, coordinates);
   const after: ProgressState = {
     ...progress,
     ...(freed.delves ? { delves: freed.delves } : {}),

@@ -68,7 +68,7 @@ async function placeHexobjectOnServer(
     { kind: 'place-hexobject', key },
     { headers: { 'X-Player-Session': inventorySession.sessionToken ?? '' } },
   );
-  for (const coordinates of applyTileDiffs(map, placed.tileDiffs, servedGameOf(map))) {
+  for (const coordinates of applyTileDiffs(map, placed.tileDiffs)) {
     worldStore.markTileDirty(coordinates);
   }
   worldStore.cacheServedWorld();

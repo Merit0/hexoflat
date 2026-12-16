@@ -9,6 +9,7 @@ import { deserializeWorld, onHeldMap, placeHeroIn } from './world-test-support';
 import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
 import { WorldService } from './world.service';
+import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 
 describe.skipIf(!inject('dbAvailable'))('EA-11 Smart Step persistence (real Postgres)', () => {
   let kit: TestKit;
@@ -80,7 +81,7 @@ describe.skipIf(!inject('dbAvailable'))('EA-11 Smart Step persistence (real Post
           tile.coordinates.columnIndex === at.columnIndex &&
           tile.coordinates.rowIndex === at.rowIndex &&
           tile.isRevealed &&
-          tile.tokenId === null &&
+          tokenIdOn(held.map, tile) === null &&
           tile.terrain === 'ground',
       ),
     );
