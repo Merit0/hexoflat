@@ -1,6 +1,7 @@
 import type { DomainEvent } from '../commands/types';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { getPrototype } from '../content/content-accessors';
+import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coinHandSlot, planUnlockStashChest } from './plan-unlock-chest';
 import { planItemAutoPlace } from './plan-auto-place';
 import { planItemMove } from './plan-item-move';
@@ -142,6 +143,24 @@ export const TOOL_WEAR_RULE = {
     uk: 'На картці кожного інструмента лежать жетони міцності, кожне застосування знімає їх за ціною дії, а інструмент без жетонів більше не можна використати чи відновити.',
   },
 };
+
+export function heldToolFor(inventory: InventoryState, toolKey: string, active?: string | null) {
+  const hands = (['weapon', 'shield'] as const)
+    .flatMap((slot) => {
+      const item = inventory.equip[slot];
+      return item && (item.type !== EHexobjectGroup.TOOL || item.token) ? [{ slot, item }] : [];
+    })
+    .sort((a, b) => a.item.id.localeCompare(b.item.id, 'en'));
+  const matching = hands.filter(({ item }) => item.key === toolKey);
+  const held = matching.find(({ item }) => item.token?.durability !== 0) ?? matching[0];
+  const missing =
+    toolKey !== HEXOBJECT_KEYS.HAND && !held
+      ? toolKey
+      : active && active !== HEXOBJECT_KEYS.HAND && !hands.some(({ item }) => item.key === active)
+        ? active
+        : null;
+  return { held, missing };
+}
 
 export function applyToolWear(state: InventoryState, slot: 'weapon' | 'shield', pct: number) {
   const item = state.equip[slot];

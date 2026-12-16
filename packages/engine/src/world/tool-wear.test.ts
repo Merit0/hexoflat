@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HexObjectFactory } from '../factory/hex-object-factory';
-import { applyInventoryCommand } from '../inventory/apply-inventory';
+import { applyInventoryCommand, TOOL_WEAR_RULE } from '../inventory/apply-inventory';
 import {
   emptyInventoryState,
   inventoryStateSchema,
@@ -58,33 +58,37 @@ function start(
 
 describe('server tool wear', () => {
   it.each([
-    ['axe', 'tree', EHexActionType.CUT],
-    ['pickaxe', 'rock', EHexActionType.MINE],
-  ] as const)('REQ-TOOL-WEAR-01: %s breaks on the tenth attempt', (key, target, action) => {
-    let inventory = emptyInventoryState(HERO);
-    const tool = item(inventory, key);
-    inventory.equip.weapon = tool;
-    for (let attempt = 1; attempt <= 10; attempt += 1) {
-      const result = start(inventory, target, action, key);
-      expect(result.ok).toBe(attempt < 10);
-      expect(result.events).toContainEqual({
-        type: 'TOOL_WORN',
-        payload: { tokenId: tool.token.id, durability: 100 - attempt * 10 },
-      });
-      expect(result.inventory?.revision).toBe(inventory.revision + 1);
-      inventory = inventoryStateSchema.parse(
-        JSON.parse(JSON.stringify(result.inventory)),
-      ) as InventoryState;
-    }
+    ['axe', 'weapon', 'tree', EHexActionType.CUT],
+    ['pickaxe', 'weapon', 'rock', EHexActionType.MINE],
+    ['pickaxe', 'shield', 'rock', EHexActionType.MINE],
+  ] as const)(
+    'REQ-TOOL-WEAR-01: %s in the %s hand breaks on the tenth attempt',
+    (key, slot, target, action) => {
+      let inventory = emptyInventoryState(HERO);
+      const tool = item(inventory, key);
+      inventory.equip[slot] = tool;
+      for (let attempt = 1; attempt <= 10; attempt += 1) {
+        const result = start(inventory, target, action, key);
+        expect(result.ok).toBe(attempt < 10);
+        expect(result.events).toContainEqual({
+          type: 'TOOL_WORN',
+          payload: { tokenId: tool.token.id, durability: 100 - attempt * 10 },
+        });
+        expect(result.inventory?.revision).toBe(inventory.revision + 1);
+        inventory = inventoryStateSchema.parse(
+          JSON.parse(JSON.stringify(result.inventory)),
+        ) as InventoryState;
+      }
 
-    const broken = start(inventory, target, action, key);
-    expect(broken).toMatchObject({
-      ok: false,
-      code: 'ACTION_REJECTED',
-      events: [{ type: 'HEX_ACTION_START_REJECTED', payload: { message: 'Tool is broken!' } }],
-    });
-    expect(broken.inventory).toBeUndefined();
-  });
+      const broken = start(inventory, target, action, key);
+      expect(broken).toMatchObject({
+        ok: false,
+        code: 'ACTION_REJECTED',
+        events: [{ type: 'HEX_ACTION_START_REJECTED', payload: { message: 'Tool is broken!' } }],
+      });
+      expect(broken.inventory).toBeUndefined();
+    },
+  );
 
   it('REQ-TOOL-WEAR-02: axes in the bag and in hand wear independently', () => {
     const inventory = emptyInventoryState(HERO);
@@ -116,6 +120,36 @@ describe('server tool wear', () => {
     expect(next.inventory.bag[0]?.token).toMatchObject({ id: first.token.id, durability: 90 });
   });
 
+  it('REQ-TOOL-WEAR-03: a tool in the bag cannot be used from a hint', () => {
+    const inventory = emptyInventoryState(HERO);
+    const axe = item(inventory, 'axe');
+    inventory.bag[0] = axe;
+    expect(start(inventory, 'tree', EHexActionType.CUT, 'axe', axe.id)).toMatchObject({
+      ok: false,
+      code: 'ACTION_REJECTED',
+      events: [{ type: 'HEX_ACTION_START_REJECTED', payload: { message: 'Need a tool: axe' } }],
+    });
+    expect(
+      start(inventory, 'health-bottle', EHexActionType.TAKE, 'hand', axe.id, 'axe'),
+    ).toMatchObject({
+      ok: false,
+      code: 'ACTION_REJECTED',
+      events: [{ type: 'HEX_ACTION_START_REJECTED', payload: { message: 'Need a tool: axe' } }],
+    });
+  });
+
+  it('REQ-TOOL-WEAR-04: HAND has no wear even after more than ten applications', () => {
+    const inventory = emptyInventoryState(HERO);
+    for (let attempt = 0; attempt < 11; attempt += 1) {
+      const result = start(inventory, 'health-bottle', EHexActionType.TAKE, 'hand');
+      if (!result.ok) throw new Error(result.code);
+      expect(result.inventory).toEqual(inventory);
+      expect(result.events.some(({ type }) => type === 'TOOL_WORN')).toBe(false);
+    }
+  });
+});
+
+describe('server tool wear in both hands and on the table', () => {
   it.each([
     ['weapon', 'shield'],
     ['shield', 'weapon'],
@@ -153,29 +187,9 @@ describe('server tool wear', () => {
     });
   });
 
-  it('REQ-TOOL-WEAR-03: a tool in the bag cannot be used from a hint', () => {
-    const inventory = emptyInventoryState(HERO);
-    const axe = item(inventory, 'axe');
-    inventory.bag[0] = axe;
-    expect(start(inventory, 'tree', EHexActionType.CUT, 'axe', axe.id)).toMatchObject({
-      ok: false,
-      code: 'ACTION_REJECTED',
-    });
-    expect(
-      start(inventory, 'health-bottle', EHexActionType.TAKE, 'hand', axe.id, 'axe'),
-    ).toMatchObject({
-      ok: false,
-      code: 'ACTION_REJECTED',
-    });
-  });
-
-  it('REQ-TOOL-WEAR-04: HAND has no wear even after more than ten applications', () => {
-    const inventory = emptyInventoryState(HERO);
-    for (let attempt = 0; attempt < 11; attempt += 1) {
-      const result = start(inventory, 'health-bottle', EHexActionType.TAKE, 'hand');
-      if (!result.ok) throw new Error(result.code);
-      expect(result.inventory).toEqual(inventory);
-      expect(result.events.some(({ type }) => type === 'TOOL_WORN')).toBe(false);
-    }
+  it('REQ-TOOL-WEAR-08: the wear rule has a table sentence in English and Ukrainian', () => {
+    expect(Object.keys(TOOL_WEAR_RULE.tableRule).sort()).toEqual(['en', 'uk']);
+    expect(TOOL_WEAR_RULE.tableRule.en).toMatch(/^[A-Z].+\.$/);
+    expect(TOOL_WEAR_RULE.tableRule.uk).toMatch(/^[А-ЯІЇЄҐ].+\.$/);
   });
 });

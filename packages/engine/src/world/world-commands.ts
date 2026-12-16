@@ -5,7 +5,7 @@ import type { DomainEvent } from '../commands/types';
 import type { HeroState } from '../hero-movement/hero-state';
 import { isEnterableTile } from '../hero-movement/move-planner';
 import type { InventoryState } from '../inventory/inventory-state';
-import { applyToolWear } from '../inventory/apply-inventory';
+import { applyToolWear, heldToolFor } from '../inventory/apply-inventory';
 import type { THeroToolKey } from '../content/equipment.content';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { carriedDelveKey, consumeDelveKey } from '../delves/delve-keys';
@@ -276,6 +276,11 @@ function stepPlayer(run: WorldRun, target: IHexCoordinates): WorldOutcome {
   return arriveAt(run, target, move, paid);
 }
 
+function startRejected(command: StartHexActionCommand['payload'], message: string): DomainEvent {
+  const { coordinates, actionType } = command;
+  return { type: 'HEX_ACTION_START_REJECTED', payload: { coordinates, actionType, message } };
+}
+
 function actPlayer(
   run: WorldRun,
   command: StartHexActionCommand['payload'],
@@ -284,27 +289,11 @@ function actPlayer(
   const hero = heroOf(run);
   if (!hero) return refuse('NO_POSITION');
   if (hexDistance(hero.coordinates, command.coordinates) > 1) return refuse('TOO_FAR');
-  const hands = (['weapon', 'shield'] as const)
-    .flatMap((slot) => {
-      const item = run.inventory.equip[slot];
-      return item && (item.type !== EHexobjectGroup.TOOL || item.token) ? [{ slot, item }] : [];
-    })
-    .sort((a, b) => a.item.id.localeCompare(b.item.id, 'en'));
-  const matching = hands.filter(({ item }) => item.key === command.toolKey);
-  const held = matching.find(({ item }) => item.token?.durability !== 0) ?? matching[0];
-  const active = run.client?.tool.active;
-  const missing =
-    (command.toolKey !== HEXOBJECT_KEYS.HAND && !held) ||
-    (active && active !== HEXOBJECT_KEYS.HAND && !hands.some(({ item }) => item.key === active));
-  if (missing) return refuse('ACTION_REJECTED');
+  const { held, missing } = heldToolFor(run.inventory, command.toolKey, run.client?.tool.active);
+  if (missing)
+    return refuse('ACTION_REJECTED', [startRejected(command, `Need a tool: ${missing}`)]);
   if (held?.item.token?.durability === 0) {
-    const { coordinates, actionType } = command;
-    return refuse('ACTION_REJECTED', [
-      {
-        type: 'HEX_ACTION_START_REJECTED',
-        payload: { coordinates, actionType, message: 'Tool is broken!' },
-      },
-    ]);
+    return refuse('ACTION_REJECTED', [startRejected(command, 'Tool is broken!')]);
   }
   const descentTile =
     command.actionType === EHexActionType.ENTER
@@ -332,16 +321,17 @@ function actPlayer(
       : null;
   const state = stateOf({ ...run, world, progress, inventory }, hero);
   const model = heroModelOf(progress);
-  const wear: { inventory?: InventoryState; events: DomainEvent[] } = { events: [] };
+  const wear: number[] = [];
+  let probe = inventory;
   const toolKey = held?.item.key ?? HEXOBJECT_KEYS.HAND;
   const { ctx, effects } = createRecordingPorts(run.client, model, {
     key: toolKey as THeroToolKey,
     itemId: held?.item.id,
     wear: (pct) => {
       if (!held) return true;
-      const result = applyToolWear(inventory, held.slot, pct);
-      if (result.inventory !== inventory) wear.inventory = result.inventory;
-      wear.events.push(...result.events);
+      const result = applyToolWear(probe, held.slot, pct);
+      probe = result.inventory;
+      wear.push(pct);
       return result.usable;
     },
   });
@@ -353,14 +343,20 @@ function actPlayer(
     },
     ctx,
   );
-  events.push(...wear.events);
+  for (const pct of wear) {
+    if (!held) break;
+    const result = applyToolWear(state.inventory ?? inventory, held.slot, pct);
+    state.inventory = result.inventory;
+    events.push(...result.events);
+  }
   if (events.some((event) => event.type === 'HEX_ACTION_START_REJECTED')) {
+    const changed = wear.length > 0 && state.inventory !== inventory ? state.inventory : null;
     return {
       ok: false,
       code: 'ACTION_REJECTED',
       events,
       effects,
-      ...(wear.inventory ? { inventory: wear.inventory } : {}),
+      ...(changed ? { inventory: changed } : {}),
     };
   }
   if (chestFog) events.push(...fogRevealedSince(world, chestFog, 'chest'));
@@ -383,7 +379,7 @@ function actPlayer(
     ok: true,
     world,
     progress,
-    inventory: wear.inventory ?? state.inventory ?? inventory,
+    inventory: state.inventory ?? inventory,
     events,
     tileDiffs: diffTiles(before, world.map),
     effects,
