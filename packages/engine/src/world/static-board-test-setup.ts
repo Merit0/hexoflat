@@ -1,7 +1,8 @@
 import { emptyProgressState, type ProgressState } from '../aggregates/progress-state';
 import { EHexActionType } from '../enums/hex-action-type';
 import { grantToDraft } from '../inventory/apply-stock';
-import { emptyInventoryState, type InventoryState } from '../inventory/inventory-state';
+import { emptyInventoryState, mintItem, type InventoryState } from '../inventory/inventory-state';
+import { testItemToken } from '../tokens/item-token-test-setup';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { revealHeroSight } from '../map/hero-fog';
@@ -40,10 +41,20 @@ export interface Session {
   log: string[];
 }
 
-function withScroll(): InventoryState {
+function startingInventory(): InventoryState {
   const draft = { current: emptyInventoryState(HERO), events: [] as never[] };
   grantToDraft(draft, HEXOBJECT_KEYS.RETURN_SCROLL, 2, 'dev');
-  return draft.current;
+  const inventory = draft.current;
+  for (const [slot, key] of [
+    ['weapon', HEXOBJECT_KEYS.AXE],
+    ['shield', HEXOBJECT_KEYS.PICKAXE],
+  ] as const) {
+    inventory.equip[slot] = {
+      ...mintItem(inventory, key, 1),
+      token: testItemToken(HERO, slot, key)!,
+    };
+  }
+  return inventory;
 }
 
 function runOf(session: Session): WorldRun {
@@ -159,7 +170,7 @@ export function playStaticBoard(locationKey: LocationKey): Session {
     mapId: world.mapId,
     coordinates: { ...world.heroCoordinates! },
   };
-  const session: Session = { world, progress, inventory: withScroll(), now: 1_000, log: [] };
+  const session: Session = { world, progress, inventory: startingInventory(), now: 1_000, log: [] };
 
   stepAside(session, 'first step');
   const firstTree = standBeside(session, HEXOBJECT_KEYS.TREE);

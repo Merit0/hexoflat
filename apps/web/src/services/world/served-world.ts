@@ -17,7 +17,9 @@ import { GameBoards } from '@hexoflat/engine/world/game-boards';
 import { queueDescentReveal } from './board-reveals';
 import { announceDelvePuzzleLost } from '@/services/delves/delve-messages';
 import type { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
-import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
+import { heldItemForHint } from '@/composables/use-stop-tool-when-unequipped';
+import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import type { WorldClientHint } from '@hexoflat/engine/world/server-ports';
 import {
@@ -140,7 +142,6 @@ export interface ReplayDeps {
     activeTool: THeroToolKey | null;
     lockTool(tile: HexTileModel, endsAt: number): void;
     unlockTool(): void;
-    consumeDurability(pct: number): boolean;
     stopTool(): void;
     clearResolvedActions(): void;
     addTreeCut(amount: number): void;
@@ -162,9 +163,6 @@ export function replayEffects(effects: WorldCommandResult['effects'], deps: Repl
       }
       case 'unlockTool':
         deps.tool.unlockTool();
-        break;
-      case 'consumeDurability':
-        deps.tool.consumeDurability(effect.pct);
         break;
       case 'stopTool':
         deps.tool.stopTool();
@@ -226,18 +224,20 @@ export function buildClientHint(tool: {
   hover: IHexCoordinates | null;
   activeTool: THeroToolKey | null;
   activeItemId?: string | null;
-  durability: number;
-  durabilityMax: number;
 }): WorldClientHint {
+  const { weapon, shield } = useHeroInventoryStore().equippedItems;
+  const held =
+    tool.activeTool && tool.activeTool !== HEXOBJECT_KEYS.HAND
+      ? heldItemForHint([weapon, shield], tool.activeTool, tool.activeItemId)
+      : undefined;
   return {
     tool: {
       dragging: tool.isDragging,
       hover: tool.hover
         ? { columnIndex: tool.hover.columnIndex, rowIndex: tool.hover.rowIndex }
         : null,
-      active: tool.activeTool,
-      ...(tool.activeItemId ? { itemId: tool.activeItemId } : {}),
-      durability: { current: tool.durability, max: tool.durabilityMax },
+      active: held || !tool.activeTool ? tool.activeTool : HEXOBJECT_KEYS.HAND,
+      ...(held ? { itemId: held.id } : {}),
     },
   };
 }

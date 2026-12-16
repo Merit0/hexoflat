@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HexObjectFactory } from '../factory/hex-object-factory';
-import { emptyInventoryState } from '../inventory/inventory-state';
+import { emptyInventoryState, mintItem } from '../inventory/inventory-state';
+import { testItemToken } from '../tokens/item-token-test-setup';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { getHexNeighbors } from '../utils/hex-utils';
 import {
@@ -63,8 +64,16 @@ function act(
   toolKey: string,
   client?: WorldClientHint,
   health?: { current: number; bonus: number; debt: number },
+  durability?: number,
 ) {
-  return actWorld(run(world, 1_000, client, health), {
+  const action = run(world, 1_000, client, health);
+  if (toolKey === HEXOBJECT_KEYS.AXE || toolKey === HEXOBJECT_KEYS.PICKAXE) {
+    action.inventory.equip.weapon = {
+      ...mintItem(action.inventory, toolKey, 1),
+      token: { ...testItemToken(HERO, 'tool', toolKey)!, durability },
+    };
+  }
+  return actWorld(action, {
     heroId: HERO,
     coordinates: spot,
     actionType,
@@ -172,15 +181,16 @@ describe('what an action asks the client to replay', () => {
         dragging: true,
         hover: spot,
         active: HEXOBJECT_KEYS.AXE,
-        durability: { current: 1, max: 100 },
+        durability: { current: 100000, max: 100000 },
       },
     };
-    const refused = act(world, spot, EHexActionType.CUT, HEXOBJECT_KEYS.AXE, worn);
+    const refused = act(world, spot, EHexActionType.CUT, HEXOBJECT_KEYS.AXE, worn, undefined, 1);
     expect(refused.ok).toBe(false);
     if (refused.ok) return;
     expect(refused.code).toBe('ACTION_REJECTED');
     expect(kinds(refused.effects)).toEqual(['consumeDurability', 'setActiveTool']);
     expect(refused.effects[1]).toMatchObject({ key: HEXOBJECT_KEYS.HAND });
+    expect(refused.inventory?.equip.weapon?.token?.durability).toBe(0);
   });
 });
 

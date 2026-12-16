@@ -65,7 +65,6 @@ function deps(map: HexMapModel): ReplayDeps {
       activeTool: null,
       lockTool: vi.fn(),
       unlockTool: vi.fn(),
-      consumeDurability: vi.fn(() => true),
       stopTool: vi.fn(),
       clearResolvedActions: vi.fn(),
       addTreeCut: vi.fn(),

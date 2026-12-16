@@ -36,18 +36,19 @@ const NO_HINT: WorldClientHint = {
 export function createRecordingPorts(
   hint: WorldClientHint = NO_HINT,
   heroModel: HeroModel = new HeroModel(),
+  tool?: { key: THeroToolKey; itemId?: string; wear?: (pct: number) => boolean },
 ): {
   ctx: HexEngineActionContext;
   effects: WorldEffect[];
 } {
   const effects: WorldEffect[] = [];
-  let activeTool = hint.tool.active;
-  const durability = hint.tool.durability ? { ...hint.tool.durability } : null;
+  let activeTool =
+    tool?.key ?? (hint.tool.active === HEXOBJECT_KEYS.HAND ? HEXOBJECT_KEYS.HAND : null);
   const ctx: HexEngineActionContext = {
     heroToolStore: {
       isLocked: true,
       isDragging: hint.tool.dragging,
-      activeItemId: hint.tool.itemId,
+      activeItemId: tool?.itemId,
       hover: hint.tool.hover ? { ...hint.tool.hover } : null,
       stoneCollected: 1,
       get activeTool() {
@@ -59,14 +60,7 @@ export function createRecordingPorts(
       },
       consumeDurability: (pct: number) => {
         effects.push({ kind: 'consumeDurability', pct });
-        if (!durability || !activeTool || activeTool === HEXOBJECT_KEYS.HAND) return true;
-        if (!Number.isFinite(pct) || pct <= 0) return true;
-        if (durability.max <= 0 || durability.current <= 0) return false;
-        durability.current = Math.max(
-          0,
-          durability.current - Math.max(1, Math.ceil(durability.max * pct)),
-        );
-        return durability.current > 0;
+        return tool?.wear?.(pct) ?? true;
       },
       lockTool: (tile, endsAt) => {
         effects.push({ kind: 'lockTool', coordinates: { ...tile.coordinates }, endsAt });

@@ -24,7 +24,7 @@ const CASES: SchemaCase[] = [
     schema: itemTokenSchema,
     valid: sampleToken(),
     invalid: [
-      ['an unknown field', { ...sampleToken(), durability: 30 }],
+      ['an unknown field', { ...sampleToken(), unknownField: 30 }],
       ['a base alien token', sampleToken({ tokenType: ETokenType.ALIEN })],
       ['a unique token without uniqueKey', sampleToken({ tier: 'unique' })],
       [

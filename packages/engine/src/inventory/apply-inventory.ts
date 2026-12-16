@@ -1,4 +1,7 @@
 import type { DomainEvent } from '../commands/types';
+import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
+import { getPrototype } from '../content/content-accessors';
+import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coinHandSlot, planUnlockStashChest } from './plan-unlock-chest';
 import { planItemAutoPlace } from './plan-auto-place';
 import { planItemMove } from './plan-item-move';
@@ -131,6 +134,56 @@ function commit(state: InventoryState, next: InventoryState, seq: number, events
         payload: { heroId: state.heroId, revision: committed.revision },
       },
     ],
+  };
+}
+
+export function heldToolFor(
+  inventory: InventoryState,
+  toolKey: string,
+  active?: string | null,
+  itemId?: string,
+) {
+  const hands = (['weapon', 'shield'] as const).flatMap((slot) => {
+    const item = inventory.equip[slot];
+    return item && (item.type !== EHexobjectGroup.TOOL || item.token) ? [{ slot, item }] : [];
+  });
+  const matching = hands.filter(({ item }) => item.key === toolKey);
+  if (itemId !== undefined) {
+    const held = matching.find(({ item }) => item.id === itemId);
+    const requested = toolKey === HEXOBJECT_KEYS.HAND ? (active ?? toolKey) : toolKey;
+    return { held, missing: held ? null : requested };
+  }
+
+  const held = matching.find(({ item }) => item.token?.durability !== 0) ?? matching[0];
+  const missing =
+    toolKey !== HEXOBJECT_KEYS.HAND && !held
+      ? toolKey
+      : active && active !== HEXOBJECT_KEYS.HAND && !hands.some(({ item }) => item.key === active)
+        ? active
+        : null;
+  return { held, missing };
+}
+
+export function applyToolWear(state: InventoryState, slot: 'weapon' | 'shield', pct: number) {
+  const item = state.equip[slot];
+  const prototype = item?.token ? getPrototype(item.key) : null;
+  if (!item?.token || prototype?.groupType !== EHexobjectGroup.TOOL)
+    return { usable: true, inventory: state, events: [] };
+  const max = prototype.tool.durabilityMax;
+  const current = item.token.durability ?? max;
+  if (current === 0 || !Number.isFinite(pct) || pct <= 0) {
+    return { usable: current > 0, inventory: state, events: [] };
+  }
+  const durability = Math.max(0, current - Math.max(1, Math.ceil(max * pct)));
+  const next = {
+    ...state,
+    equip: { ...state.equip, [slot]: { ...item, token: { ...item.token, durability } } },
+  };
+  return {
+    usable: durability > 0,
+    ...commit(state, next, state.idSeq, [
+      { type: 'TOOL_WORN', payload: { tokenId: item.token.id, durability } },
+    ]),
   };
 }
 

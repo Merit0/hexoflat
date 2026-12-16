@@ -5,6 +5,8 @@ import type { DomainEvent } from '../commands/types';
 import type { HeroState } from '../hero-movement/hero-state';
 import { isEnterableTile } from '../hero-movement/move-planner';
 import type { InventoryState } from '../inventory/inventory-state';
+import { applyToolWear, heldToolFor } from '../inventory/apply-inventory';
+import type { THeroToolKey } from '../content/equipment.content';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { carriedDelveKey, consumeDelveKey } from '../delves/delve-keys';
 import { openDelveAt } from '../delves/delve-record';
@@ -52,7 +54,13 @@ export type WorldOutcome =
       effects: WorldEffect[];
       touched?: ServerWorld[];
     }
-  | { ok: false; code: string; events: DomainEvent[]; effects: WorldEffect[] };
+  | {
+      ok: false;
+      code: string;
+      events: DomainEvent[];
+      effects: WorldEffect[];
+      inventory?: InventoryState;
+    };
 
 export function heroModelOf(progress: ProgressState): HeroModel {
   return new HeroModel().setMaxHealth(HERO_BASE_HEALTH).restoreHealth(progress.health);
@@ -268,6 +276,11 @@ function stepPlayer(run: WorldRun, target: IHexCoordinates): WorldOutcome {
   return arriveAt(run, target, move, paid);
 }
 
+function startRejected(command: StartHexActionCommand['payload'], message: string): DomainEvent {
+  const { coordinates, actionType } = command;
+  return { type: 'HEX_ACTION_START_REJECTED', payload: { coordinates, actionType, message } };
+}
+
 function actPlayer(
   run: WorldRun,
   command: StartHexActionCommand['payload'],
@@ -276,6 +289,17 @@ function actPlayer(
   const hero = heroOf(run);
   if (!hero) return refuse('NO_POSITION');
   if (hexDistance(hero.coordinates, command.coordinates) > 1) return refuse('TOO_FAR');
+  const { held, missing } = heldToolFor(
+    run.inventory,
+    command.toolKey,
+    run.client?.tool.active,
+    run.client?.tool.itemId,
+  );
+  if (missing)
+    return refuse('ACTION_REJECTED', [startRejected(command, `Need a tool: ${missing}`)]);
+  if (held?.item.token?.durability === 0) {
+    return refuse('ACTION_REJECTED', [startRejected(command, 'Tool is broken!')]);
+  }
   const descentTile =
     command.actionType === EHexActionType.ENTER
       ? run.world.map.tiles.find((tile) => hexDistance(tile.coordinates, command.coordinates) === 0)
@@ -302,14 +326,43 @@ function actPlayer(
       : null;
   const state = stateOf({ ...run, world, progress, inventory }, hero);
   const model = heroModelOf(progress);
-  const { ctx, effects } = createRecordingPorts(run.client, model);
+  const wear: number[] = [];
+  let probe = inventory;
+  const toolKey = held?.item.key ?? HEXOBJECT_KEYS.HAND;
+  const { ctx, effects } = createRecordingPorts(run.client, model, {
+    key: toolKey as THeroToolKey,
+    itemId: held?.item.id,
+    wear: (pct) => {
+      if (!held) return true;
+      const result = applyToolWear(probe, held.slot, pct);
+      probe = result.inventory;
+      wear.push(pct);
+      return result.usable;
+    },
+  });
   const { events } = applyCommand(
     state,
-    { type: 'START_HEX_ACTION', payload: { ...command, heroId: run.heroId, now: run.now } },
+    {
+      type: 'START_HEX_ACTION',
+      payload: { ...command, heroId: run.heroId, now: run.now, toolKey },
+    },
     ctx,
   );
+  for (const pct of wear) {
+    if (!held) break;
+    const result = applyToolWear(state.inventory ?? inventory, held.slot, pct);
+    state.inventory = result.inventory;
+    events.push(...result.events);
+  }
   if (events.some((event) => event.type === 'HEX_ACTION_START_REJECTED')) {
-    return refuse('ACTION_REJECTED', events, effects);
+    const changed = wear.length > 0 && state.inventory !== inventory ? state.inventory : null;
+    return {
+      ok: false,
+      code: 'ACTION_REJECTED',
+      events,
+      effects,
+      ...(changed ? { inventory: changed } : {}),
+    };
   }
   if (chestFog) events.push(...fogRevealedSince(world, chestFog, 'chest'));
   if (key) {

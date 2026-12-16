@@ -93,6 +93,7 @@ export const currentItemTokenSchema = z
     sprite: spriteKeySchema.nullable().optional(),
     mapTier: mapTierSchema,
     generatorVersion: z.number().int().positive(),
+    durability: z.number().int().nonnegative().optional(),
     ext: tokenExtensionsSchema,
   })
   .superRefine((token, ctx) => {

@@ -13,6 +13,7 @@ import { EQUIPMENT_ATTRIBUTES } from './equipment-attributes.content';
 import { ATTRIBUTE_PROFILES } from './attribute-profiles.content';
 import { createTokenRegistries, TOKEN_CONTENT, tokenLocaleKeys } from './token-content';
 import { TOKEN_PRICE_RANGES } from './token-prices.content';
+import { TOOL_WEAR_RULE } from './tools.content';
 import { hasGeneratedName } from '../tokens/token-content-schema';
 import { tokenContentFailures } from './validate-tokens';
 
@@ -119,6 +120,12 @@ describe('item token content', () => {
       durabilityCostPct: 0.1,
     });
     expect(types.get('sword').tool).toBeNull();
+  });
+
+  it('REQ-TOOL-WEAR-08: the wear rule has a table sentence in English and Ukrainian', () => {
+    expect(Object.keys(TOOL_WEAR_RULE.tableRule).sort()).toEqual(['en', 'uk']);
+    expect(TOOL_WEAR_RULE.tableRule.en).toMatch(/^[A-Z].+\.$/);
+    expect(TOOL_WEAR_RULE.tableRule.uk).toMatch(/^[А-ЯІЇЄҐ].+\.$/);
   });
 
   it('lets the axe and the pickaxe into any hand, the sword and the shield into their own', () => {

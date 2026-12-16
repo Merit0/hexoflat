@@ -91,7 +91,8 @@ async function engine() {
   const { serializeWorldDocument, deserializeWorldDocument } =
     await import('../../world/static-board-document');
   const { emptyProgressState } = await import('../../aggregates/progress-state');
-  const { emptyInventoryState } = await import('../../inventory/inventory-state');
+  const { emptyInventoryState, mintItem } = await import('../../inventory/inventory-state');
+  const { testItemToken } = await import('../../tokens/item-token-test-setup');
   const { testGame } = await import('../../world/game-boards-test-setup');
   const { createServerWorld, teleportHero } = await import('../../world/hero-presence-test-setup');
   return {
@@ -106,6 +107,8 @@ async function engine() {
     deserializeWorldDocument,
     emptyProgressState,
     emptyInventoryState,
+    mintItem,
+    testItemToken,
   };
 }
 
@@ -156,6 +159,10 @@ function cross(api: Engine, run: TravelRun): ServerWorld {
 }
 
 function cutTree(api: Engine, run: TravelRun): ServerWorld {
+  run.inventory.equip.weapon = {
+    ...api.mintItem(run.inventory, HEXOBJECT_KEYS.AXE, 1),
+    token: api.testItemToken(HERO, 'axe', HEXOBJECT_KEYS.AXE)!,
+  };
   const started = api.actWorld(run, {
     heroId: HERO,
     coordinates: TREE,
