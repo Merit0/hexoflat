@@ -177,17 +177,14 @@ export function setField(state: BattleState, field: BoardField): void {
     const terrain = field.cells[`${columnIndex}:${rowIndex}`];
     if (terrain !== undefined) tile.terrain = terrain;
   }
-  for (const { id, key, at } of field.tokens) {
+  const placed = field.tokens.filter(({ id, key, at }) => {
     const tile = requiredBattleCell(state, at);
-    placeToken(
-      'CROUPIER',
-      map,
-      tile,
-      HexObjectFactory.create(id, key),
-      tokenIdOn(map, tile) ? 'COVERED' : 'TOP',
+    const layer = tokenIdOn(map, tile) ? 'COVERED' : 'TOP';
+    return (
+      placeToken('CROUPIER', map, tile, HexObjectFactory.create(id, key), layer).kind === 'PLACED'
     );
-  }
-  propIds.splice(0, propIds.length, ...field.tokens.map(({ id }) => id));
+  });
+  propIds.splice(0, propIds.length, ...placed.map(({ id }) => id));
 }
 
 export function clearBattleCell(state: BattleState, at: IHexCoordinates): void {

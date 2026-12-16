@@ -1,4 +1,4 @@
-import type { THexobject } from '../abstraction/hexobject-abstraction';
+import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { TokenLayer } from '../map/models/token-registry';
 import HexMapModel from '../map/models/hex-map-model';
@@ -8,7 +8,15 @@ import { coordinateKey } from '../utils/hex-utils';
 import { GameBoards } from './game-boards';
 import { placeToken, removeToken, tokenIdOn, tokenOn } from './token-commands';
 
-export function testGame(): GameBoards {
+export const ALL_TOKEN_KINDS: ReadonlySet<EHexobjectGroup> = new Set(
+  Object.values(EHexobjectGroup),
+);
+
+export function testGame(kinds: ReadonlySet<EHexobjectGroup> = ALL_TOKEN_KINDS): GameBoards {
+  return new GameBoards(kinds);
+}
+
+export function productionGame(): GameBoards {
   return new GameBoards();
 }
 

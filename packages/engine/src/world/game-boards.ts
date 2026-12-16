@@ -1,4 +1,4 @@
-import type { THexobject } from '../abstraction/hexobject-abstraction';
+import type { EHexobjectGroup, THexobject } from '../abstraction/hexobject-abstraction';
 import HexMapModel, {
   type BoardJsonOptions,
   type ISerializedHexMap,
@@ -27,7 +27,7 @@ export class GameBoards {
   private readonly boards = new Map<string, HexMapModel>();
   private readonly boardIds = new WeakMap<HexMapModel, string>();
 
-  constructor() {
+  constructor(readonly enabledTokenKinds: ReadonlySet<EHexobjectGroup> = new Set()) {
     gamesOfRegistries.set(this.tokens, this);
   }
 

@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import type { IHexResourceSpawner } from '../abstraction/hex-resource-spawner';
 import type { IPendingTileAction } from '../abstraction/hex-tile-abstraction';
 import { Complexity } from '../enums/complexity';
 import type { IHexMapPlacement } from '../abstraction/hex-map-placement';
@@ -16,7 +15,6 @@ export const boardDocumentCellSchema = z.strictObject({
   imagePath: z.string().min(1).optional(),
   isRevealed: z.literal(true).optional(),
   movementBlocked: z.literal(true).optional(),
-  resourceSpawner: z.custom<IHexResourceSpawner>(isRecord).optional(),
   pendingAction: z.custom<IPendingTileAction>(isRecord).optional(),
   terrain: z.enum(TERRAIN_IDS).optional(),
   exit: z.enum(EXIT_SIDES).optional(),
@@ -50,7 +48,6 @@ function cellOf(tile: ISerializedHexTile): BoardDocumentCell {
     ...(tile.imagePath ? { imagePath: tile.imagePath } : {}),
     ...(tile.isRevealed ? { isRevealed: true as const } : {}),
     ...(tile.movementBlocked ? { movementBlocked: true as const } : {}),
-    ...(tile.resourceSpawner ? { resourceSpawner: structuredClone(tile.resourceSpawner) } : {}),
     ...(tile.pendingAction ? { pendingAction: structuredClone(tile.pendingAction) } : {}),
     ...(tile.terrain ? { terrain: tile.terrain } : {}),
     ...(tile.exit ? { exit: tile.exit } : {}),
@@ -84,7 +81,6 @@ function tileOf(key: string, cell: BoardDocumentCell): ISerializedHexTile {
     coordinates: coordinatesOf(key),
     isRevealed: cell.isRevealed ?? false,
     ...(cell.movementBlocked ? { movementBlocked: true } : {}),
-    resourceSpawner: cell.resourceSpawner ?? null,
     pendingAction: cell.pendingAction ?? null,
     ...(cell.terrain ? { terrain: cell.terrain } : {}),
     ...(cell.exit ? { exit: cell.exit } : {}),

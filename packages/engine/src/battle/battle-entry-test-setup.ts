@@ -16,7 +16,8 @@ import {
 import type { BattleResult } from './apply-battle';
 import { BATTLE_CENTRE, BATTLE_FRAME, battleDistance } from './hex-battle-geom';
 import { battleFieldFromLooks, type BattleObjectPlacement } from './battle-layout-test-setup';
-import { newBattlefieldGame } from './battlefield';
+import { testGame } from '../world/game-boards-test-setup';
+import type { GameBoards } from '../world/game-boards';
 import { loadBattleBoard } from '../world/battle-board-tokens';
 import {
   attachGraveContainer,
@@ -53,8 +54,9 @@ export function hexagonBoard(
 export function testBattleStart(
   setup: BattleSetupInput,
   rules: BattleRules = BATTLE_RULES,
+  game: GameBoards = testGame(),
 ): BattleResult {
-  return startBattle(setup, { game: newBattlefieldGame(), locationKey: 'cave' }, rules);
+  return startBattle(setup, { game, locationKey: 'cave' }, rules);
 }
 
 export function battleWith(
@@ -78,7 +80,7 @@ export function readTestBattle(raw: unknown): BattleState {
   const { field, creatures, placedShields, ...control } = testBattleSnapshotSchema.parse(raw);
   const state = { ...control, boardId: battleBoardMapId(control.id) };
   loadBattleBoard(state, field, creatures, {
-    game: newBattlefieldGame(),
+    game: testGame(),
     locationKey: 'cave',
     restoring: true,
   });

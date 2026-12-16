@@ -34,6 +34,18 @@ export type TokenChange =
 
 type TokenCellAt = Pick<HexTileModel, 'coordinates'>;
 
+export type TokenPlacement =
+  | { readonly kind: 'PLACED' }
+  | { readonly kind: 'REFUSED'; readonly tokenKind: THexobject['groupType'] };
+
+const PLACED: TokenPlacement = { kind: 'PLACED' };
+
+function refusedOn(map: HexMapModel, token: THexobject): TokenPlacement | null {
+  return GameBoards.ofBoard(map).enabledTokenKinds.has(token.groupType)
+    ? null
+    : { kind: 'REFUSED', tokenKind: token.groupType };
+}
+
 function registryOf(map: HexMapModel): TokenRegistry {
   const registry = TokenRegistry.of(map);
   if (!registry) throw new BoardNotLoadedError();
@@ -146,8 +158,11 @@ export function restoreToken(
   tile: TokenCellAt,
   layer: TokenLayer,
   token: THexobject | null,
-): void {
+): TokenPlacement {
+  const refused = token && refusedOn(map, token);
+  if (refused) return refused;
   holdOn(map, tile, layer, token);
+  return PLACED;
 }
 
 export function restoreTokenState(live: THexobject, saved: THexobject): THexobject {
@@ -163,8 +178,10 @@ export function placeToken(
   tile: HexTileModel,
   token: THexobject,
   layer: TokenLayer = 'TOP',
-): void {
+): TokenPlacement {
   onlyCroupier(actor, 'place');
+  const refused = refusedOn(map, token);
+  if (refused) return refused;
   const game = GameBoards.ofBoard(map);
   if (tokenIdOn(map, tile, layer) !== null)
     throw new TokenCommandError(
@@ -176,6 +193,7 @@ export function placeToken(
     type: 'TOKEN_PLACED',
     payload: { ...base(game, actor, map, token.id), ...spotOf(tile, layer) },
   });
+  return PLACED;
 }
 
 export function removeToken(

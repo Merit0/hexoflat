@@ -43,17 +43,18 @@ export function loadBattleBoard(
     },
     game,
   );
-  bindBattleBoard(
-    state,
-    game,
-    map,
-    creatures.map(({ id }) => id),
-    field.tokens.map(({ id }) => id),
-  );
+  const participantIds = creatures.map(({ id }) => id);
+  const propIds = field.tokens.map(({ id }) => id);
+  bindBattleBoard(state, game, map, participantIds, propIds);
+  const refused = new Set<string>();
 
-  function put({ tile, layer }: TokenCell, token: THexobject) {
-    if (restoring) restoreToken(map, tile, layer, token);
-    else placeToken('CROUPIER', map, tile, token, layer);
+  function put({ tile, layer }: TokenCell, token: THexobject): boolean {
+    const placement = restoring
+      ? restoreToken(map, tile, layer, token)
+      : placeToken('CROUPIER', map, tile, token, layer);
+    if (placement.kind === 'PLACED') return true;
+    refused.add(token.id);
+    return false;
   }
 
   for (const { id, key, at } of field.tokens) {
@@ -75,12 +76,12 @@ export function loadBattleBoard(
         restoreToken(map, tile, 'COVERED', covered);
       } else moveToken('CROUPIER', map, { tile, layer: 'TOP' }, { tile, layer: 'COVERED' });
     }
-    put(
-      { tile, layer },
-      HexObjectFactory.create(participant.id, battleTokenKeyOfKind(participant.kind)),
-    );
-    initializeParticipant(state, participant, tile, restoring === true);
+    const token = HexObjectFactory.create(participant.id, battleTokenKeyOfKind(participant.kind));
+    if (put({ tile, layer }, token))
+      initializeParticipant(state, participant, tile, restoring === true);
   }
+  for (const ids of [participantIds, propIds])
+    ids.splice(0, ids.length, ...ids.filter((id) => !refused.has(id)));
 }
 export function liftBattleTokens(
   world: ServerWorld,

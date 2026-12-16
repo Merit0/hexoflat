@@ -13,7 +13,7 @@ import type {
   BattleTokenSecret,
 } from './battle-state';
 import { applyBattleCommand } from './apply-battle';
-import { newBattlefieldGame } from './battlefield';
+import { testGame } from '../world/game-boards-test-setup';
 import { startBattle } from './start-battle';
 import { projectBattleForViewer, type BattleProjection } from './projection';
 import { activeSelf, aimAction } from './ai/ai-common';
@@ -84,7 +84,7 @@ export function simulateBattle(
   const rng = deriveStream(setup.seed, 'sim:answers');
   let battle = startBattle(
     { ...setup, tokenSecret: options.tokenSecret },
-    { game: newBattlefieldGame(), locationKey: 'cave' },
+    { game: testGame(), locationKey: 'cave' },
     options.rules,
   ).battle;
   for (let i = 0, atMs = 0; i < MAX_COMMANDS; i++, atMs += 1_000) {

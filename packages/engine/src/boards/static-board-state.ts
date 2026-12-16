@@ -14,7 +14,6 @@ const cellPatchSchema = z.strictObject({
   imagePath: z.string().optional(),
   tileKey: z.string().nullable().optional(),
   movementBlocked: z.literal(true).nullable().optional(),
-  resourceSpawner: cellFields.resourceSpawner.nullable(),
   pendingAction: cellFields.pendingAction.nullable(),
   terrain: cellFields.terrain.nullable(),
   exit: cellFields.exit.nullable(),
@@ -108,23 +107,6 @@ function patched(tile: ISerializedHexTile, patch: Record<string, unknown>): ISer
   return next;
 }
 
-function spawnedKey(spawner: unknown): unknown {
-  return (spawner as { proto?: { hexobjectKey?: unknown } } | null)?.proto?.hexobjectKey;
-}
-
-function withDrawnSpawner(
-  tile: ISerializedHexTile,
-  patch: Record<string, unknown>,
-  drop: (reason: string) => void,
-): Record<string, unknown> {
-  if (!('resourceSpawner' in patch)) return patch;
-  if (spawnedKey(tile.resourceSpawner) === spawnedKey(patch.resourceSpawner)) return patch;
-  drop('the regrowth timer belongs to a token that is no longer drawn');
-  const kept = { ...patch };
-  delete kept.resourceSpawner;
-  return kept;
-}
-
 function replaceFields(tile: ISerializedHexTile, next: ISerializedHexTile): void {
   const fields = tile as Record<string, unknown>;
   for (const field of Object.keys(fields)) delete fields[field];
@@ -148,10 +130,7 @@ export function applyStaticBoardState(
     const tile = tiles.get(at);
     if (!tile) incompatibleChange(`cell ${at}: not drawn`);
     else {
-      const next = patched(
-        tile,
-        withDrawnSpawner(tile, patch, (reason) => drop(`cell ${at}: ${reason}`)),
-      );
+      const next = patched(tile, patch);
       if (!hydrates(next)) throw new BoardDocumentError(`cell ${at}: cannot be read`);
       replaceFields(tile, next);
     }
