@@ -1,23 +1,11 @@
-import type { THexobject } from '@hexoflat/engine/abstraction/hexobject-abstraction';
-import { Container, Graphics, Sprite, Text, Texture, type FederatedPointerEvent } from 'pixi.js';
-import type { IHexTile } from '@hexoflat/engine/map/models/hex-tile-model';
+import { Container, Sprite } from 'pixi.js';
 import { calcHexPixelPosition, coordinateKey } from '@hexoflat/engine/utils/hex-utils';
-import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { applyCoverFit, createHexHitArea, createHexMask, drawHexMask } from '@/render/hex-geometry';
-import { getTexture, onTextureReady } from '@/render/texture-cache';
-import { applyObjectFit } from '@/render/object-fit';
-import { terrainLook } from '@/render/terrain-look';
+import { HEX_WORLD_SIZE } from '@/render/board-camera';
 import { hiddenTileLook, type FogLook } from '@/render/fog-look';
-import { getObjectLightName, LIGHT_NAME_FRAME_URLS } from '@/render/light';
-import { tokenLightUrl, tokenSpriteUrl } from '@/render/token-look';
-import { easeOutCubic, runTween, type Tween } from '@/render/tween';
-
-import { syncSecretPathNumber } from './secret-path-number';
-
-const DEFAULT_BG_URL = '/hex-assets/placement-hex.png';
-const OBJECT_REVEAL_MS = 280;
-export const EMPTY_CHEST_ALPHA = 0.45;
+import { applyCoverFit, createHexHitArea, createHexMask } from '@/render/hex-geometry';
+import { terrainLook } from '@/render/terrain-look';
+import { getTexture, onTextureReady } from '@/render/texture-cache';
+import type { BoardSnapshot } from '@/services/world/board-snapshot';
 
 export interface TileAnchor {
   centerX: number;
@@ -25,322 +13,111 @@ export interface TileAnchor {
   bottom: number;
 }
 
-export interface TilePointer {
-  x: number;
-  y: number;
-  anchor: TileAnchor;
-}
+type CellView = BoardSnapshot['cells'][number];
 
-export interface TilesLayerDeps {
+interface TilesLayerDeps {
   worldContainer: Container;
-  getToken(tile: IHexTile): THexobject | null;
-  getTileSize(): { w: number; h: number };
-  onTileHover: (tile: IHexTile, point: TilePointer) => void;
-  onTileMove?: (tile: IHexTile, point: TilePointer) => void;
-  onTileLeave?: (tile: IHexTile) => void;
-  onTileClick: (tile: IHexTile) => void;
-  /** Dev board panel's "show whole board" toggle — render only, never changes tile.isRevealed. */
-  isForceRevealed?(): boolean;
-  /** Dev board panel's zone-outline toggle — a Pixi tint per tile, or null for no tint. */
-  getZoneTint?(tile: IHexTile): number | null;
-  /** How hidden tiles look on the current board: clouds on the world, the mist hex in dungeons. */
-  getFogLook?(): FogLook;
-  /** A loot item still flying to this hex keeps its tile sprite hidden until it lands. */
-  isObjectHidden?(key: string): boolean;
-  takeObjectReveal?(tile: IHexTile): boolean;
+  onCellClick: (cell: Extract<CellView, { kind: 'revealed' }>) => void;
 }
 
-interface TileNode {
+interface CellNode {
   root: Container;
-  mask: Graphics;
-  bg: Sprite;
-  frame: Sprite;
-  sprite: Sprite;
-  lockChip: Text | null;
-  secretPathNumber: Text | null;
-  unsubscribers: Array<() => void>;
-  tile: IHexTile;
-  reveal: Tween | null;
+  background: Sprite;
+  cell: CellView;
+  texturePath: string;
+  releaseTexture: () => void;
 }
 
 export interface TilesLayer {
   container: Container;
-  /**
-   * `dirtyKeys` (from `coordinateKey`) limits mask/hitArea/position/texture
-   * recompute to just those tiles — pass omitted/undefined for a full sync
-   * (initial mount, a tile-size change, or a wholesale tile-array swap).
-   * Node creation for never-seen tiles and pruning of removed ones always
-   * runs over the full `tiles` array regardless, since dirty tracking only
-   * covers *mutated* tiles, not additions/removals.
-   */
-  syncTiles(tiles: IHexTile[], dirtyKeys?: Set<string>): void;
-  syncLockChips(tiles: IHexTile[]): void;
+  syncCells(cells: BoardSnapshot['cells'], fogLook: FogLook): void;
   destroy(): void;
 }
 
-function constructionLockLabel(tile: IHexTile, hexobject: THexobject | null): string | null {
-  if (!tile.isRevealed || !hexobject) return null;
-  if (hexobject.groupType !== EHexobjectGroup.CONSTRUCTION) return null;
+const { w, h } = HEX_WORLD_SIZE;
 
-  if (!hexobject.isInteractable && hexobject.construction.isLocked) {
-    return 'locked';
-  }
-
-  return null;
-}
-
-function gearLightUrl(hexobject: THexobject | null): string | null {
-  if (!hexobject) return null;
-  if (hexobject.token) return tokenLightUrl(hexobject.token);
-  const tone = getObjectLightName(hexobject);
-  return tone ? LIGHT_NAME_FRAME_URLS[tone] : null;
-}
-
-function objectSpritePath(hexobject: THexobject | null): string | undefined {
-  if (!hexobject) return undefined;
-  return hexobject.token ? tokenSpriteUrl(hexobject.token) : hexobject.spritePath;
-}
-
-function applyTexture(sprite: Sprite, path: string, node: TileNode, fit: () => void) {
-  sprite.texture = getTexture(path);
-  fit();
-
-  const unsubscribe = onTextureReady(path, () => {
+function bindTexture(sprite: Sprite, path: string): () => void {
+  const update = () => {
     sprite.texture = getTexture(path);
-    fit();
-  });
-  node.unsubscribers.push(unsubscribe);
-}
-
-function objectAlpha(tile: IHexTile, deps: TilesLayerDeps): number {
-  if (deps.isObjectHidden?.(coordinateKey(tile.coordinates))) return 0;
-  return deps.getToken(tile)?.hexobjectKey === HEXOBJECT_KEYS.CHEST_OPEN ? EMPTY_CHEST_ALPHA : 1;
-}
-
-function revealObject(node: TileNode, deps: TilesLayerDeps): void {
-  if (node.sprite.texture === Texture.EMPTY || !deps.takeObjectReveal?.(node.tile)) return;
-  node.reveal?.cancel();
-  node.sprite.alpha = 0;
-  const reveal = runTween(OBJECT_REVEAL_MS, (progress) => {
-    node.sprite.alpha = easeOutCubic(progress) * objectAlpha(node.tile, deps);
-  });
-  node.reveal = reveal;
-  void reveal.done.then(() => {
-    if (node.reveal !== reveal) return;
-    node.reveal = null;
-    if (!node.sprite.destroyed) node.sprite.alpha = objectAlpha(node.tile, deps);
-  });
-}
-
-function syncTileVisual(node: TileNode, tile: IHexTile, deps: TilesLayerDeps) {
-  for (const unsub of node.unsubscribers) unsub();
-  node.unsubscribers = [];
-
-  const object = deps.getToken(tile);
-  const displayRevealed = tile.isRevealed || (deps.isForceRevealed?.() ?? false);
-
-  const bgFit = () => {
-    const { w, h } = deps.getTileSize();
-    applyCoverFit(node.bg, w, h);
+    applyCoverFit(sprite, w, h);
   };
-
-  const hidden = hiddenTileLook(deps.getFogLook?.() ?? 'clouds');
-  const look = displayRevealed ? terrainLook(tile.terrain) : null;
-  if (displayRevealed) {
-    applyTexture(
-      node.bg,
-      look?.background ?? object?.tileBackground ?? (tile.hexBackgroundImagePath || DEFAULT_BG_URL),
-      node,
-      bgFit,
-    );
-  } else {
-    applyTexture(node.bg, hidden.url, node, bgFit);
-  }
-  node.bg.tint = deps.getZoneTint?.(tile) ?? 0xffffff;
-
-  const gearLight = displayRevealed ? gearLightUrl(object) : null;
-  if (gearLight) {
-    const frameFit = () => {
-      const { w, h } = deps.getTileSize();
-      applyCoverFit(node.frame, w, h);
-    };
-    applyTexture(node.frame, gearLight, node, frameFit);
-  } else {
-    node.frame.texture = Texture.EMPTY;
-  }
-
-  const drawnByPortalLayer = object?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL;
-  const spritePath =
-    displayRevealed && !drawnByPortalLayer ? (objectSpritePath(object) ?? look?.sprite) : null;
-  if (!node.reveal) node.sprite.alpha = objectAlpha(tile, deps);
-  if (spritePath) {
-    const spriteFit = () => {
-      const { w, h } = deps.getTileSize();
-      applyObjectFit(node.sprite, w, h, deps.getToken(tile)?.groupType);
-      revealObject(node, deps);
-    };
-    applyTexture(node.sprite, spritePath, node, spriteFit);
-  } else {
-    node.sprite.texture = Texture.EMPTY;
-  }
+  update();
+  return onTextureReady(path, update);
 }
 
-export function createTilesLayer(deps: TilesLayerDeps): TilesLayer {
+function setCellInput(root: Container, kind: CellView['kind']): void {
+  root.eventMode = kind === 'revealed' ? 'static' : 'none';
+  root.cursor = kind === 'revealed' ? 'pointer' : 'default';
+}
+
+function destroyNode(node: CellNode): void {
+  node.releaseTexture();
+  node.root.destroy({ children: true });
+}
+
+export function createTilesLayer({ worldContainer, onCellClick }: TilesLayerDeps): TilesLayer {
   const container = new Container();
-  deps.worldContainer.addChild(container);
+  worldContainer.addChild(container);
+  const nodes = new Map<string, CellNode>();
 
-  const nodes = new Map<string, TileNode>();
-
-  function createNode(tile: IHexTile): TileNode {
-    const { w, h } = deps.getTileSize();
+  function createNode(cell: CellView, texturePath: string): CellNode {
     const root = new Container();
-    root.eventMode = 'static';
-    root.cursor = 'pointer';
-    root.hitArea = createHexHitArea(w, h);
-
+    const background = new Sprite();
     const mask = createHexMask(w, h);
-    const bg = new Sprite();
-    const frame = new Sprite();
-    const sprite = new Sprite();
-
-    root.addChild(mask, bg, frame, sprite);
+    const { x, y } = calcHexPixelPosition(cell, w, h);
+    root.position.set(x, y);
+    root.hitArea = createHexHitArea(w, h);
+    root.addChild(mask, background);
     root.mask = mask;
+    setCellInput(root, cell.kind);
+    const releaseTexture = bindTexture(background, texturePath);
+    const node: CellNode = { root, background, cell, texturePath, releaseTexture };
+    root.on('pointertap', () => {
+      if (node.cell.kind === 'revealed') onCellClick(node.cell);
+    });
     container.addChild(root);
-
-    const node: TileNode = {
-      root,
-      mask,
-      bg,
-      frame,
-      sprite,
-      lockChip: null,
-      secretPathNumber: null,
-      unsubscribers: [],
-      tile,
-      reveal: null,
-    };
-
-    const pointerOf = (event: FederatedPointerEvent): TilePointer => {
-      const { w, h } = deps.getTileSize();
-      const offsetX = event.clientX - event.global.x;
-      const offsetY = event.clientY - event.global.y;
-      const top = root.toGlobal({ x: w / 2, y: 0 });
-      const bottom = root.toGlobal({ x: w / 2, y: h });
-      return {
-        x: event.clientX,
-        y: event.clientY,
-        anchor: {
-          centerX: top.x + offsetX,
-          top: top.y + offsetY,
-          bottom: bottom.y + offsetY,
-        },
-      };
-    };
-
-    root.on('pointertap', () => deps.onTileClick(node.tile));
-    root.on('pointerover', (event) => deps.onTileHover(node.tile, pointerOf(event)));
-    root.on('pointermove', (event) => deps.onTileMove?.(node.tile, pointerOf(event)));
-    root.on('pointerout', () => deps.onTileLeave?.(node.tile));
-
     return node;
   }
 
-  function positionNode(node: TileNode, tile: IHexTile, w: number, h: number) {
-    const { x, y } = calcHexPixelPosition(tile, w, h);
-    node.root.position.set(x, y);
-  }
-
-  function syncTiles(tiles: IHexTile[], dirtyKeys?: Set<string>) {
-    const { w, h } = deps.getTileSize();
-    const seen = new Set<string>();
-
-    for (const tile of tiles) {
-      const key = coordinateKey(tile.coordinates);
-      seen.add(key);
-
-      let node = nodes.get(key);
-      const isNewNode = !node;
+  function syncCells(cells: BoardSnapshot['cells'], fogLook: FogLook): void {
+    const fogPath = hiddenTileLook(fogLook).url;
+    const present = new Set<string>();
+    for (const cell of cells) {
+      const key = coordinateKey(cell.coordinates);
+      present.add(key);
+      const texturePath =
+        cell.kind === 'revealed'
+          ? (terrainLook(cell.cellType)?.background ?? cell.background)
+          : fogPath;
+      const node = nodes.get(key);
       if (!node) {
-        node = createNode(tile);
-        nodes.set(key, node);
+        nodes.set(key, createNode(cell, texturePath));
+        continue;
       }
-      node.tile = tile;
 
-      if (!dirtyKeys || isNewNode || dirtyKeys.has(key)) {
-        drawHexMask(node.mask, w, h);
-        applyCoverFit(node.bg, w, h);
-        applyCoverFit(node.frame, w, h);
-        applyObjectFit(node.sprite, w, h, deps.getToken(tile)?.groupType);
-        node.root.hitArea = createHexHitArea(w, h);
-
-        positionNode(node, tile, w, h);
-        syncTileVisual(node, tile, deps);
-        node.secretPathNumber = syncSecretPathNumber(
-          node.root,
-          node.secretPathNumber,
-          tile.isRevealed ? tile.secretPathNumber : undefined,
-          { w, h },
-        );
+      if (node.cell.kind !== cell.kind) setCellInput(node.root, cell.kind);
+      node.cell = cell;
+      if (node.texturePath !== texturePath) {
+        node.releaseTexture();
+        node.releaseTexture = bindTexture(node.background, texturePath);
+        node.texturePath = texturePath;
       }
     }
 
     for (const [key, node] of nodes) {
-      if (seen.has(key)) continue;
-      node.reveal?.cancel();
-      for (const unsub of node.unsubscribers) unsub();
-      node.root.destroy({ children: true });
+      if (present.has(key)) continue;
+      destroyNode(node);
       nodes.delete(key);
-    }
-  }
-
-  function syncLockChips(tiles: IHexTile[]) {
-    for (const tile of tiles) {
-      const node = nodes.get(coordinateKey(tile.coordinates));
-      if (!node) continue;
-
-      const label = constructionLockLabel(tile, deps.getToken(tile));
-      const { w, h } = deps.getTileSize();
-
-      if (!label) {
-        if (node.lockChip) {
-          node.lockChip.destroy();
-          node.lockChip = null;
-        }
-        continue;
-      }
-
-      if (!node.lockChip) {
-        node.lockChip = new Text({
-          text: label,
-          style: {
-            fontFamily: 'Cinzel, serif',
-            fontSize: 11,
-            fontWeight: '800',
-            fill: 0xf2e9d3,
-            letterSpacing: 1,
-          },
-        });
-        node.lockChip.anchor.set(0.5);
-        node.root.addChild(node.lockChip);
-      }
-
-      node.lockChip.text = label;
-      node.lockChip.position.set(w / 2, h / 2);
     }
   }
 
   return {
     container,
-    syncTiles,
-    syncLockChips,
+    syncCells,
     destroy() {
-      for (const node of nodes.values()) {
-        node.reveal?.cancel();
-        for (const unsub of node.unsubscribers) unsub();
-        node.root.destroy({ children: true });
-      }
+      for (const node of nodes.values()) destroyNode(node);
       nodes.clear();
-      container.destroy({ children: true });
+      container.destroy();
     },
   };
 }

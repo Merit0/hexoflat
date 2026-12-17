@@ -7,8 +7,13 @@ import { vi } from 'vitest';
 import { apiClient } from '@/api/client';
 import HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { type ServerWorld } from '@hexoflat/engine/world/server-world';
-import { LOCATION_KEYS } from '@hexoflat/engine/registry/location-key';
-import { cacheServerWorld, resetWorldSync } from '@/services/player/world-sync';
+import { LOCATION_KEYS, type LocationKey } from '@hexoflat/engine/registry/location-key';
+import {
+  cacheServerWorld,
+  rememberServerWorld,
+  resetWorldSync,
+} from '@/services/player/world-sync';
+import { parseBoardSnapshot, type BoardSnapshot } from '@/services/world/board-snapshot';
 import {
   fakeEnsureWorld,
   fakeRelocate,
@@ -46,16 +51,17 @@ export function seedFakeSession(
           : {}) as never,
     ),
   );
-  for (const locationKey of LOCATION_KEYS) {
-    const world = fakeEnsureWorld(locationKey);
-    cacheServerWorld(world);
-  }
+  for (const locationKey of LOCATION_KEYS) rememberServerWorld(fakeBoardSnapshot(locationKey));
   resetInventorySession();
   inventorySession.heroId = heroId;
   inventorySession.status = 'live';
   const { aggregates } = snapshot();
   applyProgress(aggregates.progress);
   inventorySession.claimedRewards = ['camp-first-chest'];
+}
+
+export function fakeBoardSnapshot(locationKey: LocationKey): BoardSnapshot {
+  return parseBoardSnapshot(fakeEnsureWorld(locationKey));
 }
 
 export function holdServedWorld(served: ServerWorld): void {

@@ -19,10 +19,10 @@ export const fogTestApi = {
     );
   },
   getFogTiles(center: TestHexCoordinates): TestFogTile[] {
-    return (useWorldMapStore().map?.tiles ?? []).map((tile) => ({
-      coordinates: { ...tile.coordinates },
-      distance: hexDistance(center, tile.coordinates),
-      revealed: tile.isRevealed,
+    return (useWorldMapStore().snapshot?.cells ?? []).map((cell) => ({
+      coordinates: { ...cell.coordinates },
+      distance: hexDistance(center, cell.coordinates),
+      revealed: cell.kind === 'revealed',
     }));
   },
   findFogStep(): TestHexCoordinates | null {

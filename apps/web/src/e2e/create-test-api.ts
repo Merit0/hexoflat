@@ -1,3 +1,4 @@
+import { BOARD_COLUMNS, BOARD_ROWS } from '@hexoflat/engine/boards/board-size';
 import { isTerrainPassable } from '@hexoflat/engine/boards/terrain';
 import { KNOWLEDGE_RULES } from '@hexoflat/engine/knowledge/math';
 import {
@@ -96,6 +97,11 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
   const heroToolStore = useHeroToolStore();
   const portal = usePortal();
 
+  function findCell(coordinates: TestHexCoordinates) {
+    const key = coordinateKey(coordinates);
+    return worldStore.snapshot?.cells.find((cell) => coordinateKey(cell.coordinates) === key);
+  }
+
   function findTile(coordinates: TestHexCoordinates) {
     return worldStore.map?.tiles.find(
       (tile) =>
@@ -186,7 +192,7 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
     },
 
     countExistingNeighbours(coordinates: TestHexCoordinates): number {
-      return getHexNeighbors(coordinates).filter((neighbour) => !!findTile(neighbour)).length;
+      return getHexNeighbors(coordinates).filter((neighbour) => !!findCell(neighbour)).length;
     },
 
     getDistance(from: TestHexCoordinates, to: TestHexCoordinates): number {
@@ -198,24 +204,25 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
     },
 
     getExitTile(side): TestHexCoordinates | null {
-      const exit = worldStore.map?.tiles.find((tile) => tile.exit === side);
-      return exit
-        ? { columnIndex: exit.coordinates.columnIndex, rowIndex: exit.coordinates.rowIndex }
-        : null;
+      const exit = worldStore.snapshot?.cells.find(
+        (cell) => cell.kind === 'revealed' && cell.mapConnector === side,
+      );
+      return exit ? { ...exit.coordinates } : null;
     },
 
     getImpassableTerrain(): TestTerrainHex[] {
-      return (worldStore.map?.tiles ?? [])
-        .filter((tile) => !isTerrainPassable(tile.terrain))
-        .map((tile) => ({
-          hex: { columnIndex: tile.coordinates.columnIndex, rowIndex: tile.coordinates.rowIndex },
-          terrain: tile.terrain,
+      return (worldStore.snapshot?.cells ?? [])
+        .filter((cell) => cell.kind === 'revealed')
+        .filter((cell) => !isTerrainPassable(cell.cellType))
+        .map((cell) => ({
+          hex: { ...cell.coordinates },
+          terrain: cell.cellType,
         }));
     },
 
     isTileImpassableTerrain(coordinates: TestHexCoordinates): boolean {
-      const tile = findTile(coordinates);
-      return !!tile && !isTerrainPassable(tile.terrain);
+      const cell = findCell(coordinates);
+      return cell?.kind === 'revealed' && !isTerrainPassable(cell.cellType);
     },
 
     getHeroHealth(): TestHeroHealth {
@@ -238,8 +245,9 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
     },
 
     getGridSize(): TestGridSize {
-      const map = worldStore.map;
-      return { width: map?.width ?? 0, height: map?.height ?? 0 };
+      return worldStore.snapshot
+        ? { width: BOARD_COLUMNS, height: BOARD_ROWS }
+        : { width: 0, height: 0 };
     },
 
     isToolUsed(): boolean {
