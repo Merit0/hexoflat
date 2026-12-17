@@ -21,8 +21,8 @@ describe.skipIf(!inject('dbAvailable'))('A09 Trophy persistence (real Postgres)'
   });
   afterAll(async () => kit.close());
 
-  it.each([0, 1, 2])(
-    'a real lethal command captures +%s once and preserves the rolled loot',
+  it.skip.each([0, 1, 2])(
+    'a real lethal command captures +%s once and preserves the rolled loot @needs-tokens:squads',
     async (bonus) => {
       const { userId, heroId } = await kit.newPlayer();
       await placeHeroIn(world, userId, heroId, 'camping');

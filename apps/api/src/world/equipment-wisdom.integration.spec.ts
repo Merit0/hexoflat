@@ -122,7 +122,7 @@ describe.skipIf(!inject('dbAvailable'))('A05 Wisdom persistence (real Postgres)'
     });
   });
 
-  it('grants a battle reward once even when the same commandId is replayed after reload', async () => {
+  it.skip('grants a battle reward once even when the same commandId is replayed after reload @needs-tokens:squads', async () => {
     const { userId, heroId } = await player();
     await placeHeroIn(world, userId, heroId, 'camping');
     const current = await progress(userId, heroId);

@@ -21,7 +21,6 @@ import { skillIdSchema } from '@hexoflat/engine/skills/skill-content';
 import { usePortal } from '@/composables/use-portal';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { applyTileDiffs, type TileDiff } from '@hexoflat/engine/world/tile-diff';
-import { servedGameOf } from '@/services/world/served-world';
 import { apiClient } from '@/api/client';
 import { inventorySession } from '@/services/inventory/inventory-session';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
@@ -55,10 +54,11 @@ async function placeHexobjectOnServer(
 ): Promise<TestHexCoordinates> {
   if (import.meta.env.VITE_E2E_HOOKS !== 'true') throw new Error('Test hooks are off');
   const map = worldStore.map as HexMapModel | null;
-  if (!map || !worldStore.currentMapId) throw new Error('No map');
+  const boardId = worldStore.snapshot?.boardId;
+  if (!map || !boardId) throw new Error('No map');
   await ensurePresence({
     locationKey: worldStore.currentLocationKey,
-    mapId: worldStore.currentMapId,
+    mapId: boardId,
   });
   const placed = await apiClient.post<{
     coordinates: TestHexCoordinates;

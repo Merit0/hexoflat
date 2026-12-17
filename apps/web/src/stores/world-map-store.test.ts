@@ -100,13 +100,13 @@ describe('useWorldMapStore', () => {
 
     it('markAllTilesDirty marks every tile on the current map', () => {
       const worldStore = useWorldMapStore();
-      const map = new HexMapBuilder(testGame()).name('dirty-test-4').width(3).height(3).build();
-      worldStore.map = map;
+      worldStore.loadLocationMap('silesia');
+      worldStore.consumeDirtyTileIds();
 
       worldStore.markAllTilesDirty();
       const dirty = worldStore.consumeDirtyTileIds();
 
-      expect(dirty.size).toBe(map.tiles.length);
+      expect(dirty.size).toBe(worldStore.snapshot!.cells.length);
     });
   });
 });
@@ -123,7 +123,7 @@ describe('useWorldMapStore: maps come from the server', () => {
     worldStore.loadLocationMap('silesia');
 
     expect(worldStore.descriptor).toMatchObject({ kind: 'STATIC', id: 'silesia' });
-    expect(worldStore.map?.tiles.length).toBeGreaterThan(0);
+    expect(worldStore.snapshot?.cells.length).toBeGreaterThan(0);
     expect(worldStore.worldLoadFailed).toBe(false);
   });
 
@@ -133,7 +133,7 @@ describe('useWorldMapStore: maps come from the server', () => {
     worldStore.loadLocationMap('cave');
 
     expect(worldStore.descriptor).toMatchObject({ kind: 'RECIPE', recipeId: 'cave' });
-    expect(worldStore.map?.tiles.length).toBeGreaterThan(0);
+    expect(worldStore.snapshot?.cells.length).toBeGreaterThan(0);
   });
 
   it('gives the same board back when the cave is loaded again', () => {
@@ -170,7 +170,7 @@ describe('useWorldMapStore: maps come from the server', () => {
     await worldStore.retryWorldLoad();
 
     expect(worldStore.worldLoadFailed).toBe(false);
-    expect(worldStore.map?.tiles.length).toBeGreaterThan(0);
+    expect(worldStore.snapshot?.cells.length).toBeGreaterThan(0);
   });
 
   it.each(['reloadLocationMap', 'retryWorldLoad'] as const)(
@@ -179,16 +179,16 @@ describe('useWorldMapStore: maps come from the server', () => {
       const world = useWorldMapStore();
       const refusal = new ApiError(409, '', { code: 'SAVE_FORMAT_UNSUPPORTED' });
       world.loadLocationMap('camping');
-      expect(world.map).not.toBeNull();
+      expect(world.snapshot).not.toBeNull();
 
       vi.mocked(apiClient.post).mockRejectedValueOnce(refusal);
       await world[load]('camping');
       expect(world.worldLoadError).toBe('unsupported-save');
-      expect(world.map).toBeNull();
+      expect(world.snapshot).toBeNull();
 
       await world.retryWorldLoad();
       expect(world.worldLoadError).toBeNull();
-      expect(world.map).not.toBeNull();
+      expect(world.snapshot).not.toBeNull();
     },
   );
 });

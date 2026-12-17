@@ -1,9 +1,8 @@
-import { tokenOn } from '@hexoflat/engine/world/token-commands';
+import { tokenAtHex, tokenOn } from '@hexoflat/engine/world/token-commands';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import {
   forgetAllServerWorlds,
-  cacheServerWorld,
-  openClientWorld,
+  rememberServerWorld,
   wasEvicted,
 } from '@/services/player/world-sync';
 import {
@@ -19,7 +18,7 @@ import {
   type WalkCommand,
 } from '@/services/world/served-world';
 import { takeServerBattleView } from '@/services/battle/battle-server';
-import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
+import { InvalidBoardSnapshotError, type BoardSnapshot } from '@/services/world/board-snapshot';
 import { defineStore } from 'pinia';
 import HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
@@ -53,7 +52,6 @@ import {
   applyWorldResultAction,
   refetchWorldAction,
   serverTickAction,
-  serverWorldJsonOfHost,
   walkOnServerAction,
 } from '@/stores/server-world-actions';
 import {
@@ -73,16 +71,13 @@ function cachedSwapOf(locationKey: LocationKey, unsupportedSave = false): MapSwa
   }
   const served = readCachedWorld(locationKey);
   if (!served) return { kind: 'missing', locationKey };
-  try {
-    return { kind: 'served', locationKey, served: openClientWorld(served) };
-  } catch {
-    return { kind: 'missing', locationKey };
-  }
+  return { kind: 'served', served };
 }
 
 export const useWorldMapStore = defineStore('world-map-store', {
   state: () => ({
     map: null as HexMapModel | null,
+    snapshot: null as BoardSnapshot | null,
     descriptor: null as BoardDescriptor | null,
     woodCollected: 0,
 
@@ -141,8 +136,8 @@ export const useWorldMapStore = defineStore('world-map-store', {
     },
 
     markAllTilesDirty() {
-      if (!this.map) return;
-      tileDirtyTracker.addMany(this.map.tiles.map((t) => t.coordinates));
+      if (!this.snapshot) return;
+      tileDirtyTracker.addMany(this.snapshot.cells.map((cell) => cell.coordinates));
       this.dirtyTick += 1;
     },
 
@@ -192,8 +187,8 @@ export const useWorldMapStore = defineStore('world-map-store', {
       );
     },
 
-    getTileToken(tile: Pick<HexTileModel, 'tokenId' | 'coveredTokenId'> | null | undefined) {
-      return tile && this.map ? tokenOn(this.map as HexMapModel, tile) : null;
+    getTileToken(tile: Pick<HexTileModel, 'coordinates'> | null | undefined) {
+      return tile && this.map ? tokenAtHex(this.map as HexMapModel, tile.coordinates) : null;
     },
 
     hasGraveMarker() {
@@ -242,22 +237,36 @@ export const useWorldMapStore = defineStore('world-map-store', {
       let request = locationReloads.get(locationKey);
       if (!request) {
         request = reloadWorldDocument(locationKey)
-          .then(() => false, isUnsupportedSave)
+          .then(
+            () => false,
+            (error: unknown) => {
+              if (error instanceof InvalidBoardSnapshotError) throw error;
+              return isUnsupportedSave(error);
+            },
+          )
           .finally(() => locationReloads.delete(locationKey));
         locationReloads.set(locationKey, request);
       }
-      return request.then((unsupportedSave) => {
-        const applied = ticket.latest();
-        if (applied) this.swapMap(cachedSwapOf(locationKey, unsupportedSave));
-        ticket.settle();
-        return applied;
-      });
+      return request
+        .then(
+          (unsupportedSave) => {
+            const applied = ticket.latest();
+            if (applied) this.swapMap(cachedSwapOf(locationKey, unsupportedSave));
+            return applied;
+          },
+          (error: unknown) => {
+            if (!(error instanceof InvalidBoardSnapshotError)) throw error;
+            if (ticket.latest()) this.failWorldLoad(locationKey);
+            return false;
+          },
+        )
+        .finally(() => ticket.settle());
     },
 
-    failWorldLoad() {
+    failWorldLoad(locationKey?: LocationKey) {
       this.swapMap({
         kind: 'missing',
-        locationKey: this.currentLocationKey,
+        locationKey: locationKey ?? this.currentLocationKey,
         unsupportedSave: this.worldLoadError === 'unsupported-save',
       });
     },
@@ -296,11 +305,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
       }
     },
 
-    serverWorldJson(engagement?: ClientEngagement | null): string | null {
-      const held = engagement === undefined ? (useBattleStore().engagement ?? null) : engagement;
-      return serverWorldJsonOfHost(this, useHeroStore().heroCoordinates, held);
-    },
-
     stepOnServer(coordinates: IHexCoordinates): Promise<ServerStepOutcome> {
       return this.walkOnServer({ type: 'WORLD_STEP', payload: { target: coordinates } });
     },
@@ -309,10 +313,8 @@ export const useWorldMapStore = defineStore('world-map-store', {
       return walkOnServerAction(this, useHeroStore(), command);
     },
 
-    cacheServedWorld(engagement?: ClientEngagement | null) {
-      if (!this.currentMapId) return;
-      const json = this.serverWorldJson(engagement);
-      if (json) cacheServerWorld(this.currentLocationKey, json);
+    cacheServedWorld() {
+      if (this.snapshot) rememberServerWorld(this.snapshot);
     },
 
     refetchWorld() {

@@ -1,3 +1,4 @@
+import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { createApp, defineComponent, onMounted, type App } from 'vue';
@@ -84,7 +85,7 @@ function routeKey(): LocationKey | undefined {
 function freeNeighbour(map: HexMapModel, from: IHexCoordinates): IHexCoordinates {
   return getHexNeighbors(from).find((at) => {
     const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
-    return tile?.terrain === 'ground' && !tile.tokenId && !tile.exit;
+    return tile?.terrain === 'ground' && !tokenIdOn(map, tile) && !tile.exit;
   })!;
 }
 
@@ -95,7 +96,7 @@ function recordSwaps(world: ReturnType<typeof useWorldMapStore>): SwapRecord[] {
     const served = swap.kind === 'served' || swap.kind === 'refetched' ? swap.served : null;
     swaps.push({
       kind: swap.kind,
-      locationKey: swap.kind === 'served' ? swap.locationKey : (served?.locationKey ?? null),
+      locationKey: served?.locationKey ?? null,
       hero: served?.heroCoordinates ? coordinateKey(served.heroCoordinates) : null,
     });
     swapMap(swap);
@@ -299,7 +300,7 @@ describe('REQ-7: other ways to change the map still swap it once', () => {
     fakeStandIn('camping');
     const result = {
       ok: true,
-      tileDiffs: [],
+      revealed: [],
       events: [],
       effects: [],
       engagement: null,
@@ -345,19 +346,19 @@ describe('REQ-8: an evicted map is asked for once', () => {
     fakeStandIn('camping');
     world.goToLocation('camping');
     const silesia = readCachedWorld('silesia')!;
-    evictStaleServerWorld('silesia', silesia.mapId);
+    evictStaleServerWorld('silesia', silesia.boardId);
     fakeStandIn('silesia');
     const before = mapRequests();
     const swaps = recordSwaps(world);
 
-    const first = world.reloadLocationMap('silesia').then(() => world.map);
-    const second = world.reloadLocationMap('silesia').then(() => world.map);
+    const first = world.reloadLocationMap('silesia').then(() => world.snapshot);
+    const second = world.reloadLocationMap('silesia').then(() => world.snapshot);
     const [firstMap, secondMap] = await Promise.all([first, second]);
 
     expect(mapRequests() - before).toBe(1);
     expect(firstMap).not.toBeNull();
     expect(firstMap).toBe(secondMap);
-    expect(world.currentMapId).toBe(silesia.mapId);
+    expect(world.currentMapId).toBe(silesia.boardId);
     expect(swaps.map((swap) => swap.locationKey)).toEqual(['silesia']);
   });
 });

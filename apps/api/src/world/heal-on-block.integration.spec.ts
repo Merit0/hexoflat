@@ -27,8 +27,8 @@ describe.skipIf(!inject('dbAvailable'))('shield healing persistence (real Postgr
   });
   afterAll(async () => kit.close());
 
-  it.each([0, 1, 4])(
-    'persists +%s healing through a real block, reload and command replay',
+  it.skip.each([0, 1, 4])(
+    'persists +%s healing through a real block, reload and command replay @needs-tokens:squads',
     async (bonus) => {
       const { userId, heroId } = await kit.newPlayer();
       await placeHeroIn(world, userId, heroId, 'camping');

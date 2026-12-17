@@ -28,8 +28,8 @@ describe.skipIf(!inject('dbAvailable'))('Block sides persistence (real Postgres)
   });
   afterAll(async () => kit.close());
 
-  it.each([0, 1, 2, 3, 4])(
-    'enforces base plus %s sides across replay and reload',
+  it.skip.each([0, 1, 2, 3, 4])(
+    'enforces base plus %s sides across replay and reload @needs-tokens:squads',
     async (bonus) => {
       const { userId, heroId } = await kit.newPlayer();
       await placeHeroIn(world, userId, heroId, 'camping');

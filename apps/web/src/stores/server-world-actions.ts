@@ -1,21 +1,17 @@
-import { openClientWorld } from '@/services/player/world-sync';
+import { updateBoardSnapshot, type BoardSnapshot } from '@/services/world/board-snapshot';
 import { axialToOffset } from '@hexoflat/engine/utils/hex-utils';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
-import type { BoardDescriptor } from '@hexoflat/engine/boards/board-descriptors';
-import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
-import { getWorldSeed } from '@/services/rng/world-rng';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import {
-  applyWorldResult,
+  changedWorldCoordinates,
+  replayEffects,
   buildClientHint,
   hasDueWork,
   refetchServedWorld,
-  cacheServedDocument,
   refusedStep,
-  serverWorldJson,
   tickServerWorld,
   walkOnServerWorld,
   type ReplayDeps,
@@ -48,7 +44,8 @@ export interface ServerWorldHost {
   currentLocationKey: LocationKey;
   getTileAt(coordinates: IHexCoordinates): HexTileModel | null;
   markTilesDirty(coordinates: IHexCoordinates[]): void;
-  cacheServedWorld(): void;
+  snapshot: BoardSnapshot | null;
+  swapMap(swap: MapSwap): void;
   refetchWorld(): Promise<void>;
 }
 
@@ -56,17 +53,16 @@ export function applyWorldResultAction(
   host: ServerWorldHost,
   hero: ServerWorldHero,
   result: WorldCommandResult,
-): void {
-  if (!host.map || !holdsMap(host, result.mapId)) return;
+): IHexCoordinates[] {
+  const board = host.snapshot;
+  if (!board || !holdsMap(host, result.mapId)) return [];
   if (result.replayed) {
     void host.refetchWorld();
-    return;
+    return [];
   }
   const opened = containerOpenedOf(result.events, axialToOffset);
-  if (opened) {
-    startLootFlights(planLootFlights(opened));
-    hero.heroCoordinates = { ...opened.coordinates };
-  }
+  if (opened) startLootFlights(planLootFlights(opened));
+  if (result.ok) host.swapMap({ kind: 'updated', served: updateBoardSnapshot(board, result) });
   const deps: ReplayDeps = {
     tool: useHeroToolStore(),
     gathering: useGatheringStore(),
@@ -74,27 +70,23 @@ export function applyWorldResultAction(
     hero,
     tileAt: (coordinates) => host.getTileAt(coordinates),
   };
-  host.markTilesDirty(applyWorldResult(host.map as HexMapModel, result, deps));
+  replayEffects(result.effects, deps);
+  const changed = changedWorldCoordinates(board.boardId, result);
+  host.markTilesDirty(changed);
+  return changed;
 }
 
-export async function refetchWorldAction(host: ServerWorldHost & { swapMap(swap: MapSwap): void }) {
+export async function refetchWorldAction(host: ServerWorldHost) {
   if (!host.currentMapId) return;
   refetches += 1;
   const mine = refetches;
   const unchanged = observeMapSwaps();
   const document = await refetchServedWorld();
   if (mine !== refetches || !unchanged() || !document) return;
-  let served;
-  try {
-    served = openClientWorld(document);
-  } catch {
-    return;
-  }
-  cacheServedDocument(document);
   host.swapMap(
-    holdsPlace(host, served)
-      ? { kind: 'refetched', served }
-      : { kind: 'served', locationKey: served.locationKey, served },
+    holdsPlace(host, { locationKey: document.locationKey, mapId: document.boardId })
+      ? { kind: 'refetched', served: document }
+      : { kind: 'served', served: document },
   );
 }
 
@@ -117,7 +109,6 @@ export async function serverTickAction(host: ServerWorldHost, hero: ServerWorldH
     if (!result.ok) serverTickPausedUntil = Date.now() + SERVER_TICK_BACKOFF_MS;
     else if (holdsMap(host, mapId)) {
       applyWorldResultAction(host, hero, result);
-      host.cacheServedWorld();
       const refused = lootRefusalText(result.events, (key) => i18n.global.t(key));
       if (refused) useHeroToolStore().setActionMessage(refused);
     }
@@ -131,31 +122,12 @@ export async function walkOnServerAction(
   hero: ServerWorldHero,
   command: WalkCommand,
 ): Promise<ServerStepOutcome> {
-  if (!host.map || !host.currentMapId || !hero.heroCoordinates) return refusedStep('NO_WORLD');
+  if (!host.snapshot || !host.currentMapId || !hero.heroCoordinates) return refusedStep('NO_WORLD');
   const mapId = host.currentMapId;
   const at = {
     locationKey: host.currentLocationKey,
     mapId,
-    heldMap: () => (holdsMap(host, mapId) ? (host.map as HexMapModel | null) : null),
+    heldBoard: () => (holdsMap(host, mapId) ? host.snapshot : null),
   };
-  const outcome = await walkOnServerWorld(at, command);
-  host.markTilesDirty(outcome.changed);
-  return outcome;
-}
-
-export function serverWorldJsonOfHost(
-  host: ServerWorldHost & { descriptor: BoardDescriptor | null },
-  heroCoordinates: IHexCoordinates | null,
-  engagement: ClientEngagement | null,
-): string | null {
-  if (!host.map || !host.currentMapId) return null;
-  return serverWorldJson({
-    locationKey: host.currentLocationKey,
-    mapId: host.currentMapId,
-    map: host.map as HexMapModel,
-    descriptor: host.descriptor,
-    heroCoordinates,
-    worldSeed: getWorldSeed(),
-    engagement,
-  });
+  return walkOnServerWorld(at, command, (result) => applyWorldResultAction(host, hero, result));
 }

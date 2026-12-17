@@ -1,3 +1,6 @@
+import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
+import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
+import { parseBoardSnapshot } from '@/services/world/board-snapshot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
@@ -42,7 +45,7 @@ function tileAt(world: ServerWorld, at: IHexCoordinates) {
 function freeAround(world: ServerWorld, at: IHexCoordinates): IHexCoordinates {
   const spot = getHexNeighbors(at).find((coord) => {
     const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(coord));
-    return !!tile && !tile.tokenId && tile.terrain === 'ground';
+    return !!tile && !tokenIdOn(world.map, tile) && tile.terrain === 'ground';
   });
   if (!spot) throw new Error('no free neighbour');
   return spot;
@@ -66,7 +69,12 @@ function resultOf(outcome: ReturnType<typeof actWorld>): WorldCommandResult {
   if (!outcome.ok) throw new Error(outcome.code);
   return {
     ok: true,
-    tileDiffs: outcome.tileDiffs,
+    revealed: [],
+    hero: {
+      locationKey: outcome.world.locationKey,
+      mapId: outcome.world.mapId,
+      coordinates: outcome.world.heroCoordinates,
+    },
     events: outcome.events,
     effects: outcome.effects,
     engagement: null,
@@ -81,7 +89,8 @@ function bareResult(
 ): WorldCommandResult {
   return {
     ok: true,
-    tileDiffs: [],
+    revealed: [],
+    hero: null,
     events,
     effects: [],
     engagement: null,
@@ -91,9 +100,11 @@ function bareResult(
   };
 }
 
-function hostOf(map: ServerWorld['map']) {
+function hostOf(world: ServerWorld) {
+  const map = world.map;
   const markTilesDirty = vi.fn();
   const refetchWorld = vi.fn(async () => {});
+  const swapMap = vi.fn<ServerWorldHost['swapMap']>();
   const host: ServerWorldHost = {
     map,
     currentMapId: 'map-client',
@@ -101,10 +112,11 @@ function hostOf(map: ServerWorld['map']) {
     getTileAt: (at) =>
       map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at)) ?? null,
     markTilesDirty,
-    cacheServedWorld: vi.fn(),
+    snapshot: parseBoardSnapshot(projectWorldForClient(serializeWorld(world), 'PLAYER')),
+    swapMap,
     refetchWorld,
   };
-  return { host, markTilesDirty, refetchWorld };
+  return { host, markTilesDirty, refetchWorld, swapMap };
 }
 
 function heroAt(coordinates: IHexCoordinates) {
@@ -140,32 +152,23 @@ beforeEach(() => {
 });
 
 describe('a chest answer reaches the client state', () => {
-  it('moves the hero to the chest hex and shows the placed items with their quantities', () => {
+  it('REQ-LOOT-114 uses the response position when a chest opens', () => {
     const { server, client, entry, chest } = chestScene();
     const result = resultOf(actWorld(runOn(server), action(chest, EHexActionType.OPEN)));
-    const opened = result.events.find((event) => event.type === 'CONTAINER_OPENED')!;
-    const placed = (opened.payload as { placed: { hex: Axial }[] }).placed.map((item) => ({
-      coordinates: axialToOffset(item.hex),
-    }));
-    expect(placed.length).toBeGreaterThan(0);
-    const hero = heroAt(entry);
+    const { host, swapMap } = hostOf(client);
 
-    applyWorldResultAction(hostOf(client.map).host, hero, result);
+    applyWorldResultAction(host, heroAt(entry), result);
 
-    expect(hero.heroCoordinates).toEqual(chest);
-    expect(client.map.tokenAt(chest)?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
-    for (const item of placed) {
-      const serverObject = server.map.tokenAt(item.coordinates);
-      const clientObject = client.map.tokenAt(item.coordinates);
-      expect(clientObject?.hexobjectKey).toBe(serverObject?.hexobjectKey);
-      expect(clientObject?.quantity).toBe(serverObject?.quantity);
-    }
+    expect(swapMap.mock.calls[0]?.[0]).toMatchObject({
+      kind: 'updated',
+      served: { heroCoordinates: chest },
+    });
   });
 
   it('queues a flight that fits the 800 ms budget', () => {
     const { server, client, entry, chest } = chestScene();
     const result = resultOf(actWorld(runOn(server), action(chest, EHexActionType.OPEN)));
-    applyWorldResultAction(hostOf(client.map).host, heroAt(entry), result);
+    applyWorldResultAction(hostOf(client).host, heroAt(entry), result);
     expect(lootFlightRequest.value).not.toBeNull();
     expect(lootFlightRequest.value!.totalMs).toBeLessThanOrEqual(800);
   });
@@ -173,29 +176,33 @@ describe('a chest answer reaches the client state', () => {
   it('the bag-only variant moves the hero and flies to the hero, with no tile changes', () => {
     const { client, entry, chest } = chestScene();
     const hero = heroAt(entry);
-    const result = bareResult([
-      {
-        type: 'CONTAINER_OPENED',
-        payload: {
-          actorId: HERO_ID,
-          containerId: 'chest',
-          kind: 'chest',
-          hex: offsetToAxial(chest),
-          from: offsetToAxial(entry),
-          nothing: false,
-          placed: [],
-          toBag: [{ itemKey: 'coins', amount: 3 }],
+    const result = bareResult(
+      [
+        {
+          type: 'CONTAINER_OPENED',
+          payload: {
+            actorId: HERO_ID,
+            containerId: 'chest',
+            kind: 'chest',
+            hex: offsetToAxial(chest),
+            from: offsetToAxial(entry),
+            nothing: false,
+            placed: [],
+            toBag: [{ itemKey: 'coins', amount: 3 }],
+          },
         },
-      },
-    ]);
+      ],
+      { hero: { locationKey: 'camping', mapId: 'map-client', coordinates: chest } },
+    );
 
-    applyWorldResultAction(hostOf(client.map).host, hero, result);
+    const { host, swapMap } = hostOf(client);
+    applyWorldResultAction(host, hero, result);
 
-    expect(hero.heroCoordinates).toEqual(chest);
+    expect(swapMap.mock.calls[0]?.[0]).toMatchObject({ served: { heroCoordinates: chest } });
     expect(lootFlightRequest.value!.flights.every((flight) => flight.to === null)).toBe(true);
   });
 
-  it('REQ-LOOT-114 an answer with both placed and toBag updates the map and flies the rest to the bag', () => {
+  it('REQ-LOOT-114 an answer with both placed and toBag flies the placed items and the items going to the bag', () => {
     const { server, client, entry, chest } = chestScene();
     const result = resultOf(actWorld(runOn(server), action(chest, EHexActionType.OPEN)));
     const opened = result.events.find((event) => event.type === 'CONTAINER_OPENED')!;
@@ -212,12 +219,8 @@ describe('a chest answer reaches the client state', () => {
     };
     const hero = heroAt(entry);
 
-    applyWorldResultAction(hostOf(client.map).host, hero, result);
+    applyWorldResultAction(hostOf(client).host, hero, result);
 
-    expect(hero.heroCoordinates).toEqual(chest);
-    for (const item of payload.placed) {
-      expect(client.map.tokenAt(item.coordinates)?.hexobjectKey).toBe(item.itemKey);
-    }
     const flights = lootFlightRequest.value!.flights;
     expect(flights.filter((flight) => flight.to !== null)).toHaveLength(payload.placed.length);
     expect(flights.filter((flight) => flight.to === null)).toHaveLength(1);
@@ -225,7 +228,7 @@ describe('a chest answer reaches the client state', () => {
 
   it('a replayed answer refetches the world exactly once and applies nothing else', () => {
     const { client, entry, chest } = chestScene();
-    const { host, refetchWorld, markTilesDirty } = hostOf(client.map);
+    const { host, refetchWorld, markTilesDirty } = hostOf(client);
     const hero = heroAt(entry);
     const result = bareResult(
       [
@@ -262,7 +265,7 @@ describe('other tool-ring actions leave the hero where he is', () => {
     const started = resultOf(actWorld(runOn(server), action(spot, EHexActionType.TAKE)));
     const hero = heroAt(entry);
 
-    applyWorldResultAction(hostOf(client.map).host, hero, started);
+    applyWorldResultAction(hostOf(client).host, hero, started);
 
     expect(hero.heroCoordinates).toEqual(entry);
     expect(lootFlightRequest.value).toBeNull();
@@ -273,7 +276,7 @@ describe('other tool-ring actions leave the hero where he is', () => {
     const hero = heroAt(entry);
     const result = bareResult([{ type: 'HEX_ACTION_STARTED', payload: { actionType: kind } }]);
 
-    applyWorldResultAction(hostOf(client.map).host, hero, result);
+    applyWorldResultAction(hostOf(client).host, hero, result);
 
     expect(hero.heroCoordinates).toEqual(entry);
   });

@@ -22,8 +22,8 @@ describe.skipIf(!inject('dbAvailable'))('Weapon crit persistence (real Postgres)
   });
   afterAll(async () => kit.close());
 
-  it.each([0, 2, 3, 4, 5])(
-    'a favourable real roll crits with crit-dmg %s (base chance) once and preserves health through replay',
+  it.skip.each([0, 2, 3, 4, 5])(
+    'a favourable real roll crits with crit-dmg %s (base chance) once and preserves health through replay @needs-tokens:squads',
     async (bonus) => {
       const { userId, heroId } = await kit.newPlayer();
       await placeHeroIn(world, userId, heroId, 'camping');

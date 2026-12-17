@@ -1,20 +1,17 @@
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
-import { toRaw } from 'vue';
-import { CONTENT_VERSION } from '@hexoflat/engine';
-import { locationDropContext } from '@hexoflat/engine/registry/location-drop-context';
 import { DELVE_LOCATION } from '@hexoflat/engine/registry/location-key';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
-import type { BoardDescriptor } from '@hexoflat/engine/boards/board-descriptors';
 import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import {
-  clientWorldSnapshotSchema,
-  type ClientWorldSnapshot,
-} from '@hexoflat/engine/world/server-world';
-import { applyTileDiffs } from '@hexoflat/engine/world/tile-diff';
-import { GameBoards } from '@hexoflat/engine/world/game-boards';
+  InvalidBoardSnapshotError,
+  parseBoardSnapshot,
+  type BoardSnapshot,
+} from './board-snapshot';
 import { queueDescentReveal } from './board-reveals';
+import { fetchWorldDocument } from '@/services/player/world-cache';
+import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { announceDelvePuzzleLost } from '@/services/delves/delve-messages';
 import type { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
@@ -31,69 +28,35 @@ import {
 import { MAP_MISMATCH } from '@hexoflat/engine/world/map-guard';
 import { HERO_ELSEWHERE } from '@hexoflat/engine/world/enter-rule';
 import { apiClient } from '@/api/client';
-import { reportStaleAnswer } from '@/services/world/presence-location';
+import { heldLocationKey, reportStaleAnswer } from '@/services/world/presence-location';
 import {
-  cachedWorldJson,
+  cachedServerWorld,
   evictStaleServerWorld,
   forgetServerWorld,
-  cacheServerWorld,
+  rememberServerWorld,
 } from '@/services/player/world-sync';
 
-export function readCachedWorld(locationKey: LocationKey): ClientWorldSnapshot | null {
-  const json = cachedWorldJson(locationKey);
-  if (!json) return null;
+export { rememberServerWorld as cacheServedDocument };
+
+export function readCachedWorld(locationKey: LocationKey): BoardSnapshot | null {
+  return cachedServerWorld(locationKey);
+}
+
+export async function refetchServedWorld(): Promise<BoardSnapshot | null> {
+  const body = await apiClient
+    .get<Record<string, unknown> | null>('/player/world')
+    .catch(() => null);
+  if (!body) return null;
+  const snapshot = { ...body };
+  delete snapshot.battleView;
+  delete snapshot.serverNowMs;
   try {
-    return clientWorldSnapshotSchema.parse(JSON.parse(json));
-  } catch {
-    forgetServerWorld(locationKey);
-    return null;
+    return parseBoardSnapshot(snapshot);
+  } catch (error) {
+    if (!(error instanceof InvalidBoardSnapshotError)) throw error;
+    const locationKey = heldLocationKey();
+    return locationKey ? fetchWorldDocument(locationKey).catch(() => null) : null;
   }
-}
-
-export async function refetchServedWorld(): Promise<ClientWorldSnapshot | null> {
-  try {
-    const body = await apiClient.get<Record<string, unknown> | null>('/player/world');
-    return body ? clientWorldSnapshotSchema.parse(body) : null;
-  } catch {
-    return null;
-  }
-}
-
-export function cacheServedDocument(document: ClientWorldSnapshot): void {
-  cacheServerWorld(document.locationKey, JSON.stringify(document));
-}
-
-export function servedGameOf(map: HexMapModel): GameBoards {
-  return GameBoards.ofBoard(toRaw(map));
-}
-
-export interface ServedWorldView {
-  locationKey: LocationKey;
-  mapId: string;
-  map: HexMapModel;
-  descriptor: BoardDescriptor | null;
-  heroCoordinates: IHexCoordinates | null;
-  worldSeed: string | null;
-  engagement: ClientEngagement | null;
-}
-
-export function serverWorldJson(view: ServedWorldView): string {
-  const cached = readCachedWorld(view.locationKey);
-  const previous = cached?.mapId === view.mapId ? cached : null;
-  const document: ClientWorldSnapshot = {
-    contentVersion: CONTENT_VERSION,
-    locationKey: view.locationKey,
-    mapId: view.mapId,
-    map: view.map.toJSON(),
-    descriptor: view.descriptor,
-    heroCoordinates: view.heroCoordinates,
-    worldSeed: view.worldSeed ?? 'local',
-    engagement: view.engagement,
-    dropContext: previous?.dropContext ?? locationDropContext(view.locationKey, view.descriptor),
-    battle: null,
-    questEntrances: previous?.questEntrances,
-  };
-  return JSON.stringify(document);
 }
 
 export interface ServerStepOutcome {
@@ -113,28 +76,37 @@ export function refusedStep(code: string | undefined): ServerStepOutcome {
 }
 
 export async function walkOnServerWorld(
-  at: { locationKey: LocationKey; mapId: string; heldMap: () => HexMapModel | null },
+  at: { locationKey: LocationKey; mapId: string; heldBoard(): BoardSnapshot | null },
   { type, payload }: WalkCommand,
+  apply: (result: WorldCommandResult) => IHexCoordinates[],
 ): Promise<ServerStepOutcome> {
   if (!(await ensurePresence(at))) return refusedStep(HERO_ELSEWHERE);
   const result = await sendWorldCommand(type, { expectedMapId: at.mapId, ...payload });
   if (!result.ok) return refusedStep(result.code);
-  const map = at.heldMap();
-  if (!map) {
+  const board = at.heldBoard();
+  if (!board) {
     evictStaleServerWorld(at.locationKey, at.mapId);
     keepStaleAnswer(result);
     return refusedStep(MAP_MISMATCH);
   }
-  queueDescentReveal(
-    `${at.locationKey}:${at.mapId}`,
-    result.tileDiffs.map(({ tile }) => tile),
-    result.events,
-  );
-  const changed = syncWorldTiles(map, at.mapId, result);
+  if (!result.replayed) queueStepDescentReveal(board, result);
+  const changed = apply(result);
+  if (result.replayed) return { ok: true, moved: false, ambush: null, changed };
   announceDelvePuzzleLost(result.events);
   const ambushed = result.events.some((event) => event.type === 'AMBUSH');
   const moved = result.events.some((event) => event.type === 'HERO_MOVED');
-  return { ok: true, moved, ambush: ambushed ? result.engagement : null, changed };
+  return { ok: true, moved, ambush: ambushed ? (result.engagement ?? null) : null, changed };
+}
+
+function queueStepDescentReveal(board: BoardSnapshot, result: WorldCommandResult): void {
+  if (!result.events.some(({ type }) => type === 'EFFECT_APPLIED')) return;
+  const cells = [...result.revealed, ...board.cells.filter(({ kind }) => kind === 'revealed')];
+  const tiles = cells.map(({ coordinates }) => ({
+    coordinates,
+    isRevealed: true,
+    hexobject: { hexobjectKey: HEXOBJECT_KEYS.DELVE_DESCENT },
+  }));
+  queueDescentReveal(`${board.locationKey}:${board.boardId}`, tiles, result.events);
 }
 
 export interface ReplayDeps {
@@ -191,13 +163,13 @@ export function replayEffects(effects: WorldCommandResult['effects'], deps: Repl
   }
 }
 
-function syncWorldTiles(
-  map: HexMapModel,
-  boardId: string | null,
+export function changedWorldCoordinates(
+  boardId: string,
   result: WorldCommandResult,
 ): IHexCoordinates[] {
-  const changed = applyTileDiffs(map, result.tileDiffs);
-  const redraw = new Map(changed.map((at) => [coordinateKey(at), at]));
+  const redraw = new Map(
+    result.revealed.map(({ coordinates }) => [coordinateKey(coordinates), coordinates]),
+  );
   for (const event of result.tokenEvents ?? []) {
     if (event.payload.boardId !== boardId) continue;
     const spots =
@@ -207,16 +179,6 @@ function syncWorldTiles(
     }
   }
   return [...redraw.values()];
-}
-
-export function applyWorldResult(
-  map: HexMapModel,
-  result: WorldCommandResult,
-  deps: ReplayDeps,
-): IHexCoordinates[] {
-  const changed = syncWorldTiles(map, servedGameOf(map).boardIdOf(toRaw(map)), result);
-  replayEffects(result.effects, deps);
-  return changed;
 }
 
 export function buildClientHint(tool: {
@@ -246,7 +208,7 @@ export function hasDueWork(map: HexMapModel, now: number): boolean {
   return map.tiles.some(
     (tile) =>
       (tile.pendingAction !== null && tile.pendingAction.endsAt <= now) ||
-      (tile.tokenId === null &&
+      (tokenIdOn(map, tile) === null &&
         !!tile.resourceSpawner?.enabled &&
         typeof tile.resourceSpawner.nextSpawnAt === 'number' &&
         tile.resourceSpawner.nextSpawnAt <= now),
@@ -299,11 +261,14 @@ export async function travelOnServer(
 export function installTravelledWorlds(result: WorldCommandResult): LocationKey | null {
   if (!result.ok) return null;
   const { travel } = result;
-  if (travel) forgetServerWorld(DELVE_LOCATION);
-  for (const entry of [travel, ...(result.touched ?? [])]) {
-    if (entry) cacheServerWorld(entry.locationKey, JSON.stringify(entry.world));
+  const destination = travel ? parseBoardSnapshot(travel.world) : null;
+  const touched = (result.touched ?? []).map(({ world }) => parseBoardSnapshot(world));
+  if (destination) {
+    forgetServerWorld(DELVE_LOCATION);
+    rememberServerWorld(destination);
   }
-  return travel ? (travel.locationKey as LocationKey) : null;
+  for (const snapshot of touched) rememberServerWorld(snapshot);
+  return destination?.locationKey ?? null;
 }
 
 export function keepStaleAnswer(result: WorldCommandResult): void {

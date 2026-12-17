@@ -22,10 +22,6 @@ import type { HexEngineCommand } from '@hexoflat/engine/commands/hex-engine-comm
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { getAuthToken } from '@/api/auth-token';
-import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
-import type { DomainEvent } from '@hexoflat/engine/commands/types';
-import type { TileDiff } from '@hexoflat/engine/world/tile-diff';
-import type { WorldEffect } from '@hexoflat/engine/world/server-ports';
 import { i18n } from '@/i18n';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
@@ -43,7 +39,9 @@ import { reloadWorldCache, reloadWorldDocument } from '@/services/player/world-c
 import { isUnsupportedSave } from '@/services/player/save-load-error';
 import { resetWorldSync } from '@/services/player/world-sync';
 import {
+  InvalidWorldResponseError,
   refusedWorldCommand,
+  worldResultOf,
   type TWorldCommand,
   type WorldCommandResult,
 } from './world-command-result';
@@ -58,6 +56,7 @@ import {
   reportHeroElsewhere,
   reportMapAccepted,
   reportMapMismatch,
+  reportStaleAnswer,
 } from '@/services/world/presence-location';
 import { HERO_ELSEWHERE } from '@hexoflat/engine/world/enter-rule';
 import { MAP_MISMATCH } from '@hexoflat/engine/world/map-guard';
@@ -483,23 +482,12 @@ export function sendWorldCommand(
     if (response.code === MAP_MISMATCH) reportMapMismatch();
     else if (response.result === 'applied' && mapId.mapId) reportMapAccepted();
     if (response.result === 'conflict') warn(i18n.global.t('player.sync.restored'));
-    const common = {
-      tileDiffs: response.tileDiffs as TileDiff[],
-      tokenEvents: response.tokenEvents,
-      events: response.events as DomainEvent[],
-      effects: response.effects as WorldEffect[],
-      engagement: (response.engagement as ClientEngagement | null | undefined) ?? null,
-      travel: response.travel,
-      touched: response.touched,
-      steps: response.steps ?? [],
-      serverNowMs: response.serverNowMs ?? null,
-      ...(response.replayed ? { replayed: true } : {}),
-      ...mapId,
-    };
-    if (response.result !== 'applied') {
-      return { ...common, ok: false, code: response.code ?? response.result };
+    try {
+      return worldResultOf(response, mapId.mapId);
+    } catch (error) {
+      if (error instanceof InvalidWorldResponseError) reportStaleAnswer(undefined);
+      throw error;
     }
-    return { ...common, ok: true, ...(response.code ? { code: response.code } : {}) };
   });
 }
 

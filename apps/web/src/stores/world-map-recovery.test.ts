@@ -1,3 +1,4 @@
+import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { createApp, defineComponent, toRaw } from 'vue';
@@ -11,7 +12,7 @@ import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { inventorySession } from '@/services/inventory/inventory-session';
 import { sendWorldCommand } from '@/services/inventory/inventory-sync';
 import { usePresenceRoute } from '@/composables/use-presence-route';
-import { cachedWorldJson } from '@/services/player/world-sync';
+import { cachedServerWorld } from '@/services/player/world-sync';
 import { apiClient } from '@/api/client';
 import {
   fakeEnsureWorld,
@@ -49,7 +50,7 @@ const tileOf = (map: HexMapModel, at: IHexCoordinates) =>
 function walkableNeighbour(map: HexMapModel, from: IHexCoordinates): IHexCoordinates {
   return getHexNeighbors(from).find((hex) => {
     const tile = tileOf(map, hex);
-    return !!tile && tile.isRevealed && !tile.tokenId && tile.terrain === 'ground';
+    return !!tile && tile.isRevealed && !tokenIdOn(map, tile) && tile.terrain === 'ground';
   })!;
 }
 
@@ -65,7 +66,7 @@ function inSilesia() {
   fakeStandIn('silesia');
   const world = useWorldMapStore();
   world.goToLocation('silesia');
-  return { hero, world, map: world.map as HexMapModel };
+  return { hero, world, map: fakeStoredWorldOf('silesia')!.map };
 }
 
 function showRouteOf(locationKey: 'silesia') {
@@ -126,13 +127,13 @@ describe('recovering the map the server holds (MAPFIX-6)', () => {
 
   it('REQ-1: a refetched document of another location never lands under the shown key; the store swaps to it', async () => {
     const { world } = inSilesia();
-    const silesiaBefore = cachedWorldJson('silesia');
+    const silesiaBefore = cachedServerWorld('silesia');
     const caveId = holdHeroInCave();
 
     await world.refetchWorld();
 
-    expect(cachedWorldJson('silesia')).toBe(silesiaBefore);
-    expect(JSON.parse(cachedWorldJson('cave')!)).toMatchObject({ mapId: caveId });
+    expect(cachedServerWorld('silesia')).toBe(silesiaBefore);
+    expect(cachedServerWorld('cave')).toMatchObject({ boardId: caveId });
     expect(world.currentLocationKey).toBe('cave');
     expect(world.currentMapId).toBe(caveId);
     expect(world.worldLoadFailed).toBe(false);
@@ -145,7 +146,9 @@ describe('recovering the map the server holds (MAPFIX-6)', () => {
     sentCommands.length = 0;
     vi.mocked(apiClient.post).mockClear();
 
-    expect(await hero.moveHeroTo(walkableNeighbour(map, hero.heroCoordinates!))).toBe(false);
+    expect(await world.stepOnServer(walkableNeighbour(map, hero.heroCoordinates!))).toMatchObject({
+      ok: false,
+    });
     await vi.waitFor(() => expect(world.currentMapId).toBe(caveId));
     await settle();
 

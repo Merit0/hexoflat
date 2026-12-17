@@ -1,4 +1,5 @@
-import { liftHero } from '@hexoflat/engine/world/hero-presence';
+import { revealedCellsOf } from '@hexoflat/engine/world/client-projection';
+import { hiddenCellsOf } from '@hexoflat/engine/world/hero-sight-reveal';
 import {
   AGGREGATES,
   playerCommandAggregate,
@@ -25,11 +26,15 @@ import {
   type ServerWorld,
   type WorldClientHint,
 } from '@hexoflat/engine';
-import { clientDiffs, clientEngagement, clientWorld, freshFakeWorld } from './fake-world-builders';
+import { clientEngagement, clientWorld, freshFakeWorld } from './fake-world-builders';
 import { enterRefusal } from '@hexoflat/engine/world/enter-rule';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import { presenceOn } from '@hexoflat/engine/world/board-arrival';
-import { standTestHeroBack, teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
+import {
+  liftHero,
+  standTestHeroBack,
+  teleportHero,
+} from '@hexoflat/engine/world/hero-presence-test-setup';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import type {
   HeroSnapshot,
@@ -191,8 +196,7 @@ export function fakePresence() {
 }
 
 export function fakePlaceHero(at: { columnIndex: number; rowIndex: number }): void {
-  const held = world!;
-  teleportHero(held, at, store!.heroId);
+  teleportHero(world!, at);
   const { presence } = store!.progress.state;
   if (presence) presence.coordinates = { ...at };
 }
@@ -207,15 +211,14 @@ export function fakeStoreWorld(held: ServerWorld): void {
 export function fakeRelocate(locationKey: string): void {
   const held = fakeStoredWorldOf(locationKey)!;
   const row = store!.progress;
-  standTestHeroBack(held, store!.heroId);
+  standTestHeroBack(held);
   row.state.presence = presenceOn(held);
   row.revision += 1;
   world = held;
 }
 
 export function fakeEnsureWorld(locationKey: string) {
-  const known = [...storedWorlds.values()].find((stored) => stored.locationKey === locationKey);
-  const held = known ?? freshWorld(locationKey);
+  const held = fakeStoredWorldOf(locationKey) ?? freshWorld(locationKey);
   storedWorlds.set(held.mapId, held);
   return clientWorld(held);
 }
@@ -224,7 +227,7 @@ function enterFake(envelope: PlayerEnvelope) {
   sentCommands.push(envelope);
   const s = store!;
   const locationKey = (envelope.command.payload as { locationKey: string }).locationKey;
-  const base = { commandId: envelope.commandId, tileDiffs: [], effects: [], events: [] };
+  const base = { commandId: envelope.commandId, revealed: [], effects: [], events: [] };
   if (s.progress.revision !== envelope.expectedRevision) {
     return {
       ...base,
@@ -245,16 +248,16 @@ function enterFake(envelope: PlayerEnvelope) {
     };
   }
   fakeEnsureWorld(locationKey);
-  const entered = [...storedWorlds.values()].find((stored) => stored.locationKey === locationKey)!;
+  const entered = fakeStoredWorldOf(locationKey)!;
   world = entered;
-  standTestHeroBack(entered, s.heroId);
+  standTestHeroBack(entered);
   const next = structuredClone(s.progress.state);
   next.presence = presenceOn(entered);
   s.progress = { revision: s.progress.revision + 1, state: next };
   return {
     ...base,
     result: 'applied' as const,
-    hero: null,
+    hero: presenceOn(entered),
     aggregates: snapshot().aggregates,
   };
 }
@@ -263,7 +266,7 @@ function handleWorld(envelope: PlayerEnvelope) {
   if (envelope.command.type === 'WORLD_ENTER') return enterFake(envelope);
   sentCommands.push(envelope);
   const s = store!;
-  const base = { commandId: envelope.commandId, tileDiffs: [], effects: [], events: [] };
+  const base = { commandId: envelope.commandId, revealed: [], effects: [], events: [] };
   const conflict = s.progress.revision !== envelope.expectedRevision && 'REVISION_CONFLICT';
   const refused = world && (conflict || mapRefusal(s.progress.state.presence, envelope.command));
   if (refused || !world) {
@@ -298,6 +301,7 @@ function handleWorld(envelope: PlayerEnvelope) {
   if (type === 'WORLD_TRAVEL' || type === 'WORLD_PORTAL_ENTER') {
     return travelFake(envelope, base, { ...run, ...finders });
   }
+  const previouslyHidden = hiddenCellsOf(run.world.map);
   const outcome =
     type === 'WORLD_STEP'
       ? stepWorld(run, payload.target)
@@ -343,11 +347,11 @@ function handleWorld(envelope: PlayerEnvelope) {
       world: clientWorld(other),
     })),
     events: outcome.events,
-    tileDiffs: clientDiffs(outcome.world, outcome.tileDiffs),
+    revealed: revealedCellsOf(outcome.world, previouslyHidden, 'PLAYER'),
     effects: outcome.effects,
     engagement: clientEngagement(outcome.world),
     result: 'applied' as const,
-    hero: null,
+    hero: presenceOn(outcome.world),
     aggregates: snapshot().aggregates,
   };
 }
@@ -369,13 +373,13 @@ function fakeFinders(current: ServerWorld) {
 
 function travelFake(
   envelope: PlayerEnvelope,
-  base: { commandId: string; tileDiffs: never[]; effects: never[]; events: never[] },
+  base: { commandId: string; revealed: never[]; effects: never[]; events: never[] },
   run: Parameters<typeof tickWorld>[0] & ReturnType<typeof fakeFinders>,
 ) {
   const s = store!;
-  const type = envelope.command.type;
   const via = (envelope.command.payload as { via: Parameters<typeof travelWorld>[1] }).via;
-  const outcome = type === 'WORLD_TRAVEL' ? travelWorld(run, via) : enterPortalWorld(run);
+  const outcome =
+    envelope.command.type === 'WORLD_TRAVEL' ? travelWorld(run, via) : enterPortalWorld(run);
   if (!outcome.ok) {
     return {
       ...base,
@@ -404,7 +408,7 @@ function travelFake(
     events: outcome.events,
     effects: outcome.effects,
     result: 'applied' as const,
-    hero: null,
+    hero: presenceOn(destination),
     touched: [departed, ...touched]
       .filter((other) => !removed.includes(other.mapId))
       .map((other) => ({
@@ -418,11 +422,12 @@ function travelFake(
 
 function battleFake(
   envelope: PlayerEnvelope,
-  base: { commandId: string; tileDiffs: never[]; effects: never[]; events: never[] },
+  base: { commandId: string; revealed: never[]; effects: never[]; events: never[] },
   run: Parameters<typeof tickWorld>[0] & ReturnType<typeof fakeFinders>,
 ) {
   const s = store!;
   const payload = envelope.command.payload as Parameters<typeof battleWorld>[1];
+  const previouslyHidden = hiddenCellsOf(run.world.map);
   const outcome = battleWorld(run, payload);
   if (!outcome.ok) {
     return {
@@ -469,21 +474,19 @@ function battleFake(
   return {
     ...base,
     events: outcome.events,
-    tileDiffs: clientDiffs(outcome.world, outcome.tileDiffs),
+    revealed: respawn ? [] : revealedCellsOf(outcome.world, previouslyHidden, 'PLAYER'),
     steps: outcome.steps,
     serverNowMs: outcome.serverNowMs,
     engagement: clientEngagement(outcome.world),
     ...(outcome.rejected ? { code: outcome.rejected } : {}),
     ...(travel ? { travel, touched } : {}),
     result: 'applied' as const,
-    hero: null,
+    hero: presenceOn(nextWorld),
     aggregates: snapshot().aggregates,
   };
 }
 
-export function fakeCurrentWorld(): ServerWorld | null {
-  return world;
-}
+export const fakeCurrentWorld = (): ServerWorld | null => world;
 
 export function fakeHeroId(): string {
   return store!.heroId;

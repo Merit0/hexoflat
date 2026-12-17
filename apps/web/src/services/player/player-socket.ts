@@ -1,3 +1,4 @@
+import type { ClientCellView } from '@hexoflat/engine/world/server-world';
 import type { ClientTokenEvent } from '@hexoflat/engine/world/client-token-events';
 import { io, type Socket } from 'socket.io-client';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
@@ -30,7 +31,7 @@ export interface QuestCommandResponse extends PlayerCommandResponse {
 
 export interface WorldCommandResponse extends PlayerCommandResponse {
   tokenEvents?: ClientTokenEvent[];
-  tileDiffs: { coordinates: { columnIndex: number; rowIndex: number }; tile: unknown }[];
+  revealed: Extract<ClientCellView, { kind: 'revealed' }>[];
   effects: { kind: string; [field: string]: unknown }[];
   engagement?: unknown;
   steps?: { events: { type: string; payload?: unknown }[]; battle: unknown }[];

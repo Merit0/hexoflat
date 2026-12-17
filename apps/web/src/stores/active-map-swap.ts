@@ -2,14 +2,15 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import { CAMP_LOCATION } from '@hexoflat/engine/registry/location-key';
 import type { BoardDescriptor } from '@hexoflat/engine/boards/board-descriptors';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
-import type { ClientWorld } from '@hexoflat/engine/world/server-world';
+import type { BoardSnapshot } from '@/services/world/board-snapshot';
 import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import { reseedWorld } from '@/services/rng/world-rng';
 
 export type MapSwap =
-  | { kind: 'served'; locationKey: LocationKey; served: ClientWorld }
+  | { kind: 'served'; served: BoardSnapshot }
   | { kind: 'missing'; locationKey: LocationKey; unsupportedSave?: boolean }
-  | { kind: 'refetched'; served: ClientWorld }
+  | { kind: 'refetched'; served: BoardSnapshot }
+  | { kind: 'updated'; served: BoardSnapshot }
   | { kind: 'cleared' };
 
 type SwapKind = MapSwap['kind'];
@@ -18,6 +19,7 @@ export type WorldLoadError = 'unavailable' | 'unsupported-save';
 
 interface ActiveMapFields {
   map: unknown;
+  snapshot: BoardSnapshot | null;
   descriptor: BoardDescriptor | null;
   currentMapId: string | null;
   currentLocationKey: LocationKey;
@@ -26,7 +28,7 @@ interface ActiveMapFields {
 
 export interface MapSwapHost extends ActiveMapFields {
   stopWorldLoop(): void;
-  cacheServedWorld(engagement?: ClientEngagement | null): void;
+  cacheServedWorld(): void;
   markAllTilesDirty(): void;
 }
 
@@ -65,6 +67,7 @@ export function observeMapSwaps(): () => boolean {
 
 const CLEARED: ActiveMapFields = {
   map: null,
+  snapshot: null,
   descriptor: null,
   currentMapId: null,
   currentLocationKey: CAMP_LOCATION,
@@ -75,10 +78,11 @@ function nextFields(host: ActiveMapFields, swap: MapSwap): ActiveMapFields {
   switch (swap.kind) {
     case 'served':
       return {
-        map: swap.served.map,
+        map: null,
+        snapshot: swap.served,
         descriptor: swap.served.descriptor,
-        currentMapId: swap.served.mapId,
-        currentLocationKey: swap.locationKey,
+        currentMapId: swap.served.boardId,
+        currentLocationKey: swap.served.locationKey,
         worldLoadError: null,
       };
     case 'missing':
@@ -88,7 +92,8 @@ function nextFields(host: ActiveMapFields, swap: MapSwap): ActiveMapFields {
         worldLoadError: swap.unsupportedSave ? 'unsupported-save' : 'unavailable',
       };
     case 'refetched':
-      return { ...host, map: swap.served.map };
+    case 'updated':
+      return { ...host, snapshot: swap.served };
     case 'cleared':
       return CLEARED;
   }
@@ -96,6 +101,7 @@ function nextFields(host: ActiveMapFields, swap: MapSwap): ActiveMapFields {
 
 function assignActiveMap(host: ActiveMapFields, next: ActiveMapFields): void {
   host.map = next.map;
+  host.snapshot = next.snapshot;
   host.descriptor = next.descriptor;
   host.currentMapId = next.currentMapId;
   host.currentLocationKey = next.currentLocationKey;
@@ -116,28 +122,41 @@ function stage<K extends SwapKind>(
 
 const SWAP_STAGES: readonly SwapStage[] = [
   stage(['served', 'missing', 'cleared'], (host) => host.stopWorldLoop()),
-  stage(['served', 'missing', 'refetched', 'cleared'], (host, swap) =>
+  stage(['served', 'missing', 'refetched', 'updated', 'cleared'], (host, swap) =>
     assignActiveMap(host, nextFields(host, swap)),
   ),
-  stage(['served', 'refetched'], (_host, swap, deps) => {
-    deps.hero.heroCoordinates = swap.served.heroCoordinates;
+  stage(['served', 'refetched', 'updated'], (_host, swap, deps) => {
+    const at = swap.served.heroCoordinates;
+    deps.hero.heroCoordinates = at && { ...at };
   }),
   stage(['cleared'], (_host, _swap, deps) => {
     deps.hero.heroCoordinates = null;
   }),
-  stage(['served'], (host, swap) => host.cacheServedWorld(swap.served.engagement)),
-  stage(['served'], (_host, swap) => reseedWorld(swap.served.worldSeed ?? crypto.randomUUID())),
-  stage(['served'], (_host, swap, deps) => deps.restoreBattle(swap.served.engagement)),
+  stage(['served'], (_host, swap) => reseedWorld(swap.served.worldSeed)),
+  stage(['served'], (_host, swap, deps) => {
+    const engagement = swap.served.engagement;
+    deps.restoreBattle(
+      engagement && {
+        ...engagement,
+        heroIds: [...engagement.heroIds],
+        startItems: Object.fromEntries(
+          Object.entries(engagement.startItems).map(([id, items]) => [id, [...items]]),
+        ),
+      },
+    );
+  }),
   stage(['served', 'refetched'], (host) => host.markAllTilesDirty()),
   stage(['served'], (host, _swap, deps) => {
     if (host.currentMapId) deps.hero.setLocation(host.currentLocationKey, host.currentMapId);
   }),
-  stage(['served', 'refetched'], (host) => host.cacheServedWorld()),
+  stage(['served', 'refetched', 'updated'], (host) => host.cacheServedWorld()),
 ];
 
 export function swapActiveMap(host: MapSwapHost, swap: MapSwap, deps: MapSwapDeps): void {
-  generation += 1;
-  awaited = 0;
+  if (swap.kind !== 'updated') {
+    generation += 1;
+    awaited = 0;
+  }
   for (const step of SWAP_STAGES) {
     if (step.kinds.includes(swap.kind)) step.run(host, swap, deps);
   }

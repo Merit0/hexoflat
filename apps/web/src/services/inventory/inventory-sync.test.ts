@@ -89,7 +89,14 @@ async function live() {
 
 beforeEach(() => {
   subscriptionError = undefined;
-  vi.spyOn(apiClient, 'post').mockResolvedValue({});
+  resetFakePlayerServer(HERO);
+  vi.spyOn(apiClient, 'post').mockImplementation((path, body) =>
+    Promise.resolve(
+      path === '/player/world/ensure'
+        ? fakeEnsureWorld((body as { locationKey: string }).locationKey)
+        : {},
+    ),
+  );
   vi.spyOn(apiClient, 'get').mockResolvedValue({ quest: null });
   endPlayerSession();
   resetInventorySession();
@@ -161,7 +168,7 @@ describe('player session startup', () => {
 
     expect(inventorySession.status).toBe('live');
     expect(world.worldLoadError).toBeNull();
-    expect(world.map).not.toBeNull();
+    expect(world.snapshot).not.toBeNull();
   });
 
   it('REQ-SAVE-29 retries a world startup that failed on a damaged save with a new session', async () => {
@@ -183,7 +190,7 @@ describe('player session startup', () => {
 
     expect(inventorySession.status).toBe('live');
     expect(world.worldLoadError).toBeNull();
-    expect(world.map).not.toBeNull();
+    expect(world.snapshot).not.toBeNull();
   });
 });
 

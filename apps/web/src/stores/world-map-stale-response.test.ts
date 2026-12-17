@@ -1,3 +1,9 @@
+import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
+import { serializeWorld } from '@hexoflat/engine/world/server-world';
+import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
+import { InvalidWorldResponseError } from '@/services/inventory/world-command-result';
+import { takeDescentReveal } from '@/services/world/board-reveals';
+import { parseBoardSnapshot } from '@/services/world/board-snapshot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { createApp, defineComponent, toRaw } from 'vue';
@@ -14,13 +20,14 @@ import { inventorySession } from '@/services/inventory/inventory-session';
 import { onMapMismatch } from '@/services/world/presence-location';
 import { usePresenceRoute } from '@/composables/use-presence-route';
 import { readCachedWorld } from '@/services/world/served-world';
-import { cachedWorldJson } from '@/services/player/world-sync';
+import { cachedServerWorld } from '@/services/player/world-sync';
 import { apiClient } from '@/api/client';
 import {
   fakePresence,
   fakeProgressRow,
   fakeStoreWorld,
   fakeStoredWorld,
+  fakeStoredWorldOf,
   sentCommands,
 } from '@/test-support/fake-player-server';
 import { holdServedWorld, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
@@ -43,9 +50,6 @@ vi.mock('@/services/world/location-navigator', () => ({
 
 const HERO = 'hero-1';
 
-const fog = (map: HexMapModel) =>
-  map.tiles.filter((tile) => !tile.isRevealed).map((tile) => tile.coordinates);
-
 const tileOf = (map: HexMapModel, at: IHexCoordinates) =>
   map.tiles.find(
     (tile) =>
@@ -55,7 +59,7 @@ const tileOf = (map: HexMapModel, at: IHexCoordinates) =>
 function walkableNeighbour(map: HexMapModel, from: IHexCoordinates): IHexCoordinates {
   return getHexNeighbors(from).find((hex) => {
     const tile = tileOf(map, hex);
-    return !!tile && tile.isRevealed && !tile.tokenId && tile.terrain === 'ground';
+    return !!tile && tile.isRevealed && !tokenIdOn(map, tile) && tile.terrain === 'ground';
   })!;
 }
 
@@ -71,7 +75,7 @@ function inSilesia() {
   fakeStandIn('silesia');
   const world = useWorldMapStore();
   world.goToLocation('silesia');
-  return { hero, world, map: world.map as HexMapModel };
+  return { hero, world, map: fakeStoredWorld('silesia-map')!.map };
 }
 
 function showRouteOf(locationKey: 'silesia') {
@@ -129,19 +133,95 @@ function remakeServerSilesia(mapId: string) {
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 
-describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
-  const mismatches = vi.fn();
+const mismatches = vi.fn();
 
-  beforeEach(() => {
-    mismatches.mockReset();
-    onMapMismatch(mismatches);
-    vi.restoreAllMocks();
-    vi.stubGlobal('navigator', { locks: { request: (_key: string, run: () => unknown) => run() } });
+beforeEach(() => {
+  mismatches.mockReset();
+  onMapMismatch(mismatches);
+  vi.restoreAllMocks();
+  vi.stubGlobal('navigator', { locks: { request: (_key: string, run: () => unknown) => run() } });
+});
+
+describe('validating current world command responses', () => {
+  it('REQ-CMD-04 applies the revision and refetches when command revealed cells are malformed', async () => {
+    const { hero, world, map } = inSilesia();
+    const view = showRouteOf('silesia');
+    const target = walkableNeighbour(map, hero.heroCoordinates!);
+    const before = inventorySession.progressRevision;
+    const send = Reflect.get(PlayerSocket.prototype, 'sendWorld');
+    vi.spyOn(PlayerSocket.prototype, 'sendWorld').mockImplementationOnce(async function (
+      this: PlayerSocket,
+      envelope,
+    ) {
+      const response = await send.call(this, envelope);
+      Reflect.set(response, 'revealed', [{ kind: 'revealed' }]);
+      return response;
+    });
+    vi.mocked(apiClient.post).mockClear();
+
+    try {
+      await expect(world.stepOnServer(target)).rejects.toBeInstanceOf(InvalidWorldResponseError);
+
+      expect(inventorySession.progressRevision).toBe(before + 1);
+      expect(ensureRequests()).toEqual(['silesia']);
+      await vi.waitFor(() => expect(world.snapshot?.heroCoordinates).toEqual(target));
+    } finally {
+      view.unmount();
+    }
   });
 
+  it('REQ-DELVE-007 queues a revealed descent before applying the step snapshot', async () => {
+    const { hero, world, map } = inSilesia();
+    const target = walkableNeighbour(map, hero.heroCoordinates!);
+    const descent = HexObjectFactory.create(
+      fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, target),
+      HEXOBJECT_KEYS.DELVE_DESCENT,
+    );
+    const tile = tileOf(map, target)!;
+    const send = Reflect.get(PlayerSocket.prototype, 'sendWorld');
+    vi.spyOn(PlayerSocket.prototype, 'sendWorld').mockImplementationOnce(async function (
+      this: PlayerSocket,
+      envelope,
+    ) {
+      const response = await send.call(this, envelope);
+      return {
+        ...response,
+        revealed: [
+          {
+            kind: 'revealed',
+            coordinates: target,
+            cellType: 'ground',
+            mapConnector: null,
+            regionId: null,
+            background: tile.hexBackgroundImagePath,
+          },
+        ],
+        events: [
+          ...response.events,
+          {
+            type: 'EFFECT_APPLIED',
+            payload: { effectId: 'reveal-object', target },
+          },
+        ],
+      };
+    });
+    const swap = world.swapMap.bind(world);
+    const queued = vi.fn();
+    vi.spyOn(world, 'swapMap').mockImplementationOnce((update) => {
+      queued(takeDescentReveal('silesia:silesia-map', tile, descent));
+      swap(update);
+    });
+
+    await world.stepOnServer(target);
+
+    expect(queued).toHaveBeenCalledWith(true);
+  });
+});
+
+describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
   it('sends the shown map id with every world command', async () => {
     const { hero, world, map } = inSilesia();
-    await hero.moveHeroTo(walkableNeighbour(map, hero.heroCoordinates!));
+    await world.stepOnServer(walkableNeighbour(map, hero.heroCoordinates!));
     const step = sentCommands.find((sent) => sent.command.type === 'WORLD_STEP')!;
     expect(step.command.payload).toMatchObject({ expectedMapId: world.currentMapId });
   });
@@ -149,20 +229,18 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
   it('REQ-4: drops a step answer that arrives after the map changed; only the server progress stays', async () => {
     const { hero, world, map } = inSilesia();
     const target = walkableNeighbour(map, hero.heroCoordinates!);
-    const silesiaFog = fog(map);
+    const silesia = world.snapshot;
     const camp = readCachedWorld('camping')!;
     answerAfterMapChange('WORLD_STEP', () => world.goToLocation('camping'));
 
-    const moved = await hero.moveHeroTo(target);
+    const moved = await world.stepOnServer(target);
 
     expect(fakeStoredWorld('silesia-map')!.heroCoordinates).toEqual(target);
-    expect(moved).toBe(false);
+    expect(moved).toMatchObject({ ok: false });
     expect(world.currentLocationKey).toBe('camping');
-    expect(world.currentMapId).toBe(camp.mapId);
-    expect(fog(world.map as HexMapModel)).toEqual(
-      camp.map.tiles.filter((tile) => !tile.isRevealed).map((tile) => tile.coordinates),
-    );
-    expect(fog(map)).toEqual(silesiaFog);
+    expect(world.currentMapId).toBe(camp.boardId);
+    expect(world.snapshot?.cells).toEqual(camp.cells);
+    expect(silesia?.heroCoordinates).not.toEqual(target);
     expect(hero.heroCoordinates).toEqual(camp.heroCoordinates);
     expect(inventorySession.steps).toBe(1);
     expect(hero.hero.heroSteps).toBe(inventorySession.steps);
@@ -172,36 +250,43 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
 
   it('REQ-4: drops an action answer that names another map than the one shown', () => {
     const { world, map } = inSilesia();
-    const tile = map.tiles.find((t) => t.isRevealed && !t.tokenId && t.terrain === 'ground')!;
-    const before = map.toJSON();
-    const raw = before.tiles.find(
-      (t) =>
-        t.coordinates.columnIndex === tile.coordinates.columnIndex &&
-        t.coordinates.rowIndex === tile.coordinates.rowIndex,
+    const tile = map.tiles.find(
+      (t) => t.isRevealed && !tokenIdOn(map, t) && t.terrain === 'ground',
     )!;
+    const before = world.snapshot;
     world.applyWorldResult({
       ok: true,
       mapId: 'left-map',
-      tileDiffs: [{ coordinates: tile.coordinates, tile: { ...raw, isRevealed: false } }],
+      revealed: [
+        {
+          kind: 'revealed',
+          coordinates: tile.coordinates,
+          cellType: 'ground',
+          mapConnector: null,
+          regionId: null,
+          background: '/placement.png',
+        },
+      ],
+      hero: null,
       events: [],
       effects: [{ kind: 'log', source: 'test', text: 'stale' }],
       engagement: null,
       steps: [],
       serverNowMs: null,
     } as never);
-    expect(map.toJSON()).toEqual(before);
+    expect(world.snapshot).toBe(before);
   });
 
   it('REQ-5: a step refused with MAP_MISMATCH is not repeated, and the walk stops', async () => {
-    const { hero, map } = inSilesia();
+    const { hero, world, map } = inSilesia();
     const first = walkableNeighbour(map, hero.heroCoordinates!);
     const second = walkableNeighbour(map, first);
     moveServerPresence('moved-on-server');
     sentCommands.length = 0;
 
-    const moved = await hero.moveHeroTo(second);
+    const moved = await world.stepOnServer(second);
 
-    expect(moved).toBe(false);
+    expect(moved).toMatchObject({ ok: false });
     expect(sentCommands.map((sent) => sent.command.type)).toEqual(['WORLD_STEP']);
     expect(inventorySession.presence?.mapId).toBe('moved-on-server');
     expect(mismatches).toHaveBeenCalledTimes(1);
@@ -255,12 +340,12 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     expect(world.currentMapId).toBe('silesia-map');
     sentCommands.length = 0;
 
-    expect(await hero.moveHeroTo(target)).toBe(false);
+    expect(await world.stepOnServer(target)).toMatchObject({ ok: false });
     await vi.waitFor(() => expect(world.currentMapId).toBe('silesia-remade'));
     expect(hero.heroCoordinates).toEqual(remade.heroCoordinates);
 
-    const next = walkableNeighbour(world.map as HexMapModel, hero.heroCoordinates!);
-    expect(await hero.moveHeroTo(next)).toBe(true);
+    const next = walkableNeighbour(fakeStoredWorldOf('silesia')!.map, hero.heroCoordinates!);
+    expect(await world.stepOnServer(next)).toMatchObject({ ok: true, moved: true });
     expect(
       sentCommands
         .filter((sent) => sent.command.type === 'WORLD_STEP')
@@ -277,7 +362,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     sentCommands.length = 0;
     vi.mocked(apiClient.post).mockClear();
 
-    expect(await hero.moveHeroTo(target)).toBe(false);
+    expect(await world.stepOnServer(target)).toMatchObject({ ok: false });
     await vi.waitFor(() => expect(world.currentMapId).toBe('silesia-remade'));
     await settle();
 
@@ -291,14 +376,17 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     const { hero, world, map } = inSilesia();
     const view = showRouteOf('silesia');
     remakeServerSilesia('silesia-remade');
-    expect(await hero.moveHeroTo(walkableNeighbour(map, hero.heroCoordinates!))).toBe(false);
+    expect(await world.stepOnServer(walkableNeighbour(map, hero.heroCoordinates!))).toMatchObject({
+      ok: false,
+    });
     await vi.waitFor(() => expect(world.currentMapId).toBe('silesia-remade'));
+    await settle();
     remakeServerSilesia('silesia-third');
     sentCommands.length = 0;
     vi.mocked(apiClient.post).mockClear();
 
-    const next = walkableNeighbour(world.map as HexMapModel, hero.heroCoordinates!);
-    expect(await hero.moveHeroTo(next)).toBe(false);
+    const next = walkableNeighbour(fakeStoredWorldOf('silesia')!.map, hero.heroCoordinates!);
+    expect(await world.stepOnServer(next)).toMatchObject({ ok: false });
     await vi.waitFor(() => expect(world.worldLoadFailed).toBe(true));
     await settle();
 
@@ -314,9 +402,9 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     const target = walkableNeighbour(map, hero.heroCoordinates!);
     answerAfterMapChange('WORLD_STEP', () => world.goToLocation('camping'));
 
-    expect(await hero.moveHeroTo(target)).toBe(false);
-    expect(cachedWorldJson('silesia')).toBeNull();
-    expect(cachedWorldJson('camping')).not.toBeNull();
+    expect(await world.stepOnServer(target)).toMatchObject({ ok: false });
+    expect(cachedServerWorld('silesia')).toBeNull();
+    expect(cachedServerWorld('camping')).not.toBeNull();
     vi.mocked(apiClient.post).mockClear();
 
     world.goToLocation('silesia');
@@ -336,14 +424,13 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
       holdServedWorld(remade);
       world.swapMap({
         kind: 'served',
-        locationKey: 'silesia',
-        served: remade,
+        served: parseBoardSnapshot(projectWorldForClient(serializeWorld(remade), 'PLAYER')),
       });
     });
 
-    expect(await hero.moveHeroTo(target)).toBe(false);
+    expect(await world.stepOnServer(target)).toMatchObject({ ok: false });
 
     expect(world.currentMapId).toBe('silesia-remade');
-    expect(readCachedWorld('silesia')?.mapId).toBe('silesia-remade');
+    expect(readCachedWorld('silesia')?.boardId).toBe('silesia-remade');
   });
 });

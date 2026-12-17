@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { toRaw } from 'vue';
-import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
-import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
+import { apiClient } from '@/api/client';
+import { isReadonly } from 'vue';
+import { InvalidBoardSnapshotError } from '@/services/world/board-snapshot';
+import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { holdServedWorld, seedFakeSession } from '@/test-support/fake-session';
+import { fakeStandIn, holdServedWorld, seedFakeSession } from '@/test-support/fake-session';
 import { fakeStoredWorldOf } from '@/test-support/fake-player-server';
-import { cachedWorldJson } from '@/services/player/world-sync';
+import { cachedServerWorld, cacheServerWorld } from '@/services/player/world-sync';
 import { useWorldMapStore } from './world-map-store';
 import { useBattleStore, type BattleServerBridge } from './battle-store';
 import { useHeroStore } from './hero-store';
@@ -35,40 +36,80 @@ describe('world persistence: the world is the server document', () => {
 
     useWorldMapStore().loadLocationMap('silesia');
 
-    expect(useWorldMapStore().map?.tiles).toHaveLength(served.map.tiles.length);
+    expect(useWorldMapStore().snapshot?.cells).toHaveLength(served.map.tiles.length);
   });
 
-  it('cacheServedWorld refreshes the cached document with the changed map', () => {
-    const worldStore = useWorldMapStore();
-    worldStore.loadLocationMap('silesia');
-    const tile = worldStore.map!.tiles.find((candidate) => !candidate.tokenId)!;
-    putTestToken(
-      toRaw(worldStore.map!) as HexMapModel,
-      toRaw(tile) as HexTileModel,
-      HexObjectFactory.create(
-        fixtureTokenId(HEXOBJECT_KEYS.COINS, tile.coordinates),
-        HEXOBJECT_KEYS.COINS,
-      ),
+  it('REQ-BOARD-012 loads the readonly cached snapshot without creating a map', () => {
+    const world = useWorldMapStore();
+
+    world.loadLocationMap('silesia');
+
+    expect(world.snapshot).toBe(cachedServerWorld('silesia'));
+    expect(isReadonly(world.snapshot?.cells)).toBe(true);
+    expect(world.map).toBeNull();
+  });
+
+  it('REQ-BOARD-012 rejects a cached snapshot with an extra key', () => {
+    const snapshot = cachedServerWorld('silesia')!;
+
+    expect(() => cacheServerWorld({ ...snapshot, unexpected: true })).toThrow(
+      InvalidBoardSnapshotError,
     );
+    expect(cachedServerWorld('silesia')).toBe(snapshot);
+  });
 
-    worldStore.cacheServedWorld();
+  it('REQ-CMD-04 rejects an extra field in the board portion of a refetch', async () => {
+    const world = useWorldMapStore();
+    world.loadLocationMap('silesia');
+    const before = world.snapshot;
+    vi.mocked(apiClient.get).mockResolvedValueOnce({
+      ...before,
+      battleView: null,
+      serverNowMs: 1,
+      unexpected: true,
+    });
 
-    const cached = JSON.parse(cachedWorldJson('silesia')!) as {
-      map: { tiles: { hexobject?: { hexobjectKey: string } | null }[] };
-    };
-    expect(
-      cached.map.tiles.filter((entry) => entry.hexobject?.hexobjectKey === HEXOBJECT_KEYS.COINS)
-        .length,
-    ).toBeGreaterThan(0);
+    await expect(world.refetchWorld()).resolves.toBeUndefined();
+    expect(world.snapshot).toBe(before);
+  });
+
+  it('REQ-CMD-04 recovers a malformed GET snapshot from the held-location ensure endpoint', async () => {
+    fakeStandIn('silesia');
+    const world = useWorldMapStore();
+    world.loadLocationMap('silesia');
+    const before = world.snapshot;
+    vi.mocked(apiClient.get).mockResolvedValueOnce({ ...before, unexpected: true });
+    vi.mocked(apiClient.post).mockClear();
+
+    await world.refetchWorld();
+
+    expect(apiClient.post).toHaveBeenCalledWith(
+      '/player/world/ensure',
+      { locationKey: 'silesia' },
+      { headers: { 'X-Player-Session': '' } },
+    );
+    expect(world.snapshot).not.toBe(before);
+    expect(world.snapshot).toMatchObject({ boardId: before?.boardId });
+  });
+
+  it('REQ-SAVE-29 shows a load error when ensure returns a malformed snapshot', async () => {
+    const world = useWorldMapStore();
+    world.loadLocationMap('silesia');
+    vi.mocked(apiClient.post).mockResolvedValueOnce({ ...world.snapshot, unexpected: true });
+
+    await expect(world.reloadLocationMap('silesia')).resolves.toBe(false);
+
+    expect(world.worldLoadError).toBe('unavailable');
+    expect(world.snapshot).toBeNull();
   });
 
   it('does not cache anything while no map is loaded', () => {
     const worldStore = useWorldMapStore();
-    const before = cachedWorldJson('silesia');
+    const before = cachedServerWorld('silesia');
 
     worldStore.cacheServedWorld();
 
-    expect(cachedWorldJson('silesia')).toBe(before);
+    expect(cachedServerWorld('silesia')).toBe(before);
   });
 
   it('reports no engagement for a world without a battle', () => {
@@ -79,7 +120,9 @@ describe('world persistence: the world is the server document', () => {
 
   it('restores an engagement the server holds on the map and requests battle start', async () => {
     const served = fakeStoredWorldOf('silesia')!;
-    const [heroTile, squadTile] = served.map.tiles.filter((candidate) => !candidate.tokenId);
+    const [heroTile, squadTile] = served.map.tiles.filter(
+      (candidate) => !tokenIdOn(served.map, candidate),
+    );
     putTestToken(
       served.map,
       squadTile,

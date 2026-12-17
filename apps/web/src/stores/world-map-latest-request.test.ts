@@ -1,10 +1,11 @@
+import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
+import { parseBoardSnapshot } from '@/services/world/board-snapshot';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
-import { tokenOn } from '@hexoflat/engine/world/token-commands';
+import { tokenIdOn, tokenOn } from '@hexoflat/engine/world/token-commands';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { createApp, defineComponent, onMounted, type App } from 'vue';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
-import { TokenRegistry } from '@hexoflat/engine/map/models/token-registry';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
@@ -102,13 +103,9 @@ function recordSwaps(world: ReturnType<typeof useWorldMapStore>): (LocationKey |
   const swaps: (LocationKey | null)[] = [];
   const swapMap = world.swapMap.bind(world);
   world.swapMap = (swap: MapSwap) => {
-    swaps.push(
-      swap.kind === 'served' || swap.kind === 'missing'
-        ? swap.locationKey
-        : swap.kind === 'refetched'
-          ? swap.served.locationKey
-          : null,
-    );
+    if (swap.kind === 'served' || swap.kind === 'refetched') swaps.push(swap.served.locationKey);
+    if (swap.kind === 'missing') swaps.push(swap.locationKey);
+    if (swap.kind === 'cleared') swaps.push(null);
     swapMap(swap);
   };
   return swaps;
@@ -133,7 +130,7 @@ function ensureRequests(): string[] {
 }
 
 function evict(locationKey: LocationKey) {
-  evictStaleServerWorld(locationKey, readCachedWorld(locationKey)!.mapId);
+  evictStaleServerWorld(locationKey, readCachedWorld(locationKey)!.boardId);
 }
 
 function replayedAnswer(mapId: string): WorldCommandResult {
@@ -141,7 +138,8 @@ function replayedAnswer(mapId: string): WorldCommandResult {
     ok: true,
     replayed: true,
     mapId,
-    tileDiffs: [],
+    revealed: [],
+    hero: null,
     events: [],
     effects: [],
     engagement: null,
@@ -173,7 +171,7 @@ function holdAnswerOf(type: string) {
 function freeNeighbour(map: HexMapModel, from: IHexCoordinates): IHexCoordinates {
   return getHexNeighbors(from).find((at) => {
     const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
-    return tile?.isRevealed && tile.terrain === 'ground' && !tile.tokenId && !tile.exit;
+    return tile?.isRevealed && tile.terrain === 'ground' && !tokenIdOn(map, tile) && !tile.exit;
   })!;
 }
 
@@ -193,7 +191,10 @@ function showAnotherSilesiaMap(world: ReturnType<typeof useWorldMapStore>) {
     NO_GEAR,
     testGame(),
   );
-  world.swapMap({ kind: 'served', locationKey: 'silesia', served: other });
+  world.swapMap({
+    kind: 'served',
+    served: parseBoardSnapshot(projectWorldForClient(serializeWorld(other), 'PLAYER')),
+  });
   return other;
 }
 
@@ -217,7 +218,7 @@ afterEach(() => {
 describe('MAPFIX-7 #2: the latest map request wins', () => {
   it('REQ-REG-10 a late refetch leaves the newer map installed', async () => {
     const { world, swaps } = scene('camping');
-    const old = serializeWorld(fakeStoredWorldOf('camping')!);
+    const old = projectWorldForClient(serializeWorld(fakeStoredWorldOf('camping')!), 'PLAYER');
     const gate = deferred();
     vi.mocked(apiClient.get).mockImplementationOnce(async () => {
       await gate.promise;
@@ -226,31 +227,30 @@ describe('MAPFIX-7 #2: the latest map request wins', () => {
 
     world.applyWorldResult(replayedAnswer(world.currentMapId!));
     world.goToLocation('silesia');
-    const shown = world.map;
+    const shown = world.snapshot;
     const hydrate = vi.spyOn(HexObjectFactory, 'create');
     gate.resolve();
     await settle();
 
-    expect(world.map).toBe(shown);
+    expect(world.snapshot).toBe(shown);
     expect(swaps).toEqual(['silesia']);
     expect(hydrate).not.toHaveBeenCalled();
   });
 
   it('REQ-REG-10 applies a late step to the replacement of the same map', async () => {
     const { hero, world } = scene('silesia');
-    const old = world.map as HexMapModel;
-    const target = freeNeighbour(old, hero.heroCoordinates!);
+    const old = world.snapshot;
+    const target = freeNeighbour(fakeStoredWorldOf('silesia')!.map, hero.heroCoordinates!);
     const answer = holdAnswerOf('WORLD_STEP');
 
     const pending = world.stepOnServer(target);
     await answer.sent;
     await world.reloadLocationMap('silesia');
-    expect(world.map).not.toBe(old);
-    expect(TokenRegistry.of(old)).toBeNull();
+    expect(world.snapshot).not.toBe(old);
     answer.release();
 
     expect(await pending).toMatchObject({ ok: true, moved: true });
-    expect(TokenRegistry.of(world.map as HexMapModel)).not.toBeNull();
+    expect(world.snapshot?.heroCoordinates).toEqual(target);
   });
 
   it('REQ-1: a refetch that swaps nothing does not cancel an evicted map load; route equals board', async () => {
@@ -319,7 +319,7 @@ describe('MAPFIX-7 #7: drop the render, never the server effect', () => {
 
   it('REQ-4: a portal OPEN answer for a map no longer shown: board untouched, one resync, Will and scroll as on the server', async () => {
     const { hero, world, swaps } = inSilesiaWithScroll();
-    const spot = freeNeighbour(world.map as HexMapModel, hero.heroCoordinates!);
+    const spot = freeNeighbour(fakeStoredWorldOf('silesia')!.map, hero.heroCoordinates!);
     const tool = useHeroToolStore();
     tool.activeTool = SCROLL;
     const willBefore = hero.knowledge!.current;
@@ -348,7 +348,7 @@ describe('MAPFIX-7 #7: drop the render, never the server effect', () => {
 
   it('REQ-4: a portal ENTER answer after the map changed: no animation left, one resync to the camp, route equals board', async () => {
     const { hero, world, swaps } = inSilesiaWithScroll();
-    const spot = freeNeighbour(world.map as HexMapModel, hero.heroCoordinates!);
+    const spot = freeNeighbour(fakeStoredWorldOf('silesia')!.map, hero.heroCoordinates!);
     const portal = usePortal();
     expect((await portal.openPortal(spot)).ok).toBe(true);
     const fx = { enter: vi.fn(async () => {}), exit: vi.fn(async () => {}), release: vi.fn() };
@@ -379,15 +379,15 @@ describe('MAPFIX-7 #7: drop the render, never the server effect', () => {
 
   it('a step answer after the map changed resyncs the held map once', async () => {
     const { hero, world } = scene('silesia');
-    const target = freeNeighbour(world.map as HexMapModel, hero.heroCoordinates!);
+    const target = freeNeighbour(fakeStoredWorldOf('silesia')!.map, hero.heroCoordinates!);
     const answer = holdAnswerOf('WORLD_STEP');
     vi.mocked(apiClient.post).mockClear();
 
-    const walking = hero.moveHeroTo(target);
+    const walking = world.stepOnServer(target);
     await answer.sent;
     showAnotherSilesiaMap(world);
     answer.release();
-    expect(await walking).toBe(false);
+    expect(await walking).toMatchObject({ ok: false });
     await settle();
 
     expect(ensureRequests()).toEqual(['silesia']);

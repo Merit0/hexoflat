@@ -6,7 +6,7 @@ import { applyProgress } from '@/services/inventory/inventory-sync';
 import { vi } from 'vitest';
 import { apiClient } from '@/api/client';
 import HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
-import { serializeWorld, type ServerWorld } from '@hexoflat/engine/world/server-world';
+import { type ServerWorld } from '@hexoflat/engine/world/server-world';
 import { LOCATION_KEYS } from '@hexoflat/engine/registry/location-key';
 import { cacheServerWorld, resetWorldSync } from '@/services/player/world-sync';
 import {
@@ -18,7 +18,7 @@ import {
 } from './fake-player-server';
 import { fakeTraderFixture } from './fake-trader-fixture';
 import { fakeWorldSnapshot } from './fake-battle-fixtures';
-import { clientEngagement } from './fake-world-builders';
+import { clientWorld } from './fake-world-builders';
 import { boardOwnerOf } from '@hexoflat/engine/world/board-owner';
 import { testTokens } from '@hexoflat/engine/world/game-boards-test-setup';
 import { boardFromJson } from '@hexoflat/engine/world/game-boards';
@@ -48,7 +48,7 @@ export function seedFakeSession(
   );
   for (const locationKey of LOCATION_KEYS) {
     const world = fakeEnsureWorld(locationKey);
-    cacheServerWorld(locationKey, JSON.stringify(world));
+    cacheServerWorld(world);
   }
   resetInventorySession();
   inventorySession.heroId = heroId;
@@ -60,8 +60,7 @@ export function seedFakeSession(
 
 export function holdServedWorld(served: ServerWorld): void {
   fakeStoreWorld(served);
-  const engagement = clientEngagement(served);
-  cacheServerWorld(served.locationKey, JSON.stringify({ ...serializeWorld(served), engagement }));
+  cacheServerWorld(clientWorld(served));
 }
 
 export function holdLocalWorld(held: {

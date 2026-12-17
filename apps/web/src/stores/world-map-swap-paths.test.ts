@@ -1,3 +1,4 @@
+import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
@@ -52,7 +53,7 @@ const HERO = 'hero-swap';
 function storeState() {
   const world = useWorldMapStore();
   const hero = useHeroStore();
-  const map = world.map as HexMapModel | null;
+  const snapshot = world.snapshot;
   const cached = readCachedWorld(world.currentLocationKey);
   const served = fakeStoredWorldOf(world.currentLocationKey);
   return {
@@ -61,23 +62,23 @@ function storeState() {
     mapId: world.currentMapId === null ? null : 'set',
     failed: world.worldLoadFailed,
     descriptor: world.descriptor?.kind ?? null,
-    tiles: map?.tiles.length ?? 0,
-    revealed: map?.tiles.filter((tile) => tile.isRevealed).length ?? 0,
+    tiles: snapshot?.cells.length ?? 0,
+    revealed: snapshot?.cells.filter((cell) => cell.kind === 'revealed').length ?? 0,
     hero: hero.heroCoordinates,
     nav: {
       locationKey: hero.nav.locationKey,
       mapIsCurrent: hero.nav.locationMapId === world.currentMapId,
     },
     dirtyTick: world.dirtyTick,
-    seededFromServer: getWorldSeed() === (served?.worldSeed ?? null),
+    seededFromServer: getWorldSeed() === (snapshot?.worldSeed ?? null),
     battle: useBattleStore().engagement !== null,
     cache: cached
       ? {
-          sameMap: cached.mapId === world.currentMapId,
+          sameMap: cached.boardId === world.currentMapId,
           sameHero:
             coordinateKey(cached.heroCoordinates ?? { columnIndex: -1, rowIndex: -1 }) ===
             coordinateKey(hero.heroCoordinates ?? { columnIndex: -1, rowIndex: -1 }),
-          revealed: cached.map.tiles.filter((tile) => tile.isRevealed).length,
+          revealed: cached.cells.filter((cell) => cell.kind === 'revealed').length,
         }
       : null,
   };
@@ -102,7 +103,7 @@ function standIn(locationKey: LocationKey) {
 function freeNeighbour(map: HexMapModel, from: { columnIndex: number; rowIndex: number }) {
   return getHexNeighbors(from).find((at) => {
     const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
-    return tile?.terrain === 'ground' && !tile.tokenId && !tile.exit;
+    return tile?.terrain === 'ground' && !tokenIdOn(map, tile) && !tile.exit;
   })!;
 }
 
@@ -130,7 +131,7 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
       {
         "battle": false,
         "cache": {
-          "revealed": 80,
+          "revealed": 58,
           "sameHero": true,
           "sameMap": true,
         },
@@ -139,7 +140,7 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
         "failed": false,
         "hero": {
           "columnIndex": 8,
-          "rowIndex": 5,
+          "rowIndex": 1,
         },
         "locationKey": "silesia",
         "mapId": "set",
@@ -148,8 +149,8 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
           "locationKey": "silesia",
           "mapIsCurrent": true,
         },
-        "revealed": 80,
-        "seededFromServer": false,
+        "revealed": 58,
+        "seededFromServer": true,
         "tiles": 302,
       }
     `);
@@ -187,7 +188,7 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
       {
         "battle": false,
         "cache": {
-          "revealed": 80,
+          "revealed": 58,
           "sameHero": true,
           "sameMap": true,
         },
@@ -196,7 +197,7 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
         "failed": false,
         "hero": {
           "columnIndex": 8,
-          "rowIndex": 5,
+          "rowIndex": 1,
         },
         "locationKey": "silesia",
         "mapId": "set",
@@ -205,8 +206,8 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
           "locationKey": "silesia",
           "mapIsCurrent": true,
         },
-        "revealed": 80,
-        "seededFromServer": false,
+        "revealed": 58,
+        "seededFromServer": true,
         "tiles": 302,
       }
     `);
@@ -317,8 +318,8 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
         "dirtyTick": 2,
         "failed": false,
         "hero": {
-          "columnIndex": 7,
-          "rowIndex": 5,
+          "columnIndex": 5,
+          "rowIndex": 8,
         },
         "locationKey": "camping",
         "mapId": "set",
@@ -328,7 +329,7 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
           "mapIsCurrent": true,
         },
         "revealed": 61,
-        "seededFromServer": false,
+        "seededFromServer": true,
         "tiles": 61,
       }
     `);
@@ -340,7 +341,7 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
     const camp = fakeEnsureWorld('camping');
     const result = {
       ok: true,
-      tileDiffs: [],
+      revealed: [],
       events: [],
       effects: [],
       engagement: null,
@@ -363,8 +364,8 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
         "dirtyTick": 2,
         "failed": false,
         "hero": {
-          "columnIndex": 7,
-          "rowIndex": 5,
+          "columnIndex": 5,
+          "rowIndex": 8,
         },
         "locationKey": "camping",
         "mapId": "set",
@@ -374,7 +375,7 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
           "mapIsCurrent": true,
         },
         "revealed": 61,
-        "seededFromServer": false,
+        "seededFromServer": true,
         "tiles": 61,
       }
     `);
@@ -382,14 +383,15 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
 
   it('a map the server pushes again after a replayed answer', async () => {
     const { world } = standIn('silesia');
-    const moved = freeNeighbour(world.map as HexMapModel, fakePresence()!.coordinates);
+    const moved = freeNeighbour(fakeStoredWorldOf('silesia')!.map, fakePresence()!.coordinates);
     fakePlaceHero(moved);
 
     world.applyWorldResult({
       ok: true,
       replayed: true,
+      hero: null,
       mapId: world.currentMapId!,
-      tileDiffs: [],
+      revealed: [],
       events: [],
       effects: [],
       engagement: null,
@@ -403,7 +405,7 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
       {
         "battle": false,
         "cache": {
-          "revealed": 80,
+          "revealed": 58,
           "sameHero": true,
           "sameMap": true,
         },
@@ -412,7 +414,7 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
         "failed": false,
         "hero": {
           "columnIndex": 9,
-          "rowIndex": 4,
+          "rowIndex": 1,
         },
         "locationKey": "silesia",
         "mapId": "set",
@@ -421,8 +423,8 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
           "locationKey": "silesia",
           "mapIsCurrent": true,
         },
-        "revealed": 80,
-        "seededFromServer": false,
+        "revealed": 58,
+        "seededFromServer": true,
         "tiles": 302,
       }
     `);
