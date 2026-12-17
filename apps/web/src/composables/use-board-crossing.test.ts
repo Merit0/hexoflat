@@ -1,12 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { coordinateKey, hexDistance } from '@hexoflat/engine/utils/hex-utils';
+import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
+import { i18n } from '@/i18n';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useHeroStore } from '@/stores/hero-store';
-import { useBattleStore } from '@/stores/battle-store';
-import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
-import { fakePlaceHero } from '@/test-support/fake-player-server';
-import { ensurePresence } from '@/services/inventory/inventory-sync';
+import { useHeroToolStore } from '@/stores/hero-tool-store';
+import {
+  fakeBoardSnapshot,
+  fakeStandAt,
+  fakeStandIn,
+  seedFakeSession,
+} from '@/test-support/fake-session';
+import { fakePresence, fakeStoredWorldOf, sentCommands } from '@/test-support/fake-player-server';
 import { crossExitIfStanding } from './use-board-crossing';
 
 vi.mock('@/services/player/player-socket', async () =>
@@ -21,18 +26,12 @@ vi.mock('@/services/world/location-navigator', () => ({
   isViewingOtherWorldLocation: vi.fn(() => false),
 }));
 
-function exitTile(side: 'N' | 'S') {
-  const tile = useWorldMapStore().map?.tiles.find((candidate) => candidate.exit === side);
-  if (!tile) throw new Error(`no ${side} exit`);
-  return tile;
-}
-
-async function standOn(side: 'N' | 'S') {
-  const world = useWorldMapStore();
-  const at = { ...exitTile(side).coordinates };
-  await ensurePresence({ locationKey: world.currentLocationKey, mapId: world.currentMapId! });
-  fakePlaceHero(at);
-  useHeroStore().heroCoordinates = at;
+function standOnConnector(location: 'silesia' | 'silesia-north', side: 'N' | 'S') {
+  const held = fakeStoredWorldOf(location)!;
+  const at = held.map.tiles.find((tile) => tile.exit === side)!.coordinates;
+  fakeStandAt(location, at);
+  useWorldMapStore().goToLocation(location);
+  return at;
 }
 
 describe('crossExitIfStanding', () => {
@@ -44,59 +43,90 @@ describe('crossExitIfStanding', () => {
     useWorldMapStore().loadLocationMap('silesia');
   });
 
-  it('does nothing while the hero is not standing on an exit', async () => {
+  it('REQ-BOARD-013 keeps the confirmed position when the server refuses a crossing away from an exit', async () => {
     const world = useWorldMapStore();
+    const snapshot = world.snapshot;
 
-    expect(await crossExitIfStanding()).toBe(false);
-    expect(world.currentLocationKey).toBe('silesia');
+    const crossed = await crossExitIfStanding();
+
+    expect(crossed).toBe(false);
+    expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_TRAVEL']);
+    expect(world.snapshot).toBe(snapshot);
+    expect(useHeroStore().heroCoordinates).toEqual(snapshot?.heroCoordinates);
     expect(routeToLocationMock).not.toHaveBeenCalled();
   });
 
-  it('carries a hero standing on the north exit to silesia-north, beside its south exit', async () => {
+  it('REQ-BOARD-013 installs the destination snapshot returned for the projected north connector', async () => {
     const world = useWorldMapStore();
-    await standOn('N');
+    const at = standOnConnector('silesia', 'N');
+    const originMapId = world.currentMapId;
+    expect(world.snapshot?.cells).toContainEqual(
+      expect.objectContaining({ kind: 'revealed', coordinates: at, mapConnector: 'N' }),
+    );
 
-    expect(await crossExitIfStanding()).toBe(true);
+    const crossed = await crossExitIfStanding();
 
+    expect(crossed).toBe(true);
+    expect(sentCommands.map(({ command }) => command)).toEqual([
+      {
+        type: 'WORLD_TRAVEL',
+        payload: { heroId: 'hero-cross', expectedMapId: originMapId, via: { kind: 'exit' } },
+      },
+    ]);
     expect(world.currentLocationKey).toBe('silesia-north');
+    expect(world.snapshot).toEqual(fakeBoardSnapshot('silesia-north'));
+    expect(useHeroStore().heroCoordinates).toEqual(fakePresence()?.coordinates);
     expect(routeToLocationMock).toHaveBeenCalledWith('silesia-north');
-    const hero = useHeroStore().heroCoordinates!;
-    expect(hexDistance(hero, exitTile('S').coordinates)).toBe(1);
   });
 
-  it('brings the hero back beside the north exit and remembers the way it left', async () => {
+  it('REQ-BOARD-013 renders the server arrival beside the exit when crossing back', async () => {
     const world = useWorldMapStore();
-    const hero = useHeroStore();
-    await standOn('N');
+    const exit = standOnConnector('silesia', 'N');
     await crossExitIfStanding();
+    standOnConnector('silesia-north', 'S');
 
-    await standOn('S');
-    expect(await crossExitIfStanding()).toBe(true);
+    const crossed = await crossExitIfStanding();
 
+    expect(crossed).toBe(true);
     expect(world.currentLocationKey).toBe('silesia');
-    expect(hexDistance(hero.heroCoordinates!, exitTile('N').coordinates)).toBe(1);
-    expect(coordinateKey(hero.heroCoordinates!)).not.toBe(coordinateKey(exitTile('N').coordinates));
+    expect(getHexNeighbors(exit)).toContainEqual(world.snapshot?.heroCoordinates);
   });
 
-  it('keeps the hero in place while a battle is open', async () => {
+  it('REQ-BOARD-013 displays the server battle refusal in the action banner', async () => {
     const world = useWorldMapStore();
-    useHeroStore().heroCoordinates = { ...exitTile('N').coordinates };
-    useBattleStore().engage({
-      ambush: false,
-      heroAt: { columnIndex: 0, rowIndex: 0 },
-      heroIds: ['hero'],
+    const at = standOnConnector('silesia', 'N');
+    fakeStoredWorldOf('silesia')!.engagement = {
+      squadId: 'ambush',
+      squadIds: ['ambush'],
+      ambush: true,
+      heroAt: at,
+      heroIds: ['hero-cross'],
       startItems: {},
-    });
+    };
 
-    expect(await crossExitIfStanding()).toBe(false);
+    const crossed = await crossExitIfStanding();
+
+    expect(crossed).toBe(false);
+    expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('moveBlocked.inBattle'));
     expect(world.currentLocationKey).toBe('silesia');
+    expect(useHeroStore().heroCoordinates).toEqual(at);
   });
 
-  it('does not cross from a board whose exit has no atlas neighbour', async () => {
+  it('REQ-BOARD-013 keeps the current board when the server has no destination for a connector', async () => {
     const world = useWorldMapStore();
-    world.loadLocationMap('camping');
-    useHeroStore().heroCoordinates = { columnIndex: 0, rowIndex: 0 };
+    const camp = fakeStoredWorldOf('camping')!;
+    const at = camp.heroCoordinates!;
+    const tile = camp.map.tiles.find(
+      ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(at),
+    )!;
+    tile.exit = 'N';
+    fakeStandAt('camping', at);
+    world.goToLocation('camping');
 
-    expect(await crossExitIfStanding()).toBe(false);
+    const crossed = await crossExitIfStanding();
+
+    expect(crossed).toBe(false);
+    expect(world.currentLocationKey).toBe('camping');
+    expect(routeToLocationMock).not.toHaveBeenCalled();
   });
 });

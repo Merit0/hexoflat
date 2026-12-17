@@ -1,3 +1,4 @@
+import { showFakeHeroAt } from '@/test-support/fake-session';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { toRaw } from 'vue';
@@ -9,7 +10,6 @@ import type { QuestProjection } from '@hexoflat/engine/quests/projection';
 import { questExitHex } from '@hexoflat/engine/quests/treasure-field';
 import { createTreasureField } from '@hexoflat/engine/quests/treasure-field-test-setup';
 import { axialToOffset, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
-import { useHeroStore } from '@/stores/hero-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useBattleStore } from '@/stores/battle-store';
 import { questRun } from '@/services/quests/quest-run-projection';
@@ -40,7 +40,7 @@ beforeEach(() => {
   localStorage.clear();
   setActivePinia(createPinia());
   questRun.value = null;
-  useHeroStore().heroCoordinates = worldPosition;
+  showFakeHeroAt(worldPosition);
 });
 afterEach(() => {
   questRun.value = null;

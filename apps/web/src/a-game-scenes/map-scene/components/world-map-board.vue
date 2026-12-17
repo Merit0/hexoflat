@@ -32,7 +32,8 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { useWorldCellClick } from '@/composables/use-board-crossing';
+import { askEffortStep } from '@/composables/use-effort-step';
 import type { BoardSnapshot } from '@/services/world/board-snapshot';
 import type { BoardFrame } from '@/render/board-camera';
 import { activeDelveLevel } from '@/services/delves/delve-projection';
@@ -47,8 +48,8 @@ const props = defineProps<{
   snapshot: BoardSnapshot | null;
   referenceFrame: BoardFrame | null;
 }>();
-const emit = defineEmits<{ step: [coordinates: IHexCoordinates] }>();
 const { t } = useI18n();
+const requestStep = useWorldCellClick(askEffortStep);
 const SHOW_DEV_TOOLS = import.meta.env.DEV && import.meta.env.VITE_E2E_HOOKS !== 'true';
 const StaticBoardEditorPanel = SHOW_DEV_TOOLS
   ? defineAsyncComponent(() => import('./static-board-editor-panel.vue'))
@@ -72,12 +73,9 @@ useHexBoard({
   canvasSize,
   camera,
   snapshot: computed(() => props.snapshot),
-  onCellClick(coordinates) {
-    if (staticBoardEditorStore?.isEditing) {
-      staticBoardEditorStore.selectHex(coordinates);
-      return;
-    }
-    emit('step', coordinates);
+  onCellClick: (coordinates) => {
+    if (staticBoardEditorStore?.isEditing) staticBoardEditorStore.selectHex(coordinates);
+    else void requestStep(coordinates);
   },
   onBoardReady: () => {
     firstFramePresented.value = true;

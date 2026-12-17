@@ -1,3 +1,4 @@
+import { showFakeHeroAt } from '@/test-support/fake-session';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp, defineComponent, nextTick, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
@@ -5,7 +6,6 @@ import { isHeroBoardOpen } from '@/composables/use-hero-board-collapse';
 import { knowledgePanelMode, openKnowledgePanel } from '@/composables/use-knowledge-panel';
 import { useBattleStore } from '@/stores/battle-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
-import { useHeroStore } from '@/stores/hero-store';
 import { useTraderStore } from '@/stores/trader-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { closeHeroOverlays } from '@/services/squads/close-hero-overlays';
@@ -36,7 +36,7 @@ describe('useShopSession', () => {
     knowledgePanelMode.value = null;
     isHeroBoardOpen.value = false;
     mountSession();
-    useHeroStore().heroCoordinates = { columnIndex: 9, rowIndex: 8 };
+    showFakeHeroAt({ columnIndex: 9, rowIndex: 8 });
     await nextTick();
     openShopBoard('ilva');
     await nextTick();
@@ -54,13 +54,13 @@ describe('useShopSession', () => {
   });
 
   it('closes when the hero walks to another hex', async () => {
-    useHeroStore().heroCoordinates = { columnIndex: 9, rowIndex: 9 };
+    showFakeHeroAt({ columnIndex: 9, rowIndex: 9 });
     await nextTick();
     expect(shopOpen()).toBe(false);
   });
 
   it('does not close for a new coordinates object on the same hex', async () => {
-    useHeroStore().heroCoordinates = { columnIndex: 9, rowIndex: 8 };
+    showFakeHeroAt({ columnIndex: 9, rowIndex: 8 });
     await nextTick();
     expect(shopOpen()).toBe(true);
   });

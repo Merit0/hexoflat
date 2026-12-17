@@ -1,3 +1,4 @@
+import { showFakeHeroAt } from '@/test-support/fake-session';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, ref, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
@@ -5,7 +6,6 @@ import { HEXOBJECT_KEYS as K } from '@hexoflat/engine/registry/hexobjects-regist
 import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
-import { useHeroStore } from '@/stores/hero-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useTraderStore } from '@/stores/trader-store';
 import { questRun } from '@/services/quests/quest-run-projection';
@@ -56,7 +56,7 @@ describe('the mouse wheel takes the hand only when no hand action is running', (
     setActivePinia(pinia);
     localStorage.clear();
     useHeroInventoryStore().hydrate();
-    useHeroStore().heroCoordinates = { columnIndex: 2, rowIndex: 2 };
+    showFakeHeroAt({ columnIndex: 2, rowIndex: 2 });
     const tool = useHeroToolStore();
     tool.stopTool();
     host = document.createElement('div');

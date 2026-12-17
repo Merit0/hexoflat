@@ -1,3 +1,4 @@
+import { showFakeHeroAt } from '@/test-support/fake-session';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp, h } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
@@ -155,7 +156,7 @@ it('REQ-TOOL-WEAR-12: sends the axe action and shows the server’s broken-tool 
   tree.isRevealed = true;
   useWorldMapStore().map = map;
   const hero = useHeroStore();
-  hero.heroCoordinates = heroAt;
+  showFakeHeroAt(heroAt);
   useHeroToolStore().useTool(K.AXE, heroAt, treeAt);
   const send = vi.spyOn(hero, 'startHexAction').mockResolvedValue([
     {

@@ -1,3 +1,4 @@
+import { showFakeHeroAt } from '@/test-support/fake-session';
 import { useBattleStore } from '@/stores/battle-store';
 import { testDeploy } from '@/stores/battle-store.fixture';
 import { battleWith, hero, skeleton } from '@hexoflat/engine/battle/battle-test-setup';
@@ -8,7 +9,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
-import { useHeroStore } from '@/stores/hero-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { questRun } from '@/services/quests/quest-run-projection';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
@@ -28,7 +28,7 @@ beforeEach(() => {
   const pinia = createPinia();
   setActivePinia(pinia);
   questRun.value = null;
-  useHeroStore().heroCoordinates = worldPosition;
+  showFakeHeroAt(worldPosition);
   host = document.createElement('div');
   document.body.append(host);
   app = createApp(EquipToken, {

@@ -4,10 +4,9 @@ import type { HeroProfile } from '@hexoflat/engine/abstraction/hero-abstraction'
 import { EDimension } from '@hexoflat/engine/dimensions/dimensions';
 import { apiClient } from '@/api/client';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
-import { ensurePresence } from '@/services/inventory/inventory-sync';
-import { fakePlaceHero, fakePresence, fakeStoredWorldOf } from '@/test-support/fake-player-server';
+import { fakePresence, fakeStoredWorldOf } from '@/test-support/fake-player-server';
 import { fakeWorldSnapshot } from '@/test-support/fake-battle-fixtures';
-import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
+import { fakeStandAt, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { crossExitIfStanding } from '@/composables/use-board-crossing';
 import { usePortal } from '@/composables/use-portal';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
@@ -71,10 +70,9 @@ describe('where the hero stands after an arrival', () => {
   it('MAPFIX-1 REQ-2: equals the server projection after crossing a board edge', async () => {
     const world = useWorldMapStore();
     const hero = useHeroStore();
-    const exit = world.map!.tiles.find((tile) => tile.exit === 'N')!;
-    await ensurePresence({ locationKey: 'silesia', mapId: world.currentMapId! });
-    fakePlaceHero(exit.coordinates);
-    hero.heroCoordinates = { ...exit.coordinates };
+    const exit = fakeStoredWorldOf('silesia')!.map.tiles.find((tile) => tile.exit === 'N')!;
+    fakeStandAt('silesia', exit.coordinates);
+    world.goToLocation('silesia');
 
     expect(await crossExitIfStanding()).toBe(true);
 

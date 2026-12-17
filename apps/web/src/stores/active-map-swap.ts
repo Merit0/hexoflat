@@ -1,4 +1,3 @@
-import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { CAMP_LOCATION } from '@hexoflat/engine/registry/location-key';
 import type { BoardDescriptor } from '@hexoflat/engine/boards/board-descriptors';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
@@ -34,7 +33,6 @@ export interface MapSwapHost extends ActiveMapFields {
 
 export interface MapSwapDeps {
   hero: {
-    heroCoordinates: IHexCoordinates | null;
     setLocation(locationKey: LocationKey, mapId: string): void;
   };
   restoreBattle(engagement: ClientEngagement | null): void;
@@ -125,13 +123,6 @@ const SWAP_STAGES: readonly SwapStage[] = [
   stage(['served', 'missing', 'refetched', 'updated', 'cleared'], (host, swap) =>
     assignActiveMap(host, nextFields(host, swap)),
   ),
-  stage(['served', 'refetched', 'updated'], (_host, swap, deps) => {
-    const at = swap.served.heroCoordinates;
-    deps.hero.heroCoordinates = at && { ...at };
-  }),
-  stage(['cleared'], (_host, _swap, deps) => {
-    deps.hero.heroCoordinates = null;
-  }),
   stage(['served'], (_host, swap) => reseedWorld(swap.served.worldSeed)),
   stage(['served'], (_host, swap, deps) => {
     const engagement = swap.served.engagement;

@@ -67,6 +67,8 @@
     "kg": "kg"
   },
   "moveBlocked": {
+    "refused": "Could not complete the action.",
+    "refusedWithCode": "Could not complete the action ({code}).",
     "panel": "Close the Book of Will or use Escape to move",
     "moving": "The hero is already on the move",
     "blockedTile": "You can't walk there",
@@ -1193,7 +1195,6 @@
   },
   "effort": {
     "willRequired": "Will required",
-    "longRoute": "Will required. Without Will — one step per example",
     "title": "Effort step",
     "answer": "Answer",
     "submit": "Step",

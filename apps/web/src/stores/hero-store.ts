@@ -1,6 +1,4 @@
-import { travelStepBudget } from '@hexoflat/engine/knowledge/math';
 import { CAMP_LOCATION } from '@hexoflat/engine/registry/location-key';
-import { worldStepContext } from '@/services/hero-movement/world-step-context';
 import type { WillZoneContext } from '@hexoflat/engine/knowledge/will-zone';
 import type { StartHexActionCommand } from '@hexoflat/engine/commands/hex-engine-commands';
 import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
@@ -31,17 +29,12 @@ import { ApiError } from '../api/client';
 import { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
-import { applyCommand, type HexEngineState } from '@hexoflat/engine';
 import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
-import { projectEngagementForClient } from '@hexoflat/engine/world/client-projection';
-import { isEnterableTile } from '@hexoflat/engine/hero-movement/move-planner';
 import type { HeroState } from '@hexoflat/engine/hero-movement/hero-state';
 import type { PortalLink } from '@hexoflat/engine/portal/portal-state';
 import { portalLocation } from '@/services/world/portal-service';
 import { portalFxBusy } from '@/render/portal-fx';
-import { isBlockedStep, landStep, logWalk } from '@/services/hero-movement/land-step';
-import { walkNeedsWill, walkShortageText } from '@/services/hero-movement/will-shortage';
-import { executeMovementRoute } from '@/services/hero-movement/movement-executor';
+import { announceConfirmedStep, showStepRefusal } from '@/services/hero-movement/land-step';
 import { writeBlob } from '@/services/persistence/world-blob-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
@@ -62,7 +55,6 @@ import { inventorySession } from '@/services/inventory/inventory-session';
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import { buildClientHint } from '@/services/world/served-world';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { isRecoveredRefusal } from '@/services/world/held-map';
 import { useGameEventsStore } from '@/stores/game-events-store';
 import { useBattleStore } from '@/stores/battle-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
@@ -91,19 +83,19 @@ export const useHeroStore = defineStore('hero', {
     paidSteps: 0,
     knowledgeError: false,
     nav: defaultNav(),
-    heroCoordinates: null as IHexCoordinates | null,
     isHeroMoving: false,
     extraShields: 0,
     portal: null as PortalLink | null,
   }),
 
   getters: {
+    heroCoordinates: (): Readonly<IHexCoordinates> | null =>
+      useWorldMapStore().snapshot?.heroCoordinates ?? null,
     coins: () => useHeroInventoryStore().countItem(HEXOBJECT_KEYS.COINS),
     isAlive: (s) => s.hero.getHealth() > 0,
     heroHp: (s) => s.hero.currentHealth,
     heroHpMax: (s) => s.hero.getEffectiveMaxHealth(),
     skillBonuses: (s) => getSkillBonuses(s.knowledge?.skills ?? {}),
-    worldStepContext: (s) => worldStepContext(s.paidSteps),
     willZoneContext(): WillZoneContext {
       return {
         willZone: locationWillZone(useWorldMapStore().currentLocationKey),
@@ -330,11 +322,6 @@ export const useHeroStore = defineStore('hero', {
       useHeroStashStore().reset();
     },
 
-    /**
-     * Free-roam movement goes through the engine's MOVE_HERO command, so the
-     * route comes back as a domain event rather than being computed here.
-     * Returns the route without the hero's current tile.
-     */
     engineHeroState(coordinates: IHexCoordinates): HeroState {
       return {
         id: this.hero.id,
@@ -345,109 +332,46 @@ export const useHeroStore = defineStore('hero', {
       };
     },
 
-    planFreeRoamRoute(
-      map: HexMapModel,
-      target: IHexCoordinates,
-    ): { route: IHexCoordinates[] | null; affordable: boolean; ambush: ClientEngagement | null } {
-      const worldStore = useWorldMapStore();
-      const heroState = this.engineHeroState(this.heroCoordinates!);
-      const planned: HexEngineState = {
-        map,
-        heroes: { [heroState.id]: heroState },
-      };
-
-      const { events } = applyCommand(
-        planned,
-        { type: 'MOVE_HERO', payload: { heroId: heroState.id, target } },
-        worldStore.buildEngineContext(),
-      );
-
-      const moved = events.find((e) => e.type === 'HERO_MOVED') as
-        { type: 'HERO_MOVED'; payload: { heroId: string; path: IHexCoordinates[] } } | undefined;
-
-      const route = moved?.payload.path.slice(1) ?? null;
-      const budget = travelStepBudget(
-        route?.length ?? 0,
-        this.knowledge?.current ?? 0,
-        this.willZoneContext,
-        this.worldStepContext,
-      );
-      const affordable = !route || route.length <= budget;
-      const ambush = projectEngagementForClient(planned.engagement ?? null);
-      return { route: affordable ? route : null, affordable, ambush };
-    },
-
     engageAmbush(engagement: ClientEngagement) {
       useBattleStore().engage(engagement);
       useGameEventsStore().push(this.hero.name ?? 'Hero', i18n.global.t('squad.spotted'), 'BATTLE');
     },
 
-    async moveHeroTo(target: IHexCoordinates): Promise<boolean> {
-      const worldStore = useWorldMapStore();
-      const heroToolStore = useHeroToolStore();
-      const battleStore = useBattleStore();
-
-      if (!worldStore.map || !this.heroCoordinates) return false;
-      const warn = (message: string, icon: 'will' | null = null) => {
-        heroToolStore.setActionMessage(message, icon);
+    async moveHeroTo(
+      target: IHexCoordinates,
+      requestEffort?: (target: IHexCoordinates) => Promise<void>,
+    ): Promise<boolean> {
+      const world = useWorldMapStore();
+      const tool = useHeroToolStore();
+      if (!world.snapshot?.heroCoordinates || portalFxBusy.value) return false;
+      if (knowledgePanelMode.value === 'hall') {
+        tool.setActionMessage(i18n.global.t('moveBlocked.panel'));
         return false;
-      };
-      if (knowledgePanelMode.value === 'hall') return warn(i18n.global.t('moveBlocked.panel'));
-      if (portalFxBusy.value) return false;
-      closeBoardsForWalk();
-      if (heroToolStore.isDragging) return false;
-      if (this.isHeroMoving) return warn(i18n.global.t('moveBlocked.moving'));
-      if (battleStore.inBattle) return warn(i18n.global.t('moveBlocked.inBattle'));
-
-      const map = worldStore.map as HexMapModel;
-      if (!isEnterableTile(map, target)) return warn(i18n.global.t('moveBlocked.blockedTile'));
-
-      const plan = this.planFreeRoamRoute(map, target);
-      const route = plan.route;
-      const will = { current: this.knowledge?.current ?? 0, zone: this.willZoneContext };
-      if (!plan.affordable || (!route && walkNeedsWill(map, this.heroCoordinates, target, will)))
-        return warn(walkShortageText(will.current), 'will');
-      if (!route) return warn(i18n.global.t('moveBlocked.tooFar'));
-
-      let stepsTaken = 0;
-      const ambushAt = plan.ambush ? route[route.length - 1] : null;
-
-      if (heroToolStore.isLocked) {
-        heroToolStore.cancelLockedAction('MOVE');
       }
+      if (this.isHeroMoving) {
+        tool.setActionMessage(i18n.global.t('moveBlocked.moving'));
+        return false;
+      }
+      closeBoardsForWalk();
+      if (tool.isDragging) return false;
+      if (tool.isLocked) tool.cancelLockedAction('MOVE');
 
       this.isHeroMoving = true;
-
       try {
-        await executeMovementRoute(route, async (coord) => {
-          const stepped = await worldStore.stepOnServer(coord);
-          if (isRecoveredRefusal(stepped.code)) return false;
-          if (!stepped.ok) {
-            const blocked = isBlockedStep(stepped.code);
-            heroToolStore.setActionMessage(
-              blocked
-                ? i18n.global.t('moveBlocked.blockedTile')
-                : walkShortageText(this.knowledge?.current ?? 0),
-              blocked ? null : 'will',
-            );
-            return false;
-          }
-          stepsTaken += 1;
-          const spotted =
-            !!stepped.ambush ||
-            (!!plan.ambush &&
-              coord.columnIndex === ambushAt?.columnIndex &&
-              coord.rowIndex === ambushAt.rowIndex);
-          landStep(this, worldStore, coord, spotted ? (stepped.ambush ?? plan.ambush) : null);
-          if (spotted) return false;
-        });
+        const { columnIndex, rowIndex } = target;
+        const position = { columnIndex, rowIndex };
+        const outcome = await world.stepOnServer(position);
+        if (!outcome.ok) {
+          if (outcome.code === 'INSUFFICIENT_WILL' && requestEffort) await requestEffort(position);
+          else showStepRefusal(outcome.code);
+          return false;
+        }
+        if (!outcome.moved) return false;
+        announceConfirmedStep(this, outcome.ambush);
+        return true;
       } finally {
         this.isHeroMoving = false;
       }
-
-      logWalk(this, stepsTaken);
-
-      return stepsTaken > 0;
     },
   },
 });

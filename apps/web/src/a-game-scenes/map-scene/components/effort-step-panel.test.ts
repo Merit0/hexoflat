@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, nextTick, toRaw, type App } from 'vue';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { createApp, h, nextTick, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
@@ -7,19 +7,25 @@ import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
+import { coordinateKey, getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
+import { isEnterableTile } from '@hexoflat/engine/hero-movement/move-planner';
 import { i18n } from '@/i18n';
-import { useTileClick } from '@/composables/use-tile-click';
 import { useWillPricing } from '@/composables/use-will-pricing';
-import { answerEffortStep, effortQuestion, needsEffortStep } from '@/composables/use-effort-step';
+import { answerEffortStep, effortQuestion } from '@/composables/use-effort-step';
 import { effortChallenge } from '@/services/effort/effort-projection';
 import { applyProgress, endPlayerSession } from '@/services/inventory/inventory-sync';
 import { fakeProgressRow, fakeStoredWorld, sentCommands } from '@/test-support/fake-player-server';
-import { fakeStandIn, holdServedWorld, seedFakeSession } from '@/test-support/fake-session';
+import {
+  fakeBoardSnapshot,
+  fakeStandAt,
+  fakeStandIn,
+  holdServedWorld,
+  seedFakeSession,
+} from '@/test-support/fake-session';
 import { useHeroStore } from '@/stores/hero-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
-import EffortStepPanel from './effort-step-panel.vue';
+import WorldMapBoard from './world-map-board.vue';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
@@ -33,25 +39,25 @@ vi.mock('@/services/world/location-navigator', () => ({
   routeToLocation: vi.fn(() => Promise.resolve()),
   replaceLocationRoute: vi.fn(() => Promise.resolve()),
 }));
+vi.mock('@/render/use-hex-board', () => ({
+  useHexBoard: ({ onCellClick }: { onCellClick: typeof clickCell }) => {
+    clickCell = onCellClick;
+  },
+}));
 
 const HERO = 'hero-1';
 
-let app: App;
+let app: App | undefined;
 let host: HTMLElement;
+let clickCell: (at: IHexCoordinates) => void;
 
 const element = <T extends HTMLElement>(id: string) =>
   host.querySelector<T>(`[data-testid="${id}"]`);
 const tileAt = (map: HexMapModel, at: IHexCoordinates) =>
-  map.tiles.find(
-    ({ coordinates }) =>
-      coordinates.columnIndex === at.columnIndex && coordinates.rowIndex === at.rowIndex,
-  );
+  map.tiles.find(({ coordinates }) => coordinateKey(coordinates) === coordinateKey(at));
 
 function walkable(map: HexMapModel, from: IHexCoordinates): IHexCoordinates[] {
-  return getHexNeighbors(from).filter((hex) => {
-    const tile = tileAt(map, hex);
-    return !!tile && tile.isRevealed && !tile.tokenId && tile.terrain === 'ground';
-  });
+  return getHexNeighbors(from).filter((at) => isEnterableTile(map, at));
 }
 
 function standWithWill(will: number, locationKey: 'silesia' | 'camping' = 'silesia') {
@@ -61,21 +67,31 @@ function standWithWill(will: number, locationKey: 'silesia' | 'camping' = 'siles
   hero.hero.id = HERO;
   seedFakeSession(HERO, { will });
   hero.loadKnowledge();
-  if (locationKey === 'silesia') {
-    holdServedWorld(
-      createServerWorld('silesia', 'silesia-map', 'expedition-seed', HERO, NO_GEAR, testGame()),
-    );
-  }
+  const served = createServerWorld(
+    locationKey,
+    `${locationKey}-map`,
+    'expedition-seed',
+    HERO,
+    NO_GEAR,
+    testGame(),
+  );
+  holdServedWorld(served);
   fakeStandIn(locationKey);
   const world = useWorldMapStore();
   world.goToLocation(locationKey);
+  app = createApp({
+    render: () =>
+      h(WorldMapBoard, { stageElement: null, snapshot: world.snapshot, referenceFrame: null }),
+  });
   app.use(pinia).use(i18n).mount(host);
-  const map = world.map as HexMapModel;
-  return { hero, world, map, from: { ...hero.heroCoordinates! } };
+  const from = served.heroCoordinates!;
+  const [target, alternative] = walkable(served.map, from);
+  return { hero, world, map: served.map, from, target, alternative };
 }
 
-async function click(map: HexMapModel, at: IHexCoordinates) {
-  await useTileClick().handleTileClick(tileAt(map, at)!);
+async function click(at: IHexCoordinates) {
+  clickCell(at);
+  await vi.waitFor(() => expect(useHeroStore().isHeroMoving).toBe(false));
   await nextTick();
 }
 
@@ -91,180 +107,240 @@ async function submit(text: string) {
   element('effort-step')!.dispatchEvent(new Event('submit', { cancelable: true }));
 }
 
-describe('an effort step in the browser', () => {
-  beforeEach(() => {
-    vi.restoreAllMocks();
-    vi.stubGlobal('navigator', { locks: { request: (_key: string, run: () => unknown) => run() } });
-    i18n.global.locale.value = 'en';
-    host = document.createElement('div');
-    document.body.appendChild(host);
-    app = createApp(EffortStepPanel);
-  });
-  afterEach(() => {
-    app.unmount();
-    host.remove();
-    endPlayerSession();
-  });
+beforeEach(() => {
+  vi.restoreAllMocks();
+  vi.stubGlobal('navigator', { locks: { request: (_key: string, run: () => unknown) => run() } });
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  i18n.global.locale.value = 'en';
+  host = document.createElement('div');
+  document.body.appendChild(host);
+});
+afterEach(() => {
+  app?.unmount();
+  app = undefined;
+  host.remove();
+  endPlayerSession();
+  vi.unstubAllGlobals();
+});
 
-  it('a click on an adjacent hex at zero Will opens the question and moves nobody', async () => {
-    const { hero, map, from } = standWithWill(0);
-    const [target] = walkable(map, from);
-    await click(map, target);
-    const { lhs, rhs, operation } = effortChallenge.value!.question;
-    expect(element('effort-step-question')!.textContent.trim()).toBe(
-      `${lhs} ${operation === 'multiply' ? '×' : '÷'} ${rhs} = ?`,
+it('REQ-DELVE-020 a server refusal for Will requests a question without moving', async () => {
+  const { hero, from, target } = standWithWill(0);
+
+  await click(target);
+
+  expect(sentCommands.map(({ command }) => command.type)).toEqual([
+    'WORLD_STEP',
+    'REQUEST_EFFORT_STEP',
+  ]);
+  expect(sentCommands[1].command.payload).toMatchObject({ target });
+  const { lhs, rhs, operation } = effortChallenge.value!.question;
+  expect(element('effort-step-question')!.textContent.trim()).toBe(
+    `${lhs} ${operation === 'multiply' ? '×' : '÷'} ${rhs} = ?`,
+  );
+  expect(effortChallenge.value!.target).toEqual(target);
+  expect(JSON.stringify(effortChallenge.value)).not.toContain('answer');
+  expect(hero.heroCoordinates).toEqual(from);
+});
+
+it('REQ-DELVE-020 a correct answer applies the confirmed free step', async () => {
+  const { hero, world, target } = standWithWill(0);
+  await click(target);
+
+  await submit(String(storedAnswer()));
+  await vi.waitFor(() => expect(hero.heroCoordinates).toEqual(target));
+  await nextTick();
+
+  expect(element('effort-step')).toBeNull();
+  expect(sentCommands.at(-1)?.command.type).toBe('ANSWER_EFFORT_STEP');
+  expect(world.snapshot?.heroCoordinates).toEqual(fakeStoredWorld('silesia-map')!.heroCoordinates);
+  expect(hero.knowledge!.current).toBe(0);
+  expect(hero.hero.heroSteps).toBe(1);
+  expect(hero.isHeroMoving).toBe(false);
+});
+
+it('REQ-DELVE-020 an effort step reveals the cells returned by the server', async () => {
+  const { world, target } = standWithWill(0);
+  const snapshot = world.snapshot!;
+  const hidden = snapshot.cells.filter((cell) => cell.kind === 'hidden').length;
+  await click(target);
+
+  await submit(String(storedAnswer()));
+
+  await vi.waitFor(() => {
+    expect(world.snapshot!.cells.filter((cell) => cell.kind === 'hidden').length).toBeLessThan(
+      hidden,
     );
-    expect(effortChallenge.value!.target).toEqual(target);
-    expect(JSON.stringify(effortChallenge.value)).not.toContain('answer');
-    expect(hero.heroCoordinates).toEqual(from);
   });
+});
 
-  it('a correct answer moves the hero one hex, for free, and closes the panel', async () => {
-    const { hero, map, from } = standWithWill(0);
-    const [target] = walkable(map, from);
-    await click(map, target);
-    await submit(String(storedAnswer()));
-    await vi.waitFor(() => expect(hero.heroCoordinates).toEqual(target));
-    await nextTick();
-    expect(element('effort-step')).toBeNull();
-    expect(fakeStoredWorld('silesia-map')!.heroCoordinates).toEqual(target);
-    expect(hero.knowledge!.current).toBe(0);
-    expect(hero.hero.heroSteps).toBe(1);
-    expect(hero.isHeroMoving).toBe(false);
-  });
+it('REQ-DELVE-020 a wrong answer keeps the hero and shows the new question', async () => {
+  const { hero, from, target } = standWithWill(0);
+  await click(target);
+  const first = effortChallenge.value!;
 
-  it('a wrong answer keeps the hero, says so in the banner and asks a new question', async () => {
-    const { hero, map, from } = standWithWill(0);
-    await click(map, walkable(map, from)[0]);
-    const first = effortChallenge.value!;
-    await submit(String(storedAnswer() + 1));
-    await vi.waitFor(() => expect(effortChallenge.value!.challengeId).not.toBe(first.challengeId));
-    await vi.waitFor(() => expect(useHeroToolStore().actionMessage).toBe('Not quite. Try again'));
-    expect(effortChallenge.value!.question).not.toEqual(first.question);
-    expect(effortChallenge.value!.target).toEqual(first.target);
-    expect(hero.heroCoordinates).toEqual(from);
-    expect(element<HTMLInputElement>('effort-step-answer')!.value).toBe('');
-  });
+  await submit(String(storedAnswer() + 1));
+  await vi.waitFor(() => expect(effortChallenge.value!.challengeId).not.toBe(first.challengeId));
+  await vi.waitFor(() => expect(useHeroToolStore().actionMessage).toBe('Not quite. Try again'));
+  expect(effortChallenge.value!.question).not.toEqual(first.question);
+  expect(effortChallenge.value!.target).toEqual(first.target);
+  expect(hero.heroCoordinates).toEqual(from);
+  expect(element<HTMLInputElement>('effort-step-answer')!.value).toBe('');
+});
 
-  it('only whole numbers can be sent', async () => {
-    const { map, from } = standWithWill(0);
-    await click(map, walkable(map, from)[0]);
-    const before = sentCommands.length;
-    for (const text of ['', '4a', '-4', '1.5']) {
-      await submit(text);
-      expect(element<HTMLButtonElement>('effort-step-submit')!.disabled).toBe(true);
-    }
-    expect(sentCommands).toHaveLength(before);
-  });
+it.each(['', '4a', '-4', '1.5'])('REQ-DELVE-020 refuses the input %j in the form', async (text) => {
+  const { target } = standWithWill(0);
+  await click(target);
+  const before = sentCommands.length;
 
-  it('a second click on the same hex keeps the example, another hex asks a new one', async () => {
-    const { map, from } = standWithWill(0);
-    const [one, two] = walkable(map, from);
-    await click(map, one);
-    const first = effortChallenge.value!.challengeId;
-    element('effort-step-cancel')!.click();
-    await nextTick();
-    expect(element('effort-step')).toBeNull();
-    await click(map, one);
-    expect(effortQuestion.value!.challengeId).toBe(first);
-    await click(map, two);
-    expect(effortQuestion.value!.challengeId).not.toBe(first);
-    expect(effortQuestion.value!.target).toEqual(two);
-  });
+  await submit(text);
 
-  it('Escape, the hand and another map close the panel', async () => {
-    const { world, map, from } = standWithWill(0);
-    const [target] = walkable(map, from);
-    const closes = [
-      () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })),
-      () => useHeroToolStore().useTool(HEXOBJECT_KEYS.HAND, from),
-    ];
-    for (const close of closes) {
-      await click(map, target);
-      expect(element('effort-step')).not.toBeNull();
-      close();
-      await nextTick();
-      expect(element('effort-step')).toBeNull();
-    }
-    useHeroToolStore().stopTool();
-    await click(map, target);
-    world.currentMapId = 'elsewhere';
-    await nextTick();
-    expect(element('effort-step')).toBeNull();
-  });
+  expect(element<HTMLButtonElement>('effort-step-submit')!.disabled).toBe(true);
+  expect(sentCommands).toHaveLength(before);
+});
 
-  it('Will that comes back closes the panel', async () => {
-    const { hero, map, from } = standWithWill(0);
-    await click(map, walkable(map, from)[0]);
-    applyProgress({ revision: 99, state: { knowledge: { ...hero.knowledge!, current: 5 } } });
-    await nextTick();
-    expect(element('effort-step')).toBeNull();
-  });
+it('REQ-DELVE-020 reopening the same target keeps the active question', async () => {
+  const { target } = standWithWill(0);
+  await click(target);
+  const first = effortChallenge.value!.challengeId;
+  element('effort-step-cancel')!.click();
+  await nextTick();
+  expect(element('effort-step')).toBeNull();
 
-  it('a stale challenge is refused with a text and moves nobody', async () => {
-    const { hero, map, from } = standWithWill(0);
-    await click(map, walkable(map, from)[0]);
-    fakeProgressRow().state.effort!.open = null;
-    await answerEffortStep(1);
-    expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('effort.gone'));
-    expect(hero.heroCoordinates).toEqual(from);
-    expect(effortQuestion.value).toBeNull();
-    expect(hero.isHeroMoving).toBe(false);
-  });
+  await click(target);
 
-  it('one Will is enough for a plain step, with no question', async () => {
-    const { hero, map, from } = standWithWill(1);
-    const [target] = walkable(map, from);
-    await click(map, target);
-    expect(hero.heroCoordinates).toEqual(target);
-    expect(sentCommands.map(({ command }) => command.type)).not.toContain('REQUEST_EFFORT_STEP');
-  });
+  expect(effortQuestion.value!.challengeId).toBe(first);
+});
 
-  it('the camp never asks: steps there are free', async () => {
-    const { hero, map, from } = standWithWill(0, 'camping');
-    const [target] = walkable(map, from);
-    expect(needsEffortStep(target)).toBe(false);
-    await click(map, target);
-    expect(hero.heroCoordinates).toEqual(target);
-  });
+it('REQ-DELVE-020 choosing another target replaces the existing question', async () => {
+  const { target: one, alternative: two } = standWithWill(0);
+  await click(one);
+  const first = effortChallenge.value!.challengeId;
 
-  it('a far hex and a blocked hex open no question', () => {
-    const { map, from } = standWithWill(0);
-    const [near, other] = walkable(map, from);
-    const far = getHexNeighbors(near).find(
-      (hex) =>
-        !!tileAt(map, hex) &&
-        !getHexNeighbors(from).some(
-          (n) => n.columnIndex === hex.columnIndex && n.rowIndex === hex.rowIndex,
-        ) &&
-        (hex.columnIndex !== from.columnIndex || hex.rowIndex !== from.rowIndex),
-    )!;
-    expect(needsEffortStep(far)).toBe(false);
-    putTestToken(
-      toRaw(map),
-      toRaw(tileAt(map, other)!),
-      HexObjectFactory.create(fixtureTokenId(HEXOBJECT_KEYS.TREE, other), HEXOBJECT_KEYS.TREE),
-    );
-    expect(needsEffortStep(other)).toBe(false);
-  });
+  await click(two);
 
-  it('a priced action at zero Will says that Will is required, with some Will left it is short', () => {
-    const { hero, map, from } = standWithWill(0);
-    const gate = tileAt(map, walkable(map, from)[0])!;
-    putTestToken(
-      toRaw(map),
-      toRaw(gate),
-      HexObjectFactory.create(
-        fixtureTokenId(HEXOBJECT_KEYS.CAVE_ENTRANCE, gate.coordinates),
-        HEXOBJECT_KEYS.CAVE_ENTRANCE,
-      ),
-    );
-    const pricing = useWillPricing();
-    expect(
-      pricing.canAfford(pricing.costOf(map.tokenAt(gate.coordinates), EHexActionType.ENTER)),
-    ).toBe(false);
-    expect(pricing.shortageText()).toBe('Will required');
-    hero.knowledge = { ...hero.knowledge!, current: 1 };
-    expect(pricing.shortageText()).toBe('Not enough Will');
-  });
+  expect(effortQuestion.value!.challengeId).not.toBe(first);
+  expect(effortQuestion.value!.target).toEqual(two);
+});
+
+it.each([
+  ['Escape', () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],
+  ['the hand', (from: IHexCoordinates) => useHeroToolStore().useTool(HEXOBJECT_KEYS.HAND, from)],
+  ['another map', () => useWorldMapStore().goToLocation('camping')],
+] as const)('REQ-DELVE-020 %s closes the panel', async (_name, close) => {
+  const { from, target } = standWithWill(0);
+  await click(target);
+  expect(element('effort-step')).not.toBeNull();
+
+  close(from);
+  await nextTick();
+
+  expect(element('effort-step')).toBeNull();
+});
+
+it('REQ-DELVE-020 restored Will closes the panel', async () => {
+  const { hero, target } = standWithWill(0);
+  await click(target);
+
+  applyProgress({ revision: 99, state: { knowledge: { ...hero.knowledge!, current: 5 } } });
+  await nextTick();
+  expect(element('effort-step')).toBeNull();
+});
+
+it('REQ-DELVE-020 a stale challenge is refused with a localized banner', async () => {
+  const { hero, from, target } = standWithWill(0);
+  await click(target);
+  fakeProgressRow().state.effort!.open = null;
+
+  await answerEffortStep(1);
+  expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('effort.gone'));
+  expect(hero.heroCoordinates).toEqual(from);
+  expect(effortQuestion.value).toBeNull();
+  expect(hero.isHeroMoving).toBe(false);
+});
+
+it('REQ-DELVE-020 one Will pays for a plain step', async () => {
+  const { hero, target } = standWithWill(1);
+
+  await click(target);
+
+  expect(hero.heroCoordinates).toEqual(target);
+  expect(sentCommands.map(({ command }) => command.type)).not.toContain('REQUEST_EFFORT_STEP');
+});
+
+it('REQ-DELVE-020 a free camp step needs no effort question', async () => {
+  const { hero, target } = standWithWill(0, 'camping');
+
+  await click(target);
+
+  expect(hero.heroCoordinates).toEqual(target);
+  expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_STEP']);
+});
+
+it('REQ-BOARD-013 clicking the connector under the hero uses the server travel snapshot', async () => {
+  const { world, map } = standWithWill(0);
+  const { coordinates } = map.tiles.find((tile) => tile.exit === 'N')!;
+  fakeStandAt('silesia', coordinates);
+  world.goToLocation('silesia');
+  await nextTick();
+
+  await click(coordinates);
+
+  await vi.waitFor(() => expect(world.currentLocationKey).toBe('silesia-north'));
+  expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_TRAVEL']);
+  expect(world.snapshot).toEqual(fakeBoardSnapshot('silesia-north'));
+});
+
+it('REQ-DELVE-020 a click during movement shows the movement refusal', () => {
+  const { hero, target } = standWithWill(0);
+  hero.isHeroMoving = true;
+
+  clickCell(target);
+
+  expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('moveBlocked.moving'));
+  expect(sentCommands).toHaveLength(0);
+});
+
+it('REQ-DELVE-020 a server refusal for distance opens no question', async () => {
+  const { map, from } = standWithWill(0);
+  const target = map.tiles.find(
+    ({ coordinates }) => hexDistance(from, coordinates) === 2,
+  )!.coordinates;
+
+  await click(target);
+
+  expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_STEP']);
+  expect(effortQuestion.value).toBeNull();
+});
+
+it('REQ-DELVE-020 a server refusal for a blocked hex opens no question', async () => {
+  const { map, target } = standWithWill(0);
+  putTestToken(
+    map,
+    tileAt(map, target)!,
+    HexObjectFactory.create(fixtureTokenId(HEXOBJECT_KEYS.TREE, target), HEXOBJECT_KEYS.TREE),
+  );
+
+  await click(target);
+
+  expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_STEP']);
+  expect(effortQuestion.value).toBeNull();
+});
+
+it('REQ-DELVE-020 a priced action keeps its Will requirement', () => {
+  const { hero, target } = standWithWill(0);
+  const gate = HexObjectFactory.create(
+    fixtureTokenId(HEXOBJECT_KEYS.CAVE_ENTRANCE, target),
+    HEXOBJECT_KEYS.CAVE_ENTRANCE,
+  );
+  const pricing = useWillPricing();
+  expect(pricing.canAfford(pricing.costOf(gate, EHexActionType.ENTER))).toBe(false);
+  expect(pricing.shortageText()).toBe('Will required');
+  hero.knowledge = { ...hero.knowledge!, current: 1 };
+  expect(pricing.shortageText()).toBe('Not enough Will');
 });

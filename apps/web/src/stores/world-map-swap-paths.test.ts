@@ -6,7 +6,7 @@ import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
-import { ensurePresence, type WorldCommandResult } from '@/services/inventory/inventory-sync';
+import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import { forgetServerWorld } from '@/services/player/world-sync';
 import { readCachedWorld } from '@/services/world/served-world';
 import { getWorldSeed } from '@/services/rng/world-rng';
@@ -18,7 +18,7 @@ import {
   fakePresence,
   fakeStoredWorldOf,
 } from '@/test-support/fake-player-server';
-import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
+import { fakeStandAt, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { crossExitIfStanding } from '@/composables/use-board-crossing';
 import { usePortal } from '@/composables/use-portal';
 import { useQuestRunActions } from '@/composables/use-quest-run-actions';
@@ -213,12 +213,11 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
     `);
   });
 
-  it('travel across a board edge', async () => {
-    const { world, hero } = standIn('silesia');
-    const exit = world.map!.tiles.find((tile) => tile.exit === 'N')!;
-    await ensurePresence({ locationKey: 'silesia', mapId: world.currentMapId! });
-    fakePlaceHero(exit.coordinates);
-    hero.heroCoordinates = { ...exit.coordinates };
+  it('REQ-1 travel across a board edge installs the destination snapshot', async () => {
+    const { world } = start();
+    const exit = fakeStoredWorldOf('silesia')!.map.tiles.find((tile) => tile.exit === 'N')!;
+    fakeStandAt('silesia', exit.coordinates);
+    world.goToLocation('silesia');
 
     expect(await crossExitIfStanding()).toBe(true);
 
@@ -226,7 +225,7 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
       {
         "battle": false,
         "cache": {
-          "revealed": 178,
+          "revealed": 70,
           "sameHero": true,
           "sameMap": true,
         },
@@ -244,8 +243,8 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
           "locationKey": "silesia-north",
           "mapIsCurrent": true,
         },
-        "revealed": 178,
-        "seededFromServer": false,
+        "revealed": 70,
+        "seededFromServer": true,
         "tiles": 306,
       }
     `);

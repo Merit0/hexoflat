@@ -329,7 +329,7 @@ function handleWorld(envelope: PlayerEnvelope) {
       effects: outcome.effects,
       result: 'rejected' as const,
       code: outcome.code,
-      hero: null,
+      hero: presenceOn(run.world),
       aggregates: snapshot().aggregates,
     };
   }
@@ -387,7 +387,7 @@ function travelFake(
       effects: outcome.effects,
       result: 'rejected' as const,
       code: outcome.code,
-      hero: null,
+      hero: presenceOn(run.world),
       aggregates: snapshot().aggregates,
     };
   }

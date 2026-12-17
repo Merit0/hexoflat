@@ -1,16 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { HexMapBuilder } from '@hexoflat/engine/map/builders/hex-map-builder';
-import type { IHexTile } from '@hexoflat/engine/map/models/hex-tile-model';
 import { HEXOBJECT_KEYS as K } from '@hexoflat/engine/registry/hexobjects-registry';
 import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import { openShopBoard } from '@/composables/use-shop-board';
-import { useTileClick } from '@/composables/use-tile-click';
+import { useWorldCellClick } from '@/composables/use-board-crossing';
+import { askEffortStep } from '@/composables/use-effort-step';
 import { useHeroStore } from '@/stores/hero-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useTraderStore } from '@/stores/trader-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
-import { holdLocalWorld, seedFakeSession } from '@/test-support/fake-session';
+import { fakeStandAt, holdLocalWorld, seedFakeSession } from '@/test-support/fake-session';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
@@ -30,22 +30,24 @@ function setup() {
   seedFakeSession('hero-1');
   hero.loadKnowledge();
   const map = new HexMapBuilder(testGame()).name('walk-test').width(3).height(3).build();
-  for (const tile of map.tiles) tile.isRevealed = true;
-  world.map = map;
-  world.currentMapId = 'walk-test-map';
-  hero.heroCoordinates = { ...START };
+  for (const tile of map.tiles) {
+    tile.hexBackgroundImagePath = '/hex-assets/placement-hex.png';
+    tile.isRevealed = true;
+  }
   holdLocalWorld({
-    locationKey: world.currentLocationKey,
+    locationKey: 'camping',
     mapId: 'walk-test-map',
     map,
-    heroCoordinates: hero.heroCoordinates,
+    heroCoordinates: START,
   });
-  const target = map.tiles.find(
-    (t) =>
-      t.coordinates.columnIndex === TARGET.columnIndex &&
-      t.coordinates.rowIndex === TARGET.rowIndex,
-  ) as IHexTile;
-  return { hero, tool: useHeroToolStore(), trader: useTraderStore(), target };
+  fakeStandAt('camping', START);
+  world.goToLocation('camping');
+  return {
+    hero,
+    tool: useHeroToolStore(),
+    trader: useTraderStore(),
+    click: useWorldCellClick(askEffortStep),
+  };
 }
 
 describe('walking with the hand tool working on the trader stall (no mocks)', () => {
@@ -59,7 +61,7 @@ describe('walking with the hand tool working on the trader stall (no mocks)', ()
     openShopBoard('ilva');
     expect(ctx.trader.isOpen).toBe(true);
 
-    await useTileClick().handleTileClick(ctx.target);
+    await ctx.click(TARGET);
 
     expect(ctx.hero.heroCoordinates).toEqual(TARGET);
   });
@@ -67,7 +69,7 @@ describe('walking with the hand tool working on the trader stall (no mocks)', ()
   it('closes the shop and stops the tool when the hero walks away', async () => {
     openShopBoard('ilva');
 
-    await useTileClick().handleTileClick(ctx.target);
+    await ctx.click(TARGET);
 
     expect(ctx.trader.isOpen).toBe(false);
     expect(ctx.tool.isDragging).toBe(false);

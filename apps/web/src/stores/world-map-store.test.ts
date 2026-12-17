@@ -1,4 +1,4 @@
-import { seedFakeSession } from '@/test-support/fake-session';
+import { seedFakeSession, showFakeHeroAt } from '@/test-support/fake-session';
 import { forgetAllServerWorlds, forgetServerWorld } from '@/services/player/world-sync';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
@@ -20,13 +20,13 @@ describe('useWorldMapStore: leaving a location', () => {
     seedFakeSession('hero-wm');
   });
 
-  it('stops the world loop and keeps no position of its own', () => {
+  it('stops the world loop and clears the position when the snapshot is missing', () => {
     const worldStore = useWorldMapStore();
     const hero = useHeroStore();
     worldStore.map = buildRevealedMap();
     worldStore.currentLocationKey = 'cave';
     worldStore.currentMapId = 'cave-map-id';
-    hero.heroCoordinates = { columnIndex: 1, rowIndex: 1 };
+    showFakeHeroAt({ columnIndex: 1, rowIndex: 1 });
     forgetServerWorld('silesia');
     const stopSpy = vi.spyOn(worldStore, 'stopWorldLoop');
 
@@ -37,7 +37,7 @@ describe('useWorldMapStore: leaving a location', () => {
       locationMapId: null,
       returnStack: [],
     });
-    expect(hero.heroCoordinates).toEqual({ columnIndex: 1, rowIndex: 1 });
+    expect(hero.heroCoordinates).toBeNull();
     expect(stopSpy).toHaveBeenCalled();
   });
 });

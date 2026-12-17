@@ -1,5 +1,9 @@
+import { CONTENT_VERSION } from '@hexoflat/engine/content/content-version';
+import { DEFAULT_DROP_CONTEXT } from '@hexoflat/engine/tokens/drop-context';
+import { useWorldMapStore } from '@/stores/world-map-store';
 import type { KnowledgeState } from '@hexoflat/engine/knowledge/state';
 import type { Presence } from '@hexoflat/engine';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { setAuthToken } from '@/api/auth-token';
 import { inventorySession, resetInventorySession } from '@/services/inventory/inventory-session';
 import { applyProgress } from '@/services/inventory/inventory-sync';
@@ -16,8 +20,11 @@ import {
 import { parseBoardSnapshot, type BoardSnapshot } from '@/services/world/board-snapshot';
 import {
   fakeEnsureWorld,
+  fakeInventoryRow,
+  fakePlaceHero,
   fakeRelocate,
   fakeStoreWorld,
+  fakeStoredWorldOf,
   resetFakePlayerServer,
   snapshot,
 } from './fake-player-server';
@@ -27,6 +34,7 @@ import { clientWorld } from './fake-world-builders';
 import { boardOwnerOf } from '@hexoflat/engine/world/board-owner';
 import { testTokens } from '@hexoflat/engine/world/game-boards-test-setup';
 import { boardFromJson } from '@hexoflat/engine/world/game-boards';
+import { revealForHero } from '@hexoflat/engine/world/hero-sight-reveal';
 
 export function seedFakeSession(
   heroId: string,
@@ -94,4 +102,29 @@ export function holdLocalWorld(held: {
 export function fakeStandIn(locationKey: string): void {
   fakeRelocate(locationKey);
   applyProgress(snapshot().aggregates.progress);
+}
+
+export function fakeStandAt(locationKey: LocationKey, at: IHexCoordinates): void {
+  fakeRelocate(locationKey);
+  fakePlaceHero(at);
+  const world = fakeStoredWorldOf(locationKey);
+  if (!world) throw new Error(`Missing fake world ${locationKey}`);
+  revealForHero(world, at, fakeInventoryRow().state, 'arrival');
+  rememberServerWorld(fakeBoardSnapshot(locationKey));
+  applyProgress(snapshot().aggregates.progress);
+}
+
+export function showFakeHeroAt(at: IHexCoordinates): void {
+  const world = useWorldMapStore();
+  const board = world.snapshot ?? {
+    boardId: world.currentMapId ?? 'position-fixture',
+    contentVersion: CONTENT_VERSION,
+    locationKey: world.currentLocationKey,
+    descriptor: null,
+    dropContext: DEFAULT_DROP_CONTEXT,
+    worldSeed: 'position-fixture',
+    cells: [],
+    engagement: null,
+  };
+  world.swapMap({ kind: 'updated', served: parseBoardSnapshot({ ...board, heroCoordinates: at }) });
 }

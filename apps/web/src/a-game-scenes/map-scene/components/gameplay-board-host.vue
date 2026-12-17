@@ -6,7 +6,6 @@
       :stage-element="stageElement"
       :snapshot="world.snapshot"
       :reference-frame="worldFrame"
-      @step="stepOnWorld"
     />
     <quest-field-area v-else-if="active.kind === 'quest'" :reference-frame="worldFrame" />
     <battle-board-area v-else :reference-frame="worldFrame" />
@@ -34,11 +33,9 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { BOARD_COLUMNS, BOARD_ROWS } from '@hexoflat/engine/boards/board-size';
-import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { useActiveMapContext } from '@/composables/use-active-map-context';
 import { useHexHoverInfo } from '@/composables/use-hex-hover-info';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
-import { useHeroStore } from '@/stores/hero-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { IDENTITY_CAMERA } from '@/render/board-camera';
 import WorldMapBoard from './world-map-board.vue';
@@ -49,7 +46,6 @@ defineProps<{ stageElement: HTMLElement | null }>();
 const { t } = useI18n();
 const active = useActiveMapContext();
 const world = useWorldMapStore();
-const hero = useHeroStore();
 const tool = useHeroToolStore();
 const hover = useHexHoverInfo();
 const worldBoard = ref<InstanceType<typeof WorldMapBoard> | null>(null);
@@ -58,11 +54,6 @@ const worldFrame = computed(() => (world.snapshot ? frame : null));
 const worldCamera = computed(() => worldBoard.value?.camera ?? IDENTITY_CAMERA);
 const worldCanvasSize = computed(() => worldBoard.value?.canvasSize ?? { width: 0, height: 0 });
 const worldReady = computed(() => worldBoard.value?.isBoardReady ?? false);
-
-async function stepOnWorld(coordinates: IHexCoordinates) {
-  const { ambush } = await world.stepOnServer(coordinates);
-  if (ambush) hero.engageAmbush(ambush);
-}
 
 function syncSimulation() {
   if (active.value.kind === 'world') world.startWorldLoop();

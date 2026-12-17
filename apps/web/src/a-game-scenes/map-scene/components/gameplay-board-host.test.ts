@@ -24,8 +24,6 @@ const ports = vi.hoisted(() => ({
   stopTool: vi.fn(),
   cancelLockedAction: vi.fn(),
   retryWorldLoad: vi.fn(),
-  stepOnServer: vi.fn(() => Promise.resolve({ ambush: null })),
-  engageAmbush: vi.fn(),
 }));
 const world = shallowReactive({
   ...ports,
@@ -38,21 +36,18 @@ vi.mock('@/stores/world-map-store', () => ({
   useWorldMapStore: () => world,
 }));
 vi.mock('@/stores/hero-tool-store', () => ({ useHeroToolStore: () => ports }));
-vi.mock('@/stores/hero-store', () => ({ useHeroStore: () => ports }));
 vi.mock('@/composables/use-hex-hover-info', () => ({ useHexHoverInfo: () => ports }));
 vi.mock('./world-map-board.vue', async () => {
   const { defineComponent, h, onUnmounted } = await import('vue');
   return {
     default: defineComponent({
       props: { snapshot: { type: Object as PropType<BoardSnapshot | null>, default: null } },
-      emits: ['step'],
-      setup(props, { emit }) {
+      setup(props) {
         onUnmounted(() => disposed.push('world'));
         return () =>
           h('canvas', {
             'data-board': 'world',
             'data-board-id': props.snapshot?.boardId,
-            onClick: () => emit('step', stepTarget),
           });
       },
     }),
@@ -139,12 +134,6 @@ describe('one active gameplay board', () => {
     await nextTick();
 
     expect(host.querySelector('canvas')?.dataset.boardId).toBe('world-1');
-  });
-
-  it('REQ-WB-1d sends one server step for a world cell click', () => {
-    host.querySelector('canvas')?.click();
-
-    expect(ports.stepOnServer).toHaveBeenCalledExactlyOnceWith(stepTarget);
   });
 
   it('keeps the active tool through quest movement, chest and pickup snapshots', async () => {

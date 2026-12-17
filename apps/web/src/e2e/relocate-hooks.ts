@@ -1,4 +1,5 @@
 import { nextTick } from 'vue';
+import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { LOCATION_KEYS, type LocationKey } from '@hexoflat/engine/registry/location-key';
 import { apiClient } from '@/api/client';
 import { inventorySession } from '@/services/inventory/inventory-session';
@@ -31,14 +32,18 @@ export async function relocateHero(raw: string): Promise<void> {
   await reloadWorldDocument(locationKey);
   await replaceLocationRoute(locationKey);
   await nextTick();
-  const worldStore = useWorldMapStore();
-  if (worldStore.currentLocationKey !== locationKey) worldStore.goToLocation(locationKey);
+  const world = useWorldMapStore();
+  if (world.snapshot !== readCachedWorld(locationKey)) world.goToLocation(locationKey);
 }
 
 export function findTilesWithKeyIn(raw: string, key: string): TestHexCoordinates[] {
-  const world = readCachedWorld(locationOf(raw));
-  if (!world) return [];
-  return world.map.tiles
-    .filter((tile) => tile.hexobject?.hexobjectKey === key)
-    .flatMap(({ coordinates }) => (coordinates ? [coordinates] : []));
+  const locationKey = locationOf(raw);
+  if (key !== HEXOBJECT_KEYS.RETURN_PORTAL) throw new Error(`Unsupported fixture key: ${key}`);
+
+  const portal = inventorySession.portal;
+  if (!portal) return [];
+  const coordinates: TestHexCoordinates[] = [];
+  if (portal.originLocationKey === locationKey) coordinates.push({ ...portal.originHex });
+  if (locationKey === 'camping' && portal.campHex) coordinates.push({ ...portal.campHex });
+  return coordinates;
 }

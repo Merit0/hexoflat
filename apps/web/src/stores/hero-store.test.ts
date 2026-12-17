@@ -1,125 +1,132 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { HexMapBuilder } from '@hexoflat/engine/map/builders/hex-map-builder';
+import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
+import { isEnterableTile } from '@hexoflat/engine/hero-movement/move-planner';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { holdLocalWorld, seedFakeSession } from '@/test-support/fake-session';
+import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
+import { i18n } from '@/i18n';
+import { PlayerSocket } from '@/services/player/player-socket';
+import { refusedStep } from '@/services/world/served-world';
+import { fakeStoredWorldOf, sentCommands } from '@/test-support/fake-player-server';
+import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { useHeroStore } from './hero-store';
+import { useHeroToolStore } from './hero-tool-store';
+import { useWorldMapStore } from './world-map-store';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
 );
-import { useWorldMapStore } from './world-map-store';
-import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
-import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
-function buildRevealedMap(width = 3, height = 3) {
-  const map = new HexMapBuilder(testGame()).name('move-test').width(width).height(height).build();
-  for (const tile of map.tiles) tile.isRevealed = true;
-  return map;
+function standInSilesia() {
+  const hero = useHeroStore();
+  const world = useWorldMapStore();
+  hero.hero.id = 'hero-1';
+  seedFakeSession(hero.hero.id);
+  hero.loadKnowledge();
+  fakeStandIn('silesia');
+  world.loadLocationMap('silesia');
+  const held = fakeStoredWorldOf('silesia')!;
+  const from = held.heroCoordinates!;
+  const target = getHexNeighbors(from).find((at) => isEnterableTile(held.map, at))!;
+  return { hero, world, held, from, target };
 }
 
-describe('useHeroStore', () => {
+describe('moveHeroTo', () => {
   beforeEach(() => {
+    vi.restoreAllMocks();
     setActivePinia(createPinia());
     localStorage.clear();
   });
 
-  // moveHeroTo lives here rather than on world-map-store: moving is hero
-  // behaviour that needs map data to validate, not map behaviour. It still
-  // reaches into world-map-store for the currently loaded map and its
-  // reveal/save actions — see the note on this action in hero-store.ts.
-  describe('moveHeroTo', () => {
-    it('moves the hero to an adjacent revealed tile and records the step', async () => {
-      const worldStore = useWorldMapStore();
-      const heroStore = useHeroStore();
-      heroStore.hero.id = 'hero-1';
-      seedFakeSession('hero-1');
-      heroStore.loadKnowledge();
-      const map = buildRevealedMap();
-      worldStore.map = map;
-      worldStore.currentMapId = 'move-test-map';
-      heroStore.heroCoordinates = { columnIndex: 0, rowIndex: 0 };
-      holdLocalWorld({
-        locationKey: worldStore.currentLocationKey,
-        mapId: 'move-test-map',
-        map,
-        heroCoordinates: heroStore.heroCoordinates,
-      });
-
-      const moved = await heroStore.moveHeroTo({ columnIndex: 1, rowIndex: 0 });
-
-      expect(moved).toBe(true);
-      expect(heroStore.heroCoordinates).toEqual({ columnIndex: 1, rowIndex: 0 });
-      expect(heroStore.hero.heroSteps).toBe(1);
+  it('REQ-WB-1e sends one command and uses the confirmed coordinates', async () => {
+    const { hero, world, from, target } = standInSilesia();
+    const socket = new PlayerSocket();
+    const send = socket.sendWorld.bind(socket);
+    vi.spyOn(PlayerSocket.prototype, 'sendWorld').mockImplementationOnce(async (envelope) => {
+      const result = await send(envelope);
+      return { ...result, hero: { ...result.hero!, coordinates: from } };
     });
 
-    it('rejects moving onto an unrevealed tile', async () => {
-      const worldStore = useWorldMapStore();
-      const heroStore = useHeroStore();
-      heroStore.hero.id = 'hero-1';
-      seedFakeSession('hero-1');
-      heroStore.loadKnowledge();
-      const map = new HexMapBuilder(testGame()).name('fog-test').width(3).height(3).build();
-      for (const tile of map.tiles) tile.isRevealed = false;
-      map.tiles[0].isRevealed = true;
-      worldStore.map = map;
-      worldStore.currentMapId = 'fog-test-map';
-      heroStore.heroCoordinates = { ...map.tiles[0].coordinates };
+    expect(await hero.moveHeroTo(target)).toBe(true);
 
-      const target = map.tiles.find((t) => !t.isRevealed)!.coordinates;
-      const moved = await heroStore.moveHeroTo(target);
-
-      expect(moved).toBe(false);
-      expect(heroStore.heroCoordinates).toEqual(map.tiles[0].coordinates);
-    });
-
-    it('rejects moving onto a tile with a solid object', async () => {
-      const worldStore = useWorldMapStore();
-      const heroStore = useHeroStore();
-      heroStore.hero.id = 'hero-1';
-      seedFakeSession('hero-1');
-      heroStore.loadKnowledge();
-      const map = buildRevealedMap();
-      worldStore.map = map;
-      worldStore.currentMapId = 'blocked-test-map';
-      heroStore.heroCoordinates = { columnIndex: 0, rowIndex: 0 };
-
-      const blockedCoord = { columnIndex: 1, rowIndex: 0 };
-      const blockedTile = map.tiles.find(
-        (t) =>
-          t.coordinates.columnIndex === blockedCoord.columnIndex &&
-          t.coordinates.rowIndex === blockedCoord.rowIndex,
-      )!;
-      putTestToken(
-        map,
-        blockedTile,
-        HexObjectFactory.create(
-          fixtureTokenId(HEXOBJECT_KEYS.HOMELAND_GATE, blockedCoord),
-          HEXOBJECT_KEYS.HOMELAND_GATE,
-        ),
-      );
-
-      const moved = await heroStore.moveHeroTo(blockedCoord);
-
-      expect(moved).toBe(false);
-      expect(heroStore.heroCoordinates).toEqual({ columnIndex: 0, rowIndex: 0 });
-    });
-
-    it('rejects moving while a move is already in flight', async () => {
-      const worldStore = useWorldMapStore();
-      const heroStore = useHeroStore();
-      heroStore.hero.id = 'hero-1';
-      seedFakeSession('hero-1');
-      heroStore.loadKnowledge();
-      worldStore.map = buildRevealedMap();
-      worldStore.currentMapId = 'busy-test-map';
-      heroStore.heroCoordinates = { columnIndex: 0, rowIndex: 0 };
-      heroStore.isHeroMoving = true;
-
-      const moved = await heroStore.moveHeroTo({ columnIndex: 1, rowIndex: 0 });
-
-      expect(moved).toBe(false);
-    });
+    expect(sentCommands.map(({ command }) => command)).toEqual([
+      {
+        type: 'WORLD_STEP',
+        payload: { heroId: 'hero-1', expectedMapId: world.currentMapId, target },
+      },
+    ]);
+    expect(world.snapshot?.heroCoordinates).toEqual(from);
+    expect(hero.heroCoordinates).toBe(world.snapshot?.heroCoordinates);
+    expect(hero.hero.heroSteps).toBe(1);
   });
+
+  it('REQ-WB-1e removes fog from cells revealed by a step', async () => {
+    const { hero, world, target } = standInSilesia();
+    const before = new Set(
+      world
+        .snapshot!.cells.filter((cell) => cell.kind === 'hidden')
+        .map((cell) => coordinateKey(cell.coordinates)),
+    );
+
+    await hero.moveHeroTo(target);
+
+    expect(
+      world.snapshot!.cells.filter(
+        (cell) => cell.kind === 'revealed' && before.has(coordinateKey(cell.coordinates)),
+      ),
+    ).not.toHaveLength(0);
+  });
+
+  it.each(['en', 'uk'] as const)('REQ-WB-1e displays a step refusal in %s', async (locale) => {
+    const { hero, world, from } = standInSilesia();
+    i18n.global.locale.value = locale;
+
+    expect(await hero.moveHeroTo(from)).toBe(false);
+
+    expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_STEP']);
+    expect(hero.heroCoordinates).toEqual(from);
+    expect(world.snapshot?.heroCoordinates).toEqual(from);
+    expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('moveBlocked.tooFar'));
+  });
+
+  it('REQ-WB-1e displays the server refusal for an occupied hex', async () => {
+    const { hero, held, from, target } = standInSilesia();
+    const tile = held.map.tiles.find(
+      (cell) => coordinateKey(cell.coordinates) === coordinateKey(target),
+    )!;
+    const key = HEXOBJECT_KEYS.TREE;
+    putTestToken(held.map, tile, HexObjectFactory.create(fixtureTokenId(key, target), key));
+
+    expect(await hero.moveHeroTo(target)).toBe(false);
+
+    expect(hero.heroCoordinates).toEqual(from);
+    expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('moveBlocked.blockedTile'));
+  });
+
+  it('REQ-WB-1e leaves an in-flight move in control', async () => {
+    const { hero, target } = standInSilesia();
+    hero.isHeroMoving = true;
+
+    expect(await hero.moveHeroTo(target)).toBe(false);
+
+    expect(sentCommands).toHaveLength(0);
+  });
+
+  it.each(['en', 'uk'] as const)(
+    'REQ-WB-1e shows an unmapped refusal with its code in %s',
+    async (locale) => {
+      const { hero, world, from, target } = standInSilesia();
+      i18n.global.locale.value = locale;
+      vi.spyOn(world, 'stepOnServer').mockResolvedValueOnce(refusedStep('QUEST_OPEN'));
+
+      expect(await hero.moveHeroTo(target)).toBe(false);
+
+      expect(hero.heroCoordinates).toEqual(from);
+      expect(useHeroToolStore().actionMessage).toBe(
+        i18n.global.t('moveBlocked.refusedWithCode', { code: 'QUEST_OPEN' }),
+      );
+    },
+  );
 });

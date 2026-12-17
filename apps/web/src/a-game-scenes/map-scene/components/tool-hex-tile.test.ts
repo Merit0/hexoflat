@@ -1,3 +1,4 @@
+import { showFakeHeroAt } from '@/test-support/fake-session';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp, h, nextTick, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
@@ -7,7 +8,6 @@ import { HEXOBJECT_KEYS as K } from '@hexoflat/engine/registry/hexobjects-regist
 import { i18n } from '@/i18n';
 import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
-import { useHeroStore } from '@/stores/hero-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useTraderStore } from '@/stores/trader-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
@@ -40,7 +40,7 @@ describe('the hand tool on the trader stall', () => {
       HexObjectFactory.create(fixtureTokenId(K.TRADER_STALL, stall.coordinates), K.TRADER_STALL),
     );
     useWorldMapStore().map = map;
-    useHeroStore().heroCoordinates = { ...HERO_AT };
+    showFakeHeroAt({ ...HERO_AT });
     useHeroToolStore().useTool(K.HAND, HERO_AT, STALL_AT);
     host = document.createElement('div');
     document.body.appendChild(host);
@@ -91,7 +91,7 @@ describe('the hand reading the quest board', () => {
       HexObjectFactory.create(fixtureTokenId(K.TREE, TREE_AT), K.TREE),
     );
     useWorldMapStore().map = map;
-    useHeroStore().heroCoordinates = { ...HERO_AT };
+    showFakeHeroAt({ ...HERO_AT });
     const inventory = useHeroInventoryStore();
     inventory.hydrate();
     inventory.putToInventory(K.PICKAXE, 1);

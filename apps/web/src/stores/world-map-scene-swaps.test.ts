@@ -13,7 +13,7 @@ import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
 import { apiClient } from '@/api/client';
-import { ensurePresence, type WorldCommandResult } from '@/services/inventory/inventory-sync';
+import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import { evictStaleServerWorld } from '@/services/player/world-sync';
 import { reportMapMismatch } from '@/services/world/presence-location';
 import { crossExitIfStanding } from '@/composables/use-board-crossing';
@@ -26,7 +26,12 @@ import {
   fakePlaceHero,
   fakeStoredWorldOf,
 } from '@/test-support/fake-player-server';
-import { fakeStandIn, holdServedWorld, seedFakeSession } from '@/test-support/fake-session';
+import {
+  fakeStandAt,
+  fakeStandIn,
+  holdServedWorld,
+  seedFakeSession,
+} from '@/test-support/fake-session';
 import { usePresenceRoute } from '@/composables/use-presence-route';
 import { useQuestMapRoute } from '@/composables/use-quest-map-route';
 import { useQuestRunActions } from '@/composables/use-quest-run-actions';
@@ -281,12 +286,12 @@ describe('REQ-7: other ways to change the map still swap it once', () => {
     expect(swaps.map((swap) => swap.locationKey)).toEqual(['cave']);
   });
 
-  it('board crossing', async () => {
-    const { world, hero, swaps } = inScene('silesia');
-    const exit = world.map!.tiles.find((tile) => tile.exit === 'N')!;
-    await ensurePresence({ locationKey: 'silesia', mapId: world.currentMapId! });
-    fakePlaceHero(exit.coordinates);
-    hero.heroCoordinates = { ...exit.coordinates };
+  it('REQ-7 board crossing swaps the active board once', async () => {
+    const { world, swaps } = inScene('silesia');
+    const exit = fakeStoredWorldOf('silesia')!.map.tiles.find((tile) => tile.exit === 'N')!;
+    fakeStandAt('silesia', exit.coordinates);
+    world.goToLocation('silesia');
+    swaps.length = 0;
 
     expect(await crossExitIfStanding()).toBe(true);
     await settle();

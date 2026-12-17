@@ -1,3 +1,4 @@
+import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { tokenOn } from '@hexoflat/engine/world/token-commands';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
@@ -18,7 +19,7 @@ import { applyDelveProjection } from '@/services/delves/delve-projection';
 import { refusedWorldCommand } from '@/services/inventory/world-command-result';
 import * as servedWorld from '@/services/world/served-world';
 import { fakePlaceHero, fakeStoredWorldOf } from '@/test-support/fake-player-server';
-import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
+import { fakeStandIn, seedFakeSession, showFakeHeroAt } from '@/test-support/fake-session';
 import { useBattleStore } from '@/stores/battle-store';
 import { testDeploy } from '@/stores/battle-store.fixture';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
@@ -198,13 +199,12 @@ describe('usePortal', () => {
     const spotTile = camp.tiles.find(
       (t) => coordinateKey(t.coordinates) === coordinateKey(CAMP_PORTAL_SPOT),
     )!;
-    putTestToken(camp, spotTile, {
-      ...camp.tokens
-        .tokens('TOP')
-        .find((object) => object.hexobjectKey === HEXOBJECT_KEYS.FIREPLACE)!,
-      id: 'camping:blocker',
-    });
-    hero.heroCoordinates = { ...startHex };
+    putTestToken(
+      camp,
+      spotTile,
+      HexObjectFactory.create('camping:blocker', HEXOBJECT_KEYS.FIREPLACE),
+    );
+    showFakeHeroAt({ ...startHex });
 
     await portal.enterPortal();
 
@@ -218,7 +218,7 @@ describe('usePortal', () => {
     const { hero, world, target } = startInSilesia();
     await usePortal().openPortal(target);
     const exit = (world.map as HexMapModel).tiles.find((tile) => tile.exit === 'N')!;
-    hero.heroCoordinates = { ...exit.coordinates };
+    showFakeHeroAt({ ...exit.coordinates });
 
     fakePlaceHero(exit.coordinates);
     const crossed = await crossExitIfStanding();
