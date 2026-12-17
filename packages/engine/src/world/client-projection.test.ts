@@ -1,6 +1,5 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  cosmeticSeedFor,
   InvalidClientCellError,
   projectWorldForClient,
   revealedCellsOf,
@@ -50,43 +49,39 @@ function expectEngagementProjection() {
   }
 }
 
-describe.skip('what the client sees of a world seed', () => {
-  let world = {} as ReturnType<typeof createServerWorld>;
-  let sent = {} as ReturnType<typeof projectWorldForClient>;
-  beforeAll(() => {
-    world = createServerWorld('cave', 'map-1', 'expedition-secret', 'hero-1', NO_GEAR, testGame());
-    sent = projectWorldForClient(serializeWorld(world), 'PLAYER');
-  });
-
-  it('hides the seed and omits squad ids from visible and fogged engagements', () => {
-    expect(sent.worldSeed).toBe(cosmeticSeedFor(world.worldSeed));
-    expect(sent.worldSeed).not.toBe(world.worldSeed);
-    expect(JSON.stringify(sent)).not.toContain(world.worldSeed);
-    expect(JSON.stringify(sent)).not.toContain('expedition-secret');
-    expectEngagementProjection();
-  });
-
-  it('hides the descriptor seed the same way and keeps the rest of the descriptor', () => {
-    const original = world.descriptor as { seed?: string } | null;
-    const shown = sent.descriptor as { seed?: string } | null;
-    if (original?.seed) {
-      expect(shown?.seed).toBe(cosmeticSeedFor(original.seed));
-      expect(shown?.seed).not.toBe(original.seed);
-    }
-    expect({ ...shown, seed: undefined }).toEqual({ ...original, seed: undefined });
-  });
-
-  it('is stable for one map and differs between maps', () => {
-    const again = projectWorldForClient(serializeWorld(world), 'PLAYER');
-    const other = projectWorldForClient(
-      serializeWorld(
-        createServerWorld('cave', 'map-2', 'expedition-secret', 'hero-1', NO_GEAR, testGame()),
-      ),
-      'PLAYER',
+describe('REQ-SEED-1 the client snapshot keeps the world seed private', () => {
+  it('REQ-SEED-1 rejects a snapshot with a top-level worldSeed', () => {
+    const world = createServerWorld(
+      'camping',
+      'schema-camp',
+      'private-seed',
+      'hero',
+      NO_GEAR,
+      testGame(),
     );
-    expect(again.worldSeed).toBe(sent.worldSeed);
-    expect(other.worldSeed).not.toBe(sent.worldSeed);
+    const snapshot = projectWorldForClient(serializeWorld(world), 'PLAYER');
+
+    expect(() =>
+      clientWorldSnapshotSchema.parse({ ...snapshot, worldSeed: world.worldSeed }),
+    ).toThrow();
   });
+
+  it('REQ-SEED-1 omits seed fields and the private seed from a recipe board snapshot', () => {
+    const secret = 'private-expedition-seed';
+    const world = createServerWorld('cave', 'schema-cave', secret, 'hero', NO_GEAR, testGame());
+
+    const snapshot = projectWorldForClient(serializeWorld(world), 'PLAYER');
+    const json = JSON.stringify(snapshot);
+
+    expect(snapshot.descriptor?.kind).toBe('RECIPE');
+    expect(json).not.toContain(world.worldSeed);
+    expect(json).not.toContain(secret);
+    expect(json).not.toMatch(/"(?:worldSeed|seed)":/);
+  });
+});
+
+it.skip('omits squad ids from visible and fogged engagements', () => {
+  expectEngagementProjection();
 });
 
 describe('REQ-WB-0A the client board projection', () => {
@@ -169,7 +164,6 @@ describe('REQ-WB-0A-FIX the strict snapshot contract', () => {
       kind: 'RECIPE',
       recipeId: 'recipe',
       version: 1,
-      seed: cosmeticSeedFor('seed'),
       params: { tier: 1, delveRoster: {} },
       attempt: 1,
     };

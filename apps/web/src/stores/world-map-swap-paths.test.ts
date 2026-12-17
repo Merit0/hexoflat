@@ -9,7 +9,6 @@ import type { QuestProjection } from '@hexoflat/engine/quests/projection';
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import { forgetServerWorld } from '@/services/player/world-sync';
 import { readCachedWorld } from '@/services/world/served-world';
-import { getWorldSeed } from '@/services/rng/world-rng';
 import { returnFromQuest } from '@/services/quests/quest-run-commands';
 import { applyQuestRun, resetQuestRun } from '@/services/quests/quest-run-projection';
 import {
@@ -70,7 +69,6 @@ function storeState() {
       mapIsCurrent: hero.nav.locationMapId === world.currentMapId,
     },
     dirtyTick: world.dirtyTick,
-    seededFromServer: getWorldSeed() === (snapshot?.worldSeed ?? null),
     battle: useBattleStore().engagement !== null,
     cache: cached
       ? {
@@ -118,6 +116,13 @@ function prepareEachPath() {
   vi.stubGlobal('navigator', { locks: { request: (_key: string, run: () => unknown) => run() } });
 }
 
+it('REQ-SEED-1 loads a board without a world RNG', () => {
+  const { world } = standIn('silesia');
+
+  expect(world.snapshot?.locationKey).toBe('silesia');
+  expect(world).not.toHaveProperty('rng');
+});
+
 describe('REQ-1: loading and travelling end in the same store state', () => {
   beforeEach(prepareEachPath);
 
@@ -150,7 +155,6 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
           "mapIsCurrent": true,
         },
         "revealed": 58,
-        "seededFromServer": true,
         "tiles": 302,
       }
     `);
@@ -177,7 +181,6 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
           "mapIsCurrent": true,
         },
         "revealed": 0,
-        "seededFromServer": false,
         "tiles": 0,
       }
     `);
@@ -207,7 +210,6 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
           "mapIsCurrent": true,
         },
         "revealed": 58,
-        "seededFromServer": true,
         "tiles": 302,
       }
     `);
@@ -244,7 +246,6 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
           "mapIsCurrent": true,
         },
         "revealed": 70,
-        "seededFromServer": true,
         "tiles": 306,
       }
     `);
@@ -284,7 +285,6 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
           "mapIsCurrent": true,
         },
         "revealed": 61,
-        "seededFromServer": false,
         "tiles": 61,
       }
     `);
@@ -328,7 +328,6 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
           "mapIsCurrent": true,
         },
         "revealed": 61,
-        "seededFromServer": true,
         "tiles": 61,
       }
     `);
@@ -374,7 +373,6 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
           "mapIsCurrent": true,
         },
         "revealed": 61,
-        "seededFromServer": true,
         "tiles": 61,
       }
     `);
@@ -423,7 +421,6 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
           "mapIsCurrent": true,
         },
         "revealed": 58,
-        "seededFromServer": true,
         "tiles": 302,
       }
     `);
@@ -450,7 +447,6 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
           "mapIsCurrent": false,
         },
         "revealed": 0,
-        "seededFromServer": false,
         "tiles": 0,
       }
     `);

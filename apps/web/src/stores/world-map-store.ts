@@ -29,7 +29,8 @@ import { useHeroStore } from '@/stores/hero-store';
 import { useGameEventsStore } from '@/stores/game-events-store';
 import { useGatheringStore } from '@/stores/gathering-store';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
-import type { BoardDescriptor } from '@hexoflat/engine/boards/board-descriptors';
+import { CAMP_LOCATION } from '@hexoflat/engine/registry/location-key';
+import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import {
   isViewingOtherWorldLocation,
   navigateToLocation,
@@ -40,12 +41,10 @@ import type { HexEngineActionContext } from '@hexoflat/engine';
 import type { IWorldMapPort } from '@hexoflat/engine/abstraction/abstract-action';
 import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
 import { tileDirtyTracker } from '@/render/tile-dirty-tracker';
-import { getStream } from '@/services/rng/world-rng';
 import { worldLoop } from '@/services/world/world-loop';
 import { heldLocationKey } from '@/services/world/presence-location';
 
 import { useBattleStore } from '@/stores/battle-store';
-import { initialLocationKey, servedEngagement } from '@/stores/world-map-store-helpers';
 import { inventorySession, LOCAL_HERO_ID } from '@/services/inventory/inventory-session';
 
 import {
@@ -74,11 +73,24 @@ function cachedSwapOf(locationKey: LocationKey, unsupportedSave = false): MapSwa
   return { kind: 'served', served };
 }
 
+function initialLocationKey(): LocationKey {
+  return CAMP_LOCATION;
+}
+
+function servedEngagement(
+  engagement: ClientEngagement | null | undefined,
+  map: HexMapModel | null,
+  heroId: string,
+): ClientEngagement | null {
+  if (!engagement || !map || !engagement.heroIds.includes(heroId)) return null;
+  return engagement;
+}
+
 export const useWorldMapStore = defineStore('world-map-store', {
   state: () => ({
     map: null as HexMapModel | null,
     snapshot: null as BoardSnapshot | null,
-    descriptor: null as BoardDescriptor | null,
+    descriptor: null as BoardSnapshot['descriptor'],
     woodCollected: 0,
 
     currentLocationKey: initialLocationKey(),
@@ -118,10 +130,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
         worldMap,
         navigate: (locationKey) => navigateToLocation(locationKey),
       };
-    },
-
-    rng(label: string) {
-      return getStream(label);
     },
 
     markTileDirty(coordinates: IHexCoordinates) {

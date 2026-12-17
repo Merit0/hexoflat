@@ -24,7 +24,7 @@ export const boardDescriptorSchema = z.discriminatedUnion('kind', [
 
 export const clientBoardDescriptorSchema = z.discriminatedUnion('kind', [
   staticBoardDescriptorSchema,
-  recipeBoardDescriptorSchema.extend({
+  recipeBoardDescriptorSchema.omit({ seed: true }).extend({
     params: z.strictObject({ tier: mapTierSchema.optional() }),
   }),
 ]);

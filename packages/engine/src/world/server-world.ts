@@ -24,12 +24,7 @@ import {
 import { sha256Hex } from '../utils/hash/sha256';
 import { deriveStream } from '../utils/random-seeded';
 import { applyCommand } from '../commands/apply-command';
-import {
-  clientEngagementSchema,
-  engagementSchema,
-  type ClientEngagement,
-  type Engagement,
-} from '../squads/engagement';
+import { clientEngagementSchema, engagementSchema, type Engagement } from '../squads/engagement';
 import {
   battleStateSchema,
   type BattleState,
@@ -110,7 +105,6 @@ export const clientWorldSnapshotSchema = z.strictObject({
   descriptor: clientBoardDescriptorSchema.nullable(),
   dropContext: serializedWorldSchema.shape.dropContext,
   heroCoordinates: cellCoordinatesSchema.nullable(),
-  worldSeed: serializedWorldSchema.shape.worldSeed,
   questEntrances: serializedWorldSchema.shape.questEntrances,
   boardId: serializedWorldSchema.shape.mapId,
   cells: z.array(clientCellViewSchema),
@@ -118,7 +112,6 @@ export const clientWorldSnapshotSchema = z.strictObject({
 });
 
 export type ClientWorldSnapshot = z.infer<typeof clientWorldSnapshotSchema>;
-export type ClientWorld = Omit<ServerWorld, 'engagement'> & { engagement: ClientEngagement | null };
 
 export function serializeWorld(
   world: ServerWorld,

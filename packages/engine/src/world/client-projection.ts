@@ -1,7 +1,6 @@
 import { boardKeepsFog, type FogBoard } from './board-fog';
 import { DEFAULT_TERRAIN } from '../boards/terrain';
 import type { ClientEngagement, Engagement } from '../squads/engagement';
-import { sha256Hex } from '../utils/hash/sha256';
 import type { BoardDescriptor } from '../boards/board-descriptors';
 import type { ClientCellView, serializeWorld, ServerWorld } from './server-world';
 import { coordinateKey } from '../utils/hex-utils';
@@ -35,18 +34,13 @@ export function projectEngagementForClient(engagement: Engagement | null): Clien
   };
 }
 
-export function cosmeticSeedFor(serverSeed: string): string {
-  return sha256Hex(`cosmetic:${serverSeed}`);
-}
-
 function projectDescriptorForClient(descriptor: BoardDescriptor | null) {
   if (descriptor?.kind !== 'RECIPE') return structuredClone(descriptor);
-  const { kind, recipeId, version, seed, attempt, params } = descriptor;
+  const { kind, recipeId, version, attempt, params } = descriptor;
   return {
     kind,
     recipeId,
     version,
-    seed: cosmeticSeedFor(seed),
     params: params.tier === undefined ? {} : { tier: params.tier },
     attempt,
   };
@@ -99,7 +93,6 @@ export function projectWorldForClient(world: ReturnType<typeof serializeWorld>, 
     descriptor: projectDescriptorForClient(world.descriptor),
     dropContext: { ...world.dropContext },
     heroCoordinates: world.heroCoordinates && { ...world.heroCoordinates },
-    worldSeed: cosmeticSeedFor(world.worldSeed),
     engagement: projectEngagementForClient(world.engagement),
     ...(world.questEntrances ? { questEntrances: { ...world.questEntrances } } : {}),
   };

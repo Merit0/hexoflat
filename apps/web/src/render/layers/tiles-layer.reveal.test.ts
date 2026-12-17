@@ -30,7 +30,6 @@ it('REQ-GEN-FOG-08 redraws only the cells revealed by a world command', () => {
     locationKey: 'silesia',
     contentVersion: CONTENT_VERSION,
     descriptor: null,
-    worldSeed: 'seed',
     dropContext: DEFAULT_DROP_CONTEXT,
     engagement: null,
     heroCoordinates: ground.coordinates,

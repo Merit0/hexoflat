@@ -83,8 +83,10 @@ export function holdLocalWorld(held: {
   map: HexMapModel;
   heroCoordinates: ServerWorld['heroCoordinates'];
 }): void {
+  const stored = fakeStoredWorldOf(held.locationKey);
+  if (!stored) throw new Error(`Missing fake world ${held.locationKey}`);
   fakeStoreWorld({
-    locationKey: held.locationKey,
+    ...stored,
     mapId: held.mapId,
     owner: boardOwnerOf(null, held.locationKey),
     map: boardFromJson(held.map.toJSON(), Date.now(), {
@@ -93,7 +95,6 @@ export function holdLocalWorld(held: {
     }),
     descriptor: null,
     heroCoordinates: held.heroCoordinates ? { ...held.heroCoordinates } : null,
-    worldSeed: 'local-test',
     engagement: null,
     battle: null,
   });
@@ -122,7 +123,6 @@ export function showFakeHeroAt(at: IHexCoordinates): void {
     locationKey: world.currentLocationKey,
     descriptor: null,
     dropContext: DEFAULT_DROP_CONTEXT,
-    worldSeed: 'position-fixture',
     cells: [],
     engagement: null,
   };

@@ -1,9 +1,7 @@
 import { CAMP_LOCATION } from '@hexoflat/engine/registry/location-key';
-import type { BoardDescriptor } from '@hexoflat/engine/boards/board-descriptors';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import type { BoardSnapshot } from '@/services/world/board-snapshot';
 import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
-import { reseedWorld } from '@/services/rng/world-rng';
 
 export type MapSwap =
   | { kind: 'served'; served: BoardSnapshot }
@@ -19,7 +17,7 @@ export type WorldLoadError = 'unavailable' | 'unsupported-save';
 interface ActiveMapFields {
   map: unknown;
   snapshot: BoardSnapshot | null;
-  descriptor: BoardDescriptor | null;
+  descriptor: BoardSnapshot['descriptor'];
   currentMapId: string | null;
   currentLocationKey: LocationKey;
   worldLoadError: WorldLoadError | null;
@@ -123,7 +121,6 @@ const SWAP_STAGES: readonly SwapStage[] = [
   stage(['served', 'missing', 'refetched', 'updated', 'cleared'], (host, swap) =>
     assignActiveMap(host, nextFields(host, swap)),
   ),
-  stage(['served'], (_host, swap) => reseedWorld(swap.served.worldSeed)),
   stage(['served'], (_host, swap, deps) => {
     const engagement = swap.served.engagement;
     deps.restoreBattle(

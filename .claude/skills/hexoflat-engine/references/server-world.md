@@ -42,6 +42,8 @@ WB-0a uses `clientWorldSnapshotSchema` for the HTTP board projection. `boardId` 
 
 WB-0b captures hidden coordinates before a command and uses `revealedCellsOf` on the same board after it. Full destination snapshots cover travel. `revealed` is validated with the same strict revealed-cell schema used by board snapshots.
 
+SEED-1 keeps `worldSeed` and the recipe descriptor's `seed` in the server document. The strict client snapshot rejects both fields. The public recipe descriptor carries `recipeId`, `version`, `params` and `attempt` alongside its `kind`.
+
 T8-4b projects `AMBUSH`, `BATTLE_REQUESTED` and `BATTLE_CLOSED` to `{ battleId }`. `SQUAD_SCOUTED` and `SQUAD_DEFEATED` carry an empty payload for squads visible at command start. `WorldService` keeps the internal events and records the projection context in the command journal so retries use the original visibility. T8-4c: the player, quest and world services replay a `commandId` only when the journaled `aggregateKind` and command type match; otherwise they refuse with `FORBIDDEN`.
 
 The stored world reader recognizes `board-field` and `static-board-field`. The API checks the format before reading the content version or following the separate battle reference. An unknown or missing format raises `SAVE_FORMAT_UNSUPPORTED`. Invalid data in a recognized format raises `SAVE_DOCUMENT_INVALID`. HTTP returns 409 and 500 respectively, with a `code` field. Socket.IO emits `hero:error` with that code and the command ID when present. A recognized generated board with an obsolete numeric content version still follows the existing stale-world recovery rule (REQ-DELVE-008). The `srv-index` writer stores surface map IDs and `delves`. A stored index without `delves` or with a shared cave entry is unsupported.

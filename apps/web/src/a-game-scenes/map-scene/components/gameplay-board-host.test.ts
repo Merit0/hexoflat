@@ -126,7 +126,6 @@ describe('one active gameplay board', () => {
       descriptor: null,
       dropContext: DEFAULT_DROP_CONTEXT,
       heroCoordinates: stepTarget,
-      worldSeed: 'wb-1d',
       cells: [],
       engagement: null,
     });
