@@ -281,7 +281,6 @@ describe('REQ-SRV-BTL-004 closing the battle', () => {
     expect(table.run.progress.kills).toBe(2);
     expect(out.inventory).toEqual(used.inventory);
     expect(out.events.map(({ type }) => type)).not.toContain('ITEM_CONSUMED');
-    expect(out.tileDiffs.length).toBeGreaterThan(0);
   });
 
   it.skip('refuses to close a battle that has not ended, and a defeat bumps the attempts', () => {

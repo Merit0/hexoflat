@@ -242,7 +242,6 @@ describe('a portal on the server', () => {
     });
     expect(countItem(toAggregate(opened.inventory), HEXOBJECT_KEYS.RETURN_SCROLL)).toBe(1);
     expect(opened.progress.knowledge.current).toBe(45);
-    expect(opened.tileDiffs.length).toBeGreaterThan(0);
   });
 
   it.skip('refuses without the skill, without a scroll, in the camp and with a portal already open', () => {

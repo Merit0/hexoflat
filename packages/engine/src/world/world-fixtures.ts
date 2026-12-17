@@ -22,7 +22,6 @@ import { stepDelveEntryPuzzle } from './delve-entry-puzzle';
 import { gameDayAt } from '../game-day/game-day';
 import { asSquad, squadsSeeing } from '../squads/squad-state';
 import { worldDropContext, type ServerWorld } from './server-world';
-import { diffTiles, snapshotTiles, type TileDiff } from './tile-diff';
 import { putTestToken } from './game-boards-test-setup';
 import { tokenIdOn, tokenOn } from './token-commands';
 import { carryHero, heroCellOf } from './hero-presence';
@@ -71,7 +70,6 @@ export type RelocateFixture = z.infer<typeof relocateFixtureSchema>;
 
 export interface WorldFixtureResult {
   coordinates: { columnIndex: number; rowIndex: number };
-  tileDiffs: TileDiff[];
   route?: IHexCoordinates[];
   found?: { coordinates: IHexCoordinates; locked: boolean }[];
 }
@@ -123,7 +121,7 @@ function routeToToken(world: ServerWorld, key: string): WorldFixtureResult | nul
   const target = marked[0].coordinates;
   const route = routeBeside(world, target);
   if (!route) return null;
-  return { coordinates: { ...target }, tileDiffs: [], route };
+  return { coordinates: { ...target }, route };
 }
 
 function routeToHex(
@@ -135,7 +133,7 @@ function routeToHex(
     ? routeBeside(world, fixture.to, options)
     : serverRoute(world, fixture.to, options);
   if (!route) return null;
-  return { coordinates: { ...fixture.to }, tileDiffs: [], route };
+  return { coordinates: { ...fixture.to }, route };
 }
 
 function findTokens(world: ServerWorld, key: string): WorldFixtureResult | null {
@@ -155,7 +153,7 @@ function findTokens(world: ServerWorld, key: string): WorldFixtureResult | null 
         ]
       : [];
   });
-  return { coordinates: { ...at }, tileDiffs: [], found };
+  return { coordinates: { ...at }, found };
 }
 
 function delveStep(world: ServerWorld, to?: IHexCoordinates): WorldFixtureResult | null {
@@ -163,7 +161,7 @@ function delveStep(world: ServerWorld, to?: IHexCoordinates): WorldFixtureResult
   if (!from || !isDelveLocation(world.locationKey)) return null;
   if (to) {
     const [step] = routeBeside(world, to, { avoidZones: true }) ?? [];
-    return { coordinates: { ...(step ?? from) }, tileDiffs: [], route: step ? [{ ...step }] : [] };
+    return { coordinates: { ...(step ?? from) }, route: step ? [{ ...step }] : [] };
   }
   const walkable = getHexNeighbors(from).filter((at) => {
     const tile = world.map.tiles.find(
@@ -174,7 +172,7 @@ function delveStep(world: ServerWorld, to?: IHexCoordinates): WorldFixtureResult
     );
   });
   const step = walkable.find((at) => squadsSeeing(world.map, at).length === 0) ?? walkable[0];
-  return step ? { coordinates: { ...step }, tileDiffs: [] } : null;
+  return step ? { coordinates: { ...step } } : null;
 }
 
 function solveEntryPuzzle(world: ServerWorld): WorldFixtureResult | null {
@@ -182,7 +180,6 @@ function solveEntryPuzzle(world: ServerWorld): WorldFixtureResult | null {
   const at = heroCellOf(world);
   if (!puzzle || puzzle.solved > 0 || secretPathFinished(puzzle) || !at) return null;
   if (coordinateKey(at) !== coordinateKey(puzzle.origin)) return null;
-  const before = snapshotTiles(world.map);
   let from = puzzle.origin;
   for (const target of puzzle.trail) {
     stepDelveEntryPuzzle(world, undefined, from, target);
@@ -192,7 +189,6 @@ function solveEntryPuzzle(world: ServerWorld): WorldFixtureResult | null {
   carryHero(world, from);
   return {
     coordinates: { columnIndex: from.columnIndex, rowIndex: from.rowIndex },
-    tileDiffs: diffTiles(before, world.map),
     route: puzzle.trail.map((hex) => ({ ...hex })),
   };
 }
@@ -217,7 +213,6 @@ export function applyWorldFixture(
       )
     : undefined;
   if (!spot || !tile) return null;
-  const before = snapshotTiles(world.map);
   const key = fixture.key as THexobjectKey;
   const token = isTokenType(key)
     ? mintBaseToken(
@@ -241,7 +236,6 @@ export function applyWorldFixture(
   );
   return {
     coordinates: { columnIndex: spot.columnIndex, rowIndex: spot.rowIndex },
-    tileDiffs: diffTiles(before, world.map),
   };
 }
 

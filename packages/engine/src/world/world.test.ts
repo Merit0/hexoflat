@@ -10,7 +10,6 @@ import { EHexCollision } from '../abstraction/hexobject-abstraction';
 import { getHexNeighbors } from '../utils/hex-utils';
 import {
   actWorld,
-  applyTileDiffs,
   deserializeWorld,
   serializeWorld,
   stepWorld,
@@ -100,7 +99,7 @@ describe('a step on the server map', () => {
       return tile?.isRevealed && tokenIdOn(world.map, tile) === null && tile.terrain === 'ground';
     });
 
-  it('moves the hero, reveals what he now sees, reports only the tiles that changed and counts the step', () => {
+  it('moves the hero, reveals what he now sees, reports newly revealed cells and counts the step', () => {
     const world = createServerWorld('silesia', 'map-1', SEED, HERO, NO_GEAR, testGame());
     const target = free(world);
     expect(target).toBeDefined();
@@ -109,9 +108,7 @@ describe('a step on the server map', () => {
     expect(outcome.world.heroCoordinates).toEqual(target);
     expect(outcome.progress.steps).toBe(1);
     expect(outcome.progress.knowledge.current).toBe(49);
-    expect(outcome.tileDiffs.length).toBeGreaterThan(0);
-    expect(outcome.tileDiffs.length).toBeLessThan(outcome.world.map.tiles.length / 4);
-    expect(outcome.tileDiffs.every((diff) => diff.tile.isRevealed)).toBe(true);
+    expect(outcome.events).toContainEqual(expect.objectContaining({ type: 'FOG_REVEALED' }));
   });
 
   it.skip('does not charge in the camp', () => {
@@ -214,7 +211,6 @@ describe('an action on the server map', () => {
         t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
     );
     expect(emptied ? tokenOn(later.world.map, emptied) : undefined).toBeNull();
-    expect(later.tileDiffs.length).toBeGreaterThan(0);
   });
 
   it.skip('does nothing before the action is due', () => {
@@ -240,31 +236,6 @@ describe('an action on the server map', () => {
     const { world, spot } = worldWithBottle();
     const outcome = actWorld(run(world), { ...take(spot), actionType: EHexActionType.MINE });
     expect(outcome).toMatchObject({ ok: false });
-  });
-});
-
-describe('applying tile diffs to a client copy', () => {
-  it('makes a copy of the map equal to the server map after a step', () => {
-    const world = createServerWorld('silesia', 'map-diff', SEED, HERO, NO_GEAR, testGame());
-    const copy = deserializeWorld(serializeWorld(world), 0, testGame());
-    const target = neighbours(world).find((hex) => {
-      const tile = world.map.tiles.find(
-        (t) =>
-          t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
-      );
-      return (
-        !!tile &&
-        tile.isRevealed &&
-        tokenIdOn(world.map, tile) === null &&
-        tile.terrain === 'ground'
-      );
-    });
-    expect(target).toBeDefined();
-    const outcome = stepWorld(run(world), target!);
-    if (!outcome.ok) throw new Error(outcome.code);
-    const changed = applyTileDiffs(copy.map, outcome.tileDiffs);
-    expect(changed.length).toBe(outcome.tileDiffs.length);
-    expect(withoutImages({ ...outcome.world, map: copy.map })).toBe(withoutImages(outcome.world));
   });
 });
 

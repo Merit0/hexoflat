@@ -5,6 +5,7 @@ import { currentLevelOf, delveStatus } from '../delves/delve-record';
 import { grantDelveKey } from '../delves/delve-keys';
 import { EHexActionType } from '../enums/hex-action-type';
 import { grantToDraft } from '../inventory/apply-stock';
+import { coordinateKey } from '../utils/hex-utils';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { projectWorldForClient } from './client-projection';
 import { battleWorld } from './battle-world';
@@ -104,13 +105,11 @@ describe('the boss exit', () => {
           (payload as { effectId: string }).effectId === 'reveal-object',
       )?.payload,
     ).toEqual({ effectId: 'reveal-object', target: hidden.coordinates });
-    expect(
-      closed.tileDiffs.find(({ coordinates }) => hexDistance(coordinates, hidden.coordinates) === 0)
-        ?.tile,
-    ).toMatchObject({
-      hexobject: { hexobjectKey: DELVE_EXIT_PORTAL },
-      isRevealed: true,
-    });
+    const exit = closed.world.map.tiles.find(
+      ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(hidden.coordinates),
+    )!;
+    expect(exit.isRevealed).toBe(true);
+    expect(tokenOn(closed.world.map, exit)?.hexobjectKey).toBe(DELVE_EXIT_PORTAL);
     expect(closed.progress.delves!.records[table.gate.id]).toMatchObject({
       status: 'OPEN',
       bossDefeated: true,

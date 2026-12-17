@@ -35,12 +35,13 @@ import {
   savedBeforeFrameCoordinates,
 } from '@hexoflat/engine/battle/legacy-battle-test-setup';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { clientWorldSnapshotSchema } from '@hexoflat/engine/world/server-world';
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 import { participantsOf, setHp, positionOf } from '@hexoflat/engine/battle/participants';
-import { tokenIdOn, tokenOn } from '@hexoflat/engine/world/token-commands';
-import { servedTop } from '@hexoflat/engine/world/served-tile-test-setup';
+import { tokenAtHex, tokenIdOn, tokenOn } from '@hexoflat/engine/world/token-commands';
 
 interface ActiveBattle {
   activeId: string;
@@ -208,7 +209,6 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const target = await firstStepTarget(userId, heroId);
     const stepped = await send(userId, heroId, 'WORLD_STEP', { target });
     expect(stepped.result).toBe('applied');
-    expect(stepped.tileDiffs.length).toBeGreaterThan(0);
     expect(stepped.hero!.coordinates).toEqual(target);
 
     const progress = (await kit.service.snapshot(userId, heroId)).aggregates.progress!.state as {
@@ -221,6 +221,48 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(progress.presence.coordinates).toEqual(target);
     const snapshot = (await world.snapshot(userId, heroId)) as { heroCoordinates: unknown };
     expect(snapshot.heroCoordinates).toEqual(target);
+  });
+
+  function snapshotCells(body: unknown) {
+    const { cells } = body as { cells: unknown };
+    return clientWorldSnapshotSchema.shape.cells.parse(cells);
+  }
+
+  it('REQ-WB-0B returns exactly the cells that changed from hidden to revealed after a step', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    await arrive(userId, heroId, 'silesia');
+    const target = await firstStepTarget(userId, heroId);
+    const before = snapshotCells(await world.snapshot(userId, heroId));
+    const hidden = new Set(
+      before
+        .filter(({ kind }) => kind === 'hidden')
+        .map(({ coordinates }) => coordinateKey(coordinates)),
+    );
+
+    const stepped = await send(userId, heroId, 'WORLD_STEP', { target });
+    const after = snapshotCells(await world.snapshot(userId, heroId));
+
+    expect(stepped.result).toBe('applied');
+    expect(stepped.revealed.length).toBeGreaterThan(0);
+    expect(stepped.revealed).toEqual(
+      after.filter(
+        ({ coordinates, kind }) => kind === 'revealed' && hidden.has(coordinateKey(coordinates)),
+      ),
+    );
+  });
+
+  it('REQ-WB-0B returns an empty list when a step opens no fog', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const entered = await arrive(userId, heroId, 'silesia');
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    const held = await readStoredWorld(kit.db, expeditionId, entered.hero!.mapId);
+    for (const tile of held.map.tiles) tile.isRevealed = true;
+    await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
+    const target = await firstStepTarget(userId, heroId);
+
+    const stepped = await send(userId, heroId, 'WORLD_STEP', { target });
+
+    expect(stepped).toMatchObject({ result: 'applied', revealed: [] });
   });
 
   it('refuses a hex that is not next to the hero, one the map blocks, and changes nothing', async () => {
@@ -315,7 +357,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
           result: 'rejected',
           code: 'MAP_MISMATCH',
           events: [],
-          tileDiffs: [],
+          revealed: [],
           effects: [],
           hero: null,
         });
@@ -811,7 +853,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
 
     const opened = await send(userId, heroId, 'WORLD_PORTAL_OPEN', { target });
     expect(opened).toMatchObject({ result: 'applied' });
-    expect(opened.tileDiffs.length).toBeGreaterThan(0);
+    expect(opened.revealed).toEqual([]);
     const inventoryAfter = (await kit.service.snapshot(userId, heroId)).aggregates.inventory!;
     expect(JSON.stringify(inventoryAfter.state)).toContain(HEXOBJECT_KEYS.RETURN_SCROLL);
 
@@ -1379,8 +1421,8 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       const placed = (await world.worldFixture(userId, heroId, {
         kind: 'place-hexobject',
         key: HEXOBJECT_KEYS.HEALTH_BOTTLE,
-      })) as { coordinates: { columnIndex: number }; tileDiffs: unknown[] };
-      expect(placed.tileDiffs).toHaveLength(1);
+      })) as { coordinates: { columnIndex: number }; revealed: unknown[] };
+      expect(placed.revealed).toEqual([]);
     } finally {
       process.env.HEXOFLAT_E2E_FIXTURES = '1';
     }
@@ -1440,9 +1482,8 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       expect(opened.hero!.coordinates).toEqual(spot);
       expect(opened.events.filter((event) => event.type === 'CONTAINER_OPENED')).toHaveLength(1);
       expect(willOf(opened)).toBe(before - 2);
-      expect(
-        opened.tileDiffs.some((diff) => servedTop(diff.tile)?.hexobjectKey === 'chest-open'),
-      ).toBe(true);
+      const stored = await storedScene(userId, heroId);
+      expect(tokenAtHex(stored.map, spot)?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
     });
 
     it.skip('REQ-LOOT-049: a reload returns the hero on the chest hex and the chest empty', async () => {
@@ -1556,7 +1597,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
         result: 'applied',
         replayed: true,
         events: first.events,
-        tileDiffs: [],
+        revealed: [],
         hero: null,
       });
       expect(await kit.db.select().from(itemLedger).where(eq(itemLedger.heroId, heroId))).toEqual(

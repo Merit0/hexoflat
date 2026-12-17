@@ -8,7 +8,6 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors, offsetToAxial } from '../utils/hex-utils';
 import {
   actWorld,
-  applyTileDiffs,
   deserializeWorld,
   serializeWorld,
   stepWorld,
@@ -31,7 +30,6 @@ import { putTestToken, testGame } from '../world/game-boards-test-setup';
 import { tokenAtHex, tokenOn } from '../world/token-commands';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { teleportHero } from '../world/hero-presence-test-setup';
-import { servedTop } from '../world/served-tile-test-setup';
 
 function keyAt(world: ServerWorld, at: IHexCoordinates) {
   return tokenOn(world.map, tileOf(world, at))?.hexobjectKey;
@@ -74,7 +72,6 @@ describe('opening a chest', () => {
     const { chest, entry, outcome } = opened();
     expect(outcome.progress.knowledge.current).toBe(48);
     expect(outcome.world.heroCoordinates).toEqual(chest);
-    expect(keyAt(outcome.world, chest)).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
     const openings = outcome.events.filter((event) => event.type === 'CONTAINER_OPENED');
     expect(openings).toHaveLength(1);
     expect(openings[0].payload).toMatchObject({
@@ -86,9 +83,7 @@ describe('opening a chest', () => {
     });
     expect((openings[0].payload as { placed: unknown[] }).placed.length).toBeGreaterThan(0);
     expect(outcome.events.filter((event) => event.type === 'WILL_SPENT')).toHaveLength(1);
-    expect(
-      outcome.tileDiffs.some((diff) => servedTop(diff.tile)?.hexobjectKey === 'chest-open'),
-    ).toBe(true);
+    expect(keyAt(outcome.world, chest)).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
   });
 
   it.skip('REQ-LOOT-034: the hero moves without paying for a step', () => {
@@ -236,14 +231,6 @@ describe('a hero standing on the chest hex', () => {
     expect(back.heroCoordinates).toEqual(chest);
     expect(keyAt(back, chest)).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
     expect(snapshotOf(back)).toBe(snapshotOf(outcome.world));
-  });
-
-  it.skip('REQ-LOOT-046: a client copy that applies the tile diffs shows the empty chest', () => {
-    const scene = chestScene();
-    const copy = deserializeWorld(serializeWorld(scene.world), 0, testGame());
-    const outcome = applied(actWorld(runOf(scene.world), openAction(scene.chest)));
-    applyTileDiffs(copy.map, outcome.tileDiffs);
-    expect(keyAt(copy, scene.chest)).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
   });
 
   it.skip('REQ-LOOT-047: opening reveals the hexes around the chest', () => {

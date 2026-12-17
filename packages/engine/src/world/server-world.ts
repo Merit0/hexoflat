@@ -82,16 +82,21 @@ export const serializedWorldSchema = z.object({
 });
 export type SerializedWorld = z.infer<typeof serializedWorldSchema>;
 
-const cellCoordinatesSchema = serializedWorldSchema.shape.heroCoordinates.unwrap().strict();
+export const cellCoordinatesSchema = serializedWorldSchema.shape.heroCoordinates.unwrap().strict();
+const revealedCellSchema = z.strictObject({
+  kind: z.literal('revealed'),
+  coordinates: cellCoordinatesSchema,
+  cellType: z.enum(TERRAIN_IDS),
+  mapConnector: z.enum(EXIT_SIDES).nullable(),
+  regionId: z.string().nullable(),
+  background: z.string().min(1),
+});
+export const revealedCellsResponseSchema = z.strictObject({
+  revealed: z.array(revealedCellSchema),
+});
+
 const clientCellViewSchema = z.discriminatedUnion('kind', [
-  z.strictObject({
-    kind: z.literal('revealed'),
-    coordinates: cellCoordinatesSchema,
-    cellType: z.enum(TERRAIN_IDS),
-    mapConnector: z.enum(EXIT_SIDES).nullable(),
-    regionId: z.string().nullable(),
-    background: z.string().min(1),
-  }),
+  revealedCellSchema,
   z.strictObject({
     kind: z.literal('hidden'),
     coordinates: cellCoordinatesSchema,

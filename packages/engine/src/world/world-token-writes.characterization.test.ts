@@ -98,7 +98,7 @@ describe('REQ-ACT-08 characterization: Return Scroll portals are placed and remo
     });
     if (!back.ok) throw new Error(back.code);
     expect({
-      opened: { cell: openedCell, events: opened.events, tileDiffs: opened.tileDiffs },
+      opened: { cell: openedCell, events: opened.events },
       there: { campHex, campCell, events: there.events },
       back: {
         events: back.events,

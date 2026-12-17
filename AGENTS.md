@@ -110,6 +110,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- WB-0b: world command responses carry `revealed` cells in the shared snapshot format. Full destination snapshots cover travel.
 - WB-0a: server board snapshots expose `boardId` and Zod-validated `cells`; server fixtures load stored board documents.
 - G3b (GG13): legacy boss-level migration removed (0 saved boss levels below version 3)
 - G3 (GG4, GG2): delve token ids `mapId:col:row` / `mapId:tN` (serial in `nextTokenSerial`, old saves upcast at load); a foreign-dimension placement rejects the attempt (`FOREIGN_DIMENSION`)

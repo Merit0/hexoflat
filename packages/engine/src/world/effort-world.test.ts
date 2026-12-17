@@ -85,7 +85,6 @@ describe('REQ-DELVE-020 an effort step in the world', () => {
     const out = applied(requestEffortStep(run, TARGET));
     expect(types(out)).toEqual(['EFFORT_CHALLENGE_ISSUED']);
     expect(out.world.heroCoordinates).toEqual(START);
-    expect(out.tileDiffs).toEqual([]);
     expect(out.events[0].payload).toEqual({
       heroId: HERO,
       ...effortChallengeView(out.progress.effort!.open!),
@@ -221,8 +220,10 @@ describe('REQ-DELVE-020 an effort step beside a normal step', () => {
     };
     const paid = applied(stepWorld(hide(scene(1)), TARGET));
     const effort = applied(correct(asked(hide(scene()))));
-    expect(effort.tileDiffs.length).toBeGreaterThan(0);
-    expect(effort.tileDiffs).toEqual(paid.tileDiffs);
+    expect(types(effort)).toContain('FOG_REVEALED');
+    expect(effort.events.find(({ type }) => type === 'FOG_REVEALED')).toEqual(
+      paid.events.find(({ type }) => type === 'FOG_REVEALED'),
+    );
   });
 
   it('REQ-DELVE-020 a watcher ambushes as on a normal step', () => {

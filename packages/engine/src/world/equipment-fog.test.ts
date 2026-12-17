@@ -40,34 +40,32 @@ function travelRun(world: ServerWorld): TravelRun {
 }
 
 describe('A01 server fog readers', () => {
-  it.each([0, 1, 2])(
-    'a step uses equipped sight +%s, returns new fog in tileDiffs and saves it',
-    (bonus) => {
-      const world = createServerWorld('silesia', 'sight', 'seed', HERO, NO_GEAR, testGame());
-      world.map = new HexMapBuilder(testGame()).name('sight').width(11).height(11).build();
-      teleportHero(world, { columnIndex: 5, rowIndex: 5 });
-      hidden(world);
-      const target = { columnIndex: 6, rowIndex: 5 };
-      world.map.tiles.find(
-        (tile) => coordinateKey(tile.coordinates) === coordinateKey(target),
-      )!.isRevealed = true;
-      const inventory = bonus ? fogInventory(bonus) : fogInventory(2, false);
-      const outcome = stepWorld(runOf(world, { inventory }), target);
-      if (!outcome.ok) throw new Error(outcome.code);
-      const radius = 1 + bonus;
-      for (const tile of outcome.world.map.tiles)
-        expect(tile.isRevealed).toBe(hexDistance(target, tile.coordinates) <= radius);
-      expect(outcome.tileDiffs).toHaveLength(3 * radius * (radius + 1));
-      const restored = deserializeWorld(
-        JSON.parse(JSON.stringify(serializeWorld(outcome.world))),
-        0,
-        testGame(),
-      );
-      expect(restored.map.tiles.map((tile) => tile.isRevealed)).toEqual(
-        outcome.world.map.tiles.map((tile) => tile.isRevealed),
-      );
-    },
-  );
+  it.each([0, 1, 2])('a step uses equipped sight +%s, emits new fog and saves it', (bonus) => {
+    const world = createServerWorld('silesia', 'sight', 'seed', HERO, NO_GEAR, testGame());
+    world.map = new HexMapBuilder(testGame()).name('sight').width(11).height(11).build();
+    teleportHero(world, { columnIndex: 5, rowIndex: 5 });
+    hidden(world);
+    const target = { columnIndex: 6, rowIndex: 5 };
+    world.map.tiles.find(
+      (tile) => coordinateKey(tile.coordinates) === coordinateKey(target),
+    )!.isRevealed = true;
+    const inventory = bonus ? fogInventory(bonus) : fogInventory(2, false);
+    const outcome = stepWorld(runOf(world, { inventory }), target);
+    if (!outcome.ok) throw new Error(outcome.code);
+    const radius = 1 + bonus;
+    for (const tile of outcome.world.map.tiles)
+      expect(tile.isRevealed).toBe(hexDistance(target, tile.coordinates) <= radius);
+    const fog = outcome.events.find(({ type }) => type === 'FOG_REVEALED');
+    expect((fog?.payload as { coords: unknown[] }).coords).toHaveLength(3 * radius * (radius + 1));
+    const restored = deserializeWorld(
+      JSON.parse(JSON.stringify(serializeWorld(outcome.world))),
+      0,
+      testGame(),
+    );
+    expect(restored.map.tiles.map((tile) => tile.isRevealed)).toEqual(
+      outcome.world.map.tiles.map((tile) => tile.isRevealed),
+    );
+  });
 
   it.skip('a board crossing reveals the arrival with the equipped bonus', () => {
     const world = createServerWorld('silesia', 'fog-map', 'seed', HERO, NO_GEAR, testGame());
@@ -113,10 +111,7 @@ describe('A01 server fog readers', () => {
     if (!outcome.ok) throw new Error(outcome.code);
     expect(outcome.world.heroCoordinates).toEqual(chest);
     expectSight(outcome.world, 3);
-    expect(
-      outcome.tileDiffs.some(
-        (diff) => hexDistance(chest, diff.tile.coordinates) === 3 && diff.tile.isRevealed,
-      ),
-    ).toBe(true);
+    const fog = outcome.events.find(({ type }) => type === 'FOG_REVEALED');
+    expect(fog?.payload).toMatchObject({ reason: 'chest' });
   });
 });

@@ -19,11 +19,11 @@ exports[`REQ-CMD-06 token commands stay inside the engine (real Postgres) > REQ-
       "events",
       "hero",
       "result",
-      "tileDiffs",
+      "revealed",
       "touched",
     ],
     "result": "applied",
-    "tileDiffs": true,
+    "revealed": false,
   },
   "started": {
     "effects": [
@@ -41,11 +41,11 @@ exports[`REQ-CMD-06 token commands stay inside the engine (real Postgres) > REQ-
       "events",
       "hero",
       "result",
-      "tileDiffs",
+      "revealed",
       "touched",
     ],
     "result": "applied",
-    "tileDiffs": true,
+    "revealed": false,
   },
 }
 `;
@@ -62,11 +62,11 @@ exports[`REQ-CMD-06 token commands stay inside the engine (real Postgres) > REQ-
     "events",
     "hero",
     "result",
-    "tileDiffs",
+    "revealed",
     "touched",
   ],
   "result": "applied",
-  "tileDiffs": true,
+  "revealed": false,
 }
 `;
 
@@ -84,9 +84,9 @@ exports[`REQ-CMD-06 token commands stay inside the engine (real Postgres) > REQ-
     "events",
     "hero",
     "result",
-    "tileDiffs",
+    "revealed",
   ],
   "result": "applied",
-  "tileDiffs": false,
+  "revealed": false,
 }
 `;

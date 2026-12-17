@@ -117,7 +117,6 @@ function walk(board: Board, steps: number) {
       },
       steps: out.progress.steps,
       will: out.progress.knowledge.current,
-      tileDiffs: out.tileDiffs.length,
     });
     run = { ...run, world: out.world, progress: out.progress, inventory: out.inventory };
   }
@@ -278,7 +277,6 @@ function settle(board: Board, outcome: 'victory' | 'defeat') {
       closeEvents: types(closed.events),
       battleClosed: closedEvent?.payload,
       sourceBoardChanges: changed,
-      tileDiffs: closed.tileDiffs.map(({ tile }) => at(tile.coordinates)),
       worldAfter: {
         mapId: closed.world.mapId,
         battle: closed.world.battle,

@@ -37,7 +37,6 @@ import { grantEquipmentTaskWill } from '../knowledge/equipment-task-will';
 import { resolveHeroStats } from '../tokens/equipment/hero-stats';
 import { worldDropContext, type ServerWorld } from './server-world';
 import { openBattlefieldBoard } from './open-board';
-import { diffTiles, snapshotTiles, type TileDiff } from './tile-diff';
 import { revealBossExit, wonDelveBoss } from './delve-boss';
 
 type BattlePayload = Extract<WorldPlayerCommand, { type: 'WORLD_BATTLE' }>['payload'];
@@ -55,7 +54,6 @@ export type BattleWorldOutcome =
       inventory: InventoryState;
       events: DomainEvent[];
       steps: BattleStep[];
-      tileDiffs: TileDiff[];
       serverNowMs: number;
       rejected: string | null;
       respawn: TravelArrival | null;
@@ -161,12 +159,11 @@ function tooEarly(battle: BattleState, action: BattleAction, now: number): boole
 
 function fail(session: Session, code: string, events: DomainEvent[] = []): BattleWorldOutcome {
   if (session.steps.length === 0) return { ok: false, code, events };
-  return finish(session, null, code, events);
+  return finish(session, code, events);
 }
 
 function finish(
   session: Session,
-  before: ReturnType<typeof snapshotTiles> | null,
   rejected: string | null,
   extra: DomainEvent[] = [],
 ): BattleWorldOutcome {
@@ -183,7 +180,6 @@ function finish(
     inventory: session.inventory,
     events: [...session.events, ...extra, ...will.events],
     steps: session.steps,
-    tileDiffs: before ? diffTiles(before, world.map) : [],
     serverNowMs: session.run.now,
     rejected,
     respawn: null,
@@ -233,14 +229,13 @@ function startBattleWorld(session: Session): BattleWorldOutcome {
   const battle = squadWorld.battle!;
   session.world.engagement = squadWorld.engagement ?? null;
   record(session, null, battle, outcome.events);
-  return finish(session, null, null);
+  return finish(session, null);
 }
 
 function closeBattleWorld(session: Session): BattleWorldOutcome {
   const battle = session.world.battle;
   const squadWorld = squadWorldOf(session);
   if (!squadWorld) return fail(session, 'NO_POSITION');
-  const before = snapshotTiles(session.world.map);
   const boss = wonDelveBoss(session.progress, session.world, squadWorld);
   const outcome = closeBattle(squadWorld);
   if (!outcome.ok) return fail(session, outcome.reason);
@@ -259,7 +254,7 @@ function closeBattleWorld(session: Session): BattleWorldOutcome {
     session.progress = revealed.progress;
     session.events.push(...revealed.events);
   }
-  const done = finish(session, before, null);
+  const done = finish(session, null);
   if (!done.ok || !defeated) return done;
   const respawn = respawnWorld({
     ...session.run,
@@ -311,7 +306,7 @@ function fightBattleWorld(session: Session, payload: BattlePayload): BattleWorld
   if (draft.current) session.inventory = draft.current;
   result.events.push(...draft.events);
   record(session, turnBefore, result.battle, result.events);
-  return finish(session, null, null);
+  return finish(session, null);
 }
 
 export function battleWorld(
@@ -332,9 +327,7 @@ export function battleWorld(
   if (payload.kind === 'start') return startBattleWorld(session);
   playOverdue(session);
   if (payload.kind === 'sync') {
-    return session.steps.length > 0
-      ? finish(session, null, null)
-      : fail(session, 'NOTHING_TO_SETTLE');
+    return session.steps.length > 0 ? finish(session, null) : fail(session, 'NOTHING_TO_SETTLE');
   }
   if (payload.kind === 'close') return closeBattleWorld(session);
   return fightBattleWorld(session, payload);

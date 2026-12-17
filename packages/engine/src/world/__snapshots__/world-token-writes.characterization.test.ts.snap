@@ -179,40 +179,6 @@ exports[`REQ-ACT-08 characterization: Return Scroll portals are placed and remov
         "type": "INVENTORY_CHANGED",
       },
     ],
-    "tileDiffs": [
-      {
-        "coordinates": {
-          "columnIndex": 10,
-          "rowIndex": 4,
-        },
-        "tile": {
-          "coordinates": {
-            "columnIndex": 10,
-            "rowIndex": 4,
-          },
-          "hexobject": {
-            "alwaysVisible": true,
-            "collision": "solid",
-            "construction": {
-              "integrity": 1000,
-              "isLocked": false,
-            },
-            "description": "A shimmering gate that links this place with the camp.",
-            "groupType": "construction",
-            "hexobjectKey": "return-portal",
-            "id": "silesia:t1",
-            "isInteractable": true,
-            "spritePath": "/hex-assets/hex-constructs/hero-portal/portal-runes-frame.png",
-            "tileBackground": undefined,
-          },
-          "imagePath": "/hex-assets/board-hexes/grass-hex.png",
-          "isRevealed": true,
-          "pendingAction": null,
-          "resourceSpawner": null,
-          "tileKey": null,
-        },
-      },
-    ],
   },
   "there": {
     "campCell": {

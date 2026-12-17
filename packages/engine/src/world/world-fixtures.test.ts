@@ -15,7 +15,6 @@ describe('world fixtures', () => {
       key: HEXOBJECT_KEYS.HEALTH_BOTTLE,
     })!;
     expect(hexDistance(placed.coordinates, world.heroCoordinates!)).toBe(1);
-    expect(placed.tileDiffs).toHaveLength(1);
     const tile = world.map.tiles.find(
       (t) =>
         t.coordinates.columnIndex === placed.coordinates.columnIndex &&

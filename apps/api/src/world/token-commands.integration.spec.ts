@@ -1,11 +1,17 @@
+import { ensureExpedition } from '../expedition/expedition-store';
+import { tokenAtHex } from '@hexoflat/engine/world/token-commands';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
-import { EHexActionTypeForTests, onHeldMap, placeHeroIn } from './world-test-support';
-import { WorldService, type WorldResponse } from './world.service';
-import { servedTop } from '@hexoflat/engine/world/served-tile-test-setup';
+import {
+  EHexActionTypeForTests,
+  onHeldMap,
+  placeHeroIn,
+  readStoredWorld,
+} from './world-test-support';
+import { WorldService, worldResponseSchema, type WorldResponse } from './world.service';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -21,7 +27,7 @@ function shapeOf(response: WorldResponse) {
     effects: [
       ...new Set(response.effects.map((effect) => JSON.stringify(Object.keys(effect).sort()))),
     ].sort(),
-    tileDiffs: response.tileDiffs.length > 0,
+    revealed: response.revealed.length > 0,
   };
 }
 
@@ -32,6 +38,20 @@ const held = (response: WorldResponse, key: string) => {
         .length
     : 0;
 };
+
+it('REQ-WB-0B the full world response rejects tileDiffs', () => {
+  const response: WorldResponse = {
+    commandId: randomUUID(),
+    result: 'applied',
+    events: [],
+    revealed: [],
+    effects: [],
+    hero: null,
+    aggregates: {},
+  };
+  expect(worldResponseSchema.safeParse(response).success).toBe(true);
+  expect(worldResponseSchema.safeParse({ ...response, tileDiffs: [] }).success).toBe(false);
+});
 
 describe.skipIf(!dbAvailable)(
   'REQ-CMD-06 token commands stay inside the engine (real Postgres)',
@@ -128,11 +148,9 @@ describe.skipIf(!dbAvailable)(
         toolKey: HEXOBJECT_KEYS.HAND,
       });
       expect(opened.result).toBe('applied');
-      expect(
-        opened.tileDiffs.some(
-          (diff) => servedTop(diff.tile)?.hexobjectKey === HEXOBJECT_KEYS.CHEST_OPEN,
-        ),
-      ).toBe(true);
+      const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+      const stored = await readStoredWorld(kit.db, expeditionId, opened.hero!.mapId);
+      expect(tokenAtHex(stored.map, spot)?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST_OPEN);
       expect({ ...shapeOf(opened), events: undefined }).toMatchSnapshot();
       expect(opened.events.map(({ type }) => type)).toContain('CONTAINER_OPENED');
     });

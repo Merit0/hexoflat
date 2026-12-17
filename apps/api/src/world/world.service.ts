@@ -2,8 +2,9 @@ import { readJournalEvents } from '../db/journal-events';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { Inject, Injectable } from '@nestjs/common';
-import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import { eq } from 'drizzle-orm';
+import { z } from 'zod';
+import { hiddenCellsOf } from '@hexoflat/engine/world/hero-sight-reveal';
 import {
   AGGREGATE_KINDS,
   WORLD_COMMAND_SCHEMAS,
@@ -13,11 +14,13 @@ import {
   parseQuestRunDoc,
   battleWorld,
   clientWorldSnapshotSchema,
+  cellCoordinatesSchema,
   serverBattleView,
   catalogueBoardSource,
   openBoard,
   isWorldCommandType,
-  projectDiffsForClient,
+  revealedCellsOf,
+  revealedCellsResponseSchema,
   projectEngagementForClient,
   projectedBoardOf,
   projectWorldForClient,
@@ -32,7 +35,6 @@ import {
   type ProgressState,
   foldQuestEvents,
   type ServerWorld,
-  type TileDiff,
   type WorldClientHint,
   type PortalRun,
   type TravelRun,
@@ -130,29 +132,68 @@ import {
   type ProjectedAggregates,
 } from '../player/player-command.types';
 
-export interface WorldResponse {
-  commandId: string;
-  result: 'applied' | 'rejected' | 'conflict';
-  code?: string;
-  replayed?: boolean;
-  events: DomainEvent[];
-  tokenEvents?: ClientTokenEvent[];
-  tileDiffs: TileDiff[];
-  effects: WorldEffect[];
-  touched?: { locationKey: LocationKey; world: unknown }[];
-  travel?: {
-    locationKey: LocationKey;
-    world: unknown;
-  };
-  engagement?: ClientEngagement | null;
-  steps?: BattleStep[];
-  serverNowMs?: number;
-  hero: {
-    locationKey: string;
-    mapId: string;
-    coordinates: { columnIndex: number; rowIndex: number } | null;
-  } | null;
-  aggregates: ProjectedAggregates;
+const responseAggregateSchema = z.strictObject({
+  revision: z.number().int().nonnegative(),
+  state: z.unknown(),
+});
+const responseAggregatesSchema = z.partialRecord(z.enum(AGGREGATE_KINDS), responseAggregateSchema);
+const responseBoardSchema = z.strictObject({
+  locationKey: clientWorldSnapshotSchema.shape.locationKey,
+  world: z.unknown(),
+});
+
+export const worldResponseSchema = revealedCellsResponseSchema.extend({
+  commandId: z.uuid(),
+  result: z.enum(['applied', 'rejected', 'conflict']),
+  code: z.string().optional(),
+  replayed: z.boolean().optional(),
+  events: z.array(z.strictObject({ type: z.string(), payload: z.unknown() })),
+  tokenEvents: z.array(z.custom<ClientTokenEvent>()).optional(),
+  effects: z.array(z.custom<WorldEffect>()),
+  touched: z.array(responseBoardSchema).optional(),
+  travel: responseBoardSchema.optional(),
+  engagement: clientWorldSnapshotSchema.shape.engagement.optional(),
+  steps: z.array(z.custom<BattleStep>()).optional(),
+  serverNowMs: z.number().optional(),
+  hero: z
+    .strictObject({
+      locationKey: z.string(),
+      mapId: z.string(),
+      coordinates: cellCoordinatesSchema.nullable(),
+    })
+    .nullable(),
+  aggregates: responseAggregatesSchema,
+});
+
+export type WorldResponse = z.infer<typeof worldResponseSchema>;
+
+const worldFixtureResponseSchema = revealedCellsResponseSchema.extend({
+  coordinates: cellCoordinatesSchema,
+  route: z.array(cellCoordinatesSchema).optional(),
+  found: z
+    .array(
+      z.strictObject({
+        coordinates: cellCoordinatesSchema,
+        locked: z.boolean(),
+      }),
+    )
+    .optional(),
+  aggregates: responseAggregatesSchema.optional(),
+});
+
+class InvalidWorldResponseError extends Error {
+  readonly code = 'INVALID_WORLD_RESPONSE';
+
+  constructor(cause: z.ZodError) {
+    super('World response failed validation', { cause });
+    this.name = 'InvalidWorldResponseError';
+  }
+}
+
+function parseWorldResponse<T>(schema: z.ZodType<T>, response: T): T {
+  const validated = schema.safeParse(response);
+  if (!validated.success) throw new InvalidWorldResponseError(validated.error);
+  return validated.data;
 }
 
 const SURFACE_OF_DELVES = mainBoardOf(LOCATION_DIMENSIONS[CAMP_LOCATION]);
@@ -402,7 +443,8 @@ export class WorldService {
         prepare,
       );
       const events = game.tokenEvents.drain();
-      if (!events.length || response.result !== 'applied' || !source.size) return response;
+      if (!events.length || response.result !== 'applied' || !source.size)
+        return parseWorldResponse(worldResponseSchema, response);
       const battle = response.steps?.at(-1)?.battle;
       if (battle && battleVisible) source.set(battleBoardMapId(battle.id), 'UNFOGGED');
       const after = new Map<string, ReturnType<typeof visibleTokenSpots>>();
@@ -411,7 +453,10 @@ export class WorldService {
         if (map) after.set(id, visibleTokenSpots(map, visibility));
       }
       const tokenEvents = projectTokenEvents(events, before, after);
-      return tokenEvents.length ? { ...response, tokenEvents } : response;
+      return parseWorldResponse(
+        worldResponseSchema,
+        tokenEvents.length ? { ...response, tokenEvents } : response,
+      );
     });
   }
 
@@ -459,7 +504,7 @@ export class WorldService {
           events.filter(({ type }) => type !== SQUAD_EVENT_PROJECTION),
           (projection?.payload as SquadEventProjection | undefined) ?? { visibleSquadIds: [] },
         ),
-        tileDiffs: [],
+        revealed: [],
         effects: [],
         hero: null,
         aggregates: {
@@ -500,7 +545,6 @@ export class WorldService {
       result: WorldResponse['result'],
       code: string | undefined,
       events: DomainEvent[],
-      tileDiffs: TileDiff[],
       world: ServerWorld | null,
       effects: WorldEffect[] = [],
     ): WorldResponse => ({
@@ -508,7 +552,7 @@ export class WorldService {
       result,
       ...(code ? { code } : {}),
       events: projectSquadEvents(events, projection),
-      tileDiffs,
+      revealed: [],
       effects,
       hero: world ? publicHeroPlaceOf(world) : null,
       aggregates: {
@@ -519,7 +563,7 @@ export class WorldService {
 
     if (progress.revision !== expectedRevision) {
       await journal('conflict', [], 'REVISION_CONFLICT', null);
-      return respond('conflict', 'REVISION_CONFLICT', [], [], null);
+      return respond('conflict', 'REVISION_CONFLICT', [], null);
     }
 
     const index = await readWorldIndex(tx, expeditionId);
@@ -530,14 +574,14 @@ export class WorldService {
     const heldQuest = await readServerDocument(tx, expeditionId, 'srv-quest');
     if (heldQuest !== null && !parseQuestRunDoc(heldQuest).suspended) {
       await journal('rejected', [], 'QUEST_OPEN', null);
-      return respond('rejected', 'QUEST_OPEN', [], [], null);
+      return respond('rejected', 'QUEST_OPEN', [], null);
     }
     if (command.type === 'WORLD_ENTER') {
       const { locationKey } = command.payload;
       const refused = enterRefusal(progressState.presence, locationKey);
       if (refused) {
         await journal('rejected', [], refused, null);
-        return respond('rejected', refused, [], [], null);
+        return respond('rejected', refused, [], null);
       }
       world = await placeHeroIn(
         tx,
@@ -546,7 +590,7 @@ export class WorldService {
       );
       if (!world) {
         await journal('rejected', [], 'NO_WORLD', null);
-        return respond('rejected', 'NO_WORLD', [], [], null);
+        return respond('rejected', 'NO_WORLD', [], null);
       }
       const { progress: next, events } = trackGameDay(
         progress.state,
@@ -559,7 +603,7 @@ export class WorldService {
       const saved = await saveAggregate(tx, heroId, 'progress', progress.revision, next);
       await journal('applied', events, null, saved);
       return {
-        ...respond('applied', undefined, events, [], world),
+        ...respond('applied', undefined, events, world),
         aggregates: {
           inventory: projectAggregate(inventory),
           progress: projectAggregate({ ...progress, revision: saved, state: next }),
@@ -571,14 +615,14 @@ export class WorldService {
     const mismatch = mapRefusal(presence, command);
     if (mismatch) {
       await journal('rejected', [], mismatch, null);
-      return respond('rejected', mismatch, [], [], null);
+      return respond('rejected', mismatch, [], null);
     }
     world = presence
       ? await loadWorld(tx, { expeditionId, heroId, now, presence }, presence.mapId)
       : null;
     if (!world || !presence) {
       await journal('rejected', [], 'NO_WORLD', null);
-      return respond('rejected', 'NO_WORLD', [], [], null);
+      return respond('rejected', 'NO_WORLD', [], null);
     }
 
     const run: WorldRun = {
@@ -629,7 +673,7 @@ export class WorldService {
             );
       if (!travelled.ok) {
         await journal('rejected', travelled.events, travelled.code, null);
-        return respond('rejected', travelled.code, travelled.events, [], world, travelled.effects);
+        return respond('rejected', travelled.code, travelled.events, world, travelled.effects);
       }
       const { departed, destination, removed, touched } = travelled;
       installQuestEntrances(destination, travelled.progress);
@@ -671,7 +715,7 @@ export class WorldService {
       }
       await journal('applied', travelled.events, null, savedProgress);
       return {
-        ...respond('applied', undefined, travelled.events, [], destination, travelled.effects),
+        ...respond('applied', undefined, travelled.events, destination, travelled.effects),
         touched: [departed, ...touched]
           .filter((other) => !removed.includes(other.mapId))
           .filter((other) => other.locationKey !== destination.locationKey)
@@ -680,6 +724,7 @@ export class WorldService {
         aggregates: { inventory: projectAggregate(inventory), ...travelAggregates },
       };
     }
+    const previouslyHidden = hiddenCellsOf(world.map);
     if (command.type === 'WORLD_BATTLE') {
       const fought = trackWorldProgress(
         progress.state,
@@ -688,7 +733,7 @@ export class WorldService {
       );
       if (!fought.ok) {
         await journal('rejected', fought.events, fought.code, null);
-        return respond('rejected', fought.code, fought.events, [], world);
+        return respond('rejected', fought.code, fought.events, world);
       }
       const committed = await this.commitBattle(tx, {
         expeditionId,
@@ -703,6 +748,9 @@ export class WorldService {
       return {
         commandId,
         ...committed.response,
+        revealed: fought.respawn
+          ? []
+          : revealedCellsOf(fought.world, previouslyHidden, boardView()),
         events: projectSquadEvents(fought.events, projection),
         steps: fought.steps.map((step) => ({
           ...step,
@@ -760,14 +808,7 @@ export class WorldService {
     }
     if (!outcome.ok) {
       await journal('rejected', outcome.events, outcome.code, null);
-      const response = respond(
-        'rejected',
-        outcome.code,
-        outcome.events,
-        [],
-        world,
-        outcome.effects,
-      );
+      const response = respond('rejected', outcome.code, outcome.events, world, outcome.effects);
       return { ...response, aggregates: { ...response.aggregates, ...aggregates } };
     }
 
@@ -790,10 +831,7 @@ export class WorldService {
       commandId,
       result: 'applied',
       events: projectSquadEvents(outcome.events, projection),
-      tileDiffs: projectDiffsForClient(
-        outcome.tileDiffs,
-        projectedBoardOf(outcome.world, boardView()),
-      ),
+      revealed: revealedCellsOf(outcome.world, previouslyHidden, boardView()),
       effects: outcome.effects,
       touched: (outcome.touched ?? []).map((other) => ({
         locationKey: other.locationKey,
@@ -827,7 +865,10 @@ export class WorldService {
       inventory: LoadedAggregate<'inventory'>;
       fought: Extract<BattleWorldOutcome, { ok: true }>;
     },
-  ): Promise<{ progressRevision: number; response: Omit<WorldResponse, 'commandId'> }> {
+  ): Promise<{
+    progressRevision: number;
+    response: Omit<WorldResponse, 'commandId' | 'revealed'>;
+  }> {
     const { expeditionId, heroId, commandId, index, progress, inventory, fought } = input;
     const progressRevision = await saveAggregate(
       tx,
@@ -887,10 +928,6 @@ export class WorldService {
         result: 'applied',
         ...(fought.rejected ? { code: fought.rejected } : {}),
         events: fought.events,
-        tileDiffs: projectDiffsForClient(
-          fought.tileDiffs,
-          projectedBoardOf(fought.world, boardView()),
-        ),
         effects: [],
         steps: fought.steps,
         serverNowMs: fought.serverNowMs,
@@ -1089,17 +1126,23 @@ export class WorldService {
       const place = { expeditionId, heroId, now: Date.now(), presence };
       const world = mapId ? await loadWorld(tx, place, mapId) : null;
       if (!world || world.battle) throw new PlayerCommandError('INVALID_COMMAND');
+      const previouslyHidden = hiddenCellsOf(world.map);
       const placed = applyWorldFixture(world, fixture.data);
       if (!placed) throw new PlayerCommandError('INVALID_COMMAND');
       await saveWorld(tx, expeditionId, world);
       const moved = presenceOn(world);
-      if (isDeepStrictEqual(moved, presence)) return placed;
+      const response = {
+        ...placed,
+        revealed: revealedCellsOf(world, previouslyHidden, boardView()),
+      };
+      if (isDeepStrictEqual(moved, presence))
+        return parseWorldResponse(worldFixtureResponseSchema, response);
       const state = { ...progress.state, presence: moved };
       const revision = await saveAggregate(tx, heroId, 'progress', progress.revision, state);
-      return {
-        ...placed,
+      return parseWorldResponse(worldFixtureResponseSchema, {
+        ...response,
         aggregates: { progress: projectAggregate({ ...progress, revision, state }) },
-      };
+      });
     });
   }
 

@@ -3,8 +3,9 @@ import { DEFAULT_TERRAIN } from '../boards/terrain';
 import type { ClientEngagement, Engagement } from '../squads/engagement';
 import { sha256Hex } from '../utils/hash/sha256';
 import type { BoardDescriptor } from '../boards/board-descriptors';
-import type { ClientCellView, serializeWorld } from './server-world';
-import type { TileDiff } from './tile-diff';
+import type { ClientCellView, serializeWorld, ServerWorld } from './server-world';
+import { coordinateKey } from '../utils/hex-utils';
+import type { ISerializedHexTile } from '../map/models/hex-map-model';
 
 export type ProjectedBoard = 'FOGGED' | 'UNFOGGED';
 
@@ -34,29 +35,6 @@ export function projectEngagementForClient(engagement: Engagement | null): Clien
   };
 }
 
-export function projectDiffsForClient(
-  diffs: readonly TileDiff[],
-  board: ProjectedBoard,
-): TileDiff[] {
-  return diffs.map((diff) => {
-    if (board !== 'FOGGED' || diff.tile.isRevealed) return { ...diff };
-    const { imagePath, tileKey, coordinates, isRevealed, terrain, exit, regionId } = diff.tile;
-    const tile = {
-      imagePath,
-      tileKey,
-      coordinates,
-      isRevealed,
-      ...(terrain === undefined ? {} : { terrain }),
-      ...(exit === undefined ? {} : { exit }),
-      ...(regionId === undefined ? {} : { regionId }),
-      hexobject: null,
-      resourceSpawner: null,
-      pendingAction: null,
-    };
-    return { ...diff, tile };
-  });
-}
-
 export function cosmeticSeedFor(serverSeed: string): string {
   return sha256Hex(`cosmetic:${serverSeed}`);
 }
@@ -74,21 +52,44 @@ function projectDescriptorForClient(descriptor: BoardDescriptor | null) {
   };
 }
 
+function projectRevealedCell(
+  boardId: string,
+  tile: Pick<ISerializedHexTile, 'coordinates' | 'terrain' | 'exit' | 'regionId'>,
+  background: string | undefined,
+): Extract<ClientCellView, { kind: 'revealed' }> {
+  if (!tile.coordinates) throw new InvalidClientCellError(boardId, 'coordinates');
+  if (!background) throw new InvalidClientCellError(boardId, 'background');
+  return {
+    kind: 'revealed',
+    coordinates: { ...tile.coordinates },
+    cellType: tile.terrain ?? DEFAULT_TERRAIN,
+    mapConnector: tile.exit ?? null,
+    regionId: tile.regionId ?? null,
+    background,
+  };
+}
+
+export function revealedCellsOf(
+  world: ServerWorld,
+  previouslyHidden: ReadonlySet<string>,
+  view: BoardView,
+) {
+  if (!previouslyHidden.size || projectedBoardOf(world, view) !== 'FOGGED') return [];
+  return world.map.tiles
+    .filter(
+      ({ isRevealed, coordinates }) =>
+        isRevealed && previouslyHidden.has(coordinateKey(coordinates)),
+    )
+    .map((tile) => projectRevealedCell(world.mapId, tile, tile.hexBackgroundImagePath));
+}
+
 export function projectWorldForClient(world: ReturnType<typeof serializeWorld>, view: BoardView) {
   const board = projectedBoardOf(world, view);
   const cells = world.map.tiles.map((tile): ClientCellView => {
+    if (board !== 'FOGGED' || tile.isRevealed)
+      return projectRevealedCell(world.mapId, tile, tile.imagePath);
     if (!tile.coordinates) throw new InvalidClientCellError(world.mapId, 'coordinates');
-    const coordinates = { ...tile.coordinates };
-    if (board === 'FOGGED' && !tile.isRevealed) return { kind: 'hidden', coordinates };
-    if (!tile.imagePath) throw new InvalidClientCellError(world.mapId, 'background');
-    return {
-      kind: 'revealed',
-      coordinates,
-      cellType: tile.terrain ?? DEFAULT_TERRAIN,
-      mapConnector: tile.exit ?? null,
-      regionId: tile.regionId ?? null,
-      background: tile.imagePath,
-    };
+    return { kind: 'hidden', coordinates: { ...tile.coordinates } };
   });
   return {
     boardId: world.mapId,

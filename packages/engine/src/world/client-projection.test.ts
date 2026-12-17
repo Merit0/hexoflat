@@ -3,6 +3,7 @@ import {
   cosmeticSeedFor,
   InvalidClientCellError,
   projectWorldForClient,
+  revealedCellsOf,
 } from './client-projection';
 import { clientWorldSnapshotSchema, serializeWorld } from './server-world';
 import { createServerWorld } from './hero-presence-test-setup';
@@ -13,6 +14,7 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { coordinateKey } from '../utils/hex-utils';
 import { tokenIdOn } from './token-commands';
+import { hiddenCellsOf } from './hero-sight-reveal';
 
 function expectEngagementProjection() {
   const world = createServerWorld(
@@ -188,4 +190,20 @@ describe('REQ-WB-0A-FIX the strict snapshot contract', () => {
 
     expect(() => projectWorldForClient(world, 'PLAYER')).toThrow(InvalidClientCellError);
   });
+});
+
+it('REQ-WB-0B builds the same cell in the snapshot and reveal with no region or connector', () => {
+  const world = createServerWorld('silesia', 'parity-board', 'seed', 'hero', NO_GEAR, testGame());
+  const tile = world.map.tiles[0];
+  tile.regionId = undefined;
+  tile.exit = undefined;
+  tile.isRevealed = false;
+  const previouslyHidden = hiddenCellsOf(world.map);
+  tile.isRevealed = true;
+
+  const snapshot = projectWorldForClient(serializeWorld(world), 'PLAYER');
+  const revealed = revealedCellsOf(world, previouslyHidden, 'PLAYER');
+
+  expect(revealed).toEqual([snapshot.cells[0]]);
+  expect(revealed[0]).toMatchObject({ kind: 'revealed', regionId: null, mapConnector: null });
 });

@@ -35,11 +35,6 @@ import { servedTop } from '@hexoflat/engine/world/served-tile-test-setup';
 const dbAvailable = inject('dbAvailable');
 
 type Hex = { columnIndex: number; rowIndex: number };
-type ClientTile = {
-  coordinates: Hex;
-  isRevealed: boolean;
-  hexobject: { id: string; creature?: { visionRange?: number; squad?: unknown } } | null;
-};
 const same = (a: Hex, b: Hex) => coordinateKey(a) === coordinateKey(b);
 
 describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
@@ -172,7 +167,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     const player = await heroInDelve();
     const held = await heldWorld(player);
     const { near, tile } = hiddenNear(held, 1, 2);
-    const squadId = place(held, tile, HEXOBJECT_KEYS.LONE_SKELETON);
+    place(held, tile, HEXOBJECT_KEYS.LONE_SKELETON);
     await saveHeld(player, held);
 
     const stepped = await send(player, 'WORLD_STEP', { target: near });
@@ -183,17 +178,10 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     };
     expect(fog.payload.reason).toBe('step');
     expect(fog.payload.coords).toContainEqual(tile.coordinates);
-    const diffTiles = stepped.tileDiffs.map(
-      ({ tile: diffTile }) => diffTile as unknown as ClientTile,
-    );
-    for (const at of fog.payload.coords)
-      expect(diffTiles.find(({ coordinates }) => same(coordinates, at))?.isRevealed).toBe(true);
-    const revealed = diffTiles.find(({ coordinates }) => same(coordinates, tile.coordinates))!;
-    expect(revealed.hexobject?.id).toBe(squadId);
-    expect(revealed.hexobject?.creature?.squad).toBeDefined();
+    expect(stepped.revealed.map(({ coordinates }) => coordinates)).toEqual(fog.payload.coords);
 
     const reloaded = await snapshotOf(player);
-    expect(cellOf(reloaded, tile.coordinates).kind).toBe('revealed');
+    expect(stepped.revealed).toContainEqual(cellOf(reloaded, tile.coordinates));
     const reconnected = await snapshotOf(player);
     expect(reconnected.cells).toEqual(reloaded.cells);
     expect(reconnected.engagement).toEqual(reloaded.engagement);
@@ -415,11 +403,9 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     expect(engagement).not.toHaveProperty('squadId');
     expect(engagement).not.toHaveProperty('squadIds');
     expect(engagement).not.toHaveProperty('squads');
-    expect(
-      opened.tileDiffs.every(
-        ({ tile }) => (tile as unknown as ClientTile).hexobject?.id !== guardId,
-      ),
-    ).toBe(true);
+    expect(opened.revealed.map(({ coordinates }) => coordinates)).not.toContainEqual(
+      guardTile.coordinates,
+    );
 
     const reloaded = await snapshotOf(player);
     expect(reloaded.engagement).toEqual(engagement);

@@ -27,7 +27,6 @@ import { MapRegistry } from '../registry/world-map-registry';
 import { hexDistance } from '../utils/hex-utils';
 import { createRecordingPorts, type WorldClientHint, type WorldEffect } from './server-ports';
 import { worldDropContext, type ServerWorld } from './server-world';
-import { diffTiles, snapshotTiles, type TileDiff, type TileSnapshot } from './tile-diff';
 import { tokenOn } from './token-commands';
 import { heroCellOf, stepHero } from './hero-presence';
 import { presenceOn } from './board-arrival';
@@ -50,7 +49,6 @@ export type WorldOutcome =
       progress: ProgressState;
       inventory: InventoryState;
       events: DomainEvent[];
-      tileDiffs: TileDiff[];
       effects: WorldEffect[];
       touched?: ServerWorld[];
     }
@@ -121,7 +119,6 @@ export function tickWorld(run: WorldRun): WorldOutcome {
   if (!hero) return refuse('NO_POSITION');
   const world: ServerWorld = { ...run.world, map: run.world.map };
   const progress = structuredClone(run.progress);
-  const before = snapshotTiles(world.map);
   const state = stateOf({ ...run, world, progress }, hero);
   const model = heroModelOf(progress);
   const { ctx, effects } = createRecordingPorts(run.client, model);
@@ -133,7 +130,6 @@ export function tickWorld(run: WorldRun): WorldOutcome {
     progress,
     inventory: state.inventory ?? run.inventory,
     events,
-    tileDiffs: diffTiles(before, world.map),
     effects,
   };
 }
@@ -156,11 +152,10 @@ export function stepRefusal(
 }
 
 export type HexMove =
-  | { ok: true; before: TileSnapshot; engagement: ServerWorld['engagement']; events: DomainEvent[] }
+  | { ok: true; engagement: ServerWorld['engagement']; events: DomainEvent[] }
   | { ok: false; code: string; events: DomainEvent[] };
 
 export function moveOneHex(run: WorldRun, hero: HeroState, target: IHexCoordinates): HexMove {
-  const before = snapshotTiles(run.world.map);
   const planning: HexEngineState = {
     map: run.world.map,
     heroes: { [run.heroId]: { ...hero, coordinates: { ...hero.coordinates } } },
@@ -174,7 +169,7 @@ export function moveOneHex(run: WorldRun, hero: HeroState, target: IHexCoordinat
   );
   if (!events.some((event) => event.type === 'HERO_MOVED'))
     return { ok: false, code: 'UNREACHABLE', events };
-  return { ok: true, before, engagement: planning.engagement ?? run.world.engagement, events };
+  return { ok: true, engagement: planning.engagement ?? run.world.engagement, events };
 }
 
 export function arriveAt(
@@ -202,7 +197,6 @@ export function arriveAt(
     progress,
     inventory: run.inventory,
     events: [...move.events, ...paid.events, ...fog, ...puzzleEvents],
-    tileDiffs: diffTiles(move.before, world.map),
     effects: [],
   };
 }
@@ -316,7 +310,6 @@ function actPlayer(
   const world: ServerWorld = { ...run.world, map: run.world.map };
   const progress = structuredClone(run.progress);
   const inventory = structuredClone(run.inventory);
-  const before = snapshotTiles(world.map);
   const target = world.map.tiles.find(
     (tile) => hexDistance(tile.coordinates, command.coordinates) === 0,
   );
@@ -386,7 +379,6 @@ function actPlayer(
     progress,
     inventory: state.inventory ?? inventory,
     events,
-    tileDiffs: diffTiles(before, world.map),
     effects,
   };
 }

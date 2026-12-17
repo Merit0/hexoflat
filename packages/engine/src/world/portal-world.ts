@@ -17,7 +17,6 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import { isDelveLocation } from '../registry/location-key';
 import { createRecordingPorts } from './server-ports';
 import type { ServerWorld } from './server-world';
-import { diffTiles, snapshotTiles } from './tile-diff';
 import type { TravelOutcome } from './travel-types';
 import { removeClosedPortals, type WorldFinders } from './world-leave';
 import {
@@ -44,7 +43,6 @@ export function openPortalWorld(run: WorldRun, target: IHexCoordinates): WorldOu
   const world: ServerWorld = { ...run.world };
   const progress = structuredClone(run.progress);
   const inventory = structuredClone(run.inventory);
-  const before = snapshotTiles(world.map);
   const state = stateOf({ ...run, world, progress, inventory }, hero);
   const { ctx, effects } = createRecordingPorts(run.client);
   const { events } = applyCommand(
@@ -62,7 +60,6 @@ export function openPortalWorld(run: WorldRun, target: IHexCoordinates): WorldOu
     progress,
     inventory: state.inventory ?? inventory,
     events,
-    tileDiffs: diffTiles(before, world.map),
     effects,
   };
 }
@@ -155,7 +152,6 @@ export function closePortalWorld(
   const hero = heroOf({ ...run, progress });
   if (!hero) return refuse('NO_POSITION');
   const world: ServerWorld = { ...run.world };
-  const before = snapshotTiles(world.map);
   const events = closePortalIfOpen({ map: world.map, heroes: { [run.heroId]: hero } }, run.heroId, {
     kind: 'DEATH',
   });
@@ -168,7 +164,6 @@ export function closePortalWorld(
     progress,
     inventory: run.inventory,
     events,
-    tileDiffs: diffTiles(before, world.map),
     effects: [],
     touched,
   };

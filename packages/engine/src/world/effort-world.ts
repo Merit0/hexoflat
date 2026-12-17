@@ -54,7 +54,7 @@ function issue(run: WorldRun, hero: HeroState, target: IHexCoordinates): WorldOu
   });
   progress.effort = effort;
   progress.presence = presenceAt(world, hero);
-  return { ok: true, world, progress, inventory, events, tileDiffs: [], effects: [] };
+  return { ok: true, world, progress, inventory, events, effects: [] };
 }
 
 export function requestEffortStep(run: WorldRun, target: IHexCoordinates): WorldOutcome {
