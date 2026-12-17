@@ -29,8 +29,6 @@ import { useHeroStore } from '@/stores/hero-store';
 import { useGameEventsStore } from '@/stores/game-events-store';
 import { useGatheringStore } from '@/stores/gathering-store';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
-import { CAMP_LOCATION } from '@hexoflat/engine/registry/location-key';
-import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import {
   isViewingOtherWorldLocation,
   navigateToLocation,
@@ -45,6 +43,7 @@ import { worldLoop } from '@/services/world/world-loop';
 import { heldLocationKey } from '@/services/world/presence-location';
 
 import { useBattleStore } from '@/stores/battle-store';
+import { initialLocationKey, servedEngagement } from '@/stores/world-map-store-helpers';
 import { inventorySession, LOCAL_HERO_ID } from '@/services/inventory/inventory-session';
 
 import {
@@ -71,19 +70,6 @@ function cachedSwapOf(locationKey: LocationKey, unsupportedSave = false): MapSwa
   const served = readCachedWorld(locationKey);
   if (!served) return { kind: 'missing', locationKey };
   return { kind: 'served', served };
-}
-
-function initialLocationKey(): LocationKey {
-  return CAMP_LOCATION;
-}
-
-function servedEngagement(
-  engagement: ClientEngagement | null | undefined,
-  map: HexMapModel | null,
-  heroId: string,
-): ClientEngagement | null {
-  if (!engagement || !map || !engagement.heroIds.includes(heroId)) return null;
-  return engagement;
 }
 
 export const useWorldMapStore = defineStore('world-map-store', {

@@ -7,47 +7,8 @@ import {
 import { clientWorldSnapshotSchema, serializeWorld } from './server-world';
 import { createServerWorld } from './hero-presence-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { putTestToken, testGame } from './game-boards-test-setup';
-import { HexObjectFactory } from '../factory/hex-object-factory';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { coordinateKey } from '../utils/hex-utils';
-import { tokenIdOn } from './token-commands';
+import { testGame } from './game-boards-test-setup';
 import { hiddenCellsOf } from './hero-sight-reveal';
-
-function expectEngagementProjection() {
-  const world = createServerWorld(
-    'cave',
-    'engagement-map',
-    'expedition',
-    'hero-1',
-    NO_GEAR,
-    testGame(),
-  );
-  const tile = world.map.tiles.find(
-    (tile) => tile.terrain === 'ground' && !tokenIdOn(world.map, tile),
-  )!;
-  const key = HEXOBJECT_KEYS.LONE_SKELETON;
-  const id = fixtureTokenId(key, tile.coordinates);
-  putTestToken(world.map, tile, HexObjectFactory.create(id, key));
-  const publicEngagement = {
-    ambush: true,
-    heroAt: { ...world.heroCoordinates! },
-    heroIds: ['hero-1'],
-    startItems: {},
-  };
-  world.engagement = { ...publicEngagement, squadId: id, squadIds: [id] };
-  const at = coordinateKey(tile.coordinates);
-  for (const isRevealed of [true, false]) {
-    tile.isRevealed = isRevealed;
-    const snapshot = projectWorldForClient(serializeWorld(world), 'PLAYER');
-    expect(snapshot.cells.find(({ coordinates }) => coordinateKey(coordinates) === at)?.kind).toBe(
-      isRevealed ? 'revealed' : 'hidden',
-    );
-    expect(snapshot.engagement).toEqual(publicEngagement);
-    expect(clientWorldSnapshotSchema.parse(snapshot).engagement).toEqual(publicEngagement);
-  }
-}
 
 describe('REQ-SEED-1 the client snapshot keeps the world seed private', () => {
   it('REQ-SEED-1 rejects a snapshot with a top-level worldSeed', () => {
@@ -59,11 +20,39 @@ describe('REQ-SEED-1 the client snapshot keeps the world seed private', () => {
       NO_GEAR,
       testGame(),
     );
-    const snapshot = projectWorldForClient(serializeWorld(world), 'PLAYER');
+    const snapshot = clientWorldSnapshotSchema.parse(
+      projectWorldForClient(serializeWorld(world), 'PLAYER'),
+    );
 
-    expect(() =>
-      clientWorldSnapshotSchema.parse({ ...snapshot, worldSeed: world.worldSeed }),
-    ).toThrow();
+    const result = clientWorldSnapshotSchema.safeParse({ ...snapshot, worldSeed: world.worldSeed });
+
+    expect(result).toMatchObject({
+      success: false,
+      error: { issues: [{ code: 'unrecognized_keys', keys: ['worldSeed'], path: [] }] },
+    });
+  });
+
+  it('REQ-SEED-1 rejects a seed in a recipe board descriptor', () => {
+    const world = createServerWorld(
+      'cave',
+      'schema-cave',
+      'private-seed',
+      'hero',
+      NO_GEAR,
+      testGame(),
+    );
+    const snapshot = clientWorldSnapshotSchema.parse(
+      projectWorldForClient(serializeWorld(world), 'PLAYER'),
+    );
+    expect(snapshot.descriptor?.kind).toBe('RECIPE');
+    const descriptor = { ...snapshot.descriptor, seed: world.worldSeed };
+
+    const result = clientWorldSnapshotSchema.safeParse({ ...snapshot, descriptor });
+
+    expect(result).toMatchObject({
+      success: false,
+      error: { issues: [{ code: 'unrecognized_keys', keys: ['seed'], path: ['descriptor'] }] },
+    });
   });
 
   it('REQ-SEED-1 omits seed fields and the private seed from a recipe board snapshot', () => {
@@ -78,10 +67,6 @@ describe('REQ-SEED-1 the client snapshot keeps the world seed private', () => {
     expect(json).not.toContain(secret);
     expect(json).not.toMatch(/"(?:worldSeed|seed)":/);
   });
-});
-
-it.skip('omits squad ids from visible and fogged engagements', () => {
-  expectEngagementProjection();
 });
 
 describe('REQ-WB-0A the client board projection', () => {

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
+import * as seededRandom from '@hexoflat/engine/utils/random-seeded';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
@@ -116,15 +117,21 @@ function prepareEachPath() {
   vi.stubGlobal('navigator', { locks: { request: (_key: string, run: () => unknown) => run() } });
 }
 
-it('REQ-SEED-1 loads a board without a world RNG', () => {
-  const { world } = standIn('silesia');
-
-  expect(world.snapshot?.locationKey).toBe('silesia');
-  expect(world).not.toHaveProperty('rng');
-});
-
 describe('REQ-1: loading and travelling end in the same store state', () => {
   beforeEach(prepareEachPath);
+
+  it('REQ-SEED-1 loads a board without deriving an RNG stream', ({ onTestFinished }) => {
+    const { world } = start();
+    fakeStandIn('silesia');
+    const deriveStream = vi.spyOn(seededRandom, 'deriveStream');
+    onTestFinished(() => {
+      deriveStream.mockRestore();
+    });
+
+    world.goToLocation('silesia');
+
+    expect(deriveStream).not.toHaveBeenCalled();
+  });
 
   it('bootstrap', () => {
     const { world } = start();
