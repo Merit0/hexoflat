@@ -7,16 +7,16 @@ import { willZoneCharges } from '../knowledge/will-zone';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../utils/hex-utils';
 import {
-  arriveAt,
   heroOf,
-  moveOneHex,
   presenceAt,
   refuse,
   stepRefusal,
+  stepWithPayment,
   worldBattleOpen,
   type WorldOutcome,
   type WorldRun,
 } from './world-commands';
+import { walkRoute, type WalkContext, type WalkOutcome } from './world-walk';
 
 export const EFFORT_REFUSALS = [
   'BATTLE_OPEN',
@@ -28,6 +28,7 @@ export const EFFORT_REFUSALS = [
   'EFFORT_CHALLENGE_NOT_FOUND',
 ] as const;
 export type TEffortRefusal = (typeof EFFORT_REFUSALS)[number];
+type EffortAnswer = WalkOutcome | (WorldOutcome & { kind: 'withoutWalk' });
 
 function refuseEffort(heroId: string, reason: TEffortRefusal): WorldOutcome {
   return refuse(reason, [{ type: 'EFFORT_STEP_REJECTED', payload: { heroId, reason } }]);
@@ -80,27 +81,28 @@ function answeredWrong(run: WorldRun, hero: HeroState, open: EffortChallenge): W
   return { ...next, events: [{ type: 'EFFORT_ANSWER_WRONG', payload }, ...next.events] };
 }
 
-function effortStep(run: WorldRun, hero: HeroState, target: IHexCoordinates): WorldOutcome {
-  const move = moveOneHex(run, hero, target);
-  if (!move.ok) return refuse(move.code, move.events);
-  const progress: ProgressState = structuredClone(run.progress);
-  progress.effort = { ...(progress.effort as EffortState), open: null };
-  progress.presence = { ...presenceAt(run.world, hero), coordinates: { ...target } };
-  progress.steps += 1;
-  return arriveAt(run, target, move, { progress, events: [] });
-}
-
 export function answerEffortStep(
   run: WorldRun,
   input: { challengeId: string; answer: number },
-): WorldOutcome {
+  context: WalkContext,
+): EffortAnswer {
   const hero = effortHero(run);
-  if (typeof hero === 'string') return refuseEffort(run.heroId, hero);
+  if (typeof hero === 'string') return { kind: 'withoutWalk', ...refuseEffort(run.heroId, hero) };
   const open = standingChallenge(run, hero, input.challengeId);
-  if (!open) return refuseEffort(run.heroId, 'EFFORT_CHALLENGE_NOT_FOUND');
+  if (!open) {
+    return { kind: 'withoutWalk', ...refuseEffort(run.heroId, 'EFFORT_CHALLENGE_NOT_FOUND') };
+  }
   const blocked = stepRefusal(run.world, hero, open.target);
-  if (blocked) return refuseEffort(run.heroId, blocked);
-  return input.answer === open.answer
-    ? effortStep(run, hero, open.target)
-    : answeredWrong(run, hero, open);
+  if (input.answer !== open.answer) {
+    const outcome = blocked ? refuseEffort(run.heroId, blocked) : answeredWrong(run, hero, open);
+    return { kind: 'withoutWalk', ...outcome };
+  }
+  return walkRoute(run, [open.target], context, (current, coordinates) => {
+    if (blocked) return refuseEffort(current.heroId, blocked);
+    return stepWithPayment(current, hero, coordinates, (progress) => {
+      progress.effort = { ...(progress.effort as EffortState), open: null };
+      progress.steps += 1;
+      return { ok: true, progress, events: [] };
+    });
+  });
 }

@@ -36,6 +36,7 @@ import {
   teleportHero,
 } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { PLAIN_WALK } from '@hexoflat/engine/world/world-walk-test-setup';
 import type {
   HeroSnapshot,
   PlayerCommandResponse,
@@ -308,7 +309,7 @@ function handleWorld(envelope: PlayerEnvelope) {
       : type === 'REQUEST_EFFORT_STEP'
         ? requestEffortStep(run, payload.target)
         : type === 'ANSWER_EFFORT_STEP'
-          ? answerEffortStep(run, payload)
+          ? answerEffortStep(run, payload, PLAIN_WALK)
           : type === 'WORLD_ACTION'
             ? actWorld(run, {
                 heroId: s.heroId,

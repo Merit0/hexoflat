@@ -4,8 +4,9 @@ import { isDeepStrictEqual } from 'node:util';
 import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
+import { assertNever } from '@hexoflat/engine/utils/assert-never';
 import { hiddenCellsOf } from '@hexoflat/engine/world/hero-sight-reveal';
-import { walkWorld } from '@hexoflat/engine/world/world-walk';
+import { walkWorld, type WalkContext } from '@hexoflat/engine/world/world-walk';
 import {
   AGGREGATE_KINDS,
   WORLD_COMMAND_SCHEMAS,
@@ -227,6 +228,59 @@ function trackWorldProgress<T extends { ok: boolean; events: DomainEvent[] }>(
     before.presence?.locationKey,
   );
   return 'rejected' in outcome && outcome.rejected ? folded : trackGameDay(before, folded, now);
+}
+
+function movementOf(run: WorldRun, command: WorldPlayerCommand) {
+  const context: WalkContext = {
+    view: boardView(),
+    completeStep: (before, step) => trackWorldProgress(before, step, run.now),
+  };
+  switch (command.type) {
+    case 'WORLD_MOVE_TO':
+      return walkWorld(run, command.payload.target, context);
+    case 'ANSWER_EFFORT_STEP':
+      return answerEffortStep(run, command.payload, context);
+    default:
+      return { kind: 'other' } as const;
+  }
+}
+
+function worldActionOutcome(run: WorldRun, command: WorldPlayerCommand, finders: WorldFinders) {
+  switch (command.type) {
+    case 'REQUEST_EFFORT_STEP':
+      return requestEffortStep(run, command.payload.target);
+    case 'WORLD_ACTION': {
+      const { heroId, coordinates, actionType, toolKey } = command.payload;
+      return actWorld(run, { heroId, coordinates, actionType, toolKey, now: run.now });
+    }
+    case 'WORLD_PORTAL_OPEN':
+      return openPortalWorld(run, command.payload.target);
+    case 'WORLD_PORTAL_CLOSE':
+      return closePortalWorld({ ...run, ...finders });
+    case 'WORLD_TICK':
+      return tickWorld(run);
+    default:
+      throw new Error(`Command ${command.type} does not run as a world action`);
+  }
+}
+
+function worldOutcomeOf(
+  run: WorldRun,
+  command: WorldPlayerCommand,
+  finders: WorldFinders,
+  movement: ReturnType<typeof movementOf>,
+  before: ProgressState,
+): WorldOutcome {
+  switch (movement.kind) {
+    case 'walk':
+      return movement;
+    case 'withoutWalk':
+      return trackWorldProgress(before, movement, run.now);
+    case 'other':
+      return trackWorldProgress(before, worldActionOutcome(run, command, finders), run.now);
+    default:
+      return assertNever(movement);
+  }
 }
 
 interface LoadInput {
@@ -688,14 +742,10 @@ export class WorldService {
     projection.visibleSquadIds = [...spots.values()];
     if (world.battle) projection.battleId = world.battle.id;
     const previouslyHidden = hiddenCellsOf(world.map);
-    const walked =
-      command.type === 'WORLD_MOVE_TO'
-        ? walkWorld(run, command.payload.target, boardView(), (before, step) =>
-            trackWorldProgress(before, step, now),
-          )
-        : undefined;
+    const movement = movementOf(run, command);
+    const walked = movement.kind === 'walk' ? movement : undefined;
     let crossed: ReturnType<typeof travelWorld> | undefined;
-    if (walked?.ok && walked.walk?.stopReason === 'MAP_CONNECTOR') {
+    if (walked?.ok && walked.walk.stopReason === 'MAP_CONNECTOR') {
       const crossingFinders = await worldFinders(
         tx,
         { expeditionId, heroId, index, now, presence },
@@ -848,29 +898,7 @@ export class WorldService {
         })),
       };
     }
-    const outcome: WorldOutcome =
-      walked ??
-      trackWorldProgress(
-        progress.state,
-        command.type === 'REQUEST_EFFORT_STEP'
-          ? requestEffortStep(run, command.payload.target)
-          : command.type === 'ANSWER_EFFORT_STEP'
-            ? answerEffortStep(run, command.payload)
-            : command.type === 'WORLD_ACTION'
-              ? actWorld(run, {
-                  heroId: command.payload.heroId,
-                  coordinates: command.payload.coordinates,
-                  actionType: command.payload.actionType,
-                  toolKey: command.payload.toolKey,
-                  now,
-                })
-              : command.type === 'WORLD_PORTAL_OPEN'
-                ? openPortalWorld(run, command.payload.target)
-                : command.type === 'WORLD_PORTAL_CLOSE'
-                  ? closePortalWorld({ ...run, ...finders })
-                  : tickWorld(run),
-        now,
-      );
+    const outcome = worldOutcomeOf(run, command, finders, movement, progress.state);
     const aggregates: ProjectedAggregates = {};
     if (
       outcome.inventory &&
@@ -898,7 +926,7 @@ export class WorldService {
     }
     if (!outcome.ok) {
       const response = respond('rejected', outcome.code, outcome.events, world, outcome.effects);
-      const receipt = walked?.walk
+      const receipt = walked
         ? { walk: walked.walk, hero: response.hero, revealed: response.revealed }
         : undefined;
       await journal('rejected', outcome.events, outcome.code, null, receipt);
@@ -923,7 +951,7 @@ export class WorldService {
     const hero = publicHeroPlaceOf(outcome.world);
     const revealed = revealedCellsOf(outcome.world, previouslyHidden, boardView());
     const walk =
-      crossed?.ok === false && walked?.walk
+      crossed?.ok === false && walked
         ? { steps: walked.walk.steps, stopReason: 'TRAVEL_REFUSED' as const, code: crossed.code }
         : walked?.walk;
     const receipt = walk ? { walk, hero, revealed } : undefined;

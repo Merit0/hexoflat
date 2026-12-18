@@ -14,26 +14,33 @@ import { stepWorld, worldBattleOpen, type WorldOutcome, type WorldRun } from './
 
 type StepArrival = Extract<WorldOutcome, { ok: true }>;
 
+export interface WalkContext {
+  view: BoardView;
+  completeStep: (before: ProgressState, step: StepArrival) => StepArrival;
+}
+
+export type WalkOutcome = WorldOutcome & { kind: 'walk'; walk: WorldWalk };
+
 type WalkStop =
   | Omit<Extract<WorldWalk, { code: string }>, 'steps'>
   | Omit<Exclude<WorldWalk, { code: string }>, 'steps'>;
 
-function refusedStep(code: string, events: DomainEvent[] = []) {
+function refusedStep(code: string, events: DomainEvent[] = []): WalkOutcome {
   return {
-    ok: false as const,
+    kind: 'walk',
+    ok: false,
     code,
     events,
     effects: [],
-    walk: { steps: [], stopReason: 'STEP_REFUSED' as const, code },
+    walk: { steps: [], stopReason: 'STEP_REFUSED', code },
   };
 }
 
 export function walkWorld(
   run: WorldRun,
   target: IHexCoordinates,
-  view: BoardView,
-  completeStep: (before: ProgressState, step: StepArrival) => StepArrival,
-): WorldOutcome & { walk?: WorldWalk } {
+  context: WalkContext,
+): WalkOutcome {
   if (worldBattleOpen(run.world)) return refusedStep('BATTLE_OPEN');
   const start = heroCellOf(run.world);
   if (!start) return refusedStep('NO_POSITION');
@@ -45,13 +52,24 @@ export function walkWorld(
   if (!seenByHero(destination)) return refusedStep('TARGET_HIDDEN');
   const route = findShortestPath(board, start, target);
   if (!route) return refusedStep('NO_ROUTE');
+  return walkRoute(run, route.slice(1), context, stepWorld);
+}
 
+export function walkRoute(
+  run: WorldRun,
+  route: readonly IHexCoordinates[],
+  { view, completeStep }: WalkContext,
+  stepAt: (run: WorldRun, target: IHexCoordinates) => WorldOutcome,
+): WalkOutcome {
+  const target = route.at(-1);
+  const connector = target && run.world.map.tileAt(target)?.exit;
   const steps: WorldWalk['steps'] = [];
   const events: DomainEvent[] = [];
   const effects: WorldEffect[] = [];
   let current = run;
-  const finish = (stop: WalkStop) => ({
-    ok: true as const,
+  const finish = (stop: WalkStop): WalkOutcome => ({
+    kind: 'walk',
+    ok: true,
     world: current.world,
     progress: current.progress,
     inventory: current.inventory,
@@ -59,9 +77,9 @@ export function walkWorld(
     effects,
     walk: { steps, ...stop },
   });
-  for (const coordinates of route.slice(1)) {
+  for (const coordinates of route) {
     const hidden = hiddenCellsOf(current.world.map);
-    const result = stepWorld(current, coordinates);
+    const result = stepAt(current, coordinates);
     if (!result.ok) {
       return steps.length
         ? finish({ stopReason: 'STEP_REFUSED', code: result.code })
@@ -74,5 +92,5 @@ export function walkWorld(
     effects.push(...step.effects);
     if (worldBattleOpen(step.world)) return finish({ stopReason: 'AMBUSH' });
   }
-  return finish({ stopReason: destination.exit ? 'MAP_CONNECTOR' : 'TARGET_REACHED' });
+  return finish({ stopReason: connector ? 'MAP_CONNECTOR' : 'TARGET_REACHED' });
 }

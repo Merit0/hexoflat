@@ -99,7 +99,7 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 - At 0 Will outside the camp a hero moves one hex per correct answer. Rules: `world/effort-world.ts` (`requestEffortStep`, `answerEffortStep`), `effort/issue-challenge.ts`, `effort/effort-state.ts`; table sentence `EFFORT_TABLE_RULES`. Commands `REQUEST_EFFORT_STEP` / `ANSWER_EFFORT_STEP` are map-bound world commands.
 - The question is the Hall one (`generateHallQuestion` with `knowledge.history` and its own `recent`). Effort steps read the Hall history and never write it. The seed is a hash of `worldSeed`.
 - `progress.effort` is server-only (it holds the answer). `projectProgress` deletes it and adds `effortChallenge` (question only), only while it can be answered: 0 Will, same map, same hero hex. Any new place that sends progress to the client must use the projection.
-- `stepWorld` and the effort step share `stepRefusal`, `moveOneHex` and `arriveAt` (`world/world-commands.ts`): fog and watchers have one implementation. An effort step adds `steps`, never `paidSteps`, `WILL_SPENT` or game-day Will.
+- `WORLD_MOVE_TO` and a correct `ANSWER_EFFORT_STEP` share `walkRoute` and `stepWithPayment`. Effort follows the one adjacent hex from the challenge. It clears the challenge and adds one step without charging Will, incrementing `paidSteps`, or advancing game-day Will.
 - A request validates the target without a move; an answer validates it again. A wrong answer is an applied command (the new challenge must be saved).
 
 ### First-level puzzles

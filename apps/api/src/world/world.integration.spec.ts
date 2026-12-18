@@ -393,6 +393,14 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       walk: rejected.walk,
       hero: rejected.hero,
     });
+    const [row] = await kit.db
+      .select()
+      .from(commandJournal)
+      .where(eq(commandJournal.commandId, options.commandId));
+    expect(row.events).toContainEqual({
+      type: 'WORLD_MOVEMENT_RECEIPT',
+      payload: { walk: rejected.walk, hero: rejected.hero, revealed: [] },
+    });
     expect(await progressRevision(userId, heroId)).toBe(options.revision);
     const { serverNowMs: afterTime, ...after } = (await world.snapshot(userId, heroId)) as {
       serverNowMs: number;

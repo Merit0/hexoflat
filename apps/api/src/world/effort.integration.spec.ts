@@ -4,12 +4,12 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { DomainEvent } from '@hexoflat/engine';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { EffortChallengeView } from '@hexoflat/engine/effort/effort-state';
-import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
+import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { commandJournal } from '../db/schema';
 import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
-import { deserializeWorld, onHeldMap, placeHeroIn } from './world-test-support';
+import { deserializeWorld, onHeldMap, placeHeroIn, storeHeroOn } from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 
@@ -148,6 +148,11 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
     expect(moved.result).toBe('applied');
     expect(types(moved)).toEqual(['HERO_MOVED', 'FOG_REVEALED']);
     expect(moved.hero?.coordinates).toEqual(target);
+    expect(moved.walk).toEqual({
+      stopReason: 'TARGET_REACHED',
+      steps: [{ coordinates: target, revealed: moved.revealed }],
+    });
+    expect(moved.revealed.length).toBeGreaterThan(0);
     const { state } = await progressOf(player);
     expect(state).toMatchObject({
       steps: before.steps + 1,
@@ -159,18 +164,95 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
     expect((await heldWorld(player)).heroCoordinates).toEqual(target);
   });
 
+  it('REQ-MOVE-19 a correct answer on a connector returns the neighbour snapshot', async () => {
+    const player = await newHero();
+    const held = await heldWorld(player);
+    const exit = held.map.tiles.find((tile) => tile.exit === 'W')!;
+    const neighbors = new Set(getHexNeighbors(exit.coordinates).map(coordinateKey));
+    const approach = held.map.tiles.find(
+      (tile) =>
+        neighbors.has(coordinateKey(tile.coordinates)) && !tile.exit && tile.terrain === 'ground',
+    )!;
+    exit.isRevealed = true;
+    await storeHeroOn(kit.db, player, held, approach.coordinates);
+    const { challenge } = await ask(player, exit.coordinates);
+    const before = (await progressOf(player)).state;
+
+    const moved = await send(player, 'ANSWER_EFFORT_STEP', {
+      challengeId: challenge.challengeId,
+      answer: solve(challenge),
+    });
+
+    expect(moved).toMatchObject({
+      result: 'applied',
+      revealed: [],
+      walk: { stopReason: 'MAP_CONNECTOR', steps: [{ coordinates: exit.coordinates }] },
+      hero: { locationKey: 'silesia-west' },
+      travel: { locationKey: 'silesia-west', world: { boardId: moved.hero!.mapId } },
+    });
+    expect(await world.snapshot(player.userId, player.heroId)).toMatchObject(moved.travel!.world);
+    const { state } = await progressOf(player);
+    expect(state).toMatchObject({
+      steps: before.steps + 1,
+      paidSteps: before.paidSteps,
+      knowledge: { current: 0 },
+    });
+    expect(state.effortChallenge).toBeUndefined();
+    expect((await storedOf(player)).effort?.open).toBeNull();
+  });
+
+  it('REQ-MOVE-22 journals a step refused after a correct effort answer', async () => {
+    const player = await newHero();
+    const { challenge, target } = await ask(player);
+    const held = await heldWorld(player);
+    held.map.tileAt(target)!.terrain = 'water';
+    await storeHeroOn(kit.db, player, held);
+    const before = await storedOf(player);
+    const sent = await command(player, 'ANSWER_EFFORT_STEP', {
+      challengeId: challenge.challengeId,
+      answer: solve(challenge),
+    });
+
+    const rejected = await execute(player, sent);
+
+    expect(rejected).toMatchObject({
+      result: 'rejected',
+      code: 'BLOCKED',
+      walk: { stopReason: 'STEP_REFUSED', code: 'BLOCKED', steps: [] },
+    });
+    const [row] = await kit.db
+      .select()
+      .from(commandJournal)
+      .where(eq(commandJournal.commandId, sent.commandId));
+    expect(row.events).toContainEqual({
+      type: 'WORLD_MOVEMENT_RECEIPT',
+      payload: { walk: rejected.walk, hero: rejected.hero, revealed: [] },
+    });
+    expect(await storedOf(player)).toEqual(before);
+  });
+
   it('REQ-DELVE-020 a wrong answer keeps the hero in place and sends a new question', async () => {
     const player = await newHero();
     const from = (await heldWorld(player)).heroCoordinates;
     const { challenge, target } = await ask(player);
+    const before = (await progressOf(player)).state;
     const missed = await send(player, 'ANSWER_EFFORT_STEP', {
       challengeId: challenge.challengeId,
       answer: solve(challenge) + 1,
     });
     expect(missed.result).toBe('applied');
     expect(types(missed)).toEqual(['EFFORT_ANSWER_WRONG', 'EFFORT_CHALLENGE_ISSUED']);
+    expect(missed.walk).toBeUndefined();
+    expect(missed.travel).toBeUndefined();
     expect((await heldWorld(player)).heroCoordinates).toEqual(from);
-    const next = (await progressOf(player)).state.effortChallenge!;
+    const { state } = await progressOf(player);
+    expect(state).toMatchObject({
+      steps: before.steps,
+      paidSteps: before.paidSteps,
+      knowledge: before.knowledge,
+      presence: before.presence,
+    });
+    const next = state.effortChallenge!;
     expect(next.challengeId).not.toBe(challenge.challengeId);
     expect(next.target).toEqual(target);
     const stale = await send(player, 'ANSWER_EFFORT_STEP', {
@@ -210,7 +292,12 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
     });
     const moved = await execute(player, right);
     const after = await progressOf(player);
-    expect(await execute(player, right)).toMatchObject({ replayed: true, events: moved.events });
+    expect(moved.walk?.steps).toHaveLength(1);
+    expect(await execute(player, right)).toMatchObject({
+      replayed: true,
+      events: moved.events,
+      walk: moved.walk,
+    });
     expect(await progressOf(player)).toEqual(after);
     expect((await heldWorld(player)).heroCoordinates).toEqual(target);
   });
@@ -255,17 +342,33 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
     expect(journal.at(-1)).toMatchObject({ commandType: 'REQUEST_EFFORT_STEP', reason: code });
   });
 
-  it('REQ-DELVE-020 a far hex is refused and a plain step keeps INSUFFICIENT_WILL', async () => {
+  it('REQ-DELVE-020 a far hex is refused', async () => {
     const player = await newHero();
     const far = await send(player, 'REQUEST_EFFORT_STEP', {
       target: { columnIndex: 0, rowIndex: 0 },
     });
     expect(far).toMatchObject({ result: 'rejected', code: 'INVALID_STEP' });
-    const step = await send(player, 'WORLD_MOVE_TO', { target: (await freeHexes(player))[0] });
+  });
+
+  it('REQ-MOVE-23 journals a WORLD_MOVE_TO step refused for insufficient Will', async () => {
+    const player = await newHero();
+    const target = (await freeHexes(player))[0];
+    const sent = await command(player, 'WORLD_MOVE_TO', { target });
+
+    const step = await execute(player, sent);
+
     expect(step).toMatchObject({
       result: 'rejected',
       code: 'INSUFFICIENT_WILL',
       walk: { stopReason: 'STEP_REFUSED', code: 'INSUFFICIENT_WILL', steps: [] },
+    });
+    const [row] = await kit.db
+      .select()
+      .from(commandJournal)
+      .where(eq(commandJournal.commandId, sent.commandId));
+    expect(row.events).toContainEqual({
+      type: 'WORLD_MOVEMENT_RECEIPT',
+      payload: { walk: step.walk, hero: step.hero, revealed: [] },
     });
   });
 

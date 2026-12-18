@@ -7,6 +7,7 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { locationDropContext } from '../registry/location-drop-context';
 import { getHexNeighbors } from '../utils/hex-utils';
 import { answerEffortStep, requestEffortStep } from '../world/effort-world';
+import { PLAIN_WALK } from '../world/world-walk-test-setup';
 import { stepWorld } from '../world/world-commands';
 import { beginBattle, heroBattleCreature, planSquadBattle } from './squad-battle';
 import { findSquad, placedSquads } from './squad-state';
@@ -109,7 +110,11 @@ describe('REQ-DELVE-011', () => {
     if (!issued.ok) throw new Error(issued.code);
     const { challengeId, answer } = issued.progress.effort!.open!;
     const paid = stepWorld(paidRun, OVERLAP);
-    const effort = answerEffortStep({ ...effortRun, ...issued }, { challengeId, answer });
+    const effort = answerEffortStep(
+      { ...effortRun, ...issued },
+      { challengeId, answer },
+      PLAIN_WALK,
+    );
     if (!paid.ok || !effort.ok) throw new Error('Expected both steps to move');
 
     expect(effort.world.engagement).toMatchObject({ squadIds: [PACK, LONE] });

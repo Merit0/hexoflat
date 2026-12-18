@@ -16,8 +16,8 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import {
   executeProgressCommand,
   serverKnowledgeContext,
+  type ProgressOutcome,
 } from '../aggregates/execute-progress-command';
-import type { PlayerCommand } from '../aggregates/player-commands';
 import type { Presence, ProgressState } from '../aggregates/progress-state';
 import { HERO_BASE_HEALTH, HeroModel } from '../models/hero-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -151,11 +151,11 @@ export function stepRefusal(
   return isEnterableTile(world.map, target) ? null : 'BLOCKED';
 }
 
-export type HexMove =
+type HexMove =
   | { ok: true; engagement: ServerWorld['engagement']; events: DomainEvent[] }
   | { ok: false; code: string; events: DomainEvent[] };
 
-export function moveOneHex(run: WorldRun, hero: HeroState, target: IHexCoordinates): HexMove {
+function moveOneHex(run: WorldRun, hero: HeroState, target: IHexCoordinates): HexMove {
   const planning: HexEngineState = {
     map: run.world.map,
     heroes: { [run.heroId]: { ...hero, coordinates: { ...hero.coordinates } } },
@@ -172,7 +172,7 @@ export function moveOneHex(run: WorldRun, hero: HeroState, target: IHexCoordinat
   return { ok: true, engagement: planning.engagement ?? run.world.engagement, events };
 }
 
-export function arriveAt(
+function arriveAt(
   run: WorldRun,
   target: IHexCoordinates,
   move: Extract<HexMove, { ok: true }>,
@@ -251,20 +251,25 @@ function stepPlayer(run: WorldRun, target: IHexCoordinates): WorldOutcome {
   if (!hero) return refuse('NO_POSITION');
   const blocked = stepRefusal(run.world, hero, target);
   if (blocked) return refuse(blocked);
+  return stepWithPayment(run, hero, target, (progress) => {
+    const action = { kind: 'step' as const, target };
+    const payload = { heroId: run.heroId, revision: progress.knowledge.revision, action };
+    return executeProgressCommand(progress, { type: 'KNOWLEDGE', payload }, false, run.inventory);
+  });
+}
+
+export function stepWithPayment(
+  run: WorldRun,
+  hero: HeroState,
+  target: IHexCoordinates,
+  pay: (progress: ProgressState) => ProgressOutcome | null,
+): WorldOutcome {
   const move = moveOneHex(run, hero, target);
   if (!move.ok) return refuse(move.code, move.events);
 
   const progress = structuredClone(run.progress);
   progress.presence = presenceAt(run.world, hero);
-  const stepCommand = {
-    type: 'KNOWLEDGE',
-    payload: {
-      heroId: run.heroId,
-      revision: progress.knowledge.revision,
-      action: { kind: 'step', target },
-    },
-  } as PlayerCommand;
-  const paid = executeProgressCommand(progress, stepCommand, false, run.inventory);
+  const paid = pay(progress);
   if (!paid || !paid.ok)
     return refuse(paid && !paid.ok ? paid.code : 'REJECTED', paid?.events ?? []);
   return arriveAt(run, target, move, paid);

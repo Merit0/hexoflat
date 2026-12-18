@@ -21,16 +21,25 @@ import { testGame } from './game-boards-test-setup';
 import { tokenIdOn, tokenOn } from './token-commands';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 import { withTestHeroBack } from './hero-presence-test-setup';
+import { PLAIN_WALK } from './world-walk-test-setup';
 
 const HERO = 'hero-1';
 const SECRET = 'secret-of-the-server';
 const START = { columnIndex: 2, rowIndex: 2 };
 const TARGET = { columnIndex: 3, rowIndex: 2 };
 
+function watched(run: WorldRun) {
+  putObject(run.world, { columnIndex: 4, rowIndex: 2 }, contentKey('archer-watch'));
+  return run;
+}
+
 function scene(will = 0, locationKey: 'silesia' | 'camping' = 'silesia'): WorldRun {
   const world = createServerWorld(locationKey, 'effort-map', SECRET, HERO, NO_GEAR, testGame());
   world.map = new HexMapBuilder(testGame()).name('effort').width(7).height(7).build();
-  for (const tile of world.map.tiles) tile.isRevealed = true;
+  for (const tile of world.map.tiles) {
+    tile.isRevealed = true;
+    tile.hexBackgroundImagePath = 'ground.png';
+  }
   teleportHero(world, { ...START });
   const run = runOf(world, { progress: emptyProgressState(HERO) });
   run.progress.knowledge.current = will;
@@ -57,12 +66,12 @@ function openOf(run: WorldRun) {
 
 function correct(run: WorldRun) {
   const { challengeId, answer } = openOf(run);
-  return answerEffortStep(run, { challengeId, answer });
+  return answerEffortStep(run, { challengeId, answer }, PLAIN_WALK);
 }
 
 function wrong(run: WorldRun) {
   const { challengeId, answer } = openOf(run);
-  return answerEffortStep(run, { challengeId, answer: answer + 1 });
+  return answerEffortStep(run, { challengeId, answer: answer + 1 }, PLAIN_WALK);
 }
 
 const types = ({ events }: { events: { type: string }[] }) => events.map(({ type }) => type);
@@ -129,17 +138,18 @@ describe('REQ-DELVE-020 an effort step in the world', () => {
     const first = openOf(run);
     const again = asked(run, { columnIndex: 1, rowIndex: 2 });
     expect(openOf(again).challengeId).not.toBe(first.challengeId);
-    expectRefused(again, () => answerEffortStep(again, first), 'EFFORT_CHALLENGE_NOT_FOUND');
+    const stale = () => answerEffortStep(again, first, PLAIN_WALK);
+    expectRefused(again, stale, 'EFFORT_CHALLENGE_NOT_FOUND');
     expect(applied(correct(again)).world.heroCoordinates).toEqual({ columnIndex: 1, rowIndex: 2 });
   });
 
   it('REQ-DELVE-020 the same answer sent twice moves the hero only once', () => {
     const run = asked(scene());
     const { challengeId, answer } = openOf(run);
-    const moved = after(run, answerEffortStep(run, { challengeId, answer }));
+    const moved = after(run, correct(run));
     expectRefused(
       moved,
-      () => answerEffortStep(moved, { challengeId, answer }),
+      () => answerEffortStep(moved, { challengeId, answer }, PLAIN_WALK),
       'EFFORT_CHALLENGE_NOT_FOUND',
     );
     expect(moved.progress.steps).toBe(1);
@@ -196,7 +206,7 @@ describe('REQ-DELVE-020 a refused effort step', () => {
     const never = scene();
     expectRefused(
       never,
-      () => answerEffortStep(never, { challengeId: 'effort:hero-1:1', answer: 12 }),
+      () => answerEffortStep(never, { challengeId: 'effort:hero-1:1', answer: 12 }, PLAIN_WALK),
       'EFFORT_CHALLENGE_NOT_FOUND',
     );
   });
@@ -227,15 +237,28 @@ describe('REQ-DELVE-020 an effort step beside a normal step', () => {
   });
 
   it('REQ-DELVE-020 a watcher ambushes as on a normal step', () => {
-    const watched = (run: WorldRun) => {
-      putObject(run.world, { columnIndex: 4, rowIndex: 2 }, contentKey('archer-watch'));
-      return run;
-    };
     const paid = applied(stepWorld(watched(scene(1)), TARGET));
     const effort = applied(correct(asked(watched(scene()))));
     expect(types(effort)).toEqual(['HERO_MOVED', 'AMBUSH', 'BATTLE_REQUESTED']);
     expect(paid.world.engagement).not.toBeNull();
     expect(effort.world.engagement).toEqual(paid.world.engagement);
+  });
+
+  it('REQ-MOVE-20 an ambushed effort step reports AMBUSH', () => {
+    const run = asked(watched(scene()));
+
+    expect(correct(run)).toMatchObject({
+      walk: { stopReason: 'AMBUSH', steps: [{ coordinates: TARGET, revealed: [] }] },
+    });
+  });
+
+  it('REQ-MOVE-21 an effort step onto a connector reports MAP_CONNECTOR', () => {
+    const run = scene();
+    tileOf(run.world, TARGET).exit = 'W';
+
+    expect(correct(asked(run))).toMatchObject({
+      walk: { stopReason: 'MAP_CONNECTOR', steps: [{ coordinates: TARGET, revealed: [] }] },
+    });
   });
 
   it('REQ-DELVE-020 effort steps do not count toward the Will of the game day', () => {

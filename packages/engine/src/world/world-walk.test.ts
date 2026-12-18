@@ -7,6 +7,7 @@ import { testGame } from './game-boards-test-setup';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 import { stepWorld, type WorldRun } from './world-commands';
 import { walkWorld } from './world-walk';
+import { PLAIN_WALK } from './world-walk-test-setup';
 import { serializeWorld } from './server-world';
 
 const at = (columnIndex: number, rowIndex = 2) => ({ columnIndex, rowIndex });
@@ -26,11 +27,11 @@ function scene(will = 50) {
 }
 
 function walk(run: WorldRun, target: ReturnType<typeof at>) {
-  return walkWorld(run, target, 'PLAYER', (_, step) => step);
+  return walkWorld(run, target, PLAIN_WALK);
 }
 
 function coordinates(outcome: ReturnType<typeof walk>) {
-  return outcome.walk?.steps.map((step) => step.coordinates);
+  return outcome.walk.steps.map((step) => step.coordinates);
 }
 
 describe('WORLD_MOVE_TO', () => {
