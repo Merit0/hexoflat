@@ -3,9 +3,11 @@ import { fakeBoardSnapshot, seedFakeSession } from '@/test-support/fake-session'
 import { snapshot } from '@/test-support/fake-player-server';
 import {
   InvalidWorldResponseError,
-  refusedWorldCommand,
   worldResultOf,
+  type WorldCommandResult,
 } from '@/services/inventory/world-command-result';
+import { InvalidBoardSnapshotError } from './board-snapshot';
+import { installTravelledWorlds } from './served-world';
 import { applyWalk } from './apply-walk';
 
 beforeEach(() => {
@@ -24,9 +26,14 @@ function exampleWalk() {
       { kind: 'hidden' as const, coordinates: last },
     ],
   };
-  const response = {
-    ...refusedWorldCommand('UNUSED'),
+  const response: WorldCommandResult = {
     ok: true,
+    revealed: [],
+    hero: null,
+    events: [],
+    effects: [],
+    steps: [],
+    serverNowMs: null,
     walk: {
       stopReason: 'TARGET_REACHED' as const,
       steps: [
@@ -47,32 +54,21 @@ it('REQ-MOVE-11 places the hero on the last confirmed step', () => {
 it('REQ-MOVE-11 applies the revelations from every step', () => {
   const { board, response } = exampleWalk();
 
-  expect(applyWalk(board, response).cells).toEqual(
-    response.walk.steps.flatMap((step) => step.revealed),
-  );
-  expect(board.cells.map((cell) => cell.kind)).toEqual(['hidden', 'hidden']);
+  expect(applyWalk(board, response).cells.map(({ kind }) => kind)).toEqual([
+    'revealed',
+    'revealed',
+  ]);
 });
 
-it('REQ-BOARD-013 replaces the entire board with the travel snapshot', () => {
+it('REQ-MOVE-11 preserves the source board when revealing cells', () => {
   const { board, response } = exampleWalk();
-  const destination = fakeBoardSnapshot('silesia-north');
 
-  expect(
-    applyWalk(board, {
-      ...response,
-      travel: { locationKey: destination.locationKey, world: destination },
-    }),
-  ).toEqual(destination);
+  applyWalk(board, response);
+
+  expect(board.cells.map(({ kind }) => kind)).toEqual(['hidden', 'hidden']);
 });
 
-it.each([
-  { name: 'walk', walk: { steps: [], stopReason: 'UNKNOWN' } },
-  {
-    name: 'travel',
-    walk: { steps: [], stopReason: 'MAP_CONNECTOR' },
-    travel: { locationKey: 'silesia-north', world: { boardId: 'incomplete' } },
-  },
-])('REQ-MOVE-11 rejects malformed $name at the response boundary', ({ walk, travel }) => {
+it('REQ-MOVE-11 rejects a malformed walk at the response boundary', () => {
   const response = {
     commandId: 'walk',
     result: 'applied' as const,
@@ -81,9 +77,22 @@ it.each([
     events: [],
     revealed: [],
     hero: null,
-    walk,
-    travel,
+    walk: { steps: [], stopReason: 'UNKNOWN' },
   };
 
   expect(() => worldResultOf(response)).toThrow(InvalidWorldResponseError);
 });
+
+it.each(['walk', 'gate'])(
+  'REQ-BOARD-013 rejects a malformed %s destination with the board error',
+  (kind) => {
+    const { response } = exampleWalk();
+    const result = {
+      ...response,
+      walk: kind === 'walk' ? response.walk : undefined,
+      travel: { locationKey: 'silesia-north', world: { boardId: 'incomplete' } },
+    };
+
+    expect(() => installTravelledWorlds(result)).toThrow(InvalidBoardSnapshotError);
+  },
+);

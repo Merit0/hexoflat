@@ -6,6 +6,7 @@
 
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 18.12.2026 | MOVE-b1 | Клік і відповідь зусиллям застосовують серверний маршрут і знімок переходу. Ефекти відтворюються до заміни дошки. | Тест порталу переведено на серверний маршрут. Обробку входу й конфліктів фікстури об’єднано через max-lines. | MOVE-b2: 7 падінь у двох відкладених файлах. MOVE-a3: повтор без знімка та герой на конекторі. WB-1f/1g: див. деталі. |
 | 18.12.2026 | MOVE-a2 | Спільний walker повертає `walk` і знімок сусідньої дошки при переході. Відмова кроку після правильної відповіді теж записує квитанцію. | За згодою Олега оновлено один виклик у вебфікстурі. | До MOVE-b1 веб ігнорує `travel` після кроку зусиллям на конектор, можливий `MAP_MISMATCH`. Відоме падіння REQ-JR-09. |
 | 18.12.2026 | MOVE-a close-out | Рішення Олега: перша відмова не змінює стан, пізніша зберігає пройдені кроки з STEP_REFUSED і кодом. Після переходу туман лише в walk.steps, а конектор переносить тільки якщо він є ціллю. | Повтор читає актуальний знімок дошки за її ID. | MOVE-b для вебу. |
 | 18.12.2026 | MOVE-a | `WORLD_MOVE_TO` прокладає відкритий маршрут і повертає кроки, причину зупинки та знімок після переходу. Повтор відтворює квитанцію без нового руху. | Призначено REQ-MOVE-01–11. | MOVE-b для вебу. Відоме падіння REQ-JR-09. |
@@ -72,6 +73,10 @@
 ## Деталі
 
 Порядок той самий: новіші зверху.
+
+- **MOVE-b1, WB-1f:** `starts an action on the server, locks the tool from the recorded effect and sends no SPEND_WILL`; `finishes the action with a server tick: the loot reaches the bag and the tool is freed`.
+- **MOVE-b1, WB-1f:** `keeps a background tick quiet while the server holds the hero in another place`; `ticks again once the shown world is the place the server holds`; `heals at a fire from the recorded heal effect while the hand still rests on it`.
+- **MOVE-b1, WB-1g:** `enters the cave through the gate the server charged, with the server map and place`.
 
 - **WB-1e, релокація.** Хук звіряє завантажений знімок з активним. Переміщення в межах тієї самої локації може змінити координати, тому порівняння лише `currentLocationKey` пропускало оновлення. Збіг знімків дозволяє уникнути повторної заміни після навігації.
 

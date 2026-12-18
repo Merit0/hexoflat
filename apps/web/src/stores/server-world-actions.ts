@@ -57,32 +57,17 @@ export function applyWorldResultAction(
   host: ServerWorldHost,
   hero: ServerWorldHero,
   result: WorldCommandResult,
-): IHexCoordinates[] {
+): { changed: IHexCoordinates[]; destination?: LocationKey | null } {
   const board = host.snapshot;
-  if (!board || !holdsMap(host, result.mapId)) return [];
+  if (!board || !holdsMap(host, result.mapId)) return { changed: [] };
   const travelling = result.ok && result.travel && result.walk;
   if (result.replayed && !travelling) {
     void host.refetchWorld();
-    return [];
+    return { changed: [] };
   }
   if (!result.replayed) {
-    if (travelling) {
-      const plans = result.events.flatMap((event) => {
-        const opened = containerOpenedOf([event], axialToOffset);
-        return opened ? [planLootFlights(opened)] : [];
-      });
-      const first = plans[0];
-      if (first) {
-        startLootFlights({
-          ...first,
-          flights: plans.flatMap(({ flights }) => flights),
-          totalMs: Math.max(...plans.map(({ totalMs }) => totalMs)),
-        });
-      }
-    } else {
-      const opened = containerOpenedOf(result.events, axialToOffset);
-      if (opened) startLootFlights(planLootFlights(opened));
-    }
+    const opened = containerOpenedOf(result.events, axialToOffset);
+    if (opened) startLootFlights(planLootFlights(opened));
   }
   if (result.ok && !travelling) {
     const served = result.walk ? applyWalk(board, result) : updateBoardSnapshot(board, result);
@@ -97,14 +82,14 @@ export function applyWorldResultAction(
   };
   if (!result.replayed) replayEffects(result.effects, deps);
   if (travelling) {
-    installTravelledWorlds(result, (destination) =>
-      host.swapMap({ kind: 'served', served: applyWalk(board, result, destination) }),
+    const destination = installTravelledWorlds(result, (served) =>
+      host.swapMap({ kind: 'served', served }),
     );
-    return [];
+    return { changed: [], destination };
   }
   const changed = changedWorldCoordinates(board.boardId, result);
   host.markTilesDirty(changed);
-  return changed;
+  return { changed };
 }
 
 export async function refetchWorldAction(host: ServerWorldHost) {
@@ -160,11 +145,12 @@ export async function walkOnServerAction(
     mapId,
     heldBoard: () => (holdsMap(host, mapId) ? host.snapshot : null),
   };
-  const outcome = await walkOnServerWorld(at, command, (result) => {
-    const changed = applyWorldResultAction(host, hero, result);
-    if (!result.replayed) announceDelvePuzzleLost(result.events);
-    return changed;
+  return walkOnServerWorld(at, command, (result) => {
+    const applied = applyWorldResultAction(host, hero, result);
+    if (!result.replayed) {
+      if (result.walk && 'code' in result.walk) showStepRefusal(result.walk.code);
+      announceDelvePuzzleLost(result.events);
+    }
+    return applied;
   });
-  if (outcome.ok && outcome.code) showStepRefusal(outcome.code);
-  return outcome;
 }

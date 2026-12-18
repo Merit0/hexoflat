@@ -80,7 +80,10 @@ export function refusedStep(code: string | undefined): ServerStepOutcome {
 export async function walkOnServerWorld(
   at: { locationKey: LocationKey; mapId: string; heldBoard(): BoardSnapshot | null },
   { type, payload }: WalkCommand,
-  apply: (result: WorldCommandResult) => IHexCoordinates[],
+  apply: (result: WorldCommandResult) => {
+    changed: IHexCoordinates[];
+    destination?: LocationKey | null;
+  },
 ): Promise<ServerStepOutcome> {
   if (!(await ensurePresence(at))) return refusedStep(HERO_ELSEWHERE);
   const result = await sendWorldCommand(type, { expectedMapId: at.mapId, ...payload });
@@ -95,19 +98,13 @@ export async function walkOnServerWorld(
     return refusedStep(MAP_MISMATCH);
   }
   if (!result.replayed && !result.travel) queueStepDescentReveal(board, result);
-  const changed = apply(result);
-  if (result.travel) await routeToLocation(result.travel.locationKey as LocationKey);
+  const { changed, destination } = apply(result);
+  if (destination) await routeToLocation(destination);
   if (result.replayed) return { ok: true, moved: false, ambush: null, changed };
   const walk = result.walk;
   const ambushed = result.events.some((event) => event.type === 'AMBUSH');
   const moved = !!walk?.steps.length;
-  return {
-    ok: true,
-    moved,
-    ambush: ambushed ? (result.engagement ?? null) : null,
-    changed,
-    ...(walk && 'code' in walk ? { code: walk.code } : {}),
-  };
+  return { ok: true, moved, ambush: ambushed ? (result.engagement ?? null) : null, changed };
 }
 
 function queueStepDescentReveal(board: BoardSnapshot, result: WorldCommandResult): void {

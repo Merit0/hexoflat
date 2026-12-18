@@ -5,12 +5,7 @@ export function walkRevealedCells(result: WorldCommandResult): WorldCommandResul
   return [...(result.walk?.steps.flatMap((step) => step.revealed) ?? []), ...result.revealed];
 }
 
-export function applyWalk(
-  board: BoardSnapshot,
-  result: WorldCommandResult,
-  destination?: BoardSnapshot,
-): BoardSnapshot {
-  if (destination) return destination;
+export function applyWalk(board: BoardSnapshot, result: WorldCommandResult): BoardSnapshot {
   const steps = result.walk?.steps ?? [];
   const last = steps.at(-1);
   return updateBoardSnapshot(board, {

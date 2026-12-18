@@ -110,6 +110,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- MOVE-b1: the web sends one `WORLD_MOVE_TO` per explored target and applies the same server walk projection to movement and correct effort answers.
 - MOVE-a2: correct effort answers use the shared walker and return the walk receipt and destination snapshot when they cross a seam.
 - MOVE-a: `WORLD_MOVE_TO` plans an explored route on the server, reports per-step fog and crosses board seams in the same command.
 - SEED-1: client board snapshots omit the world and recipe seeds. Loading a board in the web app initializes no world RNG.

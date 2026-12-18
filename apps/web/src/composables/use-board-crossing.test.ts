@@ -2,6 +2,10 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useHeroStore } from '@/stores/hero-store';
+import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useGameEventsStore } from '@/stores/game-events-store';
+import { PlayerSocket, type PlayerEnvelope } from '@/services/player/player-socket';
+import { i18n } from '@/i18n';
 import { askEffortStep, answerEffortStep, closeEffortStep } from './use-effort-step';
 import { useWorldCellClick } from './use-board-crossing';
 import { fakeBoardSnapshot, fakeStandAt, seedFakeSession } from '@/test-support/fake-session';
@@ -25,6 +29,7 @@ vi.mock('@/services/world/location-navigator', () => ({
 }));
 
 beforeEach(() => {
+  vi.restoreAllMocks();
   routeToLocation.mockReset();
   setActivePinia(createPinia());
   closeEffortStep();
@@ -80,4 +85,70 @@ it('REQ-BOARD-013 clicking a hidden cell sends nothing', async () => {
   await click(hidden.coordinates);
 
   expect(sentCommands).toEqual([]);
+});
+
+it('REQ-BOARD-013 shows a coded walk refusal through the action banner', async () => {
+  const { target } = approachConnector(20);
+  const send = Reflect.get(PlayerSocket.prototype, 'sendWorld');
+  vi.spyOn(PlayerSocket.prototype, 'sendWorld').mockImplementationOnce(async function (
+    this: PlayerSocket,
+    envelope: PlayerEnvelope,
+  ) {
+    const response = await send.call(this, envelope);
+    return {
+      ...response,
+      travel: undefined,
+      walk: {
+        steps: [{ coordinates: target, revealed: [] }],
+        stopReason: 'TRAVEL_REFUSED',
+        code: 'TEST_REFUSAL',
+      },
+    };
+  });
+
+  await useWorldCellClick(askEffortStep)(target);
+
+  expect(useHeroToolStore().actionMessage).toBe(
+    i18n.global.t('moveBlocked.refusedWithCode', { code: 'TEST_REFUSAL' }),
+  );
+});
+
+it('REQ-BOARD-013 crossing a connector leaves the action banner empty', async () => {
+  const { target } = approachConnector(20);
+
+  await useWorldCellClick(askEffortStep)(target);
+
+  expect(useHeroToolStore().actionMessage).toBeNull();
+});
+
+function crossingWithEffects() {
+  const send = Reflect.get(PlayerSocket.prototype, 'sendWorld');
+  return vi.spyOn(PlayerSocket.prototype, 'sendWorld').mockImplementationOnce(async function (
+    this: PlayerSocket,
+    envelope: PlayerEnvelope,
+  ) {
+    const response = await send.call(this, envelope);
+    return {
+      ...response,
+      effects: [
+        { kind: 'log', source: 'world', text: 'first step' },
+        { kind: 'log', source: 'world', text: 'second step' },
+      ],
+    };
+  });
+}
+
+it('REQ-BOARD-013 replays the walk effects before installing the destination', async () => {
+  const { world, target } = approachConnector(20);
+  crossingWithEffects();
+  const push = vi.spyOn(useGameEventsStore(), 'push');
+  const swap = vi.spyOn(world, 'swapMap');
+
+  await useWorldCellClick(askEffortStep)(target);
+
+  expect(push.mock.calls.slice(0, 2)).toEqual([
+    ['world', 'first step', 'ACTION'],
+    ['world', 'second step', 'ACTION'],
+  ]);
+  expect(push.mock.invocationCallOrder[1]).toBeLessThan(swap.mock.invocationCallOrder[0]);
 });

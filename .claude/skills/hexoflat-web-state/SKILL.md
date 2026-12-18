@@ -98,7 +98,7 @@ Read only the file of the topic you touch. Paths are relative to this skill.
 
 | Topic                                | File                             | Read when                                                                                      |
 | ------------------------------------ | -------------------------------- | ---------------------------------------------------------------------------------------------- |
-| World on the server                  | `references/world-server.md`     | you touch world loading, `WORLD_STEP`, travel, actions, ticks, stale answers, effort steps     |
+| World on the server                  | `references/world-server.md`     | you touch world loading, `WORLD_MOVE_TO`, travel, actions, ticks, stale answers, effort steps  |
 | Active map and tool input            | `references/active-map.md`       | you touch board ownership, `useActiveMapContext`, the tool hex, action dispatch or quest input |
 | Battle tab and squads                | `references/battle.md`           | you touch battle UI state, hands, stages, squads on the map, battle collection                 |
 | Quest and loot chests                | `references/quests-loot.md`      | you touch chest loot on the client or Treasure Seeker access                                   |
