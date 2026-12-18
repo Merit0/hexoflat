@@ -19,7 +19,7 @@ import {
   fakeStoredWorldOf,
 } from '@/test-support/fake-player-server';
 import { fakeStandAt, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
-import { crossExitIfStanding } from '@/composables/use-board-crossing';
+import { fakeConnector } from '@/test-support/fake-player-server';
 import { usePortal } from '@/composables/use-portal';
 import { useQuestRunActions } from '@/composables/use-quest-run-actions';
 import { useBattleStore } from './battle-store';
@@ -224,11 +224,11 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
 
   it('REQ-1 travel across a board edge installs the destination snapshot', async () => {
     const { world } = start();
-    const exit = fakeStoredWorldOf('silesia')!.map.tiles.find((tile) => tile.exit === 'N')!;
-    fakeStandAt('silesia', exit.coordinates);
+    const { target, from } = fakeConnector('silesia', 'N');
+    fakeStandAt('silesia', from);
     world.goToLocation('silesia');
 
-    expect(await crossExitIfStanding()).toBe(true);
+    expect(await world.stepOnServer(target)).toMatchObject({ ok: true, moved: true });
 
     expect(storeState()).toMatchInlineSnapshot(`
       {

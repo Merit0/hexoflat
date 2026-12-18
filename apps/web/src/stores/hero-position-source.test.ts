@@ -7,7 +7,7 @@ import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { fakePresence, fakeStoredWorldOf } from '@/test-support/fake-player-server';
 import { fakeWorldSnapshot } from '@/test-support/fake-battle-fixtures';
 import { fakeStandAt, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
-import { crossExitIfStanding } from '@/composables/use-board-crossing';
+import { fakeConnector } from '@/test-support/fake-player-server';
 import { usePortal } from '@/composables/use-portal';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
@@ -70,11 +70,11 @@ describe('where the hero stands after an arrival', () => {
   it('MAPFIX-1 REQ-2: equals the server projection after crossing a board edge', async () => {
     const world = useWorldMapStore();
     const hero = useHeroStore();
-    const exit = fakeStoredWorldOf('silesia')!.map.tiles.find((tile) => tile.exit === 'N')!;
-    fakeStandAt('silesia', exit.coordinates);
+    const { target, from } = fakeConnector('silesia', 'N');
+    fakeStandAt('silesia', from);
     world.goToLocation('silesia');
 
-    expect(await crossExitIfStanding()).toBe(true);
+    expect(await world.stepOnServer(target)).toMatchObject({ ok: true, moved: true });
 
     expect(world.currentLocationKey).toBe('silesia-north');
     expect(fakePresence()?.locationKey).toBe('silesia-north');

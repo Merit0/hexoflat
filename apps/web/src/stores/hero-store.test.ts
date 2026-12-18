@@ -53,11 +53,11 @@ describe('moveHeroTo', () => {
 
     expect(sentCommands.map(({ command }) => command)).toEqual([
       {
-        type: 'WORLD_STEP',
+        type: 'WORLD_MOVE_TO',
         payload: { heroId: 'hero-1', expectedMapId: world.currentMapId, target },
       },
     ]);
-    expect(world.snapshot?.heroCoordinates).toEqual(from);
+    expect(world.snapshot?.heroCoordinates).toEqual(target);
     expect(hero.heroCoordinates).toBe(world.snapshot?.heroCoordinates);
     expect(hero.hero.heroSteps).toBe(1);
   });
@@ -85,10 +85,12 @@ describe('moveHeroTo', () => {
 
     expect(await hero.moveHeroTo(from)).toBe(false);
 
-    expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_STEP']);
+    expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_MOVE_TO']);
     expect(hero.heroCoordinates).toEqual(from);
     expect(world.snapshot?.heroCoordinates).toEqual(from);
-    expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('moveBlocked.tooFar'));
+    expect(useHeroToolStore().actionMessage).toBe(
+      i18n.global.t('moveBlocked.refusedWithCode', { code: 'INVALID_TARGET' }),
+    );
   });
 
   it('REQ-WB-1e displays the server refusal for an occupied hex', async () => {
@@ -102,7 +104,9 @@ describe('moveHeroTo', () => {
     expect(await hero.moveHeroTo(target)).toBe(false);
 
     expect(hero.heroCoordinates).toEqual(from);
-    expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('moveBlocked.blockedTile'));
+    expect(useHeroToolStore().actionMessage).toBe(
+      i18n.global.t('moveBlocked.refusedWithCode', { code: 'NO_ROUTE' }),
+    );
   });
 
   it('REQ-WB-1e leaves an in-flight move in control', async () => {

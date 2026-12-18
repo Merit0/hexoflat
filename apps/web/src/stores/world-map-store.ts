@@ -300,7 +300,7 @@ export const useWorldMapStore = defineStore('world-map-store', {
     },
 
     stepOnServer(coordinates: IHexCoordinates): Promise<ServerStepOutcome> {
-      return this.walkOnServer({ type: 'WORLD_STEP', payload: { target: coordinates } });
+      return this.walkOnServer({ type: 'WORLD_MOVE_TO', payload: { target: coordinates } });
     },
 
     walkOnServer(command: WalkCommand): Promise<ServerStepOutcome> {

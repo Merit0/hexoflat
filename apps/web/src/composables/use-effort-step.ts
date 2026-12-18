@@ -2,7 +2,6 @@ import { computed, ref } from 'vue';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { i18n } from '@/i18n';
-import { crossAfterConfirmedStep } from '@/composables/use-board-crossing';
 import { effortChallenge } from '@/services/effort/effort-projection';
 import {
   announceConfirmedStep,
@@ -73,7 +72,6 @@ export async function answerEffortStep(answer: number): Promise<void> {
     }
     closeEffortStep();
     announceConfirmedStep(hero, outcome.ambush);
-    await crossAfterConfirmedStep(boardId);
   } finally {
     hero.isHeroMoving = false;
     effortBusy.value = false;

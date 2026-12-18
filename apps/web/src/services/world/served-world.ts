@@ -1,3 +1,5 @@
+import { routeToLocation } from '@/services/world/location-navigator';
+import { InvalidWorldResponseError } from '@/services/inventory/world-command-result';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { DELVE_LOCATION } from '@hexoflat/engine/registry/location-key';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
@@ -9,10 +11,10 @@ import {
   parseBoardSnapshot,
   type BoardSnapshot,
 } from './board-snapshot';
+import { walkRevealedCells } from './apply-walk';
 import { queueDescentReveal } from './board-reveals';
 import { fetchWorldDocument } from '@/services/player/world-cache';
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
-import { announceDelvePuzzleLost } from '@/services/delves/delve-messages';
 import type { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { heldItemForHint } from '@/composables/use-stop-tool-when-unequipped';
@@ -68,7 +70,7 @@ export interface ServerStepOutcome {
 }
 
 export type WalkCommand =
-  | { type: 'WORLD_STEP' | 'REQUEST_EFFORT_STEP'; payload: { target: IHexCoordinates } }
+  | { type: 'WORLD_MOVE_TO' | 'REQUEST_EFFORT_STEP'; payload: { target: IHexCoordinates } }
   | { type: 'ANSWER_EFFORT_STEP'; payload: { challengeId: string; answer: number } };
 
 export function refusedStep(code: string | undefined): ServerStepOutcome {
@@ -83,24 +85,37 @@ export async function walkOnServerWorld(
   if (!(await ensurePresence(at))) return refusedStep(HERO_ELSEWHERE);
   const result = await sendWorldCommand(type, { expectedMapId: at.mapId, ...payload });
   if (!result.ok) return refusedStep(result.code);
+  if ((type === 'WORLD_MOVE_TO' || result.travel) && !result.walk) {
+    throw new InvalidWorldResponseError('Missing walk receipt');
+  }
   const board = at.heldBoard();
   if (!board) {
     evictStaleServerWorld(at.locationKey, at.mapId);
     keepStaleAnswer(result);
     return refusedStep(MAP_MISMATCH);
   }
-  if (!result.replayed) queueStepDescentReveal(board, result);
+  if (!result.replayed && !result.travel) queueStepDescentReveal(board, result);
   const changed = apply(result);
+  if (result.travel) await routeToLocation(result.travel.locationKey as LocationKey);
   if (result.replayed) return { ok: true, moved: false, ambush: null, changed };
-  announceDelvePuzzleLost(result.events);
+  const walk = result.walk;
   const ambushed = result.events.some((event) => event.type === 'AMBUSH');
-  const moved = result.events.some((event) => event.type === 'HERO_MOVED');
-  return { ok: true, moved, ambush: ambushed ? (result.engagement ?? null) : null, changed };
+  const moved = !!walk?.steps.length;
+  return {
+    ok: true,
+    moved,
+    ambush: ambushed ? (result.engagement ?? null) : null,
+    changed,
+    ...(walk && 'code' in walk ? { code: walk.code } : {}),
+  };
 }
 
 function queueStepDescentReveal(board: BoardSnapshot, result: WorldCommandResult): void {
   if (!result.events.some(({ type }) => type === 'EFFECT_APPLIED')) return;
-  const cells = [...result.revealed, ...board.cells.filter(({ kind }) => kind === 'revealed')];
+  const cells = [
+    ...walkRevealedCells(result),
+    ...board.cells.filter(({ kind }) => kind === 'revealed'),
+  ];
   const tiles = cells.map(({ coordinates }) => ({
     coordinates,
     isRevealed: true,
@@ -167,8 +182,9 @@ export function changedWorldCoordinates(
   boardId: string,
   result: WorldCommandResult,
 ): IHexCoordinates[] {
+  const revealed = walkRevealedCells(result);
   const redraw = new Map(
-    result.revealed.map(({ coordinates }) => [coordinateKey(coordinates), coordinates]),
+    revealed.map(({ coordinates }) => [coordinateKey(coordinates), coordinates]),
   );
   for (const event of result.tokenEvents ?? []) {
     if (event.payload.boardId !== boardId) continue;
@@ -242,32 +258,33 @@ export async function actOnServerWorld(
 
 export async function travelOnServer(
   at: { locationKey: LocationKey; mapId: string; from: IHexCoordinates },
-  via: { kind: 'exit' } | { kind: 'gate'; coordinates: IHexCoordinates },
+  via: { kind: 'gate'; coordinates: IHexCoordinates },
 ): Promise<WorldCommandResult> {
   if (!(await ensurePresence(at))) return refusedWorldCommand(HERO_ELSEWHERE, at.mapId);
-  const body =
-    via.kind === 'exit'
-      ? via
-      : {
-          kind: 'gate',
-          coordinates: {
-            columnIndex: via.coordinates.columnIndex,
-            rowIndex: via.coordinates.rowIndex,
-          },
-        };
-  return sendWorldCommand('WORLD_TRAVEL', { expectedMapId: at.mapId, via: body });
+  const { columnIndex, rowIndex } = via.coordinates;
+  return sendWorldCommand('WORLD_TRAVEL', {
+    expectedMapId: at.mapId,
+    via: { kind: via.kind, coordinates: { columnIndex, rowIndex } },
+  });
 }
 
-export function installTravelledWorlds(result: WorldCommandResult): LocationKey | null {
+export function installTravelledWorlds(
+  result: WorldCommandResult,
+  arrive?: (destination: BoardSnapshot) => void,
+): LocationKey | null {
   if (!result.ok) return null;
   const { travel } = result;
-  const destination = travel ? parseBoardSnapshot(travel.world) : null;
+  const destination = travel && parseBoardSnapshot(travel.world);
+  if (destination && destination.locationKey !== travel.locationKey) {
+    throw new InvalidBoardSnapshotError('Travel location does not match the destination snapshot');
+  }
   const touched = (result.touched ?? []).map(({ world }) => parseBoardSnapshot(world));
   if (destination) {
     forgetServerWorld(DELVE_LOCATION);
     rememberServerWorld(destination);
   }
   for (const snapshot of touched) rememberServerWorld(snapshot);
+  if (destination) arrive?.(destination);
   return destination?.locationKey ?? null;
 }
 

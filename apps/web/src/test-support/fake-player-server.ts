@@ -21,7 +21,6 @@ import {
   openPortalWorld,
   requestEffortStep,
   travelWorld,
-  stepWorld,
   tickWorld,
   type ServerWorld,
   type WorldClientHint,
@@ -36,6 +35,11 @@ import {
   teleportHero,
 } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import type { TravelArrival } from '@hexoflat/engine/world/travel-types';
+import { walkWorld } from '@hexoflat/engine/world/world-walk';
+import { canEnter, HERO_ARRIVAL } from '@hexoflat/engine/boards/board-queries';
+import { boardCellsWithTokens } from '@hexoflat/engine/world/token-commands';
+import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { PLAIN_WALK } from '@hexoflat/engine/world/world-walk-test-setup';
 import type {
   HeroSnapshot,
@@ -192,6 +196,16 @@ export function fakeStoredWorldOf(locationKey: string): ServerWorld | null {
   return [...storedWorlds.values()].find((stored) => stored.locationKey === locationKey) ?? null;
 }
 
+export function fakeConnector(location: string, side: 'N' | 'S') {
+  const { map } = fakeStoredWorldOf(location)!;
+  const exit = map.tiles.find((tile) => tile.exit === side)!;
+  const board = boardCellsWithTokens(map);
+  const from = getHexNeighbors(exit.coordinates)
+    .map((at) => map.tileAt(at))
+    .find((tile) => !tile?.exit && canEnter(tile, HERO_ARRIVAL, board))!.coordinates;
+  return { target: exit.coordinates, from };
+}
+
 export function fakePresence() {
   return store!.progress.state.presence;
 }
@@ -300,56 +314,64 @@ function handleWorld(envelope: PlayerEnvelope) {
   const finders = fakeFinders(run.world);
   if (type === 'WORLD_BATTLE') return battleFake(envelope, base, { ...run, ...finders });
   if (type === 'WORLD_TRAVEL' || type === 'WORLD_PORTAL_ENTER') {
-    return travelFake(envelope, base, { ...run, ...finders });
+    const travelRun = { ...run, ...finders };
+    const via = (envelope.command.payload as { via: Parameters<typeof travelWorld>[1] }).via;
+    const outcome =
+      type === 'WORLD_TRAVEL' ? travelWorld(travelRun, via) : enterPortalWorld(travelRun);
+    return travelFake(base, run.world, outcome);
   }
   const previouslyHidden = hiddenCellsOf(run.world.map);
+  const movement =
+    type === 'WORLD_MOVE_TO'
+      ? walkWorld(run, payload.target, PLAIN_WALK)
+      : type === 'ANSWER_EFFORT_STEP'
+        ? answerEffortStep(run, payload, PLAIN_WALK)
+        : undefined;
   const outcome =
-    type === 'WORLD_STEP'
-      ? stepWorld(run, payload.target)
-      : type === 'REQUEST_EFFORT_STEP'
-        ? requestEffortStep(run, payload.target)
-        : type === 'ANSWER_EFFORT_STEP'
-          ? answerEffortStep(run, payload, PLAIN_WALK)
-          : type === 'WORLD_ACTION'
-            ? actWorld(run, {
-                heroId: s.heroId,
-                coordinates: payload.coordinates,
-                actionType: payload.actionType,
-                toolKey: payload.toolKey,
-                now: run.now,
-              })
-            : type === 'WORLD_PORTAL_OPEN'
-              ? openPortalWorld(run, payload.target)
-              : type === 'WORLD_PORTAL_CLOSE'
-                ? closePortalWorld({ ...run, ...finders })
-                : tickWorld(run);
+    movement ??
+    (type === 'REQUEST_EFFORT_STEP'
+      ? requestEffortStep(run, payload.target)
+      : type === 'WORLD_ACTION'
+        ? actWorld(run, {
+            heroId: s.heroId,
+            coordinates: payload.coordinates,
+            actionType: payload.actionType,
+            toolKey: payload.toolKey,
+            now: run.now,
+          })
+        : type === 'WORLD_PORTAL_OPEN'
+          ? openPortalWorld(run, payload.target)
+          : type === 'WORLD_PORTAL_CLOSE'
+            ? closePortalWorld({ ...run, ...finders })
+            : tickWorld(run));
+  let walk = movement?.kind === 'walk' ? movement.walk : undefined;
+  if (outcome.ok && walk?.stopReason === 'MAP_CONNECTOR') {
+    const crossed = travelWorld({ ...run, ...finders, ...outcome }, { kind: 'exit' });
+    if (crossed.ok) {
+      return {
+        ...travelFake(base, run.world, crossed),
+        events: [...outcome.events, ...crossed.events],
+        effects: [...outcome.effects, ...crossed.effects],
+        walk,
+      };
+    }
+    walk = { steps: walk.steps, stopReason: 'TRAVEL_REFUSED', code: crossed.code };
+  }
+  const reply = { ...base, walk, events: outcome.events, effects: outcome.effects };
   if (!outcome.ok) {
     return {
-      ...base,
-      events: outcome.events,
-      effects: outcome.effects,
+      ...reply,
       result: 'rejected' as const,
       code: outcome.code,
       hero: presenceOn(run.world),
       aggregates: snapshot().aggregates,
     };
   }
-  world = outcome.world;
-  storedWorlds.set(outcome.world.mapId, outcome.world);
-  for (const other of outcome.touched ?? []) storedWorlds.set(other.mapId, other);
-  s.progress = { revision: s.progress.revision + 1, state: outcome.progress };
-  if (outcome.inventory !== s.inventory.state) {
-    s.inventory = { revision: s.inventory.revision + 1, state: outcome.inventory };
-  }
+  saveFakeWorld(outcome.world, outcome);
   return {
-    ...base,
-    touched: (outcome.touched ?? []).map((other) => ({
-      locationKey: other.locationKey,
-      world: clientWorld(other),
-    })),
-    events: outcome.events,
+    ...reply,
+    touched: (outcome.touched ?? []).map(fixtureWorldDocument),
     revealed: revealedCellsOf(outcome.world, previouslyHidden, 'PLAYER'),
-    effects: outcome.effects,
     engagement: clientEngagement(outcome.world),
     result: 'applied' as const,
     hero: presenceOn(outcome.world),
@@ -372,15 +394,48 @@ function fakeFinders(current: ServerWorld) {
   };
 }
 
-function travelFake(
-  envelope: PlayerEnvelope,
-  base: { commandId: string; revealed: never[]; effects: never[]; events: never[] },
-  run: Parameters<typeof tickWorld>[0] & ReturnType<typeof fakeFinders>,
+const fixtureWorldDocument = (held: ServerWorld) => ({
+  locationKey: held.locationKey,
+  world: clientWorld(held),
+});
+
+function saveFakeWorld(
+  next: ServerWorld,
+  outcome: {
+    progress: Store['progress']['state'];
+    inventory: Store['inventory']['state'];
+    touched?: readonly ServerWorld[];
+  },
 ) {
   const s = store!;
-  const via = (envelope.command.payload as { via: Parameters<typeof travelWorld>[1] }).via;
-  const outcome =
-    envelope.command.type === 'WORLD_TRAVEL' ? travelWorld(run, via) : enterPortalWorld(run);
+  world = next;
+  for (const held of [next, ...(outcome.touched ?? [])]) storedWorlds.set(held.mapId, held);
+  s.progress = { revision: s.progress.revision + 1, state: outcome.progress };
+  if (outcome.inventory !== s.inventory.state) {
+    s.inventory = { revision: s.inventory.revision + 1, state: outcome.inventory };
+  }
+}
+
+function saveFakeTravel(travel: TravelArrival) {
+  const { departed, destination, removed, touched } = travel;
+  for (const [mapId, held] of storedWorlds) {
+    if (held.locationKey === departed.locationKey) storedWorlds.delete(mapId);
+  }
+  if (!removed.includes(departed.mapId)) storedWorlds.set(departed.mapId, departed);
+  saveFakeWorld(destination, travel);
+  return {
+    travel: fixtureWorldDocument(destination),
+    touched: [departed, ...touched]
+      .filter((other) => !removed.includes(other.mapId))
+      .map(fixtureWorldDocument),
+  };
+}
+
+function travelFake(
+  base: { commandId: string; revealed: never[]; effects: never[]; events: never[] },
+  origin: ServerWorld,
+  outcome: ReturnType<typeof travelWorld>,
+) {
   if (!outcome.ok) {
     return {
       ...base,
@@ -388,35 +443,18 @@ function travelFake(
       effects: outcome.effects,
       result: 'rejected' as const,
       code: outcome.code,
-      hero: presenceOn(run.world),
+      hero: presenceOn(origin),
       aggregates: snapshot().aggregates,
     };
   }
-  const { departed, destination, removed, touched } = outcome;
-  for (const [mapId, held] of storedWorlds) {
-    if (held.locationKey === departed.locationKey) storedWorlds.delete(mapId);
-  }
-  if (!removed.includes(departed.mapId)) storedWorlds.set(departed.mapId, departed);
-  storedWorlds.set(destination.mapId, destination);
-  for (const other of touched) storedWorlds.set(other.mapId, other);
-  world = destination;
-  s.progress = { revision: s.progress.revision + 1, state: outcome.progress };
-  if (outcome.inventory !== s.inventory.state) {
-    s.inventory = { revision: s.inventory.revision + 1, state: outcome.inventory };
-  }
+  const travel = saveFakeTravel(outcome);
   return {
     ...base,
     events: outcome.events,
     effects: outcome.effects,
     result: 'applied' as const,
-    hero: presenceOn(destination),
-    touched: [departed, ...touched]
-      .filter((other) => !removed.includes(other.mapId))
-      .map((other) => ({
-        locationKey: other.locationKey,
-        world: clientWorld(other),
-      })),
-    travel: { locationKey: destination.locationKey, world: clientWorld(destination) },
+    hero: presenceOn(outcome.destination),
+    ...travel,
     aggregates: snapshot().aggregates,
   };
 }

@@ -18,14 +18,23 @@ import { i18n } from '@/i18n';
 import { applyDelveProjection } from '@/services/delves/delve-projection';
 import { refusedWorldCommand } from '@/services/inventory/world-command-result';
 import * as servedWorld from '@/services/world/served-world';
-import { fakePlaceHero, fakeStoredWorldOf } from '@/test-support/fake-player-server';
-import { fakeStandIn, seedFakeSession, showFakeHeroAt } from '@/test-support/fake-session';
+import {
+  fakeConnector,
+  fakeProgressRow,
+  fakeStoredWorldOf,
+} from '@/test-support/fake-player-server';
+import {
+  fakeStandAt,
+  fakeStandIn,
+  seedFakeSession,
+  showFakeHeroAt,
+} from '@/test-support/fake-session';
 import { useBattleStore } from '@/stores/battle-store';
 import { testDeploy } from '@/stores/battle-store.fixture';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroStore } from '@/stores/hero-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
-import { crossExitIfStanding } from './use-board-crossing';
+import { sendWorldCommand } from '@/services/inventory/inventory-sync';
 import { usePortal } from './use-portal';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 import { participantsOf } from '@hexoflat/engine/battle/participants';
@@ -214,17 +223,36 @@ describe('usePortal', () => {
     expect(portalHexes(world.map as HexMapModel)).toEqual([coordinateKey(campHex)]);
   });
 
-  it('another transition (crossing an atlas exit) closes the pair and removes the origin portal', async () => {
-    const { hero, world, target } = startInSilesia();
-    await usePortal().openPortal(target);
-    const exit = (world.map as HexMapModel).tiles.find((tile) => tile.exit === 'N')!;
-    showFakeHeroAt({ ...exit.coordinates });
+  it('REQ-BOARD-013 closes a portal pair when the server walk crosses an atlas exit', async () => {
+    const hero = useHeroStore();
+    const world = useWorldMapStore();
+    hero.hero.id = 'hero-1';
+    seedFakeSession('hero-1', { will: 20, skills: { a_crest: 1, a_teleport: 6 } });
+    const inventory = useHeroInventoryStore();
+    inventory.hydrate();
+    inventory.putToInventory(SCROLL, 1);
+    fakeStandIn('silesia');
+    world.goToLocation('silesia');
+    const map = fakeStoredWorldOf('silesia')!.map;
+    const portalTarget = getHexNeighbors(hero.heroCoordinates!).find((at) => {
+      const tile = map.tileAt(at);
+      return tile?.terrain === 'ground' && !tile.exit && !tokenOn(map, tile);
+    })!;
+    const opened = await sendWorldCommand('WORLD_PORTAL_OPEN', {
+      expectedMapId: world.currentMapId!,
+      target: portalTarget,
+    });
+    expect(opened.ok).toBe(true);
+    expect(fakeProgressRow().state.portal).not.toBeNull();
+    const { target, from } = fakeConnector('silesia', 'N');
+    fakeStandAt('silesia', from);
+    world.goToLocation('silesia');
 
-    fakePlaceHero(exit.coordinates);
-    const crossed = await crossExitIfStanding();
+    const crossed = await world.stepOnServer(target);
 
-    expect(crossed).toBe(true);
-    expect(hero.portal).toBeNull();
+    expect(crossed).toMatchObject({ ok: true, moved: true });
+    expect(world.currentLocationKey).toBe('silesia-north');
+    expect(fakeProgressRow().state.portal).toBeNull();
     expect(storedPortalHexes('silesia')).toBe(0);
   });
 

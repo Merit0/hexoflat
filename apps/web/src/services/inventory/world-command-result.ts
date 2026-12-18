@@ -2,6 +2,7 @@ import {
   cellCoordinatesSchema,
   clientWorldSnapshotSchema,
   revealedCellsResponseSchema,
+  worldWalkSchema,
 } from '@hexoflat/engine/world/server-world';
 import { z } from 'zod';
 import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
@@ -12,7 +13,7 @@ import type { WorldCommandResponse } from '@/services/player/player-socket';
 export type TWorldCommand =
   | 'DEV_RESET_DELVES'
   | 'WORLD_ENTER'
-  | 'WORLD_STEP'
+  | 'WORLD_MOVE_TO'
   | 'REQUEST_EFFORT_STEP'
   | 'ANSWER_EFFORT_STEP'
   | 'WORLD_ACTION'
@@ -34,6 +35,7 @@ export interface WorldCommandResult {
   effects: WorldEffect[];
   engagement?: ClientEngagement | null;
   travel?: WorldCommandResponse['travel'];
+  walk?: z.infer<typeof worldWalkSchema>;
   touched?: WorldCommandResponse['touched'];
   steps: NonNullable<WorldCommandResponse['steps']>;
   serverNowMs: number | null;
@@ -65,6 +67,7 @@ const worldProjectionSchema = revealedCellsResponseSchema.extend({
     })
     .nullable(),
   engagement: clientWorldSnapshotSchema.shape.engagement.optional(),
+  walk: worldWalkSchema.optional(),
 });
 
 export class InvalidWorldResponseError extends Error {
@@ -77,26 +80,29 @@ export class InvalidWorldResponseError extends Error {
 }
 
 export function worldResultOf(response: WorldCommandResponse, mapId?: string): WorldCommandResult {
+  const receipt = 'walk' in response ? response.walk : undefined;
   const projection = worldProjectionSchema.safeParse({
     revealed: response.revealed,
     hero: response.hero,
     engagement: response.engagement,
+    walk: receipt,
   });
   if (!projection.success) throw new InvalidWorldResponseError(projection.error);
   const common = {
     ...projection.data,
+    travel: response.travel,
     tokenEvents: response.tokenEvents,
     events: response.events as DomainEvent[],
     effects: response.effects as WorldEffect[],
-    travel: response.travel,
     touched: response.touched,
     steps: response.steps ?? [],
     serverNowMs: response.serverNowMs ?? null,
     ...(response.replayed ? { replayed: true } : {}),
     ...(mapId ? { mapId } : {}),
   };
-  if (response.result !== 'applied') {
-    return { ...common, ok: false, code: response.code ?? response.result };
-  }
-  return { ...common, ok: true, ...(response.code ? { code: response.code } : {}) };
+  const status =
+    response.result === 'applied'
+      ? { ok: true, code: response.code }
+      : { ok: false, code: response.code ?? response.result };
+  return { ...common, ...status };
 }

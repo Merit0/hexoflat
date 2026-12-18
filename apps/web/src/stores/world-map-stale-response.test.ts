@@ -116,7 +116,7 @@ function ensureRequests(): string[] {
 
 function stepsSent(): string[] {
   return sentCommands
-    .filter((sent) => sent.command.type === 'WORLD_STEP')
+    .filter((sent) => sent.command.type === 'WORLD_MOVE_TO')
     .map((sent) => (sent.command.payload as { expectedMapId: string }).expectedMapId);
 }
 
@@ -222,7 +222,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
   it('sends the shown map id with every world command', async () => {
     const { hero, world, map } = inSilesia();
     await world.stepOnServer(walkableNeighbour(map, hero.heroCoordinates!));
-    const step = sentCommands.find((sent) => sent.command.type === 'WORLD_STEP')!;
+    const step = sentCommands.find((sent) => sent.command.type === 'WORLD_MOVE_TO')!;
     expect(step.command.payload).toMatchObject({ expectedMapId: world.currentMapId });
   });
 
@@ -231,7 +231,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     const target = walkableNeighbour(map, hero.heroCoordinates!);
     const silesia = world.snapshot;
     const camp = readCachedWorld('camping')!;
-    answerAfterMapChange('WORLD_STEP', () => world.goToLocation('camping'));
+    answerAfterMapChange('WORLD_MOVE_TO', () => world.goToLocation('camping'));
 
     const moved = await world.stepOnServer(target);
 
@@ -287,7 +287,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     const moved = await world.stepOnServer(second);
 
     expect(moved).toMatchObject({ ok: false });
-    expect(sentCommands.map((sent) => sent.command.type)).toEqual(['WORLD_STEP']);
+    expect(sentCommands.map((sent) => sent.command.type)).toEqual(['WORLD_MOVE_TO']);
     expect(inventorySession.presence?.mapId).toBe('moved-on-server');
     expect(mismatches).toHaveBeenCalledTimes(1);
     expect(inventorySession.steps).toBe(0);
@@ -348,7 +348,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     expect(await world.stepOnServer(next)).toMatchObject({ ok: true, moved: true });
     expect(
       sentCommands
-        .filter((sent) => sent.command.type === 'WORLD_STEP')
+        .filter((sent) => sent.command.type === 'WORLD_MOVE_TO')
         .map((sent) => (sent.command.payload as { expectedMapId: string }).expectedMapId),
     ).toEqual(['silesia-map', 'silesia-remade']);
     view.unmount();
@@ -400,7 +400,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
   it('REQ-8: a dropped stale step evicts the cached document of its location, and the next entry there asks the server', async () => {
     const { hero, world, map } = inSilesia();
     const target = walkableNeighbour(map, hero.heroCoordinates!);
-    answerAfterMapChange('WORLD_STEP', () => world.goToLocation('camping'));
+    answerAfterMapChange('WORLD_MOVE_TO', () => world.goToLocation('camping'));
 
     expect(await world.stepOnServer(target)).toMatchObject({ ok: false });
     expect(cachedServerWorld('silesia')).toBeNull();
@@ -420,7 +420,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     const { hero, world, map } = inSilesia();
     const target = walkableNeighbour(map, hero.heroCoordinates!);
     const remade = remadeSilesia();
-    answerAfterMapChange('WORLD_STEP', () => {
+    answerAfterMapChange('WORLD_MOVE_TO', () => {
       holdServedWorld(remade);
       world.swapMap({
         kind: 'served',

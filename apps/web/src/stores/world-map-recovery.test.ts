@@ -193,8 +193,8 @@ describe('recovering the map the server holds (MAPFIX-6)', () => {
 
     const stale = { expectedMapId: 'silesia-map', target: { columnIndex: 0, rowIndex: 0 } };
     const answers = await Promise.all([
-      sendWorldCommand('WORLD_STEP', stale),
-      sendWorldCommand('WORLD_STEP', stale),
+      sendWorldCommand('WORLD_MOVE_TO', stale),
+      sendWorldCommand('WORLD_MOVE_TO', stale),
     ]);
     release();
     await vi.waitFor(() => expect(world.currentMapId).toBe('silesia-remade'));

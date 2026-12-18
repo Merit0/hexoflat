@@ -92,7 +92,7 @@ describe('a world the server holds', () => {
     expect(world.snapshot?.questEntrances).toBeUndefined();
   });
 
-  it('walks one hex through WORLD_STEP and takes the fog from the server, without ARRIVE', async () => {
+  it('walks one hex through WORLD_MOVE_TO and takes the fog from the server, without ARRIVE', async () => {
     const { hero, world, served } = setup();
     world.goToLocation('silesia');
     const here = hero.heroCoordinates!;
@@ -115,7 +115,7 @@ describe('a world the server holds', () => {
       hiddenBefore,
     );
     const types = sentCommands.map((c) => c.command.type);
-    expect(types).toContain('WORLD_STEP');
+    expect(types).toContain('WORLD_MOVE_TO');
     expect(types).not.toContain('ARRIVE');
   });
 
@@ -125,7 +125,7 @@ describe('a world the server holds', () => {
     const here = { ...hero.heroCoordinates! };
     const refused = await world.stepOnServer({ columnIndex: 250, rowIndex: 250 });
     expect(refused).toMatchObject({ ok: false });
-    expect(sentCommands.some((c) => c.command.type === 'WORLD_STEP')).toBe(true);
+    expect(sentCommands.some((c) => c.command.type === 'WORLD_MOVE_TO')).toBe(true);
     expect(hero.heroCoordinates).toEqual(here);
   });
 });

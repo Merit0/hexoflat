@@ -241,7 +241,7 @@ describe('MAPFIX-7 #2: the latest map request wins', () => {
     const { hero, world } = scene('silesia');
     const old = world.snapshot;
     const target = freeNeighbour(fakeStoredWorldOf('silesia')!.map, hero.heroCoordinates!);
-    const answer = holdAnswerOf('WORLD_STEP');
+    const answer = holdAnswerOf('WORLD_MOVE_TO');
 
     const pending = world.stepOnServer(target);
     await answer.sent;
@@ -380,7 +380,7 @@ describe('MAPFIX-7 #7: drop the render, never the server effect', () => {
   it('a step answer after the map changed resyncs the held map once', async () => {
     const { hero, world } = scene('silesia');
     const target = freeNeighbour(fakeStoredWorldOf('silesia')!.map, hero.heroCoordinates!);
-    const answer = holdAnswerOf('WORLD_STEP');
+    const answer = holdAnswerOf('WORLD_MOVE_TO');
     vi.mocked(apiClient.post).mockClear();
 
     const walking = world.stepOnServer(target);

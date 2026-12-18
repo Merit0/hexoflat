@@ -1,3 +1,6 @@
+import { announceDelvePuzzleLost } from '@/services/delves/delve-messages';
+import { showStepRefusal } from '@/services/hero-movement/land-step';
+import { applyWalk } from '@/services/world/apply-walk';
 import { updateBoardSnapshot, type BoardSnapshot } from '@/services/world/board-snapshot';
 import { axialToOffset } from '@hexoflat/engine/utils/hex-utils';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
@@ -10,6 +13,7 @@ import {
   replayEffects,
   buildClientHint,
   hasDueWork,
+  installTravelledWorlds,
   refetchServedWorld,
   refusedStep,
   tickServerWorld,
@@ -56,13 +60,34 @@ export function applyWorldResultAction(
 ): IHexCoordinates[] {
   const board = host.snapshot;
   if (!board || !holdsMap(host, result.mapId)) return [];
-  if (result.replayed) {
+  const travelling = result.ok && result.travel && result.walk;
+  if (result.replayed && !travelling) {
     void host.refetchWorld();
     return [];
   }
-  const opened = containerOpenedOf(result.events, axialToOffset);
-  if (opened) startLootFlights(planLootFlights(opened));
-  if (result.ok) host.swapMap({ kind: 'updated', served: updateBoardSnapshot(board, result) });
+  if (!result.replayed) {
+    if (travelling) {
+      const plans = result.events.flatMap((event) => {
+        const opened = containerOpenedOf([event], axialToOffset);
+        return opened ? [planLootFlights(opened)] : [];
+      });
+      const first = plans[0];
+      if (first) {
+        startLootFlights({
+          ...first,
+          flights: plans.flatMap(({ flights }) => flights),
+          totalMs: Math.max(...plans.map(({ totalMs }) => totalMs)),
+        });
+      }
+    } else {
+      const opened = containerOpenedOf(result.events, axialToOffset);
+      if (opened) startLootFlights(planLootFlights(opened));
+    }
+  }
+  if (result.ok && !travelling) {
+    const served = result.walk ? applyWalk(board, result) : updateBoardSnapshot(board, result);
+    host.swapMap({ kind: 'updated', served });
+  }
   const deps: ReplayDeps = {
     tool: useHeroToolStore(),
     gathering: useGatheringStore(),
@@ -70,7 +95,13 @@ export function applyWorldResultAction(
     hero,
     tileAt: (coordinates) => host.getTileAt(coordinates),
   };
-  replayEffects(result.effects, deps);
+  if (!result.replayed) replayEffects(result.effects, deps);
+  if (travelling) {
+    installTravelledWorlds(result, (destination) =>
+      host.swapMap({ kind: 'served', served: applyWalk(board, result, destination) }),
+    );
+    return [];
+  }
   const changed = changedWorldCoordinates(board.boardId, result);
   host.markTilesDirty(changed);
   return changed;
@@ -129,5 +160,11 @@ export async function walkOnServerAction(
     mapId,
     heldBoard: () => (holdsMap(host, mapId) ? host.snapshot : null),
   };
-  return walkOnServerWorld(at, command, (result) => applyWorldResultAction(host, hero, result));
+  const outcome = await walkOnServerWorld(at, command, (result) => {
+    const changed = applyWorldResultAction(host, hero, result);
+    if (!result.replayed) announceDelvePuzzleLost(result.events);
+    return changed;
+  });
+  if (outcome.ok && outcome.code) showStepRefusal(outcome.code);
+  return outcome;
 }

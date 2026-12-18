@@ -16,7 +16,7 @@ import { apiClient } from '@/api/client';
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import { evictStaleServerWorld } from '@/services/player/world-sync';
 import { reportMapMismatch } from '@/services/world/presence-location';
-import { crossExitIfStanding } from '@/composables/use-board-crossing';
+import { fakeConnector } from '@/test-support/fake-player-server';
 import { usePortal } from '@/composables/use-portal';
 import { giveUpQuest, pauseQuest, returnFromQuest } from '@/services/quests/quest-run-commands';
 import { applyQuestRun, resetQuestRun } from '@/services/quests/quest-run-projection';
@@ -288,12 +288,12 @@ describe('REQ-7: other ways to change the map still swap it once', () => {
 
   it('REQ-7 board crossing swaps the active board once', async () => {
     const { world, swaps } = inScene('silesia');
-    const exit = fakeStoredWorldOf('silesia')!.map.tiles.find((tile) => tile.exit === 'N')!;
-    fakeStandAt('silesia', exit.coordinates);
+    const { target, from } = fakeConnector('silesia', 'N');
+    fakeStandAt('silesia', from);
     world.goToLocation('silesia');
     swaps.length = 0;
 
-    expect(await crossExitIfStanding()).toBe(true);
+    expect(await world.stepOnServer(target)).toMatchObject({ ok: true, moved: true });
     await settle();
 
     expect(fakeRouter.log).toEqual(['world:silesia-north']);
