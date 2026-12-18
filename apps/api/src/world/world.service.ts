@@ -5,6 +5,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { hiddenCellsOf } from '@hexoflat/engine/world/hero-sight-reveal';
+import { walkWorld } from '@hexoflat/engine/world/world-walk';
 import {
   AGGREGATE_KINDS,
   WORLD_COMMAND_SCHEMAS,
@@ -26,7 +27,7 @@ import {
   projectWorldForClient,
   requestEffortStep,
   serializeWorld,
-  stepWorld,
+  worldWalkSchema,
   tickWorld,
   type BattleStep,
   type BattleWorldOutcome,
@@ -139,10 +140,10 @@ const responseAggregateSchema = z.strictObject({
 const responseAggregatesSchema = z.partialRecord(z.enum(AGGREGATE_KINDS), responseAggregateSchema);
 const responseBoardSchema = z.strictObject({
   locationKey: clientWorldSnapshotSchema.shape.locationKey,
-  world: z.unknown(),
+  world: clientWorldSnapshotSchema,
 });
 
-export const worldResponseSchema = revealedCellsResponseSchema.extend({
+const baseWorldResponseSchema = revealedCellsResponseSchema.extend({
   commandId: z.uuid(),
   result: z.enum(['applied', 'rejected', 'conflict']),
   code: z.string().optional(),
@@ -153,7 +154,6 @@ export const worldResponseSchema = revealedCellsResponseSchema.extend({
   touched: z.array(responseBoardSchema).optional(),
   travel: responseBoardSchema.optional(),
   engagement: clientWorldSnapshotSchema.shape.engagement.optional(),
-  steps: z.array(z.custom<BattleStep>()).optional(),
   serverNowMs: z.number().optional(),
   hero: z
     .strictObject({
@@ -163,6 +163,22 @@ export const worldResponseSchema = revealedCellsResponseSchema.extend({
     })
     .nullable(),
   aggregates: responseAggregatesSchema,
+});
+
+const worldReceiptSchema = baseWorldResponseSchema.pick({ hero: true, revealed: true }).extend({
+  walk: worldWalkSchema.optional(),
+  destinationMapId: z.string().min(1).optional(),
+});
+export const worldResponseSchema = baseWorldResponseSchema.extend({
+  walk: worldWalkSchema.optional(),
+  steps: z
+    .array(
+      z.strictObject({
+        events: baseWorldResponseSchema.shape.events,
+        battle: z.custom<BattleStep['battle']>(),
+      }),
+    )
+    .optional(),
 });
 
 export type WorldResponse = z.infer<typeof worldResponseSchema>;
@@ -198,6 +214,7 @@ function parseWorldResponse<T>(schema: z.ZodType<T>, response: T): T {
 
 const SURFACE_OF_DELVES = mainBoardOf(LOCATION_DIMENSIONS[CAMP_LOCATION]);
 const SQUAD_EVENT_PROJECTION = 'SQUAD_EVENT_PROJECTION';
+const WORLD_MOVEMENT_RECEIPT = 'WORLD_MOVEMENT_RECEIPT';
 
 function trackWorldProgress<T extends { ok: boolean; events: DomainEvent[] }>(
   before: ProgressState,
@@ -495,13 +512,16 @@ export class WorldService {
       }
       const events = readJournalEvents(prior.events);
       const projection = events.find(({ type }) => type === SQUAD_EVENT_PROJECTION);
-      return {
+      const receipt = events.find(({ type }) => type === WORLD_MOVEMENT_RECEIPT);
+      const response = {
         commandId,
         result: prior.result,
         ...(prior.reason ? { code: prior.reason } : {}),
         replayed: true,
         events: projectSquadEvents(
-          events.filter(({ type }) => type !== SQUAD_EVENT_PROJECTION),
+          events.filter(
+            ({ type }) => type !== SQUAD_EVENT_PROJECTION && type !== WORLD_MOVEMENT_RECEIPT,
+          ),
           (projection?.payload as SquadEventProjection | undefined) ?? { visibleSquadIds: [] },
         ),
         revealed: [],
@@ -512,6 +532,21 @@ export class WorldService {
           progress: projectAggregate(progress),
         },
       };
+      if (!receipt) return response;
+      const { destinationMapId, ...movement } = worldReceiptSchema.parse(receipt.payload);
+      if (!destinationMapId) return { ...response, ...movement };
+      const destination = await loadWorld(
+        tx,
+        { expeditionId, heroId, presence: progress.state.presence, now: Date.now() },
+        destinationMapId,
+      );
+      return {
+        ...response,
+        ...movement,
+        ...(destination
+          ? { travel: { locationKey: destination.locationKey, world: clientWorld(destination) } }
+          : {}),
+      };
     }
 
     const projection: SquadEventProjection = { visibleSquadIds: [] };
@@ -520,6 +555,7 @@ export class WorldService {
       events: DomainEvent[],
       reason: string | null,
       newRevision: number | null,
+      receipt?: z.infer<typeof worldReceiptSchema>,
     ) => {
       const projected = projectSquadEvents(events, projection);
       const journalEvents =
@@ -537,7 +573,9 @@ export class WorldService {
         expectedRevision,
         result,
         reason,
-        events: journalEvents,
+        events: receipt
+          ? [...journalEvents, { type: WORLD_MOVEMENT_RECEIPT, payload: receipt }]
+          : journalEvents,
         newRevision,
       });
     };
@@ -547,7 +585,7 @@ export class WorldService {
       events: DomainEvent[],
       world: ServerWorld | null,
       effects: WorldEffect[] = [],
-    ): WorldResponse => ({
+    ): z.infer<typeof baseWorldResponseSchema> => ({
       commandId,
       result,
       ...(code ? { code } : {}),
@@ -649,31 +687,72 @@ export class WorldService {
     const spots = prepareTokenEvents(world);
     projection.visibleSquadIds = [...spots.values()];
     if (world.battle) projection.battleId = world.battle.id;
+    const previouslyHidden = hiddenCellsOf(world.map);
+    const walked =
+      command.type === 'WORLD_MOVE_TO'
+        ? walkWorld(run, command.payload.target, boardView(), (before, step) =>
+            trackWorldProgress(before, step, now),
+          )
+        : undefined;
+    let crossed: ReturnType<typeof travelWorld> | undefined;
+    if (walked?.ok && walked.walk?.stopReason === 'MAP_CONNECTOR') {
+      const crossingFinders = await worldFinders(
+        tx,
+        { expeditionId, heroId, index, now, presence },
+        world,
+      );
+      const crossing: TravelRun = {
+        ...run,
+        ...crossingFinders,
+        world: walked.world,
+        progress: walked.progress,
+        inventory: walked.inventory,
+      };
+      crossed = trackWorldProgress(walked.progress, travelWorld(crossing, { kind: 'exit' }), now);
+    }
     if (
       command.type === 'DEV_RESET_DELVES' ||
       command.type === 'WORLD_TRAVEL' ||
       command.type === 'WORLD_PORTAL_ENTER' ||
-      command.type === 'WORLD_PORTAL_FLEE'
+      command.type === 'WORLD_PORTAL_FLEE' ||
+      crossed?.ok
     ) {
       const travelRun: TravelRun & PortalRun = { ...run, ...finders };
       const travelled =
-        command.type === 'DEV_RESET_DELVES'
-          ? resetDelvesWorld(travelRun)
-          : trackWorldProgress(
-              progress.state,
-              command.type === 'WORLD_TRAVEL'
-                ? travelWorld(
-                    { ...travelRun, delveAccess: readDevDelveAccess() },
-                    command.payload.via,
-                  )
-                : command.type === 'WORLD_PORTAL_FLEE'
-                  ? fleePortalWorld(travelRun, command.payload)
-                  : enterPortalWorld(travelRun),
-              now,
-            );
+        crossed?.ok && walked?.ok
+          ? {
+              ...crossed,
+              events: [...walked.events, ...crossed.events],
+              effects: [...walked.effects, ...crossed.effects],
+            }
+          : command.type === 'DEV_RESET_DELVES'
+            ? resetDelvesWorld(travelRun)
+            : trackWorldProgress(
+                progress.state,
+                command.type === 'WORLD_TRAVEL'
+                  ? travelWorld(
+                      { ...travelRun, delveAccess: readDevDelveAccess() },
+                      command.payload.via,
+                    )
+                  : command.type === 'WORLD_PORTAL_FLEE'
+                    ? fleePortalWorld(travelRun, command.payload)
+                    : enterPortalWorld(travelRun),
+                now,
+              );
       if (!travelled.ok) {
-        await journal('rejected', travelled.events, travelled.code, null);
-        return respond('rejected', travelled.code, travelled.events, world, travelled.effects);
+        const response = respond(
+          'rejected',
+          travelled.code,
+          travelled.events,
+          world,
+          travelled.effects,
+        );
+        const receipt =
+          command.type === 'WORLD_TRAVEL'
+            ? { hero: response.hero, revealed: response.revealed }
+            : undefined;
+        await journal('rejected', travelled.events, travelled.code, null, receipt);
+        return response;
       }
       const { departed, destination, removed, touched } = travelled;
       installQuestEntrances(destination, travelled.progress);
@@ -713,18 +792,29 @@ export class WorldService {
             .values(entries.map((entry) => ({ heroId, commandId, ...entry })));
         }
       }
-      await journal('applied', travelled.events, null, savedProgress);
-      return {
+      const travel = { locationKey: destination.locationKey, world: clientWorld(destination) };
+      const walk = walked?.walk;
+      const receipt =
+        walk || command.type === 'WORLD_TRAVEL'
+          ? {
+              walk,
+              hero: publicHeroPlaceOf(destination),
+              destinationMapId: destination.mapId,
+              revealed: [],
+            }
+          : undefined;
+      await journal('applied', travelled.events, null, savedProgress, receipt);
+      const response = {
         ...respond('applied', undefined, travelled.events, destination, travelled.effects),
         touched: [departed, ...touched]
           .filter((other) => !removed.includes(other.mapId))
           .filter((other) => other.locationKey !== destination.locationKey)
           .map((other) => ({ locationKey: other.locationKey, world: clientWorld(other) })),
-        travel: { locationKey: destination.locationKey, world: clientWorld(destination) },
+        travel,
         aggregates: { inventory: projectAggregate(inventory), ...travelAggregates },
       };
+      return walk ? { ...response, walk } : response;
     }
-    const previouslyHidden = hiddenCellsOf(world.map);
     if (command.type === 'WORLD_BATTLE') {
       const fought = trackWorldProgress(
         progress.state,
@@ -758,11 +848,11 @@ export class WorldService {
         })),
       };
     }
-    const outcome: WorldOutcome = trackWorldProgress(
-      progress.state,
-      command.type === 'WORLD_STEP'
-        ? stepWorld(run, command.payload.target)
-        : command.type === 'REQUEST_EFFORT_STEP'
+    const outcome: WorldOutcome =
+      walked ??
+      trackWorldProgress(
+        progress.state,
+        command.type === 'REQUEST_EFFORT_STEP'
           ? requestEffortStep(run, command.payload.target)
           : command.type === 'ANSWER_EFFORT_STEP'
             ? answerEffortStep(run, command.payload)
@@ -779,8 +869,8 @@ export class WorldService {
                 : command.type === 'WORLD_PORTAL_CLOSE'
                   ? closePortalWorld({ ...run, ...finders })
                   : tickWorld(run),
-      now,
-    );
+        now,
+      );
     const aggregates: ProjectedAggregates = {};
     if (
       outcome.inventory &&
@@ -807,9 +897,13 @@ export class WorldService {
       }
     }
     if (!outcome.ok) {
-      await journal('rejected', outcome.events, outcome.code, null);
       const response = respond('rejected', outcome.code, outcome.events, world, outcome.effects);
-      return { ...response, aggregates: { ...response.aggregates, ...aggregates } };
+      const receipt = walked?.walk
+        ? { walk: walked.walk, hero: response.hero, revealed: response.revealed }
+        : undefined;
+      await journal('rejected', outcome.events, outcome.code, null, receipt);
+      const rejected = { ...response, aggregates: { ...response.aggregates, ...aggregates } };
+      return receipt ? { ...rejected, ...receipt } : rejected;
     }
 
     const saved = await saveAggregate(tx, heroId, 'progress', progress.revision, outcome.progress);
@@ -826,21 +920,29 @@ export class WorldService {
       if (!squads) throw new Error('BATTLE_REQUEST_WITHOUT_SQUADS');
       projection.battleId = squadBattleId(worldSeed, squads);
     }
-    await journal('applied', outcome.events, null, saved);
-    return {
+    const hero = publicHeroPlaceOf(outcome.world);
+    const revealed = revealedCellsOf(outcome.world, previouslyHidden, boardView());
+    const walk =
+      crossed?.ok === false && walked?.walk
+        ? { steps: walked.walk.steps, stopReason: 'TRAVEL_REFUSED' as const, code: crossed.code }
+        : walked?.walk;
+    const receipt = walk ? { walk, hero, revealed } : undefined;
+    await journal('applied', outcome.events, null, saved, receipt);
+    const response = {
       commandId,
-      result: 'applied',
+      result: 'applied' as const,
       events: projectSquadEvents(outcome.events, projection),
-      revealed: revealedCellsOf(outcome.world, previouslyHidden, boardView()),
+      revealed,
       effects: outcome.effects,
       touched: (outcome.touched ?? []).map((other) => ({
         locationKey: other.locationKey,
         world: clientWorld(other),
       })),
       engagement: projectEngagementForClient(outcome.world.engagement),
-      hero: publicHeroPlaceOf(outcome.world),
+      hero,
       aggregates: { inventory: projectAggregate(inventory), ...aggregates },
     };
+    return receipt ? { ...response, ...receipt } : response;
   }
 
   private async indexWorlds(
@@ -867,7 +969,9 @@ export class WorldService {
     },
   ): Promise<{
     progressRevision: number;
-    response: Omit<WorldResponse, 'commandId' | 'revealed'>;
+    response: Omit<z.infer<typeof baseWorldResponseSchema>, 'commandId' | 'revealed'> & {
+      steps: BattleStep[];
+    };
   }> {
     const { expeditionId, heroId, commandId, index, progress, inventory, fought } = input;
     const progressRevision = await saveAggregate(

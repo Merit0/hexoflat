@@ -89,7 +89,10 @@ describe.skipIf(!dbAvailable)('REQ-DELVE-012 secret path on the held level (real
       code: 'NOT_AT_QUEST_ENTRANCE',
       quest: null,
     });
-    const send = async (type: 'WORLD_STEP' | 'WORLD_TRAVEL', payload: Record<string, unknown>) => {
+    const send = async (
+      type: 'WORLD_MOVE_TO' | 'WORLD_TRAVEL',
+      payload: Record<string, unknown>,
+    ) => {
       const { state, revision } = await progress();
       const command = envelope(heroId, type, onHeldMap(type, payload, state), revision, {
         aggregate: 'progress',
@@ -98,7 +101,7 @@ describe.skipIf(!dbAvailable)('REQ-DELVE-012 secret path on the held level (real
       return worlds.execute(userId, command);
     };
     for (const [index, target] of puzzle!.trail.entries()) {
-      const result = await send('WORLD_STEP', { target });
+      const result = await send('WORLD_MOVE_TO', { target });
       expect(result.result).toBe('applied');
       expect((await held()).entryPuzzle?.solved).toBe(index + 1);
       if (index === puzzle!.trail.length - 1)

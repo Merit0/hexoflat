@@ -86,7 +86,7 @@ describe.skipIf(!inject('dbAvailable'))('EA-11 Smart Step persistence (real Post
       ),
     );
     expect(target).toBeDefined();
-    const result = await send(userId, heroId, 'WORLD_STEP', { target }, commandId);
+    const result = await send(userId, heroId, 'WORLD_MOVE_TO', { target }, commandId);
     return { result, target };
   }
 
@@ -118,8 +118,8 @@ describe.skipIf(!inject('dbAvailable'))('EA-11 Smart Step persistence (real Post
       aggregate: 'progress',
       expectedRevision: before.revision,
       command: {
-        type: 'WORLD_STEP',
-        payload: { heroId, ...onHeldMap('WORLD_STEP', { target }, before.state) },
+        type: 'WORLD_MOVE_TO',
+        payload: { heroId, ...onHeldMap('WORLD_MOVE_TO', { target }, before.state) },
       },
     });
     expect(replay.replayed).toBe(true);

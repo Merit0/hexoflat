@@ -1,3 +1,4 @@
+import { battleStepsOf } from './world-test-support';
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -191,7 +192,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       const entered = await enterThrough(player, NORTH_GATE);
       expect(entered.travel?.locationKey).toBe('cave');
       const target = await freeBeside(player);
-      expect((await send(player, 'WORLD_STEP', { target })).result).toBe('applied');
+      expect((await send(player, 'WORLD_MOVE_TO', { target })).result).toBe('applied');
       const snapshot = (await world.snapshot(player.userId, player.heroId)) as {
         locationKey: string;
         boardId: string;
@@ -392,7 +393,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       const player = await newHero();
       const { mapId } = (await enterThrough(player, NORTH_GATE)).hero!;
       const target = await freeBeside(player);
-      await send(player, 'WORLD_STEP', { target });
+      await send(player, 'WORLD_MOVE_TO', { target });
       const keys = (await worldKeys(player)).sort();
       await world.settleDefeat(player.userId, player.heroId);
       for (const key of LOCATION_KEYS) await world.ensure(player.userId, player.heroId, key);
@@ -526,7 +527,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
         ).result,
       ).toBe('applied');
       const started = await send(player, 'WORLD_BATTLE', { kind: 'start' });
-      const battle = started.steps?.at(-1)?.battle;
+      const battle = battleStepsOf(started).at(-1)?.battle;
       if (!battle) throw new Error('Expected an active battle');
       const before = await progressOf(player);
       const levels = (await indexOf(player)).delves[SOUTH];
@@ -574,7 +575,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect(down.touched).toEqual([]);
       expect((await indexOf(player)).delves).toEqual({ [SOUTH]: [first, second] });
       const target = await freeBeside(player);
-      expect((await send(player, 'WORLD_STEP', { target })).result).toBe('applied');
+      expect((await send(player, 'WORLD_MOVE_TO', { target })).result).toBe('applied');
       const keys = (await worldKeys(player)).sort();
 
       const reloaded = new WorldService(kit.db, kit.heroes);

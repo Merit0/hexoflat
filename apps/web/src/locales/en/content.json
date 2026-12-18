@@ -1,5 +1,10 @@
 {
   "content": {
+    "worldMovement": {
+      "walk": {
+        "tableRule": "Choose an explored hex and follow the shortest explored route, paying Will and revealing what you see at each step until a step is refused, an ambush starts, or you reach the target and cross if it is a board connector."
+      }
+    },
     "dimension": {
       "drop-world": {
         "tableRule": "Loot comes from the dimension printed on the creature card, not from the map you stand on. A chest or a quest uses the dimension of its location."

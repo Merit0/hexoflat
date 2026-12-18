@@ -261,8 +261,12 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
       target: { columnIndex: 0, rowIndex: 0 },
     });
     expect(far).toMatchObject({ result: 'rejected', code: 'INVALID_STEP' });
-    const step = await send(player, 'WORLD_STEP', { target: (await freeHexes(player))[0] });
-    expect(step).toMatchObject({ result: 'rejected', code: 'INSUFFICIENT_WILL' });
+    const step = await send(player, 'WORLD_MOVE_TO', { target: (await freeHexes(player))[0] });
+    expect(step).toMatchObject({
+      result: 'rejected',
+      code: 'INSUFFICIENT_WILL',
+      walk: { stopReason: 'STEP_REFUSED', code: 'INSUFFICIENT_WILL', steps: [] },
+    });
   });
 
   it('REQ-DELVE-020 the client cannot send an answer with extra fields or without a map', async () => {

@@ -10,6 +10,7 @@ import {
   BATTLE_OBJECTS,
 } from '@hexoflat/engine/battle/battle-catalogue';
 import { DIMENSION_RULES } from '@hexoflat/engine/content/dimension-rules.content';
+import { worldWalkTableRule } from '@hexoflat/engine/content/world-movement.content';
 import { ALL_QUESTS } from '@hexoflat/engine/quests/all-quests';
 import { generatedQuestLocaleKeys } from '@hexoflat/engine/quests/quest-generation.content';
 import { describeQuest } from '@hexoflat/engine/quests/objectives';
@@ -77,6 +78,7 @@ export function collectContentLocaleKeys(): string[] {
   }
 
   for (const { tableRule } of Object.values(DIMENSION_RULES)) keys.add(tableRule);
+  keys.add(worldWalkTableRule);
 
   for (const resolver of CRIT_RESOLVERS)
     keys.add(resolver.describe(0, BATTLE_RULES.critChanceCap).key);

@@ -1,3 +1,4 @@
+import { battleStepsOf } from './world-test-support';
 import { readWorldIndex } from './world-index';
 import { projectBattleForViewer } from '@hexoflat/engine/battle/projection';
 import { randomUUID } from 'node:crypto';
@@ -28,7 +29,7 @@ import {
 } from '../expedition/expedition-store';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
 import { saveWorldDocument } from './world-documents';
-import { readStoredWorld } from './world-test-support';
+import { readStoredWorld, storeHeroOn } from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
 import {
   savedBeforeBoardField,
@@ -172,7 +173,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
 
   it('refuses a step before the hero has entered any world', async () => {
     const { userId, heroId } = await kit.newPlayer();
-    const result = await send(userId, heroId, 'WORLD_STEP', {
+    const result = await send(userId, heroId, 'WORLD_MOVE_TO', {
       target: { columnIndex: 1, rowIndex: 1 },
     });
     expect(result).toMatchObject({ result: 'rejected', code: 'NO_WORLD' });
@@ -207,7 +208,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const { userId, heroId } = await kit.newPlayer();
     await arrive(userId, heroId, 'silesia');
     const target = await firstStepTarget(userId, heroId);
-    const stepped = await send(userId, heroId, 'WORLD_STEP', { target });
+    const stepped = await send(userId, heroId, 'WORLD_MOVE_TO', { target });
     expect(stepped.result).toBe('applied');
     expect(stepped.hero!.coordinates).toEqual(target);
 
@@ -239,7 +240,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
         .map(({ coordinates }) => coordinateKey(coordinates)),
     );
 
-    const stepped = await send(userId, heroId, 'WORLD_STEP', { target });
+    const stepped = await send(userId, heroId, 'WORLD_MOVE_TO', { target });
     const after = snapshotCells(await world.snapshot(userId, heroId));
 
     expect(stepped.result).toBe('applied');
@@ -260,20 +261,189 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
     const target = await firstStepTarget(userId, heroId);
 
-    const stepped = await send(userId, heroId, 'WORLD_STEP', { target });
+    const stepped = await send(userId, heroId, 'WORLD_MOVE_TO', { target });
 
     expect(stepped).toMatchObject({ result: 'applied', revealed: [] });
   });
 
-  it('refuses a hex that is not next to the hero, one the map blocks, and changes nothing', async () => {
+  it('REQ-MOVE-15 refuses a hex outside the board and changes nothing', async () => {
     const { userId, heroId } = await kit.newPlayer();
     await arrive(userId, heroId, 'silesia');
     const before = await progressRevision(userId, heroId);
-    const far = await send(userId, heroId, 'WORLD_STEP', {
+    const far = await send(userId, heroId, 'WORLD_MOVE_TO', {
       target: { columnIndex: 200, rowIndex: 200 },
     });
-    expect(far).toMatchObject({ result: 'rejected', code: 'INVALID_STEP' });
+    expect(far).toMatchObject({ result: 'rejected', code: 'NO_ROUTE' });
     expect(await progressRevision(userId, heroId)).toBe(before);
+  });
+
+  async function surfaceConnector(userId: string, heroId: string, side: 'N' | 'W') {
+    const entered = await arrive(userId, heroId, 'silesia');
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    const held = await readStoredWorld(kit.db, expeditionId, entered.hero!.mapId);
+    const exit = held.map.tiles.find((tile) => tile.exit === side)!;
+    const neighbors = new Set(getHexNeighbors(exit.coordinates).map(coordinateKey));
+    const approach = held.map.tiles.find(
+      (tile) =>
+        neighbors.has(coordinateKey(tile.coordinates)) && !tile.exit && tile.terrain === 'ground',
+    )!;
+    exit.isRevealed = true;
+    return { expeditionId, held, exit, approach };
+  }
+
+  it('REQ-MOVE-09 reports crossing fog inside the step and returns the neighbour snapshot', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const { expeditionId, held, exit, approach } = await surfaceConnector(userId, heroId, 'W');
+    const hidden = held.map.tiles.find(
+      (tile) =>
+        tile !== approach &&
+        tile.terrain === 'ground' &&
+        getHexNeighbors(exit.coordinates).some(
+          (hex) => coordinateKey(tile.coordinates) === coordinateKey(hex),
+        ),
+    )!;
+    hidden.isRevealed = false;
+    await storeHeroOn(kit.db, { heroId, expeditionId }, held, approach.coordinates);
+
+    const result = await send(userId, heroId, 'WORLD_MOVE_TO', { target: exit.coordinates });
+
+    expect(result).toMatchObject({
+      result: 'applied',
+      revealed: [],
+      walk: {
+        stopReason: 'MAP_CONNECTOR',
+        steps: [{ coordinates: exit.coordinates }],
+      },
+      hero: { locationKey: 'silesia-west' },
+      travel: { locationKey: 'silesia-west', world: { boardId: result.hero!.mapId } },
+    });
+    expect(result.walk!.steps[0].revealed).toContainEqual(
+      expect.objectContaining({ coordinates: hidden.coordinates }),
+    );
+    expect(await world.snapshot(userId, heroId)).toMatchObject(result.travel!.world);
+  });
+
+  it.each(['WORLD_MOVE_TO', 'WORLD_TRAVEL'] as const)(
+    'REQ-MOVE-16 %s replays the crossing from the current destination board',
+    async (type) => {
+      const { userId, heroId } = await kit.newPlayer();
+      const { expeditionId, held, exit, approach } = await surfaceConnector(userId, heroId, 'N');
+      const isWalk = type === 'WORLD_MOVE_TO';
+      await storeHeroOn(
+        kit.db,
+        { heroId, expeditionId },
+        held,
+        isWalk ? approach.coordinates : exit.coordinates,
+      );
+      const payload = {
+        ...(isWalk ? { target: exit.coordinates } : { via: { kind: 'exit' } }),
+        expectedMapId: held.mapId,
+      };
+      const options = { commandId: randomUUID(), revision: await progressRevision(userId, heroId) };
+      const first = await send(userId, heroId, type, payload, options);
+      const destination = await readStoredWorld(kit.db, expeditionId, first.hero!.mapId);
+      const cell = destination.map.tiles.find((tile) => !tile.isRevealed)!;
+      cell.isRevealed = true;
+      await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, destination));
+
+      const replay = await send(userId, heroId, type, payload, options);
+
+      expect(replay).toMatchObject({
+        result: 'applied',
+        replayed: true,
+        hero: first.hero,
+        events: first.events,
+        revealed: [],
+      });
+      expect(replay.walk).toEqual(first.walk);
+      expect(replay.travel!.world.cells).toContainEqual(
+        expect.objectContaining({ coordinates: cell.coordinates, kind: 'revealed' }),
+      );
+      expect(replay.travel!.world).not.toEqual(first.travel!.world);
+      expect(await progressRevision(userId, heroId)).toBe(first.aggregates.progress!.revision);
+      const [row] = await kit.db
+        .select()
+        .from(commandJournal)
+        .where(eq(commandJournal.commandId, options.commandId));
+      expect(JSON.stringify(row.events)).not.toContain('"cells":');
+    },
+  );
+
+  it('REQ-MOVE-17 refuses the hero hex and replays its zero-step receipt without a revision', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const entered = await arrive(userId, heroId, 'silesia');
+    const { serverNowMs: beforeTime, ...before } = (await world.snapshot(userId, heroId)) as {
+      serverNowMs: number;
+    };
+    const options = { commandId: randomUUID(), revision: await progressRevision(userId, heroId) };
+    const payload = { target: entered.hero!.coordinates, expectedMapId: entered.hero!.mapId };
+
+    const rejected = await send(userId, heroId, 'WORLD_MOVE_TO', payload, options);
+    const replay = await send(userId, heroId, 'WORLD_MOVE_TO', payload, options);
+
+    expect(rejected).toMatchObject({
+      result: 'rejected',
+      code: 'INVALID_TARGET',
+      walk: { steps: [], stopReason: 'STEP_REFUSED', code: 'INVALID_TARGET' },
+    });
+    expect(replay).toMatchObject({
+      result: 'rejected',
+      replayed: true,
+      code: 'INVALID_TARGET',
+      walk: rejected.walk,
+      hero: rejected.hero,
+    });
+    expect(await progressRevision(userId, heroId)).toBe(options.revision);
+    const { serverNowMs: afterTime, ...after } = (await world.snapshot(userId, heroId)) as {
+      serverNowMs: number;
+    };
+    expect(afterTime).toBeGreaterThanOrEqual(beforeTime);
+    expect(after).toEqual(before);
+  });
+
+  it('REQ-MOVE-18 keeps the completed step when its connector has no neighbour', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const entered = await arrive(userId, heroId, 'camping');
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    const held = await readStoredWorld(kit.db, expeditionId, entered.hero!.mapId);
+    const target = await firstStepTarget(userId, heroId);
+    held.map.tiles.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(target))!.exit =
+      'N';
+    await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
+
+    const result = await send(userId, heroId, 'WORLD_MOVE_TO', { target });
+
+    expect(result).toMatchObject({
+      result: 'applied',
+      hero: { mapId: held.mapId, coordinates: target },
+      walk: {
+        steps: [{ coordinates: target }],
+        stopReason: 'TRAVEL_REFUSED',
+        code: 'NO_NEIGHBOUR',
+      },
+    });
+    expect(result.travel).toBeUndefined();
+  });
+
+  it('REQ-MOVE-10 retries a multi-step command without walking again', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const entered = await arrive(userId, heroId, 'silesia');
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    const held = await readStoredWorld(kit.db, expeditionId, entered.hero!.mapId);
+    const start = { columnIndex: 5, rowIndex: 8 };
+    const target = { columnIndex: 8, rowIndex: 8 };
+    for (const tile of held.map.tiles) tile.isRevealed = true;
+    await storeHeroOn(kit.db, { heroId, expeditionId }, held, start);
+    const commandId = randomUUID();
+    const revision = await progressRevision(userId, heroId);
+
+    const first = await send(userId, heroId, 'WORLD_MOVE_TO', { target }, { commandId, revision });
+    const retry = await send(userId, heroId, 'WORLD_MOVE_TO', { target }, { commandId, revision });
+
+    expect(first).toMatchObject({ result: 'applied', walk: { stopReason: 'TARGET_REACHED' } });
+    expect(first.walk!.steps.length).toBeGreaterThan(1);
+    expect(retry).toMatchObject({ replayed: true, walk: first.walk, hero: first.hero });
+    expect(await progressRevision(userId, heroId)).toBe(first.aggregates.progress!.revision);
   });
 
   it('applies a repeated commandId once and lets only one of ten parallel steps through', async () => {
@@ -282,8 +452,8 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const target = await firstStepTarget(userId, heroId);
     const revision = await progressRevision(userId, heroId);
     const commandId = randomUUID();
-    const a = await send(userId, heroId, 'WORLD_STEP', { target }, { revision, commandId });
-    const b = await send(userId, heroId, 'WORLD_STEP', { target }, { revision, commandId });
+    const a = await send(userId, heroId, 'WORLD_MOVE_TO', { target }, { revision, commandId });
+    const b = await send(userId, heroId, 'WORLD_MOVE_TO', { target }, { revision, commandId });
     expect(a.result).toBe('applied');
     expect(b).toMatchObject({ result: 'applied', replayed: true });
 
@@ -325,7 +495,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     }
 
     const MAP_BOUND_SAMPLES: [string, Record<string, unknown>][] = [
-      ['WORLD_STEP', { target: { columnIndex: 1, rowIndex: 1 } }],
+      ['WORLD_MOVE_TO', { target: { columnIndex: 1, rowIndex: 1 } }],
       ['REQUEST_EFFORT_STEP', { target: { columnIndex: 1, rowIndex: 1 } }],
       ['ANSWER_EFFORT_STEP', { challengeId: 'effort:hero:1', answer: 12 }],
       [
@@ -349,7 +519,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       const before = await heldState(userId, heroId);
       expect(before.mapId).not.toBe(camp);
       const samples = MAP_BOUND_SAMPLES.map(
-        ([type, payload]) => [type, type === 'WORLD_STEP' ? { target } : payload] as const,
+        ([type, payload]) => [type, type === 'WORLD_MOVE_TO' ? { target } : payload] as const,
       );
       for (const [type, payload] of samples) {
         const refused = await send(userId, heroId, type, { ...payload, expectedMapId: camp });
@@ -380,7 +550,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       const { userId, heroId } = await leftCamp();
       const target = await firstStepTarget(userId, heroId);
       const { mapId } = await heldState(userId, heroId);
-      const stepped = await send(userId, heroId, 'WORLD_STEP', { target, expectedMapId: mapId });
+      const stepped = await send(userId, heroId, 'WORLD_MOVE_TO', { target, expectedMapId: mapId });
       expect(stepped.result).toBe('applied');
       expect(stepped.hero).toMatchObject({ mapId, coordinates: target });
     });
@@ -407,8 +577,8 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       const { mapId, revision } = await heldState(userId, heroId);
       const commandId = randomUUID();
       const step = { target, expectedMapId: mapId };
-      const first = await send(userId, heroId, 'WORLD_STEP', step, { revision, commandId });
-      const again = await send(userId, heroId, 'WORLD_STEP', step, { revision, commandId });
+      const first = await send(userId, heroId, 'WORLD_MOVE_TO', step, { revision, commandId });
+      const again = await send(userId, heroId, 'WORLD_MOVE_TO', step, { revision, commandId });
       expect(first.result).toBe('applied');
       expect(again).toMatchObject({ result: 'applied', replayed: true, events: first.events });
       expect(again.code).toBeUndefined();
@@ -421,12 +591,12 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       const { mapId, revision } = await heldState(userId, heroId);
       const commandId = randomUUID();
       const step = { target, expectedMapId: mapId };
-      const first = await send(userId, heroId, 'WORLD_STEP', step, { revision, commandId });
+      const first = await send(userId, heroId, 'WORLD_MOVE_TO', step, { revision, commandId });
       expect(first.result).toBe('applied');
       await arrive(userId, heroId, 'silesia');
       const moved = await heldState(userId, heroId);
       expect(moved.mapId).not.toBe(mapId);
-      const again = await send(userId, heroId, 'WORLD_STEP', step, { revision, commandId });
+      const again = await send(userId, heroId, 'WORLD_MOVE_TO', step, { revision, commandId });
       expect(again).toMatchObject({ result: 'applied', replayed: true, events: first.events });
       expect(again.code).toBeUndefined();
       expect(await heldState(userId, heroId)).toEqual(moved);
@@ -437,14 +607,14 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       const revision = await progressRevision(userId, heroId);
       const commandId = randomUUID();
       const step = { target, expectedMapId: camp };
-      const first = await send(userId, heroId, 'WORLD_STEP', step, { revision, commandId });
+      const first = await send(userId, heroId, 'WORLD_MOVE_TO', step, { revision, commandId });
       expect(first).toMatchObject({ result: 'rejected', code: 'MAP_MISMATCH' });
-      const again = await send(userId, heroId, 'WORLD_STEP', step, { revision, commandId });
+      const again = await send(userId, heroId, 'WORLD_MOVE_TO', step, { revision, commandId });
       expect(again).toMatchObject({ result: 'rejected', code: 'MAP_MISMATCH', replayed: true });
       await arrive(userId, heroId, 'camping');
       const back = await heldState(userId, heroId);
       expect(back.mapId).toBe(camp);
-      const later = await send(userId, heroId, 'WORLD_STEP', step, { revision, commandId });
+      const later = await send(userId, heroId, 'WORLD_MOVE_TO', step, { revision, commandId });
       expect(later).toMatchObject({ result: 'rejected', code: 'MAP_MISMATCH', replayed: true });
       expect(await heldState(userId, heroId)).toEqual(back);
     });
@@ -873,7 +1043,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const { userId, heroId } = await kit.newPlayer();
     await arrive(userId, heroId, 'silesia');
     const target = await firstStepTarget(userId, heroId);
-    expect((await send(userId, heroId, 'WORLD_STEP', { target })).result).toBe('applied');
+    expect((await send(userId, heroId, 'WORLD_MOVE_TO', { target })).result).toBe('applied');
     const previous = process.env.HEXOFLAT_E2E_FIXTURES;
     process.env.HEXOFLAT_E2E_FIXTURES = '1';
     try {
@@ -1090,7 +1260,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const { start, expeditionId, mapId } = await openBattle();
     expect(start.result).toBe('applied');
     expect(start.steps).toHaveLength(1);
-    expect(start.steps![0].battle).toMatchObject({ viewer: 'heroes' });
+    expect(battleStepsOf(start)[0].battle).toMatchObject({ viewer: 'heroes' });
     const text = JSON.stringify(start);
     for (const secret of ['"seed"', '"taskHistory"', '"wounds"', '"turnClockMs"']) {
       expect(text).not.toContain(secret);
@@ -1134,14 +1304,14 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(snap.battleView).not.toHaveProperty('boardId');
     expect(snap.battleView).toHaveProperty('field');
     expect(snap.battleView).toHaveProperty('creatures');
-    expect(snap.battleView?.activeId).toBe(start.steps![0].battle!.activeId);
+    expect(snap.battleView?.activeId).toBe(battleStepsOf(start)[0].battle!.activeId);
     expect(snap.serverNowMs).toBeGreaterThan(0);
     expect(JSON.stringify(snap)).not.toContain(held.battle!.seed);
   });
 
   it.skip('REQ-BT-03 battle start and a reload mid-battle serve the same placement the server stored', async () => {
     const { userId, heroId, start, expeditionId, mapId } = await openBattle();
-    const started = start.steps![0].battle!;
+    const started = battleStepsOf(start)[0].battle!;
     const held = await storedWorld(expeditionId, mapId);
     expect(held.battle!.placement).toMatchObject({ biome: 'crypt', ambush: false });
     expect(started.placement).toEqual({ biome: held.battle!.placement!.biome });
@@ -1157,7 +1327,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
         action: { kind: 'end-turn' },
       });
       expect(turned.result).toBe('applied');
-      expect(turned.steps!.every(({ battle }) => battle?.placement)).toBe(true);
+      expect(battleStepsOf(turned).every(({ battle }) => battle?.placement)).toBe(true);
     }
     const snap = (await world.snapshot(userId, heroId)) as {
       battleView: { placement?: unknown; round: number; turnIndex: number };
@@ -1177,7 +1347,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     for (const engagement of [attack.engagement, start.engagement, snap.engagement]) {
       expect(Object.keys(engagement as object).sort()).toEqual(allowlisted);
     }
-    expect(start.steps![0].battle!.placement).toEqual({ biome: 'crypt' });
+    expect(battleStepsOf(start)[0].battle!.placement).toEqual({ biome: 'crypt' });
     expect(snap.battleView.placement).toEqual({ biome: 'crypt' });
     const battleParts = [attack.engagement, start.engagement, start.steps, snap.engagement, snap];
     for (const part of battleParts.map((value) => JSON.stringify(value))) {
@@ -1241,7 +1411,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const later = (await world.snapshot(userId, heroId)) as {
       battleView: { activeId: string; round: number };
     };
-    const once = first.steps!.at(-1)!.battle!;
+    const once = battleStepsOf(first).at(-1)!.battle!;
     expect(later.battleView.round).toBeGreaterThanOrEqual(once.round);
   });
 
@@ -1288,7 +1458,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
 
   it.skip('refuses the world commands while a battle is open', async () => {
     const { userId, heroId } = await openBattle();
-    const step = await send(userId, heroId, 'WORLD_STEP', {
+    const step = await send(userId, heroId, 'WORLD_MOVE_TO', {
       target: { columnIndex: 0, rowIndex: 0 },
     });
     expect(step).toMatchObject({ result: 'rejected', code: 'BATTLE_OPEN' });

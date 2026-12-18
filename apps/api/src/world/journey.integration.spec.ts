@@ -1,3 +1,4 @@
+import { battleStepsOf } from './world-test-support';
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -389,7 +390,7 @@ describe.skipIf(!dbAvailable)('the journey on the server (real Postgres)', () =>
     expect(attack.result).toBe('applied');
     const started = await send(player, 'WORLD_BATTLE', { kind: 'start' });
     expect(started.result).toBe('applied');
-    return started.steps!.at(-1)!.battle!;
+    return battleStepsOf(started).at(-1)!.battle!;
   }
 
   async function endBattle(player: Player, outcome: 'victory' | 'defeat') {
@@ -659,7 +660,7 @@ describe.skipIf(!dbAvailable)('the journey on the server (real Postgres)', () =>
     it.skip('REQ-JR-03 a new service in the middle of a visit serves the same level, cell and journey', async () => {
       const player = await descended();
       const target = await freeBeside(player);
-      expect((await send(player, 'WORLD_STEP', { target })).result).toBe('applied');
+      expect((await send(player, 'WORLD_MOVE_TO', { target })).result).toBe('applied');
       const before = await remembered(player);
       expect(before.board.heroCoordinates).toEqual(target);
       expect(before.journey).toHaveLength(4);

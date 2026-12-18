@@ -38,9 +38,9 @@ export const WORLD_COMMAND_SCHEMAS = {
       payload: z.object({ ...base, locationKey: z.enum(LOCATION_KEYS) }).strict(),
     })
     .strict(),
-  WORLD_STEP: z
+  WORLD_MOVE_TO: z
     .object({
-      type: z.literal('WORLD_STEP'),
+      type: z.literal('WORLD_MOVE_TO'),
       payload: z.object({ ...onMap, target: coordinates.strict() }).strict(),
     })
     .strict(),
@@ -139,7 +139,7 @@ export type WorldPlayerCommand = z.infer<(typeof WORLD_COMMAND_SCHEMAS)[TWorldCo
 
 export const MAP_BOUND_WORLD_COMMANDS = [
   'DEV_RESET_DELVES',
-  'WORLD_STEP',
+  'WORLD_MOVE_TO',
   'REQUEST_EFFORT_STEP',
   'ANSWER_EFFORT_STEP',
   'WORLD_ACTION',

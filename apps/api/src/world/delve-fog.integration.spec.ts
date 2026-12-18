@@ -1,3 +1,4 @@
+import { battleStepsOf } from './world-test-support';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { createChestContainers } from '@hexoflat/engine/chests/create-chest-containers';
@@ -170,7 +171,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     place(held, tile, HEXOBJECT_KEYS.LONE_SKELETON);
     await saveHeld(player, held);
 
-    const stepped = await send(player, 'WORLD_STEP', { target: near });
+    const stepped = await send(player, 'WORLD_MOVE_TO', { target: near });
 
     expect(stepped.result).toBe('applied');
     const fog = stepped.events.find(({ type }) => type === 'FOG_REVEALED') as {
@@ -197,7 +198,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     await saveHeld(player, held);
 
     const commandId = randomUUID();
-    const stepped = await send(player, 'WORLD_STEP', { target }, commandId);
+    const stepped = await send(player, 'WORLD_MOVE_TO', { target }, commandId);
 
     expect(stepped.result).toBe('applied');
     const battleEvents = stepped.events.filter(({ type }) =>
@@ -209,7 +210,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
       { type: 'AMBUSH', payload: { battleId } },
       { type: 'BATTLE_REQUESTED', payload: { battleId } },
     ]);
-    const replay = await send(player, 'WORLD_STEP', { target }, commandId);
+    const replay = await send(player, 'WORLD_MOVE_TO', { target }, commandId);
     expect(replay.replayed).toBe(true);
     expect(replay.events).toEqual(stepped.events);
     expect(stepped.engagement).toMatchObject({ ambush: true });
@@ -221,7 +222,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
       same(candidate.coordinates, tile.coordinates),
     )!;
     expect(watcherTile.isRevealed).toBe(false);
-    expect((await send(player, 'WORLD_BATTLE', { kind: 'start' })).steps?.[0].battle?.id).toBe(
+    expect(battleStepsOf(await send(player, 'WORLD_BATTLE', { kind: 'start' }))[0].battle?.id).toBe(
       battleId,
     );
   });
@@ -473,7 +474,9 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     const defeated = { type: 'SQUAD_DEFEATED', payload: {} };
     expect(closed.events.filter(({ type }) => type === defeated.type)).toEqual([defeated]);
     expect(
-      closed.steps?.flatMap(({ events }) => events).filter(({ type }) => type === defeated.type),
+      battleStepsOf(closed)
+        .flatMap(({ events }) => events)
+        .filter(({ type }) => type === defeated.type),
     ).toEqual([defeated]);
     expect(JSON.stringify([closed.events, closed.steps])).not.toContain(hiddenId);
     const replay = await send(player, 'WORLD_BATTLE', { kind: 'close' }, commandId);

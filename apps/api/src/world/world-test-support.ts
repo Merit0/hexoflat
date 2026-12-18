@@ -14,6 +14,7 @@ import { teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
 import type { Db } from '../db/db.module';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
 import { readWorldDocuments, saveWorldDocument } from './world-documents';
+import type { WorldResponse } from './world.service';
 
 type Hex = { columnIndex: number; rowIndex: number };
 
@@ -124,3 +125,8 @@ export async function storeHeroOn(
 }
 
 export const DESCENT = HEXOBJECT_KEYS.DELVE_DESCENT;
+
+export function battleStepsOf(response: WorldResponse) {
+  if (!response.steps) throw new Error('Expected battle steps');
+  return response.steps;
+}

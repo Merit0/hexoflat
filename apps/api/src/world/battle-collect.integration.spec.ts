@@ -1,3 +1,4 @@
+import { battleStepsOf } from './world-test-support';
 import { battleOfDocument } from '@hexoflat/engine/battle/battle-document';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -129,7 +130,7 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
 
   it.skip('REQ-SAVE-03 an open battle and its source board keep their stored documents after re-saving', async () => {
     const { expeditionId, docKey, started } = await openBattle(0, 'silesia');
-    const boardId = battleBoardMapId(started.steps![0].battle!.id);
+    const boardId = battleBoardMapId(battleStepsOf(started)[0].battle!.id);
     const mapId = docKey.slice('srv-world:'.length);
     const keys = [docKey, boardId];
     const stored = await Promise.all(
@@ -146,7 +147,7 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
 
   it.skip('REQ-SAVE-06 diagnoses an unsupported battle format separately from damaged battle data', async () => {
     const { userId, heroId, expeditionId, started } = await openBattle(0, 'silesia');
-    const boardId = battleBoardMapId(started.steps![0].battle!.id);
+    const boardId = battleBoardMapId(battleStepsOf(started)[0].battle!.id);
     const current = JSON.parse(
       (await readServerDocument(kit.db, expeditionId, boardId))!,
     ) as Record<string, unknown>;
@@ -167,7 +168,7 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
     process.env.HEXOFLAT_E2E_FIXTURES = '1';
     try {
       const { userId, heroId, expeditionId, docKey, started } = await openBattle(2);
-      const boardId = battleBoardMapId(started.steps![0].battle!.id);
+      const boardId = battleBoardMapId(battleStepsOf(started)[0].battle!.id);
       const source = JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!) as {
         battle: unknown;
       };
@@ -278,14 +279,17 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
       battle.turnClockMs = Date.now();
       await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
       let struck = await send(userId, heroId, 'WORLD_BATTLE', { kind: 'run-enemy-turn' });
-      if (struck.steps?.at(-1)?.battle?.reaction?.stage === 'block') {
+      if (battleStepsOf(struck).at(-1)?.battle?.reaction?.stage === 'block') {
         struck = await send(userId, heroId, 'WORLD_BATTLE', {
           kind: 'hero',
           action: { kind: 'take-hit' },
         });
       }
       expect(struck.result).toBe('applied');
-      expect(struck.steps?.at(-1)?.battle).toMatchObject({ phase: 'ended', outcome: 'defeat' });
+      expect(battleStepsOf(struck).at(-1)?.battle).toMatchObject({
+        phase: 'ended',
+        outcome: 'defeat',
+      });
 
       const rawBattle = await readServerDocument(kit.db, expeditionId, battle.boardId);
       const saved = battleOfDocument(JSON.parse(rawBattle!) as unknown, battle.boardId, mapId);
@@ -515,7 +519,9 @@ describe.skipIf(!dbAvailable)('battle close and restore as they are (real Postgr
       const inspected = await loot(c);
       expect(inspected.result).toBe('applied');
       expect(
-        inspected.steps?.at(-1)?.battle?.creatures.find(({ id }) => id === c.heroId)?.pos,
+        battleStepsOf(inspected)
+          .at(-1)
+          ?.battle?.creatures.find(({ id }) => id === c.heroId)?.pos,
       ).toEqual(c.grave);
       expect(
         (await kit.service.snapshot(c.userId, c.heroId)).aggregates.progress!.state,

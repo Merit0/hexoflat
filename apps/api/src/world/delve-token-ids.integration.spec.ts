@@ -288,7 +288,7 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
 
   async function stepAside(player: Player) {
     const [free] = freeNear(await heldWorld(player), 1);
-    const stepped = await send(player, 'WORLD_STEP', { target: free.coordinates });
+    const stepped = await send(player, 'WORLD_MOVE_TO', { target: free.coordinates });
     expect(stepped.result).toBe('applied');
   }
 

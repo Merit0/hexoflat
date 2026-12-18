@@ -110,6 +110,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- MOVE-a: `WORLD_MOVE_TO` plans an explored route on the server, reports per-step fog and crosses board seams in the same command.
 - SEED-1: client board snapshots omit the world and recipe seeds. Loading a board in the web app initializes no world RNG.
 - WB-0b: world command responses carry `revealed` cells in the shared snapshot format. Full destination snapshots cover travel.
 - WB-0a: server board snapshots expose `boardId` and Zod-validated `cells`; server fixtures load stored board documents.

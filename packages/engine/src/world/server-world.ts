@@ -90,6 +90,22 @@ export const revealedCellsResponseSchema = z.strictObject({
   revealed: z.array(revealedCellSchema),
 });
 
+const walkSteps = z.array(
+  revealedCellsResponseSchema.extend({ coordinates: cellCoordinatesSchema }),
+);
+export const worldWalkSchema = z.union([
+  z.strictObject({
+    steps: walkSteps,
+    stopReason: z.enum(['TARGET_REACHED', 'AMBUSH', 'MAP_CONNECTOR']),
+  }),
+  z.strictObject({
+    steps: walkSteps,
+    stopReason: z.enum(['STEP_REFUSED', 'TRAVEL_REFUSED']),
+    code: z.string().min(1),
+  }),
+]);
+export type WorldWalk = z.infer<typeof worldWalkSchema>;
+
 const clientCellViewSchema = z.discriminatedUnion('kind', [
   revealedCellSchema,
   z.strictObject({

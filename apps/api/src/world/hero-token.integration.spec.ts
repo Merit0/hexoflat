@@ -74,7 +74,7 @@ class Labels {
       code: answer.code ?? null,
       hero: this.place(answer.hero),
       presence: progress ? this.place(progress.presence ?? null) : 'absent',
-      travel: answer.travel ? this.projection(answer.travel.world as Projection) : null,
+      travel: answer.travel ? this.projection(answer.travel.world) : null,
       touched: (answer.touched ?? []).map(({ world }) => this.projection(world as Projection)),
     };
   }
@@ -174,11 +174,11 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     await viewed('ensure camp', world.ensure(userId, heroId, 'camping'));
     await answer(
       'step in camp',
-      send(userId, heroId, 'WORLD_STEP', { target: await freeStep(userId, heroId) }),
+      send(userId, heroId, 'WORLD_MOVE_TO', { target: await freeStep(userId, heroId) }),
     );
     await answer(
       'refused far step',
-      send(userId, heroId, 'WORLD_STEP', { target: { columnIndex: 0, rowIndex: 0 } }),
+      send(userId, heroId, 'WORLD_MOVE_TO', { target: { columnIndex: 0, rowIndex: 0 } }),
     );
     await viewed('snapshot camp', world.snapshot(userId, heroId));
     await answer(
@@ -192,7 +192,7 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     await moved('relocate silesia', 'silesia');
     await answer(
       'step in silesia',
-      send(userId, heroId, 'WORLD_STEP', { target: await freeStep(userId, heroId) }),
+      send(userId, heroId, 'WORLD_MOVE_TO', { target: await freeStep(userId, heroId) }),
     );
     await viewed('ensure silesia', world.ensure(userId, heroId, 'silesia'));
     await moved('relocate camp', 'camping');
@@ -200,7 +200,7 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     await moved('relocate cave', 'cave');
     await answer(
       'step in cave',
-      send(userId, heroId, 'WORLD_STEP', { target: await freeStep(userId, heroId) }),
+      send(userId, heroId, 'WORLD_MOVE_TO', { target: await freeStep(userId, heroId) }),
     );
     await viewed('ensure cave', world.ensure(userId, heroId, 'cave'));
     await viewed('snapshot cave', world.snapshot(userId, heroId));
@@ -340,7 +340,7 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     await verify('enter silesia', send(userId, heroId, 'WORLD_ENTER', { locationKey: 'silesia' }));
     await verify(
       'step',
-      send(userId, heroId, 'WORLD_STEP', { target: await freeStep(userId, heroId) }),
+      send(userId, heroId, 'WORLD_MOVE_TO', { target: await freeStep(userId, heroId) }),
     );
     await verify('gate silesia > camp', throughGate(HEXOBJECT_KEYS.CAMPING_ENTRANCE));
     await verify('gate camp > silesia', throughGate(HEXOBJECT_KEYS.HOMELAND_GATE));
