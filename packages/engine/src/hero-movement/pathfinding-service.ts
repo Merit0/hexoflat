@@ -8,10 +8,10 @@ import {
 } from '../boards/board-queries';
 import { coordinateKey } from '../utils/hex-utils';
 
-interface PathNode {
+interface HeroPathNode {
   readonly at: IHexCoordinates;
   readonly steps: number;
-  readonly parent: PathNode | null;
+  readonly parent: HeroPathNode | null;
 }
 
 export function shortestPathTree(
@@ -19,8 +19,8 @@ export function shortestPathTree(
   cells: CellIndex,
   from: IHexCoordinates,
   maxSteps = Number.POSITIVE_INFINITY,
-): ReadonlyMap<string, PathNode> {
-  const root: PathNode = { at: from, steps: 0, parent: null };
+): ReadonlyMap<string, HeroPathNode> {
+  const root: HeroPathNode = { at: from, steps: 0, parent: null };
   const nodes = new Map([[coordinateKey(from), root]]);
   const queue = [root];
 
@@ -38,10 +38,10 @@ export function shortestPathTree(
   return nodes;
 }
 
-export function pathTo(node: PathNode | undefined): IHexCoordinates[] | null {
+export function heroPathTo(node: HeroPathNode | undefined): IHexCoordinates[] | null {
   if (!node) return null;
   const path = [];
-  for (let current: PathNode | null = node; current; current = current.parent)
+  for (let current: HeroPathNode | null = node; current; current = current.parent)
     path.push({ ...current.at });
   return path.reverse();
 }
@@ -56,7 +56,7 @@ export function findShortestPath(
     typeof maxSteps === 'number' && Number.isFinite(maxSteps)
       ? Math.max(0, Math.floor(maxSteps))
       : Number.POSITIVE_INFINITY;
-  return pathTo(
+  return heroPathTo(
     shortestPathTree(board, cellIndexOf(board), start, limit).get(coordinateKey(target)),
   );
 }

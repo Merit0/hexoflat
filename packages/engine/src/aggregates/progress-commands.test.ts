@@ -84,12 +84,12 @@ describe('ARRIVE and steps', () => {
     expect(PLAYER_COMMAND_SCHEMAS.ARRIVE.safeParse(extra).success).toBe(false);
   });
 
-  it('charges one Will for a step where the location charges, and moves the hero', () => {
+  it('charges one Will for a paid step and leaves movement to the board', () => {
     const state = run(fresh(), arrive('silesia', 5, 5)).aggregates;
     const { outcome, aggregates } = run(state, step(0, 5, 6));
     expect(outcome.ok).toBe(true);
     expect(aggregates.progress.knowledge.current).toBe(49);
-    expect(aggregates.progress.presence?.coordinates).toEqual({ columnIndex: 5, rowIndex: 6 });
+    expect(aggregates.progress.presence?.coordinates).toEqual({ columnIndex: 5, rowIndex: 5 });
     expect(aggregates.progress.steps).toBe(1);
     expect(aggregates.progress.knowledge.revision).toBe(1);
     expect(outcome.ok && outcome.events.map((e) => e.type)).toEqual([
@@ -98,11 +98,11 @@ describe('ARRIVE and steps', () => {
     ]);
   });
 
-  it('does not charge in the camp, but still moves the hero', () => {
+  it('prices a camp step at zero Will', () => {
     const state = run(fresh(), arrive('camping', 3, 3)).aggregates;
     const { aggregates } = run(state, step(0, 3, 4));
     expect(aggregates.progress.knowledge.current).toBe(50);
-    expect(aggregates.progress.presence?.coordinates).toEqual({ columnIndex: 3, rowIndex: 4 });
+    expect(aggregates.progress.presence?.coordinates).toEqual({ columnIndex: 3, rowIndex: 3 });
   });
 
   it.each([
@@ -134,19 +134,13 @@ describe('ARRIVE and steps', () => {
     expect(run(state, step(7, 5, 6)).outcome).toMatchObject({ ok: false });
   });
 
-  it('walks a whole path one step at a time and spends exactly its length', () => {
+  it('charges each accepted payment at its knowledge revision', () => {
     let state = run(fresh(), arrive('silesia', 5, 5)).aggregates;
-    const path: [number, number][] = [
-      [5, 6],
-      [5, 7],
-      [5, 8],
-      [5, 9],
-    ];
-    path.forEach(([column, row], index) => {
-      const result = run(state, step(index, column, row));
+    for (let revision = 0; revision < 4; revision++) {
+      const result = run(state, step(revision, 5, 6));
       expect(result.outcome.ok).toBe(true);
       state = result.aggregates;
-    });
+    }
     expect(state.progress.knowledge.current).toBe(46);
     expect(state.progress.steps).toBe(4);
   });

@@ -185,6 +185,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
     const player = await newHero();
     const held = await heldWorld(player);
     const { exit, approach } = revealedConnector(held, 'W');
+    approach.isRevealed = true;
     await storeHeroOn(kit.db, player, held, approach.coordinates);
     const { challenge } = await ask(player, exit.coordinates);
     const before = (await progressOf(player)).state;
@@ -218,6 +219,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
     const player = await newHero();
     const held = await heldWorld(player);
     const { exit, approach } = revealedConnector(held, 'W');
+    approach.isRevealed = true;
     await storeHeroOn(kit.db, player, held, approach.coordinates);
     const { challenge } = await ask(player, exit.coordinates);
     const sent = await command(player, 'ANSWER_EFFORT_STEP', {

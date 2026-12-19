@@ -258,41 +258,122 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       { equip: {} },
       testGame(),
     );
+    held.map.tileAt(proofStart)!.isRevealed = true;
+    held.map.tileAt(proofStep)!.isRevealed = true;
+    held.map.tileAt(proofStep)!.movementBlocked = false;
+    held.map.tileAt(proofHidden)!.isRevealed = false;
     return { player: { ...player, expeditionId }, held };
   }
 
-  it('REQ-MOVE-34 reveals a hidden landing hex in the KNOWLEDGE response', async () => {
+  const proofStart = { columnIndex: 8, rowIndex: 1 };
+  const proofStep = { columnIndex: 9, rowIndex: 1 };
+  const proofHidden = { columnIndex: 10, rowIndex: 1 };
+
+  it('REQ-MOVE-34 refuses a hidden KNOWLEDGE landing without changing world or progress', async () => {
     const { player, held } = await reachProof();
-    const start = { columnIndex: 9, rowIndex: 1 };
-    const target = { columnIndex: 10, rowIndex: 1 };
-    expect(held.map.tileAt(target)?.isRevealed).toBe(false);
-    await storeHeroOn(kit.db, player, held, start);
+    await storeHeroOn(kit.db, player, held, proofStep);
+    const before = await kit.service.snapshot(player.userId, player.heroId);
+    expect(held.map.tileAt(proofHidden)?.isRevealed).toBe(false);
 
-    const moved = await knowledgeStep(player.userId, player.heroId, target);
+    const moved = await knowledgeStep(player.userId, player.heroId, proofHidden);
 
-    expect(moved.revealed).toContainEqual(expect.objectContaining({ coordinates: target }));
+    expect(moved).toMatchObject({ result: 'rejected', code: 'BLOCKED' });
+    expect(await kit.service.snapshot(player.userId, player.heroId)).toEqual(before);
     const saved = await readStoredWorld(kit.db, player.expeditionId, held.mapId);
-    expect(saved.map.tileAt(target)?.isRevealed).toBe(true);
+    expect(saved.heroCoordinates).toEqual(proofStep);
+    expect(saved.map.tileAt(proofHidden)?.isRevealed).toBe(false);
   });
 
-  it('REQ-MOVE-35 leaves 10:1 explored after the reach-proof KNOWLEDGE walk', async () => {
+  it('REQ-MOVE-35 reveals 10:1 after the explored reach-proof step like WORLD_MOVE_TO', async () => {
     const { player, held } = await reachProof();
-    const start = { columnIndex: 8, rowIndex: 1 };
-    const target = { columnIndex: 10, rowIndex: 1 };
-    await storeHeroOn(kit.db, player, held, start);
-    await knowledgeStep(player.userId, player.heroId, { columnIndex: 9, rowIndex: 1 });
-    const moved = await knowledgeStep(player.userId, player.heroId, target);
+    const reference = await reachProof();
+    await storeHeroOn(kit.db, player, held, proofStart);
+    await storeHeroOn(kit.db, reference.player, reference.held, proofStart);
+    const walked = await send(reference.player.userId, reference.player.heroId, 'WORLD_MOVE_TO', {
+      target: proofStep,
+    });
+
+    const moved = await knowledgeStep(player.userId, player.heroId, proofStep);
     const saved = await readStoredWorld(kit.db, player.expeditionId, held.mapId);
 
-    expect(saved.heroCoordinates).toEqual(target);
-    expect(saved.map.tileAt(target)?.isRevealed).toBe(true);
-    expect(moved.reach?.length).toBeGreaterThan(0);
-    const explored = saved.map.tiles
-      .filter((tile) => tile.isRevealed)
-      .map((tile) => tile.coordinates);
-    expect(explored).toEqual(
-      expect.arrayContaining(moved.reach!.flatMap(({ at, via }) => [at, via])),
+    expect({ knowledge: moved.code, walk: walked.code }).toEqual({
+      knowledge: undefined,
+      walk: undefined,
+    });
+    expect(moved.revealed).toEqual(walked.walk?.steps[0].revealed);
+    expect(moved.revealed).toContainEqual(expect.objectContaining({ coordinates: proofHidden }));
+    expect(saved.heroCoordinates).toEqual(proofStep);
+    expect(saved.map.tileAt(proofHidden)?.isRevealed).toBe(true);
+  });
+
+  it('REQ-MOVE-39 refuses a KNOWLEDGE step onto an impassable explored hex', async () => {
+    const { player, held } = await reachProof();
+    const tile = held.map.tileAt(proofStep)!;
+    tile.terrain = 'water';
+    tile.isRevealed = true;
+    await storeHeroOn(kit.db, player, held, proofStart);
+
+    const moved = await knowledgeStep(player.userId, player.heroId, proofStep);
+
+    expect(moved).toMatchObject({ result: 'rejected', code: 'BLOCKED' });
+  });
+
+  it('REQ-MOVE-40 a KNOWLEDGE step into a watcher zone triggers the world ambush', async () => {
+    const { player, held } = await reachProof();
+    await storeHeroOn(kit.db, player, held, proofStart);
+    const key = contentKey('archer-watch');
+    const loadWorldDocument = worldDocuments.loadWorldDocument;
+    using watcher = vi.spyOn(worldDocuments, 'loadWorldDocument');
+    watcher.mockImplementation(async (tx, input) => {
+      const loaded = await loadWorldDocument(tx, input);
+      if (loaded && loaded.mapId === held.mapId) {
+        testGame().load(loaded);
+        const tile = loaded.map.tileAt(proofHidden)!;
+        putTestToken(
+          loaded.map,
+          tile,
+          HexObjectFactory.create(fixtureTokenId(key, proofHidden), key),
+        );
+      }
+      return loaded;
+    });
+
+    const moved = await knowledgeStep(player.userId, player.heroId, proofStep);
+
+    expect(moved, moved.code).toMatchObject({ result: 'applied', reach: [] });
+    expect(moved.events.find(({ type }) => type === 'AMBUSH')?.payload).toMatchObject({
+      battleId: expect.any(String) as unknown,
+    });
+    expect(await world.snapshot(player.userId, player.heroId)).toMatchObject({
+      heroCoordinates: proofStep,
+      reach: [],
+      engagement: { ambush: true },
+    });
+  });
+
+  it('REQ-MOVE-41 a non-crossing replay returns the current hero and reach', async () => {
+    const { player, held } = await reachProof();
+    await storeHeroOn(kit.db, player, held, proofStart);
+    const options = {
+      commandId: randomUUID(),
+      revision: await progressRevision(player.userId, player.heroId),
+    };
+    await send(player.userId, player.heroId, 'WORLD_MOVE_TO', { target: proofStep }, options);
+    const current = await send(player.userId, player.heroId, 'WORLD_MOVE_TO', {
+      target: proofHidden,
+    });
+
+    const replay = await send(
+      player.userId,
+      player.heroId,
+      'WORLD_MOVE_TO',
+      { target: proofStep },
+      options,
     );
+
+    expect(current.hero?.coordinates).toEqual(proofHidden);
+    expect(replay).toMatchObject({ replayed: true, hero: current.hero, reach: current.reach });
+    expect(replay.travel).toBeUndefined();
   });
 
   it('walks one hex on the server map: Will, steps, fog and place change together, and survive a reload', async () => {

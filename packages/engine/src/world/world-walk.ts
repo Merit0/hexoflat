@@ -2,9 +2,9 @@ import type { ProgressState } from '../aggregates/progress-state';
 import { cellAt, cellIndexOf, seenByHero, type BoardCells } from '../boards/board-queries';
 import type { DomainEvent } from '../commands/types';
 import { coordinateKey } from '../utils/hex-utils';
-import { pathTo, shortestPathTree } from '../hero-movement/pathfinding-service';
-import { serverKnowledgeContext, stepWillContext } from '../aggregates/execute-progress-command';
-import { stepCost, type StepWillContext } from '../knowledge/math';
+import { heroPathTo, shortestPathTree } from '../hero-movement/pathfinding-service';
+import { serverKnowledgeContext } from '../aggregates/execute-progress-command';
+import { costOfStep, stepWillContext, type StepWillContext } from '../knowledge/math';
 import type { WillZoneContext } from '../knowledge/will-zone';
 import { resolveHeroStats } from '../tokens/equipment/hero-stats';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -33,21 +33,33 @@ function refuseWalk(code: string): PreWalkRefusal {
   return { kind: 'preWalkRefusal', ok: false, code, events: [], effects: [] };
 }
 
+function walkingOrigin(world: ServerWorld) {
+  if (worldBattleOpen(world)) return 'BATTLE_OPEN';
+  return heroCellOf(world) ?? 'NO_POSITION';
+}
+
+export class UnexploredHeroCellError extends Error {
+  readonly code = 'UNEXPLORED_HERO_CELL';
+
+  constructor(at: IHexCoordinates) {
+    super(`Cannot plan reach from unexplored hero cell ${coordinateKey(at)}`);
+  }
+}
+
 export function walkWorld(
   run: WorldRun,
   target: IHexCoordinates,
   context: WalkContext,
 ): WalkOutcome {
-  if (worldBattleOpen(run.world)) return refuseWalk('BATTLE_OPEN');
-  const start = heroCellOf(run.world);
-  if (!start) return refuseWalk('NO_POSITION');
+  const start = walkingOrigin(run.world);
+  if (typeof start === 'string') return refuseWalk(start);
   if (coordinateKey(start) === coordinateKey(target)) return walkRoute(run, [], context, stepWorld);
   const board = boardCellsWithTokens(run.world.map);
   const cells = cellIndexOf(board);
   const destination = cellAt(cells, target);
   if (!destination) return refuseWalk('NO_ROUTE');
   if (!seenByHero(destination)) return refuseWalk('TARGET_HIDDEN');
-  const route = pathTo(shortestPathTree(board, cells, start).get(coordinateKey(target)));
+  const route = heroPathTo(shortestPathTree(board, cells, start).get(coordinateKey(target)));
   if (!route) return refuseWalk('NO_ROUTE');
   return walkRoute(run, route.slice(1), context, stepWorld);
 }
@@ -59,15 +71,14 @@ export function reachFrom(
 ): WorldReach {
   const cells = cellIndexOf(board);
   const origin = cellAt(cells, from);
-  if (!origin || !seenByHero(origin)) return [];
+  if (!origin || !seenByHero(origin)) throw new UnexploredHeroCellError(from);
 
   const costs = [0];
   const reach: WorldReach = [];
   for (const { at, steps, parent } of shortestPathTree(board, cells, from).values()) {
     if (!parent) continue;
     if (steps === costs.length) {
-      const step = { ...mover.step, paidSteps: mover.step.paidSteps + steps - 1 };
-      costs.push(costs[steps - 1] + stepCost(mover.zone, step));
+      costs.push(costs[steps - 1] + costOfStep(mover.zone, steps - 1, mover.step));
     }
     reach.push({ at: { ...at }, via: { ...parent.at }, steps, cost: costs[steps] });
   }
@@ -78,8 +89,8 @@ export function worldReachOf(
   world: ServerWorld,
   { progress, inventory }: Pick<WorldRun, 'progress' | 'inventory'>,
 ): WorldReach {
-  const from = heroCellOf(world);
-  if (!from) return [];
+  const from = walkingOrigin(world);
+  if (typeof from === 'string') return [];
   const zone = serverKnowledgeContext({
     coordinates: from,
     mapId: world.mapId,

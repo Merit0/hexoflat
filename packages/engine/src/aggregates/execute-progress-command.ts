@@ -7,34 +7,15 @@ import { MapRegistry } from '../registry/world-map-registry';
 import { CAMP_LOCATION, isCampLocation } from '../registry/location-key';
 import { applyResetSkills } from '../skills/reset-skills';
 import { applySacrificeToSkill } from '../skills/sacrifice-skill';
-import { getMeta } from '../content/content-accessors';
-import { EHexActionType } from '../enums/hex-action-type';
 import { willZoneCharges } from '../knowledge/will-zone';
 import { grantWill, spendWill, willRejected } from '../knowledge/will';
-import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { getPortalAbility } from '../skills/skill-rules';
 import { hexDistance } from '../utils/hex-utils';
 import type { PlayerCommand } from './player-commands';
 import { worldPresenceOf, type Presence, type ProgressState } from './progress-state';
 import type { InventoryState } from '../inventory/inventory-state';
 import { resolveHeroStats } from '../tokens/equipment/hero-stats';
-import { revealForHero } from '../world/hero-sight-reveal';
-import type { ServerWorld } from '../world/server-world';
-
-export function stepWillContext(
-  { paidSteps }: Pick<ProgressState, 'paidSteps'>,
-  { stepFreeEvery }: Pick<ReturnType<typeof resolveHeroStats>, 'stepFreeEvery'>,
-) {
-  return { paidSteps, stepFreeEvery };
-}
-
-export function revealKnowledgeStep(
-  world: ServerWorld,
-  presence: Presence,
-  inventory: InventoryState,
-): DomainEvent[] {
-  return revealForHero(world, presence.coordinates, inventory, 'step');
-}
+import { stepWillContext } from '../knowledge/math';
 
 export type ProgressOutcome =
   | { ok: true; progress: ProgressState; events: DomainEvent[] }
@@ -157,7 +138,6 @@ export function executeProgressCommand(
       }
       events = applyKnowledgeCommand(next.knowledge, command, ctx);
       if (action.kind === 'step' && action.target && !rejection(events)) {
-        next.presence = next.presence && { ...next.presence, coordinates: { ...action.target } };
         next.steps += 1;
         if (willZoneCharges(ctx)) next.paidSteps += 1;
       }

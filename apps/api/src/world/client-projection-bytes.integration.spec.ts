@@ -3,13 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
-import { projectWorldSnapshot } from '@hexoflat/engine/world/client-projection';
-import { clientWorldSnapshotSchema } from '@hexoflat/engine/world/server-world';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
-import { worldReachOf } from '@hexoflat/engine/world/world-walk';
-import { serializeWorld } from '@hexoflat/engine/world/server-world';
-import { boardView } from '../common/e2e-fixtures';
 import {
   ensureExpedition,
   readServerDocument,
@@ -23,7 +18,7 @@ import {
   serializeWorldDocument,
   storeHeroOn,
 } from './world-test-support';
-import { WorldService } from './world.service';
+import { clientWorld, WorldService } from './world.service';
 import { tokenAtHex } from '@hexoflat/engine/world/token-commands';
 
 type Hex = { columnIndex: number; rowIndex: number };
@@ -85,10 +80,7 @@ describe.skipIf(!inject('dbAvailable'))(
         progress: progress!.state as ProgressState,
         inventory: inventory!.state as InventoryState,
       };
-      const reach = mover.progress.presence?.mapId === held.mapId ? worldReachOf(held, mover) : [];
-      const projected = clientWorldSnapshotSchema.parse(
-        projectWorldSnapshot(serializeWorld(held), boardView(), reach),
-      );
+      const projected = clientWorld(held, mover);
       expect(JSON.stringify(projected)).toBe(first);
       expect(await servedBytes(player, key)).toBe(first);
       await rewrite(player, mapId, JSON.parse(JSON.stringify(serializeWorldDocument(held))));

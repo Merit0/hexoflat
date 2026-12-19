@@ -249,8 +249,6 @@ export function actWorld(
 function stepPlayer(run: WorldRun, target: IHexCoordinates): WorldOutcome {
   const hero = heroOf(run);
   if (!hero) return refuse('NO_POSITION');
-  const blocked = stepRefusal(run.world, hero, target);
-  if (blocked) return refuse(blocked);
   return stepWithPayment(run, hero, target, (progress) => {
     const action = { kind: 'step' as const, target };
     const payload = { heroId: run.heroId, revision: progress.knowledge.revision, action };
@@ -264,6 +262,9 @@ export function stepWithPayment(
   target: IHexCoordinates,
   pay: (progress: ProgressState) => ProgressOutcome | null,
 ): WorldOutcome {
+  if (worldBattleOpen(run.world)) return refuse('BATTLE_OPEN');
+  const blocked = stepRefusal(run.world, hero, target);
+  if (blocked) return refuse(blocked);
   const move = moveOneHex(run, hero, target);
   if (!move.ok) return refuse(move.code, move.events);
 

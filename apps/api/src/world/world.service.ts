@@ -244,7 +244,15 @@ const SURFACE_OF_DELVES = mainBoardOf(LOCATION_DIMENSIONS[CAMP_LOCATION]);
 const SQUAD_EVENT_PROJECTION = 'SQUAD_EVENT_PROJECTION';
 const WORLD_MOVEMENT_RECEIPT = 'WORLD_MOVEMENT_RECEIPT';
 
-function trackWorldProgress<T extends { ok: boolean; events: DomainEvent[] }>(
+export function battleIdForWorld(world: ServerWorld, events: readonly DomainEvent[]) {
+  if (!events.some(({ type }) => type === 'BATTLE_REQUESTED')) return undefined;
+  const { engagement, map, worldSeed } = world;
+  const squads = engagement && engagedSquads(map, engagement);
+  if (!squads) throw new Error('BATTLE_REQUEST_WITHOUT_SQUADS');
+  return squadBattleId(worldSeed, squads);
+}
+
+export function trackWorldProgress<T extends { ok: boolean; events: DomainEvent[] }>(
   before: ProgressState,
   outcome: T,
   now: number,
@@ -481,7 +489,7 @@ const noFinders = (game: GameBoards): WorldFinders => ({
   },
 });
 
-function clientWorld(world: ServerWorld, mover: Pick<WorldRun, 'progress' | 'inventory'>) {
+export function clientWorld(world: ServerWorld, mover: Pick<WorldRun, 'progress' | 'inventory'>) {
   return clientWorldSnapshotSchema.parse(
     projectWorldSnapshot(
       serializeWorld(world),
@@ -1023,12 +1031,8 @@ export class WorldService {
     });
     await saveWorld(tx, expeditionId, outcome.world);
     for (const other of outcome.touched ?? []) await saveWorld(tx, expeditionId, other);
-    if (outcome.events.some(({ type }) => type === 'BATTLE_REQUESTED')) {
-      const { engagement, map, worldSeed } = outcome.world;
-      const squads = engagement && engagedSquads(map, engagement);
-      if (!squads) throw new Error('BATTLE_REQUEST_WITHOUT_SQUADS');
-      projection.battleId = squadBattleId(worldSeed, squads);
-    }
+    const battleId = battleIdForWorld(outcome.world, outcome.events);
+    if (battleId) projection.battleId = battleId;
     const hero = publicHeroPlaceOf(outcome.world);
     const revealed = revealedCellsOf(outcome.world, previouslyHidden, boardView());
     const walk =

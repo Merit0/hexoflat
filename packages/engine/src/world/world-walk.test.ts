@@ -6,10 +6,10 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 import { stepWorld, type WorldRun } from './world-commands';
-import { walkWorld, worldReachOf } from './world-walk';
-import { PLAIN_WALK } from './world-walk-test-setup';
+import { UnexploredHeroCellError, walkWorld, worldReachOf } from './world-walk';
+import { PLAIN_WALK, reachPath } from './world-walk-test-setup';
 import { heroCellOf } from './hero-presence';
-import { serializeWorld, worldWalkSchema, type WorldReach } from './server-world';
+import { serializeWorld, worldWalkSchema } from './server-world';
 
 import { deriveStream } from '../utils/random-seeded';
 import { coordinateKey } from '../utils/hex-utils';
@@ -204,22 +204,6 @@ describe('WORLD_MOVE_TO targeting the occupied hex', () => {
   });
 });
 
-function reachPath(reach: WorldReach, target: ReturnType<typeof at>) {
-  const entries = new Map(reach.map((entry) => [coordinateKey(entry.at), entry]));
-  const path = [];
-  let current = target;
-  for (
-    let entry = entries.get(coordinateKey(current));
-    entry;
-    entry = entries.get(coordinateKey(current))
-  ) {
-    path.push(entry.at);
-    current = entry.via;
-    if (path.length > reach.length) throw new Error('Cyclic route');
-  }
-  return { path: path.reverse(), origin: current };
-}
-
 describe('world reach', () => {
   it('REQ-MOVE-27 reports each open route length and cost from the hero hex', () => {
     const run = scene();
@@ -279,4 +263,22 @@ describe('world reach', () => {
 
     expect(run.progress.knowledge.current - outcome.progress.knowledge.current).toBe(entry.cost);
   });
+});
+
+it('REQ-MOVE-37 reach is empty while a world ambush is open', () => {
+  const run = scene();
+  putObject(run.world, at(4), contentKey('archer-watch'));
+  const moved = walk(run, at(3));
+  if (!moved.ok) throw new Error(moved.code);
+
+  expect(moved.world.engagement?.ambush).toBe(true);
+  expect(worldReachOf(moved.world, moved)).toEqual([]);
+  expect(walk({ ...run, ...moved }, at(2))).toMatchObject({ ok: false, code: 'BATTLE_OPEN' });
+});
+
+it('REQ-MOVE-38 rejects reach with an unexplored hero cell', () => {
+  const run = scene();
+  tileOf(run.world, at(2)).isRevealed = false;
+
+  expect(() => worldReachOf(run.world, run)).toThrow(UnexploredHeroCellError);
 });

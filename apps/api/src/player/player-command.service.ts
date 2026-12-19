@@ -4,11 +4,19 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { revealKnowledgeStep } from '@hexoflat/engine/aggregates/execute-progress-command';
+import { executeProgressCommand } from '@hexoflat/engine/aggregates/execute-progress-command';
 import { cellCoordinatesSchema, worldReachSchema } from '@hexoflat/engine/world/server-world';
 import { worldReachOf } from '@hexoflat/engine/world/world-walk';
 import { hiddenCellsOf } from '@hexoflat/engine/world/hero-sight-reveal';
-import { standHeroAt } from '@hexoflat/engine/world/hero-presence';
+import {
+  heroOf,
+  refuse,
+  stepWithPayment,
+  type WorldRun,
+} from '@hexoflat/engine/world/world-commands';
+import { projectSquadEvents } from '@hexoflat/engine/world/client-token-events';
+import type { KnowledgeCommand } from '@hexoflat/engine/knowledge/commands';
+import { battleIdForWorld, trackWorldProgress } from '../world/world.service';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { boardView } from '../common/e2e-fixtures';
 import {
@@ -61,6 +69,7 @@ import {
   clearExpeditionBlobs,
   lockExpedition,
   ensureExpedition,
+  findActiveExpedition,
 } from '../expedition/expedition-store';
 import { QuestEntrancePlacementError, reconcileQuestWorld } from '../quests/reconcile-quest-world';
 import { questBoardContext } from '../quests/quest-board-context';
@@ -87,16 +96,16 @@ const fogEventSchema = z.object({
 });
 
 type PlayerResponse = PlayerCommandResponse & Partial<z.infer<typeof playerReachSchema>>;
-type ReachChange = 'step' | 'equip';
+type ReachChange = { kind: 'equip' } | { kind: 'step'; command: KnowledgeCommand };
 
 function reachChangeOf(command: PlayerCommand): ReachChange | undefined {
   switch (command.type) {
     case 'MOVE_ITEM':
     case 'AUTO_PLACE_ITEM':
     case 'DEV_SET_INVENTORY':
-      return 'equip';
+      return { kind: 'equip' };
     case 'KNOWLEDGE':
-      return command.payload.action.kind === 'step' ? 'step' : undefined;
+      return command.payload.action.kind === 'step' ? { kind: 'step', command } : undefined;
   }
   return undefined;
 }
@@ -114,14 +123,23 @@ async function reachWorld(tx: Tx, expeditionId: string, mover: PlayerAggregates,
 }
 
 function playerReach(
-  world: Awaited<ReturnType<typeof reachWorld>>,
+  world: NonNullable<Awaited<ReturnType<typeof reachWorld>>>,
   mover: PlayerAggregates,
   hidden: ReadonlySet<string>,
 ) {
   return playerReachSchema.parse({
-    reach: world ? worldReachOf(world, mover) : [],
-    revealed: world ? revealedCellsOf(world, hidden, boardView()) : [],
+    reach: worldReachOf(world, mover),
+    revealed: revealedCellsOf(world, hidden, boardView()),
   });
+}
+
+function knowledgeStep(run: WorldRun, command: KnowledgeCommand) {
+  const { action } = command.payload;
+  const hero = heroOf(run);
+  if (!hero || action.kind !== 'step' || !action.target) return refuse('INVALID_STEP');
+  return stepWithPayment(run, hero, action.target, (progress) =>
+    executeProgressCommand(progress, command, false, run.inventory),
+  );
 }
 
 function replayedReveal(events: DomainEvent[], mapId: string | undefined) {
@@ -147,7 +165,7 @@ interface LockedRun {
     board: QuestBoardContext | undefined,
   ) => PlayerCommandOutcome;
   blockedBy?: (tx: Tx, loaded: LoadedAggregates) => Promise<string | null>;
-  reach?: { expeditionId: string; change: ReachChange };
+  reach?: { expeditionId: string | null; change: ReachChange };
 }
 
 async function battleOpen(tx: Tx, expeditionId: string, loaded: LoadedAggregates) {
@@ -227,7 +245,11 @@ export class PlayerCommandService {
       command.type === 'SHOP_REFRESH' ||
       isQuestBoardCommand(command.type);
     const change = reachChangeOf(command);
-    const expeditionId = guarded || change ? await ensureExpedition(this.db, userId, heroId) : null;
+    const expeditionId = change
+      ? await findActiveExpedition(this.db, heroId)
+      : guarded
+        ? await ensureExpedition(this.db, userId, heroId)
+        : null;
     return this.db.transaction((tx) =>
       this.runLocked(tx, {
         userId,
@@ -238,7 +260,7 @@ export class PlayerCommandService {
         aggregateKind: aggregate,
         expectedRevision,
         kinds,
-        reach: change && expeditionId ? { expeditionId, change } : undefined,
+        reach: change ? { expeditionId, change } : undefined,
         blockedBy:
           guarded && expeditionId
             ? (locked, loaded) => battleOpen(locked, expeditionId, loaded)
@@ -465,7 +487,7 @@ export class PlayerCommandService {
       const events = readJournalEvents(prior.events);
       const mover = asAggregates(heroId, loaded);
       const current =
-        reach && prior.result === 'applied'
+        reach?.expeditionId && prior.result === 'applied'
           ? await reachWorld(tx, reach.expeditionId, mover, Date.now())
           : null;
       return {
@@ -474,9 +496,7 @@ export class PlayerCommandService {
         ...(prior.reason ? { code: prior.reason } : {}),
         replayed: true,
         events,
-        ...(reach && prior.result === 'applied'
-          ? playerReach(current, mover, replayedReveal(events, current?.mapId))
-          : {}),
+        ...(current ? playerReach(current, mover, replayedReveal(events, current.mapId)) : {}),
         aggregates: projectAll(loaded),
       };
     }
@@ -540,22 +560,32 @@ export class PlayerCommandService {
         ? await questBoardContext(tx, questExpedition, loaded.progress)
         : undefined;
     const before = asAggregates(heroId, loaded);
-    const outcome = input.run(before, loaded, now, board);
-    if (!outcome.ok) return reject(outcome.code, outcome.events);
-    const mover = {
-      progress: outcome.changed.progress ?? before.progress,
-      inventory: outcome.changed.inventory ?? before.inventory,
-    };
-    const current = reach && (await reachWorld(tx, reach.expeditionId, mover, now));
-    const hidden = current ? hiddenCellsOf(current.map) : new Set<string>();
-    if (reach?.change === 'step' && current) {
-      const presence = mover.progress.presence!;
-      if (!current.map.tileAt(presence.coordinates)) return reject('INVALID_STEP');
-      standHeroAt(current, presence.coordinates);
-      outcome.events.push(...revealKnowledgeStep(current, presence, mover.inventory));
-      await saveWorldDocument(tx, reach.expeditionId, current);
+    const expeditionId = reach?.expeditionId;
+    let current = expeditionId ? await reachWorld(tx, expeditionId, before, now) : null;
+    const change = reach?.change;
+    const hidden =
+      current && change?.kind === 'step' ? hiddenCellsOf(current.map) : new Set<string>();
+    let outcome: PlayerCommandOutcome;
+    if (change?.kind === 'step') {
+      if (!current || !expeditionId) return reject('INVALID_STEP');
+      const moved = knowledgeStep({ ...before, world: current, heroId, now }, change.command);
+      if (!moved.ok) return reject(moved.code, moved.events);
+      const stepped = trackWorldProgress(before.progress, moved, now);
+      current = stepped.world;
+      await saveWorldDocument(tx, expeditionId, current);
+      outcome = {
+        ok: true,
+        changed: { progress: stepped.progress },
+        events: projectSquadEvents(stepped.events, {
+          battleId: battleIdForWorld(current, stepped.events),
+          visibleSquadIds: [],
+        }),
+      };
+    } else {
+      outcome = input.run(before, loaded, now, board);
     }
-    if (beforeProgress && !input.commandType.startsWith('DEV_')) {
+    if (!outcome.ok) return reject(outcome.code, outcome.events);
+    if (beforeProgress && change?.kind !== 'step' && !input.commandType.startsWith('DEV_')) {
       const progress = outcome.changed.progress ?? beforeProgress;
       const tracked = trackGameDay(beforeProgress, { progress, events: outcome.events }, now);
       const final = board ? refillQuestBoard(beforeProgress, tracked, now, board) : tracked;
@@ -623,7 +653,16 @@ export class PlayerCommandService {
       result: 'applied',
       events: outcome.events,
       aggregates,
-      ...(reach ? playerReach(current ?? null, mover, hidden) : {}),
+      ...(current
+        ? playerReach(
+            current,
+            {
+              progress: outcome.changed.progress ?? before.progress,
+              inventory: outcome.changed.inventory ?? before.inventory,
+            },
+            hidden,
+          )
+        : {}),
     };
   }
 }
