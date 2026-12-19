@@ -86,6 +86,16 @@ const revealedCellSchema = z.strictObject({
   regionId: z.string().nullable(),
   background: z.string().min(1),
 });
+export const worldReachSchema = z.array(
+  z.strictObject({
+    at: cellCoordinatesSchema,
+    via: cellCoordinatesSchema,
+    steps: z.number().int().positive(),
+    cost: z.number().int().nonnegative(),
+  }),
+);
+export type WorldReach = z.infer<typeof worldReachSchema>;
+
 export const revealedCellsResponseSchema = z.strictObject({
   revealed: z.array(revealedCellSchema),
 });
@@ -131,6 +141,7 @@ export const clientWorldSnapshotSchema = z.strictObject({
   questEntrances: serializedWorldSchema.shape.questEntrances,
   boardId: serializedWorldSchema.shape.mapId,
   cells: z.array(clientCellViewSchema),
+  reach: worldReachSchema,
   engagement: clientEngagementSchema.nullable(),
 });
 

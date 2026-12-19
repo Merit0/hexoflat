@@ -18,6 +18,23 @@ import type { PlayerCommand } from './player-commands';
 import { worldPresenceOf, type Presence, type ProgressState } from './progress-state';
 import type { InventoryState } from '../inventory/inventory-state';
 import { resolveHeroStats } from '../tokens/equipment/hero-stats';
+import { revealForHero } from '../world/hero-sight-reveal';
+import type { ServerWorld } from '../world/server-world';
+
+export function stepWillContext(
+  { paidSteps }: Pick<ProgressState, 'paidSteps'>,
+  { stepFreeEvery }: Pick<ReturnType<typeof resolveHeroStats>, 'stepFreeEvery'>,
+) {
+  return { paidSteps, stepFreeEvery };
+}
+
+export function revealKnowledgeStep(
+  world: ServerWorld,
+  presence: Presence,
+  inventory: InventoryState,
+): DomainEvent[] {
+  return revealForHero(world, presence.coordinates, inventory, 'step');
+}
 
 export type ProgressOutcome =
   | { ok: true; progress: ProgressState; events: DomainEvent[] }
@@ -95,10 +112,7 @@ export function executeProgressCommand(
   const ctx = serverKnowledgeContext(presence);
   const stats = resolveHeroStats(Object.values(inventory?.equip ?? {}));
   ctx.answerWillReward = stats.answerWillReward;
-  ctx.step = {
-    paidSteps: next.paidSteps,
-    stepFreeEvery: stats.stepFreeEvery,
-  };
+  ctx.step = stepWillContext(next, stats);
   let events: DomainEvent[];
   switch (command.type) {
     case 'ARRIVE': {

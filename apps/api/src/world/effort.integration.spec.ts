@@ -201,6 +201,8 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
       hero: { locationKey: 'silesia-west' },
       travel: { locationKey: 'silesia-west', world: { boardId: moved.hero!.mapId } },
     });
+    expect(moved.reach?.length).toBeGreaterThan(0);
+    expect(moved.reach).toEqual(moved.travel?.world.reach);
     expect(await world.snapshot(player.userId, player.heroId)).toMatchObject(moved.travel!.world);
     const { state } = await progressOf(player);
     expect(state).toMatchObject({

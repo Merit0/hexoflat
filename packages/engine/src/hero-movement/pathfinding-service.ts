@@ -2,104 +2,61 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import {
   cellIndexOf,
   enterableNeighbours,
-  canEnter,
   HERO_STEP,
   type BoardCells,
   type CellIndex,
 } from '../boards/board-queries';
-import { coordinateKey, hexDistance } from '../utils/hex-utils';
+import { coordinateKey } from '../utils/hex-utils';
 
-function reconstructPath(
-  targetKey: string,
-  startKey: string,
-  cameFrom: Map<string, string>,
-  index: CellIndex,
-): IHexCoordinates[] | null {
-  const pathKeys: string[] = [targetKey];
-  let currentKey = targetKey;
+interface PathNode {
+  readonly at: IHexCoordinates;
+  readonly steps: number;
+  readonly parent: PathNode | null;
+}
 
-  while (currentKey !== startKey) {
-    const previousKey = cameFrom.get(currentKey);
-    if (!previousKey) return null;
+export function shortestPathTree(
+  board: BoardCells,
+  cells: CellIndex,
+  from: IHexCoordinates,
+  maxSteps = Number.POSITIVE_INFINITY,
+): ReadonlyMap<string, PathNode> {
+  const root: PathNode = { at: from, steps: 0, parent: null };
+  const nodes = new Map([[coordinateKey(from), root]]);
+  const queue = [root];
 
-    pathKeys.unshift(previousKey);
-    currentKey = previousKey;
+  for (const current of queue) {
+    if (current.steps >= maxSteps || !cells.has(coordinateKey(current.at))) continue;
+    for (const neighbour of enterableNeighbours(cells, current.at, HERO_STEP, board)) {
+      const key = coordinateKey(neighbour.coordinates);
+      if (nodes.has(key)) continue;
+      const node = { at: neighbour.coordinates, steps: current.steps + 1, parent: current };
+      nodes.set(key, node);
+      queue.push(node);
+    }
   }
 
-  return pathKeys
-    .map((key) => index.get(key)?.coordinates)
-    .filter((coord): coord is IHexCoordinates => !!coord)
-    .map((coord) => ({ ...coord }));
+  return nodes;
+}
+
+export function pathTo(node: PathNode | undefined): IHexCoordinates[] | null {
+  if (!node) return null;
+  const path = [];
+  for (let current: PathNode | null = node; current; current = current.parent)
+    path.push({ ...current.at });
+  return path.reverse();
 }
 
 export function findShortestPath(
-  map: BoardCells,
+  board: BoardCells,
   start: IHexCoordinates,
   target: IHexCoordinates,
   maxSteps?: number | null,
 ): IHexCoordinates[] | null {
-  const safeMaxSteps =
+  const limit =
     typeof maxSteps === 'number' && Number.isFinite(maxSteps)
       ? Math.max(0, Math.floor(maxSteps))
       : Number.POSITIVE_INFINITY;
-  const index = cellIndexOf(map);
-  const startKey = coordinateKey(start);
-  const targetKey = coordinateKey(target);
-
-  if (startKey === targetKey) {
-    return [{ ...start }];
-  }
-
-  const targetTile = index.get(targetKey);
-  if (!canEnter(targetTile, HERO_STEP, map)) return null;
-  if (Number.isFinite(safeMaxSteps) && hexDistance(start, target) > safeMaxSteps) return null;
-
-  const openKeys = new Set<string>([startKey]);
-  const openQueue: string[] = [startKey];
-  const cameFrom = new Map<string, string>();
-  const gScore = new Map<string, number>([[startKey, 0]]);
-  const fScore = new Map<string, number>([[startKey, hexDistance(start, target)]]);
-
-  while (openQueue.length > 0) {
-    let currentIndex = 0;
-
-    for (let i = 1; i < openQueue.length; i++) {
-      const a = fScore.get(openQueue[i]) ?? Number.POSITIVE_INFINITY;
-      const b = fScore.get(openQueue[currentIndex]) ?? Number.POSITIVE_INFINITY;
-      if (a < b) currentIndex = i;
-    }
-
-    const currentKey = openQueue[currentIndex];
-    openQueue.splice(currentIndex, 1);
-    openKeys.delete(currentKey);
-
-    const currentTile = index.get(currentKey);
-    if (!currentTile) continue;
-
-    if (currentKey === targetKey) {
-      return reconstructPath(targetKey, startKey, cameFrom, index);
-    }
-
-    const currentScore = gScore.get(currentKey) ?? Number.POSITIVE_INFINITY;
-    if (currentScore >= safeMaxSteps) continue;
-
-    for (const neighbor of enterableNeighbours(index, currentTile.coordinates, HERO_STEP, map)) {
-      const neighborKey = coordinateKey(neighbor.coordinates);
-      const tentativeScore = currentScore + 1;
-
-      if (tentativeScore > safeMaxSteps) continue;
-      if (tentativeScore >= (gScore.get(neighborKey) ?? Number.POSITIVE_INFINITY)) continue;
-
-      cameFrom.set(neighborKey, currentKey);
-      gScore.set(neighborKey, tentativeScore);
-      fScore.set(neighborKey, tentativeScore + hexDistance(neighbor.coordinates, target));
-
-      if (!openKeys.has(neighborKey)) {
-        openKeys.add(neighborKey);
-        openQueue.push(neighborKey);
-      }
-    }
-  }
-
-  return null;
+  return pathTo(
+    shortestPathTree(board, cellIndexOf(board), start, limit).get(coordinateKey(target)),
+  );
 }

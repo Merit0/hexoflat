@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   InvalidClientCellError,
   projectWorldForClient,
+  projectWorldSnapshot,
   revealedCellsOf,
 } from './client-projection';
 import { clientWorldSnapshotSchema, serializeWorld } from './server-world';
@@ -21,7 +22,7 @@ describe('REQ-SEED-1 the client snapshot keeps the world seed private', () => {
       testGame(),
     );
     const snapshot = clientWorldSnapshotSchema.parse(
-      projectWorldForClient(serializeWorld(world), 'PLAYER'),
+      projectWorldSnapshot(serializeWorld(world), 'PLAYER', []),
     );
 
     const result = clientWorldSnapshotSchema.safeParse({ ...snapshot, worldSeed: world.worldSeed });
@@ -42,7 +43,7 @@ describe('REQ-SEED-1 the client snapshot keeps the world seed private', () => {
       testGame(),
     );
     const snapshot = clientWorldSnapshotSchema.parse(
-      projectWorldForClient(serializeWorld(world), 'PLAYER'),
+      projectWorldSnapshot(serializeWorld(world), 'PLAYER', []),
     );
     expect(snapshot.descriptor?.kind).toBe('RECIPE');
     const descriptor = { ...snapshot.descriptor, seed: world.worldSeed };
@@ -79,7 +80,7 @@ describe('REQ-WB-0A the client board projection', () => {
       NO_GEAR,
       testGame(),
     );
-    const snapshot = projectWorldForClient(serializeWorld(world), 'PLAYER');
+    const snapshot = projectWorldSnapshot(serializeWorld(world), 'PLAYER', []);
 
     expect(clientWorldSnapshotSchema.parse(snapshot)).toEqual(snapshot);
     expect(snapshot.boardId).toBe(world.mapId);
@@ -128,13 +129,13 @@ describe('REQ-WB-0A-FIX the strict snapshot contract', () => {
   }
 
   it('REQ-WB-0A-FIX rejects a top-level config field', () => {
-    const snapshot = projectWorldForClient(camp(), 'PLAYER');
+    const snapshot = projectWorldSnapshot(camp(), 'PLAYER', []);
 
     expect(() => clientWorldSnapshotSchema.parse({ ...snapshot, config: [] })).toThrow();
   });
 
   it('REQ-WB-0A-FIX rejects an extra field inside cell coordinates', () => {
-    const snapshot = projectWorldForClient(camp(), 'PLAYER');
+    const snapshot = projectWorldSnapshot(camp(), 'PLAYER', []);
     const [cell] = snapshot.cells;
     const coordinates = { ...cell.coordinates, extra: true };
 
@@ -144,7 +145,7 @@ describe('REQ-WB-0A-FIX the strict snapshot contract', () => {
   });
 
   it('REQ-WB-0A-FIX rejects delveRoster in public recipe parameters', () => {
-    const snapshot = projectWorldForClient(camp(), 'PLAYER');
+    const snapshot = projectWorldSnapshot(camp(), 'PLAYER', []);
     const descriptor = {
       kind: 'RECIPE',
       recipeId: 'recipe',
@@ -185,4 +186,27 @@ it('REQ-WB-0B builds the same cell in the snapshot and reveal with no region or 
 
   expect(revealed).toEqual([snapshot.cells[0]]);
   expect(revealed[0]).toMatchObject({ kind: 'revealed', regionId: null, mapConnector: null });
+});
+
+it('REQ-MOVE-36 requires strict reach entries in a world snapshot', () => {
+  const world = createServerWorld('camping', 'schema-reach', 'seed', 'hero', NO_GEAR, testGame());
+  const board = serializeWorld(world);
+  const at = { columnIndex: 2, rowIndex: 1 };
+  const entry = { at, via: { columnIndex: 1, rowIndex: 1 }, steps: 1, cost: 0 };
+  const snapshot = projectWorldSnapshot(board, 'PLAYER', [entry]);
+
+  expect(clientWorldSnapshotSchema.parse(snapshot).reach).toEqual([entry]);
+  expect(clientWorldSnapshotSchema.safeParse(projectWorldForClient(board, 'PLAYER')).success).toBe(
+    false,
+  );
+  expect(
+    clientWorldSnapshotSchema.safeParse({ ...snapshot, reach: [{ ...entry, affordable: true }] })
+      .success,
+  ).toBe(false);
+  expect(
+    clientWorldSnapshotSchema.safeParse({
+      ...snapshot,
+      reach: [{ ...entry, via: { ...entry.via, extra: true } }],
+    }).success,
+  ).toBe(false);
 });

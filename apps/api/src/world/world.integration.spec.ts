@@ -13,6 +13,8 @@ import {
   serializeWorld,
   serializeWorldDocument,
 } from './world-test-support';
+import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
+import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { contentKey } from '@hexoflat/engine/content/content-keys';
 import { mintItem, type InventoryState } from '@hexoflat/engine/inventory/inventory-state';
@@ -209,6 +211,90 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     })!;
   }
 
+  it('REQ-MOVE-33 rebuilds reach from the new hex after a walk', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    await arrive(userId, heroId, 'silesia');
+    const before = clientWorldSnapshotSchema.parse(await world.ensure(userId, heroId, 'silesia'));
+    const target = await firstStepTarget(userId, heroId);
+    const walked = await send(userId, heroId, 'WORLD_MOVE_TO', { target });
+    const after = await world.snapshot(userId, heroId);
+
+    expect(walked.reach).toContainEqual({
+      at: before.heroCoordinates,
+      via: target,
+      steps: 1,
+      cost: 1,
+    });
+    expect(after).toMatchObject({ reach: walked.reach });
+  });
+
+  async function knowledgeStep(userId: string, heroId: string, target: IHexCoordinates) {
+    const current = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
+    const { knowledge } = current.state as ProgressState;
+    return kit.service.execute(
+      userId,
+      envelope(
+        heroId,
+        'KNOWLEDGE',
+        {
+          revision: knowledge.revision,
+          action: { kind: 'step', target },
+        },
+        current.revision,
+        { aggregate: 'progress' },
+      ),
+    );
+  }
+
+  async function reachProof() {
+    const player = await kit.newPlayer();
+    await kit.service.snapshot(player.userId, player.heroId);
+    const expeditionId = await ensureExpedition(kit.db, player.userId, player.heroId);
+    const held = createServerWorld(
+      'silesia',
+      randomUUID(),
+      'reach-proof',
+      player.heroId,
+      { equip: {} },
+      testGame(),
+    );
+    return { player: { ...player, expeditionId }, held };
+  }
+
+  it('REQ-MOVE-34 reveals a hidden landing hex in the KNOWLEDGE response', async () => {
+    const { player, held } = await reachProof();
+    const start = { columnIndex: 9, rowIndex: 1 };
+    const target = { columnIndex: 10, rowIndex: 1 };
+    expect(held.map.tileAt(target)?.isRevealed).toBe(false);
+    await storeHeroOn(kit.db, player, held, start);
+
+    const moved = await knowledgeStep(player.userId, player.heroId, target);
+
+    expect(moved.revealed).toContainEqual(expect.objectContaining({ coordinates: target }));
+    const saved = await readStoredWorld(kit.db, player.expeditionId, held.mapId);
+    expect(saved.map.tileAt(target)?.isRevealed).toBe(true);
+  });
+
+  it('REQ-MOVE-35 leaves 10:1 explored after the reach-proof KNOWLEDGE walk', async () => {
+    const { player, held } = await reachProof();
+    const start = { columnIndex: 8, rowIndex: 1 };
+    const target = { columnIndex: 10, rowIndex: 1 };
+    await storeHeroOn(kit.db, player, held, start);
+    await knowledgeStep(player.userId, player.heroId, { columnIndex: 9, rowIndex: 1 });
+    const moved = await knowledgeStep(player.userId, player.heroId, target);
+    const saved = await readStoredWorld(kit.db, player.expeditionId, held.mapId);
+
+    expect(saved.heroCoordinates).toEqual(target);
+    expect(saved.map.tileAt(target)?.isRevealed).toBe(true);
+    expect(moved.reach?.length).toBeGreaterThan(0);
+    const explored = saved.map.tiles
+      .filter((tile) => tile.isRevealed)
+      .map((tile) => tile.coordinates);
+    expect(explored).toEqual(
+      expect.arrayContaining(moved.reach!.flatMap(({ at, via }) => [at, via])),
+    );
+  });
+
   it('walks one hex on the server map: Will, steps, fog and place change together, and survive a reload', async () => {
     const { userId, heroId } = await kit.newPlayer();
     await arrive(userId, heroId, 'silesia');
@@ -339,6 +425,8 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       };
       const options = { commandId: randomUUID(), revision: await progressRevision(userId, heroId) };
       const first = await send(userId, heroId, type, payload, options);
+      expect(first.reach?.length).toBeGreaterThan(0);
+      expect(first.reach).toEqual(first.travel?.world.reach);
       const destination = await readStoredWorld(kit.db, expeditionId, first.hero!.mapId);
       const cell = destination.map.tiles.find((tile) => !tile.isRevealed)!;
       cell.isRevealed = true;

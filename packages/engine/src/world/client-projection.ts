@@ -2,7 +2,7 @@ import { boardKeepsFog, type FogBoard } from './board-fog';
 import { DEFAULT_TERRAIN } from '../boards/terrain';
 import type { ClientEngagement, Engagement } from '../squads/engagement';
 import type { BoardDescriptor } from '../boards/board-descriptors';
-import type { ClientCellView, serializeWorld, ServerWorld } from './server-world';
+import type { ClientCellView, serializeWorld, ServerWorld, WorldReach } from './server-world';
 import { coordinateKey } from '../utils/hex-utils';
 import type { ISerializedHexTile } from '../map/models/hex-map-model';
 
@@ -96,4 +96,12 @@ export function projectWorldForClient(world: ReturnType<typeof serializeWorld>, 
     engagement: projectEngagementForClient(world.engagement),
     ...(world.questEntrances ? { questEntrances: { ...world.questEntrances } } : {}),
   };
+}
+
+export function projectWorldSnapshot(
+  world: ReturnType<typeof serializeWorld>,
+  view: BoardView,
+  reach: WorldReach,
+) {
+  return { ...projectWorldForClient(world, view), reach };
 }

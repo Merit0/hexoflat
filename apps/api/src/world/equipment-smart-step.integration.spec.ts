@@ -4,6 +4,7 @@ import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
+import { clientWorldSnapshotSchema } from '@hexoflat/engine/world/server-world';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { deserializeWorld, onHeldMap, placeHeroIn } from './world-test-support';
 import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
@@ -153,6 +154,66 @@ describe.skipIf(!inject('dbAvailable'))('EA-11 Smart Step persistence (real Post
       paidSteps: 1,
       knowledge: { current: 50 },
     });
+  });
+
+  it('REQ-MOVE-31 returns fresh costs when MOVE_ITEM equips and removes Smart Step', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    await placeHeroIn(world, userId, heroId, 'silesia');
+    await equip(userId, heroId, 1, false);
+    const bag = { container: 'bag', index: 0 };
+    const shield = { container: 'equip', slot: 'shield' };
+    const current = (await kit.service.snapshot(userId, heroId)).aggregates.inventory!;
+    const equipped = await kit.service.execute(
+      userId,
+      envelope(heroId, 'MOVE_ITEM', { from: bag, to: shield }, current.revision),
+    );
+    const removed = await kit.service.execute(
+      userId,
+      envelope(
+        heroId,
+        'MOVE_ITEM',
+        { from: shield, to: bag },
+        equipped.aggregates.inventory!.revision,
+      ),
+    );
+
+    expect(equipped.reach?.length).toBeGreaterThan(0);
+    expect(equipped.reach?.map(({ cost }) => cost)).toEqual(equipped.reach?.map(() => 0));
+    expect(removed.reach?.map(({ cost }) => cost)).toEqual(
+      equipped.reach?.map(({ steps }) => steps),
+    );
+  });
+
+  it('REQ-MOVE-32 predicts the free step after KNOWLEDGE advances Smart Step', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    await placeHeroIn(world, userId, heroId, 'silesia');
+    await equip(userId, heroId, 2);
+    const snapshot = clientWorldSnapshotSchema.parse(await world.ensure(userId, heroId, 'silesia'));
+    const target = snapshot.reach.find(({ steps }) => steps === 1)!;
+    const current = await progress(userId, heroId);
+    const moved = await kit.service.execute(
+      userId,
+      envelope(
+        heroId,
+        'KNOWLEDGE',
+        {
+          revision: current.state.knowledge.revision,
+          action: { kind: 'step', target: target.at },
+        },
+        current.revision,
+        { aggregate: 'progress' },
+      ),
+    );
+
+    expect(target.cost).toBe(1);
+    expect(
+      moved.reach?.find(
+        ({ at }) =>
+          at.columnIndex === target.via.columnIndex && at.rowIndex === target.via.rowIndex,
+      ),
+    ).toMatchObject({ cost: 0, steps: 1 });
+    const { result: walked } = await walk(userId, heroId);
+    expect(walked.events).not.toContainEqual(expect.objectContaining({ type: 'WILL_SPENT' }));
   });
 
   it('keeps the phase through camp, bag/equip swaps and rejected zero-Will steps', async () => {

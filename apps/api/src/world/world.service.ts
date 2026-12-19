@@ -6,8 +6,8 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { assertNever } from '@hexoflat/engine/utils/assert-never';
 import { hiddenCellsOf } from '@hexoflat/engine/world/hero-sight-reveal';
-import { refusedStepWalkSchema } from '@hexoflat/engine/world/server-world';
-import { walkWorld, type WalkContext } from '@hexoflat/engine/world/world-walk';
+import { refusedStepWalkSchema, worldReachSchema } from '@hexoflat/engine/world/server-world';
+import { walkWorld, worldReachOf, type WalkContext } from '@hexoflat/engine/world/world-walk';
 import {
   AGGREGATE_KINDS,
   WORLD_COMMAND_SCHEMAS,
@@ -26,7 +26,7 @@ import {
   revealedCellsResponseSchema,
   projectEngagementForClient,
   projectedBoardOf,
-  projectWorldForClient,
+  projectWorldSnapshot,
   requestEffortStep,
   serializeWorld,
   worldWalkSchema,
@@ -173,6 +173,7 @@ const worldReceiptSchema = baseWorldResponseSchema.pick({ hero: true, revealed: 
 });
 const worldOutcomeResponseSchema = baseWorldResponseSchema.extend({
   walk: worldReceiptSchema.shape.walk,
+  reach: worldReachSchema.optional(),
   steps: z
     .array(
       z.strictObject({
@@ -480,18 +481,35 @@ const noFinders = (game: GameBoards): WorldFinders => ({
   },
 });
 
-function clientWorld(world: ServerWorld) {
-  return clientWorldSnapshotSchema.parse(projectWorldForClient(serializeWorld(world), boardView()));
+function clientWorld(world: ServerWorld, mover: Pick<WorldRun, 'progress' | 'inventory'>) {
+  return clientWorldSnapshotSchema.parse(
+    projectWorldSnapshot(
+      serializeWorld(world),
+      boardView(),
+      mover.progress.presence?.mapId === world.mapId ? worldReachOf(world, mover) : [],
+    ),
+  );
 }
 
-async function replayTravel(tx: Tx, input: LoadInput) {
-  const { presence } = input;
-  if (!presence) throw new PlayerCommandError('NO_WORLD');
-  const world = await loadWorld(tx, input, presence.mapId);
+function sendsReach(command: WorldPlayerCommand): boolean {
+  return (
+    command.type === 'WORLD_MOVE_TO' ||
+    command.type === 'ANSWER_EFFORT_STEP' ||
+    command.type === 'WORLD_TRAVEL'
+  );
+}
+
+async function currentWorldProjection(
+  tx: Tx,
+  input: Omit<LoadInput, 'presence'>,
+  mover: Pick<WorldRun, 'progress' | 'inventory'>,
+) {
+  const { presence } = mover.progress;
+  const world = presence && (await loadWorld(tx, { ...input, presence }, presence.mapId));
   if (!world) throw new PlayerCommandError('NO_WORLD');
   return {
     hero: publicHeroPlaceOf(world),
-    travel: { locationKey: world.locationKey, world: clientWorld(world) },
+    travel: { locationKey: world.locationKey, world: clientWorld(world, mover) },
   };
 }
 
@@ -627,16 +645,22 @@ export class WorldService {
           progress: projectAggregate(progress),
         },
       };
-      if (!receipt) return response;
-      const { destinationMapId, ...movement } = worldReceiptSchema.parse(receipt.payload);
-      if (!destinationMapId) return { ...response, ...movement };
-      const current = await replayTravel(tx, {
-        expeditionId,
-        heroId,
-        presence: progress.state.presence,
-        now: Date.now(),
-      });
-      return { ...response, ...movement, ...current };
+      const movement = receipt && worldReceiptSchema.parse(receipt.payload);
+      const { destinationMapId, ...receiptFields } = movement ?? {};
+      if (prior.result !== 'applied' || !sendsReach(command))
+        return { ...response, ...receiptFields };
+      const current = await currentWorldProjection(
+        tx,
+        { expeditionId, heroId, now: Date.now() },
+        { progress: progress.state, inventory: inventory.state },
+      );
+      const { reach } = current.travel.world;
+      return {
+        ...response,
+        ...receiptFields,
+        ...(destinationMapId ? current : { hero: current.hero }),
+        reach,
+      };
     }
 
     const projection: SquadEventProjection = { visibleSquadIds: [] };
@@ -878,7 +902,10 @@ export class WorldService {
             .values(entries.map((entry) => ({ heroId, commandId, ...entry })));
         }
       }
-      const travel = { locationKey: destination.locationKey, world: clientWorld(destination) };
+      const travel = {
+        locationKey: destination.locationKey,
+        world: clientWorld(destination, travelled),
+      };
       const walk = walked?.walk;
       const receipt =
         walk || command.type === 'WORLD_TRAVEL'
@@ -895,8 +922,12 @@ export class WorldService {
         touched: [departed, ...touched]
           .filter((other) => !removed.includes(other.mapId))
           .filter((other) => other.locationKey !== destination.locationKey)
-          .map((other) => ({ locationKey: other.locationKey, world: clientWorld(other) })),
+          .map((other) => ({
+            locationKey: other.locationKey,
+            world: clientWorld(other, travelled),
+          })),
         travel,
+        ...(sendsReach(command) ? { reach: travel.world.reach } : {}),
         aggregates: { inventory: projectAggregate(inventory), ...travelAggregates },
       };
       return walk ? { ...response, walk } : response;
@@ -1014,10 +1045,11 @@ export class WorldService {
       effects: outcome.effects,
       touched: (outcome.touched ?? []).map((other) => ({
         locationKey: other.locationKey,
-        world: clientWorld(other),
+        world: clientWorld(other, outcome),
       })),
       engagement: projectEngagementForClient(outcome.world.engagement),
       hero,
+      ...(sendsReach(command) ? { reach: worldReachOf(outcome.world, outcome) } : {}),
       aggregates: { inventory: projectAggregate(inventory), ...aggregates },
     };
     return receipt ? { ...response, ...receipt } : response;
@@ -1116,13 +1148,13 @@ export class WorldService {
         engagement: projectEngagementForClient(fought.world.engagement),
         touched: touched.map((other) => ({
           locationKey: other.locationKey,
-          world: clientWorld(other),
+          world: clientWorld(other, fought),
         })),
         ...(respawn
           ? {
               travel: {
                 locationKey: respawn.destination.locationKey,
-                world: clientWorld(respawn.destination),
+                world: clientWorld(respawn.destination, fought),
               },
             }
           : {}),
@@ -1139,20 +1171,21 @@ export class WorldService {
     return this.db.transaction(async (tx) => {
       await lockExpedition(tx, expeditionId);
       await createInitialAggregates(tx, heroId);
-      const aggregates = await loadAggregates(tx, heroId, ['progress']);
+      const aggregates = await loadAggregates(tx, heroId, ['progress', 'inventory']);
       const progress = aggregates.progress!.state;
+      const mover = { progress, inventory: aggregates.inventory!.state };
       const index = await readWorldIndex(tx, expeditionId);
       const input = { expeditionId, heroId, index, progress, now: Date.now() };
       if (!isSurfaceLocation(locationKey)) {
         const level = await heldLevel(tx, input);
-        return level ? clientWorld(level) : null;
+        return level ? clientWorld(level, mover) : null;
       }
       const known = index.surface[locationKey];
       const world = await surfaceWorld(tx, loadInputOf(input), locationKey);
       const changed = installQuestEntrances(world, progress);
       if (changed || world.mapId !== known) await saveWorld(tx, expeditionId, world);
       if (world.mapId !== known) await writeWorldIndex(tx, expeditionId, index);
-      return clientWorld(world);
+      return clientWorld(world, mover);
     });
   }
 
@@ -1230,6 +1263,7 @@ export class WorldService {
         delves: progress.state.delves,
       });
       if (!world) return null;
+      let mover = { progress: progress.state, inventory: inventory.state };
       if (world.battle) {
         const settled = battleWorld(
           {
@@ -1254,10 +1288,11 @@ export class WorldService {
             fought: settled,
           });
           world = settled.world;
+          mover = settled;
         }
       }
       return {
-        ...clientWorld(world),
+        ...clientWorld(world, mover),
         battleView: serverBattleView(world),
         serverNowMs: now,
       };

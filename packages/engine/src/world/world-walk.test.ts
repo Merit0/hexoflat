@@ -6,10 +6,13 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 import { stepWorld, type WorldRun } from './world-commands';
-import { walkWorld } from './world-walk';
+import { walkWorld, worldReachOf } from './world-walk';
 import { PLAIN_WALK } from './world-walk-test-setup';
 import { heroCellOf } from './hero-presence';
-import { serializeWorld, worldWalkSchema } from './server-world';
+import { serializeWorld, worldWalkSchema, type WorldReach } from './server-world';
+
+import { deriveStream } from '../utils/random-seeded';
+import { coordinateKey } from '../utils/hex-utils';
 
 const at = (columnIndex: number, rowIndex = 2) => ({ columnIndex, rowIndex });
 
@@ -198,5 +201,82 @@ describe('WORLD_MOVE_TO targeting the occupied hex', () => {
     expect(result).not.toHaveProperty('walk');
     expect(result).not.toHaveProperty('at');
     expect({ world: serializeWorld(run.world), progress: run.progress }).toEqual(before);
+  });
+});
+
+function reachPath(reach: WorldReach, target: ReturnType<typeof at>) {
+  const entries = new Map(reach.map((entry) => [coordinateKey(entry.at), entry]));
+  const path = [];
+  let current = target;
+  for (
+    let entry = entries.get(coordinateKey(current));
+    entry;
+    entry = entries.get(coordinateKey(current))
+  ) {
+    path.push(entry.at);
+    current = entry.via;
+    if (path.length > reach.length) throw new Error('Cyclic route');
+  }
+  return { path: path.reverse(), origin: current };
+}
+
+describe('world reach', () => {
+  it('REQ-MOVE-27 reports each open route length and cost from the hero hex', () => {
+    const run = scene();
+    const reach = worldReachOf(run.world, run);
+
+    expect(reach.find(({ at: entry }) => coordinateKey(entry) === '5:2')).toEqual({
+      at: at(5),
+      via: at(4),
+      steps: 3,
+      cost: 3,
+    });
+    const lengths = reach.map(({ at: target }) => {
+      const { path, origin } = reachPath(reach, target);
+      return { origin, steps: path.length };
+    });
+    expect(lengths).toEqual(reach.map(({ steps }) => ({ origin: at(2), steps })));
+  });
+
+  it('REQ-MOVE-28 walks the same via-chain for seeded reachable targets', () => {
+    const rng = deriveStream('reach-route', 'targets');
+    const run = scene();
+    tileOf(run.world, at(3)).terrain = 'water';
+    const reach = worldReachOf(run.world, run);
+    const targets = Array.from({ length: 20 }, () => reach[Math.floor(rng() * reach.length)].at);
+    const walks = targets.map((target) => {
+      const current = scene();
+      tileOf(current.world, at(3)).terrain = 'water';
+      return coordinates(walk(current, target));
+    });
+
+    expect(walks).toEqual(targets.map((target) => reachPath(reach, target).path));
+    expect(worldReachOf(run.world, run)).toEqual(reach);
+  });
+
+  it('REQ-MOVE-29 excludes blocked and hidden hexes from every via-chain', () => {
+    const run = scene();
+    tileOf(run.world, at(3)).terrain = 'water';
+    tileOf(run.world, at(3, 3)).isRevealed = false;
+
+    const reach = worldReachOf(run.world, run);
+
+    expect(reach.flatMap(({ at: target, via }) => [target, via])).not.toContainEqual(at(3));
+    expect(reach.flatMap(({ at: target, via }) => [target, via])).not.toContainEqual(at(3, 3));
+    expect(reach.find(({ at: target }) => coordinateKey(target) === '4:2')).toMatchObject({
+      steps: 3,
+      cost: 3,
+    });
+    expect(reach.map((entry) => entry.at)).not.toContainEqual(at(2));
+  });
+
+  it('REQ-MOVE-30 prices the same Will as a walk along the route', () => {
+    const run = scene();
+    const reach = worldReachOf(run.world, run);
+    const entry = reach.find(({ at: target }) => coordinateKey(target) === '6:2')!;
+    const outcome = walk(run, entry.at);
+    if (!outcome.ok) throw new Error(outcome.code);
+
+    expect(run.progress.knowledge.current - outcome.progress.knowledge.current).toBe(entry.cost);
   });
 });

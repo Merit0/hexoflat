@@ -1,14 +1,18 @@
 import type { ProgressState } from '../aggregates/progress-state';
-import { cellAt, cellIndexOf, seenByHero } from '../boards/board-queries';
+import { cellAt, cellIndexOf, seenByHero, type BoardCells } from '../boards/board-queries';
 import type { DomainEvent } from '../commands/types';
 import { coordinateKey } from '../utils/hex-utils';
-import { findShortestPath } from '../hero-movement/pathfinding-service';
+import { pathTo, shortestPathTree } from '../hero-movement/pathfinding-service';
+import { serverKnowledgeContext, stepWillContext } from '../aggregates/execute-progress-command';
+import { stepCost, type StepWillContext } from '../knowledge/math';
+import type { WillZoneContext } from '../knowledge/will-zone';
+import { resolveHeroStats } from '../tokens/equipment/hero-stats';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { revealedCellsOf, type BoardView } from './client-projection';
 import { heroCellOf } from './hero-presence';
 import { hiddenCellsOf } from './hero-sight-reveal';
 import type { WorldEffect } from './server-ports';
-import type { WorldWalk } from './server-world';
+import type { ServerWorld, WorldReach, WorldWalk } from './server-world';
 import { boardCellsWithTokens } from './token-commands';
 import { stepWorld, worldBattleOpen, type WorldOutcome, type WorldRun } from './world-commands';
 
@@ -43,9 +47,46 @@ export function walkWorld(
   const destination = cellAt(cells, target);
   if (!destination) return refuseWalk('NO_ROUTE');
   if (!seenByHero(destination)) return refuseWalk('TARGET_HIDDEN');
-  const route = findShortestPath(board, start, target);
+  const route = pathTo(shortestPathTree(board, cells, start).get(coordinateKey(target)));
   if (!route) return refuseWalk('NO_ROUTE');
   return walkRoute(run, route.slice(1), context, stepWorld);
+}
+
+export function reachFrom(
+  board: BoardCells,
+  from: IHexCoordinates,
+  mover: { zone: WillZoneContext; step: StepWillContext },
+): WorldReach {
+  const cells = cellIndexOf(board);
+  const origin = cellAt(cells, from);
+  if (!origin || !seenByHero(origin)) return [];
+
+  const costs = [0];
+  const reach: WorldReach = [];
+  for (const { at, steps, parent } of shortestPathTree(board, cells, from).values()) {
+    if (!parent) continue;
+    if (steps === costs.length) {
+      const step = { ...mover.step, paidSteps: mover.step.paidSteps + steps - 1 };
+      costs.push(costs[steps - 1] + stepCost(mover.zone, step));
+    }
+    reach.push({ at: { ...at }, via: { ...parent.at }, steps, cost: costs[steps] });
+  }
+  return reach;
+}
+
+export function worldReachOf(
+  world: ServerWorld,
+  { progress, inventory }: Pick<WorldRun, 'progress' | 'inventory'>,
+): WorldReach {
+  const from = heroCellOf(world);
+  if (!from) return [];
+  const zone = serverKnowledgeContext({
+    coordinates: from,
+    mapId: world.mapId,
+    locationKey: world.locationKey,
+  });
+  const step = stepWillContext(progress, resolveHeroStats(Object.values(inventory.equip)));
+  return reachFrom(boardCellsWithTokens(world.map), from, { zone, step });
 }
 
 export function walkRoute(

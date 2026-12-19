@@ -110,6 +110,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- MOVE-c1: snapshots and movement or equipment replies project the shared shortest-path tree with explored `at`, `via`, `steps` and Smart Step cost. `KNOWLEDGE(step)` uses the shared fog reveal rule.
 - MOVE-a4: a refused step names the attempted route cell in `walk.at`; a first-step rejection also returns it in the response's `at` and preserves it on replay.
 - MOVE-a3: moving to the occupied connector crosses without a step, and replay of a crossing returns the hero’s current board.
 - MOVE-b1: the web sends one `WORLD_MOVE_TO` per explored target and applies the same server walk projection to movement and correct effort answers.

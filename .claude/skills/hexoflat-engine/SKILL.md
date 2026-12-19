@@ -85,7 +85,7 @@ Read only the file of the topic you touch. Paths are relative to this skill.
 | Prices and traders                 | `references/trade.md`                | you touch `coinPrice`, `src/trade/`, traders, refresh, discounts, buyback                                                        |
 | Battle and squads                  | `references/battle.md`               | you touch `src/battle/`, `src/squads/`, the battle on the server, block window, AI, balance                                      |
 | Inventory and stash                | `references/inventory-stash.md`      | you touch `src/inventory/`, transfers, chests of the camp stash                                                                  |
-| Player aggregates and server world | `references/server-world.md`         | you touch `src/aggregates/`, `src/world/`, presence, travel, projections of the world                                            |
+| Player aggregates and server world | `references/server-world.md`         | you touch `src/aggregates/`, `src/world/`, presence, travel, projections and reach of the world                                  |
 | Quests and game day                | `references/quests.md`               | you touch `src/quests/`, `src/game-day/`, the quest board, offers, Treasure Seeker, its field or entrances                       |
 | Map placement and destinations     | `references/map-destinations.md`     | you place, remove, move or change a token (command layer), ask can stand / can place, change a destination                       |
 | Containers, loot and graves        | `references/loot-containers.md`      | you touch `src/containers/`, `src/loot/`, `src/chests/`, graves, battle collection                                               |
