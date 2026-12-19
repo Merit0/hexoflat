@@ -32,6 +32,7 @@ it('REQ-GEN-FOG-08 redraws only the cells revealed by a world command', () => {
     descriptor: null,
     dropContext: DEFAULT_DROP_CONTEXT,
     engagement: null,
+    reach: [],
     heroCoordinates: ground.coordinates,
     cells: [
       ground,

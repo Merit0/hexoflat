@@ -1,5 +1,9 @@
 # World on the server
 
+## Server reach on the served board (MOVE-c2)
+
+`updateBoardSnapshot` replaces `reach` when a response carries it, including an empty array. Walk receipts use that reducer through `applyWalk`. Travel installs the destination snapshot and the battle close handler uses the existing world result path. Inventory and knowledge replies publish their validated reach projection to the world store, which applies it only to the held board.
+
 ## The world lives on the server too (D4a, 2026-11-09)
 
 `services/persistence/world-blob-store.ts` is a synchronous map of documents (only `nav`, written by `hero-store`; the `progress` and `hero-store` blobs are gone since board-domain P1b, migration `0011_hero_profile_only` deleted their rows; the old `map:<id>`/`state:<id>`/`index`/`respawn` documents and `world-storage.ts` are gone since D4b-6). `expedition-sync.ts` loads them when the player session starts, so the world store must never read before `startPlayerSession` returns (`main.ts` awaits `restoreSession`). Changes are sent 400 ms later (`flushExpedition()` sends at once and is part of `settleInventorySync()`); `endPlayerSession()` must run **before** a logout clears the world, or the server copy would be deleted. Do not call `localStorage` for game state and do not add a key without adding it to `BLOB_KEY_PATTERN` on the server. The server accepts only `CLIENT_BLOB_KEYS` = `nav`; `progress` and `hero-store` answer `BAD_KEY` (P1b). Earlier (MAPFIX-1, 2026-11-16: `map:`/`state:`/`index`/`respawn` are refused with `BAD_KEY`, migration `0007_retire_client_world_blobs` deletes the old rows, `loadBlobs` never returns them, there is no key-count or total-size limit any more, only 3 MB per document; `remove` in a PATCH is `z.enum(CLIENT_BLOB_KEYS)` capped at the key count, an unknown key answers `BAD_KEY`).

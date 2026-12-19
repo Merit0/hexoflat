@@ -124,6 +124,7 @@ export function showFakeHeroAt(at: IHexCoordinates): void {
     descriptor: null,
     dropContext: DEFAULT_DROP_CONTEXT,
     cells: [],
+    reach: [],
     engagement: null,
   };
   world.swapMap({ kind: 'updated', served: parseBoardSnapshot({ ...board, heroCoordinates: at }) });

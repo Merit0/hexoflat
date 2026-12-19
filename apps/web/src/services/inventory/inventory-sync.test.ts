@@ -15,6 +15,7 @@ import { generatedQuestBoard } from '@/test-support/generated-quest-board';
 import { questBoardProjection } from '@/services/quests/quest-projection';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { fakeEnsureWorld, resetFakePlayerServer } from '@/test-support/fake-player-server';
+import { parseBoardSnapshot } from '@/services/world/board-snapshot';
 
 vi.mock('@/services/player/expedition-sync', () => ({
   flushExpedition: () => Promise.resolve(),
@@ -60,8 +61,15 @@ vi.mock('@/services/player/player-socket', async (importOriginal) => {
   return { PlayerSocket, PlayerSocketError };
 });
 
-const { startPlayerSession, endPlayerSession, settleInventorySync, claimCampChest } =
-  await import('./inventory-sync');
+const {
+  startPlayerSession,
+  endPlayerSession,
+  settleInventorySync,
+  claimCampChest,
+  sendInventoryCommand,
+  sendProgress,
+  pushInventoryFixture,
+} = await import('./inventory-sync');
 const { refreshQuestBoard, syncQuestBoard } = await import('@/services/quests/quest-commands');
 const { PlayerSocketError } = await import('@/services/player/player-socket');
 
@@ -100,6 +108,38 @@ beforeEach(() => {
   vi.spyOn(apiClient, 'get').mockResolvedValue({ quest: null });
   endPlayerSession();
   resetInventorySession();
+});
+
+it.each([
+  ['MOVE_ITEM', () => sendInventoryCommand('MOVE_ITEM', {})],
+  ['AUTO_PLACE_ITEM', () => sendInventoryCommand('AUTO_PLACE_ITEM', {})],
+  ['KNOWLEDGE(step)', () => sendProgress('KNOWLEDGE', { action: { kind: 'step' } })],
+  [
+    'DEV_SET_INVENTORY',
+    async () => {
+      pushInventoryFixture();
+      await settleInventorySync();
+    },
+  ],
+] as const)('REQ-MOVE-45 applies the %s reach to the held board', async (_command, send) => {
+  await live();
+  const world = useWorldMapStore();
+  const initial = parseBoardSnapshot(fakeEnsureWorld('camping'));
+  const via = initial.heroCoordinates!;
+  const at = { ...via, columnIndex: via.columnIndex + 1 };
+  const reach = [{ at, via, steps: 1, cost: 0 }];
+  world.swapMap({ kind: 'served', served: initial });
+  const presence = { locationKey: initial.locationKey, mapId: initial.boardId, coordinates: via };
+  reply = (envelope) => ({
+    ...applied(envelope),
+    aggregates: { progress: { revision: 1, state: { presence } } },
+    revealed: [],
+    reach,
+  });
+
+  await send();
+
+  expect(world.snapshot?.reach).toEqual(reach);
 });
 
 describe('player session startup', () => {

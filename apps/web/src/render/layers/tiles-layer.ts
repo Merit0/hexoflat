@@ -18,6 +18,7 @@ type CellView = BoardSnapshot['cells'][number];
 interface TilesLayerDeps {
   worldContainer: Container;
   onCellClick: (cell: Extract<CellView, { kind: 'revealed' }>) => void;
+  onCellHover?: (cell: CellView | null) => void;
 }
 
 interface CellNode {
@@ -55,7 +56,11 @@ function destroyNode(node: CellNode): void {
   node.root.destroy({ children: true });
 }
 
-export function createTilesLayer({ worldContainer, onCellClick }: TilesLayerDeps): TilesLayer {
+export function createTilesLayer({
+  worldContainer,
+  onCellClick,
+  onCellHover,
+}: TilesLayerDeps): TilesLayer {
   const container = new Container();
   worldContainer.addChild(container);
   const nodes = new Map<string, CellNode>();
@@ -75,6 +80,8 @@ export function createTilesLayer({ worldContainer, onCellClick }: TilesLayerDeps
     root.on('pointertap', () => {
       if (node.cell.kind === 'revealed') onCellClick(node.cell);
     });
+    root.on('pointerover', () => onCellHover?.(node.cell));
+    root.on('pointerout', () => onCellHover?.(null));
     container.addChild(root);
     return node;
   }

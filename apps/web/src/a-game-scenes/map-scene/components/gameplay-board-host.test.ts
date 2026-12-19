@@ -127,6 +127,7 @@ describe('one active gameplay board', () => {
       dropContext: DEFAULT_DROP_CONTEXT,
       heroCoordinates: stepTarget,
       cells: [],
+      reach: [],
       engagement: null,
     });
 

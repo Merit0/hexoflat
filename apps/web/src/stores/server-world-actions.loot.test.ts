@@ -1,4 +1,4 @@
-import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
+import { projectWorldSnapshot } from '@hexoflat/engine/world/client-projection';
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { parseBoardSnapshot } from '@/services/world/board-snapshot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -112,7 +112,7 @@ function hostOf(world: ServerWorld) {
     getTileAt: (at) =>
       map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at)) ?? null,
     markTilesDirty,
-    snapshot: parseBoardSnapshot(projectWorldForClient(serializeWorld(world), 'PLAYER')),
+    snapshot: parseBoardSnapshot(projectWorldSnapshot(serializeWorld(world), 'PLAYER', [])),
     swapMap,
     refetchWorld,
   };

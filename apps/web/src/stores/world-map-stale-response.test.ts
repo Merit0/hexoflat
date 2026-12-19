@@ -1,6 +1,6 @@
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { serializeWorld } from '@hexoflat/engine/world/server-world';
-import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
+import { projectWorldSnapshot } from '@hexoflat/engine/world/client-projection';
 import { InvalidWorldResponseError } from '@/services/inventory/world-command-result';
 import { takeDescentReveal } from '@/services/world/board-reveals';
 import { parseBoardSnapshot } from '@/services/world/board-snapshot';
@@ -424,7 +424,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
       holdServedWorld(remade);
       world.swapMap({
         kind: 'served',
-        served: parseBoardSnapshot(projectWorldForClient(serializeWorld(remade), 'PLAYER')),
+        served: parseBoardSnapshot(projectWorldSnapshot(serializeWorld(remade), 'PLAYER', [])),
       });
     });
 

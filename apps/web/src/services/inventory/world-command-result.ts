@@ -2,13 +2,14 @@ import {
   cellCoordinatesSchema,
   clientWorldSnapshotSchema,
   revealedCellsResponseSchema,
+  worldReachSchema,
   worldWalkSchema,
 } from '@hexoflat/engine/world/server-world';
 import { z } from 'zod';
 import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import type { WorldEffect } from '@hexoflat/engine/world/server-ports';
-import type { WorldCommandResponse } from '@/services/player/player-socket';
+import type { PlayerCommandResponse, WorldCommandResponse } from '@/services/player/player-socket';
 
 export type TWorldCommand =
   | 'DEV_RESET_DELVES'
@@ -29,6 +30,7 @@ export interface WorldCommandResult {
   ok: boolean;
   code?: string;
   at?: z.infer<typeof cellCoordinatesSchema>;
+  reach?: z.infer<typeof worldReachSchema>;
   tokenEvents?: WorldCommandResponse['tokenEvents'];
   revealed: WorldCommandResponse['revealed'];
   hero: WorldCommandResponse['hero'];
@@ -70,6 +72,7 @@ const worldProjectionSchema = revealedCellsResponseSchema.extend({
   engagement: clientWorldSnapshotSchema.shape.engagement.optional(),
   walk: worldWalkSchema.optional(),
   at: cellCoordinatesSchema.optional(),
+  reach: worldReachSchema.optional(),
 });
 
 export class InvalidWorldResponseError extends Error {
@@ -81,10 +84,16 @@ export class InvalidWorldResponseError extends Error {
   }
 }
 
-export function worldResultOf(response: WorldCommandResponse, mapId?: string): WorldCommandResult {
+type IncomingWorldResponse = Omit<WorldCommandResponse, 'revealed'> & {
+  revealed: unknown;
+  reach?: unknown;
+};
+
+export function worldResultOf(response: IncomingWorldResponse, mapId?: string): WorldCommandResult {
   const receipt = 'walk' in response ? response.walk : undefined;
   const projection = worldProjectionSchema.safeParse({
     revealed: response.revealed,
+    reach: response.reach,
     hero: response.hero,
     engagement: response.engagement,
     walk: receipt,
@@ -108,4 +117,34 @@ export function worldResultOf(response: WorldCommandResponse, mapId?: string): W
       ? { ok: true, code: response.code }
       : { ok: false, code: response.code ?? response.result };
   return { ...common, ...status };
+}
+
+let playerReachListener: ((result: WorldCommandResult) => void) | undefined;
+
+export function bindPlayerReach(listener: NonNullable<typeof playerReachListener>): void {
+  playerReachListener = listener;
+}
+
+export function publishPlayerReach(
+  response: PlayerCommandResponse,
+  hero: WorldCommandResponse['hero'],
+): void {
+  if (!hero || !('reach' in response) || response.reach === undefined) return;
+  const { reach, result, commandId, aggregates } = response;
+  const revealed = 'revealed' in response ? response.revealed : undefined;
+  playerReachListener?.(
+    worldResultOf(
+      {
+        result,
+        commandId,
+        aggregates,
+        reach,
+        revealed,
+        hero,
+        events: [],
+        effects: [],
+      },
+      hero.mapId,
+    ),
+  );
 }

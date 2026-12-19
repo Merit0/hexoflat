@@ -40,6 +40,7 @@ import { isUnsupportedSave } from '@/services/player/save-load-error';
 import { resetWorldSync } from '@/services/player/world-sync';
 import {
   InvalidWorldResponseError,
+  publishPlayerReach,
   refusedWorldCommand,
   worldResultOf,
   type TWorldCommand,
@@ -215,6 +216,7 @@ async function sendMirrored(env: PlayerEnvelope, jobEpoch: number): Promise<void
   }
   if (jobEpoch !== epoch) return;
   applyProgress(response.aggregates.progress);
+  publishPlayerReach(response, inventorySession.presence);
   const confirmed = response.aggregates.inventory?.revision;
   if (response.result === 'applied' && confirmed === env.expectedRevision + 1) return;
   epoch += 1;
@@ -330,6 +332,7 @@ export function sendInventoryCommand(
       const response = await socket.send(envelope(type, payload, inventorySession.revision));
       if (!isCurrent()) return changed;
       applySnapshot(response.aggregates);
+      publishPlayerReach(response, inventorySession.presence);
       const ok = response.result === 'applied';
       return {
         ok,
@@ -393,6 +396,7 @@ export function sendProgress(
     }
     if (!isCurrent()) return changed;
     applyProgress(response.aggregates.progress);
+    publishPlayerReach(response, inventorySession.presence);
     if (response.result === 'conflict') warn(i18n.global.t('player.sync.restored'));
     return {
       ok: response.result === 'applied',

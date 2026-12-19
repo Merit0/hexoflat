@@ -1,11 +1,8 @@
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { serverBattleView } from '@hexoflat/engine/world/battle-world';
-import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
-import { serializeWorld } from '@hexoflat/engine/world/server-world';
-import { fakeCurrentWorld, fakeHeroId } from './fake-player-server';
+import { fakeClientWorld, fakeCurrentWorld, fakeHeroId } from './fake-player-server';
 import { clientEngagement } from './fake-world-builders';
-import { drawnTokenId } from '@hexoflat/engine/boards/token-ids';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 import { participantsOf, setHp } from '@hexoflat/engine/battle/participants';
@@ -45,7 +42,7 @@ export function fakeEndBattle(outcome: 'victory' | 'defeat') {
 export function fakeWorldSnapshot() {
   const current = fakeCurrentWorld();
   return {
-    ...(current ? projectWorldForClient(serializeWorld(current), 'PLAYER') : {}),
+    ...(current ? fakeClientWorld(current) : {}),
     battleView: current ? serverBattleView(current) : null,
     serverNowMs: Date.now(),
   };

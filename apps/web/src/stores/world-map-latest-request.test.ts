@@ -1,4 +1,4 @@
-import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
+import { projectWorldSnapshot } from '@hexoflat/engine/world/client-projection';
 import { parseBoardSnapshot } from '@/services/world/board-snapshot';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { tokenIdOn, tokenOn } from '@hexoflat/engine/world/token-commands';
@@ -193,7 +193,7 @@ function showAnotherSilesiaMap(world: ReturnType<typeof useWorldMapStore>) {
   );
   world.swapMap({
     kind: 'served',
-    served: parseBoardSnapshot(projectWorldForClient(serializeWorld(other), 'PLAYER')),
+    served: parseBoardSnapshot(projectWorldSnapshot(serializeWorld(other), 'PLAYER', [])),
   });
   return other;
 }
@@ -218,7 +218,7 @@ afterEach(() => {
 describe('MAPFIX-7 #2: the latest map request wins', () => {
   it('REQ-REG-10 a late refetch leaves the newer map installed', async () => {
     const { world, swaps } = scene('camping');
-    const old = projectWorldForClient(serializeWorld(fakeStoredWorldOf('camping')!), 'PLAYER');
+    const old = projectWorldSnapshot(serializeWorld(fakeStoredWorldOf('camping')!), 'PLAYER', []);
     const gate = deferred();
     vi.mocked(apiClient.get).mockImplementationOnce(async () => {
       await gate.promise;

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { projectWorldForClient, revealedCellsOf } from '@hexoflat/engine/world/client-projection';
 import { hiddenCellsOf } from '@hexoflat/engine/world/hero-sight-reveal';
 import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
@@ -12,8 +12,63 @@ import { serializeWorld } from '@hexoflat/engine/world/server-world';
 import { stepWorld } from '@hexoflat/engine/world/world-commands';
 import { worldResultOf } from '@/services/inventory/world-command-result';
 import { parseBoardSnapshot, updateBoardSnapshot } from './board-snapshot';
+import { applyWalk } from './apply-walk';
+import { installTravelledWorlds } from './served-world';
 
 describe('world command snapshot', () => {
+  it.each([
+    ['WORLD_MOVE_TO', applyWalk],
+    ['ANSWER_EFFORT_STEP', applyWalk],
+    ['WORLD_BATTLE(close)', updateBoardSnapshot],
+  ] as const)('REQ-MOVE-45 replaces the held reach with the %s projection', (commandId, apply) => {
+    const world = createServerWorld('silesia', 'reach', 'reach', 'hero', NO_GEAR, testGame());
+    const via = world.heroCoordinates!;
+    const [at, next] = getHexNeighbors(via);
+    const board = parseBoardSnapshot({
+      ...projectWorldForClient(serializeWorld(world), 'PLAYER'),
+      reach: [{ at, via, steps: 1, cost: 1 }],
+    });
+    const reach = [{ at: next, via, steps: 1, cost: 0 }];
+    const result = worldResultOf({
+      commandId,
+      result: 'applied',
+      reach,
+      revealed: [],
+      hero: null,
+      events: [],
+      effects: [],
+      aggregates: {},
+    });
+
+    expect(apply(board, result).reach).toEqual(reach);
+  });
+
+  it('REQ-MOVE-45 installs the destination reach from WORLD_TRAVEL', () => {
+    const world = createServerWorld('silesia', 'destination', 'reach', 'hero', NO_GEAR, testGame());
+    const via = world.heroCoordinates!;
+    const [at] = getHexNeighbors(via);
+    const reach = [{ at, via, steps: 1, cost: 1 }];
+    const destination = { ...projectWorldForClient(serializeWorld(world), 'PLAYER'), reach };
+    const arrive = vi.fn();
+    const result = worldResultOf({
+      commandId: 'WORLD_TRAVEL',
+      result: 'applied',
+      reach,
+      revealed: [],
+      hero: null,
+      events: [],
+      effects: [],
+      aggregates: {},
+      travel: { locationKey: destination.locationKey, world: destination },
+    });
+
+    installTravelledWorlds(result, arrive);
+
+    expect(arrive).toHaveBeenCalledWith(
+      expect.objectContaining({ boardId: destination.boardId, reach }),
+    );
+  });
+
   it('REQ-CMD-04 preserves engagement when the reply omits it and clears it on null', () => {
     const heroId = 'hero-1';
     const world = createServerWorld(
@@ -32,6 +87,7 @@ describe('world command snapshot', () => {
     };
     const board = parseBoardSnapshot({
       ...projectWorldForClient(serializeWorld(world), 'PLAYER'),
+      reach: [],
       engagement,
     });
     const response = {
@@ -60,7 +116,10 @@ describe('world command snapshot', () => {
       NO_GEAR,
       testGame(),
     );
-    const snapshot = parseBoardSnapshot(projectWorldForClient(serializeWorld(world), 'PLAYER'));
+    const snapshot = parseBoardSnapshot({
+      ...projectWorldForClient(serializeWorld(world), 'PLAYER'),
+      reach: [],
+    });
     const hidden = hiddenCellsOf(world.map);
     const neighbours = new Set(getHexNeighbors(world.heroCoordinates!).map(coordinateKey));
     const target = world.map.tiles.find(
@@ -95,7 +154,10 @@ describe('world command snapshot', () => {
     });
 
     expect(revealed.length).toBeGreaterThan(0);
-    expect(updated).toEqual(projectWorldForClient(serializeWorld(outcome.world), 'PLAYER'));
+    expect(updated).toEqual({
+      ...projectWorldForClient(serializeWorld(outcome.world), 'PLAYER'),
+      reach: [],
+    });
     expect(snapshot.heroCoordinates).not.toEqual(updated.heroCoordinates);
   });
 });

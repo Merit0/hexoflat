@@ -110,6 +110,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- MOVE-c2: world hover follows server `reach.via`, shows the projected Will cost and clears during movement and battle.
 - MOVE-c1 close-out: `KNOWLEDGE(step)` executes the shared world step, replays show current reach, and equipment commands query the existing expedition.
 - MOVE-c1: snapshots and movement or equipment replies project the shared shortest-path tree with explored `at`, `via`, `steps` and Smart Step cost. `KNOWLEDGE(step)` uses the shared fog reveal rule.
 - MOVE-a4: a refused step names the attempted route cell in `walk.at`; a first-step rejection also returns it in the response's `at` and preserves it on replay.

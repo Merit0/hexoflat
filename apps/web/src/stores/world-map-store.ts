@@ -11,6 +11,7 @@ import {
   startPlayerSession,
   type WorldCommandResult,
 } from '@/services/inventory/inventory-sync';
+import { bindPlayerReach } from '@/services/inventory/world-command-result';
 import {
   installTravelledWorlds,
   readCachedWorld,
@@ -341,3 +342,5 @@ export const useWorldMapStore = defineStore('world-map-store', {
     },
   },
 });
+
+bindPlayerReach((result) => useWorldMapStore().applyWorldResult(result));

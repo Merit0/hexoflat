@@ -8,6 +8,7 @@ import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state'
 import type { PlayerEnvelope } from '@/services/player/player-socket';
 import {
   FAKE_RNG_SEED,
+  fakeEnsureWorld,
   fakePlayerSocketModule,
   resetFakePlayerServer,
   snapshot,
@@ -91,6 +92,38 @@ describe('the fake player server checks where the hero stands, like the real one
     const after = answer.aggregates.inventory!.state as InventoryState;
     expect(after.equip.weapon).toMatchObject({ amount: 150 });
   });
+});
+
+it('REQ-MOVE-45 projects reach from the new hex after a fake knowledge step', async () => {
+  resetFakePlayerServer(HERO);
+  await socket.sendWorld({
+    commandId: crypto.randomUUID(),
+    heroId: HERO,
+    aggregate: 'progress',
+    expectedRevision: 0,
+    command: { type: 'WORLD_ENTER', payload: { heroId: HERO, locationKey: 'camping' } },
+  });
+  const before = fakeEnsureWorld('camping');
+  const target = before.reach.find(({ steps }) => steps === 1)!.at;
+  const progress = snapshot().aggregates.progress!;
+  const { knowledge } = progress.state as ProgressState;
+
+  const answer = await socket.send({
+    commandId: crypto.randomUUID(),
+    heroId: HERO,
+    aggregate: 'progress',
+    expectedRevision: progress.revision,
+    command: {
+      type: 'KNOWLEDGE',
+      payload: { heroId: HERO, revision: knowledge.revision, action: { kind: 'step', target } },
+    },
+  });
+
+  const { reach } = fakeEnsureWorld('camping');
+  expect(answer).toMatchObject({ result: 'applied', reach });
+  expect(reach).toContainEqual(
+    expect.objectContaining({ via: target, at: before.heroCoordinates }),
+  );
 });
 
 describe('the fake player server runs the trader like the real one', () => {

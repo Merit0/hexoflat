@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed, createApp, defineComponent, h, nextTick, ref, shallowRef, type App } from 'vue';
-import { Container, Ticker } from 'pixi.js';
+import { Container, EventBoundary, FederatedPointerEvent, Ticker } from 'pixi.js';
 import { calcHexPixelPosition } from '@hexoflat/engine/utils/hex-utils';
 import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
-import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
+import { projectWorldSnapshot } from '@hexoflat/engine/world/client-projection';
 import { serializeWorld } from '@hexoflat/engine/world/server-world';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import { HEX_WORLD_SIZE, IDENTITY_CAMERA } from '@/render/board-camera';
@@ -22,6 +22,8 @@ import * as presenceLocation from '@/services/world/presence-location';
 import * as locationNavigator from '@/services/world/location-navigator';
 import * as inventorySync from '@/services/inventory/inventory-sync';
 import * as heroLayers from '@/render/layers/hero-layer';
+import * as previewLayers from '@/render/layers/move-preview-layer';
+import { i18n } from '@/i18n';
 import { useHexBoard } from './use-hex-board';
 
 const canvasApp = vi.hoisted(() => ({ create: vi.fn() }));
@@ -36,13 +38,14 @@ vi.mock('@/render/pixi-app', () => ({ createHexBoardApp: canvasApp.create }));
 const PORTAL = { columnIndex: 4, rowIndex: 4 };
 const HERO_AFTER_STEP = { columnIndex: 3, rowIndex: 2 };
 const snapshot = shallowRef<BoardSnapshot | null>(null);
+const availableWill = ref<number | null>(50);
 let now = 1_000;
 let app: App | null = null;
 let worldContainer: Container;
 
 function boardSnapshot(location: LocationKey): BoardSnapshot {
   const world = createServerWorld(location, 'wb-1d', 'wb-1d', 'hero-1', { equip: {} }, testGame());
-  return parseBoardSnapshot(projectWorldForClient(serializeWorld(world), 'PLAYER'));
+  return parseBoardSnapshot(projectWorldSnapshot(serializeWorld(world), 'PLAYER', []));
 }
 
 const Board = defineComponent({
@@ -52,6 +55,8 @@ const Board = defineComponent({
       canvasSize: computed(() => ({ width: 800, height: 600 })),
       camera: computed(() => IDENTITY_CAMERA),
       snapshot: computed(() => snapshot.value),
+      availableWill: computed(() => availableWill.value),
+      costLabel: (cost) => i18n.global.t('world.moveCost', { cost }),
       onCellClick: () => {},
     });
     return () => h('div');
@@ -98,6 +103,7 @@ function appliedStep(board: BoardSnapshot): inventorySync.WorldCommandResult {
 }
 
 beforeEach(() => {
+  availableWill.value = 50;
   worldContainer = new Container();
   canvasApp.create.mockResolvedValue({
     worldContainer,
@@ -113,6 +119,131 @@ afterEach(() => {
   unmountBoard();
   worldContainer.destroy({ children: true });
   vi.restoreAllMocks();
+});
+
+function previewBoard() {
+  const initial = boardSnapshot('silesia');
+  const via = initial.heroCoordinates!;
+  const [unreachable, target] = initial.cells.filter((cell) => cell.kind === 'revealed');
+  const hidden = initial.cells.find((cell) => cell.kind === 'hidden')!;
+  const reach = [{ at: target.coordinates, via, steps: 1, cost: 2 }];
+  return { initial: { ...initial, reach }, unreachable, hidden, target };
+}
+
+function hoverCell(board: BoardSnapshot, cell: BoardSnapshot['cells'][number]) {
+  const event = new FederatedPointerEvent(new EventBoundary(worldContainer));
+  worldContainer.children[0].children[board.cells.indexOf(cell)].emit('pointerover', event);
+  return nextTick();
+}
+
+function watchPreview() {
+  const sync = vi.fn();
+  vi.spyOn(previewLayers, 'createMovePreviewLayer').mockReturnValue({ sync, destroy: vi.fn() });
+  return sync;
+}
+
+describe('world reach preview', () => {
+  it.each(['hidden', 'unreachable'] as const)(
+    'REQ-MOVE-47 omits a %s hover preview',
+    async (kind) => {
+      const { initial, [kind]: target } = previewBoard();
+      const sync = watchPreview();
+      await mountBoard(initial);
+
+      await hoverCell(initial, target);
+
+      expect(sync).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    [2, true],
+    [1, false],
+  ] as const)('REQ-MOVE-48 styles cost 2 with %i Will', async (will, reachable) => {
+    const { initial, target } = previewBoard();
+    const sync = watchPreview();
+    await mountBoard(initial);
+    availableWill.value = will;
+
+    await hoverCell(initial, target);
+
+    expect(sync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ reachable, segments: [target.coordinates] }),
+    );
+  });
+
+  it('REQ-MOVE-49 clears a visible preview when battle opens', async () => {
+    const { initial, target } = previewBoard();
+    const sync = watchPreview();
+    await mountBoard(initial);
+    await hoverCell(initial, target);
+    expect(sync).toHaveBeenCalledOnce();
+
+    availableWill.value = null;
+    await nextTick();
+
+    expect(sync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ segments: [], markerCoord: null }),
+    );
+  });
+
+  it('REQ-MOVE-49 clears a visible preview during walk animation', async () => {
+    const { initial, target } = previewBoard();
+    const sync = watchPreview();
+    const animation = Promise.withResolvers<void>();
+    const makeHeroLayer = heroLayers.createHeroLayer;
+    vi.spyOn(heroLayers, 'createHeroLayer').mockImplementation((deps) => ({
+      ...makeHeroLayer(deps),
+      playWalk: () => animation.promise,
+    }));
+    vi.spyOn(inventorySync, 'ensurePresence').mockResolvedValue(true);
+    vi.spyOn(inventorySync, 'sendWorldCommand').mockResolvedValue({
+      ...appliedStep(initial),
+      walk: {
+        steps: [{ coordinates: target.coordinates, revealed: [] }],
+        stopReason: 'TARGET_REACHED',
+      },
+    });
+    await mountBoard(initial);
+    await hoverCell(initial, target);
+    expect(sync).toHaveBeenCalledOnce();
+
+    const playback = walkOnServerWorld(
+      { locationKey: initial.locationKey, mapId: initial.boardId, heldBoard: () => snapshot.value },
+      { type: 'WORLD_MOVE_TO', payload: { target: target.coordinates } },
+      () => null,
+    );
+
+    try {
+      await vi.waitFor(() =>
+        expect(sync).toHaveBeenLastCalledWith(
+          expect.objectContaining({ segments: [], markerCoord: null }),
+        ),
+      );
+    } finally {
+      animation.resolve();
+      await playback;
+    }
+  });
+
+  it.each([
+    ['en', '2 Will'],
+    ['uk', '2 Волі'],
+  ] as const)('REQ-MOVE-50 translates the cost in %s', async (locale, costLabel) => {
+    const original = i18n.global.locale.value;
+    i18n.global.locale.value = locale;
+    try {
+      const { initial, target } = previewBoard();
+      const sync = watchPreview();
+      await mountBoard(initial);
+
+      await hoverCell(initial, target);
+
+      expect(sync).toHaveBeenLastCalledWith(expect.objectContaining({ costLabel }));
+    } finally {
+      i18n.global.locale.value = original;
+    }
+  });
 });
 
 describe('world snapshot renderer', () => {

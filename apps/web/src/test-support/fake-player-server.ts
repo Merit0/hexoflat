@@ -25,7 +25,13 @@ import {
   type ServerWorld,
   type WorldClientHint,
 } from '@hexoflat/engine';
-import { clientEngagement, clientWorld, freshFakeWorld } from './fake-world-builders';
+import {
+  clientEngagement,
+  clientWorld,
+  fakeKnowledgeStep,
+  fixtureReach,
+  freshFakeWorld,
+} from './fake-world-builders';
 import { enterRefusal } from '@hexoflat/engine/world/enter-rule';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import { presenceOn } from '@hexoflat/engine/world/board-arrival';
@@ -58,6 +64,10 @@ export const FAKE_RNG_SEED = 'fake-player-server-rng-seed';
 let store: Store | null = null;
 let world: ServerWorld | null = null;
 const storedWorlds = new Map<string, ServerWorld>();
+const moverOf = ({ inventory, progress }: Store): PlayerAggregates => ({
+  inventory: inventory.state,
+  progress: progress.state,
+});
 export const sentCommands: PlayerEnvelope[] = [];
 
 export function resetFakePlayerServer(
@@ -94,7 +104,7 @@ export function snapshot(): HeroSnapshot {
   };
 }
 
-function handle(envelope: PlayerEnvelope): PlayerCommandResponse {
+function handle(envelope: PlayerEnvelope) {
   sentCommands.push(envelope);
   const s = store!;
   const respond = (
@@ -123,17 +133,21 @@ function handle(envelope: PlayerEnvelope): PlayerCommandResponse {
     return respond('rejected', 'INVALID_COMMAND');
   }
   s.inventory.state.revision = s.inventory.revision;
-  const outcome = executePlayerCommand(
-    { inventory: s.inventory.state, progress: s.progress.state },
-    command,
-    {
-      devGrantAllowed: true,
-      inventory: serverInventoryContext(s.progress.state.presence),
-      rngSeed: FAKE_RNG_SEED,
-      trade: { ...serverTradeContext(s.progress.state.presence, FAKE_RNG_SEED), dayId: 1 },
-      quest: serverQuestContext(s.progress.state.presence),
-    },
-  );
+  if (command.type === 'KNOWLEDGE' && command.payload.action.kind === 'step') {
+    if (!world) return respond('rejected', 'INVALID_STEP');
+    const { outcome, revealed } = fakeKnowledgeStep(world, moverOf(s), command);
+    if (!outcome.ok) return respond('rejected', outcome.code, outcome.events);
+    saveFakeWorld(outcome.world, outcome);
+    const reach = fakeReach(outcome.world);
+    return { ...respond('applied', undefined, outcome.events), revealed, reach };
+  }
+  const outcome = executePlayerCommand(moverOf(s), command, {
+    devGrantAllowed: true,
+    inventory: serverInventoryContext(s.progress.state.presence),
+    rngSeed: FAKE_RNG_SEED,
+    trade: { ...serverTradeContext(s.progress.state.presence, FAKE_RNG_SEED), dayId: 1 },
+    quest: serverQuestContext(s.progress.state.presence),
+  });
   if (!outcome.ok) return respond('rejected', outcome.code, outcome.events);
   const changed: HeroSnapshot['aggregates'] = {};
   if (outcome.changed.inventory) {
@@ -146,9 +160,13 @@ function handle(envelope: PlayerEnvelope): PlayerCommandResponse {
   }
   return {
     commandId: envelope.commandId,
-    result: 'applied',
+    result: 'applied' as const,
     events: outcome.events,
     aggregates: changed,
+    ...((type === 'MOVE_ITEM' || type === 'AUTO_PLACE_ITEM' || type === 'DEV_SET_INVENTORY') &&
+    world
+      ? { revealed: [], reach: fakeReach(world) }
+      : {}),
   };
 }
 
@@ -235,8 +253,12 @@ export function fakeRelocate(locationKey: string): void {
 export function fakeEnsureWorld(locationKey: string) {
   const held = fakeStoredWorldOf(locationKey) ?? freshWorld(locationKey);
   storedWorlds.set(held.mapId, held);
-  return clientWorld(held);
+  return fakeClientWorld(held);
 }
+
+const fakeReach = (held: ServerWorld) => fixtureReach(held, moverOf(store!));
+
+export const fakeClientWorld = (held: ServerWorld) => clientWorld(held, fakeReach(held));
 
 const fakeWorldBase = (commandId: string) => ({ commandId, revealed: [], effects: [], events: [] });
 
@@ -287,9 +309,8 @@ function handleWorld(envelope: PlayerEnvelope) {
       via: Parameters<typeof travelWorld>[1];
     };
   const run = {
+    ...moverOf(s),
     world: world!,
-    progress: s.progress.state,
-    inventory: s.inventory.state,
     heroId: s.heroId,
     now: Date.now(),
     client: payload.client,
@@ -304,7 +325,12 @@ function handleWorld(envelope: PlayerEnvelope) {
       : type === 'WORLD_PORTAL_ENTER'
         ? enterPortalWorld(travelRun)
         : undefined;
-  if (travel) return travelFake(base, run.world, travel);
+  if (travel) {
+    const response = travelFake(base, run.world, travel);
+    return type === 'WORLD_TRAVEL'
+      ? { ...response, reach: response.travel?.world.reach }
+      : response;
+  }
   const previouslyHidden = hiddenCellsOf(run.world.map);
   const movement =
     type === 'WORLD_MOVE_TO'
@@ -339,8 +365,10 @@ function handleWorld(envelope: PlayerEnvelope) {
   if (walk?.stopReason === 'MAP_CONNECTOR') {
     const crossed = travelWorld({ ...travelRun, ...outcome }, { kind: 'exit' });
     if (crossed.ok) {
+      const response = travelFake(base, run.world, crossed);
       return {
-        ...travelFake(base, run.world, crossed),
+        ...response,
+        reach: response.travel?.world.reach,
         events: [...outcome.events, ...crossed.events],
         effects: [...outcome.effects, ...crossed.effects],
         walk,
@@ -352,6 +380,7 @@ function handleWorld(envelope: PlayerEnvelope) {
   return {
     ...base,
     walk,
+    ...(movement ? { reach: fakeReach(outcome.world) } : {}),
     events: outcome.events,
     effects: outcome.effects,
     result: 'applied' as const,
@@ -380,7 +409,7 @@ function fakeFinders(current: ServerWorld) {
 
 const fixtureWorldDocument = (held: ServerWorld) => ({
   locationKey: held.locationKey,
-  world: clientWorld(held),
+  world: fakeClientWorld(held),
 });
 
 type FakeWorldState = Pick<TravelArrival, 'progress' | 'inventory'> & { touched?: ServerWorld[] };
@@ -433,7 +462,6 @@ function battleFake(
   base: { commandId: string; revealed: never[]; effects: never[]; events: never[] },
   run: Parameters<typeof tickWorld>[0] & ReturnType<typeof fakeFinders>,
 ) {
-  const s = store!;
   const payload = envelope.command.payload as Parameters<typeof battleWorld>[1];
   const previouslyHidden = hiddenCellsOf(run.world.map);
   const outcome = battleWorld(run, payload);
@@ -447,47 +475,20 @@ function battleFake(
       aggregates: snapshot().aggregates,
     };
   }
-  let nextWorld = outcome.world;
   const respawn = outcome.respawn;
-  let travel: { locationKey: string; world: unknown } | undefined;
-  let touched: { locationKey: string; world: unknown }[] = [];
-  if (respawn) {
-    const { departed, destination, removed } = respawn;
-    for (const [mapId, held] of storedWorlds) {
-      if (held.locationKey === departed.locationKey) storedWorlds.delete(mapId);
-    }
-    if (!removed.includes(departed.mapId)) storedWorlds.set(departed.mapId, departed);
-    storedWorlds.set(destination.mapId, destination);
-    for (const other of respawn.touched) storedWorlds.set(other.mapId, other);
-    nextWorld = destination;
-    travel = {
-      locationKey: destination.locationKey,
-      world: clientWorld(destination),
-    };
-    touched = [departed, ...respawn.touched]
-      .filter((other) => !removed.includes(other.mapId))
-      .map((other) => ({
-        locationKey: other.locationKey,
-        world: clientWorld(other),
-      }));
-  } else {
-    storedWorlds.set(outcome.world.mapId, outcome.world);
-  }
-  world = nextWorld;
-  s.progress = { revision: s.progress.revision + 1, state: respawn?.progress ?? outcome.progress };
-  const inventory = respawn?.inventory ?? outcome.inventory;
-  if (inventory !== s.inventory.state) {
-    s.inventory = { revision: s.inventory.revision + 1, state: inventory };
-  }
+  const nextWorld = respawn?.destination ?? outcome.world;
+  const travel = respawn ? saveFakeTravel(respawn) : undefined;
+  if (!respawn) saveFakeWorld(nextWorld, outcome);
   return {
     ...base,
+    ...(payload.kind === 'close' ? { reach: fakeReach(nextWorld) } : {}),
     events: outcome.events,
     revealed: respawn ? [] : revealedCellsOf(outcome.world, previouslyHidden, 'PLAYER'),
     steps: outcome.steps,
     serverNowMs: outcome.serverNowMs,
     engagement: clientEngagement(outcome.world),
     ...(outcome.rejected ? { code: outcome.rejected } : {}),
-    ...(travel ? { travel, touched } : {}),
+    ...travel,
     result: 'applied' as const,
     hero: presenceOn(nextWorld),
     aggregates: snapshot().aggregates,
