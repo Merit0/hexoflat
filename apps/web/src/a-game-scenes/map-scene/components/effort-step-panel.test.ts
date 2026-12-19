@@ -21,6 +21,7 @@ import {
   sentCommands,
 } from '@/test-support/fake-player-server';
 import { registerWalkPlayback } from '@/services/world/served-world';
+import { PlayerSocket, type PlayerEnvelope } from '@/services/player/player-socket';
 import {
   fakeBoardSnapshot,
   fakeStandAt,
@@ -103,6 +104,23 @@ async function click(at: IHexCoordinates) {
 
 function storedAnswer(): number {
   return fakeProgressRow().state.effort!.open!.answer;
+}
+
+function holdPlayback() {
+  const pending = Promise.withResolvers<void>();
+  const play = vi.fn<Parameters<typeof registerWalkPlayback>[0]>(async (_board, _steps, apply) => {
+    const destination = apply();
+    await pending.promise;
+    return destination;
+  });
+  const unregister = registerWalkPlayback(play);
+  return {
+    play,
+    finish: () => {
+      pending.resolve();
+      unregister();
+    },
+  };
 }
 
 function standOnRoute(will: number) {
@@ -313,6 +331,13 @@ it('REQ-DELVE-020 one Will pays for a plain step', async () => {
 
   expect(hero.heroCoordinates).toEqual(target);
   expect(sentCommands.map(({ command }) => command.type)).not.toContain('REQUEST_EFFORT_STEP');
+});
+
+it('REQ-MOVE-37 TARGET_REACHED leaves the action banner empty', async () => {
+  const { target } = standWithWill(1);
+
+  await click(target);
+
   expect(useHeroToolStore().actionMessage).toBeNull();
 });
 
@@ -337,14 +362,39 @@ it('REQ-BOARD-013 clicking the connector under the hero uses the server travel s
   await vi.waitFor(() => expect(world.currentLocationKey).toBe('silesia-north'));
   expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_MOVE_TO']);
   expect(world.snapshot).toEqual(fakeBoardSnapshot('silesia-north'));
+});
+
+it('REQ-MOVE-38 MAP_CONNECTOR leaves the action banner empty after a played step', async () => {
+  standWithWill(20);
+  const { from, target } = fakeConnector('silesia', 'N');
+  fakeStandAt('silesia', from);
+  useWorldMapStore().goToLocation('silesia');
+  const { play, finish } = holdPlayback();
+
+  try {
+    clickCell(target);
+    await vi.waitFor(() => expect(play).toHaveBeenCalledOnce());
+    expect(play.mock.calls[0][1].map((step) => step.coordinates)).toEqual([target]);
+  } finally {
+    finish();
+    await vi.waitFor(() => expect(useHeroStore().isHeroMoving).toBe(false));
+  }
   expect(useHeroToolStore().actionMessage).toBeNull();
+});
+
+it('REQ-MOVE-39 a click during movement shows the movement refusal', () => {
+  const { hero, target } = standWithWill(0);
+  hero.isHeroMoving = true;
+
+  clickCell(target);
+
+  expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('moveBlocked.moving'));
+  expect(sentCommands).toHaveLength(0);
 });
 
 it('REQ-MOVE-33 a click during walk playback shows the movement refusal', async () => {
   const { hero, target, alternative } = standWithWill(20);
-  const playback = Promise.withResolvers<void>();
-  const play = vi.fn(() => playback.promise);
-  const unregister = registerWalkPlayback(play);
+  const { play, finish } = holdPlayback();
 
   try {
     clickCell(target);
@@ -355,8 +405,7 @@ it('REQ-MOVE-33 a click during walk playback shows the movement refusal', async 
     expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('moveBlocked.moving'));
     expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_MOVE_TO']);
   } finally {
-    playback.resolve();
-    unregister();
+    finish();
     await vi.waitFor(() => expect(hero.isHeroMoving).toBe(false));
   }
 });
@@ -378,8 +427,17 @@ it('REQ-MOVE-34 a first-step Will refusal offers effort at the server-named cell
 
 it('REQ-MOVE-35 exhausting Will mid-route offers effort at the next server-named cell', async () => {
   const { hero, first, second, target } = standOnRoute(1);
+  const { play, finish } = holdPlayback();
 
-  await click(target);
+  try {
+    clickCell(target);
+    await vi.waitFor(() => expect(play).toHaveBeenCalledOnce());
+    expect(useHeroToolStore().actionMessage).toBeNull();
+    expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_MOVE_TO']);
+  } finally {
+    finish();
+    await vi.waitFor(() => expect(hero.isHeroMoving).toBe(false));
+  }
 
   expect(sentCommands.map(({ command }) => command.type)).toEqual([
     'WORLD_MOVE_TO',
@@ -389,6 +447,23 @@ it('REQ-MOVE-35 exhausting Will mid-route offers effort at the next server-named
   expect(effortQuestion.value?.target).toEqual(second);
   expect(hero.heroCoordinates).toEqual(first);
   expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('moveBlocked.noWill'));
+});
+
+it('REQ-MOVE-40 a replayed Will refusal keeps the server cell and opens the effort panel', async () => {
+  const { hero, from, first, target } = standOnRoute(0);
+  const send = Reflect.get(PlayerSocket.prototype, 'sendWorld');
+  vi.spyOn(PlayerSocket.prototype, 'sendWorld').mockImplementationOnce(async function (
+    this: PlayerSocket,
+    envelope: PlayerEnvelope,
+  ) {
+    return { ...(await send.call(this, envelope)), replayed: true };
+  });
+
+  await click(target);
+
+  expect(effortQuestion.value?.target).toEqual(first);
+  expect(element('effort-step')).not.toBeNull();
+  expect(hero.heroCoordinates).toEqual(from);
 });
 
 it('REQ-DELVE-020 a server refusal for a blocked hex opens no question', async () => {

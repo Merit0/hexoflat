@@ -62,17 +62,24 @@ export async function refetchServedWorld(): Promise<BoardSnapshot | null> {
   }
 }
 
-export interface ServerStepOutcome {
-  ok: boolean;
-  code?: string;
-  moved: boolean;
-  ambush: ClientEngagement | null;
-  changed: IHexCoordinates[];
-  walk?: WorldWalk;
-  at?: IHexCoordinates;
-}
+export type ServerStepOutcome =
+  | {
+      kind: 'applied';
+      ok: true;
+      code?: never;
+      moved: boolean;
+      ambush: ClientEngagement | null;
+      walk?: WorldWalk;
+    }
+  | { kind: 'refused'; ok: false; code: string | undefined; moved: false; at: IHexCoordinates }
+  | { kind: 'rejected'; ok: false; code: string | undefined; moved: false };
 
-type WalkPlayback = (board: BoardSnapshot, steps: WorldWalk['steps']) => Promise<void>;
+type WalkDestination = LocationKey | null | undefined;
+type WalkPlayback = (
+  board: BoardSnapshot,
+  steps: WorldWalk['steps'],
+  apply: () => WalkDestination,
+) => Promise<WalkDestination>;
 let playWalk: WalkPlayback | undefined;
 
 export function registerWalkPlayback(play: WalkPlayback): () => void {
@@ -87,47 +94,50 @@ export type WalkCommand =
   | { type: 'ANSWER_EFFORT_STEP'; payload: { challengeId: string; answer: number } };
 
 export function refusedStep(code: string | undefined): ServerStepOutcome {
-  return { ok: false, code, moved: false, ambush: null, changed: [] };
+  return { kind: 'rejected', ok: false, code, moved: false };
 }
 
 export async function walkOnServerWorld(
   at: { locationKey: LocationKey; mapId: string; heldBoard(): BoardSnapshot | null },
   { type, payload }: WalkCommand,
-  apply: (result: WorldCommandResult) => {
-    changed: IHexCoordinates[];
-    destination?: LocationKey | null;
-  },
+  apply: (result: WorldCommandResult) => WalkDestination,
 ): Promise<ServerStepOutcome> {
   if (!(await ensurePresence(at))) return refusedStep(HERO_ELSEWHERE);
   const result = await sendWorldCommand(type, { expectedMapId: at.mapId, ...payload });
-  if (!result.ok) {
-    if (!result.at || result.replayed) return refusedStep(result.code);
-    if (!at.heldBoard()) return refusedStep(MAP_MISMATCH);
-    return { ...refusedStep(result.code), at: result.at, walk: result.walk };
-  }
-  if ((type === 'WORLD_MOVE_TO' || result.travel) && !result.walk) {
+  if (result.ok && (type === 'WORLD_MOVE_TO' || result.travel) && !result.walk) {
     throw new InvalidWorldResponseError('Missing walk receipt');
   }
+  if (!result.ok && !result.at && result.code !== MAP_MISMATCH) return refusedStep(result.code);
   const board = at.heldBoard();
-  if (!board) {
+  if (!board || result.code === MAP_MISMATCH) {
     evictStaleServerWorld(at.locationKey, at.mapId);
     keepStaleAnswer(result);
     return refusedStep(MAP_MISMATCH);
   }
+  if (!result.ok) {
+    return result.at
+      ? { kind: 'refused', ok: false, code: result.code, moved: false, at: result.at }
+      : refusedStep(result.code);
+  }
   if (!result.replayed && !result.travel) queueStepDescentReveal(board, result);
-  const { changed, destination } = apply(result);
   const walk = result.walk;
-  if (!result.replayed && walk?.steps.length && playWalk) {
-    await playWalk(board, walk.steps);
-    if (destination ? heldLocationKey() !== destination : !at.heldBoard()) {
-      return refusedStep(MAP_MISMATCH);
-    }
+  const playback = !result.replayed && walk?.steps.length ? playWalk : undefined;
+  const commit = () => apply(result);
+  const destination = playback && walk ? await playback(board, walk.steps, commit) : commit();
+  if (playback && (destination ? heldLocationKey() !== destination : !at.heldBoard())) {
+    return refusedStep(MAP_MISMATCH);
   }
   if (destination) await routeToLocation(destination);
-  if (result.replayed) return { ok: true, moved: false, ambush: null, changed };
+  if (result.replayed) return { kind: 'applied', ok: true, moved: false, ambush: null };
   const ambushed = result.events.some((event) => event.type === 'AMBUSH');
   const moved = !!walk?.steps.length;
-  return { ok: true, moved, walk, ambush: ambushed ? (result.engagement ?? null) : null, changed };
+  return {
+    kind: 'applied',
+    ok: true,
+    moved,
+    walk,
+    ambush: ambushed ? (result.engagement ?? null) : null,
+  };
 }
 
 function queueStepDescentReveal(board: BoardSnapshot, result: WorldCommandResult): void {

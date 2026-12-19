@@ -18,7 +18,8 @@ export interface HeroLayerDeps {
 }
 
 export interface HeroLayer {
-  syncHero(coord: IHexCoordinates | null, motion?: 'move' | 'place'): void;
+  syncHero(coord: IHexCoordinates | null): void;
+  placeHero(coord: IHexCoordinates | null): void;
   playWalk(
     steps: WorldWalk['steps'],
     arrive: (step: WorldWalk['steps'][number]) => void,
@@ -57,37 +58,43 @@ export function createHeroLayer(deps: HeroLayerDeps): HeroLayer {
     const fromY = root.y;
     const running = runTween(MOVE_DURATION_MS, (t) => {
       const eased = easeOutCubic(t);
-      if (t === 1) root.position.set(targetX, targetY);
-      else root.position.set(fromX + (targetX - fromX) * eased, fromY + (targetY - fromY) * eased);
+      root.position.set(fromX + (targetX - fromX) * eased, fromY + (targetY - fromY) * eased);
     });
     moveTween = running;
-    void running.done.then(() => {
-      if (moveTween === running) moveTween = null;
+    return running.done.then(() => {
+      if (moveTween !== running) return false;
+      moveTween = null;
+      root.position.set(targetX, targetY);
+      return true;
     });
-    return running;
   }
 
-  function syncHero(coord: IHexCoordinates | null, motion: 'move' | 'place' = 'move') {
-    const wasVisible = root.visible;
+  function layoutHero(coord: IHexCoordinates | null): void {
     root.visible = !!coord;
+    lastCoordKey = coord ? coordinateKey(coord) : null;
     if (!coord) {
-      stopTween();
-      lastCoordKey = null;
       return;
     }
 
     const { w, h } = deps.getTileSize();
     token.layout(w, h);
     if (!portalTween && !heldByPortal) body.position.set(w / 2, h / 2);
-    const { x, y } = calcHexPixelPosition({ coordinates: coord }, w, h);
-    heroTarget = { x, y };
-    const key = coordinateKey(coord);
-    const isNewTile = key !== lastCoordKey;
-    lastCoordKey = key;
+    heroTarget = calcHexPixelPosition({ coordinates: coord }, w, h);
+  }
 
-    if (motion === 'move' && wasVisible && isNewTile) return tweenTo(x, y);
+  function placeHero(coord: IHexCoordinates | null): void {
     stopTween();
-    root.position.set(x, y);
+    layoutHero(coord);
+    if (coord) root.position.set(heroTarget.x, heroTarget.y);
+  }
+
+  function syncHero(coord: IHexCoordinates | null): void {
+    if (!coord || !root.visible || coordinateKey(coord) === lastCoordKey) {
+      placeHero(coord);
+      return;
+    }
+    layoutHero(coord);
+    void tweenTo(heroTarget.x, heroTarget.y);
   }
 
   async function playWalk(
@@ -95,8 +102,10 @@ export function createHeroLayer(deps: HeroLayerDeps): HeroLayer {
     arrive: (step: WorldWalk['steps'][number]) => void,
   ): Promise<void> {
     for (const step of steps) {
-      await syncHero(step.coordinates)?.done;
-      if (destroyed || root.x !== heroTarget.x || root.y !== heroTarget.y) return;
+      if (destroyed) return;
+      layoutHero(step.coordinates);
+      const arrived = await tweenTo(heroTarget.x, heroTarget.y);
+      if (!arrived || destroyed) return;
       arrive(step);
     }
   }
@@ -162,6 +171,7 @@ export function createHeroLayer(deps: HeroLayerDeps): HeroLayer {
 
   return {
     syncHero,
+    placeHero,
     playWalk,
     playPortalEnter,
     playPortalExit,

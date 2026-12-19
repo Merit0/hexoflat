@@ -2,7 +2,7 @@ import { MapRegistry } from '@hexoflat/engine/registry/world-map-registry';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { registerWalkPlayback } from '@/services/world/served-world';
-import { onBeforeUnmount, onMounted, watch, type ComputedRef, type Ref } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, watch, type ComputedRef, type Ref } from 'vue';
 import type { BoardSnapshot } from '@/services/world/board-snapshot';
 import { HEX_WORLD_SIZE, type BoardCamera, type PaneSize } from '@/render/board-camera';
 import { fogLookForBoardKind } from '@/render/fog-look';
@@ -94,21 +94,25 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       },
       { immediate: true },
     );
-    const unregisterWalk = registerWalkPlayback(async (source, steps) => {
-      if (source.boardId !== displayedBoardId) return;
+    const unregisterWalk = registerWalkPlayback(async (source, steps, apply) => {
+      if (source.boardId !== displayedBoardId) return apply();
       const cells = new Map(source.cells.map((cell) => [coordinateKey(cell.coordinates), cell]));
       playing = true;
       try {
+        const destination = apply();
+        await nextTick();
+        if (cancelled) return destination;
         await heroLayer.playWalk(steps, ({ revealed }) => {
           for (const cell of revealed) cells.set(coordinateKey(cell.coordinates), cell);
           if (revealed.length) syncCells({ ...source, cells: [...cells.values()] });
         });
+        return destination;
       } finally {
-        playing = false;
         if (!cancelled) {
           syncCells(opts.snapshot.value);
-          heroLayer.syncHero(opts.snapshot.value?.heroCoordinates ?? null, 'place');
+          heroLayer.placeHero(opts.snapshot.value?.heroCoordinates ?? null);
         }
+        playing = false;
       }
     });
     const stopCamera = watch(

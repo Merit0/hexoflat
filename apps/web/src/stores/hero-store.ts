@@ -77,21 +77,6 @@ function defaultNav(): HeroNavState {
 
 const HERO_NAV_KEY = 'nav';
 
-function effortTargetOf(walk: WorldWalk | undefined): IHexCoordinates | undefined {
-  if (!walk) return undefined;
-  switch (walk.stopReason) {
-    case 'STEP_REFUSED':
-      return walk.code === 'INSUFFICIENT_WILL' ? walk.at : undefined;
-    case 'TRAVEL_REFUSED':
-    case 'TARGET_REACHED':
-    case 'MAP_CONNECTOR':
-    case 'AMBUSH':
-      return undefined;
-    default:
-      return assertNever(walk);
-  }
-}
-
 export const useHeroStore = defineStore('hero', {
   state: () => ({
     hero: new HeroModel(),
@@ -354,6 +339,24 @@ export const useHeroStore = defineStore('hero', {
       useGameEventsStore().push(this.hero.name ?? 'Hero', i18n.global.t('squad.spotted'), 'BATTLE');
     },
 
+    announceWalkStop(walk: WorldWalk | undefined): IHexCoordinates | undefined {
+      if (!walk) return undefined;
+      switch (walk.stopReason) {
+        case 'STEP_REFUSED':
+          showStepRefusal(walk.code);
+          return walk.code === 'INSUFFICIENT_WILL' ? walk.at : undefined;
+        case 'TRAVEL_REFUSED':
+          showStepRefusal(walk.code);
+          return undefined;
+        case 'TARGET_REACHED':
+        case 'MAP_CONNECTOR':
+        case 'AMBUSH':
+          return undefined;
+        default:
+          return assertNever(walk);
+      }
+    },
+
     async moveHeroTo(
       target: IHexCoordinates,
       requestEffort?: (target: IHexCoordinates) => Promise<void>,
@@ -378,12 +381,14 @@ export const useHeroStore = defineStore('hero', {
         const { columnIndex, rowIndex } = target;
         const position = { columnIndex, rowIndex };
         const outcome = await world.stepOnServer(position);
-        if (!outcome.ok) {
+        if (outcome.kind !== 'applied') {
           showStepRefusal(outcome.code);
-          if (outcome.code === 'INSUFFICIENT_WILL' && outcome.at) await requestEffort?.(outcome.at);
+          if (outcome.kind === 'refused' && outcome.code === 'INSUFFICIENT_WILL') {
+            await requestEffort?.(outcome.at);
+          }
           return false;
         }
-        const effortTarget = effortTargetOf(outcome.walk);
+        const effortTarget = this.announceWalkStop(outcome.walk);
         if (effortTarget) await requestEffort?.(effortTarget);
         if (!outcome.moved) return false;
         announceConfirmedStep(this, outcome.ambush);

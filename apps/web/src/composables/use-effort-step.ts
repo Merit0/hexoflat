@@ -70,6 +70,7 @@ export async function answerEffortStep(answer: number): Promise<void> {
       return;
     }
     closeEffortStep();
+    hero.announceWalkStop(outcome.walk);
     announceConfirmedStep(hero, outcome.ambush);
   } finally {
     hero.isHeroMoving = false;

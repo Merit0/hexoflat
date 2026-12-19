@@ -272,11 +272,10 @@ function handleWorld(envelope: PlayerEnvelope) {
   sentCommands.push(envelope);
   const { command, commandId, expectedRevision } = envelope;
   const s = store!;
-  const entering = command.type === 'WORLD_ENTER';
-  if (!world && !entering) return refuseFakeWorld(commandId, 'NO_WORLD');
+  if (!world && command.type !== 'WORLD_ENTER') return refuseFakeWorld(commandId, 'NO_WORLD');
   if (s.progress.revision !== expectedRevision)
     return refuseFakeWorld(commandId, 'REVISION_CONFLICT');
-  if (entering)
+  if (command.type === 'WORLD_ENTER')
     return enterFake(commandId, (command.payload as { locationKey: string }).locationKey);
   const refused = mapRefusal(s.progress.state.presence, command);
   if (refused) return refuseFakeWorld(commandId, refused);
@@ -296,7 +295,8 @@ function handleWorld(envelope: PlayerEnvelope) {
     client: payload.client,
   };
   const { type } = command;
-  const travelRun = { ...run, ...fakeFinders(run.world) };
+  const finders = fakeFinders(run.world);
+  const travelRun = { ...run, ...finders };
   if (type === 'WORLD_BATTLE') return battleFake(envelope, base, travelRun);
   const travel =
     type === 'WORLD_TRAVEL'
@@ -309,9 +309,11 @@ function handleWorld(envelope: PlayerEnvelope) {
   const movement =
     type === 'WORLD_MOVE_TO'
       ? walkWorld(run, payload.target, PLAIN_WALK)
-      : type === 'ANSWER_EFFORT_STEP' && answerEffortStep(run, payload, PLAIN_WALK);
+      : type === 'ANSWER_EFFORT_STEP'
+        ? answerEffortStep(run, payload, PLAIN_WALK)
+        : undefined;
   const outcome =
-    movement ||
+    movement ??
     (type === 'REQUEST_EFFORT_STEP'
       ? requestEffortStep(run, payload.target)
       : type === 'WORLD_ACTION'
@@ -329,12 +331,11 @@ function handleWorld(envelope: PlayerEnvelope) {
             : tickWorld(run));
   if (!outcome.ok) {
     const { code, events, effects } = outcome;
-    const at = movement && movement.kind === 'firstStepRefusal' ? movement.at : undefined;
-    const walk = at && { steps: [], stopReason: 'STEP_REFUSED' as const, code, at };
+    const at = movement?.kind === 'firstStepRefusal' ? movement.at : undefined;
     const response = { ...refuseFakeWorld(commandId, code), events, effects };
-    return { ...response, at, walk, hero: presenceOn(run.world) };
+    return { ...response, ...(at && { at }), hero: presenceOn(run.world) };
   }
-  let walk = movement && movement.kind === 'walk' ? movement.walk : undefined;
+  let walk = movement?.kind === 'walk' ? movement.walk : undefined;
   if (walk?.stopReason === 'MAP_CONNECTOR') {
     const crossed = travelWorld({ ...travelRun, ...outcome }, { kind: 'exit' });
     if (crossed.ok) {
@@ -347,8 +348,7 @@ function handleWorld(envelope: PlayerEnvelope) {
     }
     walk = { steps: walk.steps, stopReason: 'TRAVEL_REFUSED', code: crossed.code };
   }
-  const held = outcome.world;
-  saveFakeWorld(held, outcome);
+  saveFakeWorld(outcome.world, outcome);
   return {
     ...base,
     walk,
@@ -356,9 +356,9 @@ function handleWorld(envelope: PlayerEnvelope) {
     effects: outcome.effects,
     result: 'applied' as const,
     touched: (outcome.touched ?? []).map(fixtureWorldDocument),
-    revealed: revealedCellsOf(held, previouslyHidden, 'PLAYER'),
-    engagement: clientEngagement(held),
-    hero: presenceOn(held),
+    revealed: revealedCellsOf(outcome.world, previouslyHidden, 'PLAYER'),
+    engagement: clientEngagement(outcome.world),
+    hero: presenceOn(outcome.world),
     aggregates: snapshot().aggregates,
   };
 }

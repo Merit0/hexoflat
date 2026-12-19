@@ -74,3 +74,15 @@ describe('hero layer: portal travel', () => {
     layer.destroy();
   });
 });
+
+it('REQ-MOVE-43 interrupting a walk tween does not report an arrival', async () => {
+  const { layer } = setup();
+  const arrive = vi.fn();
+  const playback = layer.playWalk([{ coordinates: PORTAL, revealed: [] }], arrive);
+
+  layer.placeHero(PORTAL);
+  await playback;
+
+  expect(arrive).not.toHaveBeenCalled();
+  layer.destroy();
+});

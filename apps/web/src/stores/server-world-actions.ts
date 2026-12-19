@@ -1,5 +1,4 @@
 import { announceDelvePuzzleLost } from '@/services/delves/delve-messages';
-import { showStepRefusal } from '@/services/hero-movement/land-step';
 import { applyWalk } from '@/services/world/apply-walk';
 import { updateBoardSnapshot, type BoardSnapshot } from '@/services/world/board-snapshot';
 import { axialToOffset } from '@hexoflat/engine/utils/hex-utils';
@@ -147,10 +146,7 @@ export async function walkOnServerAction(
   };
   return walkOnServerWorld(at, command, (result) => {
     const applied = applyWorldResultAction(host, hero, result);
-    if (!result.replayed) {
-      if (result.walk && 'code' in result.walk) showStepRefusal(result.walk.code);
-      announceDelvePuzzleLost(result.events);
-    }
-    return applied;
+    if (!result.replayed) announceDelvePuzzleLost(result.events);
+    return applied.destination;
   });
 }

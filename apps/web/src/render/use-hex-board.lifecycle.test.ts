@@ -12,8 +12,16 @@ import { PORTAL_FX } from '@/render/portal-fx-config';
 import { playPortalEnter, portalFxBusy } from '@/render/portal-fx';
 import { parseBoardSnapshot, type BoardSnapshot } from '@/services/world/board-snapshot';
 import { applyWalk } from '@/services/world/apply-walk';
-import { walkOnServerWorld } from '@/services/world/served-world';
+import {
+  cacheServedDocument,
+  installTravelledWorlds,
+  readCachedWorld,
+  walkOnServerWorld,
+} from '@/services/world/served-world';
+import * as presenceLocation from '@/services/world/presence-location';
+import * as locationNavigator from '@/services/world/location-navigator';
 import * as inventorySync from '@/services/inventory/inventory-sync';
+import * as heroLayers from '@/render/layers/hero-layer';
 import { useHexBoard } from './use-hex-board';
 
 const canvasApp = vi.hoisted(() => ({ create: vi.fn() }));
@@ -66,6 +74,27 @@ function unmountBoard() {
 function tick(ms: number) {
   now += ms;
   Ticker.shared.update(now);
+}
+
+function position(coordinates: NonNullable<BoardSnapshot['heroCoordinates']>) {
+  return calcHexPixelPosition({ coordinates }, HEX_WORLD_SIZE.w, HEX_WORLD_SIZE.h);
+}
+
+function appliedStep(board: BoardSnapshot): inventorySync.WorldCommandResult {
+  return {
+    ok: true,
+    mapId: board.boardId,
+    hero: {
+      locationKey: board.locationKey,
+      mapId: board.boardId,
+      coordinates: board.heroCoordinates,
+    },
+    revealed: [],
+    events: [],
+    effects: [],
+    steps: [],
+    serverNowMs: null,
+  };
 }
 
 beforeEach(() => {
@@ -136,23 +165,20 @@ describe('world snapshot renderer', () => {
     }));
     vi.spyOn(inventorySync, 'ensurePresence').mockResolvedValue(true);
     vi.spyOn(inventorySync, 'sendWorldCommand').mockResolvedValue({
-      ...inventorySync.refusedWorldCommand('TEST', initial.boardId),
-      ok: true,
+      ...appliedStep({ ...initial, heroCoordinates: last }),
       walk: { steps, stopReason: 'TARGET_REACHED' },
     });
     await mountBoard(initial);
     const [tiles, hero] = worldContainer.children;
     const firstFog = tiles.children[initial.cells.indexOf(fogOne)];
     const secondFog = tiles.children[initial.cells.indexOf(fogTwo)];
-    const position = (coordinates: typeof first) =>
-      calcHexPixelPosition({ coordinates }, HEX_WORLD_SIZE.w, HEX_WORLD_SIZE.h);
 
     const playback = walkOnServerWorld(
       { locationKey: initial.locationKey, mapId: initial.boardId, heldBoard: () => snapshot.value },
       { type: 'WORLD_MOVE_TO', payload: { target: last } },
       (result) => {
         snapshot.value = applyWalk(initial, result);
-        return { changed: [] };
+        return null;
       },
     );
     await vi.waitFor(() => expect(snapshot.value?.heroCoordinates).toEqual(last));
@@ -161,14 +187,88 @@ describe('world snapshot renderer', () => {
     expect(firstFog.eventMode).toBe('none');
     expect(secondFog.eventMode).toBe('none');
     tick(200);
-    await nextTick();
+    await vi.waitFor(() => expect(firstFog.eventMode).toBe('static'));
     expect(hero.position).toMatchObject(position(first));
-    expect(firstFog.eventMode).toBe('static');
     expect(secondFog.eventMode).toBe('none');
     tick(200);
     await playback;
     expect(hero.position).toMatchObject(position(last));
     expect(secondFog.eventMode).toBe('static');
+  });
+
+  it.each(['TARGET_REACHED', 'MAP_CONNECTOR'] as const)(
+    'REQ-MOVE-41 %s keeps the sprite at the source through the snapshot swap before playback',
+    async (stopReason) => {
+      vi.spyOn(performance, 'now').mockImplementation(() => now);
+      const source = boardSnapshot('silesia');
+      const target = { columnIndex: 3, rowIndex: 2 };
+      const destination = { ...boardSnapshot('silesia-north'), boardId: 'north-board' };
+      const travel =
+        stopReason === 'MAP_CONNECTOR'
+          ? { locationKey: destination.locationKey, world: destination }
+          : undefined;
+      const final = travel ? destination : { ...source, heroCoordinates: target };
+      const route = vi.spyOn(locationNavigator, 'routeToLocation').mockResolvedValue();
+      vi.spyOn(presenceLocation, 'heldLocationKey').mockReturnValue(final.locationKey);
+      vi.spyOn(inventorySync, 'ensurePresence').mockResolvedValue(true);
+      vi.spyOn(inventorySync, 'sendWorldCommand').mockResolvedValue({
+        ...appliedStep(final),
+        mapId: source.boardId,
+        travel,
+        walk: { steps: [{ coordinates: target, revealed: [] }], stopReason },
+      });
+      const start = vi.fn();
+      const createLayer = heroLayers.createHeroLayer;
+      vi.spyOn(heroLayers, 'createHeroLayer').mockImplementation((deps) => {
+        const layer = createLayer(deps);
+        const root = deps.worldContainer.children[1];
+        return {
+          ...layer,
+          playWalk(steps, arrive) {
+            start({ x: root.x, y: root.y }, snapshot.value?.boardId);
+            return layer.playWalk(steps, arrive);
+          },
+        };
+      });
+      await mountBoard(source);
+
+      const playback = walkOnServerWorld(
+        { locationKey: source.locationKey, mapId: source.boardId, heldBoard: () => snapshot.value },
+        { type: 'WORLD_MOVE_TO', payload: { target } },
+        (result) => {
+          if (travel) return installTravelledWorlds(result, (board) => (snapshot.value = board));
+          snapshot.value = applyWalk(source, result);
+          return null;
+        },
+      );
+      await vi.waitFor(() => expect(start).toHaveBeenCalledOnce());
+
+      expect(start).toHaveBeenCalledWith(position(source.heroCoordinates!), final.boardId);
+      expect(route).not.toHaveBeenCalled();
+      tick(200);
+      await playback;
+      expect(worldContainer.children[1].position).toMatchObject(position(final.heroCoordinates!));
+    },
+  );
+
+  it('REQ-MOVE-42 a MAP_MISMATCH refusal evicts its cached board', async () => {
+    const board = boardSnapshot('silesia');
+    cacheServedDocument(board);
+    vi.spyOn(inventorySync, 'ensurePresence').mockResolvedValue(true);
+    vi.spyOn(inventorySync, 'sendWorldCommand').mockResolvedValue(
+      inventorySync.refusedWorldCommand('MAP_MISMATCH', board.boardId),
+    );
+    const apply = vi.fn();
+
+    const outcome = await walkOnServerWorld(
+      { locationKey: board.locationKey, mapId: board.boardId, heldBoard: () => board },
+      { type: 'WORLD_MOVE_TO', payload: { target: HERO_AFTER_STEP } },
+      apply,
+    );
+
+    expect(outcome).toMatchObject({ kind: 'rejected', code: 'MAP_MISMATCH' });
+    expect(apply).not.toHaveBeenCalled();
+    expect(readCachedWorld(board.locationKey)).toBeNull();
   });
 
   it('REQ-WB-1d removes the shared ticker listener when unmounted during a step', async () => {
