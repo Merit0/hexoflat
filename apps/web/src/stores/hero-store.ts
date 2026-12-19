@@ -19,6 +19,8 @@ import type { SacrificeOptionId } from '@hexoflat/engine/skills/sacrifice-rules'
 import type { SkillId } from '@hexoflat/engine/skills/skill-content';
 import { getSkillBonuses } from '@hexoflat/engine/skills/skill-rules';
 import { i18n } from '@/i18n';
+import { assertNever } from '@hexoflat/engine/utils/assert-never';
+import type { WorldWalk } from '@hexoflat/engine/world/server-world';
 import {
   HERO_BASE_HEALTH,
   HeroModel,
@@ -74,6 +76,21 @@ function defaultNav(): HeroNavState {
 }
 
 const HERO_NAV_KEY = 'nav';
+
+function effortTargetOf(walk: WorldWalk | undefined): IHexCoordinates | undefined {
+  if (!walk) return undefined;
+  switch (walk.stopReason) {
+    case 'STEP_REFUSED':
+      return walk.code === 'INSUFFICIENT_WILL' ? walk.at : undefined;
+    case 'TRAVEL_REFUSED':
+    case 'TARGET_REACHED':
+    case 'MAP_CONNECTOR':
+    case 'AMBUSH':
+      return undefined;
+    default:
+      return assertNever(walk);
+  }
+}
 
 export const useHeroStore = defineStore('hero', {
   state: () => ({
@@ -362,10 +379,12 @@ export const useHeroStore = defineStore('hero', {
         const position = { columnIndex, rowIndex };
         const outcome = await world.stepOnServer(position);
         if (!outcome.ok) {
-          if (outcome.code === 'INSUFFICIENT_WILL' && requestEffort) await requestEffort(position);
-          else showStepRefusal(outcome.code);
+          showStepRefusal(outcome.code);
+          if (outcome.code === 'INSUFFICIENT_WILL' && outcome.at) await requestEffort?.(outcome.at);
           return false;
         }
+        const effortTarget = effortTargetOf(outcome.walk);
+        if (effortTarget) await requestEffort?.(effortTarget);
         if (!outcome.moved) return false;
         announceConfirmedStep(this, outcome.ambush);
         return true;

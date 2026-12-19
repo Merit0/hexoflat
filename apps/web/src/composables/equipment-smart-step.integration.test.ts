@@ -59,7 +59,7 @@ describe('A04 Smart Step server projection', () => {
     expect(hero.heroCoordinates).toEqual(target);
     expect(hero.knowledge?.current).toBe(0);
     expect(hero.paidSteps).toBe(5);
-    expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_STEP']);
+    expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_MOVE_TO']);
   });
 
   it('REQ-WB-1e leaves the step counter and position unchanged with Smart Step in the bag', async () => {
@@ -71,6 +71,6 @@ describe('A04 Smart Step server projection', () => {
     expect(hero.heroCoordinates).toEqual(at);
     expect(hero.paidSteps).toBe(4);
     expect(inventorySession.paidSteps).toBe(4);
-    expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_STEP']);
+    expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_MOVE_TO']);
   });
 });

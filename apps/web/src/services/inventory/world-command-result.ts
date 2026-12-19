@@ -28,6 +28,7 @@ export type TWorldCommand =
 export interface WorldCommandResult {
   ok: boolean;
   code?: string;
+  at?: z.infer<typeof cellCoordinatesSchema>;
   tokenEvents?: WorldCommandResponse['tokenEvents'];
   revealed: WorldCommandResponse['revealed'];
   hero: WorldCommandResponse['hero'];
@@ -68,6 +69,7 @@ const worldProjectionSchema = revealedCellsResponseSchema.extend({
     .nullable(),
   engagement: clientWorldSnapshotSchema.shape.engagement.optional(),
   walk: worldWalkSchema.optional(),
+  at: cellCoordinatesSchema.optional(),
 });
 
 export class InvalidWorldResponseError extends Error {
@@ -86,6 +88,7 @@ export function worldResultOf(response: WorldCommandResponse, mapId?: string): W
     hero: response.hero,
     engagement: response.engagement,
     walk: receipt,
+    at: 'at' in response ? response.at : undefined,
   });
   if (!projection.success) throw new InvalidWorldResponseError(projection.error);
   const common = {

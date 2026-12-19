@@ -6,6 +6,7 @@ import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
+import type { WorldWalk } from '@hexoflat/engine/world/server-world';
 import {
   InvalidBoardSnapshotError,
   parseBoardSnapshot,
@@ -67,6 +68,18 @@ export interface ServerStepOutcome {
   moved: boolean;
   ambush: ClientEngagement | null;
   changed: IHexCoordinates[];
+  walk?: WorldWalk;
+  at?: IHexCoordinates;
+}
+
+type WalkPlayback = (board: BoardSnapshot, steps: WorldWalk['steps']) => Promise<void>;
+let playWalk: WalkPlayback | undefined;
+
+export function registerWalkPlayback(play: WalkPlayback): () => void {
+  playWalk = play;
+  return () => {
+    if (playWalk === play) playWalk = undefined;
+  };
 }
 
 export type WalkCommand =
@@ -87,7 +100,11 @@ export async function walkOnServerWorld(
 ): Promise<ServerStepOutcome> {
   if (!(await ensurePresence(at))) return refusedStep(HERO_ELSEWHERE);
   const result = await sendWorldCommand(type, { expectedMapId: at.mapId, ...payload });
-  if (!result.ok) return refusedStep(result.code);
+  if (!result.ok) {
+    if (!result.at || result.replayed) return refusedStep(result.code);
+    if (!at.heldBoard()) return refusedStep(MAP_MISMATCH);
+    return { ...refusedStep(result.code), at: result.at, walk: result.walk };
+  }
   if ((type === 'WORLD_MOVE_TO' || result.travel) && !result.walk) {
     throw new InvalidWorldResponseError('Missing walk receipt');
   }
@@ -99,12 +116,18 @@ export async function walkOnServerWorld(
   }
   if (!result.replayed && !result.travel) queueStepDescentReveal(board, result);
   const { changed, destination } = apply(result);
+  const walk = result.walk;
+  if (!result.replayed && walk?.steps.length && playWalk) {
+    await playWalk(board, walk.steps);
+    if (destination ? heldLocationKey() !== destination : !at.heldBoard()) {
+      return refusedStep(MAP_MISMATCH);
+    }
+  }
   if (destination) await routeToLocation(destination);
   if (result.replayed) return { ok: true, moved: false, ambush: null, changed };
-  const walk = result.walk;
   const ambushed = result.events.some((event) => event.type === 'AMBUSH');
   const moved = !!walk?.steps.length;
-  return { ok: true, moved, ambush: ambushed ? (result.engagement ?? null) : null, changed };
+  return { ok: true, moved, walk, ambush: ambushed ? (result.engagement ?? null) : null, changed };
 }
 
 function queueStepDescentReveal(board: BoardSnapshot, result: WorldCommandResult): void {

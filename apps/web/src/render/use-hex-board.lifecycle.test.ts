@@ -11,6 +11,9 @@ import { HEX_WORLD_SIZE, IDENTITY_CAMERA } from '@/render/board-camera';
 import { PORTAL_FX } from '@/render/portal-fx-config';
 import { playPortalEnter, portalFxBusy } from '@/render/portal-fx';
 import { parseBoardSnapshot, type BoardSnapshot } from '@/services/world/board-snapshot';
+import { applyWalk } from '@/services/world/apply-walk';
+import { walkOnServerWorld } from '@/services/world/served-world';
+import * as inventorySync from '@/services/inventory/inventory-sync';
 import { useHexBoard } from './use-hex-board';
 
 const canvasApp = vi.hoisted(() => ({ create: vi.fn() }));
@@ -110,6 +113,62 @@ describe('world snapshot renderer', () => {
     );
     expect(hero.visible).toBe(true);
     expect(hero.position).toMatchObject(expected);
+  });
+
+  it('REQ-MOVE-36 replays the hero steps in order and reveals fog at each arrival', async () => {
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const initial = boardSnapshot('silesia');
+    const first = { columnIndex: 3, rowIndex: 2 };
+    const last = { columnIndex: 4, rowIndex: 2 };
+    const [fogOne, fogTwo] = initial.cells.filter((cell) => cell.kind === 'hidden');
+    const steps = [first, last].map((coordinates, index) => ({
+      coordinates,
+      revealed: [
+        {
+          kind: 'revealed' as const,
+          coordinates: [fogOne, fogTwo][index].coordinates,
+          cellType: 'ground' as const,
+          mapConnector: null,
+          regionId: null,
+          background: 'ground.png',
+        },
+      ],
+    }));
+    vi.spyOn(inventorySync, 'ensurePresence').mockResolvedValue(true);
+    vi.spyOn(inventorySync, 'sendWorldCommand').mockResolvedValue({
+      ...inventorySync.refusedWorldCommand('TEST', initial.boardId),
+      ok: true,
+      walk: { steps, stopReason: 'TARGET_REACHED' },
+    });
+    await mountBoard(initial);
+    const [tiles, hero] = worldContainer.children;
+    const firstFog = tiles.children[initial.cells.indexOf(fogOne)];
+    const secondFog = tiles.children[initial.cells.indexOf(fogTwo)];
+    const position = (coordinates: typeof first) =>
+      calcHexPixelPosition({ coordinates }, HEX_WORLD_SIZE.w, HEX_WORLD_SIZE.h);
+
+    const playback = walkOnServerWorld(
+      { locationKey: initial.locationKey, mapId: initial.boardId, heldBoard: () => snapshot.value },
+      { type: 'WORLD_MOVE_TO', payload: { target: last } },
+      (result) => {
+        snapshot.value = applyWalk(initial, result);
+        return { changed: [] };
+      },
+    );
+    await vi.waitFor(() => expect(snapshot.value?.heroCoordinates).toEqual(last));
+
+    expect(hero.position).toMatchObject(position(initial.heroCoordinates!));
+    expect(firstFog.eventMode).toBe('none');
+    expect(secondFog.eventMode).toBe('none');
+    tick(200);
+    await nextTick();
+    expect(hero.position).toMatchObject(position(first));
+    expect(firstFog.eventMode).toBe('static');
+    expect(secondFog.eventMode).toBe('none');
+    tick(200);
+    await playback;
+    expect(hero.position).toMatchObject(position(last));
+    expect(secondFog.eventMode).toBe('static');
   });
 
   it('REQ-WB-1d removes the shared ticker listener when unmounted during a step', async () => {

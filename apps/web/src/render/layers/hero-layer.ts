@@ -1,5 +1,6 @@
 import type { Container } from 'pixi.js';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import type { WorldWalk } from '@hexoflat/engine/world/server-world';
 import { calcHexPixelPosition, coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { HERO_SPRITE } from '@/render/creature-sprites';
 import { createHexToken } from '@/render/hex-token';
@@ -17,7 +18,11 @@ export interface HeroLayerDeps {
 }
 
 export interface HeroLayer {
-  syncHero(coord: IHexCoordinates | null): void;
+  syncHero(coord: IHexCoordinates | null, motion?: 'move' | 'place'): void;
+  playWalk(
+    steps: WorldWalk['steps'],
+    arrive: (step: WorldWalk['steps'][number]) => void,
+  ): Promise<void>;
   playPortalEnter(portal: IHexCoordinates): Promise<void>;
   playPortalExit(portal: IHexCoordinates): Promise<void>;
   releasePortal(): void;
@@ -35,6 +40,7 @@ export function createHeroLayer(deps: HeroLayerDeps): HeroLayer {
   let portalTween: Tween | null = null;
   let heldByPortal = false;
   let moveTween: Tween | null = null;
+  let destroyed = false;
   const unregister = registerHeroToken(
     () => !moveTween && Math.hypot(root.x - heroTarget.x, root.y - heroTarget.y) < 0.5,
   );
@@ -51,15 +57,17 @@ export function createHeroLayer(deps: HeroLayerDeps): HeroLayer {
     const fromY = root.y;
     const running = runTween(MOVE_DURATION_MS, (t) => {
       const eased = easeOutCubic(t);
-      root.position.set(fromX + (targetX - fromX) * eased, fromY + (targetY - fromY) * eased);
+      if (t === 1) root.position.set(targetX, targetY);
+      else root.position.set(fromX + (targetX - fromX) * eased, fromY + (targetY - fromY) * eased);
     });
     moveTween = running;
     void running.done.then(() => {
       if (moveTween === running) moveTween = null;
     });
+    return running;
   }
 
-  function syncHero(coord: IHexCoordinates | null) {
+  function syncHero(coord: IHexCoordinates | null, motion: 'move' | 'place' = 'move') {
     const wasVisible = root.visible;
     root.visible = !!coord;
     if (!coord) {
@@ -77,11 +85,19 @@ export function createHeroLayer(deps: HeroLayerDeps): HeroLayer {
     const isNewTile = key !== lastCoordKey;
     lastCoordKey = key;
 
-    if (wasVisible && isNewTile) {
-      tweenTo(x, y);
-    } else {
-      stopTween();
-      root.position.set(x, y);
+    if (motion === 'move' && wasVisible && isNewTile) return tweenTo(x, y);
+    stopTween();
+    root.position.set(x, y);
+  }
+
+  async function playWalk(
+    steps: WorldWalk['steps'],
+    arrive: (step: WorldWalk['steps'][number]) => void,
+  ): Promise<void> {
+    for (const step of steps) {
+      await syncHero(step.coordinates)?.done;
+      if (destroyed || root.x !== heroTarget.x || root.y !== heroTarget.y) return;
+      arrive(step);
     }
   }
 
@@ -146,10 +162,12 @@ export function createHeroLayer(deps: HeroLayerDeps): HeroLayer {
 
   return {
     syncHero,
+    playWalk,
     playPortalEnter,
     playPortalExit,
     releasePortal,
     destroy() {
+      destroyed = true;
       portalTween?.cancel();
       stopTween();
       unregister();

@@ -27,16 +27,16 @@ function refuse(code: string | undefined): void {
   showStepRefusal(code);
 }
 
-export async function askEffortStep(target: IHexCoordinates): Promise<void> {
+export async function askEffortStep(at: IHexCoordinates): Promise<void> {
   if (effortBusy.value) return;
   const challenge = effortChallenge.value;
-  if (challenge && coordinateKey(challenge.target) === coordinateKey(target)) {
+  if (challenge && coordinateKey(challenge.target) === coordinateKey(at)) {
     asked.value = true;
     return;
   }
   effortBusy.value = true;
   try {
-    const { columnIndex, rowIndex } = target;
+    const { columnIndex, rowIndex } = at;
     const outcome = await useWorldMapStore().walkOnServer({
       type: 'REQUEST_EFFORT_STEP',
       payload: { target: { columnIndex, rowIndex } },
@@ -53,8 +53,7 @@ export async function answerEffortStep(answer: number): Promise<void> {
   const hero = useHeroStore();
   if (!challenge || hero.isHeroMoving || effortBusy.value) return;
   const world = useWorldMapStore();
-  const boardId = world.snapshot?.boardId;
-  if (!boardId) return;
+  if (!world.snapshot) return;
   effortBusy.value = true;
   hero.isHeroMoving = true;
   try {

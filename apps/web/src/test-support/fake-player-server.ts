@@ -296,8 +296,7 @@ function handleWorld(envelope: PlayerEnvelope) {
     client: payload.client,
   };
   const { type } = command;
-  const finders = fakeFinders(run.world);
-  const travelRun = { ...run, ...finders };
+  const travelRun = { ...run, ...fakeFinders(run.world) };
   if (type === 'WORLD_BATTLE') return battleFake(envelope, base, travelRun);
   const travel =
     type === 'WORLD_TRAVEL'
@@ -310,11 +309,9 @@ function handleWorld(envelope: PlayerEnvelope) {
   const movement =
     type === 'WORLD_MOVE_TO'
       ? walkWorld(run, payload.target, PLAIN_WALK)
-      : type === 'ANSWER_EFFORT_STEP'
-        ? answerEffortStep(run, payload, PLAIN_WALK)
-        : undefined;
+      : type === 'ANSWER_EFFORT_STEP' && answerEffortStep(run, payload, PLAIN_WALK);
   const outcome =
-    movement ??
+    movement ||
     (type === 'REQUEST_EFFORT_STEP'
       ? requestEffortStep(run, payload.target)
       : type === 'WORLD_ACTION'
@@ -330,8 +327,15 @@ function handleWorld(envelope: PlayerEnvelope) {
           : type === 'WORLD_PORTAL_CLOSE'
             ? closePortalWorld(travelRun)
             : tickWorld(run));
-  let walk = movement?.kind === 'walk' ? movement.walk : undefined;
-  if (outcome.ok && walk?.stopReason === 'MAP_CONNECTOR') {
+  if (!outcome.ok) {
+    const { code, events, effects } = outcome;
+    const at = movement && movement.kind === 'firstStepRefusal' ? movement.at : undefined;
+    const walk = at && { steps: [], stopReason: 'STEP_REFUSED' as const, code, at };
+    const response = { ...refuseFakeWorld(commandId, code), events, effects };
+    return { ...response, at, walk, hero: presenceOn(run.world) };
+  }
+  let walk = movement && movement.kind === 'walk' ? movement.walk : undefined;
+  if (walk?.stopReason === 'MAP_CONNECTOR') {
     const crossed = travelWorld({ ...travelRun, ...outcome }, { kind: 'exit' });
     if (crossed.ok) {
       return {
@@ -343,21 +347,17 @@ function handleWorld(envelope: PlayerEnvelope) {
     }
     walk = { steps: walk.steps, stopReason: 'TRAVEL_REFUSED', code: crossed.code };
   }
-  if (outcome.ok) saveFakeWorld(outcome.world, outcome);
-  const held = outcome.ok ? outcome.world : run.world;
+  const held = outcome.world;
+  saveFakeWorld(held, outcome);
   return {
     ...base,
     walk,
     events: outcome.events,
     effects: outcome.effects,
-    result: outcome.ok ? ('applied' as const) : ('rejected' as const),
-    ...(outcome.ok
-      ? {
-          touched: (outcome.touched ?? []).map(fixtureWorldDocument),
-          revealed: revealedCellsOf(held, previouslyHidden, 'PLAYER'),
-          engagement: clientEngagement(held),
-        }
-      : { code: outcome.code }),
+    result: 'applied' as const,
+    touched: (outcome.touched ?? []).map(fixtureWorldDocument),
+    revealed: revealedCellsOf(held, previouslyHidden, 'PLAYER'),
+    engagement: clientEngagement(held),
     hero: presenceOn(held),
     aggregates: snapshot().aggregates,
   };

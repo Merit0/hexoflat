@@ -1,5 +1,7 @@
 import { MapRegistry } from '@hexoflat/engine/registry/world-map-registry';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
+import { registerWalkPlayback } from '@/services/world/served-world';
 import { onBeforeUnmount, onMounted, watch, type ComputedRef, type Ref } from 'vue';
 import type { BoardSnapshot } from '@/services/world/board-snapshot';
 import { HEX_WORLD_SIZE, type BoardCamera, type PaneSize } from '@/render/board-camera';
@@ -64,13 +66,22 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       release: () => heroLayer.releasePortal(),
     });
 
+    let playing = false;
+    let displayedBoardId: string | undefined;
+    function syncCells(snapshot: BoardSnapshot | null) {
+      displayedBoardId = snapshot?.boardId;
+      const location = snapshot?.locationKey;
+      tilesLayer.syncCells(
+        snapshot?.cells ?? [],
+        fogLookForBoardKind(location && MapRegistry.get(location)?.boardKind),
+      );
+    }
+
     const stopCells = watch(
       [() => opts.snapshot.value?.cells, () => opts.snapshot.value?.locationKey],
-      ([cells, location]) =>
-        tilesLayer.syncCells(
-          cells ?? [],
-          fogLookForBoardKind(location && MapRegistry.get(location)?.boardKind),
-        ),
+      () => {
+        if (!playing) syncCells(opts.snapshot.value);
+      },
       { immediate: true },
     );
     const stopHero = watch(
@@ -78,9 +89,28 @@ export function useHexBoard(opts: UseHexBoardOptions) {
         () => opts.snapshot.value?.heroCoordinates?.columnIndex,
         () => opts.snapshot.value?.heroCoordinates?.rowIndex,
       ],
-      () => heroLayer.syncHero(opts.snapshot.value?.heroCoordinates ?? null),
+      () => {
+        if (!playing) heroLayer.syncHero(opts.snapshot.value?.heroCoordinates ?? null);
+      },
       { immediate: true },
     );
+    const unregisterWalk = registerWalkPlayback(async (source, steps) => {
+      if (source.boardId !== displayedBoardId) return;
+      const cells = new Map(source.cells.map((cell) => [coordinateKey(cell.coordinates), cell]));
+      playing = true;
+      try {
+        await heroLayer.playWalk(steps, ({ revealed }) => {
+          for (const cell of revealed) cells.set(coordinateKey(cell.coordinates), cell);
+          if (revealed.length) syncCells({ ...source, cells: [...cells.values()] });
+        });
+      } finally {
+        playing = false;
+        if (!cancelled) {
+          syncCells(opts.snapshot.value);
+          heroLayer.syncHero(opts.snapshot.value?.heroCoordinates ?? null, 'place');
+        }
+      }
+    });
     const stopCamera = watch(
       [opts.canvasSize, opts.camera],
       ([size, camera]) => {
@@ -95,6 +125,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       stopCells();
       stopHero();
       stopCamera();
+      unregisterWalk();
       unregisterPortalFx();
       tilesLayer.destroy();
       heroLayer.destroy();
