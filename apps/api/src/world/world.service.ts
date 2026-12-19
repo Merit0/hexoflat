@@ -480,7 +480,8 @@ function sendsReach(command: WorldPlayerCommand): boolean {
   return (
     command.type === 'WORLD_MOVE_TO' ||
     command.type === 'ANSWER_EFFORT_STEP' ||
-    command.type === 'WORLD_TRAVEL'
+    command.type === 'WORLD_TRAVEL' ||
+    (command.type === 'WORLD_BATTLE' && command.payload.kind === 'close')
   );
 }
 
@@ -939,6 +940,9 @@ export class WorldService {
       return {
         commandId,
         ...committed.response,
+        ...(sendsReach(command)
+          ? { reach: committed.response.travel?.world.reach ?? worldReachOf(fought.world, fought) }
+          : {}),
         revealed: fought.respawn
           ? []
           : revealedCellsOf(fought.world, previouslyHidden, boardView()),

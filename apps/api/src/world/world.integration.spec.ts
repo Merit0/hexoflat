@@ -1553,6 +1553,55 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
   const storedWorld = (expeditionId: string, mapId: string) =>
     readStoredWorld(kit.db, expeditionId, mapId);
 
+  it.each(['victory', 'defeat'] as const)(
+    'REQ-MOVE-44 closing a battle after %s returns reach from the hero position',
+    async (outcome) => {
+      const { player, held } = await reachProof();
+      const { userId, heroId } = player;
+      const key = contentKey('archer-watch');
+      await storeHeroOn(kit.db, player, held, proofStart);
+      const loadWorldDocument = worldDocuments.loadWorldDocument;
+      using watcher = vi.spyOn(worldDocuments, 'loadWorldDocument');
+      watcher.mockImplementation(async (tx, input) => {
+        const loaded = await loadWorldDocument(tx, input);
+        if (loaded?.mapId === held.mapId) {
+          testGame().load(loaded);
+          putTestToken(
+            loaded.map,
+            loaded.map.tileAt(proofHidden)!,
+            HexObjectFactory.create(fixtureTokenId(key, proofHidden), key),
+          );
+        }
+        return loaded;
+      });
+      const moved = await send(userId, heroId, 'WORLD_MOVE_TO', { target: proofStep });
+      expect(moved).toMatchObject({ result: 'applied', engagement: { ambush: true } });
+      const start = await send(userId, heroId, 'WORLD_BATTLE', { kind: 'start' });
+      expect(start.result, start.code).toBe('applied');
+      expect(await world.snapshot(userId, heroId)).toMatchObject({ reach: [] });
+      vi.stubEnv('HEXOFLAT_E2E_FIXTURES', '1');
+      try {
+        await world.battleFixture(userId, heroId, { kind: 'finish', outcome });
+      } finally {
+        vi.unstubAllEnvs();
+      }
+
+      const command = { kind: 'close' };
+      const request = { commandId: randomUUID() };
+      const closed = await send(userId, heroId, 'WORLD_BATTLE', command, request);
+      watcher.mockRestore();
+
+      expect(closed.result).toBe('applied');
+      expect(closed.travel?.locationKey).toBe(outcome === 'defeat' ? 'camping' : undefined);
+      expect(closed.reach).toContainEqual(
+        expect.objectContaining({ steps: 1, via: closed.hero?.coordinates }),
+      );
+      expect(await world.snapshot(userId, heroId)).toMatchObject({ reach: closed.reach });
+      const replay = await send(userId, heroId, 'WORLD_BATTLE', command, request);
+      expect(replay).toMatchObject({ replayed: true, reach: closed.reach });
+    },
+  );
+
   it.skip('starts a battle on the server and never sends its secrets to the client', async () => {
     const { start, expeditionId, mapId } = await openBattle();
     expect(start.result).toBe('applied');
