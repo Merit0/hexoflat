@@ -4,12 +4,18 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { DomainEvent } from '@hexoflat/engine';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { EffortChallengeView } from '@hexoflat/engine/effort/effort-state';
-import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
+import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { commandJournal } from '../db/schema';
 import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
-import { deserializeWorld, onHeldMap, placeHeroIn, storeHeroOn } from './world-test-support';
+import {
+  deserializeWorld,
+  onHeldMap,
+  placeHeroIn,
+  revealedConnector,
+  storeHeroOn,
+} from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 
@@ -167,13 +173,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
   it('REQ-MOVE-19 a correct answer on a connector returns the neighbour snapshot', async () => {
     const player = await newHero();
     const held = await heldWorld(player);
-    const exit = held.map.tiles.find((tile) => tile.exit === 'W')!;
-    const neighbors = new Set(getHexNeighbors(exit.coordinates).map(coordinateKey));
-    const approach = held.map.tiles.find(
-      (tile) =>
-        neighbors.has(coordinateKey(tile.coordinates)) && !tile.exit && tile.terrain === 'ground',
-    )!;
-    exit.isRevealed = true;
+    const { exit, approach } = revealedConnector(held, 'W');
     await storeHeroOn(kit.db, player, held, approach.coordinates);
     const { challenge } = await ask(player, exit.coordinates);
     const before = (await progressOf(player)).state;
@@ -204,13 +204,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
   it('REQ-MOVE-27 replays a correct effort answer that crossed without moving again', async () => {
     const player = await newHero();
     const held = await heldWorld(player);
-    const exit = held.map.tiles.find((tile) => tile.exit === 'W')!;
-    const neighbors = new Set(getHexNeighbors(exit.coordinates).map(coordinateKey));
-    const approach = held.map.tiles.find(
-      (tile) =>
-        neighbors.has(coordinateKey(tile.coordinates)) && !tile.exit && tile.terrain === 'ground',
-    )!;
-    exit.isRevealed = true;
+    const { exit, approach } = revealedConnector(held, 'W');
     await storeHeroOn(kit.db, player, held, approach.coordinates);
     const { challenge } = await ask(player, exit.coordinates);
     const sent = await command(player, 'ANSWER_EFFORT_STEP', {

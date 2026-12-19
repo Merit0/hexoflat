@@ -105,6 +105,17 @@ export function standBesideObject(
   return gate.coordinates;
 }
 
+export function revealedConnector(world: ServerWorld, side: 'N' | 'W') {
+  const exit = world.map.tiles.find((tile) => tile.exit === side)!;
+  const neighbors = new Set(getHexNeighbors(exit.coordinates).map(coordinateKey));
+  const approach = world.map.tiles.find(
+    (tile) =>
+      neighbors.has(coordinateKey(tile.coordinates)) && !tile.exit && tile.terrain === 'ground',
+  )!;
+  exit.isRevealed = true;
+  return { exit, approach };
+}
+
 export async function storeHeroOn(
   db: Db,
   { heroId, expeditionId }: { heroId: string; expeditionId: string },

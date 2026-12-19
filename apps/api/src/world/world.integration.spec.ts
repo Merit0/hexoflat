@@ -9,6 +9,7 @@ import {
   deserializeWorld,
   onHeldMap,
   placeHeroIn,
+  revealedConnector,
   serializeWorld,
   serializeWorldDocument,
 } from './world-test-support';
@@ -40,7 +41,10 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import { clientWorldSnapshotSchema } from '@hexoflat/engine/world/server-world';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
+import { parseBoardRows } from '@hexoflat/engine/boards/board-rows';
+import { resolveStaticDrawingCell } from '@hexoflat/engine/boards/build-static-board';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { SILESIA_BOARD } from '@hexoflat/engine/content/boards/static/silesia';
 import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import { participantsOf, setHp, positionOf } from '@hexoflat/engine/battle/participants';
 import { tokenAtHex, tokenIdOn, tokenOn } from '@hexoflat/engine/world/token-commands';
@@ -282,14 +286,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const entered = await arrive(userId, heroId, 'silesia');
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
     const held = await readStoredWorld(kit.db, expeditionId, entered.hero!.mapId);
-    const exit = held.map.tiles.find((tile) => tile.exit === side)!;
-    const neighbors = new Set(getHexNeighbors(exit.coordinates).map(coordinateKey));
-    const approach = held.map.tiles.find(
-      (tile) =>
-        neighbors.has(coordinateKey(tile.coordinates)) && !tile.exit && tile.terrain === 'ground',
-    )!;
-    exit.isRevealed = true;
-    return { expeditionId, held, exit, approach };
+    return { expeditionId, held, ...revealedConnector(held, side) };
   }
 
   it('REQ-MOVE-09 reports crossing fog inside the step and returns the neighbour snapshot', async () => {
@@ -342,7 +339,6 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       };
       const options = { commandId: randomUUID(), revision: await progressRevision(userId, heroId) };
       const first = await send(userId, heroId, type, payload, options);
-      const unchanged = await send(userId, heroId, type, payload, options);
       const destination = await readStoredWorld(kit.db, expeditionId, first.hero!.mapId);
       const cell = destination.map.tiles.find((tile) => !tile.isRevealed)!;
       cell.isRevealed = true;
@@ -350,7 +346,6 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
 
       const replay = await send(userId, heroId, type, payload, options);
 
-      expect(unchanged).toMatchObject({ replayed: true, travel: first.travel });
       expect(replay).toMatchObject({
         result: 'applied',
         replayed: true,
@@ -371,6 +366,21 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       expect(JSON.stringify(row.events)).not.toContain('"cells":');
     },
   );
+
+  it('REQ-MOVE-16 a repeated route returns the same travel snapshot while the board is unchanged', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const { expeditionId, held, exit, approach } = await surfaceConnector(userId, heroId, 'N');
+    await storeHeroOn(kit.db, { heroId, expeditionId }, held, approach.coordinates);
+    const payload = { target: exit.coordinates, expectedMapId: held.mapId };
+    const options = { commandId: randomUUID(), revision: await progressRevision(userId, heroId) };
+    const first = await send(userId, heroId, 'WORLD_MOVE_TO', payload, options);
+
+    const replay = await send(userId, heroId, 'WORLD_MOVE_TO', payload, options);
+
+    expect(first).toMatchObject({ result: 'applied', travel: { locationKey: 'silesia-north' } });
+    expect(replay).toMatchObject({ replayed: true, aggregates: first.aggregates });
+    expect(replay.travel).toEqual(first.travel);
+  });
 
   it('REQ-MOVE-24 crosses from the occupied connector without a step', async () => {
     const { userId, heroId } = await kit.newPlayer();
@@ -394,16 +404,23 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const entered = await arrive(userId, heroId, 'silesia');
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
     const held = await readStoredWorld(kit.db, expeditionId, entered.hero!.mapId);
-    const spot = getHexNeighbors(entered.hero!.coordinates!).find(
+    const key = HEXOBJECT_KEYS.CAMPING_ENTRANCE;
+    const grid = parseBoardRows(SILESIA_BOARD.rows);
+    const { coordinates: spot } = held.map.tiles.find(
+      ({ coordinates }) =>
+        resolveStaticDrawingCell(SILESIA_BOARD, grid, coordinates).hexobject?.hexobjectKey === key,
+    )!;
+    const approach = getHexNeighbors(spot).find(
       (hex) => held.map.tileAt(hex)?.terrain === 'ground',
     )!;
+    await storeHeroOn(kit.db, { heroId, expeditionId }, held, approach);
     const loadWorldDocument = worldDocuments.loadWorldDocument;
     using gateFixture = vi.spyOn(worldDocuments, 'loadWorldDocument');
-    gateFixture.mockImplementationOnce(async (tx, input) => {
-      const source = (await loadWorldDocument(tx, input))!;
+    gateFixture.mockImplementation(async (tx, input) => {
+      const source = await loadWorldDocument(tx, input);
+      if (!source || input.mapId !== held.mapId) return source;
       testGame().load(source);
       const gate = source.map.tileAt(spot)!;
-      const key = HEXOBJECT_KEYS.CAMPING_ENTRANCE;
       putTestToken(source.map, gate, HexObjectFactory.create(fixtureTokenId(key, spot), key));
       gate.isRevealed = true;
       return source;
