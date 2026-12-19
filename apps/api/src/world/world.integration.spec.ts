@@ -502,13 +502,13 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(rejected).toMatchObject({
       result: 'rejected',
       code: 'INVALID_TARGET',
-      walk: { steps: [], stopReason: 'STEP_REFUSED', code: 'INVALID_TARGET' },
     });
+    expect(rejected.walk).toBeUndefined();
+    expect(rejected.at).toBeUndefined();
     expect(replay).toMatchObject({
       result: 'rejected',
       replayed: true,
       code: 'INVALID_TARGET',
-      walk: rejected.walk,
       hero: rejected.hero,
     });
     const [row] = await kit.db
@@ -517,7 +517,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       .where(eq(commandJournal.commandId, options.commandId));
     expect(row.events).toContainEqual({
       type: 'WORLD_MOVEMENT_RECEIPT',
-      payload: { walk: rejected.walk, hero: rejected.hero, revealed: [] },
+      payload: { hero: rejected.hero, revealed: [] },
     });
     expect(await progressRevision(userId, heroId)).toBe(options.revision);
     const { serverNowMs: afterTime, ...after } = (await world.snapshot(userId, heroId)) as {

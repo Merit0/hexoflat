@@ -9,7 +9,7 @@ import { stepWorld, type WorldRun } from './world-commands';
 import { walkWorld } from './world-walk';
 import { PLAIN_WALK } from './world-walk-test-setup';
 import { heroCellOf } from './hero-presence';
-import { serializeWorld } from './server-world';
+import { serializeWorld, worldWalkSchema } from './server-world';
 
 const at = (columnIndex: number, rowIndex = 2) => ({ columnIndex, rowIndex });
 
@@ -32,7 +32,7 @@ function walk(run: WorldRun, target: ReturnType<typeof at>) {
 }
 
 function coordinates(outcome: ReturnType<typeof walk>) {
-  return outcome.walk.steps.map((step) => step.coordinates);
+  return outcome.walk?.steps.map((step) => step.coordinates);
 }
 
 describe('WORLD_MOVE_TO', () => {
@@ -64,7 +64,10 @@ describe('WORLD_MOVE_TO', () => {
     tileOf(run.world, at(3)).isRevealed = false;
     const before = structuredClone({ world: serializeWorld(run.world), progress: run.progress });
 
-    expect(walk(run, at(3))).toMatchObject({ ok: false, code: 'TARGET_HIDDEN' });
+    const result = walk(run, at(3));
+
+    expect(result).toMatchObject({ ok: false, code: 'TARGET_HIDDEN' });
+    expect(result.walk).toBeUndefined();
     expect({ world: serializeWorld(run.world), progress: run.progress }).toEqual(before);
   });
 
@@ -75,11 +78,11 @@ describe('WORLD_MOVE_TO', () => {
   });
 
   it('REQ-MOVE-07 stops after the last affordable step', () => {
-    const result = walk(scene(2), at(5));
+    const result = walk(scene(2), at(6));
     expect(coordinates(result)).toEqual([at(3), at(4)]);
     expect(result).toMatchObject({
       ok: true,
-      walk: { stopReason: 'STEP_REFUSED', code: 'INSUFFICIENT_WILL' },
+      walk: { stopReason: 'STEP_REFUSED', code: 'INSUFFICIENT_WILL', at: at(5) },
       progress: { steps: 2, knowledge: { current: 0 } },
       world: { heroCoordinates: at(4) },
     });
@@ -87,16 +90,22 @@ describe('WORLD_MOVE_TO', () => {
 
   it('REQ-MOVE-12 refuses the first unaffordable step without changing the shared map', () => {
     const run = scene(0);
-    tileOf(run.world, at(4)).isRevealed = false;
-    putObject(run.world, at(4), contentKey('archer-watch'));
+    tileOf(run.world, at(5)).isRevealed = false;
+    putObject(run.world, at(5), contentKey('archer-watch'));
     const before = structuredClone({ world: serializeWorld(run.world), progress: run.progress });
 
-    expect(walk(run, at(3))).toMatchObject({
+    expect(walk(run, at(4))).toMatchObject({
       ok: false,
       code: 'INSUFFICIENT_WILL',
-      walk: { steps: [], stopReason: 'STEP_REFUSED', code: 'INSUFFICIENT_WILL' },
+      walk: { steps: [], stopReason: 'STEP_REFUSED', code: 'INSUFFICIENT_WILL', at: at(3) },
     });
     expect({ world: serializeWorld(run.world), progress: run.progress }).toEqual(before);
+  });
+
+  it('REQ-MOVE-29 rejects a refused step receipt without its cell', () => {
+    const receipt = { steps: [], stopReason: 'STEP_REFUSED', code: 'INSUFFICIENT_WILL' };
+
+    expect(worldWalkSchema.safeParse(receipt).success).toBe(false);
   });
 
   it('REQ-MOVE-13 passes an intermediate connector to reach a hex on the same board', () => {
@@ -183,8 +192,8 @@ describe('WORLD_MOVE_TO targeting the occupied hex', () => {
     expect(result).toMatchObject({
       ok: false,
       code: 'INVALID_TARGET',
-      walk: { steps: [], stopReason: 'STEP_REFUSED', code: 'INVALID_TARGET' },
     });
+    expect(result.walk).toBeUndefined();
     expect({ world: serializeWorld(run.world), progress: run.progress }).toEqual(before);
   });
 });

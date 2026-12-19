@@ -100,7 +100,13 @@ export const worldWalkSchema = z.union([
   }),
   z.strictObject({
     steps: walkSteps,
-    stopReason: z.enum(['STEP_REFUSED', 'TRAVEL_REFUSED']),
+    stopReason: z.literal('STEP_REFUSED'),
+    code: z.string().min(1),
+    at: cellCoordinatesSchema,
+  }),
+  z.strictObject({
+    steps: walkSteps,
+    stopReason: z.literal('TRAVEL_REFUSED'),
     code: z.string().min(1),
   }),
 ]);

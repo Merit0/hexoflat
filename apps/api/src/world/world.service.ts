@@ -166,21 +166,34 @@ const baseWorldResponseSchema = revealedCellsResponseSchema.extend({
   aggregates: responseAggregatesSchema,
 });
 
-const worldReceiptSchema = baseWorldResponseSchema.pick({ hero: true, revealed: true }).extend({
+const movementResponseFields = {
   walk: worldWalkSchema.optional(),
+  at: cellCoordinatesSchema.optional(),
+};
+const worldReceiptSchema = baseWorldResponseSchema.pick({ hero: true, revealed: true }).extend({
+  ...movementResponseFields,
   destinationMapId: z.string().min(1).optional(),
 });
-export const worldResponseSchema = baseWorldResponseSchema.extend({
-  walk: worldWalkSchema.optional(),
-  steps: z
-    .array(
-      z.strictObject({
-        events: baseWorldResponseSchema.shape.events,
-        battle: z.custom<BattleStep['battle']>(),
-      }),
-    )
-    .optional(),
-});
+export const worldResponseSchema = baseWorldResponseSchema
+  .extend({
+    ...movementResponseFields,
+    steps: z
+      .array(
+        z.strictObject({
+          events: baseWorldResponseSchema.shape.events,
+          battle: z.custom<BattleStep['battle']>(),
+        }),
+      )
+      .optional(),
+  })
+  .refine(
+    ({ result, walk, at }) =>
+      isDeepStrictEqual(
+        at,
+        result === 'rejected' && walk?.stopReason === 'STEP_REFUSED' ? walk.at : undefined,
+      ),
+    { path: ['at'], error: 'Expected the refused step coordinates on a rejected walk' },
+  );
 
 export type WorldResponse = z.infer<typeof worldResponseSchema>;
 
@@ -932,9 +945,14 @@ export class WorldService {
     }
     if (!outcome.ok) {
       const response = respond('rejected', outcome.code, outcome.events, world, outcome.effects);
-      const receipt = walked
-        ? { walk: walked.walk, hero: response.hero, revealed: response.revealed }
-        : undefined;
+      const receipt =
+        walked?.ok === false
+          ? {
+              ...(walked.walk ? { walk: walked.walk, at: walked.walk.at } : {}),
+              hero: response.hero,
+              revealed: response.revealed,
+            }
+          : undefined;
       await journal('rejected', outcome.events, outcome.code, null, receipt);
       const rejected = { ...response, aggregates: { ...response.aggregates, ...aggregates } };
       return receipt ? { ...rejected, ...receipt } : rejected;
@@ -957,7 +975,7 @@ export class WorldService {
     const hero = publicHeroPlaceOf(outcome.world);
     const revealed = revealedCellsOf(outcome.world, previouslyHidden, boardView());
     const walk =
-      crossed?.ok === false && walked
+      crossed?.ok === false && walked?.ok
         ? { steps: walked.walk.steps, stopReason: 'TRAVEL_REFUSED' as const, code: crossed.code }
         : walked?.walk;
     const receipt = walk ? { walk, hero, revealed } : undefined;

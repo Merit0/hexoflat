@@ -16,7 +16,7 @@ import {
   revealedConnector,
   storeHeroOn,
 } from './world-test-support';
-import { WorldService, type WorldResponse } from './world.service';
+import { WorldService, worldResponseSchema, type WorldResponse } from './world.service';
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 
 type Hex = { columnIndex: number; rowIndex: number };
@@ -81,6 +81,17 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
       `srv-world:${state.presence!.mapId}`,
     );
     return deserializeWorld(JSON.parse(raw!), 0);
+  }
+
+  async function revealRoute(player: Player) {
+    const held = await heldWorld(player);
+    for (const tile of held.map.tiles) tile.isRevealed = true;
+    await storeHeroOn(kit.db, player, held, { columnIndex: 5, rowIndex: 8 });
+    return {
+      first: { columnIndex: 6, rowIndex: 8 },
+      second: { columnIndex: 7, rowIndex: 8 },
+      target: { columnIndex: 8, rowIndex: 8 },
+    };
   }
 
   async function freeHexes(player: Player): Promise<Hex[]> {
@@ -243,7 +254,8 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
     expect(rejected).toMatchObject({
       result: 'rejected',
       code: 'BLOCKED',
-      walk: { stopReason: 'STEP_REFUSED', code: 'BLOCKED', steps: [] },
+      at: target,
+      walk: { stopReason: 'STEP_REFUSED', code: 'BLOCKED', steps: [], at: target },
     });
     const [row] = await kit.db
       .select()
@@ -251,7 +263,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
       .where(eq(commandJournal.commandId, sent.commandId));
     expect(row.events).toContainEqual({
       type: 'WORLD_MOVEMENT_RECEIPT',
-      payload: { walk: rejected.walk, hero: rejected.hero, revealed: [] },
+      payload: { walk: rejected.walk, at: target, hero: rejected.hero, revealed: [] },
     });
     expect(await storedOf(player)).toEqual(before);
   });
@@ -377,24 +389,52 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
 
   it('REQ-MOVE-23 journals a WORLD_MOVE_TO step refused for insufficient Will', async () => {
     const player = await newHero();
-    const target = (await freeHexes(player))[0];
+    const { first, target } = await revealRoute(player);
     const sent = await command(player, 'WORLD_MOVE_TO', { target });
 
     const step = await execute(player, sent);
+    const replay = await execute(player, sent);
 
     expect(step).toMatchObject({
       result: 'rejected',
       code: 'INSUFFICIENT_WILL',
-      walk: { stopReason: 'STEP_REFUSED', code: 'INSUFFICIENT_WILL', steps: [] },
+      at: first,
+      walk: { stopReason: 'STEP_REFUSED', code: 'INSUFFICIENT_WILL', steps: [], at: first },
     });
+    expect(replay).toMatchObject({ replayed: true, at: first, walk: step.walk });
     const [row] = await kit.db
       .select()
       .from(commandJournal)
       .where(eq(commandJournal.commandId, sent.commandId));
     expect(row.events).toContainEqual({
       type: 'WORLD_MOVEMENT_RECEIPT',
-      payload: { walk: step.walk, hero: step.hero, revealed: [] },
+      payload: { walk: step.walk, at: first, hero: step.hero, revealed: [] },
     });
+  });
+
+  it('REQ-MOVE-30 reports the next route cell after Will runs out', async () => {
+    const player = await newHero('silesia', 1);
+    const { first, second, target } = await revealRoute(player);
+
+    const result = await send(player, 'WORLD_MOVE_TO', { target });
+
+    expect(result).toMatchObject({
+      result: 'applied',
+      walk: {
+        stopReason: 'STEP_REFUSED',
+        code: 'INSUFFICIENT_WILL',
+        steps: [{ coordinates: first }],
+        at: second,
+      },
+    });
+  });
+
+  it('REQ-MOVE-31 rejects a first-step response without its top-level cell', async () => {
+    const player = await newHero();
+    const { target } = await revealRoute(player);
+    const step = await send(player, 'WORLD_MOVE_TO', { target });
+
+    expect(worldResponseSchema.safeParse({ ...step, at: undefined }).success).toBe(false);
   });
 
   it('REQ-DELVE-020 the client cannot send an answer with extra fields or without a map', async () => {
