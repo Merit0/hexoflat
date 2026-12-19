@@ -93,17 +93,18 @@ export const revealedCellsResponseSchema = z.strictObject({
 const walkSteps = z.array(
   revealedCellsResponseSchema.extend({ coordinates: cellCoordinatesSchema }),
 );
+export const refusedStepWalkSchema = z.strictObject({
+  steps: walkSteps,
+  stopReason: z.literal('STEP_REFUSED'),
+  code: z.string().min(1),
+  at: cellCoordinatesSchema,
+});
 export const worldWalkSchema = z.union([
   z.strictObject({
     steps: walkSteps,
     stopReason: z.enum(['TARGET_REACHED', 'AMBUSH', 'MAP_CONNECTOR']),
   }),
-  z.strictObject({
-    steps: walkSteps,
-    stopReason: z.literal('STEP_REFUSED'),
-    code: z.string().min(1),
-    at: cellCoordinatesSchema,
-  }),
+  refusedStepWalkSchema,
   z.strictObject({
     steps: walkSteps,
     stopReason: z.literal('TRAVEL_REFUSED'),

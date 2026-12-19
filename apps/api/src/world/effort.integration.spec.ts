@@ -263,7 +263,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
       .where(eq(commandJournal.commandId, sent.commandId));
     expect(row.events).toContainEqual({
       type: 'WORLD_MOVEMENT_RECEIPT',
-      payload: { walk: rejected.walk, at: target, hero: rejected.hero, revealed: [] },
+      payload: { walk: rejected.walk, hero: rejected.hero, revealed: [] },
     });
     expect(await storedOf(player)).toEqual(before);
   });
@@ -408,7 +408,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
       .where(eq(commandJournal.commandId, sent.commandId));
     expect(row.events).toContainEqual({
       type: 'WORLD_MOVEMENT_RECEIPT',
-      payload: { walk: step.walk, at: first, hero: step.hero, revealed: [] },
+      payload: { walk: step.walk, hero: step.hero, revealed: [] },
     });
   });
 
@@ -434,7 +434,12 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
     const { target } = await revealRoute(player);
     const step = await send(player, 'WORLD_MOVE_TO', { target });
 
-    expect(worldResponseSchema.safeParse({ ...step, at: undefined }).success).toBe(false);
+    expect(step.result).toBe('rejected');
+    expect(worldResponseSchema.safeParse(step).success).toBe(true);
+    if (!('at' in step)) throw new Error('Missing refused step coordinates');
+    const { at, ...withoutCell } = step;
+    expect(at).toBeDefined();
+    expect(worldResponseSchema.safeParse(withoutCell).success).toBe(false);
   });
 
   it('REQ-DELVE-020 the client cannot send an answer with extra fields or without a map', async () => {

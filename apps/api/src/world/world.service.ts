@@ -6,6 +6,7 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { assertNever } from '@hexoflat/engine/utils/assert-never';
 import { hiddenCellsOf } from '@hexoflat/engine/world/hero-sight-reveal';
+import { refusedStepWalkSchema } from '@hexoflat/engine/world/server-world';
 import { walkWorld, type WalkContext } from '@hexoflat/engine/world/world-walk';
 import {
   AGGREGATE_KINDS,
@@ -166,36 +167,48 @@ const baseWorldResponseSchema = revealedCellsResponseSchema.extend({
   aggregates: responseAggregatesSchema,
 });
 
-const movementResponseFields = {
-  walk: worldWalkSchema.optional(),
-  at: cellCoordinatesSchema.optional(),
-};
 const worldReceiptSchema = baseWorldResponseSchema.pick({ hero: true, revealed: true }).extend({
-  ...movementResponseFields,
+  walk: worldWalkSchema.optional(),
   destinationMapId: z.string().min(1).optional(),
 });
-export const worldResponseSchema = baseWorldResponseSchema
-  .extend({
-    ...movementResponseFields,
-    steps: z
-      .array(
-        z.strictObject({
-          events: baseWorldResponseSchema.shape.events,
-          battle: z.custom<BattleStep['battle']>(),
-        }),
-      )
-      .optional(),
-  })
-  .refine(
-    ({ result, walk, at }) =>
-      isDeepStrictEqual(
-        at,
-        result === 'rejected' && walk?.stopReason === 'STEP_REFUSED' ? walk.at : undefined,
-      ),
-    { path: ['at'], error: 'Expected the refused step coordinates on a rejected walk' },
-  );
+const worldOutcomeResponseSchema = baseWorldResponseSchema.extend({
+  walk: worldReceiptSchema.shape.walk,
+  steps: z
+    .array(
+      z.strictObject({
+        events: baseWorldResponseSchema.shape.events,
+        battle: z.custom<BattleStep['battle']>(),
+      }),
+    )
+    .optional(),
+});
 
+export const worldResponseSchema = z.union([
+  worldOutcomeResponseSchema
+    .extend({
+      result: z.literal('rejected'),
+      walk: refusedStepWalkSchema,
+      at: cellCoordinatesSchema,
+    })
+    .refine(({ walk, at }) => isDeepStrictEqual(walk.at, at), {
+      path: ['at'],
+      error: 'Expected the refused step coordinates on a rejected walk',
+    }),
+  worldOutcomeResponseSchema.refine(
+    ({ result, walk }) => result !== 'rejected' || walk?.stopReason !== 'STEP_REFUSED',
+    { path: ['at'], error: 'Expected the refused step coordinates on a rejected walk' },
+  ),
+]);
+
+type WorldOutcomeResponse = z.infer<typeof worldOutcomeResponseSchema>;
 export type WorldResponse = z.infer<typeof worldResponseSchema>;
+
+function projectWorldResponse(response: WorldOutcomeResponse): WorldResponse {
+  const { result, walk } = response;
+  return result === 'rejected' && walk?.stopReason === 'STEP_REFUSED'
+    ? { ...response, result, walk, at: walk.at }
+    : response;
+}
 
 const worldFixtureResponseSchema = revealedCellsResponseSchema.extend({
   coordinates: cellCoordinatesSchema,
@@ -286,6 +299,8 @@ function worldOutcomeOf(
 ): WorldOutcome {
   switch (movement.kind) {
     case 'walk':
+    case 'preWalkRefusal':
+    case 'firstStepRefusal':
       return movement;
     case 'withoutWalk':
       return trackWorldProgress(before, movement, run.now);
@@ -532,10 +547,12 @@ export class WorldService {
         }
         return spots;
       };
-      const response = await this.run(
-        tx,
-        { userId, heroId, commandId, expectedRevision, command, expeditionId },
-        prepare,
+      const response = projectWorldResponse(
+        await this.run(
+          tx,
+          { userId, heroId, commandId, expectedRevision, command, expeditionId },
+          prepare,
+        ),
       );
       const events = game.tokenEvents.drain();
       if (!events.length || response.result !== 'applied' || !source.size)
@@ -566,7 +583,7 @@ export class WorldService {
       expeditionId: string;
     },
     prepareTokenEvents: (world: ServerWorld) => ReturnType<typeof visibleTokenSpots>,
-  ): Promise<WorldResponse> {
+  ): Promise<WorldOutcomeResponse> {
     const { userId, heroId, commandId, expectedRevision, command, expeditionId } = input;
     await lockExpedition(tx, expeditionId);
     await createInitialAggregates(tx, heroId);
@@ -764,7 +781,7 @@ export class WorldService {
     const movement = movementOf(run, command);
     const walked = movement.kind === 'walk' ? movement : undefined;
     let crossed: ReturnType<typeof travelWorld> | undefined;
-    if (walked?.ok && walked.walk.stopReason === 'MAP_CONNECTOR') {
+    if (walked?.walk.stopReason === 'MAP_CONNECTOR') {
       const crossingFinders = await worldFinders(
         tx,
         { expeditionId, heroId, index, now, presence },
@@ -788,7 +805,7 @@ export class WorldService {
     ) {
       const travelRun: TravelRun & PortalRun = { ...run, ...finders };
       const travelled =
-        crossed?.ok && walked?.ok
+        crossed?.ok && walked
           ? {
               ...crossed,
               events: [...walked.events, ...crossed.events],
@@ -945,10 +962,19 @@ export class WorldService {
     }
     if (!outcome.ok) {
       const response = respond('rejected', outcome.code, outcome.events, world, outcome.effects);
-      const receipt =
-        walked?.ok === false
+      const walk =
+        movement.kind === 'firstStepRefusal'
           ? {
-              ...(walked.walk ? { walk: walked.walk, at: walked.walk.at } : {}),
+              steps: [],
+              stopReason: 'STEP_REFUSED' as const,
+              code: movement.code,
+              at: movement.at,
+            }
+          : undefined;
+      const receipt =
+        movement.kind === 'firstStepRefusal' || movement.kind === 'preWalkRefusal'
+          ? {
+              ...(walk ? { walk } : {}),
               hero: response.hero,
               revealed: response.revealed,
             }
@@ -975,7 +1001,7 @@ export class WorldService {
     const hero = publicHeroPlaceOf(outcome.world);
     const revealed = revealedCellsOf(outcome.world, previouslyHidden, boardView());
     const walk =
-      crossed?.ok === false && walked?.ok
+      crossed?.ok === false && walked
         ? { steps: walked.walk.steps, stopReason: 'TRAVEL_REFUSED' as const, code: crossed.code }
         : walked?.walk;
     const receipt = walk ? { walk, hero, revealed } : undefined;

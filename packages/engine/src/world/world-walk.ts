@@ -19,14 +19,14 @@ export interface WalkContext {
   completeStep: (before: ProgressState, step: StepArrival) => StepArrival;
 }
 
-type StepRefusal = Extract<WorldWalk, { stopReason: 'STEP_REFUSED' }>;
-export type WalkOutcome = { kind: 'walk' } & (
-  | (Extract<WorldOutcome, { ok: true }> & { walk: WorldWalk })
-  | (Extract<WorldOutcome, { ok: false }> & { walk?: StepRefusal })
-);
+type WalkFailure = Extract<WorldOutcome, { ok: false }>;
+type PreWalkRefusal = WalkFailure & { kind: 'preWalkRefusal' };
+type FirstStepRefusal = WalkFailure & { kind: 'firstStepRefusal'; at: IHexCoordinates };
+export type WalkOutcome =
+  (StepArrival & { kind: 'walk'; walk: WorldWalk }) | PreWalkRefusal | FirstStepRefusal;
 
-function refuseWalk(code: string): Extract<WalkOutcome, { ok: false }> {
-  return { kind: 'walk', ok: false, code, events: [], effects: [] };
+function refuseWalk(code: string): PreWalkRefusal {
+  return { kind: 'preWalkRefusal', ok: false, code, events: [], effects: [] };
 }
 
 export function walkWorld(
@@ -74,20 +74,22 @@ export function walkRoute(
   for (const coordinates of route) {
     const hidden = hiddenCellsOf(current.world.map);
     const result = stepAt(current, coordinates);
+    const attempted = { ...coordinates };
     if (!result.ok) {
-      const walk: StepRefusal = {
-        steps,
-        stopReason: 'STEP_REFUSED',
-        code: result.code,
-        at: { ...coordinates },
-      };
       return steps.length
-        ? finish(walk)
-        : { ...refuseWalk(result.code), events: result.events, walk };
+        ? finish({ steps, stopReason: 'STEP_REFUSED', code: result.code, at: attempted })
+        : {
+            kind: 'firstStepRefusal',
+            ok: false,
+            code: result.code,
+            events: result.events,
+            effects: [],
+            at: attempted,
+          };
     }
     const step = completeStep(current.progress, result);
     current = { ...current, ...step };
-    steps.push({ coordinates, revealed: revealedCellsOf(step.world, hidden, view) });
+    steps.push({ coordinates: attempted, revealed: revealedCellsOf(step.world, hidden, view) });
     events.push(...step.events);
     effects.push(...step.effects);
     if (worldBattleOpen(step.world)) return finish({ steps, stopReason: 'AMBUSH' });

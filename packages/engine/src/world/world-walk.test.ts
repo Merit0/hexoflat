@@ -32,7 +32,8 @@ function walk(run: WorldRun, target: ReturnType<typeof at>) {
 }
 
 function coordinates(outcome: ReturnType<typeof walk>) {
-  return outcome.walk?.steps.map((step) => step.coordinates);
+  if (!outcome.ok) throw new Error(outcome.code);
+  return outcome.walk.steps.map((step) => step.coordinates);
 }
 
 describe('WORLD_MOVE_TO', () => {
@@ -67,7 +68,8 @@ describe('WORLD_MOVE_TO', () => {
     const result = walk(run, at(3));
 
     expect(result).toMatchObject({ ok: false, code: 'TARGET_HIDDEN' });
-    expect(result.walk).toBeUndefined();
+    expect(result).not.toHaveProperty('walk');
+    expect(result).not.toHaveProperty('at');
     expect({ world: serializeWorld(run.world), progress: run.progress }).toEqual(before);
   });
 
@@ -97,7 +99,7 @@ describe('WORLD_MOVE_TO', () => {
     expect(walk(run, at(4))).toMatchObject({
       ok: false,
       code: 'INSUFFICIENT_WILL',
-      walk: { steps: [], stopReason: 'STEP_REFUSED', code: 'INSUFFICIENT_WILL', at: at(3) },
+      at: at(3),
     });
     expect({ world: serializeWorld(run.world), progress: run.progress }).toEqual(before);
   });
@@ -193,7 +195,8 @@ describe('WORLD_MOVE_TO targeting the occupied hex', () => {
       ok: false,
       code: 'INVALID_TARGET',
     });
-    expect(result.walk).toBeUndefined();
+    expect(result).not.toHaveProperty('walk');
+    expect(result).not.toHaveProperty('at');
     expect({ world: serializeWorld(run.world), progress: run.progress }).toEqual(before);
   });
 });

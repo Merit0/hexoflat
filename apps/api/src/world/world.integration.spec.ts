@@ -487,7 +487,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     });
   });
 
-  it('REQ-MOVE-17 refuses the hero hex and replays its zero-step receipt without a revision', async () => {
+  it('REQ-MOVE-17 replays hero and revealed without a walk when the occupied hex is refused', async () => {
     const { userId, heroId } = await kit.newPlayer();
     const entered = await arrive(userId, heroId, 'silesia');
     const { serverNowMs: beforeTime, ...before } = (await world.snapshot(userId, heroId)) as {
@@ -503,14 +503,16 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       result: 'rejected',
       code: 'INVALID_TARGET',
     });
-    expect(rejected.walk).toBeUndefined();
-    expect(rejected.at).toBeUndefined();
+    expect(rejected).not.toHaveProperty('walk');
+    expect(rejected).not.toHaveProperty('at');
     expect(replay).toMatchObject({
       result: 'rejected',
       replayed: true,
       code: 'INVALID_TARGET',
       hero: rejected.hero,
+      revealed: rejected.revealed,
     });
+    expect(replay).not.toHaveProperty('walk');
     const [row] = await kit.db
       .select()
       .from(commandJournal)
