@@ -456,6 +456,17 @@ function clientWorld(world: ServerWorld) {
   return clientWorldSnapshotSchema.parse(projectWorldForClient(serializeWorld(world), boardView()));
 }
 
+async function replayTravel(tx: Tx, input: LoadInput) {
+  const { presence } = input;
+  if (!presence) throw new PlayerCommandError('NO_WORLD');
+  const world = await loadWorld(tx, input, presence.mapId);
+  if (!world) throw new PlayerCommandError('NO_WORLD');
+  return {
+    hero: publicHeroPlaceOf(world),
+    travel: { locationKey: world.locationKey, world: clientWorld(world) },
+  };
+}
+
 @Injectable()
 export class WorldService {
   constructor(
@@ -589,18 +600,13 @@ export class WorldService {
       if (!receipt) return response;
       const { destinationMapId, ...movement } = worldReceiptSchema.parse(receipt.payload);
       if (!destinationMapId) return { ...response, ...movement };
-      const destination = await loadWorld(
-        tx,
-        { expeditionId, heroId, presence: progress.state.presence, now: Date.now() },
-        destinationMapId,
-      );
-      return {
-        ...response,
-        ...movement,
-        ...(destination
-          ? { travel: { locationKey: destination.locationKey, world: clientWorld(destination) } }
-          : {}),
-      };
+      const current = await replayTravel(tx, {
+        expeditionId,
+        heroId,
+        presence: progress.state.presence,
+        now: Date.now(),
+      });
+      return { ...response, ...movement, ...current };
     }
 
     const projection: SquadEventProjection = { visibleSquadIds: [] };

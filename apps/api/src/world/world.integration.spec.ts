@@ -3,7 +3,7 @@ import { readWorldIndex } from './world-index';
 import { projectBattleForViewer } from '@hexoflat/engine/battle/projection';
 import { randomUUID } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import {
   EHexActionTypeForTests,
   deserializeWorld,
@@ -28,7 +28,8 @@ import {
   writeServerDocument,
 } from '../expedition/expedition-store';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
-import { saveWorldDocument } from './world-documents';
+import { deleteWorldDocuments, saveWorldDocument } from './world-documents';
+import * as worldDocuments from './world-documents';
 import { readStoredWorld, storeHeroOn } from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
 import {
@@ -40,7 +41,7 @@ import { clientWorldSnapshotSchema } from '@hexoflat/engine/world/server-world';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
-import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
+import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import { participantsOf, setHp, positionOf } from '@hexoflat/engine/battle/participants';
 import { tokenAtHex, tokenIdOn, tokenOn } from '@hexoflat/engine/world/token-commands';
 
@@ -341,6 +342,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       };
       const options = { commandId: randomUUID(), revision: await progressRevision(userId, heroId) };
       const first = await send(userId, heroId, type, payload, options);
+      const unchanged = await send(userId, heroId, type, payload, options);
       const destination = await readStoredWorld(kit.db, expeditionId, first.hero!.mapId);
       const cell = destination.map.tiles.find((tile) => !tile.isRevealed)!;
       cell.isRevealed = true;
@@ -348,6 +350,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
 
       const replay = await send(userId, heroId, type, payload, options);
 
+      expect(unchanged).toMatchObject({ replayed: true, travel: first.travel });
       expect(replay).toMatchObject({
         result: 'applied',
         replayed: true,
@@ -368,6 +371,104 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       expect(JSON.stringify(row.events)).not.toContain('"cells":');
     },
   );
+
+  it('REQ-MOVE-24 crosses from the occupied connector without a step', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const { expeditionId, held, exit } = await surfaceConnector(userId, heroId, 'W');
+    await storeHeroOn(kit.db, { heroId, expeditionId }, held, exit.coordinates);
+    const before = await presenceOf(userId, heroId);
+
+    const result = await send(userId, heroId, 'WORLD_MOVE_TO', { target: exit.coordinates });
+
+    expect(result).toMatchObject({
+      result: 'applied',
+      walk: { stopReason: 'MAP_CONNECTOR', steps: [] },
+      travel: { locationKey: 'silesia-west', world: { boardId: result.hero!.mapId } },
+      aggregates: { progress: { state: { knowledge: before.knowledge } } },
+    });
+    expect(await world.snapshot(userId, heroId)).toMatchObject(result.travel!.world);
+  });
+
+  it('REQ-MOVE-25 replays a gate crossing without applying it again', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const entered = await arrive(userId, heroId, 'silesia');
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    const held = await readStoredWorld(kit.db, expeditionId, entered.hero!.mapId);
+    const spot = getHexNeighbors(entered.hero!.coordinates!).find(
+      (hex) => held.map.tileAt(hex)?.terrain === 'ground',
+    )!;
+    const loadWorldDocument = worldDocuments.loadWorldDocument;
+    using gateFixture = vi.spyOn(worldDocuments, 'loadWorldDocument');
+    gateFixture.mockImplementationOnce(async (tx, input) => {
+      const source = (await loadWorldDocument(tx, input))!;
+      testGame().load(source);
+      const gate = source.map.tileAt(spot)!;
+      const key = HEXOBJECT_KEYS.CAMPING_ENTRANCE;
+      putTestToken(source.map, gate, HexObjectFactory.create(fixtureTokenId(key, spot), key));
+      gate.isRevealed = true;
+      return source;
+    });
+    const payload = {
+      expectedMapId: entered.hero!.mapId,
+      via: { kind: 'gate', coordinates: spot },
+    };
+    const options = { commandId: randomUUID(), revision: await progressRevision(userId, heroId) };
+    const first = await send(userId, heroId, 'WORLD_TRAVEL', payload, options);
+
+    const replay = await send(userId, heroId, 'WORLD_TRAVEL', payload, options);
+
+    expect(first, first.code).toMatchObject({
+      result: 'applied',
+      travel: { locationKey: 'camping' },
+    });
+    expect(replay).toMatchObject({
+      result: 'applied',
+      replayed: true,
+      travel: first.travel,
+      hero: first.hero,
+      aggregates: first.aggregates,
+    });
+  });
+
+  it('REQ-MOVE-26 replays the board the hero stands on after the original destination is deleted', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const { expeditionId, held, exit, approach } = await surfaceConnector(userId, heroId, 'W');
+    await storeHeroOn(kit.db, { heroId, expeditionId }, held, approach.coordinates);
+    const payload = { target: exit.coordinates, expectedMapId: held.mapId };
+    const options = { commandId: randomUUID(), revision: await progressRevision(userId, heroId) };
+    const first = await send(userId, heroId, 'WORLD_MOVE_TO', payload, options);
+    expect(first).toMatchObject({ result: 'applied', travel: { locationKey: 'silesia-west' } });
+    const current = await arrive(userId, heroId, 'camping');
+    const currentSnapshot = await world.snapshot(userId, heroId);
+    await kit.db.transaction((tx) => deleteWorldDocuments(tx, expeditionId, [first.hero!.mapId]));
+
+    const replay = await send(userId, heroId, 'WORLD_MOVE_TO', payload, options);
+
+    expect(replay).toMatchObject({
+      result: 'applied',
+      replayed: true,
+      walk: first.walk,
+      hero: current.hero,
+      travel: { locationKey: 'camping', world: { boardId: current.hero!.mapId } },
+      aggregates: current.aggregates,
+    });
+    expect(currentSnapshot).toMatchObject(replay.travel!.world);
+  });
+
+  it('REQ-MOVE-28 fails with NO_WORLD when the replay cannot load the current board', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const { expeditionId, held, exit, approach } = await surfaceConnector(userId, heroId, 'W');
+    await storeHeroOn(kit.db, { heroId, expeditionId }, held, approach.coordinates);
+    const payload = { target: exit.coordinates, expectedMapId: held.mapId };
+    const options = { commandId: randomUUID(), revision: await progressRevision(userId, heroId) };
+    const first = await send(userId, heroId, 'WORLD_MOVE_TO', payload, options);
+    expect(first).toMatchObject({ result: 'applied', travel: { locationKey: 'silesia-west' } });
+    await kit.db.transaction((tx) => deleteWorldDocuments(tx, expeditionId, [first.hero!.mapId]));
+
+    await expect(send(userId, heroId, 'WORLD_MOVE_TO', payload, options)).rejects.toMatchObject({
+      code: 'NO_WORLD',
+    });
+  });
 
   it('REQ-MOVE-17 refuses the hero hex and replays its zero-step receipt without a revision', async () => {
     const { userId, heroId } = await kit.newPlayer();

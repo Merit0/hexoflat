@@ -201,6 +201,37 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
     expect((await storedOf(player)).effort?.open).toBeNull();
   });
 
+  it('REQ-MOVE-27 replays a correct effort answer that crossed without moving again', async () => {
+    const player = await newHero();
+    const held = await heldWorld(player);
+    const exit = held.map.tiles.find((tile) => tile.exit === 'W')!;
+    const neighbors = new Set(getHexNeighbors(exit.coordinates).map(coordinateKey));
+    const approach = held.map.tiles.find(
+      (tile) =>
+        neighbors.has(coordinateKey(tile.coordinates)) && !tile.exit && tile.terrain === 'ground',
+    )!;
+    exit.isRevealed = true;
+    await storeHeroOn(kit.db, player, held, approach.coordinates);
+    const { challenge } = await ask(player, exit.coordinates);
+    const sent = await command(player, 'ANSWER_EFFORT_STEP', {
+      challengeId: challenge.challengeId,
+      answer: solve(challenge),
+    });
+    const first = await execute(player, sent);
+
+    const replay = await execute(player, sent);
+
+    expect(first).toMatchObject({ result: 'applied', travel: { locationKey: 'silesia-west' } });
+    expect(replay).toMatchObject({
+      result: 'applied',
+      replayed: true,
+      walk: first.walk,
+      travel: first.travel,
+      hero: first.hero,
+      aggregates: first.aggregates,
+    });
+  });
+
   it('REQ-MOVE-22 journals a step refused after a correct effort answer', async () => {
     const player = await newHero();
     const { challenge, target } = await ask(player);

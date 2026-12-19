@@ -44,7 +44,20 @@ export function walkWorld(
   if (worldBattleOpen(run.world)) return refusedStep('BATTLE_OPEN');
   const start = heroCellOf(run.world);
   if (!start) return refusedStep('NO_POSITION');
-  if (coordinateKey(start) === coordinateKey(target)) return refusedStep('INVALID_TARGET');
+  if (coordinateKey(start) === coordinateKey(target)) {
+    if (!run.world.map.tileAt(start)?.exit) return refusedStep('INVALID_TARGET');
+    const { world, progress, inventory } = run;
+    return {
+      kind: 'walk',
+      ok: true,
+      world,
+      progress,
+      inventory,
+      events: [],
+      effects: [],
+      walk: { steps: [], stopReason: 'MAP_CONNECTOR' },
+    };
+  }
   const board = boardCellsWithTokens(run.world.map);
   const cells = cellIndexOf(board);
   const destination = cellAt(cells, target);

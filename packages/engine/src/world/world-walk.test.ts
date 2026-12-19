@@ -123,6 +123,22 @@ describe('WORLD_MOVE_TO', () => {
     expect(result).toMatchObject({ ok: true, walk: { stopReason: 'MAP_CONNECTOR' } });
   });
 
+  it('REQ-MOVE-24 requests a crossing from the occupied connector without a step', () => {
+    const run = scene(0);
+    tileOf(run.world, at(2)).exit = 'N';
+
+    const result = walk(run, at(2));
+
+    expect(result).toMatchObject({
+      ok: true,
+      walk: { stopReason: 'MAP_CONNECTOR', steps: [] },
+      events: [],
+      effects: [],
+      world: { heroCoordinates: at(2) },
+      progress: run.progress,
+    });
+  });
+
   it('REQ-MOVE-08 one hex pays and reveals exactly as the internal step', () => {
     const run = scene();
     const reference = scene();
