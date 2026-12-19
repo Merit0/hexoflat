@@ -5,13 +5,13 @@ import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { cellCoordinatesSchema, worldReachSchema } from '@hexoflat/engine/world/server-world';
-import { worldReachOf } from '@hexoflat/engine/world/world-walk';
 import { hiddenCellsOf } from '@hexoflat/engine/world/hero-sight-reveal';
 import { stepByKnowledgeCommand } from '@hexoflat/engine/world/world-commands';
 import { projectSquadEvents } from '@hexoflat/engine/world/client-token-events';
 import type { KnowledgeCommand } from '@hexoflat/engine/knowledge/commands';
 import {
   battleIdForWorld,
+  reachOnHeldWorld,
   trackWorldProgress,
   worldEventSource,
 } from '../world/world-command-outcome';
@@ -126,7 +126,7 @@ function playerReach(
   hidden: ReadonlySet<string>,
 ) {
   return playerReachSchema.parse({
-    reach: worldReachOf(world, mover),
+    reach: reachOnHeldWorld(world, mover),
     revealed: revealedCellsOf(world, hidden, boardView()),
   });
 }

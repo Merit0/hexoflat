@@ -34,7 +34,7 @@ import { createTestKit, envelope, type TestKit } from '../player/player-test-kit
 import { deleteWorldDocuments, saveWorldDocument } from './world-documents';
 import * as worldDocuments from './world-documents';
 import { readStoredWorld, storeHeroOn } from './world-test-support';
-import { WorldService, type WorldResponse } from './world.service';
+import { WorldService, worldResponseSchema, type WorldResponse } from './world.service';
 import {
   savedBeforeBoardField,
   savedBeforeFrameCoordinates,
@@ -50,6 +50,8 @@ import { SILESIA_BOARD } from '@hexoflat/engine/content/boards/static/silesia';
 import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import { participantsOf, setHp, positionOf } from '@hexoflat/engine/battle/participants';
 import { tokenAtHex, tokenIdOn, tokenOn } from '@hexoflat/engine/world/token-commands';
+import { ACTION_STARTERS } from '@hexoflat/engine/registry/action-starters-registry';
+import { FinishPendingActionsFeature } from '@hexoflat/engine/features/resource-features/finish-pending-actions-feature';
 
 interface ActiveBattle {
   activeId: string;
@@ -85,13 +87,14 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     options: { revision?: number; commandId?: string } = {},
   ): Promise<WorldResponse> {
     const progress = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
-    return world.execute(userId, {
+    const response = await world.execute(userId, {
       commandId: options.commandId ?? randomUUID(),
       heroId,
       aggregate: 'progress',
       expectedRevision: options.revision ?? progress.revision,
       command: { type, payload: { heroId, ...onHeldMap(type, payload, progress.state) } },
     });
+    return worldResponseSchema.parse(response);
   }
 
   const enter = (userId: string, heroId: string, locationKey: string) =>
@@ -183,7 +186,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const result = await send(userId, heroId, 'WORLD_MOVE_TO', {
       target: { columnIndex: 1, rowIndex: 1 },
     });
-    expect(result).toMatchObject({ result: 'rejected', code: 'NO_WORLD' });
+    expect(result).toMatchObject({ result: 'rejected', code: 'NO_WORLD', reach: [] });
   });
 
   async function firstStepTarget(userId: string, heroId: string) {
@@ -268,6 +271,68 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
   const proofStart = { columnIndex: 8, rowIndex: 1 };
   const proofStep = { columnIndex: 9, rowIndex: 1 };
   const proofHidden = { columnIndex: 10, rowIndex: 1 };
+
+  it('REQ-MOVE-51 WORLD_ACTION returns reach through the cell freed by a pickup', async () => {
+    const { player, held } = await reachProof();
+    const { userId, heroId } = player;
+    await storeHeroOn(kit.db, player, held, proofStart);
+    const key = HEXOBJECT_KEYS.HEALTH_BOTTLE;
+    const take = EHexActionTypeForTests.TAKE;
+    const loadWorldDocument = worldDocuments.loadWorldDocument;
+    let removed = false;
+    using loading = vi.spyOn(worldDocuments, 'loadWorldDocument');
+    loading.mockImplementation(async (tx, input) => {
+      const loaded = await loadWorldDocument(tx, input);
+      if (loaded?.mapId === held.mapId && !removed) {
+        testGame().load(loaded);
+        putTestToken(
+          loaded.map,
+          loaded.map.tileAt(proofStep)!,
+          HexObjectFactory.create(fixtureTokenId(key, proofStep), key),
+        );
+      }
+      return loaded;
+    });
+    const startTake = ACTION_STARTERS[take];
+    using starting = vi.spyOn(ACTION_STARTERS, take);
+    starting.mockImplementation((tile, tool, now, ctx) => {
+      const started = startTake(tile, tool, now, ctx);
+      if (started.ok) {
+        new FinishPendingActionsFeature(ctx.map).finish({ ...ctx, now: started.endsAt });
+        removed = tokenIdOn(ctx.map, tile) === null;
+      }
+      return started;
+    });
+    const before = (await world.snapshot(userId, heroId)) as Pick<WorldResponse, 'reach'>;
+    expect(before.reach).not.toContainEqual(expect.objectContaining({ at: proofStep }));
+
+    const taken = await send(userId, heroId, 'WORLD_ACTION', {
+      coordinates: proofStep,
+      actionType: take,
+      toolKey: HEXOBJECT_KEYS.HAND,
+    });
+
+    expect(taken.result, taken.code).toBe('applied');
+    expect(removed).toBe(true);
+    expect(taken.reach).toContainEqual(expect.objectContaining({ at: proofStep, via: proofStart }));
+  });
+
+  it('REQ-MOVE-52 WORLD_TICK returns current reach for applied, conflict and replay replies', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const entered = await arrive(userId, heroId, 'silesia');
+    const revision = entered.aggregates.progress!.revision;
+    const commandId = randomUUID();
+
+    const ticked = await send(userId, heroId, 'WORLD_TICK', {}, { commandId, revision });
+    const conflict = await send(userId, heroId, 'WORLD_TICK', {}, { revision });
+    const replay = await send(userId, heroId, 'WORLD_TICK', {}, { commandId, revision });
+
+    expect(ticked.result).toBe('applied');
+    expect(ticked.reach.length).toBeGreaterThan(0);
+    expect(await world.snapshot(userId, heroId)).toMatchObject({ reach: ticked.reach });
+    expect(conflict).toMatchObject({ result: 'conflict', reach: ticked.reach });
+    expect(replay).toMatchObject({ replayed: true, reach: ticked.reach });
+  });
 
   it('REQ-MOVE-34 refuses a hidden KNOWLEDGE landing without changing world or progress', async () => {
     const { player, held } = await reachProof();
@@ -1578,6 +1643,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       expect(moved).toMatchObject({ result: 'applied', engagement: { ambush: true } });
       const start = await send(userId, heroId, 'WORLD_BATTLE', { kind: 'start' });
       expect(start.result, start.code).toBe('applied');
+      expect(start.reach).toEqual([]);
       expect(await world.snapshot(userId, heroId)).toMatchObject({ reach: [] });
       vi.stubEnv('HEXOFLAT_E2E_FIXTURES', '1');
       try {

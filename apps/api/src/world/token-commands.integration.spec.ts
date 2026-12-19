@@ -39,17 +39,19 @@ const held = (response: WorldResponse, key: string) => {
     : 0;
 };
 
-it('REQ-WB-0B the full world response rejects tileDiffs', () => {
+it('REQ-WB-0B REQ-MOVE-53 the strict world response requires reach and rejects tileDiffs', () => {
   const response: WorldResponse = {
     commandId: randomUUID(),
     result: 'applied',
     events: [],
     revealed: [],
+    reach: [],
     effects: [],
     hero: null,
     aggregates: {},
   };
   expect(worldResponseSchema.safeParse(response).success).toBe(true);
+  expect(worldResponseSchema.safeParse({ ...response, reach: undefined }).success).toBe(false);
   expect(worldResponseSchema.safeParse({ ...response, tileDiffs: [] }).success).toBe(false);
 });
 

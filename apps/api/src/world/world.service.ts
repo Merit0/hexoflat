@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { assertNever } from '@hexoflat/engine/utils/assert-never';
 import { hiddenCellsOf } from '@hexoflat/engine/world/hero-sight-reveal';
 import { refusedStepWalkSchema, worldReachSchema } from '@hexoflat/engine/world/server-world';
-import { walkWorld, worldReachOf, type WalkContext } from '@hexoflat/engine/world/world-walk';
+import { walkWorld, type WalkContext } from '@hexoflat/engine/world/world-walk';
 import {
   AGGREGATE_KINDS,
   WORLD_COMMAND_SCHEMAS,
@@ -131,7 +131,12 @@ import {
   type ProjectedAggregates,
 } from '../player/player-command.types';
 
-import { battleIdForWorld, trackWorldProgress, worldEventSource } from './world-command-outcome';
+import {
+  battleIdForWorld,
+  reachOnHeldWorld,
+  trackWorldProgress,
+  worldEventSource,
+} from './world-command-outcome';
 
 const responseAggregateSchema = z.strictObject({
   revision: z.number().int().nonnegative(),
@@ -171,7 +176,7 @@ const worldReceiptSchema = baseWorldResponseSchema.pick({ hero: true, revealed: 
 });
 const worldOutcomeResponseSchema = baseWorldResponseSchema.extend({
   walk: worldReceiptSchema.shape.walk,
-  reach: worldReachSchema.optional(),
+  reach: worldReachSchema,
   steps: z
     .array(
       z.strictObject({
@@ -200,6 +205,11 @@ export const worldResponseSchema = z.union([
 ]);
 
 type WorldOutcomeResponse = z.infer<typeof worldOutcomeResponseSchema>;
+type WorldMover = Pick<WorldRun, 'progress' | 'inventory'>;
+type WorldResponseDraft = Omit<WorldOutcomeResponse, 'reach'> & {
+  current: WorldMover & { world?: ServerWorld };
+  destinationMapId?: string;
+};
 export type WorldResponse = z.infer<typeof worldResponseSchema>;
 
 function projectWorldResponse(response: WorldOutcomeResponse): WorldResponse {
@@ -466,37 +476,37 @@ const noFinders = (game: GameBoards): WorldFinders => ({
   },
 });
 
-export function clientWorld(world: ServerWorld, mover: Pick<WorldRun, 'progress' | 'inventory'>) {
+export function clientWorld(world: ServerWorld, mover: WorldMover) {
   return clientWorldSnapshotSchema.parse(
-    projectWorldSnapshot(
-      serializeWorld(world),
-      boardView(),
-      mover.progress.presence?.mapId === world.mapId ? worldReachOf(world, mover) : [],
-    ),
+    projectWorldSnapshot(serializeWorld(world), boardView(), reachOnHeldWorld(world, mover)),
   );
 }
 
-function sendsReach(command: WorldPlayerCommand): boolean {
-  return (
-    command.type === 'WORLD_MOVE_TO' ||
-    command.type === 'ANSWER_EFFORT_STEP' ||
-    command.type === 'WORLD_TRAVEL' ||
-    (command.type === 'WORLD_BATTLE' && command.payload.kind === 'close')
-  );
-}
-
-async function currentWorldProjection(
+async function buildWorldResponse(
   tx: Tx,
   input: Omit<LoadInput, 'presence'>,
-  mover: Pick<WorldRun, 'progress' | 'inventory'>,
-) {
-  const { presence } = mover.progress;
-  const world = presence && (await loadWorld(tx, { ...input, presence }, presence.mapId));
-  if (!world) throw new PlayerCommandError('NO_WORLD');
-  return {
-    hero: publicHeroPlaceOf(world),
-    travel: { locationKey: world.locationKey, world: clientWorld(world, mover) },
-  };
+  draft: WorldResponseDraft,
+): Promise<WorldResponse> {
+  const { current, destinationMapId, ...response } = draft;
+  const { presence } = current.progress;
+  const world =
+    current.world ?? (presence && (await loadWorld(tx, { ...input, presence }, presence.mapId)));
+  const replayed = response.replayed && response.result === 'applied';
+  if (replayed && !world) throw new PlayerCommandError('NO_WORLD');
+  const replayWorld = replayed ? world : null;
+  const travel =
+    destinationMapId && replayWorld
+      ? { locationKey: replayWorld.locationKey, world: clientWorld(replayWorld, current) }
+      : response.travel;
+  return parseWorldResponse(
+    worldResponseSchema,
+    projectWorldResponse({
+      ...response,
+      ...(travel ? { travel } : {}),
+      ...(replayWorld ? { hero: publicHeroPlaceOf(replayWorld) } : {}),
+      reach: travel?.world.reach ?? reachOnHeldWorld(world, current),
+    }),
+  );
 }
 
 @Injectable()
@@ -550,28 +560,24 @@ export class WorldService {
         }
         return spots;
       };
-      const response = projectWorldResponse(
-        await this.run(
-          tx,
-          { userId, heroId, commandId, expectedRevision, command, expeditionId },
-          prepare,
-        ),
+      const response = await this.run(
+        tx,
+        { userId, heroId, commandId, expectedRevision, command, expeditionId },
+        prepare,
       );
       const events = game.tokenEvents.drain();
-      if (!events.length || response.result !== 'applied' || !source.size)
-        return parseWorldResponse(worldResponseSchema, response);
-      const battle = response.steps?.at(-1)?.battle;
-      if (battle && battleVisible) source.set(battleBoardMapId(battle.id), 'UNFOGGED');
-      const after = new Map<string, ReturnType<typeof visibleTokenSpots>>();
-      for (const [id, visibility] of source) {
-        const map = game.boardOf(id);
-        if (map) after.set(id, visibleTokenSpots(map, visibility));
+      if (events.length && response.result === 'applied' && source.size) {
+        const battle = response.steps?.at(-1)?.battle;
+        if (battle && battleVisible) source.set(battleBoardMapId(battle.id), 'UNFOGGED');
+        const after = new Map<string, ReturnType<typeof visibleTokenSpots>>();
+        for (const [id, visibility] of source) {
+          const map = game.boardOf(id);
+          if (map) after.set(id, visibleTokenSpots(map, visibility));
+        }
+        const tokenEvents = projectTokenEvents(events, before, after);
+        if (tokenEvents.length) response.tokenEvents = tokenEvents;
       }
-      const tokenEvents = projectTokenEvents(events, before, after);
-      return parseWorldResponse(
-        worldResponseSchema,
-        tokenEvents.length ? { ...response, tokenEvents } : response,
-      );
+      return buildWorldResponse(tx, { expeditionId, heroId, now: Date.now() }, response);
     });
   }
 
@@ -586,13 +592,14 @@ export class WorldService {
       expeditionId: string;
     },
     prepareTokenEvents: (world: ServerWorld) => ReturnType<typeof visibleTokenSpots>,
-  ): Promise<WorldOutcomeResponse> {
+  ): Promise<WorldResponseDraft> {
     const { userId, heroId, commandId, expectedRevision, command, expeditionId } = input;
     await lockExpedition(tx, expeditionId);
     await createInitialAggregates(tx, heroId);
     const loaded = await loadAggregatesForUpdate(tx, heroId, AGGREGATE_KINDS);
     const { inventory, progress } = loaded;
     if (!inventory || !progress) throw new Error(`Hero ${heroId} is missing an aggregate`);
+    const current = { progress: progress.state, inventory: inventory.state };
 
     const [prior] = await tx
       .select()
@@ -631,21 +638,7 @@ export class WorldService {
         },
       };
       const movement = receipt && worldReceiptSchema.parse(receipt.payload);
-      const { destinationMapId, ...receiptFields } = movement ?? {};
-      if (prior.result !== 'applied' || !sendsReach(command))
-        return { ...response, ...receiptFields };
-      const current = await currentWorldProjection(
-        tx,
-        { expeditionId, heroId, now: Date.now() },
-        { progress: progress.state, inventory: inventory.state },
-      );
-      const { reach } = current.travel.world;
-      return {
-        ...response,
-        ...receiptFields,
-        ...(destinationMapId ? current : { hero: current.hero }),
-        reach,
-      };
+      return { ...response, ...movement, current };
     }
 
     const projection: SquadEventProjection = { visibleSquadIds: [] };
@@ -684,7 +677,7 @@ export class WorldService {
       events: DomainEvent[],
       world: ServerWorld | null,
       effects: WorldEffect[] = [],
-    ): z.infer<typeof baseWorldResponseSchema> => ({
+    ): z.infer<typeof baseWorldResponseSchema> & Pick<WorldResponseDraft, 'current'> => ({
       commandId,
       result,
       ...(code ? { code } : {}),
@@ -692,6 +685,7 @@ export class WorldService {
       revealed: [],
       effects,
       hero: world ? publicHeroPlaceOf(world) : null,
+      current: { ...current, world: world ?? undefined },
       aggregates: {
         inventory: projectAggregate(inventory),
         progress: projectAggregate(progress),
@@ -741,6 +735,7 @@ export class WorldService {
       await journal('applied', events, null, saved);
       return {
         ...respond('applied', undefined, events, world),
+        current: { ...current, world, progress: next },
         aggregates: {
           inventory: projectAggregate(inventory),
           progress: projectAggregate({ ...progress, revision: saved, state: next }),
@@ -912,7 +907,7 @@ export class WorldService {
             world: clientWorld(other, travelled),
           })),
         travel,
-        ...(sendsReach(command) ? { reach: travel.world.reach } : {}),
+        current: { ...travelled, world: destination },
         aggregates: { inventory: projectAggregate(inventory), ...travelAggregates },
       };
       return walk ? { ...response, walk } : response;
@@ -940,9 +935,7 @@ export class WorldService {
       return {
         commandId,
         ...committed.response,
-        ...(sendsReach(command)
-          ? { reach: committed.response.travel?.world.reach ?? worldReachOf(fought.world, fought) }
-          : {}),
+        current: { ...fought, world: fought.respawn?.destination ?? fought.world },
         revealed: fought.respawn
           ? []
           : revealedCellsOf(fought.world, previouslyHidden, boardView()),
@@ -999,7 +992,11 @@ export class WorldService {
             }
           : undefined;
       await journal('rejected', outcome.events, outcome.code, null, receipt);
-      const rejected = { ...response, aggregates: { ...response.aggregates, ...aggregates } };
+      const rejected = {
+        ...response,
+        current: { ...response.current, inventory: outcome.inventory ?? inventory.state },
+        aggregates: { ...response.aggregates, ...aggregates },
+      };
       return receipt ? { ...rejected, ...receipt } : rejected;
     }
 
@@ -1033,7 +1030,7 @@ export class WorldService {
       })),
       engagement: projectEngagementForClient(outcome.world.engagement),
       hero,
-      ...(sendsReach(command) ? { reach: worldReachOf(outcome.world, outcome) } : {}),
+      current: outcome,
       aggregates: { inventory: projectAggregate(inventory), ...aggregates },
     };
     return receipt ? { ...response, ...receipt } : response;

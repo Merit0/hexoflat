@@ -4,11 +4,20 @@ import {
   type DomainEvent,
   type ProgressState,
   type ServerWorld,
+  type WorldRun,
 } from '@hexoflat/engine';
 import { trackGameDay } from '@hexoflat/engine/game-day/game-day';
+import { worldReachOf } from '@hexoflat/engine/world/world-walk';
 import { squadBattleId } from '@hexoflat/engine/squads/squad-battle';
 import { engagedSquads } from '@hexoflat/engine/squads/squad-state';
 import { visibleTokenSpots } from '@hexoflat/engine/world/client-token-events';
+
+export function reachOnHeldWorld(
+  world: ServerWorld | null,
+  mover: Pick<WorldRun, 'progress' | 'inventory'>,
+) {
+  return world && mover.progress.presence?.mapId === world.mapId ? worldReachOf(world, mover) : [];
+}
 
 export function worldEventSource(world: ServerWorld) {
   const visibility = projectedBoardOf(world, 'PLAYER');
