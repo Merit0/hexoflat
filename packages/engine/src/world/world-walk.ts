@@ -33,9 +33,13 @@ function refuseWalk(code: string): PreWalkRefusal {
   return { kind: 'preWalkRefusal', ok: false, code, events: [], effects: [] };
 }
 
-function walkingOrigin(world: ServerWorld) {
-  if (worldBattleOpen(world)) return 'BATTLE_OPEN';
-  return heroCellOf(world) ?? 'NO_POSITION';
+type WalkingOrigin =
+  { ok: true; at: IHexCoordinates } | { ok: false; code: 'BATTLE_OPEN' | 'NO_POSITION' };
+
+function walkingOrigin(world: ServerWorld): WalkingOrigin {
+  if (worldBattleOpen(world)) return { ok: false, code: 'BATTLE_OPEN' };
+  const at = heroCellOf(world);
+  return at ? { ok: true, at } : { ok: false, code: 'NO_POSITION' };
 }
 
 export class UnexploredHeroCellError extends Error {
@@ -51,8 +55,9 @@ export function walkWorld(
   target: IHexCoordinates,
   context: WalkContext,
 ): WalkOutcome {
-  const start = walkingOrigin(run.world);
-  if (typeof start === 'string') return refuseWalk(start);
+  const origin = walkingOrigin(run.world);
+  if (!origin.ok) return refuseWalk(origin.code);
+  const { at: start } = origin;
   if (coordinateKey(start) === coordinateKey(target)) return walkRoute(run, [], context, stepWorld);
   const board = boardCellsWithTokens(run.world.map);
   const cells = cellIndexOf(board);
@@ -89,8 +94,9 @@ export function worldReachOf(
   world: ServerWorld,
   { progress, inventory }: Pick<WorldRun, 'progress' | 'inventory'>,
 ): WorldReach {
-  const from = walkingOrigin(world);
-  if (typeof from === 'string') return [];
+  const origin = walkingOrigin(world);
+  if (!origin.ok) return [];
+  const { at: from } = origin;
   const zone = serverKnowledgeContext({
     coordinates: from,
     mapId: world.mapId,

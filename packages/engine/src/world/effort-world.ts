@@ -92,17 +92,19 @@ export function answerEffortStep(
   if (!open) {
     return { kind: 'withoutWalk', ...refuseEffort(run.heroId, 'EFFORT_CHALLENGE_NOT_FOUND') };
   }
-  const blocked = stepRefusal(run.world, hero, open.target);
   if (input.answer !== open.answer) {
+    const blocked = stepRefusal(run.world, hero, open.target);
     const outcome = blocked ? refuseEffort(run.heroId, blocked) : answeredWrong(run, hero, open);
     return { kind: 'withoutWalk', ...outcome };
   }
   return walkRoute(run, [open.target], context, (current, coordinates) => {
-    if (blocked) return refuseEffort(current.heroId, blocked);
-    return stepWithPayment(current, hero, coordinates, (progress) => {
+    const step = stepWithPayment(current, hero, coordinates, (progress) => {
       progress.effort = { ...(progress.effort as EffortState), open: null };
       progress.steps += 1;
       return { ok: true, progress, events: [] };
     });
+    if (!step.ok && (step.code === 'INVALID_STEP' || step.code === 'BLOCKED'))
+      return refuseEffort(current.heroId, step.code);
+    return step;
   });
 }

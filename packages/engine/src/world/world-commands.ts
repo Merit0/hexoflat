@@ -18,6 +18,7 @@ import {
   serverKnowledgeContext,
   type ProgressOutcome,
 } from '../aggregates/execute-progress-command';
+import type { KnowledgeCommand } from '../knowledge/commands';
 import type { Presence, ProgressState } from '../aggregates/progress-state';
 import { HERO_BASE_HEALTH, HeroModel } from '../models/hero-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -247,13 +248,20 @@ export function actWorld(
 }
 
 function stepPlayer(run: WorldRun, target: IHexCoordinates): WorldOutcome {
+  const { heroId, progress } = run;
+  const { revision } = progress.knowledge;
+  const action = { kind: 'step' as const, target };
+  return stepByKnowledgeCommand(run, { type: 'KNOWLEDGE', payload: { heroId, revision, action } });
+}
+
+export function stepByKnowledgeCommand(run: WorldRun, command: KnowledgeCommand): WorldOutcome {
+  const { action } = command.payload;
+  if (action.kind !== 'step' || !action.target) return refuse('INVALID_STEP');
   const hero = heroOf(run);
   if (!hero) return refuse('NO_POSITION');
-  return stepWithPayment(run, hero, target, (progress) => {
-    const action = { kind: 'step' as const, target };
-    const payload = { heroId: run.heroId, revision: progress.knowledge.revision, action };
-    return executeProgressCommand(progress, { type: 'KNOWLEDGE', payload }, false, run.inventory);
-  });
+  return stepWithPayment(run, hero, action.target, (progress) =>
+    executeProgressCommand(progress, command, false, run.inventory),
+  );
 }
 
 export function stepWithPayment(

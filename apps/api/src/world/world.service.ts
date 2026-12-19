@@ -25,7 +25,6 @@ import {
   revealedCellsOf,
   revealedCellsResponseSchema,
   projectEngagementForClient,
-  projectedBoardOf,
   projectWorldSnapshot,
   requestEffortStep,
   serializeWorld,
@@ -36,7 +35,6 @@ import {
   type DomainEvent,
   type Presence,
   type ProgressState,
-  foldQuestEvents,
   type ServerWorld,
   type WorldClientHint,
   type PortalRun,
@@ -81,8 +79,6 @@ import {
 import { resetDelvesWorld } from '@hexoflat/engine/world/reset-delves-world';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
-import { squadBattleId } from '@hexoflat/engine/squads/squad-battle';
-import { engagedSquads } from '@hexoflat/engine/squads/squad-state';
 import {
   projectSquadEvents,
   projectTokenEvents,
@@ -134,6 +130,8 @@ import {
   PlayerCommandError,
   type ProjectedAggregates,
 } from '../player/player-command.types';
+
+import { battleIdForWorld, trackWorldProgress, worldEventSource } from './world-command-outcome';
 
 const responseAggregateSchema = z.strictObject({
   revision: z.number().int().nonnegative(),
@@ -243,27 +241,6 @@ function parseWorldResponse<T>(schema: z.ZodType<T>, response: T): T {
 const SURFACE_OF_DELVES = mainBoardOf(LOCATION_DIMENSIONS[CAMP_LOCATION]);
 const SQUAD_EVENT_PROJECTION = 'SQUAD_EVENT_PROJECTION';
 const WORLD_MOVEMENT_RECEIPT = 'WORLD_MOVEMENT_RECEIPT';
-
-export function battleIdForWorld(world: ServerWorld, events: readonly DomainEvent[]) {
-  if (!events.some(({ type }) => type === 'BATTLE_REQUESTED')) return undefined;
-  const { engagement, map, worldSeed } = world;
-  const squads = engagement && engagedSquads(map, engagement);
-  if (!squads) throw new Error('BATTLE_REQUEST_WITHOUT_SQUADS');
-  return squadBattleId(worldSeed, squads);
-}
-
-export function trackWorldProgress<T extends { ok: boolean; events: DomainEvent[] }>(
-  before: ProgressState,
-  outcome: T,
-  now: number,
-): T {
-  if (!outcome.ok || !('progress' in outcome)) return outcome;
-  const folded = foldQuestEvents(
-    outcome as T & { progress: ProgressState },
-    before.presence?.locationKey,
-  );
-  return 'rejected' in outcome && outcome.rejected ? folded : trackGameDay(before, folded, now);
-}
 
 function movementOf(run: WorldRun, command: WorldPlayerCommand) {
   const context: WalkContext = {
@@ -551,12 +528,11 @@ export class WorldService {
     return this.db.transaction(async (tx) => {
       const game = gameBoardsOf(tx);
       const before = new Map<string, ReturnType<typeof visibleTokenSpots>>();
-      const source = new Map<string, ReturnType<typeof projectedBoardOf>>();
+      const source = new Map<string, ReturnType<typeof worldEventSource>['visibility']>();
       let battleVisible = false;
       const prepare = (world: ServerWorld) => {
         game.tokenEvents.drain();
-        const visibility = projectedBoardOf(world, 'PLAYER');
-        const spots = visibleTokenSpots(world.map, visibility);
+        const { visibility, spots } = worldEventSource(world);
         source.set(world.mapId, visibility);
         before.set(world.mapId, spots);
         if (world.engagement) {

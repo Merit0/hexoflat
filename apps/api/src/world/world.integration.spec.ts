@@ -252,7 +252,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const expeditionId = await ensureExpedition(kit.db, player.userId, player.heroId);
     const held = createServerWorld(
       'silesia',
-      randomUUID(),
+      '7dc80172-4cf3-4f4c-9a9a-12f1b3c58ccc',
       'reach-proof',
       player.heroId,
       { equip: {} },

@@ -4,19 +4,17 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
-import { executeProgressCommand } from '@hexoflat/engine/aggregates/execute-progress-command';
 import { cellCoordinatesSchema, worldReachSchema } from '@hexoflat/engine/world/server-world';
 import { worldReachOf } from '@hexoflat/engine/world/world-walk';
 import { hiddenCellsOf } from '@hexoflat/engine/world/hero-sight-reveal';
-import {
-  heroOf,
-  refuse,
-  stepWithPayment,
-  type WorldRun,
-} from '@hexoflat/engine/world/world-commands';
+import { stepByKnowledgeCommand } from '@hexoflat/engine/world/world-commands';
 import { projectSquadEvents } from '@hexoflat/engine/world/client-token-events';
 import type { KnowledgeCommand } from '@hexoflat/engine/knowledge/commands';
-import { battleIdForWorld, trackWorldProgress } from '../world/world.service';
+import {
+  battleIdForWorld,
+  trackWorldProgress,
+  worldEventSource,
+} from '../world/world-command-outcome';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { boardView } from '../common/e2e-fixtures';
 import {
@@ -131,15 +129,6 @@ function playerReach(
     reach: worldReachOf(world, mover),
     revealed: revealedCellsOf(world, hidden, boardView()),
   });
-}
-
-function knowledgeStep(run: WorldRun, command: KnowledgeCommand) {
-  const { action } = command.payload;
-  const hero = heroOf(run);
-  if (!hero || action.kind !== 'step' || !action.target) return refuse('INVALID_STEP');
-  return stepWithPayment(run, hero, action.target, (progress) =>
-    executeProgressCommand(progress, command, false, run.inventory),
-  );
 }
 
 function replayedReveal(events: DomainEvent[], mapId: string | undefined) {
@@ -568,7 +557,11 @@ export class PlayerCommandService {
     let outcome: PlayerCommandOutcome;
     if (change?.kind === 'step') {
       if (!current || !expeditionId) return reject('INVALID_STEP');
-      const moved = knowledgeStep({ ...before, world: current, heroId, now }, change.command);
+      const { spots } = worldEventSource(current);
+      const moved = stepByKnowledgeCommand(
+        { ...before, world: current, heroId, now },
+        change.command,
+      );
       if (!moved.ok) return reject(moved.code, moved.events);
       const stepped = trackWorldProgress(before.progress, moved, now);
       current = stepped.world;
@@ -578,7 +571,7 @@ export class PlayerCommandService {
         changed: { progress: stepped.progress },
         events: projectSquadEvents(stepped.events, {
           battleId: battleIdForWorld(current, stepped.events),
-          visibleSquadIds: [],
+          visibleSquadIds: [...spots.values()],
         }),
       };
     } else {
