@@ -39,7 +39,7 @@ const held = (response: WorldResponse, key: string) => {
     : 0;
 };
 
-it('REQ-WB-0B REQ-MOVE-53 the strict world response requires reach and rejects tileDiffs', () => {
+it('REQ-WB-0B REQ-MOVE-53 requires reach only for a loaded world and rejects tileDiffs', () => {
   const response: WorldResponse = {
     commandId: randomUUID(),
     result: 'applied',
@@ -47,11 +47,19 @@ it('REQ-WB-0B REQ-MOVE-53 the strict world response requires reach and rejects t
     revealed: [],
     reach: [],
     effects: [],
-    hero: null,
+    hero: {
+      locationKey: 'camping',
+      mapId: 'camp',
+      coordinates: { columnIndex: 0, rowIndex: 0 },
+    },
     aggregates: {},
   };
+  const { reach, ...base } = response;
+  const early = { ...base, result: 'rejected', code: 'QUEST_OPEN', hero: null };
   expect(worldResponseSchema.safeParse(response).success).toBe(true);
-  expect(worldResponseSchema.safeParse({ ...response, reach: undefined }).success).toBe(false);
+  expect(worldResponseSchema.safeParse(base).success).toBe(false);
+  expect(worldResponseSchema.safeParse(early).success).toBe(true);
+  expect(worldResponseSchema.safeParse({ ...early, reach }).success).toBe(false);
   expect(worldResponseSchema.safeParse({ ...response, tileDiffs: [] }).success).toBe(false);
 });
 

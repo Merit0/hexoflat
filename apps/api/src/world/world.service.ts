@@ -187,32 +187,57 @@ const worldOutcomeResponseSchema = baseWorldResponseSchema.extend({
     .optional(),
 });
 
-export const worldResponseSchema = z.union([
-  worldOutcomeResponseSchema
-    .extend({
-      result: z.literal('rejected'),
-      walk: refusedStepWalkSchema,
-      at: cellCoordinatesSchema,
-    })
+const earlyRefusalCodeSchema = z.enum(['QUEST_OPEN', 'MAP_MISMATCH', 'HERO_ELSEWHERE', 'NO_WORLD']);
+const noWorldResponseSchema = worldOutcomeResponseSchema.extend({
+  hero: z.null(),
+  reach: z.never().optional(),
+  walk: z.never().optional(),
+  steps: z.never().optional(),
+  tokenEvents: z.never().optional(),
+  touched: z.never().optional(),
+  travel: z.never().optional(),
+  engagement: z.never().optional(),
+  serverNowMs: z.never().optional(),
+});
+const loadedWorldResponseSchema = worldOutcomeResponseSchema.extend({
+  hero: baseWorldResponseSchema.shape.hero.unwrap(),
+});
+const loadedRefusalSchema = loadedWorldResponseSchema.extend({
+  result: z.literal('rejected'),
+  code: z.string(),
+});
+const rejectedWorldResponseSchema = z.union([
+  noWorldResponseSchema.extend({ result: z.literal('rejected'), code: earlyRefusalCodeSchema }),
+  loadedRefusalSchema
+    .extend({ walk: refusedStepWalkSchema, at: cellCoordinatesSchema })
     .refine(({ walk, at }) => isDeepStrictEqual(walk.at, at), {
       path: ['at'],
       error: 'Expected the refused step coordinates on a rejected walk',
     }),
-  worldOutcomeResponseSchema.refine(
-    ({ result, walk }) => result !== 'rejected' || walk?.stopReason !== 'STEP_REFUSED',
-    { path: ['at'], error: 'Expected the refused step coordinates on a rejected walk' },
-  ),
+  loadedRefusalSchema.refine(({ walk }) => walk?.stopReason !== 'STEP_REFUSED', {
+    path: ['at'],
+    error: 'Expected the refused step coordinates on a rejected walk',
+  }),
+]);
+
+export const worldResponseSchema = z.discriminatedUnion('result', [
+  loadedWorldResponseSchema.extend({ result: z.literal('applied') }),
+  noWorldResponseSchema.extend({
+    result: z.literal('conflict'),
+    code: z.literal('REVISION_CONFLICT'),
+  }),
+  z.looseObject({ result: z.literal('rejected') }).pipe(rejectedWorldResponseSchema),
 ]);
 
 type WorldOutcomeResponse = z.infer<typeof worldOutcomeResponseSchema>;
 type WorldMover = Pick<WorldRun, 'progress' | 'inventory'>;
 type WorldResponseDraft = Omit<WorldOutcomeResponse, 'reach'> & {
-  current: WorldMover & { world?: ServerWorld };
+  current?: WorldMover & { world?: ServerWorld };
   destinationMapId?: string;
 };
 export type WorldResponse = z.infer<typeof worldResponseSchema>;
 
-function projectWorldResponse(response: WorldOutcomeResponse): WorldResponse {
+function projectWorldResponse(response: WorldOutcomeResponse) {
   const { result, walk } = response;
   return result === 'rejected' && walk?.stopReason === 'STEP_REFUSED'
     ? { ...response, result, walk, at: walk.at }
@@ -242,7 +267,7 @@ class InvalidWorldResponseError extends Error {
   }
 }
 
-function parseWorldResponse<T>(schema: z.ZodType<T>, response: T): T {
+function parseWorldResponse<T>(schema: z.ZodType<T>, response: unknown): T {
   const validated = schema.safeParse(response);
   if (!validated.success) throw new InvalidWorldResponseError(validated.error);
   return validated.data;
@@ -488,22 +513,25 @@ async function buildWorldResponse(
   draft: WorldResponseDraft,
 ): Promise<WorldResponse> {
   const { current, destinationMapId, ...response } = draft;
+  if (!current) return parseWorldResponse(worldResponseSchema, response);
   const { presence } = current.progress;
   const world =
     current.world ?? (presence && (await loadWorld(tx, { ...input, presence }, presence.mapId)));
-  const replayed = response.replayed && response.result === 'applied';
-  if (replayed && !world) throw new PlayerCommandError('NO_WORLD');
-  const replayWorld = replayed ? world : null;
+  if (!world) throw new PlayerCommandError('NO_WORLD');
   const travel =
-    destinationMapId && replayWorld
-      ? { locationKey: replayWorld.locationKey, world: clientWorld(replayWorld, current) }
+    destinationMapId && response.replayed
+      ? { locationKey: world.locationKey, world: clientWorld(world, current) }
       : response.travel;
+  const hero =
+    response.replayed && response.result === 'applied'
+      ? publicHeroPlaceOf(world)
+      : (response.hero ?? publicHeroPlaceOf(world));
   return parseWorldResponse(
     worldResponseSchema,
     projectWorldResponse({
       ...response,
       ...(travel ? { travel } : {}),
-      ...(replayWorld ? { hero: publicHeroPlaceOf(replayWorld) } : {}),
+      hero,
       reach: travel?.world.reach ?? reachOnHeldWorld(world, current),
     }),
   );
@@ -566,6 +594,7 @@ export class WorldService {
         prepare,
       );
       const events = game.tokenEvents.drain();
+      let tokenEvents: ClientTokenEvent[] | undefined;
       if (events.length && response.result === 'applied' && source.size) {
         const battle = response.steps?.at(-1)?.battle;
         if (battle && battleVisible) source.set(battleBoardMapId(battle.id), 'UNFOGGED');
@@ -574,10 +603,13 @@ export class WorldService {
           const map = game.boardOf(id);
           if (map) after.set(id, visibleTokenSpots(map, visibility));
         }
-        const tokenEvents = projectTokenEvents(events, before, after);
-        if (tokenEvents.length) response.tokenEvents = tokenEvents;
+        tokenEvents = projectTokenEvents(events, before, after);
       }
-      return buildWorldResponse(tx, { expeditionId, heroId, now: Date.now() }, response);
+      return buildWorldResponse(
+        tx,
+        { expeditionId, heroId, now: Date.now() },
+        tokenEvents?.length ? { ...response, tokenEvents } : response,
+      );
     });
   }
 
@@ -638,7 +670,11 @@ export class WorldService {
         },
       };
       const movement = receipt && worldReceiptSchema.parse(receipt.payload);
-      return { ...response, ...movement, current };
+      const loaded =
+        prior.result === 'applied' ||
+        !!movement?.hero ||
+        (prior.result === 'rejected' && !earlyRefusalCodeSchema.safeParse(prior.reason).success);
+      return { ...response, ...movement, ...(loaded ? { current } : {}) };
     }
 
     const projection: SquadEventProjection = { visibleSquadIds: [] };
@@ -685,7 +721,7 @@ export class WorldService {
       revealed: [],
       effects,
       hero: world ? publicHeroPlaceOf(world) : null,
-      current: { ...current, world: world ?? undefined },
+      ...(world ? { current: { ...current, world } } : {}),
       aggregates: {
         inventory: projectAggregate(inventory),
         progress: projectAggregate(progress),
@@ -837,11 +873,10 @@ export class WorldService {
           world,
           travelled.effects,
         );
-        const receipt =
-          command.type === 'WORLD_TRAVEL'
-            ? { hero: response.hero, revealed: response.revealed }
-            : undefined;
-        await journal('rejected', travelled.events, travelled.code, null, receipt);
+        await journal('rejected', travelled.events, travelled.code, null, {
+          hero: response.hero,
+          revealed: response.revealed,
+        });
         return response;
       }
       const { departed, destination, removed, touched } = travelled;
@@ -919,8 +954,12 @@ export class WorldService {
         now,
       );
       if (!fought.ok) {
-        await journal('rejected', fought.events, fought.code, null);
-        return respond('rejected', fought.code, fought.events, world);
+        const response = respond('rejected', fought.code, fought.events, world);
+        await journal('rejected', fought.events, fought.code, null, {
+          hero: response.hero,
+          revealed: response.revealed,
+        });
+        return response;
       }
       const committed = await this.commitBattle(tx, {
         expeditionId,
@@ -983,21 +1022,18 @@ export class WorldService {
               at: movement.at,
             }
           : undefined;
-      const receipt =
-        movement.kind === 'firstStepRefusal' || movement.kind === 'preWalkRefusal'
-          ? {
-              ...(walk ? { walk } : {}),
-              hero: response.hero,
-              revealed: response.revealed,
-            }
-          : undefined;
+      const receipt = {
+        ...(walk ? { walk } : {}),
+        hero: response.hero,
+        revealed: response.revealed,
+      };
       await journal('rejected', outcome.events, outcome.code, null, receipt);
       const rejected = {
         ...response,
-        current: { ...response.current, inventory: outcome.inventory ?? inventory.state },
+        current: { ...current, world, inventory: outcome.inventory ?? inventory.state },
         aggregates: { ...response.aggregates, ...aggregates },
       };
-      return receipt ? { ...rejected, ...receipt } : rejected;
+      return { ...rejected, ...receipt };
     }
 
     const saved = await saveAggregate(tx, heroId, 'progress', progress.revision, outcome.progress);

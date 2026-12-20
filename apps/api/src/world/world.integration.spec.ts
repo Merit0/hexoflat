@@ -183,10 +183,13 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
 
   it('refuses a step before the hero has entered any world', async () => {
     const { userId, heroId } = await kit.newPlayer();
+    using loading = vi.spyOn(worldDocuments, 'loadWorldDocument');
     const result = await send(userId, heroId, 'WORLD_MOVE_TO', {
       target: { columnIndex: 1, rowIndex: 1 },
     });
-    expect(result).toMatchObject({ result: 'rejected', code: 'NO_WORLD', reach: [] });
+    expect(result).toMatchObject({ result: 'rejected', code: 'NO_WORLD' });
+    expect(result).not.toHaveProperty('reach');
+    expect(loading).not.toHaveBeenCalled();
   });
 
   async function firstStepTarget(userId: string, heroId: string) {
@@ -317,21 +320,26 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(taken.reach).toContainEqual(expect.objectContaining({ at: proofStep, via: proofStart }));
   });
 
-  it('REQ-MOVE-52 WORLD_TICK returns current reach for applied, conflict and replay replies', async () => {
+  it('REQ-MOVE-52 WORLD_TICK returns reach for applied and replay replies but does not load on conflict', async () => {
     const { userId, heroId } = await kit.newPlayer();
     const entered = await arrive(userId, heroId, 'silesia');
     const revision = entered.aggregates.progress!.revision;
     const commandId = randomUUID();
 
     const ticked = await send(userId, heroId, 'WORLD_TICK', {}, { commandId, revision });
-    const conflict = await send(userId, heroId, 'WORLD_TICK', {}, { revision });
-    const replay = await send(userId, heroId, 'WORLD_TICK', {}, { commandId, revision });
-
     expect(ticked.result).toBe('applied');
-    expect(ticked.reach.length).toBeGreaterThan(0);
+    expect(ticked.reach?.length).toBeGreaterThan(0);
     expect(await world.snapshot(userId, heroId)).toMatchObject({ reach: ticked.reach });
-    expect(conflict).toMatchObject({ result: 'conflict', reach: ticked.reach });
-    expect(replay).toMatchObject({ replayed: true, reach: ticked.reach });
+
+    using loading = vi.spyOn(worldDocuments, 'loadWorldDocument');
+    const conflict = await send(userId, heroId, 'WORLD_TICK', {}, { revision });
+    expect(conflict).toMatchObject({ result: 'conflict', code: 'REVISION_CONFLICT' });
+    expect(conflict).not.toHaveProperty('reach');
+    expect(loading).not.toHaveBeenCalled();
+
+    const replay = await send(userId, heroId, 'WORLD_TICK', {}, { commandId, revision });
+    expect(replay).toMatchObject({ replayed: true, hero: ticked.hero, reach: ticked.reach });
+    expect(loading).toHaveBeenCalledOnce();
   });
 
   it('REQ-MOVE-34 refuses a hidden KNOWLEDGE landing without changing world or progress', async () => {
@@ -716,9 +724,18 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(first).toMatchObject({ result: 'applied', travel: { locationKey: 'silesia-west' } });
     await kit.db.transaction((tx) => deleteWorldDocuments(tx, expeditionId, [first.hero!.mapId]));
 
+    using loading = vi.spyOn(worldDocuments, 'loadWorldDocument');
     await expect(send(userId, heroId, 'WORLD_MOVE_TO', payload, options)).rejects.toMatchObject({
       code: 'NO_WORLD',
     });
+    expect(loading).toHaveBeenCalledOnce();
+    loading.mockClear();
+
+    const missing = await send(userId, heroId, 'WORLD_TICK', {});
+
+    expect(missing).toMatchObject({ result: 'rejected', code: 'NO_WORLD' });
+    expect(missing).not.toHaveProperty('reach');
+    expect(loading).toHaveBeenCalledOnce();
   });
 
   it('REQ-MOVE-17 replays hero and revealed without a walk when the occupied hex is refused', async () => {
