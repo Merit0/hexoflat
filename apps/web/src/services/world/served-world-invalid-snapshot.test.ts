@@ -7,11 +7,11 @@ import { cachedServerWorld } from '@/services/player/world-sync';
 import { returnFromQuest } from '@/services/quests/quest-run-commands';
 import { applyQuestRun, resetQuestRun } from '@/services/quests/quest-run-projection';
 import { resetDelves } from '@/services/delves/reset-delves';
-import { fakeEnsureWorld, snapshot } from '@/test-support/fake-player-server';
+import { fakeEnsureWorld, fakePresence, snapshot } from '@/test-support/fake-player-server';
 import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { useQuestRunActions } from '@/composables/use-quest-run-actions';
 import { useWorldMapStore } from '@/stores/world-map-store';
-import { InvalidBoardSnapshotError } from './board-snapshot';
+import { InvalidBoardSnapshotError, reachTreeOf } from './board-snapshot';
 import { installTravelledWorlds, refetchServedWorld } from './served-world';
 import {
   refusedWorldCommand,
@@ -70,7 +70,7 @@ function replayedReset() {
       replayed: true,
       reach: [],
       revealed: [],
-      hero: null,
+      hero: fakePresence(),
       effects: [],
       events: [],
       aggregates: snapshot().aggregates,
@@ -82,6 +82,7 @@ function travelResult(travel: unknown, touched: unknown[]): WorldCommandResult {
   return {
     ...refusedWorldCommand('NONE'),
     ok: true,
+    reach: reachTreeOf([]),
     code: undefined,
     travel: { locationKey: 'camping', world: travel },
     touched: touched.map((world) => ({ locationKey: 'silesia', world })),

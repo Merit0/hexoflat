@@ -32,11 +32,9 @@ export type TWorldCommand =
   | 'WORLD_PORTAL_FLEE'
   | 'WORLD_BATTLE';
 
-export interface WorldCommandResult {
-  ok: boolean;
+interface WorldCommandProjection {
   code?: string;
   at?: z.infer<typeof cellCoordinatesSchema>;
-  reach?: ReachTree;
   tokenEvents?: WorldCommandResponse['tokenEvents'];
   revealed: WorldCommandResponse['revealed'];
   hero: WorldCommandResponse['hero'];
@@ -51,6 +49,10 @@ export interface WorldCommandResult {
   replayed?: boolean;
   mapId?: string;
 }
+
+export type WorldCommandResult = WorldCommandProjection &
+  ({ ok: true; reach: ReachTree } | { ok: false; reach?: ReachTree });
+export type AppliedWorldCommandResult = Extract<WorldCommandResult, { ok: true }>;
 
 export function refusedWorldCommand(code: string, mapId?: string): WorldCommandResult {
   return {
@@ -112,14 +114,8 @@ export function worldResultOf(response: IncomingWorldResponse, mapId?: string): 
     throw new InvalidWorldResponseError(projection.error);
   }
   const { reach, ...fields } = projection.data;
-  if (!reach && (response.result === 'applied' || fields.hero))
-    throw new InvalidReachError('Missing reach in loaded world response');
-  const walkedTo =
-    !response.travel && !response.replayed ? fields.walk?.steps.at(-1)?.coordinates : undefined;
-  const origin = response.result === 'applied' ? (walkedTo ?? fields.hero?.coordinates) : undefined;
   const common = {
     ...fields,
-    ...(reach ? { reach: reachTreeOf(reach, origin) } : {}),
     travel: response.travel,
     tokenEvents: response.tokenEvents,
     events: response.events as DomainEvent[],
@@ -130,11 +126,22 @@ export function worldResultOf(response: IncomingWorldResponse, mapId?: string): 
     ...(response.replayed ? { replayed: true } : {}),
     ...(mapId ? { mapId } : {}),
   };
-  const status =
-    response.result === 'applied'
-      ? { ok: true, code: response.code }
-      : { ok: false, code: response.code ?? response.result };
-  return { ...common, ...status };
+  const refused = { ...common, ok: false as const, code: response.code ?? response.result };
+  if (!reach) {
+    if (response.result === 'applied' || fields.hero)
+      throw new InvalidReachError('Missing reach in loaded world response', 'MISSING_REACH');
+    return refused;
+  }
+  const origin = fields.hero?.coordinates;
+  if (!origin)
+    throw new InvalidReachError(
+      'Missing hero position in world reach response',
+      'MISSING_HERO_POSITION',
+    );
+  const tree = reachTreeOf(reach, origin);
+  return response.result === 'applied'
+    ? { ...common, ok: true, code: response.code, reach: tree }
+    : { ...refused, reach: tree };
 }
 
 const playerReachSchema = revealedCellsResponseSchema.extend({ reach: worldReachSchema });
@@ -155,7 +162,11 @@ export function publishPlayerReach(
   listener: PlayerReachListener | null,
 ): void {
   if (!('reach' in response) || response.reach === undefined) return;
-  if (!hero) throw new InvalidReachError('Missing hero position in player reach response');
+  if (!hero?.coordinates)
+    throw new InvalidReachError(
+      'Missing hero position in player reach response',
+      'MISSING_HERO_POSITION',
+    );
   if (!listener) throw new UnboundPlayerReachListenerError();
   const revealed = 'revealed' in response ? response.revealed : undefined;
   const projection = playerReachSchema.safeParse({ reach: response.reach, revealed });

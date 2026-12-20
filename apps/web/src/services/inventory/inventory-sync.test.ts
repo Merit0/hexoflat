@@ -17,6 +17,7 @@ import { useWorldMapStore } from '@/stores/world-map-store';
 import { fakeEnsureWorld, resetFakePlayerServer } from '@/test-support/fake-player-server';
 import { useHeroStore } from '@/stores/hero-store';
 import { parseBoardSnapshot, reachTreeOf } from '@/services/world/board-snapshot';
+import { i18n } from '@/i18n';
 
 vi.mock('@/services/player/expedition-sync', () => ({
   flushExpedition: () => Promise.resolve(),
@@ -70,7 +71,7 @@ const {
   sendInventoryCommand,
   sendProgress,
   pushInventoryFixture,
-  bindPlayerReachListener,
+  bindPlayerReach,
 } = await import('./inventory-sync');
 const { refreshQuestBoard, syncQuestBoard } = await import('@/services/quests/quest-commands');
 const { PlayerSocketError } = await import('@/services/player/player-socket');
@@ -147,7 +148,7 @@ it.each([
 
 it('REQ-MOVE-45 rejects a player reach response when the session listener is unbound', async () => {
   await live();
-  bindPlayerReachListener(null);
+  bindPlayerReach(null);
   const initial = parseBoardSnapshot(fakeEnsureWorld('camping'));
   const presence = {
     locationKey: initial.locationKey,
@@ -164,6 +165,48 @@ it('REQ-MOVE-45 rejects a player reach response when the session listener is unb
   await expect(sendInventoryCommand('MOVE_ITEM', {})).rejects.toMatchObject({
     code: 'UNBOUND_PLAYER_REACH_LISTENER',
   });
+});
+
+it('REQ-MOVE-45 recovers inventory before handling invalid reach on a revision mismatch', async () => {
+  const { inventory } = await live();
+  const board = parseBoardSnapshot(fakeEnsureWorld('camping'));
+  const banner = vi.spyOn(useHeroToolStore(), 'setActionMessage');
+  const inventoryState = { ...emptyInventoryState(HERO), revision: 7 };
+  const presence = {
+    locationKey: board.locationKey,
+    mapId: board.boardId,
+    coordinates: board.heroCoordinates,
+  };
+  reply = (envelope) => ({
+    ...applied(envelope),
+    aggregates: {
+      inventory: { revision: 7, state: inventoryState },
+      progress: { revision: 3, state: { presence } },
+    },
+    revealed: [],
+    reach: 'invalid',
+  });
+  inventory.putToInventory(K.SWORD, 1);
+
+  await settleInventorySync();
+
+  expect(inventory.countItem(K.SWORD)).toBe(0);
+  expect(inventorySession.revision).toBe(7);
+  expect(inventorySession.status).toBe('offline');
+  expect(banner).toHaveBeenNthCalledWith(
+    1,
+    i18n.global.t('player.sync.restored'),
+    null,
+    null,
+    'warn',
+  );
+  expect(banner).toHaveBeenNthCalledWith(
+    2,
+    i18n.global.t('player.sync.offline'),
+    null,
+    null,
+    'warn',
+  );
 });
 
 describe('player session startup', () => {

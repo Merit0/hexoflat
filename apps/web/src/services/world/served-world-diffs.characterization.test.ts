@@ -27,7 +27,7 @@ describe('world command snapshot', () => {
       result: 'applied',
       reach,
       revealed: [],
-      hero: null,
+      hero: { mapId: destination.boardId, locationKey: destination.locationKey, coordinates: via },
       events: [],
       effects: [],
       aggregates: {},
@@ -67,16 +67,22 @@ describe('world command snapshot', () => {
       result: 'applied' as const,
       reach: [],
       revealed: [],
-      hero: null,
+      hero: {
+        mapId: board.boardId,
+        locationKey: board.locationKey,
+        coordinates: board.heroCoordinates,
+      },
       effects: [],
       events: [],
       aggregates: {},
     };
 
-    expect(updateBoardSnapshot(board, worldResultOf(response)).engagement).toBe(board.engagement);
-    expect(
-      updateBoardSnapshot(board, worldResultOf({ ...response, engagement: null })).engagement,
-    ).toBeNull();
+    const preserved = worldResultOf(response);
+    const cleared = worldResultOf({ ...response, engagement: null });
+    if (!preserved.ok || !cleared.ok) throw new Error('Expected applied projection');
+
+    expect(updateBoardSnapshot(board, preserved).engagement).toBe(board.engagement);
+    expect(updateBoardSnapshot(board, cleared).engagement).toBeNull();
   });
 
   it('REQ-CMD-04 applies the revealed cells and server position to the held snapshot', () => {

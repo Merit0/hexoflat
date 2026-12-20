@@ -112,6 +112,7 @@ Roadmap
 
 - MOVE-c2: world hover follows server `reach.via`, shows the projected Will cost and clears during movement and battle.
 - MOVE-c2 close-out (REQ-MOVE-45..50): loaded replies require a validated reach tree, player reach uses a session listener, and battle start clears the preview through empty reach.
+- MOVE-c2 close-out 2 (REQ-MOVE-45..46): mirrored inventory recovers revisions before publishing reach, and loaded replies validate their tree against the returned hero position.
 - MOVE-c1 defect fix 2 (REQ-MOVE-51..53): loaded world replies require `reach`, early refusals skip board loading, and applied replays return current hero and reach or typed `NO_WORLD` (MOVE-a3).
 - MOVE-c1 close-out: `KNOWLEDGE(step)` executes the shared world step, replays show current reach, and equipment commands query the existing expedition.
 - MOVE-c1: snapshots and movement or equipment replies project the shared shortest-path tree with explored `at`, `via`, `steps` and Smart Step cost. `KNOWLEDGE(step)` uses the shared fog reveal rule.

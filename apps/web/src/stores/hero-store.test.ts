@@ -46,7 +46,7 @@ describe('moveHeroTo', () => {
     const send = socket.sendWorld.bind(socket);
     vi.spyOn(PlayerSocket.prototype, 'sendWorld').mockImplementationOnce(async (envelope) => {
       const result = await send(envelope);
-      return { ...result, hero: { ...result.hero!, coordinates: from } };
+      return { ...result, hero: { ...result.hero!, coordinates: from }, reach: [] };
     });
 
     expect(await hero.moveHeroTo(target)).toBe(true);

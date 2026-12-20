@@ -1,3 +1,4 @@
+import { reachTreeOf } from '@/services/world/board-snapshot';
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
@@ -392,6 +393,7 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
 
     world.applyWorldResult({
       ok: true,
+      reach: reachTreeOf([]),
       replayed: true,
       hero: null,
       mapId: world.currentMapId!,

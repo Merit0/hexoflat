@@ -28,6 +28,7 @@ import {
   sendWorldCommand,
   type WorldCommandResult,
 } from '@/services/inventory/inventory-sync';
+import type { AppliedWorldCommandResult } from '@/services/inventory/world-command-result';
 import { MAP_MISMATCH } from '@hexoflat/engine/world/map-guard';
 import { HERO_ELSEWHERE } from '@hexoflat/engine/world/enter-rule';
 import { apiClient } from '@/api/client';
@@ -100,7 +101,7 @@ export function refusedStep(code: string | undefined): ServerStepOutcome {
 export async function walkOnServerWorld(
   at: { locationKey: LocationKey; mapId: string; heldBoard(): BoardSnapshot | null },
   { type, payload }: WalkCommand,
-  apply: (result: WorldCommandResult) => WalkDestination,
+  apply: (result: AppliedWorldCommandResult) => WalkDestination,
 ): Promise<ServerStepOutcome> {
   if (!(await ensurePresence(at))) return refusedStep(HERO_ELSEWHERE);
   const result = await sendWorldCommand(type, { expectedMapId: at.mapId, ...payload });

@@ -228,6 +228,7 @@ describe('world reach preview', () => {
   it('REQ-MOVE-45 a real battle close replaces empty reach with the current tree', async () => {
     const { world, battle } = await prepareBattlePreview();
     expect(await battle.start()).toBe(true);
+    expect(world.snapshot?.reach.size).toBe(0);
     fakeEndBattle('victory');
     battle.projection = fakeWorldSnapshot().battleView;
 

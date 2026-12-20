@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { worldResultOf } from '@/services/inventory/world-command-result';
-import {
-  InvalidReachError,
-  pathOf,
-  reachTreeOf,
-  updateBoardSnapshot,
-  type BoardSnapshot,
-} from './board-snapshot';
+import { pathOf, reachTreeOf, updateBoardSnapshot, type BoardSnapshot } from './board-snapshot';
 
 const hero = { columnIndex: 4, rowIndex: 2 };
 const first = { columnIndex: 5, rowIndex: 2 };
@@ -36,13 +30,13 @@ describe('server reach path', () => {
 
   it('REQ-MOVE-46 rejects an invalid parent at the edge', () => {
     expect(() => worldResultOf({ ...response, reach: [reach[1]] })).toThrow(
-      expect.objectContaining({ name: 'InvalidReachError', cause: 'Invalid reach parent' }),
+      expect.objectContaining({ code: 'INVALID_REACH_CHAIN', cause: 'Invalid reach parent' }),
     );
   });
 
   it('REQ-MOVE-46 rejects a root different from the hero at the edge', () => {
     expect(() => worldResultOf({ ...response, reach: [{ ...reach[0], via: second }] })).toThrow(
-      expect.objectContaining({ name: 'InvalidReachError', cause: 'Invalid reach origin' }),
+      expect.objectContaining({ code: 'INVALID_REACH_CHAIN', cause: 'Invalid reach origin' }),
     );
   });
 
@@ -59,8 +53,32 @@ describe('server reach path', () => {
 
   it('REQ-MOVE-45 rejects a board update that omits reach', () => {
     const board = { reach: reachTreeOf(reach, hero) } as BoardSnapshot;
-    expect(() => updateBoardSnapshot(board, { hero: null, revealed: [] })).toThrow(
-      InvalidReachError,
+    const incomplete: unknown = { hero: null, revealed: [] };
+    expect(() =>
+      updateBoardSnapshot(board, incomplete as Parameters<typeof updateBoardSnapshot>[1]),
+    ).toThrow(expect.objectContaining({ code: 'MISSING_REACH' }));
+  });
+
+  it('REQ-MOVE-46 distinguishes missing reach from an invalid chain', () => {
+    expect(() => worldResultOf(response)).toThrow(
+      expect.objectContaining({ code: 'MISSING_REACH' }),
+    );
+  });
+
+  it('REQ-MOVE-46 rejects a loaded response without hero coordinates', () => {
+    expect(() => worldResultOf({ ...response, hero: null, reach: [] })).toThrow(
+      expect.objectContaining({ code: 'MISSING_HERO_POSITION' }),
+    );
+  });
+
+  it('REQ-MOVE-46 validates the root against the hero in a loaded refusal', () => {
+    const rejected = {
+      ...response,
+      result: 'rejected' as const,
+      reach: [{ ...reach[0], via: second }],
+    };
+    expect(() => worldResultOf(rejected)).toThrow(
+      expect.objectContaining({ code: 'INVALID_REACH_CHAIN' }),
     );
   });
 });

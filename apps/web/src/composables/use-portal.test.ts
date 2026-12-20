@@ -16,6 +16,7 @@ import { coordinateKey, getHexNeighbors, hexDistance } from '@hexoflat/engine/ut
 import { serializeWorld } from '@hexoflat/engine/world/server-world';
 import { i18n } from '@/i18n';
 import { applyDelveProjection } from '@/services/delves/delve-projection';
+import { reachTreeOf } from '@/services/world/board-snapshot';
 import { refusedWorldCommand } from '@/services/inventory/world-command-result';
 import * as servedWorld from '@/services/world/served-world';
 import {
@@ -312,6 +313,7 @@ it('REQ-DELVE-009 asks about the projected cooldown before sending a flee', asyn
   const send = vi.spyOn(servedWorld, 'portalCommandOnServer').mockResolvedValue({
     ...refusedWorldCommand('', caveId),
     ok: true,
+    reach: reachTreeOf([]),
     travel: { locationKey: 'camping', world: serializeWorld(fakeStoredWorldOf('camping')!) },
   });
   const portal = usePortal();

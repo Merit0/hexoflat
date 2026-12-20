@@ -1,3 +1,4 @@
+import { reachTreeOf } from '@/services/world/board-snapshot';
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
@@ -65,6 +66,7 @@ function countMapSwaps(world: ReturnType<typeof useWorldMapStore>) {
 function replayedAnswer(mapId: string): WorldCommandResult {
   return {
     ok: true,
+    reach: reachTreeOf([]),
     replayed: true,
     mapId,
     revealed: [],

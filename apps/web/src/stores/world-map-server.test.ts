@@ -94,7 +94,7 @@ describe('a world the server holds', () => {
     expect(world.snapshot?.questEntrances).toBeUndefined();
   });
 
-  it('walks one hex through WORLD_MOVE_TO and takes the fog from the server, without ARRIVE', async () => {
+  it('REQ-MOVE-45 walks one hex through WORLD_MOVE_TO and takes the fog from the server, without ARRIVE', async () => {
     const { hero, world, served } = setup();
     world.goToLocation('silesia');
     const here = hero.heroCoordinates!;

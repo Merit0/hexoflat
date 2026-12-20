@@ -1,5 +1,5 @@
 import { projectWorldSnapshot } from '@hexoflat/engine/world/client-projection';
-import { parseBoardSnapshot } from '@/services/world/board-snapshot';
+import { parseBoardSnapshot, reachTreeOf } from '@/services/world/board-snapshot';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { tokenIdOn, tokenOn } from '@hexoflat/engine/world/token-commands';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -136,6 +136,7 @@ function evict(locationKey: LocationKey) {
 function replayedAnswer(mapId: string): WorldCommandResult {
   return {
     ok: true,
+    reach: reachTreeOf([]),
     replayed: true,
     mapId,
     revealed: [],

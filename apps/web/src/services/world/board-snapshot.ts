@@ -14,26 +14,28 @@ export type BoardSnapshot = DeepReadonly<Omit<ClientWorldSnapshot, 'reach'>> & {
 };
 
 export class InvalidReachError extends Error {
-  readonly code = 'INVALID_REACH_CHAIN';
-
-  constructor(cause: unknown) {
+  constructor(
+    cause: unknown,
+    readonly code:
+      'MISSING_REACH' | 'MISSING_HERO_POSITION' | 'INVALID_REACH_CHAIN' = 'INVALID_REACH_CHAIN',
+  ) {
     super('Invalid client reach', { cause });
     this.name = 'InvalidReachError';
   }
 }
 
-export function reachTreeOf(reach: WorldReach, hero?: Cell | null): ReachTree {
+export function reachTreeOf(reach: WorldReach, hero: Cell | null = null): ReachTree {
+  if (reach.length && !hero)
+    throw new InvalidReachError('Missing reach origin', 'MISSING_HERO_POSITION');
   const entries = new Map(reach.map((entry) => [coordinateKey(entry.at), entry]));
   if (entries.size !== reach.length) throw new InvalidReachError('Duplicate reach cell');
-  let origin = hero ? coordinateKey(hero) : undefined;
+  const origin = hero ? coordinateKey(hero) : undefined;
   for (const { via, steps } of reach) {
     const key = coordinateKey(via);
     const parent = entries.get(key);
     if (steps > 1 && parent?.steps !== steps - 1)
       throw new InvalidReachError('Invalid reach parent');
-    if (steps !== 1) continue;
-    origin ??= key;
-    if (parent || key !== origin || hero === null)
+    if (steps === 1 && (parent || key !== origin))
       throw new InvalidReachError('Invalid reach origin');
   }
   return readonly(entries);
@@ -69,15 +71,16 @@ export function parseBoardSnapshot(input: unknown): BoardSnapshot {
   return readonly({ ...board, reach: reachTreeOf(reach, board.heroCoordinates) });
 }
 
-type BoardUpdate = Pick<WorldCommandResult, 'hero' | 'revealed' | 'reach' | 'engagement'>;
+type BoardUpdate = Pick<WorldCommandResult, 'hero' | 'revealed' | 'engagement'> & {
+  reach: ReachTree;
+};
 export type HeldBoardUpdate = BoardUpdate & {
   hero: NonNullable<BoardUpdate['hero']>;
-  reach: ReachTree;
 };
 
 export function updateBoardSnapshot(board: BoardSnapshot, result: BoardUpdate): BoardSnapshot {
   const { hero, reach } = result;
-  if (!reach) throw new InvalidReachError('Missing reach in board update');
+  if (!reach) throw new InvalidReachError('Missing reach in board update', 'MISSING_REACH');
   const revealed = new Map(
     result.revealed.map((cell) => [
       coordinateKey(cell.coordinates),

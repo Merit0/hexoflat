@@ -6,7 +6,7 @@ import type { Presence } from '@hexoflat/engine';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { setAuthToken } from '@/api/auth-token';
 import { inventorySession, resetInventorySession } from '@/services/inventory/inventory-session';
-import { applyProgress, bindPlayerReachListener } from '@/services/inventory/inventory-sync';
+import { applyProgress, bindPlayerReach } from '@/services/inventory/inventory-sync';
 import { vi } from 'vitest';
 import { apiClient } from '@/api/client';
 import HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
@@ -67,7 +67,7 @@ export function seedFakeSession(
   resetInventorySession();
   inventorySession.heroId = heroId;
   inventorySession.status = 'live';
-  bindPlayerReachListener((update) => useWorldMapStore().applyBoardProjection(update));
+  bindPlayerReach((update) => useWorldMapStore().applyBoardProjection(update));
   const { aggregates } = snapshot();
   applyProgress(aggregates.progress);
   inventorySession.claimedRewards = ['camp-first-chest'];

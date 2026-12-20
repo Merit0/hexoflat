@@ -6,6 +6,7 @@ import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useGameEventsStore } from '@/stores/game-events-store';
 import { PlayerSocket, type PlayerEnvelope } from '@/services/player/player-socket';
 import { i18n } from '@/i18n';
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { askEffortStep, answerEffortStep, closeEffortStep } from './use-effort-step';
 import { useWorldCellClick } from './use-board-crossing';
 import { fakeBoardSnapshot, fakeStandAt, seedFakeSession } from '@/test-support/fake-session';
@@ -77,6 +78,29 @@ it('REQ-MOVE-45 REQ-BOARD-013 a correct effort answer installs the neighbour wit
   expect(destination.reach.size).toBeGreaterThan(0);
   expect(world.snapshot).toEqual(destination);
   expect(routeToLocation).toHaveBeenCalledWith('silesia-north');
+});
+
+it('REQ-MOVE-45 a correct effort answer replaces reach through the walk reducer on the same board', async () => {
+  const { world } = approachConnector(0);
+  const before = world.snapshot!;
+  const target = before.cells.find(
+    (cell) =>
+      cell.kind === 'revealed' &&
+      cell.mapConnector === null &&
+      before.reach.get(coordinateKey(cell.coordinates))?.steps === 1,
+  )!.coordinates;
+  await askEffortStep(target);
+  const answer = fakeProgressRow().state.effort!.open!.answer;
+
+  await answerEffortStep(answer);
+
+  const after = fakeBoardSnapshot('silesia');
+  expect(world.snapshot?.boardId).toBe(before.boardId);
+  expect(world.snapshot?.heroCoordinates).toEqual(target);
+  expect(after.reach.size).toBeGreaterThan(0);
+  expect(world.snapshot?.reach).toEqual(after.reach);
+  expect(world.snapshot?.reach).not.toEqual(before.reach);
+  expect(routeToLocation).not.toHaveBeenCalled();
 });
 
 it('REQ-BOARD-013 clicking a hidden cell sends nothing', async () => {

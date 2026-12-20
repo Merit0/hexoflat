@@ -133,7 +133,7 @@ export function bindKnowledgeListener(listener: KnowledgeListener | null): void 
 }
 
 let playerReachListener: PlayerReachListener | null = null;
-export function bindPlayerReachListener(listener: PlayerReachListener | null): void {
+export function bindPlayerReach(listener: PlayerReachListener | null): void {
   playerReachListener = listener;
 }
 
@@ -213,21 +213,23 @@ function lost(error: unknown): void {
 
 async function sendMirrored(env: PlayerEnvelope, jobEpoch: number): Promise<void> {
   if (jobEpoch !== epoch || inventorySession.status !== 'live') return;
-  let response: PlayerCommandResponse;
   try {
-    response = await socket.send(env);
+    const response = await socket.send(env);
+    if (jobEpoch !== epoch) return;
+    if (
+      response.result === 'applied' &&
+      response.aggregates.inventory?.revision === env.expectedRevision + 1
+    ) {
+      applyProgress(response.aggregates.progress);
+    } else {
+      epoch += 1;
+      applySnapshot(response.aggregates);
+      warn(i18n.global.t('player.sync.restored'));
+    }
+    publishPlayerReach(response, inventorySession.presence, playerReachListener);
   } catch (error) {
     lost(error);
-    return;
   }
-  if (jobEpoch !== epoch) return;
-  applyProgress(response.aggregates.progress);
-  publishPlayerReach(response, inventorySession.presence, playerReachListener);
-  const confirmed = response.aggregates.inventory?.revision;
-  if (response.result === 'applied' && confirmed === env.expectedRevision + 1) return;
-  epoch += 1;
-  applySnapshot(response.aggregates);
-  warn(i18n.global.t('player.sync.restored'));
 }
 
 function mapCommand(command: HexEngineCommand): { type: string; payload: Record<string, unknown> } {
@@ -292,7 +294,6 @@ export async function startPlayerSession(heroId: string): Promise<boolean> {
 
 export function endPlayerSession(): void {
   epoch += 1;
-  playerReachListener = null;
   stopExpeditionSync();
   resetWorldSync();
   socket.close();
