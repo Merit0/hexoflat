@@ -41,7 +41,6 @@ import { useHexBoard } from '@/render/use-hex-board';
 import { useBoardCamera } from '@/composables/use-board-camera';
 import { useStaticBoardEditorStore } from '@/stores/static-board-editor-store';
 import { useHeroStore } from '@/stores/hero-store';
-import { useBattleStore } from '@/stores/battle-store';
 import BoardOverlayLayer from '@/components/gui/board/board-overlay-layer.vue';
 import EffortStepPanel from './effort-step-panel.vue';
 
@@ -52,7 +51,6 @@ const props = defineProps<{
 }>();
 const { t } = useI18n();
 const hero = useHeroStore();
-const battle = useBattleStore();
 const requestStep = useWorldCellClick(askEffortStep);
 const SHOW_DEV_TOOLS = import.meta.env.DEV && import.meta.env.VITE_E2E_HOOKS !== 'true';
 const StaticBoardEditorPanel = SHOW_DEV_TOOLS
@@ -77,8 +75,8 @@ useHexBoard({
   canvasSize,
   camera,
   snapshot: computed(() => props.snapshot),
-  availableWill: computed(() => (battle.inBattle ? null : (hero.knowledge?.current ?? null))),
-  costLabel: (cost) => t('world.moveCost', { cost }),
+  availableWill: computed(() => hero.knowledge?.current ?? 0),
+  costLabel: (cost) => (cost === 0 ? t('hexInfo.free') : t('hexInfo.will', { n: cost })),
   onCellClick: (coordinates) => {
     if (staticBoardEditorStore?.isEditing) staticBoardEditorStore.selectHex(coordinates);
     else void requestStep(coordinates);

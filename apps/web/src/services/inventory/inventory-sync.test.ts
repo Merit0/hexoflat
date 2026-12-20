@@ -15,7 +15,8 @@ import { generatedQuestBoard } from '@/test-support/generated-quest-board';
 import { questBoardProjection } from '@/services/quests/quest-projection';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { fakeEnsureWorld, resetFakePlayerServer } from '@/test-support/fake-player-server';
-import { parseBoardSnapshot } from '@/services/world/board-snapshot';
+import { useHeroStore } from '@/stores/hero-store';
+import { parseBoardSnapshot, reachTreeOf } from '@/services/world/board-snapshot';
 
 vi.mock('@/services/player/expedition-sync', () => ({
   flushExpedition: () => Promise.resolve(),
@@ -69,6 +70,7 @@ const {
   sendInventoryCommand,
   sendProgress,
   pushInventoryFixture,
+  bindPlayerReachListener,
 } = await import('./inventory-sync');
 const { refreshQuestBoard, syncQuestBoard } = await import('@/services/quests/quest-commands');
 const { PlayerSocketError } = await import('@/services/player/player-socket');
@@ -91,6 +93,7 @@ async function live() {
   setAuthToken('token');
   inventorySession.claimedRewards = [];
   expect(await startPlayerSession(HERO)).toBe(true);
+  useHeroStore().loadKnowledge();
   useHeroInventoryStore().hydrate();
   return { inventory: useHeroInventoryStore(), stash: useHeroStashStore() };
 }
@@ -139,7 +142,28 @@ it.each([
 
   await send();
 
-  expect(world.snapshot?.reach).toEqual(reach);
+  expect(world.snapshot?.reach).toEqual(reachTreeOf(reach, via));
+});
+
+it('REQ-MOVE-45 rejects a player reach response when the session listener is unbound', async () => {
+  await live();
+  bindPlayerReachListener(null);
+  const initial = parseBoardSnapshot(fakeEnsureWorld('camping'));
+  const presence = {
+    locationKey: initial.locationKey,
+    mapId: initial.boardId,
+    coordinates: initial.heroCoordinates,
+  };
+  reply = (envelope) => ({
+    ...applied(envelope),
+    aggregates: { progress: { revision: 1, state: { presence } } },
+    revealed: [],
+    reach: [],
+  });
+
+  await expect(sendInventoryCommand('MOVE_ITEM', {})).rejects.toMatchObject({
+    code: 'UNBOUND_PLAYER_REACH_LISTENER',
+  });
 });
 
 describe('player session startup', () => {

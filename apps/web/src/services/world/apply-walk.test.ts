@@ -28,6 +28,7 @@ function exampleWalk() {
   };
   const response: WorldCommandResult = {
     ok: true,
+    reach: snapshot.reach,
     revealed: [],
     hero: null,
     events: [],

@@ -68,6 +68,7 @@ function replayedReset() {
       commandId: envelope.commandId,
       result: 'applied' as const,
       replayed: true,
+      reach: [],
       revealed: [],
       hero: null,
       effects: [],

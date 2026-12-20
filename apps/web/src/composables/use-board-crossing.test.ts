@@ -62,7 +62,7 @@ it('REQ-BOARD-013 one click sends one WORLD_MOVE_TO and installs the destination
   expect(routeToLocation).toHaveBeenCalledWith('silesia-north');
 });
 
-it('REQ-BOARD-013 a correct effort answer installs the neighbour without a travel command', async () => {
+it('REQ-MOVE-45 REQ-BOARD-013 a correct effort answer installs the neighbour without a travel command', async () => {
   const { world, target } = approachConnector(0);
   await askEffortStep(target);
   const answer = fakeProgressRow().state.effort!.open!.answer;
@@ -73,7 +73,9 @@ it('REQ-BOARD-013 a correct effort answer installs the neighbour without a trave
     'REQUEST_EFFORT_STEP',
     'ANSWER_EFFORT_STEP',
   ]);
-  expect(world.snapshot).toEqual(fakeBoardSnapshot('silesia-north'));
+  const destination = fakeBoardSnapshot('silesia-north');
+  expect(destination.reach.size).toBeGreaterThan(0);
+  expect(world.snapshot).toEqual(destination);
   expect(routeToLocation).toHaveBeenCalledWith('silesia-north');
 });
 
@@ -98,6 +100,7 @@ it('REQ-BOARD-013 shows a coded walk refusal through the action banner', async (
     return {
       ...response,
       travel: undefined,
+      reach: [],
       walk: {
         steps: [{ coordinates: target, revealed: [] }],
         stopReason: 'TRAVEL_REFUSED',

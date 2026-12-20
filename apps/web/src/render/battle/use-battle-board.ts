@@ -139,8 +139,7 @@ export function useBattleBoard(options: UseBattleBoardOptions): void {
       segments,
       reachable: preview?.reachable ?? false,
       effort: false,
-      markerCoord: null,
-      markerKind: 'move',
+      marker: null,
     });
   }
 

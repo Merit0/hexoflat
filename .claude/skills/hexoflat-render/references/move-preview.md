@@ -2,7 +2,7 @@
 
 ## World hover (MOVE-c2)
 
-`useHexBoard` reads the hovered revealed cell and follows its server `reach.via` chain with `pathOf`. It feeds the shared move preview layer the path, localized cost label and affordability color. The layer clears during playback, when battle opens or when the hovered cell has no reach entry.
+`useHexBoard` looks up the hovered revealed cell in the validated reach tree and follows `via` with `pathOf`. It feeds the shared layer the path, localized cost label and affordability color. The empty tree returned by battle start clears the marker, as do playback and hovering a cell outside reach.
 
 ## Move preview look (D2c-2, 2026-11-25)
 

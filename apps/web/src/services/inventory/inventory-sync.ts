@@ -43,6 +43,7 @@ import {
   publishPlayerReach,
   refusedWorldCommand,
   worldResultOf,
+  type PlayerReachListener,
   type TWorldCommand,
   type WorldCommandResult,
 } from './world-command-result';
@@ -131,6 +132,11 @@ export function bindKnowledgeListener(listener: KnowledgeListener | null): void 
   knowledgeListener = listener;
 }
 
+let playerReachListener: PlayerReachListener | null = null;
+export function bindPlayerReachListener(listener: PlayerReachListener | null): void {
+  playerReachListener = listener;
+}
+
 export function applyProgress(projection: ProjectedAggregate | undefined): void {
   if (!projection) return;
   const progress = projection.state as Partial<Omit<ProgressState, 'quests' | 'traders'>> &
@@ -216,7 +222,7 @@ async function sendMirrored(env: PlayerEnvelope, jobEpoch: number): Promise<void
   }
   if (jobEpoch !== epoch) return;
   applyProgress(response.aggregates.progress);
-  publishPlayerReach(response, inventorySession.presence);
+  publishPlayerReach(response, inventorySession.presence, playerReachListener);
   const confirmed = response.aggregates.inventory?.revision;
   if (response.result === 'applied' && confirmed === env.expectedRevision + 1) return;
   epoch += 1;
@@ -286,6 +292,7 @@ export async function startPlayerSession(heroId: string): Promise<boolean> {
 
 export function endPlayerSession(): void {
   epoch += 1;
+  playerReachListener = null;
   stopExpeditionSync();
   resetWorldSync();
   socket.close();
@@ -328,23 +335,24 @@ export function sendInventoryCommand(
   const changed = { ok: false, code: 'CONTEXT_CHANGED', events: [] };
   return enqueue(async (): Promise<InventoryCommandResult> => {
     if (!isCurrent()) return changed;
+    let response: PlayerCommandResponse;
     try {
-      const response = await socket.send(envelope(type, payload, inventorySession.revision));
-      if (!isCurrent()) return changed;
-      applySnapshot(response.aggregates);
-      publishPlayerReach(response, inventorySession.presence);
-      const ok = response.result === 'applied';
-      return {
-        ok,
-        ...(ok ? {} : { code: response.code ?? response.result }),
-        events: response.events,
-      };
+      response = await socket.send(envelope(type, payload, inventorySession.revision));
     } catch (error) {
       if (!isCurrent()) return changed;
       lost(error);
       const code = error instanceof PlayerSocketError ? error.code : 'OFFLINE';
       return { ok: false, code, events: [] };
     }
+    if (!isCurrent()) return changed;
+    applySnapshot(response.aggregates);
+    publishPlayerReach(response, inventorySession.presence, playerReachListener);
+    const ok = response.result === 'applied';
+    return {
+      ok,
+      ...(ok ? {} : { code: response.code ?? response.result }),
+      events: response.events,
+    };
   });
 }
 
@@ -396,7 +404,7 @@ export function sendProgress(
     }
     if (!isCurrent()) return changed;
     applyProgress(response.aggregates.progress);
-    publishPlayerReach(response, inventorySession.presence);
+    publishPlayerReach(response, inventorySession.presence, playerReachListener);
     if (response.result === 'conflict') warn(i18n.global.t('player.sync.restored'));
     return {
       ok: response.result === 'applied',

@@ -46,6 +46,7 @@ import {
   bindHealthListener,
   bindKillsListener,
   bindPaidStepsListener,
+  bindPlayerReachListener,
   bindStepsListener,
   bindKnowledgeListener,
   bindPortalListener,
@@ -108,6 +109,7 @@ export const useHeroStore = defineStore('hero', {
 
   actions: {
     loadKnowledge() {
+      bindPlayerReachListener((update) => useWorldMapStore().applyBoardProjection(update));
       bindKnowledgeListener((knowledge) => {
         if (knowledge && knowledge.heroId === this.hero.id) this.knowledge = knowledge;
       });

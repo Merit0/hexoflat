@@ -11,7 +11,6 @@ import {
   startPlayerSession,
   type WorldCommandResult,
 } from '@/services/inventory/inventory-sync';
-import { bindPlayerReach } from '@/services/inventory/world-command-result';
 import {
   installTravelledWorlds,
   readCachedWorld,
@@ -19,7 +18,13 @@ import {
   type WalkCommand,
 } from '@/services/world/served-world';
 import { takeServerBattleView } from '@/services/battle/battle-server';
-import { InvalidBoardSnapshotError, type BoardSnapshot } from '@/services/world/board-snapshot';
+import {
+  InvalidBoardSnapshotError,
+  updateBoardSnapshot,
+  type BoardSnapshot,
+  type HeldBoardUpdate,
+} from '@/services/world/board-snapshot';
+import { holdsPlace } from '@/services/world/held-map';
 import { defineStore } from 'pinia';
 import HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
@@ -320,6 +325,12 @@ export const useWorldMapStore = defineStore('world-map-store', {
       applyWorldResultAction(this, useHeroStore(), result);
     },
 
+    applyBoardProjection(update: HeldBoardUpdate) {
+      if (this.snapshot && holdsPlace(this, update.hero)) {
+        this.swapMap({ kind: 'updated', served: updateBoardSnapshot(this.snapshot, update) });
+      }
+    },
+
     serverTick() {
       return serverTickAction(this, useHeroStore());
     },
@@ -342,5 +353,3 @@ export const useWorldMapStore = defineStore('world-map-store', {
     },
   },
 });
-
-bindPlayerReach((result) => useWorldMapStore().applyWorldResult(result));

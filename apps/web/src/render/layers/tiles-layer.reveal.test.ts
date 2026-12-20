@@ -46,13 +46,9 @@ it('REQ-GEN-FOG-08 redraws only the cells revealed by a world command', () => {
   vi.mocked(getTexture).mockClear();
 
   const updated = updateBoardSnapshot(snapshot, {
-    ok: true,
+    reach: snapshot.reach,
     revealed: [revealed],
     hero: null,
-    events: [],
-    effects: [],
-    steps: [],
-    serverNowMs: null,
   });
   layer.syncCells(updated.cells, 'clouds');
 

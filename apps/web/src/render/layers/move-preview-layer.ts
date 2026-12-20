@@ -13,9 +13,10 @@ export interface MovePreviewSyncParams {
   segments: readonly IHexCoordinates[];
   reachable: boolean;
   effort: boolean;
-  markerCoord: IHexCoordinates | null;
-  markerKind: 'move' | 'seen';
-  costLabel?: string;
+  marker:
+    | { kind: 'seen'; at: IHexCoordinates }
+    | { kind: 'cost'; at: IHexCoordinates; label: string }
+    | null;
 }
 
 export interface MovePreviewLayer {
@@ -72,20 +73,20 @@ export function createMovePreviewLayer(deps: MovePreviewLayerDeps): MovePreviewL
       segmentPool[i].clear();
     }
 
-    const { costLabel, markerCoord, markerKind } = params;
-    if (!markerCoord || (markerKind !== 'seen' && costLabel === undefined)) {
+    const indicator = params.marker;
+    if (!indicator) {
       marker.visible = false;
       return;
     }
 
     marker.visible = true;
-    const { x, y } = calcHexPixelPosition({ coordinates: markerCoord }, w, h);
+    const { x, y } = calcHexPixelPosition({ coordinates: indicator.at }, w, h);
     marker.position.set(x + w / 2, y + h / 2);
 
     markerCircle.clear();
-    markerText.text = costLabel ?? 'SEEN!';
-    markerText.style.fontSize = costLabel === undefined ? 10 : 12;
-    if (costLabel !== undefined) {
+    markerText.text = indicator.kind === 'cost' ? indicator.label : 'SEEN!';
+    markerText.style.fontSize = indicator.kind === 'cost' ? 12 : 10;
+    if (indicator.kind === 'cost') {
       const width = markerText.width + 12;
       markerCircle
         .roundRect(-width / 2, -10, width, 20, 6)

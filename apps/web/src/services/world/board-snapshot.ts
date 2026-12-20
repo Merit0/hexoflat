@@ -1,33 +1,55 @@
 import {
   clientWorldSnapshotSchema,
   type ClientWorldSnapshot,
+  type WorldReach,
 } from '@hexoflat/engine/world/server-world';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import type { WorldCommandResult } from '@/services/inventory/world-command-result';
 import { readonly, type DeepReadonly } from 'vue';
 
-export type BoardSnapshot = DeepReadonly<ClientWorldSnapshot>;
+type Cell = DeepReadonly<NonNullable<ClientWorldSnapshot['heroCoordinates']>>;
+export type ReachTree = ReadonlyMap<string, DeepReadonly<WorldReach[number]>>;
+export type BoardSnapshot = DeepReadonly<Omit<ClientWorldSnapshot, 'reach'>> & {
+  readonly reach: ReachTree;
+};
 
-type Cell = NonNullable<BoardSnapshot['heroCoordinates']>;
-
-class InvalidReachError extends Error {
+export class InvalidReachError extends Error {
   readonly code = 'INVALID_REACH_CHAIN';
+
+  constructor(cause: unknown) {
+    super('Invalid client reach', { cause });
+    this.name = 'InvalidReachError';
+  }
 }
 
-export function pathOf(reach: BoardSnapshot['reach'], target: Cell): Cell[] {
+export function reachTreeOf(reach: WorldReach, hero?: Cell | null): ReachTree {
   const entries = new Map(reach.map((entry) => [coordinateKey(entry.at), entry]));
-  const destination = entries.get(coordinateKey(target));
-  if (!destination) return [];
-
-  const path = [destination.at];
-  let at = destination.at;
-  for (let steps = destination.steps; steps > 0; steps -= 1) {
-    const entry = entries.get(coordinateKey(at));
-    if (entry?.steps !== steps) throw new InvalidReachError('Invalid reach parent');
-    at = entry.via;
-    path.push(at);
+  if (entries.size !== reach.length) throw new InvalidReachError('Duplicate reach cell');
+  let origin = hero ? coordinateKey(hero) : undefined;
+  for (const { via, steps } of reach) {
+    const key = coordinateKey(via);
+    const parent = entries.get(key);
+    if (steps > 1 && parent?.steps !== steps - 1)
+      throw new InvalidReachError('Invalid reach parent');
+    if (steps !== 1) continue;
+    origin ??= key;
+    if (parent || key !== origin || hero === null)
+      throw new InvalidReachError('Invalid reach origin');
   }
-  if (entries.has(coordinateKey(at))) throw new InvalidReachError('Invalid reach origin');
+  return readonly(entries);
+}
+
+export function pathOf(reach: ReachTree, target: Cell): Cell[] {
+  const first = reach.get(coordinateKey(target));
+  if (!first) return [];
+  const path = [first.at];
+  for (
+    let entry: typeof first | undefined = first;
+    entry;
+    entry = reach.get(coordinateKey(entry.via))
+  ) {
+    path.push(entry.via);
+  }
   return path;
 }
 
@@ -43,14 +65,19 @@ export class InvalidBoardSnapshotError extends Error {
 export function parseBoardSnapshot(input: unknown): BoardSnapshot {
   const result = clientWorldSnapshotSchema.safeParse(input);
   if (!result.success) throw new InvalidBoardSnapshotError(result.error);
-  return readonly(result.data);
+  const { reach, ...board } = result.data;
+  return readonly({ ...board, reach: reachTreeOf(reach, board.heroCoordinates) });
 }
 
-export function updateBoardSnapshot(
-  board: BoardSnapshot,
-  result: WorldCommandResult,
-): BoardSnapshot {
-  const hero = result.hero;
+type BoardUpdate = Pick<WorldCommandResult, 'hero' | 'revealed' | 'reach' | 'engagement'>;
+export type HeldBoardUpdate = BoardUpdate & {
+  hero: NonNullable<BoardUpdate['hero']>;
+  reach: ReachTree;
+};
+
+export function updateBoardSnapshot(board: BoardSnapshot, result: BoardUpdate): BoardSnapshot {
+  const { hero, reach } = result;
+  if (!reach) throw new InvalidReachError('Missing reach in board update');
   const revealed = new Map(
     result.revealed.map((cell) => [
       coordinateKey(cell.coordinates),
@@ -59,7 +86,7 @@ export function updateBoardSnapshot(
   );
   return readonly({
     ...board,
-    reach: result.reach === undefined ? board.reach : structuredClone(result.reach),
+    reach,
     cells: revealed.size
       ? board.cells.map((cell) => revealed.get(coordinateKey(cell.coordinates)) ?? cell)
       : board.cells,

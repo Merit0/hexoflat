@@ -2,7 +2,7 @@
 
 ## Server reach on the served board (MOVE-c2)
 
-`updateBoardSnapshot` replaces `reach` when a response carries it, including an empty array. Walk receipts use that reducer through `applyWalk`. Travel installs the destination snapshot and the battle close handler uses the existing world result path. Inventory and knowledge replies publish their validated reach projection to the world store, which applies it only to the held board.
+`updateBoardSnapshot` requires a validated `reach` tree, including an empty tree. World replies without a loaded board carry no reach and never go through the reducer. Walk receipts use the reducer through `applyWalk`; travel installs the destination snapshot. Inventory and knowledge replies publish the projection through a session listener to the same reducer for the held board.
 
 ## The world lives on the server too (D4a, 2026-11-09)
 

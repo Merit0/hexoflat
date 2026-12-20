@@ -11,38 +11,10 @@ import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { serializeWorld } from '@hexoflat/engine/world/server-world';
 import { stepWorld } from '@hexoflat/engine/world/world-commands';
 import { worldResultOf } from '@/services/inventory/world-command-result';
-import { parseBoardSnapshot, updateBoardSnapshot } from './board-snapshot';
-import { applyWalk } from './apply-walk';
+import { parseBoardSnapshot, reachTreeOf, updateBoardSnapshot } from './board-snapshot';
 import { installTravelledWorlds } from './served-world';
 
 describe('world command snapshot', () => {
-  it.each([
-    ['WORLD_MOVE_TO', applyWalk],
-    ['ANSWER_EFFORT_STEP', applyWalk],
-    ['WORLD_BATTLE(close)', updateBoardSnapshot],
-  ] as const)('REQ-MOVE-45 replaces the held reach with the %s projection', (commandId, apply) => {
-    const world = createServerWorld('silesia', 'reach', 'reach', 'hero', NO_GEAR, testGame());
-    const via = world.heroCoordinates!;
-    const [at, next] = getHexNeighbors(via);
-    const board = parseBoardSnapshot({
-      ...projectWorldForClient(serializeWorld(world), 'PLAYER'),
-      reach: [{ at, via, steps: 1, cost: 1 }],
-    });
-    const reach = [{ at: next, via, steps: 1, cost: 0 }];
-    const result = worldResultOf({
-      commandId,
-      result: 'applied',
-      reach,
-      revealed: [],
-      hero: null,
-      events: [],
-      effects: [],
-      aggregates: {},
-    });
-
-    expect(apply(board, result).reach).toEqual(reach);
-  });
-
   it('REQ-MOVE-45 installs the destination reach from WORLD_TRAVEL', () => {
     const world = createServerWorld('silesia', 'destination', 'reach', 'hero', NO_GEAR, testGame());
     const via = world.heroCoordinates!;
@@ -65,7 +37,7 @@ describe('world command snapshot', () => {
     installTravelledWorlds(result, arrive);
 
     expect(arrive).toHaveBeenCalledWith(
-      expect.objectContaining({ boardId: destination.boardId, reach }),
+      expect.objectContaining({ boardId: destination.boardId, reach: reachTreeOf(reach, via) }),
     );
   });
 
@@ -93,6 +65,7 @@ describe('world command snapshot', () => {
     const response = {
       commandId: 'answer',
       result: 'applied' as const,
+      reach: [],
       revealed: [],
       hero: null,
       effects: [],
@@ -143,20 +116,16 @@ describe('world command snapshot', () => {
     const revealed = revealedCellsOf(outcome.world, hidden, 'PLAYER');
 
     const updated = updateBoardSnapshot(snapshot, {
-      ok: true,
+      reach: reachTreeOf([]),
       revealed,
       hero: outcome.progress.presence,
       engagement: null,
-      events: [],
-      effects: [],
-      steps: [],
-      serverNowMs: null,
     });
 
     expect(revealed.length).toBeGreaterThan(0);
     expect(updated).toEqual({
       ...projectWorldForClient(serializeWorld(outcome.world), 'PLAYER'),
-      reach: [],
+      reach: reachTreeOf([]),
     });
     expect(snapshot.heroCoordinates).not.toEqual(updated.heroCoordinates);
   });

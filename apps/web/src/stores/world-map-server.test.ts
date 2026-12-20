@@ -14,6 +14,7 @@ import { useHeroInventoryStore } from './hero-inventory-store';
 import { useHeroToolStore } from './hero-tool-store';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import {
+  fakeEnsureWorld,
   fakePresence,
   fakeStoredWorld,
   fakeStoredWorldOf,
@@ -23,7 +24,8 @@ import { holdServedWorld, fakeStandIn, seedFakeSession } from '@/test-support/fa
 import { useHeroStore } from './hero-store';
 import { useWorldMapStore } from './world-map-store';
 import { readCachedWorld } from '@/services/world/served-world';
-import { cacheServerWorld } from '@/services/player/world-sync';
+import { parseBoardSnapshot } from '@/services/world/board-snapshot';
+import { rememberServerWorld } from '@/services/player/world-sync';
 import { inventorySession } from '@/services/inventory/inventory-session';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
@@ -83,11 +85,11 @@ describe('a world the server holds', () => {
   it('REQ-CMD-04 uses the server quest bindings for each snapshot', () => {
     const { world } = setup();
     const snapshot = readCachedWorld('silesia')!;
-    cacheServerWorld({ ...snapshot, questEntrances: { seeker: 'entrance-object' } });
+    rememberServerWorld({ ...snapshot, questEntrances: { seeker: 'entrance-object' } });
     world.goToLocation('silesia');
     expect(world.snapshot?.questEntrances).toEqual({ seeker: 'entrance-object' });
 
-    cacheServerWorld({ ...snapshot, boardId: 'replacement-map' });
+    rememberServerWorld({ ...snapshot, boardId: 'replacement-map' });
     world.goToLocation('silesia');
     expect(world.snapshot?.questEntrances).toBeUndefined();
   });
@@ -109,6 +111,9 @@ describe('a world the server holds', () => {
     const moved = await world.stepOnServer(target);
 
     expect(moved.moved).toBe(true);
+    const reach = parseBoardSnapshot(fakeEnsureWorld('silesia')).reach;
+    expect(reach.size).toBeGreaterThan(0);
+    expect(world.snapshot?.reach).toEqual(reach);
     expect(hero.heroCoordinates).toEqual(target);
     expect(hero.hero.heroSteps).toBe(1);
     expect(world.snapshot!.cells.filter((cell) => cell.kind === 'hidden').length).toBeLessThan(

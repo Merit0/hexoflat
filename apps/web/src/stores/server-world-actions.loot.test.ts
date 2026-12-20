@@ -1,6 +1,6 @@
 import { projectWorldSnapshot } from '@hexoflat/engine/world/client-projection';
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
-import { parseBoardSnapshot } from '@/services/world/board-snapshot';
+import { parseBoardSnapshot, reachTreeOf } from '@/services/world/board-snapshot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
@@ -69,6 +69,7 @@ function resultOf(outcome: ReturnType<typeof actWorld>): WorldCommandResult {
   if (!outcome.ok) throw new Error(outcome.code);
   return {
     ok: true,
+    reach: reachTreeOf([]),
     revealed: [],
     hero: {
       locationKey: outcome.world.locationKey,
@@ -89,6 +90,7 @@ function bareResult(
 ): WorldCommandResult {
   return {
     ok: true,
+    reach: reachTreeOf([]),
     revealed: [],
     hero: null,
     events,

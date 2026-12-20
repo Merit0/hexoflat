@@ -6,7 +6,7 @@ import type { Presence } from '@hexoflat/engine';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { setAuthToken } from '@/api/auth-token';
 import { inventorySession, resetInventorySession } from '@/services/inventory/inventory-session';
-import { applyProgress } from '@/services/inventory/inventory-sync';
+import { applyProgress, bindPlayerReachListener } from '@/services/inventory/inventory-sync';
 import { vi } from 'vitest';
 import { apiClient } from '@/api/client';
 import HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
@@ -17,7 +17,11 @@ import {
   rememberServerWorld,
   resetWorldSync,
 } from '@/services/player/world-sync';
-import { parseBoardSnapshot, type BoardSnapshot } from '@/services/world/board-snapshot';
+import {
+  parseBoardSnapshot,
+  reachTreeOf,
+  type BoardSnapshot,
+} from '@/services/world/board-snapshot';
 import {
   fakeEnsureWorld,
   fakeInventoryRow,
@@ -63,6 +67,7 @@ export function seedFakeSession(
   resetInventorySession();
   inventorySession.heroId = heroId;
   inventorySession.status = 'live';
+  bindPlayerReachListener((update) => useWorldMapStore().applyBoardProjection(update));
   const { aggregates } = snapshot();
   applyProgress(aggregates.progress);
   inventorySession.claimedRewards = ['camp-first-chest'];
@@ -117,15 +122,21 @@ export function fakeStandAt(locationKey: LocationKey, at: IHexCoordinates): void
 
 export function showFakeHeroAt(at: IHexCoordinates): void {
   const world = useWorldMapStore();
-  const board = world.snapshot ?? {
-    boardId: world.currentMapId ?? 'position-fixture',
-    contentVersion: CONTENT_VERSION,
-    locationKey: world.currentLocationKey,
-    descriptor: null,
-    dropContext: DEFAULT_DROP_CONTEXT,
-    cells: [],
-    reach: [],
-    engagement: null,
-  };
-  world.swapMap({ kind: 'updated', served: parseBoardSnapshot({ ...board, heroCoordinates: at }) });
+  const board =
+    world.snapshot ??
+    parseBoardSnapshot({
+      boardId: world.currentMapId ?? 'position-fixture',
+      contentVersion: CONTENT_VERSION,
+      locationKey: world.currentLocationKey,
+      descriptor: null,
+      dropContext: DEFAULT_DROP_CONTEXT,
+      cells: [],
+      reach: [],
+      engagement: null,
+      heroCoordinates: at,
+    });
+  world.swapMap({
+    kind: 'updated',
+    served: { ...board, heroCoordinates: at, reach: reachTreeOf([]) },
+  });
 }

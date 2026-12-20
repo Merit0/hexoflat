@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { computed, createApp, defineComponent, h, nextTick, ref, shallowRef, type App } from 'vue';
+import { computed, createApp, h, nextTick, ref, shallowRef, type App } from 'vue';
+import { createPinia, setActivePinia } from 'pinia';
 import { Container, EventBoundary, FederatedPointerEvent, Ticker } from 'pixi.js';
-import { calcHexPixelPosition } from '@hexoflat/engine/utils/hex-utils';
+import { calcHexPixelPosition, coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import { projectWorldSnapshot } from '@hexoflat/engine/world/client-projection';
@@ -10,7 +11,11 @@ import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import { HEX_WORLD_SIZE, IDENTITY_CAMERA } from '@/render/board-camera';
 import { PORTAL_FX } from '@/render/portal-fx-config';
 import { playPortalEnter, portalFxBusy } from '@/render/portal-fx';
-import { parseBoardSnapshot, type BoardSnapshot } from '@/services/world/board-snapshot';
+import {
+  parseBoardSnapshot,
+  reachTreeOf,
+  type BoardSnapshot,
+} from '@/services/world/board-snapshot';
 import { applyWalk } from '@/services/world/apply-walk';
 import {
   cacheServedDocument,
@@ -24,6 +29,15 @@ import * as inventorySync from '@/services/inventory/inventory-sync';
 import * as heroLayers from '@/render/layers/hero-layer';
 import * as previewLayers from '@/render/layers/move-preview-layer';
 import { i18n } from '@/i18n';
+import { useWorldMapStore } from '@/stores/world-map-store';
+import { useBattleStore } from '@/stores/battle-store';
+import { useSquadFlow } from '@/services/squads/squad-flow';
+import { fakeBoardSnapshot, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
+import {
+  fakeEndBattle,
+  fakeEngageSquad,
+  fakeWorldSnapshot,
+} from '@/test-support/fake-battle-fixtures';
 import { useHexBoard } from './use-hex-board';
 
 const canvasApp = vi.hoisted(() => ({ create: vi.fn() }));
@@ -34,11 +48,14 @@ vi.mock('@/render/texture-cache', async () => {
 });
 
 vi.mock('@/render/pixi-app', () => ({ createHexBoardApp: canvasApp.create }));
+vi.mock('@/services/player/player-socket', async () =>
+  (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
+);
 
 const PORTAL = { columnIndex: 4, rowIndex: 4 };
 const HERO_AFTER_STEP = { columnIndex: 3, rowIndex: 2 };
 const snapshot = shallowRef<BoardSnapshot | null>(null);
-const availableWill = ref<number | null>(50);
+const availableWill = ref(50);
 let now = 1_000;
 let app: App | null = null;
 let worldContainer: Container;
@@ -48,24 +65,24 @@ function boardSnapshot(location: LocationKey): BoardSnapshot {
   return parseBoardSnapshot(projectWorldSnapshot(serializeWorld(world), 'PLAYER', []));
 }
 
-const Board = defineComponent({
-  setup() {
-    useHexBoard({
-      canvasRef: ref(document.createElement('canvas')),
-      canvasSize: computed(() => ({ width: 800, height: 600 })),
-      camera: computed(() => IDENTITY_CAMERA),
-      snapshot: computed(() => snapshot.value),
-      availableWill: computed(() => availableWill.value),
-      costLabel: (cost) => i18n.global.t('world.moveCost', { cost }),
-      onCellClick: () => {},
-    });
-    return () => h('div');
-  },
-});
-
-async function mountBoard(initial: BoardSnapshot) {
+async function mountBoard(initial: BoardSnapshot, setup?: () => void) {
   snapshot.value = initial;
-  app = createApp(Board);
+  app = createApp({
+    setup() {
+      setup?.();
+      useHexBoard({
+        canvasRef: ref(document.createElement('canvas')),
+        canvasSize: computed(() => ({ width: 800, height: 600 })),
+        camera: computed(() => IDENTITY_CAMERA),
+        snapshot: computed(() => snapshot.value),
+        availableWill: computed(() => availableWill.value),
+        costLabel: (cost) =>
+          cost === 0 ? i18n.global.t('hexInfo.free') : i18n.global.t('hexInfo.will', { n: cost }),
+        onCellClick: () => {},
+      });
+      return () => h('div');
+    },
+  }).use(i18n);
   app.mount(document.createElement('div'));
   await nextTick();
   await nextTick();
@@ -88,6 +105,7 @@ function position(coordinates: NonNullable<BoardSnapshot['heroCoordinates']>) {
 function appliedStep(board: BoardSnapshot): inventorySync.WorldCommandResult {
   return {
     ok: true,
+    reach: board.reach,
     mapId: board.boardId,
     hero: {
       locationKey: board.locationKey,
@@ -121,13 +139,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function previewBoard() {
+function previewBoard(cost = 2) {
   const initial = boardSnapshot('silesia');
   const via = initial.heroCoordinates!;
   const [unreachable, target] = initial.cells.filter((cell) => cell.kind === 'revealed');
   const hidden = initial.cells.find((cell) => cell.kind === 'hidden')!;
-  const reach = [{ at: target.coordinates, via, steps: 1, cost: 2 }];
-  return { initial: { ...initial, reach }, unreachable, hidden, target };
+  const reach = [{ at: target.coordinates, via, steps: 1, cost }];
+  return { initial: { ...initial, reach: reachTreeOf(reach, via) }, unreachable, hidden, target };
 }
 
 function hoverCell(board: BoardSnapshot, cell: BoardSnapshot['cells'][number]) {
@@ -137,22 +155,26 @@ function hoverCell(board: BoardSnapshot, cell: BoardSnapshot['cells'][number]) {
 }
 
 function watchPreview() {
-  const sync = vi.fn();
+  const sync = vi.fn<previewLayers.MovePreviewLayer['sync']>();
   vi.spyOn(previewLayers, 'createMovePreviewLayer').mockReturnValue({ sync, destroy: vi.fn() });
   return sync;
 }
 
 describe('world reach preview', () => {
   it.each(['hidden', 'unreachable'] as const)(
-    'REQ-MOVE-47 omits a %s hover preview',
+    'REQ-MOVE-47 clears the preview on a %s hover',
     async (kind) => {
-      const { initial, [kind]: target } = previewBoard();
+      const { initial, target, [kind]: next } = previewBoard();
       const sync = watchPreview();
       await mountBoard(initial);
-
       await hoverCell(initial, target);
+      expect(sync.mock.lastCall?.[0]).toHaveProperty('marker.kind', 'cost');
 
-      expect(sync).not.toHaveBeenCalled();
+      await hoverCell(initial, next);
+
+      expect(sync).toHaveBeenLastCalledWith(
+        expect.objectContaining({ marker: null, segments: [] }),
+      );
     },
   );
 
@@ -172,19 +194,48 @@ describe('world reach preview', () => {
     );
   });
 
-  it('REQ-MOVE-49 clears a visible preview when battle opens', async () => {
-    const { initial, target } = previewBoard();
+  async function prepareBattlePreview() {
+    setActivePinia(createPinia());
+    seedFakeSession('hero-preview');
+    fakeStandIn('silesia');
+    const initial = fakeBoardSnapshot('silesia');
+    const [targetEntry, foe] = [...initial.reach.values()].filter(({ steps }) => steps === 1);
+    const target = initial.cells.find(
+      ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(targetEntry.at),
+    )!;
+    const world = useWorldMapStore();
+    world.swapMap({ kind: 'served', served: initial });
     const sync = watchPreview();
-    await mountBoard(initial);
+    await mountBoard(initial, useSquadFlow);
     await hoverCell(initial, target);
-    expect(sync).toHaveBeenCalledOnce();
+    const battle = useBattleStore();
+    battle.engage(fakeEngageSquad(foe.at));
+    return { world, battle, sync };
+  }
 
-    availableWill.value = null;
+  it('REQ-MOVE-49 a real battle start clears a visible preview through empty reach', async () => {
+    const { world, battle, sync } = await prepareBattlePreview();
+    expect(sync.mock.lastCall?.[0]).toHaveProperty('marker.kind', 'cost');
+
+    expect(await battle.start()).toBe(true);
+    snapshot.value = world.snapshot;
     await nextTick();
 
-    expect(sync).toHaveBeenLastCalledWith(
-      expect.objectContaining({ segments: [], markerCoord: null }),
-    );
+    expect(world.snapshot?.reach.size).toBe(0);
+    expect(sync).toHaveBeenLastCalledWith(expect.objectContaining({ segments: [], marker: null }));
+  });
+
+  it('REQ-MOVE-45 a real battle close replaces empty reach with the current tree', async () => {
+    const { world, battle } = await prepareBattlePreview();
+    expect(await battle.start()).toBe(true);
+    fakeEndBattle('victory');
+    battle.projection = fakeWorldSnapshot().battleView;
+
+    expect(await battle.leave()).toBe(true);
+
+    const closed = fakeBoardSnapshot('silesia');
+    expect(closed.reach.size).toBeGreaterThan(0);
+    expect(world.snapshot?.reach).toEqual(closed.reach);
   });
 
   it('REQ-MOVE-49 clears a visible preview during walk animation', async () => {
@@ -206,7 +257,7 @@ describe('world reach preview', () => {
     });
     await mountBoard(initial);
     await hoverCell(initial, target);
-    expect(sync).toHaveBeenCalledOnce();
+    expect(sync.mock.lastCall?.[0]).toHaveProperty('marker.kind', 'cost');
 
     const playback = walkOnServerWorld(
       { locationKey: initial.locationKey, mapId: initial.boardId, heldBoard: () => snapshot.value },
@@ -217,7 +268,7 @@ describe('world reach preview', () => {
     try {
       await vi.waitFor(() =>
         expect(sync).toHaveBeenLastCalledWith(
-          expect.objectContaining({ segments: [], markerCoord: null }),
+          expect.objectContaining({ segments: [], marker: null }),
         ),
       );
     } finally {
@@ -227,19 +278,23 @@ describe('world reach preview', () => {
   });
 
   it.each([
-    ['en', '2 Will'],
-    ['uk', '2 Волі'],
-  ] as const)('REQ-MOVE-50 translates the cost in %s', async (locale, costLabel) => {
+    ['en', 2, '2 Will'],
+    ['uk', 2, '2 Волі'],
+    ['en', 0, 'Free'],
+    ['uk', 0, 'Безкоштовно'],
+  ] as const)('REQ-MOVE-50 translates the %s cost %i', async (locale, cost, label) => {
     const original = i18n.global.locale.value;
     i18n.global.locale.value = locale;
     try {
-      const { initial, target } = previewBoard();
+      const { initial, target } = previewBoard(cost);
       const sync = watchPreview();
       await mountBoard(initial);
 
       await hoverCell(initial, target);
 
-      expect(sync).toHaveBeenLastCalledWith(expect.objectContaining({ costLabel }));
+      expect(sync).toHaveBeenLastCalledWith(
+        expect.objectContaining({ marker: { kind: 'cost', at: target.coordinates, label } }),
+      );
     } finally {
       i18n.global.locale.value = original;
     }
@@ -254,7 +309,7 @@ describe('world snapshot renderer', () => {
 
       await mountBoard(initial);
 
-      expect(worldContainer.children).toHaveLength(2);
+      expect(worldContainer.children).toHaveLength(3);
       expect(worldContainer.children[0].children).toHaveLength(initial.cells.length);
     },
   );
@@ -336,7 +391,10 @@ describe('world snapshot renderer', () => {
       const destination = { ...boardSnapshot('silesia-north'), boardId: 'north-board' };
       const travel =
         stopReason === 'MAP_CONNECTOR'
-          ? { locationKey: destination.locationKey, world: destination }
+          ? {
+              locationKey: destination.locationKey,
+              world: { ...destination, reach: [...destination.reach.values()] },
+            }
           : undefined;
       const final = travel ? destination : { ...source, heroCoordinates: target };
       const route = vi.spyOn(locationNavigator, 'routeToLocation').mockResolvedValue();

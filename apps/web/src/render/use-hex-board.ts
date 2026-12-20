@@ -18,7 +18,7 @@ import { fogLookForBoardKind } from '@/render/fog-look';
 import { createHexBoardApp } from '@/render/pixi-app';
 import { createTilesLayer } from '@/render/layers/tiles-layer';
 import { createHeroLayer } from '@/render/layers/hero-layer';
-import { createMovePreviewLayer, type MovePreviewLayer } from '@/render/layers/move-preview-layer';
+import { createMovePreviewLayer } from '@/render/layers/move-preview-layer';
 import { registerPortalFx } from '@/render/portal-fx';
 
 interface UseHexBoardOptions {
@@ -26,19 +26,15 @@ interface UseHexBoardOptions {
   canvasSize: ComputedRef<PaneSize>;
   camera: ComputedRef<BoardCamera>;
   snapshot: ComputedRef<BoardSnapshot | null>;
-  availableWill: ComputedRef<number | null>;
+  availableWill: ComputedRef<number>;
   costLabel(cost: number): string;
   onCellClick: (coordinates: IHexCoordinates) => void;
   onBoardReady?: () => void;
 }
 
-function showMovePreview(board: BoardSnapshot | null, at: IHexCoordinates, will: number | null) {
-  if (!board?.heroCoordinates || board.engagement || will === null) return null;
-  const key = coordinateKey(at);
-  const cell = board.cells.find(({ coordinates }) => coordinateKey(coordinates) === key);
-  if (cell?.kind !== 'revealed') return null;
-  const entry = board.reach.find(({ at }) => coordinateKey(at) === key);
-  if (!entry) return null;
+function movePreviewAt(board: BoardSnapshot | null, at: IHexCoordinates, will: number) {
+  const entry = board?.reach.get(coordinateKey(at));
+  if (!board || !entry) return null;
   return {
     segments: pathOf(board.reach, at).slice(0, -1),
     reachable: entry.cost <= will,
@@ -85,7 +81,8 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       worldContainer: board.worldContainer,
       onCellClick: (cell) => opts.onCellClick(cell.coordinates),
       onCellHover: (cell) => {
-        hover.value = cell && { at: cell.coordinates, boardId: displayedBoardId };
+        hover.value =
+          cell?.kind === 'revealed' ? { at: cell.coordinates, boardId: displayedBoardId } : null;
       },
     });
     const heroLayer = createHeroLayer({
@@ -98,27 +95,25 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       release: () => heroLayer.releasePortal(),
     });
 
-    let previewLayer: MovePreviewLayer | undefined;
+    const previewLayer = createMovePreviewLayer({
+      worldContainer: board.worldContainer,
+      getTileSize: () => HEX_WORLD_SIZE,
+    });
     const stopPreview = watchEffect(() => {
       const { value: snapshot } = opts.snapshot;
       const hovered = hover.value;
       const preview =
         hovered && hovered.boardId === snapshot?.boardId && !playing.value
-          ? showMovePreview(snapshot, hovered.at, opts.availableWill.value)
+          ? movePreviewAt(snapshot, hovered.at, opts.availableWill.value)
           : null;
-      if (preview) {
-        previewLayer ??= createMovePreviewLayer({
-          worldContainer: board.worldContainer,
-          getTileSize: () => HEX_WORLD_SIZE,
-        });
-      }
-      previewLayer?.sync({
+      previewLayer.sync({
         segments: preview?.segments ?? [],
         reachable: preview?.reachable ?? false,
         effort: false,
-        markerCoord: preview && hovered ? hovered.at : null,
-        markerKind: 'move',
-        costLabel: preview ? opts.costLabel(preview.cost) : undefined,
+        marker:
+          preview && hovered
+            ? { kind: 'cost', at: hovered.at, label: opts.costLabel(preview.cost) }
+            : null,
       });
     });
 
@@ -181,7 +176,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
 
     dispose = () => {
       stopPreview();
-      previewLayer?.destroy();
+      previewLayer.destroy();
       stopCells();
       stopHero();
       stopCamera();

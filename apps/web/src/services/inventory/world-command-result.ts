@@ -10,6 +10,12 @@ import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import type { WorldEffect } from '@hexoflat/engine/world/server-ports';
 import type { PlayerCommandResponse, WorldCommandResponse } from '@/services/player/player-socket';
+import {
+  InvalidReachError,
+  reachTreeOf,
+  type HeldBoardUpdate,
+  type ReachTree,
+} from '@/services/world/board-snapshot';
 
 export type TWorldCommand =
   | 'DEV_RESET_DELVES'
@@ -30,7 +36,7 @@ export interface WorldCommandResult {
   ok: boolean;
   code?: string;
   at?: z.infer<typeof cellCoordinatesSchema>;
-  reach?: z.infer<typeof worldReachSchema>;
+  reach?: ReachTree;
   tokenEvents?: WorldCommandResponse['tokenEvents'];
   revealed: WorldCommandResponse['revealed'];
   hero: WorldCommandResponse['hero'];
@@ -87,21 +93,33 @@ export class InvalidWorldResponseError extends Error {
 type IncomingWorldResponse = Omit<WorldCommandResponse, 'revealed'> & {
   revealed: unknown;
   reach?: unknown;
+  walk?: unknown;
+  at?: unknown;
 };
 
 export function worldResultOf(response: IncomingWorldResponse, mapId?: string): WorldCommandResult {
-  const receipt = 'walk' in response ? response.walk : undefined;
   const projection = worldProjectionSchema.safeParse({
     revealed: response.revealed,
     reach: response.reach,
     hero: response.hero,
     engagement: response.engagement,
-    walk: receipt,
-    at: 'at' in response ? response.at : undefined,
+    walk: response.walk,
+    at: response.at,
   });
-  if (!projection.success) throw new InvalidWorldResponseError(projection.error);
+  if (!projection.success) {
+    if (projection.error.issues.some(({ path }) => path[0] === 'reach'))
+      throw new InvalidReachError(projection.error);
+    throw new InvalidWorldResponseError(projection.error);
+  }
+  const { reach, ...fields } = projection.data;
+  if (!reach && (response.result === 'applied' || fields.hero))
+    throw new InvalidReachError('Missing reach in loaded world response');
+  const walkedTo =
+    !response.travel && !response.replayed ? fields.walk?.steps.at(-1)?.coordinates : undefined;
+  const origin = response.result === 'applied' ? (walkedTo ?? fields.hero?.coordinates) : undefined;
   const common = {
-    ...projection.data,
+    ...fields,
+    ...(reach ? { reach: reachTreeOf(reach, origin) } : {}),
     travel: response.travel,
     tokenEvents: response.tokenEvents,
     events: response.events as DomainEvent[],
@@ -119,32 +137,32 @@ export function worldResultOf(response: IncomingWorldResponse, mapId?: string): 
   return { ...common, ...status };
 }
 
-let playerReachListener: ((result: WorldCommandResult) => void) | undefined;
+const playerReachSchema = revealedCellsResponseSchema.extend({ reach: worldReachSchema });
+export type PlayerReachListener = (update: HeldBoardUpdate) => void;
 
-export function bindPlayerReach(listener: NonNullable<typeof playerReachListener>): void {
-  playerReachListener = listener;
+export class UnboundPlayerReachListenerError extends Error {
+  readonly code = 'UNBOUND_PLAYER_REACH_LISTENER';
+
+  constructor() {
+    super('Player reach received before the session listener was bound');
+    this.name = 'UnboundPlayerReachListenerError';
+  }
 }
 
 export function publishPlayerReach(
   response: PlayerCommandResponse,
   hero: WorldCommandResponse['hero'],
+  listener: PlayerReachListener | null,
 ): void {
-  if (!hero || !('reach' in response) || response.reach === undefined) return;
-  const { reach, result, commandId, aggregates } = response;
+  if (!('reach' in response) || response.reach === undefined) return;
+  if (!hero) throw new InvalidReachError('Missing hero position in player reach response');
+  if (!listener) throw new UnboundPlayerReachListenerError();
   const revealed = 'revealed' in response ? response.revealed : undefined;
-  playerReachListener?.(
-    worldResultOf(
-      {
-        result,
-        commandId,
-        aggregates,
-        reach,
-        revealed,
-        hero,
-        events: [],
-        effects: [],
-      },
-      hero.mapId,
-    ),
-  );
+  const projection = playerReachSchema.safeParse({ reach: response.reach, revealed });
+  if (!projection.success) throw new InvalidReachError(projection.error);
+  listener({
+    hero,
+    revealed: projection.data.revealed,
+    reach: reachTreeOf(projection.data.reach, hero.coordinates),
+  });
 }

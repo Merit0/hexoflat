@@ -82,8 +82,17 @@ async function settleClosed(reply: BattleReply): Promise<void> {
 }
 
 function bindBattleBridge() {
+  const world = useWorldMapStore();
   useBattleStore().bindBridge({
-    request: sendBattle,
+    async request(request) {
+      const reply = await sendBattle(request);
+      const { result } = reply;
+      if (!reply.closed && result?.hero && result.reach) {
+        const { hero, reach, revealed, engagement } = result;
+        world.applyBoardProjection({ hero, reach, revealed, engagement });
+      }
+      return reply;
+    },
     onStep(step) {
       furnishDeploy();
       logBattleEvents(step.events, step.battle);
