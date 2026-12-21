@@ -1,6 +1,6 @@
 ---
 name: hexoflat-render
-description: How the PixiJS hex-board renderer is wired in apps/web/src/render — layers, the dirty-tile flush, world-unit hex sizing with the board camera, and the board-ready signal. Use when a task touches apps/web/src/render/**, adds or changes a visual layer on the hex board, deals with tile sprites, hex pixel geometry, canvas sizing or scaling, or when something renders in the wrong place or not at all.
+description: How the PixiJS hex-board renderer is wired in apps/web/src/render — layers, server snapshot cells by boardId, world-unit hex sizing with the board camera, and the board-ready signal. Use when a task touches apps/web/src/render/**, adds or changes a visual layer on the hex board, deals with tile sprites, hex pixel geometry, canvas sizing or scaling, or when something renders in the wrong place or not at all.
 ---
 
 # The hex-board renderer
@@ -17,7 +17,6 @@ board-camera.ts      world hex size, fit/follow camera, world->screen mapping
 hex-geometry.ts      hex pixel math
 texture-cache.ts     texture reuse; preloadTextures(paths) awaits loads
 token-utils.ts       token drawing helpers
-tile-dirty-tracker.ts  which tiles changed since the last flush
 layers/
   tiles-layer.ts          the board itself (hover/move callbacks get a `TilePointer`: cursor x/y plus an `anchor` {centerX, top, bottom} of the hex in screen px, camera included; the hex hover card positions itself from it). A board token's sprite is its content `spritePath` (`render/content-sprites.test.ts` checks every file). The tile sync draws secret-path clues and confirmed numbers in green, and unconfirmed choices in white.
   hero-layer.ts
@@ -36,21 +35,9 @@ layers/
 
 Do not reach into Pinia stores from inside a layer. Layers receive data; the seam reads the stores. (`use-hex-board.ts` itself does import two stores today — that is existing wiring, not a pattern to copy into new layers.)
 
-## Dirty-tile flushing — the part that bites
+## World board snapshot
 
-Deep-watching the whole tiles array on every mutation is too expensive, so the board tracks which tiles changed:
-
-- Mutating code calls `markTileDirty` / `markTilesDirty` / `markAllTilesDirty` on `world-map-store`.
-- Those add ids to `tile-dirty-tracker.ts` and bump a shallow `dirtyTick` counter.
-- The tiles-layer watcher watches `dirtyTick` (cheap), then calls `consumeDirtyTileIds()` to get the set and clear it.
-
-**The trap:** this is hand-maintained. Mutate a tile without marking it dirty and the change is invisible on screen until something else forces a redraw — with no error anywhere. Any new code path that mutates tiles must mark them.
-
-Use `markAllTilesDirty()` as the safety net whenever the exact changed set is not cheaply knowable (fresh map, load from storage, a `WORLD_TICK` reporting `changed` with no per-tile detail, location switch).
-
-> Direction of travel: `dirtyTick` is a lossy re-derivation of information the engine already emits as domain events, and the plan is to drive the renderer from the event stream instead. Until that happens, keep marking tiles.
-
-`useSquadViews` also reads `dirtyTick` so revealing or removing a squad refreshes the watch layer. In delves the layer receives the union of existing board hexes within the projected vision radius of revealed squads, including hexes under fog.
+`useHexBoard` reads `cells` from the active server snapshot. It tracks the displayed `boardId` for hover and walk playback. Playback consumes the server's per-step reveals, then syncs the layers from the active snapshot.
 
 ## Sizing: world units + a camera
 
@@ -91,7 +78,7 @@ Read only the file of the topic you touch. Paths are relative to this skill.
 
 - [ ] New visual = new layer file + `UseHexBoardOptions` entry + lifecycle wiring
 - [ ] Layers receive data; they do not read Pinia
-- [ ] Every new tile mutation path marks tiles dirty
+- [ ] World layers read cells from the server snapshot for the displayed boardId
 - [ ] Hex size comes only from `board-camera.ts`; overlays position through the camera; pane `ResizeObserver` left intact
 - [ ] A new always-needed sprite is in a preload list (`battleAssetPaths` for battle), not left to lazy load
 - [ ] Anything gating on board readiness uses `onBoardReady`, not `onMounted`

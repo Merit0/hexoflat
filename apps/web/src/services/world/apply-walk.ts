@@ -4,7 +4,7 @@ import type {
 } from '@/services/inventory/world-command-result';
 import { updateBoardSnapshot, type BoardSnapshot } from './board-snapshot';
 
-export function walkRevealedCells(result: WorldCommandResult): WorldCommandResult['revealed'] {
+function walkRevealedCells(result: WorldCommandResult): WorldCommandResult['revealed'] {
   return [...(result.walk?.steps.flatMap((step) => step.revealed) ?? []), ...result.revealed];
 }
 

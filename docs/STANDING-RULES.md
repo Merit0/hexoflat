@@ -89,7 +89,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - A hero with `presence: null` (new hero) may enter only the camp; API tests move the hero with `placeHeroIn` (`world-test-support.ts`), web tests with `fakeStandIn(location)`.
 - **Expedition documents:** only 3 MB per document remains
 - **Expedition documents:** reintroduce key-count and total-size limits if keys become dynamic
-- `swapActiveMap` is the only writer of `world.map`/`descriptor`/`currentMapId`/`currentLocationKey`/`worldLoadError`
+- `updateBoardSnapshot` reduces server replies for the held board. `swapActiveMap` installs the snapshot and owns writes to `snapshot`, `descriptor`, `currentMapId`, `currentLocationKey` and `worldLoadError`.
 - Rule "drop the render, never the server's effect": an accepted step/action/travel/crossing/portal answer for a map no longer shown goes to `keepStaleAnswer` (caches travelled documents, `reportStaleAnswer`), and `use-presence-route` stops the hand and runs the held-map recovery once.
 
 ## Quests

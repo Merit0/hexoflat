@@ -89,7 +89,7 @@ Server and web
 
 - Command envelope `{ commandId, heroId, aggregate, expectedRevision, command }`, idempotent, revision-checked, journaled in one transaction.
 - Login shell knows no game: `user-store` is auth only, game code navigates via `appRouter()`, content is validated in the API, never in the browser.
-- `swapActiveMap` is the only map writer; a late answer drops the render, never the server's effect. Tickers only via `subscribeTicker`.
+- `updateBoardSnapshot` reduces server replies and `swapActiveMap` installs the active snapshot. A late answer drops the render, never the server's effect. Tickers only via `subscribeTicker`.
 - New verbs/headers go to `apps/api/src/cors.ts`. `DEV_*` needs `e2eFixturesEnabled()`. Expedition documents: 3 MB each.
 - Tools: `pnpm --filter @hexoflat/api seed-hero|hero-history|hero-rollback`. Data SQL (`0009`, `0012`, `0013`) is run by hand on the dev DB (it keeps no drizzle journal). A new document shape gets a new format name.
 - Stack decisions: Drizzle, custom JWT, Playwright, REST + WebSocket; no Prisma, Keycloak, Cypress. No new import cycles (`KNOWN_CYCLE_FILES` is frozen).
@@ -111,6 +111,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- WB-1i: world rendering reads server snapshot cells by boardId. The client map model, TileDiff and dirty-tile tracking are gone.
 - WB-1h: the dev board bridge loads behind DEV, recipe preview draws draft cells, and live diagnostics read the matching board snapshot.
 - WB-1g close-out: Return Scroll ignores duplicate USE while pending, reports portal refusals, and removes unused portal FX. REQ-JR-09 is green.
 - WB-1g: Return Scroll sends world portal commands from the board snapshot. Local portal preview, entry and tool locks are gone, and quest hand input stays active.
@@ -154,7 +155,7 @@ Roadmap
 - D9a: deterministic delve statistics and calibrated Will thresholds, REQ-DELVE-018 active
 - D8: boss victory reveals the exit portal and closes the delve on departure
 - D7: guarded cave chest and a consumable key for its descent
-- D6b-2: entry quest return, descent reveal animation and Chromium coverage
+- D6b-2: entry quest return and Chromium coverage. WB-1i removed the descent reveal animation until the delve-entrance token group restores it from the server response’s revealed cells.
 - D6b-1: entry Seeker quest returns to the held level and reveals descent
 - D6a: internal board effects and hidden entry descent
 - D5b: visible squad zones tinted on the delve board
