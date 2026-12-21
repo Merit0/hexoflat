@@ -59,7 +59,6 @@ describe('a world the server holds', () => {
     expect(world.currentMapId).toBe('served-map');
     expect(hero.heroCoordinates).toEqual(served.heroCoordinates);
     expect(world.snapshot).toEqual(readCachedWorld('silesia'));
-    expect(world.map).toBeNull();
   });
 
   it('REQ-CMD-04 uses the server quest bindings for each snapshot', () => {

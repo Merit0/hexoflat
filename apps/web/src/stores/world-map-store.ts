@@ -24,13 +24,11 @@ import {
 } from '@/services/world/board-snapshot';
 import { holdsPlace } from '@/services/world/held-map';
 import { defineStore } from 'pinia';
-import HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { useHeroStore } from '@/stores/hero-store';
 import { useGameEventsStore } from '@/stores/game-events-store';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import { isViewingOtherWorldLocation, routeToLocation } from '@/services/world/location-navigator';
-import { tileDirtyTracker } from '@/render/tile-dirty-tracker';
 import { heldLocationKey } from '@/services/world/presence-location';
 
 import { useBattleStore } from '@/stores/battle-store';
@@ -64,7 +62,6 @@ function cachedSwapOf(locationKey: LocationKey, unsupportedSave = false): MapSwa
 
 export const useWorldMapStore = defineStore('world-map-store', {
   state: () => ({
-    map: null as HexMapModel | null,
     snapshot: null as BoardSnapshot | null,
     descriptor: null as BoardSnapshot['descriptor'],
     woodCollected: 0,
@@ -72,10 +69,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
     currentLocationKey: initialLocationKey(),
     currentMapId: null as string | null,
     worldLoadError: null as WorldLoadError | null,
-
-    // Bumped whenever dirtyTileIds gains entries — the render layer watches
-    // this (cheap, shallow) instead of deep-watching the tiles array itself.
-    dirtyTick: 0,
   }),
 
   getters: {
@@ -83,29 +76,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
   },
 
   actions: {
-    markTileDirty(coordinates: IHexCoordinates) {
-      tileDirtyTracker.add(coordinates);
-      this.dirtyTick += 1;
-    },
-
-    markTilesDirty(coordinatesList: IHexCoordinates[]) {
-      if (!coordinatesList.length) return;
-      tileDirtyTracker.addMany(coordinatesList);
-      this.dirtyTick += 1;
-    },
-
-    markAllTilesDirty() {
-      if (!this.snapshot) return;
-      tileDirtyTracker.addMany(this.snapshot.cells.map((cell) => cell.coordinates));
-      this.dirtyTick += 1;
-    },
-
-    // Called once per render flush by the tiles-layer watcher — hands over
-    // the accumulated ids and clears them so the next mutation starts fresh.
-    consumeDirtyTileIds(): Set<string> {
-      return tileDirtyTracker.consume();
-    },
-
     async respawnHeroAtCamping(result: WorldCommandResult) {
       await respawnHeroAtCampingAction(this, result, {
         events: useGameEventsStore(),

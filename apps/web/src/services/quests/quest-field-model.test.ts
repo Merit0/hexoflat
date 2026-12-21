@@ -2,14 +2,9 @@ import { tokenOn } from '@hexoflat/engine/world/token-commands';
 import { describe, expect, it } from 'vitest';
 import { TREASURE_SEEKER_MAP_KEY } from '@hexoflat/engine/registry/quest-map-key';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
-import { FIELD_CENTER, FIELD_RADIUS } from '@hexoflat/engine/quests/treasure-field';
+import { FIELD_CENTER } from '@hexoflat/engine/quests/treasure-field';
 import { createTreasureField } from '@hexoflat/engine/quests/treasure-field-test-setup';
-import {
-  axialToOffset,
-  coordinateKey,
-  getHexNeighbors,
-  hexDistance,
-} from '@hexoflat/engine/utils/hex-utils';
+import { axialToOffset, coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import {
   buildQuestField,
   previousHex,
@@ -26,11 +21,11 @@ function boardOf(field: ReturnType<typeof createTreasureField>) {
     mapId: TREASURE_SEEKER_MAP_KEY,
     floor: [...field.floor],
     exit: field.exit,
-    border: field.map.tiles.flatMap((tile) =>
-      tile.regionId === 'border' && tile.tokenId
-        ? [{ hex: tile.coordinates, objectKey: tokenOn(field.map, tile)!.hexobjectKey }]
-        : [],
-    ),
+    border: field.map.tiles.flatMap((tile) => {
+      if (tile.regionId !== 'border') return [];
+      const token = tokenOn(field.map, tile);
+      return token ? [{ hex: tile.coordinates, objectKey: token.hexobjectKey }] : [];
+    }),
   };
 }
 function projection(overrides: Partial<QuestProjection> = {}): QuestProjection {
@@ -87,39 +82,39 @@ describe('reviewed numbers on map hexes', () => {
 });
 
 describe('quest field model', () => {
-  it('surrounds the numbered field with blockers and replaces exactly one border token with the camp door', () => {
-    for (const seed of ['border-a', 'border-b', 'border-c']) {
-      const field = createTreasureField(seed);
-      const run = projection({
-        board: boardOf(field),
-        start: field.start,
-        position: field.start,
-        opened: [],
-        hintHex: null,
-      });
-      const model = buildQuestField(run);
-      expect(model.border).toHaveLength(42);
-      expect(new Set(model.border.map(({ hex }) => coordinateKey(hex))).size).toBe(42);
-      expect(model.border.every(({ hex }) => hexDistance(START, hex) === FIELD_RADIUS + 1)).toBe(
-        true,
-      );
-      expect(model.border.filter(({ objectKey }) => objectKey === 'camping-entrance')).toEqual([
-        { hex: model.exit, objectKey: 'camping-entrance' },
-      ]);
-      for (const border of model.border) {
-        const object = questHoverObject(model, border.hex);
-        expect(object?.hexobjectKey).toBe(border.objectKey);
-        if (border.objectKey !== 'camping-entrance') {
-          expect(['tree', 'rock']).toContain(border.objectKey);
-          expect(object?.isInteractable).toBe(false);
-          expect(questHandAction(run, border.hex)).toBeNull();
-        }
-        expect(
-          model.hexes.some(({ hex }) => coordinateKey(hex) === coordinateKey(border.hex)),
-        ).toBe(false);
-      }
-      expect(questHoverObject(model, field.start)).toBeNull();
-    }
+  it('projects server border tokens for hover and keeps blockers off the playable field', () => {
+    const field = createTreasureField('border-a');
+    const exitKey = coordinateKey(field.exit);
+    const blocker = field.map.tiles.find(
+      ({ coordinates, regionId }) =>
+        regionId === 'border' && coordinateKey(coordinates) !== exitKey,
+    )!.coordinates;
+    const run = projection({
+      board: {
+        ...boardOf(field),
+        border: [
+          { hex: blocker, objectKey: 'tree' },
+          { hex: field.exit, objectKey: 'camping-entrance' },
+        ],
+      },
+      start: field.start,
+      position: field.start,
+      opened: [],
+      hintHex: null,
+    });
+
+    const model = buildQuestField(run);
+
+    expect(model.border).toEqual(run.board?.border);
+    expect(questHoverObject(model, blocker)).toMatchObject({
+      hexobjectKey: 'tree',
+      isInteractable: false,
+    });
+    expect(questHandAction(run, blocker)).toBeNull();
+    expect(model.hexes.some(({ hex }) => coordinateKey(hex) === coordinateKey(blocker))).toBe(
+      false,
+    );
+    expect(questHoverObject(model, field.start)).toBeNull();
   });
   it('uses only server-generated floor for fog and never invents map geometry', () => {
     const run = projection();

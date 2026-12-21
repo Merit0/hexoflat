@@ -15,7 +15,6 @@ type SwapKind = MapSwap['kind'];
 export type WorldLoadError = 'unavailable' | 'unsupported-save';
 
 interface ActiveMapFields {
-  map: unknown;
   snapshot: BoardSnapshot | null;
   descriptor: BoardSnapshot['descriptor'];
   currentMapId: string | null;
@@ -25,7 +24,6 @@ interface ActiveMapFields {
 
 export interface MapSwapHost extends ActiveMapFields {
   cacheServedWorld(): void;
-  markAllTilesDirty(): void;
 }
 
 export interface MapSwapDeps {
@@ -61,7 +59,6 @@ export function observeMapSwaps(): () => boolean {
 }
 
 const CLEARED: ActiveMapFields = {
-  map: null,
   snapshot: null,
   descriptor: null,
   currentMapId: null,
@@ -73,7 +70,6 @@ function nextFields(host: ActiveMapFields, swap: MapSwap): ActiveMapFields {
   switch (swap.kind) {
     case 'served':
       return {
-        map: null,
         snapshot: swap.served,
         descriptor: swap.served.descriptor,
         currentMapId: swap.served.boardId,
@@ -95,7 +91,6 @@ function nextFields(host: ActiveMapFields, swap: MapSwap): ActiveMapFields {
 }
 
 function assignActiveMap(host: ActiveMapFields, next: ActiveMapFields): void {
-  host.map = next.map;
   host.snapshot = next.snapshot;
   host.descriptor = next.descriptor;
   host.currentMapId = next.currentMapId;
@@ -131,7 +126,6 @@ const SWAP_STAGES: readonly SwapStage[] = [
       },
     );
   }),
-  stage(['served', 'refetched'], (host) => host.markAllTilesDirty()),
   stage(['served'], (host, _swap, deps) => {
     if (host.currentMapId) deps.hero.setLocation(host.currentLocationKey, host.currentMapId);
   }),

@@ -2,17 +2,9 @@ import { seedFakeSession, showFakeHeroAt } from '@/test-support/fake-session';
 import { forgetAllServerWorlds, forgetServerWorld } from '@/services/player/world-sync';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { HexMapBuilder } from '@hexoflat/engine/map/builders/hex-map-builder';
 import { useWorldMapStore } from './world-map-store';
 import { useHeroStore } from './hero-store';
-import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import { apiClient, ApiError } from '@/api/client';
-
-function buildRevealedMap(width = 3, height = 3) {
-  const map = new HexMapBuilder(testGame()).name('move-test').width(width).height(height).build();
-  for (const tile of map.tiles) tile.isRevealed = true;
-  return map;
-}
 
 describe('useWorldMapStore: leaving a location', () => {
   beforeEach(() => {
@@ -23,7 +15,6 @@ describe('useWorldMapStore: leaving a location', () => {
   it('clears the position when the snapshot is missing', () => {
     const worldStore = useWorldMapStore();
     const hero = useHeroStore();
-    worldStore.map = buildRevealedMap();
     worldStore.currentLocationKey = 'cave';
     worldStore.currentMapId = 'cave-map-id';
     showFakeHeroAt({ columnIndex: 1, rowIndex: 1 });
@@ -37,75 +28,6 @@ describe('useWorldMapStore: leaving a location', () => {
       returnStack: [],
     });
     expect(hero.heroCoordinates).toBeNull();
-  });
-});
-
-describe('useWorldMapStore', () => {
-  beforeEach(() => {
-    setActivePinia(createPinia());
-    seedFakeSession('hero-wm');
-  });
-
-  describe('dirty-tile tracking', () => {
-    beforeEach(() => {
-      useWorldMapStore().consumeDirtyTileIds();
-    });
-
-    it('marking one tile dirty does not mark the rest of the map', () => {
-      const worldStore = useWorldMapStore();
-      const map = new HexMapBuilder(testGame()).name('dirty-test').width(5).height(5).build();
-      for (const tile of map.tiles) tile.isRevealed = false;
-      worldStore.map = map;
-
-      const target = map.tiles[7].coordinates;
-      worldStore.markTileDirty(target);
-
-      const dirty = worldStore.consumeDirtyTileIds();
-
-      expect(dirty.size).toBe(1);
-      expect(dirty.has(`${target.columnIndex}:${target.rowIndex}`)).toBe(true);
-      expect(dirty.size).toBeLessThan(map.tiles.length);
-    });
-
-    it('consumeDirtyTileIds clears the pending set, so a second read is empty', () => {
-      const worldStore = useWorldMapStore();
-      worldStore.map = new HexMapBuilder(testGame())
-        .name('dirty-test-2')
-        .width(2)
-        .height(1)
-        .build();
-
-      worldStore.markTileDirty(worldStore.map.tiles[0].coordinates);
-      worldStore.consumeDirtyTileIds();
-
-      expect(worldStore.consumeDirtyTileIds().size).toBe(0);
-    });
-
-    it('markTilesDirty is a no-op (no dirtyTick bump) for an empty list', () => {
-      const worldStore = useWorldMapStore();
-      worldStore.map = new HexMapBuilder(testGame())
-        .name('dirty-test-3')
-        .width(2)
-        .height(1)
-        .build();
-
-      const before = worldStore.dirtyTick;
-      worldStore.markTilesDirty([]);
-
-      expect(worldStore.dirtyTick).toBe(before);
-      expect(worldStore.consumeDirtyTileIds().size).toBe(0);
-    });
-
-    it('markAllTilesDirty marks every tile on the current map', () => {
-      const worldStore = useWorldMapStore();
-      worldStore.loadLocationMap('silesia');
-      worldStore.consumeDirtyTileIds();
-
-      worldStore.markAllTilesDirty();
-      const dirty = worldStore.consumeDirtyTileIds();
-
-      expect(dirty.size).toBe(worldStore.snapshot!.cells.length);
-    });
   });
 });
 
@@ -140,7 +62,7 @@ describe('useWorldMapStore: maps come from the server', () => {
     worldStore.loadLocationMap('cave');
     const mapId = worldStore.currentMapId;
     const descriptor = worldStore.descriptor;
-    worldStore.map = null;
+    worldStore.snapshot = null;
     worldStore.descriptor = null;
     worldStore.loadLocationMap('cave');
 
@@ -155,7 +77,7 @@ describe('useWorldMapStore: maps come from the server', () => {
     worldStore.loadLocationMap('cave');
 
     expect(worldStore.worldLoadFailed).toBe(true);
-    expect(worldStore.map).toBeNull();
+    expect(worldStore.snapshot).toBeNull();
     expect(worldStore.currentMapId).toBeNull();
   });
 

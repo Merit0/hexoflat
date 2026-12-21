@@ -250,7 +250,7 @@ describe('player session startup', () => {
       const world = useWorldMapStore();
       world.bootstrapWorld();
       expect(world.worldLoadError).toBe('unsupported-save');
-      expect(world.map).toBeNull();
+      expect(world.snapshot).toBeNull();
 
       endPlayerSession();
       world.bootstrapWorld();
@@ -287,7 +287,7 @@ describe('player session startup', () => {
     expect(await startPlayerSession(HERO)).toBe(false);
     const world = useWorldMapStore();
     world.bootstrapWorld();
-    expect(world.map).toBeNull();
+    expect(world.snapshot).toBeNull();
 
     vi.mocked(apiClient.post).mockImplementation((_path, body) =>
       Promise.resolve(fakeEnsureWorld((body as { locationKey: string }).locationKey)),

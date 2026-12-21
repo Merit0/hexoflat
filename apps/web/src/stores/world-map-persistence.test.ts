@@ -46,7 +46,6 @@ describe('world persistence: the world is the server document', () => {
 
     expect(world.snapshot).toBe(cachedServerWorld('silesia'));
     expect(isReadonly(world.snapshot?.cells)).toBe(true);
-    expect(world.map).toBeNull();
   });
 
   it('REQ-BOARD-012 rejects a cached snapshot with an extra key', () => {

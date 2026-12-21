@@ -24,7 +24,6 @@ function setup() {
   const host = {
     currentMapId: snapshot.boardId,
     currentLocationKey: snapshot.locationKey,
-    markTilesDirty: vi.fn(),
     snapshot,
     swapMap: vi.fn<ServerWorldHost['swapMap']>(),
     refetchWorld: vi.fn(async () => {}),
@@ -82,6 +81,5 @@ describe('world response projection', () => {
 
     expect(host.refetchWorld).toHaveBeenCalledTimes(1);
     expect(host.swapMap).not.toHaveBeenCalled();
-    expect(host.markTilesDirty).not.toHaveBeenCalled();
   });
 });

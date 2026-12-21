@@ -1,6 +1,5 @@
 import { routeToLocation } from '@/services/world/location-navigator';
 import { InvalidWorldResponseError } from '@/services/inventory/world-command-result';
-import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { assertNever } from '@hexoflat/engine/utils/assert-never';
 import { DELVE_LOCATION } from '@hexoflat/engine/registry/location-key';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
@@ -12,8 +11,6 @@ import {
   parseBoardSnapshot,
   type BoardSnapshot,
 } from './board-snapshot';
-import { walkRevealedCells } from './apply-walk';
-import { queueDescentReveal } from './board-reveals';
 import { fetchWorldDocument } from '@/services/player/world-cache';
 import type { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
@@ -118,7 +115,6 @@ export async function walkOnServerWorld(
       ? { kind: 'refused', ok: false, code: result.code, moved: false, at: result.at }
       : refusedStep(result.code);
   }
-  if (!result.replayed && !result.travel) queueStepDescentReveal(board, result);
   const walk = result.walk;
   const playback = !result.replayed && walk?.steps.length ? playWalk : undefined;
   const commit = () => apply(result);
@@ -137,20 +133,6 @@ export async function walkOnServerWorld(
     walk,
     ambush: ambushed ? (result.engagement ?? null) : null,
   };
-}
-
-function queueStepDescentReveal(board: BoardSnapshot, result: WorldCommandResult): void {
-  if (!result.events.some(({ type }) => type === 'EFFECT_APPLIED')) return;
-  const cells = [
-    ...walkRevealedCells(result),
-    ...board.cells.filter(({ kind }) => kind === 'revealed'),
-  ];
-  const tiles = cells.map(({ coordinates }) => ({
-    coordinates,
-    isRevealed: true,
-    hexobject: { hexobjectKey: HEXOBJECT_KEYS.DELVE_DESCENT },
-  }));
-  queueDescentReveal(`${board.locationKey}:${board.boardId}`, tiles, result.events);
 }
 
 export interface ReplayDeps {
@@ -200,25 +182,6 @@ export function replayEffects(effects: WorldCommandResult['effects'], deps: Repl
         assertNever(effect);
     }
   }
-}
-
-export function changedWorldCoordinates(
-  boardId: string,
-  result: WorldCommandResult,
-): IHexCoordinates[] {
-  const revealed = walkRevealedCells(result);
-  const redraw = new Map(
-    revealed.map(({ coordinates }) => [coordinateKey(coordinates), coordinates]),
-  );
-  for (const event of result.tokenEvents ?? []) {
-    if (event.payload.boardId !== boardId) continue;
-    const spots =
-      event.type === 'TOKEN_MOVED' ? [event.payload.from, event.payload.to] : [event.payload];
-    for (const { at, layer } of spots) {
-      if (layer === 'TOP') redraw.set(coordinateKey(at), at);
-    }
-  }
-  return [...redraw.values()];
 }
 
 export function buildClientHint(tool: {

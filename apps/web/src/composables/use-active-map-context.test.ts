@@ -1,7 +1,6 @@
 import { showFakeHeroAt } from '@/test-support/fake-session';
 import { afterEach, assert, beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS as K } from '@hexoflat/engine/registry/hexobjects-registry';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
 import { questExitHex } from '@hexoflat/engine/quests/treasure-field';
@@ -11,8 +10,6 @@ import { useWorldMapStore } from '@/stores/world-map-store';
 import { useBattleStore } from '@/stores/battle-store';
 import { questRun } from '@/services/quests/quest-run-projection';
 import { useActiveMapContext } from './use-active-map-context';
-import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
-import { putTestToken, testBoard, testCell } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const worldPosition = { columnIndex: 2, rowIndex: 3 };
 
@@ -56,16 +53,7 @@ describe('the active map context', () => {
     });
   });
 
-  it('REQ-WB-1c-02 omits hover lookup even with a revealed world token', () => {
-    const world = useWorldMapStore();
-    const map = testBoard();
-    const tile = testCell();
-    tile.coordinates = worldPosition;
-    tile.isRevealed = true;
-    putTestToken(map, tile, HexObjectFactory.create(fixtureTokenId(K.TREE, worldPosition), K.TREE));
-    map.tiles = [tile];
-    world.map = map;
-
+  it('REQ-WB-1c-02 omits hover lookup in the world context', () => {
     const context = useActiveMapContext();
 
     expect(context.value).not.toHaveProperty('objectAt');

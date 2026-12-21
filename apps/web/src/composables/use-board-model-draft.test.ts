@@ -99,7 +99,7 @@ describe('useBoardModelDraft', () => {
   it('REQ-DEV-BOARD-06 keeps the active board and its descriptor while editing and regenerating the preview', () => {
     const model = useBoardModelDraft('cave');
     const world = useWorldMapStore();
-    const { snapshot, descriptor, currentMapId, dirtyTick } = world;
+    const { snapshot, descriptor, currentMapId } = world;
     const first = model.board.value;
     const seed = model.seed.value;
 
@@ -114,6 +114,5 @@ describe('useBoardModelDraft', () => {
     expect(world.snapshot).toBe(snapshot);
     expect(world.descriptor).toBe(descriptor);
     expect(world.currentMapId).toBe(currentMapId);
-    expect(world.dirtyTick).toBe(dirtyTick);
   });
 });

@@ -2,14 +2,11 @@ import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { serializeWorld } from '@hexoflat/engine/world/server-world';
 import { projectWorldSnapshot } from '@hexoflat/engine/world/client-projection';
 import { InvalidWorldResponseError } from '@/services/inventory/world-command-result';
-import { takeDescentReveal } from '@/services/world/board-reveals';
 import { parseBoardSnapshot } from '@/services/world/board-snapshot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { createApp, defineComponent } from 'vue';
 import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
-import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
@@ -34,7 +31,6 @@ import { useHeroStore } from './hero-store';
 import { useHeroToolStore } from './hero-tool-store';
 import { useWorldMapStore } from './world-map-store';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
-import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
@@ -167,53 +163,6 @@ describe('validating current world command responses', () => {
     } finally {
       view.unmount();
     }
-  });
-
-  it('REQ-DELVE-007 queues a revealed descent before applying the step snapshot', async () => {
-    const { hero, world, map } = inSilesia();
-    const target = walkableNeighbour(map, hero.heroCoordinates!);
-    const descent = HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, target),
-      HEXOBJECT_KEYS.DELVE_DESCENT,
-    );
-    const tile = tileOf(map, target)!;
-    const send = Reflect.get(PlayerSocket.prototype, 'sendWorld');
-    vi.spyOn(PlayerSocket.prototype, 'sendWorld').mockImplementationOnce(async function (
-      this: PlayerSocket,
-      envelope,
-    ) {
-      const response = await send.call(this, envelope);
-      return {
-        ...response,
-        revealed: [
-          {
-            kind: 'revealed',
-            coordinates: target,
-            cellType: 'ground',
-            mapConnector: null,
-            regionId: null,
-            background: tile.hexBackgroundImagePath,
-          },
-        ],
-        events: [
-          ...response.events,
-          {
-            type: 'EFFECT_APPLIED',
-            payload: { effectId: 'reveal-object', target },
-          },
-        ],
-      };
-    });
-    const swap = world.swapMap.bind(world);
-    const queued = vi.fn();
-    vi.spyOn(world, 'swapMap').mockImplementationOnce((update) => {
-      queued(takeDescentReveal('silesia:silesia-map', tile, descent));
-      swap(update);
-    });
-
-    await world.stepOnServer(target);
-
-    expect(queued).toHaveBeenCalledWith(true);
   });
 });
 
@@ -355,7 +304,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     await vi.waitFor(() => expect(world.worldLoadFailed).toBe(true));
     await settle();
 
-    expect(world.map).toBeNull();
+    expect(world.snapshot).toBeNull();
     expect(world.currentLocationKey).toBe('silesia');
     expect(ensureRequests()).toEqual([]);
     expect(stepsSent()).toEqual(['silesia-remade']);

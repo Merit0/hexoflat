@@ -5,7 +5,6 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import {
-  changedWorldCoordinates,
   replayEffects,
   installTravelledWorlds,
   refetchServedWorld,
@@ -30,7 +29,6 @@ export type ServerWorldHero = ReplayDeps['hero'] & {
 export interface ServerWorldHost {
   currentMapId: string | null;
   currentLocationKey: LocationKey;
-  markTilesDirty(coordinates: IHexCoordinates[]): void;
   snapshot: BoardSnapshot | null;
   swapMap(swap: MapSwap): void;
   refetchWorld(): Promise<void>;
@@ -40,13 +38,13 @@ export function applyWorldResultAction(
   host: ServerWorldHost,
   hero: ServerWorldHero,
   result: WorldCommandResult,
-): { changed: IHexCoordinates[]; destination?: LocationKey | null } {
+): LocationKey | null {
   const board = host.snapshot;
-  if (!board || !holdsMap(host, result.mapId)) return { changed: [] };
+  if (!board || !holdsMap(host, result.mapId)) return null;
   const travelling = result.ok && result.travel && result.walk;
   if (result.replayed && !travelling) {
     void host.refetchWorld();
-    return { changed: [] };
+    return null;
   }
   if (result.ok && !travelling) {
     const served = result.walk ? applyWalk(board, result) : updateBoardSnapshot(board, result);
@@ -60,14 +58,9 @@ export function applyWorldResultAction(
   };
   if (!result.replayed) replayEffects(result.effects, deps);
   if (travelling) {
-    const destination = installTravelledWorlds(result, (served) =>
-      host.swapMap({ kind: 'served', served }),
-    );
-    return { changed: [], destination };
+    return installTravelledWorlds(result, (served) => host.swapMap({ kind: 'served', served }));
   }
-  const changed = changedWorldCoordinates(board.boardId, result);
-  host.markTilesDirty(changed);
-  return { changed };
+  return null;
 }
 
 export async function refetchWorldAction(host: ServerWorldHost) {
@@ -97,8 +90,8 @@ export async function walkOnServerAction(
     heldBoard: () => (holdsMap(host, mapId) ? host.snapshot : null),
   };
   return walkOnServerWorld(at, command, (result) => {
-    const applied = applyWorldResultAction(host, hero, result);
+    const destination = applyWorldResultAction(host, hero, result);
     if (!result.replayed) announceDelvePuzzleLost(result.events);
-    return applied.destination;
+    return destination;
   });
 }

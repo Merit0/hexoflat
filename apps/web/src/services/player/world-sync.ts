@@ -1,4 +1,3 @@
-import { clearBoardReveals } from '@/services/world/board-reveals';
 import { parseBoardSnapshot, type BoardSnapshot } from '@/services/world/board-snapshot';
 
 const documents = new Map<string, BoardSnapshot>();
@@ -40,5 +39,4 @@ export function forgetAllServerWorlds(): void {
 
 export function resetWorldSync(): void {
   forgetAllServerWorlds();
-  clearBoardReveals();
 }
