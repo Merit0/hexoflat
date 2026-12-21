@@ -1,7 +1,15 @@
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
-import type { DelveCloseReason } from '@hexoflat/engine/delves/delve-record';
+import { DELVE_CLOSE_REASONS, type DelveCloseReason } from '@hexoflat/engine/delves/delve-record';
 import { i18n } from '@/i18n';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
+
+function delveClosedKey(reason: DelveCloseReason): string {
+  return `delve.closed.${reason}`;
+}
+
+export function delveLocaleKeys(): string[] {
+  return DELVE_CLOSE_REASONS.map(delveClosedKey);
+}
 
 export function delveClosedOf(
   events: readonly DomainEvent[],
@@ -13,7 +21,7 @@ export function delveClosedOf(
 export function announceDelveClosed(events: readonly DomainEvent[]): void {
   const closed = delveClosedOf(events);
   if (!closed) return;
-  const text = i18n.global.t(`delve.closed.${closed.reason}`, { n: closed.closedUntilDay });
+  const text = i18n.global.t(delveClosedKey(closed.reason), { n: closed.closedUntilDay });
   const tone = closed.reason === 'BOSS' ? 'success' : 'warn';
   useHeroToolStore().setActionMessage(text, null, null, tone);
 }

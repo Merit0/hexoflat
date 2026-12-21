@@ -110,6 +110,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- WB-1c close-out: removed unused world token actions, including the camp chest claim wrapper. Quest hover keeps its localized token cards, and delve closure text and locale validation share one key builder.
 - WB-1c: world token actions and tooltips removed until their token groups return. Quest and battle tooltips remain available.
 - MOVE-c2: world hover follows server `reach.via`, shows the projected Will cost and clears during movement and battle.
 - MOVE-c2 close-out (REQ-MOVE-45..50): loaded replies require a validated reach tree, player reach uses a session listener, and battle start clears the preview through empty reach.

@@ -67,7 +67,6 @@ const {
   startPlayerSession,
   endPlayerSession,
   settleInventorySync,
-  claimCampChest,
   sendInventoryCommand,
   sendProgress,
   pushInventoryFixture,
@@ -431,54 +430,5 @@ describe('inventory sync with the server', () => {
     await settleInventorySync();
     expect(sent).toHaveLength(0);
     expect(takenOver).not.toBeNull();
-  });
-
-  it('opens the camp chest through the server and applies its answer', async () => {
-    const { stash } = await live();
-    reply = (envelope) => ({
-      commandId: envelope.commandId,
-      result: 'applied',
-      events: [],
-      aggregates: {
-        inventory: {
-          revision: 1,
-          state: {
-            ...emptyInventoryState(HERO),
-            revision: 1,
-            stash: {
-              chests: 1,
-              cells: emptyInventoryState(HERO).stash.cells.map((cell, i) =>
-                i === 0 ? { id: `${HERO}:0`, key: K.SWORD, type: 'tool', amount: 1 } : cell,
-              ),
-            },
-          },
-        },
-        progress: { revision: 1, state: { claimedRewards: ['camp-first-chest'] } },
-      },
-    });
-
-    expect(await claimCampChest()).toEqual({ ok: true });
-    expect(sent.map((e) => e.command.type)).toEqual(['CLAIM_CAMP_CHEST']);
-    expect(stash.chests).toBe(1);
-    expect(stash.cells[0]?.key).toBe(K.SWORD);
-
-    sent.length = 0;
-    expect(await claimCampChest()).toEqual({ ok: true });
-    expect(sent).toHaveLength(0);
-  });
-
-  it('reports a refused claim and an offline session', async () => {
-    await live();
-    reply = (envelope) => ({
-      commandId: envelope.commandId,
-      result: 'rejected',
-      code: 'INVENTORY_STALE',
-      events: [],
-      aggregates: {},
-    });
-    expect(await claimCampChest()).toEqual({ ok: false, code: 'INVENTORY_STALE' });
-
-    endPlayerSession();
-    expect(await claimCampChest()).toEqual({ ok: false, code: 'OFFLINE' });
   });
 });

@@ -6,7 +6,7 @@
 
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
-| 20.12.2026 | WB-1c close-out | Прибрано мертвий код, тести й ключі. Пошук токенів є тільки в контексті квесту, REQ-TOK-02 відновлено. | — | WB-1f залишає `executeHexAction` для `e2e/loot-hooks.ts`. WB-1g залишає `heroTool` у `equip-token.vue`. |
+| 20.12.2026 | WB-1c close-out | Прибрано мертвий код і ключі, зокрема `claimCampChest`, а ключі закриття підземелля мають одне джерело. REQ-TOK-02 для підказки відновлено, тест спрайта зі старим API tiles-layer вилучено. | — | WB-1f залишає `executeHexAction` для `e2e/loot-hooks.ts`. WB-1g залишає `heroTool` у `equip-token.vue`. |
 | 20.12.2026 | WB-1c | Прибрано дії й підказки світових токенів. Крок 0 підтвердив, що `world-map-board.vue` не потребує змін після `13cc4c61`. | Олег погодив вилучення 9 ключів en/uk і REQ-TOOL-WEAR-12 до повернення кільця з групою токенів інструментів. | — |
 | 20.12.2026 | MOVE-c2 close-out 2 | Відновлення інвентаря передує застосуванню `reach`. Корінь дерева береться з `hero.coordinates` у відповіді, а успіх вимагає дерево в типі. | — | Повтор відхиленої команди в API може поєднати попередній `hero` із поточним `reach`. |
 | 20.12.2026 | MOVE-c2 close-out | `via` перевіряється на межі й зберігається в readonly Map. Порожній `reach` зі старту бою прибирає прев’ю, відповіді гравця надходять через слухача сесії (REQ-MOVE-45..50). | Олег погодив `squad-flow.ts`, `hero-store.ts`, `fake-player-transport.ts` і порядок `NO_WORLD` у фейковому `handleWorld`. | — |
@@ -85,9 +85,9 @@
 
 ## Деталі
 
-- **WB-1c backlog:** Tool ring UI: tool-hex-tile.vue last exists at d9cd87d1; restore its template, styles and animation as the base when the tool token group returns; data comes from the server projection.
-
 Порядок той самий: новіші зверху.
+
+- **WB-1c, кільце інструментів.** Остання версія `tool-hex-tile.vue` є в `d9cd87d1`. Коли повернеться група токенів інструментів, відновити її шаблон, стилі й анімацію. Дані брати із серверної проєкції.
 
 - **MOVE-b1, WB-1f:** `starts an action on the server, locks the tool from the recorded effect and sends no SPEND_WILL`; `finishes the action with a server tick: the loot reaches the bag and the tool is freed`.
 - **MOVE-b1, WB-1f:** `keeps a background tick quiet while the server holds the hero in another place`; `ticks again once the shown world is the place the server holds`; `heals at a fire from the recorded heal effect while the hand still rests on it`.

@@ -70,8 +70,6 @@ import { readInventoryState, writeInventoryState } from './inventory-store-io';
 import { applyTraderProjection, resetTraderProjection } from '@/services/trade/trader-projection';
 import type { TraderProjection } from '@/services/trade/trader-projection';
 
-export const CAMP_FIRST_CHEST_REWARD = 'camp-first-chest';
-
 const socket = new PlayerSocket();
 let chain: Promise<unknown> = Promise.resolve();
 let epoch = 0;
@@ -317,8 +315,6 @@ export function pushInventoryFixture(): void {
   send('DEV_SET_INVENTORY', { inventory: current }, current.revision);
 }
 
-export type ClaimOutcome = { ok: true } | { ok: false; code: string };
-
 export interface InventoryCommandResult {
   ok: boolean;
   code?: string;
@@ -359,14 +355,6 @@ export function sendInventoryCommand(
 
 export function grantTokenFixture(spec: { type: string }): Promise<InventoryCommandResult> {
   return sendInventoryCommand('DEV_GRANT_ITEM', { key: spec.type, amount: 1, token: spec });
-}
-
-export async function claimCampChest(): Promise<ClaimOutcome> {
-  if (inventorySession.claimedRewards.includes(CAMP_FIRST_CHEST_REWARD)) return { ok: true };
-  const answer = await sendInventoryCommand('CLAIM_CAMP_CHEST', {});
-  return answer.ok || answer.code === 'ALREADY_CLAIMED'
-    ? { ok: true }
-    : { ok: false, code: answer.code ?? 'REJECTED' };
 }
 
 export interface ProgressResult {
