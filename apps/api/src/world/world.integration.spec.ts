@@ -1377,7 +1377,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     });
   }
 
-  it.skip('opens a portal, walks it to the camp and back, and keeps both ends on the server', async () => {
+  it.skip('opens a portal, walks it to the camp and back, and keeps both ends on the server @needs-tokens:portal', async () => {
     const { userId, heroId } = await kit.newPlayer();
     await world.ensure(userId, heroId, 'camping');
     await arrive(userId, heroId, 'silesia');
@@ -1685,7 +1685,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     },
   );
 
-  it.skip('starts a battle on the server and never sends its secrets to the client', async () => {
+  it.skip('starts a battle on the server and never sends its secrets to the client @needs-tokens:squads', async () => {
     const { start, expeditionId, mapId } = await openBattle();
     expect(start.result).toBe('applied');
     expect(start.steps).toHaveLength(1);
@@ -1699,7 +1699,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(held.battle!.seed.length).toBeGreaterThan(0);
   });
 
-  it.skip('REQ-BT-15 reloads a separate BATTLE document and shows the old projection', async () => {
+  it.skip('REQ-BT-15 reloads a separate BATTLE document and shows the old projection @needs-tokens:squads', async () => {
     const { userId, heroId, start, expeditionId, mapId } = await openBattle();
     const held = await storedWorld(expeditionId, mapId);
     const boardId = held.battle!.boardId;
@@ -1738,7 +1738,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(JSON.stringify(snap)).not.toContain(held.battle!.seed);
   });
 
-  it.skip('REQ-BT-03 battle start and a reload mid-battle serve the same placement the server stored', async () => {
+  it.skip('REQ-BT-03 battle start and a reload mid-battle serve the same placement the server stored @needs-tokens:squads', async () => {
     const { userId, heroId, start, expeditionId, mapId } = await openBattle();
     const started = battleStepsOf(start)[0].battle!;
     const held = await storedWorld(expeditionId, mapId);
@@ -1766,7 +1766,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(again.battleView.placement).toEqual(started.placement);
   });
 
-  it.skip('REQ-BT-04 the battle replies and the reload send no squad data beyond the battle view', async () => {
+  it.skip('REQ-BT-04 the battle replies and the reload send no squad data beyond the battle view @needs-tokens:squads', async () => {
     const { userId, heroId, attack, start } = await openBattle();
     const allowlisted = ['ambush', 'heroAt', 'heroIds', 'startItems'];
     const snap = (await world.snapshot(userId, heroId)) as {
@@ -2027,7 +2027,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     }
   });
 
-  it.skip('hides the members and the loot of an unscouted squad in every map the client gets', async () => {
+  it.skip('hides the members and the loot of an unscouted squad in every map the client gets @needs-tokens:squads', async () => {
     const { userId, heroId } = await kit.newPlayer();
     await arrive(userId, heroId, 'cave');
     await placeBesideHero(userId, heroId, HEXOBJECT_KEYS.SKELETON_PACK);

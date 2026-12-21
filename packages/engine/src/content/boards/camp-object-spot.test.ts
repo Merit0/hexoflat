@@ -22,7 +22,7 @@ const inCamp = (coordinates: { columnIndex: number; rowIndex: number }) => ({
 });
 
 describe('campObjectSpots', () => {
-  it.skip('finds the stash chest exactly where the built camp map has it', () => {
+  it.skip('finds the stash chest exactly where the built camp map has it @needs-tokens:drawn', () => {
     expect(campObjectSpots(CHEST)).toEqual([chestOnTheBuiltCamp()]);
   });
 
@@ -37,13 +37,13 @@ describe.skip('standsNextToCampObject', () => {
     chest = chestOnTheBuiltCamp();
   });
 
-  it('is true on every one of the six hexes around the chest', () => {
+  it('is true on every one of the six hexes around the chest @needs-tokens:drawn', () => {
     const around = getHexNeighbors(chest);
     expect(around).toHaveLength(6);
     for (const hex of around) expect(standsNextToCampObject(inCamp(hex), CHEST)).toBe(true);
   });
 
-  it('is false two hexes away from the chest', () => {
+  it('is false two hexes away from the chest @needs-tokens:drawn', () => {
     const { map } = buildStaticBoard(CAMPING_BOARD, undefined, testGame());
     const twoAway = map.tiles
       .map((tile) => tile.coordinates)
@@ -52,11 +52,11 @@ describe.skip('standsNextToCampObject', () => {
     for (const hex of twoAway) expect(standsNextToCampObject(inCamp(hex), CHEST)).toBe(false);
   });
 
-  it('is false on the chest hex itself', () => {
+  it('is false on the chest hex itself @needs-tokens:drawn', () => {
     expect(standsNextToCampObject(inCamp(chest), CHEST)).toBe(false);
   });
 
-  it('is false next to the same hex in another location', () => {
+  it('is false next to the same hex in another location @needs-tokens:drawn', () => {
     const beside = getHexNeighbors(chest)[0];
     expect(standsNextToCampObject({ locationKey: 'silesia', coordinates: beside }, CHEST)).toBe(
       false,
@@ -64,11 +64,11 @@ describe.skip('standsNextToCampObject', () => {
     expect(standsNextToCampObject({ locationKey: 'cave', coordinates: beside }, CHEST)).toBe(false);
   });
 
-  it('is false when the server does not know where the hero is', () => {
+  it('is false when the server does not know where the hero is @needs-tokens:drawn', () => {
     expect(standsNextToCampObject(null, CHEST)).toBe(false);
   });
 
-  it('answers for any drawn camp object, not only the chest', () => {
+  it('answers for any drawn camp object, not only the chest @needs-tokens:drawn', () => {
     const [fire] = campObjectSpots(HEXOBJECT_KEYS.FIREPLACE);
     const beside = getHexNeighbors(fire).find(
       (hex) => coordinateKey(hex) !== coordinateKey(chest),

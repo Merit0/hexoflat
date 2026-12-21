@@ -3,9 +3,10 @@
 План: [DUNGEON-GENERATOR-PLAN.md](./DUNGEON-GENERATOR-PLAN.md) (формат рядка — §7.7). Новий рядок додавати зверху. Рядок таблиці й рядок деталей — до 400 символів. Повні старі записи: `git --no-optional-locks show 1a6185dd:docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`.
 
 <!-- prettier-ignore-start -->
-
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 21.12.2026 | TARGET-DOC close-out, крок 2 | Позначено 63 пропуски: drawn 35, squads 21, portal 7. Власник 41 перевірки туману й розкриття — H-1. | 3 тести вилучено: contract removed in BOARD-EMPTY. | 507 пропусків без тегу, з них 1 умовний у H-2. |
+| 21.12.2026 | TARGET-DOC close-out | Класифіковано 573 пропуски без тегу в §12: 63 тегувати, 506 зберегти для відповідних фаз, 3 вилучити, 1 запускати з прапорцем. | 0 пропусків через БД або todo в цьому прогоні. | До BOARD-AUDIT — 0 пропусків без тегу. |
 | 21.12.2026 | TEST-TAGS | temporary until BOARD-AUDIT; restore normal selection after it. | Правило gate нижче. | hex-info-tooltip.vue:33 map.kind !== 'quest' hides the tooltip on non-quest boards before the token lookup; added in 3aafaa07 (WB-1c); blocks stash-chest and delve-entrance tooltips; decide and fix when the drawn group returns, before removing their skips. |
 | 21.12.2026 | WB-1i | BoardSnapshot замінив map, TileDiff і трекер клітин у вебі. Web TS 14 → 0, Playwright TS 0, Web Vitest 10 → 5 падінь. | Жодних, область grep за рішенням Олега. | TEST-TAGS: 5 базових знімків геометрії бою. Анімація спуску — група токенів входу до підземель. |
 | 21.12.2026 | WB-1h close-out | Прев’ю пропускає порожні клітини й використовує правило прохідності рушія. Пізнє завантаження редактора після демонтажу ігнорується. | Узгоджені 8 файлів вебу та один пропуск з тегом @needs-tokens:drawn. | Маршрут до табору в симуляторі. |

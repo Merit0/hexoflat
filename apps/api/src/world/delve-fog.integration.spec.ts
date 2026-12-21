@@ -188,7 +188,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     expect(reconnected.engagement).toEqual(reloaded.engagement);
   });
 
-  it.skip('REQ-GEN-FOG-03 a step into the zone of a watcher hidden under fog starts the battle on the server', async () => {
+  it.skip('REQ-GEN-FOG-03 a step into the zone of a watcher hidden under fog starts the battle on the server @needs-tokens:squads', async () => {
     const player = await heroInDelve();
     const held = await heldWorld(player);
     const { near: target, tile } = hiddenNear(held, 2, 3);
@@ -377,7 +377,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     },
   );
 
-  it.skip('REQ-GEN-FOG-11 REQ-BT-04 a guard two hexes away under fog joins the chest battle; the client gets no squad data and its cell stays fogged', async () => {
+  it.skip('REQ-GEN-FOG-11 REQ-BT-04 a guard two hexes away under fog joins the chest battle; the client gets no squad data and its cell stays fogged @needs-tokens:squads', async () => {
     const player = await heroInDelve();
     const held = await heldWorld(player);
     const { near: chestAt, tile: guardTile } = hiddenNear(held, 1, 2);
@@ -424,7 +424,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     expect((await heldWorld(player)).battle).not.toBeNull();
   });
 
-  it.skip('REQ-CMD-04 battle settlement reports the visible squad removal and withholds the fogged squad removal', async () => {
+  it.skip('REQ-CMD-04 battle settlement reports the visible squad removal and withholds the fogged squad removal @needs-tokens:squads', async () => {
     const player = await heroInDelve();
     const held = await heldWorld(player);
     const { near: visibleAt, tile: hiddenTile } = hiddenNear(held, 1, 2);

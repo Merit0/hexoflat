@@ -53,7 +53,7 @@ function projected(world: ServerWorld) {
 const ENGAGEMENT_FIELDS = ['ambush', 'heroAt', 'heroIds', 'startItems'];
 
 describe('REQ-GEN-FOG-11 REQ-BT-04 an open battle sends the client no squad data', () => {
-  it.skip('the engagement carries only its allowlisted fields while the squad cells stay fogged', () => {
+  it.skip('the engagement carries only its allowlisted fields while the squad cells stay fogged @needs-tokens:squads', () => {
     const { world, guards, outside } = battleWithHiddenGuards();
     const client = projected(world);
     expect(Object.keys(client.engagement!).sort()).toEqual(ENGAGEMENT_FIELDS);
@@ -71,7 +71,7 @@ describe('REQ-GEN-FOG-11 REQ-BT-04 an open battle sends the client no squad data
     for (const key of ['members', 'creature', 'squads']) expect(json).not.toContain(`"${key}"`);
   });
 
-  it.skip('a stored field outside the allowlist never passes and no battle gives no engagement', () => {
+  it.skip('a stored field outside the allowlist never passes and no battle gives no engagement @needs-tokens:squads', () => {
     const { world } = battleWithHiddenGuards();
     const stored = { ...world.engagement!, squads: [] } as Engagement;
     expect(projectEngagementForClient(stored)).not.toHaveProperty('squads');

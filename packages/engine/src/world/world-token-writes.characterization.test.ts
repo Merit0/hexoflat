@@ -71,7 +71,7 @@ function freeBeside(world: ServerWorld): IHexCoordinates {
 }
 
 describe('REQ-ACT-08 characterization: Return Scroll portals are placed and removed', () => {
-  it.skip('opening, entering and returning leave the same cells and events', () => {
+  it.skip('opening, entering and returning leave the same cells and events @needs-tokens:portal', () => {
     const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR, testGame());
     const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR, testGame());
     const target = freeBeside(silesia);

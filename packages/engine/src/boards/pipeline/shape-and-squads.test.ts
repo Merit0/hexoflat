@@ -163,7 +163,7 @@ describe('OBJECTS:squads', () => {
     [CAVE_MODEL, 2],
     [CAVE_BOSS_MODEL, 3],
   ] as const)(
-    'OBJECTS:squads keeps the cave squads apart and at their minimum distance from the entrance (%#)',
+    'OBJECTS:squads keeps the cave squads apart and at their minimum distance from the entrance (%#) @needs-tokens:squads',
     (model, count) => {
       for (let i = 0; i < SEEDS; i += 1) {
         const seed = `cave-squads-${i}`;

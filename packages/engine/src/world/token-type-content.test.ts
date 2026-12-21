@@ -158,12 +158,12 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
     return { api, camp };
   }
 
-  it.skip('REQ-TOK-01 the fixture type loads with the whole content', async () => {
+  it.skip('REQ-TOK-01 the fixture type loads with the whole content @needs-tokens:drawn', async () => {
     const api = await engine();
     expect(() => api.validateContent()).not.toThrow();
   });
 
-  it.skip('REQ-TOK-01 the fixture type is placed on the camp from its drawing', async () => {
+  it.skip('REQ-TOK-01 the fixture type is placed on the camp from its drawing @needs-tokens:drawn', async () => {
     const { camp } = await campBesideFixtureToken();
     const tile = camp.map.tiles.find(
       ({ coordinates }) =>
@@ -177,7 +177,7 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
     });
   });
 
-  it.skip('REQ-TOK-01 the hero enters it and lands on the Heaven arrival marker', async () => {
+  it.skip('REQ-TOK-01 the hero enters it and lands on the Heaven arrival marker @needs-tokens:drawn', async () => {
     const { api, camp } = await campBesideFixtureToken();
     const out = api.travelWorld(
       {

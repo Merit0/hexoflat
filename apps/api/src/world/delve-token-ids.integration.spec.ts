@@ -155,7 +155,7 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
     return tokensOnBoard(held.map).map(({ id }) => id);
   }
 
-  it.skip('REQ-GEN-ID-02 a portal made in play on a delve level gets a unique serial id, and the serial survives a reload', async () => {
+  it.skip('REQ-GEN-ID-02 a portal made in play on a delve level gets a unique serial id, and the serial survives a reload @needs-tokens:portal', async () => {
     const player = await newHero();
     await enterSouth(player);
     expect((await descend(player)).result).toBe('applied');
@@ -275,51 +275,5 @@ describe.skipIf(!dbAvailable)('token ids on delve boards (real Postgres)', () =>
     expect(next.mapId).not.toBe(mapId);
     for (const id of idsOf(next)) expect(id.startsWith(`${next.mapId}:`)).toBe(true);
     expect(idsOf(next).some((id) => idsOf(emptied).includes(id))).toBe(false);
-  });
-
-  type SavedToken = { id: string; at: Hex; covered?: true };
-  type SavedWorld = { nextTokenSerial?: number; board: { tokens: SavedToken[] } };
-
-  function idsByCell(raw: SavedWorld): Record<string, string[]> {
-    const ids: Record<string, string[]> = {};
-    for (const { id, at } of raw.board.tokens) (ids[coordinateKey(at)] ??= []).push(id);
-    return ids;
-  }
-
-  async function stepAside(player: Player) {
-    const [free] = freeNear(await heldWorld(player), 1);
-    const stepped = await send(player, 'WORLD_MOVE_TO', { target: free.coordinates });
-    expect(stepped.result).toBe('applied');
-  }
-
-  it.skip('REQ-GEN-ID-06 a level saved in the board-field format keeps its ids and serial', async () => {
-    const player = await newHero();
-    await enterSouth(player);
-    const mapId = await heldMapId(player);
-    const fresh = (await rawWorld(player, mapId)) as SavedWorld;
-    expect(fresh.nextTokenSerial).toBe(1);
-    for (const { id, at, covered } of fresh.board.tokens)
-      expect(id).toBe(`${mapId}:${coordinateKey(at)}${covered ? ':covered' : ''}`);
-    expect(fresh.board.tokens.some(({ covered }) => covered)).toBe(true);
-
-    const held = await heldWorld(player);
-    const [spot] = freeNear(held, 2).slice(1);
-    putTestToken(
-      held.map,
-      spot,
-      HexObjectFactory.create(held.map.mintTokenId(), HEXOBJECT_KEYS.ROCK, {}),
-    );
-    await saveWorld(player, held);
-    const before = (await rawWorld(player, mapId)) as SavedWorld;
-    expect(idsByCell(before)[coordinateKey(spot.coordinates)]).toEqual([`${mapId}:t1`]);
-    expect({ ...idsByCell(before), [coordinateKey(spot.coordinates)]: undefined }).toEqual({
-      ...idsByCell(fresh),
-      [coordinateKey(spot.coordinates)]: undefined,
-    });
-
-    await stepAside(player);
-    const after = (await rawWorld(player, mapId)) as SavedWorld;
-    expect(after.nextTokenSerial).toBe(2);
-    expect(idsByCell(after)).toEqual(idsByCell(before));
   });
 });

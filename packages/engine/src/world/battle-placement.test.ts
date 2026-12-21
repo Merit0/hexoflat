@@ -202,28 +202,34 @@ const SCENARIOS = [
 ] as const;
 
 describe('REQ-BT-01 battle start placement', () => {
-  it.skip.each(SCENARIOS)('the server places %s as the web did before T4a', (_name, scenario) => {
-    const run = scenario();
-    const groups = engagedSquads(run.world.map, run.world.engagement!)!;
-    const outcome = started(run);
-    const battle = outcome.world.battle!;
-    expect(summary(normalizeTokenIds(serverPlacement(battle, groups)))).toMatchSnapshot();
-    const [step] = outcome.steps;
-    expect(step.battle!.placement).toEqual({ biome: battle.placement!.biome });
-    expect(step.battle!.creatures.map(({ id, pos }) => ({ id, pos }))).toEqual(
-      projectBattleForViewer(battle, 'heroes').creatures.map(({ id, pos }) => ({ id, pos })),
-    );
-  });
+  it.skip.each(SCENARIOS)(
+    'the server places %s as the web did before T4a @needs-tokens:squads',
+    (_name, scenario) => {
+      const run = scenario();
+      const groups = engagedSquads(run.world.map, run.world.engagement!)!;
+      const outcome = started(run);
+      const battle = outcome.world.battle!;
+      expect(summary(normalizeTokenIds(serverPlacement(battle, groups)))).toMatchSnapshot();
+      const [step] = outcome.steps;
+      expect(step.battle!.placement).toEqual({ biome: battle.placement!.biome });
+      expect(step.battle!.creatures.map(({ id, pos }) => ({ id, pos }))).toEqual(
+        projectBattleForViewer(battle, 'heroes').creatures.map(({ id, pos }) => ({ id, pos })),
+      );
+    },
+  );
 
-  it.skip.each(SCENARIOS)('a reload of %s serves the placement of the start', (_name, scenario) => {
-    const { world, steps } = started(scenario());
-    const reloaded = restoreTestWorldBattle(
-      world,
-      deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 2_000, testGame()),
-    );
-    expect(reloaded.battle!.placement).toEqual(world.battle!.placement);
-    expect(serverBattleView(reloaded)!.placement).toEqual(steps[0].battle!.placement);
-    reloaded.battle!.placement = undefined;
-    expect(serverBattleView(reloaded)!.placement).toEqual(steps[0].battle!.placement);
-  });
+  it.skip.each(SCENARIOS)(
+    'a reload of %s serves the placement of the start @needs-tokens:squads',
+    (_name, scenario) => {
+      const { world, steps } = started(scenario());
+      const reloaded = restoreTestWorldBattle(
+        world,
+        deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 2_000, testGame()),
+      );
+      expect(reloaded.battle!.placement).toEqual(world.battle!.placement);
+      expect(serverBattleView(reloaded)!.placement).toEqual(steps[0].battle!.placement);
+      reloaded.battle!.placement = undefined;
+      expect(serverBattleView(reloaded)!.placement).toEqual(steps[0].battle!.placement);
+    },
+  );
 });

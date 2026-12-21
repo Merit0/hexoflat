@@ -33,6 +33,7 @@ Owner: Oleh. Reply in Ukrainian. References to Claude in project docs mean any c
 - API tests use real Postgres (`hexoflat_test`). Only named e2e specs; rerun only the failed ones.
 - Until BOARD-AUDIT, pre-push runs repo-wide lint and typecheck, then the board-hero gate in `scripts/board-hero-gate.json`. `E2E_ALL=1` runs the full Playwright suite. Restore normal selection after BOARD-AUDIT.
 - The gate grows with content. Each phase enabling a token group in `enabledTokenKinds` adds its unit and e2e tests to the gate config and removes their `@needs-tokens:<kind>` skips. The phase is complete when those tests pass in the gate.
+- Each B/H phase must un-skip its own group and make it pass on the target model. A returned test that pins behaviour contradicting T4C-TARGET is rewritten to the target or deleted with the reason; code is never bent to an old test. A phase is done only when its group of untagged skips is 0.
 
 ## Tokens
 

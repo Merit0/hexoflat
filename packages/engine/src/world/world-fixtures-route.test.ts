@@ -94,7 +94,7 @@ describe('the e2e route-to-hex fixture answers from the server map', () => {
   });
 
   it.skip.each(['probe-7', 'probe-10', 'probe-11'])(
-    'REQ-DELVE-015 %s reaches the boss only by fighting the squads on the way',
+    'REQ-DELVE-015 %s reaches the boss only by fighting the squads on the way @needs-tokens:squads',
     (secret) => {
       const world = bossLevel(secret);
       expect(routeTo(world, bossOf(world), true)).toBeUndefined();

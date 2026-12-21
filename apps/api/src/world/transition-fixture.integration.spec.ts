@@ -84,7 +84,7 @@ describe.skipIf(!inject('dbAvailable'))(
       return { userId, heroId, expeditionId, entered };
     }
 
-    it.skip('REQ-TR-02 the hero travels there, gets a FOGGED projection and the board is saved', async () => {
+    it.skip('REQ-TR-02 the hero travels there, gets a FOGGED projection and the board is saved @needs-tokens:drawn', async () => {
       const { userId, heroId, expeditionId } = await campBesideFixtureGate();
       const travelled = await send(userId, heroId, 'WORLD_TRAVEL', {
         via: { kind: 'gate', coordinates: fixtures.FIXTURE_GATE_AT },

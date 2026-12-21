@@ -41,7 +41,7 @@ function tileOf(key: THexobjectKey) {
 }
 
 describe('camp drawing: trader stall and Training Grounds', () => {
-  it.skip('puts the stall on r09 c10 and Training Grounds on r05 c10', () => {
+  it.skip('puts the stall on r09 c10 and Training Grounds on r05 c10 @needs-tokens:drawn', () => {
     expect(campObjectSpots(STALL)).toEqual([{ columnIndex: 10, rowIndex: 9 }]);
     expect(campObjectSpots(GROUNDS)).toEqual([{ columnIndex: 10, rowIndex: 5 }]);
     expect(tileOf(STALL).tile.coordinates).toEqual({ columnIndex: 10, rowIndex: 9 });
@@ -58,7 +58,7 @@ describe('camp drawing: trader stall and Training Grounds', () => {
     }
   });
 
-  it.skip('leaves every free camp hex reachable from the gate', () => {
+  it.skip('leaves every free camp hex reachable from the gate @needs-tokens:drawn', () => {
     const map = camp();
     const index = cellIndexOf(map);
     const free = map.tiles.filter((tile) => canEnter(tile, HERO_STEP, boardCellsWithTokens(map)));
@@ -101,11 +101,11 @@ describe.skip('trader stall', () => {
     ({ map, tile, hexobject } = tileOf(STALL));
   });
 
-  it('is solid', () => {
+  it('is solid @needs-tokens:drawn', () => {
     expect(canEnter(tile, HERO_STEP, boardCellsWithTokens(map))).toBe(false);
   });
 
-  it('offers OPEN to the hand only, for free', () => {
+  it('offers OPEN to the hand only, for free @needs-tokens:drawn', () => {
     expect(resolveActions(HEXOBJECT_KEYS.HAND, hexobject).map((a) => a.actioType)).toEqual([
       EHexActionType.OPEN,
     ]);
@@ -115,7 +115,7 @@ describe.skip('trader stall', () => {
     expect(CAMPING_BOARD.legend.S.hexobjectKey).toBe(STALL);
   });
 
-  it('shows the shop sprite and is not locked', () => {
+  it('shows the shop sprite and is not locked @needs-tokens:drawn', () => {
     expect(hexobject.spritePath).toBe('/hex-assets/hex-constructs/camping/shop-hex.png');
     expect(
       hexobject.groupType === EHexobjectGroup.CONSTRUCTION && hexobject.construction.isLocked,
@@ -129,7 +129,7 @@ describe.skip('Training Grounds', () => {
     ({ map, tile, hexobject } = tileOf(GROUNDS));
   });
 
-  it('is solid, interactable and not marked locked', () => {
+  it('is solid, interactable and not marked locked @needs-tokens:drawn', () => {
     expect(canEnter(tile, HERO_STEP, boardCellsWithTokens(map))).toBe(false);
     expect(hexobject.isInteractable).toBe(true);
     expect(
@@ -140,7 +140,7 @@ describe.skip('Training Grounds', () => {
     );
   });
 
-  it('offers ENTER to the hand only', () => {
+  it('offers ENTER to the hand only @needs-tokens:drawn', () => {
     expect(resolveActions(HEXOBJECT_KEYS.HAND, hexobject).map((a) => a.actioType)).toEqual([
       EHexActionType.ENTER,
     ]);

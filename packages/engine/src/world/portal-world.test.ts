@@ -230,7 +230,7 @@ describe('REQ-DELVE-004 Return Scroll', () => {
 });
 
 describe('a portal on the server', () => {
-  it.skip('opens beside the hero: a scroll and the Will go, the link is kept in the progress', () => {
+  it.skip('opens beside the hero: a scroll and the Will go, the link is kept in the progress @needs-tokens:portal', () => {
     const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR, testGame());
     const target = freeBeside(silesia);
     const opened = openPortalWorld(baseRun(silesia), target);
@@ -244,7 +244,7 @@ describe('a portal on the server', () => {
     expect(opened.progress.knowledge.current).toBe(45);
   });
 
-  it.skip('refuses without the skill, without a scroll, in the camp and with a portal already open', () => {
+  it.skip('refuses without the skill, without a scroll, in the camp and with a portal already open @needs-tokens:portal', () => {
     const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR, testGame());
     const target = freeBeside(silesia);
     const noSkill = baseRun(silesia);
@@ -270,7 +270,7 @@ describe('a portal on the server', () => {
     });
   });
 
-  it.skip('takes the hero to the camp, puts the camp portal beside him, and back again closes both', () => {
+  it.skip('takes the hero to the camp, puts the camp portal beside him, and back again closes both @needs-tokens:portal', () => {
     const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR, testGame());
     const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR, testGame());
     const target = freeBeside(silesia);
@@ -330,7 +330,7 @@ describe('a portal closed on the server', () => {
     expect(crossed.events.map((e) => e.type)).toContain('PORTAL_CLOSED');
   });
 
-  it.skip('is closed on death, wherever the other end was, and does nothing without a portal', () => {
+  it.skip('is closed on death, wherever the other end was, and does nothing without a portal @needs-tokens:portal', () => {
     const silesia = createServerWorld('silesia', 'silesia-1', 'seed', HERO, NO_GEAR, testGame());
     const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR, testGame());
     const opened = openPortalWorld(baseRun(silesia), freeBeside(silesia));

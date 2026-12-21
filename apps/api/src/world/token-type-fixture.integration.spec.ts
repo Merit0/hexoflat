@@ -93,7 +93,7 @@ describe.skipIf(!inject('dbAvailable'))(
       return { userId, heroId, expeditionId, entered };
     }
 
-    it.skip('REQ-TOK-01 the camp holds the fixture type, the hero enters it and lands on the arrival marker', async () => {
+    it.skip('REQ-TOK-01 the camp holds the fixture type, the hero enters it and lands on the arrival marker @needs-tokens:drawn', async () => {
       const { userId, heroId } = await campBesideFixtureGate();
       const camp = (await world.ensure(userId, heroId, 'camping')) as {
         cells: { coordinates: { columnIndex: number; rowIndex: number }; kind: string }[];

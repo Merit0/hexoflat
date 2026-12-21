@@ -46,7 +46,7 @@ function boardTokens(map: HexMapModel) {
 
 describe('STATIC-BOARD:tokens a static board built from an empty save', () => {
   it.skip.each(STATIC_BOARDS)(
-    'STATIC-BOARD:tokens %s shows the same tokens as before S2',
+    'STATIC-BOARD:tokens %s shows the same tokens as before S2 @needs-tokens:drawn',
     (key) => {
       const world = createServerWorld(key, `${key}-map`, 'seed', 'hero-1', NO_GEAR, testGame());
       expect(boardTokens(world.map)).toMatchSnapshot();
@@ -54,7 +54,7 @@ describe('STATIC-BOARD:tokens a static board built from an empty save', () => {
   );
 
   it.skip.each(STATIC_BOARDS)(
-    'STATIC-BOARD:tokens %s shows the same tokens after a reload',
+    'STATIC-BOARD:tokens %s shows the same tokens after a reload @needs-tokens:drawn',
     (key) => {
       const world = createServerWorld(key, `${key}-map`, 'seed', 'hero-1', NO_GEAR, testGame());
       const loaded = deserializeWorld(
