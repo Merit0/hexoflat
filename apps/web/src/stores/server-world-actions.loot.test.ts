@@ -58,13 +58,16 @@ describe('world response projection', () => {
     expect(swap).toMatchObject({ kind: 'updated', served: { heroCoordinates: coordinates } });
   });
 
-  it('REQ-WB-1f rejects a server effect that requires a world token', () => {
+  it.each([
+    { kind: 'lockTool', coordinates: { columnIndex: 2, rowIndex: 3 }, endsAt: 0 },
+    { kind: 'unlockTool' },
+  ] as const)('REQ-WB-1g rejects $kind while world tool kinds are suspended', (effect) => {
     const { host, hero, result } = setup();
 
     expect(() =>
       applyWorldResultAction(host, hero, {
         ...result,
-        effects: [{ kind: 'lockTool', coordinates: { columnIndex: 2, rowIndex: 3 }, endsAt: 0 }],
+        effects: [effect],
       }),
     ).toThrow(InvalidWorldResponseError);
   });

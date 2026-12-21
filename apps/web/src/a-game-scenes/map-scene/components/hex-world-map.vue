@@ -108,7 +108,6 @@ function openSettings() {
   overlayStore.openOverlay('settings');
 }
 function onHide() {
-  if (heroToolStore.isLocked) heroToolStore.cancelLockedAction('HIDE');
   heroToolStore.stopTool();
 }
 function onKeyDown(event: KeyboardEvent) {
@@ -118,7 +117,7 @@ function onKeyDown(event: KeyboardEvent) {
     void closeKnowledgePanel(false);
     return;
   }
-  if (heroToolStore.isDragging || heroToolStore.activeTool) {
+  if (heroToolStore.isDragging) {
     event.preventDefault();
     onHide();
   }

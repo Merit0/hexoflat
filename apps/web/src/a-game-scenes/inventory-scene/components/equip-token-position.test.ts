@@ -1,3 +1,6 @@
+import * as servedWorld from '@/services/world/served-world';
+import { refusedWorldCommand } from '@/services/inventory/world-command-result';
+import { useWorldMapStore } from '@/stores/world-map-store';
 import { showFakeHeroAt } from '@/test-support/fake-session';
 import { useBattleStore } from '@/stores/battle-store';
 import { testDeploy } from '@/stores/battle-store.fixture';
@@ -5,8 +8,8 @@ import { battleWith, hero, skeleton } from '@hexoflat/engine/battle/battle-test-
 import { projectBattleForViewer } from '@hexoflat/engine/battle/projection';
 import { damageAndCheckBattleEnd } from '@hexoflat/engine/battle/battle-end';
 import { battleUi, resetBattleUi } from '@/composables/battle-ui-state';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createApp, type App } from 'vue';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApp, nextTick, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
@@ -56,8 +59,9 @@ afterEach(() => {
 describe('Inventory hand position on the active map', () => {
   it.each(['[data-testid="equip-token-hand-token"]', 'button'])(
     'anchors %s beside the quest hero and allows orbit',
-    (selector) => {
+    async (selector) => {
       questRun.value = { position: questPosition } as QuestProjection;
+      await nextTick();
       host.querySelector<HTMLElement>(selector)!.click();
       const tool = useHeroToolStore();
       expect(tool.heroHex).toEqual(questPosition);
@@ -68,28 +72,10 @@ describe('Inventory hand position on the active map', () => {
       expect(tool.isDragging).toBe(true);
     },
   );
-
-  it('anchors beside the world hero when no quest is active', () => {
-    host.querySelector<HTMLButtonElement>('button')!.click();
-    const tool = useHeroToolStore();
-    expect(tool.heroHex).toEqual(worldPosition);
-    expect(hexDistance(tool.hover!, worldPosition)).toBe(1);
-  });
-
-  it('uses the saved world position again after the quest context is removed', () => {
-    questRun.value = { position: questPosition } as QuestProjection;
-    host.querySelector<HTMLButtonElement>('button')!.click();
-    const tool = useHeroToolStore();
-    expect(tool.heroHex).toEqual(questPosition);
-    tool.stopTool();
-    questRun.value = null;
-    host.querySelector<HTMLButtonElement>('button')!.click();
-    expect(tool.heroHex).toEqual(worldPosition);
-  });
 });
 
 describe('Inventory USE on the hand in a battle', () => {
-  it.each([false, true])('only activates the hand when all enemies are dead: %s', (won) => {
+  it.each([false, true])('only activates the hand when all enemies are dead: %s', async (won) => {
     const creatures = [
       hero({ columnIndex: 9, rowIndex: 8 }),
       skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
@@ -100,8 +86,46 @@ describe('Inventory USE on the hand in a battle', () => {
     if (won)
       damageAndCheckBattleEnd(state, participantsOf(state)[1], hpOf(participantsOf(state)[1]));
     store.projection = projectBattleForViewer(state, 'heroes');
+    await nextTick();
     host.querySelector<HTMLButtonElement>('button')!.click();
     expect(battleUi.stage).toBe(won ? 'action' : 'move');
     expect(battleUi.hand).toBe(won ? 'right' : null);
   });
+});
+
+it('REQ-WB-1g sends Return Scroll use to the server and shows its refusal', async () => {
+  const world = useWorldMapStore();
+  const served = world.snapshot!;
+  world.swapMap({ kind: 'served', served });
+  const mapId = served.boardId;
+  const send = vi
+    .spyOn(servedWorld, 'portalCommandOnServer')
+    .mockResolvedValue(refusedWorldCommand('TOKEN_REFUSED', mapId));
+  app.unmount();
+  app = createApp(EquipToken, {
+    item: {
+      id: 'return-scroll',
+      key: 'return-scroll',
+      type: EHexobjectGroup.EQUIPMENT,
+      amount: 1,
+      slotKey: 'eq:weapon',
+      isNew: false,
+    },
+  }).use(i18n);
+  app.mount(host);
+
+  try {
+    host.querySelector<HTMLButtonElement>('button')!.click();
+
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ mapId, from: worldPosition }),
+      'WORLD_PORTAL_OPEN',
+      { target: getHexNeighbors(worldPosition)[0] },
+    );
+    await vi.waitFor(() =>
+      expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('portal.refusal.NO_LOCATION')),
+    );
+  } finally {
+    send.mockRestore();
+  }
 });

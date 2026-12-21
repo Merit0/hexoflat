@@ -156,7 +156,6 @@ function queueStepDescentReveal(board: BoardSnapshot, result: WorldCommandResult
 export interface ReplayDeps {
   tool: {
     activeTool: THeroToolKey | null;
-    unlockTool(): void;
     stopTool(): void;
     clearResolvedActions(): void;
     addTreeCut(amount: number): void;
@@ -170,9 +169,6 @@ export interface ReplayDeps {
 export function replayEffects(effects: WorldCommandResult['effects'], deps: ReplayDeps): void {
   for (const effect of effects) {
     switch (effect.kind) {
-      case 'unlockTool':
-        deps.tool.unlockTool();
-        break;
       case 'stopTool':
         deps.tool.stopTool();
         break;
@@ -198,6 +194,7 @@ export function replayEffects(effects: WorldCommandResult['effects'], deps: Repl
         break;
       case 'consumeDurability':
       case 'lockTool':
+      case 'unlockTool':
         throw new InvalidWorldResponseError(effect);
       default:
         assertNever(effect);

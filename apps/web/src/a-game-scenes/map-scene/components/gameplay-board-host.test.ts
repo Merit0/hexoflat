@@ -19,7 +19,6 @@ const disposed: string[] = [];
 const ports = vi.hoisted(() => ({
   hide: vi.fn(),
   stopTool: vi.fn(),
-  cancelLockedAction: vi.fn(),
   retryWorldLoad: vi.fn(),
 }));
 const world = shallowReactive({
@@ -147,7 +146,6 @@ describe('one active gameplay board', () => {
       await nextTick();
     }
     expect(ports.stopTool).not.toHaveBeenCalled();
-    expect(ports.cancelLockedAction).not.toHaveBeenCalled();
     expect(disposed).toEqual(['world']);
   });
   it('disposes previous renderers rather than keeping hidden world/quest/battle boards', async () => {

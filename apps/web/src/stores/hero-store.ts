@@ -28,7 +28,6 @@ import { ApiError } from '../api/client';
 import { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
-import type { HeroState } from '@hexoflat/engine/hero-movement/hero-state';
 import type { PortalLink } from '@hexoflat/engine/portal/portal-state';
 import { portalFxBusy } from '@/render/portal-fx';
 import { announceConfirmedStep, showStepRefusal } from '@/services/hero-movement/land-step';
@@ -273,16 +272,6 @@ export const useHeroStore = defineStore('hero', {
       useHeroStashStore().reset();
     },
 
-    engineHeroState(coordinates: IHexCoordinates): HeroState {
-      return {
-        id: this.hero.id,
-        controlledBy: null,
-        coordinates: { ...coordinates },
-        heroSteps: this.hero.heroSteps ?? 0,
-        portal: this.portal,
-      };
-    },
-
     engageAmbush(engagement: ClientEngagement) {
       useBattleStore().engage(engagement);
       useGameEventsStore().push(this.hero.name ?? 'Hero', i18n.global.t('squad.spotted'), 'BATTLE');
@@ -323,7 +312,6 @@ export const useHeroStore = defineStore('hero', {
       }
       closeBoardsForWalk();
       if (tool.isDragging) return false;
-      if (tool.isLocked) tool.cancelLockedAction('MOVE');
 
       this.isHeroMoving = true;
       try {

@@ -1,4 +1,3 @@
-import { expect } from '@playwright/test';
 import { BaseFeature } from '@framework/base-feature';
 import { CampingMapPage } from '@pages/camping-map.page';
 import { OpenCampingMapFeature } from './open-camping-map.feature';
@@ -60,7 +59,6 @@ export class VerifyReturnPortalFeature extends BaseFeature {
 
   private async openPortalWithScroll(): Promise<{
     target: { columnIndex: number; rowIndex: number };
-    oneWay: boolean;
   }> {
     await new SwitchHeroBoardTabFeature().switchTo('inventory');
     await new DragInventoryItemFeature().dragToEquipSlot(
@@ -68,9 +66,10 @@ export class VerifyReturnPortalFeature extends BaseFeature {
       EquipSlot.WEAPON,
     );
     await new UseEquippedToolFeature().use(HexobjectKeys.returnScroll);
-    const { target, oneWay } = await this.map.hexBoard.hoverPortalTarget();
-    await this.map.toolActionOverlay.triggerAction();
-    return { target, oneWay };
+    const { coordinates: target } = await this.map.hexBoard.requireSingleServerTileWithKey(
+      HexobjectKeys.returnPortal,
+    );
+    return { target };
   }
 
   private async enterAdjacentPortal(): Promise<void> {
@@ -182,8 +181,7 @@ export class VerifyReturnPortalFeature extends BaseFeature {
         await this.map.hexBoard.waitForReady();
         await this.map.knowledge.verifyWill(willBeforeCave - CAVE_PRICE);
 
-        const { target, oneWay } = await this.openPortalWithScroll();
-        expect(oneWay).toBe(false);
+        const { target } = await this.openPortalWithScroll();
         await this.map.knowledge.verifyWill(willBeforeCave - CAVE_PRICE - SCROLL_PRICE);
         await this.map.hexBoard.verifyTileHoldsHexobject(target, HexobjectKeys.returnPortal);
 
@@ -220,8 +218,6 @@ export class VerifyReturnPortalFeature extends BaseFeature {
         EquipSlot.WEAPON,
       );
       await new UseEquippedToolFeature().use(HexobjectKeys.returnScroll);
-      await this.map.hexBoard.hoverPortalTargetRefusedAs('NOT_AN_ANGEL');
-      await this.map.toolActionOverlay.triggerAction();
 
       await new VerifyActionAlertFeature().verifyIsShownMatching(
         /Only Angels can fly|Літати вміють лише ангели/,

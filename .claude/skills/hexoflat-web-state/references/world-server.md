@@ -52,7 +52,7 @@ Delve scroll (D4, D8): before victory the portal returns through camp to the sav
 
 Delve diagnostics (D9b): `VITE_DEV_BOARD_PANEL=true` enables the dev board panel. Its async Delves tab matches the entrance marked `inside` in `delveProjection` to the drawn profile id. Outside a delve it opens on the first profile. Changing the profile or 100/500 seed count restarts the local worker. Closing the tab terminates it. The worker runs `simulateDelves` on synthetic seeds, and the component, worker and translations are loaded only by the dev panel.
 
-The portal goes through `portalCommandOnServer` (`WORLD_PORTAL_OPEN`/`ENTER`/`CLOSE`); `use-portal` keeps only the local preview and the enter animation. `hero.portal` is a mirror of `progress.portal` (`bindPortalListener`): never set it from the client (`setPortal`/`applyPortalClosures` are gone). After a travel or portal answer call `installTravelledWorlds` (it caches the destination, the fresh dungeon and every `touched` map), then `goToLocation(key)`.
+Return Scroll use sends `WORLD_PORTAL_OPEN` or, after confirmation during a delve battle, `WORLD_PORTAL_FLEE` via `portalCommandOnServer`. The held board snapshot supplies the origin. Refusals go through the action banner, and late accepted answers still go through `keepStaleAnswer`. The portal preview and entry interaction return with the portal token group.
 Health comes from the server: `bindHealthListener` restores `hero` from every `progress` answer. The client never reports health (battle and respawn change it on the server); only the e2e hook `setHeroHealth` pushes a fixture. The heal effect of a world answer is deliberately not replayed.
 
 ## Effort step (D2c-2, 2026-11-25)

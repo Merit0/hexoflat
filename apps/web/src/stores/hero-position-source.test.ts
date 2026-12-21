@@ -3,15 +3,10 @@ import { createPinia, setActivePinia } from 'pinia';
 import type { HeroProfile } from '@hexoflat/engine/abstraction/hero-abstraction';
 import { EDimension } from '@hexoflat/engine/dimensions/dimensions';
 import { apiClient } from '@/api/client';
-import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { fakePresence, fakeStoredWorldOf } from '@/test-support/fake-player-server';
 import { fakeWorldSnapshot } from '@/test-support/fake-battle-fixtures';
 import { fakeStandAt, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { fakeConnector } from '@/test-support/fake-player-server';
-import { usePortal } from '@/composables/use-portal';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
-import { useHeroInventoryStore } from './hero-inventory-store';
 import { useHeroStore } from './hero-store';
 import { useWorldMapStore } from './world-map-store';
 
@@ -78,32 +73,6 @@ describe('where the hero stands after an arrival', () => {
 
     expect(world.currentLocationKey).toBe('silesia-north');
     expect(fakePresence()?.locationKey).toBe('silesia-north');
-    expect(hero.heroCoordinates).toEqual(fakePresence()?.coordinates);
-  });
-
-  it('MAPFIX-1 REQ-2: equals the server projection after stepping through a portal', async () => {
-    vi.stubGlobal('navigator', { locks: { request: (_key: string, run: () => unknown) => run() } });
-    seedFakeSession('hero-pos', { will: 20, skills: { a_crest: 1, a_teleport: 6 } });
-    const hero = useHeroStore();
-    const world = useWorldMapStore();
-    hero.hero.id = 'hero-pos';
-    hero.loadKnowledge();
-    const inventory = useHeroInventoryStore();
-    inventory.hydrate();
-    inventory.putToInventory(HEXOBJECT_KEYS.RETURN_SCROLL, 1);
-    fakeStandIn('silesia');
-    world.goToLocation('silesia');
-    const target = getHexNeighbors(hero.heroCoordinates!).find((at) => {
-      const tile = world.map!.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
-      return tile?.terrain === 'ground' && !tile.tokenId && !tile.exit;
-    })!;
-    const portal = usePortal();
-    expect((await portal.openPortal(target)).ok).toBe(true);
-
-    expect((await portal.enterPortal()).ok).toBe(true);
-
-    expect(world.currentLocationKey).toBe('camping');
-    expect(fakePresence()?.locationKey).toBe('camping');
     expect(hero.heroCoordinates).toEqual(fakePresence()?.coordinates);
   });
 });

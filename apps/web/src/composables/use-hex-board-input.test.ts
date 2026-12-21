@@ -138,13 +138,6 @@ describe('the mouse wheel takes the hand only when no hand action is running', (
     expect(tool.activeItemId).toBe(right.id);
   });
 
-  it('does nothing while a world action locks the tool', () => {
-    const tool = useHeroToolStore();
-    tool.isLocked = true;
-    scroll();
-    expect(tool.isDragging).toBe(false);
-  });
-
   it('does nothing while another board holds the tool (quest hand working)', () => {
     const tool = useHeroToolStore();
     tool.holdTool();

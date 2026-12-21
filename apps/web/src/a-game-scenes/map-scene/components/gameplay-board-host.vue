@@ -62,7 +62,6 @@ watch(
   ],
   () => {
     hover.hide();
-    tool.cancelLockedAction('MOVE');
     tool.stopTool();
   },
   { immediate: true, flush: 'post' },

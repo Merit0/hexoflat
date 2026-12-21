@@ -111,6 +111,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- WB-1g: Return Scroll sends world portal commands from the board snapshot. Local portal preview, entry and tool locks are gone, and quest hand input stays active.
 - WB-1f close-out: removed WorldLoop and deleted-API tests, restored Playwright typecheck with token dependency tags, unified battle hero membership, and closed REQ-JR-09.
 - WB-1f: removed world token actions, loot replay and cell-timer ticks. Knowledge and battle restore use the board snapshot. WB-1g, WB-1h, WB-1i and TEST-TAGS debts are in the journal.
 - WB-1c close-out: removed unused world token actions, including the camp chest claim wrapper. Quest hover keeps its localized token cards, and delve closure text and locale validation share one key builder.

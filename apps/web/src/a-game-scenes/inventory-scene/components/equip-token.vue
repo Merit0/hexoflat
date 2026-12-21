@@ -54,6 +54,7 @@
 import { computed, onBeforeUnmount, type CSSProperties } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { battleItemOfHexobject } from '@hexoflat/engine/battle/battle-catalogue';
+import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { toolKeyOfItem } from '@/composables/hand-tools';
 import { showsCounter } from '@/composables/item-counter';
 import { useHeroInventoryStore, type InventoryItem } from '@/stores/hero-inventory-store';
@@ -90,6 +91,9 @@ const dragHandle = useInventoryDragHandle(() => props.item.id);
 const isDragging = computed(() => inventoryDragState.draggingId === props.item.id);
 const rotation = computed(() => inventoryStore.ensureRotation(props.item.id));
 const isUsableTool = computed(() => {
+  if (activeMap.value.kind === 'world' && props.item.key !== HEXOBJECT_KEYS.RETURN_SCROLL) {
+    return false;
+  }
   return (
     (props.item.type === EHexobjectGroup.TOOL ||
       props.item.type === EHexobjectGroup.EQUIPMENT ||
@@ -156,13 +160,22 @@ async function useToolToken() {
     return;
   }
 
+  const map = activeMap.value;
+  if (!map.heroPosition) return;
+
+  if (map.kind === 'world' && props.item.key === HEXOBJECT_KEYS.RETURN_SCROLL) {
+    const [target] = getHexNeighbors(map.heroPosition);
+    const result = await portal.openPortal(target);
+    if (result.ok) overlayStore.closeOverlay();
+    if (result.reason) heroToolStore.setActionMessage(portalRefusalText(result.reason));
+    return;
+  }
+
+  if (map.kind !== 'quest') return;
   const toolType = resolveToolType();
   if (!toolType) return;
 
-  const heroCoords = activeMap.value.heroPosition;
-  if (!heroCoords) return;
-
-  heroToolStore.useTool(toolType, heroCoords, null, props.item.id);
+  heroToolStore.useTool(toolType, map.heroPosition, null, props.item.id);
   overlayStore.closeOverlay();
 }
 

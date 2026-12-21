@@ -14,7 +14,6 @@ import { useHeroStore } from '@/stores/hero-store';
 import { useHeroInventoryStore, WILL_SLOT_KEY } from '@/stores/hero-inventory-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { skillIdSchema } from '@hexoflat/engine/skills/skill-content';
-import { usePortal } from '@/composables/use-portal';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { battleTestHooks } from './battle-hooks';
 import { stashTestApi } from './stash-hooks';
@@ -34,7 +33,6 @@ import type {
   TestHeroHealth,
   TestHexCoordinates,
   TestTerrainHex,
-  TestPortalPreview,
   TestTileFraction,
 } from '@/e2e/test-api.types';
 
@@ -57,7 +55,6 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
   const heroStore = useHeroStore();
   const heroInventoryStore = useHeroInventoryStore();
   const heroToolStore = useHeroToolStore();
-  const portal = usePortal();
 
   function findCell(coordinates: TestHexCoordinates) {
     const key = coordinateKey(coordinates);
@@ -224,12 +221,5 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
       await pushHealthFixture(current);
     },
     ...battleTestHooks(),
-
-    previewPortalOpening(coordinates: TestHexCoordinates): TestPortalPreview {
-      const preview = portal.previewOpen(coordinates);
-      return preview.ok
-        ? { ok: true, oneWay: preview.oneWay, reason: null }
-        : { ok: false, oneWay: false, reason: preview.reason };
-    },
   };
 }

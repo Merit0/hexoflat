@@ -46,12 +46,6 @@ export interface TestHeroHealth {
   max: number;
 }
 
-export interface TestPortalPreview {
-  ok: boolean;
-  oneWay: boolean;
-  reason: string | null;
-}
-
 export interface TestTokenAttribute {
   key: string;
   value: number;
@@ -344,8 +338,6 @@ export interface HexoflatTestApi {
   crowdTheHero(adjacent?: number, far?: number): Promise<void>;
   holdTheWindowOpen(extraMs: number): Promise<void>;
   getBattleHexPoint(columnIndex: number, rowIndex: number): { x: number; y: number } | null;
-
-  previewPortalOpening(coordinates: TestHexCoordinates): TestPortalPreview;
 
   getTrader(key?: string): TestTrader | null;
   getListings(): ({ key: string; amount: number; unitPrice: number } | null)[];

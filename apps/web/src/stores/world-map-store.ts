@@ -26,18 +26,10 @@ import { holdsPlace } from '@/services/world/held-map';
 import { defineStore } from 'pinia';
 import HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useHeroStore } from '@/stores/hero-store';
 import { useGameEventsStore } from '@/stores/game-events-store';
-import { useGatheringStore } from '@/stores/gathering-store';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
-import {
-  isViewingOtherWorldLocation,
-  navigateToLocation,
-  routeToLocation,
-} from '@/services/world/location-navigator';
-import type { HexEngineActionContext } from '@hexoflat/engine';
-import type { IWorldMapPort } from '@hexoflat/engine/abstraction/abstract-action';
+import { isViewingOtherWorldLocation, routeToLocation } from '@/services/world/location-navigator';
 import { tileDirtyTracker } from '@/render/tile-dirty-tracker';
 import { heldLocationKey } from '@/services/world/presence-location';
 
@@ -91,31 +83,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
   },
 
   actions: {
-    /**
-     * Builds the port context @hexoflat/engine's applyCommand needs. The
-     * `worldMap` port reads whether a battle is open from battle-store;
-     * navigation (goToLocation) stays here — tracked
-     * follow-up debt per docs/MIGRATION-PLAN.md Phase 2 (staged scope) to
-     * move this off Pinia stores entirely.
-     */
-    buildEngineContext(): HexEngineActionContext {
-      const battleStore = useBattleStore();
-      const worldMap: IWorldMapPort = {
-        get combatActive() {
-          return battleStore.inBattle;
-        },
-      };
-
-      return {
-        heroToolStore: useHeroToolStore(),
-        hero: useHeroStore(),
-        gathering: useGatheringStore(),
-        events: useGameEventsStore(),
-        worldMap,
-        navigate: (locationKey) => navigateToLocation(locationKey),
-      };
-    },
-
     markTileDirty(coordinates: IHexCoordinates) {
       tileDirtyTracker.add(coordinates);
       this.dirtyTick += 1;

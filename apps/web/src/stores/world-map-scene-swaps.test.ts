@@ -7,13 +7,11 @@ import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { apiClient } from '@/api/client';
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import { evictStaleServerWorld } from '@/services/player/world-sync';
 import { reportMapMismatch } from '@/services/world/presence-location';
 import { fakeConnector } from '@/test-support/fake-player-server';
-import { usePortal } from '@/composables/use-portal';
 import { giveUpQuest, pauseQuest, returnFromQuest } from '@/services/quests/quest-run-commands';
 import { applyQuestRun, resetQuestRun } from '@/services/quests/quest-run-projection';
 import { readCachedWorld } from '@/services/world/served-world';
@@ -27,7 +25,6 @@ import { usePresenceRoute } from '@/composables/use-presence-route';
 import { useQuestMapRoute } from '@/composables/use-quest-map-route';
 import { useQuestRunActions } from '@/composables/use-quest-run-actions';
 import type { MapSwap } from './active-map-swap';
-import { useHeroInventoryStore } from './hero-inventory-store';
 import { useHeroStore } from './hero-store';
 import { useWorldMapStore } from './world-map-store';
 
@@ -216,21 +213,6 @@ function inScene(locationKey: LocationKey) {
 }
 
 describe('REQ-7: other ways to change the map still swap it once', () => {
-  it('portal', async () => {
-    const { world, hero, swaps } = inScene('silesia');
-    useHeroInventoryStore().hydrate();
-    useHeroInventoryStore().putToInventory(HEXOBJECT_KEYS.RETURN_SCROLL, 1);
-    const portal = usePortal();
-    const spot = freeNeighbour(world.map as HexMapModel, hero.heroCoordinates!);
-    expect((await portal.openPortal(spot)).ok).toBe(true);
-
-    expect((await portal.enterPortal()).ok).toBe(true);
-    await settle();
-
-    expect(world.currentLocationKey).toBe('camping');
-    expect(swaps.map((swap) => swap.locationKey)).toEqual(['camping']);
-  });
-
   it('REQ-7 board crossing swaps the active board once', async () => {
     const { world, swaps } = inScene('silesia');
     const { target, from } = fakeConnector('silesia', 'N');

@@ -5,7 +5,6 @@ import { createPinia, setActivePinia } from 'pinia';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import * as seededRandom from '@hexoflat/engine/utils/random-seeded';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
@@ -21,10 +20,8 @@ import {
 } from '@/test-support/fake-player-server';
 import { fakeStandAt, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { fakeConnector } from '@/test-support/fake-player-server';
-import { usePortal } from '@/composables/use-portal';
 import { useQuestRunActions } from '@/composables/use-quest-run-actions';
 import { useBattleStore } from './battle-store';
-import { useHeroInventoryStore } from './hero-inventory-store';
 import { useHeroStore } from './hero-store';
 import { useWorldMapStore } from './world-map-store';
 
@@ -255,45 +252,6 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
         },
         "revealed": 70,
         "tiles": 306,
-      }
-    `);
-  });
-
-  it('portal', async () => {
-    const { world, hero } = standIn('silesia');
-    useHeroInventoryStore().hydrate();
-    useHeroInventoryStore().putToInventory(HEXOBJECT_KEYS.RETURN_SCROLL, 1);
-    const portal = usePortal();
-    expect(
-      (await portal.openPortal(freeNeighbour(world.map as HexMapModel, hero.heroCoordinates!))).ok,
-    ).toBe(true);
-
-    expect((await portal.enterPortal()).ok).toBe(true);
-
-    expect(storeState()).toMatchInlineSnapshot(`
-      {
-        "battle": false,
-        "cache": {
-          "revealed": 61,
-          "sameHero": true,
-          "sameMap": true,
-        },
-        "descriptor": "STATIC",
-        "dirtyTick": 3,
-        "failed": false,
-        "hero": {
-          "columnIndex": 8,
-          "rowIndex": 7,
-        },
-        "locationKey": "camping",
-        "mapId": "set",
-        "mapIsServed": true,
-        "nav": {
-          "locationKey": "camping",
-          "mapIsCurrent": true,
-        },
-        "revealed": 61,
-        "tiles": 61,
       }
     `);
   });
