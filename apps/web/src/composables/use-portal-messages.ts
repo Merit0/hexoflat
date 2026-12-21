@@ -4,6 +4,8 @@ export function portalRefusalText(reason: string): string {
   switch (reason) {
     case 'HERO_NOT_FOUND':
       return i18n.global.t('portal.refusal.HERO_NOT_FOUND');
+    case 'NO_WORLD':
+    case 'NO_POSITION':
     case 'NO_LOCATION':
       return i18n.global.t('portal.refusal.NO_LOCATION');
     case 'IN_CAMPING':
@@ -42,7 +44,16 @@ export function portalRefusalText(reason: string): string {
       return i18n.global.t('portal.refusal.BATTLE_CHANGED');
     case 'FLEE_DAY_CHANGED':
       return i18n.global.t('portal.refusal.FLEE_DAY_CHANGED');
+    case 'TOKEN_REFUSED':
+      return i18n.global.t('portal.refusal.TOKEN_REFUSED');
+    case 'QUEST_OPEN':
+      return i18n.global.t('portal.refusal.QUEST_OPEN');
+    case 'OFFLINE':
+    case 'CONNECTION_LOST':
+      return i18n.global.t('quest.refusal.OFFLINE');
+    case 'REVISION_CONFLICT':
+      return i18n.global.t('player.sync.restored');
     default:
-      return i18n.global.t('portal.refusal.NO_LOCATION');
+      return i18n.global.t('portal.refusal.unknown', { code: reason });
   }
 }

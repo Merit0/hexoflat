@@ -153,7 +153,6 @@ const JUSTIFIED: Record<string, string> = {
   'packages/engine/src/knowledge/reducer.ts': 'board of a Will session, not a journey',
   'packages/engine/src/aggregates/execute-progress-command.ts':
     'Will rules count a hero with no presence as on the home board',
-  'apps/web/src/composables/use-portal.ts': 'portal exit animation on the served board',
   'apps/web/src/composables/use-presence-route.ts':
     'a hero with no presence is held on the home board',
   'apps/web/src/services/world/presence-location.ts':

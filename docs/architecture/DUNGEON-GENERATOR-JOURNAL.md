@@ -6,7 +6,8 @@
 
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
-| 21.12.2026 | WB-1g | Return Scroll надсилає серверну команду зі знімка дошки, відмову показує банер. Локальні портали й блокування інструмента вилучено, втечу та квестову руку збережено. | Vitest 32 → 13, web TS 19 → 16, Playwright TS 0. | REQ-JR-09 очікує вилучений читач анімації. Портали й кільце повернуться з групами токенів. |
+| 21.12.2026 | WB-1g close-out | Додано захист від повторного USE і тексти відмов. Прибрано мертві portal FX і закрито REQ-JR-09. | Один погоджений рядок у тесті engine. | Вибір гекса сервером і відновлення portal FX записано нижче. |
+| 21.12.2026 | WB-1g | Return Scroll надсилає серверну команду зі знімка дошки, відмову показує банер. Локальні портали й блокування інструмента вилучено, втечу та квестову руку збережено. | Чинний API ще вимагає координати від web. | REQ-JR-09 закрито в WB-1g close-out. Портали й кільце повернуться з групами токенів. |
 | 21.12.2026 | WB-1f close-out | Прибрано WorldLoop і тести видаленого API, Playwright типізується, залежні сценарії мають @needs-tokens. REQ-JR-09 закрито. | Vitest 37 → 32, web TS 28 → 19, Playwright TS 22 → 0, ESLint 0 помилок. | Root typecheck блокується 19 базовими помилками web у 7 файлах. |
 | 21.12.2026 | WB-1f | Вилучено світові токенні дії, відтворення розкладки здобичі й тики з таймерів клітин. Команди знань і відновлення бою використовують знімок дошки. | Vitest 51 → 37, TS web 30 → 28. Поле map лишається до WB-1i. | WB-1g: вхід до печери. TEST-TAGS: споживачі вилучених хуків і знімки бою. Деталі нижче. |
 | 20.12.2026 | WB-1c close-out | Прибрано мертвий код і ключі, зокрема `claimCampChest`, а ключі закриття підземелля мають одне джерело. REQ-TOK-02 для підказки відновлено, тест спрайта зі старим API tiles-layer вилучено. | — | WB-1f залишає `executeHexAction` для `e2e/loot-hooks.ts`. WB-1g залишає `heroTool` у `equip-token.vue`. |
@@ -90,13 +91,17 @@
 
 Порядок той самий: новіші зверху.
 
+- **WB-1g close-out, борг групи порталів.** Сервер вибирає гекс порталу через `findPortalSpot`. Web надсилає лише намір використати сувій. Прибрати `getHexNeighbors(...)[0]` з `equip-token.vue:170`, коли сервер прийматиме такий запит.
+- **WB-1g close-out, portal FX.** Остання версія є в `5e2b41fdec5781cefd960d042fad1d52ebfcc18d`. Відновити її як візуальну основу, коли повернеться група порталів.
+- **WB-1g close-out, стан Волі.** `knowledgeError` лишається для локальних операцій із дошкою знань. Для сувою сервер читає свій стан Волі й перевіряє оплату, тому локальна помилка цієї дошки більше не блокує команду.
+- **WB-1g, перевірки.** Web Vitest 32 → 13, web typecheck 19 → 16, Playwright typecheck 0.
 - **WB-1f close-out.** Вилучено тести входу через токен воріт, викликів `executeHexAction` і тиків. Тести руху, міждошкового переходу та зміни проєкції бою збережено.
 - **WB-1f close-out, рішення Олега.** Пункт 1 close-out замінив «без e2e skips» для сценаріїв, яким потрібні вилучені хуки. Позначено 105 сценаріїв: 67 `@needs-tokens:squads`, 5 `@needs-tokens:portal`, 33 `@needs-tokens:drawn`.
 - **WB-1f close-out, портал.** Перевірку порталу після reload відновлено й пропущено до повернення групи порталів. Обидва набори, `camp/return-portal.spec.ts` і `slow/camp/return-portal.spec.ts`, пропущено з тегом `@needs-tokens:portal`.
-- **WB-1f close-out, базові TS-помилки.** WB-1h — `dev-board-panel.vue:173`, `dev-board-preview-grid.vue:16`. WB-1g — `use-portal.test.ts:90,277`, `hero-position-source.test.ts:98`. Далі — `quest-field-model.test.ts:30`, `board-reveals.ts:24` і 12 помилок у `served-world-game.test.ts`. Нових файлів або приросту за файлом немає.
+- **WB-1f close-out, базові TS-помилки.** WB-1h — `dev-board-panel.vue:173`, `dev-board-preview-grid.vue:16`. WB-1g закрив `use-portal.test.ts:90,277`, `hero-position-source.test.ts:98`. Далі — `quest-field-model.test.ts:30`, `board-reveals.ts:24` і 12 помилок у `served-world-game.test.ts`. Нових файлів або приросту за файлом немає.
 - **WB-1f close-out, виняток WB-1h.** `dev-board-preview-grid.vue:14,16,34` читає `tokenOn` та `tokenId` у dev-прев’ю. REQ-JR-09 проходить після вилучення пошуку в релокації.
 - **WB-1f, погоджені вилучення.** `gameplay-board-host.vue` більше не запускає світовий цикл. Вилучено метод `verifyTileCountWithKeyIn` з `hex-board.component.ts`, його два виклики з `verify-return-portal.feature.ts` і відповідний запис у `test-api.types.ts`. Решта контракту порталу й спеків збережена.
-- **WB-1f, WB-1g.** Відомі виклики знятого API входу до печери залишені в `world-map-server.test.ts:166,168` (2 TS, 5 ESLint) і `world-map-scene-swaps.test.ts:277–278` (2 TS). Портальні сценарії `world-server-paths.test.ts:75,98` теж залишено WB-1g.
+- **WB-1f, WB-1g закрито.** Тести знятого API входу до печери в `world-map-server.test.ts` і `world-map-scene-swaps.test.ts` та старі портальні сценарії в `world-server-paths.test.ts` вилучено. Перевірки відмови, втечі й пізньої відповіді використовують серверний шлях.
 - **WB-1f, тести дій і тиків поза погодженим набором.** `world-map-recovery.test.ts:169,212,221` і `world-map-stale-response.test.ts:319,325` очікують видалене API. П’ять помилок типізації та три базові падіння. Власник — групи світових інструментів і таймерів токенів.
 - **WB-1f, TEST-TAGS.** Відомі помилки хуків Playwright у `hex-board.component.ts:84,91,112,210,312,391,495,566`; `equipment-yield.component.ts:17,42`; `loot-board.component.ts:23,27,32,42,56,113`; `test-api.ts:17,21`; `delve.feature.ts:352,354,357,366`. Споживачі й сценарії збережені без skip.
 - **WB-1f, TEST-TAGS (@needs-tokens:squads).** Базова невідповідність знімків геометрії бою у `battle-board-geometry.test.ts:86`, сіди `render-0`–`render-4`. Окремо коренева перевірка тестів API заблокована середовищем (`listen EPERM`, локальний PostgreSQL `connect EPERM`).

@@ -29,7 +29,6 @@ import { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config
 import { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import type { PortalLink } from '@hexoflat/engine/portal/portal-state';
-import { portalFxBusy } from '@/render/portal-fx';
 import { announceConfirmedStep, showStepRefusal } from '@/services/hero-movement/land-step';
 import { writeBlob } from '@/services/persistence/world-blob-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
@@ -301,7 +300,7 @@ export const useHeroStore = defineStore('hero', {
     ): Promise<boolean> {
       const world = useWorldMapStore();
       const tool = useHeroToolStore();
-      if (!world.snapshot?.heroCoordinates || portalFxBusy.value) return false;
+      if (!world.snapshot?.heroCoordinates) return false;
       if (knowledgePanelMode.value === 'hall') {
         tool.setActionMessage(i18n.global.t('moveBlocked.panel'));
         return false;

@@ -111,6 +111,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- WB-1g close-out: Return Scroll ignores duplicate USE while pending, reports portal refusals, and removes unused portal FX. REQ-JR-09 is green.
 - WB-1g: Return Scroll sends world portal commands from the board snapshot. Local portal preview, entry and tool locks are gone, and quest hand input stays active.
 - WB-1f close-out: removed WorldLoop and deleted-API tests, restored Playwright typecheck with token dependency tags, unified battle hero membership, and closed REQ-JR-09.
 - WB-1f: removed world token actions, loot replay and cell-timer ticks. Knowledge and battle restore use the board snapshot. WB-1g, WB-1h, WB-1i and TEST-TAGS debts are in the journal.

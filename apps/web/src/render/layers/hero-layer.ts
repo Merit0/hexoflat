@@ -5,7 +5,6 @@ import { calcHexPixelPosition, coordinateKey } from '@hexoflat/engine/utils/hex-
 import { HERO_SPRITE } from '@/render/creature-sprites';
 import { createHexToken } from '@/render/hex-token';
 import { easeOutCubic, runTween, type Tween } from '@/render/tween';
-import { PORTAL_FX } from '@/render/portal-fx-config';
 import { registerHeroToken } from '@/render/render-stats';
 
 const HERO_SPRITE_URL = HERO_SPRITE;
@@ -24,9 +23,6 @@ export interface HeroLayer {
     steps: WorldWalk['steps'],
     arrive: (step: WorldWalk['steps'][number]) => void,
   ): Promise<void>;
-  playPortalEnter(portal: IHexCoordinates): Promise<void>;
-  playPortalExit(portal: IHexCoordinates): Promise<void>;
-  releasePortal(): void;
   destroy(): void;
 }
 
@@ -38,8 +34,6 @@ export function createHeroLayer(deps: HeroLayerDeps): HeroLayer {
 
   let lastCoordKey: string | null = null;
   let heroTarget = { x: 0, y: 0 };
-  let portalTween: Tween | null = null;
-  let heldByPortal = false;
   let moveTween: Tween | null = null;
   let destroyed = false;
   const unregister = registerHeroToken(
@@ -78,7 +72,7 @@ export function createHeroLayer(deps: HeroLayerDeps): HeroLayer {
 
     const { w, h } = deps.getTileSize();
     token.layout(w, h);
-    if (!portalTween && !heldByPortal) body.position.set(w / 2, h / 2);
+    body.position.set(w / 2, h / 2);
     heroTarget = calcHexPixelPosition({ coordinates: coord }, w, h);
   }
 
@@ -110,75 +104,12 @@ export function createHeroLayer(deps: HeroLayerDeps): HeroLayer {
     }
   }
 
-  function portalOffset(portal: IHexCoordinates, from: { x: number; y: number }) {
-    const { w, h } = deps.getTileSize();
-    const centre = calcHexPixelPosition({ coordinates: portal }, w, h);
-    return { dx: centre.x - from.x, dy: centre.y - from.y };
-  }
-
-  function resetBody() {
-    const { w, h } = deps.getTileSize();
-    body.position.set(w / 2, h / 2);
-    body.scale.set(1);
-    body.rotation = 0;
-    body.alpha = 1;
-  }
-
-  function playPortalEnter(portal: IHexCoordinates): Promise<void> {
-    portalTween?.cancel();
-    const { w, h } = deps.getTileSize();
-    const { dx, dy } = portalOffset(portal, { x: root.x, y: root.y });
-    heldByPortal = true;
-    portalTween = runTween(PORTAL_FX.enterMs, (t) => {
-      const e = easeOutCubic(t);
-      body.position.set(w / 2 + dx * e, h / 2 + dy * e);
-      body.scale.set(1 - (1 - PORTAL_FX.heroEndScale) * e);
-      body.rotation = Math.PI * 2 * e;
-      body.alpha = 1 - e;
-    });
-    return portalTween.done.then(() => {
-      portalTween = null;
-      body.alpha = 0;
-    });
-  }
-
-  function playPortalExit(portal: IHexCoordinates): Promise<void> {
-    portalTween?.cancel();
-    stopTween();
-    const { w, h } = deps.getTileSize();
-    root.position.set(heroTarget.x, heroTarget.y);
-    const { dx, dy } = portalOffset(portal, heroTarget);
-    portalTween = runTween(PORTAL_FX.exitMs, (t) => {
-      const e = easeOutCubic(t);
-      body.position.set(w / 2 + dx * (1 - e), h / 2 + dy * (1 - e));
-      body.scale.set(PORTAL_FX.heroEndScale + (1 - PORTAL_FX.heroEndScale) * e);
-      body.rotation = Math.PI * 2 * (e - 1);
-      body.alpha = e;
-    });
-    return portalTween.done.then(() => {
-      portalTween = null;
-      heldByPortal = false;
-      resetBody();
-    });
-  }
-
-  function releasePortal() {
-    portalTween?.cancel();
-    portalTween = null;
-    heldByPortal = false;
-    resetBody();
-  }
-
   return {
     syncHero,
     placeHero,
     playWalk,
-    playPortalEnter,
-    playPortalExit,
-    releasePortal,
     destroy() {
       destroyed = true;
-      portalTween?.cancel();
       stopTween();
       unregister();
       token.destroy();

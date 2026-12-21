@@ -19,7 +19,6 @@ import { createHexBoardApp } from '@/render/pixi-app';
 import { createTilesLayer } from '@/render/layers/tiles-layer';
 import { createHeroLayer } from '@/render/layers/hero-layer';
 import { createMovePreviewLayer } from '@/render/layers/move-preview-layer';
-import { registerPortalFx } from '@/render/portal-fx';
 
 interface UseHexBoardOptions {
   canvasRef: Ref<HTMLCanvasElement | null>;
@@ -88,11 +87,6 @@ export function useHexBoard(opts: UseHexBoardOptions) {
     const heroLayer = createHeroLayer({
       worldContainer: board.worldContainer,
       getTileSize: () => HEX_WORLD_SIZE,
-    });
-    const unregisterPortalFx = registerPortalFx({
-      enter: (portal) => heroLayer.playPortalEnter(portal),
-      exit: (portal) => heroLayer.playPortalExit(portal),
-      release: () => heroLayer.releasePortal(),
     });
 
     const previewLayer = createMovePreviewLayer({
@@ -181,7 +175,6 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       stopHero();
       stopCamera();
       unregisterWalk();
-      unregisterPortalFx();
       tilesLayer.destroy();
       heroLayer.destroy();
       board.destroy();

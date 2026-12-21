@@ -22,6 +22,18 @@ interface PortalOutcome {
   reason?: string;
 }
 
+let portalCommandPending = false;
+
+async function submitPortalCommand(command: () => Promise<PortalOutcome>): Promise<PortalOutcome> {
+  if (portalCommandPending) return { ok: false };
+  portalCommandPending = true;
+  try {
+    return await command();
+  } finally {
+    portalCommandPending = false;
+  }
+}
+
 export function usePortal() {
   const heroStore = useHeroStore();
   const worldStore = useWorldMapStore();
@@ -83,5 +95,9 @@ export function usePortal() {
     return { ok: true };
   }
 
-  return { openPortal, fleeQuote, fleeDelve };
+  return {
+    openPortal: (target: IHexCoordinates) => submitPortalCommand(() => openPortal(target)),
+    fleeQuote,
+    fleeDelve: () => submitPortalCommand(fleeDelve),
+  };
 }

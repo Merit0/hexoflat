@@ -345,6 +345,9 @@
   },
   "portal": {
     "refusal": {
+      "TOKEN_REFUSED": "Could not open the portal.",
+      "QUEST_OPEN": "Finish or pause the quest first.",
+      "unknown": "Could not use the Return Scroll ({code}).",
       "HERO_NOT_FOUND": "No hero",
       "NO_LOCATION": "Portal unavailable here",
       "IN_CAMPING": "Portals can't be opened in the camp",

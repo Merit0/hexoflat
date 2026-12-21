@@ -9,8 +9,6 @@ import { projectWorldSnapshot } from '@hexoflat/engine/world/client-projection';
 import { serializeWorld } from '@hexoflat/engine/world/server-world';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import { HEX_WORLD_SIZE, IDENTITY_CAMERA } from '@/render/board-camera';
-import { PORTAL_FX } from '@/render/portal-fx-config';
-import { playPortalEnter, portalFxBusy } from '@/render/portal-fx';
 import {
   parseBoardSnapshot,
   reachTreeOf,
@@ -52,7 +50,6 @@ vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
 );
 
-const PORTAL = { columnIndex: 4, rowIndex: 4 };
 const HERO_AFTER_STEP = { columnIndex: 3, rowIndex: 2 };
 const snapshot = shallowRef<BoardSnapshot | null>(null);
 const availableWill = ref(50);
@@ -473,17 +470,5 @@ describe('world snapshot renderer', () => {
     unmountBoard();
 
     expect(Ticker.shared.count).toBe(before);
-  });
-
-  it('REQ-WB-1d clears the busy lock when unmounted during a hero portal animation', async () => {
-    vi.spyOn(performance, 'now').mockImplementation(() => now);
-    await mountBoard(boardSnapshot('camping'));
-    void playPortalEnter(PORTAL);
-    tick(PORTAL_FX.enterMs / 3);
-    expect(portalFxBusy.value).toBe(true);
-
-    unmountBoard();
-
-    expect(portalFxBusy.value).toBe(false);
   });
 });

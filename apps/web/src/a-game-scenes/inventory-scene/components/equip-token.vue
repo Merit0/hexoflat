@@ -141,6 +141,11 @@ const blockedInBattle = computed(
     !battleItemOfHexobject(props.item.key),
 );
 
+function showPortalOutcome(result: Awaited<ReturnType<typeof portal.openPortal>>) {
+  if (result.ok) overlayStore.closeOverlay();
+  else if (result.reason) heroToolStore.setActionMessage(portalRefusalText(result.reason));
+}
+
 async function useToolToken() {
   if (!isUsableTool.value) return;
 
@@ -151,9 +156,7 @@ async function useToolToken() {
 
   if (battleStore.isOpen) {
     if (props.item.key === HEXOBJECT_KEYS.RETURN_SCROLL) {
-      const result = await portal.fleeDelve();
-      if (result.ok) overlayStore.closeOverlay();
-      if (result.reason) heroToolStore.setActionMessage(portalRefusalText(result.reason));
+      showPortalOutcome(await portal.fleeDelve());
       return;
     }
     activateBattleHand(props.item.slotKey === 'eq:weapon' ? 'right' : 'left');
@@ -165,9 +168,7 @@ async function useToolToken() {
 
   if (map.kind === 'world' && props.item.key === HEXOBJECT_KEYS.RETURN_SCROLL) {
     const [target] = getHexNeighbors(map.heroPosition);
-    const result = await portal.openPortal(target);
-    if (result.ok) overlayStore.closeOverlay();
-    if (result.reason) heroToolStore.setActionMessage(portalRefusalText(result.reason));
+    showPortalOutcome(await portal.openPortal(target));
     return;
   }
 
