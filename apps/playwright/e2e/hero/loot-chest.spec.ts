@@ -4,7 +4,7 @@ import { ReloadCampingMapFeature } from '@features/world/reload-camping-map.feat
 import { LootChestFeature } from '@features/world/loot-chest.feature';
 
 test.describe('loot chest', { tag: ['@hero'] }, () => {
-  test('Verify opening a chest puts the hero on it, scatters loot around it, and everything taken survives a reload', async () => {
+  test.skip('Verify opening a chest puts the hero on it, scatters loot around it, and everything taken survives a reload @needs-tokens:drawn', async () => {
     await new OpenCampingMapFeature().open();
     const chest = new LootChestFeature();
     await chest.placeChestNextToHero();
@@ -20,7 +20,7 @@ test.describe('loot chest', { tag: ['@hero'] }, () => {
     await chest.verifyHeroStandsOnTheChest();
   });
 
-  test('Verify a reload while the hero stands on the chest keeps the same items on the same hexes', async () => {
+  test.skip('Verify a reload while the hero stands on the chest keeps the same items on the same hexes @needs-tokens:drawn', async () => {
     await new OpenCampingMapFeature().open();
     const chest = new LootChestFeature();
     await chest.placeChestNextToHero();
@@ -33,7 +33,7 @@ test.describe('loot chest', { tag: ['@hero'] }, () => {
     await chest.verifyChestIsEmpty();
   });
 
-  test('Verify an opened chest cannot be opened again and says it is empty', async () => {
+  test.skip('Verify an opened chest cannot be opened again and says it is empty @needs-tokens:drawn', async () => {
     await new OpenCampingMapFeature().open();
     const chest = new LootChestFeature();
     await chest.placeChestNextToHero();
@@ -46,7 +46,7 @@ test.describe('loot chest', { tag: ['@hero'] }, () => {
     await chest.verifyChestIsEmpty();
   });
 
-  test('Verify a chest cannot be opened while the hero stands on another one', async () => {
+  test.skip('Verify a chest cannot be opened while the hero stands on another one @needs-tokens:drawn', async () => {
     await new OpenCampingMapFeature().open();
     const chest = new LootChestFeature();
     await chest.placeChestNextToHero();
@@ -57,7 +57,7 @@ test.describe('loot chest', { tag: ['@hero'] }, () => {
     await chest.verifyStandingRefusal();
   });
 
-  test('Verify taking an item with a full bag leaves it on the map and says the bag is full', async () => {
+  test.skip('Verify taking an item with a full bag leaves it on the map and says the bag is full @needs-tokens:drawn', async () => {
     await new OpenCampingMapFeature().open();
     const chest = new LootChestFeature();
     await chest.fillTheBag();

@@ -55,10 +55,6 @@ const worldCamera = computed(() => worldBoard.value?.camera ?? IDENTITY_CAMERA);
 const worldCanvasSize = computed(() => worldBoard.value?.canvasSize ?? { width: 0, height: 0 });
 const worldReady = computed(() => worldBoard.value?.isBoardReady ?? false);
 
-function syncSimulation() {
-  if (active.value.kind === 'world') world.startWorldLoop();
-  else world.stopWorldLoop();
-}
 watch(
   [
     () => active.value.kind,
@@ -68,7 +64,6 @@ watch(
     hover.hide();
     tool.cancelLockedAction('MOVE');
     tool.stopTool();
-    syncSimulation();
   },
   { immediate: true, flush: 'post' },
 );
@@ -76,7 +71,7 @@ onBeforeUnmount(() => {
   hover.hide();
   tool.stopTool();
 });
-defineExpose({ worldCamera, worldCanvasSize, worldReady, syncSimulation });
+defineExpose({ worldCamera, worldCanvasSize, worldReady });
 </script>
 
 <style scoped>

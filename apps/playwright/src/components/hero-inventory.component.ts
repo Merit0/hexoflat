@@ -47,11 +47,6 @@ export class HeroInventoryComponent extends BaseComponent {
     return id;
   }
 
-  /**
-   * TAKE starts as a pending action finished by the 250ms world tick loop
-   * (world-map-store.ts's startWorldLoop), so the inventory update is not
-   * instant.
-   */
   async verifyContainsItem(itemKey: string): Promise<void> {
     await expect
       .poll(() => this.getItemKeys(), {

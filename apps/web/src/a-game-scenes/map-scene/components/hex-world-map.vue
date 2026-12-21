@@ -87,7 +87,6 @@ useKnowledgeChallenge();
 usePresenceRoute(() => props.locationKey);
 onMounted(() => {
   worldStore.bootstrapWorld();
-  boardHost.value?.syncSimulation();
   useUiSettingsStore().hydrateFromStorage();
   useHeroInventoryStore().hydrate();
   window.addEventListener('keydown', onKeyDown);
@@ -127,7 +126,6 @@ function onKeyDown(event: KeyboardEvent) {
 useStopToolWhenUnequipped(onHide);
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown);
-  worldStore.stopWorldLoop();
   if (import.meta.env.VITE_E2E_HOOKS === 'true') uninstallTestHooks();
 });
 </script>

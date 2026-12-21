@@ -2,7 +2,6 @@ import { routeToLocation } from '@/services/world/location-navigator';
 import { InvalidWorldResponseError } from '@/services/inventory/world-command-result';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { DELVE_LOCATION } from '@hexoflat/engine/registry/location-key';
-import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
@@ -15,12 +14,10 @@ import {
 import { walkRevealedCells } from './apply-walk';
 import { queueDescentReveal } from './board-reveals';
 import { fetchWorldDocument } from '@/services/player/world-cache';
-import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import type { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { heldItemForHint } from '@/composables/use-stop-tool-when-unequipped';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
-import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import type { WorldClientHint } from '@hexoflat/engine/world/server-ports';
 import {
   ensurePresence,
@@ -158,7 +155,6 @@ function queueStepDescentReveal(board: BoardSnapshot, result: WorldCommandResult
 export interface ReplayDeps {
   tool: {
     activeTool: THeroToolKey | null;
-    lockTool(tile: HexTileModel, endsAt: number): void;
     unlockTool(): void;
     stopTool(): void;
     clearResolvedActions(): void;
@@ -168,17 +164,11 @@ export interface ReplayDeps {
   gathering: { add(key: THexobjectKey, amount: number): void };
   events: { push(source: string, text: string, type?: 'ACTION'): void };
   hero: { hero: { name: string } };
-  tileAt(coordinates: IHexCoordinates): HexTileModel | null;
 }
 
 export function replayEffects(effects: WorldCommandResult['effects'], deps: ReplayDeps): void {
   for (const effect of effects) {
     switch (effect.kind) {
-      case 'lockTool': {
-        const tile = deps.tileAt(effect.coordinates);
-        if (tile) deps.tool.lockTool(tile, effect.endsAt);
-        break;
-      }
       case 'unlockTool':
         deps.tool.unlockTool();
         break;
@@ -205,6 +195,8 @@ export function replayEffects(effects: WorldCommandResult['effects'], deps: Repl
         break;
       case 'heal':
         break;
+      default:
+        throw new InvalidWorldResponseError(effect);
     }
   }
 }
@@ -249,54 +241,6 @@ export function buildClientHint(tool: {
       ...(held ? { itemId: held.id } : {}),
     },
   };
-}
-
-export function hasDueWork(map: HexMapModel, now: number): boolean {
-  return map.tiles.some(
-    (tile) =>
-      (tile.pendingAction !== null && tile.pendingAction.endsAt <= now) ||
-      (tokenIdOn(map, tile) === null &&
-        !!tile.resourceSpawner?.enabled &&
-        typeof tile.resourceSpawner.nextSpawnAt === 'number' &&
-        tile.resourceSpawner.nextSpawnAt <= now),
-  );
-}
-
-export function tickServerWorld(
-  at: { locationKey: LocationKey; mapId: string; from: IHexCoordinates },
-  client: WorldClientHint,
-): Promise<WorldCommandResult> {
-  return sendWorldCommand('WORLD_TICK', { expectedMapId: at.mapId, client });
-}
-
-export async function actOnServerWorld(
-  at: { locationKey: LocationKey; mapId: string; from: IHexCoordinates },
-  action: { coordinates: IHexCoordinates; actionType: string; toolKey: string },
-  client: WorldClientHint,
-): Promise<WorldCommandResult> {
-  if (!(await ensurePresence(at))) return refusedWorldCommand(HERO_ELSEWHERE, at.mapId);
-  return sendWorldCommand('WORLD_ACTION', {
-    expectedMapId: at.mapId,
-    coordinates: {
-      columnIndex: action.coordinates.columnIndex,
-      rowIndex: action.coordinates.rowIndex,
-    },
-    actionType: action.actionType,
-    toolKey: action.toolKey,
-    client,
-  });
-}
-
-export async function travelOnServer(
-  at: { locationKey: LocationKey; mapId: string; from: IHexCoordinates },
-  via: { kind: 'gate'; coordinates: IHexCoordinates },
-): Promise<WorldCommandResult> {
-  if (!(await ensurePresence(at))) return refusedWorldCommand(HERO_ELSEWHERE, at.mapId);
-  const { columnIndex, rowIndex } = via.coordinates;
-  return sendWorldCommand('WORLD_TRAVEL', {
-    expectedMapId: at.mapId,
-    via: { kind: via.kind, coordinates: { columnIndex, rowIndex } },
-  });
 }
 
 export function installTravelledWorlds(

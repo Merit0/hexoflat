@@ -13,7 +13,6 @@ import {
   type PlayerAggregates,
 } from '@hexoflat/engine';
 import {
-  actWorld,
   answerEffortStep,
   battleWorld,
   closePortalWorld,
@@ -21,7 +20,6 @@ import {
   openPortalWorld,
   requestEffortStep,
   travelWorld,
-  tickWorld,
   type ServerWorld,
   type WorldClientHint,
 } from '@hexoflat/engine';
@@ -274,12 +272,11 @@ function handleWorld(envelope: PlayerEnvelope) {
   if (refused) return refuseFakeWorld(commandId, refused);
   if (!world) return refuseFakeWorld(commandId, 'NO_WORLD');
   const base = fakeWorldBase(commandId);
-  const payload = command.payload as Parameters<typeof actWorld>[1] &
-    Parameters<typeof answerEffortStep>[1] & {
-      target: Parameters<typeof walkWorld>[1];
-      client?: WorldClientHint;
-      via: Parameters<typeof travelWorld>[1];
-    };
+  const payload = command.payload as Parameters<typeof answerEffortStep>[1] & {
+    target: Parameters<typeof walkWorld>[1];
+    client?: WorldClientHint;
+    via: Parameters<typeof travelWorld>[1];
+  };
   const run = {
     ...moverOf(s),
     world,
@@ -309,19 +306,12 @@ function handleWorld(envelope: PlayerEnvelope) {
     movement ??
     (type === 'REQUEST_EFFORT_STEP'
       ? requestEffortStep(run, payload.target)
-      : type === 'WORLD_ACTION'
-        ? actWorld(run, {
-            heroId: s.heroId,
-            coordinates: payload.coordinates,
-            actionType: payload.actionType,
-            toolKey: payload.toolKey,
-            now: run.now,
-          })
-        : type === 'WORLD_PORTAL_OPEN'
-          ? openPortalWorld(run, payload.target)
-          : type === 'WORLD_PORTAL_CLOSE'
-            ? closePortalWorld(travelRun)
-            : tickWorld(run));
+      : type === 'WORLD_PORTAL_OPEN'
+        ? openPortalWorld(run, payload.target)
+        : type === 'WORLD_PORTAL_CLOSE'
+          ? closePortalWorld(travelRun)
+          : undefined);
+  if (!outcome) return refuseFakeWorld(commandId, 'INVALID_COMMAND');
   if (!outcome.ok) {
     const { code, events, effects } = outcome;
     const at = movement?.kind === 'firstStepRefusal' ? movement.at : undefined;
@@ -432,7 +422,7 @@ function travelFake(
 function battleFake(
   envelope: PlayerEnvelope,
   base: { commandId: string; revealed: never[]; effects: never[]; events: never[] },
-  run: Parameters<typeof tickWorld>[0] & ReturnType<typeof fakeFinders>,
+  run: Parameters<typeof battleWorld>[0] & ReturnType<typeof fakeFinders>,
 ) {
   const s = store!;
   const payload = envelope.command.payload as Parameters<typeof battleWorld>[1];

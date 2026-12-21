@@ -14,11 +14,9 @@ declare global {
 
 export type {
   HexoflatTestApi,
-  TestChest,
   TestDelveEntrance,
   TestFogTile,
   TestGridSize,
-  TestGroundItem,
   TestHeroHealth,
   TestHexCoordinates,
   TestItemToken,
@@ -38,3 +36,13 @@ export const MISSING_TEST_HOOKS_MESSAGE =
   'Run the suite through `sh scripts/pre-push-e2e.sh [spec files]`, which uses its own ports ' +
   '(API 3101, web 5273) and leaves the dev stack alone.\n' +
   'See playwright.config.ts webServer and apps/web/src/e2e/test-hooks.ts.';
+
+export interface TestGroundItem {
+  coordinates: import('@web-test-api').TestHexCoordinates;
+  itemKey: string;
+  quantity: number;
+}
+
+export function unavailableTokenFixture(operation: string): never {
+  throw new Error(`World token fixture unavailable: ${operation}`);
+}

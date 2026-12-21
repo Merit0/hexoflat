@@ -47,6 +47,11 @@ describe('checkE2EMap', () => {
     expect(checkE2EMap(tests, map, {}).problems).toEqual([]);
   });
 
+  it.each(['squads', 'portal', 'drawn'])('accepts a deferred %s token group', (group) => {
+    const tests = [test('e2e/board/a.spec.ts', ['@board', `@needs-tokens:${group}`]), good[1]!];
+    expect(checkE2EMap(tests, map, {}).problems).toEqual([]);
+  });
+
   it('rejects a test without the tag of its folder', () => {
     const problems = checkE2EMap(
       [...good, test('e2e/board/c.spec.ts', ['@hero'], 'wrong')],

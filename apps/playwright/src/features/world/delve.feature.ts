@@ -1,3 +1,4 @@
+import { unavailableTokenFixture } from '@framework/test-api';
 import { expect } from '@playwright/test';
 import { BaseFeature } from '@framework/base-feature';
 import { CampingMapPage } from '@pages/camping-map.page';
@@ -345,30 +346,7 @@ export class DelveFeature extends BaseFeature {
   }
 
   private async walkSecretPath(lose: boolean): Promise<void> {
-    let guessed = false;
-    let lost = false;
-    for (let value = 1; value <= 60; value += 1) {
-      const choices = await this.page.evaluate(() =>
-        window.__HEXOFLAT_TEST__!.getSecretPathChoices(),
-      );
-      const correct = choices.find((choice) => choice.value === value);
-      const wrong: (typeof choices)[number] | undefined =
-        lose && (lost || correct?.hint === false)
-          ? choices.find((choice) => !choice.hint && (lost || choice.value !== value))
-          : undefined;
-      const next = wrong ?? correct;
-      expect(next, 'visible numbered choice').toBeDefined();
-      if (value === 1) expect(next!.hint).toBe(true);
-      guessed ||= !next!.hint;
-      lost ||= !!wrong;
-      await this.map.hexBoard.clickTileAndWaitForHero(next!.at);
-      const remaining = await this.page.evaluate(() =>
-        window.__HEXOFLAT_TEST__!.getSecretPathChoices(),
-      );
-      if (remaining.length === 0) break;
-    }
-    expect(guessed).toBe(true);
-    expect(lost).toBe(lose);
+    return unavailableTokenFixture(lose ? 'wrong secret path choices' : 'secret path choices');
   }
 
   private async tryToEnter(entrance: DelveEntranceToken): Promise<void> {

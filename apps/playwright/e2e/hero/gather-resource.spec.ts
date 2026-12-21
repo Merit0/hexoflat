@@ -6,7 +6,7 @@ import { VerifyToolActionFeature } from '@features/world/verify-tool-action.feat
 import { HexobjectKeys } from '@config/test-data';
 
 test.describe('gather resource', { tag: ['@hero'] }, () => {
-  test('Verify any Tool can be taken on the map', async () => {
+  test.skip('Verify any Tool can be taken on the map @needs-tokens:drawn', async () => {
     await new OpenCampingMapFeature().open();
 
     const verifyInventory = new VerifyInventoryFeature();

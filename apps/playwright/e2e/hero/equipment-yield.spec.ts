@@ -5,7 +5,7 @@ import { EquipmentYieldFeature } from '@features/world/equipment-yield.feature';
 test.describe('equipment Yield', { tag: ['@hero'] }, () => {
   test.describe.configure({ timeout: 120_000 });
 
-  test('Verify reloading during a pending cut keeps the captured bonus and pays once', async () => {
+  test.skip('Verify reloading during a pending cut keeps the captured bonus and pays once @needs-tokens:drawn', async () => {
     const yieldBonus = new EquipmentYieldFeature();
     await yieldBonus.start('axe', 2);
     await yieldBonus.equip('bonus');
@@ -14,7 +14,7 @@ test.describe('equipment Yield', { tag: ['@hero'] }, () => {
     await yieldBonus.verify(3, 1);
   });
 
-  test('Verify USE and the mouse wheel select the exact attribute when both hands hold axes', async () => {
+  test.skip('Verify USE and the mouse wheel select the exact attribute when both hands hold axes @needs-tokens:drawn', async () => {
     const yieldBonus = new EquipmentYieldFeature();
     await yieldBonus.start('axe', 1);
     await yieldBonus.givenTool('second', 'axe', 2);

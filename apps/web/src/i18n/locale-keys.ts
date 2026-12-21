@@ -15,7 +15,6 @@ import { ALL_QUESTS } from '@hexoflat/engine/quests/all-quests';
 import { generatedQuestLocaleKeys } from '@hexoflat/engine/quests/quest-generation.content';
 import { describeQuest } from '@hexoflat/engine/quests/objectives';
 import { QUEST_CATEGORIES } from '@/services/quests/quest-board-model';
-import { SQUAD_REJECTIONS } from '@hexoflat/engine/squads/engagement';
 import { THREATS } from '@hexoflat/engine/battle/threat';
 import ukUi from '@/locales/uk/ui.json';
 import { battleLocaleKeys } from '@/composables/battle-hint';
@@ -106,12 +105,7 @@ export function flattenLocaleKeys(source: unknown, prefix = ''): string[] {
 }
 
 export function squadLocaleKeys(): string[] {
-  return [
-    ...THREATS.map((threat) => `squad.threat.${threat}`),
-    ...SQUAD_REJECTIONS.map((code) => `squad.rejected.${code}`),
-    'squad.attack',
-    'squad.scout',
-  ];
+  return [...THREATS.map((threat) => `squad.threat.${threat}`), 'squad.attack', 'squad.scout'];
 }
 
 // Skill-tree texts are looked up by skill/branch id (see use-skill-texts.ts), so

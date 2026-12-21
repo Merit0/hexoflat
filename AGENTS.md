@@ -60,9 +60,10 @@ Row: `| date | phase | result <= 2 sentences | deviations | debts |`, newest fir
 No project hooks exist (`.claude/settings*.json` has none). Run by hand:
 
 1. `git --no-optional-locks status -sb` and `git --no-optional-locks rev-list --left-right --count HEAD...origin/main` (user SessionStart hook: branch divergence).
-2. `pnpm lint`, `pnpm typecheck`, `pnpm test`.
-3. `pnpm format:check` (husky pre-commit: eslint + prettier), `pnpm e2e:map:check`.
-4. Commit title for Oleh: conventional (husky commit-msg). Pre-push runs e2e for affected groups.
+2. Before reporting any code change, run `pnpm exec eslint --fix` on all added or modified TypeScript and Vue files in the task, including staged files. Use `git --no-optional-locks diff HEAD --name-only --diff-filter=AM -z -- '*.ts' '*.vue'` to include staged and unstaged tracked changes, and include new untracked task files explicitly. Inspect the fixes, then rerun ESLint on the same files without `--fix`. Fix remaining errors within scope before reporting. If a scope constraint prevents fixing an error, report its file, line and rule. Do not stage the fixes.
+3. `pnpm lint`, `pnpm typecheck`, `pnpm test`.
+4. `pnpm format:check` (husky pre-commit: eslint + prettier), `pnpm e2e:map:check`.
+5. Commit title for Oleh: conventional (husky commit-msg). Pre-push runs e2e for affected groups.
 
 ## Standing rules
 
@@ -110,6 +111,8 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- WB-1f close-out: removed WorldLoop and deleted-API tests, restored Playwright typecheck with token dependency tags, unified battle hero membership, and closed REQ-JR-09.
+- WB-1f: removed world token actions, loot replay and cell-timer ticks. Knowledge and battle restore use the board snapshot. WB-1g, WB-1h, WB-1i and TEST-TAGS debts are in the journal.
 - WB-1c close-out: removed unused world token actions, including the camp chest claim wrapper. Quest hover keeps its localized token cards, and delve closure text and locale validation share one key builder.
 - WB-1c: world token actions and tooltips removed until their token groups return. Quest and battle tooltips remain available.
 - MOVE-c2: world hover follows server `reach.via`, shows the projected Will cost and clears during movement and battle.

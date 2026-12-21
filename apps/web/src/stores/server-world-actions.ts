@@ -1,40 +1,26 @@
 import { announceDelvePuzzleLost } from '@/services/delves/delve-messages';
 import { applyWalk } from '@/services/world/apply-walk';
 import { updateBoardSnapshot, type BoardSnapshot } from '@/services/world/board-snapshot';
-import { axialToOffset } from '@hexoflat/engine/utils/hex-utils';
-import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
-import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import {
   changedWorldCoordinates,
   replayEffects,
-  buildClientHint,
-  hasDueWork,
   installTravelledWorlds,
   refetchServedWorld,
   refusedStep,
-  tickServerWorld,
   walkOnServerWorld,
   type ReplayDeps,
   type ServerStepOutcome,
   type WalkCommand,
 } from '@/services/world/served-world';
-import { i18n } from '@/i18n';
-import { containerOpenedOf, planLootFlights } from '@/services/loot/loot-flight';
-import { startLootFlights } from '@/services/loot/loot-flight-state';
-import { lootRefusalText } from '@/services/loot/loot-rejection';
 import { useGameEventsStore } from '@/stores/game-events-store';
 import { useGatheringStore } from '@/stores/gathering-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
-import { inventorySession } from '@/services/inventory/inventory-session';
 import { holdsMap, holdsPlace } from '@/services/world/held-map';
 import { observeMapSwaps, type MapSwap } from '@/stores/active-map-swap';
 
-const SERVER_TICK_BACKOFF_MS = 2000;
-let serverTicking = false;
-let serverTickPausedUntil = 0;
 let refetches = 0;
 
 export type ServerWorldHero = ReplayDeps['hero'] & {
@@ -42,10 +28,8 @@ export type ServerWorldHero = ReplayDeps['hero'] & {
 };
 
 export interface ServerWorldHost {
-  map: unknown;
   currentMapId: string | null;
   currentLocationKey: LocationKey;
-  getTileAt(coordinates: IHexCoordinates): HexTileModel | null;
   markTilesDirty(coordinates: IHexCoordinates[]): void;
   snapshot: BoardSnapshot | null;
   swapMap(swap: MapSwap): void;
@@ -64,10 +48,6 @@ export function applyWorldResultAction(
     void host.refetchWorld();
     return { changed: [] };
   }
-  if (!result.replayed) {
-    const opened = containerOpenedOf(result.events, axialToOffset);
-    if (opened) startLootFlights(planLootFlights(opened));
-  }
   if (result.ok && !travelling) {
     const served = result.walk ? applyWalk(board, result) : updateBoardSnapshot(board, result);
     host.swapMap({ kind: 'updated', served });
@@ -77,7 +57,6 @@ export function applyWorldResultAction(
     gathering: useGatheringStore(),
     events: useGameEventsStore(),
     hero,
-    tileAt: (coordinates) => host.getTileAt(coordinates),
   };
   if (!result.replayed) replayEffects(result.effects, deps);
   if (travelling) {
@@ -103,33 +82,6 @@ export async function refetchWorldAction(host: ServerWorldHost) {
       ? { kind: 'refetched', served: document }
       : { kind: 'served', served: document },
   );
-}
-
-function tickPlaceHeld(host: ServerWorldHost): boolean {
-  const presence = inventorySession.presence;
-  return !!presence && holdsPlace(host, presence);
-}
-
-export async function serverTickAction(host: ServerWorldHost, hero: ServerWorldHero) {
-  const from = hero.heroCoordinates;
-  const now = Date.now();
-  if (!host.map || !host.currentMapId || !from || now < serverTickPausedUntil) return;
-  if (!tickPlaceHeld(host)) return;
-  if (serverTicking || !hasDueWork(host.map as HexMapModel, now)) return;
-  serverTicking = true;
-  const mapId = host.currentMapId;
-  try {
-    const at = { locationKey: host.currentLocationKey, mapId, from };
-    const result = await tickServerWorld(at, buildClientHint(useHeroToolStore()));
-    if (!result.ok) serverTickPausedUntil = Date.now() + SERVER_TICK_BACKOFF_MS;
-    else if (holdsMap(host, mapId)) {
-      applyWorldResultAction(host, hero, result);
-      const refused = lootRefusalText(result.events, (key) => i18n.global.t(key));
-      if (refused) useHeroToolStore().setActionMessage(refused);
-    }
-  } finally {
-    serverTicking = false;
-  }
 }
 
 export async function walkOnServerAction(

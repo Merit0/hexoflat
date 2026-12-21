@@ -1,13 +1,8 @@
 import { BOARD_COLUMNS, BOARD_ROWS } from '@hexoflat/engine/boards/board-size';
 import { isTerrainPassable } from '@hexoflat/engine/boards/terrain';
 import { KNOWLEDGE_RULES } from '@hexoflat/engine/knowledge/math';
-import {
-  ensurePresence,
-  pushHealthFixture,
-  pushKnowledgeFixture,
-} from '@/services/inventory/inventory-sync';
+import { pushHealthFixture, pushKnowledgeFixture } from '@/services/inventory/inventory-sync';
 import { coordinateKey, getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
-import { asSquad } from '@hexoflat/engine/squads/squad-state';
 import {
   tileWorldCenter,
   worldToScreen,
@@ -21,23 +16,17 @@ import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { skillIdSchema } from '@hexoflat/engine/skills/skill-content';
 import { usePortal } from '@/composables/use-portal';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
-import { applyTileDiffs, type TileDiff } from '@hexoflat/engine/world/tile-diff';
-import { apiClient } from '@/api/client';
-import { inventorySession } from '@/services/inventory/inventory-session';
-import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { battleTestHooks } from './battle-hooks';
 import { stashTestApi } from './stash-hooks';
 import { shopTestApi } from './shop-hooks';
 import { questTestApi } from './quest-hooks';
-import { lootTestApi } from './loot-hooks';
 import { inventoryTestApi } from './inventory-hooks';
-import { harvestTestApi } from './harvest-hooks';
 import { fogTestApi } from './fog-hooks';
 import { tokenRouteTestApi } from './token-route-hooks';
 import { eventsTestApi } from './events-hooks';
 import { delveTestApi } from './delve-hooks';
 import { heroMotionTestApi } from './hero-motion-hooks';
-import { findTilesWithKeyIn, relocateHero } from './relocate-hooks';
+import { relocateHero } from './relocate-hooks';
 import { renderStats } from '@/render/render-stats';
 import type {
   HexoflatTestApi,
@@ -48,33 +37,6 @@ import type {
   TestPortalPreview,
   TestTileFraction,
 } from '@/e2e/test-api.types';
-
-async function placeHexobjectOnServer(
-  worldStore: ReturnType<typeof useWorldMapStore>,
-  key: string,
-): Promise<TestHexCoordinates> {
-  if (import.meta.env.VITE_E2E_HOOKS !== 'true') throw new Error('Test hooks are off');
-  const map = worldStore.map as HexMapModel | null;
-  const boardId = worldStore.snapshot?.boardId;
-  if (!map || !boardId) throw new Error('No map');
-  await ensurePresence({
-    locationKey: worldStore.currentLocationKey,
-    mapId: boardId,
-  });
-  const placed = await apiClient.post<{
-    coordinates: TestHexCoordinates;
-    tileDiffs: TileDiff[];
-  }>(
-    '/player/dev/world-fixture',
-    { kind: 'place-hexobject', key },
-    { headers: { 'X-Player-Session': inventorySession.sessionToken ?? '' } },
-  );
-  for (const coordinates of applyTileDiffs(map, placed.tileDiffs)) {
-    worldStore.markTileDirty(coordinates);
-  }
-  worldStore.cacheServedWorld();
-  return placed.coordinates;
-}
 
 export interface CreateTestApiOptions {
   getCamera(): BoardCamera;
@@ -102,16 +64,7 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
     return worldStore.snapshot?.cells.find((cell) => coordinateKey(cell.coordinates) === key);
   }
 
-  function findTile(coordinates: TestHexCoordinates) {
-    return worldStore.map?.tiles.find(
-      (tile) =>
-        tile.coordinates.columnIndex === coordinates.columnIndex &&
-        tile.coordinates.rowIndex === coordinates.rowIndex,
-    );
-  }
-
   return {
-    ...harvestTestApi,
     getKnowledge() {
       const state = heroStore.knowledge;
       if (!state) return null;
@@ -157,12 +110,6 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
       pushKnowledgeFixture({ ...heroStore.knowledge, skills });
       heroStore.loadKnowledge();
     },
-    isSquadAt(coordinates: TestHexCoordinates): boolean {
-      const tile = worldStore.map?.tiles.find(
-        (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(coordinates),
-      );
-      return asSquad(worldStore.getTileToken(tile)) !== null;
-    },
     getWillSlotKey() {
       return WILL_SLOT_KEY;
     },
@@ -197,10 +144,6 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
 
     getDistance(from: TestHexCoordinates, to: TestHexCoordinates): number {
       return hexDistance(from, to);
-    },
-
-    getTileHexobjectKey(coordinates: TestHexCoordinates): string | null {
-      return worldStore.getTileToken(findTile(coordinates))?.hexobjectKey ?? null;
     },
 
     getExitTile(side): TestHexCoordinates | null {
@@ -263,16 +206,6 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
       return worldStore.currentLocationKey;
     },
 
-    findTilesWithKey(key: string): TestHexCoordinates[] {
-      return (worldStore.map?.tiles ?? [])
-        .filter((tile) => worldStore.getTileToken(tile)?.hexobjectKey === key)
-        .map((tile) => ({
-          columnIndex: tile.coordinates.columnIndex,
-          rowIndex: tile.coordinates.rowIndex,
-        }));
-    },
-
-    findTilesWithKeyIn,
     getRenderStats: renderStats,
 
     getInventoryItemAmount(key: string): number {
@@ -287,7 +220,6 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
     ...eventsTestApi,
     ...stashTestApi,
     ...shopTestApi,
-    ...lootTestApi,
     ...questTestApi,
     async setHeroHealth(current: number): Promise<void> {
       if (import.meta.env.VITE_E2E_HOOKS !== 'true') return;
@@ -296,7 +228,6 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
       heroStore.hero.adjustHealthOnStatChange();
       await pushHealthFixture(current);
     },
-    placeHexobjectNextToHero: (key: string) => placeHexobjectOnServer(worldStore, key),
     ...battleTestHooks(),
 
     previewPortalOpening(coordinates: TestHexCoordinates): TestPortalPreview {

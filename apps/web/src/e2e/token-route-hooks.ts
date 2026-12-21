@@ -12,11 +12,9 @@ interface ServerRoute {
 export async function postWorldFixture<T>(fixture: object): Promise<T> {
   if (import.meta.env.VITE_E2E_HOOKS !== 'true') throw new Error('Test hooks are off');
   const worldStore = useWorldMapStore();
-  if (!worldStore.currentMapId) throw new Error('No map');
-  await ensurePresence({
-    locationKey: worldStore.currentLocationKey,
-    mapId: worldStore.currentMapId,
-  });
+  const board = worldStore.snapshot;
+  if (!board) throw new Error('No map');
+  await ensurePresence({ locationKey: board.locationKey, mapId: board.boardId });
   return apiClient.post<T>('/player/dev/world-fixture', fixture, {
     headers: { 'X-Player-Session': inventorySession.sessionToken ?? '' },
   });

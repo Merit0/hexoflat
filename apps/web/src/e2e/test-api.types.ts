@@ -148,17 +148,6 @@ export interface TestQuestField {
   }[];
 }
 
-export interface TestGroundItem {
-  coordinates: TestHexCoordinates;
-  itemKey: string;
-  quantity: number;
-}
-
-export interface TestChest {
-  coordinates: TestHexCoordinates;
-  state: 'full' | 'empty';
-}
-
 export interface TestHexRouteOptions {
   beside?: boolean;
   throughSquads?: boolean;
@@ -208,12 +197,6 @@ export interface HexoflatTestApi {
       token?: TestItemToken;
     }[];
   } | null;
-  getHarvest(): {
-    wood: number;
-    stone: number;
-    counts: Partial<Record<string, number>>;
-    pending: (TestHexCoordinates & { type: string; bonus: number })[];
-  };
   grantWillToken(bonus: number, mapTier?: TestTokenSpec['mapTier']): Promise<TestItemToken>;
   grantLegacyDeftHandsToken(bonus: number): Promise<TestItemToken>;
   grantLegacySightToken(bonus: number): Promise<TestItemToken>;
@@ -235,7 +218,6 @@ export interface HexoflatTestApi {
   prepareKnowledgeWorld(current: number, locationKey?: string): Promise<void>;
   setWill(current: number): void;
   setSkillRank(skillId: string, rank: number): void;
-  isSquadAt(coordinates: TestHexCoordinates): boolean;
   getWillSlotKey(): string;
   getKnowledgeRules(): { startingWill: number; capacity: number };
   isBoardReady(): boolean;
@@ -249,8 +231,6 @@ export interface HexoflatTestApi {
   countExistingNeighbours(coordinates: TestHexCoordinates): number;
 
   getDistance(from: TestHexCoordinates, to: TestHexCoordinates): number;
-
-  getTileHexobjectKey(coordinates: TestHexCoordinates): string | null;
 
   getExitTile(side: 'N' | 'S' | 'W' | 'E'): TestHexCoordinates | null;
 
@@ -274,11 +254,8 @@ export interface HexoflatTestApi {
 
   getCurrentLocationKey(): string;
 
-  findTilesWithKey(key: string): TestHexCoordinates[];
-  findTilesWithKeyIn(locationKey: string, key: string): TestHexCoordinates[];
   getRenderStats(): TestRenderStats;
   getDelveEntrances(): Record<string, TestDelveEntrance>;
-  getSecretPathChoices(): { at: TestHexCoordinates; value: number; hint: boolean }[];
   findDelveStepOnServer(): Promise<TestHexCoordinates>;
   findSafeDelveStepOnServer(to: TestHexCoordinates): Promise<TestHexCoordinates | null>;
   pinDelveSeed(seed: string): Promise<void>;
@@ -300,7 +277,6 @@ export interface HexoflatTestApi {
   settleInventorySync(): Promise<void>;
   getInventorySyncStatus(): string;
   setHeroHealth(current: number): Promise<void>;
-  placeHexobjectNextToHero(key: string): Promise<TestHexCoordinates>;
   routeToTokenOnServer(key: string): Promise<TestTokenRoute>;
   routeToHexOnServer(
     to: TestHexCoordinates,
@@ -371,10 +347,6 @@ export interface HexoflatTestApi {
 
   previewPortalOpening(coordinates: TestHexCoordinates): TestPortalPreview;
 
-  getGroundItems(): TestGroundItem[];
-  getChests(): TestChest[];
-  isLootFlying(): boolean;
-  tryOpenChest(coordinates: TestHexCoordinates): Promise<void>;
   getTrader(key?: string): TestTrader | null;
   getListings(): ({ key: string; amount: number; unitPrice: number } | null)[];
   getOpenTrader(): string | null;

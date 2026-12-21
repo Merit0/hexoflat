@@ -6,11 +6,10 @@ import { takeDescentReveal } from '@/services/world/board-reveals';
 import { parseBoardSnapshot } from '@/services/world/board-snapshot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { createApp, defineComponent, toRaw } from 'vue';
+import { createApp, defineComponent } from 'vue';
 import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
@@ -36,7 +35,7 @@ import { useHeroToolStore } from './hero-tool-store';
 import { useWorldMapStore } from './world-map-store';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
-import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -293,40 +292,6 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     expect(inventorySession.steps).toBe(0);
     expect(hero.hero.heroSteps).toBe(inventorySession.steps);
     expect(useHeroToolStore().actionMessage).toBeNull();
-  });
-
-  it('REQ-5: a background tick refused with MAP_MISMATCH does not tick again for that map', async () => {
-    const { world, map, hero } = inSilesia();
-    const spot = walkableNeighbour(map, hero.heroCoordinates!);
-    const served = fakeStoredWorld('silesia-map')!;
-    putTestToken(
-      served.map,
-      tileOf(served.map, spot)!,
-      HexObjectFactory.create(
-        fixtureTokenId(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot),
-        HEXOBJECT_KEYS.HEALTH_BOTTLE,
-      ),
-    );
-    const tile = tileOf(map, spot)!;
-    putTestToken(
-      toRaw(map),
-      toRaw(tile),
-      HexObjectFactory.create(
-        fixtureTokenId(HEXOBJECT_KEYS.HEALTH_BOTTLE, spot),
-        HEXOBJECT_KEYS.HEALTH_BOTTLE,
-      ),
-    );
-    const started = await world.executeHexAction(tile, EHexActionType.TAKE, HEXOBJECT_KEYS.HAND);
-    expect(started.ok).toBe(true);
-    tile.pendingAction!.endsAt = Date.now() - 1;
-    moveServerPresence('moved-on-server');
-    sentCommands.length = 0;
-
-    for (let i = 0; i < 5; i += 1) await world.serverTick();
-
-    expect(sentCommands.map((sent) => sent.command.type)).toEqual(['WORLD_TICK']);
-    expect(sentCommands[0].command.payload).toMatchObject({ expectedMapId: 'silesia-map' });
-    expect(tile.pendingAction).not.toBeNull();
   });
 
   it('reloads the map the server holds after a MAP_MISMATCH refusal, and the next step walks on it', async () => {

@@ -17,8 +17,6 @@ const active = shallowRef<ActiveMapContext>({
 });
 const disposed: string[] = [];
 const ports = vi.hoisted(() => ({
-  startWorldLoop: vi.fn(),
-  stopWorldLoop: vi.fn(),
   hide: vi.fn(),
   stopTool: vi.fn(),
   cancelLockedAction: vi.fn(),
@@ -164,13 +162,11 @@ describe('one active gameplay board', () => {
       expect(disposed).toContain(previous);
     }
   });
-  it('clears interaction state and stops background simulation when leaving the world', async () => {
+  it('clears interaction state when leaving the world', async () => {
     vi.clearAllMocks();
     active.value = { ...active.value, kind: 'quest', objectAt: () => null };
     await nextTick();
     expect(ports.stopTool).toHaveBeenCalled();
     expect(ports.hide).toHaveBeenCalled();
-    expect(ports.stopWorldLoop).toHaveBeenCalled();
-    expect(ports.startWorldLoop).not.toHaveBeenCalled();
   });
 });

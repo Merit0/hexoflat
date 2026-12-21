@@ -572,19 +572,6 @@
       "easy": "Легко",
       "risky": "Ризиковано",
       "deadly": "Смертельно"
-    },
-    "log": {
-      "scouted": "розвідав загін",
-      "ambush": "потрапив у засідку!"
-    },
-    "rejected": {
-      "UNKNOWN_SQUAD": "Тут немає загону",
-      "NO_HERO": "Немає героя",
-      "NOT_ADJACENT": "Спершу підійди ближче",
-      "ALREADY_SCOUTED": "Уже розвідано",
-      "BATTLE_OPEN": "Бій уже триває",
-      "NO_ENGAGEMENT": "Бою не викликано",
-      "BATTLE_NOT_ENDED": "Бій ще не закінчився"
     }
   },
   "auth": {

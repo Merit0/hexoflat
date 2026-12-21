@@ -217,7 +217,7 @@ describe('world reach preview', () => {
     const { world, battle, sync } = await prepareBattlePreview();
     expect(sync.mock.lastCall?.[0]).toHaveProperty('marker.kind', 'cost');
 
-    expect(await battle.start()).toBe(true);
+    await vi.waitFor(() => expect(battle.projection).not.toBeNull());
     snapshot.value = world.snapshot;
     await nextTick();
 
@@ -227,7 +227,7 @@ describe('world reach preview', () => {
 
   it('REQ-MOVE-45 a real battle close replaces empty reach with the current tree', async () => {
     const { world, battle } = await prepareBattlePreview();
-    expect(await battle.start()).toBe(true);
+    await vi.waitFor(() => expect(battle.projection).not.toBeNull());
     expect(world.snapshot?.reach.size).toBe(0);
     fakeEndBattle('victory');
     battle.projection = fakeWorldSnapshot().battleView;

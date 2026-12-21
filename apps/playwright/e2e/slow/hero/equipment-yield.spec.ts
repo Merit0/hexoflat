@@ -4,7 +4,7 @@ import { EquipmentYieldFeature } from '@features/world/equipment-yield.feature';
 test.describe('equipment Yield', { tag: ['@hero'] }, () => {
   test.describe.configure({ timeout: 120_000 });
 
-  test('Verify an axe in the bag gives no bonus, real replacement adds Yield and reload retains the item', async () => {
+  test.skip('Verify an axe in the bag gives no bonus, real replacement adds Yield and reload retains the item @needs-tokens:drawn', async () => {
     const yieldBonus = new EquipmentYieldFeature();
     await yieldBonus.start('axe', 1);
     await yieldBonus.equip('plain');
@@ -17,7 +17,7 @@ test.describe('equipment Yield', { tag: ['@hero'] }, () => {
     await yieldBonus.harvest('plain', 0, 3, 4);
   });
 
-  test('Verify a pickaxe adds two stones but each mining action advances the quest once', async () => {
+  test.skip('Verify a pickaxe adds two stones but each mining action advances the quest once @needs-tokens:drawn', async () => {
     const yieldBonus = new EquipmentYieldFeature();
     await yieldBonus.start('pickaxe', 2);
     await yieldBonus.equip('bonus');

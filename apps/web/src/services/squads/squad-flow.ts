@@ -1,13 +1,11 @@
 import { announceDelveBossDefeated, announceDelveClosed } from '@/services/delves/delve-messages';
 import { holdsMap } from '@/services/world/held-map';
 import { watch } from 'vue';
-import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import { MapRegistry } from '@hexoflat/engine/registry/world-map-registry';
-import { i18n } from '@/i18n';
 import { useBattleStore } from '@/stores/battle-store';
+import { myEngagement } from '@/stores/world-map-store-helpers';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useHeroStore } from '@/stores/hero-store';
-import { useGameEventsStore } from '@/stores/game-events-store';
 import { logBattleEvents } from '@/services/battle/battle-event-log';
 import { bindBattleHandsGate } from '@/services/battle/battle-hands-gate';
 import {
@@ -17,33 +15,6 @@ import {
 } from '@/services/battle/battle-server';
 import { useBattleWarnings } from '@/composables/use-battle-warnings';
 import { closeHeroOverlays } from './close-hero-overlays';
-
-function applySquadEvent(event: DomainEvent): string | null {
-  const t = i18n.global.t;
-  const log = useGameEventsStore();
-  const name = useHeroStore().hero.name || 'Hero';
-  const payload = event.payload as Record<string, unknown>;
-  switch (event.type) {
-    case 'SQUAD_REJECTED':
-      return t(`squad.rejected.${String(payload.reason)}`);
-    case 'SQUAD_SCOUTED':
-      log.push(name, t('squad.log.scouted'), 'BATTLE');
-      return null;
-    case 'AMBUSH':
-      log.push(name, t('squad.log.ambush'), 'BATTLE');
-      return null;
-    default:
-      return null;
-  }
-}
-
-export function applySquadEvents(events: DomainEvent[]): string | null {
-  let rejection: string | null = null;
-  for (const event of events) rejection = applySquadEvent(event) ?? rejection;
-  const world = useWorldMapStore();
-  world.markAllTilesDirty();
-  return rejection;
-}
 
 function furnishDeploy() {
   const world = useWorldMapStore();
@@ -117,10 +88,12 @@ export function useSquadFlow() {
   );
 
   watch(
-    () => [battleStore.engagement, battleStore.projection, world.map] as const,
+    () => [battleStore.engagement, battleStore.projection, world.snapshot] as const,
     () => {
       furnishDeploy();
-      if (battleStore.engagement && !battleStore.projection && world.map) void battleStore.start();
+      if (world.snapshot && !battleStore.projection && myEngagement(battleStore.engagement)) {
+        void battleStore.start();
+      }
     },
     { immediate: true },
   );

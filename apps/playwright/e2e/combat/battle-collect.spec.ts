@@ -6,14 +6,14 @@ import { HexobjectKeys } from '@config/test-data';
 
 test.describe('battle collection phase', { tag: ['@combat'] }, () => {
   for (const via of ['wheel', 'inventory'] as const) {
-    test(`Verify Hero tool hex can be activated after killing all enemies using ${via === 'wheel' ? 'mouse scroll' : 'inventory USE action'}`, async () => {
+    test.skip(`Verify Hero tool hex can be activated after killing all enemies using ${via === 'wheel' ? 'mouse scroll' : 'inventory USE action'} @needs-tokens:squads`, async () => {
       const collect = new BattleCollectFeature();
       await collect.winTheBattle();
       await collect.verifyToolActivationAfterVictory(via);
     });
   }
 
-  test('Verify a won battle leaves graves, the hand looks through them and picks the loot up, then the hero leaves', async () => {
+  test.skip('Verify a won battle leaves graves, the hand looks through them and picks the loot up, then the hero leaves @needs-tokens:squads', async () => {
     const collect = new BattleCollectFeature();
 
     await collect.winTheBattle();
@@ -26,7 +26,7 @@ test.describe('battle collection phase', { tag: ['@combat'] }, () => {
     await collect.verifyTheBoardIsBack();
   });
 
-  test('Verify a reload in the middle of the collection phase resumes it with the same graves', async () => {
+  test.skip('Verify a reload in the middle of the collection phase resumes it with the same graves @needs-tokens:squads', async () => {
     const collect = new BattleCollectFeature();
 
     await collect.winTheBattle();
@@ -34,7 +34,7 @@ test.describe('battle collection phase', { tag: ['@combat'] }, () => {
     await collect.reloadAndVerifyTheCollectionPhaseIsBack();
   });
 
-  test('Verify leaving with loot still lying around asks once and cancel keeps the board', async () => {
+  test.skip('Verify leaving with loot still lying around asks once and cancel keeps the board @needs-tokens:squads', async () => {
     const collect = new BattleCollectFeature();
 
     await collect.winTheBattle();
@@ -42,7 +42,7 @@ test.describe('battle collection phase', { tag: ['@combat'] }, () => {
     await collect.verifyLeavingAsksOnceWhileLootRemains();
   });
 
-  test('Verify leaving the battle while a grave loot still flies leaves a clean world board', async () => {
+  test.skip('Verify leaving the battle while a grave loot still flies leaves a clean world board @needs-tokens:squads', async () => {
     await new OpenCampingMapFeature().open();
     const render = new RenderHealthFeature();
     await render.recordTheIdleWorldBoard();

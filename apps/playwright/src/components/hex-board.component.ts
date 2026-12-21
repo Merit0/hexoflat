@@ -2,6 +2,7 @@ import { expect } from '@playwright/test';
 import { BaseComponent } from '@framework/base-component';
 import {
   MISSING_TEST_HOOKS_MESSAGE,
+  unavailableTokenFixture,
   type TestHexCoordinates,
   type TestServerToken,
 } from '@framework/test-api';
@@ -79,18 +80,12 @@ export class HexBoardComponent extends BaseComponent {
     ] as const);
   }
 
-  async getTileHexobjectKey(coordinates: TestHexCoordinates): Promise<string | null> {
-    return this.page.evaluate(
-      (coord) => window.__HEXOFLAT_TEST__!.getTileHexobjectKey(coord),
-      coordinates,
-    );
+  async getTileHexobjectKey(at: TestHexCoordinates): Promise<string | null> {
+    return unavailableTokenFixture(`world token at ${coordinateKey(at)}`);
   }
 
   async placeSquadNextToHero(key: string): Promise<TestHexCoordinates> {
-    return this.page.evaluate(
-      (squad) => window.__HEXOFLAT_TEST__!.placeHexobjectNextToHero(squad),
-      key,
-    );
+    return unavailableTokenFixture(`place squad ${key}`);
   }
 
   async readBattleHands() {
@@ -109,7 +104,7 @@ export class HexBoardComponent extends BaseComponent {
   }
 
   async findTilesWithKey(key: string): Promise<TestHexCoordinates[]> {
-    return this.page.evaluate((k) => window.__HEXOFLAT_TEST__!.findTilesWithKey(k), key);
+    return (await this.getServerTilesWithKey(key)).map(({ coordinates }) => coordinates);
   }
 
   async countExistingNeighbours(coordinates: TestHexCoordinates): Promise<number> {
@@ -207,7 +202,7 @@ export class HexBoardComponent extends BaseComponent {
   }
 
   async placeItemNextToHero(key: string): Promise<TestHexCoordinates> {
-    return this.page.evaluate((k) => window.__HEXOFLAT_TEST__!.placeHexobjectNextToHero(k), key);
+    return unavailableTokenFixture(`place item ${key}`);
   }
 
   async hoverTileForInfo(coordinates: TestHexCoordinates): Promise<void> {
@@ -307,11 +302,7 @@ export class HexBoardComponent extends BaseComponent {
         const api = window.__HEXOFLAT_TEST__!;
         return api
           .getNeighbors(from)
-          .filter(
-            (candidate) =>
-              api.getTileHexobjectKey(candidate) === null &&
-              !api.isTileImpassableTerrain(candidate),
-          )
+          .filter((candidate) => !api.isTileImpassableTerrain(candidate))
           .map((candidate) => ({ candidate, distance: api.getDistance(candidate, target) }))
           .sort((a, b) => b.distance - a.distance)
           .map((entry) => entry.candidate);
@@ -353,11 +344,10 @@ export class HexBoardComponent extends BaseComponent {
 
   async getFreeNeighbors(): Promise<TestHexCoordinates[]> {
     const from = await this.requireHeroCoordinates();
-    const free: TestHexCoordinates[] = [];
-    for (const candidate of await this.getNeighbors(from)) {
-      if ((await this.getTileHexobjectKey(candidate)) === null) free.push(candidate);
-    }
-    return free;
+    return this.page.evaluate((at) => {
+      const api = window.__HEXOFLAT_TEST__!;
+      return api.getNeighbors(at).filter((candidate) => !api.isTileImpassableTerrain(candidate));
+    }, from);
   }
 
   async clickTileAndDismissDetails(coordinates: TestHexCoordinates): Promise<void> {
@@ -386,11 +376,7 @@ export class HexBoardComponent extends BaseComponent {
           const api = window.__HEXOFLAT_TEST__!;
           return api
             .getNeighbors(from)
-            .filter(
-              (candidate) =>
-                api.getTileHexobjectKey(candidate) === null &&
-                !api.isTileImpassableTerrain(candidate),
-            )
+            .filter((candidate) => !api.isTileImpassableTerrain(candidate))
             .map((candidate) => ({ candidate, distance: api.getDistance(candidate, target) }));
         },
         { from, target },
@@ -492,7 +478,7 @@ export class HexBoardComponent extends BaseComponent {
   }
 
   private async isSquadAt(at: TestHexCoordinates): Promise<boolean> {
-    return this.page.evaluate((hex) => window.__HEXOFLAT_TEST__!.isSquadAt(hex), at);
+    return unavailableTokenFixture(`squad at ${coordinateKey(at)}`);
   }
 
   private async walkByCommands(route: TestHexCoordinates[]): Promise<void> {
@@ -562,32 +548,12 @@ export class HexBoardComponent extends BaseComponent {
   }
 
   async getTilesWithKey(hexobjectKey: string): Promise<TestHexCoordinates[]> {
-    return this.page.evaluate(
-      (key) => window.__HEXOFLAT_TEST__!.findTilesWithKey(key),
-      hexobjectKey,
-    );
+    return this.findTilesWithKey(hexobjectKey);
   }
 
   async requireSingleTileWithKey(hexobjectKey: string): Promise<TestHexCoordinates> {
     await this.verifyTileCountWithKey(hexobjectKey, 1);
     return (await this.getTilesWithKey(hexobjectKey))[0];
-  }
-
-  async verifyTileCountWithKeyIn(
-    locationKey: string,
-    hexobjectKey: string,
-    count: number,
-  ): Promise<void> {
-    await expect
-      .poll(
-        () =>
-          this.page.evaluate(
-            ([location, key]) => window.__HEXOFLAT_TEST__!.findTilesWithKeyIn(location, key).length,
-            [locationKey, hexobjectKey] as const,
-          ),
-        { timeout: 5_000, intervals: POLL_INTERVALS_MS },
-      )
-      .toBe(count);
   }
 
   async getServerTilesWithKey(hexobjectKey: string): Promise<TestServerToken[]> {

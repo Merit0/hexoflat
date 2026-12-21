@@ -105,6 +105,17 @@ export class VerifyReturnPortalFeature extends BaseFeature {
     return { target, willBefore };
   }
 
+  private async verifyCampPortalRemovedAfterReload(): Promise<void> {
+    await this.page.evaluate(async () => {
+      const api = window.__HEXOFLAT_TEST__!;
+      const knowledge = api.getKnowledge();
+      if (!knowledge) throw new Error('Hero knowledge unavailable after reload');
+      await api.prepareKnowledgeWorld(knowledge.current, 'camping');
+    });
+    await this.map.hexBoard.waitForReady();
+    await this.map.hexBoard.verifyServerTileCountWithKey(HexobjectKeys.returnPortal, 0);
+  }
+
   async verifyRoundTripThroughThePortals(): Promise<void> {
     await this.step(
       'A scroll opens a portal to the camp and the same pair leads back',
@@ -127,7 +138,7 @@ export class VerifyReturnPortalFeature extends BaseFeature {
 
         await this.map.reload();
         await this.map.hexBoard.waitForReady();
-        await this.map.hexBoard.verifyTileCountWithKeyIn('camping', HexobjectKeys.returnPortal, 0);
+        await this.verifyCampPortalRemovedAfterReload();
       },
     );
   }
@@ -149,7 +160,7 @@ export class VerifyReturnPortalFeature extends BaseFeature {
 
       await this.map.reload();
       await this.map.hexBoard.waitForReady();
-      await this.map.hexBoard.verifyTileCountWithKeyIn('camping', HexobjectKeys.returnPortal, 0);
+      await this.verifyCampPortalRemovedAfterReload();
     });
   }
 

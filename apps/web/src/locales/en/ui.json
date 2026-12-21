@@ -567,19 +567,6 @@
       "easy": "Easy",
       "risky": "Risky",
       "deadly": "Deadly"
-    },
-    "log": {
-      "scouted": "scouted the squad",
-      "ambush": "was ambushed!"
-    },
-    "rejected": {
-      "UNKNOWN_SQUAD": "There is no squad here",
-      "NO_HERO": "No hero",
-      "NOT_ADJACENT": "Come closer first",
-      "ALREADY_SCOUTED": "Already scouted",
-      "BATTLE_OPEN": "A battle is already on",
-      "NO_ENGAGEMENT": "No battle was requested",
-      "BATTLE_NOT_ENDED": "The battle is not over yet"
     }
   },
   "auth": {

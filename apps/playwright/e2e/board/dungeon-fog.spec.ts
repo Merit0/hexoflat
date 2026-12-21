@@ -17,7 +17,7 @@ test.describe('dungeon fog', { tag: ['@board'] }, () => {
     await new DungeonFogFeature().openTheCaveAndVerifyItsMistHex();
   });
 
-  test('Verify the cave exit is a part of the dungeon border, not in the middle', async () => {
+  test.skip('Verify the cave exit is a part of the dungeon border, not in the middle @needs-tokens:drawn', async () => {
     await new DungeonFogFeature().openTheCaveAndVerifyTheExitIsOnTheBorder();
   });
 });

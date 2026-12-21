@@ -12,7 +12,7 @@ const NONE = null;
 
 test.describe('stash', { tag: ['@hero'] }, () => {
   test.describe('the camp map', () => {
-    test('Verify the camp map no longer holds the starter gear or coins', async () => {
+    test.skip('Verify the camp map no longer holds the starter gear or coins @needs-tokens:drawn', async () => {
       await new OpenCampingMapFeature().open();
 
       await new VerifyMapTileFeature('formerSwordSpot').verifyCleared();

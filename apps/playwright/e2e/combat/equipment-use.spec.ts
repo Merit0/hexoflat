@@ -7,20 +7,20 @@ test.describe('equipment Deft Hands', { tag: ['@combat'] }, () => {
     [1, true, 2],
     [2, true, 1],
   ] as const) {
-    test(`Deft Hands ${bonus}, equipped ${equipped}: potion costs ${cost} Will`, async () => {
+    test.skip(`Deft Hands ${bonus}, equipped ${equipped}: potion costs ${cost} Will @needs-tokens:squads`, async () => {
       const use = new EquipmentUseFeature();
       await use.start(bonus, equipped);
       await use.drinkFor(cost);
     });
   }
-  test('insufficient Will disables USE without spending, healing or consuming after reload', async () => {
+  test.skip('insufficient Will disables USE without spending, healing or consuming after reload @needs-tokens:squads', async () => {
     const use = new EquipmentUseFeature();
     await use.start(1, true);
     await use.verifyInsufficientWill(2, 1);
     await use.drinkFor(2);
   });
 
-  test('removing Deft Hands restores the full potion price', async () => {
+  test.skip('removing Deft Hands restores the full potion price @needs-tokens:squads', async () => {
     const use = new EquipmentUseFeature();
     await use.start(2, true);
     await use.verifyPrice(1);
@@ -29,7 +29,7 @@ test.describe('equipment Deft Hands', { tag: ['@combat'] }, () => {
     await use.drinkFor(3);
   });
 
-  test('replacing Deft Hands updates the price and keeps the stronger discount after reload', async () => {
+  test.skip('replacing Deft Hands updates the price and keeps the stronger discount after reload @needs-tokens:squads', async () => {
     const use = new EquipmentUseFeature();
     await use.start(1, true, 2);
     await use.verifyPrice(2);

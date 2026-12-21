@@ -20,7 +20,7 @@ describe('useWorldMapStore: leaving a location', () => {
     seedFakeSession('hero-wm');
   });
 
-  it('stops the world loop and clears the position when the snapshot is missing', () => {
+  it('clears the position when the snapshot is missing', () => {
     const worldStore = useWorldMapStore();
     const hero = useHeroStore();
     worldStore.map = buildRevealedMap();
@@ -28,7 +28,6 @@ describe('useWorldMapStore: leaving a location', () => {
     worldStore.currentMapId = 'cave-map-id';
     showFakeHeroAt({ columnIndex: 1, rowIndex: 1 });
     forgetServerWorld('silesia');
-    const stopSpy = vi.spyOn(worldStore, 'stopWorldLoop');
 
     worldStore.goToLocation('silesia');
 
@@ -38,7 +37,6 @@ describe('useWorldMapStore: leaving a location', () => {
       returnStack: [],
     });
     expect(hero.heroCoordinates).toBeNull();
-    expect(stopSpy).toHaveBeenCalled();
   });
 });
 

@@ -24,7 +24,6 @@ interface ActiveMapFields {
 }
 
 export interface MapSwapHost extends ActiveMapFields {
-  stopWorldLoop(): void;
   cacheServedWorld(): void;
   markAllTilesDirty(): void;
 }
@@ -117,7 +116,6 @@ function stage<K extends SwapKind>(
 }
 
 const SWAP_STAGES: readonly SwapStage[] = [
-  stage(['served', 'missing', 'cleared'], (host) => host.stopWorldLoop()),
   stage(['served', 'missing', 'refetched', 'updated', 'cleared'], (host, swap) =>
     assignActiveMap(host, nextFields(host, swap)),
   ),

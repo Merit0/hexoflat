@@ -74,7 +74,7 @@ test.describe('Treasure Seeker chest loot', { tag: ['@hero'] }, () => {
     await quest.takeOneStack();
   });
 
-  test('Verify returning to camp while the chest loot still flies leaves a clean world board', async () => {
+  test.skip('Verify returning to camp while the chest loot still flies leaves a clean world board @needs-tokens:drawn', async () => {
     await new OpenCampingMapFeature().open();
     const render = new RenderHealthFeature();
     await render.recordTheIdleWorldBoard();

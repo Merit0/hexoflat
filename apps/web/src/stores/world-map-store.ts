@@ -1,5 +1,3 @@
-import { tokenAtHex, tokenOn } from '@hexoflat/engine/world/token-commands';
-import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import {
   forgetAllServerWorlds,
   rememberServerWorld,
@@ -28,9 +26,7 @@ import { holdsPlace } from '@/services/world/held-map';
 import { defineStore } from 'pinia';
 import HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
-import { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { useHeroStore } from '@/stores/hero-store';
 import { useGameEventsStore } from '@/stores/game-events-store';
 import { useGatheringStore } from '@/stores/gathering-store';
@@ -40,22 +36,18 @@ import {
   navigateToLocation,
   routeToLocation,
 } from '@/services/world/location-navigator';
-import { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
 import type { HexEngineActionContext } from '@hexoflat/engine';
 import type { IWorldMapPort } from '@hexoflat/engine/abstraction/abstract-action';
-import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
 import { tileDirtyTracker } from '@/render/tile-dirty-tracker';
-import { worldLoop } from '@/services/world/world-loop';
 import { heldLocationKey } from '@/services/world/presence-location';
 
 import { useBattleStore } from '@/stores/battle-store';
-import { initialLocationKey, servedEngagement } from '@/stores/world-map-store-helpers';
+import { initialLocationKey, myEngagement } from '@/stores/world-map-store-helpers';
 import { inventorySession, LOCAL_HERO_ID } from '@/services/inventory/inventory-session';
 
 import {
   applyWorldResultAction,
   refetchWorldAction,
-  serverTickAction,
   walkOnServerAction,
 } from '@/stores/server-world-actions';
 import {
@@ -147,56 +139,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
       return tileDirtyTracker.consume();
     },
 
-    async executeHexAction(
-      tile: HexTileModel,
-      actionType: EHexActionType,
-      toolKey: THeroToolKey,
-    ): Promise<{ ok: boolean; message?: string; events: DomainEvent[] }> {
-      if (!this.map) return { ok: false, message: 'No active map.', events: [] };
-
-      const events = await useHeroStore().startHexAction({
-        type: 'START_HEX_ACTION',
-        payload: {
-          heroId: useHeroStore().hero.id,
-          coordinates: tile.coordinates,
-          actionType,
-          toolKey,
-          now: Date.now(),
-        },
-      });
-      this.markTileDirty(tile.coordinates);
-
-      if (!events) return { ok: false, message: 'Will is unavailable.', events: [] };
-      if (events.some((e) => e.type === 'HEX_ACTION_STARTED')) {
-        return { ok: true, events };
-      }
-
-      const rejected = events.find((e) => e.type === 'HEX_ACTION_START_REJECTED') as
-        { type: 'HEX_ACTION_START_REJECTED'; payload: { message: string } } | undefined;
-
-      return { ok: false, message: rejected?.payload.message, events };
-    },
-
-    getTileAt(coords: IHexCoordinates): HexTileModel | null {
-      return (
-        (this.map as HexMapModel | null)?.tiles.find(
-          (tile) =>
-            tile.coordinates.columnIndex === coords.columnIndex &&
-            tile.coordinates.rowIndex === coords.rowIndex,
-        ) ?? null
-      );
-    },
-
-    getTileToken(tile: Pick<HexTileModel, 'coordinates'> | null | undefined) {
-      return tile && this.map ? tokenAtHex(this.map as HexMapModel, tile.coordinates) : null;
-    },
-
-    hasGraveMarker() {
-      if (!this.map) return false;
-      const map = this.map as HexMapModel;
-      return map.tiles.some((tile) => tokenOn(map, tile)?.hexobjectKey === HEXOBJECT_KEYS.GRAVE);
-    },
-
     async respawnHeroAtCamping(result: WorldCommandResult) {
       await respawnHeroAtCampingAction(this, result, {
         events: useGameEventsStore(),
@@ -275,10 +217,7 @@ export const useWorldMapStore = defineStore('world-map-store', {
       swapActiveMap(this, swap, {
         hero: useHeroStore(),
         restoreBattle: (engagement) =>
-          useBattleStore().restore(
-            servedEngagement(engagement, this.map as HexMapModel | null, inventorySession.heroId),
-            takeServerBattleView(),
-          ),
+          useBattleStore().restore(myEngagement(engagement), takeServerBattleView()),
       });
     },
 
@@ -329,21 +268,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
       if (this.snapshot && holdsPlace(this, update.hero)) {
         this.swapMap({ kind: 'updated', served: updateBoardSnapshot(this.snapshot, update) });
       }
-    },
-
-    serverTick() {
-      return serverTickAction(this, useHeroStore());
-    },
-
-    startWorldLoop() {
-      worldLoop.start(() => {
-        if (!this.map || !this.currentMapId) return;
-        void this.serverTick();
-      });
-    },
-
-    stopWorldLoop() {
-      worldLoop.stop();
     },
 
     clearAllWorlds() {

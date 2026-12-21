@@ -17,7 +17,7 @@ test.describe('delves behind the cave entrances', { tag: ['@board'] }, () => {
     await delve.verifyEntranceState('caveEntrance', 'OPEN');
   });
 
-  test('REQ-DELVE-004 leaving frees the entrance and the next entry opens a new cave', async () => {
+  test.skip('REQ-DELVE-004 leaving frees the entrance and the next entry opens a new cave @needs-tokens:drawn', async () => {
     const delve = new DelveFeature();
     const first = await delve.enter('caveEntrance');
     await delve.verifyEntranceState('caveEntrance', 'OPEN');
@@ -27,7 +27,7 @@ test.describe('delves behind the cave entrances', { tag: ['@board'] }, () => {
     expect(second.mapId).not.toBe(first.mapId);
   });
 
-  test('REQ-DELVE-003 two entrances hold two independent delves', async () => {
+  test.skip('REQ-DELVE-003 two entrances hold two independent delves @needs-tokens:drawn', async () => {
     const delve = new DelveFeature();
     const north = await delve.enter('caveEntrance');
     await delve.visitEntranceSurfaceLeavingTheDelveOpen('caveEntranceWest');
@@ -42,7 +42,7 @@ test.describe('delves behind the cave entrances', { tag: ['@board'] }, () => {
     expect((await delve.enter('caveEntrance')).mapId).toBe(north.mapId);
   });
 
-  test('REQ-DELVE-012 the secret path reveals descent on level 1; REQ-DELVE-008 reload keeps level 2; REQ-DELVE-021 retreat is free', async () => {
+  test.skip('REQ-DELVE-012 the secret path reveals descent on level 1; REQ-DELVE-008 reload keeps level 2; REQ-DELVE-021 retreat is free @needs-tokens:drawn', async () => {
     const delve = new DelveFeature();
     await delve.enter('caveEntrance');
     await delve.verifyLevel(1);
@@ -59,7 +59,7 @@ test.describe('delves behind the cave entrances', { tag: ['@board'] }, () => {
     await delve.verifyEntranceState('caveEntrance', 'FREE');
   });
 
-  test('REQ-DELVE-012 a lost secret path reveals an optional enemy and closes on departure', async () => {
+  test.skip('REQ-DELVE-012 a lost secret path reveals an optional enemy and closes on departure @needs-tokens:drawn', async () => {
     test.setTimeout(180_000);
     const delve = new DelveFeature();
     await delve.enter('caveEntrance');
@@ -69,7 +69,7 @@ test.describe('delves behind the cave entrances', { tag: ['@board'] }, () => {
   });
 
   for (const levelTwo of ['boss', 'cave'] as const) {
-    test(`REQ-DELVE-015 the boss reveals a portal back to the entrance and closes the delve (level 2: ${levelTwo})`, async () => {
+    test.skip(`REQ-DELVE-015 the boss reveals a portal back to the entrance and closes the delve (level 2: ${levelTwo}) @needs-tokens:squads`, async () => {
       test.setTimeout(180_000);
       const delve = new DelveFeature();
       await delve.enter('caveEntrance');

@@ -39,7 +39,12 @@ export function checkE2EMap(
     }
     for (const tag of test.tags) {
       const extra = tag.slice(1);
-      if (tag === `@${group}` || tag === map.smokeTag) continue;
+      if (
+        tag === `@${group}` ||
+        tag === map.smokeTag ||
+        /^@needs-tokens:(?:squads|portal|drawn)$/.test(tag)
+      )
+        continue;
       if (!groupNames.has(extra)) {
         problems.push(`${test.file}: "${test.title}" has unknown tag ${tag}`);
       }

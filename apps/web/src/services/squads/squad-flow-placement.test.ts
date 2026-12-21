@@ -1,12 +1,12 @@
+import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, toRaw } from 'vue';
+import { createApp } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { i18n } from '@/i18n';
 import { buildBattleView } from '@/composables/battle-view';
@@ -54,13 +54,13 @@ function engageBesideHero() {
   hero.loadKnowledge();
   fakeStandIn('silesia');
   world.goToLocation('silesia');
-  const map = world.map as HexMapModel;
+  const map = fakeCurrentWorld()!.map;
   const tile = getHexNeighbors(hero.heroCoordinates!)
     .map((at) => map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at)))
-    .find((t) => t?.terrain === 'ground' && !t.tokenId && !t.exit)!;
+    .find((t) => t?.terrain === 'ground' && !tokenIdOn(map, t) && !t.exit)!;
   putTestToken(
-    toRaw(map),
-    toRaw(tile),
+    map,
+    tile,
     HexObjectFactory.create(
       fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, tile.coordinates),
       HEXOBJECT_KEYS.SKELETON_PACK,

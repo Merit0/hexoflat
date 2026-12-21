@@ -7,11 +7,7 @@ import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
-import { type ServerWorld } from '@hexoflat/engine';
-import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
-import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
 import { apiClient } from '@/api/client';
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import { evictStaleServerWorld } from '@/services/player/world-sync';
@@ -26,12 +22,7 @@ import {
   fakePlaceHero,
   fakeStoredWorldOf,
 } from '@/test-support/fake-player-server';
-import {
-  fakeStandAt,
-  fakeStandIn,
-  holdServedWorld,
-  seedFakeSession,
-} from '@/test-support/fake-session';
+import { fakeStandAt, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { usePresenceRoute } from '@/composables/use-presence-route';
 import { useQuestMapRoute } from '@/composables/use-quest-map-route';
 import { useQuestRunActions } from '@/composables/use-quest-run-actions';
@@ -39,9 +30,6 @@ import type { MapSwap } from './active-map-swap';
 import { useHeroInventoryStore } from './hero-inventory-store';
 import { useHeroStore } from './hero-store';
 import { useWorldMapStore } from './world-map-store';
-import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
-import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
-import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const fakeRouter = vi.hoisted(() => ({
   current: null as { value: { name: string; params: { locationKey?: string } } } | null,
@@ -218,40 +206,13 @@ describe('REQ-5: a quest exit loads the camp once, from the server', () => {
   });
 });
 
-function inScene(locationKey: LocationKey, served?: ServerWorld) {
+function inScene(locationKey: LocationKey) {
   const { hero, world } = start();
-  if (served) holdServedWorld(served);
   fakeStandIn(locationKey);
   fakeRouter.current!.value = { name: 'world', params: { locationKey } };
   mountScene(world);
   fakeRouter.log.length = 0;
   return { hero, world, swaps: recordSwaps(world) };
-}
-
-function silesiaWithGate(): { served: ServerWorld; gate: IHexCoordinates } {
-  const served = createServerWorld(
-    'silesia',
-    'silesia-gate-map',
-    'seed',
-    HERO,
-    NO_GEAR,
-    testGame(),
-  );
-  const gate = freeNeighbour(served.map, served.heroCoordinates!);
-  const tile = served.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(gate))!;
-  putTestToken(
-    served.map,
-    tile,
-    HexObjectFactory.create(
-      fixtureTokenId(HEXOBJECT_KEYS.CAVE_ENTRANCE, gate),
-      HEXOBJECT_KEYS.CAVE_ENTRANCE,
-      {
-        delveProfileId: 'silesia-cave-north',
-      },
-    ),
-  );
-  tile.isRevealed = true;
-  return { served, gate };
 }
 
 describe('REQ-7: other ways to change the map still swap it once', () => {
@@ -268,22 +229,6 @@ describe('REQ-7: other ways to change the map still swap it once', () => {
 
     expect(world.currentLocationKey).toBe('camping');
     expect(swaps.map((swap) => swap.locationKey)).toEqual(['camping']);
-  });
-
-  it('travel through a gate', async () => {
-    const { served, gate } = silesiaWithGate();
-    const { world, swaps } = inScene('silesia', served);
-
-    const outcome = await world.executeHexAction(
-      world.getTileAt(gate)!,
-      EHexActionType.ENTER,
-      HEXOBJECT_KEYS.HAND,
-    );
-    await settle();
-
-    expect(outcome.ok).toBe(true);
-    expect(fakeRouter.log).toEqual(['world:cave']);
-    expect(swaps.map((swap) => swap.locationKey)).toEqual(['cave']);
   });
 
   it('REQ-7 board crossing swaps the active board once', async () => {

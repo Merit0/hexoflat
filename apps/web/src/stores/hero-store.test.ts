@@ -62,6 +62,14 @@ describe('moveHeroTo', () => {
     expect(hero.hero.heroSteps).toBe(1);
   });
 
+  it('REQ-WB-1f applies the server position after KNOWLEDGE(step)', async () => {
+    const { hero, world, target } = standInSilesia();
+
+    expect(await hero.knowledgeAction({ kind: 'step', target })).toBe(true);
+
+    expect(world.snapshot?.heroCoordinates).toEqual(target);
+  });
+
   it('REQ-WB-1e removes fog from cells revealed by a step', async () => {
     const { hero, world, target } = standInSilesia();
     const before = new Set(

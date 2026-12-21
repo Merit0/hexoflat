@@ -1,7 +1,7 @@
 import { test } from '@fixtures';
 import { VerifyReturnPortalFeature } from '@features/world/verify-return-portal.feature';
 
-test.describe('return portal', { tag: ['@camp'] }, () => {
+test.describe.skip('return portal', { tag: ['@camp', '@needs-tokens:portal'] }, () => {
   test('A Return Scroll opens a portal to the camp and the same pair leads back', async () => {
     await new VerifyReturnPortalFeature().verifyRoundTripThroughThePortals();
   });

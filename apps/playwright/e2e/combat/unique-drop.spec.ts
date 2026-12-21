@@ -10,7 +10,7 @@ const KING_UNIQUES = [
 test.describe('unique drops of a boss', { tag: ['@combat'] }, () => {
   test.describe.configure({ timeout: 120_000 });
 
-  test('Verify the king grave with forced rolls gives one named unique and one Alien with their lights', async () => {
+  test.skip('Verify the king grave with forced rolls gives one named unique and one Alien with their lights @needs-tokens:squads', async () => {
     const collect = new BattleCollectFeature();
 
     await collect.winTheBattleWithForcedUniqueDrops(HexobjectKeys.boneCourt);

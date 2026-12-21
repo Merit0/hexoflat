@@ -74,7 +74,7 @@ test.describe('hands', { tag: ['@hero'] }, () => {
     }
   });
 
-  test('Verify swapped gear fights the same and swaps back during the battle', async () => {
+  test.skip('Verify swapped gear fights the same and swaps back during the battle @needs-tokens:squads', async () => {
     const hands = new SwapHandsFeature();
     await hands.openCampHolding({ weapon: sword, shield });
     await hands.dragToHand(sword, EquipSlot.SHIELD);

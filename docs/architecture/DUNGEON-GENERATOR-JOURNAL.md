@@ -6,6 +6,8 @@
 
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 21.12.2026 | WB-1f close-out | Прибрано WorldLoop і тести видаленого API, Playwright типізується, залежні сценарії мають @needs-tokens. REQ-JR-09 закрито. | Vitest 37 → 32, web TS 28 → 19, Playwright TS 22 → 0, ESLint 0 помилок. | Root typecheck блокується 19 базовими помилками web у 7 файлах. |
+| 21.12.2026 | WB-1f | Вилучено світові токенні дії, відтворення розкладки здобичі й тики з таймерів клітин. Команди знань і відновлення бою використовують знімок дошки. | Vitest 51 → 37, TS web 30 → 28. Поле map лишається до WB-1i. | WB-1g: вхід до печери. TEST-TAGS: споживачі вилучених хуків і знімки бою. Деталі нижче. |
 | 20.12.2026 | WB-1c close-out | Прибрано мертвий код і ключі, зокрема `claimCampChest`, а ключі закриття підземелля мають одне джерело. REQ-TOK-02 для підказки відновлено, тест спрайта зі старим API tiles-layer вилучено. | — | WB-1f залишає `executeHexAction` для `e2e/loot-hooks.ts`. WB-1g залишає `heroTool` у `equip-token.vue`. |
 | 20.12.2026 | WB-1c | Прибрано дії й підказки світових токенів. Крок 0 підтвердив, що `world-map-board.vue` не потребує змін після `13cc4c61`. | Олег погодив вилучення 9 ключів en/uk і REQ-TOOL-WEAR-12 до повернення кільця з групою токенів інструментів. | — |
 | 20.12.2026 | MOVE-c2 close-out 2 | Відновлення інвентаря передує застосуванню `reach`. Корінь дерева береться з `hero.coordinates` у відповіді, а успіх вимагає дерево в типі. | — | Повтор відхиленої команди в API може поєднати попередній `hero` із поточним `reach`. |
@@ -87,6 +89,16 @@
 
 Порядок той самий: новіші зверху.
 
+- **WB-1f close-out.** Вилучено тести входу через токен воріт, викликів `executeHexAction` і тиків. Тести руху, міждошкового переходу та зміни проєкції бою збережено. Обидві перевірки зникнення порталу після reload відновлено через серверний пошук у кемпі.
+- **WB-1f close-out, базові TS-помилки.** WB-1h — `dev-board-panel.vue:173`, `dev-board-preview-grid.vue:16`. WB-1g — `use-portal.test.ts:90,277`, `hero-position-source.test.ts:98`. Далі — `quest-field-model.test.ts:30`, `board-reveals.ts:24` і 12 помилок у `served-world-game.test.ts`. Нових файлів або приросту за файлом немає.
+- **WB-1f close-out, виняток WB-1h.** `dev-board-preview-grid.vue:14,16,34` читає `tokenOn` та `tokenId` у dev-прев’ю. REQ-JR-09 проходить після вилучення пошуку в релокації.
+- **WB-1f, погоджені вилучення.** `gameplay-board-host.vue` більше не запускає світовий цикл. Вилучено метод `verifyTileCountWithKeyIn` з `hex-board.component.ts`, його два виклики з `verify-return-portal.feature.ts` і відповідний запис у `test-api.types.ts`. Решта контракту порталу й спеків збережена.
+- **WB-1f, WB-1g.** Відомі виклики знятого API входу до печери залишені в `world-map-server.test.ts:166,168` (2 TS, 5 ESLint) і `world-map-scene-swaps.test.ts:277–278` (2 TS). Портальні сценарії `world-server-paths.test.ts:75,98` теж залишено WB-1g.
+- **WB-1f, тести дій і тиків поза погодженим набором.** `world-map-recovery.test.ts:169,212,221` і `world-map-stale-response.test.ts:319,325` очікують видалене API. П’ять помилок типізації та три базові падіння. Власник — групи світових інструментів і таймерів токенів.
+- **WB-1f, TEST-TAGS.** Відомі помилки хуків Playwright у `hex-board.component.ts:84,91,112,210,312,391,495,566`; `equipment-yield.component.ts:17,42`; `loot-board.component.ts:23,27,32,42,56,113`; `test-api.ts:17,21`; `delve.feature.ts:352,354,357,366`. Споживачі й сценарії збережені без skip.
+- **WB-1f, TEST-TAGS (@needs-tokens:squads).** Базова невідповідність знімків геометрії бою у `battle-board-geometry.test.ts:86`, сіди `render-0`–`render-4`. Окремо коренева перевірка тестів API заблокована середовищем (`listen EPERM`, локальний PostgreSQL `connect EPERM`).
+- **WB-1f, межі наступних фаз.** Портали й tool state — WB-1g. Читачі токенів у dev-панелях — WB-1h. Поле `map`, життєвий цикл зупинки та старі тести кешу — WB-1i. Реєстрація невикористаних ключів загонів у `locale-keys.ts:108` повертається до групи загонів.
+- **WB-1f, перевірки.** У повторному повному прогоні нових падінь немає. В одному прогоні REQ-6 (`world-map-stale-response.test.ts:357`) не побудував печеру. Сід `fake-seed:<випадковий UUID>` з `fake-world-builders.ts:21–24`, UUID у логу відсутній. Точковий і повторний повний прогін REQ-6 пройшли.
 - **WB-1c, кільце інструментів.** Остання версія `tool-hex-tile.vue` є в `d9cd87d1`. Коли повернеться група токенів інструментів, відновити її шаблон, стилі й анімацію. Дані брати із серверної проєкції.
 
 - **MOVE-b1, WB-1f:** `starts an action on the server, locks the tool from the recorded effect and sends no SPEND_WILL`; `finishes the action with a server tick: the loot reaches the bag and the tool is freed`.

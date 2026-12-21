@@ -1,5 +1,9 @@
 # World on the server
 
+## World token suspension (WB-1f)
+
+The web sends knowledge and skill commands against the active snapshot's `boardId`. Battle restore and automatic start validate the engagement hero ids against the same session hero id. World token actions, loot placement replay and client world-loop scheduling return with their token groups. `WORLD_MOVE_TO`, reach and travel continue to use the server response.
+
 ## Server reach on the served board (MOVE-c2)
 
 `updateBoardSnapshot` requires a validated `reach` tree, including an empty tree. World replies without a loaded board carry no reach and never go through the reducer. Walk receipts use the reducer through `applyWalk`; travel installs the destination snapshot. Inventory and knowledge replies publish the projection through a session listener to the same reducer for the held board.

@@ -1,9 +1,7 @@
-import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { apiClient } from '@/api/client';
 import { applyProgress, settleInventorySync } from '@/services/inventory/inventory-sync';
 import { delveProjection } from '@/services/delves/delve-projection';
 import { inventorySession } from '@/services/inventory/inventory-session';
-import { useHeroStore } from '@/stores/hero-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import type { TestDelveEntrance, TestHexCoordinates, TestServerToken } from './test-api.types';
 import { postWorldFixture } from './token-route-hooks';
@@ -14,15 +12,6 @@ export const delveTestApi = {
   },
   getHeldMapId(): string | null {
     return inventorySession.presence?.mapId ?? null;
-  },
-  getSecretPathChoices() {
-    const from = useHeroStore().heroCoordinates;
-    const world = useWorldMapStore();
-    if (!from) return [];
-    return getHexNeighbors(from).flatMap((at) => {
-      const tile = world.getTileAt(at);
-      return tile?.isRevealed && tile.secretPathNumber ? [{ at, ...tile.secretPathNumber }] : [];
-    });
   },
   async findDelveStepOnServer(): Promise<TestHexCoordinates> {
     const found = await postWorldFixture<{ coordinates: TestHexCoordinates }>({

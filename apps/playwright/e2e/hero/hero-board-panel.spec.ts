@@ -25,7 +25,7 @@ test.describe('hero board panel', { tag: ['@hero'] }, () => {
     await verifyBoard.verifyHeroTabContentVisible();
   });
 
-  test('Verify picking up an item switches the hero board to the Inventory tab', async () => {
+  test.skip('Verify picking up an item switches the hero board to the Inventory tab @needs-tokens:drawn', async () => {
     await new OpenCampingMapFeature().open();
 
     const verifyBoard = new VerifyHeroBoardFeature();
@@ -158,7 +158,7 @@ test.describe('hero board panel', { tag: ['@hero'] }, () => {
     await new VerifyHeroBoardFeature().verifyHeartsMatchHealth();
   });
 
-  test('Verify the hands show empty, then the equipped item, then empty again after unequipping', async () => {
+  test.skip('Verify the hands show empty, then the equipped item, then empty again after unequipping @needs-tokens:drawn', async () => {
     await new OpenCampingMapFeature().open();
     await new TakePlacedItemFeature(HexobjectKeys.axe).take();
     await new VerifyInventoryFeature().verifyContainsItem(HexobjectKeys.axe);

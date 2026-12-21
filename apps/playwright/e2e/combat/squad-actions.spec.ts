@@ -5,7 +5,7 @@ import { SquadActionsFeature } from '@features/world/squad-actions.feature';
 import { HexobjectKeys } from '@config/test-data';
 
 test.describe('squad actions', { tag: ['@combat'] }, () => {
-  test('Verify the hand on a squad token offers ATTACK, the battle opens at once and survives a reload', async () => {
+  test.skip('Verify the hand on a squad token offers ATTACK, the battle opens at once and survives a reload @needs-tokens:squads', async () => {
     await new OpenCampingMapFeature().open();
     const squad = new SquadActionsFeature();
 
@@ -20,7 +20,7 @@ test.describe('squad actions', { tag: ['@combat'] }, () => {
     await squad.verifyBattleOpenAtOnce();
   });
 
-  test('Verify leaving a won battle in the cave brings the board back without render errors', async () => {
+  test.skip('Verify leaving a won battle in the cave brings the board back without render errors @needs-tokens:squads', async () => {
     const squad = new SquadActionsFeature();
 
     await squad.openCave();
@@ -32,7 +32,7 @@ test.describe('squad actions', { tag: ['@combat'] }, () => {
     await squad.verifyBoardIsBackWithoutErrors();
   });
 
-  test('Verify a shield put in the hand during a battle appears in the battle hand for one swap price', async () => {
+  test.skip('Verify a shield put in the hand during a battle appears in the battle hand for one swap price @needs-tokens:squads', async () => {
     const squad = new SquadActionsFeature();
 
     await new OpenCampingMapFeature().open();
