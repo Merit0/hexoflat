@@ -28,16 +28,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { parseCoordinateKey, type BoardCellMap } from '@hexoflat/engine/boards/board-cell-map';
+import { isWalkableFloor } from '@hexoflat/engine/boards/resolved-cell';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { useDevBoardLocale } from '@/services/dev/dev-board-locale';
 
-import type { IsWalkableFloor } from './dev-board-bridge';
-
 const props = defineProps<{
   cells: Pick<BoardCellMap, 'entries'>;
   width: number;
-  isWalkableFloor: IsWalkableFloor;
   highlights: ReadonlySet<string>;
   selected: IHexCoordinates | null;
 }>();
@@ -49,7 +47,7 @@ const draftTiles = computed(() =>
     .map(([key, cell]) => ({
       coordinates: parseCoordinateKey(key),
       terrain: cell.terrain,
-      blocked: !props.isWalkableFloor(cell),
+      blocked: !isWalkableFloor(cell),
       hasObject: cell.hexobject !== undefined,
     })),
 );

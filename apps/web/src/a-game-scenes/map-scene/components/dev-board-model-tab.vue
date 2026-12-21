@@ -15,7 +15,6 @@
       <DevBoardPreviewGrid
         v-if="model.board.value"
         :cells="model.board.value.cells"
-        :is-walkable-floor="isWalkableFloor"
         :width="model.board.value.map.width"
         :highlights="model.highlightedCells.value"
         :selected="model.inspectedCoordinates.value"
@@ -133,10 +132,9 @@ import { computed } from 'vue';
 import { useBoardModelDraft } from '@/composables/use-board-model-draft';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useDevBoardLocale } from '@/services/dev/dev-board-locale';
-import type { IsWalkableFloor } from './dev-board-bridge';
 import DevBoardPreviewGrid from './dev-board-preview-grid.vue';
 
-const props = defineProps<{ recipeId: string; isWalkableFloor: IsWalkableFloor }>();
+const props = defineProps<{ recipeId: string }>();
 const PARAM_VALUES = [1, 2, 3, 4];
 
 const model = useBoardModelDraft(props.recipeId);
