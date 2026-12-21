@@ -10,11 +10,10 @@
   "showWhole": "Show whole board",
   "measures": {
     "title": "Measurements",
-    "tiles": "Hexes / passable",
-    "neighbors": "Neighbors (avg.)",
-    "lowDegree": "Up to 2 neighbors",
-    "farthest": "Farthest hex",
-    "totalWill": "Total Will"
+    "tiles": "Hexes",
+    "passableTerrain": "Revealed hexes with passable terrain",
+    "reachable": "Reachable hexes",
+    "farthest": "Steps to the farthest reachable hex"
   },
   "preview": {
     "tab": "Synthetic preview",

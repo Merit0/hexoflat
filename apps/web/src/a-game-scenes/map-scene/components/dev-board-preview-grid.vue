@@ -1,19 +1,14 @@
 <template>
-  <div
-    class="preview-grid"
-    :style="{ '--columns': map.width * 2 + 1 }"
-    data-testid="dev-preview-grid"
-  >
+  <div class="preview-grid" :style="{ '--columns': width * 2 + 1 }" data-testid="dev-preview-grid">
     <button
-      v-for="tile in map.tiles"
+      v-for="tile in draftTiles"
       :key="coordinateKey(tile.coordinates)"
       type="button"
       class="preview-grid__hex"
       :class="{
-        'preview-grid__hex--blocked':
-          tile.movementBlocked || tokenOn(map, tile)?.collision === EHexCollision.SOLID,
+        'preview-grid__hex--blocked': tile.blocked,
         'preview-grid__hex--water': tile.terrain === 'water',
-        'preview-grid__hex--object': tile.tokenId && !tile.movementBlocked,
+        'preview-grid__hex--object': tile.hasObject,
         'preview-grid__hex--highlighted': highlights.has(coordinateKey(tile.coordinates)),
       }"
       :style="{
@@ -31,20 +26,34 @@
 </template>
 
 <script setup lang="ts">
-import { tokenOn } from '@hexoflat/engine/world/token-commands';
+import { computed } from 'vue';
+import { parseCoordinateKey, type BoardCellMap } from '@hexoflat/engine/boards/board-cell-map';
+import { getPrototype } from '@hexoflat/engine/content/content-accessors';
+import { isTerrainPassable } from '@hexoflat/engine/boards/terrain';
 import { EHexCollision } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
-import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { useDevBoardLocale } from '@/services/dev/dev-board-locale';
 
-defineProps<{
-  map: HexMapModel;
+const props = defineProps<{
+  cells: Pick<BoardCellMap, 'entries'>;
+  width: number;
   highlights: ReadonlySet<string>;
   selected: IHexCoordinates | null;
 }>();
 defineEmits<{ select: [coordinates: IHexCoordinates] }>();
 const { t } = useDevBoardLocale();
+const draftTiles = computed(() =>
+  Array.from(props.cells.entries(), ([key, cell]) => ({
+    coordinates: parseCoordinateKey(key),
+    terrain: cell.terrain,
+    blocked:
+      !isTerrainPassable(cell.terrain) ||
+      (cell.hexobject !== undefined &&
+        getPrototype(cell.hexobject.hexobjectKey).collision === EHexCollision.SOLID),
+    hasObject: cell.hexobject !== undefined,
+  })),
+);
 </script>
 
 <style scoped>

@@ -42,7 +42,7 @@
         {{ t('devBoard.preview.tab') }}
       </button>
       <button
-        v-if="worldStore.currentMapId"
+        v-if="snapshot?.boardId"
         type="button"
         data-testid="dev-board-diagnostics-tab"
         :aria-pressed="tab === 'diagnostics'"
@@ -84,19 +84,13 @@
         <header class="dev-board-panel__header">{{ t('devBoard.measures.title') }}</header>
         <dl class="dev-board-panel__facts">
           <dt>{{ t('devBoard.measures.tiles') }}</dt>
-          <dd>{{ measurements.totalTiles }} / {{ measurements.passableTiles }}</dd>
-          <dt>{{ t('devBoard.measures.neighbors') }}</dt>
-          <dd>{{ measurements.meanPassableNeighbours.toFixed(2) }}</dd>
-          <dt>{{ t('devBoard.measures.lowDegree') }}</dt>
-          <dd>{{ (measurements.shareLowDegree * 100).toFixed(0) }}%</dd>
+          <dd>{{ measurements.totalTiles }}</dd>
+          <dt>{{ t('devBoard.measures.passableTerrain') }}</dt>
+          <dd>{{ measurements.passableTerrain }}</dd>
+          <dt>{{ t('devBoard.measures.reachable') }}</dt>
+          <dd>{{ measurements.reachable }}</dd>
           <dt>{{ t('devBoard.measures.farthest') }}</dt>
-          <dd>{{ measurements.farthestPassableSteps }}</dd>
-          <dt>{{ t('devBoard.measures.totalWill') }}</dt>
-          <dd>{{ measurements.willCostTotal }}</dd>
-          <template v-for="(steps, key) in measurements.stepsToObject" :key="key">
-            <dt>→ {{ key }}</dt>
-            <dd>{{ steps ?? '—' }}</dd>
-          </template>
+          <dd>{{ measurements.farthestSteps }}</dd>
         </dl>
       </section>
 
@@ -122,12 +116,12 @@
     </template>
     <DevBoardModelTab
       v-else-if="!panelStore.isCollapsed && tab === 'preview' && previewRecipeId"
-      :key="`${worldStore.currentMapId}:${previewRecipeId}`"
+      :key="`${snapshot?.boardId}:${previewRecipeId}`"
       :recipe-id="previewRecipeId"
     />
     <DevBoardDiagnosticsTab
-      v-else-if="!panelStore.isCollapsed && tab === 'diagnostics' && worldStore.currentMapId"
-      :map-id="worldStore.currentMapId"
+      v-else-if="!panelStore.isCollapsed && tab === 'diagnostics' && snapshot?.boardId"
+      :map-id="snapshot.boardId"
     />
     <component
       :is="DevDelvesTab"
@@ -138,9 +132,7 @@
 
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref, watch } from 'vue';
-import { MapRegistry } from '@hexoflat/engine/registry/world-map-registry';
-import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
-import { measureBoard } from '@hexoflat/engine/boards/measure-board';
+import { isTerrainPassable } from '@hexoflat/engine/boards/terrain';
 import DevBoardModelTab from '@/a-game-scenes/map-scene/components/dev-board-model-tab.vue';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useDevBoardPanelStore } from '@/stores/dev-board-panel-store';
@@ -157,20 +149,30 @@ const worldStore = useWorldMapStore();
 const panelStore = useDevBoardPanelStore();
 const editorStore = useStaticBoardEditorStore();
 
-const descriptor = computed(() => worldStore.descriptor);
+const snapshot = computed(() => {
+  const held = worldStore.snapshot;
+  return held && held.boardId === worldStore.currentMapId ? held : null;
+});
+const descriptor = computed(() => snapshot.value?.descriptor);
 const previewRecipeId = computed(() =>
   descriptor.value?.kind === 'RECIPE' ? descriptor.value.recipeId : null,
 );
-watch([previewRecipeId, () => worldStore.currentMapId], ([recipeId, mapId]) => {
+watch([previewRecipeId, () => snapshot.value?.boardId], ([recipeId, mapId]) => {
   if ((tab.value === 'preview' && !recipeId) || (tab.value === 'diagnostics' && !mapId)) {
     tab.value = 'board';
   }
 });
 const measurements = computed(() => {
-  const map = worldStore.map as HexMapModel | null;
-  const entryKey = MapRegistry.get(worldStore.currentLocationKey).entryHexobjectKey;
-  if (!map || !entryKey) return null;
-  return measureBoard(map, entryKey);
+  if (!snapshot.value) return null;
+  const { cells, reach } = snapshot.value;
+  return {
+    totalTiles: cells.length,
+    passableTerrain: cells.filter(
+      (cell) => cell.kind === 'revealed' && isTerrainPassable(cell.cellType),
+    ).length,
+    reachable: reach.size,
+    farthestSteps: Math.max(0, ...Array.from(reach.values(), ({ steps }) => steps)),
+  };
 });
 const canEditBoard = computed(
   () => descriptor.value?.kind === 'STATIC' && descriptor.value.drawingHash !== undefined,

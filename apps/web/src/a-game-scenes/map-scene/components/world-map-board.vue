@@ -14,8 +14,8 @@
 
       <board-overlay-layer data-testid="hex-map-inner" :camera="camera" :frame-rect="frameRect">
         <component
-          :is="StaticBoardCoordinatesOverlay"
-          v-if="StaticBoardCoordinatesOverlay && staticBoardEditorStore?.isEditing && snapshot"
+          :is="editor?.StaticBoardCoordinatesOverlay"
+          v-if="editor?.store.isEditing && snapshot"
           :cells="snapshot.cells"
           :tile-width="screenTileSize.w"
           :tile-height="screenTileSize.h"
@@ -24,13 +24,14 @@
       <effort-step-panel />
     </div>
     <component
-      :is="StaticBoardEditorPanel"
-      v-if="StaticBoardEditorPanel && staticBoardEditorStore?.isEditing"
+      :is="editor?.StaticBoardEditorPanel"
+      v-if="editor?.store.isEditing"
+      :editor-store="editor.store"
     />
   </div>
 </template>
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, toRef } from 'vue';
+import { computed, onMounted, ref, shallowRef, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useWorldCellClick } from '@/composables/use-board-crossing';
 import { askEffortStep } from '@/composables/use-effort-step';
@@ -39,7 +40,7 @@ import type { BoardFrame } from '@/render/board-camera';
 import { activeDelveLevel } from '@/services/delves/delve-projection';
 import { useHexBoard } from '@/render/use-hex-board';
 import { useBoardCamera } from '@/composables/use-board-camera';
-import { useStaticBoardEditorStore } from '@/stores/static-board-editor-store';
+import { getActivePinia } from 'pinia';
 import { useHeroStore } from '@/stores/hero-store';
 import BoardOverlayLayer from '@/components/gui/board/board-overlay-layer.vue';
 import EffortStepPanel from './effort-step-panel.vue';
@@ -52,14 +53,24 @@ const props = defineProps<{
 const { t } = useI18n();
 const hero = useHeroStore();
 const requestStep = useWorldCellClick(askEffortStep);
-const SHOW_DEV_TOOLS = import.meta.env.DEV && import.meta.env.VITE_E2E_HOOKS !== 'true';
-const StaticBoardEditorPanel = SHOW_DEV_TOOLS
-  ? defineAsyncComponent(() => import('./static-board-editor-panel.vue'))
-  : null;
-const StaticBoardCoordinatesOverlay = SHOW_DEV_TOOLS
-  ? defineAsyncComponent(() => import('./static-board-coordinates-overlay.vue'))
-  : null;
-const staticBoardEditorStore = SHOW_DEV_TOOLS ? useStaticBoardEditorStore() : null;
+type EditorModule = typeof import('./dev-board-bridge');
+const editor = shallowRef<{
+  StaticBoardEditorPanel: EditorModule['StaticBoardEditorPanel'];
+  StaticBoardCoordinatesOverlay: EditorModule['StaticBoardCoordinatesOverlay'];
+  store: ReturnType<EditorModule['useStaticBoardEditorStore']>;
+}>();
+if (import.meta.env.DEV && import.meta.env.VITE_E2E_HOOKS !== 'true') {
+  const pinia = getActivePinia();
+  onMounted(async () => {
+    const { StaticBoardEditorPanel, StaticBoardCoordinatesOverlay, useStaticBoardEditorStore } =
+      await import('./dev-board-bridge');
+    editor.value = {
+      StaticBoardEditorPanel,
+      StaticBoardCoordinatesOverlay,
+      store: useStaticBoardEditorStore(pinia),
+    };
+  });
+}
 
 const boardCanvasRef = ref<HTMLCanvasElement | null>(null);
 const firstFramePresented = ref(false);
@@ -78,7 +89,8 @@ useHexBoard({
   availableWill: computed(() => hero.knowledge?.current ?? 0),
   costLabel: (cost) => (cost === 0 ? t('hexInfo.free') : t('hexInfo.will', { n: cost })),
   onCellClick: (coordinates) => {
-    if (staticBoardEditorStore?.isEditing) staticBoardEditorStore.selectHex(coordinates);
+    const store = editor.value?.store;
+    if (store?.isEditing) store.selectHex(coordinates);
     else void requestStep(coordinates);
   },
   onBoardReady: () => {

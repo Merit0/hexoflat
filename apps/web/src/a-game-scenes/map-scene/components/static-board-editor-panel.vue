@@ -124,10 +124,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
-import { useStaticBoardEditorStore } from '@/stores/static-board-editor-store';
+import type { useStaticBoardEditorStore } from '@/stores/static-board-editor-store';
 import { useDevBoardPanelStore } from '@/stores/dev-board-panel-store';
 
-const editorStore = useStaticBoardEditorStore();
+const { editorStore } = defineProps<{
+  editorStore: ReturnType<typeof useStaticBoardEditorStore>;
+}>();
 const devPanelStore = useDevBoardPanelStore();
 
 function removeKind(key: THexobjectKey) {

@@ -78,7 +78,9 @@ const DevBoardPanel =
   (import.meta.env.VITE_E2E_HOOKS !== 'true' ||
     import.meta.env.VITE_E2E_BOARD_DIAGNOSTICS === 'true') &&
   devBoardPanelEnabled()
-    ? defineAsyncComponent(() => import('./dev-board-panel.vue'))
+    ? defineAsyncComponent(() =>
+        import('./dev-board-bridge').then(({ DevBoardPanel }) => DevBoardPanel),
+      )
     : null;
 const { sceneLayoutStyle } = useGameLayout();
 useQuestMapRoute(() => worldStore.currentLocationKey);

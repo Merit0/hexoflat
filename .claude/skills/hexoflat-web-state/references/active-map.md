@@ -1,5 +1,10 @@
 # Active map and tool input
 
+## Dev board editor (WB-1h)
+
+- Gameplay mounts the editor through DEV-guarded dynamic imports of `dev-board-bridge.ts`. Static editing starts with a fresh copy of the drawing. Recipe preview uses the draft cells and their placements.
+- The dev panel reads measurements from the live snapshot only while its `boardId` matches the held board. Count revealed passable terrain separately from targets in the server's `reach` tree.
+
 ## Quest tool input (WB-1c)
 
 - The world canvas uses `useHexBoard` for cells, fog, hero, movement, and path preview. Commit `13cc4c61` removed the tool ring from the world board. The ring returns with the tool token group.

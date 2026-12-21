@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, ref, type App } from 'vue';
+import { createPinia } from 'pinia';
+import { useDevBoardPanelStore } from '@/stores/dev-board-panel-store';
+import { useWorldMapStore } from '@/stores/world-map-store';
+import { CONTENT_VERSION } from '@hexoflat/engine/content/content-version';
+import { DEFAULT_DROP_CONTEXT } from '@hexoflat/engine/tokens/drop-context';
+import { parseBoardSnapshot } from '@/services/world/board-snapshot';
 import { apiClient } from '@/api/client';
 import { i18n } from '@/i18n';
+import DevBoardPanel from './dev-board-panel.vue';
 import DevBoardDiagnosticsTab from './dev-board-diagnostics-tab.vue';
 
 const MAP_A = 'a9491fac-acb9-4658-885a-2cdc5516285f';
@@ -79,4 +86,49 @@ describe('the server board diagnostics tab', () => {
     await vi.waitFor(() => expect(element('dev-board-diagnostics-unavailable')).not.toBeNull());
     expect(element('dev-board-diagnostics-hash')).toBeNull();
   });
+});
+
+it('REQ-WB-1h measures cells and reach only for the held board ID', async () => {
+  const pinia = createPinia();
+  const world = useWorldMapStore(pinia);
+  useDevBoardPanelStore(pinia).isCollapsed = false;
+  const origin = { columnIndex: 0, rowIndex: 1 };
+  const target = { columnIndex: 1, rowIndex: 1 };
+  const ground = {
+    kind: 'revealed',
+    cellType: 'ground',
+    mapConnector: null,
+    regionId: null,
+    background: '/ground.png',
+  } as const;
+  world.currentMapId = MAP_A;
+  world.snapshot = parseBoardSnapshot({
+    boardId: MAP_B,
+    locationKey: 'camping',
+    contentVersion: CONTENT_VERSION,
+    descriptor: null,
+    engagement: null,
+    dropContext: DEFAULT_DROP_CONTEXT,
+    heroCoordinates: origin,
+    cells: [
+      { ...ground, coordinates: origin },
+      { ...ground, coordinates: target },
+      { kind: 'hidden', coordinates: { columnIndex: 2, rowIndex: 1 } },
+    ],
+    reach: [{ at: target, via: origin, steps: 1, cost: 1 }],
+  });
+  const host = document.createElement('div');
+  const app = createApp(DevBoardPanel).use(pinia).use(i18n);
+  app.mount(host);
+  try {
+    expect(host.querySelector('[data-testid="dev-measurements"]')).toBeNull();
+
+    world.currentMapId = MAP_B;
+    await nextTick();
+
+    const values = host.querySelectorAll('[data-testid="dev-measurements"] dd');
+    expect(Array.from(values, ({ textContent }) => textContent)).toEqual(['3', '2', '1', '1']);
+  } finally {
+    app.unmount();
+  }
 });

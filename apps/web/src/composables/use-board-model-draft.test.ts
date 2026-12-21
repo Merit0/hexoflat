@@ -1,11 +1,12 @@
-import { tokenOn } from '@hexoflat/engine/world/token-commands';
+import { parseCoordinateKey } from '@hexoflat/engine/boards/board-cell-map';
+import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
+import { getPrototype } from '@hexoflat/engine/content/content-accessors';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { seedFakeSession } from '@/test-support/fake-session';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { BOARD_MODELS } from '@hexoflat/engine/content/boards/models/index';
 import { DELVE_PROFILES } from '@hexoflat/engine/content/delves/index';
-import { placedSquads } from '@hexoflat/engine/squads/squad-state';
 import { useBoardModelDraft } from './use-board-model-draft';
 
 describe('useBoardModelDraft', () => {
@@ -58,12 +59,18 @@ describe('useBoardModelDraft', () => {
 
   it('previews a delve cave with the squads and chances of the first delve profile using it', () => {
     const model = useBoardModelDraft('delve-cave');
+    model.seed.value = '00000000-0000-4000-8000-000000000001';
     model.params.value.tier = 3;
     const profile = DELVE_PROFILES.find(({ caveRecipe }) => caveRecipe === 'delve-cave')!;
     const rosterKeys = new Set(profile.squads.map(({ squad }) => squad));
 
     expect(model.previewError.value).toBeNull();
-    const squads = placedSquads(model.board.value!.map).map(({ squad }) => squad.hexobjectKey);
+    const squads = Array.from(model.board.value!.cells.entries(), ([, cell]) => cell.hexobject)
+      .filter(
+        (object) =>
+          object && getPrototype(object.hexobjectKey).groupType === EHexobjectGroup.CREATURE,
+      )
+      .map((object) => object!.hexobjectKey);
     expect(squads.length).toBeGreaterThan(0);
     for (const key of squads) expect(rosterKeys.has(key)).toBe(true);
     expect(model.board.value?.descriptor).toMatchObject({
@@ -78,10 +85,11 @@ describe('useBoardModelDraft', () => {
 
   it('inspecting a cell returns the trace entries that created it', () => {
     const model = useBoardModelDraft('cave');
-    const rock = model.board.value!.map.tiles.find(
-      (tile) => tokenOn(model.board.value!.map, tile)?.hexobjectKey === 'rock',
-    );
-    model.inspectedCoordinates.value = rock!.coordinates;
+    const [rock] = Array.from(model.board.value!.cells.entries()).find(
+      ([, cell]) => cell.hexobject?.hexobjectKey === 'rock',
+    )!;
+
+    model.inspectedCoordinates.value = parseCoordinateKey(rock);
 
     const stages = model.inspectedEntries.value.map((entry) => entry.stage);
     expect(stages).toContain('objects');
@@ -91,7 +99,7 @@ describe('useBoardModelDraft', () => {
   it('keeps the active board and its descriptor while editing and regenerating the preview', () => {
     const model = useBoardModelDraft('cave');
     const world = useWorldMapStore();
-    const { map, descriptor, currentMapId, dirtyTick } = world;
+    const { snapshot, descriptor, currentMapId, dirtyTick } = world;
     const first = model.board.value;
     const seed = model.seed.value;
 
@@ -103,7 +111,7 @@ describe('useBoardModelDraft', () => {
 
     expect(model.seed.value).not.toBe(seed);
     expect(model.inspectedCoordinates.value).toBeNull();
-    expect(world.map).toBe(map);
+    expect(world.snapshot).toBe(snapshot);
     expect(world.descriptor).toBe(descriptor);
     expect(world.currentMapId).toBe(currentMapId);
     expect(world.dirtyTick).toBe(dirtyTick);

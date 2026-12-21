@@ -14,7 +14,8 @@
       </p>
       <DevBoardPreviewGrid
         v-if="model.board.value"
-        :map="model.board.value.map"
+        :cells="model.board.value.cells"
+        :width="model.board.value.map.width"
         :highlights="model.highlightedCells.value"
         :selected="model.inspectedCoordinates.value"
         @select="model.inspectedCoordinates.value = $event"

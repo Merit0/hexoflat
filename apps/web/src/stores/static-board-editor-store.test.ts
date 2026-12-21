@@ -36,6 +36,18 @@ describe('static-board-editor-store', () => {
     expect(store.draft?.id).toBe('silesia');
   });
 
+  it('REQ-WB-1h opens a fresh copy of the static drawing for each editing session', () => {
+    const store = useStaticBoardEditorStore();
+    store.startEditing('silesia');
+    const firstDraft = store.draft;
+    store.cancelEditing();
+
+    store.startEditing('silesia');
+
+    expect(store.draft).toEqual(firstDraft);
+    expect(store.draft).not.toBe(firstDraft);
+  });
+
   it('cancelEditing discards the draft', () => {
     const store = useStaticBoardEditorStore();
     store.startEditing('silesia');
