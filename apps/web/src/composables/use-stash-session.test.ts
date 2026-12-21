@@ -6,7 +6,6 @@ import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import { useBattleStore } from '@/stores/battle-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
-import { openStashBoard } from './use-stash-board';
 import { useStashSession } from './use-stash-session';
 
 let app: App;
@@ -30,7 +29,7 @@ describe('useStashSession', () => {
     mountSession();
     showFakeHeroAt({ columnIndex: 3, rowIndex: 4 });
     await nextTick();
-    await openStashBoard();
+    useHeroStashStore().open();
   });
   afterEach(() => app.unmount());
 

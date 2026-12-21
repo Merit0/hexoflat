@@ -14,7 +14,6 @@ const active = shallowRef<ActiveMapContext>({
   kind: 'world',
   mapId: 'world-1',
   heroPosition: null,
-  objectAt: () => null,
 });
 const disposed: string[] = [];
 const ports = vi.hoisted(() => ({
@@ -84,7 +83,7 @@ beforeEach(() => {
   disposed.length = 0;
   world.worldLoadError = null;
   world.snapshot = null;
-  active.value = { kind: 'world', mapId: 'world-1', heroPosition: null, objectAt: () => null };
+  active.value = { kind: 'world', mapId: 'world-1', heroPosition: null };
   host = document.createElement('div');
   app = createApp(GameplayBoardHost, { stageElement: null }).use(i18n);
   app.mount(host);
@@ -137,7 +136,12 @@ describe('one active gameplay board', () => {
   });
 
   it('keeps the active tool through quest movement, chest and pickup snapshots', async () => {
-    active.value = { ...active.value, kind: 'quest', mapId: 'treasure-seeker-map' };
+    active.value = {
+      ...active.value,
+      kind: 'quest',
+      mapId: 'treasure-seeker-map',
+      objectAt: () => null,
+    };
     await nextTick();
     vi.clearAllMocks();
     for (let snapshot = 0; snapshot < 3; snapshot++) {
@@ -151,7 +155,9 @@ describe('one active gameplay board', () => {
   it('disposes previous renderers rather than keeping hidden world/quest/battle boards', async () => {
     for (const kind of ['quest', 'battle', 'world'] as const) {
       const previous = active.value.kind;
-      active.value = { ...active.value, kind, mapId: kind };
+      const position = { mapId: kind, heroPosition: active.value.heroPosition };
+      active.value =
+        kind === 'quest' ? { ...position, kind, objectAt: () => null } : { ...position, kind };
       await nextTick();
       expect(host.querySelectorAll('canvas')).toHaveLength(1);
       expect(host.querySelector('canvas')?.getAttribute('data-board')).toBe(kind);
@@ -160,7 +166,7 @@ describe('one active gameplay board', () => {
   });
   it('clears interaction state and stops background simulation when leaving the world', async () => {
     vi.clearAllMocks();
-    active.value = { ...active.value, kind: 'quest' };
+    active.value = { ...active.value, kind: 'quest', objectAt: () => null };
     await nextTick();
     expect(ports.stopTool).toHaveBeenCalled();
     expect(ports.hide).toHaveBeenCalled();

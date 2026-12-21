@@ -1,33 +1,7 @@
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
-import type { DelveEntranceView } from '@hexoflat/engine/delves/delve-projection';
-import { DELVE_CLOSE_REASONS, type DelveCloseReason } from '@hexoflat/engine/delves/delve-record';
-import type { HexInfoView } from '@/services/hex-info/build-hex-info';
+import type { DelveCloseReason } from '@hexoflat/engine/delves/delve-record';
 import { i18n } from '@/i18n';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
-
-type Translate = (key: string, params?: Record<string, unknown>) => string;
-
-const REJECT_REASONS: readonly string[] = ['DELVE_CLOSED', 'DELVE_DISABLED', 'NOT_A_DELVE'];
-const STATES = ['FREE', 'OPEN', 'CLOSED'] as const;
-
-export function delveLocaleKeys(): string[] {
-  return [
-    ...REJECT_REASONS.map((reason) => `delve.reject.${reason}`),
-    ...STATES.map((state) => `delve.state.${state}`),
-    ...DELVE_CLOSE_REASONS.map((reason) => `delve.closed.${reason}`),
-  ];
-}
-
-export function delveRefusalText(events: readonly DomainEvent[], t: Translate): string | null {
-  const rejected = events.find(({ type }) => type === 'DELVE_REJECTED');
-  if (!rejected) return null;
-  const { reason, closedUntilDay } = rejected.payload as {
-    reason: string;
-    closedUntilDay?: number;
-  };
-  if (!REJECT_REASONS.includes(reason)) return null;
-  return t(`delve.reject.${reason}`, { n: closedUntilDay ?? 0 });
-}
 
 export function delveClosedOf(
   events: readonly DomainEvent[],
@@ -57,30 +31,4 @@ export function announceDelveBossDefeated(events: readonly DomainEvent[]): void 
     null,
     'success',
   );
-}
-
-export function withDelveEntrance(
-  info: HexInfoView,
-  entrance: DelveEntranceView,
-  t: Translate,
-): HexInfoView {
-  const { status, closedUntilDay, recommendedCapacity } = entrance;
-  if (entrance.blocked) {
-    return {
-      ...info,
-      tags: [...info.tags, { id: 'delve-blocked', label: t('delve.blocked'), tone: 'warn' }],
-    };
-  }
-  return {
-    ...info,
-    note: t('delve.recommended', { n: recommendedCapacity }),
-    tags: [
-      ...info.tags,
-      {
-        id: `delve-${status}`,
-        label: t(`delve.state.${status}`, { n: closedUntilDay ?? 0 }),
-        tone: status === 'CLOSED' ? 'warn' : 'good',
-      },
-    ],
-  };
 }

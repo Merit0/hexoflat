@@ -9,7 +9,7 @@
 
 ## Worked example: the hex hover card
 
-Pure view model in `services/hex-info/build-hex-info.ts` (content -> `HexInfoView`, no Vue, covered by `build-hex-info.test.ts`); hover state in the composable `use-hex-hover-info.ts` (module-level `shallowRef`, set from `hex-world-map.vue` via the tiles-layer callbacks); the components in `components/gui/hex-info/` only render the view. Gear (groups TOOL and EQUIPMENT, with or without a token) shows only its name, description and token type on the card: no kind, dimension, stats, tags, actions or token lines (Oleh, 2026-11-24); the view keeps all of these fields and `hex-info-tooltip.vue` blanks them for gear (Oleh: hide in the UI, never delete the data); the description shown is the authored text of a unique (first `tokenDescription` line), else the catalogue text. Full details stay in the inventory tooltip. New card fields go through the view model, and every `hexInfo.*` i18n key must be referenced literally or the ui.json key test fails. Engine content fields shown on the card need the Zod schema, the abstraction type and a rebuild of `packages/engine/dist`.
+Quest hover comes from `quest-field-area.vue` through `use-hex-hover-info.ts`. The shared `hex-info-tooltip.vue` reads quest objects and renders the pure view model from `services/hex-info/build-hex-info.ts`. Gear cards show the name, description, and token type. A unique item uses the first authored `tokenDescription` line and other items use the catalogue text. Battle uses `battle-hex-info-tooltip.vue`. World token hover returns with the corresponding token groups. Keep referenced `hexInfo.*` i18n keys visible to the locale tests.
 
 ## Will and skills on the server (D2, 2026-11-09)
 

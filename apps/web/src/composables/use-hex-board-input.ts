@@ -1,14 +1,10 @@
-import { computed, onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
 import type { TEquipSlot } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import type { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { toolKeyOfItem } from '@/composables/hand-tools';
-import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
-import { useHeroStashStore } from '@/stores/hero-stash-store';
-import { useTraderStore } from '@/stores/trader-store';
-import { useActiveMapContext } from '@/composables/use-active-map-context';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 
@@ -17,28 +13,16 @@ export const HAND_SCROLL_COOLDOWN_MS = 180;
 export interface UseHexBoardInputDeps {
   surface: Ref<HTMLElement | null>;
   hoveredTileCoord: Ref<IHexCoordinates | null>;
-  heroCoordinates?: Ref<IHexCoordinates | null>;
-  enabled?: Ref<boolean>;
-  blocked?: Ref<boolean>;
+  heroCoordinates: Ref<IHexCoordinates | null>;
+  enabled: Ref<boolean>;
+  blocked: Ref<boolean>;
 }
 
-/**
- * Hand-tool equip/switch input: mouse-wheel cycles between the equipped
- * weapon/shield while a hand tool is dragging, snapping the tool's hover to
- * the nearest hero-adjacent tile so the preview never lands on an
- * unreachable hex.
- */
 export function useHexBoardInput(deps: UseHexBoardInputDeps) {
-  const activeMap = useActiveMapContext();
   const heroToolStore = useHeroToolStore();
   const heroInventoryStore = useHeroInventoryStore();
 
-  const stashStore = useHeroStashStore();
-  const traderStore = useTraderStore();
-  const heroCoordinates = deps.heroCoordinates ?? computed(() => activeMap.value.heroPosition);
-  const toolIsWorking =
-    deps.blocked ??
-    computed(() => !!knowledgePanelMode.value || stashStore.isOpen || traderStore.isOpen);
+  const { heroCoordinates, enabled, blocked } = deps;
 
   const activeHandSlot = ref<TEquipSlot>('weapon');
   const lastHandScrollAt = ref(0);
@@ -89,7 +73,7 @@ export function useHexBoardInput(deps: UseHexBoardInputDeps) {
   }
 
   function onWheel(event: WheelEvent) {
-    if (deps.enabled && !deps.enabled.value) return;
+    if (!enabled.value) return;
     const target = event.target as HTMLElement | null;
     if (
       target &&
@@ -98,7 +82,7 @@ export function useHexBoardInput(deps: UseHexBoardInputDeps) {
       return;
     }
 
-    if (heroToolStore.isBusy || toolIsWorking.value || !heroCoordinates.value) return;
+    if (heroToolStore.isBusy || blocked.value || !heroCoordinates.value) return;
     if (event.deltaY === 0) return;
 
     event.preventDefault();

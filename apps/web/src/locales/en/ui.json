@@ -73,15 +73,12 @@
     "moving": "The hero is already on the move",
     "blockedTile": "You can't walk there",
     "tooFar": "Too far, or the way is blocked",
-    "hallUnavailable": "Stand next to the Knowledge book, standing still, to open the Hall",
     "noWill": "Not enough Will",
     "inBattle": "A battle is on — finish it first"
   },
   "tool": {
     "open": "Open",
-    "enter": "Enter",
-    "read": "Read",
-    "use": "Use"
+    "read": "Read"
   },
   "knowledge": {
     "title": "Book of Will",
@@ -723,12 +720,8 @@
     },
     "chest": "Chest {n}",
     "chests": "Stash chests",
-    "unlock": "Unlock",
     "pay": {
-      "hint": "Put coins in your hand and drag them over the Stash Chest to unlock it.",
-      "notEnough": "Not enough coins to pay",
-      "unlocked": "You unlock the stash chest",
-      "openFirst": "Open the camp chest with your hand first."
+      "hint": "Put coins in your hand and drag them over the Stash Chest to unlock it."
     },
     "filter": {
       "all": "All",
@@ -862,8 +855,7 @@
     "sync": {
       "restored": "The server restored your bag to the saved state.",
       "takenOver": "This hero is open somewhere else. Changes here are no longer saved.",
-      "offline": "No connection to the server. Changes are not saved.",
-      "claimFailed": "Could not open the chest. Try again."
+      "offline": "No connection to the server. Changes are not saved."
     }
   },
   "loot": {
@@ -1168,22 +1160,6 @@
   "delve": {
     "level": "Level {n} of {total}",
     "fleeConfirm": "Fleeing closes the dungeon until day {n}",
-    "ascent": {
-      "title": "Way Up",
-      "description": "Steps that lead to the previous level."
-    },
-    "blocked": "Entrance unavailable",
-    "recommended": "Recommended: {n} Will",
-    "state": {
-      "FREE": "Free to enter",
-      "OPEN": "Delve in progress",
-      "CLOSED": "Closed until day {n}"
-    },
-    "reject": {
-      "DELVE_CLOSED": "Closed until day {n}",
-      "DELVE_DISABLED": "This delve entrance is unavailable.",
-      "NOT_A_DELVE": "This entrance leads nowhere"
-    },
     "puzzleLost": "The secret path is lost. You can fight the enemy or leave the delve.",
     "bossPortalRevealed": "The boss fell. The exit portal is open.",
     "closed": {
@@ -1194,7 +1170,6 @@
     }
   },
   "effort": {
-    "willRequired": "Will required",
     "title": "Effort step",
     "answer": "Answer",
     "submit": "Step",

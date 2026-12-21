@@ -6,6 +6,8 @@
 
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 20.12.2026 | WB-1c close-out | Прибрано мертвий код, тести й ключі. Пошук токенів є тільки в контексті квесту, REQ-TOK-02 відновлено. | — | WB-1f залишає `executeHexAction` для `e2e/loot-hooks.ts`. WB-1g залишає `heroTool` у `equip-token.vue`. |
+| 20.12.2026 | WB-1c | Прибрано дії й підказки світових токенів. Крок 0 підтвердив, що `world-map-board.vue` не потребує змін після `13cc4c61`. | Олег погодив вилучення 9 ключів en/uk і REQ-TOOL-WEAR-12 до повернення кільця з групою токенів інструментів. | — |
 | 20.12.2026 | MOVE-c2 close-out 2 | Відновлення інвентаря передує застосуванню `reach`. Корінь дерева береться з `hero.coordinates` у відповіді, а успіх вимагає дерево в типі. | — | Повтор відхиленої команди в API може поєднати попередній `hero` із поточним `reach`. |
 | 20.12.2026 | MOVE-c2 close-out | `via` перевіряється на межі й зберігається в readonly Map. Порожній `reach` зі старту бою прибирає прев’ю, відповіді гравця надходять через слухача сесії (REQ-MOVE-45..50). | Олег погодив `squad-flow.ts`, `hero-store.ts`, `fake-player-transport.ts` і порядок `NO_WORLD` у фейковому `handleWorld`. | — |
 | 20.12.2026 | MOVE-c1 defect fix 2 | REQ-MOVE-51..53: завантажені відповіді мають `reach`, ранні відмови не читають дошку. За MOVE-a3 усі успішні повтори повертають поточні `hero` і `reach` або типізовану помилку `NO_WORLD`. | — | Snapshot пропущених pickup і chest відновлено. Перегенерувати після повернення групи токенів лише з дозволу Олега на `-u`. |
@@ -82,6 +84,8 @@
 <!-- prettier-ignore-end -->
 
 ## Деталі
+
+- **WB-1c backlog:** Tool ring UI: tool-hex-tile.vue last exists at d9cd87d1; restore its template, styles and animation as the base when the tool token group returns; data comes from the server projection.
 
 Порядок той самий: новіші зверху.
 

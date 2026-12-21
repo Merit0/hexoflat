@@ -2,7 +2,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
-import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
@@ -10,7 +9,6 @@ import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { isEnterableTile } from '@hexoflat/engine/hero-movement/move-planner';
 import { i18n } from '@/i18n';
-import { useWillPricing } from '@/composables/use-will-pricing';
 import { answerEffortStep, effortQuestion } from '@/composables/use-effort-step';
 import { effortChallenge } from '@/services/effort/effort-projection';
 import { applyProgress, endPlayerSession } from '@/services/inventory/inventory-sync';
@@ -478,17 +476,4 @@ it('REQ-DELVE-020 a server refusal for a blocked hex opens no question', async (
 
   expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_MOVE_TO']);
   expect(effortQuestion.value).toBeNull();
-});
-
-it('REQ-DELVE-020 a priced action keeps its Will requirement', () => {
-  const { hero, target } = standWithWill(0);
-  const gate = HexObjectFactory.create(
-    fixtureTokenId(HEXOBJECT_KEYS.CAVE_ENTRANCE, target),
-    HEXOBJECT_KEYS.CAVE_ENTRANCE,
-  );
-  const pricing = useWillPricing();
-  expect(pricing.canAfford(pricing.costOf(gate, EHexActionType.ENTER))).toBe(false);
-  expect(pricing.shortageText()).toBe('Will required');
-  hero.knowledge = { ...hero.knowledge!, current: 1 };
-  expect(pricing.shortageText()).toBe('Not enough Will');
 });

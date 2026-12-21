@@ -2,15 +2,13 @@ import { showFakeHeroAt } from '@/test-support/fake-session';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp, defineComponent, nextTick, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
-import { isHeroBoardOpen } from '@/composables/use-hero-board-collapse';
 import { knowledgePanelMode, openKnowledgePanel } from '@/composables/use-knowledge-panel';
 import { useBattleStore } from '@/stores/battle-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
 import { useTraderStore } from '@/stores/trader-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { closeHeroOverlays } from '@/services/squads/close-hero-overlays';
-import { openStashBoard } from './use-stash-board';
-import { closeShopBoard, openShopBoard } from './use-shop-board';
+import { closeShopBoard } from './use-shop-board';
 import { useShopSession } from './use-shop-session';
 import { shopDrag } from './shop-drag-state';
 
@@ -34,19 +32,13 @@ const shopOpen = () => useTraderStore().isOpen;
 describe('useShopSession', () => {
   beforeEach(async () => {
     knowledgePanelMode.value = null;
-    isHeroBoardOpen.value = false;
     mountSession();
     showFakeHeroAt({ columnIndex: 9, rowIndex: 8 });
     await nextTick();
-    openShopBoard('ilva');
+    useTraderStore().open('ilva');
     await nextTick();
   });
   afterEach(() => app.unmount());
-
-  it('opens the board of that trader and unfolds the hero panel', () => {
-    expect(useTraderStore().traderKey).toBe('ilva');
-    expect(isHeroBoardOpen.value).toBe(true);
-  });
 
   it('closes with the close action', () => {
     closeShopBoard();
@@ -84,7 +76,7 @@ describe('useShopSession', () => {
   });
 
   it('closes when the stash opens', async () => {
-    await openStashBoard();
+    useHeroStashStore().open();
     await nextTick();
     expect(shopOpen()).toBe(false);
     expect(useHeroStashStore().isOpen).toBe(true);
@@ -113,30 +105,5 @@ describe('useShopSession', () => {
     shopDrag.active = true;
     closeShopBoard();
     expect(shopDrag.active).toBe(false);
-  });
-});
-
-describe('openShopBoard keeps the boards apart', () => {
-  beforeEach(() => {
-    knowledgePanelMode.value = null;
-    mountSession();
-  });
-  afterEach(() => app.unmount());
-
-  it('closes the open stash', async () => {
-    await openStashBoard();
-    openShopBoard('ilva');
-    await nextTick();
-    expect(useHeroStashStore().isOpen).toBe(false);
-    expect(shopOpen()).toBe(true);
-  });
-
-  it('closes the Book of Will and stays open itself', async () => {
-    openKnowledgePanel('hall');
-    await nextTick();
-    openShopBoard('ilva');
-    await nextTick();
-    expect(knowledgePanelMode.value).toBeNull();
-    expect(shopOpen()).toBe(true);
   });
 });

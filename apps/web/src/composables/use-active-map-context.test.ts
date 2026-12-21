@@ -1,21 +1,18 @@
 import { showFakeHeroAt } from '@/test-support/fake-session';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, assert, beforeEach, describe, expect, it } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { toRaw } from 'vue';
-import HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
-import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS as K } from '@hexoflat/engine/registry/hexobjects-registry';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
 import { questExitHex } from '@hexoflat/engine/quests/treasure-field';
 import { createTreasureField } from '@hexoflat/engine/quests/treasure-field-test-setup';
-import { axialToOffset, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
+import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useBattleStore } from '@/stores/battle-store';
 import { questRun } from '@/services/quests/quest-run-projection';
 import { useActiveMapContext } from './use-active-map-context';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
-import { putTestToken, testCell, testTokens } from '@hexoflat/engine/world/game-boards-test-setup';
+import { putTestToken, testBoard, testCell } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const worldPosition = { columnIndex: 2, rowIndex: 3 };
 
@@ -47,31 +44,31 @@ afterEach(() => {
 });
 
 describe('the active map context', () => {
-  it('exposes only revealed objects and follows world object replacement', () => {
-    const world = useWorldMapStore();
-    const map = testTokens().adopt(new HexMapModel());
-    const tile = testCell(map);
-    tile.coordinates = worldPosition;
-    putTestToken(map, tile, HexObjectFactory.create(fixtureTokenId(K.TREE, worldPosition), K.TREE));
-    map.tiles = [tile];
-    world.map = map;
-    world.currentMapId = 'world-instance';
+  it('REQ-WB-1c-01 projects the active world position', () => {
+    useWorldMapStore().currentMapId = 'world-instance';
+
     const context = useActiveMapContext();
-    expect(context.value).toMatchObject({
+
+    expect(context.value).toEqual({
       kind: 'world',
       mapId: 'world-instance',
       heroPosition: worldPosition,
     });
-    expect(context.value.objectAt(worldPosition)).toBeNull();
-    world.map.tiles[0].isRevealed = true;
-    expect(context.value.objectAt(worldPosition)?.hexobjectKey).toBe(K.TREE);
-    putTestToken(
-      toRaw(world.map) as HexMapModel,
-      toRaw(world.map.tiles[0]) as HexTileModel,
-      HexObjectFactory.create(fixtureTokenId(K.ROCK, worldPosition), K.ROCK),
-    );
-    expect(context.value.objectAt(worldPosition)?.hexobjectKey).toBe(K.ROCK);
-    expect(context.value.objectAt(getHexNeighbors(worldPosition)[0])).toBeNull();
+  });
+
+  it('REQ-WB-1c-02 omits hover lookup even with a revealed world token', () => {
+    const world = useWorldMapStore();
+    const map = testBoard();
+    const tile = testCell();
+    tile.coordinates = worldPosition;
+    tile.isRevealed = true;
+    putTestToken(map, tile, HexObjectFactory.create(fixtureTokenId(K.TREE, worldPosition), K.TREE));
+    map.tiles = [tile];
+    world.map = map;
+
+    const context = useActiveMapContext();
+
+    expect(context.value).not.toHaveProperty('objectAt');
   });
 
   it('isolates quest floor and portal objects from the saved world and restores world on exit', () => {
@@ -92,8 +89,10 @@ describe('the active map context', () => {
       mapId: 'seeker:test-visit',
       heroPosition: run.position,
     });
-    expect(context.value.objectAt(run.position)).toBeNull();
-    expect(context.value.objectAt(exit)?.hexobjectKey).toBe(K.CAMPING_ENTRANCE);
+    const quest = context.value;
+    assert(quest.kind === 'quest');
+    expect(quest.objectAt(run.position)).toBeNull();
+    expect(quest.objectAt(exit)?.hexobjectKey).toBe(K.CAMPING_ENTRANCE);
     const next = getHexNeighbors(run.position)[0];
     questRun.value = { ...questRun.value, position: next };
     expect(context.value.heroPosition).toEqual(next);
@@ -117,7 +116,7 @@ describe('the active map context', () => {
     const context = useActiveMapContext();
     expect(context.value.kind).toBe('battle');
     expect(context.value.heroPosition).toEqual({ columnIndex: 13, rowIndex: 9 });
-    expect(context.value.objectAt(worldPosition)).toBeNull();
+    expect(context.value).not.toHaveProperty('objectAt');
     battle.projection = null;
     expect(context.value.heroPosition).toBeNull();
     battle.deploy = null;

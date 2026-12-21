@@ -1,9 +1,9 @@
 # Active map and tool input
 
-## Shared world / quest tool input (2026-11-15)
+## Quest tool input (WB-1c)
 
-- `useHexBoardInput` is shared by the world and the quest field. Optional `heroCoordinates`, `enabled`, and `blocked` refs let a board supply its own origin and input guards without duplicating slot cycling, nearest-neighbour initialization or the 180 ms cooldown. The world disables its handler during `questStore.inRun`; the quest supplies its projected hero position and blocks during loot flights. Global `heroTool.isBusy` still guards both.
-- Quest pointer hover uses `heroTool.updateHover`, so only the six adjacent hexes move the tool, exactly like the world; distant hover keeps its last position. Refresh the tool origin/allowed neighbours when the quest hero moves (including opening the chest). Freeze hover during the hand action.
+- The world canvas uses `useHexBoard` for cells, fog, hero, movement, and path preview. Commit `13cc4c61` removed the tool ring from the world board. The ring returns with the tool token group.
+- The quest field supplies its projected hero position to `useHexBoardInput` and blocks input during loot flights. The tool follows the six adjacent hexes. Refresh its origin and neighbours when the hero moves, and freeze hover during the hand action.
 - **The wheel listens on the board only (WHEEL-1, 2026-11-17).** `useHexBoardInput` requires `surface: Ref<HTMLElement | null>` (the board element that also holds its DOM overlays); the listener is added there on mount and removed on unmount, never on `window`, so the wheel over the right panel scrolls it and never cycles the hand. A new board passes its root.
 - Escape during a run hides the tool through the world scene handler instead of closing the quest panel. Quest hand waits cancel on unmount or projection replacement and check the captured projection before sending a command.
 
@@ -11,18 +11,16 @@
 
 Map action destinations flow through `knowledge-controller.ts`; do not add Treasure Map key checks. `object-transition-controller.ts` guards pending interactions per hero/map and adapts quest outcomes to normal hex-action results. `sendQuestCommand` captures session epoch and accepts a current-context predicate; guard before transport and before projection/loot application. `useQuestMapRoute` synchronizes active runs to `/world/treasure-seeker-map` without treating it as a registered ServerWorld location.
 
-- Quest hover isolation (2026-11-15): hide and clear the underlying world hex tooltip during a quest, and disable its resolved-action lookup. Quest hover reads only its field objects (border, portal, chest, and ground loot); empty/fog cells return no object.
+- Quest hover reads its field objects (border, portal, chest, and ground loot). Empty or fogged cells return no object. The shared tooltip renders only in a quest context.
 
 - Quest run state (2026-11-16): `questRunKnown` (`services/quests/quest-run-projection.ts`) is true once the server answered whether a run exists; `use-quest-map-route.ts` redirects away from `/world/treasure-seeker-map` (`TREASURE_SEEKER_MAP_KEY`) only after that, so a reload on the quest URL is not bounced before the restore. Leaving the quest field goes to the location of `inventorySession.presence` (the server's camp place), never a hard-coded `camping`. `dispatchHexAction` (`knowledge-controller.ts`) wraps only actions with a destination in `runObjectTransition`; ordinary actions run while a gate ENTER is pending.
 - Inventory tool activation (2026-11-15): `equip-token.vue` anchors equipped tools at `questRun.position` while a quest is active, otherwise at `heroStore.heroCoordinates`; battle activation keeps its dedicated hand handler. Both token clicks and USE share this path. Never use the background world position for a quest tool.
 
 ## Active-map ownership (2026-11-15)
 
-`useActiveMapContext` is a read adapter over battle, quest and world projections (in that priority). Inventory tool activation and shared board input read its hero position; world/quest hover reads its `objectAt`. Battle positions are already board frame offsets (T4b-1), the same as the renderer. Keep game rules in the engine.
+`useActiveMapContext` is a read adapter over battle, quest and world projections (in that priority). Inventory tool activation reads its hero position. The quest field supplies its position and input guards directly to `useHexBoardInput`; quest hover reads its `objectAt`. Only the quest variant exposes `objectAt`. Battle hover uses its own projection. Battle positions are already board frame offsets (T4b-1), the same as the renderer. Keep game rules in the engine.
 
 `gameplay-board-host.vue` owns world-loop startup/stop and clears tool/hover state on context changes. `loadLocationMap` must not start background simulation. The shell stops the loop on disposal. Quest entrance associations live in the served world's `questEntrances` namespace, not base hexobjects or a new Pinia field. `serverWorldJson` preserves cached bindings only for the same map ID.
-
-This supersedes earlier guidance about disabling hidden world handlers during quests: the world renderer is now unmounted. The generic tooltip replaces the removed quest-local tooltip.
 
 Quest failure feedback (2026-11-15): `quest-run-panel.vue` uses the server-projected `lost` phase to color both the step counter and goal red after a false trail ends; no client-side correctness checks or early mistake hints.
 

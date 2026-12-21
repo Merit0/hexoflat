@@ -1,7 +1,6 @@
 import { computed, type ComputedRef } from 'vue';
 import type { THexobject } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
-import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { TREASURE_SEEKER_MAP_KEY } from '@hexoflat/engine/registry/quest-map-key';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useHeroStore } from '@/stores/hero-store';
@@ -10,12 +9,18 @@ import { questRun } from '@/services/quests/quest-run-projection';
 import { buildQuestField } from '@/services/quests/quest-field-model';
 import { questHoverObject } from '@/services/quests/quest-hover-object';
 
-export interface ActiveMapContext {
-  kind: 'world' | 'quest' | 'battle';
-  mapId: string | null;
-  heroPosition: IHexCoordinates | null;
-  objectAt(hex: IHexCoordinates): THexobject | null;
-}
+type ActiveMapPosition = {
+  readonly mapId: string | null;
+  readonly heroPosition: IHexCoordinates | null;
+};
+
+export type ActiveMapContext =
+  | (ActiveMapPosition & { readonly kind: 'world' })
+  | (ActiveMapPosition & { readonly kind: 'battle' })
+  | (ActiveMapPosition & {
+      readonly kind: 'quest';
+      objectAt(hex: IHexCoordinates): THexobject | null;
+    });
 
 export function useActiveMapContext(): ComputedRef<ActiveMapContext> {
   const world = useWorldMapStore();
@@ -32,7 +37,6 @@ export function useActiveMapContext(): ComputedRef<ActiveMapContext> {
         kind: 'battle',
         mapId: null,
         heroPosition: controlled && battle.deploy ? controlled.pos : null,
-        objectAt: () => null,
       };
     }
     if (questRun.value) {
@@ -50,11 +54,6 @@ export function useActiveMapContext(): ComputedRef<ActiveMapContext> {
       kind: 'world',
       mapId: world.currentMapId,
       heroPosition: hero.heroCoordinates,
-      objectAt: (hex: IHexCoordinates) => {
-        const key = coordinateKey(hex);
-        const tile = world.map?.tiles.find((tile) => coordinateKey(tile.coordinates) === key);
-        return tile?.isRevealed ? world.getTileToken(tile) : null;
-      },
     };
   });
 }
