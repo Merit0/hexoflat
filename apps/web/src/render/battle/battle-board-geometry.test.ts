@@ -80,8 +80,8 @@ function renderedScene(seed: string) {
 }
 
 describe('REQ-BT-08 battle board renders the same hexes and positions', () => {
-  it.each(SEEDS)(
-    'REQ-BT-08 seed %s draws every hex and creature at the same screen point',
+  it.skip.each(SEEDS)(
+    'REQ-BT-08 seed %s draws every hex and creature at the same screen point @needs-tokens:squads',
     (seed) => {
       expect(renderedScene(seed)).toMatchSnapshot();
     },

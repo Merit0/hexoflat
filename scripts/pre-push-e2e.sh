@@ -56,8 +56,10 @@ for port in "$E2E_API_PORT" "$E2E_WEB_PORT"; do
   fi
 done
 
-pnpm typecheck
-pnpm --filter @hexoflat/engine run build
+if [ "${HEXOFLAT_BOARD_HERO_GATE:-}" != "1" ]; then
+  pnpm typecheck
+  pnpm --filter @hexoflat/engine run build
+fi
 
 if ! docker compose -f docker-compose.dev.yml ps --status running --services 2>/dev/null | grep -qx postgres; then
   postgres_started_here=1
@@ -69,6 +71,20 @@ docker compose -f docker-compose.dev.yml up -d --wait --wait-timeout 60 postgres
 # Do not force destructive schema changes or consume git's hook stdin.
 pnpm --filter @hexoflat/api run db:push </dev/null >"$setup_log" 2>&1
 cat "$setup_log"
+
+if [ "${HEXOFLAT_BOARD_HERO_GATE:-}" = "1" ]; then
+  node scripts/board-hero-gate.mjs
+  if [ "${E2E_SKIP:-}" = "1" ]; then
+    printf 'pre-push: WARNING — E2E_SKIP=1, e2e skipped.\n'
+    exit 0
+  fi
+  export E2E_INCLUDE_SLOW=1
+  if [ "${E2E_ALL:-}" != "1" ]; then
+    gate_grep=$(node scripts/board-hero-gate.mjs e2e)
+    printf 'Board-hero gate — Playwright --grep %s\n' "$gate_grep"
+    set -- "$@" --grep "$gate_grep"
+  fi
+fi
 
 printf '\nStarting a fresh API on port %s...\n' "$E2E_API_PORT"
 (

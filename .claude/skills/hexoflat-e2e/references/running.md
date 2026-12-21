@@ -21,9 +21,11 @@ Specs live in `e2e/<group>/` (`auth`, `board`, `camp`, `combat`, `hero`, `shell`
 
 `impact-map.ts` (Zod) lists `global`, `ignore`, `boundaries` and, per group, `roots` + `specs`. `selectE2E(changedFiles, impactMap, depGraph)` is pure; `build-dep-graph.ts` builds the graph with dependency-cruiser. Try it: `pnpm --filter @hexoflat/playwright e2e:select --files <path>...`. Unit tests: `pnpm --filter @hexoflat/playwright test`. A new web feature folder belongs in some group's `roots`; an unmapped file runs the whole suite on purpose.
 
-### Pre-push picks the groups (`.husky/pre-push`)
+### Pre-push runs the board-hero gate until BOARD-AUDIT
 
-The hook asks `scripts/select-e2e-cli.ts --pre-push` (stdin = git's ref lines) which files the push changes: existing branch = `remote..local`, new branch = `merge-base origin/main..local`, deletion = nothing, several refs are merged; an unknown remote commit or a missing `origin/main` means the whole suite. It prints the reason per file to stderr and `none` / `all` / `grep:<regex>` to stdout, then runs `scripts/pre-push-e2e.sh --grep "<regex>"`. The selection happens before any typecheck or build. Overrides: `E2E_ALL=1` (whole suite), `E2E_SKIP=1` (skip with a warning; CI still runs everything). `--no-verify` works as always.
+The hook runs repo-wide lint and typecheck. Then it runs the Vitest file list and Playwright selection in `scripts/board-hero-gate.json`. The current Playwright selection includes `@board` and `@smoke` in the regular and slow suites. `E2E_ALL=1` runs all Playwright tests. `E2E_SKIP=1` skips the browser run after the unit gate.
+
+Each phase enabling a group in `enabledTokenKinds` adds that group's unit and e2e tests to the config and removes their `@needs-tokens:<kind>` skips. Those tests must pass in the gate before the phase is complete. Restore local impact selection through `scripts/select-e2e-cli.ts --pre-push` after BOARD-AUDIT.
 
 CI (`ci.yml`): the `e2e-plan` job runs the same selector on the gating PR (diff `base.sha...HEAD`) and passes `--grep` to `e2e-tests.yml`; pushes to `main` (not `game-dev-vite`) and the nightly schedule run the whole suite (nightly does not deploy Pages). `pnpm run e2e:map:check` (a lint-job step) fails when a test lacks its folder's `@<group>` tag, has an unknown tag, sits outside the group folders, or a group has no spec; it also prints web files no group owns.
 

@@ -31,6 +31,8 @@ Owner: Oleh. Reply in Ukrainian. References to Claude in project docs mean any c
 
 - A contract test title has its id (`REQ-DELVE-007`); a pipeline piece or effect test has `STAGE:id` or the effect id.
 - API tests use real Postgres (`hexoflat_test`). Only named e2e specs; rerun only the failed ones.
+- Until BOARD-AUDIT, pre-push runs repo-wide lint and typecheck, then the board-hero gate in `scripts/board-hero-gate.json`. `E2E_ALL=1` runs the full Playwright suite. Restore normal selection after BOARD-AUDIT.
+- The gate grows with content. Each phase enabling a token group in `enabledTokenKinds` adds its unit and e2e tests to the gate config and removes their `@needs-tokens:<kind>` skips. The phase is complete when those tests pass in the gate.
 
 ## Tokens
 
@@ -111,6 +113,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- TEST-TAGS: pre-push runs repo-wide lint and typecheck, then the board-hero gate. The gate passes with tagged token-dependent skips until BOARD-AUDIT.
 - WB-1i: world rendering reads server snapshot cells by boardId. The client map model, TileDiff and dirty-tile tracking are gone.
 - WB-1h: the dev board bridge loads behind DEV, recipe preview draws draft cells, and live diagnostics read the matching board snapshot.
 - WB-1g close-out: Return Scroll ignores duplicate USE while pending, reports portal refusals, and removes unused portal FX. REQ-JR-09 is green.

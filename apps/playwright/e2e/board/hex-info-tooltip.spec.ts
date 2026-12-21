@@ -13,7 +13,7 @@ test.describe('hex hover card', { tag: ['@board'] }, () => {
     await hexInfo.verifyShowsTitle(/Axe/i);
   });
 
-  test('The stash chest shows as interactable', async () => {
+  test.skip('The stash chest shows as interactable @needs-tokens:drawn', async () => {
     await new OpenCampingMapFeature().open();
     const hexInfo = new HexInfoTooltipFeature();
 

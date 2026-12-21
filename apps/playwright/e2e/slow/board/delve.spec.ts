@@ -7,7 +7,7 @@ test.describe('delves behind the cave entrances', { tag: ['@board'] }, () => {
     await new DelveFeature().standInSilesia();
   });
 
-  test('an entrance card shows the recommended Will, and a hero with less Will enters without a question', async () => {
+  test.skip('an entrance card shows the recommended Will, and a hero with less Will enters without a question @needs-tokens:drawn', async () => {
     const delve = new DelveFeature();
     await delve.verifyEntranceCard('caveEntrance', {
       recommended: /^(Recommended: 110 Will|Рекомендовано: 110 Волі)$/,

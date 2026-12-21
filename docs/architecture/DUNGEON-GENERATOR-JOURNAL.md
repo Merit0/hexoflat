@@ -6,6 +6,7 @@
 
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 21.12.2026 | TEST-TAGS | temporary until BOARD-AUDIT; restore normal selection after it. | Правило gate нижче. | hex-info-tooltip.vue:33 map.kind !== 'quest' hides the tooltip on non-quest boards before the token lookup; added in 3aafaa07 (WB-1c); blocks stash-chest and delve-entrance tooltips; decide and fix when the drawn group returns, before removing their skips. |
 | 21.12.2026 | WB-1i | BoardSnapshot замінив map, TileDiff і трекер клітин у вебі. Web TS 14 → 0, Playwright TS 0, Web Vitest 10 → 5 падінь. | Жодних, область grep за рішенням Олега. | TEST-TAGS: 5 базових знімків геометрії бою. Анімація спуску — група токенів входу до підземель. |
 | 21.12.2026 | WB-1h close-out | Прев’ю пропускає порожні клітини й використовує правило прохідності рушія. Пізнє завантаження редактора після демонтажу ігнорується. | Узгоджені 8 файлів вебу та один пропуск з тегом @needs-tokens:drawn. | Маршрут до табору в симуляторі. |
 | 21.12.2026 | WB-1h | Редактор завантажується через DEV-bridge, прев’ю читає клітини чернетки, діагностика — знімок за boardId. Падіння Web Vitest 13 → 10, Web TS 16 → 14. | 8 погоджених файлів вебу, dev-локалі й один skip @needs-tokens:drawn. | Маршрут до табору в симуляторі, деталі нижче. |
@@ -94,6 +95,8 @@
 ## Деталі
 
 Порядок той самий: новіші зверху.
+
+- **TEST-TAGS, розширення gate.** Фаза, що вмикає групу в `enabledTokenKinds`, додає її unit та e2e до `scripts/board-hero-gate.json` і знімає їхні пропуски з `@needs-tokens:<kind>`. Фаза завершується, коли ці тести проходять у gate.
 
 - **WB-1i, рішення Олега.** Grep охоплює клієнтський стан. Серверні фікстури в `test-support/fake-*` і тестова підготовка даних рушія зберігають `ServerWorld`, `HexMapModel` та `map.tiles`.
 - **WB-1i, група токенів входу до підземель.** Відновити анімацію появи спуску як візуальний ефект лише за клітинами `revealed` із відповіді сервера. Веб-чергу розкриття вилучено. Остання версія `queueDescentReveal` є в `2825e55a`.
