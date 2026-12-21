@@ -1,6 +1,6 @@
 import { i18n } from '@/i18n';
 
-export function portalRefusalText(reason: string): string {
+export function portalRefusalText(reason: string): string | undefined {
   switch (reason) {
     case 'HERO_NOT_FOUND':
       return i18n.global.t('portal.refusal.HERO_NOT_FOUND');
@@ -50,9 +50,9 @@ export function portalRefusalText(reason: string): string {
       return i18n.global.t('portal.refusal.QUEST_OPEN');
     case 'OFFLINE':
     case 'CONNECTION_LOST':
-      return i18n.global.t('quest.refusal.OFFLINE');
+      return i18n.global.t('player.connection.offline');
     case 'REVISION_CONFLICT':
-      return i18n.global.t('player.sync.restored');
+      return undefined;
     default:
       return i18n.global.t('portal.refusal.unknown', { code: reason });
   }

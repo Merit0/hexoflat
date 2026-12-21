@@ -139,6 +139,20 @@ describe('Inventory USE on the Return Scroll', () => {
     );
   });
 
+  it('REQ-PORTAL-01 leaves the revision conflict banner to inventory synchronization', async () => {
+    const tool = useHeroToolStore();
+    const banner = vi.spyOn(tool, 'setActionMessage');
+    vi.spyOn(servedWorld, 'portalCommandOnServer').mockImplementation(() => {
+      tool.setActionMessage(i18n.global.t('player.sync.restored'));
+      return Promise.resolve(refusedWorldCommand('REVISION_CONFLICT', mapId));
+    });
+
+    host.querySelector<HTMLButtonElement>('button')!.click();
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+    expect(banner).toHaveBeenCalledTimes(1);
+  });
+
   it('REQ-PORTAL-02 ignores a second USE while the first portal command is pending', async () => {
     const pending = Promise.withResolvers<ReturnType<typeof refusedWorldCommand>>();
     const send = vi.spyOn(servedWorld, 'portalCommandOnServer').mockReturnValue(pending.promise);

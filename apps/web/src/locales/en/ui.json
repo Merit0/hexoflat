@@ -842,6 +842,9 @@
     }
   },
   "player": {
+    "connection": {
+      "offline": "No connection to the server."
+    },
     "sync": {
       "restored": "The server restored your bag to the saved state.",
       "takenOver": "This hero is open somewhere else. Changes here are no longer saved.",
@@ -902,7 +905,6 @@
       "NO_RUN": "No trail is open.",
       "HEX_BLOCKED": "You cannot step there.",
       "NO_LOOT_THERE": "Nothing lies there.",
-      "OFFLINE": "No connection to the server.",
       "NOT_AT_QUEST_ENTRANCE": "Open your treasure map from an adjacent hex in Silesia.",
       "QUEST_SUSPENDED": "Re-enter through your treasure map in Silesia.",
       "OTHER_QUEST_SUSPENDED": "Another treasure map is still open. Finish it first.",

@@ -142,8 +142,13 @@ const blockedInBattle = computed(
 );
 
 function showPortalOutcome(result: Awaited<ReturnType<typeof portal.openPortal>>) {
-  if (result.ok) overlayStore.closeOverlay();
-  else if (result.reason) heroToolStore.setActionMessage(portalRefusalText(result.reason));
+  if (result.ok) {
+    overlayStore.closeOverlay();
+    return;
+  }
+  if (!result.reason) return;
+  const message = portalRefusalText(result.reason);
+  if (message) heroToolStore.setActionMessage(message);
 }
 
 async function useToolToken() {

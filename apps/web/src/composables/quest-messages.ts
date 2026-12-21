@@ -4,6 +4,7 @@ import type { QuestBoardRefusal, QuestRefusal } from '@hexoflat/engine/quests/qu
 
 export function questRefusalText(reason: string): string {
   const t = i18n.global.t;
+  if (reason === 'OFFLINE' || reason === 'CONNECTION_LOST') return t('player.connection.offline');
   const known: Record<QuestRefusal | QuestBoardRefusal, () => string> = {
     UNKNOWN_QUEST: () => t('quest.refusal.UNKNOWN_QUEST'),
     NOT_AT_BOARD: () => t('quest.refusal.NOT_AT_BOARD'),
@@ -40,7 +41,6 @@ export function questRefusalText(reason: string): string {
     NO_RUN: () => t('quest.refusal.NO_RUN'),
     HEX_BLOCKED: () => t('quest.refusal.HEX_BLOCKED'),
     NO_LOOT_THERE: () => t('quest.refusal.NO_LOOT_THERE'),
-    OFFLINE: () => t('quest.refusal.OFFLINE'),
     REVISION_CONFLICT: () => t('quest.refusal.QUEST_BOARD_STALE'),
   };
   const lootKey = questLootRefusalKey(reason);
