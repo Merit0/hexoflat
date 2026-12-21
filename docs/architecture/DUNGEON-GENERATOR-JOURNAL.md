@@ -89,7 +89,9 @@
 
 Порядок той самий: новіші зверху.
 
-- **WB-1f close-out.** Вилучено тести входу через токен воріт, викликів `executeHexAction` і тиків. Тести руху, міждошкового переходу та зміни проєкції бою збережено. Обидві перевірки зникнення порталу після reload відновлено через серверний пошук у кемпі.
+- **WB-1f close-out.** Вилучено тести входу через токен воріт, викликів `executeHexAction` і тиків. Тести руху, міждошкового переходу та зміни проєкції бою збережено.
+- **WB-1f close-out, рішення Олега.** Пункт 1 close-out замінив «без e2e skips» для сценаріїв, яким потрібні вилучені хуки. Позначено 105 сценаріїв: 67 `@needs-tokens:squads`, 5 `@needs-tokens:portal`, 33 `@needs-tokens:drawn`.
+- **WB-1f close-out, портал.** Перевірку порталу після reload відновлено й пропущено до повернення групи порталів. Обидва набори, `camp/return-portal.spec.ts` і `slow/camp/return-portal.spec.ts`, пропущено з тегом `@needs-tokens:portal`.
 - **WB-1f close-out, базові TS-помилки.** WB-1h — `dev-board-panel.vue:173`, `dev-board-preview-grid.vue:16`. WB-1g — `use-portal.test.ts:90,277`, `hero-position-source.test.ts:98`. Далі — `quest-field-model.test.ts:30`, `board-reveals.ts:24` і 12 помилок у `served-world-game.test.ts`. Нових файлів або приросту за файлом немає.
 - **WB-1f close-out, виняток WB-1h.** `dev-board-preview-grid.vue:14,16,34` читає `tokenOn` та `tokenId` у dev-прев’ю. REQ-JR-09 проходить після вилучення пошуку в релокації.
 - **WB-1f, погоджені вилучення.** `gameplay-board-host.vue` більше не запускає світовий цикл. Вилучено метод `verifyTileCountWithKeyIn` з `hex-board.component.ts`, його два виклики з `verify-return-portal.feature.ts` і відповідний запис у `test-api.types.ts`. Решта контракту порталу й спеків збережена.

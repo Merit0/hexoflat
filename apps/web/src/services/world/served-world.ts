@@ -1,6 +1,7 @@
 import { routeToLocation } from '@/services/world/location-navigator';
 import { InvalidWorldResponseError } from '@/services/inventory/world-command-result';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
+import { assertNever } from '@hexoflat/engine/utils/assert-never';
 import { DELVE_LOCATION } from '@hexoflat/engine/registry/location-key';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
@@ -195,8 +196,11 @@ export function replayEffects(effects: WorldCommandResult['effects'], deps: Repl
         break;
       case 'heal':
         break;
-      default:
+      case 'consumeDurability':
+      case 'lockTool':
         throw new InvalidWorldResponseError(effect);
+      default:
+        assertNever(effect);
     }
   }
 }

@@ -301,8 +301,7 @@ export class HexBoardComponent extends BaseComponent {
       ({ from, target }) => {
         const api = window.__HEXOFLAT_TEST__!;
         return api
-          .getNeighbors(from)
-          .filter((candidate) => !api.isTileImpassableTerrain(candidate))
+          .getReachableNeighbors(from)
           .map((candidate) => ({ candidate, distance: api.getDistance(candidate, target) }))
           .sort((a, b) => b.distance - a.distance)
           .map((entry) => entry.candidate);
@@ -344,10 +343,7 @@ export class HexBoardComponent extends BaseComponent {
 
   async getFreeNeighbors(): Promise<TestHexCoordinates[]> {
     const from = await this.requireHeroCoordinates();
-    return this.page.evaluate((at) => {
-      const api = window.__HEXOFLAT_TEST__!;
-      return api.getNeighbors(at).filter((candidate) => !api.isTileImpassableTerrain(candidate));
-    }, from);
+    return this.page.evaluate((at) => window.__HEXOFLAT_TEST__!.getReachableNeighbors(at), from);
   }
 
   async clickTileAndDismissDetails(coordinates: TestHexCoordinates): Promise<void> {
@@ -368,15 +364,11 @@ export class HexBoardComponent extends BaseComponent {
       const distanceToTarget = await this.getDistance(from, target);
       if (distanceToTarget <= 1) return;
 
-      // Clicking an occupied tile does not move the hero. Read
-      // candidates together from the app instead of probing each object
-      // with a click followed by a guaranteed movement timeout.
       const scored = await this.page.evaluate(
         ({ from, target }) => {
           const api = window.__HEXOFLAT_TEST__!;
           return api
-            .getNeighbors(from)
-            .filter((candidate) => !api.isTileImpassableTerrain(candidate))
+            .getReachableNeighbors(from)
             .map((candidate) => ({ candidate, distance: api.getDistance(candidate, target) }));
         },
         { from, target },

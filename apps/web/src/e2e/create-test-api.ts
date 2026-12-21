@@ -163,11 +163,6 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
         }));
     },
 
-    isTileImpassableTerrain(coordinates: TestHexCoordinates): boolean {
-      const cell = findCell(coordinates);
-      return cell?.kind === 'revealed' && !isTerrainPassable(cell.cellType);
-    },
-
     getHeroHealth(): TestHeroHealth {
       return {
         current: heroStore.hero.currentHealth ?? 0,

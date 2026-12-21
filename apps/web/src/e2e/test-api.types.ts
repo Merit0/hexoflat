@@ -228,6 +228,7 @@ export interface HexoflatTestApi {
   getTileFraction(coordinates: TestHexCoordinates): TestTileFraction;
 
   getNeighbors(coordinates: TestHexCoordinates): TestHexCoordinates[];
+  getReachableNeighbors(coordinates: TestHexCoordinates): TestHexCoordinates[];
   countExistingNeighbours(coordinates: TestHexCoordinates): number;
 
   getDistance(from: TestHexCoordinates, to: TestHexCoordinates): number;
@@ -235,7 +236,6 @@ export interface HexoflatTestApi {
   getExitTile(side: 'N' | 'S' | 'W' | 'E'): TestHexCoordinates | null;
 
   getImpassableTerrain(): TestTerrainHex[];
-  isTileImpassableTerrain(coordinates: TestHexCoordinates): boolean;
 
   getHeroHealth(): TestHeroHealth;
 
