@@ -6,6 +6,7 @@
 
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 21.12.2026 | WB-1h close-out | Прев’ю пропускає порожні клітини й використовує правило прохідності рушія. Пізнє завантаження редактора після демонтажу ігнорується. | Узгоджені 8 файлів вебу та один пропуск з тегом @needs-tokens:drawn. | Маршрут до табору в симуляторі. |
 | 21.12.2026 | WB-1h | Редактор завантажується через DEV-bridge, прев’ю читає клітини чернетки, діагностика — знімок за boardId. Падіння Web Vitest 13 → 10, Web TS 16 → 14. | 8 погоджених файлів вебу, dev-локалі й один skip @needs-tokens:drawn. | Маршрут до табору в симуляторі, деталі нижче. |
 | 21.12.2026 | WB-1g small fixes | Банер конфлікту ревізій показує синхронізація. Квести й портали використовують спільний текст втрати зв’язку. | — | — |
 | 21.12.2026 | WB-1g close-out | Додано захист від повторного USE і тексти відмов. Прибрано мертві portal FX і закрито REQ-JR-09. | Один погоджений рядок у тесті engine. | Вибір гекса сервером і відновлення portal FX записано нижче. |
@@ -91,9 +92,10 @@
 
 ## Деталі
 
-- **WB-1h, @needs-tokens:drawn.** delve-retreat-budget.ts:40, :67, :107: entrance lookup uses tokenOn on an assembled board; when entrance tokens return, read entrances from the blueprint data for both the auto and explicit campRoute paths (hex-map-assembly.ts:29 places no tokens).
-
 Порядок той самий: новіші зверху.
+
+- **WB-1h close-out, контракти.** `REQ-DEV-BOARD-01` — виміри за boardId, `REQ-DEV-BOARD-02` — нова копія креслення, `REQ-DEV-BOARD-03` — симуляція для відкритого входу (`@needs-tokens:drawn`), `REQ-DEV-BOARD-04` — загони й параметри чернетки, `REQ-DEV-BOARD-05` — трасування гекса, `REQ-DEV-BOARD-06` — ізоляція знімка гри.
+- **WB-1h, @needs-tokens:drawn.** `delve-retreat-budget.ts:40, :67, :107` шукає вхід через `tokenOn` на зібраній дошці. Коли повернуться токени входів, читати входи з креслення і для автоматичного, і для явного `campRoute`. `hex-map-assembly.ts:29` збирає дошку без токенів.
 
 - **WB-1g, контракти.** `REQ-PORTAL-01` перевіряє команду Return Scroll, окремий текст `TOKEN_REFUSED` і єдиний банер синхронізації при конфлікті ревізій. `REQ-PORTAL-02` блокує повторний USE до відповіді. `REQ-PORTAL-03` перевіряє погоджений Олегом нейтральний текст із невідомим кодом. `REQ-WORLD-EFFECT-01` вимагає типізованої помилки для `lockTool` і `unlockTool`, поки світові інструменти призупинені.
 - **WB-1g close-out, борг групи порталів.** Сервер вибирає гекс порталу через `findPortalSpot`. Web надсилає лише намір використати сувій. Прибрати `getHexNeighbors(...)[0]` з `equip-token.vue:170`, коли сервер прийматиме такий запит.
@@ -103,8 +105,8 @@
 - **WB-1f close-out.** Вилучено тести входу через токен воріт, викликів `executeHexAction` і тиків. Тести руху, міждошкового переходу та зміни проєкції бою збережено.
 - **WB-1f close-out, рішення Олега.** Пункт 1 close-out замінив «без e2e skips» для сценаріїв, яким потрібні вилучені хуки. Позначено 105 сценаріїв: 67 `@needs-tokens:squads`, 5 `@needs-tokens:portal`, 33 `@needs-tokens:drawn`.
 - **WB-1f close-out, портал.** Перевірку порталу після reload відновлено й пропущено до повернення групи порталів. Обидва набори, `camp/return-portal.spec.ts` і `slow/camp/return-portal.spec.ts`, пропущено з тегом `@needs-tokens:portal`.
-- **WB-1f close-out, базові TS-помилки.** WB-1h — `dev-board-panel.vue:173`, `dev-board-preview-grid.vue:16`. WB-1g закрив `use-portal.test.ts:90,277`, `hero-position-source.test.ts:98`. Далі — `quest-field-model.test.ts:30`, `board-reveals.ts:24` і 12 помилок у `served-world-game.test.ts`. Нових файлів або приросту за файлом немає.
-- **WB-1f close-out, виняток WB-1h.** `dev-board-preview-grid.vue:14,16,34` читає `tokenOn` та `tokenId` у dev-прев’ю. REQ-JR-09 проходить після вилучення пошуку в релокації.
+- **WB-1f close-out, базові TS-помилки.** WB-1h закрив `dev-board-panel.vue:173` і `dev-board-preview-grid.vue:16`. WB-1g закрив `use-portal.test.ts:90,277`, `hero-position-source.test.ts:98`. Далі — `quest-field-model.test.ts:30`, `board-reveals.ts:24` і 12 помилок у `served-world-game.test.ts`. Нових файлів або приросту за файлом немає.
+- **WB-1f close-out, виняток закрито у WB-1h.** Dev-прев’ю читає клітини чернетки без `tokenOn` і `tokenId`. REQ-JR-09 проходить після вилучення пошуку в релокації.
 - **WB-1f, погоджені вилучення.** `gameplay-board-host.vue` більше не запускає світовий цикл. Вилучено метод `verifyTileCountWithKeyIn` з `hex-board.component.ts`, його два виклики з `verify-return-portal.feature.ts` і відповідний запис у `test-api.types.ts`. Решта контракту порталу й спеків збережена.
 - **WB-1f, WB-1g закрито.** Тести знятого API входу до печери в `world-map-server.test.ts` і `world-map-scene-swaps.test.ts` та старі портальні сценарії в `world-server-paths.test.ts` вилучено. Перевірки відмови, втечі й пізньої відповіді використовують серверний шлях.
 - **WB-1f, тести дій і тиків поза погодженим набором.** `world-map-recovery.test.ts:169,212,221` і `world-map-stale-response.test.ts:319,325` очікують видалене API. П’ять помилок типізації та три базові падіння. Власник — групи світових інструментів і таймерів токенів.

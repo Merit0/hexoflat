@@ -8,7 +8,7 @@ import type {
   DelveSimulationReply,
   DelveSimulationRequest,
 } from '@/services/dev/delve-simulation.types';
-import DevBoardPanel from './dev-board-panel.vue';
+import { DevBoardPanel } from './dev-board-bridge';
 
 vi.mock('@/stores/world-map-store', () => ({
   useWorldMapStore: () => ({ currentLocationKey: 'cave', snapshot: null }),
@@ -83,7 +83,7 @@ describe('the dev board delves tab', () => {
     localStorage.removeItem('hexoflat:dev-board-panel:collapsed');
   });
 
-  it.skip('@needs-tokens:drawn opens with the held entrance and displays the worker results for the chosen seed count', async () => {
+  it.skip('REQ-DEV-BOARD-03 opens with the held entrance and displays the worker results for the chosen seed count @needs-tokens:drawn', async () => {
     await openDelves();
     expect(element('dev-board-delves-tab').textContent?.trim()).toBe('Походи');
     expect(element<HTMLSelectElement>('dev-delves-profile').value).toBe('silesia-cave-west');

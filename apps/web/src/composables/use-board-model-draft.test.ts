@@ -57,7 +57,7 @@ describe('useBoardModelDraft', () => {
     expect(model.board.value?.descriptor).toMatchObject({ params: { tier: 3 } });
   });
 
-  it('previews a delve cave with the squads and chances of the first delve profile using it', () => {
+  it('REQ-DEV-BOARD-04 previews a delve cave with the squads and chances of the first delve profile using it', () => {
     const model = useBoardModelDraft('delve-cave');
     model.seed.value = '00000000-0000-4000-8000-000000000001';
     model.params.value.tier = 3;
@@ -83,7 +83,7 @@ describe('useBoardModelDraft', () => {
       expect(useBoardModelDraft(id).previewError.value, id).toBeNull();
   });
 
-  it('inspecting a cell returns the trace entries that created it', () => {
+  it('REQ-DEV-BOARD-05 inspecting a cell returns the trace entries that created it', () => {
     const model = useBoardModelDraft('cave');
     const [rock] = Array.from(model.board.value!.cells.entries()).find(
       ([, cell]) => cell.hexobject?.hexobjectKey === 'rock',
@@ -96,7 +96,7 @@ describe('useBoardModelDraft', () => {
     expect(model.inspectedEntries.value.some((entry) => entry.ruleId === 'rocks')).toBe(true);
   });
 
-  it('keeps the active board and its descriptor while editing and regenerating the preview', () => {
+  it('REQ-DEV-BOARD-06 keeps the active board and its descriptor while editing and regenerating the preview', () => {
     const model = useBoardModelDraft('cave');
     const world = useWorldMapStore();
     const { snapshot, descriptor, currentMapId, dirtyTick } = world;

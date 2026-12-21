@@ -23,15 +23,11 @@
       </board-overlay-layer>
       <effort-step-panel />
     </div>
-    <component
-      :is="editor?.StaticBoardEditorPanel"
-      v-if="editor?.store.isEditing"
-      :editor-store="editor.store"
-    />
+    <component :is="editor?.StaticBoardEditorPanel" v-if="editor?.store.isEditing" />
   </div>
 </template>
 <script setup lang="ts">
-import { computed, onMounted, ref, shallowRef, toRef } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useWorldCellClick } from '@/composables/use-board-crossing';
 import { askEffortStep } from '@/composables/use-effort-step';
@@ -61,9 +57,14 @@ const editor = shallowRef<{
 }>();
 if (import.meta.env.DEV && import.meta.env.VITE_E2E_HOOKS !== 'true') {
   const pinia = getActivePinia();
+  let unmounted = false;
+  onBeforeUnmount(() => {
+    unmounted = true;
+  });
   onMounted(async () => {
     const { StaticBoardEditorPanel, StaticBoardCoordinatesOverlay, useStaticBoardEditorStore } =
       await import('./dev-board-bridge');
+    if (unmounted) return;
     editor.value = {
       StaticBoardEditorPanel,
       StaticBoardCoordinatesOverlay,

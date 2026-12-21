@@ -118,6 +118,7 @@
       v-else-if="!panelStore.isCollapsed && tab === 'preview' && previewRecipeId"
       :key="`${snapshot?.boardId}:${previewRecipeId}`"
       :recipe-id="previewRecipeId"
+      :is-walkable-floor="isWalkableFloor"
     />
     <DevBoardDiagnosticsTab
       v-else-if="!panelStore.isCollapsed && tab === 'diagnostics' && snapshot?.boardId"
@@ -138,7 +139,10 @@ import { useWorldMapStore } from '@/stores/world-map-store';
 import { useDevBoardPanelStore } from '@/stores/dev-board-panel-store';
 import { useStaticBoardEditorStore } from '@/stores/static-board-editor-store';
 import { useDevBoardLocale } from '@/services/dev/dev-board-locale';
+import type { IsWalkableFloor } from './dev-board-bridge';
 import DevBoardDiagnosticsTab from './dev-board-diagnostics-tab.vue';
+
+defineProps<{ isWalkableFloor: IsWalkableFloor }>();
 
 const DevDelvesTab = import.meta.env.DEV
   ? defineAsyncComponent(() => import('./dev-delves-tab.vue'))

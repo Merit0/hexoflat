@@ -28,31 +28,30 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { parseCoordinateKey, type BoardCellMap } from '@hexoflat/engine/boards/board-cell-map';
-import { getPrototype } from '@hexoflat/engine/content/content-accessors';
-import { isTerrainPassable } from '@hexoflat/engine/boards/terrain';
-import { EHexCollision } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { useDevBoardLocale } from '@/services/dev/dev-board-locale';
 
+import type { IsWalkableFloor } from './dev-board-bridge';
+
 const props = defineProps<{
   cells: Pick<BoardCellMap, 'entries'>;
   width: number;
+  isWalkableFloor: IsWalkableFloor;
   highlights: ReadonlySet<string>;
   selected: IHexCoordinates | null;
 }>();
 defineEmits<{ select: [coordinates: IHexCoordinates] }>();
 const { t } = useDevBoardLocale();
 const draftTiles = computed(() =>
-  Array.from(props.cells.entries(), ([key, cell]) => ({
-    coordinates: parseCoordinateKey(key),
-    terrain: cell.terrain,
-    blocked:
-      !isTerrainPassable(cell.terrain) ||
-      (cell.hexobject !== undefined &&
-        getPrototype(cell.hexobject.hexobjectKey).collision === EHexCollision.SOLID),
-    hasObject: cell.hexobject !== undefined,
-  })),
+  Array.from(props.cells.entries())
+    .filter(([, cell]) => cell.exists)
+    .map(([key, cell]) => ({
+      coordinates: parseCoordinateKey(key),
+      terrain: cell.terrain,
+      blocked: !props.isWalkableFloor(cell),
+      hasObject: cell.hexobject !== undefined,
+    })),
 );
 </script>
 
