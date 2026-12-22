@@ -102,7 +102,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
         reachable: preview?.reachable ?? false,
         effort: false,
         marker:
-          preview && hovered
+          preview && hovered && preview.cost > 0
             ? { kind: 'cost', at: hovered.at, label: opts.costLabel(preview.cost) }
             : null,
       });

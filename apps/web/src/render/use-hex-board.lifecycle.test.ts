@@ -64,8 +64,7 @@ async function mountBoard(initial: BoardSnapshot, setup?: () => void) {
         camera: computed(() => IDENTITY_CAMERA),
         snapshot: computed(() => snapshot.value),
         availableWill: computed(() => availableWill.value),
-        costLabel: (cost) =>
-          cost === 0 ? i18n.global.t('hexInfo.free') : i18n.global.t('hexInfo.will', { n: cost }),
+        costLabel: (cost) => i18n.global.t('hexInfo.will', { n: cost }),
         onCellClick: () => {},
       });
       return () => h('div');
@@ -172,6 +171,18 @@ describe('world reach preview', () => {
     },
   );
 
+  it('REQ-MOVE-50 shows the route without a cost badge when it is free', async () => {
+    const { initial, target } = previewBoard(0);
+    const sync = watchPreview();
+    await mountBoard(initial);
+
+    await hoverCell(initial, target);
+
+    expect(sync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ marker: null, reachable: true, segments: [target.coordinates] }),
+    );
+  });
+
   it.each([
     [2, true],
     [1, false],
@@ -230,8 +241,6 @@ describe('world reach preview', () => {
   it.each([
     ['en', 2, '2 Will'],
     ['uk', 2, '2 Волі'],
-    ['en', 0, 'Free'],
-    ['uk', 0, 'Безкоштовно'],
   ] as const)('REQ-MOVE-50 translates the %s cost %i', async (locale, cost, label) => {
     const original = i18n.global.locale.value;
     i18n.global.locale.value = locale;

@@ -88,7 +88,7 @@ useHexBoard({
   camera,
   snapshot: computed(() => props.snapshot),
   availableWill: computed(() => hero.knowledge?.current ?? 0),
-  costLabel: (cost) => (cost === 0 ? t('hexInfo.free') : t('hexInfo.will', { n: cost })),
+  costLabel: (cost) => t('hexInfo.will', { n: cost }),
   onCellClick: (coordinates) => {
     const store = editor.value?.store;
     if (store?.isEditing) store.selectHex(coordinates);
