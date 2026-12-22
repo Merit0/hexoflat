@@ -1,13 +1,13 @@
 import { z } from 'zod';
 import { parseBoardRows } from '../../boards/board-rows';
 import { WALL_SYMBOL } from '../../boards/board-symbols';
-import { classifyExits } from '../../boards/exits';
 import { terrainFromSymbol } from '../../boards/terrain';
 import type { IHexCoordinates } from '../../map/interfaces/hex-tile-config-interface';
 import { coordinateKey, parseCoordinateKey } from '../../utils/hex-utils';
 import { GROUND_CELL, VOID_CELL } from '../board-cell-map';
 import type { BoardPlan, CellPiece } from '../board-plan';
 import { drawnCellAt } from '../drawn-cells';
+import { classifyExits } from '../drawn-exits';
 import { inFrame } from '../piece-utils';
 
 const NoParams = z.object({ kind: z.string() });

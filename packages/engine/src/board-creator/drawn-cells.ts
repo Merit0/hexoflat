@@ -1,10 +1,11 @@
 import { parseBoardRows } from '../boards/board-rows';
 import { EXIT_SYMBOL, VOID_SYMBOL } from '../boards/board-symbols';
-import { classifyExits, exitSideAt, type ExitSide } from '../boards/exits';
+import type { ExitSide } from '../boards/exits';
 import type { AssembledCell } from '../boards/hex-map-assembly';
 import { terrainFromSymbol } from '../boards/terrain';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { BoardCellMap, GROUND_CELL, VOID_CELL } from './board-cell-map';
+import { classifyExits, exitSideAt } from './drawn-exits';
 
 export function drawnCellAt(
   grid: string[][],

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { OPPOSITE_SIDE, exitSideCandidates, type ExitSide } from '../../boards/exits';
+import { exitSideCandidates } from '../../board-creator/drawn-exits';
+import { OPPOSITE_SIDE, type ExitSide } from '../../boards/exits';
 import { parseBoardRows } from '../../boards/board-rows';
 import {
   BoardCatalogueError,

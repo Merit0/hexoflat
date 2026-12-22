@@ -57,6 +57,23 @@ const BOARD_MODULE = [
   'utils/plain-copy.ts',
   'utils/random.ts',
 ];
+const BOARD_CORE = [
+  'map/models/hex-map-model.ts',
+  'map/models/hex-tile-model.ts',
+  'map/interfaces/hex-tile-config-interface.ts',
+  'utils/hex-utils.ts',
+  'boards/board-id.ts',
+  'boards/cell-key.ts',
+  'boards/board-size.ts',
+  'boards/exits.ts',
+  'boards/board-structure.ts',
+  'boards/board-seams.ts',
+];
+const BOARD_CORE_EXCEPTIONS = [
+  { file: 'boards/terrain.ts', removedIn: 'BF-3b' },
+  { file: 'enums/complexity.ts', removedIn: 'BF-4' },
+  { file: 'utils/plain-copy.ts', removedIn: 'BF-4' },
+];
 const BOARD_CREATOR_MODULE = [
   ...BOARD_MODULE,
   'board-creator',
@@ -161,6 +178,43 @@ const tokenRulesFor = (file) =>
     selector,
     message,
   }));
+
+const BOARD_CORE_MESSAGE = 'A board core file imports only other core files and zod.';
+const boardCoreOnly = {
+  files: enginePaths(BOARD_CORE),
+  rules: {
+    'import-x/no-restricted-paths': [
+      'error',
+      {
+        basePath: repoRoot,
+        zones: [
+          {
+            target: enginePaths(BOARD_CORE),
+            from: 'packages/engine/src',
+            except: [...BOARD_CORE, ...BOARD_CORE_EXCEPTIONS.map(({ file }) => file)].map(
+              (file) => `./${file}`,
+            ),
+            message: BOARD_CORE_MESSAGE,
+          },
+          {
+            target: enginePaths(BOARD_CORE),
+            from: 'apps',
+            message: BOARD_CORE_MESSAGE,
+          },
+        ],
+      },
+    ],
+    'no-restricted-imports': [
+      'error',
+      { patterns: [{ regex: '^(?!\\.|zod$)|/dist/', message: BOARD_CORE_MESSAGE }] },
+    ],
+    'no-restricted-syntax': [
+      'error',
+      ...tokenRulesFor(null),
+      { selector: ':matches(ImportExpression, TSImportType)', message: BOARD_CORE_MESSAGE },
+    ],
+  },
+};
 
 export default tseslint.config(
   {
@@ -348,6 +402,7 @@ export default tseslint.config(
     files: [file],
     rules: { 'no-restricted-syntax': ['error', ...tokenRulesFor(file)] },
   })),
+  boardCoreOnly,
 
   // apps/playwright, part 1: type-aware linting for the whole e2e package.
   // The one rule that matters most for Playwright is no-floating-promises —
