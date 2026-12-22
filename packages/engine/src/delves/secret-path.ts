@@ -28,6 +28,7 @@ export const entryPuzzleStateSchema = z.discriminatedUnion('kind', [
     hintSteps: z.number().int().positive(),
     solved: z.number().int().nonnegative(),
     lostTrail: z.array(z.object({ hex, number: z.number().int() })).optional(),
+    choices: z.array(z.object({ hex, number: z.number().int() })),
   }),
 ]);
 
@@ -54,9 +55,8 @@ function secretPathFloor(map: HexMapModel) {
     cells: map.cells.map((tile) => ({
       coordinates: tile.coordinates,
       isRevealed: true,
-      movementBlocked: tile.movementBlocked,
       hexobject: tokenOn(map, tile),
-      terrain: tile.terrain,
+      cellType: tile.cellType,
     })),
   };
 }
@@ -92,7 +92,7 @@ export function createSecretPath(
     { ...settings, steps: trail.length, maxDigits: MAX_DIGITS },
     random,
   );
-  return { kind: 'secret-path', origin, descent, trail, ...sequence, solved: 0 };
+  return { kind: 'secret-path', origin, descent, trail, ...sequence, solved: 0, choices: [] };
 }
 
 function detourTrails(
@@ -117,7 +117,6 @@ function detourTrails(
 }
 
 export function advanceSecretPath(
-  map: HexMapModel,
   puzzle: EntryPuzzleState,
   from: IHexCoordinates,
   target: IHexCoordinates,
@@ -131,13 +130,11 @@ export function advanceSecretPath(
   if (!secretPathFailed(puzzle) && coordinateKey(puzzle.trail[puzzle.solved]) === targetKey)
     return { ...puzzle, solved: puzzle.solved + 1 };
   if (puzzle.solved < puzzle.hintSteps) return puzzle;
-  const choice = map.cells.find(
-    ({ coordinates }) => coordinateKey(coordinates) === targetKey,
-  )?.secretPathNumber;
-  if (!choice || choice.hint) return puzzle;
+  const choice = puzzle.choices.find(({ hex }) => coordinateKey(hex) === targetKey);
+  if (!choice) return puzzle;
   return {
     ...puzzle,
-    lostTrail: [...(puzzle.lostTrail ?? []), { hex: target, number: choice.value }],
+    lostTrail: [...(puzzle.lostTrail ?? []), { hex: target, number: choice.number }],
   };
 }
 
@@ -183,17 +180,15 @@ function choiceNumbers(puzzle: EntryPuzzleState, count: number, seed: string): n
   return [next, ...decoys];
 }
 
-export function showSecretPathNumbers(map: HexMapModel, puzzle: EntryPuzzleState, seed: string) {
-  for (const tile of map.cells) tile.secretPathNumber = undefined;
-  if (secretPathFinished(puzzle)) return;
-  const byKey = new Map(map.cells.map((tile) => [coordinateKey(tile.coordinates), tile]));
+export function offerSecretPathChoices(
+  map: HexMapModel,
+  puzzle: EntryPuzzleState,
+  seed: string,
+): EntryPuzzleState {
+  if (secretPathFinished(puzzle)) return { ...puzzle, choices: [] };
+  const lost = puzzle.lostTrail ?? [];
   const past = [puzzle.origin, ...puzzle.trail.slice(0, puzzle.solved)];
-  for (const [index, at] of past.slice(1).entries()) {
-    byKey.get(coordinateKey(at))!.secretPathNumber = { value: puzzle.terms[index], hint: true };
-  }
-  const path = puzzle.lostTrail ?? [];
-  const last = path.at(-1);
-  const pastKeys = new Set([...past, ...path.map(({ hex }) => hex)].map(coordinateKey));
+  const pastKeys = new Set([...past, ...lost.map(({ hex }) => hex)].map(coordinateKey));
   const reachable = enterableNeighbours(
     cellIndexOf(map),
     secretPathFrontier(puzzle),
@@ -203,21 +198,16 @@ export function showSecretPathNumbers(map: HexMapModel, puzzle: EntryPuzzleState
   const unvisited = reachable.filter(
     ({ coordinates }) => !pastKeys.has(coordinateKey(coordinates)),
   );
-  const choices = unvisited.length || !last ? unvisited : reachable;
-  const anchor = last
-    ? pickRandom(choices, deriveStream(seed, `lost-choice:${secretPathSteps(puzzle)}`))?.coordinates
+  const offered = unvisited.length || !lost.length ? unvisited : reachable;
+  const anchor = lost.length
+    ? pickRandom(offered, deriveStream(seed, `lost-choice:${secretPathSteps(puzzle)}`))?.coordinates
     : puzzle.trail[puzzle.solved];
   const correctKey = anchor ? coordinateKey(anchor) : null;
-  const correctShown = choices.some(({ coordinates }) => coordinateKey(coordinates) === correctKey);
-  const [next, ...decoys] = choiceNumbers(puzzle, choices.length + (correctShown ? 0 : 1), seed);
-  for (const { coordinates } of choices) {
-    const key = coordinateKey(coordinates);
-    const tile = byKey.get(key)!;
-    tile.secretPathNumber =
-      key === correctKey
-        ? { value: next, hint: !last && puzzle.solved < puzzle.hintSteps }
-        : { value: decoys.shift()!, hint: false };
-  }
-  if (last)
-    byKey.get(coordinateKey(last.hex))!.secretPathNumber = { value: last.number, hint: false };
+  const correctShown = offered.some(({ coordinates }) => coordinateKey(coordinates) === correctKey);
+  const [next, ...decoys] = choiceNumbers(puzzle, offered.length + (correctShown ? 0 : 1), seed);
+  const choices = offered.map(({ coordinates }) => ({
+    hex: { ...coordinates },
+    number: coordinateKey(coordinates) === correctKey ? next : decoys.shift()!,
+  }));
+  return { ...puzzle, choices };
 }

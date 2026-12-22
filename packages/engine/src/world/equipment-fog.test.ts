@@ -66,7 +66,7 @@ describe('A01 server fog readers', () => {
 
   it('a board crossing reveals the arrival with the equipped bonus', () => {
     const world = createServerWorld('silesia', 'fog-map', 'seed', HERO, NO_GEAR, testGame());
-    teleportHero(world, { ...world.map.cells.find((tile) => tile.exit)!.coordinates });
+    teleportHero(world, { ...world.map.cells.find((tile) => tile.mapConnector)!.coordinates });
     const outcome = travelWorld(travelRun(world), { kind: 'exit' });
     if (!outcome.ok) throw new Error(outcome.code);
     expectSight(outcome.destination, 3);

@@ -621,7 +621,6 @@ describe.skipIf(!dbAvailable)('player command pipeline (real Postgres)', () => {
     for (const columnIndex of [8, 9]) {
       const tile = world.map.tileAt({ columnIndex, rowIndex: 1 })!;
       tile.isRevealed = true;
-      tile.movementBlocked = false;
     }
     await storeHeroOn(kit.db, { expeditionId, heroId }, world, { columnIndex: 8, rowIndex: 1 });
     return (await progressOf(userId, heroId)).revision;

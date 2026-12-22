@@ -17,7 +17,7 @@ const open = (document: unknown) =>
 
 it.each([
   ['camping', 'static-board-cells-v3'],
-  ['cave', 'board-cells-v3'],
+  ['cave', 'board-cells-v4'],
 ] as const)('REQ-SAVE-29 %s saves a board without tokens as %s', (location, format) => {
   const stored = storedDocument(location);
   expect(stored).toMatchObject({ format });

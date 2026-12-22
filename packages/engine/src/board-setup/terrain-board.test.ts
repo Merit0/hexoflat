@@ -30,7 +30,7 @@ function revealAll(map: HexMapModel): void {
 describe('terrain on boards', () => {
   it('buildStaticBoard reads ^ and = into tile terrain and leaves other tiles ground', () => {
     const { map } = buildStaticBoard(drawing(['. ^ =']));
-    expect(map.cells.map((tile) => tile.terrain)).toEqual(['ground', 'mountain', 'water']);
+    expect(map.cells.map((tile) => tile.cellType)).toEqual(['ground', 'mountain', 'water']);
   });
 
   it('RELIEF:drawing gives the pipeline the same terrain as buildStaticBoard', () => {
@@ -39,7 +39,7 @@ describe('terrain on boards', () => {
       seed: '',
     });
     expect(built.map.toJSON()).toEqual(buildStaticBoard(RIVER).map.toJSON());
-    expect(built.map.cells.filter((tile) => tile.terrain === 'water')).toHaveLength(4);
+    expect(built.map.cells.filter((tile) => tile.cellType === 'water')).toHaveLength(4);
   });
 
   it('pathfinding goes around water through the only gap', () => {
@@ -60,7 +60,7 @@ describe('terrain on boards', () => {
           candidate.coordinates.columnIndex === step.columnIndex &&
           candidate.coordinates.rowIndex === step.rowIndex,
       );
-      expect(tile?.terrain).toBe('ground');
+      expect(tile?.cellType).toBe('ground');
     }
   });
 
@@ -77,19 +77,19 @@ describe('terrain on boards', () => {
     const { map } = buildStaticBoard(drawing(['. ^ =']));
     const json = map.toJSON();
 
-    expect(json.tiles.map((tile) => 'terrain' in tile)).toEqual([false, true, true]);
+    expect(json.tiles.map((tile) => 'cellType' in tile)).toEqual([false, true, true]);
     const restored = boardFromJson(
       JSON.parse(JSON.stringify(json)) as ISerializedHexMap,
       { id: 'restored', mapId: 'restored' },
       testTokens(),
     );
-    expect(restored.cells.map((tile) => tile.terrain)).toEqual(['ground', 'mountain', 'water']);
+    expect(restored.cells.map((tile) => tile.cellType)).toEqual(['ground', 'mountain', 'water']);
 
     const legacy = JSON.parse(JSON.stringify(json)) as ISerializedHexMap;
-    for (const tile of legacy.tiles) delete tile.terrain;
+    for (const tile of legacy.tiles) delete tile.cellType;
     expect(
       boardFromJson(legacy, { id: 'restored', mapId: 'restored' }, testTokens()).cells.every(
-        (tile) => tile.terrain === 'ground',
+        (tile) => tile.cellType === 'ground',
       ),
     ).toBe(true);
   });

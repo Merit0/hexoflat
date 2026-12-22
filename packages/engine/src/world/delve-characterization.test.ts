@@ -45,7 +45,7 @@ function freeBeside(world: ServerWorld) {
         (hex) => coordinateKey(hex) === coordinateKey(tile.coordinates),
       ) &&
       tokenIdOn(world.map, tile) === null &&
-      tile.terrain === 'ground',
+      tile.cellType === 'ground',
   )!;
 }
 

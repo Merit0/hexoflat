@@ -29,6 +29,6 @@ export function inFrame({ frame }: Pick<BoardPlan, 'frame'>, coord: IHexCoordina
 export function isOpenGround(plan: BoardPlan, coord: IHexCoordinates): boolean {
   const cell = plan.cellMap.get(coord);
   return (
-    !!cell?.exists && !plan.border.has(coordinateKey(coord)) && isTerrainPassable(cell.terrain)
+    !!cell?.exists && !plan.border.has(coordinateKey(coord)) && isTerrainPassable(cell.cellType)
   );
 }

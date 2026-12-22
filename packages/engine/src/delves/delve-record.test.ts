@@ -242,7 +242,7 @@ describe('the recipe version', () => {
         expect(currentLevelOf(record).recipeVersion).toBe(recipe.version);
         const world = createDelveWorld(record, HERO, NO_GEAR, testGame());
         expect(world.descriptor).toMatchObject({ version: recipe.version, params: { tier } });
-        expect(world.map.cells[0].hexBackgroundImagePath).toBe(recipe.background);
+        expect(world.map.background).toBe(recipe.background);
       }
     } finally {
       BOARD_MODELS[profile.caveRecipe] = model;

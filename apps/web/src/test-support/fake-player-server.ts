@@ -189,11 +189,11 @@ export function fakeStoredWorldOf(locationKey: string): ServerWorld | null {
 
 export function fakeConnector(location: string, side: 'N' | 'S') {
   const { map } = fakeStoredWorldOf(location)!;
-  const exit = map.cells.find((tile) => tile.exit === side)!;
+  const exit = map.cells.find((tile) => tile.mapConnector === side)!;
   const board = boardCellsWithTokens(map);
   const from = getHexNeighbors(exit.coordinates)
     .map((at) => map.tileAt(at))
-    .find((tile) => !tile?.exit && canEnter(tile, HERO_ARRIVAL, board))!.coordinates;
+    .find((tile) => !tile?.mapConnector && canEnter(tile, HERO_ARRIVAL, board))!.coordinates;
   return { target: exit.coordinates, from };
 }
 

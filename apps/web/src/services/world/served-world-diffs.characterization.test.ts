@@ -104,7 +104,7 @@ describe('world command snapshot', () => {
     const target = world.map.cells.find(
       (tile) =>
         neighbours.has(coordinateKey(tile.coordinates)) &&
-        tile.terrain === 'ground' &&
+        tile.cellType === 'ground' &&
         !tokenIdOn(world.map, tile) &&
         getHexNeighbors(tile.coordinates).some((at) => hidden.has(coordinateKey(at))),
     )!.coordinates;

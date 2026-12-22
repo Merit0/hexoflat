@@ -51,11 +51,11 @@ describe('mountain (a rock wall you can mine through)', () => {
       const mineable = map.cells.filter(
         (t) => tokenOn(map, t)?.hexobjectKey === HEXOBJECT_KEYS.MOUNTAIN,
       );
-      const border = map.cells.filter((t) => t.terrain === 'mountain');
+      const border = map.cells.filter((t) => t.cellType === 'mountain');
 
       expect(mineable.length).toBeGreaterThan(20);
       expect(border.length).toBeGreaterThan(20);
-      expect(mineable.every((t) => t.isRevealed && t.terrain === 'ground')).toBe(true);
+      expect(mineable.every((t) => t.isRevealed && t.cellType === 'ground')).toBe(true);
       expect(border.every((t) => t.isRevealed && tokenIdOn(map, t) === null)).toBe(true);
     },
   );

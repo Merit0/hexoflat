@@ -151,7 +151,7 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
           tile.coordinates.columnIndex === hex.columnIndex &&
           tile.coordinates.rowIndex === hex.rowIndex &&
           tokenIdOn(camp.map, tile) === null &&
-          tile.terrain === 'ground',
+          tile.cellType === 'ground',
       ),
     )!;
     api.teleportHero(camp, { ...stand });

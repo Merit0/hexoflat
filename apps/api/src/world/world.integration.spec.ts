@@ -112,7 +112,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return !!tile && tokenIdOn(loaded.map, tile) === null && tile.terrain === 'ground';
+      return !!tile && tokenIdOn(loaded.map, tile) === null && tile.cellType === 'ground';
     })!;
     const tile = loaded.map.cells.find(
       (t) =>
@@ -204,7 +204,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
         !!tile &&
         tile.isRevealed &&
         tokenIdOn(loaded.map, tile) === null &&
-        tile.terrain === 'ground'
+        tile.cellType === 'ground'
       );
     })!;
   }
@@ -258,7 +258,6 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     );
     held.map.tileAt(proofStart)!.isRevealed = true;
     held.map.tileAt(proofStep)!.isRevealed = true;
-    held.map.tileAt(proofStep)!.movementBlocked = false;
     held.map.tileAt(proofHidden)!.isRevealed = false;
     return { player: { ...player, expeditionId }, held };
   }
@@ -389,7 +388,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
   it('REQ-MOVE-39 refuses a KNOWLEDGE step onto an impassable explored hex', async () => {
     const { player, held } = await reachProof();
     await storeHeroOn(kit.db, player, held, proofStart);
-    using blocked = withLoadedTestCell(held.mapId, proofStep, { terrain: 'water' });
+    using blocked = withLoadedTestCell(held.mapId, proofStep, { cellType: 'water' });
 
     const moved = await knowledgeStep(player.userId, player.heroId, proofStep);
 
@@ -541,7 +540,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const hidden = held.map.cells.find(
       (tile) =>
         tile !== approach &&
-        tile.terrain === 'ground' &&
+        tile.cellType === 'ground' &&
         getHexNeighbors(exit.coordinates).some(
           (hex) => coordinateKey(tile.coordinates) === coordinateKey(hex),
         ),
@@ -660,7 +659,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
         legend[grid[rowIndex][columnIndex]]?.hexobjectKey === key,
     )!;
     const approach = getHexNeighbors(spot).find(
-      (hex) => held.map.tileAt(hex)?.terrain === 'ground',
+      (hex) => held.map.tileAt(hex)?.cellType === 'ground',
     )!;
     await storeHeroOn(kit.db, { heroId, expeditionId }, held, approach);
     const loadWorldDocument = worldDocuments.loadWorldDocument;
@@ -793,7 +792,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
     const held = await readStoredWorld(kit.db, expeditionId, entered.hero!.mapId);
     const target = await firstStepTarget(userId, heroId);
-    using connector = withLoadedTestCell(held.mapId, target, { exit: 'N' });
+    using connector = withLoadedTestCell(held.mapId, target, { mapConnector: 'N' });
 
     const result = await send(userId, heroId, 'WORLD_MOVE_TO', { target });
 
@@ -1168,7 +1167,10 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
       return (
-        !!tile && tile.terrain === 'ground' && tokenIdOn(held.map, tile) === null && !tile.exit
+        !!tile &&
+        tile.cellType === 'ground' &&
+        tokenIdOn(held.map, tile) === null &&
+        !tile.mapConnector
       );
     })!;
 

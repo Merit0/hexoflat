@@ -277,7 +277,7 @@ export function throughEntrance(table: JourneyTable, path: string): JourneyRow {
       (tile) =>
         coordinateKey(tile.coordinates) === coordinateKey(hex) &&
         tokenIdOn(table.run.world.map, tile) === null &&
-        tile.terrain === 'ground',
+        tile.cellType === 'ground',
     ),
   )!;
   teleportHero(table.run.world, { ...beside });
@@ -287,7 +287,7 @@ export function throughEntrance(table: JourneyTable, path: string): JourneyRow {
 
 export function acrossEdge(table: JourneyTable, path: string, column: number): JourneyRow {
   const exit = table.run.world.map.cells.find(
-    (tile) => tile.exit && tile.coordinates.columnIndex === column,
+    (tile) => tile.mapConnector && tile.coordinates.columnIndex === column,
   )!;
   teleportHero(table.run.world, { ...exit.coordinates });
   const move = moveOf(table, path, 'EDGE');
@@ -297,7 +297,12 @@ export function acrossEdge(table: JourneyTable, path: string, column: number): J
 function freeBeside(world: ServerWorld): IHexCoordinates {
   return getHexNeighbors(world.heroCoordinates!).find((hex) => {
     const tile = world.map.cells.find((t) => coordinateKey(t.coordinates) === coordinateKey(hex));
-    return !!tile && tile.terrain === 'ground' && tokenIdOn(world.map, tile) === null && !tile.exit;
+    return (
+      !!tile &&
+      tile.cellType === 'ground' &&
+      tokenIdOn(world.map, tile) === null &&
+      !tile.mapConnector
+    );
   })!;
 }
 

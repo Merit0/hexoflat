@@ -32,7 +32,7 @@ export async function arriveAtQuestEntrance(
       (tile) =>
         coordinateKey(tile.coordinates) === coordinateKey(hex) &&
         tokenIdOn(held.map, tile) === null &&
-        isTerrainPassable(tile.terrain),
+        isTerrainPassable(tile.cellType),
     ),
   );
   teleportHero(held, adjacent ? stand! : marker.coordinates);

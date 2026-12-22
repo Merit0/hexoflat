@@ -18,7 +18,7 @@ function chestRooms(seed: string) {
   return chests.map((chest) => ({
     free: getHexNeighbors(chest.coordinates).filter((coord) => {
       const tile = byKey.get(coordinateKey(coord));
-      return !!tile && isTerrainPassable(tile.terrain) && tokenIdOn(built.map, tile) === null;
+      return !!tile && isTerrainPassable(tile.cellType) && tokenIdOn(built.map, tile) === null;
     }).length,
   }));
 }
@@ -45,7 +45,7 @@ describe('the cave chest after the generator rule (REQ-LOOT-064)', () => {
       expect(chests).toHaveLength(1);
       const open = getHexNeighbors(chests[0].coordinates).filter((coord) => {
         const tile = byKey.get(coordinateKey(coord));
-        return !!tile && isTerrainPassable(tile.terrain) && tokenIdOn(map, tile) === null;
+        return !!tile && isTerrainPassable(tile.cellType) && tokenIdOn(map, tile) === null;
       });
       expect(open.length).toBeGreaterThanOrEqual(3);
     }

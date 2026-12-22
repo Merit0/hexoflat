@@ -16,7 +16,7 @@ const STANDABLE = HEXOBJECT_KEYS.GRAVE;
 const GATE = HEXOBJECT_KEYS.HOMELAND_GATE;
 
 function cell(overrides: Partial<BoardCell> = {}): BoardCell {
-  return { coordinates: AT, isRevealed: true, terrain: 'ground', ...overrides };
+  return { coordinates: AT, isRevealed: true, cellType: 'ground', ...overrides };
 }
 
 const holding = (key: THexobjectKey) => HexObjectFactory.create(fixtureTokenId(key, AT), key);
@@ -37,10 +37,9 @@ function placeAt(map: ReturnType<typeof buildMap>, at: typeof AT, key: THexobjec
 }
 
 describe('tokens decide which board cells are occupied', () => {
-  it('cellBlocked: a solid token, loot or a movement block blocks; a standable token does not', () => {
+  it('cellBlocked: a solid token or loot blocks; a standable token does not', () => {
     expect(holding(SOLID).collision).toBe(EHexCollision.SOLID);
     expect(cellBlocked(cell(), 'PLAYER', under(SOLID))).toBe(true);
-    expect(cellBlocked(cell({ movementBlocked: true }))).toBe(true);
     expect(cellBlocked(cell(), 'PLAYER', under(LOOSE))).toBe(true);
     expect(cellBlocked(cell(), 'PLAYER', under(STANDABLE))).toBe(false);
     expect(cellBlocked(cell())).toBe(false);
@@ -55,48 +54,45 @@ describe('REQ-PLACE what a cell accepts', () => {
   it('REQ-PLACE-01 canPlaceToken LOOT_DROP: passable terrain and no visible token', () => {
     expect(canPlaceToken(cell(), HEXOBJECT_KEYS.DELVE_KEY, under())).toBe(true);
     expect(canPlaceToken(cell(), HEXOBJECT_KEYS.DELVE_KEY, under(LOOSE))).toBe(false);
-    expect(canPlaceToken(cell({ terrain: 'water' }), HEXOBJECT_KEYS.DELVE_KEY, under())).toBe(
+    expect(canPlaceToken(cell({ cellType: 'water' }), HEXOBJECT_KEYS.DELVE_KEY, under())).toBe(
       false,
     );
-    expect(canPlaceToken(cell({ movementBlocked: true }), HEXOBJECT_KEYS.DELVE_KEY, under())).toBe(
+    expect(canPlaceToken(cell({ cellType: undefined }), HEXOBJECT_KEYS.DELVE_KEY, under())).toBe(
       true,
     );
-    expect(canPlaceToken(cell({ terrain: undefined }), HEXOBJECT_KEYS.DELVE_KEY, under())).toBe(
-      true,
-    );
-    expect(canPlaceToken(cell({ exit: 'N' }), HEXOBJECT_KEYS.DELVE_KEY, concealing(LOOSE))).toBe(
-      true,
-    );
+    expect(
+      canPlaceToken(cell({ mapConnector: 'N' }), HEXOBJECT_KEYS.DELVE_KEY, concealing(LOOSE)),
+    ).toBe(true);
   });
 
-  it('REQ-PLACE-02 canPlaceToken PORTAL: plain ground, no exit, no visible token, no movement block', () => {
+  it('REQ-PLACE-02 canPlaceToken PORTAL: plain ground, no exit, no visible token', () => {
     expect(canPlaceToken(cell(), HEXOBJECT_KEYS.RETURN_PORTAL, under())).toBe(true);
-    expect(canPlaceToken(cell({ terrain: 'rubble' }), HEXOBJECT_KEYS.RETURN_PORTAL, under())).toBe(
+    expect(canPlaceToken(cell({ cellType: 'rubble' }), HEXOBJECT_KEYS.RETURN_PORTAL, under())).toBe(
       false,
     );
-    expect(canPlaceToken(cell({ exit: 'N' }), HEXOBJECT_KEYS.RETURN_PORTAL, under())).toBe(false);
+    expect(canPlaceToken(cell({ mapConnector: 'N' }), HEXOBJECT_KEYS.RETURN_PORTAL, under())).toBe(
+      false,
+    );
     expect(canPlaceToken(cell(), HEXOBJECT_KEYS.RETURN_PORTAL, under(LOOSE))).toBe(false);
     expect(
-      canPlaceToken(cell({ movementBlocked: true }), HEXOBJECT_KEYS.RETURN_PORTAL, under()),
+      canPlaceToken(cell({ cellType: undefined }), HEXOBJECT_KEYS.RETURN_PORTAL, under()),
     ).toBe(false);
-    expect(canPlaceToken(cell({ terrain: undefined }), HEXOBJECT_KEYS.RETURN_PORTAL, under())).toBe(
-      false,
-    );
     expect(canPlaceToken(cell(), HEXOBJECT_KEYS.RETURN_PORTAL, concealing(LOOSE))).toBe(true);
   });
 
-  it('REQ-PLACE-03 canPlaceToken REGROWTH: no visible token and no movement block on any terrain', () => {
+  it('REQ-PLACE-03 canPlaceToken REGROWTH: no visible token on any terrain', () => {
     expect(canPlaceToken(cell(), HEXOBJECT_KEYS.TREE, under())).toBe(true);
-    expect(canPlaceToken(cell({ terrain: 'water' }), HEXOBJECT_KEYS.TREE, under())).toBe(true);
+    expect(canPlaceToken(cell({ cellType: 'water' }), HEXOBJECT_KEYS.TREE, under())).toBe(true);
     expect(canPlaceToken(cell(), HEXOBJECT_KEYS.TREE, under(LOOSE))).toBe(false);
-    expect(canPlaceToken(cell({ movementBlocked: true }), HEXOBJECT_KEYS.TREE, under())).toBe(
-      false,
+    expect(canPlaceToken(cell({ mapConnector: 'N' }), HEXOBJECT_KEYS.TREE, concealing(LOOSE))).toBe(
+      true,
     );
-    expect(canPlaceToken(cell({ exit: 'N' }), HEXOBJECT_KEYS.TREE, concealing(LOOSE))).toBe(true);
   });
 
   it('REQ-PLACE-04 a token without placement restrictions still requires no visible token', () => {
-    expect(canPlaceToken(cell({ terrain: 'water', exit: 'N' }), STANDABLE, under())).toBe(true);
+    expect(canPlaceToken(cell({ cellType: 'water', mapConnector: 'N' }), STANDABLE, under())).toBe(
+      true,
+    );
     const map = buildMap();
     const tile = placeAt(map, AT, SOLID);
     expect(canPlaceToken(tile, STANDABLE, boardCellsWithTokens(map))).toBe(false);

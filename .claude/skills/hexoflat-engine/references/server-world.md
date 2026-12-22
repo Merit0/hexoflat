@@ -52,8 +52,8 @@ SEED-1 keeps `worldSeed` and the recipe descriptor's `seed` in the server docume
 
 `AMBUSH` and `BATTLE_REQUESTED` reach the client with an empty payload. `SQUAD_SCOUTED` and `SQUAD_DEFEATED` carry an empty payload for squads visible at command start. `WorldService` keeps the internal events and records the projection context in the command journal so retries use the original visibility. T8-4c: the player, quest and world services replay a `commandId` only when the journaled `aggregateKind` and command type match; otherwise they refuse with `FORBIDDEN`.
 
-The stored world reader accepts `board-cells-v3` and `static-board-cells-v3`. The API checks the format before reading the content version. An unknown format raises `SAVE_FORMAT_UNSUPPORTED`. Invalid contents in a recognized format raise `SAVE_DOCUMENT_INVALID`.
+The stored world reader accepts `board-cells-v4` and `static-board-cells-v3`. The API checks the format before reading the content version. An unknown format raises `SAVE_FORMAT_UNSUPPORTED`. Invalid contents in a recognized format raise `SAVE_DOCUMENT_INVALID`.
 
-- Generated `board-cells-v3` documents store the complete cell data under `board.cells`.
+- Generated `board-cells-v4` documents store the complete cell data under `board.cells`.
 - Static `static-board-cells-v3` documents store the drawing hash in `board.schemaVersion` and the revealed cell state; geometry always comes from the drawing. Drawing reload keeps the nearest-open-cell arrival rule.
 - The API saves the token stacks of a board in `srv-placement` and the game-wide Croupier serial in `srv-croupier` (`placement-documents.ts`). The board codecs omit it and the client projection never sees it. Read the serial in `expeditionGame(tx, expeditionId)`; `saveWorldDocument` saves changes in the same transaction.

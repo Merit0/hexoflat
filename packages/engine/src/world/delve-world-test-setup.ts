@@ -61,7 +61,7 @@ export function freeBeside(world: ServerWorld) {
         (hex) => coordinateKey(hex) === coordinateKey(tile.coordinates),
       ) &&
       tokenIdOn(world.map, tile) === null &&
-      tile.terrain === 'ground',
+      tile.cellType === 'ground',
   )!;
 }
 
@@ -127,7 +127,7 @@ export function standBeside(world: ServerWorld, key: THexobjectKey) {
     (cell) =>
       near.has(coordinateKey(cell.coordinates)) &&
       tokenIdOn(world.map, cell) === null &&
-      cell.terrain === 'ground',
+      cell.cellType === 'ground',
   )!;
   teleportHero(world, { ...tile.coordinates });
   return gate;

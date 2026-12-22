@@ -30,7 +30,7 @@ function board(locationKey: 'camping' | 'silesia', mapId: string, game: GameBoar
     NO_GEAR,
     game,
   );
-  const ground = world.map.cells.find((tile) => tile.terrain === 'ground')!;
+  const ground = world.map.cells.find((tile) => tile.cellType === 'ground')!;
   placeNewTestToken(world.map, ground, HEXOBJECT_KEYS.TREE);
   return world;
 }

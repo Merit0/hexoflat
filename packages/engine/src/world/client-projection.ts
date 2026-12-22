@@ -48,17 +48,16 @@ function projectDescriptorForClient(descriptor: BoardDescriptor | null) {
 
 function projectRevealedCell(
   boardId: string,
-  tile: Pick<ISerializedHexTile, 'coordinates' | 'terrain' | 'exit' | 'regionId'>,
-  background: string | undefined,
+  tile: Pick<ISerializedHexTile, 'coordinates' | 'cellType' | 'mapConnector'>,
+  background: string,
 ): Extract<ClientCellView, { kind: 'revealed' }> {
   if (!tile.coordinates) throw new InvalidClientCellError(boardId, 'coordinates');
   if (!background) throw new InvalidClientCellError(boardId, 'background');
   return {
     kind: 'revealed',
     coordinates: { ...tile.coordinates },
-    cellType: tile.terrain ?? DEFAULT_TERRAIN,
-    mapConnector: tile.exit ?? null,
-    regionId: tile.regionId ?? null,
+    cellType: tile.cellType ?? DEFAULT_TERRAIN,
+    mapConnector: tile.mapConnector ?? null,
     background,
   };
 }
@@ -74,14 +73,14 @@ export function revealedCellsOf(
       ({ isRevealed, coordinates }) =>
         isRevealed && previouslyHidden.has(coordinateKey(coordinates)),
     )
-    .map((tile) => projectRevealedCell(world.mapId, tile, tile.hexBackgroundImagePath));
+    .map((tile) => projectRevealedCell(world.mapId, tile, world.map.background));
 }
 
 export function projectWorldForClient(world: ReturnType<typeof serializeWorld>, view: BoardView) {
   const board = projectedBoardOf(world, view);
   const cells = world.map.tiles.map((tile): ClientCellView => {
     if (board !== 'FOGGED' || tile.isRevealed)
-      return projectRevealedCell(world.mapId, tile, tile.imagePath);
+      return projectRevealedCell(world.mapId, tile, world.map.background);
     if (!tile.coordinates) throw new InvalidClientCellError(world.mapId, 'coordinates');
     return { kind: 'hidden', coordinates: { ...tile.coordinates } };
   });

@@ -47,7 +47,7 @@ describe('what an action costs, from content and the location only', () => {
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return !!tile && tokenIdOn(world.map, tile) === null && tile.terrain === 'ground';
+      return !!tile && tokenIdOn(world.map, tile) === null && tile.cellType === 'ground';
     })!;
     const tile = world.map.cells.find(
       (t) =>

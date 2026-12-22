@@ -80,7 +80,7 @@ describe.skipIf(!inject('dbAvailable'))(
         boardId: string;
       };
 
-      expect(await storedDocument(player, boardId)).toMatchObject({ format: 'board-cells-v3' });
+      expect(await storedDocument(player, boardId)).toMatchObject({ format: 'board-cells-v4' });
       await expectSameBytes(player, 'cave', boardId);
     });
   },

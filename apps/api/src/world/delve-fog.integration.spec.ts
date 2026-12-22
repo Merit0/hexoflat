@@ -92,9 +92,9 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     return held.map.cells.find(
       (tile) =>
         same(tile.coordinates, at) &&
-        tile.terrain === 'ground' &&
+        tile.cellType === 'ground' &&
         tokenIdOn(held.map, tile) === null &&
-        !tile.exit,
+        !tile.mapConnector,
     );
   }
 
@@ -194,8 +194,8 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     const player = await heroInDelve();
     const raw = serializeWorld(await heldWorld(player));
     const client = await snapshotOf(player);
-    expect(raw.map.tiles.some((tile) => tile.secretPathNumber)).toBe(true);
-    expect(JSON.stringify(client.cells)).not.toContain('secretPathNumber');
+    expect(raw.entryPuzzle?.choices.length).toBeGreaterThan(0);
+    expect(JSON.stringify(client.cells)).not.toContain('choices');
   });
 
   it('REQ-GEN-FOG-12 an old delve world without a descriptor is projected fogged', async () => {

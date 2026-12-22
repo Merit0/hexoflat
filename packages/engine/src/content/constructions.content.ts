@@ -290,21 +290,6 @@ export const CONSTRUCTION_CONTENT = {
     },
   },
 
-  [HEXOBJECT_KEYS.STONE_WALL]: {
-    hexobjectKey: HEXOBJECT_KEYS.STONE_WALL,
-    dimension: EDimension.EARTH,
-    tags: ['blocker'],
-    groupType: EHexobjectGroup.CONSTRUCTION,
-    isInteractable: false,
-    title: 'Stone Wall',
-    subtitle: 'Impassable',
-    description: 'A wall of solid stone.',
-    collision: EHexCollision.SOLID,
-    spritePath: '/hex-assets/hex-resources/rock-token-image.png',
-    construction: { integrity: 1000, isLocked: false },
-    battle: { blocks: true },
-  },
-
   saw: {
     hexobjectKey: 'saw',
     dimension: EDimension.UNDERWORLD,
@@ -331,7 +316,7 @@ export const CONSTRUCTION_CONTENT = {
 
   [HEXOBJECT_KEYS.RETURN_PORTAL]: {
     hexobjectKey: HEXOBJECT_KEYS.RETURN_PORTAL,
-    placement: { terrain: 'ground', avoidExit: true, requiresUnblocked: true },
+    placement: { terrain: 'ground', avoidExit: true },
     dimension: EDimension.HEAVEN,
     tags: ['portal'],
     groupType: EHexobjectGroup.CONSTRUCTION,

@@ -75,7 +75,6 @@ export type BattleCapabilities = z.infer<typeof battleCapabilitiesSchema>;
 const tokenPlacementSchema = z.strictObject({
   terrain: z.enum(['PASSABLE', ...TERRAIN_IDS]).optional(),
   avoidExit: z.boolean().optional(),
-  requiresUnblocked: z.boolean().optional(),
 });
 
 const baseContentFields = {

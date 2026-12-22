@@ -104,7 +104,7 @@ it('REQ-SAVE-27 a current srv-quest whose run still holds ground loot is a damag
   expect(() => parseQuestRunDoc(JSON.stringify(damaged))).toThrow(
     expect.objectContaining({ code: 'SAVE_DOCUMENT_INVALID' }),
   );
-  expect(stored).toMatchObject({ version: 4 });
+  expect(stored).toMatchObject({ version: 5 });
 });
 
 it('REQ-SAVE-29 an srv-quest version 2 with board tokens is an unsupported format', () => {

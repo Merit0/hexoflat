@@ -28,7 +28,7 @@ function withoutImages(world: ServerWorld) {
   const json = serializeWorld(world);
   return JSON.stringify({
     ...json,
-    map: { ...json.map, tiles: json.map.tiles.map((tile) => ({ ...tile, imagePath: '' })) },
+    map: { ...json.map, background: '' },
   });
 }
 
@@ -88,7 +88,7 @@ describe('a step on the server map', () => {
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return tile?.isRevealed && tokenIdOn(world.map, tile) === null && tile.terrain === 'ground';
+      return tile?.isRevealed && tokenIdOn(world.map, tile) === null && tile.cellType === 'ground';
     });
 
   it('moves the hero, reveals what he now sees, reports newly revealed cells and counts the step', () => {
@@ -133,7 +133,7 @@ describe('a step on the server map', () => {
         !!tile &&
         (!tile.isRevealed ||
           tokenOn(world.map, tile)?.collision === EHexCollision.SOLID ||
-          tile.terrain !== 'ground')
+          tile.cellType !== 'ground')
       );
     });
     if (!blocked) return;
@@ -158,7 +158,7 @@ describe('an action on the server map', () => {
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return !!tile && tokenIdOn(world.map, tile) === null && tile.terrain === 'ground';
+      return !!tile && tokenIdOn(world.map, tile) === null && tile.cellType === 'ground';
     })!;
     const tile = world.map.cells.find(
       (t) =>

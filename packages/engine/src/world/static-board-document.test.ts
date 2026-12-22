@@ -85,16 +85,16 @@ describe('STATIC-BOARD:state a drawing edit reaches an old save (M4)', () => {
   it('STATIC-BOARD:state a new exit in the drawing appears in a board saved before it', () => {
     redrawSilesia([{ at: SOUTH_EXIT, symbol: '^' }]);
     const old = silesia();
-    expect(tileAt(old, SOUTH_EXIT)?.exit).toBeUndefined();
+    expect(tileAt(old, SOUTH_EXIT)?.mapConnector).toBeUndefined();
     const stored = save(old);
     vi.restoreAllMocks();
 
     const loaded = load(stored);
-    expect(tileAt(loaded, SOUTH_EXIT)!.exit).toBe(
+    expect(tileAt(loaded, SOUTH_EXIT)!.mapConnector).toBe(
       tileAt(createServerWorld('silesia', 'fresh', 'seed', HERO, NO_GEAR, testGame()), SOUTH_EXIT)!
-        .exit,
+        .mapConnector,
     );
-    expect(tileAt(loaded, SOUTH_EXIT)!.exit).toBeDefined();
+    expect(tileAt(loaded, SOUTH_EXIT)!.mapConnector).toBeDefined();
   });
 
   it('STATIC-BOARD:state a hero on a cell the new drawing blocks stands on the nearest open cell', () => {

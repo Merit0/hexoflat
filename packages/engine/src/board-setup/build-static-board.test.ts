@@ -26,8 +26,8 @@ describe('buildStaticBoard', () => {
   it('turns the drawn mountains and water into terrain', () => {
     const { map } = buildStaticBoard(SILESIA_BOARD);
 
-    expect(map.cells.some((tile) => tile.terrain === 'mountain')).toBe(true);
-    expect(map.cells.some((tile) => tile.terrain === 'water')).toBe(true);
+    expect(map.cells.some((tile) => tile.cellType === 'mountain')).toBe(true);
+    expect(map.cells.some((tile) => tile.cellType === 'water')).toBe(true);
   });
 
   it('is identical on every call and its drawingHash is stable', () => {

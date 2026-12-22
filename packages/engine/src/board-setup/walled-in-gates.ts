@@ -11,7 +11,8 @@ export function walledInExits<T extends BoardCell>(board: BoardCells<T>): T[] {
   const cells = cellIndexOf(board);
   return board.cells.filter(
     (cell) =>
-      !!cell.exit && enterableNeighbours(cells, cell.coordinates, HERO_ARRIVAL, board).length === 0,
+      !!cell.mapConnector &&
+      enterableNeighbours(cells, cell.coordinates, HERO_ARRIVAL, board).length === 0,
   );
 }
 
@@ -22,8 +23,8 @@ export function assertExitsStandable(board: BoardCells, drawingId: string): void
     'EXIT_WALLED_IN',
     walled
       .map(
-        ({ exit, coordinates }) =>
-          `static drawing "${drawingId}": exit ${exit} at ${coordinates.columnIndex}:${coordinates.rowIndex} has no cell to stand on beside it`,
+        ({ mapConnector, coordinates }) =>
+          `static drawing "${drawingId}": exit ${mapConnector} at ${coordinates.columnIndex}:${coordinates.rowIndex} has no cell to stand on beside it`,
       )
       .join('\n'),
   );

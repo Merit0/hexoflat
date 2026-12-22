@@ -1,23 +1,16 @@
-import type { SecretPathNumber } from './hex-tile-model';
 import { Complexity } from '../../enums/complexity';
 import { HexTileModel } from './hex-tile-model';
 import { plainCopy } from '../../utils/plain-copy';
 import { IHexCoordinates } from '../interfaces/hex-tile-config-interface';
-import type { RouteName } from '../route-name';
 import { DEFAULT_TERRAIN, type TerrainId } from '../../boards/terrain';
 import type { ExitSide } from '../../boards/exits';
 export type TFogPolicy = 'FOG' | 'ALL_REVEALED';
 
 export interface ISerializedHexTile {
-  imagePath?: string;
-  tileKey?: RouteName | null;
   coordinates?: IHexCoordinates;
   isRevealed?: boolean;
-  movementBlocked?: boolean;
-  terrain?: TerrainId;
-  exit?: ExitSide;
-  regionId?: string;
-  secretPathNumber?: SecretPathNumber;
+  cellType?: TerrainId;
+  mapConnector?: ExitSide;
 }
 
 export interface ISerializedHexMap {
@@ -25,6 +18,7 @@ export interface ISerializedHexMap {
   width: number;
   height: number;
   complexity: Complexity;
+  background: string;
   tiles: ISerializedHexTile[];
   fogPolicy?: TFogPolicy;
 }
@@ -39,6 +33,7 @@ export interface BoardSpec extends BoardIdentity {
   readonly width: number;
   readonly height: number;
   readonly complexity?: Complexity;
+  readonly background?: string;
   readonly fogPolicy?: TFogPolicy;
   readonly cells: readonly HexTileModel[];
 }
@@ -50,6 +45,7 @@ export default class HexMapModel {
   readonly width: number;
   readonly height: number;
   readonly complexity: Complexity;
+  readonly background: string;
   readonly fogPolicy: TFogPolicy;
   readonly cells: readonly HexTileModel[];
 
@@ -60,6 +56,7 @@ export default class HexMapModel {
     this.width = spec.width;
     this.height = spec.height;
     this.complexity = spec.complexity ?? Complexity.NORMAL;
+    this.background = spec.background ?? '';
     this.fogPolicy = spec.fogPolicy ?? 'FOG';
     this.cells = [...spec.cells];
   }
@@ -77,17 +74,13 @@ export default class HexMapModel {
       width: this.width,
       height: this.height,
       complexity: this.complexity,
+      background: this.background,
       fogPolicy: this.fogPolicy,
       tiles: this.cells.map((t) => ({
-        imagePath: t.hexBackgroundImagePath,
-        tileKey: t.tileKey,
         coordinates: t.coordinates,
         isRevealed: t.isRevealed,
-        ...(t.movementBlocked ? { movementBlocked: true } : {}),
-        ...(t.terrain === DEFAULT_TERRAIN ? {} : { terrain: t.terrain }),
-        ...(t.exit ? { exit: t.exit } : {}),
-        ...(t.regionId ? { regionId: t.regionId } : {}),
-        ...(t.secretPathNumber ? { secretPathNumber: t.secretPathNumber } : {}),
+        ...(t.cellType === DEFAULT_TERRAIN ? {} : { cellType: t.cellType }),
+        ...(t.mapConnector ? { mapConnector: t.mapConnector } : {}),
       })),
     });
   }
@@ -99,6 +92,7 @@ export default class HexMapModel {
       width: raw.width,
       height: raw.height,
       complexity: raw.complexity,
+      background: raw.background,
       fogPolicy: raw.fogPolicy,
       cells: raw.tiles.map(tileFromJSON),
     });
@@ -108,8 +102,5 @@ export default class HexMapModel {
 function tileFromJSON(saved: ISerializedHexTile): HexTileModel {
   const tile = new HexTileModel(saved);
   tile.isRevealed = saved.isRevealed ?? false;
-  tile.hexBackgroundImagePath = saved.imagePath ?? '';
-  tile.movementBlocked = saved.movementBlocked ?? false;
-  tile.secretPathNumber = saved.secretPathNumber;
   return tile;
 }

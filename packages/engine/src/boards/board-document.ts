@@ -8,13 +8,9 @@ import { TERRAIN_IDS } from './terrain';
 const cellKeySchema = z.string().regex(/^\d+:\d+$/);
 
 export const boardDocumentCellSchema = z.strictObject({
-  imagePath: z.string().min(1).optional(),
   isRevealed: z.literal(true).optional(),
-  movementBlocked: z.literal(true).optional(),
-  terrain: z.enum(TERRAIN_IDS).optional(),
-  exit: z.enum(EXIT_SIDES).optional(),
-  regionId: z.string().min(1).optional(),
-  secretPathNumber: z.strictObject({ value: z.number(), hint: z.boolean() }).optional(),
+  cellType: z.enum(TERRAIN_IDS).optional(),
+  mapConnector: z.enum(EXIT_SIDES).optional(),
 });
 export type BoardDocumentCell = z.infer<typeof boardDocumentCellSchema>;
 
@@ -23,6 +19,7 @@ export const boardDocumentSchema = z.strictObject({
   width: z.number().int().nonnegative(),
   height: z.number().int().nonnegative(),
   complexity: z.enum(Complexity),
+  background: z.string(),
   fogPolicy: z.enum(['FOG', 'ALL_REVEALED']),
   cells: z.record(cellKeySchema, boardDocumentCellSchema),
 });
@@ -39,13 +36,9 @@ export class BoardDocumentError extends Error {
 
 function cellOf(tile: ISerializedHexTile): BoardDocumentCell {
   return {
-    ...(tile.imagePath ? { imagePath: tile.imagePath } : {}),
     ...(tile.isRevealed ? { isRevealed: true as const } : {}),
-    ...(tile.movementBlocked ? { movementBlocked: true as const } : {}),
-    ...(tile.terrain ? { terrain: tile.terrain } : {}),
-    ...(tile.exit ? { exit: tile.exit } : {}),
-    ...(tile.regionId ? { regionId: tile.regionId } : {}),
-    ...(tile.secretPathNumber ? { secretPathNumber: { ...tile.secretPathNumber } } : {}),
+    ...(tile.cellType ? { cellType: tile.cellType } : {}),
+    ...(tile.mapConnector ? { mapConnector: tile.mapConnector } : {}),
   };
 }
 
@@ -57,6 +50,7 @@ export function boardDocumentOf(json: ISerializedHexMap): BoardDocument {
     width: json.width,
     height: json.height,
     complexity: json.complexity,
+    background: json.background,
     fogPolicy: json.fogPolicy ?? 'FOG',
     cells,
   };
@@ -64,14 +58,10 @@ export function boardDocumentOf(json: ISerializedHexMap): BoardDocument {
 
 function tileOf(key: string, cell: BoardDocumentCell): ISerializedHexTile {
   return {
-    imagePath: cell.imagePath ?? '',
     coordinates: parseCoordinateKey(key),
     isRevealed: cell.isRevealed ?? false,
-    ...(cell.movementBlocked ? { movementBlocked: true } : {}),
-    ...(cell.terrain ? { terrain: cell.terrain } : {}),
-    ...(cell.exit ? { exit: cell.exit } : {}),
-    ...(cell.regionId ? { regionId: cell.regionId } : {}),
-    ...(cell.secretPathNumber ? { secretPathNumber: { ...cell.secretPathNumber } } : {}),
+    ...(cell.cellType ? { cellType: cell.cellType } : {}),
+    ...(cell.mapConnector ? { mapConnector: cell.mapConnector } : {}),
   };
 }
 
@@ -82,6 +72,7 @@ export function boardJsonOf(document: BoardDocument): ISerializedHexMap {
     width: document.width,
     height: document.height,
     complexity: document.complexity,
+    background: document.background,
     fogPolicy: document.fogPolicy,
     tiles,
   };

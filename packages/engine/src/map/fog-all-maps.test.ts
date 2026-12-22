@@ -57,7 +57,7 @@ describe('one fog rule for every board', () => {
       const before = revealedKeys(map);
       const floor = map.cells.find(
         (tile) =>
-          !isTerrainAlwaysVisible(tile.terrain) && !before.has(coordinateKey(tile.coordinates)),
+          !isTerrainAlwaysVisible(tile.cellType) && !before.has(coordinateKey(tile.coordinates)),
       )!;
 
       revealHeroSight(map, floor.coordinates, NO_GEAR);

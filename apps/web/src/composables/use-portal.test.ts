@@ -44,7 +44,7 @@ it('REQ-BOARD-013 applies the server portal closure after crossing an atlas exit
   const map = fakeStoredWorldOf('silesia')!.map;
   const portalTarget = getHexNeighbors(board.heroCoordinates!).find((at) => {
     const tile = map.tileAt(at);
-    return tile?.terrain === 'ground' && !tile.exit && !tokenIdOn(map, tile);
+    return tile?.cellType === 'ground' && !tile.mapConnector && !tokenIdOn(map, tile);
   })!;
   const opened = await sendWorldCommand('WORLD_PORTAL_OPEN', {
     expectedMapId: board.boardId,

@@ -18,38 +18,22 @@ export interface SeekerEntrance {
   start: IHexCoordinates;
 }
 
-function backgroundOf(world: Pick<ServerWorld, 'map'>, doorKey: string): string {
-  const tiles = world.map.cells;
-  const ground = tiles.find(
-    (tile) =>
-      isTerrainPassable(tile.terrain) &&
-      coordinateKey(tile.coordinates) !== doorKey &&
-      tile.hexBackgroundImagePath,
-  );
-  return (
-    ground?.hexBackgroundImagePath ||
-    tiles.find((tile) => tile.hexBackgroundImagePath)?.hexBackgroundImagePath ||
-    '/hex-assets/board-hexes/stone-hex.png'
-  );
-}
-
 export function cloneWorldField(
   world: Pick<ServerWorld, 'locationKey' | 'descriptor' | 'dropContext' | 'map'>,
   door: IHexCoordinates,
 ): SeekerField {
-  const doorKey = coordinateKey(door);
   return {
     origin: world.locationKey,
     mapTier: worldDropContext(world).mapTier,
     dropContext: worldDropContext(world),
-    background: backgroundOf(world, doorKey),
+    background: world.map.background || '/hex-assets/board-hexes/stone-hex.png',
     exit: { columnIndex: door.columnIndex, rowIndex: door.rowIndex },
     tiles: world.map.cells.map((tile) => {
       const hex = {
         columnIndex: tile.coordinates.columnIndex,
         rowIndex: tile.coordinates.rowIndex,
       };
-      return tile.terrain === DEFAULT_TERRAIN ? { hex } : { hex, terrain: tile.terrain };
+      return tile.cellType === DEFAULT_TERRAIN ? { hex } : { hex, terrain: tile.cellType };
     }),
   };
 }

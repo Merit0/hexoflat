@@ -167,7 +167,9 @@ function holdAnswerOf(type: string) {
 function freeNeighbour(map: HexMapModel, from: IHexCoordinates): IHexCoordinates {
   return getHexNeighbors(from).find((at) => {
     const tile = map.cells.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
-    return tile?.isRevealed && tile.terrain === 'ground' && !tokenIdOn(map, tile) && !tile.exit;
+    return (
+      tile?.isRevealed && tile.cellType === 'ground' && !tokenIdOn(map, tile) && !tile.mapConnector
+    );
   })!;
 }
 

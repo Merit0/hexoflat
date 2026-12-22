@@ -17,7 +17,6 @@ export const HERO = 'hero-1';
 export interface FixtureOptions {
   squads: { key: THexobjectKey; at: IHexCoordinates }[];
   hero: IHexCoordinates;
-  walls?: IHexCoordinates[];
   hidden?: IHexCoordinates[];
   will?: number;
 }
@@ -33,8 +32,7 @@ export function squadWorld(options: FixtureOptions): HexEngineState {
       cellAt: () => ({ exists: true }),
     }),
   );
-  const walls = (options.walls ?? []).map((at) => ({ key: HEXOBJECT_KEYS.STONE_WALL, at }));
-  for (const { key, at } of [...walls, ...options.squads])
+  for (const { key, at } of options.squads)
     putTestToken(map, map.tileAt(at)!, HexObjectFactory.create(fixtureTokenId(key, at), key));
   const hidden = new Set((options.hidden ?? []).map(coordinateKey));
   for (const tile of map.cells) tile.isRevealed = !hidden.has(coordinateKey(tile.coordinates));

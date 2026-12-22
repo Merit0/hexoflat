@@ -287,7 +287,6 @@ describe('world snapshot renderer', () => {
           coordinates: [fogOne, fogTwo][index].coordinates,
           cellType: 'ground' as const,
           mapConnector: null,
-          regionId: null,
           background: 'ground.png',
         },
       ],

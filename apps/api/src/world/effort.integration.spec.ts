@@ -103,7 +103,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
           tile.coordinates.columnIndex === hex.columnIndex &&
           tile.coordinates.rowIndex === hex.rowIndex &&
           tile.isRevealed &&
-          tile.terrain === 'ground' &&
+          tile.cellType === 'ground' &&
           tokenIdOn(held.map, tile) === null,
       ),
     );
@@ -246,7 +246,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
     const player = await newHero();
     const { challenge, target } = await ask(player);
     const held = await heldWorld(player);
-    using blocked = withLoadedTestCell(held.mapId, target, { terrain: 'water' });
+    using blocked = withLoadedTestCell(held.mapId, target, { cellType: 'water' });
     const before = await storedOf(player);
     const sent = await command(player, 'ANSWER_EFFORT_STEP', {
       challengeId: challenge.challengeId,

@@ -37,7 +37,7 @@ function besideMarker(activation = 1) {
   marker.isRevealed = true;
   const free = new Set(
     world.map.cells
-      .filter((tile) => tokenIdOn(world.map, tile) === null && isTerrainPassable(tile.terrain))
+      .filter((tile) => tokenIdOn(world.map, tile) === null && isTerrainPassable(tile.cellType))
       .map((tile) => coordinateKey(tile.coordinates)),
   );
   teleportHero(
@@ -67,7 +67,7 @@ describe('Treasure Seeker field cloned from the origin map', () => {
     expect(field.origin).toBe('silesia');
     expect(
       field.tiles.map(({ hex, terrain }) => [coordinateKey(hex), terrain ?? 'ground']),
-    ).toEqual(world.map.cells.map((tile) => [coordinateKey(tile.coordinates), tile.terrain]));
+    ).toEqual(world.map.cells.map((tile) => [coordinateKey(tile.coordinates), tile.cellType]));
     expect(field.exit).toEqual(marker.coordinates);
     expect(JSON.stringify(field)).not.toContain('hexobject');
   });
@@ -93,7 +93,7 @@ describe('Treasure Seeker field cloned from the origin map', () => {
       const board = seekerBoardView(entered.doc!.board);
       const walkable = new Set(
         world.map.cells
-          .filter((tile) => isTerrainPassable(tile.terrain))
+          .filter((tile) => isTerrainPassable(tile.cellType))
           .map((tile) => coordinateKey(tile.coordinates)),
       );
       expect(hexDistance(run.trail[0], run.start)).toBe(1);
@@ -107,10 +107,10 @@ describe('Treasure Seeker field cloned from the origin map', () => {
   it('shows the impassable terrain of the origin map on the quest field', () => {
     const { world, entered } = enter();
     const terrain = projectQuestRunDoc(entered.doc!).board?.terrain ?? [];
-    const blocked = world.map.cells.filter((tile) => !isTerrainPassable(tile.terrain));
+    const blocked = world.map.cells.filter((tile) => !isTerrainPassable(tile.cellType));
     expect(blocked.length).toBeGreaterThan(0);
     expect(terrain.map(({ hex, terrain: kind }) => [coordinateKey(hex), kind])).toEqual(
-      blocked.map((tile) => [coordinateKey(tile.coordinates), tile.terrain]),
+      blocked.map((tile) => [coordinateKey(tile.coordinates), tile.cellType]),
     );
   });
 

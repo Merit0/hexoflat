@@ -18,7 +18,6 @@ const ground: Extract<ClientCellView, { kind: 'revealed' }> = {
   coordinates: { columnIndex: 0, rowIndex: 0 },
   cellType: 'ground',
   mapConnector: null,
-  regionId: null,
   background: '/ground.png',
 };
 

@@ -8,7 +8,7 @@ import type { BoardPlan } from './board-plan';
 function plan(): BoardPlan {
   const cellMap = new BoardCellMap();
   cellMap.set({ columnIndex: 0, rowIndex: 0 }, { exists: true });
-  cellMap.set({ columnIndex: 1, rowIndex: 0 }, { exists: true, terrain: 'water' });
+  cellMap.set({ columnIndex: 1, rowIndex: 0 }, { exists: true, cellType: 'water' });
   cellMap.set({ columnIndex: 2, rowIndex: 0 }, { exists: true });
   return {
     frame: { columns: 3, rows: 2 },

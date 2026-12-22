@@ -143,17 +143,23 @@ function closingEdge(
   chosen: Edge[],
   necks: ReadonlySet<string>,
 ): Edge | undefined {
+  const inRegion = regionCells(plan);
   return edges.find(
     (edge) =>
       !chosen.includes(edge) &&
-      edge.line.every((cell) => !!plan.cellMap.get(cell)?.regionId || !touchesNeck(cell, necks)),
+      edge.line.every((cell) => inRegion.has(coordinateKey(cell)) || !touchesNeck(cell, necks)),
   );
 }
 
+function regionCells(plan: BoardPlan): Set<string> {
+  return new Set(plan.regions.flatMap(({ cells }) => cells.map(coordinateKey)));
+}
+
 function neckCells(plan: BoardPlan): Set<string> {
+  const inRegion = regionCells(plan);
   return new Set(
     [...plan.cellMap.entries()]
-      .filter(([, cell]) => cell.exists && !cell.regionId)
+      .filter(([key, cell]) => cell.exists && !inRegion.has(key))
       .map(([key]) => key),
   );
 }
@@ -256,7 +262,7 @@ export const formBlobs: CellPiece<BlobsParams> = {
     blobs.forEach((blob, index) => {
       const cells = hexDisc(blob.center, params.radius);
       for (const cell of cells) {
-        plan.cellMap.set(cell, { ...GROUND_CELL, regionId: blob.id });
+        plan.cellMap.set(cell, GROUND_CELL);
         plan.trace.record(cell, { stage: 'form', pieceId: 'blobs', note: blob.id });
       }
       plan.regions.push({

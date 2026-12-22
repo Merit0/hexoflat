@@ -82,7 +82,9 @@ describe('a world the server holds', () => {
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return !!tile && tile.isRevealed && !tokenIdOn(served.map, tile) && tile.terrain === 'ground';
+      return (
+        !!tile && tile.isRevealed && !tokenIdOn(served.map, tile) && tile.cellType === 'ground'
+      );
     })!;
     const hiddenBefore = world.snapshot!.cells.filter((cell) => cell.kind === 'hidden').length;
     expect(served.map.cells.filter((t) => !t.isRevealed).length).toBe(hiddenBefore);

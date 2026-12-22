@@ -60,10 +60,10 @@ export const reliefDrawing: CellPiece<z.infer<typeof NoParams>> = {
     const grid = rowsOf(plan, 'relief:drawing');
     forEachFrameCell(plan, (at) => {
       const symbol = grid[at.rowIndex]?.[at.columnIndex];
-      const terrain = symbol === undefined ? null : terrainFromSymbol(symbol);
-      if (!terrain || !plan.cellMap.has(at)) return;
-      plan.cellMap.set(at, { exists: true, terrain });
-      plan.trace.record(at, { stage: 'relief', pieceId: 'drawing', note: terrain });
+      const cellType = symbol === undefined ? null : terrainFromSymbol(symbol);
+      if (!cellType || !plan.cellMap.has(at)) return;
+      plan.cellMap.set(at, { exists: true, cellType });
+      plan.trace.record(at, { stage: 'relief', pieceId: 'drawing', note: cellType });
     });
   },
 };
@@ -76,7 +76,7 @@ export const gatesExits: CellPiece<z.infer<typeof NoParams>> = {
   run(plan) {
     for (const [key, side] of classifyExits(rowsOf(plan, 'gates:exits'))) {
       const at = parseCoordinateKey(key);
-      plan.cellMap.set(at, { ...(plan.cellMap.get(at) ?? GROUND_CELL), exit: side });
+      plan.cellMap.set(at, { ...(plan.cellMap.get(at) ?? GROUND_CELL), mapConnector: side });
       plan.trace.record(at, { stage: 'gates', pieceId: 'exits', note: `exit ${side}` });
     }
   },

@@ -49,7 +49,12 @@ function tileAt(world: ServerWorld, at: IHexCoordinates): HexTileModel {
 function freeBeside(world: ServerWorld): IHexCoordinates {
   return getHexNeighbors(world.heroCoordinates!).find((hex) => {
     const tile = tileAt(world, hex);
-    return !!tile && tile.terrain === 'ground' && tokenIdOn(world.map, tile) === null && !tile.exit;
+    return (
+      !!tile &&
+      tile.cellType === 'ground' &&
+      tokenIdOn(world.map, tile) === null &&
+      !tile.mapConnector
+    );
   })!;
 }
 
@@ -91,7 +96,6 @@ describe('BE-0a the croupier refuses quest, delve and dev tokens while no token 
     const { game, world } = productionWorld();
     const origin = world.heroCoordinates!;
     const [first, wrong, right] = getHexNeighbors(origin).filter((hex) => !!tileAt(world, hex));
-    tileAt(world, wrong).secretPathNumber = { value: 7, hint: false };
     world.entryPuzzle = {
       kind: 'secret-path',
       origin,
@@ -101,6 +105,7 @@ describe('BE-0a the croupier refuses quest, delve and dev tokens while no token 
       rule: { kind: 'arith', start: 1, step: 1 },
       hintSteps: 1,
       solved: 1,
+      choices: [{ hex: wrong, number: 7 }],
     };
     const { record } = openDelve(emptyDelves(), {
       heroId: HERO,
@@ -115,19 +120,14 @@ describe('BE-0a the croupier refuses quest, delve and dev tokens while no token 
   });
 });
 
-describe('BE-0a a saved regrowth timer places nothing', () => {
-  it('B5 a saved document whose cell holds a regrowth timer fails as an invalid save', () => {
+describe('BE-0a an unknown field on a saved cell places nothing', () => {
+  it('B5 a saved document whose cell holds an object fails as an invalid save', () => {
     const { world } = productionWorld();
     const document = serializeWorldDocument(world) as { board: { cells: Record<string, object> } };
     const [key] = Object.keys(document.board.cells);
     document.board.cells[key] = {
       ...document.board.cells[key],
-      resourceSpawner: {
-        proto: { hexobjectKey: HEXOBJECT_KEYS.TREE },
-        regrowMs: 1,
-        nextSpawnAt: 0,
-        enabled: true,
-      },
+      hexobject: { hexobjectKey: HEXOBJECT_KEYS.TREE },
     };
 
     const load = () =>

@@ -59,7 +59,7 @@ describe('R3: OPEN_PORTAL refusals', () => {
 
   it('R3 refuses non-ground terrain', () => {
     const s = setup();
-    Object.assign(tileAt(s.state, s.target), { terrain: 'water' });
+    Object.assign(tileAt(s.state, s.target), { cellType: 'water' });
     expectRefused(s, s.target, 'NOT_GROUND');
   });
 
@@ -81,7 +81,7 @@ describe('R3: OPEN_PORTAL refusals', () => {
 
   it('R3 refuses an exit hex', () => {
     const s = setup();
-    Object.assign(tileAt(s.state, s.target), { exit: 'N' });
+    Object.assign(tileAt(s.state, s.target), { mapConnector: 'N' });
     expectRefused(s, s.target, 'EXIT_HEX');
   });
 

@@ -50,7 +50,12 @@ function tileAt(world: ServerWorld, at: IHexCoordinates): HexTileModel {
 function freeBeside(world: ServerWorld): IHexCoordinates {
   return getHexNeighbors(world.heroCoordinates!).find((hex) => {
     const tile = tileAt(world, hex);
-    return !!tile && tile.terrain === 'ground' && tokenIdOn(world.map, tile) === null && !tile.exit;
+    return (
+      !!tile &&
+      tile.cellType === 'ground' &&
+      tokenIdOn(world.map, tile) === null &&
+      !tile.mapConnector
+    );
   })!;
 }
 
@@ -75,7 +80,6 @@ function questProgress() {
 function lostPuzzle(world: ServerWorld) {
   const origin = world.heroCoordinates!;
   const [first, wrong, right] = getHexNeighbors(origin).filter((hex) => !!tileAt(world, hex));
-  tileAt(world, wrong).secretPathNumber = { value: 7, hint: false };
   world.entryPuzzle = {
     kind: 'secret-path',
     origin,
@@ -85,6 +89,7 @@ function lostPuzzle(world: ServerWorld) {
     rule: { kind: 'arith', start: 1, step: 1 },
     hintSteps: 1,
     solved: 1,
+    choices: [{ hex: wrong, number: 7 }],
   };
   const { record } = openDelve(emptyDelves(), {
     heroId: HERO,

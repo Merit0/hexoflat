@@ -14,6 +14,7 @@ import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { secretPathFinished } from '../delves/secret-path';
 import { revealHeroSight, type HeroSight } from '../map/hero-fog';
+import type { BoardCell } from '../boards/board-queries';
 import { stepDelveEntryPuzzle } from './delve-entry-puzzle';
 import { gameDayAt } from '../game-day/game-day';
 import { asSquad, squadsSeeing } from '../squads/squad-state';
@@ -79,15 +80,14 @@ function serverRoute(
     const hexobject = tokenOn(world.map, tile);
     return {
       coordinates: tile.coordinates,
-      terrain: tile.terrain,
-      movementBlocked:
-        tile.movementBlocked ||
-        (avoidZones && squadsSeeing(world.map, tile.coordinates).length > 0),
+      cellType: tile.cellType,
       isRevealed: true,
       hexobject: throughSquads && asSquad(hexobject) ? null : hexobject,
     };
   });
-  return findShortestPath({ cells: tiles }, from, to)?.slice(1) ?? null;
+  const isOccupied = ({ coordinates }: BoardCell) =>
+    avoidZones && squadsSeeing(world.map, coordinates).length > 0;
+  return findShortestPath({ cells: tiles, isOccupied }, from, to)?.slice(1) ?? null;
 }
 
 function routeBeside(
@@ -157,7 +157,10 @@ function delveStep(world: ServerWorld, to?: IHexCoordinates): WorldFixtureResult
       (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(at),
     );
     return (
-      !!tile && !tile.exit && tokenIdOn(world.map, tile) === null && isEnterableTile(world.map, at)
+      !!tile &&
+      !tile.mapConnector &&
+      tokenIdOn(world.map, tile) === null &&
+      isEnterableTile(world.map, at)
     );
   });
   const step = walkable.find((at) => squadsSeeing(world.map, at).length === 0) ?? walkable[0];

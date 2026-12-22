@@ -350,7 +350,7 @@ it('REQ-DELVE-020 a free camp step needs no effort question', async () => {
 
 it('REQ-BOARD-013 clicking the connector under the hero uses the server travel snapshot', async () => {
   const { world, map } = standWithWill(0);
-  const { coordinates } = map.cells.find((tile) => tile.exit === 'N')!;
+  const { coordinates } = map.cells.find((tile) => tile.mapConnector === 'N')!;
   fakeStandAt('silesia', coordinates);
   world.goToLocation('silesia');
   await nextTick();

@@ -22,7 +22,7 @@ type Hex = { columnIndex: number; rowIndex: number };
 export function withLoadedTestCell(
   mapId: string,
   at: Hex,
-  geometry: Pick<ISerializedHexTile, 'terrain' | 'exit'>,
+  geometry: Pick<ISerializedHexTile, 'cellType' | 'mapConnector'>,
 ) {
   const load = worldDocuments.loadWorldDocument;
   return vi.spyOn(worldDocuments, 'loadWorldDocument').mockImplementation(async (tx, input) => {
@@ -118,7 +118,7 @@ export function standBesideObject(
     (tile) =>
       near.has(coordinateKey(tile.coordinates)) &&
       tokenIdOn(held.map, tile) === null &&
-      tile.terrain === 'ground',
+      tile.cellType === 'ground',
   )!;
   gate.isRevealed = true;
   teleportHero(held, stand.coordinates);
@@ -126,11 +126,13 @@ export function standBesideObject(
 }
 
 export function revealedConnector(world: ServerWorld, side: 'N' | 'W') {
-  const exit = world.map.cells.find((tile) => tile.exit === side)!;
+  const exit = world.map.cells.find((tile) => tile.mapConnector === side)!;
   const neighbors = new Set(getHexNeighbors(exit.coordinates).map(coordinateKey));
   const approach = world.map.cells.find(
     (tile) =>
-      neighbors.has(coordinateKey(tile.coordinates)) && !tile.exit && tile.terrain === 'ground',
+      neighbors.has(coordinateKey(tile.coordinates)) &&
+      !tile.mapConnector &&
+      tile.cellType === 'ground',
   )!;
   exit.isRevealed = true;
   return { exit, approach };

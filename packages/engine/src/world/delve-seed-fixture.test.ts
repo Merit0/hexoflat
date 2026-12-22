@@ -83,7 +83,7 @@ describe('the seed of the e2e flee spec', () => {
         const tile = surface.map.cells.find(
           (t) => coordinateKey(t.coordinates) === coordinateKey(hex),
         );
-        return tile?.terrain === 'ground' && tokenIdOn(surface.map, tile) === null;
+        return tile?.cellType === 'ground' && tokenIdOn(surface.map, tile) === null;
       }),
     );
     surface.map.cells.find(

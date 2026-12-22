@@ -124,8 +124,8 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
           !!tile &&
           tile.isRevealed &&
           tokenIdOn(held.map, tile) === null &&
-          tile.terrain === 'ground' &&
-          !tile.exit
+          tile.cellType === 'ground' &&
+          !tile.mapConnector
         );
       })
       .sort((a, b) => a.rowIndex - b.rowIndex || a.columnIndex - b.columnIndex)[0];

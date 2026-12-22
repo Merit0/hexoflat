@@ -8,7 +8,7 @@ import {
   secretPathFailed,
   secretPathFinished,
   secretPathRetreat,
-  showSecretPathNumbers,
+  offerSecretPathChoices,
   type EntryPuzzleState,
 } from '../delves/secret-path';
 import { applyEffectsCommand } from '../effects/apply-effects';
@@ -30,8 +30,7 @@ export function ensureDelveEntryPuzzle(world: ServerWorld, record: DelveRecord):
   const settings = delveEntryPuzzle(record);
   const puzzle = createSecretPath(world.map, at, descent, settings, world.worldSeed);
   if (!puzzle) throw new Error('No secret path on the entry level');
-  world.entryPuzzle = puzzle;
-  showSecretPathNumbers(world.map, puzzle, world.worldSeed);
+  world.entryPuzzle = offerSecretPathChoices(world.map, puzzle, world.worldSeed);
   return true;
 }
 
@@ -43,10 +42,9 @@ export function stepDelveEntryPuzzle(
 ): DomainEvent[] {
   const puzzle = world.entryPuzzle;
   if (!puzzle) return [];
-  const updated = advanceSecretPath(world.map, puzzle, from, target);
+  const updated = advanceSecretPath(puzzle, from, target);
   if (updated === puzzle) return [];
-  world.entryPuzzle = updated;
-  showSecretPathNumbers(world.map, updated, world.worldSeed);
+  world.entryPuzzle = offerSecretPathChoices(world.map, updated, world.worldSeed);
   if (!secretPathFinished(updated)) return [];
   if (secretPathFailed(updated)) {
     if (!record) throw new Error('A failed secret path needs its delve record');

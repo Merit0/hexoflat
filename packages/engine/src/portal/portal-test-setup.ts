@@ -32,11 +32,11 @@ export function setup(
     }),
   );
   const free = map.cells.filter(
-    (t) => t.terrain === 'ground' && tokenIdOn(map, t) === null && !t.exit,
+    (t) => t.cellType === 'ground' && tokenIdOn(map, t) === null && !t.mapConnector,
   );
   const isFree = (c: IHexCoordinates) => {
     const n = map.cells.find((x) => coordinateKey(x.coordinates) === coordinateKey(c));
-    return !!n && n.terrain === 'ground' && tokenIdOn(map, n) === null && !n.exit;
+    return !!n && n.cellType === 'ground' && tokenIdOn(map, n) === null && !n.mapConnector;
   };
   const heroTile = free.find((t) => getHexNeighbors(t.coordinates).some(isFree))!;
   const hero = buildHero({ coordinates: { ...heroTile.coordinates } });

@@ -113,7 +113,7 @@ export function walkRoute(
   stepAt: (run: WorldRun, target: IHexCoordinates) => WorldOutcome,
 ): WalkOutcome {
   const target = route.at(-1) ?? heroCellOf(run.world);
-  const connector = target && run.world.map.tileAt(target)?.exit;
+  const connector = target && run.world.map.tileAt(target)?.mapConnector;
   if (!route.length && !connector) return refuseWalk('INVALID_TARGET');
   const steps: WorldWalk['steps'] = [];
   const events: DomainEvent[] = [];

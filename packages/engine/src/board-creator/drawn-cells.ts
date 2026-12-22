@@ -15,11 +15,11 @@ export function drawnCellAt(
   const symbol = grid[at.rowIndex]?.[at.columnIndex];
   if (symbol === undefined || symbol === VOID_SYMBOL) return VOID_CELL;
   if (symbol === EXIT_SYMBOL) {
-    const exit = exits && exitSideAt(exits, at);
-    return exit ? { exists: true, exit } : GROUND_CELL;
+    const mapConnector = exits && exitSideAt(exits, at);
+    return mapConnector ? { exists: true, mapConnector } : GROUND_CELL;
   }
-  const terrain = terrainFromSymbol(symbol);
-  return terrain ? { exists: true, terrain } : GROUND_CELL;
+  const cellType = terrainFromSymbol(symbol);
+  return cellType ? { exists: true, cellType } : GROUND_CELL;
 }
 
 export function createDrawnCells(rows: readonly string[]): BoardCellMap {

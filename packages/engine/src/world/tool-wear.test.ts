@@ -30,7 +30,7 @@ function start(
   const world = createServerWorld('camping', 'wear-map', 'wear-seed', HERO, NO_GEAR, testGame());
   const tile = world.map.cells.find(
     (tile) =>
-      tile.terrain === 'ground' &&
+      tile.cellType === 'ground' &&
       tokenIdOn(world.map, tile) === null &&
       hexDistance(tile.coordinates, world.heroCoordinates!) === 1,
   )!;

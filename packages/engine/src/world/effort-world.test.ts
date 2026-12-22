@@ -35,11 +35,8 @@ function watched(run: WorldRun) {
 
 function scene(will = 0, locationKey: 'silesia' | 'camping' = 'silesia'): WorldRun {
   const world = createServerWorld(locationKey, 'effort-map', SECRET, HERO, NO_GEAR, testGame());
-  world.map = testBoard({ id: 'effort', width: 7, height: 7 });
-  for (const tile of world.map.cells) {
-    tile.isRevealed = true;
-    tile.hexBackgroundImagePath = 'ground.png';
-  }
+  world.map = testBoard({ id: 'effort', width: 7, height: 7, background: 'ground.png' });
+  for (const tile of world.map.cells) tile.isRevealed = true;
   teleportHero(world, { ...START });
   const run = runOf(world, { progress: emptyProgressState(HERO) });
   run.progress.knowledge.current = will;
@@ -182,7 +179,7 @@ describe('REQ-DELVE-020 a refused effort step', () => {
     const solid = scene();
     putObject(solid.world, TARGET, HEXOBJECT_KEYS.CHEST);
     const wall = scene();
-    Object.assign(tileOf(wall.world, TARGET), { terrain: 'water' });
+    Object.assign(tileOf(wall.world, TARGET), { cellType: 'water' });
     const hidden = scene();
     tileOf(hidden.world, TARGET).isRevealed = false;
     for (const run of [solid, wall, hidden])
@@ -254,7 +251,7 @@ describe('REQ-DELVE-020 an effort step beside a normal step', () => {
 
   it('REQ-MOVE-21 an effort step onto a connector reports MAP_CONNECTOR', () => {
     const run = scene();
-    Object.assign(tileOf(run.world, TARGET), { exit: 'W' });
+    Object.assign(tileOf(run.world, TARGET), { mapConnector: 'W' });
 
     expect(correct(asked(run))).toMatchObject({
       walk: { stopReason: 'MAP_CONNECTOR', steps: [{ coordinates: TARGET, revealed: [] }] },
@@ -298,7 +295,7 @@ describe('REQ-DELVE-020 the rest of the game at zero Will', () => {
     const world = createServerWorld('silesia', 'silesia-1', SECRET, HERO, NO_GEAR, testGame());
     const spot = getHexNeighbors(world.heroCoordinates!).find((hex) => {
       const tile = world.map.cells.find((t) => coordinateKey(t.coordinates) === coordinateKey(hex));
-      return tile?.terrain === 'ground' && tokenIdOn(world.map, tile) === null;
+      return tile?.cellType === 'ground' && tokenIdOn(world.map, tile) === null;
     })!;
     const gate = putObject(world, spot, HEXOBJECT_KEYS.CAVE_ENTRANCE);
     const construction = (tokenOn(world.map, gate) as { construction?: object }).construction;

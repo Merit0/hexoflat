@@ -85,7 +85,7 @@ describe('REQ-WB-0A the client board projection', () => {
     expect(clientWorldSnapshotSchema.parse(snapshot)).toEqual(snapshot);
     expect(snapshot.boardId).toBe(world.mapId);
     expect(JSON.stringify(snapshot)).not.toMatch(
-      /"(config|fogPolicy|movementBlocked|resourceSpawner|pendingAction|tileKey|secretPathNumber|battle)":/,
+      /"(config|fogPolicy|pendingAction|entryPuzzle|battle)":/,
     );
   });
 
@@ -99,7 +99,7 @@ describe('REQ-WB-0A the client board projection', () => {
     ]);
   });
 
-  it('sends exactly six keys on a revealed cell', () => {
+  it('sends exactly five keys on a revealed cell', () => {
     const world = createServerWorld(
       'camping',
       'schema-revealed',
@@ -116,7 +116,6 @@ describe('REQ-WB-0A the client board projection', () => {
       'coordinates',
       'kind',
       'mapConnector',
-      'regionId',
     ]);
   });
 });
@@ -157,9 +156,9 @@ describe('REQ-WB-0A-FIX the strict snapshot contract', () => {
     expect(() => clientWorldSnapshotSchema.parse({ ...snapshot, descriptor })).toThrow();
   });
 
-  it('REQ-WB-0A-FIX throws a domain error if a revealed cell has no imagePath', () => {
+  it('REQ-WB-0A-FIX throws a domain error if the board has no background', () => {
     const world = camp();
-    delete world.map.tiles[0].imagePath;
+    world.map.background = '';
 
     expect(() => projectWorldForClient(world, 'DEV_WHOLE_BOARD')).toThrow(InvalidClientCellError);
   });
@@ -172,11 +171,10 @@ describe('REQ-WB-0A-FIX the strict snapshot contract', () => {
   });
 });
 
-it('REQ-WB-0B builds the same cell in the snapshot and reveal with no region or connector', () => {
+it('REQ-WB-0B builds the same cell in the snapshot and reveal with no connector', () => {
   const world = createServerWorld('silesia', 'parity-board', 'seed', 'hero', NO_GEAR, testGame());
   const tile = world.map.cells[0];
-  Object.assign(tile, { regionId: undefined });
-  Object.assign(tile, { exit: undefined });
+  Object.assign(tile, { mapConnector: undefined });
   tile.isRevealed = false;
   const previouslyHidden = hiddenCellsOf(world.map);
   tile.isRevealed = true;
@@ -185,7 +183,7 @@ it('REQ-WB-0B builds the same cell in the snapshot and reveal with no region or 
   const revealed = revealedCellsOf(world, previouslyHidden, 'PLAYER');
 
   expect(revealed).toEqual([snapshot.cells[0]]);
-  expect(revealed[0]).toMatchObject({ kind: 'revealed', regionId: null, mapConnector: null });
+  expect(revealed[0]).toMatchObject({ kind: 'revealed', mapConnector: null });
 });
 
 it('REQ-MOVE-36 requires strict reach entries in a world snapshot', () => {

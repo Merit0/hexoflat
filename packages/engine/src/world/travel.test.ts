@@ -42,7 +42,7 @@ function placeBeside(world: ServerWorld, key: THexobjectKey) {
       (t) =>
         t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
     );
-    return !!tile && tokenIdOn(world.map, tile) === null && tile.terrain === 'ground';
+    return !!tile && tokenIdOn(world.map, tile) === null && tile.cellType === 'ground';
   })!;
   const tile = world.map.cells.find(
     (t) =>
@@ -62,7 +62,7 @@ function placeBeside(world: ServerWorld, key: THexobjectKey) {
 }
 
 function standOnExit(world: ServerWorld) {
-  const exit = world.map.cells.find((tile) => tile.exit)!;
+  const exit = world.map.cells.find((tile) => tile.mapConnector)!;
   teleportHero(world, { ...exit.coordinates });
 }
 

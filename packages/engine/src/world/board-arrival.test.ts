@@ -64,7 +64,7 @@ describe('REQ-JR-04 no step places the hero at (0,0) when it finds no cell', () 
     teleportHero(campOf(table), null);
     const { map, heroCoordinates } = table.run.world;
     const beside = getHexNeighbors(heroCoordinates!).find(
-      (at) => map.tileAt(at)?.terrain === 'ground',
+      (at) => map.tileAt(at)?.cellType === 'ground',
     )!;
     placeNewTestToken(map, map.tileAt(beside)!, HEXOBJECT_KEYS.CAMPING_ENTRANCE);
     placement.lost = true;

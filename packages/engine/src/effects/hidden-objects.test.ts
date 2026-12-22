@@ -78,7 +78,7 @@ it('hidden objects block movement on the server without exposing their state in 
   const projected = projectWorldForClient(serializeWorld(run.world), 'PLAYER');
   expect(
     projected.cells.find((cell) => coordinateKey(cell.coordinates) === coordinateKey(coordinates)),
-  ).not.toHaveProperty('movementBlocked');
+  ).not.toHaveProperty('hexobject');
 
   applyEffectsCommand(
     { map: run.world.map, heroes: {} },

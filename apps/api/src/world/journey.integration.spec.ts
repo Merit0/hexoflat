@@ -29,7 +29,7 @@ describe.skipIf(!inject('dbAvailable'))('the journey on the server (real Postgre
       await placeHeroIn(world, userId, heroId, from);
       const mapId = (await readWorldIndex(kit.db, expeditionId)).surface[from]!;
       const held = await readStoredWorld(kit.db, expeditionId, mapId);
-      const exit = held.map.cells.find((tile) => tile.exit === side)!;
+      const exit = held.map.cells.find((tile) => tile.mapConnector === side)!;
       await storeHeroOn(kit.db, { heroId, expeditionId }, held, exit.coordinates);
       const { progress } = (await kit.service.snapshot(userId, heroId)).aggregates;
       const type = 'WORLD_TRAVEL';

@@ -20,7 +20,7 @@ const SOLID = HEXOBJECT_KEYS.ROCK;
 
 const holding = (key: THexobjectKey) => HexObjectFactory.create(`b:2:2:${key}`, key);
 
-const CELL: BoardCell = { coordinates: AT, isRevealed: true, terrain: 'ground' };
+const CELL: BoardCell = { coordinates: AT, isRevealed: true, cellType: 'ground' };
 
 const board = (...keys: THexobjectKey[]) => tokenCellsOf([CELL], () => keys.map(holding));
 

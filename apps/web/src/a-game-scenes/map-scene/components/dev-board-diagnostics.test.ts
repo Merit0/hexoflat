@@ -97,7 +97,6 @@ describe('the server board diagnostics tab', () => {
       kind: 'revealed',
       cellType: 'ground',
       mapConnector: null,
-      regionId: null,
       background: '/ground.png',
     } as const;
     world.currentMapId = MAP_A;

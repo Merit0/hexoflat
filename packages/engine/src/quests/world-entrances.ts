@@ -34,7 +34,7 @@ function reachableHexes(world: ServerWorld): Set<string> {
     const tile = byKey.get(key);
     if (
       !tile ||
-      !isTerrainPassable(tile.terrain) ||
+      !isTerrainPassable(tile.cellType) ||
       tokenOn(world.map, tile)?.collision === EHexCollision.SOLID
     )
       continue;

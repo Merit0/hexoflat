@@ -73,11 +73,7 @@ const tileAt = (world: ServerWorld, at: IHexCoordinates) =>
   world.map.cells.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(at));
 
 const standable = (world: ServerWorld, tile: HexTileModel | undefined): tile is HexTileModel =>
-  !!tile &&
-  !tile.exit &&
-  tokenIdOn(world.map, tile) === null &&
-  !tile.movementBlocked &&
-  tile.terrain === 'ground';
+  !!tile && !tile.mapConnector && tokenIdOn(world.map, tile) === null && tile.cellType === 'ground';
 
 function standBeside(session: Session, key: THexobjectKey, skip = 0): IHexCoordinates | null {
   const { world } = session;

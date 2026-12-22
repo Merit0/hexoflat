@@ -92,7 +92,7 @@ describe('REQ-DELVE-004 the way home from a delve', () => {
             (tile) =>
               coordinateKey(tile.coordinates) === coordinateKey(near) &&
               tokenIdOn(run.world.map, tile) === null &&
-              tile.terrain === 'ground',
+              tile.cellType === 'ground',
           ),
         ),
       );

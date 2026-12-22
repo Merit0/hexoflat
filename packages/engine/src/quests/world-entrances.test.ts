@@ -230,7 +230,7 @@ function standingBesideEntrance() {
   marker.isRevealed = true;
   const free = new Set(
     world.map.cells
-      .filter((tile) => tokenIdOn(world.map, tile) === null && tile.terrain === 'ground')
+      .filter((tile) => tokenIdOn(world.map, tile) === null && tile.cellType === 'ground')
       .map((tile) => coordinateKey(tile.coordinates)),
   );
   teleportHero(

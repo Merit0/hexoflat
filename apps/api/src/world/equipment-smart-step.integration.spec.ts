@@ -88,7 +88,7 @@ describe.skipIf(!inject('dbAvailable'))('EA-11 Smart Step persistence (real Post
           tile.coordinates.rowIndex === at.rowIndex &&
           tile.isRevealed &&
           tokenIdOn(held.map, tile) === null &&
-          tile.terrain === 'ground',
+          tile.cellType === 'ground',
       ),
     );
     expect(target).toBeDefined();

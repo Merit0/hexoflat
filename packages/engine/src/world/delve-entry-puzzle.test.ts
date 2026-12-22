@@ -27,11 +27,10 @@ it.skip('REQ-DELVE-012 follows a numbered route on the held map and reveals its 
 
   for (const [index, target] of puzzle.trail.entries()) {
     const tiles = run.world.map.cells;
-    const label = tiles.find(
-      ({ coordinates }) =>
-        coordinates.columnIndex === target.columnIndex && coordinates.rowIndex === target.rowIndex,
-    )?.secretPathNumber;
-    expect(label).toEqual({ value: puzzle.terms[index], hint: index < puzzle.hintSteps });
+    expect(run.world.entryPuzzle?.choices).toContainEqual({
+      hex: target,
+      number: puzzle.terms[index],
+    });
     expect(
       tiles.some(
         (tile) => tokenOn(run.world.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT,
@@ -62,17 +61,10 @@ it.skip('REQ-DELVE-012 follows a numbered route on the held map and reveals its 
 it.skip('REQ-DELVE-012 keeps the current clue when a hero steps away during the guided part', () => {
   const { run } = inside();
   const puzzle = run.world.entryPuzzle!;
-  const neighbors = getHexNeighbors(puzzle.origin);
-  const decoy = run.world.map.cells.find(
-    ({ coordinates, secretPathNumber }) =>
-      secretPathNumber &&
-      !secretPathNumber.hint &&
-      neighbors.some(
-        (hex) =>
-          hex.columnIndex === coordinates.columnIndex && hex.rowIndex === coordinates.rowIndex,
-      ),
+  const decoy = puzzle.choices.find(
+    ({ hex }) => coordinateKey(hex) !== coordinateKey(puzzle.trail[0]),
   )!;
-  const wrong = stepWorld(run, decoy.coordinates);
+  const wrong = stepWorld(run, decoy.hex);
   if (!wrong.ok) throw new Error(wrong.code);
   expect(wrong.world.entryPuzzle?.solved).toBe(0);
   const back = stepWorld({ ...run, world: wrong.world, progress: wrong.progress }, puzzle.origin);
@@ -91,14 +83,7 @@ function advance(run: TravelRun, target: NonNullable<TravelRun['world']['heroCoo
 }
 
 function numberedChoice(run: TravelRun, exclude?: number) {
-  const near = new Set(getHexNeighbors(run.world.heroCoordinates!).map(coordinateKey));
-  return run.world.map.cells.find(
-    ({ coordinates, secretPathNumber }) =>
-      near.has(coordinateKey(coordinates)) &&
-      !!secretPathNumber &&
-      !secretPathNumber.hint &&
-      secretPathNumber.value !== exclude,
-  );
+  return run.world.entryPuzzle!.choices.find(({ number }) => number !== exclude);
 }
 
 function failPath(failureEnemy: THexobjectKey = HEXOBJECT_KEYS.LONE_SKELETON) {
@@ -112,7 +97,7 @@ function failPath(failureEnemy: THexobjectKey = HEXOBJECT_KEYS.LONE_SKELETON) {
   for (let index = puzzle.hintSteps; index < puzzle.trail.length; index += 1) {
     expect(run.world.map.cells.some((tile) => asSquad(tokenOn(run.world.map, tile)))).toBe(false);
     const wrong = numberedChoice(run, enteredWrong ? undefined : puzzle.terms[index]);
-    run = advance(run, wrong?.coordinates ?? puzzle.trail[index]);
+    run = advance(run, wrong?.hex ?? puzzle.trail[index]);
     if (!enteredWrong && wrong)
       run.world = withTestHeroBack(deserializeWorld(serializeWorld(run.world), testGame()));
     enteredWrong ||= !!wrong;

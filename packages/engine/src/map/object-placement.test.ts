@@ -56,8 +56,8 @@ describe('map object placement', () => {
 
   it('refuses missing coordinates, occupied hero hexes, blocked terrain and reserved exits', () => {
     const map = mapOf();
-    Object.assign(map.cells[0], { terrain: 'water' });
-    Object.assign(map.cells[1], { exit: 'N' });
+    Object.assign(map.cells[0], { cellType: 'water' });
+    Object.assign(map.cells[1], { mapConnector: 'N' });
     const before = map.toJSON();
     const restrictions = {
       occupied: [map.cells[2].coordinates],

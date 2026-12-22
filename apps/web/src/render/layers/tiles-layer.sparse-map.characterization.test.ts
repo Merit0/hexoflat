@@ -18,7 +18,6 @@ function groundAt(
     coordinates: { columnIndex, rowIndex },
     cellType: 'ground',
     mapConnector: null,
-    regionId: null,
     background: '/ground.png',
   };
 }

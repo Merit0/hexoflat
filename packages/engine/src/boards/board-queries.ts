@@ -9,9 +9,8 @@ export type StandingActor = 'PLAYER' | 'AI';
 export interface BoardCell {
   readonly coordinates: IHexCoordinates;
   isRevealed: boolean;
-  movementBlocked?: boolean;
-  readonly terrain?: TerrainId;
-  readonly exit?: ExitSide;
+  readonly cellType?: TerrainId;
+  readonly mapConnector?: ExitSide;
 }
 
 export interface BoardCells<T extends BoardCell = BoardCell> {
@@ -47,7 +46,7 @@ export function isCell(cells: CellIndex, at: IHexCoordinates): boolean {
 }
 
 export function terrainPassable(cell: BoardCell): boolean {
-  return isTerrainPassable(cell.terrain);
+  return isTerrainPassable(cell.cellType);
 }
 
 export function cellBlocked(
@@ -55,7 +54,7 @@ export function cellBlocked(
   actor: StandingActor = 'PLAYER',
   board?: Occupancy,
 ): boolean {
-  return !!cell.movementBlocked || !!board?.isOccupied?.(cell, actor);
+  return !!board?.isOccupied?.(cell, actor);
 }
 
 export function seenByHero(cell: BoardCell): boolean {
@@ -118,7 +117,9 @@ export function freeCellNearExit(
   side?: ExitSide,
   random?: RandomNumberGenerator,
 ): IHexCoordinates | null {
-  const exit = board.cells.find((cell) => cell.exit && (!side || cell.exit === side));
+  const exit = board.cells.find(
+    (cell) => cell.mapConnector && (!side || cell.mapConnector === side),
+  );
   if (!exit) return null;
   return freeCellNear(board, exit.coordinates, random);
 }

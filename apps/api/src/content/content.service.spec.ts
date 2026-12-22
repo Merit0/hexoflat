@@ -15,7 +15,7 @@ describe('ContentService', () => {
 
   it('REQ-TOK-03 lists every content key, including keys that code never names', () => {
     const keys = new ContentService().listKeys().keys;
-    expect(keys).toHaveLength(46);
+    expect(keys).toHaveLength(45);
     expect(keys).toEqual(
       expect.arrayContaining([
         'skeleton-warrior',

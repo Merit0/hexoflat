@@ -51,9 +51,10 @@ export function createSeekerBoard(
       width: BOARD_COLUMNS,
       height: BOARD_ROWS,
       complexity: Complexity.NORMAL,
+      background: field.background,
       fogPolicy: 'FOG',
       cells: Object.fromEntries(
-        field.tiles.map(({ hex, terrain }) => [coordinateKey(hex), { terrain }]),
+        field.tiles.map(({ hex, terrain }) => [coordinateKey(hex), { cellType: terrain }]),
       ),
     },
   });
@@ -67,9 +68,9 @@ export function seekerBoardView(document: SeekerBoardDocument) {
     origin: document.locationKey,
     exit: { ...document.exit },
     background: document.background,
-    tiles: Object.entries(document.board.cells).map(([key, { terrain }]) => ({
+    tiles: Object.entries(document.board.cells).map(([key, { cellType }]) => ({
       hex: parseCoordinateKey(key),
-      terrain,
+      terrain: cellType,
     })),
   });
   return { ...view, mapId: document.mapId };

@@ -120,7 +120,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
     const surface = (await heldWorld(player))!;
     const tileAt = (hex: Hex) => surface.map.cells.find((tile) => same(tile.coordinates, hex));
     const stand = getHexNeighbors(gate).find(
-      (hex) => tileAt(hex)?.terrain === 'ground' && !tokenAtHex(surface.map, hex),
+      (hex) => tileAt(hex)?.cellType === 'ground' && !tokenAtHex(surface.map, hex),
     )!;
     tileAt(gate)!.isRevealed = true;
     await storeHeroOn(kit.db, player, surface, stand);
@@ -168,7 +168,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       held.map.cells.some(
         (tile) =>
           same(tile.coordinates, hex) &&
-          tile.terrain === 'ground' &&
+          tile.cellType === 'ground' &&
           tokenIdOn(held.map, tile) === null,
       ),
     )!;

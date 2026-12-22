@@ -25,8 +25,7 @@ function enterableOnServer(world: ServerWorld, at: IHexCoordinates): boolean {
   return canEnter(
     {
       coordinates: tile.coordinates,
-      terrain: tile.terrain,
-      movementBlocked: tile.movementBlocked,
+      cellType: tile.cellType,
       hexobject: tokenOn(world.map, tile),
       isRevealed: true,
     },

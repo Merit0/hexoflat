@@ -6,9 +6,8 @@ import type { TerrainId } from './terrain';
 
 export interface AssembledCell {
   readonly exists: boolean;
-  readonly terrain?: TerrainId;
-  readonly exit?: ExitSide;
-  readonly regionId?: string;
+  readonly cellType?: TerrainId;
+  readonly mapConnector?: ExitSide;
 }
 
 export interface AssembleHexMapInput {
@@ -32,13 +31,9 @@ export function assembleHexMapModel(input: AssembleHexMapInput): HexMapModel {
 
       const tile = new HexTileModel({
         coordinates,
-        terrain: cell.terrain,
-        exit: cell.exit,
-        regionId: cell.regionId,
+        cellType: cell.cellType,
+        mapConnector: cell.mapConnector,
       });
-      tile.tileId = `${columnIndex}:${rowIndex}`;
-      tile.isRevealed = false;
-      tile.hexBackgroundImagePath = input.background;
 
       tiles.push(tile);
     }
@@ -49,6 +44,7 @@ export function assembleHexMapModel(input: AssembleHexMapInput): HexMapModel {
     mapId: input.mapId,
     width: input.boardColumns,
     height: input.boardRows,
+    background: input.background,
     fogPolicy: input.fogPolicy,
     cells: tiles,
   });

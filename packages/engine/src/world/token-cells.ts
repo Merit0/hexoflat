@@ -38,10 +38,9 @@ export function canPlaceToken(cell: BoardCell, key: THexobjectKey, board: TokenC
   return (
     (terrain === 'PASSABLE'
       ? terrainPassable(cell)
-      : terrain === undefined || terrain === cell.terrain) &&
-    !(placement?.avoidExit && cell.exit) &&
-    !visibleTokenAt(cell, board) &&
-    !(placement?.requiresUnblocked && cell.movementBlocked)
+      : terrain === undefined || terrain === cell.cellType) &&
+    !(placement?.avoidExit && cell.mapConnector) &&
+    !visibleTokenAt(cell, board)
   );
 }
 

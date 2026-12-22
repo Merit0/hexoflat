@@ -24,9 +24,8 @@ export type PlacementResult =
 
 function available(tile: HexTileModel, restrictions: PlacementRestrictions): boolean {
   return (
-    isTerrainPassable(tile.terrain) &&
-    !tile.movementBlocked &&
-    !tile.exit &&
+    isTerrainPassable(tile.cellType) &&
+    !tile.mapConnector &&
     !restrictions.occupied?.some((at) => coordinateKey(at) === coordinateKey(tile.coordinates)) &&
     (restrictions.eligible?.(tile) ?? true)
   );

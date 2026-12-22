@@ -4,7 +4,7 @@ export type Axial = { q: number; r: number };
 
 /**
  * Anything that can be pixel-positioned on the hex grid.
- * Deliberately narrower than IHexTile (Interface Segregation) so callers
+ * Deliberately narrower than HexTileModel (Interface Segregation) so callers
  * that only have coordinates (previews, markers, pseudo-tiles) don't need
  * `as any` casts to a full tile model just to compute a position.
  */

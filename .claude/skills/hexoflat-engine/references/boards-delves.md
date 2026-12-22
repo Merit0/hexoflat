@@ -71,7 +71,7 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 - `effects/registry.ts` defines each effect's schema, pure `run` and `tableRule`. `applyEffectsCommand` applies the validated changes in order. Each applied effect emits `EFFECT_APPLIED { effectId, target }`. Targets are board coordinates. `clear-fog` reveals one tile, and `start-battle` uses the existing squad engagement for the named hero.
 - The entry quest reveals the concealed token whose transition leads to `LEVEL_DOWN` (`hiddenDescentOf` in `delves/secret-path.ts`). `reveal-object` replaces the cover with it.
 - Board fog is content (G2b): optional `fog: 'SIGHT' | 'NONE'` on the recipe (`RecipeSchema`, default `SIGHT`) and on a static drawing (`StaticBoardDrawingSchema`; `staticRecipe` takes `options.fog ?? drawing.fog`, the camp sets `NONE` in the catalogue so its drawing hash stays). `fogPolicyOf` maps it to the map's runtime `FOG`/`ALL_REVEALED`; `NONE` is revealed in full by `initFog` at build, with the same FOGGED projection and no client branch. An unknown value fails content load. Saved recipes use the current fog vocabulary. Test-only fixtures: `world/fog-none-test-setup.ts`.
-- Saves keep `hiddenObject`. World and tile diff projections drop it. With no solid cover, clients receive only `movementBlocked: true`. Normal fog and interaction read the visible object. Existing level documents keep their layout.
+- Saves keep `hiddenObject`. World and tile diff projections drop it. Normal fog and interaction read the visible object. Existing level documents keep their layout.
 
 ## Guarded chests (D7, 2026-11-27)
 

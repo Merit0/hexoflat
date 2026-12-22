@@ -10,8 +10,8 @@
       type="button"
       class="preview-grid__hex"
       :class="{
-        'preview-grid__hex--blocked': !isTerrainPassable(tile.terrain),
-        'preview-grid__hex--water': tile.terrain === 'water',
+        'preview-grid__hex--blocked': !isTerrainPassable(tile.cellType),
+        'preview-grid__hex--water': tile.cellType === 'water',
       }"
       :style="{
         gridColumn: `${tile.coordinates.columnIndex * 2 + (tile.coordinates.rowIndex % 2) + 1} / span 2`,

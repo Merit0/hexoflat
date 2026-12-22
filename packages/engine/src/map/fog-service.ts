@@ -9,7 +9,7 @@ export function initFog(map: HexMapModel): IHexCoordinates[] {
   const revealed = map.fogPolicy === 'ALL_REVEALED';
   for (const tile of map.cells)
     tile.isRevealed =
-      revealed || isTerrainAlwaysVisible(tile.terrain) || !!tokenOn(map, tile)?.alwaysVisible;
+      revealed || isTerrainAlwaysVisible(tile.cellType) || !!tokenOn(map, tile)?.alwaysVisible;
 
   return map.cells.map((tile) => tile.coordinates);
 }

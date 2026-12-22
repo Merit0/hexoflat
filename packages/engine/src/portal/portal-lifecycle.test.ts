@@ -58,7 +58,7 @@ describe('R4: pair lifetime', () => {
     s.hero.portal = { ...link, campTokenId: tokenIdOn(camp.state.map, spot)! };
     s.hero.coordinates = getHexNeighbors(CAMP_PORTAL_SPOT).find((c) => {
       const t = tileAt(camp.state, c);
-      return t.terrain === 'ground' && tokenIdOn(camp.state.map, t) === null;
+      return t.cellType === 'ground' && tokenIdOn(camp.state.map, t) === null;
     })!;
     camp.state.knowledge = s.state.knowledge;
 
@@ -87,7 +87,7 @@ describe('R4: other transitions close the pair', () => {
     applyCommand(s.state, open(s.hero.id, s.target), s.ctx);
     const link = s.hero.portal as PortalLink;
 
-    const gateTile = s.state.map.cells.find((t) => t.exit === 'N')!;
+    const gateTile = s.state.map.cells.find((t) => t.mapConnector === 'N')!;
     s.hero.coordinates = { ...gateTile.coordinates };
     const { events } = applyCommand(
       s.state,

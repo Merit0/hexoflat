@@ -2,13 +2,13 @@
 
 A new token type is one content entry (key, `spritePath`, tags, actions, `enter.transition`), a sprite file under `apps/web/public`, and `content.*` strings in `apps/web/src/locales/{en,uk}/content.json`. No TypeScript edit.
 
-A token type may declare `placement` for `canPlaceToken`: `terrain` accepts a terrain id or `PASSABLE`, `avoidExit` excludes exits, and `requiresUnblocked` excludes movement-blocked cells. The query always requires empty TOP.
+A token type may declare `placement` for `canPlaceToken`: `terrain` accepts a terrain id or `PASSABLE`, and `avoidExit` excludes exits. The query always requires empty TOP.
 
 A battle creature kind names its token type in `BATTLE_CREATURES[kind].token` (T6b-2): `battleTokenKeyOfKind(kind)` gives the key the croupier places on the battle board; the type holds `spritePath` and the killed-state `remainsSpritePath`, which `writeParticipant` puts on a fallen enemy. A new enemy kind is one catalogue entry plus one content type; no key check in engine or web.
 
 A token type may carry `actorStands: false` (T4c-7a): no actor may stand on it (all loot); absent means yes, read by `canActorStand`.
 
-A token type may carry `battle: { blocks?, pushable?, hazard? }` (T4b-2): the battle reads only these capabilities (`stone-wall` blocks, `rock` is pushable, `saw` is a hazard), so a recipe that places a type with a capability needs no TypeScript (REQ-BT-12).
+A token type may carry `battle: { blocks?, pushable?, hazard? }` (T4b-2): the battle reads only these capabilities (`rock` is pushable, `saw` is a hazard), so a recipe that places a type with a capability needs no TypeScript (REQ-BT-12).
 
 ## Key type
 

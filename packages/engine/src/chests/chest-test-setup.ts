@@ -34,7 +34,7 @@ export function snapshotOf(world: ServerWorld): string {
   const json = serializeWorld(world);
   return JSON.stringify({
     ...json,
-    map: { ...json.map, tiles: json.map.tiles.map((tile) => ({ ...tile, imagePath: '' })) },
+    map: { ...json.map, background: '' },
   });
 }
 
@@ -53,7 +53,7 @@ export function putObject(
 export function freeNeighbour(world: ServerWorld, around: IHexCoordinates, skip = 0) {
   const spots = getHexNeighbors(around).filter((coord) => {
     const tile = world.map.cells.find((t) => coordinateKey(t.coordinates) === coordinateKey(coord));
-    return !!tile && tokenIdOn(world.map, tile) === null && tile.terrain === 'ground';
+    return !!tile && tokenIdOn(world.map, tile) === null && tile.cellType === 'ground';
   });
   const spot = spots[skip];
   if (!spot) throw new Error('no free neighbour');

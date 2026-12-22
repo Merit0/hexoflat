@@ -72,7 +72,7 @@ describe.skipIf(!dbAvailable)('REQ-DELVE-012 secret path on the held level (real
     expect(puzzle).toBeDefined();
     const first = (await worlds.snapshot(userId, heroId)) as ClientWorldSnapshot;
     expect(first).not.toHaveProperty('entryPuzzle');
-    expect(JSON.stringify(first.cells)).not.toContain('secretPathNumber');
+    expect(JSON.stringify(first.cells)).not.toContain('choices');
     const quests = new QuestRunService(kit.db, kit.heroes);
     const enterQuest = envelope(
       heroId,

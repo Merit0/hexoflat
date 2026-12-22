@@ -28,7 +28,7 @@ describe('M11 a walled-in exit is a load error', () => {
 
   it('an exit with one standable neighbour loads, and the hero lands beside it', () => {
     const { map } = buildStaticBoard(OPEN_EXIT);
-    const exit = map.cells.find((tile) => tile.exit)!;
+    const exit = map.cells.find((tile) => tile.mapConnector)!;
     expect(walledInExits(map)).toEqual([]);
     expect(getHexNeighbors(exit.coordinates).map(coordinateKey)).toContain(
       coordinateKey(freeCellNearExit(map)!),
@@ -37,7 +37,9 @@ describe('M11 a walled-in exit is a load error', () => {
 
   it('every exit on every static drawing has a cell to stand on beside it', () => {
     const maps = STATIC_DRAWINGS.map((board) => buildStaticBoard(board).map);
-    expect(maps.flatMap((map) => map.cells.filter((tile) => tile.exit)).length).toBeGreaterThan(0);
+    expect(
+      maps.flatMap((map) => map.cells.filter((tile) => tile.mapConnector)).length,
+    ).toBeGreaterThan(0);
     for (const map of maps) expect(walledInExits(map)).toEqual([]);
   });
 });

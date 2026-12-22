@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contentKey } from '../content/content-keys';
+import type { TerrainId } from '../boards/terrain';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
@@ -16,7 +17,6 @@ import {
   placeNewTestToken,
   putTestToken,
   testBoard,
-  testCell,
   testGame,
 } from './game-boards-test-setup';
 import { tokenIdOn } from './token-commands';
@@ -68,8 +68,12 @@ function openField(watcherAt: { columnIndex: number; rowIndex: number }): Server
   return world;
 }
 
-function floor(columnIndex: number, rowIndex: number): HexTileModel {
-  const tile = testCell({ columnIndex, rowIndex });
+function floor(
+  columnIndex: number,
+  rowIndex: number,
+  cellType: TerrainId = 'ground',
+): HexTileModel {
+  const tile = new HexTileModel({ coordinates: { columnIndex, rowIndex }, cellType });
   tile.isRevealed = true;
   return tile;
 }
@@ -125,8 +129,7 @@ describe('the e2e delve-step fixture answers from the server map', () => {
       const world = createServerWorld('cave', 'step-map', 'seed', HERO, NO_GEAR, testGame());
       const arrival = floor(1, 11);
       const watched = floor(2, 11);
-      const safe = floor(2, 12);
-      safe.movementBlocked = blocked;
+      const safe = floor(2, 12, blocked ? 'water' : 'ground');
       const watcher = floor(3, 9);
       watcher.isRevealed = false;
       const map = testBoard({ cells: [arrival, watched, safe, watcher] });

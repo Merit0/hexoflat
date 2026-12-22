@@ -133,7 +133,9 @@ describe('FOG_REVEALED on a static board', () => {
 
   it('crossing to the next board reports the arrival on that board', () => {
     const world = createServerWorld('silesia', 'fog-cross', 'seed', HERO, NO_GEAR, testGame());
-    teleportHero(world, { ...world.map.cells.find((tile) => tile.exit === 'N')!.coordinates });
+    teleportHero(world, {
+      ...world.map.cells.find((tile) => tile.mapConnector === 'N')!.coordinates,
+    });
     const outcome = travelWorld(
       {
         ...runOf(world),

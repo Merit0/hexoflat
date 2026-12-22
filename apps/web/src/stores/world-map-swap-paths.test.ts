@@ -91,7 +91,7 @@ function standIn(locationKey: LocationKey) {
 function freeNeighbour(map: HexMapModel, from: { columnIndex: number; rowIndex: number }) {
   return getHexNeighbors(from).find((at) => {
     const tile = map.cells.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
-    return tile?.terrain === 'ground' && !tokenIdOn(map, tile) && !tile.exit;
+    return tile?.cellType === 'ground' && !tokenIdOn(map, tile) && !tile.mapConnector;
   })!;
 }
 

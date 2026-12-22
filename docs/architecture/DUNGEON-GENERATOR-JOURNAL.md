@@ -5,6 +5,7 @@
 <!-- prettier-ignore-start -->
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 22.12.2026 | B-3 | Клітина має лише `coordinates`, `cellType`, `mapConnector` (і `isRevealed` до H-1), тло належить дошці. Вилучено стіну, регіони, блок руху й числа стежки. | Числа стежки — `entryPuzzle.choices`; формати `board-cells-v4`, `srv-quest` 5. | |
 | 22.12.2026 | B-2 | Дошка, збирання клітин і `board-setup/` не імпортують токени, Placement, круп’є та контент; межу тримає ESLint. Збирачі повертають лише дошку, реєструє її `openBoard`; Placement зберігає тільки позиції. | Прогрес v18: закріплені рецепти мають лише дані клітин. Частина сідів дає іншу дошку, бо токенних перевірок немає. | Рядки боргів B-2 нижче. |
 | 22.12.2026 | B-2, борг токенів збирання | Вилучено `Croupier.deal`, `TokenSetup`, частини генератора з токенами та перевірку замурованих воріт. | `entryObject` перенесено з рецепта в каталог дощок. Олег погодив 5 винятків ESLint (`DRAWING_TOOL_FILES`). | token setup from board building last exists at 63ddafa2; returns with content groups through Croupier. |
 | 22.12.2026 | B-2, борг resource | Вилучено дії з таймером CUT, MINE, TAKE, USE, їх завершення, знос інструмента, `yield`, лікування предметом і WORLD_TICK. | | Timed actions last exist at 63ddafa2; restore with the resource, loot and construction groups on Placement + Croupier. |

@@ -15,11 +15,10 @@ function tileAt(map: HexMapModel, at: IHexCoordinates): HexTileModel | undefined
 
 function isFreeGround(map: HexMapModel, tile: HexTileModel, occupied: Set<string>): boolean {
   return (
-    isTerrainPassable(tile.terrain) &&
-    tile.terrain === 'ground' &&
-    !tile.exit &&
+    isTerrainPassable(tile.cellType) &&
+    tile.cellType === 'ground' &&
+    !tile.mapConnector &&
     tokenIdOn(map, tile) === null &&
-    !tile.movementBlocked &&
     !occupied.has(coordinateKey(tile.coordinates))
   );
 }

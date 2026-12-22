@@ -54,7 +54,7 @@ const tileOf = (map: HexMapModel, at: IHexCoordinates) =>
 function walkableNeighbour(map: HexMapModel, from: IHexCoordinates): IHexCoordinates {
   return getHexNeighbors(from).find((hex) => {
     const tile = tileOf(map, hex);
-    return !!tile && tile.isRevealed && !tokenIdOn(map, tile) && tile.terrain === 'ground';
+    return !!tile && tile.isRevealed && !tokenIdOn(map, tile) && tile.cellType === 'ground';
   })!;
 }
 
@@ -199,7 +199,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
   it('REQ-4: drops an action answer that names another map than the one shown', () => {
     const { world, map } = inSilesia();
     const tile = map.cells.find(
-      (t) => t.isRevealed && !tokenIdOn(map, t) && t.terrain === 'ground',
+      (t) => t.isRevealed && !tokenIdOn(map, t) && t.cellType === 'ground',
     )!;
     const before = world.snapshot;
     world.applyWorldResult({
@@ -211,7 +211,6 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
           coordinates: tile.coordinates,
           cellType: 'ground',
           mapConnector: null,
-          regionId: null,
           background: '/placement.png',
         },
       ],

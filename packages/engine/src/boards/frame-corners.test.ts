@@ -20,7 +20,7 @@ function cornerContents(map: HexMapModel): string[] {
       ({ coordinates }) =>
         coordinates.columnIndex === columnIndex && coordinates.rowIndex === rowIndex,
     );
-    return tile?.terrain ?? 'void';
+    return tile?.cellType ?? 'void';
   });
 }
 

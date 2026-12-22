@@ -33,6 +33,7 @@ export function seekerTokenMap(floor: readonly IHexCoordinates[]): HexMapModel {
     width: Math.max(...floor.map(({ columnIndex }) => columnIndex)) + 1,
     height: Math.max(...floor.map(({ rowIndex }) => rowIndex)) + 1,
     complexity: Complexity.NORMAL,
+    background: '',
     fogPolicy: 'FOG',
     cells: Object.fromEntries(floor.map((hex) => [coordinateKey(hex), {}])),
   });

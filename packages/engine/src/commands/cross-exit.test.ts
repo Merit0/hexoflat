@@ -15,8 +15,10 @@ describe('applyCommand: CROSS_EXIT', () => {
         seed: '',
       }),
     );
-    const exit = map.cells.find((tile) => tile.exit === 'N')!;
-    const elsewhere = map.cells.find((tile) => !tile.exit && tokenIdOn(map, tile) === null)!;
+    const exit = map.cells.find((tile) => tile.mapConnector === 'N')!;
+    const elsewhere = map.cells.find(
+      (tile) => !tile.mapConnector && tokenIdOn(map, tile) === null,
+    )!;
     const hero = buildHero({ coordinates: { ...(side ? exit : elsewhere).coordinates } });
     return { map, hero, exit };
   }

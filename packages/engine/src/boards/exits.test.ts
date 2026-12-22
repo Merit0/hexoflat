@@ -16,7 +16,7 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { buildStaticBoard } from '../board-setup/build-static-board';
 import { classifyExits } from './exits';
 import { parseBoardRows } from './board-rows';
-import { freeCellNear, freeCellNearExit } from './board-queries';
+import { canEnter, freeCellNear, freeCellNearExit, HERO_ARRIVAL } from './board-queries';
 import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import { inTestGame, testTokens } from '../world/game-boards-test-setup';
 import { tokenIdOn, tokenOn } from '../world/token-commands';
@@ -59,11 +59,33 @@ describe('exit tiles', () => {
 
   it('buildStaticBoard marks exit tiles as passable ground carrying their side', () => {
     const { map } = inTestGame(buildStaticBoard(plain));
-    const exit = map.cells.find((tile) => tile.exit);
+    const exit = map.cells.find((tile) => tile.mapConnector);
 
-    expect(exit?.exit).toBe('N');
-    expect(exit?.terrain).toBe('ground');
+    expect(exit?.mapConnector).toBe('N');
+    expect(exit?.cellType).toBe('ground');
     expect(exit ? tokenOn(map, exit) : undefined).toBeNull();
+  });
+
+  it('T4C 3.1 a drawn cell holds only its coordinates, cell type, connector and fog mark', () => {
+    const { map } = buildStaticBoard(drawing(['# > ^', ' . = #', '. . .']));
+
+    for (const tile of map.cells)
+      expect(
+        Object.keys(tile).filter((field) => tile[field as keyof typeof tile] !== undefined),
+      ).toEqual([
+        'isRevealed',
+        'coordinates',
+        'cellType',
+        ...(tile.mapConnector ? ['mapConnector'] : []),
+      ]);
+  });
+
+  it('T4C 3.2 a wall symbol in a drawing becomes a plain ground cell', () => {
+    const { map } = buildStaticBoard(drawing(['# . .', ' . . .', '. . .']));
+    const wall = map.tileAt({ columnIndex: 0, rowIndex: 0 });
+
+    expect(wall).toMatchObject({ cellType: 'ground', mapConnector: undefined });
+    expect(canEnter(wall, HERO_ARRIVAL)).toBe(true);
   });
 
   it('GATES:exits in the pipeline gives the same board as buildStaticBoard', () => {
@@ -80,8 +102,10 @@ describe('exit tiles', () => {
     const json = JSON.parse(JSON.stringify(map.toJSON())) as ISerializedHexMap;
     const restored = boardFromJson(json, { id: 'restored', mapId: 'restored' }, testTokens());
 
-    expect(restored.cells.filter((tile) => tile.exit).map((tile) => tile.exit)).toEqual(['N']);
-    expect(json.tiles.filter((tile) => 'exit' in tile)).toHaveLength(1);
+    expect(
+      restored.cells.filter((tile) => tile.mapConnector).map((tile) => tile.mapConnector),
+    ).toEqual(['N']);
+    expect(json.tiles.filter((tile) => 'mapConnector' in tile)).toHaveLength(1);
   });
 });
 
@@ -110,12 +134,12 @@ describe('atlas', () => {
   it('every exit of a real board can be walked to from the rest of the board', () => {
     for (const [board, exit] of STATIC_DRAWINGS.flatMap((drawing) => {
       const { map } = buildStaticBoard(drawing);
-      return map.cells.filter((tile) => tile.exit).map((tile) => [drawing, tile] as const);
+      return map.cells.filter((tile) => tile.mapConnector).map((tile) => [drawing, tile] as const);
     })) {
       const { map } = inTestGame(buildStaticBoard(board));
       for (const tile of map.cells) tile.isRevealed = true;
       const anchor = map.cells.find(
-        (tile) => !tile.exit && tokenIdOn(map, tile) === null && tile.terrain === 'ground',
+        (tile) => !tile.mapConnector && tokenIdOn(map, tile) === null && tile.cellType === 'ground',
       )!;
       const camp = map.cells.find(
         (tile) => tokenOn(map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAMPING_ENTRANCE,
@@ -128,7 +152,7 @@ describe('atlas', () => {
             tokenIdOn(map, tile) === null &&
             Math.abs(tile.coordinates.columnIndex - camp.coordinates.columnIndex) <= 1 &&
             Math.abs(tile.coordinates.rowIndex - camp.coordinates.rowIndex) <= 1 &&
-            tile.terrain === 'ground',
+            tile.cellType === 'ground',
         )!;
         expect(findShortestPath(map, neighbour.coordinates, exit.coordinates)).not.toBeNull();
       }
@@ -148,7 +172,7 @@ describe('placing a hero by an exit', () => {
     );
 
     expect(north).not.toBeNull();
-    expect(tile?.terrain).toBe('ground');
+    expect(tile?.cellType).toBe('ground');
   });
 
   it('freeCellNearExit returns null when the board has no exit on that side', () => {

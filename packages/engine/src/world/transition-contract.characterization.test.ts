@@ -37,7 +37,7 @@ describe('REQ-TR-01 board edge exits', () => {
     const crossed: Record<string, string> = {};
     for (const key of LOCATION_KEYS.filter(isSurfaceLocation)) {
       const world = createServerWorld(key, `${key}-1`, SEED, HERO, NO_GEAR, testGame());
-      const exits = world.map.cells.filter((tile) => tile.exit);
+      const exits = world.map.cells.filter((tile) => tile.mapConnector);
       for (const exit of exits) {
         teleportHero(world, { ...exit.coordinates });
         const out = travelWorld(runIn(world), { kind: 'exit' });

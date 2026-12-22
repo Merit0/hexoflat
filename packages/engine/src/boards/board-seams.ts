@@ -111,10 +111,10 @@ export function landingBehindExit(
   side: ExitSide,
 ): IHexCoordinates | null {
   const byKey = cellIndexOf(board);
-  if (byKey.get(coordinateKey(gate))?.exit !== side) return null;
+  if (byKey.get(coordinateKey(gate))?.mapConnector !== side) return null;
   const landing = inwardNeighbours(gate, side)
     .map((next) => byKey.get(coordinateKey(next)))
-    .find((tile) => canEnter(tile, HERO_ARRIVAL, board) && !tile.exit);
+    .find((tile) => canEnter(tile, HERO_ARRIVAL, board) && !tile.mapConnector);
   return landing ? { ...landing.coordinates } : null;
 }
 

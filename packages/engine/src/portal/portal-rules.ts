@@ -76,12 +76,12 @@ export function planPortalOpening(
   const key = coordinateKey(target);
   const tile = map.cells.find((t) => coordinateKey(t.coordinates) === key);
   if (!tile) return { ok: false, reason: 'NO_TILE' };
-  if (tile.terrain !== 'ground' || !isTerrainPassable(tile.terrain)) {
+  if (tile.cellType !== 'ground' || !isTerrainPassable(tile.cellType)) {
     return { ok: false, reason: 'NOT_GROUND' };
   }
-  if (tile.exit) return { ok: false, reason: 'EXIT_HEX' };
+  if (tile.mapConnector) return { ok: false, reason: 'EXIT_HEX' };
   const occupiedByHero = Object.values(heroes).some((h) => coordinateKey(h.coordinates) === key);
-  if (tokenIdOn(map, tile) !== null || tile.movementBlocked || occupiedByHero)
+  if (tokenIdOn(map, tile) !== null || occupiedByHero)
     return { ok: false, reason: 'TILE_OCCUPIED' };
 
   return {

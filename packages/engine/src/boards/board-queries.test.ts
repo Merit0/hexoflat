@@ -22,7 +22,7 @@ const occupied = { isOccupied: () => true };
 const vacant = { isOccupied: () => false };
 
 function cell(overrides: Partial<BoardCell> = {}): BoardCell {
-  return { coordinates: AT, isRevealed: true, terrain: 'ground', ...overrides };
+  return { coordinates: AT, isRevealed: true, cellType: 'ground', ...overrides };
 }
 
 function boardOf(
@@ -33,7 +33,7 @@ function boardOf(
   const cells = Array.from({ length: 25 }, (_, index) => {
     const coordinates = { columnIndex: index % 5, rowIndex: Math.floor(index / 5) };
     const isExit = exitAt && coordinateKey(exitAt) === coordinateKey(coordinates);
-    return cell({ coordinates, ...(isExit ? { exit: 'N' as const } : {}) });
+    return cell({ coordinates, ...(isExit ? { mapConnector: 'N' as const } : {}) });
   });
   return { cells, isOccupied: ({ coordinates }) => held.has(coordinateKey(coordinates)) };
 }
@@ -46,16 +46,15 @@ describe('board queries: each condition', () => {
   });
 
   it('terrainPassable: ground, rubble and ledge pass; water and mountain do not', () => {
-    expect(terrainPassable(cell({ terrain: 'ground' }))).toBe(true);
-    expect(terrainPassable(cell({ terrain: undefined }))).toBe(true);
-    expect(terrainPassable(cell({ terrain: 'rubble' }))).toBe(true);
-    expect(terrainPassable(cell({ terrain: 'water' }))).toBe(false);
-    expect(terrainPassable(cell({ terrain: 'mountain' }))).toBe(false);
+    expect(terrainPassable(cell({ cellType: 'ground' }))).toBe(true);
+    expect(terrainPassable(cell({ cellType: undefined }))).toBe(true);
+    expect(terrainPassable(cell({ cellType: 'rubble' }))).toBe(true);
+    expect(terrainPassable(cell({ cellType: 'water' }))).toBe(false);
+    expect(terrainPassable(cell({ cellType: 'mountain' }))).toBe(false);
   });
 
-  it('cellBlocked: an occupied cell or a movement block blocks, a vacant cell does not', () => {
+  it('cellBlocked: an occupied cell blocks, a vacant cell does not', () => {
     expect(cellBlocked(cell(), 'PLAYER', occupied)).toBe(true);
-    expect(cellBlocked(cell({ movementBlocked: true }), 'PLAYER', vacant)).toBe(true);
     expect(cellBlocked(cell(), 'PLAYER', vacant)).toBe(false);
     expect(cellBlocked(cell())).toBe(false);
   });
@@ -80,17 +79,15 @@ describe('board queries: each condition', () => {
   it('canEnter HERO_STEP: needs a seen cell, passable terrain and no occupant', () => {
     expect(canEnter(cell(), HERO_STEP)).toBe(true);
     expect(canEnter(cell({ isRevealed: false }), HERO_STEP)).toBe(false);
-    expect(canEnter(cell({ terrain: 'water' }), HERO_STEP)).toBe(false);
+    expect(canEnter(cell({ cellType: 'water' }), HERO_STEP)).toBe(false);
     expect(canEnter(cell(), HERO_STEP, occupied)).toBe(false);
-    expect(canEnter(cell({ movementBlocked: true }), HERO_STEP)).toBe(false);
     expect(canEnter(cell(), HERO_STEP, vacant)).toBe(true);
   });
 
   it('canEnter HERO_ARRIVAL: the same conditions without the fog rule', () => {
     expect(canEnter(cell({ isRevealed: false }), HERO_ARRIVAL)).toBe(true);
-    expect(canEnter(cell({ terrain: 'mountain' }), HERO_ARRIVAL)).toBe(false);
+    expect(canEnter(cell({ cellType: 'mountain' }), HERO_ARRIVAL)).toBe(false);
     expect(canEnter(cell(), HERO_ARRIVAL, occupied)).toBe(false);
-    expect(canEnter(cell({ movementBlocked: true }), HERO_ARRIVAL)).toBe(false);
   });
 });
 

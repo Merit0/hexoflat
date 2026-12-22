@@ -33,7 +33,6 @@ const OWNERS = {
     'training-grounds',
     'quest-board',
     'treasure-map',
-    'stone-wall',
     'hero',
   ],
   underworld: [

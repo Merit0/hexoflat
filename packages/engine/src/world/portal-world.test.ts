@@ -43,7 +43,12 @@ function finders(known: ServerWorld[]) {
 function freeBeside(world: ServerWorld) {
   return getHexNeighbors(world.heroCoordinates!).find((hex) => {
     const tile = world.map.cells.find((t) => coordinateKey(t.coordinates) === coordinateKey(hex));
-    return !!tile && tile.terrain === 'ground' && tokenIdOn(world.map, tile) === null && !tile.exit;
+    return (
+      !!tile &&
+      tile.cellType === 'ground' &&
+      tokenIdOn(world.map, tile) === null &&
+      !tile.mapConnector
+    );
   })!;
 }
 
@@ -142,7 +147,7 @@ describe('a portal closed on the server', () => {
     const target = freeBeside(silesia);
     const opened = openPortalWorld(baseRun(silesia), target);
     if (!opened.ok) throw new Error(opened.code);
-    const exit = silesia.map.cells.find((tile) => tile.exit)!;
+    const exit = silesia.map.cells.find((tile) => tile.mapConnector)!;
     teleportHero(silesia, { ...exit.coordinates });
     const crossed = travelWorld(
       { ...baseRun(silesia), progress: opened.progress, ...finders([]), game: testGame() },

@@ -95,7 +95,7 @@ describe('REQ-SYS-01 world turn (characterization)', () => {
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return tile?.isRevealed && tokenIdOn(world.map, tile) === null && tile.terrain === 'ground';
+      return tile?.isRevealed && tokenIdOn(world.map, tile) === null && tile.cellType === 'ground';
     })!;
     const before = bytes(target);
     expect(stepWorld(target, free)).toMatchObject({ ok: false, code: 'INSUFFICIENT_WILL' });

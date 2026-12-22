@@ -9,7 +9,7 @@ const isBorder = (built: PipelineBoard, at: IHexCoordinates) =>
 export function floorKeys(built: PipelineBoard): Set<string> {
   return new Set(
     built.map.cells
-      .filter((tile) => isTerrainPassable(tile.terrain) && !isBorder(built, tile.coordinates))
+      .filter((tile) => isTerrainPassable(tile.cellType) && !isBorder(built, tile.coordinates))
       .map((tile) => coordinateKey(tile.coordinates)),
   );
 }
