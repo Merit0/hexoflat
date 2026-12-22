@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { CONTENT_VERSION } from '../content/content-version';
@@ -13,11 +12,11 @@ import {
   StaleSnapshotError,
 } from './snapshot';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { testBoard, putTestToken, testGame } from '../world/game-boards-test-setup';
 
 function buildState(): HexEngineState {
-  const map = new HexMapBuilder(testGame()).name('snapshot-test').width(2).height(2).build();
-  const tile = map.tiles[0];
+  const map = testBoard({ id: 'snapshot-test', width: 2, height: 2 });
+  const tile = map.cells[0];
   tile.isRevealed = true;
   putTestToken(
     map,
@@ -43,7 +42,7 @@ describe('snapshot: serializeState / deserializeState', () => {
     const state = buildState();
 
     const payload = serializeState(state);
-    const restored = deserializeState(payload, 0, testGame());
+    const restored = deserializeState(payload, testGame());
 
     expect(restored.map.toJSON()).toEqual(state.map.toJSON());
     expect(restored.heroes).toEqual(state.heroes);
@@ -69,36 +68,36 @@ describe('snapshot: serializeState / deserializeState', () => {
   it('REQ-SAVE-24 refuses old snapshot versions even with a valid checksum', () => {
     const state = buildState();
     const stored = (version: number) => {
-      const { map, heroes, rngState } = serializeState(state);
-      const old = { version, map, heroes };
+      const { board, map, heroes, rngState } = serializeState(state);
+      const old = { version, board, map, heroes };
       return { ...old, checksum: sha256Hex(JSON.stringify(old)), rngState };
     };
 
-    expect(() => deserializeState(stored(2), 0, testGame())).toThrow(StaleSnapshotError);
-    expect(() => deserializeState({ ...stored(2), version: 3 }, 0, testGame())).toThrow(
+    expect(() => deserializeState(stored(2), testGame())).toThrow(StaleSnapshotError);
+    expect(() => deserializeState({ ...stored(2), version: 3 }, testGame())).toThrow(
       SnapshotChecksumError,
     );
-    expect(() => deserializeState(stored(1), 0, testGame())).toThrow(StaleSnapshotError);
+    expect(() => deserializeState(stored(1), testGame())).toThrow(StaleSnapshotError);
   });
 
   it('throws StaleSnapshotError when the payload version does not match CONTENT_VERSION', () => {
     const payload = serializeState(buildState());
     const stale = { ...payload, version: 1 };
 
-    expect(() => deserializeState(stale, 0, testGame())).toThrow(StaleSnapshotError);
+    expect(() => deserializeState(stale, testGame())).toThrow(StaleSnapshotError);
   });
 
   it('throws SnapshotChecksumError when the checksum does not match the content', () => {
     const payload = serializeState(buildState());
     const tampered = { ...payload, checksum: 'not-a-real-checksum' };
 
-    expect(() => deserializeState(tampered, 0, testGame())).toThrow(SnapshotChecksumError);
+    expect(() => deserializeState(tampered, testGame())).toThrow(SnapshotChecksumError);
   });
 
   it('round-trips rngState', () => {
     const state: HexEngineState = { ...buildState(), rngState: { seed: 'abc', counter: 7 } };
 
-    const restored = deserializeState(serializeState(state), 0, testGame());
+    const restored = deserializeState(serializeState(state), testGame());
 
     expect(restored.rngState).toEqual({ seed: 'abc', counter: 7 });
   });
@@ -115,7 +114,7 @@ describe('snapshot: serializeState / deserializeState', () => {
     const payload = serializeState(buildState());
     delete (payload as { rngState?: unknown }).rngState;
 
-    const restored = deserializeState(payload, 0, testGame());
+    const restored = deserializeState(payload, testGame());
 
     expect(restored.rngState?.counter).toBe(0);
     expect(typeof restored.rngState?.seed).toBe('string');
@@ -136,18 +135,18 @@ describe('snapshot: inventory', () => {
   it('round-trips the inventory state and keeps old payloads without it loadable', async () => {
     const { emptyInventoryState } = await import('../inventory/inventory-state');
     const state = { ...buildState(), inventory: emptyInventoryState('hero-1') };
-    const back = deserializeState(serializeState(state), 0, testGame());
+    const back = deserializeState(serializeState(state), testGame());
     expect(back.inventory).toEqual(state.inventory);
 
     const old = serializeState(buildState());
     expect(old).not.toHaveProperty('inventory');
-    expect(deserializeState(old, 0, testGame()).inventory).toBeUndefined();
+    expect(deserializeState(old, testGame()).inventory).toBeUndefined();
   });
 
   it('detects a tampered inventory through the checksum', async () => {
     const { emptyInventoryState } = await import('../inventory/inventory-state');
     const payload = serializeState({ ...buildState(), inventory: emptyInventoryState('hero-1') });
     const tampered = { ...payload, inventory: { ...payload.inventory!, revision: 9 } };
-    expect(() => deserializeState(tampered, 0, testGame())).toThrow(SnapshotChecksumError);
+    expect(() => deserializeState(tampered, testGame())).toThrow(SnapshotChecksumError);
   });
 });

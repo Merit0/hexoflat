@@ -1,23 +1,14 @@
-import { BATTLE_RULES } from '@hexoflat/engine/battle/battle-content';
-import { CRIT_RESOLVERS } from '@hexoflat/engine/battle/crit-resolver';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { CONTENT, TRADERS, equipmentLocaleKeys, tokenLocaleKeys } from '@hexoflat/engine';
 import { SKILL_BRANCHES, SKILL_IDS } from '@hexoflat/engine/skills/skill-content';
-import {
-  BATTLE_CREATURES,
-  BATTLE_ITEMS,
-  BATTLE_OBJECTS,
-} from '@hexoflat/engine/battle/battle-catalogue';
 import { DIMENSION_RULES } from '@hexoflat/engine/content/dimension-rules.content';
 import { worldWalkTableRule } from '@hexoflat/engine/content/world-movement.content';
 import { ALL_QUESTS } from '@hexoflat/engine/quests/all-quests';
 import { generatedQuestLocaleKeys } from '@hexoflat/engine/quests/quest-generation.content';
 import { describeQuest } from '@hexoflat/engine/quests/objectives';
 import { QUEST_CATEGORIES } from '@/services/quests/quest-board-model';
-import { THREATS } from '@hexoflat/engine/battle/threat';
 import ukUi from '@/locales/uk/ui.json';
-import { battleLocaleKeys } from '@/composables/battle-hint';
 import { delveLocaleKeys } from '@/services/delves/delve-messages';
 import { lootLocaleKeys } from '@/services/loot/loot-rejection';
 import { boardRejectionLocaleKeys } from '@/services/dev/dev-board-locale';
@@ -66,21 +57,8 @@ export function collectContentLocaleKeys(): string[] {
     keys.add(trader.line);
   }
 
-  const battleDefs: { title: string; tableRule: string; id: string }[] = [
-    ...Object.values(BATTLE_CREATURES),
-    ...Object.values(BATTLE_ITEMS),
-    ...Object.values(BATTLE_OBJECTS),
-  ];
-  for (const def of battleDefs) {
-    keys.add(def.title);
-    keys.add(def.tableRule);
-  }
-
   for (const { tableRule } of Object.values(DIMENSION_RULES)) keys.add(tableRule);
   keys.add(worldWalkTableRule);
-
-  for (const resolver of CRIT_RESOLVERS)
-    keys.add(resolver.describe(0, BATTLE_RULES.critChanceCap).key);
 
   for (const key of tokenLocaleKeys()) keys.add(key);
   for (const key of equipmentLocaleKeys()) keys.add(key);
@@ -105,7 +83,7 @@ export function flattenLocaleKeys(source: unknown, prefix = ''): string[] {
 }
 
 export function squadLocaleKeys(): string[] {
-  return [...THREATS.map((threat) => `squad.threat.${threat}`), 'squad.attack', 'squad.scout'];
+  return ['squad.attack', 'squad.scout'];
 }
 
 // Skill-tree texts are looked up by skill/branch id (see use-skill-texts.ts), so
@@ -189,7 +167,6 @@ export function collectUiTemplateKeys(): string[] {
   }
 
   for (const key of collectSkillTreeLocaleKeys()) keys.add(key);
-  for (const key of battleLocaleKeys()) keys.add(key);
   for (const key of squadLocaleKeys()) keys.add(key);
   for (const key of questLocaleKeys()) keys.add(key);
   for (const key of lootLocaleKeys()) keys.add(key);

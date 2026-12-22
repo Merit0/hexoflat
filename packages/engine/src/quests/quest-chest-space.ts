@@ -9,10 +9,9 @@ import {
 import type { InventoryState } from '../inventory/inventory-state';
 import { applySpreadPlan, type LootDrop, type LootNeighbour } from '../loot';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { axialToOffset, coordinateKey, offsetToAxial, type Axial } from '../utils/hex-utils';
-import { withToken } from '../tokens/token-entry';
+import { coordinateKey, offsetToAxial, type Axial } from '../utils/hex-utils';
 import { positionOf, type QuestRun, type SeekerBoard } from './quest-state';
-import { emptySeekerChest, placeSeekerLoot } from './seeker-board-tokens';
+import { emptySeekerChest } from './seeker-board-tokens';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { tokenAtHex } from '../world/token-commands';
 
@@ -84,15 +83,6 @@ export function questChestSpace(
       }
       const { tokenMap: map } = state.board;
       const { placed, toBag } = applySpreadPlan(outcome.plan, bag, (placement) => {
-        const stack = withToken(
-          {
-            hex: axialToOffset(placement.hex),
-            itemKey: placement.itemKey,
-            amount: placement.amount,
-          },
-          placement.token,
-        );
-        placeSeekerLoot(map, stack);
         return { hex: placement.hex, itemKey: placement.itemKey, amount: placement.amount };
       });
       run.phase = 'collect';

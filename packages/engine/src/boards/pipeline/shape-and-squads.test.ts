@@ -172,7 +172,7 @@ describe('OBJECTS:squads', () => {
           seed,
           game: testGame(),
         });
-        const squads = map.tiles.filter((tile) => {
+        const squads = map.cells.filter((tile) => {
           const hexobject = tokenOn(map, tile);
           return hexobject && isSquadKey(hexobject.hexobjectKey);
         });

@@ -13,11 +13,11 @@ function storedDocument(location: 'camping' | 'cave'): Record<string, unknown> {
 }
 
 const open = (document: unknown) =>
-  openBoard({ kind: 'STORED', document, now: 0 }, { heroId, sight, game: testGame() });
+  openBoard({ kind: 'STORED', document }, { heroId, sight, game: testGame() });
 
 it.each([
-  ['camping', 'static-board-cells'],
-  ['cave', 'board-cells'],
+  ['camping', 'static-board-cells-v2'],
+  ['cave', 'board-cells-v2'],
 ] as const)('REQ-SAVE-29 %s saves a board without tokens as %s', (location, format) => {
   const stored = storedDocument(location);
   expect(stored).toMatchObject({ format });

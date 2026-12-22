@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BATTLE_CREATURES } from '@hexoflat/engine/battle/battle-catalogue';
+import { SQUAD_MEMBERS } from '@hexoflat/engine/content/squad-members.content';
 import { CONTENT } from '@hexoflat/engine/content/content-map';
 
 const ROOT = resolve(__dirname, '..');
-const DRAWING_DIRS = ['render', 'a-game-scenes/map-scene/components/battle'];
+const DRAWING_DIRS = ['render'];
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -20,12 +20,12 @@ const FILES = DRAWING_DIRS.flatMap((dir) => sources(resolve(ROOT, dir))).map((pa
   text: readFileSync(path, 'utf8'),
 }));
 
-const ENEMY_DEFS = Object.values(BATTLE_CREATURES).filter((def) => def.behaviour !== 'hero');
-const ENEMY_KEYS = ['skeletor', 'SKELETOR', ...ENEMY_DEFS.flatMap((def) => [def.id, def.token])];
-const ENEMY_SPRITES = ENEMY_DEFS.flatMap((def) => {
+const ENEMY_KINDS = Object.keys(SQUAD_MEMBERS);
+const ENEMY_KEYS = ['skeletor', 'SKELETOR', ...ENEMY_KINDS];
+const ENEMY_SPRITES = ENEMY_KINDS.flatMap((kind) => {
   const entry = (
     CONTENT as Readonly<Record<string, { spritePath?: string; remainsSpritePath?: string }>>
-  )[def.token];
+  )[kind];
   return [entry?.spritePath, entry?.remainsSpritePath].filter((path): path is string => !!path);
 });
 

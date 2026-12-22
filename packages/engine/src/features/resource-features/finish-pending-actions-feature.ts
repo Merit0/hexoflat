@@ -13,7 +13,7 @@ export class FinishPendingActionsFeature {
     const now = ctx.now;
     let changed = false;
 
-    for (const tile of this.map.tiles) {
+    for (const tile of this.map.cells) {
       const action = tile.pendingAction;
       if (!action) continue;
 
@@ -21,9 +21,9 @@ export class FinishPendingActionsFeature {
 
       const finisher = ACTION_FINISHERS[action.type];
       if (finisher) {
-        const scoped =
-          action.dropContext && ctx.loot
-            ? { ...ctx, loot: { ...ctx.loot, dropContext: action.dropContext } }
+        const scoped: IActionContext =
+          action.dropContext && ctx.tokenSource
+            ? { ...ctx, tokenSource: { ...ctx.tokenSource, dropContext: action.dropContext } }
             : ctx;
         changed = finisher(tile, action, scoped) || changed;
       } else {

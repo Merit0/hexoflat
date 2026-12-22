@@ -15,7 +15,6 @@ import { useHeroInventoryStore, WILL_SLOT_KEY } from '@/stores/hero-inventory-st
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { skillIdSchema } from '@hexoflat/engine/skills/skill-content';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
-import { battleTestHooks } from './battle-hooks';
 import { stashTestApi } from './stash-hooks';
 import { shopTestApi } from './shop-hooks';
 import { questTestApi } from './quest-hooks';
@@ -220,6 +219,5 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
       heroStore.hero.adjustHealthOnStatChange();
       await pushHealthFixture(current);
     },
-    ...battleTestHooks(),
   };
 }

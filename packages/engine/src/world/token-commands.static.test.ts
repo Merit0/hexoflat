@@ -5,35 +5,14 @@ import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
 const ENGINE = fileURLToPath(new URL('../', import.meta.url));
-const LAYER = 'world/token-commands.ts';
 const TEST_FILE = /\.(test|spec)\.ts$|-test-setup\.ts$|world-test-support\.ts$|world-fixtures\.ts$/;
-
-const SITES: Record<string, string> = {
-  'boards/hex-map-assembly.ts': 'layout',
-  'map/models/hex-map-model.ts': 'restore and regrowth at load',
-  'chests/create-chest-containers.ts': 'chest containers',
-  'chests/world-container-space.ts': 'loot',
-  'quests/seeker-board-tokens.ts': 'Seeker chest commands',
-  'loot/place-loot.ts': 'loot plan',
-  'features/resource-features/spawn-resource-feature.ts': 'regrowth',
-  'registry/action-finishers-registry.ts': 'harvest',
-  'effects/registry.ts': 'effects',
-  'effects/apply-effects.ts': 'effects',
-  'portal/apply-portal.ts': 'portal opening',
-  'portal/portal-placement.ts': 'camp portal',
-  'map/object-placement.ts': 'map object',
-  'squads/squad-actions.ts': 'scouted',
-  'squads/squad-battle.ts': 'battle result',
-  'world/tile-diff.ts': 'restore from a diff',
-};
 
 const TOKEN_FIELDS = new Set(['hexobject', 'hiddenObject', 'container', 'id']);
 const STATE_FIELDS = new Set([...TOKEN_FIELDS, 'scouted', 'guards', 'isLocked', 'attempts']);
 const FACTORY_OVERRIDES = 'overrides';
 
-const OUTSIDE_THE_LAYER: Record<string, string> = {
-  'boards/static-board-state.ts Object.assign(fields, next)': '5b: the saved document',
-  'boards/static-board-state.ts tile.hexobject = null': '5b: the saved document',
+const STATE_WRITERS: Record<string, string> = {
+  'world/croupier.ts Object.assign(target, next)': 'changeTokenState, the one state writer',
   'squads/squad-instance.ts Object.assign(squad.creature, instance)':
     'an unplaced token being built',
   'factory/hex-object-factory.ts obj.container = containerStateSchema.parse(overrides.container)':
@@ -42,13 +21,24 @@ const OUTSIDE_THE_LAYER: Record<string, string> = {
     'an unplaced token being built',
   'factory/hex-object-factory.ts obj.construction.isLocked = overrides.isLocked':
     'an unplaced token being built',
-  'map/models/hex-map-model.ts built.construction.isLocked = savedLock(':
+  'world/hydrate-token.ts built.construction.isLocked = savedLock(':
     'an unplaced token being built',
+  'map/models/hex-map-model.ts this.id = spec.id': 'not a token',
   'quests/trail.ts stats.attempts = attempt + 1': 'not a token',
   "models/user-model.ts this.id = ''": 'not a token',
   'models/user-model.ts this.id = id': 'not a token',
 };
-const OUTSIDE_THE_SCAN = new Set([LAYER, 'content/loot-economy-setup.ts']);
+
+const PLACEMENT_WRITERS = [
+  'map/models/token-registry.ts placement.put',
+  'map/models/token-registry.ts placement.remove',
+  'map/models/token-registry.ts target.put',
+  'map/models/token-registry.ts this.take',
+  'world/croupier.ts registry.put',
+  'world/croupier.ts registryOf.take',
+  'world/croupier.ts super.put',
+  'world/croupier.ts super.take',
+];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
@@ -71,25 +61,6 @@ function isAssignment(node: ts.Node): node is ts.BinaryExpression {
   );
 }
 
-function directWrite(node: ts.Node): string | null {
-  if (isAssignment(node)) {
-    const target = node.left;
-    if (
-      ts.isPropertyAccessExpression(target) &&
-      TOKEN_FIELDS.has(target.name.text) &&
-      target.expression.getText() !== FACTORY_OVERRIDES
-    )
-      return `.${target.name.text} =`;
-    if (ts.isElementAccessExpression(target)) return '[…] =';
-  }
-  if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
-    const { expression, name } = node.expression;
-    if (ts.isIdentifier(expression) && expression.text === 'Object' && name.text === 'assign')
-      return 'Object.assign';
-  }
-  return null;
-}
-
 function stateWrite(node: ts.Node): string | null {
   if (isAssignment(node)) {
     const target = node.left;
@@ -109,12 +80,18 @@ function stateWrite(node: ts.Node): string | null {
   return null;
 }
 
-function holdsToken(node: ts.Node): boolean {
-  return (
-    ts.isCallExpression(node) &&
-    ts.isPropertyAccessExpression(node.expression) &&
-    node.expression.name.text === 'holdToken'
-  );
+function placementWrite(node: ts.Node): string | null {
+  if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) return null;
+  const { expression, name } = node.expression;
+  const owner = expression.getText().replace(/^.*[.]|\(.*$/g, '');
+  const writes =
+    (owner === 'placement' && /^(put|remove)$/.test(name.text)) ||
+    (/^(registry|registryOf|tokens|target|super|TokenRegistry|required)$/.test(owner) &&
+      /^(put|take)$/.test(name.text)) ||
+    (owner === 'this' && name.text === 'take');
+  return writes
+    ? `${/^(required|TokenRegistry)$/.test(owner) ? 'registry' : owner}.${name.text}`
+    : null;
 }
 
 function scan(path: string, text: string, found: (node: ts.Node) => string | null): string[] {
@@ -138,43 +115,26 @@ function textOf(path: string): string {
   return file.text;
 }
 
-describe('REQ-CMD-05 the token sites write only through the command layer', () => {
-  it('REQ-CMD-05 no site file writes a token or its cell slot directly', () => {
-    expect(Object.keys(SITES).flatMap((path) => scan(path, textOf(path), directWrite))).toEqual([]);
-  });
-
-  it.skip('REQ-CMD-05 every site file that changes tokens calls the layer', () => {
-    const silent = Object.keys(SITES).filter(
-      (path) =>
-        path !== 'loot/place-loot.ts' &&
-        !/from '(\.\.\/)+world\/token-commands'|from '\.\/token-commands'/.test(textOf(path)),
+describe('REQ-CMD-05 only the croupier writes a token position', () => {
+  it('REQ-CMD-05 production writes the registry and Placement only from the croupier', () => {
+    const writers = PRODUCTION.flatMap(({ path, text }) =>
+      scan(path, text, placementWrite).map((hit) => `${path} ${hit.slice(hit.indexOf(' ') + 1)}`),
     );
-    expect(silent).toEqual([]);
+    expect([...new Set(writers)].sort()).toEqual(PLACEMENT_WRITERS);
   });
 
-  it.skip('REQ-CMD-05 only the layer holds a token on a cell', () => {
-    const callers = PRODUCTION.flatMap(({ path, text }) =>
-      scan(path, text, (node) => (holdsToken(node) ? 'holdToken' : null)),
-    ).map((hit) => hit.split(':')[0]);
-    expect([...new Set(callers)]).toEqual([LAYER]);
-  });
-
-  it('REQ-CMD-05 the scan finds direct token writes', () => {
+  it('REQ-CMD-05 the scan finds a write past the croupier', () => {
     const probe = [
-      'tile.hexobject = token;',
-      'tile.hiddenObject = null;',
-      'object.container = container;',
-      'tile[slot] = object;',
-      'Object.assign(tile, change);',
-      'tile.isRevealed = true;',
-      'overrides.container = saved.container;',
+      'game.tokens.put(token, place);',
+      'TokenRegistry.required(map).take(id);',
+      'placement.put(id, place);',
+      'placement.placeOf(id);',
+      'cells.put(id);',
     ].join('\n');
-    expect(scan('probe.ts', probe, directWrite)).toEqual([
-      'probe.ts:1 .hexobject =',
-      'probe.ts:2 .hiddenObject =',
-      'probe.ts:3 .container =',
-      'probe.ts:4 […] =',
-      'probe.ts:5 Object.assign',
+    expect(scan('probe.ts', probe, placementWrite)).toEqual([
+      'probe.ts:1 tokens.put',
+      'probe.ts:2 registry.take',
+      'probe.ts:3 placement.put',
     ]);
   });
 });
@@ -199,18 +159,14 @@ it('REQ-TOK-01 / REQ-CMD-03 cells expose neither token facade properties nor acc
   expect(facades).toEqual([]);
 });
 
-describe('REQ-CMD-07 no world or delve code writes a token outside the layer', () => {
-  const found = PRODUCTION.filter(({ path }) => !OUTSIDE_THE_SCAN.has(path)).flatMap(
-    ({ path, text }) =>
+describe('REQ-CMD-07 a placed token changes only through the croupier', () => {
+  it('REQ-CMD-07 every token state write in production is a listed writer', () => {
+    const found = PRODUCTION.flatMap(({ path, text }) =>
       scan(path, text, stateWrite).map((hit) => `${path} ${hit.slice(hit.indexOf(' ') + 1)}`),
-  );
-
-  it.skip('REQ-CMD-07 every token write outside the layer is a listed exception', () => {
-    expect(found.filter((hit) => !(hit in OUTSIDE_THE_LAYER))).toEqual([]);
-  });
-
-  it.skip('REQ-CMD-07 every listed exception is still in the code', () => {
-    expect(Object.keys(OUTSIDE_THE_LAYER).filter((hit) => !found.includes(hit))).toEqual([]);
+    );
+    expect(found.map((hit) => hit.replace(/;$/, '')).sort()).toEqual(
+      Object.keys(STATE_WRITERS).sort(),
+    );
   });
 
   it('REQ-CMD-07 the scan finds token state writes', () => {
@@ -230,24 +186,5 @@ describe('REQ-CMD-07 no world or delve code writes a token outside the layer', (
       'probe.ts:4',
       'probe.ts:5',
     ]);
-  });
-});
-
-describe('REQ-BT-17 battle settlement uses token commands', () => {
-  it('REQ-BT-17 closeBattle has no restore operation or direct token-state write', () => {
-    const path = 'squads/squad-battle.ts';
-    const source = ts.createSourceFile(path, textOf(path), ts.ScriptTarget.Latest, true);
-    const close = source.statements.find(
-      (node): node is ts.FunctionDeclaration =>
-        ts.isFunctionDeclaration(node) && node.name?.text === 'closeBattle',
-    );
-    expect(close).toBeDefined();
-    expect(
-      scan(path, close!.getText(), (node) => {
-        if (ts.isCallExpression(node) && node.expression.getText() === 'restoreToken')
-          return node.getText();
-        return directWrite(node) ?? stateWrite(node);
-      }),
-    ).toEqual([]);
   });
 });

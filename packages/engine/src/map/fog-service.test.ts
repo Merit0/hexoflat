@@ -1,40 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { HexMapBuilder } from './builders/hex-map-builder';
+import type { BoardSpec } from './models/hex-map-model';
 import { coordinateKey } from '../utils/hex-utils';
 import { initFog, revealEntryTile } from './fog-service';
 import { revealHeroSight } from './hero-fog';
 import { NO_GEAR } from './hero-fog-test-setup';
-import { testGame } from '../world/game-boards-test-setup';
+import { testBoard } from '../world/game-boards-test-setup';
 
-function buildMap(width = 5, height = 5) {
-  const map = new HexMapBuilder(testGame()).name('fog-test').width(width).height(height).build();
-  for (const tile of map.tiles) tile.isRevealed = false;
+function buildMap(width = 5, height = 5, spec: Partial<BoardSpec> = {}) {
+  const map = testBoard({ id: 'fog-test', width, height, ...spec });
+  for (const tile of map.cells) tile.isRevealed = false;
   return map;
 }
 
 describe('initFog', () => {
   it('hides every tile when the map has no ALL_REVEALED policy', () => {
     const map = buildMap();
-    for (const tile of map.tiles) tile.isRevealed = true;
+    for (const tile of map.cells) tile.isRevealed = true;
 
     initFog(map);
 
-    expect(map.tiles.every((tile) => !tile.isRevealed)).toBe(true);
+    expect(map.cells.every((tile) => !tile.isRevealed)).toBe(true);
   });
 
   it('reveals every tile when the policy says so', () => {
-    const map = buildMap();
-    map.fogPolicy = 'ALL_REVEALED';
+    const map = buildMap(5, 5, { fogPolicy: 'ALL_REVEALED' });
 
     initFog(map);
 
-    expect(map.tiles.every((tile) => tile.isRevealed)).toBe(true);
+    expect(map.cells.every((tile) => tile.isRevealed)).toBe(true);
   });
 
   it('reports every tile as touched, so the renderer redraws the whole map', () => {
     const map = buildMap(3, 3);
 
-    expect(initFog(map)).toHaveLength(map.tiles.length);
+    expect(initFog(map)).toHaveLength(map.cells.length);
   });
 });
 
@@ -45,7 +44,7 @@ describe('revealHeroSight', () => {
     const first = revealHeroSight(map, hero, NO_GEAR);
     expect(first).toHaveLength(7);
     expect(revealHeroSight(map, hero, NO_GEAR)).toEqual(first);
-    expect(map.tiles.filter((tile) => tile.isRevealed)).toHaveLength(7);
+    expect(map.cells.filter((tile) => tile.isRevealed)).toHaveLength(7);
   });
 
   it('reveals the hero tile and its neighbours, and nothing else', () => {
@@ -56,8 +55,8 @@ describe('revealHeroSight', () => {
 
     const revealedKeys = new Set(revealed.map(coordinateKey));
     expect(revealedKeys.has(coordinateKey(hero))).toBe(true);
-    expect(revealed.length).toBeLessThan(map.tiles.length);
-    for (const tile of map.tiles) {
+    expect(revealed.length).toBeLessThan(map.cells.length);
+    for (const tile of map.cells) {
       expect(tile.isRevealed).toBe(revealedKeys.has(coordinateKey(tile.coordinates)));
     }
   });
@@ -80,28 +79,29 @@ describe('revealHeroSight', () => {
 
 describe('revealEntryTile', () => {
   it('returns null when the map declares no entry placement', () => {
-    const map = buildMap();
-    map.config = [];
+    const map = buildMap(5, 5, { config: [] });
 
     expect(revealEntryTile(map)).toBeNull();
   });
 
   it('reveals the DEFAULT entrance in preference to a SECRET one', () => {
-    const map = buildMap();
     const secret = { columnIndex: 0, rowIndex: 0 };
     const primary = { columnIndex: 1, rowIndex: 1 };
-    map.config = [
-      { coordinates: [secret], entry: { type: 'SECRET' } },
-      { coordinates: [primary], entry: { type: 'DEFAULT' } },
-    ] as typeof map.config;
+    const map = buildMap(5, 5, {
+      config: [
+        { coordinates: [secret], entry: { type: 'SECRET' } },
+        { coordinates: [primary], entry: { type: 'DEFAULT' } },
+      ],
+    });
 
     expect(revealEntryTile(map)).toEqual(primary);
   });
 
   it('falls back to the SECRET entrance when there is no DEFAULT one', () => {
-    const map = buildMap();
     const secret = { columnIndex: 0, rowIndex: 1 };
-    map.config = [{ coordinates: [secret], entry: { type: 'SECRET' } }] as typeof map.config;
+    const map = buildMap(5, 5, {
+      config: [{ coordinates: [secret], entry: { type: 'SECRET' } }],
+    });
 
     expect(revealEntryTile(map)).toEqual(secret);
   });

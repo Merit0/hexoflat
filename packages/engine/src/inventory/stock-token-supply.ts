@@ -1,15 +1,14 @@
-import { tokenSourceIdOf } from '../tokens/game-tokens';
-import { type DropContext } from '../tokens/drop-context';
+import { tokenSourceIdOf, type TokenSource } from '../tokens/game-tokens';
 import type { InventoryState } from './inventory-state';
 import type { TokenSupply } from './apply-stock';
 
 export function stockTokenSupply(
   inventory: InventoryState | undefined,
-  source: { seed: string; sourceId: string; dropContext?: DropContext } | undefined,
+  source: TokenSource | undefined,
 ): TokenSupply | undefined {
-  if (!inventory || !source?.dropContext) return undefined;
+  if (!inventory || !source) return undefined;
   return {
-    mint: {
+    tokenSource: {
       seed: source.seed,
       sourceId: tokenSourceIdOf(
         'grant',

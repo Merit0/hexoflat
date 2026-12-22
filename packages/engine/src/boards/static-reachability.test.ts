@@ -31,7 +31,11 @@ function staysClosed(map: HexMapModel, tile: HexTileModel): boolean {
   return !!key && walledForBoardWalk(key) && !canBeCutAway(map, tile);
 }
 
-function stoodOn(map: HexMapModel, tiles: HexTileModel[], start: HexTileModel): Set<string> {
+function stoodOn(
+  map: HexMapModel,
+  tiles: readonly HexTileModel[],
+  start: HexTileModel,
+): Set<string> {
   const byKey = new Map(tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
   const reached = new Set<string>();
   const queue =
@@ -50,7 +54,7 @@ function stoodOn(map: HexMapModel, tiles: HexTileModel[], start: HexTileModel): 
 function boardOf(key: (typeof BOARDS)[number]) {
   const definition = MapRegistry.get(key);
   const { map } = definition.create({ boardId: 'test', seed: 'reach', game: testGame() });
-  const { tiles } = map;
+  const { cells: tiles } = map;
   const exits = tiles.filter((tile) => tile.exit);
   const gates = tiles.filter((tile) => {
     const hexobject = tokenOn(map, tile);
@@ -93,7 +97,7 @@ describe('static boards (REQ-BOARD-004)', () => {
     const rock = targets.find((tile) => tokenOn(map, tile)!.hexobjectKey === 'rock')!;
     const around = new Set(getHexNeighbors(rock.coordinates).map(coordinateKey));
     for (const tile of tiles) {
-      if (around.has(coordinateKey(tile.coordinates))) tile.terrain = 'water';
+      if (around.has(coordinateKey(tile.coordinates))) Object.assign(tile, { terrain: 'water' });
     }
     const reached = stoodOn(map, tiles, exits[0]);
     expect([...around].some((key) => reached.has(key))).toBe(false);

@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LOOT_TIMING, lootSchedule } from '@/render/loot-timing';
-import { BATTLE_TIMING } from '@/render/battle/battle-timing';
+
+const LEAD_MS = 190;
 import { axialToOffset, offsetToAxial } from '@hexoflat/engine/utils/hex-utils';
-import { containerOpenedOf, graveWalkLeadMs, planLootFlights } from './loot-flight';
+import { containerOpenedOf, planLootFlights } from './loot-flight';
 import {
   finishLootFlights,
   isLootFlightPending,
@@ -121,7 +122,7 @@ describe('containerOpenedOf', () => {
     ]);
   });
 
-  it('grave: the battle converter is used as given, and the flight starts at the grave hex', () => {
+  it('grave: the given converter is used as given, and the flight starts at the grave hex', () => {
     const read = containerOpenedOf([payload('grave')], same)!;
     expect(read.coordinates).toEqual({ columnIndex: 2, rowIndex: 1 });
     const plan = planLootFlights(read);
@@ -152,28 +153,13 @@ describe('containerOpenedOf', () => {
     ];
     expect(() => containerOpenedOf(old, axialToOffset)).not.toThrow();
     expect(containerOpenedOf(old, axialToOffset)).toBeNull();
-    expect(graveWalkLeadMs(old, 190)).toBe(0);
   });
 });
 
-describe('the walk onto a grave comes before the loot flies out', () => {
-  const grave = { q: 1, r: 0 };
-  const event = (payload: Record<string, unknown>) => ({
-    type: 'CONTAINER_OPENED',
-    payload: { actorId: 'hero', hex: grave, ...payload },
-  });
-
-  it('leads by one step when the hero moves onto the grave, and not at all when he stays', () => {
-    expect(graveWalkLeadMs([event({ from: { q: 2, r: 0 } })], BATTLE_TIMING.stepMs)).toBe(
-      BATTLE_TIMING.stepMs,
-    );
-    expect(graveWalkLeadMs([event({ from: { q: 2, r: 0 }, nothing: true })], 190)).toBe(0);
-    expect(graveWalkLeadMs([], 190)).toBe(0);
-  });
-
-  it.each([1, 3, 6])('keeps walk plus %i flights inside the 800 ms budget', (count) => {
-    const schedule = lootSchedule(count, BATTLE_TIMING.stepMs);
-    expect(Math.min(...schedule.delaysMs)).toBeGreaterThanOrEqual(BATTLE_TIMING.stepMs);
+describe('a lead before the loot flies out', () => {
+  it.each([1, 3, 6])('keeps the lead plus %i flights inside the 800 ms budget', (count) => {
+    const schedule = lootSchedule(count, LEAD_MS);
+    expect(Math.min(...schedule.delaysMs)).toBeGreaterThanOrEqual(LEAD_MS);
     expect(schedule.totalMs).toBeLessThanOrEqual(LOOT_TIMING.maxTotalMs);
   });
 });

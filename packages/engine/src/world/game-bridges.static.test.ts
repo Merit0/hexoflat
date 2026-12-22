@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const ROOTS = ['packages/engine/src', 'apps/web/src', 'apps/api/src'];
 const TEST_FILE =
-  /\.(test|spec)\.ts$|-test-setup\.ts$|[\\/]test-support[\\/]|[\\/]content[\\/]loot-economy-setup\.ts$|world-test-support\.ts$/;
+  /\.(test|spec)\.ts$|-test-setup\.ts$|[\\/]test-support[\\/]|world-test-support\.ts$/;
 const BRIDGE = /game\?: GameBoards|game: GameBoards = new GameBoards\(\)|\?\? new GameBoards\(\)/g;
 
 const BRIDGES: Record<string, number> = {};
@@ -16,22 +16,16 @@ const GAME_OWNERS = [
   'apps/api/src/world/world-documents.ts',
   'apps/web/src/composables/use-board-model-draft.ts',
   'apps/web/src/services/dev/board-model-save-handler.ts',
-  'apps/web/src/services/player/world-sync.ts',
-  'apps/web/src/stores/static-board-editor-store.ts',
-  'packages/engine/src/battle/battlefield.ts',
-  'packages/engine/src/boards/static-board-state.ts',
   'packages/engine/src/content/boards/validate-board-content.ts',
   'packages/engine/src/content/delves/validate-delve-recipes.ts',
   'packages/engine/src/delves/delve-retreat-budget.ts',
   'packages/engine/src/delves/simulate-delves.ts',
   'packages/engine/src/world/game-boards-test-setup.ts',
-  'packages/engine/src/world/static-board-document.ts',
 ];
 
 type GameArgument = { at: number; option?: boolean };
 
 const NEEDS_GAME: Record<string, GameArgument> = {
-  applyTileDiffs: { at: 2 },
   buildStaticBoard: { at: 2 },
   createDelveWorld: { at: 3 },
   deserializeState: { at: 2 },
@@ -126,7 +120,7 @@ describe('REQ-REG-10 production code passes its game explicitly', () => {
     ).toEqual([]);
   });
 
-  it.skip('REQ-REG-10 every production call of a board builder or reader names its game', () => {
+  it('REQ-REG-10 every production call of a board builder or reader names its game', () => {
     expect(PRODUCTION.flatMap(({ path, text }) => missingGames(path, text))).toEqual([]);
   });
 
@@ -140,7 +134,7 @@ describe('REQ-REG-10 production code passes its game explicitly', () => {
     expect(bridges).toEqual(BRIDGES);
   });
 
-  it.skip('REQ-REG-08 a game is made only in its owner modules, tests take testGame()', () => {
+  it('REQ-REG-08 a game is made only in its owner modules, tests take testGame()', () => {
     const makers = ALL.filter(
       ({ path, text }) => !path.endsWith('.static.test.ts') && NEW_GAME.test(text),
     )
@@ -149,20 +143,18 @@ describe('REQ-REG-10 production code passes its game explicitly', () => {
     expect(makers).toEqual(GAME_OWNERS);
   });
 
-  it.skip('REQ-REG-10 the scan finds a call that leaves its game out', () => {
+  it('REQ-REG-10 the scan finds a call that leaves its game out', () => {
     const text = [
       'deserializeWorld(raw, now);',
       'runBoardPipeline(recipe, { boardId, seed });',
       'definition.create({ boardId, seed });',
-      'applyTileDiffs(map, diffs);',
       'openBoard(battleSource);',
     ].join('\n');
     expect(missingGames('probe.ts', text)).toEqual([
       'probe.ts:1 deserializeWorld',
       'probe.ts:2 runBoardPipeline',
       'probe.ts:3 create',
-      'probe.ts:4 applyTileDiffs',
-      'probe.ts:5 openBoard',
+      'probe.ts:4 openBoard',
     ]);
   });
 });

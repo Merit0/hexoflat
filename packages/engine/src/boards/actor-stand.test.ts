@@ -4,7 +4,7 @@ import { CONTENT } from '../content/content-map';
 import { contentKey } from '../content/content-keys';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
-import { canActorStand } from './actor-stand';
+import { actorMayStandOn } from './actor-stand';
 import { canEnter, HERO_ARRIVAL, HERO_STEP, type BoardCell } from './board-queries';
 import { standOverride } from './stand-override';
 
@@ -19,10 +19,9 @@ const SOLID = HEXOBJECT_KEYS.ROCK;
 
 const holding = (key: THexobjectKey) => HexObjectFactory.create(`b:2:2:${key}`, key);
 
-function cell(key: THexobjectKey | null, layer: 'hexobject' | 'hiddenObject' = 'hexobject') {
-  const base: BoardCell = { coordinates: AT, isRevealed: true, hexobject: null, terrain: 'ground' };
-  return key ? { ...base, [layer]: holding(key) } : base;
-}
+const CELL: BoardCell = { coordinates: AT, isRevealed: true, terrain: 'ground' };
+
+const board = (...keys: THexobjectKey[]) => ({ stackAt: () => keys.map(holding) });
 
 const override = vi.mocked(standOverride);
 
@@ -34,9 +33,9 @@ beforeEach(() => {
 describe('REQ-STAND-01 whether an actor may stand on a token comes from its type', () => {
   it('REQ-STAND-01 loot blocks the hero although its collision is NONE', () => {
     expect(holding(LOOT).collision).toBe(EHexCollision.NONE);
-    expect(canActorStand(cell(LOOT), 'PLAYER')).toBe(false);
-    expect(canEnter(cell(LOOT), HERO_STEP)).toBe(false);
-    expect(canEnter(cell(LOOT), HERO_ARRIVAL)).toBe(false);
+    expect(actorMayStandOn(holding(LOOT), 'PLAYER')).toBe(false);
+    expect(canEnter(CELL, HERO_STEP, board(LOOT))).toBe(false);
+    expect(canEnter(CELL, HERO_ARRIVAL, board(LOOT))).toBe(false);
   });
 
   it('REQ-STAND-01 every loot type says no in content; no other type does', () => {
@@ -49,22 +48,22 @@ describe('REQ-STAND-01 whether an actor may stand on a token comes from its type
   });
 
   it.each([TOOL, SAW, GRAVE])('REQ-STAND-01 %s lets the hero stand as today', (key) => {
-    expect(canActorStand(cell(key), 'PLAYER')).toBe(true);
-    expect(canEnter(cell(key), HERO_STEP)).toBe(true);
+    expect(actorMayStandOn(holding(key), 'PLAYER')).toBe(true);
+    expect(canEnter(CELL, HERO_STEP, board(key))).toBe(true);
   });
 
   it('REQ-STAND-01 a SOLID token blocks', () => {
-    expect(canActorStand(cell(SOLID), 'PLAYER')).toBe(false);
-    expect(canEnter(cell(SOLID), HERO_ARRIVAL)).toBe(false);
+    expect(actorMayStandOn(holding(SOLID), 'PLAYER')).toBe(false);
+    expect(canEnter(CELL, HERO_ARRIVAL, board(SOLID))).toBe(false);
   });
 
-  it('REQ-STAND-01 the rule reads the covered token too', () => {
-    expect(canActorStand(cell(LOOT, 'hiddenObject'), 'PLAYER')).toBe(false);
-    expect(canActorStand(cell(TOOL, 'hiddenObject'), 'PLAYER')).toBe(true);
+  it('REQ-STAND-01 the rule reads every token of the stack', () => {
+    expect(canEnter(CELL, HERO_STEP, board(LOOT, TOOL))).toBe(false);
+    expect(canEnter(CELL, HERO_STEP, board(TOOL, TOOL))).toBe(true);
   });
 
   it('REQ-STAND-01 an empty cell lets the hero stand and asks no override', () => {
-    expect(canActorStand(cell(null), 'PLAYER')).toBe(true);
+    expect(canEnter(CELL, HERO_STEP, board())).toBe(true);
     expect(override).not.toHaveBeenCalled();
   });
 
@@ -75,11 +74,11 @@ describe('REQ-STAND-01 whether an actor may stand on a token comes from its type
     [SAW, false],
     [GRAVE, false],
   ] as const)('REQ-STAND-01 the override flips %s to %s', (key, flipped) => {
-    const before = canActorStand(cell(key), 'PLAYER');
+    const before = actorMayStandOn(holding(key), 'PLAYER');
     override.mockImplementation(() => flipped);
     expect(before).toBe(!flipped);
-    expect(canActorStand(cell(key), 'PLAYER')).toBe(flipped);
-    expect(canEnter(cell(key), HERO_STEP)).toBe(flipped);
+    expect(actorMayStandOn(holding(key), 'PLAYER')).toBe(flipped);
+    expect(canEnter(CELL, HERO_STEP, board(key))).toBe(flipped);
     expect(override).toHaveBeenCalledWith(holding(key), 'PLAYER');
   });
 });

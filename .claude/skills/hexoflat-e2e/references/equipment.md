@@ -1,5 +1,7 @@
 # Token and equipment specs
 
+> Battle cases, `combat/*` specs and battle hooks named below were deleted in B-1; they last exist at `f1593dbf`.
+
 ## Item tokens (LG5c, 2026-11-18)
 
 - Gear names are generated (`Reedwoven Sword of the Herald`), but they always hold the type word, so `/Axe/i`-style title checks still work; never assert an old hand-written title or a fixed gear price.

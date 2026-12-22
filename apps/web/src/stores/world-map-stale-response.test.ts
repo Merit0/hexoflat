@@ -46,7 +46,7 @@ vi.mock('@/services/world/location-navigator', () => ({
 const HERO = 'hero-1';
 
 const tileOf = (map: HexMapModel, at: IHexCoordinates) =>
-  map.tiles.find(
+  map.cells.find(
     (tile) =>
       tile.coordinates.columnIndex === at.columnIndex && tile.coordinates.rowIndex === at.rowIndex,
   );
@@ -198,7 +198,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
 
   it('REQ-4: drops an action answer that names another map than the one shown', () => {
     const { world, map } = inSilesia();
-    const tile = map.tiles.find(
+    const tile = map.cells.find(
       (t) => t.isRevealed && !tokenIdOn(map, t) && t.terrain === 'ground',
     )!;
     const before = world.snapshot;

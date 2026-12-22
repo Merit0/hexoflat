@@ -151,21 +151,6 @@ const impactMapInput = {
       ],
       specs: 'apps/playwright/e2e/{camp,slow/camp}/**',
     },
-    combat: {
-      roots: [
-        `${SCENES}/battle-scene/**`,
-        `${SCENES}/map-scene/components/battle/**`,
-        `${WEB}/components/battle/**`,
-        `${WEB}/composables/battle-*.ts`,
-        `${WEB}/composables/use-battle-*.ts`,
-        `${WEB}/stores/battle-store.ts`,
-        `${WEB}/services/battle/**`,
-        `${WEB}/services/squads/**`,
-        `${WEB}/render/battle/**`,
-        `${WEB}/e2e/battle-hooks.ts`,
-      ],
-      specs: 'apps/playwright/e2e/combat/**',
-    },
     hero: {
       roots: [
         `${SCENES}/inventory-scene/**`,

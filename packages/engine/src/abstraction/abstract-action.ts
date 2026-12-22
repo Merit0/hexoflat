@@ -1,6 +1,6 @@
 import type { BoardPlacementScope } from '../boards/board-dimension';
 import type { LocationKey } from '../registry/location-key';
-import type { DropContext } from '../tokens/drop-context';
+import type { TokenSource } from '../tokens/game-tokens';
 import type { DomainEvent } from '../commands/types';
 import type { IInventoryDraft } from '../inventory/apply-stock';
 import type HexMapModel from '../map/models/hex-map-model';
@@ -66,7 +66,7 @@ export interface IActionContext {
   emit?: (event: DomainEvent) => void;
   heroId?: string;
   placementScope?: BoardPlacementScope;
-  loot?: { seed: string; sourceId: string; dropContext?: DropContext };
+  tokenSource?: TokenSource;
   events: IEventsPort;
   worldMap: IWorldMapPort;
   navigate?: (locationKey: LocationKey) => void;

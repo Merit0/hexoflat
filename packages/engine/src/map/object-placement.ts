@@ -7,7 +7,8 @@ import { pickRandom, type RandomNumberGenerator } from '../utils/random';
 import type { IHexCoordinates } from './interfaces/hex-tile-config-interface';
 import type HexMapModel from './models/hex-map-model';
 import type { HexTileModel } from './models/hex-tile-model';
-import { placeNewToken, tokenIdOn } from '../world/token-commands';
+import { tokenIdOn } from '../world/token-commands';
+import { croupierOf } from '../world/game-boards';
 
 export type ObjectPlacement =
   | { strategy: 'random-empty'; random: RandomNumberGenerator }
@@ -39,14 +40,14 @@ export function planObjectPlacement(
   restrictions: PlacementRestrictions = {},
 ): PlacementResult {
   if (placement.strategy !== 'random-empty') {
-    const tile = map.tiles.find(
+    const tile = map.cells.find(
       (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(placement.coordinates),
     );
     if (!tile || !available(tile, restrictions) || tokenIdOn(map, tile) !== null)
       return { ok: false, reason: 'NO_ELIGIBLE_HEX' };
     return { ok: true, coordinates: { ...tile.coordinates } };
   }
-  const candidates = map.tiles
+  const candidates = map.cells
     .filter((tile) => tokenIdOn(map, tile) === null && available(tile, restrictions))
     .sort(
       (a, b) =>
@@ -70,10 +71,12 @@ export function placeMapObject(
   | { ok: true; coordinates: IHexCoordinates; object: THexobject } {
   const result = planObjectPlacement(map, placement, restrictions);
   if (!result.ok) return result;
-  const tile = map.tiles.find(
+  const tile = map.cells.find(
     (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(result.coordinates),
   )!;
-  const placed = placeNewToken(map, tile, (id) => HexObjectFactory.create(id, objectKey));
+  const placed = croupierOf(map).placeNewToken(map, tile.coordinates, (id) =>
+    HexObjectFactory.create(id, objectKey),
+  );
   if (placed.kind === 'REFUSED') return { ok: false, reason: 'TOKEN_REFUSED' };
   return { ...result, object: placed.token };
 }

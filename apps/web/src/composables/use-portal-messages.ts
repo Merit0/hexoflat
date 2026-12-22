@@ -40,10 +40,6 @@ export function portalRefusalText(reason: string): string | undefined {
       return i18n.global.t('portal.refusal.NOT_YOUR_PORTAL');
     case 'NO_PORTAL_SPOT':
       return i18n.global.t('portal.refusal.NO_PORTAL_SPOT');
-    case 'BATTLE_CHANGED':
-      return i18n.global.t('portal.refusal.BATTLE_CHANGED');
-    case 'FLEE_DAY_CHANGED':
-      return i18n.global.t('portal.refusal.FLEE_DAY_CHANGED');
     case 'TOKEN_REFUSED':
       return i18n.global.t('portal.refusal.TOKEN_REFUSED');
     case 'QUEST_OPEN':

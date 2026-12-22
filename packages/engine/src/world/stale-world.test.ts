@@ -44,11 +44,11 @@ describe('a world saved with another content version (LG5a, D5)', () => {
   it('REQ-SAVE-24 rejects a version 2 client projection', () => {
     const old = storedWorld(2);
     expect(staleWorldOf(old)).toMatchObject({ found: 2 });
-    expect(() => deserializeWorld(old, 0, testGame())).toThrow(StaleWorldError);
+    expect(() => deserializeWorld(old, testGame())).toThrow(StaleWorldError);
   });
 
   it('throws a StaleWorldError on load instead of a parse error', () => {
-    expect(() => deserializeWorld(storedWorld(OBSOLETE_VERSION), 0, testGame())).toThrow(
+    expect(() => deserializeWorld(storedWorld(OBSOLETE_VERSION), testGame())).toThrow(
       StaleWorldError,
     );
   });

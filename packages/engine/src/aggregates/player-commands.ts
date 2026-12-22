@@ -11,7 +11,6 @@ import {
   ResetSkillsCommandSchema,
   SacrificeToSkillCommandSchema,
 } from '../commands/hex-engine-commands';
-import { EHexActionType } from '../enums/hex-action-type';
 import { knowledgeStateSchema } from '../knowledge/state';
 import { LOCATION_KEYS } from '../registry/location-key';
 import { inventoryStateSchema } from '../inventory/inventory-state';

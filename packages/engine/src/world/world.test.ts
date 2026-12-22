@@ -50,7 +50,7 @@ function neighbours(world: ServerWorld) {
 }
 
 describe('a world the server builds', () => {
-  it.skip('is the same world for the same expedition seed and map, and another for another seed', () => {
+  it('is the same world for the same expedition seed and map, and another for another seed', () => {
     const a = createServerWorld('cave', 'map-1', SEED, HERO, NO_GEAR, testGame());
     const b = createServerWorld('cave', 'map-1', SEED, HERO, NO_GEAR, testGame());
     const c = createServerWorld('cave', 'map-1', 'another-seed', HERO, NO_GEAR, testGame());
@@ -58,33 +58,28 @@ describe('a world the server builds', () => {
     expect(withoutImages(a)).not.toBe(withoutImages(c));
   });
 
-  it.skip('puts the hero at the entry with fog around him, and installs the camp Book', () => {
+  it('puts the hero at the entry with fog around it', () => {
     const camp = createServerWorld('camping', 'map-camp', SEED, HERO, NO_GEAR, testGame());
     expect(camp.heroCoordinates).not.toBeNull();
-    expect(camp.map.tiles.some((tile) => tile.isRevealed)).toBe(true);
+    expect(camp.map.cells.some((tile) => tile.isRevealed)).toBe(true);
     const silesia = createServerWorld('silesia', 'map-fog', SEED, HERO, NO_GEAR, testGame());
-    const revealed = silesia.map.tiles.filter((tile) => tile.isRevealed).length;
+    const revealed = silesia.map.cells.filter((tile) => tile.isRevealed).length;
     expect(revealed).toBeGreaterThan(0);
-    expect(revealed).toBeLessThan(silesia.map.tiles.length);
-    expect(
-      camp.map.tiles.some(
-        (tile) => tokenOn(camp.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.KNOWLEDGE_BOOK,
-      ),
-    ).toBe(true);
+    expect(revealed).toBeLessThan(silesia.map.cells.length);
   });
 
   it('survives being saved and loaded', () => {
     const world = createServerWorld('silesia', 'map-s', SEED, HERO, NO_GEAR, testGame());
-    const back = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0, testGame());
+    const back = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), testGame());
     expect(back.heroCoordinates).toEqual(world.heroCoordinates);
-    expect(back.map.tiles).toHaveLength(world.map.tiles.length);
+    expect(back.map.cells).toHaveLength(world.map.cells.length);
     expect(withoutImages(back)).toBe(withoutImages(world));
   });
 
   it('refuses a document of another content version', () => {
     const world = createServerWorld('silesia', 'map-s', SEED, HERO, NO_GEAR, testGame());
     expect(() =>
-      deserializeWorld({ ...serializeWorld(world), contentVersion: 999 }, 0, testGame()),
+      deserializeWorld({ ...serializeWorld(world), contentVersion: 999 }, testGame()),
     ).toThrow();
   });
 });
@@ -92,7 +87,7 @@ describe('a world the server builds', () => {
 describe('a step on the server map', () => {
   const free = (world: ServerWorld) =>
     neighbours(world).find((hex) => {
-      const tile = world.map.tiles.find(
+      const tile = world.map.cells.find(
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
@@ -111,7 +106,7 @@ describe('a step on the server map', () => {
     expect(outcome.events).toContainEqual(expect.objectContaining({ type: 'FOG_REVEALED' }));
   });
 
-  it.skip('does not charge in the camp', () => {
+  it('does not charge in the camp', () => {
     const world = createServerWorld('camping', 'map-c', SEED, HERO, NO_GEAR, testGame());
     const target = free(world)!;
     const outcome = stepWorld(run(world), target);
@@ -133,7 +128,7 @@ describe('a step on the server map', () => {
   it('refuses a hex that is solid or still hidden', () => {
     const world = createServerWorld('silesia', 'map-1', SEED, HERO, NO_GEAR, testGame());
     const blocked = neighbours(world).find((hex) => {
-      const tile = world.map.tiles.find(
+      const tile = world.map.cells.find(
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
@@ -162,13 +157,13 @@ describe('an action on the server map', () => {
   function worldWithBottle() {
     const world = createServerWorld('camping', 'map-c', SEED, HERO, NO_GEAR, testGame());
     const spot = neighbours(world).find((hex) => {
-      const tile = world.map.tiles.find(
+      const tile = world.map.cells.find(
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
       return !!tile && tokenIdOn(world.map, tile) === null && tile.terrain === 'ground';
     })!;
-    const tile = world.map.tiles.find(
+    const tile = world.map.cells.find(
       (t) =>
         t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
     )!;
@@ -192,7 +187,7 @@ describe('an action on the server map', () => {
     now: 1_000,
   });
 
-  it.skip('starts, finishes by the server clock and puts the loot into the inventory that was passed in', () => {
+  it('starts, finishes by the server clock and puts the loot into the inventory that was passed in', () => {
     const { world, spot } = worldWithBottle();
     const started = actWorld(run(world), take(spot));
     if (!started.ok) throw new Error(started.code);
@@ -206,14 +201,14 @@ describe('an action on the server map', () => {
     });
     if (!later.ok) throw new Error(later.code);
     expect(countItem(toAggregate(later.inventory), HEXOBJECT_KEYS.HEALTH_BOTTLE)).toBe(1);
-    const emptied = later.world.map.tiles.find(
+    const emptied = later.world.map.cells.find(
       (t) =>
         t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
     );
     expect(emptied ? tokenOn(later.world.map, emptied) : undefined).toBeNull();
   });
 
-  it.skip('does nothing before the action is due', () => {
+  it('does nothing before the action is due', () => {
     const { world, spot } = worldWithBottle();
     const started = actWorld(run(world), take(spot));
     if (!started.ok) throw new Error(started.code);
@@ -226,13 +221,13 @@ describe('an action on the server map', () => {
     expect(countItem(toAggregate(early.inventory), HEXOBJECT_KEYS.HEALTH_BOTTLE)).toBe(0);
   });
 
-  it.skip('refuses a hex that is not beside the hero, with nothing changed', () => {
+  it('refuses a hex that is not beside the hero, with nothing changed', () => {
     const { world } = worldWithBottle();
     const far = { columnIndex: 0, rowIndex: 0 };
     expect(actWorld(run(world), take(far))).toMatchObject({ ok: false, code: 'TOO_FAR' });
   });
 
-  it.skip('refuses an action the tile does not offer', () => {
+  it('refuses an action the tile does not offer', () => {
     const { world, spot } = worldWithBottle();
     const outcome = actWorld(run(world), { ...take(spot), actionType: EHexActionType.MINE });
     expect(outcome).toMatchObject({ ok: false });
@@ -240,9 +235,9 @@ describe('an action on the server map', () => {
 });
 
 describe('a rest at a fire across commands', () => {
-  it.skip('keeps the pending USE action when the world is saved and loaded', () => {
+  it('keeps the pending USE action when the world is saved and loaded', () => {
     const world = createServerWorld('camping', 'map-rest', SEED, HERO, NO_GEAR, testGame());
-    const tile = world.map.tiles.find((t) => t.isRevealed && tokenIdOn(world.map, t) === null)!;
+    const tile = world.map.cells.find((t) => t.isRevealed && tokenIdOn(world.map, t) === null)!;
     tile.pendingAction = {
       type: EHexActionType.USE,
       startedAt: 1,
@@ -251,8 +246,8 @@ describe('a rest at a fire across commands', () => {
       cancelled: false,
       meta: { healAmount: 1 },
     };
-    const loaded = deserializeWorld(serializeWorld(world), 0, testGame());
-    const same = loaded.map.tiles.find(
+    const loaded = deserializeWorld(serializeWorld(world), testGame());
+    const same = loaded.map.cells.find(
       (t) =>
         t.coordinates.columnIndex === tile.coordinates.columnIndex &&
         t.coordinates.rowIndex === tile.coordinates.rowIndex,

@@ -3,7 +3,6 @@ import { contentKey } from '../content/content-keys';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import HexMapModel from '../map/models/hex-map-model';
 import { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { squadsSeeing } from '../squads/squad-state';
@@ -11,7 +10,13 @@ import { hexDistance } from '../utils/hex-utils';
 import { type ServerWorld } from './server-world';
 import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { putTestToken, testCell, testGame, testTokens } from './game-boards-test-setup';
+import {
+  coverTestToken,
+  putTestToken,
+  testBoard,
+  testCell,
+  testGame,
+} from './game-boards-test-setup';
 import { tokenIdOn, tokenOn } from './token-commands';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
@@ -47,7 +52,7 @@ function openField(watcherAt: { columnIndex: number; rowIndex: number }): Server
       coordinates.rowIndex === watcherAt.rowIndex,
   )!;
   watcher.isRevealed = false;
-  const map = testTokens().adopt(new HexMapModel());
+  const map = testBoard({ cells: tiles });
   putTestToken(
     map,
     watcher,
@@ -56,15 +61,13 @@ function openField(watcherAt: { columnIndex: number; rowIndex: number }): Server
       contentKey('archer-watch'),
     ),
   );
-  map.tiles = tiles;
   world.map = map;
   teleportHero(world, { columnIndex: 1, rowIndex: 5 });
   return world;
 }
 
 function floor(columnIndex: number, rowIndex: number): HexTileModel {
-  const tile = testCell();
-  tile.coordinates = { columnIndex, rowIndex };
+  const tile = testCell({ columnIndex, rowIndex });
   tile.isRevealed = true;
   return tile;
 }
@@ -72,18 +75,18 @@ function floor(columnIndex: number, rowIndex: number): HexTileModel {
 describe('the e2e find-tokens fixture answers from the server map', () => {
   it.skip('finds a token under fog that the client projection would not carry', () => {
     const world = createServerWorld('cave', 'find-map', 'seed', HERO, NO_GEAR, testGame());
-    const hidden = world.map.tiles.find((tile) => !tile.isRevealed && tokenOn(world.map, tile))!;
+    const hidden = world.map.cells.find((tile) => !tile.isRevealed && tokenOn(world.map, tile))!;
     const key = tokenOn(world.map, hidden)!.hexobjectKey;
     const found = find(world, key)!.found!.map(({ coordinates }) => coordinates);
     expect(found).toContainEqual(hidden.coordinates);
     expect(found).toHaveLength(
-      world.map.tiles.filter((tile) => tokenOn(world.map, tile)?.hexobjectKey === key).length,
+      world.map.cells.filter((tile) => tokenOn(world.map, tile)?.hexobjectKey === key).length,
     );
   });
 
-  it.skip('reports a locked construction and ignores an object hidden under cover', () => {
+  it('reports a locked construction and ignores an object hidden under cover', () => {
     const world = createServerWorld('cave', 'lock-map', 'seed', HERO, NO_GEAR, testGame());
-    const [locked, covered] = world.map.tiles.filter(
+    const [locked, concealed] = world.map.cells.filter(
       (tile) => !tile.isRevealed && tokenIdOn(world.map, tile) === null,
     );
     const gate = HexObjectFactory.create(
@@ -93,28 +96,27 @@ describe('the e2e find-tokens fixture answers from the server map', () => {
     if (gate.groupType !== EHexobjectGroup.CONSTRUCTION) throw new Error('not a construction');
     gate.construction.isLocked = true;
     putTestToken(world.map, locked, gate);
-    putTestToken(
+    coverTestToken(
       world.map,
-      covered,
+      concealed,
       HexObjectFactory.create(
-        fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, covered.coordinates),
+        fixtureTokenId(HEXOBJECT_KEYS.DELVE_DESCENT, concealed.coordinates),
         HEXOBJECT_KEYS.DELVE_DESCENT,
       ),
-      'COVERED',
     );
     const found = find(world, HEXOBJECT_KEYS.DELVE_DESCENT)!.found!;
     expect(found).toContainEqual({ coordinates: locked.coordinates, locked: true });
-    expect(found.map(({ coordinates }) => coordinates)).not.toContainEqual(covered.coordinates);
+    expect(found.map(({ coordinates }) => coordinates)).not.toContainEqual(concealed.coordinates);
   });
 
-  it.skip('finds nothing for a key no object carries', () => {
+  it('finds nothing for a key no object carries', () => {
     const world = createServerWorld('cave', 'none-map', 'seed', HERO, NO_GEAR, testGame());
     expect(find(world, 'delve-entry-quest')!.found).toEqual([]);
   });
 });
 
 describe('the e2e delve-step fixture answers from the server map', () => {
-  it.skip.each([false, true])(
+  it.each([false, true])(
     'avoids a hidden watcher zone unless the safe floor is blocked (blocked = %s)',
     (blocked) => {
       const world = createServerWorld('cave', 'step-map', 'seed', HERO, NO_GEAR, testGame());
@@ -124,7 +126,7 @@ describe('the e2e delve-step fixture answers from the server map', () => {
       safe.movementBlocked = blocked;
       const watcher = floor(3, 9);
       watcher.isRevealed = false;
-      const map = testTokens().adopt(new HexMapModel());
+      const map = testBoard({ cells: [arrival, watched, safe, watcher] });
       putTestToken(
         map,
         watcher,
@@ -133,7 +135,6 @@ describe('the e2e delve-step fixture answers from the server map', () => {
           contentKey('archer-watch'),
         ),
       );
-      map.tiles = [arrival, watched, safe, watcher];
       world.map = map;
       teleportHero(world, arrival.coordinates);
       expect(step(world)!.coordinates).toEqual(blocked ? watched.coordinates : safe.coordinates);
@@ -149,7 +150,7 @@ describe('the e2e delve-step fixture answers from the server map', () => {
 describe('the e2e delve-step fixture walks toward a target past every squad zone', () => {
   const target = { columnIndex: 13, rowIndex: 5 };
 
-  it.skip('reaches the target without entering the zone of a hidden watcher', () => {
+  it('reaches the target without entering the zone of a hidden watcher', () => {
     const world = openField({ columnIndex: 7, rowIndex: 3 });
     expect(routeBeside(world, target).some((at) => squadsSeeing(world.map, at).length > 0)).toBe(
       true,
@@ -163,7 +164,7 @@ describe('the e2e delve-step fixture walks toward a target past every squad zone
     }
   });
 
-  it.skip('gives no step when every hex beside the target is watched', () => {
+  it('gives no step when every hex beside the target is watched', () => {
     const world = openField({ columnIndex: 13, rowIndex: 4 });
     const answer = stepToward(world, target);
     expect(answer.route).toEqual([]);

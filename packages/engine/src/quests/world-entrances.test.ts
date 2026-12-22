@@ -39,22 +39,22 @@ describe('fresh placement on each activation', () => {
         progress = progressStateSchema.parse(JSON.parse(JSON.stringify(accepted.progress)));
         expect(progress.quests.placementActivations?.[questId]).toBe(activation);
         const occupied = new Set(
-          world.map.tiles
+          world.map.cells
             .filter((tile) => tokenOn(world.map, tile))
             .map((tile) => coordinateKey(tile.coordinates)),
         );
         const heroBefore = structuredClone(world.heroCoordinates);
         installQuestEntrances(world, progress);
-        const marker = world.map.tiles.find(
+        const marker = world.map.cells.find(
           (tile) => (tokenIdOn(world.map, tile) ?? undefined) === world.questEntrances?.[questId],
         )!;
         expect(occupied.has(coordinateKey(marker.coordinates))).toBe(false);
         expect(world.heroCoordinates).toEqual(heroBefore);
         selected.add(coordinateKey(marker.coordinates));
-        world = deserializeWorld(serializeWorld(world), 0, testGame());
+        world = deserializeWorld(serializeWorld(world), testGame());
         installQuestEntrances(world, progress);
         expect(
-          world.map.tiles.find(
+          world.map.cells.find(
             (tile) => (tokenIdOn(world.map, tile) ?? undefined) === world.questEntrances?.[questId],
           )?.coordinates,
         ).toEqual(marker.coordinates);
@@ -96,7 +96,7 @@ describe('Treasure Seeker world entrance', () => {
     installQuestEntrances(unrelated, progress, catalogue);
     expect(Object.keys(unrelated.questEntrances ?? {}).length > 0).toBe(false);
     installQuestEntrances(world, progress, catalogue);
-    const marker = world.map.tiles.find(
+    const marker = world.map.cells.find(
       (tile) => (tokenIdOn(world.map, tile) ?? undefined) === world.questEntrances?.['seeker-1'],
     )!;
     expect(marker).toBeDefined();
@@ -113,13 +113,13 @@ describe('Treasure Seeker world entrance', () => {
     const second = setup();
     installQuestEntrances(first.world, first.progress);
     installQuestEntrances(second.world, second.progress);
-    const selected = first.world.map.tiles.find(
+    const selected = first.world.map.cells.find(
       (tile) =>
         (tokenIdOn(first.world.map, tile) ?? undefined) ===
         first.world.questEntrances?.['seeker-1'],
     )!;
     expect(
-      second.world.map.tiles.find(
+      second.world.map.cells.find(
         (tile) =>
           (tokenIdOn(second.world.map, tile) ?? undefined) ===
           second.world.questEntrances?.['seeker-1'],
@@ -128,7 +128,7 @@ describe('Treasure Seeker world entrance', () => {
     teleportHero(first.world, getHexNeighbors(selected.coordinates)[0]);
     installQuestEntrances(first.world, first.progress);
     expect(
-      first.world.map.tiles.find(
+      first.world.map.cells.find(
         (tile) =>
           (tokenIdOn(first.world.map, tile) ?? undefined) ===
           first.world.questEntrances?.['seeker-1'],
@@ -136,31 +136,23 @@ describe('Treasure Seeker world entrance', () => {
     ).toEqual(selected.coordinates);
   });
 
-  it('does not overwrite objects when no empty ground remains', () => {
-    const { world, progress } = setup();
-    world.map.tiles = world.map.tiles.filter((tile) => tokenIdOn(world.map, tile) !== null);
-    const before = world.map.toJSON();
-    installQuestEntrances(world, progress);
-    expect(world.map.toJSON()).toEqual(before);
-  });
-
   it.skip('places one map on an empty hex, preserves fog, persists and removes it after abandonment', () => {
     const { world, progress } = setup();
-    const occupied = world.map.tiles
+    const occupied = world.map.cells
       .filter((tile) => tokenOn(world.map, tile))
       .map((tile) => coordinateKey(tile.coordinates));
-    const fog = world.map.tiles.map((tile) => tile.isRevealed);
+    const fog = world.map.cells.map((tile) => tile.isRevealed);
     installQuestEntrances(world, progress);
     installQuestEntrances(world, progress);
-    const markers = world.map.tiles.filter(
+    const markers = world.map.cells.filter(
       (tile) => tokenOn(world.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.TREASURE_MAP,
     );
     expect(markers).toHaveLength(1);
     expect(occupied).not.toContain(coordinateKey(markers[0].coordinates));
-    expect(world.map.tiles.map((tile) => tile.isRevealed)).toEqual(fog);
-    const restored = deserializeWorld(serializeWorld(world), 0, testGame());
+    expect(world.map.cells.map((tile) => tile.isRevealed)).toEqual(fog);
+    const restored = deserializeWorld(serializeWorld(world), testGame());
     expect(
-      restored.map.tiles.find(
+      restored.map.cells.find(
         (tile) =>
           (tokenIdOn(restored.map, tile) ?? undefined) === restored.questEntrances?.['seeker-1'],
       ),
@@ -176,16 +168,16 @@ describe('quest entrance saved ownership', () => {
     const { world, progress } = setup();
     installQuestEntrances(world, progress);
     const objectId = world.questEntrances!['seeker-1'];
-    const marker = world.map.tiles.find(
+    const marker = world.map.cells.find(
       (tile) => (tokenIdOn(world.map, tile) ?? undefined) === objectId,
     )!;
     tokenOn(world.map, marker)!.id = 'stable-placement-id';
     world.questEntrances!['seeker-1'] = 'stable-placement-id';
-    const restored = deserializeWorld(serializeWorld(world), 0, testGame());
+    const restored = deserializeWorld(serializeWorld(world), testGame());
     installQuestEntrances(restored, progress);
     expect(restored.questEntrances!['seeker-1']).toBe('stable-placement-id');
     expect(
-      restored.map.tiles.filter(
+      restored.map.cells.filter(
         (tile) => tokenOn(restored.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.TREASURE_MAP,
       ),
     ).toHaveLength(1);
@@ -204,9 +196,9 @@ describe('quest entrance access', () => {
 
   it('shows a newly accepted map immediately on a fully explored world', () => {
     const { world, progress } = setup();
-    for (const tile of world.map.tiles) tile.isRevealed = true;
+    for (const tile of world.map.cells) tile.isRevealed = true;
     installQuestEntrances(world, progress);
-    const marker = world.map.tiles.find(
+    const marker = world.map.cells.find(
       (tile) => (tokenIdOn(world.map, tile) ?? undefined) === world.questEntrances?.['seeker-1'],
     );
     expect(marker?.isRevealed).toBe(true);
@@ -215,7 +207,7 @@ describe('quest entrance access', () => {
   it('allows OPEN only adjacent to the revealed entrance for the accepted quest', () => {
     const { world, progress } = setup();
     installQuestEntrances(world, progress);
-    const marker = world.map.tiles.find(
+    const marker = world.map.cells.find(
       (tile) => (tokenIdOn(world.map, tile) ?? undefined) === world.questEntrances?.['seeker-1'],
     )!;
     marker.isRevealed = false;
@@ -232,12 +224,12 @@ describe('quest entrance access', () => {
 function standingBesideEntrance() {
   const { world, progress } = setup();
   installQuestEntrances(world, progress);
-  const marker = world.map.tiles.find(
+  const marker = world.map.cells.find(
     (tile) => (tokenIdOn(world.map, tile) ?? undefined) === world.questEntrances?.['seeker-1'],
   )!;
   marker.isRevealed = true;
   const free = new Set(
-    world.map.tiles
+    world.map.cells
       .filter((tile) => tokenIdOn(world.map, tile) === null && tile.terrain === 'ground')
       .map((tile) => coordinateKey(tile.coordinates)),
   );

@@ -14,7 +14,6 @@ import { BoardCellMap } from '../board-cell-map';
 import { attemptSeed } from '../board-seed';
 import type { BoardDescriptor } from '../board-descriptors';
 import { hashStaticDrawing } from '../drawing-hash';
-import { assertDrawnTokenIds } from '../drawn-token-ids';
 import { assembleHexMapModel } from '../hex-map-assembly';
 import { measureBoard, type BoardMeasurements } from '../measure-board';
 import { VOID_CELL } from '../resolved-cell';
@@ -175,6 +174,7 @@ function finalize(
 ): PipelineBoard {
   const map = assembleHexMapModel({
     boardId: draft.boardId,
+    mapId: recipe.id,
     tokens,
     boardColumns: recipe.frame.columns,
     boardRows: recipe.frame.rows,
@@ -183,7 +183,6 @@ function finalize(
     cellAt: (coord) => draft.cellMap.get(coord) ?? VOID_CELL,
   });
 
-  if (recipe.kind === 'static') assertDrawnTokenIds(map, recipe.id);
   return {
     map,
     descriptor: describeBoard(recipe, draft, seed, attempts.length - 1, params),
@@ -212,7 +211,7 @@ function runPreparedBoard(
   pipelineVersion: number,
 ): PipelineBoard {
   const { recipe } = prepared;
-  const boardId = recipe.kind === 'static' ? recipe.id : input.boardId;
+  const { boardId } = input;
   const params = input.params ?? {};
   const regularAttempts = recipe.kind === 'static' ? 1 : MAX_ATTEMPTS;
   const attempts: BoardAttempt[] = [];

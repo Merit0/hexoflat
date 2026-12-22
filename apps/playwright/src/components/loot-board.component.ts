@@ -27,10 +27,6 @@ export class LootBoardComponent extends BaseComponent {
     return unavailableTokenFixture('loot flight');
   }
 
-  async lootStartsFlying(withinMs: number): Promise<boolean> {
-    return unavailableTokenFixture(`loot flight within ${withinMs} ms`);
-  }
-
   async waitUntilLootHasLanded(): Promise<void> {
     return unavailableTokenFixture('landed loot');
   }

@@ -22,8 +22,7 @@ import type { KnowledgeCommand } from '../knowledge/commands';
 import type { Presence, ProgressState } from '../aggregates/progress-state';
 import { HERO_BASE_HEALTH, HeroModel } from '../models/hero-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { fogRevealedSince, hiddenCellsOf, revealForHero } from './hero-sight-reveal';
-import { isChestOpening } from '../chests/open-chest';
+import { revealForHero } from './hero-sight-reveal';
 import { MapRegistry } from '../registry/world-map-registry';
 import { hexDistance } from '../utils/hex-utils';
 import { createRecordingPorts, type WorldClientHint, type WorldEffect } from './server-ports';
@@ -107,7 +106,7 @@ export function stateOf(run: WorldRun, hero: HeroState): HexEngineState {
     inventory: run.inventory,
     inventoryContext: { stashOpen: false, battleOpen: false },
     engagement: run.world.engagement ?? undefined,
-    loot: {
+    tokenSource: {
       seed: run.world.worldSeed,
       sourceId: run.world.mapId,
       dropContext: worldDropContext(run.world),
@@ -203,7 +202,7 @@ function arriveAt(
 }
 
 export function worldBattleOpen(world: ServerWorld): boolean {
-  return !!world.battle || world.engagement?.ambush === true;
+  return world.engagement?.ambush === true;
 }
 
 export type WorldAction =
@@ -310,7 +309,7 @@ function actPlayer(
   }
   const descentTile =
     command.actionType === EHexActionType.ENTER
-      ? run.world.map.tiles.find((tile) => hexDistance(tile.coordinates, command.coordinates) === 0)
+      ? run.world.map.cells.find((tile) => hexDistance(tile.coordinates, command.coordinates) === 0)
       : undefined;
   const descent = descentTile ? tokenOn(run.world.map, descentTile) : null;
   const locked =
@@ -324,13 +323,6 @@ function actPlayer(
   const world: ServerWorld = { ...run.world, map: run.world.map };
   const progress = structuredClone(run.progress);
   const inventory = structuredClone(run.inventory);
-  const target = world.map.tiles.find(
-    (tile) => hexDistance(tile.coordinates, command.coordinates) === 0,
-  );
-  const chestFog =
-    target && isChestOpening(world.map, target, command.actionType)
-      ? hiddenCellsOf(world.map)
-      : null;
   const state = stateOf({ ...run, world, progress, inventory }, hero);
   const model = heroModelOf(progress);
   const wear: number[] = [];
@@ -371,7 +363,6 @@ function actPlayer(
       ...(changed ? { inventory: changed } : {}),
     };
   }
-  if (chestFog) events.push(...fogRevealedSince(world, chestFog, 'chest'));
   if (key) {
     const unlocked = applyEffectsCommand(state, {
       type: 'APPLY_EFFECTS',

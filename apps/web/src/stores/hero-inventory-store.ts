@@ -8,10 +8,8 @@ import type { InventoryItem } from '@hexoflat/engine/abstraction/inventory-abstr
 import { calculateCarriedWeightKg } from '@hexoflat/engine/utils/inventory/traits-resolver';
 import { randomTokenRotationDeg } from '@/render/token-utils';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
-import { bindInventoryHandsGate, moveBySlot } from '@/services/inventory/inventory-moves';
+import { moveBySlot } from '@/services/inventory/inventory-moves';
 import { consumeItem, grantItem } from '@/services/inventory/inventory-store-io';
-
-export { bindInventoryHandsGate };
 
 export type { TEquipSlot };
 export type { InventoryItem };

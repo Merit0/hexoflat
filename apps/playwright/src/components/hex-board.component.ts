@@ -84,18 +84,6 @@ export class HexBoardComponent extends BaseComponent {
     return unavailableTokenFixture(`world token at ${coordinateKey(at)}`);
   }
 
-  async placeSquadNextToHero(key: string): Promise<TestHexCoordinates> {
-    return unavailableTokenFixture(`place squad ${key}`);
-  }
-
-  async readBattleHands() {
-    return this.page.evaluate(() => window.__HEXOFLAT_TEST__!.getBattleHands());
-  }
-
-  async giveHeroTheTurn(will?: number): Promise<void> {
-    await this.page.evaluate((value) => window.__HEXOFLAT_TEST__!.giveHeroTheTurn(value), will);
-  }
-
   async watchSprite(url: RegExp): Promise<() => Promise<void>> {
     const response = this.page.waitForResponse((r) => url.test(r.url()));
     return async () => {
@@ -123,40 +111,6 @@ export class HexBoardComponent extends BaseComponent {
       from,
       to,
     ] as const);
-  }
-
-  async readBattleSnapshot() {
-    return this.page.evaluate(() => window.__HEXOFLAT_TEST__!.getBattleSnapshot());
-  }
-
-  async battleHexPoint(hex: { columnIndex: number; rowIndex: number }) {
-    return this.page.evaluate(
-      (target) => window.__HEXOFLAT_TEST__!.getBattleHexPoint(target.columnIndex, target.rowIndex),
-      hex,
-    );
-  }
-
-  async holdTheWindowOpen(extraMs: number): Promise<void> {
-    await this.page.evaluate((ms) => window.__HEXOFLAT_TEST__!.holdTheWindowOpen(ms), extraMs);
-  }
-
-  async crowdTheHero(adjacent?: number, far?: number): Promise<void> {
-    await this.page.evaluate(([near, away]) => window.__HEXOFLAT_TEST__!.crowdTheHero(near, away), [
-      adjacent,
-      far,
-    ] as const);
-  }
-
-  async giveEnemyTheTurn(): Promise<void> {
-    await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.giveEnemyTheTurn());
-  }
-
-  async finishBattle(outcome: 'victory' | 'defeat'): Promise<void> {
-    await this.page.evaluate((result) => window.__HEXOFLAT_TEST__!.finishBattle(result), outcome);
-  }
-
-  async isBattleEngaged(): Promise<boolean> {
-    return this.page.evaluate(() => window.__HEXOFLAT_TEST__!.isBattleEngaged());
   }
 
   private async tilePosition(coordinates: TestHexCoordinates): Promise<{ x: number; y: number }> {
@@ -531,12 +485,6 @@ export class HexBoardComponent extends BaseComponent {
     await expect
       .poll(() => this.getTileHexobjectKey(coordinates), { intervals: POLL_INTERVALS_MS })
       .toBe(hexobjectKey);
-  }
-
-  async verifyTileIsEmpty(coordinates: TestHexCoordinates): Promise<void> {
-    await expect
-      .poll(() => this.getTileHexobjectKey(coordinates), { intervals: POLL_INTERVALS_MS })
-      .toBeNull();
   }
 
   async getTilesWithKey(hexobjectKey: string): Promise<TestHexCoordinates[]> {

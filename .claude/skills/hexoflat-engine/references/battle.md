@@ -1,5 +1,7 @@
 # Battle and squads
 
+> **Deleted in B-1 (2026-12-22).** All battle code, web and engine (`src/battle/`, `WORLD_BATTLE`, `WORLD_PORTAL_FLEE`, battle tab, battle board, fixtures, tests), last exists at `f1593dbf`. Restore with the squads group on Placement + Croupier. Still live: `src/squads/`, `content/squad-members.content.ts` (`SQUAD_MEMBERS`) and the client view of a world. The rest of this file describes that revision.
+
 ## Battle (`src/battle/`, phases B1–B8 of `docs/BATTLE-SYSTEM-PLAN.md`)
 
 The old combat is gone (B6 deleted `src/combat/`, `EHexActionType.ATTACK/BLOCK` and the web `combat-store`); the battle runs entirely through the engine. `canAttack`/`canBlock` capabilities and the `attackMultiplier` content field survive only in the item-tooltip view model; the UI never shows the multiplier or the capability chips (Oleh, 2026-11-24), it shows the damage of a weapon or a tool: item-types `strike` / 2 (`strikeHeartsOf`). `map/providers/hex-map-provider` is still used by `apps/api`.

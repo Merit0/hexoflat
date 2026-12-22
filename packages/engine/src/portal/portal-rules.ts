@@ -74,7 +74,7 @@ export function planPortalOpening(
   if (hexDistance(hero.coordinates, target) !== 1) return { ok: false, reason: 'NOT_ADJACENT' };
 
   const key = coordinateKey(target);
-  const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === key);
+  const tile = map.cells.find((t) => coordinateKey(t.coordinates) === key);
   if (!tile) return { ok: false, reason: 'NO_TILE' };
   if (tile.terrain !== 'ground' || !isTerrainPassable(tile.terrain)) {
     return { ok: false, reason: 'NOT_GROUND' };
@@ -116,13 +116,13 @@ export function planPortalEntry(
     } {
   if (combatActive) return { ok: false, reason: 'IN_COMBAT' };
 
-  const adjacent = map.tiles.filter(
+  const adjacent = map.cells.filter(
     (t) =>
       tokenOn(map, t)?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL &&
       hexDistance(hero.coordinates, t.coordinates) === 1,
   );
   if (adjacent.length === 0) {
-    const anyPortal = map.tiles.some(
+    const anyPortal = map.cells.some(
       (t) => tokenOn(map, t)?.hexobjectKey === HEXOBJECT_KEYS.RETURN_PORTAL,
     );
     return { ok: false, reason: anyPortal ? 'NOT_ADJACENT' : 'NO_PORTAL' };

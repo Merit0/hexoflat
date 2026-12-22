@@ -11,7 +11,8 @@ import { dimensionOfTokenType, tokenTypeOfDimension } from '../dimensions/dimens
 import { baseTokenTypeSchema } from '../tokens/token-keys';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { HEXOBJECT_KEYS } from './hexobjects-registry';
-import { removeToken, tokenOn } from '../world/token-commands';
+import { tokenOn } from '../world/token-commands';
+import { croupierOf } from '../world/game-boards';
 
 export type ActionFinisher = (
   tile: HexTileModel,
@@ -35,12 +36,8 @@ function logAction(ctx: IActionContext, message: string) {
 }
 
 function consumeTileHexobject(tile: HexTileModel, ctx: IActionContext) {
-  removeToken('CROUPIER', ctx.map, tile);
-}
-
-function scheduleRespawn(tile: HexTileModel, now: number) {
-  if (!tile.resourceSpawner?.enabled) return;
-  tile.resourceSpawner.nextSpawnAt = now + tile.resourceSpawner.regrowMs;
+  const token = tokenOn(ctx.map, tile);
+  if (token) croupierOf(ctx.map).removeToken(ctx.map, token.id);
 }
 
 const FINISH_UNLOCK_ONLY: ActionFinisher = (_tile, _action, ctx) => {
@@ -51,14 +48,14 @@ const FINISH_UNLOCK_ONLY: ActionFinisher = (_tile, _action, ctx) => {
 function takeSupply(tile: HexTileModel, ctx: IActionContext): TokenSupply {
   const object = tokenOn(ctx.map, tile);
   const token = object?.token;
-  if (token || !ctx.loot?.dropContext || !object) return { tokens: [token] };
+  if (token || !ctx.tokenSource || !object) return { tokens: [token] };
   return {
-    mint: {
-      seed: ctx.loot.seed,
-      sourceId: tokenSourceIdOf('dev', ctx.loot.sourceId, coordinateKey(tile.coordinates)),
+    tokenSource: {
+      seed: ctx.tokenSource.seed,
+      sourceId: tokenSourceIdOf('dev', ctx.tokenSource.sourceId, coordinateKey(tile.coordinates)),
       // This materializes an already placed catalogue object; pickup must not recolor it.
       dropContext: {
-        ...ctx.loot.dropContext,
+        ...ctx.tokenSource.dropContext,
         tokenType: baseTokenTypeSchema.parse(
           tokenTypeOfDimension(CONTENT[object.hexobjectKey].dimension),
         ),
@@ -80,8 +77,8 @@ export const ACTION_FINISHERS: Record<EHexActionType, ActionFinisher> = {
         action: 'CUT',
         hexobjectKey: action.hexobjectKey,
         amount: 1,
-        ...(ctx.loot?.dropContext
-          ? { dimension: dimensionOfTokenType(ctx.loot.dropContext.tokenType) }
+        ...(ctx.tokenSource
+          ? { dimension: dimensionOfTokenType(ctx.tokenSource.dropContext.tokenType) }
           : {}),
       },
     });
@@ -93,8 +90,6 @@ export const ACTION_FINISHERS: Record<EHexActionType, ActionFinisher> = {
     if (wood > 0 && ctx.heroToolStore.addTreeCut) {
       ctx.heroToolStore.addTreeCut(wood + bonus);
     }
-
-    scheduleRespawn(tile, ctx.now);
     ensureUnlocked(ctx);
     return true;
   },
@@ -116,8 +111,8 @@ export const ACTION_FINISHERS: Record<EHexActionType, ActionFinisher> = {
         action: 'MINE',
         hexobjectKey: action.hexobjectKey,
         amount: stone,
-        ...(ctx.loot?.dropContext
-          ? { dimension: dimensionOfTokenType(ctx.loot.dropContext.tokenType) }
+        ...(ctx.tokenSource
+          ? { dimension: dimensionOfTokenType(ctx.tokenSource.dropContext.tokenType) }
           : {}),
       },
     });
@@ -125,8 +120,6 @@ export const ACTION_FINISHERS: Record<EHexActionType, ActionFinisher> = {
     if (stone > 0 && ctx.heroToolStore.stoneCollected) {
       ctx.heroToolStore.collectStones?.(amount);
     }
-
-    scheduleRespawn(tile, ctx.now);
     ensureUnlocked(ctx);
     return true;
   },
@@ -155,9 +148,6 @@ export const ACTION_FINISHERS: Record<EHexActionType, ActionFinisher> = {
     }
 
     consumeTileHexobject(tile, ctx);
-    if (hexobject.groupType === EHexobjectGroup.RESOURCE) {
-      scheduleRespawn(tile, ctx.now);
-    }
     ensureUnlocked(ctx);
 
     return true;

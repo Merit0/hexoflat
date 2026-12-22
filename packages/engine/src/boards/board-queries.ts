@@ -4,26 +4,24 @@ import type { THexobjectKey } from '../registry/hexobjects-registry';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { pickRandom, type RandomNumberGenerator } from '../utils/random';
-import { canActorStand, type StandingActor } from './actor-stand';
+import { actorMayStandOn, type StandingActor } from './actor-stand';
 import type { ExitSide } from './exits';
 import { isTerrainPassable, type TerrainId } from './terrain';
 
 export interface BoardCell {
-  coordinates: IHexCoordinates;
+  readonly coordinates: IHexCoordinates;
   isRevealed: boolean;
   movementBlocked?: boolean;
-  hexobject?: THexobject | null;
-  hiddenObject?: THexobject | null;
-  terrain?: TerrainId;
-  exit?: ExitSide;
+  readonly terrain?: TerrainId;
+  readonly exit?: ExitSide;
 }
 
 export interface BoardCells<T extends BoardCell = BoardCell> {
-  tiles: readonly T[];
-  tokenAt?: (cell: BoardCell, layer: 'TOP' | 'COVERED') => THexobject | null;
+  readonly cells: readonly T[];
+  stackAt?: (cell: BoardCell) => readonly THexobject[];
 }
 
-type TokenLookup = Pick<BoardCells, 'tokenAt'>;
+type TokenLookup = Pick<BoardCells, 'stackAt'>;
 
 export type CellIndex<T extends BoardCell = BoardCell> = ReadonlyMap<string, T>;
 
@@ -36,7 +34,7 @@ export const HERO_STEP: EnterContext = { sight: 'REQUIRED', actor: 'PLAYER' };
 export const HERO_ARRIVAL: EnterContext = { sight: 'IGNORED', actor: 'PLAYER' };
 
 export function cellIndexOf<T extends BoardCell>(board: BoardCells<T>): Map<string, T> {
-  return new Map(board.tiles.map((cell) => [coordinateKey(cell.coordinates), cell]));
+  return new Map(board.cells.map((cell) => [coordinateKey(cell.coordinates), cell]));
 }
 
 export function cellAt<T extends BoardCell>(
@@ -54,13 +52,8 @@ export function terrainPassable(cell: BoardCell): boolean {
   return isTerrainPassable(cell.terrain);
 }
 
-export function boardToken(
-  cell: BoardCell,
-  board: TokenLookup | undefined,
-  layer: 'TOP' | 'COVERED' = 'TOP',
-): THexobject | null {
-  if (board?.tokenAt) return board.tokenAt(cell, layer);
-  return (layer === 'TOP' ? cell.hexobject : cell.hiddenObject) ?? null;
+export function boardToken(cell: BoardCell, board: TokenLookup | undefined): THexobject | null {
+  return board?.stackAt?.(cell).findLast((token) => !token.concealed) ?? null;
 }
 
 export function blockedByToken(
@@ -68,16 +61,8 @@ export function blockedByToken(
   actor: StandingActor = 'PLAYER',
   board?: TokenLookup,
 ): boolean {
-  return (
-    !!cell.movementBlocked ||
-    !canActorStand(
-      {
-        hexobject: boardToken(cell, board),
-        hiddenObject: boardToken(cell, board, 'COVERED'),
-      },
-      actor,
-    )
-  );
+  const tokens = board?.stackAt?.(cell) ?? [];
+  return !!cell.movementBlocked || tokens.some((token) => !actorMayStandOn(token, actor));
 }
 
 export function seenByHero(cell: BoardCell): boolean {
@@ -132,7 +117,7 @@ export function anyFreeCell(
   board: BoardCells,
   random?: RandomNumberGenerator,
 ): IHexCoordinates | null {
-  const free = board.tiles.filter((cell) => canEnter(cell, HERO_ARRIVAL, board));
+  const free = board.cells.filter((cell) => canEnter(cell, HERO_ARRIVAL, board));
   const chosen = random ? pickRandom(free, random) : (free[0] ?? null);
   return chosen ? { ...chosen.coordinates } : null;
 }
@@ -153,7 +138,7 @@ export function freeCellNearObject(
   hexobjectKey: string,
   random?: RandomNumberGenerator,
 ): IHexCoordinates | null {
-  const landmark = board.tiles.find(
+  const landmark = board.cells.find(
     (cell) => boardToken(cell, board)?.hexobjectKey === hexobjectKey,
   );
   return landmark ? freeCellNear(board, landmark.coordinates, random) : null;
@@ -164,7 +149,7 @@ export function freeCellNearExit(
   side?: ExitSide,
   random?: RandomNumberGenerator,
 ): IHexCoordinates | null {
-  const exit = board.tiles.find((cell) => cell.exit && (!side || cell.exit === side));
+  const exit = board.cells.find((cell) => cell.exit && (!side || cell.exit === side));
   if (!exit) return null;
   return freeCellNear(board, exit.coordinates, random);
 }

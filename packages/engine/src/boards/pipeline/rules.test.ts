@@ -69,7 +69,7 @@ const GUARD: RuleInput = {
 const ALL_RULES = [ROCKS, REST, TREASURE, GUARD];
 
 function cellsOfRule(built: PipelineBoard, ruleId: string): string[] {
-  return built.map.tiles
+  return built.map.cells
     .filter((tile) =>
       built.trace.entriesAt(tile.coordinates).some((entry) => entry.ruleId === ruleId),
     )

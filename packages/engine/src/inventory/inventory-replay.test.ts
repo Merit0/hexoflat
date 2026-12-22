@@ -4,23 +4,26 @@ import { applyCommand, type HexEngineState } from '../commands/apply-command';
 import type { HexEngineCommand } from '../commands/hex-engine-commands';
 import { createContext } from '../commands/command-test-context';
 import { deserializeState, serializeState } from '../commands/snapshot';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { emptyInventoryState } from './inventory-state';
-import { testGame } from '../world/game-boards-test-setup';
+import { testBoard, testGame } from '../world/game-boards-test-setup';
 
 const HERO = 'h1';
 const bag = (index: number) => ({ container: 'bag' as const, index });
 
 function start(): HexEngineState {
-  const map = new HexMapBuilder(testGame()).name('replay').width(2).height(2).build();
+  const map = testBoard({ id: 'replay', width: 2, height: 2 });
   const inventory = emptyInventoryState(HERO);
   inventory.capacityKg = 1000;
   inventory.stash.chests = 1;
   return {
     map,
     heroes: {},
-    loot: { seed: 'server-stock-secret', sourceId: 'stock-test', dropContext: campDropContext() },
+    tokenSource: {
+      seed: 'server-stock-secret',
+      sourceId: 'stock-test',
+      dropContext: campDropContext(),
+    },
     inventory,
     inventoryContext: { stashOpen: true, battleOpen: false },
   };
@@ -80,7 +83,7 @@ describe('inventory replay', () => {
     const first = start();
     const commands = script();
     play(first, commands.slice(0, 4));
-    const restored = deserializeState(serializeState(first), 0, testGame());
+    const restored = deserializeState(serializeState(first), testGame());
     restored.inventoryContext = first.inventoryContext;
     play(restored, commands.slice(4));
 

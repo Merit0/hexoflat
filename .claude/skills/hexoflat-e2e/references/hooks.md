@@ -1,5 +1,7 @@
 # Test hooks and dev grants
 
+> Battle cases, `combat/*` specs and battle hooks named below were deleted in B-1; they last exist at `f1593dbf`.
+
 ## World board hooks (WB-1f)
 
 Relocation reloads the board snapshot. Fog step selection uses the server reach tree and revealed cells. Client token lookups, placement with local tile diffs, and harvest, world loot and puzzle marker hooks are suspended. Dependent scenarios are excluded using `@needs-tokens:squads`, `@needs-tokens:portal` or `@needs-tokens:drawn`. The first matching group in that order owns the scenario.

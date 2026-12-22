@@ -109,7 +109,7 @@ describe('delve profiles (REQ-DELVE-001)', () => {
     },
   );
 
-  it.skip.each([
+  it.each([
     ['squad', { squads: [{ ...VALID.squads[0], squad: 'chest' }] }, '"chest" is not a squad'],
     ['boss', { boss: { squad: 'chest' } }, '"chest" is not a squad'],
     ['allowForeign', { allowForeign: ['chest'] }, '"chest" in allowForeign is not a squad'],
@@ -124,7 +124,7 @@ describe('delve profiles (REQ-DELVE-001)', () => {
     ).not.toEqual([]);
   });
 
-  it.skip('REQ-DELVE-001 reports a profile listed twice', () => {
+  it('REQ-DELVE-001 reports a profile listed twice', () => {
     expect(delveContentFailures([...DELVE_PROFILES, VALID], [])).toEqual([
       `[delve ${VALID.id}] listed twice`,
     ]);

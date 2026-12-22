@@ -82,15 +82,15 @@ Only the general warning system shows messages about any event or refusal: `hero
 
 ## Where things live (`apps/web/src/`)
 
-| Folder                          | What                                                                                                                                                |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stores/`                       | Pinia read models and intent funnels                                                                                                                |
-| `composables/`                  | UI-only state and derived values                                                                                                                    |
-| `services/`                     | API, persistence, orchestration: `world/`, `player/`, `battle/`, `quests/`, `inventory/`, `trade/`, `loot/`, `hero-movement/`, `effort/`, `delves/` |
-| `a-game-scenes/`, `components/` | scenes and shared UI                                                                                                                                |
-| `render/`                       | PixiJS (skill `hexoflat-render`)                                                                                                                    |
-| `locales/`, `i18n/`             | uk and en texts                                                                                                                                     |
-| `e2e/`                          | test hooks, e2e build only                                                                                                                          |
+| Folder                          | What                                                                                                                                     |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `stores/`                       | Pinia read models and intent funnels                                                                                                     |
+| `composables/`                  | UI-only state and derived values                                                                                                         |
+| `services/`                     | API, persistence, orchestration: `world/`, `player/`, `quests/`, `inventory/`, `trade/`, `loot/`, `hero-movement/`, `effort/`, `delves/` |
+| `a-game-scenes/`, `components/` | scenes and shared UI                                                                                                                     |
+| `render/`                       | PixiJS (skill `hexoflat-render`)                                                                                                         |
+| `locales/`, `i18n/`             | uk and en texts                                                                                                                          |
+| `e2e/`                          | test hooks, e2e build only                                                                                                               |
 
 ## Topics: read on demand
 
@@ -100,7 +100,7 @@ Read only the file of the topic you touch. Paths are relative to this skill.
 | ------------------------------------ | -------------------------------- | ---------------------------------------------------------------------------------------------- |
 | World on the server                  | `references/world-server.md`     | you touch world loading, `WORLD_MOVE_TO`, travel, actions, ticks, stale answers, effort steps  |
 | Active map and tool input            | `references/active-map.md`       | you touch board ownership, `useActiveMapContext`, the tool hex, action dispatch or quest input |
-| Battle tab and squads                | `references/battle.md`           | you touch battle UI state, hands, stages, squads on the map, battle collection                 |
+| Battle tab and squads                | `references/battle.md`           | you restore the deleted battle UI or touch squads on the map                                   |
 | Quest and loot chests                | `references/quests-loot.md`      | you touch chest loot on the client or Treasure Seeker access                                   |
 | Camp shop                            | `references/shop.md`             | you touch the shop board, its state, flags, drag or selection card                             |
 | Stash and inventory                  | `references/stash-inventory.md`  | you touch the stash board or inventory projection and commands                                 |

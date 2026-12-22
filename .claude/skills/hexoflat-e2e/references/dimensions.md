@@ -1,5 +1,7 @@
 # Dimension lifecycle specs
 
+> Battle cases, `combat/*` specs and battle hooks named below were deleted in B-1; they last exist at `f1593dbf`.
+
 ## Dimension lifecycle (D6, 2026-11-22)
 
 `hero/dimensions.spec.ts` uses DimensionItemsFeature / CampingMapPage / DimensionItemsComponent. Normal factory GLOOM/SPARK bases and the authored ALIEN Last Verdict unique retain their entire token through real equipment drag, Earth/Underworld gate actions, reload and trader sale/buyback. Assert the complete stored token and visible dimension labels, not just the generic item key or family. `getInventoryToken(tokenId)` is a read-only owned-inventory hook; use exact token ids. `grantUniqueTokenItem` is guarded and uses the normal authored factory plus existing DEV_SET_INVENTORY fixture pipeline. Keep fixture seed independent of source id: source ids encode parts and the engine rejects seed disclosure. No Heaven location or new production unique drop rule is added.

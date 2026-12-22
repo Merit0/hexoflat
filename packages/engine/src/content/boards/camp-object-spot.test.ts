@@ -11,7 +11,7 @@ const CHEST = HEXOBJECT_KEYS.STASH_CHEST;
 
 function chestOnTheBuiltCamp() {
   const { map } = buildStaticBoard(CAMPING_BOARD, undefined, testGame());
-  const tile = map.tiles.find((candidate) => tokenOn(map, candidate)?.hexobjectKey === CHEST);
+  const tile = map.cells.find((candidate) => tokenOn(map, candidate)?.hexobjectKey === CHEST);
   if (!tile) throw new Error('the camp drawing has no stash chest');
   return tile.coordinates;
 }
@@ -45,7 +45,7 @@ describe.skip('standsNextToCampObject', () => {
 
   it('is false two hexes away from the chest @needs-tokens:drawn', () => {
     const { map } = buildStaticBoard(CAMPING_BOARD, undefined, testGame());
-    const twoAway = map.tiles
+    const twoAway = map.cells
       .map((tile) => tile.coordinates)
       .filter((hex) => hexDistance(hex, chest) === 2);
     expect(twoAway.length).toBeGreaterThan(0);

@@ -3,11 +3,8 @@ import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { parseQuestRunDoc } from '@hexoflat/engine';
 import type { Presence } from '@hexoflat/engine/aggregates/progress-state';
-import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
-import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
-import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 import { expeditionBlobs } from '../db/schema';
 import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
@@ -16,7 +13,6 @@ import { QuestRunService } from '../quests/quest-run.service';
 import { arriveAtQuestEntrance } from '../test-support/quest-entrance';
 import { loadWorldDocument } from './world-documents';
 import {
-  EHexActionTypeForTests,
   readStoredWorld,
   onHeldMap,
   placeHeroIn,
@@ -24,7 +20,6 @@ import {
   storeHeroOn,
 } from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
-import { participantsOf, setHp } from '@hexoflat/engine/battle/participants';
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 
 const dbAvailable = inject('dbAvailable');
@@ -121,7 +116,7 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
     const presence = (await presenceOf(userId, heroId))!;
     const held = await readStoredWorld(kit.db, expeditionId, presence.mapId);
-    const tiles = new Map(held.map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
+    const tiles = new Map(held.map.cells.map((tile) => [coordinateKey(tile.coordinates), tile]));
     return getHexNeighbors(presence.coordinates!)
       .filter((hex) => {
         const tile = tiles.get(coordinateKey(hex));
@@ -242,7 +237,6 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
         expeditionId,
         heroId,
         mapId: presence.mapId,
-        now: 0,
         presence,
       });
       expect(world?.heroCoordinates).toEqual(presence.coordinates);
@@ -316,27 +310,6 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
       await storeHeroOn(kit.db, player, held);
       return send(userId, heroId, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates } });
     };
-    const startBattle = async () => {
-      const held = await heldNow();
-      const spot = await freeStep(userId, heroId);
-      const tile = held.map.tiles.find(
-        ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(spot),
-      )!;
-      const key = HEXOBJECT_KEYS.SKELETON_PACK;
-      putTestToken(held.map, tile, HexObjectFactory.create(fixtureTokenId(key, spot), key));
-      tile.isRevealed = true;
-      await storeHeroOn(kit.db, player, held);
-      await verify(
-        'attack',
-        send(userId, heroId, 'WORLD_ACTION', {
-          coordinates: spot,
-          actionType: EHexActionTypeForTests.ATTACK,
-          toolKey: HEXOBJECT_KEYS.HAND,
-        }),
-      );
-      await verify('battle start', send(userId, heroId, 'WORLD_BATTLE', { kind: 'start' }));
-    };
-
     await verify('enter silesia', send(userId, heroId, 'WORLD_ENTER', { locationKey: 'silesia' }));
     await verify(
       'step',
@@ -350,16 +323,6 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     );
     await verify('scroll silesia > camp', send(userId, heroId, 'WORLD_PORTAL_ENTER', {}));
     await verify('portal camp > silesia', send(userId, heroId, 'WORLD_PORTAL_ENTER', {}));
-    await startBattle();
-    const fighting = await heldNow();
-    const battle = fighting.battle!;
-    for (const creature of participantsOf(battle))
-      if (creature.side === 'heroes') setHp(creature, 0);
-    battle.outcome = 'defeat';
-    battle.phase = 'ended';
-    await storeHeroOn(kit.db, player, fighting);
-    await verify('death silesia > camp', send(userId, heroId, 'WORLD_BATTLE', { kind: 'close' }));
-    expect((await presenceOf(userId, heroId))!.locationKey).toBe(CAMP);
     await expectBoardsHoldNoHero(player);
   });
 

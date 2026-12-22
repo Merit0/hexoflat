@@ -1,7 +1,6 @@
 import { configDefaults, defineConfig } from 'vitest/config';
 
 const SEQUENTIAL = [
-  'src/battle/battle-storage-access.static.test.ts',
   'src/delves/delve-record.test.ts',
   'src/world/delve-generation-output.characterization.test.ts',
 ];

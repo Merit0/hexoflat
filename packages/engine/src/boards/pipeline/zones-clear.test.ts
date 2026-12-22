@@ -11,7 +11,7 @@ import { draftFrom, pieceContext } from './piece-test-setup';
 import { checkZonesClear } from './pieces/zones-clear';
 import { runBoardPipeline } from './run-board-pipeline';
 import { testGame } from '../../world/game-boards-test-setup';
-import { coveredOrTopTokenOn, tokenOn } from '../../world/token-commands';
+import { bottomTokenOn, tokenOn } from '../../world/token-commands';
 
 const SEEDS = 500;
 const { CAVE_EXIT, DELVE_DESCENT, DELVE_EXIT_PORTAL, LONE_SKELETON } = HEXOBJECT_KEYS;
@@ -50,12 +50,12 @@ describe('CHECKS:zones-clear', () => {
             params,
             game: testGame(),
           });
-          const up = map.tiles.find((tile) => tokenOn(map, tile)?.hexobjectKey === CAVE_EXIT)!;
+          const up = map.cells.find((tile) => tokenOn(map, tile)?.hexobjectKey === CAVE_EXIT)!;
           const downKey = kind === 'boss' ? DELVE_EXIT_PORTAL : DELVE_DESCENT;
-          const down = map.tiles.find(
-            (tile) => coveredOrTopTokenOn(map, tile)?.hexobjectKey === downKey,
+          const down = map.cells.find(
+            (tile) => bottomTokenOn(map, tile)?.hexobjectKey === downKey,
           )!;
-          const byHex = new Map(map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
+          const byHex = new Map(map.cells.map((tile) => [coordinateKey(tile.coordinates), tile]));
           const arrivals = getHexNeighbors(up.coordinates).filter((at) => {
             const tile = byHex.get(coordinateKey(at));
             return (

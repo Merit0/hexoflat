@@ -10,7 +10,7 @@ import { useHeroToolStore } from '@/stores/hero-tool-store';
 interface SteppingHero {
   hero: { name: string };
   readonly heroCoordinates: Readonly<IHexCoordinates> | null;
-  engageAmbush(engagement: ClientEngagement): void;
+  announceAmbush(): void;
 }
 
 const { t } = i18n.global;
@@ -55,7 +55,7 @@ export function announceConfirmedStep(
 ): void {
   const at = hero.heroCoordinates;
   if (!at) throw new InvalidWorldResponseError('Missing confirmed step coordinates');
-  if (engagement) hero.engageAmbush(engagement);
+  if (engagement) hero.announceAmbush();
   useGameEventsStore().push(
     hero.hero.name,
     `${t('battle.actionName.move')} [${at.columnIndex}, ${at.rowIndex}]`,

@@ -6,38 +6,60 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/he
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { MAP_BOUND_WORLD_COMMANDS } from '@hexoflat/engine/aggregates/world-player-commands';
 import { applyEffectsCommand } from '@hexoflat/engine/effects/apply-effects';
-import { GameBoards } from '@hexoflat/engine/world/game-boards';
-import { restoreBattleDocument } from '@hexoflat/engine/battle/battle-document';
+import { boardFromJson, GameBoards } from '@hexoflat/engine/world/game-boards';
+import type { ISerializedHexTile } from '@hexoflat/engine/map/models/hex-map-model';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
-import { coveredOrTopTokenOn, tokenIdOn } from '@hexoflat/engine/world/token-commands';
+import { bottomTokenOn, concealedTokenOn, tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
 import type { Db } from '../db/db.module';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
-import { readWorldDocuments, saveWorldDocument } from './world-documents';
-import type { WorldResponse } from './world.service';
+import { readStoredWorldHeader, saveWorldDocument } from './world-documents';
+import * as worldDocuments from './world-documents';
+import { vi } from 'vitest';
 
 type Hex = { columnIndex: number; rowIndex: number };
 
-export function deserializeWorld(raw: unknown, now: number): ServerWorld {
-  if (!(raw as { format?: unknown }).format) return readProjection(raw, now, testGame());
+export function withLoadedTestCell(
+  mapId: string,
+  at: Hex,
+  geometry: Pick<ISerializedHexTile, 'terrain' | 'exit'>,
+) {
+  const load = worldDocuments.loadWorldDocument;
+  return vi.spyOn(worldDocuments, 'loadWorldDocument').mockImplementation(async (tx, input) => {
+    const world = await load(tx, input);
+    if (!world || world.mapId !== mapId) return world;
+    const game = GameBoards.ofBoard(world.map);
+    const source = world.map.toJSON();
+    const map = boardFromJson(
+      {
+        ...source,
+        tiles: source.tiles.map((tile) =>
+          tile.coordinates && coordinateKey(tile.coordinates) === coordinateKey(at)
+            ? { ...tile, ...geometry }
+            : tile,
+        ),
+      },
+      { id: world.map.id, mapId: world.map.mapId },
+      { tokens: game.tokens, keepUseActions: true },
+    );
+    const loaded = { ...world, map };
+    game.load(loaded);
+    return loaded;
+  });
+}
+
+export function deserializeWorld(raw: unknown): ServerWorld {
+  if (!(raw as { format?: unknown }).format) return readProjection(raw, testGame());
   return openBoard(
-    { kind: 'STORED', document: raw, now },
+    { kind: 'STORED', document: raw },
     { heroId: 'test-reader', sight: { equip: {} }, game: testGame() },
   );
 }
 
 export async function findStoredWorld(db: Db, expeditionId: string, mapId: string) {
-  const raw = await readWorldDocuments(db, expeditionId, mapId);
+  const raw = await readStoredWorldHeader(db, expeditionId, mapId);
   if (!raw) return null;
-  const world = deserializeWorld(raw.document, 0);
-  if (raw.savedBattle) {
-    world.battle = raw.savedBattle.battle;
-    restoreBattleDocument(world.battle, raw.savedBattle.document, {
-      game: GameBoards.ofBoard(world.map),
-      locationKey: world.locationKey,
-    });
-  }
-  return world;
+  return deserializeWorld(raw.document);
 }
 
 export async function readStoredWorld(db: Db, expeditionId: string, mapId: string) {
@@ -82,10 +104,8 @@ export function standBesideObject(
   held: ServerWorld,
   key: THexobjectKey,
 ): { columnIndex: number; rowIndex: number } {
-  const gate = held.map.tiles.find(
-    (tile) => coveredOrTopTokenOn(held.map, tile)?.hexobjectKey === key,
-  )!;
-  if (tokenIdOn(held.map, gate, 'COVERED') !== null)
+  const gate = held.map.cells.find((tile) => bottomTokenOn(held.map, tile)?.hexobjectKey === key)!;
+  if (concealedTokenOn(held.map, gate))
     applyEffectsCommand(
       { map: held.map, heroes: {} },
       {
@@ -94,7 +114,7 @@ export function standBesideObject(
       },
     );
   const near = new Set(getHexNeighbors(gate.coordinates).map(coordinateKey));
-  const stand = held.map.tiles.find(
+  const stand = held.map.cells.find(
     (tile) =>
       near.has(coordinateKey(tile.coordinates)) &&
       tokenIdOn(held.map, tile) === null &&
@@ -106,9 +126,9 @@ export function standBesideObject(
 }
 
 export function revealedConnector(world: ServerWorld, side: 'N' | 'W') {
-  const exit = world.map.tiles.find((tile) => tile.exit === side)!;
+  const exit = world.map.cells.find((tile) => tile.exit === side)!;
   const neighbors = new Set(getHexNeighbors(exit.coordinates).map(coordinateKey));
-  const approach = world.map.tiles.find(
+  const approach = world.map.cells.find(
     (tile) =>
       neighbors.has(coordinateKey(tile.coordinates)) && !tile.exit && tile.terrain === 'ground',
   )!;
@@ -136,8 +156,3 @@ export async function storeHeroOn(
 }
 
 export const DESCENT = HEXOBJECT_KEYS.DELVE_DESCENT;
-
-export function battleStepsOf(response: WorldResponse) {
-  if (!response.steps) throw new Error('Expected battle steps');
-  return response.steps;
-}

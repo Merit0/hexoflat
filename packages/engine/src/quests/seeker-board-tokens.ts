@@ -1,38 +1,25 @@
 import type { ContainerState } from '../containers';
 import type { THexobject } from '../abstraction/hexobject-abstraction';
-import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
-import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
+import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
-import { changeTokenState, placeToken, removeToken, tokenOn } from '../world/token-commands';
+import { tokenOn } from '../world/token-commands';
 import { withToken } from '../tokens/token-entry';
 import type { QuestGroundStack, SeekerBoard } from './quest-state';
+import { croupierOf } from '../world/game-boards';
 
 function cellOf(map: HexMapModel, hex: IHexCoordinates) {
-  const tile = map.tiles.find(
+  const tile = map.cells.find(
     ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(hex),
   );
   if (!tile) throw new Error('SEEKER_TOKEN_CELL_MISSING');
   return tile;
 }
 
-export function placeSeekerChest(
-  map: HexMapModel,
-  hex: IHexCoordinates,
-  container?: ContainerState,
-) {
-  const id = map.mintTokenId();
-  const token = HexObjectFactory.create(
-    id,
-    HEXOBJECT_KEYS.CHEST,
-    container ? { container: { ...container, id } } : undefined,
-  );
-  placeToken('CROUPIER', map, cellOf(map, hex), token);
-}
-
 export function removeSeekerToken(map: HexMapModel, hex: IHexCoordinates) {
-  removeToken('CROUPIER', map, cellOf(map, hex));
+  const token = tokenOn(map, cellOf(map, hex));
+  if (token) croupierOf(map).removeToken(map, token.id);
 }
 
 export function emptySeekerChest(
@@ -43,23 +30,10 @@ export function emptySeekerChest(
   const tile = cellOf(map, hex);
   const token = tokenOn(map, tile);
   if (token?.hexobjectKey !== HEXOBJECT_KEYS.CHEST) throw new Error('SEEKER_CHEST_TOKEN_MISSING');
-  changeTokenState('PLAYER', map, tile, { ...token, container }, 'TOP', true);
+  croupierOf(map).changeTokenState(map, { ...token, container });
 }
 
 type GroundStack = QuestGroundStack;
-
-export function placeSeekerLoot(map: HexMapModel, stack: GroundStack & { itemKey: THexobjectKey }) {
-  placeToken(
-    'CROUPIER',
-    map,
-    cellOf(map, stack.hex),
-    HexObjectFactory.create(
-      map.mintTokenId(),
-      stack.itemKey,
-      withToken({ quantity: stack.amount }, stack.token),
-    ),
-  );
-}
 
 type Placement = { token: THexobject; at: IHexCoordinates };
 
@@ -82,7 +56,7 @@ function lootStacks(placed: Placement[]): GroundStack[] {
 export function seekerGround(board: SeekerBoard): GroundStack[] {
   const { tokenMap: map } = board;
   return lootStacks(
-    map.tiles.flatMap((tile) => {
+    map.cells.flatMap((tile) => {
       const token = tokenOn(map, tile);
       return token ? [{ token, at: tile.coordinates }] : [];
     }),

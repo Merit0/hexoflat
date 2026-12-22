@@ -36,7 +36,7 @@ function measureOnSurface(
   { hex, campRoute }: Pick<DelveSimulationEntrance, 'hex' | 'campRoute'>,
 ) {
   const tileAt = (at: IHexCoordinates) =>
-    map.tiles.find(({ coordinates }) => coordinateKey(coordinates) === coordinateKey(at));
+    map.cells.find(({ coordinates }) => coordinateKey(coordinates) === coordinateKey(at));
   const entrance = tileAt(hex);
   const gate = entrance ? tokenOn(map, entrance) : null;
   if (
@@ -73,11 +73,11 @@ export function measureDelveRetreat(entrance: DelveSimulationEntrance) {
 }
 
 function campGateOf(map: HexMapModel): HexTileModel | undefined {
-  return map.tiles.find((tile) => tokenOn(map, tile)?.hexobjectKey === CAMPING_ENTRANCE);
+  return map.cells.find((tile) => tokenOn(map, tile)?.hexobjectKey === CAMPING_ENTRANCE);
 }
 
 function exitOf(map: HexMapModel, side: ExitSide): HexTileModel | undefined {
-  return map.tiles.find(({ exit }) => exit === side);
+  return map.cells.find(({ exit }) => exit === side);
 }
 
 function legSteps(board: BudgetBoard, from: readonly HexTileModel[], to: HexTileModel[]) {

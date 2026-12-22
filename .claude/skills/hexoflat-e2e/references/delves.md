@@ -1,5 +1,7 @@
 # Delve and effort specs
 
+> Battle cases, `combat/*` specs and battle hooks named below were deleted in B-1; they last exist at `f1593dbf`.
+
 ## Delve specs (D2b, 2026-11-25)
 
 `DelveFeature` / `e2e/slow/board/delve.spec.ts`; seams: `BoardExitFeature.verifyWidePassageKeepsTheRow` (`e2e/slow/board/board-seam.spec.ts`; walk to the hex behind a passage first, a route over another passage hex crosses early); the card shows `recommendedCapacity` (110 at (10,3)) through `hexInfoTooltip.verifyNote`. An entry never asks about low Will: `triggerAction()` enters at once. Hooks: `getDelveEntrances()` (public states by entrance id) and `getHeldMapId()` (the server level id, to compare two caves). `prepareKnowledgeWorld(n, 'cave')` opens a real delve at the north entrance; with `silesia` it leaves an open delve OPEN.

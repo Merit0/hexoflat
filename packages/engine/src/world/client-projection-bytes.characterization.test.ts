@@ -27,9 +27,9 @@ function bytesOf(world: ServerWorld): Record<BoardView, string> {
   return Object.fromEntries(hashes) as Record<BoardView, string>;
 }
 
-function reload(world: ServerWorld, now: number): ServerWorld {
+function reload(world: ServerWorld): ServerWorld {
   const stored: unknown = JSON.parse(JSON.stringify(serializeWorldDocument(world)));
-  return deserializeWorldDocument(stored, { now, sight: NO_GEAR, game: testGame() });
+  return deserializeWorldDocument(stored, { sight: NO_GEAR, game: testGame() });
 }
 
 function locationWorld(key: LocationKey): ServerWorld {
@@ -90,17 +90,17 @@ function engagedBytes(board: Board) {
   if (!attack.ok) throw new Error(`refused: ${attack.code}`);
   return {
     engaged: bytesOf(attack.world),
-    reloaded: bytesOf(reload(attack.world, run.now)),
+    reloaded: bytesOf(reload(attack.world)),
   };
 }
 
 describe('REQ-TS-03 characterization: the client projection keeps its bytes', () => {
-  it.skip.each(LOCATIONS)('%s: on entry and after save and load', (_key, build) => {
+  it.each(LOCATIONS)('%s: on entry and after save and load', (_key, build) => {
     const world = build();
-    expect(bytesOf(reload(world, 0))).toEqual(bytesOf(world));
+    expect(bytesOf(reload(world))).toEqual(bytesOf(world));
   });
 
-  it.skip.each(['static', 'delve'] as const)('%s board: with an engaged squad', (board) => {
+  it.each(['static', 'delve'] as const)('%s board: with an engaged squad', (board) => {
     const { engaged, reloaded } = engagedBytes(board);
     expect(reloaded).toEqual(engaged);
   });

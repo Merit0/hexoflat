@@ -59,7 +59,7 @@ const OWNERS = {
 };
 
 describe('authored content dimensions', () => {
-  it.skip('covers every hexobject exactly once with its specified owner', () => {
+  it('covers every hexobject exactly once with its specified owner', () => {
     const keys = Object.keys(CONTENT) as THexobjectKey[];
     expect(Object.values(OWNERS).flat().sort()).toEqual([...keys].sort());
     for (const key of keys) expect(OWNERS[CONTENT[key].dimension]).toContain(key);

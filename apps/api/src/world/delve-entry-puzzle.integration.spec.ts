@@ -66,7 +66,7 @@ describe.skipIf(!dbAvailable)('REQ-DELVE-012 secret path on the held level (real
     const { mapId } = ((await progress()).state as ProgressState).presence!;
     const held = async () => {
       const raw = (await readServerDocument(kit.db, expeditionId, worldDocumentKey(mapId)))!;
-      return deserializeWorld(JSON.parse(raw), 0);
+      return deserializeWorld(JSON.parse(raw));
     };
     const { entryPuzzle: puzzle } = await held();
     expect(puzzle).toBeDefined();

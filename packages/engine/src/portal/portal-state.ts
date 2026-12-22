@@ -17,6 +17,13 @@ export type PlannedPortalLink = Omit<PortalLink, 'originTokenId'>;
 
 export type PortalCloseReason = 'RETURNED' | 'OTHER_GATE' | 'DEATH' | 'FLEE';
 
+export function withoutPortalFrom(
+  portal: PortalLink | null,
+  mapIds: readonly string[],
+): PortalLink | null {
+  return portal && mapIds.includes(portal.originMapId) ? null : portal;
+}
+
 export function heroPortal(hero: HeroState): PortalLink | null {
   return hero.portal ?? null;
 }

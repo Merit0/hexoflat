@@ -428,7 +428,6 @@ describe.skipIf(!dbAvailable)('the seeker run on the server (real Postgres)', ()
     };
 
     await expectPlace(visit, 'VISIT');
-    await world.settleDefeat(userId, heroId);
     expect(await world.snapshot(userId, heroId)).toBeNull();
     expect((await quests.snapshot(userId, heroId)).quest).toEqual(entered.quest);
     await expectPlace(visit, 'VISIT');
@@ -484,7 +483,7 @@ describe.skipIf(!dbAvailable)('the seeker run on the server (real Postgres)', ()
       (await readServerDocument(kit.db, expeditionId, `srv-world:${presence.mapId}`))!,
     ) as { questEntrances: Record<string, string>; map: { tiles: unknown[] } };
     const held = await readStoredWorld(kit.db, expeditionId, presence.mapId);
-    const marker = held.map.tiles.find(
+    const marker = held.map.cells.find(
       (tile) =>
         (tokenIdOn(held.map, tile) ?? undefined) === entranceWorld.questEntrances['seeker-1'],
     )!;
@@ -500,7 +499,7 @@ describe.skipIf(!dbAvailable)('the seeker run on the server (real Postgres)', ()
     const stored = parseQuestRunDoc((await readServerDocument(kit.db, expeditionId, 'srv-quest'))!);
     expect(stored.run.start).toEqual(presence.coordinates);
     expect(stored.board.locationKey).toBe('silesia');
-    expect(Object.keys(stored.board.board.cells)).toHaveLength(held.map.tiles.length);
+    expect(Object.keys(stored.board.board.cells)).toHaveLength(held.map.cells.length);
     expect(entered.quest?.board?.mapId).toBe(stored.board.mapId);
     expect(stored.camp?.locationKey).toBe('camping');
     expect(JSON.stringify(entered)).not.toContain('"tiles"');

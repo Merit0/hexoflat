@@ -4,7 +4,7 @@ import type { HeroProfile } from '@hexoflat/engine/abstraction/hero-abstraction'
 import { EDimension } from '@hexoflat/engine/dimensions/dimensions';
 import { apiClient } from '@/api/client';
 import { fakePresence, fakeStoredWorldOf } from '@/test-support/fake-player-server';
-import { fakeWorldSnapshot } from '@/test-support/fake-battle-fixtures';
+import { fakeWorldSnapshot } from '@/test-support/fake-session';
 import { fakeStandAt, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { fakeConnector } from '@/test-support/fake-player-server';
 import { useHeroStore } from './hero-store';

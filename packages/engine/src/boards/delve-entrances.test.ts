@@ -13,9 +13,9 @@ import { tokenOn } from '../world/token-commands';
 const STEPS_OF_THE_FIRST_ENTRANCE = 0;
 
 const { map } = buildStaticBoard(SILESIA_BOARD, undefined, testGame());
-const gate = map.tiles.find((tile) => tokenOn(map, tile)?.hexobjectKey === 'camping-entrance')!;
+const gate = map.cells.find((tile) => tokenOn(map, tile)?.hexobjectKey === 'camping-entrance')!;
 const open = new Set(
-  map.tiles
+  map.cells
     .filter(({ terrain }) => isTerrainPassable(terrain))
     .filter((tile) => {
       const hexobject = tokenOn(map, tile);
@@ -24,7 +24,7 @@ const open = new Set(
     .map(({ coordinates }) => coordinateKey(coordinates)),
 );
 
-const entrances = map.tiles.flatMap((tile) => {
+const entrances = map.cells.flatMap((tile) => {
   const hexobject = tokenOn(map, tile);
   return hexobject?.hexobjectKey === 'cave-entrance' &&
     hexobject.groupType === EHexobjectGroup.CONSTRUCTION

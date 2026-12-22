@@ -7,5 +7,4 @@ export * from './roll-for';
 export * from './tokenize-drops';
 export * from './apply-spread';
 export * from './neighbours';
-export * from './offset-placement';
 export * from './pickup-stack';

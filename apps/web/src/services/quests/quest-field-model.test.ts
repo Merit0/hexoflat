@@ -21,7 +21,7 @@ function boardOf(field: ReturnType<typeof createTreasureField>) {
     mapId: TREASURE_SEEKER_MAP_KEY,
     floor: [...field.floor],
     exit: field.exit,
-    border: field.map.tiles.flatMap((tile) => {
+    border: field.map.cells.flatMap((tile) => {
       if (tile.regionId !== 'border') return [];
       const token = tokenOn(field.map, tile);
       return token ? [{ hex: tile.coordinates, objectKey: token.hexobjectKey }] : [];
@@ -85,7 +85,7 @@ describe('quest field model', () => {
   it('projects server border tokens for hover and keeps blockers off the playable field', () => {
     const field = createTreasureField('border-a');
     const exitKey = coordinateKey(field.exit);
-    const blocker = field.map.tiles.find(
+    const blocker = field.map.cells.find(
       ({ coordinates, regionId }) =>
         regionId === 'border' && coordinateKey(coordinates) !== exitKey,
     )!.coordinates;

@@ -5,7 +5,7 @@ import type { DomainEvent } from '../commands/types';
 import {
   applyConsumeItem,
   applyGrantItem,
-  devTokenMint,
+  devTokenSource,
   type TokenSupply,
 } from '../inventory/apply-stock';
 import { applyInventoryCommand } from '../inventory/apply-inventory';
@@ -149,7 +149,7 @@ function executeCore(
       const result = applyGrantItem(
         inventory,
         { type: 'GRANT_ITEM', payload: { heroId, revision, key: key, amount, source: 'dev' } },
-        minted ? { tokens: minted.value } : { mint: devTokenMint(inventory) },
+        minted ? { tokens: minted.value } : { tokenSource: devTokenSource(inventory) },
       );
       return inventoryOutcome(inventory, result.inventory, result.events);
     }

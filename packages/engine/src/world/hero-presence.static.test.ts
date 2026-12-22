@@ -14,7 +14,6 @@ const RETURN_READS: Record<string, string> = {
   'world/open-board.ts presenceCellOf': 'where to return: the arrival cell of an opened board',
   'world/travel.ts arrivalHex': 'where to return: a held delve level and the arrival fallback',
   'world/portal-world.ts enterPortalWorld': 'where to return: the hex behind a portal',
-  'world/respawn-world.ts leaveLostLevel': 'where to return: the camp hex after a lost level',
   'world/server-world.ts hydrateWorld': 'where to return: read from the document',
   'world/board-world-document.ts readBoardWorld': 'where to return: read from the document',
   'world/static-board-document.ts loadStaticWorld': 'where to return: read from the document',

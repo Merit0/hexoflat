@@ -27,7 +27,7 @@ function overridesOf(hexobject: THexobject): string {
 }
 
 function boardTokens(map: HexMapModel) {
-  const placed = map.tiles.flatMap((tile) => {
+  const placed = map.cells.flatMap((tile) => {
     const hexobject = tokenOn(map, tile);
     return hexobject ? [{ tile, hexobject }] : [];
   });
@@ -59,7 +59,6 @@ describe('STATIC-BOARD:tokens a static board built from an empty save', () => {
       const world = createServerWorld(key, `${key}-map`, 'seed', 'hero-1', NO_GEAR, testGame());
       const loaded = deserializeWorld(
         JSON.parse(JSON.stringify(serializeWorld(world))),
-        0,
         testGame(),
       );
       expect(boardTokens(loaded.map)).toEqual(boardTokens(world.map));

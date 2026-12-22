@@ -66,13 +66,13 @@ describe('WHERE:next', () => {
         seed: `next-${i}`,
         game: testGame(),
       });
-      const rocks = built.map.tiles.filter(
+      const rocks = built.map.cells.filter(
         (tile) => tokenOn(built.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.ROCK,
       );
       expect(rocks).toHaveLength(5);
       for (const rock of rocks) {
         const touchesWater = getHexNeighbors(rock.coordinates).some((neighbor) =>
-          built.map.tiles.some(
+          built.map.cells.some(
             (tile) => tile.terrain === 'water' && hexDistance(tile.coordinates, neighbor) === 0,
           ),
         );

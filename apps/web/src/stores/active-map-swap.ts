@@ -1,7 +1,6 @@
 import { CAMP_LOCATION } from '@hexoflat/engine/registry/location-key';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import type { BoardSnapshot } from '@/services/world/board-snapshot';
-import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 
 export type MapSwap =
   | { kind: 'served'; served: BoardSnapshot }
@@ -30,7 +29,6 @@ export interface MapSwapDeps {
   hero: {
     setLocation(locationKey: LocationKey, mapId: string): void;
   };
-  restoreBattle(engagement: ClientEngagement | null): void;
 }
 
 let generation = 0;
@@ -114,18 +112,6 @@ const SWAP_STAGES: readonly SwapStage[] = [
   stage(['served', 'missing', 'refetched', 'updated', 'cleared'], (host, swap) =>
     assignActiveMap(host, nextFields(host, swap)),
   ),
-  stage(['served'], (_host, swap, deps) => {
-    const engagement = swap.served.engagement;
-    deps.restoreBattle(
-      engagement && {
-        ...engagement,
-        heroIds: [...engagement.heroIds],
-        startItems: Object.fromEntries(
-          Object.entries(engagement.startItems).map(([id, items]) => [id, [...items]]),
-        ),
-      },
-    );
-  }),
   stage(['served'], (host, _swap, deps) => {
     if (host.currentMapId) deps.hero.setLocation(host.currentLocationKey, host.currentMapId);
   }),

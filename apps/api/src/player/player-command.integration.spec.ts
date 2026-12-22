@@ -683,4 +683,27 @@ describe.skipIf(!dbAvailable)('player command pipeline (real Postgres)', () => {
     const error = await kit.service.execute(userId, { nonsense: true }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(PlayerCommandError);
   });
+
+  it('REQ-LOOT-099 the exit warning milestone is set once and a repeat changes nothing', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const send = async () => {
+      const revision = (await kit.service.snapshot(userId, heroId)).aggregates.progress!.revision;
+      const command = envelope(heroId, 'ACK_GRAVE_EXIT_WARNING', {}, revision, {
+        aggregate: 'progress',
+      });
+      delete (command.command.payload as { revision?: number }).revision;
+      return kit.service.execute(userId, command);
+    };
+    const first = await send();
+    expect(first.result).toBe('applied');
+    const state = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
+    expect(
+      (state.state as { graveExitWarningAcknowledged: boolean }).graveExitWarningAcknowledged,
+    ).toBe(true);
+    const second = await send();
+    expect(second.result).toBe('applied');
+    const again = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
+    expect(again.revision).toBe(state.revision);
+    expect(again.state).toEqual(state.state);
+  });
 });

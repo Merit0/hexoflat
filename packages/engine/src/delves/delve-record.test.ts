@@ -107,7 +107,7 @@ describe('REQ-DELVE-006 the same inputs give the same delve', () => {
     }
   }, 120_000);
 
-  it.skip('REQ-DELVE-006 the built level is the same too, with its chests and drop context', () => {
+  it('REQ-DELVE-006 the built level is the same too, with its chests and drop context', () => {
     for (const profile of DELVE_PROFILES) {
       const opened = openDelve(emptyDelves(), {
         heroId: HERO,
@@ -195,7 +195,7 @@ describe('the recipe version', () => {
     BOARD_MODELS['delve-entry'] = DELVE_ENTRY_MODEL;
   });
 
-  it.skip('a built level is never rebuilt after the recipe version changes; a new delve uses it', () => {
+  it('a built level is never rebuilt after the recipe version changes; a new delve uses it', () => {
     const { delves } = enter(undefined);
     const version = DELVE_ENTRY_MODEL.version + 1;
     BOARD_MODELS['delve-entry'] = { ...DELVE_ENTRY_MODEL, version };
@@ -211,7 +211,7 @@ describe('the recipe version', () => {
     });
   });
 
-  it.skip('REQ-DELVE-006 builds a pending level using the recipe and parameters from opening', () => {
+  it('REQ-DELVE-006 builds a pending level using the recipe and parameters from opening', () => {
     const profile = { ...PROFILE, caveLevels: [1, 1] as [number, number], tier: 2 as const };
     const model = BOARD_MODELS[profile.caveRecipe];
     const input = { heroId: HERO, secret: SECRET, profile };
@@ -242,7 +242,7 @@ describe('the recipe version', () => {
         expect(currentLevelOf(record).recipeVersion).toBe(recipe.version);
         const world = createDelveWorld(record, HERO, NO_GEAR, testGame());
         expect(world.descriptor).toMatchObject({ version: recipe.version, params: { tier } });
-        expect(world.map.tiles[0].hexBackgroundImagePath).toBe(recipe.background);
+        expect(world.map.cells[0].hexBackgroundImagePath).toBe(recipe.background);
       }
     } finally {
       BOARD_MODELS[profile.caveRecipe] = model;

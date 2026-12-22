@@ -12,7 +12,7 @@ PixiJS renders the board. Vue owns the surrounding DOM and feeds the renderer re
 ```
 pixi-app.ts          bootstrap of the Pixi Application; renderer resolution is boardResolution(dpr) = max(2, dpr): a 1x screen gets a 2x buffer that the browser shrinks (supersampling, smooth token outlines). Mipmaps and a canvas-resampled texture copy were tried for 1x grain and did not help (2026-11-18); do not go back to resolution = dpr
 use-hex-board.ts     the Vue<->Pixi seam of the world board; owns all layer lifecycles
-use-observed-board-app.ts  shared Pixi lifecycle of the quest and battle boards (ResizeObserver start, one app, dispose)
+use-observed-board-app.ts  shared Pixi lifecycle of the quest board (ResizeObserver start, one app, dispose)
 board-camera.ts      world hex size, fit/follow camera, world->screen mapping
 hex-geometry.ts      hex pixel math
 texture-cache.ts     texture reuse; preloadTextures(paths) awaits loads
@@ -21,7 +21,6 @@ layers/
   tiles-layer.ts          the board itself (hover/move callbacks get a `TilePointer`: cursor x/y plus an `anchor` {centerX, top, bottom} of the hex in screen px, camera included; the hex hover card positions itself from it). A board token's sprite is its content `spritePath` (`render/content-sprites.test.ts` checks every file). The tile sync draws secret-path clues and confirmed numbers in green, and unconfirmed choices in white.
   hero-layer.ts
   move-preview-layer.ts
-  squad-watch-layer.ts     watch highlight on the surface, soft tint for revealed squad zones in delves
   camp-heal-layer.ts
 ```
 
@@ -60,19 +59,19 @@ Pane measurement has the same race the old tile probe had: a single read can lan
 
 ## Where things live
 
-`apps/web/src/render/` is listed in "Layout" above; `layers/` world layers, `battle/` battle board, `quest/` quest field.
+`apps/web/src/render/` is listed in "Layout" above; `layers/` world layers, `quest/` quest field.
 
 ## Topics: read on demand
 
 Read only the file of the topic you touch. Paths are relative to this skill.
 
-| Topic                             | File                            | Read when                                                                                       |
-| --------------------------------- | ------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Battle board                      | `references/battle-board.md`    | you touch `render/battle/`, object fit, creature tokens, battle animations, graves, battle loot |
-| Quest field                       | `references/quest-field.md`     | you touch `render/quest/`, the quest overlay, border, numbers, quest loot                       |
-| Board apps, tweens, tickers       | `references/board-lifecycle.md` | you mount or destroy a Pixi app, add a tween, ticker, or gameplay board                         |
-| Loot flight, token light, sprites | `references/loot-and-light.md`  | you draw a token, its light or sprite, or a loot flight                                         |
-| Move preview                      | `references/move-preview.md`    | you touch the path preview look                                                                 |
+| Topic                             | File                            | Read when                                                                    |
+| --------------------------------- | ------------------------------- | ---------------------------------------------------------------------------- |
+| Battle board                      | `references/battle-board.md`    | you touch object fit or creature tokens, or restore the deleted battle board |
+| Quest field                       | `references/quest-field.md`     | you touch `render/quest/`, the quest overlay, border, numbers, quest loot    |
+| Board apps, tweens, tickers       | `references/board-lifecycle.md` | you mount or destroy a Pixi app, add a tween, ticker, or gameplay board      |
+| Loot flight, token light, sprites | `references/loot-and-light.md`  | you draw a token, its light or sprite, or a loot flight                      |
+| Move preview                      | `references/move-preview.md`    | you touch the path preview look                                              |
 
 ## Checklist before finishing
 
@@ -80,5 +79,5 @@ Read only the file of the topic you touch. Paths are relative to this skill.
 - [ ] Layers receive data; they do not read Pinia
 - [ ] World layers read cells from the server snapshot for the displayed boardId
 - [ ] Hex size comes only from `board-camera.ts`; overlays position through the camera; pane `ResizeObserver` left intact
-- [ ] A new always-needed sprite is in a preload list (`battleAssetPaths` for battle), not left to lazy load
+- [ ] A new always-needed sprite is in a preload list, not left to lazy load
 - [ ] Anything gating on board readiness uses `onBoardReady`, not `onMounted`

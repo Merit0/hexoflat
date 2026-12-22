@@ -112,7 +112,7 @@ export function landingBehindExit(
   gate: IHexCoordinates,
   side: ExitSide,
 ): IHexCoordinates | null {
-  const byKey = new Map(map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
+  const byKey = new Map(map.cells.map((tile) => [coordinateKey(tile.coordinates), tile]));
   if (byKey.get(coordinateKey(gate))?.exit !== side) return null;
   const landing = inwardNeighbours(gate, side)
     .map((next) => byKey.get(coordinateKey(next)))

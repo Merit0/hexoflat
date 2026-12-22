@@ -9,7 +9,7 @@ import {
   isTokenType,
   mintUniqueToken,
   tokenSourceIdOf,
-  type TokenMint,
+  type TokenSource,
 } from '../tokens/game-tokens';
 import type { IInventoryDraft, TokenSupply } from '../inventory/apply-stock';
 import type { InventoryState } from '../inventory/inventory-state';
@@ -181,7 +181,7 @@ function rewardMint(
   rngSeed: string | undefined,
   rewardIndex: number,
   dropContext: DropContext,
-): TokenMint {
+): TokenSource {
   if (!rngSeed) throw new Error('NO_SERVER_SECRET');
   const heroId = progress.knowledge.heroId;
   const times = progress.quests.done[questId] ?? 0;
@@ -205,13 +205,13 @@ function rewardSupply(
     tokenType: baseTokenTypeSchema.parse(tokenTypeOfDimension(dimension)),
     mapTier: quest.rewardDropContext?.mapTier ?? DEFAULT_MAP_TIER,
   };
-  const mint = () => rewardMint(progress, questId, rngSeed, rewardIndex, dropContext);
+  const tokenSource = () => rewardMint(progress, questId, rngSeed, rewardIndex, dropContext);
   const templateKey = isTokenType(reward.itemKey) ? uniqueRewardKey(quest) : null;
-  if (templateKey) return { tokens: [mintUniqueToken(mint(), templateKey, 0)] };
+  if (templateKey) return { tokens: [mintUniqueToken(tokenSource(), templateKey, 0)] };
   if (!dropAvailableIn({ itemKey: reward.itemKey, baseKey: reward.token?.baseKey }, dimension))
     throw new Error(`QUEST_REWARD_OUTSIDE_DIMENSION: ${questId}:${reward.itemKey}`);
   if (reward.token) return { tokens: [reward.token] };
-  return isTokenType(reward.itemKey) ? { mint: mint() } : undefined;
+  return isTokenType(reward.itemKey) ? { tokenSource: tokenSource() } : undefined;
 }
 
 export function planClaim(

@@ -14,7 +14,7 @@ describe('BOARD-EMPTY every board opens empty and the hero still enters it', () 
       const world = createServerWorld(key, `${key}-1`, 'empty-seed', 'hero-1', NO_GEAR, testGame());
       expect(tokensOnBoard(world.map)).toEqual([]);
       const at = world.heroCoordinates!;
-      const cell = world.map.tiles.find(
+      const cell = world.map.cells.find(
         (tile) => coordinateKey(tile.coordinates) === coordinateKey(at),
       );
       expect(canEnter(cell, HERO_ARRIVAL, boardCellsWithTokens(world.map))).toBe(true);

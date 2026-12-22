@@ -1,7 +1,12 @@
 import { tokenSupplyFailure } from './token-supply-rules';
 import type { DomainEvent } from '../commands/types';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
-import { isTokenType, mintBaseToken, tokenSourceIdOf, type TokenMint } from '../tokens/game-tokens';
+import {
+  isTokenType,
+  mintBaseToken,
+  tokenSourceIdOf,
+  type TokenSource,
+} from '../tokens/game-tokens';
 import { DEFAULT_DROP_CONTEXT } from '../tokens/drop-context';
 import type { ItemToken } from '../tokens/token-schema';
 import { applyAggregate, toAggregate } from './inventory-adapter';
@@ -19,7 +24,7 @@ export interface IInventoryDraft {
 
 export interface TokenSupply {
   tokens?: readonly (ItemToken | undefined)[];
-  mint?: TokenMint;
+  tokenSource?: TokenSource;
 }
 
 export interface StockResult {
@@ -28,7 +33,7 @@ export interface StockResult {
   ok: boolean;
 }
 
-export function devTokenMint(state: InventoryState): TokenMint {
+export function devTokenSource(state: InventoryState): TokenSource {
   return {
     seed: `grant:${state.heroId}`,
     sourceId: tokenSourceIdOf('dev', state.heroId, String(state.idSeq)),
@@ -36,12 +41,12 @@ export function devTokenMint(state: InventoryState): TokenMint {
   };
 }
 
-function tokenSource(
+function tokenOfPiece(
   key: THexobjectKey,
   supply: TokenSupply | undefined,
 ): ((piece: number) => ItemToken) | undefined {
   if (!isTokenType(key)) return undefined;
-  return (piece) => supply?.tokens?.[piece] ?? mintBaseToken(supply!.mint!, key, piece);
+  return (piece) => supply?.tokens?.[piece] ?? mintBaseToken(supply!.tokenSource!, key, piece);
 }
 
 function grant(
@@ -67,7 +72,7 @@ function grant(
     amount,
     state.capacityKg,
     () => `${state.heroId}:${seq.next++}`,
-    tokenSource(key, supply),
+    tokenOfPiece(key, supply),
   );
   if (!plan.ok) return refuse(plan.reason);
   const revision = state.revision + 1;

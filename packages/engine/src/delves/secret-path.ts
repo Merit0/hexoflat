@@ -12,7 +12,7 @@ import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { pickRandom } from '../utils/random';
 import { deriveStream } from '../utils/random-seeded';
-import { boardCellsWithTokens, tokenOn } from '../world/token-commands';
+import { boardCellsWithTokens, concealedTokenOn, tokenOn } from '../world/token-commands';
 
 const hex = z.object({ columnIndex: z.number().int(), rowIndex: z.number().int() });
 const MAX_DIGITS = 4;
@@ -51,7 +51,7 @@ function secretPathFrontier(puzzle: EntryPuzzleState): IHexCoordinates {
 
 function secretPathFloor(map: HexMapModel) {
   return {
-    tiles: map.tiles.map((tile) => ({
+    cells: map.cells.map((tile) => ({
       coordinates: tile.coordinates,
       isRevealed: true,
       movementBlocked: tile.movementBlocked,
@@ -68,8 +68,8 @@ export function createSecretPath(
   seed: string,
   descentKey: THexobjectKey,
 ): EntryPuzzleState | null {
-  const descent = map.tiles.find(
-    (tile) => tokenOn(map, tile, 'COVERED')?.hexobjectKey === descentKey,
+  const descent = map.cells.find(
+    (tile) => concealedTokenOn(map, tile)?.hexobjectKey === descentKey,
   )?.coordinates;
   if (!descent) return null;
   const floor = secretPathFloor(map);
@@ -99,12 +99,12 @@ function detourTrails(
   targets: IHexCoordinates[],
   minSteps: number,
 ): IHexCoordinates[][] {
-  return floor.tiles.flatMap(({ coordinates: waypoint }) => {
+  return floor.cells.flatMap(({ coordinates: waypoint }) => {
     const first = findShortestPath(floor, origin, waypoint);
     if (!first || first.length < 2) return [];
     const visited = new Set(first.slice(0, -1).map(coordinateKey));
     const remaining = {
-      tiles: floor.tiles.filter(({ coordinates }) => !visited.has(coordinateKey(coordinates))),
+      cells: floor.cells.filter(({ coordinates }) => !visited.has(coordinateKey(coordinates))),
     };
     return targets.flatMap((target) => {
       const last = findShortestPath(remaining, waypoint, target);
@@ -129,7 +129,7 @@ export function advanceSecretPath(
   if (!secretPathFailed(puzzle) && coordinateKey(puzzle.trail[puzzle.solved]) === targetKey)
     return { ...puzzle, solved: puzzle.solved + 1 };
   if (puzzle.solved < puzzle.hintSteps) return puzzle;
-  const choice = map.tiles.find(
+  const choice = map.cells.find(
     ({ coordinates }) => coordinateKey(coordinates) === targetKey,
   )?.secretPathNumber;
   if (!choice || choice.hint) return puzzle;
@@ -182,9 +182,9 @@ function choiceNumbers(puzzle: EntryPuzzleState, count: number, seed: string): n
 }
 
 export function showSecretPathNumbers(map: HexMapModel, puzzle: EntryPuzzleState, seed: string) {
-  for (const tile of map.tiles) tile.secretPathNumber = undefined;
+  for (const tile of map.cells) tile.secretPathNumber = undefined;
   if (secretPathFinished(puzzle)) return;
-  const byKey = new Map(map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
+  const byKey = new Map(map.cells.map((tile) => [coordinateKey(tile.coordinates), tile]));
   const past = [puzzle.origin, ...puzzle.trail.slice(0, puzzle.solved)];
   for (const [index, at] of past.slice(1).entries()) {
     byKey.get(coordinateKey(at))!.secretPathNumber = { value: puzzle.terms[index], hint: true };

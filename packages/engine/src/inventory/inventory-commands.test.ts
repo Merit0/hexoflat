@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { STASH_CHEST_CELLS } from './stash-constants';
 
@@ -14,7 +13,7 @@ import {
   stash,
   world,
 } from './inventory-command-test-setup';
-import { testGame } from '../world/game-boards-test-setup';
+import { testBoard } from '../world/game-boards-test-setup';
 describe('MOVE_ITEM', () => {
   it('moves an item inside the bag, bumps the revision and emits ITEM_MOVED then INVENTORY_CHANGED', () => {
     const inv = fresh();
@@ -138,7 +137,7 @@ describe('revision, hero and double execution', () => {
       payload: { heroId: 'someone-else', revision: 0 },
     });
     expect(other.events[0].payload).toMatchObject({ reason: 'NO_INVENTORY' });
-    const map = new HexMapBuilder(testGame()).name('x').width(2).height(2).build();
+    const map = testBoard({ id: 'x', width: 2, height: 2 });
     const none = run(
       { map, heroes: {} },
       { type: 'SORT_STASH', payload: { heroId: HERO, revision: 0 } },

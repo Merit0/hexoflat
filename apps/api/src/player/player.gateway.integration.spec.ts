@@ -8,6 +8,8 @@ import { Test } from '@nestjs/testing';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import { io, type Socket as ClientSocket } from 'socket.io-client';
+import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
+import { CONTENT_VERSION } from '@hexoflat/engine';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { QUEST_RUN_DOC_VERSION } from '@hexoflat/engine/quests/seeker-commands';
 import { JwtAuthModule } from '../auth/jwt-auth.module';
@@ -18,6 +20,8 @@ import {
   readServerDocument,
   writeServerDocument,
 } from '../expedition/expedition-store';
+import { deleteWorldDocuments, worldDocumentKey } from '../world/world-documents';
+import { placeHeroIn } from '../world/world-test-support';
 import { WorldService } from '../world/world.service';
 import { PlayerModule } from './player.module';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
@@ -192,13 +196,86 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
     });
     expect(rest.status).toBe(200);
     const snapshotBody = (await rest.json()) as Record<string, unknown>;
-    const { battleView, serverNowMs, ...body } = snapshotBody;
+    const { serverNowMs, ...body } = snapshotBody;
     const map = clientWorldSnapshotSchema.parse(body);
-    expect(battleView).toBeNull();
     expect(typeof serverNowMs).toBe('number');
     expect(map.locationKey).toBe('camping');
     expect(map.heroCoordinates).toEqual(answer.hero.coordinates);
   });
+
+  it('REQ-JR-03 reconnecting on a surface board preserves the hero presence and revisions', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const first = await connect(userId);
+    await waitFor(first, 'connect');
+    const initial = waitFor<Snapshot>(first, 'hero:snapshot');
+    first.emit('hero:subscribe', { heroId });
+    const { aggregates } = await initial;
+    const entered = waitFor<Result>(first, 'world:result');
+    first.emit('world:command', {
+      commandId: randomUUID(),
+      heroId,
+      aggregate: 'progress',
+      expectedRevision: aggregates.progress.revision,
+      command: { type: 'WORLD_ENTER', payload: { heroId, locationKey: 'camping' } },
+    });
+    expect(await entered).toMatchObject({ result: 'applied' });
+    const before = await kit.service.snapshot(userId, heroId);
+    first.close();
+
+    const second = await connect(userId);
+    await waitFor(second, 'connect');
+    const resumed = waitFor<Snapshot>(second, 'hero:snapshot');
+    second.emit('hero:subscribe', { heroId });
+
+    expect(await resumed).toMatchObject({ heroId, aggregates: before.aggregates });
+    second.close();
+  });
+
+  it.each(['missing', 'stale'] as const)(
+    'REQ-JR-03 a hero whose saved delve level is %s enters the camp with a world snapshot',
+    async (loss) => {
+      const { userId, heroId } = await kit.newPlayer();
+      const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+      const world = app.get(WorldService);
+      await placeHeroIn(world, userId, heroId, 'cave');
+      const { presence: held } = (await kit.service.snapshot(userId, heroId)).aggregates.progress!
+        .state as ProgressState;
+      expect(held).toMatchObject({ locationKey: 'cave' });
+      const lost = held!.mapId;
+      await kit.db.transaction(async (tx) => {
+        if (loss === 'missing') return deleteWorldDocuments(tx, expeditionId, [lost]);
+        const raw = await readServerDocument(tx, expeditionId, worldDocumentKey(lost));
+        const document = {
+          ...(JSON.parse(raw!) as object),
+          contentVersion: CONTENT_VERSION - 1,
+        };
+        await writeServerDocument(
+          tx,
+          expeditionId,
+          worldDocumentKey(lost),
+          JSON.stringify(document),
+        );
+      });
+      expect(await world.snapshot(userId, heroId)).toBeNull();
+
+      const client = await connect(userId);
+      await waitFor(client, 'connect');
+      const entered = waitFor<Snapshot>(client, 'hero:snapshot');
+      client.emit('hero:subscribe', { heroId });
+      const state = (await entered).aggregates.progress.state as ProgressState;
+      client.close();
+
+      expect(state.presence).toMatchObject({ locationKey: 'camping' });
+      expect(await world.snapshot(userId, heroId)).toMatchObject({
+        locationKey: 'camping',
+        boardId: state.presence!.mapId,
+        heroCoordinates: state.presence!.coordinates,
+      });
+      expect(await readServerDocument(kit.db, expeditionId, worldDocumentKey(lost))).toBeNull();
+      const index = await readServerDocument(kit.db, expeditionId, 'srv-index');
+      expect(index).not.toContain(lost);
+    },
+  );
 
   it('REQ-SAVE-04 HTTP refuses old world shapes and diagnoses damage to a current document', async () => {
     const { userId, heroId } = await kit.newPlayer();

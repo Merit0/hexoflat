@@ -16,8 +16,8 @@ export class ExecuteHexActionFeature {
     if (!starter) return { ok: false, message: `No starters for Action -> [ ${actionType} ]` };
 
     const result = starter(this.tile, tool, ctx.now, ctx);
-    if (result.ok && this.tile.pendingAction && ctx.loot?.dropContext)
-      this.tile.pendingAction.dropContext = { ...ctx.loot.dropContext };
+    if (result.ok && this.tile.pendingAction && ctx.tokenSource)
+      this.tile.pendingAction.dropContext = { ...ctx.tokenSource.dropContext };
     return result;
   }
 }

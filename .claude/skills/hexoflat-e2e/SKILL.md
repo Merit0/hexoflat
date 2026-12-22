@@ -84,7 +84,7 @@ Read only the file of the topic you touch. Paths are relative to this skill.
 | Groups, impact selection, pre-push, CI | `references/running.md`     | you add a spec or folder, change tags, slow specs, CI or pre-push; also cleaning users |
 | Hero on the server                     | `references/server-hero.md` | a spec depends on hero reset, server state or reload                                   |
 | Active boards                          | `references/boards.md`      | a spec changes board, map, battle or quest canvas                                      |
-| Battle specs                           | `references/battle.md`      | you write or fix a battle or collection spec                                           |
+| Battle specs                           | `references/battle.md`      | you restore the deleted battle specs                                                   |
 | Stash and shop specs                   | `references/stash-shop.md`  | you write or fix a stash or shop spec                                                  |
 | Quest and loot specs                   | `references/quests-loot.md` | you write or fix quest board, Seeker or loot chest specs                               |
 | Token and equipment specs              | `references/equipment.md`   | you write or fix token or attribute specs                                              |

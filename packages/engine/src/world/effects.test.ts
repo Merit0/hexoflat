@@ -25,13 +25,13 @@ const HERO = 'hero-1';
 function setup(key: THexobjectKey) {
   const world = createServerWorld('camping', 'map-fx', 'seed', HERO, NO_GEAR, testGame());
   const spot = getHexNeighbors(world.heroCoordinates!).find((hex) => {
-    const tile = world.map.tiles.find(
+    const tile = world.map.cells.find(
       (t) =>
         t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
     );
     return !!tile && tokenIdOn(world.map, tile) === null && tile.terrain === 'ground';
   })!;
-  const tile = world.map.tiles.find(
+  const tile = world.map.cells.find(
     (t) =>
       t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
   )!;
@@ -88,7 +88,7 @@ function kinds(effects: WorldEffect[]) {
 }
 
 describe('what an action asks the client to replay', () => {
-  it.skip('cutting a tree locks the tool, spends durability, then gathers, logs and counts the wood', () => {
+  it('cutting a tree locks the tool, spends durability, then gathers, logs and counts the wood', () => {
     const { world, spot } = setup(HEXOBJECT_KEYS.TREE);
     const started = act(world, spot, EHexActionType.CUT, HEXOBJECT_KEYS.AXE);
     if (!started.ok) throw new Error(started.code);
@@ -102,7 +102,7 @@ describe('what an action asks the client to replay', () => {
     expect(done.effects[1]).toMatchObject({ text: 'Cut the Tree', type: 'ACTION' });
   });
 
-  it.skip('mining a rock gathers the stone and counts it', () => {
+  it('mining a rock gathers the stone and counts it', () => {
     const { world, spot } = setup(HEXOBJECT_KEYS.ROCK);
     const started = act(world, spot, EHexActionType.MINE, HEXOBJECT_KEYS.PICKAXE);
     if (!started.ok) throw new Error(started.code);
@@ -112,7 +112,7 @@ describe('what an action asks the client to replay', () => {
     expect(kinds(done.effects)).toEqual(['log', 'gather', 'stones', 'unlockTool']);
   });
 
-  it.skip('taking an item spends durability and locks the tool, then only unlocks it when done', () => {
+  it('taking an item spends durability and locks the tool, then only unlocks it when done', () => {
     const { world, spot } = setup(HEXOBJECT_KEYS.HEALTH_BOTTLE);
     const started = act(world, spot, EHexActionType.TAKE, HEXOBJECT_KEYS.HAND);
     if (!started.ok) throw new Error(started.code);
@@ -126,7 +126,7 @@ describe('what an action asks the client to replay', () => {
     expect(kinds(done.effects)).toEqual(['unlockTool']);
   });
 
-  it.skip('resting at a fire heals while the client says the hand still rests there, and stops when it does not', () => {
+  it('resting at a fire heals while the client says the hand still rests there, and stops when it does not', () => {
     const { world, spot } = setup(HEXOBJECT_KEYS.FIREPLACE);
     const hurt = { current: 1, bonus: 0, debt: 0 };
     const resting: WorldClientHint = {
@@ -159,7 +159,7 @@ describe('what an action asks the client to replay', () => {
     expect(stopped.progress.health.current).toBe(3);
   });
 
-  it.skip('stops healing a hero who is already full', () => {
+  it('stops healing a hero who is already full', () => {
     const { world, spot } = setup(HEXOBJECT_KEYS.FIREPLACE);
     const full: WorldClientHint = {
       tool: { dragging: true, hover: spot, active: HEXOBJECT_KEYS.HAND },
@@ -169,13 +169,13 @@ describe('what an action asks the client to replay', () => {
     });
   });
 
-  it.skip('records no effects for a refused action', () => {
+  it('records no effects for a refused action', () => {
     const { world, spot } = setup(HEXOBJECT_KEYS.TREE);
     const refused = act(world, spot, EHexActionType.CUT, HEXOBJECT_KEYS.HAND);
     expect(refused).toMatchObject({ ok: false, effects: [] });
   });
 
-  it.skip('refuses a tool that breaks on this use, and still reports the wear and the fall back to the hand', () => {
+  it('refuses a tool that breaks on this use, and still reports the wear and the fall back to the hand', () => {
     const { world, spot } = setup(HEXOBJECT_KEYS.TREE);
     const worn: WorldClientHint = {
       tool: {
@@ -199,13 +199,13 @@ describe('what an action costs, from content and the location only', () => {
   function atCave(key: THexobjectKey) {
     const world = createServerWorld('silesia', 'map-cost', 'seed', HERO, NO_GEAR, testGame());
     const spot = getHexNeighbors(world.heroCoordinates!).find((hex) => {
-      const tile = world.map.tiles.find(
+      const tile = world.map.cells.find(
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
       return !!tile && tokenIdOn(world.map, tile) === null && tile.terrain === 'ground';
     })!;
-    const tile = world.map.tiles.find(
+    const tile = world.map.cells.find(
       (t) =>
         t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
     )!;

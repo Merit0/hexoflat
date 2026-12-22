@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import { contentKey } from '../content/content-keys';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import type HexMapModel from '../map/models/hex-map-model';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS, type THexobjectKey } from './hexobjects-registry';
@@ -12,10 +11,10 @@ import {
 } from '../commands/apply-command';
 import type { HexEngineCommand } from '../commands/hex-engine-commands';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { testBoard, putTestToken } from '../world/game-boards-test-setup';
 
 function buildMap(): HexMapModel {
-  return new HexMapBuilder(testGame()).name('heal-test').width(1).height(1).build();
+  return testBoard({ id: 'heal-test', width: 1, height: 1 });
 }
 
 function createContext(): HexEngineActionContext {
@@ -56,7 +55,7 @@ describe.each<{ key: THexobjectKey; amountPerTick: number }>([
 ])('USE on a heal object ($key)', ({ key, amountPerTick }) => {
   it(`starts and finishes healing for ${amountPerTick} HP/tick, driven purely by its content entry`, () => {
     const map = buildMap();
-    const tile = map.tiles[0];
+    const tile = map.cells[0];
     putTestToken(map, tile, HexObjectFactory.create(fixtureTokenId(key, tile.coordinates), key));
     const ctx = createContext();
     const state: HexEngineState = { map, heroes: {} };
@@ -105,7 +104,7 @@ describe('healing respects the gear-raised maximum', () => {
 
   function startAtFireplace(ctx: HexEngineActionContext) {
     const map = buildMap();
-    const tile = map.tiles[0];
+    const tile = map.cells[0];
     putTestToken(
       map,
       tile,
@@ -145,7 +144,7 @@ describe('healing respects the gear-raised maximum', () => {
 
   it('keeps resting while health is below the raised maximum', () => {
     const map = buildMap();
-    const tile = map.tiles[0];
+    const tile = map.cells[0];
     putTestToken(
       map,
       tile,

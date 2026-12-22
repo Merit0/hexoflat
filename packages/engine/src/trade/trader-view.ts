@@ -13,7 +13,12 @@ import { sellPriceOf } from './price-of';
 import { emptyBuyback, rollGoods } from './roll-goods';
 import type { TraderGood, TraderState } from './trade-state';
 import { type DropContext } from '../tokens/drop-context';
-import { isTokenType, mintBaseToken, tokenSourceIdOf, type TokenMint } from '../tokens/game-tokens';
+import {
+  isTokenType,
+  mintBaseToken,
+  tokenSourceIdOf,
+  type TokenSource,
+} from '../tokens/game-tokens';
 import type { ItemToken } from '../tokens/token-schema';
 
 export function goodsStreamLabel(trader: TTraderKey, serial: number): string {
@@ -22,10 +27,10 @@ export function goodsStreamLabel(trader: TTraderKey, serial: number): string {
 
 function withSlotToken<E extends { key: string; amount: number; token?: ItemToken }>(
   entry: E | null,
-  mint: TokenMint,
+  tokenSource: TokenSource,
 ): E | null {
   if (!entry || entry.token || entry.amount !== 1 || !isTokenType(entry.key)) return entry;
-  return { ...entry, token: mintBaseToken(mint, entry.key, 0) };
+  return { ...entry, token: mintBaseToken(tokenSource, entry.key, 0) };
 }
 
 function shopNamespace(rngSeed: string): string {
@@ -40,7 +45,7 @@ interface SlotMintBase {
   dropContext: DropContext;
 }
 
-function slotMint(base: SlotMintBase, slot: string): TokenMint {
+function slotMint(base: SlotMintBase, slot: string): TokenSource {
   return {
     seed: base.rngSeed,
     sourceId: tokenSourceIdOf('shop', base.namespace, base.key, String(base.serial), slot),

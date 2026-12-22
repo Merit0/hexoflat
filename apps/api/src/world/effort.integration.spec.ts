@@ -15,6 +15,7 @@ import {
   placeHeroIn,
   revealedConnector,
   storeHeroOn,
+  withLoadedTestCell,
 } from './world-test-support';
 import { WorldService, worldResponseSchema, type WorldResponse } from './world.service';
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
@@ -80,12 +81,12 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
       player.expeditionId,
       `srv-world:${state.presence!.mapId}`,
     );
-    return deserializeWorld(JSON.parse(raw!), 0);
+    return deserializeWorld(JSON.parse(raw!));
   }
 
   async function revealRoute(player: Player) {
     const held = await heldWorld(player);
-    for (const tile of held.map.tiles) tile.isRevealed = true;
+    for (const tile of held.map.cells) tile.isRevealed = true;
     await storeHeroOn(kit.db, player, held, { columnIndex: 5, rowIndex: 8 });
     return {
       first: { columnIndex: 6, rowIndex: 8 },
@@ -97,7 +98,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
   async function freeHexes(player: Player): Promise<Hex[]> {
     const held = await heldWorld(player);
     return getHexNeighbors(held.heroCoordinates!).filter((hex) =>
-      held.map.tiles.some(
+      held.map.cells.some(
         (tile) =>
           tile.coordinates.columnIndex === hex.columnIndex &&
           tile.coordinates.rowIndex === hex.rowIndex &&
@@ -245,8 +246,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
     const player = await newHero();
     const { challenge, target } = await ask(player);
     const held = await heldWorld(player);
-    held.map.tileAt(target)!.terrain = 'water';
-    await storeHeroOn(kit.db, player, held);
+    using blocked = withLoadedTestCell(held.mapId, target, { terrain: 'water' });
     const before = await storedOf(player);
     const sent = await command(player, 'ANSWER_EFFORT_STEP', {
       challengeId: challenge.challengeId,
@@ -255,6 +255,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
 
     const rejected = await execute(player, sent);
 
+    expect(blocked).toHaveBeenCalled();
     expect(rejected).toMatchObject({
       result: 'rejected',
       code: 'BLOCKED',

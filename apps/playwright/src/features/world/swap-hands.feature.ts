@@ -1,14 +1,10 @@
-import { expect } from '@playwright/test';
 import { BaseFeature } from '@framework/base-feature';
 import { CampingMapPage } from '@pages/camping-map.page';
 import { OpenCampingMapFeature } from './open-camping-map.feature';
 import { DragInventoryItemFeature } from './drag-inventory-item.feature';
-import { SquadActionsFeature } from './squad-actions.feature';
 import { SwitchHeroBoardTabFeature } from './switch-hero-board-tab.feature';
-import { UseEquippedToolFeature } from './use-equipped-tool.feature';
 import { VerifyInventoryFeature } from './verify-inventory.feature';
 import { EquipSlot } from '@config/equip-slot';
-import { HexobjectKeys } from '@config/test-data';
 import '@framework/test-api';
 
 export class SwapHandsFeature extends BaseFeature {
@@ -54,35 +50,5 @@ export class SwapHandsFeature extends BaseFeature {
       await this.map.waitUntilReady();
       await new SwitchHeroBoardTabFeature().switchTo('inventory');
     });
-  }
-
-  async attackWithTheSword(): Promise<void> {
-    await this.step('Attack a squad with the sword in either hand', async () => {
-      const squad = new SquadActionsFeature();
-      await squad.placeSquadNextToHero('lone-skeleton');
-      await new UseEquippedToolFeature().use(HexobjectKeys.sword);
-      await squad.hoverSquad();
-      await squad.attack();
-      await squad.startBattle();
-      await this.map.battleTab.waitForBoardStill();
-    });
-  }
-
-  async swapInBattle(itemKey: string, slot: EquipSlot): Promise<void> {
-    await this.step(`Drag "${itemKey}" to the "${slot}" hand during the battle`, async () => {
-      await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.giveHeroTheTurn(20));
-      const tabs = new SwitchHeroBoardTabFeature();
-      await tabs.switchTo('inventory');
-      await this.drag.dragEquippedToEquipSlot(itemKey, slot);
-      await tabs.switchTo('battle');
-    });
-  }
-
-  async verifyBattleHands(right: string, left: string): Promise<void> {
-    await this.step(`Verify the battle hands: right "${right}", left "${left}"`, () =>
-      expect
-        .poll(() => this.page.evaluate(() => window.__HEXOFLAT_TEST__!.getBattleHands()))
-        .toMatchObject({ right, left }),
-    );
   }
 }

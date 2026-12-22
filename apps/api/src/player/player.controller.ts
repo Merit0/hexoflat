@@ -47,24 +47,6 @@ export class PlayerController {
     }
   }
 
-  @Post('dev/battle-fixture')
-  async battleFixture(
-    @Req() request: AuthenticatedRequest,
-    @Headers('x-player-session') sessionToken: string | undefined,
-    @Body() body: unknown,
-  ) {
-    const hero = await this.heroes.findOrCreateByUserId(request.user.sub);
-    if (!this.sessions.isValidToken(hero.id, sessionToken)) {
-      throw new ConflictException({ code: 'SESSION_TAKEN_OVER' });
-    }
-    try {
-      return await this.world.battleFixture(request.user.sub, hero.id, body);
-    } catch (error) {
-      if (error instanceof PlayerCommandError) throw new ForbiddenException({ code: error.code });
-      throw error;
-    }
-  }
-
   @Post('dev/world-fixture')
   async worldFixture(
     @Req() request: AuthenticatedRequest,

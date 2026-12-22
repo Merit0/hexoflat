@@ -28,7 +28,6 @@
     <button
       v-if="isUsableTool"
       class="hex-use-btn"
-      :class="{ 'is-blocked': blockedInBattle }"
       :data-testid="`equip-token-use-button-${item.id}`"
       type="button"
       @click.stop="useToolToken()"
@@ -52,8 +51,6 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, type CSSProperties } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { battleItemOfHexobject } from '@hexoflat/engine/battle/battle-catalogue';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { toolKeyOfItem } from '@/composables/hand-tools';
 import { showsCounter } from '@/composables/item-counter';
@@ -62,11 +59,8 @@ import { itemLook } from '@/render/token-look';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
-import { useBattleStore } from '@/stores/battle-store';
 import { usePortal } from '@/composables/use-portal';
 import { portalRefusalText } from '@/composables/use-portal-messages';
-import { activateBattleHand } from '@/composables/use-battle-view';
-import { collectHero } from '@/composables/battle-collect';
 import { useActiveMapContext } from '@/composables/use-active-map-context';
 import { useOverlayStore } from '@/stores/overlay-store';
 import { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
@@ -83,9 +77,7 @@ const inventoryStore = useHeroInventoryStore();
 const heroToolStore = useHeroToolStore();
 const activeMap = useActiveMapContext();
 const overlayStore = useOverlayStore();
-const battleStore = useBattleStore();
 const portal = usePortal();
-const { t } = useI18n();
 const dragHandle = useInventoryDragHandle(() => props.item.id);
 
 const isDragging = computed(() => inventoryDragState.draggingId === props.item.id);
@@ -130,17 +122,6 @@ function resolveToolType(): THeroToolKey | null {
   return toolKeyOfItem(props.item.key);
 }
 
-const blockedInBattle = computed(
-  () =>
-    battleStore.isOpen &&
-    !(
-      props.item.key === HEXOBJECT_KEYS.HAND &&
-      collectHero(battleStore.projection, battleStore.localHeroIds)
-    ) &&
-    !(props.item.key === HEXOBJECT_KEYS.RETURN_SCROLL && portal.fleeQuote.value) &&
-    !battleItemOfHexobject(props.item.key),
-);
-
 function showPortalOutcome(result: Awaited<ReturnType<typeof portal.openPortal>>) {
   if (result.ok) {
     overlayStore.closeOverlay();
@@ -153,20 +134,6 @@ function showPortalOutcome(result: Awaited<ReturnType<typeof portal.openPortal>>
 
 async function useToolToken() {
   if (!isUsableTool.value) return;
-
-  if (blockedInBattle.value) {
-    heroToolStore.setActionMessage(t('battle.warn.notInBattle'));
-    return;
-  }
-
-  if (battleStore.isOpen) {
-    if (props.item.key === HEXOBJECT_KEYS.RETURN_SCROLL) {
-      showPortalOutcome(await portal.fleeDelve());
-      return;
-    }
-    activateBattleHand(props.item.slotKey === 'eq:weapon' ? 'right' : 'left');
-    return;
-  }
 
   const map = activeMap.value;
   if (!map.heroPosition) return;
@@ -281,11 +248,6 @@ function onPointerDown(e: PointerEvent) {
     opacity 0.12s ease,
     transform 0.08s linear,
     filter 0.12s ease;
-}
-
-.hex-use-btn.is-blocked {
-  opacity: 0.55;
-  cursor: not-allowed;
 }
 
 .hex-use-btn:hover {

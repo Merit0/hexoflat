@@ -5,17 +5,12 @@ import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
-import {
-  placeNewToken,
-  removeToken,
-  tokenCellOf,
-  tokenIdOn,
-  tokenOn,
-} from '../world/token-commands';
+import { tokenIdOn, tokenOnBoard } from '../world/token-commands';
+import { croupierOf } from '../world/game-boards';
 
 function tileAt(map: HexMapModel, at: IHexCoordinates): HexTileModel | undefined {
   const key = coordinateKey(at);
-  return map.tiles.find((tile) => coordinateKey(tile.coordinates) === key);
+  return map.cells.find((tile) => coordinateKey(tile.coordinates) === key);
 }
 
 function isFreeGround(map: HexMapModel, tile: HexTileModel, occupied: Set<string>): boolean {
@@ -35,7 +30,7 @@ export function findPortalSpot(
   occupied: IHexCoordinates[] = [],
 ): IHexCoordinates | null {
   const taken = new Set(occupied.map(coordinateKey));
-  const free = map.tiles
+  const free = map.cells
     .filter((tile) => isFreeGround(map, tile, taken))
     .sort(
       (a, b) =>
@@ -48,15 +43,14 @@ export function findPortalSpot(
 export function placeReturnPortal(map: HexMapModel, spot: IHexCoordinates): string | null {
   const tile = tileAt(map, spot);
   if (!tile) return null;
-  const placed = placeNewToken(map, tile, (id) =>
+  const placed = croupierOf(map).placeNewToken(map, tile.coordinates, (id) =>
     HexObjectFactory.create(id, HEXOBJECT_KEYS.RETURN_PORTAL),
   );
   return placed.kind === 'PLACED' ? placed.token.id : null;
 }
 
 export function removeReturnPortal(map: HexMapModel, tokenId: string): boolean {
-  const tile = tokenCellOf(map, tokenId)?.tile;
-  if (!tile || tokenOn(map, tile)?.hexobjectKey !== HEXOBJECT_KEYS.RETURN_PORTAL) return false;
-  removeToken('CROUPIER', map, tile);
+  if (tokenOnBoard(map, tokenId)?.hexobjectKey !== HEXOBJECT_KEYS.RETURN_PORTAL) return false;
+  croupierOf(map).removeToken(map, tokenId);
   return true;
 }

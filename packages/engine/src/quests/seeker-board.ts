@@ -16,7 +16,6 @@ export const seekerBoardDocumentSchema = z.strictObject({
   mapId: z.string().min(1),
   locationKey: z.enum(LOCATION_KEYS),
   background: z.string().min(1),
-  nextTokenSerial: z.number().int().min(1),
   exit: z.strictObject({ columnIndex: z.number().int(), rowIndex: z.number().int() }),
   board: boardDocumentSchema.refine(
     ({ width, height, cells }) =>
@@ -47,7 +46,6 @@ export function createSeekerBoard(
     mapId,
     locationKey: field.origin,
     background: field.background,
-    nextTokenSerial: 1,
     exit: { columnIndex: field.exit.columnIndex, rowIndex: field.exit.rowIndex },
     board: {
       name: mapId,
@@ -91,7 +89,7 @@ export function saveSeekerBoard(
   document: SeekerBoardDocument,
   map: ReturnType<typeof openSeekerBoard>,
 ) {
-  return { ...document, board: boardDocumentOf(map.toJSON()), nextTokenSerial: map.tokenIds!.next };
+  return { ...document, board: boardDocumentOf(map.toJSON()) };
 }
 
 export function standOnQuestBoard(game: GameBoards, doc: QuestRunDoc) {

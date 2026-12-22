@@ -7,8 +7,7 @@
       :snapshot="world.snapshot"
       :reference-frame="worldFrame"
     />
-    <quest-field-area v-else-if="active.kind === 'quest'" :reference-frame="worldFrame" />
-    <battle-board-area v-else :reference-frame="worldFrame" />
+    <quest-field-area v-else :reference-frame="worldFrame" />
     <div
       v-if="active.kind === 'world' && world.worldLoadError"
       class="world-load-error"
@@ -40,7 +39,6 @@ import { useWorldMapStore } from '@/stores/world-map-store';
 import { IDENTITY_CAMERA } from '@/render/board-camera';
 import WorldMapBoard from './world-map-board.vue';
 import QuestFieldArea from '@/components/quest/quest-field-area.vue';
-import BattleBoardArea from './battle/battle-board-area.vue';
 
 defineProps<{ stageElement: HTMLElement | null }>();
 const { t } = useI18n();

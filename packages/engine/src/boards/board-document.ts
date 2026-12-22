@@ -64,7 +64,7 @@ export function boardDocumentOf(json: ISerializedHexMap): BoardDocument {
     width: json.width,
     height: json.height,
     complexity: json.complexity,
-    config: structuredClone(json.config),
+    config: [...structuredClone(json.config)],
     fogPolicy: json.fogPolicy ?? 'FOG',
     cells,
   };

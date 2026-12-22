@@ -5,7 +5,6 @@ export const TRANSITION_ORIGIN_ROLES = [
   'camp',
   'surface',
   'delve',
-  'battlefield',
   'quest',
 ] as const satisfies readonly BoardRole[];
 

@@ -22,8 +22,8 @@ import {
 import { generateSequence } from './sequences/generate';
 import { RULES, continueFrom, type RuleRegistry } from './sequences/rules';
 import { generateTrail } from './trail';
-import { createSeekerChestContainer, seekerCollectStep } from './seeker-chest';
-import { placeSeekerChest, removeSeekerToken } from './seeker-board-tokens';
+import { seekerCollectStep } from './seeker-chest';
+import { removeSeekerToken } from './seeker-board-tokens';
 import { SEEKER_RULES } from './seeker-content';
 import { reject, type SeekerResult } from './seeker-result';
 
@@ -191,10 +191,6 @@ function showChest(
   }
   const hex = real ? run.chestHex : placeLure(run, board);
   if (!hex) return;
-  const table = real ? run.chestLootTableId : undefined;
-  const container = table ? createSeekerChestContainer(run, hex, table) : undefined;
-  if (table && !container?.contents?.[0]?.length) throw new Error(`CHEST_DROP_EMPTY:${table}`);
-  placeSeekerChest(board.tokenMap, hex, container);
   run.chest = {
     hex,
     kind: real ? 'real' : 'lure',

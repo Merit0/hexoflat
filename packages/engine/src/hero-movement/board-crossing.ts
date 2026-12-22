@@ -30,7 +30,7 @@ export function planBoardCrossing(
   if (rules.combatActive) return { ok: false, reason: 'IN_COMBAT' };
 
   const heroKey = coordinateKey(heroCoordinates);
-  const exitSide = map.tiles.find((tile) => coordinateKey(tile.coordinates) === heroKey)?.exit;
+  const exitSide = map.cells.find((tile) => coordinateKey(tile.coordinates) === heroKey)?.exit;
   if (!exitSide) return { ok: false, reason: 'NOT_ON_EXIT' };
 
   const to = atlasNeighbour(from, exitSide);

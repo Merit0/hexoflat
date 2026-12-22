@@ -18,7 +18,6 @@ export async function reconcileQuestWorld(
   tx: Tx,
   expeditionId: string,
   progress: ProgressState,
-  now: number,
   requiredEntrance?: string,
 ): Promise<void> {
   const rawQuest = await readServerDocument(tx, expeditionId, 'srv-quest');
@@ -30,7 +29,6 @@ export async function reconcileQuestWorld(
       expeditionId,
       heroId: progress.knowledge.heroId,
       mapId,
-      now,
       presence: progress.presence,
     });
     if (!world) continue;

@@ -14,7 +14,7 @@ import {
   type BudgetBoard,
 } from './delve-will-budget';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { putTestToken, testBoard, testCell, testTokens } from '../world/game-boards-test-setup';
+import { putTestToken, testBoard, testCell } from '../world/game-boards-test-setup';
 import { tokenIdOn, tokenOn } from '../world/token-commands';
 
 const { CAVE_EXIT, CHEST, DELVE_DESCENT, LONE_SKELETON } = HEXOBJECT_KEYS;
@@ -27,10 +27,9 @@ function tile(
   key?: THexobjectKey,
   overrides?: Record<string, unknown>,
 ): HexTileModel {
-  const board = testBoard();
-  const hex = testCell();
+  const hex = testCell({ columnIndex, rowIndex });
+  const board = testBoard({ cells: [hex] });
   boardOfCell.set(hex, board);
-  hex.coordinates = { columnIndex, rowIndex };
   if (key)
     putTestToken(
       board,
@@ -38,6 +37,15 @@ function tile(
       HexObjectFactory.create(fixtureTokenId(key, hex.coordinates), key, overrides),
     );
   return hex;
+}
+
+function boardOf(tiles: HexTileModel[]): HexMapModel {
+  const map = testBoard({ cells: tiles });
+  for (const hex of tiles) {
+    const token = tokenOn(boardOfCell.get(hex)!, hex);
+    if (token) putTestToken(map, hex, token);
+  }
+  return map;
 }
 
 function fightWill({ hexobjectKey }: SquadObject): number {
@@ -133,13 +141,12 @@ describe('REQ-BOARD-008 exact delve leg costs', () => {
     }
   });
 
-  it.skip('includes every free arrival and opens the locked descent from the chest hex with its key', () => {
-    const map = testTokens().adopt(new HexMapModel());
+  it('includes every free arrival and opens the locked descent from the chest hex with its key', () => {
     const nearby = tile(1, 2);
     const farther = tile(0, 3);
     const chest = tile(2, 2, CHEST);
     const guard = tile(0, 1, LONE_SKELETON, { guards: tokenIdOn(boardOfCell.get(chest)!, chest)! });
-    map.tiles = [
+    const map = boardOf([
       tile(0, 2, CAVE_EXIT),
       nearby,
       farther,
@@ -147,7 +154,7 @@ describe('REQ-BOARD-008 exact delve leg costs', () => {
       tile(3, 2, DELVE_DESCENT, { isLocked: true }),
       tile(4, 2, LONE_SKELETON),
       guard,
-    ];
+    ]);
     const will =
       nominalActionWill(CHEST, EHexActionType.OPEN) +
       nominalActionWill(DELVE_DESCENT, EHexActionType.ENTER) +
@@ -158,12 +165,11 @@ describe('REQ-BOARD-008 exact delve leg costs', () => {
     ]);
   });
 
-  it.skip('chooses a chest approach that reuses a squad on the way to the descent', () => {
-    const map = testTokens().adopt(new HexMapModel());
+  it('chooses a chest approach that reuses a squad on the way to the descent', () => {
     const chest = tile(3, 2, CHEST);
-    const guard = tile(8, 2, LONE_SKELETON, { guards: tokenIdOn(map, chest)! });
+    const guard = tile(8, 2, LONE_SKELETON, { guards: tokenIdOn(boardOfCell.get(chest)!, chest)! });
     const repeated = tile(4, 3, contentKey('archer-watch'));
-    map.tiles = [
+    const map = boardOf([
       tile(-1, 2, CAVE_EXIT),
       tile(0, 2),
       ...[0, 1, 2].map((column) => tile(column, 1)),
@@ -174,7 +180,7 @@ describe('REQ-BOARD-008 exact delve leg costs', () => {
       tile(2, 0, contentKey('archer-watch')),
       repeated,
       guard,
-    ];
+    ]);
     const will =
       4 * KNOWLEDGE_RULES.worldStepCost +
       nominalActionWill(CHEST, EHexActionType.OPEN) +

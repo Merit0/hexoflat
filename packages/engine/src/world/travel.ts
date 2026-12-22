@@ -164,7 +164,7 @@ function passGate(
   coordinates: IHexCoordinates,
 ): Route | TravelRefusal {
   const { world, heroId, now } = run;
-  const tile = world.map.tiles.find(
+  const tile = world.map.cells.find(
     (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(coordinates),
   );
   const enter = objectActionDestination(

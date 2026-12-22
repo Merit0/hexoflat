@@ -59,7 +59,7 @@ let clickCell: (at: IHexCoordinates) => void;
 const element = <T extends HTMLElement>(id: string) =>
   host.querySelector<T>(`[data-testid="${id}"]`);
 const tileAt = (map: HexMapModel, at: IHexCoordinates) =>
-  map.tiles.find(({ coordinates }) => coordinateKey(coordinates) === coordinateKey(at));
+  map.cells.find(({ coordinates }) => coordinateKey(coordinates) === coordinateKey(at));
 
 function walkable(map: HexMapModel, from: IHexCoordinates): IHexCoordinates[] {
   return getHexNeighbors(from).filter((at) => isEnterableTile(map, at));
@@ -123,7 +123,7 @@ function holdPlayback() {
 
 function standOnRoute(will: number) {
   const { hero, world, map } = standWithWill(will);
-  for (const tile of map.tiles) tile.isRevealed = true;
+  for (const tile of map.cells) tile.isRevealed = true;
   const from = { columnIndex: 5, rowIndex: 8 };
   fakeStandAt('silesia', from);
   world.goToLocation('silesia');
@@ -350,7 +350,7 @@ it('REQ-DELVE-020 a free camp step needs no effort question', async () => {
 
 it('REQ-BOARD-013 clicking the connector under the hero uses the server travel snapshot', async () => {
   const { world, map } = standWithWill(0);
-  const { coordinates } = map.tiles.find((tile) => tile.exit === 'N')!;
+  const { coordinates } = map.cells.find((tile) => tile.exit === 'N')!;
   fakeStandAt('silesia', coordinates);
   world.goToLocation('silesia');
   await nextTick();

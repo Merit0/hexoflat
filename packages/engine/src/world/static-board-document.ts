@@ -1,19 +1,16 @@
 import { z } from 'zod';
-import { battleStateSchema } from '../battle/battle-state';
-import type { BoardDescriptor } from '../boards/board-descriptors';
 import { hashStaticDrawing } from '../boards/drawing-hash';
 import {
   applyStaticBoardState,
-  diffStaticBoard,
+  staticBoardChangesOf,
   STATIC_WORLD_FORMAT,
   staticBoardStateSchema,
 } from '../boards/static-board-state';
-import { nextPlaySerial } from '../boards/token-ids';
 import { entryPuzzleStateSchema } from '../delves/secret-path';
 import { revealHeroSight, type HeroSight } from '../map/hero-fog';
 import { canEnter, HERO_ARRIVAL } from '../boards/board-queries';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
+import type HexMapModel from '../map/models/hex-map-model';
 import { LOCATION_KEYS, type LocationKey } from '../registry/location-key';
 import { MapRegistry } from '../registry/world-map-registry';
 import { engagementSchema } from '../squads/engagement';
@@ -21,13 +18,13 @@ import { dropContextSchema } from '../tokens/drop-context';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { buildServerWorld, worldDropContext, type ServerWorld } from './server-world';
 import { boardOwnerSchema } from './board-owner';
-import { GameBoards } from './game-boards';
+import type { GameBoards } from './game-boards';
 import { BOARD_WORLD_FORMAT, documentFormatOf } from './world-document-format';
 import { SaveDocumentInvalidError, SaveFormatUnsupportedError } from './save-document-error';
 import { BoardDocumentError } from '../boards/board-document';
 import { readBoardWorld, writeBoardWorld, type BoardWorldDocument } from './board-world-document';
 import { returnHexOf } from './hero-presence';
-import { boardFromJson } from './game-boards';
+import { restoreStacks, type SavedStack } from './restore-placement';
 import { boardCellsWithTokens } from './token-commands';
 
 const coordinatesSchema = z.object({
@@ -44,7 +41,6 @@ export const staticWorldDocumentSchema = z.strictObject({
   dropContext: dropContextSchema,
   heroCoordinates: coordinatesSchema.nullable(),
   engagement: engagementSchema.nullable(),
-  battle: battleStateSchema.nullable(),
   entryPuzzle: entryPuzzleStateSchema.optional(),
   questEntrances: z.record(z.string(), z.string().min(1)).optional(),
   board: staticBoardStateSchema,
@@ -54,16 +50,6 @@ export type WorldDocument = StaticWorldDocument | BoardWorldDocument;
 
 export { SaveFormatUnsupportedError } from './save-document-error';
 
-interface DrawnBoard {
-  boardId: string;
-  schemaVersion: string;
-  map: ISerializedHexMap;
-  descriptor: BoardDescriptor | null;
-}
-
-const DRAWN_BOARD_CACHE_SIZE = 32;
-const drawnBoards = new Map<string, DrawnBoard>();
-
 function staticDrawingOf(locationKey: LocationKey) {
   return MapRegistry.get(locationKey).staticDrawing;
 }
@@ -72,51 +58,16 @@ export function isStaticBoardWorld(world: Pick<ServerWorld, 'locationKey'>): boo
   return staticDrawingOf(world.locationKey) !== undefined;
 }
 
-function drawnBoardOf(world: Pick<ServerWorld, 'locationKey' | 'mapId' | 'worldSeed'>): DrawnBoard {
-  const { locationKey, mapId, worldSeed } = world;
-  const definition = MapRegistry.get(locationKey);
-  const drawing = definition.staticDrawing;
-  if (!drawing) throw new Error(`Location ${locationKey} has no drawing`);
-  const schemaVersion = hashStaticDrawing(drawing);
-  const key = JSON.stringify([locationKey, mapId, worldSeed, schemaVersion]);
-  const cached = drawnBoards.get(key);
-  if (cached) return cached;
-  const built = buildServerWorld(
-    {
-      locationKey,
-      mapId,
-      worldSeed,
-      recipe: definition.recipe,
-      heroId: 'drawn-board',
-      sight: { equip: {} },
-    },
-    definition.create({ boardId: mapId, seed: worldSeed, game: new GameBoards() }),
-  );
-  const drawn: DrawnBoard = {
-    boardId: drawing.id,
-    schemaVersion,
-    map: structuredClone(built.map.toJSON()),
-    descriptor: built.descriptor,
-  };
-  if (drawnBoards.size >= DRAWN_BOARD_CACHE_SIZE) {
-    const oldest = drawnBoards.keys().next().value;
-    if (oldest !== undefined) drawnBoards.delete(oldest);
-  }
-  drawnBoards.set(key, drawn);
-  return drawn;
-}
-
 function drawnHashOf(world: Pick<ServerWorld, 'descriptor'>): string | undefined {
   return world.descriptor?.kind === 'STATIC' ? world.descriptor.drawingHash : undefined;
 }
 
 export function serializeWorldDocument(world: ServerWorld): WorldDocument {
-  if (!isStaticBoardWorld(world)) return writeBoardWorld(world);
-  const drawn = drawnBoardOf(world);
-  if (drawnHashOf(world) !== drawn.schemaVersion)
+  const drawing = staticDrawingOf(world.locationKey);
+  if (!drawing) return writeBoardWorld(world);
+  const schemaVersion = hashStaticDrawing(drawing);
+  if (drawnHashOf(world) !== schemaVersion)
     throw new Error(`World ${world.mapId} was built from an older drawing; rebuild it first`);
-  const live = world.map.toJSON();
-  const nextTokenSerial = world.map.tokenIds?.next ?? nextPlaySerial(drawn.boardId, []);
   return {
     format: STATIC_WORLD_FORMAT,
     locationKey: world.locationKey,
@@ -126,15 +77,13 @@ export function serializeWorldDocument(world: ServerWorld): WorldDocument {
     dropContext: worldDropContext(world),
     heroCoordinates: returnHexOf(world),
     engagement: world.engagement,
-    battle: world.battle,
     ...(world.entryPuzzle ? { entryPuzzle: world.entryPuzzle } : {}),
     ...(world.questEntrances && Object.keys(world.questEntrances).length
       ? { questEntrances: world.questEntrances }
       : {}),
     board: {
-      schemaVersion: drawn.schemaVersion,
-      nextTokenSerial,
-      ...diffStaticBoard(drawn.map, live),
+      schemaVersion,
+      ...staticBoardChangesOf(world.map),
     },
   };
 }
@@ -151,10 +100,10 @@ function standingCell(
   sight: HeroSight,
 ): IHexCoordinates | null {
   if (!at) return null;
-  const here = map.tiles.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(at));
+  const here = map.cells.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(at));
   const board = boardCellsWithTokens(map);
   if (canEnter(here, HERO_ARRIVAL, board)) return at;
-  const nearest = map.tiles
+  const nearest = map.cells
     .filter((tile) => canEnter(tile, HERO_ARRIVAL, board))
     .sort(
       (a, b) =>
@@ -169,39 +118,46 @@ function standingCell(
 
 function loadStaticWorld(
   raw: unknown,
-  now: number,
   sight: HeroSight,
   drop: (reason: string) => void,
   game: GameBoards,
+  stacks: readonly SavedStack[],
 ): ServerWorld {
   const doc = staticWorldDocumentSchema.parse(raw);
-  const drawn = drawnBoardOf(doc);
-  let dropped = false;
-  const dropEntry = (reason: string) => {
-    dropped = true;
+  const { locationKey, mapId, worldSeed } = doc;
+  const definition = MapRegistry.get(locationKey);
+  const drawing = definition.staticDrawing;
+  if (!drawing) throw new BoardDocumentError('missing static drawing');
+  const drawingChanged = doc.board.schemaVersion !== hashStaticDrawing(drawing);
+  const { map, descriptor } = buildServerWorld(
+    {
+      locationKey,
+      mapId,
+      worldSeed,
+      sight: { equip: {} },
+    },
+    definition.create({ boardId: mapId, seed: worldSeed, game }),
+  );
+  const dropMissing = (reason: string) => {
+    if (!drawingChanged) throw new BoardDocumentError(reason);
     drop(reason);
   };
-  const drawingChanged = doc.board.schemaVersion !== drawn.schemaVersion;
-  const json = applyStaticBoardState(drawn.map, doc.board, dropEntry, drawingChanged);
-  const map = boardFromJson(json, now, {
-    keepUseActions: true,
-    tokens: game.tokens,
-    tokenIds: { boardId: drawn.boardId, next: doc.board.nextTokenSerial },
-  });
+  applyStaticBoardState(map, doc.board, dropMissing);
+  restoreStacks(map, stacks, dropMissing);
   const { dropContext } = doc;
-  const { battle, entryPuzzle } = doc;
-  const redrawn = drawingChanged || dropped;
+  const { entryPuzzle } = doc;
   return {
     locationKey: doc.locationKey,
     mapId: doc.mapId,
     owner: doc.owner,
     map,
-    descriptor: drawn.descriptor,
+    descriptor,
     dropContext,
-    heroCoordinates: redrawn ? standingCell(map, doc.heroCoordinates, sight) : doc.heroCoordinates,
+    heroCoordinates: drawingChanged
+      ? standingCell(map, doc.heroCoordinates, sight)
+      : doc.heroCoordinates,
     worldSeed: doc.worldSeed,
     engagement: doc.engagement,
-    battle: battle ? { ...battle, dropContext: battle.dropContext ?? { ...dropContext } } : null,
     ...(entryPuzzle ? { entryPuzzle } : {}),
     questEntrances: { ...doc.questEntrances },
   };
@@ -209,20 +165,25 @@ function loadStaticWorld(
 
 export function deserializeWorldDocument(
   raw: unknown,
-  options: { now: number; sight: HeroSight; warn?: (message: string) => void; game: GameBoards },
+  options: {
+    sight: HeroSight;
+    warn?: (message: string) => void;
+    game: GameBoards;
+    stacks?: readonly SavedStack[];
+  },
 ): ServerWorld {
-  const { game } = options;
+  const { game, stacks = [] } = options;
   const format = requireWorldDocumentFormat(raw);
   try {
-    if (format === BOARD_WORLD_FORMAT) return readBoardWorld(raw, options.now, game);
+    if (format === BOARD_WORLD_FORMAT) return readBoardWorld(raw, game, stacks);
     const { mapId, locationKey } = raw as { mapId?: unknown; locationKey?: unknown };
     return loadStaticWorld(
       raw,
-      options.now,
       options.sight,
       (reason) =>
         options.warn?.(`World ${String(mapId)} (${String(locationKey)}) dropped ${reason}`),
       game,
+      stacks,
     );
   } catch (error) {
     if (error instanceof z.ZodError || error instanceof BoardDocumentError)

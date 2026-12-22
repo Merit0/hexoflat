@@ -112,29 +112,3 @@ describe('useWorldMapStore: maps come from the server', () => {
     },
   );
 });
-
-describe('respawnHeroAtCampingAction: the server already moved the hero', () => {
-  it('closes the battle and walks to the camp the server built (REQ-B4-RSP-001)', async () => {
-    const { respawnHeroAtCampingAction } = await import('./camp-respawn-action');
-    const calls: string[] = [];
-    const result = { ok: true, travel: { locationKey: 'camping' } } as never;
-    await respawnHeroAtCampingAction(
-      { goToLocation: (...args) => calls.push(`go:${args.join(',')}`) },
-      result,
-      {
-        events: { push: () => calls.push('log') },
-        battle: { close: () => calls.push('close') },
-        installTravel: () => {
-          calls.push('install');
-          return 'camping';
-        },
-        isViewingOtherWorldLocation: () => true,
-        routeToLocation: () => {
-          calls.push('route');
-          return Promise.resolve();
-        },
-      },
-    );
-    expect(calls).toEqual(['close', 'install', 'go:camping', 'log', 'route']);
-  });
-});

@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { DELVE_PROFILES } from '../content/delves';
 import { emptyDelves, openDelve } from '../delves/delve-record';
 import { grantToDraft } from '../inventory/apply-stock';
 import { emptyInventoryState } from '../inventory/inventory-state';
+import { HexObjectFactory } from '../factory/hex-object-factory';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { HexTileModel } from '../map/models/hex-tile-model';
@@ -12,7 +14,7 @@ import { installQuestEntrances } from '../quests/world-entrances';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { stepDelveEntryPuzzle } from './delve-entry-puzzle';
-import type { GameBoards } from './game-boards';
+import { GameBoards, croupierOf } from './game-boards';
 import { productionGame, testGame } from './game-boards-test-setup';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 import { enterPortalWorld, openPortalWorld, type PortalRun } from './portal-world';
@@ -33,11 +35,14 @@ function unplacedTokenIds(games: readonly GameBoards[], value: unknown): string[
 }
 
 function boardState(world: ServerWorld) {
-  return JSON.stringify({ map: world.map.toJSON(), serial: world.map.tokenIds });
+  return JSON.stringify({
+    map: world.map.toJSON(),
+    serial: GameBoards.ofBoard(world.map).croupier.nextTokenSerial,
+  });
 }
 
 function tileAt(world: ServerWorld, at: IHexCoordinates): HexTileModel {
-  return world.map.tiles.find(
+  return world.map.cells.find(
     ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(at),
   )!;
 }
@@ -91,7 +96,7 @@ function lostPuzzle(world: ServerWorld) {
 }
 
 function revealedCells(world: ServerWorld): string[] {
-  return world.map.tiles
+  return world.map.cells
     .filter(({ isRevealed }) => isRevealed)
     .map(({ coordinates }) => coordinateKey(coordinates));
 }
@@ -183,23 +188,56 @@ describe('BE-0c a lost secret path with a refused enemy records no placement', (
   it('BE-0c no cell is revealed and the token serial stays', () => {
     const world = worldOn(productionGame(), 'cave');
     const { record, from, to } = lostPuzzle(world);
-    const before = { revealed: revealedCells(world), serial: world.map.tokenIds };
+    const before = {
+      revealed: revealedCells(world),
+      serial: GameBoards.ofBoard(world.map).croupier.nextTokenSerial,
+    };
 
     stepDelveEntryPuzzle(world, record, from, to);
 
-    expect({ revealed: revealedCells(world), serial: world.map.tokenIds }).toEqual(before);
+    expect({
+      revealed: revealedCells(world),
+      serial: GameBoards.ofBoard(world.map).croupier.nextTokenSerial,
+    }).toEqual(before);
   });
 });
 
 describe('BE-0c a placed new token takes the next id', () => {
-  it('BE-0c the token gets the next play id and the serial advances by one', () => {
-    const world = worldOn(testGame(), 'cave');
+  it('REQ-CMD-01 refuses creation on an occupied cell without consuming an id', () => {
+    const game = testGame(new Set([EHexobjectGroup.CONSTRUCTION]));
+    const world = worldOn(game, 'cave');
+    const spot = freeBeside(world);
+    placeReturnPortal(world.map, spot);
+    const next = game.croupier.nextTokenSerial;
 
-    const id = placeReturnPortal(world.map, freeBeside(world));
+    const refused = croupierOf(world.map).placeNewToken(
+      world.map,
+      tileAt(world, spot).coordinates,
+      (id) => HexObjectFactory.create(id, HEXOBJECT_KEYS.RETURN_PORTAL),
+    );
 
-    expect({ id, serial: world.map.tokenIds }).toEqual({
-      id: 'cave-map:t1',
-      serial: { boardId: 'cave-map', next: 2 },
-    });
+    expect(refused).toEqual({ kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' });
+    expect(game.croupier.nextTokenSerial).toBe(next);
+  });
+
+  it('BE-0c a refused placement leaves the next game token id available', () => {
+    const game = testGame(new Set([EHexobjectGroup.CONSTRUCTION]));
+    const world = worldOn(game, 'cave');
+    const spot = freeBeside(world);
+    const createSquad = vi.fn((id: string) =>
+      HexObjectFactory.create(id, HEXOBJECT_KEYS.SKELETON_PACK),
+    );
+
+    const refused = croupierOf(world.map).placeNewToken(
+      world.map,
+      tileAt(world, spot).coordinates,
+      createSquad,
+    );
+    const id = placeReturnPortal(world.map, spot);
+
+    expect(refused).toEqual({ kind: 'REFUSED', tokenKind: EHexobjectGroup.CREATURE });
+    expect(id).not.toBeNull();
+    expect(createSquad).toHaveBeenCalledExactlyOnceWith(id);
+    expect(game.tokenById(id!)?.id).toBe(id);
   });
 });

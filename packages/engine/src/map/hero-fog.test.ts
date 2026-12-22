@@ -8,10 +8,9 @@ import {
   rollFor,
   typeOf,
 } from '../tokens/equipment/generator/generator-test-setup';
-import { HexMapBuilder } from './builders/hex-map-builder';
 import { hexDistance } from '../utils/hex-utils';
 import { heroFogRadius, revealHeroSight } from './hero-fog';
-import { testGame } from '../world/game-boards-test-setup';
+import { testBoard } from '../world/game-boards-test-setup';
 
 describe('A01 hero sight', () => {
   it.each([
@@ -20,12 +19,12 @@ describe('A01 hero sight', () => {
     { bonus: 2, count: 37 },
   ])('EA-12: bonus $bonus reveals $count tiles around either row parity', ({ bonus, count }) => {
     for (const rowIndex of [4, 5]) {
-      const map = new HexMapBuilder(testGame()).name('sight').width(11).height(11).build();
-      for (const tile of map.tiles) tile.isRevealed = false;
+      const map = testBoard({ id: 'sight', width: 11, height: 11 });
+      for (const tile of map.cells) tile.isRevealed = false;
       const at = { columnIndex: 5, rowIndex };
       const sight = bonus ? fogInventory(bonus) : NO_GEAR;
       expect(revealHeroSight(map, at, sight)).toHaveLength(count);
-      for (const tile of map.tiles)
+      for (const tile of map.cells)
         expect(tile.isRevealed).toBe(hexDistance(at, tile.coordinates) <= 1 + bonus);
     }
   });
@@ -39,10 +38,12 @@ describe('A01 hero sight', () => {
   });
 
   it('reveals only existing tiles at an edge or across a void, without hiding explored tiles', () => {
-    const map = new HexMapBuilder(testGame()).name('sparse-sight').width(9).height(9).build();
-    for (const tile of map.tiles) tile.isRevealed = false;
-    map.tiles = map.tiles.filter((tile) => tile.coordinates.columnIndex !== 1);
-    const explored = map.tiles.find((tile) => tile.coordinates.columnIndex === 8)!;
+    const dense = testBoard({ id: 'sparse-sight', width: 9, height: 9 });
+    const map = testBoard({
+      ...dense,
+      cells: dense.cells.filter((tile) => tile.coordinates.columnIndex !== 1),
+    });
+    const explored = map.cells.find((tile) => tile.coordinates.columnIndex === 8)!;
     explored.isRevealed = true;
     const at = { columnIndex: 0, rowIndex: 4 };
     expect(heroFogRadius(fogInventory(2))).toBe(3);
@@ -50,7 +51,7 @@ describe('A01 hero sight', () => {
     expect(revealed.every((coordinate) => coordinate.columnIndex !== 1)).toBe(true);
     expect(revealed.some((coordinate) => coordinate.columnIndex === 2)).toBe(true);
     expect(
-      map.tiles.every(
+      map.cells.every(
         (tile) => tile.isRevealed === (tile === explored || hexDistance(at, tile.coordinates) <= 3),
       ),
     ).toBe(true);

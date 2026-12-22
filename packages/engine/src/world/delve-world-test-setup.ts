@@ -3,8 +3,7 @@ import { emptyProgressState } from '../aggregates/progress-state';
 import { DELVE_PROFILES } from '../content/delves';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { grantDelveKey } from '../delves/delve-keys';
-import { currentLevelOf, delveEntranceId } from '../delves/delve-record';
-import { EHexActionType } from '../enums/hex-action-type';
+import { delveEntranceId } from '../delves/delve-record';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { applyEffectsCommand } from '../effects/apply-effects';
 import { emptyInventoryState } from '../inventory/inventory-state';
@@ -13,20 +12,17 @@ import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { type ServerWorld } from './server-world';
 import { travelWorld, type TravelRun } from './travel';
-import { battleWorld } from './battle-world';
-import { actWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
-import { coveredOrTopTokenOn, tokenIdOn, tokenOn } from './token-commands';
+import { bottomTokenOn, concealedTokenOn, tokenIdOn, tokenOn } from './token-commands';
 import {
   createServerWorld,
   createServerWorldWithoutHero,
   standTestHeroBack,
   teleportHero,
 } from './hero-presence-test-setup';
-import { participantsOf, setHp } from '../battle/participants';
 
 export const HERO = 'hero-1';
 export const SEED = 'seed';
@@ -59,7 +55,7 @@ export function game() {
 }
 
 export function freeBeside(world: ServerWorld) {
-  return world.map.tiles.find(
+  return world.map.cells.find(
     (tile) =>
       getHexNeighbors(world.heroCoordinates!).some(
         (hex) => coordinateKey(hex) === coordinateKey(tile.coordinates),
@@ -109,10 +105,10 @@ export function inside(profileId = NORTH) {
 export const types = ({ events }: { events: { type: string }[] }) => events.map(({ type }) => type);
 
 export function gateOf(world: ServerWorld, key: THexobjectKey) {
-  const gate = world.map.tiles.find(
-    (tile) => coveredOrTopTokenOn(world.map, tile)?.hexobjectKey === key,
+  const gate = world.map.cells.find(
+    (tile) => bottomTokenOn(world.map, tile)?.hexobjectKey === key,
   )!;
-  if (tokenIdOn(world.map, gate, 'COVERED') !== null)
+  if (concealedTokenOn(world.map, gate))
     applyEffectsCommand(
       { map: world.map, heroes: {} },
       {
@@ -127,7 +123,7 @@ export function gateOf(world: ServerWorld, key: THexobjectKey) {
 export function standBeside(world: ServerWorld, key: THexobjectKey) {
   const gate = gateOf(world, key);
   const near = new Set(getHexNeighbors(gate).map(coordinateKey));
-  const tile = world.map.tiles.find(
+  const tile = world.map.cells.find(
     (cell) =>
       near.has(coordinateKey(cell.coordinates)) &&
       tokenIdOn(world.map, cell) === null &&
@@ -145,7 +141,7 @@ export function through(
   key: THexobjectKey,
 ) {
   const coordinates = standBeside(run.world, key);
-  const gateTile = run.world.map.tiles.find((tile) => tile.coordinates === coordinates);
+  const gateTile = run.world.map.cells.find((tile) => tile.coordinates === coordinates);
   const gate = gateTile ? tokenOn(run.world.map, gateTile) : undefined;
   const draft = { current: run.inventory, events: [] };
   if (
@@ -167,30 +163,4 @@ export function through(
 export function rich(run: TravelRun): TravelRun {
   run.progress.knowledge.current = 50;
   return run;
-}
-
-export function bossVictory() {
-  const table = inside('silesia-cave-south');
-  let { run } = table;
-  while (currentLevelOf(run.progress.delves!.records[table.gate.id]).kind !== 'boss')
-    ({ run } = through(table, rich(run), HEXOBJECT_KEYS.DELVE_DESCENT));
-  const at = standBeside(run.world, HEXOBJECT_KEYS.BONE_COURT);
-  const attack = actWorld(run, {
-    heroId: HERO,
-    coordinates: at,
-    actionType: EHexActionType.ATTACK,
-    toolKey: HEXOBJECT_KEYS.HAND,
-    now: run.now,
-  });
-  if (!attack.ok) throw new Error(attack.code);
-  const started = battleWorld({ ...run, ...attack }, { kind: 'start', heroId: HERO });
-  if (!started.ok) throw new Error(started.code);
-  const battle = started.world.battle!;
-  for (const creature of participantsOf(battle))
-    if (creature.side === 'enemies') setHp(creature, 0);
-  battle.outcome = 'victory';
-  battle.phase = 'ended';
-  const closed = battleWorld({ ...run, ...started }, { kind: 'close', heroId: HERO });
-  if (!closed.ok) throw new Error(closed.code);
-  return { table, run: { ...run, ...closed } as TravelRun };
 }

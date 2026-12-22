@@ -3,11 +3,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp, defineComponent, nextTick, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { knowledgePanelMode, openKnowledgePanel } from '@/composables/use-knowledge-panel';
-import { useBattleStore } from '@/stores/battle-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
 import { useTraderStore } from '@/stores/trader-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
-import { closeHeroOverlays } from '@/services/squads/close-hero-overlays';
+import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
+import { inventorySession } from '@/services/inventory/inventory-session';
 import { closeShopBoard } from './use-shop-board';
 import { useShopSession } from './use-shop-session';
 import { shopDrag } from './shop-drag-state';
@@ -63,8 +63,11 @@ describe('useShopSession', () => {
     expect(shopOpen()).toBe(false);
   });
 
-  it('closes when a battle starts', async () => {
-    useBattleStore().engagement = {} as never;
+  it('closes when the hero is engaged', async () => {
+    useWorldMapStore().snapshot = {
+      ...useWorldMapStore().snapshot!,
+      engagement: { heroIds: [inventorySession.heroId] } as ClientEngagement,
+    };
     await nextTick();
     expect(shopOpen()).toBe(false);
   });
@@ -80,11 +83,6 @@ describe('useShopSession', () => {
     await nextTick();
     expect(shopOpen()).toBe(false);
     expect(useHeroStashStore().isOpen).toBe(true);
-  });
-
-  it('closes with the other hero overlays', () => {
-    closeHeroOverlays();
-    expect(shopOpen()).toBe(false);
   });
 
   it('closes on Escape and ignores other keys', () => {

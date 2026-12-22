@@ -27,7 +27,7 @@ describe('OBJECTS:delve-treasure', () => {
         params,
         game: testGame(),
       });
-      expect(map.tiles.some((tile) => tokenOn(map, tile)?.hexobjectKey === CHEST)).toBe(chest);
+      expect(map.cells.some((tile) => tokenOn(map, tile)?.hexobjectKey === CHEST)).toBe(chest);
       expect(placedSquads(map).some(({ squad }) => !!squad.creature.guards)).toBe(guards);
     },
   );
@@ -45,8 +45,8 @@ describe('OBJECTS:delve-treasure', () => {
           params,
           game: testGame(),
         });
-        const chests = map.tiles.filter((tile) => tokenOn(map, tile)?.hexobjectKey === CHEST);
-        const descent = map.tiles
+        const chests = map.cells.filter((tile) => tokenOn(map, tile)?.hexobjectKey === CHEST);
+        const descent = map.cells
           .map((tile) => tokenOn(map, tile))
           .find((token) => token?.hexobjectKey === DELVE_DESCENT);
         const guards = placedSquads(map).filter(({ squad }) => !!squad.creature.guards);

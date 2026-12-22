@@ -30,30 +30,4 @@ test.describe('equipment Wisdom', { tag: ['@hero'] }, () => {
     await wisdom.reload();
     await wisdom.verifyWill(50);
   });
-
-  test.skip('Battle: correct answers restore +4 once, mistakes do not; removal and reload work @needs-tokens:squads', async () => {
-    const wisdom = new EquipmentWisdomFeature();
-    await wisdom.start(4, true);
-    await wisdom.startBattle();
-    await wisdom.answerBattle(true);
-    await wisdom.verifyWill(14);
-    await wisdom.reload();
-    await wisdom.verifyWill(14);
-    await wisdom.answerBattle(false);
-    await wisdom.verifyWill(14);
-    await wisdom.remove();
-    await wisdom.answerBattle(true);
-    await wisdom.verifyWill(14);
-  });
-
-  test.skip('Battle: owned Wisdom +5 restores only the missing Will at capacity @needs-tokens:squads', async () => {
-    const wisdom = new EquipmentWisdomFeature();
-    await wisdom.start(5, true);
-    await wisdom.startBattle();
-    await wisdom.setWill(49);
-    await wisdom.answerBattle(true);
-    await wisdom.verifyWill(50);
-    await wisdom.reload();
-    await wisdom.verifyWill(50);
-  });
 });

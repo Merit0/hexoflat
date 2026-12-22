@@ -174,9 +174,9 @@ describe('REQ-WB-0A-FIX the strict snapshot contract', () => {
 
 it('REQ-WB-0B builds the same cell in the snapshot and reveal with no region or connector', () => {
   const world = createServerWorld('silesia', 'parity-board', 'seed', 'hero', NO_GEAR, testGame());
-  const tile = world.map.tiles[0];
-  tile.regionId = undefined;
-  tile.exit = undefined;
+  const tile = world.map.cells[0];
+  Object.assign(tile, { regionId: undefined });
+  Object.assign(tile, { exit: undefined });
   tile.isRevealed = false;
   const previouslyHidden = hiddenCellsOf(world.map);
   tile.isRevealed = true;

@@ -22,13 +22,13 @@ export async function arriveAtQuestEntrance(
   const expeditionId = await ensureExpedition(kit.db, userId, heroId);
   const mapId = (await readWorldIndex(kit.db, expeditionId)).surface.silesia!;
   const held = (await kit.db.transaction((tx) =>
-    loadWorldDocument(tx, { expeditionId, heroId, mapId, now: Date.now(), presence: null }),
+    loadWorldDocument(tx, { expeditionId, heroId, mapId, presence: null }),
   ))!;
-  const marker = held.map.tiles.find(
+  const marker = held.map.cells.find(
     (tile) => tokenIdOn(held.map, tile) === held.questEntrances?.[questId],
   )!;
   const stand = getHexNeighbors(marker.coordinates).find((hex) =>
-    held.map.tiles.some(
+    held.map.cells.some(
       (tile) =>
         coordinateKey(tile.coordinates) === coordinateKey(hex) &&
         tokenIdOn(held.map, tile) === null &&

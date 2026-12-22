@@ -22,11 +22,6 @@ export class EquipmentWisdomComponent extends BaseComponent {
       .not.toBe('feedback');
   }
 
-  async answerBattle(option: number): Promise<void> {
-    await this.page.getByTestId(`battle-task-option-${option}`).click();
-    await expect(this.page.getByTestId('battle-task')).toBeHidden();
-  }
-
   async verifyWill(current: number): Promise<void> {
     await expect
       .poll(() => this.page.evaluate(() => window.__HEXOFLAT_TEST__!.getKnowledge()?.current))

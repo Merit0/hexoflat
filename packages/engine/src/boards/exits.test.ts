@@ -59,7 +59,7 @@ describe('exit tiles', () => {
 
   it('buildStaticBoard marks exit tiles as passable ground carrying their side', () => {
     const { map } = buildStaticBoard(plain, undefined, testGame());
-    const exit = map.tiles.find((tile) => tile.exit);
+    const exit = map.cells.find((tile) => tile.exit);
 
     expect(exit?.exit).toBe('N');
     expect(exit?.terrain).toBe('ground');
@@ -78,9 +78,13 @@ describe('exit tiles', () => {
   it('exit sides survive toJSON/fromJSON and tiles without an exit stay clean', () => {
     const { map } = buildStaticBoard(plain, undefined, testGame());
     const json = JSON.parse(JSON.stringify(map.toJSON())) as ISerializedHexMap;
-    const restored = boardFromJson(json, 0, { tokens: testTokens() });
+    const restored = boardFromJson(
+      json,
+      { id: 'restored', mapId: 'restored' },
+      { tokens: testTokens() },
+    );
 
-    expect(restored.tiles.filter((tile) => tile.exit).map((tile) => tile.exit)).toEqual(['N']);
+    expect(restored.cells.filter((tile) => tile.exit).map((tile) => tile.exit)).toEqual(['N']);
     expect(json.tiles.filter((tile) => 'exit' in tile)).toHaveLength(1);
   });
 });
@@ -110,20 +114,20 @@ describe('atlas', () => {
   it('every exit of a real board can be walked to from the rest of the board', () => {
     for (const [board, exit] of STATIC_DRAWINGS.flatMap((drawing) => {
       const { map } = buildStaticBoard(drawing, undefined, testGame());
-      return map.tiles.filter((tile) => tile.exit).map((tile) => [drawing, tile] as const);
+      return map.cells.filter((tile) => tile.exit).map((tile) => [drawing, tile] as const);
     })) {
       const { map } = buildStaticBoard(board, undefined, testGame());
-      for (const tile of map.tiles) tile.isRevealed = true;
-      const anchor = map.tiles.find(
+      for (const tile of map.cells) tile.isRevealed = true;
+      const anchor = map.cells.find(
         (tile) => !tile.exit && tokenIdOn(map, tile) === null && tile.terrain === 'ground',
       )!;
-      const camp = map.tiles.find(
+      const camp = map.cells.find(
         (tile) => tokenOn(map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAMPING_ENTRANCE,
       );
 
       expect(findShortestPath(map, anchor.coordinates, exit.coordinates), board.id).not.toBeNull();
       if (camp) {
-        const neighbour = map.tiles.find(
+        const neighbour = map.cells.find(
           (tile) =>
             tokenIdOn(map, tile) === null &&
             Math.abs(tile.coordinates.columnIndex - camp.coordinates.columnIndex) <= 1 &&
@@ -145,7 +149,7 @@ describe('placing a hero by an exit', () => {
 
   it('freeCellNearExit stands next to the exit on the requested side, never on water', () => {
     const north = freeCellNearExit(board, 'N');
-    const tile = board.tiles.find(
+    const tile = board.cells.find(
       (candidate) =>
         candidate.coordinates.columnIndex === north?.columnIndex &&
         candidate.coordinates.rowIndex === north?.rowIndex,

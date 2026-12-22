@@ -12,8 +12,8 @@ const SEEDS = 200;
 
 function chestRooms(seed: string) {
   const built = runBoardPipeline(CAVE_MODEL, { boardId: CAVE_MODEL.id, seed, game: testGame() });
-  const byKey = new Map(built.map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
-  const chests = built.map.tiles.filter(
+  const byKey = new Map(built.map.cells.map((tile) => [coordinateKey(tile.coordinates), tile]));
+  const chests = built.map.cells.filter(
     (tile) => tokenOn(built.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CHEST,
   );
   return chests.map((chest) => ({
@@ -40,8 +40,8 @@ describe('the cave chest after the generator rule (REQ-LOOT-064)', () => {
         seed: `real-${i}`,
         game: testGame(),
       });
-      const byKey = new Map(map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
-      const chests = map.tiles.filter(
+      const byKey = new Map(map.cells.map((tile) => [coordinateKey(tile.coordinates), tile]));
+      const chests = map.cells.filter(
         (t) => tokenOn(map, t)?.hexobjectKey === HEXOBJECT_KEYS.CHEST,
       );
       expect(chests).toHaveLength(1);

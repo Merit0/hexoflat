@@ -1,8 +1,5 @@
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
-import { battleWith, hero, skeleton } from '../battle/battle-test-setup';
 import { carriedDelveKey, grantDelveKey } from '../delves/delve-keys';
-import { delveCooldownEnd, openDelveAt } from '../delves/delve-record';
-import { gameDayAt } from '../game-day/game-day';
 import { toAggregate } from '../inventory/inventory-adapter';
 import { grantToDraft } from '../inventory/apply-stock';
 import type { InventoryState } from '../inventory/inventory-state';
@@ -10,17 +7,15 @@ import { countItem } from '../inventory/plan-stock';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { bossVictory, game, inside, standBeside } from './delve-world-test-setup';
-import { fleePortalWorld } from './flee-portal-world';
+import { game, inside, standBeside } from './delve-world-test-setup';
 import { enterPortalWorld, openPortalWorld } from './portal-world';
-import { leaveLostLevel, respawnWorld } from './respawn-world';
-import { heroJourneyOf, homeOf, journeyOf, type Journey } from './journey';
+import { heroJourneyOf, journeyOf, type Journey } from './journey';
 import type { BoardOwner } from './board-owner';
 import type { ServerWorld } from './server-world';
 import { travelWorld } from './travel';
 import type { TravelArrival, TravelOutcome, TravelRun } from './travel-types';
 import { testGame } from './game-boards-test-setup';
-import { tokenIdOn, tokenOn } from './token-commands';
+import { tokenIdOn, tokenOn, tokenOnBoard } from './token-commands';
 import { heroTileOn } from './hero-presence-test-setup';
 import { openBoard } from './open-board';
 import { serializeWorldDocument } from './static-board-document';
@@ -30,8 +25,7 @@ import type { Presence } from '../aggregates/progress-state';
 import type { THexobject } from '../abstraction/hexobject-abstraction';
 import { teleportHero } from './hero-presence-test-setup';
 
-export type JourneyVia =
-  'GATE' | 'ENTRANCE' | 'EDGE' | 'SCROLL' | 'PORTAL' | 'FLEE' | 'DEATH' | 'RELOAD' | 'LOST';
+export type JourneyVia = 'GATE' | 'ENTRANCE' | 'EDGE' | 'SCROLL' | 'PORTAL' | 'RELOAD';
 
 export interface JourneyStep {
   path: string;
@@ -124,7 +118,7 @@ function landingOf(table: JourneyTable, move: Move, source: ServerWorld | null):
     path: move.path,
     via: move.via,
     instance: GameBoards.ofBoard(world.map).tokenById(heroId),
-    standing: tile ? tokenOn(world.map, tile, 'ACTOR') : null,
+    standing: tile ? tokenOnBoard(world.map, heroId) : null,
     cell: at(tile?.coordinates),
     expected: at(world.heroCoordinates),
     leftSource: crossed ? heroTileOn(source.map, heroId) === null : null,
@@ -186,13 +180,6 @@ export function visitTable(profileId = 'silesia-cave-south'): JourneyTable {
     gate: table.gate.coordinates,
     trail: [],
   };
-}
-
-export function bossTable(): JourneyTable {
-  const { table, run } = bossVictory();
-  table.save(run.world);
-  equipped(run);
-  return { docs: table.docs, save: table.save, run, gate: table.gate.coordinates, trail: [] };
 }
 
 function delveKeys(inventory: InventoryState): number {
@@ -261,7 +248,7 @@ function unlockedFor(
   key: THexobjectKey,
   gate: IHexCoordinates,
 ): InventoryState {
-  const gateTile = table.run.world.map.tiles.find(
+  const gateTile = table.run.world.map.cells.find(
     (tile) => coordinateKey(tile.coordinates) === coordinateKey(gate),
   );
   const object = gateTile ? tokenOn(table.run.world.map, gateTile) : undefined;
@@ -286,7 +273,7 @@ export function throughGate(table: JourneyTable, path: string, key: THexobjectKe
 export function throughEntrance(table: JourneyTable, path: string): JourneyRow {
   const gate = table.gate!;
   const beside = getHexNeighbors(gate).find((hex) =>
-    table.run.world.map.tiles.some(
+    table.run.world.map.cells.some(
       (tile) =>
         coordinateKey(tile.coordinates) === coordinateKey(hex) &&
         tokenIdOn(table.run.world.map, tile) === null &&
@@ -299,7 +286,7 @@ export function throughEntrance(table: JourneyTable, path: string): JourneyRow {
 }
 
 export function acrossEdge(table: JourneyTable, path: string, column: number): JourneyRow {
-  const exit = table.run.world.map.tiles.find(
+  const exit = table.run.world.map.cells.find(
     (tile) => tile.exit && tile.coordinates.columnIndex === column,
   )!;
   teleportHero(table.run.world, { ...exit.coordinates });
@@ -309,7 +296,7 @@ export function acrossEdge(table: JourneyTable, path: string, column: number): J
 
 function freeBeside(world: ServerWorld): IHexCoordinates {
   return getHexNeighbors(world.heroCoordinates!).find((hex) => {
-    const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(hex));
+    const tile = world.map.cells.find((t) => coordinateKey(t.coordinates) === coordinateKey(hex));
     return !!tile && tile.terrain === 'ground' && tokenIdOn(world.map, tile) === null && !tile.exit;
   })!;
 }
@@ -349,55 +336,16 @@ export function portalBack(table: JourneyTable, path: string): JourneyRow {
   return landed(table, move, enterPortalWorld(table.run));
 }
 
-export function flee(table: JourneyTable, path: string): JourneyRow {
-  const { run } = table;
-  run.world.battle = battleWith([
-    hero({ columnIndex: 9, rowIndex: 8 }, { id: run.heroId, hp: 5 }),
-    skeleton('enemy', { columnIndex: 10, rowIndex: 8 }),
-  ]);
-  run.progress.health.current = 2.5;
-  const record = openDelveAt(run.progress.delves, run.world.mapId)!;
-  const { day } = gameDayAt(run.progress.day, run.now);
-  return landed(
-    table,
-    moveOf(table, path, 'FLEE'),
-    fleePortalWorld(run, {
-      battleId: run.world.battle.id,
-      closedUntilDay: delveCooldownEnd(record, day.id),
-    }),
-  );
-}
-
-export function die(table: JourneyTable, path: string): JourneyRow {
-  table.run.progress.health.current = 0;
-  const move = moveOf(table, path, 'DEATH');
-  return landed(table, move, respawnWorld(table.run));
-}
-
 export function reload(table: JourneyTable, path: string): JourneyRow {
   const { run } = table;
   const move = moveOf(table, path, 'RELOAD');
   const from = run.world;
   const document: unknown = JSON.parse(JSON.stringify(serializeWorldDocument(from)));
   run.world = openBoard(
-    { kind: 'STORED', document, now: run.now },
+    { kind: 'STORED', document },
     { heroId: run.heroId, sight: run.inventory, game: testGame(), presence: run.progress.presence },
   );
   table.save(run.world);
   track(table, move, [], ownersOf(table), from);
   return rowOf(table, path, from, [], []);
-}
-
-export function loseLevel(table: JourneyTable, path: string): JourneyRow {
-  const { run } = table;
-  const move = moveOf(table, path, 'LOST');
-  const from = run.world;
-  const owners = ownersOf(table);
-  table.docs.delete(from.mapId);
-  const camp = run.loadStored(homeOf(move.before).board)!;
-  const home = leaveLostLevel(run.progress, camp, run.inventory);
-  for (const mapId of home.removed) table.docs.delete(mapId);
-  table.run = { ...run, world: camp, progress: home.progress, inventory: home.inventory };
-  track(table, move, home.removed, owners, null);
-  return rowOf(table, path, from, [from.mapId, ...home.removed], home.events);
 }

@@ -1,6 +1,8 @@
+import { createServerWorld } from './hero-presence-test-setup';
+import { testGame } from './game-boards-test-setup';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EDimension } from '../dimensions/dimensions';
+
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { CONTENT } from '../content/content-map';
@@ -12,15 +14,11 @@ import {
 } from '../content/boards/validate-transitions';
 import type * as Catalogue from '../content/boards/board-catalogue';
 import {
-  FIXTURE_ARRIVAL,
   FIXTURE_BOARD,
   FIXTURE_DRAWING,
-  FIXTURE_GATE_AT,
   campWithFixtureGate,
   withTransitionFixture,
 } from '../content/boards/transition-fixtures';
-import { getHexNeighbors } from '../utils/hex-utils';
-import { tokenIdOn } from './token-commands';
 
 const HERO = 'hero-tr';
 const CATALOGUE = '../content/boards/board-catalogue';
@@ -183,58 +181,17 @@ describe('REQ-TR-02 a new board in another dimension is reachable with data only
     vi.resetModules();
   });
 
-  async function campBesideFixtureGate() {
+  it('REQ-TR-02 the fixture content loads and keeps the camp entry', async () => {
     const api = await engine();
-    const camp = api.createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR, api.testGame());
-    const stand = getHexNeighbors(FIXTURE_GATE_AT).find((hex) =>
-      camp.map.tiles.some(
-        (tile) =>
-          tile.coordinates.columnIndex === hex.columnIndex &&
-          tile.coordinates.rowIndex === hex.rowIndex &&
-          tokenIdOn(camp.map, tile) === null &&
-          tile.terrain === 'ground',
-      ),
-    )!;
-    api.teleportHero(camp, { ...stand });
-    return { api, camp };
-  }
-
-  it.skip('REQ-TR-02 the fixture content loads and keeps the camp entry', async () => {
-    const { api, camp } = await campBesideFixtureGate();
     expect(() => api.validateBoardContent()).not.toThrow();
     const fresh = api.createServerWorld('camping', 'camp-2', 'seed', HERO, NO_GEAR, api.testGame());
-    expect(fresh.heroCoordinates).toEqual({ columnIndex: 7, rowIndex: 5 });
-    expect(camp.locationKey).toBe('camping');
+    const baseline = createServerWorld('camping', 'camp-2', 'seed', HERO, NO_GEAR, testGame());
+    expect(fresh.heroCoordinates).toEqual(baseline.heroCoordinates);
+    expect(fresh.locationKey).toBe('camping');
   });
 
-  it.skip('REQ-TR-02 the fixture gate takes the hero to the fixture board in Heaven', async () => {
-    const { api, camp } = await campBesideFixtureGate();
-    const out = api.travelWorld(
-      {
-        world: camp,
-        progress: api.emptyProgressState(HERO),
-        inventory: api.emptyInventoryState(HERO),
-        heroId: HERO,
-        now: 1_000,
-        loadStored: () => null,
-        loadById: () => null,
-        create: (key) =>
-          api.createServerWorld(key, `fresh-${key}`, 'seed', HERO, NO_GEAR, api.testGame()),
-        game: api.testGame(),
-      },
-      { kind: 'gate', coordinates: FIXTURE_GATE_AT },
-    );
-    if (!out.ok) throw new Error(out.code);
-    expect(out.destination.locationKey).toBe(FIXTURE_BOARD);
-    expect(out.destination.descriptor).toMatchObject({ kind: 'STATIC', id: FIXTURE_BOARD });
-    expect(FIXTURE_DRAWING.dimension).toBe(EDimension.HEAVEN);
-    expect(out.progress.presence).toMatchObject({ locationKey: FIXTURE_BOARD });
-    expect(out.destination.heroCoordinates).toEqual(FIXTURE_ARRIVAL);
-    expect(out.progress.presence?.coordinates).toEqual(FIXTURE_ARRIVAL);
-  });
-
-  it.skip('REQ-TR-02 without the crossing in data the same gate fails content load', async () => {
-    const { api } = await campBesideFixtureGate();
+  it('REQ-TR-02 without the crossing in data the same gate fails content load', async () => {
+    const api = await engine();
     const camp = campWithFixtureGate({ transitionBoard: FIXTURE_BOARD });
     const { STATIC_DRAWINGS: drawings } = await import('../content/boards');
     const changed = drawings.map((drawing) => (drawing.id === 'camping' ? camp : drawing));
@@ -246,29 +203,16 @@ describe('REQ-TR-02 a new board in another dimension is reachable with data only
     return drawings.map((drawing) => (drawing.id === FIXTURE_BOARD ? fixture : drawing));
   }
 
-  it.skip('REQ-TR-06 a target board with no resolvable arrival fails content load', async () => {
-    const { api } = await campBesideFixtureGate();
+  it('REQ-TR-06 a target board with no resolvable arrival fails content load', async () => {
+    const api = await engine();
     const drawings = await drawingsWithFixture({ ...FIXTURE_DRAWING, arrival: undefined });
     expect(() => api.validateBoardContent(drawings)).toThrow(/^TRANSITION_NO_ARRIVAL/);
   });
 
-  it.skip('REQ-TR-06 an arrival marker off open ground fails content load', async () => {
-    const { api } = await campBesideFixtureGate();
+  it('REQ-TR-06 an arrival marker off open ground fails content load', async () => {
+    const api = await engine();
     const walled = { ...FIXTURE_DRAWING, arrival: { columnIndex: 30, rowIndex: 6 } };
     const drawings = await drawingsWithFixture(walled);
     expect(() => api.validateBoardContent(drawings)).toThrow(/^TRANSITION_NO_ARRIVAL/);
-  });
-
-  it.skip('REQ-TR-05 the projection sends the client no transition target', async () => {
-    const { api, camp } = await campBesideFixtureGate();
-    const projected = JSON.stringify(api.projectWorldForClient(api.serializeWorld(camp), 'PLAYER'));
-    const unfogged = JSON.stringify(
-      api.projectWorldForClient(api.serializeWorld(camp), 'DEV_WHOLE_BOARD'),
-    );
-    for (const json of [projected, unfogged]) {
-      expect(json).not.toContain('transition');
-      expect(json).not.toContain(FIXTURE_BOARD);
-    }
-    expect(JSON.stringify(api.serializeWorld(camp))).toContain(FIXTURE_BOARD);
   });
 });

@@ -13,7 +13,7 @@ vi.mock('../content/delves/delve-access.content', () => ({
   }),
 }));
 
-it.skip('REQ-DELVE-004 blocks ENTER before spending Will or opening a level', () => {
+it('REQ-DELVE-004 blocks ENTER before spending Will or opening a level', () => {
   const { run } = game();
   const { coordinates, id } = entrance(run.world, NORTH);
   const will = run.progress.knowledge.current;
@@ -51,7 +51,7 @@ it('REQ-DELVE-004 projects blocked entrances and allows an existing delve to be 
   expect(isDelveEntranceBlocked('silesia-north.8-7')).toBe(false);
 });
 
-it.skip('REQ-DELVE-004 opens an entrance once the draft removes its built block', () => {
+it('REQ-DELVE-004 opens an entrance once the draft removes its built block', () => {
   const { run } = game();
   const { coordinates } = entrance(run.world, NORTH);
   const id = 'silesia.10-3';

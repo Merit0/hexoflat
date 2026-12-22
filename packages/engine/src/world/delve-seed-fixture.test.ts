@@ -5,14 +5,14 @@ import { game, inside, through, travel } from './delve-world-test-setup';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { applyWorldFixture, delveSeedFixtureSchema, pinDelveSeed } from './world-fixtures';
-import { tokenIdOn, tokenOn } from './token-commands';
+import { concealedTokenOn, tokenIdOn, tokenOn } from './token-commands';
 import type HexMapModel from '../map/models/hex-map-model';
 import { teleportHero } from './hero-presence-test-setup';
 
 const { BONE_COURT, DELVE_DESCENT } = HEXOBJECT_KEYS;
 
 function keysOn(run: { world: { map: HexMapModel } }) {
-  return run.world.map.tiles.flatMap((tile) => {
+  return run.world.map.cells.flatMap((tile) => {
     const hexobject = tokenOn(run.world.map, tile);
     return hexobject ? [hexobject.hexobjectKey] : [];
   });
@@ -41,7 +41,7 @@ describe('the e2e pin-delve-seed fixture fixes the levels below the entry', () =
     expect(pinDelveSeed(run.progress, 'delve-boss-on-level-2')).toBeNull();
   });
 
-  it.skip('refuses outside a delve', () => {
+  it('refuses outside a delve', () => {
     const table = inside();
     expect(
       pinDelveSeed({ ...table.run.progress, presence: null }, 'delve-boss-on-level-2'),
@@ -58,7 +58,7 @@ describe('the e2e solve-entry-puzzle fixture walks the secret path on the server
     expect(solved.route).toEqual(puzzle.trail);
     expect(world.heroCoordinates).toEqual(puzzle.trail.at(-1));
     expect(world.entryPuzzle!.solved).toBe(puzzle.trail.length);
-    const descent = world.map.tiles.find(
+    const descent = world.map.cells.find(
       (tile) => tokenOn(world.map, tile)?.hexobjectKey === DELVE_DESCENT,
     )!;
     expect(coordinateKey(descent.coordinates)).toBe(coordinateKey(puzzle.descent));
@@ -80,13 +80,13 @@ describe('the seed of the e2e flee spec', () => {
     teleportHero(
       surface,
       getHexNeighbors(NORTH_ENTRANCE).find((hex) => {
-        const tile = surface.map.tiles.find(
+        const tile = surface.map.cells.find(
           (t) => coordinateKey(t.coordinates) === coordinateKey(hex),
         );
         return tile?.terrain === 'ground' && tokenIdOn(surface.map, tile) === null;
       }),
     );
-    surface.map.tiles.find(
+    surface.map.cells.find(
       ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(NORTH_ENTRANCE),
     )!.isRevealed = true;
     const out = travel(table.run, NORTH_ENTRANCE);
@@ -99,13 +99,13 @@ describe('the seed of the e2e flee spec', () => {
       DELVE_DESCENT,
     );
     const placed = (key: string) =>
-      run.world.map.tiles.filter(
+      run.world.map.cells.filter(
         (tile) =>
-          (tokenOn(run.world.map, tile, 'COVERED') ?? tokenOn(run.world.map, tile))
-            ?.hexobjectKey === key,
+          (concealedTokenOn(run.world.map, tile) ?? tokenOn(run.world.map, tile))?.hexobjectKey ===
+          key,
       );
     const descent = placed(DELVE_DESCENT).map(
-      (tile) => tokenOn(run.world.map, tile, 'COVERED') ?? tokenOn(run.world.map, tile),
+      (tile) => concealedTokenOn(run.world.map, tile) ?? tokenOn(run.world.map, tile),
     );
     const why = `seed ${GUARDED_KEY_SEED} no longer builds the level 2 that ${SPEC} needs: pick a new seed for DelveFeature.takeTheGuardedKeyOnLevelTwo`;
     expect(openDelveAt(run.progress.delves, run.world.mapId)?.currentLevel, why).toBe(1);

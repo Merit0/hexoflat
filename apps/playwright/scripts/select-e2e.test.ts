@@ -86,7 +86,7 @@ describe('selectE2E', () => {
   });
 
   it('runs everything for any file in packages/engine', () => {
-    const result = select('packages/engine/src/battle/strike.ts');
+    const result = select('packages/engine/src/combat/shield-points.ts');
     expect(result.mode).toBe('all');
     expect(result.reasons[0]?.why).toMatch(/^global/);
   });
@@ -189,10 +189,10 @@ describe('boundaries', () => {
 
 describe('the real impact map', () => {
   it('sends every spec of its own group, and only that group, with no smoke', () => {
-    const result = selectE2E(['apps/playwright/e2e/combat/battle-flow.spec.ts'], realMap, {
-      'apps/playwright/e2e/combat/battle-flow.spec.ts': [],
+    const result = selectE2E(['apps/playwright/e2e/hero/swap-hands.spec.ts'], realMap, {
+      'apps/playwright/e2e/hero/swap-hands.spec.ts': [],
     });
-    expect(result.groups).toEqual(['combat']);
+    expect(result.groups).toEqual(['hero']);
   });
 
   it('keeps the engine global', () => {

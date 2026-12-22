@@ -6,7 +6,7 @@ import { boardCellsWithTokens } from '../world/token-commands';
 
 export function isEnterableTile(map: HexMapModel, target: IHexCoordinates): boolean {
   const targetKey = coordinateKey(target);
-  const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === targetKey);
+  const tile = map.cells.find((t) => coordinateKey(t.coordinates) === targetKey);
 
   return canEnter(tile, HERO_STEP, boardCellsWithTokens(map));
 }

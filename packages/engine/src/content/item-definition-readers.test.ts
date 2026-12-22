@@ -6,7 +6,6 @@ import { EHexActionType } from '../enums/hex-action-type';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { resolveActions } from '../game-resolvers/interactions-resolver';
 import { inventoryLightNameOf } from '../inventory/item-queries';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { ACTION_STARTERS } from '../registry/action-starters-registry';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { sampleToken } from '../tokens/token-test-setup';
@@ -15,7 +14,7 @@ import { resolveItemTooltip } from '../utils/inventory/item-tooltip';
 import { resolveInventoryView } from '../utils/inventory/traits-resolver';
 import type { THeroToolKey } from './equipment.content';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { testBoard, putTestToken } from '../world/game-boards-test-setup';
 
 const { SWORD, SHIELD, AXE, PICKAXE, HAND, TREE, ROCK } = HEXOBJECT_KEYS;
 const GEAR = [SWORD, SHIELD, AXE, PICKAXE] as const;
@@ -33,8 +32,8 @@ const ITEMS: Record<(typeof GEAR)[number] | typeof HAND, InventoryItem> = {
 };
 
 function tileWith(objectKey: THexobjectKey) {
-  const map = new HexMapBuilder(testGame()).name('readers').width(1).height(1).build();
-  const tile = map.tiles[0];
+  const map = testBoard({ id: 'readers', width: 1, height: 1 });
+  const tile = map.cells[0];
   putTestToken(
     map,
     tile,

@@ -7,21 +7,14 @@ import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils
 import * as seededRandom from '@hexoflat/engine/utils/random-seeded';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
-import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import { forgetServerWorld } from '@/services/player/world-sync';
 import { readCachedWorld } from '@/services/world/served-world';
 import { returnFromQuest } from '@/services/quests/quest-run-commands';
 import { applyQuestRun, resetQuestRun } from '@/services/quests/quest-run-projection';
-import {
-  fakeEnsureWorld,
-  fakePlaceHero,
-  fakePresence,
-  fakeStoredWorldOf,
-} from '@/test-support/fake-player-server';
+import { fakePlaceHero, fakePresence, fakeStoredWorldOf } from '@/test-support/fake-player-server';
 import { fakeStandAt, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { fakeConnector } from '@/test-support/fake-player-server';
 import { useQuestRunActions } from '@/composables/use-quest-run-actions';
-import { useBattleStore } from './battle-store';
 import { useHeroStore } from './hero-store';
 import { useWorldMapStore } from './world-map-store';
 
@@ -67,7 +60,6 @@ function storeState() {
       locationKey: hero.nav.locationKey,
       mapIsCurrent: hero.nav.locationMapId === world.currentMapId,
     },
-    battle: useBattleStore().engagement !== null,
     cache: cached
       ? {
           sameMap: cached.boardId === world.currentMapId,
@@ -98,7 +90,7 @@ function standIn(locationKey: LocationKey) {
 
 function freeNeighbour(map: HexMapModel, from: { columnIndex: number; rowIndex: number }) {
   return getHexNeighbors(from).find((at) => {
-    const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
+    const tile = map.cells.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
     return tile?.terrain === 'ground' && !tokenIdOn(map, tile) && !tile.exit;
   })!;
 }
@@ -138,7 +130,6 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
 
     expect(storeState()).toMatchInlineSnapshot(`
       {
-        "battle": false,
         "cache": {
           "revealed": 58,
           "sameHero": true,
@@ -170,7 +161,6 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
     world.goToLocation('silesia');
     expect(storeState()).toMatchInlineSnapshot(`
       {
-        "battle": false,
         "cache": null,
         "descriptor": null,
         "failed": true,
@@ -191,7 +181,6 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
 
     expect(storeState()).toMatchInlineSnapshot(`
       {
-        "battle": false,
         "cache": {
           "revealed": 58,
           "sameHero": true,
@@ -226,7 +215,6 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
 
     expect(storeState()).toMatchInlineSnapshot(`
       {
-        "battle": false,
         "cache": {
           "revealed": 70,
           "sameHero": true,
@@ -268,51 +256,6 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
 
     expect(storeState()).toMatchInlineSnapshot(`
       {
-        "battle": false,
-        "cache": {
-          "revealed": 61,
-          "sameHero": true,
-          "sameMap": true,
-        },
-        "descriptor": "STATIC",
-        "failed": false,
-        "hero": {
-          "columnIndex": 5,
-          "rowIndex": 8,
-        },
-        "locationKey": "camping",
-        "mapId": "set",
-        "mapIsServed": true,
-        "nav": {
-          "locationKey": "camping",
-          "mapIsCurrent": true,
-        },
-        "revealed": 61,
-        "tiles": 61,
-      }
-    `);
-  });
-
-  it('camp respawn', async () => {
-    const { world } = standIn('silesia');
-    fakeStandIn('camping');
-    const camp = fakeEnsureWorld('camping');
-    const result = {
-      ok: true,
-      revealed: [],
-      events: [],
-      effects: [],
-      engagement: null,
-      steps: [],
-      serverNowMs: null,
-      travel: { locationKey: 'camping', world: camp },
-    } as unknown as WorldCommandResult;
-
-    await world.respawnHeroAtCamping(result);
-
-    expect(storeState()).toMatchInlineSnapshot(`
-      {
-        "battle": false,
         "cache": {
           "revealed": 61,
           "sameHero": true,
@@ -360,7 +303,6 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
     expect(useHeroStore().heroCoordinates).toEqual(moved);
     expect(storeState()).toMatchInlineSnapshot(`
       {
-        "battle": false,
         "cache": {
           "revealed": 58,
           "sameHero": true,
@@ -392,7 +334,6 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
 
     expect(storeState()).toMatchInlineSnapshot(`
       {
-        "battle": false,
         "cache": null,
         "descriptor": null,
         "failed": false,

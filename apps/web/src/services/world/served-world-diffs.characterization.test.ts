@@ -101,7 +101,7 @@ describe('world command snapshot', () => {
     });
     const hidden = hiddenCellsOf(world.map);
     const neighbours = new Set(getHexNeighbors(world.heroCoordinates!).map(coordinateKey));
-    const target = world.map.tiles.find(
+    const target = world.map.cells.find(
       (tile) =>
         neighbours.has(coordinateKey(tile.coordinates)) &&
         tile.terrain === 'ground' &&

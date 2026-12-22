@@ -13,7 +13,7 @@ type FogWorld = Pick<ServerWorld, 'mapId' | 'map' | 'descriptor' | 'locationKey'
 
 export function hiddenCellsOf(map: HexMapModel): Set<string> {
   return new Set(
-    map.tiles.filter((tile) => !tile.isRevealed).map((tile) => coordinateKey(tile.coordinates)),
+    map.cells.filter((tile) => !tile.isRevealed).map((tile) => coordinateKey(tile.coordinates)),
   );
 }
 
@@ -23,7 +23,7 @@ export function fogRevealedSince(
   reason: FogRevealReason,
 ): DomainEvent[] {
   if (!boardKeepsFog(world)) return [];
-  const coords = world.map.tiles
+  const coords = world.map.cells
     .filter((tile) => tile.isRevealed && hidden.has(coordinateKey(tile.coordinates)))
     .map((tile) => ({ ...tile.coordinates }));
   return coords.length

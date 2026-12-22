@@ -22,7 +22,7 @@ export function findEntryHex(
   if (!map) return null;
   const board = boardCellsWithTokens(map);
   const returnTile = fromLocation
-    ? map.tiles.find((tile) => {
+    ? map.cells.find((tile) => {
         const contract = tileTransitionContract(map, tile);
         return !!contract && transitionNamedBoard(contract) === fromLocation;
       })

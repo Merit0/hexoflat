@@ -2,7 +2,6 @@ import { onBeforeUnmount, onMounted, watch } from 'vue';
 import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import { closeStashBoard } from '@/composables/use-stash-board';
 import { stashDrag } from '@/composables/stash-drag-state';
-import { useBattleStore } from '@/stores/battle-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
 import { useHeroStore } from '@/stores/hero-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
@@ -18,14 +17,13 @@ function heroSpot(coordinates: { columnIndex: number; rowIndex: number } | null)
 export function useStashSession() {
   const stash = useHeroStashStore();
   const hero = useHeroStore();
-  const battle = useBattleStore();
   const world = useWorldMapStore();
 
   watch(
     [
       () => heroSpot(hero.heroCoordinates),
       () => world.currentLocationKey,
-      () => battle.inBattle,
+      () => world.engaged,
       () => knowledgePanelMode.value,
     ],
     () => {

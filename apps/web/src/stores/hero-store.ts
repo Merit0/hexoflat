@@ -27,7 +27,6 @@ import { fetchHero } from '../api/Requests';
 import { ApiError } from '../api/client';
 import { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
-import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import type { PortalLink } from '@hexoflat/engine/portal/portal-state';
 import { announceConfirmedStep, showStepRefusal } from '@/services/hero-movement/land-step';
 import { writeBlob } from '@/services/persistence/world-blob-store';
@@ -46,11 +45,9 @@ import {
   endPlayerSession,
   startPlayerSession,
 } from '@/services/inventory/inventory-sync';
-import { loadServerBattleView } from '@/services/battle/battle-server';
 import { inventorySession } from '@/services/inventory/inventory-session';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { useGameEventsStore } from '@/stores/game-events-store';
-import { useBattleStore } from '@/stores/battle-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 
 type HeroNavState = {
@@ -93,7 +90,7 @@ export const useHeroStore = defineStore('hero', {
     willZoneContext(): WillZoneContext {
       return {
         willZone: locationWillZone(useWorldMapStore().currentLocationKey),
-        combatActive: useBattleStore().inBattle,
+        combatActive: useWorldMapStore().engaged,
       };
     },
   },
@@ -138,14 +135,14 @@ export const useHeroStore = defineStore('hero', {
       if (!snapshot) return null;
       const { boardId, locationKey } = snapshot;
       const heroId = this.hero.id;
-      const combatActive = useBattleStore().inBattle;
+      const combatActive = world.engaged;
       return {
         boardId,
         locationKey,
         isCurrent: () =>
           this.hero.id === heroId &&
           world.snapshot?.boardId === boardId &&
-          useBattleStore().inBattle === combatActive,
+          world.engaged === combatActive,
       };
     },
 
@@ -230,7 +227,6 @@ export const useHeroStore = defineStore('hero', {
         this.hero.origin = hero.origin;
         this.hero.setName(hero.name);
         await startPlayerSession(hero.id);
-        await loadServerBattleView();
         this.loadKnowledge();
 
         return true;
@@ -271,8 +267,7 @@ export const useHeroStore = defineStore('hero', {
       useHeroStashStore().reset();
     },
 
-    engageAmbush(engagement: ClientEngagement) {
-      useBattleStore().engage(engagement);
+    announceAmbush() {
       useGameEventsStore().push(this.hero.name ?? 'Hero', i18n.global.t('squad.spotted'), 'BATTLE');
     },
 

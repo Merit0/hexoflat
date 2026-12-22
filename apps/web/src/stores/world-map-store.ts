@@ -10,12 +10,10 @@ import {
   type WorldCommandResult,
 } from '@/services/inventory/inventory-sync';
 import {
-  installTravelledWorlds,
   readCachedWorld,
   type ServerStepOutcome,
   type WalkCommand,
 } from '@/services/world/served-world';
-import { takeServerBattleView } from '@/services/battle/battle-server';
 import {
   InvalidBoardSnapshotError,
   updateBoardSnapshot,
@@ -26,13 +24,10 @@ import { holdsPlace } from '@/services/world/held-map';
 import { defineStore } from 'pinia';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { useHeroStore } from '@/stores/hero-store';
-import { useGameEventsStore } from '@/stores/game-events-store';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
-import { isViewingOtherWorldLocation, routeToLocation } from '@/services/world/location-navigator';
 import { heldLocationKey } from '@/services/world/presence-location';
 
-import { useBattleStore } from '@/stores/battle-store';
-import { initialLocationKey, myEngagement } from '@/stores/world-map-store-helpers';
+import { initialLocationKey, isHeroEngaged } from '@/stores/world-map-store-helpers';
 import { inventorySession, LOCAL_HERO_ID } from '@/services/inventory/inventory-session';
 
 import {
@@ -46,7 +41,6 @@ import {
   type MapSwap,
   type WorldLoadError,
 } from '@/stores/active-map-swap';
-import { respawnHeroAtCampingAction } from '@/stores/camp-respawn-action';
 import { isUnsupportedSave } from '@/services/player/save-load-error';
 
 const locationReloads = new Map<LocationKey, Promise<boolean>>();
@@ -73,19 +67,10 @@ export const useWorldMapStore = defineStore('world-map-store', {
 
   getters: {
     worldLoadFailed: (state): boolean => state.worldLoadError !== null,
+    engaged: (state): boolean => isHeroEngaged(state.snapshot?.engagement),
   },
 
   actions: {
-    async respawnHeroAtCamping(result: WorldCommandResult) {
-      await respawnHeroAtCampingAction(this, result, {
-        events: useGameEventsStore(),
-        battle: useBattleStore(),
-        installTravel: installTravelledWorlds,
-        isViewingOtherWorldLocation,
-        routeToLocation,
-      });
-    },
-
     bootstrapWorld() {
       const heroStore = useHeroStore();
 
@@ -153,8 +138,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
     swapMap(swap: MapSwap) {
       swapActiveMap(this, swap, {
         hero: useHeroStore(),
-        restoreBattle: (engagement) =>
-          useBattleStore().restore(myEngagement(engagement), takeServerBattleView()),
       });
     },
 
@@ -210,7 +193,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
     clearAllWorlds() {
       forgetAllServerWorlds();
       this.swapMap({ kind: 'cleared' });
-      useBattleStore().close();
     },
   },
 });

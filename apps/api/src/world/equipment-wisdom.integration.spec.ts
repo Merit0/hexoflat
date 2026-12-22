@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
@@ -6,19 +5,12 @@ import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state'
 import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import { CAMP_BOOK_HEX } from '@hexoflat/engine/knowledge/camp-book';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
-import { battleWith, giveTurn, hero, skeleton } from '@hexoflat/engine/battle/battle-test-setup';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
-import { ensureExpedition } from '../expedition/expedition-store';
-import { saveWorldDocument } from './world-documents';
-import { onHeldMap, placeHeroIn, readStoredWorld } from './world-test-support';
-import { WorldService } from './world.service';
 
 describe.skipIf(!inject('dbAvailable'))('A05 Wisdom persistence (real Postgres)', () => {
   let kit: TestKit;
-  let world: WorldService;
   beforeAll(() => {
     kit = createTestKit();
-    world = new WorldService(kit.db, kit.heroes);
   });
   afterAll(async () => kit.close());
 
@@ -120,47 +112,5 @@ describe.skipIf(!inject('dbAvailable'))('A05 Wisdom persistence (real Postgres)'
       current: 16,
       session: { lastAward: 6, earned: 6 },
     });
-  });
-
-  it.skip('grants a battle reward once even when the same commandId is replayed after reload @needs-tokens:squads', async () => {
-    const { userId, heroId } = await player();
-    await placeHeroIn(world, userId, heroId, 'camping');
-    const current = await progress(userId, heroId);
-    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-    const held = await readStoredWorld(kit.db, expeditionId, current.state.presence!.mapId);
-    held.battle = giveTurn(
-      battleWith([
-        hero({ columnIndex: 9, rowIndex: 8 }, { id: heroId }),
-        skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
-      ]),
-      [heroId, 's1'],
-    );
-    await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
-    const fixture = (await world.battleFixture(userId, heroId, { kind: 'saw-task' })) as {
-      taskCorrectOption: number;
-    };
-    const sent = {
-      commandId: randomUUID(),
-      heroId,
-      aggregate: 'progress',
-      expectedRevision: current.revision,
-      command: {
-        type: 'WORLD_BATTLE',
-        payload: {
-          heroId,
-          ...onHeldMap(
-            'WORLD_BATTLE',
-            { kind: 'hero', action: { kind: 'answer-task', option: fixture.taskCorrectOption } },
-            current.state,
-          ),
-        },
-      },
-    };
-    const answered = await world.execute(userId, sent);
-    expect(answered.result).toBe('applied');
-    expect(answered.events.filter((event) => event.type === 'WILL_GRANTED')).toHaveLength(1);
-    world = new WorldService(kit.db, kit.heroes);
-    expect((await world.execute(userId, sent)).replayed).toBe(true);
-    expect((await progress(userId, heroId)).state.knowledge.current).toBe(14);
   });
 });

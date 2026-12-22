@@ -23,7 +23,7 @@ export type BoardFieldInput = z.input<typeof boardFieldSchema>;
 export function boardFieldOf(map: HexMapModel): BoardField {
   const cells: BoardField['cells'] = {};
   const tokens: BoardToken[] = [];
-  for (const tile of map.tiles) {
+  for (const tile of map.cells) {
     cells[coordinateKey(tile.coordinates)] = tile.terrain;
     const object = tokenOn(map, tile);
     if (object)

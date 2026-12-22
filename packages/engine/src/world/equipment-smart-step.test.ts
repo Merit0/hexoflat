@@ -5,7 +5,6 @@ import { AGGREGATES } from '../aggregates/registry';
 import { executePlayerCommand } from '../aggregates/execute-player-command';
 import { PLAYER_COMMAND_AGGREGATES, playerCommandAggregate } from '../aggregates/player-commands';
 import { fogInventory, NO_GEAR } from '../map/hero-fog-test-setup';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { runOf } from '../chests/chest-test-setup';
 import { resolveHeroStats } from '../tokens/equipment/hero-stats';
 import { EQUIPMENT_ATTRIBUTES } from '../content/equipment-attributes.content';
@@ -18,7 +17,7 @@ import {
 import { deserializeWorld, serializeWorld } from './server-world';
 import type { WorldRun } from './world-commands';
 import { stepWorld } from './world-commands';
-import { testGame } from './game-boards-test-setup';
+import { testBoard, testGame } from './game-boards-test-setup';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 import { withTestHeroBack } from './hero-presence-test-setup';
 
@@ -31,8 +30,8 @@ function equipment(every: number, equipped = true) {
 
 function scene(every = 5, equipped = true): WorldRun {
   const world = createServerWorld('silesia', 'smart-step', 'seed', 'hero-1', NO_GEAR, testGame());
-  world.map = new HexMapBuilder(testGame()).name('steps').width(5).height(5).build();
-  for (const tile of world.map.tiles) tile.isRevealed = true;
+  world.map = testBoard({ id: 'steps', width: 5, height: 5 });
+  for (const tile of world.map.cells) tile.isRevealed = true;
   teleportHero(world, { columnIndex: 2, rowIndex: 2 });
   return runOf(world, { inventory: equipment(every, equipped) });
 }
@@ -66,7 +65,7 @@ describe('A04 Smart Step', () => {
         ...run,
         progress: AGGREGATES.progress.schema.parse(JSON.parse(JSON.stringify(run.progress))),
         world: withTestHeroBack(
-          deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0, testGame()),
+          deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), testGame()),
         ),
       };
     }

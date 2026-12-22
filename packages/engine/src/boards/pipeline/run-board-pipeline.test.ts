@@ -1,3 +1,4 @@
+import { coordinateKey } from '../../utils/hex-utils';
 import { fogPolicyOf } from '../board-fog-policy';
 import { EDimension } from '../../dimensions/dimensions';
 import { describe, expect, it, vi } from 'vitest';
@@ -13,7 +14,6 @@ import { checkReachable } from './pieces/checks';
 import { objectsRules } from './pieces/rules';
 import { MAX_ATTEMPTS, pieceStreamLabel, runBoardPipeline } from './run-board-pipeline';
 import { testGame } from '../../world/game-boards-test-setup';
-import { tokenOn } from '../../world/token-commands';
 
 function recipeFor(
   drawing: StaticBoardDrawing,
@@ -49,22 +49,21 @@ describe('runBoardPipeline', () => {
     },
   );
 
-  it.skip('records a trace entry for every placed cell', () => {
+  it('records a trace entry for every cell', () => {
     const built = runBoardPipeline(recipeFor(SILESIA_BOARD), {
       boardId: 'test',
       seed: '',
       game: testGame(),
     });
 
-    expect(built.trace.cellCount).toBe(built.map.tiles.length);
-    const gate = built.map.tiles.find(
-      (tile) => tokenOn(built.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAVE_ENTRANCE,
+    expect(built.trace.cellCount).toBe(built.map.cells.length);
+    const untraced = built.map.cells.filter(
+      (tile) => built.trace.entriesAt(tile.coordinates)[0]?.stage !== 'form',
     );
-    const stages = built.trace.entriesAt(gate!.coordinates).map((entry) => entry.stage);
-    expect(stages).toEqual(['form', 'gates']);
+    expect(untraced).toEqual([]);
   });
 
-  it.skip('reports measures for silesia from its entrance, with the cave a few steps from the camp', () => {
+  it('reports measures for silesia from its entrance, with the cave a few steps from the camp', () => {
     const built = runBoardPipeline(
       recipeFor(SILESIA_BOARD, {
         entryObject: HEXOBJECT_KEYS.CAMPING_ENTRANCE,
@@ -165,7 +164,7 @@ describe('board generation attempts', () => {
 });
 
 describe('board recipe validation and assembly', () => {
-  it.skip('BOUNDS:wall turns wall cells with no floor beside them into void', () => {
+  it('BOUNDS:wall turns wall cells with no floor beside them into void', () => {
     const drawing: StaticBoardDrawing = {
       id: 'wall-probe',
       dimension: EDimension.EARTH,
@@ -184,10 +183,8 @@ describe('board recipe validation and assembly', () => {
       { boardId: 'test', seed: '', game: testGame() },
     );
 
-    const walls = built.map.tiles.filter(
-      (tile) => tokenOn(built.map, tile)?.hexobjectKey === wallKey,
-    );
-    expect(walls.map((tile) => tile.coordinates)).toEqual([{ columnIndex: 1, rowIndex: 0 }]);
+    const kept = built.map.cells.map(({ coordinates }) => coordinateKey(coordinates));
+    expect(kept).toEqual(['0:0', '1:0']);
   });
 
   it('rejects an unknown piece kind', () => {

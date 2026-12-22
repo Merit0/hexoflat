@@ -47,7 +47,6 @@ export async function refetchServedWorld(): Promise<BoardSnapshot | null> {
     .catch(() => null);
   if (!body) return null;
   const snapshot = { ...body };
-  delete snapshot.battleView;
   delete snapshot.serverNowMs;
   try {
     return parseBoardSnapshot(snapshot);
@@ -237,7 +236,7 @@ type PortalAt = { locationKey: LocationKey; mapId: string; from: IHexCoordinates
 
 export async function portalCommandOnServer(
   at: PortalAt,
-  type: 'WORLD_PORTAL_OPEN' | 'WORLD_PORTAL_ENTER' | 'WORLD_PORTAL_CLOSE' | 'WORLD_PORTAL_FLEE',
+  type: 'WORLD_PORTAL_OPEN' | 'WORLD_PORTAL_ENTER' | 'WORLD_PORTAL_CLOSE',
   payload: Record<string, unknown> = {},
 ): Promise<WorldCommandResult> {
   if (!(await ensurePresence(at))) return refusedWorldCommand(HERO_ELSEWHERE, at.mapId);

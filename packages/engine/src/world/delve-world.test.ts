@@ -17,17 +17,16 @@ import {
   travel,
   types,
 } from './delve-world-test-setup';
-import { leaveLostLevel, respawnWorld } from './respawn-world';
 import { worldDropContext } from './server-world';
 import { travelWorld, type TravelRun } from './travel';
 import { actWorld, stepWorld, tickWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { tokenIdOn, tokenOn } from './token-commands';
-import { createServerWorld, teleportHero, withTestHeroBack } from './hero-presence-test-setup';
+import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 describe('REQ-DELVE-003 the entrances of one location', () => {
-  it.skip('REQ-DELVE-003 two entrances open two caves with their own map and tier', () => {
+  it('REQ-DELVE-003 two entrances open two caves with their own map and tier', () => {
     const { run, create } = game();
     const north = entrance(run.world, NORTH);
     const west = entrance(run.world, WEST);
@@ -44,7 +43,7 @@ describe('REQ-DELVE-003 the entrances of one location', () => {
 });
 
 describe('REQ-DELVE-004 the gate issues the delve commands', () => {
-  it.skip('REQ-DELVE-004 entering an OPEN delve again shows the same map and the saved hero hex', () => {
+  it('REQ-DELVE-004 entering an OPEN delve again shows the same map and the saved hero hex', () => {
     const { run, gate, out, save, docs } = inside();
     const step = stepWorld(run, freeBeside(run.world).coordinates);
     if (!step.ok) throw new Error(step.code);
@@ -58,7 +57,7 @@ describe('REQ-DELVE-004 the gate issues the delve commands', () => {
     expect(types(again)).not.toContain('DELVE_OPENED');
   });
 
-  it.skip('REQ-DELVE-004 leaving through the entrance costs 0 Will and works at zero Will', () => {
+  it('REQ-DELVE-004 leaving through the entrance costs 0 Will and works at zero Will', () => {
     const { run, create, gate } = inside();
     const spot = place(run.world, HEXOBJECT_KEYS.CAVE_EXIT);
     run.progress.knowledge.current = 0;
@@ -70,7 +69,7 @@ describe('REQ-DELVE-004 the gate issues the delve commands', () => {
     expect(create).not.toHaveBeenCalled();
   });
 
-  it.skip('REQ-DELVE-004 an entrance with too little Will opens nothing', () => {
+  it('REQ-DELVE-004 an entrance with too little Will opens nothing', () => {
     const { run } = game();
     const { coordinates } = entrance(run.world, NORTH);
     run.progress.knowledge.current = 1;
@@ -78,48 +77,6 @@ describe('REQ-DELVE-004 the gate issues the delve commands', () => {
     expect(out.ok).toBe(false);
     expect(types(out)).not.toContain('DELVE_OPENED');
     expect(run.progress.delves).toBeUndefined();
-  });
-
-  it.skip('REQ-DELVE-004 death closes the delve and respawn builds no cave', () => {
-    const { run, gate, create } = inside();
-    run.progress.health.current = 0;
-    const out = respawnWorld(run);
-    if (!out.ok) throw new Error(out.code);
-    expect(out.events).toContainEqual(
-      expect.objectContaining({
-        type: 'DELVE_CLOSED',
-        payload: expect.objectContaining({ reason: 'DEATH', closedUntilDay: 2 }) as unknown,
-      }),
-    );
-    expect(out.progress.delves?.records[gate.id]).toMatchObject({ status: 'CLOSED', levels: [] });
-    expect(create).not.toHaveBeenCalled();
-  });
-});
-
-describe('REQ-DELVE-005 a closed entrance', () => {
-  it.skip('REQ-DELVE-005 refuses with the day number and charges nothing, then opens again', () => {
-    const { run, gate, docs } = inside();
-    run.progress.health.current = 0;
-    const dead = respawnWorld(run);
-    if (!dead.ok) throw new Error(dead.code);
-    const outside: TravelRun = {
-      ...run,
-      world: withTestHeroBack(docs.get('silesia-1')!),
-      progress: dead.progress,
-    };
-    const before = structuredClone(dead.progress);
-    const refused = travelWorld(outside, { kind: 'gate', coordinates: gate.coordinates });
-    expect(refused).toMatchObject({
-      ok: false,
-      code: 'DELVE_CLOSED',
-      events: [{ type: 'DELVE_REJECTED', payload: { closedUntilDay: 2 } }],
-    });
-    expect(outside.progress).toEqual(before);
-
-    const day = { id: 2, startedAt: 1, willSpent: 0, questsCompleted: 0, caveTrips: 0 };
-    const opened = travel({ ...outside, progress: { ...before, day } }, gate.coordinates);
-    expect(types(opened)).toEqual(expect.arrayContaining(['DELVE_FREED', 'DELVE_OPENED']));
-    expect(opened.destination.mapId).not.toBe(run.world.mapId);
   });
 });
 
@@ -131,7 +88,7 @@ describe('REQ-DELVE-004 the way home from a delve', () => {
       teleportHero(
         run.world,
         getHexNeighbors(hex).find((near) =>
-          run.world.map.tiles.some(
+          run.world.map.cells.some(
             (tile) =>
               coordinateKey(tile.coordinates) === coordinateKey(near) &&
               tokenIdOn(run.world.map, tile) === null &&
@@ -139,7 +96,7 @@ describe('REQ-DELVE-004 the way home from a delve', () => {
           ),
         ),
       );
-      for (const tile of run.world.map.tiles) tile.isRevealed = true;
+      for (const tile of run.world.map.cells) tile.isRevealed = true;
       const entered = travel(run, hex);
       expect(worldDropContext(entered.destination).mapTier).toBe(delveProfileOf(profileId).tier);
       save(entered.destination);
@@ -152,14 +109,7 @@ describe('REQ-DELVE-004 the way home from a delve', () => {
     }
   });
 
-  it.skip('REQ-DELVE-004 entering and dying release exactly the levels of their own delve', () => {
-    const { run, out } = inside();
-    expect(out.removed).toEqual([]);
-    const dead = respawnWorld(run);
-    expect(dead.ok && dead.removed).toEqual([run.world.mapId]);
-  });
-
-  it.skip('REQ-DELVE-004 an OPEN delve whose level is lost releases the lost level and opens a new one', () => {
+  it('REQ-DELVE-004 an OPEN delve whose level is lost releases the lost level and opens a new one', () => {
     const { run, gate, docs, out } = inside();
     docs.delete(out.destination.mapId);
     const again = travel({ ...run, world: docs.get('silesia-1')! }, gate.coordinates);
@@ -175,35 +125,16 @@ describe('a cave of an older save that no delve holds', () => {
     return { ...run, world };
   }
 
-  it.skip('is removed when the hero leaves it through its exit', () => {
+  it('is removed when the hero leaves it through its exit', () => {
     const run = legacy();
     const left = travel(run, place(run.world, HEXOBJECT_KEYS.CAVE_EXIT));
     expect(left.destination.locationKey).toBe('silesia');
     expect(left.removed).toEqual(['legacy-cave']);
   });
-
-  it.skip('is removed when the hero dies in it', () => {
-    const dead = respawnWorld(legacy());
-    expect(dead.ok && dead.removed).toEqual(['legacy-cave']);
-  });
-});
-
-describe('a level whose document is lost', () => {
-  it.skip('frees its delve and moves the hero to the camp, and only its own delve', () => {
-    const { run, gate } = inside();
-    const camp = createServerWorld('camping', 'camp-1', 'seed', HERO, NO_GEAR, testGame());
-    const home = leaveLostLevel(run.progress, camp, run.inventory);
-    expect(home.progress.presence).toMatchObject({ locationKey: 'camping', mapId: 'camp-1' });
-    expect(home.progress.delves?.records[gate.id]).toBeUndefined();
-    expect(home.events).toMatchObject([{ type: 'DELVE_FREED', payload: { reason: 'LEVEL_LOST' } }]);
-    expect(home.removed).toEqual([run.world.mapId]);
-    expect(home.progress.health).toEqual(run.progress.health);
-    expect(home.progress.knowledge).toEqual(run.progress.knowledge);
-  });
 });
 
 describe('REQ-DELVE-020 zero Will inside a delve', () => {
-  it.skip('REQ-DELVE-020 the step that spends the last Will leaves the hero where he stepped', () => {
+  it('REQ-DELVE-020 the step that spends the last Will leaves the hero where he stepped', () => {
     const { run, gate } = inside();
     run.progress.knowledge.current = 1;
     const target = freeBeside(run.world).coordinates;
@@ -217,7 +148,7 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
     expect(types(out)).not.toEqual(expect.arrayContaining(['HERO_RESPAWNED']));
   });
 
-  it.skip('REQ-DELVE-020 a step and an action at zero Will are refused and change nothing', () => {
+  it('REQ-DELVE-020 a step and an action at zero Will are refused and change nothing', () => {
     const { run } = inside();
     const squad = place(run.world, HEXOBJECT_KEYS.SKELETON_PACK);
     run.progress.knowledge.current = 0;
@@ -240,7 +171,7 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
     expect(run.world.heroCoordinates).toEqual(hex);
   });
 
-  it.skip('REQ-DELVE-020 a tick at zero Will neither moves the hero nor closes the delve', () => {
+  it('REQ-DELVE-020 a tick at zero Will neither moves the hero nor closes the delve', () => {
     const { run, gate } = inside();
     run.progress.knowledge.current = 0;
     const out = tickWorld(run);
@@ -250,7 +181,7 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
     expect(types(out)).toEqual(['WORLD_TICKED']);
   });
 
-  it.skip('REQ-DELVE-020 entering and coming back with the last Will keeps the hero inside', () => {
+  it('REQ-DELVE-020 entering and coming back with the last Will keeps the hero inside', () => {
     const { run, save, docs } = game();
     const gate = entrance(run.world, NORTH);
     run.progress.knowledge.current = 2;
@@ -271,7 +202,7 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
     expect(again.progress.delves?.records[gate.id].status).toBe('OPEN');
   });
 
-  it.skip('REQ-DELVE-020 the exit is free at zero Will, so nobody is locked in', () => {
+  it('REQ-DELVE-020 the exit is free at zero Will, so nobody is locked in', () => {
     const { run } = inside();
     run.progress.knowledge.current = 0;
     const left = travel(run, place(run.world, HEXOBJECT_KEYS.CAVE_EXIT));
@@ -286,14 +217,14 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
       const { run } = game();
       const world = { ...surface, worldSeed: `surface-${n}` };
       const profile = DELVE_PROFILES[n % DELVE_PROFILES.length].id;
-      const tile = world.map.tiles.find(
+      const tile = world.map.cells.find(
         ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(gate.coordinates),
       )!;
       (tokenOn(world.map, tile) as { construction?: object }).construction = {
         delveProfileId: profile,
       };
       const { destination } = travel({ ...run, world }, gate.coordinates);
-      const exits = destination.map.tiles.filter(
+      const exits = destination.map.cells.filter(
         (tile) => tokenOn(destination.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
       );
       expect(

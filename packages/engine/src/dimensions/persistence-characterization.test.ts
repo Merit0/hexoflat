@@ -3,15 +3,9 @@ import { readAggregate } from '../aggregates/registry';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { ETokenType } from '../abstraction/hexobject-abstraction';
 import { sampleToken } from '../tokens/token-test-setup';
-import { clientWorldSnapshotSchema, deserializeWorld, serializeWorld } from '../world/server-world';
-import { createServerWorld } from '../world/hero-presence-test-setup';
-import { projectWorldForClient } from '../world/client-projection';
 import { startQuest } from '../quests/seeker-test-setup';
 import { parseQuestRun } from '../quests/quest-state';
 import { projectQuestForClient } from '../quests/projection';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { testGame } from '../world/game-boards-test-setup';
-import { servedTop } from '../world/served-tile-test-setup';
 
 describe('D5 stored dimension characterization', () => {
   it('REQ-SAVE-15 round trips current stock, buyback and listings with their rolled prices', () => {
@@ -43,36 +37,6 @@ describe('D5 stored dimension characterization', () => {
     expect(loaded.listings[0]).toMatchObject({ unitPrice: 73, token });
     expect(readAggregate('progress', 17, loaded)).toEqual(loaded);
     expect(raw).toEqual(before);
-  });
-
-  it.skip('REQ-SAVE-16 reads the current client map while keeping chest contents and raw seeds private', () => {
-    const world = createServerWorld(
-      'cave',
-      'legacy-cave',
-      'legacy-seed',
-      'hero',
-      NO_GEAR,
-      testGame(),
-    );
-    const saved = serializeWorld(world);
-    const chest = saved.map.tiles.find((tile) => servedTop(tile)?.container)!;
-    expect(chest).toBeDefined();
-    servedTop(chest)!.container = { ...servedTop(chest)!.container!, contents: null };
-    const loaded = deserializeWorld(structuredClone(saved), 0, testGame());
-    const roundTrip = serializeWorld(loaded);
-    expect(
-      servedTop(roundTrip.map.tiles.find((tile) => servedTop(tile)?.container))?.container
-        ?.contents,
-    ).toBeNull();
-    expect(roundTrip.dropContext).toEqual({ tokenType: 'gloom', mapTier: 1 });
-    const publicWorld = projectWorldForClient(roundTrip, 'PLAYER');
-    expect(JSON.stringify(publicWorld.cells)).not.toContain('container');
-    expect(JSON.stringify(publicWorld)).not.toContain(world.worldSeed);
-    expect(publicWorld).not.toHaveProperty('nextTokenSerial');
-    expect(publicWorld).not.toHaveProperty('boardGeneration');
-    expect(clientWorldSnapshotSchema.parse(JSON.parse(JSON.stringify(publicWorld)))).toEqual(
-      publicWorld,
-    );
   });
 
   it('REQ-SAVE-17 round trips current quest loot and keeps unopened chest data private', () => {

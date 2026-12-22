@@ -1,5 +1,7 @@
 # Equipment core and content rules
 
+> The battle pipeline (`src/battle/`: strike, crit, block, trophy, use price) was deleted in B-1 and last exists at `f1593dbf`. The attributes and their values stay in content.
+
 ## Equipment attributes (`src/tokens/equipment/`, EA1 of `docs/architecture/equipment-attributes-plan.md`, 2026-11-18)
 
 - Data only; no rule reads it yet. Schemas: `equipmentTypeDefinitionSchema` (extends the LG3 type schema; `group`, `gender`, `materials`, `enabled`, `base` required, `strike` optional, `slot` ∈ `EQUIPMENT_SLOTS` = `EQUIP_SLOTS` + `any`, `GROUP_SLOTS` per group, `any` only for tools, an enabled type needs `strike`), `equipmentAttributeDefinitionSchema` (§9; `stat: null` only while `implemented: false`; `display.labelKey/hintKey` must be `attributeLabelKey/attributeHintKey(key)` = `content.tokens.attrLabel|attrHint.<key>`), `attributeProfilesSchema` (tier-1…4, `countWeights.length = maxCount + 1`, sum 100, per attribute `weight` by group, `min ≤ max`, `(max − min) % step = 0`), `adjectiveSchema` (`plain` band needs a `material`; `adjectiveFits` checks material and groups).

@@ -78,7 +78,7 @@ Product
 - Shared logic is written once and reused on every map; state and components are shared across desktop, tablet, mobile. Board kinds: `switch` with `assertNever`.
 - Hexobjects act only through the tool hex (e2e: `tool-action-button`), one top-priority action; never by click. No SNEAK. Hands are equal.
 - Quest board opens only from its hex. Hover card of gear: name, description, token type only. Coins have no rarity.
-- A lost battle left open is closed at login (`settleDefeat`); half a heart is alive; health bonuses never heal.
+- Battle is off until the squads group returns (B-1). Half a heart is alive; health bonuses never heal.
 - Demonic and Angelic skill nodes stay priced above capacity. Seeker UI never reveals the hidden trail.
 
 Will and delves
@@ -114,6 +114,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- B-1: the board is an immutable place without tokens. `Placement` holds ordered stacks, only `Croupier` writes them and mints ids, and the API saves them in `srv-placement` and `srv-croupier`. Chest opening, regrowth and portal flee are off, and all battle code (web + engine) is deleted (last at `f1593dbf`); debts are in the journal.
 - TEST-TAGS: pre-push runs repo-wide lint and typecheck, then the board-hero gate. The gate passes with tagged token-dependent skips until BOARD-AUDIT.
 - WB-1i: world rendering reads server snapshot cells by boardId. The client map model, TileDiff and dirty-tile tracking are gone.
 - WB-1h: the dev board bridge loads behind DEV, recipe preview draws draft cells, and live diagnostics read the matching board snapshot.

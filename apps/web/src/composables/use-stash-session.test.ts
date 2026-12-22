@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createApp, defineComponent, nextTick, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
-import { useBattleStore } from '@/stores/battle-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useStashSession } from './use-stash-session';
@@ -69,12 +68,6 @@ describe('useStashSession', () => {
 
   it('ignores other keys', () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-    expect(useHeroStashStore().isOpen).toBe(true);
-  });
-
-  it('does not watch a battle that is not running', async () => {
-    expect(useBattleStore().inBattle).toBe(false);
-    await nextTick();
     expect(useHeroStashStore().isOpen).toBe(true);
   });
 });

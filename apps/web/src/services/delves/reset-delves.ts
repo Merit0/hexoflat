@@ -10,7 +10,6 @@ import {
   refetchServedWorld,
   cacheServedDocument,
 } from '@/services/world/served-world';
-import { useBattleStore } from '@/stores/battle-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 
@@ -39,7 +38,6 @@ export async function resetDelves(): Promise<boolean> {
     if (!destination) return false;
 
     if (isDelveLocation(locationKey)) {
-      useBattleStore().close();
       useHeroToolStore().stopTool();
     }
     world.goToLocation(destination);

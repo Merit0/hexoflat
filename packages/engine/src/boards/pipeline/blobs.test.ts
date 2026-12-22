@@ -99,7 +99,7 @@ describe('FORM:blobs', () => {
           boardId: 'test',
           seed: `blobs-${link}-${i}`,
         });
-        const tiles = built.map.tiles;
+        const tiles = built.map.cells;
         const wall = HEXOBJECT_KEYS.STONE_WALL;
         const floor = tiles.filter((tile) => tokenOn(built.map, tile)?.hexobjectKey !== wall);
         expect(floor.length).toBeGreaterThanOrEqual(4 * 19);
@@ -156,8 +156,8 @@ describe('FORM:blobs', () => {
   it.skip('GATES:entry builds the way in into the outer wall: on the border, with floor to step onto', () => {
     for (let i = 0; i < 100; i += 1) {
       const built = runTestPipeline(caveShape('branch'), { boardId: 'test', seed: `entry-${i}` });
-      const byKey = new Map(built.map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
-      const entry = built.map.tiles.find(
+      const byKey = new Map(built.map.cells.map((tile) => [coordinateKey(tile.coordinates), tile]));
+      const entry = built.map.cells.find(
         (tile) => tokenOn(built.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
       );
       expect(entry, `entry-${i}`).toBeDefined();

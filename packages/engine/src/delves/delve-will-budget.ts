@@ -10,7 +10,7 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-regis
 import { placedSquads, type SquadObject } from '../squads/squad-state';
 import { squadSees, squadWatchRadius } from '../squads/squad-vision';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { coveredOrTopTokenOn, tokenIdOn, tokenOn } from '../world/token-commands';
+import { bottomTokenOn, tokenIdOn, tokenOn } from '../world/token-commands';
 
 const { CAVE_EXIT, CHEST, DELVE_DESCENT } = HEXOBJECT_KEYS;
 
@@ -25,7 +25,7 @@ function squadWill(key: THexobjectKey): number {
 }
 
 export function budgetObject(map: HexMapModel, key: THexobjectKey): HexTileModel {
-  const tile = map.tiles.find((cell) => coveredOrTopTokenOn(map, cell)?.hexobjectKey === key);
+  const tile = map.cells.find((cell) => bottomTokenOn(map, cell)?.hexobjectKey === key);
   if (!tile) throw new Error(`Missing ${key} in delve budget`);
   return tile;
 }
@@ -39,7 +39,7 @@ export interface BudgetBoard {
 }
 
 export function budgetBoard(map: HexMapModel): BudgetBoard {
-  const byHex = new Map(map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
+  const byHex = new Map(map.cells.map((tile) => [coordinateKey(tile.coordinates), tile]));
   const groups = placedSquads(map).map(({ tile, squad }) => ({
     at: tile.coordinates,
     squad,
@@ -48,7 +48,7 @@ export function budgetBoard(map: HexMapModel): BudgetBoard {
   const adjacent = new Map<HexTileModel, HexTileModel[]>();
   const watches = new Map<HexTileModel, SquadObject[]>();
   const walkable = new Set<HexTileModel>();
-  for (const tile of map.tiles) {
+  for (const tile of map.cells) {
     const { terrain, movementBlocked, coordinates } = tile;
     const hexobject = tokenOn(map, tile);
     if (
@@ -176,7 +176,7 @@ function legCost(path: Route, actionWill: number): DelveLegCost {
 }
 
 function lockedChest(map: HexMapModel, target: HexTileModel): HexTileModel | undefined {
-  const object = coveredOrTopTokenOn(map, target);
+  const object = bottomTokenOn(map, target);
   if (
     object?.hexobjectKey === DELVE_DESCENT &&
     object.groupType === EHexobjectGroup.CONSTRUCTION &&

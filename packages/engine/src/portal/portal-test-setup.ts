@@ -30,11 +30,11 @@ export function setup(
     seed: '',
     game: testGame(),
   });
-  const free = map.tiles.filter(
+  const free = map.cells.filter(
     (t) => t.terrain === 'ground' && tokenIdOn(map, t) === null && !t.exit,
   );
   const isFree = (c: IHexCoordinates) => {
-    const n = map.tiles.find((x) => coordinateKey(x.coordinates) === coordinateKey(c));
+    const n = map.cells.find((x) => coordinateKey(x.coordinates) === coordinateKey(c));
     return !!n && n.terrain === 'ground' && tokenIdOn(map, n) === null && !n.exit;
   };
   const heroTile = free.find((t) => getHexNeighbors(t.coordinates).some(isFree))!;
@@ -73,5 +73,5 @@ export const open = (heroId: string, target: IHexCoordinates) =>
 export const enter = (heroId: string) => ({ type: 'ENTER_PORTAL', payload: { heroId } }) as const;
 
 export function tileAt(state: HexEngineState, c: IHexCoordinates) {
-  return state.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(c))!;
+  return state.map.cells.find((t) => coordinateKey(t.coordinates) === coordinateKey(c))!;
 }

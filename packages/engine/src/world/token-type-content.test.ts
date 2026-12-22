@@ -146,7 +146,7 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
       api.testGame(),
     );
     const stand = getHexNeighbors(FIXTURE_GATE_AT).find((hex) =>
-      camp.map.tiles.some(
+      camp.map.cells.some(
         (tile) =>
           tile.coordinates.columnIndex === hex.columnIndex &&
           tile.coordinates.rowIndex === hex.rowIndex &&
@@ -165,7 +165,7 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
 
   it.skip('REQ-TOK-01 the fixture type is placed on the camp from its drawing @needs-tokens:drawn', async () => {
     const { camp } = await campBesideFixtureToken();
-    const tile = camp.map.tiles.find(
+    const tile = camp.map.cells.find(
       ({ coordinates }) =>
         coordinates.columnIndex === FIXTURE_GATE_AT.columnIndex &&
         coordinates.rowIndex === FIXTURE_GATE_AT.rowIndex,

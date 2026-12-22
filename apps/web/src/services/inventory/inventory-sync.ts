@@ -53,7 +53,6 @@ import {
   startExpeditionSync,
   stopExpeditionSync,
 } from '@/services/player/expedition-sync';
-import { observeServerClock } from '@/services/battle/battle-clock';
 import {
   reportHeroElsewhere,
   reportMapAccepted,
@@ -466,16 +465,12 @@ export function sendWorldCommand(
       command: { type, payload: { heroId: inventorySession.heroId, ...payload } },
     };
     let response: WorldCommandResponse;
-    const sentAt = Date.now();
     try {
       response = await socket.sendWorld(env);
     } catch (error) {
       lost(error);
       const code = error instanceof PlayerSocketError ? error.code : 'OFFLINE';
       return failed(code === 'DISCONNECTED' ? 'CONNECTION_LOST' : code);
-    }
-    if (typeof response.serverNowMs === 'number') {
-      observeServerClock(response.serverNowMs, sentAt, Date.now());
     }
     applyProgress(response.aggregates.progress);
     const inventory = response.aggregates.inventory;

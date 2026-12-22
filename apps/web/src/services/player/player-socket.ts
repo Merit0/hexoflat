@@ -34,7 +34,7 @@ export interface WorldCommandResponse extends PlayerCommandResponse {
   revealed: Extract<ClientCellView, { kind: 'revealed' }>[];
   effects: { kind: string; [field: string]: unknown }[];
   engagement?: unknown;
-  steps?: { events: { type: string; payload?: unknown }[]; battle: unknown }[];
+  steps?: { events: { type: string; payload?: unknown }[] }[];
   serverNowMs?: number;
   touched?: { locationKey: string; world: unknown }[];
   travel?: { locationKey: string; world: unknown };

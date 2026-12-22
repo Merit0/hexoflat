@@ -55,7 +55,7 @@ describe('object action destinations', () => {
 
   it('checks visibility, distance, battle and tool without mutating the map', () => {
     const world = createServerWorld('silesia', 'map', 'seed', 'hero', NO_GEAR, testGame());
-    const tile = world.map.tiles[0];
+    const tile = world.map.cells[0];
     putTestToken(
       world.map,
       tile,

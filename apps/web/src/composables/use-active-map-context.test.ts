@@ -7,7 +7,6 @@ import { questExitHex } from '@hexoflat/engine/quests/treasure-field';
 import { createTreasureField } from '@hexoflat/engine/quests/treasure-field-test-setup';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { useWorldMapStore } from '@/stores/world-map-store';
-import { useBattleStore } from '@/stores/battle-store';
 import { questRun } from '@/services/quests/quest-run-projection';
 import { useActiveMapContext } from './use-active-map-context';
 
@@ -87,27 +86,5 @@ describe('the active map context', () => {
     questRun.value = null;
     expect(context.value.kind).toBe('world');
     expect(context.value.heroPosition).toEqual(worldPosition);
-  });
-
-  it('gives battle priority and the controlled hero position on the battle frame without world fallback', () => {
-    questRun.value = startQuest();
-    const battle = useBattleStore();
-    battle.deploy = { biome: 'crypt' } as NonNullable<typeof battle.deploy>;
-    battle.localHeroIds = ['local'];
-    battle.projection = {
-      creatures: [
-        { id: 'enemy', side: 'enemies', pos: { columnIndex: 10, rowIndex: 7 } },
-        { id: 'other', side: 'heroes', pos: { columnIndex: 12, rowIndex: 7 } },
-        { id: 'local', side: 'heroes', pos: { columnIndex: 13, rowIndex: 9 } },
-      ],
-    } as NonNullable<typeof battle.projection>;
-    const context = useActiveMapContext();
-    expect(context.value.kind).toBe('battle');
-    expect(context.value.heroPosition).toEqual({ columnIndex: 13, rowIndex: 9 });
-    expect(context.value).not.toHaveProperty('objectAt');
-    battle.projection = null;
-    expect(context.value.heroPosition).toBeNull();
-    battle.deploy = null;
-    expect(context.value.kind).toBe('quest');
   });
 });

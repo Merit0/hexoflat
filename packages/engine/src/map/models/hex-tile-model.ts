@@ -15,13 +15,13 @@ export interface IHexTile {
   hexBackgroundImagePath: string;
   isRevealed: boolean;
   movementBlocked?: boolean;
-  coordinates: IHexCoordinates;
+  readonly coordinates: Readonly<IHexCoordinates>;
   coordinatesToString(): string;
   resourceSpawner: IHexResourceSpawner | null;
   pendingAction: IPendingTileAction | null;
-  terrain?: TerrainId;
-  exit?: ExitSide;
-  regionId?: string;
+  readonly terrain?: TerrainId;
+  readonly exit?: ExitSide;
+  readonly regionId?: string;
   secretPathNumber?: SecretPathNumber;
 }
 
@@ -32,12 +32,22 @@ export class HexTileModel implements IHexTile {
   private _tileKey: RouteName | null = null;
   private _isRevealed = false;
   private _hexBackgroundImagePath: string = '';
-  private _coordinates: IHexCoordinates = { columnIndex: 0, rowIndex: 0 };
   private _resourceSpawner: IHexResourceSpawner | null = null;
   private _pendingAction: IPendingTileAction | null = null;
-  private _terrain: TerrainId = DEFAULT_TERRAIN;
-  private _exit: ExitSide | undefined = undefined;
-  private _regionId: string | undefined = undefined;
+
+  readonly coordinates: Readonly<IHexCoordinates>;
+  readonly terrain: TerrainId;
+  readonly exit: ExitSide | undefined;
+  readonly regionId: string | undefined;
+
+  constructor(
+    geometry: Partial<Pick<IHexTile, 'coordinates' | 'terrain' | 'exit' | 'regionId'>> = {},
+  ) {
+    this.coordinates = { ...(geometry.coordinates ?? { columnIndex: 0, rowIndex: 0 }) };
+    this.terrain = geometry.terrain ?? DEFAULT_TERRAIN;
+    this.exit = geometry.exit;
+    this.regionId = geometry.regionId;
+  }
 
   get movementBlocked(): boolean {
     return this._movementBlocked;
@@ -67,14 +77,6 @@ export class HexTileModel implements IHexTile {
     return this._tileKey;
   }
 
-  get coordinates(): IHexCoordinates {
-    return this._coordinates;
-  }
-
-  set coordinates(coordinates: IHexCoordinates) {
-    this._coordinates = coordinates;
-  }
-
   get hexBackgroundImagePath(): string {
     return this._hexBackgroundImagePath;
   }
@@ -97,30 +99,6 @@ export class HexTileModel implements IHexTile {
 
   set pendingAction(pendingAction: IPendingTileAction | null) {
     this._pendingAction = pendingAction;
-  }
-
-  get terrain(): TerrainId {
-    return this._terrain;
-  }
-
-  set terrain(terrain: TerrainId) {
-    this._terrain = terrain;
-  }
-
-  get exit(): ExitSide | undefined {
-    return this._exit;
-  }
-
-  set exit(exit: ExitSide | undefined) {
-    this._exit = exit;
-  }
-
-  get regionId(): string | undefined {
-    return this._regionId;
-  }
-
-  set regionId(regionId: string | undefined) {
-    this._regionId = regionId;
   }
 
   coordinatesToString(): string {

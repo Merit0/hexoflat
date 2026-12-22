@@ -1,10 +1,3 @@
-import {
-  battlefieldOf,
-  openBattleMap,
-  newBattlefieldGame,
-  type BattleBoardSource,
-  type Battlefield,
-} from '../battle/battlefield';
 import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import type { BoardRecipeInput } from '../content/boards/recipe-schema';
 import type { HeroSight } from '../map/hero-fog';
@@ -21,6 +14,7 @@ import { coordinateKey } from '../utils/hex-utils';
 import { boardJsonOf, type BoardDocument } from '../boards/board-document';
 
 import { boardFromJson } from './game-boards';
+import type { SavedStack } from './restore-placement';
 
 interface BoardPlace {
   locationKey: LocationKey;
@@ -36,12 +30,10 @@ export type BoardSource =
       params?: Record<string, unknown>;
       pipelineVersion?: number;
     } & BoardPlace)
-  | { kind: 'STORED'; document: unknown; now: number }
-  | VisitSource
-  | BattleSource;
+  | { kind: 'STORED'; document: unknown; stacks?: readonly SavedStack[] }
+  | VisitSource;
 
-type BattleSource = BattleBoardSource & { locationKey: LocationKey };
-type VisitSource = BoardPlace & { kind: 'VISIT'; board: BoardDocument; nextTokenSerial: number };
+type VisitSource = BoardPlace & { kind: 'VISIT'; board: BoardDocument };
 
 export interface OpenBoardContext {
   heroId: string;
@@ -68,22 +60,14 @@ export function catalogueBoardSource(
   }
 }
 
-export function openBoard(
-  source: BattleSource | VisitSource,
-  ctx: Pick<OpenBoardContext, 'game'>,
-): ServerWorld;
+export function openBoard(source: VisitSource, ctx: Pick<OpenBoardContext, 'game'>): ServerWorld;
 export function openBoard(source: BoardSource, ctx: OpenBoardContext): ServerWorld;
 export function openBoard(
   source: BoardSource,
   ctx: Pick<OpenBoardContext, 'game'> | OpenBoardContext,
 ): ServerWorld {
   const { game } = ctx;
-  switch (source.kind) {
-    case 'BATTLE':
-      return openBattleBoard(source, game);
-    case 'VISIT':
-      return openVisitBoard(source, game);
-  }
+  if (source.kind === 'VISIT') return openVisitBoard(source, game);
   if (!('heroId' in ctx)) throw new Error(`openBoard ${source.kind} needs a hero context`);
   const mapId = sourceMapIdOf(source);
   const world = game.open(mapId, (into) => openInto(source, ctx, into));
@@ -95,7 +79,7 @@ export function openBoard(
 const keyOf = (at: IHexCoordinates | null | undefined) => (at ? coordinateKey(at) : null);
 
 function presenceCellOf(
-  source: Exclude<BoardSource, BattleSource | VisitSource>,
+  source: Exclude<BoardSource, VisitSource>,
   world: ServerWorld,
   at: IHexCoordinates | undefined,
 ): IHexCoordinates | null {
@@ -104,31 +88,30 @@ function presenceCellOf(
   return keyOf(heroCoordinates) === keyOf(world.heroCoordinates) ? at : world.heroCoordinates;
 }
 
-function sourceMapIdOf(source: Exclude<BoardSource, BattleSource | VisitSource>): string | null {
+function sourceMapIdOf(source: Exclude<BoardSource, VisitSource>): string | null {
   if (source.kind !== 'STORED') return source.mapId;
   const { mapId } = (source.document ?? {}) as { mapId?: unknown };
   return typeof mapId === 'string' ? mapId : null;
 }
 
 function openInto(
-  source: Exclude<BoardSource, BattleSource | VisitSource>,
+  source: Exclude<BoardSource, VisitSource>,
   ctx: OpenBoardContext,
   game: GameBoards,
 ): ServerWorld {
-  const { heroId, sight } = ctx;
+  const { sight } = ctx;
   switch (source.kind) {
     case 'STATIC': {
       const { locationKey, mapId, worldSeed } = source;
-      const definition = MapRegistry.get(locationKey);
       return buildServerWorld(
-        { locationKey, mapId, worldSeed, recipe: definition.recipe, heroId, sight },
-        definition.create({ boardId: mapId, seed: worldSeed, game }),
+        { locationKey, mapId, worldSeed, sight },
+        MapRegistry.get(locationKey).create({ boardId: mapId, seed: worldSeed, game }),
       );
     }
     case 'RECIPE': {
       const { locationKey, mapId, worldSeed, recipe, params, pipelineVersion } = source;
       return buildServerWorld(
-        { locationKey, mapId, worldSeed, recipe, heroId, sight },
+        { locationKey, mapId, worldSeed, sight },
         runBoardPipeline(recipe, {
           boardId: mapId,
           seed: worldSeed,
@@ -140,10 +123,10 @@ function openInto(
     }
     case 'STORED':
       return deserializeWorldDocument(source.document, {
-        now: source.now,
         sight,
         warn: ctx.warn,
         game,
+        stacks: source.stacks,
       });
     default:
       return assertNever(source);
@@ -151,44 +134,19 @@ function openInto(
 }
 
 function openVisitBoard(source: VisitSource, game: GameBoards): ServerWorld {
-  const { locationKey, mapId, worldSeed, board, nextTokenSerial } = source;
+  const { locationKey, mapId, worldSeed, board } = source;
   return game.open(mapId, (into) => ({
     locationKey,
     mapId,
     worldSeed,
     owner: 'VISIT',
     descriptor: null,
-    map: boardFromJson(boardJsonOf(board), 0, {
-      keepUseActions: true,
-      tokens: into.tokens,
-      tokenIds: { boardId: mapId, next: nextTokenSerial },
-    }),
+    map: boardFromJson(
+      boardJsonOf(board),
+      { id: mapId, mapId: locationKey },
+      { keepUseActions: true, tokens: into.tokens },
+    ),
     heroCoordinates: null,
     engagement: null,
-    battle: null,
   }));
-}
-
-function openBattleBoard(source: BattleSource, game: GameBoards): ServerWorld {
-  const { locationKey, seed } = source;
-  const { map, mapId, descriptor } = openBattleMap(source, game);
-  return {
-    locationKey,
-    mapId,
-    owner: 'BATTLE',
-    map,
-    descriptor,
-    heroCoordinates: null,
-    worldSeed: seed,
-    engagement: null,
-    battle: null,
-  };
-}
-
-export function openBattlefieldBoard(
-  locationKey: LocationKey,
-  source: BattleBoardSource,
-): Battlefield {
-  const board = openBoard({ ...source, locationKey }, { game: newBattlefieldGame() });
-  return battlefieldOf(board, source.biome, source.seed);
 }

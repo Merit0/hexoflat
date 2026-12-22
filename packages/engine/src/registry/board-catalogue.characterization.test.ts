@@ -92,13 +92,7 @@ describe('board catalogue characterization', () => {
   );
 
   it('keeps the generated board models and the atlas', () => {
-    expect(Object.keys(BOARD_MODELS)).toEqual([
-      'cave',
-      'cave-boss',
-      'delve-entry',
-      'delve-cave',
-      'battlefield-crypt',
-    ]);
+    expect(Object.keys(BOARD_MODELS)).toEqual(['cave', 'cave-boss', 'delve-entry', 'delve-cave']);
     expect(BOARD_ATLAS).toEqual({
       silesia: { x: 0, y: 0 },
       'silesia-north': { x: 0, y: -1 },
@@ -131,7 +125,7 @@ describe('board catalogue characterization: gates, portals and delves', () => {
         seed: 'gates',
         game: testGame(),
       });
-      return map.tiles.flatMap((tile) => {
+      return map.cells.flatMap((tile) => {
         const contract = tileTransitionContract(map, tile);
         return contract
           ? [`${from}>${transitionNamedBoard(contract)}:${tokenOn(map, tile)!.hexobjectKey}`]

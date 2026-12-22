@@ -3,7 +3,6 @@ import { ETokenType } from '../abstraction/hexobject-abstraction';
 import { executePlayerCommand, type PlayerAggregates } from '../aggregates/execute-player-command';
 import { PLAYER_COMMAND_SCHEMAS } from '../aggregates/player-commands';
 import { emptyProgressState } from '../aggregates/progress-state';
-import type { BattleCreature } from '../battle/battle-state';
 import { freeNeighbour, putObject, runOf } from '../chests/chest-test-setup';
 import { cellHeartPoints } from '../combat/heart-points';
 import { EHexActionType } from '../enums/hex-action-type';
@@ -19,7 +18,6 @@ import { HERO, inventoryWith, traderWith } from '../trade/trade-test-setup';
 import { TRADERS } from '../content/traders.content';
 import { actWorld, tickWorld } from '../world';
 import { createServerWorld } from '../world/hero-presence-test-setup';
-import { syncHandsToInventory } from '../world/battle-hands-sync';
 import { gameTokenFactory } from './game-tokens';
 import { sampleToken } from './token-test-setup';
 import { toolActionOf } from './tool-action';
@@ -80,7 +78,7 @@ describe('LG5b step 5: moving an item keeps its token', () => {
     expect(cell).toMatchObject({ key: SWORD, amount: 1, token });
   });
 
-  it.skip('TAKE keeps the token of the map object, and gives a tokenless one a token of the map', () => {
+  it('TAKE keeps the token of the map object, and gives a tokenless one a token of the map', () => {
     const world = createServerWorld('camping', 'map-take', 'take-seed', HERO, NO_GEAR, testGame());
     const token = swordToken();
     const withToken = freeNeighbour(world, world.heroCoordinates!);
@@ -135,14 +133,6 @@ describe('LG5b step 5: moving an item keeps its token', () => {
       amount: 1,
       token,
     });
-  });
-
-  it('set-hands keeps the id and the token', () => {
-    const token = swordToken();
-    const creature = (right: string | null) =>
-      ({ hands: { right: right ? { key: right } : null, left: null } }) as BattleCreature;
-    const next = syncHandsToInventory(withBagToken(token), creature(null), creature(SWORD));
-    expect(next?.equip.weapon).toMatchObject({ id: `${HERO}:0`, amount: 1, token });
   });
 });
 

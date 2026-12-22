@@ -23,6 +23,8 @@ import {
   type BoardSnapshot,
 } from '@/services/world/board-snapshot';
 import {
+  fakeClientWorld,
+  fakeCurrentWorld,
   fakeEnsureWorld,
   fakeInventoryRow,
   fakePlaceHero,
@@ -33,12 +35,19 @@ import {
   snapshot,
 } from './fake-player-server';
 import { fakeTraderFixture } from './fake-trader-fixture';
-import { fakeWorldSnapshot } from './fake-battle-fixtures';
 import { clientWorld } from './fake-world-builders';
 import { boardOwnerOf } from '@hexoflat/engine/world/board-owner';
 import { testTokens } from '@hexoflat/engine/world/game-boards-test-setup';
 import { boardFromJson } from '@hexoflat/engine/world/game-boards';
 import { revealForHero } from '@hexoflat/engine/world/hero-sight-reveal';
+
+export function fakeWorldSnapshot() {
+  const current = fakeCurrentWorld();
+  return {
+    ...(current ? fakeClientWorld(current) : {}),
+    serverNowMs: Date.now(),
+  };
+}
 
 export function seedFakeSession(
   heroId: string,
@@ -94,14 +103,14 @@ export function holdLocalWorld(held: {
     ...stored,
     mapId: held.mapId,
     owner: boardOwnerOf(null, held.locationKey),
-    map: boardFromJson(held.map.toJSON(), Date.now(), {
-      keepUseActions: true,
-      tokens: testTokens(),
-    }),
+    map: boardFromJson(
+      held.map.toJSON(),
+      { id: held.mapId, mapId: held.map.mapId },
+      { keepUseActions: true, tokens: testTokens() },
+    ),
     descriptor: null,
     heroCoordinates: held.heroCoordinates ? { ...held.heroCoordinates } : null,
     engagement: null,
-    battle: null,
   });
 }
 

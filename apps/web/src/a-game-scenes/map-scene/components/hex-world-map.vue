@@ -53,7 +53,6 @@ import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useUiSettingsStore } from '@/stores/ui-settings-store';
 import { useUserStore } from '@/stores/user-store';
 import { useOverlayStore } from '@/stores/overlay-store';
-import { useSquadFlow } from '@/services/squads/squad-flow';
 import { installTestHooks, uninstallTestHooks } from '@/e2e/test-hooks';
 import { createTestApi } from '@/e2e/create-test-api';
 import { usePresenceRoute } from '@/composables/use-presence-route';
@@ -84,7 +83,6 @@ const DevBoardPanel =
     : null;
 const { sceneLayoutStyle } = useGameLayout();
 useQuestMapRoute(() => worldStore.currentLocationKey);
-useSquadFlow();
 useKnowledgeChallenge();
 usePresenceRoute(() => props.locationKey);
 onMounted(() => {

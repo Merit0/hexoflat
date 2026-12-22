@@ -15,7 +15,7 @@ const NOT_FLOOR: ReadonlySet<string> = new Set([
 
 export function floorKeys(built: PipelineBoard): Set<string> {
   return new Set(
-    built.map.tiles
+    built.map.cells
       .filter((tile) => isTerrainPassable(tile.terrain))
       .filter((tile) => {
         const object = tokenOn(built.map, tile);

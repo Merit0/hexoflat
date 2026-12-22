@@ -15,7 +15,7 @@ import { DELVE_PROFILES } from '../../delves';
 import { isSquadKey } from '../../squad-keys';
 import { RecipeSchema } from '../recipe-schema';
 import { testGame } from '../../../world/game-boards-test-setup';
-import { coveredOrTopTokenOn, tokenOn } from '../../../world/token-commands';
+import { concealedTokenOn, bottomTokenOn, tokenOn } from '../../../world/token-commands';
 
 const SEEDS = 500;
 const LEVEL_KINDS = DELVE_LEVEL_KINDS.map((kind) => [kind] as const);
@@ -34,13 +34,13 @@ function eachBoard(kind: DelveLevelKind, check: (built: PipelineBoard, seed: str
 }
 
 const keysOf = ({ map }: PipelineBoard) =>
-  map.tiles.flatMap((tile) => {
-    const object = coveredOrTopTokenOn(map, tile);
+  map.cells.flatMap((tile) => {
+    const object = bottomTokenOn(map, tile);
     return object ? [object.hexobjectKey] : [];
   });
 
 function tileOf({ map }: PipelineBoard, key: string) {
-  return map.tiles.find((tile) => coveredOrTopTokenOn(map, tile)?.hexobjectKey === key)!;
+  return map.cells.find((tile) => bottomTokenOn(map, tile)?.hexobjectKey === key)!;
 }
 
 function cellsOf({ regions }: PipelineBoard, role: string): Set<string> {
@@ -61,7 +61,7 @@ describe.each(LEVEL_KINDS)('the %s level board', (kind) => {
       params,
       game: testGame(),
     });
-    expect(built.map.tiles.length).toBeGreaterThan(0);
+    expect(built.map.cells.length).toBeGreaterThan(0);
   });
 
   it.skip(`REQ-BOARD-002 REQ-BOARD-005 ${SEEDS} seeds: one floor, void corners, rooms of 19+ hexes, necks of 1-2`, () => {
@@ -71,7 +71,7 @@ describe.each(LEVEL_KINDS)('the %s level board', (kind) => {
         expect(width, seed).toBeGreaterThanOrEqual(1);
         expect(width, seed).toBeLessThanOrEqual(2);
       }
-      const keys = new Set(built.map.tiles.map(({ coordinates }) => coordinateKey(coordinates)));
+      const keys = new Set(built.map.cells.map(({ coordinates }) => coordinateKey(coordinates)));
       const { width, height } = built.map;
       for (const columnIndex of [0, width - 1])
         for (const rowIndex of [0, height - 1])
@@ -79,7 +79,7 @@ describe.each(LEVEL_KINDS)('the %s level board', (kind) => {
     });
   });
 
-  it.skip(`REQ-BOARD-004 REQ-BOARD-006 ${SEEDS} seeds: every object is reachable and every rule is done or explained`, () => {
+  it(`REQ-BOARD-004 REQ-BOARD-006 ${SEEDS} seeds: every object is reachable and every rule is done or explained`, () => {
     eachBoard(kind, (built, seed) => {
       expect(Object.values(built.measures!.stepsToObject), seed).not.toContain(null);
       expect(built.measures!.stepsToObject, seed).toHaveProperty(WAY_ON[kind]);
@@ -117,7 +117,7 @@ describe.each(LEVEL_KINDS)('the %s level board', (kind) => {
       const { coordinates } = tileOf(built, WAY_ON[kind]);
       const deep = cellsOf(built, 'deep');
       const near = getHexNeighbors(coordinates).map((hex) =>
-        built.map.tiles.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(hex)),
+        built.map.cells.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(hex)),
       );
       expect(near, seed).toContain(undefined);
       const floor = near.filter(
@@ -153,7 +153,7 @@ describe('what stands on each level', () => {
       const tile = tileOf(built, HEXOBJECT_KEYS.DELVE_DESCENT);
       tile.isRevealed = true;
       expect(tokenOn(built.map, tile)?.hexobjectKey, seed).toBe(HEXOBJECT_KEYS.STONE_WALL);
-      expect(tokenOn(built.map, tile, 'COVERED')?.hexobjectKey, seed).toBe(
+      expect(concealedTokenOn(built.map, tile)?.hexobjectKey, seed).toBe(
         HEXOBJECT_KEYS.DELVE_DESCENT,
       );
       expect(isEnterableTile(built.map, tile.coordinates), seed).toBe(false);

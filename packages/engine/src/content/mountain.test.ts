@@ -48,10 +48,10 @@ describe('mountain (a rock wall you can mine through)', () => {
     (drawing) => {
       const { map } = buildStaticBoard(drawing, undefined, testGame());
       initFog(map);
-      const mineable = map.tiles.filter(
+      const mineable = map.cells.filter(
         (t) => tokenOn(map, t)?.hexobjectKey === HEXOBJECT_KEYS.MOUNTAIN,
       );
-      const border = map.tiles.filter((t) => t.terrain === 'mountain');
+      const border = map.cells.filter((t) => t.terrain === 'mountain');
 
       expect(mineable.length).toBeGreaterThan(20);
       expect(border.length).toBeGreaterThan(20);
@@ -63,11 +63,11 @@ describe('mountain (a rock wall you can mine through)', () => {
   it('a border mountain has no neighbour outside the shape that could be mined from beyond it', () => {
     const { map } = buildStaticBoard(SILESIA_BOARD, undefined, testGame());
     const mineableKeys = new Set(
-      map.tiles
+      map.cells
         .filter((t) => tokenOn(map, t)?.hexobjectKey === HEXOBJECT_KEYS.MOUNTAIN)
         .map((t) => `${t.coordinates.columnIndex}:${t.coordinates.rowIndex}`),
     );
-    for (const tile of map.tiles) {
+    for (const tile of map.cells) {
       const { columnIndex, rowIndex } = tile.coordinates;
       const onFrameEdge =
         columnIndex === 0 || rowIndex === 0 || columnIndex === 17 || rowIndex === 16;

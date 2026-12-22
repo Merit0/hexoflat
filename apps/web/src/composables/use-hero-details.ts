@@ -1,7 +1,6 @@
 import { computed } from 'vue';
 import { getScoutProgress, toRoman } from '@hexoflat/engine/hero-movement/scout-progression';
-import { BATTLE_ITEMS, battleItemOfHexobject } from '@hexoflat/engine/battle/battle-catalogue';
-import { THREAT_RULES } from '@hexoflat/engine/battle/threat';
+import { ITEM_TYPES } from '@hexoflat/engine/content/item-types.content';
 import { resolveHeroStats } from '@hexoflat/engine/tokens/equipment/hero-stats';
 import type { SkillProgress } from '@hexoflat/engine/skills/sacrifice-rules';
 import type { SkillRanks } from '@hexoflat/engine/skills/skill-rules';
@@ -13,7 +12,7 @@ import { resolveItemTooltip } from '@hexoflat/engine/utils/inventory/item-toolti
 import { resolveInventoryView } from '@hexoflat/engine/utils/inventory/traits-resolver';
 import { useHeroStore } from '@/stores/hero-store';
 import { useHeroInventoryStore, type InventoryItem } from '@/stores/hero-inventory-store';
-import { useBattleStore } from '@/stores/battle-store';
+import { useWorldMapStore } from '@/stores/world-map-store';
 import { itemLightName } from '@/render/token-look';
 import { SHIELD_SLOTS } from '@/constants/shield-slots';
 import { buildSkillTreeView, type SkillTreeView } from './skill-tree-view';
@@ -21,6 +20,7 @@ import { buildSkillTreeView, type SkillTreeView } from './skill-tree-view';
 export const HERO_PORTRAIT_URL = '/hero-asssets/human-hex.png';
 export const WILL_ICON_URL = '/board-assets/will-icon-image.png';
 export { SHIELD_SLOTS };
+const UNARMED_STRIKE = 1;
 
 export type HeroDetailsTab = 'state' | 'skills';
 export type HeroStatId = 'attack' | 'defense' | 'load' | 'victories';
@@ -120,8 +120,8 @@ function heartsView(input: HeroDetailsInput): NonNullable<HeroDetailsView['heart
 export function buildHeroDetails(input: HeroDetailsInput): HeroDetailsView {
   const scout = input.progressReady ? scoutView(input.steps) : null;
   const attack = Math.max(
-    input.weapon?.power ?? THREAT_RULES.unarmedPower,
-    input.shield?.power ?? THREAT_RULES.unarmedPower,
+    input.weapon?.power ?? UNARMED_STRIKE,
+    input.shield?.power ?? UNARMED_STRIKE,
   );
   const defense = round2(input.defense);
 
@@ -149,9 +149,8 @@ export function buildHeroDetails(input: HeroDetailsInput): HeroDetailsView {
   };
 }
 
-function battleStat(key: THexobjectKey, stat: 'power'): number {
-  const item = battleItemOfHexobject(key);
-  return item ? (BATTLE_ITEMS[item]?.[stat] ?? 0) : 0;
+function strikeOf(key: THexobjectKey): number {
+  return ITEM_TYPES.find((type) => type.key === key)?.strike ?? UNARMED_STRIKE;
 }
 
 function toHandItem(item: { key: THexobjectKey; token?: ItemToken }, skills: SkillRanks): HandItem {
@@ -168,14 +167,14 @@ function heldItem(item: InventoryItem | null, skills: SkillRanks): HeldItem | nu
   if (!item || item.key === HEXOBJECT_KEYS.HAND) return null;
   return {
     item: toHandItem(item, skills),
-    power: battleStat(item.key, 'power') || THREAT_RULES.unarmedPower,
+    power: strikeOf(item.key),
   };
 }
 
 export function useHeroDetails() {
   const heroStore = useHeroStore();
   const inventory = useHeroInventoryStore();
-  const battle = useBattleStore();
+  const world = useWorldMapStore();
 
   return computed<HeroDetailsView>(() => {
     const hero = heroStore.hero;
@@ -200,7 +199,7 @@ export function useHeroDetails() {
       extraShields: heroStore.extraShields,
       skills: knowledge?.skills ?? {},
       skillProgress: knowledge?.skillProgress ?? {},
-      skillsLocked: heroStore.isHeroMoving || battle.inBattle,
+      skillsLocked: heroStore.isHeroMoving || world.engaged,
       will: knowledge ? { current: knowledge.current, capacity: knowledge.capacity } : null,
       weapon: heldItem(equipped.weapon, skills),
       shield: heldItem(equipped.shield, skills),

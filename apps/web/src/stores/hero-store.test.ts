@@ -103,7 +103,7 @@ describe('moveHeroTo', () => {
 
   it('REQ-WB-1e displays the server refusal for an occupied hex', async () => {
     const { hero, held, from, target } = standInSilesia();
-    const tile = held.map.tiles.find(
+    const tile = held.map.cells.find(
       (cell) => coordinateKey(cell.coordinates) === coordinateKey(target),
     )!;
     const key = HEXOBJECT_KEYS.TREE;

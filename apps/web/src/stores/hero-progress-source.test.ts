@@ -6,7 +6,7 @@ import { apiClient } from '@/api/client';
 import { setAuthToken } from '@/api/auth-token';
 import { resetInventorySession } from '@/services/inventory/inventory-session';
 import { useHeroDetails } from '@/composables/use-hero-details';
-import { fakeWorldSnapshot } from '@/test-support/fake-battle-fixtures';
+import { fakeWorldSnapshot } from '@/test-support/fake-session';
 import { seedFakeSession } from '@/test-support/fake-session';
 import { useHeroStore } from './hero-store';
 

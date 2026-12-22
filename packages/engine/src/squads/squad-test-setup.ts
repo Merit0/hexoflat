@@ -9,8 +9,6 @@ import type { HexEngineState } from '../commands/apply-command';
 import { applyCommand } from '../commands/apply-command';
 import { createContext } from '../commands/command-test-context';
 import type { DomainEvent } from '../commands/types';
-import type { SquadLifecyclePayload } from '../battle/battle-commands';
-import { TEST_TOKEN_SECRET } from '../battle/battle-test-setup';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { putTestToken, testTokens } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
@@ -30,6 +28,7 @@ export function squadWorld(options: FixtureOptions): HexEngineState {
   const walls = new Set((options.walls ?? []).map(coordinateKey));
   const map = assembleHexMapModel({
     boardId: 'test',
+    mapId: 'test',
     tokens: testTokens(),
     boardColumns: 9,
     boardRows: 9,
@@ -42,14 +41,16 @@ export function squadWorld(options: FixtureOptions): HexEngineState {
       return { exists: true, ...(squad ? { hexobject: { hexobjectKey: squad } } : {}) };
     },
   });
-  for (const tile of map.tiles) {
+  for (const tile of map.cells) {
     const object = tokenOn(map, tile);
     if (!object) continue;
-    object.id = fixtureTokenId(object.hexobjectKey, tile.coordinates);
-    putTestToken(map, tile, object);
+    putTestToken(map, tile, {
+      ...object,
+      id: fixtureTokenId(object.hexobjectKey, tile.coordinates),
+    });
   }
   const hidden = new Set((options.hidden ?? []).map(coordinateKey));
-  for (const tile of map.tiles) tile.isRevealed = !hidden.has(coordinateKey(tile.coordinates));
+  for (const tile of map.cells) tile.isRevealed = !hidden.has(coordinateKey(tile.coordinates));
   const knowledge = createKnowledgeState(HERO);
   knowledge.current = options.will ?? 20;
   return {
@@ -72,7 +73,6 @@ export function squadWorld(options: FixtureOptions): HexEngineState {
       moving: false,
       atBook: false,
     },
-    loot: { seed: TEST_TOKEN_SECRET.seed, sourceId: TEST_TOKEN_SECRET.mapId },
   };
 }
 
@@ -93,24 +93,6 @@ export function hexAction(
       type: 'START_HEX_ACTION',
       payload: { heroId: HERO, coordinates: at, actionType, toolKey, now },
     },
-    createContext(),
-  ).events;
-}
-
-type LifecycleInput = SquadLifecyclePayload extends infer P
-  ? P extends SquadLifecyclePayload
-    ? Omit<P, 'heroId' | 'atMs'>
-    : never
-  : never;
-
-export function lifecycle(
-  state: HexEngineState,
-  payload: LifecycleInput,
-  atMs = 1000,
-): DomainEvent[] {
-  return applyCommand(
-    state,
-    { type: 'BATTLE', payload: { heroId: HERO, atMs, ...payload } },
     createContext(),
   ).events;
 }

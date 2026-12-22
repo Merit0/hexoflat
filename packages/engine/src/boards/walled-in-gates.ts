@@ -22,7 +22,7 @@ export function isGateCell(cell: BoardCell, board?: BoardCells): boolean {
 
 export function walledInGates<T extends BoardCell>(board: BoardCells<T>): T[] {
   const cells = cellIndexOf(board);
-  return board.tiles.filter(
+  return board.cells.filter(
     (cell) =>
       isGateCell(cell, board) &&
       enterableNeighbours(cells, cell.coordinates, HERO_ARRIVAL, board).length === 0,
@@ -45,7 +45,7 @@ export function assertGatesStandable(board: BoardCells, drawingId: string): void
 
 export function walledInExits<T extends BoardCell>(board: BoardCells<T>): T[] {
   const cells = cellIndexOf(board);
-  return board.tiles.filter(
+  return board.cells.filter(
     (cell) =>
       !!cell.exit && enterableNeighbours(cells, cell.coordinates, HERO_ARRIVAL, board).length === 0,
   );

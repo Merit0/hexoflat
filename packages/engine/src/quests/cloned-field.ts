@@ -19,7 +19,7 @@ export interface SeekerEntrance {
 }
 
 function backgroundOf(world: Pick<ServerWorld, 'map'>, doorKey: string): string {
-  const tiles = world.map.tiles;
+  const tiles = world.map.cells;
   const ground = tiles.find(
     (tile) =>
       isTerrainPassable(tile.terrain) &&
@@ -44,7 +44,7 @@ export function cloneWorldField(
     dropContext: worldDropContext(world),
     background: backgroundOf(world, doorKey),
     exit: { columnIndex: door.columnIndex, rowIndex: door.rowIndex },
-    tiles: world.map.tiles.map((tile) => {
+    tiles: world.map.cells.map((tile) => {
       const hex = {
         columnIndex: tile.coordinates.columnIndex,
         rowIndex: tile.coordinates.rowIndex,

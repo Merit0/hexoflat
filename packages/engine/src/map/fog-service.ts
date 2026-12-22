@@ -9,11 +9,11 @@ export const BASE_FOG_RADIUS = 1;
 
 export function initFog(map: HexMapModel): IHexCoordinates[] {
   const revealed = map.fogPolicy === 'ALL_REVEALED';
-  for (const tile of map.tiles)
+  for (const tile of map.cells)
     tile.isRevealed =
       revealed || isTerrainAlwaysVisible(tile.terrain) || !!tokenOn(map, tile)?.alwaysVisible;
 
-  return map.tiles.map((tile) => tile.coordinates);
+  return map.cells.map((tile) => tile.coordinates);
 }
 
 export function revealEntryTile(map: HexMapModel): IHexCoordinates | null {
@@ -24,7 +24,7 @@ export function revealEntryTile(map: HexMapModel): IHexCoordinates | null {
   const entryCoordinates = entryPlacement?.coordinates?.[0];
   if (!entryCoordinates) return null;
 
-  const tile = map.tiles.find(
+  const tile = map.cells.find(
     (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(entryCoordinates),
   );
   if (!tile) return null;

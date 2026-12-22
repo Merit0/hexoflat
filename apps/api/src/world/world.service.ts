@@ -15,10 +15,8 @@ import {
   answerEffortStep,
   installQuestEntrances,
   parseQuestRunDoc,
-  battleWorld,
   clientWorldSnapshotSchema,
   cellCoordinatesSchema,
-  serverBattleView,
   catalogueBoardSource,
   openBoard,
   isWorldCommandType,
@@ -30,8 +28,6 @@ import {
   serializeWorld,
   worldWalkSchema,
   tickWorld,
-  type BattleStep,
-  type BattleWorldOutcome,
   type DomainEvent,
   type Presence,
   type ProgressState,
@@ -45,7 +41,6 @@ import {
   type WorldRun,
   closePortalWorld,
   enterPortalWorld,
-  fleePortalWorld,
   enterRefusal,
   relocateFixtureSchema,
   openPortalWorld,
@@ -53,9 +48,6 @@ import {
   createDelveWorld,
   currentLevelOf,
   enterDelveFixture,
-  leaveLostLevel,
-  homeOf,
-  journeyOf,
   type WorldFinders,
 } from '@hexoflat/engine';
 import { trackGameDay } from '@hexoflat/engine/game-day/game-day';
@@ -68,8 +60,6 @@ import {
   type LocationKey,
   type SurfaceLocationKey,
 } from '@hexoflat/engine/registry/location-key';
-import { BATTLE_RULES, type BattleRules } from '@hexoflat/engine/battle/battle-content';
-import { applyBattleFixture, battleFixtureSchema } from '@hexoflat/engine/battle/battle-fixtures';
 import {
   applyWorldFixture,
   delveSeedFixtureSchema,
@@ -77,8 +67,9 @@ import {
   worldFixtureSchema,
 } from '@hexoflat/engine/world/world-fixtures';
 import { resetDelvesWorld } from '@hexoflat/engine/world/reset-delves-world';
+import { homeOf, journeyOf } from '@hexoflat/engine/world/journey';
+import { releaseLostDelve } from '@hexoflat/engine/delves/release-lost-delve';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
-import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
 import {
   projectSquadEvents,
   projectTokenEvents,
@@ -101,6 +92,7 @@ import { HeroesService } from '../heroes/heroes.service';
 import type { GameBoards } from '@hexoflat/engine/world/game-boards';
 import {
   deleteWorldDocuments,
+  expeditionGame,
   gameBoardsOf,
   heroSightOf,
   loadWorldDocument,
@@ -118,7 +110,6 @@ import {
   loadAggregates,
   loadAggregatesForUpdate,
   projectAggregate,
-  type LoadedAggregate,
   saveAggregate,
   type Tx,
 } from '../player/aggregate-store';
@@ -131,12 +122,7 @@ import {
   type ProjectedAggregates,
 } from '../player/player-command.types';
 
-import {
-  battleIdForWorld,
-  reachOnHeldWorld,
-  trackWorldProgress,
-  worldEventSource,
-} from './world-command-outcome';
+import { reachOnHeldWorld, trackWorldProgress, worldEventSource } from './world-command-outcome';
 
 const responseAggregateSchema = z.strictObject({
   revision: z.number().int().nonnegative(),
@@ -177,14 +163,6 @@ const worldReceiptSchema = baseWorldResponseSchema.pick({ hero: true, revealed: 
 const worldOutcomeResponseSchema = baseWorldResponseSchema.extend({
   walk: worldReceiptSchema.shape.walk,
   reach: worldReachSchema,
-  steps: z
-    .array(
-      z.strictObject({
-        events: baseWorldResponseSchema.shape.events,
-        battle: z.custom<BattleStep['battle']>(),
-      }),
-    )
-    .optional(),
 });
 
 const earlyRefusalCodeSchema = z.enum(['QUEST_OPEN', 'MAP_MISMATCH', 'HERO_ELSEWHERE', 'NO_WORLD']);
@@ -192,7 +170,6 @@ const noWorldResponseSchema = worldOutcomeResponseSchema.extend({
   hero: z.null(),
   reach: z.never().optional(),
   walk: z.never().optional(),
-  steps: z.never().optional(),
   tokenEvents: z.never().optional(),
   touched: z.never().optional(),
   travel: z.never().optional(),
@@ -335,13 +312,12 @@ function worldOutcomeOf(
 interface LoadInput {
   expeditionId: string;
   heroId: string;
-  now: number;
   presence: Presence | null;
 }
 
 async function loadWorld(tx: Tx, input: LoadInput, mapId: string) {
-  const { expeditionId, heroId, now, presence } = input;
-  return loadWorldDocument(tx, { expeditionId, heroId, mapId, now, presence });
+  const { expeditionId, heroId, presence } = input;
+  return loadWorldDocument(tx, { expeditionId, heroId, mapId, presence });
 }
 
 async function saveWorld(tx: Tx, expeditionId: string, world: ServerWorld): Promise<void> {
@@ -385,20 +361,19 @@ async function surfaceWorld(
     {
       heroId,
       sight: await heroSightOf(tx, heroId),
-      game: gameBoardsOf(tx),
+      game: await expeditionGame(tx, expeditionId),
     },
   );
 }
 
 async function heldLevel(tx: Tx, input: PlaceInput): Promise<ServerWorld | null> {
-  const { expeditionId, heroId, progress, now } = input;
+  const { expeditionId, heroId, progress } = input;
   const { presence } = progress;
   if (!isDelveLocation(presence?.locationKey)) return null;
   return loadWorldDocument(tx, {
     expeditionId,
     heroId,
     mapId: presence.mapId,
-    now,
     presence,
     delves: progress.delves,
   });
@@ -407,7 +382,6 @@ async function heldLevel(tx: Tx, input: PlaceInput): Promise<ServerWorld | null>
 const loadInputOf = (input: PlaceInput): LoadInput & Pick<PlaceInput, 'index'> => ({
   expeditionId: input.expeditionId,
   heroId: input.heroId,
-  now: input.now,
   index: input.index,
   presence: input.progress.presence,
 });
@@ -544,8 +518,6 @@ export class WorldService {
     @Inject(HeroesService) private readonly heroes: HeroesService,
   ) {}
 
-  battleRules: BattleRules = BATTLE_RULES;
-
   async execute(userId: string, raw: unknown): Promise<WorldResponse> {
     if (JSON.stringify(raw ?? null).length > MAX_COMMAND_BYTES) {
       throw new PlayerCommandError('PAYLOAD_TOO_LARGE');
@@ -568,24 +540,11 @@ export class WorldService {
       const game = gameBoardsOf(tx);
       const before = new Map<string, ReturnType<typeof visibleTokenSpots>>();
       const source = new Map<string, ReturnType<typeof worldEventSource>['visibility']>();
-      let battleVisible = false;
       const prepare = (world: ServerWorld) => {
         game.tokenEvents.drain();
         const { visibility, spots } = worldEventSource(world);
         source.set(world.mapId, visibility);
         before.set(world.mapId, spots);
-        if (world.engagement) {
-          const visibleIds = new Set(spots.values());
-          battleVisible = world.engagement.squadIds.every((id) => visibleIds.has(id));
-        }
-        if (world.battle && battleVisible) {
-          const id = world.battle.boardId;
-          const map = game.boardOf(id);
-          if (map) {
-            source.set(id, 'UNFOGGED');
-            before.set(id, visibleTokenSpots(map, 'UNFOGGED'));
-          }
-        }
         return spots;
       };
       const response = await this.run(
@@ -596,8 +555,6 @@ export class WorldService {
       const events = game.tokenEvents.drain();
       let tokenEvents: ClientTokenEvent[] | undefined;
       if (events.length && response.result === 'applied' && source.size) {
-        const battle = response.steps?.at(-1)?.battle;
-        if (battle && battleVisible) source.set(battleBoardMapId(battle.id), 'UNFOGGED');
         const after = new Map<string, ReturnType<typeof visibleTokenSpots>>();
         for (const [id, visibility] of source) {
           const map = game.boardOf(id);
@@ -607,7 +564,7 @@ export class WorldService {
       }
       return buildWorldResponse(
         tx,
-        { expeditionId, heroId, now: Date.now() },
+        { expeditionId, heroId },
         tokenEvents?.length ? { ...response, tokenEvents } : response,
       );
     });
@@ -786,7 +743,7 @@ export class WorldService {
       return respond('rejected', mismatch, [], null);
     }
     world = presence
-      ? await loadWorld(tx, { expeditionId, heroId, now, presence }, presence.mapId)
+      ? await loadWorld(tx, { expeditionId, heroId, presence }, presence.mapId)
       : null;
     if (!world || !presence) {
       await journal('rejected', [], 'NO_WORLD', null);
@@ -808,15 +765,12 @@ export class WorldService {
       command.type === 'DEV_RESET_DELVES' ||
       command.type === 'WORLD_TRAVEL' ||
       command.type === 'WORLD_PORTAL_ENTER' ||
-      command.type === 'WORLD_PORTAL_FLEE' ||
-      command.type === 'WORLD_PORTAL_CLOSE' ||
-      (command.type === 'WORLD_BATTLE' && command.payload.kind === 'close');
+      command.type === 'WORLD_PORTAL_CLOSE';
     const finders = needsFinders
-      ? await worldFinders(tx, { expeditionId, heroId, index, now, presence }, world)
+      ? await worldFinders(tx, { expeditionId, heroId, index, presence }, world)
       : noFinders(gameBoardsOf(tx));
     const spots = prepareTokenEvents(world);
     projection.visibleSquadIds = [...spots.values()];
-    if (world.battle) projection.battleId = world.battle.id;
     const previouslyHidden = hiddenCellsOf(world.map);
     const movement = movementOf(run, command);
     const walked = movement.kind === 'walk' ? movement : undefined;
@@ -824,7 +778,7 @@ export class WorldService {
     if (walked?.walk.stopReason === 'MAP_CONNECTOR') {
       const crossingFinders = await worldFinders(
         tx,
-        { expeditionId, heroId, index, now, presence },
+        { expeditionId, heroId, index, presence },
         world,
       );
       const crossing: TravelRun = {
@@ -840,7 +794,6 @@ export class WorldService {
       command.type === 'DEV_RESET_DELVES' ||
       command.type === 'WORLD_TRAVEL' ||
       command.type === 'WORLD_PORTAL_ENTER' ||
-      command.type === 'WORLD_PORTAL_FLEE' ||
       crossed?.ok
     ) {
       const travelRun: TravelRun & PortalRun = { ...run, ...finders };
@@ -860,9 +813,7 @@ export class WorldService {
                       { ...travelRun, delveAccess: readDevDelveAccess() },
                       command.payload.via,
                     )
-                  : command.type === 'WORLD_PORTAL_FLEE'
-                    ? fleePortalWorld(travelRun, command.payload)
-                    : enterPortalWorld(travelRun),
+                  : enterPortalWorld(travelRun),
                 now,
               );
       if (!travelled.ok) {
@@ -947,44 +898,6 @@ export class WorldService {
       };
       return walk ? { ...response, walk } : response;
     }
-    if (command.type === 'WORLD_BATTLE') {
-      const fought = trackWorldProgress(
-        progress.state,
-        battleWorld({ ...run, ...finders }, command.payload, this.battleRules),
-        now,
-      );
-      if (!fought.ok) {
-        const response = respond('rejected', fought.code, fought.events, world);
-        await journal('rejected', fought.events, fought.code, null, {
-          hero: response.hero,
-          revealed: response.revealed,
-        });
-        return response;
-      }
-      const committed = await this.commitBattle(tx, {
-        expeditionId,
-        heroId,
-        commandId,
-        index,
-        progress,
-        inventory,
-        fought,
-      });
-      await journal('applied', fought.events, null, committed.progressRevision);
-      return {
-        commandId,
-        ...committed.response,
-        current: { ...fought, world: fought.respawn?.destination ?? fought.world },
-        revealed: fought.respawn
-          ? []
-          : revealedCellsOf(fought.world, previouslyHidden, boardView()),
-        events: projectSquadEvents(fought.events, projection),
-        steps: fought.steps.map((step) => ({
-          ...step,
-          events: projectSquadEvents(step.events, projection),
-        })),
-      };
-    }
     const outcome = worldOutcomeOf(run, command, finders, movement, progress.state);
     const aggregates: ProjectedAggregates = {};
     if (
@@ -1044,8 +957,6 @@ export class WorldService {
     });
     await saveWorld(tx, expeditionId, outcome.world);
     for (const other of outcome.touched ?? []) await saveWorld(tx, expeditionId, other);
-    const battleId = battleIdForWorld(outcome.world, outcome.events);
-    if (battleId) projection.battleId = battleId;
     const hero = publicHeroPlaceOf(outcome.world);
     const revealed = revealedCellsOf(outcome.world, previouslyHidden, boardView());
     const walk =
@@ -1083,104 +994,6 @@ export class WorldService {
     await writeWorldIndex(tx, expeditionId, withDelvesOf(index, progress.delves));
   }
 
-  private async commitBattle(
-    tx: Tx,
-    input: {
-      expeditionId: string;
-      heroId: string;
-      commandId: string | null;
-      index: WorldIndex;
-      progress: LoadedAggregate<'progress'>;
-      inventory: LoadedAggregate<'inventory'>;
-      fought: Extract<BattleWorldOutcome, { ok: true }>;
-    },
-  ): Promise<{
-    progressRevision: number;
-    response: Omit<z.infer<typeof baseWorldResponseSchema>, 'commandId' | 'revealed'> & {
-      steps: BattleStep[];
-    };
-  }> {
-    const { expeditionId, heroId, commandId, index, progress, inventory, fought } = input;
-    const progressRevision = await saveAggregate(
-      tx,
-      heroId,
-      'progress',
-      progress.revision,
-      fought.progress,
-    );
-    const aggregates: ProjectedAggregates = {
-      progress: projectAggregate({
-        ...progress,
-        revision: progressRevision,
-        state: fought.progress,
-      }),
-    };
-    const inventoryChanged = JSON.stringify(fought.inventory) !== JSON.stringify(inventory.state);
-    if (inventoryChanged) {
-      const revision = await saveAggregate(
-        tx,
-        heroId,
-        'inventory',
-        inventory.revision,
-        fought.inventory,
-      );
-      aggregates.inventory = projectAggregate({
-        ...inventory,
-        revision,
-        state: fought.inventory,
-      });
-      const entries = ledgerEntriesFor(fought.events, inventory.state);
-      if (commandId && entries.length > 0) {
-        await tx
-          .insert(itemLedger)
-          .values(entries.map((entry) => ({ heroId, commandId, ...entry })));
-      }
-    } else {
-      aggregates.inventory = projectAggregate(inventory);
-    }
-
-    const { respawn } = fought;
-    let current = fought.world;
-    const touched: ServerWorld[] = [];
-    if (respawn) {
-      const { departed, destination, removed } = respawn;
-      await saveWorlds(tx, expeditionId, [...respawn.touched, departed, destination], removed);
-      await this.indexWorlds(tx, expeditionId, index, fought.progress, destination);
-      touched.push(
-        ...[departed, ...respawn.touched].filter((other) => !removed.includes(other.mapId)),
-      );
-      current = respawn.destination;
-    } else {
-      await saveWorld(tx, expeditionId, fought.world);
-    }
-    return {
-      progressRevision,
-      response: {
-        result: 'applied',
-        ...(fought.rejected ? { code: fought.rejected } : {}),
-        events: fought.events,
-        effects: [],
-        steps: fought.steps,
-        serverNowMs: fought.serverNowMs,
-        engagement: projectEngagementForClient(fought.world.engagement),
-        touched: touched.map((other) => ({
-          locationKey: other.locationKey,
-          world: clientWorld(other, fought),
-        })),
-        ...(respawn
-          ? {
-              travel: {
-                locationKey: respawn.destination.locationKey,
-                world: clientWorld(respawn.destination, fought),
-              },
-            }
-          : {}),
-        hero: publicHeroPlaceOf(current),
-        aggregates,
-      },
-    };
-  }
-
   async ensure(userId: string, heroId: string, locationKey: LocationKey): Promise<unknown> {
     const hero = await this.heroes.findOwned(heroId, userId);
     if (!hero) throw new PlayerCommandError('FORBIDDEN');
@@ -1206,56 +1019,34 @@ export class WorldService {
     });
   }
 
-  async settleDefeat(userId: string, heroId: string): Promise<void> {
+  async recoverLostBoard(userId: string, heroId: string): Promise<void> {
     const hero = await this.heroes.findOwned(heroId, userId);
     if (!hero) throw new PlayerCommandError('FORBIDDEN');
     const expeditionId = await ensureExpedition(this.db, userId, heroId);
     await this.db.transaction(async (tx) => {
       await lockExpedition(tx, expeditionId);
-      await createInitialAggregates(tx, heroId);
-      const { progress, inventory } = await loadAggregatesForUpdate(tx, heroId, AGGREGATE_KINDS);
-      const mapId = progress?.state.presence?.mapId;
-      if (!progress || !inventory || !mapId) return;
-      const now = Date.now();
+      const { progress, inventory } = await loadAggregatesForUpdate(tx, heroId, [
+        'progress',
+        'inventory',
+      ]);
+      const presence = progress?.state.presence ?? null;
+      if (!progress || !inventory || !isDelveLocation(presence?.locationKey)) return;
       const index = await readWorldIndex(tx, expeditionId);
-      const place = { expeditionId, heroId, index, now, presence: progress.state.presence };
-      const world = await loadWorld(tx, place, mapId);
-      if (!world && isDelveLocation(progress.state.presence?.locationKey)) {
-        const homeBoard = homeOf(journeyOf(progress.state)).board;
-        const camp = await surfaceWorld(tx, place, homeBoard);
-        const home = leaveLostLevel(progress.state, camp, inventory.state);
-        await saveWorlds(tx, expeditionId, [camp], home.removed);
-        await this.indexWorlds(tx, expeditionId, index, home.progress, camp);
-        await saveAggregate(tx, heroId, 'progress', progress.revision, home.progress);
-        if (home.inventory !== inventory.state) {
-          await saveAggregate(tx, heroId, 'inventory', inventory.revision, home.inventory);
-        }
-        return;
-      }
-      if (world?.battle?.phase !== 'ended' || world.battle.outcome !== 'defeat') return;
-      const finders = await worldFinders(tx, place, world);
-      const fought = battleWorld(
-        {
-          world,
-          progress: structuredClone(progress.state),
-          inventory: structuredClone(inventory.state),
-          heroId,
-          now,
-          ...finders,
-        },
-        { kind: 'close', heroId },
-        this.battleRules,
-      );
-      if (!fought.ok) return;
-      await this.commitBattle(tx, {
+      if (await loadWorld(tx, { expeditionId, heroId, presence }, presence.mapId)) return;
+      const home = homeOf(journeyOf(progress.state)).board;
+      const released = releaseLostDelve(progress.state, inventory.state, presence.mapId);
+      const input = {
         expeditionId,
         heroId,
-        commandId: null,
-        index,
-        progress,
-        inventory,
-        fought,
-      });
+        index: withDelvesOf(index, released.progress.delves),
+        progress: released.progress,
+        now: Date.now(),
+      };
+      await placeHeroIn(tx, input, home);
+      await saveWorlds(tx, expeditionId, [], released.removed);
+      await saveAggregate(tx, heroId, 'progress', progress.revision, input.progress);
+      if (released.inventory !== inventory.state)
+        await saveAggregate(tx, heroId, 'inventory', inventory.revision, released.inventory);
     });
   }
 
@@ -1271,75 +1062,17 @@ export class WorldService {
       const mapId = progress?.state.presence?.mapId;
       if (!progress || !inventory || !mapId) return null;
       const now = Date.now();
-      let world = await loadWorldDocument(tx, {
+      const world = await loadWorldDocument(tx, {
         expeditionId,
         heroId,
         mapId,
-        now,
         presence: progress.state.presence,
         delves: progress.state.delves,
       });
       if (!world) return null;
-      let mover = { progress: progress.state, inventory: inventory.state };
-      if (world.battle) {
-        const settled = battleWorld(
-          {
-            world,
-            progress: structuredClone(progress.state),
-            inventory: structuredClone(inventory.state),
-            heroId,
-            now,
-            ...noFinders(gameBoardsOf(tx)),
-          },
-          { kind: 'sync', heroId },
-          this.battleRules,
-        );
-        if (settled.ok) {
-          await this.commitBattle(tx, {
-            expeditionId,
-            heroId,
-            commandId: null,
-            index: await readWorldIndex(tx, expeditionId),
-            progress,
-            inventory,
-            fought: settled,
-          });
-          world = settled.world;
-          mover = settled;
-        }
-      }
       return {
-        ...clientWorld(world, mover),
-        battleView: serverBattleView(world),
+        ...clientWorld(world, { progress: progress.state, inventory: inventory.state }),
         serverNowMs: now,
-      };
-    });
-  }
-
-  async battleFixture(userId: string, heroId: string, raw: unknown): Promise<unknown> {
-    if (!e2eFixturesEnabled()) throw new PlayerCommandError('FORBIDDEN');
-    const fixture = battleFixtureSchema.safeParse(raw);
-    if (!fixture.success) throw new PlayerCommandError('INVALID_COMMAND');
-    const hero = await this.heroes.findOwned(heroId, userId);
-    if (!hero) throw new PlayerCommandError('FORBIDDEN');
-    const expeditionId = await ensureExpedition(this.db, userId, heroId);
-    return this.db.transaction(async (tx) => {
-      await lockExpedition(tx, expeditionId);
-      const { progress } = await loadAggregatesForUpdate(tx, heroId, ['progress']);
-      const mapId = progress?.state.presence?.mapId;
-      const now = Date.now();
-      const presence = progress?.state.presence ?? null;
-      const world = mapId
-        ? await loadWorld(tx, { expeditionId, heroId, now, presence }, mapId)
-        : null;
-      if (!world?.battle) throw new PlayerCommandError('INVALID_COMMAND');
-      world.battle = applyBattleFixture(world.battle, fixture.data, now);
-      world.battle.turnClockMs = now;
-      await saveWorld(tx, expeditionId, world);
-      return {
-        battleView: serverBattleView(world),
-        serverNowMs: now,
-        taskCorrectOption: world.battle.task?.options.indexOf(world.battle.task.answer) ?? null,
       };
     });
   }
@@ -1357,9 +1090,9 @@ export class WorldService {
       if (!progress) throw new PlayerCommandError('INVALID_COMMAND');
       const mapId = progress.state.presence?.mapId;
       const presence = progress.state.presence ?? null;
-      const place = { expeditionId, heroId, now: Date.now(), presence };
+      const place = { expeditionId, heroId, presence };
       const world = mapId ? await loadWorld(tx, place, mapId) : null;
-      if (!world || world.battle) throw new PlayerCommandError('INVALID_COMMAND');
+      if (!world) throw new PlayerCommandError('INVALID_COMMAND');
       const previouslyHidden = hiddenCellsOf(world.map);
       const placed = applyWorldFixture(world, fixture.data);
       if (!placed) throw new PlayerCommandError('INVALID_COMMAND');

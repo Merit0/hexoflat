@@ -4,19 +4,13 @@ import { NO_GEAR } from '../map/hero-fog-test-setup';
 import type HexMapModel from '../map/models/hex-map-model';
 import { TokenRegistry } from '../map/models/token-registry';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { moveTokenBetweenBoards, testGame } from './game-boards-test-setup';
-import { JOURNEY_SCENARIOS } from './journey-scenarios-test-setup';
+import type { GameBoards } from './game-boards';
+import { moveTokenBetweenBoards, placeNewTestToken, testGame } from './game-boards-test-setup';
 import { createServerWorldWithoutHero } from './hero-presence-test-setup';
 import type { ServerWorld } from './server-world';
-import { tokenIdOn, tokenOn, tokensOnBoard } from './token-commands';
+import { bottomTokenOn, tokenIdOn, tokenOn, tokensOnBoard } from './token-commands';
 
-function placed(map: HexMapModel) {
-  return map.tiles.flatMap((tile) =>
-    [tokenOn(map, tile), tokenOn(map, tile, 'COVERED'), tokenOn(map, tile, 'ACTOR')].flatMap(
-      (object) => (object ? [object] : []),
-    ),
-  );
-}
+const placed = (map: HexMapModel) => tokensOnBoard(map);
 
 function heldObjects(value: unknown, seen = new Set<unknown>()): boolean {
   if (typeof value !== 'object' || value === null || seen.has(value)) return false;
@@ -27,54 +21,40 @@ function heldObjects(value: unknown, seen = new Set<unknown>()): boolean {
   return inner.some((item) => heldObjects(item, seen));
 }
 
-function camp(): ServerWorld {
-  return createServerWorldWithoutHero(
-    'camping',
-    'reg-camp',
+function board(locationKey: 'camping' | 'silesia', mapId: string, game: GameBoards): ServerWorld {
+  const world = createServerWorldWithoutHero(
+    locationKey,
+    mapId,
     'reg-seed',
     'reg-hero',
     NO_GEAR,
-    testGame(),
+    game,
   );
+  const ground = world.map.cells.find((tile) => tile.terrain === 'ground')!;
+  placeNewTestToken(world.map, ground, HEXOBJECT_KEYS.TREE);
+  return world;
 }
 
-function silesia(): ServerWorld {
-  return createServerWorldWithoutHero(
-    'silesia',
-    'reg-silesia',
-    'reg-seed',
-    'reg-hero',
-    NO_GEAR,
-    testGame(),
-  );
-}
+const camp = (game = testGame(), mapId = 'reg-camp') => board('camping', mapId, game);
+const silesia = (game = testGame()) => board('silesia', 'reg-silesia', game);
 
 describe('REQ-REG-01 one token registry per game state', () => {
-  it.skip.each(JOURNEY_SCENARIOS.map(({ name, play }) => [name, play] as const))(
-    'REQ-REG-01 %s: every loaded board shares the one registry and each placed id names one object',
-    (_, play) => {
-      const { table } = play();
-      const game = testGame();
-      const worlds = [...table.docs.values(), table.run.world];
-      for (const world of worlds) game.load(world);
-      const loaded = new Map(worlds.map((world) => [world.mapId, world]));
-      expect(game.loaded().sort()).toEqual([...loaded.keys()].sort());
-      const ids = new Set<string>();
-      for (const world of loaded.values()) {
-        expect(TokenRegistry.of(world.map)).toBe(game.tokens);
-        expect(heldObjects(world.map)).toBe(false);
-        for (const object of placed(world.map)) {
-          ids.add(object.id);
-          expect(game.tokenById(object.id)).toBe(object);
-          expect(game.placedOn(object.id)).toBe(world.mapId);
-        }
-      }
-      expect(ids.size).toBeGreaterThan(0);
-      expect(game.tokens.size).toBe(ids.size);
-    },
-  );
+  it('REQ-REG-01 every board of a game shares its registry and holds no token itself', () => {
+    const game = testGame();
 
-  it.skip('REQ-REG-01 two game states never share a registry', () => {
+    const worlds = [camp(game), silesia(game)];
+
+    expect(game.loaded()).toEqual(['reg-camp', 'reg-silesia']);
+    for (const world of worlds) {
+      const [token] = placed(world.map);
+      expect(TokenRegistry.of(world.map)).toBe(game.tokens);
+      expect(heldObjects(world.map)).toBe(false);
+      expect(game.tokenById(token.id)).toBe(token);
+      expect(game.placedOn(token.id)).toBe(world.mapId);
+    }
+  });
+
+  it('REQ-REG-01 two game states never share a registry', () => {
     const first = testGame();
     const second = testGame();
     first.load(camp());
@@ -83,26 +63,22 @@ describe('REQ-REG-01 one token registry per game state', () => {
     expect(first.tokens.size).toBe(second.tokens.size);
   });
 
-  it.skip('REQ-REG-01 loading a board adds its tokens, unloading takes them out', () => {
+  it('REQ-REG-01 loading a board adds its tokens, unloading takes them out', () => {
     const game = testGame();
-    const home = camp();
-    const field = silesia();
-    game.load(home);
-    const homeObjects = placed(home.map);
-    const campOnly = game.tokens.size;
-    expect(campOnly).toBe(homeObjects.length);
-    game.load(field);
-    expect(game.tokens.size).toBe(campOnly + placed(field.map).length);
+    const home = camp(game);
+    const [homeToken] = placed(home.map);
+    const field = silesia(game);
+    expect(game.tokens.size).toBe(2);
+
     game.unload(home.mapId);
-    expect(game.tokens.size).toBe(placed(field.map).length);
+
+    expect(game.tokens.size).toBe(1);
+    expect(placed(field.map)).toHaveLength(1);
     expect(TokenRegistry.of(home.map)).toBeNull();
-    for (const object of homeObjects) {
-      expect(game.tokenById(object.id)).toBeNull();
-      expect(game.tokens.holds(home.map, object.id)).toBe(true);
-    }
+    expect(game.tokenById(homeToken.id)).toBeNull();
   });
 
-  it.skip('REQ-REG-01 a board loaded again replaces its earlier copy', () => {
+  it('REQ-REG-01 a board loaded again replaces its earlier copy', () => {
     const game = testGame();
     const earlier = camp();
     const later = camp();
@@ -113,7 +89,7 @@ describe('REQ-REG-01 one token registry per game state', () => {
     for (const object of placed(later.map)) expect(game.tokenById(object.id)).toBe(object);
   });
 
-  it.skip('REQ-REG-01 a second object with a placed id is refused with TOKEN_ID_TAKEN', () => {
+  it('REQ-REG-01 a second object with a placed id is refused with TOKEN_ID_TAKEN', () => {
     const game = testGame();
     const home = camp();
     game.load(home);
@@ -127,19 +103,15 @@ describe('REQ-REG-01 one token registry per game state', () => {
 });
 
 describe('REQ-REG-02 a token moves between boards without a copy', () => {
-  it.skip('REQ-REG-02 only the ids on both boards change; the registry keeps the same object', () => {
+  it('REQ-REG-02 only the ids on both boards change; the registry keeps the same object', () => {
     const game = testGame();
-    const from = silesia();
-    const to = camp();
-    game.load(from);
-    game.load(to);
+    const from = silesia(game);
+    const to = camp(game);
     const size = game.tokens.size;
-    const source = from.map.tiles.find(
+    const source = from.map.cells.find(
       (tile) => tokenOn(from.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.TREE,
     )!;
-    const target = to.map.tiles.find(
-      (tile) => tokenIdOn(to.map, tile) === null && tokenIdOn(to.map, tile, 'COVERED') === null,
-    )!;
+    const target = to.map.cells.find((tile) => bottomTokenOn(to.map, tile) === null)!;
     const token = tokenOn(from.map, source)!;
     const id = token.id;
 

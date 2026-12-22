@@ -14,7 +14,7 @@ describe('saved Treasure Seeker geometry', () => {
 
   it.skip('records the public footprint of the 32×24 ring field', () => {
     const field = createTreasureField('quest-seed');
-    const visible = field.map.tiles.map((tile) => ({
+    const visible = field.map.cells.map((tile) => ({
       hex: tile.coordinates,
       region: tile.regionId,
       object: tokenOn(field.map, tile)?.hexobjectKey,
@@ -37,8 +37,8 @@ describe('saved Treasure Seeker geometry', () => {
 
 it.skip('pipeline owns real floor, border objects and a replacement door next to the start', () => {
   const field = createTreasureField('quest-seed');
-  const floor = field.map.tiles.filter((tile) => tile.regionId === 'field');
-  const border = field.map.tiles.filter((tile) => tile.regionId === 'border');
+  const floor = field.map.cells.filter((tile) => tile.regionId === 'field');
+  const border = field.map.cells.filter((tile) => tile.regionId === 'border');
   expect(floor).toHaveLength(field.floor.length);
   expect(floor.every((tile) => tokenIdOn(field.map, tile) === null)).toBe(true);
   expect(border).toHaveLength(42);
@@ -48,7 +48,7 @@ it.skip('pipeline owns real floor, border objects and a replacement door next to
   expect(doors).toHaveLength(1);
   expect(doors[0].coordinates).toEqual(field.exit);
   expect(
-    field.map.tiles.every(
+    field.map.cells.every(
       (tile) => tile.hexBackgroundImagePath === '/hex-assets/board-hexes/stone-hex.png',
     ),
   ).toBe(true);

@@ -29,7 +29,7 @@ Every rule that lives in the engine is automatically available to the server for
 import { pickRandom, type RandomNumberGenerator } from '../utils/random';
 ```
 
-Reason: identical inputs plus identical seed must reproduce identical outcomes, or replay, snapshots and authoritative co-op validation all break. Rules already written this way: `src/battle/initiative.ts` (via `deriveStream`), `src/boards/board-queries.ts`.
+Reason: identical inputs plus identical seed must reproduce identical outcomes, or replay, snapshots and authoritative co-op validation all break. Rules already written this way: `src/quests/trail.ts` (seeded generator), `src/boards/board-queries.ts`.
 
 Never widen a rule's signature to call `Math.random()` internally "just this once" — pass the generator in.
 
@@ -59,20 +59,20 @@ Rule of thumb:
 
 ## Where things live (`packages/engine/src/`)
 
-| Folder                                               | What                                                 |
-| ---------------------------------------------------- | ---------------------------------------------------- |
-| `commands/`                                          | Zod commands, `apply-command.ts`                     |
-| `aggregates/`                                        | player aggregates and their command schemas          |
-| `world/`                                             | server world, travel, presence, battle on the server |
-| `content/`, `dimensions/`                            | Zod content, versions, `DIMENSIONS`                  |
-| `boards/`, `map/`, `registry/`                       | board pipeline, map model, object registries         |
-| `delves/`, `effort/`, `game-day/`                    | cave entrances, effort steps, 500 Will day           |
-| `battle/`, `squads/`, `combat/`                      | battle, squad tokens, hearts and shields             |
-| `hero-movement/`, `portal/`, `skills/`, `knowledge/` | steps, portals, Path skills, Will and Hall           |
-| `inventory/`, `containers/`, `chests/`, `loot/`      | items, opening, loot rolls                           |
-| `tokens/`, `trade/`                                  | minted tokens, equipment, traders                    |
-| `quests/`                                            | quest board, sequences, Seeker                       |
-| `utils/`                                             | seeded RNG, hashing, `assert-never`                  |
+| Folder                                               | What                                         |
+| ---------------------------------------------------- | -------------------------------------------- |
+| `commands/`                                          | Zod commands, `apply-command.ts`             |
+| `aggregates/`                                        | player aggregates and their command schemas  |
+| `world/`                                             | server world, travel, presence, croupier     |
+| `content/`, `dimensions/`                            | Zod content, versions, `DIMENSIONS`          |
+| `boards/`, `map/`, `registry/`                       | board pipeline, map model, object registries |
+| `delves/`, `effort/`, `game-day/`                    | cave entrances, effort steps, 500 Will day   |
+| `squads/`, `combat/`                                 | squad tokens, hearts and shields             |
+| `hero-movement/`, `portal/`, `skills/`, `knowledge/` | steps, portals, Path skills, Will and Hall   |
+| `inventory/`, `containers/`, `chests/`, `loot/`      | items, opening, loot rolls                   |
+| `tokens/`, `trade/`                                  | minted tokens, equipment, traders            |
+| `quests/`                                            | quest board, sequences, Seeker               |
+| `utils/`                                             | seeded RNG, hashing, `assert-never`          |
 
 ## Topics: read on demand
 
@@ -83,7 +83,7 @@ Read only the file of the topic you touch. Paths are relative to this skill.
 | Adding a command                   | `references/new-command.md`          | you add or change a command or event, a skill/portal rule, or Will capacity; also after any engine edit that web or e2e must see |
 | Dimensions and token type          | `references/dimensions.md`           | you touch `dimension`, sharing, base items, `tokenType`, `DIMENSIONS`, saved-family readers                                      |
 | Prices and traders                 | `references/trade.md`                | you touch `coinPrice`, `src/trade/`, traders, refresh, discounts, buyback                                                        |
-| Battle and squads                  | `references/battle.md`               | you touch `src/battle/`, `src/squads/`, the battle on the server, block window, AI, balance                                      |
+| Battle and squads                  | `references/battle.md`               | you touch `src/squads/` or restore the deleted battle                                                                            |
 | Inventory and stash                | `references/inventory-stash.md`      | you touch `src/inventory/`, transfers, chests of the camp stash                                                                  |
 | Player aggregates and server world | `references/server-world.md`         | you touch `src/aggregates/`, `src/world/`, presence, travel, projections and reach of the world                                  |
 | Quests and game day                | `references/quests.md`               | you touch `src/quests/`, `src/game-day/`, the quest board, offers, Treasure Seeker, its field or entrances                       |

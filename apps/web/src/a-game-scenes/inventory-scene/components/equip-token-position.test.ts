@@ -2,12 +2,6 @@ import * as servedWorld from '@/services/world/served-world';
 import { refusedWorldCommand } from '@/services/inventory/world-command-result';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { showFakeHeroAt } from '@/test-support/fake-session';
-import { useBattleStore } from '@/stores/battle-store';
-import { testDeploy } from '@/stores/battle-store.fixture';
-import { battleWith, hero, skeleton } from '@hexoflat/engine/battle/battle-test-setup';
-import { projectBattleForViewer } from '@hexoflat/engine/battle/projection';
-import { damageAndCheckBattleEnd } from '@hexoflat/engine/battle/battle-end';
-import { battleUi, resetBattleUi } from '@/composables/battle-ui-state';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, nextTick, type App } from 'vue';
 import type { InventoryItem } from '@/stores/hero-inventory-store';
@@ -19,7 +13,6 @@ import type { QuestProjection } from '@hexoflat/engine/quests/projection';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
 import EquipToken from './equip-token.vue';
-import { participantsOf, hpOf } from '@hexoflat/engine/battle/participants';
 
 const worldPosition = { columnIndex: 2, rowIndex: 3 };
 const questPosition = { columnIndex: 18, rowIndex: 16 };
@@ -33,7 +26,6 @@ function mountToken(item: InventoryItem) {
 }
 
 beforeEach(() => {
-  resetBattleUi();
   localStorage.clear();
   pinia = createPinia();
   setActivePinia(pinia);
@@ -44,7 +36,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  resetBattleUi();
   app.unmount();
   host.remove();
   questRun.value = null;
@@ -79,27 +70,6 @@ describe('Inventory hand position on the active map', () => {
       expect(tool.isDragging).toBe(true);
     },
   );
-});
-
-describe('Inventory USE on the hand in a battle', () => {
-  beforeEach(mountHand);
-
-  it.each([false, true])('only activates the hand when all enemies are dead: %s', async (won) => {
-    const creatures = [
-      hero({ columnIndex: 9, rowIndex: 8 }),
-      skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
-    ];
-    const store = useBattleStore();
-    store.prepare(testDeploy(creatures), ['hero']);
-    const state = battleWith(creatures);
-    if (won)
-      damageAndCheckBattleEnd(state, participantsOf(state)[1], hpOf(participantsOf(state)[1]));
-    store.projection = projectBattleForViewer(state, 'heroes');
-    await nextTick();
-    host.querySelector<HTMLButtonElement>('button')!.click();
-    expect(battleUi.stage).toBe(won ? 'action' : 'move');
-    expect(battleUi.hand).toBe(won ? 'right' : null);
-  });
 });
 
 describe('Inventory USE on the Return Scroll', () => {

@@ -39,7 +39,7 @@ function springsOn(seed: string): number {
     boardId: SOMETIMES_FOREIGN.id,
     seed,
     game: testGame(),
-  }).map.tiles.filter(
+  }).map.cells.filter(
     (tile) =>
       tokenOn(
         runBoardPipeline(SOMETIMES_FOREIGN, {

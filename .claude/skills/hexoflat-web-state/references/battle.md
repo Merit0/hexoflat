@@ -1,5 +1,7 @@
 # Battle tab and squads
 
+> **Deleted in B-1 (2026-12-22).** All battle code, web and engine (`src/battle/`, `WORLD_BATTLE`, `WORLD_PORTAL_FLEE`, battle tab, battle board, fixtures, tests), last exists at `f1593dbf`. Restore with the squads group on Placement + Croupier. Still live: `world-map-store` getter `engaged` (replaces `battleStore.inBattle`) and `hero-store.announceAmbush`. The rest of this file describes that revision.
+
 ## Worked example: the battle tab (B5)
 
 - `stores/battle-store.ts` is the store contract in practice: it holds the battle (single-player, the web is authoritative), a `deploy` (setup + zones before START BATTLE), `localHeroIds`, the last hero batch (`lastHeroEvents`, for the hint line and defend results) and an event `queue` for animations (`takeEvents()`). Its actions only send `BATTLE` commands (`act`, `actAll` for multi-step paths, `runEnemyTurn`) or `startBattle`; no rule, no timer, no other store. `projection` is always `projectBattleForViewer(battle, 'heroes')`, and queued events go through `projectBattleEvent`, so the hidden strike side never reaches the UI.

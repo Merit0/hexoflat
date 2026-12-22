@@ -1,142 +1,48 @@
 import { z } from 'zod';
-import { Complexity } from '../enums/complexity';
-import HexMapModel, {
-  type ISerializedHexMap,
-  type ISerializedHexTile,
-} from '../map/models/hex-map-model';
+import type HexMapModel from '../map/models/hex-map-model';
 import { coordinateKey } from '../utils/hex-utils';
-import { BoardDocumentError, boardDocumentCellSchema } from './board-document';
+import { boardDocumentCellSchema } from './board-document';
 
-export const STATIC_WORLD_FORMAT = 'static-board-cells' as const;
+export const STATIC_WORLD_FORMAT = 'static-board-cells-v2' as const;
 
-const cellFields = boardDocumentCellSchema.shape;
-const cellPatchSchema = z.strictObject({
-  imagePath: z.string().optional(),
-  tileKey: z.string().nullable().optional(),
-  movementBlocked: z.literal(true).nullable().optional(),
-  pendingAction: cellFields.pendingAction.nullable(),
-  terrain: cellFields.terrain.nullable(),
-  exit: cellFields.exit.nullable(),
-  regionId: cellFields.regionId.nullable(),
-  secretPathNumber: cellFields.secretPathNumber.nullable(),
-});
-type CellPatch = z.infer<typeof cellPatchSchema>;
 const cellKeySchema = z.string().regex(/^\d+:\d+$/);
+const cellStateSchema = z.strictObject({
+  pendingAction: boardDocumentCellSchema.shape.pendingAction.unwrap(),
+});
 
 export const staticBoardStateSchema = z.strictObject({
   schemaVersion: z.string().min(1),
-  nextTokenSerial: z.number().int().min(1),
   revealed: z.array(cellKeySchema),
-  cells: z.record(cellKeySchema, cellPatchSchema),
+  cells: z.record(cellKeySchema, cellStateSchema),
 });
 export type StaticBoardState = z.infer<typeof staticBoardStateSchema>;
 
-export type StaticBoardChanges = Omit<StaticBoardState, 'schemaVersion' | 'nextTokenSerial'>;
+type StaticBoardChanges = Omit<StaticBoardState, 'schemaVersion'>;
 
-const UNPATCHED_CELL_FIELDS = new Set(['isRevealed', 'coordinates']);
-const OPTIONAL_CELL_FIELDS = new Set([
-  'movementBlocked',
-  'terrain',
-  'exit',
-  'regionId',
-  'secretPathNumber',
-]);
-
-function canonical(value: unknown): string {
-  return JSON.stringify(value, (_key, field: unknown) =>
-    field && typeof field === 'object' && !Array.isArray(field)
-      ? Object.fromEntries(
-          Object.entries(field as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)),
-        )
-      : field,
-  );
-}
-
-const sameValue = (a: unknown, b: unknown) => canonical(a ?? null) === canonical(b ?? null);
-
-const cellOf = (tile: ISerializedHexTile): string => coordinateKey(tile.coordinates!);
-
-function cellPatch(drawn: ISerializedHexTile, live: ISerializedHexTile): CellPatch | null {
-  const fields = new Set([...Object.keys(drawn), ...Object.keys(live)]);
-  const patch: Record<string, unknown> = {};
-  for (const field of fields) {
-    if (UNPATCHED_CELL_FIELDS.has(field)) continue;
-    const before = (drawn as Record<string, unknown>)[field];
-    const after = (live as Record<string, unknown>)[field];
-    if (!sameValue(before, after)) patch[field] = after ?? null;
-  }
-  return Object.keys(patch).length ? patch : null;
-}
-
-export function diffStaticBoard(
-  schema: ISerializedHexMap,
-  live: ISerializedHexMap,
-): StaticBoardChanges {
-  const drawnTiles = new Map(schema.tiles.map((tile) => [cellOf(tile), tile]));
-  const cells: Record<string, CellPatch> = {};
+export function staticBoardChangesOf(map: HexMapModel): StaticBoardChanges {
   const revealed: string[] = [];
-  for (const tile of live.tiles) {
-    const at = cellOf(tile);
+  const cells: StaticBoardChanges['cells'] = {};
+  for (const tile of map.cells) {
+    const at = coordinateKey(tile.coordinates);
     if (tile.isRevealed) revealed.push(at);
-    const drawnTile = drawnTiles.get(at);
-    const patch = drawnTile ? cellPatch(drawnTile, tile) : null;
-    if (patch) cells[at] = patch;
+    if (tile.pendingAction) cells[at] = { pendingAction: structuredClone(tile.pendingAction) };
   }
   return { revealed, cells };
 }
 
-function hydrates(tile: ISerializedHexTile): boolean {
-  try {
-    HexMapModel.fromJSON(
-      { name: '', width: 0, height: 0, complexity: Complexity.NORMAL, config: [], tiles: [tile] },
-      0,
-      { keepUseActions: true },
-    );
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-function patched(tile: ISerializedHexTile, patch: Record<string, unknown>): ISerializedHexTile {
-  const next: Record<string, unknown> = { ...tile };
-  for (const [field, value] of Object.entries(patch)) {
-    if (value === null && OPTIONAL_CELL_FIELDS.has(field)) delete next[field];
-    else next[field] = value;
-  }
-  return next;
-}
-
-function replaceFields(tile: ISerializedHexTile, next: ISerializedHexTile): void {
-  const fields = tile as Record<string, unknown>;
-  for (const field of Object.keys(fields)) delete fields[field];
-  Object.assign(fields, next);
-}
-
 export function applyStaticBoardState(
-  schema: ISerializedHexMap,
+  map: HexMapModel,
   state: StaticBoardChanges,
-  drop: (reason: string) => void,
-  drawingChanged: boolean,
-): ISerializedHexMap {
-  const map = structuredClone(schema);
-  const tiles = new Map(map.tiles.map((tile) => [cellOf(tile), tile]));
-  const incompatibleChange = (reason: string) => {
-    if (!drawingChanged) throw new BoardDocumentError(reason);
-    drop(reason);
-  };
-
-  for (const [at, patch] of Object.entries(state.cells)) {
+  onMissingCell: (reason: string) => void,
+): void {
+  const tiles = new Map(map.cells.map((tile) => [coordinateKey(tile.coordinates), tile]));
+  for (const [at, cell] of Object.entries(state.cells)) {
     const tile = tiles.get(at);
-    if (!tile) incompatibleChange(`cell ${at}: not drawn`);
-    else {
-      const next = patched(tile, patch);
-      if (!hydrates(next)) throw new BoardDocumentError(`cell ${at}: cannot be read`);
-      replaceFields(tile, next);
-    }
+    if (tile) tile.pendingAction = structuredClone(cell.pendingAction);
+    else onMissingCell('cell ' + at + ': not drawn');
   }
-
-  const revealed = new Set(state.revealed);
-  for (const tile of map.tiles) tile.isRevealed = !!tile.isRevealed || revealed.has(cellOf(tile));
-  return map;
+  for (const at of state.revealed) {
+    const tile = tiles.get(at);
+    if (tile) tile.isRevealed = true;
+  }
 }

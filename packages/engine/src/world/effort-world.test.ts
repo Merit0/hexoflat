@@ -9,7 +9,7 @@ import { EHexActionType } from '../enums/hex-action-type';
 import { effortChallengeView } from '../effort/effort-state';
 import { trackGameDay } from '../game-day/game-day';
 import { travelStepBudget } from '../knowledge/math';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
+import { AMBUSH } from './engagement-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import { answerEffortStep, requestEffortStep, type TEffortRefusal } from './effort-world';
@@ -17,7 +17,7 @@ import { deserializeWorld, serializeWorld } from './server-world';
 import { travelWorld } from './travel';
 import { actWorld, stepWorld, type WorldOutcome, type WorldRun } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { testGame } from './game-boards-test-setup';
+import { testBoard, testGame } from './game-boards-test-setup';
 import { tokenIdOn, tokenOn } from './token-commands';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 import { withTestHeroBack } from './hero-presence-test-setup';
@@ -35,8 +35,8 @@ function watched(run: WorldRun) {
 
 function scene(will = 0, locationKey: 'silesia' | 'camping' = 'silesia'): WorldRun {
   const world = createServerWorld(locationKey, 'effort-map', SECRET, HERO, NO_GEAR, testGame());
-  world.map = new HexMapBuilder(testGame()).name('effort').width(7).height(7).build();
-  for (const tile of world.map.tiles) {
+  world.map = testBoard({ id: 'effort', width: 7, height: 7 });
+  for (const tile of world.map.cells) {
     tile.isRevealed = true;
     tile.hexBackgroundImagePath = 'ground.png';
   }
@@ -165,7 +165,7 @@ describe('REQ-DELVE-020 a refused effort step', () => {
     expectRefused(open, () => correct(open), 'WILL_NOT_EMPTY');
   });
 
-  it.skip('REQ-DELVE-020 is refused in the camp', () => {
+  it('REQ-DELVE-020 is refused in the camp', () => {
     const run = scene(0, 'camping');
     expectRefused(run, () => requestEffortStep(run, TARGET), 'IN_CAMPING');
   });
@@ -182,7 +182,7 @@ describe('REQ-DELVE-020 a refused effort step', () => {
     const solid = scene();
     putObject(solid.world, TARGET, HEXOBJECT_KEYS.CHEST);
     const wall = scene();
-    tileOf(wall.world, TARGET).terrain = 'water';
+    Object.assign(tileOf(wall.world, TARGET), { terrain: 'water' });
     const hidden = scene();
     tileOf(hidden.world, TARGET).isRevealed = false;
     for (const run of [solid, wall, hidden])
@@ -211,12 +211,12 @@ describe('REQ-DELVE-020 a refused effort step', () => {
     );
   });
 
-  it('REQ-DELVE-020 without a hero hex or with an open battle nothing is issued', () => {
+  it('REQ-DELVE-020 without a hero hex or in an ambush nothing is issued', () => {
     const lost = scene();
     teleportHero(lost.world, null);
     expectRefused(lost, () => requestEffortStep(lost, TARGET), 'NO_POSITION');
     const fighting = scene();
-    fighting.world.battle = {} as never;
+    fighting.world.engagement = AMBUSH;
     expect(requestEffortStep(fighting, TARGET)).toMatchObject({ ok: false, code: 'BATTLE_OPEN' });
   });
 });
@@ -224,7 +224,7 @@ describe('REQ-DELVE-020 a refused effort step', () => {
 describe('REQ-DELVE-020 an effort step beside a normal step', () => {
   it('REQ-DELVE-020 opens the same fog as a normal step', () => {
     const hide = (run: WorldRun) => {
-      for (const tile of run.world.map.tiles)
+      for (const tile of run.world.map.cells)
         tile.isRevealed = hexDistance(tile.coordinates, START) <= 1;
       return run;
     };
@@ -254,7 +254,7 @@ describe('REQ-DELVE-020 an effort step beside a normal step', () => {
 
   it('REQ-MOVE-21 an effort step onto a connector reports MAP_CONNECTOR', () => {
     const run = scene();
-    tileOf(run.world, TARGET).exit = 'W';
+    Object.assign(tileOf(run.world, TARGET), { exit: 'W' });
 
     expect(correct(asked(run))).toMatchObject({
       walk: { stopReason: 'MAP_CONNECTOR', steps: [{ coordinates: TARGET, revealed: [] }] },
@@ -297,7 +297,7 @@ describe('REQ-DELVE-020 the rest of the game at zero Will', () => {
   function inDelve(): WorldRun {
     const world = createServerWorld('silesia', 'silesia-1', SECRET, HERO, NO_GEAR, testGame());
     const spot = getHexNeighbors(world.heroCoordinates!).find((hex) => {
-      const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(hex));
+      const tile = world.map.cells.find((t) => coordinateKey(t.coordinates) === coordinateKey(hex));
       return tile?.terrain === 'ground' && tokenIdOn(world.map, tile) === null;
     })!;
     const gate = putObject(world, spot, HEXOBJECT_KEYS.CAVE_ENTRANCE);
@@ -322,7 +322,7 @@ describe('REQ-DELVE-020 the rest of the game at zero Will', () => {
     return { ...run, world: out.destination, progress: out.progress };
   }
 
-  it.skip('REQ-DELVE-020 the hero walks a delve on correct answers and the delve stays open', () => {
+  it('REQ-DELVE-020 the hero walks a delve on correct answers and the delve stays open', () => {
     let run = inDelve();
     const seen = new Set([coordinateKey(run.world.heroCoordinates!)]);
     for (let n = 0; n < 12; n += 1) {
@@ -397,7 +397,7 @@ describe('the stored challenge', () => {
     const version = AGGREGATES.progress.schemaVersion;
     const progress = readAggregate('progress', version, JSON.parse(JSON.stringify(run.progress)));
     const world = withTestHeroBack(
-      deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0, testGame()),
+      deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), testGame()),
     );
     expect(applied(correct({ ...run, progress, world })).world.heroCoordinates).toEqual(TARGET);
   });

@@ -8,7 +8,6 @@ import type {
 import { toAggregate as stateToAggregate } from '@hexoflat/engine/inventory/inventory-adapter';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
-import { battleOpen } from './inventory-moves';
 import { dispatchInventory, readInventoryState, type DispatchResult } from './inventory-store-io';
 
 type TBase = { heroId: string; revision: number };
@@ -26,7 +25,7 @@ function send(build: (base: TBase) => HexEngineCommand, commit: boolean): Dispat
   return dispatchInventory(
     state,
     build,
-    { stashOpen: state.stash.isOpen, battleOpen: battleOpen() },
+    { stashOpen: state.stash.isOpen, battleOpen: false },
     { commit },
   );
 }

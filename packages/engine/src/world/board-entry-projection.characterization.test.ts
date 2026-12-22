@@ -36,8 +36,6 @@ function levelWorld(kind: DelveLevelKind): ServerWorld {
       locationKey: 'cave',
       mapId: `c1-${kind}`,
       worldSeed: SEED,
-      recipe,
-      heroId: HERO,
       sight: NO_GEAR,
     },
     runBoardPipeline(recipe, { boardId: `c1-${kind}`, seed: SEED, params, game: testGame() }),
@@ -66,9 +64,9 @@ function entryView(world: ServerWorld) {
 }
 
 describe('REQ-GEN-FOG-08 C1 the player projection of every board on entry', () => {
-  it.skip.each(BOARDS)('%s', (_key, build) => {
+  it.each(BOARDS)('%s', (_key, build) => {
     const view = entryView(build());
     expect(entryView(build())).toEqual(view);
-    expect(view.cells).toHaveLength(build().map.tiles.length);
+    expect(view.cells).toHaveLength(build().map.cells.length);
   });
 });

@@ -54,7 +54,7 @@ function profileIdOn(map: HexMapModel, tile: HexTileModel): string | undefined {
 }
 
 function entranceOf(world: ServerWorld, profileId: string): HexTileModel {
-  return world.map.tiles.find((tile) => profileIdOn(world.map, tile) === profileId)!;
+  return world.map.cells.find((tile) => profileIdOn(world.map, tile) === profileId)!;
 }
 
 function surfaceOf(profileId: string): LocationKey {
@@ -94,7 +94,7 @@ describe('the tier of an entrance (REQ-DELVE-002)', () => {
     const outcome = travelWorld(runOf(world).run, { kind: 'gate', coordinates: gate.coordinates });
     if (!outcome.ok) throw new Error(outcome.code);
     const saved = JSON.parse(JSON.stringify(serializeWorld(outcome.destination))) as unknown;
-    const loaded = deserializeWorld(saved, NOW, testGame());
+    const loaded = deserializeWorld(saved, testGame());
     expect(paramsOf(loaded)).toEqual({ tier: 3 });
     expect(worldDropContext(loaded).mapTier).toBe(3);
   });
@@ -124,8 +124,8 @@ describe('the profile on the entrance object', () => {
       const saved = serializeWorld(
         createServerWorld(location, `${location}-1`, SEED, HERO, NO_GEAR, testGame()),
       );
-      const loaded = deserializeWorld(JSON.parse(JSON.stringify(saved)), NOW, testGame());
-      return loaded.map.tiles
+      const loaded = deserializeWorld(JSON.parse(JSON.stringify(saved)), testGame());
+      return loaded.map.cells
         .map((tile) => profileIdOn(loaded.map, tile))
         .filter((found) => found === id);
     });

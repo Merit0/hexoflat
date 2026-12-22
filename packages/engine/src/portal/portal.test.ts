@@ -31,7 +31,7 @@ describe('R3: OPEN_PORTAL refusals', () => {
     expect(s.state.knowledge!.current).toBe(willBefore);
     expect(s.scrolls()).toBe(1);
     expect(s.hero.portal).toBe(portalBefore);
-    const tile = s.state.map.tiles.find(
+    const tile = s.state.map.cells.find(
       (t) => coordinateKey(t.coordinates) === coordinateKey(target),
     );
     expect((tile ? tokenOn(s.state.map, tile) : undefined)?.hexobjectKey).not.toBe(
@@ -52,14 +52,14 @@ describe('R3: OPEN_PORTAL refusals', () => {
     const s = setup();
     s.hero.coordinates = { columnIndex: 0, rowIndex: 0 };
     const off = getHexNeighbors(s.hero.coordinates).find(
-      (c) => !s.state.map.tiles.some((t) => coordinateKey(t.coordinates) === coordinateKey(c)),
+      (c) => !s.state.map.cells.some((t) => coordinateKey(t.coordinates) === coordinateKey(c)),
     )!;
     expectRefused(s, off, 'NO_TILE');
   });
 
   it('R3 refuses non-ground terrain', () => {
     const s = setup();
-    tileAt(s.state, s.target).terrain = 'water';
+    Object.assign(tileAt(s.state, s.target), { terrain: 'water' });
     expectRefused(s, s.target, 'NOT_GROUND');
   });
 
@@ -81,7 +81,7 @@ describe('R3: OPEN_PORTAL refusals', () => {
 
   it('R3 refuses an exit hex', () => {
     const s = setup();
-    tileAt(s.state, s.target).exit = 'N';
+    Object.assign(tileAt(s.state, s.target), { exit: 'N' });
     expectRefused(s, s.target, 'EXIT_HEX');
   });
 

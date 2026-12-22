@@ -28,9 +28,7 @@ export type TWorldCommand =
   | 'WORLD_TRAVEL'
   | 'WORLD_PORTAL_OPEN'
   | 'WORLD_PORTAL_ENTER'
-  | 'WORLD_PORTAL_CLOSE'
-  | 'WORLD_PORTAL_FLEE'
-  | 'WORLD_BATTLE';
+  | 'WORLD_PORTAL_CLOSE';
 
 interface WorldCommandProjection {
   code?: string;

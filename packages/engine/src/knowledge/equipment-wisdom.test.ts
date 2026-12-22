@@ -11,7 +11,6 @@ import { testItemToken } from '../tokens/item-token-test-setup';
 import { resolveHeroStats } from '../tokens/equipment/hero-stats';
 import { EQUIPMENT_ATTRIBUTES } from '../content/equipment-attributes.content';
 import { EQUIPMENT_TYPES } from '../content/item-types.content';
-import { grantEquipmentTaskWill } from './equipment-task-will';
 
 function run(
   state: PlayerAggregates,
@@ -95,18 +94,6 @@ describe('A05 Wisdom Hall rewards', () => {
     });
   });
 
-  it('does not grant the hero Will for somebody else’s correct task answer', () => {
-    const state = wisdom(hall(), 4);
-    expect(
-      grantEquipmentTaskWill(state.progress.knowledge, state.inventory, [
-        {
-          type: 'TASK_RESOLVED',
-          payload: { creatureId: 'enemy', taskId: 'task-1', correct: true },
-        },
-      ]),
-    ).toEqual([]);
-    expect(state.progress.knowledge.current).toBe(10);
-  });
   it.each([1, 2, 3, 4, 5])('adds +%s to both fast and slow correct answers', (bonus) => {
     expect(answer(wisdom(hall(), bonus)).state.progress.knowledge.current).toBe(12 + bonus);
     expect(answer(wisdom(hall(), bonus), true, 5000).state.progress.knowledge.current).toBe(

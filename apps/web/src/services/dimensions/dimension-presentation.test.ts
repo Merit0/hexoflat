@@ -6,7 +6,6 @@ import { resolveItemTooltip } from '@hexoflat/engine/utils/inventory/item-toolti
 import { baseTestToken, uniqueTestToken } from '@/test-support/token-fixtures';
 import { withToken } from '@/composables/use-item-tooltip';
 import { buildHexInfo } from '@/services/hex-info/build-hex-info';
-import { buildBattleHexInfo } from '@/services/hex-info/build-battle-hex-info';
 import { EMPTY_FIELD } from '@/services/quests/quest-field-model';
 import { questHoverObject } from '@/services/quests/quest-hover-object';
 import { getObjectLightName } from '@/render/light';
@@ -30,21 +29,6 @@ describe('dimension presentation uses the concrete token', () => {
     expect(buildHexInfo(object, 'Gear', t, () => false).dimension).toBe(dimension);
     expect(getObjectLightName(object)).toBe(tokenType);
     expect(withToken(resolveItemTooltip('sword'), token).dimension).toBe(dimension);
-    const battleView = buildBattleHexInfo(
-      { columnIndex: 10, rowIndex: 9 },
-      {
-        field: { cells: {}, tokens: [] },
-        creatures: [],
-        collect: {
-          graves: [],
-          items: [{ hex: { columnIndex: 10, rowIndex: 9 }, itemKey: 'sword', amount: 1, token }],
-        },
-      },
-      t,
-      () => false,
-    );
-    expect(battleView?.dimension).toBe(dimension);
-    expect(battleView?.tokenType?.tone).toBe(tokenType);
   });
 
   it('displays the ALIEN unique as Nowhere while coins keep Earth ownership without a light', () => {

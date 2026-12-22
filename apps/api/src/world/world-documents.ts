@@ -7,33 +7,30 @@ import {
   type ServerWorld,
 } from '@hexoflat/engine';
 import { isSurfaceLocation } from '@hexoflat/engine/registry/location-key';
-import { BoardDocumentError } from '@hexoflat/engine/boards/board-document';
 import { openDelveAt, type DelvesState } from '@hexoflat/engine/delves/delve-record';
 import { ensureDelveEntryPuzzle } from '@hexoflat/engine/world/delve-entry-puzzle';
-import { rebuildOutdatedDrawing } from '@hexoflat/engine/world/refresh-static-drawing';
 import type { HeroSight } from '@hexoflat/engine/map/hero-fog';
 import type { Presence } from '@hexoflat/engine/aggregates/progress-state';
 import { GameBoards } from '@hexoflat/engine/world/game-boards';
-import {
-  BATTLE_DOCUMENT_FORMAT,
-  battleDocumentOf,
-  battleOfDocument,
-  restoreBattleDocument,
-} from '@hexoflat/engine/battle/battle-document';
 import { requireWorldDocumentFormat } from '@hexoflat/engine/world/static-board-document';
-import { BOARD_WORLD_FORMAT, documentFormatOf } from '@hexoflat/engine/world/world-document-format';
+import { BOARD_WORLD_FORMAT } from '@hexoflat/engine/world/world-document-format';
 import {
   parseSaveDocument,
   SaveDocumentInvalidError,
-  SaveFormatUnsupportedError,
 } from '@hexoflat/engine/world/save-document-error';
 import {
   deleteServerDocuments,
   expeditionSeed,
   readServerDocument,
-  SERVER_KEY_PATTERN,
   writeServerDocument,
 } from '../expedition/expedition-store';
+import {
+  deleteSavedStacks,
+  readSavedStacks,
+  readTokenSerial,
+  writeSavedStacks,
+  writeTokenSerial,
+} from './placement-documents';
 import { loadAggregates, type Executor, type Tx } from '../player/aggregate-store';
 import { isSeekerBoardId } from '@hexoflat/engine/world/board-owner';
 
@@ -47,14 +44,6 @@ export async function heroSightOf(tx: Tx, heroId: string): Promise<HeroSight> {
 
 export const worldDocumentKey = (mapId: string) => `srv-world:${mapId}`;
 
-function battleReference(battle: unknown): string | null {
-  if (!battle || typeof battle !== 'object') return null;
-  const { boardId: id } = battle as { boardId?: unknown };
-  return typeof id === 'string' && id.startsWith('battle:') && SERVER_KEY_PATTERN.test(id)
-    ? id
-    : null;
-}
-
 export async function readStoredWorldHeader(exec: Executor, expeditionId: string, mapId: string) {
   if (isSeekerBoardId(mapId)) return null;
   const raw = await readServerDocument(exec, expeditionId, worldDocumentKey(mapId));
@@ -65,46 +54,7 @@ export async function readStoredWorldHeader(exec: Executor, expeditionId: string
   if (format === BOARD_WORLD_FORMAT && !Number.isInteger(document.contentVersion))
     throw new SaveDocumentInvalidError(format);
 
-  const { battle } = document;
-  const battleId = battleReference(battle);
-  if (battle != null) {
-    if (typeof battle === 'object' && ('id' in battle || 'field' in battle || 'board' in battle))
-      throw new SaveFormatUnsupportedError('embedded battle');
-    if (!battleId || Object.keys(battle).length !== 1)
-      throw new SaveDocumentInvalidError('battle reference');
-  }
-  return { document, battleId, stale: staleWorldOf(document) };
-}
-
-export async function readWorldDocuments(exec: Executor, expeditionId: string, mapId: string) {
-  const header = await readStoredWorldHeader(exec, expeditionId, mapId);
-  if (!header) return null;
-  const { document, battleId, stale } = header;
-  if (!battleId) return { document, savedBattle: null, stale };
-
-  const stored = await readServerDocument(exec, expeditionId, battleId);
-  if (stored === null) throw new SaveDocumentInvalidError('missing battle document');
-  const value = parseSaveDocument(stored, BATTLE_DOCUMENT_FORMAT);
-  const format = documentFormatOf(value);
-  if (format !== BATTLE_DOCUMENT_FORMAT) throw new SaveFormatUnsupportedError(format);
-  const savedBattle = battleOfDocument(value, battleId, mapId);
-  if (!savedBattle) throw new SaveDocumentInvalidError(BATTLE_DOCUMENT_FORMAT);
-  return { document: { ...document, battle: null }, savedBattle, stale };
-}
-
-export async function readWorldDocumentData(
-  exec: Executor,
-  expeditionId: string,
-  mapId: string,
-): Promise<Record<string, unknown> | null> {
-  const loaded = await readWorldDocuments(exec, expeditionId, mapId);
-  if (!loaded) return null;
-  return { ...loaded.document, battle: loaded.savedBattle?.battle ?? null };
-}
-
-async function savedBattleId(tx: Tx, expeditionId: string, mapId: string) {
-  const raw = await readServerDocument(tx, expeditionId, worldDocumentKey(mapId));
-  return raw === null ? null : battleReference(parseSaveDocument(raw, 'srv-world').battle);
+  return { document, stale: staleWorldOf(document) };
 }
 
 export async function deleteWorldDocuments(
@@ -112,17 +62,13 @@ export async function deleteWorldDocuments(
   expeditionId: string,
   mapIds: readonly string[],
 ): Promise<void> {
-  const keys: string[] = [];
-  for (const mapId of mapIds) {
-    const battleId = await savedBattleId(tx, expeditionId, mapId);
-    keys.push(worldDocumentKey(mapId));
-    if (battleId) keys.push(battleId);
-  }
-  await deleteServerDocuments(tx, expeditionId, keys);
+  if (!mapIds.length) return;
+  await deleteSavedStacks(tx, expeditionId, mapIds);
+  await deleteServerDocuments(tx, expeditionId, mapIds.map(worldDocumentKey));
 }
 
 const gameStates = new WeakMap<Tx, GameBoards>();
-
+const loadedCounters = new WeakMap<Tx, Promise<number>>();
 export function gameBoardsOf(tx: Tx): GameBoards {
   const held = gameStates.get(tx);
   if (held) return held;
@@ -131,25 +77,31 @@ export function gameBoardsOf(tx: Tx): GameBoards {
   return game;
 }
 
+export async function expeditionGame(tx: Tx, expeditionId: string): Promise<GameBoards> {
+  const game = gameBoardsOf(tx);
+  const counter = loadedCounters.get(tx) ?? readTokenSerial(tx, expeditionId);
+  loadedCounters.set(tx, counter);
+  game.croupier.restoreTokenSerial(await counter);
+  return game;
+}
+
 export async function saveWorldDocument(tx: Tx, expeditionId: string, world: ServerWorld) {
-  gameBoardsOf(tx).load(world);
-  const previous = await savedBattleId(tx, expeditionId, world.mapId);
-  const boardId = world.battle?.boardId ?? null;
-  if (boardId && world.battle) {
-    await writeServerDocument(
-      tx,
-      expeditionId,
-      boardId,
-      JSON.stringify(battleDocumentOf(world.battle, world.mapId)),
-    );
+  const source = GameBoards.ofBoard(world.map);
+  const game = await expeditionGame(tx, expeditionId);
+  game.croupier.restoreTokenSerial(source.croupier.nextTokenSerial);
+  game.load(world);
+  await writeSavedStacks(tx, expeditionId, world);
+  const nextTokenSerial = game.croupier.nextTokenSerial;
+  if (nextTokenSerial > (await loadedCounters.get(tx)!)) {
+    await writeTokenSerial(tx, expeditionId, nextTokenSerial);
+    loadedCounters.set(tx, Promise.resolve(nextTokenSerial));
   }
   await writeServerDocument(
     tx,
     expeditionId,
     worldDocumentKey(world.mapId),
-    JSON.stringify({ ...serializeWorldDocument(world), battle: boardId ? { boardId } : null }),
+    JSON.stringify(serializeWorldDocument(world)),
   );
-  if (previous && previous !== boardId) await deleteServerDocuments(tx, expeditionId, [previous]);
 }
 
 export async function loadWorldDocument(
@@ -158,19 +110,19 @@ export async function loadWorldDocument(
     expeditionId: string;
     heroId: string;
     mapId: string;
-    now: number;
     presence: Presence | null;
     delves?: DelvesState;
   },
 ): Promise<ServerWorld | null> {
-  const loaded = await readWorldDocuments(tx, input.expeditionId, input.mapId);
+  const loaded = await readStoredWorldHeader(tx, input.expeditionId, input.mapId);
   if (!loaded) return null;
-  const { document: parsed, savedBattle, stale } = loaded;
+  const { document, stale } = loaded;
   const sight = await heroSightOf(tx, input.heroId);
   if (!stale) {
-    const game = gameBoardsOf(tx);
+    const game = await expeditionGame(tx, input.expeditionId);
+    const stacks = await readSavedStacks(tx, input.expeditionId, input.mapId);
     const world = openBoard(
-      { kind: 'STORED', document: parsed, now: input.now },
+      { kind: 'STORED', document, stacks },
       {
         heroId: input.heroId,
         sight,
@@ -179,25 +131,6 @@ export async function loadWorldDocument(
         presence: input.presence,
       },
     );
-    if (savedBattle) {
-      world.battle = savedBattle.battle;
-      try {
-        restoreBattleDocument(world.battle, savedBattle.document, {
-          game,
-          locationKey: world.locationKey,
-        });
-      } catch (error) {
-        if (error instanceof BoardDocumentError)
-          throw new SaveDocumentInvalidError(BATTLE_DOCUMENT_FORMAT, error);
-        throw error;
-      }
-    }
-    const redrawn = rebuildOutdatedDrawing(world, input.heroId, sight, game);
-    if (redrawn) {
-      logger.warn(`World ${world.mapId} (${world.locationKey}) rebuilt from a newer drawing`);
-      await saveWorldDocument(tx, input.expeditionId, redrawn);
-      return redrawn;
-    }
     const record = openDelveAt(input.delves, world.mapId);
     if (record && ensureDelveEntryPuzzle(world, record)) {
       await saveWorldDocument(tx, input.expeditionId, world);
@@ -217,7 +150,12 @@ export async function loadWorldDocument(
       stale.mapId,
       await expeditionSeed(tx, input.expeditionId),
     ),
-    { heroId: input.heroId, sight, game: gameBoardsOf(tx), presence: input.presence },
+    {
+      heroId: input.heroId,
+      sight,
+      game: await expeditionGame(tx, input.expeditionId),
+      presence: input.presence,
+    },
   );
   await saveWorldDocument(tx, input.expeditionId, fresh);
   return fresh;

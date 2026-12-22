@@ -5,24 +5,27 @@ import type { HexEngineCommand } from '../commands/hex-engine-commands';
 import { createContext } from '../commands/command-test-context';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HexObjectFactory } from '../factory/hex-object-factory';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { toAggregate } from './inventory-adapter';
 import { emptyInventoryState, mintItem, type InventoryState } from './inventory-state';
 import { countItem } from './plan-stock';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { testBoard, putTestToken } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
 
 const HERO = 'h1';
 const POTION = HEXOBJECT_KEYS.HEALTH_BOTTLE;
 
 function world(inventory?: InventoryState): HexEngineState {
-  const map = new HexMapBuilder(testGame()).name('stock').width(2).height(2).build();
+  const map = testBoard({ id: 'stock', width: 2, height: 2 });
   return {
     map,
     heroes: {},
-    loot: { seed: 'server-stock-secret', sourceId: 'stock-test', dropContext: campDropContext() },
+    tokenSource: {
+      seed: 'server-stock-secret',
+      sourceId: 'stock-test',
+      dropContext: campDropContext(),
+    },
     inventory,
   };
 }
@@ -106,7 +109,7 @@ describe('GRANT_ITEM / CONSUME_ITEM', () => {
 describe('picking up from the map (TAKE finisher)', () => {
   function withPendingTake(inventory?: InventoryState) {
     const state = world(inventory);
-    const tile = state.map.tiles[0];
+    const tile = state.map.cells[0];
     putTestToken(
       state.map,
       tile,

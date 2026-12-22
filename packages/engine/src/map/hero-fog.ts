@@ -21,7 +21,7 @@ export function revealHeroSight(
 ): IHexCoordinates[] {
   const radius = heroFogRadius(sight);
   const revealed: IHexCoordinates[] = [];
-  for (const tile of map.tiles) {
+  for (const tile of map.cells) {
     if (hexDistance(center, tile.coordinates) > radius) continue;
     tile.isRevealed = true;
     revealed.push(tile.coordinates);

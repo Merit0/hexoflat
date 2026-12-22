@@ -28,13 +28,13 @@ const HERO_TOOLS: THeroToolKey[] = [
 
 function camp() {
   const { map } = buildStaticBoard(CAMPING_BOARD, undefined, testGame());
-  for (const tile of map.tiles) tile.isRevealed = true;
+  for (const tile of map.cells) tile.isRevealed = true;
   return map;
 }
 
 function tileOf(key: THexobjectKey) {
   const map = camp();
-  const tile = map.tiles.find((candidate) => tokenOn(map, candidate)?.hexobjectKey === key);
+  const tile = map.cells.find((candidate) => tokenOn(map, candidate)?.hexobjectKey === key);
   const hexobject = tile ? tokenOn(map, tile) : null;
   if (!tile || !hexobject) throw new Error(`the camp drawing has no ${key}`);
   return { map, tile, hexobject };
@@ -50,7 +50,7 @@ describe('camp drawing: trader stall and Training Grounds', () => {
 
   it('keeps both inside the tree wall and off the Book of Will hex', () => {
     const map = camp();
-    const existing = new Set(map.tiles.map((tile) => coordinateKey(tile.coordinates)));
+    const existing = new Set(map.cells.map((tile) => coordinateKey(tile.coordinates)));
     for (const key of [STALL, GROUNDS]) {
       const [spot] = campObjectSpots(key);
       expect(coordinateKey(spot)).not.toBe(coordinateKey(CAMP_BOOK_HEX));
@@ -61,7 +61,7 @@ describe('camp drawing: trader stall and Training Grounds', () => {
   it.skip('leaves every free camp hex reachable from the gate @needs-tokens:drawn', () => {
     const map = camp();
     const index = cellIndexOf(map);
-    const free = map.tiles.filter((tile) => canEnter(tile, HERO_STEP, boardCellsWithTokens(map)));
+    const free = map.cells.filter((tile) => canEnter(tile, HERO_STEP, boardCellsWithTokens(map)));
     const gate = tileOf(HEXOBJECT_KEYS.HOMELAND_GATE).tile.coordinates;
     const start = getHexNeighbors(gate).find((hex) =>
       canEnter(index.get(coordinateKey(hex)), HERO_STEP, boardCellsWithTokens(map)),

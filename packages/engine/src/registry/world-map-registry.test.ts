@@ -14,7 +14,7 @@ describe('MapRegistry', () => {
 
     expect(descriptor).toMatchObject({ kind: 'STATIC', id: 'camping' });
     expect(descriptor.kind === 'STATIC' && descriptor.drawingHash).toBeTruthy();
-    expect(map.tiles.length).toBeGreaterThan(0);
+    expect(map.cells.length).toBeGreaterThan(0);
   });
 
   it('every built board matches its registered fogPolicy', () => {
@@ -33,7 +33,7 @@ describe('MapRegistry', () => {
     });
 
     initFog(map);
-    expect(map.tiles.every((tile) => tile.isRevealed)).toBe(true);
+    expect(map.cells.every((tile) => tile.isRevealed)).toBe(true);
   });
 
   it('silesia creates a STATIC board with a stable drawingHash', () => {
@@ -66,7 +66,7 @@ describe('MapRegistry', () => {
 
     expect(first.descriptor).toEqual(second.descriptor);
     expect(first.descriptor).not.toEqual(third.descriptor);
-    expect(first.map.tiles.length).toBeGreaterThan(0);
+    expect(first.map.cells.length).toBeGreaterThan(0);
   });
 
   it('every registered boardKind produces the matching descriptor kind', () => {

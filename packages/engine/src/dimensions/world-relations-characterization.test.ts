@@ -19,7 +19,7 @@ describe('D4 existing world relations', () => {
     });
     const foreign = [
       ...new Set(
-        map.tiles.flatMap((tile) => {
+        map.cells.flatMap((tile) => {
           const hexobject = tokenOn(map, tile);
           return hexobject && CONTENT[hexobject.hexobjectKey].dimension !== EDimension.UNDERWORLD
             ? [hexobject.hexobjectKey]
@@ -37,7 +37,7 @@ describe('D4 existing world relations', () => {
     },
   );
 
-  it.skip('a cloned cave quest captures its source tier rather than the camp claim location', () => {
+  it('a cloned cave quest captures its source tier rather than the camp claim location', () => {
     const world = createServerWorld('cave', 'd4-map', 'd4-seed', 'hero', NO_GEAR, testGame());
     world.descriptor = {
       kind: 'RECIPE',

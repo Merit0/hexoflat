@@ -17,7 +17,7 @@ const MAX_STEPS = 120;
 const EAST_PASSAGE_TOP = { columnIndex: 17, rowIndex: 7 };
 
 function tileAt(world: ServerWorld, at: IHexCoordinates) {
-  return world.map.tiles.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(at))!;
+  return world.map.cells.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(at))!;
 }
 
 function enterableOnServer(world: ServerWorld, at: IHexCoordinates): boolean {
@@ -50,7 +50,7 @@ function bossLevel(secret: string): ServerWorld {
 }
 
 function bossOf(world: ServerWorld): IHexCoordinates {
-  const tile = world.map.tiles.find(
+  const tile = world.map.cells.find(
     (candidate) => tokenOn(world.map, candidate)?.hexobjectKey === BOSS,
   );
   if (!tile) throw new Error('no boss on this level');
@@ -68,7 +68,7 @@ describe('the e2e route-to-hex fixture answers from the server map', () => {
       expect(enterableOnServer(world, step)).toBe(true);
       from = step;
     }
-    const hiddenBlockers = world.map.tiles.filter(
+    const hiddenBlockers = world.map.cells.filter(
       (tile) => !tile.isRevealed && !enterableOnServer(world, tile.coordinates),
     );
     expect(hiddenBlockers.length).toBeGreaterThan(0);
@@ -78,7 +78,7 @@ describe('the e2e route-to-hex fixture answers from the server map', () => {
     const world = createServerWorld('silesia', 'route-map', 'seed', 'hero-1', NO_GEAR, testGame());
     const route = routeTo(world, EAST_PASSAGE_TOP, true)!;
     expect(hexDistance(route.at(-1)!, EAST_PASSAGE_TOP)).toBe(1);
-    const walled = world.map.tiles.find((tile) => !enterableOnServer(world, tile.coordinates))!;
+    const walled = world.map.cells.find((tile) => !enterableOnServer(world, tile.coordinates))!;
     expect(routeTo(world, walled.coordinates)).toBeUndefined();
   });
 

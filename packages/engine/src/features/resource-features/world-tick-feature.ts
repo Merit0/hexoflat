@@ -1,6 +1,5 @@
 import type HexMapModel from '../../map/models/hex-map-model';
 import { FinishPendingActionsFeature } from './finish-pending-actions-feature';
-import { SpawnResourceFeature } from './spawn-resource-feature';
 import type { IActionContext } from '../../abstraction/abstract-action';
 
 export class WorldTickFeature {
@@ -14,7 +13,6 @@ export class WorldTickFeature {
     let changed = false;
 
     changed = new FinishPendingActionsFeature(this.map).finish(ctx) || changed;
-    changed = new SpawnResourceFeature(this.map).spawn(ctx.now, ctx.placementScope) || changed;
 
     return changed;
   }

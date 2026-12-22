@@ -20,11 +20,11 @@ describe('CAVE_MODEL', () => {
         seed: `cave-model-${i}`,
         game: testGame(),
       });
-      const keys = built.map.tiles.map((tile) => tokenOn(built.map, tile)?.hexobjectKey);
+      const keys = built.map.cells.map((tile) => tokenOn(built.map, tile)?.hexobjectKey);
 
       expect(keys).toContain(HEXOBJECT_KEYS.CAVE_EXIT);
       expect(keys).not.toContain(HEXOBJECT_KEYS.SKELETOR);
-      const encounters = built.map.tiles.flatMap((tile) => {
+      const encounters = built.map.cells.flatMap((tile) => {
         const hexobject = tokenOn(built.map, tile);
         return hexobject && 'creature' in hexobject && hexobject.creature.squad
           ? [hexobject.hexobjectKey]
@@ -39,7 +39,7 @@ describe('CAVE_MODEL', () => {
     }
   });
 
-  it.skip('stays close to the V0 measurements of the old cave', () => {
+  it('stays close to the V0 measurements of the old cave', () => {
     for (let i = 0; i < 100; i += 1) {
       const measures = runBoardPipeline(CAVE_MODEL, {
         boardId: CAVE_MODEL.id,
@@ -57,6 +57,6 @@ describe('CAVE_MODEL', () => {
       { ...CAVE_MODEL, fallbackSeed: CAVE_MODEL.fallbackSeed },
       { boardId: 'test', seed: CAVE_MODEL.fallbackSeed, game: testGame() },
     );
-    expect(fallback.map.tiles.length).toBeGreaterThan(0);
+    expect(fallback.map.cells.length).toBeGreaterThan(0);
   });
 });

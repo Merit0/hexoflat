@@ -1,5 +1,5 @@
 import { readJournalEvents } from '../db/journal-events';
-import { devTokenMint } from '@hexoflat/engine/inventory/apply-stock';
+import { devTokenSource } from '@hexoflat/engine/inventory/apply-stock';
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
@@ -10,7 +10,6 @@ import { stepByKnowledgeCommand } from '@hexoflat/engine/world/world-commands';
 import { projectSquadEvents } from '@hexoflat/engine/world/client-token-events';
 import type { KnowledgeCommand } from '@hexoflat/engine/knowledge/commands';
 import {
-  battleIdForWorld,
   reachOnHeldWorld,
   trackWorldProgress,
   worldEventSource,
@@ -71,11 +70,7 @@ import {
 } from '../expedition/expedition-store';
 import { QuestEntrancePlacementError, reconcileQuestWorld } from '../quests/reconcile-quest-world';
 import { questBoardContext } from '../quests/quest-board-context';
-import {
-  loadWorldDocument,
-  readStoredWorldHeader,
-  saveWorldDocument,
-} from '../world/world-documents';
+import { loadWorldDocument, saveWorldDocument } from '../world/world-documents';
 import { e2eFixturesEnabled } from '../common/e2e-fixtures';
 import { ledgerEntriesFor } from './item-ledger';
 import {
@@ -108,7 +103,7 @@ function reachChangeOf(command: PlayerCommand): ReachChange | undefined {
   return undefined;
 }
 
-async function reachWorld(tx: Tx, expeditionId: string, mover: PlayerAggregates, now: number) {
+async function reachWorld(tx: Tx, expeditionId: string, mover: PlayerAggregates) {
   const presence = worldPresenceOf(mover.progress);
   if (!presence) return null;
   return loadWorldDocument(tx, {
@@ -116,7 +111,6 @@ async function reachWorld(tx: Tx, expeditionId: string, mover: PlayerAggregates,
     heroId: mover.progress.knowledge.heroId,
     mapId: presence.mapId,
     presence,
-    now,
   });
 }
 
@@ -153,15 +147,7 @@ interface LockedRun {
     now: number,
     board: QuestBoardContext | undefined,
   ) => PlayerCommandOutcome;
-  blockedBy?: (tx: Tx, loaded: LoadedAggregates) => Promise<string | null>;
   reach?: { expeditionId: string | null; change: ReachChange };
-}
-
-async function battleOpen(tx: Tx, expeditionId: string, loaded: LoadedAggregates) {
-  const mapId = loaded.progress?.state.presence?.mapId;
-  if (!mapId) return null;
-  const held = await readStoredWorldHeader(tx, expeditionId, mapId);
-  return held?.battleId && !held.stale ? 'BATTLE_OPEN' : null;
 }
 
 function projectAll(loaded: LoadedAggregates): ProjectedAggregates {
@@ -228,17 +214,8 @@ export class PlayerCommandService {
     }
 
     const devGrantAllowed = e2eFixturesEnabled();
-    const guarded =
-      (command.type !== 'KNOWLEDGE' && kinds.includes('inventory')) ||
-      command.type === 'DEV_SET_HEALTH' ||
-      command.type === 'SHOP_REFRESH' ||
-      isQuestBoardCommand(command.type);
     const change = reachChangeOf(command);
-    const expeditionId = change
-      ? await findActiveExpedition(this.db, heroId)
-      : guarded
-        ? await ensureExpedition(this.db, userId, heroId)
-        : null;
+    const expeditionId = change ? await findActiveExpedition(this.db, heroId) : null;
     return this.db.transaction((tx) =>
       this.runLocked(tx, {
         userId,
@@ -250,10 +227,6 @@ export class PlayerCommandService {
         expectedRevision,
         kinds,
         reach: change ? { expeditionId, change } : undefined,
-        blockedBy:
-          guarded && expeditionId
-            ? (locked, loaded) => battleOpen(locked, expeditionId, loaded)
-            : undefined,
         run: (aggregates, loaded, now, board) =>
           executePlayerCommand(aggregates, command, {
             devGrantAllowed,
@@ -421,7 +394,7 @@ export class PlayerCommandService {
         key,
         amount,
         source,
-        source === 'dev' ? { mint: devTokenMint(a.inventory) } : undefined,
+        source === 'dev' ? { tokenSource: devTokenSource(a.inventory) } : undefined,
       ),
     );
   }
@@ -477,7 +450,7 @@ export class PlayerCommandService {
       const mover = asAggregates(heroId, loaded);
       const current =
         reach?.expeditionId && prior.result === 'applied'
-          ? await reachWorld(tx, reach.expeditionId, mover, Date.now())
+          ? await reachWorld(tx, reach.expeditionId, mover)
           : null;
       return {
         commandId,
@@ -536,9 +509,6 @@ export class PlayerCommandService {
         aggregates: projectAll(loaded),
       };
     };
-    const blocked = await input.blockedBy?.(tx, loaded);
-    if (blocked) return reject(blocked);
-
     const now = Date.now();
     const beforeProgress = loaded.progress?.state;
     const boardCommand = isQuestBoardCommand(input.commandType);
@@ -550,7 +520,7 @@ export class PlayerCommandService {
         : undefined;
     const before = asAggregates(heroId, loaded);
     const expeditionId = reach?.expeditionId;
-    let current = expeditionId ? await reachWorld(tx, expeditionId, before, now) : null;
+    let current = expeditionId ? await reachWorld(tx, expeditionId, before) : null;
     const change = reach?.change;
     const hidden =
       current && change?.kind === 'step' ? hiddenCellsOf(current.map) : new Set<string>();
@@ -570,7 +540,6 @@ export class PlayerCommandService {
         ok: true,
         changed: { progress: stepped.progress },
         events: projectSquadEvents(stepped.events, {
-          battleId: battleIdForWorld(current, stepped.events),
           visibleSquadIds: [...spots.values()],
         }),
       };
@@ -595,10 +564,10 @@ export class PlayerCommandService {
         if (placement) {
           // A refused placement must discard all world writes before journaling the refusal.
           await tx.transaction((attempt) =>
-            reconcileQuestWorld(attempt, questExpedition, next, now, questId),
+            reconcileQuestWorld(attempt, questExpedition, next, questId),
           );
         } else {
-          await reconcileQuestWorld(tx, questExpedition, next, now);
+          await reconcileQuestWorld(tx, questExpedition, next);
         }
       } catch (error) {
         if (!(error instanceof QuestEntrancePlacementError)) throw error;

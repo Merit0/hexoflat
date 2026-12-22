@@ -13,7 +13,6 @@ import { terrainFromSymbol } from './terrain';
 import { classifyExits, exitSideAt, type ExitSide } from './exits';
 import { EXIT_SYMBOL } from './board-symbols';
 import { hashStaticDrawing } from './drawing-hash';
-import { assertDrawnTokenIds } from './drawn-token-ids';
 import { assertExitsStandable, assertGatesStandable } from './walled-in-gates';
 import { GameBoards } from '../world/game-boards';
 import { BoardCellMap } from './board-cell-map';
@@ -75,11 +74,13 @@ export function buildStaticBoard(
   drawing: StaticBoardDrawing,
   fogPolicy: TFogPolicy | undefined,
   game: GameBoards,
+  boardId: string = drawing.id,
 ): BuiltStaticBoard {
   const cells = drawingCells(drawing);
 
   const map = assembleHexMapModel({
-    boardId: drawing.id,
+    boardId,
+    mapId: drawing.id,
     tokens: game.tokens,
     boardColumns: BOARD_COLUMNS,
     boardRows: BOARD_ROWS,
@@ -87,7 +88,6 @@ export function buildStaticBoard(
     fogPolicy,
     cellAt: (coordinates) => cells.get(coordinates) ?? VOID_CELL,
   });
-  assertDrawnTokenIds(map, drawing.id);
   assertGatesStandable(map, drawing.id);
   assertExitsStandable(map, drawing.id);
 

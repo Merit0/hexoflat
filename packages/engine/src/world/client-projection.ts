@@ -69,7 +69,7 @@ export function revealedCellsOf(
   view: BoardView,
 ) {
   if (!previouslyHidden.size || projectedBoardOf(world, view) !== 'FOGGED') return [];
-  return world.map.tiles
+  return world.map.cells
     .filter(
       ({ isRevealed, coordinates }) =>
         isRevealed && previouslyHidden.has(coordinateKey(coordinates)),

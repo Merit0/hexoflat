@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { battleItemOfHexobject } from '../../../battle/battle-catalogue';
 import { ATTRIBUTE_PROFILES } from '../../../content/attribute-profiles.content';
 import { EQUIPMENT_ATTRIBUTES } from '../../../content/equipment-attributes.content';
 import { EQUIPMENT_TYPES, ITEM_TYPES } from '../../../content/item-types.content';
@@ -20,6 +19,7 @@ import { rollFor } from './generator-test-setup';
 import { RegistryAttributePoolFilter } from './pool-filter';
 
 const SAMPLE_SEEDS = 1000;
+const BATTLE_HAND_TYPES: readonly string[] = ['sword', 'shield'];
 const DEPRECATED_SEEDS = 300;
 
 type Reach = 'inventory' | 'battle' | 'tool';
@@ -74,7 +74,7 @@ function allowedValues(key: string, tier: TMapTier): number[] {
 function reaches(type: EquipmentTypeDefinition, reach: Reach): boolean {
   if (reach === 'tool') return type.tool !== null;
   if (reach === 'battle')
-    return !HAND_SLOTS.includes(type.slot) || !!battleItemOfHexobject(type.key);
+    return !HAND_SLOTS.includes(type.slot) || BATTLE_HAND_TYPES.includes(type.key);
   return true;
 }
 

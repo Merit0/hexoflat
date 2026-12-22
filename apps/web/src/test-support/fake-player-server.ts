@@ -14,7 +14,6 @@ import {
 } from '@hexoflat/engine';
 import {
   answerEffortStep,
-  battleWorld,
   closePortalWorld,
   enterPortalWorld,
   openPortalWorld,
@@ -33,11 +32,7 @@ import {
 import { enterRefusal } from '@hexoflat/engine/world/enter-rule';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import { presenceOn } from '@hexoflat/engine/world/board-arrival';
-import {
-  liftHero,
-  standTestHeroBack,
-  teleportHero,
-} from '@hexoflat/engine/world/hero-presence-test-setup';
+import { standTestHeroBack, teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import type { TravelArrival } from '@hexoflat/engine/world/travel-types';
 import { walkWorld } from '@hexoflat/engine/world/world-walk';
@@ -194,7 +189,7 @@ export function fakeStoredWorldOf(locationKey: string): ServerWorld | null {
 
 export function fakeConnector(location: string, side: 'N' | 'S') {
   const { map } = fakeStoredWorldOf(location)!;
-  const exit = map.tiles.find((tile) => tile.exit === side)!;
+  const exit = map.cells.find((tile) => tile.exit === side)!;
   const board = boardCellsWithTokens(map);
   const from = getHexNeighbors(exit.coordinates)
     .map((at) => map.tileAt(at))
@@ -287,7 +282,6 @@ function handleWorld(envelope: PlayerEnvelope) {
   const { type } = command;
   const finders = fakeFinders(run.world);
   const travelRun = { ...run, ...finders };
-  if (type === 'WORLD_BATTLE') return battleFake(envelope, base, travelRun);
   const travel =
     type === 'WORLD_TRAVEL'
       ? travelWorld(travelRun, payload.via)
@@ -356,7 +350,6 @@ function handleWorld(envelope: PlayerEnvelope) {
 function fakeFinders(current: ServerWorld) {
   const away = (held: ServerWorld | undefined | null) => {
     if (!held || held === current) return null;
-    if (current.battle) liftHero(held, store!.heroId);
     return held;
   };
   return {
@@ -415,74 +408,6 @@ function travelFake(
     hero: presenceOn(outcome.ok ? outcome.destination : origin),
     reach: travel?.travel.world.reach ?? fakeReach(origin),
     ...travel,
-    aggregates: snapshot().aggregates,
-  };
-}
-
-function battleFake(
-  envelope: PlayerEnvelope,
-  base: { commandId: string; revealed: never[]; effects: never[]; events: never[] },
-  run: Parameters<typeof battleWorld>[0] & ReturnType<typeof fakeFinders>,
-) {
-  const s = store!;
-  const payload = envelope.command.payload as Parameters<typeof battleWorld>[1];
-  const previouslyHidden = hiddenCellsOf(run.world.map);
-  const outcome = battleWorld(run, payload);
-  if (!outcome.ok) {
-    return {
-      ...base,
-      events: outcome.events,
-      result: 'rejected' as const,
-      code: outcome.code,
-      hero: presenceOn(run.world),
-      reach: fakeReach(run.world),
-      aggregates: snapshot().aggregates,
-    };
-  }
-  let nextWorld = outcome.world;
-  const respawn = outcome.respawn;
-  let travel: { locationKey: string; world: unknown } | undefined;
-  let touched: { locationKey: string; world: unknown }[] = [];
-  if (respawn) {
-    const { departed, destination, removed } = respawn;
-    for (const [mapId, held] of storedWorlds) {
-      if (held.locationKey === departed.locationKey) storedWorlds.delete(mapId);
-    }
-    if (!removed.includes(departed.mapId)) storedWorlds.set(departed.mapId, departed);
-    storedWorlds.set(destination.mapId, destination);
-    for (const other of respawn.touched) storedWorlds.set(other.mapId, other);
-    nextWorld = destination;
-    travel = {
-      locationKey: destination.locationKey,
-      world: clientWorld(destination, fixtureReach(destination, respawn)),
-    };
-    touched = [departed, ...respawn.touched]
-      .filter((other) => !removed.includes(other.mapId))
-      .map((other) => ({
-        locationKey: other.locationKey,
-        world: clientWorld(other),
-      }));
-  } else {
-    storedWorlds.set(outcome.world.mapId, outcome.world);
-  }
-  world = nextWorld;
-  s.progress = { revision: s.progress.revision + 1, state: respawn?.progress ?? outcome.progress };
-  const inventory = respawn?.inventory ?? outcome.inventory;
-  if (inventory !== s.inventory.state) {
-    s.inventory = { revision: s.inventory.revision + 1, state: inventory };
-  }
-  return {
-    ...base,
-    events: outcome.events,
-    revealed: respawn ? [] : revealedCellsOf(outcome.world, previouslyHidden, 'PLAYER'),
-    steps: outcome.steps,
-    serverNowMs: outcome.serverNowMs,
-    engagement: clientEngagement(outcome.world),
-    ...(outcome.rejected ? { code: outcome.rejected } : {}),
-    ...(travel ? { travel, touched } : {}),
-    result: 'applied' as const,
-    hero: presenceOn(nextWorld),
-    reach: fakeReach(nextWorld),
     aggregates: snapshot().aggregates,
   };
 }

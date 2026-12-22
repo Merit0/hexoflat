@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { z } from 'zod';
-import { battleCreatureDefSchema, BATTLE_CREATURES } from '../battle/battle-catalogue';
 import { ContentDefinitionSchema } from '../content/content-schema';
 import { CONTENT } from '../content/content-map';
 import { CAVE_MODEL } from '../content/boards/models/cave';
@@ -91,10 +90,5 @@ describe('DA2 B5: creature schemas refuse dimension nowhere', () => {
   it('B5: a map creature (squad) in nowhere is refused', () => {
     const squad = CONTENT[HEXOBJECT_KEYS.LONE_SKELETON];
     expectNowhereRefused(ContentDefinitionSchema, squad, atNowhere(squad));
-  });
-
-  it('B5: a battle creature in nowhere is refused', () => {
-    const creature = BATTLE_CREATURES['skeleton-warrior'];
-    expectNowhereRefused(battleCreatureDefSchema, creature, atNowhere(creature));
   });
 });

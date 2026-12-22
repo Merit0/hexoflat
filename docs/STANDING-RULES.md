@@ -37,7 +37,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - **Delves:** This supersedes every older text about sealing, `sealedUntil`, `respawn-schedule`, `SHARED_CAVE_PROFILES`, exhaustion and fresh dungeons.
 - Only `ENTER_DELVE` (level 1) and `DESCEND_DELVE` (next level, first arrival) create a delve level, from the profile of the entrance; `LEAVE_DELVE` and `ASCEND_DELVE` are free (R25); death closes the delve for `cooldownDays`.
 - Opening a delve pins the server-side recipe data, parameters, pipeline version and entry puzzle. Loading a built level uses its stored board. Progress v17 requires each delve record to carry that plan. Pipelines 1–3 reproduce boards from pinned recipes and parameters.
-- Before boss victory and while the entry puzzle has no wrong guess, a Return Scroll outside battle keeps the delve `OPEN` for a return to the saved level and hex. A confirmed scroll during an active delve battle triggers `WORLD_PORTAL_FLEE`, keeps current hearts, closes the delve for `cooldownDays` and releases its levels. Outside a delve, battle still blocks the scroll.
+- Before boss victory and while the entry puzzle has no wrong guess, a Return Scroll outside battle keeps the delve `OPEN` for a return to the saved level and hex. Off since B-1 with the battle: a confirmed scroll during an active delve battle triggers `WORLD_PORTAL_FLEE`, keeps current hearts, closes the delve for `cooldownDays` and releases its levels. Outside a delve, battle still blocks the scroll.
 - Closing a won boss battle reveals the free exit portal. Leaving the delve afterward through the portal, the level 1 exit or a Return Scroll closes it with `BOSS` for `cooldownDays` and releases its levels.
 - On every map a step stops in the first zone of a token with `watcher: true`, including an effort step. The token radius applies through fog, and one battle includes all watchers covering the hex. The generation buffer in `CHECKS:zones-clear` protects arrivals and gates.
 - A guarded cave chest starts one battle with its living guards. Open it after victory to take the key into the bag. Entering the locked descent uses this level’s key, and closing the delve removes unused keys.
@@ -75,7 +75,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - **LG5e:** Steps 4–5 (delete the hand-written sword/shield/axe/pickaxe definitions + a guard test) are blocked: engine inventory/equip/tool/battle rules and the API seed presets still read them (list in the plan journal); waiting for Oleh's decision.
 - **LG5d:** `coinPrice` stays on the four definitions: removing it breaks R-Q-12 under the D4 ranges, waiting for Oleh.
 - **Token sources:** always use `tokenSourceIdOf` to encode individual segments without collisions.
-- Normal gear grants require explicit `TokenSupply` (saved tokens or a server-secret mint); `devTokenMint` is only for explicit DEV/fixture callers.
+- Normal gear grants require explicit `TokenSupply` (saved tokens or a server-secret `tokenSource`); `devTokenSource` is only for explicit DEV/fixture callers.
 - **Equipment attributes:** every `display.icon` must be an `ICON_PATHS` name (web `attribute-icons.test.ts`, EA-16b).
 - **Loot economy (`content/loot-economy.test.ts`):** Any new table or price change must keep that test inside its band.
 - **Attributes (Oleh, 2026-11-21):** Do not expand the generator; audit/fixes only.
@@ -124,7 +124,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 
 ## Battle and squads
 
-- **Lost battle left open (2026-11-10):** the LEAVE BATTLE button stays the normal way out of a lost battle, but a hero who fell and quit or crashed before pressing it is sent home on his next login: `WorldService.settleDefeat` (called by the `/player` gateway before the hero snapshot) closes an ended `defeat` battle like the `close` command (respawn at camp, fresh dungeon). A won or running battle is left alone.
+- **Lost battle left open (2026-11-10):** off since B-1 with the battle engine; the rule returns with the squads group: a hero who fell and quit before pressing LEAVE BATTLE is sent home on the next login (`WorldService.settleDefeat`, last at `f1593dbf403c41fd94e75ae038dd66e09fb29205`). A won or running battle is left alone.
 - **[`BATTLE-SYSTEM-PLAN.md`](./BATTLE-SYSTEM-PLAN.md):** Decisions D1–D6 (plan §0b): no `CONTENT_VERSION` bump, half-hearts inside battle, hands = `weapon`/`shield` slots, no dice, the plan overrides the mechanics catalogue, no manual browser checks by Claude.
 - **Squads ([`B6B-SQUADS-AS-TOKENS-PLAN.md`](./battle-system/B6B-SQUADS-AS-TOKENS-PLAN.md)):** on any map there are only hexobject tokens.
 - **Squad action:** dragging the hand or sword onto it shows ATTACK in the tool hex (one top-priority action per tool hex — Oleh's atomic-actions rule; SCOUT exists in the engine at lower priority)

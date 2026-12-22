@@ -5,8 +5,7 @@ import { Complexity } from '../enums/complexity';
 import type HexMapModel from '../map/models/hex-map-model';
 import { openBoard } from '../world/open-board';
 import { testGame } from '../world/game-boards-test-setup';
-import { changeTokenState, moveToken, tokenAtHex } from '../world/token-commands';
-import { placeSeekerLoot } from './seeker-board-tokens';
+import { tokenAtHex } from '../world/token-commands';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { axialToOffset, coordinateKey, getHexNeighbors, offsetToAxial } from '../utils/hex-utils';
 import { HERO, inventoryWith, progressWith } from './quest-test-setup';
@@ -16,36 +15,32 @@ import type { QuestRun, SeekerBoard } from './quest-state';
 import { SEEKER_CATALOGUE } from './seeker-quests';
 import type { QuestCatalogue } from './quest-definition';
 import type { RuleRegistry } from './sequences/rules';
+import { croupierOf } from '../world/game-boards';
 
 const CENTER = { q: 12, r: 12 };
 
-function openTestVisit(mapId: string, board: BoardDocument, nextTokenSerial: number) {
+function openTestVisit(mapId: string, board: BoardDocument) {
   return openBoard(
-    { kind: 'VISIT', mapId, locationKey: 'cave', worldSeed: mapId, nextTokenSerial, board },
+    { kind: 'VISIT', mapId, locationKey: 'cave', worldSeed: mapId, board },
     { game: testGame() },
   ).map;
 }
 
 export function seekerTokenMap(floor: readonly IHexCoordinates[]): HexMapModel {
   const mapId = 'seeker-test-board';
-  return openTestVisit(
-    mapId,
-    {
-      name: mapId,
-      width: Math.max(...floor.map(({ columnIndex }) => columnIndex)) + 1,
-      height: Math.max(...floor.map(({ rowIndex }) => rowIndex)) + 1,
-      complexity: Complexity.NORMAL,
-      fogPolicy: 'FOG',
-      config: [],
-      cells: Object.fromEntries(floor.map((hex) => [coordinateKey(hex), {}])),
-    },
-    1,
-  );
+  return openTestVisit(mapId, {
+    name: mapId,
+    width: Math.max(...floor.map(({ columnIndex }) => columnIndex)) + 1,
+    height: Math.max(...floor.map(({ rowIndex }) => rowIndex)) + 1,
+    complexity: Complexity.NORMAL,
+    fogPolicy: 'FOG',
+    config: [],
+    cells: Object.fromEntries(floor.map((hex) => [coordinateKey(hex), {}])),
+  });
 }
 
 export function forkSeekerBoard<T extends SeekerBoard>(board: T): T {
-  const { boardId, next } = board.tokenMap.tokenIds!;
-  const tokenMap = openTestVisit(boardId, boardDocumentOf(board.tokenMap.toJSON()), next);
+  const tokenMap = openTestVisit(board.tokenMap.name, boardDocumentOf(board.tokenMap.toJSON()));
   return { ...board, tokenMap };
 }
 
@@ -54,7 +49,7 @@ export function chestTokenOf(board: SeekerBoard, run: QuestRun): THexobject {
 }
 
 function tileOn(board: SeekerBoard, hex: IHexCoordinates) {
-  return board.tokenMap.tiles.find(
+  return board.tokenMap.cells.find(
     ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(hex),
   )!;
 }
@@ -65,34 +60,20 @@ export function withChestAt<T extends SeekerBoard>(
   hex: IHexCoordinates,
 ): { board: T; run: QuestRun } {
   const forked = forkSeekerBoard(board);
-  moveToken(
-    'CROUPIER',
+  croupierOf(forked.tokenMap).moveToken(
     forked.tokenMap,
-    { tile: tileOn(forked, run.chest!.hex), layer: 'TOP' },
-    { tile: tileOn(forked, hex), layer: 'TOP' },
+    chestTokenOf(forked, run).id,
+    tileOn(forked, hex).coordinates,
   );
   const chest = tokenAtHex(forked.tokenMap, hex)!;
   if (chest.container)
-    changeTokenState(
-      'CROUPIER',
-      forked.tokenMap,
-      tileOn(forked, hex),
-      { ...chest, container: { ...chest.container, at: offsetToAxial(hex) } },
-      'TOP',
-      true,
-    );
+    croupierOf(forked.tokenMap).changeTokenState(forked.tokenMap, {
+      ...chest,
+      container: { ...chest.container, at: offsetToAxial(hex) },
+    });
   const moved = structuredClone(run);
   moved.chest = { ...moved.chest!, hex };
   return { board: forked, run: moved };
-}
-
-export function withGroundStack<T extends SeekerBoard>(
-  board: T,
-  stack: Parameters<typeof placeSeekerLoot>[1],
-): T {
-  const forked = forkSeekerBoard(board);
-  placeSeekerLoot(forked.tokenMap, stack);
-  return forked;
 }
 
 export function discBoard(radius = 7): SeekerBoard & { start: IHexCoordinates } {

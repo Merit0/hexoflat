@@ -78,7 +78,7 @@ function collectLevel(
   const groups = placedSquads(map);
   const caveChest =
     kind === 'cave'
-      ? (map.tiles
+      ? (map.cells
           .map((tile) => tokenOn(map, tile))
           .find((token) => token?.hexobjectKey === CHEST) ?? null)
       : null;

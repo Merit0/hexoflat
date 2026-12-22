@@ -5,11 +5,11 @@ import { EHexActionType } from '../enums/hex-action-type';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { getHexNeighbors } from '../utils/hex-utils';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { battleWith, hero, skeleton } from '../battle/battle-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { actWorld, serializeWorld, stepWorld, type WorldRun } from './index';
 import { createServerWorld } from './hero-presence-test-setup';
 import type { ServerWorld } from './server-world';
+import { AMBUSH } from './engagement-test-setup';
 import { tokenIdOn } from './token-commands';
 
 const HERO = 'hero-1';
@@ -33,12 +33,9 @@ function bytes(target: WorldRun): string {
   });
 }
 
-function worldInBattle(): ServerWorld {
+function worldInAmbush(): ServerWorld {
   const world = createServerWorld('silesia', 'map-1', SEED, HERO, NO_GEAR, testGame());
-  world.battle = battleWith([
-    hero({ columnIndex: 9, rowIndex: 8 }, { id: HERO }),
-    skeleton('s1', { columnIndex: 10, rowIndex: 8 }),
-  ]);
+  world.engagement = AMBUSH;
   return world;
 }
 
@@ -47,8 +44,8 @@ function beside(world: ServerWorld) {
 }
 
 describe('REQ-SYS-01 world turn (characterization)', () => {
-  it('REQ-SYS-01 a step while a battle is open is refused BATTLE_OPEN and changes nothing', () => {
-    const target = run(worldInBattle());
+  it('REQ-SYS-01 a step during an ambush is refused BATTLE_OPEN and changes nothing', () => {
+    const target = run(worldInAmbush());
     const before = bytes(target);
     expect(stepWorld(target, beside(target.world))).toMatchObject({
       ok: false,
@@ -57,8 +54,8 @@ describe('REQ-SYS-01 world turn (characterization)', () => {
     expect(bytes(target)).toBe(before);
   });
 
-  it('REQ-SYS-01 an action while a battle is open is refused BATTLE_OPEN and changes nothing', () => {
-    const target = run(worldInBattle());
+  it('REQ-SYS-01 an action during an ambush is refused BATTLE_OPEN and changes nothing', () => {
+    const target = run(worldInAmbush());
     const before = bytes(target);
     const outcome = actWorld(target, {
       heroId: HERO,
@@ -94,7 +91,7 @@ describe('REQ-SYS-01 world turn (characterization)', () => {
     const target = run(world);
     target.progress.knowledge.current = 0;
     const free = getHexNeighbors(world.heroCoordinates!).find((hex) => {
-      const tile = world.map.tiles.find(
+      const tile = world.map.cells.find(
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );

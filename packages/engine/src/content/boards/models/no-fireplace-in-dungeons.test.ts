@@ -25,7 +25,7 @@ describe('generated dungeon boards', () => {
           params: DELVE_PARAMS[id],
           game: testGame(),
         });
-        const keys = built.map.tiles.map((tile) => tokenOn(built.map, tile)?.hexobjectKey);
+        const keys = built.map.cells.map((tile) => tokenOn(built.map, tile)?.hexobjectKey);
         expect(keys).not.toContain(HEXOBJECT_KEYS.FIREPLACE);
       }
     });

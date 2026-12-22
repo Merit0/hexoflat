@@ -7,12 +7,12 @@ import { CAMP_BOOK_HEX, canReachBook } from './camp-book';
 
 function camp(revealed: boolean) {
   const { map } = buildStaticBoard(CAMPING_BOARD, undefined, testGame());
-  for (const tile of map.tiles) tile.isRevealed = revealed;
+  for (const tile of map.cells) tile.isRevealed = revealed;
   return map;
 }
 
 const besideBook = getHexNeighbors(CAMP_BOOK_HEX)[0];
-const farFromBook = camp(true).tiles.find(
+const farFromBook = camp(true).cells.find(
   ({ coordinates }) =>
     coordinateKey(coordinates) !== coordinateKey(CAMP_BOOK_HEX) &&
     !getHexNeighbors(coordinates).some(

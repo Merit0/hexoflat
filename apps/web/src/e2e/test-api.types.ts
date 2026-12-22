@@ -164,33 +164,6 @@ export interface TestFogTile {
 }
 
 export interface HexoflatTestApi {
-  prepareShieldStrike(openDirections?: boolean): Promise<void>;
-  prepareTrophyTarget(): Promise<void>;
-  prepareCritTarget(): Promise<void>;
-  forceUniqueDrops(): Promise<void>;
-  getBattleUniqueItems(): {
-    columnIndex: number;
-    rowIndex: number;
-    tokenId: string;
-    uniqueKey: string | null;
-    tokenType: string;
-    tier: string;
-    light: string | null;
-  }[];
-  getLastBattleStrike(): {
-    critical: boolean;
-    damageBeforeBlock: number;
-    damageDealt: number;
-  } | null;
-  getBattleTrophy(): {
-    corpses: { id: string; bonus: number }[];
-    items: {
-      hex: TestHexCoordinates;
-      itemKey: string;
-      amount: number;
-      token?: TestItemToken;
-    }[];
-  } | null;
   grantWillToken(bonus: number, mapTier?: TestTokenSpec['mapTier']): Promise<TestItemToken>;
   grantLegacyDeftHandsToken(bonus: number): Promise<TestItemToken>;
   grantLegacySightToken(bonus: number): Promise<TestItemToken>;
@@ -276,69 +249,6 @@ export interface HexoflatTestApi {
     to: TestHexCoordinates,
     options?: TestHexRouteOptions,
   ): Promise<TestHexCoordinates[]>;
-  isBattleEngaged(): boolean;
-  finishBattle(outcome: 'victory' | 'defeat'): Promise<void>;
-  giveHeroTheTurn(will?: number): Promise<void>;
-  openBattleTask(): Promise<number>;
-  getBattleHands(): {
-    right: string | null;
-    left: string | null;
-    bag: string[];
-    will: number;
-  } | null;
-
-  getBattleCollect(): {
-    collecting: boolean;
-    outcome: string | null;
-    lootLeft: boolean;
-    heroHex: TestHexCoordinates | null;
-    heroFreeHexes: TestHexCoordinates[];
-    graves: {
-      columnIndex: number;
-      rowIndex: number;
-      examined: boolean;
-      standHexes: TestHexCoordinates[];
-    }[];
-    items: {
-      columnIndex: number;
-      rowIndex: number;
-      itemKey: string;
-      amount: number;
-      standHexes: TestHexCoordinates[];
-      besideHero: boolean;
-    }[];
-  } | null;
-
-  getBattleSnapshot(): {
-    round: number;
-    phase: string;
-    activeId: string;
-    order: string[];
-    draws: Record<string, number>;
-    turnWill: number;
-    reaction: { stage: 'block' | 'aim'; attackerId: string; defenderId: string } | null;
-    creatures: {
-      id: string;
-      side: string;
-      hp: number;
-      maxHp: number;
-      columnIndex: number;
-      rowIndex: number;
-    }[];
-    wounds: Record<string, TestHexCoordinates[]>;
-    heroDistances: Record<string, number>;
-    placedShields: number;
-    revealedShields: number;
-    heroFreeNeighbours: TestHexCoordinates[];
-    terrain: Record<string, number>;
-    terrainByHex: Record<string, string>;
-    aimOptions: TestHexCoordinates[];
-  } | null;
-  giveEnemyTheTurn(): Promise<void>;
-  crowdTheHero(adjacent?: number, far?: number): Promise<void>;
-  holdTheWindowOpen(extraMs: number): Promise<void>;
-  getBattleHexPoint(columnIndex: number, rowIndex: number): { x: number; y: number } | null;
-
   getTrader(key?: string): TestTrader | null;
   getListings(): ({ key: string; amount: number; unitPrice: number } | null)[];
   getOpenTrader(): string | null;

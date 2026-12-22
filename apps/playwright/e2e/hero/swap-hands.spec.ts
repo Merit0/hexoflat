@@ -2,7 +2,6 @@ import { test } from '@fixtures';
 import { SwapHandsFeature } from '@features/world/swap-hands.feature';
 import { UseEquippedToolFeature } from '@features/world/use-equipped-tool.feature';
 import { VerifyToolActionFeature } from '@features/world/verify-tool-action.feature';
-import { EquipmentBlockFeature } from '@features/world/equipment-block.feature';
 import { EquipSlot } from '@config/equip-slot';
 import { HexobjectKeys } from '@config/test-data';
 
@@ -72,20 +71,5 @@ test.describe('hands', { tag: ['@hero'] }, () => {
         await tool.verifyToolShown(key);
       }
     }
-  });
-
-  test.skip('Verify swapped gear fights the same and swaps back during the battle @needs-tokens:squads', async () => {
-    const hands = new SwapHandsFeature();
-    await hands.openCampHolding({ weapon: sword, shield });
-    await hands.dragToHand(sword, EquipSlot.SHIELD);
-    await hands.verifyHands(shield, sword);
-
-    await hands.attackWithTheSword();
-    await hands.verifyBattleHands('wooden-shield', 'sword');
-    await new EquipmentBlockFeature().raiseShields(1);
-
-    await hands.swapInBattle(sword, EquipSlot.WEAPON);
-    await hands.verifyBattleHands('sword', 'wooden-shield');
-    await new EquipmentBlockFeature().raiseShields(1);
   });
 });

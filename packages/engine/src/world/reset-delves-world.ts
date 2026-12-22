@@ -8,13 +8,11 @@ import { removeClosedPortals } from './world-leave';
 import { boardAt, closedVisitBoards, heroJourneyOf, homeOf } from './journey';
 import { presenceOn } from './board-arrival';
 import { carryHero, heroCellOf, returnHexOf } from './hero-presence';
-import { liftBattleTokens } from './battle-board-tokens';
 
 export function resetDelvesWorld(run: TravelRun): TravelOutcome {
   const { world: departed, heroId } = run;
   const progress = structuredClone(run.progress);
   const inDelve = isDelveLocation(departed.locationKey);
-  if (inDelve && departed.battle) liftBattleTokens(departed, departed.battle, heroId);
   const destination = inDelve ? boardAt(run, homeOf(heroJourneyOf(progress, departed))) : departed;
   const arrival =
     destination && (destination === departed ? heroCellOf(departed) : returnHexOf(destination));

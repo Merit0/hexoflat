@@ -18,7 +18,7 @@ function cornerContents(map: HexMapModel): string[] {
     [map.width - 1, map.height - 1],
   ];
   return corners.map(([columnIndex, rowIndex]) => {
-    const tile = map.tiles.find(
+    const tile = map.cells.find(
       ({ coordinates }) =>
         coordinates.columnIndex === columnIndex && coordinates.rowIndex === rowIndex,
     );

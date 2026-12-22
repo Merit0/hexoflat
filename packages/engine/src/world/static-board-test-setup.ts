@@ -16,7 +16,6 @@ import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { openPortalWorld } from './portal-world';
 import { type ServerWorld } from './server-world';
 import { actWorld, stepWorld, tickWorld, type WorldOutcome, type WorldRun } from './world-commands';
-import { applyWorldFixture } from './world-fixtures';
 import { testGame } from './game-boards-test-setup';
 import { tokenIdOn, tokenOn } from './token-commands';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
@@ -72,7 +71,7 @@ function commit(session: Session, label: string, outcome: WorldOutcome): boolean
 }
 
 const tileAt = (world: ServerWorld, at: IHexCoordinates) =>
-  world.map.tiles.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(at));
+  world.map.cells.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(at));
 
 const standable = (world: ServerWorld, tile: HexTileModel | undefined): tile is HexTileModel =>
   !!tile &&
@@ -83,7 +82,7 @@ const standable = (world: ServerWorld, tile: HexTileModel | undefined): tile is 
 
 function standBeside(session: Session, key: THexobjectKey, skip = 0): IHexCoordinates | null {
   const { world } = session;
-  const targets = world.map.tiles.filter((tile) => tokenOn(world.map, tile)?.hexobjectKey === key);
+  const targets = world.map.cells.filter((tile) => tokenOn(world.map, tile)?.hexobjectKey === key);
   for (const target of targets.slice(skip)) {
     const stand = getHexNeighbors(target.coordinates)
       .map((hex) => tileAt(world, hex))
@@ -190,15 +189,6 @@ export function playStaticBoard(locationKey: LocationKey): Session {
   const chest = standBeside(session, HEXOBJECT_KEYS.CHEST);
   if (chest) act(session, 'open chest', chest, EHexActionType.OPEN, HEXOBJECT_KEYS.HAND);
   stepAside(session, 'step');
-  const bottle = applyWorldFixture(session.world, {
-    kind: 'place-hexobject',
-    key: HEXOBJECT_KEYS.HEALTH_BOTTLE,
-  });
-  if (bottle)
-    act(session, 'take bottle', bottle.coordinates, EHexActionType.TAKE, HEXOBJECT_KEYS.HAND);
-  session.log.push(
-    `kept bottle: ${!!applyWorldFixture(session.world, { kind: 'place-hexobject', key: HEXOBJECT_KEYS.HEALTH_BOTTLE })}`,
-  );
   const portalAt = getHexNeighbors(session.world.heroCoordinates!).find((hex) =>
     standable(session.world, tileAt(session.world, hex)),
   );

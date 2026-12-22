@@ -78,14 +78,14 @@ describe('a world the server holds', () => {
     world.goToLocation('silesia');
     const here = hero.heroCoordinates!;
     const target = getHexNeighbors(here).find((hex) => {
-      const tile = served.map.tiles.find(
+      const tile = served.map.cells.find(
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
       return !!tile && tile.isRevealed && !tokenIdOn(served.map, tile) && tile.terrain === 'ground';
     })!;
     const hiddenBefore = world.snapshot!.cells.filter((cell) => cell.kind === 'hidden').length;
-    expect(served.map.tiles.filter((t) => !t.isRevealed).length).toBe(hiddenBefore);
+    expect(served.map.cells.filter((t) => !t.isRevealed).length).toBe(hiddenBefore);
 
     const moved = await world.stepOnServer(target);
 

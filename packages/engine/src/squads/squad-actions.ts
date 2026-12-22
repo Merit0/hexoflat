@@ -4,25 +4,19 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import type { HeroState } from '../hero-movement/hero-state';
 import type { KnowledgeState } from '../knowledge/state';
 import type { InventoryState } from '../inventory/inventory-state';
-import type { BattleState } from '../battle/battle-state';
-import type { ChestLootContext } from '../chests/plan-chest-loot';
 import type { PortalLocation } from '../portal/portal-rules';
-import { approachDirection } from '../battle/battlefield-setup';
+import { approachDirection } from './approach-direction';
 import type { Engagement, SquadRejection } from './engagement';
 import { compositionKnown, findSquad, isAdjacent, type PlacedSquad } from './squad-state';
-import type { BattlefieldOpener } from '../battle/battlefield';
-import { changeTokenState } from '../world/token-commands';
+import { croupierOf } from '../world/game-boards';
 
 export interface SquadWorld {
   map: HexMapModel;
   location?: Pick<PortalLocation, 'locationKey'>;
   heroes: Record<string, HeroState>;
   knowledge?: KnowledgeState;
-  battle?: BattleState;
   engagement?: Engagement;
   inventory?: InventoryState;
-  loot?: ChestLootContext;
-  openBattlefield?: BattlefieldOpener;
 }
 
 export interface SquadInput {
@@ -42,7 +36,7 @@ interface Target {
 }
 
 function activeTarget(world: SquadWorld, input: SquadInput): Target | SquadRejection {
-  if (world.battle || world.engagement) return 'BATTLE_OPEN';
+  if (world.engagement) return 'BATTLE_OPEN';
   const hero = world.heroes[input.heroId];
   if (!hero) return 'NO_HERO';
   const placed = findSquad(world.map, input.squadId);
@@ -111,9 +105,9 @@ export function attackSquad(world: SquadWorld, input: SquadInput): Outcome {
 export function scoutSquad(world: SquadWorld, input: SquadInput): Outcome {
   const target = activeTarget(world, input);
   if (typeof target === 'string') return refuse(target);
-  const { squad, tile } = target.placed;
+  const { squad } = target.placed;
   if (compositionKnown(squad)) return refuse('ALREADY_SCOUTED');
-  changeTokenState('PLAYER', world.map, tile, {
+  croupierOf(world.map).changeTokenState(world.map, {
     ...squad,
     creature: { ...squad.creature, scouted: true },
   });

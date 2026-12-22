@@ -31,12 +31,12 @@ function besideMarker(activation = 1) {
     if (i < activation - 1) progress.quests.active = [];
   }
   installQuestEntrances(world, progress);
-  const marker = world.map.tiles.find(
+  const marker = world.map.cells.find(
     (tile) => (tokenIdOn(world.map, tile) ?? undefined) === world.questEntrances?.['seeker-1'],
   )!;
   marker.isRevealed = true;
   const free = new Set(
-    world.map.tiles
+    world.map.cells
       .filter((tile) => tokenIdOn(world.map, tile) === null && isTerrainPassable(tile.terrain))
       .map((tile) => coordinateKey(tile.coordinates)),
   );
@@ -67,7 +67,7 @@ describe('Treasure Seeker field cloned from the origin map', () => {
     expect(field.origin).toBe('silesia');
     expect(
       field.tiles.map(({ hex, terrain }) => [coordinateKey(hex), terrain ?? 'ground']),
-    ).toEqual(world.map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile.terrain]));
+    ).toEqual(world.map.cells.map((tile) => [coordinateKey(tile.coordinates), tile.terrain]));
     expect(field.exit).toEqual(marker.coordinates);
     expect(JSON.stringify(field)).not.toContain('hexobject');
   });
@@ -92,7 +92,7 @@ describe('Treasure Seeker field cloned from the origin map', () => {
       const run = entered.doc!.run;
       const board = seekerBoardView(entered.doc!.board);
       const walkable = new Set(
-        world.map.tiles
+        world.map.cells
           .filter((tile) => isTerrainPassable(tile.terrain))
           .map((tile) => coordinateKey(tile.coordinates)),
       );
@@ -107,7 +107,7 @@ describe('Treasure Seeker field cloned from the origin map', () => {
   it('shows the impassable terrain of the origin map on the quest field', () => {
     const { world, entered } = enter();
     const terrain = projectQuestRunDoc(entered.doc!).board?.terrain ?? [];
-    const blocked = world.map.tiles.filter((tile) => !isTerrainPassable(tile.terrain));
+    const blocked = world.map.cells.filter((tile) => !isTerrainPassable(tile.terrain));
     expect(blocked.length).toBeGreaterThan(0);
     expect(terrain.map(({ hex, terrain: kind }) => [coordinateKey(hex), kind])).toEqual(
       blocked.map((tile) => [coordinateKey(tile.coordinates), tile.terrain]),

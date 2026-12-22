@@ -68,7 +68,7 @@ describe('LG5b step 4: every creation point gives tokens', () => {
     let checked = 0;
     for (let seed = 0; seed < 40 && checked === 0; seed += 1) {
       const world = caveWorld(seed);
-      for (const tile of world.map.tiles) {
+      for (const tile of world.map.cells) {
         for (const drop of tokenOn(world.map, tile)?.container?.contents?.flat() ?? []) {
           if (!isTokenType(drop.itemKey)) continue;
           expect(drop.amount).toBe(1);

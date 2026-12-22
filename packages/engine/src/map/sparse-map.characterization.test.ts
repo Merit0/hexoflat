@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { HexMapBuilder } from './builders/hex-map-builder';
 import { coordinateKey } from '../utils/hex-utils';
 import { initFog } from './fog-service';
 import { revealHeroSight } from './hero-fog';
 import { NO_GEAR } from './hero-fog-test-setup';
 import { findShortestPath } from '../hero-movement/pathfinding-service';
 import { cellIndexOf, enterableNeighbours, freeCellNear, HERO_STEP } from '../boards/board-queries';
-import { testGame } from '../world/game-boards-test-setup';
+import { testBoard } from '../world/game-boards-test-setup';
 import { boardCellsWithTokens } from '../world/token-commands';
 
 const VOID_COORD = { columnIndex: 2, rowIndex: 2 };
@@ -19,12 +18,14 @@ const VOID_COORD = { columnIndex: 2, rowIndex: 2 };
  * exist" rather than assuming a dense width x height rectangle.
  */
 function buildSparseMap() {
-  const map = new HexMapBuilder(testGame()).name('sparse').width(5).height(5).build();
-  for (const tile of map.tiles) tile.isRevealed = true;
-  map.tiles = map.tiles.filter(
-    (tile) => coordinateKey(tile.coordinates) !== coordinateKey(VOID_COORD),
-  );
-  return map;
+  const dense = testBoard({ id: 'sparse', width: 5, height: 5 });
+  for (const tile of dense.cells) tile.isRevealed = true;
+  return testBoard({
+    ...dense,
+    cells: dense.cells.filter(
+      (tile) => coordinateKey(tile.coordinates) !== coordinateKey(VOID_COORD),
+    ),
+  });
 }
 
 describe('sparse map characterization', () => {
@@ -63,7 +64,7 @@ describe('sparse map characterization', () => {
 
   it('revealAroundHero skips a void neighbour without throwing', () => {
     const map = buildSparseMap();
-    for (const tile of map.tiles) tile.isRevealed = false;
+    for (const tile of map.cells) tile.isRevealed = false;
     const heroCoord = { columnIndex: 1, rowIndex: 2 };
 
     const revealed = revealHeroSight(map, heroCoord, NO_GEAR);
@@ -78,7 +79,7 @@ describe('sparse map characterization', () => {
 
     const touched = initFog(map);
 
-    expect(touched).toHaveLength(map.tiles.length);
+    expect(touched).toHaveLength(map.cells.length);
     expect(touched.length).toBeLessThan(map.width * map.height);
   });
 

@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { EHexCollision } from '../abstraction/hexobject-abstraction';
+import { EHexCollision, type THexobject } from '../abstraction/hexobject-abstraction';
 import { STATIC_DRAWINGS, type StaticBoardDrawing } from '../content/boards';
 import { validateBoardContent } from '../content/boards/validate-board-content';
 import { EDimension } from '../dimensions/dimensions';
 import { HexObjectFactory } from '../factory/hex-object-factory';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { BoardCatalogueError } from './board-catalogue-error';
@@ -26,7 +25,7 @@ import {
 import { buildStaticBoard } from './build-static-board';
 import { walledInExits, walledInGates } from './walled-in-gates';
 import { fixtureTokenId } from './token-ids-test-setup';
-import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { testBoard, putTestToken, testGame } from '../world/game-boards-test-setup';
 import { boardCellsWithTokens } from '../world/token-commands';
 
 const AT = { columnIndex: 2, rowIndex: 2 };
@@ -38,17 +37,23 @@ const alwaysFirst = () => 0;
 const alwaysLast = () => 0.999;
 
 function cell(overrides: Partial<BoardCell> = {}): BoardCell {
-  return { coordinates: AT, isRevealed: true, hexobject: null, terrain: 'ground', ...overrides };
+  return { coordinates: AT, isRevealed: true, terrain: 'ground', ...overrides };
 }
 
 const holding = (key: THexobjectKey) => HexObjectFactory.create(fixtureTokenId(key, AT), key);
 
+const under = (...keys: THexobjectKey[]) => ({ stackAt: () => keys.map(holding) });
+
+const concealing = (key: THexobjectKey) => ({
+  stackAt: (): THexobject[] => [{ ...holding(key), concealed: true }],
+});
+
 function buildMap(width = 5, height = 5) {
-  return new HexMapBuilder(testGame()).name('board-queries').width(width).height(height).build();
+  return testBoard({ id: 'board-queries', width, height });
 }
 
 function placeAt(map: ReturnType<typeof buildMap>, at: typeof AT, key: THexobjectKey) {
-  const tile = map.tiles.find((one) => coordinateKey(one.coordinates) === coordinateKey(at))!;
+  const tile = map.cells.find((one) => coordinateKey(one.coordinates) === coordinateKey(at))!;
   putTestToken(map, tile, HexObjectFactory.create(fixtureTokenId(key, at), key));
   return tile;
 }
@@ -85,17 +90,15 @@ describe('board queries: each condition', () => {
 
   it('blockedByToken: a solid token, loot or a movement block blocks; a standable token does not', () => {
     expect(holding(SOLID).collision).toBe(EHexCollision.SOLID);
-    expect(blockedByToken(cell({ hexobject: holding(SOLID) }))).toBe(true);
+    expect(blockedByToken(cell(), 'PLAYER', under(SOLID))).toBe(true);
     expect(blockedByToken(cell({ movementBlocked: true }))).toBe(true);
-    expect(blockedByToken(cell({ hexobject: holding(LOOSE) }))).toBe(true);
-    expect(blockedByToken(cell({ hexobject: holding(STANDABLE) }))).toBe(false);
+    expect(blockedByToken(cell(), 'PLAYER', under(LOOSE))).toBe(true);
+    expect(blockedByToken(cell(), 'PLAYER', under(STANDABLE))).toBe(false);
     expect(blockedByToken(cell())).toBe(false);
   });
 
   it('blockedByToken: the camp entrance blocks through its content collision', () => {
-    expect(blockedByToken(cell({ hexobject: holding(HEXOBJECT_KEYS.CAMPING_ENTRANCE) }))).toBe(
-      true,
-    );
+    expect(blockedByToken(cell(), 'PLAYER', under(HEXOBJECT_KEYS.CAMPING_ENTRANCE))).toBe(true);
   });
 
   it('seenByHero: only a revealed cell is seen', () => {
@@ -112,59 +115,51 @@ describe('board queries: each condition', () => {
     expect(canEnter(cell(), HERO_STEP)).toBe(true);
     expect(canEnter(cell({ isRevealed: false }), HERO_STEP)).toBe(false);
     expect(canEnter(cell({ terrain: 'water' }), HERO_STEP)).toBe(false);
-    expect(canEnter(cell({ hexobject: holding(SOLID) }), HERO_STEP)).toBe(false);
+    expect(canEnter(cell(), HERO_STEP, under(SOLID))).toBe(false);
     expect(canEnter(cell({ movementBlocked: true }), HERO_STEP)).toBe(false);
-    expect(canEnter(cell({ hexobject: holding(LOOSE) }), HERO_STEP)).toBe(false);
-    expect(canEnter(cell({ hexobject: holding(STANDABLE) }), HERO_STEP)).toBe(true);
+    expect(canEnter(cell(), HERO_STEP, under(LOOSE))).toBe(false);
+    expect(canEnter(cell(), HERO_STEP, under(STANDABLE))).toBe(true);
   });
 
   it('canEnter HERO_ARRIVAL: the same conditions without the fog rule', () => {
     expect(canEnter(cell({ isRevealed: false }), HERO_ARRIVAL)).toBe(true);
     expect(canEnter(cell({ terrain: 'mountain' }), HERO_ARRIVAL)).toBe(false);
-    expect(canEnter(cell({ hexobject: holding(SOLID) }), HERO_ARRIVAL)).toBe(false);
+    expect(canEnter(cell(), HERO_ARRIVAL, under(SOLID))).toBe(false);
     expect(canEnter(cell({ movementBlocked: true }), HERO_ARRIVAL)).toBe(false);
   });
 
-  it('REQ-PLACE-01 canPlaceToken LOOT_DROP: passable terrain and empty TOP', () => {
+  it('REQ-PLACE-01 canPlaceToken LOOT_DROP: passable terrain and no visible token', () => {
     expect(canPlaceToken(cell(), HEXOBJECT_KEYS.DELVE_KEY)).toBe(true);
-    expect(canPlaceToken(cell({ hexobject: holding(LOOSE) }), HEXOBJECT_KEYS.DELVE_KEY)).toBe(
-      false,
-    );
+    expect(canPlaceToken(cell(), HEXOBJECT_KEYS.DELVE_KEY, under(LOOSE))).toBe(false);
     expect(canPlaceToken(cell({ terrain: 'water' }), HEXOBJECT_KEYS.DELVE_KEY)).toBe(false);
     expect(canPlaceToken(cell({ movementBlocked: true }), HEXOBJECT_KEYS.DELVE_KEY)).toBe(true);
     expect(canPlaceToken(cell({ terrain: undefined }), HEXOBJECT_KEYS.DELVE_KEY)).toBe(true);
-    expect(
-      canPlaceToken(cell({ hiddenObject: holding(LOOSE), exit: 'N' }), HEXOBJECT_KEYS.DELVE_KEY),
-    ).toBe(true);
+    expect(canPlaceToken(cell({ exit: 'N' }), HEXOBJECT_KEYS.DELVE_KEY, concealing(LOOSE))).toBe(
+      true,
+    );
   });
 
-  it('REQ-PLACE-02 canPlaceToken PORTAL: plain ground, no exit, empty TOP, no movement block', () => {
+  it('REQ-PLACE-02 canPlaceToken PORTAL: plain ground, no exit, no visible token, no movement block', () => {
     expect(canPlaceToken(cell(), HEXOBJECT_KEYS.RETURN_PORTAL)).toBe(true);
     expect(canPlaceToken(cell({ terrain: 'rubble' }), HEXOBJECT_KEYS.RETURN_PORTAL)).toBe(false);
     expect(canPlaceToken(cell({ exit: 'N' }), HEXOBJECT_KEYS.RETURN_PORTAL)).toBe(false);
-    expect(canPlaceToken(cell({ hexobject: holding(LOOSE) }), HEXOBJECT_KEYS.RETURN_PORTAL)).toBe(
-      false,
-    );
+    expect(canPlaceToken(cell(), HEXOBJECT_KEYS.RETURN_PORTAL, under(LOOSE))).toBe(false);
     expect(canPlaceToken(cell({ movementBlocked: true }), HEXOBJECT_KEYS.RETURN_PORTAL)).toBe(
       false,
     );
     expect(canPlaceToken(cell({ terrain: undefined }), HEXOBJECT_KEYS.RETURN_PORTAL)).toBe(false);
-    expect(
-      canPlaceToken(cell({ hiddenObject: holding(LOOSE) }), HEXOBJECT_KEYS.RETURN_PORTAL),
-    ).toBe(true);
+    expect(canPlaceToken(cell(), HEXOBJECT_KEYS.RETURN_PORTAL, concealing(LOOSE))).toBe(true);
   });
 
-  it('REQ-PLACE-03 canPlaceToken REGROWTH: empty TOP and no movement block on any terrain', () => {
+  it('REQ-PLACE-03 canPlaceToken REGROWTH: no visible token and no movement block on any terrain', () => {
     expect(canPlaceToken(cell(), HEXOBJECT_KEYS.TREE)).toBe(true);
     expect(canPlaceToken(cell({ terrain: 'water' }), HEXOBJECT_KEYS.TREE)).toBe(true);
-    expect(canPlaceToken(cell({ hexobject: holding(LOOSE) }), HEXOBJECT_KEYS.TREE)).toBe(false);
+    expect(canPlaceToken(cell(), HEXOBJECT_KEYS.TREE, under(LOOSE))).toBe(false);
     expect(canPlaceToken(cell({ movementBlocked: true }), HEXOBJECT_KEYS.TREE)).toBe(false);
-    expect(
-      canPlaceToken(cell({ exit: 'N', hiddenObject: holding(LOOSE) }), HEXOBJECT_KEYS.TREE),
-    ).toBe(true);
+    expect(canPlaceToken(cell({ exit: 'N' }), HEXOBJECT_KEYS.TREE, concealing(LOOSE))).toBe(true);
   });
 
-  it('REQ-PLACE-04 a token without placement restrictions still requires empty TOP', () => {
+  it('REQ-PLACE-04 a token without placement restrictions still requires no visible token', () => {
     expect(canPlaceToken(cell({ terrain: 'water', exit: 'N' }), STANDABLE)).toBe(true);
     const map = buildMap();
     const tile = placeAt(map, AT, SOLID);
@@ -203,7 +198,7 @@ describe('freeCellNear', () => {
   it('ignores neighbours that fall off the board', () => {
     const map = buildMap();
     const found = freeCellNear(map, { columnIndex: 0, rowIndex: 0 })!;
-    expect(map.tiles.some((t) => coordinateKey(t.coordinates) === coordinateKey(found))).toBe(true);
+    expect(map.cells.some((t) => coordinateKey(t.coordinates) === coordinateKey(found))).toBe(true);
   });
 });
 
@@ -265,7 +260,7 @@ describe('M11 a walled-in exit is a load error', () => {
 
   it('an exit with one standable neighbour loads, and the hero lands beside it', () => {
     const { map } = buildStaticBoard(OPEN_EXIT, undefined, testGame());
-    const exit = map.tiles.find((tile) => tile.exit)!;
+    const exit = map.cells.find((tile) => tile.exit)!;
     expect(walledInExits(map)).toEqual([]);
     expect(getHexNeighbors(exit.coordinates).map(coordinateKey)).toContain(
       coordinateKey(freeCellNearExit(map)!),
@@ -276,7 +271,7 @@ describe('M11 a walled-in exit is a load error', () => {
     const map = buildMap();
     const exit = placeAt(map, AT, LOOSE);
     putTestToken(map, exit, null);
-    exit.exit = 'N';
+    Object.assign(exit, { exit: 'N' });
     for (const at of getHexNeighbors(AT)) placeAt(map, at, SOLID);
     expect(freeCellNearExit(map, 'N')).toBeNull();
     expect(freeCellNearExit(map)).toBeNull();
@@ -284,7 +279,7 @@ describe('M11 a walled-in exit is a load error', () => {
 
   it('every exit on every static drawing has a cell to stand on beside it', () => {
     const maps = STATIC_DRAWINGS.map((board) => buildStaticBoard(board, undefined, testGame()).map);
-    expect(maps.flatMap((map) => map.tiles.filter((tile) => tile.exit)).length).toBeGreaterThan(0);
+    expect(maps.flatMap((map) => map.cells.filter((tile) => tile.exit)).length).toBeGreaterThan(0);
     for (const map of maps) expect(walledInExits(map)).toEqual([]);
   });
 });

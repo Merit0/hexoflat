@@ -28,7 +28,7 @@ export function standsAtCampBook(
 export function canReachBook(map: HexMapModel, coordinates: IHexCoordinates | null): boolean {
   if (!coordinates) return false;
   const neighbors = new Set(getHexNeighbors(coordinates).map(coordinateKey));
-  return map.tiles.some(
+  return map.cells.some(
     (tile) =>
       tile.isRevealed &&
       tokenOn(map, tile)?.hexobjectKey === 'knowledge-book' &&

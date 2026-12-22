@@ -1,7 +1,5 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
-import { hexagonBoard } from '../battle/battle-test-setup';
-import { RING_OF_TARGET, TARGET, king, lootAt, play, won } from '../battle/collect-test-setup';
 import { lootTableSchema } from '../loot/loot-table';
 import { placeLoot, rollLoot } from '../loot';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
@@ -12,19 +10,11 @@ import { coinPriceOf } from './content-accessors';
 import { CONTENT } from './content-map';
 import {
   CAVE_CHEST_TABLE_ID,
-  LOOT_ECONOMY_TARGET,
   LOOT_TABLES,
   SEEKER_CHEST_TABLE_IDS,
   SKELETON_KING_TABLE_ID,
   lootTableOf,
 } from './loot-tables.content';
-import {
-  buildPools,
-  simulateRun,
-  summarise,
-  type EconomyPools,
-  type RunResult,
-} from './loot-economy-setup';
 import { TRADERS } from './traders.content';
 import {
   bossTableProblems,
@@ -33,8 +23,6 @@ import {
   lootReferenceProblems,
   lootTableProblems,
 } from './validate-loot';
-
-const RUNS = 10_000;
 const ROLLS = 10_000;
 const MAX_DISCOUNT = Math.max(...(TRADERS.ilva.discounts?.percents ?? [0]));
 const ITEMS_IN_TABLES = [
@@ -176,15 +164,6 @@ describe('REQ-LOOT-104 the tables hold what the plan says', () => {
       expect(result.toBag.map((drop) => drop.itemKey).sort()).toEqual([HEXOBJECT_KEYS.COINS]);
     }
   });
-
-  it('puts the boss guaranteed drops into the hero bag in a real boxed-in battle', () => {
-    const state = won([king('k1', TARGET)], { board: hexagonBoard(3, RING_OF_TARGET) });
-    const looted = play(state, lootAt(TARGET));
-    expect(looted.refused).toBeNull();
-    const carried = looted.inventory!.bag.flatMap((cell) => (cell ? [cell.key] : []));
-    expect(carried).toContain(HEXOBJECT_KEYS.COINS);
-    expect(looted.battle.collect!.items).toEqual([]);
-  });
 });
 
 describe('REQ-LOOT-105 nothing earns coins by buying and selling', () => {
@@ -212,73 +191,4 @@ describe('REQ-LOOT-105 nothing earns coins by buying and selling', () => {
       expect(sell).toBeLessThanOrEqual(buy);
     },
   );
-});
-
-describe.skip('REQ-LOOT-106 ten thousand cave runs with the real tables and the real placement', () => {
-  let pools: EconomyPools;
-  let runs: RunResult[];
-
-  beforeAll(() => {
-    pools = buildPools();
-    runs = Array.from({ length: RUNS }, (_, index) => simulateRun(pools, index));
-  }, 300_000);
-
-  it('builds real boards for every squad, the chest and the bot fights', () => {
-    expect(pools.caves.length).toBeGreaterThanOrEqual(100);
-    expect(pools.court.length).toBeGreaterThanOrEqual(50);
-    expect(pools.pack.length).toBeGreaterThanOrEqual(50);
-    expect(pools.lone.length).toBeGreaterThanOrEqual(40);
-  });
-
-  it('pays the target gear in two to three runs, within the tolerance', () => {
-    const gear = coinPriceOf(LOOT_ECONOMY_TARGET.gearKey)!;
-    const coins = summarise(runs.map((run) => run.coins));
-    const sell = summarise(runs.map((run) => run.sellValue));
-    const slack = 1 + LOOT_ECONOMY_TARGET.toleranceRatio;
-    console.info(
-      [
-        `economy (${RUNS} runs, target ${LOOT_ECONOMY_TARGET.gearKey} ${gear} coins)`,
-        `coins/run: mean ${coins.mean.toFixed(1)}, median ${coins.median}, p5 ${coins.p5}, p95 ${coins.p95}`,
-        `sell value/run: mean ${sell.mean.toFixed(1)}, median ${sell.median}, p5 ${sell.p5}, p95 ${sell.p95}`,
-        `runs to the gear (mean): ${(gear / sell.mean).toFixed(2)}, by median: ${(gear / sell.median).toFixed(2)}`,
-      ].join('\n'),
-    );
-    expect(sell.mean).toBeGreaterThanOrEqual(gear / LOOT_ECONOMY_TARGET.runsMax / slack);
-    expect(sell.mean).toBeLessThanOrEqual((gear / LOOT_ECONOMY_TARGET.runsMin) * slack);
-    expect(coins.mean).toBeGreaterThan(0);
-    expect(coins.p5).toBeLessThan(coins.median);
-    expect(coins.p95).toBeGreaterThan(coins.median);
-  });
-
-  it('leaves about one ordinary grave in four empty', () => {
-    const graves = runs.reduce((sum, run) => sum + run.ordinaryGraves, 0);
-    const empty = runs.reduce((sum, run) => sum + run.emptyOrdinaryGraves, 0);
-    const share = empty / graves;
-    console.info(`empty ordinary graves: ${(share * 100).toFixed(1)}% of ${graves}`);
-    expect(share).toBeGreaterThan(0.2);
-    expect(share).toBeLessThan(0.3);
-  });
-
-  it('loses only a small part of the drops to cramped surroundings', () => {
-    const rolled = runs.reduce((sum, run) => sum + run.rolledDrops, 0);
-    const lost = runs.reduce((sum, run) => sum + run.lostDrops, 0);
-    console.info(`drops lost to cramped surroundings: ${((lost / rolled) * 100).toFixed(1)}%`);
-    // One guaranteed boss stack leaves more room for the optional drops.
-    expect(lost / rolled).toBeGreaterThan(0.09);
-    expect(lost / rolled).toBeLessThan(0.12);
-  });
-});
-
-describe('REQ-LOOT-107 the simulation is deterministic', () => {
-  it.skip('gives the same numbers for the same seeds', () => {
-    const sizes = { caves: 6, court: 4, pack: 4, lone: 4 };
-    const first = buildPools(sizes);
-    const second = buildPools(sizes);
-    const a = Array.from({ length: 120 }, (_, index) => simulateRun(first, index));
-    const b = Array.from({ length: 120 }, (_, index) => simulateRun(second, index));
-    expect(b).toEqual(a);
-    expect(summarise(b.map((run) => run.sellValue))).toEqual(
-      summarise(a.map((run) => run.sellValue)),
-    );
-  });
 });

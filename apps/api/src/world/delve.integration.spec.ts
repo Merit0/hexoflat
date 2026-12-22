@@ -1,4 +1,3 @@
-import { battleStepsOf } from './world-test-support';
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
@@ -10,9 +9,9 @@ import { LOCATION_KEYS } from '@hexoflat/engine/registry/location-key';
 import { getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { DelvesProjection } from '@hexoflat/engine/delves/delve-projection';
-import { carriedDelveKey, grantDelveKey } from '@hexoflat/engine/delves/delve-keys';
+import { grantDelveKey } from '@hexoflat/engine/delves/delve-keys';
 import { delveEntranceId } from '@hexoflat/engine/delves/delve-record';
-import { expeditionBlobs, itemLedger } from '../db/schema';
+import { expeditionBlobs } from '../db/schema';
 import {
   ensureExpedition,
   readServerDocument,
@@ -22,7 +21,6 @@ import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-stor
 import { createTestKit, type TestKit } from '../player/player-test-kit';
 import {
   DESCENT,
-  EHexActionTypeForTests,
   findStoredWorld,
   onHeldMap,
   placeHeroIn,
@@ -34,8 +32,6 @@ import { WorldService, type WorldResponse } from './world.service';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 import { tokenAtHex, tokenIdOn, tokenOn } from '@hexoflat/engine/world/token-commands';
-import { setHp, participantsOf } from '@hexoflat/engine/battle/participants';
-import { battleBoardMapId } from '@hexoflat/engine/battle/battle-field';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -122,7 +118,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
   async function standBeside(player: Player, { location, hex: gate }: Gate) {
     await placeHeroIn(world, player.userId, player.heroId, location);
     const surface = (await heldWorld(player))!;
-    const tileAt = (hex: Hex) => surface.map.tiles.find((tile) => same(tile.coordinates, hex));
+    const tileAt = (hex: Hex) => surface.map.cells.find((tile) => same(tile.coordinates, hex));
     const stand = getHexNeighbors(gate).find(
       (hex) => tileAt(hex)?.terrain === 'ground' && !tokenAtHex(surface.map, hex),
     )!;
@@ -138,7 +134,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
 
   async function leave(player: Player) {
     const held = (await heldWorld(player))!;
-    const exit = held.map.tiles.find(
+    const exit = held.map.cells.find(
       (tile) => tokenOn(held.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
     )!;
     return send(player, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates: exit.coordinates } });
@@ -169,7 +165,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
   async function freeBeside(player: Player): Promise<Hex> {
     const held = (await heldWorld(player))!;
     return getHexNeighbors(held.heroCoordinates!).find((hex) =>
-      held.map.tiles.some(
+      held.map.cells.some(
         (tile) =>
           same(tile.coordinates, hex) &&
           tile.terrain === 'ground' &&
@@ -214,7 +210,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       const entered = await enterThrough(player, NORTH_GATE);
       const spot = await freeBeside(player);
       const held = (await heldWorld(player))!;
-      const tile = held.map.tiles.find((candidate) => same(candidate.coordinates, spot))!;
+      const tile = held.map.cells.find((candidate) => same(candidate.coordinates, spot))!;
       putTestToken(
         held.map,
         tile,
@@ -229,66 +225,6 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect(snapshot.cells.find(({ coordinates }) => same(coordinates, spot))).not.toHaveProperty(
         'hexobject',
       );
-    });
-  });
-
-  describe('characterization: an abandoned defeat', () => {
-    async function lostBattle() {
-      const player = await newHero();
-      await kit.service.grantItem(player.userId, player.heroId, HEXOBJECT_KEYS.SWORD, 1, 'dev');
-      const entered = await enterThrough(player, NORTH_GATE);
-      const spot = await freeBeside(player);
-      const held = (await heldWorld(player))!;
-      const tile = held.map.tiles.find((candidate) => same(candidate.coordinates, spot))!;
-      putTestToken(
-        held.map,
-        tile,
-        HexObjectFactory.create(
-          fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, spot),
-          HEXOBJECT_KEYS.SKELETON_PACK,
-        ),
-      );
-      tile.isRevealed = true;
-      await saveWorld(player, held);
-      const attack = await send(player, 'WORLD_ACTION', {
-        coordinates: spot,
-        actionType: EHexActionTypeForTests.ATTACK,
-        toolKey: HEXOBJECT_KEYS.HAND,
-      });
-      expect(attack.result).toBe('applied');
-      expect((await send(player, 'WORLD_BATTLE', { kind: 'start' })).result).toBe('applied');
-      const fighting = (await heldWorld(player))!;
-      setHp(
-        participantsOf(fighting.battle!).find((creature) => creature.side === 'heroes')!,
-        0,
-      );
-      fighting.battle!.outcome = 'defeat';
-      fighting.battle!.phase = 'ended';
-      await saveWorld(player, fighting);
-      return { player, mapId: entered.hero!.mapId };
-    }
-
-    it.skip('the next login sends the hero home with one heart and no battle, once', async () => {
-      const { player } = await lostBattle();
-      await world.settleDefeat(player.userId, player.heroId);
-      const progress = await progressOf(player);
-      expect(progress.presence.locationKey).toBe('camping');
-      expect(progress.health.current).toBe(1);
-      const snapshot = (await world.snapshot(player.userId, player.heroId)) as {
-        locationKey: string;
-        battleView: unknown;
-      };
-      expect(snapshot).toMatchObject({ locationKey: 'camping', battleView: null });
-      await world.settleDefeat(player.userId, player.heroId);
-      expect(await progressOf(player)).toEqual(progress);
-    });
-
-    it.skip('the level document and its delve are gone after the defeat', async () => {
-      const { player, mapId } = await lostBattle();
-      await world.settleDefeat(player.userId, player.heroId);
-      expect(await worldKeys(player)).not.toContain(`srv-world:${mapId}`);
-      expect((await indexOf(player)).delves).toEqual({});
-      expect((await progressOf(player)).delveEntrances[NORTH]).toMatchObject({ status: 'CLOSED' });
     });
   });
 
@@ -395,7 +331,6 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       const target = await freeBeside(player);
       await send(player, 'WORLD_MOVE_TO', { target });
       const keys = (await worldKeys(player)).sort();
-      await world.settleDefeat(player.userId, player.heroId);
       for (const key of LOCATION_KEYS) await world.ensure(player.userId, player.heroId, key);
       expect(await world.snapshot(player.userId, player.heroId)).toMatchObject({
         locationKey: 'cave',
@@ -409,46 +344,13 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       }
       expect((await indexOf(player)).delves).toEqual({ [NORTH]: [mapId] });
     });
-
-    it.skip('REQ-DELVE-008 and REQ-DELVE-014 a lost level frees the entrance and removes its key at the next login', async () => {
-      const player = await newHero();
-      const { mapId } = (await enterThrough(player, NORTH_GATE)).hero!;
-      await giveDelveKeys(player, mapId, 'another-cave');
-      await kit.db.delete(expeditionBlobs).where(eq(expeditionBlobs.key, `srv-world:${mapId}`));
-      await world.settleDefeat(player.userId, player.heroId);
-      await kit.db.transaction(async (tx) => {
-        const { inventory } = await loadAggregatesForUpdate(tx, player.heroId, ['inventory']);
-        expect(carriedDelveKey(inventory!.state, mapId)).toBeUndefined();
-        expect(carriedDelveKey(inventory!.state, 'another-cave')).toBeDefined();
-      });
-      const progress = await progressOf(player);
-      expect(progress.presence.locationKey).toBe('camping');
-      expect(progress.delveEntrances[NORTH].status).toBe('FREE');
-      expect((await indexOf(player)).delves).toEqual({});
-      expect(await world.snapshot(player.userId, player.heroId)).toMatchObject({
-        locationKey: 'camping',
-      });
-    });
-
-    it.skip('REQ-DELVE-008 a level saved by another content version is lost, not rebuilt', async () => {
-      const player = await newHero();
-      const { mapId } = (await enterThrough(player, NORTH_GATE)).hero!;
-      const raw = (await readServerDocument(kit.db, player.expeditionId, `srv-world:${mapId}`))!;
-      const stale = { ...(JSON.parse(raw) as object), contentVersion: 1 };
-      await kit.db.transaction((tx) =>
-        writeServerDocument(tx, player.expeditionId, `srv-world:${mapId}`, JSON.stringify(stale)),
-      );
-      await world.settleDefeat(player.userId, player.heroId);
-      expect((await progressOf(player)).presence.locationKey).toBe('camping');
-      expect(await worldKeys(player)).not.toContain(`srv-world:${mapId}`);
-    });
   });
 
   describe('REQ-DELVE-008 the levels of a delve', () => {
     async function passThrough(player: Player, key: THexobjectKey) {
       const held = (await heldWorld(player))!;
       const coordinates = standBesideObject(held, key);
-      const gateTile = held.map.tiles.find((tile) => same(tile.coordinates, coordinates));
+      const gateTile = held.map.cells.find((tile) => same(tile.coordinates, coordinates));
       const gate = gateTile ? tokenOn(held.map, gateTile) : undefined;
       if (
         key === DESCENT &&
@@ -496,74 +398,6 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect((await storedProgress(player)).portal).toBeNull();
     });
 
-    it.skip('REQ-DELVE-009 a confirmed flee persists the cooldown and consumes the scroll once', async () => {
-      const player = await newHero();
-      await enterThrough(player, SOUTH_GATE);
-      await passThrough(player, DESCENT);
-      await giveScroll(player);
-      await rewriteProgress(player, (state) => {
-        state.health.current = 2.5;
-      });
-      const map = (await heldWorld(player))!;
-      const spot = await freeBeside(player);
-      const tile = map.map.tiles.find(({ coordinates }) => same(coordinates, spot))!;
-      putTestToken(
-        map.map,
-        tile,
-        HexObjectFactory.create(
-          fixtureTokenId(HEXOBJECT_KEYS.SKELETON_PACK, spot),
-          HEXOBJECT_KEYS.SKELETON_PACK,
-        ),
-      );
-      tile.isRevealed = true;
-      await saveWorld(player, map);
-      expect(
-        (
-          await send(player, 'WORLD_ACTION', {
-            coordinates: spot,
-            actionType: EHexActionTypeForTests.ATTACK,
-            toolKey: HEXOBJECT_KEYS.HAND,
-          })
-        ).result,
-      ).toBe('applied');
-      const started = await send(player, 'WORLD_BATTLE', { kind: 'start' });
-      const battle = battleStepsOf(started).at(-1)?.battle;
-      if (!battle) throw new Error('Expected an active battle');
-      const before = await progressOf(player);
-      const levels = (await indexOf(player)).delves[SOUTH];
-      const closedUntilDay = before.delveEntrances[SOUTH].fleeUntilDay!;
-      const payload = { battleId: battle.id, closedUntilDay, expectedMapId: map.mapId };
-      const commandId = randomUUID();
-      const left = await send(player, 'WORLD_PORTAL_FLEE', payload, commandId);
-      expect(left.travel?.locationKey).toBe('camping');
-      expect(left.events.find(({ type }) => type === 'DELVE_CLOSED')?.payload).toMatchObject({
-        reason: 'FLEE',
-        closedUntilDay,
-        mapIds: levels,
-      });
-
-      const replay = await send(player, 'WORLD_PORTAL_FLEE', payload, commandId);
-      expect(replay).toMatchObject({ result: 'applied', replayed: true });
-      const after = await progressOf(player);
-      expect(after.health).toEqual(before.health);
-      expect(after.knowledge.current).toBe(before.knowledge.current - 5);
-      expect(after.delveEntrances[SOUTH]).toMatchObject({ status: 'CLOSED', closedUntilDay });
-      expect((await indexOf(player)).delves).toEqual({});
-      expect(
-        (await worldKeys(player)).filter((key) => levels.some((id) => key === `srv-world:${id}`)),
-      ).toEqual([]);
-      expect(
-        await readServerDocument(kit.db, player.expeditionId, battleBoardMapId(battle.id)),
-      ).toBeNull();
-      const ledger = await kit.db
-        .select()
-        .from(itemLedger)
-        .where(eq(itemLedger.commandId, commandId));
-      expect(ledger).toMatchObject([
-        { itemKey: HEXOBJECT_KEYS.RETURN_SCROLL, delta: -1, balanceAfter: 0 },
-      ]);
-    });
-
     it.skip('REQ-DELVE-008 a reload on level 2 restores level 2 and the hero hex, and level 1 waits', async () => {
       const player = await newHero();
       const first = (await enterThrough(player, SOUTH_GATE)).hero!.mapId;
@@ -579,7 +413,6 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       const keys = (await worldKeys(player)).sort();
 
       const reloaded = new WorldService(kit.db, kit.heroes);
-      await reloaded.settleDefeat(player.userId, player.heroId);
       expect(await reloaded.snapshot(player.userId, player.heroId)).toMatchObject({
         locationKey: 'cave',
         boardId: second,

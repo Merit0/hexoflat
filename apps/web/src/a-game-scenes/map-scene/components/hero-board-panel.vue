@@ -37,15 +37,12 @@
               type="button"
               @click="activeTab = tab.id"
             >
-              <template v-if="tab.id === 'battle'">{{ t('battle.tab') }}</template>
-              <template v-else>{{ tab.label }}</template>
+              {{ tab.label }}
             </button>
           </div>
         </header>
 
-        <battle-tab v-if="activeTab === 'battle' && battleStore.isOpen" />
-
-        <hero-details-board v-else-if="activeTab === 'hero'" />
+        <hero-details-board v-if="activeTab === 'hero'" />
 
         <hero-path-board v-else-if="activeTab === 'path'" />
         <quest-run-panel v-else-if="activeTab === 'quest'" class="tab-panel" />
@@ -126,11 +123,8 @@ import HeroPathBoard from '@/a-game-scenes/map-scene/components/hero-details/her
 import HeroDetailsBoard from '@/a-game-scenes/map-scene/components/hero-details/hero-details-board.vue';
 import ItemTooltipLayer from '@/components/gui/item-tooltip/item-tooltip-layer.vue';
 import TokenDetailsPanel from '@/a-game-scenes/inventory-scene/components/token-details-panel.vue';
-import BattleTab from '@/a-game-scenes/map-scene/components/battle/battle-tab.vue';
-import { useBattleStore } from '@/stores/battle-store';
-import { useBattleEnemyDriver } from '@/services/battle/use-battle-enemy-driver';
 
-type HeroBoardTab = 'hero' | 'inventory' | 'path' | 'events' | 'battle' | 'quest';
+type HeroBoardTab = 'hero' | 'inventory' | 'path' | 'events' | 'quest';
 
 const TABS: Array<{ id: HeroBoardTab; label: string; disabled?: boolean }> = [
   { id: 'hero', label: 'Hero' },
@@ -140,21 +134,16 @@ const TABS: Array<{ id: HeroBoardTab; label: string; disabled?: boolean }> = [
 ];
 
 const activeTab = ref<HeroBoardTab>('hero');
-const battleStore = useBattleStore();
 const stashStore = useHeroStashStore();
 const questStore = useQuestStore();
 const traderStore = useTraderStore();
 useStashSession();
 useShopSession();
-const tabs = computed(() => {
-  const base =
-    questStore.inRun || questResult.value
-      ? TABS.map((tab) =>
-          tab.id === 'path' ? { id: 'quest' as const, label: t('quest.tab') } : tab,
-        )
-      : TABS;
-  return battleStore.isOpen ? [...base, { id: 'battle' as const, label: 'Battle' }] : base;
-});
+const tabs = computed(() =>
+  questStore.inRun || questResult.value
+    ? TABS.map((tab) => (tab.id === 'path' ? { id: 'quest' as const, label: t('quest.tab') } : tab))
+    : TABS,
+);
 watch(
   () => questStore.inRun || !!questResult.value,
   (open) => {
@@ -163,16 +152,6 @@ watch(
   },
   { immediate: true },
 );
-
-watch(
-  () => battleStore.isOpen,
-  (open) => {
-    if (open) activeTab.value = 'battle';
-    else if (activeTab.value === 'battle') activeTab.value = 'hero';
-  },
-  { immediate: true },
-);
-useBattleEnemyDriver();
 
 const { t } = useI18n();
 const heroStore = useHeroStore();
@@ -196,7 +175,7 @@ onMounted(() => {
 
 useEscapeClearsItemSelection();
 useOpenInventoryOnPickup(() => {
-  if (!battleStore.isOpen && !questStore.inRun) activeTab.value = 'inventory';
+  if (!questStore.inRun) activeTab.value = 'inventory';
 });
 watch(
   () => heroStore.knowledgeError,

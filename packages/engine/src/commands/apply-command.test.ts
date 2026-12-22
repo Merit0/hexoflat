@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import type HexMapModel from '../map/models/hex-map-model';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
@@ -8,23 +7,23 @@ import { applyCommand } from './apply-command';
 import { buildHero, createContext, toState } from './command-test-context';
 import type { HexEngineCommand } from './hex-engine-commands';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { testBoard, putTestToken } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
 
 function buildMap(): HexMapModel {
-  return new HexMapBuilder(testGame()).name('test').width(2).height(1).build();
+  return testBoard({ id: 'test', width: 2, height: 1 });
 }
 
 function buildMovementMap(): HexMapModel {
-  const map = new HexMapBuilder(testGame()).name('movement-test').width(3).height(3).build();
-  for (const tile of map.tiles) tile.isRevealed = true;
+  const map = testBoard({ id: 'movement-test', width: 3, height: 3 });
+  for (const tile of map.cells) tile.isRevealed = true;
   return map;
 }
 
 describe('applyCommand: START_HEX_ACTION', () => {
   it('starts a valid action and emits HEX_ACTION_STARTED', () => {
     const map = buildMap();
-    const tile = map.tiles[0];
+    const tile = map.cells[0];
     putTestToken(
       map,
       tile,
@@ -90,7 +89,7 @@ describe('applyCommand: START_HEX_ACTION', () => {
 
   it('rejects when the wrong tool is used', () => {
     const map = buildMap();
-    const tile = map.tiles[0];
+    const tile = map.cells[0];
     putTestToken(
       map,
       tile,
@@ -146,7 +145,7 @@ describe('applyCommand: START_HEX_ACTION', () => {
 describe('applyCommand: FINISH_PENDING_ACTIONS', () => {
   it('finishes a due action and emits changed:true', () => {
     const map = buildMap();
-    const tile = map.tiles[0];
+    const tile = map.cells[0];
     putTestToken(
       map,
       tile,
@@ -207,9 +206,9 @@ describe('applyCommand: FINISH_PENDING_ACTIONS', () => {
 });
 
 describe('applyCommand: WORLD_TICK', () => {
-  it('finishes due actions and spawns resources, emits changed:true', () => {
+  it('finishes due actions, emits changed:true', () => {
     const map = buildMap();
-    const [tileA, tileB] = map.tiles;
+    const [tileA] = map.cells;
 
     putTestToken(
       map,
@@ -227,13 +226,6 @@ describe('applyCommand: WORLD_TICK', () => {
       cancelled: false,
     };
 
-    tileB.resourceSpawner = {
-      proto: { hexobjectKey: HEXOBJECT_KEYS.ROCK },
-      regrowMs: 60_000,
-      nextSpawnAt: 1000,
-      enabled: true,
-    };
-
     const ctx = createContext();
     const command: HexEngineCommand = { type: 'WORLD_TICK', payload: { now: 1000 } };
 
@@ -247,8 +239,6 @@ describe('applyCommand: WORLD_TICK', () => {
       },
     ]);
     expect(tileA.pendingAction).toBeNull();
-    expect(tokenOn(map, tileB)?.hexobjectKey).toBe(HEXOBJECT_KEYS.ROCK);
-    expect(tileB.resourceSpawner?.nextSpawnAt).toBeNull();
   });
 
   it('is a no-op when nothing is due', () => {
@@ -268,66 +258,6 @@ describe('applyCommand: WORLD_TICK', () => {
     const command = {
       type: 'WORLD_TICK',
       payload: { now: 'not-a-number' },
-    } as unknown as HexEngineCommand;
-
-    expect(() => applyCommand(toState(map), command, ctx)).toThrow();
-  });
-});
-
-describe('applyCommand: ADD_RESOURCE_SPAWNER', () => {
-  it('adds a spawner to the tile and emits RESOURCE_SPAWNER_ADDED', () => {
-    const map = buildMap();
-    const tile = map.tiles[0];
-    const ctx = createContext();
-
-    const command: HexEngineCommand = {
-      type: 'ADD_RESOURCE_SPAWNER',
-      payload: {
-        heroId: 'hero-1',
-        coordinates: tile.coordinates,
-        hexobject: { hexobjectKey: HEXOBJECT_KEYS.TREE, overrides: { regrowMs: 30_000 } },
-      },
-    };
-
-    const result = applyCommand(toState(map), command, ctx);
-
-    expect(result.events).toEqual([
-      { type: 'RESOURCE_SPAWNER_ADDED', payload: { coordinates: tile.coordinates } },
-    ]);
-    expect(tile.resourceSpawner).toMatchObject({
-      proto: { hexobjectKey: HEXOBJECT_KEYS.TREE, overrides: { regrowMs: 30_000 } },
-      regrowMs: 30_000,
-      nextSpawnAt: null,
-      enabled: true,
-    });
-  });
-
-  it('rejects when there is no tile at the given coordinates', () => {
-    const map = buildMap();
-    const ctx = createContext();
-    const coordinates = { columnIndex: 99, rowIndex: 99 };
-
-    const command: HexEngineCommand = {
-      type: 'ADD_RESOURCE_SPAWNER',
-      payload: { heroId: 'hero-1', coordinates, hexobject: { hexobjectKey: HEXOBJECT_KEYS.TREE } },
-    };
-
-    const result = applyCommand(toState(map), command, ctx);
-
-    expect(result.events).toEqual([
-      {
-        type: 'RESOURCE_SPAWNER_REJECTED',
-        payload: { coordinates, message: 'No tile at coordinates.' },
-      },
-    ]);
-  });
-
-  it('throws on an invalid command payload', () => {
-    const map = buildMap();
-    const ctx = createContext();
-    const command = {
-      type: 'ADD_RESOURCE_SPAWNER',
-      payload: { coordinates: { columnIndex: 0, rowIndex: 0 } },
     } as unknown as HexEngineCommand;
 
     expect(() => applyCommand(toState(map), command, ctx)).toThrow();

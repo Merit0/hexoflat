@@ -9,7 +9,7 @@ import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import { apiClient } from '@/api/client';
 import { forgetServerWorld } from '@/services/player/world-sync';
 import { fakePlaceHero, fakePresence, fakeStoredWorldOf } from '@/test-support/fake-player-server';
-import { fakeWorldSnapshot } from '@/test-support/fake-battle-fixtures';
+import { fakeWorldSnapshot } from '@/test-support/fake-session';
 import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { usePresenceRoute } from '@/composables/use-presence-route';
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
@@ -81,7 +81,7 @@ function replayedAnswer(mapId: string): WorldCommandResult {
 
 function freeNeighbours(map: HexMapModel, from: { columnIndex: number; rowIndex: number }) {
   return getHexNeighbors(from).filter((at) => {
-    const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
+    const tile = map.cells.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
     return tile?.terrain === 'ground' && !tokenIdOn(map, tile) && !tile.exit;
   });
 }

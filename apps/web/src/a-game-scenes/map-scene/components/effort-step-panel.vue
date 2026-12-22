@@ -54,7 +54,6 @@ import {
   effortQuestion,
 } from '@/composables/use-effort-step';
 import { mathExpression } from '@/services/knowledge/math-expression';
-import { useBattleStore } from '@/stores/battle-store';
 import { useHeroStore } from '@/stores/hero-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
@@ -63,7 +62,6 @@ const { t } = useI18n();
 const heroStore = useHeroStore();
 const heroToolStore = useHeroToolStore();
 const worldMapStore = useWorldMapStore();
-const battleStore = useBattleStore();
 
 const field = ref<HTMLInputElement | null>(null);
 const typed = ref('');
@@ -90,7 +88,7 @@ watch(
     () => heroStore.heroCoordinates?.rowIndex,
     () => worldMapStore.currentMapId,
     () => heroToolStore.isDragging,
-    () => battleStore.inBattle,
+    () => worldMapStore.engaged,
   ],
   closeEffortStep,
 );

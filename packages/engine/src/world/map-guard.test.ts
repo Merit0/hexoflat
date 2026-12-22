@@ -27,7 +27,6 @@ const payloads: Record<(typeof MAP_BOUND_WORLD_COMMANDS)[number], Record<string,
   WORLD_PORTAL_OPEN: { target: hex },
   WORLD_PORTAL_ENTER: {},
   WORLD_PORTAL_CLOSE: {},
-  WORLD_PORTAL_FLEE: { battleId: 'battle-1', closedUntilDay: 2 },
 };
 
 const parse = (type: TWorldCommandType, payload: Record<string, unknown>) =>
@@ -60,11 +59,9 @@ describe('world commands name the map they expect (MAPFIX-2)', () => {
     expect(parse(type, { ...payloads[type], expectedMapId: '' })).toBe(false);
   });
 
-  it('leaves WORLD_ENTER and WORLD_BATTLE as they were: no expectedMapId accepted', () => {
+  it('leaves WORLD_ENTER as it was: no expectedMapId accepted', () => {
     expect(parse('WORLD_ENTER', { locationKey: 'camping' })).toBe(true);
     expect(parse('WORLD_ENTER', { locationKey: 'camping', expectedMapId: MAP })).toBe(false);
-    expect(parse('WORLD_BATTLE', { kind: 'sync' })).toBe(true);
-    expect(parse('WORLD_BATTLE', { kind: 'sync', expectedMapId: MAP })).toBe(false);
   });
 
   it('refuses a command for another map than the one the hero stands on', () => {

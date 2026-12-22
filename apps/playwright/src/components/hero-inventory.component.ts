@@ -183,17 +183,6 @@ export class HeroInventoryComponent extends BaseComponent {
     await this.page.getByTestId(`equip-token-use-button-${itemId}`).click();
   }
 
-  async useEquippedItemAcceptingTheQuestion(itemId: string): Promise<string> {
-    let question = '';
-    this.page.once('dialog', (dialog) => {
-      question = dialog.message();
-      void dialog.accept();
-    });
-    await this.useEquippedItem(itemId);
-    await expect.poll(() => question).not.toBe('');
-    return question;
-  }
-
   async clickEquippedItem(itemId: string): Promise<void> {
     await this.equipToken(itemId).click();
   }

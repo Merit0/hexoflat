@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import { EHexActionType } from '../enums/hex-action-type';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { emptyInventoryState, mintItem } from '../inventory/inventory-state';
 import { testItemToken } from '../tokens/item-token-test-setup';
@@ -8,7 +7,7 @@ import { applyCommand } from './apply-command';
 import { createContext, toState } from './command-test-context';
 import HexMapModel from '../map/models/hex-map-model';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { putTestToken, testGame, testTokens } from '../world/game-boards-test-setup';
+import { testBoard, putTestToken, testTokens } from '../world/game-boards-test-setup';
 import { boardFromJson } from '../world/game-boards';
 
 const HERO = 'hero-1';
@@ -16,8 +15,8 @@ const HERO = 'hero-1';
 function setup(type: 'CUT' | 'MINE', bonus = 0) {
   const tool = type === 'CUT' ? 'axe' : 'pickaxe';
   const resource = type === 'CUT' ? 'tree' : 'rock';
-  const map = new HexMapBuilder(testGame()).name('yield-test').width(2).height(1).build();
-  const tile = map.tiles[0];
+  const map = testBoard({ id: 'yield-test', width: 2, height: 1 });
+  const tile = map.cells[0];
   putTestToken(
     map,
     tile,
@@ -159,7 +158,7 @@ describe('A08 item-scoped harvest bonus', () => {
     const saved = JSON.parse(JSON.stringify(test.state.map.toJSON())) as ReturnType<
       HexMapModel['toJSON']
     >;
-    test.state.map = boardFromJson(saved, 1000, { tokens: testTokens() });
+    test.state.map = boardFromJson(saved, test.state.map, { tokens: testTokens() });
     test.finish();
     expect(test.ctx.gathering.add).toHaveBeenCalledWith('tree', 3);
     expect(test.tile.pendingAction!.harvestBonus).toBe(2);

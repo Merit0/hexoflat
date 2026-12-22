@@ -13,7 +13,6 @@ import {
   UnlockStashChestCommandSchema,
   type InventoryCommand,
 } from '../inventory/inventory-commands';
-import { BattleCommandSchema, type BattleCommand } from '../battle/battle-commands';
 import { SACRIFICE_OPTION_IDS } from '../skills/sacrifice-rules';
 import { skillIdSchema } from '../skills/skill-content';
 import { LOCATION_KEYS } from '../registry/location-key';
@@ -21,11 +20,6 @@ import { LOCATION_KEYS } from '../registry/location-key';
 export const hexCoordinatesSchema = z.object({
   columnIndex: z.number(),
   rowIndex: z.number(),
-});
-
-const hexObjectPlacementRefSchema = z.object({
-  hexobjectKey: z.string(),
-  overrides: z.record(z.string(), z.any()).optional(),
 });
 
 export const StartHexActionCommandSchema = z.object({
@@ -55,16 +49,6 @@ export const WorldTickCommandSchema = z.object({
   }),
 });
 export type WorldTickCommand = z.infer<typeof WorldTickCommandSchema>;
-
-export const AddResourceSpawnerCommandSchema = z.object({
-  type: z.literal('ADD_RESOURCE_SPAWNER'),
-  payload: z.object({
-    heroId: z.string(),
-    coordinates: hexCoordinatesSchema,
-    hexobject: hexObjectPlacementRefSchema,
-  }),
-});
-export type AddResourceSpawnerCommand = z.infer<typeof AddResourceSpawnerCommandSchema>;
 
 export const MoveHeroCommandSchema = z.object({
   type: z.literal('MOVE_HERO'),
@@ -125,7 +109,6 @@ export type HexEngineCommand =
   | StartHexActionCommand
   | FinishPendingActionsCommand
   | WorldTickCommand
-  | AddResourceSpawnerCommand
   | MoveHeroCommand
   | CrossExitCommand
   | KnowledgeCommand
@@ -135,8 +118,7 @@ export type HexEngineCommand =
   | EnterPortalCommand
   | InventoryCommand
   | GrantItemCommand
-  | ConsumeItemCommand
-  | BattleCommand;
+  | ConsumeItemCommand;
 
 export const HEX_ENGINE_COMMAND_SCHEMAS: Record<
   HexEngineCommand['type'],
@@ -145,7 +127,6 @@ export const HEX_ENGINE_COMMAND_SCHEMAS: Record<
   START_HEX_ACTION: StartHexActionCommandSchema,
   FINISH_PENDING_ACTIONS: FinishPendingActionsCommandSchema,
   WORLD_TICK: WorldTickCommandSchema,
-  ADD_RESOURCE_SPAWNER: AddResourceSpawnerCommandSchema,
   MOVE_HERO: MoveHeroCommandSchema,
   CROSS_EXIT: CrossExitCommandSchema,
   KNOWLEDGE: KnowledgeCommandSchema,
@@ -160,5 +141,4 @@ export const HEX_ENGINE_COMMAND_SCHEMAS: Record<
   UNLOCK_STASH_CHEST: UnlockStashChestCommandSchema,
   GRANT_ITEM: GrantItemCommandSchema,
   CONSUME_ITEM: ConsumeItemCommandSchema,
-  BATTLE: BattleCommandSchema,
 };

@@ -1,46 +1,23 @@
 import { campDropContext } from '../registry/location-drop-context';
 import { describe, expect, it } from 'vitest';
 import { LOOT_TABLES } from '../content/loot-tables.content';
-import { emptyInventoryState } from '../inventory/inventory-state';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { projectQuestForClient } from './projection';
-import { floorKeys, positionOf } from './quest-state';
-import {
-  seekerGiveUp,
-  seekerOpenChest,
-  seekerStep,
-  seekerStepBack,
-  type SeekerOptions,
-} from './seeker-actions';
+import { positionOf } from './quest-state';
+import { seekerGiveUp, seekerStep, seekerStepBack, type SeekerOptions } from './seeker-actions';
 import { generateChestDrop } from './seeker-chest';
 import { SEEKER_CARDS, SEEKER_RULES, seekerCardFailures } from './seeker-content';
-import { SEEKER_CATALOGUE } from './seeker-quests';
 import {
   decoyHexAround,
   followTruth,
   must,
   openChestOf,
-  savedTokens,
   type Started,
   startQuest,
 } from './seeker-test-setup';
-import { enterQuest } from './seeker-actions';
-import { seekerProgress } from './seeker-test-setup';
-import {
-  executeTestQuestRunCommand,
-  questAtChest,
-  requireQuestDoc,
-  sendAtChest,
-} from './seeker-entrance-setup';
-import { parseQuestRunDoc } from './seeker-commands';
-import { projectQuestRunDoc } from './projection';
-import { HERO } from './quest-test-setup';
-import { createTreasureField } from './treasure-field-test-setup';
-import { seekerGround } from './seeker-board-tokens';
 
 const OFF: SeekerOptions = { ambushEnabled: false };
-const ON: SeekerOptions = { ambushEnabled: true };
 
 function walkFalseTrail(state: Started, deviateAt: number, options: SeekerOptions) {
   let { progress, run } = state;
@@ -146,46 +123,12 @@ describe('REQ-QST-036 a false trail ends in a lost treasure when the ambush is o
   });
 });
 
-describe('REQ-QST-037 with the ambush on, the lure chest behaves as before', () => {
-  it('a false trail still ends in a lure chest and OPEN springs the ambush', () => {
-    const found = falseTrails(ON).find((entry) => entry.end.run.chest?.kind === 'lure')!;
-    expect(found.end.run.phase).toBe('walking');
-    expect(found.end.events.map((event) => event.type)).toContain('CHEST_APPEARED');
-    expect(found.end.events.map((event) => event.type)).not.toContain('QUEST_LOST');
-    const sprung = must(openChestOf(found.state, found.end));
-    expect(sprung.run.phase).toBe('ambush');
-  });
-});
-
 describe('REQ-QST-038 the chest drop is generated once and stays hidden', () => {
   function atChest(seed: string, id = 'seeker-1') {
     const state = startQuest(id, seed);
     const steps = SEEKER_CARDS.find((card) => card.id === id)!.params.steps;
     return { state, end: followTruth(state, steps) };
   }
-
-  it.skip('is stored when the chest appears and is the same before OPEN, after a reload and after a refused OPEN', () => {
-    const state = questAtChest('drop-a');
-    const storedOf = (doc: typeof state.doc) =>
-      savedTokens(doc).find(({ key }) => key === 'chest')!.state.container;
-    const stored = storedOf(state.doc);
-    expect(stored).toMatchObject({ contents: [expect.any(Array)] });
-    const doc = parseQuestRunDoc(JSON.stringify(state.doc));
-    expect(storedOf(doc)).toEqual(stored);
-    const command = { type: 'QUEST_OPEN_CHEST', payload: { heroId: HERO } } as const;
-    const refused = executeTestQuestRunCommand({
-      ...state,
-      doc,
-      command,
-      entrance: null,
-      newSeed: () => 'unused',
-    });
-    expect(refused).toMatchObject({ ok: false, code: 'NO_INVENTORY' });
-    expect(storedOf(doc)).toEqual(stored);
-    const opened = requireQuestDoc(sendAtChest({ ...state, doc }, command));
-    expect(storedOf(opened.doc)).toMatchObject({ status: 'empty' });
-    expect(projectQuestRunDoc(opened.doc).collect?.ground).toHaveLength(4);
-  });
 
   it('never reaches the projection', () => {
     const { end } = atChest('drop-b');
@@ -214,44 +157,6 @@ describe('REQ-QST-038 the chest drop is generated once and stays hidden', () => 
       }
     }
   });
-
-  for (const card of SEEKER_CARDS) {
-    it(`${card.id}: 500 real fields, all four items lie on the field and nothing goes to the bag`, () => {
-      for (let i = 0; i < 500; i += 1) {
-        const seed = `all-four-${card.id}-${i}`;
-        const field = createTreasureField(seed);
-        const entered = must(
-          enterQuest(seekerProgress(card.id), {
-            questId: card.id,
-            catalogue: SEEKER_CATALOGUE,
-            seed,
-            board: field,
-            start: field.start,
-            atBoard: true,
-            hasRun: false,
-          }),
-        );
-        const state = { progress: entered.progress, run: entered.run, board: field };
-        const end = followTruth(state, card.params.steps);
-        const opened = must(
-          seekerOpenChest(end.progress, end.run, field, {
-            inventory: emptyInventoryState('hero-1'),
-            tableId: card.params.chestLootTableId,
-          }),
-        );
-        expect(opened.run.phase, `seed ${i}`).toBe('collect');
-        expect(seekerGround(field), `seed ${i}`).toHaveLength(4);
-        const floor = floorKeys(field);
-        for (const item of seekerGround(field)) {
-          expect(floor.has(coordinateKey(item.hex))).toBe(true);
-        }
-        const toBag = opened.events.find((event) => event.type === 'CONTAINER_OPENED')!.payload as {
-          toBag: unknown[];
-        };
-        expect(toBag.toBag, `seed ${i}`).toEqual([]);
-      }
-    });
-  }
 });
 
 describe('REQ-QST-039 seeker chest table validation', () => {

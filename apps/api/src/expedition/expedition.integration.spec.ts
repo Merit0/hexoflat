@@ -35,7 +35,6 @@ import {
   readServerDocument,
   writeServerDocument,
 } from './expedition-store';
-import { cellAnchoredTokenIds } from '@hexoflat/engine/boards/token-ids';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const dbAvailable = inject('dbAvailable');
@@ -221,14 +220,14 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
     const { recipe, params } = delveLevelBoard(delveProfileOf('silesia-cave-south'), 'cave');
     const seed = 'a6-diagnostics-private-fixture-6';
     const built = runBoardPipeline(recipe, { boardId: mapId, seed, params, game: testGame() });
-    const hash = sha256Hex(JSON.stringify(cellAnchoredTokenIds(built.map.toJSON())));
+    const hash = sha256Hex(JSON.stringify(built.map.toJSON()));
     const held = buildServerWorld(
-      { locationKey: 'cave', mapId, worldSeed: seed, recipe, heroId, sight: NO_GEAR },
+      { locationKey: 'cave', mapId, worldSeed: seed, sight: NO_GEAR },
       built,
     );
     const saved = serializeWorld(held);
     expect(
-      serializeWorld(deserializeWorld(JSON.parse(JSON.stringify(saved)), 0, testGame()))
+      serializeWorld(deserializeWorld(JSON.parse(JSON.stringify(saved)), testGame()))
         .boardGeneration,
     ).toEqual(saved.boardGeneration);
     expect(projectWorldForClient(saved, 'PLAYER')).not.toHaveProperty('boardGeneration');

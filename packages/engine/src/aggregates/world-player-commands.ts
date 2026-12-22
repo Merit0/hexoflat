@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { EHexActionType } from '../enums/hex-action-type';
 import { LOCATION_KEYS } from '../registry/location-key';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { battleActionSchema } from '../battle/battle-commands';
 
 const coordinates = z.object({
   columnIndex: z.number().int().min(0).max(255),
@@ -102,30 +101,6 @@ export const WORLD_COMMAND_SCHEMAS = {
   WORLD_PORTAL_CLOSE: z
     .object({ type: z.literal('WORLD_PORTAL_CLOSE'), payload: z.object(onMap).strict() })
     .strict(),
-  WORLD_PORTAL_FLEE: z
-    .object({
-      type: z.literal('WORLD_PORTAL_FLEE'),
-      payload: z
-        .object({
-          ...onMap,
-          battleId: z.string().min(1),
-          closedUntilDay: z.number().int().positive(),
-        })
-        .strict(),
-    })
-    .strict(),
-  WORLD_BATTLE: z
-    .object({
-      type: z.literal('WORLD_BATTLE'),
-      payload: z.discriminatedUnion('kind', [
-        z.object({ kind: z.literal('start'), ...base }).strict(),
-        z.object({ kind: z.literal('hero'), ...base, action: battleActionSchema }).strict(),
-        z.object({ kind: z.literal('run-enemy-turn'), ...base }).strict(),
-        z.object({ kind: z.literal('close'), ...base }).strict(),
-        z.object({ kind: z.literal('sync'), ...base }).strict(),
-      ]),
-    })
-    .strict(),
   WORLD_TICK: z
     .object({
       type: z.literal('WORLD_TICK'),
@@ -148,7 +123,6 @@ export const MAP_BOUND_WORLD_COMMANDS = [
   'WORLD_PORTAL_OPEN',
   'WORLD_PORTAL_ENTER',
   'WORLD_PORTAL_CLOSE',
-  'WORLD_PORTAL_FLEE',
 ] as const satisfies readonly TWorldCommandType[];
 
 export function isWorldCommandType(type: string): type is TWorldCommandType {

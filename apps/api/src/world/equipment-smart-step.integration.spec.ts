@@ -80,9 +80,9 @@ describe.skipIf(!inject('dbAvailable'))('EA-11 Smart Step persistence (real Post
       expedition,
       `srv-world:${current.state.presence!.mapId}`,
     );
-    const held = deserializeWorld(JSON.parse(saved!), 0);
+    const held = deserializeWorld(JSON.parse(saved!));
     const target = getHexNeighbors(held.heroCoordinates!).find((at) =>
-      held.map.tiles.some(
+      held.map.cells.some(
         (tile) =>
           tile.coordinates.columnIndex === at.columnIndex &&
           tile.coordinates.rowIndex === at.rowIndex &&

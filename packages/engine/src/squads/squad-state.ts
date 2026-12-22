@@ -10,7 +10,6 @@ import {
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { getMeta } from '../content/content-accessors';
 import { hexDistance } from '../utils/hex-utils';
-import { squadThreat, type Threat, type ThreatProfile } from '../battle/threat';
 import type { EngagementSquads } from './engagement';
 import { squadSees, squadWatchRadius } from './squad-vision';
 import { tokenOn } from '../world/token-commands';
@@ -33,7 +32,6 @@ export interface SquadView {
   count: number;
   leaderKind: string;
   members: (string | null)[];
-  threat: Threat;
   watcher: boolean;
   zoneRadius: number;
   boss: boolean;
@@ -45,7 +43,7 @@ export function asSquad(obj: THexobject | null | undefined): SquadObject | null 
 }
 
 export function placedSquads(map: HexMapModel): PlacedSquad[] {
-  return map.tiles.flatMap((tile) => {
+  return map.cells.flatMap((tile) => {
     const squad = asSquad(tokenOn(map, tile));
     return squad ? [{ tile, squad }] : [];
   });
@@ -72,7 +70,7 @@ export function compositionKnown(squad: SquadObject): boolean {
   return !!squad.creature.scouted || squad.creature.squad.members.length === 1;
 }
 
-export function viewSquad(placed: PlacedSquad, hero: ThreatProfile): SquadView {
+export function viewSquad(placed: PlacedSquad): SquadView {
   const { squad, tile } = placed;
   const def = squad.creature.squad;
   const known = compositionKnown(squad);
@@ -85,17 +83,16 @@ export function viewSquad(placed: PlacedSquad, hero: ThreatProfile): SquadView {
     count: def.members.length,
     leaderKind: def.members[0],
     members: def.members.map((kind, i) => (known || i === 0 ? kind : null)),
-    threat: squadThreat(def.members, hero),
     watcher: def.watcher,
     zoneRadius: squadWatchRadius(def, squad.creature.visionRange),
     boss: def.boss,
   };
 }
 
-export function projectSquads(map: HexMapModel, hero: ThreatProfile): SquadView[] {
+export function projectSquads(map: HexMapModel): SquadView[] {
   return placedSquads(map)
     .filter((p) => p.tile.isRevealed)
-    .map((p) => viewSquad(p, hero));
+    .map(viewSquad);
 }
 
 function watchZones(map: HexMapModel, revealedOnly: boolean) {
@@ -111,7 +108,7 @@ function watchZones(map: HexMapModel, revealedOnly: boolean) {
 
 export function watchedHexes(map: HexMapModel): IHexCoordinates[] {
   const zones = watchZones(map, true);
-  return map.tiles
+  return map.cells
     .map(({ coordinates }) => coordinates)
     .filter((at) =>
       zones.some(({ placed, radius }) => squadSees(placed.tile.coordinates, radius, at)),

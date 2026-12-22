@@ -8,18 +8,13 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
 import { apiClient } from '@/api/client';
-import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import { evictStaleServerWorld } from '@/services/player/world-sync';
 import { reportMapMismatch } from '@/services/world/presence-location';
 import { fakeConnector } from '@/test-support/fake-player-server';
 import { giveUpQuest, pauseQuest, returnFromQuest } from '@/services/quests/quest-run-commands';
 import { applyQuestRun, resetQuestRun } from '@/services/quests/quest-run-projection';
 import { readCachedWorld } from '@/services/world/served-world';
-import {
-  fakeEnsureWorld,
-  fakePlaceHero,
-  fakeStoredWorldOf,
-} from '@/test-support/fake-player-server';
+import { fakePlaceHero, fakeStoredWorldOf } from '@/test-support/fake-player-server';
 import { fakeStandAt, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { usePresenceRoute } from '@/composables/use-presence-route';
 import { useQuestMapRoute } from '@/composables/use-quest-map-route';
@@ -74,7 +69,7 @@ function routeKey(): LocationKey | undefined {
 
 function freeNeighbour(map: HexMapModel, from: IHexCoordinates): IHexCoordinates {
   return getHexNeighbors(from).find((at) => {
-    const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
+    const tile = map.cells.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
     return tile?.terrain === 'ground' && !tokenIdOn(map, tile) && !tile.exit;
   })!;
 }
@@ -225,27 +220,6 @@ describe('REQ-7: other ways to change the map still swap it once', () => {
 
     expect(fakeRouter.log).toEqual(['world:silesia-north']);
     expect(swaps.map((swap) => swap.locationKey)).toEqual(['silesia-north']);
-  });
-
-  it('camp respawn', async () => {
-    const { world, swaps } = inScene('silesia');
-    fakeStandIn('camping');
-    const result = {
-      ok: true,
-      revealed: [],
-      events: [],
-      effects: [],
-      engagement: null,
-      steps: [],
-      serverNowMs: null,
-      travel: { locationKey: 'camping', world: fakeEnsureWorld('camping') },
-    } as unknown as WorldCommandResult;
-
-    await world.respawnHeroAtCamping(result);
-    await settle();
-
-    expect(fakeRouter.log).toEqual(['world:camping']);
-    expect(swaps.map((swap) => swap.locationKey)).toEqual(['camping']);
   });
 
   it('reload after MAP_MISMATCH', async () => {

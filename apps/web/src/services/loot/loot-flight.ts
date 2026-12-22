@@ -72,12 +72,3 @@ export function planLootFlights(opened: ChestOpened, leadMs = 0): Omit<LootFligh
   }));
   return { flights: [...placed, ...toBag], flightMs, accentMs, totalMs };
 }
-
-export function graveWalkLeadMs(events: readonly DomainEvent[], stepMs: number): number {
-  const event = events.find((candidate) => candidate.type === CONTAINER_OPENED);
-  if (!event) return 0;
-  const { hex, from, nothing } = event.payload as Partial<ContainerOpenedPayload>;
-  if (!hex) return 0;
-  if (nothing === true || !from || (from.q === hex.q && from.r === hex.r)) return 0;
-  return stepMs;
-}

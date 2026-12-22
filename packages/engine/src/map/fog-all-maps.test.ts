@@ -17,7 +17,7 @@ import { testGame } from '../world/game-boards-test-setup';
 
 function revealedKeys(map: HexMapModel): Set<string> {
   return new Set(
-    map.tiles.filter((tile) => tile.isRevealed).map((tile) => coordinateKey(tile.coordinates)),
+    map.cells.filter((tile) => tile.isRevealed).map((tile) => coordinateKey(tile.coordinates)),
   );
 }
 
@@ -30,7 +30,7 @@ describe('one fog rule for every board', () => {
     expect(BOARD_CATALOGUE.camping.recipe.fog).toBe(CAMPING_BOARD.fog);
   });
 
-  it.skip('REQ-BOARD-014 camp opens fully revealed with its existing drawing hash', () => {
+  it('REQ-BOARD-014 camp opens fully revealed with its existing drawing hash', () => {
     const { map, descriptor } = createServerWorld(
       'camping',
       'camping',
@@ -41,7 +41,7 @@ describe('one fog rule for every board', () => {
     );
     const layout: StaticBoardDrawing = { ...CAMPING_BOARD };
     delete layout.fog;
-    expect(map.tiles.every((tile) => tile.isRevealed)).toBe(true);
+    expect(map.cells.every((tile) => tile.isRevealed)).toBe(true);
     expect(descriptor).toMatchObject({ drawingHash: sha256Hex(JSON.stringify(layout)) });
   });
 
@@ -54,7 +54,7 @@ describe('one fog rule for every board', () => {
       });
       initFog(map);
       const before = revealedKeys(map);
-      const floor = map.tiles.find(
+      const floor = map.cells.find(
         (tile) =>
           !isTerrainAlwaysVisible(tile.terrain) && !before.has(coordinateKey(tile.coordinates)),
       )!;

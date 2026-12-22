@@ -60,17 +60,6 @@ vi.mock('@/components/quest/quest-field-area.vue', async () => {
     }),
   };
 });
-vi.mock('./battle/battle-board-area.vue', async () => {
-  const { defineComponent, h, onUnmounted } = await import('vue');
-  return {
-    default: defineComponent({
-      setup() {
-        onUnmounted(() => disposed.push('battle'));
-        return () => h('canvas', { 'data-board': 'battle' });
-      },
-    }),
-  };
-});
 
 let app: App;
 let host: HTMLDivElement;
@@ -148,8 +137,8 @@ describe('one active gameplay board', () => {
     expect(ports.stopTool).not.toHaveBeenCalled();
     expect(disposed).toEqual(['world']);
   });
-  it('disposes previous renderers rather than keeping hidden world/quest/battle boards', async () => {
-    for (const kind of ['quest', 'battle', 'world'] as const) {
+  it('disposes previous renderers rather than keeping hidden world/quest boards', async () => {
+    for (const kind of ['quest', 'world'] as const) {
       const previous = active.value.kind;
       const position = { mapId: kind, heroPosition: active.value.heroPosition };
       active.value =

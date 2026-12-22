@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { putObject, runOf, tileOf } from '../chests/chest-test-setup';
 import { contentKey } from '../content/content-keys';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { testGame } from './game-boards-test-setup';
+import { testBoard, testGame } from './game-boards-test-setup';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 import { stepWorld, type WorldRun } from './world-commands';
 import { UnexploredHeroCellError, walkWorld, worldReachOf } from './world-walk';
@@ -19,8 +18,8 @@ const at = (columnIndex: number, rowIndex = 2) => ({ columnIndex, rowIndex });
 function scene(will = 50) {
   const game = testGame();
   const world = createServerWorld('silesia', 'walk', 'walk-seed', 'hero-1', NO_GEAR, game);
-  world.map = new HexMapBuilder(testGame()).name('walk').width(7).height(7).build();
-  for (const tile of world.map.tiles) {
+  world.map = testBoard({ id: 'walk', width: 7, height: 7 });
+  for (const tile of world.map.cells) {
     tile.isRevealed = true;
     tile.hexBackgroundImagePath = 'ground.png';
   }
@@ -50,13 +49,13 @@ describe('WORLD_MOVE_TO', () => {
 
   it('REQ-MOVE-03 detours around an impassable cell', () => {
     const run = scene();
-    tileOf(run.world, at(3)).terrain = 'water';
+    Object.assign(tileOf(run.world, at(3)), { terrain: 'water' });
     expect(coordinates(walk(run, at(4)))).toEqual([at(2, 1), at(3, 1), at(4)]);
   });
 
   it('REQ-MOVE-04 refuses an unreachable target without changing state', () => {
     const run = scene();
-    tileOf(run.world, at(4)).terrain = 'water';
+    Object.assign(tileOf(run.world, at(4)), { terrain: 'water' });
     const before = structuredClone({ world: serializeWorld(run.world), progress: run.progress });
 
     expect(walk(run, at(4))).toMatchObject({ ok: false, code: 'NO_ROUTE' });
@@ -116,7 +115,7 @@ describe('WORLD_MOVE_TO', () => {
   it('REQ-MOVE-13 passes an intermediate connector to reach a hex on the same board', () => {
     const run = scene();
     teleportHero(run.world, at(2, 0));
-    tileOf(run.world, at(3, 0)).exit = 'N';
+    Object.assign(tileOf(run.world, at(3, 0)), { exit: 'N' });
 
     const result = walk(run, at(4, 0));
 
@@ -130,7 +129,7 @@ describe('WORLD_MOVE_TO', () => {
 
   it('REQ-MOVE-14 requests a crossing when the target is a connector', () => {
     const run = scene();
-    tileOf(run.world, at(4)).exit = 'N';
+    Object.assign(tileOf(run.world, at(4)), { exit: 'N' });
 
     const result = walk(run, at(4));
 
@@ -172,7 +171,7 @@ describe('WORLD_MOVE_TO', () => {
 describe('WORLD_MOVE_TO targeting the occupied hex', () => {
   it('REQ-MOVE-24 requests a crossing from the occupied connector without a step', () => {
     const run = scene(0);
-    tileOf(run.world, at(2)).exit = 'N';
+    Object.assign(tileOf(run.world, at(2)), { exit: 'N' });
     const before = structuredClone(run.progress);
 
     const result = walk(run, at(2));
@@ -225,12 +224,12 @@ describe('world reach', () => {
   it('REQ-MOVE-28 walks the same via-chain for seeded reachable targets', () => {
     const rng = deriveStream('reach-route', 'targets');
     const run = scene();
-    tileOf(run.world, at(3)).terrain = 'water';
+    Object.assign(tileOf(run.world, at(3)), { terrain: 'water' });
     const reach = worldReachOf(run.world, run);
     const targets = Array.from({ length: 20 }, () => reach[Math.floor(rng() * reach.length)].at);
     const walks = targets.map((target) => {
       const current = scene();
-      tileOf(current.world, at(3)).terrain = 'water';
+      Object.assign(tileOf(current.world, at(3)), { terrain: 'water' });
       return coordinates(walk(current, target));
     });
 
@@ -240,7 +239,7 @@ describe('world reach', () => {
 
   it('REQ-MOVE-29 excludes blocked and hidden hexes from every via-chain', () => {
     const run = scene();
-    tileOf(run.world, at(3)).terrain = 'water';
+    Object.assign(tileOf(run.world, at(3)), { terrain: 'water' });
     tileOf(run.world, at(3, 3)).isRevealed = false;
 
     const reach = worldReachOf(run.world, run);

@@ -17,12 +17,6 @@ import { gatesDescent } from './pieces/descent';
 import { gatesEntry } from './pieces/entry';
 import { objectsSquads, objectsSquadsV2 } from './pieces/squads';
 import { objectsDelveTreasure } from './pieces/delve-treasure';
-import {
-  checkTacticalBudget,
-  formHexagon,
-  objectsBattleCover,
-  reliefBattleFeatures,
-} from './pieces/battlefield';
 import type { CheckResult, Piece } from './types';
 
 export type PieceRegistry<TResult = void> = Record<string, Piece<unknown, TResult>>;
@@ -30,12 +24,10 @@ export type PieceRegistry<TResult = void> = Record<string, Piece<unknown, TResul
 export const FORM: PieceRegistry = {
   drawing: formDrawing,
   blobs: formBlobs,
-  hexagon: formHexagon,
   'seeker-field': formSeekerField,
 };
 export const RELIEF: PieceRegistry = {
   drawing: reliefDrawing,
-  'battle-features': reliefBattleFeatures,
 };
 export const BOUNDS: PieceRegistry = {
   void: boundsVoid,
@@ -52,7 +44,6 @@ export const GATES: PieceRegistry = {
 export const OBJECTS: PieceRegistry = {
   drawing: objectsDrawing,
   rules: objectsRules,
-  'battle-cover': objectsBattleCover,
   squads: objectsSquads,
   'delve-treasure': objectsDelveTreasure,
 };
@@ -60,7 +51,6 @@ export const CHECKS: PieceRegistry<CheckResult> = {
   reachable: checkReachable,
   shape: checkShape,
   required: checkRequired,
-  'tactical-budget': checkTacticalBudget,
   'zones-clear': checkZonesClear,
 };
 

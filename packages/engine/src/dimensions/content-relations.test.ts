@@ -3,11 +3,6 @@ import { BoardPipelineError, runBoardPipeline } from '../boards/pipeline/run-boa
 import { CAVE_MODEL } from '../content/boards/models/cave';
 import { CAMPING_BOARD } from '../content/boards/static/camping';
 import { staticRecipe } from '../content/boards/recipes/static-recipe';
-import { SpawnResourceFeature } from '../features/resource-features/spawn-resource-feature';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
-import { BATTLE_CREATURES, BATTLE_ITEMS, BATTLE_OBJECTS } from '../battle/battle-catalogue';
-import { assertBattleDimensions } from '../battle/battle-dimension';
-import { generateBattlefield } from '../battle/battlefield';
 import { SKILLS, skillDefinitionSchema } from '../skills/skill-content';
 import { EDimension } from './dimensions';
 import { returnPortalConnects } from './world-connections';
@@ -15,10 +10,8 @@ import { transitionContractOf } from '../map/transition-contract-of';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { boardRoleOf } from '../registry/location-key';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
-import { battleBoardMapId } from '../battle/battle-field';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
-import { tokenOn } from '../world/token-commands';
 
 function gateWorksOn(location: string, key: THexobjectKey): boolean {
   const gate = HexObjectFactory.create(fixtureTokenId(key, { columnIndex: 0, rowIndex: 0 }), key);
@@ -63,39 +56,6 @@ describe('authored world relations', () => {
         { boardId: 'test', seed: '', game: testGame() },
       ),
     ).toThrow(/recipe:camping: draw camping in heaven; drawing belongs to earth/);
-  });
-
-  it('checks resource respawns before placing an object', () => {
-    const map = new HexMapBuilder(testGame()).name('scope-spawn').width(1).height(1).build();
-    const tile = map.tiles[0];
-    tile.resourceSpawner = {
-      proto: { hexobjectKey: 'tree' },
-      regrowMs: 1,
-      nextSpawnAt: 1,
-      enabled: true,
-    };
-    expect(() => new SpawnResourceFeature(map).spawn(2, CAVE_MODEL)).toThrow(
-      /place tree in underworld/,
-    );
-    expect(tokenOn(map, tile)).toBeNull();
-    expect(tile.resourceSpawner.nextSpawnAt).toBe(1);
-    tile.resourceSpawner.proto.hexobjectKey = 'rock';
-    expect(new SpawnResourceFeature(map).spawn(2, CAVE_MODEL)).toBe(true);
-    expect(tokenOn(map, tile)?.hexobjectKey).toBe('rock');
-  });
-
-  it('scopes concrete combat actors, their equipment and terrain', () => {
-    for (const definitions of [BATTLE_CREATURES, BATTLE_ITEMS, BATTLE_OBJECTS])
-      for (const definition of Object.values(definitions))
-        expect(definition.dimension).toBeDefined();
-    const field = generateBattlefield('crypt', 'scoped-crypt', battleBoardMapId('scoped-crypt'));
-    expect(() =>
-      assertBattleDimensions(field, ['skeleton-warrior', 'skeleton-king', 'skeleton-archer']),
-    ).not.toThrow();
-    expect(() => assertBattleDimensions(field, ['hero'])).toThrow(
-      /deploy hero in underworld; object belongs to earth/,
-    );
-    expect(() => assertBattleDimensions(field, ['unknown'])).toThrow(/unknown creature unknown/);
   });
 
   it('assigns the existing skill schools to their dimensions', () => {

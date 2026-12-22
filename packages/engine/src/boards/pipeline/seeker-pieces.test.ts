@@ -66,7 +66,7 @@ describe('BOUNDS:seeker-border', () => {
   it.skip('BOUNDS:seeker-border closes the field with one full ring of trees and rocks', () => {
     for (let i = 0; i < SEEDS; i += 1) {
       const { map } = seekerBoard(`border-${i}`, { bounds: BORDER });
-      const border = map.tiles.filter((tile) => tile.regionId === 'border');
+      const border = map.cells.filter((tile) => tile.regionId === 'border');
       expect(border).toHaveLength(6 * (RADIUS + 1));
       const kinds = border.map((tile) => tokenOn(map, tile)!.hexobjectKey);
       expect(kinds.filter((key) => key === HEXOBJECT_KEYS.TREE)).toHaveLength(10);
@@ -85,7 +85,7 @@ describe('GATES:seeker-camp', () => {
         bounds: BORDER,
         gates: [{ kind: 'seeker-camp', hexobject: 'camping-entrance' }],
       });
-      const doors = built.map.tiles.filter(
+      const doors = built.map.cells.filter(
         (tile) => tokenOn(built.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAMPING_ENTRANCE,
       );
       expect(doors).toHaveLength(1);
@@ -93,7 +93,7 @@ describe('GATES:seeker-camp', () => {
       expect(regionOf(built, 'exit')).toEqual([doors[0].coordinates]);
       const aroundStart = getHexNeighbors(regionOf(built, 'start')[0]).map(coordinateKey);
       expect(aroundStart).toContain(coordinateKey(doors[0].coordinates));
-      expect(built.map.tiles.filter((tile) => tile.regionId === 'border')).toHaveLength(30);
+      expect(built.map.cells.filter((tile) => tile.regionId === 'border')).toHaveLength(30);
     }
   });
 

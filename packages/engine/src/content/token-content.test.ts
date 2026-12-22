@@ -1,11 +1,8 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { itemShieldBase } from '../battle/shield-stats';
 import { describe, expect, it } from 'vitest';
 import { ETokenType } from '../abstraction/hexobject-abstraction';
-import { BATTLE_ITEMS, battleItemOfHexobject } from '../battle/battle-catalogue';
-import { BATTLE_RULES } from '../battle/battle-content';
 import { EHexActionType } from '../enums/hex-action-type';
 import { coinPriceOf } from './content-accessors';
 import { ITEM_TYPES } from './item-types.content';
@@ -29,11 +26,6 @@ function localeText(lang: string, key: string): unknown {
   return key
     .split('.')
     .reduce<unknown>((node, part) => (node as Record<string, unknown> | undefined)?.[part], json);
-}
-
-function catalogueStrike(typeKey: string): number {
-  const itemId = battleItemOfHexobject(typeKey);
-  return (itemId ? BATTLE_ITEMS[itemId]?.power : undefined) ?? BATTLE_RULES.unarmedPower;
 }
 
 describe('item token content', () => {
@@ -99,18 +91,17 @@ describe('item token content', () => {
     }
   });
 
-  it.each(ITEM_TYPES.map((type) => [type.key, type] as const))(
-    'type.strike of %s equals the battle catalogue value',
-    (key, type) => {
-      expect(type.strike).toBe(catalogueStrike(key));
-    },
-  );
+  it('gives the sword strike 2 and every other hand item the unarmed strike 1', () => {
+    expect(Object.fromEntries(ITEM_TYPES.map(({ key, strike }) => [key, strike]))).toEqual({
+      sword: 2,
+      shield: 1,
+      axe: 1,
+      pickaxe: 1,
+    });
+  });
 
-  it('gives the shield the block sides of its battle item', () => {
-    const shieldItem = battleItemOfHexobject('shield');
-    expect(types.get('shield').block?.sides).toBe(
-      shieldItem ? itemShieldBase({ key: shieldItem }).sides : undefined,
-    );
+  it('gives the shield one block side', () => {
+    expect(types.get('shield').block?.sides).toBe(1);
   });
 
   it('binds the gathering tools to CUT and MINE with a wear of 0.1 per use', () => {

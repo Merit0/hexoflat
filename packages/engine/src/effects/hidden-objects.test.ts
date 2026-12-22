@@ -12,25 +12,21 @@ import { travelWorld } from '../world/travel';
 import { actWorld } from '../world/world-commands';
 import { applyEffectsCommand } from './apply-effects';
 import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { coverTestToken, testGame } from '../world/game-boards-test-setup';
 
-import { tokenIdOn, tokenOn } from '../world/token-commands';
+import { concealedTokenOn, tokenIdOn } from '../world/token-commands';
 import { teleportHero } from '../world/hero-presence-test-setup';
 
 it.skip('reveal-object makes the saved descent visible and usable through the ordinary gate command', () => {
   const { run } = inside();
-  run.world = deserializeWorld(
-    JSON.parse(JSON.stringify(serializeWorld(run.world))),
-    0,
-    testGame(),
-  );
+  run.world = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), testGame());
   const { world } = run;
-  const tile = world.map.tiles.find((tile) => tokenOn(world.map, tile, 'COVERED'))!;
+  const tile = world.map.cells.find((tile) => concealedTokenOn(world.map, tile))!;
   const coordinates = tile.coordinates;
   const near = getHexNeighbors(coordinates).map(coordinateKey);
   teleportHero(
     world,
-    world.map.tiles.find(
+    world.map.cells.find(
       (candidate) =>
         near.includes(coordinateKey(candidate.coordinates)) &&
         tokenIdOn(world.map, candidate) === null,
@@ -62,22 +58,21 @@ it.skip('reveal-object makes the saved descent visible and usable through the or
   expect(travelWorld(run, via).ok).toBe(true);
 });
 
-it.skip('hidden objects block movement on the server without exposing their state in snapshots', () => {
+it('hidden objects block movement on the server without exposing their state in snapshots', () => {
   const { run } = inside();
-  const tile = run.world.map.tiles.find(
+  const tile = run.world.map.cells.find(
     (candidate) => candidate.isRevealed && tokenIdOn(run.world.map, candidate) === null,
   )!;
   const { coordinates } = tile;
   expect(isEnterableTile(run.world.map, coordinates)).toBe(true);
 
-  putTestToken(
+  coverTestToken(
     run.world.map,
     tile,
     HexObjectFactory.create(
       fixtureTokenId(HEXOBJECT_KEYS.SWORD, coordinates),
       HEXOBJECT_KEYS.SWORD,
     ),
-    'COVERED',
   );
   expect(isEnterableTile(run.world.map, coordinates)).toBe(false);
   const projected = projectWorldForClient(serializeWorld(run.world), 'PLAYER');

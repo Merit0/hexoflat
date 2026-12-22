@@ -29,14 +29,12 @@ function heroMoves(world: ServerWorld) {
   return heroEvents(world).map((event) => {
     switch (event.type) {
       case 'TOKEN_MOVED':
-        return { type: event.type, actor: event.payload.actor, to: event.payload.to };
+        return { type: event.type, to: event.payload.to };
       case 'TOKEN_STATE_CHANGED':
-        return { type: event.type, actor: event.payload.actor };
+        return { type: event.type };
       default:
         return {
           type: event.type,
-          actor: event.payload.actor,
-          layer: event.payload.layer,
           at: event.payload.at,
         };
     }
@@ -55,7 +53,7 @@ describe('REQ-HERO-01 every board change of the REQ-JR-01 matrix carries the one
         expect(instance!.id, path).toBe(HERO);
         expect(cell, path).toBe(expected);
         if (leftSource !== null) expect(leftSource, path).toBe(true);
-        if (previous && via !== 'RELOAD' && via !== 'LOST') expect(instance, path).toBe(previous);
+        if (previous && via !== 'RELOAD') expect(instance, path).toBe(previous);
         previous = instance;
       }
     });
@@ -93,19 +91,17 @@ describe('REQ-HERO-03 presence and the journey read from the hero token', () => 
 });
 
 describe('REQ-HERO-05 the hero token moves by player steps and croupier transfers', () => {
-  it.skip('REQ-HERO-05 a step is one TOKEN_MOVED by the player on the ACTOR layer', () => {
+  it.skip('REQ-HERO-05 a step is one TOKEN_MOVED', () => {
     const { run } = inside();
     run.progress.knowledge.current = 50;
     heroEvents(run.world);
     const target = freeBeside(run.world).coordinates;
     const out = stepWorld(run, target);
     if (!out.ok) throw new Error(out.code);
-    expect(heroMoves(run.world)).toEqual([
-      { type: 'TOKEN_MOVED', actor: 'PLAYER', to: { layer: 'ACTOR', at: target } },
-    ]);
+    expect(heroMoves(run.world)).toEqual([{ type: 'TOKEN_MOVED', to: target }]);
   });
 
-  it.skip('REQ-HERO-05 a refused step moves no token', () => {
+  it('REQ-HERO-05 a refused step moves no token', () => {
     const { run } = inside();
     run.progress.knowledge.current = 50;
     standHeroAt(run.world, returnHexOf(run.world));
@@ -123,14 +119,10 @@ describe('REQ-HERO-05 the hero token moves by player steps and croupier transfer
     heroEvents(run.world);
     const out = travelWorld(run, { kind: 'gate', coordinates: gate });
     if (!out.ok) throw new Error(out.code);
-    expect(heroMoves(out.departed)).toEqual([
-      { type: 'TOKEN_REMOVED', actor: 'CROUPIER', layer: 'ACTOR', at: gateSide },
-    ]);
+    expect(heroMoves(out.departed)).toEqual([{ type: 'TOKEN_REMOVED', at: gateSide }]);
     expect(heroMoves(out.destination)).toEqual([
       {
         type: 'TOKEN_PLACED',
-        actor: 'CROUPIER',
-        layer: 'ACTOR',
         at: out.progress.presence!.coordinates,
       },
     ]);

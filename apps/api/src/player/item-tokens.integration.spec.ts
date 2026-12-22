@@ -247,7 +247,6 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
       const key = `srv-world:${mapId}`;
       const stored = deserializeWorld(
         JSON.parse((await readServerDocument(kit.db, expeditionId, key))!),
-        0,
       );
       const raw = { ...writeBoardWorld(stored), contentVersion: 1 };
       await kit.db.transaction((tx) =>
@@ -269,7 +268,7 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
         const saved = JSON.parse(
           (await readServerDocument(kit.db, expeditionId, `srv-world:${mapId}`))!,
         ) as { contentVersion?: number };
-        expect(saved).toMatchObject({ format: 'static-board-cells' });
+        expect(saved).toMatchObject({ format: 'static-board-cells-v2' });
         expect(saved.contentVersion).toBeUndefined();
         await world.ensure(userId, heroId, 'camping');
         expect(warn).toHaveBeenCalledTimes(1);

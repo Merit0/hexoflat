@@ -104,7 +104,7 @@ it('REQ-SAVE-27 a current srv-quest whose run still holds ground loot is a damag
   expect(() => parseQuestRunDoc(JSON.stringify(damaged))).toThrow(
     expect.objectContaining({ code: 'SAVE_DOCUMENT_INVALID' }),
   );
-  expect(stored).toMatchObject({ version: 3 });
+  expect(stored).toMatchObject({ version: 4 });
 });
 
 it('REQ-SAVE-29 an srv-quest version 2 with board tokens is an unsupported format', () => {
@@ -180,7 +180,7 @@ it.skip('REQ-ID-05 reload keeps the chest id and opening and pickup change regis
   const tokenId = `${mapId}:t2`;
   expect(tokenAtHex(game.boardOf(mapId)!, picked.hex)?.id).toBe(tokenId);
   expect(opened.doc.run.collect).not.toHaveProperty('ground');
-  const after = requireQuestDoc(
+  requireQuestDoc(
     executeQuestRunCommand({
       ...opened,
       game,
@@ -191,5 +191,4 @@ it.skip('REQ-ID-05 reload keeps the chest id and opening and pickup change regis
     }),
   );
   expect(game.tokenById(tokenId)).toBeNull();
-  expect(after.doc.board.nextTokenSerial).toBe(opened.doc.board.nextTokenSerial);
 });

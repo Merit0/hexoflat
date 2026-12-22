@@ -10,7 +10,6 @@ import { fakeStandIn, holdServedWorld, seedFakeSession } from '@/test-support/fa
 import { fakeStoredWorldOf } from '@/test-support/fake-player-server';
 import { cachedServerWorld, cacheServerWorld } from '@/services/player/world-sync';
 import { useWorldMapStore } from './world-map-store';
-import { useBattleStore, type BattleServerBridge } from './battle-store';
 import { useHeroStore } from './hero-store';
 import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
@@ -36,7 +35,7 @@ describe('world persistence: the world is the server document', () => {
 
     useWorldMapStore().loadLocationMap('silesia');
 
-    expect(useWorldMapStore().snapshot?.cells).toHaveLength(served.map.tiles.length);
+    expect(useWorldMapStore().snapshot?.cells).toHaveLength(served.map.cells.length);
   });
 
   it('REQ-BOARD-012 loads the readonly cached snapshot without creating a map', () => {
@@ -63,7 +62,6 @@ describe('world persistence: the world is the server document', () => {
     const before = world.snapshot;
     vi.mocked(apiClient.get).mockResolvedValueOnce({
       ...before,
-      battleView: null,
       serverNowMs: 1,
       unexpected: true,
     });
@@ -111,15 +109,15 @@ describe('world persistence: the world is the server document', () => {
     expect(cachedServerWorld('silesia')).toBe(before);
   });
 
-  it('reports no engagement for a world without a battle', () => {
+  it('reports no engagement for a world without one', () => {
     useWorldMapStore().loadLocationMap('silesia');
 
-    expect(useBattleStore().inBattle).toBe(false);
+    expect(useWorldMapStore().engaged).toBe(false);
   });
 
-  it('restores an engagement the server holds on the map and requests battle start', async () => {
+  it('reports the engagement the server holds on the map', () => {
     const served = fakeStoredWorldOf('silesia')!;
-    const [heroTile, squadTile] = served.map.tiles.filter(
+    const [heroTile, squadTile] = served.map.cells.filter(
       (candidate) => !tokenIdOn(served.map, candidate),
     );
     putTestToken(
@@ -144,19 +142,6 @@ describe('world persistence: the world is the server document', () => {
 
     useWorldMapStore().loadLocationMap('silesia');
 
-    const battle = useBattleStore();
-    expect(battle.engagement?.ambush).toBe(false);
-    expect(battle.inBattle).toBe(true);
-    const request = vi.fn<BattleServerBridge['request']>().mockResolvedValue({
-      ok: true,
-      code: null,
-      steps: [],
-      events: [],
-      closed: false,
-      result: null,
-    });
-    battle.bindBridge({ request, onStep: vi.fn(), closed: vi.fn(), restore: vi.fn() });
-    await expect(battle.start()).resolves.toBe(true);
-    expect(request).toHaveBeenCalledWith({ kind: 'start' });
+    expect(useWorldMapStore().engaged).toBe(true);
   });
 });

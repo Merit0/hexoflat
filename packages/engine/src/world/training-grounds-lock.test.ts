@@ -10,13 +10,13 @@ import { tokenOn } from './token-commands';
 describe('Training Grounds saved with the old locked mark', () => {
   it.skip('is not locked after a reload', () => {
     const old = createServerWorld('camping', 'camp-map', 'seed', 'hero-1', NO_GEAR, testGame());
-    const grounds = old.map.tiles
+    const grounds = old.map.cells
       .map((tile) => tokenOn(old.map, tile))
       .find((token) => token?.hexobjectKey === contentKey('training-grounds'));
     if (grounds?.groupType !== EHexobjectGroup.CONSTRUCTION) throw new Error('no Training Grounds');
     grounds.construction.isLocked = true;
-    const loaded = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(old))), 0, testGame());
-    const again = loaded.map.tiles
+    const loaded = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(old))), testGame());
+    const again = loaded.map.cells
       .map((tile) => tokenOn(loaded.map, tile))
       .find((token) => token?.hexobjectKey === contentKey('training-grounds'));
     expect(again?.groupType === EHexobjectGroup.CONSTRUCTION && again.construction.isLocked).toBe(

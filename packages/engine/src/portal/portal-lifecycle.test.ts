@@ -87,7 +87,7 @@ describe('R4: other transitions close the pair', () => {
     applyCommand(s.state, open(s.hero.id, s.target), s.ctx);
     const link = s.hero.portal as PortalLink;
 
-    const gateTile = s.state.map.tiles.find((t) => t.exit === 'N')!;
+    const gateTile = s.state.map.cells.find((t) => t.exit === 'N')!;
     s.hero.coordinates = { ...gateTile.coordinates };
     const { events } = applyCommand(
       s.state,
@@ -113,7 +113,7 @@ describe('R4: other transitions close the pair', () => {
       originTokenId: 'map-1:t1',
       campTokenId: 'camping:t1',
     };
-    const gate = s.state.map.tiles.find(
+    const gate = s.state.map.cells.find(
       (t) => tokenOn(s.state.map, t)?.hexobjectKey === HEXOBJECT_KEYS.HOMELAND_GATE,
     )!;
     gate.isRevealed = true;
@@ -222,7 +222,7 @@ describe('R7: hero portal persistence', () => {
     const s = setup();
     applyCommand(s.state, open(s.hero.id, s.target), s.ctx);
 
-    const restored = deserializeState(serializeState(s.state), 0, testGame());
+    const restored = deserializeState(serializeState(s.state), testGame());
 
     expect(restored.heroes[s.hero.id].portal).toEqual(s.hero.portal);
   });
@@ -231,7 +231,7 @@ describe('R7: hero portal persistence', () => {
     const s = setup();
     delete s.hero.portal;
 
-    const restored = deserializeState(serializeState(s.state), 0, testGame());
+    const restored = deserializeState(serializeState(s.state), testGame());
 
     expect(restored.heroes[s.hero.id].portal ?? null).toBeNull();
   });

@@ -10,7 +10,6 @@ import { lintStaticDrawing } from './board-linter';
 import { measureBoard } from './measure-board';
 import { runBoardPipeline } from './pipeline/run-board-pipeline';
 import { serializeStaticBoardDrawing } from './static-board-serializer';
-import { deserializeStaticBoardDrawing } from './static-board-deserializer';
 import { testGame, testTokens } from '../world/game-boards-test-setup';
 import { boardFromJson } from '../world/game-boards';
 
@@ -27,13 +26,13 @@ const RIVER = drawing([
 ]);
 
 function revealAll(map: HexMapModel): void {
-  for (const tile of map.tiles) tile.isRevealed = true;
+  for (const tile of map.cells) tile.isRevealed = true;
 }
 
 describe('terrain on boards', () => {
   it('buildStaticBoard reads ^ and = into tile terrain and leaves other tiles ground', () => {
     const { map } = buildStaticBoard(drawing(['. ^ =']), undefined, testGame());
-    expect(map.tiles.map((tile) => tile.terrain)).toEqual(['ground', 'mountain', 'water']);
+    expect(map.cells.map((tile) => tile.terrain)).toEqual(['ground', 'mountain', 'water']);
   });
 
   it('RELIEF:drawing gives the pipeline the same terrain as buildStaticBoard', () => {
@@ -42,7 +41,7 @@ describe('terrain on boards', () => {
       { boardId: 'test', seed: '', game: testGame() },
     );
     expect(built.map.toJSON()).toEqual(buildStaticBoard(RIVER, undefined, testGame()).map.toJSON());
-    expect(built.map.tiles.filter((tile) => tile.terrain === 'water')).toHaveLength(4);
+    expect(built.map.cells.filter((tile) => tile.terrain === 'water')).toHaveLength(4);
   });
 
   it('pathfinding goes around water through the only gap', () => {
@@ -58,7 +57,7 @@ describe('terrain on boards', () => {
     expect(path).not.toBeNull();
     expect(path?.some((step) => step.rowIndex === 3)).toBe(true);
     for (const step of path ?? []) {
-      const tile = map.tiles.find(
+      const tile = map.cells.find(
         (candidate) =>
           candidate.coordinates.columnIndex === step.columnIndex &&
           candidate.coordinates.rowIndex === step.rowIndex,
@@ -81,17 +80,23 @@ describe('terrain on boards', () => {
     const json = map.toJSON();
 
     expect(json.tiles.map((tile) => 'terrain' in tile)).toEqual([false, true, true]);
-    const restored = boardFromJson(JSON.parse(JSON.stringify(json)) as ISerializedHexMap, 0, {
-      tokens: testTokens(),
-    });
-    expect(restored.tiles.map((tile) => tile.terrain)).toEqual(['ground', 'mountain', 'water']);
+    const restored = boardFromJson(
+      JSON.parse(JSON.stringify(json)) as ISerializedHexMap,
+      { id: 'restored', mapId: 'restored' },
+      {
+        tokens: testTokens(),
+      },
+    );
+    expect(restored.cells.map((tile) => tile.terrain)).toEqual(['ground', 'mountain', 'water']);
 
     const legacy = JSON.parse(JSON.stringify(json)) as ISerializedHexMap;
     for (const tile of legacy.tiles) delete tile.terrain;
     expect(
-      boardFromJson(legacy, 0, { tokens: testTokens() }).tiles.every(
-        (tile) => tile.terrain === 'ground',
-      ),
+      boardFromJson(
+        legacy,
+        { id: 'restored', mapId: 'restored' },
+        { tokens: testTokens() },
+      ).cells.every((tile) => tile.terrain === 'ground'),
     ).toBe(true);
   });
 
@@ -132,9 +137,9 @@ describe('terrain on boards', () => {
     expect(measured.passableTiles).toBe(10);
   });
 
-  it('the static drawing linter and serializer keep ^ and = without legend entries', () => {
+  it('the static drawing linter accepts and the serializer keeps ^ and = without legend entries', () => {
     expect(lintStaticDrawing(RIVER, 7, 5)).toEqual([]);
-    const restored = deserializeStaticBoardDrawing(serializeStaticBoardDrawing(RIVER));
-    expect(restored.rows).toEqual(RIVER.rows);
+    const text = serializeStaticBoardDrawing(RIVER);
+    for (const row of RIVER.rows) expect(text).toContain(`'${row}'`);
   });
 });

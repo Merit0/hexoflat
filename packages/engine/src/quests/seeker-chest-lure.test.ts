@@ -62,11 +62,4 @@ describe('REQ-QST-026 a lure chest refuses like a real one', () => {
       JSON.stringify(projectQuestForClient(real)),
     );
   });
-
-  it('only the success branch differs: the lure springs the ambush', () => {
-    const { state, end, lure } = pair('lure-branch');
-    const sprung = openChestOf(state, { progress: end.progress, run: lure });
-    expect(sprung).toMatchObject({ ok: true });
-    expect(sprung.ok && sprung.run.phase).toBe('ambush');
-  });
 });

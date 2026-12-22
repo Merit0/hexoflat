@@ -1,6 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BATTLEFIELD_CRYPT_MODEL } from '../../content/boards/models/battlefield-crypt';
 import { DELVE_CAVE_MODEL } from '../../content/boards/models/delve-cave';
 import { RING_FIXTURE } from '../../quests/treasure-field-test-setup';
 import type { BoardRecipeInput, StageName } from '../../content/boards/recipe-schema';
@@ -62,17 +61,11 @@ function withoutField(
   return copy;
 }
 
-const COVERED = {
-  ...BATTLEFIELD_CRYPT_MODEL,
-  stages: { ...BATTLEFIELD_CRYPT_MODEL.stages, objects: [{ kind: 'battle-cover', cover: [2, 4] }] },
-} satisfies BoardRecipeInput;
-
 describe('REQ-GEN-KEY-03: a recipe or profile without a required key field fails content load', () => {
   it.each([
     [DELVE_CAVE_MODEL, 'bounds', 0, 'wall', 'hexobject'],
     [DELVE_CAVE_MODEL, 'gates', 1, 'descent', 'hexobject'],
     [DELVE_CAVE_MODEL, 'objects', 1, 'delve-treasure', 'chest'],
-    [BATTLEFIELD_CRYPT_MODEL, 'checks', 0, 'tactical-budget', 'blocking'],
     [RING_FIXTURE, 'bounds', 0, 'seeker-border', 'pattern'],
     [RING_FIXTURE, 'gates', 0, 'seeker-camp', 'hexobject'],
   ] as const)('%#: %s %s piece %i (%s) without %s', (model, stage, index, kind, field) => {
@@ -81,12 +74,6 @@ describe('REQ-GEN-KEY-03: a recipe or profile without a required key field fails
       new RegExp(
         `recipe "${model.id}": ${stage} piece "${kind}" at index ${index}:[\\s\\S]*"${field}"`,
       ),
-    );
-  });
-
-  it('a battle-cover piece without its two objects is refused by name', () => {
-    expect(() => prepareBoardRecipe(COVERED)).toThrow(
-      /recipe "battlefield-crypt": objects piece "battle-cover" at index 0:[\s\S]*"objects"/,
     );
   });
 

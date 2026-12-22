@@ -15,7 +15,6 @@ import { validateBoardContent } from './boards/validate-board-content';
 import { legendLetterConflicts } from './boards/drawing-legend';
 import { DELVE_PROFILES } from './delves';
 import { delveContentFailures } from './delves/validate-delves';
-import { BATTLE_RULES, battleRulesFailures } from '../battle/battle-content';
 
 export function validateContent(drawings: readonly StaticBoardDrawing[] = STATIC_DRAWINGS): void {
   validateBoardContent(drawings);
@@ -31,7 +30,6 @@ export function validateContent(drawings: readonly StaticBoardDrawing[] = STATIC
   failures.push(...equipmentContentFailures().map((failure) => `[equipment] ${failure}`));
   failures.push(...delveContentFailures(DELVE_PROFILES, drawings));
   failures.push(...legendLetterConflicts(drawings).map((failure) => `[legend] ${failure}`));
-  failures.push(...battleRulesFailures(BATTLE_RULES).map((failure) => `[battle] ${failure}`));
 
   if (failures.length > 0) {
     throw new Error(`Hexobject content validation failed:\n${failures.join('\n')}`);

@@ -36,7 +36,7 @@ vi.mock('@/services/world/location-navigator', () => ({
 const HERO = 'hero-1';
 
 const tileOf = (map: HexMapModel, at: IHexCoordinates) =>
-  map.tiles.find(
+  map.cells.find(
     (tile) =>
       tile.coordinates.columnIndex === at.columnIndex && tile.coordinates.rowIndex === at.rowIndex,
   );

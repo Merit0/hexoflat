@@ -59,7 +59,7 @@ function boardKindOf(origin: BoardOrigin): BoardKind {
 
 function creatorOf({ origin, recipe }: LocationBoardRow): MapDefinition['create'] {
   if (origin === 'static')
-    return (ctx) => runBoardPipeline(recipe, { boardId: recipe.id, seed: '', game: ctx.game });
+    return (ctx) => runBoardPipeline(recipe, { boardId: ctx.boardId, seed: '', game: ctx.game });
   return (ctx) =>
     runBoardPipeline(recipe, {
       boardId: ctx.boardId,

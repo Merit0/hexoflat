@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { DELVE_PROFILES, delveProfileOf } from '../content/delves';
+import { DELVE_PROFILES } from '../content/delves';
 import { DELVE_LEVEL_KINDS } from '../delves/delve-levels';
 import { currentLevelOf, emptyDelves, enterDelveLevel, openDelve } from '../delves/delve-record';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { findSquad, placedSquads } from '../squads/squad-state';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import { walledForBoardWalk } from '../content/squad-keys';
-import { battleWorld } from './battle-world';
 import { createDelveWorld } from './delve-world';
 import {
   HERO,
@@ -20,15 +18,13 @@ import {
   travel,
   types,
 } from './delve-world-test-setup';
-import { respawnWorld } from './respawn-world';
-import { worldDropContext, type ServerWorld } from './server-world';
+import { type ServerWorld } from './server-world';
 import { travelWorld, type TravelRun } from './travel';
-import { actWorld, stepWorld } from './world-commands';
-import { EHexActionType } from '../enums/hex-action-type';
+import { stepWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
-import { tokenIdOn, tokenOn } from './token-commands';
-import { teleportHero, withTestHeroBack } from './hero-presence-test-setup';
+import { tokenOn } from './token-commands';
+import { withTestHeroBack } from './hero-presence-test-setup';
 
 const SOUTH = 'silesia-cave-south';
 const { DELVE_DESCENT, CAVE_EXIT } = HEXOBJECT_KEYS;
@@ -57,7 +53,7 @@ describe('REQ-DELVE-004 the way down', () => {
     expect(out.removed).toEqual([]);
     expect(run.world.locationKey).toBe('cave');
     expect(run.world.mapId).not.toBe(table.run.world.mapId);
-    const up = run.world.map.tiles.find(
+    const up = run.world.map.cells.find(
       (tile) => tokenOn(run.world.map, tile)?.hexobjectKey === CAVE_EXIT,
     )!;
     expect(hexDistance(run.world.heroCoordinates!, up.coordinates)).toBe(1);
@@ -122,7 +118,7 @@ describe('REQ-DELVE-004 the way down', () => {
     expect(again.destination.heroCoordinates).toEqual(step.world.heroCoordinates);
   });
 
-  it.skip('REQ-DELVE-004 a descent outside a delve leads nowhere', () => {
+  it('REQ-DELVE-004 a descent outside a delve leads nowhere', () => {
     const table = inside(SOUTH);
     const surface = withTestHeroBack(table.docs.get('silesia-1')!);
     const spot = place(surface, DELVE_DESCENT);
@@ -146,14 +142,6 @@ describe('REQ-DELVE-004 the end of a delve with several levels', () => {
     expect(hexDistance(out.destination.heroCoordinates!, table.gate.coordinates)).toBe(1);
     expect([...out.removed].sort()).toEqual([...table.visited].sort());
     expect(out.progress.delves?.records).toEqual({});
-  });
-
-  it.skip('REQ-DELVE-004 death on the deepest level releases every built level', () => {
-    const { run, visited } = bottom(SOUTH);
-    run.progress.health.current = 0;
-    const dead = respawnWorld(run);
-    if (!dead.ok) throw new Error(dead.code);
-    expect([...dead.removed].sort()).toEqual([...visited].sort());
   });
 
   it.skip('REQ-DELVE-004 a level whose document is lost sends the hero beside the entrance', () => {
@@ -186,7 +174,7 @@ describe('REQ-DELVE-021 the retreat is free', () => {
 
   function walkable(world: ServerWorld): Set<string> {
     return new Set(
-      world.map.tiles
+      world.map.cells
         .filter((tile) => {
           const hexobject = tokenOn(world.map, tile);
           return !hexobject || !walledForBoardWalk(hexobject.hexobjectKey);
@@ -227,7 +215,7 @@ describe('REQ-DELVE-021 the retreat is free', () => {
         const open = walkable(world);
         const arrival = coordinateKey(world.heroCoordinates!);
         expect(reachedFrom(arrival, open).size, label).toBe(open.size);
-        const up = world.map.tiles.find(
+        const up = world.map.cells.find(
           (tile) => tokenOn(world.map, tile)?.hexobjectKey === CAVE_EXIT,
         )!;
         expect(hexDistance(up.coordinates, world.heroCoordinates!), label).toBe(1);
@@ -235,49 +223,4 @@ describe('REQ-DELVE-021 the retreat is free', () => {
     }
     expect([...kinds].sort()).toEqual([...DELVE_LEVEL_KINDS].sort());
   }, 120_000);
-});
-
-describe('the tier of the boss', () => {
-  function fightOn(profileId: string, squad: string) {
-    const { run } = bottom(profileId);
-    const target = placedSquads(run.world.map).find(
-      (placed) => placed.squad.hexobjectKey === squad,
-    )!;
-    target.tile.isRevealed = true;
-    teleportHero(run.world, {
-      ...getHexNeighbors(target.tile.coordinates).find((hex) =>
-        run.world.map.tiles.some(
-          (tile) =>
-            coordinateKey(tile.coordinates) === coordinateKey(hex) &&
-            tokenIdOn(run.world.map, tile) === null,
-        ),
-      )!,
-    });
-    const attack = actWorld(rich(run), {
-      heroId: HERO,
-      coordinates: target.tile.coordinates,
-      actionType: EHexActionType.ATTACK,
-      toolKey: HEXOBJECT_KEYS.HAND,
-      now: 1_000,
-    });
-    if (!attack.ok) throw new Error(attack.code);
-    expect(findSquad(attack.world.map, attack.world.engagement!.squadId)).not.toBeNull();
-    const started = battleWorld(
-      { ...run, world: attack.world, progress: attack.progress, inventory: attack.inventory },
-      { kind: 'start', heroId: HERO } as never,
-    );
-    if (!started.ok) throw new Error(started.code);
-    return { tier: worldDropContext(run.world).mapTier, fight: started.world.battle!.dropContext! };
-  }
-
-  it.skip.each(DELVE_PROFILES.map(({ id }) => [id] as const))(
-    '%s: the boss fight is one tier higher, the level and its other squads are not',
-    (profileId) => {
-      const profile = delveProfileOf(profileId);
-      const boss = fightOn(profileId, profile.boss.squad);
-      expect(boss.tier).toBe(profile.tier);
-      expect(boss.fight.mapTier).toBe(profile.tier + 1);
-      expect(fightOn(profileId, 'lone-skeleton').fight.mapTier).toBe(profile.tier);
-    },
-  );
 });

@@ -9,7 +9,7 @@ import { useHeroStashStore } from '@/stores/hero-stash-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import type { PlayerCommandResponse, PlayerEnvelope } from '@/services/player/player-socket';
 import { inventorySession, resetInventorySession } from './inventory-session';
-import { inventoryStateFromStores } from './inventory-bridge';
+import { readInventoryState } from './inventory-store-io';
 import { moveItem } from './stash-transfer';
 import { generatedQuestBoard } from '@/test-support/generated-quest-board';
 import { questBoardProjection } from '@/services/quests/quest-projection';
@@ -355,7 +355,9 @@ describe('inventory sync with the server', () => {
   it('mirrors a local move to the server with the revision it started from, in order', async () => {
     const { inventory } = await live();
     inventory.putToInventory(K.SWORD, 1);
-    const index = inventoryStateFromStores(HERO).bag.findIndex((cell) => cell?.key === K.SWORD);
+    const index = readInventoryState({ inventory, stash: useHeroStashStore() }, HERO).bag.findIndex(
+      (cell) => cell?.key === K.SWORD,
+    );
     moveItem({ container: 'bag', index }, { container: 'equip', slot: 'weapon' });
     await settleInventorySync();
 

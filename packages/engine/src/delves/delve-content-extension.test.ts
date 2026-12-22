@@ -58,7 +58,7 @@ describe('a data-defined delve on another surface', () => {
     for (const id of Object.keys(recipes)) delete BOARD_MODELS[id];
   });
 
-  it.skip('REQ-DELVE-001 validates all three recipe references and rejects two chest guards', () => {
+  it('REQ-DELVE-001 validates all three recipe references and rejects two chest guards', () => {
     expect(delveProfileProblems(profile)).toEqual([]);
     const first = profile.squads[0];
     expect(
@@ -88,7 +88,7 @@ describe('a data-defined delve on another surface', () => {
     expect(entry.descriptor).toMatchObject({ recipeId: profile.entryRecipe });
     expect(cave.descriptor).toMatchObject({ recipeId: profile.caveRecipe });
     expect(finale.descriptor).toMatchObject({ recipeId: profile.bossRecipe });
-    const chest = cave.map.tiles.find((tile) => tokenOn(cave.map, tile)?.hexobjectKey === K.CHEST);
+    const chest = cave.map.cells.find((tile) => tokenOn(cave.map, tile)?.hexobjectKey === K.CHEST);
     expect(chest ? tokenOn(cave.map, chest) : undefined).toBeTruthy();
     expect(placedSquads(cave.map).map(({ squad }) => squad)).toMatchObject([
       {

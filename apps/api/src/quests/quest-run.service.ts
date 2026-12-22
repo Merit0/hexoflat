@@ -33,7 +33,7 @@ import {
   writeServerDocument,
 } from '../expedition/expedition-store';
 import { HeroesService } from '../heroes/heroes.service';
-import { gameBoardsOf, loadWorldDocument, readStoredWorldHeader } from '../world/world-documents';
+import { gameBoardsOf, loadWorldDocument } from '../world/world-documents';
 import { readWorldIndex } from '../world/world-index';
 import { returnCellOf } from '../world/hero-place';
 import {
@@ -70,23 +70,12 @@ async function readDoc(tx: Tx, expeditionId: string): Promise<QuestRunDoc | null
   return raw === null ? null : parseQuestRunDoc(raw);
 }
 
-async function battleOpen(
-  tx: Tx,
-  expeditionId: string,
-  mapId: string | undefined,
-): Promise<boolean> {
-  if (!mapId) return false;
-  const held = await readStoredWorldHeader(tx, expeditionId, mapId);
-  return !!held?.battleId && !held.stale;
-}
-
 async function entranceOf(
   tx: Tx,
   expeditionId: string,
   heroId: string,
   progress: ProgressState,
   questId: string,
-  now: number,
 ): Promise<SeekerEntrance | null> {
   const { presence } = progress;
   if (!presence) return null;
@@ -94,7 +83,6 @@ async function entranceOf(
     expeditionId,
     heroId,
     mapId: presence.mapId,
-    now,
     presence,
     delves: progress.delves,
   });
@@ -109,12 +97,11 @@ async function campPlace(
   expeditionId: string,
   heroId: string,
   progress: ProgressState,
-  now: number,
 ): Promise<Presence | null> {
   const mapId = (await readWorldIndex(tx, expeditionId)).surface.camping;
   const { presence } = progress;
   const camp = mapId
-    ? await loadWorldDocument(tx, { expeditionId, heroId, mapId, now, presence })
+    ? await loadWorldDocument(tx, { expeditionId, heroId, mapId, presence })
     : null;
   const coordinates = camp ? returnCellOf(camp) : null;
   return camp && coordinates
@@ -234,18 +221,10 @@ export class QuestRunService {
         await journal('conflict', [], 'REVISION_CONFLICT', null);
         return respond('conflict', [], 'REVISION_CONFLICT', doc);
       }
-      if (
-        command.type === 'QUEST_ENTER' &&
-        (await battleOpen(tx, expeditionId, progress.state.presence?.mapId))
-      ) {
-        await journal('rejected', [], 'BATTLE_OPEN', null);
-        return respond('rejected', [], 'BATTLE_OPEN', doc);
-      }
-
       const now = Date.now();
       const entering = command.type === 'QUEST_ENTER';
       const entrance = entering
-        ? await entranceOf(tx, expeditionId, heroId, progress.state, command.payload.questId, now)
+        ? await entranceOf(tx, expeditionId, heroId, progress.state, command.payload.questId)
         : null;
       if (
         doc?.camp &&
@@ -258,7 +237,6 @@ export class QuestRunService {
           expeditionId,
           heroId,
           mapId: doc.camp.mapId,
-          now,
           presence: progress.state.presence,
         });
       }
@@ -268,7 +246,7 @@ export class QuestRunService {
         doc,
         command,
         entrance,
-        camp: entering ? await campPlace(tx, expeditionId, heroId, progress.state, now) : null,
+        camp: entering ? await campPlace(tx, expeditionId, heroId, progress.state) : null,
         inventory: inventory.state,
         newSeed: () => `${seed}:quest:${randomUUID()}`,
         newBoardId: () => `seeker:${randomUUID()}`,
@@ -290,7 +268,7 @@ export class QuestRunService {
       ) {
         const ctx = await questBoardContext(tx, expeditionId, progress);
         outcome = refillQuestBoard(progress.state, outcome, now, ctx);
-        await reconcileQuestWorld(tx, expeditionId, outcome.progress, now);
+        await reconcileQuestWorld(tx, expeditionId, outcome.progress);
       }
 
       const revision = await saveAggregate(
