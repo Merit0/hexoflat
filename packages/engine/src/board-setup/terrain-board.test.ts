@@ -5,10 +5,8 @@ import { describe, expect, it } from 'vitest';
 import type { ISerializedHexMap } from '../map/models/hex-map-model';
 import { findShortestPath } from '../hero-movement/pathfinding-service';
 import type { StaticBoardDrawing } from '../content/boards/schemas';
-import { staticRecipe } from '../content/boards/recipes/static-recipe';
-import { buildStaticBoard } from './build-static-board';
+import { drawnBoard } from './drawn-board-test-setup';
 import { lintStaticDrawing } from './board-linter';
-import { runBoardPipeline } from './pipeline/run-board-pipeline';
 import { serializeStaticBoardDrawing } from './static-board-serializer';
 import { inTestGame, testTokens } from '../world/game-boards-test-setup';
 import { boardFromJson } from '../world/game-boards';
@@ -26,22 +24,13 @@ const RIVER = drawing([
 ]);
 
 describe('terrain on boards', () => {
-  it('buildStaticBoard reads ^ and = into tile terrain and leaves other tiles ground', () => {
-    const { map } = buildStaticBoard(drawing(['. ^ =']));
+  it('a drawing reads ^ and = into tile terrain and leaves other tiles ground', () => {
+    const { map } = drawnBoard(drawing(['. ^ =']));
     expect(map.cells.map((tile) => tile.cellType)).toEqual(['ground', 'mountain', 'water']);
   });
 
-  it('RELIEF:drawing gives the pipeline the same terrain as buildStaticBoard', () => {
-    const built = runBoardPipeline(staticRecipe(RIVER, { fog: 'SIGHT' }), {
-      boardId: 'test',
-      seed: '',
-    });
-    expect(built.map.toJSON()).toEqual(buildStaticBoard(RIVER).map.toJSON());
-    expect(built.map.cells.filter((tile) => tile.cellType === 'water')).toHaveLength(4);
-  });
-
   it('pathfinding goes around water through the only gap', () => {
-    const { map } = inTestGame(buildStaticBoard(RIVER));
+    const { map } = inTestGame(drawnBoard(RIVER));
     exploreBoard(map);
 
     const path = findShortestPath(
@@ -63,7 +52,7 @@ describe('terrain on boards', () => {
   });
 
   it('pathfinding refuses to end on a mountain or water tile', () => {
-    const { map } = inTestGame(buildStaticBoard(drawing(['. ^ ='])));
+    const { map } = inTestGame(drawnBoard(drawing(['. ^ ='])));
     exploreBoard(map);
     const start = { columnIndex: 0, rowIndex: 0 };
 
@@ -76,7 +65,7 @@ describe('terrain on boards', () => {
   });
 
   it('terrain survives toJSON/fromJSON and old saves without terrain load as ground', () => {
-    const { map } = buildStaticBoard(drawing(['. ^ =']));
+    const { map } = drawnBoard(drawing(['. ^ =']));
     const json = map.toJSON();
 
     expect(json.tiles.map((tile) => 'cellType' in tile)).toEqual([false, true, true]);

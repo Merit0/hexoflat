@@ -3,7 +3,12 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { NO_GEAR } from './hero-sight-test-setup';
-import { DELVE_LOCATION, SURFACE_LOCATION_KEYS } from '../registry/location-key';
+import { DELVE_LOCATION, LOCATION_KEYS, SURFACE_LOCATION_KEYS } from '../registry/location-key';
+import { DELVE_PROFILES } from '../content/delves';
+import { delveLevelRecipeId } from '../delves/delve-levels';
+import { emptyDelves, enterDelveLevel, openDelve } from '../delves/delve-record';
+import { createDelveWorld } from './delve-world';
+import { reloadedWorld } from './saved-board-test-setup';
 import { HERO, SEED } from './delve-world-test-setup';
 import { openBoard } from './open-board';
 import { createServerWorld } from './hero-presence-test-setup';
@@ -70,6 +75,79 @@ describe('REQ-JR-07 a board carries its owner: WORLD for static boards, VISIT fo
   });
 });
 
+const [PROFILE] = DELVE_PROFILES;
+
+function openedLevel(index: number): ServerWorld {
+  const opened = openDelve(emptyDelves(), {
+    heroId: HERO,
+    entranceId: 'silesia.10:3',
+    secret: SEED,
+    profile: PROFILE,
+  });
+  const { record } = enterDelveLevel(opened.delves, opened.record, { heroId: HERO, index });
+  return createDelveWorld(record, HERO, NO_GEAR, testGame());
+}
+
+const opened = (key: (typeof LOCATION_KEYS)[number]) =>
+  createServerWorld(key, `${key}-1`, SEED, HERO, NO_GEAR, testGame());
+
+const LEVELS: [string, number][] = [
+  ['delve-entry', 0],
+  ['delve-cave', 1],
+  ['cave-boss', 2],
+];
+const BOARDS: [string, () => ServerWorld][] = [
+  ...LOCATION_KEYS.map((key): [string, () => ServerWorld] => [key, () => opened(key)]),
+  ...LEVELS.map(([recipeId, index]): [string, () => ServerWorld] => [
+    recipeId,
+    () => openedLevel(index),
+  ]),
+];
+
+describe('REQ-BOARD-MAP a board knows the map that owns it', () => {
+  it.each(BOARDS)('REQ-BOARD-MAP-01 %s keeps its id and map id after a reload', (_, open) => {
+    const { map } = open();
+
+    const { map: restored } = reloadedWorld(open());
+
+    expect([restored.id, restored.mapId]).toEqual([map.id, map.mapId]);
+  });
+
+  it('REQ-BOARD-MAP-02 the levels are the three level recipes of the dungeon', () => {
+    expect(
+      (['entry', 'cave', 'boss'] as const).map((kind) => delveLevelRecipeId(PROFILE, kind)),
+    ).toEqual(LEVELS.map(([recipeId]) => recipeId));
+  });
+
+  it.each(LEVELS)('REQ-BOARD-MAP-02 level %s belongs to cave', (recipeId, index) => {
+    const { map, descriptor } = openedLevel(index);
+
+    expect(descriptor).toMatchObject({ recipeId });
+    expect(map.mapId).toBe('cave');
+  });
+
+  it.each(SURFACE_LOCATION_KEYS)(
+    'REQ-BOARD-MAP-02 static board %s belongs to its own map',
+    (key) => {
+      expect(opened(key).map.mapId).toBe(key);
+    },
+  );
+
+  it.each<[string, () => ServerWorld, string | undefined]>([
+    ['a static document without a locationKey', () => opened('silesia'), undefined],
+    ['a static document of an unknown map', () => opened('silesia'), 'atlantis'],
+    ['a level document without a locationKey', () => openedLevel(1), undefined],
+    ['a level document of an unknown map', () => openedLevel(1), 'atlantis'],
+    ['a level document that names its recipe', () => openedLevel(1), 'delve-cave'],
+  ])('REQ-BOARD-MAP-03 refuses %s', (_, open, locationKey) => {
+    const document = { ...serializeWorldDocument(open()), locationKey };
+
+    expect(() => reopened(document)).toThrow(
+      expect.objectContaining({ code: 'SAVE_DOCUMENT_INVALID' }) as Error,
+    );
+  });
+});
+
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const ROOTS = ['packages/engine/src', 'apps/web/src', 'apps/api/src'];
 const BUILDS_A_BOARD =
@@ -81,6 +159,7 @@ const JUSTIFIED: Record<string, string> = {
   'packages/engine/src/world/static-board-document.ts':
     'the drawing template of the static codec and the STORED reader openBoard calls',
   'packages/engine/src/registry/world-map-registry.ts': 'the catalogue creator openBoard calls',
+  'packages/engine/src/content/boards/validate-board-content.ts': 'drawing validator',
   'packages/engine/src/content/delves/validate-delve-recipes.ts': 'recipe validator',
   'apps/web/src/composables/use-board-model-draft.ts': 'dev board editor preview',
 };

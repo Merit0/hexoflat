@@ -7,7 +7,7 @@ import { SILESIA_SOUTH_BOARD } from '../content/boards/static/silesia-south';
 import { validateContent } from '../content/validate-content';
 import { EDimension } from '../dimensions/dimensions';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { buildStaticBoard } from '../board-setup/build-static-board';
+import { drawnBoard } from '../board-setup/drawn-board-test-setup';
 import { assertExitsStandable, walledInExits } from './walled-in-gates';
 
 function drawing(id: string, rows: string[]): StaticBoardDrawing {
@@ -32,7 +32,7 @@ const OPEN_EXIT = drawing('open-exit', ['~ > . ~', ' ^ ^ ^ ~']);
 
 describe('M11 a walled-in exit is a load error', () => {
   it('a board whose exit has no standable neighbour is refused', () => {
-    const { map } = buildStaticBoard(WALLED_EXIT);
+    const { map } = drawnBoard(WALLED_EXIT);
 
     expect(() => assertExitsStandable(map, WALLED_EXIT.id)).toThrow(BoardCatalogueError);
     expect(() => assertExitsStandable(map, WALLED_EXIT.id)).toThrow(
@@ -41,7 +41,7 @@ describe('M11 a walled-in exit is a load error', () => {
   });
 
   it('an exit with one standable neighbour loads, and the hero lands beside it', () => {
-    const { map } = buildStaticBoard(OPEN_EXIT);
+    const { map } = drawnBoard(OPEN_EXIT);
     const exit = map.cells.find((tile) => tile.mapConnector)!;
     expect(walledInExits(map)).toEqual([]);
     expect(getHexNeighbors(exit.coordinates).map(coordinateKey)).toContain(
@@ -50,7 +50,7 @@ describe('M11 a walled-in exit is a load error', () => {
   });
 
   it('every exit on every static drawing has a cell to stand on beside it', () => {
-    const maps = STATIC_DRAWINGS.map((board) => buildStaticBoard(board).map);
+    const maps = STATIC_DRAWINGS.map((board) => drawnBoard(board).map);
     expect(
       maps.flatMap((map) => map.cells.filter((tile) => tile.mapConnector)).length,
     ).toBeGreaterThan(0);

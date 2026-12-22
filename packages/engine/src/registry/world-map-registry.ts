@@ -54,9 +54,13 @@ function boardKindOf(origin: BoardOrigin): BoardKind {
   }
 }
 
-function creatorOf({ origin, recipe }: LocationBoardRow): MapDefinition['create'] {
-  if (origin === 'static') return ({ boardId }) => runBoardPipeline(recipe, { boardId, seed: '' });
-  return (ctx) => runBoardPipeline(recipe, ctx);
+function creatorOf(
+  mapId: LocationKey,
+  { origin, recipe }: LocationBoardRow,
+): MapDefinition['create'] {
+  if (origin === 'static')
+    return ({ boardId }) => runBoardPipeline(recipe, { boardId, mapId, seed: '' });
+  return (ctx) => runBoardPipeline(recipe, { ...ctx, mapId });
 }
 
 function definitionOf(key: LocationKey): MapDefinition {
@@ -67,7 +71,7 @@ function definitionOf(key: LocationKey): MapDefinition {
     boardKind: boardKindOf(row.origin),
     dimension: row.dimension,
     recipe: row.recipe,
-    create: creatorOf(row),
+    create: creatorOf(key, row),
     staticDrawing: row.drawing,
     entryHexobjectKey: row.entryObject,
     willZone: row.willZone,

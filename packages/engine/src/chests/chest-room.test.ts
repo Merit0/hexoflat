@@ -10,7 +10,7 @@ import { tokenIdOn, tokenOn } from '../world/token-commands';
 const SEEDS = 200;
 
 function chestRooms(seed: string) {
-  const built = runBoardPipeline(CAVE_MODEL, { boardId: CAVE_MODEL.id, seed });
+  const built = runBoardPipeline(CAVE_MODEL, { boardId: CAVE_MODEL.id, mapId: 'cave', seed });
   const byKey = new Map(built.map.cells.map((tile) => [coordinateKey(tile.coordinates), tile]));
   const chests = built.map.cells.filter(
     (tile) => tokenOn(built.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CHEST,

@@ -15,6 +15,7 @@ export function useBoardModelDraft(recipeId: string) {
     try {
       return runBoardPipeline(activeRecipe, {
         boardId: activeRecipe.id,
+        mapId: activeRecipe.id,
         seed: seed.value,
         params: { ...delveLevelParamsOf(activeRecipe.id), ...params.value },
       });

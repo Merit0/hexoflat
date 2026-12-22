@@ -15,7 +15,13 @@ describe('the pinned board pipeline', () => {
       const { recipe, params } = stored.boards[kind];
       const { pipelineVersion } = stored;
       const build = () =>
-        runBoardPipeline(recipe, { boardId: 'test', seed: 'pinned', params, pipelineVersion });
+        runBoardPipeline(recipe, {
+          boardId: 'test',
+          mapId: 'cave',
+          seed: 'pinned',
+          params,
+          pipelineVersion,
+        });
 
       const built = build();
 
@@ -27,7 +33,13 @@ describe('the pinned board pipeline', () => {
   it('refuses to silently substitute a pipeline for an unsupported saved version', () => {
     const { recipe, params } = plan.boards.cave;
     expect(() =>
-      runBoardPipeline(recipe, { boardId: 'test', seed: 'pinned', params, pipelineVersion: 999 }),
+      runBoardPipeline(recipe, {
+        boardId: 'test',
+        mapId: 'cave',
+        seed: 'pinned',
+        params,
+        pipelineVersion: 999,
+      }),
     ).toThrow('Unsupported board pipeline version 999');
   });
 

@@ -8,7 +8,7 @@ import { testGame } from '../world/game-boards-test-setup';
 import { createServerWorld } from '../world/hero-presence-test-setup';
 import { SaveDocumentInvalidError } from '../world/save-document-error';
 import { deserializeWorldDocument, serializeWorldDocument } from '../world/static-board-document';
-import { buildStaticBoard } from '../board-setup/build-static-board';
+import { drawnBoard } from '../board-setup/drawn-board-test-setup';
 import type { BoardDocument } from './board-document';
 import { assertConnectorTargets, type BoardInvalidCode } from './board-structure';
 import { cellKeySchema } from './cell-key';
@@ -83,7 +83,7 @@ describe('REQ-BOARD-017 a board is checked once when it is built', () => {
 
 describe('REQ-BOARD-015 a connector leads to a cell of an existing board', () => {
   it('REQ-BOARD-015 every drawn board has connectors with a real target', () => {
-    const boards = STATIC_DRAWINGS.map((drawing) => buildStaticBoard(drawing).map);
+    const boards = STATIC_DRAWINGS.map((drawing) => drawnBoard(drawing).map);
     expect(boards.some(({ cells }) => cells.some(({ mapConnector }) => mapConnector))).toBe(true);
     for (const board of boards) expect(() => assertCatalogueConnectors(board)).not.toThrow();
   });

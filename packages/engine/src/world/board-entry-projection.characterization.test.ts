@@ -37,7 +37,9 @@ function levelWorld(kind: DelveLevelKind): ServerWorld {
       worldSeed: SEED,
       sight: NO_GEAR,
     },
-    inTestGame(runBoardPipeline(recipe, { boardId: `c1-${kind}`, seed: SEED, params })),
+    inTestGame(
+      runBoardPipeline(recipe, { boardId: `c1-${kind}`, mapId: 'cave', seed: SEED, params }),
+    ),
   );
 }
 

@@ -2,7 +2,6 @@
   "unit": {
     "@hexoflat/engine": [
       "src/board-creator/piece-utils.test.ts",
-      "src/board-setup/build-static-board.test.ts",
       "src/board-setup/delve-entrances.test.ts",
       "src/board-setup/pipeline/blobs.test.ts",
       "src/board-setup/pipeline/piece-keys.test.ts",

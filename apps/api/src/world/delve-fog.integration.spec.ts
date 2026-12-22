@@ -198,6 +198,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
       inTestGame(
         runBoardPipeline(FOG_NONE_RECIPE, {
           boardId: map.id,
+          mapId: 'cave',
           seed: worldSeed,
           params: { tier: 1 },
         }),

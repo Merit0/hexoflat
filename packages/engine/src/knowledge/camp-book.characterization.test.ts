@@ -1,13 +1,13 @@
 import { exploreBoard } from '../world/exploration-test-setup';
 import { describe, expect, it } from 'vitest';
-import { buildStaticBoard } from '../board-setup/build-static-board';
+import { drawnBoard } from '../board-setup/drawn-board-test-setup';
 import { CAMPING_BOARD } from '../content/boards/static/camping';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { CAMP_BOOK_HEX, canReachBook } from './camp-book';
 import { inTestGame } from '../world/game-boards-test-setup';
 
 function camp(revealed: boolean) {
-  const { map } = inTestGame(buildStaticBoard(CAMPING_BOARD));
+  const { map } = inTestGame(drawnBoard(CAMPING_BOARD));
   if (revealed) exploreBoard(map);
   return map;
 }

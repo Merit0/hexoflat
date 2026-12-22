@@ -20,7 +20,7 @@ function eachBoard(kind: DelveLevelKind, check: (built: PipelineBoard, seed: str
   for (let n = 0; n < SEEDS; n += 1) {
     const { recipe, params } = delveLevelBoard(DELVE_PROFILES[n % DELVE_PROFILES.length], kind);
     const seed = `${kind}-level-${n}`;
-    check(runBoardPipeline(recipe, { boardId: recipe.id, seed, params }), seed);
+    check(runBoardPipeline(recipe, { boardId: recipe.id, mapId: 'cave', seed, params }), seed);
   }
 }
 
@@ -30,6 +30,7 @@ describe.each(LEVEL_KINDS)('the %s level board', (kind) => {
     expect(() => RecipeSchema.parse(recipe)).not.toThrow();
     const built = runBoardPipeline(recipe, {
       boardId: recipe.id,
+      mapId: 'cave',
       seed: recipe.fallbackSeed!,
       params,
     });
@@ -57,6 +58,7 @@ describe.each(LEVEL_KINDS)('the %s level board', (kind) => {
       const [first, second] = [0, 1].map(() =>
         runBoardPipeline(recipe, {
           boardId: recipe.id,
+          mapId: 'cave',
           seed: `same-${n}`,
           params,
         }),

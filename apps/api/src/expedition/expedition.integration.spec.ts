@@ -216,7 +216,9 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
     const key = worldDocumentKey(mapId);
     const { recipe, params } = delveLevelBoard(delveProfileOf('silesia-cave-south'), 'cave');
     const seed = 'a6-diagnostics-private-fixture-43';
-    const built = inTestGame(runBoardPipeline(recipe, { boardId: mapId, seed, params }));
+    const built = inTestGame(
+      runBoardPipeline(recipe, { boardId: mapId, mapId: 'cave', seed, params }),
+    );
     const hash = sha256Hex(JSON.stringify(built.map.toJSON()));
     const held = buildServerWorld({ locationKey: 'cave', worldSeed: seed, sight: NO_GEAR }, built);
     expect(reloadedWorld(held).boardGeneration).toEqual(held.boardGeneration);

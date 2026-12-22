@@ -43,7 +43,7 @@ function redrawSilesia(edits: { at: IHexCoordinates; symbol: string }[]): void {
     ...real,
     staticDrawing: drawing,
     recipe,
-    create: () => runBoardPipeline(recipe, { boardId: recipe.id, seed: '' }),
+    create: () => runBoardPipeline(recipe, { boardId: recipe.id, mapId: 'silesia', seed: '' }),
   };
   vi.spyOn(MapRegistry, 'get').mockImplementation((key) =>
     key === 'silesia' ? redrawn : realGet(key),

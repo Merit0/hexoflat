@@ -15,7 +15,7 @@ A token type may carry `battle: { blocks?, pushable?, hazard? }` (T4b-2): the ba
 - `THexobjectKey = TCodeHexobjectKey | TContentHexobjectKey` (`registry/hexobjects-registry.ts`). A code key is a literal from `HEXOBJECT_KEYS`; a content key is a branded string.
 - `HEXOBJECT_KEYS` holds only keys that code names. Keys that only content and drawings name (`emitter`, `inferno`, `archer-watch`, `healing-spring`, `training-grounds`) are strings in content. A test gets them with `contentKey('archer-watch')`.
 - `contentKey(raw)` / `isContentKey(raw)` (`content/content-keys.ts`) check the key against `CONTENT`. `contentKey` throws `TOKEN_UNKNOWN_KEY`.
-- `hexobjectKeySchema` is `z.string().refine(isContentKey)`: input `string`, output `THexobjectKey`. Authoring types use the input: `TContentEntry`, `TContentEntries`, `StaticBoardDrawing`, `LegendEntry`. Code that reads a drawing legend converts with `contentKey` (`build-static-board.ts`, `pieces/drawing.ts`, `static-board-editor.ts`, `board-dimension.ts`).
+- `hexobjectKeySchema` is `z.string().refine(isContentKey)`: input `string`, output `THexobjectKey`. Authoring types use the input: `TContentEntry`, `TContentEntries`, `StaticBoardDrawing`, `LegendEntry`. Code that reads a drawing legend converts with `contentKey` (`static-board-editor.ts`, `board-dimension.ts`).
 - Content records are `satisfies TContentEntries`. `CONTENT_ENTRIES satisfies Record<TCodeHexobjectKey, TContentEntry>` keeps a compile check for code keys. `CONTENT` is cast once to `TContentCatalogue`; `validateContent` checks it.
 
 ## Load checks (`content/validate-token-types.ts`)

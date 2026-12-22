@@ -115,8 +115,9 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- BF-4a: `runBoardPipeline` is the only builder of a new board, and `mapId` (the owner map) is a required input that the opener passes: a static board its own key, delve levels `DELVE_LOCATION`. Tests build a drawing with `drawnBoard` (`board-setup/drawn-board-test-setup.ts`) (REQ-BOARD-MAP-01..04, REQ-BOARD-BUILD-01).
 - BF-3c: the board core knows only the cell type ids (`CELL_TYPE_IDS`, `CellTypeId`, `DEFAULT_CELL_TYPE` in `boards/cell-type.ts`). Passability, visibility, drawing symbols and `tableRule` are in `boards/terrain.ts`, outside the core (REQ-BOARD-CELL-01..02).
-- BF-3b: `boards/board-queries.ts` answers only structure (`cellAt`, `neighbourCells`) and is a core file. Who may stand or step is in `world/cell-entry.ts`; `world/walled-in-gates.ts` runs from `validateBoardContent`, not from `buildStaticBoard` (REQ-BOARD-NBR-01..03, REQ-BOARD-WALL-01..02).
+- BF-3b: `boards/board-queries.ts` answers only structure (`cellAt`, `neighbourCells`) and is a core file. Who may stand or step is in `world/cell-entry.ts`; `world/walled-in-gates.ts` runs from `validateBoardContent`, not from a board builder (REQ-BOARD-NBR-01..03, REQ-BOARD-WALL-01..02).
 - BF-3a-2: the board core is the exact list `BOARD_CORE` in `eslint.config.js`; it imports only itself, `zod` and two temporary exceptions (`complexity` and `plain-copy` until BF-4). Exit sides are read from a drawing in `board-creator/drawn-exits.ts` (REQ-BOARD-DEP-01..04).
 - BF-3a-1: `board-seams.ts` is seam geometry on the one 18x17 grid. Hero landing behind a connector is in `world/hero-placement.ts`, `lintSeam` in `board-setup/board-linter.ts` (REQ-BOARD-LAND-01..03).
 - BF-2b: a connector stands only on the grid edge of its side (`CONNECTOR_NOT_ON_GRID_EDGE`), the same edge `mirrorAcrossSeam` uses. A drawing outside `recipe.frame` fails with `DRAWING_OUTSIDE_FRAME` (REQ-BOARD-STR-04..07, 10..12).

@@ -13,7 +13,7 @@ export function delveRecipeProblems(profile: DelveProfile): string[] {
     if (recipe.kind !== 'generated') return [`recipe "${id}" for ${kind} must be generated`];
     try {
       const seed = recipe.fallbackSeed ?? 'delve-recipe-validation';
-      runBoardPipeline(recipe, { boardId: id, seed, params });
+      runBoardPipeline(recipe, { boardId: id, mapId: id, seed, params });
       return [];
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);

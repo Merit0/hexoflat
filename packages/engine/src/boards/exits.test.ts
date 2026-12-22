@@ -10,16 +10,12 @@ import {
   arrivalSideFor,
   expectedExitSides,
 } from '../content/boards/atlas';
-import { SILESIA_BOARD } from '../content/boards/static/silesia';
-import { SILESIA_NORTH_BOARD } from '../content/boards/static/silesia-north';
-import { BOARD_CATALOGUE } from '../content/boards/board-catalogue';
 import { STATIC_DRAWINGS, type StaticBoardDrawing } from '../content/boards';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { classifyExits } from '../board-creator/drawn-exits';
-import { buildStaticBoard } from '../board-setup/build-static-board';
+import { drawnBoard } from '../board-setup/drawn-board-test-setup';
 import { parseBoardRows } from './board-rows';
 import { canEnter, freeCellNear, freeCellNearExit, HERO_ARRIVAL } from '../world/cell-entry';
-import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import { inTestGame, testTokens } from '../world/game-boards-test-setup';
 import { tokenIdOn, tokenOn } from '../world/token-commands';
 import { boardFromJson } from '../world/game-boards';
@@ -59,8 +55,8 @@ describe('exit sides', () => {
 describe('exit tiles', () => {
   const plain = drawing(['. > .', ' . . .', '. . .']);
 
-  it('buildStaticBoard marks exit tiles as passable ground carrying their side', () => {
-    const { map } = inTestGame(buildStaticBoard(plain));
+  it('a drawing marks exit tiles as passable ground carrying their side', () => {
+    const { map } = inTestGame(drawnBoard(plain));
     const exit = map.cells.find((tile) => tile.mapConnector);
 
     expect(exit?.mapConnector).toBe('N');
@@ -69,7 +65,7 @@ describe('exit tiles', () => {
   });
 
   it('T4C 3.1 a drawn cell holds only its coordinates, cell type and connector', () => {
-    const { map } = buildStaticBoard(drawing(['# > ^', ' . = #', '. . .']));
+    const { map } = drawnBoard(drawing(['# > ^', ' . = #', '. . .']));
 
     for (const tile of map.cells)
       expect(
@@ -78,24 +74,15 @@ describe('exit tiles', () => {
   });
 
   it('T4C 3.2 a wall symbol in a drawing becomes a plain ground cell', () => {
-    const { map } = buildStaticBoard(drawing(['# . .', ' . . .', '. . .']));
+    const { map } = drawnBoard(drawing(['# . .', ' . . .', '. . .']));
     const wall = map.tileAt({ columnIndex: 0, rowIndex: 0 });
 
     expect(wall).toMatchObject({ cellType: 'ground', mapConnector: undefined });
     expect(canEnter(wall, HERO_ARRIVAL)).toBe(true);
   });
 
-  it('GATES:exits in the pipeline gives the same board as buildStaticBoard', () => {
-    for (const board of [SILESIA_BOARD, SILESIA_NORTH_BOARD]) {
-      const recipe = BOARD_CATALOGUE[board === SILESIA_BOARD ? 'silesia' : 'silesia-north'].recipe;
-      expect(runBoardPipeline(recipe, { boardId: recipe.id, seed: '' }).map.toJSON()).toEqual(
-        buildStaticBoard(board).map.toJSON(),
-      );
-    }
-  });
-
   it('exit sides survive toJSON/fromJSON and tiles without an exit stay clean', () => {
-    const { map } = buildStaticBoard(plain);
+    const { map } = drawnBoard(plain);
     const json = JSON.parse(JSON.stringify(map.toJSON())) as ISerializedHexMap;
     const restored = boardFromJson(json, { id: 'restored', mapId: 'restored' }, testTokens());
 
@@ -130,10 +117,10 @@ describe('atlas', () => {
 
   it('every exit of a real board can be walked to from the rest of the board', () => {
     for (const [board, exit] of STATIC_DRAWINGS.flatMap((drawing) => {
-      const { map } = buildStaticBoard(drawing);
+      const { map } = drawnBoard(drawing);
       return map.cells.filter((tile) => tile.mapConnector).map((tile) => [drawing, tile] as const);
     })) {
-      const { map } = inTestGame(buildStaticBoard(board));
+      const { map } = inTestGame(drawnBoard(board));
       exploreBoard(map);
       const anchor = map.cells.find(
         (tile) => !tile.mapConnector && tokenIdOn(map, tile) === null && tile.cellType === 'ground',
@@ -163,7 +150,7 @@ describe('atlas', () => {
 });
 
 describe('placing a hero by an exit', () => {
-  const board = buildStaticBoard(
+  const board = drawnBoard(
     drawing(['~ > ~ ~', ' . = . ~', `~ . . ${'~ '.repeat(13)}. >`, ' ~ . . . ~']),
   ).map;
 
@@ -181,11 +168,11 @@ describe('placing a hero by an exit', () => {
 
   it('freeCellNearExit returns null when the board has no exit on that side', () => {
     expect(freeCellNearExit(board, 'W')).toBeNull();
-    expect(freeCellNearExit(buildStaticBoard(drawing(['. .'])).map)).toBeNull();
+    expect(freeCellNearExit(drawnBoard(drawing(['. .'])).map)).toBeNull();
   });
 
   it('freeCellNear skips water and mountain neighbours', () => {
-    const map = buildStaticBoard(drawing(['= . ^'])).map;
+    const map = drawnBoard(drawing(['= . ^'])).map;
     const spot = freeCellNear(map, { columnIndex: 1, rowIndex: 0 });
     expect(spot).toBeNull();
   });

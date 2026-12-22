@@ -98,11 +98,13 @@ describe('the tier of an entrance (REQ-DELVE-002)', () => {
   it('the cave board does not depend on the tier yet: same seed, same map', () => {
     const plain = runBoardPipeline(CAVE_MODEL, {
       boardId: CAVE_MODEL.id,
+      mapId: 'cave',
       seed: 'same',
     }).map.toJSON();
     for (const { tier } of DELVE_PROFILES) {
       const built = runBoardPipeline(CAVE_MODEL, {
         boardId: CAVE_MODEL.id,
+        mapId: 'cave',
         seed: 'same',
         params: { tier },
       });

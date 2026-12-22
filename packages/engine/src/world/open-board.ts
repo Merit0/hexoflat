@@ -95,7 +95,13 @@ function openInto(source: BoardSource, ctx: OpenBoardContext, game: GameBoards):
         { locationKey, worldSeed, sight },
         registered(
           game,
-          runBoardPipeline(recipe, { boardId: mapId, seed: worldSeed, params, pipelineVersion }),
+          runBoardPipeline(recipe, {
+            boardId: mapId,
+            mapId: locationKey,
+            seed: worldSeed,
+            params,
+            pipelineVersion,
+          }),
         ),
       );
     }

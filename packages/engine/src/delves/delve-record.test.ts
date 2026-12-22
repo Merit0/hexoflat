@@ -101,7 +101,7 @@ describe('REQ-DELVE-006 the same inputs give the same delve', () => {
         const { recipe, params } = delveLevelBoard(profile, kind);
         const seed = delveLevelSeed(first.seed, index);
         const [board, again] = [0, 1].map(() =>
-          runBoardPipeline(recipe, { boardId: recipe.id, seed, params }),
+          runBoardPipeline(recipe, { boardId: recipe.id, mapId: 'cave', seed, params }),
         );
         expect(JSON.stringify(again.map.toJSON())).toBe(JSON.stringify(board.map.toJSON()));
         expect(again.descriptor).toEqual(board.descriptor);

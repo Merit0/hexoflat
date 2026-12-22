@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildStaticBoard } from '../board-setup/build-static-board';
+import { drawnBoard } from '../board-setup/drawn-board-test-setup';
 import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import { CAVE_MODEL } from '../content/boards/models/cave';
 import { SILESIA_BOARD } from '../content/boards/static/silesia';
@@ -90,7 +90,7 @@ function assembled(): BuiltBoard {
 function builtFromDrawing(): BuiltBoard {
   const drawing = { ...SILESIA_BOARD, rows: [...SILESIA_BOARD.rows] };
   return {
-    board: buildStaticBoard(drawing).map,
+    board: drawnBoard(drawing).map,
     changeSource: () => void drawing.rows.fill(''),
   };
 }
@@ -98,7 +98,7 @@ function builtFromDrawing(): BuiltBoard {
 function generated(): BuiltBoard {
   const recipe = structuredClone(CAVE_MODEL);
   return {
-    board: runBoardPipeline(recipe, { boardId: 'own', seed: 'own-seed' }).map,
+    board: runBoardPipeline(recipe, { boardId: 'own', mapId: 'cave', seed: 'own-seed' }).map,
     changeSource: () => {
       Object.assign(recipe, { background: 'changed.png' });
       Object.assign(recipe.stages, { form: [] });
@@ -124,8 +124,8 @@ const PATHS: [string, () => BuiltBoard][] = [
   ['HexMapModel', builtDirectly],
   ['HexMapModel.fromJSON', restoredFromJson],
   ['assembleHexMapModel', assembled],
-  ['buildStaticBoard', builtFromDrawing],
-  ['runBoardPipeline', generated],
+  ['runBoardPipeline from a drawing', builtFromDrawing],
+  ['runBoardPipeline from a recipe', generated],
   ['openBoard STORED', reopened],
 ];
 

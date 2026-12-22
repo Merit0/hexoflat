@@ -5,6 +5,7 @@
 <!-- prettier-ignore-start -->
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 22.12.2026 | BF-4a | Нову дошку будує лише `runBoardPipeline`, `buildStaticBoard` видалено. `mapId` (мапа-власник) передає той, хто відкриває дошку: рівні підземелля мають `cave` і до, і після збереження. | Перевірка рецептів рівнів і веб-чернетка передають id рецепта: ці дошки ніхто не відкриває. | Немає. |
 | 22.12.2026 | BF-3c | Ядро дошки знає лише назви типів клітини: `boards/cell-type.ts` у `BOARD_CORE`. Прохідність, видимість, символи й `tableRule` лишилися в `boards/terrain.ts` поза ядром. | Немає. | Винятки `complexity` і `plain-copy`: BF-4. |
 | 22.12.2026 | BF-3b | `board-queries.ts` відповідає лише на структурні запитання й увійшов у `BOARD_CORE`. Правила «хто може стати» — у `world/cell-entry.ts`, `walled-in-gates.ts` — у `world/`. | Перевірку виходів викликає `validateBoardContent`, бо `board-setup` не може імпортувати `world`. Turbo хешує `eslint.config.js`. | Виняток `terrain`: BF-3c. |
 | 22.12.2026 | BF-3a-2 | Ядро дошки — точний список `BOARD_CORE` в ESLint: лише свої файли й `zod`. Сторони виходів креслення читає `board-creator/drawn-exits.ts`. | `BOARD_MODULE` лишився для решти `boards/`, інакше зникла б заборона токенів. | Винятки: `terrain` до BF-3b, `complexity` і `plain-copy` до BF-4. |

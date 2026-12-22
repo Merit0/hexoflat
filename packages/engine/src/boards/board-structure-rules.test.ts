@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildStaticBoard } from '../board-setup/build-static-board';
+import { drawnBoard } from '../board-setup/drawn-board-test-setup';
 import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import type { StaticBoardDrawing } from '../content/boards';
 import { staticRecipe } from '../content/boards/recipes/static-recipe';
@@ -50,7 +50,7 @@ function withConnector(
   );
 }
 
-const silesiaTiles = () => buildStaticBoard(SILESIA_BOARD).map.toJSON().tiles;
+const silesiaTiles = () => drawnBoard(SILESIA_BOARD).map.toJSON().tiles;
 
 describe('REQ-BOARD-STR-01 a cell lies on the 18x17 grid', () => {
   it.each([
@@ -232,14 +232,12 @@ describe.each([OFF_GRID, INNER_CONNECTOR, OFF_EDGE_CONNECTOR])(
       expect(() => HexMapModel.fromJSON(raw, IDENTITY)).toThrow(invalid(code));
     });
 
-    it('REQ-BOARD-STR-07 buildStaticBoard', () => {
-      expect(() => buildStaticBoard(drawingOf([...rows]))).toThrow(invalid(code));
-    });
-
     it('REQ-BOARD-STR-07 runBoardPipeline', () => {
       const recipe = staticRecipe(drawingOf([...rows]));
 
-      expect(() => runBoardPipeline(recipe, { boardId: 'drawn', seed: '' })).toThrow(pipelineError);
+      expect(() =>
+        runBoardPipeline(recipe, { boardId: 'drawn', mapId: 'drawn', seed: '' }),
+      ).toThrow(pipelineError);
     });
 
     it('REQ-BOARD-STR-07 openBoard STORED', () => {
@@ -251,15 +249,13 @@ describe.each([OFF_GRID, INNER_CONNECTOR, OFF_EDGE_CONNECTOR])(
 );
 
 describe('REQ-BOARD-STR-07 a builder never drops a cell', () => {
-  it('REQ-BOARD-STR-07 buildStaticBoard refuses a drawing with ground in a 19th column', () => {
-    expect(() => buildStaticBoard(drawingOf(['. '.repeat(19)]))).toThrow(
-      invalid('CELL_COORDINATES_INVALID'),
-    );
+  it('REQ-BOARD-STR-07 the pipeline refuses a drawing with ground in a 19th column', () => {
+    expect(() => drawnBoard(drawingOf(['. '.repeat(19)]))).toThrow(outsideFrame());
   });
 
-  it('REQ-BOARD-STR-07 buildStaticBoard refuses a drawing with ground in an 18th row', () => {
-    expect(() => buildStaticBoard(drawingOf(Array.from({ length: 18 }, () => '.')))).toThrow(
-      invalid('CELL_COORDINATES_INVALID'),
+  it('REQ-BOARD-STR-07 the pipeline refuses a drawing with ground in an 18th row', () => {
+    expect(() => drawnBoard(drawingOf(Array.from({ length: 18 }, () => '.')))).toThrow(
+      outsideFrame(),
     );
   });
 });
@@ -350,7 +346,9 @@ describe('REQ-BOARD-STR-11 a drawing outside its frame is refused whole', () => 
     const original = structuredClone(drawing);
     const recipe = { ...staticRecipe(drawing), frame: { columns: 3, rows: 3 } };
 
-    expect(() => runBoardPipeline(recipe, { boardId: 'drawn', seed: '' })).toThrow(outsideFrame());
+    expect(() => runBoardPipeline(recipe, { boardId: 'drawn', mapId: 'drawn', seed: '' })).toThrow(
+      outsideFrame(),
+    );
 
     expect(drawing).toStrictEqual(original);
   });

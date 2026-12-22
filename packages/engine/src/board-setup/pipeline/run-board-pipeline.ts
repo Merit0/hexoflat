@@ -16,6 +16,7 @@ export const BOARD_PIPELINE_VERSION = 3;
 
 export interface RunBoardPipelineInput {
   boardId: string;
+  mapId: string;
   seed: string;
   params?: Record<string, unknown>;
   pipelineVersion?: number;
@@ -73,14 +74,14 @@ function generatedVersion(recipe: BoardRecipe): number {
 function finalize(
   recipe: BoardRecipe,
   { cellMap, trace, regions, links }: BoardPlan,
-  { boardId, seed, params = {} }: RunBoardPipelineInput,
+  { boardId, mapId, seed, params = {} }: RunBoardPipelineInput,
   pipelineVersion: number,
   attempts: BoardAttempt[],
 ): PipelineBoard {
   return {
     map: assembleHexMapModel({
       boardId,
-      mapId: recipe.id,
+      mapId,
       boardColumns: recipe.frame.columns,
       boardRows: recipe.frame.rows,
       background: recipe.background,

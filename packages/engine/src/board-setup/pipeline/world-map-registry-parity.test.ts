@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { MapRegistry } from '../../registry/world-map-registry';
-import { buildStaticBoard } from '../build-static-board';
 import { CAMPING_BOARD } from '../../content/boards/static/camping';
 import { SILESIA_NORTH_BOARD } from '../../content/boards/static/silesia-north';
 import { SILESIA_WEST_BOARD } from '../../content/boards/static/silesia-west';
@@ -19,21 +18,22 @@ describe('REQ-BOARD-003 MapRegistry static locations built through the pipeline'
     ['silesia-west', SILESIA_WEST_BOARD, 'FOG' as const],
     ['silesia-east', SILESIA_EAST_BOARD, 'FOG' as const],
     ['silesia-south', SILESIA_SOUTH_BOARD, 'FOG' as const],
-  ])('REQ-BOARD-003 %s is identical to the direct buildStaticBoard result', (key, drawing, fog) => {
-    const created = MapRegistry.get(key as LocationKey).create({
-      boardId: 'test',
-      seed: 'any',
-    });
-    const legacy = buildStaticBoard(drawing, fog);
+  ])(
+    'REQ-BOARD-003 %s has the fog of its drawing and the hash of its drawing',
+    (key, drawing, fog) => {
+      const created = MapRegistry.get(key as LocationKey).create({
+        boardId: 'test',
+        seed: 'any',
+      });
 
-    expect(created.map.toJSON()).toEqual(legacy.map.toJSON());
-    expect(created.map.fogPolicy).toBe(fog);
-    expect(created.descriptor).toEqual({
-      kind: 'STATIC',
-      id: drawing.id,
-      drawingHash: hashStaticDrawing(drawing),
-    });
-  });
+      expect(created.map.fogPolicy).toBe(fog);
+      expect(created.descriptor).toEqual({
+        kind: 'STATIC',
+        id: drawing.id,
+        drawingHash: hashStaticDrawing(drawing),
+      });
+    },
+  );
 
   it.each([
     'camping',

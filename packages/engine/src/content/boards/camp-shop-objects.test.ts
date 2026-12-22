@@ -3,7 +3,7 @@ import { exploreBoard } from '../../world/exploration-test-setup';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { contentKey } from '../content-keys';
 import { EHexobjectGroup } from '../../abstraction/hexobject-abstraction';
-import { buildStaticBoard } from '../../board-setup/build-static-board';
+import { drawnBoard } from '../../board-setup/drawn-board-test-setup';
 import { EHexActionType } from '../../enums/hex-action-type';
 import { resolveActions } from '../../game-resolvers/interactions-resolver';
 import { cellIndexOf } from '../../boards/board-queries';
@@ -29,7 +29,7 @@ const HERO_TOOLS: THeroToolKey[] = [
 ];
 
 function camp() {
-  const { map } = inTestGame(buildStaticBoard(CAMPING_BOARD));
+  const { map } = inTestGame(drawnBoard(CAMPING_BOARD));
   exploreBoard(map);
   return map;
 }

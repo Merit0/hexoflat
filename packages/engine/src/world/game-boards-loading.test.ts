@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { buildStaticBoard } from '../board-setup/build-static-board';
+import { drawnBoard } from '../board-setup/drawn-board-test-setup';
 import { assembleHexMapModel } from '../boards/hex-map-assembly';
 import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import { SILESIA_WEST_BOARD } from '../content/boards/static/silesia-west';
@@ -76,10 +76,15 @@ const UNREGISTERED_BOARDS: [string, () => HexMapModel][] = [
     'runBoardPipeline',
     () => {
       const { recipe, params } = delveLevelBoard(PROFILE, 'cave');
-      return runBoardPipeline(recipe, { boardId: 'reg-pipeline', seed: SEED, params }).map;
+      return runBoardPipeline(recipe, {
+        boardId: 'reg-pipeline',
+        mapId: 'cave',
+        seed: SEED,
+        params,
+      }).map;
     },
   ],
-  ['buildStaticBoard', () => buildStaticBoard(SILESIA_WEST_BOARD).map],
+  ['runBoardPipeline from a drawing', () => drawnBoard(SILESIA_WEST_BOARD).map],
 ];
 
 function delveRecord() {

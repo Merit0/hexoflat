@@ -54,6 +54,7 @@ describe('frame corners (REQ-BOARD-002)', () => {
       const seed = `cave-corners-${i}`;
       const { map } = runBoardPipeline(CAVE_MODEL, {
         boardId: CAVE_MODEL.id,
+        mapId: 'cave',
         seed,
       });
       for (const corner of cornerContents(map)) {

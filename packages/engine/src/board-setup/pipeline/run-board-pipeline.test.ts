@@ -2,9 +2,15 @@ import { coordinateKey } from '../../utils/hex-utils';
 import { fogPolicyOf } from '../board-fog-policy';
 import { EDimension } from '../../dimensions/dimensions';
 import { describe, expect, it, vi } from 'vitest';
-import { buildStaticBoard } from '../build-static-board';
+import { BOARD_COLUMNS, BOARD_ROWS } from '../../boards/board-size';
+import { parseBoardRows } from '../../boards/board-rows';
+import { DEFAULT_CELL_TYPE } from '../../boards/cell-type';
+import { terrainFromSymbol } from '../../boards/terrain';
+import { drawnBoard } from '../drawn-board-test-setup';
 import { SILESIA_BOARD } from '../../content/boards/static/silesia';
+import { SILESIA_NORTH_BOARD } from '../../content/boards/static/silesia-north';
 import { CAMPING_BOARD } from '../../content/boards/static/camping';
+import { DELVE_CAVE_MODEL } from '../../content/boards/models/delve-cave';
 import type { BoardRecipeInput } from '../../content/boards/recipe-schema';
 import type { StaticBoardDrawing } from '../../content/boards/schemas';
 import { staticRecipe } from '../../content/boards/recipes/static-recipe';
@@ -25,19 +31,37 @@ function recipeFor(
   };
 }
 
+function drawnCellTypes({ rows }: StaticBoardDrawing): [string, string][] {
+  return parseBoardRows(rows).flatMap((row, rowIndex) =>
+    row.flatMap((symbol, columnIndex): [string, string][] =>
+      symbol === '~'
+        ? []
+        : [
+            [
+              coordinateKey({ columnIndex, rowIndex }),
+              terrainFromSymbol(symbol) ?? DEFAULT_CELL_TYPE,
+            ],
+          ],
+    ),
+  );
+}
+
 describe('runBoardPipeline', () => {
   it.each([
     ['silesia', SILESIA_BOARD, 'SIGHT' as const],
     ['camping', CAMPING_BOARD, 'NONE' as const],
-  ])('FORM:drawing rebuilds %s exactly like buildStaticBoard', (_name, drawing, fog) => {
-    const legacy = buildStaticBoard(drawing, fogPolicyOf(fog));
+  ])('FORM:drawing RELIEF:drawing builds %s cell for cell as drawn', (_name, drawing, fog) => {
     const built = runBoardPipeline(recipeFor(drawing, { fog }), {
       boardId: 'test',
+      mapId: 'test',
       seed: '',
     });
 
-    expect(built.map.toJSON()).toEqual(legacy.map.toJSON());
-    expect(built.map.fogPolicy).toBe(legacy.map.fogPolicy);
+    expect(
+      built.map.cells.map(({ coordinates, cellType }) => [coordinateKey(coordinates), cellType]),
+    ).toEqual(drawnCellTypes(drawing));
+    expect(built.map.background).toBe(drawing.background);
+    expect(built.map.fogPolicy).toBe(fogPolicyOf(fog));
     expect(built.descriptor).toEqual({
       kind: 'STATIC',
       id: drawing.id,
@@ -45,9 +69,52 @@ describe('runBoardPipeline', () => {
     });
   });
 
+  it.each([
+    [
+      'silesia',
+      SILESIA_BOARD,
+      ['8:0 N', '0:7 W', '17:7 E', '0:8 W', '17:8 E', '0:9 W', '17:9 E', '8:16 S'],
+    ],
+    ['silesia-north', SILESIA_NORTH_BOARD, ['8:16 S']],
+  ])('GATES:exits puts the connectors of %s on the drawn arrows', (_name, drawing, connectors) => {
+    const { map } = drawnBoard(drawing);
+
+    expect(
+      map.cells
+        .filter(({ mapConnector }) => mapConnector)
+        .map(({ coordinates, mapConnector }) => `${coordinateKey(coordinates)} ${mapConnector}`),
+    ).toEqual(connectors);
+  });
+
+  it('frames silesia with impassable mountains: almost the whole 18x17 frame is tiles and the corners are empty', () => {
+    const { map } = drawnBoard(SILESIA_BOARD);
+    const byKey = new Map(map.cells.map((tile) => [coordinateKey(tile.coordinates), tile]));
+
+    expect(map.width).toBe(BOARD_COLUMNS);
+    expect(map.height).toBe(BOARD_ROWS);
+    expect(map.cells.length).toBeGreaterThan(BOARD_COLUMNS * BOARD_ROWS * 0.9);
+    expect(map.cells.length).toBeLessThan(BOARD_COLUMNS * BOARD_ROWS);
+    for (const corner of [
+      { columnIndex: 0, rowIndex: 0 },
+      { columnIndex: BOARD_COLUMNS - 1, rowIndex: 0 },
+      { columnIndex: 0, rowIndex: BOARD_ROWS - 1 },
+      { columnIndex: BOARD_COLUMNS - 1, rowIndex: BOARD_ROWS - 1 },
+    ]) {
+      expect(byKey.has(coordinateKey(corner)), 'corner should be empty').toBe(false);
+    }
+  });
+
+  it('turns the drawn mountains and water of silesia into terrain', () => {
+    const { map } = drawnBoard(SILESIA_BOARD);
+
+    expect(map.cells.some((tile) => tile.cellType === 'mountain')).toBe(true);
+    expect(map.cells.some((tile) => tile.cellType === 'water')).toBe(true);
+  });
+
   it('records a trace entry for every cell', () => {
     const built = runBoardPipeline(recipeFor(SILESIA_BOARD), {
       boardId: 'test',
+      mapId: 'test',
       seed: '',
     });
 
@@ -56,6 +123,31 @@ describe('runBoardPipeline', () => {
       (tile) => built.trace.entriesAt(tile.coordinates)[0]?.stage !== 'form',
     );
     expect(untraced).toEqual([]);
+  });
+});
+
+describe('REQ-BOARD-MAP-04 the caller names the map that owns the board', () => {
+  const builtFor = (mapId: string, recipe: BoardRecipeInput = DELVE_CAVE_MODEL) =>
+    runBoardPipeline(recipe, { boardId: 'level', mapId, seed: 'shared' }).map;
+
+  it('REQ-BOARD-MAP-04 one level recipe gives each board the given map id', () => {
+    expect([builtFor('cave').mapId, builtFor('silesia').mapId]).toEqual(['cave', 'silesia']);
+  });
+
+  it('REQ-BOARD-MAP-04 the boards of two maps have equal cells and share none', () => {
+    const cave = builtFor('cave');
+    const silesia = builtFor('silesia');
+
+    expect(silesia.cells).toEqual(cave.cells);
+    expect(silesia.cells.filter((cell) => cave.cells.includes(cell))).toEqual([]);
+  });
+
+  it('REQ-BOARD-MAP-04 building leaves the recipe unchanged', () => {
+    const recipe = structuredClone(DELVE_CAVE_MODEL);
+
+    builtFor('cave', recipe);
+
+    expect(recipe).toStrictEqual(DELVE_CAVE_MODEL);
   });
 });
 
@@ -73,6 +165,7 @@ describe('board generation attempts', () => {
     try {
       const { descriptor, generation } = runBoardPipeline(CAVE_MODEL, {
         boardId: 'test',
+        mapId: 'cave',
         seed: 'force-fallback',
       });
 
@@ -96,7 +189,7 @@ describe('board generation attempts', () => {
   it('CHECKS:shape keeps the rejection of the fallback when no attempt passes', () => {
     let failure: unknown;
     try {
-      runBoardPipeline(rooms(20), { boardId: 'test', seed: 'never' });
+      runBoardPipeline(rooms(20), { boardId: 'test', mapId: 'cave', seed: 'never' });
     } catch (error) {
       failure = error;
     }
@@ -124,7 +217,7 @@ describe('board recipe validation and assembly', () => {
           bounds: [{ kind: 'wall' }],
         },
       }),
-      { boardId: 'test', seed: '' },
+      { boardId: 'test', mapId: 'test', seed: '' },
     );
 
     const kept = built.map.cells.map(({ coordinates }) => coordinateKey(coordinates));
@@ -137,7 +230,7 @@ describe('board recipe validation and assembly', () => {
         recipeFor(SILESIA_BOARD, {
           stages: { form: [{ kind: 'nope' }] },
         }),
-        { boardId: 'test', seed: '' },
+        { boardId: 'test', mapId: 'test', seed: '' },
       ),
     ).toThrow(/no form piece "nope"/);
   });
@@ -146,6 +239,7 @@ describe('board recipe validation and assembly', () => {
     expect(() =>
       runBoardPipeline(recipeFor(SILESIA_BOARD, { frame: { columns: 19, rows: 17 } }), {
         boardId: 'test',
+        mapId: 'test',
         seed: '',
       }),
     ).toThrow();
@@ -164,7 +258,10 @@ describe('piece RNG streams', () => {
     const seedsOf = (form: BoardRecipeInput['stages']['form']) => {
       run.mockClear();
       const stages = { ...CAVE_MODEL.stages, form, checks: [] };
-      runBoardPipeline({ ...CAVE_MODEL, stages }, { boardId: 'test', seed: 'named' });
+      runBoardPipeline(
+        { ...CAVE_MODEL, stages },
+        { boardId: 'test', mapId: 'cave', seed: 'named' },
+      );
       return run.mock.calls.map(([, , { rng }]) => rng.state.seed);
     };
     try {
@@ -182,7 +279,10 @@ describe('piece RNG streams', () => {
     const blobs = { ...CAVE_MODEL.stages.form[0], streamId: 'rooms' };
     const stages = { ...CAVE_MODEL.stages, form: [blobs, blobs] };
     expect(() =>
-      runBoardPipeline({ ...CAVE_MODEL, stages }, { boardId: 'test', seed: 'twice' }),
+      runBoardPipeline(
+        { ...CAVE_MODEL, stages },
+        { boardId: 'test', mapId: 'cave', seed: 'twice' },
+      ),
     ).toThrow(/duplicate streamId/);
   });
 });
