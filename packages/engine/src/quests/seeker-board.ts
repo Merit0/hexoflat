@@ -95,14 +95,12 @@ export function standOnQuestBoard(game: GameBoards, doc: QuestRunDoc) {
   const { mapId, locationKey } = doc.board;
   const at = positionOf(doc.run);
   const map = game.boardOf(mapId) ?? openSeekerBoard(doc.board, doc.run.seed, game);
-  const board = { mapId, locationKey, map, heroCoordinates: at };
+  const board = { locationKey, map, heroCoordinates: at };
   carryHero(board, at);
   return board;
 }
 
 export function leaveQuestBoard(game: GameBoards, doc: QuestRunDoc) {
   const { mapId } = doc.board;
-  const map = game.boardOf(mapId);
-  if (!map) return;
   game.unload(mapId);
 }

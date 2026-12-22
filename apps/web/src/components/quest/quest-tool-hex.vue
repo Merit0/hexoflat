@@ -6,7 +6,7 @@
     :tile-width="tileWidth"
     :tile-height="tileHeight"
     data-testid="quest-tool-hex"
-    :data-at="`${at.columnIndex},${at.rowIndex}`"
+    :data-at="coordinateKey(at)"
   >
     <tool-hex-face
       :icon-path="iconPath"
@@ -26,6 +26,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { getPrototype } from '@hexoflat/engine';
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
 import ToolHexFace from '@/components/gui/tool-hex/tool-hex-face.vue';

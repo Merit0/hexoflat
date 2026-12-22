@@ -30,7 +30,7 @@ function seedStandingIn(locationKey: 'silesia' | 'cave') {
   seedFakeSession('hero-pos');
   fakeStandIn(locationKey);
   const world = fakeStoredWorldOf(locationKey)!;
-  return { mapId: world.mapId, projected: { ...world.heroCoordinates! } };
+  return { mapId: world.map.id, projected: { ...world.heroCoordinates! } };
 }
 
 afterEach(() => {

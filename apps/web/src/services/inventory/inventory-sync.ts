@@ -62,7 +62,6 @@ import {
 import { HERO_ELSEWHERE } from '@hexoflat/engine/world/enter-rule';
 import { MAP_MISMATCH } from '@hexoflat/engine/world/map-guard';
 import { bindInventoryMirror } from './inventory-mirror';
-import type { PortalLink } from '@hexoflat/engine/portal/portal-state';
 import type { KnowledgeState } from '@hexoflat/engine/knowledge/state';
 import { failInventoryStartup, inventorySession, resetInventorySession } from './inventory-session';
 import { readInventoryState, writeInventoryState } from './inventory-store-io';
@@ -95,8 +94,6 @@ function applyInventory(projection: ProjectedAggregate | undefined): void {
 type KnowledgeListener = (knowledge: KnowledgeState | null) => void;
 let knowledgeListener: KnowledgeListener | null = null;
 
-let portalListener: ((portal: PortalLink | null) => void) | null = null;
-
 let healthListener: ((health: NonNullable<typeof inventorySession.health>) => void) | null = null;
 
 export function bindHealthListener(listener: typeof healthListener): void {
@@ -119,10 +116,6 @@ export function bindStepsListener(listener: typeof stepsListener): void {
 
 export function bindPaidStepsListener(listener: typeof paidStepsListener): void {
   paidStepsListener = listener;
-}
-
-export function bindPortalListener(listener: typeof portalListener): void {
-  portalListener = listener;
 }
 
 export function bindKnowledgeListener(listener: KnowledgeListener | null): void {
@@ -153,8 +146,6 @@ export function applyProgress(projection: ProjectedAggregate | undefined): void 
   stepsListener?.(inventorySession.steps);
   inventorySession.paidSteps = progress.paidSteps ?? 0;
   paidStepsListener?.(inventorySession.paidSteps);
-  inventorySession.portal = progress.portal ?? null;
-  portalListener?.(inventorySession.portal);
   inventorySession.graveExitWarningAcknowledged = progress.graveExitWarningAcknowledged ?? false;
   inventorySession.kills = progress.kills ?? 0;
   killsListener?.(inventorySession.kills);

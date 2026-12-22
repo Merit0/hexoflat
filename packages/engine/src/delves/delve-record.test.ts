@@ -19,6 +19,7 @@ import {
   enterDelveLevel,
   freeDueDelves,
   openDelve,
+  delvesStateSchema,
 } from './delve-record';
 import { delveLevelBoard, delveLevelSeed, planDelveLevels } from './delve-levels';
 import { HERO, NORTH, PROFILE, SECRET, WEST, enter, types } from './delve-test-setup';
@@ -125,7 +126,7 @@ describe('REQ-DELVE-006 the same inputs give the same delve', () => {
         );
         expect(JSON.stringify(serializeWorld(second))).toBe(JSON.stringify(serializeWorld(first)));
         expect(worldDropContext(first).mapTier).toBe(profile.tier);
-        expect(first.mapId).toBe(currentLevelOf(record).mapId);
+        expect(first.map.id).toBe(currentLevelOf(record).mapId);
         const { recipe, params } = delveLevelBoard(profile, kind);
         expect(first.descriptor).toMatchObject({ recipeId: recipe.id, params });
       }
@@ -250,7 +251,14 @@ describe('the recipe version', () => {
   });
 });
 
-it('REQ-SAVE-21 rejects a planless delve even with progress v18', () => {
+it('REQ-BOARD-016 refuses an entrance id with another cell key format', () => {
+  const opened = (id: string) =>
+    delvesStateSchema.safeParse({ opened: { [id]: 1 }, records: {} }).success;
+  expect(opened('silesia.10:3')).toBe(true);
+  expect(opened('silesia.10-3')).toBe(false);
+});
+
+it('REQ-SAVE-21 rejects a planless delve even with progress v19', () => {
   const { record, delves } = openDelve(emptyDelves(), {
     heroId: HERO,
     entranceId: NORTH,
@@ -259,9 +267,9 @@ it('REQ-SAVE-21 rejects a planless delve even with progress v18', () => {
   });
   const progress = { ...emptyProgressState(HERO), delves };
   const saved: unknown = JSON.parse(JSON.stringify(progress));
-  expect(readAggregate('progress', 18, saved)).toEqual(progress);
+  expect(readAggregate('progress', 19, saved)).toEqual(progress);
   const old = { ...delves, records: { [NORTH]: { ...record, generation: undefined } } };
-  expect(() => readAggregate('progress', 18, { ...progress, delves: old })).toThrow(
+  expect(() => readAggregate('progress', 19, { ...progress, delves: old })).toThrow(
     expect.objectContaining({ code: 'SAVE_DOCUMENT_INVALID' }),
   );
 });

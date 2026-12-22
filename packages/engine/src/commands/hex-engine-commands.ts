@@ -72,23 +72,6 @@ export const ResetSkillsCommandSchema = z.object({
 });
 export type ResetSkillsCommand = z.infer<typeof ResetSkillsCommandSchema>;
 
-export const OpenPortalCommandSchema = z.object({
-  type: z.literal('OPEN_PORTAL'),
-  payload: z.object({
-    heroId: z.string(),
-    target: hexCoordinatesSchema,
-  }),
-});
-export type OpenPortalCommand = z.infer<typeof OpenPortalCommandSchema>;
-
-export const EnterPortalCommandSchema = z.object({
-  type: z.literal('ENTER_PORTAL'),
-  payload: z.object({
-    heroId: z.string(),
-  }),
-});
-export type EnterPortalCommand = z.infer<typeof EnterPortalCommandSchema>;
-
 export type HexEngineCommand =
   | StartHexActionCommand
   | MoveHeroCommand
@@ -96,8 +79,6 @@ export type HexEngineCommand =
   | KnowledgeCommand
   | SacrificeToSkillCommand
   | ResetSkillsCommand
-  | OpenPortalCommand
-  | EnterPortalCommand
   | InventoryCommand
   | GrantItemCommand
   | ConsumeItemCommand;
@@ -112,8 +93,6 @@ export const HEX_ENGINE_COMMAND_SCHEMAS: Record<
   KNOWLEDGE: KnowledgeCommandSchema,
   SACRIFICE_TO_SKILL: SacrificeToSkillCommandSchema,
   RESET_SKILLS: ResetSkillsCommandSchema,
-  OPEN_PORTAL: OpenPortalCommandSchema,
-  ENTER_PORTAL: EnterPortalCommandSchema,
   MOVE_ITEM: MoveItemCommandSchema,
   AUTO_PLACE_ITEM: AutoPlaceItemCommandSchema,
   STORE_RESOURCES: StoreResourcesCommandSchema,

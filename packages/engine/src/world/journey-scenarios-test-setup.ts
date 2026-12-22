@@ -3,9 +3,7 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { HERO, SEED } from './delve-world-test-setup';
 import {
   acrossEdge,
-  portalBack,
   reload,
-  scrollOut,
   surfaceTable,
   throughEntrance,
   throughGate,
@@ -46,13 +44,11 @@ function orphanTable(): JourneyTable {
 }
 
 export const JOURNEY_SCENARIOS: readonly JourneyScenario[] = [
-  scenario('surface: gates, edge exits, a Return Scroll there and back', surfaceTable, (t) => [
+  scenario('surface: gates and edge exits', surfaceTable, (t) => [
     throughGate(t, 'gate silesia > camp', CAMPING_ENTRANCE),
     throughGate(t, 'gate camp > silesia', HOMELAND_GATE),
     acrossEdge(t, 'edge silesia > east', 17),
     acrossEdge(t, 'edge east > silesia', 0),
-    scrollOut(t, 'scroll silesia > camp'),
-    portalBack(t, 'portal camp > silesia'),
   ]),
   scenario(
     'visit: enter, descend, level up, leave, enter again',
@@ -66,26 +62,6 @@ export const JOURNEY_SCENARIOS: readonly JourneyScenario[] = [
       throughGate(t, 'level up 1 > 0 again', CAVE_EXIT),
       throughGate(t, 'visit exit 0 > silesia', CAVE_EXIT),
       throughEntrance(t, 'enter again after leaving'),
-    ],
-  ),
-  scenario(
-    'Return Scroll out of a visit and back through the camp portal',
-    () => visitTable(),
-    (t) => [
-      throughGate(t, 'descend fresh 0 > 1', DELVE_DESCENT),
-      scrollOut(t, 'scroll level 1 > camp'),
-      reload(t, 'reload in camp after teleport out'),
-      portalBack(t, 'portal camp > level 1'),
-    ],
-  ),
-  scenario(
-    'teleported out, walked away from the camp portal, entered again',
-    () => visitTable(),
-    (t) => [
-      throughGate(t, 'descend fresh 0 > 1', DELVE_DESCENT),
-      scrollOut(t, 'scroll level 1 > camp'),
-      throughGate(t, 'gate camp > silesia closes the portal', HOMELAND_GATE),
-      throughEntrance(t, 'entrance resumes level 1'),
     ],
   ),
   scenario('the way up of a level that belongs to no visit', orphanTable, (t) => [

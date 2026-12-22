@@ -27,7 +27,6 @@ import { fetchHero } from '../api/Requests';
 import { ApiError } from '../api/client';
 import { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
-import type { PortalLink } from '@hexoflat/engine/portal/portal-state';
 import { announceConfirmedStep, showStepRefusal } from '@/services/hero-movement/land-step';
 import { writeBlob } from '@/services/persistence/world-blob-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
@@ -41,7 +40,6 @@ import {
   bindPlayerReach,
   bindStepsListener,
   bindKnowledgeListener,
-  bindPortalListener,
   endPlayerSession,
   startPlayerSession,
 } from '@/services/inventory/inventory-sync';
@@ -76,7 +74,6 @@ export const useHeroStore = defineStore('hero', {
     nav: defaultNav(),
     isHeroMoving: false,
     extraShields: 0,
-    portal: null as PortalLink | null,
   }),
 
   getters: {
@@ -101,9 +98,6 @@ export const useHeroStore = defineStore('hero', {
       bindKnowledgeListener((knowledge) => {
         if (knowledge && knowledge.heroId === this.hero.id) this.knowledge = knowledge;
       });
-      bindPortalListener((portal) => {
-        this.portal = portal;
-      });
       bindHealthListener((health) => {
         this.applyHealth(health);
       });
@@ -120,7 +114,6 @@ export const useHeroStore = defineStore('hero', {
       if (inventorySession.health) this.applyHealth(inventorySession.health);
       this.hero.setKills(inventorySession.kills);
       this.hero.setSteps(inventorySession.steps);
-      this.portal = inventorySession.portal;
       this.knowledge = inventorySession.knowledge;
       this.knowledgeError = !this.knowledge;
     },
@@ -253,11 +246,9 @@ export const useHeroStore = defineStore('hero', {
       this.paidSteps = 0;
       this.knowledgeError = false;
       this.extraShields = 0;
-      this.portal = null;
       this.nav = defaultNav();
       bindKnowledgeListener(null);
       bindPlayerReach(null);
-      bindPortalListener(null);
       bindHealthListener(null);
       bindKillsListener(null);
       bindPaidStepsListener(null);

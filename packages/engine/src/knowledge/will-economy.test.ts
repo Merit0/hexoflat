@@ -46,7 +46,6 @@ function actionState(key: THexobjectKey, will: number, context: KnowledgeContext
         controlledBy: null,
         coordinates: { ...tile.coordinates },
         heroSteps: 0,
-        portal: null,
       },
     },
     knowledge,

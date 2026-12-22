@@ -14,9 +14,6 @@ import {
 } from '@hexoflat/engine';
 import {
   answerEffortStep,
-  closePortalWorld,
-  enterPortalWorld,
-  openPortalWorld,
   requestEffortStep,
   travelWorld,
   type ServerWorld,
@@ -211,7 +208,7 @@ export function fakeStoreWorld(held: ServerWorld): void {
   for (const [mapId, stored] of storedWorlds) {
     if (stored.locationKey === held.locationKey) storedWorlds.delete(mapId);
   }
-  storedWorlds.set(held.mapId, held);
+  storedWorlds.set(held.map.id, held);
 }
 
 export function fakeRelocate(locationKey: string): void {
@@ -225,7 +222,7 @@ export function fakeRelocate(locationKey: string): void {
 
 export function fakeEnsureWorld(locationKey: string) {
   const held = fakeStoredWorldOf(locationKey) ?? freshWorld(locationKey);
-  storedWorlds.set(held.mapId, held);
+  storedWorlds.set(held.map.id, held);
   return fakeClientWorld(held);
 }
 
@@ -282,12 +279,7 @@ function handleWorld(envelope: PlayerEnvelope) {
   const { type } = command;
   const finders = fakeFinders(run.world);
   const travelRun = { ...run, ...finders };
-  const travel =
-    type === 'WORLD_TRAVEL'
-      ? travelWorld(travelRun, payload.via)
-      : type === 'WORLD_PORTAL_ENTER'
-        ? enterPortalWorld(travelRun)
-        : undefined;
+  const travel = type === 'WORLD_TRAVEL' ? travelWorld(travelRun, payload.via) : undefined;
   if (travel) return travelFake(base, run.world, travel);
   const previouslyHidden = hiddenCellsOf(run.world.map);
   const movement =
@@ -298,13 +290,7 @@ function handleWorld(envelope: PlayerEnvelope) {
         : undefined;
   const outcome =
     movement ??
-    (type === 'REQUEST_EFFORT_STEP'
-      ? requestEffortStep(run, payload.target)
-      : type === 'WORLD_PORTAL_OPEN'
-        ? openPortalWorld(run, payload.target)
-        : type === 'WORLD_PORTAL_CLOSE'
-          ? closePortalWorld(travelRun)
-          : undefined);
+    (type === 'REQUEST_EFFORT_STEP' ? requestEffortStep(run, payload.target) : undefined);
   if (!outcome) return refuseFakeWorld(commandId, 'INVALID_COMMAND');
   if (!outcome.ok) {
     const { code, events, effects } = outcome;
@@ -339,7 +325,6 @@ function handleWorld(envelope: PlayerEnvelope) {
     events: outcome.events,
     effects: outcome.effects,
     result: 'applied' as const,
-    touched: (outcome.touched ?? []).map(fixtureWorldDocument),
     revealed: revealedCellsOf(outcome.world, previouslyHidden, 'PLAYER'),
     engagement: clientEngagement(outcome.world),
     hero: presenceOn(outcome.world),
@@ -366,12 +351,12 @@ const fixtureWorldDocument = (held: ServerWorld) => ({
   world: fakeClientWorld(held),
 });
 
-type FakeWorldState = Pick<TravelArrival, 'progress' | 'inventory'> & { touched?: ServerWorld[] };
+type FakeWorldState = Pick<TravelArrival, 'progress' | 'inventory'>;
 
-function saveFakeWorld(next: ServerWorld, { progress, inventory, touched = [] }: FakeWorldState) {
+function saveFakeWorld(next: ServerWorld, { progress, inventory }: FakeWorldState) {
   const s = store!;
   world = next;
-  for (const held of [next, ...touched]) storedWorlds.set(held.mapId, held);
+  storedWorlds.set(next.map.id, next);
   s.progress = { revision: s.progress.revision + 1, state: progress };
   if (inventory !== s.inventory.state) {
     s.inventory = { revision: s.inventory.revision + 1, state: inventory };
@@ -379,16 +364,16 @@ function saveFakeWorld(next: ServerWorld, { progress, inventory, touched = [] }:
 }
 
 function saveFakeTravel(travel: TravelArrival) {
-  const { departed, destination, removed, touched } = travel;
+  const { departed, destination, removed } = travel;
   for (const [mapId, held] of storedWorlds) {
     if (held.locationKey === departed.locationKey) storedWorlds.delete(mapId);
   }
-  if (!removed.includes(departed.mapId)) storedWorlds.set(departed.mapId, departed);
+  if (!removed.includes(departed.map.id)) storedWorlds.set(departed.map.id, departed);
   saveFakeWorld(destination, travel);
   return {
     travel: fixtureWorldDocument(destination),
-    touched: [departed, ...touched]
-      .filter((other) => !removed.includes(other.mapId))
+    touched: [departed]
+      .filter((other) => !removed.includes(other.map.id))
       .map(fixtureWorldDocument),
   };
 }

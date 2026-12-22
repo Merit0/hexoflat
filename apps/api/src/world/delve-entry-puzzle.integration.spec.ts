@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { type ProgressState, type ClientWorldSnapshot } from '@hexoflat/engine';
 import { deserializeWorld } from './world-test-support';
 import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
@@ -20,42 +20,6 @@ describe.skipIf(!dbAvailable)('REQ-DELVE-012 secret path on the held level (real
   });
   afterAll(async () => {
     await kit.close();
-  });
-
-  it('REQ-DELVE-003 resets held maps only with dev fixtures and safely replays the reset', async () => {
-    const { userId, heroId } = await kit.newPlayer();
-    await placeHeroIn(worlds, userId, heroId, 'cave');
-    const progress = async () => (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
-    const before = await progress();
-    const { mapId } = (before.state as ProgressState).presence!;
-    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-    const input = envelope(heroId, 'DEV_RESET_DELVES', { expectedMapId: mapId }, before.revision, {
-      aggregate: 'progress',
-    });
-    delete (input.command.payload as { revision?: number }).revision;
-
-    try {
-      vi.stubEnv('HEXOFLAT_E2E_FIXTURES', '');
-      await expect(worlds.execute(userId, input)).rejects.toThrow('FORBIDDEN');
-      expect(await readServerDocument(kit.db, expeditionId, worldDocumentKey(mapId))).toBeTruthy();
-
-      vi.stubEnv('HEXOFLAT_E2E_FIXTURES', '1');
-      const reset = await worlds.execute(userId, input);
-      expect(reset).toMatchObject({
-        result: 'applied',
-        travel: { locationKey: 'camping' },
-        events: [{ type: 'DELVES_RESET', payload: { heroId } }],
-      });
-      expect(await readServerDocument(kit.db, expeditionId, worldDocumentKey(mapId))).toBeNull();
-      expect((await progress()).state).toMatchObject({
-        presence: { locationKey: 'camping' },
-        knowledge: (before.state as ProgressState).knowledge,
-      });
-      expect(await worlds.execute(userId, input)).toMatchObject({ replayed: true });
-      expect((await progress()).revision).toBe(before.revision + 1);
-    } finally {
-      vi.unstubAllEnvs();
-    }
   });
 
   it.skip('persists every step, sends only visible clues and reveals the descent on the same map @needs-tokens:drawn', async () => {

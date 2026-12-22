@@ -22,7 +22,7 @@ function seedStandingIn(locationKey: 'silesia' | 'cave') {
   seedFakeSession('hero-1');
   const world = fakeStoredWorldOf(locationKey)!;
   const coordinates = { ...(world.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 }) };
-  seedFakeSession('hero-1', { presence: { locationKey, mapId: world.mapId, coordinates } });
+  seedFakeSession('hero-1', { presence: { locationKey, mapId: world.map.id, coordinates } });
 }
 
 describe('the place the server holds for the hero', () => {
@@ -36,7 +36,7 @@ describe('the place the server holds for the hero', () => {
     seedStandingIn('silesia');
     const seen = vi.fn();
     onHeroElsewhere(seen);
-    await ensurePresence({ locationKey: 'cave', mapId: fakeStoredWorldOf('cave')!.mapId });
+    await ensurePresence({ locationKey: 'cave', mapId: fakeStoredWorldOf('cave')!.map.id });
     await settleInventorySync();
     expect(seen).toHaveBeenCalledWith('silesia');
     expect(inventorySession.presence?.locationKey).toBe('silesia');
@@ -46,7 +46,7 @@ describe('the place the server holds for the hero', () => {
     seedFakeSession('hero-1');
     const seen = vi.fn();
     onHeroElsewhere(seen);
-    await ensurePresence({ locationKey: 'camping', mapId: fakeStoredWorldOf('camping')!.mapId });
+    await ensurePresence({ locationKey: 'camping', mapId: fakeStoredWorldOf('camping')!.map.id });
     expect(seen).not.toHaveBeenCalled();
     expect(heldLocationKey()).toBe('camping');
   });
@@ -55,7 +55,7 @@ describe('the place the server holds for the hero', () => {
     seedFakeSession('hero-1');
     const seen = vi.fn();
     onHeroElsewhere(seen);
-    await ensurePresence({ locationKey: 'cave', mapId: fakeStoredWorldOf('cave')!.mapId });
+    await ensurePresence({ locationKey: 'cave', mapId: fakeStoredWorldOf('cave')!.map.id });
     expect(seen).toHaveBeenCalledWith('camping');
     expect(heldLocationKey()).toBeNull();
   });

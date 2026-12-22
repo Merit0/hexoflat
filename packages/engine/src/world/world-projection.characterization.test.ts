@@ -11,7 +11,7 @@ describe('characterization: a world of the current content version loads', () =>
     const raw: unknown = JSON.parse(JSON.stringify(serializeWorld(world)));
     expect((raw as { contentVersion: number }).contentVersion).toBe(CONTENT_VERSION);
     const loaded = deserializeWorld(raw, testGame());
-    expect(loaded.mapId).toBe('map-1');
+    expect(loaded.map.id).toBe('map-1');
     expect(loaded.heroCoordinates).toEqual(world.heroCoordinates);
   });
 });

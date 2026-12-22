@@ -1,3 +1,7 @@
+import { z } from 'zod';
+import { BoardDocumentError } from '../boards/board-document';
+import { BoardInvalidError } from '../boards/board-structure';
+
 export class SaveFormatUnsupportedError extends Error {
   readonly code = 'SAVE_FORMAT_UNSUPPORTED';
 
@@ -16,6 +20,20 @@ export class SaveDocumentInvalidError extends Error {
   ) {
     super(`Invalid save document: ${document}`, { cause });
     this.name = 'SaveDocumentInvalidError';
+  }
+}
+
+export function readSaveDocument<T>(document: string, read: () => T): T {
+  try {
+    return read();
+  } catch (error) {
+    if (
+      error instanceof z.ZodError ||
+      error instanceof BoardDocumentError ||
+      error instanceof BoardInvalidError
+    )
+      throw new SaveDocumentInvalidError(document, error);
+    throw error;
   }
 }
 

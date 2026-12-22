@@ -1,3 +1,4 @@
+import { coordinateKey } from '@framework/coordinate-key';
 import { expect } from '@playwright/test';
 import { BaseComponent } from '@framework/base-component';
 import {
@@ -8,10 +9,6 @@ import {
 
 const POLL_INTERVALS_MS = [50, 100, 200];
 const SETTLE_TIMEOUT_MS = 10_000;
-
-function coordinateKey(at: TestHexCoordinates): string {
-  return `${at.columnIndex}:${at.rowIndex}`;
-}
 
 /**
  * Loot lying on the hex board and the chests it came from. State is asked of the app through

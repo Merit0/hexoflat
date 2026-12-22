@@ -93,7 +93,6 @@ export function holdServedWorld(served: ServerWorld): void {
 
 export function holdLocalWorld(held: {
   locationKey: ServerWorld['locationKey'];
-  mapId: string;
   map: HexMapModel;
   heroCoordinates: ServerWorld['heroCoordinates'];
 }): void {
@@ -101,9 +100,8 @@ export function holdLocalWorld(held: {
   if (!stored) throw new Error(`Missing fake world ${held.locationKey}`);
   fakeStoreWorld({
     ...stored,
-    mapId: held.mapId,
     owner: boardOwnerOf(null, held.locationKey),
-    map: boardFromJson(held.map.toJSON(), { id: held.mapId, mapId: held.map.mapId }, testTokens()),
+    map: boardFromJson(held.map.toJSON(), held.map, testTokens()),
     descriptor: null,
     heroCoordinates: held.heroCoordinates ? { ...held.heroCoordinates } : null,
     engagement: null,

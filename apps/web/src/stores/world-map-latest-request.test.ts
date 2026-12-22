@@ -11,19 +11,16 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { serializeWorld } from '@hexoflat/engine/world/server-world';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { apiClient } from '@/api/client';
 import { PlayerSocket, type PlayerEnvelope } from '@/services/player/player-socket';
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import { evictStaleServerWorld } from '@/services/player/world-sync';
 import { reportMapMismatch } from '@/services/world/presence-location';
-import { usePortal } from '@/composables/use-portal';
 import { readCachedWorld } from '@/services/world/served-world';
 import { usePresenceRoute } from '@/composables/use-presence-route';
-import { fakeProgressRow, fakeStoredWorldOf } from '@/test-support/fake-player-server';
+import { fakeStoredWorldOf } from '@/test-support/fake-player-server';
 import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import type { MapSwap } from './active-map-swap';
-import { useHeroInventoryStore } from './hero-inventory-store';
 import { useHeroStore } from './hero-store';
 import { useWorldMapStore } from './world-map-store';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
@@ -254,7 +251,7 @@ describe('MAPFIX-7 #2: the latest map request wins', () => {
     await settle();
 
     expect(world.currentLocationKey).toBe('silesia');
-    expect(world.currentMapId).toBe(fakeStoredWorldOf('silesia')!.mapId);
+    expect(world.currentMapId).toBe(fakeStoredWorldOf('silesia')!.map.id);
     expect(routeKey()).toBe(world.currentLocationKey);
   });
 
@@ -295,30 +292,6 @@ describe('MAPFIX-7 #2: the latest map request wins', () => {
 });
 
 describe('MAPFIX-7 #7: drop the render, never the server effect', () => {
-  it('REQ-4 keeps the server effect of a portal answer after the shown board changes', async () => {
-    const { hero, world } = scene('silesia');
-    const before = world.snapshot!;
-    const target = freeNeighbour(fakeStoredWorldOf('silesia')!.map, before.heroCoordinates!);
-    const inventory = useHeroInventoryStore();
-    inventory.hydrate();
-    inventory.putToInventory(HEXOBJECT_KEYS.RETURN_SCROLL, 1);
-    const answer = holdAnswerOf('WORLD_PORTAL_OPEN');
-    vi.mocked(apiClient.post).mockClear();
-
-    const opening = usePortal().openPortal(target);
-    await answer.sent;
-    showAnotherSilesiaMap(world);
-    answer.release();
-
-    expect(await opening).toEqual({ ok: false });
-    await settle();
-    expect(ensureRequests()).toEqual(['silesia']);
-    expect(world.snapshot?.boardId).toBe(before.boardId);
-    expect(hero.portal).toEqual(fakeProgressRow().state.portal);
-    expect(hero.portal).not.toBeNull();
-    expect(inventory.countItem(HEXOBJECT_KEYS.RETURN_SCROLL)).toBe(0);
-  });
-
   it('a step answer after the map changed resyncs the held map once', async () => {
     const { hero, world } = scene('silesia');
     const target = freeNeighbour(fakeStoredWorldOf('silesia')!.map, hero.heroCoordinates!);
@@ -333,7 +306,7 @@ describe('MAPFIX-7 #7: drop the render, never the server effect', () => {
     await settle();
 
     expect(ensureRequests()).toEqual(['silesia']);
-    expect(world.currentMapId).toBe(fakeStoredWorldOf('silesia')!.mapId);
+    expect(world.currentMapId).toBe(fakeStoredWorldOf('silesia')!.map.id);
     expect(hero.heroCoordinates).toEqual(target);
   });
 });

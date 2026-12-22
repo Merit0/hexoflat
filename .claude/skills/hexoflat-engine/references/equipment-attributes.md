@@ -4,7 +4,7 @@
 
 - `fog` → `HeroStats.fogRadius` is implemented, summed across equipped items and capped at +2. `map/hero-fog.ts` exports `heroFogRadius(sight)` and the one fog entry point `revealHeroSight(map, center, sight)` (S4): `sight: HeroSight = { equip }` is required, so no caller can forget equipment (B8); there is no radius parameter. Tests use `NO_GEAR` / `fogInventory(n)` from `map/hero-fog-test-setup.ts`.
 - `revealHeroSight` reveals all existing tiles within hex distance. No line of sight or terrain filtering is added. Sparse-map holes are skipped; explored tiles are never hidden again. The returned coordinates include all tiles in range, including already explored tiles, as before.
-- Server callers: `stepWorld`, `travelWorld`, `enterPortalWorld`. Chest opening is off since B-1.
+- Server callers: `stepWorld`, `travelWorld`. Chest opening is off since B-1.
 - Map fog is already serialized and included in tileDiffs. Do not persist derived sight stats or add a migration. Equipment changes take effect at the next reveal; explored fog is permanent.
 - `fog` remains `onlyTypes: ['helm']`. A01 does not enable clothing types or add sprites. Standalone generator tests can roll helmets through `EQUIPMENT_TYPES`; the live factory cannot until the type-enabling work is done.
 - Coverage: `map/hero-fog.test.ts` (EA-12/EA-16), `world/equipment-fog.test.ts` (actual readers, tileDiffs, save/reload), `fog-service.test.ts` characterization. Browser regression: `sh scripts/pre-push-e2e.sh e2e/board/dungeon-fog.spec.ts`. Only `heart` and `fog` are now implemented; extend stat-reader contracts as attributes are enabled.

@@ -32,17 +32,13 @@ import {
   type ProgressState,
   type ServerWorld,
   type WorldClientHint,
-  type PortalRun,
   type TravelRun,
   type WorldEffect,
   type WorldOutcome,
   type WorldPlayerCommand,
   type WorldRun,
-  closePortalWorld,
-  enterPortalWorld,
   enterRefusal,
   relocateFixtureSchema,
-  openPortalWorld,
   travelWorld,
   createDelveWorld,
   currentLevelOf,
@@ -65,7 +61,6 @@ import {
   pinDelveSeed,
   worldFixtureSchema,
 } from '@hexoflat/engine/world/world-fixtures';
-import { resetDelvesWorld } from '@hexoflat/engine/world/reset-delves-world';
 import { homeOf, journeyOf } from '@hexoflat/engine/world/journey';
 import { releaseLostDelve } from '@hexoflat/engine/delves/release-lost-delve';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
@@ -268,7 +263,7 @@ function movementOf(run: WorldRun, command: WorldPlayerCommand) {
   }
 }
 
-function worldActionOutcome(run: WorldRun, command: WorldPlayerCommand, finders: WorldFinders) {
+function worldActionOutcome(run: WorldRun, command: WorldPlayerCommand) {
   switch (command.type) {
     case 'REQUEST_EFFORT_STEP':
       return requestEffortStep(run, command.payload.target);
@@ -276,10 +271,6 @@ function worldActionOutcome(run: WorldRun, command: WorldPlayerCommand, finders:
       const { heroId, coordinates, actionType, toolKey } = command.payload;
       return actWorld(run, { heroId, coordinates, actionType, toolKey, now: run.now });
     }
-    case 'WORLD_PORTAL_OPEN':
-      return openPortalWorld(run, command.payload.target);
-    case 'WORLD_PORTAL_CLOSE':
-      return closePortalWorld({ ...run, ...finders });
     default:
       throw new Error(`Command ${command.type} does not run as a world action`);
   }
@@ -300,7 +291,7 @@ function worldOutcomeOf(
     case 'withoutWalk':
       return trackWorldProgress(before, movement, run.now);
     case 'other':
-      return trackWorldProgress(before, worldActionOutcome(run, command, finders), run.now);
+      return trackWorldProgress(before, worldActionOutcome(run, command), run.now);
     default:
       return assertNever(movement);
   }
@@ -328,7 +319,7 @@ async function saveWorlds(
   removed: readonly string[],
 ): Promise<void> {
   for (const world of worlds) {
-    if (!removed.includes(world.mapId)) await saveWorld(tx, expeditionId, world);
+    if (!removed.includes(world.map.id)) await saveWorld(tx, expeditionId, world);
   }
   for (const mapId of removed) gameBoardsOf(tx).unload(mapId);
   await deleteWorldDocuments(tx, expeditionId, removed);
@@ -448,7 +439,7 @@ async function worldFinders(
   current: ServerWorld,
 ): Promise<WorldFinders> {
   const { expeditionId, heroId, index } = input;
-  const others = mapIdsIn(index).filter((mapId) => mapId !== current.mapId);
+  const others = mapIdsIn(index).filter((mapId) => mapId !== current.map.id);
   const worlds = await loadWorlds(tx, input, others);
   const seed = await expeditionSeed(tx, expeditionId);
   const sight = await heroSightOf(tx, heroId);
@@ -523,8 +514,6 @@ export class WorldService {
     if (!envelope.success) throw new PlayerCommandError('INVALID_ENVELOPE');
     const { commandId, heroId, expectedRevision, command: sent } = envelope.data;
     if (!isWorldCommandType(sent.type)) throw new PlayerCommandError('UNKNOWN_COMMAND');
-    if (sent.type === 'DEV_RESET_DELVES' && !e2eFixturesEnabled())
-      throw new PlayerCommandError('FORBIDDEN');
     const hero = await this.heroes.findOwned(heroId, userId);
     if (!hero) throw new PlayerCommandError('FORBIDDEN');
     const parsed = WORLD_COMMAND_SCHEMAS[sent.type].safeParse(sent);
@@ -540,8 +529,8 @@ export class WorldService {
       const prepare = (world: ServerWorld) => {
         game.tokenEvents.drain();
         const { visibility, spots } = worldEventSource(world);
-        source.set(world.mapId, visibility);
-        before.set(world.mapId, spots);
+        source.set(world.map.id, visibility);
+        before.set(world.map.id, spots);
         return spots;
       };
       const response = await this.run(
@@ -717,7 +706,9 @@ export class WorldService {
         progress.state,
         {
           progress: progressState,
-          events: [{ type: 'WORLD_ENTERED', payload: { heroId, locationKey, mapId: world.mapId } }],
+          events: [
+            { type: 'WORLD_ENTERED', payload: { heroId, locationKey, mapId: world.map.id } },
+          ],
         },
         now,
       );
@@ -758,14 +749,10 @@ export class WorldService {
           ? (command.payload.client as WorldClientHint | undefined)
           : undefined,
     };
-    const needsFinders =
-      command.type === 'DEV_RESET_DELVES' ||
-      command.type === 'WORLD_TRAVEL' ||
-      command.type === 'WORLD_PORTAL_ENTER' ||
-      command.type === 'WORLD_PORTAL_CLOSE';
-    const finders = needsFinders
-      ? await worldFinders(tx, { expeditionId, heroId, index, presence }, world)
-      : noFinders(gameBoardsOf(tx));
+    const finders =
+      command.type === 'WORLD_TRAVEL'
+        ? await worldFinders(tx, { expeditionId, heroId, index, presence }, world)
+        : noFinders(gameBoardsOf(tx));
     const spots = prepareTokenEvents(world);
     projection.visibleSquadIds = [...spots.values()];
     const previouslyHidden = hiddenCellsOf(world.map);
@@ -787,13 +774,8 @@ export class WorldService {
       };
       crossed = trackWorldProgress(walked.progress, travelWorld(crossing, { kind: 'exit' }), now);
     }
-    if (
-      command.type === 'DEV_RESET_DELVES' ||
-      command.type === 'WORLD_TRAVEL' ||
-      command.type === 'WORLD_PORTAL_ENTER' ||
-      crossed?.ok
-    ) {
-      const travelRun: TravelRun & PortalRun = { ...run, ...finders };
+    if (command.type === 'WORLD_TRAVEL' || crossed?.ok) {
+      const travelRun: TravelRun = { ...run, ...finders };
       const travelled =
         crossed?.ok && walked
           ? {
@@ -801,18 +783,14 @@ export class WorldService {
               events: [...walked.events, ...crossed.events],
               effects: [...walked.effects, ...crossed.effects],
             }
-          : command.type === 'DEV_RESET_DELVES'
-            ? resetDelvesWorld(travelRun)
-            : trackWorldProgress(
-                progress.state,
-                command.type === 'WORLD_TRAVEL'
-                  ? travelWorld(
-                      { ...travelRun, delveAccess: readDevDelveAccess() },
-                      command.payload.via,
-                    )
-                  : enterPortalWorld(travelRun),
-                now,
-              );
+          : trackWorldProgress(
+              progress.state,
+              travelWorld(
+                { ...travelRun, delveAccess: readDevDelveAccess() },
+                (command as Extract<WorldPlayerCommand, { type: 'WORLD_TRAVEL' }>).payload.via,
+              ),
+              now,
+            );
       if (!travelled.ok) {
         const response = respond(
           'rejected',
@@ -827,9 +805,9 @@ export class WorldService {
         });
         return response;
       }
-      const { departed, destination, removed, touched } = travelled;
+      const { departed, destination, removed } = travelled;
       installQuestEntrances(destination, travelled.progress);
-      await saveWorlds(tx, expeditionId, [...touched, departed, destination], removed);
+      await saveWorlds(tx, expeditionId, [departed, destination], removed);
       await this.indexWorlds(tx, expeditionId, index, travelled.progress, destination);
       const savedProgress = await saveAggregate(
         tx,
@@ -875,15 +853,15 @@ export class WorldService {
           ? {
               walk,
               hero: publicHeroPlaceOf(destination),
-              destinationMapId: destination.mapId,
+              destinationMapId: destination.map.id,
               revealed: [],
             }
           : undefined;
       await journal('applied', travelled.events, null, savedProgress, receipt);
       const response = {
         ...respond('applied', undefined, travelled.events, destination, travelled.effects),
-        touched: [departed, ...touched]
-          .filter((other) => !removed.includes(other.mapId))
+        touched: [departed]
+          .filter((other) => !removed.includes(other.map.id))
           .filter((other) => other.locationKey !== destination.locationKey)
           .map((other) => ({
             locationKey: other.locationKey,
@@ -953,7 +931,6 @@ export class WorldService {
       state: outcome.progress,
     });
     await saveWorld(tx, expeditionId, outcome.world);
-    for (const other of outcome.touched ?? []) await saveWorld(tx, expeditionId, other);
     const hero = publicHeroPlaceOf(outcome.world);
     const revealed = revealedCellsOf(outcome.world, previouslyHidden, boardView());
     const walk =
@@ -968,10 +945,6 @@ export class WorldService {
       events: projectSquadEvents(outcome.events, projection),
       revealed,
       effects: outcome.effects,
-      touched: (outcome.touched ?? []).map((other) => ({
-        locationKey: other.locationKey,
-        world: clientWorld(other, outcome),
-      })),
       engagement: projectEngagementForClient(outcome.world.engagement),
       hero,
       current: outcome,
@@ -985,9 +958,9 @@ export class WorldService {
     expeditionId: string,
     index: WorldIndex,
     progress: ProgressState,
-    { locationKey, mapId }: ServerWorld,
+    { locationKey, map }: ServerWorld,
   ): Promise<void> {
-    if (isSurfaceLocation(locationKey)) index.surface[locationKey] = mapId;
+    if (isSurfaceLocation(locationKey)) index.surface[locationKey] = map.id;
     await writeWorldIndex(tx, expeditionId, withDelvesOf(index, progress.delves));
   }
 
@@ -1010,8 +983,8 @@ export class WorldService {
       const known = index.surface[locationKey];
       const world = await surfaceWorld(tx, loadInputOf(input), locationKey);
       const changed = installQuestEntrances(world, progress);
-      if (changed || world.mapId !== known) await saveWorld(tx, expeditionId, world);
-      if (world.mapId !== known) await writeWorldIndex(tx, expeditionId, index);
+      if (changed || world.map.id !== known) await saveWorld(tx, expeditionId, world);
+      if (world.map.id !== known) await writeWorldIndex(tx, expeditionId, index);
       return clientWorld(world, mover);
     });
   }

@@ -11,7 +11,7 @@ import type { ServerWorld } from './server-world';
 
 function loadIntoItsGame(board: HeroBoard): void {
   const game = GameBoards.ofBoard(board.map);
-  if (game.boardOf(board.mapId) !== board.map) game.load(board);
+  if (game.boardOf(board.map.id) !== board.map) game.load(board);
 }
 
 export function heroTileOn(map: HexMapModel, heroId: string): HexTileModel | null {

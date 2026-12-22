@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { CAMPING_BOARD } from '../content/boards/static/camping';
 import { SKILLS, skillDefinitionSchema } from '../skills/skill-content';
 import { EDimension } from './dimensions';
-import { returnPortalConnects } from './world-connections';
 import { transitionContractOf } from '../map/transition-contract-of';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { boardRoleOf } from '../registry/location-key';
@@ -36,14 +35,10 @@ describe('authored world relations', () => {
     }
   });
 
-  it('allows only the authored gates and return portal endpoints', () => {
+  it('allows only the authored gates', () => {
     expect(gateWorksOn('silesia', 'cave-entrance')).toBe(true);
     expect(gateWorksOn('cave', 'cave-exit')).toBe(true);
     expect(gateWorksOn('camping', 'cave-entrance')).toBe(false);
     expect(gateWorksOn('cave', 'camping-entrance')).toBe(false);
-    expect(returnPortalConnects('cave')).toBe(true);
-    expect(returnPortalConnects('silesia-north')).toBe(true);
-    expect(returnPortalConnects('silesia-south')).toBe(true);
-    expect(returnPortalConnects('camping')).toBe(false);
   });
 });

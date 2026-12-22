@@ -23,7 +23,7 @@ const STATE_WRITERS: Record<string, string> = {
     'an unplaced token being built',
   'world/hydrate-token.ts built.construction.isLocked = savedLock(':
     'an unplaced token being built',
-  'map/models/hex-map-model.ts this.id = spec.id': 'not a token',
+  'map/models/hex-map-model.ts this.id = requireBoardId(spec.id)': 'not a token',
   'quests/trail.ts stats.attempts = attempt + 1': 'not a token',
   "models/user-model.ts this.id = ''": 'not a token',
   'models/user-model.ts this.id = id': 'not a token',

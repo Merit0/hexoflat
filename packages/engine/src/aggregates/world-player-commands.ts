@@ -27,10 +27,6 @@ const base = { heroId: z.string().min(1) };
 const onMap = { ...base, expectedMapId: z.string().min(1).max(128) };
 
 export const WORLD_COMMAND_SCHEMAS = {
-  DEV_RESET_DELVES: z.strictObject({
-    type: z.literal('DEV_RESET_DELVES'),
-    payload: z.strictObject(onMap),
-  }),
   WORLD_ENTER: z
     .object({
       type: z.literal('WORLD_ENTER'),
@@ -89,33 +85,17 @@ export const WORLD_COMMAND_SCHEMAS = {
         .strict(),
     })
     .strict(),
-  WORLD_PORTAL_OPEN: z
-    .object({
-      type: z.literal('WORLD_PORTAL_OPEN'),
-      payload: z.object({ ...onMap, target: coordinates.strict() }).strict(),
-    })
-    .strict(),
-  WORLD_PORTAL_ENTER: z
-    .object({ type: z.literal('WORLD_PORTAL_ENTER'), payload: z.object(onMap).strict() })
-    .strict(),
-  WORLD_PORTAL_CLOSE: z
-    .object({ type: z.literal('WORLD_PORTAL_CLOSE'), payload: z.object(onMap).strict() })
-    .strict(),
 } as const;
 
 export type TWorldCommandType = keyof typeof WORLD_COMMAND_SCHEMAS;
 export type WorldPlayerCommand = z.infer<(typeof WORLD_COMMAND_SCHEMAS)[TWorldCommandType]>;
 
 export const MAP_BOUND_WORLD_COMMANDS = [
-  'DEV_RESET_DELVES',
   'WORLD_MOVE_TO',
   'REQUEST_EFFORT_STEP',
   'ANSWER_EFFORT_STEP',
   'WORLD_ACTION',
   'WORLD_TRAVEL',
-  'WORLD_PORTAL_OPEN',
-  'WORLD_PORTAL_ENTER',
-  'WORLD_PORTAL_CLOSE',
 ] as const satisfies readonly TWorldCommandType[];
 
 export function isWorldCommandType(type: string): type is TWorldCommandType {

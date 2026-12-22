@@ -9,7 +9,7 @@ import { travelWorld } from '../world/travel';
 vi.mock('../content/delves/delve-access.content', () => ({
   DELVE_ACCESS_JSON: JSON.stringify({
     silesia: { blocked: true, blockedEntrances: [] },
-    'silesia-north': { blocked: false, blockedEntrances: ['silesia-north.8-6'] },
+    'silesia-north': { blocked: false, blockedEntrances: ['silesia-north.8:6'] },
   }),
 }));
 
@@ -47,14 +47,14 @@ it('REQ-DELVE-004 projects blocked entrances and allows an existing delve to be 
   );
   expect(projectDelves(delves, 1)[id]).toMatchObject({ blocked: true, status: 'OPEN' });
   expect(move(delves, LEAVE).delves.records).toEqual({});
-  expect(isDelveEntranceBlocked('silesia-north.8-6')).toBe(true);
-  expect(isDelveEntranceBlocked('silesia-north.8-7')).toBe(false);
+  expect(isDelveEntranceBlocked('silesia-north.8:6')).toBe(true);
+  expect(isDelveEntranceBlocked('silesia-north.8:7')).toBe(false);
 });
 
 it('REQ-DELVE-004 opens an entrance once the draft removes its built block', () => {
   const { run } = game();
   const { coordinates } = entrance(run.world, NORTH);
-  const id = 'silesia.10-3';
+  const id = 'silesia.10:3';
 
   expect(projectDelves(undefined, 1)[id]?.blocked).toBe(true);
   expect(projectDelves(undefined, 1, undefined, {})[id]?.blocked).toBeUndefined();

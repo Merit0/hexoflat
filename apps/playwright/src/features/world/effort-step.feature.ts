@@ -1,3 +1,4 @@
+import { coordinateKey } from '@framework/coordinate-key';
 import { BaseFeature } from '@framework/base-feature';
 import { CampingMapPage } from '@pages/camping-map.page';
 import type { EffortExample } from '@components/effort-step.component';
@@ -55,13 +56,10 @@ export class EffortStepFeature extends BaseFeature {
   }
 
   async verifyStandsAt(hex: TestHexCoordinates): Promise<void> {
-    await this.step(
-      `The hero stands at ${hex.columnIndex}:${hex.rowIndex} with no Will`,
-      async () => {
-        await this.map.hexBoard.verifyHeroSettledAt(hex);
-        await this.map.knowledge.verifyWill(0);
-      },
-    );
+    await this.step(`The hero stands at ${coordinateKey(hex)} with no Will`, async () => {
+      await this.map.hexBoard.verifyHeroSettledAt(hex);
+      await this.map.knowledge.verifyWill(0);
+    });
   }
 
   async reload(): Promise<void> {

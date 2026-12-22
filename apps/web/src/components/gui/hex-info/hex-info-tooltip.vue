@@ -12,6 +12,7 @@ import { useHexHoverInfo } from '@/composables/use-hex-hover-info';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { buildHexInfo } from '@/services/hex-info/build-hex-info';
 import { tokenDescription } from '@/services/tokens/token-text';
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import HexInfoPopover from './hex-info-popover.vue';
 
 const i18n = useI18n();
@@ -23,7 +24,7 @@ const { target } = useHexHoverInfo();
 
 const hoveredKey = computed(() => {
   const coordinates = target.value?.coordinates;
-  return coordinates ? `${coordinates.columnIndex}:${coordinates.rowIndex}` : null;
+  return coordinates ? coordinateKey(coordinates) : null;
 });
 
 const view = computed(() => {

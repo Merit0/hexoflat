@@ -18,16 +18,12 @@ import {
 } from '@/services/world/board-snapshot';
 
 export type TWorldCommand =
-  | 'DEV_RESET_DELVES'
   | 'WORLD_ENTER'
   | 'WORLD_MOVE_TO'
   | 'REQUEST_EFFORT_STEP'
   | 'ANSWER_EFFORT_STEP'
   | 'WORLD_ACTION'
-  | 'WORLD_TRAVEL'
-  | 'WORLD_PORTAL_OPEN'
-  | 'WORLD_PORTAL_ENTER'
-  | 'WORLD_PORTAL_CLOSE';
+  | 'WORLD_TRAVEL';
 
 interface WorldCommandProjection {
   code?: string;

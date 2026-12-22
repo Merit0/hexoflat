@@ -25,11 +25,11 @@ describe('the e2e pin-delve-seed fixture fixes the levels below the entry', () =
   ])('seed %s plans %j and level 2 shows %s', (seed, kinds, key) => {
     const table = inside();
     const pinned = pinDelveSeed(table.run.progress, delveSeedFixtureSchema.parse({ seed }).seed)!;
-    const record = openDelveAt(pinned.delves, table.run.world.mapId)!;
+    const record = openDelveAt(pinned.delves, table.run.world.map.id)!;
     expect(record.seed).toBe(seed);
     expect(record.levels.map(({ kind }) => kind)).toEqual(kinds);
     expect(record.levels[0]).toEqual(
-      openDelveAt(table.run.progress.delves, table.run.world.mapId)!.levels[0],
+      openDelveAt(table.run.progress.delves, table.run.world.map.id)!.levels[0],
     );
     const { run } = through(table, { ...table.run, progress: pinned }, DELVE_DESCENT);
     expect(keysOn(run)).toContain(key);
@@ -108,7 +108,7 @@ describe('the seed of the e2e flee spec', () => {
       (tile) => concealedTokenOn(run.world.map, tile) ?? tokenOn(run.world.map, tile),
     );
     const why = `seed ${GUARDED_KEY_SEED} no longer builds the level 2 that ${SPEC} needs: pick a new seed for DelveFeature.takeTheGuardedKeyOnLevelTwo`;
-    expect(openDelveAt(run.progress.delves, run.world.mapId)?.currentLevel, why).toBe(1);
+    expect(openDelveAt(run.progress.delves, run.world.map.id)?.currentLevel, why).toBe(1);
     expect(
       descent.map((object) =>
         object?.groupType === EHexobjectGroup.CONSTRUCTION ? object.construction.isLocked : null,

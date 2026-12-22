@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { deriveStream } from '../utils/random-seeded';
-import { axialToOffset, hexDistance, offsetToAxial } from '../utils/hex-utils';
+import { axialToOffset, coordinateKey, hexDistance, offsetToAxial } from '../utils/hex-utils';
 import { questLootNeighbours } from './seeker-chest';
 import { generateTrail } from './trail';
 import { SEEKER_CARDS } from './seeker-content';
@@ -92,7 +92,7 @@ function chestOf(cardId: string, seed: string): string {
       hasRun: false,
     }),
   );
-  return `${entered.run.chestHex.columnIndex}:${entered.run.chestHex.rowIndex}`;
+  return coordinateKey(entered.run.chestHex);
 }
 
 describe('R-MAP-3 pinned chest hexes with no neighbour missing from the field', () => {

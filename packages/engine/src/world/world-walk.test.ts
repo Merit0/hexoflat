@@ -120,7 +120,7 @@ describe('WORLD_MOVE_TO', () => {
     expect(result).toMatchObject({
       ok: true,
       walk: { stopReason: 'TARGET_REACHED' },
-      world: { mapId: run.world.mapId, heroCoordinates: at(4, 0) },
+      world: { map: { id: run.world.map.id }, heroCoordinates: at(4, 0) },
     });
   });
 

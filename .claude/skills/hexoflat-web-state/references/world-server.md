@@ -52,13 +52,12 @@ Delve scroll (D4, D8): before victory the portal returns through camp to the sav
 
 `VITE_DEV_BOARD_PANEL=true` enables the dev board panel with its model preview and server diagnostics. The Delves simulator tab and the recipe rule editor last exist at 63ddafa2.
 
-Return Scroll use sends `WORLD_PORTAL_OPEN` or, after confirmation during a delve battle, `WORLD_PORTAL_FLEE` via `portalCommandOnServer`. The held board snapshot supplies the origin. One pending portal command blocks repeated USE. The action banner localizes known refusals and includes the code for unknown refusals, and late accepted answers still go through `keepStaleAnswer`. The client does not gate either command on the knowledge panel’s local error flag. The portal preview and entry interaction return with the portal token group.
+Return Scroll use on a world board is deleted (last at `9ee192ec`) and returns with the portal token group.
 Health comes from the server: `bindHealthListener` restores `hero` from every `progress` answer. The client never reports health (battle and respawn change it on the server); only the e2e hook `setHeroHealth` pushes a fixture. The heal effect of a world answer is deliberately not replayed.
 
 ## Effort step (D2c-2, 2026-11-25)
 
 - The dev Settings delve-access component reads and patches the authored rules through the Vite-only save handler. A normal content build publishes those rules for the server. The public entrance projection drives the player tooltip.
-- The dev settings action `DEV_RESET_DELVES` uses the map-bound world command and installs the returned travel and touched maps. A hero underground goes to camp, and the travel response evicts stale cave data.
 - `use-tile-click.ts` asks `needsEffortStep(target)` (0 Will, paid zone, adjacent enterable hex, no free Smart Step) before `moveHeroTo`; then `askEffortStep` / `answerEffortStep` (`composables/use-effort-step.ts`) and `effort-step-panel.vue`. `effortChallenge` (`services/effort/effort-projection.ts`) is filled in `applyProgress` and never holds the answer. The panel is open only after a click (`asked`), so a reload shows it closed; a click on the target of the open challenge reuses it.
 - `world.walkOnServer(WalkCommand)` sends `WORLD_MOVE_TO`, `REQUEST_EFFORT_STEP` and `ANSWER_EFFORT_STEP` through `walkOnServerWorld`. A nonempty `walk.steps` confirms movement. A wrong answer succeeds with `moved: false`. For an accepted walk, the caller sends only a coded stop to `showStepRefusal`; connector, ambush and target completion need no refusal banner.
 - `landStep` / `logWalk` / `isBlockedStep` (`services/hero-movement/land-step.ts`) put the hero on a hex after any accepted step. Do not repeat that block in a store.

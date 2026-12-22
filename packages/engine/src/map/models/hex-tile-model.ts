@@ -3,7 +3,7 @@ import { DEFAULT_TERRAIN, type TerrainId } from '../../boards/terrain';
 import type { ExitSide } from '../../boards/exits';
 
 export interface CellGeometry {
-  readonly coordinates?: Readonly<IHexCoordinates>;
+  readonly coordinates: Readonly<IHexCoordinates>;
   readonly cellType?: TerrainId;
   readonly mapConnector?: ExitSide;
 }
@@ -15,8 +15,8 @@ export class HexTileModel {
   readonly cellType: TerrainId;
   readonly mapConnector: ExitSide | undefined;
 
-  constructor(geometry: CellGeometry = {}) {
-    this.coordinates = { ...(geometry.coordinates ?? { columnIndex: 0, rowIndex: 0 }) };
+  constructor(geometry: CellGeometry) {
+    this.coordinates = { ...geometry.coordinates };
     this.cellType = geometry.cellType ?? DEFAULT_TERRAIN;
     this.mapConnector = geometry.mapConnector;
   }

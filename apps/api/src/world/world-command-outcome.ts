@@ -14,7 +14,7 @@ export function reachOnHeldWorld(
   world: ServerWorld | null,
   mover: Pick<WorldRun, 'progress' | 'inventory'>,
 ) {
-  return world && mover.progress.presence?.mapId === world.mapId ? worldReachOf(world, mover) : [];
+  return world && mover.progress.presence?.mapId === world.map.id ? worldReachOf(world, mover) : [];
 }
 
 export function worldEventSource(world: ServerWorld) {

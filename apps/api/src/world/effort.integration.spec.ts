@@ -246,7 +246,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
     const player = await newHero();
     const { challenge, target } = await ask(player);
     const held = await heldWorld(player);
-    using blocked = withLoadedTestCell(held.mapId, target, { cellType: 'water' });
+    using blocked = withLoadedTestCell(held.map.id, target, { cellType: 'water' });
     const before = await storedOf(player);
     const sent = await command(player, 'ANSWER_EFFORT_STEP', {
       challengeId: challenge.challengeId,

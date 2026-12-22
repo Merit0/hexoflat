@@ -7,7 +7,6 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/he
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { expeditionBlobs } from '../db/schema';
 import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
-import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
 import { QuestRunService } from '../quests/quest-run.service';
 import { arriveAtQuestEntrance } from '../test-support/quest-entrance';
@@ -199,8 +198,6 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     );
     await viewed('ensure cave', world.ensure(userId, heroId, 'cave'));
     await viewed('snapshot cave', world.snapshot(userId, heroId));
-    await answer('reset delves', send(userId, heroId, 'DEV_RESET_DELVES', {}));
-    await viewed('snapshot after reset', world.snapshot(userId, heroId));
     log.push({ name: 'stored presence', presence: labels.place(await presenceOf(userId, heroId)) });
     await expectBoardsHoldNoHero({
       heroId,
@@ -273,14 +270,12 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     }).toMatchSnapshot();
   });
 
-  it.skip('REQ-HERO-07 gates, a Return Scroll, its portal and a death keep the hero on its board', async () => {
+  it.skip('REQ-HERO-07 gates keep the hero on its board', async () => {
     const { userId, heroId } = await kit.newPlayer();
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
     const player = { heroId, expeditionId };
     await world.ensure(userId, heroId, CAMP);
     await placeHeroIn(world, userId, heroId, 'silesia');
-    await kit.service.grantItem(userId, heroId, HEXOBJECT_KEYS.RETURN_SCROLL, 3, 'dev');
-    await rewriteSkills(player);
     const heldNow = async () => {
       const { mapId } = (await presenceOf(userId, heroId))!;
       return readStoredWorld(kit.db, expeditionId, mapId);
@@ -317,21 +312,6 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     );
     await verify('gate silesia > camp', throughGate(HEXOBJECT_KEYS.CAMPING_ENTRANCE));
     await verify('gate camp > silesia', throughGate(HEXOBJECT_KEYS.HOMELAND_GATE));
-    await verify(
-      'scroll open',
-      send(userId, heroId, 'WORLD_PORTAL_OPEN', { target: await freeStep(userId, heroId) }),
-    );
-    await verify('scroll silesia > camp', send(userId, heroId, 'WORLD_PORTAL_ENTER', {}));
-    await verify('portal camp > silesia', send(userId, heroId, 'WORLD_PORTAL_ENTER', {}));
     await expectBoardsHoldNoHero(player);
   });
-
-  async function rewriteSkills({ heroId }: { heroId: string }) {
-    await kit.db.transaction(async (tx) => {
-      const { progress } = await loadAggregatesForUpdate(tx, heroId, ['progress']);
-      const state = structuredClone(progress!.state);
-      state.knowledge.skills = { a_crest: 1, a_teleport: 6 };
-      await saveAggregate(tx, heroId, 'progress', progress!.revision, state);
-    });
-  }
 });

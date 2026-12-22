@@ -10,7 +10,7 @@ import { applySacrificeToSkill } from '../skills/sacrifice-skill';
 import { willZoneCharges } from '../knowledge/will-zone';
 import { grantWill, spendWill, willRejected } from '../knowledge/will';
 import { getPortalAbility } from '../skills/skill-rules';
-import { hexDistance } from '../utils/hex-utils';
+import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import type { PlayerCommand } from './player-commands';
 import { worldPresenceOf, type Presence, type ProgressState } from './progress-state';
 import type { InventoryState } from '../inventory/inventory-state';
@@ -65,7 +65,7 @@ function spendFor(
 ): ProgressOutcome {
   const { heroId, revision, spend } = command.payload;
   const { knowledge } = progress;
-  const ref = `portal:${spend.target.columnIndex}:${spend.target.rowIndex}`;
+  const ref = `portal:${coordinateKey(spend.target)}`;
   if (heroId !== knowledge.heroId) return refuse(heroId, 'WRONG_HERO', ref);
   if (revision !== knowledge.revision) return refuse(heroId, 'STALE_REVISION', ref);
 

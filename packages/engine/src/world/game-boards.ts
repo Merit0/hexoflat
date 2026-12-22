@@ -6,10 +6,9 @@ import HexMapModel, {
 import { BoardNotLoadedError, TokenIdTakenError, TokenRegistry } from './token-registry';
 import { TokenEventSink } from './token-events';
 import { Croupier } from './croupier';
-import { SaveDocumentInvalidError } from './save-document-error';
+import type { BoardId } from '../boards/board-id';
 
 export interface LoadedBoard {
-  mapId: string;
   map: HexMapModel;
 }
 
@@ -34,8 +33,8 @@ export class GameBoards {
     return game;
   }
 
-  open<T extends LoadedBoard>(mapId: string | null, build: (game: GameBoards) => T): T {
-    if (mapId !== null) this.unload(mapId);
+  open<T extends LoadedBoard>(id: string | null, build: (game: GameBoards) => T): T {
+    if (id !== null) this.unload(id);
     const board = build(this);
     this.load(board);
     return board;
@@ -48,7 +47,7 @@ export class GameBoards {
     const staging = this.croupier.openRegistry();
     gamesOfRegistries.set(staging, this);
     const board = build(staging);
-    const replaced = new Set([previousId, board.mapId]);
+    const replaced = new Set([previousId, board.map.id]);
     for (const id of staging.ids()) {
       const current = this.placedOn(id);
       if (current !== null && !replaced.has(current)) throw new TokenIdTakenError(id);
@@ -59,34 +58,35 @@ export class GameBoards {
   }
 
   load(board: LoadedBoard): void {
-    const held = this.boards.get(board.mapId);
-    if (held === board.map) return;
-    if (!TokenRegistry.of(board.map)) throw new BoardNotLoadedError();
-    if (held) this.unload(board.mapId);
-    this.croupier.loadBoard(board.map, this.tokens);
-    this.boards.set(board.mapId, board.map);
+    const { map } = board;
+    const held = this.boardOf(map.id);
+    if (held === map) return;
+    if (!TokenRegistry.of(map)) throw new BoardNotLoadedError();
+    if (held) this.unload(map.id);
+    this.croupier.loadBoard(map, this.tokens);
+    this.boards.set(map.id, map);
   }
 
-  unload(mapId: string): void {
-    const held = this.boards.get(mapId);
+  unload(id: string): void {
+    const held = this.boardOf(id);
     if (!held) return;
     this.croupier.clearBoard(held);
-    this.boards.delete(mapId);
+    this.boards.delete(held.id);
   }
 
   loaded(): string[] {
     return [...this.boards.keys()];
   }
 
-  boardOf(mapId: string): HexMapModel | null {
-    return this.boards.get(mapId) ?? null;
+  boardOf(id: string): HexMapModel | null {
+    return this.boards.get(id) ?? null;
   }
 
   tokenById(id: string): THexobject | null {
     return this.tokens.get(id);
   }
 
-  placedOn(id: string): string | null {
+  placedOn(id: string): BoardId | null {
     const place = this.tokens.placeOf(id);
     return place ? place.board.id : null;
   }
@@ -96,17 +96,10 @@ export function croupierOf(map: HexMapModel): Croupier {
   return GameBoards.ofBoard(map).croupier;
 }
 
-function assertCellsWithoutTokens({ tiles }: ISerializedHexMap): void {
-  for (const cell of tiles)
-    if ('encounter' in cell || 'hexobject' in cell || 'hiddenObject' in cell || !cell.coordinates)
-      throw new SaveDocumentInvalidError('serialized board cell');
-}
-
 export function boardFromJson(
   raw: ISerializedHexMap,
   identity: BoardIdentity,
   tokens: TokenRegistry,
 ): HexMapModel {
-  assertCellsWithoutTokens(raw);
   return tokens.adopt(HexMapModel.fromJSON(raw, identity));
 }

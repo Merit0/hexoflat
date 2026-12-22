@@ -1,9 +1,11 @@
 import { z } from 'zod';
+import { cellKeySchema } from '../boards/cell-key';
 import type { DomainEvent } from '../commands/types';
 import { CONTENT_VERSION } from '../content/content-version';
 import { delveProfileOf, type DelveProfile } from '../content/delves';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { LOCATION_KEYS, type LocationKey } from '../registry/location-key';
+import { coordinateKey, parseCoordinateKey } from '../utils/hex-utils';
 import { deriveStream } from '../utils/random-seeded';
 import { captureDelveGeneration, delveGenerationSchema } from './delve-generation';
 import {
@@ -20,7 +22,10 @@ export type DelveCloseReason = (typeof DELVE_CLOSE_REASONS)[number];
 export type DelveStatus = 'FREE' | 'OPEN' | 'CLOSED';
 
 const count = z.number().int().nonnegative();
-const entranceIdSchema = z.string().min(1).max(64);
+const entranceIdSchema = z
+  .string()
+  .max(64)
+  .refine((id) => cellKeySchema.safeParse(id.slice(id.lastIndexOf('.') + 1)).success);
 
 export const delveRecordSchema = z
   .strictObject({
@@ -57,11 +62,8 @@ export function emptyDelves(): DelvesState {
   return { opened: {}, records: {} };
 }
 
-export function delveEntranceId(
-  locationKey: string,
-  { columnIndex, rowIndex }: { columnIndex: number; rowIndex: number },
-): string {
-  return `${locationKey}.${columnIndex}-${rowIndex}`;
+export function delveEntranceId(locationKey: string, at: IHexCoordinates): string {
+  return `${locationKey}.${coordinateKey(at)}`;
 }
 
 export function delveEntranceLocation(entranceId: string): LocationKey {
@@ -72,11 +74,7 @@ export function delveEntranceLocation(entranceId: string): LocationKey {
 }
 
 export function delveEntranceHex(entranceId: string): IHexCoordinates {
-  const [columnIndex, rowIndex] = entranceId
-    .slice(entranceId.lastIndexOf('.') + 1)
-    .split('-')
-    .map(Number);
-  return { columnIndex, rowIndex };
+  return parseCoordinateKey(entranceId.slice(entranceId.lastIndexOf('.') + 1));
 }
 
 export function delveSeed(

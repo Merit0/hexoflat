@@ -27,7 +27,7 @@ export function withLoadedTestCell(
   const load = worldDocuments.loadWorldDocument;
   return vi.spyOn(worldDocuments, 'loadWorldDocument').mockImplementation(async (tx, input) => {
     const world = await load(tx, input);
-    if (!world || world.mapId !== mapId) return world;
+    if (!world || world.map.id !== mapId) return world;
     const game = GameBoards.ofBoard(world.map);
     const source = world.map.toJSON();
     const map = boardFromJson(
@@ -147,7 +147,7 @@ export async function storeHeroOn(
   if (at !== undefined) teleportHero(held, at);
   const coordinates = held.heroCoordinates;
   const presence = coordinates
-    ? { locationKey: held.locationKey, mapId: held.mapId, coordinates: { ...coordinates } }
+    ? { locationKey: held.locationKey, mapId: held.map.id, coordinates: { ...coordinates } }
     : null;
   await db.transaction(async (tx) => {
     await saveWorldDocument(tx, expeditionId, held);

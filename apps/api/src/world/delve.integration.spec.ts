@@ -357,46 +357,12 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
         gate?.groupType === EHexobjectGroup.CONSTRUCTION &&
         gate.construction.isLocked
       )
-        await giveDelveKeys(player, held.mapId);
+        await giveDelveKeys(player, held.map.id);
       await storeHeroOn(kit.db, player, held);
       const passed = await send(player, 'WORLD_TRAVEL', { via: { kind: 'gate', coordinates } });
       expect(passed.result).toBe('applied');
       return passed;
     }
-
-    async function giveScroll(player: Player) {
-      await kit.service.grantItem(
-        player.userId,
-        player.heroId,
-        HEXOBJECT_KEYS.RETURN_SCROLL,
-        1,
-        'dev',
-      );
-      await rewriteProgress(player, (state) => {
-        state.knowledge.skills = { a_crest: 1, a_teleport: 6 };
-      });
-    }
-
-    it.skip('REQ-DELVE-009 a stored camp portal returns to the saved level and hex', async () => {
-      const player = await newHero();
-      await enterThrough(player, SOUTH_GATE);
-      await passThrough(player, DESCENT);
-      await giveScroll(player);
-      const before = (await progressOf(player)).presence;
-      const { delves } = await indexOf(player);
-      const target = await freeBeside(player);
-      expect((await send(player, 'WORLD_PORTAL_OPEN', { target })).result).toBe('applied');
-      const camp = await send(player, 'WORLD_PORTAL_ENTER', {});
-      expect(camp.travel?.locationKey).toBe('camping');
-      expect((await progressOf(player)).delveEntrances[SOUTH]).toMatchObject({ status: 'OPEN' });
-      expect((await indexOf(player)).delves).toEqual(delves);
-      expect(await heldWorld(player, before.mapId)).not.toBeNull();
-
-      const back = await send(player, 'WORLD_PORTAL_ENTER', {});
-      expect(back.hero).toEqual(before);
-      expect((await indexOf(player)).delves).toEqual(delves);
-      expect((await storedProgress(player)).portal).toBeNull();
-    });
 
     it.skip('REQ-DELVE-008 a reload on level 2 restores level 2 and the hero hex, and level 1 waits', async () => {
       const player = await newHero();
@@ -437,7 +403,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       const above = (await heldWorld(player, (await indexOf(player)).delves[SOUTH][0]))!;
       const up = await passThrough(player, HEXOBJECT_KEYS.CAVE_EXIT);
       expect(up.hero).toMatchObject({
-        mapId: above.mapId,
+        mapId: above.map.id,
         coordinates: above.heroCoordinates,
       });
     });

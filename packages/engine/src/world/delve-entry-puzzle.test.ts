@@ -1,21 +1,18 @@
 import { expect, it } from 'vitest';
 import { EHexActionType } from '../enums/hex-action-type';
-import { grantToDraft } from '../inventory/apply-stock';
-import { canEnter, HERO_STEP } from '../boards/board-queries';
 import { findShortestPath } from '../hero-movement/pathfinding-service';
 import { DELVE_PROFILES } from '../content/delves';
 import { delveStatus } from '../delves/delve-record';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { asSquad } from '../squads/squad-state';
-import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
+import { coordinateKey } from '../utils/hex-utils';
 import { projectWorldForClient } from './client-projection';
 import { inside, travel } from './delve-world-test-setup';
 import { deserializeWorld, serializeWorld } from './server-world';
-import { enterPortalWorld, openPortalWorld } from './portal-world';
 import type { TravelRun } from './travel-types';
 import { actWorld, stepWorld } from './world-commands';
 import { testGame } from './game-boards-test-setup';
-import { boardCellsWithTokens, tokenIdOn, tokenOn } from './token-commands';
+import { tokenOn } from './token-commands';
 import { withTestHeroBack } from './hero-presence-test-setup';
 
 it.skip('REQ-DELVE-012 follows a numbered route on the held map and reveals its descent', () => {
@@ -44,7 +41,7 @@ it.skip('REQ-DELVE-012 follows a numbered route on the held map and reveals its 
       progress: outcome.progress,
     };
     expect(run.world.entryPuzzle?.solved).toBe(index + 1);
-    expect(run.world.mapId).toBe(projected.boardId);
+    expect(run.world.map.id).toBe(projected.boardId);
     if (index === puzzle.trail.length - 1)
       expect(outcome.events).toContainEqual({
         type: 'EFFECT_APPLIED',
@@ -149,7 +146,7 @@ it.skip('REQ-DELVE-012 a wrong guess leaves an optional enemy at the end and the
   expect(left.events.find(({ type }) => type === 'DELVE_CLOSED')?.payload).toMatchObject({
     reason: 'PUZZLE_LOST',
   });
-  expect(left.removed).toContain(run.world.mapId);
+  expect(left.removed).toContain(run.world.map.id);
 });
 
 it.skip('REQ-GEN-KEY-04 the enemy placed on a lost secret path is the one the delve profile names', () => {
@@ -175,31 +172,4 @@ it.skip('REQ-DELVE-012 the failure enemy fights only after Attack', () => {
   if (!attack.ok) throw new Error(attack.code);
   expect(attack.world.engagement).toMatchObject({ ambush: false });
   expect(attack.events.map(({ type }) => type)).toContain('BATTLE_REQUESTED');
-});
-
-it.skip('REQ-DELVE-012 a Return Scroll from a lost path closes the entrance without a portal back', () => {
-  const { run, gate } = failPath();
-  run.progress.knowledge.skills = { a_crest: 1, a_teleport: 6 };
-  const stock = { current: run.inventory, events: [] };
-  grantToDraft(stock, HEXOBJECT_KEYS.RETURN_SCROLL, 1, 'dev');
-  const target = getHexNeighbors(run.world.heroCoordinates!).find((at) =>
-    run.world.map.cells.some(
-      (tile) =>
-        coordinateKey(tile.coordinates) === coordinateKey(at) &&
-        tokenIdOn(run.world.map, tile) === null &&
-        canEnter(tile, HERO_STEP, boardCellsWithTokens(run.world.map)),
-    ),
-  )!;
-  const opened = openPortalWorld({ ...run, inventory: stock.current }, target);
-  if (!opened.ok) throw new Error(opened.code);
-  const left = enterPortalWorld({ ...run, ...opened });
-  expect(left).toMatchObject({
-    ok: true,
-    destination: { locationKey: 'camping' },
-    progress: {
-      portal: null,
-      delves: { records: { [gate.id]: { status: 'CLOSED', closedUntilDay: 2 } } },
-    },
-    removed: [run.world.mapId],
-  });
 });

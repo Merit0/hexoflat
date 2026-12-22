@@ -1,3 +1,4 @@
+import { coordinateKey } from '@framework/coordinate-key';
 import { expect } from '@playwright/test';
 import { BaseComponent } from '@framework/base-component';
 import type { TestHexCoordinates, TestTerrainHex } from '@web-test-api';
@@ -9,7 +10,7 @@ export type ClonedFieldSource = {
 };
 
 function sortTerrain(cells: TestTerrainHex[]): string[] {
-  return cells.map(({ hex, terrain }) => `${hex.columnIndex},${hex.rowIndex}:${terrain}`).sort();
+  return cells.map(({ hex, terrain }) => `${coordinateKey(hex)} ${terrain}`).sort();
 }
 
 export class QuestEntranceComponent extends BaseComponent {
@@ -83,21 +84,15 @@ export class QuestEntranceComponent extends BaseComponent {
   }
 
   async freeNeighbour(): Promise<TestHexCoordinates> {
-    const hex = await this.page.evaluate(() => {
+    const around = await this.page.evaluate(() => {
       const api = window.__HEXOFLAT_TEST__!;
       const field = api.getQuestField();
       if (!field) return null;
-      const taken = new Set(
-        [field.exit, ...field.terrain.map((cell) => cell.hex)].flatMap((at) =>
-          at ? [`${at.columnIndex},${at.rowIndex}`] : [],
-        ),
-      );
-      return (
-        api
-          .getNeighbors(field.position)
-          .find((at) => !taken.has(`${at.columnIndex},${at.rowIndex}`)) ?? null
-      );
+      const taken = [field.exit, ...field.terrain.map((cell) => cell.hex)];
+      return { taken, neighbours: api.getNeighbors(field.position) };
     });
+    const taken = new Set(around?.taken.flatMap((at) => (at ? [coordinateKey(at)] : [])));
+    const hex = around?.neighbours.find((at) => !taken.has(coordinateKey(at)));
     if (!hex) throw new Error('No free hex beside the quest hero');
     return hex;
   }

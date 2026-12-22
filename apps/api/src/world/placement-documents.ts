@@ -4,6 +4,7 @@ import {
   EHexobjectGroup,
   type THexobject,
 } from '@hexoflat/engine/abstraction/hexobject-abstraction';
+import { cellKeySchema } from '@hexoflat/engine/boards/cell-key';
 import { parseCoordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { hexobjectKeySchema } from '@hexoflat/engine/content/content-schema';
 import { GameBoards } from '@hexoflat/engine/world/game-boards';
@@ -39,7 +40,7 @@ const placementDocument = z.strictObject({
   format: z.literal(placementFormat),
   boards: z.record(
     z.string().regex(/^[0-9a-f-]{36}$/),
-    z.record(z.string().regex(/^\d+:\d+$/), z.array(placedToken).min(1)),
+    z.record(cellKeySchema, z.array(placedToken).min(1)),
   ),
 });
 type PlacementDocument = z.infer<typeof placementDocument>;
@@ -105,7 +106,7 @@ export async function readSavedStacks(
 export async function writeSavedStacks(
   tx: Tx,
   expeditionId: string,
-  { map, mapId }: ServerWorld,
+  { map }: Pick<ServerWorld, 'map'>,
 ): Promise<void> {
   const { tokens } = GameBoards.ofBoard(map);
   const stacks = Object.fromEntries(
@@ -113,9 +114,9 @@ export async function writeSavedStacks(
   );
   const placement = await readPlacement(tx, expeditionId);
   const empty = !Object.keys(stacks).length;
-  if (empty && !(mapId in placement.boards)) return;
-  if (empty) delete placement.boards[mapId];
-  else placement.boards[mapId] = stacks;
+  if (empty && !(map.id in placement.boards)) return;
+  if (empty) delete placement.boards[map.id];
+  else placement.boards[map.id] = stacks;
   await writePlacement(tx, expeditionId, placement);
 }
 

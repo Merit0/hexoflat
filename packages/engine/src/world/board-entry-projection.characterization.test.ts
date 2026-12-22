@@ -22,7 +22,7 @@ function locationWorld(key: LocationKey): ServerWorld {
 function entryWorld(): ServerWorld {
   const { record } = openDelve(emptyDelves(), {
     heroId: HERO,
-    entranceId: 'silesia.10-3',
+    entranceId: 'silesia.10:3',
     secret: SEED,
     profile: PROFILE,
   });
@@ -34,7 +34,6 @@ function levelWorld(kind: DelveLevelKind): ServerWorld {
   return buildServerWorld(
     {
       locationKey: 'cave',
-      mapId: `c1-${kind}`,
       worldSeed: SEED,
       sight: NO_GEAR,
     },

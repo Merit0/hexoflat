@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EDimension } from '../../dimensions/dimensions';
+import { formatBoardRow } from '../../boards/board-rows';
+import { BOARD_COLUMNS, BOARD_ROWS } from '../../boards/board-size';
 import type { StaticBoardDrawing } from './schemas';
 import { CAMPING_BOARD } from './static/camping';
 import { SILESIA_EAST_BOARD } from './static/silesia-east';
@@ -10,15 +12,24 @@ import { NO_GEAR } from '../../map/hero-fog-test-setup';
 const CATALOGUE = './board-catalogue';
 const FAR_EAST = 'far-east';
 
+const EAST_EXIT_ROWS = [7, 8, 9];
+
+function farEastRow(rowIndex: number): string {
+  const closed = rowIndex === 0 || rowIndex === BOARD_ROWS - 1;
+  const cells = Array.from({ length: BOARD_COLUMNS }, (_, columnIndex) => {
+    if (columnIndex === 0 && EAST_EXIT_ROWS.includes(rowIndex)) return '>';
+    return closed || columnIndex === 0 || columnIndex === BOARD_COLUMNS - 1 ? '^' : '.';
+  });
+  return formatBoardRow(cells, rowIndex);
+}
+
 const FAR_EAST_BOARD: StaticBoardDrawing = {
   id: FAR_EAST,
   dimension: EDimension.EARTH,
   background: '/hex-assets/board-hexes/grass-hex.png',
   legend: {},
-  rows: ['^ ^ ^ ^ ^ ^', ' > . . . . ^', '> . . . . ^', ' > . . . . ^', '^ ^ ^ ^ ^ ^'],
+  rows: Array.from({ length: BOARD_ROWS }, (_, rowIndex) => farEastRow(rowIndex)),
 };
-
-const EAST_EXIT_ROWS = [7, 8, 9];
 
 function withEastExit(drawing: StaticBoardDrawing): StaticBoardDrawing {
   const rows = drawing.rows.map((row, index) =>
@@ -106,8 +117,9 @@ describe('board catalogue: a new world board', () => {
     const there = travelWorld(run(east), { kind: 'exit' });
     if (!there.ok) throw new Error(there.code);
     expect(there.destination.locationKey).toBe(FAR_EAST);
-    expect(there.destination.heroCoordinates).toEqual({ columnIndex: 0, rowIndex: 2 });
+    expect(there.destination.heroCoordinates).toEqual({ columnIndex: 1, rowIndex: 8 });
 
+    teleportHero(there.destination, { columnIndex: 0, rowIndex: 8 });
     const back = travelWorld(run(there.destination), { kind: 'exit' });
     if (!back.ok) throw new Error(back.code);
     expect(back.destination.locationKey).toBe('silesia-east');

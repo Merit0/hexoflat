@@ -23,7 +23,7 @@ import { returnHexOf } from './hero-presence';
 export function ensureDelveEntryPuzzle(world: ServerWorld, record: DelveRecord): boolean {
   const at = returnHexOf(world);
   if (world.entryPuzzle || !at) return false;
-  if (!record.levels.some(({ kind, mapId }) => kind === 'entry' && mapId === world.mapId))
+  if (!record.levels.some(({ kind, mapId }) => kind === 'entry' && mapId === world.map.id))
     return false;
   const descent = hiddenDescentOf(world.map);
   if (!descent) return false;

@@ -7,7 +7,7 @@ import { CONTENT_VERSION, isReadableContentVersion } from '../content/content-ve
 import { initFog } from '../map/fog-service';
 import { revealHeroSight, type HeroSight } from '../map/hero-fog';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
+import HexMapModel from '../map/models/hex-map-model';
 import { LOCATION_KEYS, isDelveLocation, type LocationKey } from '../registry/location-key';
 import type { CreatedBoard } from '../registry/world-map-registry';
 import { locationDropContext } from '../registry/location-drop-context';
@@ -32,10 +32,10 @@ import { GameBoards } from './game-boards';
 import { BOARD_WORLD_FORMAT, documentFormatOf } from './world-document-format';
 import { returnHexOf } from './hero-presence';
 import { boardFromJson } from './game-boards';
+import { serializedHexMapSchema } from '../boards/board-document';
 
 export interface ServerWorld {
   locationKey: LocationKey;
-  mapId: string;
   owner: BoardOwner;
   map: HexMapModel;
   descriptor: BoardDescriptor | null;
@@ -53,7 +53,7 @@ export const serializedWorldSchema = z.object({
   locationKey: z.enum(LOCATION_KEYS),
   mapId: z.string().min(1),
   owner: boardOwnerSchema.optional(),
-  map: z.custom<ISerializedHexMap>((value) => typeof value === 'object' && value !== null),
+  map: serializedHexMapSchema,
   descriptor: z.unknown().nullable(),
   boardGeneration: boardGenerationSchema.optional(),
   dropContext: dropContextSchema,
@@ -150,7 +150,7 @@ export function serializeWorld(
   return {
     contentVersion: CONTENT_VERSION,
     locationKey: world.locationKey,
-    mapId: world.mapId,
+    mapId: world.map.id,
     owner: world.owner,
     map: world.map.toJSON(),
     descriptor: world.descriptor,
@@ -216,7 +216,6 @@ function hydrateWorld(parsed: SerializedWorld, game: Pick<GameBoards, 'tokens'>)
   const descriptor = parsed.descriptor as BoardDescriptor | null;
   return {
     locationKey: parsed.locationKey,
-    mapId: parsed.mapId,
     owner: parsed.owner ?? boardOwnerOf(descriptor, parsed.locationKey),
     map,
     descriptor,
@@ -233,13 +232,12 @@ function hydrateWorld(parsed: SerializedWorld, game: Pick<GameBoards, 'tokens'>)
 export function buildServerWorld(
   input: {
     locationKey: LocationKey;
-    mapId: string;
     worldSeed: string;
     sight: HeroSight;
   },
   created: CreatedBoard,
 ): ServerWorld {
-  const { locationKey, mapId, worldSeed, sight } = input;
+  const { locationKey, worldSeed, sight } = input;
   const { map, generation } = created;
   const boardGeneration = generation && {
     ...generation,
@@ -250,13 +248,12 @@ export function buildServerWorld(
   const entry = requireArrival(
     findEntryHex(map, locationKey, deriveStream(worldSeed, 'world')),
     'BOARD_ENTRY',
-    { locationKey, mapId },
+    { locationKey, map },
   );
   revealHeroSight(map, entry, sight);
 
   return {
     locationKey,
-    mapId,
     owner: boardOwnerOf(created.descriptor, locationKey),
     map,
     descriptor: created.descriptor,

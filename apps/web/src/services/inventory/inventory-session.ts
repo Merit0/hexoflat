@@ -1,4 +1,3 @@
-import type { PortalLink } from '@hexoflat/engine/portal/portal-state';
 import type { KnowledgeState } from '@hexoflat/engine/knowledge/state';
 
 export type TSessionStatus = 'offline' | 'connecting' | 'live' | 'taken-over';
@@ -19,7 +18,6 @@ export const inventorySession = {
   paidSteps: 0,
   kills: 0,
   graveExitWarningAcknowledged: false,
-  portal: null as PortalLink | null,
   health: null as { current: number; bonus: number; debt: number } | null,
   sessionToken: null as string | null,
 };
@@ -49,7 +47,6 @@ export function resetInventorySession(): void {
   inventorySession.paidSteps = 0;
   inventorySession.kills = 0;
   inventorySession.graveExitWarningAcknowledged = false;
-  inventorySession.portal = null;
   inventorySession.health = null;
   inventorySession.sessionToken = null;
 }

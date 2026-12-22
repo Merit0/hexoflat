@@ -2,7 +2,6 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import type HexMapModel from '../map/models/hex-map-model';
 
 export interface HeroBoard {
-  mapId: string;
   map: HexMapModel;
   heroCoordinates: IHexCoordinates | null;
 }

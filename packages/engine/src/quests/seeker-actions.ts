@@ -8,7 +8,7 @@ import type { DomainEvent } from '../commands/types';
 import { spendWill } from '../knowledge/will';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { deriveStream } from '../utils/random-seeded';
-import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
+import { coordinateKey, getHexNeighbors, parseCoordinateKey } from '../utils/hex-utils';
 import { expectedNumber, revealRing, type RevealedHex } from './numbers';
 import { questDimension, type QuestCatalogue } from './quest-definition';
 import {
@@ -305,8 +305,7 @@ export function seekerStepBack(
   for (const [key, entry] of Object.entries(run.revealed)) {
     if (entry.revealedBy !== leftKey || key === leftKey) continue;
     delete run.revealed[key];
-    const [columnIndex, rowIndex] = key.split(':').map(Number);
-    fogged.push({ columnIndex, rowIndex });
+    fogged.push(parseCoordinateKey(key));
   }
   events.push({
     type: 'QUEST_STEPPED_BACK',

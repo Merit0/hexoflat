@@ -17,7 +17,6 @@ function noneWorld(): ServerWorld {
   return buildServerWorld(
     {
       locationKey: 'cave',
-      mapId: 'fog-none-map',
       worldSeed: SEED,
       sight: NO_GEAR,
     },

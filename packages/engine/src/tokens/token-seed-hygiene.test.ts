@@ -46,7 +46,7 @@ describe('LG5f a token id never carries a seed', () => {
           .flatMap((drop) => (drop.token ? [drop.token] : [])),
       );
       for (const token of tokens) {
-        expect(token.id.startsWith(`chest:${world.mapId}.`)).toBe(true);
+        expect(token.id.startsWith(`chest:${world.map.id}.`)).toBe(true);
         expect(sourceIdContainsSeed(token.id, world.worldSeed)).toBe(false);
         expect(sourceIdContainsSeed(token.id, EXPEDITION_SEED)).toBe(false);
       }

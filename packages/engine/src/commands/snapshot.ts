@@ -2,7 +2,6 @@ import { knowledgeStateSchema, type KnowledgeState } from '../knowledge/state';
 import type { BoardIdentity, ISerializedHexMap } from '../map/models/hex-map-model';
 import type { HeroState } from '../hero-movement/hero-state';
 import { CONTENT_VERSION, isReadableContentVersion } from '../content/content-version';
-import { normalizeHeroPortal } from '../portal/portal-state';
 import { sha256Hex } from '../utils/hash/sha256';
 import { GameBoards } from '../world/game-boards';
 import type { RngState } from '../utils/random-seeded';
@@ -85,9 +84,7 @@ export function deserializeState(payload: SnapshotPayload, game: GameBoards): He
 
   return {
     map: boardFromJson(payload.map, payload.board, game.tokens),
-    heroes: Object.fromEntries(
-      Object.entries(payload.heroes).map(([id, hero]) => [id, normalizeHeroPortal(hero)]),
-    ),
+    heroes: payload.heroes,
     ...(payload.knowledge ? { knowledge: knowledgeStateSchema.parse(payload.knowledge) } : {}),
     ...(payload.engagement ? { engagement: engagementSchema.parse(payload.engagement) } : {}),
     ...(payload.inventory

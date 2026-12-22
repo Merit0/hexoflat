@@ -14,7 +14,7 @@ type Arrived = Extract<TravelOutcome, { ok: true }>;
 
 function landing(out: Arrived): string {
   const at = out.destination.heroCoordinates!;
-  return `${out.destination.locationKey}@${at.columnIndex},${at.rowIndex}`;
+  return `${out.destination.locationKey}@${coordinateKey(at)}`;
 }
 
 function runIn(world: ServerWorld, stored: Partial<Record<LocationKey, ServerWorld>> = {}) {
@@ -46,22 +46,22 @@ describe('REQ-TR-01 board edge exits', () => {
     }
     expect(crossed).toMatchInlineSnapshot(`
       {
-        "silesia-east@0:7": "silesia@16,7",
-        "silesia-east@0:8": "silesia@16,8",
-        "silesia-east@0:9": "silesia@16,9",
-        "silesia-north@8:16": "silesia@8,1",
-        "silesia-south@8:0": "silesia@8,15",
-        "silesia-west@17:7": "silesia@1,7",
-        "silesia-west@17:8": "silesia@1,8",
-        "silesia-west@17:9": "silesia@1,9",
-        "silesia@0:7": "silesia-west@16,7",
-        "silesia@0:8": "silesia-west@16,8",
-        "silesia@0:9": "silesia-west@16,9",
-        "silesia@17:7": "silesia-east@1,7",
-        "silesia@17:8": "silesia-east@1,8",
-        "silesia@17:9": "silesia-east@1,9",
-        "silesia@8:0": "silesia-north@8,15",
-        "silesia@8:16": "silesia-south@8,1",
+        "silesia-east@0:7": "silesia@16:7",
+        "silesia-east@0:8": "silesia@16:8",
+        "silesia-east@0:9": "silesia@16:9",
+        "silesia-north@8:16": "silesia@8:1",
+        "silesia-south@8:0": "silesia@8:15",
+        "silesia-west@17:7": "silesia@1:7",
+        "silesia-west@17:8": "silesia@1:8",
+        "silesia-west@17:9": "silesia@1:9",
+        "silesia@0:7": "silesia-west@16:7",
+        "silesia@0:8": "silesia-west@16:8",
+        "silesia@0:9": "silesia-west@16:9",
+        "silesia@17:7": "silesia-east@1:7",
+        "silesia@17:8": "silesia-east@1:8",
+        "silesia@17:9": "silesia-east@1:9",
+        "silesia@8:0": "silesia-north@8:15",
+        "silesia@8:16": "silesia-south@8:1",
       }
     `);
   });

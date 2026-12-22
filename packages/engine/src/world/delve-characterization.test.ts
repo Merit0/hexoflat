@@ -99,7 +99,7 @@ describe('characterization: the cave', () => {
     const out = travelWorld(run, { kind: 'gate', coordinates: spot });
     if (!out.ok) throw new Error(out.code);
     expect(create).not.toHaveBeenCalled();
-    expect(out.destination.mapId).not.toBe('cave-1');
+    expect(out.destination.map.id).not.toBe('cave-1');
     expect(out.progress.knowledge.current).toBe(48);
     expect(out.progress.trips).toBe(1);
     expect(out.events.at(-1)?.type).toBe('WORLD_TRAVELLED');

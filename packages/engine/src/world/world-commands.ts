@@ -48,7 +48,6 @@ export type WorldOutcome =
       inventory: InventoryState;
       events: DomainEvent[];
       effects: WorldEffect[];
-      touched?: ServerWorld[];
     }
   | {
       ok: false;
@@ -68,7 +67,6 @@ export function heroAt(run: WorldRun, heroCoordinates: IHexCoordinates | null): 
     controlledBy: null,
     coordinates: { ...heroCoordinates },
     heroSteps: run.progress.steps,
-    portal: run.progress.portal,
   };
 }
 
@@ -83,7 +81,7 @@ export function refuse(
 export function locationOf(world: ServerWorld) {
   return {
     locationKey: world.locationKey,
-    mapId: world.mapId,
+    mapId: world.map.id,
     boardKind: MapRegistry.get(world.locationKey).boardKind,
   };
 }
@@ -100,7 +98,7 @@ export function stateOf(run: WorldRun, hero: HeroState): HexEngineState {
     engagement: run.world.engagement ?? undefined,
     tokenSource: {
       seed: run.world.worldSeed,
-      sourceId: run.world.mapId,
+      sourceId: run.world.map.id,
       dropContext: worldDropContext(run.world),
     },
   };
@@ -109,7 +107,7 @@ export function stateOf(run: WorldRun, hero: HeroState): HexEngineState {
 export function presenceAt(world: ServerWorld, hero: HeroState): Presence {
   return {
     locationKey: world.locationKey,
-    mapId: world.mapId,
+    mapId: world.map.id,
     coordinates: { ...hero.coordinates },
   };
 }
@@ -159,7 +157,7 @@ function arriveAt(
   const fog = revealForHero(world, target, run.inventory, 'step');
   const puzzleEvents = stepDelveEntryPuzzle(
     world,
-    openDelveAt(run.progress.delves, world.mapId),
+    openDelveAt(run.progress.delves, world.map.id),
     from,
     target,
   );
@@ -288,7 +286,7 @@ function actPlayer(
     descent?.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT &&
     descent.groupType === EHexobjectGroup.CONSTRUCTION &&
     descent.construction.isLocked;
-  const key = locked && travelling ? carriedDelveKey(run.inventory, run.world.mapId) : undefined;
+  const key = locked && travelling ? carriedDelveKey(run.inventory, run.world.map.id) : undefined;
   if (locked && !key) return refuse('DELVE_KEY_REQUIRED');
 
   const from = { ...hero.coordinates };

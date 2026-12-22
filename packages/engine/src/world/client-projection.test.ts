@@ -5,7 +5,7 @@ import {
   projectWorldSnapshot,
   revealedCellsOf,
 } from './client-projection';
-import { clientWorldSnapshotSchema, serializeWorld } from './server-world';
+import { clientWorldSnapshotSchema, serializedWorldSchema, serializeWorld } from './server-world';
 import { createServerWorld } from './hero-presence-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
@@ -83,7 +83,7 @@ describe('REQ-WB-0A the client board projection', () => {
     const snapshot = projectWorldSnapshot(serializeWorld(world), 'PLAYER', []);
 
     expect(clientWorldSnapshotSchema.parse(snapshot)).toEqual(snapshot);
-    expect(snapshot.boardId).toBe(world.mapId);
+    expect(snapshot.boardId).toBe(world.map.id);
     expect(JSON.stringify(snapshot)).not.toMatch(
       /"(config|fogPolicy|pendingAction|entryPuzzle|battle)":/,
     );
@@ -163,11 +163,11 @@ describe('REQ-WB-0A-FIX the strict snapshot contract', () => {
     expect(() => projectWorldForClient(world, 'DEV_WHOLE_BOARD')).toThrow(InvalidClientCellError);
   });
 
-  it('REQ-WB-0A-FIX throws a domain error if a cell has no coordinates', () => {
+  it('REQ-WB-0A-FIX a serialized world refuses a cell without coordinates', () => {
     const world = camp();
-    delete world.map.tiles[0].coordinates;
+    Reflect.deleteProperty(world.map.tiles[0], 'coordinates');
 
-    expect(() => projectWorldForClient(world, 'PLAYER')).toThrow(InvalidClientCellError);
+    expect(serializedWorldSchema.safeParse(world).success).toBe(false);
   });
 });
 

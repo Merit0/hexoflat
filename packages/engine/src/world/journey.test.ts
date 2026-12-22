@@ -1,3 +1,5 @@
+import { coordinateKey } from '../utils/hex-utils';
+import { boardIdSchema } from '../boards/board-id';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,14 +13,17 @@ import {
   type JourneyState,
 } from './journey';
 
-const at = (hex: IHexCoordinates | null) => (hex ? `${hex.columnIndex},${hex.rowIndex}` : '-');
+const at = (hex: IHexCoordinates | null) => (hex ? coordinateKey(hex) : '-');
 
 function frameText({ board, mapId, cell, owner }: JourneyFrame): string {
   return `${board}${mapId ? `#${mapId}` : ''}@${at(cell)} ${owner}`;
 }
 
 describe('REQ-JR-10 a closed visit deletes exactly its own VISIT boards', () => {
-  const level = (mapId: string) => ({ mapId, owner: 'VISIT' as const });
+  const level = (mapId: string) => ({
+    map: { id: boardIdSchema.parse(mapId) },
+    owner: 'VISIT' as const,
+  });
   const camp = {
     locationKey: 'camping' as const,
     mapId: 'camp-1',
@@ -27,7 +32,9 @@ describe('REQ-JR-10 a closed visit deletes exactly its own VISIT boards', () => 
   const nothingHeld: JourneyState = { presence: camp, portal: null };
 
   it('REQ-JR-10 never deletes a WORLD board, even when nothing holds it', () => {
-    expect(closedVisitBoards([], { mapId: 'silesia-1', owner: 'WORLD' }, nothingHeld)).toEqual([]);
+    expect(closedVisitBoards([], { ...level('silesia-1'), owner: 'WORLD' }, nothingHeld)).toEqual(
+      [],
+    );
   });
 
   it('REQ-JR-10 deletes a departed VISIT board nothing holds, once', () => {
@@ -57,9 +64,7 @@ const RETURN_TARGET =
 const JUSTIFIED: Record<string, string> = {
   'packages/engine/src/world/journey.ts': 'journeyOf, the one source of return targets',
   'packages/engine/src/delves/delve-record.ts': 'reads the board and hex out of an entrance id',
-  'packages/engine/src/portal/apply-portal.ts': 'removes both portal objects of a closed pair',
   'packages/engine/src/portal/portal-state.ts': 'drops the link of a portal to a lost level',
-  'packages/engine/src/world/portal-world.ts': 'places the portal object on the camp board',
   'packages/engine/src/knowledge/reducer.ts': 'board of a Will session, not a journey',
   'packages/engine/src/aggregates/execute-progress-command.ts':
     'Will rules count a hero with no presence as on the home board',

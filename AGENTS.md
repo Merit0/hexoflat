@@ -115,6 +115,8 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- B-4 portals: Return Scroll portals and the dev delve reset are deleted (last at `9ee192ec`); they return through the croupier. `WorldFinders` is in `world/world-finders.ts`.
+- B-4: only the board stores its own id (`BoardId`, read as `world.map.id`), `coordinateKey` is the one cell key, and `board-structure.ts` checks a board when it is built or loaded (`BoardInvalidError`). Entrance ids are `silesia.10:3`, progress v19.
 - B-3: a cell is `coordinates`, `cellType` and an optional `mapConnector` (`isRevealed` stays until H-1); the background belongs to the board. `STONE_WALL`, regions, movement blocks and path numbers are gone from cells; generator regions stay in `BoardPlan`, secret-path choices in `entryPuzzle.choices`. Formats: `board-cells-v4`, `srv-quest` version 5.
 - B-2: the board (`boards/`, `map/models/`), its cell building (`board-creator/`) and `board-setup/` import no tokens, Placement, croupier or content; ESLint `import-x/no-restricted-paths` closes all three. Builders take a blueprint or recipe and return the board only, `openBoard` registers it, and `Placement` holds token positions only. Token setup, timed actions with tool wear and the delve simulator last exist at `63ddafa2`; debts are in the journal.
 - B-1: the board is an immutable place without tokens. `Placement` holds ordered stacks, only `Croupier` writes them and mints ids, and the API saves them in `srv-placement` and `srv-croupier`. Chest opening, regrowth and portal flee are off, and all battle code (web + engine) is deleted (last at `f1593dbf`); debts are in the journal.
@@ -196,8 +198,8 @@ Roadmap
 - T7a: battle movement and projected paths share the token standing rule on TOP and COVERED (REQ-BT-19).
 - T6: camp fog in the drawing, descent placeholder, content-driven placement, test-only `createServerWorld` and a pinned REQ-GEN-ID-03 seed (20/20); `start-battle` still serves guarded chests.
 - L0b (L0 closed): HTTP 409 and WS `hero:error` with `SAVE_FORMAT_UNSUPPORTED` show the hero reset instruction in the existing world-load alert (uk/en, REQ-SAVE-26).
-- L0a.3: shared save schemas and client world hydration read current shapes, progress v17 (v18 since B-2) requires pinned delve plans for pipelines 1–3, and journal retries return stored events without conversions (REQ-SAVE-15..25)
-- L0a.2: inventory v6 and progress v17 (v18 since B-2) require exact versions, rollback requires a versioned current snapshot, and authenticated reset replaces unsupported aggregate rows in one transaction (REQ-SAVE-08..14)
+- L0a.3: shared save schemas and client world hydration read current shapes, progress v17 (v18 since B-2, v19 since B-4) requires pinned delve plans for pipelines 1–3, and journal retries return stored events without conversions (REQ-SAVE-15..25)
+- L0a.2: inventory v6 and progress v17 (v18 since B-2, v19 since B-4) require exact versions, rollback requires a versioned current snapshot, and authenticated reset replaces unsupported aggregate rows in one transaction (REQ-SAVE-08..14)
 - L0a.1: world, battle, Seeker and index document readers distinguish unsupported shapes from damaged saves in HTTP and WebSocket (REQ-SAVE-01..07)
 - T5: Seeker opens through `openBoard` as an 18×17 VISIT with a unique id and shared registry (REQ-ID-05). The visit document holds door, chest and loot tokens. The hero uses ACTOR and the 32×24 recipe and fieldless Seeker reader are gone.
 - T4c-11b: web reads through the session registry, cache probes stay JSON, and visible token events redraw cells. The hero remains on TOP until Leave battle or login settlement carries the same token to camp (REQ-TOK-01, REQ-HERO-08).

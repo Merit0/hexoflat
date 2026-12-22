@@ -46,7 +46,7 @@ export function writeBoardWorld(world: ServerWorld): BoardWorldDocument {
     format: BOARD_WORLD_FORMAT,
     contentVersion: CONTENT_VERSION,
     locationKey: world.locationKey,
-    mapId: world.mapId,
+    mapId: world.map.id,
     owner: world.owner,
     descriptor: world.descriptor,
     ...(world.boardGeneration ? { boardGeneration: world.boardGeneration } : {}),
@@ -79,7 +79,6 @@ export function readBoardWorld(
   });
   return {
     locationKey: doc.locationKey,
-    mapId: doc.mapId,
     owner: doc.owner,
     map,
     descriptor: doc.descriptor,

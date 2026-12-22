@@ -6,7 +6,7 @@ import type { TerrainId } from '../boards/terrain';
 import { questAnswerReview } from './quest-answer-review';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { coordinateKey } from '../utils/hex-utils';
+import { coordinateKey, parseCoordinateKey } from '../utils/hex-utils';
 import {
   positionOf,
   type QuestGroundStack,
@@ -46,11 +46,6 @@ export interface QuestProjection {
   answerReview?: boolean[];
 }
 
-function parseKey(key: string): IHexCoordinates {
-  const [columnIndex, rowIndex] = key.split(':').map(Number);
-  return { columnIndex, rowIndex };
-}
-
 export function projectQuestRunDoc(doc: QuestRunDoc): QuestProjection {
   const { mapId, background, floor, border, blocked, exit } = seekerBoardView(doc.board);
   return projectQuestForClient(doc.run, {
@@ -85,7 +80,7 @@ export function projectQuestForClient(
     path: run.path.map((step) => ({ hex: step.hex, number: step.number })),
     opened: Object.entries(run.revealed)
       .map(([key, entry]) => ({
-        hex: parseKey(key),
+        hex: parseCoordinateKey(key),
         number: entry.number,
         footprint: run.visited.includes(key) && !onPath.has(key),
       }))
@@ -100,7 +95,7 @@ export function projectQuestForClient(
             amount,
             ...(token ? { token: structuredClone(token) } : {}),
           })),
-          seen: run.collect.seen.map(parseKey),
+          seen: run.collect.seen.map(parseCoordinateKey),
         }
       : null,
     stepCost: run.stepCost,

@@ -142,12 +142,10 @@ const impactMapInput = {
       roots: [
         `${SCENES}/map-scene/components/knowledge-*`,
         `${WEB}/components/gui/will-number.vue`,
-        `${WEB}/composables/use-portal*.ts`,
         `${WEB}/composables/use-will-*.ts`,
         `${WEB}/composables/use-knowledge-*.ts`,
         `${WEB}/composables/use-book-reading.ts`,
         `${WEB}/services/knowledge/**`,
-        `${WEB}/render/portal-fx*.ts`,
       ],
       specs: 'apps/playwright/e2e/{camp,slow/camp}/**',
     },

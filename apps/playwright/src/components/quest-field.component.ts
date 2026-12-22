@@ -1,3 +1,4 @@
+import { coordinateKey } from '@framework/coordinate-key';
 import { expect, type Locator } from '@playwright/test';
 import { BaseComponent } from '@framework/base-component';
 
@@ -51,20 +52,18 @@ export class QuestFieldComponent extends BaseComponent {
   }
 
   async fogAround(hexes: QuestHex[]): Promise<number[]> {
-    return this.page.evaluate((targets) => {
+    const { blocked, fog, neighbours } = await this.page.evaluate((targets) => {
       const api = window.__HEXOFLAT_TEST__!;
       const field = api.getQuestField();
-      const key = (hex: { columnIndex: number; rowIndex: number }) =>
-        `${hex.columnIndex},${hex.rowIndex}`;
-      const blocked = new Set([
-        ...(field?.terrain ?? []).map(({ hex }) => key(hex)),
-        ...(field?.border ?? []).map(({ hex }) => key(hex)),
-      ]);
-      const open = new Set((field?.fog ?? []).map(key).filter((hex) => !blocked.has(hex)));
-      return targets.map(
-        (target) => api.getNeighbors(target).filter((hex) => open.has(key(hex))).length,
-      );
+      return {
+        blocked: [...(field?.terrain ?? []), ...(field?.border ?? [])].map(({ hex }) => hex),
+        fog: field?.fog ?? [],
+        neighbours: targets.map((target) => api.getNeighbors(target)),
+      };
     }, hexes);
+    const closed = new Set(blocked.map(coordinateKey));
+    const open = new Set(fog.map(coordinateKey).filter((key) => !closed.has(key)));
+    return neighbours.map((around) => around.filter((hex) => open.has(coordinateKey(hex))).length);
   }
 
   async verifyPathLength(length: number): Promise<void> {
@@ -138,13 +137,13 @@ export class QuestFieldComponent extends BaseComponent {
     if (!point) throw new Error('The quest field has no camera yet');
     await this.verifyToolHexShown(true);
     const placed = await this.page.getByTestId('quest-tool-hex').getAttribute('data-at');
-    if (placed === `${hex.columnIndex},${hex.rowIndex}`) return;
+    if (placed === coordinateKey(hex)) return;
     const box = await this.canvas.boundingBox();
     if (!box) throw new Error('The quest field is not on screen');
     await this.page.mouse.move(box.x + point.x, box.y + point.y, { steps: 6 });
     await expect(this.page.getByTestId('quest-tool-hex')).toHaveAttribute(
       'data-at',
-      `${hex.columnIndex},${hex.rowIndex}`,
+      coordinateKey(hex),
     );
   }
 

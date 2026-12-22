@@ -32,8 +32,8 @@ export function game() {
   const docs = new Map<string, ServerWorld>();
   const index: Partial<Record<LocationKey, string>> = {};
   const save = (world: ServerWorld) => {
-    docs.set(world.mapId, world);
-    index[world.locationKey] = world.mapId;
+    docs.set(world.map.id, world);
+    index[world.locationKey] = world.map.id;
   };
   save(createServerWorldWithoutHero('camping', 'camping-1', SEED, HERO, NO_GEAR, testGame()));
   save(createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR, testGame()));
@@ -149,10 +149,10 @@ export function through(
     gate?.groupType === EHexobjectGroup.CONSTRUCTION &&
     gate.construction.isLocked
   )
-    grantDelveKey(draft, run.world.mapId);
+    grantDelveKey(draft, run.world.map.id);
   const out = travel({ ...run, inventory: draft.current }, coordinates);
   for (const mapId of out.removed) docs.delete(mapId);
-  if (!out.removed.includes(out.departed.mapId)) save(out.departed);
+  if (!out.removed.includes(out.departed.map.id)) save(out.departed);
   save(out.destination);
   return {
     out,

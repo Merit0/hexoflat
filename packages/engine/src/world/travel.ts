@@ -43,9 +43,7 @@ import {
 import { carryHero, heroCellOf } from './hero-presence';
 import type { ServerWorld } from './server-world';
 import type { WorldEffect } from './server-ports';
-import { closePortalIfOpen } from '../portal/apply-portal';
 import type { TravelOutcome, TravelRun, TravelVia } from './travel-types';
-import { removeClosedPortals } from './world-leave';
 import { actWorld, worldBattleOpen } from './world-commands';
 import {
   resolveTransition,
@@ -82,16 +80,6 @@ function refuse(
   return { ok: false, code, events, effects };
 }
 
-function travellingHero(heroId: string, position: IHexCoordinates, progress: ProgressState) {
-  return {
-    id: heroId,
-    controlledBy: null,
-    coordinates: { ...position },
-    heroSteps: progress.steps,
-    portal: progress.portal,
-  };
-}
-
 function crossEdge(run: TravelRun, position: IHexCoordinates): Route | TravelRefusal {
   const { world } = run;
   const plan = planBoardCrossing(world.map, position, world.locationKey, {
@@ -122,7 +110,7 @@ function passVisit(run: TravelRun, tile: HexTileModel, command: VisitCommand): D
     dayId: gameDayAt(progress.day, now).day.id,
     delveAccess: run.delveAccess,
     entryPuzzleFailed: secretPathFailed(world.entryPuzzle),
-    mapId: world.mapId,
+    mapId: world.map.id,
     secret: world.worldSeed,
     profile: entranceProfile(tokenOn(world.map, tile)),
     holdsLevel: (mapId) => run.loadById(mapId) !== null,
@@ -184,7 +172,7 @@ function passGate(
   if (blocked) return refuse(blocked);
   const transition = resolveTransition(world.map, tile, {
     locationKey: world.locationKey,
-    mapId: world.mapId,
+    mapId: world.map.id,
     delves: run.progress.delves,
   });
   if (!transition.ok) return refuse(transition.code);
@@ -280,14 +268,6 @@ export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
 
   const destination = destinationOf(run, route);
   if (!destination) return refuse('NO_WORLD');
-  const hero = travellingHero(heroId, position, progress);
-  const closure = closePortalIfOpen({ map: departed.map, heroes: { [heroId]: hero } }, heroId, {
-    kind: 'GATE',
-  });
-  progress.portal = hero.portal;
-  events.push(...closure);
-
-  const touched = removeClosedPortals(closure, [departed, destination], run);
   const arrival = arrivalHex(run, route, destination);
   departed.heroCoordinates = { ...(route.resting ?? position) };
   carryHero(destination, arrival);
@@ -307,7 +287,6 @@ export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
     departed,
     destination,
     removed,
-    touched,
     progress,
     inventory: discardClosedDelveKeys(inventory, removed, events),
     events,

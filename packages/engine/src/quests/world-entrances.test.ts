@@ -250,7 +250,7 @@ describe('Treasure Seeker entrance run lifecycle', () => {
     };
     progress.presence = {
       locationKey: 'silesia',
-      mapId: world.mapId,
+      mapId: world.map.id,
       coordinates: world.heroCoordinates!,
     };
     const entered = executeTestQuestRunCommand({

@@ -99,7 +99,7 @@ export function worldReachOf(
   const { at: from } = origin;
   const zone = serverKnowledgeContext({
     coordinates: from,
-    mapId: world.mapId,
+    mapId: world.map.id,
     locationKey: world.locationKey,
   });
   const step = stepWillContext(progress, resolveHeroStats(Object.values(inventory.equip)));

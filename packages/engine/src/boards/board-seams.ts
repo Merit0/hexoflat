@@ -20,7 +20,7 @@ const SEAM_SYMBOLS = new Set([
   WALL_SYMBOL,
 ]);
 
-interface BoardSize {
+export interface BoardSize {
   width: number;
   height: number;
 }

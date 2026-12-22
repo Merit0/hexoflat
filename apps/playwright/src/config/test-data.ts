@@ -34,7 +34,6 @@ export const HexobjectKeys = {
   fireplace: 'fireplace',
   traderStall: 'trader-stall',
   questBoard: 'quest-board',
-  returnPortal: 'return-portal',
   skeletonPack: 'skeleton-pack',
   boneCourt: 'bone-court',
   chest: 'chest',

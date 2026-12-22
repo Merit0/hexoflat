@@ -217,17 +217,16 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
   async function heroOnNoneBoard() {
     const player = await heroInDelve();
     const held = await heldWorld(player);
-    const { mapId, worldSeed, locationKey } = held;
+    const { map, worldSeed, locationKey } = held;
     const none = buildServerWorld(
       {
         locationKey,
-        mapId,
         worldSeed,
         sight: NO_GEAR,
       },
       inTestGame(
         runBoardPipeline(FOG_NONE_RECIPE, {
-          boardId: FOG_NONE_RECIPE.id,
+          boardId: map.id,
           seed: worldSeed,
           params: { tier: 1 },
         }),

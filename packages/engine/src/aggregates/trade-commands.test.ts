@@ -251,10 +251,10 @@ describe('progress v6', () => {
     const progress = { ...emptyProgressState(HERO) } as Record<string, unknown>;
     const trader = { serial: 0, trip: 0, paidRefreshes: 0, goods: [], buyback: [] };
     expect(() =>
-      readAggregate('progress', 18, { ...progress, traders: { nobody: trader } }),
+      readAggregate('progress', 19, { ...progress, traders: { nobody: trader } }),
     ).toThrow();
     const odd = { ...trader, goods: [{ key: 'gold-bar', amount: 1 }] };
-    expect(() => readAggregate('progress', 18, { ...progress, traders: { ilva: odd } })).toThrow();
+    expect(() => readAggregate('progress', 19, { ...progress, traders: { ilva: odd } })).toThrow();
   });
 });
 

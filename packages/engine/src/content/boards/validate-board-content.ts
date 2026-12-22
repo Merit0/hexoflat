@@ -2,6 +2,7 @@ import { assertDrawingDimension } from '../../board-setup/board-dimension';
 import { StaticBoardDrawingSchema } from './schemas';
 import { prepareBoardRecipe } from '../../board-setup/pipeline/prepare-board-recipe';
 import { BOARD_ATLAS, BoardAtlasSchema, assertAtlasExits } from './atlas';
+import { assertCatalogueConnectors } from './board-connectors';
 import { STATIC_DRAWINGS, type StaticBoardDrawing } from './index';
 import { assertDrawingSchemas } from './drawing-legend';
 import { BOARD_CATALOGUE } from './board-catalogue';
@@ -18,7 +19,7 @@ export function validateBoardContent(
   }
   assertAtlasExits(drawings);
   assertTransitionContracts(undefined, drawings);
-  for (const drawing of drawings) buildStaticBoard(drawing);
+  for (const drawing of drawings) assertCatalogueConnectors(buildStaticBoard(drawing).map);
   for (const { recipe } of Object.values(BOARD_CATALOGUE)) {
     const { recipe: parsed } = prepareBoardRecipe(recipe);
     for (const piece of parsed.stages.form) {

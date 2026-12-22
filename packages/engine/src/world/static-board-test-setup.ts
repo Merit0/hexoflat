@@ -13,7 +13,6 @@ import { installQuestEntrances } from '../quests/world-entrances';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { openPortalWorld } from './portal-world';
 import { type ServerWorld } from './server-world';
 import { actWorld, stepWorld, type WorldOutcome, type WorldRun } from './world-commands';
 import { testGame } from './game-boards-test-setup';
@@ -158,7 +157,7 @@ export function playStaticBoard(locationKey: LocationKey): Session {
   progress.knowledge.skills = { a_crest: 1, a_teleport: 6 };
   progress.presence = {
     locationKey,
-    mapId: world.mapId,
+    mapId: world.map.id,
     coordinates: { ...world.heroCoordinates! },
   };
   const session: Session = { world, progress, inventory: startingInventory(), now: 1_000, log: [] };
@@ -167,10 +166,6 @@ export function playStaticBoard(locationKey: LocationKey): Session {
   const chest = standBeside(session, HEXOBJECT_KEYS.CHEST);
   if (chest) act(session, 'open chest', chest, EHexActionType.OPEN, HEXOBJECT_KEYS.HAND);
   stepAside(session, 'step');
-  const portalAt = getHexNeighbors(session.world.heroCoordinates!).find((hex) =>
-    standable(session.world, tileAt(session.world, hex)),
-  );
-  if (portalAt) commit(session, 'open portal', openPortalWorld(runOf(session), portalAt));
   placeQuestEntrance(session);
   stepAside(session, 'last step');
   return session;

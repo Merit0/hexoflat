@@ -1,3 +1,4 @@
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { apiClient } from '@/api/client';
@@ -129,7 +130,7 @@ describe('world persistence: the world is the server document', () => {
       ),
     );
     served.heroCoordinates = { ...heroTile.coordinates };
-    const squadId = `${squadTile.coordinates.columnIndex}:${squadTile.coordinates.rowIndex}:skeleton-pack`;
+    const squadId = `${coordinateKey(squadTile.coordinates)}:skeleton-pack`;
     served.engagement = {
       squadId,
       squadIds: [squadId],

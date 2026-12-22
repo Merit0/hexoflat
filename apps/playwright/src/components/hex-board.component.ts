@@ -1,3 +1,4 @@
+import { coordinateKey } from '@framework/coordinate-key';
 import { expect } from '@playwright/test';
 import { BaseComponent } from '@framework/base-component';
 import {
@@ -21,8 +22,8 @@ export interface SquadFight {
 
 export type ExitSide = 'N' | 'S' | 'W' | 'E';
 
-function coordinateKey(coordinates: TestHexCoordinates | null): string {
-  return coordinates ? `${coordinates.columnIndex}:${coordinates.rowIndex}` : 'none';
+function positionKey(at: TestHexCoordinates | null): string {
+  return at ? coordinateKey(at) : 'none';
 }
 
 export class HexBoardComponent extends BaseComponent {
@@ -309,7 +310,7 @@ export class HexBoardComponent extends BaseComponent {
     for (const candidate of await this.getNeighbors(from)) {
       await this.clickTile(candidate);
     }
-    expect(coordinateKey(await this.getHeroCoordinates())).toBe(coordinateKey(from));
+    expect(positionKey(await this.getHeroCoordinates())).toBe(coordinateKey(from));
   }
 
   async moveAdjacentTo(target: TestHexCoordinates, maxSteps = 20): Promise<void> {
@@ -470,7 +471,7 @@ export class HexBoardComponent extends BaseComponent {
   }
 
   async verifyHeroMovedAwayFrom(previous: TestHexCoordinates): Promise<void> {
-    expect(coordinateKey(await this.getHeroCoordinates())).not.toBe(coordinateKey(previous));
+    expect(positionKey(await this.getHeroCoordinates())).not.toBe(coordinateKey(previous));
   }
 
   async verifyHeroSettledAt(expected: TestHexCoordinates): Promise<void> {

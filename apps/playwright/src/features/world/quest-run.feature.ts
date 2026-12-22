@@ -1,3 +1,4 @@
+import { coordinateKey } from '@framework/coordinate-key';
 import { expect } from '@playwright/test';
 import { BaseFeature } from '@framework/base-feature';
 import { CampingMapPage } from '@pages/camping-map.page';
@@ -77,10 +78,10 @@ export class QuestRunFeature extends BaseFeature {
   async stepOnAnyFreshHex(): Promise<void> {
     await this.step('Step to any hex not walked before', async () => {
       const before = await this.field.read();
-      const walked = new Set(before.pathHexes.map((hex) => `${hex.columnIndex}:${hex.rowIndex}`));
+      const walked = new Set(before.pathHexes.map((hex) => coordinateKey(hex)));
       const target = await this.roomiest(
         this.forward(before).filter(
-          (cell) => !cell.footprint && !walked.has(`${cell.hex.columnIndex}:${cell.hex.rowIndex}`),
+          (cell) => !cell.footprint && !walked.has(coordinateKey(cell.hex)),
         ),
       );
       if (!target) throw new Error('Nothing to step on');

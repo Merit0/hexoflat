@@ -3,12 +3,12 @@ import type { Presence } from '@hexoflat/engine/aggregates/progress-state';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { NoArrivalError, requireArrival } from '@hexoflat/engine/world/board-arrival';
 
-type Board = Pick<ServerWorld, 'locationKey' | 'mapId' | 'heroCoordinates'>;
+type Board = Pick<ServerWorld, 'locationKey' | 'map' | 'heroCoordinates'>;
 
 export function publicHeroPlaceOf(board: Board): Presence {
   const at = board.heroCoordinates;
-  if (!at) throw new NoArrivalError('PRESENCE', board.locationKey, board.mapId);
-  return { locationKey: board.locationKey, mapId: board.mapId, coordinates: { ...at } };
+  if (!at) throw new NoArrivalError('PRESENCE', board.locationKey, board.map.id);
+  return { locationKey: board.locationKey, mapId: board.map.id, coordinates: { ...at } };
 }
 
 export function returnCellOf(board: Board): IHexCoordinates | null {

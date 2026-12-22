@@ -49,7 +49,7 @@ function storeState() {
   const served = fakeStoredWorldOf(world.currentLocationKey);
   return {
     locationKey: world.currentLocationKey,
-    mapIsServed: world.currentMapId !== null && world.currentMapId === served?.mapId,
+    mapIsServed: world.currentMapId !== null && world.currentMapId === served?.map.id,
     mapId: world.currentMapId === null ? null : 'set',
     failed: world.worldLoadFailed,
     descriptor: world.descriptor?.kind ?? null,

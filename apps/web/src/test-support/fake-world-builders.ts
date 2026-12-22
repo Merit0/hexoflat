@@ -34,7 +34,7 @@ export const clientWorld = (held: ServerWorld, reach: WorldReach = []) =>
 export const clientEngagement = (held: ServerWorld) => projectEngagementForClient(held.engagement);
 
 export function fixtureReach(held: ServerWorld, mover: PlayerAggregates): WorldReach {
-  return mover.progress.presence?.mapId === held.mapId ? worldReachOf(held, mover) : [];
+  return mover.progress.presence?.mapId === held.map.id ? worldReachOf(held, mover) : [];
 }
 
 export function fakeKnowledgeStep(

@@ -2,12 +2,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
 import { apiClient } from '@/api/client';
-import { PlayerSocket, type PlayerEnvelope } from '@/services/player/player-socket';
 import { cachedServerWorld } from '@/services/player/world-sync';
 import { returnFromQuest } from '@/services/quests/quest-run-commands';
 import { applyQuestRun, resetQuestRun } from '@/services/quests/quest-run-projection';
-import { resetDelves } from '@/services/delves/reset-delves';
-import { fakeEnsureWorld, fakePresence, snapshot } from '@/test-support/fake-player-server';
+import { fakeEnsureWorld } from '@/test-support/fake-player-server';
 import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { useQuestRunActions } from '@/composables/use-quest-run-actions';
 import { useWorldMapStore } from '@/stores/world-map-store';
@@ -60,22 +58,6 @@ function standIn(locationKey: 'silesia' | 'camping') {
   const world = useWorldMapStore();
   world.goToLocation(locationKey);
   return world;
-}
-
-function replayedReset() {
-  vi.spyOn(PlayerSocket.prototype, 'sendWorld').mockImplementationOnce((envelope: PlayerEnvelope) =>
-    Promise.resolve({
-      commandId: envelope.commandId,
-      result: 'applied' as const,
-      replayed: true,
-      reach: [],
-      revealed: [],
-      hero: fakePresence(),
-      effects: [],
-      events: [],
-      aggregates: snapshot().aggregates,
-    }),
-  );
 }
 
 function travelResult(travel: unknown, touched: unknown[]): WorldCommandResult {
@@ -135,25 +117,6 @@ describe('refetching the served world with a malformed board snapshot', () => {
     await expect(useQuestRunActions().returnToCamp()).resolves.toBe(true);
 
     expect(useWorldMapStore().currentLocationKey).toBe('camping');
-  });
-
-  it('REQ-CMD-04 a replayed delve reset recovers a malformed GET snapshot from ensure', async () => {
-    standIn('camping');
-    replayedReset();
-    malformedGet();
-
-    await expect(resetDelves()).resolves.toBe(true);
-
-    expect(useWorldMapStore().currentLocationKey).toBe('camping');
-  });
-
-  it('REQ-CMD-04 a replayed delve reset ends without a rejection when every refetch is malformed', async () => {
-    standIn('camping');
-    replayedReset();
-    malformedGet();
-    malformedEnsure();
-
-    await expect(resetDelves()).resolves.toBe(false);
   });
 });
 

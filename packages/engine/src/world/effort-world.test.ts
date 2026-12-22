@@ -35,7 +35,7 @@ function watched(run: WorldRun) {
 
 function scene(will = 0, locationKey: 'silesia' | 'camping' = 'silesia'): WorldRun {
   const world = createServerWorld(locationKey, 'effort-map', SECRET, HERO, NO_GEAR, testGame());
-  world.map = testBoard({ id: 'effort', width: 7, height: 7, background: 'ground.png' });
+  world.map = testBoard({ id: 'effort-map', width: 7, height: 7, background: 'ground.png' });
   for (const tile of world.map.cells) tile.isRevealed = true;
   teleportHero(world, { ...START });
   const run = runOf(world, { progress: emptyProgressState(HERO) });
@@ -198,7 +198,7 @@ describe('REQ-DELVE-020 a refused effort step', () => {
     teleportHero(moved.world, { columnIndex: 3, rowIndex: 3 });
     expectRefused(moved, () => correct(moved), 'EFFORT_CHALLENGE_NOT_FOUND');
     const elsewhere = asked(scene());
-    elsewhere.world.mapId = 'another-map';
+    openOf(elsewhere).mapId = 'another-map';
     expectRefused(elsewhere, () => correct(elsewhere), 'EFFORT_CHALLENGE_NOT_FOUND');
     const never = scene();
     expectRefused(

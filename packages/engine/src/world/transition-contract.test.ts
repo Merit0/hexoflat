@@ -112,7 +112,6 @@ describe('REQ-TR-04 travel and delve code name no gate target by key', () => {
     'world/resolve-transition.ts',
     'world/hero-placement.ts',
     'map/transition-contract-of.ts',
-    'dimensions/world-connections.ts',
     'delves/delve-commands.ts',
     'delves/delve-record.ts',
     'content/delves/validate-delves.ts',

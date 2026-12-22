@@ -19,7 +19,7 @@ Map action destinations flow through `knowledge-controller.ts`; do not add Treas
 - Quest hover reads its field objects (border, portal, chest, and ground loot). Empty or fogged cells return no object. The shared tooltip renders only in a quest context.
 
 - Quest run state (2026-11-16): `questRunKnown` (`services/quests/quest-run-projection.ts`) is true once the server answered whether a run exists; `use-quest-map-route.ts` redirects away from `/world/treasure-seeker-map` (`TREASURE_SEEKER_MAP_KEY`) only after that, so a reload on the quest URL is not bounced before the restore. Leaving the quest field goes to the location of `inventorySession.presence` (the server's camp place), never a hard-coded `camping`. `dispatchHexAction` (`knowledge-controller.ts`) wraps only actions with a destination in `runObjectTransition`; ordinary actions run while a gate ENTER is pending.
-- Inventory tool activation (WB-1g): equipped tools anchor at `questRun.position` on quest boards. Battle uses its dedicated hand handler. On world boards, Return Scroll use sends a portal request directly and uses the action banner for refusals.
+- Inventory tool activation (WB-1g): equipped tools anchor at `questRun.position` on quest boards. Battle uses its dedicated hand handler. On world boards no equipped token has a USE button until its token group returns.
 
 ## Active-map ownership (2026-11-15)
 

@@ -20,7 +20,7 @@ function board(kinds: ReadonlySet<EHexobjectGroup> = ALL_TOKEN_KINDS) {
   const game = testGame(kinds);
   const [a, b] = [testCell(A), testCell(B)];
   const map = testBoard({ id: 'b', cells: [a, b] }, game);
-  game.load({ mapId: 'b', map });
+  game.load({ map });
   return { game, map, a, b };
 }
 

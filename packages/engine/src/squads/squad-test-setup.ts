@@ -46,7 +46,6 @@ export function squadWorld(options: FixtureOptions): HexEngineState {
         controlledBy: null,
         coordinates: { ...options.hero },
         heroSteps: 0,
-        portal: null,
       },
     },
     knowledge,

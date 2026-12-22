@@ -209,35 +209,6 @@ exports[`the hero position in API answers (real Postgres) > REQ-HERO-04 every en
     },
   },
   {
-    "code": null,
-    "hero": {
-      "coordinates": "8:5",
-      "locationKey": "camping",
-      "mapId": "board#1",
-    },
-    "name": "reset delves",
-    "presence": {
-      "coordinates": "8:5",
-      "locationKey": "camping",
-      "mapId": "board#1",
-    },
-    "result": "applied",
-    "touched": [],
-    "travel": {
-      "coordinates": "8:5",
-      "locationKey": "camping",
-      "mapId": "board#1",
-    },
-  },
-  {
-    "name": "snapshot after reset",
-    "view": {
-      "coordinates": "8:5",
-      "locationKey": "camping",
-      "mapId": "board#1",
-    },
-  },
-  {
     "name": "stored presence",
     "presence": {
       "coordinates": "8:5",

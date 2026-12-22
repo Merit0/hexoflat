@@ -45,7 +45,7 @@ function placeRock(map: HexMapModel) {
 function builderBoard(game: GameBoards): LoadedBoard {
   const map = testBoard({ id: 'reg-builder', width: 2, height: 1 }, game);
   placeNewTestToken(map, map.cells[0], HEXOBJECT_KEYS.TREE);
-  return { mapId: 'reg-builder', map };
+  return { map };
 }
 
 function assembledBoard(game: GameBoards): LoadedBoard {
@@ -59,14 +59,14 @@ function assembledBoard(game: GameBoards): LoadedBoard {
       cellAt: () => ({ exists: true }),
     }),
   );
-  return { mapId: 'reg-assembly', map };
+  return { map };
 }
 
 function jsonBoard(game: GameBoards): LoadedBoard {
   const scratch = testBoard({ id: 'reg-json', width: 2, height: 1 });
   placeNewTestToken(scratch, scratch.cells[1], HEXOBJECT_KEYS.ROCK);
   const json = JSON.parse(JSON.stringify(scratch.toJSON())) as ISerializedHexMap;
-  return { mapId: 'reg-json', map: boardFromJson(json, scratch, game.tokens) };
+  return { map: boardFromJson(json, scratch, game.tokens) };
 }
 
 const UNREGISTERED_BOARDS: [string, () => HexMapModel][] = [
@@ -83,7 +83,7 @@ const UNREGISTERED_BOARDS: [string, () => HexMapModel][] = [
 function delveRecord() {
   return openDelve(emptyDelves(), {
     heroId: HERO,
-    entranceId: 'silesia.10-3',
+    entranceId: 'silesia.10:3',
     secret: SEED,
     profile: PROFILE,
   }).record;
@@ -183,7 +183,7 @@ describe('REQ-REG-07 an unloaded board keeps only ids', () => {
     const field = createServerWorld('cave', 'reg-cave', SEED, HERO, NO_GEAR, game);
     const homeToken = placeRock(home.map);
     const fieldToken = placeRock(field.map);
-    game.unload(home.mapId);
+    game.unload(home.map.id);
     expect(game.tokens.size).toBe(1);
     expect(game.tokenById(fieldToken.id)).toBe(fieldToken);
     expect(game.tokenById(homeToken.id)).toBeNull();
@@ -196,7 +196,7 @@ describe('REQ-REG-07 an unloaded board keeps only ids', () => {
     const home = createServerWorld('camping', 'reg-camp', SEED, HERO, NO_GEAR, game);
     const { id } = placeRock(home.map);
     const [tile] = home.map.cells;
-    game.unload(home.mapId);
+    game.unload(home.map.id);
     const notLoaded = expect.objectContaining({ code: 'BOARD_NOT_LOADED' }) as Error;
     expect(() => tokenOn(home.map, tile)).toThrow(notLoaded);
     expect(() => tokenOnBoard(home.map, id)).toThrow(notLoaded);
@@ -212,7 +212,7 @@ describe('REQ-REG-07 an unloaded board keeps only ids', () => {
     const game = testGame();
     const home = createServerWorld('camping', 'reg-camp', SEED, HERO, NO_GEAR, game);
     const loaded = home.map.toJSON();
-    game.unload(home.mapId);
+    game.unload(home.map.id);
     expect(home.map.toJSON()).toEqual(loaded);
   });
 });

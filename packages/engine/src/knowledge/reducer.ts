@@ -1,3 +1,4 @@
+import { coordinateKey } from '../utils/hex-utils';
 import { EDimension } from '../dimensions/dimensions';
 import type { KnowledgeAction, KnowledgeCommand, KnowledgeContext } from './commands';
 import type { HallSession, KnowledgeState } from './state';
@@ -118,9 +119,7 @@ function transition(
   }
   if (action.kind === 'step') {
     if (!willZoneCharges(ctx)) return true;
-    const ref = action.target
-      ? `${action.target.columnIndex}:${action.target.rowIndex}`
-      : ctx.mapId;
+    const ref = action.target ? coordinateKey(action.target) : ctx.mapId;
     const spent = spendWill(state, stepCost(ctx, ctx.step), 'step', ref);
     willEvents.push(...spent.events);
     if (!spent.ok) return false;

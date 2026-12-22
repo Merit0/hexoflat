@@ -19,7 +19,6 @@ import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import type { WorldClientHint } from '@hexoflat/engine/world/server-ports';
 import {
   ensurePresence,
-  refusedWorldCommand,
   sendWorldCommand,
   type WorldCommandResult,
 } from '@/services/inventory/inventory-sync';
@@ -208,15 +207,4 @@ export function keepStaleAnswer(result: WorldCommandResult): void {
   if (!result.ok) return;
   installTravelledWorlds(result);
   reportStaleAnswer(result.mapId);
-}
-
-type PortalAt = { locationKey: LocationKey; mapId: string; from: IHexCoordinates };
-
-export async function portalCommandOnServer(
-  at: PortalAt,
-  type: 'WORLD_PORTAL_OPEN' | 'WORLD_PORTAL_ENTER' | 'WORLD_PORTAL_CLOSE',
-  payload: Record<string, unknown> = {},
-): Promise<WorldCommandResult> {
-  if (!(await ensurePresence(at))) return refusedWorldCommand(HERO_ELSEWHERE, at.mapId);
-  return sendWorldCommand(type, { expectedMapId: at.mapId, ...payload });
 }

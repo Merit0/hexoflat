@@ -9,7 +9,6 @@ import {
   isSurfaceLocation,
 } from './location-key';
 import { CONTENT } from '../content/content-map';
-import { returnPortalConnects } from '../dimensions/world-connections';
 import {
   tileTransitionContract,
   transitionContractOf,
@@ -162,19 +161,13 @@ describe('board catalogue characterization: gates, portals and delves', () => {
     });
   });
 
-  it('lets the return portal open everywhere but the camp', () => {
-    expect(LOCATION_KEYS.filter(returnPortalConnects)).toEqual(
-      LOCATIONS.filter((key) => key !== 'camping'),
-    );
-  });
-
   it('returns from a delve to the board of the entrance used', () => {
     const north = delveEntranceId('silesia-north', { columnIndex: 10, rowIndex: 3 });
     expect(delveEntranceLocation(north)).toBe('silesia-north');
     expect(delveEntranceLocation(delveEntranceId('silesia', { columnIndex: 1, rowIndex: 2 }))).toBe(
       'silesia',
     );
-    expect(() => delveEntranceLocation('atlantis.1-2')).toThrow(/no known location/);
+    expect(() => delveEntranceLocation('atlantis.1:2')).toThrow(/no known location/);
   });
 
   it('opens the delve fixture from the first drawn entrance of silesia', () => {

@@ -2,10 +2,9 @@ import { z } from 'zod';
 import { Complexity } from '../enums/complexity';
 import type { ISerializedHexMap, ISerializedHexTile } from '../map/models/hex-map-model';
 import { coordinateKey, parseCoordinateKey } from '../utils/hex-utils';
+import { cellKeySchema } from './cell-key';
 import { EXIT_SIDES } from './exits';
 import { TERRAIN_IDS } from './terrain';
-
-const cellKeySchema = z.string().regex(/^\d+:\d+$/);
 
 export const boardDocumentCellSchema = z.strictObject({
   isRevealed: z.literal(true).optional(),
@@ -24,6 +23,21 @@ export const boardDocumentSchema = z.strictObject({
   cells: z.record(cellKeySchema, boardDocumentCellSchema),
 });
 export type BoardDocument = z.infer<typeof boardDocumentSchema>;
+
+const serializedTileSchema = z.strictObject({
+  coordinates: z.strictObject({
+    columnIndex: z.number().int().nonnegative(),
+    rowIndex: z.number().int().nonnegative(),
+  }),
+  isRevealed: z.boolean().optional(),
+  cellType: z.enum(TERRAIN_IDS).optional(),
+  mapConnector: z.enum(EXIT_SIDES).optional(),
+});
+
+export const serializedHexMapSchema: z.ZodType<ISerializedHexMap> = z.strictObject({
+  ...boardDocumentSchema.omit({ cells: true }).shape,
+  tiles: z.array(serializedTileSchema),
+});
 
 export class BoardDocumentError extends Error {
   readonly code = 'BOARD_DOCUMENT_INVALID';
@@ -44,7 +58,7 @@ function cellOf(tile: ISerializedHexTile): BoardDocumentCell {
 
 export function boardDocumentOf(json: ISerializedHexMap): BoardDocument {
   const cells: BoardDocument['cells'] = {};
-  for (const tile of json.tiles) cells[coordinateKey(tile.coordinates!)] = cellOf(tile);
+  for (const tile of json.tiles) cells[coordinateKey(tile.coordinates)] = cellOf(tile);
   return {
     name: json.name,
     width: json.width,

@@ -99,7 +99,7 @@ export async function saveWorldDocument(tx: Tx, expeditionId: string, world: Ser
   await writeServerDocument(
     tx,
     expeditionId,
-    worldDocumentKey(world.mapId),
+    worldDocumentKey(world.map.id),
     JSON.stringify(serializeWorldDocument(world)),
   );
 }
@@ -131,7 +131,7 @@ export async function loadWorldDocument(
         presence: input.presence,
       },
     );
-    const record = openDelveAt(input.delves, world.mapId);
+    const record = openDelveAt(input.delves, world.map.id);
     if (record && ensureDelveEntryPuzzle(world, record)) {
       await saveWorldDocument(tx, input.expeditionId, world);
     }

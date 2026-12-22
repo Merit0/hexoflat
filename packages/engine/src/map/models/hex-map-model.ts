@@ -4,10 +4,13 @@ import { plainCopy } from '../../utils/plain-copy';
 import { IHexCoordinates } from '../interfaces/hex-tile-config-interface';
 import { DEFAULT_TERRAIN, type TerrainId } from '../../boards/terrain';
 import type { ExitSide } from '../../boards/exits';
+import type { BoardId } from '../../boards/board-id';
+import { assertBoardCells, requireBoardId } from '../../boards/board-structure';
+
 export type TFogPolicy = 'FOG' | 'ALL_REVEALED';
 
 export interface ISerializedHexTile {
-  coordinates?: IHexCoordinates;
+  coordinates: IHexCoordinates;
   isRevealed?: boolean;
   cellType?: TerrainId;
   mapConnector?: ExitSide;
@@ -39,7 +42,7 @@ export interface BoardSpec extends BoardIdentity {
 }
 
 export default class HexMapModel {
-  readonly id: string;
+  readonly id: BoardId;
   readonly mapId: string;
   readonly name: string;
   readonly width: number;
@@ -50,7 +53,8 @@ export default class HexMapModel {
   readonly cells: readonly HexTileModel[];
 
   constructor(spec: BoardSpec) {
-    this.id = spec.id;
+    this.id = requireBoardId(spec.id);
+    assertBoardCells(this.id, spec.cells);
     this.mapId = spec.mapId;
     this.name = spec.name ?? '';
     this.width = spec.width;

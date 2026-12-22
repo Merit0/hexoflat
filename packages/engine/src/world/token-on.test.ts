@@ -42,8 +42,8 @@ describe('REQ-TOK-02 tokenOn reads the token of a cell from the game registry', 
 
   it('REQ-TOK-02 a board without a loaded game throws BOARD_NOT_LOADED', () => {
     const { game, map, top } = boardWithToken();
-    game.load({ mapId: 'token-on', map });
-    game.unload('token-on');
+    game.load({ map });
+    game.unload(map.id);
     expect(() => tokenOn(map, top)).toThrow(BoardNotLoadedError);
   });
 });

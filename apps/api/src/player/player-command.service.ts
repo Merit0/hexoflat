@@ -458,7 +458,7 @@ export class PlayerCommandService {
         ...(prior.reason ? { code: prior.reason } : {}),
         replayed: true,
         events,
-        ...(current ? playerReach(current, mover, replayedReveal(events, current.mapId)) : {}),
+        ...(current ? playerReach(current, mover, replayedReveal(events, current.map.id)) : {}),
         aggregates: projectAll(loaded),
       };
     }

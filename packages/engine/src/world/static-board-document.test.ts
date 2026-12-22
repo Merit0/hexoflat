@@ -5,7 +5,6 @@ import { BOARD_TABLE_RULES } from '../content/board-rules.content';
 import { staticRecipe } from '../content/boards/recipes/static-recipe';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { canEnter, HERO_ARRIVAL } from '../boards/board-queries';
-import { placeReturnPortal } from '../portal/portal-placement';
 import { MapRegistry, type MapDefinition } from '../registry/world-map-registry';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { staleWorldOf, type ServerWorld } from './server-world';
@@ -17,10 +16,14 @@ import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { heroTileOn } from './hero-presence-test-setup';
 import { presenceOn } from './board-arrival';
-import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
+import {
+  deserializeWorldDocument,
+  serializeWorldDocument,
+  staticWorldDocumentSchema,
+} from './static-board-document';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { productionGame, putTestToken, testGame } from './game-boards-test-setup';
-import { boardCellsWithTokens, tokenIdOn } from './token-commands';
+import { productionGame, testGame } from './game-boards-test-setup';
+import { boardCellsWithTokens } from './token-commands';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-s3';
@@ -156,6 +159,13 @@ describe('REQ-SAVE-30 saved token stacks return to a static board through the cr
     expect(() => load(save(silesia()), { stacks })).toThrow(SaveDocumentInvalidError);
   });
 
+  it('REQ-BOARD-016 a revealed cell the unchanged drawing lacks is a damaged save', () => {
+    const stored = staticWorldDocumentSchema.parse(save(silesia()));
+    const board = { ...stored.board, revealed: ['0:40'] };
+
+    expect(() => load({ ...stored, board })).toThrow(SaveDocumentInvalidError);
+  });
+
   it('REQ-SAVE-30 a stack on a cell a newer drawing lost is dropped with a warning', () => {
     const stored = save(silesia());
     redrawSilesia([{ at: SOUTH_EXIT, symbol: '^' }]);
@@ -206,7 +216,7 @@ describe('STATIC-BOARD:state content versions (M5)', () => {
   it('STATIC-BOARD:state a static document is never stale for a content version', () => {
     const stored = save(silesia());
     expect(staleWorldOf(stored)).toBeNull();
-    expect(load(stored).mapId).toBe('silesia-map');
+    expect(load(stored).map.id).toBe('silesia-map');
   });
 });
 
@@ -218,10 +228,13 @@ describe('STATIC-BOARD:state tokens created during play (M6)', () => {
     const ids: string[] = [];
     const placeAndRemove = (target: ServerWorld) => {
       const spot = target.heroCoordinates!;
-      expect(placeReturnPortal(target.map, spot)).not.toBeNull();
-      const portal = tileAt(target, spot)!;
-      ids.push(tokenIdOn(target.map, portal)!);
-      putTestToken(target.map, portal, null);
+      const { croupier } = GameBoards.ofBoard(target.map);
+      const placed = croupier.placeNewToken(target.map, spot, (id) =>
+        HexObjectFactory.create(id, HEXOBJECT_KEYS.HOMELAND_GATE),
+      );
+      if (placed.kind === 'REFUSED') throw new Error('REFUSED');
+      ids.push(placed.token.id);
+      croupier.removeToken(target.map, placed.token.id);
     };
     placeAndRemove(world);
     placeAndRemove(camp);

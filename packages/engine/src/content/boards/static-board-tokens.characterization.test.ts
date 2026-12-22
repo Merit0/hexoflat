@@ -1,3 +1,4 @@
+import { coordinateKey } from '../../utils/hex-utils';
 import { describe, expect, it } from 'vitest';
 import { EHexobjectGroup, type THexobject } from '../../abstraction/hexobject-abstraction';
 import type HexMapModel from '../../map/models/hex-map-model';
@@ -33,7 +34,7 @@ function boardTokens(map: HexMapModel) {
   });
   const tokens = placed.map(
     ({ tile, hexobject }) =>
-      `${tile.coordinates.columnIndex}:${tile.coordinates.rowIndex} ${hexobject.hexobjectKey}${overridesOf(hexobject)}`,
+      `${coordinateKey(tile.coordinates)} ${hexobject.hexobjectKey}${overridesOf(hexobject)}`,
   );
   const shown = placed.map(({ tile, hexobject }) => {
     const object = Object.fromEntries(

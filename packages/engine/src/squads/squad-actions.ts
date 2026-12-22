@@ -4,7 +4,7 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import type { HeroState } from '../hero-movement/hero-state';
 import type { KnowledgeState } from '../knowledge/state';
 import type { InventoryState } from '../inventory/inventory-state';
-import type { PortalLocation } from '../portal/portal-rules';
+import type { LocationKey } from '../registry/location-key';
 import { approachDirection } from './approach-direction';
 import type { Engagement, SquadRejection } from './engagement';
 import { compositionKnown, findSquad, isAdjacent, type PlacedSquad } from './squad-state';
@@ -12,7 +12,7 @@ import { croupierOf } from '../world/game-boards';
 
 export interface SquadWorld {
   map: HexMapModel;
-  location?: Pick<PortalLocation, 'locationKey'>;
+  location?: { locationKey: LocationKey };
   heroes: Record<string, HeroState>;
   knowledge?: KnowledgeState;
   engagement?: Engagement;

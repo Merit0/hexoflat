@@ -15,7 +15,9 @@ import { coordinateKey } from '../utils/hex-utils';
 import { boardJsonOf, type BoardDocument } from '../boards/board-document';
 
 import { boardFromJson } from './game-boards';
+import { assertCatalogueConnectors } from '../content/boards/board-connectors';
 import type { SavedStack } from './restore-placement';
+import { readSaveDocument } from './save-document-error';
 
 interface BoardPlace {
   locationKey: LocationKey;
@@ -72,7 +74,7 @@ export function openBoard(
   if (!('heroId' in ctx)) throw new Error(`openBoard ${source.kind} needs a hero context`);
   const mapId = sourceMapIdOf(source);
   const world = game.open(mapId, (into) => openInto(source, ctx, into));
-  if (ctx.presence?.mapId === world.mapId)
+  if (ctx.presence?.mapId === world.map.id)
     standHeroAt(world, presenceCellOf(source, world, ctx.presence.coordinates));
   return world;
 }
@@ -96,6 +98,7 @@ function sourceMapIdOf(source: Exclude<BoardSource, VisitSource>): string | null
 }
 
 function registered<T extends { map: HexMapModel }>(game: GameBoards, board: T): T {
+  assertCatalogueConnectors(board.map);
   game.tokens.adopt(board.map);
   return board;
 }
@@ -110,14 +113,14 @@ function openInto(
     case 'STATIC': {
       const { locationKey, mapId, worldSeed } = source;
       return buildServerWorld(
-        { locationKey, mapId, worldSeed, sight },
+        { locationKey, worldSeed, sight },
         registered(game, MapRegistry.get(locationKey).create({ boardId: mapId, seed: worldSeed })),
       );
     }
     case 'RECIPE': {
       const { locationKey, mapId, worldSeed, recipe, params, pipelineVersion } = source;
       return buildServerWorld(
-        { locationKey, mapId, worldSeed, sight },
+        { locationKey, worldSeed, sight },
         registered(
           game,
           runBoardPipeline(recipe, { boardId: mapId, seed: worldSeed, params, pipelineVersion }),
@@ -138,14 +141,19 @@ function openInto(
 
 function openVisitBoard(source: VisitSource, game: GameBoards): ServerWorld {
   const { locationKey, mapId, worldSeed, board } = source;
-  return game.open(mapId, (into) => ({
-    locationKey,
-    mapId,
-    worldSeed,
-    owner: 'VISIT',
-    descriptor: null,
-    map: boardFromJson(boardJsonOf(board), { id: mapId, mapId: locationKey }, into.tokens),
-    heroCoordinates: null,
-    engagement: null,
-  }));
+  return readSaveDocument('visit board', () =>
+    game.open(mapId, (into) => {
+      const map = boardFromJson(boardJsonOf(board), { id: mapId, mapId: locationKey }, into.tokens);
+      assertCatalogueConnectors(map);
+      return {
+        locationKey,
+        worldSeed,
+        owner: 'VISIT',
+        descriptor: null,
+        map,
+        heroCoordinates: null,
+        engagement: null,
+      };
+    }),
+  );
 }

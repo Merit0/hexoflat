@@ -86,7 +86,7 @@ function ensureRequests(): string[] {
 function holdHeroInCave(): string {
   fakeEnsureWorld('cave');
   fakeStandIn('cave');
-  return fakeStoredWorldOf('cave')!.mapId;
+  return fakeStoredWorldOf('cave')!.map.id;
 }
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));

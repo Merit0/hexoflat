@@ -216,7 +216,7 @@ export function enterDelveFixture(
     { type: 'ENTER_DELVE', payload: { heroId, entranceId } },
     {
       dayId: gameDayAt(progress.day, now).day.id,
-      mapId: surface.mapId,
+      mapId: surface.map.id,
       secret: surface.worldSeed,
       profile: delveProfileOf(entrance.profileId),
       holdsLevel: (mapId) => run.holdsLevel(mapId),

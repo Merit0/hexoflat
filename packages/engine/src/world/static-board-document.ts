@@ -20,10 +20,11 @@ import { buildServerWorld, worldDropContext, type ServerWorld } from './server-w
 import { boardOwnerSchema } from './board-owner';
 import type { GameBoards } from './game-boards';
 import { BOARD_WORLD_FORMAT, documentFormatOf } from './world-document-format';
-import { SaveDocumentInvalidError, SaveFormatUnsupportedError } from './save-document-error';
+import { readSaveDocument, SaveFormatUnsupportedError } from './save-document-error';
 import { BoardDocumentError } from '../boards/board-document';
 import { readBoardWorld, writeBoardWorld, type BoardWorldDocument } from './board-world-document';
 import { returnHexOf } from './hero-presence';
+import { assertCatalogueConnectors } from '../content/boards/board-connectors';
 import { restoreStacks, type SavedStack } from './restore-placement';
 import { boardCellsWithTokens } from './token-commands';
 
@@ -67,11 +68,11 @@ export function serializeWorldDocument(world: ServerWorld): WorldDocument {
   if (!drawing) return writeBoardWorld(world);
   const schemaVersion = hashStaticDrawing(drawing);
   if (drawnHashOf(world) !== schemaVersion)
-    throw new Error(`World ${world.mapId} was built from an older drawing; rebuild it first`);
+    throw new Error(`World ${world.map.id} was built from an older drawing; rebuild it first`);
   return {
     format: STATIC_WORLD_FORMAT,
     locationKey: world.locationKey,
-    mapId: world.mapId,
+    mapId: world.map.id,
     owner: world.owner,
     worldSeed: world.worldSeed,
     dropContext: worldDropContext(world),
@@ -134,7 +135,6 @@ function loadStaticWorld(
   const { map, descriptor } = buildServerWorld(
     {
       locationKey,
-      mapId,
       worldSeed,
       sight: { equip: {} },
     },
@@ -144,13 +144,12 @@ function loadStaticWorld(
     if (!drawingChanged) throw new BoardDocumentError(reason);
     drop(reason);
   };
-  applyStaticBoardState(map, doc.board);
+  applyStaticBoardState(map, doc.board, dropMissing);
   restoreStacks(map, stacks, dropMissing);
   const { dropContext } = doc;
   const { entryPuzzle } = doc;
   return {
     locationKey: doc.locationKey,
-    mapId: doc.mapId,
     owner: doc.owner,
     map,
     descriptor,
@@ -165,6 +164,11 @@ function loadStaticWorld(
   };
 }
 
+function withKnownConnectors(world: ServerWorld): ServerWorld {
+  assertCatalogueConnectors(world.map);
+  return world;
+}
+
 export function deserializeWorldDocument(
   raw: unknown,
   options: {
@@ -176,20 +180,12 @@ export function deserializeWorldDocument(
 ): ServerWorld {
   const { game, stacks = [] } = options;
   const format = requireWorldDocumentFormat(raw);
-  try {
-    if (format === BOARD_WORLD_FORMAT) return readBoardWorld(raw, game, stacks);
+  return readSaveDocument(format, () => {
+    if (format === BOARD_WORLD_FORMAT)
+      return withKnownConnectors(readBoardWorld(raw, game, stacks));
     const { mapId, locationKey } = raw as { mapId?: unknown; locationKey?: unknown };
-    return loadStaticWorld(
-      raw,
-      options.sight,
-      (reason) =>
-        options.warn?.(`World ${String(mapId)} (${String(locationKey)}) dropped ${reason}`),
-      game,
-      stacks,
-    );
-  } catch (error) {
-    if (error instanceof z.ZodError || error instanceof BoardDocumentError)
-      throw new SaveDocumentInvalidError(format, error);
-    throw error;
-  }
+    const drop = (reason: string) =>
+      options.warn?.(`World ${String(mapId)} (${String(locationKey)}) dropped ${reason}`);
+    return withKnownConnectors(loadStaticWorld(raw, options.sight, drop, game, stacks));
+  });
 }

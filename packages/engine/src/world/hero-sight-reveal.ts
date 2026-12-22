@@ -6,9 +6,9 @@ import { coordinateKey } from '../utils/hex-utils';
 import { boardKeepsFog } from './board-fog';
 import type { ServerWorld } from './server-world';
 
-export type FogRevealReason = 'arrival' | 'step' | 'portal' | 'respawn' | 'chest';
+export type FogRevealReason = 'arrival' | 'step' | 'respawn' | 'chest';
 
-type FogWorld = Pick<ServerWorld, 'mapId' | 'map' | 'descriptor' | 'locationKey'>;
+type FogWorld = Pick<ServerWorld, 'map' | 'descriptor' | 'locationKey'>;
 
 export function hiddenCellsOf(map: HexMapModel): Set<string> {
   return new Set(
@@ -26,7 +26,7 @@ export function fogRevealedSince(
     .filter((tile) => tile.isRevealed && hidden.has(coordinateKey(tile.coordinates)))
     .map((tile) => ({ ...tile.coordinates }));
   return coords.length
-    ? [{ type: 'FOG_REVEALED', payload: { mapId: world.mapId, coords, reason } }]
+    ? [{ type: 'FOG_REVEALED', payload: { mapId: world.map.id, coords, reason } }]
     : [];
 }
 

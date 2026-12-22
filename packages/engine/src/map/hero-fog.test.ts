@@ -8,7 +8,7 @@ import {
   rollFor,
   typeOf,
 } from '../tokens/equipment/generator/generator-test-setup';
-import { hexDistance } from '../utils/hex-utils';
+import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { heroFogRadius, revealHeroSight } from './hero-fog';
 import { testBoard } from '../world/game-boards-test-setup';
 
@@ -55,10 +55,9 @@ describe('A01 hero sight', () => {
         (tile) => tile.isRevealed === (tile === explored || hexDistance(at, tile.coordinates) <= 3),
       ),
     ).toBe(true);
-    expect(
-      new Set(revealed.map((coordinate) => `${coordinate.columnIndex}:${coordinate.rowIndex}`))
-        .size,
-    ).toBe(revealed.length);
+    expect(new Set(revealed.map((coordinate) => coordinateKey(coordinate))).size).toBe(
+      revealed.length,
+    );
   });
 
   it('EA-16: fog is implemented, rolls for helms, and reaches its stat reader', () => {

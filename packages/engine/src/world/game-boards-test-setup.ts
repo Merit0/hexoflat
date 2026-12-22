@@ -78,8 +78,10 @@ export function testBoard(spec: TestBoard = {}, game: GameBoards = testGame()): 
   return game.tokens.adopt(new HexMapModel({ ...spec, id, mapId, width, height, cells: tiles }));
 }
 
-export function testCell(coordinates?: IHexCoordinates): HexTileModel {
-  return new HexTileModel(coordinates && { coordinates });
+export function testCell(
+  coordinates: IHexCoordinates = { columnIndex: 0, rowIndex: 0 },
+): HexTileModel {
+  return new HexTileModel({ coordinates });
 }
 
 function tileOf(map: HexMapModel, at: IHexCoordinates): HexTileModel {

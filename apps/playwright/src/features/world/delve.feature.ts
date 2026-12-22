@@ -1,3 +1,4 @@
+import { coordinateKey } from '@framework/coordinate-key';
 import { unavailableTokenFixture } from '@framework/test-api';
 import { expect } from '@playwright/test';
 import { BaseFeature } from '@framework/base-feature';
@@ -178,12 +179,12 @@ export class DelveFeature extends BaseFeature {
     status: TestDelveEntrance['status'],
   ): Promise<void> {
     await this.step(`"${entrance}" is ${status}`, async () => {
-      const { columnIndex, rowIndex } = tokenCoordinates(entrance);
+      const at = coordinateKey(tokenCoordinates(entrance));
       await expect
         .poll(() =>
           this.page.evaluate(
             (id) => window.__HEXOFLAT_TEST__!.getDelveEntrances()[id]?.status,
-            `${ENTRANCE_SURFACE[entrance]}.${columnIndex}-${rowIndex}`,
+            `${ENTRANCE_SURFACE[entrance]}.${at}`,
           ),
         )
         .toBe(status);

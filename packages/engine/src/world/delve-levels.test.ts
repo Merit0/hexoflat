@@ -3,7 +3,12 @@ import { DELVE_PROFILES } from '../content/delves';
 import { DELVE_LEVEL_KINDS } from '../delves/delve-levels';
 import { currentLevelOf, emptyDelves, enterDelveLevel, openDelve } from '../delves/delve-record';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
+import {
+  coordinateKey,
+  getHexNeighbors,
+  hexDistance,
+  parseCoordinateKey,
+} from '../utils/hex-utils';
 import { walledForBoardWalk } from '../content/squad-keys';
 import { createDelveWorld } from './delve-world';
 import {
@@ -33,10 +38,10 @@ function bottom(profileId: string) {
   const table = inside(profileId);
   let run: TravelRun = table.run;
   const { length } = table.run.progress.delves!.records[table.gate.id].levels;
-  const visited = [run.world.mapId];
+  const visited = [run.world.map.id];
   for (let index = 1; index < length; index += 1) {
     ({ run } = through(table, rich(run), DELVE_DESCENT));
-    visited.push(run.world.mapId);
+    visited.push(run.world.map.id);
   }
   return { ...table, run, visited };
 }
@@ -52,14 +57,14 @@ describe('REQ-DELVE-004 the way down', () => {
     );
     expect(out.removed).toEqual([]);
     expect(run.world.locationKey).toBe('cave');
-    expect(run.world.mapId).not.toBe(table.run.world.mapId);
+    expect(run.world.map.id).not.toBe(table.run.world.map.id);
     const up = run.world.map.cells.find(
       (tile) => tokenOn(run.world.map, tile)?.hexobjectKey === CAVE_EXIT,
     )!;
     expect(hexDistance(run.world.heroCoordinates!, up.coordinates)).toBe(1);
     expect(out.progress.presence).toEqual({
       locationKey: 'cave',
-      mapId: run.world.mapId,
+      mapId: run.world.map.id,
       coordinates: run.world.heroCoordinates,
     });
     expect(table.create).not.toHaveBeenCalled();
@@ -91,11 +96,11 @@ describe('REQ-DELVE-004 the way down', () => {
     const down = through(table, table.run, DELVE_DESCENT);
     const above = { ...down.out.departed.heroCoordinates! };
     const up = through(table, down.run, CAVE_EXIT);
-    expect(up.run.world.mapId).toBe(table.run.world.mapId);
+    expect(up.run.world.map.id).toBe(table.run.world.map.id);
     expect(up.run.world.heroCoordinates).toEqual(above);
     const below = { ...up.out.departed.heroCoordinates! };
     const again = through(table, up.run, DELVE_DESCENT);
-    expect(again.run.world.mapId).toBe(down.run.world.mapId);
+    expect(again.run.world.map.id).toBe(down.run.world.map.id);
     expect(again.run.world.heroCoordinates).toEqual(below);
     expect(types(again.out)).not.toContain('DELVE_LEVEL_BUILT');
   });
@@ -114,7 +119,7 @@ describe('REQ-DELVE-004 the way down', () => {
       },
       table.gate.coordinates,
     );
-    expect(again.destination.mapId).toBe(down.run.world.mapId);
+    expect(again.destination.map.id).toBe(down.run.world.map.id);
     expect(again.destination.heroCoordinates).toEqual(step.world.heroCoordinates);
   });
 
@@ -136,7 +141,7 @@ describe('REQ-DELVE-004 the end of a delve with several levels', () => {
     let { run } = table;
     for (let index = table.visited.length - 1; index > 0; index -= 1)
       ({ run } = through(table, run, CAVE_EXIT));
-    expect(run.world.mapId).toBe(table.visited[0]);
+    expect(run.world.map.id).toBe(table.visited[0]);
     const { out } = through(table, run, CAVE_EXIT);
     expect(out.destination.locationKey).toBe('silesia');
     expect(hexDistance(out.destination.heroCoordinates!, table.gate.coordinates)).toBe(1);
@@ -147,7 +152,7 @@ describe('REQ-DELVE-004 the end of a delve with several levels', () => {
   it.skip('REQ-DELVE-004 a level whose document is lost sends the hero beside the entrance', () => {
     const table = inside(SOUTH);
     const down = through(table, table.run, DELVE_DESCENT);
-    table.docs.delete(table.run.world.mapId);
+    table.docs.delete(table.run.world.map.id);
     const { out } = through(table, down.run, CAVE_EXIT);
     expect(out.destination.locationKey).toBe('silesia');
     expect(types(out)).toContain('DELVE_FREED');
@@ -190,7 +195,7 @@ describe('REQ-DELVE-021 the retreat is free', () => {
       const key = queue.pop()!;
       if (reached.has(key) || !open.has(key)) continue;
       reached.add(key);
-      const [columnIndex, rowIndex] = key.split(':').map(Number);
+      const { columnIndex, rowIndex } = parseCoordinateKey(key);
       queue.push(...getHexNeighbors({ columnIndex, rowIndex }).map(coordinateKey));
     }
     return reached;
@@ -201,7 +206,7 @@ describe('REQ-DELVE-021 the retreat is free', () => {
     for (let n = 0; n < 500; n += 1) {
       const opened = openDelve(emptyDelves(), {
         heroId: HERO,
-        entranceId: 'silesia.10-3',
+        entranceId: 'silesia.10:3',
         secret: `${SEED}-${n}`,
         profile: DELVE_PROFILES[n % DELVE_PROFILES.length],
       });

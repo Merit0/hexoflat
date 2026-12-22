@@ -41,7 +41,7 @@ export async function arriveAtQuestEntrance(
     writeServerDocument(
       tx,
       expeditionId,
-      `srv-world:${held.mapId}`,
+      `srv-world:${held.map.id}`,
       JSON.stringify(serializeWorldDocument(held)),
     ),
   );
@@ -49,7 +49,7 @@ export async function arriveAtQuestEntrance(
   const command = envelope(
     heroId,
     'ARRIVE',
-    { locationKey: 'silesia', mapId: held.mapId, coordinates: held.heroCoordinates },
+    { locationKey: 'silesia', mapId: held.map.id, coordinates: held.heroCoordinates },
     current.revision,
     { aggregate: 'progress' },
   );

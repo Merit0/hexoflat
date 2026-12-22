@@ -17,8 +17,9 @@ import {
 import { boardOwnerOf, isSeekerBoardId, type BoardOwner } from './board-owner';
 import { presenceOn } from './board-arrival';
 import { HOME_LOCATION } from './enter-rule';
+import type HexMapModel from '../map/models/hex-map-model';
 import type { ServerWorld } from './server-world';
-import type { WorldFinders } from './world-leave';
+import type { WorldFinders } from './world-finders';
 
 export interface JourneyFrame {
   board: LocationKey;
@@ -111,11 +112,6 @@ export function levelUpOf(journey: Journey): JourneyFrame | null {
   return journeyTop(journey).owner === 'VISIT' && below?.owner === 'VISIT' ? below : null;
 }
 
-export function portalTargetOf(journey: Journey): JourneyFrame {
-  const inCamp = journey.length > 1 && isCampLocation(journeyTop(journey).board);
-  return inCamp ? journey[journey.length - 2] : homeOf(journey);
-}
-
 export function boardAt(finders: WorldFinders, frame: JourneyFrame): ServerWorld | null {
   const held = frame.mapId ? finders.loadById(frame.mapId) : finders.loadStored(frame.board);
   if (held) return held;
@@ -123,7 +119,7 @@ export function boardAt(finders: WorldFinders, frame: JourneyFrame): ServerWorld
 }
 
 export interface DepartedBoard {
-  mapId: string;
+  map: Pick<HexMapModel, 'id'>;
   owner: BoardOwner;
 }
 
@@ -140,6 +136,6 @@ export function closedVisitBoards(
   after: JourneyState,
 ): string[] {
   const dropped =
-    departed?.owner === 'VISIT' && !heldBy(after).has(departed.mapId) ? [departed.mapId] : [];
+    departed?.owner === 'VISIT' && !heldBy(after).has(departed.map.id) ? [departed.map.id] : [];
   return [...new Set([...released, ...dropped])];
 }

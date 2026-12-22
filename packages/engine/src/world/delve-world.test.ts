@@ -33,7 +33,7 @@ describe('REQ-DELVE-003 the entrances of one location', () => {
     const first = travel(run, north.coordinates);
     run.progress = first.progress;
     const second = travel(run, west.coordinates);
-    expect(second.destination.mapId).not.toBe(first.destination.mapId);
+    expect(second.destination.map.id).not.toBe(first.destination.map.id);
     expect([first, second].map(({ destination }) => worldDropContext(destination).mapTier)).toEqual(
       DELVE_PROFILES.slice(0, 2).map(({ tier }) => tier),
     );
@@ -52,7 +52,7 @@ describe('REQ-DELVE-004 the gate issues the delve commands', () => {
       { ...run, world: docs.get('silesia-1')!, progress: step.progress },
       gate.coordinates,
     );
-    expect(again.destination.mapId).toBe(out.destination.mapId);
+    expect(again.destination.map.id).toBe(out.destination.map.id);
     expect(again.destination.heroCoordinates).toEqual(step.world.heroCoordinates);
     expect(types(again)).not.toContain('DELVE_OPENED');
   });
@@ -104,17 +104,17 @@ describe('REQ-DELVE-004 the way home from a delve', () => {
       const back: TravelRun = { ...run, world: entered.destination, progress: entered.progress };
       const left = travel(back, place(entered.destination, HEXOBJECT_KEYS.CAVE_EXIT));
       expect(hexDistance(left.destination.heroCoordinates!, hex)).toBe(1);
-      expect(left.removed).toEqual([entered.destination.mapId]);
+      expect(left.removed).toEqual([entered.destination.map.id]);
       expect(left.progress.presence?.coordinates).toEqual(left.destination.heroCoordinates);
     }
   });
 
   it('REQ-DELVE-004 an OPEN delve whose level is lost releases the lost level and opens a new one', () => {
     const { run, gate, docs, out } = inside();
-    docs.delete(out.destination.mapId);
+    docs.delete(out.destination.map.id);
     const again = travel({ ...run, world: docs.get('silesia-1')! }, gate.coordinates);
-    expect(again.removed).toEqual([out.destination.mapId]);
-    expect(again.destination.mapId).not.toBe(out.destination.mapId);
+    expect(again.removed).toEqual([out.destination.map.id]);
+    expect(again.destination.map.id).not.toBe(out.destination.map.id);
   });
 });
 
@@ -142,7 +142,7 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
     if (!out.ok) throw new Error(out.code);
     expect(out.progress.knowledge.current).toBe(0);
     expect(out.world.heroCoordinates).toEqual(target);
-    expect(out.world.mapId).toBe(run.world.mapId);
+    expect(out.world.map.id).toBe(run.world.map.id);
     expect(out.progress.delves?.records[gate.id].status).toBe('OPEN');
     expect(types(out)).not.toEqual(expect.arrayContaining(['DELVE_CLOSED']));
     expect(types(out)).not.toEqual(expect.arrayContaining(['HERO_RESPAWNED']));
@@ -187,7 +187,7 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
       { ...run, world: docs.get('silesia-1')!, progress: first.progress },
       gate.coordinates,
     );
-    expect(again.destination.mapId).toBe(first.destination.mapId);
+    expect(again.destination.map.id).toBe(first.destination.map.id);
     expect(again.progress.knowledge.current).toBe(0);
     expect(again.progress.delves?.records[gate.id].status).toBe('OPEN');
   });

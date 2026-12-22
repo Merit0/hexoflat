@@ -48,7 +48,7 @@ function issue(run: WorldRun, hero: HeroState, target: IHexCoordinates): WorldOu
   const { effort, events } = issueEffortChallenge(progress.effort, {
     heroId,
     secret: world.worldSeed,
-    mapId: world.mapId,
+    mapId: world.map.id,
     from: hero.coordinates,
     target,
     history: progress.knowledge.history,
@@ -71,7 +71,7 @@ function standingChallenge(
   challengeId: string,
 ): EffortChallenge | null {
   const open = run.progress.effort?.open;
-  if (!open || open.challengeId !== challengeId || open.mapId !== run.world.mapId) return null;
+  if (!open || open.challengeId !== challengeId || open.mapId !== run.world.map.id) return null;
   return coordinateKey(open.from) === coordinateKey(hero.coordinates) ? open : null;
 }
 

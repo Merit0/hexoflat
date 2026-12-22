@@ -4,11 +4,11 @@
 
 ## World board hooks (WB-1f)
 
-Relocation reloads the board snapshot. Fog step selection uses the server reach tree and revealed cells. Client token lookups, placement with local tile diffs, and harvest, world loot and puzzle marker hooks are suspended. Dependent scenarios are excluded using `@needs-tokens:squads`, `@needs-tokens:portal` or `@needs-tokens:drawn`. The first matching group in that order owns the scenario.
+Relocation reloads the board snapshot. Fog step selection uses the server reach tree and revealed cells. Client token lookups, placement with local tile diffs, and harvest, world loot and puzzle marker hooks are suspended. Dependent scenarios are excluded using `@needs-tokens:squads` or `@needs-tokens:drawn`. The first matching group in that order owns the scenario.
 
-## Portal and quest hand hooks (WB-1g)
+## Quest hand hooks
 
-Portal previews are suspended. The portal specs keep `@needs-tokens:portal` and use the server token lookup after Return Scroll use. The tool drag and hover hooks are still used by the quest hand.
+The return portal specs are deleted (last at `9ee192ec`). The tool drag and hover hooks are still used by the quest hand.
 
 ## State hooks
 

@@ -13,7 +13,7 @@ export type BoardView = 'PLAYER' | 'DEV_WHOLE_BOARD';
 export class InvalidClientCellError extends Error {
   readonly code = 'INVALID_CLIENT_CELL';
 
-  constructor(boardId: string, field: 'coordinates' | 'background') {
+  constructor(boardId: string, field: 'background') {
     super(`Board ${boardId} has a client cell without ${field}`);
     this.name = 'InvalidClientCellError';
   }
@@ -51,7 +51,6 @@ function projectRevealedCell(
   tile: Pick<ISerializedHexTile, 'coordinates' | 'cellType' | 'mapConnector'>,
   background: string,
 ): Extract<ClientCellView, { kind: 'revealed' }> {
-  if (!tile.coordinates) throw new InvalidClientCellError(boardId, 'coordinates');
   if (!background) throw new InvalidClientCellError(boardId, 'background');
   return {
     kind: 'revealed',
@@ -73,7 +72,7 @@ export function revealedCellsOf(
       ({ isRevealed, coordinates }) =>
         isRevealed && previouslyHidden.has(coordinateKey(coordinates)),
     )
-    .map((tile) => projectRevealedCell(world.mapId, tile, world.map.background));
+    .map((tile) => projectRevealedCell(world.map.id, tile, world.map.background));
 }
 
 export function projectWorldForClient(world: ReturnType<typeof serializeWorld>, view: BoardView) {
@@ -81,7 +80,6 @@ export function projectWorldForClient(world: ReturnType<typeof serializeWorld>, 
   const cells = world.map.tiles.map((tile): ClientCellView => {
     if (board !== 'FOGGED' || tile.isRevealed)
       return projectRevealedCell(world.mapId, tile, world.map.background);
-    if (!tile.coordinates) throw new InvalidClientCellError(world.mapId, 'coordinates');
     return { kind: 'hidden', coordinates: { ...tile.coordinates } };
   });
   return {

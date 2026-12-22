@@ -1,9 +1,10 @@
+import type { BoardId } from '../boards/board-id';
 import type { DomainEvent } from '../commands/types';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 
 interface TokenEventBase {
   tokenId: string;
-  boardId: string;
+  boardId: BoardId;
 }
 
 export type TokenPlaced = DomainEvent<'TOKEN_PLACED', TokenEventBase & { at: IHexCoordinates }>;

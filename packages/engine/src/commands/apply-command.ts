@@ -28,9 +28,8 @@ import {
   type ResetSkillsCommand,
   type SacrificeToSkillCommand,
 } from './hex-engine-commands';
-import { applyEnterPortal, applyOpenPortal, closePortalIfOpen } from '../portal/apply-portal';
-import type { PortalLocation } from '../portal/portal-rules';
-import { objectActionDestination } from '../map/object-transition';
+import type { BoardKind } from '../registry/board-kind';
+import type { LocationKey } from '../registry/location-key';
 import { transitionRejection } from './validate-object-transition';
 import type { ApplyCommandResult, DomainEvent } from './types';
 import type { Engagement } from '../squads/engagement';
@@ -43,13 +42,19 @@ import type { TokenSource } from '../tokens/game-tokens';
 import { type ContainerPrice } from '../containers';
 import { tokenOn } from '../world/token-commands';
 
+export interface HexEngineLocation {
+  locationKey: LocationKey;
+  mapId: string;
+  boardKind: BoardKind;
+}
+
 export interface HexEngineState {
   map: HexMapModel;
   heroes: Record<string, HeroState>;
   rngState?: RngState;
   knowledge?: KnowledgeState;
   knowledgeContext?: KnowledgeContext;
-  location?: PortalLocation;
+  location?: HexEngineLocation;
   engagement?: Engagement;
   inventory?: InventoryState;
   inventoryContext?: InventoryContext;
@@ -101,21 +106,8 @@ export function applyCommand(
       events.push(...applyMoveHero(state, parsed.payload));
       break;
 
-    case 'CROSS_EXIT': {
-      const crossed = applyCrossExit(state, parsed.payload, ctx);
-      events.push(crossed);
-      if (crossed.type === 'BOARD_EXITED') {
-        events.push(...closePortalIfOpen(state, parsed.payload.heroId, { kind: 'GATE' }));
-      }
-      break;
-    }
-
-    case 'OPEN_PORTAL':
-      events.push(...applyOpenPortal(state, parsed.payload, bound));
-      break;
-
-    case 'ENTER_PORTAL':
-      events.push(...applyEnterPortal(state, parsed.payload, ctx));
+    case 'CROSS_EXIT':
+      events.push(applyCrossExit(state, parsed.payload, ctx));
       break;
 
     case 'MOVE_ITEM':
@@ -151,10 +143,6 @@ export function applyCommand(
   if (draft.current !== state.inventory) state.inventory = draft.current;
   events.push(...draft.events);
   return { state, events };
-}
-
-function isWorldGate(map: HexMapModel, tile: HexTileModel, actionType: EHexActionType): boolean {
-  return objectActionDestination(tokenOn(map, tile), actionType)?.type === 'WORLD';
 }
 
 function applyStartHexAction(
@@ -199,10 +187,6 @@ function applyStartHexAction(
       type: 'SQUAD_REJECTED',
       payload: { heroId: parsed.payload.heroId, action: actionType, reason: squadStart.reason },
     });
-  }
-
-  if (result.ok && isWorldGate(state.map, tile, actionType)) {
-    out.push(...closePortalIfOpen(state, parsed.payload.heroId, { kind: 'GATE' }));
   }
 
   out.push(

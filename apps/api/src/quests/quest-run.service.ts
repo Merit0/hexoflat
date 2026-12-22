@@ -105,7 +105,7 @@ async function campPlace(
     : null;
   const coordinates = camp ? returnCellOf(camp) : null;
   return camp && coordinates
-    ? { locationKey: CAMP_LOCATION, mapId: camp.mapId, coordinates }
+    ? { locationKey: CAMP_LOCATION, mapId: camp.map.id, coordinates }
     : null;
 }
 

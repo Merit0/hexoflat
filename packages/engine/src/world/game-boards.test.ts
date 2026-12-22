@@ -50,7 +50,7 @@ describe('REQ-REG-01 one token registry per game state', () => {
       expect(TokenRegistry.of(world.map)).toBe(game.tokens);
       expect(heldObjects(world.map)).toBe(false);
       expect(game.tokenById(token.id)).toBe(token);
-      expect(game.placedOn(token.id)).toBe(world.mapId);
+      expect(game.placedOn(token.id)).toBe(world.map.id);
     }
   });
 
@@ -70,7 +70,7 @@ describe('REQ-REG-01 one token registry per game state', () => {
     const field = silesia(game);
     expect(game.tokens.size).toBe(2);
 
-    game.unload(home.mapId);
+    game.unload(home.map.id);
 
     expect(game.tokens.size).toBe(1);
     expect(placed(field.map)).toHaveLength(1);
@@ -84,7 +84,7 @@ describe('REQ-REG-01 one token registry per game state', () => {
     const later = camp();
     game.load(earlier);
     game.load(later);
-    expect(game.loaded()).toEqual([later.mapId]);
+    expect(game.loaded()).toEqual([later.map.id]);
     expect(TokenRegistry.of(earlier.map)).not.toBe(game.tokens);
     for (const object of placed(later.map)) expect(game.tokenById(object.id)).toBe(object);
   });
@@ -93,11 +93,9 @@ describe('REQ-REG-01 one token registry per game state', () => {
     const game = testGame();
     const home = camp();
     game.load(home);
-    const copy = camp();
-    expect(() => game.load({ mapId: 'another-camp', map: copy.map })).toThrow(
-      expect.objectContaining({ code: 'TOKEN_ID_TAKEN' }),
-    );
-    expect(game.loaded()).toEqual([home.mapId]);
+    const copy = camp(testGame(), 'another-camp');
+    expect(() => game.load(copy)).toThrow(expect.objectContaining({ code: 'TOKEN_ID_TAKEN' }));
+    expect(game.loaded()).toEqual([home.map.id]);
     expect(TokenRegistry.of(copy.map)).not.toBe(game.tokens);
   });
 });
@@ -128,7 +126,7 @@ describe('REQ-REG-02 a token moves between boards without a copy', () => {
     expect(game.tokens.holds(from.map, id)).toBe(false);
     expect(game.tokens.holds(to.map, id)).toBe(true);
     expect(game.tokenById(id)).toBe(token);
-    expect(game.placedOn(id)).toBe(to.mapId);
+    expect(game.placedOn(id)).toBe(to.map.id);
     expect(game.tokens.size).toBe(size);
     const ids = (world: ServerWorld) => tokensOnBoard(world.map).map((saved) => saved.id);
     expect(ids(to)).toContain(id);

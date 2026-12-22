@@ -214,17 +214,14 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
     const other = await kit.newPlayer();
     await ensureExpedition(kit.db, other.userId, other.heroId);
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-    const entrance = 'silesia.10-7';
+    const entrance = 'silesia.10:7';
     const mapId = delveMapId(heroId, entrance, 1, 1);
     const key = worldDocumentKey(mapId);
     const { recipe, params } = delveLevelBoard(delveProfileOf('silesia-cave-south'), 'cave');
     const seed = 'a6-diagnostics-private-fixture-43';
     const built = inTestGame(runBoardPipeline(recipe, { boardId: mapId, seed, params }));
     const hash = sha256Hex(JSON.stringify(built.map.toJSON()));
-    const held = buildServerWorld(
-      { locationKey: 'cave', mapId, worldSeed: seed, sight: NO_GEAR },
-      built,
-    );
+    const held = buildServerWorld({ locationKey: 'cave', worldSeed: seed, sight: NO_GEAR }, built);
     const saved = serializeWorld(held);
     expect(
       serializeWorld(deserializeWorld(JSON.parse(JSON.stringify(saved)), testGame()))

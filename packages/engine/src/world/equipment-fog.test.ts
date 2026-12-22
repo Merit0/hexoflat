@@ -1,12 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { fogInventory, NO_GEAR } from '../map/hero-fog-test-setup';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
-import { freeNeighbour, runOf } from '../chests/chest-test-setup';
+import { runOf } from '../chests/chest-test-setup';
 import { deserializeWorld, serializeWorld, type ServerWorld } from './server-world';
 import { stepWorld } from './world-commands';
 import { travelWorld, type TravelRun } from './travel';
-import { enterPortalWorld, openPortalWorld } from './portal-world';
-import { grantToDraft } from '../inventory/apply-stock';
 import type { LocationKey } from '../registry/location-key';
 import { testBoard, testGame } from './game-boards-test-setup';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
@@ -68,25 +66,6 @@ describe('A01 server fog readers', () => {
     const world = createServerWorld('silesia', 'fog-map', 'seed', HERO, NO_GEAR, testGame());
     teleportHero(world, { ...world.map.cells.find((tile) => tile.mapConnector)!.coordinates });
     const outcome = travelWorld(travelRun(world), { kind: 'exit' });
-    if (!outcome.ok) throw new Error(outcome.code);
-    expectSight(outcome.destination, 3);
-  });
-
-  it('entering a portal reveals the destination with the equipped bonus', () => {
-    const world = createServerWorld('silesia', 'fog-map', 'seed', HERO, NO_GEAR, testGame());
-    const run = travelRun(world);
-    run.progress.knowledge.skills = { a_crest: 1, a_teleport: 6 };
-    const draft = { current: run.inventory, events: [] };
-    grantToDraft(draft, 'return-scroll', 1, 'dev');
-    run.inventory = draft.current;
-    const opened = openPortalWorld(run, freeNeighbour(world, world.heroCoordinates!));
-    if (!opened.ok) throw new Error(opened.code);
-    const outcome = enterPortalWorld({
-      ...run,
-      world: opened.world,
-      progress: opened.progress,
-      inventory: opened.inventory,
-    });
     if (!outcome.ok) throw new Error(outcome.code);
     expectSight(outcome.destination, 3);
   });

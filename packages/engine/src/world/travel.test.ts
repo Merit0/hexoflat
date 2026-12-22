@@ -77,7 +77,7 @@ describe('a crossing of the board edge on the server', () => {
     expect(outcome.destination.locationKey).not.toBe('silesia');
     expect(outcome.progress.presence).toMatchObject({
       locationKey: outcome.destination.locationKey,
-      mapId: outcome.destination.mapId,
+      mapId: outcome.destination.map.id,
       coordinates: outcome.destination.heroCoordinates,
     });
     expect(outcome.destination.map.cells.some((t) => t.isRevealed)).toBe(true);

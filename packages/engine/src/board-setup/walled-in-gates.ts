@@ -6,6 +6,7 @@ import {
   type BoardCell,
   type BoardCells,
 } from '../boards/board-queries';
+import { coordinateKey } from '../utils/hex-utils';
 
 export function walledInExits<T extends BoardCell>(board: BoardCells<T>): T[] {
   const cells = cellIndexOf(board);
@@ -24,7 +25,7 @@ export function assertExitsStandable(board: BoardCells, drawingId: string): void
     walled
       .map(
         ({ mapConnector, coordinates }) =>
-          `static drawing "${drawingId}": exit ${mapConnector} at ${coordinates.columnIndex}:${coordinates.rowIndex} has no cell to stand on beside it`,
+          `static drawing "${drawingId}": exit ${mapConnector} at ${coordinateKey(coordinates)} has no cell to stand on beside it`,
       )
       .join('\n'),
   );

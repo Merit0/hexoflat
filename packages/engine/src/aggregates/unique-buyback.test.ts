@@ -339,7 +339,7 @@ describe('DA5c-5: progress schema 14', () => {
     const start = heroWith([token]);
     const { progress } = apply(start, sell(start)).aggregates;
     const stored = JSON.parse(JSON.stringify(progress)) as ProgressState;
-    expect(readAggregate('progress', 18, stored)).toEqual(progress);
+    expect(readAggregate('progress', 19, stored)).toEqual(progress);
 
     const forged = {
       ...progress,

@@ -80,7 +80,7 @@ describe('REQ-JR-04 no step places the hero at (0,0) when it finds no cell', () 
     standTestHeroBack(camp);
     expect(presenceOn(camp)).toEqual({
       locationKey: 'camping',
-      mapId: camp.mapId,
+      mapId: camp.map.id,
       coordinates: camp.heroCoordinates,
     });
   });

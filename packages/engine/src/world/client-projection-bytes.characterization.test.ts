@@ -39,7 +39,7 @@ function locationWorld(key: LocationKey): ServerWorld {
 function delveEntryWorld(): ServerWorld {
   const { record } = openDelve(emptyDelves(), {
     heroId: HERO,
-    entranceId: 'silesia.10-3',
+    entranceId: 'silesia.10:3',
     secret: 'ts3-seed',
     profile: delveProfileOf('silesia-cave-north'),
   });
@@ -66,8 +66,8 @@ type Board = 'static' | 'delve';
 function runOn(board: Board): TravelRun {
   if (board === 'delve') return inside().run;
   const { run } = game();
-  const { locationKey, mapId, heroCoordinates } = run.world;
-  run.progress.presence = { locationKey, mapId, coordinates: { ...heroCoordinates! } };
+  const { locationKey, map, heroCoordinates } = run.world;
+  run.progress.presence = { locationKey, mapId: map.id, coordinates: { ...heroCoordinates! } };
   return run;
 }
 

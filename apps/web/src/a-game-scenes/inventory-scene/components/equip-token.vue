@@ -51,7 +51,6 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, type CSSProperties } from 'vue';
-import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { toolKeyOfItem } from '@/composables/hand-tools';
 import { showsCounter } from '@/composables/item-counter';
 import { useHeroInventoryStore, type InventoryItem } from '@/stores/hero-inventory-store';
@@ -59,8 +58,6 @@ import { itemLook } from '@/render/token-look';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
-import { usePortal } from '@/composables/use-portal';
-import { portalRefusalText } from '@/composables/use-portal-messages';
 import { useActiveMapContext } from '@/composables/use-active-map-context';
 import { useOverlayStore } from '@/stores/overlay-store';
 import { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
@@ -77,15 +74,12 @@ const inventoryStore = useHeroInventoryStore();
 const heroToolStore = useHeroToolStore();
 const activeMap = useActiveMapContext();
 const overlayStore = useOverlayStore();
-const portal = usePortal();
 const dragHandle = useInventoryDragHandle(() => props.item.id);
 
 const isDragging = computed(() => inventoryDragState.draggingId === props.item.id);
 const rotation = computed(() => inventoryStore.ensureRotation(props.item.id));
 const isUsableTool = computed(() => {
-  if (activeMap.value.kind === 'world' && props.item.key !== HEXOBJECT_KEYS.RETURN_SCROLL) {
-    return false;
-  }
+  if (activeMap.value.kind === 'world') return false;
   return (
     (props.item.type === EHexobjectGroup.TOOL ||
       props.item.type === EHexobjectGroup.EQUIPMENT ||
@@ -122,27 +116,11 @@ function resolveToolType(): THeroToolKey | null {
   return toolKeyOfItem(props.item.key);
 }
 
-function showPortalOutcome(result: Awaited<ReturnType<typeof portal.openPortal>>) {
-  if (result.ok) {
-    overlayStore.closeOverlay();
-    return;
-  }
-  if (!result.reason) return;
-  const message = portalRefusalText(result.reason);
-  if (message) heroToolStore.setActionMessage(message);
-}
-
-async function useToolToken() {
+function useToolToken() {
   if (!isUsableTool.value) return;
 
   const map = activeMap.value;
   if (!map.heroPosition) return;
-
-  if (map.kind === 'world' && props.item.key === HEXOBJECT_KEYS.RETURN_SCROLL) {
-    const [target] = getHexNeighbors(map.heroPosition);
-    showPortalOutcome(await portal.openPortal(target));
-    return;
-  }
 
   if (map.kind !== 'quest') return;
   const toolType = resolveToolType();
