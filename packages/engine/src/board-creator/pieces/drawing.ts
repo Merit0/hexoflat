@@ -8,6 +8,7 @@ import { coordinateKey, parseCoordinateKey } from '../../utils/hex-utils';
 import { GROUND_CELL, VOID_CELL } from '../board-cell-map';
 import type { BoardPlan, CellPiece } from '../board-plan';
 import { drawnCellAt } from '../drawn-cells';
+import { inFrame } from '../piece-utils';
 
 const NoParams = z.object({ kind: z.string() });
 const FormDrawingParams = z.object({
@@ -19,6 +20,12 @@ function forEachFrameCell({ frame }: BoardPlan, visit: (at: IHexCoordinates) => 
   for (let rowIndex = 0; rowIndex < frame.rows; rowIndex += 1)
     for (let columnIndex = 0; columnIndex < frame.columns; columnIndex += 1)
       visit({ columnIndex, rowIndex });
+}
+
+function drawnCellOutsideFrame(plan: BoardPlan, grid: string[][]): IHexCoordinates | undefined {
+  return grid
+    .flatMap((row, rowIndex) => row.map((_, columnIndex) => ({ columnIndex, rowIndex })))
+    .find((at) => !inFrame(plan, at) && drawnCellAt(grid, at).exists);
 }
 
 function rowsOf({ drawnRows }: BoardPlan, piece: string): string[][] {
@@ -33,6 +40,13 @@ export const formDrawing: CellPiece<z.infer<typeof FormDrawingParams>> = {
     'Lay out the board exactly as drawn on the sheet: every marked cell is land, blank cells are void.',
   run(plan, { drawing }) {
     const grid = parseBoardRows(drawing.rows);
+    const outside = drawnCellOutsideFrame(plan, grid);
+    if (outside)
+      return {
+        ok: false,
+        code: 'DRAWING_OUTSIDE_FRAME',
+        reason: `drawn cell ${coordinateKey(outside)} is outside the frame`,
+      };
     plan.drawnRows = grid;
     forEachFrameCell(plan, (at) => {
       if (!drawnCellAt(grid, at).exists) {
@@ -48,6 +62,7 @@ export const formDrawing: CellPiece<z.infer<typeof FormDrawingParams>> = {
         note: isWall ? 'wall' : 'ground',
       });
     });
+    return { ok: true };
   },
 };
 

@@ -115,7 +115,8 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
-- BF-2a: `assertBoardCells` in the board constructor is the one structure check: cells on the 18x17 grid with integer coordinates, no duplicates, a connector only on the outermost cell of its row or column. `assembleHexMapModel` takes `cells` and drops nothing (REQ-BOARD-STR-01..09).
+- BF-2b: a connector stands only on the grid edge of its side (`CONNECTOR_NOT_ON_GRID_EDGE`), the same edge `mirrorAcrossSeam` uses. A drawing outside `recipe.frame` fails with `DRAWING_OUTSIDE_FRAME` (REQ-BOARD-STR-04..07, 10..12).
+- BF-2a: `assertBoardCells` in the board constructor is the one structure check: cells on the 18x17 grid with integer coordinates, no duplicates (its connector rule is replaced by BF-2b). `assembleHexMapModel` takes `cells` and drops nothing (REQ-BOARD-STR-01..09).
 - BF-1: a board owns its cells. The constructor copies the declared fields and freezes the board, cells array, cells and coordinates, so tests draw cells before construction with `testBoard({ drawn })` (REQ-BOARD-OWN-01..10).
 - H-2: board snapshots carry `tokens` (`ClientTokenView { id, kind, coordinates }`) of revealed cells, and one `token-layer` draws them by kind, the hero included. The web keeps no hero position (`heroCell` reads the snapshot), only walk steps animate it, and session start enters the camp for a hero without presence. The tool ring, loot flight, hex card and `hand-tools` last exist at `04f48d0b`.
 - H-1: the hero is a token of kind `hero`, placed and moved only by `Croupier`; its cell is read with `heroCellOf`. `BoardExplorer` holds the explored cells per board and game (`srv-exploration`), and `reveal(cells, reason)` is the only way to explore. ESLint lets only the Croupier module import `placement.ts`. Formats: `board-cells-v5`, `static-board-cells-v4`, progress v20. The Seeker run, entry puzzle, `SPEND_WILL`, `return-portal` and `clear-fog` last exist at `167b9bfa`.

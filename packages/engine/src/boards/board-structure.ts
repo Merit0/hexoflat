@@ -1,8 +1,7 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { assertNever } from '../utils/assert-never';
 import { coordinateKey } from '../utils/hex-utils';
 import { boardIdSchema, type BoardId } from './board-id';
-import { mirrorAcrossSeam, type BoardSize } from './board-seams';
+import { isOnEdge, mirrorAcrossSeam, type BoardSize } from './board-seams';
 import { BOARD_COLUMNS, BOARD_ROWS } from './board-size';
 import { EXIT_SIDES, OPPOSITE_SIDE, type ExitSide } from './exits';
 import { TERRAIN_IDS } from './terrain';
@@ -13,7 +12,7 @@ export type BoardInvalidCode =
   | 'CELL_DUPLICATE'
   | 'CELL_TYPE_UNKNOWN'
   | 'CONNECTOR_UNKNOWN'
-  | 'CONNECTOR_NOT_OUTERMOST'
+  | 'CONNECTOR_NOT_ON_GRID_EDGE'
   | 'CONNECTOR_BOARD_MISSING'
   | 'CONNECTOR_CELL_MISSING';
 
@@ -49,6 +48,7 @@ export interface NeighbourBoard {
 
 const KNOWN_CELL_TYPES: ReadonlySet<string> = new Set(TERRAIN_IDS);
 const KNOWN_CONNECTORS: ReadonlySet<string> = new Set(EXIT_SIDES);
+const GRID_SIZE: BoardSize = { width: BOARD_COLUMNS, height: BOARD_ROWS };
 
 export function requireBoardId(raw: string): BoardId {
   const parsed = boardIdSchema.safeParse(raw);
@@ -56,8 +56,8 @@ export function requireBoardId(raw: string): BoardId {
   return parsed.data;
 }
 
-function isExitSide(connector: string | undefined): connector is ExitSide {
-  return connector !== undefined && KNOWN_CONNECTORS.has(connector);
+function isExitSide(connector: string): connector is ExitSide {
+  return KNOWN_CONNECTORS.has(connector);
 }
 
 function isIndexBelow(limit: number, index: number): boolean {
@@ -68,32 +68,16 @@ function isOnGrid({ columnIndex, rowIndex }: IHexCoordinates): boolean {
   return isIndexBelow(BOARD_COLUMNS, columnIndex) && isIndexBelow(BOARD_ROWS, rowIndex);
 }
 
-function liesBeyond(at: IHexCoordinates, side: ExitSide, other: IHexCoordinates): boolean {
-  switch (side) {
-    case 'N':
-      return other.columnIndex === at.columnIndex && other.rowIndex < at.rowIndex;
-    case 'S':
-      return other.columnIndex === at.columnIndex && other.rowIndex > at.rowIndex;
-    case 'W':
-      return other.rowIndex === at.rowIndex && other.columnIndex < at.columnIndex;
-    case 'E':
-      return other.rowIndex === at.rowIndex && other.columnIndex > at.columnIndex;
-    default:
-      return assertNever(side);
-  }
-}
-
-function assertConnectorsOutermost(boardId: string, cells: readonly StructuralCell[]): void {
-  for (const { coordinates, mapConnector } of cells) {
-    if (!isExitSide(mapConnector)) continue;
-    const outer = cells.find((cell) => liesBeyond(coordinates, mapConnector, cell.coordinates));
-    if (outer)
-      throw new BoardInvalidError(
-        'CONNECTOR_NOT_OUTERMOST',
-        boardId,
-        `connector ${mapConnector} at ${coordinateKey(coordinates)} has cell ${coordinateKey(outer.coordinates)} beyond it`,
-      );
-  }
+function assertConnector(boardId: string, coordinates: IHexCoordinates, connector: string): void {
+  const at = coordinateKey(coordinates);
+  if (!isExitSide(connector))
+    throw new BoardInvalidError('CONNECTOR_UNKNOWN', boardId, `cell ${at}: "${connector}"`);
+  if (!isOnEdge(coordinates, connector, GRID_SIZE))
+    throw new BoardInvalidError(
+      'CONNECTOR_NOT_ON_GRID_EDGE',
+      boardId,
+      `connector ${connector} at ${at} is off the ${connector} edge of the grid`,
+    );
 }
 
 export function assertBoardCells(boardId: string, cells: readonly StructuralCell[]): void {
@@ -106,11 +90,9 @@ export function assertBoardCells(boardId: string, cells: readonly StructuralCell
       throw new BoardInvalidError('CELL_DUPLICATE', boardId, `has two cells at ${at}`);
     if (!KNOWN_CELL_TYPES.has(cellType))
       throw new BoardInvalidError('CELL_TYPE_UNKNOWN', boardId, `cell ${at} is "${cellType}"`);
-    if (mapConnector !== undefined && !isExitSide(mapConnector))
-      throw new BoardInvalidError('CONNECTOR_UNKNOWN', boardId, `cell ${at}: "${mapConnector}"`);
+    if (mapConnector !== undefined) assertConnector(boardId, coordinates, mapConnector);
     taken.add(at);
   }
-  assertConnectorsOutermost(boardId, cells);
 }
 
 export function assertConnectorTargets(

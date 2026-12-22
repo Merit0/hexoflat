@@ -43,7 +43,8 @@
       "DISCONNECTED_FLOOR": "Floor is disconnected",
       "OCCUPIED_CORNER": "Floor occupies a frame corner",
       "UNLINKED_REGIONS_TOUCH": "Unlinked regions touch",
-      "REQUIRED_RULE_SHORT": "Required rule fell short"
+      "REQUIRED_RULE_SHORT": "Required rule fell short",
+      "DRAWING_OUTSIDE_FRAME": "Drawing does not fit the frame"
     }
   }
 }

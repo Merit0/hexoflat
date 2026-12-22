@@ -7,6 +7,7 @@
 - `board-creator/` builds cells only (`createBoardPlan`, `createDrawnCells`, cell pieces in `pieces/`): coordinates, terrain, exits, regions and the border set. The same ESLint rule closes it (`BOARD_CREATOR_MODULE`).
 - `board-setup/` turns a drawing or a recipe into a board: `buildStaticBoard(blueprint, fogPolicy?, boardId?)` and `runBoardPipeline(recipe, { boardId, seed, params? })` return the board only and take no game. ESLint closes it too (`BOARD_SETUP_MODULE`); the drawing tools that edit the legend as content are the named exceptions (`DRAWING_TOOL_FILES`).
 - No recipe or piece names a token. `openBoard` registers the built board in its game; tokens return with their content groups through the croupier. The legend of a drawing stays content (camp objects, delve entrances) and the builders do not read it.
+- `form:drawing` never clips: a drawn cell outside `recipe.frame` rejects the build with `BoardPipelineError`, code `DRAWING_OUTSIDE_FRAME` (REQ-BOARD-STR-11). A new rejection code goes to `ShapeRejectionCode`, `boardRejectionCodeSchema` and both `dev-board.json` files.
 - `world/` owns tokens on boards: `placement.ts`, `croupier.ts`, `token-registry.ts`, `token-cells.ts` (`canPlaceToken`, `freeCellNearObject`), `actor-stand.ts`, `token-ids.ts`.
 - A test that reads or writes tokens on a built board wraps it with `inTestGame(board)` (`world/game-boards-test-setup.ts`).
 

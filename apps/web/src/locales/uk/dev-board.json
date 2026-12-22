@@ -43,7 +43,8 @@
       "DISCONNECTED_FLOOR": "Підлога розділена",
       "OCCUPIED_CORNER": "Підлога займає кут рамки",
       "UNLINKED_REGIONS_TOUCH": "Непоєднані регіони торкаються",
-      "REQUIRED_RULE_SHORT": "Обов’язкове правило виконано частково"
+      "REQUIRED_RULE_SHORT": "Обов’язкове правило виконано частково",
+      "DRAWING_OUTSIDE_FRAME": "Креслення виходить за рамку"
     }
   }
 }

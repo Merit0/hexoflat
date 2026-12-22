@@ -1,5 +1,6 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { canEnter, HERO_ARRIVAL, cellIndexOf, type BoardCells } from './board-queries';
+import { assertNever } from '../utils/assert-never';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { parseBoardRows } from './board-rows';
 import {
@@ -30,27 +31,34 @@ interface SeamCell {
   symbol: string;
 }
 
-function seamCoordinates(side: ExitSide, size: BoardSize): IHexCoordinates[] {
-  const lastRow = size.height - 1;
-  const lastColumn = size.width - 1;
+function ontoEdge(
+  at: IHexCoordinates,
+  side: ExitSide,
+  { width, height }: BoardSize,
+): IHexCoordinates {
   switch (side) {
     case 'N':
-    case 'S': {
-      const rowIndex = side === 'N' ? 0 : lastRow;
-      return Array.from({ length: size.width - 2 }, (_, index) => ({
-        columnIndex: index + 1,
-        rowIndex,
-      }));
-    }
+      return { columnIndex: at.columnIndex, rowIndex: 0 };
+    case 'S':
+      return { columnIndex: at.columnIndex, rowIndex: height - 1 };
     case 'W':
-    case 'E': {
-      const columnIndex = side === 'W' ? 0 : lastColumn;
-      return Array.from({ length: size.height - 2 }, (_, index) => ({
-        columnIndex,
-        rowIndex: index + 1,
-      }));
-    }
+      return { columnIndex: 0, rowIndex: at.rowIndex };
+    case 'E':
+      return { columnIndex: width - 1, rowIndex: at.rowIndex };
+    default:
+      return assertNever(side);
   }
+}
+
+export function isOnEdge(at: IHexCoordinates, side: ExitSide, size: BoardSize): boolean {
+  return coordinateKey(ontoEdge(at, side, size)) === coordinateKey(at);
+}
+
+function seamCoordinates(side: ExitSide, size: BoardSize): IHexCoordinates[] {
+  const length = side === 'N' || side === 'S' ? size.width : size.height;
+  return Array.from({ length: length - 2 }, (_, index) =>
+    ontoEdge({ columnIndex: index + 1, rowIndex: index + 1 }, side, size),
+  );
 }
 
 function seamCells(grid: string[][], side: ExitSide): SeamCell[] {
@@ -66,16 +74,7 @@ export function mirrorAcrossSeam(
   exitSide: ExitSide,
   destination: BoardSize,
 ): IHexCoordinates {
-  switch (exitSide) {
-    case 'N':
-      return { columnIndex: at.columnIndex, rowIndex: destination.height - 1 };
-    case 'S':
-      return { columnIndex: at.columnIndex, rowIndex: 0 };
-    case 'W':
-      return { columnIndex: destination.width - 1, rowIndex: at.rowIndex };
-    case 'E':
-      return { columnIndex: 0, rowIndex: at.rowIndex };
-  }
+  return ontoEdge(at, OPPOSITE_SIDE[exitSide], destination);
 }
 
 function isInward(from: IHexCoordinates, to: IHexCoordinates, side: ExitSide): boolean {

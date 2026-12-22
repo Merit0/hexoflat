@@ -36,7 +36,8 @@ export type ShapeRejectionCode =
   | 'DISCONNECTED_FLOOR'
   | 'OCCUPIED_CORNER'
   | 'UNLINKED_REGIONS_TOUCH'
-  | 'REQUIRED_RULE_SHORT';
+  | 'REQUIRED_RULE_SHORT'
+  | 'DRAWING_OUTSIDE_FRAME';
 
 export type ShapeResult =
   | { readonly ok: true }

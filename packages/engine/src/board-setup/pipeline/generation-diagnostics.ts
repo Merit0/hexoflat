@@ -7,6 +7,7 @@ export const boardRejectionCodeSchema = z.enum([
   'OCCUPIED_CORNER',
   'UNLINKED_REGIONS_TOUCH',
   'REQUIRED_RULE_SHORT',
+  'DRAWING_OUTSIDE_FRAME',
 ]);
 
 const attemptFields = { attempt: z.number().int().nonnegative(), fallback: z.boolean() };
