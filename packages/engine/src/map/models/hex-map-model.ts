@@ -40,6 +40,12 @@ export interface BoardSpec extends BoardIdentity {
   readonly cells: readonly HexTileModel[];
 }
 
+function ownedCell({ coordinates, cellType, mapConnector }: HexTileModel): HexTileModel {
+  const cell = new HexTileModel({ coordinates, cellType, mapConnector });
+  Object.freeze(cell.coordinates);
+  return Object.freeze(cell);
+}
+
 export default class HexMapModel {
   readonly id: BoardId;
   readonly mapId: string;
@@ -61,7 +67,8 @@ export default class HexMapModel {
     this.complexity = spec.complexity ?? Complexity.NORMAL;
     this.background = spec.background ?? '';
     this.fogPolicy = spec.fogPolicy ?? 'FOG';
-    this.cells = [...spec.cells];
+    this.cells = Object.freeze(spec.cells.map(ownedCell));
+    Object.freeze(this);
   }
 
   tileAt(at: IHexCoordinates): HexTileModel | undefined {

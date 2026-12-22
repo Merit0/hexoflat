@@ -7,22 +7,23 @@ import { AGGREGATES, readAggregate } from '../aggregates/registry';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { DELVE_PROFILES } from '../content/delves';
 import { GAME_DAY_RULES } from '../content/game-day.content';
-import { putObject, runOf, snapshotOf, tileOf } from '../chests/chest-test-setup';
+import { putObject, runOf, snapshotOf } from '../chests/chest-test-setup';
 import { EHexActionType } from '../enums/hex-action-type';
 import { effortChallengeView } from '../effort/effort-state';
 import { trackGameDay } from '../game-day/game-day';
 import { travelStepBudget } from '../knowledge/math';
 import { AMBUSH } from './engagement-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import { answerEffortStep, requestEffortStep, type TEffortRefusal } from './effort-world';
 import { travelWorld } from './travel';
 import { actWorld, stepWorld, type WorldOutcome, type WorldRun } from './world-commands';
 import { NO_GEAR } from './hero-sight-test-setup';
+import type { CellGeometry } from '../map/models/hex-tile-model';
 import { testBoard, testGame } from './game-boards-test-setup';
 import { tokenIdOn, tokenOn } from './token-commands';
-import { createServerWorld, teleportHero } from './hero-presence-test-setup';
-import { takeHeroAway } from './hero-presence-test-setup';
+import { createServerWorld, takeHeroAway, teleportHero } from './hero-presence-test-setup';
 import { PLAIN_WALK } from './world-walk-test-setup';
 
 const HERO = 'hero-1';
@@ -35,9 +36,9 @@ function watched(run: WorldRun) {
   return run;
 }
 
-function scene(will = 0, locationKey: 'silesia' | 'camping' | 'cave' = 'silesia'): WorldRun {
+function scene(will = 0, locationKey: LocationKey = 'silesia', ...drawn: CellGeometry[]): WorldRun {
   const world = createServerWorld(locationKey, 'effort-map', SECRET, HERO, NO_GEAR, testGame());
-  world.map = testBoard({ id: 'effort-map', width: 7, height: 7, background: 'ground.png' });
+  world.map = testBoard({ id: 'effort-map', width: 7, height: 7, background: 'ground.png', drawn });
   exploreBoard(world.map);
   teleportHero(world, { ...START });
   const run = runOf(world, { progress: emptyProgressState(HERO) });
@@ -180,8 +181,7 @@ describe('REQ-DELVE-020 a refused effort step', () => {
   it('REQ-DELVE-020 is refused for a solid, an impassable and a hidden hex', () => {
     const solid = scene();
     putObject(solid.world, TARGET, HEXOBJECT_KEYS.CHEST);
-    const wall = scene();
-    Object.assign(tileOf(wall.world, TARGET), { cellType: 'water' });
+    const wall = scene(0, 'silesia', { coordinates: TARGET, cellType: 'water' });
     const hidden = scene();
     hideCells(hidden.world.map, TARGET);
     for (const run of [solid, wall, hidden])
@@ -256,8 +256,7 @@ describe('REQ-DELVE-020 an effort step beside a normal step', () => {
   });
 
   it('REQ-MOVE-21 an effort step onto a connector reports MAP_CONNECTOR', () => {
-    const run = scene();
-    Object.assign(tileOf(run.world, TARGET), { mapConnector: 'W' });
+    const run = scene(0, 'silesia', { coordinates: TARGET, mapConnector: 'W' });
 
     expect(correct(asked(run))).toMatchObject({
       walk: { stopReason: 'MAP_CONNECTOR', steps: [{ coordinates: TARGET, revealed: [] }] },

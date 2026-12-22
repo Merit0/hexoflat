@@ -14,7 +14,10 @@ export class HexTileModel {
   readonly mapConnector: ExitSide | undefined;
 
   constructor(geometry: CellGeometry) {
-    this.coordinates = { ...geometry.coordinates };
+    this.coordinates = {
+      columnIndex: geometry.coordinates.columnIndex,
+      rowIndex: geometry.coordinates.rowIndex,
+    };
     this.cellType = geometry.cellType ?? DEFAULT_TERRAIN;
     this.mapConnector = geometry.mapConnector;
   }

@@ -3,7 +3,7 @@ import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import HexMapModel, { type BoardSpec } from '../map/models/hex-map-model';
-import { HexTileModel } from '../map/models/hex-tile-model';
+import { HexTileModel, type CellGeometry } from '../map/models/hex-tile-model';
 import type { TokenRegistry } from './token-registry';
 import { coordinateKey } from '../utils/hex-utils';
 import { ENABLED_TOKEN_KINDS } from './enabled-token-kinds';
@@ -65,18 +65,21 @@ export function placeNewTestToken(
   return result.token;
 }
 
-type TestBoard = Partial<BoardSpec>;
+type TestBoard = Partial<BoardSpec> & { readonly drawn?: readonly CellGeometry[] };
 
-function testCells(width: number, height: number): HexTileModel[] {
-  return Array.from({ length: width * height }, (_, index) =>
-    testCell({ columnIndex: index % width, rowIndex: Math.floor(index / width) }),
-  );
+function testCells(width: number, height: number, drawn: readonly CellGeometry[]): HexTileModel[] {
+  const drawnAt = new Map(drawn.map((cell) => [coordinateKey(cell.coordinates), cell]));
+  return Array.from({ length: width * height }, (_, index) => {
+    const coordinates = { columnIndex: index % width, rowIndex: Math.floor(index / width) };
+    return new HexTileModel(drawnAt.get(coordinateKey(coordinates)) ?? { coordinates });
+  });
 }
 
 export function testBoard(spec: TestBoard = {}, game: GameBoards = testGame()): HexMapModel {
-  const { id = 'test-board', mapId = id, width = 0, height = 0 } = spec;
-  const tiles = spec.cells ?? testCells(width, height);
-  return game.tokens.adopt(new HexMapModel({ ...spec, id, mapId, width, height, cells: tiles }));
+  const { drawn = [], ...board } = spec;
+  const { id = 'test-board', mapId = id, width = 0, height = 0 } = board;
+  const cells = board.cells ?? testCells(width, height, drawn);
+  return game.tokens.adopt(new HexMapModel({ ...board, id, mapId, width, height, cells }));
 }
 
 export function testCell(

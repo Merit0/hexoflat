@@ -5,7 +5,12 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/he
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { MAP_BOUND_WORLD_COMMANDS } from '@hexoflat/engine/aggregates/world-player-commands';
 import { applyEffectsCommand } from '@hexoflat/engine/effects/apply-effects';
+import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { ISerializedHexTile } from '@hexoflat/engine/map/models/hex-map-model';
+import { boardFromJson, GameBoards } from '@hexoflat/engine/world/game-boards';
+import { restoreStacks } from '@hexoflat/engine/world/restore-placement';
+import { refuseMissingCell, restoreExplored } from '@hexoflat/engine/world/saved-board';
+import { savedBoardOf } from '@hexoflat/engine/world/saved-board-test-setup';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import { bottomTokenOn, concealedTokenOn, tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { presenceOn } from '@hexoflat/engine/world/board-arrival';
@@ -23,6 +28,24 @@ import { vi } from 'vitest';
 
 type Hex = { columnIndex: number; rowIndex: number };
 
+function redrawnBoard(
+  world: ServerWorld,
+  at: Hex,
+  geometry: Pick<ISerializedHexTile, 'cellType' | 'mapConnector'>,
+): HexMapModel {
+  const { stacks, explored } = savedBoardOf(world);
+  const drawing = world.map.toJSON();
+  const tiles = drawing.tiles.map((tile) =>
+    coordinateKey(tile.coordinates) === coordinateKey(at) ? { ...tile, ...geometry } : tile,
+  );
+  const { map } = GameBoards.ofBoard(world.map).open(world.map.id, ({ tokens }) => ({
+    map: boardFromJson({ ...drawing, tiles }, world.map, tokens),
+  }));
+  restoreExplored(map, explored, refuseMissingCell);
+  restoreStacks(map, stacks, refuseMissingCell);
+  return map;
+}
+
 export function withLoadedTestCell(
   mapId: string,
   at: Hex,
@@ -32,8 +55,7 @@ export function withLoadedTestCell(
   return vi.spyOn(worldDocuments, 'loadWorldDocument').mockImplementation(async (tx, input) => {
     const world = await load(tx, input);
     if (!world || world.map.id !== mapId) return world;
-    Object.assign(world.map.tileAt(at)!, geometry);
-    return world;
+    return { ...world, map: redrawnBoard(world, at, geometry) };
   });
 }
 

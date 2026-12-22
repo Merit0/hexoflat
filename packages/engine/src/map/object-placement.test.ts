@@ -3,20 +3,22 @@ import { describe, expect, it } from 'vitest';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { deriveStream } from '../utils/random-seeded';
-import { HexTileModel } from './models/hex-tile-model';
+import type HexMapModel from './models/hex-map-model';
+import type { CellGeometry, HexTileModel } from './models/hex-tile-model';
 import { placeMapObject, planObjectPlacement } from './object-placement';
 import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { putTestToken, testBoard, testCell } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
 
 function mapOf(columns: readonly number[] = [0, 1, 2, 3]) {
-  const tiles = columns.map((columnIndex) => {
-    return testCell({ columnIndex, rowIndex: 0 });
-  });
-  const map = testBoard({ cells: tiles });
+  const cells = columns.map((columnIndex) => testCell({ columnIndex, rowIndex: 0 }));
+  return withEvenColumnsExplored(testBoard({ cells }));
+}
+
+function withEvenColumnsExplored(map: HexMapModel) {
   exploreCells(
     map,
-    ...tiles
+    ...map.cells
       .map(({ coordinates }) => coordinates)
       .filter(({ columnIndex }) => columnIndex % 2 === 0),
   );
@@ -61,9 +63,11 @@ describe('map object placement', () => {
   });
 
   it('refuses missing coordinates, occupied hero hexes, blocked terrain and reserved exits', () => {
-    const map = mapOf();
-    Object.assign(map.cells[0], { cellType: 'water' });
-    Object.assign(map.cells[1], { mapConnector: 'N' });
+    const drawn: CellGeometry[] = [
+      { coordinates: { columnIndex: 0, rowIndex: 0 }, cellType: 'water' },
+      { coordinates: { columnIndex: 1, rowIndex: 0 }, mapConnector: 'N' },
+    ];
+    const map = withEvenColumnsExplored(testBoard({ width: 4, height: 1, drawn }));
     const before = map.toJSON();
     const restrictions = {
       occupied: [map.cells[2].coordinates],

@@ -115,6 +115,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- BF-1: a board owns its cells. The constructor copies the declared fields and freezes the board, cells array, cells and coordinates, so tests draw cells before construction with `testBoard({ drawn })` (REQ-BOARD-OWN-01..10).
 - H-2: board snapshots carry `tokens` (`ClientTokenView { id, kind, coordinates }`) of revealed cells, and one `token-layer` draws them by kind, the hero included. The web keeps no hero position (`heroCell` reads the snapshot), only walk steps animate it, and session start enters the camp for a hero without presence. The tool ring, loot flight, hex card and `hand-tools` last exist at `04f48d0b`.
 - H-1: the hero is a token of kind `hero`, placed and moved only by `Croupier`; its cell is read with `heroCellOf`. `BoardExplorer` holds the explored cells per board and game (`srv-exploration`), and `reveal(cells, reason)` is the only way to explore. ESLint lets only the Croupier module import `placement.ts`. Formats: `board-cells-v5`, `static-board-cells-v4`, progress v20. The Seeker run, entry puzzle, `SPEND_WILL`, `return-portal` and `clear-fog` last exist at `167b9bfa`.
 - B-4 portals: Return Scroll portals and the dev delve reset are deleted (last at `9ee192ec`); they return through the croupier. `WorldFinders` is in `world/world-finders.ts`.
