@@ -74,7 +74,7 @@ function paramsOf(world: ServerWorld): unknown {
 
 describe('the tier of an entrance (REQ-DELVE-002)', () => {
   it.skip.each(DELVE_PROFILES.map(({ id, tier }) => [id, tier] as const))(
-    'REQ-DELVE-002 a cave created through %s runs the board pipeline with tier %i',
+    'REQ-DELVE-002 a cave created through %s runs the board pipeline with tier %i @needs-tokens:drawn',
     (id, tier) => {
       const { world, gate } = besideEntrance(id);
       const { run, create } = runOf(world);
@@ -86,7 +86,7 @@ describe('the tier of an entrance (REQ-DELVE-002)', () => {
     },
   );
 
-  it.skip('REQ-DELVE-002 the tier and its drop context survive a save', () => {
+  it.skip('REQ-DELVE-002 the tier and its drop context survive a save @needs-tokens:drawn', () => {
     const { world, gate } = besideEntrance('silesia-cave-south');
     const outcome = travelWorld(runOf(world).run, { kind: 'gate', coordinates: gate.coordinates });
     if (!outcome.ok) throw new Error(outcome.code);
@@ -114,7 +114,7 @@ describe('the tier of an entrance (REQ-DELVE-002)', () => {
 });
 
 describe('the profile on the entrance object', () => {
-  it.skip('survives a save of the map', () => {
+  it.skip('survives a save of the map @needs-tokens:drawn', () => {
     const ids = DELVE_PROFILES.flatMap(({ id }) => {
       const location = surfaceOf(id);
       const loaded = reloadedWorld(
@@ -127,7 +127,7 @@ describe('the profile on the entrance object', () => {
     expect(ids.sort()).toEqual(DELVE_PROFILES.map(({ id }) => id).sort());
   });
 
-  it.skip('an entrance without a profile leads nowhere: nothing is charged and no cave is built', () => {
+  it.skip('an entrance without a profile leads nowhere: nothing is charged and no cave is built @needs-tokens:drawn', () => {
     const { world, gate } = besideEntrance('silesia-cave-south');
     putTestToken(
       world.map,

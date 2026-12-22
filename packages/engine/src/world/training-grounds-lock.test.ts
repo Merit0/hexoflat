@@ -8,7 +8,7 @@ import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
 
 describe('Training Grounds saved with the old locked mark', () => {
-  it.skip('is not locked after a reload', () => {
+  it.skip('is not locked after a reload @needs-tokens:drawn', () => {
     const old = createServerWorld('camping', 'camp-map', 'seed', 'hero-1', NO_GEAR, testGame());
     const grounds = old.map.cells
       .map((tile) => tokenOn(old.map, tile))

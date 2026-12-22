@@ -30,7 +30,7 @@ describe('campObjectSpots', () => {
   });
 });
 
-describe.skip('standsNextToCampObject', () => {
+describe.skip('standsNextToCampObject @needs-tokens:drawn', () => {
   let chest = {} as ReturnType<typeof chestOnTheBuiltCamp>;
   beforeAll(() => {
     chest = chestOnTheBuiltCamp();

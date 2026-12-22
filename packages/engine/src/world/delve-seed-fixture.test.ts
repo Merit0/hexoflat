@@ -23,7 +23,7 @@ describe('the e2e pin-delve-seed fixture fixes the levels below the entry', () =
   it.skip.each([
     ['delve-boss-on-level-2', ['entry', 'boss'], BONE_COURT],
     ['delve-cave-on-level-2', ['entry', 'cave', 'boss'], DELVE_DESCENT],
-  ])('seed %s plans %j and level 2 shows %s', (seed, kinds, key) => {
+  ])('seed %s plans %j and level 2 shows %s @needs-tokens:drawn', (seed, kinds, key) => {
     const table = inside();
     const pinned = pinDelveSeed(table.run.progress, delveSeedFixtureSchema.parse({ seed }).seed)!;
     const record = openDelveAt(pinned.delves, table.run.world.map.id)!;
@@ -36,7 +36,7 @@ describe('the e2e pin-delve-seed fixture fixes the levels below the entry', () =
     expect(keysOn(run)).toContain(key);
   });
 
-  it.skip('refuses once a level below the entry is built', () => {
+  it('refuses once a level below the entry is built', () => {
     const table = inside();
     const { run } = through(table, table.run, DELVE_DESCENT);
     expect(pinDelveSeed(run.progress, 'delve-boss-on-level-2')).toBeNull();
@@ -56,7 +56,7 @@ describe('the seed of the e2e flee spec', () => {
   const NORTH_ENTRANCE = { columnIndex: 10, rowIndex: 3 };
   const CHEST = { columnIndex: 4, rowIndex: 13 };
 
-  it.skip(`REQ-JR-11 seed ${GUARDED_KEY_SEED} gives level 2 a locked descent and one chest at (4,13)`, () => {
+  it.skip(`REQ-JR-11 seed ${GUARDED_KEY_SEED} gives level 2 a locked descent and one chest at (4,13) @needs-tokens:drawn`, () => {
     const table = game();
     const surface = table.run.world;
     teleportHero(

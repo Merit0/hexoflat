@@ -64,7 +64,7 @@ describe('LG5b step 3: tokenTypeOfBoard', () => {
 });
 
 describe('LG5b step 4: every creation point gives tokens', () => {
-  it.skip('a cave chest holds gloom tokens of the board tier, one item each', () => {
+  it.skip('a cave chest holds gloom tokens of the board tier, one item each @needs-tokens:drawn', () => {
     let checked = 0;
     for (let seed = 0; seed < 40 && checked === 0; seed += 1) {
       const world = caveWorld(seed);

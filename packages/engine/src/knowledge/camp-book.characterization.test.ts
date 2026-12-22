@@ -22,7 +22,7 @@ const farFromBook = camp(true).cells.find(
 )!.coordinates;
 
 describe('T4c-6a characterization: canReachBook reads the Book token beside the hero', () => {
-  it.skip('a hero beside the revealed Book reaches it', () => {
+  it.skip('a hero beside the revealed Book reaches it @needs-tokens:drawn', () => {
     expect(canReachBook(camp(true), besideBook)).toBe(true);
   });
 

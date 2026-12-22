@@ -18,7 +18,7 @@ import { coverTestToken } from '../world/game-boards-test-setup';
 import { concealedTokenOn, tokenIdOn } from '../world/token-commands';
 import { teleportHero } from '../world/hero-presence-test-setup';
 
-it.skip('reveal-object makes the saved descent visible and usable through the ordinary gate command', () => {
+it.skip('reveal-object makes the saved descent visible and usable through the ordinary gate command @needs-tokens:drawn', () => {
   const { run } = inside();
   run.world = reloadedWorld(run.world);
   const { world } = run;

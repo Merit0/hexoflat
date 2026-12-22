@@ -92,7 +92,7 @@ describe('characterization: the cave', () => {
     expect(out.progress.knowledge.current).toBe(50);
   });
 
-  it.skip('travel into the cave opens the delve of the entrance for 2 Will and counts a trip (D2a: the stored cave belongs to no entrance)', () => {
+  it('travel into the cave opens the delve of the entrance for 2 Will and counts a trip (D2a: the stored cave belongs to no entrance)', () => {
     const silesia = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR, testGame());
     const spot = placeBeside(silesia, HEXOBJECT_KEYS.CAVE_ENTRANCE);
     const { run, create } = runOf(silesia, {
@@ -104,7 +104,10 @@ describe('characterization: the cave', () => {
     expect(out.destination.map.id).not.toBe('cave-1');
     expect(out.progress.knowledge.current).toBe(48);
     expect(out.progress.trips).toBe(1);
-    expect(out.events.at(-1)?.type).toBe('WORLD_TRAVELLED');
+    expect(out.events.slice(-2).map(({ type }) => type)).toEqual([
+      'WORLD_TRAVELLED',
+      'FOG_REVEALED',
+    ]);
   });
 });
 

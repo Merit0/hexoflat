@@ -7,7 +7,7 @@ import { tokenOn } from '../world/token-commands';
 
 // Existing legal foreign placements and source selection must survive the relation wiring.
 describe('D4 existing world relations', () => {
-  it.skip('the cave uses Earth terrain and a chest with its Underworld creatures and gate', () => {
+  it.skip('the cave uses Earth terrain and a chest with its Underworld creatures and gate @needs-tokens:drawn', () => {
     const { map } = MapRegistry.get('cave').create({
       boardId: 'test',
       seed: 'd4-characterization',

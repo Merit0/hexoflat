@@ -48,7 +48,7 @@ function bottom(profileId: string) {
 }
 
 describe('REQ-DELVE-004 the way down', () => {
-  it.skip('REQ-DELVE-004 costs the entry price, builds the next level and puts the hero beside its way up', () => {
+  it.skip('REQ-DELVE-004 costs the entry price, builds the next level and puts the hero beside its way up @needs-tokens:drawn', () => {
     const table = inside(SOUTH);
     const will = table.run.progress.knowledge.current;
     const { out, run } = through(table, table.run, DELVE_DESCENT);
@@ -71,7 +71,7 @@ describe('REQ-DELVE-004 the way down', () => {
     expect(table.create).not.toHaveBeenCalled();
   });
 
-  it.skip('REQ-DELVE-004 a change of level is not a new trip', () => {
+  it('REQ-DELVE-004 a change of level is not a new trip', () => {
     const table = inside(SOUTH);
     const trips = table.run.progress.trips;
     const down = through(table, table.run, DELVE_DESCENT);
@@ -79,7 +79,7 @@ describe('REQ-DELVE-004 the way down', () => {
     expect(through(table, down.run, CAVE_EXIT).out.progress.trips).toBe(trips);
   });
 
-  it.skip('REQ-DELVE-004 too little Will opens no level and charges nothing', () => {
+  it('REQ-DELVE-004 too little Will opens no level and charges nothing', () => {
     const table = inside(SOUTH);
     const gate = standBeside(table.run.world, DELVE_DESCENT);
     for (const will of [0, 1]) {
@@ -92,21 +92,23 @@ describe('REQ-DELVE-004 the way down', () => {
     }
   });
 
-  it.skip('REQ-DELVE-004 the remembered hex of each level wins on the way up and on the way down', () => {
+  it('REQ-DELVE-004 the remembered hex of each level wins on the way up and on the way down', () => {
     const table = inside(SOUTH);
+    standBeside(table.run.world, DELVE_DESCENT);
+    const above = { ...heroCellOf(table.run.world)! };
     const down = through(table, table.run, DELVE_DESCENT);
-    const above = { ...heroCellOf(down.out.departed)! };
+    standBeside(down.run.world, CAVE_EXIT);
+    const below = { ...heroCellOf(down.run.world)! };
     const up = through(table, down.run, CAVE_EXIT);
     expect(up.run.world.map.id).toBe(table.run.world.map.id);
     expect(heroCellOf(up.run.world)).toEqual(above);
-    const below = { ...heroCellOf(up.out.departed)! };
     const again = through(table, up.run, DELVE_DESCENT);
     expect(again.run.world.map.id).toBe(down.run.world.map.id);
     expect(heroCellOf(again.run.world)).toEqual(below);
     expect(types(again.out)).not.toContain('DELVE_LEVEL_BUILT');
   });
 
-  it.skip('REQ-DELVE-004 an entrance resumes on the level where the hero was', () => {
+  it('REQ-DELVE-004 an entrance resumes on the level where the hero was', () => {
     const table = inside(SOUTH);
     const down = through(table, table.run, DELVE_DESCENT);
     const step = stepWorld(down.run, freeBeside(down.run.world).coordinates);
@@ -137,7 +139,7 @@ describe('REQ-DELVE-004 the way down', () => {
 });
 
 describe('REQ-DELVE-004 the end of a delve with several levels', () => {
-  it.skip('REQ-DELVE-004 walking out through level 1 releases every built level', () => {
+  it('REQ-DELVE-004 walking out through level 1 releases every built level', () => {
     const table = bottom(SOUTH);
     let { run } = table;
     for (let index = table.visited.length - 1; index > 0; index -= 1)
@@ -150,7 +152,7 @@ describe('REQ-DELVE-004 the end of a delve with several levels', () => {
     expect(out.progress.delves?.records).toEqual({});
   });
 
-  it.skip('REQ-DELVE-004 a level whose document is lost sends the hero beside the entrance', () => {
+  it('REQ-DELVE-004 a level whose document is lost sends the hero beside the entrance', () => {
     const table = inside(SOUTH);
     const down = through(table, table.run, DELVE_DESCENT);
     table.docs.delete(table.run.world.map.id);
@@ -162,7 +164,7 @@ describe('REQ-DELVE-004 the end of a delve with several levels', () => {
 });
 
 describe('REQ-DELVE-021 the retreat is free', () => {
-  it.skip.each(DELVE_PROFILES.map(({ id }) => [id] as const))(
+  it.each(DELVE_PROFILES.map(({ id }) => [id] as const))(
     'REQ-DELVE-021 %s: every way up and the way out cost 0 Will and work at 0 Will',
     (profileId) => {
       const table = bottom(profileId);
@@ -202,7 +204,7 @@ describe('REQ-DELVE-021 the retreat is free', () => {
     return reached;
   }
 
-  it.skip('REQ-DELVE-021 500 seeds: from every floor hex of every level a path of steps leads to the way up', () => {
+  it.skip('REQ-DELVE-021 500 seeds: from every floor hex of every level a path of steps leads to the way up @needs-tokens:drawn', () => {
     const kinds = new Set<string>();
     for (let n = 0; n < 500; n += 1) {
       const opened = openDelve(emptyDelves(), {

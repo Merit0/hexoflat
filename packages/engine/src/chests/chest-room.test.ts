@@ -24,7 +24,7 @@ function chestRooms(seed: string) {
 }
 
 describe('the cave chest today (characterization, REQ-LOOT-054)', () => {
-  it.skip('has exactly one chest per cave', () => {
+  it.skip('has exactly one chest per cave @needs-tokens:drawn', () => {
     for (let i = 0; i < SEEDS; i += 1) {
       expect(chestRooms(`room-${i}`)).toHaveLength(1);
     }
@@ -32,7 +32,7 @@ describe('the cave chest today (characterization, REQ-LOOT-054)', () => {
 });
 
 describe('the cave chest after the generator rule (REQ-LOOT-064)', () => {
-  it.skip('has at least three passable neighbours without objects on 200 real boards', () => {
+  it.skip('has at least three passable neighbours without objects on 200 real boards @needs-tokens:drawn', () => {
     for (let i = 0; i < SEEDS; i += 1) {
       const { map } = MapRegistry.get('cave').create({
         boardId: 'test',

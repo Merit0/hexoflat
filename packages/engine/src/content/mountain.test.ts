@@ -43,7 +43,7 @@ describe('mountain (a rock wall you can mine through)', () => {
   });
 
   it.skip.each(['silesia', 'silesia-north'] as const)(
-    '%s: interior mountains are mineable objects, border mountains stay terrain, and all are in view from the start',
+    '%s: interior mountains are mineable objects, border mountains stay terrain, and all are in view from the start @needs-tokens:drawn',
     (key) => {
       const { map } = createServerWorld(key, key, '', 'hero', NO_GEAR, testGame());
       const mineable = map.cells.filter(

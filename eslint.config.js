@@ -138,6 +138,7 @@ const GAME_OWNER_FILES = [
   'packages/engine/src/world/game-boards-test-setup.ts',
   'apps/api/src/world/world-documents.ts',
 ];
+const SKIP_TAG = '/@needs-tokens:(squads|portal|drawn)(\\s|$)/';
 const TOKEN_RULES = [
   {
     selector: ":matches(ClassDeclaration, ClassExpression)[superClass.name='TokenRegistry']",
@@ -163,6 +164,11 @@ const TOKEN_RULES = [
     selector: "NewExpression[callee.name='Croupier']",
     message: 'A croupier belongs to its game: take it from a GameBoards.',
     owners: ['packages/engine/src/world/game-boards.ts'],
+  },
+  {
+    selector: `CallExpression:matches([callee.property.name=/^(skip|todo)$/], [callee.callee.object.property.name=/^(skip|todo)$/], [callee.tag.object.property.name=/^(skip|todo)$/]):not(:has(> Literal[value=${SKIP_TAG}], > TemplateLiteral:has(> TemplateElement[value.raw=${SKIP_TAG}])))`,
+    message: 'A skipped test names its proven blocker: @needs-tokens:<squads|portal|drawn>.',
+    owners: ['apps/api/src/quests/quest-board.integration.spec.ts'],
   },
 ];
 const TOKEN_OWNER_FILES = [...new Set(TOKEN_RULES.flatMap(({ owners }) => owners))];

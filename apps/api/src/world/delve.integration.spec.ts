@@ -185,7 +185,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
   }
 
   describe('characterization: the saved cave', () => {
-    it.skip('a reload inside a cave restores the same map, the hero hex and the fog', async () => {
+    it.skip('a reload inside a cave restores the same map, the hero hex and the fog @needs-tokens:drawn', async () => {
       const player = await newHero();
       const entered = await enterThrough(player, NORTH_GATE);
       expect(entered.travel?.locationKey).toBe('cave');
@@ -206,7 +206,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect(snapshot.cells.filter(({ kind }) => kind === 'revealed').length).toBeGreaterThan(7);
     });
 
-    it.skip('a saved cave keeps what happened on its tiles', async () => {
+    it.skip('a saved cave keeps what happened on its tiles @needs-tokens:drawn', async () => {
       const player = await newHero();
       const entered = await enterThrough(player, NORTH_GATE);
       const spot = await freeBeside(player);
@@ -230,7 +230,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
   });
 
   describe('REQ-DELVE-003 one record per entrance', () => {
-    it.skip('REQ-DELVE-003 two entrances hold two open delves, and each one keeps its own level', async () => {
+    it.skip('REQ-DELVE-003 two entrances hold two open delves, and each one keeps its own level @needs-tokens:drawn', async () => {
       const player = await newHero();
       const north = await enterThrough(player, NORTH_GATE);
       const south = await enterThrough(player, SOUTH_GATE);
@@ -252,7 +252,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect((await enterThrough(player, NORTH_GATE)).hero!.mapId).toBe(northMap);
     });
 
-    it.skip('REQ-DELVE-003 leaving one delve deletes its level and leaves the other one alone', async () => {
+    it.skip('REQ-DELVE-003 leaving one delve deletes its level and leaves the other one alone @needs-tokens:drawn', async () => {
       const player = await newHero();
       const north = (await enterThrough(player, NORTH_GATE)).hero!.mapId;
       const south = (await enterThrough(player, SOUTH_GATE)).hero!.mapId;
@@ -265,7 +265,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
   });
 
   describe('REQ-DELVE-004 the transitions of one delve', () => {
-    it.skip('REQ-DELVE-004 leaving frees the entrance, puts the hero beside it, and the next entry is a new cave', async () => {
+    it.skip('REQ-DELVE-004 leaving frees the entrance, puts the hero beside it, and the next entry is a new cave @needs-tokens:drawn', async () => {
       const player = await newHero();
       for (const gate of [NORTH_GATE, WEST_GATE, SOUTH_GATE]) {
         const first = await enterThrough(player, gate);
@@ -283,7 +283,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect((await indexOf(player)).delves).toEqual({});
     });
 
-    it.skip('REQ-DELVE-004 a closed entrance refuses the next entry and charges nothing', async () => {
+    it.skip('REQ-DELVE-004 a closed entrance refuses the next entry and charges nothing @needs-tokens:drawn', async () => {
       const player = await newHero();
       await enterThrough(player, NORTH_GATE);
       await rewriteProgress(player, (state) => {
@@ -308,7 +308,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       });
     });
 
-    it.skip('REQ-DELVE-004 too little Will for the entry price refuses, less than recommended does not', async () => {
+    it.skip('REQ-DELVE-004 too little Will for the entry price refuses, less than recommended does not @needs-tokens:drawn', async () => {
       const poor = await newHero();
       await rewriteProgress(poor, (state) => {
         state.knowledge.current = 1;
@@ -326,7 +326,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
   });
 
   describe('REQ-DELVE-008 a reload inside a level', () => {
-    it.skip('REQ-DELVE-008 a new session finds the same level, hex and delve, and builds nothing', async () => {
+    it.skip('REQ-DELVE-008 a new session finds the same level, hex and delve, and builds nothing @needs-tokens:drawn', async () => {
       const player = await newHero();
       const { mapId } = (await enterThrough(player, NORTH_GATE)).hero!;
       const target = await freeBeside(player);
@@ -365,7 +365,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       return passed;
     }
 
-    it.skip('REQ-DELVE-008 a reload on level 2 restores level 2 and the hero hex, and level 1 waits', async () => {
+    it.skip('REQ-DELVE-008 a reload on level 2 restores level 2 and the hero hex, and level 1 waits @needs-tokens:drawn', async () => {
       const player = await newHero();
       const first = (await enterThrough(player, SOUTH_GATE)).hero!.mapId;
       const down = await passThrough(player, DESCENT);
@@ -395,7 +395,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect(delveEntrances[SOUTH].level!.total).toBeGreaterThanOrEqual(4);
     });
 
-    it.skip('REQ-DELVE-008 the entrance and the way up lead back to the saved hexes of their levels', async () => {
+    it.skip('REQ-DELVE-008 the entrance and the way up lead back to the saved hexes of their levels @needs-tokens:drawn', async () => {
       const player = await newHero();
       await enterThrough(player, SOUTH_GATE);
       const down = await passThrough(player, DESCENT);
@@ -409,7 +409,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       });
     });
 
-    it.skip('REQ-DELVE-021 at 0 Will the hero walks up and out, and every level document is gone', async () => {
+    it.skip('REQ-DELVE-021 at 0 Will the hero walks up and out, and every level document is gone @needs-tokens:drawn', async () => {
       const player = await newHero();
       await enterThrough(player, SOUTH_GATE);
       await passThrough(player, DESCENT);
@@ -431,7 +431,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       for (const mapId of levels) expect(keys).not.toContain(`srv-world:${mapId}`);
     });
 
-    it.skip('REQ-DELVE-004 a descent without Will is refused and builds nothing', async () => {
+    it.skip('REQ-DELVE-004 a descent without Will is refused and builds nothing @needs-tokens:drawn', async () => {
       const player = await newHero();
       const { mapId } = (await enterThrough(player, SOUTH_GATE)).hero!;
       await rewriteProgress(player, (state) => {
@@ -445,7 +445,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       expect((await indexOf(player)).delves).toEqual({ [SOUTH]: [mapId] });
     });
 
-    it.skip('no answer of a descent carries a seed or the map id of a level not yet built', async () => {
+    it.skip('no answer of a descent carries a seed or the map id of a level not yet built @needs-tokens:drawn', async () => {
       const player = await newHero();
       await enterThrough(player, SOUTH_GATE);
       const down = await passThrough(player, DESCENT);
@@ -502,7 +502,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
     });
   });
 
-  it.skip('no answer of an entry carries the seed of the delve or the secret of the expedition', async () => {
+  it.skip('no answer of an entry carries the seed of the delve or the secret of the expedition @needs-tokens:drawn', async () => {
     const player = await newHero();
     const entered = await enterThrough(player, NORTH_GATE);
     const state = await storedProgress(player);

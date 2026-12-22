@@ -44,7 +44,7 @@ function actionsOf(state: HexEngineState, tool: 'hand' | 'sword') {
 }
 
 describe('squads as creature tokens', () => {
-  it.skip('refuses a forged attack using a non-attacking tool or an unrevealed squad without charging', () => {
+  it('refuses a forged attack using a non-attacking tool or an unrevealed squad without charging', () => {
     const state = packWorld();
     const before = state.knowledge!.current;
     const wrongTool = hexAction(state, ATTACK, SQUAD_AT, 1000, HEXOBJECT_KEYS.RETURN_SCROLL);
@@ -61,7 +61,7 @@ describe('squads as creature tokens', () => {
     ).toMatchObject({ message: TRANSITION_REFUSAL_MESSAGES.HIDDEN });
     expect(hidden.engagement).toBeUndefined();
   });
-  it.skip('REQ-ENC-001: visible only from a revealed hex; count, leader and watcher always; members after SCOUT', () => {
+  it('REQ-ENC-001: visible only from a revealed hex; count, leader and watcher always; members after SCOUT', () => {
     expect(projectSquads(packWorld({ hidden: [SQUAD_AT] }).map)).toEqual([]);
 
     const state = packWorld();
@@ -89,7 +89,7 @@ describe('squads as creature tokens', () => {
     });
   });
 
-  it.skip('the hand offers ATTACK and SCOUT, the sword only ATTACK; SCOUT disappears once scouted', () => {
+  it('the hand offers ATTACK and SCOUT, the sword only ATTACK; SCOUT disappears once scouted', () => {
     const state = packWorld();
     expect(actionsOf(state, 'hand')).toEqual(['ATTACK', 'SCOUT']);
     expect(actionsOf(state, 'sword')).toEqual(['ATTACK']);
@@ -97,7 +97,7 @@ describe('squads as creature tokens', () => {
     expect(actionsOf(state, 'hand')).toEqual(['ATTACK']);
   });
 
-  it.skip('REQ-ENC-002: ATTACK and SCOUT only from an adjacent hex, priced from the content Will cost; SCOUT twice is refused', () => {
+  it('REQ-ENC-002: ATTACK and SCOUT only from an adjacent hex, priced from the content Will cost; SCOUT twice is refused', () => {
     const far = packWorld({ hero: { columnIndex: 1, rowIndex: 4 } });
     expect(rejection(hexAction(far, ATTACK, SQUAD_AT))).toBe('NOT_ADJACENT');
     expect(rejection(hexAction(far, SCOUT, SQUAD_AT))).toBe('NOT_ADJACENT');
@@ -135,7 +135,7 @@ describe('squads as creature tokens', () => {
 });
 
 describe('squad watcher', () => {
-  it.skip('REQ-ENC-004: a move into a watched hex stops there and is an ambush; next to a non-watcher nothing happens', () => {
+  it('REQ-ENC-004: a move into a watched hex stops there and is an ambush; next to a non-watcher nothing happens', () => {
     const watchAt = idAt(contentKey('archer-watch'), SQUAD_AT);
     const watched = squadWorld({
       squads: [{ key: contentKey('archer-watch'), at: SQUAD_AT }],

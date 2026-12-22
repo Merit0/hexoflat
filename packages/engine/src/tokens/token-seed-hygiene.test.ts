@@ -35,7 +35,7 @@ function worldOf(mapId: string) {
 }
 
 describe('LG5f a token id never carries a seed', () => {
-  it.skip('cave chest: chest:<mapId>.<c-r>, no world or expedition seed', () => {
+  it.skip('cave chest: chest:<mapId>.<c-r>, no world or expedition seed @needs-tokens:drawn', () => {
     const worlds = Array.from({ length: 40 }, (_, index) =>
       worldOf(`1f2e3d4c-0000-4000-8000-${String(index).padStart(12, '0')}`),
     );

@@ -97,7 +97,7 @@ describe('camp drawing: trader stall and Training Grounds', () => {
   });
 });
 
-describe.skip('trader stall', () => {
+describe.skip('trader stall @needs-tokens:drawn', () => {
   let { map, tile, hexobject } = {} as ReturnType<typeof tileOf>;
   beforeAll(() => {
     ({ map, tile, hexobject } = tileOf(STALL));
@@ -125,7 +125,7 @@ describe.skip('trader stall', () => {
   });
 });
 
-describe.skip('Training Grounds', () => {
+describe.skip('Training Grounds @needs-tokens:drawn', () => {
   let { map, tile, hexobject } = {} as ReturnType<typeof tileOf>;
   beforeAll(() => {
     ({ map, tile, hexobject } = tileOf(GROUNDS));

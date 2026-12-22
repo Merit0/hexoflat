@@ -83,7 +83,7 @@ describe('REQ-DELVE-004 the gate issues the delve commands', () => {
 });
 
 describe('REQ-DELVE-004 the way home from a delve', () => {
-  it.skip('REQ-DELVE-004 leaving puts the hero beside the entrance used, not beside the first one', () => {
+  it.skip('REQ-DELVE-004 leaving puts the hero beside the entrance used, not beside the first one @needs-tokens:drawn', () => {
     for (const { hex, profileId } of drawnDelveEntrances('silesia')) {
       const table = game();
       const { run, save } = table;
@@ -200,7 +200,7 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
     expect(left.progress.knowledge.current).toBe(0);
   });
 
-  it.skip('REQ-DELVE-020 500 seeds: the exit is always beside the arrival hex', () => {
+  it.skip('REQ-DELVE-020 500 seeds: the exit is always beside the arrival hex @needs-tokens:drawn', () => {
     const surface = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR, testGame());
     const gate = entrance(surface, NORTH);
     for (let n = 0; n < 500; n += 1) {

@@ -113,7 +113,7 @@ describe('a token keeps its data wherever the item goes (LG5a, D1)', () => {
     expect(back.inventory.bag.find((cell) => cell?.key === SWORD)!.token).toEqual(swordToken());
   });
 
-  it.skip('stays on a map hexobject through a world save and load', () => {
+  it('stays on a map hexobject through a world save and load', () => {
     const world = createServerWorld('camping', 'map-t', 'seed-t', HERO, NO_GEAR, testGame());
     const tile = world.map.cells.find(
       (t) => tokenIdOn(world.map, t) === null && t.cellType === 'ground',

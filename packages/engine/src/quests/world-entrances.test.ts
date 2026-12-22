@@ -134,7 +134,7 @@ describe('Treasure Seeker world entrance', () => {
     ).toEqual(selected.coordinates);
   });
 
-  it.skip('places one map on an empty hex, preserves fog, persists and removes it after abandonment', () => {
+  it.skip('places one map on an empty hex, preserves fog, persists and removes it after abandonment @needs-tokens:drawn', () => {
     const { world, progress } = setup();
     const occupied = world.map.cells
       .filter((tile) => tokenOn(world.map, tile))
@@ -162,7 +162,7 @@ describe('Treasure Seeker world entrance', () => {
 });
 
 describe('quest entrance saved ownership', () => {
-  it.skip('preserves stable generic object identities across world hydration', () => {
+  it('preserves stable generic object identities across world hydration', () => {
     const { world, progress } = setup();
     installQuestEntrances(world, progress);
     const objectId = world.questEntrances!['seeker-1'];
