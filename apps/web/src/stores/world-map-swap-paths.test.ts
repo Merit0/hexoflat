@@ -1,4 +1,4 @@
-import { reachTreeOf } from '@/services/world/board-snapshot';
+import { reachTreeOf, heroCellOn } from '@/services/world/board-snapshot';
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
@@ -40,7 +40,7 @@ function storeState() {
     descriptor: world.descriptor?.kind ?? null,
     tiles: snapshot?.cells.length ?? 0,
     revealed: snapshot?.cells.filter((cell) => cell.kind === 'revealed').length ?? 0,
-    hero: hero.heroCoordinates,
+    hero: useWorldMapStore().heroCell,
     nav: {
       locationKey: hero.nav.locationKey,
       mapIsCurrent: hero.nav.locationMapId === world.currentMapId,
@@ -49,8 +49,8 @@ function storeState() {
       ? {
           sameMap: cached.boardId === world.currentMapId,
           sameHero:
-            coordinateKey(cached.heroCoordinates ?? { columnIndex: -1, rowIndex: -1 }) ===
-            coordinateKey(hero.heroCoordinates ?? { columnIndex: -1, rowIndex: -1 }),
+            coordinateKey(heroCellOn(cached) ?? { columnIndex: -1, rowIndex: -1 }) ===
+            coordinateKey(useWorldMapStore().heroCell ?? { columnIndex: -1, rowIndex: -1 }),
           revealed: cached.cells.filter((cell) => cell.kind === 'revealed').length,
         }
       : null,
@@ -247,7 +247,7 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
     });
     await settle();
 
-    expect(useHeroStore().heroCoordinates).toEqual(moved);
+    expect(useWorldMapStore().heroCell).toEqual(moved);
     expect(storeState()).toMatchInlineSnapshot(`
       {
         "cache": {

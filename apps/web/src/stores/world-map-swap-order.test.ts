@@ -116,7 +116,7 @@ describe('REQ-2: overlapping map swaps, the latest request wins', () => {
   });
 
   it('keeps the second of two refetched maps when the first answer arrives last', async () => {
-    const { world, hero } = start();
+    const { world } = start();
     fakeStandIn('silesia');
     world.goToLocation('silesia');
     const mapId = world.currentMapId!;
@@ -139,7 +139,7 @@ describe('REQ-2: overlapping map swaps, the latest request wins', () => {
     first.resolve(fakeWorldSnapshot());
     await settle();
 
-    expect(hero.heroCoordinates).toEqual(newer);
+    expect(useWorldMapStore().heroCell).toEqual(newer);
   });
 });
 

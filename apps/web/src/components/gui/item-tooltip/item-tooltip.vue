@@ -177,7 +177,11 @@ const tokenTypeLabel = computed(() => t(tokenTypeTextKey(props.view.tokenType.ki
 const isGear = computed(
   () => props.view.group === EHexobjectGroup.TOOL || props.view.group === EHexobjectGroup.EQUIPMENT,
 );
-const typeLabel = computed(() => (isGear.value ? null : labels.value.group[props.view.group]));
+const typeLabel = computed(() =>
+  isGear.value || props.view.group === EHexobjectGroup.HERO
+    ? null
+    : labels.value.group[props.view.group],
+);
 const bonusHearts = computed(() => (props.view.token ? 0 : props.view.hearts));
 const iconName = computed<TIconName>(
   () =>

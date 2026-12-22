@@ -16,7 +16,8 @@ import {
 } from '@/services/world/served-world';
 import {
   InvalidBoardSnapshotError,
-  updateBoardSnapshot,
+  applyHeldUpdate,
+  heroCellOn,
   type BoardSnapshot,
   type HeldBoardUpdate,
 } from '@/services/world/board-snapshot';
@@ -67,6 +68,7 @@ export const useWorldMapStore = defineStore('world-map-store', {
 
   getters: {
     worldLoadFailed: (state): boolean => state.worldLoadError !== null,
+    heroCell: (state): Readonly<IHexCoordinates> | null => heroCellOn(state.snapshot),
     engaged: (state): boolean => isHeroEngaged(state.snapshot?.engagement),
   },
 
@@ -185,8 +187,8 @@ export const useWorldMapStore = defineStore('world-map-store', {
     },
 
     applyBoardProjection(update: HeldBoardUpdate) {
-      if (this.snapshot && holdsPlace(this, update.hero)) {
-        this.swapMap({ kind: 'updated', served: updateBoardSnapshot(this.snapshot, update) });
+      if (this.snapshot && holdsPlace(this, update.place)) {
+        this.swapMap({ kind: 'updated', served: applyHeldUpdate(this.snapshot, update) });
       }
     },
 

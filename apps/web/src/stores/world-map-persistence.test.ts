@@ -11,7 +11,6 @@ import { fakeStandIn, holdServedWorld, seedFakeSession } from '@/test-support/fa
 import { fakeStoredWorldOf } from '@/test-support/fake-player-server';
 import { cachedServerWorld, cacheServerWorld } from '@/services/player/world-sync';
 import { useWorldMapStore } from './world-map-store';
-import { useHeroStore } from './hero-store';
 import { fixtureTokenId } from '@hexoflat/engine/world/token-ids-test-setup';
 import { teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
@@ -29,7 +28,7 @@ describe('world persistence: the world is the server document', () => {
 
     useWorldMapStore().loadLocationMap('silesia');
 
-    expect(useHeroStore().heroCoordinates).toEqual({ columnIndex: 1, rowIndex: 2 });
+    expect(useWorldMapStore().heroCell).toEqual({ columnIndex: 1, rowIndex: 2 });
   });
 
   it('takes the map size from the server document', () => {

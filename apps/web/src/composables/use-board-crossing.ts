@@ -12,7 +12,7 @@ export function useWorldCellClick(requestEffort: (target: IHexCoordinates) => Pr
 
   return async (target: IHexCoordinates): Promise<void> => {
     const board = world.snapshot;
-    if (!board?.heroCoordinates) return;
+    if (!board || !world.heroCell) return;
     if (handlingClick || hero.isHeroMoving) {
       useHeroToolStore().setActionMessage(i18n.global.t('moveBlocked.moving'));
       return;

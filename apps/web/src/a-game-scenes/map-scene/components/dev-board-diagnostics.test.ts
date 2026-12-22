@@ -1,3 +1,4 @@
+import { heroTokenAt } from '@/test-support/board-fixtures';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, ref, type App } from 'vue';
 import { createPinia } from 'pinia';
@@ -107,7 +108,7 @@ describe('the server board diagnostics tab', () => {
       descriptor: null,
       engagement: null,
       dropContext: DEFAULT_DROP_CONTEXT,
-      heroCoordinates: origin,
+      tokens: [heroTokenAt(origin)],
       cells: [
         { ...ground, coordinates: origin },
         { ...ground, coordinates: target },

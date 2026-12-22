@@ -1,3 +1,4 @@
+import { heroTokenAt } from '@/test-support/board-fixtures';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, nextTick, shallowReactive, type App, type PropType } from 'vue';
 import { i18n } from '@/i18n';
@@ -25,7 +26,7 @@ const snapshotOf = (boardId: string) =>
     locationKey: 'camping',
     descriptor: null,
     dropContext: DEFAULT_DROP_CONTEXT,
-    heroCoordinates: { columnIndex: 2, rowIndex: 1 },
+    tokens: [heroTokenAt({ columnIndex: 2, rowIndex: 1 })],
     cells: [],
     reach: [],
     engagement: null,

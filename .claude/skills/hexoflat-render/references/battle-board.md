@@ -16,7 +16,7 @@ The battle board is drawn at the zoom of the map it came from: `fitAtReferenceZo
 
 ### Creature tokens — one component
 
-Every creature (hero on the map, squads on the dungeon map, heroes and enemies on the battle board) is drawn by `render/hex-token.ts` (`createHexToken`): a hex mask + the sprite cover-fit to the whole cell, body pivoted at the centre. No borders, rims, glows or stack shadows on creature hexes. Sprites come from the token type of the creature kind (T6b-2): `creatureSprite(kind)` and `remainsSprite(kind)` in `render/creature-sprites.ts` read `spritePath` / `remainsSpritePath` of `battleTokenKeyOfKind(kind)` in content (`skeleton-warrior`, `skeleton-king`, `skeleton-archer`, `hero`); no enemy key or sprite path in drawing code (`creature-sprites.static.test.ts`). Never size or frame a creature differently from the hero.
+Every creature (hero on the map, squads on the dungeon map, heroes and enemies on the battle board) is drawn by `render/hex-token.ts` (`createHexToken`): a hex mask + the sprite cover-fit to the whole cell, body pivoted at the centre. No borders, rims, glows or stack shadows on creature hexes. Every sprite comes from the content of the token `kind` (`getPrototype(contentKey(kind))` in `render/layers/token-layer.ts`); no enemy key or sprite path in drawing code (`render/token-sprites.static.test.ts`). Never size or frame a creature differently from the hero.
 
 ### Battle animations (B7)
 

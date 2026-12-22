@@ -1,7 +1,7 @@
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { projectWorldSnapshot } from '@hexoflat/engine/world/client-projection';
 import { InvalidWorldResponseError } from '@/services/inventory/world-command-result';
-import { parseBoardSnapshot } from '@/services/world/board-snapshot';
+import { parseBoardSnapshot, heroCellOn } from '@/services/world/board-snapshot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { createApp, defineComponent } from 'vue';
@@ -145,9 +145,9 @@ beforeEach(() => {
 
 describe('validating current world command responses', () => {
   it('REQ-CMD-04 applies the revision and refetches when command revealed cells are malformed', async () => {
-    const { hero, world, map } = inSilesia();
+    const { world, map } = inSilesia();
     const view = showRouteOf('silesia');
-    const target = walkableNeighbour(map, hero.heroCoordinates!);
+    const target = walkableNeighbour(map, useWorldMapStore().heroCell!);
     const before = inventorySession.progressRevision;
     const send = Reflect.get(PlayerSocket.prototype, 'sendWorld');
     vi.spyOn(PlayerSocket.prototype, 'sendWorld').mockImplementationOnce(async function (
@@ -165,7 +165,7 @@ describe('validating current world command responses', () => {
 
       expect(inventorySession.progressRevision).toBe(before + 1);
       expect(ensureRequests()).toEqual(['silesia']);
-      await vi.waitFor(() => expect(world.snapshot?.heroCoordinates).toEqual(target));
+      await vi.waitFor(() => expect(world.heroCell).toEqual(target));
     } finally {
       view.unmount();
     }
@@ -174,15 +174,15 @@ describe('validating current world command responses', () => {
 
 describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
   it('sends the shown map id with every world command', async () => {
-    const { hero, world, map } = inSilesia();
-    await world.stepOnServer(walkableNeighbour(map, hero.heroCoordinates!));
+    const { world, map } = inSilesia();
+    await world.stepOnServer(walkableNeighbour(map, useWorldMapStore().heroCell!));
     const step = sentCommands.find((sent) => sent.command.type === 'WORLD_MOVE_TO')!;
     expect(step.command.payload).toMatchObject({ expectedMapId: world.currentMapId });
   });
 
   it('REQ-4: drops a step answer that arrives after the map changed; only the server progress stays', async () => {
     const { hero, world, map } = inSilesia();
-    const target = walkableNeighbour(map, hero.heroCoordinates!);
+    const target = walkableNeighbour(map, useWorldMapStore().heroCell!);
     const silesia = world.snapshot;
     const camp = readCachedWorld('camping')!;
     answerAfterMapChange('WORLD_MOVE_TO', () => world.goToLocation('camping'));
@@ -194,8 +194,8 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     expect(world.currentLocationKey).toBe('camping');
     expect(world.currentMapId).toBe(camp.boardId);
     expect(world.snapshot?.cells).toEqual(camp.cells);
-    expect(silesia?.heroCoordinates).not.toEqual(target);
-    expect(hero.heroCoordinates).toEqual(camp.heroCoordinates);
+    expect(heroCellOn(silesia)).not.toEqual(target);
+    expect(useWorldMapStore().heroCell).toEqual(heroCellOn(camp));
     expect(inventorySession.steps).toBe(1);
     expect(hero.hero.heroSteps).toBe(inventorySession.steps);
     expect(useHeroToolStore().actionMessage).toBeNull();
@@ -232,7 +232,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
 
   it('REQ-5: a step refused with MAP_MISMATCH is not repeated, and the walk stops', async () => {
     const { hero, world, map } = inSilesia();
-    const first = walkableNeighbour(map, hero.heroCoordinates!);
+    const first = walkableNeighbour(map, useWorldMapStore().heroCell!);
     const second = walkableNeighbour(map, first);
     moveServerPresence('moved-on-server');
     sentCommands.length = 0;
@@ -249,9 +249,9 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
   });
 
   it('reloads the map the server holds after a MAP_MISMATCH refusal, and the next step walks on it', async () => {
-    const { hero, world, map } = inSilesia();
+    const { world, map } = inSilesia();
     const view = showRouteOf('silesia');
-    const target = walkableNeighbour(map, hero.heroCoordinates!);
+    const target = walkableNeighbour(map, useWorldMapStore().heroCell!);
     const remade = remadeSilesia();
     fakeStoreWorld(remade);
     fakeStandIn('silesia');
@@ -261,9 +261,9 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
 
     expect(await world.stepOnServer(target)).toMatchObject({ ok: false });
     await vi.waitFor(() => expect(world.currentMapId).toBe('silesia-remade'));
-    expect(hero.heroCoordinates).toEqual(heroCellOf(remade));
+    expect(useWorldMapStore().heroCell).toEqual(heroCellOf(remade));
 
-    const next = walkableNeighbour(fakeStoredWorldOf('silesia')!.map, hero.heroCoordinates!);
+    const next = walkableNeighbour(fakeStoredWorldOf('silesia')!.map, useWorldMapStore().heroCell!);
     expect(await world.stepOnServer(next)).toMatchObject({ ok: true, moved: true });
     expect(
       sentCommands
@@ -274,9 +274,9 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
   });
 
   it('REQ-6: a MAP_MISMATCH refusal reloads the world exactly once and the refused step is not sent again', async () => {
-    const { hero, world, map } = inSilesia();
+    const { world, map } = inSilesia();
     const view = showRouteOf('silesia');
-    const target = walkableNeighbour(map, hero.heroCoordinates!);
+    const target = walkableNeighbour(map, useWorldMapStore().heroCell!);
     remakeServerSilesia('silesia-remade');
     sentCommands.length = 0;
     vi.mocked(apiClient.post).mockClear();
@@ -292,10 +292,12 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
   });
 
   it('REQ-7: a second MAP_MISMATCH after the reload shows the world load error and reloads no more', async () => {
-    const { hero, world, map } = inSilesia();
+    const { world, map } = inSilesia();
     const view = showRouteOf('silesia');
     remakeServerSilesia('silesia-remade');
-    expect(await world.stepOnServer(walkableNeighbour(map, hero.heroCoordinates!))).toMatchObject({
+    expect(
+      await world.stepOnServer(walkableNeighbour(map, useWorldMapStore().heroCell!)),
+    ).toMatchObject({
       ok: false,
     });
     await vi.waitFor(() => expect(world.currentMapId).toBe('silesia-remade'));
@@ -304,7 +306,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     sentCommands.length = 0;
     vi.mocked(apiClient.post).mockClear();
 
-    const next = walkableNeighbour(fakeStoredWorldOf('silesia')!.map, hero.heroCoordinates!);
+    const next = walkableNeighbour(fakeStoredWorldOf('silesia')!.map, useWorldMapStore().heroCell!);
     expect(await world.stepOnServer(next)).toMatchObject({ ok: false });
     await vi.waitFor(() => expect(world.worldLoadFailed).toBe(true));
     await settle();
@@ -317,8 +319,8 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
   });
 
   it('REQ-8: a dropped stale step evicts the cached document of its location, and the next entry there asks the server', async () => {
-    const { hero, world, map } = inSilesia();
-    const target = walkableNeighbour(map, hero.heroCoordinates!);
+    const { world, map } = inSilesia();
+    const target = walkableNeighbour(map, useWorldMapStore().heroCell!);
     answerAfterMapChange('WORLD_MOVE_TO', () => world.goToLocation('camping'));
 
     expect(await world.stepOnServer(target)).toMatchObject({ ok: false });
@@ -332,12 +334,12 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     expect(ensureRequests()).toEqual(['silesia']);
     expect(world.worldLoadFailed).toBe(false);
     expect(world.currentMapId).toBe('silesia-map');
-    expect(hero.heroCoordinates).toEqual(target);
+    expect(useWorldMapStore().heroCell).toEqual(target);
   });
 
   it('REQ-8: keeps the cached document when its location already shows a newer map', async () => {
-    const { hero, world, map } = inSilesia();
-    const target = walkableNeighbour(map, hero.heroCoordinates!);
+    const { world, map } = inSilesia();
+    const target = walkableNeighbour(map, useWorldMapStore().heroCell!);
     const remade = remadeSilesia();
     answerAfterMapChange('WORLD_MOVE_TO', () => {
       holdServedWorld(remade);

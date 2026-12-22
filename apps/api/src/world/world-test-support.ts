@@ -1,4 +1,5 @@
 export { EHexActionType as EHexActionTypeForTests } from '@hexoflat/engine/enums/hex-action-type';
+import type { ClientTokenView, ClientWorldSnapshot } from '@hexoflat/engine/world/server-world';
 import { openBoard, type ServerWorld } from '@hexoflat/engine';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
@@ -146,3 +147,8 @@ export async function storeHeroOn(
 }
 
 export const DESCENT = HEXOBJECT_KEYS.DELVE_DESCENT;
+
+export function servedHeroCell(served: unknown): ClientTokenView['coordinates'] | null {
+  const { tokens } = served as Pick<ClientWorldSnapshot, 'tokens'>;
+  return tokens.find(({ kind }) => kind === 'hero')?.coordinates ?? null;
+}

@@ -57,7 +57,7 @@ describe('A04 Smart Step server projection', () => {
 
     expect(await hero.moveHeroTo(target)).toBe(true);
 
-    expect(hero.heroCoordinates).toEqual(target);
+    expect(useWorldMapStore().heroCell).toEqual(target);
     expect(hero.knowledge?.current).toBe(0);
     expect(hero.paidSteps).toBe(5);
     expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_MOVE_TO']);
@@ -69,7 +69,7 @@ describe('A04 Smart Step server projection', () => {
 
     expect(await hero.moveHeroTo(target)).toBe(false);
 
-    expect(hero.heroCoordinates).toEqual(at);
+    expect(useWorldMapStore().heroCell).toEqual(at);
     expect(hero.paidSteps).toBe(4);
     expect(inventorySession.paidSteps).toBe(4);
     expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_MOVE_TO']);

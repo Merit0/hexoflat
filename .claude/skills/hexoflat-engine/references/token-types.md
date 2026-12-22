@@ -48,5 +48,5 @@ Web tests close the loop: `render/content-sprites.test.ts` (every `spritePath` f
 ## Tests
 
 - REQ-TOK-03 `content/token-catalogue.characterization.test.ts`: snapshot of every type (prototype, meta, tags, object, transition).
-- REQ-TOK-01, 04 `world/token-type-content.test.ts`; REQ-TOK-01 API `world/token-type-fixture.integration.spec.ts`; REQ-TOK-02 web `services/hex-info/token-type-fixture.test.ts`.
+- REQ-TOK-01, 04 `world/token-type-content.test.ts`; REQ-TOK-01 API `world/token-type-fixture.integration.spec.ts`; REQ-TOK-04 web `i18n/token-type-fixture.test.ts` (web REQ-TOK-02 left with the hex card in H-2).
 - Fixture `content/boards/token-type-fixtures.ts`: `test-heaven-gate` (placeholder sprite, ENTER to `fixture-heaven`). Tests mock `content-map` (`contentWithFixtureToken`) and `board-catalogue` (`withTokenTypeFixture`). Only the fixture file may hold the key.

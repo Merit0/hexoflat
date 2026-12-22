@@ -58,7 +58,7 @@ describe.skipIf(!inject('dbAvailable'))('the journey on the server (real Postgre
       expect(await reloaded.snapshot(userId, heroId)).toMatchObject({
         locationKey: top.board,
         boardId: top.mapId,
-        heroCoordinates: top.cell,
+        tokens: [{ kind: 'hero', coordinates: top.cell }],
       });
     },
   );

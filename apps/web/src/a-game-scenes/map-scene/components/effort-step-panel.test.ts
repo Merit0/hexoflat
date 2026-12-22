@@ -169,7 +169,7 @@ afterEach(() => {
 });
 
 it('REQ-DELVE-020 a server refusal for Will requests a question without moving', async () => {
-  const { hero, from, target } = standWithWill(0);
+  const { from, target } = standWithWill(0);
 
   await click(target);
 
@@ -184,7 +184,7 @@ it('REQ-DELVE-020 a server refusal for Will requests a question without moving',
   );
   expect(effortChallenge.value!.target).toEqual(target);
   expect(JSON.stringify(effortChallenge.value)).not.toContain('answer');
-  expect(hero.heroCoordinates).toEqual(from);
+  expect(useWorldMapStore().heroCell).toEqual(from);
 });
 
 it('REQ-DELVE-020 a correct answer applies the confirmed free step', async () => {
@@ -192,7 +192,7 @@ it('REQ-DELVE-020 a correct answer applies the confirmed free step', async () =>
   await click(target);
 
   await submit(String(storedAnswer()));
-  await vi.waitFor(() => expect(hero.heroCoordinates).toEqual(target));
+  await vi.waitFor(() => expect(useWorldMapStore().heroCell).toEqual(target));
   await nextTick();
 
   expect(element('effort-step')).toBeNull();
@@ -201,7 +201,7 @@ it('REQ-DELVE-020 a correct answer applies the confirmed free step', async () =>
     'REQUEST_EFFORT_STEP',
     'ANSWER_EFFORT_STEP',
   ]);
-  expect(world.snapshot?.heroCoordinates).toEqual(heroCellOf(fakeStoredWorld('silesia-map')!));
+  expect(world.heroCell).toEqual(heroCellOf(fakeStoredWorld('silesia-map')!));
   expect(hero.knowledge!.current).toBe(0);
   expect(hero.hero.heroSteps).toBe(1);
   expect(hero.isHeroMoving).toBe(false);
@@ -240,7 +240,7 @@ it('REQ-DELVE-020 an effort step reveals the cells returned by the server', asyn
 });
 
 it('REQ-DELVE-020 a wrong answer keeps the hero and shows the new question', async () => {
-  const { hero, from, target } = standWithWill(0);
+  const { from, target } = standWithWill(0);
   await click(target);
   const first = effortChallenge.value!;
 
@@ -249,7 +249,7 @@ it('REQ-DELVE-020 a wrong answer keeps the hero and shows the new question', asy
   await vi.waitFor(() => expect(useHeroToolStore().actionMessage).toBe('Not quite. Try again'));
   expect(effortChallenge.value!.question).not.toEqual(first.question);
   expect(effortChallenge.value!.target).toEqual(first.target);
-  expect(hero.heroCoordinates).toEqual(from);
+  expect(useWorldMapStore().heroCell).toEqual(from);
   expect(element<HTMLInputElement>('effort-step-answer')!.value).toBe('');
 });
 
@@ -290,14 +290,14 @@ it('REQ-DELVE-020 choosing another target replaces the existing question', async
 
 it.each([
   ['Escape', () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],
-  ['the hand', (from: IHexCoordinates) => useHeroToolStore().useTool(HEXOBJECT_KEYS.HAND, from)],
+  ['the hand', () => useHeroToolStore().$patch({ isDragging: true })],
   ['another map', () => useWorldMapStore().goToLocation('camping')],
 ] as const)('REQ-DELVE-020 %s closes the panel', async (_name, close) => {
-  const { from, target } = standWithWill(0);
+  const { target } = standWithWill(0);
   await click(target);
   expect(element('effort-step')).not.toBeNull();
 
-  close(from);
+  close();
   await nextTick();
 
   expect(element('effort-step')).toBeNull();
@@ -319,17 +319,17 @@ it('REQ-DELVE-020 a stale challenge is refused with a localized banner', async (
 
   await answerEffortStep(1);
   expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('effort.gone'));
-  expect(hero.heroCoordinates).toEqual(from);
+  expect(useWorldMapStore().heroCell).toEqual(from);
   expect(effortQuestion.value).toBeNull();
   expect(hero.isHeroMoving).toBe(false);
 });
 
 it('REQ-DELVE-020 one Will pays for a plain step', async () => {
-  const { hero, target } = standWithWill(1);
+  const { target } = standWithWill(1);
 
   await click(target);
 
-  expect(hero.heroCoordinates).toEqual(target);
+  expect(useWorldMapStore().heroCell).toEqual(target);
   expect(sentCommands.map(({ command }) => command.type)).not.toContain('REQUEST_EFFORT_STEP');
 });
 
@@ -342,11 +342,11 @@ it('REQ-MOVE-37 TARGET_REACHED leaves the action banner empty', async () => {
 });
 
 it('REQ-DELVE-020 a free camp step needs no effort question', async () => {
-  const { hero, target } = standWithWill(0, 'camping');
+  const { target } = standWithWill(0, 'camping');
 
   await click(target);
 
-  expect(hero.heroCoordinates).toEqual(target);
+  expect(useWorldMapStore().heroCell).toEqual(target);
   expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_MOVE_TO']);
 });
 
@@ -401,7 +401,7 @@ it('REQ-MOVE-33 a click during walk playback shows the movement refusal', async 
     await vi.waitFor(() => expect(play).toHaveBeenCalledOnce());
     clickCell(alternative);
 
-    expect(hero.heroCoordinates).toEqual(target);
+    expect(useWorldMapStore().heroCell).toEqual(target);
     expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('moveBlocked.moving'));
     expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_MOVE_TO']);
   } finally {
@@ -411,7 +411,7 @@ it('REQ-MOVE-33 a click during walk playback shows the movement refusal', async 
 });
 
 it('REQ-MOVE-34 a first-step Will refusal offers effort at the server-named cell', async () => {
-  const { hero, from, first, target } = standOnRoute(0);
+  const { from, first, target } = standOnRoute(0);
 
   await click(target);
 
@@ -421,7 +421,7 @@ it('REQ-MOVE-34 a first-step Will refusal offers effort at the server-named cell
   ]);
   expect(sentCommands[1].command.payload).toMatchObject({ target: first });
   expect(effortQuestion.value?.target).toEqual(first);
-  expect(hero.heroCoordinates).toEqual(from);
+  expect(useWorldMapStore().heroCell).toEqual(from);
   expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('moveBlocked.noWill'));
 });
 
@@ -445,12 +445,12 @@ it('REQ-MOVE-35 exhausting Will mid-route offers effort at the next server-named
   ]);
   expect(sentCommands[1].command.payload).toMatchObject({ target: second });
   expect(effortQuestion.value?.target).toEqual(second);
-  expect(hero.heroCoordinates).toEqual(first);
+  expect(useWorldMapStore().heroCell).toEqual(first);
   expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('moveBlocked.noWill'));
 });
 
 it('REQ-MOVE-40 a replayed Will refusal keeps the server cell and opens the effort panel', async () => {
-  const { hero, from, first, target } = standOnRoute(0);
+  const { from, first, target } = standOnRoute(0);
   const send = Reflect.get(PlayerSocket.prototype, 'sendWorld');
   vi.spyOn(PlayerSocket.prototype, 'sendWorld').mockImplementationOnce(async function (
     this: PlayerSocket,
@@ -463,7 +463,7 @@ it('REQ-MOVE-40 a replayed Will refusal keeps the server cell and opens the effo
 
   expect(effortQuestion.value?.target).toEqual(first);
   expect(element('effort-step')).not.toBeNull();
-  expect(hero.heroCoordinates).toEqual(from);
+  expect(useWorldMapStore().heroCell).toEqual(from);
 });
 
 it('REQ-DELVE-020 a server refusal for a blocked hex opens no question', async () => {

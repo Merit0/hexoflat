@@ -1,3 +1,4 @@
+import { heroTokenAt, withHeroAt } from '@/test-support/board-fixtures';
 import { CONTENT_VERSION } from '@hexoflat/engine/content/content-version';
 import { DEFAULT_DROP_CONTEXT } from '@hexoflat/engine/tokens/drop-context';
 import { useWorldMapStore } from '@/stores/world-map-store';
@@ -109,10 +110,10 @@ export function showFakeHeroAt(at: IHexCoordinates): void {
       cells: [],
       reach: [],
       engagement: null,
-      heroCoordinates: at,
+      tokens: [heroTokenAt(at)],
     });
   world.swapMap({
     kind: 'updated',
-    served: { ...board, heroCoordinates: at, reach: reachTreeOf([]) },
+    served: { ...withHeroAt(board, at), reach: reachTreeOf([]) },
   });
 }

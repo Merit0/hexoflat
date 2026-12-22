@@ -5,6 +5,11 @@
 <!-- prettier-ignore-start -->
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 22.12.2026 | H-2 | Знімок дошки несе `tokens` (`ClientTokenView`) лише відкритих клітин, один `token-layer` малює їх за `kind`, зокрема героя. Окремої позиції героя у вебі немає, ходу дають кроки відповіді. | `kind` — ключ токена. Новий герой входить у табір на старті сесії. E2e діагностики вилучено (рішення Олега). | Рядки боргів H-2 нижче. |
+| 22.12.2026 | H-2, борг hand-tools | Вилучено `use-hex-board-input`, `hand-tools`, `loot-rejection`, `delve-messages`, їхні тексти й тести: веб їх не підключав. | | hand-tools last exists at 04f48d0b; returns with the tools group. |
+| 22.12.2026 | H-2, борг tool ring | Вилучено `components/gui/tool-hex`: веб його не підключав. | E2e-компоненти кільця лишилися для тестів `@needs-tokens`. | Tool ring last exists at 04f48d0b; returns with its group. |
+| 22.12.2026 | H-2, борг loot flight | Вилучено шар польоту, його стан, розклад і вебпарсер `CONTAINER_OPENED` з тестами. | | Loot flight last exists at 04f48d0b; returns with its group. |
+| 22.12.2026 | H-2, борг hex card | Вилучено `components/gui/hex-info`, `build-hex-info`, `use-hex-hover-info`, їхні тексти й тести. | Веб-тест REQ-TOK-02 вилучено разом із карткою. `hexInfo.free` і `hexInfo.will` лишилися для ціни кроку. | Hex card last exists at 04f48d0b; returns with its group. |
 | 22.12.2026 | H-1 | Герой є токеном, його ставить і пересуває лише `Croupier`, місце читають із `Placement`. Дослідження живе лише в `BoardExplorer` і документі `srv-exploration`, на клітині його немає. | Прогрес v20, `board-cells-v5`, `static-board-cells-v4`. Олег погодив: UI Seeker вилучено, REQ-HERO-04 без знімка, 58 → 60 у swap-paths. | Рядки боргів H-1 нижче. |
 | 22.12.2026 | H-1, борг Seeker | Вилучено проходження Treasure Seeker: дошку, команди, скриню, послідовності, API `quest-run`, веб і e2e. Дошка завдань лишилася. | USE на спорядженні був лише для Seeker, його вилучено теж. | Seeker run last exists at 167b9bfa; returns on Placement + Croupier. |
 | 22.12.2026 | H-1, борг entry puzzle | Вилучено головоломку входу `secret-path`, її налаштування в профілях і фікстуру `solve-entry-puzzle`. | | Delve entry puzzle last exists at 167b9bfa; returns on Placement + Croupier. |

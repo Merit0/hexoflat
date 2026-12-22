@@ -199,7 +199,9 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
     const map = clientWorldSnapshotSchema.parse(body);
     expect(typeof serverNowMs).toBe('number');
     expect(map.locationKey).toBe('camping');
-    expect(map.heroCoordinates).toEqual(answer.hero.coordinates);
+    expect(map.tokens).toEqual([
+      { id: heroId, kind: 'hero', coordinates: answer.hero.coordinates },
+    ]);
   });
 
   it('REQ-JR-03 reconnecting on a surface board preserves the hero presence and revisions', async () => {
@@ -268,7 +270,7 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
       expect(await world.snapshot(userId, heroId)).toMatchObject({
         locationKey: 'camping',
         boardId: state.presence!.mapId,
-        heroCoordinates: state.presence!.coordinates,
+        tokens: [{ kind: 'hero', coordinates: state.presence!.coordinates }],
       });
       expect(await readServerDocument(kit.db, expeditionId, worldDocumentKey(lost))).toBeNull();
       const index = await readServerDocument(kit.db, expeditionId, 'srv-index');

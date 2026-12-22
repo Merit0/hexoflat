@@ -1,3 +1,4 @@
+import { heroCellOn } from '@/services/world/board-snapshot';
 import { describe, expect, it, vi } from 'vitest';
 import { projectWorldForClient, revealedCellsOf } from '@hexoflat/engine/world/client-projection';
 import { isExplored } from '@hexoflat/engine/world/exploration-test-setup';
@@ -71,7 +72,7 @@ describe('world command snapshot', () => {
       hero: {
         mapId: board.boardId,
         locationKey: board.locationKey,
-        coordinates: board.heroCoordinates,
+        coordinates: heroCellOn(board),
       },
       effects: [],
       events: [],
@@ -140,6 +141,6 @@ describe('world command snapshot', () => {
       ...projectWorldForClient(outcome.world, 'PLAYER'),
       reach: reachTreeOf([]),
     });
-    expect(snapshot.heroCoordinates).not.toEqual(updated.heroCoordinates);
+    expect(heroCellOn(snapshot)).not.toEqual(heroCellOn(updated));
   });
 });

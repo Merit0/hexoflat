@@ -224,9 +224,9 @@ describe('MAPFIX-7 #2: the latest map request wins', () => {
   });
 
   it('REQ-REG-10 applies a late step to the replacement of the same map', async () => {
-    const { hero, world } = scene('silesia');
+    const { world } = scene('silesia');
     const old = world.snapshot;
-    const target = freeNeighbour(fakeStoredWorldOf('silesia')!.map, hero.heroCoordinates!);
+    const target = freeNeighbour(fakeStoredWorldOf('silesia')!.map, useWorldMapStore().heroCell!);
     const answer = holdAnswerOf('WORLD_MOVE_TO');
 
     const pending = world.stepOnServer(target);
@@ -236,7 +236,7 @@ describe('MAPFIX-7 #2: the latest map request wins', () => {
     answer.release();
 
     expect(await pending).toMatchObject({ ok: true, moved: true });
-    expect(world.snapshot?.heroCoordinates).toEqual(target);
+    expect(world.heroCell).toEqual(target);
   });
 
   it('REQ-1: a refetch that swaps nothing does not cancel an evicted map load; route equals board', async () => {
@@ -297,8 +297,8 @@ describe('MAPFIX-7 #2: the latest map request wins', () => {
 
 describe('MAPFIX-7 #7: drop the render, never the server effect', () => {
   it('a step answer after the map changed resyncs the held map once', async () => {
-    const { hero, world } = scene('silesia');
-    const target = freeNeighbour(fakeStoredWorldOf('silesia')!.map, hero.heroCoordinates!);
+    const { world } = scene('silesia');
+    const target = freeNeighbour(fakeStoredWorldOf('silesia')!.map, useWorldMapStore().heroCell!);
     const answer = holdAnswerOf('WORLD_MOVE_TO');
     vi.mocked(apiClient.post).mockClear();
 
@@ -311,6 +311,6 @@ describe('MAPFIX-7 #7: drop the render, never the server effect', () => {
 
     expect(ensureRequests()).toEqual(['silesia']);
     expect(world.currentMapId).toBe(fakeStoredWorldOf('silesia')!.map.id);
-    expect(hero.heroCoordinates).toEqual(target);
+    expect(useWorldMapStore().heroCell).toEqual(target);
   });
 });

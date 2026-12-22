@@ -31,7 +31,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, toRef } from 'vu
 import { useI18n } from 'vue-i18n';
 import { useWorldCellClick } from '@/composables/use-board-crossing';
 import { askEffortStep } from '@/composables/use-effort-step';
-import type { BoardSnapshot } from '@/services/world/board-snapshot';
+import { heroCellOn, type BoardSnapshot } from '@/services/world/board-snapshot';
 import type { BoardFrame } from '@/render/board-camera';
 import { activeDelveLevel } from '@/services/delves/delve-projection';
 import { useHexBoard } from '@/render/use-hex-board';
@@ -78,7 +78,7 @@ const firstFramePresented = ref(false);
 const isBoardReady = computed(() => firstFramePresented.value && props.snapshot !== null);
 const { containerRef, canvasSize, frameRect, camera, screenTileSize } = useBoardCamera(
   computed(() => props.referenceFrame),
-  computed(() => props.snapshot?.heroCoordinates ?? null),
+  computed(() => heroCellOn(props.snapshot)),
   toRef(props, 'stageElement'),
 );
 

@@ -18,8 +18,8 @@ hex-geometry.ts      hex pixel math
 texture-cache.ts     texture reuse; preloadTextures(paths) awaits loads
 token-utils.ts       token drawing helpers
 layers/
-  tiles-layer.ts          the board itself (hover/move callbacks get a `TilePointer`: cursor x/y plus an `anchor` {centerX, top, bottom} of the hex in screen px, camera included; the hex hover card positions itself from it). A board token's sprite is its content `spritePath` (`render/content-sprites.test.ts` checks every file). The tile sync draws secret-path clues and confirmed numbers in green, and unconfirmed choices in white.
-  hero-layer.ts
+  tiles-layer.ts          the board itself (hover/move callbacks get a `TilePointer`: cursor x/y plus an `anchor` {centerX, top, bottom} of the hex in screen px, camera included). A board token's sprite is its content `spritePath` (`render/content-sprites.test.ts` checks every file). The tile sync draws secret-path clues and confirmed numbers in green, and unconfirmed choices in white.
+  token-layer.ts          the one token layer: draws every token of the snapshot by `kind`, the hero included (`syncTokens`, `playWalk(tokenId, steps, arrive)`)
   move-preview-layer.ts
   camp-heal-layer.ts
 ```
@@ -36,7 +36,7 @@ Do not reach into Pinia stores from inside a layer. Layers receive data; the sea
 
 ## World board snapshot
 
-`useHexBoard` reads `cells` from the active server snapshot. It tracks the displayed `boardId` for hover and walk playback. Playback consumes the server's per-step reveals, then syncs the layers from the active snapshot.
+`useHexBoard` reads `cells` from the active server snapshot. It tracks the displayed `boardId` for hover and walk playback. Playback consumes the server's per-step reveals, then syncs the layers from the active snapshot. `use-hex-board.ts` watches `snapshot.tokens` and calls `tokenLayer.syncTokens`, which places tokens at once. Only the walk steps of a server response animate a token (`playWalk`).
 
 ## Sizing: world units + a camera
 
@@ -46,7 +46,7 @@ There is exactly one source of truth for hex size: `HEX_WORLD_WIDTH`/`HEX_WORLD_
 - **Resizing clears the WebGL buffer.** `renderer.resize()` resets the canvas, and the `ResizeObserver` fires after the ticker has already rendered that frame — so without an immediate render the frame is painted blank. `use-hex-board.ts` therefore applies resize + camera and calls `renderNow()` in the same watcher, and `resize()` skips no-op sizes. Keep them together.
 - **Camera offsets are snapped to device pixels** (`snapCameraToPixels`, applied once in `useBoardCamera` so Pixi and the DOM overlays get the same value); fractional offsets make textures shimmer while the camera slides.
 - **Camera = `worldContainer` transform.** `fitBoardCamera()` is a pure function: zoom fits the whole board frame into the pane, clamped to `[MIN_CAMERA_ZOOM, MAX_CAMERA_ZOOM]`. When the board fits, it is centered; when `MIN_CAMERA_ZOOM` keeps it bigger than the pane, the camera follows the hero and is clamped so no gap opens past the frame edge. `setCamera()` applies it to `worldContainer`.
-- **DOM overlays** (`tool-hex-tile`, dev coordinate labels) live in `.hex-board-overlays`, translated by the camera offset. That container sets `--hex-tile-width/height` to the **on-screen** tile size (world × zoom), and children position themselves with `calcHexPixelPosition(coord, screenTileW, screenTileH)`. Never size an overlay from a global CSS variable or scale it with a CSS `transform: scale()` — that is what made overlays drift from the board before.
+- **DOM overlays** (dev coordinate labels) live in `.hex-board-overlays`, translated by the camera offset. That container sets `--hex-tile-width/height` to the **on-screen** tile size (world × zoom), and children position themselves with `calcHexPixelPosition(coord, screenTileW, screenTileH)`. Never size an overlay from a global CSS variable or scale it with a CSS `transform: scale()` — that is what made overlays drift from the board before.
 - **e2e** reaches tiles through `getTileFraction()` in `e2e/create-test-api.ts`, which maps a tile center through the same camera (`worldToScreen`). Any new geometry the tests need must go through the camera too.
 
 Pane measurement has the same race the old tile probe had: a single read can land before layout settles and return 0. Keep the `ResizeObserver` plus the bounded polling fallback in `useBoardCamera`. **Do not replace it with a one-shot measurement.**
@@ -55,7 +55,7 @@ Pane measurement has the same race the old tile probe had: a single read can lan
 
 "Vue mounted" is a much weaker signal than "the board is interactive" — Pixi init and the pane measurement both resolve asynchronously afterwards. `onBoardReady` fires once the renderer has presented its first frame with every layer synced, and drives the `data-ready` attribute the e2e suite waits on. Anything that needs a usable board must wait for this, not for `onMounted`.
 
-**Render stats for e2e (M3, 2026-11-16):** `render/render-stats.ts` counts live board apps (`createHexBoardApp` calls `trackBoardApp`, its `destroy` releases once), reads `Ticker.shared.count`, and asks the world `hero-layer` whether its token reached its hex (`registerHeroToken`, the newest board wins, a late unregister of the old one is ignored). The hook `getRenderStats()` exposes it. A new board factory must go through `createHexBoardApp`, and a layer with a long-lived shared-ticker listener raises the idle baseline the e2e guard compares with, so remove listeners when idle.
+**Render stats for e2e (M3, 2026-11-16):** `render/render-stats.ts` counts live board apps (`createHexBoardApp` calls `trackBoardApp`, its `destroy` releases once), reads `Ticker.shared.count`, and asks the world `token-layer` whether its tokens are settled (`registerTokenLayer`, stat `tokensSettled`, the newest board wins, a late unregister of the old one is ignored). The hook `getRenderStats()` exposes it. A new board factory must go through `createHexBoardApp`, and a layer with a long-lived shared-ticker listener raises the idle baseline the e2e guard compares with, so remove listeners when idle.
 
 ## Where things live
 

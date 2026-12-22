@@ -16,7 +16,7 @@ export const fogTestApi = {
   },
   findWorldStep(): TestHexCoordinates | null {
     const board = useWorldMapStore().snapshot;
-    const hero = useHeroStore().heroCoordinates;
+    const hero = useWorldMapStore().heroCell;
     if (!board || !hero) return null;
     return (
       reachableNeighbors(board, hero).find((at) => {
@@ -34,7 +34,7 @@ export const fogTestApi = {
   },
   findFogStep(): TestHexCoordinates | null {
     const board = useWorldMapStore().snapshot;
-    const hero = useHeroStore().heroCoordinates;
+    const hero = useWorldMapStore().heroCell;
     if (!board || !hero) return null;
     return (
       reachableNeighbors(board, hero).find((at) => {

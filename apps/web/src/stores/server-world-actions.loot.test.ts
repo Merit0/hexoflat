@@ -26,7 +26,7 @@ function setup() {
     swapMap: vi.fn<ServerWorldHost['swapMap']>(),
     refetchWorld: vi.fn(async () => {}),
   };
-  const hero = { heroCoordinates: snapshot.heroCoordinates, hero: { name: 'Test' } };
+  const hero = { hero: { name: 'Test' } };
   const result = {
     ok: true,
     reach: reachTreeOf([]),
@@ -52,7 +52,10 @@ describe('world response projection', () => {
     });
 
     const [swap] = host.swapMap.mock.calls[0] ?? [];
-    expect(swap).toMatchObject({ kind: 'updated', served: { heroCoordinates: coordinates } });
+    expect(swap).toMatchObject({
+      kind: 'updated',
+      served: { tokens: [{ kind: 'hero', coordinates }] },
+    });
   });
 
   it('REQ-WB-1f refetches exactly once for a replay and applies no board update', () => {

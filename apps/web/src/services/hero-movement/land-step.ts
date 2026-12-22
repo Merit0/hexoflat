@@ -9,7 +9,6 @@ import { useHeroToolStore } from '@/stores/hero-tool-store';
 
 interface SteppingHero {
   hero: { name: string };
-  readonly heroCoordinates: Readonly<IHexCoordinates> | null;
   announceAmbush(): void;
 }
 
@@ -51,9 +50,9 @@ export function showStepRefusal(code: string | undefined): void {
 
 export function announceConfirmedStep(
   hero: SteppingHero,
+  at: Readonly<IHexCoordinates> | null,
   engagement: ClientEngagement | null,
 ): void {
-  const at = hero.heroCoordinates;
   if (!at) throw new InvalidWorldResponseError('Missing confirmed step coordinates');
   if (engagement) hero.announceAmbush();
   useGameEventsStore().push(

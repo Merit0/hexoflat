@@ -1,3 +1,4 @@
+import { withHeroAt } from '@/test-support/board-fixtures';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computed, createApp, h, nextTick, ref, shallowRef, type App } from 'vue';
 import { Container, EventBoundary, FederatedPointerEvent, Ticker } from 'pixi.js';
@@ -11,6 +12,7 @@ import {
   parseBoardSnapshot,
   reachTreeOf,
   type BoardSnapshot,
+  heroCellOn,
 } from '@/services/world/board-snapshot';
 import { applyWalk } from '@/services/world/apply-walk';
 import {
@@ -22,7 +24,7 @@ import {
 import * as presenceLocation from '@/services/world/presence-location';
 import * as locationNavigator from '@/services/world/location-navigator';
 import * as inventorySync from '@/services/inventory/inventory-sync';
-import * as heroLayers from '@/render/layers/hero-layer';
+import * as tokenLayers from '@/render/layers/token-layer';
 import * as previewLayers from '@/render/layers/move-preview-layer';
 import { i18n } from '@/i18n';
 import { useHexBoard } from './use-hex-board';
@@ -84,8 +86,14 @@ function tick(ms: number) {
   Ticker.shared.update(now);
 }
 
-function position(coordinates: NonNullable<BoardSnapshot['heroCoordinates']>) {
+function position(coordinates: BoardSnapshot['tokens'][number]['coordinates']) {
   return calcHexPixelPosition({ coordinates }, HEX_WORLD_SIZE.w, HEX_WORLD_SIZE.h);
+}
+
+function heroSprite() {
+  const [, tokens] = worldContainer.children;
+  expect(tokens.children).toHaveLength(1);
+  return tokens.children[0];
 }
 
 function appliedStep(board: BoardSnapshot): inventorySync.WorldCommandResult {
@@ -96,7 +104,7 @@ function appliedStep(board: BoardSnapshot): inventorySync.WorldCommandResult {
     hero: {
       locationKey: board.locationKey,
       mapId: board.boardId,
-      coordinates: board.heroCoordinates,
+      coordinates: heroCellOn(board),
     },
     revealed: [],
     events: [],
@@ -127,7 +135,7 @@ afterEach(() => {
 
 function previewBoard(cost = 2) {
   const initial = boardSnapshot('silesia');
-  const via = initial.heroCoordinates!;
+  const via = heroCellOn(initial)!;
   const [unreachable, target] = initial.cells.filter((cell) => cell.kind === 'revealed');
   const hidden = initial.cells.find((cell) => cell.kind === 'hidden')!;
   const reach = [{ at: target.coordinates, via, steps: 1, cost }];
@@ -184,9 +192,9 @@ describe('world reach preview', () => {
     const { initial, target } = previewBoard();
     const sync = watchPreview();
     const animation = Promise.withResolvers<void>();
-    const makeHeroLayer = heroLayers.createHeroLayer;
-    vi.spyOn(heroLayers, 'createHeroLayer').mockImplementation((deps) => ({
-      ...makeHeroLayer(deps),
+    const makeTokenLayer = tokenLayers.createTokenLayer;
+    vi.spyOn(tokenLayers, 'createTokenLayer').mockImplementation((container) => ({
+      ...makeTokenLayer(container),
       playWalk: () => animation.promise,
     }));
     vi.spyOn(inventorySync, 'ensurePresence').mockResolvedValue(true);
@@ -244,8 +252,20 @@ describe('world reach preview', () => {
 });
 
 describe('world snapshot renderer', () => {
+  it('REQ-MOVE-36 places the hero without an animation when no walk was answered', async () => {
+    const initial = boardSnapshot('silesia');
+    await mountBoard(initial);
+    const before = Ticker.shared.count;
+
+    snapshot.value = withHeroAt(initial, HERO_AFTER_STEP);
+    await nextTick();
+
+    expect(heroSprite().position).toMatchObject(position(HERO_AFTER_STEP));
+    expect(Ticker.shared.count).toBe(before);
+  });
+
   it.each(['camping', 'silesia', 'cave'] as const)(
-    'REQ-WB-1d renders snapshot cells for %s without a token layer',
+    'REQ-WB-1d renders snapshot cells for %s with one token layer',
     async (location) => {
       const initial = boardSnapshot(location);
 
@@ -258,13 +278,13 @@ describe('world snapshot renderer', () => {
 
   it('REQ-WB-1d places the hero sprite at the snapshot coordinates', async () => {
     const initial = boardSnapshot('silesia');
-    expect(initial.heroCoordinates).not.toBeNull();
+    expect(heroCellOn(initial)).not.toBeNull();
 
     await mountBoard(initial);
 
-    const hero = worldContainer.children[1];
+    const hero = heroSprite();
     const expected = calcHexPixelPosition(
-      { coordinates: initial.heroCoordinates! },
+      { coordinates: heroCellOn(initial)! },
       HEX_WORLD_SIZE.w,
       HEX_WORLD_SIZE.h,
     );
@@ -292,11 +312,12 @@ describe('world snapshot renderer', () => {
     }));
     vi.spyOn(inventorySync, 'ensurePresence').mockResolvedValue(true);
     vi.spyOn(inventorySync, 'sendWorldCommand').mockResolvedValue({
-      ...appliedStep({ ...initial, heroCoordinates: last }),
+      ...appliedStep(withHeroAt(initial, last)),
       walk: { steps, stopReason: 'TARGET_REACHED' },
     });
     await mountBoard(initial);
-    const [tiles, hero] = worldContainer.children;
+    const [tiles] = worldContainer.children;
+    const hero = heroSprite();
     const firstFog = tiles.children[initial.cells.indexOf(fogOne)];
     const secondFog = tiles.children[initial.cells.indexOf(fogTwo)];
 
@@ -308,9 +329,9 @@ describe('world snapshot renderer', () => {
         return null;
       },
     );
-    await vi.waitFor(() => expect(snapshot.value?.heroCoordinates).toEqual(last));
+    await vi.waitFor(() => expect(heroCellOn(snapshot.value)).toEqual(last));
 
-    expect(hero.position).toMatchObject(position(initial.heroCoordinates!));
+    expect(hero.position).toMatchObject(position(heroCellOn(initial)!));
     expect(firstFog.eventMode).toBe('none');
     expect(secondFog.eventMode).toBe('none');
     tick(200);
@@ -337,7 +358,7 @@ describe('world snapshot renderer', () => {
               world: { ...destination, reach: [...destination.reach.values()] },
             }
           : undefined;
-      const final = travel ? destination : { ...source, heroCoordinates: target };
+      const final = travel ? destination : withHeroAt(source, target);
       const route = vi.spyOn(locationNavigator, 'routeToLocation').mockResolvedValue();
       vi.spyOn(presenceLocation, 'heldLocationKey').mockReturnValue(final.locationKey);
       vi.spyOn(inventorySync, 'ensurePresence').mockResolvedValue(true);
@@ -348,15 +369,15 @@ describe('world snapshot renderer', () => {
         walk: { steps: [{ coordinates: target, revealed: [] }], stopReason },
       });
       const start = vi.fn();
-      const createLayer = heroLayers.createHeroLayer;
-      vi.spyOn(heroLayers, 'createHeroLayer').mockImplementation((deps) => {
-        const layer = createLayer(deps);
-        const root = deps.worldContainer.children[1];
+      const createLayer = tokenLayers.createTokenLayer;
+      vi.spyOn(tokenLayers, 'createTokenLayer').mockImplementation((container) => {
+        const layer = createLayer(container);
         return {
           ...layer,
-          playWalk(steps, arrive) {
-            start({ x: root.x, y: root.y }, snapshot.value?.boardId);
-            return layer.playWalk(steps, arrive);
+          playWalk(tokenId, steps, arrive) {
+            const { x, y } = heroSprite();
+            start({ x, y }, snapshot.value?.boardId);
+            return layer.playWalk(tokenId, steps, arrive);
           },
         };
       });
@@ -373,11 +394,11 @@ describe('world snapshot renderer', () => {
       );
       await vi.waitFor(() => expect(start).toHaveBeenCalledOnce());
 
-      expect(start).toHaveBeenCalledWith(position(source.heroCoordinates!), final.boardId);
+      expect(start).toHaveBeenCalledWith(position(heroCellOn(source)!), final.boardId);
       expect(route).not.toHaveBeenCalled();
       tick(200);
       await playback;
-      expect(worldContainer.children[1].position).toMatchObject(position(final.heroCoordinates!));
+      expect(heroSprite().position).toMatchObject(position(heroCellOn(final)!));
     },
   );
 
@@ -406,11 +427,23 @@ describe('world snapshot renderer', () => {
     const initial = boardSnapshot('camping');
     const before = Ticker.shared.count;
     await mountBoard(initial);
-    snapshot.value = { ...initial, heroCoordinates: HERO_AFTER_STEP };
-    await nextTick();
-    expect(Ticker.shared.count).toBeGreaterThan(before);
+    vi.spyOn(inventorySync, 'ensurePresence').mockResolvedValue(true);
+    vi.spyOn(inventorySync, 'sendWorldCommand').mockResolvedValue({
+      ...appliedStep(withHeroAt(initial, HERO_AFTER_STEP)),
+      walk: {
+        steps: [{ coordinates: HERO_AFTER_STEP, revealed: [] }],
+        stopReason: 'TARGET_REACHED',
+      },
+    });
+    const playback = walkOnServerWorld(
+      { locationKey: initial.locationKey, mapId: initial.boardId, heldBoard: () => initial },
+      { type: 'WORLD_MOVE_TO', payload: { target: HERO_AFTER_STEP } },
+      () => null,
+    );
+    await vi.waitFor(() => expect(Ticker.shared.count).toBeGreaterThan(before));
 
     unmountBoard();
+    await playback;
 
     expect(Ticker.shared.count).toBe(before);
   });

@@ -77,8 +77,6 @@ export const useHeroStore = defineStore('hero', {
   }),
 
   getters: {
-    heroCoordinates: (): Readonly<IHexCoordinates> | null =>
-      useWorldMapStore().snapshot?.heroCoordinates ?? null,
     coins: () => useHeroInventoryStore().countItem(HEXOBJECT_KEYS.COINS),
     isAlive: (s) => s.hero.getHealth() > 0,
     heroHp: (s) => s.hero.currentHealth,
@@ -286,7 +284,7 @@ export const useHeroStore = defineStore('hero', {
     ): Promise<boolean> {
       const world = useWorldMapStore();
       const tool = useHeroToolStore();
-      if (!world.snapshot?.heroCoordinates) return false;
+      if (!world.heroCell) return false;
       if (knowledgePanelMode.value === 'hall') {
         tool.setActionMessage(i18n.global.t('moveBlocked.panel'));
         return false;
@@ -313,7 +311,7 @@ export const useHeroStore = defineStore('hero', {
         const effortTarget = this.announceWalkStop(outcome.walk);
         if (effortTarget) await requestEffort?.(effortTarget);
         if (!outcome.moved) return false;
-        announceConfirmedStep(this, outcome.ambush);
+        announceConfirmedStep(this, world.heroCell, outcome.ambush);
         return true;
       } finally {
         this.isHeroMoving = false;

@@ -1,5 +1,5 @@
 import { Container, Sprite } from 'pixi.js';
-import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
+import type { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { createHexMask, drawHexMask } from '@/render/hex-geometry';
 import { applyObjectFit } from '@/render/object-fit';
 import { getTexture, onTextureReady } from '@/render/texture-cache';
@@ -12,7 +12,7 @@ export interface HexToken {
   destroy(): void;
 }
 
-export function createHexToken(url?: string): HexToken {
+export function createHexToken(url: string | undefined, group: EHexobjectGroup): HexToken {
   const root = new Container();
   const mask = createHexMask(1, 1);
   const body = new Container();
@@ -25,7 +25,7 @@ export function createHexToken(url?: string): HexToken {
   let size = { w: 0, h: 0 };
   let unsubscribe: (() => void) | null = null;
 
-  const fit = () => applyObjectFit(sprite, size.w, size.h, EHexobjectGroup.CREATURE);
+  const fit = () => applyObjectFit(sprite, size.w, size.h, group);
 
   function setSprite(next: string) {
     if (next === current) return;

@@ -58,8 +58,8 @@ describe('moveHeroTo', () => {
         payload: { heroId: 'hero-1', expectedMapId: world.currentMapId, target },
       },
     ]);
-    expect(world.snapshot?.heroCoordinates).toEqual(target);
-    expect(hero.heroCoordinates).toBe(world.snapshot?.heroCoordinates);
+    expect(world.heroCell).toEqual(target);
+    expect(useWorldMapStore().heroCell).toBe(world.heroCell);
     expect(hero.hero.heroSteps).toBe(1);
   });
 
@@ -68,7 +68,7 @@ describe('moveHeroTo', () => {
 
     expect(await hero.knowledgeAction({ kind: 'step', target })).toBe(true);
 
-    expect(world.snapshot?.heroCoordinates).toEqual(target);
+    expect(world.heroCell).toEqual(target);
   });
 
   it('REQ-WB-1e removes fog from cells revealed by a step', async () => {
@@ -95,8 +95,8 @@ describe('moveHeroTo', () => {
     expect(await hero.moveHeroTo(from)).toBe(false);
 
     expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_MOVE_TO']);
-    expect(hero.heroCoordinates).toEqual(from);
-    expect(world.snapshot?.heroCoordinates).toEqual(from);
+    expect(useWorldMapStore().heroCell).toEqual(from);
+    expect(world.heroCell).toEqual(from);
     expect(useHeroToolStore().actionMessage).toBe(
       i18n.global.t('moveBlocked.refusedWithCode', { code: 'INVALID_TARGET' }),
     );
@@ -112,7 +112,7 @@ describe('moveHeroTo', () => {
 
     expect(await hero.moveHeroTo(target)).toBe(false);
 
-    expect(hero.heroCoordinates).toEqual(from);
+    expect(useWorldMapStore().heroCell).toEqual(from);
     expect(useHeroToolStore().actionMessage).toBe(
       i18n.global.t('moveBlocked.refusedWithCode', { code: 'NO_ROUTE' }),
     );
@@ -136,7 +136,7 @@ describe('moveHeroTo', () => {
 
       expect(await hero.moveHeroTo(target)).toBe(false);
 
-      expect(hero.heroCoordinates).toEqual(from);
+      expect(useWorldMapStore().heroCell).toEqual(from);
       expect(useHeroToolStore().actionMessage).toBe(
         i18n.global.t('moveBlocked.refusedWithCode', { code: 'QUEST_OPEN' }),
       );

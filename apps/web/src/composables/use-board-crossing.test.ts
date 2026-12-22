@@ -1,7 +1,6 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { useWorldMapStore } from '@/stores/world-map-store';
-import { useHeroStore } from '@/stores/hero-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useGameEventsStore } from '@/stores/game-events-store';
 import { PlayerSocket, type PlayerEnvelope } from '@/services/player/player-socket';
@@ -59,7 +58,7 @@ it('REQ-BOARD-013 one click sends one WORLD_MOVE_TO and installs the destination
     },
   ]);
   expect(world.snapshot).toEqual(fakeBoardSnapshot('silesia-north'));
-  expect(useHeroStore().heroCoordinates).toEqual(fakePresence()?.coordinates);
+  expect(useWorldMapStore().heroCell).toEqual(fakePresence()?.coordinates);
   expect(routeToLocation).toHaveBeenCalledWith('silesia-north');
 });
 
@@ -96,7 +95,7 @@ it('REQ-MOVE-45 a correct effort answer replaces reach through the walk reducer 
 
   const after = fakeBoardSnapshot('silesia');
   expect(world.snapshot?.boardId).toBe(before.boardId);
-  expect(world.snapshot?.heroCoordinates).toEqual(target);
+  expect(world.heroCell).toEqual(target);
   expect(after.reach.size).toBeGreaterThan(0);
   expect(world.snapshot?.reach).toEqual(after.reach);
   expect(world.snapshot?.reach).not.toEqual(before.reach);

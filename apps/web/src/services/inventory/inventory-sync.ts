@@ -52,7 +52,7 @@ import {
   reportMapMismatch,
   reportStaleAnswer,
 } from '@/services/world/presence-location';
-import { HERO_ELSEWHERE } from '@hexoflat/engine/world/enter-rule';
+import { HERO_ELSEWHERE, HOME_LOCATION } from '@hexoflat/engine/world/enter-rule';
 import { MAP_MISMATCH } from '@hexoflat/engine/world/map-guard';
 import { bindInventoryMirror } from './inventory-mirror';
 import type { KnowledgeState } from '@hexoflat/engine/knowledge/state';
@@ -134,7 +134,10 @@ export function applyProgress(projection: ProjectedAggregate | undefined): void 
   inventorySession.claimedRewards = progress.claimedRewards ?? [];
   inventorySession.progressRevision = projection.revision;
   inventorySession.knowledge = progress.knowledge ?? null;
-  inventorySession.presence = progress.presence ?? null;
+  const { presence } = progress;
+  inventorySession.presence = presence
+    ? { locationKey: presence.locationKey, mapId: presence.mapId }
+    : null;
   inventorySession.steps = progress.steps ?? 0;
   stepsListener?.(inventorySession.steps);
   inventorySession.paidSteps = progress.paidSteps ?? 0;
@@ -248,6 +251,18 @@ bindInventoryMirror({
   },
 });
 
+function worldEnvelope(type: TWorldCommand, payload: Record<string, unknown>): PlayerEnvelope {
+  return envelope(type, payload, inventorySession.progressRevision, 'progress', null);
+}
+
+async function enterHome(): Promise<void> {
+  const entered = await socket.sendWorld(
+    worldEnvelope('WORLD_ENTER', { locationKey: HOME_LOCATION }),
+  );
+  if (entered.result !== 'applied') throw new InvalidWorldResponseError(entered.code);
+  applySnapshot(entered.aggregates);
+}
+
 export async function startPlayerSession(heroId: string): Promise<boolean> {
   const token = getAuthToken();
   if (!token) return false;
@@ -262,6 +277,7 @@ export async function startPlayerSession(heroId: string): Promise<boolean> {
     applySnapshot(snapshot.aggregates);
     inventorySession.sessionToken = snapshot.sessionToken ?? null;
     await startExpeditionSync();
+    if (!inventorySession.presence) await enterHome();
     await reloadWorldCache();
     inventorySession.status = 'live';
     onExpeditionTakenOver(() => lost(new PlayerSocketError('SESSION_TAKEN_OVER')));
@@ -408,13 +424,7 @@ export function sendWorldCommand(
   const failed = (code: string) => refusedWorldCommand(code, mapId.mapId);
   if (inventorySession.status !== 'live') return Promise.resolve(failed('OFFLINE'));
   return enqueue(async (): Promise<WorldCommandResult> => {
-    const env: PlayerEnvelope = {
-      commandId: crypto.randomUUID(),
-      heroId: inventorySession.heroId,
-      aggregate: 'progress',
-      expectedRevision: inventorySession.progressRevision,
-      command: { type, payload: { heroId: inventorySession.heroId, ...payload } },
-    };
+    const env = worldEnvelope(type, payload);
     let response: WorldCommandResponse;
     try {
       response = await socket.sendWorld(env);

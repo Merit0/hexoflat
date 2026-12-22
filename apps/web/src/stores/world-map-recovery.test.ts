@@ -118,13 +118,15 @@ describe('recovering the map the server holds (MAPFIX-6)', () => {
   });
 
   it('REQ-2: a step refused with HERO_ELSEWHERE is not sent; one reload of the held location follows', async () => {
-    const { hero, world, map } = inSilesia();
+    const { world, map } = inSilesia();
     const view = showRouteOf('silesia');
     const caveId = holdHeroInCave();
     sentCommands.length = 0;
     vi.mocked(apiClient.post).mockClear();
 
-    expect(await world.stepOnServer(walkableNeighbour(map, hero.heroCoordinates!))).toMatchObject({
+    expect(
+      await world.stepOnServer(walkableNeighbour(map, useWorldMapStore().heroCell!)),
+    ).toMatchObject({
       ok: false,
     });
     await vi.waitFor(() => expect(world.currentMapId).toBe(caveId));

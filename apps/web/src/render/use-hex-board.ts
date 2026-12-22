@@ -12,12 +12,12 @@ import {
   type ComputedRef,
   type Ref,
 } from 'vue';
-import { pathOf, type BoardSnapshot } from '@/services/world/board-snapshot';
+import { heroTokenOn, pathOf, type BoardSnapshot } from '@/services/world/board-snapshot';
 import { HEX_WORLD_SIZE, type BoardCamera, type PaneSize } from '@/render/board-camera';
 import { fogLookForBoardKind } from '@/render/fog-look';
 import { createHexBoardApp } from '@/render/pixi-app';
 import { createTilesLayer } from '@/render/layers/tiles-layer';
-import { createHeroLayer } from '@/render/layers/hero-layer';
+import { createTokenLayer } from '@/render/layers/token-layer';
 import { createMovePreviewLayer } from '@/render/layers/move-preview-layer';
 
 interface UseHexBoardOptions {
@@ -84,10 +84,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
           cell?.kind === 'revealed' ? { at: cell.coordinates, boardId: displayedBoardId } : null;
       },
     });
-    const heroLayer = createHeroLayer({
-      worldContainer: board.worldContainer,
-      getTileSize: () => HEX_WORLD_SIZE,
-    });
+    const tokenLayer = createTokenLayer(board.worldContainer);
 
     const previewLayer = createMovePreviewLayer({
       worldContainer: board.worldContainer,
@@ -127,25 +124,23 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       },
       { immediate: true },
     );
-    const stopHero = watch(
-      [
-        () => opts.snapshot.value?.heroCoordinates?.columnIndex,
-        () => opts.snapshot.value?.heroCoordinates?.rowIndex,
-      ],
-      () => {
-        if (!playing.value) heroLayer.syncHero(opts.snapshot.value?.heroCoordinates ?? null);
+    const stopTokens = watch(
+      () => opts.snapshot.value?.tokens,
+      (tokens) => {
+        if (!playing.value) tokenLayer.syncTokens(tokens ?? []);
       },
       { immediate: true },
     );
     const unregisterWalk = registerWalkPlayback(async (source, steps, apply) => {
-      if (source.boardId !== displayedBoardId) return apply();
+      const walker = heroTokenOn(source);
+      if (!walker || source.boardId !== displayedBoardId) return apply();
       const cells = new Map(source.cells.map((cell) => [coordinateKey(cell.coordinates), cell]));
       playing.value = true;
       try {
         const destination = apply();
         await nextTick();
         if (cancelled) return destination;
-        await heroLayer.playWalk(steps, ({ revealed }) => {
+        await tokenLayer.playWalk(walker.id, steps, ({ revealed }) => {
           for (const cell of revealed) cells.set(coordinateKey(cell.coordinates), cell);
           if (revealed.length) syncCells({ ...source, cells: [...cells.values()] });
         });
@@ -153,7 +148,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       } finally {
         if (!cancelled) {
           syncCells(opts.snapshot.value);
-          heroLayer.placeHero(opts.snapshot.value?.heroCoordinates ?? null);
+          tokenLayer.syncTokens(opts.snapshot.value?.tokens ?? []);
         }
         playing.value = false;
       }
@@ -172,11 +167,11 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       stopPreview();
       previewLayer.destroy();
       stopCells();
-      stopHero();
+      stopTokens();
       stopCamera();
       unregisterWalk();
       tilesLayer.destroy();
-      heroLayer.destroy();
+      tokenLayer.destroy();
       board.destroy();
     };
     board.onFirstFramePresented(() => {

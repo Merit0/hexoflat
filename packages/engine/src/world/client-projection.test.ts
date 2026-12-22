@@ -9,7 +9,10 @@ import {
 import { clientWorldSnapshotSchema } from './server-world';
 import { createServerWorld } from './hero-presence-test-setup';
 import { NO_GEAR } from './hero-sight-test-setup';
-import { testGame } from './game-boards-test-setup';
+import { coverTestToken, placeNewTestToken, testGame } from './game-boards-test-setup';
+import { heroCellOf } from './hero-presence';
+import { HexObjectFactory } from '../factory/hex-object-factory';
+import { coordinateKey } from '../utils/hex-utils';
 
 describe('REQ-SEED-1 the client snapshot keeps the world seed private', () => {
   it('REQ-SEED-1 rejects a snapshot with a top-level worldSeed', () => {
@@ -190,4 +193,45 @@ it('REQ-MOVE-36 requires strict reach entries in a world snapshot', () => {
       reach: [{ ...entry, via: { ...entry.via, extra: true } }],
     }).success,
   ).toBe(false);
+});
+
+describe('the token views of a snapshot', () => {
+  const silesia = () =>
+    createServerWorld('silesia', 'token-view', 'seed', 'hero-1', NO_GEAR, testGame());
+
+  it('sends the hero as one token on the cell Placement holds', () => {
+    const world = silesia();
+
+    expect(projectWorldForClient(world, 'PLAYER').tokens).toEqual([
+      { id: 'hero-1', kind: 'hero', coordinates: heroCellOf(world) },
+    ]);
+  });
+
+  it('sends no token of a hidden cell to the player', () => {
+    const world = silesia();
+    const { cells } = projectWorldForClient(world, 'PLAYER');
+    const { coordinates } = cells.find(({ kind }) => kind === 'hidden')!;
+    const { id } = placeNewTestToken(world.map, world.map.tileAt(coordinates)!, 'tree');
+
+    expect(projectWorldForClient(world, 'PLAYER').tokens).toHaveLength(1);
+    expect(projectWorldForClient(world, 'DEV_WHOLE_BOARD').tokens).toContainEqual({
+      id,
+      kind: 'tree',
+      coordinates,
+    });
+  });
+
+  it('never sends a concealed token of a revealed cell', () => {
+    const world = silesia();
+    const { cells, tokens } = projectWorldForClient(world, 'PLAYER');
+    const { coordinates } = cells.find(
+      (cell) =>
+        cell.kind === 'revealed' &&
+        coordinateKey(cell.coordinates) !== coordinateKey(tokens[0].coordinates),
+    )!;
+    const secret = HexObjectFactory.create('secret-1', 'tree');
+    coverTestToken(world.map, world.map.tileAt(coordinates)!, secret);
+
+    expect(projectWorldForClient(world, 'PLAYER').tokens).toEqual(tokens);
+  });
 });

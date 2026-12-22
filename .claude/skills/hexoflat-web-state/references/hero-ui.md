@@ -7,9 +7,9 @@
 - Shared presentation data used by both the tree and the item tooltip (icons, school colors) sits in `components/gui/icons/skill-presentation.ts`, not inside a scene folder, so `components/gui` never imports from `a-game-scenes`.
 - Texts looked up by id (`heroDetails.tree.node.<id>.*`) are invisible to the literal-`t('…')` scan; they are registered for the orphan-key test in `i18n/locale-keys.ts` (`collectSkillTreeLocaleKeys`). New id-driven keys need the same treatment.
 
-## Worked example: the hex hover card
+## Hex hover card
 
-The pure hover view model is `services/hex-info/build-hex-info.ts`. No board feeds it since H-1: quest hover left with the Seeker run. Gear cards show the name, description, and token type. A unique item uses the first authored `tokenDescription` line and other items use the catalogue text. Battle uses `battle-hex-info-tooltip.vue`. World token hover returns with the corresponding token groups. Keep referenced `hexInfo.*` i18n keys visible to the locale tests.
+Deleted in H-2 with its view model (last at `04f48d0b`); it returns with its token group. Only `hexInfo.free` and `hexInfo.will` stay: the move cost label on the map uses them.
 
 ## Will and skills on the server (D2, 2026-11-09)
 

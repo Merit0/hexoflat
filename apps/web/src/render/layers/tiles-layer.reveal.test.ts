@@ -1,3 +1,4 @@
+import { heroTokenAt } from '@/test-support/board-fixtures';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { Container, EventBoundary, FederatedPointerEvent, Texture } from 'pixi.js';
 import { CONTENT_VERSION } from '@hexoflat/engine/content/content-version';
@@ -32,7 +33,7 @@ it('REQ-GEN-FOG-08 redraws only the cells revealed by a world command', () => {
     dropContext: DEFAULT_DROP_CONTEXT,
     engagement: null,
     reach: [],
-    heroCoordinates: ground.coordinates,
+    tokens: [heroTokenAt(ground.coordinates)],
     cells: [
       ground,
       { kind: 'hidden', coordinates: target },

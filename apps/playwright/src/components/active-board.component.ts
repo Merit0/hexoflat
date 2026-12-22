@@ -33,7 +33,7 @@ export class ActiveBoardComponent extends BaseComponent {
 
   async verifyHeroTokenSettled(): Promise<void> {
     await expect
-      .poll(async () => (await this.readRenderStats()).heroTokenSettled, {
+      .poll(async () => (await this.readRenderStats()).tokensSettled, {
         message: 'the hero token reached the hex the hero stands on',
       })
       .toBe(true);

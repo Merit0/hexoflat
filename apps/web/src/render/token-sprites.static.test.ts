@@ -30,8 +30,8 @@ const ENEMY_SPRITES = ENEMY_KINDS.flatMap((kind) => {
 });
 
 describe('REQ-BT-20 the web draws enemies from their token type', () => {
-  it('REQ-BT-20 the scan sees the creature sprite module', () => {
-    expect(FILES.map((file) => file.name)).toContain('render/creature-sprites.ts');
+  it('REQ-BT-20 the scan sees the token layer', () => {
+    expect(FILES.map((file) => file.name)).toContain('render/layers/token-layer.ts');
   });
 
   it('REQ-BT-20 no drawing code names an enemy kind or token key', () => {

@@ -45,13 +45,12 @@ describe('where the hero stands after a map load', () => {
 
   it('MAPFIX-1 REQ-1: equals the server projection', () => {
     const { mapId, projected } = seedStandingIn('cave');
-    const hero = useHeroStore();
-    expect(hero.heroCoordinates).toBeNull();
+    expect(useWorldMapStore().heroCell).toBeNull();
 
     useWorldMapStore().bootstrapWorld();
 
     expect(useWorldMapStore().currentMapId).toBe(mapId);
-    expect(hero.heroCoordinates).toEqual(projected);
+    expect(useWorldMapStore().heroCell).toEqual(projected);
   });
 });
 
@@ -65,7 +64,6 @@ describe('where the hero stands after an arrival', () => {
 
   it('MAPFIX-1 REQ-2: equals the server projection after crossing a board edge', async () => {
     const world = useWorldMapStore();
-    const hero = useHeroStore();
     const { target, from } = fakeConnector('silesia', 'N');
     fakeStandAt('silesia', from);
     world.goToLocation('silesia');
@@ -74,7 +72,7 @@ describe('where the hero stands after an arrival', () => {
 
     expect(world.currentLocationKey).toBe('silesia-north');
     expect(fakePresence()?.locationKey).toBe('silesia-north');
-    expect(hero.heroCoordinates).toEqual(fakePresence()?.coordinates);
+    expect(useWorldMapStore().heroCell).toEqual(fakePresence()?.coordinates);
   });
 });
 
@@ -107,11 +105,11 @@ describe('where the hero stands right after login', () => {
     expect(await hero.getHero()).toBe(true);
 
     expect(world.currentMapId).toBeNull();
-    expect(hero.heroCoordinates).toBeNull();
+    expect(useWorldMapStore().heroCell).toBeNull();
 
     world.bootstrapWorld();
 
     expect(world.currentMapId).toBe(mapId);
-    expect(hero.heroCoordinates).toEqual(projected);
+    expect(useWorldMapStore().heroCell).toEqual(projected);
   });
 });

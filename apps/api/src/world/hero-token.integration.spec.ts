@@ -4,7 +4,14 @@ import type { Presence } from '@hexoflat/engine/aggregates/progress-state';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
-import { onHeldMap, readStoredWorld, revealedConnector, storeHeroOn } from './world-test-support';
+import type { ClientWorldSnapshot } from '@hexoflat/engine/world/server-world';
+import {
+  onHeldMap,
+  readStoredWorld,
+  revealedConnector,
+  servedHeroCell,
+  storeHeroOn,
+} from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { isExplored } from '@hexoflat/engine/world/exploration-test-setup';
@@ -14,7 +21,7 @@ const CAMP = 'camping';
 
 type Hex = { columnIndex: number; rowIndex: number };
 type Place = { locationKey: string; mapId: string; coordinates: Hex | null } | null;
-type Projection = { locationKey: string; boardId: string; heroCoordinates: Hex | null };
+type Projection = Pick<ClientWorldSnapshot, 'locationKey' | 'boardId' | 'tokens'>;
 
 describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)', () => {
   let kit: TestKit;
@@ -104,10 +111,10 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     ]);
   }
 
-  const heroOf = ({ locationKey, boardId, heroCoordinates }: Projection): Place => ({
-    locationKey,
-    mapId: boardId,
-    coordinates: heroCoordinates,
+  const heroOf = (served: Projection): Place => ({
+    locationKey: served.locationKey,
+    mapId: served.boardId,
+    coordinates: servedHeroCell(served),
   });
 
   async function newHeroIn(locationKey: string) {
@@ -120,6 +127,7 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     const { userId, heroId } = await kit.newPlayer();
 
     expect(await presenceOf(userId, heroId)).toBeNull();
+    expect(await world.ensure(userId, heroId, CAMP)).toMatchObject({ tokens: [] });
   });
 
   it.each([CAMP, 'silesia', 'cave'] as const)(
@@ -189,7 +197,7 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
       const served = (await world.snapshot(userId, heroId)) as Projection;
       expect({
         path,
-        served: [served.locationKey, served.boardId, served.heroCoordinates],
+        served: [served.locationKey, served.boardId, servedHeroCell(served)],
       }).toEqual({
         path,
         served: [presence!.locationKey, presence!.mapId, presence!.coordinates],

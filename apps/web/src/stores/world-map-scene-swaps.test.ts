@@ -1,3 +1,4 @@
+import { heroCellOn } from '@/services/world/board-snapshot';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { createApp, defineComponent, onMounted, type App } from 'vue';
@@ -52,10 +53,11 @@ function recordSwaps(world: ReturnType<typeof useWorldMapStore>): SwapRecord[] {
   const swapMap = world.swapMap.bind(world);
   world.swapMap = (swap: MapSwap) => {
     const served = swap.kind === 'served' || swap.kind === 'refetched' ? swap.served : null;
+    const at = heroCellOn(served);
     swaps.push({
       kind: swap.kind,
       locationKey: served?.locationKey ?? null,
-      hero: served?.heroCoordinates ? coordinateKey(served.heroCoordinates) : null,
+      hero: at && coordinateKey(at),
     });
     swapMap(swap);
   };

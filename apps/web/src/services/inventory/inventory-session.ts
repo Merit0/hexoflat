@@ -25,7 +25,6 @@ export const inventorySession = {
 export interface ServerPresence {
   locationKey: string;
   mapId: string;
-  coordinates: { columnIndex: number; rowIndex: number };
 }
 
 export function failInventoryStartup(unsupportedSave: boolean): void {

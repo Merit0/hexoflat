@@ -1,5 +1,7 @@
+import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import {
   clientWorldSnapshotSchema,
+  type ClientTokenView,
   type ClientWorldSnapshot,
   type WorldReach,
 } from '@hexoflat/engine/world/server-world';
@@ -7,11 +9,30 @@ import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import type { WorldCommandResult } from '@/services/inventory/world-command-result';
 import { readonly, type DeepReadonly } from 'vue';
 
-type Cell = DeepReadonly<NonNullable<ClientWorldSnapshot['heroCoordinates']>>;
+type Cell = DeepReadonly<ClientTokenView['coordinates']>;
 export type ReachTree = ReadonlyMap<string, DeepReadonly<WorldReach[number]>>;
 export type BoardSnapshot = DeepReadonly<Omit<ClientWorldSnapshot, 'reach'>> & {
   readonly reach: ReachTree;
 };
+
+export function heroTokenOn(
+  board: Pick<BoardSnapshot, 'tokens'> | null,
+): BoardSnapshot['tokens'][number] | null {
+  return board?.tokens.find(({ kind }) => kind === HEXOBJECT_KEYS.HERO) ?? null;
+}
+
+export function heroCellOn(board: Pick<BoardSnapshot, 'tokens'> | null): Cell | null {
+  return heroTokenOn(board)?.coordinates ?? null;
+}
+
+export class MissingHeroTokenError extends Error {
+  readonly code = 'MISSING_HERO_TOKEN';
+
+  constructor(boardId: string) {
+    super(`Board ${boardId} has no hero token to move`);
+    this.name = 'MissingHeroTokenError';
+  }
+}
 
 export class InvalidReachError extends Error {
   constructor(
@@ -68,15 +89,27 @@ export function parseBoardSnapshot(input: unknown): BoardSnapshot {
   const result = clientWorldSnapshotSchema.safeParse(input);
   if (!result.success) throw new InvalidBoardSnapshotError(result.error);
   const { reach, ...board } = result.data;
-  return readonly({ ...board, reach: reachTreeOf(reach, board.heroCoordinates) });
+  return readonly({ ...board, reach: reachTreeOf(reach, heroCellOn(board)) });
 }
 
 type BoardUpdate = Pick<WorldCommandResult, 'hero' | 'revealed' | 'engagement'> & {
   reach: ReachTree;
 };
-export type HeldBoardUpdate = BoardUpdate & {
-  hero: NonNullable<BoardUpdate['hero']>;
-};
+export interface HeldBoardUpdate {
+  place: { locationKey: string; mapId: string };
+  heroCell: Cell | null;
+  revealed: BoardUpdate['revealed'];
+  reach: WorldReach;
+}
+
+function tokensAfter(board: BoardSnapshot, hero: BoardUpdate['hero']): BoardSnapshot['tokens'] {
+  if (hero?.mapId !== board.boardId || hero.locationKey !== board.locationKey) return board.tokens;
+  const token = heroTokenOn(board);
+  const others = board.tokens.filter((held) => held !== token);
+  if (!hero.coordinates) return others;
+  if (!token) throw new MissingHeroTokenError(board.boardId);
+  return [...others, { ...token, coordinates: { ...hero.coordinates } }];
+}
 
 export function updateBoardSnapshot(board: BoardSnapshot, result: BoardUpdate): BoardSnapshot {
   const { hero, reach } = result;
@@ -93,11 +126,17 @@ export function updateBoardSnapshot(board: BoardSnapshot, result: BoardUpdate): 
     cells: revealed.size
       ? board.cells.map((cell) => revealed.get(coordinateKey(cell.coordinates)) ?? cell)
       : board.cells,
-    heroCoordinates:
-      hero?.mapId === board.boardId && hero.locationKey === board.locationKey
-        ? hero.coordinates && { ...hero.coordinates }
-        : board.heroCoordinates,
+    tokens: tokensAfter(board, hero),
     engagement:
       result.engagement === undefined ? board.engagement : structuredClone(result.engagement),
+  });
+}
+
+export function applyHeldUpdate(board: BoardSnapshot, update: HeldBoardUpdate): BoardSnapshot {
+  const { place, heroCell, revealed, reach } = update;
+  return updateBoardSnapshot(board, {
+    hero: heroCell && { ...place, coordinates: { ...heroCell } },
+    revealed,
+    reach: reachTreeOf(reach, heroCell ?? heroCellOn(board)),
   });
 }

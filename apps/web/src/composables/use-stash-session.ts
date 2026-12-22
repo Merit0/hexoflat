@@ -5,7 +5,6 @@ import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import { closeStashBoard } from '@/composables/use-stash-board';
 import { stashDrag } from '@/composables/stash-drag-state';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
-import { useHeroStore } from '@/stores/hero-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 
 function heroSpot(coordinates: IHexCoordinates | null): string {
@@ -18,12 +17,11 @@ function heroSpot(coordinates: IHexCoordinates | null): string {
  */
 export function useStashSession() {
   const stash = useHeroStashStore();
-  const hero = useHeroStore();
   const world = useWorldMapStore();
 
   watch(
     [
-      () => heroSpot(hero.heroCoordinates),
+      () => heroSpot(world.heroCell),
       () => world.currentLocationKey,
       () => world.engaged,
       () => knowledgePanelMode.value,

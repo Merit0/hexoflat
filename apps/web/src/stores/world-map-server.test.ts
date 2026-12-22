@@ -56,10 +56,10 @@ describe('a world the server holds', () => {
   });
 
   it('is loaded from the server copy: same map id, same hero place, no local generation', () => {
-    const { hero, world, served } = setup();
+    const { world, served } = setup();
     world.goToLocation('silesia');
     expect(world.currentMapId).toBe('served-map');
-    expect(hero.heroCoordinates).toEqual(heroCellOf(served));
+    expect(useWorldMapStore().heroCell).toEqual(heroCellOf(served));
     expect(world.snapshot).toEqual(readCachedWorld('silesia'));
   });
 
@@ -78,7 +78,7 @@ describe('a world the server holds', () => {
   it('REQ-MOVE-45 walks one hex through WORLD_MOVE_TO and takes the fog from the server, without ARRIVE', async () => {
     const { hero, world, served } = setup();
     world.goToLocation('silesia');
-    const here = hero.heroCoordinates!;
+    const here = useWorldMapStore().heroCell!;
     const target = getHexNeighbors(here).find((hex) => {
       const tile = served.map.cells.find(
         (t) =>
@@ -102,7 +102,7 @@ describe('a world the server holds', () => {
     const reach = parseBoardSnapshot(fakeEnsureWorld('silesia')).reach;
     expect(reach.size).toBeGreaterThan(0);
     expect(world.snapshot?.reach).toEqual(reach);
-    expect(hero.heroCoordinates).toEqual(target);
+    expect(useWorldMapStore().heroCell).toEqual(target);
     expect(hero.hero.heroSteps).toBe(1);
     expect(world.snapshot!.cells.filter((cell) => cell.kind === 'hidden').length).toBeLessThan(
       hiddenBefore,
@@ -113,13 +113,13 @@ describe('a world the server holds', () => {
   });
 
   it('does not move the hero when the server refuses the step', async () => {
-    const { hero, world } = setup();
+    const { world } = setup();
     world.goToLocation('silesia');
-    const here = { ...hero.heroCoordinates! };
+    const here = { ...useWorldMapStore().heroCell! };
     const refused = await world.stepOnServer({ columnIndex: 250, rowIndex: 250 });
     expect(refused).toMatchObject({ ok: false });
     expect(sentCommands.some((c) => c.command.type === 'WORLD_MOVE_TO')).toBe(true);
-    expect(hero.heroCoordinates).toEqual(here);
+    expect(useWorldMapStore().heroCell).toEqual(here);
   });
 });
 

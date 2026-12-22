@@ -6,6 +6,7 @@ import {
   worldWalkSchema,
 } from '@hexoflat/engine/world/server-world';
 import { z } from 'zod';
+import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import type { WorldEffect } from '@hexoflat/engine/world/server-ports';
@@ -151,22 +152,23 @@ export class UnboundPlayerReachListenerError extends Error {
 
 export function publishPlayerReach(
   response: PlayerCommandResponse,
-  hero: WorldCommandResponse['hero'],
+  place: HeldBoardUpdate['place'] | null,
   listener: PlayerReachListener | null,
 ): void {
   if (!('reach' in response) || response.reach === undefined) return;
-  if (!hero?.coordinates)
+  if (!place)
     throw new InvalidReachError(
-      'Missing hero position in player reach response',
+      'Missing hero place for a player reach response',
       'MISSING_HERO_POSITION',
     );
   if (!listener) throw new UnboundPlayerReachListenerError();
   const revealed = 'revealed' in response ? response.revealed : undefined;
   const projection = playerReachSchema.safeParse({ reach: response.reach, revealed });
   if (!projection.success) throw new InvalidReachError(projection.error);
+  const progress = response.aggregates.progress?.state as Partial<ProgressState> | undefined;
   listener({
-    hero,
-    revealed: projection.data.revealed,
-    reach: reachTreeOf(projection.data.reach, hero.coordinates),
+    place,
+    heroCell: progress?.presence?.coordinates ?? null,
+    ...projection.data,
   });
 }

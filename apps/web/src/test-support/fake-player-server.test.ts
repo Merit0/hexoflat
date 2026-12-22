@@ -1,3 +1,4 @@
+import { heroCellOn } from '@/services/world/board-snapshot';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spot';
 import { HEXOBJECT_KEYS as K } from '@hexoflat/engine/registry/hexobjects-registry';
@@ -121,9 +122,7 @@ it('REQ-MOVE-45 projects reach from the new hex after a fake knowledge step', as
 
   const { reach } = fakeEnsureWorld('camping');
   expect(answer).toMatchObject({ result: 'applied', reach });
-  expect(reach).toContainEqual(
-    expect.objectContaining({ via: target, at: before.heroCoordinates }),
-  );
+  expect(reach).toContainEqual(expect.objectContaining({ via: target, at: heroCellOn(before) }));
 });
 
 describe('the fake player server runs the trader like the real one', () => {

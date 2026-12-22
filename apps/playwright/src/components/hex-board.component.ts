@@ -171,7 +171,7 @@ export class HexBoardComponent extends BaseComponent {
   async waitForHeroTokenToSettle(): Promise<void> {
     await expect
       .poll(() =>
-        this.page.evaluate(() => window.__HEXOFLAT_TEST__!.getRenderStats().heroTokenSettled),
+        this.page.evaluate(() => window.__HEXOFLAT_TEST__!.getRenderStats().tokensSettled),
       )
       .toBe(true);
   }

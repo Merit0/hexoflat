@@ -1,6 +1,9 @@
 import { applyWalk } from '@/services/world/apply-walk';
-import { updateBoardSnapshot, type BoardSnapshot } from '@/services/world/board-snapshot';
-import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import {
+  heroCellOn,
+  updateBoardSnapshot,
+  type BoardSnapshot,
+} from '@/services/world/board-snapshot';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
 import {
@@ -20,9 +23,7 @@ import { observeMapSwaps, type MapSwap } from '@/stores/active-map-swap';
 
 let refetches = 0;
 
-export type ServerWorldHero = ReplayDeps['hero'] & {
-  heroCoordinates: IHexCoordinates | null;
-};
+export type ServerWorldHero = ReplayDeps['hero'];
 
 export interface ServerWorldHost {
   currentMapId: string | null;
@@ -79,7 +80,7 @@ export async function walkOnServerAction(
   hero: ServerWorldHero,
   command: WalkCommand,
 ): Promise<ServerStepOutcome> {
-  if (!host.snapshot || !host.currentMapId || !hero.heroCoordinates) return refusedStep('NO_WORLD');
+  if (!host.currentMapId || !heroCellOn(host.snapshot)) return refusedStep('NO_WORLD');
   const mapId = host.currentMapId;
   const at = {
     locationKey: host.currentLocationKey,

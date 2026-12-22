@@ -27,7 +27,7 @@ describe('useWorldMapStore: leaving a location', () => {
       locationMapId: null,
       returnStack: [],
     });
-    expect(hero.heroCoordinates).toBeNull();
+    expect(useWorldMapStore().heroCell).toBeNull();
   });
 });
 

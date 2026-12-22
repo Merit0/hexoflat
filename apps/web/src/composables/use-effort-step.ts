@@ -71,7 +71,7 @@ export async function answerEffortStep(answer: number): Promise<void> {
     }
     closeEffortStep();
     hero.announceWalkStop(outcome.walk);
-    announceConfirmedStep(hero, outcome.ambush);
+    announceConfirmedStep(hero, world.heroCell, outcome.ambush);
   } finally {
     hero.isHeroMoving = false;
     effortBusy.value = false;

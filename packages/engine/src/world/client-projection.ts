@@ -2,12 +2,13 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import { boardKeepsFog, type FogBoard } from './board-fog';
 import type { ClientEngagement, Engagement } from '../squads/engagement';
 import type { BoardDescriptor } from '../boards/board-descriptors';
-import type { ClientCellView, ServerWorld, WorldReach } from './server-world';
+import type { ClientCellView, ClientTokenView, ServerWorld, WorldReach } from './server-world';
+import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { CONTENT_VERSION } from '../content/content-version';
 import { coordinateKey } from '../utils/hex-utils';
 import { explorerOf } from './game-boards';
-import { returnHexOf } from './hero-presence';
+import { TokenRegistry } from './token-registry';
 import { worldDropContext } from './server-world';
 
 export type ProjectedBoard = 'FOGGED' | 'UNFOGGED';
@@ -78,6 +79,22 @@ export function revealedCellsOf(
     .map((tile) => projectRevealedCell(map.id, tile, map.background));
 }
 
+function tokensOnRevealed(map: HexMapModel, cells: readonly ClientCellView[]): ClientTokenView[] {
+  const registry = TokenRegistry.required(map);
+  return cells
+    .filter(({ kind }) => kind === 'revealed')
+    .flatMap(({ coordinates }) =>
+      registry
+        .stackAt(map, coordinates)
+        .filter(({ concealed }) => !concealed)
+        .map(({ id, hexobjectKey }) => ({
+          id,
+          kind: hexobjectKey,
+          coordinates: { ...coordinates },
+        })),
+    );
+}
+
 export function projectWorldForClient(world: ServerWorld, view: BoardView) {
   const { map, questEntrances } = world;
   const board = projectedBoardOf(world, view);
@@ -90,11 +107,11 @@ export function projectWorldForClient(world: ServerWorld, view: BoardView) {
   return {
     boardId: map.id,
     cells,
+    tokens: tokensOnRevealed(map, cells),
     contentVersion: CONTENT_VERSION,
     locationKey: world.locationKey,
     descriptor: projectDescriptorForClient(world.descriptor),
     dropContext: worldDropContext(world),
-    heroCoordinates: returnHexOf(world),
     engagement: projectEngagementForClient(world.engagement),
     ...(questEntrances && Object.keys(questEntrances).length
       ? { questEntrances: { ...questEntrances } }

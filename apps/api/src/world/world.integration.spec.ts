@@ -35,7 +35,12 @@ import {
   saveWorldDocument,
 } from './world-documents';
 import * as worldDocuments from './world-documents';
-import { readStoredWorld, storeHeroOn, withLoadedTestCell } from './world-test-support';
+import {
+  readStoredWorld,
+  servedHeroCell,
+  storeHeroOn,
+  withLoadedTestCell,
+} from './world-test-support';
 import { WorldService, worldResponseSchema, type WorldResponse } from './world.service';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { clientWorldSnapshotSchema } from '@hexoflat/engine/world/server-world';
@@ -213,7 +218,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const after = await world.snapshot(userId, heroId);
 
     expect(walked.reach).toContainEqual({
-      at: before.heroCoordinates,
+      at: servedHeroCell(before),
       via: target,
       steps: 1,
       cost: 1,
@@ -465,8 +470,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(progress.steps).toBe(1);
     expect(progress.knowledge.current).toBe(49);
     expect(progress.presence.coordinates).toEqual(target);
-    const snapshot = (await world.snapshot(userId, heroId)) as { heroCoordinates: unknown };
-    expect(snapshot.heroCoordinates).toEqual(target);
+    expect(servedHeroCell(await world.snapshot(userId, heroId))).toEqual(target);
   });
 
   function snapshotCells(body: unknown) {

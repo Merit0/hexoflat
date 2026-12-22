@@ -41,27 +41,6 @@ export const FIXTURE_TOKEN_ENTRY: TContentEntry = {
   },
 };
 
-export const FIXTURE_TOKEN_MESSAGES = {
-  en: {
-    content: {
-      testHeavenGate: {
-        title: 'Heaven Gate',
-        subtitle: 'Test token type',
-        description: 'A gate to the test board in Heaven.',
-      },
-    },
-  },
-  uk: {
-    content: {
-      testHeavenGate: {
-        title: 'Небесна брама',
-        subtitle: 'Тестовий тип токена',
-        description: 'Брама на тестову дошку в Небесах.',
-      },
-    },
-  },
-};
-
 export function contentWithFixtureToken(
   content: TContentCatalogue,
   entry: TContentEntry = FIXTURE_TOKEN_ENTRY,

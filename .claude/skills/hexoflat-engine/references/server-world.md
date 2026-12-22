@@ -14,7 +14,7 @@
 
 ## Empty boards
 
-Every board is assembled without tokens. The board, Placement and Croupier model is in `map-destinations.md`. The hero is not a token: `heroCoordinates` is its place (`world/hero-presence.ts`: `heroCellOf`, `standHeroAt`, `stepHero`, `carryHero`). Entry falls back to `anyFreeCell` (seeded) when a board has no entry object, exit or marker (`world/empty-board-entry.test.ts`).
+Every board is assembled without tokens. The board, Placement and Croupier model is in `map-destinations.md`. The hero is a token of kind `hero`; read its cell with `heroCellOf`. `projectWorldForClient` sends the tokens of revealed cells as `tokens` (`ClientTokenView`), never a concealed token. Entry falls back to `anyFreeCell` (seeded) when a board has no entry object, exit or marker (`world/empty-board-entry.test.ts`).
 
 ## The world on the server (`src/world/`, D4b-A, 2026-11-09)
 

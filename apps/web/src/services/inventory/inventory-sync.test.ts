@@ -16,7 +16,7 @@ import { questBoardProjection } from '@/services/quests/quest-projection';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { fakeEnsureWorld, resetFakePlayerServer } from '@/test-support/fake-player-server';
 import { useHeroStore } from '@/stores/hero-store';
-import { parseBoardSnapshot, reachTreeOf } from '@/services/world/board-snapshot';
+import { parseBoardSnapshot, reachTreeOf, heroCellOn } from '@/services/world/board-snapshot';
 import { i18n } from '@/i18n';
 
 vi.mock('@/services/player/expedition-sync', () => ({
@@ -27,6 +27,7 @@ vi.mock('@/services/player/expedition-sync', () => ({
 }));
 
 const sent: PlayerEnvelope[] = [];
+const sentWorld: PlayerEnvelope[] = [];
 let reply: (envelope: PlayerEnvelope) => PlayerCommandResponse | Error;
 let takenOver: (() => void) | null = null;
 let subscriptionError: Error | undefined;
@@ -50,6 +51,22 @@ vi.mock('@/services/player/player-socket', async (importOriginal) => {
         aggregates: {
           inventory: { revision: 0, state: inventory },
           progress: { revision: 0, state: { claimedRewards: [] } },
+        },
+      });
+    }
+    sendWorld(envelope: PlayerEnvelope) {
+      sentWorld.push(envelope);
+      const { locationKey } = envelope.command.payload;
+      return Promise.resolve({
+        ...applied(envelope),
+        aggregates: {
+          progress: {
+            revision: 1,
+            state: {
+              claimedRewards: [],
+              presence: { locationKey, mapId: 'home', coordinates: null },
+            },
+          },
         },
       });
     }
@@ -89,6 +106,7 @@ function applied(envelope: PlayerEnvelope): PlayerCommandResponse {
 async function live() {
   setActivePinia(createPinia());
   sent.length = 0;
+  sentWorld.length = 0;
   reply = applied;
   setAuthToken('token');
   inventorySession.claimedRewards = [];
@@ -128,7 +146,7 @@ it.each([
   await live();
   const world = useWorldMapStore();
   const initial = parseBoardSnapshot(fakeEnsureWorld('camping'));
-  const via = initial.heroCoordinates!;
+  const via = heroCellOn(initial)!;
   const at = { ...via, columnIndex: via.columnIndex + 1 };
   const reach = [{ at, via, steps: 1, cost: 0 }];
   world.swapMap({ kind: 'served', served: initial });
@@ -152,7 +170,7 @@ it('REQ-MOVE-45 rejects a player reach response when the session listener is unb
   const presence = {
     locationKey: initial.locationKey,
     mapId: initial.boardId,
-    coordinates: initial.heroCoordinates,
+    coordinates: heroCellOn(initial),
   };
   reply = (envelope) => ({
     ...applied(envelope),
@@ -174,7 +192,7 @@ it('REQ-MOVE-45 recovers inventory before handling invalid reach on a revision m
   const presence = {
     locationKey: board.locationKey,
     mapId: board.boardId,
-    coordinates: board.heroCoordinates,
+    coordinates: heroCellOn(board),
   };
   reply = (envelope) => ({
     ...applied(envelope),
@@ -209,6 +227,15 @@ it('REQ-MOVE-45 recovers inventory before handling invalid reach on a revision m
 });
 
 describe('player session startup', () => {
+  it('a hero without a place enters the camp before the boards are loaded', async () => {
+    await live();
+
+    expect(sentWorld.map(({ command }) => command)).toMatchObject([
+      { type: 'WORLD_ENTER', payload: { heroId: HERO, locationKey: 'camping' } },
+    ]);
+    expect(inventorySession.presence).toEqual({ locationKey: 'camping', mapId: 'home' });
+  });
+
   it('does not start without a login token', async () => {
     setActivePinia(createPinia());
     setAuthToken(null);
@@ -428,6 +455,7 @@ describe('inventory sync with the server', () => {
     expect(useHeroToolStore().actionMessage).toBeTruthy();
 
     sent.length = 0;
+    sentWorld.length = 0;
     inventory.putToInventory(K.AXE, 1);
     await settleInventorySync();
     expect(sent).toHaveLength(0);

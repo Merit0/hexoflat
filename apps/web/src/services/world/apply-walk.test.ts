@@ -1,3 +1,4 @@
+import { heroCellOn } from '@/services/world/board-snapshot';
 import { beforeEach, expect, it } from 'vitest';
 import { fakeBoardSnapshot, seedFakeSession } from '@/test-support/fake-session';
 import { snapshot } from '@/test-support/fake-player-server';
@@ -49,7 +50,7 @@ function exampleWalk() {
 it('REQ-MOVE-11 places the hero on the last confirmed step', () => {
   const { board, response, last } = exampleWalk();
 
-  expect(applyWalk(board, response).heroCoordinates).toEqual(last);
+  expect(heroCellOn(applyWalk(board, response))).toEqual(last);
 });
 
 it('REQ-MOVE-11 applies the revelations from every step', () => {

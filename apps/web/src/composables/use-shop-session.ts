@@ -5,7 +5,6 @@ import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import { closeShopBoard } from '@/composables/use-shop-board';
 import { shopDrag } from '@/composables/shop-drag-state';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
-import { useHeroStore } from '@/stores/hero-store';
 import { useTraderStore } from '@/stores/trader-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 
@@ -15,7 +14,6 @@ function heroSpot(coordinates: IHexCoordinates | null): string {
 
 export function useShopSession() {
   const trader = useTraderStore();
-  const hero = useHeroStore();
   const world = useWorldMapStore();
   const stash = useHeroStashStore();
 
@@ -24,7 +22,7 @@ export function useShopSession() {
   }
 
   watch(
-    [() => heroSpot(hero.heroCoordinates), () => world.currentLocationKey, () => world.engaged],
+    [() => heroSpot(world.heroCell), () => world.currentLocationKey, () => world.engaged],
     closeIfOpen,
   );
 

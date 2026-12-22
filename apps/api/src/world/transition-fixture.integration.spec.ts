@@ -101,9 +101,7 @@ describe.skipIf(!inject('dbAvailable'))(
       const held = await presence(userId, heroId);
       expect(held.locationKey).toBe(fixtures.FIXTURE_BOARD);
       expect(held.coordinates).toEqual(fixtures.FIXTURE_ARRIVAL);
-      expect((projected as { heroCoordinates?: unknown }).heroCoordinates).toEqual(
-        fixtures.FIXTURE_ARRIVAL,
-      );
+      expect(support.servedHeroCell(projected)).toEqual(fixtures.FIXTURE_ARRIVAL);
       expect(
         await store.readServerDocument(kit.db, expeditionId, `srv-world:${held.mapId}`),
       ).not.toBeNull();

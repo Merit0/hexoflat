@@ -238,5 +238,5 @@ export interface HexoflatTestApi {
 export interface TestRenderStats {
   liveApps: number;
   sharedTickerListeners: number;
-  heroTokenSettled: boolean | null;
+  tokensSettled: boolean | null;
 }

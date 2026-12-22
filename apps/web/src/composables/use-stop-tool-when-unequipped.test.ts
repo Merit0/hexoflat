@@ -7,8 +7,6 @@ import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { buildClientHint } from '@/services/world/served-world';
 import { useStopToolWhenUnequipped } from './use-stop-tool-when-unequipped';
 
-const COORDS = { columnIndex: 3, rowIndex: 3 };
-
 function shieldItem(): InventoryItem {
   return {
     id: 'shield-1',
@@ -27,7 +25,7 @@ describe('useStopToolWhenUnequipped', () => {
     const inventory = useHeroInventoryStore();
     const heroTool = useHeroToolStore();
     inventory.items.push(shieldItem());
-    heroTool.useTool(HEXOBJECT_KEYS.SHIELD, COORDS);
+    heroTool.$patch({ activeTool: HEXOBJECT_KEYS.SHIELD, isDragging: true });
 
     const onStop = vi.fn();
     effectScope().run(() => useStopToolWhenUnequipped(onStop));
@@ -42,7 +40,7 @@ describe('useStopToolWhenUnequipped', () => {
     const inventory = useHeroInventoryStore();
     const heroTool = useHeroToolStore();
     inventory.items.push(shieldItem());
-    heroTool.useTool(HEXOBJECT_KEYS.SHIELD, COORDS);
+    heroTool.$patch({ activeTool: HEXOBJECT_KEYS.SHIELD, isDragging: true });
 
     const onStop = vi.fn();
     effectScope().run(() => useStopToolWhenUnequipped(onStop));
@@ -78,7 +76,11 @@ describe('useStopToolWhenUnequipped', () => {
       const heroTool = useHeroToolStore();
       const axe = { ...shieldItem(), id: 'axe-1', key: HEXOBJECT_KEYS.AXE, slotKey: 'eq:weapon' };
       inventory.items.push(axe, { ...axe, id: 'axe-2', slotKey: 'eq:shield' });
-      heroTool.useTool(HEXOBJECT_KEYS.AXE, COORDS, null, axe.id);
+      heroTool.$patch({
+        activeTool: HEXOBJECT_KEYS.AXE,
+        activeItemId: axe.id,
+        isDragging: true,
+      });
       const scope = effectScope();
       scope.run(() => useStopToolWhenUnequipped(() => heroTool.stopTool()));
 

@@ -96,6 +96,13 @@ const clientCellViewSchema = z.discriminatedUnion('kind', [
 ]);
 export type ClientCellView = Readonly<z.infer<typeof clientCellViewSchema>>;
 
+const clientTokenViewSchema = z.strictObject({
+  id: z.string().min(1),
+  kind: z.string().min(1),
+  coordinates: cellCoordinatesSchema,
+});
+export type ClientTokenView = Readonly<z.infer<typeof clientTokenViewSchema>>;
+
 const clientBoardDescriptorSchema = z.discriminatedUnion('kind', [
   staticBoardDescriptorSchema,
   recipeBoardDescriptorSchema.omit({ seed: true }).extend({
@@ -108,10 +115,10 @@ export const clientWorldSnapshotSchema = z.strictObject({
   locationKey: z.enum(LOCATION_KEYS),
   descriptor: clientBoardDescriptorSchema.nullable(),
   dropContext: dropContextSchema,
-  heroCoordinates: cellCoordinatesSchema.nullable(),
   questEntrances: z.record(z.string(), z.string().min(1)).optional(),
   boardId: z.string().min(1),
   cells: z.array(clientCellViewSchema),
+  tokens: z.array(clientTokenViewSchema),
   reach: worldReachSchema,
   engagement: clientEngagementSchema.nullable(),
 });
