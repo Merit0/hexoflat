@@ -2,7 +2,7 @@ import { Complexity } from '../../enums/complexity';
 import { HexTileModel } from './hex-tile-model';
 import { plainCopy } from '../../utils/plain-copy';
 import { IHexCoordinates } from '../interfaces/hex-tile-config-interface';
-import { DEFAULT_TERRAIN, type TerrainId } from '../../boards/terrain';
+import { DEFAULT_CELL_TYPE, type CellTypeId } from '../../boards/cell-type';
 import type { ExitSide } from '../../boards/exits';
 import type { BoardId } from '../../boards/board-id';
 import { assertBoardCells, requireBoardId } from '../../boards/board-structure';
@@ -11,7 +11,7 @@ export type TFogPolicy = 'FOG' | 'ALL_REVEALED';
 
 export interface ISerializedHexTile {
   coordinates: IHexCoordinates;
-  cellType?: TerrainId;
+  cellType?: CellTypeId;
   mapConnector?: ExitSide;
 }
 
@@ -88,7 +88,7 @@ export default class HexMapModel {
       fogPolicy: this.fogPolicy,
       tiles: this.cells.map((t) => ({
         coordinates: t.coordinates,
-        ...(t.cellType === DEFAULT_TERRAIN ? {} : { cellType: t.cellType }),
+        ...(t.cellType === DEFAULT_CELL_TYPE ? {} : { cellType: t.cellType }),
         ...(t.mapConnector ? { mapConnector: t.mapConnector } : {}),
       })),
     });

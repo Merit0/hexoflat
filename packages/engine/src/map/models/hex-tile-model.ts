@@ -1,16 +1,16 @@
 import { IHexCoordinates } from '../interfaces/hex-tile-config-interface';
-import { DEFAULT_TERRAIN, type TerrainId } from '../../boards/terrain';
+import { DEFAULT_CELL_TYPE, type CellTypeId } from '../../boards/cell-type';
 import type { ExitSide } from '../../boards/exits';
 
 export interface CellGeometry {
   readonly coordinates: Readonly<IHexCoordinates>;
-  readonly cellType?: TerrainId;
+  readonly cellType?: CellTypeId;
   readonly mapConnector?: ExitSide;
 }
 
 export class HexTileModel {
   readonly coordinates: Readonly<IHexCoordinates>;
-  readonly cellType: TerrainId;
+  readonly cellType: CellTypeId;
   readonly mapConnector: ExitSide | undefined;
 
   constructor(geometry: CellGeometry) {
@@ -18,7 +18,7 @@ export class HexTileModel {
       columnIndex: geometry.coordinates.columnIndex,
       rowIndex: geometry.coordinates.rowIndex,
     };
-    this.cellType = geometry.cellType ?? DEFAULT_TERRAIN;
+    this.cellType = geometry.cellType ?? DEFAULT_CELL_TYPE;
     this.mapConnector = geometry.mapConnector;
   }
 }

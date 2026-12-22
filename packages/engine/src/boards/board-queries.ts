@@ -1,11 +1,11 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import type { ExitSide } from './exits';
-import type { TerrainId } from './terrain';
+import type { CellTypeId } from './cell-type';
 
 export interface BoardCell {
   readonly coordinates: IHexCoordinates;
-  readonly cellType?: TerrainId;
+  readonly cellType?: CellTypeId;
   readonly mapConnector?: ExitSide;
 }
 

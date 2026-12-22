@@ -4,7 +4,7 @@ import { boardIdSchema, type BoardId } from './board-id';
 import { isOnEdge, mirrorAcrossSeam } from './board-seams';
 import { BOARD_COLUMNS, BOARD_ROWS } from './board-size';
 import { EXIT_SIDES, OPPOSITE_SIDE, type ExitSide } from './exits';
-import { TERRAIN_IDS } from './terrain';
+import { CELL_TYPE_IDS } from './cell-type';
 
 export type BoardInvalidCode =
   | 'BOARD_ID_INVALID'
@@ -45,7 +45,7 @@ export interface NeighbourBoard {
   connectorAt(at: IHexCoordinates): ExitSide | undefined;
 }
 
-const KNOWN_CELL_TYPES: ReadonlySet<string> = new Set(TERRAIN_IDS);
+const KNOWN_CELL_TYPES: ReadonlySet<string> = new Set(CELL_TYPE_IDS);
 const KNOWN_CONNECTORS: ReadonlySet<string> = new Set(EXIT_SIDES);
 
 export function requireBoardId(raw: string): BoardId {

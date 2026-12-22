@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { isTerrainAlwaysVisible, TERRAIN_IDS } from '../boards/terrain';
+import { CELL_TYPE_IDS } from '../boards/cell-type';
+import { isTerrainAlwaysVisible } from '../boards/terrain';
 import { EXIT_SIDES } from '../boards/exits';
 import type { QuestEntranceAssociations } from '../quests/quest-map-state';
 import { CONTENT_VERSION, isReadableContentVersion } from '../content/content-version';
@@ -46,7 +47,7 @@ export const cellCoordinatesSchema = z.strictObject({
 const revealedCellSchema = z.strictObject({
   kind: z.literal('revealed'),
   coordinates: cellCoordinatesSchema,
-  cellType: z.enum(TERRAIN_IDS),
+  cellType: z.enum(CELL_TYPE_IDS),
   mapConnector: z.enum(EXIT_SIDES).nullable(),
   background: z.string().min(1),
 });

@@ -1,15 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import {
-  DEFAULT_TERRAIN,
-  TERRAIN,
-  TERRAIN_IDS,
-  isTerrainPassable,
-  terrainFromSymbol,
-} from './terrain';
+import { DEFAULT_CELL_TYPE, CELL_TYPE_IDS } from './cell-type';
+import { TERRAIN, isTerrainPassable, terrainFromSymbol } from './terrain';
 
 describe('TERRAIN registry', () => {
   it('TERRAIN every drawable id has a unique symbol', () => {
-    const symbols = TERRAIN_IDS.map((id) => TERRAIN[id].symbol).filter((s) => s !== null);
+    const symbols = CELL_TYPE_IDS.map((id) => TERRAIN[id].symbol).filter((s) => s !== null);
     expect(new Set(symbols).size).toBe(symbols.length);
   });
 
@@ -22,7 +17,7 @@ describe('TERRAIN registry', () => {
 
   it('TERRAIN:ground is passable and the default; TERRAIN:mountain and TERRAIN:water block', () => {
     expect(isTerrainPassable(undefined)).toBe(true);
-    expect(isTerrainPassable(DEFAULT_TERRAIN)).toBe(true);
+    expect(isTerrainPassable(DEFAULT_CELL_TYPE)).toBe(true);
     expect(isTerrainPassable('mountain')).toBe(false);
     expect(isTerrainPassable('water')).toBe(false);
   });

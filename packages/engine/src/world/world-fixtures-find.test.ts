@@ -2,7 +2,7 @@ import { isExplored, exploreCells } from './exploration-test-setup';
 import { heroCellOf } from './hero-presence';
 import { describe, expect, it } from 'vitest';
 import { contentKey } from '../content/content-keys';
-import type { TerrainId } from '../boards/terrain';
+import type { CellTypeId } from '../boards/cell-type';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { NO_GEAR } from './hero-sight-test-setup';
@@ -74,7 +74,7 @@ function openField(watcherAt: { columnIndex: number; rowIndex: number }): Server
 function floor(
   columnIndex: number,
   rowIndex: number,
-  cellType: TerrainId = 'ground',
+  cellType: CellTypeId = 'ground',
 ): HexTileModel {
   return new HexTileModel({ coordinates: { columnIndex, rowIndex }, cellType });
 }

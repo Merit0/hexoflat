@@ -1,4 +1,4 @@
-import type { TerrainId } from '@hexoflat/engine/boards/terrain';
+import type { CellTypeId } from '@hexoflat/engine/boards/cell-type';
 
 export interface TerrainLook {
   background: string;
@@ -10,7 +10,7 @@ const BATTLE_RELIEF_ON_MAP: TerrainLook = {
   sprite: null,
 };
 
-const TERRAIN_LOOKS: Partial<Record<TerrainId, TerrainLook>> = {
+const TERRAIN_LOOKS: Partial<Record<CellTypeId, TerrainLook>> = {
   mountain: {
     background: '/hex-assets/board-hexes/stone-hex.png',
     sprite: '/hex-assets/hex-resources/rock-token-image.png',
@@ -24,7 +24,7 @@ const TERRAIN_LOOKS: Partial<Record<TerrainId, TerrainLook>> = {
   ),
 };
 
-export function terrainLook(terrain: TerrainId | undefined): TerrainLook | null {
+export function terrainLook(terrain: CellTypeId | undefined): TerrainLook | null {
   return TERRAIN_LOOKS[terrain ?? 'ground'] ?? null;
 }
 

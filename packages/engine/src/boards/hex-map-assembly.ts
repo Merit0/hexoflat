@@ -2,11 +2,11 @@ import HexMapModel, { type TFogPolicy } from '../map/models/hex-map-model';
 import { HexTileModel } from '../map/models/hex-tile-model';
 import { parseCoordinateKey } from '../utils/hex-utils';
 import type { ExitSide } from './exits';
-import type { TerrainId } from './terrain';
+import type { CellTypeId } from './cell-type';
 
 export interface AssembledCell {
   readonly exists: boolean;
-  readonly cellType?: TerrainId;
+  readonly cellType?: CellTypeId;
   readonly mapConnector?: ExitSide;
 }
 

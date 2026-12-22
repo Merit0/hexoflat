@@ -16,7 +16,7 @@ import { MAX_EQUIPMENT_HEARTS } from '../combat/heart-slots';
 import { TransitionContractSchema, type TransitionContract } from './transition-contract';
 import { TREASURE_SEEKER_MAP_KEY } from '../registry/quest-map-key';
 import type { TToolKeys } from './tools.content';
-import { TERRAIN_IDS } from '../boards/terrain';
+import { CELL_TYPE_IDS } from '../boards/cell-type';
 
 export const hexobjectKeySchema = z.string().refine(isContentKey, { message: TOKEN_UNKNOWN_KEY });
 
@@ -71,7 +71,7 @@ export const battleCapabilitiesSchema = z.strictObject({
 export type BattleCapabilities = z.infer<typeof battleCapabilitiesSchema>;
 
 const tokenPlacementSchema = z.strictObject({
-  terrain: z.enum(['PASSABLE', ...TERRAIN_IDS]).optional(),
+  terrain: z.enum(['PASSABLE', ...CELL_TYPE_IDS]).optional(),
   avoidExit: z.boolean().optional(),
 });
 

@@ -9,13 +9,14 @@ const CORE = [
   'boards/board-seams.ts',
   'boards/board-size.ts',
   'boards/board-structure.ts',
+  'boards/cell-type.ts',
   'boards/exits.ts',
   'map/interfaces/hex-tile-config-interface.ts',
   'map/models/hex-map-model.ts',
   'map/models/hex-tile-model.ts',
   'utils/hex-utils.ts',
 ];
-const TEMPORARY = ['boards/terrain.ts', 'enums/complexity.ts', 'utils/plain-copy.ts'];
+const TEMPORARY = ['enums/complexity.ts', 'utils/plain-copy.ts'];
 
 describe('REQ-BOARD-DEP-01 a core file refuses every form of a forbidden dependency', () => {
   it.each([
@@ -79,6 +80,12 @@ describe('REQ-BOARD-DEP-01 a core file refuses every form of a forbidden depende
       ]);
     },
   );
+
+  it('REQ-BOARD-DEP-01 rejects the rules of a cell type', async () => {
+    expect(await boundaryErrors(CORE_FILE, "export * from './terrain';")).toEqual([
+      'import-x/no-restricted-paths',
+    ]);
+  });
 });
 
 describe('REQ-BOARD-DEP-02 the boards folder is not the core', () => {
@@ -93,7 +100,7 @@ describe('REQ-BOARD-DEP-02 the boards folder is not the core', () => {
 });
 
 describe('REQ-BOARD-DEP-03 a core file uses the core', () => {
-  it.each(['./board-seams', './board-queries', 'zod'])(
+  it.each(['./board-seams', './board-queries', './cell-type', 'zod'])(
     'REQ-BOARD-DEP-03 accepts %s',
     async (name) => {
       expect(await boundaryErrors(CORE_FILE, `export * from '${name}';`)).toEqual([]);

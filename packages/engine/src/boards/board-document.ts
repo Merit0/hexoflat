@@ -4,10 +4,10 @@ import type { ISerializedHexMap, ISerializedHexTile } from '../map/models/hex-ma
 import { coordinateKey, parseCoordinateKey } from '../utils/hex-utils';
 import { cellKeySchema } from './cell-key';
 import { EXIT_SIDES } from './exits';
-import { TERRAIN_IDS } from './terrain';
+import { CELL_TYPE_IDS } from './cell-type';
 
 export const boardDocumentCellSchema = z.strictObject({
-  cellType: z.enum(TERRAIN_IDS).optional(),
+  cellType: z.enum(CELL_TYPE_IDS).optional(),
   mapConnector: z.enum(EXIT_SIDES).optional(),
 });
 export type BoardDocumentCell = z.infer<typeof boardDocumentCellSchema>;
@@ -28,7 +28,7 @@ const serializedTileSchema = z.strictObject({
     columnIndex: z.number().int().nonnegative(),
     rowIndex: z.number().int().nonnegative(),
   }),
-  cellType: z.enum(TERRAIN_IDS).optional(),
+  cellType: z.enum(CELL_TYPE_IDS).optional(),
   mapConnector: z.enum(EXIT_SIDES).optional(),
 });
 

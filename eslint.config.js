@@ -62,6 +62,7 @@ const BOARD_CORE = [
   'utils/hex-utils.ts',
   'boards/board-id.ts',
   'boards/cell-key.ts',
+  'boards/cell-type.ts',
   'boards/board-size.ts',
   'boards/exits.ts',
   'boards/board-structure.ts',
@@ -69,7 +70,6 @@ const BOARD_CORE = [
   'boards/board-queries.ts',
 ];
 const BOARD_CORE_EXCEPTIONS = [
-  { file: 'boards/terrain.ts', removedIn: 'BF-3c' },
   { file: 'enums/complexity.ts', removedIn: 'BF-4' },
   { file: 'utils/plain-copy.ts', removedIn: 'BF-4' },
 ];

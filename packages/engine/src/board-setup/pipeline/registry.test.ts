@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { TERRAIN, TERRAIN_IDS } from '../../boards/terrain';
+import { CELL_TYPE_IDS } from '../../boards/cell-type';
+import { TERRAIN } from '../../boards/terrain';
 import { CELL_PIECES } from '../../board-creator/cell-pieces';
 
 const ENGINE_SRC = join(import.meta.dirname, '..', '..');
@@ -46,7 +47,7 @@ describe('pipeline registries (REQ-BOARD-011)', () => {
     expect(isNamedIn(TITLES, `${stage.toUpperCase()}:${id}`)).toBe(true);
   });
 
-  it.each(TERRAIN_IDS)('REQ-BOARD-011 TERRAIN entry %s has a tableRule and a test', (id) => {
+  it.each(CELL_TYPE_IDS)('REQ-BOARD-011 TERRAIN entry %s has a tableRule and a test', (id) => {
     expect(TERRAIN[id].tableRule.trim().length).toBeGreaterThan(10);
     expect(TERRAIN[id].tableRule.trim().endsWith('.')).toBe(true);
     expect(isNamedIn(TITLES, `TERRAIN:${id}`)).toBe(true);
