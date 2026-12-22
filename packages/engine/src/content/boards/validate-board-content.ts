@@ -7,6 +7,7 @@ import { STATIC_DRAWINGS, type StaticBoardDrawing } from './index';
 import { assertDrawingSchemas } from './drawing-legend';
 import { BOARD_CATALOGUE } from './board-catalogue';
 import { buildStaticBoard } from '../../board-setup/build-static-board';
+import { assertExitsStandable } from '../../world/walled-in-gates';
 import { assertTransitionContracts } from './validate-transitions';
 
 export function validateBoardContent(
@@ -19,7 +20,11 @@ export function validateBoardContent(
   }
   assertAtlasExits(drawings);
   assertTransitionContracts(undefined, drawings);
-  for (const drawing of drawings) assertCatalogueConnectors(buildStaticBoard(drawing).map);
+  for (const drawing of drawings) {
+    const { map } = buildStaticBoard(drawing);
+    assertExitsStandable(map, drawing.id);
+    assertCatalogueConnectors(map);
+  }
   for (const { recipe } of Object.values(BOARD_CATALOGUE)) {
     const { recipe: parsed } = prepareBoardRecipe(recipe);
     for (const piece of parsed.stages.form) {

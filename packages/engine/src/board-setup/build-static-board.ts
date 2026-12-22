@@ -5,7 +5,6 @@ import { BOARD_COLUMNS, BOARD_ROWS } from '../boards/board-size';
 import { assembleHexMapModel } from '../boards/hex-map-assembly';
 import { createDrawnCells } from '../board-creator/drawn-cells';
 import { hashStaticDrawing } from './drawing-hash';
-import { assertExitsStandable } from './walled-in-gates';
 
 export interface BoardBlueprint {
   readonly id: string;
@@ -29,6 +28,5 @@ export function buildStaticBoard(
     fogPolicy,
     cells: cells.entries(),
   });
-  assertExitsStandable(map, id);
   return { map, descriptor: { kind: 'STATIC', id, drawingHash: hashStaticDrawing(blueprint) } };
 }

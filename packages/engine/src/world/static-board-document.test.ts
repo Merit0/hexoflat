@@ -7,7 +7,7 @@ import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import { BOARD_TABLE_RULES } from '../content/board-rules.content';
 import { staticRecipe } from '../content/boards/recipes/static-recipe';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { canEnter, HERO_ARRIVAL } from '../boards/board-queries';
+import { canEnter, HERO_ARRIVAL } from './cell-entry';
 import { MapRegistry, type MapDefinition } from '../registry/world-map-registry';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { staleWorldOf, type ServerWorld } from './server-world';

@@ -1,136 +1,109 @@
 import { describe, expect, it } from 'vitest';
-import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import {
-  canEnter,
-  cellBlocked,
-  cellIndexOf,
-  freeCellNear,
-  freeCellNearExit,
-  HERO_ARRIVAL,
-  HERO_STEP,
-  isCell,
-  terrainPassable,
-  type BoardCell,
-  type BoardCells,
-} from './board-queries';
+import { cellIndexOf, neighbourCells, type BoardCell } from './board-queries';
 
-const AT = { columnIndex: 2, rowIndex: 2 };
-const alwaysFirst = () => 0;
-const alwaysLast = () => 0.999;
-const occupied = { isOccupied: () => true };
-const vacant = { isOccupied: () => false };
-const explored = { isExplored: () => true };
-const hidden = { isExplored: () => false };
+type At = readonly [columnIndex: number, rowIndex: number];
 
-function cell(overrides: Partial<BoardCell> = {}): BoardCell {
-  return { coordinates: AT, cellType: 'ground', ...overrides };
-}
+const EVEN_ROW_OFFSETS: readonly At[] = [
+  [1, 0],
+  [-1, 0],
+  [0, -1],
+  [-1, -1],
+  [0, 1],
+  [-1, 1],
+];
+const ODD_ROW_OFFSETS: readonly At[] = [
+  [1, 0],
+  [-1, 0],
+  [1, -1],
+  [0, -1],
+  [1, 1],
+  [0, 1],
+];
 
-function boardOf(
-  occupiedAt: readonly BoardCell['coordinates'][] = [],
-  exitAt?: typeof AT,
-): BoardCells {
-  const held = new Set(occupiedAt.map(coordinateKey));
-  const cells = Array.from({ length: 25 }, (_, index) => {
-    const coordinates = { columnIndex: index % 5, rowIndex: Math.floor(index / 5) };
-    const isExit = exitAt && coordinateKey(exitAt) === coordinateKey(coordinates);
-    return cell({ coordinates, ...(isExit ? { mapConnector: 'N' as const } : {}) });
-  });
-  return { cells, isOccupied: ({ coordinates }) => held.has(coordinateKey(coordinates)) };
-}
+const FULL_GRID: readonly At[] = Array.from({ length: 306 }, (_, index): At => [
+  index % 18,
+  Math.floor(index / 18),
+]);
 
-describe('board queries: each condition', () => {
-  it('isCell: a coordinate is a cell only when the board has it', () => {
-    const cells = cellIndexOf(boardOf());
-    expect(isCell(cells, AT)).toBe(true);
-    expect(isCell(cells, { columnIndex: 99, rowIndex: 99 })).toBe(false);
-  });
+const cellOf = ([columnIndex, rowIndex]: At, cellType: BoardCell['cellType'] = 'ground') => ({
+  coordinates: { columnIndex, rowIndex },
+  cellType,
+});
 
-  it('terrainPassable: ground, rubble and ledge pass; water and mountain do not', () => {
-    expect(terrainPassable(cell({ cellType: 'ground' }))).toBe(true);
-    expect(terrainPassable(cell({ cellType: undefined }))).toBe(true);
-    expect(terrainPassable(cell({ cellType: 'rubble' }))).toBe(true);
-    expect(terrainPassable(cell({ cellType: 'water' }))).toBe(false);
-    expect(terrainPassable(cell({ cellType: 'mountain' }))).toBe(false);
-  });
+const neighboursIn = (cells: readonly BoardCell[], [columnIndex, rowIndex]: At): At[] =>
+  neighbourCells(cellIndexOf({ cells }), { columnIndex, rowIndex }).map(({ coordinates }): At => [
+    coordinates.columnIndex,
+    coordinates.rowIndex,
+  ]);
 
-  it('cellBlocked: an occupied cell blocks, a vacant cell does not', () => {
-    expect(cellBlocked(cell(), 'PLAYER', occupied)).toBe(true);
-    expect(cellBlocked(cell(), 'PLAYER', vacant)).toBe(false);
-    expect(cellBlocked(cell())).toBe(false);
-  });
+const isInGrid = ([column, row]: At) => column >= 0 && column < 18 && row >= 0 && row < 17;
 
-  it('cellBlocked: the board asks its occupancy about the cell and the actor', () => {
-    const asked: unknown[] = [];
-    const at = cell();
-    cellBlocked(at, 'AI', { isOccupied: (...question) => asked.push(question) > 1 });
-    expect(asked).toEqual([[at, 'AI']]);
+const oracleNeighbours = ([column, row]: At): At[] =>
+  (row % 2 === 0 ? EVEN_ROW_OFFSETS : ODD_ROW_OFFSETS)
+    .map(([byColumn, byRow]): At => [column + byColumn, row + byRow])
+    .filter(isInGrid);
+
+const GRID_CELLS = FULL_GRID.map((at) => cellOf(at));
+const LINKS = FULL_GRID.flatMap((from) =>
+  neighboursIn(GRID_CELLS, from).map((to) => ({ from, to })),
+);
+const linkKeys = (links: readonly { from: At; to: At }[]) =>
+  links.map(({ from, to }) => `${from.join(':')}>${to.join(':')}`).sort();
+
+describe('REQ-BOARD-NBR-01 neighbours on the full 18x17 grid', () => {
+  it('REQ-BOARD-NBR-01 every cell lists the neighbours of the row offset table', () => {
+    const expected = FULL_GRID.flatMap((from) =>
+      oracleNeighbours(from).map((to) => ({ from, to })),
+    );
+
+    expect(linkKeys(LINKS)).toEqual(linkKeys(expected));
   });
 
-  it('canEnter: no cell is never enterable', () => {
-    expect(canEnter(undefined, HERO_STEP, explored)).toBe(false);
-    expect(canEnter(null, HERO_ARRIVAL)).toBe(false);
+  it('REQ-BOARD-NBR-01 the grid has 1698 directed links without duplicates', () => {
+    expect(LINKS).toHaveLength(1698);
+    expect(new Set(linkKeys(LINKS)).size).toBe(1698);
   });
 
-  it('canEnter HERO_STEP: needs an explored cell, passable terrain and no occupant', () => {
-    expect(canEnter(cell(), HERO_STEP, explored)).toBe(true);
-    expect(canEnter(cell(), HERO_STEP, hidden)).toBe(false);
-    expect(canEnter(cell({ cellType: 'water' }), HERO_STEP, explored)).toBe(false);
-    expect(canEnter(cell(), HERO_STEP, { ...explored, ...occupied })).toBe(false);
-    expect(canEnter(cell(), HERO_STEP, { ...explored, ...vacant })).toBe(true);
+  it('REQ-BOARD-NBR-01 no cell is its own neighbour', () => {
+    expect(LINKS.filter(({ from, to }) => from.join(':') === to.join(':'))).toEqual([]);
   });
 
-  it('canEnter HERO_ARRIVAL: the same conditions without the fog rule', () => {
-    expect(canEnter(cell(), HERO_ARRIVAL)).toBe(true);
-    expect(canEnter(cell({ cellType: 'mountain' }), HERO_ARRIVAL)).toBe(false);
-    expect(canEnter(cell(), HERO_ARRIVAL, occupied)).toBe(false);
+  it('REQ-BOARD-NBR-01 no neighbour is outside the grid', () => {
+    expect(LINKS.filter(({ to }) => !isInGrid(to))).toEqual([]);
+  });
+
+  it('REQ-BOARD-NBR-01 adjacency is symmetric', () => {
+    const reversed = LINKS.map(({ from, to }) => ({ from: to, to: from }));
+
+    expect(linkKeys(reversed)).toEqual(linkKeys(LINKS));
   });
 });
 
-describe('freeCellNear', () => {
-  it('returns a neighbour, never the target cell itself', () => {
-    const found = freeCellNear(boardOf(), AT)!;
-    expect(coordinateKey(found)).not.toBe(coordinateKey(AT));
-    expect(getHexNeighbors(AT).map(coordinateKey)).toContain(coordinateKey(found));
-  });
+describe('REQ-BOARD-NBR-02 neighbours ignore the cell type', () => {
+  it.each(['water', 'mountain'] as const)(
+    'REQ-BOARD-NBR-02 a neighbour of type %s is still a neighbour',
+    (cellType) => {
+      const cells = [cellOf([2, 2]), cellOf([3, 2], cellType), cellOf([1, 2])];
 
-  it('is stable without a generator and honours one when passed', () => {
-    const map = boardOf();
-    expect(freeCellNear(map, AT)).toEqual(freeCellNear(map, AT));
-    expect(freeCellNear(map, AT, alwaysFirst)).not.toEqual(freeCellNear(map, AT, alwaysLast));
-  });
-
-  it('skips occupied neighbours whatever the generator draws', () => {
-    const [survivor, ...blocked] = getHexNeighbors(AT);
-    const board = boardOf(blocked);
-    expect(freeCellNear(board, AT, alwaysFirst)).toEqual(survivor);
-    expect(freeCellNear(board, AT, alwaysLast)).toEqual(survivor);
-  });
-
-  it('returns null when every neighbour is occupied', () => {
-    expect(freeCellNear(boardOf(getHexNeighbors(AT)), AT)).toBeNull();
-  });
-
-  it('returns null when the target is off the board', () => {
-    expect(freeCellNear(boardOf(), { columnIndex: 99, rowIndex: 99 })).toBeNull();
-  });
-
-  it('ignores neighbours that fall off the board', () => {
-    const map = boardOf();
-    const found = freeCellNear(map, { columnIndex: 0, rowIndex: 0 })!;
-    expect(map.cells.some((t) => coordinateKey(t.coordinates) === coordinateKey(found))).toBe(true);
-  });
+      expect(neighboursIn(cells, [2, 2])).toEqual([
+        [3, 2],
+        [1, 2],
+      ]);
+    },
+  );
 });
 
-describe('freeCellNearExit', () => {
-  it('stands beside the exit, never on it', () => {
-    const found = freeCellNearExit(boardOf([], AT), 'N')!;
-    expect(getHexNeighbors(AT).map(coordinateKey)).toContain(coordinateKey(found));
+describe('REQ-BOARD-NBR-03 neighbours are cells of the board', () => {
+  it('REQ-BOARD-NBR-03 a cell next to a hole does not list the hole', () => {
+    const cells = [cellOf([1, 2]), cellOf([2, 2]), cellOf([2, 1])];
+
+    expect(neighboursIn(cells, [2, 2])).toEqual([
+      [2, 1],
+      [1, 2],
+    ]);
   });
 
-  it('never returns the exit cell when it is walled in', () => {
-    const board = boardOf(getHexNeighbors(AT), AT);
-    expect(freeCellNearExit(board, 'N')).toBeNull();
-    expect(freeCellNearExit(board)).toBeNull();
+  it('REQ-BOARD-NBR-03 the only cell of a board has no neighbours', () => {
+    expect(neighboursIn([cellOf([2, 2])], [2, 2])).toEqual([]);
   });
 });

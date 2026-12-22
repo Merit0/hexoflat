@@ -71,15 +71,18 @@ describe('REQ-BOARD-DEP-01 a core file refuses every form of a forbidden depende
     expect(await boundaryErrors(CORE_FILE, code)).toContain(rule);
   });
 
-  it.each([...CORE, 'boards/cell-key.ts'])('REQ-BOARD-DEP-01 guards %s', async (file) => {
-    expect(await boundaryErrors(file, "export * from '@hexoflat/engine';")).toEqual([
-      'no-restricted-imports',
-    ]);
-  });
+  it.each([...CORE, 'boards/cell-key.ts', 'boards/board-queries.ts'])(
+    'REQ-BOARD-DEP-01 guards %s',
+    async (file) => {
+      expect(await boundaryErrors(file, "export * from '@hexoflat/engine';")).toEqual([
+        'no-restricted-imports',
+      ]);
+    },
+  );
 });
 
 describe('REQ-BOARD-DEP-02 the boards folder is not the core', () => {
-  it.each(['board-queries', 'board-rows', 'board-symbols', 'board-document'])(
+  it.each(['board-rows', 'board-symbols', 'board-document'])(
     'REQ-BOARD-DEP-02 rejects ./%s',
     async (name) => {
       expect(await boundaryErrors(CORE_FILE, `export * from './${name}';`)).toEqual([
@@ -90,9 +93,12 @@ describe('REQ-BOARD-DEP-02 the boards folder is not the core', () => {
 });
 
 describe('REQ-BOARD-DEP-03 a core file uses the core', () => {
-  it.each(['./board-seams', 'zod'])('REQ-BOARD-DEP-03 accepts %s', async (name) => {
-    expect(await boundaryErrors(CORE_FILE, `export * from '${name}';`)).toEqual([]);
-  });
+  it.each(['./board-seams', './board-queries', 'zod'])(
+    'REQ-BOARD-DEP-03 accepts %s',
+    async (name) => {
+      expect(await boundaryErrors(CORE_FILE, `export * from '${name}';`)).toEqual([]);
+    },
+  );
 });
 
 describe('REQ-BOARD-DEP-04 building a board loads only the core', () => {

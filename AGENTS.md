@@ -115,7 +115,8 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
-- BF-3a-2: the board core is the exact list `BOARD_CORE` in `eslint.config.js`; it imports only itself, `zod` and three temporary exceptions (`terrain` until BF-3b, `complexity` and `plain-copy` until BF-4). Exit sides are read from a drawing in `board-creator/drawn-exits.ts` (REQ-BOARD-DEP-01..04).
+- BF-3b: `boards/board-queries.ts` answers only structure (`cellAt`, `neighbourCells`) and is a core file. Who may stand or step is in `world/cell-entry.ts`; `world/walled-in-gates.ts` runs from `validateBoardContent`, not from `buildStaticBoard` (REQ-BOARD-NBR-01..03, REQ-BOARD-WALL-01..02).
+- BF-3a-2: the board core is the exact list `BOARD_CORE` in `eslint.config.js`; it imports only itself, `zod` and three temporary exceptions (`terrain` until BF-3c, `complexity` and `plain-copy` until BF-4). Exit sides are read from a drawing in `board-creator/drawn-exits.ts` (REQ-BOARD-DEP-01..04).
 - BF-3a-1: `board-seams.ts` is seam geometry on the one 18x17 grid. Hero landing behind a connector is in `world/hero-placement.ts`, `lintSeam` in `board-setup/board-linter.ts` (REQ-BOARD-LAND-01..03).
 - BF-2b: a connector stands only on the grid edge of its side (`CONNECTOR_NOT_ON_GRID_EDGE`), the same edge `mirrorAcrossSeam` uses. A drawing outside `recipe.frame` fails with `DRAWING_OUTSIDE_FRAME` (REQ-BOARD-STR-04..07, 10..12).
 - BF-2a: `assertBoardCells` in the board constructor is the one structure check: cells on the 18x17 grid with integer coordinates, no duplicates (its connector rule is replaced by BF-2b). `assembleHexMapModel` takes `cells` and drops nothing (REQ-BOARD-STR-01..09).
@@ -244,7 +245,7 @@ Roadmap
 `docs/audits/BOARD-DOMAIN-PLAN.md`
 
 - S6: re-audit, extensibility proof (far-north fixture), metrics 11/13 (M11 walled exit, M12 biome open — accepted as is)
-- S5: one board-query module (`boards/board-queries.ts`) for hero movement and arrival; a walled-in exit fails at load (`EXIT_WALLED_IN`; the gate check returns with drawn tokens); chest `FOG_REVEALED`; dev whole board via `HEXOFLAT_DEV_WHOLE_BOARD`
+- S5: one board-query module (`world/cell-entry.ts` since BF-3b) for hero movement and arrival; a walled-in exit fails at load (`EXIT_WALLED_IN`; the gate check returns with drawn tokens); chest `FOG_REVEALED`; dev whole board via `HEXOFLAT_DEV_WHOLE_BOARD`
 - S4: only the server reveals fog, with the hero's sight everywhere (`revealHeroSight`, `FOG_REVEALED`); a static board projection sends no token under fog; client fog writes removed
 - S3: a static board saves only the player state on top of its drawing (`drawingHash` = schema version); drawn ids `board:col:row`, play ids `board:tN`; delve-entrance patch removed
 - S2 (partial): camp Book and buildings come from the drawing; strict legend, one letter per token key; recipe `biome`/`params` kept (saved delve generations parse them)

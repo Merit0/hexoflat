@@ -1,7 +1,7 @@
 import { isExplored } from './exploration-test-setup';
 import { heroCellOf } from './hero-presence';
 import { describe, expect, it } from 'vitest';
-import { canEnter, HERO_ARRIVAL } from '../boards/board-queries';
+import { canEnter, HERO_ARRIVAL } from './cell-entry';
 import { DESCEND, enter, move, NORTH } from '../delves/delve-test-setup';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { NO_GEAR } from './hero-sight-test-setup';

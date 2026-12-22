@@ -19,7 +19,7 @@ import type { InventoryState } from '../inventory/inventory-state';
 import type { ProgressState } from '../aggregates/progress-state';
 import { fogRevealedSince } from './fog-events';
 import { explorerOf } from './game-boards';
-import { freeCellNear } from '../boards/board-queries';
+import { freeCellNear } from './cell-entry';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';

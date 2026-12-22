@@ -33,7 +33,7 @@ import { withTestHeroBack, teleportHero } from '@hexoflat/engine/world/hero-pres
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import type { TravelArrival } from '@hexoflat/engine/world/travel-types';
 import { walkWorld } from '@hexoflat/engine/world/world-walk';
-import { canEnter, HERO_ARRIVAL } from '@hexoflat/engine/boards/board-queries';
+import { canEnter, HERO_ARRIVAL } from '@hexoflat/engine/world/cell-entry';
 import { boardCellsWithTokens } from '@hexoflat/engine/world/token-commands';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import {

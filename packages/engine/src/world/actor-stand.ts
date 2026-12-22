@@ -1,6 +1,6 @@
 import { EHexCollision, type THexobject } from '../abstraction/hexobject-abstraction';
 import { CONTENT } from '../content/content-map';
-import type { StandingActor } from '../boards/board-queries';
+import type { StandingActor } from './cell-entry';
 import { standOverride } from './stand-override';
 
 export function tokenTypeLetsActorStand(token: THexobject): boolean {

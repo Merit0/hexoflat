@@ -5,7 +5,8 @@ import { contentKey } from '../content/content-keys';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { actorMayStandOn } from './actor-stand';
-import { canEnter, HERO_ARRIVAL, HERO_STEP, type BoardCell } from '../boards/board-queries';
+import type { BoardCell } from '../boards/board-queries';
+import { canEnter, HERO_ARRIVAL, HERO_STEP } from './cell-entry';
 import { tokenCellsOf } from './token-cells';
 import { standOverride } from './stand-override';
 

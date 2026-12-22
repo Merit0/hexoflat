@@ -1,5 +1,5 @@
 import type { THexobject } from '../abstraction/hexobject-abstraction';
-import type { StandingActor } from '../boards/board-queries';
+import type { StandingActor } from './cell-entry';
 
 export type StandOverride = (token: THexobject, actor: StandingActor) => boolean | null;
 

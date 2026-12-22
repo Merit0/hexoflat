@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EHexCollision } from '../abstraction/hexobject-abstraction';
-import { cellBlocked, type BoardCell } from '../boards/board-queries';
+import type { BoardCell } from '../boards/board-queries';
+import { canEnter, HERO_ARRIVAL } from './cell-entry';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
@@ -37,16 +38,16 @@ function placeAt(map: ReturnType<typeof buildMap>, at: typeof AT, key: THexobjec
 }
 
 describe('tokens decide which board cells are occupied', () => {
-  it('cellBlocked: a solid token or loot blocks; a standable token does not', () => {
+  it('canEnter: a solid token or loot blocks; a standable token does not', () => {
     expect(holding(SOLID).collision).toBe(EHexCollision.SOLID);
-    expect(cellBlocked(cell(), 'PLAYER', under(SOLID))).toBe(true);
-    expect(cellBlocked(cell(), 'PLAYER', under(LOOSE))).toBe(true);
-    expect(cellBlocked(cell(), 'PLAYER', under(STANDABLE))).toBe(false);
-    expect(cellBlocked(cell())).toBe(false);
+    expect(canEnter(cell(), HERO_ARRIVAL, under(SOLID))).toBe(false);
+    expect(canEnter(cell(), HERO_ARRIVAL, under(LOOSE))).toBe(false);
+    expect(canEnter(cell(), HERO_ARRIVAL, under(STANDABLE))).toBe(true);
+    expect(canEnter(cell(), HERO_ARRIVAL)).toBe(true);
   });
 
-  it('cellBlocked: the camp entrance blocks through its content collision', () => {
-    expect(cellBlocked(cell(), 'PLAYER', under(HEXOBJECT_KEYS.CAMPING_ENTRANCE))).toBe(true);
+  it('canEnter: the camp entrance blocks through its content collision', () => {
+    expect(canEnter(cell(), HERO_ARRIVAL, under(HEXOBJECT_KEYS.CAMPING_ENTRANCE))).toBe(false);
   });
 });
 

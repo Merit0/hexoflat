@@ -1,5 +1,6 @@
 import type { ProgressState } from '../aggregates/progress-state';
-import { cellAt, cellIndexOf, type ExploredCells } from '../boards/board-queries';
+import { cellAt, cellIndexOf } from '../boards/board-queries';
+import type { ExploredCells } from './cell-entry';
 import type { DomainEvent } from '../commands/types';
 import { coordinateKey } from '../utils/hex-utils';
 import { heroPathTo, shortestPathTree } from '../hero-movement/pathfinding-service';

@@ -4,7 +4,8 @@ import { coordinateKey } from '../utils/hex-utils';
 import { cellsInSight } from '../world/hero-sight';
 import { NO_GEAR } from '../world/hero-sight-test-setup';
 import { findShortestPath } from '../hero-movement/pathfinding-service';
-import { cellIndexOf, freeCellNear, stepNeighbours } from '../boards/board-queries';
+import { cellIndexOf } from '../boards/board-queries';
+import { freeCellNear, stepNeighbours } from '../world/cell-entry';
 import { testBoard } from '../world/game-boards-test-setup';
 import { boardCellsWithTokens } from '../world/token-commands';
 

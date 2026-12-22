@@ -1,10 +1,6 @@
 import type { THexobject } from '../abstraction/hexobject-abstraction';
-import {
-  freeCellNear,
-  terrainPassable,
-  type BoardCell,
-  type BoardCells,
-} from '../boards/board-queries';
+import type { BoardCell } from '../boards/board-queries';
+import { freeCellNear, terrainPassable, type CellsWithOccupancy } from './cell-entry';
 import { CONTENT } from '../content/content-map';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
@@ -13,7 +9,7 @@ import { actorMayStandOn } from './actor-stand';
 
 type StackLookup = (cell: BoardCell) => readonly THexobject[];
 
-export interface TokenCells<T extends BoardCell = BoardCell> extends BoardCells<T> {
+export interface TokenCells<T extends BoardCell = BoardCell> extends CellsWithOccupancy<T> {
   readonly stackAt: StackLookup;
 }
 

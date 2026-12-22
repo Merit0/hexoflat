@@ -18,7 +18,7 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { classifyExits } from '../board-creator/drawn-exits';
 import { buildStaticBoard } from '../board-setup/build-static-board';
 import { parseBoardRows } from './board-rows';
-import { canEnter, freeCellNear, freeCellNearExit, HERO_ARRIVAL } from './board-queries';
+import { canEnter, freeCellNear, freeCellNearExit, HERO_ARRIVAL } from '../world/cell-entry';
 import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import { inTestGame, testTokens } from '../world/game-boards-test-setup';
 import { tokenIdOn, tokenOn } from '../world/token-commands';

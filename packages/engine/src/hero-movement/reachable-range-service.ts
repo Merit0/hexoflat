@@ -1,6 +1,7 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
-import { cellIndexOf, stepNeighbours } from '../boards/board-queries';
+import { cellIndexOf } from '../boards/board-queries';
+import { stepNeighbours } from '../world/cell-entry';
 import { coordinateKey } from '../utils/hex-utils';
 import { boardCellsWithTokens } from '../world/token-commands';
 

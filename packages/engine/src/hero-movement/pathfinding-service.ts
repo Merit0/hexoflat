@@ -1,10 +1,6 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import {
-  cellIndexOf,
-  stepNeighbours,
-  type CellIndex,
-  type ExploredCells,
-} from '../boards/board-queries';
+import { cellIndexOf, type CellIndex } from '../boards/board-queries';
+import { stepNeighbours, type ExploredCells } from '../world/cell-entry';
 import { coordinateKey } from '../utils/hex-utils';
 
 interface HeroPathNode {

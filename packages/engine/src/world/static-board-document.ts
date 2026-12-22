@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { hashStaticDrawing } from '../board-setup/drawing-hash';
-import { canEnter, HERO_ARRIVAL } from '../boards/board-queries';
+import { canEnter, HERO_ARRIVAL } from './cell-entry';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
 import { LOCATION_KEYS, type LocationKey } from '../registry/location-key';

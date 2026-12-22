@@ -1,5 +1,5 @@
 import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
-import type { ExploredCells } from '../boards/board-queries';
+import type { ExploredCells } from './cell-entry';
 import { explorerOf } from './game-boards';
 import { TokenRegistry } from './token-registry';
 import type HexMapModel from '../map/models/hex-map-model';

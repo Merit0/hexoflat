@@ -49,13 +49,11 @@ const BOARD_MODULE = [
   'boards',
   'map/models',
   'map/interfaces',
-  'map/route-name.ts',
   'enums/complexity.ts',
   'utils/assert-never.ts',
   'utils/hash/sha256.ts',
   'utils/hex-utils.ts',
   'utils/plain-copy.ts',
-  'utils/random.ts',
 ];
 const BOARD_CORE = [
   'map/models/hex-map-model.ts',
@@ -68,9 +66,10 @@ const BOARD_CORE = [
   'boards/exits.ts',
   'boards/board-structure.ts',
   'boards/board-seams.ts',
+  'boards/board-queries.ts',
 ];
 const BOARD_CORE_EXCEPTIONS = [
-  { file: 'boards/terrain.ts', removedIn: 'BF-3b' },
+  { file: 'boards/terrain.ts', removedIn: 'BF-3c' },
   { file: 'enums/complexity.ts', removedIn: 'BF-4' },
   { file: 'utils/plain-copy.ts', removedIn: 'BF-4' },
 ];

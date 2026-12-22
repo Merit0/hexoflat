@@ -29,7 +29,7 @@ Every rule that lives in the engine is automatically available to the server for
 import { pickRandom, type RandomNumberGenerator } from '../utils/random';
 ```
 
-Reason: identical inputs plus identical seed must reproduce identical outcomes, or replay, snapshots and authoritative co-op validation all break. Rules already written this way: `src/quests/trail.ts` (seeded generator), `src/boards/board-queries.ts`.
+Reason: identical inputs plus identical seed must reproduce identical outcomes, or replay, snapshots and authoritative co-op validation all break. Rules already written this way: `src/quests/trail.ts` (seeded generator), `src/world/cell-entry.ts`.
 
 Never widen a rule's signature to call `Math.random()` internally "just this once" — pass the generator in.
 

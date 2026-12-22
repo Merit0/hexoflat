@@ -1,16 +1,15 @@
 import type HexMapModel from '../map/models/hex-map-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { OPPOSITE_SIDE, type ExitSide } from '../boards/exits';
+import { cellAt, cellIndexOf } from '../boards/board-queries';
 import {
   anyFreeCell,
   arrivalCellAt,
   canEnter,
-  cellAt,
-  cellIndexOf,
   freeCellNearExit,
   HERO_ARRIVAL,
-  type BoardCells,
-} from '../boards/board-queries';
+  type CellsWithOccupancy,
+} from './cell-entry';
 import { inwardNeighbours, mirrorAcrossSeam } from '../boards/board-seams';
 import { isLocationKey, locationRow } from '../registry/location-key';
 import { MapRegistry, type LocationKey } from '../registry/world-map-registry';
@@ -55,7 +54,7 @@ export function findArrivalHex(
 }
 
 export function landingBehindExit(
-  board: BoardCells,
+  board: CellsWithOccupancy,
   gate: IHexCoordinates,
   side: ExitSide,
 ): IHexCoordinates | null {
@@ -68,7 +67,7 @@ export function landingBehindExit(
 }
 
 export function seamArrivalHex(
-  board: BoardCells,
+  board: CellsWithOccupancy,
   exitAt: IHexCoordinates,
   exitSide: ExitSide,
 ): IHexCoordinates | null {
