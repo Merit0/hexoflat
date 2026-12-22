@@ -32,9 +32,7 @@ describe('DA6-6: the hero of the client shows the origin the server sent', () =>
       Promise.resolve(
         (path === '/expeditions/current'
           ? { expeditionId: 'exp-origin', blobs: {} }
-          : path === '/player/quest'
-            ? { quest: null }
-            : fakeWorldSnapshot()) as never,
+          : fakeWorldSnapshot()) as never,
       ),
     );
   });

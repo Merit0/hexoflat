@@ -1,6 +1,5 @@
 export const ROUTES = {
   LOGIN: 'login',
-  QUEST_MAP: 'quest-map',
   WORLD: 'world',
 } as const;
 

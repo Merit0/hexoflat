@@ -1,3 +1,4 @@
+import { hideCells, exploreCells } from './exploration-test-setup';
 import { describe, expect, it } from 'vitest';
 import {
   InvalidClientCellError,
@@ -5,11 +6,10 @@ import {
   projectWorldSnapshot,
   revealedCellsOf,
 } from './client-projection';
-import { clientWorldSnapshotSchema, serializedWorldSchema, serializeWorld } from './server-world';
+import { clientWorldSnapshotSchema } from './server-world';
 import { createServerWorld } from './hero-presence-test-setup';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { testGame } from './game-boards-test-setup';
-import { hiddenCellsOf } from './hero-sight-reveal';
 
 describe('REQ-SEED-1 the client snapshot keeps the world seed private', () => {
   it('REQ-SEED-1 rejects a snapshot with a top-level worldSeed', () => {
@@ -21,9 +21,7 @@ describe('REQ-SEED-1 the client snapshot keeps the world seed private', () => {
       NO_GEAR,
       testGame(),
     );
-    const snapshot = clientWorldSnapshotSchema.parse(
-      projectWorldSnapshot(serializeWorld(world), 'PLAYER', []),
-    );
+    const snapshot = clientWorldSnapshotSchema.parse(projectWorldSnapshot(world, 'PLAYER', []));
 
     const result = clientWorldSnapshotSchema.safeParse({ ...snapshot, worldSeed: world.worldSeed });
 
@@ -42,9 +40,7 @@ describe('REQ-SEED-1 the client snapshot keeps the world seed private', () => {
       NO_GEAR,
       testGame(),
     );
-    const snapshot = clientWorldSnapshotSchema.parse(
-      projectWorldSnapshot(serializeWorld(world), 'PLAYER', []),
-    );
+    const snapshot = clientWorldSnapshotSchema.parse(projectWorldSnapshot(world, 'PLAYER', []));
     expect(snapshot.descriptor?.kind).toBe('RECIPE');
     const descriptor = { ...snapshot.descriptor, seed: world.worldSeed };
 
@@ -60,7 +56,7 @@ describe('REQ-SEED-1 the client snapshot keeps the world seed private', () => {
     const secret = 'private-expedition-seed';
     const world = createServerWorld('cave', 'schema-cave', secret, 'hero', NO_GEAR, testGame());
 
-    const snapshot = projectWorldForClient(serializeWorld(world), 'PLAYER');
+    const snapshot = projectWorldForClient(world, 'PLAYER');
     const json = JSON.stringify(snapshot);
 
     expect(snapshot.descriptor?.kind).toBe('RECIPE');
@@ -80,18 +76,16 @@ describe('REQ-WB-0A the client board projection', () => {
       NO_GEAR,
       testGame(),
     );
-    const snapshot = projectWorldSnapshot(serializeWorld(world), 'PLAYER', []);
+    const snapshot = projectWorldSnapshot(world, 'PLAYER', []);
 
     expect(clientWorldSnapshotSchema.parse(snapshot)).toEqual(snapshot);
     expect(snapshot.boardId).toBe(world.map.id);
-    expect(JSON.stringify(snapshot)).not.toMatch(
-      /"(config|fogPolicy|pendingAction|entryPuzzle|battle)":/,
-    );
+    expect(JSON.stringify(snapshot)).not.toMatch(/"(config|fogPolicy|pendingAction|battle)":/);
   });
 
   it('sends exactly two keys on a hidden cell', () => {
     const world = createServerWorld('silesia', 'schema-fog', 'seed', 'hero', NO_GEAR, testGame());
-    const snapshot = projectWorldForClient(serializeWorld(world), 'PLAYER');
+    const snapshot = projectWorldForClient(world, 'PLAYER');
 
     expect(Object.keys(snapshot.cells.find(({ kind }) => kind === 'hidden')!).sort()).toEqual([
       'coordinates',
@@ -108,7 +102,7 @@ describe('REQ-WB-0A the client board projection', () => {
       NO_GEAR,
       testGame(),
     );
-    const snapshot = projectWorldForClient(serializeWorld(world), 'PLAYER');
+    const snapshot = projectWorldForClient(world, 'PLAYER');
 
     expect(Object.keys(snapshot.cells.find(({ kind }) => kind === 'revealed')!).sort()).toEqual([
       'background',
@@ -122,9 +116,7 @@ describe('REQ-WB-0A the client board projection', () => {
 
 describe('REQ-WB-0A-FIX the strict snapshot contract', () => {
   function camp() {
-    return serializeWorld(
-      createServerWorld('camping', 'schema-camp', 'seed', 'hero', NO_GEAR, testGame()),
-    );
+    return createServerWorld('camping', 'schema-camp', 'seed', 'hero', NO_GEAR, testGame());
   }
 
   it('REQ-WB-0A-FIX rejects a top-level config field', () => {
@@ -158,16 +150,9 @@ describe('REQ-WB-0A-FIX the strict snapshot contract', () => {
 
   it('REQ-WB-0A-FIX throws a domain error if the board has no background', () => {
     const world = camp();
-    world.map.background = '';
+    Object.assign(world.map, { background: '' });
 
     expect(() => projectWorldForClient(world, 'DEV_WHOLE_BOARD')).toThrow(InvalidClientCellError);
-  });
-
-  it('REQ-WB-0A-FIX a serialized world refuses a cell without coordinates', () => {
-    const world = camp();
-    Reflect.deleteProperty(world.map.tiles[0], 'coordinates');
-
-    expect(serializedWorldSchema.safeParse(world).success).toBe(false);
   });
 });
 
@@ -175,12 +160,11 @@ it('REQ-WB-0B builds the same cell in the snapshot and reveal with no connector'
   const world = createServerWorld('silesia', 'parity-board', 'seed', 'hero', NO_GEAR, testGame());
   const tile = world.map.cells[0];
   Object.assign(tile, { mapConnector: undefined });
-  tile.isRevealed = false;
-  const previouslyHidden = hiddenCellsOf(world.map);
-  tile.isRevealed = true;
+  hideCells(world.map, tile.coordinates);
+  exploreCells(world.map, tile.coordinates);
 
-  const snapshot = projectWorldForClient(serializeWorld(world), 'PLAYER');
-  const revealed = revealedCellsOf(world, previouslyHidden, 'PLAYER');
+  const snapshot = projectWorldForClient(world, 'PLAYER');
+  const revealed = revealedCellsOf(world, [tile.coordinates], 'PLAYER');
 
   expect(revealed).toEqual([snapshot.cells[0]]);
   expect(revealed[0]).toMatchObject({ kind: 'revealed', mapConnector: null });
@@ -188,13 +172,12 @@ it('REQ-WB-0B builds the same cell in the snapshot and reveal with no connector'
 
 it('REQ-MOVE-36 requires strict reach entries in a world snapshot', () => {
   const world = createServerWorld('camping', 'schema-reach', 'seed', 'hero', NO_GEAR, testGame());
-  const board = serializeWorld(world);
   const at = { columnIndex: 2, rowIndex: 1 };
   const entry = { at, via: { columnIndex: 1, rowIndex: 1 }, steps: 1, cost: 0 };
-  const snapshot = projectWorldSnapshot(board, 'PLAYER', [entry]);
+  const snapshot = projectWorldSnapshot(world, 'PLAYER', [entry]);
 
   expect(clientWorldSnapshotSchema.parse(snapshot).reach).toEqual([entry]);
-  expect(clientWorldSnapshotSchema.safeParse(projectWorldForClient(board, 'PLAYER')).success).toBe(
+  expect(clientWorldSnapshotSchema.safeParse(projectWorldForClient(world, 'PLAYER')).success).toBe(
     false,
   );
   expect(

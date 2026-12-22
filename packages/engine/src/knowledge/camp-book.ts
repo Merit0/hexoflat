@@ -1,3 +1,4 @@
+import { explorerOf } from '../world/game-boards';
 import type HexMapModel from '../map/models/hex-map-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { campObjectSpots } from '../content/boards/camp-object-spot';
@@ -30,7 +31,7 @@ export function canReachBook(map: HexMapModel, coordinates: IHexCoordinates | nu
   const neighbors = new Set(getHexNeighbors(coordinates).map(coordinateKey));
   return map.cells.some(
     (tile) =>
-      tile.isRevealed &&
+      explorerOf(map).isExplored(tile.coordinates) &&
       tokenOn(map, tile)?.hexobjectKey === 'knowledge-book' &&
       neighbors.has(coordinateKey(tile.coordinates)),
   );

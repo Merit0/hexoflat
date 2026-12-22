@@ -1,3 +1,4 @@
+import { exploreCells } from '../world/exploration-test-setup';
 import { describe, expect, it } from 'vitest';
 import { applyCommand, type HexEngineState } from '../commands/apply-command';
 import { createContext } from '../commands/command-test-context';
@@ -35,7 +36,7 @@ function actionState(key: THexobjectKey, will: number, context: KnowledgeContext
   const map = testBoard({ id: 'will', width: 1, height: 1 });
   const tile = map.cells[0];
   placeOn(map, tile, key);
-  tile.isRevealed = true;
+  exploreCells(map, tile.coordinates);
   const knowledge = createKnowledgeState('hero');
   knowledge.current = will;
   const state: HexEngineState = {

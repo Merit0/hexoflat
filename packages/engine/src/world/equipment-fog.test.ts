@@ -1,8 +1,11 @@
+import { exploreCells, isExplored, hideBoard } from './exploration-test-setup';
+import { heroCellOf } from './hero-presence';
+import { reloadedWorld } from './saved-board-test-setup';
 import { describe, expect, it } from 'vitest';
-import { fogInventory, NO_GEAR } from '../map/hero-fog-test-setup';
-import { coordinateKey, hexDistance } from '../utils/hex-utils';
+import { fogInventory, NO_GEAR } from './hero-sight-test-setup';
+import { hexDistance } from '../utils/hex-utils';
 import { runOf } from '../chests/chest-test-setup';
-import { deserializeWorld, serializeWorld, type ServerWorld } from './server-world';
+import { type ServerWorld } from './server-world';
 import { stepWorld } from './world-commands';
 import { travelWorld, type TravelRun } from './travel';
 import type { LocationKey } from '../registry/location-key';
@@ -12,15 +15,15 @@ import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 const HERO = 'hero-1';
 
 function hidden(world: ServerWorld): ServerWorld {
-  for (const tile of world.map.cells) tile.isRevealed = false;
+  hideBoard(world.map);
   return world;
 }
 
 function expectSight(world: ServerWorld, radius: number) {
-  const at = world.heroCoordinates!;
+  const at = heroCellOf(world)!;
   const within = world.map.cells.filter((tile) => hexDistance(at, tile.coordinates) <= radius);
   expect(within.length).toBeGreaterThan(7);
-  expect(within.every((tile) => tile.isRevealed)).toBe(true);
+  expect(within.every((tile) => isExplored(world.map, tile.coordinates))).toBe(true);
 }
 
 function travelRun(world: ServerWorld): TravelRun {
@@ -37,28 +40,25 @@ function travelRun(world: ServerWorld): TravelRun {
 
 describe('A01 server fog readers', () => {
   it.each([0, 1, 2])('a step uses equipped sight +%s, emits new fog and saves it', (bonus) => {
-    const world = createServerWorld('silesia', 'sight', 'seed', HERO, NO_GEAR, testGame());
+    const world = createServerWorld('cave', 'sight', 'seed', HERO, NO_GEAR, testGame());
     world.map = testBoard({ id: 'sight', width: 11, height: 11 });
     teleportHero(world, { columnIndex: 5, rowIndex: 5 });
     hidden(world);
     const target = { columnIndex: 6, rowIndex: 5 };
-    world.map.cells.find(
-      (tile) => coordinateKey(tile.coordinates) === coordinateKey(target),
-    )!.isRevealed = true;
+    exploreCells(world.map, target);
     const inventory = bonus ? fogInventory(bonus) : fogInventory(2, false);
     const outcome = stepWorld(runOf(world, { inventory }), target);
     if (!outcome.ok) throw new Error(outcome.code);
     const radius = 1 + bonus;
     for (const tile of outcome.world.map.cells)
-      expect(tile.isRevealed).toBe(hexDistance(target, tile.coordinates) <= radius);
+      expect(isExplored(world.map, tile.coordinates)).toBe(
+        hexDistance(target, tile.coordinates) <= radius,
+      );
     const fog = outcome.events.find(({ type }) => type === 'FOG_REVEALED');
     expect((fog?.payload as { coords: unknown[] }).coords).toHaveLength(3 * radius * (radius + 1));
-    const restored = deserializeWorld(
-      JSON.parse(JSON.stringify(serializeWorld(outcome.world))),
-      testGame(),
-    );
-    expect(restored.map.cells.map((tile) => tile.isRevealed)).toEqual(
-      outcome.world.map.cells.map((tile) => tile.isRevealed),
+    const restored = reloadedWorld(outcome.world);
+    expect(restored.map.cells.map((tile) => isExplored(world.map, tile.coordinates))).toEqual(
+      outcome.world.map.cells.map((tile) => isExplored(world.map, tile.coordinates)),
     );
   });
 

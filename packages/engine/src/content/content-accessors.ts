@@ -27,6 +27,8 @@ export function getPrototype(key: THexobjectKey): THexobjectPrototype {
       return { ...base, groupType: content.groupType, loot: content.loot };
     case EHexobjectGroup.CREATURE:
       return { ...base, groupType: content.groupType, creature: content.creature };
+    case EHexobjectGroup.HERO:
+      return { ...base, groupType: content.groupType };
     case EHexobjectGroup.TOOL:
       return {
         ...base,
@@ -60,6 +62,7 @@ function deriveMetaTraits(content: TContentDefinition): IHexobjectMeta['traits']
       return content.equipment.traits ? { weightKG: content.equipment.traits.weightKG } : undefined;
     case EHexobjectGroup.RESOURCE:
     case EHexobjectGroup.CREATURE:
+    case EHexobjectGroup.HERO:
     case EHexobjectGroup.CONSTRUCTION:
       return undefined;
     default:

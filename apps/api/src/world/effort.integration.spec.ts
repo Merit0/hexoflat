@@ -6,11 +6,11 @@ import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { EffortChallengeView } from '@hexoflat/engine/effort/effort-state';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { commandJournal } from '../db/schema';
-import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
+import { ensureExpedition } from '../expedition/expedition-store';
 import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
 import {
-  deserializeWorld,
+  readStoredWorld,
   onHeldMap,
   placeHeroIn,
   revealedConnector,
@@ -19,6 +19,12 @@ import {
 } from './world-test-support';
 import { WorldService, worldResponseSchema, type WorldResponse } from './world.service';
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
+import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
+import {
+  exploreBoard,
+  exploreCells,
+  isExplored,
+} from '@hexoflat/engine/world/exploration-test-setup';
 
 type Hex = { columnIndex: number; rowIndex: number };
 type Projected = Omit<ProgressState, 'effort'> & { effortChallenge?: EffortChallengeView };
@@ -76,17 +82,12 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
 
   async function heldWorld(player: Player) {
     const { state } = await progressOf(player);
-    const raw = await readServerDocument(
-      kit.db,
-      player.expeditionId,
-      `srv-world:${state.presence!.mapId}`,
-    );
-    return deserializeWorld(JSON.parse(raw!));
+    return readStoredWorld(kit.db, player.expeditionId, state.presence!.mapId);
   }
 
   async function revealRoute(player: Player) {
     const held = await heldWorld(player);
-    for (const tile of held.map.cells) tile.isRevealed = true;
+    exploreBoard(held.map);
     await storeHeroOn(kit.db, player, held, { columnIndex: 5, rowIndex: 8 });
     return {
       first: { columnIndex: 6, rowIndex: 8 },
@@ -97,12 +98,12 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
 
   async function freeHexes(player: Player): Promise<Hex[]> {
     const held = await heldWorld(player);
-    return getHexNeighbors(held.heroCoordinates!).filter((hex) =>
+    return getHexNeighbors(heroCellOf(held)!).filter((hex) =>
       held.map.cells.some(
         (tile) =>
           tile.coordinates.columnIndex === hex.columnIndex &&
           tile.coordinates.rowIndex === hex.rowIndex &&
-          tile.isRevealed &&
+          isExplored(held.map, tile.coordinates) &&
           tile.cellType === 'ground' &&
           tokenIdOn(held.map, tile) === null,
       ),
@@ -179,14 +180,14 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
     });
     expect(state.day?.willSpent).toBe(before.day?.willSpent);
     expect(state).not.toHaveProperty('effortChallenge');
-    expect((await heldWorld(player)).heroCoordinates).toEqual(target);
+    expect(heroCellOf(await heldWorld(player))).toEqual(target);
   });
 
   it('REQ-MOVE-19 a correct answer on a connector returns the neighbour snapshot', async () => {
     const player = await newHero();
     const held = await heldWorld(player);
     const { exit, approach } = revealedConnector(held, 'W');
-    approach.isRevealed = true;
+    exploreCells(held.map, approach.coordinates);
     await storeHeroOn(kit.db, player, held, approach.coordinates);
     const { challenge } = await ask(player, exit.coordinates);
     const before = (await progressOf(player)).state;
@@ -220,7 +221,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
     const player = await newHero();
     const held = await heldWorld(player);
     const { exit, approach } = revealedConnector(held, 'W');
-    approach.isRevealed = true;
+    exploreCells(held.map, approach.coordinates);
     await storeHeroOn(kit.db, player, held, approach.coordinates);
     const { challenge } = await ask(player, exit.coordinates);
     const sent = await command(player, 'ANSWER_EFFORT_STEP', {
@@ -275,7 +276,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
 
   it('REQ-DELVE-020 a wrong answer keeps the hero in place and sends a new question', async () => {
     const player = await newHero();
-    const from = (await heldWorld(player)).heroCoordinates;
+    const from = heroCellOf(await heldWorld(player));
     const { challenge, target } = await ask(player);
     const before = (await progressOf(player)).state;
     const missed = await send(player, 'ANSWER_EFFORT_STEP', {
@@ -286,7 +287,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
     expect(types(missed)).toEqual(['EFFORT_ANSWER_WRONG', 'EFFORT_CHALLENGE_ISSUED']);
     expect(missed.walk).toBeUndefined();
     expect(missed.travel).toBeUndefined();
-    expect((await heldWorld(player)).heroCoordinates).toEqual(from);
+    expect(heroCellOf(await heldWorld(player))).toEqual(from);
     const { state } = await progressOf(player);
     expect(state).toMatchObject({
       steps: before.steps,
@@ -341,7 +342,7 @@ describe.skipIf(!inject('dbAvailable'))('effort steps on the server (real Postgr
       walk: moved.walk,
     });
     expect(await progressOf(player)).toEqual(after);
-    expect((await heldWorld(player)).heroCoordinates).toEqual(target);
+    expect(heroCellOf(await heldWorld(player))).toEqual(target);
   });
 
   it('REQ-DELVE-020 a new request replaces the open challenge of the hero', async () => {

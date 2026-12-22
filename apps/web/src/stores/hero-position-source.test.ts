@@ -9,6 +9,7 @@ import { fakeStandAt, fakeStandIn, seedFakeSession } from '@/test-support/fake-s
 import { fakeConnector } from '@/test-support/fake-player-server';
 import { useHeroStore } from './hero-store';
 import { useWorldMapStore } from './world-map-store';
+import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -30,7 +31,7 @@ function seedStandingIn(locationKey: 'silesia' | 'cave') {
   seedFakeSession('hero-pos');
   fakeStandIn(locationKey);
   const world = fakeStoredWorldOf(locationKey)!;
-  return { mapId: world.map.id, projected: { ...world.heroCoordinates! } };
+  return { mapId: world.map.id, projected: { ...heroCellOf(world)! } };
 }
 
 afterEach(() => {
@@ -96,9 +97,7 @@ describe('where the hero stands right after login', () => {
       Promise.resolve(
         (path === '/expeditions/current'
           ? { expeditionId: 'exp-pos', blobs: {} }
-          : path === '/player/quest'
-            ? { quest: null }
-            : fakeWorldSnapshot()) as never,
+          : fakeWorldSnapshot()) as never,
       ),
     );
     fetchHeroMock.mockResolvedValue(FAKE_HERO);

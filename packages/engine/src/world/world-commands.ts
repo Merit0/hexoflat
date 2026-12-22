@@ -1,4 +1,3 @@
-import { stepDelveEntryPuzzle } from './delve-entry-puzzle';
 import { applyCommand, type HexEngineState } from '../commands/apply-command';
 import type { StartHexActionCommand } from '../commands/hex-engine-commands';
 import type { DomainEvent } from '../commands/types';
@@ -8,7 +7,6 @@ import type { InventoryState } from '../inventory/inventory-state';
 import { heldToolFor } from '../inventory/apply-inventory';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { carriedDelveKey, consumeDelveKey } from '../delves/delve-keys';
-import { openDelveAt } from '../delves/delve-record';
 import { applyEffectsCommand } from '../effects/apply-effects';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
@@ -20,13 +18,14 @@ import {
 import type { KnowledgeCommand } from '../knowledge/commands';
 import type { Presence, ProgressState } from '../aggregates/progress-state';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { revealForHero } from './hero-sight-reveal';
+import { fogRevealedSince } from './fog-events';
+import { explorerOf } from './game-boards';
 import { MapRegistry } from '../registry/world-map-registry';
 import { hexDistance } from '../utils/hex-utils';
 import { createRecordingPorts, type WorldClientHint, type WorldEffect } from './server-ports';
 import { worldDropContext, type ServerWorld } from './server-world';
 import { tokenOn } from './token-commands';
-import { heroCellOf, stepHero } from './hero-presence';
+import { heroCellOf, moveHero } from './hero-presence';
 import { presenceOn } from './board-arrival';
 import { isPlayer, playerActor, type Actor, type ActorCommand } from '../actors/actor-command';
 import { assertNever } from '../utils/assert-never';
@@ -148,25 +147,19 @@ function arriveAt(
   move: Extract<HexMove, { ok: true }>,
   paid: { progress: ProgressState; events: DomainEvent[] },
 ): WorldOutcome {
-  const from = heroCellOf(run.world)!;
   const world: ServerWorld = { ...run.world, engagement: move.engagement };
-  stepHero(world, target);
+  const { revealCount } = explorerOf(world.map);
+  moveHero(world, { id: run.heroId, sight: run.inventory }, target);
   const progress = paid.progress.presence
     ? { ...paid.progress, presence: presenceOn(world) }
     : paid.progress;
-  const fog = revealForHero(world, target, run.inventory, 'step');
-  const puzzleEvents = stepDelveEntryPuzzle(
-    world,
-    openDelveAt(run.progress.delves, world.map.id),
-    from,
-    target,
-  );
+  const fog = fogRevealedSince(world, revealCount);
   return {
     ok: true,
     world,
     progress,
     inventory: run.inventory,
-    events: [...move.events, ...paid.events, ...fog, ...puzzleEvents],
+    events: [...move.events, ...paid.events, ...fog],
     effects: [],
   };
 }
@@ -318,7 +311,7 @@ function actPlayer(
   world.engagement = state.engagement ?? world.engagement;
   const stands = hero.coordinates;
   if (hexDistance(stands, from) > 0) {
-    stepHero(world, stands);
+    moveHero(world, { id: run.heroId, sight: run.inventory }, stands);
     if (progress.presence) progress.presence = presenceOn(world);
   }
   return {

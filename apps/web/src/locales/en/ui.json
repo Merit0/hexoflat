@@ -64,7 +64,6 @@
     "inBattle": "A battle is on — finish it first"
   },
   "tool": {
-    "open": "Open",
     "read": "Read"
   },
   "knowledge": {
@@ -92,6 +91,7 @@
     "willUse": "Use: {will} Will",
     "willLocked": "Needs the Teleport skill",
     "group": {
+      "hero": "Hero",
       "resource": "Resource",
       "creature": "Creature",
       "tool": "Tool",
@@ -337,9 +337,6 @@
   "battle": {
     "actionName": {
       "move": "A step"
-    },
-    "tool": {
-      "take": "Take"
     }
   },
   "squad": {
@@ -668,22 +665,7 @@
       "QUEST_BOARD_UNCHANGED": "No new set of quests is available right now.",
       "QUEST_BOARD_LIMIT": "The board has reached its daily limit.",
       "NO_ROOM_FOR_QUEST_ENTRANCE": "There is no room for a treasure map in Silesia.",
-      "OTHER": "The quest board refused this.",
-      "QUEST_IN_PROGRESS": "You are already on a trail.",
-      "NOT_ADJACENT": "Too far away.",
-      "HEX_NOT_REVEALED": "That hex is hidden.",
-      "USE_STEP_BACK": "Use the step back.",
-      "NOTHING_TO_STEP_BACK": "Nothing to go back to.",
-      "NO_CHEST": "There is no chest yet.",
-      "WRONG_PHASE": "Not now.",
-      "BATTLE_OPEN": "Finish the battle first.",
-      "NO_RUN": "No trail is open.",
-      "HEX_BLOCKED": "You cannot step there.",
-      "NO_LOOT_THERE": "Nothing lies there.",
-      "NOT_AT_QUEST_ENTRANCE": "Open your treasure map from an adjacent hex in Silesia.",
-      "QUEST_SUSPENDED": "Re-enter through your treasure map in Silesia.",
-      "OTHER_QUEST_SUSPENDED": "Another treasure map is still open. Finish it first.",
-      "NO_ROOM_FOR_TRAIL": "No room for a trail here. Stand on the other side of the map."
+      "OTHER": "The quest board refused this."
     },
     "generated": {
       "woodcutter": {
@@ -802,38 +784,6 @@
       "steps": "steps"
     },
     "start": "Start",
-    "chip": {
-      "stepPrice": "Step {n}",
-      "backPrice": "Step back {n}"
-    },
-    "run": {
-      "statusLabel": "Status",
-      "statusInProgress": "In Progress",
-      "statusFinished": "Finished",
-      "statusWasted": "Wasted",
-      "step": "Step {n} / {total}",
-      "trail": "Your trail",
-      "collect": "The chest is open. Take what you can.",
-      "ambush": "Something is wrong with this chest.",
-      "chestSeen": "A chest stands nearby. Open it.",
-      "lost": "The treasure is lost.",
-      "lostHint": "The trail led nowhere. Leave the map.",
-      "leaveMap": "Leave the map",
-      "return": "Return to camp",
-      "giveUp": "Give up",
-      "giveUpConfirm": "Yes, give up",
-      "giveUpCancel": "Stay"
-    },
-    "result": {
-      "treasure": "You found the treasure.",
-      "ambushWon": "You won the ambush.",
-      "defeat": "The ambush defeated you.",
-      "stranded": "Your Will ran out. You are stranded.",
-      "left": "You left the trail.",
-      "lost": "The treasure is lost.",
-      "review": "First wrong turn: you chose {took}, the rule gave {rule}.",
-      "dismiss": "Back to the board"
-    },
     "seeker-1": {
       "name": "First Trail",
       "desc": "Follow the numbers through the fog to the chest.",
@@ -921,8 +871,7 @@
       "more": "+{n} more",
       "doneTimes": "Done {n}×"
     },
-    "findInSilesia": "Find in Silesia",
-    "tab": "Quest"
+    "findInSilesia": "Find in Silesia"
   },
   "inventory": {
     "grantReject": {
@@ -940,13 +889,11 @@
   },
   "delve": {
     "level": "Level {n} of {total}",
-    "puzzleLost": "The secret path is lost. You can fight the enemy or leave the delve.",
     "bossPortalRevealed": "The boss fell. The exit portal is open.",
     "closed": {
       "DEATH": "Delve closed: the hero fell. It opens on day {n}",
       "BOSS": "Delve closed: the boss is defeated. It opens on day {n}",
-      "FLEE": "Delve closed: the hero fled. It opens on day {n}",
-      "PUZZLE_LOST": "Delve closed: the secret path was lost. It opens on day {n}"
+      "FLEE": "Delve closed: the hero fled. It opens on day {n}"
     }
   },
   "effort": {

@@ -11,7 +11,6 @@ export type TFogPolicy = 'FOG' | 'ALL_REVEALED';
 
 export interface ISerializedHexTile {
   coordinates: IHexCoordinates;
-  isRevealed?: boolean;
   cellType?: TerrainId;
   mapConnector?: ExitSide;
 }
@@ -82,7 +81,6 @@ export default class HexMapModel {
       fogPolicy: this.fogPolicy,
       tiles: this.cells.map((t) => ({
         coordinates: t.coordinates,
-        isRevealed: t.isRevealed,
         ...(t.cellType === DEFAULT_TERRAIN ? {} : { cellType: t.cellType }),
         ...(t.mapConnector ? { mapConnector: t.mapConnector } : {}),
       })),
@@ -98,13 +96,7 @@ export default class HexMapModel {
       complexity: raw.complexity,
       background: raw.background,
       fogPolicy: raw.fogPolicy,
-      cells: raw.tiles.map(tileFromJSON),
+      cells: raw.tiles.map((tile) => new HexTileModel(tile)),
     });
   }
-}
-
-function tileFromJSON(saved: ISerializedHexTile): HexTileModel {
-  const tile = new HexTileModel(saved);
-  tile.isRevealed = saved.isRevealed ?? false;
-  return tile;
 }

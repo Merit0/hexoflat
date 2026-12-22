@@ -1,6 +1,7 @@
 import { apiClient } from '@/api/client';
 import { inventorySession } from '@/services/inventory/inventory-session';
 import { ensurePresence } from '@/services/inventory/inventory-sync';
+import { useHeroStore } from '@/stores/hero-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import type { TestHexCoordinates, TestHexRouteOptions, TestTokenRoute } from './test-api.types';
 
@@ -21,6 +22,14 @@ export async function postWorldFixture<T>(fixture: object): Promise<T> {
 }
 
 export const tokenRouteTestApi = {
+  async followRoute(route: TestHexCoordinates[]): Promise<void> {
+    if (import.meta.env.VITE_E2E_HOOKS !== 'true') return;
+    const hero = useHeroStore();
+    for (const hex of route) {
+      if (!(await hero.moveHeroTo(hex)))
+        throw new Error(`The route stopped before ${JSON.stringify(hex)}`);
+    }
+  },
   async routeToTokenOnServer(key: string): Promise<TestTokenRoute> {
     const found = await postWorldFixture<ServerRoute>({ kind: 'route-to-token', key });
     return { marker: found.coordinates, route: found.route };

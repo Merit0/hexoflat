@@ -1,10 +1,12 @@
+import { inTestGame } from '../../world/game-boards-test-setup';
+import { exploreBoard } from '../../world/exploration-test-setup';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { contentKey } from '../content-keys';
 import { EHexobjectGroup } from '../../abstraction/hexobject-abstraction';
 import { buildStaticBoard } from '../../board-setup/build-static-board';
 import { EHexActionType } from '../../enums/hex-action-type';
 import { resolveActions } from '../../game-resolvers/interactions-resolver';
-import { cellIndexOf, enterableNeighbours, canEnter, HERO_STEP } from '../../boards/board-queries';
+import { cellIndexOf, stepNeighbours, canEnter, HERO_STEP } from '../../boards/board-queries';
 import { CAMP_BOOK_HEX } from '../../knowledge/camp-book';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../../utils/hex-utils';
@@ -26,8 +28,8 @@ const HERO_TOOLS: THeroToolKey[] = [
 ];
 
 function camp() {
-  const { map } = buildStaticBoard(CAMPING_BOARD);
-  for (const tile of map.cells) tile.isRevealed = true;
+  const { map } = inTestGame(buildStaticBoard(CAMPING_BOARD));
+  exploreBoard(map);
   return map;
 }
 
@@ -70,7 +72,7 @@ describe('camp drawing: trader stall and Training Grounds', () => {
     const queue = [start];
     while (queue.length > 0) {
       const center = queue.shift()!;
-      for (const next of enterableNeighbours(index, center, HERO_STEP, boardCellsWithTokens(map))) {
+      for (const next of stepNeighbours(index, center, boardCellsWithTokens(map))) {
         const key = coordinateKey(next.coordinates);
         if (seen.has(key)) continue;
         seen.add(key);

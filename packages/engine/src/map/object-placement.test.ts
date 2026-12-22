@@ -1,3 +1,4 @@
+import { exploreCells, isExplored } from '../world/exploration-test-setup';
 import { describe, expect, it } from 'vitest';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
@@ -10,18 +11,23 @@ import { tokenOn } from '../world/token-commands';
 
 function mapOf(columns: readonly number[] = [0, 1, 2, 3]) {
   const tiles = columns.map((columnIndex) => {
-    const tile = testCell({ columnIndex, rowIndex: 0 });
-    tile.isRevealed = columnIndex % 2 === 0;
-    return tile;
+    return testCell({ columnIndex, rowIndex: 0 });
   });
-  return testBoard({ cells: tiles });
+  const map = testBoard({ cells: tiles });
+  exploreCells(
+    map,
+    ...tiles
+      .map(({ coordinates }) => coordinates)
+      .filter(({ columnIndex }) => columnIndex % 2 === 0),
+  );
+  return map;
 }
 
 describe('map object placement', () => {
   it('chooses deterministically independent of tile order and preserves fog', () => {
     const first = mapOf();
     const second = mapOf([3, 2, 1, 0]);
-    const fog = first.cells.map((tile) => tile.isRevealed);
+    const fog = first.cells.map((tile) => isExplored(first, tile.coordinates));
     const request = () => ({
       strategy: 'random-empty' as const,
       random: deriveStream('seed', 'token'),
@@ -30,7 +36,7 @@ describe('map object placement', () => {
     const b = placeMapObject(second, HEXOBJECT_KEYS.TREASURE_MAP, request());
     expect(a.ok).toBe(true);
     expect(b.ok && a.ok && b.coordinates).toEqual(a.ok && a.coordinates);
-    expect(first.cells.map((tile) => tile.isRevealed)).toEqual(fog);
+    expect(first.cells.map((tile) => isExplored(first, tile.coordinates))).toEqual(fog);
   });
 
   it('refuses an occupied cell for the empty strategy and leaves its token', () => {

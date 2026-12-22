@@ -1,8 +1,9 @@
+import { heroCellOf } from './hero-presence';
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { emptyInventoryState } from '../inventory/inventory-state';
 import { LOCATION_KEYS, isSurfaceLocation, type LocationKey } from '../registry/location-key';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { coordinateKey } from '../utils/hex-utils';
 import { type ServerWorld } from './server-world';
 import { travelWorld, type TravelOutcome, type TravelRun } from './travel';
@@ -13,7 +14,7 @@ import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 type Arrived = Extract<TravelOutcome, { ok: true }>;
 
 function landing(out: Arrived): string {
-  const at = out.destination.heroCoordinates!;
+  const at = heroCellOf(out.destination)!;
   return `${out.destination.locationKey}@${coordinateKey(at)}`;
 }
 

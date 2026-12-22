@@ -17,17 +17,11 @@ interface EffectContext {
   world: Readonly<Pick<SquadWorld, 'engagement' | 'heroes' | 'map'>>;
 }
 
-type CellChange = Partial<Pick<HexTileModel, 'isRevealed'>>;
-
 export type TokenChange =
   { kind: 'remove'; tokenId: string } | { kind: 'state'; token: THexobject };
 
-interface BoardChange {
+interface EffectChange {
   tokens?: TokenChange[];
-  cell?: CellChange;
-}
-
-interface EffectChange extends BoardChange {
   engagement?: Engagement;
   events?: DomainEvent[];
 }
@@ -90,12 +84,6 @@ export const EFFECTS = {
       return tokens.length ? { tokens } : null;
     },
   ),
-  'clear-fog': defineEffect(
-    'clear-fog',
-    targeted('clear-fog'),
-    'Lift the fog from the marked hex.',
-    ({ tile }) => (tile.isRevealed ? null : { cell: { isRevealed: true } }),
-  ),
   unlock: defineEffect(
     'unlock',
     targeted('unlock'),
@@ -113,7 +101,6 @@ export const EFFECTS = {
 export const effectSchema = z.discriminatedUnion('effectId', [
   EFFECTS['reveal-object'].schema,
   EFFECTS['remove-object'].schema,
-  EFFECTS['clear-fog'].schema,
   EFFECTS.unlock.schema,
 ]);
 

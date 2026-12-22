@@ -68,13 +68,13 @@ Rule of thumb:
 | `boards/`, `map/models/`                             | the board: no tokens, no content (ESLint)   |
 | `board-creator/`                                     | builds the cells of a board, no tokens      |
 | `board-setup/`                                       | drawings and recipes built into a board     |
-| `map/`, `registry/`                                  | fog, object rules, object registries        |
+| `map/`, `registry/`                                  | board model, object rules, registries       |
 | `delves/`, `effort/`, `game-day/`                    | cave entrances, effort steps, 500 Will day  |
 | `squads/`, `combat/`                                 | squad tokens, hearts and shields            |
 | `hero-movement/`, `portal/`, `skills/`, `knowledge/` | steps, portals, Path skills, Will and Hall  |
 | `inventory/`, `containers/`, `chests/`, `loot/`      | items, opening, loot rolls                  |
 | `tokens/`, `trade/`                                  | minted tokens, equipment, traders           |
-| `quests/`                                            | quest board, sequences, Seeker              |
+| `quests/`                                            | quest board, offers, Seeker cards           |
 | `utils/`                                             | seeded RNG, hashing, `assert-never`         |
 
 ## Topics: read on demand
@@ -89,7 +89,7 @@ Read only the file of the topic you touch. Paths are relative to this skill.
 | Battle and squads                  | `references/battle.md`               | you touch `src/squads/` or restore the deleted battle                                                                            |
 | Inventory and stash                | `references/inventory-stash.md`      | you touch `src/inventory/`, transfers, chests of the camp stash                                                                  |
 | Player aggregates and server world | `references/server-world.md`         | you touch `src/aggregates/`, `src/world/`, presence, travel, projections and reach of the world                                  |
-| Quests and game day                | `references/quests.md`               | you touch `src/quests/`, `src/game-day/`, the quest board, offers, Treasure Seeker, its field or entrances                       |
+| Quests and game day                | `references/quests.md`               | you touch `src/quests/`, `src/game-day/`, the quest board, offers, Seeker cards                                                  |
 | Map placement and destinations     | `references/map-destinations.md`     | you place, remove, move or change a token (command layer), ask can stand / can place, change a destination                       |
 | Containers, loot and graves        | `references/loot-containers.md`      | you touch `src/containers/`, `src/loot/`, `src/chests/`, graves, battle collection                                               |
 | Item tokens                        | `references/tokens.md`               | you touch `src/tokens/`, minting, sprites, names, uniques, token storage, secrets                                                |

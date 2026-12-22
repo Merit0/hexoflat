@@ -9,7 +9,7 @@ import { createServerWorld } from '../world/hero-presence-test-setup';
 import { sourceIdContainsSeed } from './factory/token-factory';
 import { isTokenType } from './game-tokens';
 import type { ItemToken } from './token-schema';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from '../world/hero-sight-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
 

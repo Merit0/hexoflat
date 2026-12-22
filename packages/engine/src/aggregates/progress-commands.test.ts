@@ -252,41 +252,6 @@ describe('skills on the server', () => {
   });
 });
 
-describe('SPEND_WILL: the price comes from content and the location, never from the player', () => {
-  const spendPortal = (revision: number) =>
-    parse({
-      type: 'SPEND_WILL',
-      payload: {
-        heroId: HERO,
-        revision,
-        spend: { kind: 'portal', target: { columnIndex: 4, rowIndex: 4 } },
-      },
-    });
-  const inSilesia = () => run(fresh(), arrive('silesia', 4, 5)).aggregates;
-
-  it('prices a portal by the Teleport skill alone: refused without it, 10 at rank 1', () => {
-    expect(run(inSilesia(), spendPortal(0)).outcome).toMatchObject({
-      ok: false,
-      code: 'NOT_AN_ANGEL',
-    });
-    const angel = inSilesia();
-    angel.progress.knowledge.skills = { a_crest: 1, a_teleport: 1 };
-    const lying = PLAYER_COMMAND_SCHEMAS.SPEND_WILL.parse({
-      type: 'SPEND_WILL',
-      payload: {
-        heroId: HERO,
-        revision: 0,
-        spend: { kind: 'portal', target: { columnIndex: 4, rowIndex: 4 }, cost: 0 },
-      },
-    }) as PlayerCommand;
-    const { aggregates } = run(angel, lying);
-    expect(aggregates.progress.knowledge.current).toBe(40);
-    const camp = run(fresh(), arrive('camping', 4, 5)).aggregates;
-    camp.progress.knowledge.skills = { a_crest: 1, a_teleport: 1 };
-    expect(run(camp, spendPortal(0)).outcome).toMatchObject({ ok: false, code: 'IN_CAMPING' });
-  });
-});
-
 describe('dev Will fixtures', () => {
   const grant = (revision: number, amount: number) =>
     parse({ type: 'DEV_GRANT_WILL', payload: { heroId: HERO, revision, amount } });

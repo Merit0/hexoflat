@@ -1,5 +1,4 @@
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
-import { serializeWorld } from '@hexoflat/engine/world/server-world';
 import { projectWorldSnapshot } from '@hexoflat/engine/world/client-projection';
 import { InvalidWorldResponseError } from '@/services/inventory/world-command-result';
 import { parseBoardSnapshot } from '@/services/world/board-snapshot';
@@ -30,8 +29,10 @@ import { holdServedWorld, fakeStandIn, seedFakeSession } from '@/test-support/fa
 import { useHeroStore } from './hero-store';
 import { useHeroToolStore } from './hero-tool-store';
 import { useWorldMapStore } from './world-map-store';
-import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
+import { isExplored } from '@hexoflat/engine/world/exploration-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -54,7 +55,12 @@ const tileOf = (map: HexMapModel, at: IHexCoordinates) =>
 function walkableNeighbour(map: HexMapModel, from: IHexCoordinates): IHexCoordinates {
   return getHexNeighbors(from).find((hex) => {
     const tile = tileOf(map, hex);
-    return !!tile && tile.isRevealed && !tokenIdOn(map, tile) && tile.cellType === 'ground';
+    return (
+      !!tile &&
+      isExplored(map, tile.coordinates) &&
+      !tokenIdOn(map, tile) &&
+      tile.cellType === 'ground'
+    );
   })!;
 }
 
@@ -183,7 +189,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
 
     const moved = await world.stepOnServer(target);
 
-    expect(fakeStoredWorld('silesia-map')!.heroCoordinates).toEqual(target);
+    expect(heroCellOf(fakeStoredWorld('silesia-map')!)).toEqual(target);
     expect(moved).toMatchObject({ ok: false });
     expect(world.currentLocationKey).toBe('camping');
     expect(world.currentMapId).toBe(camp.boardId);
@@ -199,7 +205,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
   it('REQ-4: drops an action answer that names another map than the one shown', () => {
     const { world, map } = inSilesia();
     const tile = map.cells.find(
-      (t) => t.isRevealed && !tokenIdOn(map, t) && t.cellType === 'ground',
+      (t) => isExplored(map, t.coordinates) && !tokenIdOn(map, t) && t.cellType === 'ground',
     )!;
     const before = world.snapshot;
     world.applyWorldResult({
@@ -255,7 +261,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
 
     expect(await world.stepOnServer(target)).toMatchObject({ ok: false });
     await vi.waitFor(() => expect(world.currentMapId).toBe('silesia-remade'));
-    expect(hero.heroCoordinates).toEqual(remade.heroCoordinates);
+    expect(hero.heroCoordinates).toEqual(heroCellOf(remade));
 
     const next = walkableNeighbour(fakeStoredWorldOf('silesia')!.map, hero.heroCoordinates!);
     expect(await world.stepOnServer(next)).toMatchObject({ ok: true, moved: true });
@@ -337,7 +343,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
       holdServedWorld(remade);
       world.swapMap({
         kind: 'served',
-        served: parseBoardSnapshot(projectWorldSnapshot(serializeWorld(remade), 'PLAYER', [])),
+        served: parseBoardSnapshot(projectWorldSnapshot(remade, 'PLAYER', [])),
       });
     });
 

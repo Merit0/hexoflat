@@ -2,19 +2,22 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { DELVE_LOCATION, SURFACE_LOCATION_KEYS } from '../registry/location-key';
 import { HERO, SEED } from './delve-world-test-setup';
 import { openBoard } from './open-board';
 import { createServerWorld } from './hero-presence-test-setup';
-import { serializeWorld, type ServerWorld } from './server-world';
+import { type ServerWorld } from './server-world';
 import { serializeWorldDocument } from './static-board-document';
 import { testGame } from './game-boards-test-setup';
 
 const READER = { heroId: HERO, sight: NO_GEAR };
 
 function reopened(document: unknown): ServerWorld {
-  return openBoard({ kind: 'STORED', document }, { ...READER, game: testGame() });
+  return openBoard(
+    { kind: 'STORED', document, stacks: [], explored: [] },
+    { ...READER, game: testGame() },
+  );
 }
 
 function withoutOwner(document: object): object {
@@ -56,7 +59,11 @@ describe('REQ-JR-07 a board carries its owner: WORLD for static boards, VISIT fo
   it('REQ-JR-07 a document of an old format is refused with SAVE_FORMAT_UNSUPPORTED', () => {
     const camp = createServerWorld('camping', 'camp-1', SEED, HERO, NO_GEAR, testGame());
     const level = createServerWorld(DELVE_LOCATION, 'cave-1', SEED, HERO, NO_GEAR, testGame());
-    for (const old of [serializeWorld(camp), serializeWorld(level), { format: 'static-board' }])
+    const withoutFormat = [camp, level].map((world) => ({
+      ...serializeWorldDocument(world),
+      format: undefined,
+    }));
+    for (const old of [...withoutFormat, { format: 'static-board' }])
       expect(() => reopened(JSON.parse(JSON.stringify(old)))).toThrow(
         expect.objectContaining({ code: 'SAVE_FORMAT_UNSUPPORTED' }),
       );
@@ -66,7 +73,7 @@ describe('REQ-JR-07 a board carries its owner: WORLD for static boards, VISIT fo
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const ROOTS = ['packages/engine/src', 'apps/web/src', 'apps/api/src'];
 const BUILDS_A_BOARD =
-  /(?<!function\s)\b(buildServerWorld|runBoardPipeline|deserializeWorldDocument|deserializeWorld)\(|\.create\(\{\s*(?:boardId:[^,]+,\s*)?seed/;
+  /(?<!function\s)\b(buildServerWorld|runBoardPipeline|deserializeWorldDocument)\(|\.create\(\{\s*(?:boardId:[^,]+,\s*)?seed/;
 const TEST_FILE = /\.(test|spec)\.ts$|-test-(setup|support)\.ts$|[\\/]test-support[\\/]/;
 
 const JUSTIFIED: Record<string, string> = {

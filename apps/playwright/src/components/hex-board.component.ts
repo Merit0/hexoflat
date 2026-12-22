@@ -429,7 +429,7 @@ export class HexBoardComponent extends BaseComponent {
   }
 
   private async walkByCommands(route: TestHexCoordinates[]): Promise<void> {
-    await this.page.evaluate((path) => window.__HEXOFLAT_TEST__!.followQuestApproach(path), route);
+    await this.page.evaluate((path) => window.__HEXOFLAT_TEST__!.followRoute(path), route);
   }
 
   async walkTo(target: TestHexCoordinates): Promise<void> {

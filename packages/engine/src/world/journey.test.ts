@@ -29,7 +29,7 @@ describe('REQ-JR-10 a closed visit deletes exactly its own VISIT boards', () => 
     mapId: 'camp-1',
     coordinates: { columnIndex: 7, rowIndex: 5 },
   };
-  const nothingHeld: JourneyState = { presence: camp, portal: null };
+  const nothingHeld: JourneyState = { presence: camp };
 
   it('REQ-JR-10 never deletes a WORLD board, even when nothing holds it', () => {
     expect(closedVisitBoards([], { ...level('silesia-1'), owner: 'WORLD' }, nothingHeld)).toEqual(
@@ -43,15 +43,8 @@ describe('REQ-JR-10 a closed visit deletes exactly its own VISIT boards', () => 
   });
 
   it('REQ-JR-10 keeps a departed VISIT board the journey still returns to', () => {
-    const portal = {
-      originLocationKey: 'cave' as const,
-      originMapId: 'orphan',
-      originHex: { columnIndex: 3, rowIndex: 3 },
-      campHex: { columnIndex: 8, rowIndex: 7 },
-      originTokenId: 'orphan:t1',
-      campTokenId: 'camping:t1',
-    };
-    expect(closedVisitBoards([], level('orphan'), { presence: camp, portal })).toEqual([]);
+    const presence = { ...camp, locationKey: 'cave' as const, mapId: 'orphan' };
+    expect(closedVisitBoards([], level('orphan'), { presence })).toEqual([]);
   });
 });
 
@@ -59,13 +52,11 @@ const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const ROOTS = ['packages/engine/src', 'apps/api/src', 'apps/web/src'];
 const TEST_FILE = /\.(test|spec)\.ts$|-test-setup\.ts$|[\\/]test-support[\\/]/;
 const RETURN_TARGET =
-  /\b(delveEntranceLocation|delveEntranceHex)\(|RESPAWN_LOCATION|\?\?\s*(CAMP_LOCATION|HOME_LOCATION)\b|\b(loadStored|create|surfaceWorld)\([^)]*\b(CAMP_LOCATION|HOME_LOCATION)\b|\.originMapId\b|\.originHex\b|\.campHex\b|\.arrivalNear\b/;
+  /\b(delveEntranceLocation|delveEntranceHex)\(|RESPAWN_LOCATION|\?\?\s*(CAMP_LOCATION|HOME_LOCATION)\b|\b(loadStored|create|surfaceWorld)\([^)]*\b(CAMP_LOCATION|HOME_LOCATION)\b|\.arrivalNear\b/;
 
 const JUSTIFIED: Record<string, string> = {
   'packages/engine/src/world/journey.ts': 'journeyOf, the one source of return targets',
   'packages/engine/src/delves/delve-record.ts': 'reads the board and hex out of an entrance id',
-  'packages/engine/src/portal/portal-state.ts': 'drops the link of a portal to a lost level',
-  'packages/engine/src/knowledge/reducer.ts': 'board of a Will session, not a journey',
   'packages/engine/src/aggregates/execute-progress-command.ts':
     'Will rules count a hero with no presence as on the home board',
   'apps/web/src/composables/use-presence-route.ts':
@@ -92,7 +83,7 @@ describe('REQ-JR-09 every return target comes from journeyOf', () => {
   });
 
   it('REQ-JR-09 a hero with no presence has only the home board', () => {
-    const journey: Journey = journeyOf({ presence: null, portal: null });
+    const journey: Journey = journeyOf({ presence: null });
     expect(journey.map(frameText)).toEqual(['camping@- WORLD']);
   });
 });

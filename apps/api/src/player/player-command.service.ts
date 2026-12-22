@@ -5,7 +5,8 @@ import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { cellCoordinatesSchema, worldReachSchema } from '@hexoflat/engine/world/server-world';
-import { hiddenCellsOf } from '@hexoflat/engine/world/hero-sight-reveal';
+import { explorerOf } from '@hexoflat/engine/world/game-boards';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { stepByKnowledgeCommand } from '@hexoflat/engine/world/world-commands';
 import { projectSquadEvents } from '@hexoflat/engine/world/client-token-events';
 import type { KnowledgeCommand } from '@hexoflat/engine/knowledge/commands';
@@ -14,7 +15,6 @@ import {
   trackWorldProgress,
   worldEventSource,
 } from '../world/world-command-outcome';
-import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { boardView } from '../common/e2e-fixtures';
 import {
   PLAYER_COMMAND_AGGREGATES,
@@ -30,7 +30,6 @@ import {
   executePlayerCommand,
   revealedCellsOf,
   revealedCellsResponseSchema,
-  worldPresenceOf,
   type PlayerCommand,
   grantItemServerSide,
   isPlayerCommandType,
@@ -104,7 +103,7 @@ function reachChangeOf(command: PlayerCommand): ReachChange | undefined {
 }
 
 async function reachWorld(tx: Tx, expeditionId: string, mover: PlayerAggregates) {
-  const presence = worldPresenceOf(mover.progress);
+  const { presence } = mover.progress;
   if (!presence) return null;
   return loadWorldDocument(tx, {
     expeditionId,
@@ -117,19 +116,19 @@ async function reachWorld(tx: Tx, expeditionId: string, mover: PlayerAggregates)
 function playerReach(
   world: NonNullable<Awaited<ReturnType<typeof reachWorld>>>,
   mover: PlayerAggregates,
-  hidden: ReadonlySet<string>,
+  explored: readonly IHexCoordinates[],
 ) {
   return playerReachSchema.parse({
     reach: reachOnHeldWorld(world, mover),
-    revealed: revealedCellsOf(world, hidden, boardView()),
+    revealed: revealedCellsOf(world, explored, boardView()),
   });
 }
 
 function replayedReveal(events: DomainEvent[], mapId: string | undefined) {
   const fog = events.find(({ type }) => type === 'FOG_REVEALED');
-  if (!fog) return new Set<string>();
+  if (!fog) return [];
   const { mapId: board, coords } = fogEventSchema.parse(fog.payload);
-  return new Set(board === mapId ? coords.map(coordinateKey) : []);
+  return board === mapId ? coords : [];
 }
 
 interface LockedRun {
@@ -522,12 +521,12 @@ export class PlayerCommandService {
     const expeditionId = reach?.expeditionId;
     let current = expeditionId ? await reachWorld(tx, expeditionId, before) : null;
     const change = reach?.change;
-    const hidden =
-      current && change?.kind === 'step' ? hiddenCellsOf(current.map) : new Set<string>();
+    let explored: readonly IHexCoordinates[] = [];
     let outcome: PlayerCommandOutcome;
     if (change?.kind === 'step') {
       if (!current || !expeditionId) return reject('INVALID_STEP');
       const { spots } = worldEventSource(current);
+      const { revealCount } = explorerOf(current.map);
       const moved = stepByKnowledgeCommand(
         { ...before, world: current, heroId, now },
         change.command,
@@ -535,6 +534,7 @@ export class PlayerCommandService {
       if (!moved.ok) return reject(moved.code, moved.events);
       const stepped = trackWorldProgress(before.progress, moved, now);
       current = stepped.world;
+      explored = explorerOf(current.map).cellsSince(revealCount);
       await saveWorldDocument(tx, expeditionId, current);
       outcome = {
         ok: true,
@@ -622,7 +622,7 @@ export class PlayerCommandService {
               progress: outcome.changed.progress ?? before.progress,
               inventory: outcome.changed.inventory ?? before.inventory,
             },
-            hidden,
+            explored,
           )
         : {}),
     };

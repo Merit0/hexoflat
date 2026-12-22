@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { initFog } from '../map/fog-service';
 import { MapRegistry } from './world-map-registry';
 import { LOCATION_KEYS } from './location-key';
 
@@ -21,16 +20,6 @@ describe('MapRegistry', () => {
       const { map } = def.create({ boardId: 'test', seed: 'seed' });
       expect(map.fogPolicy).toBe(def.fogPolicy);
     }
-  });
-
-  it('camping is ALL_REVEALED, so every tile starts revealed', () => {
-    const { map } = MapRegistry.get('camping').create({
-      boardId: 'test',
-      seed: 'unused',
-    });
-
-    initFog(map);
-    expect(map.cells.every((tile) => tile.isRevealed)).toBe(true);
   });
 
   it('silesia creates a STATIC board with a stable drawingHash', () => {

@@ -177,7 +177,7 @@ describe('board catalogue characterization: gates, portals and delves', () => {
   it('names the camp, the home, the respawn and the delve locations', () => {
     expect(CAMP_LOCATION).toBe('camping');
     expect(HOME_LOCATION).toBe('camping');
-    expect(homeOf(journeyOf({ presence: null, portal: null })).board).toBe('camping');
+    expect(homeOf(journeyOf({ presence: null })).board).toBe('camping');
     expect(DELVE_LOCATION).toBe('cave');
     expect(LOCATION_KEYS.filter(isSurfaceLocation)).toEqual(
       LOCATIONS.filter((key) => key !== 'cave'),

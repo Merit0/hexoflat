@@ -8,6 +8,7 @@ import type { HexEngineState } from '../commands/apply-command';
 import { applyCommand } from '../commands/apply-command';
 import { createContext } from '../commands/command-test-context';
 import type { DomainEvent } from '../commands/types';
+import { exploreCells } from '../world/exploration-test-setup';
 import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { putTestToken, testTokens } from '../world/game-boards-test-setup';
 import { HexObjectFactory } from '../factory/hex-object-factory';
@@ -35,7 +36,12 @@ export function squadWorld(options: FixtureOptions): HexEngineState {
   for (const { key, at } of options.squads)
     putTestToken(map, map.tileAt(at)!, HexObjectFactory.create(fixtureTokenId(key, at), key));
   const hidden = new Set((options.hidden ?? []).map(coordinateKey));
-  for (const tile of map.cells) tile.isRevealed = !hidden.has(coordinateKey(tile.coordinates));
+  exploreCells(
+    map,
+    ...map.cells
+      .map(({ coordinates }) => coordinates)
+      .filter((at) => !hidden.has(coordinateKey(at))),
+  );
   const knowledge = createKnowledgeState(HERO);
   knowledge.current = options.will ?? 20;
   return {

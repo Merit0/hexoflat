@@ -18,6 +18,7 @@ import {
 } from '../expedition/expedition-store';
 import { PlayerCommandError } from './player-command.types';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
+import { exploreCells } from '@hexoflat/engine/world/exploration-test-setup';
 
 const dbAvailable = inject('dbAvailable');
 const COINS = HEXOBJECT_KEYS.COINS;
@@ -618,10 +619,7 @@ describe.skipIf(!dbAvailable)('player command pipeline (real Postgres)', () => {
       { equip: {} },
       testGame(),
     );
-    for (const columnIndex of [8, 9]) {
-      const tile = world.map.tileAt({ columnIndex, rowIndex: 1 })!;
-      tile.isRevealed = true;
-    }
+    exploreCells(world.map, { columnIndex: 8, rowIndex: 1 }, { columnIndex: 9, rowIndex: 1 });
     await storeHeroOn(kit.db, { expeditionId, heroId }, world, { columnIndex: 8, rowIndex: 1 });
     return (await progressOf(userId, heroId)).revision;
   }

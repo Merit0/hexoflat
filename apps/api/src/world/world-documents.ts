@@ -7,9 +7,8 @@ import {
   type ServerWorld,
 } from '@hexoflat/engine';
 import { isSurfaceLocation } from '@hexoflat/engine/registry/location-key';
-import { openDelveAt, type DelvesState } from '@hexoflat/engine/delves/delve-record';
-import { ensureDelveEntryPuzzle } from '@hexoflat/engine/world/delve-entry-puzzle';
-import type { HeroSight } from '@hexoflat/engine/map/hero-fog';
+import type { HeroSight } from '@hexoflat/engine/world/hero-sight';
+import { ENABLED_TOKEN_KINDS } from '@hexoflat/engine/world/enabled-token-kinds';
 import type { Presence } from '@hexoflat/engine/aggregates/progress-state';
 import { GameBoards } from '@hexoflat/engine/world/game-boards';
 import { requireWorldDocumentFormat } from '@hexoflat/engine/world/static-board-document';
@@ -24,6 +23,7 @@ import {
   readServerDocument,
   writeServerDocument,
 } from '../expedition/expedition-store';
+import { deleteExploredKeys, readExploredKeys, writeExploredKeys } from './exploration-documents';
 import {
   deleteSavedStacks,
   readSavedStacks,
@@ -32,7 +32,6 @@ import {
   writeTokenSerial,
 } from './placement-documents';
 import { loadAggregates, type Executor, type Tx } from '../player/aggregate-store';
-import { isSeekerBoardId } from '@hexoflat/engine/world/board-owner';
 
 const logger = new Logger('WorldDocuments');
 
@@ -45,7 +44,6 @@ export async function heroSightOf(tx: Tx, heroId: string): Promise<HeroSight> {
 export const worldDocumentKey = (mapId: string) => `srv-world:${mapId}`;
 
 export async function readStoredWorldHeader(exec: Executor, expeditionId: string, mapId: string) {
-  if (isSeekerBoardId(mapId)) return null;
   const raw = await readServerDocument(exec, expeditionId, worldDocumentKey(mapId));
   if (raw === null) return null;
   const document = parseSaveDocument(raw, 'srv-world');
@@ -64,6 +62,7 @@ export async function deleteWorldDocuments(
 ): Promise<void> {
   if (!mapIds.length) return;
   await deleteSavedStacks(tx, expeditionId, mapIds);
+  await deleteExploredKeys(tx, expeditionId, mapIds);
   await deleteServerDocuments(tx, expeditionId, mapIds.map(worldDocumentKey));
 }
 
@@ -72,7 +71,7 @@ const loadedCounters = new WeakMap<Tx, Promise<number>>();
 export function gameBoardsOf(tx: Tx): GameBoards {
   const held = gameStates.get(tx);
   if (held) return held;
-  const game = new GameBoards();
+  const game = new GameBoards(ENABLED_TOKEN_KINDS);
   gameStates.set(tx, game);
   return game;
 }
@@ -91,6 +90,7 @@ export async function saveWorldDocument(tx: Tx, expeditionId: string, world: Ser
   game.croupier.restoreTokenSerial(source.croupier.nextTokenSerial);
   game.load(world);
   await writeSavedStacks(tx, expeditionId, world);
+  await writeExploredKeys(tx, expeditionId, world);
   const nextTokenSerial = game.croupier.nextTokenSerial;
   if (nextTokenSerial > (await loadedCounters.get(tx)!)) {
     await writeTokenSerial(tx, expeditionId, nextTokenSerial);
@@ -111,7 +111,6 @@ export async function loadWorldDocument(
     heroId: string;
     mapId: string;
     presence: Presence | null;
-    delves?: DelvesState;
   },
 ): Promise<ServerWorld | null> {
   const loaded = await readStoredWorldHeader(tx, input.expeditionId, input.mapId);
@@ -121,8 +120,9 @@ export async function loadWorldDocument(
   if (!stale) {
     const game = await expeditionGame(tx, input.expeditionId);
     const stacks = await readSavedStacks(tx, input.expeditionId, input.mapId);
-    const world = openBoard(
-      { kind: 'STORED', document, stacks },
+    const explored = await readExploredKeys(tx, input.expeditionId, input.mapId);
+    return openBoard(
+      { kind: 'STORED', document, stacks, explored },
       {
         heroId: input.heroId,
         sight,
@@ -131,11 +131,6 @@ export async function loadWorldDocument(
         presence: input.presence,
       },
     );
-    const record = openDelveAt(input.delves, world.map.id);
-    if (record && ensureDelveEntryPuzzle(world, record)) {
-      await saveWorldDocument(tx, input.expeditionId, world);
-    }
-    return world;
   }
   if (!isSurfaceLocation(stale.locationKey)) {
     logger.warn(`Stale delve level ${stale.mapId} is lost`);

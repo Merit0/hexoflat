@@ -6,8 +6,7 @@ import { isTerrainPassable } from '../boards/terrain';
 import { EHexCollision } from '../abstraction/hexobject-abstraction';
 import { placeMapObject } from '../map/object-placement';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { objectDestinationAction, objectTransitionRefusal } from '../map/object-transition';
-import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
+import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { deriveStream } from '../utils/random-seeded';
 import type { ServerWorld } from '../world/server-world';
 import { tokenIdOn, tokenOn, tokenOnBoard } from '../world/token-commands';
@@ -15,9 +14,8 @@ import { ALL_QUESTS } from './all-quests';
 import type { QuestCatalogue } from './quest-definition';
 import type { LocationKey } from '../registry/location-key';
 import type { HexTileModel } from '../map/models/hex-tile-model';
-import { cloneWorldField, type SeekerEntrance } from './cloned-field';
 import { questDefinitionFor } from './quest-lookup';
-import { heroCellOf, returnHexOf } from '../world/hero-presence';
+import { returnHexOf } from '../world/hero-presence';
 import { croupierOf } from '../world/game-boards';
 
 export const questEntranceId = (questId: string) => `quest-entrance:${questId}`;
@@ -138,43 +136,4 @@ export function questEntrancePlacementIsValid(
     placement?.targetMap !== world.locationKey ||
     !!placedEntranceTile(world, questId, placement.objectKey)
   );
-}
-
-function entranceTile(
-  world: ServerWorld,
-  questId: string,
-  catalogue: QuestCatalogue,
-): HexTileModel | null {
-  const quest = catalogue[questId];
-  if (!quest?.locations.includes(world.locationKey)) return null;
-  const placement = quest.mapObjectPlacement;
-  if (world.locationKey !== placement?.targetMap) return null;
-  const tile = placedEntranceTile(world, questId, placement.objectKey);
-  const object = tile ? tokenOn(world.map, tile) : null;
-  if (!tile || !object) return null;
-  const action = objectDestinationAction(object, 'QUEST');
-  if (action === null) return null;
-  const refusal = objectTransitionRefusal(
-    world.map,
-    tile,
-    heroCellOf(world),
-    !!world.engagement,
-    action,
-    HEXOBJECT_KEYS.HAND,
-  );
-  return refusal === null ? tile : null;
-}
-
-export function questEntranceFor(
-  world: ServerWorld,
-  questId: string,
-  catalogue: QuestCatalogue = ALL_QUESTS,
-): SeekerEntrance | null {
-  const tile = entranceTile(world, questId, catalogue);
-  const start = heroCellOf(world);
-  if (!tile || !start) return null;
-  return {
-    field: cloneWorldField(world, tile.coordinates),
-    start,
-  };
 }

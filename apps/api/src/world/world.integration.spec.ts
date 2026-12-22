@@ -7,14 +7,11 @@ import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import {
   EHexActionTypeForTests,
-  deserializeWorld,
   onHeldMap,
   placeHeroIn,
   revealedConnector,
-  serializeWorld,
-  serializeWorldDocument,
 } from './world-test-support';
-import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
+import { createServerWorld, teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { contentKey } from '@hexoflat/engine/content/content-keys';
@@ -54,6 +51,14 @@ import {
 } from '@hexoflat/engine/world/game-boards-test-setup';
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { croupierOf } from '@hexoflat/engine/world/game-boards';
+import {
+  exploreBoard,
+  exploreCells,
+  hideCells,
+  isExplored,
+} from '@hexoflat/engine/world/exploration-test-setup';
+import { readExploredKeys } from './exploration-documents';
+import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -105,9 +110,8 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
         presence: { mapId: string };
       }
     ).presence;
-    const raw = await readServerDocument(kit.db, expeditionId, `srv-world:${presence.mapId}`);
-    const loaded = deserializeWorld(JSON.parse(raw!));
-    const spot = getHexNeighbors(loaded.heroCoordinates!).find((hex) => {
+    const loaded = await readStoredWorld(kit.db, expeditionId, presence.mapId);
+    const spot = getHexNeighbors(heroCellOf(loaded)!).find((hex) => {
       const tile = loaded.map.cells.find(
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
@@ -127,15 +131,8 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
         key === HEXOBJECT_KEYS.CAVE_ENTRANCE ? { delveProfileId: 'silesia-cave-north' } : undefined,
       ),
     );
-    tile.isRevealed = true;
-    await kit.db.transaction((tx) =>
-      writeServerDocument(
-        tx,
-        expeditionId,
-        `srv-world:${presence.mapId}`,
-        JSON.stringify(serializeWorldDocument(loaded)),
-      ),
-    );
+    exploreCells(loaded.map, tile.coordinates);
+    await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, loaded));
     return { spot, expeditionId, mapId: presence.mapId };
   }
 
@@ -192,17 +189,15 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
         presence: { mapId: string };
       }
     ).presence;
-    const loaded = deserializeWorld(
-      JSON.parse((await readServerDocument(kit.db, expeditionId, `srv-world:${presence.mapId}`))!),
-    );
-    return getHexNeighbors(loaded.heroCoordinates!).find((hex) => {
+    const loaded = await readStoredWorld(kit.db, expeditionId, presence.mapId);
+    return getHexNeighbors(heroCellOf(loaded)!).find((hex) => {
       const tile = loaded.map.cells.find(
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
       return (
         !!tile &&
-        tile.isRevealed &&
+        isExplored(loaded.map, tile.coordinates) &&
         tokenIdOn(loaded.map, tile) === null &&
         tile.cellType === 'ground'
       );
@@ -256,9 +251,8 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       { equip: {} },
       testGame(),
     );
-    held.map.tileAt(proofStart)!.isRevealed = true;
-    held.map.tileAt(proofStep)!.isRevealed = true;
-    held.map.tileAt(proofHidden)!.isRevealed = false;
+    exploreCells(held.map, proofStart, proofStep);
+    hideCells(held.map, proofHidden);
     return { player: { ...player, expeditionId }, held };
   }
 
@@ -297,9 +291,10 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const reloaded = await kit.db.transaction(async (tx) => {
       const stored = await readStoredWorldHeader(tx, expeditionId, held.map.id);
       const stacks = await readSavedStacks(tx, expeditionId, held.map.id);
+      const explored = await readExploredKeys(tx, expeditionId, held.map.id);
       const game = testGame();
       const world = openBoard(
-        { kind: 'STORED', document: stored!.document, stacks },
+        { kind: 'STORED', document: stored!.document, stacks, explored },
         { heroId, sight: { equip: {} }, game },
       );
       return game.tokens.stackAt(world.map, proofStep).map(({ id }) => id);
@@ -307,8 +302,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
 
     expect(reloaded).toEqual(['lower', 'upper']);
     const raw = await readServerDocument(kit.db, expeditionId, `srv-world:${held.map.id}`);
-    const stored = JSON.parse(raw!) as { board: unknown };
-    expect(stored.board).not.toHaveProperty('tokens');
+    expect(raw).not.toContain('tokens');
   });
 
   it('REQ-SAVE-29 refuses a saved token of a disabled kind with a typed error', async () => {
@@ -350,17 +344,19 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
 
   it('REQ-MOVE-34 refuses a hidden KNOWLEDGE landing without changing world or progress', async () => {
     const { player, held } = await reachProof();
-    await storeHeroOn(kit.db, player, held, proofStep);
+    teleportHero(held, proofStep);
+    hideCells(held.map, proofHidden);
+    await storeHeroOn(kit.db, player, held);
     const before = await kit.service.snapshot(player.userId, player.heroId);
-    expect(held.map.tileAt(proofHidden)?.isRevealed).toBe(false);
+    expect(isExplored(held.map, proofHidden)).toBe(false);
 
     const moved = await knowledgeStep(player.userId, player.heroId, proofHidden);
 
     expect(moved).toMatchObject({ result: 'rejected', code: 'BLOCKED' });
     expect(await kit.service.snapshot(player.userId, player.heroId)).toEqual(before);
     const saved = await readStoredWorld(kit.db, player.expeditionId, held.map.id);
-    expect(saved.heroCoordinates).toEqual(proofStep);
-    expect(saved.map.tileAt(proofHidden)?.isRevealed).toBe(false);
+    expect(heroCellOf(saved)).toEqual(proofStep);
+    expect(isExplored(saved.map, proofHidden)).toBe(false);
   });
 
   it('REQ-MOVE-35 reveals 10:1 after the explored reach-proof step like WORLD_MOVE_TO', async () => {
@@ -381,8 +377,8 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     });
     expect(moved.revealed).toEqual(walked.walk?.steps[0].revealed);
     expect(moved.revealed).toContainEqual(expect.objectContaining({ coordinates: proofHidden }));
-    expect(saved.heroCoordinates).toEqual(proofStep);
-    expect(saved.map.tileAt(proofHidden)?.isRevealed).toBe(true);
+    expect(heroCellOf(saved)).toEqual(proofStep);
+    expect(isExplored(saved.map, proofHidden)).toBe(true);
   });
 
   it('REQ-MOVE-39 refuses a KNOWLEDGE step onto an impassable explored hex', async () => {
@@ -423,10 +419,9 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       type: 'AMBUSH',
       payload: {},
     });
-    expect(await readStoredWorld(kit.db, player.expeditionId, held.map.id)).toMatchObject({
-      heroCoordinates: proofStep,
-      engagement: { ambush: true },
-    });
+    const saved = await readStoredWorld(kit.db, player.expeditionId, held.map.id);
+    expect(heroCellOf(saved)).toEqual(proofStep);
+    expect(saved.engagement).toMatchObject({ ambush: true });
   });
 
   it('REQ-MOVE-41 a non-crossing replay returns the current hero and reach', async () => {
@@ -507,7 +502,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const entered = await arrive(userId, heroId, 'silesia');
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
     const held = await readStoredWorld(kit.db, expeditionId, entered.hero!.mapId);
-    for (const tile of held.map.cells) tile.isRevealed = true;
+    exploreBoard(held.map);
     await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, held));
     const target = await firstStepTarget(userId, heroId);
 
@@ -545,8 +540,9 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
           (hex) => coordinateKey(tile.coordinates) === coordinateKey(hex),
         ),
     )!;
-    hidden.isRevealed = false;
-    await storeHeroOn(kit.db, { heroId, expeditionId }, held, approach.coordinates);
+    teleportHero(held, approach.coordinates);
+    hideCells(held.map, hidden.coordinates);
+    await storeHeroOn(kit.db, { heroId, expeditionId }, held);
 
     const result = await send(userId, heroId, 'WORLD_MOVE_TO', { target: exit.coordinates });
 
@@ -587,8 +583,10 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       expect(first.reach?.length).toBeGreaterThan(0);
       expect(first.reach).toEqual(first.travel?.world.reach);
       const destination = await readStoredWorld(kit.db, expeditionId, first.hero!.mapId);
-      const cell = destination.map.cells.find((tile) => !tile.isRevealed)!;
-      cell.isRevealed = true;
+      const cell = destination.map.cells.find(
+        ({ coordinates }) => !isExplored(destination.map, coordinates),
+      )!;
+      exploreCells(destination.map, cell.coordinates);
       await kit.db.transaction((tx) => saveWorldDocument(tx, expeditionId, destination));
 
       const replay = await send(userId, heroId, type, payload, options);
@@ -670,7 +668,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
       testGame().load(source);
       const gate = source.map.tileAt(spot)!;
       putTestToken(source.map, gate, HexObjectFactory.create(fixtureTokenId(key, spot), key));
-      gate.isRevealed = true;
+      exploreCells(source.map, gate.coordinates);
       return source;
     });
     const payload = {
@@ -816,7 +814,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const held = await readStoredWorld(kit.db, expeditionId, entered.hero!.mapId);
     const start = { columnIndex: 5, rowIndex: 8 };
     const target = { columnIndex: 8, rowIndex: 8 };
-    for (const tile of held.map.cells) tile.isRevealed = true;
+    exploreBoard(held.map);
     await storeHeroOn(kit.db, { heroId, expeditionId }, held, start);
     const commandId = randomUUID();
     const revision = await progressRevision(userId, heroId);
@@ -1128,18 +1126,22 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const docKey = `srv-world:${mapId}`;
     const text = (await readServerDocument(kit.db, expeditionId, docKey))!;
     const stored = JSON.parse(text) as {
-      board: { schemaVersion: string };
+      drawingHash: string;
     };
-    expect(stored).toMatchObject({ format: 'static-board-cells-v3', locationKey: 'silesia' });
+    expect(stored).toMatchObject({ format: 'static-board-cells-v4', locationKey: 'silesia' });
     expect(stored).not.toHaveProperty('map');
     expect(stored).not.toHaveProperty('contentVersion');
-    expect(stored.board.schemaVersion).toBe(served.descriptor.drawingHash);
-    expect(stored.board).not.toHaveProperty('tokens');
+    expect(stored.drawingHash).toBe(served.descriptor.drawingHash);
+    expect(stored).not.toHaveProperty('tokens');
 
     expect(await world.ensure(userId, heroId, 'silesia')).toEqual(served);
-    const full = serializeWorld(deserializeWorld(stored));
     await kit.db.transaction((tx) =>
-      writeServerDocument(tx, expeditionId, docKey, JSON.stringify(full)),
+      writeServerDocument(
+        tx,
+        expeditionId,
+        docKey,
+        JSON.stringify({ ...stored, format: 'static-board-cells-v3' }),
+      ),
     );
     await expect(world.ensure(userId, heroId, 'silesia')).rejects.toMatchObject({
       code: 'SAVE_FORMAT_UNSUPPORTED',
@@ -1171,7 +1173,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     await arrive(userId, heroId, 'silesia');
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
     const mapId = (await readWorldIndex(kit.db, expeditionId)).surface.silesia!;
-    const standing = (await readStoredWorld(kit.db, expeditionId, mapId)).heroCoordinates;
+    const standing = heroCellOf(await readStoredWorld(kit.db, expeditionId, mapId));
     const docKey = `srv-world:${mapId}`;
     const kept = (await world.ensure(userId, heroId, 'silesia')) as Served;
     expect(kept.boardId).toBe(mapId);
@@ -1180,9 +1182,9 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(drawnExits).toBeGreaterThan(0);
 
     const saved = JSON.parse((await readServerDocument(kit.db, expeditionId, docKey))!) as {
-      board: { schemaVersion: string };
+      drawingHash: string;
     };
-    saved.board.schemaVersion = 'drawn-before';
+    saved.drawingHash = 'drawn-before';
     await kit.db.transaction((tx) =>
       writeServerDocument(tx, expeditionId, docKey, JSON.stringify(saved)),
     );
@@ -1192,7 +1194,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(redrawn.descriptor.drawingHash).toBe(currentHash);
     expect(exitsOn(redrawn)).toBe(drawnExits);
     const held = await readStoredWorld(kit.db, expeditionId, mapId);
-    expect(held.heroCoordinates).toEqual(standing);
+    expect(heroCellOf(held)).toEqual(standing);
   });
 
   it('refuses unknown fields and other accounts', async () => {

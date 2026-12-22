@@ -5,15 +5,6 @@ import { carriedDelveKey, grantDelveKey } from './delve-keys';
 import { HERO, NORTH, WEST, enter, mapOf } from './delve-test-setup';
 import { releaseLostDelve } from './release-lost-delve';
 
-const portalFrom = (originMapId: string) => ({
-  originLocationKey: 'cave' as const,
-  originMapId,
-  originHex: { columnIndex: 3, rowIndex: 3 },
-  originTokenId: 'play:t1',
-  campHex: null,
-  campTokenId: null,
-});
-
 function twoOpenDelves() {
   const delves = enter(enter(undefined, NORTH).delves, WEST).delves;
   const [lost, kept] = [mapOf(delves, NORTH), mapOf(delves, WEST)];
@@ -35,15 +26,6 @@ describe('REQ-JR-03 a delve whose saved level is lost', () => {
     expect(released.removed).toEqual([lost]);
     expect(carriedDelveKey(released.inventory, lost)).toBeUndefined();
     expect(carriedDelveKey(released.inventory, kept)).toBeDefined();
-  });
-
-  it('REQ-JR-03 drops a portal to the lost level and keeps any other portal', () => {
-    const { progress, inventory, lost, kept } = twoOpenDelves();
-    const portalAfter = (originMapId: string) =>
-      releaseLostDelve({ ...progress, portal: portalFrom(originMapId) }, inventory, lost).progress
-        .portal;
-    expect(portalAfter(lost)).toBeNull();
-    expect(portalAfter(kept)).toEqual(portalFrom(kept));
   });
 
   it('REQ-JR-03 removes a level that no delve record holds', () => {

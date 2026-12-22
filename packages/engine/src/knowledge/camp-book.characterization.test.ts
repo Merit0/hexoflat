@@ -1,3 +1,4 @@
+import { exploreBoard } from '../world/exploration-test-setup';
 import { describe, expect, it } from 'vitest';
 import { buildStaticBoard } from '../board-setup/build-static-board';
 import { CAMPING_BOARD } from '../content/boards/static/camping';
@@ -7,7 +8,7 @@ import { inTestGame } from '../world/game-boards-test-setup';
 
 function camp(revealed: boolean) {
   const { map } = inTestGame(buildStaticBoard(CAMPING_BOARD));
-  for (const tile of map.cells) tile.isRevealed = revealed;
+  if (revealed) exploreBoard(map);
   return map;
 }
 

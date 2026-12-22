@@ -313,29 +313,4 @@ export const CONSTRUCTION_CONTENT = {
     collision: EHexCollision.NONE,
     construction: { integrity: 1000, isLocked: false },
   },
-
-  [HEXOBJECT_KEYS.RETURN_PORTAL]: {
-    hexobjectKey: HEXOBJECT_KEYS.RETURN_PORTAL,
-    placement: { terrain: 'ground', avoidExit: true },
-    dimension: EDimension.HEAVEN,
-    tags: ['portal'],
-    groupType: EHexobjectGroup.CONSTRUCTION,
-    isInteractable: true,
-    alwaysVisible: true,
-    title: 'Return Portal',
-    subtitle: 'A way home',
-    description: 'A shimmering gate that links this place with the camp.',
-    collision: EHexCollision.SOLID,
-    spritePath: '/hex-assets/hex-constructs/hero-portal/portal-runes-frame.png',
-    construction: { integrity: 1000, isLocked: false },
-    actions: {
-      [EHexActionType.ENTER]: {
-        label: 'Enter',
-        durationMs: 400,
-        requiredTool: HEXOBJECT_KEYS.HAND,
-        willCost: 0,
-      },
-    },
-    enter: { type: 'PORTAL' },
-  },
 } satisfies TContentEntries;

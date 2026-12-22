@@ -35,23 +35,11 @@ function willSpent(event: DomainEvent, heroId: string): number {
   return spend.heroId === heroId ? spend.amount : 0;
 }
 
-function questCompletions(
-  events: readonly DomainEvent[],
-  heroId: string,
-  seeker: { alreadyResolved: boolean } | undefined,
-): number {
-  const completed = events.filter(
+function questCompletions(events: readonly DomainEvent[], heroId: string): number {
+  return events.filter(
     (event) =>
-      (event.type === 'QUEST_CLAIMED' || event.type === 'QUEST_RESOLVED') &&
-      (event.payload as { heroId: string }).heroId === heroId,
+      event.type === 'QUEST_CLAIMED' && (event.payload as { heroId: string }).heroId === heroId,
   ).length;
-  if (completed || !seeker || seeker.alreadyResolved) return completed;
-  return events.some(
-    (event) =>
-      event.type === 'QUEST_SUMMARY' && (event.payload as { selfSteps: number }).selfSteps > 0,
-  )
-    ? 1
-    : 0;
 }
 
 function caveTrips(before: ProgressState, after: ProgressState, events: readonly DomainEvent[]) {
@@ -92,12 +80,11 @@ export function trackGameDay<T extends { progress: ProgressState; events: Domain
   before: ProgressState,
   outcome: T,
   now: number,
-  seeker?: { alreadyResolved: boolean },
 ): T {
   const { reason, day: current } = gameDayAt(before.day, now);
   const heroId = before.knowledge.heroId;
   const spent = outcome.events.reduce((total, event) => total + willSpent(event, heroId), 0);
-  const completed = questCompletions(outcome.events, heroId, seeker);
+  const completed = questCompletions(outcome.events, heroId);
   const trips = caveTrips(before, outcome.progress, outcome.events);
   if (!reason && spent === 0 && completed === 0 && trips === 0) return outcome;
 

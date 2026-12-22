@@ -1,3 +1,5 @@
+import { exploreCells } from './exploration-test-setup';
+import { reloadedWorld } from './saved-board-test-setup';
 import { describe, expect, it, vi } from 'vitest';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { emptyProgressState } from '../aggregates/progress-state';
@@ -10,14 +12,9 @@ import { emptyInventoryState } from '../inventory/inventory-state';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import type { LocationKey } from '../registry/location-key';
 import { getHexNeighbors } from '../utils/hex-utils';
-import {
-  deserializeWorld,
-  serializeWorld,
-  worldDropContext,
-  type ServerWorld,
-} from './server-world';
+import { worldDropContext, type ServerWorld } from './server-world';
 import { travelWorld, type TravelRun } from './travel';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { fixtureTokenId } from './token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
@@ -66,7 +63,7 @@ function besideEntrance(profileId: string): { world: ServerWorld; gate: HexTileM
   const location = surfaceOf(profileId);
   const world = createServerWorld(location, `${location}-1`, SEED, HERO, NO_GEAR, testGame());
   const gate = entranceOf(world, profileId);
-  gate.isRevealed = true;
+  exploreCells(world.map, gate.coordinates);
   teleportHero(world, { ...getHexNeighbors(gate.coordinates)[0] });
   return { world, gate };
 }
@@ -93,8 +90,7 @@ describe('the tier of an entrance (REQ-DELVE-002)', () => {
     const { world, gate } = besideEntrance('silesia-cave-south');
     const outcome = travelWorld(runOf(world).run, { kind: 'gate', coordinates: gate.coordinates });
     if (!outcome.ok) throw new Error(outcome.code);
-    const saved = JSON.parse(JSON.stringify(serializeWorld(outcome.destination))) as unknown;
-    const loaded = deserializeWorld(saved, testGame());
+    const loaded = reloadedWorld(outcome.destination);
     expect(paramsOf(loaded)).toEqual({ tier: 3 });
     expect(worldDropContext(loaded).mapTier).toBe(3);
   });
@@ -119,10 +115,9 @@ describe('the profile on the entrance object', () => {
   it.skip('survives a save of the map', () => {
     const ids = DELVE_PROFILES.flatMap(({ id }) => {
       const location = surfaceOf(id);
-      const saved = serializeWorld(
+      const loaded = reloadedWorld(
         createServerWorld(location, `${location}-1`, SEED, HERO, NO_GEAR, testGame()),
       );
-      const loaded = deserializeWorld(JSON.parse(JSON.stringify(saved)), testGame());
       return loaded.map.cells
         .map((tile) => profileIdOn(loaded.map, tile))
         .filter((found) => found === id);

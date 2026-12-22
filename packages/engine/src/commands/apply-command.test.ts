@@ -1,3 +1,4 @@
+import { exploreBoard } from '../world/exploration-test-setup';
 import { describe, expect, it } from 'vitest';
 import type HexMapModel from '../map/models/hex-map-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
@@ -13,7 +14,7 @@ function buildMap(): HexMapModel {
 
 function buildMovementMap(): HexMapModel {
   const map = testBoard({ id: 'movement-test', width: 3, height: 3 });
-  for (const tile of map.cells) tile.isRevealed = true;
+  exploreBoard(map);
   return map;
 }
 

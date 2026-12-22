@@ -32,6 +32,8 @@ import { WorldService, type WorldResponse } from './world.service';
 import { fixtureTokenId } from '@hexoflat/engine/world/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 import { tokenAtHex, tokenIdOn, tokenOn } from '@hexoflat/engine/world/token-commands';
+import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
+import { exploreCells } from '@hexoflat/engine/world/exploration-test-setup';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -122,7 +124,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
     const stand = getHexNeighbors(gate).find(
       (hex) => tileAt(hex)?.cellType === 'ground' && !tokenAtHex(surface.map, hex),
     )!;
-    tileAt(gate)!.isRevealed = true;
+    exploreCells(surface.map, gate);
     await storeHeroOn(kit.db, player, surface, stand);
     await placeHeroIn(world, player.userId, player.heroId, location);
   }
@@ -164,7 +166,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
 
   async function freeBeside(player: Player): Promise<Hex> {
     const held = (await heldWorld(player))!;
-    return getHexNeighbors(held.heroCoordinates!).find((hex) =>
+    return getHexNeighbors(heroCellOf(held)!).find((hex) =>
       held.map.cells.some(
         (tile) =>
           same(tile.coordinates, hex) &&
@@ -404,7 +406,7 @@ describe.skipIf(!dbAvailable)('delves on the server (real Postgres)', () => {
       const up = await passThrough(player, HEXOBJECT_KEYS.CAVE_EXIT);
       expect(up.hero).toMatchObject({
         mapId: above.map.id,
-        coordinates: above.heroCoordinates,
+        coordinates: heroCellOf(above)!,
       });
     });
 

@@ -15,8 +15,10 @@ import { useWorldMapStore } from './world-map-store';
 import { readCachedWorld } from '@/services/world/served-world';
 import { parseBoardSnapshot } from '@/services/world/board-snapshot';
 import { rememberServerWorld } from '@/services/player/world-sync';
-import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
+import { isExplored } from '@hexoflat/engine/world/exploration-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -57,7 +59,7 @@ describe('a world the server holds', () => {
     const { hero, world, served } = setup();
     world.goToLocation('silesia');
     expect(world.currentMapId).toBe('served-map');
-    expect(hero.heroCoordinates).toEqual(served.heroCoordinates);
+    expect(hero.heroCoordinates).toEqual(heroCellOf(served));
     expect(world.snapshot).toEqual(readCachedWorld('silesia'));
   });
 
@@ -83,11 +85,16 @@ describe('a world the server holds', () => {
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
       return (
-        !!tile && tile.isRevealed && !tokenIdOn(served.map, tile) && tile.cellType === 'ground'
+        !!tile &&
+        isExplored(served.map, tile.coordinates) &&
+        !tokenIdOn(served.map, tile) &&
+        tile.cellType === 'ground'
       );
     })!;
     const hiddenBefore = world.snapshot!.cells.filter((cell) => cell.kind === 'hidden').length;
-    expect(served.map.cells.filter((t) => !t.isRevealed).length).toBe(hiddenBefore);
+    expect(served.map.cells.filter((t) => !isExplored(served.map, t.coordinates)).length).toBe(
+      hiddenBefore,
+    );
 
     const moved = await world.stepOnServer(target);
 

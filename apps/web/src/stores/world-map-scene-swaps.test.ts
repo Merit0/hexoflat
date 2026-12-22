@@ -1,24 +1,15 @@
-import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { createApp, defineComponent, onMounted, type App } from 'vue';
-import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
-import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
-import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
-import type { QuestProjection } from '@hexoflat/engine/quests/projection';
 import { apiClient } from '@/api/client';
 import { evictStaleServerWorld } from '@/services/player/world-sync';
 import { reportMapMismatch } from '@/services/world/presence-location';
 import { fakeConnector } from '@/test-support/fake-player-server';
-import { giveUpQuest, pauseQuest, returnFromQuest } from '@/services/quests/quest-run-commands';
-import { applyQuestRun, resetQuestRun } from '@/services/quests/quest-run-projection';
 import { readCachedWorld } from '@/services/world/served-world';
-import { fakePlaceHero, fakeStoredWorldOf } from '@/test-support/fake-player-server';
 import { fakeStandAt, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { usePresenceRoute } from '@/composables/use-presence-route';
-import { useQuestMapRoute } from '@/composables/use-quest-map-route';
-import { useQuestRunActions } from '@/composables/use-quest-run-actions';
 import type { MapSwap } from './active-map-swap';
 import { useHeroStore } from './hero-store';
 import { useWorldMapStore } from './world-map-store';
@@ -42,18 +33,7 @@ vi.mock('@/router/app-router', async () => {
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
 );
-vi.mock('@/services/quests/quest-run-commands', () => ({
-  giveUpQuest: vi.fn(),
-  pauseQuest: vi.fn(),
-  openQuestChest: vi.fn(),
-  pickUpQuestLoot: vi.fn(),
-  returnFromQuest: vi.fn(),
-  startSeekerQuest: vi.fn(),
-  stepQuest: vi.fn(),
-  stepQuestBack: vi.fn(),
-}));
-
-const HERO = 'hero-quest-exit';
+const HERO = 'hero-scene-swap';
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 interface SwapRecord {
@@ -65,13 +45,6 @@ interface SwapRecord {
 function routeKey(): LocationKey | undefined {
   const route = fakeRouter.current!.value;
   return route.name === 'world' ? (route.params.locationKey as LocationKey) : undefined;
-}
-
-function freeNeighbour(map: HexMapModel, from: IHexCoordinates): IHexCoordinates {
-  return getHexNeighbors(from).find((at) => {
-    const tile = map.cells.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
-    return tile?.cellType === 'ground' && !tokenIdOn(map, tile) && !tile.mapConnector;
-  })!;
 }
 
 function recordSwaps(world: ReturnType<typeof useWorldMapStore>): SwapRecord[] {
@@ -103,7 +76,6 @@ function mountScene(world: ReturnType<typeof useWorldMapStore>) {
   app = createApp(
     defineComponent({
       setup() {
-        useQuestMapRoute(() => world.currentLocationKey);
         usePresenceRoute(routeKey);
         onMounted(() => world.bootstrapWorld());
         return () => null;
@@ -122,38 +94,7 @@ function start() {
   return { hero, world: useWorldMapStore() };
 }
 
-function startInQuest() {
-  start();
-  const camp = fakeStoredWorldOf('camping')!;
-  const campReturn = freeNeighbour(camp.map, camp.heroCoordinates!);
-  fakeStandIn('camping');
-  fakePlaceHero(campReturn);
-  fakeStandIn('silesia');
-  const world = useWorldMapStore();
-  world.goToLocation('silesia');
-  fakeRouter.current!.value = { name: 'quest-map', params: {} };
-  applyQuestRun({ phase: 'walking' } as QuestProjection);
-  mountScene(world);
-  fakeRouter.log.length = 0;
-  const requestsBefore = mapRequests();
-  return {
-    world,
-    swaps: recordSwaps(world),
-    campReturn: coordinateKey(campReturn),
-    requests: () => mapRequests() - requestsBefore,
-  };
-}
-
-function answerEndsRun(command: typeof returnFromQuest) {
-  vi.mocked(command).mockImplementation(() => {
-    fakeStandIn('camping');
-    applyQuestRun(null);
-    return Promise.resolve({ ok: true });
-  });
-}
-
 beforeEach(() => {
-  resetQuestRun();
   fakeRouter.log.length = 0;
   vi.stubGlobal('navigator', { locks: { request: (_key: string, run: () => unknown) => run() } });
 });
@@ -161,41 +102,6 @@ beforeEach(() => {
 afterEach(() => {
   app?.unmount();
   app = null;
-});
-
-describe('REQ-5: a quest exit loads the camp once, from the server', () => {
-  const exits = [
-    ['return', returnFromQuest, () => useQuestRunActions().returnToCamp()],
-    ['pause', pauseQuest, () => useQuestRunActions().pause()],
-    ['give up', giveUpQuest, () => useQuestRunActions().giveUp()],
-  ] as const;
-
-  it.each(exits)('%s', async (_name, command, leave) => {
-    const { world, swaps, campReturn, requests } = startInQuest();
-    expect(readCachedWorld('camping')?.heroCoordinates).not.toEqual(campReturn);
-    answerEndsRun(command);
-
-    expect(await leave()).toBe(true);
-    await settle();
-
-    expect(fakeRouter.log).toEqual(['world:camping']);
-    expect(swaps).toEqual([{ kind: 'served', locationKey: 'camping', hero: campReturn }]);
-    expect(requests()).toBe(1);
-    expect(world.currentLocationKey).toBe('camping');
-    expect(coordinateKey(useHeroStore().heroCoordinates!)).toBe(campReturn);
-  });
-
-  it('a refused exit keeps the quest route and loads nothing', async () => {
-    const { swaps, requests } = startInQuest();
-    vi.mocked(returnFromQuest).mockResolvedValue({ ok: false, reason: 'NOT_ADJACENT' });
-
-    expect(await useQuestRunActions().returnToCamp()).toBe(false);
-    await settle();
-
-    expect(fakeRouter.log).toEqual([]);
-    expect(swaps).toEqual([]);
-    expect(requests()).toBe(0);
-  });
 });
 
 function inScene(locationKey: LocationKey) {

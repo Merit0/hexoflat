@@ -15,6 +15,7 @@ import {
   fakeStoredWorldOf,
   sentCommands,
 } from '@/test-support/fake-player-server';
+import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -29,7 +30,7 @@ function setup() {
   hero.loadKnowledge();
   useWorldMapStore().loadLocationMap('silesia');
   const held = fakeStoredWorldOf('silesia')!;
-  const at = held.heroCoordinates!;
+  const at = heroCellOf(held)!;
   const target = getHexNeighbors(at).find((hex) => isEnterableTile(held.map, hex))!;
   const shield: InventoryStateItem = {
     id: 'hero-1:smart-step',

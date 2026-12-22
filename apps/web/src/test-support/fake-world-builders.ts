@@ -1,6 +1,6 @@
-import { serializeWorld, type PlayerAggregates, type ServerWorld } from '@hexoflat/engine';
+import type { PlayerAggregates, ServerWorld } from '@hexoflat/engine';
 import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
-import type { HeroSight } from '@hexoflat/engine/map/hero-fog';
+import type { HeroSight } from '@hexoflat/engine/world/hero-sight';
 import {
   projectEngagementForClient,
   projectWorldSnapshot,
@@ -8,7 +8,7 @@ import {
 } from '@hexoflat/engine/world/client-projection';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import type { WorldReach } from '@hexoflat/engine/world/server-world';
-import { hiddenCellsOf } from '@hexoflat/engine/world/hero-sight-reveal';
+import { explorerOf } from '@hexoflat/engine/world/game-boards';
 import { stepByKnowledgeCommand } from '@hexoflat/engine/world/world-commands';
 import { worldReachOf } from '@hexoflat/engine/world/world-walk';
 import type { KnowledgeCommand } from '@hexoflat/engine/knowledge/commands';
@@ -29,7 +29,11 @@ export function freshFakeWorld(
 }
 
 export const clientWorld = (held: ServerWorld, reach: WorldReach = []) =>
-  projectWorldSnapshot(serializeWorld(held), 'PLAYER', reach);
+  projectWorldSnapshot(held, 'PLAYER', reach);
+
+export function revealedSince(held: ServerWorld, revealCount: number) {
+  return revealedCellsOf(held, explorerOf(held.map).cellsSince(revealCount), 'PLAYER');
+}
 
 export const clientEngagement = (held: ServerWorld) => projectEngagementForClient(held.engagement);
 
@@ -42,10 +46,10 @@ export function fakeKnowledgeStep(
   mover: PlayerAggregates,
   command: KnowledgeCommand,
 ) {
-  const hidden = hiddenCellsOf(world.map);
+  const { revealCount } = explorerOf(world.map);
   const outcome = stepByKnowledgeCommand(
     { ...mover, world, heroId: command.payload.heroId, now: Date.now() },
     command,
   );
-  return { outcome, revealed: outcome.ok ? revealedCellsOf(outcome.world, hidden, 'PLAYER') : [] };
+  return { outcome, revealed: outcome.ok ? revealedSince(outcome.world, revealCount) : [] };
 }

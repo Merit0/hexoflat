@@ -7,6 +7,7 @@ import { seedFakeSession } from '@/test-support/fake-session';
 import { useHeroStore } from '@/stores/hero-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { heldLocationKey, onHeroElsewhere } from './presence-location';
+import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -21,7 +22,7 @@ vi.mock('@/services/world/location-navigator', () => ({
 function seedStandingIn(locationKey: 'silesia' | 'cave') {
   seedFakeSession('hero-1');
   const world = fakeStoredWorldOf(locationKey)!;
-  const coordinates = { ...(world.heroCoordinates ?? { columnIndex: 0, rowIndex: 0 }) };
+  const coordinates = { ...heroCellOf(world)! };
   seedFakeSession('hero-1', { presence: { locationKey, mapId: world.map.id, coordinates } });
 }
 

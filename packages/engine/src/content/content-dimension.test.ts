@@ -53,7 +53,7 @@ const OWNERS = {
     'grave',
     'saw',
   ],
-  heaven: ['return-scroll', 'return-portal'],
+  heaven: ['return-scroll'],
   nowhere: [],
 };
 

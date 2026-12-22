@@ -1,3 +1,5 @@
+import { boardCellsWithTokens } from '../world/token-commands';
+import { exploreBoard } from '../world/exploration-test-setup';
 import { EDimension } from '../dimensions/dimensions';
 import { describe, expect, it } from 'vitest';
 import { type ISerializedHexMap } from '../map/models/hex-map-model';
@@ -66,18 +68,13 @@ describe('exit tiles', () => {
     expect(exit ? tokenOn(map, exit) : undefined).toBeNull();
   });
 
-  it('T4C 3.1 a drawn cell holds only its coordinates, cell type, connector and fog mark', () => {
+  it('T4C 3.1 a drawn cell holds only its coordinates, cell type and connector', () => {
     const { map } = buildStaticBoard(drawing(['# > ^', ' . = #', '. . .']));
 
     for (const tile of map.cells)
       expect(
         Object.keys(tile).filter((field) => tile[field as keyof typeof tile] !== undefined),
-      ).toEqual([
-        'isRevealed',
-        'coordinates',
-        'cellType',
-        ...(tile.mapConnector ? ['mapConnector'] : []),
-      ]);
+      ).toEqual(['coordinates', 'cellType', ...(tile.mapConnector ? ['mapConnector'] : [])]);
   });
 
   it('T4C 3.2 a wall symbol in a drawing becomes a plain ground cell', () => {
@@ -137,7 +134,7 @@ describe('atlas', () => {
       return map.cells.filter((tile) => tile.mapConnector).map((tile) => [drawing, tile] as const);
     })) {
       const { map } = inTestGame(buildStaticBoard(board));
-      for (const tile of map.cells) tile.isRevealed = true;
+      exploreBoard(map);
       const anchor = map.cells.find(
         (tile) => !tile.mapConnector && tokenIdOn(map, tile) === null && tile.cellType === 'ground',
       )!;
@@ -145,7 +142,10 @@ describe('atlas', () => {
         (tile) => tokenOn(map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAMPING_ENTRANCE,
       );
 
-      expect(findShortestPath(map, anchor.coordinates, exit.coordinates), board.id).not.toBeNull();
+      expect(
+        findShortestPath(boardCellsWithTokens(map), anchor.coordinates, exit.coordinates),
+        board.id,
+      ).not.toBeNull();
       if (camp) {
         const neighbour = map.cells.find(
           (tile) =>
@@ -154,7 +154,9 @@ describe('atlas', () => {
             Math.abs(tile.coordinates.rowIndex - camp.coordinates.rowIndex) <= 1 &&
             tile.cellType === 'ground',
         )!;
-        expect(findShortestPath(map, neighbour.coordinates, exit.coordinates)).not.toBeNull();
+        expect(
+          findShortestPath(boardCellsWithTokens(map), neighbour.coordinates, exit.coordinates),
+        ).not.toBeNull();
       }
     }
   });

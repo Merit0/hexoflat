@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { assertCatalogueConnectors } from '../content/boards/board-connectors';
 import { STATIC_DRAWINGS } from '../content/boards';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from '../world/hero-sight-test-setup';
 import HexMapModel, { type BoardSpec } from '../map/models/hex-map-model';
 import { HexTileModel, type CellGeometry } from '../map/models/hex-tile-model';
 import { testGame } from '../world/game-boards-test-setup';
 import { createServerWorld } from '../world/hero-presence-test-setup';
-import { openBoard } from '../world/open-board';
 import { SaveDocumentInvalidError } from '../world/save-document-error';
 import { deserializeWorldDocument, serializeWorldDocument } from '../world/static-board-document';
 import { buildStaticBoard } from '../board-setup/build-static-board';
-import { boardDocumentOf, type BoardDocument } from './board-document';
+import type { BoardDocument } from './board-document';
 import { assertConnectorTargets, type BoardInvalidCode } from './board-structure';
 import { cellKeySchema } from './cell-key';
 
@@ -41,7 +40,10 @@ function caveDocument(change: (board: BoardDocument) => void) {
 }
 
 const loadDocument = (document: unknown) => () =>
-  deserializeWorldDocument(document, { sight: NO_GEAR, game: testGame() });
+  deserializeWorldDocument(
+    { document, stacks: [], explored: [] },
+    { sight: NO_GEAR, game: testGame() },
+  );
 
 describe('REQ-BOARD-017 a board is checked once when it is built', () => {
   it('REQ-BOARD-017 a valid board keeps its id, map and cells', () => {
@@ -120,16 +122,6 @@ describe('REQ-BOARD-016 a damaged stored board is refused, never repaired', () =
     ],
   ])('REQ-BOARD-016 refuses %s', (_, change) => {
     expect(loadDocument(caveDocument(change))).toThrow(SaveDocumentInvalidError);
-  });
-
-  it('REQ-BOARD-016 a stored visit board with a connector to no board is refused', () => {
-    const board = boardDocumentOf(
-      boardWith([{ coordinates: EAST, mapConnector: 'E' }], { background: 'ground.png' }).toJSON(),
-    );
-    const source = { kind: 'VISIT', locationKey: 'cave', worldSeed: 'seed', board } as const;
-    expect(() => openBoard({ ...source, mapId: 'visit-1' }, { game: testGame() })).toThrow(
-      SaveDocumentInvalidError,
-    );
   });
 
   it('REQ-BOARD-016 there is one text form of a cell key', () => {

@@ -55,7 +55,8 @@ export async function ensureExpedition(db: Db, userId: string, heroId: string): 
   });
 }
 
-export const SERVER_KEY_PATTERN = /^srv-(?:croupier|placement|index|quest|world:[0-9a-f-]{36})$/;
+export const SERVER_KEY_PATTERN =
+  /^srv-(?:croupier|exploration|placement|index|quest|world:[0-9a-f-]{36})$/;
 
 export async function loadBlobs(
   db: Executor,
@@ -98,17 +99,6 @@ export async function writeServerDocument(
       target: [expeditionBlobs.expeditionId, expeditionBlobs.key],
       set: { data, updatedAt: new Date().toISOString() },
     });
-}
-
-export async function deleteServerDocument(
-  tx: Tx,
-  expeditionId: string,
-  key: string,
-): Promise<void> {
-  if (!SERVER_KEY_PATTERN.test(key)) throw new ExpeditionError('BAD_KEY');
-  await tx
-    .delete(expeditionBlobs)
-    .where(and(eq(expeditionBlobs.expeditionId, expeditionId), eq(expeditionBlobs.key, key)));
 }
 
 export async function deleteServerDocuments(

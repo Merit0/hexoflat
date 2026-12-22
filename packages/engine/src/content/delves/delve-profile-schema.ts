@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { RulePoolEntrySchema } from '../../quests/sequences/rules';
 import { locationDimensionSchema } from '../../dimensions/dimensions';
 import { KNOWLEDGE_RULES } from '../../knowledge/math';
 import { mapTierSchema } from '../../tokens/token-keys';
@@ -23,17 +22,6 @@ function ordered([min, max]: [number, number]): boolean {
   return min <= max;
 }
 
-export const entryPuzzleSchema = z.discriminatedUnion('kind', [
-  z.strictObject({
-    kind: z.literal('secret-path'),
-    failureEnemy: hexobjectKeySchema,
-    hintSteps: z.number().int().min(2).max(4),
-    rulePool: z.array(RulePoolEntrySchema).min(1),
-  }),
-]);
-
-export type EntryPuzzle = z.infer<typeof entryPuzzleSchema>;
-
 export const DelveProfileSchema = z.strictObject({
   id: idSchema,
   version: z.number().int().min(1),
@@ -53,7 +41,6 @@ export const DelveProfileSchema = z.strictObject({
       message: 'only one squad can guard the chest',
     }),
   boss: z.strictObject({ squad: hexobjectKeySchema }),
-  entryPuzzle: entryPuzzleSchema,
   chestChance: delveChanceSchema,
   guardedChestChance: delveChanceSchema,
   cooldownDays: z.number().int().min(1),

@@ -14,7 +14,7 @@ The boss table guarantees only coins; do not introduce unapproved trophy items. 
 
 ### World and quest scope (D4)
 
-Every authored drawing/recipe has a dimension. Shared items also pass `availableInDimension`. Content load and editor saves check the drawing legend (`assertDrawingDimension`); the pipeline places no token. Keep errors specific to owner/operation/key/dimensions. Board serializers must round-trip dimension metadata. `LOCATION_DIMENSIONS` is derived from the board catalogue (`content/boards/board-catalogue.ts`); Heaven has no location yet. Gate/return-portal endpoint permissions live in `dimensions/world-connections.ts` by board role, separate from drop sharing. Refuse invalid travel before costs or mutation.
+Every authored drawing/recipe has a dimension. Shared items also pass `availableInDimension`. Content load and editor saves check the drawing legend (`assertDrawingDimension`); the pipeline places no token. Keep errors specific to owner/operation/key/dimensions. Board serializers must round-trip dimension metadata. `LOCATION_DIMENSIONS` is derived from the board catalogue (`content/boards/board-catalogue.ts`); Heaven has no location yet. Gate endpoint permissions live in `dimensions/world-connections.ts` by board role, separate from drop sharing. Refuse invalid travel before costs or mutation.
 
 Quests declare no `dimension`: they declare nonempty `locations` of one dimension, and `questDimension(quest)` derives it. The camp board is only the acceptance/turn-in place: bone-hunter executes in UNDERWORLD/cave, resource quests in EARTH Silesia/north, scholar in EARTH camping and seekers in EARTH Silesia. Placement must target an execution location and own/shared object. Do not author Heaven quests until a Heaven location exists. Counting objective events require a trusted `payload.dimension`; never infer it from the resource/enemy owner or hero's later position. BATTLE_CLOSED the battle source; the current Book of Will is Earth-only. Base rewards take the quest location dimension; optional `rewardDropContext { mapTier }` sets only the tier.
 
@@ -24,7 +24,7 @@ New worlds, expedition runs, copied fields and squad battles snapshot dropContex
 
 The shared schemas validate the current item, drop context and quest offer shapes after the exact aggregate version check. Generic snapshots check the original payload checksum before hydration. A container with null contents stays unrolled. Journal replay returns stored event payloads with current projections and performs no additional command or ledger writes.
 
-The Seeker writer captures the drop context at entry, and `parseQuestRun` validates that value. World loading retains the recorded source. The quest projection shows complete visible ground tokens and the public dimension. Unopened contents and generation secrets stay private. The battle projection exposes the public dimension when known and omits dropContext, tokenSecret and seed.
+World loading retains the recorded source. Unopened contents and generation secrets stay private. The battle projection exposes the public dimension when known and omits dropContext, tokenSecret and seed.
 
 ### Integration contract (D6)
 
@@ -36,7 +36,7 @@ Normal player commands never accept client dimension/dropContext as generation a
 
 ### One vocabulary (DA3b, 2026-11-24)
 
-One meaning per word: `dimension` = world (Heaven/Earth/Underworld/Nowhere); `tokenType` = Spark/Idol/Gloom/Alien (`ETokenType`, `TTokenType`, `TBaseTokenType`, `BASE_TOKEN_TYPES`); `tier` = base/unique (`TOKEN_TIERS`, token field `tier`); `light` = glow (`TLightTone`, `TLightName`, `lightNameOf`). A drop is generated from a `DropContext { tokenType, mapTier }` (`tokens/drop-context.ts`; fields `dropContext`, quest `rewardDropContext`, trader `dropContext`, `locationDropContext`, `worldDropContext`, `dropContextOfBoard`). The word `origin` is free for `hero.origin` (DA6); `QuestRun.field.origin` (the location a Seeker field is cloned from) is the one persisted exception. Do not bring back `realm`, `rarity`, `family` or `TokenOrigin`. Full map: `docs/audits/dimensions-audit-plan.md` §2e O5.
+One meaning per word: `dimension` = world (Heaven/Earth/Underworld/Nowhere); `tokenType` = Spark/Idol/Gloom/Alien (`ETokenType`, `TTokenType`, `TBaseTokenType`, `BASE_TOKEN_TYPES`); `tier` = base/unique (`TOKEN_TIERS`, token field `tier`); `light` = glow (`TLightTone`, `TLightName`, `lightNameOf`). A drop is generated from a `DropContext { tokenType, mapTier }` (`tokens/drop-context.ts`; fields `dropContext`, quest `rewardDropContext`, trader `dropContext`, `locationDropContext`, `worldDropContext`, `dropContextOfBoard`). The word `origin` is free for `hero.origin` (DA6). Do not bring back `realm`, `rarity`, `family` or `TokenOrigin`. Full map: `docs/audits/dimensions-audit-plan.md` §2e O5.
 
 L0a.3 removed the shared vocabulary and instance readers. T8-2 removed the old-token fixtures; tests build current tokens with `testItemToken` (`tokens/item-token-test-setup.ts`).
 

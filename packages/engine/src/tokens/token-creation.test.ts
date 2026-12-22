@@ -21,7 +21,7 @@ import { rollTraderGoods, traderView } from '../trade/trader-view';
 import { TRADERS } from '../content/traders.content';
 import { createServerWorld } from '../world/hero-presence-test-setup';
 import { isTokenType, tokenSourceIdOf } from './game-tokens';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from '../world/hero-sight-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
 

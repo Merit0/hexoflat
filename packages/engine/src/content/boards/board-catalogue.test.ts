@@ -7,7 +7,7 @@ import { CAMPING_BOARD } from './static/camping';
 import { SILESIA_EAST_BOARD } from './static/silesia-east';
 import type * as Catalogue from './board-catalogue';
 import type { LocationKey } from '../../registry/location-key';
-import { NO_GEAR } from '../../map/hero-fog-test-setup';
+import { NO_GEAR } from '../../world/hero-sight-test-setup';
 
 const CATALOGUE = './board-catalogue';
 const FAR_EAST = 'far-east';
@@ -98,6 +98,7 @@ describe('board catalogue: a new world board', () => {
     const { emptyProgressState } = await import('../../aggregates/progress-state');
     const { emptyInventoryState } = await import('../../inventory/inventory-state');
     const { testGame } = await import('../../world/game-boards-test-setup');
+    const { heroCellOf } = await import('../../world/hero-presence');
     const { teleportHero } = await import('../../world/hero-presence-test-setup');
     const run = (world: ReturnType<typeof createServerWorld>) => ({
       world,
@@ -117,7 +118,7 @@ describe('board catalogue: a new world board', () => {
     const there = travelWorld(run(east), { kind: 'exit' });
     if (!there.ok) throw new Error(there.code);
     expect(there.destination.locationKey).toBe(FAR_EAST);
-    expect(there.destination.heroCoordinates).toEqual({ columnIndex: 1, rowIndex: 8 });
+    expect(heroCellOf(there.destination)).toEqual({ columnIndex: 1, rowIndex: 8 });
 
     teleportHero(there.destination, { columnIndex: 0, rowIndex: 8 });
     const back = travelWorld(run(there.destination), { kind: 'exit' });

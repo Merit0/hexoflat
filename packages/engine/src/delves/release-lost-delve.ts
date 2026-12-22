@@ -1,6 +1,5 @@
 import type { ProgressState } from '../aggregates/progress-state';
 import type { InventoryState } from '../inventory/inventory-state';
-import { withoutPortalFrom } from '../portal/portal-state';
 import { discardClosedDelveKeys } from './delve-keys';
 import { freeDelve, openDelveAt, releasedLevels } from './delve-record';
 
@@ -23,11 +22,7 @@ export function releaseLostDelve(
   const events = freed?.events ?? [];
   const removed = [...new Set([lostMapId, ...releasedLevels(events)])];
   return {
-    progress: {
-      ...progress,
-      ...(freed ? { delves: freed.delves } : {}),
-      portal: withoutPortalFrom(progress.portal, removed),
-    },
+    progress: freed ? { ...progress, delves: freed.delves } : progress,
     inventory: discardClosedDelveKeys(inventory, removed, events),
     removed,
   };

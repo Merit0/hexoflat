@@ -14,6 +14,7 @@ import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { useHeroStore } from './hero-store';
 import { useHeroToolStore } from './hero-tool-store';
 import { useWorldMapStore } from './world-map-store';
+import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -28,7 +29,7 @@ function standInSilesia() {
   fakeStandIn('silesia');
   world.loadLocationMap('silesia');
   const held = fakeStoredWorldOf('silesia')!;
-  const from = held.heroCoordinates!;
+  const from = heroCellOf(held)!;
   const target = getHexNeighbors(from).find((at) => isEnterableTile(held.map, at))!;
   return { hero, world, held, from, target };
 }

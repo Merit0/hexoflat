@@ -20,8 +20,11 @@ export type TokenStateChanged = DomainEvent<
 
 export type TokenEvent = TokenPlaced | TokenRemoved | TokenMoved | TokenStateChanged;
 
+type TokenEventListener = (event: TokenEvent) => void;
+
 export class TokenEventSink {
   private held: TokenEvent[] = [];
+  private readonly listeners: TokenEventListener[] = [];
 
   get size(): number {
     return this.held.length;
@@ -29,6 +32,11 @@ export class TokenEventSink {
 
   push(event: TokenEvent): void {
     this.held.push(event);
+    for (const listen of this.listeners) listen(event);
+  }
+
+  subscribe(listener: TokenEventListener): void {
+    this.listeners.push(listener);
   }
 
   peek(): readonly TokenEvent[] {

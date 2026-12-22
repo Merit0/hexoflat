@@ -1,5 +1,4 @@
 import { DELVE_PROFILES, type DelveProfile } from '../content/delves';
-import type { EntryPuzzle } from '../content/delves/delve-profile-schema';
 import {
   DELVE_LEVEL_KINDS,
   delveLevelBoard,
@@ -13,10 +12,6 @@ type KeyedRecord = Pick<DelveRecord, 'generation'>;
 
 export function delveLevelBoardOf(record: KeyedRecord, kind: DelveLevelKind): DelveLevelBoard {
   return record.generation.boards[kind];
-}
-
-export function delveEntryPuzzle(record: KeyedRecord): EntryPuzzle {
-  return record.generation.entryPuzzle;
 }
 
 export function delveLevelParamsOf(

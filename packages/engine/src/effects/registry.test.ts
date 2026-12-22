@@ -1,3 +1,4 @@
+import { isExplored } from '../world/exploration-test-setup';
 import { describe, expect, it } from 'vitest';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { buildHero } from '../commands/command-test-context';
@@ -20,15 +21,14 @@ const hero = buildHero({ coordinates: { columnIndex: 1, rowIndex: 1 } });
 
 function fixture(key?: THexobjectKey) {
   const tile = testCell(target);
-  const neighbour = testCell(hero.coordinates);
-  const map = testBoard({ cells: [tile, neighbour] });
+  const map = testBoard({ cells: [tile, testCell(hero.coordinates)] });
   if (key) putTestToken(map, tile, HexObjectFactory.create(fixtureTokenId(key, target), key));
   const state = {
     map,
     heroes: { [hero.id]: hero } as Record<string, HeroState>,
     engagement: undefined as Engagement | undefined,
   };
-  return { tile, neighbour, state };
+  return { tile, state };
 }
 
 function coverWithDescent(map: HexMapModel, tile: HexTileModel): void {
@@ -49,7 +49,7 @@ function applied(effectId: Effect['effectId']) {
 
 describe('REQ-DELVE-016 board effects registry', () => {
   it('registers the schema, runner and table rule for each effect', () => {
-    expect(Object.keys(EFFECTS)).toEqual(['reveal-object', 'remove-object', 'clear-fog', 'unlock']);
+    expect(Object.keys(EFFECTS)).toEqual(['reveal-object', 'remove-object', 'unlock']);
     for (const [id, definition] of Object.entries(EFFECTS)) {
       const effect = {
         effectId: id,
@@ -64,16 +64,16 @@ describe('REQ-DELVE-016 board effects registry', () => {
   });
 
   it('APPLY_EFFECTS is internal and validates the whole batch before applying changes', () => {
-    const { tile, state } = fixture();
+    const { tile, state } = fixture(HEXOBJECT_KEYS.ROCK);
     expect(HEX_ENGINE_COMMAND_SCHEMAS).not.toHaveProperty('APPLY_EFFECTS');
     expect(PLAYER_COMMAND_SCHEMAS).not.toHaveProperty('APPLY_EFFECTS');
     const batch = command(
-      { effectId: 'clear-fog', target },
+      { effectId: 'remove-object', target },
       { effectId: 'unlock', target: { ...target, columnIndex: Number.NaN } },
     );
     expect(ApplyEffectsCommandSchema.safeParse(batch).success).toBe(false);
     expect(() => applyEffectsCommand(state, batch)).toThrow();
-    expect(tile.isRevealed).toBe(false);
+    expect(tokenOn(state.map, tile)?.hexobjectKey).toBe(HEXOBJECT_KEYS.ROCK);
   });
 
   it('reveal-object plans a pure change and replaces the cover when applied', () => {
@@ -93,7 +93,7 @@ describe('REQ-DELVE-016 board effects registry', () => {
     expect(applyEffectsCommand(state, command(effect)).events).toEqual([applied('reveal-object')]);
     expect(tokenOn(state.map, tile)).toBe(descent);
     expect(concealedTokenOn(state.map, tile)).toBeNull();
-    expect(tile.isRevealed).toBe(false);
+    expect(isExplored(state.map, tile.coordinates)).toBe(false);
   });
 
   it('remove-object clears the target, including any hidden object and cover, only once', () => {
@@ -105,17 +105,6 @@ describe('REQ-DELVE-016 board effects registry', () => {
     ]);
     expect(tokenOn(state.map, tile)).toBeNull();
     expect(concealedTokenOn(state.map, tile)).toBeNull();
-  });
-
-  it('clear-fog reveals only the targeted hex and never reveals its hidden object', () => {
-    const { tile, neighbour, state } = fixture();
-    coverWithDescent(state.map, tile);
-    const effect = { effectId: 'clear-fog', target } as const;
-    expect(applyEffectsCommand(state, command(effect)).events).toEqual([applied('clear-fog')]);
-    expect(tile.isRevealed).toBe(true);
-    expect(concealedTokenOn(state.map, tile)?.hexobjectKey).toBe(HEXOBJECT_KEYS.DELVE_DESCENT);
-    expect(tokenOn(state.map, tile)).toBeNull();
-    expect(neighbour.isRevealed).toBe(false);
   });
 
   it('unlock changes the construction lock without uncovering the object', () => {

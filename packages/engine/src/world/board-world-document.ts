@@ -1,15 +1,8 @@
 import { z } from 'zod';
 import { boardDescriptorSchema } from '../boards/board-descriptors';
-import {
-  BoardDocumentError,
-  boardDocumentOf,
-  boardDocumentSchema,
-  boardJsonOf,
-} from '../boards/board-document';
+import { boardDocumentOf, boardDocumentSchema, boardJsonOf } from '../boards/board-document';
 import { boardGenerationSchema } from '../board-setup/pipeline/generation-diagnostics';
 import { CONTENT_VERSION } from '../content/content-version';
-import { entryPuzzleStateSchema } from '../delves/secret-path';
-
 import { isDelveLocation, LOCATION_KEYS } from '../registry/location-key';
 import { engagementSchema } from '../squads/engagement';
 import { dropContextSchema } from '../tokens/drop-context';
@@ -17,9 +10,9 @@ import { boardOwnerSchema } from './board-owner';
 import type { GameBoards } from './game-boards';
 import { worldDropContext, type ServerWorld } from './server-world';
 import { BOARD_WORLD_FORMAT } from './world-document-format';
-import { returnHexOf } from './hero-presence';
 import { boardFromJson } from './game-boards';
-import { restoreStacks, type SavedStack } from './restore-placement';
+import { restoreStacks } from './restore-placement';
+import { refuseMissingCell, restoreExplored, type SavedBoard } from './saved-board';
 
 export const boardWorldDocumentSchema = z.strictObject({
   format: z.literal(BOARD_WORLD_FORMAT),
@@ -30,12 +23,11 @@ export const boardWorldDocumentSchema = z.strictObject({
   descriptor: boardDescriptorSchema.nullable(),
   boardGeneration: boardGenerationSchema.optional(),
   dropContext: dropContextSchema,
-  heroCoordinates: z
+  returnHex: z
     .strictObject({ columnIndex: z.number().int(), rowIndex: z.number().int() })
     .nullable(),
   worldSeed: z.string().min(1),
   engagement: engagementSchema.nullable(),
-  entryPuzzle: entryPuzzleStateSchema.optional(),
   questEntrances: z.record(z.string(), z.string().min(1)).optional(),
   board: boardDocumentSchema,
 });
@@ -51,10 +43,9 @@ export function writeBoardWorld(world: ServerWorld): BoardWorldDocument {
     descriptor: world.descriptor,
     ...(world.boardGeneration ? { boardGeneration: world.boardGeneration } : {}),
     dropContext: worldDropContext(world),
-    heroCoordinates: returnHexOf(world),
+    returnHex: world.returnHex,
     worldSeed: world.worldSeed,
     engagement: world.engagement,
-    ...(world.entryPuzzle ? { entryPuzzle: world.entryPuzzle } : {}),
     ...(world.questEntrances && Object.keys(world.questEntrances).length
       ? { questEntrances: world.questEntrances }
       : {}),
@@ -63,20 +54,18 @@ export function writeBoardWorld(world: ServerWorld): BoardWorldDocument {
 }
 
 export function readBoardWorld(
-  raw: unknown,
+  { document, stacks, explored }: SavedBoard,
   game: GameBoards,
-  stacks: readonly SavedStack[] = [],
 ): ServerWorld {
-  const doc = boardWorldDocumentSchema.parse(raw);
+  const doc = boardWorldDocumentSchema.parse(document);
   const isDelve = isDelveLocation(doc.locationKey);
   const map = boardFromJson(
     boardJsonOf(doc.board),
     { id: doc.mapId, mapId: doc.locationKey },
     game.tokens,
   );
-  restoreStacks(map, stacks, (reason) => {
-    throw new BoardDocumentError(reason);
-  });
+  restoreExplored(map, explored, refuseMissingCell);
+  restoreStacks(map, stacks, refuseMissingCell);
   return {
     locationKey: doc.locationKey,
     owner: doc.owner,
@@ -84,10 +73,9 @@ export function readBoardWorld(
     descriptor: doc.descriptor,
     ...(doc.boardGeneration ? { boardGeneration: doc.boardGeneration } : {}),
     dropContext: doc.dropContext,
-    heroCoordinates: doc.heroCoordinates,
+    returnHex: doc.returnHex,
     worldSeed: doc.worldSeed,
     engagement: doc.engagement,
-    ...(doc.entryPuzzle ? { entryPuzzle: doc.entryPuzzle } : {}),
     questEntrances: isDelve ? undefined : { ...doc.questEntrances },
   };
 }

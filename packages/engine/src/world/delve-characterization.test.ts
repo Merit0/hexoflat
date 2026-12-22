@@ -1,3 +1,5 @@
+import { exploreCells } from './exploration-test-setup';
+import { heroCellOf } from './hero-presence';
 import { describe, expect, it, vi } from 'vitest';
 import { emptyProgressState, type ProgressState } from '../aggregates/progress-state';
 import { leadsToDelve } from '../content/delves/validate-delves';
@@ -12,7 +14,7 @@ import { type ServerWorld } from './server-world';
 import { createServerWorld } from './hero-presence-test-setup';
 import { travelWorld, type TravelRun } from './travel';
 import { stepWorld } from './world-commands';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { fixtureTokenId } from './token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenIdOn } from './token-commands';
@@ -41,7 +43,7 @@ function runOf(world: ServerWorld, stored: Partial<Record<LocationKey, ServerWor
 function freeBeside(world: ServerWorld) {
   return world.map.cells.find(
     (tile) =>
-      getHexNeighbors(world.heroCoordinates!).some(
+      getHexNeighbors(heroCellOf(world)!).some(
         (hex) => coordinateKey(hex) === coordinateKey(tile.coordinates),
       ) &&
       tokenIdOn(world.map, tile) === null &&
@@ -60,7 +62,7 @@ function placeBeside(world: ServerWorld, key: THexobjectKey) {
       leadsToDelve(key) ? { delveProfileId: 'silesia-cave-north' } : undefined,
     ),
   );
-  tile.isRevealed = true;
+  exploreCells(world.map, tile.coordinates);
   return tile.coordinates;
 }
 

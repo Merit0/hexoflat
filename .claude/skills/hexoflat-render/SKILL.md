@@ -59,7 +59,7 @@ Pane measurement has the same race the old tile probe had: a single read can lan
 
 ## Where things live
 
-`apps/web/src/render/` is listed in "Layout" above; `layers/` world layers, `quest/` quest field.
+`apps/web/src/render/` is listed in "Layout" above; `layers/` world layers.
 
 ## Topics: read on demand
 
@@ -68,7 +68,6 @@ Read only the file of the topic you touch. Paths are relative to this skill.
 | Topic                             | File                            | Read when                                                                    |
 | --------------------------------- | ------------------------------- | ---------------------------------------------------------------------------- |
 | Battle board                      | `references/battle-board.md`    | you touch object fit or creature tokens, or restore the deleted battle board |
-| Quest field                       | `references/quest-field.md`     | you touch `render/quest/`, the quest overlay, border, numbers, quest loot    |
 | Board apps, tweens, tickers       | `references/board-lifecycle.md` | you mount or destroy a Pixi app, add a tween, ticker, or gameplay board      |
 | Loot flight, token light, sprites | `references/loot-and-light.md`  | you draw a token, its light or sprite, or a loot flight                      |
 | Move preview                      | `references/move-preview.md`    | you touch the path preview look                                              |

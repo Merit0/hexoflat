@@ -1,3 +1,4 @@
+import { heroCellOf } from './hero-presence';
 import { emptyProgressState, type ProgressState } from '../aggregates/progress-state';
 import { EHexActionType } from '../enums/hex-action-type';
 import { grantToDraft } from '../inventory/apply-stock';
@@ -5,8 +6,8 @@ import { emptyInventoryState, mintItem, type InventoryState } from '../inventory
 import { testItemToken } from '../tokens/item-token-test-setup';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { revealHeroSight } from '../map/hero-fog';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { isExplored } from './exploration-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { ALL_QUEST_DEFINITIONS } from '../quests/all-quests';
 import { catalogueOf } from '../quests/quests.content';
 import { installQuestEntrances } from '../quests/world-entrances';
@@ -88,7 +89,6 @@ function standBeside(session: Session, key: THexobjectKey, skip = 0): IHexCoordi
         ...session.progress.presence,
         coordinates: { ...stand.coordinates },
       };
-    revealHeroSight(world.map, stand.coordinates, NO_GEAR);
     return { ...target.coordinates };
   }
   return null;
@@ -116,9 +116,9 @@ function act(
 
 function stepAside(session: Session, label: string) {
   const { world } = session;
-  const target = getHexNeighbors(world.heroCoordinates!).find((hex) => {
+  const target = getHexNeighbors(heroCellOf(world)!).find((hex) => {
     const tile = tileAt(world, hex);
-    return standable(world, tile) && tile.isRevealed;
+    return standable(world, tile) && isExplored(world.map, tile.coordinates);
   });
   if (target) commit(session, label, stepWorld(runOf(session), target));
 }
@@ -158,7 +158,7 @@ export function playStaticBoard(locationKey: LocationKey): Session {
   progress.presence = {
     locationKey,
     mapId: world.map.id,
-    coordinates: { ...world.heroCoordinates! },
+    coordinates: { ...heroCellOf(world)! },
   };
   const session: Session = { world, progress, inventory: startingInventory(), now: 1_000, log: [] };
 

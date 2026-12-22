@@ -1,3 +1,4 @@
+import { explorerOf } from '../world/game-boards';
 import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -91,7 +92,7 @@ export function viewSquad(placed: PlacedSquad): SquadView {
 
 export function projectSquads(map: HexMapModel): SquadView[] {
   return placedSquads(map)
-    .filter((p) => p.tile.isRevealed)
+    .filter(({ tile }) => explorerOf(map).isExplored(tile.coordinates))
     .map(viewSquad);
 }
 
@@ -102,7 +103,9 @@ function watchZones(map: HexMapModel, revealedOnly: boolean) {
       squad: { creature },
     } = placed;
     const radius = squadWatchRadius(creature.squad, creature.visionRange);
-    return radius > 0 && (!revealedOnly || tile.isRevealed) ? [{ placed, radius }] : [];
+    return radius > 0 && (!revealedOnly || explorerOf(map).isExplored(tile.coordinates))
+      ? [{ placed, radius }]
+      : [];
   });
 }
 

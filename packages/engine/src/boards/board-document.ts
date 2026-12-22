@@ -7,7 +7,6 @@ import { EXIT_SIDES } from './exits';
 import { TERRAIN_IDS } from './terrain';
 
 export const boardDocumentCellSchema = z.strictObject({
-  isRevealed: z.literal(true).optional(),
   cellType: z.enum(TERRAIN_IDS).optional(),
   mapConnector: z.enum(EXIT_SIDES).optional(),
 });
@@ -29,7 +28,6 @@ const serializedTileSchema = z.strictObject({
     columnIndex: z.number().int().nonnegative(),
     rowIndex: z.number().int().nonnegative(),
   }),
-  isRevealed: z.boolean().optional(),
   cellType: z.enum(TERRAIN_IDS).optional(),
   mapConnector: z.enum(EXIT_SIDES).optional(),
 });
@@ -50,7 +48,6 @@ export class BoardDocumentError extends Error {
 
 function cellOf(tile: ISerializedHexTile): BoardDocumentCell {
   return {
-    ...(tile.isRevealed ? { isRevealed: true as const } : {}),
     ...(tile.cellType ? { cellType: tile.cellType } : {}),
     ...(tile.mapConnector ? { mapConnector: tile.mapConnector } : {}),
   };
@@ -73,7 +70,6 @@ export function boardDocumentOf(json: ISerializedHexMap): BoardDocument {
 function tileOf(key: string, cell: BoardDocumentCell): ISerializedHexTile {
   return {
     coordinates: parseCoordinateKey(key),
-    isRevealed: cell.isRevealed ?? false,
     ...(cell.cellType ? { cellType: cell.cellType } : {}),
     ...(cell.mapConnector ? { mapConnector: cell.mapConnector } : {}),
   };

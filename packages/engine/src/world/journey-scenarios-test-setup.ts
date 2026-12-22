@@ -1,4 +1,4 @@
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { HERO, SEED } from './delve-world-test-setup';
 import {
@@ -12,7 +12,6 @@ import {
   type JourneyTable,
 } from './journey-matrix-test-setup';
 import { createServerWorld } from './hero-presence-test-setup';
-import { testGame } from './game-boards-test-setup';
 
 export interface JourneyScenario {
   name: string;
@@ -37,7 +36,7 @@ const { CAMPING_ENTRANCE, CAVE_EXIT, DELVE_DESCENT, HOMELAND_GATE } = HEXOBJECT_
 
 function orphanTable(): JourneyTable {
   const table = surfaceTable();
-  const cave = createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR, testGame());
+  const cave = createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR, table.run.game);
   table.save(cave);
   table.run = { ...table.run, world: cave };
   return table;

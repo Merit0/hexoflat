@@ -1,3 +1,5 @@
+import { exploreBoard } from './exploration-test-setup';
+import { heroCellOf } from './hero-presence';
 import { describe, expect, it } from 'vitest';
 import { drawnDelveEntrances } from '../content/boards/delve-entrance-spots';
 import { DELVE_PROFILES, delveProfileOf } from '../content/delves';
@@ -20,7 +22,7 @@ import {
 import { worldDropContext } from './server-world';
 import { travelWorld, type TravelRun } from './travel';
 import { actWorld, stepWorld } from './world-commands';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { tokenIdOn, tokenOn } from './token-commands';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
@@ -53,7 +55,7 @@ describe('REQ-DELVE-004 the gate issues the delve commands', () => {
       gate.coordinates,
     );
     expect(again.destination.map.id).toBe(out.destination.map.id);
-    expect(again.destination.heroCoordinates).toEqual(step.world.heroCoordinates);
+    expect(heroCellOf(again.destination)).toEqual(heroCellOf(step.world));
     expect(types(again)).not.toContain('DELVE_OPENED');
   });
 
@@ -94,18 +96,18 @@ describe('REQ-DELVE-004 the way home from a delve', () => {
               tokenIdOn(run.world.map, tile) === null &&
               tile.cellType === 'ground',
           ),
-        ),
+        )!,
       );
-      for (const tile of run.world.map.cells) tile.isRevealed = true;
+      exploreBoard(run.world.map);
       const entered = travel(run, hex);
       expect(worldDropContext(entered.destination).mapTier).toBe(delveProfileOf(profileId).tier);
       save(entered.destination);
       teleportHero(run.world, { columnIndex: 2, rowIndex: 9 });
       const back: TravelRun = { ...run, world: entered.destination, progress: entered.progress };
       const left = travel(back, place(entered.destination, HEXOBJECT_KEYS.CAVE_EXIT));
-      expect(hexDistance(left.destination.heroCoordinates!, hex)).toBe(1);
+      expect(hexDistance(heroCellOf(left.destination)!, hex)).toBe(1);
       expect(left.removed).toEqual([entered.destination.map.id]);
-      expect(left.progress.presence?.coordinates).toEqual(left.destination.heroCoordinates);
+      expect(left.progress.presence?.coordinates).toEqual(heroCellOf(left.destination));
     }
   });
 
@@ -141,7 +143,7 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
     const out = stepWorld(run, target);
     if (!out.ok) throw new Error(out.code);
     expect(out.progress.knowledge.current).toBe(0);
-    expect(out.world.heroCoordinates).toEqual(target);
+    expect(heroCellOf(out.world)).toEqual(target);
     expect(out.world.map.id).toBe(run.world.map.id);
     expect(out.progress.delves?.records[gate.id].status).toBe('OPEN');
     expect(types(out)).not.toEqual(expect.arrayContaining(['DELVE_CLOSED']));
@@ -153,7 +155,7 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
     const squad = place(run.world, HEXOBJECT_KEYS.SKELETON_PACK);
     run.progress.knowledge.current = 0;
     const before = structuredClone(run.progress);
-    const hex = { ...run.world.heroCoordinates! };
+    const hex = { ...heroCellOf(run.world)! };
     expect(stepWorld(run, freeBeside(run.world).coordinates)).toMatchObject({
       ok: false,
       code: 'INSUFFICIENT_WILL',
@@ -168,7 +170,7 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
     expect(attack.ok).toBe(false);
     expect(types(attack)).toContain('WILL_REJECTED');
     expect(run.progress).toEqual(before);
-    expect(run.world.heroCoordinates).toEqual(hex);
+    expect(heroCellOf(run.world)).toEqual(hex);
   });
 
   it('REQ-DELVE-020 entering and coming back with the last Will keeps the hero inside', () => {
@@ -178,10 +180,8 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
     const first = travel(run, gate.coordinates);
     expect(first.destination.locationKey).toBe('cave');
     expect(first.progress.knowledge.current).toBe(0);
-    save({
-      ...first.destination,
-      heroCoordinates: freeBeside(first.destination).coordinates,
-    });
+    teleportHero(first.destination, freeBeside(first.destination).coordinates);
+    save(first.destination);
     first.progress.knowledge.current = 2;
     const again = travel(
       { ...run, world: docs.get('silesia-1')!, progress: first.progress },
@@ -218,7 +218,7 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
         (tile) => tokenOn(destination.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAVE_EXIT,
       );
       expect(
-        exits.some((exit) => hexDistance(exit.coordinates, destination.heroCoordinates!) === 1),
+        exits.some((exit) => hexDistance(exit.coordinates, heroCellOf(destination)!) === 1),
       ).toBe(true);
     }
   }, 120_000);

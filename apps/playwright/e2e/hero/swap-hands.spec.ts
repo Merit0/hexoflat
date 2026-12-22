@@ -1,7 +1,5 @@
 import { test } from '@fixtures';
 import { SwapHandsFeature } from '@features/world/swap-hands.feature';
-import { UseEquippedToolFeature } from '@features/world/use-equipped-tool.feature';
-import { VerifyToolActionFeature } from '@features/world/verify-tool-action.feature';
 import { EquipSlot } from '@config/equip-slot';
 import { HexobjectKeys } from '@config/test-data';
 
@@ -38,38 +36,5 @@ test.describe('hands', { tag: ['@hero'] }, () => {
     await hands.verifyHands(shield, hand);
     await hands.reloadInventory();
     await hands.verifyHands(shield, hand);
-  });
-
-  test('Verify USE shows exactly the chosen tool on the map when the other hand is empty', async () => {
-    const hands = new SwapHandsFeature();
-    const use = new UseEquippedToolFeature();
-    const tool = new VerifyToolActionFeature();
-    await hands.openCampHolding({ shield });
-
-    for (const slot of [EquipSlot.SHIELD, EquipSlot.WEAPON]) {
-      if (slot === EquipSlot.WEAPON) await hands.dragToHand(shield, slot);
-      for (const key of [hand, shield, hand]) {
-        await use.use(key);
-        await tool.verifyToolShown(key);
-      }
-    }
-  });
-
-  test('Verify USE shows exactly the chosen tool on the map before and after the swap', async () => {
-    const hands = new SwapHandsFeature();
-    const use = new UseEquippedToolFeature();
-    const tool = new VerifyToolActionFeature();
-    await hands.openCampHolding({ weapon: sword, shield });
-
-    for (const swapped of [false, true]) {
-      if (swapped) {
-        await hands.dragToHand(shield, EquipSlot.WEAPON);
-        await hands.verifyHands(shield, sword);
-      }
-      for (const key of [shield, sword, shield]) {
-        await use.use(key);
-        await tool.verifyToolShown(key);
-      }
-    }
   });
 });

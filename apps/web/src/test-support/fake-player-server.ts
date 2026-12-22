@@ -1,5 +1,4 @@
-import { revealedCellsOf } from '@hexoflat/engine/world/client-projection';
-import { hiddenCellsOf } from '@hexoflat/engine/world/hero-sight-reveal';
+import { explorerOf } from '@hexoflat/engine/world/game-boards';
 import {
   AGGREGATES,
   playerCommandAggregate,
@@ -25,11 +24,12 @@ import {
   fakeKnowledgeStep,
   fixtureReach,
   freshFakeWorld,
+  revealedSince,
 } from './fake-world-builders';
 import { enterRefusal } from '@hexoflat/engine/world/enter-rule';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import { presenceOn } from '@hexoflat/engine/world/board-arrival';
-import { standTestHeroBack, teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
+import { withTestHeroBack, teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import type { TravelArrival } from '@hexoflat/engine/world/travel-types';
 import { walkWorld } from '@hexoflat/engine/world/world-walk';
@@ -199,7 +199,7 @@ export function fakePresence() {
 }
 
 export function fakePlaceHero(at: { columnIndex: number; rowIndex: number }): void {
-  teleportHero(world!, at);
+  teleportHero(world!, at, store!.inventory.state);
   const { presence } = store!.progress.state;
   if (presence) presence.coordinates = { ...at };
 }
@@ -214,7 +214,7 @@ export function fakeStoreWorld(held: ServerWorld): void {
 export function fakeRelocate(locationKey: string): void {
   const held = fakeStoredWorldOf(locationKey)!;
   const row = store!.progress;
-  standTestHeroBack(held);
+  withTestHeroBack(held);
   row.state.presence = presenceOn(held);
   row.revision += 1;
   world = held;
@@ -239,7 +239,7 @@ function enterFake(commandId: string, locationKey: string) {
   if (refused) return refuseFakeWorld(commandId, refused);
   fakeEnsureWorld(locationKey);
   const entered = fakeStoredWorldOf(locationKey)!;
-  standTestHeroBack(entered);
+  withTestHeroBack(entered);
   const presence = presenceOn(entered);
   const progress = { ...structuredClone(s.progress.state), presence };
   saveFakeWorld(entered, { progress, inventory: s.inventory.state });
@@ -281,7 +281,7 @@ function handleWorld(envelope: PlayerEnvelope) {
   const travelRun = { ...run, ...finders };
   const travel = type === 'WORLD_TRAVEL' ? travelWorld(travelRun, payload.via) : undefined;
   if (travel) return travelFake(base, run.world, travel);
-  const previouslyHidden = hiddenCellsOf(run.world.map);
+  const { revealCount } = explorerOf(run.world.map);
   const movement =
     type === 'WORLD_MOVE_TO'
       ? walkWorld(run, payload.target, PLAIN_WALK)
@@ -325,7 +325,7 @@ function handleWorld(envelope: PlayerEnvelope) {
     events: outcome.events,
     effects: outcome.effects,
     result: 'applied' as const,
-    revealed: revealedCellsOf(outcome.world, previouslyHidden, 'PLAYER'),
+    revealed: revealedSince(outcome.world, revealCount),
     engagement: clientEngagement(outcome.world),
     hero: presenceOn(outcome.world),
     aggregates: snapshot().aggregates,

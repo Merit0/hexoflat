@@ -1,3 +1,5 @@
+import { exploreCells } from './exploration-test-setup';
+import { heroCellOf } from './hero-presence';
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { EHexActionType } from '../enums/hex-action-type';
@@ -7,7 +9,7 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-regis
 import { getHexNeighbors } from '../utils/hex-utils';
 import { actWorld, type ServerWorld, type WorldRun } from './index';
 import { createServerWorld } from './hero-presence-test-setup';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { fixtureTokenId } from './token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenIdOn } from './token-commands';
@@ -42,7 +44,7 @@ function act(
 describe('what an action costs, from content and the location only', () => {
   function atCave(key: THexobjectKey) {
     const world = createServerWorld('silesia', 'map-cost', 'seed', HERO, NO_GEAR, testGame());
-    const spot = getHexNeighbors(world.heroCoordinates!).find((hex) => {
+    const spot = getHexNeighbors(heroCellOf(world)!).find((hex) => {
       const tile = world.map.cells.find(
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
@@ -54,7 +56,7 @@ describe('what an action costs, from content and the location only', () => {
         t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
     )!;
     putTestToken(world.map, tile, HexObjectFactory.create(fixtureTokenId(key, spot), key));
-    tile.isRevealed = true;
+    exploreCells(world.map, tile.coordinates);
     return { world, spot };
   }
 

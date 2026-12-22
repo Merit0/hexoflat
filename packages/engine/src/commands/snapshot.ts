@@ -8,12 +8,14 @@ import type { RngState } from '../utils/random-seeded';
 import type { HexEngineState } from './apply-command';
 import { engagementSchema, type Engagement } from '../squads/engagement';
 import { inventoryStateSchema, type InventoryState } from '../inventory/inventory-state';
-import { boardFromJson } from '../world/game-boards';
+import { boardFromJson, explorerOf } from '../world/game-boards';
+import { refuseMissingCell, restoreExplored } from '../world/saved-board';
 
 export interface SnapshotPayload {
   version: number;
   board: BoardIdentity;
   map: ISerializedHexMap;
+  explored: readonly string[];
   heroes: Record<string, HeroState>;
   /** SHA-256 of `{ version, map, heroes }`, checked in `deserializeState`. */
   checksum: string;
@@ -60,6 +62,7 @@ export function serializeState(state: HexEngineState): SnapshotPayload {
     version: CONTENT_VERSION,
     board: { id: state.map.id, mapId: state.map.mapId },
     map: state.map.toJSON(),
+    explored: explorerOf(state.map).exploredKeys(),
     heroes: state.heroes,
     ...(state.knowledge ? { knowledge: state.knowledge } : {}),
     ...(state.engagement ? { engagement: state.engagement } : {}),
@@ -82,8 +85,10 @@ export function deserializeState(payload: SnapshotPayload, game: GameBoards): He
     throw new SnapshotChecksumError();
   }
 
+  const map = boardFromJson(payload.map, payload.board, game.tokens);
+  restoreExplored(map, payload.explored, refuseMissingCell);
   return {
-    map: boardFromJson(payload.map, payload.board, game.tokens),
+    map,
     heroes: payload.heroes,
     ...(payload.knowledge ? { knowledge: knowledgeStateSchema.parse(payload.knowledge) } : {}),
     ...(payload.engagement ? { engagement: engagementSchema.parse(payload.engagement) } : {}),

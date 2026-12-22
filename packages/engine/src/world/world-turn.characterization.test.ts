@@ -1,12 +1,15 @@
+import { isExplored } from './exploration-test-setup';
+import { heroCellOf } from './hero-presence';
+import { savedBoardOf } from './saved-board-test-setup';
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { emptyInventoryState } from '../inventory/inventory-state';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { getHexNeighbors } from '../utils/hex-utils';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { testGame } from './game-boards-test-setup';
-import { actWorld, serializeWorld, stepWorld, type WorldRun } from './index';
+import { actWorld, stepWorld, type WorldRun } from './index';
 import { createServerWorld } from './hero-presence-test-setup';
 import type { ServerWorld } from './server-world';
 import { AMBUSH } from './engagement-test-setup';
@@ -27,7 +30,7 @@ function run(world: ServerWorld): WorldRun {
 
 function bytes(target: WorldRun): string {
   return JSON.stringify({
-    world: serializeWorld(target.world),
+    world: savedBoardOf(target.world),
     progress: target.progress,
     inventory: target.inventory,
   });
@@ -40,7 +43,7 @@ function worldInAmbush(): ServerWorld {
 }
 
 function beside(world: ServerWorld) {
-  return getHexNeighbors(world.heroCoordinates!)[0];
+  return getHexNeighbors(heroCellOf(world)!)[0];
 }
 
 describe('REQ-SYS-01 world turn (characterization)', () => {
@@ -90,12 +93,17 @@ describe('REQ-SYS-01 world turn (characterization)', () => {
     const world = createServerWorld('silesia', 'map-1', SEED, HERO, NO_GEAR, testGame());
     const target = run(world);
     target.progress.knowledge.current = 0;
-    const free = getHexNeighbors(world.heroCoordinates!).find((hex) => {
+    const free = getHexNeighbors(heroCellOf(world)!).find((hex) => {
       const tile = world.map.cells.find(
         (t) =>
           t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
       );
-      return tile?.isRevealed && tokenIdOn(world.map, tile) === null && tile.cellType === 'ground';
+      return (
+        tile &&
+        isExplored(world.map, tile.coordinates) &&
+        tokenIdOn(world.map, tile) === null &&
+        tile.cellType === 'ground'
+      );
     })!;
     const before = bytes(target);
     expect(stepWorld(target, free)).toMatchObject({ ok: false, code: 'INSUFFICIENT_WILL' });

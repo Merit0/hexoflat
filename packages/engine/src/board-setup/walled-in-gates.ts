@@ -1,8 +1,7 @@
 import { BoardCatalogueError } from '../boards/board-catalogue-error';
 import {
   cellIndexOf,
-  enterableNeighbours,
-  HERO_ARRIVAL,
+  arrivalNeighbours,
   type BoardCell,
   type BoardCells,
 } from '../boards/board-queries';
@@ -11,9 +10,7 @@ import { coordinateKey } from '../utils/hex-utils';
 export function walledInExits<T extends BoardCell>(board: BoardCells<T>): T[] {
   const cells = cellIndexOf(board);
   return board.cells.filter(
-    (cell) =>
-      !!cell.mapConnector &&
-      enterableNeighbours(cells, cell.coordinates, HERO_ARRIVAL, board).length === 0,
+    (cell) => !!cell.mapConnector && arrivalNeighbours(cells, cell.coordinates, board).length === 0,
   );
 }
 

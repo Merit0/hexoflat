@@ -9,7 +9,8 @@ import {
   writeServerDocument,
 } from '../expedition/expedition-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
-import { deserializeWorld, placeHeroIn, serializeWorldDocument } from './world-test-support';
+import { serializeWorldDocument } from '@hexoflat/engine';
+import { placeHeroIn, readStoredWorld } from './world-test-support';
 import { clientWorld, WorldService } from './world.service';
 
 describe.skipIf(!inject('dbAvailable'))(
@@ -49,7 +50,7 @@ describe.skipIf(!inject('dbAvailable'))(
 
     async function expectSameBytes(player: Player, key: LocationKey, mapId: string) {
       const first = await servedBytes(player, key);
-      const held = deserializeWorld(await storedDocument(player, mapId));
+      const held = await readStoredWorld(kit.db, player.expeditionId, mapId);
       const { progress, inventory } = (await kit.service.snapshot(player.userId, player.heroId))
         .aggregates;
       const mover = {
@@ -80,7 +81,7 @@ describe.skipIf(!inject('dbAvailable'))(
         boardId: string;
       };
 
-      expect(await storedDocument(player, boardId)).toMatchObject({ format: 'board-cells-v4' });
+      expect(await storedDocument(player, boardId)).toMatchObject({ format: 'board-cells-v5' });
       await expectSameBytes(player, 'cave', boardId);
     });
   },

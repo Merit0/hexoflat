@@ -1,14 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import type { QuestProjection } from '@hexoflat/engine/quests/projection';
 import { apiClient } from '@/api/client';
 import { cachedServerWorld } from '@/services/player/world-sync';
-import { returnFromQuest } from '@/services/quests/quest-run-commands';
-import { applyQuestRun, resetQuestRun } from '@/services/quests/quest-run-projection';
 import { fakeEnsureWorld } from '@/test-support/fake-player-server';
 import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
-import { useQuestRunActions } from '@/composables/use-quest-run-actions';
-import { useWorldMapStore } from '@/stores/world-map-store';
 import { InvalidBoardSnapshotError, reachTreeOf } from './board-snapshot';
 import { installTravelledWorlds, refetchServedWorld } from './served-world';
 import {
@@ -26,17 +21,6 @@ vi.mock('@/services/world/location-navigator', () => ({
   routeToLocation: vi.fn(async () => {}),
   replaceLocationRoute: vi.fn(async () => {}),
 }));
-vi.mock('@/services/quests/quest-run-commands', () => ({
-  giveUpQuest: vi.fn(),
-  pauseQuest: vi.fn(),
-  openQuestChest: vi.fn(),
-  pickUpQuestLoot: vi.fn(),
-  returnFromQuest: vi.fn(),
-  startSeekerQuest: vi.fn(),
-  stepQuest: vi.fn(),
-  stepQuestBack: vi.fn(),
-}));
-
 const HERO = 'hero-invalid-snapshot';
 
 function malformedGet() {
@@ -53,13 +37,6 @@ function malformedEnsure() {
   });
 }
 
-function standIn(locationKey: 'silesia' | 'camping') {
-  fakeStandIn(locationKey);
-  const world = useWorldMapStore();
-  world.goToLocation(locationKey);
-  return world;
-}
-
 function travelResult(travel: unknown, touched: unknown[]): WorldCommandResult {
   return {
     ...refusedWorldCommand('NONE'),
@@ -73,7 +50,6 @@ function travelResult(travel: unknown, touched: unknown[]): WorldCommandResult {
 
 beforeEach(() => {
   setActivePinia(createPinia());
-  resetQuestRun();
   seedFakeSession(HERO);
   vi.stubGlobal('navigator', { locks: { request: (_key: string, run: () => unknown) => run() } });
 });
@@ -85,38 +61,6 @@ describe('refetching the served world with a malformed board snapshot', () => {
     malformedEnsure();
 
     await expect(refetchServedWorld()).resolves.toBeNull();
-  });
-
-  it('REQ-CMD-04 leaving the quest field after a malformed GET snapshot shows the held location', async () => {
-    standIn('silesia');
-    applyQuestRun({ phase: 'collect' } as QuestProjection);
-    vi.mocked(returnFromQuest).mockImplementation(() => {
-      fakeStandIn('camping');
-      resetQuestRun();
-      return Promise.resolve({ ok: true });
-    });
-    malformedGet();
-
-    await expect(useQuestRunActions().returnToCamp()).resolves.toBe(true);
-
-    expect(useWorldMapStore().currentLocationKey).toBe('camping');
-    expect(useWorldMapStore().snapshot?.boardId).toBe(fakeEnsureWorld('camping').boardId);
-  });
-
-  it('REQ-CMD-04 leaving the quest field still ends when every refetch is malformed', async () => {
-    standIn('silesia');
-    applyQuestRun({ phase: 'collect' } as QuestProjection);
-    vi.mocked(returnFromQuest).mockImplementation(() => {
-      fakeStandIn('camping');
-      resetQuestRun();
-      return Promise.resolve({ ok: true });
-    });
-    malformedGet();
-    malformedEnsure();
-
-    await expect(useQuestRunActions().returnToCamp()).resolves.toBe(true);
-
-    expect(useWorldMapStore().currentLocationKey).toBe('camping');
   });
 });
 

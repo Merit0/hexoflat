@@ -104,6 +104,26 @@ function closedModule(entries, allowed, exceptions = []) {
   };
 }
 
+const placementOnlyForCroupier = {
+  files: [...APP_SRC_FILES, ...ENGINE_SRC_FILES, ...API_SRC_FILES],
+  ignores: ['croupier', 'token-registry'].map((name) => `packages/engine/src/world/${name}.ts`),
+  rules: {
+    'import-x/no-restricted-paths': [
+      'error',
+      {
+        basePath: repoRoot,
+        zones: [
+          {
+            target: ['packages/engine/src', 'apps'],
+            from: 'packages/engine/{src,dist}/world/placement.*',
+            message: 'Only the croupier writes a placement: move tokens through a Croupier.',
+          },
+        ],
+      },
+    ],
+  },
+};
+
 const GAME_OWNER_FILES = [
   'packages/engine/src/world/game-boards-test-setup.ts',
   'apps/api/src/world/world-documents.ts',
@@ -184,6 +204,7 @@ export default tseslint.config(
     },
   },
 
+  placementOnlyForCroupier,
   closedModule(BOARD_MODULE, BOARD_MODULE),
   closedModule(['board-creator'], BOARD_CREATOR_MODULE),
   closedModule(['board-setup'], BOARD_SETUP_MODULE, DRAWING_TOOL_FILES),

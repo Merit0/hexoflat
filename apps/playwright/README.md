@@ -35,7 +35,7 @@ group folder. Classification is reviewed from timings, not changed during a run.
 ```bash
 pnpm test:e2e:slow                              # dedicated slow suite, one worker
 E2E_INCLUDE_SLOW=1 pnpm test:e2e:push            # full push check including slow tests
-E2E_INCLUDE_SLOW=1 sh scripts/pre-push-e2e.sh e2e/slow/hero/quest-seeker.spec.ts
+E2E_INCLUDE_SLOW=1 sh scripts/pre-push-e2e.sh e2e/slow/hero/equipment-yield.spec.ts
 ```
 
 CI and direct full Playwright runs still include both suites. `E2E_ALL=1` selects

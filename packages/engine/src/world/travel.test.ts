@@ -1,3 +1,5 @@
+import { hideCells, isExplored, exploreCells } from './exploration-test-setup';
+import { heroCellOf } from './hero-presence';
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { leadsToDelve } from '../content/delves/validate-delves';
@@ -9,10 +11,10 @@ import { getHexNeighbors } from '../utils/hex-utils';
 import { type ServerWorld } from './server-world';
 import { travelWorld, type TravelRun, type TravelVia } from './travel';
 
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { fixtureTokenId } from './token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
-import { tokenIdOn, tokenOn } from './token-commands';
+import { tokenIdOn } from './token-commands';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
@@ -37,7 +39,7 @@ function runOf(
 }
 
 function placeBeside(world: ServerWorld, key: THexobjectKey) {
-  const spot = getHexNeighbors(world.heroCoordinates!).find((hex) => {
+  const spot = getHexNeighbors(heroCellOf(world)!).find((hex) => {
     const tile = world.map.cells.find(
       (t) =>
         t.coordinates.columnIndex === hex.columnIndex && t.coordinates.rowIndex === hex.rowIndex,
@@ -57,7 +59,7 @@ function placeBeside(world: ServerWorld, key: THexobjectKey) {
       leadsToDelve(key) ? { delveProfileId: 'silesia-cave-north' } : undefined,
     ),
   );
-  tile.isRevealed = true;
+  exploreCells(world.map, tile.coordinates);
   return spot;
 }
 
@@ -78,9 +80,11 @@ describe('a crossing of the board edge on the server', () => {
     expect(outcome.progress.presence).toMatchObject({
       locationKey: outcome.destination.locationKey,
       mapId: outcome.destination.map.id,
-      coordinates: outcome.destination.heroCoordinates,
+      coordinates: heroCellOf(outcome.destination),
     });
-    expect(outcome.destination.map.cells.some((t) => t.isRevealed)).toBe(true);
+    expect(
+      outcome.destination.map.cells.some((t) => isExplored(outcome.destination.map, t.coordinates)),
+    ).toBe(true);
     expect(outcome.removed).toEqual([]);
     expect(outcome.progress.trips).toBe(0);
     expect(outcome.events.map((e) => e.type)).toContain('WORLD_TRAVELLED');
@@ -94,8 +98,8 @@ describe('a crossing of the board edge on the server', () => {
       const outcome = travelWorld(runOf(startWorld), EXIT);
       if (!outcome.ok) throw new Error(outcome.code);
       expect(outcome.destination.locationKey).toBe('silesia-east');
-      expect(outcome.destination.heroCoordinates).toEqual({ columnIndex: 1, rowIndex });
-      expect(startWorld.heroCoordinates).toEqual({ columnIndex: 16, rowIndex });
+      expect(heroCellOf(outcome.destination)).toEqual({ columnIndex: 1, rowIndex });
+      expect(startWorld.returnHex).toEqual({ columnIndex: 16, rowIndex });
     },
   );
 
@@ -109,12 +113,7 @@ describe('a gate on the server', () => {
   it('refuses a hidden gate without spending Will or changing presence', () => {
     const world = createServerWorld('silesia', 'map', SEED, HERO, NO_GEAR, testGame());
     const spot = placeBeside(world, HEXOBJECT_KEYS.CAVE_ENTRANCE);
-    world.map.cells.find(
-      (tile) =>
-        tokenOn(world.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAVE_ENTRANCE &&
-        tile.coordinates.columnIndex === spot.columnIndex &&
-        tile.coordinates.rowIndex === spot.rowIndex,
-    )!.isRevealed = false;
+    hideCells(world.map, spot);
     const run = runOf(world);
     const before = structuredClone(run.progress);
     expect(travelWorld(run, { kind: 'gate', coordinates: spot })).toMatchObject({

@@ -5,6 +5,7 @@ import { applyCoverFit } from '@/render/hex-geometry';
 export type HexobjectFitRule = 'creature' | 'construction' | 'pickup';
 
 export const HEXOBJECT_FIT_RULES: Record<EHexobjectGroup, HexobjectFitRule> = {
+  [EHexobjectGroup.HERO]: 'creature',
   [EHexobjectGroup.CREATURE]: 'creature',
   [EHexobjectGroup.CONSTRUCTION]: 'construction',
   [EHexobjectGroup.RESOURCE]: 'construction',

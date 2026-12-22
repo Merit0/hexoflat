@@ -38,7 +38,7 @@ it('REQ-WB-0B REQ-MOVE-53 requires reach only for a loaded world and rejects til
     aggregates: {},
   };
   const { reach, ...base } = response;
-  const early = { ...base, result: 'rejected', code: 'QUEST_OPEN', hero: null };
+  const early = { ...base, result: 'rejected', code: 'NO_WORLD', hero: null };
   expect(worldResponseSchema.safeParse(response).success).toBe(true);
   expect(worldResponseSchema.safeParse(base).success).toBe(false);
   expect(worldResponseSchema.safeParse(early).success).toBe(true);

@@ -3,7 +3,7 @@ import { emptyDelves, openDelve } from '../delves/delve-record';
 import { delveProfileOf } from '../content/delves';
 import { EHexActionType } from '../enums/hex-action-type';
 import { emptyInventoryState, mintItem } from '../inventory/inventory-state';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import type { LocationKey } from '../registry/location-key';
 import { sha256Hex } from '../utils/hash/sha256';
@@ -11,8 +11,9 @@ import { projectWorldForClient, type BoardView } from './client-projection';
 import { createDelveWorld } from './delve-world';
 import { game, HERO, inside, place } from './delve-world-test-setup';
 import { createServerWorld } from './hero-presence-test-setup';
-import { serializeWorld, type ServerWorld } from './server-world';
-import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
+import { type ServerWorld } from './server-world';
+import { reloadedWorld } from './saved-board-test-setup';
+import { presenceOn } from './board-arrival';
 import type { TravelRun } from './travel-types';
 import { actWorld } from './world-commands';
 import { testGame } from './game-boards-test-setup';
@@ -22,14 +23,9 @@ const VIEWS: BoardView[] = ['PLAYER', 'DEV_WHOLE_BOARD'];
 function bytesOf(world: ServerWorld): Record<BoardView, string> {
   const hashes = VIEWS.map((view) => [
     view,
-    sha256Hex(JSON.stringify(projectWorldForClient(serializeWorld(world), view))).slice(0, 16),
+    sha256Hex(JSON.stringify(projectWorldForClient(world, view))).slice(0, 16),
   ]);
   return Object.fromEntries(hashes) as Record<BoardView, string>;
-}
-
-function reload(world: ServerWorld): ServerWorld {
-  const stored: unknown = JSON.parse(JSON.stringify(serializeWorldDocument(world)));
-  return deserializeWorldDocument(stored, { sight: NO_GEAR, game: testGame() });
 }
 
 function locationWorld(key: LocationKey): ServerWorld {
@@ -66,8 +62,7 @@ type Board = 'static' | 'delve';
 function runOn(board: Board): TravelRun {
   if (board === 'delve') return inside().run;
   const { run } = game();
-  const { locationKey, map, heroCoordinates } = run.world;
-  run.progress.presence = { locationKey, mapId: map.id, coordinates: { ...heroCoordinates! } };
+  run.progress.presence = presenceOn(run.world);
   return run;
 }
 
@@ -90,14 +85,14 @@ function engagedBytes(board: Board) {
   if (!attack.ok) throw new Error(`refused: ${attack.code}`);
   return {
     engaged: bytesOf(attack.world),
-    reloaded: bytesOf(reload(attack.world)),
+    reloaded: bytesOf(reloadedWorld(attack.world)),
   };
 }
 
 describe('REQ-TS-03 characterization: the client projection keeps its bytes', () => {
   it.each(LOCATIONS)('%s: on entry and after save and load', (_key, build) => {
     const world = build();
-    expect(bytesOf(reload(world))).toEqual(bytesOf(world));
+    expect(bytesOf(reloadedWorld(world))).toEqual(bytesOf(world));
   });
 
   it.each(['static', 'delve'] as const)('%s board: with an engaged squad', (board) => {

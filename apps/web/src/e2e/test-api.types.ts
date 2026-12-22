@@ -117,31 +117,6 @@ export interface TestTerrainHex {
   terrain: string;
 }
 
-export interface TestQuestField {
-  border: { hex: { columnIndex: number; rowIndex: number }; objectKey: string }[];
-  terrain: TestTerrainHex[];
-  fog: TestHexCoordinates[];
-  exit?: TestHexCoordinates;
-  phase: string;
-  outcome: string | null;
-  position: TestHexCoordinates;
-  path: number[];
-  pathHexes: TestHexCoordinates[];
-  hintHex: TestHexCoordinates | null;
-  chest: TestHexCoordinates | null;
-  chestEmpty: boolean;
-  ground: { hex: TestHexCoordinates; itemKey: string; quantity: number }[];
-  stepCost: number;
-  backCost: number;
-  hexes: {
-    hex: TestHexCoordinates;
-    number: number | null;
-    hint: boolean;
-    footprint: boolean;
-    step: { cost: number; back: boolean } | null;
-  }[];
-}
-
 export interface TestHexRouteOptions {
   beside?: boolean;
   throughSquads?: boolean;
@@ -226,7 +201,6 @@ export interface HexoflatTestApi {
   findDelveStepOnServer(): Promise<TestHexCoordinates>;
   findSafeDelveStepOnServer(to: TestHexCoordinates): Promise<TestHexCoordinates | null>;
   pinDelveSeed(seed: string): Promise<void>;
-  solveDelveEntryPuzzle(): Promise<void>;
   findTilesWithKeyOnServer(key: string): Promise<TestServerToken[]>;
   getHeldMapId(): string | null;
 
@@ -245,6 +219,7 @@ export interface HexoflatTestApi {
   getInventorySyncStatus(): string;
   setHeroHealth(current: number): Promise<void>;
   routeToTokenOnServer(key: string): Promise<TestTokenRoute>;
+  followRoute(route: TestHexCoordinates[]): Promise<void>;
   routeToHexOnServer(
     to: TestHexCoordinates,
     options?: TestHexRouteOptions,
@@ -256,11 +231,8 @@ export interface HexoflatTestApi {
   setTrader(fixture: TestTraderFixture): Promise<void>;
   getQuests(): TestQuests;
   getQuestBoard(): TestQuestBoard | null;
-  followQuestApproach(route: TestHexCoordinates[]): Promise<void>;
   getOpenQuestBoard(): boolean;
   setQuests(fixture: TestQuestFixture): Promise<void>;
-  getQuestField(): TestQuestField | null;
-  getQuestHexPoint(columnIndex: number, rowIndex: number): { x: number; y: number } | null;
 }
 
 export interface TestRenderStats {

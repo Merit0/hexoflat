@@ -17,23 +17,13 @@ const travel = { type: 'WORLD_TRAVELLED', payload: { heroId, to: 'cave' } };
 const fresh = emptyProgressState(heroId);
 const initial = trackGameDay(fresh, { progress: fresh, events: [] }, beforeMidnight).progress;
 
-function apply(
-  progress: ProgressState,
-  events: DomainEvent[],
-  now = beforeMidnight,
-  alreadyResolved?: boolean,
-) {
-  return trackGameDay(
-    progress,
-    { progress, events },
-    now,
-    alreadyResolved === undefined ? undefined : { alreadyResolved },
-  );
+function apply(progress: ProgressState, events: DomainEvent[], now = beforeMidnight) {
+  return trackGameDay(progress, { progress, events }, now);
 }
 
 describe('game day', () => {
   it('starts the first day and round trips it without changing the quest log', () => {
-    const previous = readAggregate('progress', 19, fresh);
+    const previous = readAggregate('progress', 20, fresh);
     expect(previous.day).toBeUndefined();
     const started = apply(previous, [will(2)]);
     expect(started.progress.day).toEqual({
@@ -44,7 +34,7 @@ describe('game day', () => {
       caveTrips: 0,
     });
     expect(started.progress.quests).toBe(previous.quests);
-    expect(readAggregate('progress', 19, JSON.parse(JSON.stringify(started.progress)))).toEqual(
+    expect(readAggregate('progress', 20, JSON.parse(JSON.stringify(started.progress)))).toEqual(
       started.progress,
     );
   });
@@ -114,21 +104,7 @@ describe('game day', () => {
     expect(elsewhere.progress.day).toMatchObject({ caveTrips: 0 });
   });
 
-  it('counts Claim and first Seeker resolution, then skips its collection, pause and closing summary', () => {
-    const resolved = { type: 'QUEST_RESOLVED', payload: { heroId, outcome: 'treasure' } };
-    const done = apply(initial, [claim, resolved], beforeMidnight, false).progress;
-    const closing = { type: 'QUEST_SUMMARY', payload: { selfSteps: 10, outcome: 'treasure' } };
-    for (const event of [
-      { type: 'QUEST_READY', payload: { heroId } },
-      { type: 'QUEST_PAUSED', payload: { heroId } },
-      closing,
-    ])
-      expect(apply(done, [event], beforeMidnight, true).progress.day?.questsCompleted).toBe(2);
-  });
-
-  it.each([0, 1])('counts a Seeker failure only if played (%d moves)', (selfSteps) => {
-    const summary = { type: 'QUEST_SUMMARY', payload: { selfSteps, outcome: 'stranded' } };
-    const failed = apply(initial, [summary], beforeMidnight, false);
-    expect(failed.progress.day?.questsCompleted).toBe(selfSteps);
+  it('counts a claimed quest of the hero once', () => {
+    expect(apply(initial, [claim]).progress.day?.questsCompleted).toBe(1);
   });
 });

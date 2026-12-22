@@ -19,7 +19,6 @@ import { DB, type Db } from '../db/db.module';
 import { HeroesService } from '../heroes/heroes.service';
 import { HERO_SESSIONS, HeroRateLimiter, type HeroSessions } from './hero-sessions';
 import { WorldService } from '../world/world.service';
-import { QuestRunService } from '../quests/quest-run.service';
 import { PlayerCommandService } from './player-command.service';
 import { PlayerCommandError, type PlayerErrorCode } from './player-command.types';
 import { noArrivalLine } from '../world/no-arrival-log';
@@ -55,7 +54,6 @@ export class PlayerGateway implements OnGatewayInit, OnGatewayDisconnect {
     @Inject(DB) private readonly db: Db,
     @Inject(HERO_SESSIONS) private readonly sessions: HeroSessions,
     @Inject(WorldService) private readonly world: WorldService,
-    @Inject(QuestRunService) private readonly quests: QuestRunService,
   ) {}
 
   afterInit(namespace: Namespace): void {
@@ -148,33 +146,6 @@ export class PlayerGateway implements OnGatewayInit, OnGatewayDisconnect {
     }
     try {
       client.emit('world:result', await this.world.execute(userId, body));
-    } catch (error) {
-      this.fail(client, error, commandId);
-    }
-  }
-
-  @SubscribeMessage('quest:command')
-  async handleQuestCommand(
-    @ConnectedSocket() client: PlayerSocket,
-    @MessageBody() body: unknown,
-  ): Promise<void> {
-    const userId = client.data.userId;
-    const heroId = this.sessions.heroOf(client.id);
-    const commandId = (body as { commandId?: unknown } | null)?.commandId;
-    if (!userId || !heroId || !this.sessions.isActive(heroId, client.id)) {
-      this.fail(client, 'SESSION_TAKEN_OVER', commandId);
-      return;
-    }
-    if (!this.limiter.allow(heroId)) {
-      this.fail(client, 'RATE_LIMITED', commandId);
-      return;
-    }
-    if ((body as { heroId?: unknown } | null)?.heroId !== heroId) {
-      this.fail(client, 'FORBIDDEN', commandId);
-      return;
-    }
-    try {
-      client.emit('quest:result', await this.quests.execute(userId, body));
     } catch (error) {
       this.fail(client, error, commandId);
     }

@@ -1,4 +1,3 @@
-import { announceDelvePuzzleLost } from '@/services/delves/delve-messages';
 import { applyWalk } from '@/services/world/apply-walk';
 import { updateBoardSnapshot, type BoardSnapshot } from '@/services/world/board-snapshot';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
@@ -89,7 +88,6 @@ export async function walkOnServerAction(
   };
   return walkOnServerWorld(at, command, (result) => {
     const destination = applyWorldResultAction(host, hero, result);
-    if (!result.replayed) announceDelvePuzzleLost(result.events);
     return destination;
   });
 }

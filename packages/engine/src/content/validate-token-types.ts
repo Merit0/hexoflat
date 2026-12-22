@@ -29,7 +29,6 @@ export const LITERAL_TITLE_TOKEN_KEYS: readonly string[] = [
   'chest-open',
   'stash-chest',
   'grave',
-  'return-portal',
   'sword',
   'shield',
 ];

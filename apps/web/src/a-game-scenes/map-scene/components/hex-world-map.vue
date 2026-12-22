@@ -33,7 +33,6 @@
       <gameplay-board-host ref="boardHost" :stage-element="stageRef" />
     </div>
     <hero-board-panel />
-    <hex-info-tooltip />
   </div>
 </template>
 
@@ -45,7 +44,6 @@ import { devBoardPanelEnabled } from '@/composables/dev-board-panel-flag';
 import { closeKnowledgePanel, knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import { useKnowledgeChallenge } from '@/composables/use-knowledge-challenge';
 import { useGameLayout } from '@/composables/use-game-layout';
-import { useQuestMapRoute } from '@/composables/use-quest-map-route';
 import { useStopToolWhenUnequipped } from '@/composables/use-stop-tool-when-unequipped';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
@@ -62,7 +60,6 @@ import GameplayBoardHost from './gameplay-board-host.vue';
 import HeroBoardPanel from './hero-board-panel.vue';
 import QuestTrackerButton from './quests/quest-tracker-button.vue';
 import ActionAlertBanner from './action-alert-banner.vue';
-import HexInfoTooltip from '@/components/gui/hex-info/hex-info-tooltip.vue';
 
 const props = defineProps<{ locationKey?: LocationKey }>();
 const stageRef = ref<HTMLElement | null>(null);
@@ -82,7 +79,6 @@ const DevBoardPanel =
       )
     : null;
 const { sceneLayoutStyle } = useGameLayout();
-useQuestMapRoute(() => worldStore.currentLocationKey);
 useKnowledgeChallenge();
 usePresenceRoute(() => props.locationKey);
 onMounted(() => {

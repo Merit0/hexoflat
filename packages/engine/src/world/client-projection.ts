@@ -1,10 +1,14 @@
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { boardKeepsFog, type FogBoard } from './board-fog';
-import { DEFAULT_TERRAIN } from '../boards/terrain';
 import type { ClientEngagement, Engagement } from '../squads/engagement';
 import type { BoardDescriptor } from '../boards/board-descriptors';
-import type { ClientCellView, serializeWorld, ServerWorld, WorldReach } from './server-world';
+import type { ClientCellView, ServerWorld, WorldReach } from './server-world';
+import type { HexTileModel } from '../map/models/hex-tile-model';
+import { CONTENT_VERSION } from '../content/content-version';
 import { coordinateKey } from '../utils/hex-utils';
-import type { ISerializedHexTile } from '../map/models/hex-map-model';
+import { explorerOf } from './game-boards';
+import { returnHexOf } from './hero-presence';
+import { worldDropContext } from './server-world';
 
 export type ProjectedBoard = 'FOGGED' | 'UNFOGGED';
 
@@ -48,14 +52,14 @@ function projectDescriptorForClient(descriptor: BoardDescriptor | null) {
 
 function projectRevealedCell(
   boardId: string,
-  tile: Pick<ISerializedHexTile, 'coordinates' | 'cellType' | 'mapConnector'>,
+  tile: HexTileModel,
   background: string,
 ): Extract<ClientCellView, { kind: 'revealed' }> {
   if (!background) throw new InvalidClientCellError(boardId, 'background');
   return {
     kind: 'revealed',
     coordinates: { ...tile.coordinates },
-    cellType: tile.cellType ?? DEFAULT_TERRAIN,
+    cellType: tile.cellType,
     mapConnector: tile.mapConnector ?? null,
     background,
   };
@@ -63,42 +67,41 @@ function projectRevealedCell(
 
 export function revealedCellsOf(
   world: ServerWorld,
-  previouslyHidden: ReadonlySet<string>,
+  cells: readonly IHexCoordinates[],
   view: BoardView,
 ) {
-  if (!previouslyHidden.size || projectedBoardOf(world, view) !== 'FOGGED') return [];
-  return world.map.cells
-    .filter(
-      ({ isRevealed, coordinates }) =>
-        isRevealed && previouslyHidden.has(coordinateKey(coordinates)),
-    )
-    .map((tile) => projectRevealedCell(world.map.id, tile, world.map.background));
+  if (projectedBoardOf(world, view) !== 'FOGGED') return [];
+  const { map } = world;
+  const revealed = new Set(cells.map(coordinateKey));
+  return map.cells
+    .filter(({ coordinates }) => revealed.has(coordinateKey(coordinates)))
+    .map((tile) => projectRevealedCell(map.id, tile, map.background));
 }
 
-export function projectWorldForClient(world: ReturnType<typeof serializeWorld>, view: BoardView) {
+export function projectWorldForClient(world: ServerWorld, view: BoardView) {
+  const { map, questEntrances } = world;
   const board = projectedBoardOf(world, view);
-  const cells = world.map.tiles.map((tile): ClientCellView => {
-    if (board !== 'FOGGED' || tile.isRevealed)
-      return projectRevealedCell(world.mapId, tile, world.map.background);
+  const explorer = explorerOf(map);
+  const cells = map.cells.map((tile): ClientCellView => {
+    if (board !== 'FOGGED' || explorer.isExplored(tile.coordinates))
+      return projectRevealedCell(map.id, tile, map.background);
     return { kind: 'hidden', coordinates: { ...tile.coordinates } };
   });
   return {
-    boardId: world.mapId,
+    boardId: map.id,
     cells,
-    contentVersion: world.contentVersion,
+    contentVersion: CONTENT_VERSION,
     locationKey: world.locationKey,
     descriptor: projectDescriptorForClient(world.descriptor),
-    dropContext: { ...world.dropContext },
-    heroCoordinates: world.heroCoordinates && { ...world.heroCoordinates },
+    dropContext: worldDropContext(world),
+    heroCoordinates: returnHexOf(world),
     engagement: projectEngagementForClient(world.engagement),
-    ...(world.questEntrances ? { questEntrances: { ...world.questEntrances } } : {}),
+    ...(questEntrances && Object.keys(questEntrances).length
+      ? { questEntrances: { ...questEntrances } }
+      : {}),
   };
 }
 
-export function projectWorldSnapshot(
-  world: ReturnType<typeof serializeWorld>,
-  view: BoardView,
-  reach: WorldReach,
-) {
+export function projectWorldSnapshot(world: ServerWorld, view: BoardView, reach: WorldReach) {
   return { ...projectWorldForClient(world, view), reach };
 }

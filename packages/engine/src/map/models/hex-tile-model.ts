@@ -9,8 +9,6 @@ export interface CellGeometry {
 }
 
 export class HexTileModel {
-  isRevealed = false;
-
   readonly coordinates: Readonly<IHexCoordinates>;
   readonly cellType: TerrainId;
   readonly mapConnector: ExitSide | undefined;

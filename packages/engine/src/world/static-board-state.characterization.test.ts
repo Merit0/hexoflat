@@ -1,22 +1,18 @@
+import { heroCellOf } from './hero-presence';
 import { describe, expect, it } from 'vitest';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { projectWorldForClient } from './client-projection';
-import { serializeWorld, type ServerWorld } from './server-world';
-import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
+import { type ServerWorld } from './server-world';
+import { reloadedWorld } from './saved-board-test-setup';
 import { STATIC_BOARDS } from './static-board-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { createServerWorld } from './hero-presence-test-setup';
 
 function snapshotOf(world: ServerWorld) {
   return {
-    projection: projectWorldForClient(serializeWorld(world), 'PLAYER'),
-    hero: world.heroCoordinates,
+    projection: projectWorldForClient(world, 'PLAYER'),
+    hero: heroCellOf(world),
   };
-}
-
-function reload(world: ServerWorld): ServerWorld {
-  const stored = JSON.parse(JSON.stringify(serializeWorldDocument(world))) as unknown;
-  return deserializeWorldDocument(stored, { sight: NO_GEAR, game: testGame() });
 }
 
 describe('STATIC-BOARD:state a static board survives save and load', () => {
@@ -25,9 +21,9 @@ describe('STATIC-BOARD:state a static board survives save and load', () => {
     (key) => {
       const world = createServerWorld(key, key, 'seed', 'hero', NO_GEAR, testGame());
       const before = snapshotOf(world);
-      const loaded = reload(world);
+      const loaded = reloadedWorld(world);
       expect(snapshotOf(loaded)).toEqual(before);
-      const again = reload(loaded);
+      const again = reloadedWorld(loaded);
       expect(snapshotOf(again)).toEqual(before);
     },
   );

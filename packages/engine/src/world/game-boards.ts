@@ -5,7 +5,9 @@ import HexMapModel, {
 } from '../map/models/hex-map-model';
 import { BoardNotLoadedError, TokenIdTakenError, TokenRegistry } from './token-registry';
 import { TokenEventSink } from './token-events';
+import type { BoardExplorer } from './board-explorer';
 import { Croupier } from './croupier';
+import { Exploration } from './exploration';
 import type { BoardId } from '../boards/board-id';
 
 export interface LoadedBoard {
@@ -18,12 +20,15 @@ export class GameBoards {
   readonly tokens: TokenRegistry;
   readonly tokenEvents = new TokenEventSink();
   readonly croupier: Croupier;
+  readonly exploration: Exploration;
   private readonly boards = new Map<string, HexMapModel>();
 
   constructor(enabledTokenKinds: ReadonlySet<EHexobjectGroup> = new Set()) {
     this.croupier = new Croupier(enabledTokenKinds, this.tokenEvents);
     this.tokens = this.croupier.openRegistry();
     gamesOfRegistries.set(this.tokens, this);
+    this.exploration = new Exploration(this.tokens);
+    this.tokenEvents.subscribe((event) => this.exploration.follow(event));
   }
 
   static ofBoard(map: HexMapModel): GameBoards {
@@ -61,8 +66,9 @@ export class GameBoards {
     const { map } = board;
     const held = this.boardOf(map.id);
     if (held === map) return;
-    if (!TokenRegistry.of(map)) throw new BoardNotLoadedError();
+    const source = GameBoards.ofBoard(map);
     if (held) this.unload(map.id);
+    this.exploration.takeOver(map, source.exploration);
     this.croupier.loadBoard(map, this.tokens);
     this.boards.set(map.id, map);
   }
@@ -94,6 +100,10 @@ export class GameBoards {
 
 export function croupierOf(map: HexMapModel): Croupier {
   return GameBoards.ofBoard(map).croupier;
+}
+
+export function explorerOf(map: HexMapModel): BoardExplorer {
+  return GameBoards.ofBoard(map).exploration.of(map);
 }
 
 export function boardFromJson(

@@ -1,12 +1,13 @@
+import { heroCellOf } from './hero-presence';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { HERO, SEED } from './delve-world-test-setup';
 import { surfaceTable, throughGate } from './journey-matrix-test-setup';
 import { NoArrivalError, presenceOn, type ArrivalStep } from './board-arrival';
 import { placeNewTestToken, testGame } from './game-boards-test-setup';
 import { getHexNeighbors } from '../utils/hex-utils';
-import { createServerWorld, standTestHeroBack, teleportHero } from './hero-presence-test-setup';
+import { createServerWorld, takeHeroAway, teleportHero } from './hero-presence-test-setup';
 
 const placement = vi.hoisted(() => ({ lost: false }));
 
@@ -61,9 +62,9 @@ describe('REQ-JR-04 no step places the hero at (0,0) when it finds no cell', () 
 
   it('REQ-JR-04 travel to a board without an arrival cell fails with NO_ARRIVAL', () => {
     const table = surfaceTable();
-    teleportHero(campOf(table), null);
-    const { map, heroCoordinates } = table.run.world;
-    const beside = getHexNeighbors(heroCoordinates!).find(
+    takeHeroAway(campOf(table));
+    const { map } = table.run.world;
+    const beside = getHexNeighbors(heroCellOf(table.run.world)!).find(
       (at) => map.tileAt(at)?.cellType === 'ground',
     )!;
     placeNewTestToken(map, map.tileAt(beside)!, HEXOBJECT_KEYS.CAMPING_ENTRANCE);
@@ -76,12 +77,14 @@ describe('REQ-JR-04 no step places the hero at (0,0) when it finds no cell', () 
 
   it('REQ-JR-04 presence on a board without a held cell fails with NO_ARRIVAL', () => {
     const camp = campOf(surfaceTable());
-    expectNoArrival(() => presenceOn({ ...camp, heroCoordinates: null }), 'PRESENCE');
-    standTestHeroBack(camp);
+    const { returnHex } = camp;
+    takeHeroAway(camp);
+    expectNoArrival(() => presenceOn(camp), 'PRESENCE');
+    teleportHero(camp, returnHex!);
     expect(presenceOn(camp)).toEqual({
       locationKey: 'camping',
       mapId: camp.map.id,
-      coordinates: camp.heroCoordinates,
+      coordinates: heroCellOf(camp),
     });
   });
 });

@@ -8,7 +8,6 @@ export type StandingActor = 'PLAYER' | 'AI';
 
 export interface BoardCell {
   readonly coordinates: IHexCoordinates;
-  isRevealed: boolean;
   readonly cellType?: TerrainId;
   readonly mapConnector?: ExitSide;
 }
@@ -18,17 +17,28 @@ export interface BoardCells<T extends BoardCell = BoardCell> {
   readonly isOccupied?: (cell: BoardCell, actor: StandingActor) => boolean;
 }
 
+export interface ExploredCells<T extends BoardCell = BoardCell> extends BoardCells<T> {
+  readonly isExplored: (cell: BoardCell) => boolean;
+}
+
 type Occupancy = Pick<BoardCells, 'isOccupied'>;
 
 export type CellIndex<T extends BoardCell = BoardCell> = ReadonlyMap<string, T>;
 
-export interface EnterContext {
-  sight: 'REQUIRED' | 'IGNORED';
-  actor: StandingActor;
+export interface StepContext {
+  readonly sight: 'REQUIRED';
+  readonly actor: StandingActor;
 }
 
-export const HERO_STEP: EnterContext = { sight: 'REQUIRED', actor: 'PLAYER' };
-export const HERO_ARRIVAL: EnterContext = { sight: 'IGNORED', actor: 'PLAYER' };
+export interface ArrivalContext {
+  readonly sight: 'IGNORED';
+  readonly actor: StandingActor;
+}
+
+export const HERO_STEP: StepContext = { sight: 'REQUIRED', actor: 'PLAYER' };
+export const HERO_ARRIVAL: ArrivalContext = { sight: 'IGNORED', actor: 'PLAYER' };
+
+type Exploration = Pick<ExploredCells, 'isExplored'>;
 
 export function cellIndexOf<T extends BoardCell>(board: BoardCells<T>): Map<string, T> {
   return new Map(board.cells.map((cell) => [coordinateKey(cell.coordinates), cell]));
@@ -57,29 +67,47 @@ export function cellBlocked(
   return !!board?.isOccupied?.(cell, actor);
 }
 
-export function seenByHero(cell: BoardCell): boolean {
-  return cell.isRevealed;
-}
-
 export function canEnter<T extends BoardCell>(
   cell: T | null | undefined,
-  ctx: EnterContext,
+  ctx: StepContext,
+  board: Occupancy & Exploration,
+): cell is T;
+export function canEnter<T extends BoardCell>(
+  cell: T | null | undefined,
+  ctx: ArrivalContext,
   board?: Occupancy,
+): cell is T;
+export function canEnter<T extends BoardCell>(
+  cell: T | null | undefined,
+  ctx: StepContext | ArrivalContext,
+  board?: Occupancy & Partial<Exploration>,
 ): cell is T {
   if (!cell) return false;
-  if (ctx.sight === 'REQUIRED' && !seenByHero(cell)) return false;
+  if (ctx.sight === 'REQUIRED' && !board?.isExplored?.(cell)) return false;
   return terrainPassable(cell) && !cellBlocked(cell, ctx.actor, board);
 }
 
-export function enterableNeighbours<T extends BoardCell>(
+function neighbourCells<T extends BoardCell>(
   cells: CellIndex<T>,
   center: IHexCoordinates,
-  ctx: EnterContext,
+): (T | undefined)[] {
+  return getHexNeighbors(center).map((at) => cellAt(cells, at));
+}
+
+export function stepNeighbours<T extends BoardCell>(
+  cells: CellIndex<T>,
+  center: IHexCoordinates,
+  board: Occupancy & Exploration,
+): T[] {
+  return neighbourCells(cells, center).filter((cell) => canEnter(cell, HERO_STEP, board));
+}
+
+export function arrivalNeighbours<T extends BoardCell>(
+  cells: CellIndex<T>,
+  center: IHexCoordinates,
   board?: Occupancy,
 ): T[] {
-  return getHexNeighbors(center)
-    .map((at) => cellAt(cells, at))
-    .filter((cell): cell is T => canEnter(cell, ctx, board));
+  return neighbourCells(cells, center).filter((cell) => canEnter(cell, HERO_ARRIVAL, board));
 }
 
 export function freeCellNear(
@@ -87,7 +115,7 @@ export function freeCellNear(
   target: IHexCoordinates,
   random?: RandomNumberGenerator,
 ): IHexCoordinates | null {
-  const free = enterableNeighbours(cellIndexOf(board), target, HERO_ARRIVAL, board);
+  const free = arrivalNeighbours(cellIndexOf(board), target, board);
   const chosen = random ? pickRandom(free, random) : (free[0] ?? null);
   return chosen ? { ...chosen.coordinates } : null;
 }

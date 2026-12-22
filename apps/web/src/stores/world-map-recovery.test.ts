@@ -19,8 +19,9 @@ import {
 import { holdServedWorld, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { useHeroStore } from './hero-store';
 import { useWorldMapStore } from './world-map-store';
-import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { isExplored } from '@hexoflat/engine/world/exploration-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -44,7 +45,12 @@ const tileOf = (map: HexMapModel, at: IHexCoordinates) =>
 function walkableNeighbour(map: HexMapModel, from: IHexCoordinates): IHexCoordinates {
   return getHexNeighbors(from).find((hex) => {
     const tile = tileOf(map, hex);
-    return !!tile && tile.isRevealed && !tokenIdOn(map, tile) && tile.cellType === 'ground';
+    return (
+      !!tile &&
+      isExplored(map, tile.coordinates) &&
+      !tokenIdOn(map, tile) &&
+      tile.cellType === 'ground'
+    );
   })!;
 }
 

@@ -13,11 +13,11 @@ import type { BoardOwner } from './board-owner';
 import type { ServerWorld } from './server-world';
 import { travelWorld } from './travel';
 import type { TravelArrival, TravelOutcome, TravelRun } from './travel-types';
-import { testGame } from './game-boards-test-setup';
 import { tokenIdOn, tokenOn, tokenOnBoard } from './token-commands';
 import { heroTileOn } from './hero-presence-test-setup';
 import { openBoard } from './open-board';
-import { serializeWorldDocument } from './static-board-document';
+import { heroCellOf } from './hero-presence';
+import { savedBoardOf } from './saved-board-test-setup';
 import { GameBoards } from './game-boards';
 import { presenceOn } from './board-arrival';
 import type { Presence } from '../aggregates/progress-state';
@@ -102,7 +102,7 @@ function track(
     before: move.before,
     after: journeyOf(progress),
     from: move.from,
-    landed: { board: world.locationKey, mapId: world.map.id, cell: world.heroCoordinates },
+    landed: { board: world.locationKey, mapId: world.map.id, cell: heroCellOf(world) },
     visitsBefore: move.visitsBefore,
     visitsAfter: builtLevels(table.run),
     removed: removed.map((mapId) => ({ mapId, owner: owners.get(mapId) ?? null })),
@@ -119,7 +119,7 @@ function landingOf(table: JourneyTable, move: Move, source: ServerWorld | null):
     instance: GameBoards.ofBoard(world.map).tokenById(heroId),
     standing: tile ? tokenOnBoard(world.map, heroId) : null,
     cell: at(tile?.coordinates),
-    expected: at(world.heroCoordinates),
+    expected: at(progress.presence?.coordinates),
     leftSource: crossed ? heroTileOn(source.map, heroId) === null : null,
     presence: { stored: progress.presence, token: presenceOn(world) },
     journey: { stored: journeyOf(progress), token: heroJourneyOf(progress, world) },
@@ -203,7 +203,7 @@ function rowOf(
   return {
     path,
     from: from.locationKey,
-    to: `${run.world.locationKey}@${at(run.world.heroCoordinates)} ${run.world.map.id}`,
+    to: `${run.world.locationKey}@${at(heroCellOf(run.world))} ${run.world.map.id}`,
     presence: presence
       ? `${presence.locationKey}@${at(presence.coordinates)} ${presence.mapId}`
       : 'none',
@@ -298,10 +298,10 @@ export function reload(table: JourneyTable, path: string): JourneyRow {
   const { run } = table;
   const move = moveOf(table, path, 'RELOAD');
   const from = run.world;
-  const document: unknown = JSON.parse(JSON.stringify(serializeWorldDocument(from)));
+  const saved = savedBoardOf(from);
   run.world = openBoard(
-    { kind: 'STORED', document },
-    { heroId: run.heroId, sight: run.inventory, game: testGame(), presence: run.progress.presence },
+    { kind: 'STORED', ...saved },
+    { heroId: run.heroId, sight: run.inventory, game: run.game, presence: run.progress.presence },
   );
   table.save(run.world);
   track(table, move, [], ownersOf(table), from);

@@ -1,3 +1,5 @@
+import { inTestGame } from './game-boards-test-setup';
+import { exploredKeysOf } from './exploration-test-setup';
 import { describe, expect, it } from 'vitest';
 import { FOG_NONE_DRAWING, FOG_NONE_RECIPE } from './fog-none-test-setup';
 import { prepareBoardRecipe } from '../board-setup/pipeline/prepare-board-recipe';
@@ -7,9 +9,9 @@ import { DELVE_ENTRY_MODEL } from '../content/boards/models/delve-entry';
 import { RecipeSchema } from '../content/boards/recipe-schema';
 import { staticRecipe } from '../content/boards/recipes/static-recipe';
 import { validateBoardContent } from '../content/boards/validate-board-content';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { projectWorldForClient } from './client-projection';
-import { buildServerWorld, serializeWorld, type ServerWorld } from './server-world';
+import { buildServerWorld, type ServerWorld } from './server-world';
 const SEED = 'fog-none-seed';
 const ENTRY_PARAMS = { tier: 1 };
 
@@ -20,21 +22,22 @@ function noneWorld(): ServerWorld {
       worldSeed: SEED,
       sight: NO_GEAR,
     },
-    runBoardPipeline(FOG_NONE_RECIPE, {
-      boardId: FOG_NONE_RECIPE.id,
-      seed: SEED,
-      params: ENTRY_PARAMS,
-    }),
+    inTestGame(
+      runBoardPipeline(FOG_NONE_RECIPE, {
+        boardId: FOG_NONE_RECIPE.id,
+        seed: SEED,
+        params: ENTRY_PARAMS,
+      }),
+    ),
   );
 }
 
 describe('C3 a board with fog NONE is revealed in full on build', () => {
   it('REQ-GEN-FOG-07 every cell of a NONE recipe reaches the player with full data', () => {
     const world = noneWorld();
-    const raw = serializeWorld(world);
-    expect(raw.map.tiles.every((tile) => tile.isRevealed)).toBe(true);
-    const player = projectWorldForClient(raw, 'PLAYER');
-    expect(player.cells).toEqual(projectWorldForClient(raw, 'DEV_WHOLE_BOARD').cells);
+    expect(exploredKeysOf(world.map).size).toBe(world.map.cells.length);
+    const player = projectWorldForClient(world, 'PLAYER');
+    expect(player.cells).toEqual(projectWorldForClient(world, 'DEV_WHOLE_BOARD').cells);
     expect(player.cells.every(({ kind }) => kind === 'revealed')).toBe(true);
   });
 

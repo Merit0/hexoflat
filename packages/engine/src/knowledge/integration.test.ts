@@ -1,3 +1,4 @@
+import { exploreBoard } from '../world/exploration-test-setup';
 import { describe, expect, it } from 'vitest';
 import {
   applyCommand,
@@ -11,7 +12,7 @@ import { testBoard, testGame } from '../world/game-boards-test-setup';
 
 function stateFixture(): HexEngineState {
   const map = testBoard({ id: 'world', width: 3, height: 3 });
-  for (const tile of map.cells) tile.isRevealed = true;
+  exploreBoard(map);
   return {
     map,
     heroes: {},

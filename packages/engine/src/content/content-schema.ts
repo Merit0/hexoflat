@@ -22,7 +22,6 @@ export const hexobjectKeySchema = z.string().refine(isContentKey, { message: TOK
 
 export const actionDestinationSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('WORLD'), transition: TransitionContractSchema.optional() }),
-  z.object({ type: z.literal('PORTAL') }),
   z.object({ type: z.literal('QUEST'), mapKey: z.literal(TREASURE_SEEKER_MAP_KEY) }),
   z.object({ type: z.literal('BATTLE') }),
 ]);
@@ -43,7 +42,6 @@ const enterSchema = z.discriminatedUnion('type', [
     type: z.literal('WORLD'),
     transition: TransitionContractSchema.optional(),
   }),
-  z.object({ type: z.literal('PORTAL') }),
 ]);
 
 const healSchema = z.object({
@@ -216,6 +214,12 @@ const CreatureContentSchema = z.object({
   creature: creatureSchema,
 });
 
+const HeroContentSchema = z.object({
+  ...baseContentFields,
+  dimension: locationDimensionSchema,
+  groupType: z.literal(EHexobjectGroup.HERO),
+});
+
 const ToolContentSchema = z.object({
   ...baseContentFields,
   groupType: z.literal(EHexobjectGroup.TOOL),
@@ -240,6 +244,7 @@ export const ContentDefinitionSchema = z
     ResourceContentSchema,
     LootContentSchema,
     CreatureContentSchema,
+    HeroContentSchema,
     ToolContentSchema,
     ConstructionContentSchema,
     EquipmentContentSchema,
@@ -319,6 +324,6 @@ export interface IHexobjectMeta {
     weightKG?: number;
   };
   yields?: THexYields;
-  enter?: { type: 'WORLD'; transition?: TransitionContract } | { type: 'PORTAL' };
+  enter?: { type: 'WORLD'; transition?: TransitionContract };
   heal?: { amountPerTick: number; radius?: number };
 }

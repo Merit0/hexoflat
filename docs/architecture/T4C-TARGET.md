@@ -19,7 +19,7 @@
 
 ## 3. Клітина
 
-- **3.1** Клітина має `coordinates`, `cellType` і необов’язковий `mapConnector`, а конектор з’єднує дошки на краю. Тло `background` належить дошці. До H-1 на клітині лишається `isRevealed`. [hex-tile-model.ts](../../packages/engine/src/map/models/hex-tile-model.ts)
+- **3.1** Клітина має `coordinates`, `cellType` і необов’язковий `mapConnector`, а конектор з’єднує дошки на краю. Тло `background` належить дошці. [hex-tile-model.ts](../../packages/engine/src/map/models/hex-tile-model.ts)
 - **3.2** Клітина описує лише геометрію й тип місця, без полів ігрового стану та об’єктів місцевості. Символ стіни в кресленні стає звичайною клітиною свого `cellType`. Прохідність дошки визначає лише `cellType`, зайнятість додає Placement. [build-static-board.ts](../../packages/engine/src/board-setup/build-static-board.ts#L17)
 - **3.3** Клітина й клієнтська проєкція не мають регіону. Генератор тримає регіони лише у власному плані складання `BoardPlan.regions`. [board-plan.ts](../../packages/engine/src/board-creator/board-plan.ts)
 
@@ -48,15 +48,15 @@
 
 ## 8. Дослідження
 
-- **8.1** `BoardExplorer` (ціль) має один екземпляр на дошку в межах гри, спільний для всіх гравців у кооперативі.
+- **8.1** `BoardExplorer` має один екземпляр на дошку в межах гри, спільний для всіх гравців у кооперативі. Він зберігається в `srv-exploration` за грою й дошкою, без ключа гравця. [board-explorer.ts](../../packages/engine/src/world/board-explorer.ts), [exploration-documents.ts](../../apps/api/src/world/exploration-documents.ts)
 - **8.2** Відкриті клітини статичних дощок залишаються відкритими назавжди.
-- **8.3** `reveal(cells, reason)` (ціль) приймає розкриття з будь-якого джерела.
+- **8.3** `reveal(cells, reason)` приймає розкриття з будь-якого джерела й лишається єдиним способом дослідити клітину.
 - **8.4** Вигляд закритих клітин задається одним значенням на дошку.
-- **8.5** Клітина героя завжди відкрита.
+- **8.5** Клітина героя завжди відкрита: дослідник реагує на появу й рух токена героя. [exploration.ts](../../packages/engine/src/world/exploration.ts)
 
 ## 9. Герой
 
-- **9.1** Герой є токеном, який розміщує `Croupier` (ціль, H-1).
+- **9.1** Герой є токеном, який розміщує й пересуває лише `Croupier`, а його місце читають тільки з `Placement`. [hero-presence.ts](../../packages/engine/src/world/hero-presence.ts)
 - **9.2** Веб малює героя як токен (H-2).
 
 ## 10. Сервер і веб
@@ -131,34 +131,9 @@
 
 Сім геометричних тестів генератора виконуються без токенів. Решту вилучено разом із вибором токенів у B-2.
 
-**H-1 — 17**
+**H-1 — 0**
 
-- `apps/api/src/world/delve-fog.integration.spec.ts`
-  - `fog on delve boards (real Postgres) REQ-GEN-FOG-05 the delve e2e fixtures are refused while e2e fixtures are disabled`
-  - `fog on delve boards (real Postgres) REQ-GEN-FOG-10 hidden objects stay cut on a NONE board`
-  - `fog on delve boards (real Postgres) REQ-HERO-09 the solve-entry-puzzle fixture saves presence from the hero token, and a reload stands the hero on the moved hex`
-
-- `packages/engine/src/world/hero-presence.test.ts`
-  - `REQ-HERO-01 every board change of the REQ-JR-01 matrix carries the one hero token REQ-HERO-01 in one game the hero changes boards as the same object and id`
-  - `REQ-HERO-01 every board change of the REQ-JR-01 matrix carries the one hero token REQ-HERO-01 surface: gates and edge exits`
-  - `REQ-HERO-01 every board change of the REQ-JR-01 matrix carries the one hero token REQ-HERO-01 the way up of a level that belongs to no visit`
-  - `REQ-HERO-01 every board change of the REQ-JR-01 matrix carries the one hero token REQ-HERO-01 visit: enter, descend, level up, leave, enter again`
-  - `REQ-HERO-03 presence and the journey read from the hero token REQ-HERO-03 surface: gates and edge exits`
-  - `REQ-HERO-03 presence and the journey read from the hero token REQ-HERO-03 the way up of a level that belongs to no visit`
-  - `REQ-HERO-03 presence and the journey read from the hero token REQ-HERO-03 visit: enter, descend, level up, leave, enter again`
-  - `REQ-HERO-05 the hero token moves by player steps and croupier transfers REQ-HERO-05 a board change is one croupier TOKEN_REMOVED and one TOKEN_PLACED`
-  - `REQ-HERO-05 the hero token moves by player steps and croupier transfers REQ-HERO-05 a step is one TOKEN_MOVED`
-
-- `apps/api/src/world/hero-token.integration.spec.ts`
-  - `the hero position in API answers (real Postgres) REQ-HERO-04 every endpoint that answers with the hero position answers as recorded`
-  - `the hero position in API answers (real Postgres) REQ-HERO-04 the camp place a quest returns to is the camp the hero left`
-  - `the hero position in API answers (real Postgres) REQ-HERO-07 gates keep the hero on its board`
-
-- `packages/engine/src/world/static-board-document.test.ts`
-  - `REQ-HERO-01 a redrawn static board opened again carries the hero REQ-HERO-01 the same hero object stands on the shifted cell and presence follows it`
-
-- `packages/engine/src/world/static-board-fog.test.ts`
-  - `the e2e route fixture answers from the server map routes to a free hex beside a token hidden under fog`
+Із 17 пропусків 14 повернуто до виконання, 3 вилучено: REQ-HERO-09 (головоломку входу вилучено), REQ-HERO-04 про табір після завдання (Seeker вилучено) і REQ-GEN-FOG-10 (клітина не зберігає об’єктів, межу тримають REQ-GEN-FOG-07 і сувора схема).
 
 ## 13. Відкриті борги
 
@@ -190,7 +165,7 @@
 | 3.3 Читачі регіону                        | `rg -n '\bregionId\b' packages/engine/src apps/{api,web}/src` — перелічити читачів і звірити результат із рішенням Олега                                                                                                                                                                                                                                               | B-3                              |
 | 3.4 Файли клітини з перевірки B-1         | `map/models/hex-tile-model.ts`, `map/models/hex-map-model.ts`, `boards/board-document.ts`, `boards/static-board-state.ts`, `boards/hex-map-assembly.ts`, `board-creator/board-cell-map.ts`, `board-creator/drawn-cells.ts`, `board-setup/build-static-board.ts` — звірити з 3.1 і 3.2                                                                                  | B-3                              |
 | 4.1 Окремий стек розміщення               | `rg -n 'Placement\|TokenRegistry\|TokenLayer' packages/engine/src/{world,map}` — звірити шлях дошка → клітина → стек і відсутність розміщення в даних дошки                                                                                                                                                                                                            | B-1                              |
-| 4.2 Один власник записів                  | `rg -n 'Croupier\|onlyCroupier\|registry\.(put\|take)' packages/engine/src apps/api/src` — перевірити всі точки запису                                                                                                                                                                                                                                                 | B-1                              |
+| 4.2 Один власник записів                  | `rg -n 'Croupier\|onlyCroupier\|registry\.(put\|take)' packages/engine/src apps/api/src` — перевірити всі точки запису. Межу тримає правило `import-x/no-restricted-paths` (`placementOnlyForCroupier` в `eslint.config.js`): `world/placement.ts` імпортують лише `croupier.ts` і `token-registry.ts`; `pnpm lint` падає на обході                                    | B-1                              |
 | 4.3 Стек і прихованість                   | `rg -n "'TOP'\|'COVERED'\|'ACTOR'\|conceal" packages/engine/src/{world,map}` — звірити відсутність фіксованих шарів і місце збереження прихованості                                                                                                                                                                                                                    | B-1                              |
 | 5.1 Єдина фабрика                         | `rg -n 'placeNewToken\|HexObjectFactory\.create' packages/engine/src apps/api/src -g '!*.test.ts' -g '!*.spec.ts'` — перевірити входи створення токенів                                                                                                                                                                                                                | B-1                              |
 | 5.2 Результати розміщення                 | `rg -n 'placeToken\|restoreToken\|PLACED\|REFUSED' packages/engine/src/world/croupier.ts` — перевірити тип і всі гілки результату обох операцій                                                                                                                                                                                                                        | B-1                              |
@@ -206,10 +181,10 @@
 | 8.3 Розкриття з різних джерел             | `rg -n 'BoardExplorer\|\.reveal\(\|FOG_REVEALED' packages/engine/src` — простежити виклики зі всіх джерел і передачу причини                                                                                                                                                                                                                                           | H-1                              |
 | 8.4 Один вигляд закритих клітин           | REQ-GEN-FOG-08 у `tiles-layer.sparse-map.characterization.test.ts`; `rg -n 'BoardExplorer\|fogLook' packages/engine/src apps/web/src` для звірки джерела вигляду                                                                                                                                                                                                       | H-1                              |
 | 8.5 Відкрита клітина героя                | REQ-MOVE-38; `rg -n 'revealHeroSight\|BoardExplorer' packages/engine/src/{world,map}` — простежити відкриття під час появи й переміщення                                                                                                                                                                                                                               | H-1                              |
-| 8.6 Файли туману з перевірки B-1          | `map/fog-service.ts`, `map/hero-fog.ts`, `effects/apply-effects.ts`, `world/delve-entry-puzzle.ts` — звірити, що розкриття героя йде одним шляхом; спільний дослідник лишається за 8.1–8.3                                                                                                                                                                             | H-1                              |
-| 9.1 Розміщення героя круп’є               | REQ-HERO-01 і REQ-HERO-05 у `hero-presence.test.ts` — звірити майбутнє розміщення й перенесення одного токена                                                                                                                                                                                                                                                          | H-1                              |
+| 8.6 Файли туману з перевірки B-1          | Файли `map/fog-service.ts`, `map/hero-fog.ts` і `world/delve-entry-puzzle.ts` вилучено. `rg -n "\.reveal\(" packages/engine/src -g "!*test*"` — розкриття йде лише через `BoardExplorer`                                                                                                                                                                               | H-1                              |
+| 9.1 Розміщення героя круп’є               | REQ-HERO-01 і REQ-HERO-05 у `hero-presence.test.ts` — розміщення й перенесення одного токена                                                                                                                                                                                                                                                                           | H-1                              |
 | 9.2 Малювання героя як токена             | `rg -n 'hero-layer\|heroCoordinates' apps/web/src/render` — простежити джерело й шлях малювання героя; перевірити `hero-layer.test.ts`                                                                                                                                                                                                                                 | H-2                              |
-| 9.3 Файли героя з перевірки B-1           | `world/hero-presence.ts`, `world/travel.ts`, `world/open-board.ts`, `world/world-commands.ts`, `quests/seeker-board.ts`, `quests/seeker-commands.ts` — звірити, що місце героя змінює лише круп’є                                                                                                                                                                      | H-1                              |
+| 9.3 Файли героя з перевірки B-1           | `world/hero-presence.ts`, `world/travel.ts`, `world/open-board.ts`, `world/world-commands.ts` (`quests/seeker-*` вилучено) — `hero-presence.static.test.ts` і правило ESLint з 4.2                                                                                                                                                                                     | H-1                              |
 | 10.1 Правила на сервері                   | `rg -n 'walkOnServer\|WORLD_MOVE_TO\|updateBoardSnapshot' apps/web/src apps/api/src/world` — простежити шлях команди, проєкції та малювання; перевірити межу на інших діях, відновлених у фазі                                                                                                                                                                         | H-2                              |
 | 10.2 Єдиний чистий редюсер                | `rg -n 'updateBoardSnapshot\|result\.revealed' apps/web/src` — перевірити всі шляхи застосування відповіді та відсутність мутацій аргументів редюсера                                                                                                                                                                                                                  | H-2                              |
 | 10.3 Об’єднання клієнтських форм          | REQ-WB-0A і REQ-WB-0A-FIX у `client-projection.test.ts`                                                                                                                                                                                                                                                                                                                | done                             |

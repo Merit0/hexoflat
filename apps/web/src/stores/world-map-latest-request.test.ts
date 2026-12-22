@@ -10,7 +10,6 @@ import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
-import { serializeWorld } from '@hexoflat/engine/world/server-world';
 import { apiClient } from '@/api/client';
 import { PlayerSocket, type PlayerEnvelope } from '@/services/player/player-socket';
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
@@ -23,8 +22,9 @@ import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import type { MapSwap } from './active-map-swap';
 import { useHeroStore } from './hero-store';
 import { useWorldMapStore } from './world-map-store';
-import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { isExplored } from '@hexoflat/engine/world/exploration-test-setup';
 
 const fakeRouter = vi.hoisted(() => ({
   current: null as { value: { name: string; params: { locationKey?: string } } } | null,
@@ -165,7 +165,11 @@ function freeNeighbour(map: HexMapModel, from: IHexCoordinates): IHexCoordinates
   return getHexNeighbors(from).find((at) => {
     const tile = map.cells.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
     return (
-      tile?.isRevealed && tile.cellType === 'ground' && !tokenIdOn(map, tile) && !tile.mapConnector
+      !!tile &&
+      isExplored(map, tile.coordinates) &&
+      tile.cellType === 'ground' &&
+      !tokenIdOn(map, tile) &&
+      !tile.mapConnector
     );
   })!;
 }
@@ -181,7 +185,7 @@ function showAnotherSilesiaMap(world: ReturnType<typeof useWorldMapStore>) {
   );
   world.swapMap({
     kind: 'served',
-    served: parseBoardSnapshot(projectWorldSnapshot(serializeWorld(other), 'PLAYER', [])),
+    served: parseBoardSnapshot(projectWorldSnapshot(other, 'PLAYER', [])),
   });
   return other;
 }
@@ -200,7 +204,7 @@ afterEach(() => {
 describe('MAPFIX-7 #2: the latest map request wins', () => {
   it('REQ-REG-10 a late refetch leaves the newer map installed', async () => {
     const { world, swaps } = scene('camping');
-    const old = projectWorldSnapshot(serializeWorld(fakeStoredWorldOf('camping')!), 'PLAYER', []);
+    const old = projectWorldSnapshot(fakeStoredWorldOf('camping')!, 'PLAYER', []);
     const gate = deferred();
     vi.mocked(apiClient.get).mockImplementationOnce(async () => {
       await gate.promise;

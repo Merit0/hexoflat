@@ -83,8 +83,7 @@ describe.skipIf(!inject('dbAvailable'))(
       const entered = await send(userId, heroId, 'WORLD_ENTER', { locationKey: 'camping' });
       const expeditionId = await store.ensureExpedition(kit.db, userId, heroId);
       const { mapId } = await presence(userId, heroId);
-      const raw = await store.readServerDocument(kit.db, expeditionId, `srv-world:${mapId}`);
-      const camp = support.deserializeWorld(JSON.parse(raw!));
+      const camp = await support.readStoredWorld(kit.db, expeditionId, mapId);
       const gate = fixtures.FIXTURE_GATE_AT;
       await support.storeHeroOn(kit.db, { heroId, expeditionId }, camp, {
         columnIndex: gate.columnIndex - 1,

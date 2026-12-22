@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { sha256Hex } from '@hexoflat/engine/utils/hash/sha256';
-import { fogInventory } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { fogInventory } from '@hexoflat/engine/world/hero-sight-test-setup';
 import { fakeInventoryRow } from '@/test-support/fake-player-server';
 import { fakeBoardSnapshot, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import type { BoardSnapshot } from '@/services/world/board-snapshot';

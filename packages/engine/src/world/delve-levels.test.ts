@@ -1,3 +1,4 @@
+import { heroCellOf } from './hero-presence';
 import { describe, expect, it } from 'vitest';
 import { DELVE_PROFILES } from '../content/delves';
 import { DELVE_LEVEL_KINDS } from '../delves/delve-levels';
@@ -26,7 +27,7 @@ import {
 import { type ServerWorld } from './server-world';
 import { travelWorld, type TravelRun } from './travel';
 import { stepWorld } from './world-commands';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
 import { withTestHeroBack } from './hero-presence-test-setup';
@@ -61,11 +62,11 @@ describe('REQ-DELVE-004 the way down', () => {
     const up = run.world.map.cells.find(
       (tile) => tokenOn(run.world.map, tile)?.hexobjectKey === CAVE_EXIT,
     )!;
-    expect(hexDistance(run.world.heroCoordinates!, up.coordinates)).toBe(1);
+    expect(hexDistance(heroCellOf(run.world)!, up.coordinates)).toBe(1);
     expect(out.progress.presence).toEqual({
       locationKey: 'cave',
       mapId: run.world.map.id,
-      coordinates: run.world.heroCoordinates,
+      coordinates: heroCellOf(run.world),
     });
     expect(table.create).not.toHaveBeenCalled();
   });
@@ -94,14 +95,14 @@ describe('REQ-DELVE-004 the way down', () => {
   it.skip('REQ-DELVE-004 the remembered hex of each level wins on the way up and on the way down', () => {
     const table = inside(SOUTH);
     const down = through(table, table.run, DELVE_DESCENT);
-    const above = { ...down.out.departed.heroCoordinates! };
+    const above = { ...heroCellOf(down.out.departed)! };
     const up = through(table, down.run, CAVE_EXIT);
     expect(up.run.world.map.id).toBe(table.run.world.map.id);
-    expect(up.run.world.heroCoordinates).toEqual(above);
-    const below = { ...up.out.departed.heroCoordinates! };
+    expect(heroCellOf(up.run.world)).toEqual(above);
+    const below = { ...heroCellOf(up.out.departed)! };
     const again = through(table, up.run, DELVE_DESCENT);
     expect(again.run.world.map.id).toBe(down.run.world.map.id);
-    expect(again.run.world.heroCoordinates).toEqual(below);
+    expect(heroCellOf(again.run.world)).toEqual(below);
     expect(types(again.out)).not.toContain('DELVE_LEVEL_BUILT');
   });
 
@@ -120,7 +121,7 @@ describe('REQ-DELVE-004 the way down', () => {
       table.gate.coordinates,
     );
     expect(again.destination.map.id).toBe(down.run.world.map.id);
-    expect(again.destination.heroCoordinates).toEqual(step.world.heroCoordinates);
+    expect(heroCellOf(again.destination)).toEqual(heroCellOf(step.world));
   });
 
   it('REQ-DELVE-004 a descent outside a delve leads nowhere', () => {
@@ -144,7 +145,7 @@ describe('REQ-DELVE-004 the end of a delve with several levels', () => {
     expect(run.world.map.id).toBe(table.visited[0]);
     const { out } = through(table, run, CAVE_EXIT);
     expect(out.destination.locationKey).toBe('silesia');
-    expect(hexDistance(out.destination.heroCoordinates!, table.gate.coordinates)).toBe(1);
+    expect(hexDistance(heroCellOf(out.destination)!, table.gate.coordinates)).toBe(1);
     expect([...out.removed].sort()).toEqual([...table.visited].sort());
     expect(out.progress.delves?.records).toEqual({});
   });
@@ -156,7 +157,7 @@ describe('REQ-DELVE-004 the end of a delve with several levels', () => {
     const { out } = through(table, down.run, CAVE_EXIT);
     expect(out.destination.locationKey).toBe('silesia');
     expect(types(out)).toContain('DELVE_FREED');
-    expect(hexDistance(out.destination.heroCoordinates!, table.gate.coordinates)).toBe(1);
+    expect(hexDistance(heroCellOf(out.destination)!, table.gate.coordinates)).toBe(1);
   });
 });
 
@@ -218,12 +219,12 @@ describe('REQ-DELVE-021 the retreat is free', () => {
         const world = createDelveWorld(record, HERO, NO_GEAR, testGame());
         const label = `${n}/${index} ${currentLevelOf(record).kind}`;
         const open = walkable(world);
-        const arrival = coordinateKey(world.heroCoordinates!);
+        const arrival = coordinateKey(heroCellOf(world)!);
         expect(reachedFrom(arrival, open).size, label).toBe(open.size);
         const up = world.map.cells.find(
           (tile) => tokenOn(world.map, tile)?.hexobjectKey === CAVE_EXIT,
         )!;
-        expect(hexDistance(up.coordinates, world.heroCoordinates!), label).toBe(1);
+        expect(hexDistance(up.coordinates, heroCellOf(world)!), label).toBe(1);
       }
     }
     expect([...kinds].sort()).toEqual([...DELVE_LEVEL_KINDS].sort());

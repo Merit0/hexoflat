@@ -1,3 +1,4 @@
+import { savedBoardOf } from '../world/saved-board-test-setup';
 import { describe, expect, it } from 'vitest';
 import { EDimension } from '../dimensions/dimensions';
 import { LOCATION_DIMENSIONS } from '../registry/location-key';
@@ -5,41 +6,10 @@ import { ALL_QUESTS } from './all-quests';
 import { QuestDefinitionSchema, questDimension } from './quest-definition';
 import { applyQuestEvents, planClaim } from './quest-log';
 import { event, inventoryWith, progressWith, AT_BOARD } from './quest-test-setup';
-import { serializeWorld } from '../world/server-world';
 import { createServerWorld } from '../world/hero-presence-test-setup';
 import { installQuestEntrances } from './world-entrances';
-import { enterQuest } from './seeker-actions';
-import { cloneWorldField } from './cloned-field';
-import { discBoard, seekerProgress } from './seeker-test-setup';
-import { parseQuestRun } from './quest-state';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from '../world/hero-sight-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
-
-describe('quest run source', () => {
-  it('captures the authored source for new expeditions even without a copied field', () => {
-    const board = discBoard();
-    const quest = {
-      ...ALL_QUESTS['seeker-1'],
-      locations: ['cave' as const],
-      mapObjectPlacement: undefined,
-    };
-    const result = enterQuest(seekerProgress('seeker-1'), {
-      questId: 'seeker-1',
-      catalogue: { 'seeker-1': quest },
-      seed: 'scope',
-      board,
-      start: board.start,
-      atBoard: true,
-      hasRun: false,
-    });
-    expect(result.ok).toBe(true);
-    if (result.ok) {
-      const saved = parseQuestRun(JSON.parse(JSON.stringify(result.run)));
-      expect(saved.dropContext).toEqual({ tokenType: 'gloom', mapTier: 1 });
-      expect(saved.dropContext.tokenType).toBe('gloom');
-    }
-  });
-});
 
 describe('quest execution dimensions', () => {
   it('requires one dimension and existing execution locations on every quest', () => {
@@ -106,7 +76,8 @@ describe('quest execution dimensions', () => {
 
   it('rejects placing an Earth quest entrance in the dungeon before changing the world', () => {
     const world = createServerWorld('cave', 'cave-quest', 'scope', 'hero', NO_GEAR, testGame());
-    const progress = seekerProgress('seeker-1');
+    const progress = progressWith(50);
+    progress.quests.active = [{ questId: 'seeker-1', progress: 0, state: 'active' }];
     const quest = {
       ...ALL_QUESTS['seeker-1'],
       mapObjectPlacement: {
@@ -114,26 +85,10 @@ describe('quest execution dimensions', () => {
         targetMap: 'cave' as const,
       },
     };
-    const before = serializeWorld(world);
+    const before = savedBoardOf(world);
     expect(() => installQuestEntrances(world, progress, { 'seeker-1': quest })).toThrow(
       /placement/,
     );
-    expect(serializeWorld(world)).toEqual(before);
-  });
-
-  it('refuses running an Earth expedition against an Underworld field', () => {
-    const world = createServerWorld('cave', 'cave-quest', 'scope', 'hero', NO_GEAR, testGame());
-    const board = discBoard();
-    const result = enterQuest(seekerProgress('seeker-1'), {
-      questId: 'seeker-1',
-      catalogue: ALL_QUESTS,
-      seed: 'scope',
-      board,
-      start: board.start,
-      field: cloneWorldField(world, world.heroCoordinates!),
-      atBoard: true,
-      hasRun: false,
-    });
-    expect(result).toMatchObject({ ok: false, reason: 'NOT_AT_BOARD' });
+    expect(savedBoardOf(world)).toEqual(before);
   });
 });

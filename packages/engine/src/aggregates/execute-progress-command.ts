@@ -4,15 +4,14 @@ import { applyKnowledgeCommand } from '../knowledge/reducer';
 import type { KnowledgeContext } from '../knowledge/commands';
 import { standsAtCampBook } from '../knowledge/camp-book';
 import { MapRegistry } from '../registry/world-map-registry';
-import { CAMP_LOCATION, isCampLocation } from '../registry/location-key';
+import { CAMP_LOCATION } from '../registry/location-key';
 import { applyResetSkills } from '../skills/reset-skills';
 import { applySacrificeToSkill } from '../skills/sacrifice-skill';
 import { willZoneCharges } from '../knowledge/will-zone';
-import { grantWill, spendWill, willRejected } from '../knowledge/will';
-import { getPortalAbility } from '../skills/skill-rules';
-import { coordinateKey, hexDistance } from '../utils/hex-utils';
+import { grantWill } from '../knowledge/will';
+import { hexDistance } from '../utils/hex-utils';
 import type { PlayerCommand } from './player-commands';
-import { worldPresenceOf, type Presence, type ProgressState } from './progress-state';
+import type { Presence, ProgressState } from './progress-state';
 import type { InventoryState } from '../inventory/inventory-state';
 import { resolveHeroStats } from '../tokens/equipment/hero-stats';
 import { stepWillContext } from '../knowledge/math';
@@ -50,38 +49,6 @@ export function serverKnowledgeContext(presence: Presence | null): KnowledgeCont
   };
 }
 
-function refuse(heroId: string, reason: string, ref: string): ProgressOutcome {
-  return {
-    ok: false,
-    code: reason,
-    events: [willRejected(heroId, reason as never, ref)],
-  };
-}
-
-function spendFor(
-  progress: ProgressState,
-  command: Extract<PlayerCommand, { type: 'SPEND_WILL' }>,
-  ctx: KnowledgeContext,
-): ProgressOutcome {
-  const { heroId, revision, spend } = command.payload;
-  const { knowledge } = progress;
-  const ref = `portal:${coordinateKey(spend.target)}`;
-  if (heroId !== knowledge.heroId) return refuse(heroId, 'WRONG_HERO', ref);
-  if (revision !== knowledge.revision) return refuse(heroId, 'STALE_REVISION', ref);
-
-  if (isCampLocation(ctx.locationKey)) return refuse(heroId, 'IN_CAMPING', ref);
-  const ability = getPortalAbility(knowledge.skills);
-  if (!ability.unlocked) return refuse(heroId, 'NOT_AN_ANGEL', ref);
-  const cost = ability.willCost;
-  const reason = 'action';
-  if (cost === 0) return { ok: true, progress, events: [] };
-
-  const spent = spendWill(knowledge, cost, reason, ref);
-  if (!spent.ok) return { ok: false, code: 'INSUFFICIENT_WILL', events: spent.events };
-  knowledge.revision += 1;
-  return { ok: true, progress, events: spent.events };
-}
-
 export function executeProgressCommand(
   progress: ProgressState,
   command: PlayerCommand,
@@ -89,7 +56,7 @@ export function executeProgressCommand(
   inventory?: InventoryState,
 ): ProgressOutcome | null {
   const next: ProgressState = structuredClone(progress);
-  const presence = worldPresenceOf(next);
+  const { presence } = next;
   const ctx = serverKnowledgeContext(presence);
   const stats = resolveHeroStats(Object.values(inventory?.equip ?? {}));
   ctx.answerWillReward = stats.answerWillReward;
@@ -149,8 +116,6 @@ export function executeProgressCommand(
     case 'RESET_SKILLS':
       events = applyResetSkills(next.knowledge, ctx, command.payload);
       break;
-    case 'SPEND_WILL':
-      return spendFor(next, command, ctx);
     case 'DEV_GRANT_WILL': {
       if (!devAllowed) return { ok: false, code: 'FORBIDDEN', events: [] };
       const { heroId, revision, amount } = command.payload;

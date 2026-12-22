@@ -1,3 +1,4 @@
+import { exploreCells, exploredKeysOf } from '../world/exploration-test-setup';
 import { describe, expect, it } from 'vitest';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
@@ -17,7 +18,7 @@ import { testBoard, putTestToken, testGame } from '../world/game-boards-test-set
 function buildState(): HexEngineState {
   const map = testBoard({ id: 'snapshot-test', width: 2, height: 2 });
   const tile = map.cells[0];
-  tile.isRevealed = true;
+  exploreCells(map, tile.coordinates);
   putTestToken(
     map,
     tile,
@@ -48,6 +49,14 @@ describe('snapshot: serializeState / deserializeState', () => {
     expect(restored.heroes).toEqual(state.heroes);
   });
 
+  it('round-trips the explored cells', () => {
+    const state = buildState();
+
+    const restored = deserializeState(serializeState(state), testGame());
+
+    expect(exploredKeysOf(restored.map)).toEqual(exploredKeysOf(state.map));
+  });
+
   it('stamps the current content version on the payload', () => {
     const payload = serializeState(buildState());
 
@@ -68,8 +77,8 @@ describe('snapshot: serializeState / deserializeState', () => {
   it('REQ-SAVE-24 refuses old snapshot versions even with a valid checksum', () => {
     const state = buildState();
     const stored = (version: number) => {
-      const { board, map, heroes, rngState } = serializeState(state);
-      const old = { version, board, map, heroes };
+      const { board, map, explored, heroes, rngState } = serializeState(state);
+      const old = { version, board, map, explored, heroes };
       return { ...old, checksum: sha256Hex(JSON.stringify(old)), rngState };
     };
 

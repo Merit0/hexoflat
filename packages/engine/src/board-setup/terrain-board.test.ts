@@ -1,6 +1,8 @@
+import { boardCellsWithTokens } from '../world/token-commands';
+import { exploreBoard } from '../world/exploration-test-setup';
 import { EDimension } from '../dimensions/dimensions';
 import { describe, expect, it } from 'vitest';
-import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
+import type { ISerializedHexMap } from '../map/models/hex-map-model';
 import { findShortestPath } from '../hero-movement/pathfinding-service';
 import type { StaticBoardDrawing } from '../content/boards/schemas';
 import { staticRecipe } from '../content/boards/recipes/static-recipe';
@@ -8,7 +10,7 @@ import { buildStaticBoard } from './build-static-board';
 import { lintStaticDrawing } from './board-linter';
 import { runBoardPipeline } from './pipeline/run-board-pipeline';
 import { serializeStaticBoardDrawing } from './static-board-serializer';
-import { testTokens } from '../world/game-boards-test-setup';
+import { inTestGame, testTokens } from '../world/game-boards-test-setup';
 import { boardFromJson } from '../world/game-boards';
 
 function drawing(rows: string[], legend: StaticBoardDrawing['legend'] = {}): StaticBoardDrawing {
@@ -22,10 +24,6 @@ const RIVER = drawing([
   ' . . . . . . .',
   '. . . = . . .',
 ]);
-
-function revealAll(map: HexMapModel): void {
-  for (const tile of map.cells) tile.isRevealed = true;
-}
 
 describe('terrain on boards', () => {
   it('buildStaticBoard reads ^ and = into tile terrain and leaves other tiles ground', () => {
@@ -43,11 +41,11 @@ describe('terrain on boards', () => {
   });
 
   it('pathfinding goes around water through the only gap', () => {
-    const { map } = buildStaticBoard(RIVER);
-    revealAll(map);
+    const { map } = inTestGame(buildStaticBoard(RIVER));
+    exploreBoard(map);
 
     const path = findShortestPath(
-      map,
+      boardCellsWithTokens(map),
       { columnIndex: 0, rowIndex: 0 },
       { columnIndex: 6, rowIndex: 0 },
     );
@@ -65,12 +63,16 @@ describe('terrain on boards', () => {
   });
 
   it('pathfinding refuses to end on a mountain or water tile', () => {
-    const { map } = buildStaticBoard(drawing(['. ^ =']));
-    revealAll(map);
+    const { map } = inTestGame(buildStaticBoard(drawing(['. ^ ='])));
+    exploreBoard(map);
     const start = { columnIndex: 0, rowIndex: 0 };
 
-    expect(findShortestPath(map, start, { columnIndex: 1, rowIndex: 0 })).toBeNull();
-    expect(findShortestPath(map, start, { columnIndex: 2, rowIndex: 0 })).toBeNull();
+    expect(
+      findShortestPath(boardCellsWithTokens(map), start, { columnIndex: 1, rowIndex: 0 }),
+    ).toBeNull();
+    expect(
+      findShortestPath(boardCellsWithTokens(map), start, { columnIndex: 2, rowIndex: 0 }),
+    ).toBeNull();
   });
 
   it('terrain survives toJSON/fromJSON and old saves without terrain load as ground', () => {

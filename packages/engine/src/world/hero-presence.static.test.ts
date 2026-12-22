@@ -6,17 +6,25 @@ import { describe, expect, it } from 'vitest';
 
 const ENGINE = fileURLToPath(new URL('../', import.meta.url));
 const TEST_FILE = /\.(test|spec)\.ts$|-test-setup\.ts$/;
-const FIELD = 'heroCoordinates';
+const FIELD = 'returnHex';
 
 const RETURN_READS: Record<string, string> = {
   'world/hero-presence.ts returnHexOf': 'where to return: the one accessor',
-  'world/hero-presence.ts placeHeroOn': 'where to return: a carried hero on a reopened board',
-  'world/open-board.ts presenceCellOf': 'where to return: the arrival cell of an opened board',
+  'world/open-board.ts openBoard': 'where to return: the arrival cell of an opened board',
   'world/travel.ts arrivalHex': 'where to return: a held delve level and the arrival fallback',
-  'world/server-world.ts hydrateWorld': 'where to return: read from the document',
+  'world/board-world-document.ts writeBoardWorld': 'where to return: written to the document',
   'world/board-world-document.ts readBoardWorld': 'where to return: read from the document',
+  'world/static-board-document.ts serializeWorldDocument':
+    'where to return: written to the document',
   'world/static-board-document.ts loadStaticWorld': 'where to return: read from the document',
 };
+const HERO_MOVES = [
+  'world/hero-presence.ts putHero',
+  'world/open-board.ts openBoard',
+  'world/travel.ts travelWorld',
+  'world/world-commands.ts actPlayer',
+  'world/world-commands.ts arriveAt',
+];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
@@ -62,8 +70,9 @@ function fieldRead(node: ts.Node): boolean {
   );
 }
 
-function seatCall(node: ts.Node): boolean {
-  return ts.isCallExpression(node) && node.expression.getText() === 'seatHero';
+function heroMove(node: ts.Node): boolean {
+  if (!ts.isCallExpression(node)) return false;
+  return /(^|\.)(moveHero|placeHero)$/.test(node.expression.getText());
 }
 
 function sitesOf(path: string, text: string, found: (node: ts.Node) => boolean): string[] {
@@ -81,23 +90,24 @@ const scanned = (found: (node: ts.Node) => boolean) => [
   ...new Set(PRODUCTION.flatMap(({ path, text }) => sitesOf(path, text, found))),
 ];
 
-describe('REQ-HERO-06 outside battle the engine never seats the hero at a command boundary', () => {
-  it('REQ-HERO-06 no command boundary seats a hero', () => {
-    expect(scanned(seatCall)).toEqual([]);
-  });
-
-  it.skip('REQ-HERO-06 heroCoordinates is read only as where to return or on a battle path', () => {
+describe('REQ-HERO-06 the place of the hero is read from the hero token', () => {
+  it('REQ-HERO-06 the return hex is read only as where to return', () => {
     expect(scanned(fieldRead).sort()).toEqual(Object.keys(RETURN_READS).sort());
   });
 
-  it('REQ-HERO-06 the scan finds reads, destructuring and seating, not writes', () => {
+  it('REQ-HERO-06 the hero moves only when a board opens, on a step and on a crossing', () => {
+    expect(scanned(heroMove).sort()).toEqual(HERO_MOVES);
+  });
+
+  it('REQ-HERO-06 the scan finds reads, destructuring and moves, not writes', () => {
     const probe = [
-      'function a(world) { return world.heroCoordinates; }',
-      'function b(world) { world.heroCoordinates = null; }',
-      'function c(doc) { const { heroCoordinates } = doc; return heroCoordinates; }',
-      'const d = (board) => seatHero(board, "h");',
+      'function a(world) { return world.returnHex; }',
+      'function b(world) { world.returnHex = null; }',
+      'function c(doc) { const { returnHex } = doc; return returnHex; }',
+      'const d = (board) => moveHero(board, hero, at);',
+      'const e = (croupier) => croupier.placeHero(board, at, "h");',
     ].join('\n');
     expect(sitesOf('probe.ts', probe, fieldRead)).toEqual(['probe.ts a', 'probe.ts c']);
-    expect(sitesOf('probe.ts', probe, seatCall)).toEqual(['probe.ts d']);
+    expect(sitesOf('probe.ts', probe, heroMove)).toEqual(['probe.ts d', 'probe.ts e']);
   });
 });

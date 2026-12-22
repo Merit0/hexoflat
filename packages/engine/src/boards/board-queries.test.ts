@@ -9,7 +9,6 @@ import {
   HERO_ARRIVAL,
   HERO_STEP,
   isCell,
-  seenByHero,
   terrainPassable,
   type BoardCell,
   type BoardCells,
@@ -20,9 +19,11 @@ const alwaysFirst = () => 0;
 const alwaysLast = () => 0.999;
 const occupied = { isOccupied: () => true };
 const vacant = { isOccupied: () => false };
+const explored = { isExplored: () => true };
+const hidden = { isExplored: () => false };
 
 function cell(overrides: Partial<BoardCell> = {}): BoardCell {
-  return { coordinates: AT, isRevealed: true, cellType: 'ground', ...overrides };
+  return { coordinates: AT, cellType: 'ground', ...overrides };
 }
 
 function boardOf(
@@ -66,26 +67,21 @@ describe('board queries: each condition', () => {
     expect(asked).toEqual([[at, 'AI']]);
   });
 
-  it('seenByHero: only a revealed cell is seen', () => {
-    expect(seenByHero(cell())).toBe(true);
-    expect(seenByHero(cell({ isRevealed: false }))).toBe(false);
-  });
-
   it('canEnter: no cell is never enterable', () => {
-    expect(canEnter(undefined, HERO_STEP)).toBe(false);
+    expect(canEnter(undefined, HERO_STEP, explored)).toBe(false);
     expect(canEnter(null, HERO_ARRIVAL)).toBe(false);
   });
 
-  it('canEnter HERO_STEP: needs a seen cell, passable terrain and no occupant', () => {
-    expect(canEnter(cell(), HERO_STEP)).toBe(true);
-    expect(canEnter(cell({ isRevealed: false }), HERO_STEP)).toBe(false);
-    expect(canEnter(cell({ cellType: 'water' }), HERO_STEP)).toBe(false);
-    expect(canEnter(cell(), HERO_STEP, occupied)).toBe(false);
-    expect(canEnter(cell(), HERO_STEP, vacant)).toBe(true);
+  it('canEnter HERO_STEP: needs an explored cell, passable terrain and no occupant', () => {
+    expect(canEnter(cell(), HERO_STEP, explored)).toBe(true);
+    expect(canEnter(cell(), HERO_STEP, hidden)).toBe(false);
+    expect(canEnter(cell({ cellType: 'water' }), HERO_STEP, explored)).toBe(false);
+    expect(canEnter(cell(), HERO_STEP, { ...explored, ...occupied })).toBe(false);
+    expect(canEnter(cell(), HERO_STEP, { ...explored, ...vacant })).toBe(true);
   });
 
   it('canEnter HERO_ARRIVAL: the same conditions without the fog rule', () => {
-    expect(canEnter(cell({ isRevealed: false }), HERO_ARRIVAL)).toBe(true);
+    expect(canEnter(cell(), HERO_ARRIVAL)).toBe(true);
     expect(canEnter(cell({ cellType: 'mountain' }), HERO_ARRIVAL)).toBe(false);
     expect(canEnter(cell(), HERO_ARRIVAL, occupied)).toBe(false);
   });

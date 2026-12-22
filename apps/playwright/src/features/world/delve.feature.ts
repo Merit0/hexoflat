@@ -1,5 +1,4 @@
 import { coordinateKey } from '@framework/coordinate-key';
-import { unavailableTokenFixture } from '@framework/test-api';
 import { expect } from '@playwright/test';
 import { BaseFeature } from '@framework/base-feature';
 import { CampingMapPage } from '@pages/camping-map.page';
@@ -101,32 +100,6 @@ export class DelveFeature extends BaseFeature {
     });
   }
 
-  async solveSecretPath(): Promise<void> {
-    await this.step('Follow the numbers on level 1 and uncover the descent', async () => {
-      await this.map.hexBoard.verifyServerTileCountWithKey('delve-entry-quest', 0);
-      await this.map.hexBoard.verifyServerTileCountWithKey('delve-descent', 0);
-      const origin = await this.readVisit();
-      await this.walkSecretPath(false);
-      expect((await this.readVisit()).mapId).toBe(origin.mapId);
-      await this.verifyLevel(1);
-      const descent = await this.map.hexBoard.requireSingleTileWithKey('delve-descent');
-      await this.map.hexBoard.verifyHeroBesideTile(descent);
-    });
-  }
-
-  async failSecretPath(): Promise<void> {
-    await this.step('Finish the wrong route and see the optional enemy', async () => {
-      const origin = await this.readVisit();
-      await this.walkSecretPath(true);
-      await this.map.actionAlertBanner.verifyIsVisibleMatching(
-        /secret path is lost|Таємний шлях втрачено/i,
-      );
-      await this.map.hexBoard.verifyServerTileCountWithKey('delve-descent', 0);
-      await this.map.hexBoard.requireSingleTileWithKey('lone-skeleton');
-      expect((await this.readVisit()).mapId).toBe(origin.mapId);
-    });
-  }
-
   async ascend(): Promise<void> {
     await this.step('Use the free way up and return to level 1', async () => {
       const gate = await this.map.hexBoard.requireSingleTileWithKey('cave-exit');
@@ -189,10 +162,6 @@ export class DelveFeature extends BaseFeature {
         )
         .toBe(status);
     });
-  }
-
-  private async walkSecretPath(lose: boolean): Promise<void> {
-    return unavailableTokenFixture(lose ? 'wrong secret path choices' : 'secret path choices');
   }
 
   private async tryToEnter(entrance: DelveEntranceToken): Promise<void> {

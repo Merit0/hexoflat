@@ -24,7 +24,6 @@ const STATE_WRITERS: Record<string, string> = {
   'world/hydrate-token.ts built.construction.isLocked = savedLock(':
     'an unplaced token being built',
   'map/models/hex-map-model.ts this.id = requireBoardId(spec.id)': 'not a token',
-  'quests/trail.ts stats.attempts = attempt + 1': 'not a token',
   "models/user-model.ts this.id = ''": 'not a token',
   'models/user-model.ts this.id = id': 'not a token',
 };
@@ -177,7 +176,7 @@ describe('REQ-CMD-07 a placed token changes only through the croupier', () => {
       'squad.creature.guards = id;',
       'Object.assign(live, saved);',
       'overrides.guards = id;',
-      'tile.isRevealed = true;',
+      'tile.cellType = next;',
     ].join('\n');
     expect(scan('probe.ts', probe, stateWrite).map((hit) => hit.split(' ')[0])).toEqual([
       'probe.ts:1',

@@ -13,9 +13,6 @@ import { generateQuestOffers, type QuestGenerationInput } from './quest-generato
 import { applyQuestEvents } from './quest-log';
 import { questDefinitionFor } from './quest-lookup';
 import { questOfferSchema } from './quest-offer';
-import { seekerFieldView } from './cloned-field';
-import { enterQuest } from './seeker-actions';
-import { generatedEntrance } from './seeker-entrance-setup';
 import { counting, event } from './quest-test-setup';
 import { questSellValue } from './quests.content';
 import { questGenerationFailures } from './validate-quest-generation';
@@ -236,7 +233,7 @@ describe('generated quest execution and persistence', () => {
   it('loads old active quests and round trips the exact generated definition by offer ID', () => {
     const empty = emptyProgressState(input.heroId);
     const active = { questId: 'woodcutter', state: 'active' as const, progress: 0 };
-    const old = readAggregate('progress', 19, { ...empty, quests: { active: [active], done: {} } });
+    const old = readAggregate('progress', 20, { ...empty, quests: { active: [active], done: {} } });
     expect(questDefinitionFor(old.quests, active.questId)).toBe(ALL_QUESTS.woodcutter);
     const offer = generateQuestOffers(input, { profiles: [wood] }).find(
       ({ variantId }) => variantId === 'evening-kindling',
@@ -275,46 +272,6 @@ describe('generated quest execution and persistence', () => {
     for (const offer of offers) {
       expect(offer.templateId).toBe(template.id);
       expect(offer.definition.objective).toMatchObject({ kind: 'count', event: 'WORLD_STEPPED' });
-    }
-  });
-
-  it('builds trails for every generated Seeker variant with its saved length and loot table', () => {
-    const offers = generateQuestOffers(
-      {
-        ...input,
-        locationDropContexts: { silesia: earth },
-        log: { active: [], done: { 'seeker-1': 1, 'seeker-2': 1 } },
-      },
-      { profiles: QUEST_GENERATION_PROFILES.filter(({ category }) => category === 'exp') },
-    );
-    expect(offers).toHaveLength(6);
-    for (const offer of offers) {
-      const objective = offer.definition.objective;
-      if (objective.kind !== 'expedition') throw new Error('expected expedition');
-      const progress = emptyProgressState(input.heroId);
-      progress.quests = {
-        ...progress.quests,
-        offers: [offer],
-        active: [{ questId: offer.id, state: 'active', progress: 0 }],
-      };
-      for (let i = 0; i < 40; i++) {
-        const seed = `offer-field:${i}`;
-        const { field, start } = generatedEntrance(seed);
-        const result = enterQuest(progress, {
-          questId: offer.id,
-          catalogue: { [offer.id]: offer.definition },
-          board: seekerFieldView(field),
-          field,
-          start,
-          seed,
-          atBoard: true,
-          hasRun: false,
-        });
-        expect(result.ok, `${offer.variantId}, seed ${i}`).toBe(true);
-        if (!result.ok) continue;
-        expect(result.run.trail).toHaveLength(objective.params.steps);
-        expect(result.run.chestLootTableId).toBe(objective.params.chestLootTableId);
-      }
     }
   });
 });

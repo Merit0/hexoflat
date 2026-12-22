@@ -1,9 +1,9 @@
+import { reloadedWorld } from '../world/saved-board-test-setup';
 import { describe, expect, it } from 'vitest';
 import { executePlayerCommand, PLAYER_COMMAND_SCHEMAS, type PlayerCommand } from '../aggregates';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { containerStateSchema } from '../containers/container';
 import { HexObjectFactory } from '../factory/hex-object-factory';
-import { deserializeWorld, serializeWorld } from '../world/server-world';
 import { createServerWorld } from '../world/hero-presence-test-setup';
 import { planBuy } from '../trade/plan-buy';
 import { planList, planUnlist } from '../trade/plan-listing';
@@ -17,7 +17,7 @@ import { ETokenType } from '../abstraction/hexobject-abstraction';
 import type { InventoryState } from '../inventory/inventory-state';
 import { createTokenFactory } from './factory/create-token-factory';
 import type { ItemToken } from './token-schema';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from '../world/hero-sight-test-setup';
 import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
 import { tokenIdOn, tokenOn } from '../world/token-commands';
@@ -125,7 +125,7 @@ describe('a token keeps its data wherever the item goes (LG5a, D1)', () => {
         token: swordToken(),
       }),
     );
-    const loaded = deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), testGame());
+    const loaded = reloadedWorld(world);
     const again = loaded.map.cells.find(
       (t) =>
         t.coordinates.columnIndex === tile.coordinates.columnIndex &&

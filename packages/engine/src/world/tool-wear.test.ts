@@ -1,10 +1,11 @@
+import { heroCellOf } from './hero-presence';
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { emptyInventoryState, mintItem, type InventoryState } from '../inventory/inventory-state';
 import { fixtureTokenId } from './token-ids-test-setup';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { testItemToken } from '../tokens/item-token-test-setup';
 import { hexDistance } from '../utils/hex-utils';
 import { putTestToken, testGame } from './game-boards-test-setup';
@@ -32,7 +33,7 @@ function start(
     (tile) =>
       tile.cellType === 'ground' &&
       tokenIdOn(world.map, tile) === null &&
-      hexDistance(tile.coordinates, world.heroCoordinates!) === 1,
+      hexDistance(tile.coordinates, heroCellOf(world)!) === 1,
   )!;
   const at = tile.coordinates;
   putTestToken(world.map, tile, HexObjectFactory.create(fixtureTokenId(target, at), target));

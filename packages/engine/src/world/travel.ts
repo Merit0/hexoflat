@@ -1,4 +1,3 @@
-import { secretPathFailed } from '../delves/secret-path';
 import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
 import { DELVE_PROFILES, type DelveProfile } from '../content/delves';
 import {
@@ -19,7 +18,8 @@ import { gameDayAt } from '../game-day/game-day';
 import { discardClosedDelveKeys } from '../delves/delve-keys';
 import type { InventoryState } from '../inventory/inventory-state';
 import type { ProgressState } from '../aggregates/progress-state';
-import { revealForHero } from './hero-sight-reveal';
+import { fogRevealedSince } from './fog-events';
+import { explorerOf } from './game-boards';
 import { freeCellNear } from '../boards/board-queries';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { HexTileModel } from '../map/models/hex-tile-model';
@@ -30,7 +30,6 @@ import { assertNever } from '../utils/assert-never';
 import { deriveStream } from '../utils/random-seeded';
 import { coordinateKey } from '../utils/hex-utils';
 import { createDelveWorld } from './delve-world';
-import { ensureDelveEntryPuzzle } from './delve-entry-puzzle';
 import { findArrivalHex, findEntryHex } from './hero-placement';
 import { presenceOn, requireArrival } from './board-arrival';
 import {
@@ -40,7 +39,7 @@ import {
   visitExitOf,
   type JourneyFrame,
 } from './journey';
-import { carryHero, heroCellOf } from './hero-presence';
+import { heroCellOf, moveHero } from './hero-presence';
 import type { ServerWorld } from './server-world';
 import type { WorldEffect } from './server-ports';
 import type { TravelOutcome, TravelRun, TravelVia } from './travel-types';
@@ -109,7 +108,6 @@ function passVisit(run: TravelRun, tile: HexTileModel, command: VisitCommand): D
   const ctx: DelveContext = {
     dayId: gameDayAt(progress.day, now).day.id,
     delveAccess: run.delveAccess,
-    entryPuzzleFailed: secretPathFailed(world.entryPuzzle),
     mapId: world.map.id,
     secret: world.worldSeed,
     profile: entranceProfile(tokenOn(world.map, tile)),
@@ -221,9 +219,7 @@ function destinationOf(run: TravelRun, route: Route): ServerWorld | null {
   if (!entered) return isSurfaceLocation(to) ? (run.loadStored(to) ?? run.create(to)) : null;
   if (entered.fresh) return createDelveWorld(entered.record, run.heroId, run.inventory, run.game);
   const mapId = heldLevelId(route);
-  const world = mapId ? run.loadById(mapId) : null;
-  if (world) ensureDelveEntryPuzzle(world, entered.record);
-  return world;
+  return mapId ? run.loadById(mapId) : null;
 }
 
 function seamArrival(
@@ -244,8 +240,7 @@ function arrivalHex(
   const random = () => deriveStream(destination.worldSeed, `arrive:${progress.steps}`);
   const cameFrom = run.world.locationKey === to ? undefined : run.world.locationKey;
   const beside = back?.cell ? freeCellNear(destination.map, back.cell, random()) : null;
-  const resumed =
-    entered && (!entered.fresh || destination.entryPuzzle) ? destination.heroCoordinates : null;
+  const resumed = entered && !entered.fresh ? destination.returnHex : null;
   const found =
     beside ??
     resumed ??
@@ -253,7 +248,7 @@ function arrivalHex(
       ? (seamArrival(destination, arrivalSide, crossedAt) ??
         findArrivalHex(destination.map, arrivalSide, random()))
       : findEntryHex(destination.map, to, random(), cameFrom));
-  return { ...requireArrival(found ?? destination.heroCoordinates, 'TRAVEL', destination) };
+  return { ...requireArrival(found ?? destination.returnHex, 'TRAVEL', destination) };
 }
 
 export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
@@ -269,9 +264,10 @@ export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
   const destination = destinationOf(run, route);
   if (!destination) return refuse('NO_WORLD');
   const arrival = arrivalHex(run, route, destination);
-  departed.heroCoordinates = { ...(route.resting ?? position) };
-  carryHero(destination, arrival);
-  const fog = revealForHero(destination, arrival, inventory, 'arrival');
+  departed.returnHex = { ...(route.resting ?? position) };
+  const { revealCount } = explorerOf(destination.map);
+  moveHero(destination, { id: heroId, sight: inventory }, arrival);
+  const fog = fogRevealedSince(destination, revealCount);
 
   if (departed.locationKey !== to && countsAsTrip(MapRegistry.get(to).boardKind))
     progress.trips += 1;

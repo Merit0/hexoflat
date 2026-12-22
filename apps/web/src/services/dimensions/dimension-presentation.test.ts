@@ -6,14 +6,12 @@ import { resolveItemTooltip } from '@hexoflat/engine/utils/inventory/item-toolti
 import { baseTestToken, uniqueTestToken } from '@/test-support/token-fixtures';
 import { withToken } from '@/composables/use-item-tooltip';
 import { buildHexInfo } from '@/services/hex-info/build-hex-info';
-import { EMPTY_FIELD } from '@/services/quests/quest-field-model';
-import { questHoverObject } from '@/services/quests/quest-hover-object';
+import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { getObjectLightName } from '@/render/light';
 import { i18n } from '@/i18n';
 import DimensionLabel from '@/components/gui/dimension-label.vue';
 
 const t = (key: string) => key;
-const hex = { columnIndex: 1, rowIndex: 1 };
 
 describe('dimension presentation uses the concrete token', () => {
   it.each([
@@ -21,10 +19,7 @@ describe('dimension presentation uses the concrete token', () => {
     [ETokenType.SPARK, EDimension.HEAVEN],
   ])('retains %s ownership through field and tooltip presentation', (tokenType, dimension) => {
     const token = baseTestToken('sword', tokenType);
-    const object = questHoverObject(
-      { ...EMPTY_FIELD, ground: [{ hex, itemKey: 'sword', amount: 1, token }] },
-      hex,
-    )!;
+    const object = HexObjectFactory.create('field-token', 'sword', { token });
     expect(object.token).toEqual(token);
     expect(buildHexInfo(object, 'Gear', t, () => false).dimension).toBe(dimension);
     expect(getObjectLightName(object)).toBe(tokenType);
@@ -35,10 +30,7 @@ describe('dimension presentation uses the concrete token', () => {
     const alien = uniqueTestToken('last-verdict');
     const view = withToken(resolveItemTooltip('sword'), alien);
     expect(view).toMatchObject({ dimension: EDimension.NOWHERE, lightName: 'alien' });
-    const coin = questHoverObject(
-      { ...EMPTY_FIELD, ground: [{ hex, itemKey: 'coins', amount: 7 }] },
-      hex,
-    )!;
+    const coin = HexObjectFactory.create('field-token', 'coins', { quantity: 7 });
     expect(buildHexInfo(coin, 'Loot', t, () => false).dimension).toBe(EDimension.EARTH);
     expect(getObjectLightName(coin)).toBeNull();
   });

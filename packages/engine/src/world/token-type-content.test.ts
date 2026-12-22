@@ -1,8 +1,9 @@
+import { heroCellOf } from './hero-presence';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { CONTENT, type TContentCatalogue } from '../content/content-map';
 import { hexobjectKeySchema, type TContentEntry } from '../content/content-schema';
@@ -196,7 +197,7 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
     );
     if (!out.ok) throw new Error(out.code);
     expect(out.destination.locationKey).toBe(FIXTURE_BOARD);
-    expect(out.destination.heroCoordinates).toEqual(FIXTURE_ARRIVAL);
+    expect(heroCellOf(out.destination)).toEqual(FIXTURE_ARRIVAL);
     expect(out.progress.presence?.coordinates).toEqual(FIXTURE_ARRIVAL);
   });
 

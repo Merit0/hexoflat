@@ -16,7 +16,7 @@ const STANDABLE = HEXOBJECT_KEYS.GRAVE;
 const GATE = HEXOBJECT_KEYS.HOMELAND_GATE;
 
 function cell(overrides: Partial<BoardCell> = {}): BoardCell {
-  return { coordinates: AT, isRevealed: true, cellType: 'ground', ...overrides };
+  return { coordinates: AT, cellType: 'ground', ...overrides };
 }
 
 const holding = (key: THexobjectKey) => HexObjectFactory.create(fixtureTokenId(key, AT), key);
@@ -63,21 +63,6 @@ describe('REQ-PLACE what a cell accepts', () => {
     expect(
       canPlaceToken(cell({ mapConnector: 'N' }), HEXOBJECT_KEYS.DELVE_KEY, concealing(LOOSE)),
     ).toBe(true);
-  });
-
-  it('REQ-PLACE-02 canPlaceToken PORTAL: plain ground, no exit, no visible token', () => {
-    expect(canPlaceToken(cell(), HEXOBJECT_KEYS.RETURN_PORTAL, under())).toBe(true);
-    expect(canPlaceToken(cell({ cellType: 'rubble' }), HEXOBJECT_KEYS.RETURN_PORTAL, under())).toBe(
-      false,
-    );
-    expect(canPlaceToken(cell({ mapConnector: 'N' }), HEXOBJECT_KEYS.RETURN_PORTAL, under())).toBe(
-      false,
-    );
-    expect(canPlaceToken(cell(), HEXOBJECT_KEYS.RETURN_PORTAL, under(LOOSE))).toBe(false);
-    expect(
-      canPlaceToken(cell({ cellType: undefined }), HEXOBJECT_KEYS.RETURN_PORTAL, under()),
-    ).toBe(false);
-    expect(canPlaceToken(cell(), HEXOBJECT_KEYS.RETURN_PORTAL, concealing(LOOSE))).toBe(true);
   });
 
   it('REQ-PLACE-03 canPlaceToken REGROWTH: no visible token on any terrain', () => {

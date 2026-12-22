@@ -1,10 +1,11 @@
+import { exploreCells } from './exploration-test-setup';
 import { describe, expect, it } from 'vitest';
 import { openDelveAt } from '../delves/delve-record';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { game, inside, through, travel } from './delve-world-test-setup';
-import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
+import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
-import { applyWorldFixture, delveSeedFixtureSchema, pinDelveSeed } from './world-fixtures';
+import { delveSeedFixtureSchema, pinDelveSeed } from './world-fixtures';
 import { concealedTokenOn, tokenIdOn, tokenOn } from './token-commands';
 import type HexMapModel from '../map/models/hex-map-model';
 import { teleportHero } from './hero-presence-test-setup';
@@ -49,25 +50,6 @@ describe('the e2e pin-delve-seed fixture fixes the levels below the entry', () =
   });
 });
 
-describe('the e2e solve-entry-puzzle fixture walks the secret path on the server', () => {
-  it.skip('reveals the descent in place and leaves the hero beside it', () => {
-    const { world } = inside().run;
-    const puzzle = world.entryPuzzle!;
-    expect(keysOn({ world })).not.toContain(DELVE_DESCENT);
-    const solved = applyWorldFixture(world, { kind: 'solve-entry-puzzle' })!;
-    expect(solved.route).toEqual(puzzle.trail);
-    expect(world.heroCoordinates).toEqual(puzzle.trail.at(-1));
-    expect(world.entryPuzzle!.solved).toBe(puzzle.trail.length);
-    const descent = world.map.cells.find(
-      (tile) => tokenOn(world.map, tile)?.hexobjectKey === DELVE_DESCENT,
-    )!;
-    expect(coordinateKey(descent.coordinates)).toBe(coordinateKey(puzzle.descent));
-    expect(descent.isRevealed).toBe(true);
-    expect(hexDistance(descent.coordinates, world.heroCoordinates!)).toBe(1);
-    expect(applyWorldFixture(world, { kind: 'solve-entry-puzzle' })).toBeNull();
-  });
-});
-
 describe('the seed of the e2e flee spec', () => {
   const GUARDED_KEY_SEED = 'delve-guarded-key-8';
   const SPEC = 'apps/playwright/e2e/slow/board/delve-flee.spec.ts';
@@ -84,15 +66,12 @@ describe('the seed of the e2e flee spec', () => {
           (t) => coordinateKey(t.coordinates) === coordinateKey(hex),
         );
         return tile?.cellType === 'ground' && tokenIdOn(surface.map, tile) === null;
-      }),
+      })!,
     );
-    surface.map.cells.find(
-      ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(NORTH_ENTRANCE),
-    )!.isRevealed = true;
+    exploreCells(surface.map, NORTH_ENTRANCE);
     const out = travel(table.run, NORTH_ENTRANCE);
     table.save(out.destination);
     const pinned = pinDelveSeed(out.progress, GUARDED_KEY_SEED)!;
-    applyWorldFixture(out.destination, { kind: 'solve-entry-puzzle' });
     const { run } = through(
       table,
       { ...table.run, world: out.destination, progress: pinned, inventory: out.inventory },

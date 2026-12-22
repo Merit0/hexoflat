@@ -1,6 +1,9 @@
-import type { EHexobjectGroup, THexobject } from '../abstraction/hexobject-abstraction';
+import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
+import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
+import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+import { actorMayStandOn } from './actor-stand';
 import { BoardNotLoadedError, TokenRegistry } from './token-registry';
 import type { TokenEventSink } from './token-events';
 
@@ -70,6 +73,13 @@ function writeState(live: THexobject, next: THexobject): void {
   Object.assign(target, next);
 }
 
+function shareCell(held: THexobject, arriving: THexobject): boolean {
+  if (held.concealed) return true;
+  const heldIsHero = held.groupType === EHexobjectGroup.HERO;
+  if (heldIsHero === (arriving.groupType === EHexobjectGroup.HERO)) return false;
+  return actorMayStandOn(heldIsHero ? arriving : held, 'PLAYER');
+}
+
 export class Croupier {
   private nextSerial = 1;
 
@@ -109,6 +119,10 @@ export class Croupier {
     if (placement.kind === 'REFUSED') return placement;
     this.nextSerial += 1;
     return { kind: 'PLACED', token };
+  }
+
+  placeHero(board: HexMapModel, at: IHexCoordinates, heroId: string): TokenPlacement {
+    return this.placeToken(board, at, HexObjectFactory.create(heroId, HEXOBJECT_KEYS.HERO));
   }
 
   placeToken(board: HexMapModel, at: IHexCoordinates, token: THexobject): TokenPlacement {
@@ -159,7 +173,8 @@ export class Croupier {
 
   private putOn(board: HexMapModel, at: IHexCoordinates, token: THexobject): TokenPlacement {
     const registry = registryOf(board);
-    if (registry.stackAt(board, at).some(({ concealed }) => !concealed))
+    const others = registry.stackAt(board, at).filter(({ id }) => id !== token.id);
+    if (others.some((held) => !shareCell(held, token)))
       return { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' };
     registry.put(token, { board, at });
     return PLACED;

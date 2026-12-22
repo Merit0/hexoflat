@@ -1,3 +1,4 @@
+import { explorerOf } from './game-boards';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
 import type { DomainEvent } from '../commands/types';
@@ -12,9 +13,13 @@ export type ClientTokenEvent =
 
 export function visibleTokenSpots(map: HexMapModel, visibility: ProjectedBoard) {
   const spots = new Map<string, string>();
+  const explorer = explorerOf(map);
   for (const tile of map.cells) {
     const token = tokenOn(map, tile);
-    if (token && (visibility === 'UNFOGGED' || tile.isRevealed || token.alwaysVisible))
+    if (
+      token &&
+      (visibility === 'UNFOGGED' || explorer.isExplored(tile.coordinates) || token.alwaysVisible)
+    )
       spots.set(coordinateKey(tile.coordinates), token.id);
   }
   return spots;

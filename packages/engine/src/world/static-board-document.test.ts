@@ -1,3 +1,6 @@
+import { freeNeighbour } from '../chests/chest-test-setup';
+import { isExplored } from './exploration-test-setup';
+import { heroCellOf } from './hero-presence';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatBoardRow, parseBoardRows } from '../boards/board-rows';
 import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
@@ -16,12 +19,10 @@ import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { heroTileOn } from './hero-presence-test-setup';
 import { presenceOn } from './board-arrival';
-import {
-  deserializeWorldDocument,
-  serializeWorldDocument,
-  staticWorldDocumentSchema,
-} from './static-board-document';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { deserializeWorldDocument } from './static-board-document';
+import type { SavedBoard } from './saved-board';
+import { savedBoardOf } from './saved-board-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { productionGame, testGame } from './game-boards-test-setup';
 import { boardCellsWithTokens } from './token-commands';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
@@ -52,10 +53,6 @@ function redrawSilesia(edits: { at: IHexCoordinates; symbol: string }[]): void {
 const tileAt = (world: ServerWorld, at: IHexCoordinates) =>
   world.map.cells.find((tile) => coordinateKey(tile.coordinates) === coordinateKey(at));
 
-function save(world: ServerWorld): unknown {
-  return JSON.parse(JSON.stringify(serializeWorldDocument(world)));
-}
-
 interface LoadOptions {
   warnings?: string[];
   stacks?: readonly SavedStack[];
@@ -63,15 +60,17 @@ interface LoadOptions {
 }
 
 function load(
-  stored: unknown,
+  saved: SavedBoard,
   { warnings = [], stacks = [], game = testGame() }: LoadOptions = {},
 ): ServerWorld {
-  return deserializeWorldDocument(stored, {
-    stacks,
-    sight: NO_GEAR,
-    warn: (text) => warnings.push(text),
-    game,
-  });
+  return deserializeWorldDocument(
+    { ...saved, stacks: [...saved.stacks, ...stacks] },
+    {
+      sight: NO_GEAR,
+      warn: (text) => warnings.push(text),
+      game,
+    },
+  );
 }
 
 function silesia(): ServerWorld {
@@ -89,7 +88,7 @@ describe('STATIC-BOARD:state a drawing edit reaches an old save (M4)', () => {
     redrawSilesia([{ at: SOUTH_EXIT, symbol: '^' }]);
     const old = silesia();
     expect(tileAt(old, SOUTH_EXIT)?.mapConnector).toBeUndefined();
-    const stored = save(old);
+    const stored = savedBoardOf(old);
     vi.restoreAllMocks();
 
     const loaded = load(stored);
@@ -101,34 +100,34 @@ describe('STATIC-BOARD:state a drawing edit reaches an old save (M4)', () => {
   });
 
   it('STATIC-BOARD:state a hero on a cell the new drawing blocks stands on the nearest open cell', () => {
-    const stored = save(silesia());
+    const stored = savedBoardOf(silesia());
     redrawSilesia([{ at: BESIDE_TREE, symbol: '^' }]);
 
     const loaded = load(stored);
-    const stands = loaded.heroCoordinates!;
+    const stands = heroCellOf(loaded)!;
     expect(stands).not.toEqual(BESIDE_TREE);
     expect(hexDistance(stands, BESIDE_TREE)).toBe(1);
     expect(canEnter(tileAt(loaded, stands), HERO_ARRIVAL, boardCellsWithTokens(loaded.map))).toBe(
       true,
     );
-    expect(tileAt(loaded, stands)!.isRevealed).toBe(true);
+    expect(isExplored(loaded.map, stands)).toBe(true);
   });
 });
 
 describe('REQ-HERO-01 a redrawn static board opened again carries the hero', () => {
-  it.skip('REQ-HERO-01 the same hero object stands on the shifted cell and presence follows it', () => {
+  it('REQ-HERO-01 the same hero object stands on the shifted cell and presence follows it', () => {
     const world = silesia();
     const game = GameBoards.ofBoard(world.map);
     const hero = game.tokenById(HERO)!;
     expect(heroTileOn(world.map, HERO)).not.toBeNull();
-    const stored = save(world);
+    const stored = { ...savedBoardOf(world), stacks: [{ at: BESIDE_TREE, tokens: [hero] }] };
     redrawSilesia([{ at: BESIDE_TREE, symbol: '^' }]);
 
     const opened = openBoard(
-      { kind: 'STORED', document: stored },
-      { heroId: HERO, sight: NO_GEAR, game },
+      { kind: 'STORED', ...stored },
+      { heroId: HERO, sight: NO_GEAR, game, presence: { mapId: 'silesia-map' } },
     );
-    const stands = opened.heroCoordinates!;
+    const stands = heroCellOf(opened)!;
     expect(stands).not.toEqual(BESIDE_TREE);
     expect(game.tokenById(HERO)).toBe(hero);
     expect(heroTileOn(opened.map, HERO)!.coordinates).toEqual(stands);
@@ -142,12 +141,12 @@ describe('REQ-SAVE-30 saved token stacks return to a static board through the cr
 
   it('REQ-SAVE-30 a stack keeps its order from the bottom token to the top one', () => {
     const lower = Object.assign(rock('lower'), { concealed: true as const });
-    const stacks = [{ at: BESIDE_TREE, tokens: [lower, rock('upper')] }];
+    const stacks = [{ at: SOUTH_EXIT, tokens: [lower, rock('upper')] }];
     const game = testGame();
 
-    const loaded = load(save(silesia()), { stacks, game });
+    const loaded = load(savedBoardOf(silesia()), { stacks, game });
 
-    expect(game.tokens.stackAt(loaded.map, BESIDE_TREE).map(({ id }) => id)).toEqual([
+    expect(game.tokens.stackAt(loaded.map, SOUTH_EXIT).map(({ id }) => id)).toEqual([
       'lower',
       'upper',
     ]);
@@ -156,18 +155,17 @@ describe('REQ-SAVE-30 saved token stacks return to a static board through the cr
   it('REQ-SAVE-30 a stack on a cell the unchanged drawing lacks is a damaged save', () => {
     const stacks = [{ at: NOWHERE, tokens: [rock('lost')] }];
 
-    expect(() => load(save(silesia()), { stacks })).toThrow(SaveDocumentInvalidError);
+    expect(() => load(savedBoardOf(silesia()), { stacks })).toThrow(SaveDocumentInvalidError);
   });
 
-  it('REQ-BOARD-016 a revealed cell the unchanged drawing lacks is a damaged save', () => {
-    const stored = staticWorldDocumentSchema.parse(save(silesia()));
-    const board = { ...stored.board, revealed: ['0:40'] };
+  it('REQ-BOARD-016 an explored cell the unchanged drawing lacks is a damaged save', () => {
+    const stored = savedBoardOf(silesia());
 
-    expect(() => load({ ...stored, board })).toThrow(SaveDocumentInvalidError);
+    expect(() => load({ ...stored, explored: ['0:40'] })).toThrow(SaveDocumentInvalidError);
   });
 
   it('REQ-SAVE-30 a stack on a cell a newer drawing lost is dropped with a warning', () => {
-    const stored = save(silesia());
+    const stored = savedBoardOf(silesia());
     redrawSilesia([{ at: SOUTH_EXIT, symbol: '^' }]);
     const warnings: string[] = [];
 
@@ -181,18 +179,18 @@ describe('REQ-SAVE-30 saved token stacks return to a static board through the cr
   it('REQ-SAVE-30 a token of a disabled kind is a damaged save, never a silent loss', () => {
     const stacks = [{ at: BESIDE_TREE, tokens: [rock('rock')] }];
 
-    expect(() => load(save(silesia()), { stacks, game: productionGame() })).toThrow(
+    expect(() => load(savedBoardOf(silesia()), { stacks, game: productionGame() })).toThrow(
       SaveDocumentInvalidError,
     );
   });
 
   it('REQ-SAVE-30 a redrawn board moves the hero off a cell that a saved token blocks', () => {
-    const stored = save(silesia());
+    const stored = savedBoardOf(silesia());
     redrawSilesia([{ at: SOUTH_EXIT, symbol: '^' }]);
 
     const loaded = load(stored, { stacks: [{ at: BESIDE_TREE, tokens: [rock('rock')] }] });
 
-    expect(hexDistance(loaded.heroCoordinates!, BESIDE_TREE)).toBe(1);
+    expect(hexDistance(heroCellOf(loaded)!, BESIDE_TREE)).toBe(1);
   });
 });
 
@@ -214,8 +212,8 @@ describe('STATIC-BOARD:state table rule', () => {
 
 describe('STATIC-BOARD:state content versions (M5)', () => {
   it('STATIC-BOARD:state a static document is never stale for a content version', () => {
-    const stored = save(silesia());
-    expect(staleWorldOf(stored)).toBeNull();
+    const stored = savedBoardOf(silesia());
+    expect(staleWorldOf(stored.document)).toBeNull();
     expect(load(stored).map.id).toBe('silesia-map');
   });
 });
@@ -227,7 +225,7 @@ describe('STATIC-BOARD:state tokens created during play (M6)', () => {
     const camp = createServerWorld('camping', 'camp-map', 'seed', HERO, NO_GEAR, game);
     const ids: string[] = [];
     const placeAndRemove = (target: ServerWorld) => {
-      const spot = target.heroCoordinates!;
+      const spot = freeNeighbour(target, target.returnHex!);
       const { croupier } = GameBoards.ofBoard(target.map);
       const placed = croupier.placeNewToken(target.map, spot, (id) =>
         HexObjectFactory.create(id, HEXOBJECT_KEYS.HOMELAND_GATE),

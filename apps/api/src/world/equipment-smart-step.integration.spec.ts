@@ -6,15 +6,13 @@ import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { clientWorldSnapshotSchema } from '@hexoflat/engine/world/server-world';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
-import { deserializeWorld, onHeldMap, placeHeroIn } from './world-test-support';
-import {
-  ensureExpedition,
-  findActiveExpedition,
-  readServerDocument,
-} from '../expedition/expedition-store';
+import { readStoredWorld, onHeldMap, placeHeroIn } from './world-test-support';
+import { ensureExpedition, findActiveExpedition } from '../expedition/expedition-store';
 import { createTestKit, envelope, type TestKit } from '../player/player-test-kit';
 import { WorldService } from './world.service';
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
+import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
+import { isExplored } from '@hexoflat/engine/world/exploration-test-setup';
 
 describe.skipIf(!inject('dbAvailable'))('EA-11 Smart Step persistence (real Postgres)', () => {
   let kit: TestKit;
@@ -75,18 +73,13 @@ describe.skipIf(!inject('dbAvailable'))('EA-11 Smart Step persistence (real Post
   async function walk(userId: string, heroId: string, commandId?: string) {
     const current = await progress(userId, heroId);
     const expedition = await ensureExpedition(kit.db, userId, heroId);
-    const saved = await readServerDocument(
-      kit.db,
-      expedition,
-      `srv-world:${current.state.presence!.mapId}`,
-    );
-    const held = deserializeWorld(JSON.parse(saved!));
-    const target = getHexNeighbors(held.heroCoordinates!).find((at) =>
+    const held = await readStoredWorld(kit.db, expedition, current.state.presence!.mapId);
+    const target = getHexNeighbors(heroCellOf(held)!).find((at) =>
       held.map.cells.some(
         (tile) =>
           tile.coordinates.columnIndex === at.columnIndex &&
           tile.coordinates.rowIndex === at.rowIndex &&
-          tile.isRevealed &&
+          isExplored(held.map, tile.coordinates) &&
           tokenIdOn(held.map, tile) === null &&
           tile.cellType === 'ground',
       ),

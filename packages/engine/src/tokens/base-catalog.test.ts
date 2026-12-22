@@ -3,7 +3,6 @@ import { createTokenFactory } from './factory/create-token-factory';
 import { TOKEN_CONTENT } from '../content/token-content';
 import { EDimension } from '../dimensions/dimensions';
 
-import { generateChestDrop } from '../quests/seeker-chest';
 import { stockTokenSupply } from '../inventory/stock-token-supply';
 import { emptyInventoryState } from '../inventory/inventory-state';
 
@@ -29,14 +28,7 @@ describe('catalogue validation and generation context', () => {
     ).toThrow('Disabled base item type');
   });
 
-  it('requires trusted scope for quest and inventory generation', () => {
-    expect(() =>
-      generateChestDrop({
-        seed: 'secret',
-        chestHex: { columnIndex: 0, rowIndex: 0 },
-        tableId: 'seeker-1-chest-loot',
-      }),
-    ).toThrow('DROP_CONTEXT_REQUIRED');
+  it('requires trusted scope for inventory generation', () => {
     expect(stockTokenSupply(emptyInventoryState('hero'), undefined)).toBeUndefined();
   });
 });

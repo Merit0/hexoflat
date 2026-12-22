@@ -5,7 +5,7 @@
 ## Item tokens (LG5c, 2026-11-18)
 
 - Gear names are generated (`Reedwoven Sword of the Herald`), but they always hold the type word, so `/Axe/i`-style title checks still work; never assert an old hand-written title or a fixed gear price.
-- `e2e/hero/token-look.spec.ts` (LG-13) through `TokenLookFeature` (`rememberBagItem`, `verifyLookComesFromTheToken`, `verifyBagItemLooksTheSame`) and `HeroInventoryComponent.readGridItemLook(itemId)` (`{ title, lines, sprite }` from the tooltip and the token icon). It uses the Seeker chest (`QuestRunFeature.takeStackOf`), because the camp chest may roll no gear.
+- LG-13 (a token keeps its look) has no e2e since H-1: `token-look.spec.ts` drew its item from the Seeker chest (last at `167b9bfa`).
 
 ## Equipment sight (A01, 2026-11-19)
 

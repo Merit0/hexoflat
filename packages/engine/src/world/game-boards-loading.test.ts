@@ -1,3 +1,4 @@
+import { reloadedWorld, savedBoardOf } from './saved-board-test-setup';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +10,7 @@ import { SILESIA_WEST_BOARD } from '../content/boards/static/silesia-west';
 import { delveProfileOf } from '../content/delves';
 import { delveLevelBoard } from '../delves/delve-levels';
 import { emptyDelves, openDelve } from '../delves/delve-record';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { TokenRegistry } from './token-registry';
 import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
@@ -17,8 +18,6 @@ import { createDelveWorld } from './delve-world';
 import { GameBoards, type LoadedBoard } from './game-boards';
 import { catalogueBoardSource, openBoard } from './open-board';
 import { createServerWorld } from './hero-presence-test-setup';
-import { deserializeWorld, serializeWorld } from './server-world';
-import { serializeWorldDocument } from './static-board-document';
 import { testBoard, placeNewTestToken, putTestToken, testGame } from './game-boards-test-setup';
 import { tokenAtHex, tokenIdOn, tokenOn, tokenOnBoard, tokensOnBoard } from './token-commands';
 import { boardFromJson } from './game-boards';
@@ -115,13 +114,15 @@ const CREATION_PATHS: [string, (game: GameBoards) => LoadedBoard][] = [
     'openBoard STORED',
     (game) => {
       const saved = createServerWorld('silesia-east', 'reg-east', SEED, HERO, NO_GEAR, testGame());
-      const document: unknown = JSON.parse(JSON.stringify(serializeWorldDocument(saved)));
-      return openBoard({ kind: 'STORED', document }, { heroId: HERO, sight: NO_GEAR, game });
+      return openBoard(
+        { kind: 'STORED', ...savedBoardOf(saved) },
+        { heroId: HERO, sight: NO_GEAR, game },
+      );
     },
   ],
   ['createDelveWorld', (game) => createDelveWorld(delveRecord(), HERO, NO_GEAR, game)],
   [
-    'deserializeWorld',
+    'deserializeWorldDocument',
     (game) => {
       const saved = createServerWorld(
         'silesia-north',
@@ -131,7 +132,7 @@ const CREATION_PATHS: [string, (game: GameBoards) => LoadedBoard][] = [
         NO_GEAR,
         testGame(),
       );
-      return deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(saved))), game);
+      return reloadedWorld(saved, game);
     },
   ],
 ];
@@ -184,7 +185,7 @@ describe('REQ-REG-07 an unloaded board keeps only ids', () => {
     const homeToken = placeRock(home.map);
     const fieldToken = placeRock(field.map);
     game.unload(home.map.id);
-    expect(game.tokens.size).toBe(1);
+    expect(game.tokens.ids()).toEqual([HERO, fieldToken.id]);
     expect(game.tokenById(fieldToken.id)).toBe(fieldToken);
     expect(game.tokenById(homeToken.id)).toBeNull();
     expect(game.placedOn(homeToken.id)).toBeNull();

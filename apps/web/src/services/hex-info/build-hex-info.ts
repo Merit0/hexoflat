@@ -110,6 +110,7 @@ export function heartsFor(hp: number, hpMax: number): HexInfoHearts {
 const GROUP_ACCENT: Record<EHexobjectGroup, string> = {
   [EHexobjectGroup.RESOURCE]: '#8fc46a',
   [EHexobjectGroup.CREATURE]: '#e0705c',
+  [EHexobjectGroup.HERO]: '#e0705c',
   [EHexobjectGroup.TOOL]: '#79b8dd',
   [EHexobjectGroup.CONSTRUCTION]: '#d1a35f',
   [EHexobjectGroup.LOOT]: '#e6c75a',
@@ -317,6 +318,9 @@ export function buildHexInfo(
   switch (obj.groupType) {
     case EHexobjectGroup.CREATURE:
       part = creatureInfo(ctx, obj);
+      break;
+    case EHexobjectGroup.HERO:
+      part = { variant: 'creature', tags: [], stats: [] };
       break;
     case EHexobjectGroup.RESOURCE:
       part = resourceInfo(ctx, obj);

@@ -3,11 +3,11 @@ import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import { delveProfileOf } from '../content/delves';
 import { delveLevelBoard, type DelveLevelKind } from '../delves/delve-levels';
 import { emptyDelves, openDelve } from '../delves/delve-record';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import type { LocationKey } from '../registry/location-key';
 import { projectWorldForClient } from './client-projection';
 import { createDelveWorld } from './delve-world';
-import { buildServerWorld, serializeWorld, type ServerWorld } from './server-world';
+import { buildServerWorld, type ServerWorld } from './server-world';
 import { createServerWorld } from './hero-presence-test-setup';
 import { inTestGame, testGame } from './game-boards-test-setup';
 
@@ -59,7 +59,7 @@ const BOARDS: [string, () => ServerWorld][] = [
 ];
 
 function entryView(world: ServerWorld) {
-  return projectWorldForClient(serializeWorld(world), 'PLAYER');
+  return projectWorldForClient(world, 'PLAYER');
 }
 
 describe('REQ-GEN-FOG-08 C1 the player projection of every board on entry', () => {

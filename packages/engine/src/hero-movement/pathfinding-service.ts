@@ -1,10 +1,9 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import {
   cellIndexOf,
-  enterableNeighbours,
-  HERO_STEP,
-  type BoardCells,
+  stepNeighbours,
   type CellIndex,
+  type ExploredCells,
 } from '../boards/board-queries';
 import { coordinateKey } from '../utils/hex-utils';
 
@@ -15,7 +14,7 @@ interface HeroPathNode {
 }
 
 export function shortestPathTree(
-  board: BoardCells,
+  board: ExploredCells,
   cells: CellIndex,
   from: IHexCoordinates,
   maxSteps = Number.POSITIVE_INFINITY,
@@ -26,7 +25,7 @@ export function shortestPathTree(
 
   for (const current of queue) {
     if (current.steps >= maxSteps || !cells.has(coordinateKey(current.at))) continue;
-    for (const neighbour of enterableNeighbours(cells, current.at, HERO_STEP, board)) {
+    for (const neighbour of stepNeighbours(cells, current.at, board)) {
       const key = coordinateKey(neighbour.coordinates);
       if (nodes.has(key)) continue;
       const node = { at: neighbour.coordinates, steps: current.steps + 1, parent: current };
@@ -47,7 +46,7 @@ export function heroPathTo(node: HeroPathNode | undefined): IHexCoordinates[] | 
 }
 
 export function findShortestPath(
-  board: BoardCells,
+  board: ExploredCells,
   start: IHexCoordinates,
   target: IHexCoordinates,
   maxSteps?: number | null,

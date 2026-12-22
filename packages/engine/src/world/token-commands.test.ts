@@ -1,3 +1,4 @@
+import { exploreCells } from './exploration-test-setup';
 import { describe, expect, it } from 'vitest';
 import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
 import { HexObjectFactory } from '../factory/hex-object-factory';
@@ -53,7 +54,7 @@ function codeOf(run: () => unknown): string | null {
 describe('REQ-CMD-04 token notices use the visible endpoints of a command', () => {
   it('REQ-CMD-04 suppresses moves into or out of fog and keeps moves between visible hexes', () => {
     const { game, map, a, b } = board();
-    a.isRevealed = true;
+    exploreCells(map, a.coordinates);
     croupierOf(map).placeToken(map, a.coordinates, tree());
     game.tokenEvents.drain();
     const visible = () => new Map([['b', visibleTokenSpots(map, 'FOGGED')]]);
@@ -65,13 +66,13 @@ describe('REQ-CMD-04 token notices use the visible endpoints of a command', () =
 
     expect(move(b)).toEqual([]);
     expect(move(a)).toEqual([]);
-    b.isRevealed = true;
+    exploreCells(map, b.coordinates);
     expect(move(b).map(({ type }) => type)).toEqual(['TOKEN_MOVED']);
   });
 
   it('REQ-CMD-04 a concealed token is not visible on a revealed hex', () => {
     const { map, a } = board();
-    a.isRevealed = true;
+    exploreCells(map, a.coordinates);
 
     croupierOf(map).placeToken(map, a.coordinates, concealed('b:t1'));
 

@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { questRefusalText } from '@/composables/quest-messages';
 import { refreshQuestBoard, syncQuestBoard } from '@/services/quests/quest-commands';
@@ -6,7 +6,7 @@ import { isRecoveredRefusal } from '@/services/world/held-map';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useQuestStore } from '@/stores/quest-store';
 
-export function useQuestBoardSession(visible: Readonly<Ref<boolean>>) {
+export function useQuestBoardSession() {
   const { t } = useI18n();
   const store = useQuestStore();
   const tool = useHeroToolStore();
@@ -22,7 +22,7 @@ export function useQuestBoardSession(visible: Readonly<Ref<boolean>>) {
   let mounted = true;
 
   function report(reason: string) {
-    if (mounted && visible.value && reason !== 'CONTEXT_CHANGED' && !isRecoveredRefusal(reason)) {
+    if (mounted && reason !== 'CONTEXT_CHANGED' && !isRecoveredRefusal(reason)) {
       tool.setActionMessage(questRefusalText(reason));
     }
   }
@@ -40,14 +40,14 @@ export function useQuestBoardSession(visible: Readonly<Ref<boolean>>) {
 
   async function refresh() {
     const current = quote.value;
-    if (busy.value || !current || !visible.value) return;
+    if (busy.value || !current) return;
     refreshing.value = true;
     try {
       const result = await refreshQuestBoard(current);
       if (!mounted) return;
       if (!result.ok) {
         report(result.reason);
-        if (visible.value && ['QUEST_BOARD_STALE', 'REVISION_CONFLICT'].includes(result.reason)) {
+        if (['QUEST_BOARD_STALE', 'REVISION_CONFLICT'].includes(result.reason)) {
           await sync();
         }
         return;
@@ -58,14 +58,10 @@ export function useQuestBoardSession(visible: Readonly<Ref<boolean>>) {
     }
   }
 
-  watch(
-    [visible, day],
-    ([open, dayId], [wasOpen, previousDay]) => {
-      const rolledOver = previousDay !== undefined && dayId !== undefined && dayId !== previousDay;
-      if (open && (!wasOpen || rolledOver)) void sync();
-    },
-    { immediate: true },
-  );
+  void sync();
+  watch(day, (dayId, previousDay) => {
+    if (dayId !== undefined && previousDay !== undefined) void sync();
+  });
   onBeforeUnmount(() => {
     mounted = false;
   });

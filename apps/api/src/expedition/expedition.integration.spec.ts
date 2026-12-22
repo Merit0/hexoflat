@@ -10,12 +10,9 @@ import { runBoardPipeline } from '@hexoflat/engine/board-setup/pipeline/run-boar
 import { delveProfileOf } from '@hexoflat/engine/content/delves/index';
 import { delveLevelBoard, delveMapId } from '@hexoflat/engine/delves/delve-levels';
 import { sha256Hex } from '@hexoflat/engine/utils/hash/sha256';
-import {
-  buildServerWorld,
-  deserializeWorld,
-  serializeWorld,
-} from '@hexoflat/engine/world/server-world';
-import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { buildServerWorld } from '@hexoflat/engine/world/server-world';
+import { reloadedWorld } from '@hexoflat/engine/world/saved-board-test-setup';
+import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
 import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
 import { serializeWorldDocument } from '@hexoflat/engine/world/static-board-document';
 import { JwtAuthModule } from '../auth/jwt-auth.module';
@@ -35,7 +32,7 @@ import {
   readServerDocument,
   writeServerDocument,
 } from './expedition-store';
-import { inTestGame, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { inTestGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const dbAvailable = inject('dbAvailable');
 const RETIRED_KEYS = [`map:${randomUUID()}`, `state:${randomUUID()}`, 'index', 'respawn'];
@@ -222,12 +219,8 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
     const built = inTestGame(runBoardPipeline(recipe, { boardId: mapId, seed, params }));
     const hash = sha256Hex(JSON.stringify(built.map.toJSON()));
     const held = buildServerWorld({ locationKey: 'cave', worldSeed: seed, sight: NO_GEAR }, built);
-    const saved = serializeWorld(held);
-    expect(
-      serializeWorld(deserializeWorld(JSON.parse(JSON.stringify(saved)), testGame()))
-        .boardGeneration,
-    ).toEqual(saved.boardGeneration);
-    expect(projectWorldForClient(saved, 'PLAYER')).not.toHaveProperty('boardGeneration');
+    expect(reloadedWorld(held).boardGeneration).toEqual(held.boardGeneration);
+    expect(projectWorldForClient(held, 'PLAYER')).not.toHaveProperty('boardGeneration');
     const stored = serializeWorldDocument(held);
     const raw = JSON.stringify(stored);
     await kit.db.transaction(async (tx) => {

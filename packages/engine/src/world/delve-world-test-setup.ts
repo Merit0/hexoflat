@@ -1,3 +1,4 @@
+import { heroCellOf } from './hero-presence';
 import { vi } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { DELVE_PROFILES } from '../content/delves';
@@ -12,16 +13,17 @@ import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { type ServerWorld } from './server-world';
 import { travelWorld, type TravelRun } from './travel';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 
+import { exploreCells } from './exploration-test-setup';
 import { fixtureTokenId } from './token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { bottomTokenOn, concealedTokenOn, tokenIdOn, tokenOn } from './token-commands';
 import {
   createServerWorld,
   createServerWorldWithoutHero,
-  standTestHeroBack,
   teleportHero,
+  withTestHeroBack,
 } from './hero-presence-test-setup';
 
 export const HERO = 'hero-1';
@@ -30,15 +32,16 @@ export const [NORTH, WEST] = DELVE_PROFILES.map(({ id }) => id);
 
 export function game() {
   const docs = new Map<string, ServerWorld>();
+  const boards = testGame();
   const index: Partial<Record<LocationKey, string>> = {};
   const save = (world: ServerWorld) => {
     docs.set(world.map.id, world);
     index[world.locationKey] = world.map.id;
   };
-  save(createServerWorldWithoutHero('camping', 'camping-1', SEED, HERO, NO_GEAR, testGame()));
-  save(createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR, testGame()));
+  save(createServerWorldWithoutHero('camping', 'camping-1', SEED, HERO, NO_GEAR, boards));
+  save(createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR, boards));
   const create = vi.fn((key: LocationKey) =>
-    createServerWorldWithoutHero(key, `fresh-${key}`, SEED, HERO, NO_GEAR, testGame()),
+    createServerWorldWithoutHero(key, `fresh-${key}`, SEED, HERO, NO_GEAR, boards),
   );
   const run: TravelRun = {
     world: docs.get('silesia-1')!,
@@ -49,7 +52,7 @@ export function game() {
     loadStored: (key) => docs.get(index[key] ?? '') ?? null,
     loadById: (mapId) => docs.get(mapId) ?? null,
     create,
-    game: testGame(),
+    game: boards,
   };
   return { docs, run, create, save };
 }
@@ -57,7 +60,7 @@ export function game() {
 export function freeBeside(world: ServerWorld) {
   return world.map.cells.find(
     (tile) =>
-      getHexNeighbors(world.heroCoordinates!).some(
+      getHexNeighbors(heroCellOf(world)!).some(
         (hex) => coordinateKey(hex) === coordinateKey(tile.coordinates),
       ) &&
       tokenIdOn(world.map, tile) === null &&
@@ -77,7 +80,7 @@ export function place(world: ServerWorld, key: THexobjectKey, profileId?: string
       ...(tokenOn(world.map, tile) as { construction?: object }).construction,
       delveProfileId: profileId,
     };
-  tile.isRevealed = true;
+  exploreCells(world.map, tile.coordinates);
   return tile.coordinates;
 }
 
@@ -87,7 +90,7 @@ export function entrance(world: ServerWorld, profileId: string) {
 }
 
 export function travel(run: TravelRun, coordinates: { columnIndex: number; rowIndex: number }) {
-  standTestHeroBack(run.world);
+  if (!heroCellOf(run.world)) withTestHeroBack(run.world);
   const out = travelWorld(run, { kind: 'gate', coordinates });
   if (!out.ok) throw new Error(out.code);
   return out;
@@ -105,9 +108,8 @@ export function inside(profileId = NORTH) {
 export const types = ({ events }: { events: { type: string }[] }) => events.map(({ type }) => type);
 
 export function gateOf(world: ServerWorld, key: THexobjectKey) {
-  const gate = world.map.cells.find(
-    (tile) => bottomTokenOn(world.map, tile)?.hexobjectKey === key,
-  )!;
+  const gate = world.map.cells.find((tile) => bottomTokenOn(world.map, tile)?.hexobjectKey === key);
+  if (!gate) return place(world, key);
   if (concealedTokenOn(world.map, gate))
     applyEffectsCommand(
       { map: world.map, heroes: {} },
@@ -116,7 +118,7 @@ export function gateOf(world: ServerWorld, key: THexobjectKey) {
         payload: { effects: [{ effectId: 'reveal-object', target: gate.coordinates }] },
       },
     );
-  gate.isRevealed = true;
+  exploreCells(world.map, gate.coordinates);
   return gate.coordinates;
 }
 

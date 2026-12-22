@@ -1,3 +1,6 @@
+import { hideCells, exploreBoard } from './exploration-test-setup';
+import { heroCellOf } from './hero-presence';
+import { reloadedWorld } from './saved-board-test-setup';
 import { describe, expect, it } from 'vitest';
 import { contentKey } from '../content/content-keys';
 import { AGGREGATES, readAggregate } from '../aggregates/registry';
@@ -13,14 +16,13 @@ import { AMBUSH } from './engagement-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import { answerEffortStep, requestEffortStep, type TEffortRefusal } from './effort-world';
-import { deserializeWorld, serializeWorld } from './server-world';
 import { travelWorld } from './travel';
 import { actWorld, stepWorld, type WorldOutcome, type WorldRun } from './world-commands';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { testBoard, testGame } from './game-boards-test-setup';
 import { tokenIdOn, tokenOn } from './token-commands';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
-import { withTestHeroBack } from './hero-presence-test-setup';
+import { takeHeroAway } from './hero-presence-test-setup';
 import { PLAIN_WALK } from './world-walk-test-setup';
 
 const HERO = 'hero-1';
@@ -33,10 +35,10 @@ function watched(run: WorldRun) {
   return run;
 }
 
-function scene(will = 0, locationKey: 'silesia' | 'camping' = 'silesia'): WorldRun {
+function scene(will = 0, locationKey: 'silesia' | 'camping' | 'cave' = 'silesia'): WorldRun {
   const world = createServerWorld(locationKey, 'effort-map', SECRET, HERO, NO_GEAR, testGame());
   world.map = testBoard({ id: 'effort-map', width: 7, height: 7, background: 'ground.png' });
-  for (const tile of world.map.cells) tile.isRevealed = true;
+  exploreBoard(world.map);
   teleportHero(world, { ...START });
   const run = runOf(world, { progress: emptyProgressState(HERO) });
   run.progress.knowledge.current = will;
@@ -90,7 +92,7 @@ describe('REQ-DELVE-020 an effort step in the world', () => {
     const run = scene();
     const out = applied(requestEffortStep(run, TARGET));
     expect(types(out)).toEqual(['EFFORT_CHALLENGE_ISSUED']);
-    expect(out.world.heroCoordinates).toEqual(START);
+    expect(heroCellOf(out.world)).toEqual(START);
     expect(out.events[0].payload).toEqual({
       heroId: HERO,
       ...effortChallengeView(out.progress.effort!.open!),
@@ -101,7 +103,7 @@ describe('REQ-DELVE-020 an effort step in the world', () => {
     const out = applied(correct(asked(scene())));
     expect(types(out)).toEqual(['HERO_MOVED']);
     expect(out.events[0].payload).toMatchObject({ heroId: HERO, path: [START, TARGET] });
-    expect(out.world.heroCoordinates).toEqual(TARGET);
+    expect(heroCellOf(out.world)).toEqual(TARGET);
     expect(out.progress).toMatchObject({
       steps: 1,
       paidSteps: 0,
@@ -117,7 +119,7 @@ describe('REQ-DELVE-020 an effort step in the world', () => {
     const out = applied(wrong(run));
     expect(types(out)).toEqual(['EFFORT_ANSWER_WRONG', 'EFFORT_CHALLENGE_ISSUED']);
     expect(out.events[0].payload).toEqual({ heroId: HERO, challengeId: first.challengeId });
-    expect(out.world.heroCoordinates).toEqual(START);
+    expect(heroCellOf(out.world)).toEqual(START);
     expect(out.progress.steps).toBe(0);
     const second = out.progress.effort!.open!;
     expect(second.challengeId).not.toBe(first.challengeId);
@@ -137,7 +139,7 @@ describe('REQ-DELVE-020 an effort step in the world', () => {
     expect(openOf(again).challengeId).not.toBe(first.challengeId);
     const stale = () => answerEffortStep(again, first, PLAIN_WALK);
     expectRefused(again, stale, 'EFFORT_CHALLENGE_NOT_FOUND');
-    expect(applied(correct(again)).world.heroCoordinates).toEqual({ columnIndex: 1, rowIndex: 2 });
+    expect(heroCellOf(applied(correct(again)).world)).toEqual({ columnIndex: 1, rowIndex: 2 });
   });
 
   it('REQ-DELVE-020 the same answer sent twice moves the hero only once', () => {
@@ -181,7 +183,7 @@ describe('REQ-DELVE-020 a refused effort step', () => {
     const wall = scene();
     Object.assign(tileOf(wall.world, TARGET), { cellType: 'water' });
     const hidden = scene();
-    tileOf(hidden.world, TARGET).isRevealed = false;
+    hideCells(hidden.world.map, TARGET);
     for (const run of [solid, wall, hidden])
       expectRefused(run, () => requestEffortStep(run, TARGET), 'BLOCKED');
   });
@@ -210,7 +212,7 @@ describe('REQ-DELVE-020 a refused effort step', () => {
 
   it('REQ-DELVE-020 without a hero hex or in an ambush nothing is issued', () => {
     const lost = scene();
-    teleportHero(lost.world, null);
+    takeHeroAway(lost.world);
     expectRefused(lost, () => requestEffortStep(lost, TARGET), 'NO_POSITION');
     const fighting = scene();
     fighting.world.engagement = AMBUSH;
@@ -221,8 +223,12 @@ describe('REQ-DELVE-020 a refused effort step', () => {
 describe('REQ-DELVE-020 an effort step beside a normal step', () => {
   it('REQ-DELVE-020 opens the same fog as a normal step', () => {
     const hide = (run: WorldRun) => {
-      for (const tile of run.world.map.cells)
-        tile.isRevealed = hexDistance(tile.coordinates, START) <= 1;
+      hideCells(
+        run.world.map,
+        ...run.world.map.cells
+          .map(({ coordinates }) => coordinates)
+          .filter((at) => hexDistance(at, START) > 1),
+      );
       return run;
     };
     const paid = applied(stepWorld(hide(scene(1)), TARGET));
@@ -285,7 +291,7 @@ describe('REQ-DELVE-020 an effort step beside a normal step', () => {
     expect(stepWorld(run, at(3))).toMatchObject({ ok: false, code: 'INSUFFICIENT_WILL' });
     expectRefused(run, () => requestEffortStep(run, at(4)), 'INVALID_STEP');
     for (const column of [3, 4]) run = after(run, correct(asked(run, at(column))));
-    expect(run.world.heroCoordinates).toEqual(at(4));
+    expect(heroCellOf(run.world)).toEqual(at(4));
     expect(run.progress.knowledge.current).toBe(0);
   });
 });
@@ -293,7 +299,7 @@ describe('REQ-DELVE-020 an effort step beside a normal step', () => {
 describe('REQ-DELVE-020 the rest of the game at zero Will', () => {
   function inDelve(): WorldRun {
     const world = createServerWorld('silesia', 'silesia-1', SECRET, HERO, NO_GEAR, testGame());
-    const spot = getHexNeighbors(world.heroCoordinates!).find((hex) => {
+    const spot = getHexNeighbors(heroCellOf(world)!).find((hex) => {
       const tile = world.map.cells.find((t) => coordinateKey(t.coordinates) === coordinateKey(hex));
       return tile?.cellType === 'ground' && tokenIdOn(world.map, tile) === null;
     })!;
@@ -321,15 +327,15 @@ describe('REQ-DELVE-020 the rest of the game at zero Will', () => {
 
   it('REQ-DELVE-020 the hero walks a delve on correct answers and the delve stays open', () => {
     let run = inDelve();
-    const seen = new Set([coordinateKey(run.world.heroCoordinates!)]);
+    const seen = new Set([coordinateKey(heroCellOf(run.world)!)]);
     for (let n = 0; n < 12; n += 1) {
-      const next = getHexNeighbors(run.world.heroCoordinates!).find(
+      const next = getHexNeighbors(heroCellOf(run.world)!).find(
         (hex) => !seen.has(coordinateKey(hex)) && requestEffortStep(run, hex).ok,
       );
       if (!next) break;
       seen.add(coordinateKey(next));
       run = after(run, correct(asked(run, next)));
-      expect(run.world.heroCoordinates).toEqual(next);
+      expect(heroCellOf(run.world)).toEqual(next);
     }
     expect(seen.size).toBeGreaterThan(5);
     expect(run.world.locationKey).toBe('cave');
@@ -390,19 +396,16 @@ describe('the stored challenge', () => {
   });
 
   it('survives a save and a reload', () => {
-    const run = asked(scene());
+    const run = asked(scene(0, 'cave'));
     const version = AGGREGATES.progress.schemaVersion;
     const progress = readAggregate('progress', version, JSON.parse(JSON.stringify(run.progress)));
-    const world = withTestHeroBack(
-      deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), testGame()),
-    );
-    expect(applied(correct({ ...run, progress, world })).world.heroCoordinates).toEqual(TARGET);
+    const world = reloadedWorld(run.world);
+    expect(heroCellOf(applied(correct({ ...run, progress, world })).world)).toEqual(TARGET);
   });
 
   it('is absent from fresh progress after reading it', () => {
     const old = emptyProgressState(HERO);
     expect(old).not.toHaveProperty('effort');
-    const version = AGGREGATES.progress.schemaVersion;
-    expect(readAggregate('progress', version, old)).toEqual(old);
+    expect(readAggregate('progress', AGGREGATES.progress.schemaVersion, old)).toEqual(old);
   });
 });

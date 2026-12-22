@@ -6,6 +6,7 @@ import HexMapModel, { type BoardSpec } from '../map/models/hex-map-model';
 import { HexTileModel } from '../map/models/hex-tile-model';
 import type { TokenRegistry } from './token-registry';
 import { coordinateKey } from '../utils/hex-utils';
+import { ENABLED_TOKEN_KINDS } from './enabled-token-kinds';
 import { GameBoards, croupierOf } from './game-boards';
 import type { TokenPlacement } from './croupier';
 import { concealedTokenOn, tokenIdOn, tokenOn } from './token-commands';
@@ -19,7 +20,7 @@ export function testGame(kinds: ReadonlySet<EHexobjectGroup> = ALL_TOKEN_KINDS):
 }
 
 export function productionGame(): GameBoards {
-  return new GameBoards();
+  return new GameBoards(ENABLED_TOKEN_KINDS);
 }
 
 export function testTokens(): TokenRegistry {

@@ -1,12 +1,13 @@
+import { isExplored } from '../../world/exploration-test-setup';
+import { reloadedWorld } from '../../world/saved-board-test-setup';
 import { coordinateKey } from '../../utils/hex-utils';
 import { describe, expect, it } from 'vitest';
 import { EHexobjectGroup, type THexobject } from '../../abstraction/hexobject-abstraction';
 import type HexMapModel from '../../map/models/hex-map-model';
 import type { LocationKey } from '../../registry/location-key';
 import { sha256Hex } from '../../utils/hash/sha256';
-import { deserializeWorld, serializeWorld } from '../../world/server-world';
 import { createServerWorld } from '../../world/hero-presence-test-setup';
-import { NO_GEAR } from '../../map/hero-fog-test-setup';
+import { NO_GEAR } from '../../world/hero-sight-test-setup';
 import { testGame } from '../../world/game-boards-test-setup';
 import { tokenOn } from '../../world/token-commands';
 
@@ -40,7 +41,7 @@ function boardTokens(map: HexMapModel) {
     const object = Object.fromEntries(
       Object.entries(hexobject).filter(([field]) => field !== 'id'),
     );
-    return { at: tile.coordinates, revealed: tile.isRevealed, object };
+    return { at: tile.coordinates, revealed: isExplored(map, tile.coordinates), object };
   });
   return { tokens, objectsHash: sha256Hex(JSON.stringify(shown)) };
 }
@@ -58,10 +59,7 @@ describe('STATIC-BOARD:tokens a static board built from an empty save', () => {
     'STATIC-BOARD:tokens %s shows the same tokens after a reload @needs-tokens:drawn',
     (key) => {
       const world = createServerWorld(key, `${key}-map`, 'seed', 'hero-1', NO_GEAR, testGame());
-      const loaded = deserializeWorld(
-        JSON.parse(JSON.stringify(serializeWorld(world))),
-        testGame(),
-      );
+      const loaded = reloadedWorld(world);
       expect(boardTokens(loaded.map)).toEqual(boardTokens(world.map));
     },
   );

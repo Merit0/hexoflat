@@ -1,14 +1,16 @@
+import { hideCells, exploreBoard } from './exploration-test-setup';
+import { savedBoardOf } from './saved-board-test-setup';
 import { describe, expect, it } from 'vitest';
 import { putObject, runOf, tileOf } from '../chests/chest-test-setup';
 import { contentKey } from '../content/content-keys';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { testBoard, testGame } from './game-boards-test-setup';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 import { stepWorld, type WorldRun } from './world-commands';
 import { UnexploredHeroCellError, walkWorld, worldReachOf } from './world-walk';
 import { PLAIN_WALK, reachPath } from './world-walk-test-setup';
 import { heroCellOf } from './hero-presence';
-import { serializeWorld, worldWalkSchema } from './server-world';
+import { worldWalkSchema } from './server-world';
 
 import { deriveStream } from '../utils/random-seeded';
 import { coordinateKey } from '../utils/hex-utils';
@@ -19,7 +21,7 @@ function scene(will = 50) {
   const game = testGame();
   const world = createServerWorld('silesia', 'walk', 'walk-seed', 'hero-1', NO_GEAR, game);
   world.map = testBoard({ id: 'walk', width: 7, height: 7, background: 'ground.png' });
-  for (const tile of world.map.cells) tile.isRevealed = true;
+  exploreBoard(world.map);
   teleportHero(world, at(2));
   const run = runOf(world);
   run.progress.knowledge.current = will;
@@ -53,54 +55,55 @@ describe('WORLD_MOVE_TO', () => {
   it('REQ-MOVE-04 refuses an unreachable target without changing state', () => {
     const run = scene();
     Object.assign(tileOf(run.world, at(4)), { cellType: 'water' });
-    const before = structuredClone({ world: serializeWorld(run.world), progress: run.progress });
+    const before = structuredClone({ world: savedBoardOf(run.world), progress: run.progress });
 
     expect(walk(run, at(4))).toMatchObject({ ok: false, code: 'NO_ROUTE' });
-    expect({ world: serializeWorld(run.world), progress: run.progress }).toEqual(before);
+    expect({ world: savedBoardOf(run.world), progress: run.progress }).toEqual(before);
   });
 
   it('REQ-MOVE-05 refuses a hidden target without changing state', () => {
     const run = scene();
-    tileOf(run.world, at(3)).isRevealed = false;
-    const before = structuredClone({ world: serializeWorld(run.world), progress: run.progress });
+    hideCells(run.world.map, at(3));
+    const before = structuredClone({ world: savedBoardOf(run.world), progress: run.progress });
 
     const result = walk(run, at(3));
 
     expect(result).toMatchObject({ ok: false, code: 'TARGET_HIDDEN' });
     expect(result).not.toHaveProperty('walk');
     expect(result).not.toHaveProperty('at');
-    expect({ world: serializeWorld(run.world), progress: run.progress }).toEqual(before);
+    expect({ world: savedBoardOf(run.world), progress: run.progress }).toEqual(before);
   });
 
   it('REQ-MOVE-06 detours around fog even when a step would reveal the shortcut', () => {
     const run = scene();
-    tileOf(run.world, at(3)).isRevealed = false;
+    hideCells(run.world.map, at(3));
     expect(coordinates(walk(run, at(4)))).toEqual([at(2, 1), at(3, 1), at(4)]);
   });
 
   it('REQ-MOVE-07 stops after the last affordable step', () => {
-    const result = walk(scene(2), at(6));
+    const run = scene(2);
+    const result = walk(run, at(6));
     expect(coordinates(result)).toEqual([at(3), at(4)]);
     expect(result).toMatchObject({
       ok: true,
       walk: { stopReason: 'STEP_REFUSED', code: 'INSUFFICIENT_WILL', at: at(5) },
       progress: { steps: 2, knowledge: { current: 0 } },
-      world: { heroCoordinates: at(4) },
     });
+    expect(heroCellOf(run.world)).toEqual(at(4));
   });
 
   it('REQ-MOVE-12 refuses the first unaffordable step without changing the shared map', () => {
     const run = scene(0);
-    tileOf(run.world, at(5)).isRevealed = false;
+    hideCells(run.world.map, at(5));
     putObject(run.world, at(5), contentKey('archer-watch'));
-    const before = structuredClone({ world: serializeWorld(run.world), progress: run.progress });
+    const before = structuredClone({ world: savedBoardOf(run.world), progress: run.progress });
 
     expect(walk(run, at(4))).toMatchObject({
       ok: false,
       code: 'INSUFFICIENT_WILL',
       at: at(3),
     });
-    expect({ world: serializeWorld(run.world), progress: run.progress }).toEqual(before);
+    expect({ world: savedBoardOf(run.world), progress: run.progress }).toEqual(before);
   });
 
   it('REQ-MOVE-29 rejects a refused step receipt without its cell', () => {
@@ -120,8 +123,9 @@ describe('WORLD_MOVE_TO', () => {
     expect(result).toMatchObject({
       ok: true,
       walk: { stopReason: 'TARGET_REACHED' },
-      world: { map: { id: run.world.map.id }, heroCoordinates: at(4, 0) },
+      world: { map: { id: run.world.map.id } },
     });
+    expect(heroCellOf(run.world)).toEqual(at(4, 0));
   });
 
   it('REQ-MOVE-14 requests a crossing when the target is a connector', () => {
@@ -137,8 +141,8 @@ describe('WORLD_MOVE_TO', () => {
   it('REQ-MOVE-08 one hex pays and reveals exactly as the internal step', () => {
     const run = scene();
     const reference = scene();
-    tileOf(run.world, at(4)).isRevealed = false;
-    tileOf(reference.world, at(4)).isRevealed = false;
+    hideCells(run.world.map, at(4));
+    hideCells(reference.world.map, at(4));
     const old = stepWorld(reference, at(3));
     const result = walk(run, at(3));
 
@@ -160,8 +164,9 @@ describe('WORLD_MOVE_TO', () => {
     expect(result).toMatchObject({
       ok: true,
       walk: { stopReason: 'AMBUSH' },
-      world: { heroCoordinates: at(3), engagement: { ambush: true } },
+      world: { engagement: { ambush: true } },
     });
+    expect(heroCellOf(run.world)).toEqual(at(3));
   });
 });
 
@@ -186,7 +191,7 @@ describe('WORLD_MOVE_TO targeting the occupied hex', () => {
 
   it('REQ-MOVE-17 refuses the occupied ordinary hex without changing state', () => {
     const run = scene();
-    const before = structuredClone({ world: serializeWorld(run.world), progress: run.progress });
+    const before = structuredClone({ world: savedBoardOf(run.world), progress: run.progress });
 
     const result = walk(run, at(2));
 
@@ -196,7 +201,7 @@ describe('WORLD_MOVE_TO targeting the occupied hex', () => {
     });
     expect(result).not.toHaveProperty('walk');
     expect(result).not.toHaveProperty('at');
-    expect({ world: serializeWorld(run.world), progress: run.progress }).toEqual(before);
+    expect({ world: savedBoardOf(run.world), progress: run.progress }).toEqual(before);
   });
 });
 
@@ -237,7 +242,7 @@ describe('world reach', () => {
   it('REQ-MOVE-29 excludes blocked and hidden hexes from every via-chain', () => {
     const run = scene();
     Object.assign(tileOf(run.world, at(3)), { cellType: 'water' });
-    tileOf(run.world, at(3, 3)).isRevealed = false;
+    hideCells(run.world.map, at(3, 3));
 
     const reach = worldReachOf(run.world, run);
 
@@ -274,7 +279,7 @@ it('REQ-MOVE-37 reach is empty while a world ambush is open', () => {
 
 it('REQ-MOVE-38 rejects reach with an unexplored hero cell', () => {
   const run = scene();
-  tileOf(run.world, at(2)).isRevealed = false;
+  hideCells(run.world.map, at(2));
 
   expect(() => worldReachOf(run.world, run)).toThrow(UnexploredHeroCellError);
 });

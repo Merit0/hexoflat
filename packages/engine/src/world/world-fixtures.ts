@@ -12,18 +12,14 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { isDelveLocation, LOCATION_KEYS } from '../registry/location-key';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { secretPathFinished } from '../delves/secret-path';
-import { revealHeroSight, type HeroSight } from '../map/hero-fog';
 import type { BoardCell } from '../boards/board-queries';
-import { stepDelveEntryPuzzle } from './delve-entry-puzzle';
 import { gameDayAt } from '../game-day/game-day';
 import { asSquad, squadsSeeing } from '../squads/squad-state';
 import type { ServerWorld } from './server-world';
 import { tokenIdOn, tokenOn } from './token-commands';
-import { carryHero, heroCellOf } from './hero-presence';
+import { heroCellOf } from './hero-presence';
 
 const KNOWN_KEYS = new Set<string>(Object.values(HEXOBJECT_KEYS));
-const FIXTURE_SIGHT: HeroSight = { equip: {} };
 
 const hexSchema = z.object({ columnIndex: z.number().int(), rowIndex: z.number().int() }).strict();
 
@@ -49,7 +45,6 @@ export const worldFixtureSchema = z.discriminatedUnion('kind', [
     })
     .strict(),
   z.object({ kind: z.literal('delve-step'), to: hexSchema.optional() }).strict(),
-  z.object({ kind: z.literal('solve-entry-puzzle') }).strict(),
 ]);
 
 export type WorldFixture = z.infer<typeof worldFixtureSchema>;
@@ -81,13 +76,15 @@ function serverRoute(
     return {
       coordinates: tile.coordinates,
       cellType: tile.cellType,
-      isRevealed: true,
       hexobject: throughSquads && asSquad(hexobject) ? null : hexobject,
     };
   });
   const isOccupied = ({ coordinates }: BoardCell) =>
     avoidZones && squadsSeeing(world.map, coordinates).length > 0;
-  return findShortestPath({ cells: tiles, isOccupied }, from, to)?.slice(1) ?? null;
+  return (
+    findShortestPath({ cells: tiles, isOccupied, isExplored: () => true }, from, to)?.slice(1) ??
+    null
+  );
 }
 
 function routeBeside(
@@ -167,24 +164,6 @@ function delveStep(world: ServerWorld, to?: IHexCoordinates): WorldFixtureResult
   return step ? { coordinates: { ...step } } : null;
 }
 
-function solveEntryPuzzle(world: ServerWorld): WorldFixtureResult | null {
-  const puzzle = world.entryPuzzle;
-  const at = heroCellOf(world);
-  if (!puzzle || puzzle.solved > 0 || secretPathFinished(puzzle) || !at) return null;
-  if (coordinateKey(at) !== coordinateKey(puzzle.origin)) return null;
-  let from = puzzle.origin;
-  for (const target of puzzle.trail) {
-    stepDelveEntryPuzzle(world, undefined, from, target);
-    revealHeroSight(world.map, target, FIXTURE_SIGHT);
-    from = target;
-  }
-  carryHero(world, from);
-  return {
-    coordinates: { columnIndex: from.columnIndex, rowIndex: from.rowIndex },
-    route: puzzle.trail.map((hex) => ({ ...hex })),
-  };
-}
-
 export function applyWorldFixture(
   world: ServerWorld,
   fixture: WorldFixture,
@@ -192,8 +171,7 @@ export function applyWorldFixture(
   if (fixture.kind === 'route-to-token') return routeToToken(world, fixture.key);
   if (fixture.kind === 'route-to-hex') return routeToHex(world, fixture);
   if (fixture.kind === 'find-tokens') return findTokens(world, fixture.key);
-  if (fixture.kind === 'delve-step') return delveStep(world, fixture.to);
-  return solveEntryPuzzle(world);
+  return delveStep(world, fixture.to);
 }
 
 export interface DelveFixtureRun {

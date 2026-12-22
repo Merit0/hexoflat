@@ -1,7 +1,6 @@
 import { projectWorldSnapshot } from '@hexoflat/engine/world/client-projection';
-import { serializeWorld } from '@hexoflat/engine/world/server-world';
 import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
-import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import { parseBoardSnapshot, reachTreeOf } from '@/services/world/board-snapshot';
 import { describe, expect, it, vi } from 'vitest';
@@ -19,7 +18,7 @@ function setup() {
     NO_GEAR,
     testGame(),
   );
-  const snapshot = parseBoardSnapshot(projectWorldSnapshot(serializeWorld(world), 'PLAYER', []));
+  const snapshot = parseBoardSnapshot(projectWorldSnapshot(world, 'PLAYER', []));
   const host = {
     currentMapId: snapshot.boardId,
     currentLocationKey: snapshot.locationKey,

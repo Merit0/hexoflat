@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import type HexMapModel from '../map/models/hex-map-model';
 import { TokenRegistry } from './token-registry';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';

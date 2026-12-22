@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createApp, nextTick, shallowReactive, shallowRef, type App, type PropType } from 'vue';
+import { createApp, nextTick, shallowReactive, type App, type PropType } from 'vue';
 import { i18n } from '@/i18n';
-import type { ActiveMapContext } from '@/composables/use-active-map-context';
 import en from '@/locales/en/ui.json';
 import uk from '@/locales/uk/ui.json';
 import type { WorldLoadError } from '@/stores/active-map-swap';
@@ -10,14 +9,7 @@ import { CONTENT_VERSION } from '@hexoflat/engine/content/content-version';
 import { DEFAULT_DROP_CONTEXT } from '@hexoflat/engine/tokens/drop-context';
 import GameplayBoardHost from './gameplay-board-host.vue';
 
-const active = shallowRef<ActiveMapContext>({
-  kind: 'world',
-  mapId: 'world-1',
-  heroPosition: null,
-});
-const disposed: string[] = [];
 const ports = vi.hoisted(() => ({
-  hide: vi.fn(),
   stopTool: vi.fn(),
   retryWorldLoad: vi.fn(),
 }));
@@ -26,36 +18,33 @@ const world = shallowReactive({
   snapshot: null as BoardSnapshot | null,
   worldLoadError: null as WorldLoadError | null,
 });
-const stepTarget = { columnIndex: 2, rowIndex: 1 };
-vi.mock('@/composables/use-active-map-context', () => ({ useActiveMapContext: () => active }));
+const snapshotOf = (boardId: string) =>
+  parseBoardSnapshot({
+    boardId,
+    contentVersion: CONTENT_VERSION,
+    locationKey: 'camping',
+    descriptor: null,
+    dropContext: DEFAULT_DROP_CONTEXT,
+    heroCoordinates: { columnIndex: 2, rowIndex: 1 },
+    cells: [],
+    reach: [],
+    engagement: null,
+  });
 vi.mock('@/stores/world-map-store', () => ({
   useWorldMapStore: () => world,
 }));
 vi.mock('@/stores/hero-tool-store', () => ({ useHeroToolStore: () => ports }));
-vi.mock('@/composables/use-hex-hover-info', () => ({ useHexHoverInfo: () => ports }));
 vi.mock('./world-map-board.vue', async () => {
-  const { defineComponent, h, onUnmounted } = await import('vue');
+  const { defineComponent, h } = await import('vue');
   return {
     default: defineComponent({
       props: { snapshot: { type: Object as PropType<BoardSnapshot | null>, default: null } },
       setup(props) {
-        onUnmounted(() => disposed.push('world'));
         return () =>
           h('canvas', {
             'data-board': 'world',
             'data-board-id': props.snapshot?.boardId,
           });
-      },
-    }),
-  };
-});
-vi.mock('@/components/quest/quest-field-area.vue', async () => {
-  const { defineComponent, h, onUnmounted } = await import('vue');
-  return {
-    default: defineComponent({
-      setup() {
-        onUnmounted(() => disposed.push('quest'));
-        return () => h('canvas', { 'data-board': 'quest' });
       },
     }),
   };
@@ -66,10 +55,8 @@ let host: HTMLDivElement;
 const initialLocale = i18n.global.locale.value;
 beforeEach(() => {
   vi.clearAllMocks();
-  disposed.length = 0;
   world.worldLoadError = null;
   world.snapshot = null;
-  active.value = { kind: 'world', mapId: 'world-1', heroPosition: null };
   host = document.createElement('div');
   app = createApp(GameplayBoardHost, { stageElement: null }).use(i18n);
   app.mount(host);
@@ -104,56 +91,21 @@ it.each([
 
 describe('one active gameplay board', () => {
   it('REQ-WB-1d passes the held snapshot to the world renderer', async () => {
-    world.snapshot = parseBoardSnapshot({
-      boardId: 'world-1',
-      contentVersion: CONTENT_VERSION,
-      locationKey: 'camping',
-      descriptor: null,
-      dropContext: DEFAULT_DROP_CONTEXT,
-      heroCoordinates: stepTarget,
-      cells: [],
-      reach: [],
-      engagement: null,
-    });
+    world.snapshot = snapshotOf('world-1');
 
     await nextTick();
 
     expect(host.querySelector('canvas')?.dataset.boardId).toBe('world-1');
   });
 
-  it('keeps the active tool through quest movement, chest and pickup snapshots', async () => {
-    active.value = {
-      ...active.value,
-      kind: 'quest',
-      mapId: 'treasure-seeker-map',
-      objectAt: () => null,
-    };
+  it('clears the active tool when the board changes', async () => {
+    world.snapshot = snapshotOf('world-1');
     await nextTick();
     vi.clearAllMocks();
-    for (let snapshot = 0; snapshot < 3; snapshot++) {
-      active.value = { ...active.value, heroPosition: { columnIndex: snapshot, rowIndex: 2 } };
-      await nextTick();
-    }
-    expect(ports.stopTool).not.toHaveBeenCalled();
-    expect(disposed).toEqual(['world']);
-  });
-  it('disposes previous renderers rather than keeping hidden world/quest boards', async () => {
-    for (const kind of ['quest', 'world'] as const) {
-      const previous = active.value.kind;
-      const position = { mapId: kind, heroPosition: active.value.heroPosition };
-      active.value =
-        kind === 'quest' ? { ...position, kind, objectAt: () => null } : { ...position, kind };
-      await nextTick();
-      expect(host.querySelectorAll('canvas')).toHaveLength(1);
-      expect(host.querySelector('canvas')?.getAttribute('data-board')).toBe(kind);
-      expect(disposed).toContain(previous);
-    }
-  });
-  it('clears interaction state when leaving the world', async () => {
-    vi.clearAllMocks();
-    active.value = { ...active.value, kind: 'quest', objectAt: () => null };
+
+    world.snapshot = snapshotOf('world-2');
     await nextTick();
-    expect(ports.stopTool).toHaveBeenCalled();
-    expect(ports.hide).toHaveBeenCalled();
+
+    expect(ports.stopTool).toHaveBeenCalledOnce();
   });
 });

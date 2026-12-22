@@ -78,7 +78,7 @@ Product
 - Never change Oleh's UI design unasked. Messages only through `heroToolStore.setActionMessage` (banner).
 - Shared logic is written once and reused on every map; state and components are shared across desktop, tablet, mobile. Board kinds: `switch` with `assertNever`.
 - Hexobjects act only through the tool hex (e2e: `tool-action-button`), one top-priority action; never by click. No SNEAK. Hands are equal.
-- Quest board opens only from its hex. Hover card of gear: name, description, token type only. Coins have no rarity.
+- Quest board opens only from its hex; it shows Seeker cards, but the Seeker run is deleted since H-1 (last at `167b9bfa`). Hover card of gear: name, description, token type only. Coins have no rarity.
 - Battle is off until the squads group returns (B-1). Half a heart is alive; health bonuses never heal.
 - Demonic and Angelic skill nodes stay priced above capacity. Seeker UI never reveals the hidden trail.
 
@@ -86,7 +86,7 @@ Will and delves
 
 - Zero Will is never a defeat. Will changes only via `grantWill`/`spendWill`; costs come from content, never from a payload. Capacity <= 500; day = 500 spent Will.
 - Only `ENTER_DELVE` and `DESCEND_DELVE` → `createDelveWorld` build a level; `LEAVE_DELVE` and `ASCEND_DELVE` are free; death closes for `cooldownDays`; entry never asks about low Will. The hover card will show `recommendedCapacity` when the delve token group returns. A drawn entrance needs `overrides.delveProfileId`.
-- Fresh delves start the profile’s puzzle on level 1 after `ENTER`. `secret-path` uses world steps and reveals the descent in place. Its clues and confirmed numbers are green. A wrong guess leads to an optional enemy at the end, and departure closes the entrance for the cooldown.
+- A delve has no entry puzzle: `secret-path` is deleted since H-1 (last at `167b9bfa`) and returns with the delves group.
 - Gate arrival: free hex beside the destination's entry object, not the last position; a built delve level keeps its remembered hex.
 
 Server and web
@@ -115,9 +115,10 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- H-1: the hero is a token of kind `hero`, placed and moved only by `Croupier`; its cell is read with `heroCellOf`. `BoardExplorer` holds the explored cells per board and game (`srv-exploration`), and `reveal(cells, reason)` is the only way to explore. ESLint lets only the Croupier module import `placement.ts`. Formats: `board-cells-v5`, `static-board-cells-v4`, progress v20. The Seeker run, entry puzzle, `SPEND_WILL`, `return-portal` and `clear-fog` last exist at `167b9bfa`.
 - B-4 portals: Return Scroll portals and the dev delve reset are deleted (last at `9ee192ec`); they return through the croupier. `WorldFinders` is in `world/world-finders.ts`.
 - B-4: only the board stores its own id (`BoardId`, read as `world.map.id`), `coordinateKey` is the one cell key, and `board-structure.ts` checks a board when it is built or loaded (`BoardInvalidError`). Entrance ids are `silesia.10:3`, progress v19.
-- B-3: a cell is `coordinates`, `cellType` and an optional `mapConnector` (`isRevealed` stays until H-1); the background belongs to the board. `STONE_WALL`, regions, movement blocks and path numbers are gone from cells; generator regions stay in `BoardPlan`, secret-path choices in `entryPuzzle.choices`. Formats: `board-cells-v4`, `srv-quest` version 5.
+- B-3: a cell is `coordinates`, `cellType` and an optional `mapConnector`; the background belongs to the board. `STONE_WALL`, regions, movement blocks and path numbers are gone from cells; generator regions stay in `BoardPlan`, secret-path choices in `entryPuzzle.choices`. Formats: `board-cells-v4`, `srv-quest` version 5.
 - B-2: the board (`boards/`, `map/models/`), its cell building (`board-creator/`) and `board-setup/` import no tokens, Placement, croupier or content; ESLint `import-x/no-restricted-paths` closes all three. Builders take a blueprint or recipe and return the board only, `openBoard` registers it, and `Placement` holds token positions only. Token setup, timed actions with tool wear and the delve simulator last exist at `63ddafa2`; debts are in the journal.
 - B-1: the board is an immutable place without tokens. `Placement` holds ordered stacks, only `Croupier` writes them and mints ids, and the API saves them in `srv-placement` and `srv-croupier`. Chest opening, regrowth and portal flee are off, and all battle code (web + engine) is deleted (last at `f1593dbf`); debts are in the journal.
 - TEST-TAGS: pre-push runs repo-wide lint and typecheck, then the board-hero gate. The gate passes with tagged token-dependent skips until BOARD-AUDIT.
@@ -198,8 +199,8 @@ Roadmap
 - T7a: battle movement and projected paths share the token standing rule on TOP and COVERED (REQ-BT-19).
 - T6: camp fog in the drawing, descent placeholder, content-driven placement, test-only `createServerWorld` and a pinned REQ-GEN-ID-03 seed (20/20); `start-battle` still serves guarded chests.
 - L0b (L0 closed): HTTP 409 and WS `hero:error` with `SAVE_FORMAT_UNSUPPORTED` show the hero reset instruction in the existing world-load alert (uk/en, REQ-SAVE-26).
-- L0a.3: shared save schemas and client world hydration read current shapes, progress v17 (v18 since B-2, v19 since B-4) requires pinned delve plans for pipelines 1–3, and journal retries return stored events without conversions (REQ-SAVE-15..25)
-- L0a.2: inventory v6 and progress v17 (v18 since B-2, v19 since B-4) require exact versions, rollback requires a versioned current snapshot, and authenticated reset replaces unsupported aggregate rows in one transaction (REQ-SAVE-08..14)
+- L0a.3: shared save schemas and client world hydration read current shapes, progress v17 (v20 since H-1) requires pinned delve plans for pipelines 1–3, and journal retries return stored events without conversions (REQ-SAVE-15..25)
+- L0a.2: inventory v6 and progress v17 (v20 since H-1) require exact versions, rollback requires a versioned current snapshot, and authenticated reset replaces unsupported aggregate rows in one transaction (REQ-SAVE-08..14)
 - L0a.1: world, battle, Seeker and index document readers distinguish unsupported shapes from damaged saves in HTTP and WebSocket (REQ-SAVE-01..07)
 - T5: Seeker opens through `openBoard` as an 18×17 VISIT with a unique id and shared registry (REQ-ID-05). The visit document holds door, chest and loot tokens. The hero uses ACTOR and the 32×24 recipe and fieldless Seeker reader are gone.
 - T4c-11b: web reads through the session registry, cache probes stay JSON, and visible token events redraw cells. The hero remains on TOP until Leave battle or login settlement carries the same token to camp (REQ-TOK-01, REQ-HERO-08).

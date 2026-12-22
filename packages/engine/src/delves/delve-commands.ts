@@ -46,7 +46,6 @@ export type DelveCommand = z.infer<(typeof DELVE_COMMAND_SCHEMAS)[DelveCommandTy
 
 export interface DelveContext {
   dayId: number;
-  entryPuzzleFailed?: boolean;
   delveAccess?: DelveAccessConfig;
   mapId: string;
   secret: string;
@@ -171,7 +170,6 @@ function leave(
     ...leaveDelve(delves, record, {
       heroId,
       dayId: ctx.dayId,
-      entryPuzzleFailed: ctx.entryPuzzleFailed,
     }),
     entered: null,
     left: record.entranceId,

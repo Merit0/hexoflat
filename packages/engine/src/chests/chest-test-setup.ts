@@ -1,3 +1,4 @@
+import { savedBoardOf } from '../world/saved-board-test-setup';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { emptyInventoryState } from '../inventory/inventory-state';
@@ -5,8 +6,9 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { type THexobjectKey } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { serializeWorld, type ServerWorld, type WorldRun } from '../world';
+import type { ServerWorld, WorldRun } from '../world';
 
+import { exploreCells } from '../world/exploration-test-setup';
 import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { putTestToken } from '../world/game-boards-test-setup';
 import { tokenIdOn } from '../world/token-commands';
@@ -31,11 +33,7 @@ export function runOf(world: ServerWorld, overrides: Partial<WorldRun> = {}): Wo
 }
 
 export function snapshotOf(world: ServerWorld): string {
-  const json = serializeWorld(world);
-  return JSON.stringify({
-    ...json,
-    map: { ...json.map, background: '' },
-  });
+  return JSON.stringify(savedBoardOf(world));
 }
 
 export function putObject(
@@ -46,7 +44,7 @@ export function putObject(
 ): HexTileModel {
   const tile = tileOf(world, at);
   putTestToken(world.map, tile, HexObjectFactory.create(fixtureTokenId(key, at), key, overrides));
-  tile.isRevealed = true;
+  exploreCells(world.map, at);
   return tile;
 }
 

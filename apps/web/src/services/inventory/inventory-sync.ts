@@ -11,13 +11,6 @@ import {
   resetQuestProjection,
   type QuestProgressProjection,
 } from '@/services/quests/quest-projection';
-import { resetQuestRun } from '@/services/quests/quest-run-projection';
-import { dismissQuestResult } from '@/services/quests/quest-result';
-import {
-  restoreQuestRun,
-  runQuestCommand,
-  type QuestRunAnswer,
-} from '@/services/quests/quest-run-transport';
 import type { HexEngineCommand } from '@hexoflat/engine/commands/hex-engine-commands';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
@@ -270,7 +263,6 @@ export async function startPlayerSession(heroId: string): Promise<boolean> {
     inventorySession.sessionToken = snapshot.sessionToken ?? null;
     await startExpeditionSync();
     await reloadWorldCache();
-    await restoreQuestRun();
     inventorySession.status = 'live';
     onExpeditionTakenOver(() => lost(new PlayerSocketError('SESSION_TAKEN_OVER')));
     return true;
@@ -290,8 +282,6 @@ export function endPlayerSession(): void {
   resetQuestProjection();
   applyDelveProjection({});
   applyEffortProjection({});
-  resetQuestRun();
-  dismissQuestResult();
 }
 
 export function settleInventorySync(): Promise<void> {
@@ -392,36 +382,6 @@ export function sendProgress(
       events: response.events,
     };
   });
-}
-
-export function sendQuestCommand(
-  type: string,
-  payload: Record<string, unknown>,
-  isCurrent: () => boolean = () => true,
-): Promise<QuestRunAnswer> {
-  if (inventorySession.status !== 'live') {
-    return Promise.resolve({ ok: false, code: 'OFFLINE', events: [] });
-  }
-  const sentEpoch = epoch;
-  return enqueue(() =>
-    runQuestCommand(
-      {
-        socket,
-        isCurrent: () => epoch === sentEpoch && isCurrent(),
-        heroId: inventorySession.heroId,
-        progressRevision: inventorySession.progressRevision,
-        applyProgress,
-        applyInventory: (projection) => {
-          if (projection && projection.revision !== inventorySession.revision) {
-            applyInventory(projection);
-          }
-        },
-        lost,
-      },
-      type,
-      payload,
-    ),
-  );
 }
 
 export async function ensurePresence(

@@ -39,9 +39,7 @@ describe('the hero details take steps, health and kills from the progress aggreg
       Promise.resolve(
         (path === '/expeditions/current'
           ? { expeditionId: 'exp-progress', blobs: {} }
-          : path === '/player/quest'
-            ? { quest: null }
-            : fakeWorldSnapshot()) as never,
+          : fakeWorldSnapshot()) as never,
       ),
     );
     fetchHeroMock.mockResolvedValue(PROFILE);

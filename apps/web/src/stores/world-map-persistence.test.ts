@@ -13,6 +13,7 @@ import { cachedServerWorld, cacheServerWorld } from '@/services/player/world-syn
 import { useWorldMapStore } from './world-map-store';
 import { useHeroStore } from './hero-store';
 import { fixtureTokenId } from '@hexoflat/engine/world/token-ids-test-setup';
+import { teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 
 describe('world persistence: the world is the server document', () => {
@@ -23,7 +24,7 @@ describe('world persistence: the world is the server document', () => {
 
   it('puts the hero where the server document says he stands', () => {
     const served = fakeStoredWorldOf('silesia')!;
-    served.heroCoordinates = { columnIndex: 1, rowIndex: 2 };
+    teleportHero(served, { columnIndex: 1, rowIndex: 2 });
     holdServedWorld(served);
 
     useWorldMapStore().loadLocationMap('silesia');
@@ -129,7 +130,7 @@ describe('world persistence: the world is the server document', () => {
         HEXOBJECT_KEYS.SKELETON_PACK,
       ),
     );
-    served.heroCoordinates = { ...heroTile.coordinates };
+    teleportHero(served, heroTile.coordinates);
     const squadId = `${coordinateKey(squadTile.coordinates)}:skeleton-pack`;
     served.engagement = {
       squadId,

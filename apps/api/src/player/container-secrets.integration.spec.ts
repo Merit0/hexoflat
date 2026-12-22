@@ -1,27 +1,17 @@
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spot';
 import { randomUUID } from 'node:crypto';
-import { arriveAtQuestEntrance } from '../test-support/quest-entrance';
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
-import { parseQuestRunDoc, type ProgressState } from '@hexoflat/engine';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
-import { containerStateSchema } from '@hexoflat/engine/containers/container';
 import { LOOT_TABLES } from '@hexoflat/engine/content/loot-tables.content';
 import { ALL_QUESTS } from '@hexoflat/engine/quests/all-quests';
 import type { QuestDefinition } from '@hexoflat/engine/quests/quest-definition';
 import { lootStreamLabel } from '@hexoflat/engine/loot/roll-loot';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { heroAggregates } from '../db/schema';
-import {
-  ensureExpedition,
-  expeditionSeed,
-  readServerDocument,
-} from '../expedition/expedition-store';
-import { QuestRunService } from '../quests/quest-run.service';
-import { WorldService } from '../world/world.service';
+import { ensureExpedition, expeditionSeed } from '../expedition/expedition-store';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
-import { savedTokens } from '@hexoflat/engine/quests/seeker-test-setup';
 
 const dbAvailable = inject('dbAvailable');
 const [BOARD] = campObjectSpots(HEXOBJECT_KEYS.QUEST_BOARD);
@@ -101,13 +91,9 @@ describe.skipIf(!dbAvailable)(
   'CH-P0 no container answer or projection leaks seeds, tables or drops (real Postgres)',
   () => {
     let kit: TestKit;
-    let world: WorldService;
-    let quests: QuestRunService;
 
     beforeAll(() => {
       kit = createTestKit();
-      world = new WorldService(kit.db, kit.heroes);
-      quests = new QuestRunService(kit.db, kit.heroes);
     });
     afterAll(async () => {
       delete process.env.HEXOFLAT_E2E_FIXTURES;
@@ -142,71 +128,6 @@ describe.skipIf(!dbAvailable)(
       expect((await kit.service.execute(userId, arrive)).result).toBe('applied');
       return { userId, heroId };
     }
-
-    async function questHero() {
-      const { userId, heroId } = await boardHero();
-      const inventory = (await kit.service.snapshot(userId, heroId)).aggregates.inventory!;
-      const accept = envelope(heroId, 'QUEST_ACCEPT', { questId: 'seeker-1' }, inventory.revision);
-      expect((await kit.service.execute(userId, accept)).result).toBe('applied');
-      await arriveAtQuestEntrance(kit, world, userId, heroId);
-      return { userId, heroId };
-    }
-
-    async function sendQuest(
-      userId: string,
-      heroId: string,
-      type: string,
-      payload: Record<string, unknown> = {},
-    ) {
-      const { revision } = await progressOf(userId, heroId);
-      const command = envelope(heroId, type, payload, revision, { aggregate: 'progress' });
-      delete (command.command.payload as { revision?: number }).revision;
-      return quests.execute(userId, command);
-    }
-
-    it.skip('quest chest: quest:result of every command, GET /player/quest and the hero snapshot carry no seed, table or stored drop', async () => {
-      const { userId, heroId } = await questHero();
-      const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-      const answers: unknown[] = [
-        await sendQuest(userId, heroId, 'QUEST_ENTER', { questId: 'seeker-1' }),
-      ];
-      const docOf = async () =>
-        parseQuestRunDoc((await readServerDocument(kit.db, expeditionId, 'srv-quest'))!);
-      const { run } = await docOf();
-      const secrets = [run.seed];
-      const seeds = [run.seed, ...(await serverSeeds(userId, heroId))];
-      for (const hex of run.trail)
-        answers.push(await sendQuest(userId, heroId, 'QUEST_STEP', { hex }));
-      const { board, run: solved } = await docOf();
-      const chest = savedTokens({ board }).find(({ key }) => key === HEXOBJECT_KEYS.CHEST);
-      const { contents } = containerStateSchema.parse(
-        (chest?.state as { container?: unknown } | undefined)?.container,
-      );
-      const [stored] = contents!;
-      expect(stored.length).toBeGreaterThan(0);
-      secrets.push(JSON.stringify(stored));
-      expect(contents).toHaveLength(1);
-      expect(solved.chest).not.toHaveProperty('container');
-      answers.push(await quests.snapshot(userId, heroId));
-      answers.push(await kit.service.snapshot(userId, heroId));
-      const opened = await sendQuest(userId, heroId, 'QUEST_OPEN_CHEST');
-      expect(opened.result).toBe('applied');
-      answers.push(opened);
-      const ground = (opened.quest as { collect: { ground: { hex: unknown }[] } }).collect.ground;
-      if (ground[0])
-        answers.push(await sendQuest(userId, heroId, 'QUEST_PICKUP', { hex: ground[0].hex }));
-      const active = await quests.snapshot(userId, heroId);
-      answers.push(active);
-      answers.push(await kit.service.snapshot(userId, heroId));
-      answers.forEach((answer, index) =>
-        expectNoSecrets(`quest answer #${index}`, answer, secrets, seeds),
-      );
-      expect(((await progressOf(userId, heroId)).state as ProgressState).presence).toEqual({
-        locationKey: board.locationKey,
-        mapId: board.mapId,
-        coordinates: active.quest?.position,
-      });
-    });
 
     it('DA5b-4 the same QUEST_CLAIM commandId sent twice leaves one unique instance', async () => {
       process.env.HEXOFLAT_E2E_FIXTURES = '1';

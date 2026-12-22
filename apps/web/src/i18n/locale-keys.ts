@@ -103,12 +103,8 @@ export function collectSkillTreeLocaleKeys(): string[] {
 }
 
 export function questLocaleKeys(): string[] {
-  const results = ['treasure', 'ambushWon', 'defeat', 'stranded', 'left', 'lost'].map(
-    (outcome) => `quest.result.${outcome}`,
-  );
   const filters = QUEST_CATEGORIES.map((filter) => `quest.board.filter.${filter}`);
   return [
-    ...results,
     ...filters,
     ...generatedQuestLocaleKeys(),
     ...Object.values(ALL_QUESTS).flatMap((quest) => [

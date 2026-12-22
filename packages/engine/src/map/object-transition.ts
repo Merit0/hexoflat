@@ -1,3 +1,4 @@
+import { explorerOf } from '../world/game-boards';
 import type { THexobject } from '../abstraction/hexobject-abstraction';
 import { getMeta } from '../content/content-accessors';
 import type { ActionDestination } from '../content/content-schema';
@@ -53,7 +54,7 @@ export function objectTransitionRefusal(
 ): TransitionRefusal | null {
   if (!hero) return 'NO_POSITION';
   if (combatActive) return 'BATTLE_OPEN';
-  if (!tile.isRevealed) return 'HIDDEN';
+  if (!explorerOf(map).isExplored(tile.coordinates)) return 'HIDDEN';
   const distance = hexDistance(hero, tile.coordinates);
   if (distance > 1 || (!allowStandingOnTarget && distance === 0)) return 'TOO_FAR';
   const object = tokenOn(map, tile);

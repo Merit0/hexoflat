@@ -5,6 +5,11 @@
 <!-- prettier-ignore-start -->
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 22.12.2026 | H-1 | Герой є токеном, його ставить і пересуває лише `Croupier`, місце читають із `Placement`. Дослідження живе лише в `BoardExplorer` і документі `srv-exploration`, на клітині його немає. | Прогрес v20, `board-cells-v5`, `static-board-cells-v4`. Олег погодив: UI Seeker вилучено, REQ-HERO-04 без знімка, 58 → 60 у swap-paths. | Рядки боргів H-1 нижче. |
+| 22.12.2026 | H-1, борг Seeker | Вилучено проходження Treasure Seeker: дошку, команди, скриню, послідовності, API `quest-run`, веб і e2e. Дошка завдань лишилася. | USE на спорядженні був лише для Seeker, його вилучено теж. | Seeker run last exists at 167b9bfa; returns on Placement + Croupier. |
+| 22.12.2026 | H-1, борг entry puzzle | Вилучено головоломку входу `secret-path`, її налаштування в профілях і фікстуру `solve-entry-puzzle`. | | Delve entry puzzle last exists at 167b9bfa; returns on Placement + Croupier. |
+| 22.12.2026 | H-1, борг clear-fog | Вилучено ефект `clear-fog`: його споживачем була лише вимкнена група delves. | | clear-fog effect last exists at 167b9bfa; returns on Placement + Croupier. |
+| 22.12.2026 | H-1, борг portal | Вилучено `progress.portal`, `SPEND_WILL` і вид `return-portal`. Сувій і навичка лишилися. | `delve-exit-portal` лишився (рішення Олега). | Return portal leftovers last exist at 167b9bfa; returns on Placement + Croupier. |
 | 22.12.2026 | B-4, борг portal | Вилучено портали сувою, скидання підземель, їхні команди, веб-виклики й тести. `WorldFinders` лежить у `world-finders.ts`. | Видалення токена вже йшло через `Croupier.removeToken`. | portal close last exists at 9ee192ec; returns as Croupier.remove for both portal tokens |
 | 22.12.2026 | B-4 | Власний id (`BoardId`) має лише дошка, ключ клітини один (`coordinateKey`), структуру перевіряє `board-structure.ts` при складанні й завантаженні. | §14: 8.1–8.4 перенесено до H-1, 1.3 — «Пізніше» (рішення Олега). Id входу тепер `silesia.10:3`, прогрес v19, рівні підземель для тих самих сідів інші. | |
 | 22.12.2026 | B-3 | Клітина має лише `coordinates`, `cellType`, `mapConnector` (і `isRevealed` до H-1), тло належить дошці. Вилучено стіну, регіони, блок руху й числа стежки. | Числа стежки — `entryPuzzle.choices`; формати `board-cells-v4`, `srv-quest` 5. | |

@@ -1,33 +1,33 @@
+import { exploredKeysOf, isExplored, hideBoard, exploreBoard } from './exploration-test-setup';
+import { heroCellOf } from './hero-presence';
 import { describe, expect, it } from 'vitest';
-import { fogInventory, NO_GEAR } from '../map/hero-fog-test-setup';
+import { fogInventory, NO_GEAR } from './hero-sight-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import { freeNeighbour, runOf } from '../chests/chest-test-setup';
 import { projectedBoardOf, projectWorldForClient } from './client-projection';
-import { serializeWorld, type ServerWorld } from './server-world';
+import { type ServerWorld } from './server-world';
 import { playStaticBoard, STATIC_BOARDS } from './static-board-test-setup';
 import { travelWorld } from './travel';
 import { stepWorld } from './world-commands';
 import { applyWorldFixture } from './world-fixtures';
-import { testGame } from './game-boards-test-setup';
-import { tokenOn } from './token-commands';
-import { createServerWorld, teleportHero } from './hero-presence-test-setup';
+import { placeNewTestToken, testGame } from './game-boards-test-setup';
+import {
+  createServerWorld,
+  createServerWorldWithoutHero,
+  teleportHero,
+} from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
 
-function revealedKeys(world: ServerWorld): Set<string> {
-  return new Set(
-    world.map.cells
-      .filter((tile) => tile.isRevealed)
-      .map((tile) => coordinateKey(tile.coordinates)),
-  );
-}
-
 function sightOf(world: ServerWorld, radius: number): string[] {
-  const at = world.heroCoordinates!;
+  const at = heroCellOf(world)!;
   return world.map.cells
-    .filter((tile) => hexDistance(at, tile.coordinates) <= radius && !tile.isRevealed)
+    .filter(
+      (tile) =>
+        hexDistance(at, tile.coordinates) <= radius && !isExplored(world.map, tile.coordinates),
+    )
     .map((tile) => coordinateKey(tile.coordinates));
 }
 
@@ -41,21 +41,20 @@ function fogEvents(events: readonly { type: string; payload?: unknown }[]) {
 describe('STATIC-BOARD:projection the client gets no token under fog', () => {
   it.each(STATIC_BOARDS)('M8 %s: no projected unrevealed tile carries a token', (key) => {
     const { world } = playStaticBoard(key);
-    const projected = projectWorldForClient(serializeWorld(world), 'PLAYER');
+    const projected = projectWorldForClient(world, 'PLAYER');
     for (const cell of projected.cells.filter(({ kind }) => kind === 'hidden'))
       expect(cell).toEqual({ kind: 'hidden', coordinates: cell.coordinates });
   });
 
   it('a generated board is fogged like a static board: no token under fog, a seen tile in full', () => {
     const world = createServerWorld('cave', 'cave-map', 'seed', HERO, NO_GEAR, testGame());
-    const raw = serializeWorld(world);
-    expect(raw.map.tiles.some((tile) => !tile.isRevealed)).toBe(true);
+    expect(exploredKeysOf(world.map).size).toBeLessThan(world.map.cells.length);
     expect(projectedBoardOf(world, 'PLAYER')).toBe('FOGGED');
-    const projected = projectWorldForClient(raw, 'PLAYER').cells;
-    raw.map.tiles.forEach((tile, index) => {
+    const projected = projectWorldForClient(world, 'PLAYER').cells;
+    world.map.cells.forEach((tile, index) => {
       expect(projected[index]).toMatchObject({
         coordinates: tile.coordinates,
-        kind: tile.isRevealed ? 'revealed' : 'hidden',
+        kind: isExplored(world.map, tile.coordinates) ? 'revealed' : 'hidden',
       });
     });
   });
@@ -68,24 +67,23 @@ describe('STATIC-BOARD:projection the client gets no token under fog', () => {
     expect(projectedBoardOf(cave, 'PLAYER')).toBe('FOGGED');
     expect(projectedBoardOf(cave, 'DEV_WHOLE_BOARD')).toBe('UNFOGGED');
     expect(projectedBoardOf(surface, 'PLAYER')).toBe('UNFOGGED');
-    const projected = projectWorldForClient(serializeWorld(cave), 'PLAYER');
+    const projected = projectWorldForClient(cave, 'PLAYER');
     expect(projected.cells.some(({ kind }) => kind === 'hidden')).toBe(true);
-    const stepped = stepWorld(runOf(cave), freeNeighbour(cave, cave.heroCoordinates!));
+    const stepped = stepWorld(runOf(cave), freeNeighbour(cave, heroCellOf(cave)!));
     if (!stepped.ok) throw new Error(stepped.code);
     expect(fogEvents(stepped.events)).toHaveLength(1);
   });
 
   it('the dev whole-board view reveals all cell facts', () => {
     const world = createServerWorld('silesia', 'dev-map', 'seed', HERO, NO_GEAR, testGame());
-    const raw = serializeWorld(world);
-    const whole = projectWorldForClient(raw, 'DEV_WHOLE_BOARD');
-    const player = projectWorldForClient(raw, 'PLAYER');
+    const whole = projectWorldForClient(world, 'DEV_WHOLE_BOARD');
+    const player = projectWorldForClient(world, 'PLAYER');
     expect(projectedBoardOf(world, 'DEV_WHOLE_BOARD')).toBe('UNFOGGED');
     expect(projectedBoardOf(world, 'PLAYER')).toBe('FOGGED');
     expect(whole.cells.every(({ kind }) => kind === 'revealed')).toBe(true);
     expect(player.cells.some(({ kind }) => kind === 'hidden')).toBe(true);
     expect(whole.cells.map(({ coordinates }) => coordinates)).toEqual(
-      raw.map.tiles.map(({ coordinates }) => coordinates),
+      world.map.cells.map(({ coordinates }) => coordinates),
     );
   });
 });
@@ -96,7 +94,7 @@ describe('M9 sight with equipment on entry equals sight after a step', () => {
   function stepped(world: ServerWorld): ServerWorld {
     const outcome = stepWorld(
       runOf(world, { inventory: gear }),
-      freeNeighbour(world, world.heroCoordinates!),
+      freeNeighbour(world, heroCellOf(world)!),
     );
     if (!outcome.ok) throw new Error(outcome.code);
     return outcome.world;
@@ -112,10 +110,10 @@ describe('M9 sight with equipment on entry equals sight after a step', () => {
 describe('FOG_REVEALED on a static board', () => {
   it('a step reports exactly the cells it revealed', () => {
     const world = createServerWorld('silesia', 'fog-event', 'seed', HERO, NO_GEAR, testGame());
-    const before = revealedKeys(world);
-    const outcome = stepWorld(runOf(world), freeNeighbour(world, world.heroCoordinates!));
+    const before = exploredKeysOf(world.map);
+    const outcome = stepWorld(runOf(world), freeNeighbour(world, heroCellOf(world)!));
     if (!outcome.ok) throw new Error(outcome.code);
-    const added = [...revealedKeys(outcome.world)].filter((at) => !before.has(at)).sort();
+    const added = [...exploredKeysOf(outcome.world.map)].filter((at) => !before.has(at)).sort();
     const [event, ...more] = fogEvents(outcome.events);
     expect(more).toEqual([]);
     expect(event.payload.mapId).toBe('fog-event');
@@ -125,8 +123,8 @@ describe('FOG_REVEALED on a static board', () => {
 
   it('a step that reveals nothing reports nothing', () => {
     const world = createServerWorld('silesia', 'fog-none', 'seed', HERO, NO_GEAR, testGame());
-    for (const tile of world.map.cells) tile.isRevealed = true;
-    const outcome = stepWorld(runOf(world), freeNeighbour(world, world.heroCoordinates!));
+    exploreBoard(world.map);
+    const outcome = stepWorld(runOf(world), freeNeighbour(world, heroCellOf(world)!));
     if (!outcome.ok) throw new Error(outcome.code);
     expect(fogEvents(outcome.events)).toEqual([]);
   });
@@ -142,8 +140,15 @@ describe('FOG_REVEALED on a static board', () => {
         loadStored: () => null,
         loadById: () => null,
         create: (key: LocationKey) => {
-          const fresh = createServerWorld(key, `fresh-${key}`, 'seed', HERO, NO_GEAR, testGame());
-          for (const tile of fresh.map.cells) tile.isRevealed = false;
+          const fresh = createServerWorldWithoutHero(
+            key,
+            `fresh-${key}`,
+            'seed',
+            HERO,
+            NO_GEAR,
+            testGame(),
+          );
+          hideBoard(fresh.map);
           return fresh;
         },
         game: testGame(),
@@ -158,10 +163,10 @@ describe('FOG_REVEALED on a static board', () => {
 
   it('a step on a generated board reports exactly the cells it revealed', () => {
     const world = createServerWorld('cave', 'fog-cave', 'seed', HERO, NO_GEAR, testGame());
-    const before = revealedKeys(world);
-    const outcome = stepWorld(runOf(world), freeNeighbour(world, world.heroCoordinates!));
+    const before = exploredKeysOf(world.map);
+    const outcome = stepWorld(runOf(world), freeNeighbour(world, heroCellOf(world)!));
     if (!outcome.ok) throw new Error(outcome.code);
-    const added = [...revealedKeys(outcome.world)].filter((at) => !before.has(at)).sort();
+    const added = [...exploredKeysOf(outcome.world.map)].filter((at) => !before.has(at)).sort();
     const [event, ...more] = fogEvents(outcome.events);
     expect(more).toEqual([]);
     expect(added.length).toBeGreaterThan(0);
@@ -171,12 +176,11 @@ describe('FOG_REVEALED on a static board', () => {
 });
 
 describe('the e2e route fixture answers from the server map', () => {
-  it.skip('routes to a free hex beside a token hidden under fog', () => {
+  it('routes to a free hex beside a token hidden under fog', () => {
     const world = createServerWorld('silesia', 'route-map', 'seed', HERO, NO_GEAR, testGame());
-    const hidden = world.map.cells.find(
-      (tile) =>
-        !tile.isRevealed && tokenOn(world.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CAVE_ENTRANCE,
-    )!;
+    const hidden = world.map.tileAt({ columnIndex: 10, rowIndex: 3 })!;
+    expect(isExplored(world.map, hidden.coordinates)).toBe(false);
+    placeNewTestToken(world.map, hidden, HEXOBJECT_KEYS.CAVE_ENTRANCE);
     const found = applyWorldFixture(world, {
       kind: 'route-to-token',
       key: HEXOBJECT_KEYS.CAVE_ENTRANCE,

@@ -1,9 +1,10 @@
+import { heroCellOf } from './hero-presence';
 import { createServerWorld } from './hero-presence-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { CONTENT } from '../content/content-map';
 import { STATIC_DRAWINGS } from '../content/boards';
@@ -149,6 +150,7 @@ async function engine() {
   const inventory = await import('../inventory/inventory-state');
   const boards = await import('./game-boards-test-setup');
   const presence = await import('./hero-presence-test-setup');
+  const { heroCellOf } = await import('./hero-presence');
   return {
     ...server,
     ...open,
@@ -157,6 +159,7 @@ async function engine() {
     ...projection,
     ...setup,
     ...inventory,
+    heroCellOf,
     testGame: boards.testGame,
     createServerWorld: presence.createServerWorld,
     teleportHero: presence.teleportHero,
@@ -185,7 +188,7 @@ describe('REQ-TR-02 a new board in another dimension is reachable with data only
     expect(() => api.validateBoardContent()).not.toThrow();
     const fresh = api.createServerWorld('camping', 'camp-2', 'seed', HERO, NO_GEAR, api.testGame());
     const baseline = createServerWorld('camping', 'camp-2', 'seed', HERO, NO_GEAR, testGame());
-    expect(fresh.heroCoordinates).toEqual(baseline.heroCoordinates);
+    expect(api.heroCellOf(fresh)).toEqual(heroCellOf(baseline));
     expect(fresh.locationKey).toBe('camping');
   });
 

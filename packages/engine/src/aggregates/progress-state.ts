@@ -3,14 +3,12 @@ import { createKnowledgeState, knowledgeStateSchema } from '../knowledge/state';
 import { LOCATION_KEYS } from '../registry/location-key';
 import { HERO_BASE_HEALTH } from '../models/hero-model';
 import { emptyQuestLog, questLogSchema } from '../quests/quest-log-state';
-import { portalLinkSchema } from '../portal/portal-state';
 import { emptyListings, listingsSchema } from '../trade/listing-state';
 import { tradersStateSchema } from '../trade/trade-state';
 import { uniqueBuybackSchema } from '../trade/unique-buyback';
 import { delvesStateSchema } from '../delves/delve-record';
 import { effortStateSchema } from '../effort/effort-state';
 import { gameDaySchema } from '../game-day/game-day-state';
-import { isSeekerBoardId } from '../world/board-owner';
 
 export const CAMP_FIRST_CHEST_REWARD = 'camp-first-chest';
 
@@ -25,10 +23,6 @@ export const presenceSchema = z
   })
   .strict();
 export type Presence = z.infer<typeof presenceSchema>;
-
-export function worldPresenceOf({ presence }: Pick<ProgressState, 'presence'>): Presence | null {
-  return presence && !isSeekerBoardId(presence.mapId) ? presence : null;
-}
 
 export const heroHealthSchema = z
   .object({
@@ -45,7 +39,6 @@ export const progressStateSchema = z
     presence: presenceSchema.nullable(),
     steps: z.number().int().nonnegative(),
     paidSteps: z.number().int().nonnegative(),
-    portal: portalLinkSchema.nullable(),
     health: heroHealthSchema,
     kills: z.number().int().nonnegative(),
     trips: z.number().int().nonnegative(),
@@ -68,7 +61,6 @@ export function emptyProgressState(heroId: string): ProgressState {
     presence: null,
     steps: 0,
     paidSteps: 0,
-    portal: null,
     health: { current: HERO_BASE_HEALTH, bonus: 0, debt: 0 },
     kills: 0,
     trips: 0,

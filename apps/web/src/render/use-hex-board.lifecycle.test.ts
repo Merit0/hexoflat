@@ -5,7 +5,6 @@ import { calcHexPixelPosition } from '@hexoflat/engine/utils/hex-utils';
 import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import { projectWorldSnapshot } from '@hexoflat/engine/world/client-projection';
-import { serializeWorld } from '@hexoflat/engine/world/server-world';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import { HEX_WORLD_SIZE, IDENTITY_CAMERA } from '@/render/board-camera';
 import {
@@ -49,7 +48,7 @@ let worldContainer: Container;
 
 function boardSnapshot(location: LocationKey): BoardSnapshot {
   const world = createServerWorld(location, 'wb-1d', 'wb-1d', 'hero-1', { equip: {} }, testGame());
-  return parseBoardSnapshot(projectWorldSnapshot(serializeWorld(world), 'PLAYER', []));
+  return parseBoardSnapshot(projectWorldSnapshot(world, 'PLAYER', []));
 }
 
 async function mountBoard(initial: BoardSnapshot, setup?: () => void) {

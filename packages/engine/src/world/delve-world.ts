@@ -11,10 +11,9 @@ import { delveLevelSeed } from '../delves/delve-levels';
 import { delveLevelBoardOf } from '../delves/delve-level-keys';
 import type { DomainEvent } from '../commands/types';
 import { gameDayAt } from '../game-day/game-day';
-import type { HeroSight } from '../map/hero-fog';
+import type { HeroSight } from './hero-sight';
 import type { ServerWorld } from './server-world';
 import { openBoard, type BoardSource } from './open-board';
-import { ensureDelveEntryPuzzle } from './delve-entry-puzzle';
 import type { GameBoards } from './game-boards';
 
 export function delveLevelSource(record: DelveRecord): BoardSource {
@@ -37,9 +36,7 @@ export function createDelveWorld(
   sight: HeroSight,
   game: GameBoards,
 ): ServerWorld {
-  const world = openBoard(delveLevelSource(record), { heroId, sight, game });
-  ensureDelveEntryPuzzle(world, record);
-  return world;
+  return openBoard(delveLevelSource(record), { heroId, sight, game });
 }
 
 export function closeDelveAt(

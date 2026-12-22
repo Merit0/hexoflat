@@ -19,7 +19,7 @@ import {
   readServerDocument,
   writeServerDocument,
 } from '../expedition/expedition-store';
-import { deserializeWorld, onHeldMap, placeHeroIn } from '../world/world-test-support';
+import { readStoredWorld, onHeldMap, placeHeroIn } from '../world/world-test-support';
 import { WorldService } from '../world/world.service';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
 
@@ -245,9 +245,7 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
   describe('a stale map (D5)', () => {
     async function makeStale(expeditionId: string, mapId: string) {
       const key = `srv-world:${mapId}`;
-      const stored = deserializeWorld(
-        JSON.parse((await readServerDocument(kit.db, expeditionId, key))!),
-      );
+      const stored = await readStoredWorld(kit.db, expeditionId, mapId);
       const raw = { ...writeBoardWorld(stored), contentVersion: 1 };
       await kit.db.transaction((tx) =>
         writeServerDocument(tx, expeditionId, key, JSON.stringify(raw)),
@@ -268,7 +266,7 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
         const saved = JSON.parse(
           (await readServerDocument(kit.db, expeditionId, `srv-world:${mapId}`))!,
         ) as { contentVersion?: number };
-        expect(saved).toMatchObject({ format: 'static-board-cells-v3' });
+        expect(saved).toMatchObject({ format: 'static-board-cells-v4' });
         expect(saved.contentVersion).toBeUndefined();
         await world.ensure(userId, heroId, 'camping');
         expect(warn).toHaveBeenCalledTimes(1);

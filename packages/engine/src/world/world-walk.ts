@@ -1,5 +1,5 @@
 import type { ProgressState } from '../aggregates/progress-state';
-import { cellAt, cellIndexOf, seenByHero, type BoardCells } from '../boards/board-queries';
+import { cellAt, cellIndexOf, type ExploredCells } from '../boards/board-queries';
 import type { DomainEvent } from '../commands/types';
 import { coordinateKey } from '../utils/hex-utils';
 import { heroPathTo, shortestPathTree } from '../hero-movement/pathfinding-service';
@@ -10,7 +10,7 @@ import { resolveHeroStats } from '../tokens/equipment/hero-stats';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { revealedCellsOf, type BoardView } from './client-projection';
 import { heroCellOf } from './hero-presence';
-import { hiddenCellsOf } from './hero-sight-reveal';
+import { explorerOf } from './game-boards';
 import type { WorldEffect } from './server-ports';
 import type { ServerWorld, WorldReach, WorldWalk } from './server-world';
 import { boardCellsWithTokens } from './token-commands';
@@ -63,20 +63,20 @@ export function walkWorld(
   const cells = cellIndexOf(board);
   const destination = cellAt(cells, target);
   if (!destination) return refuseWalk('NO_ROUTE');
-  if (!seenByHero(destination)) return refuseWalk('TARGET_HIDDEN');
+  if (!board.isExplored(destination)) return refuseWalk('TARGET_HIDDEN');
   const route = heroPathTo(shortestPathTree(board, cells, start).get(coordinateKey(target)));
   if (!route) return refuseWalk('NO_ROUTE');
   return walkRoute(run, route.slice(1), context, stepWorld);
 }
 
 export function reachFrom(
-  board: BoardCells,
+  board: ExploredCells,
   from: IHexCoordinates,
   mover: { zone: WillZoneContext; step: StepWillContext },
 ): WorldReach {
   const cells = cellIndexOf(board);
   const origin = cellAt(cells, from);
-  if (!origin || !seenByHero(origin)) throw new UnexploredHeroCellError(from);
+  if (!origin || !board.isExplored(origin)) throw new UnexploredHeroCellError(from);
 
   const costs = [0];
   const reach: WorldReach = [];
@@ -130,7 +130,7 @@ export function walkRoute(
     walk,
   });
   for (const coordinates of route) {
-    const hidden = hiddenCellsOf(current.world.map);
+    const { revealCount } = explorerOf(current.world.map);
     const result = stepAt(current, coordinates);
     const attempted = { ...coordinates };
     if (!result.ok) {
@@ -147,7 +147,14 @@ export function walkRoute(
     }
     const step = completeStep(current.progress, result);
     current = { ...current, ...step };
-    steps.push({ coordinates: attempted, revealed: revealedCellsOf(step.world, hidden, view) });
+    steps.push({
+      coordinates: attempted,
+      revealed: revealedCellsOf(
+        step.world,
+        explorerOf(step.world.map).cellsSince(revealCount),
+        view,
+      ),
+    });
     events.push(...step.events);
     effects.push(...step.effects);
     if (worldBattleOpen(step.world)) return finish({ steps, stopReason: 'AMBUSH' });

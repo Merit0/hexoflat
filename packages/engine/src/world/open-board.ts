@@ -1,6 +1,6 @@
 import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import type { BoardRecipeInput } from '../content/boards/recipe-schema';
-import type { HeroSight } from '../map/hero-fog';
+import type { HeroSight } from './hero-sight';
 import type HexMapModel from '../map/models/hex-map-model';
 import { locationRow, type LocationKey } from '../registry/location-key';
 import { MapRegistry } from '../registry/world-map-registry';
@@ -9,15 +9,10 @@ import { buildServerWorld, type ServerWorld } from './server-world';
 import { deserializeWorldDocument } from './static-board-document';
 import { GameBoards } from './game-boards';
 import type { Presence } from '../aggregates/progress-state';
-import { standHeroAt } from './hero-presence';
-import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { coordinateKey } from '../utils/hex-utils';
-import { boardJsonOf, type BoardDocument } from '../boards/board-document';
-
-import { boardFromJson } from './game-boards';
+import { requireArrival } from './board-arrival';
+import { heroCellOf, moveHero } from './hero-presence';
 import { assertCatalogueConnectors } from '../content/boards/board-connectors';
-import type { SavedStack } from './restore-placement';
-import { readSaveDocument } from './save-document-error';
+import type { SavedBoard } from './saved-board';
 
 interface BoardPlace {
   locationKey: LocationKey;
@@ -33,17 +28,14 @@ export type BoardSource =
       params?: Record<string, unknown>;
       pipelineVersion?: number;
     } & BoardPlace)
-  | { kind: 'STORED'; document: unknown; stacks?: readonly SavedStack[] }
-  | VisitSource;
-
-type VisitSource = BoardPlace & { kind: 'VISIT'; board: BoardDocument };
+  | ({ kind: 'STORED' } & SavedBoard);
 
 export interface OpenBoardContext {
   heroId: string;
   sight: HeroSight;
   warn?: (message: string) => void;
   game: GameBoards;
-  presence?: (Pick<Presence, 'mapId'> & { coordinates?: IHexCoordinates }) | null;
+  presence?: Pick<Presence, 'mapId'> | null;
 }
 
 export function catalogueBoardSource(
@@ -63,35 +55,19 @@ export function catalogueBoardSource(
   }
 }
 
-export function openBoard(source: VisitSource, ctx: Pick<OpenBoardContext, 'game'>): ServerWorld;
-export function openBoard(source: BoardSource, ctx: OpenBoardContext): ServerWorld;
-export function openBoard(
-  source: BoardSource,
-  ctx: Pick<OpenBoardContext, 'game'> | OpenBoardContext,
-): ServerWorld {
-  const { game } = ctx;
-  if (source.kind === 'VISIT') return openVisitBoard(source, game);
-  if (!('heroId' in ctx)) throw new Error(`openBoard ${source.kind} needs a hero context`);
+export function openBoard(source: BoardSource, ctx: OpenBoardContext): ServerWorld {
   const mapId = sourceMapIdOf(source);
-  const world = game.open(mapId, (into) => openInto(source, ctx, into));
-  if (ctx.presence?.mapId === world.map.id)
-    standHeroAt(world, presenceCellOf(source, world, ctx.presence.coordinates));
+  const world = ctx.game.open(mapId, (into) => openInto(source, ctx, into));
+  if (ctx.presence?.mapId === world.map.id && !heroCellOf(world))
+    moveHero(
+      world,
+      { id: ctx.heroId, sight: ctx.sight },
+      requireArrival(world.returnHex, 'PRESENCE', world),
+    );
   return world;
 }
 
-const keyOf = (at: IHexCoordinates | null | undefined) => (at ? coordinateKey(at) : null);
-
-function presenceCellOf(
-  source: Exclude<BoardSource, VisitSource>,
-  world: ServerWorld,
-  at: IHexCoordinates | undefined,
-): IHexCoordinates | null {
-  if (source.kind !== 'STORED' || !at) return world.heroCoordinates;
-  const { heroCoordinates } = (source.document ?? {}) as { heroCoordinates?: IHexCoordinates };
-  return keyOf(heroCoordinates) === keyOf(world.heroCoordinates) ? at : world.heroCoordinates;
-}
-
-function sourceMapIdOf(source: Exclude<BoardSource, VisitSource>): string | null {
+function sourceMapIdOf(source: BoardSource): string | null {
   if (source.kind !== 'STORED') return source.mapId;
   const { mapId } = (source.document ?? {}) as { mapId?: unknown };
   return typeof mapId === 'string' ? mapId : null;
@@ -103,11 +79,7 @@ function registered<T extends { map: HexMapModel }>(game: GameBoards, board: T):
   return board;
 }
 
-function openInto(
-  source: Exclude<BoardSource, VisitSource>,
-  ctx: OpenBoardContext,
-  game: GameBoards,
-): ServerWorld {
+function openInto(source: BoardSource, ctx: OpenBoardContext, game: GameBoards): ServerWorld {
   const { sight } = ctx;
   switch (source.kind) {
     case 'STATIC': {
@@ -128,32 +100,8 @@ function openInto(
       );
     }
     case 'STORED':
-      return deserializeWorldDocument(source.document, {
-        sight,
-        warn: ctx.warn,
-        game,
-        stacks: source.stacks,
-      });
+      return deserializeWorldDocument(source, { sight, warn: ctx.warn, game });
     default:
       return assertNever(source);
   }
-}
-
-function openVisitBoard(source: VisitSource, game: GameBoards): ServerWorld {
-  const { locationKey, mapId, worldSeed, board } = source;
-  return readSaveDocument('visit board', () =>
-    game.open(mapId, (into) => {
-      const map = boardFromJson(boardJsonOf(board), { id: mapId, mapId: locationKey }, into.tokens);
-      assertCatalogueConnectors(map);
-      return {
-        locationKey,
-        worldSeed,
-        owner: 'VISIT',
-        descriptor: null,
-        map,
-        heroCoordinates: null,
-        engagement: null,
-      };
-    }),
-  );
 }

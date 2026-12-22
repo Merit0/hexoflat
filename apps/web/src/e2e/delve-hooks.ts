@@ -2,7 +2,6 @@ import { apiClient } from '@/api/client';
 import { applyProgress, settleInventorySync } from '@/services/inventory/inventory-sync';
 import { delveProjection } from '@/services/delves/delve-projection';
 import { inventorySession } from '@/services/inventory/inventory-session';
-import { useWorldMapStore } from '@/stores/world-map-store';
 import type { TestDelveEntrance, TestHexCoordinates, TestServerToken } from './test-api.types';
 import { postWorldFixture } from './token-route-hooks';
 
@@ -25,15 +24,6 @@ export const delveTestApi = {
       to,
     });
     return found.route[0] ?? null;
-  },
-  async solveDelveEntryPuzzle(): Promise<void> {
-    if (import.meta.env.VITE_E2E_HOOKS !== 'true') return;
-    const solved = await postWorldFixture<{
-      aggregates?: { progress: Parameters<typeof applyProgress>[0] };
-    }>({ kind: 'solve-entry-puzzle' });
-    if (solved.aggregates) applyProgress(solved.aggregates.progress);
-    const world = useWorldMapStore();
-    await world.reloadLocationMap(world.currentLocationKey);
   },
   async pinDelveSeed(seed: string): Promise<void> {
     if (import.meta.env.VITE_E2E_HOOKS !== 'true') return;

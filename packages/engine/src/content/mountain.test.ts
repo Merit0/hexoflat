@@ -1,17 +1,16 @@
+import { NO_GEAR } from '../world/hero-sight-test-setup';
+import { createServerWorld } from '../world/hero-presence-test-setup';
+import { isExplored } from '../world/exploration-test-setup';
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from './content-map';
 import { getPrototype } from './content-accessors';
 import { EHexActionType } from '../enums/hex-action-type';
 import { EHexCollision, EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { buildStaticBoard } from '../board-setup/build-static-board';
-import { SILESIA_BOARD } from './boards/static/silesia';
-import { SILESIA_NORTH_BOARD } from './boards/static/silesia-north';
-import { initFog } from '../map/fog-service';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { tokenIdOn, tokenOn } from '../world/token-commands';
-import { inTestGame } from '../world/game-boards-test-setup';
+import { testGame } from '../world/game-boards-test-setup';
 
 describe('mountain (a rock wall you can mine through)', () => {
   const mountain = CONTENT[HEXOBJECT_KEYS.MOUNTAIN];
@@ -43,11 +42,10 @@ describe('mountain (a rock wall you can mine through)', () => {
     expect(getPrototype(HEXOBJECT_KEYS.ROCK).alwaysVisible).toBeUndefined();
   });
 
-  it.skip.each([SILESIA_BOARD, SILESIA_NORTH_BOARD])(
-    '$id: interior mountains are mineable objects, border mountains stay terrain, and all are in view from the start',
-    (drawing) => {
-      const { map } = inTestGame(buildStaticBoard(drawing));
-      initFog(map);
+  it.skip.each(['silesia', 'silesia-north'] as const)(
+    '%s: interior mountains are mineable objects, border mountains stay terrain, and all are in view from the start',
+    (key) => {
+      const { map } = createServerWorld(key, key, '', 'hero', NO_GEAR, testGame());
       const mineable = map.cells.filter(
         (t) => tokenOn(map, t)?.hexobjectKey === HEXOBJECT_KEYS.MOUNTAIN,
       );
@@ -55,8 +53,12 @@ describe('mountain (a rock wall you can mine through)', () => {
 
       expect(mineable.length).toBeGreaterThan(20);
       expect(border.length).toBeGreaterThan(20);
-      expect(mineable.every((t) => t.isRevealed && t.cellType === 'ground')).toBe(true);
-      expect(border.every((t) => t.isRevealed && tokenIdOn(map, t) === null)).toBe(true);
+      expect(mineable.every((t) => isExplored(map, t.coordinates) && t.cellType === 'ground')).toBe(
+        true,
+      );
+      expect(
+        border.every((t) => isExplored(map, t.coordinates) && tokenIdOn(map, t) === null),
+      ).toBe(true);
     },
   );
 });

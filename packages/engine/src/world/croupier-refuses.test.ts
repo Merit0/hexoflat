@@ -1,34 +1,31 @@
+import { savedBoardOf } from './saved-board-test-setup';
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
-import { DELVE_PROFILES } from '../content/delves';
-import { emptyDelves, openDelve } from '../delves/delve-record';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
-import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { NO_GEAR } from './hero-sight-test-setup';
 import type HexMapModel from '../map/models/hex-map-model';
-import type { HexTileModel } from '../map/models/hex-tile-model';
 import { installQuestEntrances } from '../quests/world-entrances';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { stepDelveEntryPuzzle } from './delve-entry-puzzle';
 import type { GameBoards } from './game-boards';
 import { productionGame } from './game-boards-test-setup';
 import { createServerWorld } from './hero-presence-test-setup';
 import { SaveDocumentInvalidError } from './save-document-error';
-import type { ServerWorld } from './server-world';
-import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
+import { deserializeWorldDocument } from './static-board-document';
 import { tokensOnBoard } from './token-commands';
 
 const HERO = 'hero-1';
 
 function heldTokens(game: GameBoards, map: HexMapModel) {
   return {
-    store: tokensOnBoard(map).length,
-    registry: game.tokens.ids().length,
-    placed: game.tokenEvents.peek().filter(({ type }) => type === 'TOKEN_PLACED').length,
+    board: tokensOnBoard(map).map(({ id }) => id),
+    registry: game.tokens.ids(),
+    placed: game.tokenEvents
+      .peek()
+      .filter(({ type }) => type === 'TOKEN_PLACED')
+      .map(({ payload }) => payload.tokenId),
   };
 }
 
-const NOTHING_HELD = { store: 0, registry: 0, placed: 0 };
+const ONLY_THE_HERO = { board: [HERO], registry: [HERO], placed: [HERO] };
 
 function productionWorld(locationKey: 'silesia' | 'cave' = 'cave') {
   const game = productionGame();
@@ -36,13 +33,7 @@ function productionWorld(locationKey: 'silesia' | 'cave' = 'cave') {
   return { game, world };
 }
 
-function tileAt(world: ServerWorld, at: IHexCoordinates): HexTileModel {
-  return world.map.cells.find(
-    ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(at),
-  )!;
-}
-
-describe('BE-0a the croupier refuses world tokens while no token kind is enabled', () => {
+describe('BE-0a the croupier refuses world tokens of every disabled kind', () => {
   it('C1-1 a quest entrance places no marker on the board', () => {
     const { game, world } = productionWorld('silesia');
     const progress = emptyProgressState(HERO);
@@ -50,51 +41,22 @@ describe('BE-0a the croupier refuses world tokens while no token kind is enabled
 
     installQuestEntrances(world, progress);
 
-    expect(heldTokens(game, world.map)).toEqual(NOTHING_HELD);
-  });
-});
-
-describe('BE-0a the croupier refuses quest, delve and dev tokens while no token kind is enabled', () => {
-  it('C1-7 a lost secret path places no enemy', () => {
-    const { game, world } = productionWorld();
-    const origin = world.heroCoordinates!;
-    const [first, wrong, right] = getHexNeighbors(origin).filter((hex) => !!tileAt(world, hex));
-    world.entryPuzzle = {
-      kind: 'secret-path',
-      origin,
-      descent: first,
-      trail: [first, right],
-      terms: [1, 2],
-      rule: { kind: 'arith', start: 1, step: 1 },
-      hintSteps: 1,
-      solved: 1,
-      choices: [{ hex: wrong, number: 7 }],
-    };
-    const { record } = openDelve(emptyDelves(), {
-      heroId: HERO,
-      entranceId: 'silesia.10:3',
-      secret: 'be-0a',
-      profile: DELVE_PROFILES[0],
-    });
-
-    stepDelveEntryPuzzle(world, record, first, wrong);
-
-    expect(heldTokens(game, world.map)).toEqual(NOTHING_HELD);
+    expect(heldTokens(game, world.map)).toEqual(ONLY_THE_HERO);
   });
 });
 
 describe('BE-0a an unknown field on a saved cell places nothing', () => {
   it('B5 a saved document whose cell holds an object fails as an invalid save', () => {
     const { world } = productionWorld();
-    const document = serializeWorldDocument(world) as { board: { cells: Record<string, object> } };
+    const saved = savedBoardOf(world);
+    const document = saved.document as { board: { cells: Record<string, object> } };
     const [key] = Object.keys(document.board.cells);
     document.board.cells[key] = {
       ...document.board.cells[key],
       hexobject: { hexobjectKey: HEXOBJECT_KEYS.TREE },
     };
 
-    const load = () =>
-      deserializeWorldDocument(document, { sight: NO_GEAR, game: productionGame() });
+    const load = () => deserializeWorldDocument(saved, { sight: NO_GEAR, game: productionGame() });
 
     expect(load).toThrow(SaveDocumentInvalidError);
   });

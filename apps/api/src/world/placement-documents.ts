@@ -10,24 +10,25 @@ import { hexobjectKeySchema } from '@hexoflat/engine/content/content-schema';
 import { GameBoards } from '@hexoflat/engine/world/game-boards';
 import type { ServerWorld } from '@hexoflat/engine';
 import { hydrateToken } from '@hexoflat/engine/world/hydrate-token';
-import {
-  parseSaveDocument,
-  SaveDocumentInvalidError,
-  SaveFormatUnsupportedError,
-} from '@hexoflat/engine/world/save-document-error';
+import { SaveDocumentInvalidError } from '@hexoflat/engine/world/save-document-error';
 import type { SavedStack } from '@hexoflat/engine/world/restore-placement';
-import { documentFormatOf } from '@hexoflat/engine/world/world-document-format';
-import { readServerDocument, writeServerDocument } from '../expedition/expedition-store';
 import type { Tx } from '../player/aggregate-store';
+import {
+  mapIdSchema,
+  readVersionedDocument,
+  writeVersionedDocument,
+  type VersionedDocument,
+} from './versioned-documents';
 
-const croupierKey = 'srv-croupier';
-const croupierFormat = 'croupier-v1';
-const croupierDocument = z.strictObject({
-  format: z.literal(croupierFormat),
+const croupierSchema = z.strictObject({
+  format: z.literal('croupier-v1'),
   nextTokenSerial: z.number().int().min(1),
 });
-const placementKey = 'srv-placement';
-const placementFormat = 'placement-v1';
+const CROUPIER: VersionedDocument<z.infer<typeof croupierSchema>> = {
+  key: 'srv-croupier',
+  format: 'croupier-v1',
+  schema: croupierSchema,
+};
 const placedToken = z.looseObject({
   id: z.string().min(1),
   hexobjectKey: hexobjectKeySchema,
@@ -36,29 +37,20 @@ const placedToken = z.looseObject({
   collision: z.enum(EHexCollision),
   concealed: z.literal(true).optional(),
 });
-const placementDocument = z.strictObject({
-  format: z.literal(placementFormat),
-  boards: z.record(
-    z.string().regex(/^[0-9a-f-]{36}$/),
-    z.record(cellKeySchema, z.array(placedToken).min(1)),
-  ),
+const placementSchema = z.strictObject({
+  format: z.literal('placement-v1'),
+  boards: z.record(mapIdSchema, z.record(cellKeySchema, z.array(placedToken).min(1))),
 });
-type PlacementDocument = z.infer<typeof placementDocument>;
+type PlacementDocument = z.infer<typeof placementSchema>;
+const PLACEMENT: VersionedDocument<PlacementDocument> = {
+  key: 'srv-placement',
+  format: 'placement-v1',
+  schema: placementSchema,
+};
 
 async function readPlacement(tx: Tx, expeditionId: string): Promise<PlacementDocument> {
-  const raw = await readServerDocument(tx, expeditionId, placementKey);
-  if (raw === null) return { format: placementFormat, boards: {} };
-  const value = parseSaveDocument(raw, placementFormat);
-  const format = documentFormatOf(value);
-  if (format !== placementFormat) throw new SaveFormatUnsupportedError(format);
-  const parsed = placementDocument.safeParse(value);
-  if (!parsed.success) throw new SaveDocumentInvalidError(placementFormat, parsed.error);
-  return parsed.data;
-}
-
-function writePlacement(tx: Tx, expeditionId: string, placement: PlacementDocument) {
-  const stored = JSON.stringify(placementDocument.parse(placement));
-  return writeServerDocument(tx, expeditionId, placementKey, stored);
+  const saved = await readVersionedDocument(tx, expeditionId, PLACEMENT);
+  return saved ?? { format: PLACEMENT.format, boards: {} };
 }
 
 type StoredToken = z.infer<typeof placedToken>;
@@ -68,27 +60,20 @@ function tokenOf(state: StoredToken): THexobject {
   try {
     token = hydrateToken(state as unknown as THexobject);
   } catch (error) {
-    throw new SaveDocumentInvalidError(placementFormat, error);
+    throw new SaveDocumentInvalidError(PLACEMENT.format, error);
   }
-  if (token.groupType !== state.groupType) throw new SaveDocumentInvalidError(placementFormat);
+  if (token.groupType !== state.groupType) throw new SaveDocumentInvalidError(PLACEMENT.format);
   if (state.concealed) token.concealed = true;
   return token;
 }
 
 export async function readTokenSerial(tx: Tx, expeditionId: string): Promise<number> {
-  const raw = await readServerDocument(tx, expeditionId, croupierKey);
-  if (raw === null) return 1;
-  const value = parseSaveDocument(raw, croupierFormat);
-  const format = documentFormatOf(value);
-  if (format !== croupierFormat) throw new SaveFormatUnsupportedError(format);
-  const parsed = croupierDocument.safeParse(value);
-  if (!parsed.success) throw new SaveDocumentInvalidError(croupierKey, parsed.error);
-  return parsed.data.nextTokenSerial;
+  return (await readVersionedDocument(tx, expeditionId, CROUPIER))?.nextTokenSerial ?? 1;
 }
 
 export function writeTokenSerial(tx: Tx, expeditionId: string, nextTokenSerial: number) {
-  const stored = JSON.stringify({ format: croupierFormat, nextTokenSerial });
-  return writeServerDocument(tx, expeditionId, croupierKey, stored);
+  const { format } = CROUPIER;
+  return writeVersionedDocument(tx, expeditionId, CROUPIER, { format, nextTokenSerial });
 }
 
 export async function readSavedStacks(
@@ -117,7 +102,7 @@ export async function writeSavedStacks(
   if (empty && !(map.id in placement.boards)) return;
   if (empty) delete placement.boards[map.id];
   else placement.boards[map.id] = stacks;
-  await writePlacement(tx, expeditionId, placement);
+  await writeVersionedDocument(tx, expeditionId, PLACEMENT, placement);
 }
 
 export async function deleteSavedStacks(
@@ -129,5 +114,5 @@ export async function deleteSavedStacks(
   const saved = mapIds.filter((mapId) => mapId in placement.boards);
   if (!saved.length) return;
   for (const mapId of saved) delete placement.boards[mapId];
-  await writePlacement(tx, expeditionId, placement);
+  await writeVersionedDocument(tx, expeditionId, PLACEMENT, placement);
 }

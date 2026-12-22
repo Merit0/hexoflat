@@ -15,7 +15,7 @@
       :close-label="t('quest.close')"
       @close="closeKnowledgePanel()"
     >
-      <template v-if="quote && !run && !result" #actions>
+      <template v-if="quote" #actions>
         <board-refresh-button
           testid="quest-board-refresh"
           tip-below
@@ -27,73 +27,67 @@
         />
       </template>
     </board-header>
-    <quest-run-panel v-if="run || result" />
-    <template v-else>
-      <div class="banner" data-testid="quest-board-resources">
-        <span class="cell" data-testid="quest-board-coins">
-          <img class="icon" :src="COIN_SRC" alt="" aria-hidden="true" />
-          <span class="figures">
-            <span class="label">{{ t('quest.board.coins') }}</span>
-            <span class="value">{{ coins }}</span>
-          </span>
+    <div class="banner" data-testid="quest-board-resources">
+      <span class="cell" data-testid="quest-board-coins">
+        <img class="icon" :src="COIN_SRC" alt="" aria-hidden="true" />
+        <span class="figures">
+          <span class="label">{{ t('quest.board.coins') }}</span>
+          <span class="value">{{ coins }}</span>
         </span>
-        <i class="divider" aria-hidden="true"></i>
-        <span class="cell" data-testid="quest-board-will">
-          <img class="icon" :src="WILL_ICON_URL" alt="" aria-hidden="true" />
-          <span class="figures">
-            <span class="label">{{ t('quest.board.will') }}</span>
-            <span class="value"><will-number :current="will.value" /> / {{ will.cap }}</span>
-          </span>
+      </span>
+      <i class="divider" aria-hidden="true"></i>
+      <span class="cell" data-testid="quest-board-will">
+        <img class="icon" :src="WILL_ICON_URL" alt="" aria-hidden="true" />
+        <span class="figures">
+          <span class="label">{{ t('quest.board.will') }}</span>
+          <span class="value"><will-number :current="will.value" /> / {{ will.cap }}</span>
         </span>
-      </div>
-      <board-ornament />
-      <quest-taken-bar />
-      <div class="groups" @scroll.passive="details.close()">
-        <section
-          class="group"
-          :class="dropClass('active')"
-          data-quest-group="active"
-          data-testid="quest-group-active"
-        >
-          <h3>
-            <span>{{ t('quest.board.group.active') }}</span>
-            <i class="rule" aria-hidden="true"></i>
-            <span class="count">{{
-              t('quest.board.group.of', { used: slots.used, max: slots.max })
-            }}</span>
-          </h3>
-          <ul v-if="active.length > 0">
-            <quest-row v-for="row in active" :key="row.quest.id" :row="row" />
-          </ul>
-        </section>
-        <section
-          class="group"
-          :class="dropClass('available')"
-          data-quest-group="available"
-          data-testid="quest-group-available"
-        >
-          <h3>
-            <span>{{ t('quest.board.group.available') }}</span>
-            <i class="rule" aria-hidden="true"></i>
-            <span class="count">{{ t('quest.board.group.count', { n: available.length }) }}</span>
-          </h3>
-          <ul v-if="available.length > 0">
-            <quest-row v-for="row in available" :key="row.quest.id" :row="row" />
-          </ul>
-          <p v-else class="empty">{{ t('quest.board.empty.available') }}</p>
-        </section>
-      </div>
-      <p v-if="startMessage" role="alert" class="alert" data-testid="quest-start-message">
-        {{ startMessage }}
-      </p>
-      <p v-if="message" role="alert" class="alert" data-testid="quest-message">{{ message }}</p>
-      <p class="status" role="status" aria-live="polite" data-testid="quest-board-status">
-        {{ status ?? t('quest.board.hint') }}
-      </p>
-    </template>
+      </span>
+    </div>
+    <board-ornament />
+    <quest-taken-bar />
+    <div class="groups" @scroll.passive="details.close()">
+      <section
+        class="group"
+        :class="dropClass('active')"
+        data-quest-group="active"
+        data-testid="quest-group-active"
+      >
+        <h3>
+          <span>{{ t('quest.board.group.active') }}</span>
+          <i class="rule" aria-hidden="true"></i>
+          <span class="count">{{
+            t('quest.board.group.of', { used: slots.used, max: slots.max })
+          }}</span>
+        </h3>
+        <ul v-if="active.length > 0">
+          <quest-row v-for="row in active" :key="row.quest.id" :row="row" />
+        </ul>
+      </section>
+      <section
+        class="group"
+        :class="dropClass('available')"
+        data-quest-group="available"
+        data-testid="quest-group-available"
+      >
+        <h3>
+          <span>{{ t('quest.board.group.available') }}</span>
+          <i class="rule" aria-hidden="true"></i>
+          <span class="count">{{ t('quest.board.group.count', { n: available.length }) }}</span>
+        </h3>
+        <ul v-if="available.length > 0">
+          <quest-row v-for="row in available" :key="row.quest.id" :row="row" />
+        </ul>
+        <p v-else class="empty">{{ t('quest.board.empty.available') }}</p>
+      </section>
+    </div>
+    <p v-if="message" role="alert" class="alert" data-testid="quest-message">{{ message }}</p>
+    <p class="status" role="status" aria-live="polite" data-testid="quest-board-status">
+      {{ status ?? t('quest.board.hint') }}
+    </p>
     <quest-drag-ghost />
     <quest-details-popover
-      v-if="openRow && anchor && !run && !result"
+      v-if="openRow && anchor"
       :key="openRow.quest.id"
       :row="openRow"
       :anchor="anchor"
@@ -117,11 +111,8 @@ import { WILL_ICON_URL } from '@/composables/use-hero-details';
 import { questDrag, targetOf } from '@/composables/use-quest-drag';
 import { useQuestDetails } from '@/composables/use-quest-details';
 import { useQuestActions } from '@/composables/use-quest-actions';
-import { useQuestRunView } from '@/composables/use-quest-run-view';
-import { useQuestRunActions } from '@/composables/use-quest-run-actions';
 import WillNumber from '@/components/gui/will-number.vue';
 import QuestRow from './quest-row.vue';
-import QuestRunPanel from './quest-run-panel.vue';
 import BoardRefreshButton from '@/components/gui/board/board-refresh-button.vue';
 import BoardHeader from '../board-header.vue';
 import BoardOrnament from '../board-ornament.vue';
@@ -134,14 +125,8 @@ const { active, available, rowById, will, coins, slots } = useQuestBoardView();
 const details = useQuestDetails();
 const extra = QUEST_SLOTS.extraCost;
 const COIN_SRC = getPrototype(HEXOBJECT_KEYS.COINS).spritePath ?? '';
-const { run, result } = useQuestRunView();
-const { message: startMessage } = useQuestRunActions();
 const { message, status, busy: questBusy } = useQuestActions();
-const {
-  quote,
-  busy: boardBusy,
-  refresh,
-} = useQuestBoardSession(computed(() => !run.value && !result.value));
+const { quote, busy: boardBusy, refresh } = useQuestBoardSession();
 
 function dropClass(group: 'active' | 'available') {
   if (!questDrag.active || !questDrag.from) return {};

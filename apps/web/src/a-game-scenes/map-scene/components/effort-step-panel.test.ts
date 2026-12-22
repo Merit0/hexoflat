@@ -31,9 +31,11 @@ import { useHeroStore } from '@/stores/hero-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import WorldMapBoard from './world-map-board.vue';
-import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
 import { fixtureTokenId } from '@hexoflat/engine/world/token-ids-test-setup';
 import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
+import { exploreBoard } from '@hexoflat/engine/world/exploration-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -89,7 +91,7 @@ function standWithWill(will: number, locationKey: 'silesia' | 'camping' = 'siles
       h(WorldMapBoard, { stageElement: null, snapshot: world.snapshot, referenceFrame: null }),
   });
   app.use(pinia).use(i18n).mount(host);
-  const from = served.heroCoordinates!;
+  const from = heroCellOf(served)!;
   const [target, alternative] = walkable(served.map, from);
   return { hero, world, map: served.map, from, target, alternative };
 }
@@ -123,7 +125,7 @@ function holdPlayback() {
 
 function standOnRoute(will: number) {
   const { hero, world, map } = standWithWill(will);
-  for (const tile of map.cells) tile.isRevealed = true;
+  exploreBoard(map);
   const from = { columnIndex: 5, rowIndex: 8 };
   fakeStandAt('silesia', from);
   world.goToLocation('silesia');
@@ -199,7 +201,7 @@ it('REQ-DELVE-020 a correct answer applies the confirmed free step', async () =>
     'REQUEST_EFFORT_STEP',
     'ANSWER_EFFORT_STEP',
   ]);
-  expect(world.snapshot?.heroCoordinates).toEqual(fakeStoredWorld('silesia-map')!.heroCoordinates);
+  expect(world.snapshot?.heroCoordinates).toEqual(heroCellOf(fakeStoredWorld('silesia-map')!));
   expect(hero.knowledge!.current).toBe(0);
   expect(hero.hero.heroSteps).toBe(1);
   expect(hero.isHeroMoving).toBe(false);

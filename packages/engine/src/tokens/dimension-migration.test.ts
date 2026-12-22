@@ -70,7 +70,7 @@ it('REQ-SAVE-23 refuses old token identity inside inventory v6 and progress v19'
   const progress = emptyProgressState('hero');
   const listing = { key: 'sword', amount: 1, unitPrice: 100, token };
   const stored = { ...progress, listings: [listing, ...progress.listings.slice(1)] };
-  expect(() => readAggregate('progress', 19, stored)).toThrow(
+  expect(() => readAggregate('progress', 20, stored)).toThrow(
     expect.objectContaining({ code: 'SAVE_DOCUMENT_INVALID' }),
   );
 });

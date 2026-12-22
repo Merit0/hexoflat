@@ -6,15 +6,11 @@ import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import * as seededRandom from '@hexoflat/engine/utils/random-seeded';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
-import type { QuestProjection } from '@hexoflat/engine/quests/projection';
 import { forgetServerWorld } from '@/services/player/world-sync';
 import { readCachedWorld } from '@/services/world/served-world';
-import { returnFromQuest } from '@/services/quests/quest-run-commands';
-import { applyQuestRun, resetQuestRun } from '@/services/quests/quest-run-projection';
 import { fakePlaceHero, fakePresence, fakeStoredWorldOf } from '@/test-support/fake-player-server';
 import { fakeStandAt, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { fakeConnector } from '@/test-support/fake-player-server';
-import { useQuestRunActions } from '@/composables/use-quest-run-actions';
 import { useHeroStore } from './hero-store';
 import { useWorldMapStore } from './world-map-store';
 
@@ -28,17 +24,6 @@ vi.mock('@/services/world/location-navigator', () => ({
   routeToLocation: vi.fn(async () => {}),
   replaceLocationRoute: vi.fn(async () => {}),
 }));
-vi.mock('@/services/quests/quest-run-commands', () => ({
-  giveUpQuest: vi.fn(),
-  pauseQuest: vi.fn(),
-  openQuestChest: vi.fn(),
-  pickUpQuestLoot: vi.fn(),
-  returnFromQuest: vi.fn(),
-  startSeekerQuest: vi.fn(),
-  stepQuest: vi.fn(),
-  stepQuestBack: vi.fn(),
-}));
-
 const HERO = 'hero-swap';
 
 function storeState() {
@@ -98,7 +83,6 @@ function freeNeighbour(map: HexMapModel, from: { columnIndex: number; rowIndex: 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function prepareEachPath() {
-  resetQuestRun();
   let uuid = 0;
   vi.spyOn(crypto, 'randomUUID').mockImplementation(
     () => `00000000-0000-4000-8000-${String((uuid += 1)).padStart(12, '0')}` as const,
@@ -243,43 +227,6 @@ describe('REQ-1: loading and travelling end in the same store state', () => {
 describe('REQ-1: returns, pushed maps, dev boards and logout end in the same store state', () => {
   beforeEach(prepareEachPath);
 
-  it('quest run exit', async () => {
-    standIn('silesia');
-    applyQuestRun({ phase: 'collect' } as QuestProjection);
-    vi.mocked(returnFromQuest).mockImplementation(() => {
-      fakeStandIn('camping');
-      resetQuestRun();
-      return Promise.resolve({ ok: true });
-    });
-
-    expect(await useQuestRunActions().returnToCamp()).toBe(true);
-
-    expect(storeState()).toMatchInlineSnapshot(`
-      {
-        "cache": {
-          "revealed": 61,
-          "sameHero": true,
-          "sameMap": true,
-        },
-        "descriptor": "STATIC",
-        "failed": false,
-        "hero": {
-          "columnIndex": 5,
-          "rowIndex": 8,
-        },
-        "locationKey": "camping",
-        "mapId": "set",
-        "mapIsServed": true,
-        "nav": {
-          "locationKey": "camping",
-          "mapIsCurrent": true,
-        },
-        "revealed": 61,
-        "tiles": 61,
-      }
-    `);
-  });
-
   it('a map the server pushes again after a replayed answer', async () => {
     const { world } = standIn('silesia');
     const moved = freeNeighbour(fakeStoredWorldOf('silesia')!.map, fakePresence()!.coordinates);
@@ -304,7 +251,7 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
     expect(storeState()).toMatchInlineSnapshot(`
       {
         "cache": {
-          "revealed": 58,
+          "revealed": 60,
           "sameHero": true,
           "sameMap": true,
         },
@@ -321,7 +268,7 @@ describe('REQ-1: returns, pushed maps, dev boards and logout end in the same sto
           "locationKey": "silesia",
           "mapIsCurrent": true,
         },
-        "revealed": 58,
+        "revealed": 60,
         "tiles": 302,
       }
     `);

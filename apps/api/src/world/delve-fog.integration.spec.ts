@@ -6,7 +6,7 @@ import { coordinateKey, getHexNeighbors, hexDistance } from '@hexoflat/engine/ut
 import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
 import { FOG_NONE_RECIPE } from '@hexoflat/engine/world/fog-none-test-setup';
 import { runBoardPipeline } from '@hexoflat/engine/board-setup/pipeline/run-board-pipeline';
-import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
 import {
   buildServerWorld,
   type ClientWorldSnapshot,
@@ -14,11 +14,13 @@ import {
 } from '@hexoflat/engine/world/server-world';
 import { ensureExpedition } from '../expedition/expedition-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
-import { readStoredWorld, onHeldMap, placeHeroIn, serializeWorld } from './world-test-support';
+import { readStoredWorld, onHeldMap, placeHeroIn } from './world-test-support';
 import { saveWorldDocument } from './world-documents';
 import { WorldService } from './world.service';
 import { inTestGame } from '@hexoflat/engine/world/game-boards-test-setup';
-import { concealedTokenOn, tokenIdOn } from '@hexoflat/engine/world/token-commands';
+import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
+import { exploredKeysOf, isExplored } from '@hexoflat/engine/world/exploration-test-setup';
+import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
 
 const dbAvailable = inject('dbAvailable');
 
@@ -99,13 +101,13 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
   }
 
   function hiddenNear(held: ServerWorld, step: number, fromHero: number) {
-    const hero = held.heroCoordinates!;
+    const hero = heroCellOf(held)!;
     const [pair] = getHexNeighbors(hero).flatMap((near) =>
       freeTile(held, near)
         ? held.map.cells
             .filter(
               (tile) =>
-                !tile.isRevealed &&
+                !isExplored(held.map, tile.coordinates) &&
                 freeTile(held, tile.coordinates) &&
                 hexDistance(tile.coordinates, near) === step &&
                 hexDistance(tile.coordinates, hero) === fromHero,
@@ -143,7 +145,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     expect(reconnected.engagement).toEqual(reloaded.engagement);
   });
 
-  it.skip('REQ-GEN-FOG-05 the delve e2e fixtures are refused while e2e fixtures are disabled', async () => {
+  it('REQ-GEN-FOG-05 the delve e2e fixtures answer only while e2e fixtures are enabled', async () => {
     const player = await heroInDelve();
     const { userId, heroId } = player;
     const fixtures = [
@@ -164,38 +166,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     const found = (await withFixtures(true, () =>
       world.worldFixture(userId, heroId, fixtures[0]),
     )) as { found: { coordinates: Hex }[] };
-    expect(found.found).toHaveLength(1);
-  });
-
-  it.skip('REQ-HERO-09 the solve-entry-puzzle fixture saves presence from the hero token, and a reload stands the hero on the moved hex', async () => {
-    const player = await heroInDelve();
-    const { userId, heroId } = player;
-    const before = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
-    const origin = (before.state as { presence: { coordinates: Hex } }).presence.coordinates;
-
-    const solved = (await withFixtures(true, () =>
-      world.worldFixture(userId, heroId, { kind: 'solve-entry-puzzle' }),
-    )) as {
-      coordinates: Hex;
-      aggregates: { progress: { revision: number; state: { presence: { coordinates: Hex } } } };
-    };
-    expect(same(solved.coordinates, origin)).toBe(false);
-
-    const after = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
-    const presence = (after.state as { presence: { coordinates: Hex } }).presence;
-    expect(presence.coordinates).toEqual(solved.coordinates);
-    expect(solved.aggregates.progress.revision).toBe(after.revision);
-    expect(solved.aggregates.progress.state.presence).toEqual(presence);
-    const reloaded = (await world.snapshot(userId, heroId)) as { heroCoordinates: Hex };
-    expect(reloaded.heroCoordinates).toEqual(solved.coordinates);
-  });
-
-  it.skip('REQ-GEN-FOG-06 the entry puzzle board shows the player the same hexes and objects as before G2 @needs-tokens:drawn', async () => {
-    const player = await heroInDelve();
-    const raw = serializeWorld(await heldWorld(player));
-    const client = await snapshotOf(player);
-    expect(raw.entryPuzzle?.choices.length).toBeGreaterThan(0);
-    expect(JSON.stringify(client.cells)).not.toContain('choices');
+    expect(found.found).toEqual([]);
   });
 
   it('REQ-GEN-FOG-12 an old delve world without a descriptor is projected fogged', async () => {
@@ -242,27 +213,11 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
     const entered = await snapshotOf(player);
     const reloaded = await snapshotOf(player);
 
-    const raw = serializeWorld(await heldWorld(player));
-    expect(raw.map.tiles.every((tile) => tile.isRevealed)).toBe(true);
+    const raw = await heldWorld(player);
+    expect(exploredKeysOf(raw.map).size).toBe(raw.map.cells.length);
     expect(entered.cells).toEqual(projectWorldForClient(raw, 'DEV_WHOLE_BOARD').cells);
     expect(entered.cells.every(({ kind }) => kind === 'revealed')).toBe(true);
     expect(reloaded.cells).toEqual(entered.cells);
-  });
-
-  it.skip('REQ-GEN-FOG-10 hidden objects stay cut on a NONE board', async () => {
-    const player = await heroOnNoneBoard();
-
-    const client = await snapshotOf(player);
-
-    const held = await heldWorld(player);
-    const hidden = held.map.cells.filter((tile) => concealedTokenOn(held.map, tile));
-    expect(hidden.length).toBeGreaterThan(0);
-    expect(client.cells.some((tile) => 'hiddenObject' in tile)).toBe(false);
-    for (const tile of hidden) {
-      const seen = cellOf(client, tile.coordinates);
-      expect(seen.kind).toBe('revealed');
-      expect(JSON.stringify(seen)).not.toContain(concealedTokenOn(held.map, tile)!.hexobjectKey);
-    }
   });
 
   it.each([
@@ -283,7 +238,7 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
 
       const client = await snapshotOf(player);
 
-      const raw = serializeWorld(await heldWorld(player));
+      const raw = await heldWorld(player);
       expect(raw.locationKey).toBe(locationKey);
       expect(client.cells).toEqual(projectWorldForClient(raw, 'PLAYER').cells);
     },

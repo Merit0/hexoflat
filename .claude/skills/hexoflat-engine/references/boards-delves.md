@@ -46,7 +46,7 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 - `world/travel-types.ts` holds the travel types so that `respawn` and `travel` do not import each other in a cycle.
 - D2b: a delve entrance must have `construction.delveProfileId`; DUNGEON travel without it answers `NOT_A_DELVE` before any charge. Static boards get their entrances from the current drawing on every load (S3; spots from `content/boards/delve-entrance-spots.ts`), no code patches them in. Silesia is five boards (atlas: center, `silesia-north`, `-west`, `-east`, `-south`); touching boards share one edge line (REQ-BOARD-013, `boards/board-seams.ts`: `lintSeam` per atlas pair, `seamArrivalHex` lands straight past the mirrored exit, `landingBehindExit` is the resting spot; the centre has 1-hex N/S gorges and 3-hex W/E passages, rows 7–9); entrances: north on `silesia`, west on `silesia-north`, south on `silesia-south`. A static board is saved as player state, not as a map (S3, see `server-world.md`). Only a legacy full-format STATIC document whose `descriptor.drawingHash` differs from the current drawing is still rebuilt on load (REQ-BOARD-012, `rebuildOutdatedDrawing` in `world/refresh-static-drawing.ts`, called by API `loadWorldDocument`): it keeps `mapId` and `worldSeed`, loses local changes (Q8 reset), keeps the hero's hex if it is open ground (else the entry hex) and waits while a battle or engagement is open. Leaving puts the hero beside the entrance of the record.
 - `TravelArrival.removed` lists the level documents that a transition ends (`removedWorlds`): never save them and never list them in `touched`. A missing or stale level at login is save recovery, not a transition: `releaseLostDelve` (`delves/release-lost-delve.ts`) frees the record (`LEVEL_LOST`), its portal link and keys; the API `recoverLostBoard` then puts the hero in camp through the shared `placeHeroIn`.
-- `progress` reads only v19. The stored `delves` is stripped from the projection; the client gets `delveEntrances` (`projectDelves`: `status`, `closedUntilDay?`, `recommendedCapacity` per entrance id). The two names differ on purpose: a projection written back as stored state must fail the strict schema.
+- `progress` reads only v20. The stored `delves` is stripped from the projection; the client gets `delveEntrances` (`projectDelves`: `status`, `closedUntilDay?`, `recommendedCapacity` per entrance id). The two names differ on purpose: a projection written back as stored state must fail the strict schema.
 - API: `world/world-index.ts` is the only reader and writer of `srv-index` (`{ <surface>: mapId, delves: { entranceId: [mapId] } }`). `ensure('cave')` returns the held level, or 404 `NO_WORLD`; nothing but `createDelveWorld` builds a cave for play.
 
 ## Delve levels (D3a, 2026-11-25)
@@ -56,7 +56,7 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 - Preserve old pipeline entry points, piece implementations, compatible recipe readers and seed rules when adding a new generation version. `delve-generation.test.ts` rebuilds a pipeline 1 plan after a save round trip. Dispatch fails explicitly for an unsupported version.
 - `delveLevelBoard(profile, kind)` maps each role to the profile's `entryRecipe`, `caveRecipe` or `bossRecipe` and passes `tier`; the boss level also gets `boss` and `bossTier`, which the drop context reads. The roster stays in the profile until the squads group returns.
 - `DESCEND_DELVE` / `ASCEND_DELVE` (only `travelWorld` issues them) emit `DELVE_LEVEL_ENTERED { from, to }`. `delve-descent` is an ordinary gate (contract `LEVEL_DOWN`, 2 Will); `cave-exit` is the way up on every level: `upwardCommandAt` answers ASCEND or LEAVE. Both cost 0 Will. A built level keeps its remembered hex, a new one puts the hero beside `cave-exit`. A lost neighbour level frees the delve (`LEVEL_LOST`) and puts the hero beside the entrance. A level change is not a trip.
-- H2 (GG1): pieces and delve world code name no token key. The entry quest takes its failure enemy from `entryPuzzle.failureEnemy` of the profile, and `delveLevelBoardOf` is in `delves/delve-level-keys.ts`. REQ-GEN-KEY-01 scans the source with no exceptions.
+- H2 (GG1): pieces and delve world code name no token key. `delveLevelBoardOf` is in `delves/delve-level-keys.ts`. REQ-GEN-KEY-01 scans the source with no exceptions.
 - Only the fight with the boss squad drops one tier higher (`tierOfSquad`, `fightDropContext`); the level itself keeps the tier of the profile.
 - Projection: an OPEN entrance has `level { number, total }`, and `inside: true` when the hero stands in it; no map id. The answer of a travel never lists in `touched` a world of the location the hero arrives at.
 - `BOARD_MODELS` files must be byte-identical to `serializeBoardModel`: a model cannot spread another one. Tests: `delve-world-test-setup.ts` (`inside`, `through`, `rich`), API `standBesideObject`. The `cave` fixture puts the hero on the entry level, which has no chest and no squad.
@@ -68,8 +68,7 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 
 ## Board effects and hidden objects (D6a, 2026-11-26)
 
-- `effects/registry.ts` defines each effect's schema, pure `run` and `tableRule`. `applyEffectsCommand` applies the validated changes in order. Each applied effect emits `EFFECT_APPLIED { effectId, target }`. Targets are board coordinates. `clear-fog` reveals one tile, and `start-battle` uses the existing squad engagement for the named hero.
-- The entry quest reveals the concealed token whose transition leads to `LEVEL_DOWN` (`hiddenDescentOf` in `delves/secret-path.ts`). `reveal-object` replaces the cover with it.
+- `effects/registry.ts` defines each effect's schema, pure `run` and `tableRule`. `applyEffectsCommand` applies the validated changes in order. Each applied effect emits `EFFECT_APPLIED { effectId, target }`. Targets are board coordinates. `start-battle` uses the existing squad engagement for the named hero.
 - Board fog is content (G2b): optional `fog: 'SIGHT' | 'NONE'` on the recipe (`RecipeSchema`, default `SIGHT`) and on a static drawing (`StaticBoardDrawingSchema`; `staticRecipe` takes `options.fog ?? drawing.fog`, the camp sets `NONE` in the catalogue so its drawing hash stays). `fogPolicyOf` maps it to the map's runtime `FOG`/`ALL_REVEALED`; `NONE` is revealed in full by `initFog` at build, with the same FOGGED projection and no client branch. An unknown value fails content load. Saved recipes use the current fog vocabulary. Test-only fixtures: `world/fog-none-test-setup.ts`.
 - Saves keep `hiddenObject`. World and tile diff projections drop it. Normal fog and interaction read the visible object. Existing level documents keep their layout.
 
@@ -88,7 +87,7 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 
 ## Boss and exit portal (D8, 2026-11-27)
 
-- `cave-boss` v3 places a hidden `delve-exit-portal`. Closing a won battle on that level marks the open record only if the engagement included `profile.boss.squad`. The same answer emits `DELVE_BOSS_DEFEATED` and applies `reveal-object` and `clear-fog`; the board reply projects revealed cells.
+- `cave-boss` v3 places a hidden `delve-exit-portal`. Closing a won battle on that level marks the open record only if the engagement included `profile.boss.squad`. The same answer emits `DELVE_BOSS_DEFEATED` and applies `reveal-object`; the board reply projects revealed cells.
 - The exit portal uses `WORLD_TRAVEL` and the internal `EXIT_BOSS_DELVE` command. Its free ENTER returns the hero beside the drawn entrance. Ascent retains the victory. The entrance exit or actual Return Scroll travel also closes as `BOSS`, releases the levels and discards their keys.
 - Old boss boards load in place with no migration (G3/GG13 removed the legacy portal cover and the departure victory; no saved boss level below recipe version 3 existed).
 
@@ -102,7 +101,7 @@ Plans: `docs/architecture/DUNGEON-GENERATOR-PLAN.md` (D0–D9) on top of `docs/B
 
 ### First-level puzzles
 
-New delves pin the profile’s `entryPuzzle` settings. The `secret-path` route and its progress are stored on the server world and evaluated by the shared paid and effort movement arrival. Only the current visible numbers are serialized on client tiles. On success the final step applies `reveal-object` and `clear-fog` to the held descent.
+The level 1 entry puzzle (`secret-path`), its `entryPuzzle` profile settings and the `clear-fog` effect are deleted since H-1 (last at `167b9bfa`). They return on `Placement` + `Croupier`, and reveal cells only through `BoardExplorer.reveal`.
 
 A wrong choice after the hints persists the failed route until its final step places a squad with world vision 0. The placement preserves a way back. Leaving through the cave exit or Return Scroll after a wrong guess closes the entrance for the cooldown.
 

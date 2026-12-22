@@ -5,10 +5,6 @@ import { EDimension } from '../dimensions/dimensions';
 import { questDimension } from './quest-definition';
 import { generateQuestOffers } from './quest-generator';
 import { questOfferSchema, type QuestOffer } from './quest-offer';
-import { parseQuestRun } from './quest-state';
-import { enterQuest } from './seeker-actions';
-import { discBoard, seekerProgress } from './seeker-test-setup';
-import { ALL_QUESTS } from './all-quests';
 
 const HERO = 'hero';
 const CAVE = { tokenType: ETokenType.GLOOM, mapTier: 3 } as const;
@@ -77,23 +73,5 @@ describe('current and retired saved quest offers', () => {
       questOfferSchema.safeParse({ ...old, definition: { ...old.definition, extra: 1 } }).success,
     ).toBe(false);
     expect(questOfferSchema.safeParse({ ...old, definition: null }).success).toBe(false);
-  });
-
-  it('admits only a current offer inside a saved quest run', () => {
-    const board = discBoard();
-    const entered = enterQuest(seekerProgress('seeker-1'), {
-      questId: 'seeker-1',
-      catalogue: ALL_QUESTS,
-      seed: 'da5a2-run',
-      board,
-      start: board.start,
-      atBoard: true,
-      hasRun: false,
-    });
-    if (!entered.ok) throw new Error('enter refused');
-    const run = { ...entered.run, generatedOffer: offers[0] };
-    const stored = { ...run, generatedOffer: preDa5a2(offers[0]) };
-    expect(() => parseQuestRun(JSON.parse(JSON.stringify(stored)))).toThrow();
-    expect(parseQuestRun(JSON.parse(JSON.stringify(run))).generatedOffer).toEqual(offers[0]);
   });
 });

@@ -42,11 +42,10 @@ test.describe('delves behind the cave entrances', { tag: ['@board'] }, () => {
     expect((await delve.enter('caveEntrance')).mapId).toBe(north.mapId);
   });
 
-  test.skip('REQ-DELVE-012 the secret path reveals descent on level 1; REQ-DELVE-008 reload keeps level 2; REQ-DELVE-021 retreat is free @needs-tokens:drawn', async () => {
+  test.skip('REQ-DELVE-008 reload keeps level 2; REQ-DELVE-021 retreat is free @needs-tokens:drawn', async () => {
     const delve = new DelveFeature();
     await delve.enter('caveEntrance');
     await delve.verifyLevel(1);
-    await delve.solveSecretPath();
     const entry = await delve.descend();
     const visit = await delve.moveBeforeReload();
     await delve.reload();
@@ -57,14 +56,5 @@ test.describe('delves behind the cave entrances', { tag: ['@board'] }, () => {
     await delve.verifyStandsIn(entry);
     await delve.leaveThroughTheEntrance('caveEntrance', true);
     await delve.verifyEntranceState('caveEntrance', 'FREE');
-  });
-
-  test.skip('REQ-DELVE-012 a lost secret path reveals an optional enemy and closes on departure @needs-tokens:drawn', async () => {
-    test.setTimeout(180_000);
-    const delve = new DelveFeature();
-    await delve.enter('caveEntrance');
-    await delve.failSecretPath();
-    await delve.leaveThroughTheEntrance('caveEntrance', true);
-    await delve.verifyEntranceState('caveEntrance', 'CLOSED');
   });
 });

@@ -5,6 +5,7 @@ export function useItemTooltipLabels() {
   const { t } = useI18n();
   return computed(() => ({
     group: {
+      hero: t('itemTooltip.group.hero'),
       resource: t('itemTooltip.group.resource'),
       creature: t('itemTooltip.group.creature'),
       tool: t('itemTooltip.group.tool'),
