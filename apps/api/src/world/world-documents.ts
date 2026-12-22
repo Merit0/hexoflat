@@ -32,6 +32,7 @@ import {
   writeTokenSerial,
 } from './placement-documents';
 import { loadAggregates, type Executor, type Tx } from '../player/aggregate-store';
+import { ownerMapOf, readWorldIndex } from './world-index';
 
 const logger = new Logger('WorldDocuments');
 
@@ -49,6 +50,12 @@ export async function readStoredWorldHeader(exec: Executor, expeditionId: string
   const document = parseSaveDocument(raw, 'srv-world');
   const format = requireWorldDocumentFormat(document);
   if (document.mapId !== mapId) throw new SaveDocumentInvalidError(format);
+  const owner = ownerMapOf(await readWorldIndex(exec, expeditionId), mapId);
+  if (owner !== null && document.locationKey !== owner)
+    throw new SaveDocumentInvalidError(
+      format,
+      new Error(`board ${mapId} belongs to map ${owner}, not ${String(document.locationKey)}`),
+    );
   if (format === BOARD_WORLD_FORMAT && !Number.isInteger(document.contentVersion))
     throw new SaveDocumentInvalidError(format);
 

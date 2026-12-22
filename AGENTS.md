@@ -115,6 +115,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- BF-4c: `srv-index` names the owner map of a stored board. `readStoredWorldHeader` rejects a document whose `locationKey` differs from it (an id outside the index is not checked), and `readBoardWorld` rejects a generated document of a static map (REQ-BOARD-MAP-05..09).
 - BF-4b: a board has exactly `id`, `mapId` and `cells`. `ServerWorld` owns `background` (saved in `board-cells-v6`), and the opener passes `fogPolicy` to `buildServerWorld`. The board core has no import exceptions (REQ-BOARD-SHAPE-01..02, REQ-BOARD-BG-01, REQ-BOARD-FOG-01..02, REQ-BOARD-FMT-01).
 - BF-4a: `runBoardPipeline` is the only builder of a new board, and `mapId` (the owner map) is a required input that the opener passes: a static board its own key, delve levels `DELVE_LOCATION`. Tests build a drawing with `drawnBoard` (`board-setup/drawn-board-test-setup.ts`) (REQ-BOARD-MAP-01..04, REQ-BOARD-BUILD-01).
 - BF-3c: the board core knows only the cell type ids (`CELL_TYPE_IDS`, `CellTypeId`, `DEFAULT_CELL_TYPE` in `boards/cell-type.ts`). Passability, visibility, drawing symbols and `tableRule` are in `boards/terrain.ts`, outside the core (REQ-BOARD-CELL-01..02).

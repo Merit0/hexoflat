@@ -1,9 +1,14 @@
 import { z } from 'zod';
 import { boardDescriptorSchema } from '../boards/board-descriptors';
-import { boardDocumentOf, boardDocumentSchema, boardJsonOf } from '../boards/board-document';
+import {
+  BoardDocumentError,
+  boardDocumentOf,
+  boardDocumentSchema,
+  boardJsonOf,
+} from '../boards/board-document';
 import { boardGenerationSchema } from '../board-setup/pipeline/generation-diagnostics';
 import { CONTENT_VERSION } from '../content/content-version';
-import { isDelveLocation, LOCATION_KEYS } from '../registry/location-key';
+import { isDelveLocation, LOCATION_KEYS, locationRow } from '../registry/location-key';
 import { engagementSchema } from '../squads/engagement';
 import { dropContextSchema } from '../tokens/drop-context';
 import { boardOwnerSchema } from './board-owner';
@@ -60,6 +65,8 @@ export function readBoardWorld(
   game: GameBoards,
 ): ServerWorld {
   const doc = boardWorldDocumentSchema.parse(document);
+  if (locationRow(doc.locationKey).origin === 'static')
+    throw new BoardDocumentError(`map ${doc.locationKey} does not open generated boards`);
   const isDelve = isDelveLocation(doc.locationKey);
   const map = boardFromJson(
     boardJsonOf(doc.board),

@@ -146,6 +146,22 @@ describe('REQ-BOARD-MAP a board knows the map that owns it', () => {
       expect.objectContaining({ code: 'SAVE_DOCUMENT_INVALID' }) as Error,
     );
   });
+
+  it.each(['silesia', 'camping'] as const)(
+    'REQ-BOARD-MAP-06 refuses a dungeon level stored under the drawn map %s',
+    (locationKey) => {
+      const document = { ...serializeWorldDocument(openedLevel(1)), locationKey };
+
+      expect(() => reopened(document)).toThrow(
+        expect.objectContaining({
+          code: 'SAVE_DOCUMENT_INVALID',
+          cause: expect.objectContaining({
+            message: `map ${locationKey} does not open generated boards`,
+          }) as Error,
+        }) as Error,
+      );
+    },
+  );
 });
 
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));

@@ -4,7 +4,7 @@
 
 ## 1. Мапа
 
-- **1.1** Мапа має `id`, `explorable` і `boards` (ціль), а кожна її дошка знає свій `mapId` — ідентифікатор мапи-власника. Статичною дошкою володіє її власна мапа, рівнями `delve-entry`, `delve-cave` і `cave-boss` — локація, яка їх відкриває (зараз `cave`). Власника передає той, хто відкриває дошку: рецепт його не містить, бо один рецепт рівня може служити кільком підземеллям. Нову дошку будує лише `runBoardPipeline`, збережена відновлюється з документа з тим самим `id` і `mapId`. [run-board-pipeline.ts](../../packages/engine/src/board-setup/pipeline/run-board-pipeline.ts), [open-board.ts](../../packages/engine/src/world/open-board.ts)
+- **1.1** Мапа має `id`, `explorable` і `boards` (ціль), а кожна її дошка знає свій `mapId` — ідентифікатор мапи-власника. Статичною дошкою володіє її власна мапа, рівнями `delve-entry`, `delve-cave` і `cave-boss` — локація, яка їх відкриває (зараз `cave`). Власника передає той, хто відкриває дошку: рецепт його не містить, бо один рецепт рівня може служити кільком підземеллям. Нову дошку будує лише `runBoardPipeline`, збережена відновлюється з документа з тим самим `id` і `mapId`. Мапу-власника збереженої дошки називає індекс світу `srv-index`, і відновлення звіряє з ним `locationKey` документа. [run-board-pipeline.ts](../../packages/engine/src/board-setup/pipeline/run-board-pipeline.ts), [world-index.ts](../../apps/api/src/world/world-index.ts), [open-board.ts](../../packages/engine/src/world/open-board.ts)
 - **1.2** За `explorable: false` (ціль) всі клітини відкриті, а будь-яке збирання ресурсів заблоковано.
 - **1.3** За `explorable: true` (ціль) збирання дозволене, а дослідження веде `BoardExplorer` (ціль).
 
