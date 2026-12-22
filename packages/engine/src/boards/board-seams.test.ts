@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { lintSeam } from '../board-setup/board-linter';
 import { BOARD_TABLE_RULES } from '../content/board-rules.content';
 import { atlasNeighbour } from '../content/boards/atlas';
 import { STATIC_DRAWINGS } from '../content/boards/index';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { LocationKey } from '../registry/location-key';
 import { MapRegistry } from '../registry/world-map-registry';
-import { landingBehindExit, lintSeam, mirrorAcrossSeam, seamArrivalHex } from './board-seams';
+import { landingBehindExit, seamArrivalHex } from '../world/hero-placement';
+import { mirrorAcrossSeam } from './board-seams';
 import { EXIT_SIDES, type ExitSide } from './exits';
 
 const drawing = (id: string) => STATIC_DRAWINGS.find((candidate) => candidate.id === id)!;
@@ -25,8 +27,7 @@ function withRow(id: string, rowIndex: number, row: string) {
 }
 
 function arrivalOn(key: LocationKey, exitAt: IHexCoordinates, side: ExitSide) {
-  const map = mapOf(key);
-  return seamArrivalHex(map, map, exitAt, side);
+  return seamArrivalHex(mapOf(key), exitAt, side);
 }
 
 describe('REQ-BOARD-013 boards that touch share one edge line', () => {
@@ -59,11 +60,10 @@ describe('REQ-BOARD-013 boards that touch share one edge line', () => {
 
 describe('REQ-BOARD-013 crossing a seam', () => {
   it('REQ-BOARD-013 mirrors the edge hex onto the matching line of the next board', () => {
-    const size = { width: 18, height: 17 };
-    expect(mirrorAcrossSeam(hex(8, 0), 'N', size)).toEqual(hex(8, 16));
-    expect(mirrorAcrossSeam(hex(8, 16), 'S', size)).toEqual(hex(8, 0));
-    expect(mirrorAcrossSeam(hex(0, 7), 'W', size)).toEqual(hex(17, 7));
-    expect(mirrorAcrossSeam(hex(17, 9), 'E', size)).toEqual(hex(0, 9));
+    expect(mirrorAcrossSeam(hex(8, 0), 'N')).toEqual(hex(8, 16));
+    expect(mirrorAcrossSeam(hex(8, 16), 'S')).toEqual(hex(8, 0));
+    expect(mirrorAcrossSeam(hex(0, 7), 'W')).toEqual(hex(17, 7));
+    expect(mirrorAcrossSeam(hex(17, 9), 'E')).toEqual(hex(0, 9));
   });
 
   it.each([

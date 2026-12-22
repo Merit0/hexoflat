@@ -3,9 +3,9 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import type { ExitSide } from '../boards/exits';
 import { arrivalSideFor, atlasNeighbour } from '../content/boards/atlas';
 import { freeCellNearExit } from '../boards/board-queries';
-import { landingBehindExit } from '../boards/board-seams';
 import type { LocationKey } from '../registry/location-key';
 import { coordinateKey } from '../utils/hex-utils';
+import { landingBehindExit } from '../world/hero-placement';
 import { boardCellsWithTokens } from '../world/token-commands';
 
 export type BoardCrossingRejection = 'NOT_ON_EXIT' | 'NO_NEIGHBOUR' | 'IN_COMBAT';

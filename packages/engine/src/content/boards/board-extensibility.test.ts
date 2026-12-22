@@ -77,7 +77,7 @@ describe('BOARD-DOMAIN:S6 a static board added by drawing, catalogue row and atl
     const { STATIC_DRAWINGS } = await import('./index');
     const { BOARD_ATLAS, atlasNeighbour } = await import('./atlas');
     const { validateBoardContent } = await import('./validate-board-content');
-    const { lintSeam } = await import('../../boards/board-seams');
+    const { lintSeam } = await import('../../board-setup/board-linter');
 
     expect(LOCATION_KEYS).toContain(FAR_NORTH);
     expect(LOCATION_DIMENSIONS[FAR_NORTH as never]).toBe(EDimension.EARTH);

@@ -9,7 +9,6 @@ import {
 import { currentLevelOf, delveEntranceId, releasedLevels } from '../delves/delve-record';
 import { DELVE_LOCATION, LOCATION_DIMENSIONS, isSurfaceLocation } from '../registry/location-key';
 import { OPPOSITE_SIDE, type ExitSide } from '../boards/exits';
-import { seamArrivalHex } from '../boards/board-seams';
 import { planBoardCrossing } from '../hero-movement/board-crossing';
 import { objectActionDestination, objectTransitionRefusal } from '../map/object-transition';
 import { EHexActionType } from '../enums/hex-action-type';
@@ -30,7 +29,7 @@ import { assertNever } from '../utils/assert-never';
 import { deriveStream } from '../utils/random-seeded';
 import { coordinateKey } from '../utils/hex-utils';
 import { createDelveWorld } from './delve-world';
-import { findArrivalHex, findEntryHex } from './hero-placement';
+import { findArrivalHex, findEntryHex, seamArrivalHex } from './hero-placement';
 import { presenceOn, requireArrival } from './board-arrival';
 import {
   closedVisitBoards,
@@ -228,8 +227,11 @@ function seamArrival(
   crossedAt: IHexCoordinates | null,
 ): IHexCoordinates | null {
   if (!crossedAt) return null;
-  const { map } = destination;
-  return seamArrivalHex(boardCellsWithTokens(map), map, crossedAt, OPPOSITE_SIDE[arrivalSide]);
+  return seamArrivalHex(
+    boardCellsWithTokens(destination.map),
+    crossedAt,
+    OPPOSITE_SIDE[arrivalSide],
+  );
 }
 
 function arrivalHex(

@@ -97,7 +97,6 @@ describe('REQ-BOARD-015 a connector leads to a cell of an existing board', () =>
     const board = boardWith([{ coordinates: EAST, mapConnector: 'E' }]);
     const neighbour = (side: 'W' | undefined) => () => ({
       id: 'next',
-      size: FRAME,
       connectorAt: () => side,
     });
     expect(() => assertConnectorTargets(board, neighbour('W'))).not.toThrow();

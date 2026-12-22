@@ -1,7 +1,7 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../utils/hex-utils';
 import { boardIdSchema, type BoardId } from './board-id';
-import { isOnEdge, mirrorAcrossSeam, type BoardSize } from './board-seams';
+import { isOnEdge, mirrorAcrossSeam } from './board-seams';
 import { BOARD_COLUMNS, BOARD_ROWS } from './board-size';
 import { EXIT_SIDES, OPPOSITE_SIDE, type ExitSide } from './exits';
 import { TERRAIN_IDS } from './terrain';
@@ -42,13 +42,11 @@ interface ConnectedBoard {
 
 export interface NeighbourBoard {
   readonly id: string;
-  readonly size: BoardSize;
   connectorAt(at: IHexCoordinates): ExitSide | undefined;
 }
 
 const KNOWN_CELL_TYPES: ReadonlySet<string> = new Set(TERRAIN_IDS);
 const KNOWN_CONNECTORS: ReadonlySet<string> = new Set(EXIT_SIDES);
-const GRID_SIZE: BoardSize = { width: BOARD_COLUMNS, height: BOARD_ROWS };
 
 export function requireBoardId(raw: string): BoardId {
   const parsed = boardIdSchema.safeParse(raw);
@@ -72,7 +70,7 @@ function assertConnector(boardId: string, coordinates: IHexCoordinates, connecto
   const at = coordinateKey(coordinates);
   if (!isExitSide(connector))
     throw new BoardInvalidError('CONNECTOR_UNKNOWN', boardId, `cell ${at}: "${connector}"`);
-  if (!isOnEdge(coordinates, connector, GRID_SIZE))
+  if (!isOnEdge(coordinates, connector))
     throw new BoardInvalidError(
       'CONNECTOR_NOT_ON_GRID_EDGE',
       boardId,
@@ -105,7 +103,7 @@ export function assertConnectorTargets(
     const target = neighbourOf(board.mapId, mapConnector);
     if (!target)
       throw new BoardInvalidError('CONNECTOR_BOARD_MISSING', board.id, `${from} leads to no board`);
-    const landing = mirrorAcrossSeam(coordinates, mapConnector, target.size);
+    const landing = mirrorAcrossSeam(coordinates, mapConnector);
     if (target.connectorAt(landing) !== OPPOSITE_SIDE[mapConnector])
       throw new BoardInvalidError(
         'CONNECTOR_CELL_MISSING',

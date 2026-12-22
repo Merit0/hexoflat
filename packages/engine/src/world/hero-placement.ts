@@ -1,7 +1,17 @@
 import type HexMapModel from '../map/models/hex-map-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import type { ExitSide } from '../boards/exits';
-import { anyFreeCell, arrivalCellAt, freeCellNearExit } from '../boards/board-queries';
+import { OPPOSITE_SIDE, type ExitSide } from '../boards/exits';
+import {
+  anyFreeCell,
+  arrivalCellAt,
+  canEnter,
+  cellAt,
+  cellIndexOf,
+  freeCellNearExit,
+  HERO_ARRIVAL,
+  type BoardCells,
+} from '../boards/board-queries';
+import { inwardNeighbours, mirrorAcrossSeam } from '../boards/board-seams';
 import { isLocationKey, locationRow } from '../registry/location-key';
 import { MapRegistry, type LocationKey } from '../registry/world-map-registry';
 import type { RandomNumberGenerator } from '../utils/random';
@@ -42,4 +52,25 @@ export function findArrivalHex(
   return map && arrivalSide
     ? freeCellNearExit(boardCellsWithTokens(map), arrivalSide, random)
     : null;
+}
+
+export function landingBehindExit(
+  board: BoardCells,
+  gate: IHexCoordinates,
+  side: ExitSide,
+): IHexCoordinates | null {
+  const cells = cellIndexOf(board);
+  if (cellAt(cells, gate)?.mapConnector !== side) return null;
+  const landing = inwardNeighbours(gate, side)
+    .map((next) => cellAt(cells, next))
+    .find((cell) => canEnter(cell, HERO_ARRIVAL, board) && !cell.mapConnector);
+  return landing ? { ...landing.coordinates } : null;
+}
+
+export function seamArrivalHex(
+  board: BoardCells,
+  exitAt: IHexCoordinates,
+  exitSide: ExitSide,
+): IHexCoordinates | null {
+  return landingBehindExit(board, mirrorAcrossSeam(exitAt, exitSide), OPPOSITE_SIDE[exitSide]);
 }

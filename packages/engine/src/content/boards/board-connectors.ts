@@ -1,6 +1,5 @@
 import { createDrawnCells } from '../../board-creator/drawn-cells';
 import type { BoardCellMap } from '../../board-creator/board-cell-map';
-import { BOARD_COLUMNS, BOARD_ROWS } from '../../boards/board-size';
 import { assertConnectorTargets, type NeighbourBoard } from '../../boards/board-structure';
 import type { ExitSide } from '../../boards/exits';
 import { atlasNeighbour } from './atlas';
@@ -25,7 +24,6 @@ function catalogueNeighbour(mapId: string, side: ExitSide): NeighbourBoard | nul
   if (!id || !cells) return null;
   return {
     id,
-    size: { width: BOARD_COLUMNS, height: BOARD_ROWS },
     connectorAt: (at) => cells.get(at)?.mapConnector,
   };
 }

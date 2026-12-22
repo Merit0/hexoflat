@@ -312,31 +312,31 @@ const at = (columnIndex: number, rowIndex: number) => ({ columnIndex, rowIndex }
 
 describe('REQ-BOARD-STR-10 every edge cell mirrors onto the opposite edge and back', () => {
   it.each(ROWS)('REQ-BOARD-STR-10 E 17:%i', (row) => {
-    const landing = mirrorAcrossSeam(at(17, row), 'E', FRAME);
+    const landing = mirrorAcrossSeam(at(17, row), 'E');
 
     expect(landing).toEqual(at(0, row));
-    expect(mirrorAcrossSeam(landing, 'W', FRAME)).toEqual(at(17, row));
+    expect(mirrorAcrossSeam(landing, 'W')).toEqual(at(17, row));
   });
 
   it.each(ROWS)('REQ-BOARD-STR-10 W 0:%i', (row) => {
-    const landing = mirrorAcrossSeam(at(0, row), 'W', FRAME);
+    const landing = mirrorAcrossSeam(at(0, row), 'W');
 
     expect(landing).toEqual(at(17, row));
-    expect(mirrorAcrossSeam(landing, 'E', FRAME)).toEqual(at(0, row));
+    expect(mirrorAcrossSeam(landing, 'E')).toEqual(at(0, row));
   });
 
   it.each(COLUMNS)('REQ-BOARD-STR-10 N %i:0', (column) => {
-    const landing = mirrorAcrossSeam(at(column, 0), 'N', FRAME);
+    const landing = mirrorAcrossSeam(at(column, 0), 'N');
 
     expect(landing).toEqual(at(column, 16));
-    expect(mirrorAcrossSeam(landing, 'S', FRAME)).toEqual(at(column, 0));
+    expect(mirrorAcrossSeam(landing, 'S')).toEqual(at(column, 0));
   });
 
   it.each(COLUMNS)('REQ-BOARD-STR-10 S %i:16', (column) => {
-    const landing = mirrorAcrossSeam(at(column, 16), 'S', FRAME);
+    const landing = mirrorAcrossSeam(at(column, 16), 'S');
 
     expect(landing).toEqual(at(column, 0));
-    expect(mirrorAcrossSeam(landing, 'N', FRAME)).toEqual(at(column, 16));
+    expect(mirrorAcrossSeam(landing, 'N')).toEqual(at(column, 16));
   });
 });
 
