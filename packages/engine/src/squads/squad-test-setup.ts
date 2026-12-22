@@ -1,4 +1,3 @@
-import { assembleHexMapModel } from '../boards/hex-map-assembly';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { EHexActionType } from '../enums/hex-action-type';
@@ -10,7 +9,7 @@ import { createContext } from '../commands/command-test-context';
 import type { DomainEvent } from '../commands/types';
 import { exploreCells } from '../world/exploration-test-setup';
 import { fixtureTokenId } from '../world/token-ids-test-setup';
-import { putTestToken, testTokens } from '../world/game-boards-test-setup';
+import { putTestToken, testBoard } from '../world/game-boards-test-setup';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 
 export const HERO = 'hero-1';
@@ -23,16 +22,7 @@ export interface FixtureOptions {
 }
 
 export function squadWorld(options: FixtureOptions): HexEngineState {
-  const map = testTokens().adopt(
-    assembleHexMapModel({
-      boardId: 'test',
-      mapId: 'test',
-      boardColumns: 9,
-      boardRows: 9,
-      background: '',
-      cellAt: () => ({ exists: true }),
-    }),
-  );
+  const map = testBoard({ id: 'test', width: 9, height: 9 });
   for (const { key, at } of options.squads)
     putTestToken(map, map.tileAt(at)!, HexObjectFactory.create(fixtureTokenId(key, at), key));
   const hidden = new Set((options.hidden ?? []).map(coordinateKey));

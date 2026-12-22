@@ -1,5 +1,4 @@
 import { parseBoardRows } from '../boards/board-rows';
-import { BOARD_COLUMNS, BOARD_ROWS } from '../boards/board-size';
 import { EXIT_SYMBOL, VOID_SYMBOL } from '../boards/board-symbols';
 import { classifyExits, exitSideAt, type ExitSide } from '../boards/exits';
 import type { AssembledCell } from '../boards/hex-map-assembly';
@@ -26,12 +25,12 @@ export function createDrawnCells(rows: readonly string[]): BoardCellMap {
   const grid = parseBoardRows(rows);
   const exits = classifyExits(grid);
   const cells = new BoardCellMap();
-  for (let rowIndex = 0; rowIndex < BOARD_ROWS; rowIndex += 1) {
-    for (let columnIndex = 0; columnIndex < BOARD_COLUMNS; columnIndex += 1) {
+  grid.forEach((row, rowIndex) => {
+    row.forEach((_, columnIndex) => {
       const at = { columnIndex, rowIndex };
       const cell = drawnCellAt(grid, at, exits);
       if (cell.exists) cells.set(at, cell);
-    }
-  }
+    });
+  });
   return cells;
 }

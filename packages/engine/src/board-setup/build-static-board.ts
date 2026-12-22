@@ -3,7 +3,6 @@ import type { TFogPolicy } from '../map/models/hex-map-model';
 import type { StaticBoardDescriptor } from '../boards/board-descriptors';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../boards/board-size';
 import { assembleHexMapModel } from '../boards/hex-map-assembly';
-import { VOID_CELL } from '../board-creator/board-cell-map';
 import { createDrawnCells } from '../board-creator/drawn-cells';
 import { hashStaticDrawing } from './drawing-hash';
 import { assertExitsStandable } from './walled-in-gates';
@@ -28,7 +27,7 @@ export function buildStaticBoard(
     boardRows: BOARD_ROWS,
     background,
     fogPolicy,
-    cellAt: (coordinates) => cells.get(coordinates) ?? VOID_CELL,
+    cells: cells.entries(),
   });
   assertExitsStandable(map, id);
   return { map, descriptor: { kind: 'STATIC', id, drawingHash: hashStaticDrawing(blueprint) } };

@@ -17,13 +17,13 @@ function drawing(id: string, rows: string[]): StaticBoardDrawing {
   };
 }
 
-const WALLED_EXIT = drawing('walled-exit', ['~ ^ ^ ~', ' ^ > ^ ~', '~ ^ ^ ~']);
-const OPEN_EXIT = drawing('open-exit', ['~ ^ . ~', ' ^ > ^ ~', '~ ^ ^ ~']);
+const WALLED_EXIT = drawing('walled-exit', ['~ > ^ ~', ' ^ ^ ^ ~']);
+const OPEN_EXIT = drawing('open-exit', ['~ > . ~', ' ^ ^ ^ ~']);
 
 describe('M11 a walled-in exit is a load error', () => {
   it('a static drawing whose exit has no standable neighbour fails at load', () => {
     expect(() => buildStaticBoard(WALLED_EXIT)).toThrow(BoardCatalogueError);
-    expect(() => buildStaticBoard(WALLED_EXIT)).toThrow(/EXIT_WALLED_IN: .*"walled-exit".*1:1/);
+    expect(() => buildStaticBoard(WALLED_EXIT)).toThrow(/EXIT_WALLED_IN: .*"walled-exit".*1:0/);
   });
 
   it('an exit with one standable neighbour loads, and the hero lands beside it', () => {

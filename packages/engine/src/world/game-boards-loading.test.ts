@@ -55,7 +55,10 @@ function assembledBoard(game: GameBoards): LoadedBoard {
       boardColumns: 2,
       boardRows: 1,
       background: '',
-      cellAt: () => ({ exists: true }),
+      cells: [
+        ['0:0', { exists: true }],
+        ['1:0', { exists: true }],
+      ],
     }),
   );
   return { map };

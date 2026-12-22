@@ -256,11 +256,12 @@ describe('REQ-DELVE-020 an effort step beside a normal step', () => {
   });
 
   it('REQ-MOVE-21 an effort step onto a connector reports MAP_CONNECTOR', () => {
-    const run = scene(0, 'silesia', { coordinates: TARGET, mapConnector: 'W' });
+    const to = { columnIndex: 0, rowIndex: 2 };
+    const run = scene(0, 'silesia', { coordinates: to, mapConnector: 'W' });
+    teleportHero(run.world, { columnIndex: 1, rowIndex: 2 });
+    const steps = [{ coordinates: to, revealed: [] }];
 
-    expect(correct(asked(run))).toMatchObject({
-      walk: { stopReason: 'MAP_CONNECTOR', steps: [{ coordinates: TARGET, revealed: [] }] },
-    });
+    expect(correct(asked(run, to))).toMatchObject({ walk: { stopReason: 'MAP_CONNECTOR', steps } });
   });
 
   it('REQ-DELVE-020 effort steps do not count toward the Will of the game day', () => {

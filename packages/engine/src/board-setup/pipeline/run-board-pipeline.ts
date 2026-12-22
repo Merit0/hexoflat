@@ -1,7 +1,6 @@
 import { fogPolicyOf } from '../board-fog-policy';
 import type { BoardRecipe, BoardRecipeInput } from '../../content/boards/recipe-schema';
 import type HexMapModel from '../../map/models/hex-map-model';
-import { VOID_CELL } from '../../board-creator/board-cell-map';
 import type { BoardPlan, BoardRegion, RegionLink } from '../../board-creator/board-plan';
 import type { BoardTrace } from '../../board-creator/board-trace';
 import { createBoardPlan } from '../../board-creator/create-board-plan';
@@ -86,7 +85,7 @@ function finalize(
       boardRows: recipe.frame.rows,
       background: recipe.background,
       fogPolicy: fogPolicyOf(recipe.fog),
-      cellAt: (coord) => cellMap.get(coord) ?? VOID_CELL,
+      cells: cellMap.entries(),
     }),
     descriptor: describeBoard(recipe, seed, attempts.length - 1, params),
     ...(recipe.kind === 'static'

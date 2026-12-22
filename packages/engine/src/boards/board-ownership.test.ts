@@ -65,23 +65,24 @@ function restoredFromJson(): BuiltBoard {
 
 function assembled(): BuiltBoard {
   const drawn: AssembledCell = { exists: true, cellType: 'water' };
-  const handedOut: object[] = [];
+  const cells: [string, AssembledCell][] = [
+    ['0:0', drawn],
+    ['1:0', drawn],
+  ];
   const board = assembleHexMapModel({
     boardId: 'own',
     mapId: 'own-map',
     boardColumns: 2,
     boardRows: 1,
     background: 'ground.png',
-    cellAt: (coordinates) => {
-      handedOut.push(coordinates);
-      return drawn;
-    },
+    cells,
   });
   return {
     board,
     changeSource: () => {
       Object.assign(drawn, { exists: false, cellType: 'oil', mapConnector: 'S' });
-      Object.assign(handedOut[0], ELSEWHERE);
+      cells[0][0] = '9:9';
+      cells.pop();
     },
   };
 }

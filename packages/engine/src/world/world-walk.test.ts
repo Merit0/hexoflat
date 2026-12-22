@@ -129,11 +129,11 @@ describe('WORLD_MOVE_TO', () => {
   });
 
   it('REQ-MOVE-14 requests a crossing when the target is a connector', () => {
-    const run = scene(50, { coordinates: at(4), mapConnector: 'N' });
+    const run = scene(50, { coordinates: at(0), mapConnector: 'W' });
 
-    const result = walk(run, at(4));
+    const result = walk(run, at(0));
 
-    expect(coordinates(result)).toEqual([at(3), at(4)]);
+    expect(coordinates(result)).toEqual([at(1), at(0)]);
     expect(result).toMatchObject({ ok: true, walk: { stopReason: 'MAP_CONNECTOR' } });
   });
 
@@ -171,10 +171,11 @@ describe('WORLD_MOVE_TO', () => {
 
 describe('WORLD_MOVE_TO targeting the occupied hex', () => {
   it('REQ-MOVE-24 requests a crossing from the occupied connector without a step', () => {
-    const run = scene(0, { coordinates: at(2), mapConnector: 'N' });
+    const run = scene(0, { coordinates: at(0), mapConnector: 'W' });
+    teleportHero(run.world, at(0));
     const before = structuredClone(run.progress);
 
-    const result = walk(run, at(2));
+    const result = walk(run, at(0));
 
     expect(result).toMatchObject({
       ok: true,
@@ -183,7 +184,7 @@ describe('WORLD_MOVE_TO targeting the occupied hex', () => {
       effects: [],
     });
     if (!result.ok) throw new Error(result.code);
-    expect(heroCellOf(result.world)).toEqual(at(2));
+    expect(heroCellOf(result.world)).toEqual(at(0));
     expect(result.progress).toEqual(before);
   });
 

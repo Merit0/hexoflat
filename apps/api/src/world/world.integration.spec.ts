@@ -790,11 +790,16 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
 
   it('REQ-MOVE-18 keeps the completed step when its connector has no neighbour', async () => {
     const { userId, heroId } = await kit.newPlayer();
-    const entered = await arrive(userId, heroId, 'camping');
+    const entered = await arrive(userId, heroId, 'silesia-north');
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
     const held = await readStoredWorld(kit.db, expeditionId, entered.hero!.mapId);
-    const target = await firstStepTarget(userId, heroId);
-    using connector = withLoadedTestCell(held.map.id, target, { mapConnector: 'N' });
+    const target = { columnIndex: 0, rowIndex: 8 };
+    exploreBoard(held.map);
+    await storeHeroOn(kit.db, { heroId, expeditionId }, held, { columnIndex: 1, rowIndex: 8 });
+    using connector = withLoadedTestCell(held.map.id, target, {
+      cellType: 'ground',
+      mapConnector: 'W',
+    });
 
     const result = await send(userId, heroId, 'WORLD_MOVE_TO', { target });
 
