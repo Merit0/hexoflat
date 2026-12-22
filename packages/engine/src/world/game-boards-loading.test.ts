@@ -52,9 +52,6 @@ function assembledBoard(game: GameBoards): LoadedBoard {
     assembleHexMapModel({
       boardId: 'reg-assembly',
       mapId: 'reg-assembly',
-      boardColumns: 2,
-      boardRows: 1,
-      background: '',
       cells: [
         ['0:0', { exists: true }],
         ['1:0', { exists: true }],

@@ -1,5 +1,4 @@
 import { coordinateKey } from '../../utils/hex-utils';
-import { fogPolicyOf } from '../board-fog-policy';
 import { EDimension } from '../../dimensions/dimensions';
 import { describe, expect, it, vi } from 'vitest';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../../boards/board-size';
@@ -48,10 +47,10 @@ function drawnCellTypes({ rows }: StaticBoardDrawing): [string, string][] {
 
 describe('runBoardPipeline', () => {
   it.each([
-    ['silesia', SILESIA_BOARD, 'SIGHT' as const],
-    ['camping', CAMPING_BOARD, 'NONE' as const],
-  ])('FORM:drawing RELIEF:drawing builds %s cell for cell as drawn', (_name, drawing, fog) => {
-    const built = runBoardPipeline(recipeFor(drawing, { fog }), {
+    ['silesia', SILESIA_BOARD],
+    ['camping', CAMPING_BOARD],
+  ])('FORM:drawing RELIEF:drawing builds %s cell for cell as drawn', (_name, drawing) => {
+    const built = runBoardPipeline(recipeFor(drawing), {
       boardId: 'test',
       mapId: 'test',
       seed: '',
@@ -60,8 +59,6 @@ describe('runBoardPipeline', () => {
     expect(
       built.map.cells.map(({ coordinates, cellType }) => [coordinateKey(coordinates), cellType]),
     ).toEqual(drawnCellTypes(drawing));
-    expect(built.map.background).toBe(drawing.background);
-    expect(built.map.fogPolicy).toBe(fogPolicyOf(fog));
     expect(built.descriptor).toEqual({
       kind: 'STATIC',
       id: drawing.id,
@@ -90,8 +87,6 @@ describe('runBoardPipeline', () => {
     const { map } = drawnBoard(SILESIA_BOARD);
     const byKey = new Map(map.cells.map((tile) => [coordinateKey(tile.coordinates), tile]));
 
-    expect(map.width).toBe(BOARD_COLUMNS);
-    expect(map.height).toBe(BOARD_ROWS);
     expect(map.cells.length).toBeGreaterThan(BOARD_COLUMNS * BOARD_ROWS * 0.9);
     expect(map.cells.length).toBeLessThan(BOARD_COLUMNS * BOARD_ROWS);
     for (const corner of [

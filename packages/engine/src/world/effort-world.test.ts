@@ -38,7 +38,7 @@ function watched(run: WorldRun) {
 
 function scene(will = 0, locationKey: LocationKey = 'silesia', ...drawn: CellGeometry[]): WorldRun {
   const world = createServerWorld(locationKey, 'effort-map', SECRET, HERO, NO_GEAR, testGame());
-  world.map = testBoard({ id: 'effort-map', width: 7, height: 7, background: 'ground.png', drawn });
+  world.map = testBoard({ id: 'effort-map', width: 7, height: 7, drawn });
   exploreBoard(world.map);
   teleportHero(world, { ...START });
   const run = runOf(world, { progress: emptyProgressState(HERO) });

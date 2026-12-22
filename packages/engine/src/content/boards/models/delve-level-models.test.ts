@@ -9,6 +9,7 @@ import {
   delveLevelBoard,
   type DelveLevelKind,
 } from '../../../delves/delve-levels';
+import { BOARD_COLUMNS, BOARD_ROWS } from '../../../boards/board-size';
 import { coordinateKey } from '../../../utils/hex-utils';
 import { DELVE_PROFILES } from '../../delves';
 import { RecipeSchema } from '../recipe-schema';
@@ -45,9 +46,8 @@ describe.each(LEVEL_KINDS)('the %s level board', (kind) => {
         expect(width, seed).toBeLessThanOrEqual(2);
       }
       const keys = new Set(built.map.cells.map(({ coordinates }) => coordinateKey(coordinates)));
-      const { width, height } = built.map;
-      for (const columnIndex of [0, width - 1])
-        for (const rowIndex of [0, height - 1])
+      for (const columnIndex of [0, BOARD_COLUMNS - 1])
+        for (const rowIndex of [0, BOARD_ROWS - 1])
           expect(keys.has(coordinateKey({ columnIndex, rowIndex })), seed).toBe(false);
     });
   });

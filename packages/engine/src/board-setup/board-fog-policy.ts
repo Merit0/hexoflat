@@ -1,4 +1,4 @@
-import type { TFogPolicy } from '../map/models/hex-map-model';
+export type TFogPolicy = 'FOG' | 'ALL_REVEALED';
 
 export function fogPolicyOf(fog: 'SIGHT' | 'NONE' | undefined): TFogPolicy {
   return fog === 'NONE' ? 'ALL_REVEALED' : 'FOG';

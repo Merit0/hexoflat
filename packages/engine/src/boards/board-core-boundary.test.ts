@@ -16,7 +16,6 @@ const CORE = [
   'map/models/hex-tile-model.ts',
   'utils/hex-utils.ts',
 ];
-const TEMPORARY = ['enums/complexity.ts', 'utils/plain-copy.ts'];
 
 describe('REQ-BOARD-DEP-01 a core file refuses every form of a forbidden dependency', () => {
   it.each([
@@ -109,11 +108,11 @@ describe('REQ-BOARD-DEP-03 a core file uses the core', () => {
 });
 
 describe('REQ-BOARD-DEP-04 building a board loads only the core', () => {
-  it('REQ-BOARD-DEP-04 the import graph holds the core, its temporary exceptions and zod', () => {
+  it('REQ-BOARD-DEP-04 the import graph holds only the core and zod', () => {
     const graph = importGraphFrom(MODEL);
 
     expect(new Set([...graph.keys(), ...[...graph.values()].flat()])).toEqual(
-      new Set([...CORE, ...TEMPORARY, 'zod']),
+      new Set([...CORE, 'zod']),
     );
   });
 });

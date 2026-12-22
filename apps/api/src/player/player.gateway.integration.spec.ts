@@ -13,7 +13,7 @@ import { CONTENT_VERSION } from '@hexoflat/engine';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { JwtAuthModule } from '../auth/jwt-auth.module';
 import { DB } from '../db/db.module';
-import { commandJournal, heroAggregates, heroes, itemLedger } from '../db/schema';
+import { commandJournal, expeditionBlobs, heroAggregates, heroes, itemLedger } from '../db/schema';
 import {
   ensureExpedition,
   readServerDocument,
@@ -319,6 +319,42 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
       expect(await response.json()).toEqual({ code });
       expect(await readServerDocument(kit.db, expeditionId, key)).toBe(stored);
     }
+  });
+
+  it('REQ-BOARD-FMT-01 HTTP refuses a board-cells-v5 board and leaves the saved data unchanged', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    await placeHeroIn(app.get(WorldService), userId, heroId, 'cave');
+    const { mapId } = (
+      (await kit.service.snapshot(userId, heroId)).aggregates.progress!.state as ProgressState
+    ).presence!;
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    const key = worldDocumentKey(mapId);
+    const current = JSON.parse((await readServerDocument(kit.db, expeditionId, key))!) as object;
+    const old = JSON.stringify({ ...current, format: 'board-cells-v5' });
+    await kit.db.transaction((tx) => writeServerDocument(tx, expeditionId, key, old));
+    const savedRows = async () => [
+      await kit.db
+        .select()
+        .from(expeditionBlobs)
+        .where(eq(expeditionBlobs.expeditionId, expeditionId))
+        .orderBy(expeditionBlobs.key),
+      await kit.db
+        .select()
+        .from(heroAggregates)
+        .where(eq(heroAggregates.heroId, heroId))
+        .orderBy(heroAggregates.kind),
+    ];
+    const before = await savedRows();
+    const bearer = await jwt.signAsync({ sub: userId, tokenVersion: 0 });
+
+    const response = await fetch(`${url}/player/world`, {
+      headers: { Authorization: `Bearer ${bearer}` },
+    });
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({ code: 'SAVE_FORMAT_UNSUPPORTED' });
+    expect(await savedRows()).toEqual(before);
+    expect(await readServerDocument(kit.db, expeditionId, key)).toBe(old);
   });
 
   it.each([

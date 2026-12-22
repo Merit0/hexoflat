@@ -68,7 +68,7 @@ describe('terrain on boards', () => {
     const { map } = drawnBoard(drawing(['. ^ =']));
     const json = map.toJSON();
 
-    expect(json.tiles.map((tile) => 'cellType' in tile)).toEqual([false, true, true]);
+    expect(json.cells.map((tile) => 'cellType' in tile)).toEqual([false, true, true]);
     const restored = boardFromJson(
       JSON.parse(JSON.stringify(json)) as ISerializedHexMap,
       { id: 'restored', mapId: 'restored' },
@@ -77,7 +77,7 @@ describe('terrain on boards', () => {
     expect(restored.cells.map((tile) => tile.cellType)).toEqual(['ground', 'mountain', 'water']);
 
     const legacy = JSON.parse(JSON.stringify(json)) as ISerializedHexMap;
-    for (const tile of legacy.tiles) delete tile.cellType;
+    for (const tile of legacy.cells) delete tile.cellType;
     expect(
       boardFromJson(legacy, { id: 'restored', mapId: 'restored' }, testTokens()).cells.every(
         (tile) => tile.cellType === 'ground',

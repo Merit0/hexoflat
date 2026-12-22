@@ -72,11 +72,11 @@ export function revealedCellsOf(
   view: BoardView,
 ) {
   if (projectedBoardOf(world, view) !== 'FOGGED') return [];
-  const { map } = world;
+  const { map, background } = world;
   const revealed = new Set(cells.map(coordinateKey));
   return map.cells
     .filter(({ coordinates }) => revealed.has(coordinateKey(coordinates)))
-    .map((tile) => projectRevealedCell(map.id, tile, map.background));
+    .map((tile) => projectRevealedCell(map.id, tile, background));
 }
 
 function tokensOnRevealed(map: HexMapModel, cells: readonly ClientCellView[]): ClientTokenView[] {
@@ -96,12 +96,12 @@ function tokensOnRevealed(map: HexMapModel, cells: readonly ClientCellView[]): C
 }
 
 export function projectWorldForClient(world: ServerWorld, view: BoardView) {
-  const { map, questEntrances } = world;
+  const { map, background, questEntrances } = world;
   const board = projectedBoardOf(world, view);
   const explorer = explorerOf(map);
   const cells = map.cells.map((tile): ClientCellView => {
     if (board !== 'FOGGED' || explorer.isExplored(tile.coordinates))
-      return projectRevealedCell(map.id, tile, map.background);
+      return projectRevealedCell(map.id, tile, background);
     return { kind: 'hidden', coordinates: { ...tile.coordinates } };
   });
   return {

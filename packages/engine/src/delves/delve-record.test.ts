@@ -1,4 +1,4 @@
-import { savedBoardOf } from '../world/saved-board-test-setup';
+import { reloadedWorld, savedBoardOf } from '../world/saved-board-test-setup';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DELVE_ENTRY_MODEL } from '../content/boards/models/delve-entry';
 import { BOARD_MODELS } from '../content/boards/models';
@@ -213,6 +213,23 @@ describe('the recipe version', () => {
     });
   });
 
+  it('REQ-BOARD-BG-01 a level keeps the background of its recipe after the catalogue changes', () => {
+    const model = BOARD_MODELS[PROFILE.caveRecipe];
+    const input = { heroId: HERO, secret: SECRET, profile: PROFILE, entranceId: NORTH };
+    const opened = openDelve(emptyDelves(), input);
+    const { record } = enterDelveLevel(opened.delves, opened.record, { heroId: HERO, index: 1 });
+
+    try {
+      BOARD_MODELS[PROFILE.caveRecipe] = { ...model, background: 'other-ground.png' };
+      const world = createDelveWorld(record, HERO, NO_GEAR, testGame());
+
+      expect(world.background).toBe(model.background);
+      expect(reloadedWorld(world).background).toBe(model.background);
+    } finally {
+      BOARD_MODELS[PROFILE.caveRecipe] = model;
+    }
+  });
+
   it('REQ-DELVE-006 builds a pending level using the recipe and parameters from opening', () => {
     const profile = { ...PROFILE, caveLevels: [1, 1] as [number, number], tier: 2 as const };
     const model = BOARD_MODELS[profile.caveRecipe];
@@ -244,7 +261,7 @@ describe('the recipe version', () => {
         expect(currentLevelOf(record).recipeVersion).toBe(recipe.version);
         const world = createDelveWorld(record, HERO, NO_GEAR, testGame());
         expect(world.descriptor).toMatchObject({ version: recipe.version, params: { tier } });
-        expect(world.map.background).toBe(recipe.background);
+        expect(world.background).toBe(recipe.background);
       }
     } finally {
       BOARD_MODELS[profile.caveRecipe] = model;

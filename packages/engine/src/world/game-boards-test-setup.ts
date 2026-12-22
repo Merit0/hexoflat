@@ -65,7 +65,11 @@ export function placeNewTestToken(
   return result.token;
 }
 
-type TestBoard = Partial<BoardSpec> & { readonly drawn?: readonly CellGeometry[] };
+type TestBoard = Partial<BoardSpec> & {
+  readonly width?: number;
+  readonly height?: number;
+  readonly drawn?: readonly CellGeometry[];
+};
 
 function testCells(width: number, height: number, drawn: readonly CellGeometry[]): HexTileModel[] {
   const drawnAt = new Map(drawn.map((cell) => [coordinateKey(cell.coordinates), cell]));
@@ -76,10 +80,9 @@ function testCells(width: number, height: number, drawn: readonly CellGeometry[]
 }
 
 export function testBoard(spec: TestBoard = {}, game: GameBoards = testGame()): HexMapModel {
-  const { drawn = [], ...board } = spec;
-  const { id = 'test-board', mapId = id, width = 0, height = 0 } = board;
-  const cells = board.cells ?? testCells(width, height, drawn);
-  return game.tokens.adopt(new HexMapModel({ ...board, id, mapId, width, height, cells }));
+  const { id = 'test-board', mapId = id, width = 0, height = 0, drawn = [] } = spec;
+  const cells = spec.cells ?? testCells(width, height, drawn);
+  return game.tokens.adopt(new HexMapModel({ id, mapId, cells }));
 }
 
 export function testCell(

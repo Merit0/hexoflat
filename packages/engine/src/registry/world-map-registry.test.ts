@@ -14,14 +14,6 @@ describe('MapRegistry', () => {
     expect(map.cells.length).toBeGreaterThan(0);
   });
 
-  it('every built board matches its registered fogPolicy', () => {
-    for (const key of ['camping', 'silesia', 'cave'] as const) {
-      const def = MapRegistry.get(key);
-      const { map } = def.create({ boardId: 'test', seed: 'seed' });
-      expect(map.fogPolicy).toBe(def.fogPolicy);
-    }
-  });
-
   it('silesia creates a STATIC board with a stable drawingHash', () => {
     const { descriptor } = MapRegistry.get('silesia').create({
       boardId: 'test',

@@ -283,7 +283,7 @@ describe('REQ-CMD-02 only the croupier writes a placement', () => {
   it('REQ-CMD-02 a registry that no croupier opened refuses every write', () => {
     class ForeignRegistry extends TokenRegistry {}
     const map = new ForeignRegistry().adopt(
-      new HexMapModel({ id: 'b', mapId: 'b', width: 1, height: 1, cells: [testCell(A)] }),
+      new HexMapModel({ id: 'b', mapId: 'b', cells: [testCell(A)] }),
     );
     const { croupier } = testGame();
 

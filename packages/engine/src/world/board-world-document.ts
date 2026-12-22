@@ -29,6 +29,7 @@ export const boardWorldDocumentSchema = z.strictObject({
   worldSeed: z.string().min(1),
   engagement: engagementSchema.nullable(),
   questEntrances: z.record(z.string(), z.string().min(1)).optional(),
+  background: z.string(),
   board: boardDocumentSchema,
 });
 export type BoardWorldDocument = z.infer<typeof boardWorldDocumentSchema>;
@@ -49,6 +50,7 @@ export function writeBoardWorld(world: ServerWorld): BoardWorldDocument {
     ...(world.questEntrances && Object.keys(world.questEntrances).length
       ? { questEntrances: world.questEntrances }
       : {}),
+    background: world.background,
     board: boardDocumentOf(world.map.toJSON()),
   };
 }
@@ -70,6 +72,7 @@ export function readBoardWorld(
     locationKey: doc.locationKey,
     owner: doc.owner,
     map,
+    background: doc.background,
     descriptor: doc.descriptor,
     ...(doc.boardGeneration ? { boardGeneration: doc.boardGeneration } : {}),
     dropContext: doc.dropContext,

@@ -23,7 +23,7 @@ const WATER_AT_3: CellGeometry = { coordinates: at(3), cellType: 'water' };
 function scene(will = 50, ...drawn: CellGeometry[]) {
   const game = testGame();
   const world = createServerWorld('silesia', 'walk', 'walk-seed', 'hero-1', NO_GEAR, game);
-  world.map = testBoard({ id: 'walk', width: 7, height: 7, background: 'ground.png', drawn });
+  world.map = testBoard({ id: 'walk', width: 7, height: 7, drawn });
   exploreBoard(world.map);
   teleportHero(world, at(2));
   const run = runOf(world);

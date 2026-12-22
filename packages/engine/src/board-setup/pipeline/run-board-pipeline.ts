@@ -1,4 +1,3 @@
-import { fogPolicyOf } from '../board-fog-policy';
 import type { BoardRecipe, BoardRecipeInput } from '../../content/boards/recipe-schema';
 import type HexMapModel from '../../map/models/hex-map-model';
 import type { BoardPlan, BoardRegion, RegionLink } from '../../board-creator/board-plan';
@@ -82,10 +81,6 @@ function finalize(
     map: assembleHexMapModel({
       boardId,
       mapId,
-      boardColumns: recipe.frame.columns,
-      boardRows: recipe.frame.rows,
-      background: recipe.background,
-      fogPolicy: fogPolicyOf(recipe.fog),
       cells: cellMap.entries(),
     }),
     descriptor: describeBoard(recipe, seed, attempts.length - 1, params),

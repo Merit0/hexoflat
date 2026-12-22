@@ -89,7 +89,7 @@ describe('exit tiles', () => {
     expect(
       restored.cells.filter((tile) => tile.mapConnector).map((tile) => tile.mapConnector),
     ).toEqual(['N']);
-    expect(json.tiles.filter((tile) => 'mapConnector' in tile)).toHaveLength(1);
+    expect(json.cells.filter((tile) => 'mapConnector' in tile)).toHaveLength(1);
   });
 });
 

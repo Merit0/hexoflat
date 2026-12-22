@@ -49,11 +49,9 @@ const BOARD_MODULE = [
   'boards',
   'map/models',
   'map/interfaces',
-  'enums/complexity.ts',
   'utils/assert-never.ts',
   'utils/hash/sha256.ts',
   'utils/hex-utils.ts',
-  'utils/plain-copy.ts',
 ];
 const BOARD_CORE = [
   'map/models/hex-map-model.ts',
@@ -68,10 +66,6 @@ const BOARD_CORE = [
   'boards/board-structure.ts',
   'boards/board-seams.ts',
   'boards/board-queries.ts',
-];
-const BOARD_CORE_EXCEPTIONS = [
-  { file: 'enums/complexity.ts', removedIn: 'BF-4' },
-  { file: 'utils/plain-copy.ts', removedIn: 'BF-4' },
 ];
 const BOARD_CREATOR_MODULE = [
   ...BOARD_MODULE,
@@ -190,9 +184,7 @@ const boardCoreOnly = {
           {
             target: enginePaths(BOARD_CORE),
             from: 'packages/engine/src',
-            except: [...BOARD_CORE, ...BOARD_CORE_EXCEPTIONS.map(({ file }) => file)].map(
-              (file) => `./${file}`,
-            ),
+            except: BOARD_CORE.map((file) => `./${file}`),
             message: BOARD_CORE_MESSAGE,
           },
           {

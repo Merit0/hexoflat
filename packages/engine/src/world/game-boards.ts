@@ -107,7 +107,7 @@ export function explorerOf(map: HexMapModel): BoardExplorer {
 }
 
 export function boardFromJson(
-  raw: ISerializedHexMap,
+  raw: Pick<ISerializedHexMap, 'cells'>,
   identity: BoardIdentity,
   tokens: TokenRegistry,
 ): HexMapModel {

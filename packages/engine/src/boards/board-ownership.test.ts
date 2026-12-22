@@ -11,6 +11,7 @@ import { NO_GEAR } from '../world/hero-sight-test-setup';
 import { openBoard } from '../world/open-board';
 import { savedBoardOf } from '../world/saved-board-test-setup';
 import type { BoardWorldDocument } from '../world/board-world-document';
+import { boardDocumentSchema } from './board-document';
 import type { BoardId } from './board-id';
 import { assembleHexMapModel, type AssembledCell } from './hex-map-assembly';
 
@@ -31,7 +32,7 @@ const sourceCells = () => [
 ];
 
 function boardOf(cells: readonly HexTileModel[], id = 'own'): HexMapModel {
-  return new HexMapModel({ id, mapId: 'own-map', width: 2, height: 1, cells });
+  return new HexMapModel({ id, mapId: 'own-map', cells });
 }
 
 interface BuiltBoard {
@@ -56,9 +57,9 @@ function restoredFromJson(): BuiltBoard {
   return {
     board: HexMapModel.fromJSON(raw, { id: 'own', mapId: 'own-map' }),
     changeSource: () => {
-      Object.assign(raw.tiles[0].coordinates, ELSEWHERE);
-      Object.assign(raw.tiles[1], { cellType: 'oil', mapConnector: 'S' });
-      raw.tiles.pop();
+      Object.assign(raw.cells[0].coordinates, ELSEWHERE);
+      Object.assign(raw.cells[1], { cellType: 'oil', mapConnector: 'S' });
+      raw.cells.pop();
     },
   };
 }
@@ -72,9 +73,6 @@ function assembled(): BuiltBoard {
   const board = assembleHexMapModel({
     boardId: 'own',
     mapId: 'own-map',
-    boardColumns: 2,
-    boardRows: 1,
-    background: 'ground.png',
     cells,
   });
   return {
@@ -120,13 +118,24 @@ function reopened(): BuiltBoard {
   };
 }
 
+function reopenedStatic(): BuiltBoard {
+  const world = createServerWorld('silesia', 'own', 'own-seed', 'hero-1', NO_GEAR, testGame());
+  const saved = savedBoardOf(world);
+  const context = { heroId: 'hero-1', sight: NO_GEAR, game: testGame() };
+  return {
+    board: openBoard({ kind: 'STORED', ...saved }, context).map,
+    changeSource: () => void Object.assign(saved.document as object, { mapId: 'other' }),
+  };
+}
+
 const PATHS: [string, () => BuiltBoard][] = [
   ['HexMapModel', builtDirectly],
   ['HexMapModel.fromJSON', restoredFromJson],
   ['assembleHexMapModel', assembled],
   ['runBoardPipeline from a drawing', builtFromDrawing],
   ['runBoardPipeline from a recipe', generated],
-  ['openBoard STORED', reopened],
+  ['openBoard STORED generated', reopened],
+  ['openBoard STORED static', reopenedStatic],
 ];
 
 const WRITES: [string, (board: HexMapModel) => void][] = [
@@ -205,12 +214,10 @@ describe('REQ-BOARD-OWN a board owns immutable cells', () => {
     const large = new HexMapModel({
       id: 'large',
       mapId: 'own-map',
-      width: 3,
-      height: 1,
       cells: [...small.cells, added],
     });
 
-    expect(large.toJSON().tiles.slice(0, 2)).toEqual(before.tiles);
+    expect(large.toJSON().cells.slice(0, 2)).toEqual(before.cells);
     expect(large.cells[0]).not.toBe(small.cells[0]);
     expect(large.cells[0].coordinates).not.toBe(small.cells[0].coordinates);
     expect(large.cells[1]).not.toBe(small.cells[1]);
@@ -260,10 +267,10 @@ describe('REQ-BOARD-OWN a board owns immutable cells', () => {
     const before = JSON.stringify(board);
     const json = board.toJSON();
 
-    Object.assign(json.tiles[0].coordinates, ELSEWHERE);
-    Object.assign(json.tiles[1], { cellType: 'oil', mapConnector: 'S' });
-    json.tiles.pop();
-    json.name = 'changed';
+    Object.assign(json.cells[0].coordinates, ELSEWHERE);
+    Object.assign(json.cells[1], { cellType: 'oil', mapConnector: 'S' });
+    json.cells.pop();
+    Object.assign(json, { mapId: 'changed' });
 
     expect(JSON.stringify(board)).toBe(before);
   });
@@ -290,5 +297,50 @@ describe.each(PATHS)('REQ-BOARD-OWN-08 a board built by %s', (_, build) => {
     const { board } = build();
 
     expect(() => write(board)).toThrow(TypeError);
+  });
+});
+
+const BOARD_KEYS = ['id', 'mapId', 'cells'];
+
+describe.each(PATHS)('REQ-BOARD-SHAPE-01 a board built by %s', (_, build) => {
+  it('REQ-BOARD-SHAPE-01 has only id, mapId and cells', () => {
+    expect(Reflect.ownKeys(build().board)).toEqual(BOARD_KEYS);
+  });
+
+  it('REQ-BOARD-SHAPE-01 writes only id, mapId and cells to JSON', () => {
+    expect(Reflect.ownKeys(build().board.toJSON())).toEqual(BOARD_KEYS);
+  });
+});
+
+describe('REQ-BOARD-SHAPE-01 the stored board holds only cells', () => {
+  it.each([
+    ['name', ''],
+    ['width', 18],
+    ['height', 17],
+    ['complexity', 2],
+    ['background', 'ground.png'],
+    ['fogPolicy', 'FOG'],
+  ])('REQ-BOARD-SHAPE-01 rejects %s', (field, value) => {
+    const parsed = boardDocumentSchema.safeParse({ cells: {}, [field]: value });
+
+    expect(parsed.error?.issues).toMatchObject([{ code: 'unrecognized_keys', keys: [field] }]);
+  });
+});
+
+describe('REQ-BOARD-SHAPE-02 the constructor takes only id, mapId and cells', () => {
+  const identity = { id: 'own', mapId: 'own-map' };
+
+  it('REQ-BOARD-SHAPE-02 refuses and drops a background', () => {
+    // @ts-expect-error REQ-BOARD-SHAPE-02
+    const board = new HexMapModel({ ...identity, cells: [], background: 'ground.png' });
+
+    expect(board).not.toHaveProperty('background');
+  });
+
+  it('REQ-BOARD-SHAPE-02 refuses and drops a fog policy', () => {
+    // @ts-expect-error REQ-BOARD-SHAPE-02
+    const board = new HexMapModel({ ...identity, cells: [], fogPolicy: 'FOG' });
+
+    expect(board).not.toHaveProperty('fogPolicy');
   });
 });

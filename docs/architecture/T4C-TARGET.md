@@ -10,17 +10,17 @@
 
 ## 2. Дошка
 
-- **2.1** Дошка є незмінним місцем із `id`, `mapId` і `cells` (цільова форма). `id` має тип `BoardId`, і лише дошка зберігає власний id: `ServerWorld` та `GameBoards` читають `map.id`. [board-id.ts](../../packages/engine/src/boards/board-id.ts)
+- **2.1** Дошка є незмінним місцем, яке має рівно три поля: `id`, `mapId` і `cells`. Її розмір — сітка `BOARD_COLUMNS` × `BOARD_ROWS`, а збережений документ дошки містить лише `cells`. `id` має тип `BoardId`, і лише дошка зберігає власний id: `ServerWorld` та `GameBoards` читають `map.id`. [board-id.ts](../../packages/engine/src/boards/board-id.ts)
 - **2.2** Статична дошка, створена Творцем, залишається незмінною протягом гри.
 - **2.3** Згенерована дошка стає незмінною після генерації та видаляється під час завершення її `ScenarioRun` (ціль).
 - **2.5** П’ять інструментів Творця можуть імпортувати токени й контент, бо редагують і перевіряють креслення, а не складають дошку в грі: `board-dimension`, `board-linter`, `static-board-editor`, `static-board-serializer`, `validate-static-board-save`. Це винятки `DRAWING_TOOL_FILES` в [eslint.config.js](../../eslint.config.js), їх погодив Олег. Нові винятки погоджує Олег.
 - **2.6** Ключ клітини має один вигляд `колонка:рядок`. Його створює лише `coordinateKey`, читає `parseCoordinateKey`, а документи перевіряє `cellKeySchema`. Playwright не імпортує рушій і має одну власну копію `coordinateKey`. [cell-key.ts](../../packages/engine/src/boards/cell-key.ts)
 - **2.7** Структуру дошки перевіряють під час складання й завантаження: є `id`, координати цілі, у межах сітки 18×17 та унікальні, `cellType` і сторона `mapConnector` відомі, конектор стоїть на краю сітки зі свого боку (`W` — стовпець 0, `E` — стовпець 17, `N` — рядок 0, `S` — рядок 16), а також веде до зустрічного конектора на дошці сусіда. Порушення дає `BoardInvalidError`, для збереженого документа — `SAVE_DOCUMENT_INVALID`, без виправлення. Креслення з клітиною за межами `recipe.frame` конвеєр відхиляє через `BoardPipelineError` (`DRAWING_OUTSIDE_FRAME`), а не обрізає. Кількість рядків сітки непарна: від цього залежать шви `N`/`S`. [board-structure.ts](../../packages/engine/src/boards/board-structure.ts)
-- **2.8** Ядро дошки — точний список файлів: `hex-map-model`, `hex-tile-model`, `hex-tile-config-interface`, `hex-utils`, `board-id`, `cell-key`, `cell-type`, `board-size`, `exits`, `board-structure`, `board-seams`, `board-queries`. Файл ядра імпортує лише файли ядра та `zod`, без `import()` у коді й типах. Тимчасові винятки: `enums/complexity` і `utils/plain-copy` (до BF-4). Межу тримає `BOARD_CORE` в [eslint.config.js](../../eslint.config.js). Нові файли ядра й винятки погоджує Олег.
+- **2.8** Ядро дошки — точний список файлів: `hex-map-model`, `hex-tile-model`, `hex-tile-config-interface`, `hex-utils`, `board-id`, `cell-key`, `cell-type`, `board-size`, `exits`, `board-structure`, `board-seams`, `board-queries`. Файл ядра імпортує лише файли ядра та `zod`, без `import()` у коді й типах. Винятків немає. Межу тримає `BOARD_CORE` в [eslint.config.js](../../eslint.config.js). Нові файли ядра погоджує Олег.
 
 ## 3. Клітина
 
-- **3.1** Клітина має `coordinates`, `cellType` і необов’язковий `mapConnector`, а конектор з’єднує дошки на краю. Тло `background` належить дошці. [hex-tile-model.ts](../../packages/engine/src/map/models/hex-tile-model.ts)
+- **3.1** Клітина має `coordinates`, `cellType` і необов’язковий `mapConnector`, а конектор з’єднує дошки на краю. Тло `background` належить `ServerWorld`: статична дошка бере його з креслення під час кожного відкриття, згенерована — з рецепта під час створення, далі воно зберігається в документі світу. [hex-tile-model.ts](../../packages/engine/src/map/models/hex-tile-model.ts)
 - **3.2** Клітина описує лише геометрію й тип місця, без полів ігрового стану та об’єктів місцевості. Символ стіни в кресленні стає звичайною клітиною свого `cellType`. Прохідність — це правило про тип клітини ([terrain.ts](../../packages/engine/src/boards/terrain.ts)), а не властивість дошки: ядро знає лише назви типів ([cell-type.ts](../../packages/engine/src/boards/cell-type.ts)). Зайнятість додає Placement. Дошка відповідає лише на структурні запитання: клітина за координатами й наявні сусіди, без огляду на прохідність ([board-queries.ts](../../packages/engine/src/boards/board-queries.ts)). [build-static-board.ts](../../packages/engine/src/board-setup/build-static-board.ts#L17)
 - **3.3** Клітина й клієнтська проєкція не мають регіону. Генератор тримає регіони лише у власному плані складання `BoardPlan.regions`. [board-plan.ts](../../packages/engine/src/board-creator/board-plan.ts)
 
@@ -54,6 +54,7 @@
 - **8.3** `reveal(cells, reason)` приймає розкриття з будь-якого джерела й лишається єдиним способом дослідити клітину.
 - **8.4** Вигляд закритих клітин задається одним значенням на дошку.
 - **8.5** Клітина героя завжди відкрита: дослідник реагує на появу й рух токена героя. [exploration.ts](../../packages/engine/src/world/exploration.ts)
+- **8.7** Політику туману (`TFogPolicy`) передає в `buildServerWorld` той, хто відкриває світ: з креслення або рецепта, без значення за замовчуванням. Вона задає лише початок дослідження. Відновлення зберігає все, що герой дослідив. [board-fog-policy.ts](../../packages/engine/src/board-setup/board-fog-policy.ts)
 
 ## 9. Герой
 

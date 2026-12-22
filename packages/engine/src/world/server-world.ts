@@ -8,6 +8,7 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import type HexMapModel from '../map/models/hex-map-model';
 import { LOCATION_KEYS, type LocationKey } from '../registry/location-key';
 import type { CreatedBoard } from '../registry/world-map-registry';
+import type { TFogPolicy } from '../board-setup/board-fog-policy';
 import { locationDropContext } from '../registry/location-drop-context';
 import { dropContextSchema, type DropContext } from '../tokens/drop-context';
 import {
@@ -31,6 +32,7 @@ export interface ServerWorld {
   locationKey: LocationKey;
   owner: BoardOwner;
   map: HexMapModel;
+  background: string;
   descriptor: BoardDescriptor | null;
   boardGeneration?: BoardGeneration;
   dropContext?: DropContext;
@@ -161,7 +163,7 @@ export function worldDropContext(
   return { ...(world.dropContext ?? locationDropContext(world.locationKey, world.descriptor)) };
 }
 
-function cellsKnownFromDrawing({ cells, fogPolicy }: HexMapModel): IHexCoordinates[] {
+function cellsKnownFromDrawing({ cells }: HexMapModel, fogPolicy: TFogPolicy): IHexCoordinates[] {
   return cells
     .filter(({ cellType }) => fogPolicy === 'ALL_REVEALED' || isTerrainAlwaysVisible(cellType))
     .map(({ coordinates }) => coordinates);
@@ -172,17 +174,19 @@ export function buildServerWorld(
     locationKey: LocationKey;
     worldSeed: string;
     sight: HeroSight;
+    background: string;
+    fogPolicy: TFogPolicy;
   },
   created: CreatedBoard,
 ): ServerWorld {
-  const { locationKey, worldSeed, sight } = input;
+  const { locationKey, worldSeed, sight, background, fogPolicy } = input;
   const { map, generation } = created;
   const boardGeneration = generation && {
     ...generation,
     hash: sha256Hex(JSON.stringify(map.toJSON())),
   };
   const explorer = explorerOf(map);
-  explorer.reveal(cellsKnownFromDrawing(map), 'drawing');
+  explorer.reveal(cellsKnownFromDrawing(map, fogPolicy), 'drawing');
 
   const entry = requireArrival(
     findEntryHex(map, locationKey, deriveStream(worldSeed, 'world')),
@@ -195,6 +199,7 @@ export function buildServerWorld(
     locationKey,
     owner: boardOwnerOf(created.descriptor, locationKey),
     map,
+    background,
     descriptor: created.descriptor,
     ...(boardGeneration ? { boardGeneration } : {}),
     dropContext: locationDropContext(locationKey, created.descriptor),

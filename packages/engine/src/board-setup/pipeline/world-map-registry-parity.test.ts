@@ -21,12 +21,10 @@ describe('REQ-BOARD-003 MapRegistry static locations built through the pipeline'
   ])(
     'REQ-BOARD-003 %s has the fog of its drawing and the hash of its drawing',
     (key, drawing, fog) => {
-      const created = MapRegistry.get(key as LocationKey).create({
-        boardId: 'test',
-        seed: 'any',
-      });
+      const { fogPolicy, create } = MapRegistry.get(key as LocationKey);
+      const created = create({ boardId: 'test', seed: 'any' });
 
-      expect(created.map.fogPolicy).toBe(fog);
+      expect(fogPolicy).toBe(fog);
       expect(created.descriptor).toEqual({
         kind: 'STATIC',
         id: drawing.id,

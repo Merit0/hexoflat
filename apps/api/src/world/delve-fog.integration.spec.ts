@@ -194,6 +194,8 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
         locationKey,
         worldSeed,
         sight: NO_GEAR,
+        background: FOG_NONE_RECIPE.background,
+        fogPolicy: 'ALL_REVEALED',
       },
       inTestGame(
         runBoardPipeline(FOG_NONE_RECIPE, {

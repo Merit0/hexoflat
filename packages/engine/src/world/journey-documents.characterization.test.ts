@@ -6,7 +6,7 @@ import { testGame } from './game-boards-test-setup';
 
 it.each([
   ['camping', 'static-board-cells-v4'],
-  ['cave', 'board-cells-v5'],
+  ['cave', 'board-cells-v6'],
 ] as const)('REQ-SAVE-01 %s keeps its %s document after re-saving', (location, format) => {
   const heroId = 'save-hero';
   const sight = { equip: {} };

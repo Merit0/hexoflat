@@ -220,7 +220,16 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
       runBoardPipeline(recipe, { boardId: mapId, mapId: 'cave', seed, params }),
     );
     const hash = sha256Hex(JSON.stringify(built.map.toJSON()));
-    const held = buildServerWorld({ locationKey: 'cave', worldSeed: seed, sight: NO_GEAR }, built);
+    const held = buildServerWorld(
+      {
+        locationKey: 'cave',
+        worldSeed: seed,
+        sight: NO_GEAR,
+        background: recipe.background,
+        fogPolicy: 'FOG',
+      },
+      built,
+    );
     expect(reloadedWorld(held).boardGeneration).toEqual(held.boardGeneration);
     expect(projectWorldForClient(held, 'PLAYER')).not.toHaveProperty('boardGeneration');
     const stored = serializeWorldDocument(held);

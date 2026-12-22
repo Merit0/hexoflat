@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type HexMapModel from '../map/models/hex-map-model';
 import { CAVE_MODEL } from '../content/boards/models/cave';
+import { BOARD_COLUMNS, BOARD_ROWS } from './board-size';
 import { LOCATION_KEYS } from '../registry/location-key';
 import { MapRegistry } from '../registry/world-map-registry';
 import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
@@ -11,9 +12,9 @@ const STATIC_KEYS = LOCATION_KEYS.filter((key) => MapRegistry.get(key).boardKind
 function cornerContents(map: HexMapModel): string[] {
   const corners = [
     [0, 0],
-    [map.width - 1, 0],
-    [0, map.height - 1],
-    [map.width - 1, map.height - 1],
+    [BOARD_COLUMNS - 1, 0],
+    [0, BOARD_ROWS - 1],
+    [BOARD_COLUMNS - 1, BOARD_ROWS - 1],
   ];
   return corners.map(([columnIndex, rowIndex]) => {
     const tile = map.cells.find(

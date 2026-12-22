@@ -1,3 +1,4 @@
+import { fogPolicyOf } from '../board-setup/board-fog-policy';
 import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import type { BoardRecipeInput } from '../content/boards/recipe-schema';
 import type { HeroSight } from './hero-sight';
@@ -84,15 +85,22 @@ function openInto(source: BoardSource, ctx: OpenBoardContext, game: GameBoards):
   switch (source.kind) {
     case 'STATIC': {
       const { locationKey, mapId, worldSeed } = source;
+      const { recipe, fogPolicy, create } = MapRegistry.get(locationKey);
       return buildServerWorld(
-        { locationKey, worldSeed, sight },
-        registered(game, MapRegistry.get(locationKey).create({ boardId: mapId, seed: worldSeed })),
+        { locationKey, worldSeed, sight, background: recipe.background, fogPolicy },
+        registered(game, create({ boardId: mapId, seed: worldSeed })),
       );
     }
     case 'RECIPE': {
       const { locationKey, mapId, worldSeed, recipe, params, pipelineVersion } = source;
       return buildServerWorld(
-        { locationKey, worldSeed, sight },
+        {
+          locationKey,
+          worldSeed,
+          sight,
+          background: recipe.background,
+          fogPolicy: fogPolicyOf(recipe.fog),
+        },
         registered(
           game,
           runBoardPipeline(recipe, {

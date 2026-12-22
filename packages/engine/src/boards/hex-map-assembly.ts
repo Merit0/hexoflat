@@ -1,4 +1,4 @@
-import HexMapModel, { type TFogPolicy } from '../map/models/hex-map-model';
+import HexMapModel from '../map/models/hex-map-model';
 import { HexTileModel } from '../map/models/hex-tile-model';
 import { parseCoordinateKey } from '../utils/hex-utils';
 import type { ExitSide } from './exits';
@@ -13,10 +13,6 @@ export interface AssembledCell {
 export interface AssembleHexMapInput {
   boardId: string;
   mapId: string;
-  boardColumns: number;
-  boardRows: number;
-  background: string;
-  fogPolicy?: TFogPolicy;
   cells: Iterable<[string, AssembledCell]>;
 }
 
@@ -39,10 +35,6 @@ export function assembleHexMapModel(input: AssembleHexMapInput): HexMapModel {
   return new HexMapModel({
     id: input.boardId,
     mapId: input.mapId,
-    width: input.boardColumns,
-    height: input.boardRows,
-    background: input.background,
-    fogPolicy: input.fogPolicy,
     cells: tiles,
   });
 }

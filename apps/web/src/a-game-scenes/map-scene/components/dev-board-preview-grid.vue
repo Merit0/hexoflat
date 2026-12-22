@@ -1,7 +1,7 @@
 <template>
   <div
     class="preview-grid"
-    :style="{ '--columns': map.width * 2 + 1 }"
+    :style="{ '--columns': BOARD_COLUMNS * 2 + 1 }"
     data-testid="dev-preview-grid"
   >
     <button
@@ -28,6 +28,7 @@
 </template>
 
 <script setup lang="ts">
+import { BOARD_COLUMNS } from '@hexoflat/engine/boards/board-size';
 import { isTerrainPassable } from '@hexoflat/engine/boards/terrain';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';

@@ -5,7 +5,6 @@ import type { StaticBoardDrawing } from '../content/boards';
 import { staticRecipe } from '../content/boards/recipes/static-recipe';
 import { SILESIA_BOARD } from '../content/boards/static/silesia';
 import { EDimension } from '../dimensions/dimensions';
-import { Complexity } from '../enums/complexity';
 import HexMapModel, { type ISerializedHexTile } from '../map/models/hex-map-model';
 import { HexTileModel } from '../map/models/hex-tile-model';
 import { coordinateKey } from '../utils/hex-utils';
@@ -21,7 +20,6 @@ import type { BoardInvalidCode } from './board-structure';
 import type { ExitSide } from './exits';
 
 const IDENTITY = { id: 'board-1', mapId: 'silesia' };
-const FRAME = { width: 18, height: 17 };
 
 const invalid = (code: BoardInvalidCode) =>
   expect.objectContaining({ name: 'BoardInvalidError', code }) as Error;
@@ -35,7 +33,6 @@ const cellAt = (
 function constructed(tiles: readonly ISerializedHexTile[]): HexMapModel {
   return new HexMapModel({
     ...IDENTITY,
-    ...FRAME,
     cells: tiles.map((tile) => new HexTileModel(tile)),
   });
 }
@@ -50,7 +47,7 @@ function withConnector(
   );
 }
 
-const silesiaTiles = () => drawnBoard(SILESIA_BOARD).map.toJSON().tiles;
+const silesiaTiles = () => drawnBoard(SILESIA_BOARD).map.toJSON().cells;
 
 describe('REQ-BOARD-STR-01 a cell lies on the 18x17 grid', () => {
   it.each([
@@ -99,7 +96,7 @@ describe('REQ-BOARD-STR-04 silesia keeps its connectors on the grid edge', () =>
   it('REQ-BOARD-STR-04 accepts the original silesia', () => {
     const tiles = silesiaTiles();
 
-    expect(constructed(tiles).toJSON().tiles).toEqual(tiles);
+    expect(constructed(tiles).toJSON().cells).toEqual(tiles);
   });
 
   it('REQ-BOARD-STR-04 rejects silesia with connector E on 5:7', () => {
@@ -182,14 +179,12 @@ function reopened(tiles: ISerializedHexTile[]): HexMapModel {
   const world = createServerWorld('cave', 'cave-1', 'str-seed', 'hero-1', NO_GEAR, testGame());
   const saved = savedBoardOf(world);
   const { board } = saved.document as BoardWorldDocument;
-  board.cells = boardDocumentOf({ ...world.map.toJSON(), tiles }).cells;
+  board.cells = boardDocumentOf({ cells: tiles }).cells;
   return openBoard(
     { kind: 'STORED', ...saved },
     { heroId: 'hero-1', sight: NO_GEAR, game: testGame() },
   ).map;
 }
-
-const RAW = { name: '', ...FRAME, complexity: Complexity.NORMAL, background: '' };
 
 const outsideFrame = () =>
   expect.objectContaining({
@@ -227,9 +222,7 @@ describe.each([OFF_GRID, INNER_CONNECTOR, OFF_EDGE_CONNECTOR])(
     });
 
     it('REQ-BOARD-STR-07 fromJSON', () => {
-      const raw = { ...RAW, tiles: [...tiles] };
-
-      expect(() => HexMapModel.fromJSON(raw, IDENTITY)).toThrow(invalid(code));
+      expect(() => HexMapModel.fromJSON({ cells: [...tiles] }, IDENTITY)).toThrow(invalid(code));
     });
 
     it('REQ-BOARD-STR-07 runBoardPipeline', () => {
@@ -280,8 +273,7 @@ describe('REQ-BOARD-STR-08 the order of cells does not matter', () => {
 describe('REQ-BOARD-STR-09 a failed construction leaves its source alone', () => {
   const sourceCells = () =>
     [cellAt(0, 0, 'E'), cellAt(1, 0)].map((geometry) => new HexTileModel(geometry));
-  const build = (cells: readonly HexTileModel[]) => () =>
-    new HexMapModel({ ...IDENTITY, ...FRAME, cells });
+  const build = (cells: readonly HexTileModel[]) => () => new HexMapModel({ ...IDENTITY, cells });
 
   it('REQ-BOARD-STR-09 the source data is unchanged', () => {
     const cells = sourceCells();

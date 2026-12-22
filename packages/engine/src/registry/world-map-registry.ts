@@ -1,8 +1,7 @@
-import { fogPolicyOf } from '../board-setup/board-fog-policy';
+import { fogPolicyOf, type TFogPolicy } from '../board-setup/board-fog-policy';
 import type { EDimension } from '../dimensions/dimensions';
 import { locationDimensionSchema } from '../dimensions/dimensions';
 import type HexMapModel from '../map/models/hex-map-model';
-import type { TFogPolicy } from '../map/models/hex-map-model';
 import type { THexobjectKey } from './hexobjects-registry';
 import { LOCATION_KEYS, locationRow, type LocationKey } from './location-key';
 import type { BoardKind } from './board-kind';
@@ -40,7 +39,7 @@ export type MapDefinition = {
   entryHexobjectKey?: THexobjectKey;
   willZone: WillZone;
   safeZoneRadius: number;
-  fogPolicy?: TFogPolicy;
+  fogPolicy: TFogPolicy;
 };
 
 function boardKindOf(origin: BoardOrigin): BoardKind {

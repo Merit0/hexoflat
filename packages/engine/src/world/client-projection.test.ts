@@ -9,7 +9,7 @@ import {
 import { clientWorldSnapshotSchema } from './server-world';
 import { createServerWorld } from './hero-presence-test-setup';
 import { NO_GEAR } from './hero-sight-test-setup';
-import { coverTestToken, placeNewTestToken, testBoard, testGame } from './game-boards-test-setup';
+import { coverTestToken, placeNewTestToken, testGame } from './game-boards-test-setup';
 import { heroCellOf } from './hero-presence';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { coordinateKey } from '../utils/hex-utils';
@@ -153,7 +153,7 @@ describe('REQ-WB-0A-FIX the strict snapshot contract', () => {
 
   it('REQ-WB-0A-FIX throws a domain error if the board has no background', () => {
     const world = camp();
-    world.map = testBoard({ width: 1, height: 1, background: '' });
+    world.background = '';
 
     expect(() => projectWorldForClient(world, 'DEV_WHOLE_BOARD')).toThrow(InvalidClientCellError);
   });

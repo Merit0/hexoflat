@@ -8,8 +8,6 @@ function boardOf(cellType: CellTypeId): HexMapModel {
   return new HexMapModel({
     id: 'board-1',
     mapId: 'silesia',
-    width: 18,
-    height: 17,
     cells: [cell],
   });
 }

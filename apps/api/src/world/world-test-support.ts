@@ -34,12 +34,11 @@ function redrawnBoard(
   geometry: Pick<ISerializedHexTile, 'cellType' | 'mapConnector'>,
 ): HexMapModel {
   const { stacks, explored } = savedBoardOf(world);
-  const drawing = world.map.toJSON();
-  const tiles = drawing.tiles.map((tile) =>
+  const cells = world.map.cells.map((tile) =>
     coordinateKey(tile.coordinates) === coordinateKey(at) ? { ...tile, ...geometry } : tile,
   );
   const { map } = GameBoards.ofBoard(world.map).open(world.map.id, ({ tokens }) => ({
-    map: boardFromJson({ ...drawing, tiles }, world.map, tokens),
+    map: boardFromJson({ cells }, world.map, tokens),
   }));
   restoreExplored(map, explored, refuseMissingCell);
   restoreStacks(map, stacks, refuseMissingCell);

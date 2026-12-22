@@ -1,5 +1,4 @@
 import { z } from 'zod';
-import { Complexity } from '../enums/complexity';
 import type { ISerializedHexMap, ISerializedHexTile } from '../map/models/hex-map-model';
 import { coordinateKey, parseCoordinateKey } from '../utils/hex-utils';
 import { cellKeySchema } from './cell-key';
@@ -13,29 +12,11 @@ export const boardDocumentCellSchema = z.strictObject({
 export type BoardDocumentCell = z.infer<typeof boardDocumentCellSchema>;
 
 export const boardDocumentSchema = z.strictObject({
-  name: z.string(),
-  width: z.number().int().nonnegative(),
-  height: z.number().int().nonnegative(),
-  complexity: z.enum(Complexity),
-  background: z.string(),
-  fogPolicy: z.enum(['FOG', 'ALL_REVEALED']),
   cells: z.record(cellKeySchema, boardDocumentCellSchema),
 });
 export type BoardDocument = z.infer<typeof boardDocumentSchema>;
 
-const serializedTileSchema = z.strictObject({
-  coordinates: z.strictObject({
-    columnIndex: z.number().int().nonnegative(),
-    rowIndex: z.number().int().nonnegative(),
-  }),
-  cellType: z.enum(CELL_TYPE_IDS).optional(),
-  mapConnector: z.enum(EXIT_SIDES).optional(),
-});
-
-export const serializedHexMapSchema: z.ZodType<ISerializedHexMap> = z.strictObject({
-  ...boardDocumentSchema.omit({ cells: true }).shape,
-  tiles: z.array(serializedTileSchema),
-});
+type BoardCells = Pick<ISerializedHexMap, 'cells'>;
 
 export class BoardDocumentError extends Error {
   readonly code = 'BOARD_DOCUMENT_INVALID';
@@ -53,18 +34,10 @@ function cellOf(tile: ISerializedHexTile): BoardDocumentCell {
   };
 }
 
-export function boardDocumentOf(json: ISerializedHexMap): BoardDocument {
+export function boardDocumentOf({ cells: tiles }: BoardCells): BoardDocument {
   const cells: BoardDocument['cells'] = {};
-  for (const tile of json.tiles) cells[coordinateKey(tile.coordinates)] = cellOf(tile);
-  return {
-    name: json.name,
-    width: json.width,
-    height: json.height,
-    complexity: json.complexity,
-    background: json.background,
-    fogPolicy: json.fogPolicy ?? 'FOG',
-    cells,
-  };
+  for (const tile of tiles) cells[coordinateKey(tile.coordinates)] = cellOf(tile);
+  return { cells };
 }
 
 function tileOf(key: string, cell: BoardDocumentCell): ISerializedHexTile {
@@ -75,15 +48,6 @@ function tileOf(key: string, cell: BoardDocumentCell): ISerializedHexTile {
   };
 }
 
-export function boardJsonOf(document: BoardDocument): ISerializedHexMap {
-  const tiles = Object.entries(document.cells).map(([key, cell]) => tileOf(key, cell));
-  return {
-    name: document.name,
-    width: document.width,
-    height: document.height,
-    complexity: document.complexity,
-    background: document.background,
-    fogPolicy: document.fogPolicy,
-    tiles,
-  };
+export function boardJsonOf({ cells }: BoardDocument): BoardCells {
+  return { cells: Object.entries(cells).map(([key, cell]) => tileOf(key, cell)) };
 }

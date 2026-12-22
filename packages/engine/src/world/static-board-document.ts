@@ -142,8 +142,9 @@ function loadStaticWorld(
   const drawingChanged = doc.drawingHash !== hashStaticDrawing(drawing);
   const created = definition.create({ boardId: mapId, seed: worldSeed });
   game.tokens.adopt(created.map);
-  const { map, descriptor } = buildServerWorld(
-    { locationKey, worldSeed, sight: { equip: {} } },
+  const { recipe, fogPolicy } = definition;
+  const { map, background, descriptor } = buildServerWorld(
+    { locationKey, worldSeed, sight: { equip: {} }, background: recipe.background, fogPolicy },
     created,
   );
   if (drawingChanged) restoreOnNewDrawing(map, saved, sight, drop);
@@ -152,6 +153,7 @@ function loadStaticWorld(
     locationKey,
     owner,
     map,
+    background,
     descriptor,
     dropContext,
     returnHex: drawingChanged && returnHex ? standingCell(map, returnHex) : returnHex,

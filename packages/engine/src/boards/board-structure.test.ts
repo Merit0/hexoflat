@@ -15,13 +15,11 @@ import { cellKeySchema } from './cell-key';
 
 const ORIGIN = { columnIndex: 0, rowIndex: 0 };
 const EAST = { columnIndex: 17, rowIndex: 8 };
-const FRAME = { width: 18, height: 17 };
 
 function boardWith(cells: CellGeometry[], spec: Partial<BoardSpec> = {}): HexMapModel {
   return new HexMapModel({
     id: 'board-1',
     mapId: 'silesia',
-    ...FRAME,
     ...spec,
     cells: cells.map((cell) => new HexTileModel(cell)),
   });
