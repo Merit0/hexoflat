@@ -9,8 +9,8 @@ import { toAggregate } from '../inventory/inventory-adapter';
 import { countItem } from '../inventory/plan-stock';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { testGame } from '../world/game-boards-test-setup';
 import { tokenIdOn } from '../world/token-commands';
+import { inTestGame } from '../world/game-boards-test-setup';
 
 const SCROLL = HEXOBJECT_KEYS.RETURN_SCROLL;
 
@@ -25,11 +25,12 @@ export function setup(
   } = {},
 ) {
   const locationKey = options.location ?? 'silesia';
-  const { map } = MapRegistry.get(locationKey).create({
-    boardId: locationKey,
-    seed: '',
-    game: testGame(),
-  });
+  const { map } = inTestGame(
+    MapRegistry.get(locationKey).create({
+      boardId: locationKey,
+      seed: '',
+    }),
+  );
   const free = map.cells.filter(
     (t) => t.terrain === 'ground' && tokenIdOn(map, t) === null && !t.exit,
   );

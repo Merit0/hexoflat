@@ -19,7 +19,7 @@ import {
 } from './delve-world-test-setup';
 import { worldDropContext } from './server-world';
 import { travelWorld, type TravelRun } from './travel';
-import { actWorld, stepWorld, tickWorld } from './world-commands';
+import { actWorld, stepWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { testGame } from './game-boards-test-setup';
 import { tokenIdOn, tokenOn } from './token-commands';
@@ -169,16 +169,6 @@ describe('REQ-DELVE-020 zero Will inside a delve', () => {
     expect(types(attack)).toContain('WILL_REJECTED');
     expect(run.progress).toEqual(before);
     expect(run.world.heroCoordinates).toEqual(hex);
-  });
-
-  it('REQ-DELVE-020 a tick at zero Will neither moves the hero nor closes the delve', () => {
-    const { run, gate } = inside();
-    run.progress.knowledge.current = 0;
-    const out = tickWorld(run);
-    if (!out.ok) throw new Error(out.code);
-    expect(out.world.heroCoordinates).toEqual(run.world.heroCoordinates);
-    expect(out.progress.delves?.records[gate.id].status).toBe('OPEN');
-    expect(types(out)).toEqual(['WORLD_TICKED']);
   });
 
   it('REQ-DELVE-020 entering and coming back with the last Will keeps the hero inside', () => {

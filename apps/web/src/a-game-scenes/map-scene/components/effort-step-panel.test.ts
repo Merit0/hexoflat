@@ -32,7 +32,7 @@ import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import WorldMapBoard from './world-map-board.vue';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
-import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { fixtureTokenId } from '@hexoflat/engine/world/token-ids-test-setup';
 import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 vi.mock('@/services/player/player-socket', async () =>

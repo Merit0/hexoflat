@@ -2,14 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { initFog } from '../map/fog-service';
 import { MapRegistry } from './world-map-registry';
 import { LOCATION_KEYS } from './location-key';
-import { testGame } from '../world/game-boards-test-setup';
 
 describe('MapRegistry', () => {
   it('camping creates a STATIC board with a stable drawingHash', () => {
     const { map, descriptor } = MapRegistry.get('camping').create({
       boardId: 'test',
       seed: 'unused',
-      game: testGame(),
     });
 
     expect(descriptor).toMatchObject({ kind: 'STATIC', id: 'camping' });
@@ -20,7 +18,7 @@ describe('MapRegistry', () => {
   it('every built board matches its registered fogPolicy', () => {
     for (const key of ['camping', 'silesia', 'cave'] as const) {
       const def = MapRegistry.get(key);
-      const { map } = def.create({ boardId: 'test', seed: 'seed', game: testGame() });
+      const { map } = def.create({ boardId: 'test', seed: 'seed' });
       expect(map.fogPolicy).toBe(def.fogPolicy);
     }
   });
@@ -29,7 +27,6 @@ describe('MapRegistry', () => {
     const { map } = MapRegistry.get('camping').create({
       boardId: 'test',
       seed: 'unused',
-      game: testGame(),
     });
 
     initFog(map);
@@ -40,7 +37,6 @@ describe('MapRegistry', () => {
     const { descriptor } = MapRegistry.get('silesia').create({
       boardId: 'test',
       seed: 'unused',
-      game: testGame(),
     });
 
     expect(descriptor).toMatchObject({ kind: 'STATIC', id: 'silesia' });
@@ -51,17 +47,14 @@ describe('MapRegistry', () => {
     const first = MapRegistry.get('cave').create({
       boardId: 'test',
       seed: 'seed-a',
-      game: testGame(),
     });
     const second = MapRegistry.get('cave').create({
       boardId: 'test',
       seed: 'seed-a',
-      game: testGame(),
     });
     const third = MapRegistry.get('cave').create({
       boardId: 'test',
       seed: 'seed-b',
-      game: testGame(),
     });
 
     expect(first.descriptor).toEqual(second.descriptor);
@@ -73,7 +66,7 @@ describe('MapRegistry', () => {
     const expectedKind = { STATIC: 'STATIC', DUNGEON: 'RECIPE' } as const;
     for (const key of ['camping', 'silesia', 'cave'] as const) {
       const def = MapRegistry.get(key);
-      const { descriptor } = def.create({ boardId: 'test', seed: 'seed', game: testGame() });
+      const { descriptor } = def.create({ boardId: 'test', seed: 'seed' });
       expect(descriptor.kind).toBe(expectedKind[def.boardKind]);
     }
   });
@@ -83,7 +76,6 @@ describe('MapRegistry', () => {
       boardId: 'test',
       seed: 'seed',
       params: { tier: 3 },
-      game: testGame(),
     });
     expect(descriptor.kind === 'RECIPE' && descriptor.params).toEqual({ tier: 3 });
   });
@@ -99,7 +91,7 @@ describe('MapRegistry covers every location key', () => {
       const def = MapRegistry.get(key);
       if (def.boardKind !== 'STATIC') continue;
       expect(def.staticDrawing?.id).toBe(key);
-      const { descriptor } = def.create({ boardId: 'test', seed: 'any', game: testGame() });
+      const { descriptor } = def.create({ boardId: 'test', seed: 'any' });
       expect(descriptor).toMatchObject({ kind: 'STATIC', id: key });
     }
   });

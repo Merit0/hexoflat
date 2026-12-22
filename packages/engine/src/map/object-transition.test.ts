@@ -10,7 +10,7 @@ import {
   objectTransitionRefusal,
 } from './object-transition';
 import { NO_GEAR } from './hero-fog-test-setup';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
 

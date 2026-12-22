@@ -1,5 +1,4 @@
 import { assembleHexMapModel } from '../boards/hex-map-assembly';
-import type { ResolvedCell } from '../boards/resolved-cell';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { EHexActionType } from '../enums/hex-action-type';
@@ -9,9 +8,9 @@ import type { HexEngineState } from '../commands/apply-command';
 import { applyCommand } from '../commands/apply-command';
 import { createContext } from '../commands/command-test-context';
 import type { DomainEvent } from '../commands/types';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { putTestToken, testTokens } from '../world/game-boards-test-setup';
-import { tokenOn } from '../world/token-commands';
+import { HexObjectFactory } from '../factory/hex-object-factory';
 
 export const HERO = 'hero-1';
 
@@ -24,31 +23,19 @@ export interface FixtureOptions {
 }
 
 export function squadWorld(options: FixtureOptions): HexEngineState {
-  const squadAt = new Map(options.squads.map((s) => [coordinateKey(s.at), s.key]));
-  const walls = new Set((options.walls ?? []).map(coordinateKey));
-  const map = assembleHexMapModel({
-    boardId: 'test',
-    mapId: 'test',
-    tokens: testTokens(),
-    boardColumns: 9,
-    boardRows: 9,
-    background: '',
-    cellAt: (coord): ResolvedCell => {
-      const key = coordinateKey(coord);
-      const squad = squadAt.get(key);
-      if (walls.has(key))
-        return { exists: true, hexobject: { hexobjectKey: HEXOBJECT_KEYS.STONE_WALL } };
-      return { exists: true, ...(squad ? { hexobject: { hexobjectKey: squad } } : {}) };
-    },
-  });
-  for (const tile of map.cells) {
-    const object = tokenOn(map, tile);
-    if (!object) continue;
-    putTestToken(map, tile, {
-      ...object,
-      id: fixtureTokenId(object.hexobjectKey, tile.coordinates),
-    });
-  }
+  const map = testTokens().adopt(
+    assembleHexMapModel({
+      boardId: 'test',
+      mapId: 'test',
+      boardColumns: 9,
+      boardRows: 9,
+      background: '',
+      cellAt: () => ({ exists: true }),
+    }),
+  );
+  const walls = (options.walls ?? []).map((at) => ({ key: HEXOBJECT_KEYS.STONE_WALL, at }));
+  for (const { key, at } of [...walls, ...options.squads])
+    putTestToken(map, map.tileAt(at)!, HexObjectFactory.create(fixtureTokenId(key, at), key));
   const hidden = new Set((options.hidden ?? []).map(coordinateKey));
   for (const tile of map.cells) tile.isRevealed = !hidden.has(coordinateKey(tile.coordinates));
   const knowledge = createKnowledgeState(HERO);

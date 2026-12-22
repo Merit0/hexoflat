@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { contentKey } from '../content-keys';
 import { EHexobjectGroup } from '../../abstraction/hexobject-abstraction';
-import { buildStaticBoard } from '../../boards/build-static-board';
+import { buildStaticBoard } from '../../board-setup/build-static-board';
 import { EHexActionType } from '../../enums/hex-action-type';
 import { resolveActions } from '../../game-resolvers/interactions-resolver';
 import { cellIndexOf, enterableNeighbours, canEnter, HERO_STEP } from '../../boards/board-queries';
@@ -11,7 +11,6 @@ import { coordinateKey, getHexNeighbors } from '../../utils/hex-utils';
 import type { THeroToolKey } from '../equipment.content';
 import { campObjectSpots, standsNextToCampObject } from './camp-object-spot';
 import { CAMPING_BOARD } from './static/camping';
-import { testGame } from '../../world/game-boards-test-setup';
 import { boardCellsWithTokens, tokenOn } from '../../world/token-commands';
 
 const STALL = HEXOBJECT_KEYS.TRADER_STALL;
@@ -27,7 +26,7 @@ const HERO_TOOLS: THeroToolKey[] = [
 ];
 
 function camp() {
-  const { map } = buildStaticBoard(CAMPING_BOARD, undefined, testGame());
+  const { map } = buildStaticBoard(CAMPING_BOARD);
   for (const tile of map.cells) tile.isRevealed = true;
   return map;
 }

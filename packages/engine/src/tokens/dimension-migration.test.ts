@@ -58,7 +58,7 @@ function oldAlien() {
   };
 }
 
-it('REQ-SAVE-23 refuses old token identity inside inventory v6 and progress v17', () => {
+it('REQ-SAVE-23 refuses old token identity inside inventory v6 and progress v18', () => {
   const token = oldAlien();
   expect(itemTokenSchema.safeParse(token).success).toBe(false);
   const inventory = emptyInventoryState('hero');
@@ -70,7 +70,7 @@ it('REQ-SAVE-23 refuses old token identity inside inventory v6 and progress v17'
   const progress = emptyProgressState('hero');
   const listing = { key: 'sword', amount: 1, unitPrice: 100, token };
   const stored = { ...progress, listings: [listing, ...progress.listings.slice(1)] };
-  expect(() => readAggregate('progress', 17, stored)).toThrow(
+  expect(() => readAggregate('progress', 18, stored)).toThrow(
     expect.objectContaining({ code: 'SAVE_DOCUMENT_INVALID' }),
   );
 });

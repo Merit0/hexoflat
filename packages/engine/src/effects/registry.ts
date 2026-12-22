@@ -17,7 +17,7 @@ interface EffectContext {
   world: Readonly<Pick<SquadWorld, 'engagement' | 'heroes' | 'map'>>;
 }
 
-type CellChange = Partial<Pick<HexTileModel, 'isRevealed' | 'pendingAction'>>;
+type CellChange = Partial<Pick<HexTileModel, 'isRevealed'>>;
 
 export type TokenChange =
   { kind: 'remove'; tokenId: string } | { kind: 'state'; token: THexobject };
@@ -78,7 +78,6 @@ export const EFFECTS = {
       const { concealed: _, ...revealed } = hidden;
       return {
         tokens: [...removed(tokenOn(world.map, tile)), { kind: 'state', token: revealed }],
-        cell: { pendingAction: null },
       };
     },
   ),
@@ -88,7 +87,7 @@ export const EFFECTS = {
     'Take the object and any cover off the marked hex.',
     ({ tile, world }) => {
       const tokens = [tokenOn(world.map, tile), concealedTokenOn(world.map, tile)].flatMap(removed);
-      return tokens.length ? { tokens, cell: { pendingAction: null } } : null;
+      return tokens.length ? { tokens } : null;
     },
   ),
   'clear-fog': defineEffect(

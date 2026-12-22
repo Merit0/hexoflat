@@ -4,46 +4,21 @@ import { describe, expect, it } from 'vitest';
 import { executePlayerCommand, type PlayerAggregates } from '../aggregates/execute-player-command';
 import { PLAYER_COMMAND_SCHEMAS } from '../aggregates/player-commands';
 import { emptyProgressState } from '../aggregates/progress-state';
-import { applyCommand } from '../commands/apply-command';
-import { createContext, toState } from '../commands/command-test-context';
-import { EHexActionType } from '../enums/hex-action-type';
-import { HexObjectFactory } from '../factory/hex-object-factory';
 import { grantToDraft, type IInventoryDraft } from '../inventory/apply-stock';
 import { emptyInventoryState } from '../inventory/inventory-state';
 import { pickupStack } from '../loot/pickup-stack';
 import { BOARD_QUESTS, questContentFailures, questSellValue } from '../quests/quests.content';
-import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
+import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { planBuy } from '../trade/plan-buy';
 import { planList } from '../trade/plan-listing';
 import { planSell } from '../trade/plan-sell';
 import { emptyListings } from '../trade/listing-state';
 import { HERO, inventoryWith, traderWith } from '../trade/trade-test-setup';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { testBoard, putTestToken } from '../world/game-boards-test-setup';
 
-const { SWORD, SHIELD, AXE, PICKAXE, HAND, COINS, TREE } = HEXOBJECT_KEYS;
+const { SWORD, SHIELD, COINS } = HEXOBJECT_KEYS;
 
 function draftOf(): IInventoryDraft {
   return { current: emptyInventoryState(HERO), events: [] };
-}
-
-function startAction(objectKey: THexobjectKey, actionType: EHexActionType, toolKey: string) {
-  const map = testBoard({ id: 'tools', width: 2, height: 1 });
-  const tile = map.cells[0];
-  putTestToken(
-    map,
-    tile,
-    HexObjectFactory.create(fixtureTokenId(objectKey, tile.coordinates), objectKey),
-  );
-  const result = applyCommand(
-    toState(map),
-    {
-      type: 'START_HEX_ACTION',
-      payload: { heroId: HERO, coordinates: tile.coordinates, actionType, toolKey, now: 0 },
-    } as never,
-    createContext(),
-  );
-  return result.events[0];
 }
 
 describe('LG5b characterization: items enter the bag', () => {
@@ -72,31 +47,6 @@ describe('LG5b characterization: items enter the bag', () => {
     if (!result.ok) return;
     expect(result.remaining.map((s) => s.id)).toEqual(['b']);
     expect(bag.current!.bag.some((cell) => cell?.key === SHIELD)).toBe(true);
-  });
-});
-
-describe('LG5b characterization: CUT and MINE tools', () => {
-  it('an axe starts CUT on a tree', () => {
-    expect(startAction(TREE, EHexActionType.CUT, AXE).type).toBe('HEX_ACTION_STARTED');
-  });
-
-  it('the bare hand and a sword cannot cut', () => {
-    for (const tool of [HAND, SWORD, PICKAXE]) {
-      expect(startAction(TREE, EHexActionType.CUT, tool).payload).toMatchObject({
-        message: `Need a tool: ${AXE}`,
-      });
-    }
-  });
-
-  it('a pickaxe starts MINE on a rock, an axe and the hand do not', () => {
-    expect(startAction(HEXOBJECT_KEYS.ROCK, EHexActionType.MINE, PICKAXE).type).toBe(
-      'HEX_ACTION_STARTED',
-    );
-    for (const tool of [HAND, AXE]) {
-      expect(startAction(HEXOBJECT_KEYS.ROCK, EHexActionType.MINE, tool).payload).toMatchObject({
-        message: `Need a tool: ${PICKAXE}`,
-      });
-    }
   });
 });
 

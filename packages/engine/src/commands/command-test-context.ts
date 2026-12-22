@@ -22,26 +22,10 @@ export function createContext(
   overrides: Partial<HexEngineActionContext> = {},
 ): HexEngineActionContext {
   return {
-    heroToolStore: {
-      isLocked: false,
-      isDragging: false,
-      activeTool: null,
-      hover: null,
-      consumeDurability: vi.fn(() => true),
-      lockTool: vi.fn(),
-      unlockTool: vi.fn(),
-      clearResolvedActions: vi.fn(),
-      stopTool: vi.fn(),
-    },
-    hero: {
-      hero: { name: 'Hero', maxHealth: 100, currentHealth: 100 },
-      healHero: vi.fn(),
-    },
-    gathering: { add: vi.fn() },
+    heroToolStore: { clearResolvedActions: vi.fn(), stopTool: vi.fn() },
+    hero: { hero: { name: 'Hero' } },
     events: { push: vi.fn() },
-    worldMap: {
-      combatActive: false,
-    },
+    worldMap: { combatActive: false },
     ...overrides,
   };
 }

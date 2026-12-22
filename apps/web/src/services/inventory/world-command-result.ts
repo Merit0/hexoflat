@@ -24,7 +24,6 @@ export type TWorldCommand =
   | 'REQUEST_EFFORT_STEP'
   | 'ANSWER_EFFORT_STEP'
   | 'WORLD_ACTION'
-  | 'WORLD_TICK'
   | 'WORLD_TRAVEL'
   | 'WORLD_PORTAL_OPEN'
   | 'WORLD_PORTAL_ENTER'

@@ -18,7 +18,7 @@ import type { InventoryState } from '../inventory/inventory-state';
 import { createTokenFactory } from './factory/create-token-factory';
 import type { ItemToken } from './token-schema';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
 import { tokenIdOn, tokenOn } from '../world/token-commands';
 

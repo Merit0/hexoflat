@@ -7,7 +7,7 @@ import { type THexobjectKey } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { serializeWorld, type ServerWorld, type WorldRun } from '../world';
 
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { putTestToken } from '../world/game-boards-test-setup';
 import { tokenIdOn } from '../world/token-commands';
 

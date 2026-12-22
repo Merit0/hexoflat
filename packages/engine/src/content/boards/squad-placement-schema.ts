@@ -9,8 +9,3 @@ export const delveSquadPlacementSchema = z.strictObject({
   minSteps: z.number().int().min(1),
   guardsChest: z.boolean().optional(),
 });
-
-export const delveRosterSchema = z.strictObject({
-  spacing: z.number().int().min(1),
-  place: z.array(delveSquadPlacementSchema).min(1),
-});

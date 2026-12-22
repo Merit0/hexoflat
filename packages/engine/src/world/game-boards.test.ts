@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import type HexMapModel from '../map/models/hex-map-model';
-import { TokenRegistry } from '../map/models/token-registry';
+import { TokenRegistry } from './token-registry';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import type { GameBoards } from './game-boards';
 import { moveTokenBetweenBoards, placeNewTestToken, testGame } from './game-boards-test-setup';

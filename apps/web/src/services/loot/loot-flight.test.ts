@@ -38,7 +38,7 @@ afterEach(() => {
 
 describe('loot flight plan', () => {
   it('reads CONTAINER_OPENED and ignores other events', () => {
-    expect(containerOpenedOf([{ type: 'WORLD_TICKED', payload: {} }], axialToOffset)).toBeNull();
+    expect(containerOpenedOf([{ type: 'HERO_MOVED', payload: {} }], axialToOffset)).toBeNull();
     expect(containerOpenedOf([opened], axialToOffset)?.placed).toHaveLength(2);
   });
 

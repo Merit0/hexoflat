@@ -1,7 +1,7 @@
 import type { EHexobjectGroup, THexobject } from '../abstraction/hexobject-abstraction';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
-import { BoardNotLoadedError, TokenRegistry } from '../map/models/token-registry';
+import { BoardNotLoadedError, TokenRegistry } from './token-registry';
 import type { TokenEventSink } from './token-events';
 
 export type TokenRefusal =

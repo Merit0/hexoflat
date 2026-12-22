@@ -1,8 +1,6 @@
+import { assertDrawingDimension } from '../board-setup/board-dimension';
 import { describe, expect, it } from 'vitest';
-import { BoardPipelineError, runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
-import { CAVE_MODEL } from '../content/boards/models/cave';
 import { CAMPING_BOARD } from '../content/boards/static/camping';
-import { staticRecipe } from '../content/boards/recipes/static-recipe';
 import { SKILLS, skillDefinitionSchema } from '../skills/skill-content';
 import { EDimension } from './dimensions';
 import { returnPortalConnects } from './world-connections';
@@ -10,8 +8,7 @@ import { transitionContractOf } from '../map/transition-contract-of';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { boardRoleOf } from '../registry/location-key';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { testGame } from '../world/game-boards-test-setup';
+import { fixtureTokenId } from '../world/token-ids-test-setup';
 
 function gateWorksOn(location: string, key: THexobjectKey): boolean {
   const gate = HexObjectFactory.create(fixtureTokenId(key, { columnIndex: 0, rowIndex: 0 }), key);
@@ -20,41 +17,9 @@ function gateWorksOn(location: string, key: THexobjectKey): boolean {
 }
 
 describe('authored world relations', () => {
-  it('permits the cave terrain without opening its scope to other Earth objects', () => {
-    expect(() =>
-      runBoardPipeline(CAVE_MODEL, {
-        boardId: CAVE_MODEL.id,
-        seed: 'dimension-cave',
-        game: testGame(),
-      }),
-    ).not.toThrow();
-    let refused: unknown;
-    try {
-      runBoardPipeline(
-        { ...CAVE_MODEL, foreignPlacements: [] },
-        { boardId: 'test', seed: 'dimension-cave', game: testGame() },
-      );
-    } catch (error) {
-      refused = error;
-    }
-    expect(refused).toBeInstanceOf(BoardPipelineError);
-    const reasons = (refused as BoardPipelineError).attempts.flatMap((attempt) =>
-      attempt.outcome === 'rejected' && attempt.code === 'FOREIGN_DIMENSION'
-        ? [attempt.reason]
-        : [],
-    );
-    expect(reasons.length).toBeGreaterThan(0);
-    for (const reason of reasons)
-      expect(reason).toMatch(/^recipe:cave: place .* in underworld; object belongs to earth$/);
-  });
-
   it('refuses a drawing attached to a recipe of another dimension', () => {
-    const recipe = staticRecipe(CAMPING_BOARD, { fog: 'NONE' });
     expect(() =>
-      runBoardPipeline(
-        { ...recipe, dimension: EDimension.HEAVEN },
-        { boardId: 'test', seed: '', game: testGame() },
-      ),
+      assertDrawingDimension({ id: 'camping', dimension: EDimension.HEAVEN }, CAMPING_BOARD),
     ).toThrow(/recipe:camping: draw camping in heaven; drawing belongs to earth/);
   });
 

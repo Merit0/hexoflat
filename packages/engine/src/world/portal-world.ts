@@ -44,7 +44,7 @@ export function openPortalWorld(run: WorldRun, target: IHexCoordinates): WorldOu
   const progress = structuredClone(run.progress);
   const inventory = structuredClone(run.inventory);
   const state = stateOf({ ...run, world, progress, inventory }, hero);
-  const { ctx, effects } = createRecordingPorts(run.client);
+  const { ctx, effects } = createRecordingPorts();
   const { events } = applyCommand(
     state,
     { type: 'OPEN_PORTAL', payload: { heroId: run.heroId, target } },

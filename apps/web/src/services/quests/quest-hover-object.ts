@@ -3,7 +3,7 @@ import type { THexobject } from '@hexoflat/engine/abstraction/hexobject-abstract
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
-import { hoverId } from '@hexoflat/engine/boards/token-ids';
+import { hoverId } from '@hexoflat/engine/world/token-ids';
 import type { QuestFieldModel } from './quest-field-model';
 
 export function questHoverObject(model: QuestFieldModel, hex: IHexCoordinates): THexobject | null {

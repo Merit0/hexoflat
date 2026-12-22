@@ -4,7 +4,7 @@ import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils
 import { isEnterableTile } from '@hexoflat/engine/hero-movement/move-planner';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { fixtureTokenId } from '@hexoflat/engine/world/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 import { i18n } from '@/i18n';
 import { PlayerSocket } from '@/services/player/player-socket';

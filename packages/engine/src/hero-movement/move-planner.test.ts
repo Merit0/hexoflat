@@ -3,7 +3,7 @@ import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey } from '../utils/hex-utils';
 import { isEnterableTile } from './move-planner';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { testBoard, putTestToken } from '../world/game-boards-test-setup';
 
 function buildRevealedMap(width = 5, height = 5) {

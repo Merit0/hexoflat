@@ -40,7 +40,7 @@ export function withLoadedTestCell(
         ),
       },
       { id: world.map.id, mapId: world.map.mapId },
-      { tokens: game.tokens, keepUseActions: true },
+      game.tokens,
     );
     const loaded = { ...world, map };
     game.load(loaded);

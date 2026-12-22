@@ -3,9 +3,7 @@ import type HexMapModel from '../map/models/hex-map-model';
 import { CAVE_MODEL } from '../content/boards/models/cave';
 import { LOCATION_KEYS } from '../registry/location-key';
 import { MapRegistry } from '../registry/world-map-registry';
-import { runBoardPipeline } from './pipeline/run-board-pipeline';
-import { testGame } from '../world/game-boards-test-setup';
-import { tokenOn } from '../world/token-commands';
+import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 
 const SEEDS = 500;
 const STATIC_KEYS = LOCATION_KEYS.filter((key) => MapRegistry.get(key).boardKind === 'STATIC');
@@ -22,8 +20,7 @@ function cornerContents(map: HexMapModel): string[] {
       ({ coordinates }) =>
         coordinates.columnIndex === columnIndex && coordinates.rowIndex === rowIndex,
     );
-    if (!tile) return 'void';
-    return tokenOn(map, tile)?.hexobjectKey ?? tile.terrain;
+    return tile?.terrain ?? 'void';
   });
 }
 
@@ -45,7 +42,6 @@ describe('frame corners (REQ-BOARD-002)', () => {
       const { map } = MapRegistry.get(key).create({
         boardId: 'test',
         seed: 'corners',
-        game: testGame(),
       });
       for (const corner of cornerContents(map)) {
         expect(['void', 'water', 'mountain']).toContain(corner);
@@ -59,7 +55,6 @@ describe('frame corners (REQ-BOARD-002)', () => {
       const { map } = runBoardPipeline(CAVE_MODEL, {
         boardId: CAVE_MODEL.id,
         seed,
-        game: testGame(),
       });
       for (const corner of cornerContents(map)) {
         expect(['void', 'water'], seed).toContain(corner);

@@ -372,7 +372,7 @@ Reply to Oleh in Ukrainian.
 
 Load skills: hexoflat-engine.
 Read only: plan §1 R1, R16, R25, §2, §3.2-§3.4, §5 (004, 006, 007, 008, 021, REQ-BOARD-008 new), §7.2; the 2 newest journal rows.
-Starting points: delves/delve-record.ts, content/boards/models/cave.ts, boards/pipeline/pieces (entry, exits), boards/will-budget.test.ts, world/travel.ts.
+Starting points: delves/delve-record.ts, content/boards/models/cave.ts, world/travel.ts.
 
 Goal: a delve has levels entry -> 0..N cave -> boss, connected by descent; retreat is free.
 

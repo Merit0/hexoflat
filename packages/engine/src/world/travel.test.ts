@@ -10,7 +10,7 @@ import { type ServerWorld } from './server-world';
 import { travelWorld, type TravelRun, type TravelVia } from './travel';
 
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { fixtureTokenId } from './token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenIdOn, tokenOn } from './token-commands';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';

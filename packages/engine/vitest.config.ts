@@ -1,9 +1,6 @@
 import { configDefaults, defineConfig } from 'vitest/config';
 
-const SEQUENTIAL = [
-  'src/delves/delve-record.test.ts',
-  'src/world/delve-generation-output.characterization.test.ts',
-];
+const SEQUENTIAL = ['src/delves/delve-record.test.ts'];
 
 export default defineConfig({
   test: {

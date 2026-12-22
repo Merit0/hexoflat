@@ -5,7 +5,7 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import HexMapModel from '../map/models/hex-map-model';
-import { BoardHeldError, BoardNotLoadedError, TokenRegistry } from '../map/models/token-registry';
+import { BoardHeldError, BoardNotLoadedError, TokenRegistry } from './token-registry';
 import { TokenMissingError } from './croupier';
 import { projectTokenEvents, visibleTokenSpots } from './client-token-events';
 import { ALL_TOKEN_KINDS, testBoard, testCell, testGame } from './game-boards-test-setup';

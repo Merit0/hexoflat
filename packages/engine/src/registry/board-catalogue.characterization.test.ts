@@ -23,8 +23,7 @@ import { delveEntranceId, delveEntranceLocation } from '../delves/delve-record';
 import { HOME_LOCATION } from '../world/enter-rule';
 import { homeOf, journeyOf } from '../world/journey';
 import { drawnDelveEntrances } from '../content/boards/delve-entrance-spots';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { testGame } from '../world/game-boards-test-setup';
+import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { tokenOn } from '../world/token-commands';
 
 const LOCATIONS = [
@@ -123,7 +122,6 @@ describe('board catalogue characterization: gates, portals and delves', () => {
       const { map } = MapRegistry.get(from).create({
         boardId: 'test',
         seed: 'gates',
-        game: testGame(),
       });
       return map.cells.flatMap((tile) => {
         const contract = tileTransitionContract(map, tile);

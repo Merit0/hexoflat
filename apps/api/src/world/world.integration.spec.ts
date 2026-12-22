@@ -3,7 +3,7 @@ import { readSavedStacks } from './placement-documents';
 import { SaveDocumentInvalidError } from '@hexoflat/engine/world/save-document-error';
 import { readWorldIndex } from './world-index';
 import { randomUUID } from 'node:crypto';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import {
   EHexActionTypeForTests,
@@ -18,12 +18,10 @@ import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-set
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { contentKey } from '@hexoflat/engine/content/content-keys';
-import { mintItem, type InventoryState } from '@hexoflat/engine/inventory/inventory-state';
-import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
 import type { GameDay } from '@hexoflat/engine/game-day/game-day-state';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
-import { commandJournal, expeditionBlobs, heroAggregates, itemLedger } from '../db/schema';
+import { commandJournal, expeditionBlobs, itemLedger } from '../db/schema';
 import {
   ensureExpedition,
   patchBlobs,
@@ -46,8 +44,8 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import { clientWorldSnapshotSchema } from '@hexoflat/engine/world/server-world';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { parseBoardRows } from '@hexoflat/engine/boards/board-rows';
-import { resolveStaticDrawingCell } from '@hexoflat/engine/boards/build-static-board';
-import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { fixtureTokenId } from '@hexoflat/engine/world/token-ids-test-setup';
+import type { StaticBoardDrawing } from '@hexoflat/engine/content/boards/schemas';
 import { SILESIA_BOARD } from '@hexoflat/engine/content/boards/static/silesia';
 import {
   coverTestToken,
@@ -55,8 +53,6 @@ import {
   testGame,
 } from '@hexoflat/engine/world/game-boards-test-setup';
 import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
-import { ACTION_STARTERS } from '@hexoflat/engine/registry/action-starters-registry';
-import { FinishPendingActionsFeature } from '@hexoflat/engine/features/resource-features/finish-pending-actions-feature';
 import { croupierOf } from '@hexoflat/engine/world/game-boards';
 
 const dbAvailable = inject('dbAvailable');
@@ -330,70 +326,26 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     await expect(loading).rejects.toBeInstanceOf(SaveDocumentInvalidError);
   });
 
-  it('REQ-MOVE-51 WORLD_ACTION returns reach through the cell freed by a pickup', async () => {
-    const { player, held } = await reachProof();
-    const { userId, heroId } = player;
-    await storeHeroOn(kit.db, player, held, proofStart);
-    const key = HEXOBJECT_KEYS.HEALTH_BOTTLE;
-    const take = EHexActionTypeForTests.TAKE;
-    const loadWorldDocument = worldDocuments.loadWorldDocument;
-    let removed = false;
-    using loading = vi.spyOn(worldDocuments, 'loadWorldDocument');
-    loading.mockImplementation(async (tx, input) => {
-      const loaded = await loadWorldDocument(tx, input);
-      if (loaded?.mapId === held.mapId && !removed) {
-        testGame().load(loaded);
-        putTestToken(
-          loaded.map,
-          loaded.map.tileAt(proofStep)!,
-          HexObjectFactory.create(fixtureTokenId(key, proofStep), key),
-        );
-      }
-      return loaded;
-    });
-    const startTake = ACTION_STARTERS[take];
-    using starting = vi.spyOn(ACTION_STARTERS, take);
-    starting.mockImplementation((tile, tool, now, ctx) => {
-      const started = startTake(tile, tool, now, ctx);
-      if (started.ok) {
-        new FinishPendingActionsFeature(ctx.map).finish({ ...ctx, now: started.endsAt });
-        removed = tokenIdOn(ctx.map, tile) === null;
-      }
-      return started;
-    });
-    const before = (await world.snapshot(userId, heroId)) as Pick<WorldResponse, 'reach'>;
-    expect(before.reach).not.toContainEqual(expect.objectContaining({ at: proofStep }));
-
-    const taken = await send(userId, heroId, 'WORLD_ACTION', {
-      coordinates: proofStep,
-      actionType: take,
-      toolKey: HEXOBJECT_KEYS.HAND,
-    });
-
-    expect(taken.result, taken.code).toBe('applied');
-    expect(removed).toBe(true);
-    expect(taken.reach).toContainEqual(expect.objectContaining({ at: proofStep, via: proofStart }));
-  });
-
-  it('REQ-MOVE-52 WORLD_TICK returns reach for applied and replay replies but does not load on conflict', async () => {
+  it('REQ-MOVE-52 WORLD_MOVE_TO returns reach for applied and replay replies but does not load on conflict', async () => {
     const { userId, heroId } = await kit.newPlayer();
     const entered = await arrive(userId, heroId, 'silesia');
+    const target = await firstStepTarget(userId, heroId);
     const revision = entered.aggregates.progress!.revision;
     const commandId = randomUUID();
 
-    const ticked = await send(userId, heroId, 'WORLD_TICK', {}, { commandId, revision });
-    expect(ticked.result).toBe('applied');
-    expect(ticked.reach?.length).toBeGreaterThan(0);
-    expect(await world.snapshot(userId, heroId)).toMatchObject({ reach: ticked.reach });
+    const walked = await send(userId, heroId, 'WORLD_MOVE_TO', { target }, { commandId, revision });
+    expect(walked.result).toBe('applied');
+    expect(walked.reach?.length).toBeGreaterThan(0);
+    expect(await world.snapshot(userId, heroId)).toMatchObject({ reach: walked.reach });
 
     using loading = vi.spyOn(worldDocuments, 'loadWorldDocument');
-    const conflict = await send(userId, heroId, 'WORLD_TICK', {}, { revision });
+    const conflict = await send(userId, heroId, 'WORLD_MOVE_TO', { target }, { revision });
     expect(conflict).toMatchObject({ result: 'conflict', code: 'REVISION_CONFLICT' });
     expect(conflict).not.toHaveProperty('reach');
     expect(loading).not.toHaveBeenCalled();
 
-    const replay = await send(userId, heroId, 'WORLD_TICK', {}, { commandId, revision });
-    expect(replay).toMatchObject({ replayed: true, hero: ticked.hero, reach: ticked.reach });
+    const replay = await send(userId, heroId, 'WORLD_MOVE_TO', { target }, { commandId, revision });
+    expect(replay).toMatchObject({ replayed: true, hero: walked.hero, reach: walked.reach });
     expect(loading).toHaveBeenCalledOnce();
   });
 
@@ -701,10 +653,11 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
     const held = await readStoredWorld(kit.db, expeditionId, entered.hero!.mapId);
     const key = HEXOBJECT_KEYS.CAMPING_ENTRANCE;
-    const grid = parseBoardRows(SILESIA_BOARD.rows);
+    const { legend, rows }: StaticBoardDrawing = SILESIA_BOARD;
+    const grid = parseBoardRows(rows);
     const { coordinates: spot } = held.map.cells.find(
-      ({ coordinates }) =>
-        resolveStaticDrawingCell(SILESIA_BOARD, grid, coordinates).hexobject?.hexobjectKey === key,
+      ({ coordinates: { columnIndex, rowIndex } }) =>
+        legend[grid[rowIndex][columnIndex]]?.hexobjectKey === key,
     )!;
     const approach = getHexNeighbors(spot).find(
       (hex) => held.map.tileAt(hex)?.terrain === 'ground',
@@ -785,7 +738,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(loading).toHaveBeenCalledOnce();
     loading.mockClear();
 
-    const missing = await send(userId, heroId, 'WORLD_TICK', {});
+    const missing = await send(userId, heroId, 'WORLD_PORTAL_CLOSE', {});
 
     expect(missing).toMatchObject({ result: 'rejected', code: 'NO_WORLD' });
     expect(missing).not.toHaveProperty('reach');
@@ -891,9 +844,16 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
 
     const second = await enter(userId, heroId, 'silesia');
     expect(second.result).toBe('applied');
+    const next = await firstStepTarget(userId, heroId);
     const racing = await Promise.all(
       Array.from({ length: 10 }, () =>
-        send(userId, heroId, 'WORLD_TICK', {}, { revision: a.aggregates.progress!.revision + 1 }),
+        send(
+          userId,
+          heroId,
+          'WORLD_MOVE_TO',
+          { target: next },
+          { revision: a.aggregates.progress!.revision + 1 },
+        ),
       ),
     );
     expect(racing.filter((r) => r.result === 'applied')).toHaveLength(1);
@@ -938,7 +898,6 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
           toolKey: HEXOBJECT_KEYS.HAND,
         },
       ],
-      ['WORLD_TICK', {}],
       ['WORLD_TRAVEL', { via: { kind: 'exit' } }],
       ['WORLD_PORTAL_OPEN', { target: { columnIndex: 1, rowIndex: 1 } }],
       ['WORLD_PORTAL_ENTER', {}],
@@ -996,7 +955,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
           heroId,
           aggregate: 'progress',
           expectedRevision: revision,
-          command: { type: 'WORLD_TICK', payload: { heroId } },
+          command: { type: 'WORLD_PORTAL_CLOSE', payload: { heroId } },
         }),
       ).rejects.toMatchObject({ code: 'INVALID_COMMAND' });
     });
@@ -1051,127 +1010,6 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     });
   });
 
-  it.skip('gives the loot of a finished action to the inventory, by the server clock, once', async () => {
-    const { userId, heroId } = await kit.newPlayer();
-    await enter(userId, heroId, 'camping');
-    const { spot } = await placeBesideHero(userId, heroId, HEXOBJECT_KEYS.HEALTH_BOTTLE);
-    const started = await send(userId, heroId, 'WORLD_ACTION', {
-      coordinates: spot,
-      actionType: EHexActionTypeForTests.TAKE,
-      toolKey: HEXOBJECT_KEYS.HAND,
-    });
-    expect(started.result).toBe('applied');
-
-    const far = await send(userId, heroId, 'WORLD_ACTION', {
-      coordinates: { columnIndex: 0, rowIndex: 0 },
-      actionType: EHexActionTypeForTests.TAKE,
-      toolKey: HEXOBJECT_KEYS.HAND,
-    });
-    expect(far).toMatchObject({ result: 'rejected' });
-
-    let held = 0;
-    for (let i = 0; i < 40 && held === 0; i += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 250));
-      const ticked = await send(userId, heroId, 'WORLD_TICK', {});
-      const inventory = (ticked.aggregates.inventory?.state ?? undefined) as
-        InventoryState | undefined;
-      held = inventory
-        ? [...inventory.bag, ...Object.values(inventory.equip)].filter(
-            (cell) => cell?.key === HEXOBJECT_KEYS.HEALTH_BOTTLE,
-          ).length
-        : 0;
-    }
-    expect(held).toBe(1);
-    const ledger = await kit.db
-      .select()
-      .from(itemLedger)
-      .where(
-        and(eq(itemLedger.heroId, heroId), eq(itemLedger.itemKey, HEXOBJECT_KEYS.HEALTH_BOTTLE)),
-      );
-    expect(ledger.map((row) => row.delta)).toEqual([1]);
-    const journal = await kit.db
-      .select()
-      .from(commandJournal)
-      .where(eq(commandJournal.heroId, heroId));
-    expect(
-      journal.some((row) => row.commandType === 'WORLD_ACTION' && row.result === 'applied'),
-    ).toBe(true);
-  });
-
-  async function equipAxe(userId: string, heroId: string, durability?: number) {
-    const current = (await kit.service.snapshot(userId, heroId)).aggregates.inventory!;
-    const inventory = structuredClone(current.state) as InventoryState;
-    const token = testItemToken(heroId, 'world-axe', HEXOBJECT_KEYS.AXE)!;
-    inventory.equip.weapon = {
-      ...mintItem(inventory, HEXOBJECT_KEYS.AXE, 1),
-      token: { ...token, ...(durability === undefined ? {} : { durability }) },
-    };
-    const result = await kit.service.execute(
-      userId,
-      envelope(heroId, 'DEV_SET_INVENTORY', { inventory }, current.revision),
-    );
-    expect(result.result).toBe('applied');
-    return token.id;
-  }
-
-  it.skip('REQ-TOOL-WEAR-05: counts a tree cut toward the active quest and saves wear from the held axe', async () => {
-    const { userId, heroId } = await kit.newPlayer();
-    await enter(userId, heroId, 'camping');
-    await kit.db
-      .update(heroAggregates)
-      .set({
-        state: sql`jsonb_set(state, '{quests,active}', '[{"questId":"woodcutter","progress":9,"state":"active"}]'::jsonb)`,
-      })
-      .where(and(eq(heroAggregates.heroId, heroId), eq(heroAggregates.kind, 'progress')));
-    const { spot } = await placeBesideHero(userId, heroId, HEXOBJECT_KEYS.TREE);
-    const cut = {
-      coordinates: spot,
-      actionType: EHexActionTypeForTests.CUT,
-      toolKey: HEXOBJECT_KEYS.AXE,
-      client: {
-        tool: {
-          dragging: true,
-          hover: spot,
-          active: HEXOBJECT_KEYS.AXE,
-        },
-      },
-    };
-    const unheld = await send(userId, heroId, 'WORLD_ACTION', cut);
-    expect(unheld).toMatchObject({ result: 'rejected', code: 'ACTION_REJECTED' });
-    const tokenId = await equipAxe(userId, heroId);
-    const started = await send(userId, heroId, 'WORLD_ACTION', cut);
-    expect(started.result).toBe('applied');
-    expect(started.events).toContainEqual({
-      type: 'TOOL_WORN',
-      payload: { tokenId, durability: 90 },
-    });
-
-    let ready = false;
-    for (let i = 0; i < 40 && !ready; i += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 250));
-      const ticked = await send(userId, heroId, 'WORLD_TICK', {});
-      ready = ticked.events.some((event) => event.type === 'QUEST_READY');
-    }
-    expect(ready).toBe(true);
-    const quests = (
-      (await kit.service.snapshot(userId, heroId)).aggregates.progress!.state as {
-        quests: { active: unknown[] };
-      }
-    ).quests;
-    expect(quests.active).toEqual([{ questId: 'woodcutter', progress: 10, state: 'ready' }]);
-  }, 20000);
-
-  async function setHealth(userId: string, heroId: string, current: number) {
-    const progress = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
-    await kit.service.execute(userId, {
-      commandId: randomUUID(),
-      heroId,
-      aggregate: 'progress',
-      expectedRevision: progress.revision,
-      command: { type: 'DEV_SET_HEALTH', payload: { heroId, current } },
-    });
-  }
-
   it('raises the stored maximum when a shield is put in the hand, and keeps a full hero full', async () => {
     const { userId, heroId } = await kit.newPlayer();
     const before = (await kit.service.snapshot(userId, heroId)).aggregates;
@@ -1202,127 +1040,14 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     expect(after.revision).toBeGreaterThan(before.progress!.revision);
   });
 
-  it.skip('answers an action with the effects the client replays, and a refusal with none', async () => {
-    const { userId, heroId } = await kit.newPlayer();
-    await enter(userId, heroId, 'camping');
-    const { spot } = await placeBesideHero(userId, heroId, HEXOBJECT_KEYS.FIREPLACE);
-    const hint = { tool: { dragging: true, hover: spot, active: HEXOBJECT_KEYS.HAND } };
-    await setHealth(userId, heroId, 1);
-    const started = await send(userId, heroId, 'WORLD_ACTION', {
-      coordinates: spot,
-      actionType: EHexActionTypeForTests.USE,
-      toolKey: HEXOBJECT_KEYS.HAND,
-      client: hint,
-    });
-    expect(started.result).toBe('applied');
-    expect(started.effects).toHaveLength(1);
-    expect(started.effects[0]).toMatchObject({ kind: 'lockTool', coordinates: spot });
-    expect(typeof (started.effects[0] as { endsAt: number }).endsAt).toBe('number');
-
-    const refused = await send(userId, heroId, 'WORLD_ACTION', {
-      coordinates: { columnIndex: 0, rowIndex: 0 },
-      actionType: EHexActionTypeForTests.USE,
-      toolKey: HEXOBJECT_KEYS.HAND,
-      client: hint,
-    });
-    expect(refused).toMatchObject({ result: 'rejected', effects: [] });
-
-    await setHealth(userId, heroId, 3);
-    const full = await send(userId, heroId, 'WORLD_ACTION', {
-      coordinates: spot,
-      actionType: EHexActionTypeForTests.USE,
-      toolKey: HEXOBJECT_KEYS.HAND,
-      client: hint,
-    });
-    expect(full).toMatchObject({ result: 'rejected', effects: [] });
-  });
-
-  it.skip('REQ-TOOL-WEAR-06: journals a refused break once and the axe stays broken after returning to camp', async () => {
-    const { userId, heroId } = await kit.newPlayer();
-    await world.ensure(userId, heroId, 'camping');
-    await arrive(userId, heroId, 'silesia');
-    await equipForPortal(userId, heroId);
-    const tokenId = await equipAxe(userId, heroId, 10);
-    const { spot } = await placeBesideHero(userId, heroId, HEXOBJECT_KEYS.TREE);
-    const cut = (coordinates: IHexCoordinates) => ({
-      coordinates,
-      actionType: EHexActionTypeForTests.CUT,
-      toolKey: HEXOBJECT_KEYS.AXE,
-      client: {
-        tool: {
-          dragging: true,
-          hover: coordinates,
-          active: HEXOBJECT_KEYS.AXE,
-        },
-      },
-    });
-    const commandId = randomUUID();
-    const refused = await send(userId, heroId, 'WORLD_ACTION', cut(spot), { commandId });
-    expect(refused).toMatchObject({ result: 'rejected', code: 'ACTION_REJECTED' });
-    expect(refused.effects.map((effect) => effect.kind)).toEqual([
-      'consumeDurability',
-      'setActiveTool',
-    ]);
-    expect(refused.events).toContainEqual({
-      type: 'TOOL_WORN',
-      payload: { tokenId, durability: 0 },
-    });
-    const replay = await send(userId, heroId, 'WORLD_ACTION', cut(spot), { commandId });
-    expect(replay).toMatchObject({
-      result: 'rejected',
-      replayed: true,
-      events: refused.events,
-      aggregates: { inventory: refused.aggregates.inventory },
-    });
-
-    const target = await firstStepTarget(userId, heroId);
-    const opened = await send(userId, heroId, 'WORLD_PORTAL_OPEN', { target });
-    expect(opened.result).toBe('applied');
-    const camp = await send(userId, heroId, 'WORLD_PORTAL_ENTER', {});
-    expect(camp).toMatchObject({ result: 'applied', hero: { locationKey: 'camping' } });
-
-    const reloaded = (await kit.service.snapshot(userId, heroId)).aggregates.inventory!
-      .state as InventoryState;
-    expect(reloaded.equip.weapon?.token).toMatchObject({ id: tokenId, durability: 0 });
-    const campTree = await placeBesideHero(userId, heroId, HEXOBJECT_KEYS.TREE);
-    const stillBroken = await send(userId, heroId, 'WORLD_ACTION', cut(campTree.spot));
-    expect(stillBroken).toMatchObject({
-      result: 'rejected',
-      code: 'ACTION_REJECTED',
-      events: [{ type: 'HEX_ACTION_START_REJECTED', payload: { message: 'Tool is broken!' } }],
-    });
-  });
-
-  it.skip('REQ-TOOL-WEAR-11: accepts a HAND action once the active axe is in the bag', async () => {
-    const { userId, heroId } = await kit.newPlayer();
-    await enter(userId, heroId, 'camping');
-    await equipAxe(userId, heroId);
-    const current = (await kit.service.snapshot(userId, heroId)).aggregates.inventory!;
-    const inventory = structuredClone(current.state) as InventoryState;
-    inventory.bag[0] = inventory.equip.weapon;
-    inventory.equip.weapon = null;
-    const unequipped = await kit.service.execute(
-      userId,
-      envelope(heroId, 'DEV_SET_INVENTORY', { inventory }, current.revision),
-    );
-    expect(unequipped.result).toBe('applied');
-
-    const { spot } = await placeBesideHero(userId, heroId, HEXOBJECT_KEYS.HEALTH_BOTTLE);
-    const taken = await send(userId, heroId, 'WORLD_ACTION', {
-      coordinates: spot,
-      actionType: EHexActionTypeForTests.TAKE,
-      toolKey: HEXOBJECT_KEYS.HAND,
-      client: { tool: { dragging: true, hover: spot, active: HEXOBJECT_KEYS.HAND } },
-    });
-    expect(taken.result).toBe('applied');
-    expect(taken.events).toContainEqual(expect.objectContaining({ type: 'HEX_ACTION_STARTED' }));
-  });
-
   it('refuses a client hint that carries anything else', async () => {
     const { userId, heroId } = await kit.newPlayer();
     await enter(userId, heroId, 'camping');
     await expect(
-      send(userId, heroId, 'WORLD_TICK', {
+      send(userId, heroId, 'WORLD_ACTION', {
+        coordinates: { columnIndex: 1, rowIndex: 1 },
+        actionType: EHexActionTypeForTests.ENTER,
+        toolKey: HEXOBJECT_KEYS.HAND,
         client: {
           tool: { dragging: false, hover: null, active: null, extra: 1 },
         },
@@ -1486,7 +1211,7 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
     const stored = JSON.parse(text) as {
       board: { schemaVersion: string };
     };
-    expect(stored).toMatchObject({ format: 'static-board-cells-v2', locationKey: 'silesia' });
+    expect(stored).toMatchObject({ format: 'static-board-cells-v3', locationKey: 'silesia' });
     expect(stored).not.toHaveProperty('map');
     expect(stored).not.toHaveProperty('contentVersion');
     expect(stored.board.schemaVersion).toBe(served.descriptor.drawingHash);
@@ -1628,11 +1353,19 @@ describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () =
 
   it('does not deadlock when world commands and inventory commands race on one hero', async () => {
     const { userId, heroId } = await kit.newPlayer();
-    await enter(userId, heroId, 'camping');
+    const entered = await enter(userId, heroId, 'camping');
+    const home = entered.hero!.coordinates!;
+    const away = await firstStepTarget(userId, heroId);
     const results = await Promise.allSettled(
       Array.from({ length: 40 }, async (_, i) => {
         if (i % 2 === 0) {
-          return send(userId, heroId, 'WORLD_TICK', {}, { revision: undefined });
+          return send(
+            userId,
+            heroId,
+            'WORLD_MOVE_TO',
+            { target: i % 4 ? home : away },
+            { revision: undefined },
+          );
         }
         const revision = (await kit.service.snapshot(userId, heroId)).aggregates.inventory!
           .revision;

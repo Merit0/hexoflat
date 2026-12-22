@@ -19,7 +19,7 @@
     </button>
 
     <div
-      v-if="!panelStore.isCollapsed && DevDelvesTab"
+      v-if="!panelStore.isCollapsed && hasTools"
       class="dev-board-panel__tabs"
       role="group"
       :aria-label="t('devBoard.tabs')"
@@ -49,14 +49,6 @@
         @click="tab = 'diagnostics'"
       >
         {{ t('devBoard.diagnostics.tab') }}
-      </button>
-      <button
-        type="button"
-        data-testid="dev-board-delves-tab"
-        :aria-pressed="tab === 'delves'"
-        @click="tab = 'delves'"
-      >
-        {{ t('devBoard.delves.tab') }}
       </button>
     </div>
 
@@ -123,15 +115,11 @@
       v-else-if="!panelStore.isCollapsed && tab === 'diagnostics' && snapshot?.boardId"
       :map-id="snapshot.boardId"
     />
-    <component
-      :is="DevDelvesTab"
-      v-else-if="!panelStore.isCollapsed && tab === 'delves' && DevDelvesTab"
-    />
   </aside>
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { isTerrainPassable } from '@hexoflat/engine/boards/terrain';
 import DevBoardModelTab from '@/a-game-scenes/map-scene/components/dev-board-model-tab.vue';
 import { useWorldMapStore } from '@/stores/world-map-store';
@@ -140,11 +128,9 @@ import { useStaticBoardEditorStore } from '@/stores/static-board-editor-store';
 import { useDevBoardLocale } from '@/services/dev/dev-board-locale';
 import DevBoardDiagnosticsTab from './dev-board-diagnostics-tab.vue';
 
-const DevDelvesTab = import.meta.env.DEV
-  ? defineAsyncComponent(() => import('./dev-delves-tab.vue'))
-  : null;
+const hasTools = import.meta.env.DEV;
 const { t } = useDevBoardLocale();
-const tab = ref<'board' | 'preview' | 'diagnostics' | 'delves'>('board');
+const tab = ref<'board' | 'preview' | 'diagnostics'>('board');
 const worldStore = useWorldMapStore();
 const panelStore = useDevBoardPanelStore();
 const editorStore = useStaticBoardEditorStore();

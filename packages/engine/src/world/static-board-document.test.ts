@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { formatBoardRow, parseBoardRows } from '../boards/board-rows';
-import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
+import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import { BOARD_TABLE_RULES } from '../content/board-rules.content';
 import { staticRecipe } from '../content/boards/recipes/static-recipe';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -34,15 +34,12 @@ function redrawSilesia(edits: { at: IHexCoordinates; symbol: string }[]): void {
   const grid = parseBoardRows(real.staticDrawing!.rows);
   for (const { at, symbol } of edits) grid[at.rowIndex][at.columnIndex] = symbol;
   const drawing = { ...real.staticDrawing!, rows: grid.map(formatBoardRow) };
-  const recipe = staticRecipe(drawing, {
-    fog: real.recipe.fog,
-    entryObject: real.recipe.entryObject,
-  });
+  const recipe = staticRecipe(drawing, { fog: real.recipe.fog });
   const redrawn: MapDefinition = {
     ...real,
     staticDrawing: drawing,
     recipe,
-    create: () => runBoardPipeline(recipe, { boardId: recipe.id, seed: '', game: testGame() }),
+    create: () => runBoardPipeline(recipe, { boardId: recipe.id, seed: '' }),
   };
   vi.spyOn(MapRegistry, 'get').mockImplementation((key) =>
     key === 'silesia' ? redrawn : realGet(key),

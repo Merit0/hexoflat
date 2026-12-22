@@ -1,15 +1,17 @@
 <template>
-  <div class="preview-grid" :style="{ '--columns': width * 2 + 1 }" data-testid="dev-preview-grid">
+  <div
+    class="preview-grid"
+    :style="{ '--columns': map.width * 2 + 1 }"
+    data-testid="dev-preview-grid"
+  >
     <button
-      v-for="tile in draftTiles"
+      v-for="tile in map.cells"
       :key="coordinateKey(tile.coordinates)"
       type="button"
       class="preview-grid__hex"
       :class="{
-        'preview-grid__hex--blocked': tile.blocked,
+        'preview-grid__hex--blocked': !isTerrainPassable(tile.terrain),
         'preview-grid__hex--water': tile.terrain === 'water',
-        'preview-grid__hex--object': tile.hasObject,
-        'preview-grid__hex--highlighted': highlights.has(coordinateKey(tile.coordinates)),
       }"
       :style="{
         gridColumn: `${tile.coordinates.columnIndex * 2 + (tile.coordinates.rowIndex % 2) + 1} / span 2`,
@@ -26,31 +28,18 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
-import { parseCoordinateKey, type BoardCellMap } from '@hexoflat/engine/boards/board-cell-map';
-import { isWalkableFloor } from '@hexoflat/engine/boards/resolved-cell';
+import { isTerrainPassable } from '@hexoflat/engine/boards/terrain';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { useDevBoardLocale } from '@/services/dev/dev-board-locale';
 
-const props = defineProps<{
-  cells: Pick<BoardCellMap, 'entries'>;
-  width: number;
-  highlights: ReadonlySet<string>;
+defineProps<{
+  map: HexMapModel;
   selected: IHexCoordinates | null;
 }>();
 defineEmits<{ select: [coordinates: IHexCoordinates] }>();
 const { t } = useDevBoardLocale();
-const draftTiles = computed(() =>
-  Array.from(props.cells.entries())
-    .filter(([, cell]) => cell.exists)
-    .map(([key, cell]) => ({
-      coordinates: parseCoordinateKey(key),
-      terrain: cell.terrain,
-      blocked: !isWalkableFloor(cell),
-      hasObject: cell.hexobject !== undefined,
-    })),
-);
 </script>
 
 <style scoped>
@@ -78,11 +67,6 @@ const draftTiles = computed(() =>
   background: #507b9e;
 }
 
-.preview-grid__hex--object {
-  background: #b09060;
-}
-
-.preview-grid__hex--highlighted,
 .preview-grid__hex:is(:hover, :focus-visible, [aria-pressed='true']) {
   background: #ebc685;
 }

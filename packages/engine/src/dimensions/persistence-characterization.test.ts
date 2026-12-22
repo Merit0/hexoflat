@@ -30,12 +30,12 @@ describe('D5 stored dimension characterization', () => {
       listings: [{ ...good, unitPrice: 73 }, ...progress.listings.slice(1)],
     };
     const before = structuredClone(raw);
-    const loaded = readAggregate('progress', 17, raw);
+    const loaded = readAggregate('progress', 18, raw);
     expect(loaded).toEqual(raw);
     expect(loaded.traders.ilva?.goods[0]?.token).toEqual(token);
     expect(loaded.traders.ilva?.buyback[0]).toMatchObject({ unitPrice: 49, token });
     expect(loaded.listings[0]).toMatchObject({ unitPrice: 73, token });
-    expect(readAggregate('progress', 17, loaded)).toEqual(loaded);
+    expect(readAggregate('progress', 18, loaded)).toEqual(loaded);
     expect(raw).toEqual(before);
   });
 

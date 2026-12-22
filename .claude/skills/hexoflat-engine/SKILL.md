@@ -59,20 +59,23 @@ Rule of thumb:
 
 ## Where things live (`packages/engine/src/`)
 
-| Folder                                               | What                                         |
-| ---------------------------------------------------- | -------------------------------------------- |
-| `commands/`                                          | Zod commands, `apply-command.ts`             |
-| `aggregates/`                                        | player aggregates and their command schemas  |
-| `world/`                                             | server world, travel, presence, croupier     |
-| `content/`, `dimensions/`                            | Zod content, versions, `DIMENSIONS`          |
-| `boards/`, `map/`, `registry/`                       | board pipeline, map model, object registries |
-| `delves/`, `effort/`, `game-day/`                    | cave entrances, effort steps, 500 Will day   |
-| `squads/`, `combat/`                                 | squad tokens, hearts and shields             |
-| `hero-movement/`, `portal/`, `skills/`, `knowledge/` | steps, portals, Path skills, Will and Hall   |
-| `inventory/`, `containers/`, `chests/`, `loot/`      | items, opening, loot rolls                   |
-| `tokens/`, `trade/`                                  | minted tokens, equipment, traders            |
-| `quests/`                                            | quest board, sequences, Seeker               |
-| `utils/`                                             | seeded RNG, hashing, `assert-never`          |
+| Folder                                               | What                                        |
+| ---------------------------------------------------- | ------------------------------------------- |
+| `commands/`                                          | Zod commands, `apply-command.ts`            |
+| `aggregates/`                                        | player aggregates and their command schemas |
+| `world/`                                             | server world, travel, presence, croupier    |
+| `content/`, `dimensions/`                            | Zod content, versions, `DIMENSIONS`         |
+| `boards/`, `map/models/`                             | the board: no tokens, no content (ESLint)   |
+| `board-creator/`                                     | builds the cells of a board, no tokens      |
+| `board-setup/`                                       | drawings and recipes built into a board     |
+| `map/`, `registry/`                                  | fog, object rules, object registries        |
+| `delves/`, `effort/`, `game-day/`                    | cave entrances, effort steps, 500 Will day  |
+| `squads/`, `combat/`                                 | squad tokens, hearts and shields            |
+| `hero-movement/`, `portal/`, `skills/`, `knowledge/` | steps, portals, Path skills, Will and Hall  |
+| `inventory/`, `containers/`, `chests/`, `loot/`      | items, opening, loot rolls                  |
+| `tokens/`, `trade/`                                  | minted tokens, equipment, traders           |
+| `quests/`                                            | quest board, sequences, Seeker              |
+| `utils/`                                             | seeded RNG, hashing, `assert-never`         |
 
 ## Topics: read on demand
 
@@ -92,7 +95,7 @@ Read only the file of the topic you touch. Paths are relative to this skill.
 | Item tokens                        | `references/tokens.md`               | you touch `src/tokens/`, minting, sprites, names, uniques, token storage, secrets                                                |
 | Equipment core and content rules   | `references/equipment.md`            | you touch the attribute registry, its content rules, caps, `resolveHeroStats`, crit, the strike pipeline, hands                  |
 | Each attribute (A01–A10)           | `references/equipment-attributes.md` | you touch sight, Will, Deft Hands, Smart Step, Wisdom, Yield, Trophy, heal on block, block sides                                 |
-| Board generator and delves         | `references/boards-delves.md`        | you touch `src/boards/`, `src/delves/`, `content/delves/`, `src/effort/`                                                         |
+| Board generator and delves         | `references/boards-delves.md`        | you touch `src/boards/`, `src/board-creator/`, `src/board-setup/`, `src/delves/`, `content/delves/`, `src/effort/`               |
 | Token types from content           | `references/token-types.md`          | you add a token type, touch `HEXOBJECT_KEYS`, `contentKey`, `hexobjectKeySchema`, content records or `TOKEN_*` checks            |
 
 ## Checklist before finishing

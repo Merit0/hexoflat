@@ -27,7 +27,6 @@ import {
   requestEffortStep,
   serializeWorld,
   worldWalkSchema,
-  tickWorld,
   type DomainEvent,
   type Presence,
   type ProgressState,
@@ -281,8 +280,6 @@ function worldActionOutcome(run: WorldRun, command: WorldPlayerCommand, finders:
       return openPortalWorld(run, command.payload.target);
     case 'WORLD_PORTAL_CLOSE':
       return closePortalWorld({ ...run, ...finders });
-    case 'WORLD_TICK':
-      return tickWorld(run);
     default:
       throw new Error(`Command ${command.type} does not run as a world action`);
   }
@@ -757,7 +754,7 @@ export class WorldService {
       heroId,
       now,
       client:
-        command.type === 'WORLD_ACTION' || command.type === 'WORLD_TICK'
+        command.type === 'WORLD_ACTION'
           ? (command.payload.client as WorldClientHint | undefined)
           : undefined,
     };
@@ -901,7 +898,7 @@ export class WorldService {
     const outcome = worldOutcomeOf(run, command, finders, movement, progress.state);
     const aggregates: ProjectedAggregates = {};
     if (
-      outcome.inventory &&
+      outcome.ok &&
       outcome.inventory !== inventory.state &&
       JSON.stringify(outcome.inventory) !== JSON.stringify(inventory.state)
     ) {
@@ -943,7 +940,7 @@ export class WorldService {
       await journal('rejected', outcome.events, outcome.code, null, receipt);
       const rejected = {
         ...response,
-        current: { ...current, world, inventory: outcome.inventory ?? inventory.state },
+        current: { ...current, world, inventory: inventory.state },
         aggregates: { ...response.aggregates, ...aggregates },
       };
       return { ...rejected, ...receipt };

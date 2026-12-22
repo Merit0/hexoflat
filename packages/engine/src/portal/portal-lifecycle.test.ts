@@ -12,7 +12,7 @@ import { closePortalOnTransition } from './portal-rules';
 import type { PortalLink } from './portal-state';
 
 import { enter, open, setup, tileAt } from './portal-test-setup';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
 import { tokenIdOn, tokenOn } from '../world/token-commands';
 

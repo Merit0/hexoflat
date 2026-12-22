@@ -4,7 +4,7 @@ import { TERRAIN_IDS } from '../boards/terrain';
 import { EXIT_SIDES } from '../boards/exits';
 import type { QuestEntranceAssociations } from '../quests/quest-map-state';
 import { CONTENT_VERSION, isReadableContentVersion } from '../content/content-version';
-import { initFog, revealEntryTile } from '../map/fog-service';
+import { initFog } from '../map/fog-service';
 import { revealHeroSight, type HeroSight } from '../map/hero-fog';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
@@ -12,11 +12,16 @@ import { LOCATION_KEYS, isDelveLocation, type LocationKey } from '../registry/lo
 import type { CreatedBoard } from '../registry/world-map-registry';
 import { locationDropContext } from '../registry/location-drop-context';
 import { dropContextSchema, type DropContext } from '../tokens/drop-context';
-import { clientBoardDescriptorSchema, type BoardDescriptor } from '../boards/board-descriptors';
+import {
+  recipeBoardDescriptorSchema,
+  staticBoardDescriptorSchema,
+  type BoardDescriptor,
+} from '../boards/board-descriptors';
+import { mapTierSchema } from '../tokens/token-keys';
 import {
   boardGenerationSchema,
   type BoardGeneration,
-} from '../boards/pipeline/generation-diagnostics';
+} from '../board-setup/pipeline/generation-diagnostics';
 import { sha256Hex } from '../utils/hash/sha256';
 import { deriveStream } from '../utils/random-seeded';
 import { clientEngagementSchema, engagementSchema, type Engagement } from '../squads/engagement';
@@ -118,6 +123,13 @@ const clientCellViewSchema = z.discriminatedUnion('kind', [
 ]);
 export type ClientCellView = Readonly<z.infer<typeof clientCellViewSchema>>;
 
+const clientBoardDescriptorSchema = z.discriminatedUnion('kind', [
+  staticBoardDescriptorSchema,
+  recipeBoardDescriptorSchema.omit({ seed: true }).extend({
+    params: z.strictObject({ tier: mapTierSchema.optional() }),
+  }),
+]);
+
 export const clientWorldSnapshotSchema = z.strictObject({
   contentVersion: serializedWorldSchema.shape.contentVersion,
   locationKey: serializedWorldSchema.shape.locationKey,
@@ -200,7 +212,7 @@ function hydrateWorld(parsed: SerializedWorld, game: Pick<GameBoards, 'tokens'>)
   const map = boardFromJson(
     parsed.map,
     { id: parsed.mapId, mapId: parsed.locationKey },
-    { keepUseActions: true, tokens: game.tokens },
+    game.tokens,
   );
   const descriptor = parsed.descriptor as BoardDescriptor | null;
   return {
@@ -242,7 +254,6 @@ export function buildServerWorld(
     { locationKey, mapId },
   );
   revealHeroSight(map, entry, sight);
-  revealEntryTile(map);
 
   return {
     locationKey,

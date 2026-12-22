@@ -1,17 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { MapRegistry } from '../registry/world-map-registry';
 import { CAVE_MODEL } from '../content/boards/models/cave';
-import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
+import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import { isTerrainPassable } from '../boards/terrain';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { testGame } from '../world/game-boards-test-setup';
 import { tokenIdOn, tokenOn } from '../world/token-commands';
 
 const SEEDS = 200;
 
 function chestRooms(seed: string) {
-  const built = runBoardPipeline(CAVE_MODEL, { boardId: CAVE_MODEL.id, seed, game: testGame() });
+  const built = runBoardPipeline(CAVE_MODEL, { boardId: CAVE_MODEL.id, seed });
   const byKey = new Map(built.map.cells.map((tile) => [coordinateKey(tile.coordinates), tile]));
   const chests = built.map.cells.filter(
     (tile) => tokenOn(built.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.CHEST,
@@ -38,7 +37,6 @@ describe('the cave chest after the generator rule (REQ-LOOT-064)', () => {
       const { map } = MapRegistry.get('cave').create({
         boardId: 'test',
         seed: `real-${i}`,
-        game: testGame(),
       });
       const byKey = new Map(map.cells.map((tile) => [coordinateKey(tile.coordinates), tile]));
       const chests = map.cells.filter(

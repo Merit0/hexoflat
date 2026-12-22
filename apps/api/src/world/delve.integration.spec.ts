@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
-import { BOARD_PIPELINE_VERSION } from '@hexoflat/engine/boards/pipeline/run-board-pipeline';
+import { BOARD_PIPELINE_VERSION } from '@hexoflat/engine/board-setup/pipeline/run-board-pipeline';
 import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { LOCATION_KEYS } from '@hexoflat/engine/registry/location-key';
@@ -29,7 +29,7 @@ import {
 } from './world-test-support';
 import { saveWorldDocument } from './world-documents';
 import { WorldService, type WorldResponse } from './world.service';
-import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { fixtureTokenId } from '@hexoflat/engine/world/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 import { tokenAtHex, tokenIdOn, tokenOn } from '@hexoflat/engine/world/token-commands';
 

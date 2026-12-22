@@ -4,7 +4,7 @@ import { emptyProgressState } from '../aggregates/progress-state';
 import { drawnDelveEntrances } from '../content/boards/delve-entrance-spots';
 import { CAVE_MODEL } from '../content/boards/models/cave';
 import { DELVE_PROFILES } from '../content/delves';
-import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
+import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { emptyInventoryState } from '../inventory/inventory-state';
 import type { HexTileModel } from '../map/models/hex-tile-model';
@@ -18,7 +18,7 @@ import {
 } from './server-world';
 import { travelWorld, type TravelRun } from './travel';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { fixtureTokenId } from './token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenOn } from './token-commands';
 import type HexMapModel from '../map/models/hex-map-model';
@@ -103,14 +103,12 @@ describe('the tier of an entrance (REQ-DELVE-002)', () => {
     const plain = runBoardPipeline(CAVE_MODEL, {
       boardId: CAVE_MODEL.id,
       seed: 'same',
-      game: testGame(),
     }).map.toJSON();
     for (const { tier } of DELVE_PROFILES) {
       const built = runBoardPipeline(CAVE_MODEL, {
         boardId: CAVE_MODEL.id,
         seed: 'same',
         params: { tier },
-        game: testGame(),
       });
       expect(built.map.toJSON()).toEqual(plain);
     }

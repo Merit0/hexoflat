@@ -4,11 +4,11 @@ import { findShortestPath } from '../hero-movement/pathfinding-service';
 import { cellIndexOf, enterableNeighbours, HERO_STEP } from '../boards/board-queries';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
+import { transitionContractOf } from '../map/transition-contract-of';
 import { matchingNexts } from '../quests/sequences/alternatives';
 import { pickDecoys } from '../quests/sequences/decoys';
 import { generateSequence } from '../quests/sequences/generate';
 import { continueFrom, SequenceRuleSchema, termsFitLimits } from '../quests/sequences/rules';
-import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { pickRandom } from '../utils/random';
 import { deriveStream } from '../utils/random-seeded';
@@ -61,17 +61,19 @@ function secretPathFloor(map: HexMapModel) {
   };
 }
 
+export function hiddenDescentOf(map: HexMapModel): IHexCoordinates | undefined {
+  return map.cells.find(
+    (tile) => transitionContractOf(concealedTokenOn(map, tile))?.to.source === 'LEVEL_DOWN',
+  )?.coordinates;
+}
+
 export function createSecretPath(
   map: HexMapModel,
   origin: IHexCoordinates,
+  descent: IHexCoordinates,
   settings: EntryPuzzle,
   seed: string,
-  descentKey: THexobjectKey,
 ): EntryPuzzleState | null {
-  const descent = map.cells.find(
-    (tile) => concealedTokenOn(map, tile)?.hexobjectKey === descentKey,
-  )?.coordinates;
-  if (!descent) return null;
   const floor = secretPathFloor(map);
   const targets = getHexNeighbors(descent);
   const minSteps = Math.max(6, settings.hintSteps + 2);

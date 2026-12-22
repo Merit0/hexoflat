@@ -5,6 +5,13 @@
 <!-- prettier-ignore-start -->
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 22.12.2026 | B-2 | Дошка, збирання клітин і `board-setup/` не імпортують токени, Placement, круп’є та контент; межу тримає ESLint. Збирачі повертають лише дошку, реєструє її `openBoard`; Placement зберігає тільки позиції. | Прогрес v18: закріплені рецепти мають лише дані клітин. Частина сідів дає іншу дошку, бо токенних перевірок немає. | Рядки боргів B-2 нижче. |
+| 22.12.2026 | B-2, борг токенів збирання | Вилучено `Croupier.deal`, `TokenSetup`, частини генератора з токенами та перевірку замурованих воріт. | `entryObject` перенесено з рецепта в каталог дощок. | token setup from board building last exists at 63ddafa2; returns with content groups through Croupier. |
+| 22.12.2026 | B-2, борг resource | Вилучено дії з таймером CUT, MINE, TAKE, USE, їх завершення, знос інструмента, `yield`, лікування предметом і WORLD_TICK. | | Timed actions last exist at 63ddafa2; restore with the resource, loot and construction groups on Placement + Croupier. |
+| 22.12.2026 | B-2, борг delves | Вилучено симулятор підземель, вкладку Delves і редактор правил рецепта в dev-панелі: вони рахували розкладені токени. | | Delve simulator and the dev rule editor last exist at 63ddafa2; restore with the delves and squads groups on Placement + Croupier. |
+| 22.12.2026 | B-2, борг drawn | Вилучено перевизначення воріт і входів через `map.config` та `revealEntryTile`. | | Gate and entry overrides in map.config last exists at 63ddafa2; restore with the drawn group on Placement + Croupier. |
+| 22.12.2026 | B-2, борг resource | Вилучено таймер відростання `resourceSpawner` на клітині. | | Regrowth timer resourceSpawner last exists at 63ddafa2; restore with the resource group on Placement + Croupier. |
+| 22.12.2026 | B-2, борг squads | Вилучено `boards/board-field.ts`, який не мав жодного споживача. | | board-field last exists at 63ddafa2; restore with the squads group on Placement + Croupier. |
 | 22.12.2026 | B-1, прибирання battle | Вилучено весь код бою у вебі, рушії та e2e. | Героєві лишилися `strike` предмета й `UNARMED_STRIKE`. | battle (web + engine) last exists at f1593dbf; restore with the squads group on Placement + Croupier. |
 | 22.12.2026 | B-1, прибирання squads | Код загонів не змінено, крім виклику круп’є в `squad-actions.ts`. | | ambush returns only together with a battle-close command. |
 | 22.12.2026 | B-1, прибирання Croupier | Розміщення пише лише `croupier.ts`, рядок `actor` прибрано (REQ-CMD-02). Вилучено 11 файлів без використання. | З подій токенів зникло поле `actor`. | Файли 19–25 і 31 — H-1, 27–30 і `regionId` — B-3. |

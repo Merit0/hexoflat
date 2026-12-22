@@ -1,9 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
-import {
-  applyCommand,
-  type HexEngineActionContext,
-  type HexEngineState,
-} from '../commands/apply-command';
+import { describe, expect, it } from 'vitest';
+import { applyCommand, type HexEngineState } from '../commands/apply-command';
+import { createContext } from '../commands/command-test-context';
 import { deserializeState, serializeState } from '../commands/snapshot';
 import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
@@ -18,7 +15,7 @@ import { grantWill } from './will';
 import { KNOWLEDGE_RULES, stepCost } from './math';
 import { willZoneCharges } from './will-zone';
 import type { KnowledgeContext } from './commands';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { testBoard, putTestToken, testGame } from '../world/game-boards-test-setup';
 
 const paid: KnowledgeContext = {
@@ -29,28 +26,6 @@ const paid: KnowledgeContext = {
   moving: false,
   atBook: false,
 };
-
-function engineCtx(): HexEngineActionContext {
-  return {
-    heroToolStore: {
-      isLocked: false,
-      isDragging: false,
-      activeTool: null,
-      hover: null,
-      consumeDurability: vi.fn(() => true),
-      lockTool: vi.fn(),
-      unlockTool: vi.fn(),
-      clearResolvedActions: vi.fn(),
-      stopTool: vi.fn(),
-    },
-    hero: { hero: { name: 'Hero', maxHealth: 100, currentHealth: 50 }, healHero: vi.fn() },
-    gathering: { add: vi.fn() },
-    events: { push: vi.fn() },
-    worldMap: {
-      combatActive: false,
-    },
-  };
-}
 
 function placeOn(map: HexMapModel, tile: HexTileModel, key: THexobjectKey): void {
   putTestToken(map, tile, HexObjectFactory.create(fixtureTokenId(key, tile.coordinates), key));
@@ -90,7 +65,7 @@ function actionState(key: THexobjectKey, will: number, context: KnowledgeContext
           now: 0,
         },
       },
-      engineCtx(),
+      createContext(),
     ).events;
   return { state, knowledge, start };
 }
@@ -168,17 +143,11 @@ describe('Will-priced actions', () => {
     expect(knowledge.current).toBe(0);
   });
 
-  it('does not charge leaving the cave or any action in a free zone', () => {
+  it('does not charge leaving the cave', () => {
     const exit = actionState(HEXOBJECT_KEYS.CAVE_EXIT, 0);
     const exitEvents = exit.start(EHexActionType.ENTER);
     expect(exitEvents.some((e) => e.type === 'HEX_ACTION_STARTED')).toBe(true);
     expect(exitEvents.some((e) => e.type.startsWith('WILL_'))).toBe(false);
-    const camp = actionState(HEXOBJECT_KEYS.FIREPLACE, 0, { ...paid, willZone: 'free' });
-    expect(camp.start(EHexActionType.USE).some((e) => e.type === 'HEX_ACTION_STARTED')).toBe(true);
-    const combat = actionState(HEXOBJECT_KEYS.FIREPLACE, 0, { ...paid, combatActive: true });
-    expect(combat.start(EHexActionType.USE).some((e) => e.type === 'HEX_ACTION_STARTED')).toBe(
-      true,
-    );
   });
 
   it('does not spend Will when the action itself is refused', () => {

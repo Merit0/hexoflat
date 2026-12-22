@@ -1,13 +1,10 @@
 import { expect, it } from 'vitest';
-import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
 import { EHexActionType } from '../enums/hex-action-type';
 import { grantToDraft } from '../inventory/apply-stock';
 import { canEnter, HERO_STEP } from '../boards/board-queries';
 import { findShortestPath } from '../hero-movement/pathfinding-service';
 import { DELVE_PROFILES } from '../content/delves';
-import { delveLevelBoard, delveLevelSeed } from '../delves/delve-levels';
 import { delveStatus } from '../delves/delve-record';
-import { measureDelveEntry } from '../delves/measure-delve-entry';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { asSquad } from '../squads/squad-state';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
@@ -221,25 +218,3 @@ it.skip('REQ-DELVE-012 a Return Scroll from a lost path closes the entrance with
     removed: [run.world.mapId],
   });
 });
-
-it.skip.each(DELVE_PROFILES)(
-  'REQ-DELVE-012 $id generates a secret path from each arrival on 500 seeds',
-  (profile) => {
-    const { recipe, params } = delveLevelBoard(profile, 'entry');
-    for (let index = 0; index < 500; index += 1) {
-      const seed = `secret-path-check:${index}`;
-      const board = runBoardPipeline(recipe, {
-        boardId: recipe.id,
-        seed: delveLevelSeed(seed, 0),
-        params,
-        game: testGame(),
-      });
-      const { legs } = measureDelveEntry(board, profile, seed, 0);
-      expect(legs.length, seed).toBeGreaterThan(0);
-      expect(
-        legs.every(({ steps }) => steps >= profile.entryPuzzle.hintSteps + 2),
-        seed,
-      ).toBe(true);
-    }
-  },
-);

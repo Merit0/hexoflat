@@ -6,6 +6,7 @@ import { freeCellNearExit } from '../boards/board-queries';
 import { landingBehindExit } from '../boards/board-seams';
 import type { LocationKey } from '../registry/location-key';
 import { coordinateKey } from '../utils/hex-utils';
+import { boardCellsWithTokens } from '../world/token-commands';
 
 export type BoardCrossingRejection = 'NOT_ON_EXIT' | 'NO_NEIGHBOUR' | 'IN_COMBAT';
 
@@ -44,7 +45,8 @@ export function planBoardCrossing(
       exitSide,
       arrivalSide: arrivalSideFor(exitSide),
       restingSpot:
-        landingBehindExit(map, heroCoordinates, exitSide) ?? freeCellNearExit(map, exitSide),
+        landingBehindExit(boardCellsWithTokens(map), heroCoordinates, exitSide) ??
+        freeCellNearExit(map, exitSide),
     },
   };
 }

@@ -2,7 +2,7 @@ import { EDimension } from '../../dimensions/dimensions';
 import { describe, expect, it } from 'vitest';
 import { STATIC_DRAWINGS } from './index';
 import { validateBoardContent } from './validate-board-content';
-import { lintStaticDrawing } from '../../boards/board-linter';
+import { lintStaticDrawing } from '../../board-setup/board-linter';
 import { BOARD_ATLAS, BoardAtlasSchema, atlasExitProblems } from './atlas';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../../boards/board-size';
 import { StaticBoardDrawingSchema } from './schemas';

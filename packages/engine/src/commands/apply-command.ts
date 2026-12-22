@@ -1,4 +1,3 @@
-import { type BoardPlacementScope } from '../boards/board-dimension';
 import { stockTokenSupply } from '../inventory/stock-token-supply';
 import { isEnterableTile } from '../hero-movement/move-planner';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
@@ -14,8 +13,6 @@ import HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { ExecuteHexActionFeature } from '../features/execute-hex-action-feature';
-import { FinishPendingActionsFeature } from '../features/resource-features/finish-pending-actions-feature';
-import { WorldTickFeature } from '../features/resource-features/world-tick-feature';
 import type { IActionContext } from '../abstraction/abstract-action';
 import type { THeroToolKey } from '../content/equipment.content';
 import type { HeroState } from '../hero-movement/hero-state';
@@ -57,7 +54,6 @@ export interface HexEngineState {
   inventory?: InventoryState;
   inventoryContext?: InventoryContext;
   tokenSource?: TokenSource;
-  placementScope?: BoardPlacementScope;
 }
 
 /** Everything applyCommand needs beyond map/now — built by the caller from its own stores/ports. */
@@ -76,11 +72,6 @@ function findTile(map: HexMapModel, coordinates: IHexCoordinates): HexTileModel 
   );
 }
 
-function soleHeroId(state: HexEngineState): string | undefined {
-  const ids = Object.keys(state.heroes);
-  return ids.length === 1 ? ids[0] : undefined;
-}
-
 export function applyCommand(
   state: HexEngineState,
   command: HexEngineCommand,
@@ -90,15 +81,7 @@ export function applyCommand(
   const parsed = schema.parse(command);
   const events: DomainEvent[] = [];
   const draft: IInventoryDraft = { current: state.inventory, events: [] };
-  const emitted: DomainEvent[] = [];
-  const bound: BoundActionContext = {
-    ...ctx,
-    inventory: draft,
-    emit: (event) => emitted.push(event),
-    heroId: soleHeroId(state),
-    tokenSource: state.tokenSource,
-    placementScope: state.placementScope,
-  };
+  const bound: BoundActionContext = { ...ctx, inventory: draft };
 
   switch (parsed.type) {
     case 'KNOWLEDGE':
@@ -113,20 +96,6 @@ export function applyCommand(
     case 'START_HEX_ACTION':
       events.push(...applyStartHexAction(state, parsed, bound));
       break;
-
-    case 'FINISH_PENDING_ACTIONS': {
-      const fullCtx: IActionContext = { ...bound, map: state.map, now: parsed.payload.now };
-      const changed = new FinishPendingActionsFeature(state.map).finish(fullCtx);
-      events.push({ type: 'HEX_ACTIONS_FINISHED', payload: { changed } });
-      break;
-    }
-
-    case 'WORLD_TICK': {
-      const fullCtx: IActionContext = { ...bound, map: state.map, now: parsed.payload.now };
-      const changed = new WorldTickFeature(state.map).tick(fullCtx);
-      events.push({ type: 'WORLD_TICKED', payload: { changed } });
-      break;
-    }
 
     case 'MOVE_HERO':
       events.push(...applyMoveHero(state, parsed.payload));
@@ -180,7 +149,7 @@ export function applyCommand(
   }
 
   if (draft.current !== state.inventory) state.inventory = draft.current;
-  events.push(...draft.events, ...emitted);
+  events.push(...draft.events);
   return { state, events };
 }
 

@@ -30,14 +30,14 @@ const STATE_WRITERS: Record<string, string> = {
 };
 
 const PLACEMENT_WRITERS = [
-  'map/models/token-registry.ts placement.put',
-  'map/models/token-registry.ts placement.remove',
-  'map/models/token-registry.ts target.put',
-  'map/models/token-registry.ts this.take',
   'world/croupier.ts registry.put',
   'world/croupier.ts registryOf.take',
   'world/croupier.ts super.put',
   'world/croupier.ts super.take',
+  'world/token-registry.ts placement.put',
+  'world/token-registry.ts placement.remove',
+  'world/token-registry.ts target.put',
+  'world/token-registry.ts this.take',
 ];
 
 function sourceFiles(dir: string): string[] {

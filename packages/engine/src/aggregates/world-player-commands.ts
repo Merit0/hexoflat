@@ -101,12 +101,6 @@ export const WORLD_COMMAND_SCHEMAS = {
   WORLD_PORTAL_CLOSE: z
     .object({ type: z.literal('WORLD_PORTAL_CLOSE'), payload: z.object(onMap).strict() })
     .strict(),
-  WORLD_TICK: z
-    .object({
-      type: z.literal('WORLD_TICK'),
-      payload: z.object({ ...onMap, client: clientHint.optional() }).strict(),
-    })
-    .strict(),
 } as const;
 
 export type TWorldCommandType = keyof typeof WORLD_COMMAND_SCHEMAS;
@@ -118,7 +112,6 @@ export const MAP_BOUND_WORLD_COMMANDS = [
   'REQUEST_EFFORT_STEP',
   'ANSWER_EFFORT_STEP',
   'WORLD_ACTION',
-  'WORLD_TICK',
   'WORLD_TRAVEL',
   'WORLD_PORTAL_OPEN',
   'WORLD_PORTAL_ENTER',

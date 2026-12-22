@@ -11,7 +11,7 @@ import { deserializeWorld, serializeWorld } from '../world/server-world';
 import { travelWorld } from '../world/travel';
 import { actWorld } from '../world/world-commands';
 import { applyEffectsCommand } from './apply-effects';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { coverTestToken, testGame } from '../world/game-boards-test-setup';
 
 import { concealedTokenOn, tokenIdOn } from '../world/token-commands';

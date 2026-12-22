@@ -1,10 +1,9 @@
 import { locationDimensionSchema } from '../../dimensions/dimensions';
 import { z } from 'zod';
-import { hexobjectKeySchema } from '../content-schema';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../../boards/board-size';
 import { BiomeSchema, BoardFogSchema } from './schemas';
 
-export const STAGE_NAMES = ['form', 'relief', 'bounds', 'gates', 'objects', 'checks'] as const;
+export const STAGE_NAMES = ['form', 'relief', 'bounds', 'gates', 'checks'] as const;
 export type StageName = (typeof STAGE_NAMES)[number];
 
 export const PieceParamsSchema = z
@@ -24,7 +23,6 @@ export const RecipeSchema = z
   .strictObject({
     id: z.string().min(1),
     dimension: locationDimensionSchema,
-    foreignPlacements: z.array(hexobjectKeySchema).default([]),
     version: z.number().int().min(1).optional(),
     kind: z.enum(['static', 'generated']),
     layout: z.enum(['world', 'extended']).default('world'),
@@ -36,7 +34,6 @@ export const RecipeSchema = z
     background: z.string(),
     fog: BoardFogSchema.default('SIGHT'),
     willZone: z.enum(['paid', 'free']).optional(),
-    entryObject: hexobjectKeySchema.optional(),
     fallbackSeed: z.string().optional(),
     params: z.record(z.string(), z.unknown()).default({}),
     stages: z.strictObject({
@@ -44,7 +41,6 @@ export const RecipeSchema = z
       relief: stageSchema.default([]),
       bounds: stageSchema.default([]),
       gates: stageSchema.default([]),
-      objects: stageSchema.default([]),
       checks: stageSchema.default([]),
     }),
   })

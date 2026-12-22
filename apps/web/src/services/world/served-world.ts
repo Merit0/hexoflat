@@ -13,7 +13,7 @@ import {
 } from './board-snapshot';
 import { fetchWorldDocument } from '@/services/player/world-cache';
 import type { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
-import { HEXOBJECT_KEYS, type THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
+import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { heldItemForHint } from '@/composables/use-stop-tool-when-unequipped';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import type { WorldClientHint } from '@hexoflat/engine/world/server-ports';
@@ -136,13 +136,9 @@ export async function walkOnServerWorld(
 
 export interface ReplayDeps {
   tool: {
-    activeTool: THeroToolKey | null;
     stopTool(): void;
     clearResolvedActions(): void;
-    addTreeCut(amount: number): void;
-    collectStones(amount: number): void;
   };
-  gathering: { add(key: THexobjectKey, amount: number): void };
   events: { push(source: string, text: string, type?: 'ACTION'): void };
   hero: { hero: { name: string } };
 }
@@ -156,27 +152,9 @@ export function replayEffects(effects: WorldCommandResult['effects'], deps: Repl
       case 'clearResolvedActions':
         deps.tool.clearResolvedActions();
         break;
-      case 'setActiveTool':
-        deps.tool.activeTool = effect.key;
-        break;
-      case 'treeCut':
-        deps.tool.addTreeCut(effect.amount);
-        break;
-      case 'stones':
-        deps.tool.collectStones(effect.amount);
-        break;
-      case 'gather':
-        deps.gathering.add(effect.key, effect.amount);
-        break;
       case 'log':
         deps.events.push(effect.source || deps.hero.hero.name || 'Hero', effect.text, 'ACTION');
         break;
-      case 'heal':
-        break;
-      case 'consumeDurability':
-      case 'lockTool':
-      case 'unlockTool':
-        throw new InvalidWorldResponseError(effect);
       default:
         assertNever(effect);
     }

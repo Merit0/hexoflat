@@ -1,9 +1,10 @@
 import type { DomainEvent } from '../commands/types';
-import { delveDescentKey, delveEntryPuzzle } from '../delves/delve-level-keys';
+import { delveEntryPuzzle } from '../delves/delve-level-keys';
 import type { DelveRecord } from '../delves/delve-record';
 import {
   advanceSecretPath,
   createSecretPath,
+  hiddenDescentOf,
   secretPathFailed,
   secretPathFinished,
   secretPathRetreat,
@@ -16,7 +17,7 @@ import { placeMapObject } from '../map/object-placement';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import type { ServerWorld } from './server-world';
-import { tokenIdOn, concealedTokenOn } from './token-commands';
+import { tokenIdOn } from './token-commands';
 import { returnHexOf } from './hero-presence';
 
 export function ensureDelveEntryPuzzle(world: ServerWorld, record: DelveRecord): boolean {
@@ -24,11 +25,10 @@ export function ensureDelveEntryPuzzle(world: ServerWorld, record: DelveRecord):
   if (world.entryPuzzle || !at) return false;
   if (!record.levels.some(({ kind, mapId }) => kind === 'entry' && mapId === world.mapId))
     return false;
-  const descent = delveDescentKey(record, 'entry');
-  if (!world.map.cells.some((tile) => concealedTokenOn(world.map, tile)?.hexobjectKey === descent))
-    return false;
+  const descent = hiddenDescentOf(world.map);
+  if (!descent) return false;
   const settings = delveEntryPuzzle(record);
-  const puzzle = createSecretPath(world.map, at, settings, world.worldSeed, descent);
+  const puzzle = createSecretPath(world.map, at, descent, settings, world.worldSeed);
   if (!puzzle) throw new Error('No secret path on the entry level');
   world.entryPuzzle = puzzle;
   showSecretPathNumbers(world.map, puzzle, world.worldSeed);

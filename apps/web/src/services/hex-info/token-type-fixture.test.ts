@@ -13,7 +13,7 @@ import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
 import { i18n } from '@/i18n';
 import { collectContentLocaleKeys, getByPath } from '@/i18n/locale-keys';
 import { buildHexInfo } from './build-hex-info';
-import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { fixtureTokenId } from '@hexoflat/engine/world/token-ids-test-setup';
 
 vi.mock('@hexoflat/engine/content/content-map', async (importOriginal) => {
   const original = await importOriginal<typeof ContentMap>();

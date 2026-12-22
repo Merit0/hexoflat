@@ -11,7 +11,7 @@ import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-regis
 import type { Engagement } from '../squads/engagement';
 import { applyEffectsCommand, ApplyEffectsCommandSchema } from './apply-effects';
 import { EFFECTS, type Effect } from './registry';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { coverTestToken, putTestToken, testBoard, testCell } from '../world/game-boards-test-setup';
 import { concealedTokenOn, tokenOn } from '../world/token-commands';
 

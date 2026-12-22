@@ -1,21 +1,16 @@
 import { z } from 'zod';
-import type { IPendingTileAction } from '../abstraction/hex-tile-abstraction';
 import { Complexity } from '../enums/complexity';
-import type { IHexMapPlacement } from '../abstraction/hex-map-placement';
 import type { ISerializedHexMap, ISerializedHexTile } from '../map/models/hex-map-model';
-import { coordinateKey } from '../utils/hex-utils';
+import { coordinateKey, parseCoordinateKey } from '../utils/hex-utils';
 import { EXIT_SIDES } from './exits';
 import { TERRAIN_IDS } from './terrain';
 
 const cellKeySchema = z.string().regex(/^\d+:\d+$/);
-const isRecord = (value: unknown) =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export const boardDocumentCellSchema = z.strictObject({
   imagePath: z.string().min(1).optional(),
   isRevealed: z.literal(true).optional(),
   movementBlocked: z.literal(true).optional(),
-  pendingAction: z.custom<IPendingTileAction>(isRecord).optional(),
   terrain: z.enum(TERRAIN_IDS).optional(),
   exit: z.enum(EXIT_SIDES).optional(),
   regionId: z.string().min(1).optional(),
@@ -28,7 +23,6 @@ export const boardDocumentSchema = z.strictObject({
   width: z.number().int().nonnegative(),
   height: z.number().int().nonnegative(),
   complexity: z.enum(Complexity),
-  config: z.array(z.custom<IHexMapPlacement>(isRecord)),
   fogPolicy: z.enum(['FOG', 'ALL_REVEALED']),
   cells: z.record(cellKeySchema, boardDocumentCellSchema),
 });
@@ -48,7 +42,6 @@ function cellOf(tile: ISerializedHexTile): BoardDocumentCell {
     ...(tile.imagePath ? { imagePath: tile.imagePath } : {}),
     ...(tile.isRevealed ? { isRevealed: true as const } : {}),
     ...(tile.movementBlocked ? { movementBlocked: true as const } : {}),
-    ...(tile.pendingAction ? { pendingAction: structuredClone(tile.pendingAction) } : {}),
     ...(tile.terrain ? { terrain: tile.terrain } : {}),
     ...(tile.exit ? { exit: tile.exit } : {}),
     ...(tile.regionId ? { regionId: tile.regionId } : {}),
@@ -64,24 +57,17 @@ export function boardDocumentOf(json: ISerializedHexMap): BoardDocument {
     width: json.width,
     height: json.height,
     complexity: json.complexity,
-    config: [...structuredClone(json.config)],
     fogPolicy: json.fogPolicy ?? 'FOG',
     cells,
   };
 }
 
-function coordinatesOf(key: string): { columnIndex: number; rowIndex: number } {
-  const [columnIndex, rowIndex] = key.split(':').map(Number);
-  return { columnIndex, rowIndex };
-}
-
 function tileOf(key: string, cell: BoardDocumentCell): ISerializedHexTile {
   return {
     imagePath: cell.imagePath ?? '',
-    coordinates: coordinatesOf(key),
+    coordinates: parseCoordinateKey(key),
     isRevealed: cell.isRevealed ?? false,
     ...(cell.movementBlocked ? { movementBlocked: true } : {}),
-    pendingAction: cell.pendingAction ?? null,
     ...(cell.terrain ? { terrain: cell.terrain } : {}),
     ...(cell.exit ? { exit: cell.exit } : {}),
     ...(cell.regionId ? { regionId: cell.regionId } : {}),
@@ -96,7 +82,6 @@ export function boardJsonOf(document: BoardDocument): ISerializedHexMap {
     width: document.width,
     height: document.height,
     complexity: document.complexity,
-    config: structuredClone(document.config),
     fogPolicy: document.fogPolicy,
     tiles,
   };

@@ -4,7 +4,7 @@ import {
   EHexobjectGroup,
   type THexobject,
 } from '@hexoflat/engine/abstraction/hexobject-abstraction';
-import { parseCoordinateKey } from '@hexoflat/engine/boards/board-cell-map';
+import { parseCoordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { hexobjectKeySchema } from '@hexoflat/engine/content/content-schema';
 import { GameBoards } from '@hexoflat/engine/world/game-boards';
 import type { ServerWorld } from '@hexoflat/engine';

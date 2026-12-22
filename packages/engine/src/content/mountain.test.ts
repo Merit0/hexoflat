@@ -4,14 +4,14 @@ import { getPrototype } from './content-accessors';
 import { EHexActionType } from '../enums/hex-action-type';
 import { EHexCollision, EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { buildStaticBoard } from '../boards/build-static-board';
+import { buildStaticBoard } from '../board-setup/build-static-board';
 import { SILESIA_BOARD } from './boards/static/silesia';
 import { SILESIA_NORTH_BOARD } from './boards/static/silesia-north';
 import { initFog } from '../map/fog-service';
 import { HexObjectFactory } from '../factory/hex-object-factory';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { testGame } from '../world/game-boards-test-setup';
+import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { tokenIdOn, tokenOn } from '../world/token-commands';
+import { inTestGame } from '../world/game-boards-test-setup';
 
 describe('mountain (a rock wall you can mine through)', () => {
   const mountain = CONTENT[HEXOBJECT_KEYS.MOUNTAIN];
@@ -46,7 +46,7 @@ describe('mountain (a rock wall you can mine through)', () => {
   it.skip.each([SILESIA_BOARD, SILESIA_NORTH_BOARD])(
     '$id: interior mountains are mineable objects, border mountains stay terrain, and all are in view from the start',
     (drawing) => {
-      const { map } = buildStaticBoard(drawing, undefined, testGame());
+      const { map } = inTestGame(buildStaticBoard(drawing));
       initFog(map);
       const mineable = map.cells.filter(
         (t) => tokenOn(map, t)?.hexobjectKey === HEXOBJECT_KEYS.MOUNTAIN,
@@ -59,19 +59,4 @@ describe('mountain (a rock wall you can mine through)', () => {
       expect(border.every((t) => t.isRevealed && tokenIdOn(map, t) === null)).toBe(true);
     },
   );
-
-  it('a border mountain has no neighbour outside the shape that could be mined from beyond it', () => {
-    const { map } = buildStaticBoard(SILESIA_BOARD, undefined, testGame());
-    const mineableKeys = new Set(
-      map.cells
-        .filter((t) => tokenOn(map, t)?.hexobjectKey === HEXOBJECT_KEYS.MOUNTAIN)
-        .map((t) => `${t.coordinates.columnIndex}:${t.coordinates.rowIndex}`),
-    );
-    for (const tile of map.cells) {
-      const { columnIndex, rowIndex } = tile.coordinates;
-      const onFrameEdge =
-        columnIndex === 0 || rowIndex === 0 || columnIndex === 17 || rowIndex === 16;
-      if (onFrameEdge) expect(mineableKeys.has(`${columnIndex}:${rowIndex}`)).toBe(false);
-    }
-  });
 });

@@ -1,5 +1,4 @@
 import type { DomainEvent } from '../commands/types';
-import { revealEntryTile } from '../map/fog-service';
 import { revealHeroSight, type HeroSight } from '../map/hero-fog';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
@@ -39,6 +38,5 @@ export function revealForHero(
 ): DomainEvent[] {
   const hidden = hiddenCellsOf(world.map);
   revealHeroSight(world.map, at, sight);
-  if (reason !== 'step') revealEntryTile(world.map);
   return fogRevealedSince(world, hidden, reason);
 }

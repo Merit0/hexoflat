@@ -15,7 +15,6 @@ import {
   type WalkCommand,
 } from '@/services/world/served-world';
 import { useGameEventsStore } from '@/stores/game-events-store';
-import { useGatheringStore } from '@/stores/gathering-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { holdsMap, holdsPlace } from '@/services/world/held-map';
 import { observeMapSwaps, type MapSwap } from '@/stores/active-map-swap';
@@ -52,7 +51,6 @@ export function applyWorldResultAction(
   }
   const deps: ReplayDeps = {
     tool: useHeroToolStore(),
-    gathering: useGatheringStore(),
     events: useGameEventsStore(),
     hero,
   };

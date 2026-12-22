@@ -26,8 +26,6 @@ function available(tile: HexTileModel, restrictions: PlacementRestrictions): boo
   return (
     isTerrainPassable(tile.terrain) &&
     !tile.movementBlocked &&
-    !tile.resourceSpawner &&
-    !tile.pendingAction &&
     !tile.exit &&
     !restrictions.occupied?.some((at) => coordinateKey(at) === coordinateKey(tile.coordinates)) &&
     (restrictions.eligible?.(tile) ?? true)

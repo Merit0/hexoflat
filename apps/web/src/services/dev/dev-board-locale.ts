@@ -2,7 +2,7 @@ import { useI18n } from 'vue-i18n';
 import {
   boardRejectionCodeSchema,
   type BoardRejectionCode,
-} from '@hexoflat/engine/boards/pipeline/generation-diagnostics';
+} from '@hexoflat/engine/board-setup/pipeline/generation-diagnostics';
 import en from '@/locales/en/dev-board.json';
 import uk from '@/locales/uk/dev-board.json';
 

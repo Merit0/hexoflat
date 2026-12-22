@@ -1,18 +1,24 @@
 import HexMapModel, { type TFogPolicy } from '../map/models/hex-map-model';
-import type { TokenRegistry } from '../map/models/token-registry';
 import { HexTileModel } from '../map/models/hex-tile-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import type { ResolvedCell } from './resolved-cell';
+import type { ExitSide } from './exits';
+import type { TerrainId } from './terrain';
+
+export interface AssembledCell {
+  readonly exists: boolean;
+  readonly terrain?: TerrainId;
+  readonly exit?: ExitSide;
+  readonly regionId?: string;
+}
 
 export interface AssembleHexMapInput {
   boardId: string;
   mapId: string;
-  tokens: TokenRegistry;
   boardColumns: number;
   boardRows: number;
   background: string;
   fogPolicy?: TFogPolicy;
-  cellAt: (coord: IHexCoordinates) => ResolvedCell;
+  cellAt: (coord: IHexCoordinates) => AssembledCell;
 }
 
 export function assembleHexMapModel(input: AssembleHexMapInput): HexMapModel {
@@ -38,14 +44,12 @@ export function assembleHexMapModel(input: AssembleHexMapInput): HexMapModel {
     }
   }
 
-  return input.tokens.adopt(
-    new HexMapModel({
-      id: input.boardId,
-      mapId: input.mapId,
-      width: input.boardColumns,
-      height: input.boardRows,
-      fogPolicy: input.fogPolicy,
-      cells: tiles,
-    }),
-  );
+  return new HexMapModel({
+    id: input.boardId,
+    mapId: input.mapId,
+    width: input.boardColumns,
+    height: input.boardRows,
+    fogPolicy: input.fogPolicy,
+    cells: tiles,
+  });
 }

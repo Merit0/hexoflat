@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { emptyInventoryState } from '../inventory/inventory-state';
-import { countItem } from '../inventory/plan-stock';
-import { toAggregate } from '../inventory/inventory-adapter';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { EHexActionType } from '../enums/hex-action-type';
 import { EHexCollision } from '../abstraction/hexobject-abstraction';
@@ -13,13 +11,12 @@ import {
   deserializeWorld,
   serializeWorld,
   stepWorld,
-  tickWorld,
   type ServerWorld,
   type WorldRun,
 } from './index';
 import { createServerWorld } from './hero-presence-test-setup';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { fixtureTokenId } from './token-ids-test-setup';
 
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenIdOn, tokenOn } from './token-commands';
@@ -187,40 +184,6 @@ describe('an action on the server map', () => {
     now: 1_000,
   });
 
-  it('starts, finishes by the server clock and puts the loot into the inventory that was passed in', () => {
-    const { world, spot } = worldWithBottle();
-    const started = actWorld(run(world), take(spot));
-    if (!started.ok) throw new Error(started.code);
-    expect(started.events.some((e) => e.type === 'HEX_ACTION_STARTED')).toBe(true);
-    expect(countItem(toAggregate(started.inventory), HEXOBJECT_KEYS.HEALTH_BOTTLE)).toBe(0);
-
-    const later = tickWorld({
-      ...run(started.world, 60_000),
-      inventory: started.inventory,
-      progress: started.progress,
-    });
-    if (!later.ok) throw new Error(later.code);
-    expect(countItem(toAggregate(later.inventory), HEXOBJECT_KEYS.HEALTH_BOTTLE)).toBe(1);
-    const emptied = later.world.map.cells.find(
-      (t) =>
-        t.coordinates.columnIndex === spot.columnIndex && t.coordinates.rowIndex === spot.rowIndex,
-    );
-    expect(emptied ? tokenOn(later.world.map, emptied) : undefined).toBeNull();
-  });
-
-  it('does nothing before the action is due', () => {
-    const { world, spot } = worldWithBottle();
-    const started = actWorld(run(world), take(spot));
-    if (!started.ok) throw new Error(started.code);
-    const early = tickWorld({
-      ...run(started.world, 1_001),
-      inventory: started.inventory,
-      progress: started.progress,
-    });
-    if (!early.ok) throw new Error(early.code);
-    expect(countItem(toAggregate(early.inventory), HEXOBJECT_KEYS.HEALTH_BOTTLE)).toBe(0);
-  });
-
   it('refuses a hex that is not beside the hero, with nothing changed', () => {
     const { world } = worldWithBottle();
     const far = { columnIndex: 0, rowIndex: 0 };
@@ -231,27 +194,5 @@ describe('an action on the server map', () => {
     const { world, spot } = worldWithBottle();
     const outcome = actWorld(run(world), { ...take(spot), actionType: EHexActionType.MINE });
     expect(outcome).toMatchObject({ ok: false });
-  });
-});
-
-describe('a rest at a fire across commands', () => {
-  it('keeps the pending USE action when the world is saved and loaded', () => {
-    const world = createServerWorld('camping', 'map-rest', SEED, HERO, NO_GEAR, testGame());
-    const tile = world.map.cells.find((t) => t.isRevealed && tokenIdOn(world.map, t) === null)!;
-    tile.pendingAction = {
-      type: EHexActionType.USE,
-      startedAt: 1,
-      endsAt: 2,
-      hexobjectKey: HEXOBJECT_KEYS.FIREPLACE,
-      cancelled: false,
-      meta: { healAmount: 1 },
-    };
-    const loaded = deserializeWorld(serializeWorld(world), testGame());
-    const same = loaded.map.cells.find(
-      (t) =>
-        t.coordinates.columnIndex === tile.coordinates.columnIndex &&
-        t.coordinates.rowIndex === tile.coordinates.rowIndex,
-    );
-    expect(same?.pendingAction?.type).toBe(EHexActionType.USE);
   });
 });

@@ -1,16 +1,12 @@
 import type HexMapModel from '../map/models/hex-map-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { ExitSide } from '../boards/exits';
-import {
-  anyFreeCell,
-  arrivalCellAt,
-  freeCellNearExit,
-  freeCellNearObject,
-} from '../boards/board-queries';
+import { anyFreeCell, arrivalCellAt, freeCellNearExit } from '../boards/board-queries';
 import { isLocationKey, locationRow } from '../registry/location-key';
 import { MapRegistry, type LocationKey } from '../registry/world-map-registry';
 import type { RandomNumberGenerator } from '../utils/random';
 import { tileTransitionContract, transitionNamedBoard } from '../map/transition-contract-of';
+import { freeCellNearObject } from './token-cells';
 import { boardCellsWithTokens, tokenOn } from './token-commands';
 
 export function findEntryHex(

@@ -6,7 +6,7 @@ import {
   boardDocumentSchema,
   boardJsonOf,
 } from '../boards/board-document';
-import { boardGenerationSchema } from '../boards/pipeline/generation-diagnostics';
+import { boardGenerationSchema } from '../board-setup/pipeline/generation-diagnostics';
 import { CONTENT_VERSION } from '../content/content-version';
 import { entryPuzzleStateSchema } from '../delves/secret-path';
 
@@ -72,7 +72,7 @@ export function readBoardWorld(
   const map = boardFromJson(
     boardJsonOf(doc.board),
     { id: doc.mapId, mapId: doc.locationKey },
-    { keepUseActions: true, tokens: game.tokens },
+    game.tokens,
   );
   restoreStacks(map, stacks, (reason) => {
     throw new BoardDocumentError(reason);

@@ -2,15 +2,10 @@ import type { SecretPathNumber } from './hex-tile-model';
 import { Complexity } from '../../enums/complexity';
 import { HexTileModel } from './hex-tile-model';
 import { plainCopy } from '../../utils/plain-copy';
-import { IHexMapPlacement } from '../../abstraction/hex-map-placement';
 import { IHexCoordinates } from '../interfaces/hex-tile-config-interface';
 import type { RouteName } from '../route-name';
-import type { IHexResourceSpawner } from '../../abstraction/hex-resource-spawner';
-import type { IPendingTileAction } from '../../abstraction/hex-tile-abstraction';
-import { EHexActionType } from '../../enums/hex-action-type';
 import { DEFAULT_TERRAIN, type TerrainId } from '../../boards/terrain';
 import type { ExitSide } from '../../boards/exits';
-import { SaveDocumentInvalidError } from '../../world/save-document-error';
 export type TFogPolicy = 'FOG' | 'ALL_REVEALED';
 
 export interface ISerializedHexTile {
@@ -19,16 +14,10 @@ export interface ISerializedHexTile {
   coordinates?: IHexCoordinates;
   isRevealed?: boolean;
   movementBlocked?: boolean;
-  resourceSpawner?: IHexResourceSpawner | null;
-  pendingAction?: IPendingTileAction | null;
   terrain?: TerrainId;
   exit?: ExitSide;
   regionId?: string;
   secretPathNumber?: SecretPathNumber;
-}
-
-export interface BoardJsonOptions {
-  keepUseActions?: boolean;
 }
 
 export interface ISerializedHexMap {
@@ -36,7 +25,6 @@ export interface ISerializedHexMap {
   width: number;
   height: number;
   complexity: Complexity;
-  config: readonly IHexMapPlacement[];
   tiles: ISerializedHexTile[];
   fogPolicy?: TFogPolicy;
 }
@@ -51,7 +39,6 @@ export interface BoardSpec extends BoardIdentity {
   readonly width: number;
   readonly height: number;
   readonly complexity?: Complexity;
-  readonly config?: readonly IHexMapPlacement[];
   readonly fogPolicy?: TFogPolicy;
   readonly cells: readonly HexTileModel[];
 }
@@ -63,7 +50,6 @@ export default class HexMapModel {
   readonly width: number;
   readonly height: number;
   readonly complexity: Complexity;
-  readonly config: readonly IHexMapPlacement[];
   readonly fogPolicy: TFogPolicy;
   readonly cells: readonly HexTileModel[];
 
@@ -74,7 +60,6 @@ export default class HexMapModel {
     this.width = spec.width;
     this.height = spec.height;
     this.complexity = spec.complexity ?? Complexity.NORMAL;
-    this.config = [...(spec.config ?? [])];
     this.fogPolicy = spec.fogPolicy ?? 'FOG';
     this.cells = [...spec.cells];
   }
@@ -92,7 +77,6 @@ export default class HexMapModel {
       width: this.width,
       height: this.height,
       complexity: this.complexity,
-      config: this.config,
       fogPolicy: this.fogPolicy,
       tiles: this.cells.map((t) => ({
         imagePath: t.hexBackgroundImagePath,
@@ -100,8 +84,6 @@ export default class HexMapModel {
         coordinates: t.coordinates,
         isRevealed: t.isRevealed,
         ...(t.movementBlocked ? { movementBlocked: true } : {}),
-        resourceSpawner: t.resourceSpawner,
-        pendingAction: t.pendingAction,
         ...(t.terrain === DEFAULT_TERRAIN ? {} : { terrain: t.terrain }),
         ...(t.exit ? { exit: t.exit } : {}),
         ...(t.regionId ? { regionId: t.regionId } : {}),
@@ -110,34 +92,24 @@ export default class HexMapModel {
     });
   }
 
-  static fromJSON(
-    raw: ISerializedHexMap,
-    identity: BoardIdentity,
-    options: BoardJsonOptions = {},
-  ): HexMapModel {
+  static fromJSON(raw: ISerializedHexMap, identity: BoardIdentity): HexMapModel {
     return new HexMapModel({
       ...identity,
       name: raw.name,
       width: raw.width,
       height: raw.height,
       complexity: raw.complexity,
-      config: raw.config,
       fogPolicy: raw.fogPolicy,
-      cells: raw.tiles.map((saved) => tileFromJSON(saved, options)),
+      cells: raw.tiles.map(tileFromJSON),
     });
   }
 }
 
-function tileFromJSON(saved: ISerializedHexTile, options: BoardJsonOptions): HexTileModel {
-  if ('encounter' in saved || 'hexobject' in saved || 'hiddenObject' in saved || !saved.coordinates)
-    throw new SaveDocumentInvalidError('serialized board cell');
+function tileFromJSON(saved: ISerializedHexTile): HexTileModel {
   const tile = new HexTileModel(saved);
-  const dropped = saved.pendingAction?.type === EHexActionType.USE && !options.keepUseActions;
   tile.isRevealed = saved.isRevealed ?? false;
   tile.hexBackgroundImagePath = saved.imagePath ?? '';
   tile.movementBlocked = saved.movementBlocked ?? false;
-  tile.resourceSpawner = saved.resourceSpawner ?? null;
-  tile.pendingAction = dropped ? null : (saved.pendingAction ?? null);
   tile.secretPathNumber = saved.secretPathNumber;
   return tile;
 }

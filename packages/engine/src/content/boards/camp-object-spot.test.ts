@@ -1,16 +1,15 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { buildStaticBoard } from '../../boards/build-static-board';
+import { buildStaticBoard } from '../../board-setup/build-static-board';
 import { HEXOBJECT_KEYS } from '../../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors, hexDistance } from '../../utils/hex-utils';
 import { campObjectSpots, standsNextToCampObject } from './camp-object-spot';
 import { CAMPING_BOARD } from './static/camping';
-import { testGame } from '../../world/game-boards-test-setup';
 import { tokenOn } from '../../world/token-commands';
 
 const CHEST = HEXOBJECT_KEYS.STASH_CHEST;
 
 function chestOnTheBuiltCamp() {
-  const { map } = buildStaticBoard(CAMPING_BOARD, undefined, testGame());
+  const { map } = buildStaticBoard(CAMPING_BOARD);
   const tile = map.cells.find((candidate) => tokenOn(map, candidate)?.hexobjectKey === CHEST);
   if (!tile) throw new Error('the camp drawing has no stash chest');
   return tile.coordinates;
@@ -44,7 +43,7 @@ describe.skip('standsNextToCampObject', () => {
   });
 
   it('is false two hexes away from the chest @needs-tokens:drawn', () => {
-    const { map } = buildStaticBoard(CAMPING_BOARD, undefined, testGame());
+    const { map } = buildStaticBoard(CAMPING_BOARD);
     const twoAway = map.cells
       .map((tile) => tile.coordinates)
       .filter((hex) => hexDistance(hex, chest) === 2);

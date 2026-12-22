@@ -1,16 +1,12 @@
 import type { EHexobjectGroup, THexobject } from '../abstraction/hexobject-abstraction';
 import HexMapModel, {
   type BoardIdentity,
-  type BoardJsonOptions,
   type ISerializedHexMap,
 } from '../map/models/hex-map-model';
-import {
-  BoardNotLoadedError,
-  TokenIdTakenError,
-  TokenRegistry,
-} from '../map/models/token-registry';
+import { BoardNotLoadedError, TokenIdTakenError, TokenRegistry } from './token-registry';
 import { TokenEventSink } from './token-events';
 import { Croupier } from './croupier';
+import { SaveDocumentInvalidError } from './save-document-error';
 
 export interface LoadedBoard {
   mapId: string;
@@ -100,11 +96,17 @@ export function croupierOf(map: HexMapModel): Croupier {
   return GameBoards.ofBoard(map).croupier;
 }
 
+function assertCellsWithoutTokens({ tiles }: ISerializedHexMap): void {
+  for (const cell of tiles)
+    if ('encounter' in cell || 'hexobject' in cell || 'hiddenObject' in cell || !cell.coordinates)
+      throw new SaveDocumentInvalidError('serialized board cell');
+}
+
 export function boardFromJson(
   raw: ISerializedHexMap,
   identity: BoardIdentity,
-  options: BoardJsonOptions & { tokens: TokenRegistry },
+  tokens: TokenRegistry,
 ): HexMapModel {
-  const { tokens, ...rest } = options;
-  return tokens.adopt(HexMapModel.fromJSON(raw, identity, rest));
+  assertCellsWithoutTokens(raw);
+  return tokens.adopt(HexMapModel.fromJSON(raw, identity));
 }

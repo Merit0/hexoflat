@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { hashStaticDrawing } from '../boards/drawing-hash';
+import { hashStaticDrawing } from '../board-setup/drawing-hash';
 import {
   applyStaticBoardState,
   staticBoardChangesOf,
@@ -129,6 +129,8 @@ function loadStaticWorld(
   const drawing = definition.staticDrawing;
   if (!drawing) throw new BoardDocumentError('missing static drawing');
   const drawingChanged = doc.board.schemaVersion !== hashStaticDrawing(drawing);
+  const created = definition.create({ boardId: mapId, seed: worldSeed });
+  game.tokens.adopt(created.map);
   const { map, descriptor } = buildServerWorld(
     {
       locationKey,
@@ -136,13 +138,13 @@ function loadStaticWorld(
       worldSeed,
       sight: { equip: {} },
     },
-    definition.create({ boardId: mapId, seed: worldSeed, game }),
+    created,
   );
   const dropMissing = (reason: string) => {
     if (!drawingChanged) throw new BoardDocumentError(reason);
     drop(reason);
   };
-  applyStaticBoardState(map, doc.board, dropMissing);
+  applyStaticBoardState(map, doc.board);
   restoreStacks(map, stacks, dropMissing);
   const { dropContext } = doc;
   const { entryPuzzle } = doc;

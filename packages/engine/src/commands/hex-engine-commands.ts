@@ -34,22 +34,6 @@ export const StartHexActionCommandSchema = z.object({
 });
 export type StartHexActionCommand = z.infer<typeof StartHexActionCommandSchema>;
 
-export const FinishPendingActionsCommandSchema = z.object({
-  type: z.literal('FINISH_PENDING_ACTIONS'),
-  payload: z.object({
-    now: z.number(),
-  }),
-});
-export type FinishPendingActionsCommand = z.infer<typeof FinishPendingActionsCommandSchema>;
-
-export const WorldTickCommandSchema = z.object({
-  type: z.literal('WORLD_TICK'),
-  payload: z.object({
-    now: z.number(),
-  }),
-});
-export type WorldTickCommand = z.infer<typeof WorldTickCommandSchema>;
-
 export const MoveHeroCommandSchema = z.object({
   type: z.literal('MOVE_HERO'),
   payload: z.object({
@@ -107,8 +91,6 @@ export type EnterPortalCommand = z.infer<typeof EnterPortalCommandSchema>;
 
 export type HexEngineCommand =
   | StartHexActionCommand
-  | FinishPendingActionsCommand
-  | WorldTickCommand
   | MoveHeroCommand
   | CrossExitCommand
   | KnowledgeCommand
@@ -125,8 +107,6 @@ export const HEX_ENGINE_COMMAND_SCHEMAS: Record<
   z.ZodType<HexEngineCommand>
 > = {
   START_HEX_ACTION: StartHexActionCommandSchema,
-  FINISH_PENDING_ACTIONS: FinishPendingActionsCommandSchema,
-  WORLD_TICK: WorldTickCommandSchema,
   MOVE_HERO: MoveHeroCommandSchema,
   CROSS_EXIT: CrossExitCommandSchema,
   KNOWLEDGE: KnowledgeCommandSchema,

@@ -4,7 +4,7 @@ import type { THexobjectKey } from '../registry/hexobjects-registry';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import HexMapModel, { type BoardSpec } from '../map/models/hex-map-model';
 import { HexTileModel } from '../map/models/hex-tile-model';
-import type { TokenRegistry } from '../map/models/token-registry';
+import type { TokenRegistry } from './token-registry';
 import { coordinateKey } from '../utils/hex-utils';
 import { GameBoards, croupierOf } from './game-boards';
 import type { TokenPlacement } from './croupier';
@@ -40,6 +40,11 @@ export function coverTestToken(map: HexMapModel, tile: HexTileModel, token: THex
   token.concealed = true;
   placed(croupierOf(map).placeToken(map, tile.coordinates, token), token.hexobjectKey);
   if (top) placed(croupierOf(map).placeToken(map, tile.coordinates, top), top.hexobjectKey);
+}
+
+export function inTestGame<T extends { map: HexMapModel }>(board: T): T {
+  testTokens().adopt(board.map);
+  return board;
 }
 
 function placed(result: TokenPlacement, key: string): void {

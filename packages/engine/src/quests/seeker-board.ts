@@ -1,10 +1,9 @@
 import { z } from 'zod';
 import { boardDocumentOf, boardDocumentSchema } from '../boards/board-document';
-import { parseCoordinateKey } from '../boards/board-cell-map';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../boards/board-size';
 import { Complexity } from '../enums/complexity';
 import { LOCATION_KEYS } from '../registry/location-key';
-import { coordinateKey } from '../utils/hex-utils';
+import { coordinateKey, parseCoordinateKey } from '../utils/hex-utils';
 import type { GameBoards } from '../world/game-boards';
 import { carryHero } from '../world/hero-presence';
 import { openBoard } from '../world/open-board';
@@ -53,7 +52,6 @@ export function createSeekerBoard(
       height: BOARD_ROWS,
       complexity: Complexity.NORMAL,
       fogPolicy: 'FOG',
-      config: [],
       cells: Object.fromEntries(
         field.tiles.map(({ hex, terrain }) => [coordinateKey(hex), { terrain }]),
       ),

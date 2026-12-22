@@ -4,8 +4,8 @@ import type { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
 import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
-import { FOG_NONE_RECIPE } from '@hexoflat/engine/boards/fog-none-fixtures';
-import { runBoardPipeline } from '@hexoflat/engine/boards/pipeline/run-board-pipeline';
+import { FOG_NONE_RECIPE } from '@hexoflat/engine/world/fog-none-test-setup';
+import { runBoardPipeline } from '@hexoflat/engine/board-setup/pipeline/run-board-pipeline';
 import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
 import {
   buildServerWorld,
@@ -17,7 +17,7 @@ import { createTestKit, type TestKit } from '../player/player-test-kit';
 import { readStoredWorld, onHeldMap, placeHeroIn, serializeWorld } from './world-test-support';
 import { saveWorldDocument } from './world-documents';
 import { WorldService } from './world.service';
-import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { inTestGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import { concealedTokenOn, tokenIdOn } from '@hexoflat/engine/world/token-commands';
 
 const dbAvailable = inject('dbAvailable');
@@ -225,12 +225,13 @@ describe.skipIf(!dbAvailable)('fog on delve boards (real Postgres)', () => {
         worldSeed,
         sight: NO_GEAR,
       },
-      runBoardPipeline(FOG_NONE_RECIPE, {
-        boardId: FOG_NONE_RECIPE.id,
-        seed: worldSeed,
-        params: { tier: 1 },
-        game: testGame(),
-      }),
+      inTestGame(
+        runBoardPipeline(FOG_NONE_RECIPE, {
+          boardId: FOG_NONE_RECIPE.id,
+          seed: worldSeed,
+          params: { tier: 1 },
+        }),
+      ),
     );
     await saveHeld(player, none);
     return player;

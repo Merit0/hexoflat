@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { BoardNotLoadedError } from '../map/models/token-registry';
+import { fixtureTokenId } from './token-ids-test-setup';
+import { BoardNotLoadedError } from './token-registry';
 import { coverTestToken, putTestToken, testBoard, testGame } from './game-boards-test-setup';
 import { concealedTokenOn, tokenIdOn, tokenOn } from './token-commands';
 

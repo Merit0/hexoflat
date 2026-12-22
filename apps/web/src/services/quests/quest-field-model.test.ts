@@ -1,4 +1,3 @@
-import { tokenOn } from '@hexoflat/engine/world/token-commands';
 import { describe, expect, it } from 'vitest';
 import { TREASURE_SEEKER_MAP_KEY } from '@hexoflat/engine/registry/quest-map-key';
 import type { QuestProjection } from '@hexoflat/engine/quests/projection';
@@ -21,11 +20,7 @@ function boardOf(field: ReturnType<typeof createTreasureField>) {
     mapId: TREASURE_SEEKER_MAP_KEY,
     floor: [...field.floor],
     exit: field.exit,
-    border: field.map.cells.flatMap((tile) => {
-      if (tile.regionId !== 'border') return [];
-      const token = tokenOn(field.map, tile);
-      return token ? [{ hex: tile.coordinates, objectKey: token.hexobjectKey }] : [];
-    }),
+    border: [],
   };
 }
 function projection(overrides: Partial<QuestProjection> = {}): QuestProjection {
@@ -84,10 +79,9 @@ describe('reviewed numbers on map hexes', () => {
 describe('quest field model', () => {
   it('projects server border tokens for hover and keeps blockers off the playable field', () => {
     const field = createTreasureField('border-a');
-    const exitKey = coordinateKey(field.exit);
+    const inside = new Set([...field.floor, field.exit].map(coordinateKey));
     const blocker = field.map.cells.find(
-      ({ coordinates, regionId }) =>
-        regionId === 'border' && coordinateKey(coordinates) !== exitKey,
+      ({ coordinates }) => !inside.has(coordinateKey(coordinates)),
     )!.coordinates;
     const run = projection({
       board: {

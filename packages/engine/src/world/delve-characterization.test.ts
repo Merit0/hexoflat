@@ -13,7 +13,7 @@ import { createServerWorld } from './hero-presence-test-setup';
 import { travelWorld, type TravelRun } from './travel';
 import { stepWorld } from './world-commands';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { fixtureTokenId } from './token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
 import { tokenIdOn } from './token-commands';
 

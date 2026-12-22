@@ -13,7 +13,7 @@ import { z } from 'zod';
 import {
   boardGenerationSchema,
   projectBoardGeneration,
-} from '@hexoflat/engine/boards/pipeline/generation-diagnostics';
+} from '@hexoflat/engine/board-setup/pipeline/generation-diagnostics';
 import { JwtAuthGuard, type AuthenticatedRequest } from '../auth/jwt-auth.guard';
 import { DB, type Db } from '../db/db.module';
 import { findActiveExpedition } from '../expedition/expedition-store';

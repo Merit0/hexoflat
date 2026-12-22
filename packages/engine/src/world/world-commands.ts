@@ -5,8 +5,7 @@ import type { DomainEvent } from '../commands/types';
 import type { HeroState } from '../hero-movement/hero-state';
 import { isEnterableTile } from '../hero-movement/move-planner';
 import type { InventoryState } from '../inventory/inventory-state';
-import { applyToolWear, heldToolFor } from '../inventory/apply-inventory';
-import type { THeroToolKey } from '../content/equipment.content';
+import { heldToolFor } from '../inventory/apply-inventory';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { carriedDelveKey, consumeDelveKey } from '../delves/delve-keys';
 import { openDelveAt } from '../delves/delve-record';
@@ -20,7 +19,6 @@ import {
 } from '../aggregates/execute-progress-command';
 import type { KnowledgeCommand } from '../knowledge/commands';
 import type { Presence, ProgressState } from '../aggregates/progress-state';
-import { HERO_BASE_HEALTH, HeroModel } from '../models/hero-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { revealForHero } from './hero-sight-reveal';
 import { MapRegistry } from '../registry/world-map-registry';
@@ -57,12 +55,7 @@ export type WorldOutcome =
       code: string;
       events: DomainEvent[];
       effects: WorldEffect[];
-      inventory?: InventoryState;
     };
-
-export function heroModelOf(progress: ProgressState): HeroModel {
-  return new HeroModel().setMaxHealth(HERO_BASE_HEALTH).restoreHealth(progress.health);
-}
 
 export function heroOf(run: WorldRun): HeroState | null {
   return heroAt(run, heroCellOf(run.world));
@@ -102,7 +95,6 @@ export function stateOf(run: WorldRun, hero: HeroState): HexEngineState {
     knowledge: run.progress.knowledge,
     knowledgeContext: serverKnowledgeContext(presenceAt(run.world, hero)),
     location: locationOf(run.world),
-    placementScope: MapRegistry.get(run.world.locationKey).recipe,
     inventory: run.inventory,
     inventoryContext: { stashOpen: false, battleOpen: false },
     engagement: run.world.engagement ?? undefined,
@@ -111,26 +103,6 @@ export function stateOf(run: WorldRun, hero: HeroState): HexEngineState {
       sourceId: run.world.mapId,
       dropContext: worldDropContext(run.world),
     },
-  };
-}
-
-export function tickWorld(run: WorldRun): WorldOutcome {
-  const hero = heroOf(run);
-  if (!hero) return refuse('NO_POSITION');
-  const world: ServerWorld = { ...run.world, map: run.world.map };
-  const progress = structuredClone(run.progress);
-  const state = stateOf({ ...run, world, progress }, hero);
-  const model = heroModelOf(progress);
-  const { ctx, effects } = createRecordingPorts(run.client, model);
-  const { events } = applyCommand(state, { type: 'WORLD_TICK', payload: { now: run.now } }, ctx);
-  progress.health = model.healthState();
-  return {
-    ok: true,
-    world,
-    progress,
-    inventory: state.inventory ?? run.inventory,
-    events,
-    effects,
   };
 }
 
@@ -324,21 +296,8 @@ function actPlayer(
   const progress = structuredClone(run.progress);
   const inventory = structuredClone(run.inventory);
   const state = stateOf({ ...run, world, progress, inventory }, hero);
-  const model = heroModelOf(progress);
-  const wear: number[] = [];
-  let probe = inventory;
   const toolKey = held?.item.key ?? HEXOBJECT_KEYS.HAND;
-  const { ctx, effects } = createRecordingPorts(run.client, model, {
-    key: toolKey as THeroToolKey,
-    itemId: held?.item.id,
-    wear: (pct) => {
-      if (!held) return true;
-      const result = applyToolWear(probe, held.slot, pct);
-      probe = result.inventory;
-      wear.push(pct);
-      return result.usable;
-    },
-  });
+  const { ctx, effects } = createRecordingPorts();
   const { events } = applyCommand(
     state,
     {
@@ -347,21 +306,8 @@ function actPlayer(
     },
     ctx,
   );
-  for (const pct of wear) {
-    if (!held) break;
-    const result = applyToolWear(state.inventory ?? inventory, held.slot, pct);
-    state.inventory = result.inventory;
-    events.push(...result.events);
-  }
   if (events.some((event) => event.type === 'HEX_ACTION_START_REJECTED')) {
-    const changed = wear.length > 0 && state.inventory !== inventory ? state.inventory : null;
-    return {
-      ok: false,
-      code: 'ACTION_REJECTED',
-      events,
-      effects,
-      ...(changed ? { inventory: changed } : {}),
-    };
+    return refuse('ACTION_REJECTED', events, effects);
   }
   if (key) {
     const unlocked = applyEffectsCommand(state, {
@@ -377,7 +323,6 @@ function actPlayer(
     stepHero(world, stands);
     if (progress.presence) progress.presence = presenceOn(world);
   }
-  progress.health = model.healthState();
   return {
     ok: true,
     world,

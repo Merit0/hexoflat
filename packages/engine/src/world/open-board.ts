@@ -1,6 +1,7 @@
-import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
+import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import type { BoardRecipeInput } from '../content/boards/recipe-schema';
 import type { HeroSight } from '../map/hero-fog';
+import type HexMapModel from '../map/models/hex-map-model';
 import { locationRow, type LocationKey } from '../registry/location-key';
 import { MapRegistry } from '../registry/world-map-registry';
 import { assertNever } from '../utils/assert-never';
@@ -94,6 +95,11 @@ function sourceMapIdOf(source: Exclude<BoardSource, VisitSource>): string | null
   return typeof mapId === 'string' ? mapId : null;
 }
 
+function registered<T extends { map: HexMapModel }>(game: GameBoards, board: T): T {
+  game.tokens.adopt(board.map);
+  return board;
+}
+
 function openInto(
   source: Exclude<BoardSource, VisitSource>,
   ctx: OpenBoardContext,
@@ -105,20 +111,17 @@ function openInto(
       const { locationKey, mapId, worldSeed } = source;
       return buildServerWorld(
         { locationKey, mapId, worldSeed, sight },
-        MapRegistry.get(locationKey).create({ boardId: mapId, seed: worldSeed, game }),
+        registered(game, MapRegistry.get(locationKey).create({ boardId: mapId, seed: worldSeed })),
       );
     }
     case 'RECIPE': {
       const { locationKey, mapId, worldSeed, recipe, params, pipelineVersion } = source;
       return buildServerWorld(
         { locationKey, mapId, worldSeed, sight },
-        runBoardPipeline(recipe, {
-          boardId: mapId,
-          seed: worldSeed,
-          params,
-          pipelineVersion,
+        registered(
           game,
-        }),
+          runBoardPipeline(recipe, { boardId: mapId, seed: worldSeed, params, pipelineVersion }),
+        ),
       );
     }
     case 'STORED':
@@ -141,11 +144,7 @@ function openVisitBoard(source: VisitSource, game: GameBoards): ServerWorld {
     worldSeed,
     owner: 'VISIT',
     descriptor: null,
-    map: boardFromJson(
-      boardJsonOf(board),
-      { id: mapId, mapId: locationKey },
-      { keepUseActions: true, tokens: into.tokens },
-    ),
+    map: boardFromJson(boardJsonOf(board), { id: mapId, mapId: locationKey }, into.tokens),
     heroCoordinates: null,
     engagement: null,
   }));

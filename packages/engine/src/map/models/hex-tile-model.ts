@@ -1,7 +1,5 @@
 import { IHexCoordinates } from '../interfaces/hex-tile-config-interface';
 import { RouteName } from '../route-name';
-import { IHexResourceSpawner } from '../../abstraction/hex-resource-spawner';
-import { IPendingTileAction } from '../../abstraction/hex-tile-abstraction';
 import { DEFAULT_TERRAIN, type TerrainId } from '../../boards/terrain';
 import type { ExitSide } from '../../boards/exits';
 
@@ -17,8 +15,6 @@ export interface IHexTile {
   movementBlocked?: boolean;
   readonly coordinates: Readonly<IHexCoordinates>;
   coordinatesToString(): string;
-  resourceSpawner: IHexResourceSpawner | null;
-  pendingAction: IPendingTileAction | null;
   readonly terrain?: TerrainId;
   readonly exit?: ExitSide;
   readonly regionId?: string;
@@ -32,8 +28,6 @@ export class HexTileModel implements IHexTile {
   private _tileKey: RouteName | null = null;
   private _isRevealed = false;
   private _hexBackgroundImagePath: string = '';
-  private _resourceSpawner: IHexResourceSpawner | null = null;
-  private _pendingAction: IPendingTileAction | null = null;
 
   readonly coordinates: Readonly<IHexCoordinates>;
   readonly terrain: TerrainId;
@@ -83,22 +77,6 @@ export class HexTileModel implements IHexTile {
 
   set hexBackgroundImagePath(imagPath: string) {
     this._hexBackgroundImagePath = imagPath;
-  }
-
-  get resourceSpawner(): IHexResourceSpawner | null {
-    return this._resourceSpawner;
-  }
-
-  set resourceSpawner(resourceSpawner: IHexResourceSpawner | null) {
-    this._resourceSpawner = resourceSpawner;
-  }
-
-  get pendingAction(): IPendingTileAction | null {
-    return this._pendingAction;
-  }
-
-  set pendingAction(pendingAction: IPendingTileAction | null) {
-    this._pendingAction = pendingAction;
   }
 
   coordinatesToString(): string {

@@ -103,11 +103,7 @@ export function holdLocalWorld(held: {
     ...stored,
     mapId: held.mapId,
     owner: boardOwnerOf(null, held.locationKey),
-    map: boardFromJson(
-      held.map.toJSON(),
-      { id: held.mapId, mapId: held.map.mapId },
-      { keepUseActions: true, tokens: testTokens() },
-    ),
+    map: boardFromJson(held.map.toJSON(), { id: held.mapId, mapId: held.map.mapId }, testTokens()),
     descriptor: null,
     heroCoordinates: held.heroCoordinates ? { ...held.heroCoordinates } : null,
     engagement: null,

@@ -236,7 +236,7 @@ describe('generated quest execution and persistence', () => {
   it('loads old active quests and round trips the exact generated definition by offer ID', () => {
     const empty = emptyProgressState(input.heroId);
     const active = { questId: 'woodcutter', state: 'active' as const, progress: 0 };
-    const old = readAggregate('progress', 17, { ...empty, quests: { active: [active], done: {} } });
+    const old = readAggregate('progress', 18, { ...empty, quests: { active: [active], done: {} } });
     expect(questDefinitionFor(old.quests, active.questId)).toBe(ALL_QUESTS.woodcutter);
     const offer = generateQuestOffers(input, { profiles: [wood] }).find(
       ({ variantId }) => variantId === 'evening-kindling',

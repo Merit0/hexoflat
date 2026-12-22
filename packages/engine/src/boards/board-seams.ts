@@ -1,6 +1,5 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import type HexMapModel from '../map/models/hex-map-model';
-import { canEnter, HERO_ARRIVAL } from './board-queries';
+import { canEnter, HERO_ARRIVAL, cellIndexOf, type BoardCells } from './board-queries';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { parseBoardRows } from './board-rows';
 import {
@@ -12,7 +11,6 @@ import {
   WATER_SYMBOL,
 } from './board-symbols';
 import { OPPOSITE_SIDE, type ExitSide } from './exits';
-import { boardCellsWithTokens } from '../world/token-commands';
 
 const SEAM_SYMBOLS = new Set([
   EXIT_SYMBOL,
@@ -108,24 +106,29 @@ function inwardNeighbours(at: IHexCoordinates, side: ExitSide): IHexCoordinates[
 }
 
 export function landingBehindExit(
-  map: HexMapModel,
+  board: BoardCells,
   gate: IHexCoordinates,
   side: ExitSide,
 ): IHexCoordinates | null {
-  const byKey = new Map(map.cells.map((tile) => [coordinateKey(tile.coordinates), tile]));
+  const byKey = cellIndexOf(board);
   if (byKey.get(coordinateKey(gate))?.exit !== side) return null;
   const landing = inwardNeighbours(gate, side)
     .map((next) => byKey.get(coordinateKey(next)))
-    .find((tile) => canEnter(tile, HERO_ARRIVAL, boardCellsWithTokens(map)) && !tile.exit);
+    .find((tile) => canEnter(tile, HERO_ARRIVAL, board) && !tile.exit);
   return landing ? { ...landing.coordinates } : null;
 }
 
 export function seamArrivalHex(
-  map: HexMapModel,
+  board: BoardCells,
+  size: BoardSize,
   exitAt: IHexCoordinates,
   exitSide: ExitSide,
 ): IHexCoordinates | null {
-  return landingBehindExit(map, mirrorAcrossSeam(exitAt, exitSide, map), OPPOSITE_SIDE[exitSide]);
+  return landingBehindExit(
+    board,
+    mirrorAcrossSeam(exitAt, exitSide, size),
+    OPPOSITE_SIDE[exitSide],
+  );
 }
 
 export function lintSeam(

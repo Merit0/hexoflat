@@ -184,7 +184,7 @@ function arrivalFailures(
       !!contract && transitionNamedBoard(withTransitionOverrides(contract, overrides)) === origin
     );
   });
-  const entryObject = isLocationKey(target) ? locationRow(target).recipe.entryObject : undefined;
+  const entryObject = isLocationKey(target) ? locationRow(target).entryObject : undefined;
   const byEntry = !!entryObject && entries.some(({ hexobjectKey }) => hexobjectKey === entryObject);
   if (gateBack || byEntry) return [];
   const problem = markerProblem(drawing);

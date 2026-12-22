@@ -4,7 +4,7 @@ import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { deriveStream } from '../utils/random-seeded';
 import { HexTileModel } from './models/hex-tile-model';
 import { placeMapObject, planObjectPlacement } from './object-placement';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { putTestToken, testBoard, testCell } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
 

@@ -2,15 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { BOARD_TABLE_RULES } from '../content/board-rules.content';
 import { atlasNeighbour } from '../content/boards/atlas';
 import { STATIC_DRAWINGS } from '../content/boards/index';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { LocationKey } from '../registry/location-key';
 import { MapRegistry } from '../registry/world-map-registry';
 import { landingBehindExit, lintSeam, mirrorAcrossSeam, seamArrivalHex } from './board-seams';
 import { EXIT_SIDES, type ExitSide } from './exits';
-import { testGame } from '../world/game-boards-test-setup';
 
 const drawing = (id: string) => STATIC_DRAWINGS.find((candidate) => candidate.id === id)!;
-const mapOf = (key: LocationKey) =>
-  MapRegistry.get(key).create({ boardId: 'test', seed: '', game: testGame() }).map;
+const mapOf = (key: LocationKey) => MapRegistry.get(key).create({ boardId: 'test', seed: '' }).map;
 const hex = (columnIndex: number, rowIndex: number) => ({ columnIndex, rowIndex });
 
 const seams = STATIC_DRAWINGS.flatMap((here) =>
@@ -23,6 +22,11 @@ const seams = STATIC_DRAWINGS.flatMap((here) =>
 function withRow(id: string, rowIndex: number, row: string) {
   const source = drawing(id);
   return { id, rows: source.rows.map((line, index) => (index === rowIndex ? row : line)) };
+}
+
+function arrivalOn(key: LocationKey, exitAt: IHexCoordinates, side: ExitSide) {
+  const map = mapOf(key);
+  return seamArrivalHex(map, map, exitAt, side);
 }
 
 describe('REQ-BOARD-013 boards that touch share one edge line', () => {
@@ -70,26 +74,22 @@ describe('REQ-BOARD-013 crossing a seam', () => {
   ] as const)(
     'REQ-BOARD-013 into %s from %o going %s lands straight past the matching exit',
     (key, from, side, landing) => {
-      expect(seamArrivalHex(mapOf(key), from, side as ExitSide)).toEqual(landing);
+      expect(arrivalOn(key, from, side as ExitSide)).toEqual(landing);
     },
   );
 
   it.each([7, 8, 9])(
     'REQ-BOARD-013 each of the three side passage hexes on row %i keeps its row across both seams',
     (rowIndex) => {
-      expect(seamArrivalHex(mapOf('silesia-west'), hex(0, rowIndex), 'W')).toEqual(
-        hex(16, rowIndex),
-      );
-      expect(seamArrivalHex(mapOf('silesia'), hex(17, rowIndex), 'E')).toEqual(hex(1, rowIndex));
-      expect(seamArrivalHex(mapOf('silesia-east'), hex(17, rowIndex), 'E')).toEqual(
-        hex(1, rowIndex),
-      );
-      expect(seamArrivalHex(mapOf('silesia'), hex(0, rowIndex), 'W')).toEqual(hex(16, rowIndex));
+      expect(arrivalOn('silesia-west', hex(0, rowIndex), 'W')).toEqual(hex(16, rowIndex));
+      expect(arrivalOn('silesia', hex(17, rowIndex), 'E')).toEqual(hex(1, rowIndex));
+      expect(arrivalOn('silesia-east', hex(17, rowIndex), 'E')).toEqual(hex(1, rowIndex));
+      expect(arrivalOn('silesia', hex(0, rowIndex), 'W')).toEqual(hex(16, rowIndex));
     },
   );
 
   it('REQ-BOARD-013 finds no landing where the next board has no exit', () => {
-    expect(seamArrivalHex(mapOf('silesia'), hex(3, 16), 'S')).toBeNull();
+    expect(arrivalOn('silesia', hex(3, 16), 'S')).toBeNull();
     expect(landingBehindExit(mapOf('silesia'), hex(5, 5), 'N')).toBeNull();
   });
 

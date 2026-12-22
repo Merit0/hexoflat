@@ -11,7 +11,7 @@ import {
   SnapshotChecksumError,
   StaleSnapshotError,
 } from './snapshot';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { testBoard, putTestToken, testGame } from '../world/game-boards-test-setup';
 
 function buildState(): HexEngineState {

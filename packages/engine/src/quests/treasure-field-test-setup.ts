@@ -1,56 +1,46 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { EDimension } from '../dimensions/dimensions';
-import type { BoardRecipeInput } from '../content/boards/recipe-schema';
-import { runBoardPipeline, type PipelineBoard } from '../boards/pipeline/run-board-pipeline';
+import type HexMapModel from '../map/models/hex-map-model';
+import { axialToOffset, coordinateKey, getHexNeighbors, hexDistance } from '../utils/hex-utils';
+import { deriveStream } from '../utils/random-seeded';
+import { testBoard, testCell } from '../world/game-boards-test-setup';
 import type { SeekerBoard } from './quest-state';
-import { testGame } from '../world/game-boards-test-setup';
+import { FIELD_CENTER, FIELD_RADIUS } from './treasure-field';
 
-export const RING_FIXTURE = {
-  id: 'treasure-seeker-map',
-  dimension: EDimension.EARTH,
-  foreignPlacements: [],
-  version: 1,
-  kind: 'generated',
-  layout: 'extended',
-  frame: { columns: 26, rows: 20 },
-  background: '/hex-assets/board-hexes/stone-hex.png',
-  fog: 'SIGHT',
-  stages: {
-    form: [{ kind: 'seeker-field', center: { q: 12, r: 12 }, radius: 6, edgeGapChance: 0.35 }],
-    bounds: [
-      {
-        kind: 'seeker-border',
-        center: { q: 12, r: 12 },
-        radius: 7,
-        pattern: ['tree', 'rock', 'rock'],
-      },
-    ],
-    gates: [{ kind: 'seeker-camp', hexobject: 'camping-entrance' }],
-  },
-} satisfies BoardRecipeInput;
+export const FIELD_BACKGROUND = '/hex-assets/board-hexes/stone-hex.png';
+const EDGE_GAP_CHANCE = 0.35;
 
 export interface TreasureField extends SeekerBoard {
   start: IHexCoordinates;
   exit: IHexCoordinates;
-  map: PipelineBoard['map'];
-  descriptor: PipelineBoard['descriptor'];
+  map: HexMapModel;
+}
+
+function disc(radius: number): IHexCoordinates[] {
+  const cells: IHexCoordinates[] = [];
+  for (let dq = -radius; dq <= radius; dq += 1)
+    for (let dr = Math.max(-radius, -dq - radius); dr <= Math.min(radius, -dq + radius); dr += 1)
+      cells.push(axialToOffset({ q: FIELD_CENTER.q + dq, r: FIELD_CENTER.r + dr }));
+  return cells;
 }
 
 export function createTreasureField(seed: string): TreasureField {
-  const generated = runBoardPipeline(RING_FIXTURE, {
-    boardId: RING_FIXTURE.id,
-    seed,
-    game: testGame(),
+  const random = deriveStream(seed, 'quest:field');
+  const ringOf = (at: IHexCoordinates) => hexDistance(axialToOffset(FIELD_CENTER), at);
+  const floor = disc(FIELD_RADIUS).filter(
+    (at) => ringOf(at) < FIELD_RADIUS || random() >= EDGE_GAP_CHANCE,
+  );
+  const edge = floor
+    .filter((at) => ringOf(at) === FIELD_RADIUS)
+    .sort((a, b) => coordinateKey(a).localeCompare(coordinateKey(b)));
+  const start = edge[Math.floor(random() * edge.length)];
+  const border = disc(FIELD_RADIUS + 1).filter((at) => ringOf(at) > FIELD_RADIUS);
+  const borderKeys = new Set(border.map(coordinateKey));
+  const exit = getHexNeighbors(start).find((at) => borderKeys.has(coordinateKey(at)))!;
+  const map = testBoard({
+    id: 'treasure-field',
+    width: 26,
+    height: 20,
+    cells: [...floor, ...border].map(testCell),
   });
-  const floor = generated.regions.find((region) => region.id === 'field')!.cells;
-  const start = generated.regions.find((region) => region.id === 'start')!.cells[0];
-  const exit = generated.regions.find((region) => region.id === 'exit')!.cells[0];
-  return {
-    floor,
-    start,
-    exit,
-    map: generated.map,
-    tokenMap: generated.map,
-    descriptor: generated.descriptor,
-  };
+  return { floor, start, exit, map, tokenMap: map };
 }

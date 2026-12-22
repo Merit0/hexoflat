@@ -15,10 +15,6 @@ export function toolActionOf(type: string | null | undefined): EHexActionType | 
   return itemTypeOf(type)?.tool?.action ?? null;
 }
 
-export function toolWearOf(type: string | null | undefined): number | null {
-  return itemTypeOf(type)?.tool?.durabilityCostPct ?? null;
-}
-
 export function itemSlotOf(type: string | null | undefined): TItemSlot | null {
   return itemTypeOf(type)?.slot ?? null;
 }

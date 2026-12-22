@@ -7,7 +7,7 @@ import {
   type QuestRunOutcome,
 } from './seeker-commands';
 import type { SeekerEntrance } from './cloned-field';
-import { createTreasureField, RING_FIXTURE } from './treasure-field-test-setup';
+import { createTreasureField, FIELD_BACKGROUND } from './treasure-field-test-setup';
 import { HERO, inventoryWith } from './quest-test-setup';
 import { seekerProgress } from './seeker-test-setup';
 
@@ -21,7 +21,7 @@ export function generatedEntrance(seed: string): SeekerEntrance {
     start: onFrame(field.start),
     field: {
       origin: 'silesia',
-      background: RING_FIXTURE.background,
+      background: FIELD_BACKGROUND,
       exit: onFrame(field.exit),
       tiles: [...field.floor, field.exit].map((hex) => ({ hex: onFrame(hex) })),
     },

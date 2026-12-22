@@ -155,9 +155,3 @@ describe('delve profiles (REQ-DELVE-001)', () => {
     expect(isSurfaceLocation(DELVE_LOCATION)).toBe(false);
   });
 });
-
-it('REQ-DELVE-001 rejects a boss recipe as an intermediate cave without a descent', () => {
-  expect(delveProfileProblems(changed({ caveRecipe: 'cave-boss' }))).toContain(
-    'recipe "cave-boss" for cave needs a visible delve-descent',
-  );
-});

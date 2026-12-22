@@ -11,7 +11,7 @@ import { fakeStoredWorldOf } from '@/test-support/fake-player-server';
 import { cachedServerWorld, cacheServerWorld } from '@/services/player/world-sync';
 import { useWorldMapStore } from './world-map-store';
 import { useHeroStore } from './hero-store';
-import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
+import { fixtureTokenId } from '@hexoflat/engine/world/token-ids-test-setup';
 import { putTestToken } from '@hexoflat/engine/world/game-boards-test-setup';
 
 describe('world persistence: the world is the server document', () => {

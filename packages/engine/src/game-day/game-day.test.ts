@@ -33,7 +33,7 @@ function apply(
 
 describe('game day', () => {
   it('starts the first day and round trips it without changing the quest log', () => {
-    const previous = readAggregate('progress', 17, fresh);
+    const previous = readAggregate('progress', 18, fresh);
     expect(previous.day).toBeUndefined();
     const started = apply(previous, [will(2)]);
     expect(started.progress.day).toEqual({
@@ -44,7 +44,7 @@ describe('game day', () => {
       caveTrips: 0,
     });
     expect(started.progress.quests).toBe(previous.quests);
-    expect(readAggregate('progress', 17, JSON.parse(JSON.stringify(started.progress)))).toEqual(
+    expect(readAggregate('progress', 18, JSON.parse(JSON.stringify(started.progress)))).toEqual(
       started.progress,
     );
   });

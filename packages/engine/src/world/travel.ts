@@ -53,7 +53,7 @@ import {
   type TransitionSource,
   type VisitCommand,
 } from './resolve-transition';
-import { tokenOn } from './token-commands';
+import { boardCellsWithTokens, tokenOn } from './token-commands';
 
 export type { TravelOutcome, TravelRun, TravelVia } from './travel-types';
 
@@ -243,7 +243,9 @@ function seamArrival(
   arrivalSide: ExitSide,
   crossedAt: IHexCoordinates | null,
 ): IHexCoordinates | null {
-  return crossedAt ? seamArrivalHex(destination.map, crossedAt, OPPOSITE_SIDE[arrivalSide]) : null;
+  if (!crossedAt) return null;
+  const { map } = destination;
+  return seamArrivalHex(boardCellsWithTokens(map), map, crossedAt, OPPOSITE_SIDE[arrivalSide]);
 }
 
 function arrivalHex(

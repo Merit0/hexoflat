@@ -84,7 +84,7 @@ export function deserializeState(payload: SnapshotPayload, game: GameBoards): He
   }
 
   return {
-    map: boardFromJson(payload.map, payload.board, { tokens: game.tokens }),
+    map: boardFromJson(payload.map, payload.board, game.tokens),
     heroes: Object.fromEntries(
       Object.entries(payload.heroes).map(([id, hero]) => [id, normalizeHeroPortal(hero)]),
     ),

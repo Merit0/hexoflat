@@ -2,15 +2,15 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { buildStaticBoard } from '../boards/build-static-board';
+import { buildStaticBoard } from '../board-setup/build-static-board';
 import { assembleHexMapModel } from '../boards/hex-map-assembly';
-import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
+import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import { SILESIA_WEST_BOARD } from '../content/boards/static/silesia-west';
 import { delveProfileOf } from '../content/delves';
 import { delveLevelBoard } from '../delves/delve-levels';
 import { emptyDelves, openDelve } from '../delves/delve-record';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { TokenRegistry } from '../map/models/token-registry';
+import { TokenRegistry } from './token-registry';
 import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { createDelveWorld } from './delve-world';
@@ -49,18 +49,16 @@ function builderBoard(game: GameBoards): LoadedBoard {
 }
 
 function assembledBoard(game: GameBoards): LoadedBoard {
-  const map = assembleHexMapModel({
-    boardId: 'reg-assembly',
-    mapId: 'reg-assembly',
-    tokens: game.tokens,
-    boardColumns: 2,
-    boardRows: 1,
-    background: '',
-    cellAt: ({ columnIndex }) =>
-      columnIndex === 0
-        ? { exists: true, hexobject: { hexobjectKey: HEXOBJECT_KEYS.TREE } }
-        : { exists: true },
-  });
+  const map = game.tokens.adopt(
+    assembleHexMapModel({
+      boardId: 'reg-assembly',
+      mapId: 'reg-assembly',
+      boardColumns: 2,
+      boardRows: 1,
+      background: '',
+      cellAt: () => ({ exists: true }),
+    }),
+  );
   return { mapId: 'reg-assembly', map };
 }
 
@@ -68,18 +66,19 @@ function jsonBoard(game: GameBoards): LoadedBoard {
   const scratch = testBoard({ id: 'reg-json', width: 2, height: 1 });
   placeNewTestToken(scratch, scratch.cells[1], HEXOBJECT_KEYS.ROCK);
   const json = JSON.parse(JSON.stringify(scratch.toJSON())) as ISerializedHexMap;
-  return { mapId: 'reg-json', map: boardFromJson(json, scratch, { tokens: game.tokens }) };
+  return { mapId: 'reg-json', map: boardFromJson(json, scratch, game.tokens) };
 }
 
-function pipelineBoard(game: GameBoards): LoadedBoard {
-  const { recipe, params } = delveLevelBoard(PROFILE, 'cave');
-  const { map } = runBoardPipeline(recipe, { boardId: 'reg-pipeline', seed: SEED, params, game });
-  return { mapId: 'reg-pipeline', map };
-}
-
-function staticBoard(game: GameBoards): LoadedBoard {
-  return { mapId: 'reg-west', map: buildStaticBoard(SILESIA_WEST_BOARD, undefined, game).map };
-}
+const UNREGISTERED_BOARDS: [string, () => HexMapModel][] = [
+  [
+    'runBoardPipeline',
+    () => {
+      const { recipe, params } = delveLevelBoard(PROFILE, 'cave');
+      return runBoardPipeline(recipe, { boardId: 'reg-pipeline', seed: SEED, params }).map;
+    },
+  ],
+  ['buildStaticBoard', () => buildStaticBoard(SILESIA_WEST_BOARD).map],
+];
 
 function delveRecord() {
   return openDelve(emptyDelves(), {
@@ -94,8 +93,6 @@ const CREATION_PATHS: [string, (game: GameBoards) => LoadedBoard][] = [
   ['HexMapModel', builderBoard],
   ['assembleHexMapModel', assembledBoard],
   ['HexMapModel.fromJSON', jsonBoard],
-  ['runBoardPipeline', pipelineBoard],
-  ['buildStaticBoard', staticBoard],
   [
     'openBoard STATIC',
     (game) =>
@@ -162,6 +159,10 @@ describe('REQ-REG-05 boards from every creation path share one GameBoards', () =
       expect(game.tokenById(token.id)).toBe(tokenOnBoard(map, token.id));
     },
   );
+
+  it.each(UNREGISTERED_BOARDS)('REQ-REG-05 %s returns a board no game knows', (_, build) => {
+    expect(TokenRegistry.of(build())).toBeNull();
+  });
 
   it('REQ-REG-05 a board opened again under its map id replaces the earlier copy', () => {
     const game = testGame();

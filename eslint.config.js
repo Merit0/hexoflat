@@ -45,14 +45,67 @@ const KNOWN_CYCLE_FILES = [
   'apps/web/src/stores/world-map-store.ts',
 ];
 
+const BOARD_MODULE = [
+  'boards',
+  'map/models',
+  'map/interfaces',
+  'map/route-name.ts',
+  'enums/complexity.ts',
+  'utils/assert-never.ts',
+  'utils/hash/sha256.ts',
+  'utils/hex-utils.ts',
+  'utils/plain-copy.ts',
+  'utils/random.ts',
+];
+const BOARD_CREATOR_MODULE = [
+  ...BOARD_MODULE,
+  'board-creator',
+  'utils/hex-line.ts',
+  'utils/random-seeded.ts',
+];
+const BOARD_SETUP_MODULE = [
+  ...BOARD_CREATOR_MODULE,
+  'board-setup',
+  'content/boards/recipe-schema.ts',
+];
+const DRAWING_TOOL_FILES = [
+  'board-dimension',
+  'board-linter',
+  'static-board-editor',
+  'static-board-serializer',
+  'validate-static-board-save',
+].map((name) => `packages/engine/src/board-setup/${name}.ts`);
+const enginePaths = (entries) => entries.map((entry) => `packages/engine/src/${entry}`);
+
+function closedModule(entries, allowed, exceptions = []) {
+  const target = enginePaths(entries);
+  const message =
+    'The board and its building know no token and no content: only the croupier places a token on a cell.';
+  return {
+    files: target.map((entry) => (entry.endsWith('.ts') ? entry : `${entry}/**/*.ts`)),
+    ignores: ['**/*.test.ts', '**/*-test-setup.ts', ...exceptions],
+    rules: {
+      'import-x/no-restricted-paths': [
+        'error',
+        {
+          basePath: repoRoot,
+          zones: [
+            {
+              target,
+              from: 'packages/engine/src',
+              except: allowed.map((entry) => `./${entry}`),
+              message,
+            },
+            { target, from: 'apps', message },
+          ],
+        },
+      ],
+    },
+  };
+}
+
 const GAME_OWNER_FILES = [
-  'packages/engine/src/content/boards/validate-board-content.ts',
-  'packages/engine/src/content/delves/validate-delve-recipes.ts',
-  'packages/engine/src/delves/delve-retreat-budget.ts',
-  'packages/engine/src/delves/simulate-delves.ts',
   'packages/engine/src/world/game-boards-test-setup.ts',
-  'apps/web/src/composables/use-board-model-draft.ts',
-  'apps/web/src/services/dev/board-model-save-handler.ts',
   'apps/api/src/world/world-documents.ts',
 ];
 const TOKEN_RULES = [
@@ -130,6 +183,10 @@ export default tseslint.config(
       'import-x/no-cycle': 'error',
     },
   },
+
+  closedModule(BOARD_MODULE, BOARD_MODULE),
+  closedModule(['board-creator'], BOARD_CREATOR_MODULE),
+  closedModule(['board-setup'], BOARD_SETUP_MODULE, DRAWING_TOOL_FILES),
 
   {
     files: KNOWN_CYCLE_FILES,

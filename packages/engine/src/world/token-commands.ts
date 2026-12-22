@@ -1,9 +1,9 @@
 import type { THexobject } from '../abstraction/hexobject-abstraction';
-import { TokenRegistry } from '../map/models/token-registry';
+import { TokenRegistry } from './token-registry';
 import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
-import type { BoardCells } from '../boards/board-queries';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { tokenCellsOf, type TokenCells } from './token-cells';
 
 type TokenCell = Pick<HexTileModel, 'coordinates'>;
 
@@ -39,10 +39,9 @@ export function tokenCellOf(map: HexMapModel, id: string): HexTileModel | null {
   return place?.board === map ? (map.tileAt(place.at) ?? null) : null;
 }
 
-export function boardCellsWithTokens(map: HexMapModel): BoardCells<HexTileModel> {
+export function boardCellsWithTokens(map: HexMapModel): TokenCells<HexTileModel> {
   const registry = TokenRegistry.of(map);
-  if (!registry) return { cells: map.cells };
-  return { cells: map.cells, stackAt: (cell) => registry.stackAt(map, cell.coordinates) };
+  return tokenCellsOf(map.cells, (cell) => registry?.stackAt(map, cell.coordinates) ?? []);
 }
 
 export function tokensOnBoard(map: HexMapModel): THexobject[] {

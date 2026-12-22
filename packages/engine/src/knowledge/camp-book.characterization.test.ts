@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildStaticBoard } from '../boards/build-static-board';
+import { buildStaticBoard } from '../board-setup/build-static-board';
 import { CAMPING_BOARD } from '../content/boards/static/camping';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { testGame } from '../world/game-boards-test-setup';
 import { CAMP_BOOK_HEX, canReachBook } from './camp-book';
+import { inTestGame } from '../world/game-boards-test-setup';
 
 function camp(revealed: boolean) {
-  const { map } = buildStaticBoard(CAMPING_BOARD, undefined, testGame());
+  const { map } = inTestGame(buildStaticBoard(CAMPING_BOARD));
   for (const tile of map.cells) tile.isRevealed = revealed;
   return map;
 }

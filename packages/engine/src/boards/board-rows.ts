@@ -3,7 +3,7 @@ export function parseBoardRow(row: string): string[] {
   return trimmed.length ? trimmed.split(/\s+/) : [];
 }
 
-export function parseBoardRows(rows: string[]): string[][] {
+export function parseBoardRows(rows: readonly string[]): string[][] {
   return rows.map(parseBoardRow);
 }
 

@@ -1,6 +1,6 @@
 import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
 import { HexObjectFactory } from '../factory/hex-object-factory';
-import { savedIdOf, savedLock } from '../map/models/saved-token-fields';
+import { savedIdOf, savedLock } from './saved-token-fields';
 import { squadInstanceOf, withSquadInstance } from '../squads/squad-instance';
 import { normalizeHealthValue } from '../utils/combat/health-format';
 

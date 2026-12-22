@@ -6,7 +6,7 @@ import { Global, Module } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
-import { runBoardPipeline } from '@hexoflat/engine/boards/pipeline/run-board-pipeline';
+import { runBoardPipeline } from '@hexoflat/engine/board-setup/pipeline/run-board-pipeline';
 import { delveProfileOf } from '@hexoflat/engine/content/delves/index';
 import { delveLevelBoard, delveMapId } from '@hexoflat/engine/delves/delve-levels';
 import { sha256Hex } from '@hexoflat/engine/utils/hash/sha256';
@@ -35,7 +35,7 @@ import {
   readServerDocument,
   writeServerDocument,
 } from './expedition-store';
-import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { inTestGame, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const dbAvailable = inject('dbAvailable');
 const RETIRED_KEYS = [`map:${randomUUID()}`, `state:${randomUUID()}`, 'index', 'respawn'];
@@ -218,8 +218,8 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
     const mapId = delveMapId(heroId, entrance, 1, 1);
     const key = worldDocumentKey(mapId);
     const { recipe, params } = delveLevelBoard(delveProfileOf('silesia-cave-south'), 'cave');
-    const seed = 'a6-diagnostics-private-fixture-6';
-    const built = runBoardPipeline(recipe, { boardId: mapId, seed, params, game: testGame() });
+    const seed = 'a6-diagnostics-private-fixture-43';
+    const built = inTestGame(runBoardPipeline(recipe, { boardId: mapId, seed, params }));
     const hash = sha256Hex(JSON.stringify(built.map.toJSON()));
     const held = buildServerWorld(
       { locationKey: 'cave', mapId, worldSeed: seed, sight: NO_GEAR },
@@ -261,8 +261,8 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
           hash,
           pipelineVersion: built.generation!.pipelineVersion,
           attempts: [
-            { attempt: 0, outcome: 'rejected', check: 'required', code: 'REQUIRED_RULE_SHORT' },
-            { attempt: 1, outcome: 'rejected', check: 'required', code: 'REQUIRED_RULE_SHORT' },
+            { attempt: 0, outcome: 'rejected', check: 'shape', code: 'TOO_FEW_REGIONS' },
+            { attempt: 1, outcome: 'rejected', check: 'shape', code: 'TOO_FEW_REGIONS' },
             { attempt: 2, outcome: 'accepted', fallback: false },
           ],
         },

@@ -7,17 +7,19 @@ import { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { squadsSeeing } from '../squads/squad-state';
 import { hexDistance } from '../utils/hex-utils';
-import { type ServerWorld } from './server-world';
+import { projectWorldForClient } from './client-projection';
+import { serializeWorld, type ServerWorld } from './server-world';
 import { applyWorldFixture, worldFixtureSchema } from './world-fixtures';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { fixtureTokenId } from './token-ids-test-setup';
 import {
   coverTestToken,
+  placeNewTestToken,
   putTestToken,
   testBoard,
   testCell,
   testGame,
 } from './game-boards-test-setup';
-import { tokenIdOn, tokenOn } from './token-commands';
+import { tokenIdOn } from './token-commands';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-1';
@@ -73,15 +75,16 @@ function floor(columnIndex: number, rowIndex: number): HexTileModel {
 }
 
 describe('the e2e find-tokens fixture answers from the server map', () => {
-  it.skip('finds a token under fog that the client projection would not carry', () => {
+  it('finds a token under fog that the client projection would not carry', () => {
     const world = createServerWorld('cave', 'find-map', 'seed', HERO, NO_GEAR, testGame());
-    const hidden = world.map.cells.find((tile) => !tile.isRevealed && tokenOn(world.map, tile))!;
-    const key = tokenOn(world.map, hidden)!.hexobjectKey;
-    const found = find(world, key)!.found!.map(({ coordinates }) => coordinates);
-    expect(found).toContainEqual(hidden.coordinates);
-    expect(found).toHaveLength(
-      world.map.cells.filter((tile) => tokenOn(world.map, tile)?.hexobjectKey === key).length,
-    );
+    const hidden = world.map.cells.find((tile) => !tile.isRevealed)!;
+    placeNewTestToken(world.map, hidden, HEXOBJECT_KEYS.CHEST);
+
+    const { found } = find(world, HEXOBJECT_KEYS.CHEST)!;
+
+    expect(found).toEqual([{ coordinates: hidden.coordinates, locked: false }]);
+    const projected = projectWorldForClient(serializeWorld(world), 'PLAYER').cells;
+    expect(projected).toContainEqual({ kind: 'hidden', coordinates: hidden.coordinates });
   });
 
   it('reports a locked construction and ignores an object hidden under cover', () => {

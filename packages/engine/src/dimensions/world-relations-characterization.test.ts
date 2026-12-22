@@ -15,7 +15,6 @@ describe('D4 existing world relations', () => {
     const { map } = MapRegistry.get('cave').create({
       boardId: 'test',
       seed: 'd4-characterization',
-      game: testGame(),
     });
     const foreign = [
       ...new Set(

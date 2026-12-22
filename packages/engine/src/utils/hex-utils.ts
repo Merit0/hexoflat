@@ -43,6 +43,11 @@ export function coordinateKey(c: IHexCoordinates): string {
   return `${c.columnIndex}:${c.rowIndex}`;
 }
 
+export function parseCoordinateKey(key: string): IHexCoordinates {
+  const [columnIndex, rowIndex] = key.split(':').map(Number);
+  return { columnIndex, rowIndex };
+}
+
 export function hexDistance(from: IHexCoordinates, to: IHexCoordinates): number {
   const a = offsetToAxial(from);
   const b = offsetToAxial(to);

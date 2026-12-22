@@ -9,7 +9,7 @@ import { GAME_DAY_RULES } from '../content/game-day.content';
 import { KNOWLEDGE_RULES } from '../knowledge/math';
 import { createDelveWorld } from '../world/delve-world';
 import { serializeWorld, worldDropContext } from '../world/server-world';
-import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
+import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import {
   closeDelve,
   currentLevelOf,
@@ -99,7 +99,7 @@ describe('REQ-DELVE-006 the same inputs give the same delve', () => {
         const { recipe, params } = delveLevelBoard(profile, kind);
         const seed = delveLevelSeed(first.seed, index);
         const [board, again] = [0, 1].map(() =>
-          runBoardPipeline(recipe, { boardId: recipe.id, seed, params, game: testGame() }),
+          runBoardPipeline(recipe, { boardId: recipe.id, seed, params }),
         );
         expect(JSON.stringify(again.map.toJSON())).toBe(JSON.stringify(board.map.toJSON()));
         expect(again.descriptor).toEqual(board.descriptor);
@@ -250,7 +250,7 @@ describe('the recipe version', () => {
   });
 });
 
-it('REQ-SAVE-21 rejects a planless delve even with progress v17', () => {
+it('REQ-SAVE-21 rejects a planless delve even with progress v18', () => {
   const { record, delves } = openDelve(emptyDelves(), {
     heroId: HERO,
     entranceId: NORTH,
@@ -259,9 +259,9 @@ it('REQ-SAVE-21 rejects a planless delve even with progress v17', () => {
   });
   const progress = { ...emptyProgressState(HERO), delves };
   const saved: unknown = JSON.parse(JSON.stringify(progress));
-  expect(readAggregate('progress', 17, saved)).toEqual(progress);
+  expect(readAggregate('progress', 18, saved)).toEqual(progress);
   const old = { ...delves, records: { [NORTH]: { ...record, generation: undefined } } };
-  expect(() => readAggregate('progress', 17, { ...progress, delves: old })).toThrow(
+  expect(() => readAggregate('progress', 18, { ...progress, delves: old })).toThrow(
     expect.objectContaining({ code: 'SAVE_DOCUMENT_INVALID' }),
   );
 });

@@ -114,6 +114,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- B-2: the board (`boards/`, `map/models/`), its cell building (`board-creator/`) and `board-setup/` import no tokens, Placement, croupier or content; ESLint `import-x/no-restricted-paths` closes all three. Builders take a blueprint or recipe and return the board only, `openBoard` registers it, and `Placement` holds token positions only. Token setup, timed actions with tool wear and the delve simulator last exist at `63ddafa2`; debts are in the journal.
 - B-1: the board is an immutable place without tokens. `Placement` holds ordered stacks, only `Croupier` writes them and mints ids, and the API saves them in `srv-placement` and `srv-croupier`. Chest opening, regrowth and portal flee are off, and all battle code (web + engine) is deleted (last at `f1593dbf`); debts are in the journal.
 - TEST-TAGS: pre-push runs repo-wide lint and typecheck, then the board-hero gate. The gate passes with tagged token-dependent skips until BOARD-AUDIT.
 - WB-1i: world rendering reads server snapshot cells by boardId. The client map model, TileDiff and dirty-tile tracking are gone.
@@ -156,8 +157,8 @@ Roadmap
 - A2 (delve audit): pinned generation for open delves and legacy save compatibility
 - A1 (delve audit): shared recipe validation and checks for each delve level role
 - A0 (delve audit): reload test prefers an unwatched step and settles any ambush before reload
-- D9b: Delves tab in the dev board panel, simulator worker and production exclusion
-- D9a: deterministic delve statistics and calibrated Will thresholds, REQ-DELVE-018 active
+- D9b: Delves tab in the dev board panel, simulator worker and production exclusion (removed in B-2)
+- D9a: deterministic delve statistics and calibrated Will thresholds, REQ-DELVE-018 active (removed in B-2)
 - D8: boss victory reveals the exit portal and closes the delve on departure
 - D7: guarded cave chest and a consumable key for its descent
 - D6b-2: entry quest return and Chromium coverage. WB-1i removed the descent reveal animation until the delve-entrance token group restores it from the server response’s revealed cells.
@@ -179,7 +180,7 @@ Roadmap
 
 - LOGIN-SHELL: before sign-in the web loads no game code or content; `game-entry.vue` enters the game, content validation runs at API start and in engine tests, recipe checks read recipe cells.
 - BOARD-EMPTY (engine + API): a board knows no token, the `TokenRegistry` holds each token's place; every board is assembled empty, documents and diffs carry cells only (SQL `0012_boards_without_tokens.sql`), the hero is `heroCoordinates`; token tests are `skip`, web + e2e follow.
-- T9-1 (K7a): world actions use the server’s equipped item token, and tool wear is persisted with TOOL_WORN even when the action breaks the tool and is refused (REQ-TOOL-WEAR-01–08).
+- T9-1 (K7a): world actions use the server’s equipped item token, and tool wear is persisted with TOOL_WORN even when the action breaks the tool and is refused (REQ-TOOL-WEAR-01–08). Off since B-2 until the resource group returns.
 - T8-4c (K5): the player, quest and world services replay only their own journal record; another `aggregateKind` or command type is `FORBIDDEN` (REQ-SAVE-28).
 - T8-4b (K5): opaque squad battle IDs and fog-filtered client events, including journal replay. The field layout stays the same and battle RNG uses the new ID.
 - T8-4a (K5): client snapshots and command replies use a client engagement without squad IDs. Web hydrates it separately from the stored server engagement (REQ-GEN-FOG-11).
@@ -193,8 +194,8 @@ Roadmap
 - T7a: battle movement and projected paths share the token standing rule on TOP and COVERED (REQ-BT-19).
 - T6: camp fog in the drawing, descent placeholder, content-driven placement, test-only `createServerWorld` and a pinned REQ-GEN-ID-03 seed (20/20); `start-battle` still serves guarded chests.
 - L0b (L0 closed): HTTP 409 and WS `hero:error` with `SAVE_FORMAT_UNSUPPORTED` show the hero reset instruction in the existing world-load alert (uk/en, REQ-SAVE-26).
-- L0a.3: shared save schemas and client world hydration read current shapes, progress v17 requires pinned delve plans for pipelines 1–3, and journal retries return stored events without conversions (REQ-SAVE-15..25)
-- L0a.2: inventory v6 and progress v17 require exact versions, rollback requires a versioned current snapshot, and authenticated reset replaces unsupported aggregate rows in one transaction (REQ-SAVE-08..14)
+- L0a.3: shared save schemas and client world hydration read current shapes, progress v17 (v18 since B-2) requires pinned delve plans for pipelines 1–3, and journal retries return stored events without conversions (REQ-SAVE-15..25)
+- L0a.2: inventory v6 and progress v17 (v18 since B-2) require exact versions, rollback requires a versioned current snapshot, and authenticated reset replaces unsupported aggregate rows in one transaction (REQ-SAVE-08..14)
 - L0a.1: world, battle, Seeker and index document readers distinguish unsupported shapes from damaged saves in HTTP and WebSocket (REQ-SAVE-01..07)
 - T5: Seeker opens through `openBoard` as an 18×17 VISIT with a unique id and shared registry (REQ-ID-05). The visit document holds door, chest and loot tokens. The hero uses ACTOR and the 32×24 recipe and fieldless Seeker reader are gone.
 - T4c-11b: web reads through the session registry, cache probes stay JSON, and visible token events redraw cells. The hero remains on TOP until Leave battle or login settlement carries the same token to camp (REQ-TOK-01, REQ-HERO-08).
@@ -232,7 +233,7 @@ Roadmap
 `docs/audits/BOARD-DOMAIN-PLAN.md`
 
 - S6: re-audit, extensibility proof (far-north fixture), metrics 11/13 (M11 walled exit, M12 biome open — accepted as is)
-- S5: one board-query module (`boards/board-queries.ts`) for hero movement and arrival; a walled-in gate or exit fails at load (`GATE_WALLED_IN`, `EXIT_WALLED_IN`); chest `FOG_REVEALED`; dev whole board via `HEXOFLAT_DEV_WHOLE_BOARD`
+- S5: one board-query module (`boards/board-queries.ts`) for hero movement and arrival; a walled-in exit fails at load (`EXIT_WALLED_IN`; the gate check returns with drawn tokens); chest `FOG_REVEALED`; dev whole board via `HEXOFLAT_DEV_WHOLE_BOARD`
 - S4: only the server reveals fog, with the hero's sight everywhere (`revealHeroSight`, `FOG_REVEALED`); a static board projection sends no token under fog; client fog writes removed
 - S3: a static board saves only the player state on top of its drawing (`drawingHash` = schema version); drawn ids `board:col:row`, play ids `board:tN`; delve-entrance patch removed
 - S2 (partial): camp Book and buildings come from the drawing; strict legend, one letter per token key; recipe `biome`/`params` kept (saved delve generations parse them)

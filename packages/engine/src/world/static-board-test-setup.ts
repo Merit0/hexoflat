@@ -15,13 +15,12 @@ import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { openPortalWorld } from './portal-world';
 import { type ServerWorld } from './server-world';
-import { actWorld, stepWorld, tickWorld, type WorldOutcome, type WorldRun } from './world-commands';
+import { actWorld, stepWorld, type WorldOutcome, type WorldRun } from './world-commands';
 import { testGame } from './game-boards-test-setup';
 import { tokenIdOn, tokenOn } from './token-commands';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 
 const HERO = 'hero-s3';
-const DAY = 24 * 60 * 60 * 1000;
 
 export const STATIC_BOARDS: readonly LocationKey[] = [
   'camping',
@@ -107,7 +106,7 @@ function act(
   type: EHexActionType,
   tool: string,
 ) {
-  const started = commit(
+  commit(
     session,
     `${label} start`,
     actWorld(runOf(session), {
@@ -118,9 +117,6 @@ function act(
       now: session.now,
     }),
   );
-  if (!started) return;
-  session.now += 60_000;
-  commit(session, `${label} finish`, tickWorld(runOf(session)));
 }
 
 function stepAside(session: Session, label: string) {
@@ -172,20 +168,6 @@ export function playStaticBoard(locationKey: LocationKey): Session {
   const session: Session = { world, progress, inventory: startingInventory(), now: 1_000, log: [] };
 
   stepAside(session, 'first step');
-  const firstTree = standBeside(session, HEXOBJECT_KEYS.TREE);
-  if (firstTree) act(session, 'cut tree', firstTree, EHexActionType.CUT, HEXOBJECT_KEYS.AXE);
-  session.now += DAY;
-  commit(session, 'regrowth tick', tickWorld(runOf(session)));
-  if (firstTree) {
-    const regrown = tileAt(session.world, firstTree);
-    session.log.push(
-      `regrown: ${(regrown ? tokenOn(session.world.map, regrown) : undefined)?.hexobjectKey}`,
-    );
-  }
-  const secondTree = standBeside(session, HEXOBJECT_KEYS.TREE, 1);
-  if (secondTree) act(session, 'cut tree', secondTree, EHexActionType.CUT, HEXOBJECT_KEYS.AXE);
-  const rock = standBeside(session, HEXOBJECT_KEYS.ROCK);
-  if (rock) act(session, 'mine rock', rock, EHexActionType.MINE, HEXOBJECT_KEYS.PICKAXE);
   const chest = standBeside(session, HEXOBJECT_KEYS.CHEST);
   if (chest) act(session, 'open chest', chest, EHexActionType.OPEN, HEXOBJECT_KEYS.HAND);
   stepAside(session, 'step');

@@ -74,10 +74,8 @@ const JUSTIFIED: Record<string, string> = {
   'packages/engine/src/world/static-board-document.ts':
     'the drawing template of the static codec and the STORED reader openBoard calls',
   'packages/engine/src/registry/world-map-registry.ts': 'the catalogue creator openBoard calls',
-  'packages/engine/src/delves/simulate-delves.ts': 'recipe simulator',
   'packages/engine/src/content/delves/validate-delve-recipes.ts': 'recipe validator',
   'apps/web/src/composables/use-board-model-draft.ts': 'dev board editor preview',
-  'apps/web/src/services/dev/board-model-save-handler.ts': 'dev board editor validation',
 };
 
 function sourceFiles(dir: string): string[] {

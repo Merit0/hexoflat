@@ -42,9 +42,7 @@ export function applyEffectsCommand<State extends EffectWorld>(
     const change = EFFECTS[effect.effectId].run({ tile, world: state }, effect);
     if (!change) continue;
     for (const token of change.tokens ?? []) applyTokenChange(state.map, token);
-    const { isRevealed, pendingAction } = change.cell ?? {};
-    if (isRevealed !== undefined) tile.isRevealed = isRevealed;
-    if (pendingAction !== undefined) tile.pendingAction = pendingAction;
+    if (change.cell?.isRevealed !== undefined) tile.isRevealed = change.cell.isRevealed;
     if (change.engagement) state.engagement = change.engagement;
     events.push(...change.events);
   }

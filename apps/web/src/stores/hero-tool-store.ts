@@ -21,9 +21,6 @@ interface HeroToolState {
   actionMessageTone: ActionMessageTone;
   actionMessageWillCost: number | null;
   holds: number;
-
-  treesCut: number;
-  stoneCollected: number;
 }
 
 export const useHeroToolStore = defineStore('heroTool', {
@@ -41,9 +38,6 @@ export const useHeroToolStore = defineStore('heroTool', {
     actionMessageTone: 'warn',
     actionMessageWillCost: null as number | null,
     holds: 0,
-
-    treesCut: 0,
-    stoneCollected: 0,
   }),
 
   getters: {
@@ -128,14 +122,6 @@ export const useHeroToolStore = defineStore('heroTool', {
     clearResolvedActions() {
       this.availableActions = [];
       this.hintLabel = null;
-    },
-
-    addTreeCut(amount = 1) {
-      this.treesCut += amount;
-    },
-
-    collectStones(amount = 1) {
-      this.stoneCollected += amount;
     },
   },
 });

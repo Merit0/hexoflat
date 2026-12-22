@@ -1,4 +1,3 @@
-import { InvalidWorldResponseError } from '@/services/inventory/world-command-result';
 import { projectWorldSnapshot } from '@hexoflat/engine/world/client-projection';
 import { serializeWorld } from '@hexoflat/engine/world/server-world';
 import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
@@ -56,23 +55,6 @@ describe('world response projection', () => {
     const [swap] = host.swapMap.mock.calls[0] ?? [];
     expect(swap).toMatchObject({ kind: 'updated', served: { heroCoordinates: coordinates } });
   });
-
-  it.each([
-    { kind: 'lockTool', coordinates: { columnIndex: 2, rowIndex: 3 }, endsAt: 0 },
-    { kind: 'unlockTool' },
-  ] as const)(
-    'REQ-WORLD-EFFECT-01 rejects $kind while world tool kinds are suspended',
-    (effect) => {
-      const { host, hero, result } = setup();
-
-      expect(() =>
-        applyWorldResultAction(host, hero, {
-          ...result,
-          effects: [effect],
-        }),
-      ).toThrow(InvalidWorldResponseError);
-    },
-  );
 
   it('REQ-WB-1f refetches exactly once for a replay and applies no board update', () => {
     const { host, hero, result } = setup();

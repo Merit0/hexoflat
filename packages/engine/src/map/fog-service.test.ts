@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BoardSpec } from './models/hex-map-model';
 import { coordinateKey } from '../utils/hex-utils';
-import { initFog, revealEntryTile } from './fog-service';
+import { initFog } from './fog-service';
 import { revealHeroSight } from './hero-fog';
 import { NO_GEAR } from './hero-fog-test-setup';
 import { testBoard } from '../world/game-boards-test-setup';
@@ -74,35 +74,5 @@ describe('revealHeroSight', () => {
     const map = buildMap();
 
     expect(revealHeroSight(map, { columnIndex: 99, rowIndex: 99 }, NO_GEAR)).toEqual([]);
-  });
-});
-
-describe('revealEntryTile', () => {
-  it('returns null when the map declares no entry placement', () => {
-    const map = buildMap(5, 5, { config: [] });
-
-    expect(revealEntryTile(map)).toBeNull();
-  });
-
-  it('reveals the DEFAULT entrance in preference to a SECRET one', () => {
-    const secret = { columnIndex: 0, rowIndex: 0 };
-    const primary = { columnIndex: 1, rowIndex: 1 };
-    const map = buildMap(5, 5, {
-      config: [
-        { coordinates: [secret], entry: { type: 'SECRET' } },
-        { coordinates: [primary], entry: { type: 'DEFAULT' } },
-      ],
-    });
-
-    expect(revealEntryTile(map)).toEqual(primary);
-  });
-
-  it('falls back to the SECRET entrance when there is no DEFAULT one', () => {
-    const secret = { columnIndex: 0, rowIndex: 1 };
-    const map = buildMap(5, 5, {
-      config: [{ coordinates: [secret], entry: { type: 'SECRET' } }],
-    });
-
-    expect(revealEntryTile(map)).toEqual(secret);
   });
 });

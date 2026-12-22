@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { FOG_NONE_DRAWING, FOG_NONE_RECIPE } from '../boards/fog-none-fixtures';
-import { prepareBoardRecipe } from '../boards/pipeline/prepare-board-recipe';
-import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
+import { FOG_NONE_DRAWING, FOG_NONE_RECIPE } from './fog-none-test-setup';
+import { prepareBoardRecipe } from '../board-setup/pipeline/prepare-board-recipe';
+import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import { STATIC_DRAWINGS } from '../content/boards';
 import { DELVE_ENTRY_MODEL } from '../content/boards/models/delve-entry';
 import { RecipeSchema } from '../content/boards/recipe-schema';
@@ -10,7 +10,6 @@ import { validateBoardContent } from '../content/boards/validate-board-content';
 import { NO_GEAR } from '../map/hero-fog-test-setup';
 import { projectWorldForClient } from './client-projection';
 import { buildServerWorld, serializeWorld, type ServerWorld } from './server-world';
-import { testGame } from './game-boards-test-setup';
 const SEED = 'fog-none-seed';
 const ENTRY_PARAMS = { tier: 1 };
 
@@ -26,7 +25,6 @@ function noneWorld(): ServerWorld {
       boardId: FOG_NONE_RECIPE.id,
       seed: SEED,
       params: ENTRY_PARAMS,
-      game: testGame(),
     }),
   );
 }
@@ -44,7 +42,7 @@ describe('C3 a board with fog NONE is revealed in full on build', () => {
   it('a NONE drawing gives its static recipe fog NONE and the built board is revealed', () => {
     const recipe = staticRecipe(FOG_NONE_DRAWING);
     expect(RecipeSchema.parse(recipe).fog).toBe('NONE');
-    const { map } = runBoardPipeline(recipe, { boardId: recipe.id, seed: '', game: testGame() });
+    const { map } = runBoardPipeline(recipe, { boardId: recipe.id, seed: '' });
     expect(map.fogPolicy).toBe('ALL_REVEALED');
   });
 
@@ -55,7 +53,6 @@ describe('C3 a board with fog NONE is revealed in full on build', () => {
         boardId: DELVE_ENTRY_MODEL.id,
         seed: SEED,
         params: ENTRY_PARAMS,
-        game: testGame(),
       }).map.fogPolicy,
     ).toBe('FOG');
   });

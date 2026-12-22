@@ -4,7 +4,7 @@ import type HexMapModel from './models/hex-map-model';
 import { initFog } from './fog-service';
 import { revealHeroSight } from './hero-fog';
 import { NO_GEAR } from './hero-fog-test-setup';
-import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
+import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import { CAVE_MODEL } from '../content/boards/models/cave';
 import { BOARD_CATALOGUE } from '../content/boards/board-catalogue';
 import { CAMPING_BOARD } from '../content/boards/static/camping';
@@ -13,7 +13,7 @@ import { sha256Hex } from '../utils/hash/sha256';
 import { createServerWorld } from '../world/hero-presence-test-setup';
 import { isTerrainAlwaysVisible } from '../boards/terrain';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { testGame } from '../world/game-boards-test-setup';
+import { inTestGame, testGame } from '../world/game-boards-test-setup';
 
 function revealedKeys(map: HexMapModel): Set<string> {
   return new Set(
@@ -47,11 +47,12 @@ describe('one fog rule for every board', () => {
 
   it('opens only the hero hex and its six neighbours in every generated cave', () => {
     for (let i = 0; i < 40; i += 1) {
-      const { map } = runBoardPipeline(CAVE_MODEL, {
-        boardId: CAVE_MODEL.id,
-        seed: `fog-${i}`,
-        game: testGame(),
-      });
+      const { map } = inTestGame(
+        runBoardPipeline(CAVE_MODEL, {
+          boardId: CAVE_MODEL.id,
+          seed: `fog-${i}`,
+        }),
+      );
       initFog(map);
       const before = revealedKeys(map);
       const floor = map.cells.find(

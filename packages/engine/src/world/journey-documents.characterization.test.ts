@@ -5,8 +5,8 @@ import { createServerWorld } from './hero-presence-test-setup';
 import { testGame } from './game-boards-test-setup';
 
 it.each([
-  ['camping', 'static-board-cells-v2'],
-  ['cave', 'board-cells-v2'],
+  ['camping', 'static-board-cells-v3'],
+  ['cave', 'board-cells-v3'],
 ] as const)('REQ-SAVE-01 %s keeps its %s document after re-saving', (location, format) => {
   const heroId = 'save-hero';
   const sight = { equip: {} };

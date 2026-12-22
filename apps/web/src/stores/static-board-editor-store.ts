@@ -12,7 +12,7 @@ import {
   placeWaterAt,
   listBoardObjects,
   removeAllOfKind,
-} from '@hexoflat/engine/boards/static-board-editor';
+} from '@hexoflat/engine/board-setup/static-board-editor';
 import { STATIC_DRAWINGS } from '@hexoflat/engine/content/boards/index';
 import { legendLettersOutside } from '@hexoflat/engine/content/boards/drawing-legend';
 import { saveStaticBoardDrawing } from '@/services/dev/static-board-save-client';
