@@ -13,12 +13,10 @@ export class HexTileModel {
   readonly cellType: CellTypeId;
   readonly mapConnector: ExitSide | undefined;
 
-  constructor(geometry: CellGeometry) {
-    this.coordinates = {
-      columnIndex: geometry.coordinates.columnIndex,
-      rowIndex: geometry.coordinates.rowIndex,
-    };
-    this.cellType = geometry.cellType ?? DEFAULT_CELL_TYPE;
-    this.mapConnector = geometry.mapConnector;
+  constructor({ coordinates, cellType = DEFAULT_CELL_TYPE, mapConnector }: CellGeometry) {
+    const { columnIndex, rowIndex } = coordinates;
+    this.coordinates = { columnIndex, rowIndex };
+    this.cellType = cellType;
+    this.mapConnector = mapConnector;
   }
 }

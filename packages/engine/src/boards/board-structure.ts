@@ -8,6 +8,8 @@ import { CELL_TYPE_IDS } from './cell-type';
 
 export type BoardInvalidCode =
   | 'BOARD_ID_INVALID'
+  | 'BOARD_MAP_ID_INVALID'
+  | 'BOARD_CELLS_INVALID'
   | 'CELL_COORDINATES_INVALID'
   | 'CELL_DUPLICATE'
   | 'CELL_TYPE_UNKNOWN'
@@ -52,6 +54,12 @@ export function requireBoardId(raw: string): BoardId {
   const parsed = boardIdSchema.safeParse(raw);
   if (!parsed.success) throw new BoardInvalidError('BOARD_ID_INVALID', String(raw), 'has no id');
   return parsed.data;
+}
+
+export function requireMapId(boardId: string, raw: string): string {
+  if (typeof raw !== 'string' || raw === '')
+    throw new BoardInvalidError('BOARD_MAP_ID_INVALID', boardId, 'has no map id');
+  return raw;
 }
 
 function isExitSide(connector: string): connector is ExitSide {

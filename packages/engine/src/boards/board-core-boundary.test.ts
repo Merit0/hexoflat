@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { boundaryErrors, importGraphFrom } from './board-core-test-setup';
 
 const CORE_FILE = 'boards/board-structure.ts';
-const MODEL = 'map/models/hex-map-model.ts';
 
 const CORE = [
   'boards/board-id.ts',
+  'boards/board-queries.ts',
   'boards/board-seams.ts',
   'boards/board-size.ts',
   'boards/board-structure.ts',
+  'boards/cell-key.ts',
   'boards/cell-type.ts',
   'boards/exits.ts',
   'map/interfaces/hex-tile-config-interface.ts',
@@ -71,14 +72,11 @@ describe('REQ-BOARD-DEP-01 a core file refuses every form of a forbidden depende
     expect(await boundaryErrors(CORE_FILE, code)).toContain(rule);
   });
 
-  it.each([...CORE, 'boards/cell-key.ts', 'boards/board-queries.ts'])(
-    'REQ-BOARD-DEP-01 guards %s',
-    async (file) => {
-      expect(await boundaryErrors(file, "export * from '@hexoflat/engine';")).toEqual([
-        'no-restricted-imports',
-      ]);
-    },
-  );
+  it.each(CORE)('REQ-BOARD-DEP-01 guards %s', async (file) => {
+    expect(await boundaryErrors(file, "export * from '@hexoflat/engine';")).toEqual([
+      'no-restricted-imports',
+    ]);
+  });
 
   it('REQ-BOARD-DEP-01 rejects the rules of a cell type', async () => {
     expect(await boundaryErrors(CORE_FILE, "export * from './terrain';")).toEqual([
@@ -107,9 +105,9 @@ describe('REQ-BOARD-DEP-03 a core file uses the core', () => {
   );
 });
 
-describe('REQ-BOARD-DEP-04 building a board loads only the core', () => {
-  it('REQ-BOARD-DEP-04 the import graph holds only the core and zod', () => {
-    const graph = importGraphFrom(MODEL);
+describe('REQ-BOARD-DEP-04 the core loads only the core', () => {
+  it('REQ-BOARD-DEP-04 the import graph of every core file holds only the core and zod', () => {
+    const graph = importGraphFrom(CORE);
 
     expect(new Set([...graph.keys(), ...[...graph.values()].flat()])).toEqual(
       new Set([...CORE, 'zod']),

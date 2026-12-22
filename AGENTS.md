@@ -115,6 +115,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- BF-5: the board constructor copies its input once, checks the copies (`mapId` too, `BOARD_MAP_ID_INVALID`), sorts cells by row then column and freezes them, so the input order never matters. The board-hero gate runs the whole `src/boards/` folder (REQ-BOARD-CTOR-01..05, REQ-BOARD-DEP-04).
 - TEST-1: ESLint rejects a skipped test in engine, API and web unit tests without `@needs-tokens:<squads|portal|drawn>` in its own title. The one exempt file is `quest-board.integration.spec.ts`: its quest entrance token kind is off and has no tag.
 - BF-4c: `srv-index` names the owner map of a stored board. `readStoredWorldHeader` rejects a document whose `locationKey` differs from it (an id outside the index is not checked), and `readBoardWorld` rejects a generated document of a static map (REQ-BOARD-MAP-05..09).
 - BF-4b: a board has exactly `id`, `mapId` and `cells`. `ServerWorld` owns `background` (saved in `board-cells-v6`), and the opener passes `fogPolicy` to `buildServerWorld`. The board core has no import exceptions (REQ-BOARD-SHAPE-01..02, REQ-BOARD-BG-01, REQ-BOARD-FOG-01..02, REQ-BOARD-FMT-01).

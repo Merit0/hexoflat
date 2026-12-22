@@ -31,9 +31,9 @@ function resolvedFrom(file: string, name: string): string {
     .join('/');
 }
 
-export function importGraphFrom(entry: string): Map<string, string[]> {
+export function importGraphFrom(entries: readonly string[]): Map<string, string[]> {
   const graph = new Map<string, string[]>();
-  const queue = [entry];
+  const queue = [...entries];
   for (const file of queue) {
     if (graph.has(file)) continue;
     const imports = moduleNamesIn(file).map((name) => resolvedFrom(file, name));

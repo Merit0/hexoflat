@@ -1,9 +1,14 @@
-import { HexTileModel } from './hex-tile-model';
+import { HexTileModel, type CellGeometry } from './hex-tile-model';
 import { IHexCoordinates } from '../interfaces/hex-tile-config-interface';
 import { DEFAULT_CELL_TYPE, type CellTypeId } from '../../boards/cell-type';
 import type { ExitSide } from '../../boards/exits';
 import type { BoardId } from '../../boards/board-id';
-import { assertBoardCells, requireBoardId } from '../../boards/board-structure';
+import {
+  assertBoardCells,
+  BoardInvalidError,
+  requireBoardId,
+  requireMapId,
+} from '../../boards/board-structure';
 
 export interface ISerializedHexTile {
   coordinates: IHexCoordinates;
@@ -21,11 +26,34 @@ export interface ISerializedHexMap extends BoardIdentity {
 }
 
 export interface BoardSpec extends BoardIdentity {
-  readonly cells: readonly HexTileModel[];
+  readonly cells: readonly CellGeometry[];
 }
 
-function ownedCell({ coordinates, cellType, mapConnector }: HexTileModel): HexTileModel {
-  const cell = new HexTileModel({ coordinates, cellType, mapConnector });
+function copiedCell(boardId: BoardId, source: CellGeometry | null | undefined): HexTileModel {
+  const { coordinates, cellType, mapConnector }: Partial<CellGeometry> = source ?? {};
+  if (!coordinates)
+    throw new BoardInvalidError(
+      'CELL_COORDINATES_INVALID',
+      boardId,
+      'has a cell without coordinates',
+    );
+  return new HexTileModel({ coordinates, cellType, mapConnector });
+}
+
+function copiedCells(boardId: BoardId, source: readonly CellGeometry[]): HexTileModel[] {
+  if (!Array.isArray(source))
+    throw new BoardInvalidError('BOARD_CELLS_INVALID', boardId, 'has no list of cells');
+  return Array.from(source, (cell: CellGeometry) => copiedCell(boardId, cell));
+}
+
+function inReadingOrder(first: HexTileModel, second: HexTileModel): number {
+  return (
+    first.coordinates.rowIndex - second.coordinates.rowIndex ||
+    first.coordinates.columnIndex - second.coordinates.columnIndex
+  );
+}
+
+function frozenCell(cell: HexTileModel): HexTileModel {
   Object.freeze(cell.coordinates);
   return Object.freeze(cell);
 }
@@ -37,9 +65,10 @@ export default class HexMapModel {
 
   constructor(spec: BoardSpec) {
     this.id = requireBoardId(spec.id);
-    assertBoardCells(this.id, spec.cells);
-    this.mapId = spec.mapId;
-    this.cells = Object.freeze(spec.cells.map(ownedCell));
+    this.mapId = requireMapId(this.id, spec.mapId);
+    const cells = copiedCells(this.id, spec.cells);
+    assertBoardCells(this.id, cells);
+    this.cells = Object.freeze(cells.sort(inReadingOrder).map(frozenCell));
     Object.freeze(this);
   }
 
@@ -66,6 +95,6 @@ export default class HexMapModel {
     { cells }: Pick<ISerializedHexMap, 'cells'>,
     { id, mapId }: BoardIdentity,
   ): HexMapModel {
-    return new HexMapModel({ id, mapId, cells: cells.map((cell) => new HexTileModel(cell)) });
+    return new HexMapModel({ id, mapId, cells });
   }
 }

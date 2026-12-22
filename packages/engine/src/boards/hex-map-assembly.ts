@@ -1,5 +1,4 @@
 import HexMapModel from '../map/models/hex-map-model';
-import { HexTileModel } from '../map/models/hex-tile-model';
 import { parseCoordinateKey } from '../utils/hex-utils';
 import type { ExitSide } from './exits';
 import type { CellTypeId } from './cell-type';
@@ -16,25 +15,16 @@ export interface AssembleHexMapInput {
   cells: Iterable<[string, AssembledCell]>;
 }
 
-function inReadingOrder(first: HexTileModel, second: HexTileModel): number {
-  return (
-    first.coordinates.rowIndex - second.coordinates.rowIndex ||
-    first.coordinates.columnIndex - second.coordinates.columnIndex
-  );
-}
-
 export function assembleHexMapModel(input: AssembleHexMapInput): HexMapModel {
-  const tiles = [...input.cells]
-    .filter(([, { exists }]) => exists)
-    .map(
-      ([key, { cellType, mapConnector }]) =>
-        new HexTileModel({ coordinates: parseCoordinateKey(key), cellType, mapConnector }),
-    )
-    .sort(inReadingOrder);
-
   return new HexMapModel({
     id: input.boardId,
     mapId: input.mapId,
-    cells: tiles,
+    cells: [...input.cells]
+      .filter(([, { exists }]) => exists)
+      .map(([key, { cellType, mapConnector }]) => ({
+        coordinates: parseCoordinateKey(key),
+        cellType,
+        mapConnector,
+      })),
   });
 }
