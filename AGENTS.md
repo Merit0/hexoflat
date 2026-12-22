@@ -31,7 +31,7 @@ Owner: Oleh. Reply in Ukrainian. References to Claude in project docs mean any c
 
 - A contract test title has its id (`REQ-DELVE-007`); a pipeline piece or effect test has `STAGE:id` or the effect id.
 - API tests use real Postgres (`hexoflat_test`). Only named e2e specs; rerun only the failed ones.
-- Standing approval from Oleh until BOARD-AUDIT (2026-12-22): run the full pre-push hook `sh .husky/pre-push`, including e2e (`@board`, `@smoke`, 2 workers), without asking. Any other e2e run still needs his yes.
+- Agents never run e2e (Oleh, 2026-12-22, permanent): no `sh .husky/pre-push`, `scripts/pre-push-e2e.sh` or `playwright test`, even when a prompt lists them. Oleh runs e2e himself; the report names the specs worth running.
 - Until BOARD-AUDIT, pre-push runs repo-wide lint and typecheck, then the board-hero gate in `scripts/board-hero-gate.json`. `E2E_ALL=1` runs the full Playwright suite. Restore normal selection after BOARD-AUDIT.
 - The gate grows with content. Each phase enabling a token group in `enabledTokenKinds` adds its unit and e2e tests to the gate config and removes their `@needs-tokens:<kind>` skips. The phase is complete when those tests pass in the gate.
 - Each B/H phase must un-skip its own group and make it pass on the target model. A returned test that pins behaviour contradicting T4C-TARGET is rewritten to the target or deleted with the reason; code is never bent to an old test. A phase is done only when its group of untagged skips is 0.

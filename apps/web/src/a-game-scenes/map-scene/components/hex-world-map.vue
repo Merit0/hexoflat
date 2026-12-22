@@ -70,10 +70,7 @@ const userStore = useUserStore();
 const overlayStore = useOverlayStore();
 const router = useRouter();
 const DevBoardPanel =
-  import.meta.env.DEV &&
-  (import.meta.env.VITE_E2E_HOOKS !== 'true' ||
-    import.meta.env.VITE_E2E_BOARD_DIAGNOSTICS === 'true') &&
-  devBoardPanelEnabled()
+  import.meta.env.DEV && import.meta.env.VITE_E2E_HOOKS !== 'true' && devBoardPanelEnabled()
     ? defineAsyncComponent(() =>
         import('./dev-board-bridge').then(({ DevBoardPanel }) => DevBoardPanel),
       )
