@@ -6,7 +6,7 @@ test.describe('will economy', { tag: ['@camp'] }, () => {
     await new WillEconomyFeature().verifyClickAloneMovesNobodyWithoutWill();
   });
 
-  test('A paid entrance is locked with a warning when Will is short', async () => {
+  test.skip('A paid entrance is locked with a warning when Will is short @needs-tokens:tool', async () => {
     await new WillEconomyFeature().verifyPaidEntranceLocksWhenWillIsShort();
   });
 

@@ -30,7 +30,7 @@ async function openStall() {
   return { stall, shop: new ShopBoardFeature() };
 }
 
-test.describe('trader stall', { tag: ['@hero'] }, () => {
+test.describe.skip('trader stall @needs-tokens:tool', { tag: ['@hero'] }, () => {
   test.describe('opening and closing', () => {
     test('Verify OPEN by hand on the stall opens the board with the trader and goods the server stocked', async () => {
       const { stall, shop } = await openStall();

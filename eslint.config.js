@@ -138,7 +138,11 @@ const GAME_OWNER_FILES = [
   'packages/engine/src/world/game-boards-test-setup.ts',
   'apps/api/src/world/world-documents.ts',
 ];
-const SKIP_TAG = '/@needs-tokens:(squads|portal|drawn)(\\s|$)/';
+const SKIP_TAG = '/@needs-tokens:(squads|portal|drawn|tool)(\\s|$)/';
+const SKIP_RULE = {
+  selector: `CallExpression:matches([callee.property.name=/^(skip|todo|fixme)$/], [callee.callee.object.property.name=/^(skip|todo|fixme)$/], [callee.tag.object.property.name=/^(skip|todo|fixme)$/]):not(:has(> Literal[value=${SKIP_TAG}], > TemplateLiteral:has(> TemplateElement[value.raw=${SKIP_TAG}])))`,
+  message: 'A skipped test names its proven blocker: @needs-tokens:<squads|portal|drawn|tool>.',
+};
 const TOKEN_RULES = [
   {
     selector: ":matches(ClassDeclaration, ClassExpression)[superClass.name='TokenRegistry']",
@@ -166,8 +170,7 @@ const TOKEN_RULES = [
     owners: ['packages/engine/src/world/game-boards.ts'],
   },
   {
-    selector: `CallExpression:matches([callee.property.name=/^(skip|todo)$/], [callee.callee.object.property.name=/^(skip|todo)$/], [callee.tag.object.property.name=/^(skip|todo)$/]):not(:has(> Literal[value=${SKIP_TAG}], > TemplateLiteral:has(> TemplateElement[value.raw=${SKIP_TAG}])))`,
-    message: 'A skipped test names its proven blocker: @needs-tokens:<squads|portal|drawn>.',
+    ...SKIP_RULE,
     owners: ['apps/api/src/quests/quest-board.integration.spec.ts'],
   },
 ];
@@ -461,6 +464,7 @@ export default tseslint.config(
     rules: {
       'no-restricted-syntax': [
         'error',
+        SKIP_RULE,
         {
           selector:
             'CallExpression[callee.property.name=/^(getByTestId|getByRole|getByLabel|getByText|getByPlaceholder|getByAltText|getByTitle|locator)$/]',

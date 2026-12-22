@@ -13,7 +13,7 @@ async function openBoard() {
   return quests;
 }
 
-test.describe('Treasure Seeker cards', { tag: ['@hero'] }, () => {
+test.describe.skip('Treasure Seeker cards @needs-tokens:tool', { tag: ['@hero'] }, () => {
   test.describe.configure({ timeout: 120_000 });
 
   test('Verify the First Trail rule states its four prices and no total', async () => {

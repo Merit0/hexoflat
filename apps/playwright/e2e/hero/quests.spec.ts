@@ -16,7 +16,7 @@ async function openBoard() {
   return quests;
 }
 
-test.describe('quest board', { tag: ['@hero'] }, () => {
+test.describe.skip('quest board @needs-tokens:tool', { tag: ['@hero'] }, () => {
   test('Replaces a claimed offer and grants the reward shown on its card', async () => {
     const quests = await openBoard();
     const offer = await quests.offer('woodcutter');

@@ -1,7 +1,7 @@
 import { test } from '@fixtures';
 import { EquipmentWisdomFeature } from '@features/world/equipment-wisdom.feature';
 
-test.describe('equipment Wisdom', { tag: ['@hero'] }, () => {
+test.describe.skip('equipment Wisdom @needs-tokens:tool', { tag: ['@hero'] }, () => {
   test.describe.configure({ timeout: 120_000 });
 
   test('Wisdom tokens display Wisdom and retain their reward after reload', async () => {

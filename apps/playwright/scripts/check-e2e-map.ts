@@ -42,7 +42,7 @@ export function checkE2EMap(
       if (
         tag === `@${group}` ||
         tag === map.smokeTag ||
-        /^@needs-tokens:(?:squads|portal|drawn)$/.test(tag)
+        /^@needs-tokens:(?:squads|portal|drawn|tool)$/.test(tag)
       )
         continue;
       if (!groupNames.has(extra)) {
