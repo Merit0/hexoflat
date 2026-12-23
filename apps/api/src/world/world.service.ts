@@ -10,6 +10,7 @@ import { walkWorld, type WalkContext } from '@hexoflat/engine/world/world-walk';
 import {
   AGGREGATE_KINDS,
   WORLD_COMMAND_SCHEMAS,
+  actInWorld,
   actWorld,
   answerEffortStep,
   installQuestEntrances,
@@ -42,6 +43,7 @@ import {
   enterDelveFixture,
   type WorldFinders,
 } from '@hexoflat/engine';
+import { playerActor } from '@hexoflat/engine/actors/actor-command';
 import { trackGameDay } from '@hexoflat/engine/game-day/game-day';
 import {
   CAMP_LOCATION,
@@ -255,7 +257,14 @@ function movementOf(run: WorldRun, command: WorldPlayerCommand) {
 }
 
 function worldActionOutcome(run: WorldRun, command: WorldPlayerCommand) {
+  const actor = playerActor(run.heroId);
   switch (command.type) {
+    case 'TOOL_PLACE': {
+      const { toolId, cell } = command.payload;
+      return actInWorld(run, { actor, action: { kind: 'place-tool', toolId, cell } });
+    }
+    case 'TOOL_RETURN':
+      return actInWorld(run, { actor, action: { kind: 'return-tool' } });
     case 'REQUEST_EFFORT_STEP':
       return requestEffortStep(run, command.payload.target);
     case 'WORLD_ACTION': {

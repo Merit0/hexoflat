@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { boundaryErrors } from '../boards/board-core-test-setup';
-import { ENABLED_TOOL_KINDS, heroToolsOf } from './hero-tools';
+import { ENABLED_TOOL_KINDS, toolsOf } from './hero-tools';
 
 const TOOLS_FILE = 'tools/hero-tools.ts';
 
-describe('the tool list of a hero', () => {
+describe('the tool list of an actor', () => {
   it('REQ-TOOL-01 holds exactly the hand while only the hand is enabled', () => {
-    expect(heroToolsOf(ENABLED_TOOL_KINDS)).toEqual([{ id: 'hand', kind: 'hand' }]);
+    expect(toolsOf('hero-1', ENABLED_TOOL_KINDS)).toEqual([{ id: 'hero-1:hand', kind: 'hand' }]);
   });
 
   it('REQ-TOOL-02 is empty when no kind is enabled', () => {
-    expect(heroToolsOf([])).toEqual([]);
+    expect(toolsOf('hero-1', [])).toEqual([]);
   });
 });
 

@@ -6,9 +6,10 @@ import type { ClientCellView, ClientTokenView, ServerWorld, WorldReach } from '.
 import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { CONTENT_VERSION } from '../content/content-version';
-import { ENABLED_TOOL_KINDS, heroToolsOf } from '../tools/hero-tools';
 import { coordinateKey } from '../utils/hex-utils';
 import { explorerOf } from './game-boards';
+import { heroToolActor, isHeroToken } from './hero-presence';
+import { tokensOnBoard } from './token-commands';
 import { TokenRegistry } from './token-registry';
 import { worldDropContext } from './server-world';
 
@@ -100,6 +101,7 @@ export function projectWorldForClient(world: ServerWorld, view: BoardView) {
   const { map, background, questEntrances } = world;
   const board = projectedBoardOf(world, view);
   const explorer = explorerOf(map);
+  const actor = tokensOnBoard(map).find(isHeroToken);
   const cells = map.cells.map((tile): ClientCellView => {
     if (board !== 'FOGGED' || explorer.isExplored(tile.coordinates))
       return projectRevealedCell(map.id, tile, background);
@@ -109,7 +111,7 @@ export function projectWorldForClient(world: ServerWorld, view: BoardView) {
     boardId: map.id,
     cells,
     tokens: tokensOnRevealed(map, cells),
-    tools: heroToolsOf(ENABLED_TOOL_KINDS),
+    tools: actor ? heroToolActor(actor.id).tools : [],
     contentVersion: CONTENT_VERSION,
     locationKey: world.locationKey,
     descriptor: projectDescriptorForClient(world.descriptor),

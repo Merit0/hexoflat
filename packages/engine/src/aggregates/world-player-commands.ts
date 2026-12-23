@@ -39,6 +39,17 @@ export const WORLD_COMMAND_SCHEMAS = {
       payload: z.object({ ...onMap, target: coordinates.strict() }).strict(),
     })
     .strict(),
+  TOOL_PLACE: z
+    .object({
+      type: z.literal('TOOL_PLACE'),
+      payload: z
+        .object({ ...onMap, toolId: z.string().min(1).max(256), cell: coordinates.strict() })
+        .strict(),
+    })
+    .strict(),
+  TOOL_RETURN: z
+    .object({ type: z.literal('TOOL_RETURN'), payload: z.object(onMap).strict() })
+    .strict(),
   REQUEST_EFFORT_STEP: z
     .object({
       type: z.literal('REQUEST_EFFORT_STEP'),
@@ -92,6 +103,8 @@ export type WorldPlayerCommand = z.infer<(typeof WORLD_COMMAND_SCHEMAS)[TWorldCo
 
 export const MAP_BOUND_WORLD_COMMANDS = [
   'WORLD_MOVE_TO',
+  'TOOL_PLACE',
+  'TOOL_RETURN',
   'REQUEST_EFFORT_STEP',
   'ANSWER_EFFORT_STEP',
   'WORLD_ACTION',

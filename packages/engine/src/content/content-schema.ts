@@ -83,6 +83,7 @@ const baseContentFields = {
   isInteractable: z.boolean(),
   collision: z.enum(EHexCollision),
   actorStands: z.boolean().optional(),
+  occupiesCell: z.boolean().optional(),
   placement: tokenPlacementSchema.optional(),
   spritePath: z.string().optional(),
   remainsSpritePath: z.string().optional(),

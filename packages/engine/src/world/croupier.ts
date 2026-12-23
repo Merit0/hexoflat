@@ -3,7 +3,7 @@ import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { actorMayStandOn } from './actor-stand';
+import { actorMayStandOn, occupiesCell } from './actor-stand';
 import { BoardNotLoadedError, TokenRegistry } from './token-registry';
 import type { TokenEventSink } from './token-events';
 
@@ -73,8 +73,8 @@ function writeState(live: THexobject, next: THexobject): void {
   Object.assign(target, next);
 }
 
-function shareCell(held: THexobject, arriving: THexobject): boolean {
-  if (held.concealed) return true;
+export function shareCell(held: THexobject, arriving: THexobject): boolean {
+  if (held.concealed || !occupiesCell(held) || !occupiesCell(arriving)) return true;
   const heldIsHero = held.groupType === EHexobjectGroup.HERO;
   if (heldIsHero === (arriving.groupType === EHexobjectGroup.HERO)) return false;
   return actorMayStandOn(heldIsHero ? arriving : held, 'PLAYER');

@@ -404,6 +404,7 @@ export default tseslint.config(
   })),
   closedCore(BOARD_CORE, 'A board core file imports only other core files and zod.'),
   closedCore(['tools'], 'A tool knows no other game code: tools/ imports only itself and zod.'),
+  closedCore(['ring'], 'A ring knows only its places: ring/ imports only itself and zod.'),
 
   // apps/playwright, part 1: type-aware linting for the whole e2e package.
   // The one rule that matters most for Playwright is no-floating-promises —

@@ -230,7 +230,7 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     const { userId, heroId } = await newHeroIn(CAMP);
     const toolsOnLoad = async () =>
       ((await world.ensure(userId, heroId, CAMP)) as ClientWorldSnapshot).tools;
-    const hand = [{ id: 'hand', kind: 'hand' }];
+    const hand = [{ id: `${heroId}:hand`, kind: 'hand' }];
 
     expect(await toolsOnLoad()).toEqual(hand);
     const target = await freeStep(userId, heroId);

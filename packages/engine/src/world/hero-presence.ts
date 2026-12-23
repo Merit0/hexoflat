@@ -2,7 +2,9 @@ import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstr
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
 import { coordinateKey } from '../utils/hex-utils';
-import type { TokenPlacement } from './croupier';
+import { ENABLED_TOOL_KINDS, toolsOf } from '../tools/hero-tools';
+import { returnActorTool, type ToolActor } from './tool-ring';
+import { shareCell, type TokenPlacement } from './croupier';
 import { GameBoards } from './game-boards';
 import type { HeroSight } from './hero-sight';
 import { TokenRegistry } from './token-registry';
@@ -44,6 +46,10 @@ export function returnHexOf(board: HeroBoard): IHexCoordinates | null {
   return heroCellOf(board) ?? (board.returnHex && { ...board.returnHex });
 }
 
+export function heroToolActor(heroId: string): ToolActor {
+  return { tokenId: heroId, tools: toolsOf(heroId, ENABLED_TOOL_KINDS) };
+}
+
 function putHero(
   { croupier, tokens }: GameBoards,
   map: HexMapModel,
@@ -52,6 +58,11 @@ function putHero(
 ): TokenPlacement {
   const place = tokens.placeOf(heroId);
   if (!place) return croupier.placeHero(map, at, heroId);
+  const hero = tokens.get(heroId)!;
+  if (tokens.stackAt(map, at).some((held) => held !== hero && !shareCell(held, hero)))
+    return { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' };
+  const stays = place.board === map && coordinateKey(place.at) === coordinateKey(at);
+  if (!stays) returnActorTool(place.board, heroToolActor(heroId));
   if (place.board === map) return croupier.moveToken(map, heroId, at);
   return croupier.placeToken(map, at, croupier.removeToken(place.board, heroId));
 }

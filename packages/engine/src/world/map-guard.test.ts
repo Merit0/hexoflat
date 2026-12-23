@@ -14,6 +14,8 @@ const hex = { columnIndex: 2, rowIndex: 3 };
 
 const payloads: Record<(typeof MAP_BOUND_WORLD_COMMANDS)[number], Record<string, unknown>> = {
   WORLD_MOVE_TO: { target: hex },
+  TOOL_PLACE: { toolId: `${HERO}:hand`, cell: hex },
+  TOOL_RETURN: {},
   REQUEST_EFFORT_STEP: { target: hex },
   ANSWER_EFFORT_STEP: { challengeId: 'effort:hero-1:1', answer: 12 },
   WORLD_ACTION: {

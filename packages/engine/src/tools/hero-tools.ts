@@ -1,11 +1,11 @@
 export const ENABLED_TOOL_KINDS = ['hand'] as const;
 
-type HeroToolKind = (typeof ENABLED_TOOL_KINDS)[number];
-export interface HeroTool {
+type ToolKind = (typeof ENABLED_TOOL_KINDS)[number];
+export interface ActorTool {
   readonly id: string;
-  readonly kind: HeroToolKind;
+  readonly kind: ToolKind;
 }
 
-export function heroToolsOf(kinds: readonly HeroToolKind[]): readonly HeroTool[] {
-  return kinds.map((kind) => ({ id: kind, kind }));
+export function toolsOf(actorTokenId: string, kinds: readonly ToolKind[]): readonly ActorTool[] {
+  return kinds.map((kind) => ({ id: `${actorTokenId}:${kind}`, kind }));
 }
