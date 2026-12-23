@@ -182,6 +182,30 @@ describe.skipIf(!inject('dbAvailable'))('the owner map of a stored board (real P
     expect(back).toMatchObject({ result: 'applied', hero: { mapId: boardId } });
   });
 
+  it.each([
+    ['damaged', { board: {} }, 'SAVE_DOCUMENT_INVALID'],
+    ['of an unsupported format', { format: 'static-board' }, 'SAVE_FORMAT_UNSUPPORTED'],
+  ])('REQ-BOARD-MAP-10 a crossing to a board that is %s is refused', async (_, change, code) => {
+    const player = await heroIn('silesia');
+    const { userId, heroId, expeditionId, boardId } = player;
+    const held = await readStoredWorld(kit.db, expeditionId, boardId);
+    const exit = held.map.cells.find(({ mapConnector }) => mapConnector === 'E')!;
+    await storeHeroOn(kit.db, player, held, exit.coordinates);
+    const there = await travel(player, { kind: 'exit' });
+    const east = await readStoredWorld(kit.db, expeditionId, there.hero!.mapId);
+    const wayBack = east.map.cells.find(({ mapConnector }) => mapConnector === 'W')!;
+    await storeHeroOn(kit.db, player, east, wayBack.coordinates);
+    await rewriteBoard(player, change);
+    const documents = await rowsOf(player);
+    const { progress } = (await kit.service.snapshot(userId, heroId)).aggregates;
+
+    const crossing = travel(player, { kind: 'exit' });
+
+    await expect(crossing).rejects.toMatchObject({ code });
+    expect(await rowsOf(player)).toEqual(documents);
+    expect((await kit.service.snapshot(userId, heroId)).aggregates.progress).toEqual(progress);
+  });
+
   it('REQ-BOARD-MAP-08 the hero enters a dungeon and leaves it', async () => {
     const player = await heroIn('silesia');
     const { userId, heroId, expeditionId, boardId } = player;

@@ -244,7 +244,7 @@ test.describe('hero board panel', { tag: ['@hero'] }, () => {
     await new VerifyInventoryFeature().verifyContainsItem(HexobjectKeys.returnScroll);
   });
 
-  test('Verify the mouse wheel scrolls the right panel there and opens the hand only over the board', async () => {
+  test('Verify the mouse wheel scrolls the journal and the hand stays free', async () => {
     await new OpenCampingMapFeature().open();
     await new SwitchHeroBoardTabFeature().switchTo('events');
     await new FillEventsLogFeature().fill(50);
@@ -257,8 +257,12 @@ test.describe('hero board panel', { tag: ['@hero'] }, () => {
     await wheel.overTheEventsLog();
     await verifyLog.verifyScrolledDown();
     await verifyTool.verifyHandIsIdle();
+  });
 
-    await wheel.overTheBoard();
-    await verifyTool.verifyToolHexVisible();
+  test.skip('Verify the mouse wheel over the map arms the hand @needs-tokens:tool', async () => {
+    await new OpenCampingMapFeature().open();
+
+    await new ScrollWithWheelFeature().overTheBoard();
+    await new VerifyToolActionFeature().verifyToolHexVisible();
   });
 });

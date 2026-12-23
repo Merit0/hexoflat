@@ -1,5 +1,9 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { fogLookForBoardKind, hiddenTileLook } from './fog-look';
+
+const PUBLIC_DIR = path.resolve(__dirname, '../../public');
 
 describe('fog look', () => {
   it('covers dungeon boards with the mist hex and every other board with clouds', () => {
@@ -21,4 +25,11 @@ describe('fog look', () => {
       url: '/hex-assets/hex-effects/fog-hex.png',
     });
   });
+
+  it.each(['clouds', 'mist'] as const)(
+    'REQ-FOG-LOOK-01 the %s look points to an image file that exists',
+    (look) => {
+      expect(existsSync(path.join(PUBLIC_DIR, hiddenTileLook(look).url))).toBe(true);
+    },
+  );
 });
