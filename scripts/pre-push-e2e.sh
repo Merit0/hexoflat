@@ -78,12 +78,9 @@ if [ "${HEXOFLAT_PRE_PUSH_LIST:-}" = "1" ]; then
     printf 'pre-push: WARNING — E2E_SKIP=1, e2e skipped.\n'
     exit 0
   fi
-  export E2E_INCLUDE_SLOW=1
-  if [ "${E2E_ALL:-}" != "1" ]; then
-    list_grep=$(node scripts/pre-push-list.mjs e2e-grep)
-    printf 'Pre-push list: Playwright --grep %s\n' "$list_grep"
-    set -- "$@" --grep "$list_grep"
-  fi
+  list_grep=$(node scripts/pre-push-list.mjs e2e-grep)
+  printf 'Pre-push list: Playwright --grep %s\n' "$list_grep"
+  set -- "$@" --grep "$list_grep"
 fi
 
 printf '\nStarting a fresh API on port %s...\n' "$E2E_API_PORT"

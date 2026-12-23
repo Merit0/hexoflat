@@ -1,37 +1,14 @@
 name: CI
 
-# Single workflow for both gating (lint/typecheck/build/tests) and the Pages
-# deploy — merged from what used to be two separate workflows (`ci.yml` +
-# `deploy.yml`) that both independently triggered on `pull_request` and each
-# ran their own full Postgres+Chromium e2e job. That duplicated the most
-# expensive job in the pipeline on every PR push and doubled the number of
-# jobs racing for runners at once (see docs/refactoring — the queueing this
-# caused is what prompted the merge). E2E now runs only for pull requests
-# from game-dev-vite into main, gated behind the cheaper checks. Other
-# pushes run E2E locally through the Husky pre-push hook.
+# Checks, then the Pages deploy of apps/web. Tests that need a browser run only
+# locally: the Husky pre-push hook and `pnpm test:all`.
 #
-# What E2E runs (docs/e2e/e2e-impact-selection-plan.md, phase 5): the gating PR
-# runs only the groups its diff against the merge-base affects (+ @smoke), via
-# the same selector the pre-push hook uses (the `e2e-plan` job). Pushes to
-# `main` and the nightly schedule ALWAYS run the whole suite — that is
-# the safety net for mistakes in the impact map. The nightly run does not deploy
-# Pages. Partial PR runs publish a smaller Allure report; the trend history is
-# only complete on full runs.
-#
-# Deliberately still deploys the whole Pages site (apps/web/dist + the Allure
-# report at /e2e-report) from every PR as well as from the trunk branches, so
-# a PR always has a live report link rather than a zip artifact. The
-# trade-off is knowing: the game published at the Pages root is whatever the
-# most recent successful deploy built, so between a PR deploy and the next
-# trunk deploy the public site shows that PR's build. If that ever stops
-# being acceptable, the fix is to publish only dist/e2e-report from PR runs
-# and restore apps/web/dist from the last trunk deploy.
+# Pages is deployed from every PR as well as from the trunk branches, so the
+# public site shows whatever the most recent successful deploy built.
 on:
   push:
     branches: [main, game-dev-vite]
   pull_request:
-  schedule:
-    - cron: '0 3 * * *'
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -62,7 +39,6 @@ jobs:
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm turbo run lint
-      - run: pnpm run e2e:map:check
       - run: pnpm format:check
 
   type-checks:
@@ -156,95 +132,11 @@ jobs:
         env:
           DATABASE_URL: postgresql://hexoflat:hexoflat@localhost:5432/hexoflat
 
-  # Decides how much of the e2e suite this run needs: `all` (trunk push, nightly),
-  # `groups` + a --grep regex (the gating PR, from its diff), or `none` (a PR that
-  # is not the gate, or a diff that touches only docs/unit tests/tooling).
-  e2e-plan:
-    name: E2E plan
-    runs-on: ubuntu-latest
-    outputs:
-      mode: ${{ steps.plan.outputs.mode || steps.default.outputs.mode }}
-      grep: ${{ steps.plan.outputs.grep }}
-    steps:
-      - name: Default plan
-        id: default
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_REF: ${{ github.base_ref }}
-          HEAD_REF: ${{ github.head_ref }}
-          REF: ${{ github.ref }}
-        run: |
-          if [ "$EVENT_NAME" = "schedule" ] || { [ "$EVENT_NAME" = "push" ] && [ "$REF" = "refs/heads/main" ]; }; then
-            echo "mode=all" >> "$GITHUB_OUTPUT"
-            echo "### E2E plan: whole suite ($EVENT_NAME run)" >> "$GITHUB_STEP_SUMMARY"
-          elif [ "$EVENT_NAME" = "push" ]; then
-            echo "mode=none" >> "$GITHUB_OUTPUT"
-            echo "### E2E plan: none (pushes to $REF run e2e locally via the pre-push hook)" >> "$GITHUB_STEP_SUMMARY"
-          elif [ "$BASE_REF" = "main" ] && [ "$HEAD_REF" = "game-dev-vite" ]; then
-            echo "mode=pending" >> "$GITHUB_OUTPUT"
-          else
-            echo "mode=none" >> "$GITHUB_OUTPUT"
-            echo "### E2E plan: none (this PR is not the game-dev-vite -> main gate)" >> "$GITHUB_STEP_SUMMARY"
-          fi
-
-      - name: Checkout
-        if: steps.default.outputs.mode == 'pending'
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Setup pnpm
-        if: steps.default.outputs.mode == 'pending'
-        uses: pnpm/action-setup@v6
-
-      - name: Setup Node
-        if: steps.default.outputs.mode == 'pending'
-        uses: actions/setup-node@v7
-        with: { node-version: 22, cache: pnpm }
-
-      - name: Install dependencies
-        if: steps.default.outputs.mode == 'pending'
-        run: pnpm install --frozen-lockfile
-
-      - name: Select affected e2e groups
-        id: plan
-        if: steps.default.outputs.mode == 'pending'
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          pnpm --silent --filter @hexoflat/playwright exec tsx scripts/select-e2e-cli.ts \
-            --range "$BASE_SHA...HEAD" --json > "$RUNNER_TEMP/selection.json"
-          mode=$(jq -r '.mode' "$RUNNER_TEMP/selection.json")
-          grep=$(jq -r '.grep // ""' "$RUNNER_TEMP/selection.json")
-          echo "mode=$mode" >> "$GITHUB_OUTPUT"
-          echo "grep=$grep" >> "$GITHUB_OUTPUT"
-          {
-            echo "### E2E plan: $mode ${grep:+(--grep \`$grep\`)}"
-            echo ""
-            jq -r '.reasons[] | "- `\(.file)`: \(.why)"' "$RUNNER_TEMP/selection.json"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  # The one job that spins up Postgres + apps/api + a real Chromium browser —
-  # by far the most expensive step, so it runs last, only after every cheap
-  # check has already passed. See e2e-tests.yml for the actual steps.
-  e2e:
-    name: E2E tests
-    if: needs.e2e-plan.outputs.mode != 'none'
-    needs: [audit, lint, type-checks, app-build, unit-tests, api-tests, db-migrations, e2e-plan]
-    uses: ./.github/workflows/e2e-tests.yml
-    with:
-      grep: ${{ needs.e2e-plan.outputs.mode == 'groups' && needs.e2e-plan.outputs.grep || '' }}
-
-  # Rebuilds apps/web with GITHUB_PAGES=true (a different base path than the
-  # app-build check above, which is why it isn't deduplicated with it) and
-  # bundles the Allure report from the e2e job alongside it as /e2e-report.
-  # `if: always()`: this must run even when e2e failed, or a failing PR would
-  # never get its report published — the whole point of putting videos/
-  # screenshots in Allure is to see *why* it failed.
+  # Rebuilds apps/web with GITHUB_PAGES=true: a different base path than the
+  # app-build check above, which is why it isn't deduplicated with it.
   build-pages:
     name: Build Pages site
-    needs: e2e
-    if: always() && github.event_name != 'schedule'
+    needs: [lint, type-checks, app-build, unit-tests, api-tests, db-migrations]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -267,19 +159,6 @@ jobs:
           GITHUB_PAGES: 'true'
         run: pnpm turbo run build
 
-      # Bundled as a subpath of the same Pages site rather than a separate
-      # Pages source — GitHub Pages only supports one source per repo, and
-      # this one (Actions-deployed) is already spoken for by apps/web.
-      # continue-on-error: the artifact may be missing if the e2e job above
-      # failed before it could even generate/upload the report.
-      - name: Download Allure report
-        if: needs.e2e.result == 'success' || needs.e2e.result == 'failure'
-        continue-on-error: true
-        uses: actions/download-artifact@v4
-        with:
-          name: allure-report
-          path: apps/web/dist/e2e-report
-
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
@@ -292,23 +171,13 @@ jobs:
       contents: read
       pages: write
       id-token: write
-    # `build-pages` already runs on `if: always()` so the Allure report
-    # (complete with failure videos/screenshots) exists even when `e2e`
-    # failed — but a job's *default* `if` checks success() across the whole
-    # transitive `needs` chain, not just its direct dependency, so without
-    # this `!cancelled()` `deploy` would still be silently skipped on a red
-    # e2e run and the report would never actually reach the live Pages URL.
-    # `!cancelled()`, not bare `always()`: an explicit workflow cancellation
-    # should still skip deploy, just not a failed job.
-    #
     # A pull_request run from a fork gets a read-only GITHUB_TOKEN — no
     # `pages: write`, no OIDC id-token — so the deploy step below cannot
     # possibly succeed there. Skipping keeps fork PRs green instead of
     # failing on something the contributor cannot fix.
     if: |
-      !cancelled() &&
-      github.event_name != 'schedule' &&
-      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     # A fixed group (not the ref-scoped one above): only one Pages deployment
     # can be live at a time, so a deploy from another branch/PR must queue
@@ -324,9 +193,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
-
-      - name: Link the Allure report in the job summary
-        run: |
-          echo "### Allure e2e report" >> "$GITHUB_STEP_SUMMARY"
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "${{ steps.deployment.outputs.page_url }}e2e-report/" >> "$GITHUB_STEP_SUMMARY"

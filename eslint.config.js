@@ -138,10 +138,11 @@ const GAME_OWNER_FILES = [
   'packages/engine/src/world/game-boards-test-setup.ts',
   'apps/api/src/world/world-documents.ts',
 ];
-const SKIP_TAG = '/@needs-tokens:(squads|portal|drawn|tool)(\\s|$)/';
+const SKIP_TAG = '/@needs-tokens:(squads|portal|drawn|tool|quest)(\\s|$)/';
 const SKIP_RULE = {
   selector: `CallExpression:matches([callee.property.name=/^(skip|todo|fixme)$/], [callee.callee.object.property.name=/^(skip|todo|fixme)$/], [callee.tag.object.property.name=/^(skip|todo|fixme)$/]):not(:has(> Literal[value=${SKIP_TAG}], > TemplateLiteral:has(> TemplateElement[value.raw=${SKIP_TAG}])))`,
-  message: 'A skipped test names its proven blocker: @needs-tokens:<squads|portal|drawn|tool>.',
+  message:
+    'A skipped test names its proven blocker: @needs-tokens:<squads|portal|drawn|tool|quest>.',
 };
 const TOKEN_RULES = [
   {
@@ -171,7 +172,7 @@ const TOKEN_RULES = [
   },
   {
     ...SKIP_RULE,
-    owners: ['apps/api/src/quests/quest-board.integration.spec.ts'],
+    owners: [],
   },
 ];
 const TOKEN_OWNER_FILES = [...new Set(TOKEN_RULES.flatMap(({ owners }) => owners))];

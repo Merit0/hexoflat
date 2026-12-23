@@ -9,12 +9,7 @@ This doc is a practical guide: how to run the suite, how to debug a failing test
 Same as the rest of the repo (see the [root README](../../README.md)):
 
 - `pnpm install` from the repo root
-- Postgres running (`docker compose -f docker-compose.dev.yml up -d` from the repo root)
-- `apps/api` schema pushed and the server running:
-  ```bash
-  pnpm --filter @hexoflat/api db:push
-  HEXOFLAT_E2E_FIXTURES=1 pnpm --filter @hexoflat/api start:dev   # server fixtures call the API; it refuses them without this flag
-  ```
+- Docker running: `scripts/pre-push-e2e.sh` starts Postgres, pushes the schema and starts its own `apps/api` with the server fixtures on
 
 Playwright itself starts and stops `apps/web` for you (see [Building the app under test](#building-the-app-under-test-vite_e2e_hooks) below) — you don't need `pnpm run start:client` running separately, and having one already on port 5173 will actively get in the way (see [Troubleshooting](#troubleshooting)).
 
@@ -26,42 +21,30 @@ pnpm --filter @hexoflat/playwright exec playwright install --with-deps chromium
 
 ## Running the suite
 
-The default push check (`pnpm test:e2e:push`, including impact-selected hooks)
-excludes `e2e/slow/`. That folder contains active scenarios whose latest successful
-local Allure run exceeded 30 seconds. Tests keep their functional group tag and
-live under `e2e/slow/<group>/`; faster cases from the same spec stay in the regular
-group folder. Classification is reviewed from timings, not changed during a run.
+There are two runs, both local. CI runs no e2e.
+
+| Run             | Command (repo root)               | What runs                                                                                                 |
+| --------------- | --------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Hook            | `git push` (`sh .husky/pre-push`) | lint, typecheck and the approved list `scripts/pre-push-list.json`; e2e are chosen by id (`E2E-BOARD-01`) |
+| Full regression | `pnpm test:all`                   | engine, API, web, Playwright unit, scripts, then every e2e with `--retries=0`                             |
+
+`pnpm test:all` starts Postgres if it is down and stops at once if it cannot. A failed level does not stop the next one. At the end it prints the counts per level, the skipped tests per tag and the failed tests with `file:line`. The JSON reports are in `logs/test-all/<date>/`.
+
+To run or debug one spec, use the script of the hook. It has its own ports (3101 / 5273), so the dev stack stays up. It accepts every Playwright flag:
 
 ```bash
-pnpm test:e2e:slow                              # dedicated slow suite, one worker
-E2E_INCLUDE_SLOW=1 pnpm test:e2e:push            # full push check including slow tests
-E2E_INCLUDE_SLOW=1 sh scripts/pre-push-e2e.sh e2e/slow/hero/equipment-yield.spec.ts
+sh scripts/pre-push-e2e.sh e2e/board/hero-movement.spec.ts
+sh scripts/pre-push-e2e.sh -g "E2E-BOARD-01"
+sh scripts/pre-push-e2e.sh --grep @board
+sh scripts/pre-push-e2e.sh e2e/board/hero-movement.spec.ts --headed
+pnpm --filter @hexoflat/playwright exec playwright show-report   # the last HTML report
 ```
 
-CI and direct full Playwright runs still include both suites. `E2E_ALL=1` selects
-all functional groups for a push; use `E2E_INCLUDE_SLOW=1` as well to include slow
-scenarios. Moving a test does not fix an existing flaky assertion.
-
-```bash
-pnpm --filter @hexoflat/playwright run test:e2e            # headless
-pnpm --filter @hexoflat/playwright run test:e2e:headed      # watch it click
-pnpm --filter @hexoflat/playwright exec playwright test --ui  # Playwright's UI mode — best for iterating
-```
-
-Common filters (all standard Playwright CLI flags — nothing project-specific):
-
-```bash
-# one file
-pnpm --filter @hexoflat/playwright exec playwright test e2e/board/hero-movement.spec.ts
-
-# by title
-pnpm --filter @hexoflat/playwright exec playwright test -g "starts with base 10 HP"
-
-# open the last run's HTML report
-pnpm --filter @hexoflat/playwright exec playwright show-report
-```
-
-`pnpm turbo run test:e2e` runs it the same way Turborepo/CI does.
+- **Groups.** A spec lives in `e2e/<group>/` and has exactly one group tag, the name of its folder (`e2e/board/` is `@board`). The hook fails when they differ. The folders are the list of groups.
+- **Ids.** A test in the pre-push list starts its title with its id (`E2E-BOARD-01`). The list rules are in `AGENTS.md`, section Tests.
+- **Skips.** A skipped test has a tag `@needs-tokens:<squads|portal|drawn|tool|quest>`; ESLint checks it.
+- **Workers.** 2, set only in `playwright.config.ts`.
+- **Retries.** One, only to film a failure; a test that passes on the retry is still red. `pnpm test:all` uses none.
 
 ## Architecture: four layers, one direction
 
@@ -239,33 +222,30 @@ pnpm --filter @hexoflat/playwright run report:allure:generate:from <dir>/allure-
 
 Reporting metadata is configured in `src/config/allure.ts`:
 
-- **Environment info** (branch, commit, PR trigger, CI run, web/API URLs) — shown in the report's Environment widget. This matters because `ci.yml` republishes the report to one fixed GitHub Pages URL from every PR as well as from trunk, so the live report is constantly overwritten; without this you can't tell which run you're looking at.
+- **Environment info** (web and API URLs) — shown in the report's Environment widget.
 - **Failure categories** — separate "the API wasn't running" / "the board never rendered" / "hero movement got stuck" from genuine product-behaviour failures, so a red run from broken infrastructure doesn't read as a game bug. If you add a new kind of infrastructure failure with a distinctive error message, add a pattern to `SPECIFIC_FAILURE_PATTERNS` in `allure.ts` rather than letting it fall into the catch-all "Product defect" bucket.
 - **`test.step`** — every `BaseFeature.step(...)` call becomes a step in the Allure tree and, with `video.show.test.level: 'step'` (in `playwright.config.ts`), a caption burned onto the failure video. For a canvas game this is often the only way to see what a click was trying to do — which is why wrapping Feature methods in `this.step` isn't optional.
 
-`allure generate` needs a JVM (Java 17+); CI has it via `setup-java`. If you don't have Java locally, use the plain Playwright HTML report instead (`playwright show-report`) — it needs no extra tooling and is generated on every run regardless.
+`allure generate` needs a JVM (Java 17+). If you don't have Java locally, use the plain Playwright HTML report instead (`playwright show-report`) — it needs no extra tooling and is generated on every run regardless.
 
 ## Debugging a failing test
 
-- **Trace** — recorded on the first retry. Local traces keep actions, DOM snapshots and network events. The trace filmstrip is recorded in CI. Open a trace with:
+- **Trace** — recorded on the first retry. Local traces keep actions, DOM snapshots and network events. Open a trace with:
   ```bash
   pnpm --filter @hexoflat/playwright exec playwright show-trace test-results/<test-dir>/trace.zip
   ```
-- **Video** — recorded on the first retry locally and retained on failure in CI, with action and step captions.
+- **Video** — recorded on the first retry, with action and step captions.
 - **Screenshot**: `only-on-failure`, attached automatically.
-- **UI mode** (best for local iteration): `pnpm --filter @hexoflat/playwright exec playwright test --ui`.
+- **UI mode** (best for local iteration): `sh scripts/pre-push-e2e.sh --ui`.
 
 ## CI
 
-- `ci.yml` is one sequential pipeline: lint/typecheck/build/unit-tests/api-tests/db-migrations run in parallel, then the reusable `e2e-tests.yml` workflow runs once as the last gate (Postgres via a service container, `apps/api` built and started, then the suite), then the Allure HTML report is published to GitHub Pages (`/e2e-report/`) — on every PR as well as `main`/`game-dev-vite`, so a PR always has a live report link, and even when e2e fails (so the failure videos/screenshots are actually reachable). It used to be two separate workflows (`ci.yml` + `deploy.yml`) each triggering their own e2e run; merged 2026-08-12 because that doubled the most expensive job and caused runner queueing on every PR. See the comment at the top of `ci.yml` for the Pages trade-off that publishing on every PR implies (the game build on Pages briefly reflects whatever PR deployed last).
-- `e2e-tests.yml` pulls the previous deployment's `allure-results/history/` before generating the report, which is what makes Allure's trend graphs (duration, retries, categories) non-empty from the second run onward.
+`ci.yml` runs no e2e. It runs audit, lint, typecheck, build, unit, API and migration jobs, then deploys `apps/web` to GitHub Pages when they are green.
 
 ## Troubleshooting
 
-**`window.__HEXOFLAT_TEST__ is missing`** — almost always means something else is already serving port 5173 (e.g. you left `pnpm run start:client` running). `playwright.config.ts` sets `reuseExistingServer: !process.env.CI`, so Playwright silently reuses whatever's already on that port instead of building its own — and a plain dev server was never built with `VITE_E2E_HOOKS=true`. Stop it (`pnpm run stop:all` from the repo root) and re-run. The error message itself repeats this.
+**`window.__HEXOFLAT_TEST__ is missing`** — a plain `playwright test` reused a server on port 5173 that was built without `VITE_E2E_HOOKS=true`. Run through `sh scripts/pre-push-e2e.sh`, which always builds its own.
 
-**`apps/api is not reachable at .../health`** — `global-setup.ts` fails the whole run fast rather than letting every test time out individually. Start Postgres + the API (see [Prerequisites](#prerequisites)).
+**`apps/api is not reachable at .../health`** — `global-setup.ts` fails the whole run fast rather than letting every test time out individually. Run through `sh scripts/pre-push-e2e.sh`, which starts both.
 
 **A test hangs waiting for hero coordinates / board readiness** — check `apps/api`'s logs first; a 500 on `/auth/register` (e.g. Postgres not actually up yet, or `db:push` not run) surfaces here as a timeout, not as the real error, because it happens inside a worker fixture rather than the test body.
-
-**Flaky locally that's green on CI, or vice versa** — CI runs 2 retries and up to `maxFailures: 10`; locally both are off (`retries: 0`, `workers` unset) specifically so flakiness is visible immediately instead of quietly retried away. Don't add local retries to make red go away — find out why it's red.

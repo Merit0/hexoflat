@@ -1,35 +1,19 @@
-# Groups, impact selection, pre-push, CI
+# Groups, runs, pre-push, CI
 
-## Groups and selection
+## Groups and tags
 
-### Groups and tags
+Specs live in `e2e/<group>/`. Each file wraps its tests in one `test.describe(title, { tag: ['@<group>'] }, ...)`. A test has exactly one group tag, the name of its folder; `groupTagProblems` in `scripts/pre-push-list.mjs` checks it in the hook. The folders are the list of groups; a new group is a new folder. There is no fast and slow split.
 
-Slow-suite split (2026-11-21): scenarios whose latest successful local Allure run
-exceeded 30 seconds live in `e2e/slow/<group>/`, retaining their functional
-`@<group>` tag. Push runs (`E2E_PRE_PUSH=1`) exclude that folder unless
-`E2E_INCLUDE_SLOW=1`; CI/direct full runs include it. Run the dedicated suite with
-`pnpm test:e2e:slow`, or a slow spec through
-`E2E_INCLUDE_SLOW=1 sh scripts/pre-push-e2e.sh e2e/slow/<group>/<spec>.spec.ts`.
-Impact-map globs include both locations and the map checker resolves the
-functional folder below `slow`. Keep faster cases in the regular folder when
-splitting a spec. `E2E_ALL=1` selects all groups but does not override the slow
-exclusion; combine it with `E2E_INCLUDE_SLOW=1` for a full local push run.
+## Two runs, both local
 
-Specs live in `e2e/<group>/` (`auth`, `board`, `camp`, `combat`, `hero`, `shell`). Each file wraps its tests in one `test.describe(title, { tag: ['@<group>'] }, ...)`, so the folder and the tag always agree. `@smoke` is an extra tag on single tests (login, hero movement). Run one group with `pnpm --filter @hexoflat/playwright e2e:group @board` (plain Playwright can adopt a dev server without hooks; prefer `sh scripts/pre-push-e2e.sh --grep @board`).
+- Hook (`sh .husky/pre-push`): lint, typecheck, then `scripts/pre-push-list.json`, the only list; its rules are in AGENTS.md, section Tests. `scripts/pre-push-list.mjs` has four commands: `check` (listed files, ids and group tags, before lint), `unit`, `e2e-grep` and `e2e-passed` (reads `apps/playwright/test-results/results.json`). `E2E_SKIP=1` skips the browser run after the unit tests.
+- Full regression (`pnpm test:all`, `scripts/test-all.mjs`): engine, API, web, Playwright unit, scripts (`scripts/*.test.mjs`), then every e2e with `--retries=0`, without the Turbo cache. It stops before the tests when Postgres is not available. `CI=1` is set only for the API level, so a missing test database fails there. JSON reports: `logs/test-all/<date>/`.
 
-### Impact selection (`apps/playwright/impact-map.ts`, `scripts/select-e2e*.ts`)
+One spec: `sh scripts/pre-push-e2e.sh e2e/<group>/<spec>.spec.ts`; one group: `--grep @board`. It accepts every Playwright flag. A plain `playwright test` can adopt a dev server without hooks.
 
-`impact-map.ts` (Zod) lists `global`, `ignore`, `boundaries` and, per group, `roots` + `specs`. `selectE2E(changedFiles, impactMap, depGraph)` is pure; `build-dep-graph.ts` builds the graph with dependency-cruiser. Try it: `pnpm --filter @hexoflat/playwright e2e:select --files <path>...`. Unit tests: `pnpm --filter @hexoflat/playwright test`. A new web feature folder belongs in some group's `roots`; an unmapped file runs the whole suite on purpose.
+The worker count (2) and the retry (1, only to film a failure) are only in `playwright.config.ts`. The tests of both scripts run in `pnpm test`.
 
-### Pre-push runs the approved list
-
-`scripts/pre-push-list.json` is the only list; its rules are in AGENTS.md, section Tests. `scripts/pre-push-list.mjs` has four commands: `check` (listed files and ids, before lint), `unit`, `e2e-grep` and `e2e-passed` (reads `apps/playwright/test-results/results.json`). Its tests run in `pnpm test`.
-
-`E2E_ALL=1` runs all Playwright tests in the hook. `E2E_SKIP=1` skips the browser run after the unit tests. The worker count is only in `playwright.config.ts`.
-
-CI (`ci.yml`): the `e2e-plan` job runs the same selector on the gating PR (diff `base.sha...HEAD`) and passes `--grep` to `e2e-tests.yml`; pushes to `main` (not `game-dev-vite`) and the nightly schedule run the whole suite (nightly does not deploy Pages). `pnpm run e2e:map:check` (a lint-job step) fails when a test lacks its folder's `@<group>` tag, has an unknown tag, sits outside the group folders, or a group has no spec; it also prints web files no group owns.
-
-E2E runs in CI after lint/typecheck/build/unit-tests pass, and publishes an Allure report with trend history to GitHub Pages on every PR and trunk push.
+CI (`ci.yml`) runs no e2e. `build-pages` needs the lint, typecheck, build, unit, API and migration jobs.
 
 ## Cleaning test users
 

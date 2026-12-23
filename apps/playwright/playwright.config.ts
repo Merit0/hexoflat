@@ -4,56 +4,39 @@ import { allureReporterOptions } from './src/config/allure';
 
 export default defineConfig({
   testDir: './e2e',
-  // Keep long scenarios in CI/full runs; pushes run the regular suite unless
-  // the caller explicitly opts in (test:e2e:slow / E2E_INCLUDE_SLOW=1).
-  testIgnore:
-    process.env.E2E_PRE_PUSH === '1' && process.env.E2E_INCLUDE_SLOW !== '1' ? ['**/slow/**'] : [],
   globalSetup: './global-setup.ts',
   fullyParallel: true,
-  forbidOnly: !!process.env.CI || process.env.E2E_PRE_PUSH === '1',
+  forbidOnly: process.env.E2E_PRE_PUSH === '1',
   // The slowest test of a full run takes ~36 s, so 60 s is ~1.7x headroom for
   // a loaded machine; a test that needs more is a problem to fix, not a
   // number to raise per test.
   timeout: 60_000,
-  // Two retries on CI is the community standard for a suite that talks to a
-  // real API and a real browser. Locally one retry exists only to film the
-  // failure (see video below); failOnFlakyTests keeps a test that passes on
-  // retry red, so flakiness is still never quietly retried away.
-  retries: process.env.CI ? 2 : 1,
-  failOnFlakyTests: !process.env.CI,
+  // One retry exists only to film the failure (see video below);
+  // failOnFlakyTests keeps a test that passes on retry red, so flakiness is
+  // still never quietly retried away.
+  retries: 1,
+  failOnFlakyTests: true,
   // Each worker renders a Pixi board. CPU-based defaults
   // oversubscribe local machines and can consume the entire test timeout.
-  workers: process.env.CI ? 1 : 2,
-  maxFailures: process.env.CI ? 10 : undefined,
+  workers: 2,
 
-  reporter: process.env.CI
-    ? [
-        ['list'],
-        ['html', { open: 'never' }],
-        // blob keeps `merge-reports` available for the day this suite is
-        // sharded across runners.
-        ['blob', { outputDir: 'blob-report' }],
-        ['allure-playwright', allureReporterOptions],
-      ]
-    : [
-        ['list'],
-        ['html', { open: 'never' }],
-        ['./src/config/local-allure-reporter.ts', allureReporterOptions],
-        ['json', { outputFile: 'test-results/results.json' }],
-      ],
+  reporter: [
+    ['list'],
+    ['html', { open: 'never' }],
+    ['./src/config/local-allure-reporter.ts', allureReporterOptions],
+    ['json', { outputFile: 'test-results/results.json' }],
+  ],
 
   use: {
     baseURL: WEB_URL,
-    // Trace is the primary CI debugging tool — full DOM snapshots, network
-    // and the action log, at essentially no cost on green runs.
-    trace: process.env.CI ? 'on-first-retry' : { mode: 'on-first-retry', screenshots: false },
+    trace: { mode: 'on-first-retry', screenshots: false },
     screenshot: 'only-on-failure',
     video: {
       // Playwright cannot record a failure after the fact, so
       // retain-on-failure films every test just to delete the passing ones
-      // (a Pixi board plus ffmpeg per worker). Locally we film only the
-      // retry of a failed test instead; CI keeps retain-on-failure.
-      mode: process.env.CI ? 'retain-on-failure' : 'on-first-retry',
+      // (a Pixi board plus ffmpeg per worker). We film only the retry of a
+      // failed test instead.
+      mode: 'on-first-retry',
       size: { width: 1280, height: 720 },
       // Action and step captions burned onto the video. For a canvas game
       // this is the only way to see *what* a click at (x, y) was trying to
@@ -102,7 +85,7 @@ export default defineConfig({
       'pnpm --filter @hexoflat/web run build && ' +
       `pnpm --filter @hexoflat/web exec vite preview --port ${WEB_PORT} --strictPort`,
     url: WEB_URL,
-    reuseExistingServer: !process.env.CI && process.env.E2E_PRE_PUSH !== '1',
+    reuseExistingServer: process.env.E2E_PRE_PUSH !== '1',
     timeout: 120_000,
   },
 });

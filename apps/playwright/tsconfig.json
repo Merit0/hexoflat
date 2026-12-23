@@ -19,7 +19,6 @@
   "include": [
     "playwright.config.ts",
     "global-setup.ts",
-    "impact-map.ts",
     "vitest.config.ts",
     "scripts/**/*.ts",
     "e2e/**/*.ts",

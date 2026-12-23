@@ -5,8 +5,8 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const LIST_FILE = 'scripts/pre-push-list.json';
-const PLAYWRIGHT_REPORT = 'apps/playwright/test-results/results.json';
-const LAYER_DIRS = { engine: 'packages/engine', api: 'apps/api', web: 'apps/web' };
+export const PLAYWRIGHT_REPORT = 'apps/playwright/test-results/results.json';
+export const LAYER_DIRS = { engine: 'packages/engine', api: 'apps/api', web: 'apps/web' };
 const E2E_ID = /^E2E-[A-Z]+-\d+(?=\s|$)/;
 
 const unitEntries = (groups, layer) => groups.flatMap((group) => group[layer]);
@@ -58,6 +58,18 @@ export function e2eListProblems(groups, tests) {
       return [`${name} is in ${place}. Edit ${LIST_FILE}.`];
     });
   return [...miscounted, ...unlisted];
+}
+
+export function groupTagProblems(tests) {
+  return tests.flatMap((test) => {
+    const folder = test.file.split('/')[3];
+    const groupTags = test.tags.filter((tag) => !tag.startsWith('needs-tokens:'));
+    if (groupTags.length === 1 && groupTags[0] === folder) return [];
+    const found = groupTags.map((tag) => `@${tag}`).join(', ') || 'none';
+    return [
+      `${test.file}: "${test.title}" needs exactly one group tag, @${folder}. Found: ${found}. Move the spec or edit its tag.`,
+    ];
+  });
 }
 
 export function hookE2eNotPassed(groups, tests) {
@@ -147,9 +159,11 @@ function main(command) {
           stdio: ['ignore', 'pipe', 'inherit'],
         },
       );
+      const tests = playwrightTests(JSON.parse(listed));
       failOn([
         ...missingUnitEntries(groups, (path) => existsSync(join(root, path))),
-        ...e2eListProblems(groups, playwrightTests(JSON.parse(listed))),
+        ...e2eListProblems(groups, tests),
+        ...groupTagProblems(tests),
       ]);
     },
     unit() {

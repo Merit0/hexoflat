@@ -8,17 +8,13 @@ import { VerifyLoginFormFeature } from '@features/auth/verify-login-form.feature
 test.describe('login', { tag: ['@auth'] }, () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test(
-    'E2E-AUTH-01 a user logs in and the camp opens',
-    { tag: '@smoke' },
-    async ({ workerTestUser }) => {
-      await new LoginUserFeature(workerTestUser).login();
+  test('E2E-AUTH-01 a user logs in and the camp opens', async ({ workerTestUser }) => {
+    await new LoginUserFeature(workerTestUser).login();
 
-      const board = new VerifyCampingBoardFeature();
-      await board.verifyBoardReady();
-      await board.verifyMapChipIsCamping();
-    },
-  );
+    const board = new VerifyCampingBoardFeature();
+    await board.verifyBoardReady();
+    await board.verifyMapChipIsCamping();
+  });
 
   test('Verify a freshly logged-in hero starts with base 10 HP, not the 0/100 fallback', async ({
     workerTestUser,

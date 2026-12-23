@@ -104,34 +104,23 @@ pnpm --filter @hexoflat/web test      # frontend unit tests, no services needed
 
 ### End-to-end (Playwright)
 
-Every `git push` runs the Husky pre-push hook: typechecking, an engine build,
-then the full local Playwright suite. Git sends the commits to the requested
-remote only if every check passes. CI checks still run independently.
-CI runs E2E only for pull requests from `game-dev-vite` into `main`;
-other pull requests and branch pushes skip CI E2E.
+E2E runs only locally; CI runs none. Docker must be running.
 
-Before pushing, make sure Docker is running. The hook stops the local game
-servers and compose database, runs typechecking and an engine build, starts
-PostgreSQL, syncs the local schema with `db:push`, and starts a fresh API. Playwright builds and
-serves a fresh frontend with E2E hooks enabled. Afterward, the test servers
-and compose database are stopped, including on failure. Database data is kept.
-Run `pnpm start:all` to resume development after pushing.
+- Every `git push` runs the Husky pre-push hook: lint, typecheck and the approved
+  list `scripts/pre-push-list.json`. A failed check blocks the push.
+- `pnpm test:all` runs the full regression: engine, API, web, Playwright unit,
+  scripts and every e2e. It prints one table and writes its reports to `logs/test-all/`.
 
-You can run the same lifecycle manually with `pnpm test:e2e:push`.
-Startup errors, focused tests (`test.only`), or failing tests block the push.
-Local E2E runs have no retries.
+Both use their own ports, so the dev servers stay up. PostgreSQL is started when it
+is down. Database data is kept.
 
-Needs Postgres + `apps/api` running (steps 2.1–2.4) — it registers a throwaway test user against the real API. `apps/web` itself is built and served automatically by Playwright.
+One spec, with any Playwright flag:
 
 ```bash
-pnpm --filter @hexoflat/playwright test:e2e
+sh scripts/pre-push-e2e.sh e2e/board/hero-movement.spec.ts --headed
 ```
 
-Headed (watch it click through the browser):
-
-```bash
-pnpm --filter @hexoflat/playwright test:e2e:headed
-```
+Details: [`apps/playwright/README.md`](./apps/playwright/README.md).
 
 ## Troubleshooting
 

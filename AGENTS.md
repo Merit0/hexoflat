@@ -25,16 +25,16 @@ Owner: Oleh. Reply in Ukrainian. References to Claude in project docs mean any c
 
 - `pnpm lint`, `pnpm typecheck`, `pnpm test` from the root. One engine test: `cd packages/engine && pnpm exec vitest run <path>`.
 - Web Vitest reads engine `src` (test alias); web build, typecheck, API and e2e read `packages/engine/dist`, which `pre-push-e2e.sh` and the Playwright webServer rebuild. Other runs: `pnpm build` after engine edits.
-- E2E only via `sh scripts/pre-push-e2e.sh <spec>`; slow: prefix `E2E_INCLUDE_SLOW=1`. The worker count (2) is only in `playwright.config.ts`. Never stop the dev stack.
+- Full regression: `pnpm test:all` (every level, no Turbo cache, needs Postgres; reports in `logs/test-all/`). One e2e spec: `sh scripts/pre-push-e2e.sh <spec>`. The worker count (2) is only in `playwright.config.ts`. Never stop the dev stack.
 
 ## Tests
 
 - A contract test title has its id (`REQ-DELVE-007`); a pipeline piece or effect test has `STAGE:id` or the effect id.
 - API tests use real Postgres (`hexoflat_test`). Only named e2e specs; rerun only the failed ones.
-- Agents run e2e (`sh .husky/pre-push`, `scripts/pre-push-e2e.sh`, `playwright test`) only when the task names the runs, and only those runs. Otherwise the report names the specs worth running.
-- Tests run only locally: pre-push (the approved list) and the full regression by hand (`E2E_INCLUDE_SLOW=1 sh scripts/pre-push-e2e.sh`).
+- Agents run e2e (`pnpm test:all`, `sh .husky/pre-push`, `scripts/pre-push-e2e.sh`, `playwright test`) only when the task names the runs, and only those runs. Otherwise the report names the specs worth running.
+- Tests run only locally: pre-push (the approved list) and the full regression by hand (`pnpm test:all`). CI runs no e2e.
 - `scripts/pre-push-list.json` is the only pre-push list. A group has `name` (its Playwright tag without `@`), `engine`, `api` and `web` paths, and `e2e.hook` and `e2e.full` ids; `full` ids run only in the full regression.
-- Pre-push fails when a listed file is missing or runs no passed test, a listed id is not found exactly once, a hook e2e did not pass (skipped included), or an active e2e of a connected group is not in exactly one e2e list.
+- Pre-push fails when a listed file is missing or runs no passed test, a listed id is not found exactly once, a hook e2e did not pass (skipped included), or an active e2e of a connected group is not in exactly one e2e list, or an e2e does not have exactly one group tag, the name of its folder.
 - A content group joins the list as one new entry, only in the phase that reconnects the content. That phase removes its `@needs-tokens:<kind>` skips and is complete when its tests pass in pre-push.
 - Each B/H phase must un-skip its own group and make it pass on the target model. A returned test that pins behaviour contradicting T4C-TARGET is rewritten to the target or deleted with the reason; code is never bent to an old test. A phase is done only when its group of untagged skips is 0.
 
@@ -68,8 +68,8 @@ No project hooks exist (`.claude/settings*.json` has none). Run by hand:
 1. `git --no-optional-locks status -sb` and `git --no-optional-locks rev-list --left-right --count HEAD...origin/main` (user SessionStart hook: branch divergence).
 2. Before reporting any code change, run `pnpm exec eslint --fix` on all added or modified TypeScript and Vue files in the task, including staged files. Use `git --no-optional-locks diff HEAD --name-only --diff-filter=AM -z -- '*.ts' '*.vue'` to include staged and unstaged tracked changes, and include new untracked task files explicitly. Inspect the fixes, then rerun ESLint on the same files without `--fix`. Fix remaining errors within scope before reporting. If a scope constraint prevents fixing an error, report its file, line and rule. Do not stage the fixes.
 3. `pnpm lint`, `pnpm typecheck`, `pnpm test`.
-4. `pnpm format:check` (husky pre-commit: eslint + prettier), `pnpm e2e:map:check`.
-5. Commit title for Oleh: conventional (husky commit-msg). Pre-push runs e2e for affected groups.
+4. `pnpm format:check` (husky pre-commit: eslint + prettier).
+5. Commit title for Oleh: conventional (husky commit-msg). Pre-push runs the approved list.
 
 ## Standing rules
 
@@ -99,7 +99,7 @@ Server and web
 - New verbs/headers go to `apps/api/src/cors.ts`. `DEV_*` needs `e2eFixturesEnabled()`. Expedition documents: 3 MB each.
 - Tools: `pnpm --filter @hexoflat/api seed-hero|hero-history|hero-rollback`. Data SQL (`0009`, `0012`, `0013`) is run by hand on the dev DB (it keeps no drizzle journal). A new document shape gets a new format name.
 - Stack decisions: Drizzle, custom JWT, Playwright, REST + WebSocket; no Prisma, Keycloak, Cypress. No new import cycles (`KNOWN_CYCLE_FILES` is frozen).
-- E2E groups and tags: `apps/playwright/README.md`; a new feature folder goes to a group's `roots` in `impact-map.ts`.
+- E2E groups and tags: `apps/playwright/README.md`.
 
 Tokens and economy
 
@@ -117,8 +117,9 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- E2E-7: `pnpm test:all` runs every level and prints one table; e2e left CI, and the impact map, the slow split and `@smoke` are gone. The hook checks that a spec has one group tag, the name of its folder.
 - BF-5: the board constructor copies its input once, checks the copies (`mapId` too, `BOARD_MAP_ID_INVALID`), sorts cells by row then column and freezes them, so the input order never matters. The pre-push list runs the whole `src/boards/` folder (REQ-BOARD-CTOR-01..05, REQ-BOARD-DEP-04).
-- TEST-1: ESLint rejects a skipped test (`skip`, `todo`, `fixme`) in engine, API and web unit tests and in e2e specs without `@needs-tokens:<squads|portal|drawn|tool>` in its own title. The one exempt file is `quest-board.integration.spec.ts`: its quest entrance token kind is off and has no tag.
+- TEST-1: ESLint rejects a skipped test (`skip`, `todo`, `fixme`) in engine, API and web unit tests and in e2e specs without `@needs-tokens:<squads|portal|drawn|tool|quest>` in its own title. `quest` is the quest entrance token.
 - BF-4c: `srv-index` names the owner map of a stored board. `readStoredWorldHeader` rejects a document whose `locationKey` differs from it (an id outside the index is not checked), and `readBoardWorld` rejects a generated document of a static map (REQ-BOARD-MAP-05..09).
 - BF-4b: a board has exactly `id`, `mapId` and `cells`. `ServerWorld` owns `background` (saved in `board-cells-v6`), and the opener passes `fogPolicy` to `buildServerWorld`. The board core has no import exceptions (REQ-BOARD-SHAPE-01..02, REQ-BOARD-BG-01, REQ-BOARD-FOG-01..02, REQ-BOARD-FMT-01).
 - BF-4a: `runBoardPipeline` is the only builder of a new board, and `mapId` (the owner map) is a required input that the opener passes: a static board its own key, delve levels `DELVE_LOCATION`. Tests build a drawing with `drawnBoard` (`board-setup/drawn-board-test-setup.ts`) (REQ-BOARD-MAP-01..04, REQ-BOARD-BUILD-01).

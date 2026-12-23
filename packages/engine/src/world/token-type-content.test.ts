@@ -159,7 +159,7 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
     return { api, camp };
   }
 
-  it.skip('REQ-TOK-01 the fixture type loads with the whole content @needs-tokens:drawn', async () => {
+  it('REQ-TOK-01 the fixture type loads with the whole content', async () => {
     const api = await engine();
     expect(() => api.validateContent()).not.toThrow();
   });

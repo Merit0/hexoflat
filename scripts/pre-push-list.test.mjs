@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   e2eListProblems,
+  groupTagProblems,
   hookE2eNotPassed,
   missingUnitEntries,
   passedVitestFiles,
@@ -150,6 +151,28 @@ test('an active test of a group that is not connected needs no id', () => {
   const problems = e2eListProblems(groups, [...approved, listed('login', { tags: ['auth'] })]);
 
   assert.deepEqual(problems, []);
+});
+
+test('a spec with the tag of its folder has no problem', () => {
+  const problems = groupTagProblems([listed('fog', { tags: ['board', 'needs-tokens:drawn'] })]);
+
+  assert.deepEqual(problems, []);
+});
+
+test('a spec in the folder of another group is named', () => {
+  const problems = groupTagProblems([listed('login', { tags: ['auth'] })]);
+
+  assert.deepEqual(problems, [
+    'apps/playwright/e2e/board/a.spec.ts:7: "login" needs exactly one group tag, @board. Found: @auth. Move the spec or edit its tag.',
+  ]);
+});
+
+test('a spec with two group tags is named', () => {
+  const problems = groupTagProblems([listed('login', { tags: ['board', 'auth'] })]);
+
+  assert.deepEqual(problems, [
+    'apps/playwright/e2e/board/a.spec.ts:7: "login" needs exactly one group tag, @board. Found: @board, @auth. Move the spec or edit its tag.',
+  ]);
 });
 
 test('hook e2e that all passed have no problem', () => {

@@ -113,6 +113,8 @@ describe('REQ-DELVE-004 the way down', () => {
     const down = through(table, table.run, DELVE_DESCENT);
     const step = stepWorld(down.run, freeBeside(down.run.world).coordinates);
     if (!step.ok) throw new Error(step.code);
+    const left = { ...heroCellOf(step.world)! };
+    step.world.returnHex = { ...left };
     table.save(step.world);
     const again = travel(
       {
@@ -123,7 +125,7 @@ describe('REQ-DELVE-004 the way down', () => {
       table.gate.coordinates,
     );
     expect(again.destination.map.id).toBe(down.run.world.map.id);
-    expect(heroCellOf(again.destination)).toEqual(heroCellOf(step.world));
+    expect(heroCellOf(again.destination)).toEqual(left);
   });
 
   it('REQ-DELVE-004 a descent outside a delve leads nowhere', () => {

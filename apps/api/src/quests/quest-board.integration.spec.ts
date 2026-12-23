@@ -287,7 +287,7 @@ describe.skipIf(!dbAvailable)('generated quest board (PostgreSQL)', () => {
     }
   });
 
-  it.skip('rejects a generated entrance with no reachable tile before charging', async () => {
+  it.skip('rejects a generated entrance with no reachable tile before charging @needs-tokens:quest', async () => {
     const player = await campPlayer();
     await send(player, 'QUEST_BOARD_SYNC');
     await world.ensure(player.userId, player.heroId, 'silesia');
