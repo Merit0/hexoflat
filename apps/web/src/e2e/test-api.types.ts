@@ -140,20 +140,17 @@ export interface TestTokenRoute {
 
 export interface TestFogTile {
   coordinates: TestHexCoordinates;
-  distance: number;
   revealed: boolean;
 }
 
 export interface HexoflatTestApi {
   grantWillToken(bonus: number, mapTier?: TestTokenSpec['mapTier']): Promise<TestItemToken>;
   grantLegacyDeftHandsToken(bonus: number): Promise<TestItemToken>;
-  grantLegacySightToken(bonus: number): Promise<TestItemToken>;
   grantLegacySmartStepToken(every: number): Promise<TestItemToken>;
   grantLegacyWisdomToken(bonus: number): Promise<TestItemToken>;
   getPaidSteps(): number;
   findWorldStep(): TestHexCoordinates | null;
-  getFogTiles(center: TestHexCoordinates): TestFogTile[];
-  findFogStep(): TestHexCoordinates | null;
+  getFogTiles(): TestFogTile[];
   getKnowledge(): {
     current: number;
     capacity: number;

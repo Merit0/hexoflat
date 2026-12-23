@@ -17,14 +17,6 @@ export class DungeonFogFeature extends BaseFeature {
     });
   }
 
-  async openTheCaveAndVerifyItsMistHex(): Promise<void> {
-    await this.step('The generated cave covers its hidden hexes with the mist hex', async () => {
-      const verifyLoaded = await this.campingMap.hexBoard.watchSprite(/fog-hex\.png/);
-      await this.openCave();
-      await verifyLoaded();
-    });
-  }
-
   async openTheCaveAndVerifyTheExitIsOnTheBorder(): Promise<void> {
     await this.step(
       'The cave exit is part of the border and the hero stands beside it',

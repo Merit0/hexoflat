@@ -56,16 +56,6 @@ export class MoveHeroFeature extends BaseFeature {
     return this.step('Move the hero one hex', () => this.campingMap.hexBoard.moveOneStep());
   }
 
-  async moveSteps(count: number): Promise<TestHexCoordinates> {
-    return this.step(`Move the hero ${count} hexes`, async () => {
-      let position = await this.campingMap.hexBoard.requireHeroCoordinates();
-      for (let step = 0; step < count; step += 1) {
-        position = await this.campingMap.hexBoard.moveOneStep();
-      }
-      return position;
-    });
-  }
-
   async stepAwayFrom(token: MapToken): Promise<TestHexCoordinates> {
     return this.step(`Step the hero one hex away from "${token}"`, () =>
       this.campingMap.hexBoard.stepAwayFrom(tokenCoordinates(token)),

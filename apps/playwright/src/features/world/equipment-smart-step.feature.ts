@@ -1,6 +1,5 @@
 import { BaseFeature } from '@framework/base-feature';
 import { CampingMapPage } from '@pages/camping-map.page';
-import { EquipSlot } from '@config/equip-slot';
 import { OpenCampingMapFeature } from './open-camping-map.feature';
 import { ShieldMaxHealthFeature } from './shield-max-health.feature';
 import { SwitchHeroBoardTabFeature } from './switch-hero-board-tab.feature';
@@ -10,51 +9,19 @@ export class EquipmentSmartStepFeature extends BaseFeature {
   private readonly map = new CampingMapPage();
   private readonly shield = new ShieldMaxHealthFeature();
 
-  async start(every = 5, current = 50): Promise<void> {
-    await this.step(`Start in Silesia with Smart Step ${every} in the bag`, async () => {
+  async start(): Promise<void> {
+    await this.step('Start in Silesia with Smart Step 5 in the bag', async () => {
       await new OpenCampingMapFeature().open();
-      await this.page.evaluate(
-        async ({ every, current }) => {
-          await window.__HEXOFLAT_TEST__!.grantLegacySmartStepToken(every);
-          await window.__HEXOFLAT_TEST__!.prepareKnowledgeWorld(current, 'silesia');
-        },
-        { every, current },
-      );
+      await this.page.evaluate(async () => {
+        await window.__HEXOFLAT_TEST__!.grantLegacySmartStepToken(5);
+        await window.__HEXOFLAT_TEST__!.prepareKnowledgeWorld(50, 'silesia');
+      });
       await this.map.activeBoard.waitForReady();
     });
   }
 
   async equip(): Promise<void> {
     await this.step('Equip Smart Step through Inventory', () => this.shield.equipShield());
-  }
-
-  async replace(every: number): Promise<void> {
-    await this.step(`Replace the equipped token with Smart Step ${every}`, async () => {
-      const id = await this.page.evaluate(async (value) => {
-        const token = await window.__HEXOFLAT_TEST__!.grantLegacySmartStepToken(value);
-        return window.__HEXOFLAT_TEST__!.getInventoryItemIdByTokenId(token.id);
-      }, every);
-      if (!id) throw new Error('No replacement token');
-      const tabs = new SwitchHeroBoardTabFeature();
-      await tabs.switchTo('inventory');
-      await this.map.inventory.dragTokenToEquipSlot(id, EquipSlot.SHIELD);
-      await tabs.switchTo('hero');
-    });
-  }
-
-  async remove(): Promise<void> {
-    await this.step('Remove Smart Step through the left hand icon', () =>
-      this.shield.takeShieldOffWithTheHandIcon(),
-    );
-  }
-
-  async setWill(current: number): Promise<void> {
-    await this.step(`Set Will to ${current}`, () =>
-      this.page.evaluate(async (value) => {
-        window.__HEXOFLAT_TEST__!.setWill(value);
-        await window.__HEXOFLAT_TEST__!.settleInventorySync();
-      }, current),
-    );
   }
 
   async walk(count: number): Promise<void> {
@@ -93,18 +60,5 @@ export class EquipmentSmartStepFeature extends BaseFeature {
       await this.map.reload();
       await this.map.activeBoard.waitForReady();
     });
-  }
-
-  async verifyNextStepBlocked(): Promise<void> {
-    await this.step(
-      'Try the next paid step at zero Will and verify the saved position stays put',
-      async () => {
-        const before = await this.map.hexBoard.readHeroCoordinates();
-        if (!before) throw new Error('No hero');
-        await this.map.hexBoard.clickTile(await this.map.equipmentSmartStep.nextStep());
-        await this.reload();
-        await this.map.equipmentSmartStep.verifyPosition(before);
-      },
-    );
   }
 }

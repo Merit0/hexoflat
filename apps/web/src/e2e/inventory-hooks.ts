@@ -25,7 +25,7 @@ async function grantTokenItem(spec: TestTokenSpec): Promise<ItemToken> {
 }
 
 async function grantLegacyAttribute(
-  key: 'fog' | 'will' | 'deft-hands' | 'smart-step' | 'wisdom',
+  key: 'will' | 'deft-hands' | 'smart-step' | 'wisdom',
   bonus: number,
 ): Promise<ItemToken> {
   const token = await grantTokenItem({
@@ -98,11 +98,6 @@ export const inventoryTestApi = {
     if (import.meta.env.VITE_E2E_HOOKS !== 'true') throw new Error('E2E hooks are off');
     if (bonus !== 1 && bonus !== 2) throw new Error('Invalid Deft Hands bonus');
     return grantLegacyAttribute('deft-hands', bonus);
-  },
-  async grantLegacySightToken(bonus: number): Promise<ItemToken> {
-    if (import.meta.env.VITE_E2E_HOOKS !== 'true') throw new Error('E2E hooks are off');
-    if (bonus !== 1 && bonus !== 2) throw new Error('Invalid sight bonus');
-    return grantLegacyAttribute('fog', bonus);
   },
   async grantLegacySmartStepToken(every: number): Promise<ItemToken> {
     if (import.meta.env.VITE_E2E_HOOKS !== 'true') throw new Error('E2E hooks are off');

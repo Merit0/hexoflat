@@ -8,7 +8,7 @@ Relocation reloads the board snapshot. Fog step selection uses the server reach 
 
 ## Hero place and one named step (E2E-4)
 
-`getHeroPlace()` returns `{ locationKey, boardId, cell }` of the shown board in one read. `HexBoardComponent.readHeroPlace` / `verifyHeroPlace` / `verifyHeroSettledAt` first wait until `isHeroMoving()` is false (the step command, its playback and the route change are finished), never for a fixed time. A journey steps with `MoveHeroFeature.stepTo(cell)`, and a missed click fails. The cell comes from `chooseStep()` (`findWorldStep`) or `explore(n)` (`findExploringStep`: a reachable hex beside an unexplored one, so the walk never turns back). `moveOneStep` tries every neighbour and hides misses: do not use it in new specs.
+`getHeroPlace()` returns `{ locationKey, boardId, cell }` of the shown board in one read. `HexBoardComponent.readHeroPlace` / `verifyHeroPlace` / `verifyHeroSettledAt` first wait until `isHeroMoving()` is false (the step command, its playback and the route change are finished), never for a fixed time. A journey steps with `MoveHeroFeature.stepTo(cell)`, and a missed click fails. The cell comes from `chooseStep()` (`findWorldStep`) or `explore(n)` (`findExploringStep`: a reachable hex beside an unexplored one, so the walk never turns back). `moveOneStep` (E2E-5) is one `stepTo` onto the hex of `findWorldStep`, so a missed click fails there too.
 
 ## Quest hand hooks
 

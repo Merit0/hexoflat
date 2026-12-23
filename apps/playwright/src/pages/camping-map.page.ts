@@ -17,7 +17,6 @@ import { ShopBoardComponent } from '@components/shop-board.component';
 import { QuestBoardComponent } from '@components/quest-board.component';
 import { LootBoardComponent } from '@components/loot-board.component';
 import { ActiveBoardComponent } from '@components/active-board.component';
-import { EquipmentFogComponent } from '@components/equipment-fog.component';
 import { EquipmentWillComponent } from '@components/equipment-will.component';
 import { EquipmentSmartStepComponent } from '@components/equipment-smart-step.component';
 import { EquipmentWisdomComponent } from '@components/equipment-wisdom.component';
@@ -42,7 +41,6 @@ export class CampingMapPage extends BasePage {
   readonly lootBoard = new LootBoardComponent();
   readonly activeBoard = new ActiveBoardComponent();
   readonly effortStep = new EffortStepComponent();
-  readonly equipmentFog = new EquipmentFogComponent();
   readonly equipmentWill = new EquipmentWillComponent();
   readonly equipmentSmartStep = new EquipmentSmartStepComponent();
   readonly equipmentWisdom = new EquipmentWisdomComponent();

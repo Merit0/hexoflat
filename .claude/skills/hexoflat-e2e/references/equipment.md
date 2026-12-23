@@ -9,18 +9,14 @@
 
 ## Equipment sight (A01, 2026-11-19)
 
-- `e2e/board/dungeon-fog.spec.ts` includes `EquipmentFogFeature` scenarios for `fog` +1/+2. Each walks once with the token in the bag (radius 1), equips it through the real shield-slot drag, walks again (radius 2/3), then reloads and compares the complete explored-fog snapshot.
-- Helm generation is disabled. `grantLegacySightToken(bonus)` in `inventory-hooks.ts` grants a normal shield token, adds the owned legacy `fog` attribute, and persists it through existing `pushInventoryFixture`/dev-only `DEV_SET_INVENTORY`. This tests retained owned attributes without enabling helmets or relaxing the factory restrictions. Production content stays unchanged.
-- `fog-hooks.ts` answers `findFogStep` and `getFogTiles(center)` using engine enterability/hex-distance functions. A candidate must have still-hidden tiles at distances 2 and 3, preventing assertions from passing on explored fog. Geometry stays inside the app.
-- `EquipmentFogComponent` checks every tile against its pre-step state: only the requested radius becomes newly revealed; explored tiles remain visible. It waits for actual hero coordinates/fog, settles inventory before reload, and compares the saved snapshot afterward.
-- Run `sh scripts/pre-push-e2e.sh e2e/board/dungeon-fog.spec.ts` (4 tests: 2 attribute scenarios + 2 existing dungeon checks).
+- No e2e since E2E-5: `REQ-EXPLORE-09` (`apps/api/src/world/exploration-documents.integration.spec.ts`) proves that a step with sight +1/+2 opens its cells and saves them. The hooks `findFogStep` and `grantLegacySightToken` are deleted; `getFogTiles()` stays for `readExploredCells`.
 
 ## Equipment Will (A02, 2026-11-19)
 
 - `e2e/hero/equipment-will.spec.ts` uses `EquipmentWillFeature`/`EquipmentWillComponent`: bag has no effect; real shield-slot drag raises 50→55 with no refill; a filled bonus is clamped back to 50 by the hand-icon unequip; reload/re-equip retain the correct values. A +10 token verifies a low balance stays unchanged with capacity 60 and after removal.
-- `grantWillToken(bonus, mapTier = 1)` mints a shield at the source tier with `will` through the standard dev token grant and factory validation. Will is available to every equipment group with a +1…(10 × source tier) range, without a total equipment cap (Oleh correction after A02). The sight fixture remains legacy-only because fog is restricted to helmets. Both hooks keep inline E2E guards and validate bonuses.
+- `grantWillToken(bonus, mapTier = 1)` mints a shield at the source tier with `will` through the standard dev token grant and factory validation. Will is available to every equipment group with a +1…(10 × source tier) range, without a total equipment cap (Oleh correction after A02). The hook keeps its inline E2E guard and validates the bonus.
 - `getKnowledge` now exposes actual `capacity`; `getKnowledgeRules().capacity` is still the base constant. The component checks both server knowledge projection and visible `hero-will-value`. `setWill(55)` is valid only after equipping capacity 55; settle before reload.
-- Run `sh scripts/pre-push-e2e.sh e2e/hero/equipment-will.spec.ts e2e/board/dungeon-fog.spec.ts` to cover Will plus the shared sight fixture.
+- Run `sh scripts/pre-push-e2e.sh e2e/hero/equipment-will.spec.ts` to cover Will.
 
 - Will scaling correction: a third scenario grants a tier-4 +40 shield through the normal factory, verifies 50/90 without refill, fills/reloads at 90/90 and unequips back to 50/50.
 
@@ -34,7 +30,7 @@ Dungeon return and victory tools (2026-11-19): `DungeonExitFeature` / `board/dun
 
 ## Equipment Smart Step (A04, 2026-11-20)
 
-`hero/equipment-smart-step.spec.ts` uses EquipmentSmartStepFeature / CampingMapPage.equipmentSmartStep. Real Inventory equip/replace and hand-icon removal, actual map clicks, server reload; test timeouts 120 s cover the twenty-step scenario. `grantLegacySmartStepToken(1…5)` uses the existing dev-only owned shield fixture because boots are disabled. Read-only hooks `getPaidSteps` and `findWorldStep` use the app's projection/engine enterability; tests never derive geometry. Assertions cover 20 steps → 16 Will for N=5, camp exclusion, bag exclusion, a free step at zero Will followed by refusal, swapping N=5→3 without reset, removal, reload, and consecutive free N=1 steps. Switch to the Hero tab before checking its Will label: the initial grant can leave Inventory open. Run with `sh scripts/pre-push-e2e.sh e2e/hero/equipment-smart-step.spec.ts --retries=0`.
+`slow/hero/equipment-smart-step.spec.ts` uses EquipmentSmartStepFeature / CampingMapPage.equipmentSmartStep. It keeps one scenario since E2E-5 (EA-11: N=5, reload, camp): real Inventory equip, actual map clicks, server reload. `grantLegacySmartStepToken(1…5)` uses the existing dev-only owned shield fixture because boots are disabled. Read-only hooks `getPaidSteps` and `findWorldStep` use the app's projection/engine enterability; tests never derive geometry. Bag exclusion, zero Will, token swap, removal and N=1 are proved in `equipment-smart-step.test.ts` (engine and web), `equipment-smart-step.integration.spec.ts` (API) and `world-step-cost.test.ts`. Switch to the Hero tab before checking its Will label: the initial grant can leave Inventory open. Run with `sh scripts/pre-push-e2e.sh e2e/slow/hero/equipment-smart-step.spec.ts --retries=0`.
 
 ## Equipment Wisdom (A05, 2026-11-20)
 

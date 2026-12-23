@@ -85,13 +85,6 @@ export class HexBoardComponent extends BaseComponent {
     return unavailableTokenFixture(`world token at ${coordinateKey(at)}`);
   }
 
-  async watchSprite(url: RegExp): Promise<() => Promise<void>> {
-    const response = this.page.waitForResponse((r) => url.test(r.url()));
-    return async () => {
-      expect((await response).status()).toBe(200);
-    };
-  }
-
   async findTilesWithKey(key: string): Promise<TestHexCoordinates[]> {
     return (await this.getServerTilesWithKey(key)).map(({ coordinates }) => coordinates);
   }
@@ -217,23 +210,10 @@ export class HexBoardComponent extends BaseComponent {
   }
 
   async moveOneStep(): Promise<TestHexCoordinates> {
-    const from = await this.requireHeroCoordinates();
-    const fromKey = coordinateKey(from);
-
-    for (const candidate of await this.getNeighbors(from)) {
-      await this.clickTile(candidate);
-      try {
-        return await this.waitForHeroCoordinates(
-          (coordinates) => coordinateKey(coordinates) !== fromKey,
-        );
-      } catch {
-        // Solid/occupied/out of bounds — try the next direction.
-      }
-    }
-
-    throw new Error(
-      `Hero at (${from.columnIndex}, ${from.rowIndex}) could not step onto any of its 6 neighbours.`,
-    );
+    const target = await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.findWorldStep());
+    if (!target) throw new Error('The app reports no reachable hex beside the hero.');
+    await this.stepTo(target);
+    return target;
   }
 
   async moveOneDelveStep(): Promise<TestHexCoordinates> {
@@ -298,14 +278,6 @@ export class HexBoardComponent extends BaseComponent {
 
   async clickTileAndDismissDetails(coordinates: TestHexCoordinates): Promise<void> {
     await this.clickTile(coordinates);
-  }
-
-  async tryStepAndVerifyBlocked(): Promise<void> {
-    const from = await this.requireHeroCoordinates();
-    for (const candidate of await this.getNeighbors(from)) {
-      await this.clickTile(candidate);
-    }
-    expect(positionKey(await this.getHeroCoordinates())).toBe(coordinateKey(from));
   }
 
   async moveAdjacentTo(target: TestHexCoordinates, maxSteps = 20): Promise<void> {
@@ -494,10 +466,7 @@ export class HexBoardComponent extends BaseComponent {
   }
 
   async readExploredCells(): Promise<TestHexCoordinates[]> {
-    const cells = await this.page.evaluate(
-      (at) => window.__HEXOFLAT_TEST__!.getFogTiles(at),
-      await this.requireHeroCoordinates(),
-    );
+    const cells = await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.getFogTiles());
     return cells.filter(({ revealed }) => revealed).map(({ coordinates }) => coordinates);
   }
 

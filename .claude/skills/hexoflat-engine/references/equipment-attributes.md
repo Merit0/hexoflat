@@ -7,7 +7,7 @@
 - `BoardExplorer` reveals those cells when the Croupier places or moves the hero token. No command calls a reveal for the hero itself.
 - Exploration is saved per game and board, not per hero. Do not persist derived sight stats. Equipment changes take effect at the next reveal; explored cells stay explored.
 - `fog` remains `onlyTypes: ['helm']`. A01 does not enable clothing types or add sprites. Standalone generator tests can roll helmets through `EQUIPMENT_TYPES`; the live factory cannot until the type-enabling work is done.
-- Coverage: `world/hero-sight.test.ts` (EA-12/EA-16), `world/equipment-fog.test.ts` (actual readers, save/reload), `world/board-explorer.test.ts`. Browser regression: `sh scripts/pre-push-e2e.sh e2e/board/dungeon-fog.spec.ts`. Only `heart` and `fog` are now implemented; extend stat-reader contracts as attributes are enabled.
+- Coverage: `world/hero-sight.test.ts` (EA-12/EA-16), `world/equipment-fog.test.ts` (actual readers, save/reload), `world/board-explorer.test.ts`. API: `REQ-EXPLORE-09`. Only `heart` and `fog` are now implemented; extend stat-reader contracts as attributes are enabled.
 
 ## Equipment Will (A02, 2026-11-19)
 

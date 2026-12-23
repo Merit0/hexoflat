@@ -15,7 +15,6 @@ declare global {
 export type {
   HexoflatTestApi,
   TestDelveEntrance,
-  TestFogTile,
   TestGridSize,
   TestHeroHealth,
   TestHexCoordinates,
