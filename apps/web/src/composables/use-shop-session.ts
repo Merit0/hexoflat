@@ -1,21 +1,19 @@
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { onBeforeUnmount, onMounted, watch } from 'vue';
 import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import { closeShopBoard } from '@/composables/use-shop-board';
 import { shopDrag } from '@/composables/shop-drag-state';
-import { useBattleStore } from '@/stores/battle-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
-import { useHeroStore } from '@/stores/hero-store';
 import { useTraderStore } from '@/stores/trader-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 
-function heroSpot(coordinates: { columnIndex: number; rowIndex: number } | null): string {
-  return coordinates ? `${coordinates.columnIndex}:${coordinates.rowIndex}` : 'none';
+function heroSpot(coordinates: IHexCoordinates | null): string {
+  return coordinates ? coordinateKey(coordinates) : 'none';
 }
 
 export function useShopSession() {
   const trader = useTraderStore();
-  const hero = useHeroStore();
-  const battle = useBattleStore();
   const world = useWorldMapStore();
   const stash = useHeroStashStore();
 
@@ -24,7 +22,7 @@ export function useShopSession() {
   }
 
   watch(
-    [() => heroSpot(hero.heroCoordinates), () => world.currentLocationKey, () => battle.inBattle],
+    [() => heroSpot(world.heroCell), () => world.currentLocationKey, () => world.engaged],
     closeIfOpen,
   );
 

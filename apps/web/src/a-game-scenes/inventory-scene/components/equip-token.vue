@@ -3,13 +3,9 @@
     v-if="!isDragging"
     class="equip-slot-token cursor-grab"
     :data-testid="`equip-token-${item.id}`"
-    :class="{
-      'is-usable-tool': isUsableTool,
-    }"
     :style="tokenStyle"
     tabindex="0"
     @pointerdown="onPointerDown"
-    @click="useToolToken()"
     @mouseenter="showItemTooltip(item.id, $event.currentTarget as HTMLElement)"
     @mouseleave="hideItemTooltip()"
     @focus="showItemTooltip(item.id, $event.currentTarget as HTMLElement)"
@@ -24,18 +20,6 @@
       aria-hidden="true"
       >{{ item.amount }}</span
     >
-
-    <button
-      v-if="isUsableTool"
-      class="hex-use-btn"
-      :class="{ 'is-blocked': blockedInBattle }"
-      :data-testid="`equip-token-use-button-${item.id}`"
-      type="button"
-      @click.stop="useToolToken()"
-      @pointerdown.stop
-    >
-      USE
-    </button>
   </div>
 
   <Teleport to="body">
@@ -52,23 +36,10 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, type CSSProperties } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { battleItemOfHexobject } from '@hexoflat/engine/battle/battle-catalogue';
-import { toolKeyOfItem } from '@/composables/hand-tools';
 import { showsCounter } from '@/composables/item-counter';
 import { useHeroInventoryStore, type InventoryItem } from '@/stores/hero-inventory-store';
 import { itemLook } from '@/render/token-look';
-import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
-import { useBattleStore } from '@/stores/battle-store';
-import { usePortal } from '@/composables/use-portal';
-import { portalRefusalText } from '@/composables/use-portal-messages';
-import { activateBattleHand } from '@/composables/use-battle-view';
-import { collectHero } from '@/composables/battle-collect';
-import { useActiveMapContext } from '@/composables/use-active-map-context';
-import { useOverlayStore } from '@/stores/overlay-store';
-import { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
 import { inventoryDragState, useInventoryDragHandle } from '@/composables/use-inventory-drag';
 import { hideItemTooltip, showItemTooltip } from '@/composables/use-item-tooltip';
 
@@ -79,26 +50,10 @@ const props = defineProps<{
 onBeforeUnmount(hideItemTooltip);
 
 const inventoryStore = useHeroInventoryStore();
-const heroToolStore = useHeroToolStore();
-const activeMap = useActiveMapContext();
-const overlayStore = useOverlayStore();
-const battleStore = useBattleStore();
-const portal = usePortal();
-const { t } = useI18n();
 const dragHandle = useInventoryDragHandle(() => props.item.id);
 
 const isDragging = computed(() => inventoryDragState.draggingId === props.item.id);
 const rotation = computed(() => inventoryStore.ensureRotation(props.item.id));
-const isUsableTool = computed(() => {
-  return (
-    (props.item.type === EHexobjectGroup.TOOL ||
-      props.item.type === EHexobjectGroup.EQUIPMENT ||
-      props.item.key === HEXOBJECT_KEYS.RETURN_SCROLL ||
-      props.item.key === HEXOBJECT_KEYS.COINS) &&
-    isHandSlotKey(props.item.slotKey)
-  );
-});
-
 const tokenStyle = computed(() => ({
   '--rot': `${rotation.value}deg`,
 }));
@@ -121,54 +76,6 @@ const dragGhostStyle = computed<CSSProperties>(() => ({
   zIndex: 9999,
   pointerEvents: 'none',
 }));
-
-function resolveToolType(): THeroToolKey | null {
-  return toolKeyOfItem(props.item.key);
-}
-
-const blockedInBattle = computed(
-  () =>
-    battleStore.isOpen &&
-    !(
-      props.item.key === HEXOBJECT_KEYS.HAND &&
-      collectHero(battleStore.projection, battleStore.localHeroIds)
-    ) &&
-    !(props.item.key === HEXOBJECT_KEYS.RETURN_SCROLL && portal.fleeQuote.value) &&
-    !battleItemOfHexobject(props.item.key),
-);
-
-async function useToolToken() {
-  if (!isUsableTool.value) return;
-
-  if (blockedInBattle.value) {
-    heroToolStore.setActionMessage(t('battle.warn.notInBattle'));
-    return;
-  }
-
-  if (battleStore.isOpen) {
-    if (props.item.key === HEXOBJECT_KEYS.RETURN_SCROLL) {
-      const result = await portal.fleeDelve();
-      if (result.ok) overlayStore.closeOverlay();
-      if (result.reason) heroToolStore.setActionMessage(portalRefusalText(result.reason));
-      return;
-    }
-    activateBattleHand(props.item.slotKey === 'eq:weapon' ? 'right' : 'left');
-    return;
-  }
-
-  const toolType = resolveToolType();
-  if (!toolType) return;
-
-  const heroCoords = activeMap.value.heroPosition;
-  if (!heroCoords) return;
-
-  heroToolStore.useTool(toolType, heroCoords, null, props.item.id);
-  overlayStore.closeOverlay();
-}
-
-function isHandSlotKey(slotKey: string) {
-  return slotKey === 'eq:weapon' || slotKey === 'eq:shield';
-}
 
 function onPointerDown(e: PointerEvent) {
   // дефолтну руку не драгати
@@ -216,12 +123,6 @@ function onPointerDown(e: PointerEvent) {
   filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45));
 }
 
-.equip-slot-token.is-usable-tool:hover .hex-use-btn {
-  opacity: 0.7;
-  pointer-events: auto;
-  transform: translateX(-50%) scale(calc(1 / 1.05));
-}
-
 .amount {
   position: absolute;
   z-index: 10;
@@ -236,40 +137,5 @@ function onPointerDown(e: PointerEvent) {
   font-weight: 900;
   font-size: 11px;
   pointer-events: none;
-}
-
-.hex-use-btn {
-  position: absolute;
-  inset: auto auto 24% 50%;
-  transform: translateX(-50%) rotate(calc(var(--rot) * -1));
-  min-width: 52px;
-  height: 22px;
-  padding: 0 10px;
-  border: 1px solid rgba(255, 230, 170, 0.45);
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(36, 27, 17, 0.94), rgba(18, 12, 8, 0.96));
-  color: rgba(255, 236, 186, 0.96);
-  font-size: 10px;
-  font-weight: 900;
-  letter-spacing: 0.12em;
-  cursor: pointer;
-  opacity: 0;
-  pointer-events: none;
-  box-shadow:
-    0 6px 16px rgba(0, 0, 0, 0.45),
-    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
-  transition:
-    opacity 0.12s ease,
-    transform 0.08s linear,
-    filter 0.12s ease;
-}
-
-.hex-use-btn.is-blocked {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.hex-use-btn:hover {
-  filter: brightness(1.08);
 }
 </style>

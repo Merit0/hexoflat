@@ -1,14 +1,13 @@
 <template>
-  <div class="gameplay-board" :data-active-map="active.kind">
+  <div class="gameplay-board">
     <world-map-board
-      v-if="active.kind === 'world'"
       ref="worldBoard"
       :stage-element="stageElement"
+      :snapshot="world.snapshot"
+      :reference-frame="worldFrame"
     />
-    <quest-field-area v-else-if="active.kind === 'quest'" :reference-frame="worldFrame" />
-    <battle-board-area v-else :reference-frame="worldFrame" />
     <div
-      v-if="active.kind === 'world' && world.worldLoadError"
+      v-if="world.worldLoadError"
       class="world-load-error"
       role="alert"
       data-testid="world-load-error"
@@ -30,53 +29,30 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useActiveMapContext } from '@/composables/use-active-map-context';
-import { useHexHoverInfo } from '@/composables/use-hex-hover-info';
+import { BOARD_COLUMNS, BOARD_ROWS } from '@hexoflat/engine/boards/board-size';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
-import { lootFlying } from '@/services/loot/loot-flight-state';
 import { IDENTITY_CAMERA } from '@/render/board-camera';
 import WorldMapBoard from './world-map-board.vue';
-import QuestFieldArea from '@/components/quest/quest-field-area.vue';
-import BattleBoardArea from './battle/battle-board-area.vue';
 
 defineProps<{ stageElement: HTMLElement | null }>();
 const { t } = useI18n();
-const active = useActiveMapContext();
 const world = useWorldMapStore();
 const tool = useHeroToolStore();
-const hover = useHexHoverInfo();
 const worldBoard = ref<InstanceType<typeof WorldMapBoard> | null>(null);
-const worldFrame = computed(() =>
-  world.map ? { width: world.map.width, height: world.map.height } : null,
-);
+const frame = { width: BOARD_COLUMNS, height: BOARD_ROWS };
+const worldFrame = computed(() => (world.snapshot ? frame : null));
 const worldCamera = computed(() => worldBoard.value?.camera ?? IDENTITY_CAMERA);
 const worldCanvasSize = computed(() => worldBoard.value?.canvasSize ?? { width: 0, height: 0 });
-const worldReady = computed(() => !!worldBoard.value?.isBoardReady && !lootFlying.value);
+const worldReady = computed(() => worldBoard.value?.isBoardReady ?? false);
 
-function syncSimulation() {
-  if (active.value.kind === 'world') world.startWorldLoop();
-  else world.stopWorldLoop();
-}
 watch(
-  [
-    () => active.value.kind,
-    () => active.value.mapId,
-    () => (active.value.kind === 'world' ? world.map : null),
-  ],
-  () => {
-    hover.hide();
-    tool.cancelLockedAction('MOVE');
-    tool.stopTool();
-    syncSimulation();
-  },
+  () => world.snapshot?.boardId,
+  () => tool.stopTool(),
   { immediate: true, flush: 'post' },
 );
-onBeforeUnmount(() => {
-  hover.hide();
-  tool.stopTool();
-});
-defineExpose({ worldCamera, worldCanvasSize, worldReady, syncSimulation });
+onBeforeUnmount(() => tool.stopTool());
+defineExpose({ worldCamera, worldCanvasSize, worldReady });
 </script>
 
 <style scoped>

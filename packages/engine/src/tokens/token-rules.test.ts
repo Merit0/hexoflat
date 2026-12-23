@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ETokenType } from '../abstraction/hexobject-abstraction';
 import { executePlayerCommand, type PlayerAggregates } from '../aggregates/execute-player-command';
 import { PLAYER_COMMAND_SCHEMAS } from '../aggregates/player-commands';
 import { emptyProgressState } from '../aggregates/progress-state';
-import type { BattleCreature } from '../battle/battle-state';
-import { freeNeighbour, putObject, runOf } from '../chests/chest-test-setup';
 import { cellHeartPoints } from '../combat/heart-points';
 import { EHexActionType } from '../enums/hex-action-type';
 import { emptyInventoryState, type InventoryState } from '../inventory/inventory-state';
@@ -17,15 +14,10 @@ import { priceOf, sellPriceOf } from '../trade/price-of';
 import { emptyListings } from '../trade/listing-state';
 import { HERO, inventoryWith, traderWith } from '../trade/trade-test-setup';
 import { TRADERS } from '../content/traders.content';
-import { actWorld, tickWorld } from '../world';
-import { createServerWorld } from '../world/hero-presence-test-setup';
-import { syncHandsToInventory } from '../world/battle-hands-sync';
 import { gameTokenFactory } from './game-tokens';
 import { sampleToken } from './token-test-setup';
 import { toolActionOf } from './tool-action';
 import type { ItemToken } from './token-schema';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { testGame } from '../world/game-boards-test-setup';
 
 const { SWORD, SHIELD, AXE, PICKAXE, HAND, COINS } = HEXOBJECT_KEYS;
 const CTX = { devGrantAllowed: true, inventory: { stashOpen: true, battleOpen: false } };
@@ -80,39 +72,6 @@ describe('LG5b step 5: moving an item keeps its token', () => {
     expect(cell).toMatchObject({ key: SWORD, amount: 1, token });
   });
 
-  it('TAKE keeps the token of the map object, and gives a tokenless one a token of the map', () => {
-    const world = createServerWorld('camping', 'map-take', 'take-seed', HERO, NO_GEAR, testGame());
-    const token = swordToken();
-    const withToken = freeNeighbour(world, world.heroCoordinates!);
-    const plain = freeNeighbour(world, world.heroCoordinates!, 1);
-    putObject(world, withToken, SWORD, { token });
-    putObject(world, plain, SWORD);
-    let inventory = emptyInventoryState(HERO);
-    let progress = emptyProgressState(HERO);
-    for (const spot of [withToken, plain]) {
-      const started = actWorld(runOf(world, { inventory, progress }), {
-        heroId: HERO,
-        coordinates: spot,
-        actionType: EHexActionType.TAKE,
-        toolKey: HAND,
-        now: 1_000,
-      });
-      if (!started.ok) throw new Error(started.code);
-      const done = tickWorld({
-        ...runOf(started.world, { now: 60_000 }),
-        inventory: started.inventory,
-        progress: started.progress,
-      });
-      if (!done.ok) throw new Error(done.code);
-      inventory = done.inventory;
-      progress = done.progress;
-    }
-    const swords = heldOf(inventory);
-    expect(swords[0].token).toEqual(token);
-    expect(swords[1].token).toMatchObject({ type: SWORD, tokenType: ETokenType.IDOL });
-    expect(swords[1].token!.id).not.toBe(token.id);
-  });
-
   it('MOVE_ITEM into the hand keeps the id and the token', () => {
     const token = swordToken();
     const inventory = withBagToken(token);
@@ -135,14 +94,6 @@ describe('LG5b step 5: moving an item keeps its token', () => {
       amount: 1,
       token,
     });
-  });
-
-  it('set-hands keeps the id and the token', () => {
-    const token = swordToken();
-    const creature = (right: string | null) =>
-      ({ hands: { right: right ? { key: right } : null, left: null } }) as BattleCreature;
-    const next = syncHandsToInventory(withBagToken(token), creature(null), creature(SWORD));
-    expect(next?.equip.weapon).toMatchObject({ id: `${HERO}:0`, amount: 1, token });
   });
 });
 

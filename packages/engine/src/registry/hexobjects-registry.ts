@@ -32,9 +32,7 @@ export const HEXOBJECT_KEYS = {
   TRADER_STALL: 'trader-stall',
   QUEST_BOARD: 'quest-board',
   TREASURE_MAP: 'treasure-map',
-  STONE_WALL: 'stone-wall',
   RETURN_SCROLL: 'return-scroll',
-  RETURN_PORTAL: 'return-portal',
   HERO: 'hero',
 } as const;
 

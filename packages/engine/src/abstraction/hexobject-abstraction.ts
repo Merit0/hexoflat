@@ -49,14 +49,11 @@ export interface IBaseHexobject {
   description?: string;
   collision: THexCollision;
   alwaysVisible?: boolean;
+  concealed?: true;
   tileBackground?: string;
   quantity?: number;
   container?: ContainerState;
   token?: ItemToken;
-  battleShields?: import('../map/interfaces/hex-tile-config-interface').IHexCoordinates[];
-  battleParticipant?: import('../battle/battle-state').BattleCreature & {
-    killed?: true;
-  };
 }
 
 export interface IResource extends ITraitable<IResourceTraits> {
@@ -147,6 +144,7 @@ export type THexobjectPrototype =
   | (Omit<IBaseHexobject, 'id'> & { groupType: EHexobjectGroup.RESOURCE; resource: IResource })
   | (Omit<IBaseHexobject, 'id'> & { groupType: EHexobjectGroup.LOOT; loot: ILoot })
   | (Omit<IBaseHexobject, 'id'> & { groupType: EHexobjectGroup.CREATURE; creature: ICreature })
+  | (Omit<IBaseHexobject, 'id'> & { groupType: EHexobjectGroup.HERO })
   | (Omit<IBaseHexobject, 'id'> & { groupType: EHexobjectGroup.TOOL; tool: ITool })
   | (Omit<IBaseHexobject, 'id'> & {
       groupType: EHexobjectGroup.CONSTRUCTION;
@@ -162,6 +160,7 @@ export type THexobject =
   | (IBaseHexobject & { groupType: EHexobjectGroup.RESOURCE; resource: IResource })
   | (IBaseHexobject & { groupType: EHexobjectGroup.LOOT; loot: ILoot })
   | (IBaseHexobject & { groupType: EHexobjectGroup.CREATURE; creature: ICreature })
+  | (IBaseHexobject & { groupType: EHexobjectGroup.HERO })
   | (IBaseHexobject & { groupType: EHexobjectGroup.TOOL; tool: ITool })
   | (IBaseHexobject & { groupType: EHexobjectGroup.CONSTRUCTION; construction: IConstruction })
   | (IBaseHexobject & {
@@ -177,6 +176,7 @@ export enum EHexobjectGroup {
   CONSTRUCTION = 'construction',
   LOOT = 'loot',
   EQUIPMENT = 'equipment',
+  HERO = 'hero',
 }
 
 export enum ETokenType {

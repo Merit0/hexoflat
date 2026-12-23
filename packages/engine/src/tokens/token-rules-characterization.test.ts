@@ -1,64 +1,32 @@
 import { sampleToken } from './token-test-setup';
-import { devTokenMint } from '../inventory/apply-stock';
+import { devTokenSource } from '../inventory/apply-stock';
 import { describe, expect, it } from 'vitest';
 import { executePlayerCommand, type PlayerAggregates } from '../aggregates/execute-player-command';
 import { PLAYER_COMMAND_SCHEMAS } from '../aggregates/player-commands';
 import { emptyProgressState } from '../aggregates/progress-state';
-import type { BattleCreature } from '../battle/battle-state';
-import { applyCommand } from '../commands/apply-command';
-import { createContext, toState } from '../commands/command-test-context';
-import { EHexActionType } from '../enums/hex-action-type';
-import { HexObjectFactory } from '../factory/hex-object-factory';
 import { grantToDraft, type IInventoryDraft } from '../inventory/apply-stock';
 import { emptyInventoryState } from '../inventory/inventory-state';
 import { pickupStack } from '../loot/pickup-stack';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { BOARD_QUESTS, questContentFailures, questSellValue } from '../quests/quests.content';
-import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
+import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { planBuy } from '../trade/plan-buy';
 import { planList } from '../trade/plan-listing';
 import { planSell } from '../trade/plan-sell';
 import { emptyListings } from '../trade/listing-state';
 import { HERO, inventoryWith, traderWith } from '../trade/trade-test-setup';
-import { syncHandsToInventory } from '../world/battle-hands-sync';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { putTestToken, testGame } from '../world/game-boards-test-setup';
 
-const { SWORD, SHIELD, AXE, PICKAXE, HAND, COINS, TREE } = HEXOBJECT_KEYS;
+const { SWORD, SHIELD, COINS } = HEXOBJECT_KEYS;
 
 function draftOf(): IInventoryDraft {
   return { current: emptyInventoryState(HERO), events: [] };
 }
 
-function startAction(objectKey: THexobjectKey, actionType: EHexActionType, toolKey: string) {
-  const map = new HexMapBuilder(testGame()).name('tools').width(2).height(1).build();
-  const tile = map.tiles[0];
-  putTestToken(
-    map,
-    tile,
-    HexObjectFactory.create(fixtureTokenId(objectKey, tile.coordinates), objectKey),
-  );
-  const result = applyCommand(
-    toState(map),
-    {
-      type: 'START_HEX_ACTION',
-      payload: { heroId: HERO, coordinates: tile.coordinates, actionType, toolKey, now: 0 },
-    } as never,
-    createContext(),
-  );
-  return result.events[0];
-}
-
-function creatureWith(right: string | null): BattleCreature {
-  return { hands: { right: right ? { key: right } : null, left: null } } as BattleCreature;
-}
-
 describe('LG5b characterization: items enter the bag', () => {
   it('grantToDraft puts one sword per bag cell', () => {
     const draft = draftOf();
-    expect(grantToDraft(draft, SWORD, 2, 'pickup', { mint: devTokenMint(draft.current!) })).toBe(
-      true,
-    );
+    expect(
+      grantToDraft(draft, SWORD, 2, 'pickup', { tokenSource: devTokenSource(draft.current!) }),
+    ).toBe(true);
     const swords = draft.current!.bag.filter((cell) => cell?.key === SWORD);
     expect(swords.map((cell) => cell!.amount)).toEqual([1, 1]);
   });
@@ -79,42 +47,6 @@ describe('LG5b characterization: items enter the bag', () => {
     if (!result.ok) return;
     expect(result.remaining.map((s) => s.id)).toEqual(['b']);
     expect(bag.current!.bag.some((cell) => cell?.key === SHIELD)).toBe(true);
-  });
-});
-
-describe('LG5b characterization: set-hands', () => {
-  it('moves the bag sword into the weapon hand with the same id', () => {
-    const inventory = inventoryWith({ 0: [SWORD, 1] });
-    const id = inventory.bag[0]!.id;
-    const next = syncHandsToInventory(inventory, creatureWith(null), creatureWith('sword'));
-    expect(next?.equip.weapon?.id).toBe(id);
-    expect(next?.equip.weapon?.amount).toBe(1);
-    expect(next?.bag[0]).toBeNull();
-  });
-});
-
-describe('LG5b characterization: CUT and MINE tools', () => {
-  it('an axe starts CUT on a tree', () => {
-    expect(startAction(TREE, EHexActionType.CUT, AXE).type).toBe('HEX_ACTION_STARTED');
-  });
-
-  it('the bare hand and a sword cannot cut', () => {
-    for (const tool of [HAND, SWORD, PICKAXE]) {
-      expect(startAction(TREE, EHexActionType.CUT, tool).payload).toMatchObject({
-        message: `Need a tool: ${AXE}`,
-      });
-    }
-  });
-
-  it('a pickaxe starts MINE on a rock, an axe and the hand do not', () => {
-    expect(startAction(HEXOBJECT_KEYS.ROCK, EHexActionType.MINE, PICKAXE).type).toBe(
-      'HEX_ACTION_STARTED',
-    );
-    for (const tool of [HAND, AXE]) {
-      expect(startAction(HEXOBJECT_KEYS.ROCK, EHexActionType.MINE, tool).payload).toMatchObject({
-        message: `Need a tool: ${PICKAXE}`,
-      });
-    }
   });
 });
 

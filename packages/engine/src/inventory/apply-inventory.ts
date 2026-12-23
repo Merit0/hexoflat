@@ -1,6 +1,5 @@
 import type { DomainEvent } from '../commands/types';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
-import { getPrototype } from '../content/content-accessors';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coinHandSlot, planUnlockStashChest } from './plan-unlock-chest';
 import { planItemAutoPlace } from './plan-auto-place';
@@ -162,29 +161,6 @@ export function heldToolFor(
         ? active
         : null;
   return { held, missing };
-}
-
-export function applyToolWear(state: InventoryState, slot: 'weapon' | 'shield', pct: number) {
-  const item = state.equip[slot];
-  const prototype = item?.token ? getPrototype(item.key) : null;
-  if (!item?.token || prototype?.groupType !== EHexobjectGroup.TOOL)
-    return { usable: true, inventory: state, events: [] };
-  const max = prototype.tool.durabilityMax;
-  const current = item.token.durability ?? max;
-  if (current === 0 || !Number.isFinite(pct) || pct <= 0) {
-    return { usable: current > 0, inventory: state, events: [] };
-  }
-  const durability = Math.max(0, current - Math.max(1, Math.ceil(max * pct)));
-  const next = {
-    ...state,
-    equip: { ...state.equip, [slot]: { ...item, token: { ...item.token, durability } } },
-  };
-  return {
-    usable: durability > 0,
-    ...commit(state, next, state.idSeq, [
-      { type: 'TOOL_WORN', payload: { tokenId: item.token.id, durability } },
-    ]),
-  };
 }
 
 function applyUnlock(state: InventoryState): InventoryApplyResult {

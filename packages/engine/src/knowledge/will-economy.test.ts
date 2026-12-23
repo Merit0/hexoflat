@@ -1,11 +1,8 @@
-import { describe, expect, it, vi } from 'vitest';
-import {
-  applyCommand,
-  type HexEngineActionContext,
-  type HexEngineState,
-} from '../commands/apply-command';
+import { exploreCells } from '../world/exploration-test-setup';
+import { describe, expect, it } from 'vitest';
+import { applyCommand, type HexEngineState } from '../commands/apply-command';
+import { createContext } from '../commands/command-test-context';
 import { deserializeState, serializeState } from '../commands/snapshot';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { HexObjectFactory } from '../factory/hex-object-factory';
@@ -19,9 +16,8 @@ import { grantWill } from './will';
 import { KNOWLEDGE_RULES, stepCost } from './math';
 import { willZoneCharges } from './will-zone';
 import type { KnowledgeContext } from './commands';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { putTestToken, testGame } from '../world/game-boards-test-setup';
-import { tokenOn } from '../world/token-commands';
+import { fixtureTokenId } from '../world/token-ids-test-setup';
+import { testBoard, putTestToken, testGame } from '../world/game-boards-test-setup';
 
 const paid: KnowledgeContext = {
   locationKey: 'silesia',
@@ -32,37 +28,15 @@ const paid: KnowledgeContext = {
   atBook: false,
 };
 
-function engineCtx(): HexEngineActionContext {
-  return {
-    heroToolStore: {
-      isLocked: false,
-      isDragging: false,
-      activeTool: null,
-      hover: null,
-      consumeDurability: vi.fn(() => true),
-      lockTool: vi.fn(),
-      unlockTool: vi.fn(),
-      clearResolvedActions: vi.fn(),
-      stopTool: vi.fn(),
-    },
-    hero: { hero: { name: 'Hero', maxHealth: 100, currentHealth: 50 }, healHero: vi.fn() },
-    gathering: { add: vi.fn() },
-    events: { push: vi.fn() },
-    worldMap: {
-      combatActive: false,
-    },
-  };
-}
-
 function placeOn(map: HexMapModel, tile: HexTileModel, key: THexobjectKey): void {
   putTestToken(map, tile, HexObjectFactory.create(fixtureTokenId(key, tile.coordinates), key));
 }
 
 function actionState(key: THexobjectKey, will: number, context: KnowledgeContext = paid) {
-  const map = new HexMapBuilder(testGame()).name('will').width(1).height(1).build();
-  const tile = map.tiles[0];
+  const map = testBoard({ id: 'will', width: 1, height: 1 });
+  const tile = map.cells[0];
   placeOn(map, tile, key);
-  tile.isRevealed = true;
+  exploreCells(map, tile.coordinates);
   const knowledge = createKnowledgeState('hero');
   knowledge.current = will;
   const state: HexEngineState = {
@@ -73,7 +47,6 @@ function actionState(key: THexobjectKey, will: number, context: KnowledgeContext
         controlledBy: null,
         coordinates: { ...tile.coordinates },
         heroSteps: 0,
-        portal: null,
       },
     },
     knowledge,
@@ -92,7 +65,7 @@ function actionState(key: THexobjectKey, will: number, context: KnowledgeContext
           now: 0,
         },
       },
-      engineCtx(),
+      createContext(),
     ).events;
   return { state, knowledge, start };
 }
@@ -170,64 +143,18 @@ describe('Will-priced actions', () => {
     expect(knowledge.current).toBe(0);
   });
 
-  it('does not charge leaving the cave or any action in a free zone', () => {
+  it('does not charge leaving the cave', () => {
     const exit = actionState(HEXOBJECT_KEYS.CAVE_EXIT, 0);
     const exitEvents = exit.start(EHexActionType.ENTER);
     expect(exitEvents.some((e) => e.type === 'HEX_ACTION_STARTED')).toBe(true);
     expect(exitEvents.some((e) => e.type.startsWith('WILL_'))).toBe(false);
-    const camp = actionState(HEXOBJECT_KEYS.FIREPLACE, 0, { ...paid, willZone: 'free' });
-    expect(camp.start(EHexActionType.USE).some((e) => e.type === 'HEX_ACTION_STARTED')).toBe(true);
-    const combat = actionState(HEXOBJECT_KEYS.FIREPLACE, 0, { ...paid, combatActive: true });
-    expect(combat.start(EHexActionType.USE).some((e) => e.type === 'HEX_ACTION_STARTED')).toBe(
-      true,
-    );
   });
 
   it('does not spend Will when the action itself is refused', () => {
     const { knowledge, start } = actionState(HEXOBJECT_KEYS.CHEST, 5);
     const events = start(EHexActionType.OPEN);
-    expect(events.map((e) => e.type)).toEqual(['LOOT_REJECTED', 'HEX_ACTION_START_REJECTED']);
+    expect(events.map((e) => e.type)).toEqual(['HEX_ACTION_START_REJECTED']);
     expect(knowledge.current).toBe(5);
-  });
-
-  it('does not spend Will when a hero who is not beside the chest tries to open it (REQ-LOOT-065)', () => {
-    const map = new HexMapBuilder(testGame()).name('far').width(4).height(1).build();
-    const chest = map.tiles[0];
-    placeOn(map, chest, HEXOBJECT_KEYS.CHEST);
-    const knowledge = createKnowledgeState('hero');
-    knowledge.current = 5;
-    const state: HexEngineState = {
-      map,
-      heroes: {
-        hero: {
-          id: 'hero',
-          controlledBy: null,
-          coordinates: map.tiles[3].coordinates,
-          heroSteps: 0,
-          portal: null,
-        },
-      },
-      knowledge,
-      knowledgeContext: paid,
-    };
-    const events = applyCommand(
-      state,
-      {
-        type: 'START_HEX_ACTION',
-        payload: {
-          heroId: 'hero',
-          coordinates: chest.coordinates,
-          actionType: EHexActionType.OPEN,
-          toolKey: HEXOBJECT_KEYS.HAND,
-          now: 0,
-        },
-      },
-      engineCtx(),
-    ).events;
-    expect(events.map((e) => e.type)).toEqual(['LOOT_REJECTED', 'HEX_ACTION_START_REJECTED']);
-    expect(events[0].payload).toMatchObject({ reason: 'NOT_ADJACENT' });
-    expect(knowledge.current).toBe(5);
-    expect(tokenOn(map, chest)?.hexobjectKey).toBe(HEXOBJECT_KEYS.CHEST);
   });
 
   it('grants Will only through grantWill, capped by capacity', () => {
@@ -249,9 +176,9 @@ describe('Will-priced actions', () => {
   });
 
   it('loads an old snapshot payload and keeps priced content valid', () => {
-    const map = new HexMapBuilder(testGame()).name('old').width(1).height(1).build();
+    const map = testBoard({ id: 'old', width: 1, height: 1 });
     const payload = serializeState({ map, heroes: {} });
-    expect(deserializeState(payload, 0, testGame()).knowledge).toBeUndefined();
+    expect(deserializeState(payload, testGame()).knowledge).toBeUndefined();
     const cave = CONTENT[HEXOBJECT_KEYS.CAVE_ENTRANCE];
     for (const bad of [-1, 6, 1.5]) {
       const actions = { ENTER: { ...cave.actions!.ENTER, willCost: bad } };

@@ -25,7 +25,7 @@
           type="button"
           aria-label="Logout"
           data-testid="topbar-logout-button"
-          @click="userStore.logout()"
+          @click="signOut"
         >
           ⏻
         </button>
@@ -33,17 +33,17 @@
       <gameplay-board-host ref="boardHost" :stage-element="stageRef" />
     </div>
     <hero-board-panel />
-    <hex-info-tooltip />
   </div>
 </template>
 
 <script setup lang="ts">
 import { defineAsyncComponent, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { ROUTES } from '@/router/routes';
 import { devBoardPanelEnabled } from '@/composables/dev-board-panel-flag';
 import { closeKnowledgePanel, knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import { useKnowledgeChallenge } from '@/composables/use-knowledge-challenge';
 import { useGameLayout } from '@/composables/use-game-layout';
-import { useQuestMapRoute } from '@/composables/use-quest-map-route';
 import { useStopToolWhenUnequipped } from '@/composables/use-stop-tool-when-unequipped';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
@@ -51,7 +51,6 @@ import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useUiSettingsStore } from '@/stores/ui-settings-store';
 import { useUserStore } from '@/stores/user-store';
 import { useOverlayStore } from '@/stores/overlay-store';
-import { useSquadFlow } from '@/services/squads/squad-flow';
 import { installTestHooks, uninstallTestHooks } from '@/e2e/test-hooks';
 import { createTestApi } from '@/e2e/create-test-api';
 import { usePresenceRoute } from '@/composables/use-presence-route';
@@ -61,7 +60,6 @@ import GameplayBoardHost from './gameplay-board-host.vue';
 import HeroBoardPanel from './hero-board-panel.vue';
 import QuestTrackerButton from './quests/quest-tracker-button.vue';
 import ActionAlertBanner from './action-alert-banner.vue';
-import HexInfoTooltip from '@/components/gui/hex-info/hex-info-tooltip.vue';
 
 const props = defineProps<{ locationKey?: LocationKey }>();
 const stageRef = ref<HTMLElement | null>(null);
@@ -70,21 +68,18 @@ const worldStore = useWorldMapStore();
 const heroToolStore = useHeroToolStore();
 const userStore = useUserStore();
 const overlayStore = useOverlayStore();
+const router = useRouter();
 const DevBoardPanel =
-  import.meta.env.DEV &&
-  (import.meta.env.VITE_E2E_HOOKS !== 'true' ||
-    import.meta.env.VITE_E2E_BOARD_DIAGNOSTICS === 'true') &&
-  devBoardPanelEnabled()
-    ? defineAsyncComponent(() => import('./dev-board-panel.vue'))
+  import.meta.env.DEV && import.meta.env.VITE_E2E_HOOKS !== 'true' && devBoardPanelEnabled()
+    ? defineAsyncComponent(() =>
+        import('./dev-board-bridge').then(({ DevBoardPanel }) => DevBoardPanel),
+      )
     : null;
 const { sceneLayoutStyle } = useGameLayout();
-useQuestMapRoute(() => worldStore.currentLocationKey);
-useSquadFlow();
 useKnowledgeChallenge();
 usePresenceRoute(() => props.locationKey);
 onMounted(() => {
   worldStore.bootstrapWorld();
-  boardHost.value?.syncSimulation();
   useUiSettingsStore().hydrateFromStorage();
   useHeroInventoryStore().hydrate();
   window.addEventListener('keydown', onKeyDown);
@@ -98,11 +93,14 @@ onMounted(() => {
     );
   }
 });
+async function signOut() {
+  userStore.logout();
+  await router.push({ name: ROUTES.LOGIN });
+}
 function openSettings() {
   overlayStore.openOverlay('settings');
 }
 function onHide() {
-  if (heroToolStore.isLocked) heroToolStore.cancelLockedAction('HIDE');
   heroToolStore.stopTool();
 }
 function onKeyDown(event: KeyboardEvent) {
@@ -112,7 +110,7 @@ function onKeyDown(event: KeyboardEvent) {
     void closeKnowledgePanel(false);
     return;
   }
-  if (heroToolStore.isDragging || heroToolStore.activeTool) {
+  if (heroToolStore.isDragging) {
     event.preventDefault();
     onHide();
   }
@@ -120,7 +118,6 @@ function onKeyDown(event: KeyboardEvent) {
 useStopToolWhenUnequipped(onHide);
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown);
-  worldStore.stopWorldLoop();
   if (import.meta.env.VITE_E2E_HOOKS === 'true') uninstallTestHooks();
 });
 </script>

@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type HexMapModel from '../map/models/hex-map-model';
 import { CAVE_MODEL } from '../content/boards/models/cave';
+import { BOARD_COLUMNS, BOARD_ROWS } from './board-size';
 import { LOCATION_KEYS } from '../registry/location-key';
 import { MapRegistry } from '../registry/world-map-registry';
-import { runBoardPipeline } from './pipeline/run-board-pipeline';
-import { testGame } from '../world/game-boards-test-setup';
-import { tokenOn } from '../world/token-commands';
+import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 
 const SEEDS = 500;
 const STATIC_KEYS = LOCATION_KEYS.filter((key) => MapRegistry.get(key).boardKind === 'STATIC');
@@ -13,17 +12,16 @@ const STATIC_KEYS = LOCATION_KEYS.filter((key) => MapRegistry.get(key).boardKind
 function cornerContents(map: HexMapModel): string[] {
   const corners = [
     [0, 0],
-    [map.width - 1, 0],
-    [0, map.height - 1],
-    [map.width - 1, map.height - 1],
+    [BOARD_COLUMNS - 1, 0],
+    [0, BOARD_ROWS - 1],
+    [BOARD_COLUMNS - 1, BOARD_ROWS - 1],
   ];
   return corners.map(([columnIndex, rowIndex]) => {
-    const tile = map.tiles.find(
+    const tile = map.cells.find(
       ({ coordinates }) =>
         coordinates.columnIndex === columnIndex && coordinates.rowIndex === rowIndex,
     );
-    if (!tile) return 'void';
-    return tokenOn(map, tile)?.hexobjectKey ?? tile.terrain;
+    return tile?.cellType ?? 'void';
   });
 }
 
@@ -45,7 +43,6 @@ describe('frame corners (REQ-BOARD-002)', () => {
       const { map } = MapRegistry.get(key).create({
         boardId: 'test',
         seed: 'corners',
-        game: testGame(),
       });
       for (const corner of cornerContents(map)) {
         expect(['void', 'water', 'mountain']).toContain(corner);
@@ -58,8 +55,8 @@ describe('frame corners (REQ-BOARD-002)', () => {
       const seed = `cave-corners-${i}`;
       const { map } = runBoardPipeline(CAVE_MODEL, {
         boardId: CAVE_MODEL.id,
+        mapId: 'cave',
         seed,
-        game: testGame(),
       });
       for (const corner of cornerContents(map)) {
         expect(['void', 'water'], seed).toContain(corner);

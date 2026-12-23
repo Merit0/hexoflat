@@ -1,35 +1,43 @@
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { GameBoards } from './game-boards';
-import { carryHero, heroTileOn, liftHero, type HeroBoard } from './hero-presence';
-import type { HeroSight } from '../map/hero-fog';
+import type HexMapModel from '../map/models/hex-map-model';
+import type { HexTileModel } from '../map/models/hex-tile-model';
 import type { LocationKey } from '../registry/location-key';
+import { GameBoards } from './game-boards';
+import { isHeroToken, moveHero, returnHexOf, type HeroBoard } from './hero-presence';
+import type { HeroSight } from './hero-sight';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { catalogueBoardSource, openBoard } from './open-board';
 import type { ServerWorld } from './server-world';
+import { tokenCellOf } from './token-commands';
 
 const TEST_HERO = 'hero-1';
 
-function loadIntoItsGame(board: HeroBoard): void {
-  const game = GameBoards.ofBoard(board.map);
-  if (game.boardOf(board.mapId) !== board.map) game.load(board);
+export function heroTileOn(map: HexMapModel, heroId: string): HexTileModel | null {
+  return tokenCellOf(map, heroId);
+}
+
+export function heroIdOn(map: HexMapModel): string | null {
+  const { tokens } = GameBoards.ofBoard(map);
+  return tokens.idsOn(map).find((id) => isHeroToken(tokens.get(id)!)) ?? null;
 }
 
 export function teleportHero(
-  board: HeroBoard,
-  at: IHexCoordinates | null | undefined,
-  heroId?: string,
+  { map }: Pick<HeroBoard, 'map'>,
+  at: IHexCoordinates,
+  sight: HeroSight = NO_GEAR,
 ): void {
-  const standing = heroTileOn(board.map)?.actorTokenId ?? null;
-  if (!at) {
-    if (standing) liftHero(board, standing);
-    board.heroCoordinates = null;
-    return;
-  }
-  loadIntoItsGame(board);
-  carryHero(board, board, heroId ?? standing ?? TEST_HERO, at);
+  moveHero({ map }, { id: heroIdOn(map) ?? TEST_HERO, sight }, at);
 }
 
-export function standTestHeroBack(board: HeroBoard, heroId?: string): void {
-  if (!heroTileOn(board.map, heroId)) teleportHero(board, board.heroCoordinates, heroId);
+export function takeHeroAway(world: ServerWorld): void {
+  const heroId = heroIdOn(world.map);
+  if (heroId !== null) GameBoards.ofBoard(world.map).croupier.removeToken(world.map, heroId);
+  world.returnHex = null;
+}
+
+export function withTestHeroBack<T extends HeroBoard>(board: T): T {
+  teleportHero(board, returnHexOf(board)!);
+  return board;
 }
 
 export function createServerWorld(
@@ -61,9 +69,4 @@ export function createServerWorldWithoutHero(
     sight,
     game,
   });
-}
-
-export function withTestHeroBack<T extends HeroBoard>(board: T, heroId?: string): T {
-  standTestHeroBack(board, heroId);
-  return board;
 }

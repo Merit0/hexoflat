@@ -3,7 +3,7 @@
 // `exports` map and is not importable. The Playwright-specific extras
 // (`detail`, `suiteTitle`) are the only difference, and we don't set them.
 import type { ReporterConfig } from 'allure-js-commons/sdk/reporter';
-import type { Category, EnvironmentInfo } from 'allure-js-commons/sdk';
+import type { Category } from 'allure-js-commons/sdk';
 import { Status } from 'allure-js-commons';
 import { API_URL, WEB_URL } from './env';
 
@@ -17,34 +17,9 @@ import { API_URL, WEB_URL } from './env';
  */
 
 /**
- * Shown in the report's Environment widget.
- *
- * This matters more than it looks: ci.yml publishes the report to one
- * fixed Pages URL from every PR as well as from the trunk branches, so the
- * live report is constantly overwritten. Without these fields there is no way
- * to tell, from the report alone, which commit or PR you are looking at.
- */
-function environmentInfo(): EnvironmentInfo {
-  const isPullRequest = process.env.GITHUB_EVENT_NAME === 'pull_request';
-
-  return {
-    branch: process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || 'local',
-    commit: (process.env.GITHUB_SHA ?? 'local').slice(0, 8),
-    trigger: isPullRequest ? 'pull_request' : (process.env.GITHUB_EVENT_NAME ?? 'local'),
-    ci_run: process.env.GITHUB_RUN_ID ?? '—',
-    web_url: WEB_URL,
-    api_url: API_URL,
-  };
-}
-
-/**
  * Failure triage. Without these every red run lands in Allure's generic
  * "Product defects" bucket, so a run that went red because the API was down
  * reads exactly like a genuine game bug.
- *
- * These definitions are also what makes the `categories-trend.json` that
- * e2e-tests.yml restores from the previous deployment mean anything — with no
- * categories.json, that trend is permanently empty.
  *
  * Each regex is anchored on an error message this suite actually produces —
  * grep the quoted fragments and you will land on the code that throws them.
@@ -125,7 +100,7 @@ const categories: Category[] = [
 
 export const allureReporterOptions: ReporterConfig = {
   resultsDir: 'allure-results',
-  environmentInfo: environmentInfo(),
+  environmentInfo: { web_url: WEB_URL, api_url: API_URL },
   categories,
   globalLabels: { layer: 'e2e' },
 };

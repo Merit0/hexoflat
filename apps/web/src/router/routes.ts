@@ -1,5 +1,5 @@
 export const ROUTES = {
-  BATTLE: 'battle',
+  LOGIN: 'login',
   WORLD: 'world',
 } as const;
 

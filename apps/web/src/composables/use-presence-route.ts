@@ -4,7 +4,6 @@ import { HOME_LOCATION } from '@hexoflat/engine/world/enter-rule';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import {
-  arrivalTarget,
   heldLocationKey,
   onHeroElsewhere,
   onMapAccepted,
@@ -18,7 +17,7 @@ export function usePresenceRoute(routeKey: () => LocationKey | undefined): void 
   watch(
     routeKey,
     (key) => {
-      if (!key || key === arrivalTarget()) return;
+      if (!key) return;
       const held = heldLocationKey();
       if (held && held !== key) {
         void replaceLocationRoute(held);

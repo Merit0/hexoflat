@@ -1,4 +1,4 @@
-import { AXIAL_DIRS, type Axial } from '../utils/hex-utils';
+import { AXIAL_DIRS, axialToOffset, coordinateKey, type Axial } from '../utils/hex-utils';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { lootRefusal, type LootRefusal } from './loot-refusal';
 import type { LootDrop } from './loot-table';
@@ -31,10 +31,6 @@ export type PlaceLootResult =
 
 const DIRECTION_COUNT = AXIAL_DIRS.length;
 
-function hexKey(hex: Axial): string {
-  return `${hex.q},${hex.r}`;
-}
-
 function directionIndexOf(target: Axial, hex: Axial): number {
   return AXIAL_DIRS.findIndex((dir) => target.q + dir.q === hex.q && target.r + dir.r === hex.r);
 }
@@ -53,14 +49,14 @@ function freePlaces(input: PlaceLootInput): Axial[] {
     if (directionIndexOf(input.target, neighbour.hex) < 0) {
       throw new RangeError('loot neighbours must all touch the target');
     }
-    if (neighbour.free) free.add(hexKey(neighbour.hex));
+    if (neighbour.free) free.add(coordinateKey(axialToOffset(neighbour.hex)));
   }
   return screenClockwiseFrom(entryIndex)
     .map((index) => ({
       q: input.target.q + AXIAL_DIRS[index].q,
       r: input.target.r + AXIAL_DIRS[index].r,
     }))
-    .filter((hex) => free.has(hexKey(hex)));
+    .filter((hex) => free.has(coordinateKey(axialToOffset(hex))));
 }
 
 function mergeCoins(drops: readonly LootDrop[]): LootDrop[] {

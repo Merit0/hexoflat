@@ -1,8 +1,6 @@
 import { computed, shallowRef } from 'vue';
-import type { DelveEntranceView, DelvesProjection } from '@hexoflat/engine/delves/delve-projection';
+import type { DelvesProjection } from '@hexoflat/engine/delves/delve-projection';
 import { isDelveEntranceBlocked, type DelveAccess } from '@hexoflat/engine/delves/delve-access';
-import { delveEntranceId } from '@hexoflat/engine/delves/delve-record';
-import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 
 export const delveProjection = shallowRef<DelvesProjection>({});
 export const activeDelveEntrance = computed(() =>
@@ -29,11 +27,4 @@ export function applySavedDelveAccess(locationKey: string, access: DelveAccess):
     projection[id] = view;
   }
   delveProjection.value = projection;
-}
-
-export function delveEntranceAt(
-  locationKey: string,
-  hex: IHexCoordinates,
-): DelveEntranceView | null {
-  return delveProjection.value[delveEntranceId(locationKey, hex)] ?? null;
 }

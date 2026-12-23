@@ -84,12 +84,12 @@ describe('ARRIVE and steps', () => {
     expect(PLAYER_COMMAND_SCHEMAS.ARRIVE.safeParse(extra).success).toBe(false);
   });
 
-  it('charges one Will for a step where the location charges, and moves the hero', () => {
+  it('charges one Will for a paid step and leaves movement to the board', () => {
     const state = run(fresh(), arrive('silesia', 5, 5)).aggregates;
     const { outcome, aggregates } = run(state, step(0, 5, 6));
     expect(outcome.ok).toBe(true);
     expect(aggregates.progress.knowledge.current).toBe(49);
-    expect(aggregates.progress.presence?.coordinates).toEqual({ columnIndex: 5, rowIndex: 6 });
+    expect(aggregates.progress.presence?.coordinates).toEqual({ columnIndex: 5, rowIndex: 5 });
     expect(aggregates.progress.steps).toBe(1);
     expect(aggregates.progress.knowledge.revision).toBe(1);
     expect(outcome.ok && outcome.events.map((e) => e.type)).toEqual([
@@ -98,11 +98,11 @@ describe('ARRIVE and steps', () => {
     ]);
   });
 
-  it('does not charge in the camp, but still moves the hero', () => {
+  it('prices a camp step at zero Will', () => {
     const state = run(fresh(), arrive('camping', 3, 3)).aggregates;
     const { aggregates } = run(state, step(0, 3, 4));
     expect(aggregates.progress.knowledge.current).toBe(50);
-    expect(aggregates.progress.presence?.coordinates).toEqual({ columnIndex: 3, rowIndex: 4 });
+    expect(aggregates.progress.presence?.coordinates).toEqual({ columnIndex: 3, rowIndex: 3 });
   });
 
   it.each([
@@ -134,19 +134,13 @@ describe('ARRIVE and steps', () => {
     expect(run(state, step(7, 5, 6)).outcome).toMatchObject({ ok: false });
   });
 
-  it('walks a whole path one step at a time and spends exactly its length', () => {
+  it('charges each accepted payment at its knowledge revision', () => {
     let state = run(fresh(), arrive('silesia', 5, 5)).aggregates;
-    const path: [number, number][] = [
-      [5, 6],
-      [5, 7],
-      [5, 8],
-      [5, 9],
-    ];
-    path.forEach(([column, row], index) => {
-      const result = run(state, step(index, column, row));
+    for (let revision = 0; revision < 4; revision++) {
+      const result = run(state, step(revision, 5, 6));
       expect(result.outcome.ok).toBe(true);
       state = result.aggregates;
-    });
+    }
     expect(state.progress.knowledge.current).toBe(46);
     expect(state.progress.steps).toBe(4);
   });
@@ -255,41 +249,6 @@ describe('skills on the server', () => {
 
   it('refuses a reset when there is nothing to reset', () => {
     expect(run(fresh(), reset(0)).outcome).toMatchObject({ ok: false, code: 'NOTHING_TO_RESET' });
-  });
-});
-
-describe('SPEND_WILL: the price comes from content and the location, never from the player', () => {
-  const spendPortal = (revision: number) =>
-    parse({
-      type: 'SPEND_WILL',
-      payload: {
-        heroId: HERO,
-        revision,
-        spend: { kind: 'portal', target: { columnIndex: 4, rowIndex: 4 } },
-      },
-    });
-  const inSilesia = () => run(fresh(), arrive('silesia', 4, 5)).aggregates;
-
-  it('prices a portal by the Teleport skill alone: refused without it, 10 at rank 1', () => {
-    expect(run(inSilesia(), spendPortal(0)).outcome).toMatchObject({
-      ok: false,
-      code: 'NOT_AN_ANGEL',
-    });
-    const angel = inSilesia();
-    angel.progress.knowledge.skills = { a_crest: 1, a_teleport: 1 };
-    const lying = PLAYER_COMMAND_SCHEMAS.SPEND_WILL.parse({
-      type: 'SPEND_WILL',
-      payload: {
-        heroId: HERO,
-        revision: 0,
-        spend: { kind: 'portal', target: { columnIndex: 4, rowIndex: 4 }, cost: 0 },
-      },
-    }) as PlayerCommand;
-    const { aggregates } = run(angel, lying);
-    expect(aggregates.progress.knowledge.current).toBe(40);
-    const camp = run(fresh(), arrive('camping', 4, 5)).aggregates;
-    camp.progress.knowledge.skills = { a_crest: 1, a_teleport: 1 };
-    expect(run(camp, spendPortal(0)).outcome).toMatchObject({ ok: false, code: 'IN_CAMPING' });
   });
 });
 

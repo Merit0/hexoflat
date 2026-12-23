@@ -66,7 +66,7 @@ export function rollContainerContents(input: ContainerRollInput): LootLists {
     ...list,
     ...rollUniqueDrops({
       table: rolls[index].table,
-      mint: {
+      tokenSource: {
         seed: tokens.seed,
         sourceId: tokenSourceIdOf(...scope, 'unique', String(index)),
         dropContext: rolls[index].dropContext,

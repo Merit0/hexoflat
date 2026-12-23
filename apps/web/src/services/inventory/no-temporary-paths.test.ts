@@ -20,6 +20,7 @@ const FILES = sources(ROOT).map((path) => ({
 const DEV_COMMAND_HOMES = new Set([
   'services/inventory/inventory-sync.ts',
   'services/knowledge/knowledge-controller.ts',
+  'test-support/fake-player-server.ts',
 ]);
 
 describe('no game path rides on a temporary server route (REQ-B6-SPY-001)', () => {
@@ -30,7 +31,7 @@ describe('no game path rides on a temporary server route (REQ-B6-SPY-001)', () =
     expect(offenders).toEqual([]);
   });
 
-  it('names a DEV_ command only in the fixture senders', () => {
+  it('names a DEV_ command only in the fixture senders and the fake server', () => {
     const offenders = FILES.filter(
       ({ name, text }) =>
         /DEV_(GRANT_ITEM|CONSUME_ITEM|SET_INVENTORY|SET_HEALTH|GRANT_WILL|SET_KNOWLEDGE)/.test(

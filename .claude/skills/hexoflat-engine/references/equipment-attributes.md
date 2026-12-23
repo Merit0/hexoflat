@@ -2,12 +2,12 @@
 
 ## Equipped sight (A01, 2026-11-19)
 
-- `fog` → `HeroStats.fogRadius` is implemented, summed across equipped items and capped at +2. `map/hero-fog.ts` exports `heroFogRadius(sight)` and the one fog entry point `revealHeroSight(map, center, sight)` (S4): `sight: HeroSight = { equip }` is required, so no caller can forget equipment (B8); there is no radius parameter. Tests use `NO_GEAR` / `fogInventory(n)` from `map/hero-fog-test-setup.ts`.
-- `revealHeroSight` reveals all existing tiles within hex distance. No line of sight or terrain filtering is added. Sparse-map holes are skipped; explored tiles are never hidden again. The returned coordinates include all tiles in range, including already explored tiles, as before.
-- Server callers: `stepWorld`, `travelWorld`, `enterPortalWorld`, `respawnWorld`, `worldChestSpace.apply`. Chests use optional `ChestWorld.inventory` from `HexEngineState`; do not recalculate attribute values inside a chest rule. World building takes the hero's sight too: `createServerWorld(key, mapId, seed, heroId, sight)`, `createDelveWorld(record, heroId, sight)`, `rebuildOutdatedDrawing(world, heroId, sight)`, `openBoard({ kind: 'STORED', document, now }, { heroId, sight })`; the API reads it with `heroSightOf(tx, heroId)` (`world/world-documents.ts`). The drawn schema of a static board is built with `{ equip: {} }` (no hero). `world/hero-sight-reveal.ts` `revealForHero(world, at, sight, reason)` is the command-side wrapper (step, arrival, portal, respawn): it also reveals the entry tile on arrival and emits `FOG_REVEALED { mapId, coords, reason }` with only newly revealed cells, on static boards only. A chest opening (`actWorld`, `isChestOpening`) emits the same event with reason `chest` through `hiddenCellsOf` + `fogRevealedSince`.
-- Map fog is already serialized and included in tileDiffs. Do not persist derived sight stats or add a migration. Equipment changes take effect at the next reveal; explored fog is permanent.
+- `fog` → `HeroStats.fogRadius`, summed across equipped items and capped at +2. `world/hero-sight.ts` exports `cellsInSight(map, center, sight)`: base radius 1 plus `fogRadius`; `sight: HeroSight = { equip }` is required, so no caller can forget equipment (B8).
+- `cellsInSight` returns all existing cells within hex distance. There is no line of sight or terrain filter, and sparse-map holes are skipped.
+- `BoardExplorer` reveals those cells when the Croupier places or moves the hero token. No command calls a reveal for the hero itself.
+- Exploration is saved per game and board, not per hero. Do not persist derived sight stats. Equipment changes take effect at the next reveal; explored cells stay explored.
 - `fog` remains `onlyTypes: ['helm']`. A01 does not enable clothing types or add sprites. Standalone generator tests can roll helmets through `EQUIPMENT_TYPES`; the live factory cannot until the type-enabling work is done.
-- Coverage: `map/hero-fog.test.ts` (EA-12/EA-16), `world/equipment-fog.test.ts` (actual readers, tileDiffs, save/reload), `fog-service.test.ts` characterization. Browser regression: `sh scripts/pre-push-e2e.sh e2e/board/dungeon-fog.spec.ts`. Only `heart` and `fog` are now implemented; extend stat-reader contracts as attributes are enabled.
+- Coverage: `world/hero-sight.test.ts` (EA-12/EA-16), `world/equipment-fog.test.ts` (actual readers, save/reload), `world/board-explorer.test.ts`. API: `REQ-EXPLORE-09`. Only `heart` and `fog` are now implemented; extend stat-reader contracts as attributes are enabled.
 
 ## Equipment Will (A02, 2026-11-19)
 
@@ -51,7 +51,7 @@ Current attribute scope (user correction, 2026-11-20): weapons, shields, armor, 
 
 User includes axe/pickaxe in scope. Yield requires TOOL capability; plain swords/shields never roll it, and factory overrides must obey the same gate. `yield` → item-scoped harvestBonus, sum/cap 2, profiles +1 / +1 / +1…2 / +1…2. `resolveItemStats` resolves only the acting item's implemented item attributes (deprecated owned tokens retained); `stat-values.ts` shares aggregation/caps with the hero resolver. Do not sum other equipped tools or bag items.
 
-Starters capture harvestBonus in pendingAction from ctx.inventory.current and the matching equipped tool; optional client.tool.itemId selects an exact owned item, never a bonus. Old no-id clients retain key-based selection; wrong/unowned ids give no bonus. CUT/MINE completion adds the captured bonus to resource effects, keeps RESOURCE_GATHERED.amount at base for quests, and does not recalculate on swaps/reload. Old pending actions without the field default to 0. Cancellation and repeat ticks give no reward. Existing resource counters' persistence is unchanged. No CONTENT_VERSION/generatorVersion bump or rerolls. Next A09 Trophy; A07 waits for rings. Tests: commands/equipment-yield, item-stats, yield-generation, API equipment-yield.integration; E2E equipment-yield.
+CUT and MINE are off until the resource group returns (last at 63ddafa2), so nothing reads harvestBonus in the world now.
 
 ## Trophy (A09, 2026-11-20)
 

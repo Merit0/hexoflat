@@ -10,7 +10,6 @@ import {
 import { replaceLocationRoute } from '@/services/world/location-navigator';
 import { readCachedWorld } from '@/services/world/served-world';
 import { useWorldMapStore } from '@/stores/world-map-store';
-import type { TestHexCoordinates } from './test-api.types';
 
 type RelocateAnswer = { aggregates: { progress: Parameters<typeof applyProgress>[0] } };
 
@@ -31,14 +30,6 @@ export async function relocateHero(raw: string): Promise<void> {
   await reloadWorldDocument(locationKey);
   await replaceLocationRoute(locationKey);
   await nextTick();
-  const worldStore = useWorldMapStore();
-  if (worldStore.currentLocationKey !== locationKey) worldStore.goToLocation(locationKey);
-}
-
-export function findTilesWithKeyIn(raw: string, key: string): TestHexCoordinates[] {
-  const world = readCachedWorld(locationOf(raw));
-  if (!world) return [];
-  return world.map.tiles
-    .filter((tile) => tile.hexobject?.hexobjectKey === key)
-    .flatMap(({ coordinates }) => (coordinates ? [coordinates] : []));
+  const world = useWorldMapStore();
+  if (world.snapshot !== readCachedWorld(locationKey)) world.goToLocation(locationKey);
 }

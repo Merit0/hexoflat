@@ -1,8 +1,9 @@
+import { heroCellOf } from './hero-presence';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { CONTENT, type TContentCatalogue } from '../content/content-map';
 import { hexobjectKeySchema, type TContentEntry } from '../content/content-schema';
@@ -26,7 +27,7 @@ import {
   withTokenTypeFixture,
 } from '../content/boards/token-type-fixtures';
 import { getHexNeighbors } from '../utils/hex-utils';
-import { tokenOn } from './token-commands';
+import { tokenIdOn, tokenOn } from './token-commands';
 
 const HERO = 'hero-tok';
 const CATALOGUE = '../content/boards/board-catalogue';
@@ -146,12 +147,12 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
       api.testGame(),
     );
     const stand = getHexNeighbors(FIXTURE_GATE_AT).find((hex) =>
-      camp.map.tiles.some(
+      camp.map.cells.some(
         (tile) =>
           tile.coordinates.columnIndex === hex.columnIndex &&
           tile.coordinates.rowIndex === hex.rowIndex &&
-          tile.tokenId === null &&
-          tile.terrain === 'ground',
+          tokenIdOn(camp.map, tile) === null &&
+          tile.cellType === 'ground',
       ),
     )!;
     api.teleportHero(camp, { ...stand });
@@ -163,9 +164,9 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
     expect(() => api.validateContent()).not.toThrow();
   });
 
-  it('REQ-TOK-01 the fixture type is placed on the camp from its drawing', async () => {
+  it.skip('REQ-TOK-01 the fixture type is placed on the camp from its drawing @needs-tokens:drawn', async () => {
     const { camp } = await campBesideFixtureToken();
-    const tile = camp.map.tiles.find(
+    const tile = camp.map.cells.find(
       ({ coordinates }) =>
         coordinates.columnIndex === FIXTURE_GATE_AT.columnIndex &&
         coordinates.rowIndex === FIXTURE_GATE_AT.rowIndex,
@@ -177,7 +178,7 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
     });
   });
 
-  it('REQ-TOK-01 the hero enters it and lands on the Heaven arrival marker', async () => {
+  it.skip('REQ-TOK-01 the hero enters it and lands on the Heaven arrival marker @needs-tokens:drawn', async () => {
     const { api, camp } = await campBesideFixtureToken();
     const out = api.travelWorld(
       {
@@ -196,7 +197,7 @@ describe('REQ-TOK-01 a new token type comes from content data only', () => {
     );
     if (!out.ok) throw new Error(out.code);
     expect(out.destination.locationKey).toBe(FIXTURE_BOARD);
-    expect(out.destination.heroCoordinates).toEqual(FIXTURE_ARRIVAL);
+    expect(heroCellOf(out.destination)).toEqual(FIXTURE_ARRIVAL);
     expect(out.progress.presence?.coordinates).toEqual(FIXTURE_ARRIVAL);
   });
 

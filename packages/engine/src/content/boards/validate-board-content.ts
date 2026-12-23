@@ -1,13 +1,15 @@
-import { assertDrawingDimension } from '../../boards/board-dimension';
+import { assertDrawingDimension } from '../../board-setup/board-dimension';
 import { StaticBoardDrawingSchema } from './schemas';
-import { prepareBoardRecipe } from '../../boards/pipeline/prepare-board-recipe';
+import { prepareBoardRecipe } from '../../board-setup/pipeline/prepare-board-recipe';
 import { BOARD_ATLAS, BoardAtlasSchema, assertAtlasExits } from './atlas';
+import { assertCatalogueConnectors } from './board-connectors';
 import { STATIC_DRAWINGS, type StaticBoardDrawing } from './index';
 import { assertDrawingSchemas } from './drawing-legend';
 import { BOARD_CATALOGUE } from './board-catalogue';
-import { buildStaticBoard } from '../../boards/build-static-board';
+import { runBoardPipeline } from '../../board-setup/pipeline/run-board-pipeline';
+import { staticRecipe } from './recipes/static-recipe';
+import { assertExitsStandable } from '../../world/walled-in-gates';
 import { assertTransitionContracts } from './validate-transitions';
-import { GameBoards } from '../../world/game-boards';
 
 export function validateBoardContent(
   drawings: readonly StaticBoardDrawing[] = STATIC_DRAWINGS,
@@ -19,7 +21,12 @@ export function validateBoardContent(
   }
   assertAtlasExits(drawings);
   assertTransitionContracts(undefined, drawings);
-  for (const drawing of drawings) buildStaticBoard(drawing, undefined, new GameBoards());
+  for (const drawing of drawings) {
+    const { id } = drawing;
+    const { map } = runBoardPipeline(staticRecipe(drawing), { boardId: id, mapId: id, seed: '' });
+    assertExitsStandable(map, id);
+    assertCatalogueConnectors(map);
+  }
   for (const { recipe } of Object.values(BOARD_CATALOGUE)) {
     const { recipe: parsed } = prepareBoardRecipe(recipe);
     for (const piece of parsed.stages.form) {

@@ -12,4 +12,8 @@ describe('board size constants', () => {
   it('BOARD_CELL_COUNT is the product of columns and rows', () => {
     expect(BOARD_CELL_COUNT).toBe(BOARD_COLUMNS * BOARD_ROWS);
   });
+
+  it('REQ-BOARD-STR-12 BOARD_ROWS is odd, because N/S seams join rows of equal parity', () => {
+    expect(BOARD_ROWS % 2).toBe(1);
+  });
 });

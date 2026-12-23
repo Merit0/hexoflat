@@ -1,3 +1,4 @@
+import { axialToOffset, coordinateKey, type Axial } from '../utils/hex-utils';
 import { describe, expect, it } from 'vitest';
 import { rollLoot } from './roll-loot';
 import { placeLoot } from './place-loot';
@@ -13,6 +14,7 @@ import {
   type ScreenDirection,
 } from './loot-test-setup';
 
+const axialKey = (hex: Axial) => coordinateKey(axialToOffset(hex));
 const SEEDS = 1000;
 const DIRECTIONS = Object.keys(SCREEN_RING) as ScreenDirection[];
 
@@ -47,15 +49,15 @@ describe('loot seed sweep', () => {
       const entry = hexAt(entryDirection);
       const result = placeLoot({ target: TARGET, entry, neighbours, drops: [drops] });
       if (result.kind !== 'placed') continue;
-      const hexes = result.placements.map((placement) => `${placement.hex.q},${placement.hex.r}`);
+      const hexes = result.placements.map((placement) => axialKey(placement.hex));
       const free = new Set(
         neighbours
-          .filter((item) => item.free && `${item.hex.q},${item.hex.r}` !== `${entry.q},${entry.r}`)
-          .map((item) => `${item.hex.q},${item.hex.r}`),
+          .filter((item) => item.free && axialKey(item.hex) !== axialKey(entry))
+          .map((item) => axialKey(item.hex)),
       );
       expect(new Set(hexes).size).toBe(hexes.length);
-      expect(hexes).not.toContain(`${entry.q},${entry.r}`);
-      expect(hexes).not.toContain(`${TARGET.q},${TARGET.r}`);
+      expect(hexes).not.toContain(axialKey(entry));
+      expect(hexes).not.toContain(axialKey(TARGET));
       expect(hexes.every((hex) => free.has(hex))).toBe(true);
       expect(result.placements.length).toBeLessThanOrEqual(free.size);
     }

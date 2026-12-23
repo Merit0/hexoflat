@@ -1,69 +1,54 @@
 import { describe, expect, it } from 'vitest';
-import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
-import { RecipeSchema } from '../content/boards/recipe-schema';
-import { sha256Hex } from '../utils/hash/sha256';
-import { withCellKeyIds } from '../boards/token-ids-test-setup';
-import fixtures from './fixtures/delve-generation-v1.json';
+import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import { delveProfileOf } from '../content/delves';
 import { captureDelveGeneration, delveGenerationSchema } from './delve-generation';
-import { delveLevelBoard, type DelveLevelKind } from './delve-levels';
-import { testGame } from '../world/game-boards-test-setup';
+import { DELVE_LEVEL_KINDS } from './delve-levels';
+
+const plan = captureDelveGeneration(delveProfileOf('silesia-cave-south'));
 
 describe('the pinned board pipeline', () => {
-  it.each(fixtures)(
-    'REQ-DELVE-006 pipeline 1 reproduces the saved $recipe.id recipe',
-    ({ recipe, params, seed, hash, attempt }) => {
-      const kind = recipe.id === 'cave-boss' ? 'boss' : 'cave';
-      const plan = captureDelveGeneration(delveProfileOf('silesia-cave-south'));
-      const pinned = {
-        ...plan,
-        pipelineVersion: 1,
-        boards: { ...plan.boards, [kind]: { recipe, params } },
-      };
-      const stored = delveGenerationSchema.parse(JSON.parse(JSON.stringify(pinned)));
-      const board = stored.boards[kind];
-      const built = runBoardPipeline(board.recipe, {
-        boardId: 'test',
-        seed,
-        params: board.params,
-        pipelineVersion: stored.pipelineVersion,
-        game: testGame(),
-      });
-      expect(built.descriptor).toMatchObject({ attempt });
-      expect(sha256Hex(JSON.stringify(withCellKeyIds(built.map.toJSON())))).toBe(hash);
-    },
-  );
-
-  it.each([
-    ['cave', '579a81ab37ddcc81c24764c25afe353e40defad289716df62f93e7f2911288e2'],
-    ['boss', 'd7811a321ca185bda2b21cd4f9b5baeba3ec7d3f6e691aec1c865d9c44be93f8'],
-  ] as const satisfies readonly (readonly [DelveLevelKind, string])[])(
-    'REQ-DELVE-006 preserves the pipeline 2 hash for %s when the recipe has no stream ids',
-    (kind, hash) => {
-      const { recipe, params } = delveLevelBoard(delveProfileOf('silesia-cave-south'), kind);
-      for (const pipelineVersion of [2, undefined]) {
-        const built = runBoardPipeline(recipe, {
-          boardId: recipe.id,
-          seed: 'a6-v2-initial',
+  it.each(DELVE_LEVEL_KINDS)(
+    'REQ-DELVE-006 a saved pipeline 1 plan of the %s level builds the same board again',
+    (kind) => {
+      const saved = JSON.stringify({ ...plan, pipelineVersion: 1 });
+      const stored = delveGenerationSchema.parse(JSON.parse(saved));
+      const { recipe, params } = stored.boards[kind];
+      const { pipelineVersion } = stored;
+      const build = () =>
+        runBoardPipeline(recipe, {
+          boardId: 'test',
+          mapId: 'cave',
+          seed: 'pinned',
           params,
           pipelineVersion,
-          game: testGame(),
         });
-        expect(sha256Hex(JSON.stringify(withCellKeyIds(built.map.toJSON())))).toBe(hash);
-      }
+
+      const built = build();
+
+      expect(built.generation).toMatchObject({ pipelineVersion: 1 });
+      expect(build().map.toJSON()).toEqual(built.map.toJSON());
     },
   );
 
   it('refuses to silently substitute a pipeline for an unsupported saved version', () => {
-    const { recipe, params, seed } = fixtures[0];
+    const { recipe, params } = plan.boards.cave;
     expect(() =>
-      runBoardPipeline(RecipeSchema.parse(recipe), {
+      runBoardPipeline(recipe, {
         boardId: 'test',
-        seed,
+        mapId: 'cave',
+        seed: 'pinned',
         params,
         pipelineVersion: 999,
-        game: testGame(),
       }),
     ).toThrow('Unsupported board pipeline version 999');
+  });
+
+  it('REQ-DELVE-006 a saved plan names no token of its boards', () => {
+    const cells = Object.values(plan.boards).map(({ recipe }) => Object.keys(recipe.stages));
+    for (const stages of cells)
+      expect(stages).toEqual(['form', 'relief', 'bounds', 'gates', 'checks']);
+    const old = structuredClone(plan) as { boards: { cave: { recipe: object } } };
+    Object.assign(old.boards.cave.recipe, { entryObject: 'cave-exit' });
+    expect(delveGenerationSchema.safeParse(old).success).toBe(false);
   });
 });

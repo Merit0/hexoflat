@@ -1,3 +1,4 @@
+import { explorerOf } from '../world/game-boards';
 import type HexMapModel from '../map/models/hex-map-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { campObjectSpots } from '../content/boards/camp-object-spot';
@@ -28,9 +29,9 @@ export function standsAtCampBook(
 export function canReachBook(map: HexMapModel, coordinates: IHexCoordinates | null): boolean {
   if (!coordinates) return false;
   const neighbors = new Set(getHexNeighbors(coordinates).map(coordinateKey));
-  return map.tiles.some(
+  return map.cells.some(
     (tile) =>
-      tile.isRevealed &&
+      explorerOf(map).isExplored(tile.coordinates) &&
       tokenOn(map, tile)?.hexobjectKey === 'knowledge-book' &&
       neighbors.has(coordinateKey(tile.coordinates)),
   );

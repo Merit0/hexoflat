@@ -1,3 +1,4 @@
+import { hideCells, exploreCells } from '../world/exploration-test-setup';
 import { describe, expect, it } from 'vitest';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { HEXOBJECT_KEYS as K } from '../registry/hexobjects-registry';
@@ -9,8 +10,8 @@ import {
   objectActionDestination,
   objectTransitionRefusal,
 } from './object-transition';
-import { NO_GEAR } from './hero-fog-test-setup';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { NO_GEAR } from '../world/hero-sight-test-setup';
+import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
 import { tokenOn } from '../world/token-commands';
 
@@ -55,13 +56,13 @@ describe('object action destinations', () => {
 
   it('checks visibility, distance, battle and tool without mutating the map', () => {
     const world = createServerWorld('silesia', 'map', 'seed', 'hero', NO_GEAR, testGame());
-    const tile = world.map.tiles[0];
+    const tile = world.map.cells[0];
     putTestToken(
       world.map,
       tile,
       HexObjectFactory.create(fixtureTokenId(K.TREASURE_MAP, tile.coordinates), K.TREASURE_MAP),
     );
-    tile.isRevealed = true;
+    exploreCells(world.map, tile.coordinates);
     const hero = getHexNeighbors(tile.coordinates)[0];
     const check = (tool = K.HAND as typeof K.HAND | typeof K.SWORD) =>
       objectTransitionRefusal(world.map, tile, hero, false, A.OPEN, tool);
@@ -76,7 +77,7 @@ describe('object action destinations', () => {
     expect(objectTransitionRefusal(world.map, tile, tile.coordinates, false, A.OPEN, K.HAND)).toBe(
       'TOO_FAR',
     );
-    tile.isRevealed = false;
+    hideCells(world.map, tile.coordinates);
     expect(check()).toBe('HIDDEN');
     expect(tokenOn(world.map, tile)!.hexobjectKey).toBe(K.TREASURE_MAP);
   });

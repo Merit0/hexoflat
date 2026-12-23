@@ -8,7 +8,7 @@ import { dropAvailableIn } from '../loot/dimension-pool';
 import type { LootTable } from '../loot/loot-table';
 import { rollLoot } from '../loot/roll-loot';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { isTokenType, mintBaseToken, type TokenMint } from '../tokens/game-tokens';
+import { isTokenType, mintBaseToken, type TokenSource } from '../tokens/game-tokens';
 import { baseTokenTypeSchema } from '../tokens/token-keys';
 import { sellPriceFrom } from '../trade/price-of';
 import type { RandomNumberGenerator } from '../utils/random';
@@ -25,12 +25,13 @@ const coinReward = (amount: number): Reward => ({
 export function rollQuestReward(
   profile: QuestRewardProfile,
   random: RandomNumberGenerator,
-  mint: TokenMint,
+  tokenSource: TokenSource,
 ): Reward {
   const table: LootTable = { id: 'quest-reward', rolls: [1, 1], entries: profile.entries };
-  const [drop] = rollLoot(table, random, dimensionOfTokenType(mint.dropContext.tokenType));
+  const [drop] = rollLoot(table, random, dimensionOfTokenType(tokenSource.dropContext.tokenType));
   const reward: Reward = { kind: 'item', itemKey: drop.itemKey, amount: drop.amount };
-  if (isTokenType(drop.itemKey)) reward.token = mintBaseToken(mint, drop.itemKey, 0, drop.baseKey);
+  if (isTokenType(drop.itemKey))
+    reward.token = mintBaseToken(tokenSource, drop.itemKey, 0, drop.baseKey);
   if (rewardSellValue(reward) <= profile.maxSellValue) return reward;
   if (profile.fallbackCoins !== undefined) return coinReward(profile.fallbackCoins);
   throw new Error('QUEST_REWARD_OVER_BUDGET');

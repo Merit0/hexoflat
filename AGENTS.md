@@ -25,12 +25,18 @@ Owner: Oleh. Reply in Ukrainian. References to Claude in project docs mean any c
 
 - `pnpm lint`, `pnpm typecheck`, `pnpm test` from the root. One engine test: `cd packages/engine && pnpm exec vitest run <path>`.
 - Web Vitest reads engine `src` (test alias); web build, typecheck, API and e2e read `packages/engine/dist`, which `pre-push-e2e.sh` and the Playwright webServer rebuild. Other runs: `pnpm build` after engine edits.
-- E2E only via `sh scripts/pre-push-e2e.sh <spec> --workers=2`; slow: prefix `E2E_INCLUDE_SLOW=1`. Never stop the dev stack.
+- Full regression: `pnpm test:all` (every level, no Turbo cache, needs Postgres; reports in `logs/test-all/`). One e2e spec: `sh scripts/pre-push-e2e.sh <spec>`. The worker count (2) is only in `playwright.config.ts`. Never stop the dev stack.
 
 ## Tests
 
 - A contract test title has its id (`REQ-DELVE-007`); a pipeline piece or effect test has `STAGE:id` or the effect id.
 - API tests use real Postgres (`hexoflat_test`). Only named e2e specs; rerun only the failed ones.
+- Agents run e2e (`pnpm test:all`, `sh .husky/pre-push`, `scripts/pre-push-e2e.sh`, `playwright test`) only when the task names the runs, and only those runs. Otherwise the report names the specs worth running.
+- Tests run only locally: pre-push (the approved list) and the full regression by hand (`pnpm test:all`). CI runs no e2e.
+- `scripts/pre-push-list.json` is the only pre-push list. A group has `name` (its Playwright tag without `@`), `engine`, `api` and `web` paths, and `e2e.hook` and `e2e.full` ids; `full` ids run only in the full regression.
+- Pre-push fails when a listed file is missing or runs no passed test, a listed id is not found exactly once, a hook e2e did not pass (skipped included), or an active e2e of a connected group is not in exactly one e2e list, or an e2e does not have exactly one group tag, the name of its folder.
+- A content group joins the list as one new entry, only in the phase that reconnects the content. That phase removes its `@needs-tokens:<kind>` skips and is complete when its tests pass in pre-push.
+- Each B/H phase must un-skip its own group and make it pass on the target model. A returned test that pins behaviour contradicting T4C-TARGET is rewritten to the target or deleted with the reason; code is never bent to an old test. A phase is done only when its group of untagged skips is 0.
 
 ## Tokens
 
@@ -60,9 +66,10 @@ Row: `| date | phase | result <= 2 sentences | deviations | debts |`, newest fir
 No project hooks exist (`.claude/settings*.json` has none). Run by hand:
 
 1. `git --no-optional-locks status -sb` and `git --no-optional-locks rev-list --left-right --count HEAD...origin/main` (user SessionStart hook: branch divergence).
-2. `pnpm lint`, `pnpm typecheck`, `pnpm test`.
-3. `pnpm format:check` (husky pre-commit: eslint + prettier), `pnpm e2e:map:check`.
-4. Commit title for Oleh: conventional (husky commit-msg). Pre-push runs e2e for affected groups.
+2. Before reporting any code change, run `pnpm exec eslint --fix` on all added or modified TypeScript and Vue files in the task, including staged files. Use `git --no-optional-locks diff HEAD --name-only --diff-filter=AM -z -- '*.ts' '*.vue'` to include staged and unstaged tracked changes, and include new untracked task files explicitly. Inspect the fixes, then rerun ESLint on the same files without `--fix`. Fix remaining errors within scope before reporting. If a scope constraint prevents fixing an error, report its file, line and rule. Do not stage the fixes.
+3. `pnpm lint`, `pnpm typecheck`, `pnpm test`.
+4. `pnpm format:check` (husky pre-commit: eslint + prettier).
+5. Commit title for Oleh: conventional (husky commit-msg). Pre-push runs the approved list.
 
 ## Standing rules
 
@@ -73,25 +80,26 @@ Product
 - Never change Oleh's UI design unasked. Messages only through `heroToolStore.setActionMessage` (banner).
 - Shared logic is written once and reused on every map; state and components are shared across desktop, tablet, mobile. Board kinds: `switch` with `assertNever`.
 - Hexobjects act only through the tool hex (e2e: `tool-action-button`), one top-priority action; never by click. No SNEAK. Hands are equal.
-- Quest board opens only from its hex. Hover card of gear: name, description, token type only. Coins have no rarity.
-- A lost battle left open is closed at login (`settleDefeat`); half a heart is alive; health bonuses never heal.
+- Quest board opens only from its hex; it shows Seeker cards, but the Seeker run is deleted since H-1 (last at `167b9bfa`). Hover card of gear: name, description, token type only. Coins have no rarity.
+- Battle is off until the squads group returns (B-1). Half a heart is alive; health bonuses never heal.
 - Demonic and Angelic skill nodes stay priced above capacity. Seeker UI never reveals the hidden trail.
 
 Will and delves
 
 - Zero Will is never a defeat. Will changes only via `grantWill`/`spendWill`; costs come from content, never from a payload. Capacity <= 500; day = 500 spent Will.
-- Only `ENTER_DELVE` and `DESCEND_DELVE` → `createDelveWorld` build a level; `LEAVE_DELVE` and `ASCEND_DELVE` are free; death closes for `cooldownDays`; entry never asks about low Will, the hover card only shows `recommendedCapacity`. A drawn entrance needs `overrides.delveProfileId`.
-- Fresh delves start the profile’s puzzle on level 1 after `ENTER`. `secret-path` uses world steps and reveals the descent in place. Its clues and confirmed numbers are green. A wrong guess leads to an optional enemy at the end, and departure closes the entrance for the cooldown.
+- Only `ENTER_DELVE` and `DESCEND_DELVE` → `createDelveWorld` build a level; `LEAVE_DELVE` and `ASCEND_DELVE` are free; death closes for `cooldownDays`; entry never asks about low Will. The hover card will show `recommendedCapacity` when the delve token group returns. A drawn entrance needs `overrides.delveProfileId`.
+- A delve has no entry puzzle: `secret-path` is deleted since H-1 (last at `167b9bfa`) and returns with the delves group.
 - Gate arrival: free hex beside the destination's entry object, not the last position; a built delve level keeps its remembered hex.
 
 Server and web
 
 - Command envelope `{ commandId, heroId, aggregate, expectedRevision, command }`, idempotent, revision-checked, journaled in one transaction.
-- `swapActiveMap` is the only map writer; a late answer drops the render, never the server's effect. Tickers only via `subscribeTicker`.
+- Login shell knows no game: `user-store` is auth only, game code navigates via `appRouter()`, content is validated in the API, never in the browser.
+- `updateBoardSnapshot` reduces server replies and `swapActiveMap` installs the active snapshot. A late answer drops the render, never the server's effect. Tickers only via `subscribeTicker`.
 - New verbs/headers go to `apps/api/src/cors.ts`. `DEV_*` needs `e2eFixturesEnabled()`. Expedition documents: 3 MB each.
-- Tools: `pnpm --filter @hexoflat/api seed-hero|hero-history|hero-rollback`. SQL `0009_retire_shared_caves.sql` is run by hand.
+- Tools: `pnpm --filter @hexoflat/api seed-hero|hero-history|hero-rollback`. Data SQL (`0009`, `0012`, `0013`) is run by hand on the dev DB (it keeps no drizzle journal). A new document shape gets a new format name.
 - Stack decisions: Drizzle, custom JWT, Playwright, REST + WebSocket; no Prisma, Keycloak, Cypress. No new import cycles (`KNOWN_CYCLE_FILES` is frozen).
-- E2E groups and tags: `apps/playwright/README.md`; a new feature folder goes to a group's `roots` in `impact-map.ts`.
+- E2E groups and tags: `apps/playwright/README.md`.
 
 Tokens and economy
 
@@ -109,6 +117,49 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- E2E-7: `pnpm test:all` runs every level and prints one table; e2e left CI, and the impact map, the slow split and `@smoke` are gone. The hook checks that a spec has one group tag, the name of its folder.
+- BF-5: the board constructor copies its input once, checks the copies (`mapId` too, `BOARD_MAP_ID_INVALID`), sorts cells by row then column and freezes them, so the input order never matters. The pre-push list runs the whole `src/boards/` folder (REQ-BOARD-CTOR-01..05, REQ-BOARD-DEP-04).
+- TEST-1: ESLint rejects a skipped test (`skip`, `todo`, `fixme`) in engine, API and web unit tests and in e2e specs without `@needs-tokens:<squads|portal|drawn|tool|quest>` in its own title. `quest` is the quest entrance token.
+- BF-4c: `srv-index` names the owner map of a stored board. `readStoredWorldHeader` rejects a document whose `locationKey` differs from it (an id outside the index is not checked), and `readBoardWorld` rejects a generated document of a static map (REQ-BOARD-MAP-05..09).
+- BF-4b: a board has exactly `id`, `mapId` and `cells`. `ServerWorld` owns `background` (saved in `board-cells-v6`), and the opener passes `fogPolicy` to `buildServerWorld`. The board core has no import exceptions (REQ-BOARD-SHAPE-01..02, REQ-BOARD-BG-01, REQ-BOARD-FOG-01..02, REQ-BOARD-FMT-01).
+- BF-4a: `runBoardPipeline` is the only builder of a new board, and `mapId` (the owner map) is a required input that the opener passes: a static board its own key, delve levels `DELVE_LOCATION`. Tests build a drawing with `drawnBoard` (`board-setup/drawn-board-test-setup.ts`) (REQ-BOARD-MAP-01..04, REQ-BOARD-BUILD-01).
+- BF-3c: the board core knows only the cell type ids (`CELL_TYPE_IDS`, `CellTypeId`, `DEFAULT_CELL_TYPE` in `boards/cell-type.ts`). Passability, visibility, drawing symbols and `tableRule` are in `boards/terrain.ts`, outside the core (REQ-BOARD-CELL-01..02).
+- BF-3b: `boards/board-queries.ts` answers only structure (`cellAt`, `neighbourCells`) and is a core file. Who may stand or step is in `world/cell-entry.ts`; `world/walled-in-gates.ts` runs from `validateBoardContent`, not from a board builder (REQ-BOARD-NBR-01..03, REQ-BOARD-WALL-01..02).
+- BF-3a-2: the board core is the exact list `BOARD_CORE` in `eslint.config.js`; it imports only itself and `zod`. Exit sides are read from a drawing in `board-creator/drawn-exits.ts` (REQ-BOARD-DEP-01..04).
+- BF-3a-1: `board-seams.ts` is seam geometry on the one 18x17 grid. Hero landing behind a connector is in `world/hero-placement.ts`, `lintSeam` in `board-setup/board-linter.ts` (REQ-BOARD-LAND-01..03).
+- BF-2b: a connector stands only on the grid edge of its side (`CONNECTOR_NOT_ON_GRID_EDGE`), the same edge `mirrorAcrossSeam` uses. A drawing outside `recipe.frame` fails with `DRAWING_OUTSIDE_FRAME` (REQ-BOARD-STR-04..07, 10..12).
+- BF-2a: `assertBoardCells` in the board constructor is the one structure check: cells on the 18x17 grid with integer coordinates, no duplicates (its connector rule is replaced by BF-2b). `assembleHexMapModel` takes `cells` and drops nothing (REQ-BOARD-STR-01..09).
+- BF-1: a board owns its cells. The constructor copies the declared fields and freezes the board, cells array, cells and coordinates, so tests draw cells before construction with `testBoard({ drawn })` (REQ-BOARD-OWN-01..10).
+- H-2: board snapshots carry `tokens` (`ClientTokenView { id, kind, coordinates }`) of revealed cells, and one `token-layer` draws them by kind, the hero included. The web keeps no hero position (`heroCell` reads the snapshot), only walk steps animate it, and session start enters the camp for a hero without presence. The tool ring, loot flight, hex card and `hand-tools` last exist at `04f48d0b`.
+- H-1: the hero is a token of kind `hero`, placed and moved only by `Croupier`; its cell is read with `heroCellOf`. `BoardExplorer` holds the explored cells per board and game (`srv-exploration`), and `reveal(cells, reason)` is the only way to explore. ESLint lets only the Croupier module import `placement.ts`. Formats: `board-cells-v5` (v6 since BF-4b), `static-board-cells-v4`, progress v20. The Seeker run, entry puzzle, `SPEND_WILL`, `return-portal` and `clear-fog` last exist at `167b9bfa`.
+- B-4 portals: Return Scroll portals and the dev delve reset are deleted (last at `9ee192ec`); they return through the croupier. `WorldFinders` is in `world/world-finders.ts`.
+- B-4: only the board stores its own id (`BoardId`, read as `world.map.id`), `coordinateKey` is the one cell key, and `board-structure.ts` checks a board when it is built or loaded (`BoardInvalidError`). Entrance ids are `silesia.10:3`, progress v19.
+- B-3: a cell is `coordinates`, `cellType` and an optional `mapConnector`; the background belongs to the board. `STONE_WALL`, regions, movement blocks and path numbers are gone from cells; generator regions stay in `BoardPlan`, secret-path choices in `entryPuzzle.choices`. Formats: `board-cells-v4`, `srv-quest` version 5.
+- B-2: the board (`boards/`, `map/models/`), its cell building (`board-creator/`) and `board-setup/` import no tokens, Placement, croupier or content; ESLint `import-x/no-restricted-paths` closes all three. Builders take a blueprint or recipe and return the board only, `openBoard` registers it, and `Placement` holds token positions only. Token setup, timed actions with tool wear and the delve simulator last exist at `63ddafa2`; debts are in the journal.
+- B-1: the board is an immutable place without tokens. `Placement` holds ordered stacks, only `Croupier` writes them and mints ids, and the API saves them in `srv-placement` and `srv-croupier`. Chest opening, regrowth and portal flee are off, and all battle code (web + engine) is deleted (last at `f1593dbf`); debts are in the journal.
+- TEST-TAGS: pre-push runs repo-wide lint and typecheck, then the pre-push list. The list passes with tagged token-dependent skips until BOARD-AUDIT.
+- WB-1i: world rendering reads server snapshot cells by boardId. The client map model, TileDiff and dirty-tile tracking are gone.
+- WB-1h: the dev board bridge loads behind DEV, recipe preview draws draft cells, and live diagnostics read the matching board snapshot.
+- WB-1g close-out: Return Scroll ignores duplicate USE while pending, reports portal refusals, and removes unused portal FX. REQ-JR-09 is green.
+- WB-1g: Return Scroll sends world portal commands from the board snapshot. Local portal preview, entry and tool locks are gone, and quest hand input stays active.
+- WB-1f close-out: removed WorldLoop and deleted-API tests, restored Playwright typecheck with token dependency tags, unified battle hero membership, and closed REQ-JR-09.
+- WB-1f: removed world token actions, loot replay and cell-timer ticks. Knowledge and battle restore use the board snapshot. WB-1g, WB-1h, WB-1i and TEST-TAGS debts are in the journal.
+- WB-1c close-out: removed unused world token actions, including the camp chest claim wrapper. Quest hover keeps its localized token cards, and delve closure text and locale validation share one key builder.
+- WB-1c: world token actions and tooltips removed until their token groups return. Quest and battle tooltips remain available.
+- MOVE-c2: world hover follows server `reach.via`, shows the projected Will cost and clears during movement and battle.
+- MOVE-c2 close-out (REQ-MOVE-45..50): loaded replies require a validated reach tree, player reach uses a session listener, and battle start clears the preview through empty reach.
+- MOVE-c2 close-out 2 (REQ-MOVE-45..46): mirrored inventory recovers revisions before publishing reach, and loaded replies validate their tree against the returned hero position.
+- MOVE-c1 defect fix 2 (REQ-MOVE-51..53): loaded world replies require `reach`, early refusals skip board loading, and applied replays return current hero and reach or typed `NO_WORLD` (MOVE-a3).
+- MOVE-c1 close-out: `KNOWLEDGE(step)` executes the shared world step, replays show current reach, and equipment commands query the existing expedition.
+- MOVE-c1: snapshots and movement or equipment replies project the shared shortest-path tree with explored `at`, `via`, `steps` and Smart Step cost. `KNOWLEDGE(step)` uses the shared fog reveal rule.
+- MOVE-a4: a refused step names the attempted route cell in `walk.at`; a first-step rejection also returns it in the response's `at` and preserves it on replay.
+- MOVE-a3: moving to the occupied connector crosses without a step, and replay of a crossing returns the hero’s current board.
+- MOVE-b1: the web sends one `WORLD_MOVE_TO` per explored target and applies the same server walk projection to movement and correct effort answers.
+- MOVE-a2: correct effort answers use the shared walker and return the walk receipt and destination snapshot when they cross a seam.
+- MOVE-a: `WORLD_MOVE_TO` plans an explored route on the server, reports per-step fog and crosses board seams in the same command.
+- SEED-1: client board snapshots omit the world and recipe seeds. Loading a board in the web app initializes no world RNG.
+- WB-0b: world command responses carry `revealed` cells in the shared snapshot format. Full destination snapshots cover travel.
+- WB-0a: server board snapshots expose `boardId` and Zod-validated `cells`; server fixtures load stored board documents.
 - G3b (GG13): legacy boss-level migration removed (0 saved boss levels below version 3)
 - G3 (GG4, GG2): delve token ids `mapId:col:row` / `mapId:tN` (serial in `nextTokenSerial`, old saves upcast at load); a foreign-dimension placement rejects the attempt (`FOREIGN_DIMENSION`)
 - G2b (Part C): content `fog: 'SIGHT' | 'NONE'` on recipe and drawing (progress upcaster 15 → 16); an old delve world without descriptor is fogged
@@ -127,11 +178,11 @@ Roadmap
 - A2 (delve audit): pinned generation for open delves and legacy save compatibility
 - A1 (delve audit): shared recipe validation and checks for each delve level role
 - A0 (delve audit): reload test prefers an unwatched step and settles any ambush before reload
-- D9b: Delves tab in the dev board panel, simulator worker and production exclusion
-- D9a: deterministic delve statistics and calibrated Will thresholds, REQ-DELVE-018 active
+- D9b: Delves tab in the dev board panel, simulator worker and production exclusion (removed in B-2)
+- D9a: deterministic delve statistics and calibrated Will thresholds, REQ-DELVE-018 active (removed in B-2)
 - D8: boss victory reveals the exit portal and closes the delve on departure
 - D7: guarded cave chest and a consumable key for its descent
-- D6b-2: entry quest return, descent reveal animation and Chromium coverage
+- D6b-2: entry quest return and Chromium coverage. WB-1i removed the descent reveal animation until the delve-entrance token group restores it from the server response’s revealed cells.
 - D6b-1: entry Seeker quest returns to the held level and reveals descent
 - D6a: internal board effects and hidden entry descent
 - D5b: visible squad zones tinted on the delve board
@@ -148,7 +199,9 @@ Roadmap
 
 `docs/architecture/TRANSITIONS-PLAN.md` (journal: its §3)
 
-- T9-1 (K7a): world actions use the server’s equipped item token, and tool wear is persisted with TOOL_WORN even when the action breaks the tool and is refused (REQ-TOOL-WEAR-01–08).
+- LOGIN-SHELL: before sign-in the web loads no game code or content; `game-entry.vue` enters the game, content validation runs at API start and in engine tests, recipe checks read recipe cells.
+- BOARD-EMPTY (engine + API): a board knows no token, the `TokenRegistry` holds each token's place; every board is assembled empty, documents and diffs carry cells only (SQL `0012_boards_without_tokens.sql`), the hero is `heroCoordinates`; token tests are `skip`, web + e2e follow.
+- T9-1 (K7a): world actions use the server’s equipped item token, and tool wear is persisted with TOOL_WORN even when the action breaks the tool and is refused (REQ-TOOL-WEAR-01–08). Off since B-2 until the resource group returns.
 - T8-4c (K5): the player, quest and world services replay only their own journal record; another `aggregateKind` or command type is `FORBIDDEN` (REQ-SAVE-28).
 - T8-4b (K5): opaque squad battle IDs and fog-filtered client events, including journal replay. The field layout stays the same and battle RNG uses the new ID.
 - T8-4a (K5): client snapshots and command replies use a client engagement without squad IDs. Web hydrates it separately from the stored server engagement (REQ-GEN-FOG-11).
@@ -162,8 +215,8 @@ Roadmap
 - T7a: battle movement and projected paths share the token standing rule on TOP and COVERED (REQ-BT-19).
 - T6: camp fog in the drawing, descent placeholder, content-driven placement, test-only `createServerWorld` and a pinned REQ-GEN-ID-03 seed (20/20); `start-battle` still serves guarded chests.
 - L0b (L0 closed): HTTP 409 and WS `hero:error` with `SAVE_FORMAT_UNSUPPORTED` show the hero reset instruction in the existing world-load alert (uk/en, REQ-SAVE-26).
-- L0a.3: shared save schemas and client world hydration read current shapes, progress v17 requires pinned delve plans for pipelines 1–3, and journal retries return stored events without conversions (REQ-SAVE-15..25)
-- L0a.2: inventory v6 and progress v17 require exact versions, rollback requires a versioned current snapshot, and authenticated reset replaces unsupported aggregate rows in one transaction (REQ-SAVE-08..14)
+- L0a.3: shared save schemas and client world hydration read current shapes, progress v17 (v20 since H-1) requires pinned delve plans for pipelines 1–3, and journal retries return stored events without conversions (REQ-SAVE-15..25)
+- L0a.2: inventory v6 and progress v17 (v20 since H-1) require exact versions, rollback requires a versioned current snapshot, and authenticated reset replaces unsupported aggregate rows in one transaction (REQ-SAVE-08..14)
 - L0a.1: world, battle, Seeker and index document readers distinguish unsupported shapes from damaged saves in HTTP and WebSocket (REQ-SAVE-01..07)
 - T5: Seeker opens through `openBoard` as an 18×17 VISIT with a unique id and shared registry (REQ-ID-05). The visit document holds door, chest and loot tokens. The hero uses ACTOR and the 32×24 recipe and fieldless Seeker reader are gone.
 - T4c-11b: web reads through the session registry, cache probes stay JSON, and visible token events redraw cells. The hero remains on TOP until Leave battle or login settlement carries the same token to camp (REQ-TOK-01, REQ-HERO-08).
@@ -201,7 +254,7 @@ Roadmap
 `docs/audits/BOARD-DOMAIN-PLAN.md`
 
 - S6: re-audit, extensibility proof (far-north fixture), metrics 11/13 (M11 walled exit, M12 biome open — accepted as is)
-- S5: one board-query module (`boards/board-queries.ts`) for hero movement and arrival; a walled-in gate or exit fails at load (`GATE_WALLED_IN`, `EXIT_WALLED_IN`); chest `FOG_REVEALED`; dev whole board via `HEXOFLAT_DEV_WHOLE_BOARD`
+- S5: one board-query module (`world/cell-entry.ts` since BF-3b) for hero movement and arrival; a walled-in exit fails at load (`EXIT_WALLED_IN`; the gate check returns with drawn tokens); chest `FOG_REVEALED`; dev whole board via `HEXOFLAT_DEV_WHOLE_BOARD`
 - S4: only the server reveals fog, with the hero's sight everywhere (`revealHeroSight`, `FOG_REVEALED`); a static board projection sends no token under fog; client fog writes removed
 - S3: a static board saves only the player state on top of its drawing (`drawingHash` = schema version); drawn ids `board:col:row`, play ids `board:tN`; delve-entrance patch removed
 - S2 (partial): camp Book and buildings come from the drawing; strict legend, one letter per token key; recipe `biome`/`params` kept (saved delve generations parse them)

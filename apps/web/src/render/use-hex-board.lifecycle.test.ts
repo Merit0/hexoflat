@@ -1,125 +1,78 @@
-import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { computed, createApp, defineComponent, h, ref, type App } from 'vue';
-import { Ticker } from 'pixi.js';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import type { IHexTile } from '@hexoflat/engine/map/models/hex-tile-model';
-import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
-import { IDENTITY_CAMERA } from '@/render/board-camera';
-import { PORTAL_FX } from '@/render/portal-fx-config';
-import { playPortalEnter, portalFxBusy } from '@/render/portal-fx';
+import { withHeroAt } from '@/test-support/board-fixtures';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { computed, createApp, h, nextTick, ref, shallowRef, type App } from 'vue';
+import { Container, EventBoundary, FederatedPointerEvent, Ticker } from 'pixi.js';
+import { calcHexPixelPosition } from '@hexoflat/engine/utils/hex-utils';
+import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
+import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { projectWorldSnapshot } from '@hexoflat/engine/world/client-projection';
+import type { LocationKey } from '@hexoflat/engine/registry/location-key';
+import { HEX_WORLD_SIZE, IDENTITY_CAMERA } from '@/render/board-camera';
 import {
-  finishLootFlights,
-  lootFlightRequest,
-  lootFlying,
-  startLootFlights,
-} from '@/services/loot/loot-flight-state';
+  parseBoardSnapshot,
+  reachTreeOf,
+  type BoardSnapshot,
+  heroCellOn,
+} from '@/services/world/board-snapshot';
+import { applyWalk } from '@/services/world/apply-walk';
+import {
+  cacheServedDocument,
+  installTravelledWorlds,
+  readCachedWorld,
+  walkOnServerWorld,
+} from '@/services/world/served-world';
+import * as presenceLocation from '@/services/world/presence-location';
+import * as locationNavigator from '@/services/world/location-navigator';
+import * as inventorySync from '@/services/inventory/inventory-sync';
+import * as tokenLayers from '@/render/layers/token-layer';
+import * as previewLayers from '@/render/layers/move-preview-layer';
+import { i18n } from '@/i18n';
 import { useHexBoard } from './use-hex-board';
 
-const store = vi.hoisted(() => ({ markTilesDirty: vi.fn() }));
+const canvasApp = vi.hoisted(() => ({ create: vi.fn() }));
 
 vi.mock('@/render/texture-cache', async () => {
   const { Texture } = await import('pixi.js');
   return { getTexture: () => Texture.EMPTY, onTextureReady: () => () => {} };
 });
 
-vi.mock('@/render/pixi-app', async () => {
-  const { Container: PixiContainer } = await import('pixi.js');
-  return {
-    createHexBoardApp: () =>
-      Promise.resolve({
-        worldContainer: new PixiContainer(),
-        resize: () => {},
-        setCamera: () => {},
-        renderNow: () => {},
-        onFirstFramePresented: () => {},
-        destroy: () => {},
-      }),
-  };
-});
+vi.mock('@/render/pixi-app', () => ({ createHexBoardApp: canvasApp.create }));
+vi.mock('@/services/player/player-socket', async () =>
+  (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
+);
 
-vi.mock('@/render/layers/tiles-layer', () => ({
-  createTilesLayer: () => ({ syncTiles: () => {}, syncLockChips: () => {}, destroy: () => {} }),
-}));
-
-vi.mock('@/stores/world-map-store', () => ({
-  useWorldMapStore: () => ({
-    consumeDirtyTileIds: () => new Set<string>(),
-    markTilesDirty: store.markTilesDirty,
-    currentLocationKey: 'camping',
-  }),
-}));
-
-const HERO = { columnIndex: 2, rowIndex: 2 };
-const NEXT = { columnIndex: 3, rowIndex: 2 };
-const PORTAL = { columnIndex: 4, rowIndex: 4 };
-
-const LOOT_PLAN = {
-  flights: [
-    {
-      itemKey: HEXOBJECT_KEYS.SWORD,
-      from: HERO,
-      to: NEXT,
-      delayMs: 0,
-      landingKey: '3:2',
-    },
-  ],
-  flightMs: 400,
-  accentMs: 100,
-  totalMs: 600,
-};
-
-const portal = HexObjectFactory.create('test:return-portal', HEXOBJECT_KEYS.RETURN_PORTAL);
-
-function portalTile(coordinates: IHexCoordinates): IHexTile {
-  return {
-    coordinates,
-    tokenId: HEXOBJECT_KEYS.RETURN_PORTAL,
-  } as unknown as IHexTile;
-}
-
+const HERO_AFTER_STEP = { columnIndex: 3, rowIndex: 2 };
+const snapshot = shallowRef<BoardSnapshot | null>(null);
+const availableWill = ref(50);
 let now = 1_000;
-const tiles = ref<IHexTile[]>([]);
-const dirtyTick = ref(0);
-const hero = ref<IHexCoordinates | null>(HERO);
 let app: App | null = null;
+let worldContainer: Container;
 
-async function flush() {
-  for (let i = 0; i < 10; i += 1) await Promise.resolve();
+function boardSnapshot(location: LocationKey): BoardSnapshot {
+  const world = createServerWorld(location, 'wb-1d', 'wb-1d', 'hero-1', { equip: {} }, testGame());
+  return parseBoardSnapshot(projectWorldSnapshot(world, 'PLAYER', []));
 }
 
-const Board = defineComponent({
-  setup() {
-    useHexBoard({
-      canvasRef: ref(document.createElement('canvas')),
-      canvasSize: computed(() => ({ width: 800, height: 600 })),
-      camera: computed(() => IDENTITY_CAMERA),
-      getToken: (tile) => (tile.tokenId === HEXOBJECT_KEYS.RETURN_PORTAL ? portal : null),
-      tiles: computed(() => tiles.value),
-      tilesDirtyTick: computed(() => dirtyTick.value),
-      boardKey: computed(() => 'camping-map'),
-      heroCoordinates: computed(() => hero.value),
-      healTickerNow: ref(0),
-      movePreview: {
-        segments: computed(() => []),
-        markerCoord: computed(() => null),
-        reachable: computed(() => false),
-        effort: computed(() => false),
-        markerKind: computed(() => 'move' as const),
-      },
-      squadWatched: computed(() => ({ hexes: [], inDelve: false })),
-      lootFlight: lootFlightRequest,
-      onTileHover: () => {},
-      onTileClick: () => {},
-    });
-    return () => h('div');
-  },
-});
-
-async function mountBoard() {
-  app = createApp(Board);
+async function mountBoard(initial: BoardSnapshot, setup?: () => void) {
+  snapshot.value = initial;
+  app = createApp({
+    setup() {
+      setup?.();
+      useHexBoard({
+        canvasRef: ref(document.createElement('canvas')),
+        canvasSize: computed(() => ({ width: 800, height: 600 })),
+        camera: computed(() => IDENTITY_CAMERA),
+        snapshot: computed(() => snapshot.value),
+        availableWill: computed(() => availableWill.value),
+        costLabel: (cost) => i18n.global.t('hexInfo.will', { n: cost }),
+        onCellClick: () => {},
+      });
+      return () => h('div');
+    },
+  }).use(i18n);
   app.mount(document.createElement('div'));
-  await flush();
+  await nextTick();
+  await nextTick();
 }
 
 function unmountBoard() {
@@ -127,87 +80,379 @@ function unmountBoard() {
   app = null;
 }
 
-async function openPortalOnTheBoard() {
-  tiles.value = [portalTile(PORTAL)];
-  await flush();
-}
-
-async function walkOneStep() {
-  hero.value = NEXT;
-  await flush();
-}
-
 function tick(ms: number) {
   now += ms;
   Ticker.shared.update(now);
 }
 
-describe('useHexBoard: nothing survives an unmount', () => {
-  beforeAll(() => {
-    createApp(Board);
+function position(coordinates: BoardSnapshot['tokens'][number]['coordinates']) {
+  return calcHexPixelPosition({ coordinates }, HEX_WORLD_SIZE.w, HEX_WORLD_SIZE.h);
+}
+
+function heroSprite() {
+  const [, tokens] = worldContainer.children;
+  expect(tokens.children).toHaveLength(1);
+  return tokens.children[0];
+}
+
+function appliedStep(board: BoardSnapshot): inventorySync.WorldCommandResult {
+  return {
+    ok: true,
+    reach: board.reach,
+    mapId: board.boardId,
+    hero: {
+      locationKey: board.locationKey,
+      mapId: board.boardId,
+      coordinates: heroCellOn(board),
+    },
+    revealed: [],
+    events: [],
+    effects: [],
+    steps: [],
+    serverNowMs: null,
+  };
+}
+
+beforeEach(() => {
+  availableWill.value = 50;
+  worldContainer = new Container();
+  canvasApp.create.mockResolvedValue({
+    worldContainer,
+    resize: () => {},
+    setCamera: () => {},
+    renderNow: () => {},
+    onFirstFramePresented: () => {},
+    destroy: () => {},
+  });
+});
+
+afterEach(() => {
+  unmountBoard();
+  worldContainer.destroy({ children: true });
+  vi.restoreAllMocks();
+});
+
+function previewBoard(cost = 2) {
+  const initial = boardSnapshot('silesia');
+  const via = heroCellOn(initial)!;
+  const [unreachable, target] = initial.cells.filter((cell) => cell.kind === 'revealed');
+  const hidden = initial.cells.find((cell) => cell.kind === 'hidden')!;
+  const reach = [{ at: target.coordinates, via, steps: 1, cost }];
+  return { initial: { ...initial, reach: reachTreeOf(reach, via) }, unreachable, hidden, target };
+}
+
+function hoverCell(board: BoardSnapshot, cell: BoardSnapshot['cells'][number]) {
+  const event = new FederatedPointerEvent(new EventBoundary(worldContainer));
+  worldContainer.children[0].children[board.cells.indexOf(cell)].emit('pointerover', event);
+  return nextTick();
+}
+
+function watchPreview() {
+  const sync = vi.fn<previewLayers.MovePreviewLayer['sync']>();
+  vi.spyOn(previewLayers, 'createMovePreviewLayer').mockReturnValue({ sync, destroy: vi.fn() });
+  return sync;
+}
+
+describe('world reach preview', () => {
+  it.each(['hidden', 'unreachable'] as const)(
+    'REQ-MOVE-47 clears the preview on a %s hover',
+    async (kind) => {
+      const { initial, target, [kind]: next } = previewBoard();
+      const sync = watchPreview();
+      await mountBoard(initial);
+      await hoverCell(initial, target);
+      expect(sync.mock.lastCall?.[0]).toHaveProperty('marker.kind', 'cost');
+
+      await hoverCell(initial, next);
+
+      expect(sync).toHaveBeenLastCalledWith(
+        expect.objectContaining({ marker: null, segments: [] }),
+      );
+    },
+  );
+
+  it('REQ-MOVE-50 shows the route without a cost badge when it is free', async () => {
+    const { initial, target } = previewBoard(0);
+    const sync = watchPreview();
+    await mountBoard(initial);
+
+    await hoverCell(initial, target);
+
+    expect(sync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ marker: null, reachable: true, segments: [target.coordinates] }),
+    );
   });
 
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    vi.spyOn(performance, 'now').mockImplementation(() => now);
-    tiles.value = [];
-    hero.value = HERO;
-    store.markTilesDirty.mockClear();
+  it.each([
+    [2, true],
+    [1, false],
+  ] as const)('REQ-MOVE-48 styles cost 2 with %i Will', async (will, reachable) => {
+    const { initial, target } = previewBoard();
+    const sync = watchPreview();
+    await mountBoard(initial);
+    availableWill.value = will;
+
+    await hoverCell(initial, target);
+
+    expect(sync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ reachable, segments: [target.coordinates] }),
+    );
   });
 
-  afterEach(() => {
-    unmountBoard();
-    finishLootFlights();
-    vi.useRealTimers();
-    vi.restoreAllMocks();
+  it('REQ-MOVE-49 clears a visible preview during walk animation', async () => {
+    const { initial, target } = previewBoard();
+    const sync = watchPreview();
+    const animation = Promise.withResolvers<void>();
+    const makeTokenLayer = tokenLayers.createTokenLayer;
+    vi.spyOn(tokenLayers, 'createTokenLayer').mockImplementation((container) => ({
+      ...makeTokenLayer(container),
+      playWalk: () => animation.promise,
+    }));
+    vi.spyOn(inventorySync, 'ensurePresence').mockResolvedValue(true);
+    vi.spyOn(inventorySync, 'sendWorldCommand').mockResolvedValue({
+      ...appliedStep(initial),
+      walk: {
+        steps: [{ coordinates: target.coordinates, revealed: [] }],
+        stopReason: 'TARGET_REACHED',
+      },
+    });
+    await mountBoard(initial);
+    await hoverCell(initial, target);
+    expect(sync.mock.lastCall?.[0]).toHaveProperty('marker.kind', 'cost');
+
+    const playback = walkOnServerWorld(
+      { locationKey: initial.locationKey, mapId: initial.boardId, heldBoard: () => snapshot.value },
+      { type: 'WORLD_MOVE_TO', payload: { target: target.coordinates } },
+      () => null,
+    );
+
+    try {
+      await vi.waitFor(() =>
+        expect(sync).toHaveBeenLastCalledWith(
+          expect.objectContaining({ segments: [], marker: null }),
+        ),
+      );
+    } finally {
+      animation.resolve();
+      await playback;
+    }
   });
 
-  it('REQ-1: leaving during a portal animation clears its timer and the busy lock', async () => {
-    await mountBoard();
-    await openPortalOnTheBoard();
-    void playPortalEnter(PORTAL);
-    tick(PORTAL_FX.openMs / 3);
-    expect(portalFxBusy.value).toBe(true);
-    expect(vi.getTimerCount()).toBeGreaterThan(0);
+  it.each([
+    ['en', 2, '2 Will'],
+    ['uk', 2, '2 Волі'],
+  ] as const)('REQ-MOVE-50 translates the %s cost %i', async (locale, cost, label) => {
+    const original = i18n.global.locale.value;
+    i18n.global.locale.value = locale;
+    try {
+      const { initial, target } = previewBoard(cost);
+      const sync = watchPreview();
+      await mountBoard(initial);
 
-    unmountBoard();
+      await hoverCell(initial, target);
 
-    expect(vi.getTimerCount()).toBe(0);
-    expect(portalFxBusy.value).toBe(false);
-    await mountBoard();
-    await flush();
-    expect(portalFxBusy.value).toBe(false);
+      expect(sync).toHaveBeenLastCalledWith(
+        expect.objectContaining({ marker: { kind: 'cost', at: target.coordinates, label } }),
+      );
+    } finally {
+      i18n.global.locale.value = original;
+    }
   });
+});
 
-  it('REQ-2: leaving during a loot flight clears its timer and nothing lands afterwards', async () => {
-    await mountBoard();
-    startLootFlights(LOOT_PLAN);
-    await flush();
-    tick(100);
-    expect(lootFlying.value).toBe(true);
-
-    unmountBoard();
-
-    expect(vi.getTimerCount()).toBe(0);
-    expect(lootFlying.value).toBe(false);
-    vi.advanceTimersByTime(10_000);
-    tick(10_000);
-    await flush();
-    expect(store.markTilesDirty).not.toHaveBeenCalled();
-    expect(lootFlying.value).toBe(false);
-  });
-
-  it('REQ-4: mount and unmount leave the shared ticker as they found it', async () => {
+describe('world snapshot renderer', () => {
+  it('REQ-MOVE-36 places the hero without an animation when no walk was answered', async () => {
+    const initial = boardSnapshot('silesia');
+    await mountBoard(initial);
     const before = Ticker.shared.count;
-    await mountBoard();
-    await openPortalOnTheBoard();
-    await walkOneStep();
-    startLootFlights(LOOT_PLAN);
-    await flush();
-    void playPortalEnter(PORTAL);
-    expect(Ticker.shared.count).toBeGreaterThan(before);
+
+    snapshot.value = withHeroAt(initial, HERO_AFTER_STEP);
+    await nextTick();
+
+    expect(heroSprite().position).toMatchObject(position(HERO_AFTER_STEP));
+    expect(Ticker.shared.count).toBe(before);
+  });
+
+  it.each(['camping', 'silesia', 'cave'] as const)(
+    'REQ-WB-1d renders snapshot cells for %s with one token layer',
+    async (location) => {
+      const initial = boardSnapshot(location);
+
+      await mountBoard(initial);
+
+      expect(worldContainer.children).toHaveLength(3);
+      expect(worldContainer.children[0].children).toHaveLength(initial.cells.length);
+    },
+  );
+
+  it('REQ-WB-1d places the hero sprite at the snapshot coordinates', async () => {
+    const initial = boardSnapshot('silesia');
+    expect(heroCellOn(initial)).not.toBeNull();
+
+    await mountBoard(initial);
+
+    const hero = heroSprite();
+    const expected = calcHexPixelPosition(
+      { coordinates: heroCellOn(initial)! },
+      HEX_WORLD_SIZE.w,
+      HEX_WORLD_SIZE.h,
+    );
+    expect(hero.visible).toBe(true);
+    expect(hero.position).toMatchObject(expected);
+  });
+
+  it('REQ-MOVE-36 replays the hero steps in order and reveals fog at each arrival', async () => {
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const initial = boardSnapshot('silesia');
+    const first = { columnIndex: 3, rowIndex: 2 };
+    const last = { columnIndex: 4, rowIndex: 2 };
+    const [fogOne, fogTwo] = initial.cells.filter((cell) => cell.kind === 'hidden');
+    const steps = [first, last].map((coordinates, index) => ({
+      coordinates,
+      revealed: [
+        {
+          kind: 'revealed' as const,
+          coordinates: [fogOne, fogTwo][index].coordinates,
+          cellType: 'ground' as const,
+          mapConnector: null,
+          background: 'ground.png',
+        },
+      ],
+    }));
+    vi.spyOn(inventorySync, 'ensurePresence').mockResolvedValue(true);
+    vi.spyOn(inventorySync, 'sendWorldCommand').mockResolvedValue({
+      ...appliedStep(withHeroAt(initial, last)),
+      walk: { steps, stopReason: 'TARGET_REACHED' },
+    });
+    await mountBoard(initial);
+    const [tiles] = worldContainer.children;
+    const hero = heroSprite();
+    const firstFog = tiles.children[initial.cells.indexOf(fogOne)];
+    const secondFog = tiles.children[initial.cells.indexOf(fogTwo)];
+
+    const playback = walkOnServerWorld(
+      { locationKey: initial.locationKey, mapId: initial.boardId, heldBoard: () => snapshot.value },
+      { type: 'WORLD_MOVE_TO', payload: { target: last } },
+      (result) => {
+        snapshot.value = applyWalk(initial, result);
+        return null;
+      },
+    );
+    await vi.waitFor(() => expect(heroCellOn(snapshot.value)).toEqual(last));
+
+    expect(hero.position).toMatchObject(position(heroCellOn(initial)!));
+    expect(firstFog.eventMode).toBe('none');
+    expect(secondFog.eventMode).toBe('none');
+    tick(200);
+    await vi.waitFor(() => expect(firstFog.eventMode).toBe('static'));
+    expect(hero.position).toMatchObject(position(first));
+    expect(secondFog.eventMode).toBe('none');
+    tick(200);
+    await playback;
+    expect(hero.position).toMatchObject(position(last));
+    expect(secondFog.eventMode).toBe('static');
+  });
+
+  it.each(['TARGET_REACHED', 'MAP_CONNECTOR'] as const)(
+    'REQ-MOVE-41 %s keeps the sprite at the source through the snapshot swap before playback',
+    async (stopReason) => {
+      vi.spyOn(performance, 'now').mockImplementation(() => now);
+      const source = boardSnapshot('silesia');
+      const target = { columnIndex: 3, rowIndex: 2 };
+      const destination = { ...boardSnapshot('silesia-north'), boardId: 'north-board' };
+      const travel =
+        stopReason === 'MAP_CONNECTOR'
+          ? {
+              locationKey: destination.locationKey,
+              world: { ...destination, reach: [...destination.reach.values()] },
+            }
+          : undefined;
+      const final = travel ? destination : withHeroAt(source, target);
+      const route = vi.spyOn(locationNavigator, 'routeToLocation').mockResolvedValue();
+      vi.spyOn(presenceLocation, 'heldLocationKey').mockReturnValue(final.locationKey);
+      vi.spyOn(inventorySync, 'ensurePresence').mockResolvedValue(true);
+      vi.spyOn(inventorySync, 'sendWorldCommand').mockResolvedValue({
+        ...appliedStep(final),
+        mapId: source.boardId,
+        travel,
+        walk: { steps: [{ coordinates: target, revealed: [] }], stopReason },
+      });
+      const start = vi.fn();
+      const createLayer = tokenLayers.createTokenLayer;
+      vi.spyOn(tokenLayers, 'createTokenLayer').mockImplementation((container) => {
+        const layer = createLayer(container);
+        return {
+          ...layer,
+          playWalk(tokenId, steps, arrive) {
+            const { x, y } = heroSprite();
+            start({ x, y }, snapshot.value?.boardId);
+            return layer.playWalk(tokenId, steps, arrive);
+          },
+        };
+      });
+      await mountBoard(source);
+
+      const playback = walkOnServerWorld(
+        { locationKey: source.locationKey, mapId: source.boardId, heldBoard: () => snapshot.value },
+        { type: 'WORLD_MOVE_TO', payload: { target } },
+        (result) => {
+          if (travel) return installTravelledWorlds(result, (board) => (snapshot.value = board));
+          snapshot.value = applyWalk(source, result);
+          return null;
+        },
+      );
+      await vi.waitFor(() => expect(start).toHaveBeenCalledOnce());
+
+      expect(start).toHaveBeenCalledWith(position(heroCellOn(source)!), final.boardId);
+      expect(route).not.toHaveBeenCalled();
+      tick(200);
+      await playback;
+      expect(heroSprite().position).toMatchObject(position(heroCellOn(final)!));
+    },
+  );
+
+  it('REQ-MOVE-42 a MAP_MISMATCH refusal evicts its cached board', async () => {
+    const board = boardSnapshot('silesia');
+    cacheServedDocument(board);
+    vi.spyOn(inventorySync, 'ensurePresence').mockResolvedValue(true);
+    vi.spyOn(inventorySync, 'sendWorldCommand').mockResolvedValue(
+      inventorySync.refusedWorldCommand('MAP_MISMATCH', board.boardId),
+    );
+    const apply = vi.fn();
+
+    const outcome = await walkOnServerWorld(
+      { locationKey: board.locationKey, mapId: board.boardId, heldBoard: () => board },
+      { type: 'WORLD_MOVE_TO', payload: { target: HERO_AFTER_STEP } },
+      apply,
+    );
+
+    expect(outcome).toMatchObject({ kind: 'rejected', code: 'MAP_MISMATCH' });
+    expect(apply).not.toHaveBeenCalled();
+    expect(readCachedWorld(board.locationKey)).toBeNull();
+  });
+
+  it('REQ-WB-1d removes the shared ticker listener when unmounted during a step', async () => {
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    const initial = boardSnapshot('camping');
+    const before = Ticker.shared.count;
+    await mountBoard(initial);
+    vi.spyOn(inventorySync, 'ensurePresence').mockResolvedValue(true);
+    vi.spyOn(inventorySync, 'sendWorldCommand').mockResolvedValue({
+      ...appliedStep(withHeroAt(initial, HERO_AFTER_STEP)),
+      walk: {
+        steps: [{ coordinates: HERO_AFTER_STEP, revealed: [] }],
+        stopReason: 'TARGET_REACHED',
+      },
+    });
+    const playback = walkOnServerWorld(
+      { locationKey: initial.locationKey, mapId: initial.boardId, heldBoard: () => initial },
+      { type: 'WORLD_MOVE_TO', payload: { target: HERO_AFTER_STEP } },
+      () => null,
+    );
+    await vi.waitFor(() => expect(Ticker.shared.count).toBeGreaterThan(before));
 
     unmountBoard();
+    await playback;
 
     expect(Ticker.shared.count).toBe(before);
   });

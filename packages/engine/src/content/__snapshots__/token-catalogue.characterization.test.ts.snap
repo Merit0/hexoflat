@@ -1313,15 +1313,8 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "object": {
     "alwaysVisible": undefined,
     "collision": "none",
-    "creature": {
-      "attack": 1,
-      "faction": "friendly",
-      "hp": 6,
-      "hpMax": 6,
-      "name": "content.battle.hero.title",
-    },
     "description": undefined,
-    "groupType": "creature",
+    "groupType": "hero",
     "hexobjectKey": "hero",
     "id": "0:0:hero",
     "isInteractable": false,
@@ -1331,15 +1324,8 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "prototype": {
     "alwaysVisible": undefined,
     "collision": "none",
-    "creature": {
-      "attack": 1,
-      "faction": "friendly",
-      "hp": 6,
-      "hpMax": 6,
-      "name": "content.battle.hero.title",
-    },
     "description": undefined,
-    "groupType": "creature",
+    "groupType": "hero",
     "hexobjectKey": "hero",
     "isInteractable": false,
     "spritePath": "/hero-asssets/human-hex.png",
@@ -1566,7 +1552,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "mountain",
   "pickaxe",
   "quest-board",
-  "return-portal",
   "return-scroll",
   "rock",
   "saw",
@@ -1577,7 +1562,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
   "skeleton-warrior",
   "skeletor",
   "stash-chest",
-  "stone-wall",
   "sword",
   "trader-stall",
   "training-grounds",
@@ -1932,63 +1916,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "tileBackground": undefined,
   },
   "tags": [],
-  "transition": null,
-}
-`;
-
-exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 return-portal resolves to the same prototype, meta, tags and object 1`] = `
-{
-  "meta": {
-    "actions": {
-      "ENTER": {
-        "durationMs": 400,
-        "label": "Enter",
-        "requiredTool": "hand",
-        "willCost": 0,
-      },
-    },
-    "enter": {
-      "type": "PORTAL",
-    },
-    "heal": undefined,
-    "key": "return-portal",
-    "subtitle": "A way home",
-    "title": "Return Portal",
-    "traits": undefined,
-    "yields": undefined,
-  },
-  "object": {
-    "alwaysVisible": true,
-    "collision": "solid",
-    "construction": {
-      "integrity": 1000,
-      "isLocked": false,
-    },
-    "description": "A shimmering gate that links this place with the camp.",
-    "groupType": "construction",
-    "hexobjectKey": "return-portal",
-    "id": "0:0:return-portal",
-    "isInteractable": true,
-    "spritePath": "/hex-assets/hex-constructs/hero-portal/portal-runes-frame.png",
-    "tileBackground": undefined,
-  },
-  "prototype": {
-    "alwaysVisible": true,
-    "collision": "solid",
-    "construction": {
-      "integrity": 1000,
-      "isLocked": false,
-    },
-    "description": "A shimmering gate that links this place with the camp.",
-    "groupType": "construction",
-    "hexobjectKey": "return-portal",
-    "isInteractable": true,
-    "spritePath": "/hex-assets/hex-constructs/hero-portal/portal-runes-frame.png",
-    "tileBackground": undefined,
-  },
-  "tags": [
-    "portal",
-  ],
   "transition": null,
 }
 `;
@@ -2619,54 +2546,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
     "tileBackground": undefined,
   },
   "tags": [],
-  "transition": null,
-}
-`;
-
-exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TOK-03 stone-wall resolves to the same prototype, meta, tags and object 1`] = `
-{
-  "meta": {
-    "actions": undefined,
-    "enter": undefined,
-    "heal": undefined,
-    "key": "stone-wall",
-    "subtitle": "Impassable",
-    "title": "Stone Wall",
-    "traits": undefined,
-    "yields": undefined,
-  },
-  "object": {
-    "alwaysVisible": undefined,
-    "collision": "solid",
-    "construction": {
-      "integrity": 1000,
-      "isLocked": false,
-    },
-    "description": "A wall of solid stone.",
-    "groupType": "construction",
-    "hexobjectKey": "stone-wall",
-    "id": "0:0:stone-wall",
-    "isInteractable": false,
-    "spritePath": "/hex-assets/hex-resources/rock-token-image.png",
-    "tileBackground": undefined,
-  },
-  "prototype": {
-    "alwaysVisible": undefined,
-    "collision": "solid",
-    "construction": {
-      "integrity": 1000,
-      "isLocked": false,
-    },
-    "description": "A wall of solid stone.",
-    "groupType": "construction",
-    "hexobjectKey": "stone-wall",
-    "isInteractable": false,
-    "spritePath": "/hex-assets/hex-resources/rock-token-image.png",
-    "tileBackground": undefined,
-  },
-  "tags": [
-    "blocker",
-  ],
   "transition": null,
 }
 `;

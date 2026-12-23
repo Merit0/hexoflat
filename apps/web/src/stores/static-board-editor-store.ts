@@ -3,7 +3,6 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import type { StaticBoardDrawing } from '@hexoflat/engine/content/boards/schemas';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { MapRegistry, type LocationKey } from '@hexoflat/engine/registry/world-map-registry';
-import { buildStaticBoard } from '@hexoflat/engine/boards/build-static-board';
 import {
   placeGroundAt,
   placeWallAt,
@@ -13,11 +12,10 @@ import {
   placeWaterAt,
   listBoardObjects,
   removeAllOfKind,
-} from '@hexoflat/engine/boards/static-board-editor';
+} from '@hexoflat/engine/board-setup/static-board-editor';
 import { STATIC_DRAWINGS } from '@hexoflat/engine/content/boards/index';
 import { legendLettersOutside } from '@hexoflat/engine/content/boards/drawing-legend';
 import { saveStaticBoardDrawing } from '@/services/dev/static-board-save-client';
-import { GameBoards } from '@hexoflat/engine/world/game-boards';
 
 export const useStaticBoardEditorStore = defineStore('static-board-editor-store', {
   state: () => ({
@@ -33,8 +31,6 @@ export const useStaticBoardEditorStore = defineStore('static-board-editor-store'
   }),
 
   getters: {
-    draftMap: (state) =>
-      state.draft ? buildStaticBoard(state.draft, undefined, new GameBoards()).map : null,
     isPaletteOpen: (state) => state.selectedCoordinates !== null,
     boardObjects: (state) => (state.draft ? listBoardObjects(state.draft) : []),
   },
@@ -46,7 +42,7 @@ export const useStaticBoardEditorStore = defineStore('static-board-editor-store'
 
       this.isEditing = true;
       this.locationKey = locationKey;
-      this.draft = drawing;
+      this.draft = structuredClone(drawing);
       this.selectedCoordinates = null;
       this.paletteSearch = '';
       this.saveError = null;
@@ -75,7 +71,7 @@ export const useStaticBoardEditorStore = defineStore('static-board-editor-store'
         );
         return;
       }
-      this.selectedCoordinates = coordinates;
+      this.selectedCoordinates = { ...coordinates };
     },
 
     toggleSeries() {

@@ -14,7 +14,6 @@ type BoardIdWhere<T> = {
   [K in keyof Catalogue]: Catalogue[K] extends T ? K : never;
 }[keyof Catalogue];
 
-export type BoardId = keyof Catalogue;
 export type LocationKey = BoardIdWhere<{ location: true }>;
 export type CampLocationKey = BoardIdWhere<{ location: true; role: 'camp' }>;
 export type DelveLocationKey = BoardIdWhere<{ location: true; role: 'delve' }>;

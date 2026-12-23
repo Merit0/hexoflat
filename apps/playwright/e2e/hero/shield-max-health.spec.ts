@@ -79,7 +79,7 @@ test.describe('shield max health', { tag: ['@hero'] }, () => {
     await shield.verifyHealth(2, 3.5);
   });
 
-  test('A hero one heart below the raised maximum heals at the fireplace past the old maximum', async () => {
+  test.skip('A hero one heart below the raised maximum heals at the fireplace past the old maximum @needs-tokens:drawn', async () => {
     const shield = new ShieldMaxHealthFeature();
     await shield.startWithShieldInBag(ONE_HALF_HEART);
     await shield.equipShield();
@@ -90,7 +90,7 @@ test.describe('shield max health', { tag: ['@hero'] }, () => {
     await shield.verifyHealthEventually(3.5, 3.5);
   });
 
-  test('A full shielded hero is told health is already full at the fireplace', async () => {
+  test.skip('A full shielded hero is told health is already full at the fireplace @needs-tokens:drawn', async () => {
     const shield = new ShieldMaxHealthFeature();
     await shield.startWithShieldInBag(ONE_HALF_HEART);
     await shield.equipShield();

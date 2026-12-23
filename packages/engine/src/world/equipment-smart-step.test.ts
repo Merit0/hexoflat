@@ -1,11 +1,13 @@
+import { exploreBoard } from './exploration-test-setup';
+import { heroCellOf } from './hero-presence';
+import { reloadedWorld } from './saved-board-test-setup';
 import { describe, expect, it } from 'vitest';
 import { AttributeRegistry } from '../tokens/registries';
 import { attributeFailure } from '../tokens/attribute-rules';
 import { AGGREGATES } from '../aggregates/registry';
 import { executePlayerCommand } from '../aggregates/execute-player-command';
 import { PLAYER_COMMAND_AGGREGATES, playerCommandAggregate } from '../aggregates/player-commands';
-import { fogInventory, NO_GEAR } from '../map/hero-fog-test-setup';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
+import { fogInventory, NO_GEAR } from './hero-sight-test-setup';
 import { runOf } from '../chests/chest-test-setup';
 import { resolveHeroStats } from '../tokens/equipment/hero-stats';
 import { EQUIPMENT_ATTRIBUTES } from '../content/equipment-attributes.content';
@@ -15,10 +17,9 @@ import {
   createEquipmentAttributeGenerator,
   seededRandomStreams,
 } from '../tokens/equipment/generator';
-import { deserializeWorld, serializeWorld } from './server-world';
 import type { WorldRun } from './world-commands';
 import { stepWorld } from './world-commands';
-import { testGame } from './game-boards-test-setup';
+import { testBoard, testGame } from './game-boards-test-setup';
 import { createServerWorld, teleportHero } from './hero-presence-test-setup';
 import { withTestHeroBack } from './hero-presence-test-setup';
 
@@ -30,16 +31,16 @@ function equipment(every: number, equipped = true) {
 }
 
 function scene(every = 5, equipped = true): WorldRun {
-  const world = createServerWorld('silesia', 'smart-step', 'seed', 'hero-1', NO_GEAR, testGame());
-  world.map = new HexMapBuilder(testGame()).name('steps').width(5).height(5).build();
-  for (const tile of world.map.tiles) tile.isRevealed = true;
+  const world = createServerWorld('cave', 'smart-step', 'seed', 'hero-1', NO_GEAR, testGame());
+  world.map = testBoard({ id: 'steps', width: 5, height: 5 });
+  exploreBoard(world.map);
   teleportHero(world, { columnIndex: 2, rowIndex: 2 });
   return runOf(world, { inventory: equipment(every, equipped) });
 }
 
 function walk(run: WorldRun): WorldRun {
   const target = {
-    columnIndex: run.world.heroCoordinates!.columnIndex === 2 ? 3 : 2,
+    columnIndex: heroCellOf(run.world)!.columnIndex === 2 ? 3 : 2,
     rowIndex: 2,
   };
   const outcome = stepWorld(run, target);
@@ -65,9 +66,7 @@ describe('A04 Smart Step', () => {
       run = {
         ...run,
         progress: AGGREGATES.progress.schema.parse(JSON.parse(JSON.stringify(run.progress))),
-        world: withTestHeroBack(
-          deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(run.world))), 0, testGame()),
-        ),
+        world: withTestHeroBack(reloadedWorld(run.world)),
       };
     }
     expect(costs).toEqual([1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0]);

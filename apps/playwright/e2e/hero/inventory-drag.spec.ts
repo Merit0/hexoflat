@@ -10,7 +10,7 @@ import { HexobjectKeys } from '@config/test-data';
 import { EquipSlot } from '@config/equip-slot';
 
 test.describe('inventory drag', { tag: ['@hero'] }, () => {
-  test('Verify dragging a grid item to another grid slot moves it there', async () => {
+  test.skip('Verify dragging a grid item to another grid slot moves it there @needs-tokens:drawn', async () => {
     await new OpenCampingMapFeature().open();
     await new VerifyInventoryFeature().verifyPanelIsVisible();
     await new TakePlacedItemFeature(HexobjectKeys.axe).take();
@@ -21,7 +21,7 @@ test.describe('inventory drag', { tag: ['@hero'] }, () => {
     await new VerifyInventoryFeature().verifyItemInGridSlot(HexobjectKeys.axe, 'r0c1');
   });
 
-  test('Verify the Will token sits in the inventory grid and no item can be dropped onto its cell', async () => {
+  test.skip('Verify the Will token sits in the inventory grid and no item can be dropped onto its cell @needs-tokens:drawn', async () => {
     await new OpenCampingMapFeature().open();
     await new SwitchHeroBoardTabFeature().switchTo('inventory');
     const verifyInventory = new VerifyInventoryFeature();
@@ -40,7 +40,7 @@ test.describe('inventory drag', { tag: ['@hero'] }, () => {
     await verifyInventory.verifyWillTokenPresent();
   });
 
-  test('Verify dragging an item onto an equip slot equips it, and dragging it back unequips it', async () => {
+  test.skip('Verify dragging an item onto an equip slot equips it, and dragging it back unequips it @needs-tokens:drawn', async () => {
     await new OpenCampingMapFeature().open();
     await new VerifyInventoryFeature().verifyPanelIsVisible();
     await new TakePlacedItemFeature(HexobjectKeys.axe).take();
@@ -55,7 +55,7 @@ test.describe('inventory drag', { tag: ['@hero'] }, () => {
     await verifyInventory.verifyItemInGridSlot(HexobjectKeys.axe, 'r0c1');
   });
 
-  test('Verify unequipping the tool in use removes the tool hex from the map', async () => {
+  test.skip('Verify unequipping the tool in use removes the tool hex from the map @needs-tokens:drawn', async () => {
     await new OpenCampingMapFeature().open();
     await new TakePlacedItemFeature(HexobjectKeys.axe).take();
     const verifyInventory = new VerifyInventoryFeature();

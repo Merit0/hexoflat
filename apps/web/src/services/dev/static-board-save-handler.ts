@@ -1,7 +1,7 @@
-import { validateStaticBoardForSave } from '@hexoflat/engine/boards/validate-static-board-save';
+import { validateStaticBoardForSave } from '@hexoflat/engine/board-setup/validate-static-board-save';
 import { STATIC_DRAWINGS, type StaticBoardDrawing } from '@hexoflat/engine/content/boards/index';
 import { validateContent } from '@hexoflat/engine/content/validate-content';
-import { serializeStaticBoardDrawing } from '@hexoflat/engine/boards/static-board-serializer';
+import { serializeStaticBoardDrawing } from '@hexoflat/engine/board-setup/static-board-serializer';
 
 const SAFE_ID_PATTERN = /^[a-z][a-z0-9-]*$/;
 

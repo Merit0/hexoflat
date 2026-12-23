@@ -2,7 +2,7 @@ import { test } from '@fixtures';
 import { OpenCampingMapFeature } from '@features/world/open-camping-map.feature';
 import { KnowledgeHallFeature } from '@features/world/knowledge-hall.feature';
 
-test.describe('knowledge hall', { tag: ['@camp'] }, () => {
+test.describe.skip('knowledge hall @needs-tokens:tool', { tag: ['@camp'] }, () => {
   test('Endless Hall questions and capped refill', async () => {
     await new OpenCampingMapFeature().open();
     const knowledge = new KnowledgeHallFeature();

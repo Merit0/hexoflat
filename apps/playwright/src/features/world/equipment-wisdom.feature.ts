@@ -3,7 +3,6 @@ import { CampingMapPage } from '@pages/camping-map.page';
 import { OpenCampingMapFeature } from './open-camping-map.feature';
 import { ShieldMaxHealthFeature } from './shield-max-health.feature';
 import { KnowledgeHallFeature } from './knowledge-hall.feature';
-import { SquadActionsFeature } from './squad-actions.feature';
 import { SwitchHeroBoardTabFeature } from './switch-hero-board-tab.feature';
 import { HexobjectKeys } from '@config/test-data';
 import '@framework/test-api';
@@ -70,31 +69,6 @@ export class EquipmentWisdomFeature extends BaseFeature {
         window.__HEXOFLAT_TEST__!.setWill(value);
         await window.__HEXOFLAT_TEST__!.settleInventorySync();
       }, current),
-    );
-  }
-
-  async startBattle(): Promise<void> {
-    await this.step('Start a real battle beside the camp squad', async () => {
-      const squad = new SquadActionsFeature();
-      await squad.placeSquadNextToHero(HexobjectKeys.skeletonPack);
-      await squad.aimHandAtSquad();
-      await squad.attack();
-      await squad.startBattle();
-      await this.map.battleTab.waitForBoardStill();
-    });
-  }
-
-  async answerBattle(correct: boolean): Promise<void> {
-    await this.step(`Answer a real timed battle task, correct: ${correct}`, async () => {
-      await new SwitchHeroBoardTabFeature().switchTo('battle');
-      const right = await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.openBattleTask());
-      await this.map.equipmentWisdom.answerBattle(correct ? right : (right + 1) % 4);
-    });
-  }
-
-  async remove(): Promise<void> {
-    await this.step('Remove Wisdom through the hand icon', () =>
-      this.shield.takeShieldOffWithTheHandIcon(),
     );
   }
 

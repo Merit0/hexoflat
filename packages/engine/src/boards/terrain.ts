@@ -1,15 +1,14 @@
-export const TERRAIN_IDS = ['ground', 'mountain', 'water', 'rubble', 'ledge', 'oil'] as const;
-export type TerrainId = (typeof TERRAIN_IDS)[number];
+import { CELL_TYPE_IDS, DEFAULT_CELL_TYPE, type CellTypeId } from './cell-type';
 
 export interface TerrainDefinition {
   symbol: string | null;
   passable: boolean;
   alwaysVisible: boolean;
-  fill: TerrainId;
+  fill: CellTypeId;
   tableRule: string;
 }
 
-export const TERRAIN: Record<TerrainId, TerrainDefinition> = {
+export const TERRAIN = {
   ground: {
     symbol: '.',
     passable: true,
@@ -56,21 +55,20 @@ export const TERRAIN: Record<TerrainId, TerrainDefinition> = {
     tableRule:
       'Put a shiny oil counter on the tile: in a battle a figure pushed onto it slides on.',
   },
-};
+} satisfies Record<CellTypeId, TerrainDefinition>;
 
-export const DEFAULT_TERRAIN: TerrainId = 'ground';
-
-export function isTerrainPassable(terrain: TerrainId | undefined): boolean {
-  return TERRAIN[terrain ?? DEFAULT_TERRAIN].passable;
+export function isTerrainPassable(terrain: CellTypeId | undefined): boolean {
+  return TERRAIN[terrain ?? DEFAULT_CELL_TYPE].passable;
 }
 
-export function isTerrainAlwaysVisible(terrain: TerrainId | undefined): boolean {
-  return TERRAIN[terrain ?? DEFAULT_TERRAIN].alwaysVisible;
+export function isTerrainAlwaysVisible(terrain: CellTypeId | undefined): boolean {
+  return TERRAIN[terrain ?? DEFAULT_CELL_TYPE].alwaysVisible;
 }
 
-export function terrainFromSymbol(symbol: string): TerrainId | null {
-  const found = TERRAIN_IDS.find(
-    (id) => id !== DEFAULT_TERRAIN && TERRAIN[id].symbol !== null && TERRAIN[id].symbol === symbol,
+export function terrainFromSymbol(symbol: string): CellTypeId | null {
+  const found = CELL_TYPE_IDS.find(
+    (id) =>
+      id !== DEFAULT_CELL_TYPE && TERRAIN[id].symbol !== null && TERRAIN[id].symbol === symbol,
   );
   return found ?? null;
 }

@@ -9,12 +9,15 @@ import { useHeroStashStore } from '@/stores/hero-stash-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import type { PlayerCommandResponse, PlayerEnvelope } from '@/services/player/player-socket';
 import { inventorySession, resetInventorySession } from './inventory-session';
-import { inventoryStateFromStores } from './inventory-bridge';
+import { readInventoryState } from './inventory-store-io';
 import { moveItem } from './stash-transfer';
 import { generatedQuestBoard } from '@/test-support/generated-quest-board';
 import { questBoardProjection } from '@/services/quests/quest-projection';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { fakeEnsureWorld, resetFakePlayerServer } from '@/test-support/fake-player-server';
+import { useHeroStore } from '@/stores/hero-store';
+import { parseBoardSnapshot, reachTreeOf, heroCellOn } from '@/services/world/board-snapshot';
+import { i18n } from '@/i18n';
 
 vi.mock('@/services/player/expedition-sync', () => ({
   flushExpedition: () => Promise.resolve(),
@@ -24,6 +27,7 @@ vi.mock('@/services/player/expedition-sync', () => ({
 }));
 
 const sent: PlayerEnvelope[] = [];
+const sentWorld: PlayerEnvelope[] = [];
 let reply: (envelope: PlayerEnvelope) => PlayerCommandResponse | Error;
 let takenOver: (() => void) | null = null;
 let subscriptionError: Error | undefined;
@@ -50,6 +54,22 @@ vi.mock('@/services/player/player-socket', async (importOriginal) => {
         },
       });
     }
+    sendWorld(envelope: PlayerEnvelope) {
+      sentWorld.push(envelope);
+      const { locationKey } = envelope.command.payload;
+      return Promise.resolve({
+        ...applied(envelope),
+        aggregates: {
+          progress: {
+            revision: 1,
+            state: {
+              claimedRewards: [],
+              presence: { locationKey, mapId: 'home', coordinates: null },
+            },
+          },
+        },
+      });
+    }
     send(envelope: PlayerEnvelope) {
       sent.push(envelope);
       const result = reply(envelope);
@@ -60,8 +80,15 @@ vi.mock('@/services/player/player-socket', async (importOriginal) => {
   return { PlayerSocket, PlayerSocketError };
 });
 
-const { startPlayerSession, endPlayerSession, settleInventorySync, claimCampChest } =
-  await import('./inventory-sync');
+const {
+  startPlayerSession,
+  endPlayerSession,
+  settleInventorySync,
+  sendInventoryCommand,
+  sendProgress,
+  pushInventoryFixture,
+  bindPlayerReach,
+} = await import('./inventory-sync');
 const { refreshQuestBoard, syncQuestBoard } = await import('@/services/quests/quest-commands');
 const { PlayerSocketError } = await import('@/services/player/player-socket');
 
@@ -79,23 +106,136 @@ function applied(envelope: PlayerEnvelope): PlayerCommandResponse {
 async function live() {
   setActivePinia(createPinia());
   sent.length = 0;
+  sentWorld.length = 0;
   reply = applied;
   setAuthToken('token');
   inventorySession.claimedRewards = [];
   expect(await startPlayerSession(HERO)).toBe(true);
+  useHeroStore().loadKnowledge();
   useHeroInventoryStore().hydrate();
   return { inventory: useHeroInventoryStore(), stash: useHeroStashStore() };
 }
 
 beforeEach(() => {
   subscriptionError = undefined;
-  vi.spyOn(apiClient, 'post').mockResolvedValue({});
+  resetFakePlayerServer(HERO);
+  vi.spyOn(apiClient, 'post').mockImplementation((path, body) =>
+    Promise.resolve(
+      path === '/player/world/ensure'
+        ? fakeEnsureWorld((body as { locationKey: string }).locationKey)
+        : {},
+    ),
+  );
   vi.spyOn(apiClient, 'get').mockResolvedValue({ quest: null });
   endPlayerSession();
   resetInventorySession();
 });
 
+it.each([
+  ['MOVE_ITEM', () => sendInventoryCommand('MOVE_ITEM', {})],
+  ['AUTO_PLACE_ITEM', () => sendInventoryCommand('AUTO_PLACE_ITEM', {})],
+  ['KNOWLEDGE(step)', () => sendProgress('KNOWLEDGE', { action: { kind: 'step' } })],
+  [
+    'DEV_SET_INVENTORY',
+    async () => {
+      pushInventoryFixture();
+      await settleInventorySync();
+    },
+  ],
+] as const)('REQ-MOVE-45 applies the %s reach to the held board', async (_command, send) => {
+  await live();
+  const world = useWorldMapStore();
+  const initial = parseBoardSnapshot(fakeEnsureWorld('camping'));
+  const via = heroCellOn(initial)!;
+  const at = { ...via, columnIndex: via.columnIndex + 1 };
+  const reach = [{ at, via, steps: 1, cost: 0 }];
+  world.swapMap({ kind: 'served', served: initial });
+  const presence = { locationKey: initial.locationKey, mapId: initial.boardId, coordinates: via };
+  reply = (envelope) => ({
+    ...applied(envelope),
+    aggregates: { progress: { revision: 1, state: { presence } } },
+    revealed: [],
+    reach,
+  });
+
+  await send();
+
+  expect(world.snapshot?.reach).toEqual(reachTreeOf(reach, via));
+});
+
+it('REQ-MOVE-45 rejects a player reach response when the session listener is unbound', async () => {
+  await live();
+  bindPlayerReach(null);
+  const initial = parseBoardSnapshot(fakeEnsureWorld('camping'));
+  const presence = {
+    locationKey: initial.locationKey,
+    mapId: initial.boardId,
+    coordinates: heroCellOn(initial),
+  };
+  reply = (envelope) => ({
+    ...applied(envelope),
+    aggregates: { progress: { revision: 1, state: { presence } } },
+    revealed: [],
+    reach: [],
+  });
+
+  await expect(sendInventoryCommand('MOVE_ITEM', {})).rejects.toMatchObject({
+    code: 'UNBOUND_PLAYER_REACH_LISTENER',
+  });
+});
+
+it('REQ-MOVE-45 recovers inventory before handling invalid reach on a revision mismatch', async () => {
+  const { inventory } = await live();
+  const board = parseBoardSnapshot(fakeEnsureWorld('camping'));
+  const banner = vi.spyOn(useHeroToolStore(), 'setActionMessage');
+  const inventoryState = { ...emptyInventoryState(HERO), revision: 7 };
+  const presence = {
+    locationKey: board.locationKey,
+    mapId: board.boardId,
+    coordinates: heroCellOn(board),
+  };
+  reply = (envelope) => ({
+    ...applied(envelope),
+    aggregates: {
+      inventory: { revision: 7, state: inventoryState },
+      progress: { revision: 3, state: { presence } },
+    },
+    revealed: [],
+    reach: 'invalid',
+  });
+  inventory.putToInventory(K.SWORD, 1);
+
+  await settleInventorySync();
+
+  expect(inventory.countItem(K.SWORD)).toBe(0);
+  expect(inventorySession.revision).toBe(7);
+  expect(inventorySession.status).toBe('offline');
+  expect(banner).toHaveBeenNthCalledWith(
+    1,
+    i18n.global.t('player.sync.restored'),
+    null,
+    null,
+    'warn',
+  );
+  expect(banner).toHaveBeenNthCalledWith(
+    2,
+    i18n.global.t('player.sync.offline'),
+    null,
+    null,
+    'warn',
+  );
+});
+
 describe('player session startup', () => {
+  it('a hero without a place enters the camp before the boards are loaded', async () => {
+    await live();
+
+    expect(sentWorld.map(({ command }) => command)).toMatchObject([
+      { type: 'WORLD_ENTER', payload: { heroId: HERO, locationKey: 'camping' } },
+    ]);
+    expect(inventorySession.presence).toEqual({ locationKey: 'camping', mapId: 'home' });
+  });
+
   it('does not start without a login token', async () => {
     setActivePinia(createPinia());
     setAuthToken(null);
@@ -137,7 +277,7 @@ describe('player session startup', () => {
       const world = useWorldMapStore();
       world.bootstrapWorld();
       expect(world.worldLoadError).toBe('unsupported-save');
-      expect(world.map).toBeNull();
+      expect(world.snapshot).toBeNull();
 
       endPlayerSession();
       world.bootstrapWorld();
@@ -161,7 +301,29 @@ describe('player session startup', () => {
 
     expect(inventorySession.status).toBe('live');
     expect(world.worldLoadError).toBeNull();
-    expect(world.map).not.toBeNull();
+    expect(world.snapshot).not.toBeNull();
+  });
+
+  it('REQ-SAVE-29 retries a world startup that failed on a damaged save with a new session', async () => {
+    setActivePinia(createPinia());
+    setAuthToken('token');
+    resetFakePlayerServer(HERO);
+    vi.mocked(apiClient.post).mockRejectedValueOnce(
+      new ApiError(500, '', { code: 'SAVE_DOCUMENT_INVALID' }),
+    );
+    expect(await startPlayerSession(HERO)).toBe(false);
+    const world = useWorldMapStore();
+    world.bootstrapWorld();
+    expect(world.snapshot).toBeNull();
+
+    vi.mocked(apiClient.post).mockImplementation((_path, body) =>
+      Promise.resolve(fakeEnsureWorld((body as { locationKey: string }).locationKey)),
+    );
+    await world.retryWorldLoad();
+
+    expect(inventorySession.status).toBe('live');
+    expect(world.worldLoadError).toBeNull();
+    expect(world.snapshot).not.toBeNull();
   });
 });
 
@@ -220,7 +382,9 @@ describe('inventory sync with the server', () => {
   it('mirrors a local move to the server with the revision it started from, in order', async () => {
     const { inventory } = await live();
     inventory.putToInventory(K.SWORD, 1);
-    const index = inventoryStateFromStores(HERO).bag.findIndex((cell) => cell?.key === K.SWORD);
+    const index = readInventoryState({ inventory, stash: useHeroStashStore() }, HERO).bag.findIndex(
+      (cell) => cell?.key === K.SWORD,
+    );
     moveItem({ container: 'bag', index }, { container: 'equip', slot: 'weapon' });
     await settleInventorySync();
 
@@ -291,58 +455,10 @@ describe('inventory sync with the server', () => {
     expect(useHeroToolStore().actionMessage).toBeTruthy();
 
     sent.length = 0;
+    sentWorld.length = 0;
     inventory.putToInventory(K.AXE, 1);
     await settleInventorySync();
     expect(sent).toHaveLength(0);
     expect(takenOver).not.toBeNull();
-  });
-
-  it('opens the camp chest through the server and applies its answer', async () => {
-    const { stash } = await live();
-    reply = (envelope) => ({
-      commandId: envelope.commandId,
-      result: 'applied',
-      events: [],
-      aggregates: {
-        inventory: {
-          revision: 1,
-          state: {
-            ...emptyInventoryState(HERO),
-            revision: 1,
-            stash: {
-              chests: 1,
-              cells: emptyInventoryState(HERO).stash.cells.map((cell, i) =>
-                i === 0 ? { id: `${HERO}:0`, key: K.SWORD, type: 'tool', amount: 1 } : cell,
-              ),
-            },
-          },
-        },
-        progress: { revision: 1, state: { claimedRewards: ['camp-first-chest'] } },
-      },
-    });
-
-    expect(await claimCampChest()).toEqual({ ok: true });
-    expect(sent.map((e) => e.command.type)).toEqual(['CLAIM_CAMP_CHEST']);
-    expect(stash.chests).toBe(1);
-    expect(stash.cells[0]?.key).toBe(K.SWORD);
-
-    sent.length = 0;
-    expect(await claimCampChest()).toEqual({ ok: true });
-    expect(sent).toHaveLength(0);
-  });
-
-  it('reports a refused claim and an offline session', async () => {
-    await live();
-    reply = (envelope) => ({
-      commandId: envelope.commandId,
-      result: 'rejected',
-      code: 'INVENTORY_STALE',
-      events: [],
-      aggregates: {},
-    });
-    expect(await claimCampChest()).toEqual({ ok: false, code: 'INVENTORY_STALE' });
-
-    endPlayerSession();
-    expect(await claimCampChest()).toEqual({ ok: false, code: 'OFFLINE' });
   });
 });

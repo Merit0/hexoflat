@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { TERRAIN_IDS } from '@hexoflat/engine/boards/terrain';
+import { CELL_TYPE_IDS } from '@hexoflat/engine/boards/cell-type';
 import { terrainLook } from './terrain-look';
 
 const PUBLIC_DIR = path.resolve(__dirname, '../../public');
@@ -10,7 +10,7 @@ describe('terrainLook', () => {
   it('leaves ground to the tile texture and gives every other terrain a look', () => {
     expect(terrainLook('ground')).toBeNull();
     expect(terrainLook(undefined)).toBeNull();
-    for (const id of TERRAIN_IDS.filter((terrain) => terrain !== 'ground')) {
+    for (const id of CELL_TYPE_IDS.filter((terrain) => terrain !== 'ground')) {
       expect(terrainLook(id), id).not.toBeNull();
     }
   });
@@ -22,7 +22,7 @@ describe('terrainLook', () => {
   });
 
   it('only points at sprite files that exist in public/', () => {
-    for (const id of TERRAIN_IDS) {
+    for (const id of CELL_TYPE_IDS) {
       const look = terrainLook(id);
       for (const url of [look?.background, look?.sprite]) {
         if (url) expect(existsSync(path.join(PUBLIC_DIR, url)), url).toBe(true);

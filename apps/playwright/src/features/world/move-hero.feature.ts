@@ -2,6 +2,7 @@ import { BaseFeature } from '@framework/base-feature';
 import { CampingMapPage } from '@pages/camping-map.page';
 import { tokenCoordinates, type MapToken } from '@config/test-data';
 import type { TestHexCoordinates } from '@framework/test-api';
+import type { TestHeroPlace } from '@web-test-api';
 
 export class MoveHeroFeature extends BaseFeature {
   private readonly campingMap = new CampingMapPage();
@@ -12,35 +13,47 @@ export class MoveHeroFeature extends BaseFeature {
     );
   }
 
-  async readStepsChipText(): Promise<string> {
-    return this.step('Read the steps chip', async () => {
+  async readPlace(): Promise<TestHeroPlace> {
+    return this.step('Read the board and the hex of the hero', () =>
+      this.campingMap.hexBoard.readHeroPlace(),
+    );
+  }
+
+  async readExploredCells(): Promise<TestHexCoordinates[]> {
+    return this.step('Read the explored hexes of the board', () =>
+      this.campingMap.hexBoard.readExploredCells(),
+    );
+  }
+
+  async readSteps(): Promise<number> {
+    return this.step('Open the Path tab and read the steps counter', async () => {
       await this.campingMap.heroBoardPanel.clickTab('hero');
-      return this.campingMap.heroBoardPanel.readStepsText();
+      return this.campingMap.heroBoardPanel.readSteps();
+    });
+  }
+
+  async chooseStep(): Promise<TestHexCoordinates> {
+    return this.step('Choose a free hex beside the hero', () =>
+      this.campingMap.effortStep.findStep(),
+    );
+  }
+
+  async stepTo(target: TestHexCoordinates): Promise<void> {
+    await this.step(`Step to (${target.columnIndex}, ${target.rowIndex})`, () =>
+      this.campingMap.hexBoard.stepTo(target),
+    );
+  }
+
+  async explore(steps: number): Promise<void> {
+    await this.step(`Walk ${steps} hexes into the unexplored part of the board`, async () => {
+      for (let step = 0; step < steps; step += 1) {
+        await this.stepTo(await this.campingMap.hexBoard.requireExploringStep());
+      }
     });
   }
 
   async moveOneStep(): Promise<TestHexCoordinates> {
     return this.step('Move the hero one hex', () => this.campingMap.hexBoard.moveOneStep());
-  }
-
-  /**
-   * Several steps, not one: a single step off the map's entry point can land
-   * back on one of the (at most one or two) tiles placeHeroAtEntry() would
-   * also pick, which let the reload test pass even while restoreSession() was
-   * silently resetting the hero to the entry point on every reload — see
-   * user-store.ts's applyAuthResult, where restoreSession() used to run
-   * through the same clearSessionStorage() call login()/register() use,
-   * wiping the very stored position the moved hero lives at. Three steps away
-   * makes that coincidence practically impossible.
-   */
-  async moveSteps(count: number): Promise<TestHexCoordinates> {
-    return this.step(`Move the hero ${count} hexes`, async () => {
-      let position = await this.campingMap.hexBoard.requireHeroCoordinates();
-      for (let step = 0; step < count; step += 1) {
-        position = await this.campingMap.hexBoard.moveOneStep();
-      }
-      return position;
-    });
   }
 
   async stepAwayFrom(token: MapToken): Promise<TestHexCoordinates> {

@@ -1,3 +1,4 @@
+import { reloadedWorld, savedBoardOf } from '../world/saved-board-test-setup';
 import { afterEach, describe, expect, it } from 'vitest';
 import { DELVE_ENTRY_MODEL } from '../content/boards/models/delve-entry';
 import { BOARD_MODELS } from '../content/boards/models';
@@ -8,8 +9,8 @@ import { trackGameDay } from '../game-day/game-day';
 import { GAME_DAY_RULES } from '../content/game-day.content';
 import { KNOWLEDGE_RULES } from '../knowledge/math';
 import { createDelveWorld } from '../world/delve-world';
-import { serializeWorld, worldDropContext } from '../world/server-world';
-import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
+import { worldDropContext } from '../world/server-world';
+import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import {
   closeDelve,
   currentLevelOf,
@@ -19,10 +20,11 @@ import {
   enterDelveLevel,
   freeDueDelves,
   openDelve,
+  delvesStateSchema,
 } from './delve-record';
 import { delveLevelBoard, delveLevelSeed, planDelveLevels } from './delve-levels';
 import { HERO, NORTH, PROFILE, SECRET, WEST, enter, types } from './delve-test-setup';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from '../world/hero-sight-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
 
 describe('REQ-DELVE-005 the cooldown', () => {
@@ -99,7 +101,7 @@ describe('REQ-DELVE-006 the same inputs give the same delve', () => {
         const { recipe, params } = delveLevelBoard(profile, kind);
         const seed = delveLevelSeed(first.seed, index);
         const [board, again] = [0, 1].map(() =>
-          runBoardPipeline(recipe, { boardId: recipe.id, seed, params, game: testGame() }),
+          runBoardPipeline(recipe, { boardId: recipe.id, mapId: 'cave', seed, params }),
         );
         expect(JSON.stringify(again.map.toJSON())).toBe(JSON.stringify(board.map.toJSON()));
         expect(again.descriptor).toEqual(board.descriptor);
@@ -123,9 +125,9 @@ describe('REQ-DELVE-006 the same inputs give the same delve', () => {
         const [first, second] = [0, 1].map(() =>
           createDelveWorld(level, HERO, NO_GEAR, testGame()),
         );
-        expect(JSON.stringify(serializeWorld(second))).toBe(JSON.stringify(serializeWorld(first)));
+        expect(JSON.stringify(savedBoardOf(second))).toBe(JSON.stringify(savedBoardOf(first)));
         expect(worldDropContext(first).mapTier).toBe(profile.tier);
-        expect(first.mapId).toBe(currentLevelOf(record).mapId);
+        expect(first.map.id).toBe(currentLevelOf(record).mapId);
         const { recipe, params } = delveLevelBoard(profile, kind);
         expect(first.descriptor).toMatchObject({ recipeId: recipe.id, params });
       }
@@ -211,6 +213,23 @@ describe('the recipe version', () => {
     });
   });
 
+  it('REQ-BOARD-BG-01 a level keeps the background of its recipe after the catalogue changes', () => {
+    const model = BOARD_MODELS[PROFILE.caveRecipe];
+    const input = { heroId: HERO, secret: SECRET, profile: PROFILE, entranceId: NORTH };
+    const opened = openDelve(emptyDelves(), input);
+    const { record } = enterDelveLevel(opened.delves, opened.record, { heroId: HERO, index: 1 });
+
+    try {
+      BOARD_MODELS[PROFILE.caveRecipe] = { ...model, background: 'other-ground.png' };
+      const world = createDelveWorld(record, HERO, NO_GEAR, testGame());
+
+      expect(world.background).toBe(model.background);
+      expect(reloadedWorld(world).background).toBe(model.background);
+    } finally {
+      BOARD_MODELS[PROFILE.caveRecipe] = model;
+    }
+  });
+
   it('REQ-DELVE-006 builds a pending level using the recipe and parameters from opening', () => {
     const profile = { ...PROFILE, caveLevels: [1, 1] as [number, number], tier: 2 as const };
     const model = BOARD_MODELS[profile.caveRecipe];
@@ -242,7 +261,7 @@ describe('the recipe version', () => {
         expect(currentLevelOf(record).recipeVersion).toBe(recipe.version);
         const world = createDelveWorld(record, HERO, NO_GEAR, testGame());
         expect(world.descriptor).toMatchObject({ version: recipe.version, params: { tier } });
-        expect(world.map.tiles[0].hexBackgroundImagePath).toBe(recipe.background);
+        expect(world.background).toBe(recipe.background);
       }
     } finally {
       BOARD_MODELS[profile.caveRecipe] = model;
@@ -250,7 +269,14 @@ describe('the recipe version', () => {
   });
 });
 
-it('REQ-SAVE-21 rejects a planless delve even with progress v17', () => {
+it('REQ-BOARD-016 refuses an entrance id with another cell key format', () => {
+  const opened = (id: string) =>
+    delvesStateSchema.safeParse({ opened: { [id]: 1 }, records: {} }).success;
+  expect(opened('silesia.10:3')).toBe(true);
+  expect(opened('silesia.10-3')).toBe(false);
+});
+
+it('REQ-SAVE-21 rejects a planless delve even with progress v19', () => {
   const { record, delves } = openDelve(emptyDelves(), {
     heroId: HERO,
     entranceId: NORTH,
@@ -259,22 +285,11 @@ it('REQ-SAVE-21 rejects a planless delve even with progress v17', () => {
   });
   const progress = { ...emptyProgressState(HERO), delves };
   const saved: unknown = JSON.parse(JSON.stringify(progress));
-  expect(readAggregate('progress', 17, saved)).toEqual(progress);
+  expect(readAggregate('progress', 20, saved)).toEqual(progress);
   const old = { ...delves, records: { [NORTH]: { ...record, generation: undefined } } };
-  expect(() => readAggregate('progress', 17, { ...progress, delves: old })).toThrow(
+  expect(() => readAggregate('progress', 20, { ...progress, delves: old })).toThrow(
     expect.objectContaining({ code: 'SAVE_DOCUMENT_INVALID' }),
   );
-});
-
-it('REQ-DELVE-006 installs the entry puzzle pinned when the delve opened', () => {
-  const { record } = openDelve(emptyDelves(), {
-    heroId: HERO,
-    entranceId: NORTH,
-    secret: SECRET,
-    profile: { ...PROFILE, entryPuzzle: { ...PROFILE.entryPuzzle, hintSteps: 4 } },
-  });
-  const world = createDelveWorld(record, HERO, NO_GEAR, testGame());
-  expect(world.entryPuzzle).toMatchObject({ kind: 'secret-path', hintSteps: 4 });
 });
 
 describe('the table rules of a delve', () => {

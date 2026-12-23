@@ -33,7 +33,6 @@ const OWNERS = {
     'training-grounds',
     'quest-board',
     'treasure-map',
-    'stone-wall',
     'hero',
   ],
   underworld: [
@@ -54,7 +53,7 @@ const OWNERS = {
     'grave',
     'saw',
   ],
-  heaven: ['return-scroll', 'return-portal'],
+  heaven: ['return-scroll'],
   nowhere: [],
 };
 

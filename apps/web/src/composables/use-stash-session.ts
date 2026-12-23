@@ -1,14 +1,14 @@
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { onBeforeUnmount, onMounted, watch } from 'vue';
 import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import { closeStashBoard } from '@/composables/use-stash-board';
 import { stashDrag } from '@/composables/stash-drag-state';
-import { useBattleStore } from '@/stores/battle-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
-import { useHeroStore } from '@/stores/hero-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 
-function heroSpot(coordinates: { columnIndex: number; rowIndex: number } | null): string {
-  return coordinates ? `${coordinates.columnIndex}:${coordinates.rowIndex}` : 'none';
+function heroSpot(coordinates: IHexCoordinates | null): string {
+  return coordinates ? coordinateKey(coordinates) : 'none';
 }
 
 /**
@@ -17,15 +17,13 @@ function heroSpot(coordinates: { columnIndex: number; rowIndex: number } | null)
  */
 export function useStashSession() {
   const stash = useHeroStashStore();
-  const hero = useHeroStore();
-  const battle = useBattleStore();
   const world = useWorldMapStore();
 
   watch(
     [
-      () => heroSpot(hero.heroCoordinates),
+      () => heroSpot(world.heroCell),
       () => world.currentLocationKey,
-      () => battle.inBattle,
+      () => world.engaged,
       () => knowledgePanelMode.value,
     ],
     () => {

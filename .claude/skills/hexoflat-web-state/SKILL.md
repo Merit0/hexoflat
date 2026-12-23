@@ -62,6 +62,14 @@ After extracting anything, verify the old call site actually imports it and the 
 - `overlay-store` is for genuinely modal things only.
 - E2E hooks (`apps/web/src/e2e/`) are gated behind `import.meta.env.VITE_E2E_HOOKS !== 'true'` checked **inline**, so Vite can statically fold the branch away and keep the hooks out of production bundles. Keep the condition inline — do not extract it into a helper.
 
+## Login shell knows no game (Oleh, 2026-12-16)
+
+- Before sign-in the app loads only the shell: `main.ts`, `App.vue`, `router/`, `user-store`, `auth-gateway`, `login-scene`, ui texts. None of them imports a game store, a game service or engine content (`location-key` pulls the whole board catalogue).
+- `user-store` is auth only: no hero load, no game reset, no router. The game enters in `game-entry.vue` (route view of `WORLD` and `QUEST_MAP`) through `services/player/game-session.ts` `enterGame()`: content texts (`i18n/content-messages.ts`), hero, camp key in the URL. Sign-out reaches the game through `userStore.$onAction('logout')`.
+- Game code navigates through `router/app-router.ts` `appRouter()` and `router/routes.ts`, never `import router from '@/router'` (cycle through the route table). Tests mock `@/router/app-router`.
+- Overlays load their component lazily (`base-overlay.vue` registry). Content validation runs in the API at start and in engine tests, never in the browser.
+- Check: `vite build --manifest`; the entry chunk holds no engine content and `size-limit` "Main bundle" passes.
+
 ## Layout width guards
 
 - The map/hero-board split is `use-game-layout.ts` percentages only. Grid tracks in `hex-world-map.vue` are `minmax(0, var(--…))`, `.map-pane` and `.hero-board-panel` use `contain: inline-size` + `min-width: 0`, and `.hero-board-body` has an explicit `grid-template-columns: minmax(0, 1fr)`. Content wider than a pane is clipped, never stretches the layout. Do not use `contain: layout`/`paint` there (it makes the block the containing block for `position: fixed` descendants).
@@ -74,15 +82,15 @@ Only the general warning system shows messages about any event or refusal: `hero
 
 ## Where things live (`apps/web/src/`)
 
-| Folder                          | What                                                                                                                                                |
-| ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `stores/`                       | Pinia read models and intent funnels                                                                                                                |
-| `composables/`                  | UI-only state and derived values                                                                                                                    |
-| `services/`                     | API, persistence, orchestration: `world/`, `player/`, `battle/`, `quests/`, `inventory/`, `trade/`, `loot/`, `hero-movement/`, `effort/`, `delves/` |
-| `a-game-scenes/`, `components/` | scenes and shared UI                                                                                                                                |
-| `render/`                       | PixiJS (skill `hexoflat-render`)                                                                                                                    |
-| `locales/`, `i18n/`             | uk and en texts                                                                                                                                     |
-| `e2e/`                          | test hooks, e2e build only                                                                                                                          |
+| Folder                          | What                                                                                                                                     |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `stores/`                       | Pinia read models and intent funnels                                                                                                     |
+| `composables/`                  | UI-only state and derived values                                                                                                         |
+| `services/`                     | API, persistence, orchestration: `world/`, `player/`, `quests/`, `inventory/`, `trade/`, `loot/`, `hero-movement/`, `effort/`, `delves/` |
+| `a-game-scenes/`, `components/` | scenes and shared UI                                                                                                                     |
+| `render/`                       | PixiJS (skill `hexoflat-render`)                                                                                                         |
+| `locales/`, `i18n/`             | uk and en texts                                                                                                                          |
+| `e2e/`                          | test hooks, e2e build only                                                                                                               |
 
 ## Topics: read on demand
 
@@ -90,9 +98,9 @@ Read only the file of the topic you touch. Paths are relative to this skill.
 
 | Topic                                | File                             | Read when                                                                                      |
 | ------------------------------------ | -------------------------------- | ---------------------------------------------------------------------------------------------- |
-| World on the server                  | `references/world-server.md`     | you touch world loading, `WORLD_STEP`, travel, actions, ticks, stale answers, effort steps     |
+| World on the server                  | `references/world-server.md`     | you touch world loading, `WORLD_MOVE_TO`, travel, actions, ticks, stale answers, effort steps  |
 | Active map and tool input            | `references/active-map.md`       | you touch board ownership, `useActiveMapContext`, the tool hex, action dispatch or quest input |
-| Battle tab and squads                | `references/battle.md`           | you touch battle UI state, hands, stages, squads on the map, battle collection                 |
+| Battle tab and squads                | `references/battle.md`           | you restore the deleted battle UI or touch squads on the map                                   |
 | Quest and loot chests                | `references/quests-loot.md`      | you touch chest loot on the client or Treasure Seeker access                                   |
 | Camp shop                            | `references/shop.md`             | you touch the shop board, its state, flags, drag or selection card                             |
 | Stash and inventory                  | `references/stash-inventory.md`  | you touch the stash board or inventory projection and commands                                 |

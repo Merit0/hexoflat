@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SILESIA_BOARD } from '@hexoflat/engine/content/boards/static/silesia';
-import { placeHexobjectAt } from '@hexoflat/engine/boards/static-board-editor';
+import { placeHexobjectAt } from '@hexoflat/engine/board-setup/static-board-editor';
 import { handleStaticBoardSaveRequest } from './static-board-save-handler';
 
 describe('handleStaticBoardSaveRequest', () => {

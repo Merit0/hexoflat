@@ -1,10 +1,9 @@
+import { reloadedWorld } from '../world/saved-board-test-setup';
 import { describe, expect, it } from 'vitest';
 import { executePlayerCommand, PLAYER_COMMAND_SCHEMAS, type PlayerCommand } from '../aggregates';
 import { emptyProgressState } from '../aggregates/progress-state';
 import { containerStateSchema } from '../containers/container';
 import { HexObjectFactory } from '../factory/hex-object-factory';
-import { groundItemSchema } from '../battle/battle-state';
-import { deserializeWorld, serializeWorld } from '../world/server-world';
 import { createServerWorld } from '../world/hero-presence-test-setup';
 import { planBuy } from '../trade/plan-buy';
 import { planList, planUnlist } from '../trade/plan-listing';
@@ -18,10 +17,10 @@ import { ETokenType } from '../abstraction/hexobject-abstraction';
 import type { InventoryState } from '../inventory/inventory-state';
 import { createTokenFactory } from './factory/create-token-factory';
 import type { ItemToken } from './token-schema';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { NO_GEAR } from '../world/hero-sight-test-setup';
+import { fixtureTokenId } from '../world/token-ids-test-setup';
 import { putTestToken, testGame } from '../world/game-boards-test-setup';
-import { tokenOn } from '../world/token-commands';
+import { tokenIdOn, tokenOn } from '../world/token-commands';
 
 function swordToken(): ItemToken {
   const result = createTokenFactory().createBase({
@@ -116,7 +115,9 @@ describe('a token keeps its data wherever the item goes (LG5a, D1)', () => {
 
   it('stays on a map hexobject through a world save and load', () => {
     const world = createServerWorld('camping', 'map-t', 'seed-t', HERO, NO_GEAR, testGame());
-    const tile = world.map.tiles.find((t) => t.tokenId === null && t.terrain === 'ground')!;
+    const tile = world.map.cells.find(
+      (t) => tokenIdOn(world.map, t) === null && t.cellType === 'ground',
+    )!;
     putTestToken(
       world.map,
       tile,
@@ -124,12 +125,8 @@ describe('a token keeps its data wherever the item goes (LG5a, D1)', () => {
         token: swordToken(),
       }),
     );
-    const loaded = deserializeWorld(
-      JSON.parse(JSON.stringify(serializeWorld(world))),
-      0,
-      testGame(),
-    );
-    const again = loaded.map.tiles.find(
+    const loaded = reloadedWorld(world);
+    const again = loaded.map.cells.find(
       (t) =>
         t.coordinates.columnIndex === tile.coordinates.columnIndex &&
         t.coordinates.rowIndex === tile.coordinates.rowIndex,
@@ -150,14 +147,6 @@ describe('token entry schemas (LG0 B, K)', () => {
       true,
     );
     expect(
-      groundItemSchema.safeParse({
-        hex: { columnIndex: 0, rowIndex: 0 },
-        itemKey: SWORD,
-        amount: 1,
-        token,
-      }).success,
-    ).toBe(true);
-    expect(
       containerStateSchema.safeParse({
         id: 'c',
         kind: 'chest',
@@ -173,14 +162,6 @@ describe('token entry schemas (LG0 B, K)', () => {
     expect(listingSchema.safeParse({ key: SWORD, amount: 2, unitPrice: 1, token }).success).toBe(
       false,
     );
-    expect(
-      groundItemSchema.safeParse({
-        hex: { columnIndex: 0, rowIndex: 0 },
-        itemKey: 'axe',
-        amount: 1,
-        token,
-      }).success,
-    ).toBe(false);
     expect(
       containerStateSchema.safeParse({
         id: 'c',

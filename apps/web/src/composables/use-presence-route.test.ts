@@ -34,7 +34,6 @@ function standIn(locationKey: LocationKey) {
   inventorySession.presence = {
     locationKey,
     mapId: `${locationKey}-map`,
-    coordinates: { columnIndex: 3, rowIndex: 3 },
   };
 }
 

@@ -1,21 +1,29 @@
+import { z } from 'zod';
 import { assertNever } from '../utils/assert-never';
 
-export interface StaticBoardDescriptor {
-  kind: 'STATIC';
-  id: string;
-  drawingHash?: string;
-}
+export const staticBoardDescriptorSchema = z.strictObject({
+  kind: z.literal('STATIC'),
+  id: z.string().min(1),
+  drawingHash: z.string().min(1).optional(),
+});
 
-export interface RecipeBoardDescriptor {
-  kind: 'RECIPE';
-  recipeId: string;
-  version: number;
-  seed: string;
-  params: Record<string, unknown>;
-  attempt: number;
-}
+export const recipeBoardDescriptorSchema = z.strictObject({
+  kind: z.literal('RECIPE'),
+  recipeId: z.string().min(1),
+  version: z.number().int(),
+  seed: z.string(),
+  params: z.record(z.string(), z.unknown()),
+  attempt: z.number().int(),
+});
 
-export type BoardDescriptor = StaticBoardDescriptor | RecipeBoardDescriptor;
+export const boardDescriptorSchema = z.discriminatedUnion('kind', [
+  staticBoardDescriptorSchema,
+  recipeBoardDescriptorSchema,
+]);
+
+export type BoardDescriptor = z.infer<typeof boardDescriptorSchema>;
+export type StaticBoardDescriptor = Extract<BoardDescriptor, { kind: 'STATIC' }>;
+export type RecipeBoardDescriptor = Extract<BoardDescriptor, { kind: 'RECIPE' }>;
 
 export function keepsFogFromPlayer(descriptor: BoardDescriptor | null | undefined): boolean {
   if (!descriptor) return false;

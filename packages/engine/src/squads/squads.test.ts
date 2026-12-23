@@ -7,7 +7,6 @@ import { getMeta } from '../content/content-accessors';
 import { resolveActions } from '../game-resolvers/interactions-resolver';
 import type { HexEngineState } from '../commands/apply-command';
 import { findSquad, projectSquads, watchedHexes } from './squad-state';
-import { heroBattleCreature } from './squad-battle';
 import {
   HERO,
   eventTypes,
@@ -17,11 +16,9 @@ import {
   rejection,
   squadWorld,
 } from './squad-test-setup';
-import { hpOf, maxHpOf } from '../battle/participants';
 
 const HERO_AT = { columnIndex: 3, rowIndex: 4 };
 const SQUAD_AT = { columnIndex: 4, rowIndex: 4 };
-const STRONG = { hearts: 3, power: 2, shield: 2 };
 const PACK = idAt(HEXOBJECT_KEYS.SKELETON_PACK, SQUAD_AT);
 const { ATTACK, SCOUT } = EHexActionType;
 
@@ -64,11 +61,11 @@ describe('squads as creature tokens', () => {
     ).toMatchObject({ message: TRANSITION_REFUSAL_MESSAGES.HIDDEN });
     expect(hidden.engagement).toBeUndefined();
   });
-  it('REQ-ENC-001: visible only from a revealed hex; count, leader, threat and watcher always; members after SCOUT', () => {
-    expect(projectSquads(packWorld({ hidden: [SQUAD_AT] }).map, STRONG)).toEqual([]);
+  it('REQ-ENC-001: visible only from a revealed hex; count, leader and watcher always; members after SCOUT', () => {
+    expect(projectSquads(packWorld({ hidden: [SQUAD_AT] }).map)).toEqual([]);
 
     const state = packWorld();
-    const [view] = projectSquads(state.map, STRONG);
+    const [view] = projectSquads(state.map);
     expect(view).toMatchObject({
       id: PACK,
       hexobjectKey: HEXOBJECT_KEYS.SKELETON_PACK,
@@ -78,19 +75,15 @@ describe('squads as creature tokens', () => {
       scouted: false,
       members: ['skeleton-warrior', null],
     });
-    expect(['easy', 'risky', 'deadly']).toContain(view.threat);
 
     hexAction(state, SCOUT, SQUAD_AT);
-    expect(projectSquads(state.map, STRONG)[0].members).toEqual([
-      'skeleton-warrior',
-      'skeleton-warrior',
-    ]);
+    expect(projectSquads(state.map)[0].members).toEqual(['skeleton-warrior', 'skeleton-warrior']);
 
     const lone = squadWorld({
       squads: [{ key: HEXOBJECT_KEYS.LONE_SKELETON, at: SQUAD_AT }],
       hero: HERO_AT,
     });
-    expect(projectSquads(lone.map, STRONG)[0]).toMatchObject({
+    expect(projectSquads(lone.map)[0]).toMatchObject({
       scouted: true,
       members: ['skeleton-warrior'],
     });
@@ -164,19 +157,5 @@ describe('squad watcher', () => {
     calm.heroes[HERO].heroSteps = 200;
     expect(eventTypes(moveHero(calm, HERO_AT))).toEqual(['HERO_MOVED']);
     expect(calm.engagement).toBeUndefined();
-  });
-});
-
-describe('heroBattleCreature hearts', () => {
-  it('keeps the hero maximum from the hero board, not his current hearts', () => {
-    const hero = heroBattleCreature({
-      id: 'hero',
-      hearts: 2,
-      maxHearts: 4,
-      weapon: null,
-      shield: null,
-      bag: [],
-    });
-    expect([hpOf(hero), maxHpOf(hero)]).toEqual([4, 8]);
   });
 });

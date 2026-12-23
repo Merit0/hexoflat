@@ -3,7 +3,6 @@ import { CampingMapPage } from '@pages/camping-map.page';
 import { OpenCampingMapFeature } from './open-camping-map.feature';
 import { UseHeroToolFeature } from './use-hero-tool.feature';
 import { Tool } from '@config/hero-tool';
-import { MoveHeroFeature } from './move-hero.feature';
 import { tokenCoordinates } from '@config/test-data';
 import '@framework/test-api';
 
@@ -19,16 +18,6 @@ export class WillEconomyFeature extends BaseFeature {
     await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.settleInventorySync());
     await this.page.goto('/world/silesia');
     await this.map.hexBoard.waitForReady();
-  }
-
-  async verifyClickAloneMovesNobodyWithoutWill(): Promise<void> {
-    await this.step('A click alone never moves a hero with no Will', async () => {
-      await this.enterSilesia(0);
-      const before = await this.map.hexBoard.requireHeroCoordinates();
-      await this.map.hexBoard.tryStepAndVerifyBlocked();
-      await this.map.hexBoard.verifyHeroSettledAt(before);
-      await this.map.knowledge.verifyWill(0);
-    });
   }
 
   async verifyPaidEntranceLocksWhenWillIsShort(): Promise<void> {
@@ -48,15 +37,6 @@ export class WillEconomyFeature extends BaseFeature {
     const state = await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.getKnowledge());
     if (!state) throw new Error('No Will state');
     return state.current;
-  }
-
-  async verifyCampStepsAreFree(): Promise<void> {
-    await this.step('Walking around the Camp never spends Will', async () => {
-      await new OpenCampingMapFeature().open();
-      const before = await this.currentWill();
-      await new MoveHeroFeature().moveSteps(3);
-      await this.map.knowledge.verifyWill(before);
-    });
   }
 
   async verifyEnteringCavePaysAndLeavingIsFree(cost: number): Promise<void> {

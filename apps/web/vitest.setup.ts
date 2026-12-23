@@ -39,6 +39,9 @@ Object.defineProperty(globalThis, 'localStorage', {
 
 import { beforeEach } from 'vitest';
 import { inventorySession } from './src/services/inventory/inventory-session';
+import { loadContentMessages } from './src/i18n/content-messages';
+
+await loadContentMessages();
 
 // Unit tests run without a server: the camp chest counts as already opened, so the stash board opens.
 beforeEach(() => {

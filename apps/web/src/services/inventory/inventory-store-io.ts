@@ -6,7 +6,7 @@ import type { HexEngineCommand } from '@hexoflat/engine/commands/hex-engine-comm
 import {
   applyConsumeItem,
   applyGrantItem,
-  devTokenMint,
+  devTokenSource,
 } from '@hexoflat/engine/inventory/apply-stock';
 import { applyInventoryCommand } from '@hexoflat/engine/inventory/apply-inventory';
 import { BAG_SLOT_KEYS, bagIndexOfSlotKey } from '@hexoflat/engine/inventory/bag-layout';
@@ -178,7 +178,7 @@ function run(state: InventoryState, command: HexEngineCommand, context: Inventor
         state,
         command,
         import.meta.env.DEV || import.meta.env.VITE_E2E_HOOKS === 'true'
-          ? { mint: devTokenMint(state) }
+          ? { tokenSource: devTokenSource(state) }
           : undefined,
       );
     case 'CONSUME_ITEM':

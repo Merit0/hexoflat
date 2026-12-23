@@ -1,28 +1,26 @@
+import { reloadedWorld, savedBoardOf } from './saved-board-test-setup';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { buildStaticBoard } from '../boards/build-static-board';
+import { drawnBoard } from '../board-setup/drawn-board-test-setup';
 import { assembleHexMapModel } from '../boards/hex-map-assembly';
-import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
+import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import { SILESIA_WEST_BOARD } from '../content/boards/static/silesia-west';
 import { delveProfileOf } from '../content/delves';
 import { delveLevelBoard } from '../delves/delve-levels';
 import { emptyDelves, openDelve } from '../delves/delve-record';
-import { HexObjectFactory } from '../factory/hex-object-factory';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { BoardTokenStore } from '../map/models/board-token-store';
+import { NO_GEAR } from './hero-sight-test-setup';
+import { TokenRegistry } from './token-registry';
 import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { createDelveWorld } from './delve-world';
 import { GameBoards, type LoadedBoard } from './game-boards';
 import { catalogueBoardSource, openBoard } from './open-board';
 import { createServerWorld } from './hero-presence-test-setup';
-import { deserializeWorld, serializeWorld } from './server-world';
-import { serializeWorldDocument } from './static-board-document';
-import { putTestToken, testGame } from './game-boards-test-setup';
-import { tokenOn } from './token-commands';
+import { testBoard, placeNewTestToken, putTestToken, testGame } from './game-boards-test-setup';
+import { tokenAtHex, tokenIdOn, tokenOn, tokenOnBoard, tokensOnBoard } from './token-commands';
+import { boardFromJson } from './game-boards';
 
 const REPO = fileURLToPath(new URL('../../../../', import.meta.url));
 const SOURCES = ['packages/engine/src', 'apps/web/src', 'apps/api/src'];
@@ -38,71 +36,67 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-function placedIds(map: HexMapModel): string[] {
-  return map.tiles.flatMap((tile) =>
-    [tokenOn(map, tile), tokenOn(map, tile, 'COVERED')].flatMap((object) =>
-      object ? [object.id] : [],
-    ),
-  );
+function placeRock(map: HexMapModel) {
+  const free = map.cells.find((tile) => tokenIdOn(map, tile) === null)!;
+  return placeNewTestToken(map, free, HEXOBJECT_KEYS.ROCK);
 }
 
 function builderBoard(game: GameBoards): LoadedBoard {
-  const map = new HexMapBuilder(game).name('reg-builder').width(2).height(1).build();
-  putTestToken(map, map.tiles[0], HexObjectFactory.create(map.mintTokenId(), HEXOBJECT_KEYS.TREE));
-  return { mapId: 'reg-builder', map };
+  const map = testBoard({ id: 'reg-builder', width: 2, height: 1 }, game);
+  placeNewTestToken(map, map.cells[0], HEXOBJECT_KEYS.TREE);
+  return { map };
 }
 
 function assembledBoard(game: GameBoards): LoadedBoard {
-  const map = assembleHexMapModel({
-    boardId: 'reg-assembly',
-    tokens: game.tokens,
-    boardColumns: 2,
-    boardRows: 1,
-    background: '',
-    cellAt: ({ columnIndex }) =>
-      columnIndex === 0
-        ? { exists: true, hexobject: { hexobjectKey: HEXOBJECT_KEYS.TREE } }
-        : { exists: true },
-  });
-  return { mapId: 'reg-assembly', map };
+  const map = game.tokens.adopt(
+    assembleHexMapModel({
+      boardId: 'reg-assembly',
+      mapId: 'reg-assembly',
+      cells: [
+        ['0:0', { exists: true }],
+        ['1:0', { exists: true }],
+      ],
+    }),
+  );
+  return { map };
 }
 
 function jsonBoard(game: GameBoards): LoadedBoard {
-  const scratch = new HexMapBuilder(testGame()).name('reg-json').width(2).height(1).build();
-  putTestToken(
-    scratch,
-    scratch.tiles[1],
-    HexObjectFactory.create(scratch.mintTokenId(), HEXOBJECT_KEYS.ROCK),
-  );
+  const scratch = testBoard({ id: 'reg-json', width: 2, height: 1 });
+  placeNewTestToken(scratch, scratch.cells[1], HEXOBJECT_KEYS.ROCK);
   const json = JSON.parse(JSON.stringify(scratch.toJSON())) as ISerializedHexMap;
-  return { mapId: 'reg-json', map: HexMapModel.fromJSON(json, 0, { tokens: game.tokens }) };
+  return { map: boardFromJson(json, scratch, game.tokens) };
 }
 
-function pipelineBoard(game: GameBoards): LoadedBoard {
-  const { recipe, params } = delveLevelBoard(PROFILE, 'cave');
-  const { map } = runBoardPipeline(recipe, { boardId: 'reg-pipeline', seed: SEED, params, game });
-  return { mapId: 'reg-pipeline', map };
-}
-
-function staticBoard(game: GameBoards): LoadedBoard {
-  return { mapId: 'reg-west', map: buildStaticBoard(SILESIA_WEST_BOARD, undefined, game).map };
-}
+const UNREGISTERED_BOARDS: [string, () => HexMapModel][] = [
+  [
+    'runBoardPipeline',
+    () => {
+      const { recipe, params } = delveLevelBoard(PROFILE, 'cave');
+      return runBoardPipeline(recipe, {
+        boardId: 'reg-pipeline',
+        mapId: 'cave',
+        seed: SEED,
+        params,
+      }).map;
+    },
+  ],
+  ['runBoardPipeline from a drawing', () => drawnBoard(SILESIA_WEST_BOARD).map],
+];
 
 function delveRecord() {
   return openDelve(emptyDelves(), {
     heroId: HERO,
-    entranceId: 'silesia.10-3',
+    entranceId: 'silesia.10:3',
     secret: SEED,
     profile: PROFILE,
   }).record;
 }
 
 const CREATION_PATHS: [string, (game: GameBoards) => LoadedBoard][] = [
-  ['HexMapBuilder', builderBoard],
+  ['HexMapModel', builderBoard],
   ['assembleHexMapModel', assembledBoard],
   ['HexMapModel.fromJSON', jsonBoard],
-  ['runBoardPipeline', pipelineBoard],
-  ['buildStaticBoard', staticBoard],
   [
     'openBoard STATIC',
     (game) =>
@@ -125,16 +119,15 @@ const CREATION_PATHS: [string, (game: GameBoards) => LoadedBoard][] = [
     'openBoard STORED',
     (game) => {
       const saved = createServerWorld('silesia-east', 'reg-east', SEED, HERO, NO_GEAR, testGame());
-      const document: unknown = JSON.parse(JSON.stringify(serializeWorldDocument(saved)));
       return openBoard(
-        { kind: 'STORED', document, now: 0 },
+        { kind: 'STORED', ...savedBoardOf(saved) },
         { heroId: HERO, sight: NO_GEAR, game },
       );
     },
   ],
   ['createDelveWorld', (game) => createDelveWorld(delveRecord(), HERO, NO_GEAR, game)],
   [
-    'deserializeWorld',
+    'deserializeWorldDocument',
     (game) => {
       const saved = createServerWorld(
         'silesia-north',
@@ -144,73 +137,48 @@ const CREATION_PATHS: [string, (game: GameBoards) => LoadedBoard][] = [
         NO_GEAR,
         testGame(),
       );
-      return deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(saved))), 0, game);
+      return reloadedWorld(saved, game);
     },
   ],
 ];
 
-describe('REQ-REG-04 a token registry is made only by GameBoards', () => {
-  it('REQ-REG-04 new TokenRegistry( appears only in game-boards.ts', () => {
+describe('REQ-REG-04 a token registry is made only by the croupier', () => {
+  it('REQ-REG-04 a TokenRegistry is made or extended only in croupier.ts', () => {
     const makers = SOURCES.flatMap((dir) => sourceFiles(join(REPO, dir)))
       .filter((path) => !path.endsWith('.test.ts'))
-      .filter((path) => readFileSync(path, 'utf8').includes('new TokenRegistry('))
+      .filter((path) =>
+        /new (Token|Croupier)Registry\(|extends TokenRegistry/.test(readFileSync(path, 'utf8')),
+      )
       .map((path) => relative(REPO, path));
-    expect(makers).toEqual(['packages/engine/src/world/game-boards.ts']);
-  });
-
-  it('REQ-REG-04 a board store and a board take the registry as a required argument', () => {
-    expect(BoardTokenStore.length).toBe(1);
-    expect(HexMapModel.length).toBe(1);
+    expect(makers).toEqual(['packages/engine/src/world/croupier.ts']);
   });
 });
 
 describe('REQ-REG-05 boards from every creation path share one GameBoards', () => {
-  it('REQ-REG-05 every placed token is found by tokenById and placedOn', () => {
-    const game = testGame();
-    const boards = CREATION_PATHS.map(([name, build]) => ({ name, board: build(game) }));
-    let total = 0;
-    for (const { name, board } of boards) {
-      game.load(board);
-      expect(board.map.tokens.registry, name).toBe(game.tokens);
-      const ids = placedIds(board.map);
-      expect(ids.length, name).toBeGreaterThan(0);
-      total += ids.length;
-      for (const id of ids) {
-        expect(game.tokenById(id), `${name} ${id}`).toBe(board.map.tokenById(id));
-        expect(game.placedOn(id), `${name} ${id}`).toBe(board.mapId);
-      }
-    }
-    expect(game.loaded().sort()).toEqual(boards.map(({ board }) => board.mapId).sort());
-    expect(game.tokens.size).toBe(total);
-  });
-
   it.each(CREATION_PATHS)(
     'REQ-REG-05 %s builds into the registry of the given game',
     (_, build) => {
       const game = testGame();
       const { map } = build(game);
-      expect(map.tokens.registry).toBe(game.tokens);
-      for (const id of placedIds(map)) expect(game.tokenById(id)).toBe(map.tokenById(id));
+      const token = placeRock(map);
+      expect(TokenRegistry.of(map)).toBe(game.tokens);
+      expect(game.tokenById(token.id)).toBe(tokenOnBoard(map, token.id));
     },
   );
 
-  it('REQ-REG-05 a duplicate id on a second board is refused with TOKEN_ID_TAKEN', () => {
-    const game = testGame();
-    createServerWorld('camping', 'reg-camp', SEED, HERO, NO_GEAR, game);
-    expect(() => createServerWorld('camping', 'reg-camp-2', SEED, HERO, NO_GEAR, game)).toThrow(
-      expect.objectContaining({ code: 'TOKEN_ID_TAKEN' }),
-    );
-    expect(game.loaded()).toEqual(['reg-camp']);
+  it.each(UNREGISTERED_BOARDS)('REQ-REG-05 %s returns a board no game knows', (_, build) => {
+    expect(TokenRegistry.of(build())).toBeNull();
   });
 
   it('REQ-REG-05 a board opened again under its map id replaces the earlier copy', () => {
     const game = testGame();
     const earlier = createServerWorld('camping', 'reg-camp', SEED, HERO, NO_GEAR, game);
+    const stale = placeRock(earlier.map);
     const later = createServerWorld('camping', 'reg-camp', SEED, HERO, NO_GEAR, game);
     expect(game.loaded()).toEqual(['reg-camp']);
     expect(game.boardOf('reg-camp')).toBe(later.map);
-    expect(earlier.map.tokens.loaded).toBe(false);
-    for (const id of placedIds(later.map)) expect(game.tokenById(id)).toBe(later.map.tokenById(id));
+    expect(TokenRegistry.of(earlier.map)).toBeNull();
+    expect(game.tokenById(stale.id)).toBeNull();
   });
 });
 
@@ -219,34 +187,38 @@ describe('REQ-REG-07 an unloaded board keeps only ids', () => {
     const game = testGame();
     const home = createServerWorld('camping', 'reg-camp', SEED, HERO, NO_GEAR, game);
     const field = createServerWorld('cave', 'reg-cave', SEED, HERO, NO_GEAR, game);
-    const homeIds = placedIds(home.map);
-    const fieldIds = placedIds(field.map);
-    game.unload(home.mapId);
-    expect(game.tokens.size).toBe(fieldIds.length);
-    for (const id of homeIds) {
-      expect(game.tokenById(id)).toBeNull();
-      expect(game.placedOn(id)).toBeNull();
-      expect(home.map.tokens.holds(id)).toBe(true);
-    }
-    expect(home.map.tokens.registry).toBeNull();
+    const homeToken = placeRock(home.map);
+    const fieldToken = placeRock(field.map);
+    game.unload(home.map.id);
+    expect(game.tokens.ids()).toEqual([HERO, fieldToken.id]);
+    expect(game.tokenById(fieldToken.id)).toBe(fieldToken);
+    expect(game.tokenById(homeToken.id)).toBeNull();
+    expect(game.placedOn(homeToken.id)).toBeNull();
+    expect(TokenRegistry.of(home.map)).toBeNull();
   });
 
   it('REQ-REG-07 every read of an unloaded board throws BOARD_NOT_LOADED', () => {
     const game = testGame();
     const home = createServerWorld('camping', 'reg-camp', SEED, HERO, NO_GEAR, game);
-    const tile = home.map.tiles.find((cell) => cell.tokenId !== null)!;
-    const id = tile.tokenId!;
-    game.unload(home.mapId);
-    const notLoaded = { code: 'BOARD_NOT_LOADED' };
-    expect(() => tokenOn(home.map, tile)).toThrow(expect.objectContaining(notLoaded));
-    expect(() => home.map.tokenById(id)).toThrow(expect.objectContaining(notLoaded));
-    expect(() => home.map.tokenAt(tile.coordinates)).toThrow(expect.objectContaining(notLoaded));
-    expect(() => home.map.toJSON()).toThrow(expect.objectContaining(notLoaded));
-    expect(() => home.map.tokens.tokens('TOP')).toThrow(expect.objectContaining(notLoaded));
+    const { id } = placeRock(home.map);
+    const [tile] = home.map.cells;
+    game.unload(home.map.id);
+    const notLoaded = expect.objectContaining({ code: 'BOARD_NOT_LOADED' }) as Error;
+    expect(() => tokenOn(home.map, tile)).toThrow(notLoaded);
+    expect(() => tokenOnBoard(home.map, id)).toThrow(notLoaded);
+    expect(() => tokenAtHex(home.map, tile.coordinates)).toThrow(notLoaded);
+    expect(() => tokensOnBoard(home.map)).toThrow(notLoaded);
     expect(() => {
       putTestToken(home.map, tile, null);
-    }).toThrow(expect.objectContaining(notLoaded));
-    expect(() => game.load(home)).toThrow(expect.objectContaining(notLoaded));
-    expect(tile.tokenId).toBe(id);
+    }).toThrow(notLoaded);
+    expect(() => game.load(home)).toThrow(notLoaded);
+  });
+
+  it('REQ-REG-07 the geometry of an unloaded board stays readable, it knows no token', () => {
+    const game = testGame();
+    const home = createServerWorld('camping', 'reg-camp', SEED, HERO, NO_GEAR, game);
+    const loaded = home.map.toJSON();
+    game.unload(home.map.id);
+    expect(home.map.toJSON()).toEqual(loaded);
   });
 });

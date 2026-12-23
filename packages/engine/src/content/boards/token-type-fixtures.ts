@@ -1,7 +1,6 @@
 import { EHexCollision, EHexobjectGroup } from '../../abstraction/hexobject-abstraction';
 import { EDimension } from '../../dimensions/dimensions';
 import { EHexActionType } from '../../enums/hex-action-type';
-import { HEXOBJECT_KEYS } from '../../registry/hexobjects-registry';
 import { formatBoardRow, parseBoardRows } from '../../boards/board-rows';
 import type { TContentCatalogue } from '../content-map';
 import type { TContentEntry } from '../content-schema';
@@ -42,27 +41,6 @@ export const FIXTURE_TOKEN_ENTRY: TContentEntry = {
   },
 };
 
-export const FIXTURE_TOKEN_MESSAGES = {
-  en: {
-    content: {
-      testHeavenGate: {
-        title: 'Heaven Gate',
-        subtitle: 'Test token type',
-        description: 'A gate to the test board in Heaven.',
-      },
-    },
-  },
-  uk: {
-    content: {
-      testHeavenGate: {
-        title: 'Небесна брама',
-        subtitle: 'Тестовий тип токена',
-        description: 'Брама на тестову дошку в Небесах.',
-      },
-    },
-  },
-};
-
 export function contentWithFixtureToken(
   content: TContentCatalogue,
   entry: TContentEntry = FIXTURE_TOKEN_ENTRY,
@@ -93,7 +71,7 @@ export function withTokenTypeFixture(
     camping: {
       ...rows.camping,
       drawing: camp,
-      recipe: staticRecipe(camp, { entryObject: HEXOBJECT_KEYS.HOMELAND_GATE }),
+      recipe: staticRecipe(camp),
     },
     [FIXTURE_BOARD]: surfaceBoard('Fixture Heaven', FIXTURE_DRAWING, { x: 9, y: 9 }),
   };

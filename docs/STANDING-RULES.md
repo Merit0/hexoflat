@@ -37,7 +37,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - **Delves:** This supersedes every older text about sealing, `sealedUntil`, `respawn-schedule`, `SHARED_CAVE_PROFILES`, exhaustion and fresh dungeons.
 - Only `ENTER_DELVE` (level 1) and `DESCEND_DELVE` (next level, first arrival) create a delve level, from the profile of the entrance; `LEAVE_DELVE` and `ASCEND_DELVE` are free (R25); death closes the delve for `cooldownDays`.
 - Opening a delve pins the server-side recipe data, parameters, pipeline version and entry puzzle. Loading a built level uses its stored board. Progress v17 requires each delve record to carry that plan. Pipelines 1–3 reproduce boards from pinned recipes and parameters.
-- Before boss victory and while the entry puzzle has no wrong guess, a Return Scroll outside battle keeps the delve `OPEN` for a return to the saved level and hex. A confirmed scroll during an active delve battle triggers `WORLD_PORTAL_FLEE`, keeps current hearts, closes the delve for `cooldownDays` and releases its levels. Outside a delve, battle still blocks the scroll.
+- (Off: Return Scroll portals are deleted, last at `9ee192ec`.) Before boss victory and while the entry puzzle has no wrong guess, a Return Scroll outside battle keeps the delve `OPEN` for a return to the saved level and hex. Off since B-1 with the battle: a confirmed scroll during an active delve battle triggers `WORLD_PORTAL_FLEE`, keeps current hearts, closes the delve for `cooldownDays` and releases its levels. Outside a delve, battle still blocks the scroll.
 - Closing a won boss battle reveals the free exit portal. Leaving the delve afterward through the portal, the level 1 exit or a Return Scroll closes it with `BOSS` for `cooldownDays` and releases its levels.
 - On every map a step stops in the first zone of a token with `watcher: true`, including an effort step. The token radius applies through fog, and one battle includes all watchers covering the hex. The generation buffer in `CHECKS:zones-clear` protects arrivals and gates.
 - A guarded cave chest starts one battle with its living guards. Open it after victory to take the key into the bag. Entering the locked descent uses this level’s key, and closing the delve removes unused keys.
@@ -46,7 +46,6 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - Hidden board objects block movement and stay on the server. Fog can lift while the object stays hidden. Only internal board effects can reveal it.
 - Fresh delves start their profile’s entry puzzle on the held level after ENTER. Finishing the secret path opens the descent after all correct choices. A wrong guess keeps the route going to a voluntary fight with a squad that has `watcher: false`. Leaving after a wrong guess through the exit or Return Scroll closes the entrance for the cooldown. Only visible numbers reach the client.
 - **Delve access** in dev Settings saves map-wide and per-entrance content rules. A disabled surface entrance refuses ENTER before Will or level generation. The block is separate from the hero’s cooldown and leaves existing levels, exits and Return Scroll travel available.
-- **Dev settings** can reset all delves of the current hero, clearing saved levels and entrance cooldowns. A hero underground returns to camp. The server requires the dev fixture flag.
 - A game day ends only after 500 spent Will, every reason counts; UTC midnight, 5 quests and 3 caves no longer end a day. Will capacity is at most 500.
 - A cave entrance in a drawing needs `overrides.delveProfileId` (`construction.delveProfileId`)
 - A static board is saved as player state on top of its drawing (S3): a changed drawing reaches old saves, the player's changes stay, a change to a token no longer drawn is dropped with a warning, a blocked hero moves to the nearest open hex. A `CONTENT_VERSION` bump never resets a static board. Only a legacy full-format save with an old `drawingHash` is rebuilt (REQ-BOARD-012).
@@ -75,7 +74,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - **LG5e:** Steps 4–5 (delete the hand-written sword/shield/axe/pickaxe definitions + a guard test) are blocked: engine inventory/equip/tool/battle rules and the API seed presets still read them (list in the plan journal); waiting for Oleh's decision.
 - **LG5d:** `coinPrice` stays on the four definitions: removing it breaks R-Q-12 under the D4 ranges, waiting for Oleh.
 - **Token sources:** always use `tokenSourceIdOf` to encode individual segments without collisions.
-- Normal gear grants require explicit `TokenSupply` (saved tokens or a server-secret mint); `devTokenMint` is only for explicit DEV/fixture callers.
+- Normal gear grants require explicit `TokenSupply` (saved tokens or a server-secret `tokenSource`); `devTokenSource` is only for explicit DEV/fixture callers.
 - **Equipment attributes:** every `display.icon` must be an `ICON_PATHS` name (web `attribute-icons.test.ts`, EA-16b).
 - **Loot economy (`content/loot-economy.test.ts`):** Any new table or price change must keep that test inside its band.
 - **Attributes (Oleh, 2026-11-21):** Do not expand the generator; audit/fixes only.
@@ -89,7 +88,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - A hero with `presence: null` (new hero) may enter only the camp; API tests move the hero with `placeHeroIn` (`world-test-support.ts`), web tests with `fakeStandIn(location)`.
 - **Expedition documents:** only 3 MB per document remains
 - **Expedition documents:** reintroduce key-count and total-size limits if keys become dynamic
-- `swapActiveMap` is the only writer of `world.map`/`descriptor`/`currentMapId`/`currentLocationKey`/`worldLoadError`
+- `updateBoardSnapshot` reduces server replies for the held board. `swapActiveMap` installs the snapshot and owns writes to `snapshot`, `descriptor`, `currentMapId`, `currentLocationKey` and `worldLoadError`.
 - Rule "drop the render, never the server's effect": an accepted step/action/travel/crossing/portal answer for a map no longer shown goes to `keepStaleAnswer` (caches travelled documents, `reportStaleAnswer`), and `use-presence-route` stops the hand and runs the held-map recovery once.
 
 ## Quests
@@ -113,7 +112,6 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 ## UI and flags
 
 - The «Board (dev)» panel is hidden unless `VITE_DEV_BOARD_PANEL=true` in a dev build (`composables/dev-board-panel-flag.ts`).
-- Its Delves tab opens on the active entrance profile and runs 100 or 500 synthetic seeds in a dev-only worker.
 - Synthetic preview generates into its own panel with its own seed and draft. Server diagnostics read the held `mapId` with `HEXOFLAT_DEV_BOARD_DIAGNOSTICS=1` on the API. The panel is excluded from production.
 - **Hex hover card:** (2026-11-24, Oleh: gear on a map shows only its name, description and token type; the weapon headline, gear stats, kind, dimension and actions below no longer apply to gear)
 - The global `button` style adds `padding: 0.55rem 1.1rem`, so small icon buttons must set `padding: 0`.
@@ -124,7 +122,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 
 ## Battle and squads
 
-- **Lost battle left open (2026-11-10):** the LEAVE BATTLE button stays the normal way out of a lost battle, but a hero who fell and quit or crashed before pressing it is sent home on his next login: `WorldService.settleDefeat` (called by the `/player` gateway before the hero snapshot) closes an ended `defeat` battle like the `close` command (respawn at camp, fresh dungeon). A won or running battle is left alone.
+- **Lost battle left open (2026-11-10):** off since B-1 with the battle engine; the rule returns with the squads group: a hero who fell and quit before pressing LEAVE BATTLE is sent home on the next login (`WorldService.settleDefeat`, last at `f1593dbf403c41fd94e75ae038dd66e09fb29205`). A won or running battle is left alone.
 - **[`BATTLE-SYSTEM-PLAN.md`](./BATTLE-SYSTEM-PLAN.md):** Decisions D1–D6 (plan §0b): no `CONTENT_VERSION` bump, half-hearts inside battle, hands = `weapon`/`shield` slots, no dice, the plan overrides the mechanics catalogue, no manual browser checks by Claude.
 - **Squads ([`B6B-SQUADS-AS-TOKENS-PLAN.md`](./battle-system/B6B-SQUADS-AS-TOKENS-PLAN.md)):** on any map there are only hexobject tokens.
 - **Squad action:** dragging the hand or sword onto it shows ATTACK in the tool hex (one top-priority action per tool hex — Oleh's atomic-actions rule; SCOUT exists in the engine at lower priority)
@@ -139,9 +137,8 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 - E2E-тести шарові й селектор-вільні. `apps/playwright/e2e/**` викликає **тільки** Feature-класи: ніяких локаторів, ніякого `page`, ніякого `waitForTimeout` (це enforced ESLint-ом, не домовленістю). Локатори живуть виключно в `src/components/*.component.ts`. Стан гри та геометрію гексів тести питають у застосунку через `window.__HEXOFLAT_TEST__` (`apps/web/src/e2e/`, вмикається `VITE_E2E_HOOKS=true` тільки в e2e-збірці) — жодного дублювання логіки `packages/engine` у тестовому коді. Деталі й «чому» — `apps/playwright/README.md` і коментарі в `src/framework/base-component.ts`.
 - A full hero cannot start the Book of Will, so e2e lowers Will with `setWill` first.
 - E2E: run through `sh scripts/pre-push-e2e.sh <spec>`, plain `playwright test` adopts a dev server without hooks.
-- **E2E slow suite (2026-11-21):** 23 active scenarios whose latest successful local Allure run exceeded 30 seconds moved to `apps/playwright/e2e/slow/<group>/`. Default push checks exclude this folder; `pnpm test:e2e:slow` runs it with two workers, and `E2E_INCLUDE_SLOW=1 pnpm test:e2e:push` includes everything. CI and direct full Playwright runs retain both suites. Functional tags and impact selection cover both locations. Details: `apps/playwright/README.md`.
-- E2E is grouped by feature (`apps/playwright/e2e/<group>/`, tags `@auth @board @camp @combat @hero @shell`, `@smoke` on single tests). `apps/playwright/impact-map.ts` + `scripts/select-e2e*.ts` pick the groups a diff affects: pre-push runs only those (`E2E_ALL=1` / `E2E_SKIP=1` override), the gating PR does the same in the `e2e-plan` job, pushes to `main` and nightly run everything. Plan: `docs/e2e/e2e-impact-selection-plan.md`; new feature folders must be added to a group's `roots`, `pnpm run e2e:map:check` guards the tags.
-- CI (`.github/workflows/ci.yml`) runs lint + typecheck + test + build (parallel), then e2e (gated behind all of those passing), then deploys `apps/web` + the Allure report to GitHub Pages — one sequential pipeline, on every PR (any target branch) and on push to `main`/`game-dev-vite`. It used to be two separate workflows that each ran their own e2e job; merged 2026-08-12 because that duplicated the most expensive job and caused runner queueing on every PR.
+- E2E is grouped by feature: a spec in `apps/playwright/e2e/<group>/` has exactly one group tag, `@<group>`. Two local runs: the hook (approved list `scripts/pre-push-list.json`, `E2E_SKIP=1` skips Playwright) and the full regression `pnpm test:all`. Details: `apps/playwright/README.md`.
+- CI (`.github/workflows/ci.yml`) runs audit, lint, typecheck, build, unit, API and migration jobs, then deploys `apps/web` to GitHub Pages when they are green, on every PR and on push to `main`/`game-dev-vite`. It runs no e2e.
 
 ## Workflow
 

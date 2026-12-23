@@ -1,20 +1,17 @@
 <template>
   <div
     class="preview-grid"
-    :style="{ '--columns': map.width * 2 + 1 }"
+    :style="{ '--columns': BOARD_COLUMNS * 2 + 1 }"
     data-testid="dev-preview-grid"
   >
     <button
-      v-for="tile in map.tiles"
+      v-for="tile in map.cells"
       :key="coordinateKey(tile.coordinates)"
       type="button"
       class="preview-grid__hex"
       :class="{
-        'preview-grid__hex--blocked':
-          tile.movementBlocked || tokenOn(map, tile)?.collision === EHexCollision.SOLID,
-        'preview-grid__hex--water': tile.terrain === 'water',
-        'preview-grid__hex--object': tile.tokenId && !tile.movementBlocked,
-        'preview-grid__hex--highlighted': highlights.has(coordinateKey(tile.coordinates)),
+        'preview-grid__hex--blocked': !isTerrainPassable(tile.cellType),
+        'preview-grid__hex--water': tile.cellType === 'water',
       }"
       :style="{
         gridColumn: `${tile.coordinates.columnIndex * 2 + (tile.coordinates.rowIndex % 2) + 1} / span 2`,
@@ -31,8 +28,8 @@
 </template>
 
 <script setup lang="ts">
-import { tokenOn } from '@hexoflat/engine/world/token-commands';
-import { EHexCollision } from '@hexoflat/engine/abstraction/hexobject-abstraction';
+import { BOARD_COLUMNS } from '@hexoflat/engine/boards/board-size';
+import { isTerrainPassable } from '@hexoflat/engine/boards/terrain';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
@@ -40,7 +37,6 @@ import { useDevBoardLocale } from '@/services/dev/dev-board-locale';
 
 defineProps<{
   map: HexMapModel;
-  highlights: ReadonlySet<string>;
   selected: IHexCoordinates | null;
 }>();
 defineEmits<{ select: [coordinates: IHexCoordinates] }>();
@@ -72,11 +68,6 @@ const { t } = useDevBoardLocale();
   background: #507b9e;
 }
 
-.preview-grid__hex--object {
-  background: #b09060;
-}
-
-.preview-grid__hex--highlighted,
 .preview-grid__hex:is(:hover, :focus-visible, [aria-pressed='true']) {
   background: #ebc685;
 }

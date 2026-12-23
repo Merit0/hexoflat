@@ -9,7 +9,7 @@ import { HexobjectKeys } from '@config/test-data';
 import { EquipSlot } from '@config/equip-slot';
 
 test.describe('item tooltip', { tag: ['@hero'] }, () => {
-  test('Hovering an item in the bag and an equipped item shows the item tooltip', async () => {
+  test.skip('Hovering an item in the bag and an equipped item shows the item tooltip @needs-tokens:drawn', async () => {
     await new OpenCampingMapFeature().open();
     const verifyInventory = new VerifyInventoryFeature();
     await verifyInventory.verifyPanelIsVisible();

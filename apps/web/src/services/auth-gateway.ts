@@ -38,9 +38,10 @@ export function createAuthGateway(): AuthGateway {
   };
 
   return {
-    async startFresh() {
+    startFresh() {
       userStore.clearErrorMsg();
-      await userStore.logout();
+      userStore.logout();
+      return Promise.resolve();
     },
     async signIn({ name, password, remember }) {
       return settle(await userStore.login(name, password, remember), name);

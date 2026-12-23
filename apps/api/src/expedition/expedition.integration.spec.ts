@@ -6,16 +6,13 @@ import { Global, Module } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
-import { runBoardPipeline } from '@hexoflat/engine/boards/pipeline/run-board-pipeline';
+import { runBoardPipeline } from '@hexoflat/engine/board-setup/pipeline/run-board-pipeline';
 import { delveProfileOf } from '@hexoflat/engine/content/delves/index';
 import { delveLevelBoard, delveMapId } from '@hexoflat/engine/delves/delve-levels';
 import { sha256Hex } from '@hexoflat/engine/utils/hash/sha256';
-import {
-  buildServerWorld,
-  deserializeWorld,
-  serializeWorld,
-} from '@hexoflat/engine/world/server-world';
-import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
+import { buildServerWorld } from '@hexoflat/engine/world/server-world';
+import { reloadedWorld } from '@hexoflat/engine/world/saved-board-test-setup';
+import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
 import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
 import { serializeWorldDocument } from '@hexoflat/engine/world/static-board-document';
 import { JwtAuthModule } from '../auth/jwt-auth.module';
@@ -35,8 +32,7 @@ import {
   readServerDocument,
   writeServerDocument,
 } from './expedition-store';
-import { cellAnchoredTokenIds } from '@hexoflat/engine/boards/token-ids';
-import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { inTestGame } from '@hexoflat/engine/world/game-boards-test-setup';
 
 const dbAvailable = inject('dbAvailable');
 const RETIRED_KEYS = [`map:${randomUUID()}`, `state:${randomUUID()}`, 'index', 'respawn'];
@@ -215,23 +211,27 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
     const other = await kit.newPlayer();
     await ensureExpedition(kit.db, other.userId, other.heroId);
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-    const entrance = 'silesia.10-7';
+    const entrance = 'silesia.10:7';
     const mapId = delveMapId(heroId, entrance, 1, 1);
     const key = worldDocumentKey(mapId);
     const { recipe, params } = delveLevelBoard(delveProfileOf('silesia-cave-south'), 'cave');
-    const seed = 'a6-diagnostics-private-fixture-6';
-    const built = runBoardPipeline(recipe, { boardId: mapId, seed, params, game: testGame() });
-    const hash = sha256Hex(JSON.stringify(cellAnchoredTokenIds(built.map.toJSON())));
+    const seed = 'a6-diagnostics-private-fixture-43';
+    const built = inTestGame(
+      runBoardPipeline(recipe, { boardId: mapId, mapId: 'cave', seed, params }),
+    );
+    const hash = sha256Hex(JSON.stringify(built.map.toJSON()));
     const held = buildServerWorld(
-      { locationKey: 'cave', mapId, worldSeed: seed, recipe, heroId, sight: NO_GEAR },
+      {
+        locationKey: 'cave',
+        worldSeed: seed,
+        sight: NO_GEAR,
+        background: recipe.background,
+        fogPolicy: 'FOG',
+      },
       built,
     );
-    const saved = serializeWorld(held);
-    expect(
-      serializeWorld(deserializeWorld(JSON.parse(JSON.stringify(saved)), 0, testGame()))
-        .boardGeneration,
-    ).toEqual(saved.boardGeneration);
-    expect(projectWorldForClient(saved, 'PLAYER')).not.toHaveProperty('boardGeneration');
+    expect(reloadedWorld(held).boardGeneration).toEqual(held.boardGeneration);
+    expect(projectWorldForClient(held, 'PLAYER')).not.toHaveProperty('boardGeneration');
     const stored = serializeWorldDocument(held);
     const raw = JSON.stringify(stored);
     await kit.db.transaction(async (tx) => {
@@ -262,8 +262,8 @@ describe.skipIf(!dbAvailable)('expedition storage (real Postgres)', () => {
           hash,
           pipelineVersion: built.generation!.pipelineVersion,
           attempts: [
-            { attempt: 0, outcome: 'rejected', check: 'required', code: 'REQUIRED_RULE_SHORT' },
-            { attempt: 1, outcome: 'rejected', check: 'required', code: 'REQUIRED_RULE_SHORT' },
+            { attempt: 0, outcome: 'rejected', check: 'shape', code: 'TOO_FEW_REGIONS' },
+            { attempt: 1, outcome: 'rejected', check: 'shape', code: 'TOO_FEW_REGIONS' },
             { attempt: 2, outcome: 'accepted', fallback: false },
           ],
         },

@@ -1,138 +1,146 @@
+import { heroCellOn } from '@/services/world/board-snapshot';
 import { describe, expect, it, vi } from 'vitest';
-import { reactive } from 'vue';
-import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
-import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
+import { projectWorldForClient, revealedCellsOf } from '@hexoflat/engine/world/client-projection';
+import { isExplored } from '@hexoflat/engine/world/exploration-test-setup';
+import { explorerOf } from '@hexoflat/engine/world/game-boards';
+import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
+import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
+import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
 import { emptyInventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { emptyProgressState } from '@hexoflat/engine/aggregates/progress-state';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
-import { actWorld, stepWorld, type WorldRun } from '@hexoflat/engine/world/world-commands';
-import {
-  deserializeWorld,
-  serializeWorld,
-  type ServerWorld,
-} from '@hexoflat/engine/world/server-world';
-import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
-import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
-import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
-import type { TileDiff } from '@hexoflat/engine/world/tile-diff';
-import { NO_GEAR } from '@hexoflat/engine/map/hero-fog-test-setup';
-import { fixtureTokenId } from '@hexoflat/engine/boards/token-ids-test-setup';
-import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
-import { applyWorldResult, type ReplayDeps } from './served-world';
-import { putTestToken, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
+import { stepWorld } from '@hexoflat/engine/world/world-commands';
+import { worldResultOf } from '@/services/inventory/world-command-result';
+import { parseBoardSnapshot, reachTreeOf, updateBoardSnapshot } from './board-snapshot';
+import { installTravelledWorlds } from './served-world';
 
-const HERO = 'hero-1';
+describe('world command snapshot', () => {
+  it('REQ-MOVE-45 installs the destination reach from WORLD_TRAVEL', () => {
+    const world = createServerWorld('silesia', 'destination', 'reach', 'hero', NO_GEAR, testGame());
+    const via = heroCellOf(world)!;
+    const [at] = getHexNeighbors(via);
+    const reach = [{ at, via, steps: 1, cost: 1 }];
+    const destination = { ...projectWorldForClient(world, 'PLAYER'), reach };
+    const arrive = vi.fn();
+    const result = worldResultOf({
+      commandId: 'WORLD_TRAVEL',
+      result: 'applied',
+      reach,
+      revealed: [],
+      hero: { mapId: destination.boardId, locationKey: destination.locationKey, coordinates: via },
+      events: [],
+      effects: [],
+      aggregates: {},
+      travel: { locationKey: destination.locationKey, world: destination },
+    });
 
-function run(world: ServerWorld): WorldRun {
-  return {
-    world,
-    progress: emptyProgressState(HERO),
-    inventory: emptyInventoryState(HERO),
-    heroId: HERO,
-    now: 1_000,
-  };
-}
+    installTravelledWorlds(result, arrive);
 
-function freeNeighbour(world: ServerWorld): IHexCoordinates {
-  const free = getHexNeighbors(world.heroCoordinates!).find((at) => {
-    const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
-    return !!tile && tile.isRevealed && !tile.tokenId && tile.terrain === 'ground';
-  });
-  if (!free) throw new Error('no free neighbour');
-  return free;
-}
-
-function copyOf(world: ServerWorld): ServerWorld {
-  return deserializeWorld(JSON.parse(JSON.stringify(serializeWorld(world))), 0, testGame());
-}
-
-function resultOf(tileDiffs: TileDiff[]): WorldCommandResult {
-  return {
-    ok: true,
-    tileDiffs,
-    events: [],
-    effects: [],
-    engagement: null,
-    steps: [],
-    serverNowMs: null,
-  };
-}
-
-function deps(map: HexMapModel): ReplayDeps {
-  return {
-    tool: {
-      activeTool: null,
-      lockTool: vi.fn(),
-      unlockTool: vi.fn(),
-      stopTool: vi.fn(),
-      clearResolvedActions: vi.fn(),
-      addTreeCut: vi.fn(),
-      collectStones: vi.fn(),
-    },
-    gathering: { add: vi.fn() },
-    events: { push: vi.fn() },
-    hero: { hero: { name: 'Test' } },
-    tileAt: (at) =>
-      map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at)) ?? null,
-  };
-}
-
-function chestScene() {
-  const world = createServerWorld(
-    'camping',
-    'map-client',
-    'client-seed',
-    HERO,
-    NO_GEAR,
-    testGame(),
-  );
-  const chest = freeNeighbour(world);
-  const tile = world.map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(chest))!;
-  putTestToken(
-    world.map,
-    tile,
-    HexObjectFactory.create(fixtureTokenId(HEXOBJECT_KEYS.CHEST, chest), HEXOBJECT_KEYS.CHEST),
-  );
-  const copy = copyOf(world);
-  const outcome = actWorld(run(world), {
-    heroId: HERO,
-    coordinates: chest,
-    actionType: EHexActionType.OPEN,
-    toolKey: HEXOBJECT_KEYS.HAND,
-    now: 1_000,
-  });
-  if (!outcome.ok) throw new Error(outcome.code);
-  return { server: outcome.world.map, copy: copy.map, diffs: outcome.tileDiffs };
-}
-
-function stepScene() {
-  const world = createServerWorld('silesia', 'map-step', 'step-seed', HERO, NO_GEAR, testGame());
-  const copy = copyOf(world);
-  const outcome = stepWorld(run(world), freeNeighbour(world));
-  if (!outcome.ok) throw new Error(outcome.code);
-  return { server: outcome.world.map, copy: copy.map, diffs: outcome.tileDiffs };
-}
-
-const SCENES = { chest: chestScene, step: stepScene };
-const NAMES = Object.keys(SCENES) as (keyof typeof SCENES)[];
-
-describe('TILE-DIFF web characterization: applyWorldResult on the client board', () => {
-  it.each(NAMES)('TILE-DIFF web %s: the client board equals the server board', (name) => {
-    const { server, copy, diffs } = SCENES[name]();
-    const changed = applyWorldResult(copy, resultOf(diffs), deps(copy));
-    expect(changed).toEqual(diffs.map(({ coordinates }) => coordinates));
-    expect(copy.toJSON()).toEqual(server.toJSON());
+    expect(arrive).toHaveBeenCalledWith(
+      expect.objectContaining({ boardId: destination.boardId, reach: reachTreeOf(reach, via) }),
+    );
   });
 
-  it.each(NAMES)(
-    'TILE-DIFF web %s: a reactive board as Pinia holds it gets the same toJSON',
-    (name) => {
-      const { server, copy, diffs } = SCENES[name]();
-      const held = reactive(copy) as unknown as HexMapModel;
-      applyWorldResult(held, resultOf(diffs), deps(held));
-      applyWorldResult(held, resultOf(diffs), deps(held));
-      expect(held.toJSON()).toEqual(server.toJSON());
-    },
-  );
+  it('REQ-CMD-04 preserves engagement when the reply omits it and clears it on null', () => {
+    const heroId = 'hero-1';
+    const world = createServerWorld(
+      'silesia',
+      'map-engagement',
+      'step-seed',
+      heroId,
+      NO_GEAR,
+      testGame(),
+    );
+    const engagement = {
+      ambush: false,
+      heroAt: heroCellOf(world)!,
+      heroIds: [heroId],
+      startItems: {},
+    };
+    const board = parseBoardSnapshot({
+      ...projectWorldForClient(world, 'PLAYER'),
+      reach: [],
+      engagement,
+    });
+    const response = {
+      commandId: 'answer',
+      result: 'applied' as const,
+      reach: [],
+      revealed: [],
+      hero: {
+        mapId: board.boardId,
+        locationKey: board.locationKey,
+        coordinates: heroCellOn(board),
+      },
+      effects: [],
+      events: [],
+      aggregates: {},
+    };
+
+    const preserved = worldResultOf(response);
+    const cleared = worldResultOf({ ...response, engagement: null });
+    if (!preserved.ok || !cleared.ok) throw new Error('Expected applied projection');
+
+    expect(updateBoardSnapshot(board, preserved).engagement).toBe(board.engagement);
+    expect(updateBoardSnapshot(board, cleared).engagement).toBeNull();
+  });
+
+  it('REQ-CMD-04 applies the revealed cells and server position to the held snapshot', () => {
+    const heroId = 'hero-1';
+    const world = createServerWorld(
+      'silesia',
+      'map-step',
+      'step-seed',
+      heroId,
+      NO_GEAR,
+      testGame(),
+    );
+    const snapshot = parseBoardSnapshot({
+      ...projectWorldForClient(world, 'PLAYER'),
+      reach: [],
+    });
+    const { revealCount } = explorerOf(world.map);
+    const neighbours = new Set(getHexNeighbors(heroCellOf(world)!).map(coordinateKey));
+    const target = world.map.cells.find(
+      (tile) =>
+        neighbours.has(coordinateKey(tile.coordinates)) &&
+        tile.cellType === 'ground' &&
+        !tokenIdOn(world.map, tile) &&
+        getHexNeighbors(tile.coordinates).some(
+          (at) => world.map.tileAt(at) && !isExplored(world.map, at),
+        ),
+    )!.coordinates;
+    const outcome = stepWorld(
+      {
+        world,
+        progress: emptyProgressState(heroId),
+        inventory: emptyInventoryState(heroId),
+        heroId,
+        now: 1_000,
+      },
+      target,
+    );
+    if (!outcome.ok) throw new Error(outcome.code);
+    const revealed = revealedCellsOf(
+      outcome.world,
+      explorerOf(outcome.world.map).cellsSince(revealCount),
+      'PLAYER',
+    );
+
+    const updated = updateBoardSnapshot(snapshot, {
+      reach: reachTreeOf([]),
+      revealed,
+      hero: outcome.progress.presence,
+      engagement: null,
+    });
+
+    expect(revealed.length).toBeGreaterThan(0);
+    expect(updated).toEqual({
+      ...projectWorldForClient(outcome.world, 'PLAYER'),
+      reach: reachTreeOf([]),
+    });
+    expect(heroCellOn(snapshot)).not.toEqual(heroCellOn(updated));
+  });
 });

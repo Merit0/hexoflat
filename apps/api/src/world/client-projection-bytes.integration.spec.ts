@@ -1,27 +1,17 @@
-import { randomUUID } from 'node:crypto';
+import { readWorldIndex } from './world-index';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
-import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
-import { projectWorldForClient } from '@hexoflat/engine/world/client-projection';
-import { serializeWorld } from '@hexoflat/engine/world/server-world';
-import { boardView } from '../common/e2e-fixtures';
+import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
+import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import {
   ensureExpedition,
   readServerDocument,
   writeServerDocument,
 } from '../expedition/expedition-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
-import {
-  deserializeWorld,
-  onHeldMap,
-  placeHeroIn,
-  serializeWorldDocument,
-  storeHeroOn,
-} from './world-test-support';
-import { WorldService } from './world.service';
-
-type Hex = { columnIndex: number; rowIndex: number };
-const SOUTH_GATE = { location: 'silesia-south', hex: { columnIndex: 11, rowIndex: 3 } };
+import { serializeWorldDocument } from '@hexoflat/engine';
+import { placeHeroIn, readStoredWorld } from './world-test-support';
+import { clientWorld, WorldService } from './world.service';
 
 describe.skipIf(!inject('dbAvailable'))(
   'REQ-TS-03 the client projection keeps its bytes through the saved board document (real Postgres)',
@@ -44,18 +34,6 @@ describe.skipIf(!inject('dbAvailable'))(
     }
     type Player = Awaited<ReturnType<typeof newHero>>;
 
-    async function send(player: Player, type: string, payload: Record<string, unknown>) {
-      const { userId, heroId } = player;
-      const progress = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
-      return world.execute(userId, {
-        commandId: randomUUID(),
-        heroId,
-        aggregate: 'progress',
-        expectedRevision: progress.revision,
-        command: { type, payload: { heroId, ...onHeldMap(type, payload, progress.state) } },
-      });
-    }
-
     async function storedDocument({ expeditionId }: Player, mapId: string): Promise<unknown> {
       return JSON.parse((await readServerDocument(kit.db, expeditionId, `srv-world:${mapId}`))!);
     }
@@ -70,11 +48,17 @@ describe.skipIf(!inject('dbAvailable'))(
       return JSON.stringify(await world.ensure(player.userId, player.heroId, key));
     }
 
-    async function expectSameBytes(player: Player, key: LocationKey) {
+    async function expectSameBytes(player: Player, key: LocationKey, mapId: string) {
       const first = await servedBytes(player, key);
-      const { mapId } = JSON.parse(first) as { mapId: string };
-      const held = deserializeWorld(await storedDocument(player, mapId), Date.now());
-      expect(JSON.stringify(projectWorldForClient(serializeWorld(held), boardView()))).toBe(first);
+      const held = await readStoredWorld(kit.db, player.expeditionId, mapId);
+      const { progress, inventory } = (await kit.service.snapshot(player.userId, player.heroId))
+        .aggregates;
+      const mover = {
+        progress: progress!.state as ProgressState,
+        inventory: inventory!.state as InventoryState,
+      };
+      const projected = clientWorld(held, mover);
+      expect(JSON.stringify(projected)).toBe(first);
       expect(await servedBytes(player, key)).toBe(first);
       await rewrite(player, mapId, JSON.parse(JSON.stringify(serializeWorldDocument(held))));
       expect(await servedBytes(player, key)).toBe(first);
@@ -83,37 +67,22 @@ describe.skipIf(!inject('dbAvailable'))(
     it.each(['camping', 'silesia', 'silesia-south'] as const)(
       'REQ-TS-03 static board %s: served, read back and written again, the same bytes',
       async (key) => {
-        await expectSameBytes(await newHero(), key);
+        const player = await newHero();
+        await world.ensure(player.userId, player.heroId, key);
+        const mapId = (await readWorldIndex(kit.db, player.expeditionId)).surface[key]!;
+        await expectSameBytes(player, key, mapId);
       },
     );
 
-    it('REQ-TS-03 a delve level in the board-field format: the same bytes after a reload', async () => {
+    it('REQ-TS-03 a generated board has the same projection after a reload', async () => {
       const player = await newHero();
-      await placeHeroIn(world, player.userId, player.heroId, SOUTH_GATE.location);
-      const surface = deserializeWorld(
-        await storedDocument(
-          player,
-          (JSON.parse(await servedBytes(player, 'silesia-south')) as { mapId: string }).mapId,
-        ),
-        0,
-      );
-      const tileAt = (hex: Hex) =>
-        surface.map.tiles.find(
-          ({ coordinates }) => coordinateKey(coordinates) === coordinateKey(hex),
-        );
-      const stand = getHexNeighbors(SOUTH_GATE.hex).find(
-        (hex) => tileAt(hex)?.terrain === 'ground' && tileAt(hex)?.tokenId == null,
-      )!;
-      tileAt(SOUTH_GATE.hex)!.isRevealed = true;
-      await storeHeroOn(kit.db, player, surface, stand);
-      await placeHeroIn(world, player.userId, player.heroId, SOUTH_GATE.location);
-      const entered = await send(player, 'WORLD_TRAVEL', {
-        via: { kind: 'gate', coordinates: SOUTH_GATE.hex },
-      });
-      expect(entered.result).toBe('applied');
-      const { mapId } = JSON.parse(await servedBytes(player, 'cave')) as { mapId: string };
-      expect(await storedDocument(player, mapId)).toMatchObject({ format: 'board-field' });
-      await expectSameBytes(player, 'cave');
+      await placeHeroIn(world, player.userId, player.heroId, 'cave');
+      const { boardId } = (await world.snapshot(player.userId, player.heroId)) as {
+        boardId: string;
+      };
+
+      expect(await storedDocument(player, boardId)).toMatchObject({ format: 'board-cells-v6' });
+      await expectSameBytes(player, 'cave', boardId);
     });
   },
 );

@@ -1,35 +1,31 @@
-import { stepDelveEntryPuzzle } from './delve-entry-puzzle';
 import { applyCommand, type HexEngineState } from '../commands/apply-command';
 import type { StartHexActionCommand } from '../commands/hex-engine-commands';
 import type { DomainEvent } from '../commands/types';
 import type { HeroState } from '../hero-movement/hero-state';
 import { isEnterableTile } from '../hero-movement/move-planner';
 import type { InventoryState } from '../inventory/inventory-state';
-import { applyToolWear, heldToolFor } from '../inventory/apply-inventory';
-import type { THeroToolKey } from '../content/equipment.content';
+import { heldToolFor } from '../inventory/apply-inventory';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { carriedDelveKey, consumeDelveKey } from '../delves/delve-keys';
-import { openDelveAt } from '../delves/delve-record';
 import { applyEffectsCommand } from '../effects/apply-effects';
 import { EHexActionType } from '../enums/hex-action-type';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import {
   executeProgressCommand,
   serverKnowledgeContext,
+  type ProgressOutcome,
 } from '../aggregates/execute-progress-command';
-import type { PlayerCommand } from '../aggregates/player-commands';
+import type { KnowledgeCommand } from '../knowledge/commands';
 import type { Presence, ProgressState } from '../aggregates/progress-state';
-import { HERO_BASE_HEALTH, HeroModel } from '../models/hero-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { fogRevealedSince, hiddenCellsOf, revealForHero } from './hero-sight-reveal';
-import { isChestOpening } from '../chests/open-chest';
+import { fogRevealedSince } from './fog-events';
+import { explorerOf } from './game-boards';
 import { MapRegistry } from '../registry/world-map-registry';
 import { hexDistance } from '../utils/hex-utils';
 import { createRecordingPorts, type WorldClientHint, type WorldEffect } from './server-ports';
 import { worldDropContext, type ServerWorld } from './server-world';
-import { diffTiles, snapshotTiles, type TileDiff, type TileSnapshot } from './tile-diff';
 import { tokenOn } from './token-commands';
-import { heroCellOf, stepHero } from './hero-presence';
+import { heroCellOf, moveHero } from './hero-presence';
 import { presenceOn } from './board-arrival';
 import { isPlayer, playerActor, type Actor, type ActorCommand } from '../actors/actor-command';
 import { assertNever } from '../utils/assert-never';
@@ -50,24 +46,17 @@ export type WorldOutcome =
       progress: ProgressState;
       inventory: InventoryState;
       events: DomainEvent[];
-      tileDiffs: TileDiff[];
       effects: WorldEffect[];
-      touched?: ServerWorld[];
     }
   | {
       ok: false;
       code: string;
       events: DomainEvent[];
       effects: WorldEffect[];
-      inventory?: InventoryState;
     };
 
-export function heroModelOf(progress: ProgressState): HeroModel {
-  return new HeroModel().setMaxHealth(HERO_BASE_HEALTH).restoreHealth(progress.health);
-}
-
 export function heroOf(run: WorldRun): HeroState | null {
-  return heroAt(run, heroCellOf(run.world, run.heroId));
+  return heroAt(run, heroCellOf(run.world));
 }
 
 export function heroAt(run: WorldRun, heroCoordinates: IHexCoordinates | null): HeroState | null {
@@ -77,7 +66,6 @@ export function heroAt(run: WorldRun, heroCoordinates: IHexCoordinates | null): 
     controlledBy: null,
     coordinates: { ...heroCoordinates },
     heroSteps: run.progress.steps,
-    portal: run.progress.portal,
   };
 }
 
@@ -92,7 +80,7 @@ export function refuse(
 export function locationOf(world: ServerWorld) {
   return {
     locationKey: world.locationKey,
-    mapId: world.mapId,
+    mapId: world.map.id,
     boardKind: MapRegistry.get(world.locationKey).boardKind,
   };
 }
@@ -104,44 +92,21 @@ export function stateOf(run: WorldRun, hero: HeroState): HexEngineState {
     knowledge: run.progress.knowledge,
     knowledgeContext: serverKnowledgeContext(presenceAt(run.world, hero)),
     location: locationOf(run.world),
-    placementScope: MapRegistry.get(run.world.locationKey).recipe,
     inventory: run.inventory,
     inventoryContext: { stashOpen: false, battleOpen: false },
     engagement: run.world.engagement ?? undefined,
-    loot: {
+    tokenSource: {
       seed: run.world.worldSeed,
-      sourceId: run.world.mapId,
+      sourceId: run.world.map.id,
       dropContext: worldDropContext(run.world),
     },
-  };
-}
-
-export function tickWorld(run: WorldRun): WorldOutcome {
-  const hero = heroOf(run);
-  if (!hero) return refuse('NO_POSITION');
-  const world: ServerWorld = { ...run.world, map: run.world.map };
-  const progress = structuredClone(run.progress);
-  const before = snapshotTiles(world.map);
-  const state = stateOf({ ...run, world, progress }, hero);
-  const model = heroModelOf(progress);
-  const { ctx, effects } = createRecordingPorts(run.client, model);
-  const { events } = applyCommand(state, { type: 'WORLD_TICK', payload: { now: run.now } }, ctx);
-  progress.health = model.healthState();
-  return {
-    ok: true,
-    world,
-    progress,
-    inventory: state.inventory ?? run.inventory,
-    events,
-    tileDiffs: diffTiles(before, world.map),
-    effects,
   };
 }
 
 export function presenceAt(world: ServerWorld, hero: HeroState): Presence {
   return {
     locationKey: world.locationKey,
-    mapId: world.mapId,
+    mapId: world.map.id,
     coordinates: { ...hero.coordinates },
   };
 }
@@ -155,12 +120,11 @@ export function stepRefusal(
   return isEnterableTile(world.map, target) ? null : 'BLOCKED';
 }
 
-export type HexMove =
-  | { ok: true; before: TileSnapshot; engagement: ServerWorld['engagement']; events: DomainEvent[] }
+type HexMove =
+  | { ok: true; engagement: ServerWorld['engagement']; events: DomainEvent[] }
   | { ok: false; code: string; events: DomainEvent[] };
 
-export function moveOneHex(run: WorldRun, hero: HeroState, target: IHexCoordinates): HexMove {
-  const before = snapshotTiles(run.world.map);
+function moveOneHex(run: WorldRun, hero: HeroState, target: IHexCoordinates): HexMove {
   const planning: HexEngineState = {
     map: run.world.map,
     heroes: { [run.heroId]: { ...hero, coordinates: { ...hero.coordinates } } },
@@ -174,41 +138,34 @@ export function moveOneHex(run: WorldRun, hero: HeroState, target: IHexCoordinat
   );
   if (!events.some((event) => event.type === 'HERO_MOVED'))
     return { ok: false, code: 'UNREACHABLE', events };
-  return { ok: true, before, engagement: planning.engagement ?? run.world.engagement, events };
+  return { ok: true, engagement: planning.engagement ?? run.world.engagement, events };
 }
 
-export function arriveAt(
+function arriveAt(
   run: WorldRun,
   target: IHexCoordinates,
   move: Extract<HexMove, { ok: true }>,
   paid: { progress: ProgressState; events: DomainEvent[] },
 ): WorldOutcome {
-  const from = heroCellOf(run.world, run.heroId)!;
   const world: ServerWorld = { ...run.world, engagement: move.engagement };
-  stepHero(world, run.heroId, target);
+  const { revealCount } = explorerOf(world.map);
+  moveHero(world, { id: run.heroId, sight: run.inventory }, target);
   const progress = paid.progress.presence
     ? { ...paid.progress, presence: presenceOn(world) }
     : paid.progress;
-  const fog = revealForHero(world, target, run.inventory, 'step');
-  const puzzleEvents = stepDelveEntryPuzzle(
-    world,
-    openDelveAt(run.progress.delves, world.mapId),
-    from,
-    target,
-  );
+  const fog = fogRevealedSince(world, revealCount);
   return {
     ok: true,
     world,
     progress,
     inventory: run.inventory,
-    events: [...move.events, ...paid.events, ...fog, ...puzzleEvents],
-    tileDiffs: diffTiles(move.before, world.map),
+    events: [...move.events, ...paid.events, ...fog],
     effects: [],
   };
 }
 
 export function worldBattleOpen(world: ServerWorld): boolean {
-  return !!world.battle || world.engagement?.ambush === true;
+  return world.engagement?.ambush === true;
 }
 
 export type WorldAction =
@@ -253,8 +210,29 @@ export function actWorld(
 }
 
 function stepPlayer(run: WorldRun, target: IHexCoordinates): WorldOutcome {
+  const { heroId, progress } = run;
+  const { revision } = progress.knowledge;
+  const action = { kind: 'step' as const, target };
+  return stepByKnowledgeCommand(run, { type: 'KNOWLEDGE', payload: { heroId, revision, action } });
+}
+
+export function stepByKnowledgeCommand(run: WorldRun, command: KnowledgeCommand): WorldOutcome {
+  const { action } = command.payload;
+  if (action.kind !== 'step' || !action.target) return refuse('INVALID_STEP');
   const hero = heroOf(run);
   if (!hero) return refuse('NO_POSITION');
+  return stepWithPayment(run, hero, action.target, (progress) =>
+    executeProgressCommand(progress, command, false, run.inventory),
+  );
+}
+
+export function stepWithPayment(
+  run: WorldRun,
+  hero: HeroState,
+  target: IHexCoordinates,
+  pay: (progress: ProgressState) => ProgressOutcome | null,
+): WorldOutcome {
+  if (worldBattleOpen(run.world)) return refuse('BATTLE_OPEN');
   const blocked = stepRefusal(run.world, hero, target);
   if (blocked) return refuse(blocked);
   const move = moveOneHex(run, hero, target);
@@ -262,15 +240,7 @@ function stepPlayer(run: WorldRun, target: IHexCoordinates): WorldOutcome {
 
   const progress = structuredClone(run.progress);
   progress.presence = presenceAt(run.world, hero);
-  const stepCommand = {
-    type: 'KNOWLEDGE',
-    payload: {
-      heroId: run.heroId,
-      revision: progress.knowledge.revision,
-      action: { kind: 'step', target },
-    },
-  } as PlayerCommand;
-  const paid = executeProgressCommand(progress, stepCommand, false, run.inventory);
+  const paid = pay(progress);
   if (!paid || !paid.ok)
     return refuse(paid && !paid.ok ? paid.code : 'REJECTED', paid?.events ?? []);
   return arriveAt(run, target, move, paid);
@@ -302,44 +272,23 @@ function actPlayer(
   }
   const descentTile =
     command.actionType === EHexActionType.ENTER
-      ? run.world.map.tiles.find((tile) => hexDistance(tile.coordinates, command.coordinates) === 0)
+      ? run.world.map.cells.find((tile) => hexDistance(tile.coordinates, command.coordinates) === 0)
       : undefined;
   const descent = descentTile ? tokenOn(run.world.map, descentTile) : null;
   const locked =
     descent?.hexobjectKey === HEXOBJECT_KEYS.DELVE_DESCENT &&
     descent.groupType === EHexobjectGroup.CONSTRUCTION &&
     descent.construction.isLocked;
-  const key = locked && travelling ? carriedDelveKey(run.inventory, run.world.mapId) : undefined;
+  const key = locked && travelling ? carriedDelveKey(run.inventory, run.world.map.id) : undefined;
   if (locked && !key) return refuse('DELVE_KEY_REQUIRED');
 
   const from = { ...hero.coordinates };
   const world: ServerWorld = { ...run.world, map: run.world.map };
   const progress = structuredClone(run.progress);
   const inventory = structuredClone(run.inventory);
-  const before = snapshotTiles(world.map);
-  const target = world.map.tiles.find(
-    (tile) => hexDistance(tile.coordinates, command.coordinates) === 0,
-  );
-  const chestFog =
-    target && isChestOpening(world.map, target, command.actionType)
-      ? hiddenCellsOf(world.map)
-      : null;
   const state = stateOf({ ...run, world, progress, inventory }, hero);
-  const model = heroModelOf(progress);
-  const wear: number[] = [];
-  let probe = inventory;
   const toolKey = held?.item.key ?? HEXOBJECT_KEYS.HAND;
-  const { ctx, effects } = createRecordingPorts(run.client, model, {
-    key: toolKey as THeroToolKey,
-    itemId: held?.item.id,
-    wear: (pct) => {
-      if (!held) return true;
-      const result = applyToolWear(probe, held.slot, pct);
-      probe = result.inventory;
-      wear.push(pct);
-      return result.usable;
-    },
-  });
+  const { ctx, effects } = createRecordingPorts();
   const { events } = applyCommand(
     state,
     {
@@ -348,23 +297,9 @@ function actPlayer(
     },
     ctx,
   );
-  for (const pct of wear) {
-    if (!held) break;
-    const result = applyToolWear(state.inventory ?? inventory, held.slot, pct);
-    state.inventory = result.inventory;
-    events.push(...result.events);
-  }
   if (events.some((event) => event.type === 'HEX_ACTION_START_REJECTED')) {
-    const changed = wear.length > 0 && state.inventory !== inventory ? state.inventory : null;
-    return {
-      ok: false,
-      code: 'ACTION_REJECTED',
-      events,
-      effects,
-      ...(changed ? { inventory: changed } : {}),
-    };
+    return refuse('ACTION_REJECTED', events, effects);
   }
-  if (chestFog) events.push(...fogRevealedSince(world, chestFog, 'chest'));
   if (key) {
     const unlocked = applyEffectsCommand(state, {
       type: 'APPLY_EFFECTS',
@@ -376,17 +311,15 @@ function actPlayer(
   world.engagement = state.engagement ?? world.engagement;
   const stands = hero.coordinates;
   if (hexDistance(stands, from) > 0) {
-    stepHero(world, run.heroId, stands);
+    moveHero(world, { id: run.heroId, sight: run.inventory }, stands);
     if (progress.presence) progress.presence = presenceOn(world);
   }
-  progress.health = model.healthState();
   return {
     ok: true,
     world,
     progress,
     inventory: state.inventory ?? inventory,
     events,
-    tileDiffs: diffTiles(before, world.map),
     effects,
   };
 }

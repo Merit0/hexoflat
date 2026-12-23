@@ -4,87 +4,62 @@ import { OpenCampingMapFeature } from './open-camping-map.feature';
 import '@framework/test-api';
 
 const WILL_FOR_THE_WALK = 40;
-const EAST_PASSAGE_TOP = { columnIndex: 17, rowIndex: 7 };
-const EAST_ARRIVAL = { columnIndex: 1, rowIndex: 7 };
-const EAST_BOARD_WEST_PASSAGE_TOP = { columnIndex: 0, rowIndex: 7 };
-const CENTRE_RETURN = { columnIndex: 16, rowIndex: 7 };
+const NORTH_EXIT_APPROACH = { columnIndex: 8, rowIndex: 1 };
+const NORTH_ARRIVAL = { columnIndex: 8, rowIndex: 15 };
 
 export class BoardExitFeature extends BaseFeature {
   private readonly map = new CampingMapPage();
 
-  private async enterSilesia(): Promise<void> {
-    await new OpenCampingMapFeature().open();
-    await this.page.evaluate(
-      (current) => window.__HEXOFLAT_TEST__!.prepareKnowledgeWorld(current),
-      WILL_FOR_THE_WALK,
-    );
-    await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.settleInventorySync());
-    await this.page.goto('/world/silesia');
-    await this.map.hexBoard.waitForReady();
-  }
-
-  private async walkOntoExit(side: 'N' | 'S'): Promise<void> {
-    const exit = await this.map.hexBoard.requireExitTile(side);
-    await this.map.hexBoard.walkTo(exit);
-  }
-
-  private async reloadBoard(): Promise<void> {
-    await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.settleInventorySync());
-    await this.map.reload();
-    await this.map.hexBoard.waitForReady();
-  }
-
-  async verifyWalkOutAndBack(): Promise<void> {
-    await this.step('Walking onto the north exit leads to the neighbour and back', async () => {
-      await this.enterSilesia();
-
-      await this.walkOntoExit('N');
-      await this.map.verifyUrlMatches(/\/world\/silesia-north/);
-      await this.map.hexBoard.waitForReady();
-      await this.map.hexBoard.verifyHeroBesideExit('S');
-
-      await this.walkOntoExit('S');
-      await this.map.verifyUrlMatches(/\/world\/silesia(?!-)/);
-      await this.map.hexBoard.waitForReady();
-      await this.map.hexBoard.verifyHeroBesideExit('N');
+  async standInSilesia(): Promise<void> {
+    await this.step('Stand in Silesia with Will', async () => {
+      await new OpenCampingMapFeature().open();
+      await this.page.evaluate(
+        (current) => window.__HEXOFLAT_TEST__!.prepareKnowledgeWorld(current),
+        WILL_FOR_THE_WALK,
+      );
+      await this.openLink('silesia');
     });
   }
 
-  async verifyWidePassageKeepsTheRow(): Promise<void> {
-    await this.step(
-      'The top hex of the three-hex east passage leads across and back along the same row',
-      async () => {
-        await this.enterSilesia();
+  async standBesideNorthExit(): Promise<void> {
+    await this.step('Walk to the hex beside the north exit', async () => {
+      await this.map.hexBoard.walkTo(NORTH_EXIT_APPROACH);
+      await this.map.hexBoard.verifyHeroSettledAt(NORTH_EXIT_APPROACH);
+    });
+  }
 
-        await this.map.hexBoard.walkTo(CENTRE_RETURN);
-        await this.map.hexBoard.walkTo(EAST_PASSAGE_TOP);
-        await this.map.verifyUrlMatches(/\/world\/silesia-east/);
-        await this.map.hexBoard.waitForReady();
-        await this.map.hexBoard.verifyHeroSettledAt(EAST_ARRIVAL);
+  async crossTo(side: 'N' | 'S'): Promise<void> {
+    await this.step(`Step onto the ${side} exit`, async () => {
+      await this.map.hexBoard.clickTile(await this.map.hexBoard.requireExitTile(side));
+      await this.map.hexBoard.waitForStepToFinish();
+      await this.map.hexBoard.waitForReady();
+    });
+  }
 
-        await this.map.hexBoard.walkTo(EAST_BOARD_WEST_PASSAGE_TOP);
-        await this.map.verifyUrlMatches(/\/world\/silesia(?!-)/);
-        await this.map.hexBoard.waitForReady();
-        await this.map.hexBoard.verifyHeroSettledAt(CENTRE_RETURN);
-      },
+  async openLink(locationKey: string): Promise<void> {
+    await this.step(`Open the link /world/${locationKey}`, async () => {
+      await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.settleInventorySync());
+      await this.page.goto(`/world/${locationKey}`);
+      await this.map.hexBoard.waitForReady();
+    });
+  }
+
+  async reload(): Promise<void> {
+    await this.step('Reload the page', async () => {
+      await this.map.reload();
+      await this.map.hexBoard.waitForReady();
+    });
+  }
+
+  async verifyUrl(locationKey: string): Promise<void> {
+    await this.step(`Verify the URL is /world/${locationKey}`, () =>
+      this.map.verifyUrlMatches(new RegExp(`/world/${locationKey}$`)),
     );
   }
 
-  async verifyNeighbourPlaceSurvivesReload(): Promise<void> {
-    await this.step(
-      'A hero on the neighbouring board keeps its board and place on reload',
-      async () => {
-        await this.enterSilesia();
-        await this.walkOntoExit('N');
-        await this.map.verifyUrlMatches(/\/world\/silesia-north/);
-        await this.map.hexBoard.waitForReady();
-
-        const place = await this.map.hexBoard.moveOneStep();
-        await this.reloadBoard();
-
-        await this.map.verifyUrlMatches(/\/world\/silesia-north/);
-        await this.map.hexBoard.verifyHeroSettledAt(place);
-      },
+  async verifyArrivedOnNorthBoard(): Promise<void> {
+    await this.step('Verify the hero stands behind the south exit of the north board', () =>
+      this.map.hexBoard.verifyHeroPlace({ locationKey: 'silesia-north', cell: NORTH_ARRIVAL }),
     );
   }
 }

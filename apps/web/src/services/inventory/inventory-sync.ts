@@ -11,21 +11,10 @@ import {
   resetQuestProjection,
   type QuestProgressProjection,
 } from '@/services/quests/quest-projection';
-import { resetQuestRun } from '@/services/quests/quest-run-projection';
-import { dismissQuestResult } from '@/services/quests/quest-result';
-import {
-  restoreQuestRun,
-  runQuestCommand,
-  type QuestRunAnswer,
-} from '@/services/quests/quest-run-transport';
 import type { HexEngineCommand } from '@hexoflat/engine/commands/hex-engine-commands';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
 import { getAuthToken } from '@/api/auth-token';
-import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
-import type { DomainEvent } from '@hexoflat/engine/commands/types';
-import type { TileDiff } from '@hexoflat/engine/world/tile-diff';
-import type { WorldEffect } from '@hexoflat/engine/world/server-ports';
 import { i18n } from '@/i18n';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
@@ -43,7 +32,11 @@ import { reloadWorldCache, reloadWorldDocument } from '@/services/player/world-c
 import { isUnsupportedSave } from '@/services/player/save-load-error';
 import { resetWorldSync } from '@/services/player/world-sync';
 import {
+  InvalidWorldResponseError,
+  publishPlayerReach,
   refusedWorldCommand,
+  worldResultOf,
+  type PlayerReachListener,
   type TWorldCommand,
   type WorldCommandResult,
 } from './world-command-result';
@@ -53,23 +46,20 @@ import {
   startExpeditionSync,
   stopExpeditionSync,
 } from '@/services/player/expedition-sync';
-import { observeServerClock } from '@/services/battle/battle-clock';
 import {
   reportHeroElsewhere,
   reportMapAccepted,
   reportMapMismatch,
+  reportStaleAnswer,
 } from '@/services/world/presence-location';
-import { HERO_ELSEWHERE } from '@hexoflat/engine/world/enter-rule';
+import { HERO_ELSEWHERE, HOME_LOCATION } from '@hexoflat/engine/world/enter-rule';
 import { MAP_MISMATCH } from '@hexoflat/engine/world/map-guard';
 import { bindInventoryMirror } from './inventory-mirror';
-import type { PortalLink } from '@hexoflat/engine/portal/portal-state';
 import type { KnowledgeState } from '@hexoflat/engine/knowledge/state';
 import { failInventoryStartup, inventorySession, resetInventorySession } from './inventory-session';
 import { readInventoryState, writeInventoryState } from './inventory-store-io';
 import { applyTraderProjection, resetTraderProjection } from '@/services/trade/trader-projection';
 import type { TraderProjection } from '@/services/trade/trader-projection';
-
-export const CAMP_FIRST_CHEST_REWARD = 'camp-first-chest';
 
 const socket = new PlayerSocket();
 let chain: Promise<unknown> = Promise.resolve();
@@ -97,8 +87,6 @@ function applyInventory(projection: ProjectedAggregate | undefined): void {
 type KnowledgeListener = (knowledge: KnowledgeState | null) => void;
 let knowledgeListener: KnowledgeListener | null = null;
 
-let portalListener: ((portal: PortalLink | null) => void) | null = null;
-
 let healthListener: ((health: NonNullable<typeof inventorySession.health>) => void) | null = null;
 
 export function bindHealthListener(listener: typeof healthListener): void {
@@ -123,12 +111,13 @@ export function bindPaidStepsListener(listener: typeof paidStepsListener): void 
   paidStepsListener = listener;
 }
 
-export function bindPortalListener(listener: typeof portalListener): void {
-  portalListener = listener;
-}
-
 export function bindKnowledgeListener(listener: KnowledgeListener | null): void {
   knowledgeListener = listener;
+}
+
+let playerReachListener: PlayerReachListener | null = null;
+export function bindPlayerReach(listener: PlayerReachListener | null): void {
+  playerReachListener = listener;
 }
 
 export function applyProgress(projection: ProjectedAggregate | undefined): void {
@@ -145,13 +134,14 @@ export function applyProgress(projection: ProjectedAggregate | undefined): void 
   inventorySession.claimedRewards = progress.claimedRewards ?? [];
   inventorySession.progressRevision = projection.revision;
   inventorySession.knowledge = progress.knowledge ?? null;
-  inventorySession.presence = progress.presence ?? null;
+  const { presence } = progress;
+  inventorySession.presence = presence
+    ? { locationKey: presence.locationKey, mapId: presence.mapId }
+    : null;
   inventorySession.steps = progress.steps ?? 0;
   stepsListener?.(inventorySession.steps);
   inventorySession.paidSteps = progress.paidSteps ?? 0;
   paidStepsListener?.(inventorySession.paidSteps);
-  inventorySession.portal = progress.portal ?? null;
-  portalListener?.(inventorySession.portal);
   inventorySession.graveExitWarningAcknowledged = progress.graveExitWarningAcknowledged ?? false;
   inventorySession.kills = progress.kills ?? 0;
   killsListener?.(inventorySession.kills);
@@ -207,20 +197,23 @@ function lost(error: unknown): void {
 
 async function sendMirrored(env: PlayerEnvelope, jobEpoch: number): Promise<void> {
   if (jobEpoch !== epoch || inventorySession.status !== 'live') return;
-  let response: PlayerCommandResponse;
   try {
-    response = await socket.send(env);
+    const response = await socket.send(env);
+    if (jobEpoch !== epoch) return;
+    if (
+      response.result === 'applied' &&
+      response.aggregates.inventory?.revision === env.expectedRevision + 1
+    ) {
+      applyProgress(response.aggregates.progress);
+    } else {
+      epoch += 1;
+      applySnapshot(response.aggregates);
+      warn(i18n.global.t('player.sync.restored'));
+    }
+    publishPlayerReach(response, inventorySession.presence, playerReachListener);
   } catch (error) {
     lost(error);
-    return;
   }
-  if (jobEpoch !== epoch) return;
-  applyProgress(response.aggregates.progress);
-  const confirmed = response.aggregates.inventory?.revision;
-  if (response.result === 'applied' && confirmed === env.expectedRevision + 1) return;
-  epoch += 1;
-  applySnapshot(response.aggregates);
-  warn(i18n.global.t('player.sync.restored'));
 }
 
 function mapCommand(command: HexEngineCommand): { type: string; payload: Record<string, unknown> } {
@@ -258,6 +251,18 @@ bindInventoryMirror({
   },
 });
 
+function worldEnvelope(type: TWorldCommand, payload: Record<string, unknown>): PlayerEnvelope {
+  return envelope(type, payload, inventorySession.progressRevision, 'progress', null);
+}
+
+async function enterHome(): Promise<void> {
+  const entered = await socket.sendWorld(
+    worldEnvelope('WORLD_ENTER', { locationKey: HOME_LOCATION }),
+  );
+  if (entered.result !== 'applied') throw new InvalidWorldResponseError(entered.code);
+  applySnapshot(entered.aggregates);
+}
+
 export async function startPlayerSession(heroId: string): Promise<boolean> {
   const token = getAuthToken();
   if (!token) return false;
@@ -272,8 +277,8 @@ export async function startPlayerSession(heroId: string): Promise<boolean> {
     applySnapshot(snapshot.aggregates);
     inventorySession.sessionToken = snapshot.sessionToken ?? null;
     await startExpeditionSync();
+    if (!inventorySession.presence) await enterHome();
     await reloadWorldCache();
-    await restoreQuestRun();
     inventorySession.status = 'live';
     onExpeditionTakenOver(() => lost(new PlayerSocketError('SESSION_TAKEN_OVER')));
     return true;
@@ -293,8 +298,6 @@ export function endPlayerSession(): void {
   resetQuestProjection();
   applyDelveProjection({});
   applyEffortProjection({});
-  resetQuestRun();
-  dismissQuestResult();
 }
 
 export function settleInventorySync(): Promise<void> {
@@ -307,8 +310,6 @@ export function pushInventoryFixture(): void {
   inventorySession.revision = current.revision + 1;
   send('DEV_SET_INVENTORY', { inventory: current }, current.revision);
 }
-
-export type ClaimOutcome = { ok: true } | { ok: false; code: string };
 
 export interface InventoryCommandResult {
   ok: boolean;
@@ -327,35 +328,29 @@ export function sendInventoryCommand(
   const changed = { ok: false, code: 'CONTEXT_CHANGED', events: [] };
   return enqueue(async (): Promise<InventoryCommandResult> => {
     if (!isCurrent()) return changed;
+    let response: PlayerCommandResponse;
     try {
-      const response = await socket.send(envelope(type, payload, inventorySession.revision));
-      if (!isCurrent()) return changed;
-      applySnapshot(response.aggregates);
-      const ok = response.result === 'applied';
-      return {
-        ok,
-        ...(ok ? {} : { code: response.code ?? response.result }),
-        events: response.events,
-      };
+      response = await socket.send(envelope(type, payload, inventorySession.revision));
     } catch (error) {
       if (!isCurrent()) return changed;
       lost(error);
       const code = error instanceof PlayerSocketError ? error.code : 'OFFLINE';
       return { ok: false, code, events: [] };
     }
+    if (!isCurrent()) return changed;
+    applySnapshot(response.aggregates);
+    publishPlayerReach(response, inventorySession.presence, playerReachListener);
+    const ok = response.result === 'applied';
+    return {
+      ok,
+      ...(ok ? {} : { code: response.code ?? response.result }),
+      events: response.events,
+    };
   });
 }
 
 export function grantTokenFixture(spec: { type: string }): Promise<InventoryCommandResult> {
   return sendInventoryCommand('DEV_GRANT_ITEM', { key: spec.type, amount: 1, token: spec });
-}
-
-export async function claimCampChest(): Promise<ClaimOutcome> {
-  if (inventorySession.claimedRewards.includes(CAMP_FIRST_CHEST_REWARD)) return { ok: true };
-  const answer = await sendInventoryCommand('CLAIM_CAMP_CHEST', {});
-  return answer.ok || answer.code === 'ALREADY_CLAIMED'
-    ? { ok: true }
-    : { ok: false, code: answer.code ?? 'REJECTED' };
 }
 
 export interface ProgressResult {
@@ -394,6 +389,7 @@ export function sendProgress(
     }
     if (!isCurrent()) return changed;
     applyProgress(response.aggregates.progress);
+    publishPlayerReach(response, inventorySession.presence, playerReachListener);
     if (response.result === 'conflict') warn(i18n.global.t('player.sync.restored'));
     return {
       ok: response.result === 'applied',
@@ -402,36 +398,6 @@ export function sendProgress(
       events: response.events,
     };
   });
-}
-
-export function sendQuestCommand(
-  type: string,
-  payload: Record<string, unknown>,
-  isCurrent: () => boolean = () => true,
-): Promise<QuestRunAnswer> {
-  if (inventorySession.status !== 'live') {
-    return Promise.resolve({ ok: false, code: 'OFFLINE', events: [] });
-  }
-  const sentEpoch = epoch;
-  return enqueue(() =>
-    runQuestCommand(
-      {
-        socket,
-        isCurrent: () => epoch === sentEpoch && isCurrent(),
-        heroId: inventorySession.heroId,
-        progressRevision: inventorySession.progressRevision,
-        applyProgress,
-        applyInventory: (projection) => {
-          if (projection && projection.revision !== inventorySession.revision) {
-            applyInventory(projection);
-          }
-        },
-        lost,
-      },
-      type,
-      payload,
-    ),
-  );
 }
 
 export async function ensurePresence(
@@ -458,15 +424,8 @@ export function sendWorldCommand(
   const failed = (code: string) => refusedWorldCommand(code, mapId.mapId);
   if (inventorySession.status !== 'live') return Promise.resolve(failed('OFFLINE'));
   return enqueue(async (): Promise<WorldCommandResult> => {
-    const env: PlayerEnvelope = {
-      commandId: crypto.randomUUID(),
-      heroId: inventorySession.heroId,
-      aggregate: 'progress',
-      expectedRevision: inventorySession.progressRevision,
-      command: { type, payload: { heroId: inventorySession.heroId, ...payload } },
-    };
+    const env = worldEnvelope(type, payload);
     let response: WorldCommandResponse;
-    const sentAt = Date.now();
     try {
       response = await socket.sendWorld(env);
     } catch (error) {
@@ -474,32 +433,18 @@ export function sendWorldCommand(
       const code = error instanceof PlayerSocketError ? error.code : 'OFFLINE';
       return failed(code === 'DISCONNECTED' ? 'CONNECTION_LOST' : code);
     }
-    if (typeof response.serverNowMs === 'number') {
-      observeServerClock(response.serverNowMs, sentAt, Date.now());
-    }
     applyProgress(response.aggregates.progress);
     const inventory = response.aggregates.inventory;
     if (inventory && inventory.revision !== inventorySession.revision) applyInventory(inventory);
     if (response.code === MAP_MISMATCH) reportMapMismatch();
     else if (response.result === 'applied' && mapId.mapId) reportMapAccepted();
     if (response.result === 'conflict') warn(i18n.global.t('player.sync.restored'));
-    const common = {
-      tileDiffs: response.tileDiffs as TileDiff[],
-      tokenEvents: response.tokenEvents,
-      events: response.events as DomainEvent[],
-      effects: response.effects as WorldEffect[],
-      engagement: (response.engagement as ClientEngagement | null | undefined) ?? null,
-      travel: response.travel,
-      touched: response.touched,
-      steps: response.steps ?? [],
-      serverNowMs: response.serverNowMs ?? null,
-      ...(response.replayed ? { replayed: true } : {}),
-      ...mapId,
-    };
-    if (response.result !== 'applied') {
-      return { ...common, ok: false, code: response.code ?? response.result };
+    try {
+      return worldResultOf(response, mapId.mapId);
+    } catch (error) {
+      if (error instanceof InvalidWorldResponseError) reportStaleAnswer(undefined);
+      throw error;
     }
-    return { ...common, ok: true, ...(response.code ? { code: response.code } : {}) };
   });
 }
 

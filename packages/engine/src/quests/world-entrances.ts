@@ -6,23 +6,22 @@ import { isTerrainPassable } from '../boards/terrain';
 import { EHexCollision } from '../abstraction/hexobject-abstraction';
 import { placeMapObject } from '../map/object-placement';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { objectDestinationAction, objectTransitionRefusal } from '../map/object-transition';
-import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
+import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { deriveStream } from '../utils/random-seeded';
 import type { ServerWorld } from '../world/server-world';
-import { removeToken, tokenOn } from '../world/token-commands';
+import { tokenIdOn, tokenOn, tokenOnBoard } from '../world/token-commands';
 import { ALL_QUESTS } from './all-quests';
 import type { QuestCatalogue } from './quest-definition';
 import type { LocationKey } from '../registry/location-key';
 import type { HexTileModel } from '../map/models/hex-tile-model';
-import { cloneWorldField, type SeekerEntrance } from './cloned-field';
 import { questDefinitionFor } from './quest-lookup';
-import { heroCellOf, returnHexOf } from '../world/hero-presence';
+import { returnHexOf } from '../world/hero-presence';
+import { croupierOf } from '../world/game-boards';
 
 export const questEntranceId = (questId: string) => `quest-entrance:${questId}`;
 
 function reachableHexes(world: ServerWorld): Set<string> {
-  const byKey = new Map(world.map.tiles.map((tile) => [coordinateKey(tile.coordinates), tile]));
+  const byKey = new Map(world.map.cells.map((tile) => [coordinateKey(tile.coordinates), tile]));
   const visited = new Set<string>();
   const start = returnHexOf(world);
   const queue = start ? [start] : [];
@@ -33,7 +32,7 @@ function reachableHexes(world: ServerWorld): Set<string> {
     const tile = byKey.get(key);
     if (
       !tile ||
-      !isTerrainPassable(tile.terrain) ||
+      !isTerrainPassable(tile.cellType) ||
       tokenOn(world.map, tile)?.collision === EHexCollision.SOLID
     )
       continue;
@@ -80,8 +79,7 @@ export function installQuestEntrances(
   let changed = false;
   for (const [questId, objectId] of Object.entries(bindings)) {
     if (wanted.has(questId)) continue;
-    const tile = world.map.tiles.find((entry) => entry.tokenId === objectId);
-    if (tile) removeToken('CROUPIER', world.map, tile);
+    if (tokenOnBoard(world.map, objectId)) croupierOf(world.map).removeToken(world.map, objectId);
     delete bindings[questId];
     changed = true;
   }
@@ -120,8 +118,10 @@ function placedEntranceTile(
 ): HexTileModel | undefined {
   const objectId = world.questEntrances?.[questId];
   return objectId
-    ? world.map.tiles.find(
-        (tile) => tile.tokenId === objectId && tokenOn(world.map, tile)?.hexobjectKey === objectKey,
+    ? world.map.cells.find(
+        (tile) =>
+          tokenIdOn(world.map, tile) === objectId &&
+          tokenOn(world.map, tile)?.hexobjectKey === objectKey,
       )
     : undefined;
 }
@@ -136,43 +136,4 @@ export function questEntrancePlacementIsValid(
     placement?.targetMap !== world.locationKey ||
     !!placedEntranceTile(world, questId, placement.objectKey)
   );
-}
-
-function entranceTile(
-  world: ServerWorld,
-  questId: string,
-  catalogue: QuestCatalogue,
-): HexTileModel | null {
-  const quest = catalogue[questId];
-  if (!quest?.locations.includes(world.locationKey)) return null;
-  const placement = quest.mapObjectPlacement;
-  if (world.locationKey !== placement?.targetMap) return null;
-  const tile = placedEntranceTile(world, questId, placement.objectKey);
-  const object = tile ? tokenOn(world.map, tile) : null;
-  if (!tile || !object) return null;
-  const action = objectDestinationAction(object, 'QUEST');
-  if (action === null) return null;
-  const refusal = objectTransitionRefusal(
-    world.map,
-    tile,
-    heroCellOf(world),
-    !!(world.battle || world.engagement),
-    action,
-    HEXOBJECT_KEYS.HAND,
-  );
-  return refusal === null ? tile : null;
-}
-
-export function questEntranceFor(
-  world: ServerWorld,
-  questId: string,
-  catalogue: QuestCatalogue = ALL_QUESTS,
-): SeekerEntrance | null {
-  const tile = entranceTile(world, questId, catalogue);
-  const start = heroCellOf(world);
-  if (!tile || !start) return null;
-  return {
-    field: cloneWorldField(world, tile.coordinates),
-    start,
-  };
 }

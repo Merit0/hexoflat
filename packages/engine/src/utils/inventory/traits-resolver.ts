@@ -59,6 +59,7 @@ function resolveProtoFields(proto: THexobjectPrototype) {
       break;
     }
 
+    case EHexobjectGroup.HERO:
     case EHexobjectGroup.CREATURE: {
       defaultAmount = 1;
       break;

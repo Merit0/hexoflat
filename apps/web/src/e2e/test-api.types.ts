@@ -25,6 +25,12 @@ export interface TestHexCoordinates {
   rowIndex: number;
 }
 
+export interface TestHeroPlace {
+  locationKey: string;
+  boardId: string;
+  cell: TestHexCoordinates;
+}
+
 export interface TestDelveEntrance {
   status: 'FREE' | 'OPEN' | 'CLOSED';
   closedUntilDay?: number;
@@ -44,12 +50,6 @@ export interface TestGridSize {
 export interface TestHeroHealth {
   current: number;
   max: number;
-}
-
-export interface TestPortalPreview {
-  ok: boolean;
-  oneWay: boolean;
-  reason: string | null;
 }
 
 export interface TestTokenAttribute {
@@ -123,42 +123,6 @@ export interface TestTerrainHex {
   terrain: string;
 }
 
-export interface TestQuestField {
-  border: { hex: { columnIndex: number; rowIndex: number }; objectKey: string }[];
-  terrain: TestTerrainHex[];
-  fog: TestHexCoordinates[];
-  exit?: TestHexCoordinates;
-  phase: string;
-  outcome: string | null;
-  position: TestHexCoordinates;
-  path: number[];
-  pathHexes: TestHexCoordinates[];
-  hintHex: TestHexCoordinates | null;
-  chest: TestHexCoordinates | null;
-  chestEmpty: boolean;
-  ground: { hex: TestHexCoordinates; itemKey: string; quantity: number }[];
-  stepCost: number;
-  backCost: number;
-  hexes: {
-    hex: TestHexCoordinates;
-    number: number | null;
-    hint: boolean;
-    footprint: boolean;
-    step: { cost: number; back: boolean } | null;
-  }[];
-}
-
-export interface TestGroundItem {
-  coordinates: TestHexCoordinates;
-  itemKey: string;
-  quantity: number;
-}
-
-export interface TestChest {
-  coordinates: TestHexCoordinates;
-  state: 'full' | 'empty';
-}
-
 export interface TestHexRouteOptions {
   beside?: boolean;
   throughSquads?: boolean;
@@ -176,53 +140,17 @@ export interface TestTokenRoute {
 
 export interface TestFogTile {
   coordinates: TestHexCoordinates;
-  distance: number;
   revealed: boolean;
 }
 
 export interface HexoflatTestApi {
-  prepareShieldStrike(openDirections?: boolean): Promise<void>;
-  prepareTrophyTarget(): Promise<void>;
-  prepareCritTarget(): Promise<void>;
-  forceUniqueDrops(): Promise<void>;
-  getBattleUniqueItems(): {
-    columnIndex: number;
-    rowIndex: number;
-    tokenId: string;
-    uniqueKey: string | null;
-    tokenType: string;
-    tier: string;
-    light: string | null;
-  }[];
-  getLastBattleStrike(): {
-    critical: boolean;
-    damageBeforeBlock: number;
-    damageDealt: number;
-  } | null;
-  getBattleTrophy(): {
-    corpses: { id: string; bonus: number }[];
-    items: {
-      hex: TestHexCoordinates;
-      itemKey: string;
-      amount: number;
-      token?: TestItemToken;
-    }[];
-  } | null;
-  getHarvest(): {
-    wood: number;
-    stone: number;
-    counts: Partial<Record<string, number>>;
-    pending: (TestHexCoordinates & { type: string; bonus: number })[];
-  };
   grantWillToken(bonus: number, mapTier?: TestTokenSpec['mapTier']): Promise<TestItemToken>;
   grantLegacyDeftHandsToken(bonus: number): Promise<TestItemToken>;
-  grantLegacySightToken(bonus: number): Promise<TestItemToken>;
   grantLegacySmartStepToken(every: number): Promise<TestItemToken>;
   grantLegacyWisdomToken(bonus: number): Promise<TestItemToken>;
   getPaidSteps(): number;
   findWorldStep(): TestHexCoordinates | null;
-  getFogTiles(center: TestHexCoordinates): TestFogTile[];
-  findFogStep(): TestHexCoordinates | null;
+  getFogTiles(): TestFogTile[];
   getKnowledge(): {
     current: number;
     capacity: number;
@@ -235,27 +163,26 @@ export interface HexoflatTestApi {
   prepareKnowledgeWorld(current: number, locationKey?: string): Promise<void>;
   setWill(current: number): void;
   setSkillRank(skillId: string, rank: number): void;
-  isSquadAt(coordinates: TestHexCoordinates): boolean;
   getWillSlotKey(): string;
   getKnowledgeRules(): { startingWill: number; capacity: number };
   isBoardReady(): boolean;
 
   isHeroMoving(): boolean;
   getHeroCoordinates(): TestHexCoordinates | null;
+  getHeroPlace(): TestHeroPlace | null;
+  findExploringStep(): TestHexCoordinates | null;
 
   getTileFraction(coordinates: TestHexCoordinates): TestTileFraction;
 
   getNeighbors(coordinates: TestHexCoordinates): TestHexCoordinates[];
+  getReachableNeighbors(coordinates: TestHexCoordinates): TestHexCoordinates[];
   countExistingNeighbours(coordinates: TestHexCoordinates): number;
 
   getDistance(from: TestHexCoordinates, to: TestHexCoordinates): number;
 
-  getTileHexobjectKey(coordinates: TestHexCoordinates): string | null;
-
   getExitTile(side: 'N' | 'S' | 'W' | 'E'): TestHexCoordinates | null;
 
   getImpassableTerrain(): TestTerrainHex[];
-  isTileImpassableTerrain(coordinates: TestHexCoordinates): boolean;
 
   getHeroHealth(): TestHeroHealth;
 
@@ -274,15 +201,11 @@ export interface HexoflatTestApi {
 
   getCurrentLocationKey(): string;
 
-  findTilesWithKey(key: string): TestHexCoordinates[];
-  findTilesWithKeyIn(locationKey: string, key: string): TestHexCoordinates[];
   getRenderStats(): TestRenderStats;
   getDelveEntrances(): Record<string, TestDelveEntrance>;
-  getSecretPathChoices(): { at: TestHexCoordinates; value: number; hint: boolean }[];
   findDelveStepOnServer(): Promise<TestHexCoordinates>;
   findSafeDelveStepOnServer(to: TestHexCoordinates): Promise<TestHexCoordinates | null>;
   pinDelveSeed(seed: string): Promise<void>;
-  solveDelveEntryPuzzle(): Promise<void>;
   findTilesWithKeyOnServer(key: string): Promise<TestServerToken[]>;
   getHeldMapId(): string | null;
 
@@ -300,81 +223,12 @@ export interface HexoflatTestApi {
   settleInventorySync(): Promise<void>;
   getInventorySyncStatus(): string;
   setHeroHealth(current: number): Promise<void>;
-  placeHexobjectNextToHero(key: string): Promise<TestHexCoordinates>;
   routeToTokenOnServer(key: string): Promise<TestTokenRoute>;
+  followRoute(route: TestHexCoordinates[]): Promise<void>;
   routeToHexOnServer(
     to: TestHexCoordinates,
     options?: TestHexRouteOptions,
   ): Promise<TestHexCoordinates[]>;
-  isBattleEngaged(): boolean;
-  finishBattle(outcome: 'victory' | 'defeat'): Promise<void>;
-  giveHeroTheTurn(will?: number): Promise<void>;
-  openBattleTask(): Promise<number>;
-  getBattleHands(): {
-    right: string | null;
-    left: string | null;
-    bag: string[];
-    will: number;
-  } | null;
-
-  getBattleCollect(): {
-    collecting: boolean;
-    outcome: string | null;
-    lootLeft: boolean;
-    heroHex: TestHexCoordinates | null;
-    heroFreeHexes: TestHexCoordinates[];
-    graves: {
-      columnIndex: number;
-      rowIndex: number;
-      examined: boolean;
-      standHexes: TestHexCoordinates[];
-    }[];
-    items: {
-      columnIndex: number;
-      rowIndex: number;
-      itemKey: string;
-      amount: number;
-      standHexes: TestHexCoordinates[];
-      besideHero: boolean;
-    }[];
-  } | null;
-
-  getBattleSnapshot(): {
-    round: number;
-    phase: string;
-    activeId: string;
-    order: string[];
-    draws: Record<string, number>;
-    turnWill: number;
-    reaction: { stage: 'block' | 'aim'; attackerId: string; defenderId: string } | null;
-    creatures: {
-      id: string;
-      side: string;
-      hp: number;
-      maxHp: number;
-      columnIndex: number;
-      rowIndex: number;
-    }[];
-    wounds: Record<string, TestHexCoordinates[]>;
-    heroDistances: Record<string, number>;
-    placedShields: number;
-    revealedShields: number;
-    heroFreeNeighbours: TestHexCoordinates[];
-    terrain: Record<string, number>;
-    terrainByHex: Record<string, string>;
-    aimOptions: TestHexCoordinates[];
-  } | null;
-  giveEnemyTheTurn(): Promise<void>;
-  crowdTheHero(adjacent?: number, far?: number): Promise<void>;
-  holdTheWindowOpen(extraMs: number): Promise<void>;
-  getBattleHexPoint(columnIndex: number, rowIndex: number): { x: number; y: number } | null;
-
-  previewPortalOpening(coordinates: TestHexCoordinates): TestPortalPreview;
-
-  getGroundItems(): TestGroundItem[];
-  getChests(): TestChest[];
-  isLootFlying(): boolean;
-  tryOpenChest(coordinates: TestHexCoordinates): Promise<void>;
   getTrader(key?: string): TestTrader | null;
   getListings(): ({ key: string; amount: number; unitPrice: number } | null)[];
   getOpenTrader(): string | null;
@@ -382,15 +236,12 @@ export interface HexoflatTestApi {
   setTrader(fixture: TestTraderFixture): Promise<void>;
   getQuests(): TestQuests;
   getQuestBoard(): TestQuestBoard | null;
-  followQuestApproach(route: TestHexCoordinates[]): Promise<void>;
   getOpenQuestBoard(): boolean;
   setQuests(fixture: TestQuestFixture): Promise<void>;
-  getQuestField(): TestQuestField | null;
-  getQuestHexPoint(columnIndex: number, rowIndex: number): { x: number; y: number } | null;
 }
 
 export interface TestRenderStats {
   liveApps: number;
   sharedTickerListeners: number;
-  heroTokenSettled: boolean | null;
+  tokensSettled: boolean | null;
 }

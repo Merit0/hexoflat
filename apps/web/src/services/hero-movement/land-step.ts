@@ -1,39 +1,63 @@
 import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { i18n } from '@/i18n';
+import { InvalidWorldResponseError } from '@/services/inventory/world-command-result';
 import { inventorySession } from '@/services/inventory/inventory-session';
+import { isRecoveredRefusal } from '@/services/world/held-map';
 import { useGameEventsStore } from '@/stores/game-events-store';
-import type { KnowledgeState } from '@hexoflat/engine/knowledge/state';
+import { useHeroToolStore } from '@/stores/hero-tool-store';
 
-export interface SteppingHero {
-  hero: { name?: string | null };
-  knowledge: KnowledgeState | null;
-  heroCoordinates: IHexCoordinates | null;
-  engageAmbush(engagement: ClientEngagement): void;
+interface SteppingHero {
+  hero: { name: string };
+  announceAmbush(): void;
 }
 
-const BLOCKED_STEP_CODES = ['BLOCKED', 'INVALID_STEP', 'UNREACHABLE', 'NO_WORLD'];
+const { t } = i18n.global;
+const blocked = () => t('moveBlocked.blockedTile');
+const inBattle = () => t('moveBlocked.inBattle');
+const effortGone = () => t('effort.gone');
+type RefusalMessage = { text: () => string; icon?: 'will' };
 
-export function isBlockedStep(code: string | undefined): boolean {
-  return BLOCKED_STEP_CODES.includes(code ?? '');
+const refusalMessages = new Map<string, RefusalMessage>([
+  ['BLOCKED', { text: blocked }],
+  ['INVALID_STEP', { text: () => t('moveBlocked.tooFar') }],
+  ['NOT_ON_EXIT', { text: blocked }],
+  ['NO_NEIGHBOUR', { text: blocked }],
+  ['BATTLE_OPEN', { text: inBattle }],
+  ['IN_COMBAT', { text: inBattle }],
+  ['INSUFFICIENT_WILL', { text: () => t('moveBlocked.noWill'), icon: 'will' }],
+  ['WILL_NOT_EMPTY', { text: effortGone }],
+  ['EFFORT_CHALLENGE_NOT_FOUND', { text: effortGone }],
+  ['IN_CAMPING', { text: effortGone }],
+]);
+
+const CONFLICT_CODES: ReadonlySet<string> = new Set(['REVISION_CONFLICT', 'conflict']);
+
+export function isStepConflict(code: string | undefined): boolean {
+  return code !== undefined && CONFLICT_CODES.has(code);
 }
 
-export function landStep(
+export function showStepRefusal(code: string | undefined): void {
+  if (isRecoveredRefusal(code) || inventorySession.status !== 'live' || isStepConflict(code))
+    return;
+  const message = refusalMessages.get(code ?? '');
+  useHeroToolStore().setActionMessage(
+    message?.text() ??
+      (code ? t('moveBlocked.refusedWithCode', { code }) : t('moveBlocked.refused')),
+    message?.icon,
+  );
+}
+
+export function announceConfirmedStep(
   hero: SteppingHero,
-  world: { cacheServedWorld(): void },
-  hex: IHexCoordinates,
+  at: Readonly<IHexCoordinates> | null,
   engagement: ClientEngagement | null,
 ): void {
-  hero.knowledge = inventorySession.knowledge;
-  hero.heroCoordinates = { ...hex };
-  if (engagement) hero.engageAmbush(engagement);
-  world.cacheServedWorld();
-}
-
-export function logWalk(hero: SteppingHero, stepsTaken: number): void {
-  const at = hero.heroCoordinates;
+  if (!at) throw new InvalidWorldResponseError('Missing confirmed step coordinates');
+  if (engagement) hero.announceAmbush();
   useGameEventsStore().push(
-    hero.hero.name ?? 'Hero',
-    `moved to [${at?.columnIndex}, ${at?.rowIndex}] by ${stepsTaken} step(s)`,
+    hero.hero.name,
+    `${t('battle.actionName.move')} [${at.columnIndex}, ${at.rowIndex}]`,
     'INFO',
   );
 }

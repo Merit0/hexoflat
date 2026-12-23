@@ -39,10 +39,11 @@ describe.skipIf(!inject('dbAvailable'))('trusted dimension boundaries (real Post
         aggregate: 'progress',
         expectedRevision: progress.revision,
         command: {
-          type: 'WORLD_TICK',
+          type: 'WORLD_TRAVEL',
           payload: {
             heroId,
-            ...onHeldMap('WORLD_TICK', spoof, progress.state),
+            via: { kind: 'exit' },
+            ...onHeldMap('WORLD_TRAVEL', spoof, progress.state),
           },
         },
       }),

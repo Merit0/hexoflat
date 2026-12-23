@@ -1,3 +1,4 @@
+import { exploreBoard } from '../world/exploration-test-setup';
 import { describe, expect, it } from 'vitest';
 import {
   applyCommand,
@@ -5,14 +6,13 @@ import {
   type HexEngineActionContext,
 } from '../commands/apply-command';
 import { serializeState, deserializeState, SnapshotChecksumError } from '../commands/snapshot';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { createKnowledgeState } from './state';
 import { KNOWLEDGE_RULES, effectiveWillCapacity, travelStepBudget, willCapacityOf } from './math';
-import { testGame } from '../world/game-boards-test-setup';
+import { testBoard, testGame } from '../world/game-boards-test-setup';
 
 function stateFixture(): HexEngineState {
-  const map = new HexMapBuilder(testGame()).name('world').width(3).height(3).build();
-  for (const tile of map.tiles) tile.isRevealed = true;
+  const map = testBoard({ id: 'world', width: 3, height: 3 });
+  exploreBoard(map);
   return {
     map,
     heroes: {},
@@ -64,9 +64,9 @@ describe('knowledge engine integration', () => {
     const state = stateFixture();
     state.knowledge!.current = 9;
     const snapshot = serializeState(state);
-    expect(deserializeState(snapshot, 0, testGame()).knowledge).toEqual(state.knowledge);
+    expect(deserializeState(snapshot, testGame()).knowledge).toEqual(state.knowledge);
     snapshot.knowledge = { ...snapshot.knowledge!, current: 10 };
-    expect(() => deserializeState(snapshot, 0, testGame())).toThrow(SnapshotChecksumError);
+    expect(() => deserializeState(snapshot, testGame())).toThrow(SnapshotChecksumError);
   });
   it('starts every hero full at the base capacity of 50', () => {
     expect(KNOWLEDGE_RULES.startingWill).toBeLessThanOrEqual(KNOWLEDGE_RULES.capacity);

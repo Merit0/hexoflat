@@ -1,54 +1,32 @@
-import { applyCommand } from '@hexoflat/engine';
-import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
-import type { BoardCrossing } from '@hexoflat/engine/hero-movement/board-crossing';
-import { portalLocation } from '@/services/world/portal-service';
-import {
-  installTravelledWorlds,
-  keepStaleAnswer,
-  travelOnServer,
-} from '@/services/world/served-world';
-import { holdsMap } from '@/services/world/held-map';
-import { routeToLocation } from '@/services/world/location-navigator';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { i18n } from '@/i18n';
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { useHeroStore } from '@/stores/hero-store';
+import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 
-export async function crossExitIfStanding(): Promise<boolean> {
-  const worldStore = useWorldMapStore();
-  const heroStore = useHeroStore();
-  const map = worldStore.map as HexMapModel | null;
-  const position = heroStore.heroCoordinates;
-  if (!map || !position) return false;
+export function useWorldCellClick(requestEffort: (target: IHexCoordinates) => Promise<void>) {
+  const world = useWorldMapStore();
+  const hero = useHeroStore();
+  let handlingClick = false;
 
-  const hero = heroStore.engineHeroState(position);
-  const { events } = applyCommand(
-    {
-      map,
-      heroes: { [hero.id]: hero },
-      location: portalLocation(worldStore.currentLocationKey, worldStore.currentMapId),
-    },
-    { type: 'CROSS_EXIT', payload: { heroId: hero.id, from: worldStore.currentLocationKey } },
-    worldStore.buildEngineContext(),
-  );
-  const exited = events.find((event) => event.type === 'BOARD_EXITED');
-  if (!exited) return false;
-
-  const crossing = exited.payload as BoardCrossing;
-  const result = await travelOnServer(
-    {
-      locationKey: worldStore.currentLocationKey,
-      mapId: worldStore.currentMapId ?? '',
-      from: position,
-    },
-    { kind: 'exit' },
-  );
-  if (!result.ok) return false;
-  if (!holdsMap(worldStore, result.mapId)) {
-    keepStaleAnswer(result);
-    return false;
-  }
-  installTravelledWorlds(result);
-  heroStore.heroCoordinates = { ...hero.coordinates };
-  worldStore.goToLocation(crossing.to);
-  await routeToLocation(crossing.to);
-  return true;
+  return async (target: IHexCoordinates): Promise<void> => {
+    const board = world.snapshot;
+    if (!board || !world.heroCell) return;
+    if (handlingClick || hero.isHeroMoving) {
+      useHeroToolStore().setActionMessage(i18n.global.t('moveBlocked.moving'));
+      return;
+    }
+    const isExplored = board.cells.some(
+      (cell) =>
+        cell.kind === 'revealed' && coordinateKey(cell.coordinates) === coordinateKey(target),
+    );
+    if (!isExplored) return;
+    handlingClick = true;
+    try {
+      await hero.moveHeroTo(target, requestEffort);
+    } finally {
+      handlingClick = false;
+    }
+  };
 }

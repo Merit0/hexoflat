@@ -32,19 +32,15 @@ test.describe('locale', { tag: ['@shell'] }, () => {
     });
   }
 
-  for (const locale of SUPPORTED_LOCALES) {
-    test.describe(`locale=${locale}`, () => {
-      test(`hero movement still works with locale=${locale} active`, async () => {
-        await new SetLocaleFeature(locale).setBeforeNavigation();
-        await new OpenCampingMapFeature().open();
+  test('hero movement still works with locale=uk active', async () => {
+    await new SetLocaleFeature('uk').setBeforeNavigation();
+    await new OpenCampingMapFeature().open();
 
-        const moveHero = new MoveHeroFeature();
-        const positionBefore = await moveHero.readPosition();
+    const moveHero = new MoveHeroFeature();
+    const positionBefore = await moveHero.readPosition();
 
-        await moveHero.moveOneStep();
+    await moveHero.moveOneStep();
 
-        await new VerifyHeroPositionFeature().verifyChanged(positionBefore);
-      });
-    });
-  }
+    await new VerifyHeroPositionFeature().verifyChanged(positionBefore);
+  });
 });

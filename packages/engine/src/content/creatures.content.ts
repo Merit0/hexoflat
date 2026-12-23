@@ -104,18 +104,11 @@ export const CREATURE_CONTENT = {
   [HEXOBJECT_KEYS.HERO]: {
     hexobjectKey: HEXOBJECT_KEYS.HERO,
     dimension: EDimension.EARTH,
-    groupType: EHexobjectGroup.CREATURE,
+    groupType: EHexobjectGroup.HERO,
     isInteractable: false,
     title: 'content.battle.hero.title',
     collision: EHexCollision.NONE,
     spritePath: '/hero-asssets/human-hex.png',
-    creature: {
-      name: 'content.battle.hero.title',
-      hp: 6,
-      hpMax: 6,
-      attack: 1,
-      faction: 'friendly',
-    },
   },
 
   [HEXOBJECT_KEYS.SKELETOR]: {

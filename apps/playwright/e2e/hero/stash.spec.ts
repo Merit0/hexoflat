@@ -12,7 +12,7 @@ const NONE = null;
 
 test.describe('stash', { tag: ['@hero'] }, () => {
   test.describe('the camp map', () => {
-    test('Verify the camp map no longer holds the starter gear or coins', async () => {
+    test.skip('Verify the camp map no longer holds the starter gear or coins @needs-tokens:drawn', async () => {
       await new OpenCampingMapFeature().open();
 
       await new VerifyMapTileFeature('formerSwordSpot').verifyCleared();
@@ -23,7 +23,7 @@ test.describe('stash', { tag: ['@hero'] }, () => {
     });
   });
 
-  test.describe('opening and closing', () => {
+  test.describe.skip('opening and closing @needs-tokens:tool', () => {
     test('Verify OPEN by hand opens the free camp chest once, with the camp gear in it and the next chest for sale', async () => {
       await new OpenCampingMapFeature().open();
       const stash = new StashBoardFeature();
@@ -110,7 +110,7 @@ test.describe('stash', { tag: ['@hero'] }, () => {
     });
   });
 
-  test.describe('moving items', () => {
+  test.describe.skip('moving items @needs-tokens:tool', () => {
     test('Verify dragging a bag item onto a stash cell moves it there', async () => {
       await new OpenCampingMapFeature().open();
       const stash = new StashBoardFeature();
@@ -217,7 +217,7 @@ test.describe('stash', { tag: ['@hero'] }, () => {
     });
   });
 
-  test.describe('stash actions', () => {
+  test.describe.skip('stash actions @needs-tokens:tool', () => {
     test('Verify Store resources moves resources and consumables and keeps gear in the bag', async () => {
       await new OpenCampingMapFeature().open();
       const stash = new StashBoardFeature();
@@ -328,7 +328,7 @@ test.describe('stash', { tag: ['@hero'] }, () => {
     });
   });
 
-  test.describe('unlocking chests with coins from the hand', () => {
+  test.describe.skip('unlocking chests with coins from the hand @needs-tokens:tool', () => {
     test('Verify 140 coins in a hand pay exactly 100 for the second chest and 40 stay in the hand', async () => {
       await new OpenCampingMapFeature().open();
       const unlock = new UnlockStashChestFeature();

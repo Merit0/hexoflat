@@ -3,18 +3,13 @@ import { createPinia, setActivePinia } from 'pinia';
 import type { HeroProfile } from '@hexoflat/engine/abstraction/hero-abstraction';
 import { EDimension } from '@hexoflat/engine/dimensions/dimensions';
 import { apiClient } from '@/api/client';
-import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
-import { ensurePresence } from '@/services/inventory/inventory-sync';
-import { fakePlaceHero, fakePresence, fakeStoredWorldOf } from '@/test-support/fake-player-server';
-import { fakeWorldSnapshot } from '@/test-support/fake-battle-fixtures';
-import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
-import { crossExitIfStanding } from '@/composables/use-board-crossing';
-import { usePortal } from '@/composables/use-portal';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
-import { useHeroInventoryStore } from './hero-inventory-store';
+import { fakePresence, fakeStoredWorldOf } from '@/test-support/fake-player-server';
+import { fakeWorldSnapshot } from '@/test-support/fake-session';
+import { fakeStandAt, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
+import { fakeConnector } from '@/test-support/fake-player-server';
 import { useHeroStore } from './hero-store';
 import { useWorldMapStore } from './world-map-store';
+import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
@@ -36,7 +31,7 @@ function seedStandingIn(locationKey: 'silesia' | 'cave') {
   seedFakeSession('hero-pos');
   fakeStandIn(locationKey);
   const world = fakeStoredWorldOf(locationKey)!;
-  return { mapId: world.mapId, projected: { ...world.heroCoordinates! } };
+  return { mapId: world.map.id, projected: { ...heroCellOf(world)! } };
 }
 
 afterEach(() => {
@@ -50,13 +45,12 @@ describe('where the hero stands after a map load', () => {
 
   it('MAPFIX-1 REQ-1: equals the server projection', () => {
     const { mapId, projected } = seedStandingIn('cave');
-    const hero = useHeroStore();
-    expect(hero.heroCoordinates).toBeNull();
+    expect(useWorldMapStore().heroCell).toBeNull();
 
     useWorldMapStore().bootstrapWorld();
 
     expect(useWorldMapStore().currentMapId).toBe(mapId);
-    expect(hero.heroCoordinates).toEqual(projected);
+    expect(useWorldMapStore().heroCell).toEqual(projected);
   });
 });
 
@@ -70,43 +64,15 @@ describe('where the hero stands after an arrival', () => {
 
   it('MAPFIX-1 REQ-2: equals the server projection after crossing a board edge', async () => {
     const world = useWorldMapStore();
-    const hero = useHeroStore();
-    const exit = world.map!.tiles.find((tile) => tile.exit === 'N')!;
-    await ensurePresence({ locationKey: 'silesia', mapId: world.currentMapId! });
-    fakePlaceHero(exit.coordinates);
-    hero.heroCoordinates = { ...exit.coordinates };
+    const { target, from } = fakeConnector('silesia', 'N');
+    fakeStandAt('silesia', from);
+    world.goToLocation('silesia');
 
-    expect(await crossExitIfStanding()).toBe(true);
+    expect(await world.stepOnServer(target)).toMatchObject({ ok: true, moved: true });
 
     expect(world.currentLocationKey).toBe('silesia-north');
     expect(fakePresence()?.locationKey).toBe('silesia-north');
-    expect(hero.heroCoordinates).toEqual(fakePresence()?.coordinates);
-  });
-
-  it('MAPFIX-1 REQ-2: equals the server projection after stepping through a portal', async () => {
-    vi.stubGlobal('navigator', { locks: { request: (_key: string, run: () => unknown) => run() } });
-    seedFakeSession('hero-pos', { will: 20, skills: { a_crest: 1, a_teleport: 6 } });
-    const hero = useHeroStore();
-    const world = useWorldMapStore();
-    hero.hero.id = 'hero-pos';
-    hero.loadKnowledge();
-    const inventory = useHeroInventoryStore();
-    inventory.hydrate();
-    inventory.putToInventory(HEXOBJECT_KEYS.RETURN_SCROLL, 1);
-    fakeStandIn('silesia');
-    world.goToLocation('silesia');
-    const target = getHexNeighbors(hero.heroCoordinates!).find((at) => {
-      const tile = world.map!.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
-      return tile?.terrain === 'ground' && !tile.tokenId && !tile.exit;
-    })!;
-    const portal = usePortal();
-    expect((await portal.openPortal(target)).ok).toBe(true);
-
-    expect((await portal.enterPortal()).ok).toBe(true);
-
-    expect(world.currentLocationKey).toBe('camping');
-    expect(fakePresence()?.locationKey).toBe('camping');
-    expect(hero.heroCoordinates).toEqual(fakePresence()?.coordinates);
+    expect(useWorldMapStore().heroCell).toEqual(fakePresence()?.coordinates);
   });
 });
 
@@ -129,9 +95,7 @@ describe('where the hero stands right after login', () => {
       Promise.resolve(
         (path === '/expeditions/current'
           ? { expeditionId: 'exp-pos', blobs: {} }
-          : path === '/player/quest'
-            ? { quest: null }
-            : fakeWorldSnapshot()) as never,
+          : fakeWorldSnapshot()) as never,
       ),
     );
     fetchHeroMock.mockResolvedValue(FAKE_HERO);
@@ -141,11 +105,11 @@ describe('where the hero stands right after login', () => {
     expect(await hero.getHero()).toBe(true);
 
     expect(world.currentMapId).toBeNull();
-    expect(hero.heroCoordinates).toBeNull();
+    expect(useWorldMapStore().heroCell).toBeNull();
 
     world.bootstrapWorld();
 
     expect(world.currentMapId).toBe(mapId);
-    expect(hero.heroCoordinates).toEqual(projected);
+    expect(useWorldMapStore().heroCell).toEqual(projected);
   });
 });

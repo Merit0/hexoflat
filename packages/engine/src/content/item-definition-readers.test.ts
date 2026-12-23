@@ -1,21 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { EHexobjectGroup, ETokenType } from '../abstraction/hexobject-abstraction';
 import type { InventoryItem } from '../abstraction/inventory-abstraction';
-import { createContext } from '../commands/command-test-context';
-import { EHexActionType } from '../enums/hex-action-type';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import { resolveActions } from '../game-resolvers/interactions-resolver';
 import { inventoryLightNameOf } from '../inventory/item-queries';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
-import { ACTION_STARTERS } from '../registry/action-starters-registry';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { sampleToken } from '../tokens/token-test-setup';
 import { resolveEquipCompatibility } from '../utils/inventory/equip-compatibility';
 import { resolveItemTooltip } from '../utils/inventory/item-tooltip';
 import { resolveInventoryView } from '../utils/inventory/traits-resolver';
-import type { THeroToolKey } from './equipment.content';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { putTestToken, testGame } from '../world/game-boards-test-setup';
+import { fixtureTokenId } from '../world/token-ids-test-setup';
 
 const { SWORD, SHIELD, AXE, PICKAXE, HAND, TREE, ROCK } = HEXOBJECT_KEYS;
 const GEAR = [SWORD, SHIELD, AXE, PICKAXE] as const;
@@ -31,29 +25,6 @@ const ITEMS: Record<(typeof GEAR)[number] | typeof HAND, InventoryItem> = {
   [PICKAXE]: itemOf(PICKAXE, EHexobjectGroup.TOOL),
   [HAND]: itemOf(HAND, EHexobjectGroup.TOOL),
 };
-
-function tileWith(objectKey: THexobjectKey) {
-  const map = new HexMapBuilder(testGame()).name('readers').width(1).height(1).build();
-  const tile = map.tiles[0];
-  putTestToken(
-    map,
-    tile,
-    HexObjectFactory.create(fixtureTokenId(objectKey, tile.coordinates), objectKey),
-  );
-  return { map, tile };
-}
-
-function start(action: EHexActionType, objectKey: THexobjectKey, tool: THeroToolKey) {
-  const ctx = createContext();
-  const { map, tile } = tileWith(objectKey);
-  const result = ACTION_STARTERS[action](tile, tool, 0, {
-    ...ctx,
-    map,
-    now: 0,
-    inventory: { current: undefined, events: [] },
-  });
-  return { result, ctx };
-}
 
 describe('LG5d characterization: equip slot readers', () => {
   it.each([
@@ -122,29 +93,6 @@ describe('LG5d characterization: cut and mine readers', () => {
       target,
     );
     expect(resolveActions(tool, object).map((action) => action.actioType)).toEqual(actions);
-  });
-
-  it.each([
-    [EHexActionType.CUT, TREE, AXE, null],
-    [EHexActionType.CUT, TREE, PICKAXE, 'Need a tool: axe'],
-    [EHexActionType.CUT, TREE, SWORD, 'Need a tool: axe'],
-    [EHexActionType.CUT, TREE, HAND, 'Need a tool: axe'],
-    [EHexActionType.MINE, ROCK, PICKAXE, null],
-    [EHexActionType.MINE, ROCK, AXE, 'Need a tool: pickaxe'],
-    [EHexActionType.MINE, ROCK, HAND, 'Need a tool: pickaxe'],
-  ] as const)('%s %s with %s refuses with %s', (action, target, tool, message) => {
-    const { result } = start(action, target, tool);
-    if (message === null) expect(result.ok).toBe(true);
-    else expect(result).toEqual({ ok: false, message });
-  });
-
-  it.each([
-    [EHexActionType.CUT, TREE, AXE],
-    [EHexActionType.MINE, ROCK, PICKAXE],
-    [EHexActionType.MINE, HEXOBJECT_KEYS.MOUNTAIN, PICKAXE],
-  ] as const)('%s %s with %s wears the tool by 0.1', (action, target, tool) => {
-    const { ctx } = start(action, target, tool);
-    expect(ctx.heroToolStore.consumeDurability).toHaveBeenCalledWith(0.1);
   });
 });
 

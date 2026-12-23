@@ -1,9 +1,6 @@
-import { tokenOn } from '@hexoflat/engine/world/token-commands';
-import type { DomainEvent } from '@hexoflat/engine/commands/types';
 import {
   forgetAllServerWorlds,
-  cacheServerWorld,
-  openClientWorld,
+  rememberServerWorld,
   wasEvicted,
 } from '@/services/player/world-sync';
 import {
@@ -13,47 +10,30 @@ import {
   type WorldCommandResult,
 } from '@/services/inventory/inventory-sync';
 import {
-  installTravelledWorlds,
   readCachedWorld,
   type ServerStepOutcome,
   type WalkCommand,
 } from '@/services/world/served-world';
-import { takeServerBattleView } from '@/services/battle/battle-server';
-import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
-import { defineStore } from 'pinia';
-import HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
-import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
-import { HexTileModel } from '@hexoflat/engine/map/models/hex-tile-model';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { useHeroStore } from '@/stores/hero-store';
-import { useGameEventsStore } from '@/stores/game-events-store';
-import { useGatheringStore } from '@/stores/gathering-store';
-import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
-import type { BoardDescriptor } from '@hexoflat/engine/boards/board-descriptors';
 import {
-  isViewingOtherWorldLocation,
-  navigateToLocation,
-  routeToLocation,
-} from '@/services/world/location-navigator';
-import { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
-import type { HexEngineActionContext } from '@hexoflat/engine';
-import type { IWorldMapPort } from '@hexoflat/engine/abstraction/abstract-action';
-import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
-import { tileDirtyTracker } from '@/render/tile-dirty-tracker';
-import { getStream } from '@/services/rng/world-rng';
-import { worldLoop } from '@/services/world/world-loop';
+  InvalidBoardSnapshotError,
+  applyHeldUpdate,
+  heroCellOn,
+  type BoardSnapshot,
+  type HeldBoardUpdate,
+} from '@/services/world/board-snapshot';
+import { holdsPlace } from '@/services/world/held-map';
+import { defineStore } from 'pinia';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { useHeroStore } from '@/stores/hero-store';
+import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import { heldLocationKey } from '@/services/world/presence-location';
 
-import { useBattleStore } from '@/stores/battle-store';
-import { initialLocationKey, servedEngagement } from '@/stores/world-map-store-helpers';
-import { inventorySession } from '@/services/inventory/inventory-session';
+import { initialLocationKey, isHeroEngaged } from '@/stores/world-map-store-helpers';
+import { inventorySession, LOCAL_HERO_ID } from '@/services/inventory/inventory-session';
 
 import {
   applyWorldResultAction,
   refetchWorldAction,
-  serverTickAction,
-  serverWorldJsonOfHost,
   walkOnServerAction,
 } from '@/stores/server-world-actions';
 import {
@@ -62,7 +42,6 @@ import {
   type MapSwap,
   type WorldLoadError,
 } from '@/stores/active-map-swap';
-import { respawnHeroAtCampingAction } from '@/stores/camp-respawn-action';
 import { isUnsupportedSave } from '@/services/player/save-load-error';
 
 const locationReloads = new Map<LocationKey, Promise<boolean>>();
@@ -73,145 +52,27 @@ function cachedSwapOf(locationKey: LocationKey, unsupportedSave = false): MapSwa
   }
   const served = readCachedWorld(locationKey);
   if (!served) return { kind: 'missing', locationKey };
-  try {
-    return { kind: 'served', locationKey, served: openClientWorld(served) };
-  } catch {
-    return { kind: 'missing', locationKey };
-  }
+  return { kind: 'served', served };
 }
 
 export const useWorldMapStore = defineStore('world-map-store', {
   state: () => ({
-    map: null as HexMapModel | null,
-    descriptor: null as BoardDescriptor | null,
+    snapshot: null as BoardSnapshot | null,
+    descriptor: null as BoardSnapshot['descriptor'],
     woodCollected: 0,
 
     currentLocationKey: initialLocationKey(),
     currentMapId: null as string | null,
     worldLoadError: null as WorldLoadError | null,
-
-    // Bumped whenever dirtyTileIds gains entries — the render layer watches
-    // this (cheap, shallow) instead of deep-watching the tiles array itself.
-    dirtyTick: 0,
   }),
 
   getters: {
     worldLoadFailed: (state): boolean => state.worldLoadError !== null,
+    heroCell: (state): Readonly<IHexCoordinates> | null => heroCellOn(state.snapshot),
+    engaged: (state): boolean => isHeroEngaged(state.snapshot?.engagement),
   },
 
   actions: {
-    /**
-     * Builds the port context @hexoflat/engine's applyCommand needs. The
-     * `worldMap` port reads whether a battle is open from battle-store;
-     * navigation (goToLocation) stays here — tracked
-     * follow-up debt per docs/MIGRATION-PLAN.md Phase 2 (staged scope) to
-     * move this off Pinia stores entirely.
-     */
-    buildEngineContext(): HexEngineActionContext {
-      const battleStore = useBattleStore();
-      const worldMap: IWorldMapPort = {
-        get combatActive() {
-          return battleStore.inBattle;
-        },
-      };
-
-      return {
-        heroToolStore: useHeroToolStore(),
-        hero: useHeroStore(),
-        gathering: useGatheringStore(),
-        events: useGameEventsStore(),
-        worldMap,
-        navigate: (locationKey) => navigateToLocation(locationKey),
-      };
-    },
-
-    rng(label: string) {
-      return getStream(label);
-    },
-
-    markTileDirty(coordinates: IHexCoordinates) {
-      tileDirtyTracker.add(coordinates);
-      this.dirtyTick += 1;
-    },
-
-    markTilesDirty(coordinatesList: IHexCoordinates[]) {
-      if (!coordinatesList.length) return;
-      tileDirtyTracker.addMany(coordinatesList);
-      this.dirtyTick += 1;
-    },
-
-    markAllTilesDirty() {
-      if (!this.map) return;
-      tileDirtyTracker.addMany(this.map.tiles.map((t) => t.coordinates));
-      this.dirtyTick += 1;
-    },
-
-    // Called once per render flush by the tiles-layer watcher — hands over
-    // the accumulated ids and clears them so the next mutation starts fresh.
-    consumeDirtyTileIds(): Set<string> {
-      return tileDirtyTracker.consume();
-    },
-
-    async executeHexAction(
-      tile: HexTileModel,
-      actionType: EHexActionType,
-      toolKey: THeroToolKey,
-    ): Promise<{ ok: boolean; message?: string; events: DomainEvent[] }> {
-      if (!this.map) return { ok: false, message: 'No active map.', events: [] };
-
-      const events = await useHeroStore().startHexAction({
-        type: 'START_HEX_ACTION',
-        payload: {
-          heroId: useHeroStore().hero.id,
-          coordinates: tile.coordinates,
-          actionType,
-          toolKey,
-          now: Date.now(),
-        },
-      });
-      this.markTileDirty(tile.coordinates);
-
-      if (!events) return { ok: false, message: 'Will is unavailable.', events: [] };
-      if (events.some((e) => e.type === 'HEX_ACTION_STARTED')) {
-        return { ok: true, events };
-      }
-
-      const rejected = events.find((e) => e.type === 'HEX_ACTION_START_REJECTED') as
-        { type: 'HEX_ACTION_START_REJECTED'; payload: { message: string } } | undefined;
-
-      return { ok: false, message: rejected?.payload.message, events };
-    },
-
-    getTileAt(coords: IHexCoordinates): HexTileModel | null {
-      return (
-        (this.map as HexMapModel | null)?.tiles.find(
-          (tile) =>
-            tile.coordinates.columnIndex === coords.columnIndex &&
-            tile.coordinates.rowIndex === coords.rowIndex,
-        ) ?? null
-      );
-    },
-
-    getTileToken(tile: Pick<HexTileModel, 'tokenId' | 'coveredTokenId'> | null | undefined) {
-      return tile && this.map ? tokenOn(this.map as HexMapModel, tile) : null;
-    },
-
-    hasGraveMarker() {
-      if (!this.map) return false;
-      const map = this.map as HexMapModel;
-      return map.tiles.some((tile) => tokenOn(map, tile)?.hexobjectKey === HEXOBJECT_KEYS.GRAVE);
-    },
-
-    async respawnHeroAtCamping(result: WorldCommandResult) {
-      await respawnHeroAtCampingAction(this, result, {
-        events: useGameEventsStore(),
-        battle: useBattleStore(),
-        installTravel: installTravelledWorlds,
-        isViewingOtherWorldLocation,
-        routeToLocation,
-      });
-    },
-
     bootstrapWorld() {
       const heroStore = useHeroStore();
 
@@ -242,22 +103,36 @@ export const useWorldMapStore = defineStore('world-map-store', {
       let request = locationReloads.get(locationKey);
       if (!request) {
         request = reloadWorldDocument(locationKey)
-          .then(() => false, isUnsupportedSave)
+          .then(
+            () => false,
+            (error: unknown) => {
+              if (error instanceof InvalidBoardSnapshotError) throw error;
+              return isUnsupportedSave(error);
+            },
+          )
           .finally(() => locationReloads.delete(locationKey));
         locationReloads.set(locationKey, request);
       }
-      return request.then((unsupportedSave) => {
-        const applied = ticket.latest();
-        if (applied) this.swapMap(cachedSwapOf(locationKey, unsupportedSave));
-        ticket.settle();
-        return applied;
-      });
+      return request
+        .then(
+          (unsupportedSave) => {
+            const applied = ticket.latest();
+            if (applied) this.swapMap(cachedSwapOf(locationKey, unsupportedSave));
+            return applied;
+          },
+          (error: unknown) => {
+            if (!(error instanceof InvalidBoardSnapshotError)) throw error;
+            if (ticket.latest()) this.failWorldLoad(locationKey);
+            return false;
+          },
+        )
+        .finally(() => ticket.settle());
     },
 
-    failWorldLoad() {
+    failWorldLoad(locationKey?: LocationKey) {
       this.swapMap({
         kind: 'missing',
-        locationKey: this.currentLocationKey,
+        locationKey: locationKey ?? this.currentLocationKey,
         unsupportedSave: this.worldLoadError === 'unsupported-save',
       });
     },
@@ -265,11 +140,6 @@ export const useWorldMapStore = defineStore('world-map-store', {
     swapMap(swap: MapSwap) {
       swapActiveMap(this, swap, {
         hero: useHeroStore(),
-        restoreBattle: (engagement) =>
-          useBattleStore().restore(
-            servedEngagement(engagement, this.map as HexMapModel | null, inventorySession.heroId),
-            takeServerBattleView(),
-          ),
       });
     },
 
@@ -280,7 +150,7 @@ export const useWorldMapStore = defineStore('world-map-store', {
       const target = locationKey ?? this.currentLocationKey;
       const ticket = claimMapSwap();
       try {
-        if (inventorySession.unsupportedSave) {
+        if (inventorySession.status === 'offline' && inventorySession.heroId !== LOCAL_HERO_ID) {
           await startPlayerSession(inventorySession.heroId);
           if (ticket.latest()) this.goToLocation(heldLocationKey() ?? target);
           return;
@@ -296,23 +166,16 @@ export const useWorldMapStore = defineStore('world-map-store', {
       }
     },
 
-    serverWorldJson(engagement?: ClientEngagement | null): string | null {
-      const held = engagement === undefined ? (useBattleStore().engagement ?? null) : engagement;
-      return serverWorldJsonOfHost(this, useHeroStore().heroCoordinates, held);
-    },
-
     stepOnServer(coordinates: IHexCoordinates): Promise<ServerStepOutcome> {
-      return this.walkOnServer({ type: 'WORLD_STEP', payload: { target: coordinates } });
+      return this.walkOnServer({ type: 'WORLD_MOVE_TO', payload: { target: coordinates } });
     },
 
     walkOnServer(command: WalkCommand): Promise<ServerStepOutcome> {
       return walkOnServerAction(this, useHeroStore(), command);
     },
 
-    cacheServedWorld(engagement?: ClientEngagement | null) {
-      if (!this.currentMapId) return;
-      const json = this.serverWorldJson(engagement);
-      if (json) cacheServerWorld(this.currentLocationKey, json);
+    cacheServedWorld() {
+      if (this.snapshot) rememberServerWorld(this.snapshot);
     },
 
     refetchWorld() {
@@ -323,25 +186,15 @@ export const useWorldMapStore = defineStore('world-map-store', {
       applyWorldResultAction(this, useHeroStore(), result);
     },
 
-    serverTick() {
-      return serverTickAction(this, useHeroStore());
-    },
-
-    startWorldLoop() {
-      worldLoop.start(() => {
-        if (!this.map || !this.currentMapId) return;
-        void this.serverTick();
-      });
-    },
-
-    stopWorldLoop() {
-      worldLoop.stop();
+    applyBoardProjection(update: HeldBoardUpdate) {
+      if (this.snapshot && holdsPlace(this, update.place)) {
+        this.swapMap({ kind: 'updated', served: applyHeldUpdate(this.snapshot, update) });
+      }
     },
 
     clearAllWorlds() {
       forgetAllServerWorlds();
       this.swapMap({ kind: 'cleared' });
-      useBattleStore().close();
     },
   },
 });

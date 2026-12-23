@@ -206,12 +206,12 @@ export const SILESIA_BOARD = {
 
 ## Частина 5 — Що лишається від графового генератора
 
-| Що                                                                                                         | Де зараз                                                           | Де після C0                                | Для чого                                       |
-| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------ | ---------------------------------------------- |
-| Seeded RNG з підпотоками, `rngState` у snapshot, `world-rng.ts` (`reseedWorld`/`getWorldSeed`/`getStream`) | `utils/random-seeded.ts`, `apps/web/src/services/rng/world-rng.ts` | там само                                   | свіжий сид для кожної нової карти, детермінізм |
-| `BOARD_COLUMNS = 18`, `BOARD_ROWS = 17` (заміряно в браузері)                                              | `generators/world-map-v2/board-size.ts`                            | `packages/engine/src/boards/board-size.ts` | рамка дошки                                    |
-| `boardSeed`, `attemptSeed`, `GENERATION_VERSION`                                                           | `generators/world-map-v2/board-seed.ts`                            | `packages/engine/src/boards/board-seed.ts` | сид і повторні спроби збирання                 |
-| `hexLineAxial`                                                                                             | `generators/world-map-v2/embedder/hex-line.ts`                     | `packages/engine/src/utils/hex-line.ts`    | двері між зонами                               |
+| Що                                                            | Де зараз                                       | Де після C0                                | Для чого                                       |
+| ------------------------------------------------------------- | ---------------------------------------------- | ------------------------------------------ | ---------------------------------------------- |
+| Seeded RNG з підпотоками, `rngState` у snapshot               | `utils/random-seeded.ts`                       | там само                                   | свіжий сид для кожної нової карти, детермінізм |
+| `BOARD_COLUMNS = 18`, `BOARD_ROWS = 17` (заміряно в браузері) | `generators/world-map-v2/board-size.ts`        | `packages/engine/src/boards/board-size.ts` | рамка дошки                                    |
+| `boardSeed`, `attemptSeed`, `GENERATION_VERSION`              | `generators/world-map-v2/board-seed.ts`        | `packages/engine/src/boards/board-seed.ts` | сид і повторні спроби збирання                 |
+| `hexLineAxial`                                                | `generators/world-map-v2/embedder/hex-line.ts` | `packages/engine/src/utils/hex-line.ts`    | двері між зонами                               |
 
 Усе інше в `generators/world-map-v2/` і старий план видаляються у C0.
 
@@ -231,7 +231,7 @@ export const SILESIA_BOARD = {
 | `packages/engine/src/generators/world-map-v2/board-seed.ts` (+ тест)        | `packages/engine/src/boards/board-seed.ts` |
 | `packages/engine/src/generators/world-map-v2/embedder/hex-line.ts` (+ тест) | `packages/engine/src/utils/hex-line.ts`    |
 
-**Лишається на місці, не чіпати:** seeded RNG (`utils/random-seeded.ts`, `apps/web/src/services/rng/world-rng.ts`, `rngState` у snapshot, переведені виклики в сторах, `apps/api/src/game/scenario-state.service.ts`).
+**Лишається на місці, не чіпати:** seeded RNG (`utils/random-seeded.ts`, `rngState` у snapshot, переведені виклики в сторах, `apps/api/src/game/scenario-state.service.ts`).
 
 **Видаляється:** решта `packages/engine/src/generators/world-map-v2/` (граматики, селектор, `branch-outcome`, лінтер графа, `region-topology`, `generate-region-graph`, `embedded-board`, `graph-utils`, увесь `embedder/` крім `hex-line`, разом із незавершеною роботою G2b), `docs/WORLD-MAP-GENERATOR-V2-PLAN.md` (історія — `git show 9be98c5:docs/WORLD-MAP-GENERATOR-V2-PLAN.md`), і будь-які незакомічені залишки стенда зразків, якщо вони є в робочій копії.
 
@@ -263,8 +263,7 @@ foundation the new plan needs. Game behaviour must not change.
    packages/engine/package.json, world-map-v2 entries in .prettierignore — remove them.
 5. Do NOT touch the seeded RNG: packages/engine/src/utils/random-seeded.ts and its test and
    exports, rngState in commands/apply-command.ts and commands/snapshot.ts,
-   apps/web/src/services/rng/world-rng.ts, the named-substream call sites in combat-store,
-   hero-inventory-store and world-map-store (including worldSeed / reseedWorld), and
+   the named-substream call sites in combat-store, hero-inventory-store and world-map-store, and
    apps/api/src/game/scenario-state.service.ts.
 6. Remove any now-dead export or import that pointed at deleted files.
 

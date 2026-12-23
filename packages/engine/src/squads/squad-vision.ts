@@ -1,4 +1,4 @@
-import { BATTLE_CREATURES } from '../battle/battle-catalogue';
+import { SQUAD_MEMBERS } from '../content/squad-members.content';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { getPrototype } from '../content/content-accessors';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -6,7 +6,7 @@ import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { hexDistance } from '../utils/hex-utils';
 
 export function squadVisionRange(members: readonly string[]): number {
-  return Math.max(0, ...members.map((kind) => BATTLE_CREATURES[kind]?.visionRange ?? 0));
+  return Math.max(0, ...members.map((kind) => SQUAD_MEMBERS[kind]?.visionRange ?? 0));
 }
 
 export function squadWatchRadius(

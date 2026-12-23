@@ -23,7 +23,7 @@ export function transitionRejection(
     state.map,
     tile,
     state.heroes[heroId]?.coordinates ?? null,
-    !!(state.battle || state.engagement),
+    !!state.engagement,
     actionType,
     toolKey as THeroToolKey,
     actionType === EHexActionType.ENTER,

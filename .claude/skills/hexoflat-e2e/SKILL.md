@@ -57,7 +57,7 @@ Waiting for the board specifically: the canvas exposes `data-ready` once `onBoar
 
 Run a subset with `sh scripts/pre-push-e2e.sh e2e/<group>/<spec>.spec.ts` (own ports 3101/5273; it starts Postgres only if it was not running and stops only what it started). The script and the Playwright webServer build `packages/engine` first; a direct `playwright test` against a reused web server does not.
 
-Groups, tags, the slow suite, impact selection, pre-push and CI: `references/running.md`.
+Full regression: `pnpm test:all`. Groups, tags, the two runs, pre-push and CI: `references/running.md`.
 
 ## Messages about events: only the general warning banner (Oleh, 2026-11-14)
 
@@ -66,30 +66,29 @@ Groups, tags, the slow suite, impact selection, pre-push and CI: `references/run
 
 ## Where things live (`apps/playwright/`)
 
-| Path                                             | What                                                       |
-| ------------------------------------------------ | ---------------------------------------------------------- |
-| `e2e/<group>/`, `e2e/slow/<group>/`              | specs (`auth`, `board`, `camp`, `combat`, `hero`, `shell`) |
-| `src/features/`, `src/pages/`, `src/components/` | the layers                                                 |
-| `src/fixtures/`                                  | `@fixtures`; `src/api/` talks to the API                   |
-| `impact-map.ts`, `scripts/`                      | impact selection                                           |
-| `apps/web/src/e2e/`                              | hooks behind `window.__HEXOFLAT_TEST__`                    |
+| Path                                             | What                                     |
+| ------------------------------------------------ | ---------------------------------------- |
+| `e2e/<group>/`                                   | specs; the folder is the group tag       |
+| `src/features/`, `src/pages/`, `src/components/` | the layers                               |
+| `src/fixtures/`                                  | `@fixtures`; `src/api/` talks to the API |
+| `apps/web/src/e2e/`                              | hooks behind `window.__HEXOFLAT_TEST__`  |
 
 ## Topics: read on demand
 
 Read only the file of the topic you touch. Paths are relative to this skill.
 
-| Topic                                  | File                        | Read when                                                                              |
-| -------------------------------------- | --------------------------- | -------------------------------------------------------------------------------------- |
-| Test hooks and dev grants              | `references/hooks.md`       | you need a game state a test cannot reach cheaply, or a shop/token hook                |
-| Groups, impact selection, pre-push, CI | `references/running.md`     | you add a spec or folder, change tags, slow specs, CI or pre-push; also cleaning users |
-| Hero on the server                     | `references/server-hero.md` | a spec depends on hero reset, server state or reload                                   |
-| Active boards                          | `references/boards.md`      | a spec changes board, map, battle or quest canvas                                      |
-| Battle specs                           | `references/battle.md`      | you write or fix a battle or collection spec                                           |
-| Stash and shop specs                   | `references/stash-shop.md`  | you write or fix a stash or shop spec                                                  |
-| Quest and loot specs                   | `references/quests-loot.md` | you write or fix quest board, Seeker or loot chest specs                               |
-| Token and equipment specs              | `references/equipment.md`   | you write or fix token or attribute specs                                              |
-| Dimension lifecycle specs              | `references/dimensions.md`  | you write or fix a dimension spec                                                      |
-| Delve and effort specs                 | `references/delves.md`      | you write or fix a delve or effort step spec                                           |
+| Topic                      | File                        | Read when                                                                  |
+| -------------------------- | --------------------------- | -------------------------------------------------------------------------- |
+| Test hooks and dev grants  | `references/hooks.md`       | you need a game state a test cannot reach cheaply, or a shop/token hook    |
+| Groups, runs, pre-push, CI | `references/running.md`     | you add a spec or folder, change tags, CI or pre-push; also cleaning users |
+| Hero on the server         | `references/server-hero.md` | a spec depends on hero reset, server state or reload                       |
+| Active boards              | `references/boards.md`      | a spec changes board, map, battle or quest canvas                          |
+| Battle specs               | `references/battle.md`      | you restore the deleted battle specs                                       |
+| Stash and shop specs       | `references/stash-shop.md`  | you write or fix a stash or shop spec                                      |
+| Quest and loot specs       | `references/quests-loot.md` | you write or fix quest board, Seeker or loot chest specs                   |
+| Token and equipment specs  | `references/equipment.md`   | you write or fix token or attribute specs                                  |
+| Dimension lifecycle specs  | `references/dimensions.md`  | you write or fix a dimension spec                                          |
+| Delve and effort specs     | `references/delves.md`      | you write or fix a delve or effort step spec                               |
 
 ## Checklist before finishing
 

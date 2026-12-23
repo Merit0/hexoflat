@@ -1,3 +1,5 @@
+import { reachTreeOf } from '@/services/world/board-snapshot';
+import { tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { createApp, defineComponent, nextTick, onMounted, ref, watch, type Ref } from 'vue';
@@ -6,8 +8,8 @@ import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
 import { apiClient } from '@/api/client';
 import { forgetServerWorld } from '@/services/player/world-sync';
-import { fakePlaceHero, fakePresence } from '@/test-support/fake-player-server';
-import { fakeWorldSnapshot } from '@/test-support/fake-battle-fixtures';
+import { fakePlaceHero, fakePresence, fakeStoredWorldOf } from '@/test-support/fake-player-server';
+import { fakeWorldSnapshot } from '@/test-support/fake-session';
 import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { usePresenceRoute } from '@/composables/use-presence-route';
 import type { WorldCommandResult } from '@/services/inventory/inventory-sync';
@@ -52,7 +54,7 @@ function start() {
 function countMapSwaps(world: ReturnType<typeof useWorldMapStore>) {
   const swaps = { count: 0 };
   watch(
-    () => world.map,
+    () => world.snapshot,
     () => {
       swaps.count += 1;
     },
@@ -64,9 +66,11 @@ function countMapSwaps(world: ReturnType<typeof useWorldMapStore>) {
 function replayedAnswer(mapId: string): WorldCommandResult {
   return {
     ok: true,
+    reach: reachTreeOf([]),
     replayed: true,
     mapId,
-    tileDiffs: [],
+    revealed: [],
+    hero: null,
     events: [],
     effects: [],
     engagement: null,
@@ -77,8 +81,8 @@ function replayedAnswer(mapId: string): WorldCommandResult {
 
 function freeNeighbours(map: HexMapModel, from: { columnIndex: number; rowIndex: number }) {
   return getHexNeighbors(from).filter((at) => {
-    const tile = map.tiles.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
-    return tile?.terrain === 'ground' && !tile.tokenId && !tile.exit;
+    const tile = map.cells.find((t) => coordinateKey(t.coordinates) === coordinateKey(at));
+    return tile?.cellType === 'ground' && !tokenIdOn(map, tile) && !tile.mapConnector;
   });
 }
 
@@ -103,20 +107,23 @@ describe('REQ-2: overlapping map swaps, the latest request wins', () => {
     const retry = world.retryWorldLoad();
     fakeStandIn('camping');
     world.goToLocation('camping');
-    const shown = world.map;
+    const shown = world.snapshot;
     gate.resolve();
     await retry;
 
     expect(world.currentLocationKey).toBe('camping');
-    expect(world.map).toBe(shown);
+    expect(world.snapshot).toBe(shown);
   });
 
   it('keeps the second of two refetched maps when the first answer arrives last', async () => {
-    const { world, hero } = start();
+    const { world } = start();
     fakeStandIn('silesia');
     world.goToLocation('silesia');
     const mapId = world.currentMapId!;
-    const [older, newer] = freeNeighbours(world.map as HexMapModel, fakePresence()!.coordinates);
+    const [older, newer] = freeNeighbours(
+      fakeStoredWorldOf('silesia')!.map,
+      fakePresence()!.coordinates,
+    );
     const first = deferred<unknown>();
     const second = deferred<unknown>();
     vi.mocked(apiClient.get)
@@ -132,7 +139,7 @@ describe('REQ-2: overlapping map swaps, the latest request wins', () => {
     first.resolve(fakeWorldSnapshot());
     await settle();
 
-    expect(hero.heroCoordinates).toEqual(newer);
+    expect(useWorldMapStore().heroCell).toEqual(newer);
   });
 });
 

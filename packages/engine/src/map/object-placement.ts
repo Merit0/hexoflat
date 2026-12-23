@@ -7,13 +7,12 @@ import { pickRandom, type RandomNumberGenerator } from '../utils/random';
 import type { IHexCoordinates } from './interfaces/hex-tile-config-interface';
 import type HexMapModel from './models/hex-map-model';
 import type { HexTileModel } from './models/hex-tile-model';
-import { placeToken, removeToken } from '../world/token-commands';
-import { tokenOn } from '../world/token-commands';
+import { tokenIdOn } from '../world/token-commands';
+import { croupierOf } from '../world/game-boards';
 
 export type ObjectPlacement =
   | { strategy: 'random-empty'; random: RandomNumberGenerator }
-  | { strategy: 'empty'; coordinates: IHexCoordinates }
-  | { strategy: 'replace'; coordinates: IHexCoordinates; expectedObjectKey: THexobjectKey };
+  | { strategy: 'empty'; coordinates: IHexCoordinates };
 
 export interface PlacementRestrictions {
   occupied?: readonly IHexCoordinates[];
@@ -21,16 +20,12 @@ export interface PlacementRestrictions {
 }
 
 export type PlacementResult =
-  | { ok: true; coordinates: IHexCoordinates }
-  | { ok: false; reason: 'NO_ELIGIBLE_HEX' | 'REPLACEMENT_MISMATCH' };
+  { ok: true; coordinates: IHexCoordinates } | { ok: false; reason: 'NO_ELIGIBLE_HEX' };
 
 function available(tile: HexTileModel, restrictions: PlacementRestrictions): boolean {
   return (
-    isTerrainPassable(tile.terrain) &&
-    !tile.movementBlocked &&
-    !tile.resourceSpawner &&
-    !tile.pendingAction &&
-    !tile.exit &&
+    isTerrainPassable(tile.cellType) &&
+    !tile.mapConnector &&
     !restrictions.occupied?.some((at) => coordinateKey(at) === coordinateKey(tile.coordinates)) &&
     (restrictions.eligible?.(tile) ?? true)
   );
@@ -42,18 +37,15 @@ export function planObjectPlacement(
   restrictions: PlacementRestrictions = {},
 ): PlacementResult {
   if (placement.strategy !== 'random-empty') {
-    const tile = map.tiles.find(
+    const tile = map.cells.find(
       (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(placement.coordinates),
     );
-    if (!tile || !available(tile, restrictions)) return { ok: false, reason: 'NO_ELIGIBLE_HEX' };
-    if (placement.strategy === 'replace') {
-      if (tokenOn(map, tile)?.hexobjectKey !== placement.expectedObjectKey)
-        return { ok: false, reason: 'REPLACEMENT_MISMATCH' };
-    } else if (tile.tokenId !== null) return { ok: false, reason: 'NO_ELIGIBLE_HEX' };
+    if (!tile || !available(tile, restrictions) || tokenIdOn(map, tile) !== null)
+      return { ok: false, reason: 'NO_ELIGIBLE_HEX' };
     return { ok: true, coordinates: { ...tile.coordinates } };
   }
-  const candidates = map.tiles
-    .filter((tile) => tile.tokenId === null && available(tile, restrictions))
+  const candidates = map.cells
+    .filter((tile) => tokenIdOn(map, tile) === null && available(tile, restrictions))
     .sort(
       (a, b) =>
         a.coordinates.rowIndex - b.coordinates.rowIndex ||
@@ -72,14 +64,16 @@ export function placeMapObject(
   restrictions: PlacementRestrictions = {},
 ):
   | (PlacementResult & { ok: false })
+  | { ok: false; reason: 'TOKEN_REFUSED' }
   | { ok: true; coordinates: IHexCoordinates; object: THexobject } {
   const result = planObjectPlacement(map, placement, restrictions);
   if (!result.ok) return result;
-  const tile = map.tiles.find(
+  const tile = map.cells.find(
     (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(result.coordinates),
   )!;
-  const object = HexObjectFactory.create(map.mintTokenId(), objectKey);
-  if (placement.strategy === 'replace') removeToken('CROUPIER', map, tile);
-  placeToken('CROUPIER', map, tile, object);
-  return { ...result, object };
+  const placed = croupierOf(map).placeNewToken(map, tile.coordinates, (id) =>
+    HexObjectFactory.create(id, objectKey),
+  );
+  if (placed.kind === 'REFUSED') return { ok: false, reason: 'TOKEN_REFUSED' };
+  return { ...result, object: placed.token };
 }

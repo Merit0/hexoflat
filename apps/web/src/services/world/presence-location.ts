@@ -45,19 +45,3 @@ export function onStaleAnswer(next: ((mapId: string | undefined) => void) | null
 export function reportStaleAnswer(mapId: string | undefined): void {
   staleListener?.(mapId);
 }
-
-let arrivals = 0;
-
-export function expectArrival(): () => void {
-  arrivals += 1;
-  let ended = false;
-  return () => {
-    if (ended) return;
-    ended = true;
-    arrivals -= 1;
-  };
-}
-
-export function arrivalTarget(): LocationKey | null {
-  return arrivals > 0 ? heldLocationKey() : null;
-}

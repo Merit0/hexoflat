@@ -1,3 +1,4 @@
+import { readWorldIndex } from '../world/world-index';
 import { randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
@@ -18,7 +19,7 @@ import {
   readServerDocument,
   writeServerDocument,
 } from '../expedition/expedition-store';
-import { deserializeWorld, onHeldMap, placeHeroIn } from '../world/world-test-support';
+import { readStoredWorld, onHeldMap, placeHeroIn } from '../world/world-test-support';
 import { WorldService } from '../world/world.service';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
 
@@ -101,13 +102,12 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
   describe('characterization', () => {
     it('loads a world saved with the current content version on the same map', async () => {
       const { userId, heroId } = await kit.newPlayer();
-      const first = (await world.ensure(userId, heroId, 'camping')) as { mapId: string };
+      const first = (await world.ensure(userId, heroId, 'camping')) as { boardId: string };
       const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-      expect(
-        await readServerDocument(kit.db, expeditionId, `srv-world:${first.mapId}`),
-      ).not.toBeNull();
-      const again = (await world.ensure(userId, heroId, 'camping')) as { mapId: string };
-      expect(again.mapId).toBe(first.mapId);
+      const mapId = (await readWorldIndex(kit.db, expeditionId)).surface.camping!;
+      expect(await readServerDocument(kit.db, expeditionId, `srv-world:${mapId}`)).not.toBeNull();
+      const again = (await world.ensure(userId, heroId, 'camping')) as { boardId: string };
+      expect(again.boardId).toBe(first.boardId);
     });
   });
 
@@ -245,10 +245,7 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
   describe('a stale map (D5)', () => {
     async function makeStale(expeditionId: string, mapId: string) {
       const key = `srv-world:${mapId}`;
-      const stored = deserializeWorld(
-        JSON.parse((await readServerDocument(kit.db, expeditionId, key))!),
-        0,
-      );
+      const stored = await readStoredWorld(kit.db, expeditionId, mapId);
       const raw = { ...writeBoardWorld(stored), contentVersion: 1 };
       await kit.db.transaction((tx) =>
         writeServerDocument(tx, expeditionId, key, JSON.stringify(raw)),
@@ -257,18 +254,19 @@ describe.skipIf(!dbAvailable)('item tokens in stored heroes (real Postgres)', ()
 
     it('is replaced by a fresh map with the same id, with one warning and no error', async () => {
       const { userId, heroId } = await kit.newPlayer();
-      const first = (await world.ensure(userId, heroId, 'camping')) as { mapId: string };
+      const first = (await world.ensure(userId, heroId, 'camping')) as { boardId: string };
       const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-      await makeStale(expeditionId, first.mapId);
+      const mapId = (await readWorldIndex(kit.db, expeditionId)).surface.camping!;
+      await makeStale(expeditionId, mapId);
       const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
       try {
-        const again = (await world.ensure(userId, heroId, 'camping')) as { mapId: string };
-        expect(again.mapId).toBe(first.mapId);
+        const again = (await world.ensure(userId, heroId, 'camping')) as { boardId: string };
+        expect(again.boardId).toBe(first.boardId);
         expect(warn).toHaveBeenCalledTimes(1);
         const saved = JSON.parse(
-          (await readServerDocument(kit.db, expeditionId, `srv-world:${first.mapId}`))!,
+          (await readServerDocument(kit.db, expeditionId, `srv-world:${mapId}`))!,
         ) as { contentVersion?: number };
-        expect(saved).toMatchObject({ format: 'static-board-field' });
+        expect(saved).toMatchObject({ format: 'static-board-cells-v4' });
         expect(saved.contentVersion).toBeUndefined();
         await world.ensure(userId, heroId, 'camping');
         expect(warn).toHaveBeenCalledTimes(1);

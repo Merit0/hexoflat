@@ -6,6 +6,9 @@ import { campObjectSpots } from '@hexoflat/engine/content/boards/camp-object-spo
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
+import { createServerWorld } from '@hexoflat/engine/world/hero-presence-test-setup';
+import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { storeHeroOn } from '../world/world-test-support';
 import type { Db } from '../db/db.module';
 import { commandJournal, heroAggregates, heroes, itemLedger } from '../db/schema';
 import {
@@ -15,6 +18,7 @@ import {
 } from '../expedition/expedition-store';
 import { PlayerCommandError } from './player-command.types';
 import { createTestKit, envelope, type TestKit } from './player-test-kit';
+import { exploreCells } from '@hexoflat/engine/world/exploration-test-setup';
 
 const dbAvailable = inject('dbAvailable');
 const COINS = HEXOBJECT_KEYS.COINS;
@@ -604,14 +608,31 @@ describe.skipIf(!dbAvailable)('player command pipeline (real Postgres)', () => {
     return e;
   };
 
+  async function worldStepFixture(userId: string, heroId: string) {
+    await kit.service.snapshot(userId, heroId);
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    const world = createServerWorld(
+      'silesia',
+      randomUUID(),
+      'reach-proof',
+      heroId,
+      { equip: {} },
+      testGame(),
+    );
+    exploreCells(world.map, { columnIndex: 8, rowIndex: 1 }, { columnIndex: 9, rowIndex: 1 });
+    await storeHeroOn(kit.db, { expeditionId, heroId }, world, { columnIndex: 8, rowIndex: 1 });
+    return (await progressOf(userId, heroId)).revision;
+  }
+
   it("spends the hero's Will on the server, one step at a time, and keeps it after a reload", async () => {
     const { userId, heroId } = await kit.newPlayer();
-    const arrived = await kit.service.execute(userId, arrive(heroId, 0, 'silesia', 5, 5));
-    expect(arrived.result).toBe('applied');
-    let revision = arrived.aggregates.progress!.revision;
+    let revision = await worldStepFixture(userId, heroId);
     for (let i = 0; i < 3; i += 1) {
-      const result = await kit.service.execute(userId, stepTo(heroId, revision, i, 5, 6 + i));
-      expect(result.result).toBe('applied');
+      const result = await kit.service.execute(
+        userId,
+        stepTo(heroId, revision, i, i % 2 === 0 ? 9 : 8, 1),
+      );
+      expect(result, result.code).toMatchObject({ result: 'applied' });
       revision = result.aggregates.progress!.revision;
     }
     const reloaded = await progressOf(userId, heroId);
@@ -621,22 +642,18 @@ describe.skipIf(!dbAvailable)('player command pipeline (real Postgres)', () => {
 
   it('refuses a step that is not next to the last place the server saw, and a step with no Will left', async () => {
     const { userId, heroId } = await kit.newPlayer();
-    const arrived = await kit.service.execute(userId, arrive(heroId, 0, 'silesia', 5, 5));
-    const jump = await kit.service.execute(
-      userId,
-      stepTo(heroId, arrived.aggregates.progress!.revision, 0, 9, 9),
-    );
+    const revision = await worldStepFixture(userId, heroId);
+    const jump = await kit.service.execute(userId, stepTo(heroId, revision, 0, 9, 9));
     expect(jump).toMatchObject({ result: 'rejected', code: 'INVALID_STEP' });
     expect(knowledgeOf((await progressOf(userId, heroId)).state).current).toBe(50);
   });
 
   it('lets only one of ten parallel steps from the same place through, and never overspends', async () => {
     const { userId, heroId } = await kit.newPlayer();
-    const arrived = await kit.service.execute(userId, arrive(heroId, 0, 'silesia', 5, 5));
-    const revision = arrived.aggregates.progress!.revision;
+    const revision = await worldStepFixture(userId, heroId);
     const results = await Promise.all(
-      Array.from({ length: 10 }, (_v, i) =>
-        kit.service.execute(userId, stepTo(heroId, revision, 0, 5, 6 + (i % 2))),
+      Array.from({ length: 10 }, () =>
+        kit.service.execute(userId, stepTo(heroId, revision, 0, 9, 1)),
       ),
     );
     expect(results.filter((r) => r.result === 'applied')).toHaveLength(1);
@@ -662,5 +679,28 @@ describe.skipIf(!dbAvailable)('player command pipeline (real Postgres)', () => {
     const { userId } = await kit.newPlayer();
     const error = await kit.service.execute(userId, { nonsense: true }).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(PlayerCommandError);
+  });
+
+  it('REQ-LOOT-099 the exit warning milestone is set once and a repeat changes nothing', async () => {
+    const { userId, heroId } = await kit.newPlayer();
+    const send = async () => {
+      const revision = (await kit.service.snapshot(userId, heroId)).aggregates.progress!.revision;
+      const command = envelope(heroId, 'ACK_GRAVE_EXIT_WARNING', {}, revision, {
+        aggregate: 'progress',
+      });
+      delete (command.command.payload as { revision?: number }).revision;
+      return kit.service.execute(userId, command);
+    };
+    const first = await send();
+    expect(first.result).toBe('applied');
+    const state = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
+    expect(
+      (state.state as { graveExitWarningAcknowledged: boolean }).graveExitWarningAcknowledged,
+    ).toBe(true);
+    const second = await send();
+    expect(second.result).toBe('applied');
+    const again = (await kit.service.snapshot(userId, heroId)).aggregates.progress!;
+    expect(again.revision).toBe(state.revision);
+    expect(again.state).toEqual(state.state);
   });
 });

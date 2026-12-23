@@ -1,4 +1,3 @@
-import { secretPathFailed } from '../delves/secret-path';
 import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
 import { DELVE_PROFILES, type DelveProfile } from '../content/delves';
 import {
@@ -10,7 +9,6 @@ import {
 import { currentLevelOf, delveEntranceId, releasedLevels } from '../delves/delve-record';
 import { DELVE_LOCATION, LOCATION_DIMENSIONS, isSurfaceLocation } from '../registry/location-key';
 import { OPPOSITE_SIDE, type ExitSide } from '../boards/exits';
-import { seamArrivalHex } from '../boards/board-seams';
 import { planBoardCrossing } from '../hero-movement/board-crossing';
 import { objectActionDestination, objectTransitionRefusal } from '../map/object-transition';
 import { EHexActionType } from '../enums/hex-action-type';
@@ -19,8 +17,9 @@ import { gameDayAt } from '../game-day/game-day';
 import { discardClosedDelveKeys } from '../delves/delve-keys';
 import type { InventoryState } from '../inventory/inventory-state';
 import type { ProgressState } from '../aggregates/progress-state';
-import { revealForHero } from './hero-sight-reveal';
-import { freeCellNear } from '../boards/board-queries';
+import { fogRevealedSince } from './fog-events';
+import { explorerOf } from './game-boards';
+import { freeCellNear } from './cell-entry';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
@@ -30,8 +29,7 @@ import { assertNever } from '../utils/assert-never';
 import { deriveStream } from '../utils/random-seeded';
 import { coordinateKey } from '../utils/hex-utils';
 import { createDelveWorld } from './delve-world';
-import { ensureDelveEntryPuzzle } from './delve-entry-puzzle';
-import { findArrivalHex, findEntryHex } from './hero-placement';
+import { findArrivalHex, findEntryHex, seamArrivalHex } from './hero-placement';
 import { presenceOn, requireArrival } from './board-arrival';
 import {
   closedVisitBoards,
@@ -40,12 +38,10 @@ import {
   visitExitOf,
   type JourneyFrame,
 } from './journey';
-import { carryHero, heroCellOf } from './hero-presence';
+import { heroCellOf, moveHero } from './hero-presence';
 import type { ServerWorld } from './server-world';
 import type { WorldEffect } from './server-ports';
-import { closePortalIfOpen } from '../portal/apply-portal';
 import type { TravelOutcome, TravelRun, TravelVia } from './travel-types';
-import { removeClosedPortals } from './world-leave';
 import { actWorld, worldBattleOpen } from './world-commands';
 import {
   resolveTransition,
@@ -53,7 +49,7 @@ import {
   type TransitionSource,
   type VisitCommand,
 } from './resolve-transition';
-import { tokenOn } from './token-commands';
+import { boardCellsWithTokens, tokenOn } from './token-commands';
 
 export type { TravelOutcome, TravelRun, TravelVia } from './travel-types';
 
@@ -80,16 +76,6 @@ function refuse(
   effects: WorldEffect[] = [],
 ): TravelRefusal {
   return { ok: false, code, events, effects };
-}
-
-function travellingHero(heroId: string, position: IHexCoordinates, progress: ProgressState) {
-  return {
-    id: heroId,
-    controlledBy: null,
-    coordinates: { ...position },
-    heroSteps: progress.steps,
-    portal: progress.portal,
-  };
 }
 
 function crossEdge(run: TravelRun, position: IHexCoordinates): Route | TravelRefusal {
@@ -121,8 +107,7 @@ function passVisit(run: TravelRun, tile: HexTileModel, command: VisitCommand): D
   const ctx: DelveContext = {
     dayId: gameDayAt(progress.day, now).day.id,
     delveAccess: run.delveAccess,
-    entryPuzzleFailed: secretPathFailed(world.entryPuzzle),
-    mapId: world.mapId,
+    mapId: world.map.id,
     secret: world.worldSeed,
     profile: entranceProfile(tokenOn(world.map, tile)),
     holdsLevel: (mapId) => run.loadById(mapId) !== null,
@@ -164,7 +149,7 @@ function passGate(
   coordinates: IHexCoordinates,
 ): Route | TravelRefusal {
   const { world, heroId, now } = run;
-  const tile = world.map.tiles.find(
+  const tile = world.map.cells.find(
     (candidate) => coordinateKey(candidate.coordinates) === coordinateKey(coordinates),
   );
   const enter = objectActionDestination(
@@ -184,7 +169,7 @@ function passGate(
   if (blocked) return refuse(blocked);
   const transition = resolveTransition(world.map, tile, {
     locationKey: world.locationKey,
-    mapId: world.mapId,
+    mapId: world.map.id,
     delves: run.progress.delves,
   });
   if (!transition.ok) return refuse(transition.code);
@@ -233,9 +218,7 @@ function destinationOf(run: TravelRun, route: Route): ServerWorld | null {
   if (!entered) return isSurfaceLocation(to) ? (run.loadStored(to) ?? run.create(to)) : null;
   if (entered.fresh) return createDelveWorld(entered.record, run.heroId, run.inventory, run.game);
   const mapId = heldLevelId(route);
-  const world = mapId ? run.loadById(mapId) : null;
-  if (world) ensureDelveEntryPuzzle(world, entered.record);
-  return world;
+  return mapId ? run.loadById(mapId) : null;
 }
 
 function seamArrival(
@@ -243,7 +226,12 @@ function seamArrival(
   arrivalSide: ExitSide,
   crossedAt: IHexCoordinates | null,
 ): IHexCoordinates | null {
-  return crossedAt ? seamArrivalHex(destination.map, crossedAt, OPPOSITE_SIDE[arrivalSide]) : null;
+  if (!crossedAt) return null;
+  return seamArrivalHex(
+    boardCellsWithTokens(destination.map),
+    crossedAt,
+    OPPOSITE_SIDE[arrivalSide],
+  );
 }
 
 function arrivalHex(
@@ -254,8 +242,7 @@ function arrivalHex(
   const random = () => deriveStream(destination.worldSeed, `arrive:${progress.steps}`);
   const cameFrom = run.world.locationKey === to ? undefined : run.world.locationKey;
   const beside = back?.cell ? freeCellNear(destination.map, back.cell, random()) : null;
-  const resumed =
-    entered && (!entered.fresh || destination.entryPuzzle) ? destination.heroCoordinates : null;
+  const resumed = entered && !entered.fresh ? destination.returnHex : null;
   const found =
     beside ??
     resumed ??
@@ -263,12 +250,12 @@ function arrivalHex(
       ? (seamArrival(destination, arrivalSide, crossedAt) ??
         findArrivalHex(destination.map, arrivalSide, random()))
       : findEntryHex(destination.map, to, random(), cameFrom));
-  return { ...requireArrival(found ?? destination.heroCoordinates, 'TRAVEL', destination) };
+  return { ...requireArrival(found ?? destination.returnHex, 'TRAVEL', destination) };
 }
 
 export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
   const { world: departed, heroId } = run;
-  const position = heroCellOf(departed, heroId);
+  const position = heroCellOf(departed);
   if (!position) return refuse('NO_POSITION');
   if (worldBattleOpen(departed)) return refuse('BATTLE_OPEN');
   const route =
@@ -278,18 +265,11 @@ export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
 
   const destination = destinationOf(run, route);
   if (!destination) return refuse('NO_WORLD');
-  const hero = travellingHero(heroId, position, progress);
-  const closure = closePortalIfOpen({ map: departed.map, heroes: { [heroId]: hero } }, heroId, {
-    kind: 'GATE',
-  });
-  progress.portal = hero.portal;
-  events.push(...closure);
-
-  const touched = removeClosedPortals(closure, [departed, destination], run);
   const arrival = arrivalHex(run, route, destination);
-  departed.heroCoordinates = { ...(route.resting ?? position) };
-  carryHero(departed, destination, heroId, arrival);
-  const fog = revealForHero(destination, arrival, inventory, 'arrival');
+  departed.returnHex = { ...(route.resting ?? position) };
+  const { revealCount } = explorerOf(destination.map);
+  moveHero(destination, { id: heroId, sight: inventory }, arrival);
+  const fog = fogRevealedSince(destination, revealCount);
 
   if (departed.locationKey !== to && countsAsTrip(MapRegistry.get(to).boardKind))
     progress.trips += 1;
@@ -305,7 +285,6 @@ export function travelWorld(run: TravelRun, via: TravelVia): TravelOutcome {
     departed,
     destination,
     removed,
-    touched,
     progress,
     inventory: discardClosedDelveKeys(inventory, removed, events),
     events,

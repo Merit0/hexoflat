@@ -2,8 +2,6 @@ import type { DomainEvent } from '../commands/types';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { EHexActionType } from '../enums/hex-action-type';
-import type { SquadLifecycleCommand } from '../battle/battle-commands';
-import { assertNever } from '../utils/assert-never';
 import { asSquad, squadsSeeing } from './squad-state';
 import {
   attackSquad,
@@ -13,7 +11,6 @@ import {
   type Outcome,
   type SquadWorld,
 } from './squad-actions';
-import { beginBattle, closeBattle } from './squad-battle';
 import { tokenOn } from '../world/token-commands';
 
 const SQUAD_ACTIONS = new Set<EHexActionType>([EHexActionType.ATTACK, EHexActionType.SCOUT]);
@@ -48,38 +45,8 @@ function runSquadAction(
   return attackSquad(world, input);
 }
 
-function performLifecycle(world: SquadWorld, command: SquadLifecycleCommand): Outcome {
-  const { payload } = command;
-  switch (payload.kind) {
-    case 'start':
-      return beginBattle(world, payload.heroes);
-    case 'close':
-      return closeBattle(world);
-    default:
-      return assertNever(payload);
-  }
-}
-
-export function applySquadLifecycle(
-  world: SquadWorld,
-  command: SquadLifecycleCommand,
-): DomainEvent[] {
-  const outcome = performLifecycle(world, command);
-  if (outcome.ok) return outcome.events;
-  return [
-    {
-      type: 'SQUAD_REJECTED',
-      payload: {
-        heroId: command.payload.heroId,
-        action: command.payload.kind,
-        reason: outcome.reason,
-      },
-    },
-  ];
-}
-
 export function ambushStop(world: SquadWorld, path: IHexCoordinates[]): number {
-  if (world.battle || world.engagement) return -1;
+  if (world.engagement) return -1;
   return path.findIndex((coord, index) => index > 0 && squadsSeeing(world.map, coord).length > 0);
 }
 

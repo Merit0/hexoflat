@@ -5,6 +5,7 @@ import { ambushAt, ambushStop } from '../squads/apply-squad';
 import type { SquadWorld } from '../squads/squad-actions';
 import { getReachableTileDistances } from './reachable-range-service';
 import { findShortestPath } from './pathfinding-service';
+import { exploredCellsOf } from '../world/token-commands';
 import { getScoutMoveStepsForSteps } from './scout-progression';
 
 function rejected(
@@ -32,7 +33,12 @@ export function applyMoveHero(
   const reachable = getReachableTileDistances(state.map, hero.coordinates, moveSteps);
   if (!reachable.has(targetKey)) return [rejected(payload, 'UNREACHABLE')];
 
-  const fullPath = findShortestPath(state.map, hero.coordinates, target, moveSteps);
+  const fullPath = findShortestPath(
+    exploredCellsOf(state.map),
+    hero.coordinates,
+    target,
+    moveSteps,
+  );
   if (!fullPath || fullPath.length < 2) return [rejected(payload, 'NO_PATH')];
 
   const stop = ambushStop(state, fullPath);

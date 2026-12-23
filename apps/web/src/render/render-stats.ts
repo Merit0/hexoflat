@@ -3,11 +3,11 @@ import { Ticker } from 'pixi.js';
 export interface RenderStats {
   liveApps: number;
   sharedTickerListeners: number;
-  heroTokenSettled: boolean | null;
+  tokensSettled: boolean | null;
 }
 
 let liveApps = 0;
-let heroToken: (() => boolean) | null = null;
+let tokenLayer: (() => boolean) | null = null;
 
 export function trackBoardApp(): () => void {
   liveApps += 1;
@@ -19,10 +19,10 @@ export function trackBoardApp(): () => void {
   };
 }
 
-export function registerHeroToken(settled: () => boolean): () => void {
-  heroToken = settled;
+export function registerTokenLayer(settled: () => boolean): () => void {
+  tokenLayer = settled;
   return () => {
-    if (heroToken === settled) heroToken = null;
+    if (tokenLayer === settled) tokenLayer = null;
   };
 }
 
@@ -30,6 +30,6 @@ export function renderStats(): RenderStats {
   return {
     liveApps,
     sharedTickerListeners: Ticker.shared.count,
-    heroTokenSettled: heroToken ? heroToken() : null,
+    tokensSettled: tokenLayer ? tokenLayer() : null,
   };
 }

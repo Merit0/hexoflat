@@ -20,6 +20,7 @@ export type PlayerErrorCode =
   | 'UNKNOWN_COMMAND'
   | 'INVALID_COMMAND'
   | 'AGGREGATE_MISMATCH'
+  | 'NO_WORLD'
   | 'FORBIDDEN'
   | 'RATE_LIMITED'
   | 'SESSION_TAKEN_OVER';

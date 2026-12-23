@@ -1,6 +1,6 @@
 import { BASE_ITEMS } from './base-items.content';
 import { EChestType, EHexobjectGroup } from '../abstraction/hexobject-abstraction';
-import { BATTLE_CREATURES } from '../battle/battle-catalogue';
+import { SQUAD_MEMBERS } from './squad-members.content';
 import { lootTableSchema } from '../loot/loot-table';
 import { uniquesDropAnywhere } from '../dimensions/dimensions';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
@@ -98,10 +98,8 @@ export function lootContentProblems(input: LootContentInput): string[] {
 function realReferences(): { references: LootReference[]; bosses: LootReference[] } {
   const references: LootReference[] = [];
   const bosses: LootReference[] = [];
-  for (const def of Object.values(BATTLE_CREATURES)) {
-    if (def.behaviour === 'hero') continue;
-    references.push({ owner: `creature:${def.id}`, tableId: def.lootTableId });
-  }
+  for (const [kind, { lootTableId }] of Object.entries(SQUAD_MEMBERS))
+    references.push({ owner: `creature:${kind}`, tableId: lootTableId });
   for (const entry of Object.values(CONTENT)) {
     if (entry.groupType === EHexobjectGroup.CONSTRUCTION) {
       const { chestType, lootTableId } = entry.construction;
@@ -111,7 +109,7 @@ function realReferences(): { references: LootReference[]; bosses: LootReference[
     }
     const squad = entry.groupType === EHexobjectGroup.CREATURE ? entry.creature.squad : undefined;
     if (squad?.boss) {
-      const leader = BATTLE_CREATURES[squad.members[0]];
+      const leader = SQUAD_MEMBERS[squad.members[0]];
       bosses.push({ owner: `boss:${entry.hexobjectKey}`, tableId: leader?.lootTableId });
     }
   }

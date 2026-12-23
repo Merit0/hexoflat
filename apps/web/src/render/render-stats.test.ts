@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Ticker } from 'pixi.js';
-import { registerHeroToken, renderStats, trackBoardApp } from './render-stats';
+import { registerTokenLayer, renderStats, trackBoardApp } from './render-stats';
 
 describe('render stats for the e2e guards', () => {
   it('counts a board app once however many times it is released', () => {
@@ -13,12 +13,12 @@ describe('render stats for the e2e guards', () => {
   });
 
   it('reports the hero token of the board mounted last, and a late unregister of the old one keeps it', () => {
-    const dropOld = registerHeroToken(() => false);
-    const dropNew = registerHeroToken(() => true);
+    const dropOld = registerTokenLayer(() => false);
+    const dropNew = registerTokenLayer(() => true);
     dropOld();
-    expect(renderStats().heroTokenSettled).toBe(true);
+    expect(renderStats().tokensSettled).toBe(true);
     dropNew();
-    expect(renderStats().heroTokenSettled).toBeNull();
+    expect(renderStats().tokensSettled).toBeNull();
   });
 
   it('reads the listeners left on the shared ticker', () => {

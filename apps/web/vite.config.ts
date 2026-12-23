@@ -3,7 +3,6 @@ import vue from '@vitejs/plugin-vue';
 import path from 'node:path';
 import { readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { STATIC_BOARD_SAVE_ENDPOINT } from './src/services/dev/static-board-save-endpoint';
-import { BOARD_MODEL_SAVE_ENDPOINT } from './src/services/dev/board-model-save-endpoint';
 import { DELVE_ACCESS_ENDPOINT } from './src/services/dev/delve-access-endpoint';
 
 const engineSourceDir = path.resolve(__dirname, '../../packages/engine/src');
@@ -91,16 +90,6 @@ function devStaticBoardSavePlugin(): Plugin {
   });
 }
 
-function devBoardModelSavePlugin(): Plugin {
-  return devFileSavePlugin({
-    name: 'hexoflat-dev-board-model-save',
-    endpoint: BOARD_MODEL_SAVE_ENDPOINT,
-    handlerModule: '/src/services/dev/board-model-save-handler.ts',
-    handlerExport: 'handleBoardModelSaveRequest',
-    targetDir: path.join(boardsContentDir, 'models'),
-  });
-}
-
 function devDelveAccessPlugin(): Plugin {
   return devFileSavePlugin({
     name: 'hexoflat-dev-delve-access',
@@ -116,7 +105,7 @@ export default defineConfig({
   // GitHub Pages serves this repo at https://<user>.github.io/hexoflat/,
   // so assets need that prefix in production. Local dev/build stays at '/'.
   base: process.env.GITHUB_PAGES ? '/hexoflat/' : '/',
-  plugins: [vue(), devStaticBoardSavePlugin(), devBoardModelSavePlugin(), devDelveAccessPlugin()],
+  plugins: [vue(), devStaticBoardSavePlugin(), devDelveAccessPlugin()],
   build: {
     rollupOptions: {
       onwarn(warning, defaultHandler) {

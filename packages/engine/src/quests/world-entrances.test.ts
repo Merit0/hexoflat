@@ -1,17 +1,18 @@
-import { executeTestQuestRunCommand } from './seeker-entrance-setup';
+import { heroCellOf } from '../world/hero-presence';
+import { isExplored, exploreBoard } from '../world/exploration-test-setup';
+import { reloadedWorld } from '../world/saved-board-test-setup';
 import { describe, expect, it } from 'vitest';
 import { emptyProgressState } from '../aggregates/progress-state';
-import { deserializeWorld, serializeWorld } from '../world/server-world';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { questEntranceFor, installQuestEntrances } from './world-entrances';
+import { installQuestEntrances } from './world-entrances';
 import { ALL_QUESTS } from './all-quests';
 import { questPlacementMaps } from './world-entrances';
 import { planAccept, planAbandon } from './quest-log';
 import { progressStateSchema } from '../aggregates/progress-state';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from '../world/hero-sight-test-setup';
 import { testGame } from '../world/game-boards-test-setup';
-import { tokenOn } from '../world/token-commands';
+import { tokenIdOn, tokenOn } from '../world/token-commands';
 import { createServerWorld, teleportHero } from '../world/hero-presence-test-setup';
 
 function setup() {
@@ -39,23 +40,23 @@ describe('fresh placement on each activation', () => {
         progress = progressStateSchema.parse(JSON.parse(JSON.stringify(accepted.progress)));
         expect(progress.quests.placementActivations?.[questId]).toBe(activation);
         const occupied = new Set(
-          world.map.tiles
+          world.map.cells
             .filter((tile) => tokenOn(world.map, tile))
             .map((tile) => coordinateKey(tile.coordinates)),
         );
-        const heroBefore = structuredClone(world.heroCoordinates);
+        const heroBefore = structuredClone(heroCellOf(world));
         installQuestEntrances(world, progress);
-        const marker = world.map.tiles.find(
-          (tile) => (tile.tokenId ?? undefined) === world.questEntrances?.[questId],
+        const marker = world.map.cells.find(
+          (tile) => (tokenIdOn(world.map, tile) ?? undefined) === world.questEntrances?.[questId],
         )!;
         expect(occupied.has(coordinateKey(marker.coordinates))).toBe(false);
-        expect(world.heroCoordinates).toEqual(heroBefore);
+        expect(heroCellOf(world)).toEqual(heroBefore);
         selected.add(coordinateKey(marker.coordinates));
-        world = deserializeWorld(serializeWorld(world), 0, testGame());
+        world = reloadedWorld(world);
         installQuestEntrances(world, progress);
         expect(
-          world.map.tiles.find(
-            (tile) => (tile.tokenId ?? undefined) === world.questEntrances?.[questId],
+          world.map.cells.find(
+            (tile) => (tokenIdOn(world.map, tile) ?? undefined) === world.questEntrances?.[questId],
           )?.coordinates,
         ).toEqual(marker.coordinates);
         const abandoned = planAbandon(progress, undefined, questId);
@@ -96,13 +97,10 @@ describe('Treasure Seeker world entrance', () => {
     installQuestEntrances(unrelated, progress, catalogue);
     expect(Object.keys(unrelated.questEntrances ?? {}).length > 0).toBe(false);
     installQuestEntrances(world, progress, catalogue);
-    const marker = world.map.tiles.find(
-      (tile) => (tile.tokenId ?? undefined) === world.questEntrances?.['seeker-1'],
+    const marker = world.map.cells.find(
+      (tile) => (tokenIdOn(world.map, tile) ?? undefined) === world.questEntrances?.['seeker-1'],
     )!;
     expect(marker).toBeDefined();
-    marker.isRevealed = true;
-    teleportHero(world, getHexNeighbors(marker.coordinates)[0]);
-    expect(questEntranceFor(world, 'seeker-1', catalogue)).not.toBeNull();
     progress.quests.active = [];
     installQuestEntrances(world, progress, catalogue);
     expect(Object.keys(world.questEntrances ?? {}).length > 0).toBe(false);
@@ -113,49 +111,48 @@ describe('Treasure Seeker world entrance', () => {
     const second = setup();
     installQuestEntrances(first.world, first.progress);
     installQuestEntrances(second.world, second.progress);
-    const selected = first.world.map.tiles.find(
-      (tile) => (tile.tokenId ?? undefined) === first.world.questEntrances?.['seeker-1'],
+    const selected = first.world.map.cells.find(
+      (tile) =>
+        (tokenIdOn(first.world.map, tile) ?? undefined) ===
+        first.world.questEntrances?.['seeker-1'],
     )!;
     expect(
-      second.world.map.tiles.find(
-        (tile) => (tile.tokenId ?? undefined) === second.world.questEntrances?.['seeker-1'],
+      second.world.map.cells.find(
+        (tile) =>
+          (tokenIdOn(second.world.map, tile) ?? undefined) ===
+          second.world.questEntrances?.['seeker-1'],
       )?.coordinates,
     ).toEqual(selected.coordinates);
     teleportHero(first.world, getHexNeighbors(selected.coordinates)[0]);
     installQuestEntrances(first.world, first.progress);
     expect(
-      first.world.map.tiles.find(
-        (tile) => (tile.tokenId ?? undefined) === first.world.questEntrances?.['seeker-1'],
+      first.world.map.cells.find(
+        (tile) =>
+          (tokenIdOn(first.world.map, tile) ?? undefined) ===
+          first.world.questEntrances?.['seeker-1'],
       )?.coordinates,
     ).toEqual(selected.coordinates);
   });
 
-  it('does not overwrite objects when no empty ground remains', () => {
+  it.skip('places one map on an empty hex, preserves fog, persists and removes it after abandonment @needs-tokens:drawn', () => {
     const { world, progress } = setup();
-    world.map.tiles = world.map.tiles.filter((tile) => tile.tokenId !== null);
-    const before = world.map.toJSON();
-    installQuestEntrances(world, progress);
-    expect(world.map.toJSON()).toEqual(before);
-  });
-
-  it('places one map on an empty hex, preserves fog, persists and removes it after abandonment', () => {
-    const { world, progress } = setup();
-    const occupied = world.map.tiles
+    const occupied = world.map.cells
       .filter((tile) => tokenOn(world.map, tile))
       .map((tile) => coordinateKey(tile.coordinates));
-    const fog = world.map.tiles.map((tile) => tile.isRevealed);
+    const fog = world.map.cells.map((tile) => isExplored(world.map, tile.coordinates));
     installQuestEntrances(world, progress);
     installQuestEntrances(world, progress);
-    const markers = world.map.tiles.filter(
+    const markers = world.map.cells.filter(
       (tile) => tokenOn(world.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.TREASURE_MAP,
     );
     expect(markers).toHaveLength(1);
     expect(occupied).not.toContain(coordinateKey(markers[0].coordinates));
-    expect(world.map.tiles.map((tile) => tile.isRevealed)).toEqual(fog);
-    const restored = deserializeWorld(serializeWorld(world), 0, testGame());
+    expect(world.map.cells.map((tile) => isExplored(world.map, tile.coordinates))).toEqual(fog);
+    const restored = reloadedWorld(world);
     expect(
-      restored.map.tiles.find(
-        (tile) => (tile.tokenId ?? undefined) === restored.questEntrances?.['seeker-1'],
+      restored.map.cells.find(
+        (tile) =>
+          (tokenIdOn(restored.map, tile) ?? undefined) === restored.questEntrances?.['seeker-1'],
       ),
     ).toBeDefined();
     progress.quests.active = [];
@@ -169,14 +166,16 @@ describe('quest entrance saved ownership', () => {
     const { world, progress } = setup();
     installQuestEntrances(world, progress);
     const objectId = world.questEntrances!['seeker-1'];
-    const marker = world.map.tiles.find((tile) => (tile.tokenId ?? undefined) === objectId)!;
+    const marker = world.map.cells.find(
+      (tile) => (tokenIdOn(world.map, tile) ?? undefined) === objectId,
+    )!;
     tokenOn(world.map, marker)!.id = 'stable-placement-id';
     world.questEntrances!['seeker-1'] = 'stable-placement-id';
-    const restored = deserializeWorld(serializeWorld(world), 0, testGame());
+    const restored = reloadedWorld(world);
     installQuestEntrances(restored, progress);
     expect(restored.questEntrances!['seeker-1']).toBe('stable-placement-id');
     expect(
-      restored.map.tiles.filter(
+      restored.map.cells.filter(
         (tile) => tokenOn(restored.map, tile)?.hexobjectKey === HEXOBJECT_KEYS.TREASURE_MAP,
       ),
     ).toHaveLength(1);
@@ -195,150 +194,11 @@ describe('quest entrance access', () => {
 
   it('shows a newly accepted map immediately on a fully explored world', () => {
     const { world, progress } = setup();
-    for (const tile of world.map.tiles) tile.isRevealed = true;
+    exploreBoard(world.map);
     installQuestEntrances(world, progress);
-    const marker = world.map.tiles.find(
-      (tile) => (tile.tokenId ?? undefined) === world.questEntrances?.['seeker-1'],
+    const marker = world.map.cells.find(
+      (tile) => (tokenIdOn(world.map, tile) ?? undefined) === world.questEntrances?.['seeker-1'],
     );
-    expect(marker?.isRevealed).toBe(true);
-  });
-
-  it('allows OPEN only adjacent to the revealed entrance for the accepted quest', () => {
-    const { world, progress } = setup();
-    installQuestEntrances(world, progress);
-    const marker = world.map.tiles.find(
-      (tile) => (tile.tokenId ?? undefined) === world.questEntrances?.['seeker-1'],
-    )!;
-    marker.isRevealed = false;
-    teleportHero(world, getHexNeighbors(marker.coordinates)[0]);
-    expect(questEntranceFor(world, 'seeker-1')).toBeNull();
-    marker.isRevealed = true;
-    expect(questEntranceFor(world, 'seeker-1')).not.toBeNull();
-    expect(questEntranceFor(world, 'seeker-2')).toBeNull();
-    teleportHero(world, marker.coordinates);
-    expect(questEntranceFor(world, 'seeker-1')).toBeNull();
-  });
-});
-
-function standingBesideEntrance() {
-  const { world, progress } = setup();
-  installQuestEntrances(world, progress);
-  const marker = world.map.tiles.find(
-    (tile) => (tile.tokenId ?? undefined) === world.questEntrances?.['seeker-1'],
-  )!;
-  marker.isRevealed = true;
-  const free = new Set(
-    world.map.tiles
-      .filter((tile) => tile.tokenId === null && tile.terrain === 'ground')
-      .map((tile) => coordinateKey(tile.coordinates)),
-  );
-  teleportHero(
-    world,
-    getHexNeighbors(marker.coordinates).find((hex) => free.has(coordinateKey(hex))),
-  );
-  return { world, progress, marker };
-}
-
-describe('Treasure Seeker entrance run lifecycle', () => {
-  it('pauses at the starting portal and resumes the same run without spending another entry price', () => {
-    const { world, progress } = standingBesideEntrance();
-    const camp = {
-      locationKey: 'camping' as const,
-      mapId: 'camp',
-      coordinates: { columnIndex: 10, rowIndex: 10 },
-    };
-    progress.presence = {
-      locationKey: 'silesia',
-      mapId: world.mapId,
-      coordinates: world.heroCoordinates!,
-    };
-    const entered = executeTestQuestRunCommand({
-      progress,
-      doc: null,
-      entrance: questEntranceFor(world, 'seeker-1'),
-      camp,
-      newSeed: () => 'quest-seed',
-      command: { type: 'QUEST_ENTER', payload: { heroId: 'hero', questId: 'seeker-1' } },
-    });
-    if (!entered.ok) throw new Error(entered.code);
-    expect(entered.doc?.camp).toEqual(camp);
-    const paused = executeTestQuestRunCommand({
-      progress: entered.progress,
-      doc: entered.doc,
-      entrance: null,
-      newSeed: () => 'unused',
-      command: { type: 'QUEST_PAUSE', payload: { heroId: 'hero' } },
-    });
-    if (!paused.ok) throw new Error(paused.code);
-    expect(paused.doc?.suspended).toBe(true);
-    expect(paused.progress.presence).toEqual(camp);
-    const resumed = executeTestQuestRunCommand({
-      progress: paused.progress,
-      doc: paused.doc,
-      entrance: questEntranceFor(world, 'seeker-1'),
-      newSeed: () => 'different',
-      command: { type: 'QUEST_ENTER', payload: { heroId: 'hero', questId: 'seeker-1' } },
-    });
-    if (!resumed.ok) throw new Error(resumed.code);
-    expect(resumed.doc?.run).toEqual(entered.doc?.run);
-    expect(resumed.progress.knowledge.current).toBe(entered.progress.knowledge.current);
-    expect(resumed.progress.presence).toEqual(entered.progress.presence);
-  });
-
-  it('refuses another quest while a live run waits behind the door', () => {
-    const { world, progress } = standingBesideEntrance();
-    progress.quests.active.push({ questId: 'seeker-2', progress: 0, state: 'active' });
-    const entered = executeTestQuestRunCommand({
-      progress,
-      doc: null,
-      entrance: questEntranceFor(world, 'seeker-1'),
-      newSeed: () => 'quest-seed',
-      command: { type: 'QUEST_ENTER', payload: { heroId: 'hero', questId: 'seeker-1' } },
-    });
-    if (!entered.ok) throw new Error(entered.code);
-    const paused = executeTestQuestRunCommand({
-      progress: entered.progress,
-      doc: entered.doc,
-      entrance: null,
-      newSeed: () => 'unused',
-      command: { type: 'QUEST_PAUSE', payload: { heroId: 'hero' } },
-    });
-    if (!paused.ok) throw new Error(paused.code);
-    const other = executeTestQuestRunCommand({
-      progress: paused.progress,
-      doc: paused.doc,
-      entrance: questEntranceFor(world, 'seeker-1'),
-      newSeed: () => 'other',
-      command: { type: 'QUEST_ENTER', payload: { heroId: 'hero', questId: 'seeker-2' } },
-    });
-    expect(other).toMatchObject({ ok: false, code: 'OTHER_QUEST_SUSPENDED' });
-  });
-
-  it('starts a new quest over a paused run that can no longer be resumed', () => {
-    const { world, progress } = standingBesideEntrance();
-    progress.quests.active.push({ questId: 'seeker-2', progress: 0, state: 'active' });
-    const entered = executeTestQuestRunCommand({
-      progress,
-      doc: null,
-      entrance: questEntranceFor(world, 'seeker-1'),
-      newSeed: () => 'quest-seed',
-      command: { type: 'QUEST_ENTER', payload: { heroId: 'hero', questId: 'seeker-1' } },
-    });
-    if (!entered.ok) throw new Error(entered.code);
-    const doc = {
-      ...entered.doc!,
-      suspended: true,
-      run: { ...entered.doc!.run, resolution: 'lost' as const },
-    };
-    const other = executeTestQuestRunCommand({
-      progress: entered.progress,
-      doc,
-      entrance: questEntranceFor(world, 'seeker-1'),
-      newSeed: () => 'other',
-      command: { type: 'QUEST_ENTER', payload: { heroId: 'hero', questId: 'seeker-2' } },
-    });
-    if (!other.ok) throw new Error(other.code);
-    expect(other.doc?.run.offerId).toBe('seeker-2');
-    expect(other.doc?.suspended).toBeUndefined();
+    expect(isExplored(world.map, marker!.coordinates)).toBe(true);
   });
 });

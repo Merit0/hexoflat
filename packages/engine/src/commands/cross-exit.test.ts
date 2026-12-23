@@ -1,20 +1,24 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { MapRegistry } from '../registry/world-map-registry';
 import { hexDistance } from '../utils/hex-utils';
 import { applyCommand } from './apply-command';
 import { buildHero, createContext, toState } from './command-test-context';
 import type { HexEngineCommand } from './hex-engine-commands';
-import { testGame } from '../world/game-boards-test-setup';
+import { tokenIdOn } from '../world/token-commands';
+import { inTestGame } from '../world/game-boards-test-setup';
 
 describe('applyCommand: CROSS_EXIT', () => {
   function silesiaWithHeroOn(side: 'N' | null) {
-    const { map } = MapRegistry.get('silesia').create({
-      boardId: 'test',
-      seed: '',
-      game: testGame(),
-    });
-    const exit = map.tiles.find((tile) => tile.exit === 'N')!;
-    const elsewhere = map.tiles.find((tile) => !tile.exit && tile.tokenId === null)!;
+    const { map } = inTestGame(
+      MapRegistry.get('silesia').create({
+        boardId: 'test',
+        seed: '',
+      }),
+    );
+    const exit = map.cells.find((tile) => tile.mapConnector === 'N')!;
+    const elsewhere = map.cells.find(
+      (tile) => !tile.mapConnector && tokenIdOn(map, tile) === null,
+    )!;
     const hero = buildHero({ coordinates: { ...(side ? exit : elsewhere).coordinates } });
     return { map, hero, exit };
   }

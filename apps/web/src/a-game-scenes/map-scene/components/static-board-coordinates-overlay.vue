@@ -1,23 +1,23 @@
 <template>
   <div class="static-board-coordinates-overlay" data-testid="static-board-coordinates-overlay">
     <div
-      v-for="tile in tiles"
-      :key="coordinateKey(tile.coordinates)"
+      v-for="cell in cells"
+      :key="coordinateKey(cell.coordinates)"
       class="static-board-coordinates-overlay__label"
-      :style="labelStyle(tile.coordinates)"
+      :style="labelStyle(cell.coordinates)"
     >
-      {{ tile.coordinates.columnIndex }},{{ tile.coordinates.rowIndex }}
+      {{ cell.coordinates.columnIndex }},{{ cell.coordinates.rowIndex }}
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { calcHexPixelPosition, coordinateKey } from '@hexoflat/engine/utils/hex-utils';
-import type { IHexTile } from '@hexoflat/engine/map/models/hex-tile-model';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import type { BoardSnapshot } from '@/services/world/board-snapshot';
 
 const props = defineProps<{
-  tiles: IHexTile[];
+  cells: BoardSnapshot['cells'];
   tileWidth: number;
   tileHeight: number;
 }>();

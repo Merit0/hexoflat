@@ -1,26 +1,47 @@
+import { heroTokenAt, withHeroAt } from '@/test-support/board-fixtures';
+import { CONTENT_VERSION } from '@hexoflat/engine/content/content-version';
+import { DEFAULT_DROP_CONTEXT } from '@hexoflat/engine/tokens/drop-context';
+import { useWorldMapStore } from '@/stores/world-map-store';
 import type { KnowledgeState } from '@hexoflat/engine/knowledge/state';
 import type { Presence } from '@hexoflat/engine';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { setAuthToken } from '@/api/auth-token';
 import { inventorySession, resetInventorySession } from '@/services/inventory/inventory-session';
-import { applyProgress } from '@/services/inventory/inventory-sync';
+import { applyProgress, bindPlayerReach } from '@/services/inventory/inventory-sync';
 import { vi } from 'vitest';
 import { apiClient } from '@/api/client';
-import HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
-import { serializeWorld, type ServerWorld } from '@hexoflat/engine/world/server-world';
-import { LOCATION_KEYS } from '@hexoflat/engine/registry/location-key';
-import { cacheServerWorld, resetWorldSync } from '@/services/player/world-sync';
+import { type ServerWorld } from '@hexoflat/engine/world/server-world';
+import { LOCATION_KEYS, type LocationKey } from '@hexoflat/engine/registry/location-key';
 import {
+  cacheServerWorld,
+  rememberServerWorld,
+  resetWorldSync,
+} from '@/services/player/world-sync';
+import {
+  parseBoardSnapshot,
+  reachTreeOf,
+  type BoardSnapshot,
+} from '@/services/world/board-snapshot';
+import {
+  fakeClientWorld,
+  fakeCurrentWorld,
   fakeEnsureWorld,
+  fakePlaceHero,
   fakeRelocate,
   fakeStoreWorld,
   resetFakePlayerServer,
   snapshot,
 } from './fake-player-server';
 import { fakeTraderFixture } from './fake-trader-fixture';
-import { fakeWorldSnapshot } from './fake-battle-fixtures';
-import { clientEngagement } from './fake-world-builders';
-import { boardOwnerOf } from '@hexoflat/engine/world/board-owner';
-import { testTokens } from '@hexoflat/engine/world/game-boards-test-setup';
+import { clientWorld } from './fake-world-builders';
+
+export function fakeWorldSnapshot() {
+  const current = fakeCurrentWorld();
+  return {
+    ...(current ? fakeClientWorld(current) : {}),
+    serverNowMs: Date.now(),
+  };
+}
 
 export function seedFakeSession(
   heroId: string,
@@ -45,47 +66,54 @@ export function seedFakeSession(
           : {}) as never,
     ),
   );
-  for (const locationKey of LOCATION_KEYS) {
-    const world = fakeEnsureWorld(locationKey);
-    cacheServerWorld(locationKey, JSON.stringify(world));
-  }
+  for (const locationKey of LOCATION_KEYS) rememberServerWorld(fakeBoardSnapshot(locationKey));
   resetInventorySession();
   inventorySession.heroId = heroId;
   inventorySession.status = 'live';
+  bindPlayerReach((update) => useWorldMapStore().applyBoardProjection(update));
   const { aggregates } = snapshot();
   applyProgress(aggregates.progress);
   inventorySession.claimedRewards = ['camp-first-chest'];
 }
 
-export function holdServedWorld(served: ServerWorld): void {
-  fakeStoreWorld(served);
-  const engagement = clientEngagement(served);
-  cacheServerWorld(served.locationKey, JSON.stringify({ ...serializeWorld(served), engagement }));
+export function fakeBoardSnapshot(locationKey: LocationKey): BoardSnapshot {
+  return parseBoardSnapshot(fakeEnsureWorld(locationKey));
 }
 
-export function holdLocalWorld(held: {
-  locationKey: ServerWorld['locationKey'];
-  mapId: string;
-  map: HexMapModel;
-  heroCoordinates: ServerWorld['heroCoordinates'];
-}): void {
-  fakeStoreWorld({
-    locationKey: held.locationKey,
-    mapId: held.mapId,
-    owner: boardOwnerOf(null, held.locationKey),
-    map: HexMapModel.fromJSON(held.map.toJSON(), Date.now(), {
-      keepUseActions: true,
-      tokens: testTokens(),
-    }),
-    descriptor: null,
-    heroCoordinates: held.heroCoordinates ? { ...held.heroCoordinates } : null,
-    worldSeed: 'local-test',
-    engagement: null,
-    battle: null,
-  });
+export function holdServedWorld(served: ServerWorld): void {
+  fakeStoreWorld(served);
+  cacheServerWorld(clientWorld(served));
 }
 
 export function fakeStandIn(locationKey: string): void {
   fakeRelocate(locationKey);
   applyProgress(snapshot().aggregates.progress);
+}
+
+export function fakeStandAt(locationKey: LocationKey, at: IHexCoordinates): void {
+  fakeRelocate(locationKey);
+  fakePlaceHero(at);
+  rememberServerWorld(fakeBoardSnapshot(locationKey));
+  applyProgress(snapshot().aggregates.progress);
+}
+
+export function showFakeHeroAt(at: IHexCoordinates): void {
+  const world = useWorldMapStore();
+  const board =
+    world.snapshot ??
+    parseBoardSnapshot({
+      boardId: world.currentMapId ?? 'position-fixture',
+      contentVersion: CONTENT_VERSION,
+      locationKey: world.currentLocationKey,
+      descriptor: null,
+      dropContext: DEFAULT_DROP_CONTEXT,
+      cells: [],
+      reach: [],
+      engagement: null,
+      tokens: [heroTokenAt(at)],
+    });
+  world.swapMap({
+    kind: 'updated',
+    served: { ...withHeroAt(board, at), reach: reachTreeOf([]) },
+  });
 }

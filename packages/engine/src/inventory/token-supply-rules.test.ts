@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { sampleToken } from '../tokens/token-test-setup';
-import { devTokenMint, grantToDraft, type IInventoryDraft } from './apply-stock';
+import { devTokenSource, grantToDraft, type IInventoryDraft } from './apply-stock';
 import { emptyInventoryState, inventoryStateSchema, mintItem } from './inventory-state';
 
 function draft(): IInventoryDraft {
@@ -14,7 +14,7 @@ describe('authoritative token supply', () => {
       const before = structuredClone(bag.current);
       expect(
         grantToDraft(bag, 'sword', amount, 'loot', {
-          mint: devTokenMint(bag.current!),
+          tokenSource: devTokenSource(bag.current!),
         }),
       ).toBe(false);
       expect(bag.current).toEqual(before);

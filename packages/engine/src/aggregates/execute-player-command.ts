@@ -5,7 +5,7 @@ import type { DomainEvent } from '../commands/types';
 import {
   applyConsumeItem,
   applyGrantItem,
-  devTokenMint,
+  devTokenSource,
   type TokenSupply,
 } from '../inventory/apply-stock';
 import { applyInventoryCommand } from '../inventory/apply-inventory';
@@ -23,7 +23,7 @@ import { applyTradeCommand, type TradeContext } from './apply-trade-command';
 import { applyQuestCommand, type QuestApplyContext } from './apply-quest-command';
 import { foldQuestEvents } from '../quests/quest-hook';
 import type { PlayerCommand } from './player-commands';
-import { worldPresenceOf, type ProgressState } from './progress-state';
+import type { ProgressState } from './progress-state';
 
 export interface PlayerAggregates {
   inventory: InventoryState;
@@ -106,7 +106,7 @@ function foldQuest(
   const progress = outcome.changed.progress ?? aggregates.progress;
   const folded = foldQuestEvents(
     { progress, events: outcome.events },
-    worldPresenceOf(aggregates.progress)?.locationKey,
+    aggregates.progress.presence?.locationKey,
   );
   if (folded.progress === progress) return outcome;
   return {
@@ -149,7 +149,7 @@ function executeCore(
       const result = applyGrantItem(
         inventory,
         { type: 'GRANT_ITEM', payload: { heroId, revision, key: key, amount, source: 'dev' } },
-        minted ? { tokens: minted.value } : { mint: devTokenMint(inventory) },
+        minted ? { tokens: minted.value } : { tokenSource: devTokenSource(inventory) },
       );
       return inventoryOutcome(inventory, result.inventory, result.events);
     }
@@ -179,7 +179,6 @@ function executeCore(
     case 'RESET_SKILLS':
     case 'ARRIVE':
     case 'DEV_SET_HEALTH':
-    case 'SPEND_WILL':
     case 'DEV_GRANT_WILL':
     case 'DEV_SET_KNOWLEDGE': {
       const outcome = executeProgressCommand(progress, command, ctx.devGrantAllowed, inventory);

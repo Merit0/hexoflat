@@ -1,93 +1,77 @@
-import { beforeEach, describe, expect, it } from 'vitest';
-import { ref } from 'vue';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { HexMapBuilder } from '@hexoflat/engine/map/builders/hex-map-builder';
+import { isEnterableTile } from '@hexoflat/engine/hero-movement/move-planner';
 import { testItemToken } from '@hexoflat/engine/tokens/item-token-test-setup';
-import { createKnowledgeState } from '@hexoflat/engine/knowledge/state';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
+import type { InventoryStateItem } from '@hexoflat/engine/inventory/inventory-state';
+import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { useHeroStore } from '@/stores/hero-store';
-import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
-import { applyProgress } from '@/services/inventory/inventory-sync';
 import { inventorySession } from '@/services/inventory/inventory-session';
-import { useMovePreview } from './use-move-preview';
-import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
+import {
+  fakeInventoryRow,
+  fakeProgressRow,
+  fakeStoredWorldOf,
+  sentCommands,
+} from '@/test-support/fake-player-server';
+import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
 
-const TARGET = { columnIndex: 1, rowIndex: 0 };
+vi.mock('@/services/player/player-socket', async () =>
+  (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
+);
 
 function setup() {
-  const world = useWorldMapStore();
   const hero = useHeroStore();
-  const inventory = useHeroInventoryStore();
-  const map = new HexMapBuilder(testGame()).name('smart-step').width(4).height(4).build();
-  for (const tile of map.tiles) tile.isRevealed = true;
-  world.map = map;
-  world.currentLocationKey = 'silesia';
-  world.currentMapId = 'smart-step';
   hero.hero.id = 'hero-1';
-  hero.heroCoordinates = { columnIndex: 0, rowIndex: 0 };
+  seedFakeSession(hero.hero.id, { will: 0 });
+  fakeProgressRow().state.paidSteps = 4;
+  fakeStandIn('silesia');
   hero.loadKnowledge();
-  applyProgress({
-    revision: 1,
-    state: { paidSteps: 4, knowledge: { ...createKnowledgeState('hero-1'), current: 0 } },
-  });
-  inventory.items = [
-    {
-      id: 'smart-step',
-      key: 'shield',
-      type: EHexobjectGroup.EQUIPMENT,
-      amount: 1,
-      isNew: false,
-      slotKey: 'eq:shield',
-      token: {
-        ...testItemToken('hero-1', 'smart-step', 'shield')!,
-        attributes: [{ key: 'smart-step', value: 5 }],
-      },
+  useWorldMapStore().loadLocationMap('silesia');
+  const held = fakeStoredWorldOf('silesia')!;
+  const at = heroCellOf(held)!;
+  const target = getHexNeighbors(at).find((hex) => isEnterableTile(held.map, hex))!;
+  const shield: InventoryStateItem = {
+    id: 'hero-1:smart-step',
+    key: 'shield',
+    type: EHexobjectGroup.EQUIPMENT,
+    amount: 1,
+    token: {
+      ...testItemToken(hero.hero.id, 'smart-step', 'shield')!,
+      attributes: [{ key: 'smart-step', value: 5 }],
     },
-  ];
-  const preview = useMovePreview({
-    hoveredTileCoord: ref(TARGET),
-    getTileByCoord: (at) =>
-      map.tiles.find(
-        (tile) =>
-          tile.coordinates.columnIndex === at.columnIndex &&
-          tile.coordinates.rowIndex === at.rowIndex,
-      ),
-  });
-  return { hero, inventory, map, preview };
+  };
+  return { hero, at, target, shield };
 }
 
-describe('A04 Smart Step preview and server projection', () => {
+describe('A04 Smart Step server projection', () => {
   beforeEach(() => {
     setActivePinia(createPinia());
     localStorage.clear();
   });
 
-  it('allows the free fifth step at zero Will in both planner and preview', () => {
-    const { hero, map, preview } = setup();
-    expect(inventorySession.paidSteps).toBe(4);
-    expect(hero.paidSteps).toBe(4);
-    expect(hero.planFreeRoamRoute(map, TARGET).affordable).toBe(true);
-    expect(preview.reachable.value).toBe(true);
-    expect(preview.effort.value).toBe(false);
-    applyProgress({ revision: 2, state: { paidSteps: 5, knowledge: hero.knowledge } });
-    expect(hero.planFreeRoamRoute(map, TARGET).affordable).toBe(false);
-    expect(preview.effort.value).toBe(true);
+  it('REQ-WB-1e accepts the fifth step at zero Will with Smart Step equipped', async () => {
+    const { hero, target, shield } = setup();
+    fakeInventoryRow().state.equip.shield = shield;
+
+    expect(await hero.moveHeroTo(target)).toBe(true);
+
+    expect(useWorldMapStore().heroCell).toEqual(target);
+    expect(hero.knowledge?.current).toBe(0);
+    expect(hero.paidSteps).toBe(5);
+    expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_MOVE_TO']);
   });
 
-  it('reacts to bag/equipment swaps without resetting the server counter', () => {
-    const { hero, inventory, map, preview } = setup();
-    inventory.items[0].slotKey = 'bag:0';
-    expect(hero.planFreeRoamRoute(map, TARGET).affordable).toBe(false);
-    expect(preview.effort.value).toBe(true);
-    inventory.items[0].slotKey = 'eq:shield';
-    expect(preview.reachable.value).toBe(true);
-    expect(preview.effort.value).toBe(false);
-    inventory.items[0].token!.attributes = [{ key: 'smart-step', value: 3 }];
-    expect(preview.effort.value).toBe(true);
+  it('REQ-WB-1e leaves the step counter and position unchanged with Smart Step in the bag', async () => {
+    const { hero, at, target, shield } = setup();
+    fakeInventoryRow().state.bag[0] = shield;
+
+    expect(await hero.moveHeroTo(target)).toBe(false);
+
+    expect(useWorldMapStore().heroCell).toEqual(at);
     expect(hero.paidSteps).toBe(4);
-    hero.resetHero();
-    expect(hero.paidSteps).toBe(0);
-    expect(inventorySession.paidSteps).toBe(0);
+    expect(inventorySession.paidSteps).toBe(4);
+    expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_MOVE_TO']);
   });
 });

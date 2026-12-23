@@ -1,7 +1,0 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
-
-exports[`TILE-DIFF characterization: the client board after applying diffs > TILE-DIFF chest: the copy equals the server board and keeps its toJSON 1`] = `"d3f317b0e83b05351f2e0e0187ca59e3e3f52f5988477e3a3b13249a116d5138"`;
-
-exports[`TILE-DIFF characterization: the client board after applying diffs > TILE-DIFF hidden: the copy equals the server board and keeps its toJSON 1`] = `"60fb5cc069779d2bab73e09e49c6785a8cce1bf85befbe7772df174373face0a"`;
-
-exports[`TILE-DIFF characterization: the client board after applying diffs > TILE-DIFF step: the copy equals the server board and keeps its toJSON 1`] = `"ab3604eea4a2f02e7a4f90ab05ce11b2e3148877fcf463e6afe0264e543edf92"`;

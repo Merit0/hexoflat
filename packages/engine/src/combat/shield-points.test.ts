@@ -1,14 +1,12 @@
-import { itemShieldBase } from '../battle/shield-stats';
 import { describe, expect, it } from 'vitest';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { getShieldPoints, HERO_SHIELD_SLOTS, sumShieldPoints } from './shield-points';
 import { ITEM_TYPES } from '../content/item-types.content';
 
 describe('shield points', () => {
-  it('D16: battle and displayed base shield use one block side', () => {
+  it('D16: the displayed base shield is the block side of its item type', () => {
     const sides = ITEM_TYPES.find((type) => type.key === 'shield')!.block!.sides;
     expect(sides).toBe(1);
-    expect(itemShieldBase({ key: 'wooden-shield' }).sides).toBe(sides);
     expect(getShieldPoints(HEXOBJECT_KEYS.SHIELD)).toBe(sides);
   });
   it('gives the base shield one shield', () => {

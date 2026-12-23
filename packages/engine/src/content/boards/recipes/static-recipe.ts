@@ -4,7 +4,7 @@ import type { BoardFog, StaticBoardDrawing } from '../schemas';
 
 export function staticRecipe(
   drawing: StaticBoardDrawing,
-  options: { fog?: BoardFog; entryObject?: string } = {},
+  options: { fog?: BoardFog } = {},
 ): BoardRecipeInput {
   return {
     id: drawing.id,
@@ -13,12 +13,10 @@ export function staticRecipe(
     frame: { columns: BOARD_COLUMNS, rows: BOARD_ROWS },
     background: drawing.background,
     fog: options.fog ?? drawing.fog,
-    entryObject: options.entryObject,
     stages: {
       form: [{ kind: 'drawing', drawing }],
       relief: [{ kind: 'drawing' }],
-      gates: [{ kind: 'drawing' }, { kind: 'exits' }],
-      objects: [{ kind: 'drawing' }],
+      gates: [{ kind: 'exits' }],
       bounds: [{ kind: 'void' }],
     },
   };

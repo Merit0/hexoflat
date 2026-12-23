@@ -67,7 +67,6 @@ describe('delve profiles (REQ-DELVE-001)', () => {
     ['caveLevels upside down', { caveLevels: [2, 1] }],
     ['a fractional cave count', { caveLevels: [0, 1.5] }],
     ['no squads', { squads: [] }],
-    ['unknown entry puzzle', { entryPuzzle: { kind: 'unknown' } }],
     ['a chance above one', { chestChance: '3/2' }],
     ['a chance over zero', { guardedChestChance: '1/0' }],
     ['a numeric chance', { chestChance: 0.5 }],
@@ -154,10 +153,4 @@ describe('delve profiles (REQ-DELVE-001)', () => {
     expect(SURFACE_LOCATION_KEYS).toEqual(SURFACES);
     expect(isSurfaceLocation(DELVE_LOCATION)).toBe(false);
   });
-});
-
-it('REQ-DELVE-001 rejects a boss recipe as an intermediate cave without a descent', () => {
-  expect(delveProfileProblems(changed({ caveRecipe: 'cave-boss' }))).toContain(
-    'recipe "cave-boss" for cave needs a visible delve-descent',
-  );
 });

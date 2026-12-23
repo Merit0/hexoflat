@@ -2,13 +2,14 @@ import { EDimension } from '../../dimensions/dimensions';
 import { describe, expect, it } from 'vitest';
 import { STATIC_DRAWINGS } from './index';
 import { validateBoardContent } from './validate-board-content';
-import { lintStaticDrawing } from '../../boards/board-linter';
+import { lintStaticDrawing } from '../../board-setup/board-linter';
 import { BOARD_ATLAS, BoardAtlasSchema, atlasExitProblems } from './atlas';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../../boards/board-size';
 import { StaticBoardDrawingSchema } from './schemas';
 import { RecipeSchema } from './recipe-schema';
 import { CAVE_MODEL } from './models/cave';
 import { CONTENT_VERSION } from '../content-version';
+import { SILESIA_SOUTH_BOARD } from './static/silesia-south';
 
 describe('board content library', () => {
   it('is checked against content version 3', () => {
@@ -91,5 +92,29 @@ describe('board content library', () => {
           .success,
       ).toBe(false);
     });
+  });
+});
+
+describe('REQ-BOARD-BUILD-01 a broken drawing keeps its error code', () => {
+  const { rows } = SILESIA_SOUTH_BOARD;
+
+  it.each<[string, object, string]>([
+    ['a row of 19 cells', { rows: [`${rows[0]} .`, ...rows.slice(1)] }, 'DRAWING_INVALID'],
+    ['an 18th row', { rows: [...rows, '. . .'] }, 'DRAWING_INVALID'],
+    [
+      'an exit off the grid edge',
+      { rows: ['~ '.repeat(BOARD_COLUMNS).trim(), ...rows.slice(0, -1)] },
+      'CONNECTOR_NOT_ON_GRID_EDGE',
+    ],
+    ['an unknown fog', { fog: 'X' }, 'DRAWING_INVALID'],
+    ['an unknown dimension', { dimension: 'NOPE' }, 'DRAWING_INVALID'],
+    ['a background that is no text', { background: 5 }, 'DRAWING_INVALID'],
+  ])('REQ-BOARD-BUILD-01 refuses %s', (_, change, code) => {
+    const others = STATIC_DRAWINGS.filter(({ id }) => id !== SILESIA_SOUTH_BOARD.id);
+    const broken = { ...SILESIA_SOUTH_BOARD, ...change } as typeof SILESIA_SOUTH_BOARD;
+
+    expect(() => validateBoardContent([...others, broken])).toThrow(
+      expect.objectContaining({ code }) as Error,
+    );
   });
 });

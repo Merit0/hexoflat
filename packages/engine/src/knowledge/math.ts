@@ -124,6 +124,17 @@ export function stepCost(ctx: WillZoneContext, step?: StepWillContext): number {
   return KNOWLEDGE_RULES.worldStepCost;
 }
 
+export function stepWillContext(
+  { paidSteps }: Pick<StepWillContext, 'paidSteps'>,
+  { stepFreeEvery }: Pick<StepWillContext, 'stepFreeEvery'>,
+): StepWillContext {
+  return { paidSteps, stepFreeEvery };
+}
+
+export function costOfStep(ctx: WillZoneContext, index: number, step?: StepWillContext): number {
+  return stepCost(ctx, step && { ...step, paidSteps: step.paidSteps + index });
+}
+
 export function travelStepBudget(
   steps: number,
   currentWill: number,
@@ -133,7 +144,7 @@ export function travelStepBudget(
   if (!willZoneCharges(ctx)) return steps;
   let remaining = currentWill;
   for (let index = 0; index < steps; index += 1) {
-    const cost = stepCost(ctx, step && { ...step, paidSteps: step.paidSteps + index });
+    const cost = costOfStep(ctx, index, step);
     if (cost > remaining) return index;
     remaining -= cost;
   }

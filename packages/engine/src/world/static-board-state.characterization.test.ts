@@ -1,42 +1,29 @@
+import { heroCellOf } from './hero-presence';
 import { describe, expect, it } from 'vitest';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { EHexCollision } from '../abstraction/hexobject-abstraction';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { projectWorldForClient } from './client-projection';
-import { serializeWorld, type ServerWorld } from './server-world';
-import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
-import { playStaticBoard, STATIC_BOARDS, type Session } from './static-board-test-setup';
+import { type ServerWorld } from './server-world';
+import { reloadedWorld } from './saved-board-test-setup';
+import { STATIC_BOARDS } from './static-board-test-setup';
 import { testGame } from './game-boards-test-setup';
-import { tokenOn } from './token-commands';
+import { createServerWorld } from './hero-presence-test-setup';
 
 function snapshotOf(world: ServerWorld) {
   return {
-    projection: projectWorldForClient(serializeWorld(world), 'PLAYER'),
-    hero: world.heroCoordinates,
+    projection: projectWorldForClient(world, 'PLAYER'),
+    hero: heroCellOf(world),
   };
 }
 
-function reload(session: Session): ServerWorld {
-  const stored = JSON.parse(JSON.stringify(serializeWorldDocument(session.world))) as unknown;
-  return deserializeWorldDocument(stored, { now: session.now, sight: NO_GEAR, game: testGame() });
-}
-
-describe('STATIC-BOARD:state a played static board survives save and load', () => {
-  it.each(STATIC_BOARDS)('STATIC-BOARD:state %s plays the scripted commands', (key) => {
-    const { log, world } = playStaticBoard(key);
-    expect(log).toMatchSnapshot();
-    expect(
-      world.map.tiles.some((tile) => tokenOn(world.map, tile)?.collision === EHexCollision.SOLID),
-    ).toBe(true);
-  });
-
+describe('STATIC-BOARD:state a static board survives save and load', () => {
   it.each(STATIC_BOARDS)(
     'STATIC-BOARD:state %s shows the same projection and hero after save and load',
     (key) => {
-      const session = playStaticBoard(key);
-      const before = snapshotOf(session.world);
-      const loaded = reload(session);
+      const world = createServerWorld(key, key, 'seed', 'hero', NO_GEAR, testGame());
+      const before = snapshotOf(world);
+      const loaded = reloadedWorld(world);
       expect(snapshotOf(loaded)).toEqual(before);
-      const again = reload({ ...session, world: loaded });
+      const again = reloadedWorld(loaded);
       expect(snapshotOf(again)).toEqual(before);
     },
   );

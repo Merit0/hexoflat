@@ -6,7 +6,7 @@ export { tokenSourceIdOf } from './source-id';
 import type { DropContext } from './drop-context';
 import type { ItemToken } from './token-schema';
 
-export interface TokenMint {
+export interface TokenSource {
   seed: string;
   sourceId: string;
   dropContext: DropContext;
@@ -27,17 +27,17 @@ export function isTokenType(key: string): boolean {
 }
 
 export function mintBaseToken(
-  mint: TokenMint,
+  tokenSource: TokenSource,
   type: string,
   n: number,
   baseKey?: string,
 ): ItemToken {
-  const result = (mint.factory ?? gameTokenFactory()).createBase({
-    seed: mint.seed,
-    sourceId: mint.sourceId,
+  const result = (tokenSource.factory ?? gameTokenFactory()).createBase({
+    seed: tokenSource.seed,
+    sourceId: tokenSource.sourceId,
     n,
-    tokenType: mint.dropContext.tokenType,
-    mapTier: mint.dropContext.mapTier,
+    tokenType: tokenSource.dropContext.tokenType,
+    mapTier: tokenSource.dropContext.mapTier,
     type,
     baseKey,
   });
@@ -45,13 +45,13 @@ export function mintBaseToken(
   return result.value;
 }
 
-export function mintUniqueToken(mint: TokenMint, uniqueKey: string, n: number): ItemToken {
-  const result = (mint.factory ?? gameTokenFactory()).createUnique(uniqueKey, {
-    seed: mint.seed,
-    sourceId: mint.sourceId,
+export function mintUniqueToken(tokenSource: TokenSource, uniqueKey: string, n: number): ItemToken {
+  const result = (tokenSource.factory ?? gameTokenFactory()).createUnique(uniqueKey, {
+    seed: tokenSource.seed,
+    sourceId: tokenSource.sourceId,
     n,
-    mapTier: mint.dropContext.mapTier,
-    dimension: dimensionOfTokenType(mint.dropContext.tokenType),
+    mapTier: tokenSource.dropContext.mapTier,
+    dimension: dimensionOfTokenType(tokenSource.dropContext.tokenType),
   });
   if (!result.ok) throw new Error(`TOKEN_REFUSED:${result.refusal.code}:${result.refusal.message}`);
   return result.value;

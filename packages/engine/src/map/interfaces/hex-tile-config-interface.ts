@@ -1,4 +1,4 @@
 export interface IHexCoordinates {
-  columnIndex: number;
-  rowIndex: number;
+  readonly columnIndex: number;
+  readonly rowIndex: number;
 }

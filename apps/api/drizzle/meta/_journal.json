@@ -85,6 +85,20 @@
       "when": 1796073306363,
       "tag": "0011_hero_profile_only",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797435931891,
+      "tag": "0012_boards_without_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797439875586,
+      "tag": "0013_board_cells_formats",
+      "breakpoints": true
     }
   ]
 }

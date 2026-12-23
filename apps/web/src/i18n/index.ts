@@ -2,9 +2,7 @@ import { createI18n } from 'vue-i18n';
 import type { CompileError, MessageCompiler, MessageContext } from 'vue-i18n';
 import IntlMessageFormat from 'intl-messageformat';
 import enUi from '@/locales/en/ui.json';
-import enContent from '@/locales/en/content.json';
 import ukUi from '@/locales/uk/ui.json';
-import ukContent from '@/locales/uk/content.json';
 import { resolveInitialLocale } from './locale';
 import { toPseudoLocale } from './pseudo-locale';
 
@@ -27,8 +25,8 @@ const messageCompiler: MessageCompiler = (message, { locale, key, onError }) => 
 // widening the type breaks that inference and silently degrades
 // `i18n.global.locale` from a writable ref to a plain string.
 const messages = {
-  en: { ...enUi, ...enContent },
-  uk: { ...ukUi, ...ukContent },
+  en: { ...enUi },
+  uk: { ...ukUi },
 };
 
 // QA-only pseudo-locale (see pseudo-locale.ts) — generated from en at

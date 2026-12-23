@@ -4,9 +4,9 @@
 
 World, quest and battle loot must retain the server-supplied token through projection/view models and use `itemLook({ key, token })` for its stored sprite and family light. Never recolor it to the current board or resolve only the generic key when a token exists. Coins keep their no-light look. Quest layer signatures include token id/sprite/family/origin so a same-key replacement redraws. Preload the known light frames through questLayerAssetPaths/battleAssetPaths; dynamic token textures use onTextureReady and release listeners when entries/layers are replaced or destroyed. Hidden loot stays hidden. Sprite tooling keeps canonical family naming; ALIEN is unique-only. No new art is required for metadata changes.
 
-## Loot flight (L2c, 2026-11-13)
+## Loot flight
 
-`layers/loot-flight-layer.ts` is created after the hero layer in `use-hex-board.ts` (tiles -> hero -> loot in flight; `loot-layers.test.ts` pins the order) and fed by the `lootFlight` option. Durations live in `render/loot-timing.ts` (`lootSchedule`, at most 800 ms in all). `tiles-layer.ts` takes `isObjectHidden(key)` (a flying item keeps its tile sprite at alpha 0 until `landLootFlight`) and draws the opened chest (`chest-open`) with `EMPTY_CHEST_ALPHA`. The battle board has its own seam and does not use this layer yet.
+Deleted in H-2 (layer, timing and flight state last exist at `04f48d0b`); it returns with the loot token group.
 
 ## Dimension identity (D2, 2026-11-22)
 

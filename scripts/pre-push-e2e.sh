@@ -56,8 +56,10 @@ for port in "$E2E_API_PORT" "$E2E_WEB_PORT"; do
   fi
 done
 
-pnpm typecheck
-pnpm --filter @hexoflat/engine run build
+if [ "${HEXOFLAT_PRE_PUSH_LIST:-}" != "1" ]; then
+  pnpm typecheck
+  pnpm --filter @hexoflat/engine run build
+fi
 
 if ! docker compose -f docker-compose.dev.yml ps --status running --services 2>/dev/null | grep -qx postgres; then
   postgres_started_here=1
@@ -69,6 +71,17 @@ docker compose -f docker-compose.dev.yml up -d --wait --wait-timeout 60 postgres
 # Do not force destructive schema changes or consume git's hook stdin.
 pnpm --filter @hexoflat/api run db:push </dev/null >"$setup_log" 2>&1
 cat "$setup_log"
+
+if [ "${HEXOFLAT_PRE_PUSH_LIST:-}" = "1" ]; then
+  node scripts/pre-push-list.mjs unit
+  if [ "${E2E_SKIP:-}" = "1" ]; then
+    printf 'pre-push: WARNING — E2E_SKIP=1, e2e skipped.\n'
+    exit 0
+  fi
+  list_grep=$(node scripts/pre-push-list.mjs e2e-grep)
+  printf 'Pre-push list: Playwright --grep %s\n' "$list_grep"
+  set -- "$@" --grep "$list_grep"
+fi
 
 printf '\nStarting a fresh API on port %s...\n' "$E2E_API_PORT"
 (
@@ -93,4 +106,7 @@ done
 
 printf '\nRunning local E2E with a fresh frontend on port %s...\n' "$E2E_WEB_PORT"
 E2E_PRE_PUSH=1 pnpm --filter @hexoflat/playwright run test:e2e "$@"
+if [ "${HEXOFLAT_PRE_PUSH_LIST:-}" = "1" ]; then
+  node scripts/pre-push-list.mjs e2e-passed
+fi
 printf '\nLocal checks passed. Git can continue the push.\n'

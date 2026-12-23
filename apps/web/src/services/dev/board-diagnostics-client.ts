@@ -1,5 +1,5 @@
 import { apiClient } from '@/api/client';
-import type { projectBoardGeneration } from '@hexoflat/engine/boards/pipeline/generation-diagnostics';
+import type { projectBoardGeneration } from '@hexoflat/engine/board-setup/pipeline/generation-diagnostics';
 
 export type BoardGenerationView = ReturnType<typeof projectBoardGeneration>;
 

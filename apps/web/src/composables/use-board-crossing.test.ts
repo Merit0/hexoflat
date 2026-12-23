@@ -1,102 +1,180 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { coordinateKey, hexDistance } from '@hexoflat/engine/utils/hex-utils';
 import { useWorldMapStore } from '@/stores/world-map-store';
-import { useHeroStore } from '@/stores/hero-store';
-import { useBattleStore } from '@/stores/battle-store';
-import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
-import { fakePlaceHero } from '@/test-support/fake-player-server';
-import { ensurePresence } from '@/services/inventory/inventory-sync';
-import { crossExitIfStanding } from './use-board-crossing';
+import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useGameEventsStore } from '@/stores/game-events-store';
+import { PlayerSocket, type PlayerEnvelope } from '@/services/player/player-socket';
+import { i18n } from '@/i18n';
+import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
+import { askEffortStep, answerEffortStep, closeEffortStep } from './use-effort-step';
+import { useWorldCellClick } from './use-board-crossing';
+import { fakeBoardSnapshot, fakeStandAt, seedFakeSession } from '@/test-support/fake-session';
+import {
+  fakeConnector,
+  fakePresence,
+  fakeProgressRow,
+  sentCommands,
+} from '@/test-support/fake-player-server';
 
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
 );
 
-const { routeToLocationMock } = vi.hoisted(() => ({ routeToLocationMock: vi.fn() }));
+const { routeToLocation } = vi.hoisted(() => ({ routeToLocation: vi.fn() }));
 
 vi.mock('@/services/world/location-navigator', () => ({
-  routeToLocation: routeToLocationMock,
+  routeToLocation,
   navigateToLocation: vi.fn(),
   isViewingOtherWorldLocation: vi.fn(() => false),
 }));
 
-function exitTile(side: 'N' | 'S') {
-  const tile = useWorldMapStore().map?.tiles.find((candidate) => candidate.exit === side);
-  if (!tile) throw new Error(`no ${side} exit`);
-  return tile;
-}
+beforeEach(() => {
+  vi.restoreAllMocks();
+  routeToLocation.mockReset();
+  setActivePinia(createPinia());
+  closeEffortStep();
+});
 
-async function standOn(side: 'N' | 'S') {
+function approachConnector(will: number) {
+  seedFakeSession('hero-cross', { will });
+  const { target, from } = fakeConnector('silesia', 'N');
+  fakeStandAt('silesia', from);
   const world = useWorldMapStore();
-  const at = { ...exitTile(side).coordinates };
-  await ensurePresence({ locationKey: world.currentLocationKey, mapId: world.currentMapId! });
-  fakePlaceHero(at);
-  useHeroStore().heroCoordinates = at;
+  world.goToLocation('silesia');
+  return { world, target };
 }
 
-describe('crossExitIfStanding', () => {
-  beforeEach(() => {
-    routeToLocationMock.mockReset();
-    setActivePinia(createPinia());
-    seedFakeSession('hero-cross');
-    fakeStandIn('silesia');
-    useWorldMapStore().loadLocationMap('silesia');
+it('REQ-BOARD-013 one click sends one WORLD_MOVE_TO and installs the destination snapshot', async () => {
+  const { world, target } = approachConnector(20);
+  const click = useWorldCellClick(askEffortStep);
+  const originMapId = world.currentMapId;
+
+  await click(target);
+
+  expect(sentCommands.map(({ command }) => command)).toEqual([
+    {
+      type: 'WORLD_MOVE_TO',
+      payload: { heroId: 'hero-cross', expectedMapId: originMapId, target },
+    },
+  ]);
+  expect(world.snapshot).toEqual(fakeBoardSnapshot('silesia-north'));
+  expect(useWorldMapStore().heroCell).toEqual(fakePresence()?.coordinates);
+  expect(routeToLocation).toHaveBeenCalledWith('silesia-north');
+});
+
+it('REQ-MOVE-45 REQ-BOARD-013 a correct effort answer installs the neighbour without a travel command', async () => {
+  const { world, target } = approachConnector(0);
+  await askEffortStep(target);
+  const answer = fakeProgressRow().state.effort!.open!.answer;
+
+  await answerEffortStep(answer);
+
+  expect(sentCommands.map(({ command }) => command.type)).toEqual([
+    'REQUEST_EFFORT_STEP',
+    'ANSWER_EFFORT_STEP',
+  ]);
+  const destination = fakeBoardSnapshot('silesia-north');
+  expect(destination.reach.size).toBeGreaterThan(0);
+  expect(world.snapshot).toEqual(destination);
+  expect(routeToLocation).toHaveBeenCalledWith('silesia-north');
+});
+
+it('REQ-MOVE-45 a correct effort answer replaces reach through the walk reducer on the same board', async () => {
+  const { world } = approachConnector(0);
+  const before = world.snapshot!;
+  const target = before.cells.find(
+    (cell) =>
+      cell.kind === 'revealed' &&
+      cell.mapConnector === null &&
+      before.reach.get(coordinateKey(cell.coordinates))?.steps === 1,
+  )!.coordinates;
+  await askEffortStep(target);
+  const answer = fakeProgressRow().state.effort!.open!.answer;
+
+  await answerEffortStep(answer);
+
+  const after = fakeBoardSnapshot('silesia');
+  expect(world.snapshot?.boardId).toBe(before.boardId);
+  expect(world.heroCell).toEqual(target);
+  expect(after.reach.size).toBeGreaterThan(0);
+  expect(world.snapshot?.reach).toEqual(after.reach);
+  expect(world.snapshot?.reach).not.toEqual(before.reach);
+  expect(routeToLocation).not.toHaveBeenCalled();
+});
+
+it('REQ-BOARD-013 clicking a hidden cell sends nothing', async () => {
+  const { world } = approachConnector(20);
+  const hidden = world.snapshot!.cells.find(({ kind }) => kind === 'hidden')!;
+  const click = useWorldCellClick(askEffortStep);
+
+  await click(hidden.coordinates);
+
+  expect(sentCommands).toEqual([]);
+});
+
+it('REQ-BOARD-013 shows a coded walk refusal through the action banner', async () => {
+  const { target } = approachConnector(20);
+  const send = Reflect.get(PlayerSocket.prototype, 'sendWorld');
+  vi.spyOn(PlayerSocket.prototype, 'sendWorld').mockImplementationOnce(async function (
+    this: PlayerSocket,
+    envelope: PlayerEnvelope,
+  ) {
+    const response = await send.call(this, envelope);
+    return {
+      ...response,
+      travel: undefined,
+      reach: [],
+      walk: {
+        steps: [{ coordinates: target, revealed: [] }],
+        stopReason: 'TRAVEL_REFUSED',
+        code: 'TEST_REFUSAL',
+      },
+    };
   });
 
-  it('does nothing while the hero is not standing on an exit', async () => {
-    const world = useWorldMapStore();
+  await useWorldCellClick(askEffortStep)(target);
 
-    expect(await crossExitIfStanding()).toBe(false);
-    expect(world.currentLocationKey).toBe('silesia');
-    expect(routeToLocationMock).not.toHaveBeenCalled();
+  expect(useHeroToolStore().actionMessage).toBe(
+    i18n.global.t('moveBlocked.refusedWithCode', { code: 'TEST_REFUSAL' }),
+  );
+});
+
+it('REQ-BOARD-013 crossing a connector leaves the action banner empty', async () => {
+  const { target } = approachConnector(20);
+
+  await useWorldCellClick(askEffortStep)(target);
+
+  expect(useHeroToolStore().actionMessage).toBeNull();
+});
+
+function crossingWithEffects() {
+  const send = Reflect.get(PlayerSocket.prototype, 'sendWorld');
+  return vi.spyOn(PlayerSocket.prototype, 'sendWorld').mockImplementationOnce(async function (
+    this: PlayerSocket,
+    envelope: PlayerEnvelope,
+  ) {
+    const response = await send.call(this, envelope);
+    return {
+      ...response,
+      effects: [
+        { kind: 'log', source: 'world', text: 'first step' },
+        { kind: 'log', source: 'world', text: 'second step' },
+      ],
+    };
   });
+}
 
-  it('carries a hero standing on the north exit to silesia-north, beside its south exit', async () => {
-    const world = useWorldMapStore();
-    await standOn('N');
+it('REQ-BOARD-013 replays the walk effects before installing the destination', async () => {
+  const { world, target } = approachConnector(20);
+  crossingWithEffects();
+  const push = vi.spyOn(useGameEventsStore(), 'push');
+  const swap = vi.spyOn(world, 'swapMap');
 
-    expect(await crossExitIfStanding()).toBe(true);
+  await useWorldCellClick(askEffortStep)(target);
 
-    expect(world.currentLocationKey).toBe('silesia-north');
-    expect(routeToLocationMock).toHaveBeenCalledWith('silesia-north');
-    const hero = useHeroStore().heroCoordinates!;
-    expect(hexDistance(hero, exitTile('S').coordinates)).toBe(1);
-  });
-
-  it('brings the hero back beside the north exit and remembers the way it left', async () => {
-    const world = useWorldMapStore();
-    const hero = useHeroStore();
-    await standOn('N');
-    await crossExitIfStanding();
-
-    await standOn('S');
-    expect(await crossExitIfStanding()).toBe(true);
-
-    expect(world.currentLocationKey).toBe('silesia');
-    expect(hexDistance(hero.heroCoordinates!, exitTile('N').coordinates)).toBe(1);
-    expect(coordinateKey(hero.heroCoordinates!)).not.toBe(coordinateKey(exitTile('N').coordinates));
-  });
-
-  it('keeps the hero in place while a battle is open', async () => {
-    const world = useWorldMapStore();
-    useHeroStore().heroCoordinates = { ...exitTile('N').coordinates };
-    useBattleStore().engage({
-      ambush: false,
-      heroAt: { columnIndex: 0, rowIndex: 0 },
-      heroIds: ['hero'],
-      startItems: {},
-    });
-
-    expect(await crossExitIfStanding()).toBe(false);
-    expect(world.currentLocationKey).toBe('silesia');
-  });
-
-  it('does not cross from a board whose exit has no atlas neighbour', async () => {
-    const world = useWorldMapStore();
-    world.loadLocationMap('camping');
-    useHeroStore().heroCoordinates = { columnIndex: 0, rowIndex: 0 };
-
-    expect(await crossExitIfStanding()).toBe(false);
-  });
+  expect(push.mock.calls.slice(0, 2)).toEqual([
+    ['world', 'first step', 'ACTION'],
+    ['world', 'second step', 'ACTION'],
+  ]);
+  expect(push.mock.invocationCallOrder[1]).toBeLessThan(swap.mock.invocationCallOrder[0]);
 });

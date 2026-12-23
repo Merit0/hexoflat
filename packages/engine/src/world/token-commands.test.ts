@@ -1,52 +1,44 @@
+import { exploreCells } from './exploration-test-setup';
 import { describe, expect, it } from 'vitest';
+import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
 import { HexObjectFactory } from '../factory/hex-object-factory';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
-import HexMapModel from '../map/models/hex-map-model';
-import { HexTileModel } from '../map/models/hex-tile-model';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import type { HexTileModel } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { catalogueBoardSource, openBoard } from './open-board';
-import { createServerWorld } from './hero-presence-test-setup';
-import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
-import { HERO, inside, SEED } from './delve-world-test-setup';
-import {
-  changeTokenState,
-  moveToken,
-  placeToken,
-  removeToken,
-  restoreToken,
-  TokenCommandError,
-  tokenOn,
-} from './token-commands';
-import type { TokenActor } from './token-events';
-import { testGame } from './game-boards-test-setup';
+import HexMapModel from '../map/models/hex-map-model';
+import { BoardHeldError, BoardNotLoadedError, TokenRegistry } from './token-registry';
+import { TokenMissingError } from './croupier';
 import { projectTokenEvents, visibleTokenSpots } from './client-token-events';
+import { ALL_TOKEN_KINDS, testBoard, testCell, testGame } from './game-boards-test-setup';
+import { concealedTokenOn, tokenOn } from './token-commands';
+import { croupierOf } from './game-boards';
 
 const A = { columnIndex: 1, rowIndex: 1 };
 const B = { columnIndex: 2, rowIndex: 1 };
+const CELL_TAKEN = { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' };
 
-function board() {
-  const game = testGame();
-  const map = new HexMapModel(game.tokens);
-  map.tokenIds = { boardId: 'b', next: 1 };
-  const cells = [A, B].map((coordinates) => {
-    const tile = new HexTileModel();
-    tile.coordinates = coordinates;
-    tile.tileId = `${coordinates.columnIndex}:${coordinates.rowIndex}`;
-    return tile;
-  });
-  map.tiles = cells;
-  const [a, b] = cells;
+function board(kinds: ReadonlySet<EHexobjectGroup> = ALL_TOKEN_KINDS) {
+  const game = testGame(kinds);
+  const [a, b] = [testCell(A), testCell(B)];
+  const map = testBoard({ id: 'b', cells: [a, b] }, game);
+  game.load({ map });
   return { game, map, a, b };
 }
 
 const tree = (id = 'b:1:1') => HexObjectFactory.create(id, HEXOBJECT_KEYS.TREE);
+const concealed = (id: string): THexobject => ({ ...tree(id), concealed: true });
 
-function snapshotOf(setup: ReturnType<typeof board>) {
+function stackIds({ game, map }: ReturnType<typeof board>, at: IHexCoordinates) {
+  return game.tokens.stackAt(map, at).map(({ id }) => id);
+}
+
+function stateOf(setup: ReturnType<typeof board>) {
   return {
     ids: setup.game.tokens.ids(),
-    a: [setup.a.tokenId, setup.a.coveredTokenId],
-    b: [setup.b.tokenId, setup.b.coveredTokenId],
+    a: stackIds(setup, A),
+    b: stackIds(setup, B),
     events: setup.game.tokenEvents.size,
+    serial: setup.game.croupier.nextTokenSerial,
   };
 }
 
@@ -55,47 +47,52 @@ function codeOf(run: () => unknown): string | null {
     run();
     return null;
   } catch (error) {
-    return error instanceof TokenCommandError ? error.code : String(error);
+    return error instanceof TokenMissingError ? error.code : String(error);
   }
 }
 
 describe('REQ-CMD-04 token notices use the visible endpoints of a command', () => {
-  it('suppresses moves into or out of fog and keeps moves between visible hexes', () => {
+  it('REQ-CMD-04 suppresses moves into or out of fog and keeps moves between visible hexes', () => {
     const { game, map, a, b } = board();
-    a.isRevealed = true;
-    placeToken('CROUPIER', map, a, tree());
+    exploreCells(map, a.coordinates);
+    croupierOf(map).placeToken(map, a.coordinates, tree());
     game.tokenEvents.drain();
     const visible = () => new Map([['b', visibleTokenSpots(map, 'FOGGED')]]);
-    const move = (from: HexTileModel, to: HexTileModel) => {
+    const move = (to: HexTileModel) => {
       const before = visible();
-      moveToken('PLAYER', map, { tile: from, layer: 'TOP' }, { tile: to, layer: 'TOP' });
+      croupierOf(map).moveToken(map, 'b:1:1', to.coordinates);
       return projectTokenEvents(game.tokenEvents.drain(), before, visible());
     };
 
-    expect(move(a, b)).toEqual([]);
-    expect(move(b, a)).toEqual([]);
-    b.isRevealed = true;
-    expect(move(a, b).map(({ type }) => type)).toEqual(['TOKEN_MOVED']);
+    expect(move(b)).toEqual([]);
+    expect(move(a)).toEqual([]);
+    exploreCells(map, b.coordinates);
+    expect(move(b).map(({ type }) => type)).toEqual(['TOKEN_MOVED']);
   });
 
-  it('excludes the covered layer and strips private change fields', () => {
-    const { game, map, a, b } = board();
-    placeToken('CROUPIER', map, a, tree(), 'COVERED');
-    a.isRevealed = true;
-    const token = { ...tree('b:2:1'), alwaysVisible: true };
-    placeToken('CROUPIER', map, b, token);
-    const visible = () => new Map([['b', visibleTokenSpots(map, 'FOGGED')]]);
-    const before = visible();
-    changeTokenState('CROUPIER', map, b, { ...token, alwaysVisible: false });
-    expect(projectTokenEvents(game.tokenEvents.drain(), before, visible())).toEqual([]);
+  it('REQ-CMD-04 a concealed token is not visible on a revealed hex', () => {
+    const { map, a } = board();
+    exploreCells(map, a.coordinates);
 
-    b.isRevealed = true;
-    const revealed = visible();
-    changeTokenState('CROUPIER', map, b, token);
-    expect(projectTokenEvents(game.tokenEvents.drain(), revealed, visible())).toEqual([
+    croupierOf(map).placeToken(map, a.coordinates, concealed('b:t1'));
+
+    expect(visibleTokenSpots(map, 'FOGGED')).toEqual(new Map());
+    expect(visibleTokenSpots(map, 'UNFOGGED')).toEqual(new Map());
+  });
+
+  it('REQ-CMD-04 a state change of a visible token leaves out the changed fields', () => {
+    const { game, map, b } = board();
+    const token = { ...tree('b:2:1'), alwaysVisible: true };
+    croupierOf(map).placeToken(map, b.coordinates, token);
+    game.tokenEvents.drain();
+    const visible = new Map([['b', visibleTokenSpots(map, 'FOGGED')]]);
+
+    croupierOf(map).changeTokenState(map, { ...token, quantity: 2 });
+
+    expect(projectTokenEvents(game.tokenEvents.drain(), visible, visible)).toEqual([
       {
         type: 'TOKEN_STATE_CHANGED',
-        payload: { actor: 'CROUPIER', tokenId: token.id, boardId: 'b', at: B, layer: 'TOP' },
+        payload: { tokenId: 'b:2:1', boardId: 'b', at: B },
       },
     ]);
   });
@@ -103,14 +100,16 @@ describe('REQ-CMD-04 token notices use the visible endpoints of a command', () =
 
 describe('REQ-CMD-01 each token command emits exactly one matching event', () => {
   it('REQ-CMD-01 placeToken by the croupier emits TOKEN_PLACED', () => {
-    const setup = board();
+    const { game, map, a } = board();
     const token = tree();
-    placeToken('CROUPIER', setup.map, setup.a, token);
-    expect(tokenOn(setup.map, setup.a)).toBe(token);
-    expect(setup.game.tokenEvents.drain()).toEqual([
+
+    expect(croupierOf(map).placeToken(map, a.coordinates, token)).toEqual({ kind: 'PLACED' });
+
+    expect(tokenOn(map, a)).toBe(token);
+    expect(game.tokenEvents.drain()).toEqual([
       {
         type: 'TOKEN_PLACED',
-        payload: { actor: 'CROUPIER', tokenId: 'b:1:1', boardId: 'b', at: A, layer: 'TOP' },
+        payload: { tokenId: 'b:1:1', boardId: 'b', at: A },
       },
     ]);
   });
@@ -118,176 +117,195 @@ describe('REQ-CMD-01 each token command emits exactly one matching event', () =>
   it('REQ-CMD-01 moveToken emits TOKEN_MOVED with from and to', () => {
     const setup = board();
     const token = tree();
-    placeToken('CROUPIER', setup.map, setup.a, token);
+    croupierOf(setup.map).placeToken(setup.map, setup.a.coordinates, token);
     setup.game.tokenEvents.drain();
-    moveToken(
-      'PLAYER',
-      setup.map,
-      { tile: setup.a, layer: 'TOP' },
-      { tile: setup.b, layer: 'TOP' },
-    );
-    expect(tokenOn(setup.map, setup.a)).toBeNull();
+
+    expect(croupierOf(setup.map).moveToken(setup.map, token.id, setup.b.coordinates)).toEqual({
+      kind: 'PLACED',
+    });
+
     expect(tokenOn(setup.map, setup.b)).toBe(token);
-    expect(setup.game.tokens.ids()).toEqual(['b:1:1']);
+    expect([stackIds(setup, A), stackIds(setup, B)]).toEqual([[], ['b:1:1']]);
     expect(setup.game.tokenEvents.drain()).toEqual([
       {
         type: 'TOKEN_MOVED',
-        payload: {
-          actor: 'PLAYER',
-          tokenId: 'b:1:1',
-          boardId: 'b',
-          from: { at: A, layer: 'TOP' },
-          to: { at: B, layer: 'TOP' },
-        },
+        payload: { tokenId: 'b:1:1', boardId: 'b', from: A, to: B },
       },
     ]);
-  });
-
-  it('REQ-CMD-01 moveToken between the layers of one cell keeps the token object', () => {
-    const setup = board();
-    const hidden = tree('b:1:1:covered');
-    placeToken('CROUPIER', setup.map, setup.a, hidden, 'COVERED');
-    setup.game.tokenEvents.drain();
-    moveToken(
-      'CROUPIER',
-      setup.map,
-      { tile: setup.a, layer: 'COVERED' },
-      { tile: setup.a, layer: 'TOP' },
-    );
-    expect(tokenOn(setup.map, setup.a)).toBe(hidden);
-    expect(tokenOn(setup.map, setup.a, 'COVERED')).toBeNull();
-    expect(setup.game.tokenEvents.drain().map(({ type }) => type)).toEqual(['TOKEN_MOVED']);
   });
 
   it('REQ-CMD-01 removeToken by the croupier emits TOKEN_REMOVED', () => {
-    const setup = board();
-    placeToken('CROUPIER', setup.map, setup.a, tree());
-    setup.game.tokenEvents.drain();
-    expect(removeToken('CROUPIER', setup.map, setup.a)?.id).toBe('b:1:1');
-    expect(setup.game.tokens.ids()).toEqual([]);
-    expect(setup.game.tokenEvents.drain()).toEqual([
+    const { game, map, a } = board();
+    croupierOf(map).placeToken(map, a.coordinates, tree());
+    game.tokenEvents.drain();
+
+    expect(croupierOf(map).removeToken(map, 'b:1:1').id).toBe('b:1:1');
+
+    expect(game.tokens.ids()).toEqual([]);
+    expect(game.tokenEvents.drain()).toEqual([
       {
         type: 'TOKEN_REMOVED',
-        payload: { actor: 'CROUPIER', tokenId: 'b:1:1', boardId: 'b', at: A, layer: 'TOP' },
+        payload: { tokenId: 'b:1:1', boardId: 'b', at: A },
       },
     ]);
   });
 
-  it('REQ-CMD-01 changeTokenState emits TOKEN_STATE_CHANGED with the changed fields', () => {
-    const setup = board();
+  it('REQ-CMD-01 changeTokenState emits TOKEN_STATE_CHANGED and keeps the instance', () => {
+    const { game, map, a } = board();
     const token = tree();
-    placeToken('CROUPIER', setup.map, setup.a, token);
-    setup.game.tokenEvents.drain();
-    const next = { ...token, quantity: 3 };
-    changeTokenState('AI', setup.map, setup.a, next);
-    expect(tokenOn(setup.map, setup.a)).toBe(next);
-    expect(setup.game.tokenEvents.drain()).toEqual([
+    croupierOf(map).placeToken(map, a.coordinates, token);
+    game.tokenEvents.drain();
+
+    croupierOf(map).changeTokenState(map, { ...token, quantity: 3 });
+
+    expect(tokenOn(map, a)).toBe(token);
+    expect(token.quantity).toBe(3);
+    expect(game.tokenEvents.drain()).toEqual([
       {
         type: 'TOKEN_STATE_CHANGED',
-        payload: {
-          actor: 'AI',
-          tokenId: 'b:1:1',
-          boardId: 'b',
-          at: A,
-          layer: 'TOP',
-          changed: ['quantity'],
-        },
+        payload: { tokenId: 'b:1:1', boardId: 'b', at: A, changed: ['quantity'] },
       },
     ]);
   });
-});
 
-describe('REQ-CMD-01 a command that changes nothing emits nothing', () => {
-  it('REQ-CMD-01 a command that changes nothing emits nothing', () => {
-    const setup = board();
+  it('REQ-CMD-01 a state change that changes nothing emits nothing', () => {
+    const { game, map, a } = board();
     const token = tree();
-    expect(removeToken('CROUPIER', setup.map, setup.a)).toBeNull();
-    placeToken('CROUPIER', setup.map, setup.a, token);
-    setup.game.tokenEvents.drain();
-    changeTokenState('CROUPIER', setup.map, setup.a, { ...token });
-    expect(setup.game.tokenEvents.size).toBe(0);
-  });
+    croupierOf(map).placeToken(map, a.coordinates, token);
+    game.tokenEvents.drain();
 
-  it('REQ-CMD-01 broken commands are refused before any change', () => {
-    const setup = board();
-    placeToken('CROUPIER', setup.map, setup.a, tree());
-    const before = snapshotOf(setup);
-    expect(codeOf(() => placeToken('CROUPIER', setup.map, setup.a, tree('b:x')))).toBe(
-      'TOKEN_CELL_TAKEN',
-    );
-    expect(
-      codeOf(() =>
-        moveToken(
-          'PLAYER',
-          setup.map,
-          { tile: setup.b, layer: 'TOP' },
-          { tile: setup.a, layer: 'TOP' },
-        ),
-      ),
-    ).toBe('TOKEN_MISSING');
-    expect(codeOf(() => changeTokenState('CROUPIER', setup.map, setup.a, tree('b:other')))).toBe(
-      'TOKEN_ID_CHANGED',
-    );
-    expect(snapshotOf(setup)).toEqual(before);
+    croupierOf(map).changeTokenState(map, { ...token });
+
+    expect(game.tokenEvents.size).toBe(0);
   });
 });
 
-describe('REQ-CMD-02 only the croupier places and removes tokens', () => {
-  const actors: TokenActor[] = ['PLAYER', 'AI'];
-
-  it.each(actors)('REQ-CMD-02 %s cannot place a token', (actor) => {
+describe('REQ-CMD-01 placement ends as PLACED or REFUSED, never as an exception', () => {
+  const occupied = () => {
     const setup = board();
-    const before = snapshotOf(setup);
-    expect(codeOf(() => placeToken(actor, setup.map, setup.a, tree()))).toBe('TOKEN_ACTOR_REFUSED');
-    expect(snapshotOf(setup)).toEqual(before);
+    croupierOf(setup.map).placeToken(setup.map, setup.a.coordinates, tree());
+    croupierOf(setup.map).placeToken(setup.map, setup.b.coordinates, tree('b:2:1'));
+    return { setup, before: stateOf(setup) };
+  };
+
+  it('REQ-CMD-01 placeToken on an occupied cell is refused without a change', () => {
+    const { setup, before } = occupied();
+    expect(croupierOf(setup.map).placeToken(setup.map, setup.a.coordinates, tree('b:x'))).toEqual(
+      CELL_TAKEN,
+    );
+    expect(stateOf(setup)).toEqual(before);
   });
 
-  it.each(actors)('REQ-CMD-02 %s cannot remove a token', (actor) => {
-    const setup = board();
-    placeToken('CROUPIER', setup.map, setup.a, tree());
-    const before = snapshotOf(setup);
-    expect(codeOf(() => removeToken(actor, setup.map, setup.a))).toBe('TOKEN_ACTOR_REFUSED');
-    expect(tokenOn(setup.map, setup.a)?.id).toBe('b:1:1');
-    expect(snapshotOf(setup)).toEqual(before);
-  });
-});
-
-describe('REQ-CMD-05 layout is placed by the croupier, a restored board emits nothing', () => {
-  it('REQ-CMD-05 restoreToken holds the token without an event', () => {
-    const setup = board();
-    restoreToken(setup.a, 'TOP', tree());
-    expect(tokenOn(setup.map, setup.a)?.id).toBe('b:1:1');
-    expect(setup.game.tokenEvents.size).toBe(0);
+  it('REQ-CMD-01 restoreToken on an occupied cell is refused without a change', () => {
+    const { setup, before } = occupied();
+    expect(croupierOf(setup.map).restoreToken(setup.map, setup.a.coordinates, tree('b:x'))).toEqual(
+      CELL_TAKEN,
+    );
+    expect(stateOf(setup)).toEqual(before);
   });
 
-  it('REQ-CMD-05 laying out a drawn board emits one TOKEN_PLACED by the croupier per token', () => {
-    const game = testGame();
-    const world = openBoard(catalogueBoardSource('silesia', 'silesia-1', SEED), {
-      heroId: HERO,
-      sight: NO_GEAR,
-      game,
+  it('REQ-CMD-01 placeNewToken on an occupied cell is refused and spends no id', () => {
+    const { setup, before } = occupied();
+    expect(croupierOf(setup.map).placeNewToken(setup.map, setup.a.coordinates, tree)).toEqual(
+      CELL_TAKEN,
+    );
+    expect(stateOf(setup)).toEqual(before);
+  });
+
+  it('REQ-CMD-01 moveToken onto an occupied cell is refused without a change', () => {
+    const { setup, before } = occupied();
+    expect(croupierOf(setup.map).moveToken(setup.map, 'b:1:1', setup.b.coordinates)).toEqual(
+      CELL_TAKEN,
+    );
+    expect(stateOf(setup)).toEqual(before);
+  });
+
+  it('REQ-CMD-01 a second token with a held id is refused', () => {
+    const { game, map, a, b } = board();
+    croupierOf(map).placeToken(map, a.coordinates, tree());
+
+    expect(croupierOf(map).placeToken(map, b.coordinates, tree())).toEqual({
+      kind: 'REFUSED',
+      code: 'TOKEN_ID_TAKEN',
     });
-    const events = game.tokenEvents.drain();
-    const onBoard = world.map.tiles.flatMap((tile) =>
-      [tile.tokenId, tile.coveredTokenId].filter((id): id is string => id !== null),
-    );
-    expect(new Set(events.map(({ type }) => type))).toEqual(new Set(['TOKEN_PLACED']));
-    expect(new Set(events.map(({ payload }) => payload.actor))).toEqual(new Set(['CROUPIER']));
-    expect(events.map(({ payload }) => payload.tokenId).sort()).toEqual(onBoard.sort());
+
+    expect(game.placedOn('b:1:1')).toBe('b');
+    expect(tokenOn(map, b)).toBeNull();
   });
 
-  it.each(['static', 'delve'] as const)(
-    'REQ-CMD-05 restoring a %s board from its document emits no event',
-    (kind) => {
-      const world =
-        kind === 'static'
-          ? createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR, testGame())
-          : inside().run.world;
-      const stored: unknown = JSON.parse(JSON.stringify(serializeWorldDocument(world)));
-      const game = testGame();
-      const loaded = deserializeWorldDocument(stored, { now: 0, sight: NO_GEAR, game });
-      expect(loaded.map.tiles.some((tile) => tile.tokenId !== null)).toBe(true);
-      expect(game.tokenEvents.size).toBe(0);
-    },
-  );
+  it('REQ-CMD-01 a token of a disabled kind is refused with its kind', () => {
+    const setup = board(new Set());
+    expect(croupierOf(setup.map).restoreToken(setup.map, setup.a.coordinates, tree())).toEqual({
+      kind: 'REFUSED',
+      tokenKind: EHexobjectGroup.RESOURCE,
+    });
+    expect(setup.game.tokens.ids()).toEqual([]);
+  });
+
+  it('REQ-CMD-01 a command for a token that is not on the board fails as TOKEN_MISSING', () => {
+    const { map, a } = board();
+    expect(codeOf(() => croupierOf(map).moveToken(map, 'b:none', a.coordinates))).toBe(
+      'TOKEN_MISSING',
+    );
+    expect(codeOf(() => croupierOf(map).removeToken(map, 'b:none'))).toBe('TOKEN_MISSING');
+    expect(codeOf(() => croupierOf(map).changeTokenState(map, tree('b:none')))).toBe(
+      'TOKEN_MISSING',
+    );
+  });
+});
+
+describe('REQ-CMD-01 tokens of a cell form one ordered stack', () => {
+  it('REQ-CMD-01 a new token goes on top of a concealed one', () => {
+    const setup = board();
+    croupierOf(setup.map).placeToken(setup.map, setup.a.coordinates, concealed('b:t1'));
+
+    croupierOf(setup.map).placeToken(setup.map, setup.a.coordinates, tree());
+
+    expect(stackIds(setup, A)).toEqual(['b:t1', 'b:1:1']);
+    expect(tokenOn(setup.map, setup.a)?.id).toBe('b:1:1');
+    expect(concealedTokenOn(setup.map, setup.a)?.id).toBe('b:t1');
+  });
+
+  it('REQ-CMD-01 revealing a concealed token changes its state and not its place', () => {
+    const setup = board();
+    const hidden = concealed('b:t1');
+    croupierOf(setup.map).placeToken(setup.map, setup.a.coordinates, hidden);
+
+    croupierOf(setup.map).changeTokenState(setup.map, { ...hidden, concealed: undefined });
+
+    expect(tokenOn(setup.map, setup.a)).toBe(hidden);
+    expect(concealedTokenOn(setup.map, setup.a)).toBeNull();
+    expect(stackIds(setup, A)).toEqual(['b:t1']);
+  });
+});
+
+describe('REQ-CMD-02 only the croupier writes a placement', () => {
+  it('REQ-CMD-02 a registry that no croupier opened refuses every write', () => {
+    class ForeignRegistry extends TokenRegistry {}
+    const map = new ForeignRegistry().adopt(
+      new HexMapModel({ id: 'b', mapId: 'b', cells: [testCell(A)] }),
+    );
+    const { croupier } = testGame();
+
+    expect(() => croupier.placeToken(map, A, tree())).toThrow(BoardNotLoadedError);
+    expect(TokenRegistry.required(map).ids()).toEqual([]);
+  });
+
+  it('REQ-CMD-02 a board held by one game is not adopted by another', () => {
+    const { game, map, a } = board();
+    croupierOf(map).placeToken(map, a.coordinates, tree());
+
+    expect(() => testGame().tokens.adopt(map)).toThrow(BoardHeldError);
+
+    expect(game.placedOn('b:1:1')).toBe('b');
+  });
+});
+
+describe('REQ-CMD-05 a restored board emits nothing', () => {
+  it('REQ-CMD-05 restoreToken holds the token without an event', () => {
+    const { game, map, a } = board();
+    expect(croupierOf(map).restoreToken(map, a.coordinates, tree())).toEqual({ kind: 'PLACED' });
+    expect(tokenOn(map, a)?.id).toBe('b:1:1');
+    expect(game.tokenEvents.size).toBe(0);
+  });
 });

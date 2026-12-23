@@ -14,11 +14,12 @@ import {
   type CampLocationKey,
   type LocationKey,
 } from '../registry/location-key';
-import { boardOwnerOf, isSeekerBoardId, type BoardOwner } from './board-owner';
+import { boardOwnerOf, type BoardOwner } from './board-owner';
 import { presenceOn } from './board-arrival';
 import { HOME_LOCATION } from './enter-rule';
+import type HexMapModel from '../map/models/hex-map-model';
 import type { ServerWorld } from './server-world';
-import type { WorldFinders } from './world-leave';
+import type { WorldFinders } from './world-finders';
 
 export interface JourneyFrame {
   board: LocationKey;
@@ -29,7 +30,7 @@ export interface JourneyFrame {
 
 export type Journey = readonly [JourneyFrame & { board: CampLocationKey }, ...JourneyFrame[]];
 
-export type JourneyState = Pick<ProgressState, 'presence' | 'delves' | 'portal'>;
+export type JourneyState = Pick<ProgressState, 'presence' | 'delves'>;
 
 interface Place {
   locationKey: LocationKey;
@@ -42,7 +43,7 @@ function frameOf(board: LocationKey, mapId: string | null, cell: IHexCoordinates
     board,
     mapId,
     cell: cell ? { ...cell } : null,
-    owner: mapId && isSeekerBoardId(mapId) ? 'VISIT' : boardOwnerOf(null, board),
+    owner: boardOwnerOf(null, board),
   };
 }
 
@@ -65,28 +66,14 @@ function framesTo(state: JourneyState, place: Place): JourneyFrame[] {
   return record ? [...visitBelow(record, place), frame] : [frame];
 }
 
-function portalOrigin({ portal }: JourneyState): Place | null {
-  if (!portal) return null;
-  const { originLocationKey, originMapId, originHex } = portal;
-  return { locationKey: originLocationKey, mapId: originMapId, cell: originHex };
-}
-
 export function journeyOf(state: JourneyState): Journey {
-  const { presence, portal } = state;
-  const home = { ...frameOf(HOME_LOCATION, null, portal?.campHex ?? null), board: HOME_LOCATION };
+  const { presence } = state;
+  const home = { ...frameOf(HOME_LOCATION, null, null), board: HOME_LOCATION };
   if (!presence) return [home];
-  const here: Place = {
-    locationKey: presence.locationKey,
-    mapId: presence.mapId,
-    cell: presence.coordinates,
-  };
-  const { locationKey } = here;
-  if (!isCampLocation(locationKey) || isSeekerBoardId(here.mapId))
-    return [home, ...framesTo(state, here)];
-  const origin = portalOrigin(state);
-  if (!origin || isCampLocation(origin.locationKey))
-    return [{ ...frameOf(locationKey, here.mapId, here.cell), board: locationKey }];
-  return [home, ...framesTo(state, origin), frameOf(here.locationKey, here.mapId, here.cell)];
+  const { locationKey, mapId, coordinates: cell } = presence;
+  if (isCampLocation(locationKey))
+    return [{ ...frameOf(locationKey, mapId, cell), board: locationKey }];
+  return [home, ...framesTo(state, { locationKey, mapId, cell })];
 }
 
 export function heroJourneyOf(state: JourneyState, world: ServerWorld): Journey {
@@ -111,11 +98,6 @@ export function levelUpOf(journey: Journey): JourneyFrame | null {
   return journeyTop(journey).owner === 'VISIT' && below?.owner === 'VISIT' ? below : null;
 }
 
-export function portalTargetOf(journey: Journey): JourneyFrame {
-  const inCamp = journey.length > 1 && isCampLocation(journeyTop(journey).board);
-  return inCamp ? journey[journey.length - 2] : homeOf(journey);
-}
-
 export function boardAt(finders: WorldFinders, frame: JourneyFrame): ServerWorld | null {
   const held = frame.mapId ? finders.loadById(frame.mapId) : finders.loadStored(frame.board);
   if (held) return held;
@@ -123,7 +105,7 @@ export function boardAt(finders: WorldFinders, frame: JourneyFrame): ServerWorld
 }
 
 export interface DepartedBoard {
-  mapId: string;
+  map: Pick<HexMapModel, 'id'>;
   owner: BoardOwner;
 }
 
@@ -140,6 +122,6 @@ export function closedVisitBoards(
   after: JourneyState,
 ): string[] {
   const dropped =
-    departed?.owner === 'VISIT' && !heldBy(after).has(departed.mapId) ? [departed.mapId] : [];
+    departed?.owner === 'VISIT' && !heldBy(after).has(departed.map.id) ? [departed.map.id] : [];
   return [...new Set([...released, ...dropped])];
 }

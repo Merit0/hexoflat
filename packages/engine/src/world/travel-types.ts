@@ -5,7 +5,7 @@ import type { InventoryState } from '../inventory/inventory-state';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type { ServerWorld } from './server-world';
 import type { WorldEffect } from './server-ports';
-import type { WorldFinders } from './world-leave';
+import type { WorldFinders } from './world-finders';
 import type { WorldRun } from './world-commands';
 
 export type TravelVia = { kind: 'exit' } | { kind: 'gate'; coordinates: IHexCoordinates };
@@ -19,7 +19,6 @@ export interface TravelArrival {
   departed: ServerWorld;
   destination: ServerWorld;
   removed: string[];
-  touched: ServerWorld[];
   progress: ProgressState;
   inventory: InventoryState;
   events: DomainEvent[];

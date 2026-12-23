@@ -1,5 +1,3 @@
-import { assembleHexMapModel } from '../boards/hex-map-assembly';
-import type { ResolvedCell } from '../boards/resolved-cell';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { EHexActionType } from '../enums/hex-action-type';
@@ -9,47 +7,31 @@ import type { HexEngineState } from '../commands/apply-command';
 import { applyCommand } from '../commands/apply-command';
 import { createContext } from '../commands/command-test-context';
 import type { DomainEvent } from '../commands/types';
-import type { SquadLifecyclePayload } from '../battle/battle-commands';
-import { TEST_TOKEN_SECRET } from '../battle/battle-test-setup';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
-import { putTestToken, testTokens } from '../world/game-boards-test-setup';
-import { tokenOn } from '../world/token-commands';
+import { exploreCells } from '../world/exploration-test-setup';
+import { fixtureTokenId } from '../world/token-ids-test-setup';
+import { putTestToken, testBoard } from '../world/game-boards-test-setup';
+import { HexObjectFactory } from '../factory/hex-object-factory';
 
 export const HERO = 'hero-1';
 
 export interface FixtureOptions {
   squads: { key: THexobjectKey; at: IHexCoordinates }[];
   hero: IHexCoordinates;
-  walls?: IHexCoordinates[];
   hidden?: IHexCoordinates[];
   will?: number;
 }
 
 export function squadWorld(options: FixtureOptions): HexEngineState {
-  const squadAt = new Map(options.squads.map((s) => [coordinateKey(s.at), s.key]));
-  const walls = new Set((options.walls ?? []).map(coordinateKey));
-  const map = assembleHexMapModel({
-    boardId: 'test',
-    tokens: testTokens(),
-    boardColumns: 9,
-    boardRows: 9,
-    background: '',
-    cellAt: (coord): ResolvedCell => {
-      const key = coordinateKey(coord);
-      const squad = squadAt.get(key);
-      if (walls.has(key))
-        return { exists: true, hexobject: { hexobjectKey: HEXOBJECT_KEYS.STONE_WALL } };
-      return { exists: true, ...(squad ? { hexobject: { hexobjectKey: squad } } : {}) };
-    },
-  });
-  for (const tile of map.tiles) {
-    const object = tokenOn(map, tile);
-    if (!object) continue;
-    object.id = fixtureTokenId(object.hexobjectKey, tile.coordinates);
-    putTestToken(map, tile, object);
-  }
+  const map = testBoard({ id: 'test', width: 9, height: 9 });
+  for (const { key, at } of options.squads)
+    putTestToken(map, map.tileAt(at)!, HexObjectFactory.create(fixtureTokenId(key, at), key));
   const hidden = new Set((options.hidden ?? []).map(coordinateKey));
-  for (const tile of map.tiles) tile.isRevealed = !hidden.has(coordinateKey(tile.coordinates));
+  exploreCells(
+    map,
+    ...map.cells
+      .map(({ coordinates }) => coordinates)
+      .filter((at) => !hidden.has(coordinateKey(at))),
+  );
   const knowledge = createKnowledgeState(HERO);
   knowledge.current = options.will ?? 20;
   return {
@@ -60,7 +42,6 @@ export function squadWorld(options: FixtureOptions): HexEngineState {
         controlledBy: null,
         coordinates: { ...options.hero },
         heroSteps: 0,
-        portal: null,
       },
     },
     knowledge,
@@ -72,7 +53,6 @@ export function squadWorld(options: FixtureOptions): HexEngineState {
       moving: false,
       atBook: false,
     },
-    loot: { seed: TEST_TOKEN_SECRET.seed, sourceId: TEST_TOKEN_SECRET.mapId },
   };
 }
 
@@ -93,24 +73,6 @@ export function hexAction(
       type: 'START_HEX_ACTION',
       payload: { heroId: HERO, coordinates: at, actionType, toolKey, now },
     },
-    createContext(),
-  ).events;
-}
-
-type LifecycleInput = SquadLifecyclePayload extends infer P
-  ? P extends SquadLifecyclePayload
-    ? Omit<P, 'heroId' | 'atMs'>
-    : never
-  : never;
-
-export function lifecycle(
-  state: HexEngineState,
-  payload: LifecycleInput,
-  atMs = 1000,
-): DomainEvent[] {
-  return applyCommand(
-    state,
-    { type: 'BATTLE', payload: { heroId: HERO, atMs, ...payload } },
     createContext(),
   ).events;
 }

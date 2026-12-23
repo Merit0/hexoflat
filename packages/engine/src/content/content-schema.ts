@@ -16,13 +16,12 @@ import { MAX_EQUIPMENT_HEARTS } from '../combat/heart-slots';
 import { TransitionContractSchema, type TransitionContract } from './transition-contract';
 import { TREASURE_SEEKER_MAP_KEY } from '../registry/quest-map-key';
 import type { TToolKeys } from './tools.content';
-import { TERRAIN_IDS } from '../boards/terrain';
+import { CELL_TYPE_IDS } from '../boards/cell-type';
 
 export const hexobjectKeySchema = z.string().refine(isContentKey, { message: TOKEN_UNKNOWN_KEY });
 
 export const actionDestinationSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('WORLD'), transition: TransitionContractSchema.optional() }),
-  z.object({ type: z.literal('PORTAL') }),
   z.object({ type: z.literal('QUEST'), mapKey: z.literal(TREASURE_SEEKER_MAP_KEY) }),
   z.object({ type: z.literal('BATTLE') }),
 ]);
@@ -43,7 +42,6 @@ const enterSchema = z.discriminatedUnion('type', [
     type: z.literal('WORLD'),
     transition: TransitionContractSchema.optional(),
   }),
-  z.object({ type: z.literal('PORTAL') }),
 ]);
 
 const healSchema = z.object({
@@ -73,9 +71,8 @@ export const battleCapabilitiesSchema = z.strictObject({
 export type BattleCapabilities = z.infer<typeof battleCapabilitiesSchema>;
 
 const tokenPlacementSchema = z.strictObject({
-  terrain: z.enum(['PASSABLE', ...TERRAIN_IDS]).optional(),
+  terrain: z.enum(['PASSABLE', ...CELL_TYPE_IDS]).optional(),
   avoidExit: z.boolean().optional(),
-  requiresUnblocked: z.boolean().optional(),
 });
 
 const baseContentFields = {
@@ -217,6 +214,12 @@ const CreatureContentSchema = z.object({
   creature: creatureSchema,
 });
 
+const HeroContentSchema = z.object({
+  ...baseContentFields,
+  dimension: locationDimensionSchema,
+  groupType: z.literal(EHexobjectGroup.HERO),
+});
+
 const ToolContentSchema = z.object({
   ...baseContentFields,
   groupType: z.literal(EHexobjectGroup.TOOL),
@@ -241,6 +244,7 @@ export const ContentDefinitionSchema = z
     ResourceContentSchema,
     LootContentSchema,
     CreatureContentSchema,
+    HeroContentSchema,
     ToolContentSchema,
     ConstructionContentSchema,
     EquipmentContentSchema,
@@ -320,6 +324,6 @@ export interface IHexobjectMeta {
     weightKG?: number;
   };
   yields?: THexYields;
-  enter?: { type: 'WORLD'; transition?: TransitionContract } | { type: 'PORTAL' };
+  enter?: { type: 'WORLD'; transition?: TransitionContract };
   heal?: { amountPerTick: number; radius?: number };
 }

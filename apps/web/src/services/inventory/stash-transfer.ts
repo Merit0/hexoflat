@@ -5,26 +5,12 @@ import type {
   TTransferKind,
   TTransferResult,
 } from '@hexoflat/engine/inventory/item-transfer';
-import type { TUnlockChestError } from '@hexoflat/engine/inventory/plan-unlock-chest';
 import { toAggregate as stateToAggregate } from '@hexoflat/engine/inventory/inventory-adapter';
-import { stashChestPrice } from '@hexoflat/engine/inventory/stash-constants';
-import {
-  standsNextToCampObject,
-  type CampPlace,
-} from '@hexoflat/engine/content/boards/camp-object-spot';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
-import { battleOpen } from './inventory-moves';
 import { dispatchInventory, readInventoryState, type DispatchResult } from './inventory-store-io';
 
 type TBase = { heroId: string; revision: number };
-
-export type TUnlockRefusal = TUnlockChestError | 'STASH_LOCKED';
-
-export type TUnlockOutcome =
-  | { ok: true; next: IInventoryAggregate; chests: number; price: number }
-  | { ok: false; reason: TUnlockRefusal; price: number | null };
 
 function stores() {
   return { inventory: useHeroInventoryStore(), stash: useHeroStashStore() };
@@ -34,12 +20,14 @@ export function readInventoryAggregate(): IInventoryAggregate {
   return stateToAggregate(readInventoryState(stores()));
 }
 
-function send(
-  build: (base: TBase) => HexEngineCommand,
-  commit: boolean,
-  stashOpen = stores().stash.isOpen,
-): DispatchResult {
-  return dispatchInventory(stores(), build, { stashOpen, battleOpen: battleOpen() }, { commit });
+function send(build: (base: TBase) => HexEngineCommand, commit: boolean): DispatchResult {
+  const state = stores();
+  return dispatchInventory(
+    state,
+    build,
+    { stashOpen: state.stash.isOpen, battleOpen: false },
+    { commit },
+  );
 }
 
 function asTransfer(result: DispatchResult): TTransferResult {
@@ -93,31 +81,6 @@ export function moveItem(from: TItemLocation, to: TItemLocation, split = false) 
 export function autoPlaceItem(from: TItemLocation, toContainer: 'bag' | 'stash', split = false) {
   const chest = useHeroStashStore().activeChest;
   return asTransfer(send(autoPlaceCommand(from, toContainer, split, chest), true));
-}
-
-export function unlockNextChest(place: CampPlace | null): TUnlockOutcome {
-  const stash = useHeroStashStore();
-  const result = send(
-    ({ heroId, revision }) => ({
-      type: 'UNLOCK_STASH_CHEST' as const,
-      payload: { heroId, revision },
-    }),
-    true,
-    standsNextToCampObject(place, HEXOBJECT_KEYS.STASH_CHEST),
-  );
-  const unlocked = result.events.find((event) => event.type === 'STASH_CHEST_UNLOCKED');
-  if (result.ok && unlocked) {
-    const { chests, price } = unlocked.payload as { chests: number; price: number };
-    stash.selectChest(chests - 1);
-    return { ok: true, next: stateToAggregate(result.after), chests, price };
-  }
-  const rejected = result.events.find((event) => event.type === 'ITEM_TRANSFER_REJECTED');
-  const payload = rejected?.payload as { reason: TUnlockRefusal; price?: number | null };
-  return {
-    ok: false,
-    reason: payload?.reason ?? 'NO_COINS_IN_HAND',
-    price: payload?.price ?? stashChestPrice(stash.chests),
-  };
 }
 
 export function storeResources() {

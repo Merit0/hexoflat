@@ -11,7 +11,6 @@ import {
   ResetSkillsCommandSchema,
   SacrificeToSkillCommandSchema,
 } from '../commands/hex-engine-commands';
-import { EHexActionType } from '../enums/hex-action-type';
 import { knowledgeStateSchema } from '../knowledge/state';
 import { LOCATION_KEYS } from '../registry/location-key';
 import { inventoryStateSchema } from '../inventory/inventory-state';
@@ -86,22 +85,6 @@ export const ArriveCommandSchema = z.object({
   }),
 });
 
-const coordinatesSchema = z.object({
-  columnIndex: z.number().int().min(0).max(255),
-  rowIndex: z.number().int().min(0).max(255),
-});
-
-export const SpendWillCommandSchema = z.object({
-  type: z.literal('SPEND_WILL'),
-  payload: z.object({
-    heroId: z.string().min(1),
-    revision: z.number().int().nonnegative(),
-    spend: z.discriminatedUnion('kind', [
-      z.object({ kind: z.literal('portal'), target: coordinatesSchema }),
-    ]),
-  }),
-});
-
 export const DevSetHealthCommandSchema = z.object({
   type: z.literal('DEV_SET_HEALTH'),
   payload: z.object({ heroId: z.string().min(1), current: z.number().min(0).max(10) }),
@@ -151,7 +134,6 @@ export const PLAYER_COMMAND_SCHEMAS = {
   RESET_SKILLS: strict(ResetSkillsCommandSchema),
   ARRIVE: strict(ArriveCommandSchema),
   DEV_SET_HEALTH: strict(DevSetHealthCommandSchema),
-  SPEND_WILL: strict(SpendWillCommandSchema),
   DEV_GRANT_WILL: strict(DevGrantWillCommandSchema),
   DEV_SET_KNOWLEDGE: strict(DevSetKnowledgeCommandSchema),
   SHOP_BUY: strict(ShopBuyCommandSchema),
@@ -188,7 +170,6 @@ export const PLAYER_COMMAND_AGGREGATES: Record<TPlayerCommandType, readonly TAgg
   RESET_SKILLS: ['progress'],
   ARRIVE: ['progress'],
   DEV_SET_HEALTH: ['progress'],
-  SPEND_WILL: ['progress'],
   DEV_GRANT_WILL: ['progress'],
   DEV_SET_KNOWLEDGE: ['progress'],
   SHOP_BUY: ['inventory', 'progress'],
@@ -230,7 +211,6 @@ export const PLAYER_COMMAND_REVISION: Record<
   RESET_SKILLS: 'knowledge',
   ARRIVE: 'none',
   DEV_SET_HEALTH: 'none',
-  SPEND_WILL: 'knowledge',
   DEV_GRANT_WILL: 'knowledge',
   DEV_SET_KNOWLEDGE: 'knowledge',
   SHOP_BUY: 'aggregate',

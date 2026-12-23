@@ -1,8 +1,21 @@
 import { readJournalEvents } from '../db/journal-events';
-import { devTokenMint } from '@hexoflat/engine/inventory/apply-stock';
+import { devTokenSource } from '@hexoflat/engine/inventory/apply-stock';
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
+import { z } from 'zod';
+import { cellCoordinatesSchema, worldReachSchema } from '@hexoflat/engine/world/server-world';
+import { explorerOf } from '@hexoflat/engine/world/game-boards';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { stepByKnowledgeCommand } from '@hexoflat/engine/world/world-commands';
+import { projectSquadEvents } from '@hexoflat/engine/world/client-token-events';
+import type { KnowledgeCommand } from '@hexoflat/engine/knowledge/commands';
+import {
+  reachOnHeldWorld,
+  trackWorldProgress,
+  worldEventSource,
+} from '../world/world-command-outcome';
+import { boardView } from '../common/e2e-fixtures';
 import {
   PLAYER_COMMAND_AGGREGATES,
   playerCommandAggregate,
@@ -15,6 +28,9 @@ import {
   consumeItemServerSide,
   emptyProgressState,
   executePlayerCommand,
+  revealedCellsOf,
+  revealedCellsResponseSchema,
+  type PlayerCommand,
   grantItemServerSide,
   isPlayerCommandType,
   replaceInventory,
@@ -49,10 +65,11 @@ import {
   clearExpeditionBlobs,
   lockExpedition,
   ensureExpedition,
+  findActiveExpedition,
 } from '../expedition/expedition-store';
 import { QuestEntrancePlacementError, reconcileQuestWorld } from '../quests/reconcile-quest-world';
 import { questBoardContext } from '../quests/quest-board-context';
-import { readStoredWorldHeader } from '../world/world-documents';
+import { loadWorldDocument, saveWorldDocument } from '../world/world-documents';
 import { e2eFixturesEnabled } from '../common/e2e-fixtures';
 import { ledgerEntriesFor } from './item-ledger';
 import {
@@ -63,6 +80,56 @@ import {
   type PlayerCommandResponse,
   type ProjectedAggregates,
 } from './player-command.types';
+
+const playerReachSchema = revealedCellsResponseSchema.extend({ reach: worldReachSchema });
+const fogEventSchema = z.object({
+  mapId: z.string(),
+  coords: z.array(cellCoordinatesSchema),
+});
+
+type PlayerResponse = PlayerCommandResponse & Partial<z.infer<typeof playerReachSchema>>;
+type ReachChange = { kind: 'equip' } | { kind: 'step'; command: KnowledgeCommand };
+
+function reachChangeOf(command: PlayerCommand): ReachChange | undefined {
+  switch (command.type) {
+    case 'MOVE_ITEM':
+    case 'AUTO_PLACE_ITEM':
+    case 'DEV_SET_INVENTORY':
+      return { kind: 'equip' };
+    case 'KNOWLEDGE':
+      return command.payload.action.kind === 'step' ? { kind: 'step', command } : undefined;
+  }
+  return undefined;
+}
+
+async function reachWorld(tx: Tx, expeditionId: string, mover: PlayerAggregates) {
+  const { presence } = mover.progress;
+  if (!presence) return null;
+  return loadWorldDocument(tx, {
+    expeditionId,
+    heroId: mover.progress.knowledge.heroId,
+    mapId: presence.mapId,
+    presence,
+  });
+}
+
+function playerReach(
+  world: NonNullable<Awaited<ReturnType<typeof reachWorld>>>,
+  mover: PlayerAggregates,
+  explored: readonly IHexCoordinates[],
+) {
+  return playerReachSchema.parse({
+    reach: reachOnHeldWorld(world, mover),
+    revealed: revealedCellsOf(world, explored, boardView()),
+  });
+}
+
+function replayedReveal(events: DomainEvent[], mapId: string | undefined) {
+  const fog = events.find(({ type }) => type === 'FOG_REVEALED');
+  if (!fog) return [];
+  const { mapId: board, coords } = fogEventSchema.parse(fog.payload);
+  return board === mapId ? coords : [];
+}
 
 interface LockedRun {
   userId: string;
@@ -79,14 +146,7 @@ interface LockedRun {
     now: number,
     board: QuestBoardContext | undefined,
   ) => PlayerCommandOutcome;
-  blockedBy?: (tx: Tx, loaded: LoadedAggregates) => Promise<string | null>;
-}
-
-async function battleOpen(tx: Tx, expeditionId: string, loaded: LoadedAggregates) {
-  const mapId = loaded.progress?.state.presence?.mapId;
-  if (!mapId) return null;
-  const held = await readStoredWorldHeader(tx, expeditionId, mapId);
-  return held?.battleId && !held.stale ? 'BATTLE_OPEN' : null;
+  reach?: { expeditionId: string | null; change: ReachChange };
 }
 
 function projectAll(loaded: LoadedAggregates): ProjectedAggregates {
@@ -125,7 +185,7 @@ export class PlayerCommandService {
     return { heroId, aggregates: projectAll(await loadAggregates(this.db, heroId)) };
   }
 
-  async execute(userId: string, raw: unknown): Promise<PlayerCommandResponse> {
+  async execute(userId: string, raw: unknown): Promise<PlayerResponse> {
     if (JSON.stringify(raw ?? null).length > MAX_COMMAND_BYTES) {
       throw new PlayerCommandError('PAYLOAD_TOO_LARGE');
     }
@@ -153,12 +213,8 @@ export class PlayerCommandService {
     }
 
     const devGrantAllowed = e2eFixturesEnabled();
-    const guarded =
-      (command.type !== 'KNOWLEDGE' && kinds.includes('inventory')) ||
-      command.type === 'DEV_SET_HEALTH' ||
-      command.type === 'SHOP_REFRESH' ||
-      isQuestBoardCommand(command.type);
-    const expeditionId = guarded ? await ensureExpedition(this.db, userId, heroId) : null;
+    const change = reachChangeOf(command);
+    const expeditionId = change ? await findActiveExpedition(this.db, heroId) : null;
     return this.db.transaction((tx) =>
       this.runLocked(tx, {
         userId,
@@ -169,9 +225,7 @@ export class PlayerCommandService {
         aggregateKind: aggregate,
         expectedRevision,
         kinds,
-        blockedBy: expeditionId
-          ? (locked, loaded) => battleOpen(locked, expeditionId, loaded)
-          : undefined,
+        reach: change ? { expeditionId, change } : undefined,
         run: (aggregates, loaded, now, board) =>
           executePlayerCommand(aggregates, command, {
             devGrantAllowed,
@@ -339,7 +393,7 @@ export class PlayerCommandService {
         key,
         amount,
         source,
-        source === 'dev' ? { mint: devTokenMint(a.inventory) } : undefined,
+        source === 'dev' ? { tokenSource: devTokenSource(a.inventory) } : undefined,
       ),
     );
   }
@@ -367,12 +421,13 @@ export class PlayerCommandService {
     );
   }
 
-  private async runLocked(tx: Tx, input: LockedRun): Promise<PlayerCommandResponse> {
-    const { userId, heroId, commandId, kinds } = input;
+  private async runLocked(tx: Tx, input: LockedRun): Promise<PlayerResponse> {
+    const { userId, heroId, commandId, kinds, reach } = input;
     const questExpedition = input.commandType.startsWith('QUEST_')
       ? await ensureExpedition(tx, userId, heroId)
       : null;
-    if (questExpedition) await lockExpedition(tx, questExpedition);
+    const lockedExpedition = questExpedition ?? reach?.expeditionId;
+    if (lockedExpedition) await lockExpedition(tx, lockedExpedition);
     await createInitialAggregates(tx, heroId);
     const loaded = await loadAggregatesForUpdate(tx, heroId, kinds);
 
@@ -390,12 +445,19 @@ export class PlayerCommandService {
       ) {
         throw new PlayerCommandError('FORBIDDEN');
       }
+      const events = readJournalEvents(prior.events);
+      const mover = asAggregates(heroId, loaded);
+      const current =
+        reach?.expeditionId && prior.result === 'applied'
+          ? await reachWorld(tx, reach.expeditionId, mover)
+          : null;
       return {
         commandId,
         result: prior.result,
         ...(prior.reason ? { code: prior.reason } : {}),
         replayed: true,
-        events: readJournalEvents(prior.events),
+        events,
+        ...(current ? playerReach(current, mover, replayedReveal(events, current.map.id)) : {}),
         aggregates: projectAll(loaded),
       };
     }
@@ -446,9 +508,6 @@ export class PlayerCommandService {
         aggregates: projectAll(loaded),
       };
     };
-    const blocked = await input.blockedBy?.(tx, loaded);
-    if (blocked) return reject(blocked);
-
     const now = Date.now();
     const beforeProgress = loaded.progress?.state;
     const boardCommand = isQuestBoardCommand(input.commandType);
@@ -458,9 +517,37 @@ export class PlayerCommandService {
       (boardCommand || (input.commandType === 'QUEST_CLAIM' && beforeProgress?.quests.board))
         ? await questBoardContext(tx, questExpedition, loaded.progress)
         : undefined;
-    const outcome = input.run(asAggregates(heroId, loaded), loaded, now, board);
+    const before = asAggregates(heroId, loaded);
+    const expeditionId = reach?.expeditionId;
+    let current = expeditionId ? await reachWorld(tx, expeditionId, before) : null;
+    const change = reach?.change;
+    let explored: readonly IHexCoordinates[] = [];
+    let outcome: PlayerCommandOutcome;
+    if (change?.kind === 'step') {
+      if (!current || !expeditionId) return reject('INVALID_STEP');
+      const { spots } = worldEventSource(current);
+      const { revealCount } = explorerOf(current.map);
+      const moved = stepByKnowledgeCommand(
+        { ...before, world: current, heroId, now },
+        change.command,
+      );
+      if (!moved.ok) return reject(moved.code, moved.events);
+      const stepped = trackWorldProgress(before.progress, moved, now);
+      current = stepped.world;
+      explored = explorerOf(current.map).cellsSince(revealCount);
+      await saveWorldDocument(tx, expeditionId, current);
+      outcome = {
+        ok: true,
+        changed: { progress: stepped.progress },
+        events: projectSquadEvents(stepped.events, {
+          visibleSquadIds: [...spots.values()],
+        }),
+      };
+    } else {
+      outcome = input.run(before, loaded, now, board);
+    }
     if (!outcome.ok) return reject(outcome.code, outcome.events);
-    if (beforeProgress && !input.commandType.startsWith('DEV_')) {
+    if (beforeProgress && change?.kind !== 'step' && !input.commandType.startsWith('DEV_')) {
       const progress = outcome.changed.progress ?? beforeProgress;
       const tracked = trackGameDay(beforeProgress, { progress, events: outcome.events }, now);
       const final = board ? refillQuestBoard(beforeProgress, tracked, now, board) : tracked;
@@ -477,10 +564,10 @@ export class PlayerCommandService {
         if (placement) {
           // A refused placement must discard all world writes before journaling the refusal.
           await tx.transaction((attempt) =>
-            reconcileQuestWorld(attempt, questExpedition, next, now, questId),
+            reconcileQuestWorld(attempt, questExpedition, next, questId),
           );
         } else {
-          await reconcileQuestWorld(tx, questExpedition, next, now);
+          await reconcileQuestWorld(tx, questExpedition, next);
         }
       } catch (error) {
         if (!(error instanceof QuestEntrancePlacementError)) throw error;
@@ -523,6 +610,21 @@ export class PlayerCommandService {
     const primaryAfter = aggregates[input.aggregateKind];
     if (boardCommand && loaded.progress) aggregates.progress ??= projectAggregate(loaded.progress);
     await journal('applied', outcome.events, null, primaryAfter?.revision ?? primary.revision);
-    return { commandId, result: 'applied', events: outcome.events, aggregates };
+    return {
+      commandId,
+      result: 'applied',
+      events: outcome.events,
+      aggregates,
+      ...(current
+        ? playerReach(
+            current,
+            {
+              progress: outcome.changed.progress ?? before.progress,
+              inventory: outcome.changed.inventory ?? before.inventory,
+            },
+            explored,
+          )
+        : {}),
+    };
   }
 }

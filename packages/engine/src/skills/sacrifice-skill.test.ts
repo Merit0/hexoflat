@@ -4,12 +4,11 @@ import {
   type HexEngineActionContext,
   type HexEngineState,
 } from '../commands/apply-command';
-import { HexMapBuilder } from '../map/builders/hex-map-builder';
 import { createKnowledgeState, knowledgeStateSchema } from '../knowledge/state';
 import type { KnowledgeContext } from '../knowledge/commands';
 import type { SacrificeOptionId } from './sacrifice-rules';
 import type { SkillId } from './skill-content';
-import { testGame } from '../world/game-boards-test-setup';
+import { testBoard } from '../world/game-boards-test-setup';
 
 function stateFixture(
   will: number,
@@ -20,7 +19,7 @@ function stateFixture(
   knowledge.capacity = capacity;
   knowledge.current = will;
   return {
-    map: new HexMapBuilder(testGame()).name('camp').width(2).height(2).build(),
+    map: testBoard({ id: 'camp', width: 2, height: 2 }),
     heroes: {},
     knowledge,
     knowledgeContext: {

@@ -4,7 +4,7 @@ export type Axial = { q: number; r: number };
 
 /**
  * Anything that can be pixel-positioned on the hex grid.
- * Deliberately narrower than IHexTile (Interface Segregation) so callers
+ * Deliberately narrower than HexTileModel (Interface Segregation) so callers
  * that only have coordinates (previews, markers, pseudo-tiles) don't need
  * `as any` casts to a full tile model just to compute a position.
  */
@@ -41,6 +41,11 @@ export function getHexNeighbors(center: IHexCoordinates): IHexCoordinates[] {
 
 export function coordinateKey(c: IHexCoordinates): string {
   return `${c.columnIndex}:${c.rowIndex}`;
+}
+
+export function parseCoordinateKey(key: string): IHexCoordinates {
+  const [columnIndex, rowIndex] = key.split(':').map(Number);
+  return { columnIndex, rowIndex };
 }
 
 export function hexDistance(from: IHexCoordinates, to: IHexCoordinates): number {

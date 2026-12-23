@@ -237,10 +237,6 @@ export class QuestBoardComponent extends BaseComponent {
       .toBe(tokenId);
   }
 
-  async start(questId: string): Promise<void> {
-    await this.page.getByTestId(`quest-start-${questId}`).click();
-  }
-
   async verifyStartDisabled(questId: string, disabled: boolean): Promise<void> {
     const button = this.page.getByTestId(`quest-start-${questId}`);
     if (disabled) await expect(button).toBeDisabled();
@@ -268,64 +264,5 @@ export class QuestBoardComponent extends BaseComponent {
     await this.page.getByTestId(`quest-row-${questId}`).hover();
     const rule = this.page.getByTestId(`quest-details-${questId}-rule`);
     for (const phrase of phrases) await expect(rule).toContainText(phrase);
-  }
-
-  async verifyRunCard(): Promise<void> {
-    await expect(this.page.getByTestId('quest-run-card')).toBeVisible();
-  }
-
-  async verifyRunStep(text: RegExp): Promise<void> {
-    await expect(this.page.getByTestId('quest-run-step')).toHaveText(text);
-  }
-
-  async verifyTrail(numbers: number[]): Promise<void> {
-    const row = this.page.getByTestId('quest-trail-row');
-    if (!numbers.length) {
-      await expect(row.getByTestId('quest-trail-empty')).toBeVisible();
-      return;
-    }
-    await expect(row.getByTestId('quest-trail-chip')).toHaveText(numbers.map(String));
-  }
-
-  async verifyRunPhase(phase: string): Promise<void> {
-    await expect(this.page.getByTestId('quest-run-card')).toHaveAttribute('data-phase', phase);
-  }
-
-  async returnToCamp(): Promise<void> {
-    await this.page.getByTestId('quest-return-to-camp').click();
-  }
-
-  async giveUp(): Promise<void> {
-    await this.page.getByTestId('quest-give-up').click();
-    await this.page.getByTestId('quest-give-up-confirm').click();
-  }
-
-  async verifyLostCard(): Promise<void> {
-    await expect(this.page.getByTestId('quest-run-lost')).toBeVisible();
-    await expect(this.page.getByTestId('quest-run-lost-hint')).toBeVisible();
-    await expect(this.page.getByTestId('quest-leave-map')).toBeVisible();
-    await expect(this.page.getByTestId('quest-return-to-camp')).toHaveCount(0);
-  }
-
-  async leaveMap(): Promise<void> {
-    await this.page.getByTestId('quest-leave-map').click();
-  }
-
-  async readWill(): Promise<number> {
-    const will = await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.getKnowledge()?.current);
-    if (will === undefined) throw new Error('No Will to read');
-    return will;
-  }
-
-  async verifyResult(outcome: string): Promise<void> {
-    await expect(this.page.getByTestId('quest-result')).toHaveAttribute('data-outcome', outcome);
-  }
-
-  async dismissResult(): Promise<void> {
-    await this.page.getByTestId('quest-result-dismiss').click();
-  }
-
-  async verifyRunGone(): Promise<void> {
-    await expect(this.page.getByTestId('quest-run-card')).toHaveCount(0);
   }
 }

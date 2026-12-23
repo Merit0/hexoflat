@@ -20,8 +20,8 @@ export function tokenSupplyFailure(
   for (let index = 0; index < Math.min(amount, state.bag.length); index++) {
     const token = supply?.tokens?.[index];
     if (!token) {
-      if (!supply?.mint?.seed.trim()) return 'TOKEN_SOURCE_REQUIRED';
-      const id = itemTokenIdOf(supply.mint.sourceId, index);
+      if (!supply?.tokenSource?.seed.trim()) return 'TOKEN_SOURCE_REQUIRED';
+      const id = itemTokenIdOf(supply.tokenSource.sourceId, index);
       if (ids.has(id)) return 'DUPLICATE_TOKEN';
       ids.add(id);
       continue;

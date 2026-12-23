@@ -5,10 +5,6 @@
     "showHeroMoveTrail": "Show hero move trail",
     "language": "Language",
     "devAddWill": "Dev: +50 Will",
-    "devResetDelves": "Dev: reset all delves",
-    "devResetDelvesConfirm": "Reset all delves for the current hero? Open levels and cooldowns will be cleared. A hero in a delve will return to camp.",
-    "devResetDelvesDone": "All delves have been reset.",
-    "devResetDelvesFailed": "Could not reset delves.",
     "delveAccess": "Dev: delve access",
     "delveAccessMap": "Map",
     "blockAllDelvesOnMap": "Block all delve entrances on this map",
@@ -21,71 +17,25 @@
     "tradeTab": "Enable the Trade tab (experimental)"
   },
   "hexInfo": {
-    "tags": {
-      "boss": "Boss",
-      "watcher": "Watching",
-      "hostile": "Hostile",
-      "friendly": "Friendly",
-      "neutral": "Neutral",
-      "locked": "Locked",
-      "depleted": "Depleted",
-      "regrowing": "Regrowing",
-      "needsTool": "Needs {tool}",
-      "broken": "Broken",
-      "interactable": "Interactable",
-      "empty": "Empty"
-    },
-    "stats": {
-      "attack": "Attack",
-      "squad": "Squad",
-      "weight": "Weight",
-      "durability": "Durability",
-      "defense": "Defense",
-      "shields": "Shields",
-      "hearts": "Hearts",
-      "damage": "Damage",
-      "radius": "Radius",
-      "amount": "Amount",
-      "stash": "Stash",
-      "loot": "Loot chest"
-    },
-    "effects": {
-      "sawHurts": "Hurts too strong"
-    },
-    "hints": {
-      "saw": "Answer in 5 s or the saw bites.",
-      "chestLoot": "Loot scatters onto the free places around it; in cramped surroundings some of it is lost.",
-      "graveLoot": "Loot scatters onto the free places around it; in cramped surroundings some of it is lost."
-    },
-    "grave": {
-      "title": "Grave",
-      "description": "A fallen enemy rests here."
-    },
-    "actions": "Actions",
-    "free": "Free",
-    "will": "{n} Will",
-    "kg": "kg"
+    "will": "{n} Will"
   },
   "moveBlocked": {
+    "refused": "Could not complete the action.",
+    "refusedWithCode": "Could not complete the action ({code}).",
     "panel": "Close the Book of Will or use Escape to move",
     "moving": "The hero is already on the move",
     "blockedTile": "You can't walk there",
     "tooFar": "Too far, or the way is blocked",
-    "hallUnavailable": "Stand next to the Knowledge book, standing still, to open the Hall",
     "noWill": "Not enough Will",
     "inBattle": "A battle is on — finish it first"
   },
   "tool": {
-    "open": "Open",
-    "enter": "Enter",
-    "read": "Read",
-    "use": "Use"
+    "read": "Read"
   },
   "knowledge": {
     "title": "Book of Will",
     "close": "Close and save challenge",
     "will": "Will: {current}/{capacity}",
-    "insufficientWill": "Not enough Will",
     "tooltipTitle": "Will of Power",
     "tooltipBody": "Will is your stock of Power. Actions cost Will.",
     "tooltipRefillPre": "The",
@@ -344,244 +294,20 @@
       }
     }
   },
-  "portal": {
-    "refusal": {
-      "HERO_NOT_FOUND": "No hero",
-      "NO_LOCATION": "Portal unavailable here",
-      "IN_CAMPING": "Portals can't be opened in the camp",
-      "IN_COMBAT": "Not during combat",
-      "PORTAL_ALREADY_OPEN": "You already have an open portal",
-      "NOT_ADJACENT": "Only on a neighbouring hex",
-      "NO_TILE": "No hex there",
-      "NOT_GROUND": "Needs solid ground",
-      "TILE_OCCUPIED": "The hex is occupied",
-      "EXIT_HEX": "Not on an exit hex",
-      "NO_SCROLL": "No Return Scroll",
-      "NOT_AN_ANGEL": "Only Angels can fly!",
-      "INSUFFICIENT_WILL": "Not enough Will",
-      "NO_WILL_STATE": "Will is unavailable",
-      "NO_PORTAL": "No portal here",
-      "NOT_YOUR_PORTAL": "This portal belongs to another hero",
-      "NO_PORTAL_SPOT": "There is no room for a return portal in the camp",
-      "BATTLE_CHANGED": "That battle is no longer active",
-      "FLEE_DAY_CHANGED": "The game day changed. Confirm the escape again."
-    }
-  },
   "world": {
     "loadError": "Could not load the world from the server. Check the connection and try again.",
     "unsupportedSave": "Your hero’s save is outdated. Reset your hero to continue.",
     "retry": "Try again"
   },
   "battle": {
-    "waiting": "Waiting for the server…",
-    "connectionLost": "Connection lost. The battle resumes when you reconnect.",
-    "banner": {
-      "round": "{place} · Round {round}",
-      "willLeft": "{actor} · {will} Will left"
-    },
-    "tab": "Battle",
-    "round": "Round",
-    "allies": "Allies",
-    "enemies": "Enemies",
-    "enemiesLeft": "{count} left",
-    "will": "{will} Will",
-    "undo": "Undo step",
-    "log": {
-      "actor": "Battle",
-      "started": "The battle begins.",
-      "turn": "takes the turn.",
-      "picks": "attacks {target}!",
-      "hit": "hits {target}: −{hearts, plural, one {# heart} other {# hearts}}.",
-      "blocked": "strikes {target} — blocked.",
-      "swept": "swing also catches {target}: −{hearts, plural, one {# heart} other {# hearts}}.",
-      "fell": "has fallen.",
-      "victory": "Victory! All enemies have fallen.",
-      "defeat": "Defeat — the hero returns to camp."
-    },
-    "turnCost": "Turn cost",
-    "endTurn": "END TURN",
-    "wait": "{name} ({init}) is moving. Your stance holds",
-    "waitStance": "{will} Will for the next block.",
-    "waitBlocking": "Waiting on {name} block!",
-    "victory": "Victory! All enemies have fallen.",
-    "fallen": "Not enough hearts to survive that. {name} has fallen and returns to camp.",
-    "leave": "Leave battle",
-    "leaveWarning": "Loot is left on the field. If you leave now, it is lost.",
-    "leaveConfirm": "Leave anyway",
-    "leaveCancel": "Stay",
-    "tag": {
-      "yourTurn": "Your turn",
-      "next": "Next",
-      "done": "Done",
-      "fallen": "Fallen",
-      "hit": "Hit ×{count}",
-      "selected": "Selected"
-    },
-    "block": {
-      "blocking": "Blocking…",
-      "ready": "Block is ready"
-    },
-    "row": {
-      "stance": "Stance {will} Will"
-    },
-    "role": {
-      "hero": "Hero",
-      "warrior": "Melee · hit & run",
-      "king": "Boss · pushes",
-      "archer": "Ranged 2–3"
-    },
-    "roleShort": {
-      "hero": "hero",
-      "warrior": "melee",
-      "king": "boss",
-      "archer": "ranged"
-    },
-    "hand": {
-      "right": "Right hand",
-      "left": "Left hand",
-      "empty": "Empty",
-      "weapon": "{hearts} heart · strike {cost}",
-      "consumable": "+{hearts} heart · use {cost}",
-      "shield": "blocks {sides} sides",
-      "struck": "struck this turn"
-    },
-    "action": {
-      "strike": "Strike",
-      "push": "Push",
-      "swap": "Swap"
-    },
-    "defend": {
-      "struck": "{name} chose you!",
-      "guess": "Guess the side:",
-      "tapRed": "tap hexes around you to raise shields before the line runs out.",
-      "shieldNote": "{shield} · free",
-      "noShield": "No shield in hand — you can take one on your turn (swap, 4 Will).",
-      "takeHit": "Take hit"
-    },
-    "aim": {
-      "text": "Choose the hex to strike from. The defender raised shields somewhere around — you cannot see where. No choice in time — you strike from here.",
-      "none": "The defender raised no shield — the strike lands."
-    },
-    "task": {
-      "seconds": "{seconds} s",
-      "question": "{question} = ?",
-      "title": {
-        "saw": "Saw — dodge!",
-        "push": "Push!"
-      },
-      "text": {
-        "saw": "You stepped onto the saw. Answer before the line runs out to jump clear. Wrong or late — the saw takes half your hearts.",
-        "push": "Answer before the line runs out to push. Wrong or late — the push fails and the Will is spent."
-      }
-    },
-    "legend": {
-      "saw": "Saw — −½ of hearts"
-    },
-    "hint": {
-      "struck": "Struck {name}. It only sees a red ring — step away to hide your side.",
-      "blocked": "Blocked! Shields burned: {burned}.",
-      "hitTaken": "The strike landed: −{hearts} heart. Shields burned: {burned}.",
-      "sawDodged": "Dodged the saw ({answer}) — thrown back, no damage.",
-      "sawCut": "{late, select, yes {Too slow} other {Wrong answer}} — it was {answer}. The saw cuts — thrown back.",
-      "displaced": "{mode, select, push {Pushed} other {Pulled}} {name}.{slid, select, yes { It slid on the oil.} other {}}{fell, select, yes { It fell off the ledge.} other {}}",
-      "displaceFailed": "{late, select, yes {Too slow} other {Wrong answer}} — it was {answer}. It did not budge; the Will is spent.",
-      "swapped": "Took {item} into the {hand, select, right {right hand} other {left hand}}.",
-      "used": "Used {item}: +{hearts} heart. The hand is empty now.",
-      "fell": "{name} has fallen.",
-      "act": {
-        "move": "Tap a blue hex to move — every step costs 1 Will.",
-        "strike": "Scroll to choose a tool, point it at an enemy or at a side next to you and press its button.",
-        "push": "Tap an adjacent enemy — it is pushed 1 hex away from you.",
-        "swap": "Pick an item from the bag for the {hand, select, right {right hand} other {left hand}} — tap a hand to switch."
-      }
-    },
-    "reject": {
-      "OVERWEIGHT": "Can't carry more. Free up inventory!",
-      "NO_BATTLE": "There is no battle.",
-      "BATTLE_ENDED": "The battle is over.",
-      "NOT_YOUR_TURN": "It is not your turn.",
-      "WRONG_PHASE": "{action} is not possible right now.",
-      "INSUFFICIENT_WILL": "{action} costs {cost} Will, but only {left} left.",
-      "NOT_ADJACENT": "Stand next to it first.",
-      "HEX_BLOCKED": "That hex is blocked.",
-      "NOT_AN_ENEMY": "Pick an enemy.",
-      "NO_WEAPON_IN_HAND": "No weapon in that hand.",
-      "HAND_ALREADY_STRUCK": "That hand already struck this turn.",
-      "NO_SHIELD_IN_HAND": "No shield in hand. You can take one on your turn — a swap costs 4 Will.",
-      "SHIELD_CAPACITY_REACHED": "Your shield covers no more sides.",
-      "SHIELD_ALREADY_PLACED": "A shield already stands there.",
-      "NO_SHIELD_THERE": "There is no shield there.",
-      "NOT_IN_RING": "Shields go only on the red hexes.",
-      "NOTHING_TO_UNDO": "No step to undo.",
-      "OUT_OF_RANGE": "Out of range.",
-      "TOO_HEAVY": "The enemy is quite heavy!",
-      "NO_SPACE": "Nothing behind it is free.",
-      "TASK_OPEN": "Answer the task first.",
-      "NO_TASK": "There is no task to answer.",
-      "TOO_CLOSE": "Too close for a ranged strike.",
-      "NO_SUCH_ITEM": "There is no such item.",
-      "NOT_USABLE": "This item cannot be used.",
-      "NOT_AN_OPTION": "You cannot strike from that hex.",
-      "AIM_PENDING": "Choose the hex of the strike first.",
-      "WINDOW_CLOSED": "The time is up — the window is closed.",
-      "CONTAINER_EMPTY": "Nothing found!",
-      "NO_LOOT_THERE": "There is nothing to pick up here.",
-      "FIGHT_NOT_OVER": "Win the fight first."
-    },
     "actionName": {
-      "place-shield": "Raising a shield",
-      "remove-shield": "Lowering a shield",
-      "take-hit": "Taking the hit",
-      "aim": "Choosing the side of the strike",
-      "reaction-timeout": "Time is up",
-      "push": "Push",
-      "answer-task": "Answer",
-      "task-timeout": "Timeout",
-      "move": "A step",
-      "undo-step": "Undo",
-      "strike": "A strike",
-      "swap-item": "A swap",
-      "use-item": "Using an item",
-      "end-turn": "Ending the turn",
-      "set-hands": "Changing hands"
-    },
-    "tool": {
-      "attack": "Attack",
-      "block": "Block",
-      "unblock": "Lift",
-      "use": "Use",
-      "take": "Take"
-    },
-    "warn": {
-      "enemyTurn": "The enemy is acting — wait for it",
-      "defendFirst": "You are under attack — put shields around you or take the hit",
-      "notInBattle": "This item cannot be used in a battle",
-      "underAttack": "Under attack! Put shields around you — 5 s",
-      "notNow": "That cannot be done right now"
+      "move": "A step"
     }
   },
   "squad": {
     "spotted": "The sentry saw you — ambush!",
     "attack": "Attack",
-    "scout": "Scout",
-    "threat": {
-      "easy": "Easy",
-      "risky": "Risky",
-      "deadly": "Deadly"
-    },
-    "log": {
-      "scouted": "scouted the squad",
-      "ambush": "was ambushed!"
-    },
-    "rejected": {
-      "UNKNOWN_SQUAD": "There is no squad here",
-      "NO_HERO": "No hero",
-      "NOT_ADJACENT": "Come closer first",
-      "ALREADY_SCOUTED": "Already scouted",
-      "BATTLE_OPEN": "A battle is already on",
-      "NO_ENGAGEMENT": "No battle was requested",
-      "BATTLE_NOT_ENDED": "The battle is not over yet"
-    }
+    "scout": "Scout"
   },
   "auth": {
     "emblem": "Path of Will emblem: a hex robot with a red heart",
@@ -721,12 +447,8 @@
     },
     "chest": "Chest {n}",
     "chests": "Stash chests",
-    "unlock": "Unlock",
     "pay": {
-      "hint": "Put coins in your hand and drag them over the Stash Chest to unlock it.",
-      "notEnough": "Not enough coins to pay",
-      "unlocked": "You unlock the stash chest",
-      "openFirst": "Open the camp chest with your hand first."
+      "hint": "Put coins in your hand and drag them over the Stash Chest to unlock it."
     },
     "filter": {
       "all": "All",
@@ -857,22 +579,13 @@
     }
   },
   "player": {
+    "connection": {
+      "offline": "No connection to the server."
+    },
     "sync": {
       "restored": "The server restored your bag to the saved state.",
       "takenOver": "This hero is open somewhere else. Changes here are no longer saved.",
-      "offline": "No connection to the server. Changes are not saved.",
-      "claimFailed": "Could not open the chest. Try again."
-    }
-  },
-  "loot": {
-    "reject": {
-      "NO_ROOM_FOR_LOOT": "There is no room around for the loot.",
-      "OVERWEIGHT": "Can't carry more. Free up inventory!",
-      "BAG_FULL": "Your bag is full. Free some space.",
-      "STANDING_ON_TARGET": "Step off this spot first.",
-      "CHEST_EMPTY": "The chest is empty.",
-      "CONTAINER_EMPTY": "The chest is empty.",
-      "NOT_ADJACENT": "Come closer."
+      "offline": "No connection to the server. Changes are not saved."
     }
   },
   "quest": {
@@ -906,23 +619,7 @@
       "QUEST_BOARD_UNCHANGED": "No new set of quests is available right now.",
       "QUEST_BOARD_LIMIT": "The board has reached its daily limit.",
       "NO_ROOM_FOR_QUEST_ENTRANCE": "There is no room for a treasure map in Silesia.",
-      "OTHER": "The quest board refused this.",
-      "QUEST_IN_PROGRESS": "You are already on a trail.",
-      "NOT_ADJACENT": "Too far away.",
-      "HEX_NOT_REVEALED": "That hex is hidden.",
-      "USE_STEP_BACK": "Use the step back.",
-      "NOTHING_TO_STEP_BACK": "Nothing to go back to.",
-      "NO_CHEST": "There is no chest yet.",
-      "WRONG_PHASE": "Not now.",
-      "BATTLE_OPEN": "Finish the battle first.",
-      "NO_RUN": "No trail is open.",
-      "HEX_BLOCKED": "You cannot step there.",
-      "NO_LOOT_THERE": "Nothing lies there.",
-      "OFFLINE": "No connection to the server.",
-      "NOT_AT_QUEST_ENTRANCE": "Open your treasure map from an adjacent hex in Silesia.",
-      "QUEST_SUSPENDED": "Re-enter through your treasure map in Silesia.",
-      "OTHER_QUEST_SUSPENDED": "Another treasure map is still open. Finish it first.",
-      "NO_ROOM_FOR_TRAIL": "No room for a trail here. Stand on the other side of the map."
+      "OTHER": "The quest board refused this."
     },
     "generated": {
       "woodcutter": {
@@ -954,31 +651,45 @@
         "how": "Open the Book of Will in camp.\nAnswer {target} questions correctly.\nClaim your reward at the board."
       },
       "bone-hunter": {
-        "names": { "quiet-crypt": "A Quiet Crypt" },
+        "names": {
+          "quiet-crypt": "A Quiet Crypt"
+        },
         "desc": "The rattle of bones echoes from the crypt again.",
         "goal": "Defeat {target} skeletons in battles you win in the cave.",
         "how": "Descend into the cave.\nWin battles against {target} skeletons.\nClaim your reward at the board."
       },
       "camp-lectern": {
-        "names": { "fireside-review": "Fireside Review", "scribe-notes": "The Scribe’s Notes" },
+        "names": {
+          "fireside-review": "Fireside Review",
+          "scribe-notes": "The Scribe’s Notes"
+        },
         "desc": "The camp scribe left a few questions beside the fire.",
         "goal": "Give {target, plural, one {# correct answer} other {# correct answers}} in the Book of Will.",
         "how": "Open the Book of Will in camp.\nGive {target, plural, one {# correct answer} other {# correct answers}}.\nClaim your reward at the board."
       },
       "seeker-1": {
-        "names": { "mist-trail": "Trail in the Mist", "first-trail": "First Trail" },
+        "names": {
+          "mist-trail": "Trail in the Mist",
+          "first-trail": "First Trail"
+        },
         "desc": "Old numbers lead to a hidden chest.",
         "goal": "Follow the trail for {target} steps to the chest.",
         "how": "Open the treasure map in Silesia.\nFollow the number trail to the chest."
       },
       "seeker-2": {
-        "names": { "uneven-trail": "Uneven Path", "jumping-trail": "Leaping Trail" },
+        "names": {
+          "uneven-trail": "Uneven Path",
+          "jumping-trail": "Leaping Trail"
+        },
         "desc": "The distance between the numbers is your clue.",
         "goal": "Follow the trail for {target} steps to the chest.",
         "how": "Open the treasure map in Silesia.\nFind the pattern and follow it to the chest."
       },
       "seeker-3": {
-        "names": { "hidden-trail": "Hidden Path", "twisted-trail": "Twisted Trail" },
+        "names": {
+          "hidden-trail": "Hidden Path",
+          "twisted-trail": "Twisted Trail"
+        },
         "desc": "The trail winds. Save your Will for the way ahead.",
         "goal": "Follow the trail for {target} steps to the chest.",
         "how": "Open the treasure map in Silesia.\nUse the number pattern to choose your next hex."
@@ -1027,38 +738,6 @@
       "steps": "steps"
     },
     "start": "Start",
-    "chip": {
-      "stepPrice": "Step {n}",
-      "backPrice": "Step back {n}"
-    },
-    "run": {
-      "statusLabel": "Status",
-      "statusInProgress": "In Progress",
-      "statusFinished": "Finished",
-      "statusWasted": "Wasted",
-      "step": "Step {n} / {total}",
-      "trail": "Your trail",
-      "collect": "The chest is open. Take what you can.",
-      "ambush": "Something is wrong with this chest.",
-      "chestSeen": "A chest stands nearby. Open it.",
-      "lost": "The treasure is lost.",
-      "lostHint": "The trail led nowhere. Leave the map.",
-      "leaveMap": "Leave the map",
-      "return": "Return to camp",
-      "giveUp": "Give up",
-      "giveUpConfirm": "Yes, give up",
-      "giveUpCancel": "Stay"
-    },
-    "result": {
-      "treasure": "You found the treasure.",
-      "ambushWon": "You won the ambush.",
-      "defeat": "The ambush defeated you.",
-      "stranded": "Your Will ran out. You are stranded.",
-      "left": "You left the trail.",
-      "lost": "The treasure is lost.",
-      "review": "First wrong turn: you chose {took}, the rule gave {rule}.",
-      "dismiss": "Back to the board"
-    },
     "seeker-1": {
       "name": "First Trail",
       "desc": "Follow the numbers through the fog to the chest.",
@@ -1146,8 +825,7 @@
       "more": "+{n} more",
       "doneTimes": "Done {n}×"
     },
-    "findInSilesia": "Find in Silesia",
-    "tab": "Quest"
+    "findInSilesia": "Find in Silesia"
   },
   "inventory": {
     "grantReject": {
@@ -1164,36 +842,9 @@
     "nowhere": "Nowhere"
   },
   "delve": {
-    "level": "Level {n} of {total}",
-    "fleeConfirm": "Fleeing closes the dungeon until day {n}",
-    "ascent": {
-      "title": "Way Up",
-      "description": "Steps that lead to the previous level."
-    },
-    "blocked": "Entrance unavailable",
-    "recommended": "Recommended: {n} Will",
-    "state": {
-      "FREE": "Free to enter",
-      "OPEN": "Delve in progress",
-      "CLOSED": "Closed until day {n}"
-    },
-    "reject": {
-      "DELVE_CLOSED": "Closed until day {n}",
-      "DELVE_DISABLED": "This delve entrance is unavailable.",
-      "NOT_A_DELVE": "This entrance leads nowhere"
-    },
-    "puzzleLost": "The secret path is lost. You can fight the enemy or leave the delve.",
-    "bossPortalRevealed": "The boss fell. The exit portal is open.",
-    "closed": {
-      "DEATH": "Delve closed: the hero fell. It opens on day {n}",
-      "BOSS": "Delve closed: the boss is defeated. It opens on day {n}",
-      "FLEE": "Delve closed: the hero fled. It opens on day {n}",
-      "PUZZLE_LOST": "Delve closed: the secret path was lost. It opens on day {n}"
-    }
+    "level": "Level {n} of {total}"
   },
   "effort": {
-    "willRequired": "Will required",
-    "longRoute": "Will required. Without Will — one step per example",
     "title": "Effort step",
     "answer": "Answer",
     "submit": "Step",

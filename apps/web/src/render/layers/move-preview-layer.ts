@@ -10,11 +10,13 @@ export interface MovePreviewLayerDeps {
 }
 
 export interface MovePreviewSyncParams {
-  segments: IHexCoordinates[];
+  segments: readonly IHexCoordinates[];
   reachable: boolean;
   effort: boolean;
-  markerCoord: IHexCoordinates | null;
-  markerKind: 'move' | 'seen';
+  marker:
+    | { kind: 'seen'; at: IHexCoordinates }
+    | { kind: 'cost'; at: IHexCoordinates; label: string }
+    | null;
 }
 
 export interface MovePreviewLayer {
@@ -26,6 +28,7 @@ const EFFORT_OUTLINE_WIDTH = 3;
 
 export function createMovePreviewLayer(deps: MovePreviewLayerDeps): MovePreviewLayer {
   const container = new Container();
+  container.eventMode = 'none';
   deps.worldContainer.addChild(container);
 
   const segmentPool: Graphics[] = [];
@@ -70,22 +73,31 @@ export function createMovePreviewLayer(deps: MovePreviewLayerDeps): MovePreviewL
       segmentPool[i].clear();
     }
 
-    if (!params.markerCoord || params.markerKind !== 'seen') {
+    const indicator = params.marker;
+    if (!indicator) {
       marker.visible = false;
       return;
     }
 
     marker.visible = true;
-    const { x, y } = calcHexPixelPosition({ coordinates: params.markerCoord }, w, h);
+    const { x, y } = calcHexPixelPosition({ coordinates: indicator.at }, w, h);
     marker.position.set(x + w / 2, y + h / 2);
 
     markerCircle.clear();
+    markerText.text = indicator.kind === 'cost' ? indicator.label : 'SEEN!';
+    markerText.style.fontSize = indicator.kind === 'cost' ? 12 : 10;
+    if (indicator.kind === 'cost') {
+      const width = markerText.width + 12;
+      markerCircle
+        .roundRect(-width / 2, -10, width, 20, 6)
+        .fill(0x151515)
+        .stroke({ color });
+      return;
+    }
     markerCircle
       .circle(0, 0, 18)
       .fill({ color: 0xc2412d, alpha: 0.28 })
       .stroke({ color: 0xc2412d, width: 2 });
-    markerText.text = 'SEEN!';
-    markerText.style.fontSize = 10;
   }
 
   return {

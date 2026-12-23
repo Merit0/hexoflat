@@ -75,16 +75,6 @@ export function delveLevelRecipeId(
   return { entry: entryRecipe, cave: caveRecipe, boss: bossRecipe }[kind];
 }
 
-function delveRoster(profile: DelveProfile, kind: 'cave' | 'boss') {
-  return {
-    spacing: profile.squadSpacing,
-    place: profile.squads.map(({ bossSpot, ...placement }) => ({
-      ...placement,
-      spot: kind === 'boss' ? (bossSpot ?? placement.spot) : placement.spot,
-    })),
-  };
-}
-
 export function delveLevelBoard(
   profile: DelveProfile,
   kind: DelveLevelKind,
@@ -94,17 +84,8 @@ export function delveLevelBoard(
   const recipe = models[delveLevelRecipeId(profile, kind)];
   switch (kind) {
     case 'entry':
-      return { recipe, params: { tier } };
     case 'cave':
-      return {
-        recipe,
-        params: {
-          tier,
-          chestChance: profile.chestChance,
-          guardedChestChance: profile.guardedChestChance,
-          delveRoster: delveRoster(profile, kind),
-        },
-      };
+      return { recipe, params: { tier } };
     case 'boss':
       return {
         recipe,
@@ -112,7 +93,6 @@ export function delveLevelBoard(
           tier,
           boss: profile.boss.squad,
           bossTier: bossTier(tier),
-          delveRoster: delveRoster(profile, kind),
         },
       };
     default:

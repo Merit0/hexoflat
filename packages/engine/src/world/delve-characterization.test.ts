@@ -1,3 +1,5 @@
+import { exploreCells } from './exploration-test-setup';
+import { heroCellOf } from './hero-presence';
 import { describe, expect, it, vi } from 'vitest';
 import { emptyProgressState, type ProgressState } from '../aggregates/progress-state';
 import { leadsToDelve } from '../content/delves/validate-delves';
@@ -8,14 +10,14 @@ import { willCapacityOf } from '../knowledge/math';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import type { LocationKey } from '../registry/location-key';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
-import { respawnWorld } from './respawn-world';
 import { type ServerWorld } from './server-world';
 import { createServerWorld } from './hero-presence-test-setup';
 import { travelWorld, type TravelRun } from './travel';
 import { stepWorld } from './world-commands';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
-import { fixtureTokenId } from '../boards/token-ids-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
+import { fixtureTokenId } from './token-ids-test-setup';
 import { putTestToken, testGame } from './game-boards-test-setup';
+import { tokenIdOn } from './token-commands';
 
 const HERO = 'hero-1';
 const SEED = 'seed';
@@ -39,13 +41,13 @@ function runOf(world: ServerWorld, stored: Partial<Record<LocationKey, ServerWor
 }
 
 function freeBeside(world: ServerWorld) {
-  return world.map.tiles.find(
+  return world.map.cells.find(
     (tile) =>
-      getHexNeighbors(world.heroCoordinates!).some(
+      getHexNeighbors(heroCellOf(world)!).some(
         (hex) => coordinateKey(hex) === coordinateKey(tile.coordinates),
       ) &&
-      tile.tokenId === null &&
-      tile.terrain === 'ground',
+      tokenIdOn(world.map, tile) === null &&
+      tile.cellType === 'ground',
   )!;
 }
 
@@ -60,7 +62,7 @@ function placeBeside(world: ServerWorld, key: THexobjectKey) {
       leadsToDelve(key) ? { delveProfileId: 'silesia-cave-north' } : undefined,
     ),
   );
-  tile.isRevealed = true;
+  exploreCells(world.map, tile.coordinates);
   return tile.coordinates;
 }
 
@@ -90,19 +92,6 @@ describe('characterization: the cave', () => {
     expect(out.progress.knowledge.current).toBe(50);
   });
 
-  it('respawn after death creates no cave and leaves one heart (D2a: only ENTER_DELVE creates a cave)', () => {
-    const cave = createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR, testGame());
-    const camp = createServerWorld('camping', 'camp-1', SEED, HERO, NO_GEAR, testGame());
-    const { run, create } = runOf(cave, { camping: camp });
-    run.progress.health.current = 0;
-    const out = respawnWorld(run);
-    if (!out.ok) throw new Error(out.code);
-    expect(create).not.toHaveBeenCalled();
-    expect(out.removed).toEqual(['cave-1']);
-    expect(out.progress.health.current).toBe(1);
-    expect(out.events.map(({ type }) => type)).toEqual(['HERO_RESPAWNED']);
-  });
-
   it('travel into the cave opens the delve of the entrance for 2 Will and counts a trip (D2a: the stored cave belongs to no entrance)', () => {
     const silesia = createServerWorld('silesia', 'silesia-1', SEED, HERO, NO_GEAR, testGame());
     const spot = placeBeside(silesia, HEXOBJECT_KEYS.CAVE_ENTRANCE);
@@ -112,10 +101,13 @@ describe('characterization: the cave', () => {
     const out = travelWorld(run, { kind: 'gate', coordinates: spot });
     if (!out.ok) throw new Error(out.code);
     expect(create).not.toHaveBeenCalled();
-    expect(out.destination.mapId).not.toBe('cave-1');
+    expect(out.destination.map.id).not.toBe('cave-1');
     expect(out.progress.knowledge.current).toBe(48);
     expect(out.progress.trips).toBe(1);
-    expect(out.events.at(-1)?.type).toBe('WORLD_TRAVELLED');
+    expect(out.events.slice(-2).map(({ type }) => type)).toEqual([
+      'WORLD_TRAVELLED',
+      'FOG_REVEALED',
+    ]);
   });
 });
 

@@ -1,113 +1,132 @@
-import { entryPuzzleStateSchema, type EntryPuzzleState } from '../delves/secret-path';
 import { z } from 'zod';
+import { CELL_TYPE_IDS } from '../boards/cell-type';
+import { isTerrainAlwaysVisible } from '../boards/terrain';
+import { EXIT_SIDES } from '../boards/exits';
 import type { QuestEntranceAssociations } from '../quests/quest-map-state';
 import { CONTENT_VERSION, isReadableContentVersion } from '../content/content-version';
-import { initFog, revealEntryTile } from '../map/fog-service';
-import { revealHeroSight, type HeroSight } from '../map/hero-fog';
-import { createChestContainers } from '../chests/create-chest-containers';
-import { cellAnchoredTokenIds, nextPlaySerial } from '../boards/token-ids';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import HexMapModel, { type ISerializedHexMap } from '../map/models/hex-map-model';
-import { findTilesMissingSpawners } from '../map/resource-hydration';
-import { LOCATION_KEYS, isDelveLocation, type LocationKey } from '../registry/location-key';
-import { MapRegistry, type CreatedBoard } from '../registry/world-map-registry';
-import type { BoardRecipeInput } from '../content/boards/recipe-schema';
+import type HexMapModel from '../map/models/hex-map-model';
+import { LOCATION_KEYS, type LocationKey } from '../registry/location-key';
+import type { CreatedBoard } from '../registry/world-map-registry';
+import type { TFogPolicy } from '../board-setup/board-fog-policy';
 import { locationDropContext } from '../registry/location-drop-context';
 import { dropContextSchema, type DropContext } from '../tokens/drop-context';
-import type { BoardDescriptor } from '../boards/board-descriptors';
 import {
-  boardGenerationSchema,
-  type BoardGeneration,
-} from '../boards/pipeline/generation-diagnostics';
+  recipeBoardDescriptorSchema,
+  staticBoardDescriptorSchema,
+  type BoardDescriptor,
+} from '../boards/board-descriptors';
+import { mapTierSchema } from '../tokens/token-keys';
+import type { BoardGeneration } from '../board-setup/pipeline/generation-diagnostics';
 import { sha256Hex } from '../utils/hash/sha256';
 import { deriveStream } from '../utils/random-seeded';
-import { applyCommand } from '../commands/apply-command';
-import {
-  clientEngagementSchema,
-  engagementSchema,
-  type ClientEngagement,
-  type Engagement,
-} from '../squads/engagement';
-import {
-  battleStateSchema,
-  type BattleState,
-  type BattleTokenSecret,
-} from '../battle/battle-state';
-import { createRecordingPorts } from './server-ports';
+import { clientEngagementSchema, type Engagement } from '../squads/engagement';
 import { findEntryHex } from './hero-placement';
-import { boardOwnerOf, boardOwnerSchema, type BoardOwner } from './board-owner';
+import { boardOwnerOf, type BoardOwner } from './board-owner';
 import { requireArrival } from './board-arrival';
-import { GameBoards } from './game-boards';
+import { explorerOf } from './game-boards';
+import { cellsInSight, type HeroSight } from './hero-sight';
 import { BOARD_WORLD_FORMAT, documentFormatOf } from './world-document-format';
-import { returnHexOf } from './hero-presence';
 
 export interface ServerWorld {
   locationKey: LocationKey;
-  mapId: string;
   owner: BoardOwner;
   map: HexMapModel;
+  background: string;
   descriptor: BoardDescriptor | null;
   boardGeneration?: BoardGeneration;
   dropContext?: DropContext;
-  heroCoordinates: IHexCoordinates | null;
+  returnHex: IHexCoordinates | null;
   worldSeed: string;
   engagement: Engagement | null;
-  battle: BattleState | null;
-  entryPuzzle?: EntryPuzzleState;
   questEntrances?: QuestEntranceAssociations;
 }
 
-export const serializedWorldSchema = z.object({
+export const cellCoordinatesSchema = z.strictObject({
+  columnIndex: z.number().int(),
+  rowIndex: z.number().int(),
+});
+const revealedCellSchema = z.strictObject({
+  kind: z.literal('revealed'),
+  coordinates: cellCoordinatesSchema,
+  cellType: z.enum(CELL_TYPE_IDS),
+  mapConnector: z.enum(EXIT_SIDES).nullable(),
+  background: z.string().min(1),
+});
+export const worldReachSchema = z.array(
+  z.strictObject({
+    at: cellCoordinatesSchema,
+    via: cellCoordinatesSchema,
+    steps: z.number().int().positive(),
+    cost: z.number().int().nonnegative(),
+  }),
+);
+export type WorldReach = z.infer<typeof worldReachSchema>;
+
+export const revealedCellsResponseSchema = z.strictObject({
+  revealed: z.array(revealedCellSchema),
+});
+
+const walkSteps = z.array(
+  revealedCellsResponseSchema.extend({ coordinates: cellCoordinatesSchema }),
+);
+export const refusedStepWalkSchema = z.strictObject({
+  steps: walkSteps,
+  stopReason: z.literal('STEP_REFUSED'),
+  code: z.string().min(1),
+  at: cellCoordinatesSchema,
+});
+export const worldWalkSchema = z.union([
+  z.strictObject({
+    steps: walkSteps,
+    stopReason: z.enum(['TARGET_REACHED', 'AMBUSH', 'MAP_CONNECTOR']),
+  }),
+  refusedStepWalkSchema,
+  z.strictObject({
+    steps: walkSteps,
+    stopReason: z.literal('TRAVEL_REFUSED'),
+    code: z.string().min(1),
+  }),
+]);
+export type WorldWalk = z.infer<typeof worldWalkSchema>;
+
+const clientCellViewSchema = z.discriminatedUnion('kind', [
+  revealedCellSchema,
+  z.strictObject({
+    kind: z.literal('hidden'),
+    coordinates: cellCoordinatesSchema,
+  }),
+]);
+export type ClientCellView = Readonly<z.infer<typeof clientCellViewSchema>>;
+
+const clientTokenViewSchema = z.strictObject({
+  id: z.string().min(1),
+  kind: z.string().min(1),
+  coordinates: cellCoordinatesSchema,
+});
+export type ClientTokenView = Readonly<z.infer<typeof clientTokenViewSchema>>;
+
+const clientBoardDescriptorSchema = z.discriminatedUnion('kind', [
+  staticBoardDescriptorSchema,
+  recipeBoardDescriptorSchema.omit({ seed: true }).extend({
+    params: z.strictObject({ tier: mapTierSchema.optional() }),
+  }),
+]);
+
+export const clientWorldSnapshotSchema = z.strictObject({
   contentVersion: z.literal(CONTENT_VERSION),
   locationKey: z.enum(LOCATION_KEYS),
-  mapId: z.string().min(1),
-  owner: boardOwnerSchema.optional(),
-  map: z.custom<ISerializedHexMap>((value) => typeof value === 'object' && value !== null),
-  descriptor: z.unknown().nullable(),
-  boardGeneration: boardGenerationSchema.optional(),
+  descriptor: clientBoardDescriptorSchema.nullable(),
   dropContext: dropContextSchema,
-  heroCoordinates: z
-    .object({ columnIndex: z.number().int(), rowIndex: z.number().int() })
-    .nullable(),
-  worldSeed: z.string().min(1),
-  engagement: engagementSchema.nullable(),
-  battle: battleStateSchema.nullable(),
-  current: z.boolean().optional(),
-  entryPuzzle: entryPuzzleStateSchema.optional(),
   questEntrances: z.record(z.string(), z.string().min(1)).optional(),
-  nextTokenSerial: z.number().int().min(1).optional(),
-});
-export type SerializedWorld = z.infer<typeof serializedWorldSchema>;
-
-export const clientWorldSnapshotSchema = serializedWorldSchema.extend({
+  boardId: z.string().min(1),
+  cells: z.array(clientCellViewSchema),
+  tokens: z.array(clientTokenViewSchema),
+  reach: worldReachSchema,
   engagement: clientEngagementSchema.nullable(),
 });
-export type ClientWorldSnapshot = z.infer<typeof clientWorldSnapshotSchema>;
-export type ClientWorld = Omit<ServerWorld, 'engagement'> & { engagement: ClientEngagement | null };
 
-export function serializeWorld(world: ServerWorld): SerializedWorld {
-  return {
-    contentVersion: CONTENT_VERSION,
-    locationKey: world.locationKey,
-    mapId: world.mapId,
-    owner: world.owner,
-    map: world.map.toJSON(),
-    descriptor: world.descriptor,
-    ...(world.boardGeneration ? { boardGeneration: world.boardGeneration } : {}),
-    dropContext: worldDropContext(world),
-    heroCoordinates: returnHexOf(world),
-    worldSeed: world.worldSeed,
-    engagement: world.engagement,
-    battle: world.battle,
-    ...(world.entryPuzzle ? { entryPuzzle: world.entryPuzzle } : {}),
-    ...(world.questEntrances && Object.keys(world.questEntrances).length
-      ? { questEntrances: world.questEntrances }
-      : {}),
-    ...(isDelveLocation(world.locationKey) && world.map.tokenIds
-      ? { nextTokenSerial: world.map.tokenIds.next }
-      : {}),
-  };
-}
+export type ClientWorldSnapshot = z.infer<typeof clientWorldSnapshotSchema>;
 
 export class StaleWorldError extends Error {
   constructor(
@@ -144,132 +163,48 @@ export function worldDropContext(
   return { ...(world.dropContext ?? locationDropContext(world.locationKey, world.descriptor)) };
 }
 
-export function worldTokenSecret(
-  world: Pick<ServerWorld, 'worldSeed' | 'mapId'>,
-): BattleTokenSecret {
-  return { seed: world.worldSeed, mapId: world.mapId };
-}
-
-export function deserializeWorld(
-  raw: unknown,
-  now: number,
-  game: Pick<GameBoards, 'tokens'>,
-): ServerWorld {
-  const stale = staleWorldOf(raw);
-  if (stale) throw stale;
-  return hydrateWorld(serializedWorldSchema.parse(raw), now, game);
-}
-
-export function deserializeClientWorld(
-  raw: unknown,
-  now: number,
-  game: Pick<GameBoards, 'tokens'>,
-): ClientWorld {
-  const stale = staleWorldOf(raw);
-  if (stale) throw stale;
-  return hydrateWorld(clientWorldSnapshotSchema.parse(raw), now, game);
-}
-
-function hydrateWorld<T extends ClientEngagement>(
-  parsed: Omit<SerializedWorld, 'engagement'> & { engagement: T | null },
-  now: number,
-  game: Pick<GameBoards, 'tokens'>,
-): Omit<ServerWorld, 'engagement'> & { engagement: T | null } {
-  const isDelve = isDelveLocation(parsed.locationKey);
-  const mapData = parsed.map;
-  const boardId = MapRegistry.get(parsed.locationKey).staticDrawing?.id;
-  const delveSerial = isDelve ? parsed.nextTokenSerial : undefined;
-  const map = HexMapModel.fromJSON(mapData, now, {
-    keepUseActions: true,
-    tokens: game.tokens,
-    ...(boardId
-      ? {
-          tokenIds: {
-            boardId,
-            next: nextPlaySerial(
-              boardId,
-              mapData.tiles.flatMap((tile) => (tile.hexobject ? [tile.hexobject.id] : [])),
-            ),
-          },
-        }
-      : {}),
-    ...(delveSerial ? { tokenIds: { boardId: parsed.mapId, next: delveSerial } } : {}),
-  });
-  const descriptor = parsed.descriptor as BoardDescriptor | null;
-  return {
-    locationKey: parsed.locationKey,
-    mapId: parsed.mapId,
-    owner: parsed.owner ?? boardOwnerOf(descriptor, parsed.locationKey),
-    map,
-    descriptor,
-    ...(parsed.boardGeneration ? { boardGeneration: parsed.boardGeneration } : {}),
-    dropContext: parsed.dropContext,
-    heroCoordinates: parsed.heroCoordinates,
-    worldSeed: parsed.worldSeed,
-    engagement: parsed.engagement,
-    battle: parsed.battle,
-    ...(parsed.entryPuzzle ? { entryPuzzle: parsed.entryPuzzle } : {}),
-    questEntrances: isDelve ? undefined : { ...parsed.questEntrances },
-  };
+function cellsKnownFromDrawing({ cells }: HexMapModel, fogPolicy: TFogPolicy): IHexCoordinates[] {
+  return cells
+    .filter(({ cellType }) => fogPolicy === 'ALL_REVEALED' || isTerrainAlwaysVisible(cellType))
+    .map(({ coordinates }) => coordinates);
 }
 
 export function buildServerWorld(
   input: {
     locationKey: LocationKey;
-    mapId: string;
     worldSeed: string;
-    recipe: BoardRecipeInput;
-    heroId: string;
     sight: HeroSight;
+    background: string;
+    fogPolicy: TFogPolicy;
   },
   created: CreatedBoard,
 ): ServerWorld {
-  const { locationKey, mapId, worldSeed, recipe, heroId, sight } = input;
+  const { locationKey, worldSeed, sight, background, fogPolicy } = input;
   const { map, generation } = created;
   const boardGeneration = generation && {
     ...generation,
-    hash: sha256Hex(JSON.stringify(cellAnchoredTokenIds(map.toJSON()))),
+    hash: sha256Hex(JSON.stringify(map.toJSON())),
   };
-  initFog(map);
-  if (created.descriptor.kind === 'STATIC')
-    map.tokenIds = { boardId: created.descriptor.id, next: 1 };
-
-  const { ctx } = createRecordingPorts();
-  for (const { tile, hexobject } of findTilesMissingSpawners(map)) {
-    applyCommand(
-      { map, heroes: {}, placementScope: recipe },
-      {
-        type: 'ADD_RESOURCE_SPAWNER',
-        payload: { heroId, coordinates: tile.coordinates, hexobject },
-      },
-      ctx,
-    );
-  }
-  createChestContainers(map, {
-    seed: worldSeed,
-    sourceId: mapId,
-    dropContext: locationDropContext(locationKey, created.descriptor),
-  });
+  const explorer = explorerOf(map);
+  explorer.reveal(cellsKnownFromDrawing(map, fogPolicy), 'drawing');
 
   const entry = requireArrival(
     findEntryHex(map, locationKey, deriveStream(worldSeed, 'world')),
     'BOARD_ENTRY',
-    { locationKey, mapId },
+    { locationKey, map },
   );
-  revealHeroSight(map, entry, sight);
-  revealEntryTile(map);
+  explorer.reveal(cellsInSight(map, entry, sight), 'arrival');
 
   return {
     locationKey,
-    mapId,
     owner: boardOwnerOf(created.descriptor, locationKey),
     map,
+    background,
     descriptor: created.descriptor,
     ...(boardGeneration ? { boardGeneration } : {}),
     dropContext: locationDropContext(locationKey, created.descriptor),
-    heroCoordinates: entry,
+    returnHex: entry,
     worldSeed,
     engagement: null,
-    battle: null,
   };
 }

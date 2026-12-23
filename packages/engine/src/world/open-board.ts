@@ -1,13 +1,8 @@
-import {
-  battlefieldOf,
-  openBattleMap,
-  newBattlefieldGame,
-  type BattleBoardSource,
-  type Battlefield,
-} from '../battle/battlefield';
-import { runBoardPipeline } from '../boards/pipeline/run-board-pipeline';
+import { fogPolicyOf } from '../board-setup/board-fog-policy';
+import { runBoardPipeline } from '../board-setup/pipeline/run-board-pipeline';
 import type { BoardRecipeInput } from '../content/boards/recipe-schema';
-import type { HeroSight } from '../map/hero-fog';
+import type { HeroSight } from './hero-sight';
+import type HexMapModel from '../map/models/hex-map-model';
 import { locationRow, type LocationKey } from '../registry/location-key';
 import { MapRegistry } from '../registry/world-map-registry';
 import { assertNever } from '../utils/assert-never';
@@ -15,11 +10,10 @@ import { buildServerWorld, type ServerWorld } from './server-world';
 import { deserializeWorldDocument } from './static-board-document';
 import { GameBoards } from './game-boards';
 import type { Presence } from '../aggregates/progress-state';
-import { liftHero, placeHeroOn, standHeroAt } from './hero-presence';
-import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { coordinateKey } from '../utils/hex-utils';
-import { boardJsonOf, type BoardDocument } from '../boards/board-document';
-import HexMapModel from '../map/models/hex-map-model';
+import { requireArrival } from './board-arrival';
+import { heroCellOf, moveHero } from './hero-presence';
+import { assertCatalogueConnectors } from '../content/boards/board-connectors';
+import type { SavedBoard } from './saved-board';
 
 interface BoardPlace {
   locationKey: LocationKey;
@@ -35,19 +29,14 @@ export type BoardSource =
       params?: Record<string, unknown>;
       pipelineVersion?: number;
     } & BoardPlace)
-  | { kind: 'STORED'; document: unknown; now: number }
-  | VisitSource
-  | BattleSource;
-
-type BattleSource = BattleBoardSource & { locationKey: LocationKey };
-type VisitSource = BoardPlace & { kind: 'VISIT'; board: BoardDocument; nextTokenSerial: number };
+  | ({ kind: 'STORED' } & SavedBoard);
 
 export interface OpenBoardContext {
   heroId: string;
   sight: HeroSight;
   warn?: (message: string) => void;
   game: GameBoards;
-  presence?: (Pick<Presence, 'mapId'> & { coordinates?: IHexCoordinates }) | null;
+  presence?: Pick<Presence, 'mapId'> | null;
 }
 
 export function catalogueBoardSource(
@@ -67,133 +56,66 @@ export function catalogueBoardSource(
   }
 }
 
-export function openBoard(
-  source: BattleSource | VisitSource,
-  ctx: Pick<OpenBoardContext, 'game'>,
-): ServerWorld;
-export function openBoard(source: BoardSource, ctx: OpenBoardContext): ServerWorld;
-export function openBoard(
-  source: BoardSource,
-  ctx: Pick<OpenBoardContext, 'game'> | OpenBoardContext,
-): ServerWorld {
-  const { game } = ctx;
-  switch (source.kind) {
-    case 'BATTLE':
-      return openBattleBoard(source, game);
-    case 'VISIT':
-      return openVisitBoard(source, game);
-  }
-  if (!('heroId' in ctx)) throw new Error(`openBoard ${source.kind} needs a hero context`);
-  const { heroId } = ctx;
+export function openBoard(source: BoardSource, ctx: OpenBoardContext): ServerWorld {
   const mapId = sourceMapIdOf(source);
-  const held = mapId === null ? null : game.boardOf(mapId);
-  const carried = held
-    ? liftHero({ mapId: mapId!, map: held, heroCoordinates: null }, heroId)
-    : null;
-  const world = game.open(mapId, (into) => openInto(source, ctx, into));
-  if (carried) placeHeroOn(world, carried);
-  else if (ctx.presence?.mapId === world.mapId)
-    standHeroAt(world, heroId, presenceCellOf(source, world, ctx.presence.coordinates));
+  const world = ctx.game.open(mapId, (into) => openInto(source, ctx, into));
+  if (ctx.presence?.mapId === world.map.id && !heroCellOf(world))
+    moveHero(
+      world,
+      { id: ctx.heroId, sight: ctx.sight },
+      requireArrival(world.returnHex, 'PRESENCE', world),
+    );
   return world;
 }
 
-const keyOf = (at: IHexCoordinates | null | undefined) => (at ? coordinateKey(at) : null);
-
-function presenceCellOf(
-  source: Exclude<BoardSource, BattleSource | VisitSource>,
-  world: ServerWorld,
-  at: IHexCoordinates | undefined,
-): IHexCoordinates | null {
-  if (source.kind !== 'STORED' || !at) return world.heroCoordinates;
-  const { heroCoordinates } = (source.document ?? {}) as { heroCoordinates?: IHexCoordinates };
-  return keyOf(heroCoordinates) === keyOf(world.heroCoordinates) ? at : world.heroCoordinates;
-}
-
-function sourceMapIdOf(source: Exclude<BoardSource, BattleSource | VisitSource>): string | null {
+function sourceMapIdOf(source: BoardSource): string | null {
   if (source.kind !== 'STORED') return source.mapId;
   const { mapId } = (source.document ?? {}) as { mapId?: unknown };
   return typeof mapId === 'string' ? mapId : null;
 }
 
-function openInto(
-  source: Exclude<BoardSource, BattleSource | VisitSource>,
-  ctx: OpenBoardContext,
-  game: GameBoards,
-): ServerWorld {
-  const { heroId, sight } = ctx;
+function registered<T extends { map: HexMapModel }>(game: GameBoards, board: T): T {
+  assertCatalogueConnectors(board.map);
+  game.tokens.adopt(board.map);
+  return board;
+}
+
+function openInto(source: BoardSource, ctx: OpenBoardContext, game: GameBoards): ServerWorld {
+  const { sight } = ctx;
   switch (source.kind) {
     case 'STATIC': {
       const { locationKey, mapId, worldSeed } = source;
-      const definition = MapRegistry.get(locationKey);
+      const { recipe, fogPolicy, create } = MapRegistry.get(locationKey);
       return buildServerWorld(
-        { locationKey, mapId, worldSeed, recipe: definition.recipe, heroId, sight },
-        definition.create({ boardId: mapId, seed: worldSeed, game }),
+        { locationKey, worldSeed, sight, background: recipe.background, fogPolicy },
+        registered(game, create({ boardId: mapId, seed: worldSeed })),
       );
     }
     case 'RECIPE': {
       const { locationKey, mapId, worldSeed, recipe, params, pipelineVersion } = source;
       return buildServerWorld(
-        { locationKey, mapId, worldSeed, recipe, heroId, sight },
-        runBoardPipeline(recipe, {
-          boardId: mapId,
-          seed: worldSeed,
-          params,
-          pipelineVersion,
+        {
+          locationKey,
+          worldSeed,
+          sight,
+          background: recipe.background,
+          fogPolicy: fogPolicyOf(recipe.fog),
+        },
+        registered(
           game,
-        }),
+          runBoardPipeline(recipe, {
+            boardId: mapId,
+            mapId: locationKey,
+            seed: worldSeed,
+            params,
+            pipelineVersion,
+          }),
+        ),
       );
     }
     case 'STORED':
-      return deserializeWorldDocument(source.document, {
-        now: source.now,
-        sight,
-        warn: ctx.warn,
-        game,
-      });
+      return deserializeWorldDocument(source, { sight, warn: ctx.warn, game });
     default:
       return assertNever(source);
   }
-}
-
-function openVisitBoard(source: VisitSource, game: GameBoards): ServerWorld {
-  const { locationKey, mapId, worldSeed, board, nextTokenSerial } = source;
-  return game.open(mapId, (into) => ({
-    locationKey,
-    mapId,
-    worldSeed,
-    owner: 'VISIT',
-    descriptor: null,
-    map: HexMapModel.fromJSON(boardJsonOf(board), 0, {
-      keepUseActions: true,
-      tokens: into.tokens,
-      tokenIds: { boardId: mapId, next: nextTokenSerial },
-    }),
-    heroCoordinates: null,
-    engagement: null,
-    battle: null,
-  }));
-}
-
-function openBattleBoard(source: BattleSource, game: GameBoards): ServerWorld {
-  const { locationKey, seed } = source;
-  const { map, mapId, descriptor } = openBattleMap(source, game);
-  return {
-    locationKey,
-    mapId,
-    owner: 'BATTLE',
-    map,
-    descriptor,
-    heroCoordinates: null,
-    worldSeed: seed,
-    engagement: null,
-    battle: null,
-  };
-}
-
-export function openBattlefieldBoard(
-  locationKey: LocationKey,
-  source: BattleBoardSource,
-): Battlefield {
-  const board = openBoard({ ...source, locationKey }, { game: newBattlefieldGame() });
-  return battlefieldOf(board, source.biome, source.seed);
 }

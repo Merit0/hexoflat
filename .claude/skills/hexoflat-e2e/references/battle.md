@@ -1,5 +1,7 @@
 # Battle specs
 
+> **Deleted in B-1 (2026-12-22).** All battle code, web and engine (`src/battle/`, `WORLD_BATTLE`, `WORLD_PORTAL_FLEE`, battle tab, battle board, fixtures, tests), last exists at `f1593dbf`. Restore with the squads group on Placement + Croupier. The `combat` group, its specs, features, components and battle hooks are gone too. The rest of this file describes that revision.
+
 ## Battle specs (2026-11-02)
 
 - A defender with no shield in hand takes a strike at once, with no block window (`strikeAndReact`). A spec that waits for the block window must start with `startBattleNextToTheSquad({ withShield: true })`.

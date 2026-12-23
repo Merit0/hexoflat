@@ -6,12 +6,10 @@ import { HEXOBJECT_KEYS as K } from '@hexoflat/engine/registry/hexobjects-regist
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { applyDelveProjection, delveProjection } from '@/services/delves/delve-projection';
-import { resetDelves } from '@/services/delves/reset-delves';
 import { requestDelveAccess } from '@/services/dev/delve-access-client';
 import SettingsOverlay from './settings-overlay.vue';
 
 vi.mock('@/services/dev/delve-access-client', () => ({ requestDelveAccess: vi.fn() }));
-vi.mock('@/services/delves/reset-delves', () => ({ resetDelves: vi.fn() }));
 
 let app: App;
 let host: HTMLElement;
@@ -41,23 +39,6 @@ describe('settings overlay: dev actions', () => {
     vi.unstubAllGlobals();
   });
 
-  it('resets the delves only after confirmation', async () => {
-    const confirm = vi.fn().mockReturnValue(false);
-    vi.stubGlobal('confirm', confirm);
-    vi.mocked(resetDelves).mockResolvedValue(true);
-    const reset = host.querySelector<HTMLButtonElement>(
-      '[data-testid="settings-dev-reset-delves-button"]',
-    )!;
-    reset.click();
-    expect(resetDelves).not.toHaveBeenCalled();
-
-    confirm.mockReturnValue(true);
-    reset.click();
-    await nextTick();
-    expect(resetDelves).toHaveBeenCalledOnce();
-    expect(useHeroToolStore().actionMessage).toBeTruthy();
-  });
-
   it('changes delve access for the selected map', async () => {
     const selector = () =>
       host.querySelector<HTMLSelectElement>('[data-testid="settings-dev-delve-map-select"]')!;
@@ -80,7 +61,7 @@ describe('settings overlay: dev actions', () => {
   });
 
   it('clears the unavailable marker right after the entrance is unblocked', async () => {
-    const id = 'silesia.10-3';
+    const id = 'silesia.10:3';
     const entrance = { status: 'CLOSED', closedUntilDay: 4, recommendedCapacity: 110 } as const;
     applyDelveProjection({ delveEntrances: { [id]: { ...entrance, blocked: true } } });
     vi.mocked(requestDelveAccess).mockResolvedValue({ blocked: false, blockedEntrances: [id] });

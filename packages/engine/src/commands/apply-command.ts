@@ -1,4 +1,3 @@
-import { assertBoardPlacement, type BoardPlacementScope } from '../boards/board-dimension';
 import { stockTokenSupply } from '../inventory/stock-token-supply';
 import { isEnterableTile } from '../hero-movement/move-planner';
 import { coordinateKey, hexDistance } from '../utils/hex-utils';
@@ -14,11 +13,7 @@ import HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { ExecuteHexActionFeature } from '../features/execute-hex-action-feature';
-import { FinishPendingActionsFeature } from '../features/resource-features/finish-pending-actions-feature';
-import { WorldTickFeature } from '../features/resource-features/world-tick-feature';
-import { AddResourceSpawnerFeature } from '../features/resource-features/add-resource-spawner-feature';
 import type { IActionContext } from '../abstraction/abstract-action';
-import type { HexObjectPlacementRef } from '../abstraction/hex-map-placement';
 import type { THeroToolKey } from '../content/equipment.content';
 import type { HeroState } from '../hero-movement/hero-state';
 import { applyMoveHero } from '../hero-movement/apply-move-hero';
@@ -33,29 +28,25 @@ import {
   type ResetSkillsCommand,
   type SacrificeToSkillCommand,
 } from './hex-engine-commands';
-import { applyEnterPortal, applyOpenPortal, closePortalIfOpen } from '../portal/apply-portal';
-import type { PortalLocation } from '../portal/portal-rules';
-import { objectActionDestination } from '../map/object-transition';
+import type { BoardKind } from '../registry/board-kind';
+import type { LocationKey } from '../registry/location-key';
 import { transitionRejection } from './validate-object-transition';
 import type { ApplyCommandResult, DomainEvent } from './types';
-import type { BattleState } from '../battle/battle-state';
-import { applyBattleCommand } from '../battle/apply-battle';
-import {
-  isFightCommand,
-  isSquadLifecycleCommand,
-  type BattleCommand,
-} from '../battle/battle-commands';
 import type { Engagement } from '../squads/engagement';
 import type { InventoryState } from '../inventory/inventory-state';
 import type { InventoryContext } from '../inventory/inventory-commands';
 import { applyInventoryCommand } from '../inventory/apply-inventory';
 import { applyConsumeItem, applyGrantItem, type IInventoryDraft } from '../inventory/apply-stock';
-import { applySquadLifecycle, isSquadAction, startSquadAction } from '../squads/apply-squad';
-import type { ChestLootContext } from '../chests/plan-chest-loot';
-import { isChestOpening } from '../chests/open-chest';
-import { openWorldChest } from '../chests/world-container-space';
+import { isSquadAction, startSquadAction } from '../squads/apply-squad';
+import type { TokenSource } from '../tokens/game-tokens';
 import { type ContainerPrice } from '../containers';
 import { tokenOn } from '../world/token-commands';
+
+export interface HexEngineLocation {
+  locationKey: LocationKey;
+  mapId: string;
+  boardKind: BoardKind;
+}
 
 export interface HexEngineState {
   map: HexMapModel;
@@ -63,13 +54,11 @@ export interface HexEngineState {
   rngState?: RngState;
   knowledge?: KnowledgeState;
   knowledgeContext?: KnowledgeContext;
-  location?: PortalLocation;
-  battle?: BattleState;
+  location?: HexEngineLocation;
   engagement?: Engagement;
   inventory?: InventoryState;
   inventoryContext?: InventoryContext;
-  loot?: ChestLootContext;
-  placementScope?: BoardPlacementScope;
+  tokenSource?: TokenSource;
 }
 
 /** Everything applyCommand needs beyond map/now — built by the caller from its own stores/ports. */
@@ -80,17 +69,12 @@ export type BoundActionContext = Omit<IActionContext, 'map' | 'now'>;
 
 function findTile(map: HexMapModel, coordinates: IHexCoordinates): HexTileModel | null {
   return (
-    map.tiles.find(
+    map.cells.find(
       (t) =>
         t.coordinates.columnIndex === coordinates.columnIndex &&
         t.coordinates.rowIndex === coordinates.rowIndex,
     ) ?? null
   );
-}
-
-function soleHeroId(state: HexEngineState): string | undefined {
-  const ids = Object.keys(state.heroes);
-  return ids.length === 1 ? ids[0] : undefined;
 }
 
 export function applyCommand(
@@ -102,15 +86,7 @@ export function applyCommand(
   const parsed = schema.parse(command);
   const events: DomainEvent[] = [];
   const draft: IInventoryDraft = { current: state.inventory, events: [] };
-  const emitted: DomainEvent[] = [];
-  const bound: BoundActionContext = {
-    ...ctx,
-    inventory: draft,
-    emit: (event) => emitted.push(event),
-    heroId: soleHeroId(state),
-    loot: state.loot,
-    placementScope: state.placementScope,
-  };
+  const bound: BoundActionContext = { ...ctx, inventory: draft };
 
   switch (parsed.type) {
     case 'KNOWLEDGE':
@@ -126,66 +102,12 @@ export function applyCommand(
       events.push(...applyStartHexAction(state, parsed, bound));
       break;
 
-    case 'FINISH_PENDING_ACTIONS': {
-      const fullCtx: IActionContext = { ...bound, map: state.map, now: parsed.payload.now };
-      const changed = new FinishPendingActionsFeature(state.map).finish(fullCtx);
-      events.push({ type: 'HEX_ACTIONS_FINISHED', payload: { changed } });
-      break;
-    }
-
-    case 'WORLD_TICK': {
-      const fullCtx: IActionContext = { ...bound, map: state.map, now: parsed.payload.now };
-      const changed = new WorldTickFeature(state.map).tick(fullCtx);
-      events.push({ type: 'WORLD_TICKED', payload: { changed } });
-      break;
-    }
-
-    case 'ADD_RESOURCE_SPAWNER': {
-      const { coordinates, hexobject } = parsed.payload;
-      const tile = findTile(state.map, coordinates);
-
-      if (!tile) {
-        events.push({
-          type: 'RESOURCE_SPAWNER_REJECTED',
-          payload: { coordinates, message: 'No tile at coordinates.' },
-        });
-        break;
-      }
-
-      if (state.placementScope)
-        assertBoardPlacement(
-          state.placementScope,
-          (hexobject as HexObjectPlacementRef).hexobjectKey,
-        );
-      new AddResourceSpawnerFeature(tile, hexobject as HexObjectPlacementRef).add();
-      events.push({ type: 'RESOURCE_SPAWNER_ADDED', payload: { coordinates } });
-      break;
-    }
-
     case 'MOVE_HERO':
       events.push(...applyMoveHero(state, parsed.payload));
       break;
 
-    case 'CROSS_EXIT': {
-      const crossed = applyCrossExit(state, parsed.payload, ctx);
-      events.push(crossed);
-      if (crossed.type === 'BOARD_EXITED') {
-        events.push(...closePortalIfOpen(state, parsed.payload.heroId, { kind: 'GATE' }));
-      }
-      break;
-    }
-
-    case 'OPEN_PORTAL':
-      events.push(...applyOpenPortal(state, parsed.payload, bound));
-      break;
-
-    case 'ENTER_PORTAL':
-      events.push(...applyEnterPortal(state, parsed.payload, ctx));
-      break;
-
-    case 'BATTLE':
-      events.push(...applyBattleState(state, parsed));
-      draft.current = state.inventory;
+    case 'CROSS_EXIT':
+      events.push(applyCrossExit(state, parsed.payload, ctx));
       break;
 
     case 'MOVE_ITEM':
@@ -203,7 +125,11 @@ export function applyCommand(
     case 'CONSUME_ITEM': {
       const result =
         parsed.type === 'GRANT_ITEM'
-          ? applyGrantItem(state.inventory, parsed, stockTokenSupply(state.inventory, state.loot))
+          ? applyGrantItem(
+              state.inventory,
+              parsed,
+              stockTokenSupply(state.inventory, state.tokenSource),
+            )
           : applyConsumeItem(state.inventory, parsed);
       draft.current = result.inventory;
       events.push(...result.events);
@@ -215,21 +141,8 @@ export function applyCommand(
   }
 
   if (draft.current !== state.inventory) state.inventory = draft.current;
-  events.push(...draft.events, ...emitted);
+  events.push(...draft.events);
   return { state, events };
-}
-
-function applyBattleState(state: HexEngineState, command: BattleCommand): DomainEvent[] {
-  if (isFightCommand(command)) {
-    const result = applyBattleCommand(state.battle, command);
-    state.battle = result.battle;
-    return result.events;
-  }
-  return isSquadLifecycleCommand(command) ? applySquadLifecycle(state, command) : [];
-}
-
-function isWorldGate(map: HexMapModel, tile: HexTileModel, actionType: EHexActionType): boolean {
-  return objectActionDestination(tokenOn(map, tile), actionType)?.type === 'WORLD';
 }
 
 function applyStartHexAction(
@@ -254,14 +167,6 @@ function applyStartHexAction(
 
   const cost = actionCharge(state, tile, actionType);
   const price = willPriceOf(state, parsed.payload, cost);
-  if (isChestOpening(state.map, tile, actionType)) {
-    const opened = openWorldChest(state, parsed.payload, ctx.inventory, price);
-    if (!opened.ok) return opened.events;
-    return [
-      ...opened.events,
-      { type: 'HEX_ACTION_STARTED', payload: { coordinates, actionType, endsAt: now } },
-    ];
-  }
 
   const refused = price?.check() ?? null;
   if (refused) return refused;
@@ -282,10 +187,6 @@ function applyStartHexAction(
       type: 'SQUAD_REJECTED',
       payload: { heroId: parsed.payload.heroId, action: actionType, reason: squadStart.reason },
     });
-  }
-
-  if (result.ok && isWorldGate(state.map, tile, actionType)) {
-    out.push(...closePortalIfOpen(state, parsed.payload.heroId, { kind: 'GATE' }));
   }
 
   out.push(

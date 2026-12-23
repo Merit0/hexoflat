@@ -80,6 +80,25 @@ function squadActions(
   return actions;
 }
 
+function constructionActions(
+  cap: ToolCapabilities,
+  toolKey: THeroToolKey,
+  { hexobjectKey }: THexobject,
+): ResolvedAction[] {
+  const configured = getMeta(hexobjectKey)?.actions;
+  const offers = [
+    { type: EHexActionType.USE, allowed: cap.canUse, label: 'Use', priority: 95 },
+    { type: EHexActionType.OPEN, allowed: cap.canOpen, label: 'Open', priority: 95 },
+    { type: EHexActionType.ENTER, allowed: cap.canEnter, label: 'Enter', priority: 100 },
+  ] as const;
+  return offers.flatMap(({ type, allowed, label, priority }) => {
+    const action = configured?.[type];
+    if (!action || !allowed) return [];
+    if (action.requiredTool && action.requiredTool !== toolKey) return [];
+    return [{ actioType: type, label: action.label ?? label, priority }];
+  });
+}
+
 export function resolveActions(toolKey: THeroToolKey, obj: THexobject): ResolvedAction[] {
   if (!obj.isInteractable) return [];
 
@@ -148,53 +167,12 @@ export function resolveActions(toolKey: THeroToolKey, obj: THexobject): Resolved
       resolvedActions.push(...squadActions(cap, obj));
       break;
 
-    case EHexobjectGroup.CONSTRUCTION: {
-      const key = obj.hexobjectKey;
-      if (!key) break;
-
-      const meta = getMeta(key);
-      const useCfg = meta?.actions?.[EHexActionType.USE];
-      const openCfg = meta?.actions?.[EHexActionType.OPEN];
-      const enterCfg = meta?.actions?.[EHexActionType.ENTER];
-
-      if (useCfg) {
-        if (!useCfg.requiredTool || useCfg.requiredTool === toolKey) {
-          if (cap.canUse) {
-            resolvedActions.push({
-              actioType: EHexActionType.USE,
-              label: useCfg.label ?? 'Use',
-              priority: 95,
-            });
-          }
-        }
-      }
-
-      if (openCfg) {
-        if (!openCfg.requiredTool || openCfg.requiredTool === toolKey) {
-          if (cap.canOpen) {
-            resolvedActions.push({
-              actioType: EHexActionType.OPEN,
-              label: openCfg.label ?? 'Open',
-              priority: 95,
-            });
-          }
-        }
-      }
-
-      if (enterCfg) {
-        if (enterCfg.requiredTool && enterCfg.requiredTool !== toolKey) break;
-
-        if (!cap.canEnter) break;
-
-        resolvedActions.push({
-          actioType: EHexActionType.ENTER,
-          label: enterCfg.label ?? 'Enter',
-          priority: 100,
-        });
-      }
-
+    case EHexobjectGroup.CONSTRUCTION:
+      resolvedActions.push(...constructionActions(cap, toolKey, obj));
       break;
-    }
+
+    case EHexobjectGroup.HERO:
+      break;
 
     default:
       return assertNever(obj, `Unhandled groupType in resolveActions: ${String(obj)}`);

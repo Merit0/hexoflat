@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { z } from 'zod';
-import { BATTLE_ITEMS, battleItemDefSchema } from '../battle/battle-catalogue';
 import { BASE_ITEMS } from '../content/base-items.content';
 import { CONTENT } from '../content/content-map';
 import { ContentDefinitionSchema } from '../content/content-schema';
@@ -20,7 +19,6 @@ const SCHEMAS: [string, z.ZodType, object][] = [
   ['hexobject', ContentDefinitionSchema, CONTENT[HEXOBJECT_KEYS.COINS]],
   ['base item', baseItemDefinitionSchema, BASE_ITEMS[0]],
   ['unique', uniqueTokenDefinitionSchema, TOKEN_UNIQUES[0]],
-  ['battle item', battleItemDefSchema, Object.values(BATTLE_ITEMS)[0]],
 ];
 
 describe('DA8b: sharedWith lists only dimensions with a base tier', () => {

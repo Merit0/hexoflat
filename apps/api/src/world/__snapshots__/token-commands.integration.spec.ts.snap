@@ -1,75 +1,5 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`REQ-CMD-06 token commands stay inside the engine (real Postgres) > REQ-CMD-06 a finished pickup answers with the same payload shape 1`] = `
-{
-  "finished": {
-    "effects": [
-      "["kind"]",
-    ],
-    "events": [
-      "INVENTORY_CHANGED",
-      "ITEM_GRANTED",
-      "WORLD_TICKED",
-    ],
-    "keys": [
-      "aggregates",
-      "commandId",
-      "effects",
-      "engagement",
-      "events",
-      "hero",
-      "result",
-      "tileDiffs",
-      "touched",
-    ],
-    "result": "applied",
-    "tileDiffs": true,
-  },
-  "started": {
-    "effects": [
-      "["coordinates","endsAt","kind"]",
-      "["kind","pct"]",
-    ],
-    "events": [
-      "HEX_ACTION_STARTED",
-    ],
-    "keys": [
-      "aggregates",
-      "commandId",
-      "effects",
-      "engagement",
-      "events",
-      "hero",
-      "result",
-      "tileDiffs",
-      "touched",
-    ],
-    "result": "applied",
-    "tileDiffs": true,
-  },
-}
-`;
-
-exports[`REQ-CMD-06 token commands stay inside the engine (real Postgres) > REQ-CMD-06 an opened chest answers with the same payload shape 1`] = `
-{
-  "effects": [],
-  "events": undefined,
-  "keys": [
-    "aggregates",
-    "commandId",
-    "effects",
-    "engagement",
-    "events",
-    "hero",
-    "result",
-    "tileDiffs",
-    "touched",
-  ],
-  "result": "applied",
-  "tileDiffs": true,
-}
-`;
-
 exports[`REQ-CMD-06 token commands stay inside the engine (real Postgres) > REQ-CMD-06 entering a laid-out board answers with the same payload shape 1`] = `
 {
   "effects": [],
@@ -83,10 +13,11 @@ exports[`REQ-CMD-06 token commands stay inside the engine (real Postgres) > REQ-
     "effects",
     "events",
     "hero",
+    "reach",
     "result",
-    "tileDiffs",
+    "revealed",
   ],
   "result": "applied",
-  "tileDiffs": false,
+  "revealed": false,
 }
 `;

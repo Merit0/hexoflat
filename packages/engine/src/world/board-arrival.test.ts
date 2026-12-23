@@ -1,19 +1,13 @@
+import { heroCellOf } from './hero-presence';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
-import { NO_GEAR } from '../map/hero-fog-test-setup';
+import { NO_GEAR } from './hero-sight-test-setup';
 import { HERO, SEED } from './delve-world-test-setup';
-import {
-  die,
-  portalBack,
-  scrollOut,
-  surfaceTable,
-  throughGate,
-  visitTable,
-} from './journey-matrix-test-setup';
+import { surfaceTable, throughGate } from './journey-matrix-test-setup';
 import { NoArrivalError, presenceOn, type ArrivalStep } from './board-arrival';
-import { leaveLostLevel } from './respawn-world';
-import { testGame } from './game-boards-test-setup';
-import { createServerWorld, standTestHeroBack, teleportHero } from './hero-presence-test-setup';
+import { placeNewTestToken, testGame } from './game-boards-test-setup';
+import { getHexNeighbors } from '../utils/hex-utils';
+import { createServerWorld, takeHeroAway, teleportHero } from './hero-presence-test-setup';
 
 const placement = vi.hoisted(() => ({ lost: false }));
 
@@ -68,7 +62,12 @@ describe('REQ-JR-04 no step places the hero at (0,0) when it finds no cell', () 
 
   it('REQ-JR-04 travel to a board without an arrival cell fails with NO_ARRIVAL', () => {
     const table = surfaceTable();
-    teleportHero(campOf(table), null);
+    takeHeroAway(campOf(table));
+    const { map } = table.run.world;
+    const beside = getHexNeighbors(heroCellOf(table.run.world)!).find(
+      (at) => map.tileAt(at)?.cellType === 'ground',
+    )!;
+    placeNewTestToken(map, map.tileAt(beside)!, HEXOBJECT_KEYS.CAMPING_ENTRANCE);
     placement.lost = true;
     expectNoArrival(
       () => throughGate(table, 'gate silesia > camp', HEXOBJECT_KEYS.CAMPING_ENTRANCE),
@@ -76,39 +75,16 @@ describe('REQ-JR-04 no step places the hero at (0,0) when it finds no cell', () 
     );
   });
 
-  it('REQ-JR-04 a portal back to a level without a held cell fails with NO_ARRIVAL', () => {
-    const table = visitTable();
-    throughGate(table, 'descend fresh 0 > 1', HEXOBJECT_KEYS.DELVE_DESCENT);
-    const { mapId } = table.run.world;
-    scrollOut(table, 'scroll level 1 > camp');
-    teleportHero(table.run.loadById(mapId)!, null);
-    expectNoArrival(() => portalBack(table, 'portal camp > level 1'), 'PORTAL');
-  });
-
-  it('REQ-JR-04 respawn in a camp without a held cell fails with NO_ARRIVAL', () => {
-    const table = surfaceTable();
-    teleportHero(campOf(table), null);
-    expectNoArrival(() => die(table, 'death silesia > camp'), 'RESPAWN');
-  });
-
-  it('REQ-JR-04 leaving a lost level for a camp without a held cell fails with NO_ARRIVAL', () => {
-    const table = surfaceTable();
-    const camp = campOf(table);
-    teleportHero(camp, null);
-    expectNoArrival(
-      () => leaveLostLevel(table.run.progress, camp, table.run.inventory),
-      'LOST_LEVEL',
-    );
-  });
-
   it('REQ-JR-04 presence on a board without a held cell fails with NO_ARRIVAL', () => {
     const camp = campOf(surfaceTable());
-    expectNoArrival(() => presenceOn({ ...camp, heroCoordinates: null }), 'PRESENCE');
-    standTestHeroBack(camp);
+    const { returnHex } = camp;
+    takeHeroAway(camp);
+    expectNoArrival(() => presenceOn(camp), 'PRESENCE');
+    teleportHero(camp, returnHex!);
     expect(presenceOn(camp)).toEqual({
       locationKey: 'camping',
-      mapId: camp.mapId,
-      coordinates: camp.heroCoordinates,
+      mapId: camp.map.id,
+      coordinates: heroCellOf(camp),
     });
   });
 });

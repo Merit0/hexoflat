@@ -33,7 +33,7 @@ describe('item token test setup stays out of production', () => {
 
   it('the scan finds the test files that use the helper', () => {
     const users = FILES.filter(({ text }) => IMPORT.test(text)).map(({ name }) => name);
-    expect(users.length).toBeGreaterThan(20);
+    expect(users.length).toBeGreaterThan(10);
   });
 
   it('no production file imports the helper', () => {

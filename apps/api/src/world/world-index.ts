@@ -3,6 +3,7 @@ import { openDelveLevels, type DelvesState } from '@hexoflat/engine/delves/delve
 import {
   DELVE_LOCATION,
   SURFACE_LOCATION_KEYS,
+  type LocationKey,
   type SurfaceLocationKey,
 } from '@hexoflat/engine/registry/location-key';
 import {
@@ -57,6 +58,12 @@ export async function writeWorldIndex(
 
 export function withDelvesOf(index: WorldIndex, delves: DelvesState | undefined): WorldIndex {
   return { surface: index.surface, delves: openDelveLevels(delves) };
+}
+
+export function ownerMapOf({ surface, delves }: WorldIndex, boardId: string): LocationKey | null {
+  const drawn = SURFACE_LOCATION_KEYS.find((key) => surface[key] === boardId);
+  if (drawn) return drawn;
+  return Object.values(delves).flat().includes(boardId) ? DELVE_LOCATION : null;
 }
 
 export function mapIdsIn(index: WorldIndex): string[] {
