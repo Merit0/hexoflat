@@ -6,6 +6,10 @@
 
 Relocation reloads the board snapshot. Fog step selection uses the server reach tree and revealed cells. Client token lookups, placement with local tile diffs, and harvest, world loot and puzzle marker hooks are suspended. Dependent scenarios are excluded using `@needs-tokens:squads` or `@needs-tokens:drawn`. The first matching group in that order owns the scenario.
 
+## Hero place and one named step (E2E-4)
+
+`getHeroPlace()` returns `{ locationKey, boardId, cell }` of the shown board in one read. `HexBoardComponent.readHeroPlace` / `verifyHeroPlace` / `verifyHeroSettledAt` first wait until `isHeroMoving()` is false (the step command, its playback and the route change are finished), never for a fixed time. A journey steps with `MoveHeroFeature.stepTo(cell)`, and a missed click fails. The cell comes from `chooseStep()` (`findWorldStep`) or `explore(n)` (`findExploringStep`: a reachable hex beside an unexplored one, so the walk never turns back). `moveOneStep` tries every neighbour and hides misses: do not use it in new specs.
+
 ## Quest hand hooks
 
 The return portal specs are deleted (last at `9ee192ec`). The tool drag and hover hooks are still used by the quest hand.

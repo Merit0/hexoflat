@@ -9,7 +9,7 @@ test.describe('login', { tag: ['@auth'] }, () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   test(
-    'Verify login redirects to the camping map',
+    'E2E-AUTH-01 a user logs in and the camp opens',
     { tag: '@smoke' },
     async ({ workerTestUser }) => {
       await new LoginUserFeature(workerTestUser).login();

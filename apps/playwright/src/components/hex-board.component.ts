@@ -7,12 +7,12 @@ import {
   type TestHexCoordinates,
   type TestServerToken,
 } from '@framework/test-api';
+import type { TestHeroPlace } from '@web-test-api';
 
 const HERO_MOVE_TIMEOUT_MS = 1_500;
 const HERO_WALK_TIMEOUT_MS = 15_000;
 const POLL_INTERVALS_MS = [100];
 const TOOL_STATE_TIMEOUT_MS = 2_000;
-const HERO_POSITION_SETTLE_MS = 1_000;
 const MAX_APPROACH_STEPS = 120;
 
 export interface SquadFight {
@@ -236,11 +236,6 @@ export class HexBoardComponent extends BaseComponent {
     );
   }
 
-  async clickTileAndWaitForHero(target: TestHexCoordinates): Promise<void> {
-    await this.clickTile(target);
-    await this.waitForHeroCoordinates((at) => coordinateKey(at) === coordinateKey(target));
-  }
-
   async moveOneDelveStep(): Promise<TestHexCoordinates> {
     const target = await this.page.evaluate(() =>
       window.__HEXOFLAT_TEST__!.findDelveStepOnServer(),
@@ -433,6 +428,7 @@ export class HexBoardComponent extends BaseComponent {
   }
 
   async walkTo(target: TestHexCoordinates): Promise<void> {
+    if (coordinateKey(await this.requireHeroCoordinates()) === coordinateKey(target)) return;
     const route = await this.page.evaluate(
       (to) => window.__HEXOFLAT_TEST__!.routeToHexOnServer(to),
       target,
@@ -457,26 +453,56 @@ export class HexBoardComponent extends BaseComponent {
     return exit;
   }
 
-  async verifyHeroBesideExit(side: ExitSide): Promise<void> {
-    const exit = await this.requireExitTile(side);
-    await expect
-      .poll(
-        async () => {
-          const hero = await this.getHeroCoordinates();
-          return hero ? this.getDistance(hero, exit) : null;
-        },
-        { timeout: HERO_POSITION_SETTLE_MS * 3, intervals: POLL_INTERVALS_MS },
-      )
-      .toBe(1);
-  }
-
   async verifyHeroMovedAwayFrom(previous: TestHexCoordinates): Promise<void> {
     expect(positionKey(await this.getHeroCoordinates())).not.toBe(coordinateKey(previous));
   }
 
+  async waitForStepToFinish(): Promise<void> {
+    await expect
+      .poll(() => this.page.evaluate(() => window.__HEXOFLAT_TEST__!.isHeroMoving()), {
+        message: 'the step command is finished',
+        timeout: HERO_WALK_TIMEOUT_MS,
+        intervals: POLL_INTERVALS_MS,
+      })
+      .toBe(false);
+  }
+
+  async readHeroPlace(): Promise<TestHeroPlace> {
+    await this.waitForStepToFinish();
+    const place = await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.getHeroPlace());
+    if (!place) throw new Error('The hero stands on no board.');
+    return place;
+  }
+
+  async verifyHeroPlace(expected: Partial<TestHeroPlace>): Promise<void> {
+    expect(await this.readHeroPlace()).toMatchObject(expected);
+  }
+
   async verifyHeroSettledAt(expected: TestHexCoordinates): Promise<void> {
-    await this.page.waitForTimeout(HERO_POSITION_SETTLE_MS);
-    expect(await this.getHeroCoordinates()).toEqual(expected);
+    await this.verifyHeroPlace({ cell: expected });
+  }
+
+  async stepTo(target: TestHexCoordinates): Promise<void> {
+    await this.clickTile(target);
+    await this.verifyHeroSettledAt(target);
+  }
+
+  async requireExploringStep(): Promise<TestHexCoordinates> {
+    const step = await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.findExploringStep());
+    if (!step) throw new Error('No reachable hex beside the hero has unexplored neighbours.');
+    return step;
+  }
+
+  async readExploredCells(): Promise<TestHexCoordinates[]> {
+    const cells = await this.page.evaluate(
+      (at) => window.__HEXOFLAT_TEST__!.getFogTiles(at),
+      await this.requireHeroCoordinates(),
+    );
+    return cells.filter(({ revealed }) => revealed).map(({ coordinates }) => coordinates);
+  }
+
+  async verifyExploredCells(expected: TestHexCoordinates[]): Promise<void> {
+    expect(await this.readExploredCells()).toEqual(expected);
   }
 
   async verifyTileHoldsHexobject(

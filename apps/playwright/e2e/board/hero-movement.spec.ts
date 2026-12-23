@@ -1,34 +1,42 @@
 import { test } from '@fixtures';
+import { BoardExitFeature } from '@features/world/board-exit.feature';
+import { HeroPersistenceFeature } from '@features/world/hero-persistence.feature';
 import { OpenCampingMapFeature } from '@features/world/open-camping-map.feature';
 import { MoveHeroFeature } from '@features/world/move-hero.feature';
 import { VerifyHeroPositionFeature } from '@features/world/verify-hero-position.feature';
 import { VerifyHeroBoardFeature } from '@features/world/verify-hero-board.feature';
 
 test.describe('hero movement', { tag: ['@board'] }, () => {
-  const STEPS_BEFORE_RELOAD = 3;
+  test(
+    'E2E-BOARD-01 a new hero steps onto the clicked hex of the camp',
+    { tag: '@smoke' },
+    async () => {
+      const moveHero = new MoveHeroFeature();
+      await new OpenCampingMapFeature().open();
+      const before = await moveHero.readPlace();
+      const stepsBefore = await moveHero.readSteps();
+      const target = await moveHero.chooseStep();
 
-  test('Verify clicking an adjacent tile moves the hero there', { tag: '@smoke' }, async () => {
-    await new OpenCampingMapFeature().open();
+      await moveHero.stepTo(target);
 
+      await new VerifyHeroPositionFeature().verifyStandsAt({ ...before, cell: target });
+      await new VerifyHeroBoardFeature().verifySteps(stepsBefore + 1);
+    },
+  );
+
+  test('E2E-BOARD-02 a hero returns to the same hex and explored hexes without browser storage', async () => {
+    const board = new BoardExitFeature();
     const moveHero = new MoveHeroFeature();
-    const positionBefore = await moveHero.readPosition();
-    const stepsBefore = await moveHero.readStepsChipText();
+    const verifyPosition = new VerifyHeroPositionFeature();
+    await board.standInSilesia();
+    await moveHero.explore(3);
+    const place = await moveHero.readPlace();
+    const explored = await moveHero.readExploredCells();
 
-    await moveHero.moveOneStep();
+    await new HeroPersistenceFeature().wipeEverythingTheBrowserKeeps();
+    await board.reload();
 
-    await new VerifyHeroPositionFeature().verifyChanged(positionBefore);
-    await new VerifyHeroBoardFeature().verifyStepsChanged(stepsBefore);
-  });
-
-  test('Verify Hero saves map placement after movement on reload page', async () => {
-    await new OpenCampingMapFeature().open();
-
-    const moveHero = new MoveHeroFeature();
-    const positionBefore = await moveHero.readPosition();
-
-    const positionAfter = await moveHero.moveSteps(STEPS_BEFORE_RELOAD);
-    await new VerifyHeroPositionFeature().verifyChanged(positionBefore);
-
-    await new VerifyHeroPositionFeature().verifySurvivesReload(positionAfter);
+    await verifyPosition.verifyStandsAt(place);
+    await verifyPosition.verifyExploredCells(explored);
   });
 });

@@ -25,6 +25,12 @@ export interface TestHexCoordinates {
   rowIndex: number;
 }
 
+export interface TestHeroPlace {
+  locationKey: string;
+  boardId: string;
+  cell: TestHexCoordinates;
+}
+
 export interface TestDelveEntrance {
   status: 'FREE' | 'OPEN' | 'CLOSED';
   closedUntilDay?: number;
@@ -166,6 +172,8 @@ export interface HexoflatTestApi {
 
   isHeroMoving(): boolean;
   getHeroCoordinates(): TestHexCoordinates | null;
+  getHeroPlace(): TestHeroPlace | null;
+  findExploringStep(): TestHexCoordinates | null;
 
   getTileFraction(coordinates: TestHexCoordinates): TestTileFraction;
 

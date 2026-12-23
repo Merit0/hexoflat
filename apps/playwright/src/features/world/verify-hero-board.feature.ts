@@ -13,9 +13,9 @@ import '@framework/test-api';
 export class VerifyHeroBoardFeature extends BaseFeature {
   private readonly campingMap = new CampingMapPage();
 
-  async verifyStepsChanged(previous: string): Promise<void> {
-    await this.step('Verify the steps counter changed', () =>
-      this.campingMap.heroBoardPanel.verifyStepsTextChangedFrom(previous),
+  async verifySteps(steps: number): Promise<void> {
+    await this.step(`Verify the steps counter shows ${steps}`, () =>
+      this.campingMap.heroBoardPanel.verifySteps(steps),
     );
   }
 

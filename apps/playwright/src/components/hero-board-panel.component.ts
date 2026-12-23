@@ -286,14 +286,13 @@ export class HeroBoardPanelComponent extends BaseComponent {
     await expect(this.heroName).toBeHidden();
   }
 
-  async readStepsText(): Promise<string> {
+  async readSteps(): Promise<number> {
     await this.detailsTab('skills').click();
-    return this.stepsText.innerText();
+    return Number((await this.stepsText.innerText()).replace(/\D/g, ''));
   }
 
-  async verifyStepsTextChangedFrom(previous: string): Promise<void> {
-    await this.detailsTab('skills').click();
-    await expect(this.stepsText).not.toHaveText(previous);
+  async verifySteps(steps: number): Promise<void> {
+    await expect(this.stepsText).toHaveText(new RegExp(`: ${steps}$`));
   }
 
   async verifyLocationContains(text: string): Promise<void> {
