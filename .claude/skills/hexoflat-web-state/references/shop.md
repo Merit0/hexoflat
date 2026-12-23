@@ -30,7 +30,7 @@
 
 ## Walking closes the boards (SH6, 2026-11-11)
 
-- `heroStore.moveHeroTo` calls `closeBoardsForWalk()` (`services/hero-movement/close-boards-for-walk.ts`): when the stash OR the shop is open it closes both and stops the tool before the step, because a working hand (`heroToolStore.isDragging`) makes `moveHeroTo` return `false` silently. Every new board that replaces the right panel and keeps the hand "working" must be added there (and get a no-mock test like `shop-walk.integration.test.ts` / `stash-walk.integration.test.ts`); `hero-store.ts` is at its `max-lines` ratchet (469), so put such logic in a service, not in the store.
+- `heroStore.moveHeroTo` calls `closeBoardsForWalk()` (`services/hero-movement/close-boards-for-walk.ts`): when the stash OR the shop is open it closes both before the step. Every new board that replaces the right panel must be added there (and get a no-mock test like `shop-walk.integration.test.ts` / `stash-walk.integration.test.ts`); `hero-store.ts` is at its `max-lines` ratchet (469), so put such logic in a service, not in the store.
 
 ## Shop selection card (2026-11-11)
 

@@ -3,11 +3,6 @@ import type HexMapModel from '../map/models/hex-map-model';
 
 export type TGameEventType = 'INFO' | 'ACTION' | 'LOOT' | 'BATTLE' | 'MAP' | 'NAVIGATION';
 
-export interface IHeroToolPort {
-  clearResolvedActions: () => void;
-  stopTool: () => void;
-}
-
 export interface IHeroPort {
   hero: { name: string };
 }
@@ -23,7 +18,6 @@ export interface IWorldMapPort {
 export interface IActionContext {
   map: HexMapModel;
   now: number;
-  heroToolStore: IHeroToolPort;
   hero: IHeroPort;
   inventory: IInventoryDraft;
   events: IEventsPort;

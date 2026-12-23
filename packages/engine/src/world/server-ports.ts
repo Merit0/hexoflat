@@ -5,10 +5,7 @@ import type { THeroToolKey } from '../content/equipment.content';
 import type { TGameEventType } from '../abstraction/abstract-action';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 
-export type WorldEffect =
-  | { kind: 'stopTool' }
-  | { kind: 'clearResolvedActions' }
-  | { kind: 'log'; source: string; text: string; type?: TGameEventType };
+export type WorldEffect = { kind: 'log'; source: string; text: string; type?: TGameEventType };
 
 export interface WorldClientHint {
   tool: {
@@ -25,14 +22,6 @@ export function createRecordingPorts(): {
 } {
   const effects: WorldEffect[] = [];
   const ctx: HexEngineActionContext = {
-    heroToolStore: {
-      clearResolvedActions: () => {
-        effects.push({ kind: 'clearResolvedActions' });
-      },
-      stopTool: () => {
-        effects.push({ kind: 'stopTool' });
-      },
-    },
     hero: { hero: new HeroModel() },
     events: {
       push: (source: string, text: string, type?: TGameEventType) => {

@@ -17,7 +17,6 @@ import {
   type WalkCommand,
 } from '@/services/world/served-world';
 import { useGameEventsStore } from '@/stores/game-events-store';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { holdsMap, holdsPlace } from '@/services/world/held-map';
 import { observeMapSwaps, type MapSwap } from '@/stores/active-map-swap';
 
@@ -50,7 +49,6 @@ export function applyWorldResultAction(
     host.swapMap({ kind: 'updated', served });
   }
   const deps: ReplayDeps = {
-    tool: useHeroToolStore(),
     events: useGameEventsStore(),
     hero,
   };

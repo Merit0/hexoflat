@@ -29,7 +29,6 @@ import {
 } from '@/test-support/fake-session';
 import { useHeroStore } from '@/stores/hero-store';
 import { useBannerMessageStore } from '@/stores/banner-message-store';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import WorldMapBoard from './world-map-board.vue';
 import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
@@ -169,6 +168,31 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it('REQ-TOOL-07 a click on a cell in reach sends the hero step command', async () => {
+  const { first: target } = standOnRoute(20);
+  expect(useWorldMapStore().snapshot!.reach.has(coordinateKey(target))).toBe(true);
+
+  await click(target);
+
+  expect(sentCommands.map(({ command }) => command)).toEqual([
+    { type: 'WORLD_MOVE_TO', payload: { heroId: HERO, expectedMapId: 'silesia-map', target } },
+  ]);
+});
+
+it('REQ-TOOL-07 a click on a hidden cell outside reach sends nothing', async () => {
+  const { world, from } = standWithWill(20);
+  fakeStandAt('silesia', from);
+  world.goToLocation('silesia');
+  const snapshot = world.snapshot;
+  const hidden = snapshot!.cells.find(({ kind }) => kind === 'hidden')!.coordinates;
+  expect(snapshot!.reach.size).toBeGreaterThan(0);
+  expect(snapshot!.reach.has(coordinateKey(hidden))).toBe(false);
+
+  await click(hidden);
+
+  expect(sentCommands).toEqual([]);
+});
+
 it('REQ-DELVE-020 a server refusal for Will requests a question without moving', async () => {
   const { from, target } = standWithWill(0);
 
@@ -291,7 +315,6 @@ it('REQ-DELVE-020 choosing another target replaces the existing question', async
 
 it.each([
   ['Escape', () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],
-  ['the hand', () => useHeroToolStore().$patch({ isDragging: true })],
   ['another map', () => useWorldMapStore().goToLocation('camping')],
 ] as const)('REQ-DELVE-020 %s closes the panel', async (_name, close) => {
   const { target } = standWithWill(0);

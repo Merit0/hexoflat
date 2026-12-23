@@ -21,7 +21,6 @@ export function createContext(
   overrides: Partial<HexEngineActionContext> = {},
 ): HexEngineActionContext {
   return {
-    heroToolStore: { clearResolvedActions: vi.fn(), stopTool: vi.fn() },
     hero: { hero: { name: 'Hero' } },
     events: { push: vi.fn() },
     worldMap: { combatActive: false },

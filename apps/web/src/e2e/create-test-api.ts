@@ -12,7 +12,6 @@ import {
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { useHeroStore } from '@/stores/hero-store';
 import { useHeroInventoryStore, WILL_SLOT_KEY } from '@/stores/hero-inventory-store';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { skillIdSchema } from '@hexoflat/engine/skills/skill-content';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { stashTestApi } from './stash-hooks';
@@ -53,7 +52,6 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
   const worldStore = useWorldMapStore();
   const heroStore = useHeroStore();
   const heroInventoryStore = useHeroInventoryStore();
-  const heroToolStore = useHeroToolStore();
 
   function findCell(coordinates: TestHexCoordinates) {
     const key = coordinateKey(coordinates);
@@ -182,15 +180,6 @@ export function createTestApi(options: CreateTestApiOptions): HexoflatTestApi {
       return worldStore.snapshot
         ? { width: BOARD_COLUMNS, height: BOARD_ROWS }
         : { width: 0, height: 0 };
-    },
-
-    isToolUsed(): boolean {
-      return heroToolStore.isDragging;
-    },
-
-    getToolHoverCoordinates(): TestHexCoordinates | null {
-      const hover = heroToolStore.hover;
-      return hover ? { columnIndex: hover.columnIndex, rowIndex: hover.rowIndex } : null;
     },
 
     getCurrentLocationKey(): string {

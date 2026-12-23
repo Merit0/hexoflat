@@ -5,6 +5,10 @@
 <!-- prettier-ignore-start -->
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 23.12.2026 | TOOL-2b | Старий стан руки видалено з вебу, а ефекти `stopTool` і `clearResolvedActions` — з рушія; гра працює як раніше (REQ-TOOL-06, 07, 24). | Клік на досліджену клітину поза `reach` і далі йде на сервер (`NO_ROUTE`): REQ-TOOL-07 перевіряє приховану клітину. | Помічники руки в Playwright більше не чекають на її стан: TOOL-3b. |
+| 23.12.2026 | TOOL-2b, борг hero-tool-store | Вилучено `stores/hero-tool-store.ts`. | | last exists at 0aa2edd8; the behaviour returns in TOOL-3b, written new from T4C-TARGET §15. |
+| 23.12.2026 | TOOL-2b, борг use-stop-tool | Вилучено `composables/use-stop-tool-when-unequipped.ts`. | | last exists at 0aa2edd8; the behaviour returns in TOOL-3b, written new from T4C-TARGET §15. |
+| 23.12.2026 | TOOL-2b, борг тесту use-stop-tool | Вилучено `composables/use-stop-tool-when-unequipped.test.ts` (REQ-TOOL-WEAR-09). | | last exists at 0aa2edd8; the behaviour returns in TOOL-3b, written new from T4C-TARGET §15. |
 | 23.12.2026 | TOOL-2a | Повідомлення банера живуть у `banner-message-store.ts`, який не знає про інструменти. Стор сам гасить їх через 3 с, тож старий банер не зависає після повернення на карту (REQ-BANNER-01..04). | 15 продакшн-файлів замість 14 (рішення Олега). | `moveHeroTo` читає ще й `hero-tool-store` до TOOL-2b; старі плани тримають стару назву. |
 | 23.12.2026 | TOOL-3a, закриття | Вимкнений або зсунутий із кільця інструмент після завантаження знову в актора; `heroMayStep` — одне правило для `reach` і кроків; `tokenEvents` мають видимість знімка, група токена не є правилом кільця (REQ-TOOL-15..18, 22..23). | `reach` прибрано з REQ-TOOL-11, REQ-CMD-04 відкриває клітину. | Група `tool` у pre-push — TOOL-3b. |
 | 23.12.2026 | TOOL-3a | Актор ставить, повертає, міняє й забирає свій інструмент у кільці (`TOOL_PLACE`, `TOOL_RETURN`), а крок із ним відхиляється `TOOL_IN_RING` (REQ-RING-01..03, REQ-TOOL-09..14, 19..20). | П'ятий код `TOOL_ALREADY_THERE`; кільце чистить актор, а не круп'є (рішення Олега). | `src/ring/` немає у pre-push. |

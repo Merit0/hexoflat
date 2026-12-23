@@ -40,7 +40,6 @@ export const ACTION_STARTERS: Partial<Record<EHexActionType, ActionStarter>> = {
   }),
 
   [EHexActionType.ENTER]: (tile, tool, now, ctx) => {
-    const heroToolStore = ctx.heroToolStore;
     const heroStore = ctx.hero;
     const gameEventsStore = ctx.events;
     const worldStore = ctx.worldMap;
@@ -61,9 +60,6 @@ export const ACTION_STARTERS: Partial<Record<EHexActionType, ActionStarter>> = {
 
     const target = objectActionDestination(tokenOn(ctx.map, tile), EHexActionType.ENTER);
     if (!target) return { ok: false, message: 'No training today!' };
-
-    heroToolStore.clearResolvedActions();
-    heroToolStore.stopTool();
 
     const cap = getToolCapabilities(tool);
     if (!cap.canEnter) return { ok: false, message: "This tool can't enter!" };

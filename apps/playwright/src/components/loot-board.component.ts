@@ -62,11 +62,6 @@ export class LootBoardComponent extends BaseComponent {
 
   async putTheHandDown(): Promise<void> {
     await this.page.keyboard.press('Escape');
-    await expect
-      .poll(() => this.page.evaluate(() => window.__HEXOFLAT_TEST__!.isToolUsed()), {
-        intervals: POLL_INTERVALS_MS,
-      })
-      .toBe(false);
   }
 
   async tryOpenChest(at: TestHexCoordinates): Promise<void> {
