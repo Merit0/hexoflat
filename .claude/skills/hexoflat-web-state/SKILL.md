@@ -78,7 +78,7 @@ After extracting anything, verify the old call site actually imports it and the 
 
 ## Messages about events (Oleh, 2026-11-14)
 
-Only the general warning system shows messages about any event or refusal: `heroToolStore.setActionMessage(text, icon?, cost?, tone?)` -> `action-alert-banner`. Do not add a local message line to a board or panel (the old `quest-message` is legacy). E2E asserts on the banner.
+Only the general warning system shows messages about any event or refusal: `bannerMessageStore.showMessage(text, icon?, cost?, tone?)` -> `action-alert-banner`. `stores/banner-message-store.ts` clears a message 3 s after it was set; the banner only shows it. Do not add a local message line to a board or panel (the old `quest-message` is legacy). E2E asserts on the banner.
 
 ## Where things live (`apps/web/src/`)
 

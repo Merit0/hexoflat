@@ -28,6 +28,7 @@ import {
   seedFakeSession,
 } from '@/test-support/fake-session';
 import { useHeroStore } from '@/stores/hero-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import WorldMapBoard from './world-map-board.vue';
@@ -246,7 +247,7 @@ it('REQ-DELVE-020 a wrong answer keeps the hero and shows the new question', asy
 
   await submit(String(storedAnswer() + 1));
   await vi.waitFor(() => expect(effortChallenge.value!.challengeId).not.toBe(first.challengeId));
-  await vi.waitFor(() => expect(useHeroToolStore().actionMessage).toBe('Not quite. Try again'));
+  await vi.waitFor(() => expect(useBannerMessageStore().text).toBe('Not quite. Try again'));
   expect(effortChallenge.value!.question).not.toEqual(first.question);
   expect(effortChallenge.value!.target).toEqual(first.target);
   expect(useWorldMapStore().heroCell).toEqual(from);
@@ -318,7 +319,7 @@ it('REQ-DELVE-020 a stale challenge is refused with a localized banner', async (
   fakeProgressRow().state.effort!.open = null;
 
   await answerEffortStep(1);
-  expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('effort.gone'));
+  expect(useBannerMessageStore().text).toBe(i18n.global.t('effort.gone'));
   expect(useWorldMapStore().heroCell).toEqual(from);
   expect(effortQuestion.value).toBeNull();
   expect(hero.isHeroMoving).toBe(false);
@@ -338,7 +339,7 @@ it('REQ-MOVE-37 TARGET_REACHED leaves the action banner empty', async () => {
 
   await click(target);
 
-  expect(useHeroToolStore().actionMessage).toBeNull();
+  expect(useBannerMessageStore().text).toBeNull();
 });
 
 it('REQ-DELVE-020 a free camp step needs no effort question', async () => {
@@ -379,7 +380,7 @@ it('REQ-MOVE-38 MAP_CONNECTOR leaves the action banner empty after a played step
     finish();
     await vi.waitFor(() => expect(useHeroStore().isHeroMoving).toBe(false));
   }
-  expect(useHeroToolStore().actionMessage).toBeNull();
+  expect(useBannerMessageStore().text).toBeNull();
 });
 
 it('REQ-MOVE-39 a click during movement shows the movement refusal', () => {
@@ -388,7 +389,7 @@ it('REQ-MOVE-39 a click during movement shows the movement refusal', () => {
 
   clickCell(target);
 
-  expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('moveBlocked.moving'));
+  expect(useBannerMessageStore().text).toBe(i18n.global.t('moveBlocked.moving'));
   expect(sentCommands).toHaveLength(0);
 });
 
@@ -402,7 +403,7 @@ it('REQ-MOVE-33 a click during walk playback shows the movement refusal', async 
     clickCell(alternative);
 
     expect(useWorldMapStore().heroCell).toEqual(target);
-    expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('moveBlocked.moving'));
+    expect(useBannerMessageStore().text).toBe(i18n.global.t('moveBlocked.moving'));
     expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_MOVE_TO']);
   } finally {
     finish();
@@ -422,7 +423,7 @@ it('REQ-MOVE-34 a first-step Will refusal offers effort at the server-named cell
   expect(sentCommands[1].command.payload).toMatchObject({ target: first });
   expect(effortQuestion.value?.target).toEqual(first);
   expect(useWorldMapStore().heroCell).toEqual(from);
-  expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('moveBlocked.noWill'));
+  expect(useBannerMessageStore().text).toBe(i18n.global.t('moveBlocked.noWill'));
 });
 
 it('REQ-MOVE-35 exhausting Will mid-route offers effort at the next server-named cell', async () => {
@@ -432,7 +433,7 @@ it('REQ-MOVE-35 exhausting Will mid-route offers effort at the next server-named
   try {
     clickCell(target);
     await vi.waitFor(() => expect(play).toHaveBeenCalledOnce());
-    expect(useHeroToolStore().actionMessage).toBeNull();
+    expect(useBannerMessageStore().text).toBeNull();
     expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_MOVE_TO']);
   } finally {
     finish();
@@ -446,7 +447,7 @@ it('REQ-MOVE-35 exhausting Will mid-route offers effort at the next server-named
   expect(sentCommands[1].command.payload).toMatchObject({ target: second });
   expect(effortQuestion.value?.target).toEqual(second);
   expect(useWorldMapStore().heroCell).toEqual(first);
-  expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('moveBlocked.noWill'));
+  expect(useBannerMessageStore().text).toBe(i18n.global.t('moveBlocked.noWill'));
 });
 
 it('REQ-MOVE-40 a replayed Will refusal keeps the server cell and opens the effort panel', async () => {

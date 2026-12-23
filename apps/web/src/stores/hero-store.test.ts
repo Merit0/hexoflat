@@ -12,7 +12,7 @@ import { refusedStep } from '@/services/world/served-world';
 import { fakeStoredWorldOf, sentCommands } from '@/test-support/fake-player-server';
 import { fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { useHeroStore } from './hero-store';
-import { useHeroToolStore } from './hero-tool-store';
+import { useBannerMessageStore } from './banner-message-store';
 import { useWorldMapStore } from './world-map-store';
 import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
 
@@ -97,7 +97,7 @@ describe('moveHeroTo', () => {
     expect(sentCommands.map(({ command }) => command.type)).toEqual(['WORLD_MOVE_TO']);
     expect(useWorldMapStore().heroCell).toEqual(from);
     expect(world.heroCell).toEqual(from);
-    expect(useHeroToolStore().actionMessage).toBe(
+    expect(useBannerMessageStore().text).toBe(
       i18n.global.t('moveBlocked.refusedWithCode', { code: 'INVALID_TARGET' }),
     );
   });
@@ -113,7 +113,7 @@ describe('moveHeroTo', () => {
     expect(await hero.moveHeroTo(target)).toBe(false);
 
     expect(useWorldMapStore().heroCell).toEqual(from);
-    expect(useHeroToolStore().actionMessage).toBe(
+    expect(useBannerMessageStore().text).toBe(
       i18n.global.t('moveBlocked.refusedWithCode', { code: 'NO_ROUTE' }),
     );
   });
@@ -137,7 +137,7 @@ describe('moveHeroTo', () => {
       expect(await hero.moveHeroTo(target)).toBe(false);
 
       expect(useWorldMapStore().heroCell).toEqual(from);
-      expect(useHeroToolStore().actionMessage).toBe(
+      expect(useBannerMessageStore().text).toBe(
         i18n.global.t('moveBlocked.refusedWithCode', { code: 'QUEST_OPEN' }),
       );
     },

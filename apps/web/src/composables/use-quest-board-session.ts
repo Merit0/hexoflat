@@ -3,13 +3,13 @@ import { useI18n } from 'vue-i18n';
 import { questRefusalText } from '@/composables/quest-messages';
 import { refreshQuestBoard, syncQuestBoard } from '@/services/quests/quest-commands';
 import { isRecoveredRefusal } from '@/services/world/held-map';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { useQuestStore } from '@/stores/quest-store';
 
 export function useQuestBoardSession() {
   const { t } = useI18n();
   const store = useQuestStore();
-  const tool = useHeroToolStore();
+  const bannerMessage = useBannerMessageStore();
   const syncing = ref(false);
   const refreshing = ref(false);
   const busy = computed(() => syncing.value || refreshing.value);
@@ -23,7 +23,7 @@ export function useQuestBoardSession() {
 
   function report(reason: string) {
     if (mounted && reason !== 'CONTEXT_CHANGED' && !isRecoveredRefusal(reason)) {
-      tool.setActionMessage(questRefusalText(reason));
+      bannerMessage.showMessage(questRefusalText(reason));
     }
   }
 
@@ -52,7 +52,12 @@ export function useQuestBoardSession() {
         }
         return;
       }
-      tool.setActionMessage(t('quest.board.refresh.done'), 'will', current.refreshPrice, 'success');
+      bannerMessage.showMessage(
+        t('quest.board.refresh.done'),
+        'will',
+        current.refreshPrice,
+        'success',
+      );
     } finally {
       refreshing.value = false;
     }

@@ -7,7 +7,7 @@ import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
 import { readInventoryAggregate } from '@/services/inventory/stash-transfer';
 import { resetStashDrag, stashDrag } from '@/composables/stash-drag-state';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { quickMove } from '@/composables/use-stash-drag';
 import StashBoard from './stash-board.vue';
 
@@ -26,7 +26,7 @@ async function mountBoard() {
   setActivePinia(pinia);
   localStorage.clear();
   resetStashDrag();
-  useHeroToolStore().clearActionMessage();
+  useBannerMessageStore().clearMessage();
   const inventory = useHeroInventoryStore();
   inventory.hydrate();
   inventory.carryCapacityKg = 10;
@@ -102,7 +102,7 @@ describe('stash board with the pointer', () => {
 
     window.dispatchEvent(pointer('pointerup', { clientX: 60, clientY: 80 }));
     await nextTick();
-    expect(useHeroToolStore().actionMessage).toBeTruthy();
+    expect(useBannerMessageStore().text).toBeTruthy();
     expect(stash.usedCount).toBe(1);
   });
 
@@ -149,7 +149,7 @@ describe('stash board with the pointer', () => {
     swordCell().dispatchEvent(new MouseEvent('dblclick', { bubbles: true, cancelable: true }));
     await nextTick();
     expect(useHeroStashStore().usedCount).toBe(1);
-    expect(useHeroToolStore().actionMessage).toBeNull();
+    expect(useBannerMessageStore().text).toBeNull();
 
     byId('stash-cell-0').dispatchEvent(
       new MouseEvent('contextmenu', { bubbles: true, cancelable: true }),

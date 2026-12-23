@@ -27,7 +27,7 @@ import {
 } from '@/test-support/fake-player-server';
 import { holdServedWorld, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
 import { useHeroStore } from './hero-store';
-import { useHeroToolStore } from './hero-tool-store';
+import { useBannerMessageStore } from './banner-message-store';
 import { useWorldMapStore } from './world-map-store';
 import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
 import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
@@ -198,7 +198,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     expect(useWorldMapStore().heroCell).toEqual(heroCellOn(camp));
     expect(inventorySession.steps).toBe(1);
     expect(hero.hero.heroSteps).toBe(inventorySession.steps);
-    expect(useHeroToolStore().actionMessage).toBeNull();
+    expect(useBannerMessageStore().text).toBeNull();
     expect(mismatches).not.toHaveBeenCalled();
   });
 
@@ -245,7 +245,7 @@ describe('an answer for a map the client no longer shows (MAPFIX-2)', () => {
     expect(mismatches).toHaveBeenCalledTimes(1);
     expect(inventorySession.steps).toBe(0);
     expect(hero.hero.heroSteps).toBe(inventorySession.steps);
-    expect(useHeroToolStore().actionMessage).toBeNull();
+    expect(useBannerMessageStore().text).toBeNull();
   });
 
   it('reloads the map the server holds after a MAP_MISMATCH refusal, and the next step walks on it', async () => {

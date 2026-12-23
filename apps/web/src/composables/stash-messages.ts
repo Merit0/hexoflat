@@ -1,5 +1,5 @@
 import { i18n } from '@/i18n';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import type { StashFilter } from './stash-filter';
 import type { TTransferError } from '@hexoflat/engine/inventory/item-transfer';
 import type { StashDropLabel } from './stash-drop-label';
@@ -52,7 +52,7 @@ export function stashDropText(label: StashDropLabel): string {
 }
 
 export function warnHero(text: string): void {
-  useHeroToolStore().setActionMessage(text);
+  useBannerMessageStore().showMessage(text);
 }
 
 export function stashFilterText(filter: StashFilter): string {

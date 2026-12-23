@@ -2,7 +2,7 @@ import { getMeta } from '@hexoflat/engine';
 import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
 import { i18n } from '@/i18n';
 import type { TradePreview } from '@/services/trade/trade-preview';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import type { ShopDragSource } from './shop-drag-state';
 import type { ShopDropLabel } from './shop-drop';
 import { showShopToast } from './shop-toast';
@@ -53,16 +53,16 @@ export function shopErrorText(reason: string): string {
 
 export function warnTrade(reason: string, price: number | null): void {
   if (SYNC_HANDLED.has(reason)) return;
-  const tool = useHeroToolStore();
+  const bannerMessage = useBannerMessageStore();
   if (reason === 'NOT_ENOUGH_COINS' && price !== null) {
-    tool.setActionMessage(shopErrorText(reason), 'coins', price, 'warn');
+    bannerMessage.showMessage(shopErrorText(reason), 'coins', price, 'warn');
     return;
   }
   if (reason === 'WILL_REJECTED' && price !== null) {
-    tool.setActionMessage(shopErrorText(reason), 'will', price, 'warn');
+    bannerMessage.showMessage(shopErrorText(reason), 'will', price, 'warn');
     return;
   }
-  tool.setActionMessage(shopErrorText(reason), null, null, 'warn');
+  bannerMessage.showMessage(shopErrorText(reason), null, null, 'warn');
 }
 
 export function shopDropText(label: ShopDropLabel): string {

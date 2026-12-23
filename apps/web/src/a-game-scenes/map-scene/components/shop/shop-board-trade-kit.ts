@@ -26,7 +26,7 @@ import { currentInventory } from '@/services/trade/trade-commands';
 import { traderProjection } from '@/services/trade/trader-projection';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroStore } from '@/stores/hero-store';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { useTraderStore } from '@/stores/trader-store';
 import { sentCommands } from '@/test-support/fake-player-server';
 import { seedFakeSession } from '@/test-support/fake-session';
@@ -61,7 +61,7 @@ export const bagSwordSale = () =>
   )!;
 export const bagKeys = () =>
   currentInventory().bag.map((cell) => cell && `${cell.key}x${cell.amount}`);
-export const message = () => useHeroToolStore().actionMessage;
+export const message = () => useBannerMessageStore().text;
 export const shopCommands = () =>
   sentCommands.filter((sent) => sent.command.type.startsWith('SHOP_')).map((s) => s.command.type);
 
@@ -98,7 +98,7 @@ export async function mountShop(
   shopTab.value = 'goods';
   sentCommands.length = 0;
   seedFakeSession(HERO, { presence: AT_STALL, will: options.will ?? 50 });
-  useHeroToolStore().clearActionMessage();
+  useBannerMessageStore().clearMessage();
   const inventory = useHeroInventoryStore();
   inventory.carryCapacityKg = 50;
   if (options.coins) inventory.putToInventory(K.COINS, options.coins);

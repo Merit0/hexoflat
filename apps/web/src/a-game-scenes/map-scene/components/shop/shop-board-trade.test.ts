@@ -6,7 +6,7 @@ import { settleShopDeal } from '@/composables/use-shop-drag';
 import { settleInventorySync } from '@/services/inventory/inventory-sync';
 import { inventorySession } from '@/services/inventory/inventory-session';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { useTraderStore } from '@/stores/trader-store';
 import {
   byId,
@@ -117,8 +117,8 @@ describe('a refused deal changes nothing and says why', () => {
     expect(coins()).toBe(30);
     expect(ilva().goods[1]).toMatchObject({ key: K.SWORD, amount: 1, token: { type: K.SWORD } });
     expect(message()).toBe('Not enough coins.');
-    expect(useHeroToolStore().actionMessageIcon).toBe('coins');
-    expect(useHeroToolStore().actionMessageWillCost).toBe(price);
+    expect(useBannerMessageStore().icon).toBe('coins');
+    expect(useBannerMessageStore().willCost).toBe(price);
     expect(bagCell(5).classList.contains('is-shake')).toBe(true);
   });
 
@@ -274,6 +274,6 @@ describe('New goods refresh at once', () => {
     await nextTick();
     expect(shopCommands()).toEqual([]);
     expect(message()).toBe('Not enough Will.');
-    expect(useHeroToolStore().actionMessageIcon).toBe('will');
+    expect(useBannerMessageStore().icon).toBe('will');
   });
 });

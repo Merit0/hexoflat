@@ -100,7 +100,7 @@ import { useOverlayStore } from '@/stores/overlay-store';
 import { useUiSettingsStore } from '@/stores/ui-settings-store';
 import { useHeroStore } from '@/stores/hero-store';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { SUPPORTED_LOCALES, type TLocale } from '@/i18n/locale';
 
@@ -113,7 +113,7 @@ const { t } = useI18n();
 const overlayStore = useOverlayStore();
 const uiSettings = useUiSettingsStore();
 const heroStore = useHeroStore();
-const heroToolStore = useHeroToolStore();
+const bannerMessage = useBannerMessageStore();
 
 const isDev = import.meta.env.DEV;
 const DevDelveAccess = import.meta.env.DEV
@@ -124,7 +124,7 @@ const DEV_COINS_GRANT = 500;
 
 function addCoins() {
   const result = useHeroInventoryStore().putToInventory(HEXOBJECT_KEYS.COINS, DEV_COINS_GRANT);
-  if (!result.ok && result.message) heroToolStore.setActionMessage(result.message);
+  if (!result.ok && result.message) bannerMessage.showMessage(result.message);
 }
 
 function close() {

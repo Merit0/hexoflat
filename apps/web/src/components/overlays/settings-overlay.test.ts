@@ -4,7 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
 import { HEXOBJECT_KEYS as K } from '@hexoflat/engine/registry/hexobjects-registry';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { applyDelveProjection, delveProjection } from '@/services/delves/delve-projection';
 import { requestDelveAccess } from '@/services/dev/delve-access-client';
 import SettingsOverlay from './settings-overlay.vue';
@@ -25,7 +25,7 @@ describe('settings overlay: dev actions', () => {
     setActivePinia(pinia);
     localStorage.clear();
     useHeroInventoryStore().hydrate();
-    useHeroToolStore().clearActionMessage();
+    useBannerMessageStore().clearMessage();
     host = document.createElement('div');
     document.body.appendChild(host);
     app = createApp(SettingsOverlay).use(pinia).use(i18n);
@@ -95,6 +95,6 @@ describe('settings overlay: dev actions', () => {
     inventory.carryCapacityKg = inventory.carriedWeightKg;
     button().click();
     expect(inventory.countItem(K.COINS)).toBe(0);
-    expect(useHeroToolStore().actionMessage).toBeTruthy();
+    expect(useBannerMessageStore().text).toBeTruthy();
   });
 });

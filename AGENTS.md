@@ -77,7 +77,7 @@ No project hooks exist (`.claude/settings*.json` has none). Run by hand:
 
 Product
 
-- Never change Oleh's UI design unasked. Messages only through `heroToolStore.setActionMessage` (banner).
+- Never change Oleh's UI design unasked. Messages only through `bannerMessageStore.showMessage` (banner).
 - Shared logic is written once and reused on every map; state and components are shared across desktop, tablet, mobile. Board kinds: `switch` with `assertNever`.
 - Hexobjects act only through the tool hex (e2e: `tool-action-button`), one top-priority action; never by click. No SNEAK. Hands are equal.
 - Quest board opens only from its hex; it shows Seeker cards, but the Seeker run is deleted since H-1 (last at `167b9bfa`). Hover card of gear: name, description, token type only. Coins have no rarity.
@@ -117,6 +117,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- TOOL-2a: banner messages live in `stores/banner-message-store.ts`, which knows no tool. The store owns the 3 seconds of a message, a new message starts them again, and `action-alert-banner` only shows it (REQ-BANNER-01..04).
 - TOOL-3a: a tool is a token of its actor (`<actorTokenId>:hand`). `TOOL_PLACE` and `TOOL_RETURN` move it in the ring (`ring/`, closed core) around the actor's token, a step is refused with `TOOL_IN_RING`, and the actor takes the tool back (`putHero`) before its token leaves. The Croupier knows only `occupiesCell`. Any token the actor owns may enter the ring; the token group is never a ring rule. `heroMayStep` is the one step rule for `reach` and every step command; a loaded tool outside the ring or switched off is back with its actor; `tokenEvents` use the snapshot visibility (REQ-RING-01..03, REQ-TOOL-09..20, 22..23).
 - TOOL-1: the engine computes the hero's tool list (`tools/hero-tools.ts`, `ENABLED_TOOL_KINDS`, today only the hand) and every world snapshot carries it as required `tools`. `tools/` imports only itself and `zod` (REQ-TOOL-01..05).
 - E2E-7: `pnpm test:all` runs every level and prints one table; e2e left CI, and the impact map, the slow split and `@smoke` are gone. The hook checks that a spec has one group tag, the name of its folder.

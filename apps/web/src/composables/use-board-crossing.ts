@@ -2,7 +2,7 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import { i18n } from '@/i18n';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { useHeroStore } from '@/stores/hero-store';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 
 export function useWorldCellClick(requestEffort: (target: IHexCoordinates) => Promise<void>) {
@@ -14,7 +14,7 @@ export function useWorldCellClick(requestEffort: (target: IHexCoordinates) => Pr
     const board = world.snapshot;
     if (!board || !world.heroCell) return;
     if (handlingClick || hero.isHeroMoving) {
-      useHeroToolStore().setActionMessage(i18n.global.t('moveBlocked.moving'));
+      useBannerMessageStore().showMessage(i18n.global.t('moveBlocked.moving'));
       return;
     }
     const isExplored = board.cells.some(

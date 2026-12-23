@@ -40,20 +40,20 @@ import { stashChestPrice } from '@hexoflat/engine/inventory/stash-constants';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { resolveInventoryView } from '@hexoflat/engine/utils/inventory/traits-resolver';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 
 const CHEST_IMAGE = '/hex-assets/hex-loot/stash-chest-token-image.png';
 const coinIcon = resolveInventoryView(HEXOBJECT_KEYS.COINS).iconPath;
 
 const { t } = useI18n();
 const stash = useHeroStashStore();
-const heroToolStore = useHeroToolStore();
+const bannerMessage = useBannerMessageStore();
 
 const isNext = computed(() => stash.activeChest === stash.chests);
 const price = computed(() => stashChestPrice(stash.chests));
 
 function showHint() {
-  heroToolStore.setActionMessage(t('stash.pay.hint'), null, null, 'info');
+  bannerMessage.showMessage(t('stash.pay.hint'), null, null, 'info');
 }
 </script>
 

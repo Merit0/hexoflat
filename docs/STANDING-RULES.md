@@ -142,7 +142,7 @@ Read the section of the area you touch. Rules come from the old `CLAUDE.md` (com
 
 ## Workflow
 
-- **Messages about events** (refusals, warnings, results of an action) are shown only by the general warning system (`heroToolStore.setActionMessage` → `action-alert-banner`), never by a board-local message line; e2e asserts on the banner (`QuestBoardFeature.verifyWarning`).
+- **Messages about events** (refusals, warnings, results of an action) are shown only by the general warning system (`bannerMessageStore.showMessage` → `action-alert-banner`), never by a board-local message line; e2e asserts on the banner (`QuestBoardFeature.verifyWarning`).
 - **Abstract logic is implemented once and reused on every map and for all content** (Oleh, 2026-11-15): hand take/open, the tool hex working state and its timing/animation, refusal texts. Never build a board-specific copy; extract the shared piece first. Known debt: the working state and `durationMs` pause live in world `tool-hex-tile.vue`, the quest field has a copy (`quest-hand-duration.ts` + `actWithTool`) and the battle collection has none.
 - **A hexobject is never used by clicking it** (chest, stack, grave, book): only the tool hex acts on it; a click on an empty hex only walks. E2E presses `tool-action-button`.
 

@@ -5,7 +5,7 @@ import { InvalidWorldResponseError } from '@/services/inventory/world-command-re
 import { inventorySession } from '@/services/inventory/inventory-session';
 import { isRecoveredRefusal } from '@/services/world/held-map';
 import { useGameEventsStore } from '@/stores/game-events-store';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 
 interface SteppingHero {
   hero: { name: string };
@@ -41,7 +41,7 @@ export function showStepRefusal(code: string | undefined): void {
   if (isRecoveredRefusal(code) || inventorySession.status !== 'live' || isStepConflict(code))
     return;
   const message = refusalMessages.get(code ?? '');
-  useHeroToolStore().setActionMessage(
+  useBannerMessageStore().showMessage(
     message?.text() ??
       (code ? t('moveBlocked.refusedWithCode', { code }) : t('moveBlocked.refused')),
     message?.icon,

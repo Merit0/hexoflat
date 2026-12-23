@@ -61,7 +61,7 @@ Full regression: `pnpm test:all`. Groups, tags, the two runs, pre-push and CI: `
 
 ## Messages about events: only the general warning banner (Oleh, 2026-11-14)
 
-- Every message about an event or a refusal (slots full, no room, not enough Will, loot refused…) is shown ONLY by the general warning system, `heroToolStore.setActionMessage` -> `action-alert-banner`. No board or panel has its own message line for events. E2E therefore asserts on the banner: `ActionAlertBannerComponent` (`campingMap.actionAlertBanner`, `verifyIsVisibleMatching`), exposed to specs through a Feature method (`QuestBoardFeature.verifyWarning`). Never assert on a board-local `*-message` element, and a new refusal needs no local text element. The banner clears itself after ~5 s, so assert right after the action.
+- Every message about an event or a refusal (slots full, no room, not enough Will, loot refused…) is shown ONLY by the general warning system, `bannerMessageStore.showMessage` -> `action-alert-banner`. No board or panel has its own message line for events. E2E therefore asserts on the banner: `ActionAlertBannerComponent` (`campingMap.actionAlertBanner`, `verifyIsVisibleMatching`), exposed to specs through a Feature method (`QuestBoardFeature.verifyWarning`). Never assert on a board-local `*-message` element, and a new refusal needs no local text element. The banner clears itself after 3 s, so assert right after the action.
 - The quest board's `quest-message` / `QuestBoardComponent.verifyMessage` is the old local line (still used by the Seeker run panel specs); do not copy it for new checks.
 
 ## Where things live (`apps/playwright/`)

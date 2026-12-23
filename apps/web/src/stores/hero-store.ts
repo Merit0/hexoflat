@@ -29,6 +29,7 @@ import { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config
 import { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import { announceConfirmedStep, showStepRefusal } from '@/services/hero-movement/land-step';
 import { writeBlob } from '@/services/persistence/world-blob-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
 import { closeBoardsForWalk } from '@/services/hero-movement/close-boards-for-walk';
@@ -284,13 +285,14 @@ export const useHeroStore = defineStore('hero', {
     ): Promise<boolean> {
       const world = useWorldMapStore();
       const tool = useHeroToolStore();
+      const bannerMessage = useBannerMessageStore();
       if (!world.heroCell) return false;
       if (knowledgePanelMode.value === 'hall') {
-        tool.setActionMessage(i18n.global.t('moveBlocked.panel'));
+        bannerMessage.showMessage(i18n.global.t('moveBlocked.panel'));
         return false;
       }
       if (this.isHeroMoving) {
-        tool.setActionMessage(i18n.global.t('moveBlocked.moving'));
+        bannerMessage.showMessage(i18n.global.t('moveBlocked.moving'));
         return false;
       }
       closeBoardsForWalk();
