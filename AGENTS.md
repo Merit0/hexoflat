@@ -117,6 +117,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- TOOL-1: the engine computes the hero's tool list (`tools/hero-tools.ts`, `ENABLED_TOOL_KINDS`, today only the hand) and every world snapshot carries it as required `tools`. `tools/` imports only itself and `zod` (REQ-TOOL-01..05).
 - E2E-7: `pnpm test:all` runs every level and prints one table; e2e left CI, and the impact map, the slow split and `@smoke` are gone. The hook checks that a spec has one group tag, the name of its folder.
 - BF-5: the board constructor copies its input once, checks the copies (`mapId` too, `BOARD_MAP_ID_INVALID`), sorts cells by row then column and freezes them, so the input order never matters. The pre-push list runs the whole `src/boards/` folder (REQ-BOARD-CTOR-01..05, REQ-BOARD-DEP-04).
 - TEST-1: ESLint rejects a skipped test (`skip`, `todo`, `fixme`) in engine, API and web unit tests and in e2e specs without `@needs-tokens:<squads|portal|drawn|tool|quest>` in its own title. `quest` is the quest entrance token.

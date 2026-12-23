@@ -194,6 +194,18 @@ it('REQ-MOVE-36 requires strict reach entries in a world snapshot', () => {
   ).toBe(false);
 });
 
+it('REQ-TOOL-02 accepts an empty tool list and refuses a snapshot without one', () => {
+  const world = createServerWorld('camping', 'schema-tools', 'seed', 'hero', NO_GEAR, testGame());
+  const { tools, ...withoutTools } = projectWorldSnapshot(world, 'PLAYER', []);
+
+  expect(tools).toEqual([{ id: 'hand', kind: 'hand' }]);
+  expect(clientWorldSnapshotSchema.parse({ ...withoutTools, tools: [] }).tools).toEqual([]);
+  expect(clientWorldSnapshotSchema.safeParse(withoutTools)).toMatchObject({
+    success: false,
+    error: { issues: [{ code: 'invalid_type', path: ['tools'] }] },
+  });
+});
+
 describe('the token views of a snapshot', () => {
   const silesia = () =>
     createServerWorld('silesia', 'token-view', 'seed', 'hero-1', NO_GEAR, testGame());

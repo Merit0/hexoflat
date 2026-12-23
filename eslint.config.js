@@ -182,40 +182,39 @@ const tokenRulesFor = (file) =>
     message,
   }));
 
-const BOARD_CORE_MESSAGE = 'A board core file imports only other core files and zod.';
-const boardCoreOnly = {
-  files: enginePaths(BOARD_CORE),
-  rules: {
-    'import-x/no-restricted-paths': [
-      'error',
-      {
-        basePath: repoRoot,
-        zones: [
-          {
-            target: enginePaths(BOARD_CORE),
-            from: 'packages/engine/src',
-            except: BOARD_CORE.map((file) => `./${file}`),
-            message: BOARD_CORE_MESSAGE,
-          },
-          {
-            target: enginePaths(BOARD_CORE),
-            from: 'apps',
-            message: BOARD_CORE_MESSAGE,
-          },
-        ],
-      },
-    ],
-    'no-restricted-imports': [
-      'error',
-      { patterns: [{ regex: '^(?!\\.|zod$)|/dist/', message: BOARD_CORE_MESSAGE }] },
-    ],
-    'no-restricted-syntax': [
-      'error',
-      ...tokenRulesFor(null),
-      { selector: ':matches(ImportExpression, TSImportType)', message: BOARD_CORE_MESSAGE },
-    ],
-  },
-};
+function closedCore(entries, message) {
+  const target = enginePaths(entries);
+  return {
+    files: target.map((entry) => (entry.endsWith('.ts') ? entry : `${entry}/**/*.ts`)),
+    ignores: ['**/*.test.ts'],
+    rules: {
+      'import-x/no-restricted-paths': [
+        'error',
+        {
+          basePath: repoRoot,
+          zones: [
+            {
+              target,
+              from: 'packages/engine/src',
+              except: entries.map((entry) => `./${entry}`),
+              message,
+            },
+            { target, from: 'apps', message },
+          ],
+        },
+      ],
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ regex: '^(?!\\.|zod$)|/dist/', message }] },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        ...tokenRulesFor(null),
+        { selector: ':matches(ImportExpression, TSImportType)', message },
+      ],
+    },
+  };
+}
 
 export default tseslint.config(
   {
@@ -403,7 +402,8 @@ export default tseslint.config(
     files: [file],
     rules: { 'no-restricted-syntax': ['error', ...tokenRulesFor(file)] },
   })),
-  boardCoreOnly,
+  closedCore(BOARD_CORE, 'A board core file imports only other core files and zod.'),
+  closedCore(['tools'], 'A tool knows no other game code: tools/ imports only itself and zod.'),
 
   // apps/playwright, part 1: type-aware linting for the whole e2e package.
   // The one rule that matters most for Playwright is no-floating-promises —

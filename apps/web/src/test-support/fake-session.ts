@@ -108,6 +108,7 @@ export function showFakeHeroAt(at: IHexCoordinates): void {
       descriptor: null,
       dropContext: DEFAULT_DROP_CONTEXT,
       cells: [],
+      tools: [{ id: 'hand', kind: 'hand' }],
       reach: [],
       engagement: null,
       tokens: [heroTokenAt(at)],

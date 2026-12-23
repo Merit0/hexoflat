@@ -50,6 +50,8 @@ WB-0a uses `clientWorldSnapshotSchema` for the HTTP board projection. `boardId` 
 
 WB-0b captures hidden coordinates before a command and uses `revealedCellsOf` on the same board after it. Full destination snapshots cover travel. `revealed` is validated with the same strict revealed-cell schema used by board snapshots.
 
+TOOL-1 adds the required `tools` list of `{ id, kind }` to the snapshot. `projectWorldForClient` fills it with `heroToolsOf(ENABLED_TOOL_KINDS)` from `tools/hero-tools.ts`; it is never saved. `tools/` imports only itself and `zod` (`closedCore` in `eslint.config.js`, REQ-TOOL-01..05).
+
 SEED-1 keeps `worldSeed` and the recipe descriptor's `seed` in the server document. The strict client snapshot rejects both fields. The public recipe descriptor carries `recipeId`, `version`, `params` and `attempt` alongside its `kind`.
 
 `AMBUSH` and `BATTLE_REQUESTED` reach the client with an empty payload. `SQUAD_SCOUTED` and `SQUAD_DEFEATED` carry an empty payload for squads visible at command start. `WorldService` keeps the internal events and records the projection context in the command journal so retries use the original visibility. T8-4c: the player, quest and world services replay a `commandId` only when the journaled `aggregateKind` and command type match; otherwise they refuse with `FORBIDDEN`.

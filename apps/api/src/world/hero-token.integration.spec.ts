@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { Presence } from '@hexoflat/engine/aggregates/progress-state';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
+import { expeditionBlobs } from '../db/schema';
 import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
 import type { ClientWorldSnapshot } from '@hexoflat/engine/world/server-world';
@@ -222,5 +224,31 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     await verify('relocate back to silesia', relocate(userId, heroId, 'silesia'));
     await verify('edge silesia > silesia-north', crossEdge('N'));
     await verify('relocate to the cave', relocate(userId, heroId, 'cave'));
+  });
+
+  it('REQ-TOOL-03 REQ-TOOL-04 every load serves the hand once and no saved document names it', async () => {
+    const { userId, heroId } = await newHeroIn(CAMP);
+    const toolsOnLoad = async () =>
+      ((await world.ensure(userId, heroId, CAMP)) as ClientWorldSnapshot).tools;
+    const hand = [{ id: 'hand', kind: 'hand' }];
+
+    expect(await toolsOnLoad()).toEqual(hand);
+    const target = await freeStep(userId, heroId);
+    expect(await send(userId, heroId, 'WORLD_MOVE_TO', { target })).toMatchObject({
+      result: 'applied',
+    });
+    expect(await toolsOnLoad()).toEqual(hand);
+    expect(await toolsOnLoad()).toEqual(hand);
+
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    const documents = await kit.db
+      .select({ key: expeditionBlobs.key, data: expeditionBlobs.data })
+      .from(expeditionBlobs)
+      .where(eq(expeditionBlobs.expeditionId, expeditionId));
+    const { mapId } = (await presenceOf(userId, heroId))!;
+    expect(documents.map(({ key }) => key)).toContain(`srv-world:${mapId}`);
+    expect(documents.filter(({ data }) => /"tools"|"hand"/.test(data))).toEqual([]);
+    const { aggregates } = await kit.service.snapshot(userId, heroId);
+    expect(JSON.stringify(aggregates.progress!.state)).not.toMatch(/"tools"/);
   });
 });

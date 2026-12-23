@@ -122,6 +122,7 @@ export const clientWorldSnapshotSchema = z.strictObject({
   boardId: z.string().min(1),
   cells: z.array(clientCellViewSchema),
   tokens: z.array(clientTokenViewSchema),
+  tools: z.array(z.strictObject({ id: z.string().min(1), kind: z.string().min(1) })),
   reach: worldReachSchema,
   engagement: clientEngagementSchema.nullable(),
 });
