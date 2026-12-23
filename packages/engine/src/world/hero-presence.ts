@@ -3,7 +3,7 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import type HexMapModel from '../map/models/hex-map-model';
 import { coordinateKey } from '../utils/hex-utils';
 import { ENABLED_TOOL_KINDS, toolsOf } from '../tools/hero-tools';
-import { returnActorTool, type ToolActor } from './tool-ring';
+import { returnActorTool, toolInRingOf, type ToolActor } from './tool-ring';
 import { shareCell, type TokenPlacement } from './croupier';
 import { GameBoards } from './game-boards';
 import type { HeroSight } from './hero-sight';
@@ -36,10 +36,14 @@ export function isHeroToken(token: THexobject): boolean {
   return token.groupType === EHexobjectGroup.HERO;
 }
 
-export function heroCellOf({ map }: Pick<HeroBoard, 'map'>): IHexCoordinates | null {
+function heroIdOn(map: HexMapModel): string | undefined {
   const registry = TokenRegistry.required(map);
-  const heroId = registry.idsOn(map).find((id) => isHeroToken(registry.get(id)!));
-  return heroId === undefined ? null : registry.placeOf(heroId)!.at;
+  return registry.idsOn(map).find((id) => isHeroToken(registry.get(id)!));
+}
+
+export function heroCellOf({ map }: Pick<HeroBoard, 'map'>): IHexCoordinates | null {
+  const heroId = heroIdOn(map);
+  return heroId === undefined ? null : TokenRegistry.required(map).placeOf(heroId)!.at;
 }
 
 export function returnHexOf(board: HeroBoard): IHexCoordinates | null {
@@ -48,6 +52,11 @@ export function returnHexOf(board: HeroBoard): IHexCoordinates | null {
 
 export function heroToolActor(heroId: string): ToolActor {
   return { tokenId: heroId, tools: toolsOf(heroId, ENABLED_TOOL_KINDS) };
+}
+
+export function heroMayStep({ map }: Pick<HeroBoard, 'map'>): boolean {
+  const heroId = heroIdOn(map);
+  return heroId === undefined || toolInRingOf(map, heroToolActor(heroId)) === null;
 }
 
 function putHero(

@@ -1,3 +1,4 @@
+import type { THexobject } from '../abstraction/hexobject-abstraction';
 import { cellIndexOf, neighbourCells } from '../boards/board-queries';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -5,6 +6,7 @@ import type HexMapModel from '../map/models/hex-map-model';
 import { standsInRing, turnsInRing } from '../ring/ring';
 import type { ActorTool } from '../tools/hero-tools';
 import { croupierOf } from './game-boards';
+import type { SavedStack } from './restore-placement';
 import { tokenCellOf } from './token-commands';
 
 export interface ToolActor {
@@ -28,6 +30,14 @@ export class ToolPlacementRefusedError extends Error {
   }
 }
 
+function ringPlacesOf(map: HexMapModel, { tokenId }: ToolActor): IHexCoordinates[] | null {
+  const centre = tokenCellOf(map, tokenId);
+  return (
+    centre &&
+    neighbourCells(cellIndexOf(map), centre.coordinates).map(({ coordinates }) => coordinates)
+  );
+}
+
 export function toolInRingOf(map: HexMapModel, { tools }: Pick<ToolActor, 'tools'>): string | null {
   return tools.find(({ id }) => tokenCellOf(map, id) !== null)?.id ?? null;
 }
@@ -37,13 +47,10 @@ export function placeActorTool(
   actor: ToolActor,
   { toolId, cell }: { toolId: string; cell: IHexCoordinates },
 ): ToolRefusal | null {
-  const centre = tokenCellOf(map, actor.tokenId);
-  if (!centre) return 'NO_POSITION';
+  const places = ringPlacesOf(map, actor);
+  if (!places) return 'NO_POSITION';
   const tool = actor.tools.find(({ id }) => id === toolId);
   if (!tool) return 'TOOL_NOT_AVAILABLE';
-  const places = neighbourCells(cellIndexOf(map), centre.coordinates).map(
-    ({ coordinates }) => coordinates,
-  );
   if (!standsInRing(places, cell)) return 'TOOL_CELL_NOT_IN_RING';
 
   const croupier = croupierOf(map);
@@ -63,4 +70,18 @@ export function returnActorTool(map: HexMapModel, actor: ToolActor): ToolRefusal
   if (current === null) return 'TOOL_RING_EMPTY';
   croupierOf(map).removeToken(map, current);
   return null;
+}
+
+export function restoreActorTool(
+  map: HexMapModel,
+  actor: ToolActor,
+  stacks: readonly SavedStack[],
+): void {
+  const places = ringPlacesOf(map, actor) ?? [];
+  const isOwn = ({ id }: THexobject) => actor.tools.some((tool) => tool.id === id);
+  const saved = stacks.find(({ at, tokens }) => tokens.some(isOwn) && standsInRing(places, at));
+  if (!saved) return;
+  const token = saved.tokens.find(isOwn)!;
+  if (croupierOf(map).restoreToken(map, saved.at, token).kind === 'REFUSED')
+    throw new ToolPlacementRefusedError(token.id, map.id);
 }

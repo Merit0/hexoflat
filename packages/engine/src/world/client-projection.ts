@@ -81,10 +81,14 @@ export function revealedCellsOf(
     .map((tile) => projectRevealedCell(map.id, tile, background));
 }
 
-function tokensOnRevealed(map: HexMapModel, cells: readonly ClientCellView[]): ClientTokenView[] {
+function isCellShown(map: HexMapModel, at: IHexCoordinates, board: ProjectedBoard): boolean {
+  return board === 'UNFOGGED' || explorerOf(map).isExplored(at);
+}
+
+export function visibleTokensOf(map: HexMapModel, board: ProjectedBoard): ClientTokenView[] {
   const registry = TokenRegistry.required(map);
-  return cells
-    .filter(({ kind }) => kind === 'revealed')
+  return map.cells
+    .filter(({ coordinates }) => isCellShown(map, coordinates, board))
     .flatMap(({ coordinates }) =>
       registry
         .stackAt(map, coordinates)
@@ -100,17 +104,16 @@ function tokensOnRevealed(map: HexMapModel, cells: readonly ClientCellView[]): C
 export function projectWorldForClient(world: ServerWorld, view: BoardView) {
   const { map, background, questEntrances } = world;
   const board = projectedBoardOf(world, view);
-  const explorer = explorerOf(map);
   const actor = tokensOnBoard(map).find(isHeroToken);
   const cells = map.cells.map((tile): ClientCellView => {
-    if (board !== 'FOGGED' || explorer.isExplored(tile.coordinates))
+    if (isCellShown(map, tile.coordinates, board))
       return projectRevealedCell(map.id, tile, background);
     return { kind: 'hidden', coordinates: { ...tile.coordinates } };
   });
   return {
     boardId: map.id,
     cells,
-    tokens: tokensOnRevealed(map, cells),
+    tokens: visibleTokensOf(map, board),
     tools: actor ? heroToolActor(actor.id).tools : [],
     contentVersion: CONTENT_VERSION,
     locationKey: world.locationKey,

@@ -82,7 +82,8 @@ describe('REQ-CMD-04 token notices use the visible endpoints of a command', () =
 
   it('REQ-CMD-04 a state change of a visible token leaves out the changed fields', () => {
     const { game, map, b } = board();
-    const token = { ...tree('b:2:1'), alwaysVisible: true };
+    const token = tree('b:2:1');
+    exploreCells(map, b.coordinates);
     croupierOf(map).placeToken(map, b.coordinates, token);
     game.tokenEvents.drain();
     const visible = new Map([['b', visibleTokenSpots(map, 'FOGGED')]]);

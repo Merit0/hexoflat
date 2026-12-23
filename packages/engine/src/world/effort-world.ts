@@ -6,6 +6,7 @@ import type { HeroState } from '../hero-movement/hero-state';
 import { willZoneCharges } from '../knowledge/will-zone';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { coordinateKey } from '../utils/hex-utils';
+import { heroMayStep } from './hero-presence';
 import {
   heroOf,
   presenceAt,
@@ -20,6 +21,7 @@ import { walkRoute, type WalkContext, type WalkOutcome } from './world-walk';
 
 export const EFFORT_REFUSALS = [
   'BATTLE_OPEN',
+  'TOOL_IN_RING',
   'NO_POSITION',
   'IN_CAMPING',
   'WILL_NOT_EMPTY',
@@ -36,6 +38,7 @@ function refuseEffort(heroId: string, reason: TEffortRefusal): WorldOutcome {
 
 function effortHero(run: WorldRun): HeroState | TEffortRefusal {
   if (worldBattleOpen(run.world)) return 'BATTLE_OPEN';
+  if (!heroMayStep(run.world)) return 'TOOL_IN_RING';
   const hero = heroOf(run);
   if (!hero) return 'NO_POSITION';
   if (!willZoneCharges(serverKnowledgeContext(presenceAt(run.world, hero)))) return 'IN_CAMPING';

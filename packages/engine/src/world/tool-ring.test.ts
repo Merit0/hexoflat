@@ -1,12 +1,10 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
-import { putObject, runOf } from '../chests/chest-test-setup';
-import { playerActor } from '../actors/actor-command';
+import { putObject } from '../chests/chest-test-setup';
+import { cellIndexOf } from '../boards/board-queries';
+import { shortestPathTree } from '../hero-movement/pathfinding-service';
 import { BOARD_COLUMNS, BOARD_ROWS } from '../boards/board-size';
-import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import type HexMapModel from '../map/models/hex-map-model';
-import type { CellGeometry } from '../map/models/hex-tile-model';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { toolsOf } from '../tools/hero-tools';
@@ -14,72 +12,37 @@ import { placeActorTool, returnActorTool, toolInRingOf } from './tool-ring';
 import { anyFreeCell, canEnter, freeCellNear, HERO_ARRIVAL, HERO_STEP } from './cell-entry';
 import { projectWorldForClient } from './client-projection';
 import { game, HERO, standBeside } from './delve-world-test-setup';
-import { exploreBoard } from './exploration-test-setup';
 import { GameBoards } from './game-boards';
-import { testBoard, testGame } from './game-boards-test-setup';
+import { testBoard } from './game-boards-test-setup';
 import { heroCellOf, heroToolActor, HeroPlacementRefusedError, moveHero } from './hero-presence';
-import { createServerWorld, teleportHero } from './hero-presence-test-setup';
+import { teleportHero } from './hero-presence-test-setup';
 import { NO_GEAR } from './hero-sight-test-setup';
-import { reloadedWorld, savedBoardOf } from './saved-board-test-setup';
-import { boardCellsWithTokens, tokenAtHex, tokensOnBoard } from './token-commands';
+import { reloadedWorld } from './saved-board-test-setup';
+import { boardCellsWithTokens, tokenAtHex } from './token-commands';
 import { travelWorld } from './travel';
-import {
-  actInWorld,
-  stepWithPayment,
-  heroOf,
-  stepWorld,
-  type WorldAction,
-  type WorldRun,
-} from './world-commands';
-import { walkWorld, worldReachOf } from './world-walk';
+import { stepWithPayment, heroOf, stepWorld, type WorldRun } from './world-commands';
+import { walkWorld } from './world-walk';
 import { PLAIN_WALK } from './world-walk-test-setup';
 
+import {
+  HAND,
+  AXE,
+  at,
+  CENTRE,
+  scene,
+  put,
+  takeBack,
+  ringOf,
+  eventsOf,
+  stateOf,
+  FIRST,
+  SECOND,
+  THIRD,
+} from './tool-ring-test-setup';
 vi.mock('../tools/hero-tools', async (original) => ({
   ...(await original<typeof import('../tools/hero-tools')>()),
   ENABLED_TOOL_KINDS: ['hand', 'axe'],
 }));
-
-const HAND = `${HERO}:hand`;
-const AXE = `${HERO}:axe`;
-const at = (columnIndex: number, rowIndex = 3) => ({ columnIndex, rowIndex });
-const CENTRE = at(3);
-const [FIRST, SECOND, THIRD] = getHexNeighbors(CENTRE);
-
-function scene(...drawn: CellGeometry[]): WorldRun {
-  const world = createServerWorld('silesia', 'ring', 'ring-seed', HERO, NO_GEAR, testGame());
-  world.map = testBoard({ id: 'ring', width: 7, height: 7, drawn });
-  exploreBoard(world.map);
-  teleportHero(world, CENTRE);
-  const run = runOf(world);
-  run.progress.knowledge.current = 50;
-  GameBoards.ofBoard(world.map).tokenEvents.drain();
-  return run;
-}
-
-const act = (run: WorldRun, action: WorldAction) =>
-  actInWorld(run, { actor: playerActor(HERO), action });
-const put = (run: WorldRun, toolId: string, cell: IHexCoordinates) =>
-  act(run, { kind: 'place-tool', toolId, cell });
-const takeBack = (run: WorldRun) => act(run, { kind: 'return-tool' });
-
-function ringOf(map: HexMapModel) {
-  const { tokens } = GameBoards.ofBoard(map);
-  return tokensOnBoard(map)
-    .filter(({ id }) => id !== HERO && id.startsWith(`${HERO}:`))
-    .map(({ id }) => ({ id, at: tokens.placeOf(id)!.at }));
-}
-
-const eventsOf = ({ world }: WorldRun) =>
-  GameBoards.ofBoard(world.map)
-    .tokenEvents.drain()
-    .map(({ type, payload }) => `${type} ${payload.tokenId}`);
-
-const stateOf = (run: WorldRun) =>
-  structuredClone({
-    saved: savedBoardOf(run.world),
-    progress: run.progress,
-    inventory: run.inventory,
-  });
 
 describe('REQ-RING-02 the ring ends where the board ends', () => {
   const columns = Array.from({ length: BOARD_COLUMNS }, (_, column) => column);
@@ -216,14 +179,14 @@ describe('REQ-TOOL-10 each refusal has its own code and changes nothing', () => 
 });
 
 describe('REQ-TOOL-11 a tool token does not occupy its cell', () => {
-  const answers = ({ world, progress, inventory }: WorldRun) => {
+  const answers = ({ world }: WorldRun) => {
     const board = boardCellsWithTokens(world.map);
     return {
       step: world.map.cells.map((cell) => canEnter(cell, HERO_STEP, board)),
       arrival: world.map.cells.map((cell) => canEnter(cell, HERO_ARRIVAL, board)),
       near: getHexNeighbors(CENTRE).map((cell) => freeCellNear(board, cell)),
       any: anyFreeCell(board),
-      reach: worldReachOf(world, { progress, inventory }),
+      routes: [...shortestPathTree(board, cellIndexOf(board), CENTRE).keys()],
       objects: world.map.cells.map(({ coordinates }) => tokenAtHex(world.map, coordinates)?.id),
     };
   };

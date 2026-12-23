@@ -25,11 +25,11 @@ import { hexDistance } from '../utils/hex-utils';
 import { createRecordingPorts, type WorldClientHint, type WorldEffect } from './server-ports';
 import { worldDropContext, type ServerWorld } from './server-world';
 import { tokenOn } from './token-commands';
-import { heroCellOf, heroToolActor, moveHero } from './hero-presence';
+import { heroCellOf, heroMayStep, heroToolActor, moveHero } from './hero-presence';
 import { presenceOn } from './board-arrival';
 import { isPlayer, playerActor, type Actor, type ActorCommand } from '../actors/actor-command';
 import { assertNever } from '../utils/assert-never';
-import { placeActorTool, returnActorTool, toolInRingOf, type ToolRefusal } from './tool-ring';
+import { placeActorTool, returnActorTool, type ToolRefusal } from './tool-ring';
 
 export interface WorldRun {
   world: ServerWorld;
@@ -246,8 +246,7 @@ export function stepWithPayment(
   pay: (progress: ProgressState) => ProgressOutcome | null,
 ): WorldOutcome {
   if (worldBattleOpen(run.world)) return refuse('BATTLE_OPEN');
-  if (toolInRingOf(run.world.map, heroToolActor(run.heroId)) !== null)
-    return refuse('TOOL_IN_RING');
+  if (!heroMayStep(run.world)) return refuse('TOOL_IN_RING');
   const blocked = stepRefusal(run.world, hero, target);
   if (blocked) return refuse(blocked);
   const move = moveOneHex(run, hero, target);

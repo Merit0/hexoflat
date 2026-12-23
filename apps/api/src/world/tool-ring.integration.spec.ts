@@ -1,9 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it, vi } from 'vitest';
+import { hideCells } from '@hexoflat/engine/world/exploration-test-setup';
+import { tokenOnBoard } from '@hexoflat/engine/world/token-commands';
+import { ensureExpedition } from '../expedition/expedition-store';
+import * as worldDocuments from './world-documents';
 import type { ClientWorldSnapshot } from '@hexoflat/engine/world/server-world';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
-import { onHeldMap, placeHeroIn, servedHeroCell } from './world-test-support';
+import { onHeldMap, placeHeroIn, readStoredWorld, servedHeroCell } from './world-test-support';
 import { WorldService, type WorldResponse } from './world.service';
 
 const dbAvailable = inject('dbAvailable');
@@ -51,7 +55,7 @@ describe.skipIf(!dbAvailable)('REQ-TOOL-13 a tool in the ring over the API (real
       onBoard.has(coordinateKey(cell)),
     );
     const step = reach.find(({ steps }) => steps === 1)!.at;
-    return { heroId, hand: `${heroId}:hand`, send, progress, toolToken, ring, step };
+    return { userId, heroId, hand: `${heroId}:hand`, send, progress, toolToken, ring, step };
   }
 
   it('REQ-TOOL-13 places, turns, blocks a step, returns and walks again', async () => {
@@ -106,5 +110,50 @@ describe.skipIf(!dbAvailable)('REQ-TOOL-13 a tool in the ring over the API (real
     );
     expect(await mine.toolToken()).toEqual([]);
     expect(await other.toolToken()).toEqual([]);
+  });
+
+  it('REQ-TOOL-18 the events of place, turn and return show the tool', async () => {
+    const { hand, send, ring } = await player();
+    const { mapId: boardId } = (await send('WORLD_ENTER', { locationKey: 'camping' })).hero!;
+    const [first, second] = ring;
+    const eventsOf = async (type: string, payload?: Record<string, unknown>) =>
+      (await send(type, payload)).tokenEvents;
+
+    expect(await eventsOf('TOOL_PLACE', { toolId: hand, cell: first })).toEqual([
+      { type: 'TOKEN_PLACED', payload: { tokenId: hand, boardId, at: first } },
+    ]);
+    expect(await eventsOf('TOOL_PLACE', { toolId: hand, cell: second })).toEqual([
+      { type: 'TOKEN_MOVED', payload: { tokenId: hand, boardId, from: first, to: second } },
+    ]);
+    expect(await eventsOf('TOOL_RETURN')).toEqual([
+      { type: 'TOKEN_REMOVED', payload: { tokenId: hand, boardId, at: second } },
+    ]);
+  });
+
+  it('REQ-TOOL-18 a token on a hidden cell appears neither in the events nor in the snapshot', async () => {
+    const { userId, heroId, hand, send, toolToken, ring } = await player();
+    const { mapId } = (await send('WORLD_ENTER', { locationKey: 'camping' })).hero!;
+    const load = worldDocuments.loadWorldDocument;
+    const spy = vi
+      .spyOn(worldDocuments, 'loadWorldDocument')
+      .mockImplementation(async (tx, input) => {
+        const held = await load(tx, input);
+        if (held?.map.id === mapId) hideCells(held.map, ring[0]);
+        return held;
+      });
+    try {
+      const placed = await send('TOOL_PLACE', { toolId: hand, cell: ring[0] });
+      expect(placed.result).toBe('applied');
+      expect(placed).not.toHaveProperty('tokenEvents');
+      expect(await toolToken()).toEqual([]);
+    } finally {
+      spy.mockRestore();
+    }
+    const stored = await readStoredWorld(
+      kit.db,
+      await ensureExpedition(kit.db, userId, heroId),
+      mapId,
+    );
+    expect(tokenOnBoard(stored.map, hand)).not.toBeNull();
   });
 });

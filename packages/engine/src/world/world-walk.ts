@@ -10,7 +10,7 @@ import type { WillZoneContext } from '../knowledge/will-zone';
 import { resolveHeroStats } from '../tokens/equipment/hero-stats';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { revealedCellsOf, type BoardView } from './client-projection';
-import { heroCellOf } from './hero-presence';
+import { heroCellOf, heroMayStep } from './hero-presence';
 import { explorerOf } from './game-boards';
 import type { WorldEffect } from './server-ports';
 import type { ServerWorld, WorldReach, WorldWalk } from './server-world';
@@ -96,7 +96,7 @@ export function worldReachOf(
   { progress, inventory }: Pick<WorldRun, 'progress' | 'inventory'>,
 ): WorldReach {
   const origin = walkingOrigin(world);
-  if (!origin.ok) return [];
+  if (!origin.ok || !heroMayStep(world)) return [];
   const { at: from } = origin;
   const zone = serverKnowledgeContext({
     coordinates: from,
