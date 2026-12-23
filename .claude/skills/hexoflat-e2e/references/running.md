@@ -8,7 +8,7 @@ Slow-suite split (2026-11-21): scenarios whose latest successful local Allure ru
 exceeded 30 seconds live in `e2e/slow/<group>/`, retaining their functional
 `@<group>` tag. Push runs (`E2E_PRE_PUSH=1`) exclude that folder unless
 `E2E_INCLUDE_SLOW=1`; CI/direct full runs include it. Run the dedicated suite with
-`pnpm test:e2e:slow` (two workers), or a slow spec through
+`pnpm test:e2e:slow`, or a slow spec through
 `E2E_INCLUDE_SLOW=1 sh scripts/pre-push-e2e.sh e2e/slow/<group>/<spec>.spec.ts`.
 Impact-map globs include both locations and the map checker resolves the
 functional folder below `slow`. Keep faster cases in the regular folder when
@@ -21,11 +21,11 @@ Specs live in `e2e/<group>/` (`auth`, `board`, `camp`, `combat`, `hero`, `shell`
 
 `impact-map.ts` (Zod) lists `global`, `ignore`, `boundaries` and, per group, `roots` + `specs`. `selectE2E(changedFiles, impactMap, depGraph)` is pure; `build-dep-graph.ts` builds the graph with dependency-cruiser. Try it: `pnpm --filter @hexoflat/playwright e2e:select --files <path>...`. Unit tests: `pnpm --filter @hexoflat/playwright test`. A new web feature folder belongs in some group's `roots`; an unmapped file runs the whole suite on purpose.
 
-### Pre-push runs the board-hero gate until BOARD-AUDIT
+### Pre-push runs the approved list
 
-The hook runs repo-wide lint and typecheck. Then it runs the Vitest file list and Playwright selection in `scripts/board-hero-gate.json`. The current Playwright selection includes `@board` and `@smoke` in the regular and slow suites. `E2E_ALL=1` runs all Playwright tests. `E2E_SKIP=1` skips the browser run after the unit gate.
+`scripts/pre-push-list.json` is the only list; its rules are in AGENTS.md, section Tests. `scripts/pre-push-list.mjs` has four commands: `check` (listed files and ids, before lint), `unit`, `e2e-grep` and `e2e-passed` (reads `apps/playwright/test-results/results.json`). Its tests run in `pnpm test`.
 
-Each phase enabling a group in `enabledTokenKinds` adds that group's unit and e2e tests to the config and removes their `@needs-tokens:<kind>` skips. Those tests must pass in the gate before the phase is complete. Restore local impact selection through `scripts/select-e2e-cli.ts --pre-push` after BOARD-AUDIT.
+`E2E_ALL=1` runs all Playwright tests in the hook. `E2E_SKIP=1` skips the browser run after the unit tests. The worker count is only in `playwright.config.ts`.
 
 CI (`ci.yml`): the `e2e-plan` job runs the same selector on the gating PR (diff `base.sha...HEAD`) and passes `--grep` to `e2e-tests.yml`; pushes to `main` (not `game-dev-vite`) and the nightly schedule run the whole suite (nightly does not deploy Pages). `pnpm run e2e:map:check` (a lint-job step) fails when a test lacks its folder's `@<group>` tag, has an unknown tag, sits outside the group folders, or a group has no spec; it also prints web files no group owns.
 

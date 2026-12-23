@@ -39,6 +39,7 @@ export default defineConfig({
         ['list'],
         ['html', { open: 'never' }],
         ['./src/config/local-allure-reporter.ts', allureReporterOptions],
+        ['json', { outputFile: 'test-results/results.json' }],
       ],
 
   use: {

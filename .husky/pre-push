@@ -1,5 +1,6 @@
 set -e
 
+node scripts/pre-push-list.mjs check
 pnpm lint
 pnpm typecheck
-HEXOFLAT_BOARD_HERO_GATE=1 sh scripts/pre-push-e2e.sh --workers=2
+HEXOFLAT_PRE_PUSH_LIST=1 sh scripts/pre-push-e2e.sh

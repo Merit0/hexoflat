@@ -56,7 +56,7 @@ for port in "$E2E_API_PORT" "$E2E_WEB_PORT"; do
   fi
 done
 
-if [ "${HEXOFLAT_BOARD_HERO_GATE:-}" != "1" ]; then
+if [ "${HEXOFLAT_PRE_PUSH_LIST:-}" != "1" ]; then
   pnpm typecheck
   pnpm --filter @hexoflat/engine run build
 fi
@@ -72,17 +72,17 @@ docker compose -f docker-compose.dev.yml up -d --wait --wait-timeout 60 postgres
 pnpm --filter @hexoflat/api run db:push </dev/null >"$setup_log" 2>&1
 cat "$setup_log"
 
-if [ "${HEXOFLAT_BOARD_HERO_GATE:-}" = "1" ]; then
-  node scripts/board-hero-gate.mjs
+if [ "${HEXOFLAT_PRE_PUSH_LIST:-}" = "1" ]; then
+  node scripts/pre-push-list.mjs unit
   if [ "${E2E_SKIP:-}" = "1" ]; then
     printf 'pre-push: WARNING — E2E_SKIP=1, e2e skipped.\n'
     exit 0
   fi
   export E2E_INCLUDE_SLOW=1
   if [ "${E2E_ALL:-}" != "1" ]; then
-    gate_grep=$(node scripts/board-hero-gate.mjs e2e)
-    printf 'Board-hero gate — Playwright --grep %s\n' "$gate_grep"
-    set -- "$@" --grep "$gate_grep"
+    list_grep=$(node scripts/pre-push-list.mjs e2e-grep)
+    printf 'Pre-push list: Playwright --grep %s\n' "$list_grep"
+    set -- "$@" --grep "$list_grep"
   fi
 fi
 
@@ -109,4 +109,7 @@ done
 
 printf '\nRunning local E2E with a fresh frontend on port %s...\n' "$E2E_WEB_PORT"
 E2E_PRE_PUSH=1 pnpm --filter @hexoflat/playwright run test:e2e "$@"
+if [ "${HEXOFLAT_PRE_PUSH_LIST:-}" = "1" ]; then
+  node scripts/pre-push-list.mjs e2e-passed
+fi
 printf '\nLocal checks passed. Git can continue the push.\n'

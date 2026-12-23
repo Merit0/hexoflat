@@ -25,15 +25,17 @@ Owner: Oleh. Reply in Ukrainian. References to Claude in project docs mean any c
 
 - `pnpm lint`, `pnpm typecheck`, `pnpm test` from the root. One engine test: `cd packages/engine && pnpm exec vitest run <path>`.
 - Web Vitest reads engine `src` (test alias); web build, typecheck, API and e2e read `packages/engine/dist`, which `pre-push-e2e.sh` and the Playwright webServer rebuild. Other runs: `pnpm build` after engine edits.
-- E2E only via `sh scripts/pre-push-e2e.sh <spec> --workers=2`; slow: prefix `E2E_INCLUDE_SLOW=1`. Never stop the dev stack.
+- E2E only via `sh scripts/pre-push-e2e.sh <spec>`; slow: prefix `E2E_INCLUDE_SLOW=1`. The worker count (2) is only in `playwright.config.ts`. Never stop the dev stack.
 
 ## Tests
 
 - A contract test title has its id (`REQ-DELVE-007`); a pipeline piece or effect test has `STAGE:id` or the effect id.
 - API tests use real Postgres (`hexoflat_test`). Only named e2e specs; rerun only the failed ones.
-- Agents never run e2e (Oleh, 2026-12-22, permanent): no `sh .husky/pre-push`, `scripts/pre-push-e2e.sh` or `playwright test`, even when a prompt lists them. Oleh runs e2e himself; the report names the specs worth running.
-- Until BOARD-AUDIT, pre-push runs repo-wide lint and typecheck, then the board-hero gate in `scripts/board-hero-gate.json`. `E2E_ALL=1` runs the full Playwright suite. Restore normal selection after BOARD-AUDIT.
-- The gate grows with content. Each phase enabling a token group in `enabledTokenKinds` adds its unit and e2e tests to the gate config and removes their `@needs-tokens:<kind>` skips. The phase is complete when those tests pass in the gate.
+- Agents run e2e (`sh .husky/pre-push`, `scripts/pre-push-e2e.sh`, `playwright test`) only when the task names the runs, and only those runs. Otherwise the report names the specs worth running.
+- Tests run only locally: pre-push (the approved list) and the full regression by hand (`E2E_INCLUDE_SLOW=1 sh scripts/pre-push-e2e.sh`).
+- `scripts/pre-push-list.json` is the only pre-push list. A group has `name` (its Playwright tag without `@`), `engine`, `api` and `web` paths, and `e2e.hook` and `e2e.full` ids; `full` ids run only in the full regression.
+- Pre-push fails when a listed file is missing or runs no passed test, a listed id is not found exactly once, a hook e2e did not pass (skipped included), or an active e2e of a connected group is not in exactly one e2e list.
+- A content group joins the list as one new entry, only in the phase that reconnects the content. That phase removes its `@needs-tokens:<kind>` skips and is complete when its tests pass in pre-push.
 - Each B/H phase must un-skip its own group and make it pass on the target model. A returned test that pins behaviour contradicting T4C-TARGET is rewritten to the target or deleted with the reason; code is never bent to an old test. A phase is done only when its group of untagged skips is 0.
 
 ## Tokens
@@ -115,7 +117,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
-- BF-5: the board constructor copies its input once, checks the copies (`mapId` too, `BOARD_MAP_ID_INVALID`), sorts cells by row then column and freezes them, so the input order never matters. The board-hero gate runs the whole `src/boards/` folder (REQ-BOARD-CTOR-01..05, REQ-BOARD-DEP-04).
+- BF-5: the board constructor copies its input once, checks the copies (`mapId` too, `BOARD_MAP_ID_INVALID`), sorts cells by row then column and freezes them, so the input order never matters. The pre-push list runs the whole `src/boards/` folder (REQ-BOARD-CTOR-01..05, REQ-BOARD-DEP-04).
 - TEST-1: ESLint rejects a skipped test (`skip`, `todo`, `fixme`) in engine, API and web unit tests and in e2e specs without `@needs-tokens:<squads|portal|drawn|tool>` in its own title. The one exempt file is `quest-board.integration.spec.ts`: its quest entrance token kind is off and has no tag.
 - BF-4c: `srv-index` names the owner map of a stored board. `readStoredWorldHeader` rejects a document whose `locationKey` differs from it (an id outside the index is not checked), and `readBoardWorld` rejects a generated document of a static map (REQ-BOARD-MAP-05..09).
 - BF-4b: a board has exactly `id`, `mapId` and `cells`. `ServerWorld` owns `background` (saved in `board-cells-v6`), and the opener passes `fogPolicy` to `buildServerWorld`. The board core has no import exceptions (REQ-BOARD-SHAPE-01..02, REQ-BOARD-BG-01, REQ-BOARD-FOG-01..02, REQ-BOARD-FMT-01).
@@ -134,7 +136,7 @@ Roadmap
 - B-3: a cell is `coordinates`, `cellType` and an optional `mapConnector`; the background belongs to the board. `STONE_WALL`, regions, movement blocks and path numbers are gone from cells; generator regions stay in `BoardPlan`, secret-path choices in `entryPuzzle.choices`. Formats: `board-cells-v4`, `srv-quest` version 5.
 - B-2: the board (`boards/`, `map/models/`), its cell building (`board-creator/`) and `board-setup/` import no tokens, Placement, croupier or content; ESLint `import-x/no-restricted-paths` closes all three. Builders take a blueprint or recipe and return the board only, `openBoard` registers it, and `Placement` holds token positions only. Token setup, timed actions with tool wear and the delve simulator last exist at `63ddafa2`; debts are in the journal.
 - B-1: the board is an immutable place without tokens. `Placement` holds ordered stacks, only `Croupier` writes them and mints ids, and the API saves them in `srv-placement` and `srv-croupier`. Chest opening, regrowth and portal flee are off, and all battle code (web + engine) is deleted (last at `f1593dbf`); debts are in the journal.
-- TEST-TAGS: pre-push runs repo-wide lint and typecheck, then the board-hero gate. The gate passes with tagged token-dependent skips until BOARD-AUDIT.
+- TEST-TAGS: pre-push runs repo-wide lint and typecheck, then the pre-push list. The list passes with tagged token-dependent skips until BOARD-AUDIT.
 - WB-1i: world rendering reads server snapshot cells by boardId. The client map model, TileDiff and dirty-tile tracking are gone.
 - WB-1h: the dev board bridge loads behind DEV, recipe preview draws draft cells, and live diagnostics read the matching board snapshot.
 - WB-1g close-out: Return Scroll ignores duplicate USE while pending, reports portal refusals, and removes unused portal FX. REQ-JR-09 is green.
