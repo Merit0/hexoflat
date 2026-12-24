@@ -117,6 +117,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- PORTAL-1: `homeland-gate` and `camping-entrance` stand as tokens and block their cells. `world/token-layout.ts` lists the tokens of a drawing for any kind, the API gives the list to the Croupier each time it opens a board (`withTokensLaidOut`), and drawn tokens are never saved. A door revealed by a step shows after a reload (REQ-GATE-004, 032, 034, 038).
 - TOOL-12: the ring closes when the slot its token came from no longer holds that token, a swap included. The one rule is in `use-map-tool-ring.ts`; `tool-ring/` knows no slots (REQ-TOOL-67).
 - TOOL-11: the ring takes the token that lies in a hand slot. `composables/use-hand-slots.ts` alone says what lies there (the equipped item, else the hand from `tools`); Inventory, the ring and the picture of the hex read it (REQ-TOOL-64..67).
 - TOOL-10: `ENABLED_TOOL_KINDS` is deleted; an actor always has its two hands, and only the Settings toggle switches the ring.

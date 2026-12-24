@@ -5,9 +5,9 @@ import {
   type THexobject,
 } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { cellKeySchema } from '@hexoflat/engine/boards/cell-key';
-import { parseCoordinateKey } from '@hexoflat/engine/utils/hex-utils';
+import { coordinateKey, parseCoordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import { hexobjectKeySchema } from '@hexoflat/engine/content/content-schema';
-import { GameBoards } from '@hexoflat/engine/world/game-boards';
+import { stacksToSave } from '@hexoflat/engine/world/token-layout';
 import type { ServerWorld } from '@hexoflat/engine';
 import { hydrateToken } from '@hexoflat/engine/world/hydrate-token';
 import { SaveDocumentInvalidError } from '@hexoflat/engine/world/save-document-error';
@@ -91,11 +91,14 @@ export async function readSavedStacks(
 export async function writeSavedStacks(
   tx: Tx,
   expeditionId: string,
-  { map }: Pick<ServerWorld, 'map'>,
+  world: Pick<ServerWorld, 'map' | 'locationKey'>,
 ): Promise<void> {
-  const { tokens } = GameBoards.ofBoard(map);
+  const { map } = world;
   const stacks = Object.fromEntries(
-    [...tokens.stacksOn(map)].map(([at, stack]) => [at, stack.map((token) => ({ ...token }))]),
+    stacksToSave(world).map(({ at, tokens }) => [
+      coordinateKey(at),
+      tokens.map((token) => ({ ...token })),
+    ]),
   );
   const placement = await readPlacement(tx, expeditionId);
   const empty = !Object.keys(stacks).length;

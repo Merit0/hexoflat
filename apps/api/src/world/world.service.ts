@@ -84,6 +84,7 @@ import {
   heroSightOf,
   loadWorldDocument,
   saveWorldDocument,
+  withTokensLaidOut,
 } from './world-documents';
 import {
   mapIdsIn,
@@ -335,13 +336,12 @@ async function surfaceWorld(
   if (held) return held;
   const mapId = randomUUID();
   index.surface[locationKey] = mapId;
-  return openBoard(
-    catalogueBoardSource(locationKey, mapId, await expeditionSeed(tx, expeditionId)),
-    {
+  return withTokensLaidOut(
+    openBoard(catalogueBoardSource(locationKey, mapId, await expeditionSeed(tx, expeditionId)), {
       heroId,
       sight: await heroSightOf(tx, heroId),
       game: await expeditionGame(tx, expeditionId),
-    },
+    }),
   );
 }
 
@@ -454,7 +454,9 @@ async function worldFinders(
       (isSurfaceLocation(key) ? worlds.get(index.surface[key] ?? '') : null) ?? null,
     loadById: (mapId) => worlds.get(mapId) ?? null,
     create: (key) =>
-      openBoard(catalogueBoardSource(key, randomUUID(), seed), { heroId, sight, game }),
+      withTokensLaidOut(
+        openBoard(catalogueBoardSource(key, randomUUID(), seed), { heroId, sight, game }),
+      ),
   };
 }
 

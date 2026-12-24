@@ -27,6 +27,12 @@ import { createTestKit, envelope, type TestKit } from './player-test-kit';
 
 const dbAvailable = inject('dbAvailable');
 
+const campDoorOn = (boardId: string) => ({
+  id: `${boardId}:7:4`,
+  kind: 'homeland-gate',
+  coordinates: { columnIndex: 7, rowIndex: 4 },
+});
+
 function waitFor<T = unknown>(socket: ClientSocket, event: string): Promise<T> {
   return new Promise((resolve) => socket.once(event, (payload: T) => resolve(payload)));
 }
@@ -200,6 +206,7 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
     expect(typeof serverNowMs).toBe('number');
     expect(map.locationKey).toBe('camping');
     expect(map.tokens).toEqual([
+      campDoorOn(map.boardId),
       { id: heroId, kind: 'hero', coordinates: answer.hero.coordinates },
     ]);
   });
@@ -270,7 +277,10 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
       expect(await world.snapshot(userId, heroId)).toMatchObject({
         locationKey: 'camping',
         boardId: state.presence!.mapId,
-        tokens: [{ kind: 'hero', coordinates: state.presence!.coordinates }],
+        tokens: [
+          campDoorOn(state.presence!.mapId),
+          { kind: 'hero', coordinates: state.presence!.coordinates },
+        ],
       });
       expect(await readServerDocument(kit.db, expeditionId, worldDocumentKey(lost))).toBeNull();
       const index = await readServerDocument(kit.db, expeditionId, 'srv-index');

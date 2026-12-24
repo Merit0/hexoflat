@@ -1,3 +1,7 @@
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 
-export const ENABLED_TOKEN_KINDS: ReadonlySet<THexobjectKey> = new Set([HEXOBJECT_KEYS.HERO]);
+export const ENABLED_TOKEN_KINDS: ReadonlySet<THexobjectKey> = new Set([
+  HEXOBJECT_KEYS.HERO,
+  HEXOBJECT_KEYS.HOMELAND_GATE,
+  HEXOBJECT_KEYS.CAMPING_ENTRANCE,
+]);

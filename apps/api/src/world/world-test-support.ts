@@ -8,6 +8,8 @@ import { applyEffectsCommand } from '@hexoflat/engine/effects/apply-effects';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { ISerializedHexTile } from '@hexoflat/engine/map/models/hex-map-model';
 import { boardFromJson, GameBoards } from '@hexoflat/engine/world/game-boards';
+import { tokenLayoutOf } from '@hexoflat/engine/world/token-layout';
+import { ENABLED_TOKEN_KINDS } from '@hexoflat/engine/world/enabled-token-kinds';
 import { restoreStacks } from '@hexoflat/engine/world/restore-placement';
 import { refuseMissingCell, restoreExplored } from '@hexoflat/engine/world/saved-board';
 import { savedBoardOf } from '@hexoflat/engine/world/saved-board-test-setup';
@@ -68,10 +70,15 @@ export async function findStoredWorld(
     if (!header) return null;
     const stacks = await readSavedStacks(tx, expeditionId, mapId);
     const explored = await readExploredKeys(tx, expeditionId, mapId);
-    return openBoard(
+    const game = testGame();
+    const world = openBoard(
       { kind: 'STORED', document: header.document, stacks, explored },
-      { heroId: 'test-reader', sight: NO_GEAR, game: testGame() },
+      { heroId: 'test-reader', sight: NO_GEAR, game },
     );
+    for (const { at, token } of tokenLayoutOf(world))
+      if (ENABLED_TOKEN_KINDS.has(token.hexobjectKey))
+        game.croupier.restoreToken(world.map, at, token);
+    return world;
   });
 }
 

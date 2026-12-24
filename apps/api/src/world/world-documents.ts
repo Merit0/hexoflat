@@ -10,6 +10,10 @@ import { isSurfaceLocation } from '@hexoflat/engine/registry/location-key';
 import type { HeroSight } from '@hexoflat/engine/world/hero-sight';
 import { ENABLED_TOKEN_KINDS } from '@hexoflat/engine/world/enabled-token-kinds';
 import type { Presence } from '@hexoflat/engine/aggregates/progress-state';
+import { requireArrival } from '@hexoflat/engine/world/board-arrival';
+import { arrivalCellAt } from '@hexoflat/engine/world/cell-entry';
+import { tokenLayoutOf } from '@hexoflat/engine/world/token-layout';
+import { boardCellsWithTokens } from '@hexoflat/engine/world/token-commands';
 import { GameBoards } from '@hexoflat/engine/world/game-boards';
 import { requireWorldDocumentFormat } from '@hexoflat/engine/world/static-board-document';
 import { BOARD_WORLD_FORMAT } from '@hexoflat/engine/world/world-document-format';
@@ -111,6 +115,31 @@ export async function saveWorldDocument(tx: Tx, expeditionId: string, world: Ser
   );
 }
 
+function layTokens(world: ServerWorld): void {
+  const { map } = world;
+  const { croupier } = GameBoards.ofBoard(map);
+  for (const { at, token } of tokenLayoutOf(world)) {
+    const placement = croupier.restoreToken(map, at, token);
+    if ('code' in placement && placement.code === 'TOKEN_CELL_TAKEN')
+      throw new SaveDocumentInvalidError(
+        worldDocumentKey(map.id),
+        new Error(`drawn token ${token.id} finds its cell taken`),
+      );
+  }
+}
+
+export function withTokensLaidOut(world: ServerWorld): ServerWorld {
+  layTokens(world);
+  const { map, returnHex } = world;
+  if (returnHex)
+    world.returnHex = requireArrival(
+      arrivalCellAt(boardCellsWithTokens(map), returnHex),
+      'BOARD_ENTRY',
+      world,
+    );
+  return world;
+}
+
 export async function loadWorldDocument(
   tx: Tx,
   input: {
@@ -128,15 +157,17 @@ export async function loadWorldDocument(
     const game = await expeditionGame(tx, input.expeditionId);
     const stacks = await readSavedStacks(tx, input.expeditionId, input.mapId);
     const explored = await readExploredKeys(tx, input.expeditionId, input.mapId);
-    return openBoard(
-      { kind: 'STORED', document, stacks, explored },
-      {
-        heroId: input.heroId,
-        sight,
-        warn: (message) => logger.warn(message),
-        game,
-        presence: input.presence,
-      },
+    return withTokensLaidOut(
+      openBoard(
+        { kind: 'STORED', document, stacks, explored },
+        {
+          heroId: input.heroId,
+          sight,
+          warn: (message) => logger.warn(message),
+          game,
+          presence: input.presence,
+        },
+      ),
     );
   }
   if (!isSurfaceLocation(stale.locationKey)) {
@@ -146,18 +177,20 @@ export async function loadWorldDocument(
   logger.warn(
     `Stale world ${stale.mapId} (${stale.locationKey}, content version ${String(stale.found)}) replaced by a fresh map`,
   );
-  const fresh = openBoard(
-    catalogueBoardSource(
-      stale.locationKey,
-      stale.mapId,
-      await expeditionSeed(tx, input.expeditionId),
+  const fresh = withTokensLaidOut(
+    openBoard(
+      catalogueBoardSource(
+        stale.locationKey,
+        stale.mapId,
+        await expeditionSeed(tx, input.expeditionId),
+      ),
+      {
+        heroId: input.heroId,
+        sight,
+        game: await expeditionGame(tx, input.expeditionId),
+        presence: input.presence,
+      },
     ),
-    {
-      heroId: input.heroId,
-      sight,
-      game: await expeditionGame(tx, input.expeditionId),
-      presence: input.presence,
-    },
   );
   await saveWorldDocument(tx, input.expeditionId, fresh);
   return fresh;
