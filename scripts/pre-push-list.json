@@ -137,10 +137,11 @@
         "src/tool-ring/tool-ring.test.ts",
         "src/tool-ring/use-tool-ring-input.test.ts",
         "src/composables/use-map-tool-ring.test.ts",
+        "src/composables/use-hand-slots.test.ts",
         "src/a-game-scenes/inventory-scene/components/equip-token-use.test.ts"
       ],
       "e2e": {
-        "hook": ["E2E-TOOL-01", "E2E-TOOL-02", "E2E-TOOL-03"],
+        "hook": ["E2E-TOOL-01", "E2E-TOOL-02", "E2E-TOOL-03", "E2E-TOOL-04"],
         "full": []
       }
     }

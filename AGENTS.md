@@ -117,13 +117,14 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- TOOL-11: the ring takes the token that lies in a hand slot. `composables/use-hand-slots.ts` alone says what lies there (the equipped item, else the hand from `tools`); Inventory, the ring and the picture of the hex read it (REQ-TOOL-64..67).
 - TOOL-10: `ENABLED_TOOL_KINDS` is deleted; an actor always has its two hands, and only the Settings toggle switches the ring.
-- TOOL-9: the ring keeps only the id and the cell of the tool that is out; its data is read by that id from the current `tools`, and a tool that leaves the list does not come back by itself (REQ-TOOL-60..62).
+- TOOL-9: the ring keeps only the id and the cell of the tool that is out; its picture is read by that id from the two hand slots, and a tool that leaves them does not come back by itself (REQ-TOOL-60..62).
 - TOOL-8: the ring is web state like the mouse pointer: no request, nothing saved. The server gives only `tools`; a hand is never on a board, a token has no level, and saves are `placement-v1` again (`placement-v2` is refused). The server ring last exists at `e0a50d4b` (REQ-TOOL-57..59).
 - TOOL-7: a dev toggle in Settings (`toolRingEnabled`) switches the ring, not the hands. Only `use-map-tool-ring.ts` reads it; a tool on the map goes at once (REQ-TOOL-51..53, 55).
 - TOOL-5: the Croupier accepts a token by its own kind (`ENABLED_TOKEN_KINDS`), never by its group; a taken tool closes an open step question (REQ-TOOL-42, 44, 45).
 - TOOL-3b: the wheel over the board or USE on a hand in Inventory puts the hand on the map; the pointer moves it, Esc or "-" puts it back. `apps/web/src/tool-ring/` holds the state, `use-map-tool-ring` connects it to the map screen (REQ-TOOL-31, 33..38).
-- TOOL-2c: the hero always has two hands, one per hand slot (`<actorTokenId>:hand:<slot>`, `HAND_SLOTS`), and `tools` lists them as `{ id, kind, slot }`. A hand is not an inventory item; Inventory draws it from the snapshot (REQ-TOOL-01, 29, 30).
+- TOOL-2c: the hero always has two hands, one per hand slot (`<actorTokenId>:hand:<slot>`, `HAND_SLOTS`), and `tools` lists them as `{ id, kind, slot }`. A hand is not an inventory item; its data comes from the snapshot (REQ-TOOL-01, 29, 30).
 - TOOL-2b: the web keeps no hand state. `hero-tool-store`, `use-stop-tool-when-unequipped` and the `stopTool` and `clearResolvedActions` effects last exist at `0aa2edd8`; `WorldEffect` is only `log`. The hand is back since TOOL-3b (REQ-TOOL-06, 07, 24).
 - TOOL-2a: banner messages live in `stores/banner-message-store.ts`, which knows no tool. The store owns the 3 seconds of a message, a new message starts them again, and `action-alert-banner` only shows it (REQ-BANNER-01..04).
 - TOOL-3a: `tokenEvents` use the snapshot visibility, and a refused hero move leaves the hero in place (REQ-TOOL-20). Its server ring is deleted by TOOL-8.

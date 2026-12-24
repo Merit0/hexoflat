@@ -8,7 +8,7 @@ const AROUND = getHexNeighbors(HERO);
 const GRID = Array.from({ length: 25 }, (_, index) => ({
   coordinates: { columnIndex: index % 5, rowIndex: Math.floor(index / 5) },
 }));
-const TOOLS = ['lamp', 'rope', 'horn'].map((kind) => ({ id: `actor:${kind}`, kind }));
+const TOOLS = ['lamp', 'rope', 'horn'].map((name) => ({ id: `actor:${name}` }));
 
 let scope: EffectScope | null = null;
 
@@ -65,7 +65,7 @@ describe('REQ-TOOL-31 taking and turning a tool', () => {
     ring.aim(AROUND[1]);
     ring.place(TOOLS[1].id);
 
-    expect(ring.shown.value).toEqual({ toolId: TOOLS[0].id, kind: 'lamp', cell: AROUND[0] });
+    expect(ring.shown.value).toEqual({ toolId: TOOLS[0].id, cell: AROUND[0] });
   });
 
   it('places the named tool on the first cell, or on the cell of the tool it replaces', () => {

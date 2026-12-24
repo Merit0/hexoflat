@@ -125,7 +125,7 @@ export class HeroInventoryComponent extends BaseComponent {
   }
 
   async verifyHandInSlot(slot: EquipSlot): Promise<void> {
-    const hand = new RegExp(`^equip-token-.+:hand:${slot}$`);
+    const hand = new RegExp(`^equip-token-(?!use-button).+:hand:${slot}$`);
     await expect(this.equipSlot(slot).getByTestId(hand)).toBeVisible();
   }
 

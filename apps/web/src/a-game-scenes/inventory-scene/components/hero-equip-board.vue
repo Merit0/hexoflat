@@ -44,15 +44,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { calcHexPixelPosition } from '@hexoflat/engine/utils/hex-utils';
-import { contentKey } from '@hexoflat/engine/content/content-keys';
-import { getPrototype } from '@hexoflat/engine';
 import {
   equipSlotKey,
   useHeroInventoryStore,
   type InventoryItem,
   type TEquipSlot,
 } from '@/stores/hero-inventory-store';
-import { useWorldMapStore } from '@/stores/world-map-store';
+import { useHandSlots } from '@/composables/use-hand-slots';
 import { inventoryDragState } from '@/composables/use-inventory-drag';
 import EquipToken from '@/a-game-scenes/inventory-scene/components/equip-token.vue';
 import { resolveEquipCompatibility } from '@hexoflat/engine/utils/inventory/equip-compatibility';
@@ -63,7 +61,6 @@ const EQUIP_SLOTS: TEquipSlot[] = ['weapon', 'shield', 'armor', 'gloves', 'helm'
 const emit = defineEmits<{ 'open-hero': [] }>();
 
 const inventoryStore = useHeroInventoryStore();
-const worldStore = useWorldMapStore();
 
 const BASE_HEX_SIZE = 110;
 const HEX_SCALE = 1.3;
@@ -171,28 +168,13 @@ function dragStateClass(id: TEquipSlot) {
 
 const equippedItems = computed(() => inventoryStore.equippedItems);
 
-const handBySlot = computed(
-  () =>
-    new Map<TEquipSlot, InventoryItem>(
-      worldStore.snapshot?.tools.map(({ id, kind, slot }) => {
-        const key = contentKey(kind);
-        return [
-          slot,
-          {
-            id,
-            key,
-            type: getPrototype(key).groupType,
-            amount: 1,
-            slotKey: equipSlotKey(slot),
-            isNew: false,
-          },
-        ];
-      }),
-    ),
-);
+const handSlots = useHandSlots();
 
 function slotToken(slot: TEquipSlot): InventoryItem | null {
-  return equippedItems.value[slot] ?? handBySlot.value.get(slot) ?? null;
+  return (
+    handSlots.value.find(({ slotKey }) => slotKey === equipSlotKey(slot)) ??
+    equippedItems.value[slot]
+  );
 }
 
 const bleed = 10;

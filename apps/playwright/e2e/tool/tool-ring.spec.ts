@@ -4,8 +4,10 @@ import { ReloadCampingMapFeature } from '@features/world/reload-camping-map.feat
 import { SwitchHeroBoardTabFeature } from '@features/world/switch-hero-board-tab.feature';
 import { MoveHeroFeature } from '@features/world/move-hero.feature';
 import { ToolRingFeature } from '@features/world/tool-ring.feature';
+import { SwapHandsFeature } from '@features/world/swap-hands.feature';
 import { VerifyHeroPositionFeature } from '@features/world/verify-hero-position.feature';
 import { VerifyInventoryFeature } from '@features/world/verify-inventory.feature';
+import { HexobjectKeys } from '@config/test-data';
 
 test.describe('tool ring', { tag: ['@tool'] }, () => {
   test('E2E-TOOL-01 the wheel takes the hand, the pointer moves it, Escape puts it back', async () => {
@@ -52,5 +54,14 @@ test.describe('tool ring', { tag: ['@tool'] }, () => {
 
     await ring.verifyIsPutBack();
     await new MoveHeroFeature().stepTo(other);
+  });
+
+  test('E2E-TOOL-04 USE shows the item of its slot on the map and the wheel switches to the other hand', async () => {
+    const ring = new ToolRingFeature();
+    await new SwapHandsFeature().openCampHolding({ weapon: HexobjectKeys.sword });
+    const [, other] = await ring.chooseTwoSides();
+
+    await ring.useItemFromInventory(HexobjectKeys.sword);
+    await ring.switchWithWheelTo('shield', other);
   });
 });

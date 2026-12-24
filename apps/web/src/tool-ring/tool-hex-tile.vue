@@ -22,14 +22,12 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { getPrototype } from '@hexoflat/engine';
-import { contentKey } from '@hexoflat/engine/content/content-keys';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { calcHexPixelPosition, coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 
 const props = defineProps<{
   toolId: string;
-  kind: string;
+  sprite: string | null;
   cell: Readonly<IHexCoordinates>;
   hero: Readonly<IHexCoordinates> | null;
   tileWidth: number;
@@ -43,7 +41,7 @@ const pixelOf = (coordinates: Readonly<IHexCoordinates>) =>
 const position = computed(() => pixelOf(props.cell));
 const isLeftOfHero = computed(() => !!props.hero && position.value.x < pixelOf(props.hero).x);
 const iconStyle = computed(() => ({
-  backgroundImage: `url("${getPrototype(contentKey(props.kind)).spritePath}")`,
+  backgroundImage: props.sprite ? `url("${props.sprite}")` : 'none',
 }));
 </script>
 

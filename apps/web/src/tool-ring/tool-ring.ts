@@ -8,7 +8,7 @@ export interface RingBoard {
   readonly boardId: string;
   readonly hero: Cell | null;
   readonly cells: readonly { readonly coordinates: Cell }[];
-  readonly tools: readonly { readonly id: string; readonly kind: string }[];
+  readonly tools: readonly { readonly id: string }[];
 }
 
 interface ToolRingPorts {
@@ -38,8 +38,7 @@ export function createToolRing({ board, inputAllowed }: ToolRingPorts) {
   });
   const shown = computed(() => {
     const out = spot.value;
-    const tool = tools.value.find(({ id }) => id === out?.toolId);
-    return out && tool ? { ...out, kind: tool.kind } : null;
+    return tools.value.some(({ id }) => id === out?.toolId) ? out : null;
   });
 
   const isPlace = (cell: Cell) =>

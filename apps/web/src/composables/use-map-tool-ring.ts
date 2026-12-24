@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, onMounted, provide, watch } from 'vue';
 import { closeEffortStep, effortQuestion } from '@/composables/use-effort-step';
+import { useHandSlots } from '@/composables/use-hand-slots';
 import { inventoryDragState } from '@/composables/use-inventory-drag';
 import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
@@ -19,6 +20,7 @@ export function useMapToolRing(): ToolRing {
   const trader = useTraderStore();
   const overlay = useOverlayStore();
   const settings = useUiSettingsStore();
+  const handSlots = useHandSlots();
   const isRingOn = computed(() => !import.meta.env.DEV || settings.toolRingEnabled);
 
   const isPanelOpen = computed(
@@ -33,7 +35,9 @@ export function useMapToolRing(): ToolRing {
 
   const ring = createToolRing({
     board: computed(() =>
-      isRingOn.value && world.snapshot ? { ...world.snapshot, hero: world.heroCell } : null,
+      isRingOn.value && world.snapshot
+        ? { ...world.snapshot, hero: world.heroCell, tools: handSlots.value }
+        : null,
     ),
     inputAllowed: computed(() => !hero.isHeroMoving && !isPanelOpen.value),
   });

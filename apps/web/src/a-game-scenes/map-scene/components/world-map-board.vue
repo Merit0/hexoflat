@@ -16,6 +16,7 @@
         <tool-hex-tile
           v-if="shownTool"
           v-bind="shownTool"
+          :sprite="shownSprite"
           :hero="heroCell"
           :tile-width="screenTileSize.w"
           :tile-height="screenTileSize.h"
@@ -38,10 +39,12 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useWorldCellClick } from '@/composables/use-board-crossing';
+import { useHandSlots } from '@/composables/use-hand-slots';
 import { askEffortStep } from '@/composables/use-effort-step';
 import { heroCellOn, type BoardSnapshot, type ReachTree } from '@/services/world/board-snapshot';
 import { tileWorldCenter, worldToScreen, type BoardFrame } from '@/render/board-camera';
 import { activeDelveLevel } from '@/services/delves/delve-projection';
+import { itemLook } from '@/render/token-look';
 import { useHexBoard } from '@/render/use-hex-board';
 import { useBoardCamera } from '@/composables/use-board-camera';
 import { getActivePinia } from 'pinia';
@@ -63,6 +66,11 @@ const hero = useHeroStore();
 const requestStep = useWorldCellClick(askEffortStep);
 const ring = useToolRing();
 const { shown: shownTool } = ring;
+const handSlots = useHandSlots();
+const shownSprite = computed(() => {
+  const token = handSlots.value.find(({ id }) => id === shownTool.value?.toolId);
+  return token ? itemLook(token).sprite : null;
+});
 const heroCell = computed(() => heroCellOn(props.snapshot));
 const NO_REACH: ReachTree = new Map();
 const drawnBoard = computed(() =>

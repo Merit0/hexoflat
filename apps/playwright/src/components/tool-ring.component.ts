@@ -41,9 +41,13 @@ export class ToolRingComponent extends BaseComponent {
   }
 
   async verifyHandIsOut(slot: HandSlot): Promise<void> {
+    await this.verifyIsOut(new RegExp(`:hand:${slot}$`));
+  }
+
+  async verifyIsOut(toolId: string | RegExp): Promise<void> {
     await expect(this.toolHex).toHaveCount(1);
     await expect(this.toolHex).toBeVisible();
-    await expect(this.toolHex).toHaveAttribute('data-tool-id', new RegExp(`:hand:${slot}$`));
+    await expect(this.toolHex).toHaveAttribute('data-tool-id', toolId);
   }
 
   async verifyStandsOn(cell: TestHexCoordinates): Promise<void> {

@@ -31,6 +31,23 @@ export class ToolRingFeature extends BaseFeature {
     });
   }
 
+  async useItemFromInventory(itemKey: string): Promise<void> {
+    await this.step(`Press USE on "${itemKey}" in Inventory`, async () => {
+      const itemId = await this.campingMap.inventory.getItemIdByKey(itemKey);
+      await this.campingMap.inventory.useEquippedItem(itemId);
+      await this.campingMap.toolRing.verifyIsOut(itemId);
+    });
+  }
+
+  async switchWithWheelTo(slot: HandSlot, near: TestHexCoordinates): Promise<void> {
+    await this.step(`Switch to the "${slot}" hand with the mouse wheel`, async () => {
+      await this.campingMap.hexBoard.hoverTile(near);
+      await this.campingMap.toolRing.turnWheel();
+      await this.campingMap.toolRing.verifyHandIsOut(slot);
+      await this.campingMap.toolRing.verifyStandsOn(near);
+    });
+  }
+
   async pointAt(cell: TestHexCoordinates): Promise<void> {
     await this.step('Point at a hex beside the hero and see the hand there', async () => {
       await this.campingMap.hexBoard.hoverTile(cell);
