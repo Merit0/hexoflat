@@ -5,8 +5,6 @@ import type { TestHexCoordinates } from '@framework/test-api';
 
 export type HandSlot = 'weapon' | 'shield';
 
-const RETURN_TIMEOUT_MS = 30_000;
-
 export class ToolRingComponent extends BaseComponent {
   private get toolHex() {
     return this.page.getByTestId('tool-hex-tile');
@@ -50,22 +48,6 @@ export class ToolRingComponent extends BaseComponent {
 
   async verifyStandsOn(cell: TestHexCoordinates): Promise<void> {
     await expect(this.toolHex).toHaveAttribute('data-cell', coordinateKey(cell));
-  }
-
-  waitForReturnAfterLoad(): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(
-        () => reject(new Error('The loaded page sent no TOOL_RETURN.')),
-        RETURN_TIMEOUT_MS,
-      );
-      this.page.on('websocket', (socket) =>
-        socket.on('framesent', ({ payload }) => {
-          if (!payload.toString().includes('TOOL_RETURN')) return;
-          clearTimeout(timer);
-          resolve();
-        }),
-      );
-    });
   }
 
   async verifyIsPutBack(): Promise<void> {

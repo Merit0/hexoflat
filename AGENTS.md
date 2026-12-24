@@ -117,7 +117,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
-- TOOL-3b: the wheel over the board or USE on a hand in Inventory puts the hand on the map; the pointer moves it, Esc or "-" puts it back. `apps/web/src/tool-ring/` holds only the wanted cell and sends one request at a time, the snapshot is the truth; `use-map-tool-ring` connects it to the map screen (REQ-TOOL-31..38).
+- TOOL-3b: the wheel over the board or USE on a hand in Inventory puts the hand on the map; the pointer moves it, Esc or "-" puts it back. `apps/web/src/tool-ring/` holds only the wanted cell and sends one request at a time, the snapshot is the truth, and any refusal fetches a fresh one; `use-map-tool-ring` connects it to the map screen (REQ-TOOL-31..40).
 - TOOL-2c: the hero always has two hands, one per hand slot (`<actorTokenId>:hand:<slot>`, `HAND_SLOTS`), and `tools` lists them as `{ id, kind, slot }`. A hand is not an inventory item; Inventory draws it from the snapshot (REQ-TOOL-01, 28..30).
 - TOOL-2b: the web keeps no hand state. `hero-tool-store`, `use-stop-tool-when-unequipped` and the `stopTool` and `clearResolvedActions` effects last exist at `0aa2edd8`; `WorldEffect` is only `log`. The hand is back since TOOL-3b (REQ-TOOL-06, 07, 24).
 - TOOL-2a: banner messages live in `stores/banner-message-store.ts`, which knows no tool. The store owns the 3 seconds of a message, a new message starts them again, and `action-alert-banner` only shows it (REQ-BANNER-01..04).

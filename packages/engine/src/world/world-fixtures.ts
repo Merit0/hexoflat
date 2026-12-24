@@ -16,7 +16,9 @@ import type { BoardCell } from '../boards/board-queries';
 import { gameDayAt } from '../game-day/game-day';
 import { asSquad, squadsSeeing } from '../squads/squad-state';
 import type { ServerWorld } from './server-world';
+import { occupiesCell } from './actor-stand';
 import { tokenIdOn, tokenOn } from './token-commands';
+import { TokenRegistry } from './token-registry';
 import { heroCellOf } from './hero-presence';
 
 const KNOWN_KEYS = new Set<string>(Object.values(HEXOBJECT_KEYS));
@@ -125,10 +127,15 @@ function routeToHex(
 function findTokens(world: ServerWorld, key: string): WorldFixtureResult | null {
   const at = heroCellOf(world);
   if (!at) return null;
+  const tokens = TokenRegistry.required(world.map);
+  const stackOn = (tile: BoardCell) => tokens.stackAt(world.map, tile.coordinates);
   const found = world.map.cells.flatMap((tile) => {
     const { coordinates } = tile;
-    const hexobject = tokenOn(world.map, tile);
-    return hexobject?.hexobjectKey === key
+    const hexobject = [
+      tokenOn(world.map, tile),
+      ...stackOn(tile).filter((token) => !occupiesCell(token)),
+    ].find((token) => token?.hexobjectKey === key);
+    return hexobject
       ? [
           {
             coordinates: { ...coordinates },

@@ -4,13 +4,13 @@ import { createPinia, setActivePinia } from 'pinia';
 import type { BoardId } from '@hexoflat/engine/boards/board-id';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
+import { apiClient } from '@/api/client';
 import { i18n } from '@/i18n';
 import WorldMapBoard from '@/a-game-scenes/map-scene/components/world-map-board.vue';
 import { effortQuestion } from '@/composables/use-effort-step';
 import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import * as inventorySync from '@/services/inventory/inventory-sync';
 import { refusedWorldCommand } from '@/services/inventory/world-command-result';
-import { rememberServerWorld } from '@/services/player/world-sync';
 import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
@@ -18,7 +18,12 @@ import { useHeroStore } from '@/stores/hero-store';
 import { useOverlayStore } from '@/stores/overlay-store';
 import { useTraderStore } from '@/stores/trader-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
-import { fakeBoardSnapshot, fakeStandIn, seedFakeSession } from '@/test-support/fake-session';
+import {
+  fakeBoardSnapshot,
+  fakeStandAt,
+  fakeWorldSnapshot,
+  seedFakeSession,
+} from '@/test-support/fake-session';
 import type { ToolRing } from '@/tool-ring/tool-ring';
 import { useMapToolRing } from './use-map-tool-ring';
 
@@ -32,6 +37,8 @@ vi.mock('@/render/use-hex-board', () => ({
   useHexBoard: (options: typeof board) => Object.assign(board, options),
 }));
 
+const HERO_CELL = { columnIndex: 9, rowIndex: 7 };
+
 type Sent = { type: string; payload: Record<string, unknown> };
 let app: App;
 let host: HTMLElement;
@@ -39,6 +46,7 @@ let ring: ToolRing;
 let sent: Sent[];
 let refuseWith: string | null;
 let gate: Promise<void>;
+let serverHand: { id: string; coordinates: IHexCoordinates } | null;
 
 const toolHexes = () => host.querySelectorAll<HTMLElement>('[data-testid="tool-hex-tile"]');
 const typesSent = () => sent.map(({ type }) => type);
@@ -56,6 +64,10 @@ function answerTool({ type, payload }: Sent): inventorySync.WorldCommandResult {
     type: 'TOKEN_REMOVED' as const,
     payload: { tokenId: out.id, boardId: mapId, at: out.coordinates },
   };
+  serverHand =
+    type === 'TOOL_PLACE'
+      ? { id: payload.toolId as string, coordinates: payload.cell as IHexCoordinates }
+      : null;
   const placed = type === 'TOOL_PLACE' && {
     type: 'TOKEN_PLACED' as const,
     payload: {
@@ -76,8 +88,7 @@ async function mount(prepare?: () => void) {
   const pinia = createPinia();
   setActivePinia(pinia);
   seedFakeSession('hero-1', { will: 20 });
-  fakeStandIn('camping');
-  rememberServerWorld(fakeBoardSnapshot('camping'));
+  fakeStandAt('camping', HERO_CELL);
   const world = useWorldMapStore();
   const send = inventorySync.sendWorldCommand;
   vi.spyOn(inventorySync, 'sendWorldCommand').mockImplementation(async (type, payload) => {
@@ -85,6 +96,13 @@ async function mount(prepare?: () => void) {
     if (!type.startsWith('TOOL_')) return send(type, payload);
     await gate;
     return answerTool({ type, payload });
+  });
+  vi.mocked(apiClient.get).mockImplementation(() => {
+    const served = fakeWorldSnapshot() as { tokens: unknown[]; reach: unknown[] };
+    const answer = serverHand
+      ? { ...served, reach: [], tokens: [...served.tokens, { ...serverHand, kind: 'hand' }] }
+      : served;
+    return Promise.resolve(answer as never);
   });
   world.goToLocation('camping');
   prepare?.();
@@ -108,6 +126,7 @@ function pressEscape() {
 beforeEach(() => {
   sent = [];
   refuseWith = null;
+  serverHand = null;
   gate = Promise.resolve();
 });
 afterEach(() => {
@@ -232,6 +251,38 @@ it('REQ-TOOL-32 a refusal shows the banner and returns the hex to the snapshot c
 
   expect(ring.shown.value?.cell).toEqual(near[0]);
   expect(useBannerMessageStore().text).toContain('TOOL_CELL_NOT_IN_RING');
+});
+
+it('REQ-TOOL-39 a refusal with an empty server ring removes the hex and a click walks', async () => {
+  const { world, near } = await mount();
+  const target = walkTarget(world);
+  ring.takeNext(near[0]);
+  await idle();
+  expect(toolHexes()).toHaveLength(1);
+  serverHand = null;
+  refuseWith = 'TOOL_RING_EMPTY';
+
+  pressEscape();
+  await idle();
+
+  expect(toolHexes()).toHaveLength(0);
+  board.onCellClick(target);
+  await vi.waitFor(() => expect(world.heroCell).toMatchObject(target));
+  expect(typesSent()).toEqual(['TOOL_PLACE', 'TOOL_RETURN', 'WORLD_MOVE_TO']);
+});
+
+it('REQ-TOOL-40 a refusal stands the hex on the cell where the server has the hand', async () => {
+  const { hand, near } = await mount();
+  ring.takeNext(near[0]);
+  await idle();
+  serverHand = { id: hand, coordinates: near[3] };
+  refuseWith = 'TOOL_CELL_NOT_IN_RING';
+
+  ring.aim(near[1]);
+  await idle();
+
+  expect(toolHexes()).toHaveLength(1);
+  expect(toolHexes()[0].dataset.cell).toBe(`${near[3].columnIndex}:${near[3].rowIndex}`);
 });
 
 describe('REQ-TOOL-35 reload and board change', () => {

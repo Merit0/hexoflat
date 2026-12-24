@@ -1,6 +1,5 @@
 import { BaseFeature } from '@framework/base-feature';
 import { CampingMapPage } from '@pages/camping-map.page';
-import { ReloadCampingMapFeature } from '@features/world/reload-camping-map.feature';
 import type { HandSlot } from '@components/tool-ring.component';
 import type { TestHexCoordinates } from '@framework/test-api';
 
@@ -78,12 +77,9 @@ export class ToolRingFeature extends BaseFeature {
     );
   }
 
-  async reloadWithHandOnMap(): Promise<void> {
-    await this.step('Reload the page and see the app return the hand the server kept', async () => {
-      await Promise.all([
-        this.campingMap.toolRing.waitForReturnAfterLoad(),
-        new ReloadCampingMapFeature().reload(),
-      ]);
-    });
+  async verifyHandsOnServerBoard(count: number): Promise<void> {
+    await this.step(`Verify the server has ${count} hands on the board`, () =>
+      this.campingMap.hexBoard.verifyServerTileCountWithKey('hand', count),
+    );
   }
 }

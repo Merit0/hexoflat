@@ -46,7 +46,9 @@ export function useMapToolRing(): ToolRing {
       return;
     }
     world.applyWorldResult(result);
-    if (!result.ok) showStepRefusal(result.code);
+    if (result.ok) return;
+    showStepRefusal(result.code);
+    await world.refetchWorld();
   }
 
   const ring = createToolRing({

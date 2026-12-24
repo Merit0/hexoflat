@@ -12,7 +12,7 @@
 
 ## Tool ring on the world board (TOOL-3b)
 
-- `tool-ring/tool-ring.ts` knows only a board (`hero`, `cells`, `tools`, `tokens`), a flag `inputAllowed` and `send`. It keeps the wanted place and shows it at once; the settle loop sends one command at a time and the latest wish wins. After a refusal the snapshot place shows again. It has four actions: `takeNext(near)`, `place(toolId)`, `aim(cell)`, `putBack()`.
+- `tool-ring/tool-ring.ts` knows only a board (`hero`, `cells`, `tools`, `tokens`), a flag `inputAllowed` and `send`. It keeps the wanted place and shows it at once; the settle loop sends one command at a time and the latest wish wins. After any refusal `send` awaits `world.refetchWorld()`, and the ring shows the fresh snapshot; there is no case per code. It has four actions: `takeNext(near)`, `place(toolId)`, `aim(cell)`, `putBack()`.
 - `composables/use-map-tool-ring.ts` is the only connection to the game: snapshot, blockers, `sendWorldCommand`, banner refusals, Escape. ESLint forbids game imports in `tool-ring/` and ring imports in the walk and the renderer (REQ-TOOL-38).
 - A new tool kind needs no change in `tool-ring/`: it comes in the snapshot `tools`.
 - While a tool is out, `clickCell` in `world-map-board.vue` gives the click to the ring. After put back, a click waits for `ring.settled()`, so `TOOL_RETURN` reaches the server before `WORLD_MOVE_TO`.
