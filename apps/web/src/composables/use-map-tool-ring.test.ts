@@ -340,20 +340,54 @@ describe('REQ-TOOL-60 the tool on the map is the tool of its slot', () => {
     expect(pictureOf(hex)).not.toBe(before);
     expect(pictureOf(slotOf(hand)!)).toContain('pickaxe');
   });
+});
 
-  it('empties the ring when the id leaves the list', async () => {
+describe('REQ-TOOL-62 the ring and the list of tools', () => {
+  it('closes when its id leaves, the hero walks, and the returned id stays in its slot', async () => {
     const { world, hand, near } = await mount();
+    const slot = () => host.querySelector(`[data-testid="equip-token-${hand}"]`);
+    const target = walkTarget(world);
     ring.takeNext(near[0]);
     await nextTick();
     expect(toolHexes()).toHaveLength(1);
-    const snapshot = world.snapshot!;
-    const tools = snapshot.tools.filter(({ id }) => id !== hand);
+    expect(board.snapshot.value?.reach.size).toBe(0);
+    const full = world.snapshot!;
+    const tools = full.tools.filter(({ id }) => id !== hand);
+    expect(tools).not.toHaveLength(0);
 
-    world.swapMap({ kind: 'updated', served: { ...snapshot, tools } });
+    world.swapMap({ kind: 'updated', served: { ...full, tools } });
     await nextTick();
-
     expect(toolHexes()).toHaveLength(0);
-    expect(slotOf(hand)).toBeNull();
+    expect(slot()).toBeNull();
+    expect(board.snapshot.value?.reach.size).toBeGreaterThan(0);
+
+    world.swapMap({ kind: 'updated', served: full });
+    await nextTick();
+    expect(slot()).not.toBeNull();
+    expect(toolHexes()).toHaveLength(0);
+
+    world.swapMap({ kind: 'updated', served: { ...full, tools } });
+    await nextTick();
+    board.onCellClick(target);
+    await vi.waitFor(() => expect(world.heroCell).toMatchObject(target));
+    expect(sent).toEqual(['WORLD_MOVE_TO']);
+  });
+
+  it('keeps the tool out on its cell when only the other slot changes', async () => {
+    const { world, hand, near } = await mount();
+    ring.takeNext(near[2]);
+    await nextTick();
+    const full = world.snapshot!;
+
+    for (const tools of [full.tools.filter(({ id }) => id === hand), full.tools]) {
+      world.swapMap({ kind: 'updated', served: { ...full, tools } });
+      await nextTick();
+      expect(toolHexes()).toHaveLength(1);
+      expect(toolHexes()[0].dataset).toMatchObject({
+        toolId: hand,
+        cell: coordinateKey(near[2]),
+      });
+    }
   });
 });
 

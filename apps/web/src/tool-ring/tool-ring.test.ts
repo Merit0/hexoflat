@@ -116,7 +116,7 @@ describe('REQ-TOOL-35 the ring empties when its centre changes', () => {
   });
 });
 
-it('REQ-TOOL-60 a tool that left the list does not come back to the ring with its id', () => {
+it('REQ-TOOL-62 a tool that left the list does not come back to the ring with its id', () => {
   const { board, ring } = setup();
   ring.takeNext(AROUND[0]);
 

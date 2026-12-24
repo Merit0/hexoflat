@@ -117,7 +117,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
-- TOOL-9: the ring keeps only the id and the cell of the tool that is out; its data is read by that id from the current `tools`, and a tool that leaves the list does not come back by itself (REQ-TOOL-60, 61).
+- TOOL-9: the ring keeps only the id and the cell of the tool that is out; its data is read by that id from the current `tools`, and a tool that leaves the list does not come back by itself (REQ-TOOL-60..62).
 - TOOL-8: the ring is web state like the mouse pointer: no request, nothing saved. The server gives only `tools`; a hand is never on a board, a token has no level, and saves are `placement-v1` again (`placement-v2` is refused). The server ring last exists at `e0a50d4b` (REQ-TOOL-57..59).
 - TOOL-7: a dev toggle in Settings (`toolRingEnabled`) switches the ring, not the hands. Only `use-map-tool-ring.ts` reads it; a tool on the map goes at once (REQ-TOOL-51..53, 55).
 - TOOL-5: the hand is switched by adding or deleting only `'hand'` in `ENABLED_TOOL_KINDS`. The Croupier accepts a token by its own kind (`ENABLED_TOKEN_KINDS`), never by its group; a taken tool closes an open step question (REQ-TOOL-42, 44, 45).
