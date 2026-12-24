@@ -209,6 +209,19 @@ it('REQ-TOOL-02 accepts an empty tool list and refuses a snapshot without one', 
   });
 });
 
+it('REQ-TOOL-61 the hands of one hero keep their ids in every snapshot', () => {
+  const handIdsOn = (location: 'camping' | 'silesia', heroId: string) => {
+    const world = createServerWorld(location, location, 'seed', heroId, NO_GEAR, testGame());
+    return projectWorldSnapshot(world, 'PLAYER', []).tools.map(({ id }) => id);
+  };
+  const first = handIdsOn('camping', 'hero-1');
+
+  expect(new Set(first).size).toBe(2);
+  expect(handIdsOn('camping', 'hero-1')).toEqual(first);
+  expect(handIdsOn('silesia', 'hero-1')).toEqual(first);
+  expect(handIdsOn('camping', 'hero-2')).not.toEqual(first);
+});
+
 describe('the token views of a snapshot', () => {
   const silesia = () =>
     createServerWorld('silesia', 'token-view', 'seed', 'hero-1', NO_GEAR, testGame());

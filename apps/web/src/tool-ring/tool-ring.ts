@@ -78,5 +78,13 @@ export function createToolRing({ board, inputAllowed }: ToolRingPorts) {
     { flush: 'sync' },
   );
 
+  watch(
+    shown,
+    (tool) => {
+      if (!tool) putBack();
+    },
+    { flush: 'sync' },
+  );
+
   return { tools, places, shown, takeNext, place, aim, putBack };
 }

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
+import { getPrototype } from '@hexoflat/engine';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { apiClient } from '@/api/client';
@@ -313,6 +314,47 @@ it('REQ-TOOL-37 the tool is drawn once, on the pointed cell', async () => {
   expect(toolHexes()).toHaveLength(1);
   expect(hex.dataset.toolId).toBe(hand);
   expect(hex.dataset.cell).toBe(`${near[2].columnIndex}:${near[2].rowIndex}`);
+});
+
+describe('REQ-TOOL-60 the tool on the map is the tool of its slot', () => {
+  const pictureOf = (element: Element) =>
+    element.querySelector<HTMLElement>('.tool-icon, .icon')!.style.backgroundImage;
+  const slotOf = (id: string) => host.querySelector(`[data-testid="equip-token-${id}"]`);
+
+  it('shows the new data of the same id on the hex and in the slot, and stays out', async () => {
+    const { world, hand, near } = await mount();
+    ring.takeNext(near[2]);
+    await nextTick();
+    const before = pictureOf(toolHexes()[0]);
+    const snapshot = world.snapshot!;
+    const tools = snapshot.tools.map((tool) =>
+      tool.id === hand ? { ...tool, kind: 'pickaxe' } : tool,
+    );
+
+    world.swapMap({ kind: 'updated', served: { ...snapshot, tools } });
+    await nextTick();
+
+    const [hex] = toolHexes();
+    expect(hex.dataset).toMatchObject({ toolId: hand, cell: coordinateKey(near[2]) });
+    expect(pictureOf(hex)).toContain(getPrototype('pickaxe').spritePath);
+    expect(pictureOf(hex)).not.toBe(before);
+    expect(pictureOf(slotOf(hand)!)).toContain('pickaxe');
+  });
+
+  it('empties the ring when the id leaves the list', async () => {
+    const { world, hand, near } = await mount();
+    ring.takeNext(near[0]);
+    await nextTick();
+    expect(toolHexes()).toHaveLength(1);
+    const snapshot = world.snapshot!;
+    const tools = snapshot.tools.filter(({ id }) => id !== hand);
+
+    world.swapMap({ kind: 'updated', served: { ...snapshot, tools } });
+    await nextTick();
+
+    expect(toolHexes()).toHaveLength(0);
+    expect(slotOf(hand)).toBeNull();
+  });
 });
 
 describe('the tool ring switched off in Settings', () => {
