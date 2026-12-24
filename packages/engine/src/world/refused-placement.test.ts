@@ -13,7 +13,7 @@ import { GameBoards, croupierOf } from './game-boards';
 import { productionGame, testGame } from './game-boards-test-setup';
 import { createServerWorld } from './hero-presence-test-setup';
 import type { ServerWorld } from './server-world';
-import { tokenIdOn } from './token-commands';
+import { tokenIdOn, tokensOnBoard } from './token-commands';
 
 const HERO = 'hero-1';
 const PLAY_TOKEN_ID = /^\S+:t\d+$/;
@@ -86,6 +86,19 @@ describe('BE-0c a refused quest entrance records no placement', () => {
       bindings: {},
     });
   });
+});
+
+it('REQ-TOOL-42 with the hand on the croupier places a hand and refuses an axe', () => {
+  const world = worldOn(productionGame(), 'silesia');
+  const cell = freeBeside(world);
+  const place = (key: 'HAND' | 'AXE') =>
+    croupierOf(world.map).placeNewToken(world.map, cell, (id) =>
+      HexObjectFactory.create(id, HEXOBJECT_KEYS[key]),
+    );
+
+  expect(place('AXE')).toMatchObject({ kind: 'REFUSED' });
+  expect(tokensOnBoard(world.map).map(({ id }) => id)).toEqual([HERO]);
+  expect(place('HAND')).toMatchObject({ kind: 'PLACED', token: { hexobjectKey: 'hand' } });
 });
 
 describe('BE-0c a placed new token takes the next id', () => {

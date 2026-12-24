@@ -1,8 +1,7 @@
-import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
-import { getPrototype } from '../content';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { ENABLED_TOOL_KINDS } from '../tools/hero-tools';
 
-export const ENABLED_TOKEN_KINDS: ReadonlySet<EHexobjectGroup> = new Set([
-  EHexobjectGroup.HERO,
-  ...ENABLED_TOOL_KINDS.map((kind) => getPrototype(kind).groupType),
+export const ENABLED_TOKEN_KINDS: ReadonlySet<THexobjectKey> = new Set([
+  HEXOBJECT_KEYS.HERO,
+  ...ENABLED_TOOL_KINDS,
 ]);

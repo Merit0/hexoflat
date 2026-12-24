@@ -45,7 +45,7 @@
 import { computed, ref } from 'vue';
 import { calcHexPixelPosition } from '@hexoflat/engine/utils/hex-utils';
 import { contentKey } from '@hexoflat/engine/content/content-keys';
-import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
+import { getPrototype } from '@hexoflat/engine';
 import {
   equipSlotKey,
   useHeroInventoryStore,
@@ -174,17 +174,20 @@ const equippedItems = computed(() => inventoryStore.equippedItems);
 const handBySlot = computed(
   () =>
     new Map<TEquipSlot, InventoryItem>(
-      worldStore.snapshot?.tools.map(({ id, kind, slot }) => [
-        slot,
-        {
-          id,
-          key: contentKey(kind),
-          type: EHexobjectGroup.TOOL,
-          amount: 1,
-          slotKey: equipSlotKey(slot),
-          isNew: false,
-        },
-      ]),
+      worldStore.snapshot?.tools.map(({ id, kind, slot }) => {
+        const key = contentKey(kind);
+        return [
+          slot,
+          {
+            id,
+            key,
+            type: getPrototype(key).groupType,
+            amount: 1,
+            slotKey: equipSlotKey(slot),
+            isNew: false,
+          },
+        ];
+      }),
     ),
 );
 

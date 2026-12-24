@@ -16,7 +16,7 @@
 - `composables/use-map-tool-ring.ts` is the only connection to the game: snapshot, blockers, `sendWorldCommand`, banner refusals, Escape. ESLint forbids game imports in `tool-ring/` and ring imports in the walk and the renderer (REQ-TOOL-38).
 - A new tool kind needs no change in `tool-ring/`: it comes in the snapshot `tools`.
 - While a tool is out, `clickCell` in `world-map-board.vue` gives the click to the ring. After put back, a click waits for `ring.settled()`, so `TOOL_RETURN` reaches the server before `WORLD_MOVE_TO`.
-- Escape closes one thing: an open panel, overlay, effort question, item details or drag first, then the tool. An open Inventory does not own Escape.
+- Escape closes one thing: an open panel, overlay, item details or drag first, then the tool. An open Inventory does not own Escape. A taken tool closes an open effort question (`use-map-tool-ring.ts`, REQ-TOOL-44).
 - `updateBoardSnapshot` applies `tokenEvents` only for ids in `tools`. `useHexBoard` leaves those ids out of the token layer, so the tool is drawn once.
 - USE is in `equip-token.vue` and shows on hover, focus or tap. It hides with `v-show`: when Chromium removes a hovered button it fires `mouseenter` on the parent again, and USE would reopen. A click on the hand itself sends nothing.
 

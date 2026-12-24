@@ -2,7 +2,7 @@ import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstr
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { actorMayStandOn, occupiesCell } from './actor-stand';
 import { BoardNotLoadedError, TokenRegistry } from './token-registry';
 import type { TokenEventSink } from './token-events';
@@ -84,7 +84,7 @@ export class Croupier {
   private nextSerial = 1;
 
   constructor(
-    private readonly enabledTokenKinds: ReadonlySet<EHexobjectGroup>,
+    private readonly enabledTokenKinds: ReadonlySet<THexobjectKey>,
     private readonly events: TokenEventSink,
   ) {}
 
@@ -136,7 +136,7 @@ export class Croupier {
   }
 
   restoreToken(board: HexMapModel, at: IHexCoordinates, token: THexobject): TokenPlacement {
-    if (!this.enabledTokenKinds.has(token.groupType))
+    if (!this.enabledTokenKinds.has(token.hexobjectKey))
       return { kind: 'REFUSED', tokenKind: token.groupType };
     if (registryOf(board).get(token.id)) return { kind: 'REFUSED', code: 'TOKEN_ID_TAKEN' };
     return this.putOn(board, at, token);

@@ -1,4 +1,5 @@
-import type { EHexobjectGroup, THexobject } from '../abstraction/hexobject-abstraction';
+import type { THexobject } from '../abstraction/hexobject-abstraction';
+import type { THexobjectKey } from '../registry/hexobjects-registry';
 import HexMapModel, {
   type BoardIdentity,
   type ISerializedHexMap,
@@ -23,7 +24,7 @@ export class GameBoards {
   readonly exploration: Exploration;
   private readonly boards = new Map<string, HexMapModel>();
 
-  constructor(enabledTokenKinds: ReadonlySet<EHexobjectGroup> = new Set()) {
+  constructor(enabledTokenKinds: ReadonlySet<THexobjectKey> = new Set()) {
     this.croupier = new Croupier(enabledTokenKinds, this.tokenEvents);
     this.tokens = this.croupier.openRegistry();
     gamesOfRegistries.set(this.tokens, this);

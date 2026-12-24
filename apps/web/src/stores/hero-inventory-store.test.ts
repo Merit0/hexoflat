@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { createApp, nextTick, type App } from 'vue';
+import { createApp, nextTick, type App, type ComponentInternalInstance } from 'vue';
+import { getPrototype } from '@hexoflat/engine';
 import { EHexobjectGroup } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import HeroEquipBoard from '@/a-game-scenes/inventory-scene/components/hero-equip-board.vue';
@@ -239,6 +240,29 @@ describe('the hand slots of Inventory', () => {
     tokenIn('shield')!.dispatchEvent(new MouseEvent('mouseenter'));
     vi.runAllTimers();
     expect(useItemTooltip().view.value).toMatchObject({ equipped: true });
+  });
+
+  it('REQ-TOOL-45 a slot token of another group keeps its own group', async () => {
+    const groupIn = (slot: string) => {
+      const element = tokenIn(slot) as unknown as {
+        __vueParentComponent: ComponentInternalInstance;
+      };
+      return (element.__vueParentComponent.props.item as { type: EHexobjectGroup }).type;
+    };
+    const { groupType } = getPrototype(POTION);
+    expect(groupType).not.toBe(EHexobjectGroup.TOOL);
+    useWorldMapStore().$patch((state) => {
+      const { snapshot } = state;
+      (state as { snapshot: unknown }).snapshot = {
+        ...snapshot!,
+        tools: snapshot!.tools.map((tool) =>
+          tool.slot === 'weapon' ? { ...tool, kind: POTION } : tool,
+        ),
+      };
+    });
+    await nextTick();
+
+    expect([groupIn('weapon'), groupIn('shield')]).toEqual([groupType, EHexobjectGroup.TOOL]);
   });
 
   const pull = (slot: string) => {

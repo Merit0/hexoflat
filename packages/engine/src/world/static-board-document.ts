@@ -23,7 +23,7 @@ import { restoreStacks, type SavedStack } from './restore-placement';
 import { refuseMissingCell, restoreExplored, type SavedBoard } from './saved-board';
 import { boardCellsWithTokens, tokensOnBoard } from './token-commands';
 import { restoreActorTool } from './tool-ring';
-import { ownsToken } from '../tools/hero-tools';
+import { isToolToken } from '../tools/hero-tools';
 
 const coordinatesSchema = z.object({
   columnIndex: z.number().int(),
@@ -185,10 +185,8 @@ function withKnownConnectors(world: ServerWorld): ServerWorld {
 export function deserializeWorldDocument(saved: SavedBoard, options: LoadOptions): ServerWorld {
   const { document } = saved;
   const format = requireWorldDocumentFormat(document);
-  const heroes = saved.stacks.flatMap(({ tokens }) => tokens.filter(isHeroToken));
-  const isOwned = (token: THexobject) => heroes.some(({ id }) => ownsToken(id, token));
-  const tools = stacksWith(saved.stacks, isOwned);
-  const board = { ...saved, stacks: stacksWith(saved.stacks, (token) => !isOwned(token)) };
+  const tools = stacksWith(saved.stacks, isToolToken);
+  const board = { ...saved, stacks: stacksWith(saved.stacks, (token) => !isToolToken(token)) };
   return readSaveDocument(format, () => {
     if (format === BOARD_WORLD_FORMAT)
       return withActorTools(withKnownConnectors(readBoardWorld(board, options.game)), tools);

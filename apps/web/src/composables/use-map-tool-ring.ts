@@ -1,5 +1,5 @@
-import { computed, onBeforeUnmount, onMounted, provide } from 'vue';
-import { effortQuestion } from '@/composables/use-effort-step';
+import { computed, onBeforeUnmount, onMounted, provide, watch } from 'vue';
+import { closeEffortStep, effortQuestion } from '@/composables/use-effort-step';
 import { inventoryDragState } from '@/composables/use-inventory-drag';
 import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import { showStepRefusal } from '@/services/hero-movement/land-step';
@@ -30,10 +30,7 @@ export function useMapToolRing(): ToolRing {
       overlay.stack.length > 0,
   );
   const isEscapeTaken = () =>
-    isPanelOpen.value ||
-    effortQuestion.value !== null ||
-    inventory.selectedItemId !== null ||
-    inventoryDragState.isDragging;
+    isPanelOpen.value || inventory.selectedItemId !== null || inventoryDragState.isDragging;
 
   async function send({ type, payload }: ToolCommand): Promise<void> {
     const board = world.snapshot;
@@ -57,6 +54,12 @@ export function useMapToolRing(): ToolRing {
     send,
   });
   provide(TOOL_RING, ring);
+  watch(
+    () => ring.shown.value !== null && effortQuestion.value !== null,
+    (isToolOverQuestion) => {
+      if (isToolOverQuestion) closeEffortStep();
+    },
+  );
 
   function onKeyDown(event: KeyboardEvent): void {
     if (event.key !== 'Escape' || !ring.shown.value || isEscapeTaken()) return;

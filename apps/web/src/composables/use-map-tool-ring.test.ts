@@ -3,7 +3,7 @@ import { createApp, h, nextTick, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import type { BoardId } from '@hexoflat/engine/boards/board-id';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
-import { getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
+import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { apiClient } from '@/api/client';
 import { i18n } from '@/i18n';
 import WorldMapBoard from '@/a-game-scenes/map-scene/components/world-map-board.vue';
@@ -84,11 +84,21 @@ function answerTool({ type, payload }: Sent): inventorySync.WorldCommandResult {
   };
 }
 
-async function mount(prepare?: () => void) {
+const CAMP = { locationKey: 'camping', heroCell: HERO_CELL, will: 20 } as const;
+const ROAD_WITHOUT_WILL = {
+  locationKey: 'silesia',
+  heroCell: { columnIndex: 5, rowIndex: 8 },
+  will: 0,
+} as const;
+
+async function mount(
+  prepare?: () => void,
+  { locationKey, heroCell, will }: typeof CAMP | typeof ROAD_WITHOUT_WILL = CAMP,
+) {
   const pinia = createPinia();
   setActivePinia(pinia);
-  seedFakeSession('hero-1', { will: 20 });
-  fakeStandAt('camping', HERO_CELL);
+  seedFakeSession('hero-1', { will });
+  fakeStandAt(locationKey, heroCell);
   const world = useWorldMapStore();
   const send = inventorySync.sendWorldCommand;
   vi.spyOn(inventorySync, 'sendWorldCommand').mockImplementation(async (type, payload) => {
@@ -104,7 +114,7 @@ async function mount(prepare?: () => void) {
       : served;
     return Promise.resolve(answer as never);
   });
-  world.goToLocation('camping');
+  world.goToLocation(locationKey);
   prepare?.();
   host = document.createElement('div');
   app = createApp({
@@ -205,21 +215,6 @@ describe('REQ-TOOL-33 the board while a tool is out', () => {
     expect(ring.shown.value).toBeNull();
     await idle();
   });
-
-  it('Escape belongs to the open effort question first', async () => {
-    const { near } = await mount();
-    ring.takeNext(near[0]);
-    await idle();
-    const question = vi.spyOn(effortQuestion, 'value', 'get');
-    question.mockReturnValue({} as NonNullable<typeof effortQuestion.value>);
-
-    pressEscape();
-    expect(ring.shown.value).not.toBeNull();
-    question.mockRestore();
-    pressEscape();
-    expect(ring.shown.value).toBeNull();
-    await idle();
-  });
 });
 
 it.each([
@@ -238,6 +233,32 @@ it.each([
 
   expect(ring.shown.value).toBeNull();
   expect(sent).toEqual([]);
+});
+
+it.each([
+  ['the wheel', (near: IHexCoordinates) => ring.takeNext(near)],
+  ['USE', () => ring.place(ring.tools.value[0].id)],
+])('REQ-TOOL-44 %s closes an open step question without an answer', async (_name, take) => {
+  const { world, near } = await mount(undefined, ROAD_WITHOUT_WILL);
+  const panel = () => host.querySelector('[data-testid="effort-step"]');
+  const [first, second] = near.filter((at) => world.snapshot!.reach.has(coordinateKey(at)));
+  board.onCellClick(first);
+  await vi.waitFor(() => expect(panel()).not.toBeNull());
+  await vi.waitFor(() => expect(useHeroStore().isHeroMoving).toBe(false));
+
+  take(near[0]);
+  await idle();
+  expect(toolHexes()).toHaveLength(1);
+  expect(panel()).toBeNull();
+  expect(effortQuestion.value).toBeNull();
+
+  pressEscape();
+  await idle();
+  expect(toolHexes()).toHaveLength(0);
+  board.onCellClick(second);
+  await vi.waitFor(() => expect(effortQuestion.value?.target).toEqual(second));
+  expect(panel()).not.toBeNull();
+  expect(typesSent()).not.toContain('ANSWER_EFFORT_STEP');
 });
 
 it('REQ-TOOL-32 a refusal shows the banner and returns the hex to the snapshot cell', async () => {

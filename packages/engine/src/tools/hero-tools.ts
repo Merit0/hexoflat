@@ -1,7 +1,8 @@
-export const ENABLED_TOOL_KINDS = ['hand'] as const;
+type ToolKind = 'hand';
+
+export const ENABLED_TOOL_KINDS: readonly ToolKind[] = ['hand'];
 export const HAND_SLOTS = ['weapon', 'shield'] as const;
 
-type ToolKind = (typeof ENABLED_TOOL_KINDS)[number];
 type HandSlot = (typeof HAND_SLOTS)[number];
 
 export interface ActorTool {
@@ -14,11 +15,14 @@ function toolIdOf(actorTokenId: string, kind: string, slot: HandSlot): string {
   return `${actorTokenId}:${kind}:${slot}`;
 }
 
-export function ownsToken(
-  actorTokenId: string,
-  { id, hexobjectKey }: { readonly id: string; readonly hexobjectKey: string },
-): boolean {
-  return HAND_SLOTS.some((slot) => id === toolIdOf(actorTokenId, hexobjectKey, slot));
+export function isToolToken({
+  id,
+  hexobjectKey,
+}: {
+  readonly id: string;
+  readonly hexobjectKey: string;
+}): boolean {
+  return HAND_SLOTS.some((slot) => id.endsWith(toolIdOf('', hexobjectKey, slot)));
 }
 
 export function toolsOf(actorTokenId: string, kinds: readonly ToolKind[]): readonly ActorTool[] {
