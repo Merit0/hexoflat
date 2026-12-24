@@ -117,16 +117,17 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- TOOL-10: `ENABLED_TOOL_KINDS` is deleted; an actor always has its two hands, and only the Settings toggle switches the ring.
 - TOOL-9: the ring keeps only the id and the cell of the tool that is out; its data is read by that id from the current `tools`, and a tool that leaves the list does not come back by itself (REQ-TOOL-60..62).
 - TOOL-8: the ring is web state like the mouse pointer: no request, nothing saved. The server gives only `tools`; a hand is never on a board, a token has no level, and saves are `placement-v1` again (`placement-v2` is refused). The server ring last exists at `e0a50d4b` (REQ-TOOL-57..59).
 - TOOL-7: a dev toggle in Settings (`toolRingEnabled`) switches the ring, not the hands. Only `use-map-tool-ring.ts` reads it; a tool on the map goes at once (REQ-TOOL-51..53, 55).
-- TOOL-5: the hand is switched by adding or deleting only `'hand'` in `ENABLED_TOOL_KINDS`. The Croupier accepts a token by its own kind (`ENABLED_TOKEN_KINDS`), never by its group; a taken tool closes an open step question (REQ-TOOL-42, 44, 45).
+- TOOL-5: the Croupier accepts a token by its own kind (`ENABLED_TOKEN_KINDS`), never by its group; a taken tool closes an open step question (REQ-TOOL-42, 44, 45).
 - TOOL-3b: the wheel over the board or USE on a hand in Inventory puts the hand on the map; the pointer moves it, Esc or "-" puts it back. `apps/web/src/tool-ring/` holds the state, `use-map-tool-ring` connects it to the map screen (REQ-TOOL-31, 33..38).
 - TOOL-2c: the hero always has two hands, one per hand slot (`<actorTokenId>:hand:<slot>`, `HAND_SLOTS`), and `tools` lists them as `{ id, kind, slot }`. A hand is not an inventory item; Inventory draws it from the snapshot (REQ-TOOL-01, 29, 30).
 - TOOL-2b: the web keeps no hand state. `hero-tool-store`, `use-stop-tool-when-unequipped` and the `stopTool` and `clearResolvedActions` effects last exist at `0aa2edd8`; `WorldEffect` is only `log`. The hand is back since TOOL-3b (REQ-TOOL-06, 07, 24).
 - TOOL-2a: banner messages live in `stores/banner-message-store.ts`, which knows no tool. The store owns the 3 seconds of a message, a new message starts them again, and `action-alert-banner` only shows it (REQ-BANNER-01..04).
 - TOOL-3a: `tokenEvents` use the snapshot visibility, and a refused hero move leaves the hero in place (REQ-TOOL-20). Its server ring is deleted by TOOL-8.
-- TOOL-1: the engine computes the hero's tool list (`tools/hero-tools.ts`, `ENABLED_TOOL_KINDS`, today only the hand) and every world snapshot carries it as required `tools`. `tools/` imports only itself and `zod` (REQ-TOOL-01..05).
+- TOOL-1: the engine computes the hero's tool list (`tools/hero-tools.ts`, today only the hand) and every world snapshot carries it as required `tools`. `tools/` imports only itself and `zod` (REQ-TOOL-01..05).
 - E2E-7: `pnpm test:all` runs every level and prints one table; e2e left CI, and the impact map, the slow split and `@smoke` are gone. The hook checks that a spec has one group tag, the name of its folder.
 - BF-5: the board constructor copies its input once, checks the copies (`mapId` too, `BOARD_MAP_ID_INVALID`), sorts cells by row then column and freezes them, so the input order never matters. The pre-push list runs the whole `src/boards/` folder (REQ-BOARD-CTOR-01..05, REQ-BOARD-DEP-04).
 - TEST-1: ESLint rejects a skipped test (`skip`, `todo`, `fixme`) in engine, API and web unit tests and in e2e specs without `@needs-tokens:<squads|portal|drawn|tool|quest>` in its own title. `quest` is the quest entrance token.

@@ -131,7 +131,7 @@
     },
     {
       "name": "tool",
-      "engine": ["src/tools/hero-tools.test.ts", "src/world/no-enabled-tools.test.ts"],
+      "engine": ["src/tools/hero-tools.test.ts"],
       "api": [],
       "web": [
         "src/tool-ring/tool-ring.test.ts",

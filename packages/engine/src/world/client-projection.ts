@@ -6,7 +6,7 @@ import type { ClientCellView, ClientTokenView, ServerWorld, WorldReach } from '.
 import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { CONTENT_VERSION } from '../content/content-version';
-import { ENABLED_TOOL_KINDS, toolsOf } from '../tools/hero-tools';
+import { toolsOf } from '../tools/hero-tools';
 import { coordinateKey } from '../utils/hex-utils';
 import { explorerOf } from './game-boards';
 import { isHeroToken } from './hero-presence';
@@ -115,7 +115,7 @@ export function projectWorldForClient(world: ServerWorld, view: BoardView) {
     boardId: map.id,
     cells,
     tokens: visibleTokensOf(map, board),
-    tools: actor ? toolsOf(actor.id, ENABLED_TOOL_KINDS) : [],
+    tools: actor ? toolsOf(actor.id) : [],
     contentVersion: CONTENT_VERSION,
     locationKey: world.locationKey,
     descriptor: projectDescriptorForClient(world.descriptor),
