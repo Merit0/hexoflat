@@ -114,7 +114,7 @@ describe('the server board diagnostics tab', () => {
         { ...ground, coordinates: target },
         { kind: 'hidden', coordinates: { columnIndex: 2, rowIndex: 1 } },
       ],
-      tools: [{ id: 'hand', kind: 'hand' }],
+      tools: [{ id: 'hand', kind: 'hand', slot: 'weapon' }],
       reach: [{ at: target, via: origin, steps: 1, cost: 1 }],
     });
     app = createApp(DevBoardPanel).use(pinia).use(i18n);

@@ -164,7 +164,7 @@ function toHandItem(item: { key: THexobjectKey; token?: ItemToken }, skills: Ski
 }
 
 function heldItem(item: InventoryItem | null, skills: SkillRanks): HeldItem | null {
-  if (!item || item.key === HEXOBJECT_KEYS.HAND) return null;
+  if (!item) return null;
   return {
     item: toHandItem(item, skills),
     power: strikeOf(item.key),

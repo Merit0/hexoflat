@@ -104,14 +104,18 @@ describe('REQ-TOOL-09 an actor keeps at most one tool in its ring', () => {
     const { tokens, tools } = projectWorldForClient(run.world, 'PLAYER');
     expect(tokens).toContainEqual({ id: HAND, kind: 'hand', coordinates: FIRST });
     expect(tools).toEqual([
-      { id: HAND, kind: 'hand' },
-      { id: AXE, kind: 'axe' },
+      { id: HAND, kind: 'hand', slot: 'weapon' },
+      { id: AXE, kind: 'axe', slot: 'weapon' },
+      { id: `${HERO}:hand:shield`, kind: 'hand', slot: 'shield' },
+      { id: `${HERO}:axe:shield`, kind: 'axe', slot: 'shield' },
     ]);
 
     const home = game().run.world;
     const cell = getHexNeighbors(heroCellOf(home)!).find((hex) => home.map.tileAt(hex))!;
-    expect(placeActorTool(home.map, heroToolActor(HERO), { toolId: HAND, cell })).toBeNull();
-    expect(ringOf(reloadedWorld(home).map)).toEqual([{ id: HAND, at: cell }]);
+    for (const toolId of [HAND, `${HERO}:hand:shield`]) {
+      expect(placeActorTool(home.map, heroToolActor(HERO), { toolId, cell })).toBeNull();
+      expect(ringOf(reloadedWorld(home).map)).toEqual([{ id: toolId, at: cell }]);
+    }
   });
 });
 
@@ -145,8 +149,18 @@ describe('REQ-TOOL-10 each refusal has its own code and changes nothing', () => 
     return run;
   };
   const cases: [string, string, () => WorldRun, (run: WorldRun) => { ok: boolean }][] = [
-    ['another actor', 'TOOL_NOT_AVAILABLE', holding, (run) => put(run, 'hero-2:hand', SECOND)],
-    ['a disabled kind', 'TOOL_NOT_AVAILABLE', holding, (run) => put(run, `${HERO}:saw`, SECOND)],
+    [
+      'another actor',
+      'TOOL_NOT_AVAILABLE',
+      holding,
+      (run) => put(run, 'hero-2:hand:weapon', SECOND),
+    ],
+    [
+      'a disabled kind',
+      'TOOL_NOT_AVAILABLE',
+      holding,
+      (run) => put(run, `${HERO}:saw:weapon`, SECOND),
+    ],
     ['a far cell', 'TOOL_CELL_NOT_IN_RING', holding, (run) => put(run, AXE, at(6, 6))],
     ['the centre', 'TOOL_CELL_NOT_IN_RING', holding, (run) => put(run, HAND, CENTRE)],
     ['the same place', 'TOOL_ALREADY_THERE', holding, (run) => put(run, HAND, FIRST)],

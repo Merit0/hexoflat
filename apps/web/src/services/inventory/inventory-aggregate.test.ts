@@ -25,8 +25,8 @@ function item(key: THexobjectKey, slotKey: string, amount = 1, id = `${key}@${sl
 const keys = [...BAG_SLOT_KEYS];
 
 describe('toAggregate', () => {
-  it('reads items by cell and treats a bare hand as an empty slot', () => {
-    const items = [item(K.COINS, 'r0c2', 5), item(K.SWORD, 'eq:weapon'), item(K.HAND, 'eq:shield')];
+  it('reads items by cell and leaves a slot without an item empty', () => {
+    const items = [item(K.COINS, 'r0c2', 5), item(K.SWORD, 'eq:weapon')];
     const agg = toAggregate(items, [], keys);
     expect(agg.bag[keys.indexOf('r0c2')]?.key).toBe(K.COINS);
     expect(agg.equip.weapon?.key).toBe(K.SWORD);

@@ -226,19 +226,23 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     await verify('relocate to the cave', relocate(userId, heroId, 'cave'));
   });
 
-  it('REQ-TOOL-03 REQ-TOOL-04 every load serves the hand once and no saved document names it', async () => {
+  it('REQ-TOOL-03 REQ-TOOL-04 every load serves both hands once and no saved document names it', async () => {
     const { userId, heroId } = await newHeroIn(CAMP);
     const toolsOnLoad = async () =>
       ((await world.ensure(userId, heroId, CAMP)) as ClientWorldSnapshot).tools;
-    const hand = [{ id: `${heroId}:hand`, kind: 'hand' }];
+    const hands = ['weapon', 'shield'].map((slot) => ({
+      id: `${heroId}:hand:${slot}`,
+      kind: 'hand',
+      slot,
+    }));
 
-    expect(await toolsOnLoad()).toEqual(hand);
+    expect(await toolsOnLoad()).toEqual(hands);
     const target = await freeStep(userId, heroId);
     expect(await send(userId, heroId, 'WORLD_MOVE_TO', { target })).toMatchObject({
       result: 'applied',
     });
-    expect(await toolsOnLoad()).toEqual(hand);
-    expect(await toolsOnLoad()).toEqual(hand);
+    expect(await toolsOnLoad()).toEqual(hands);
+    expect(await toolsOnLoad()).toEqual(hands);
 
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
     const documents = await kit.db

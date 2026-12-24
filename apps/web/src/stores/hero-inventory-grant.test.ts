@@ -37,13 +37,13 @@ describe('hero inventory store: grant and consume', () => {
     expect(localStorage.length).toBe(0);
   });
 
-  it('tops up the existing stack and keeps the hands filled', () => {
+  it('tops up the existing stack and leaves the hand slots empty', () => {
     const { inventory } = setup();
     inventory.putToInventory(POTION, 1);
     inventory.putToInventory(POTION, 1);
     expect(inventory.items.filter((i) => i.key === POTION)).toHaveLength(1);
     expect(inventory.countItem(POTION)).toBe(2);
-    expect(inventory.equippedItems.weapon?.key).toBe(HEXOBJECT_KEYS.HAND);
+    expect(inventory.equippedItems.weapon).toBeNull();
   });
 
   it('answers with the legacy messages and changes nothing when it cannot', () => {
@@ -56,13 +56,13 @@ describe('hero inventory store: grant and consume', () => {
     expect(JSON.stringify(inventory.items)).toBe(before);
   });
 
-  it('consumes from a hand and refills it with the bare hand', () => {
+  it('consumes from a hand and leaves its slot empty', () => {
     const { inventory } = setup();
     inventory.putToInventory(POTION, 1);
     inventory.moveItemToSlot(inventory.items.find((i) => i.key === POTION)!.id, 'eq:weapon');
     expect(inventory.takeFromInventory(POTION, 1).ok).toBe(true);
     expect(inventory.countItem(POTION)).toBe(0);
-    expect(inventory.equippedItems.weapon?.key).toBe(HEXOBJECT_KEYS.HAND);
+    expect(inventory.equippedItems.weapon).toBeNull();
   });
 
   it('refuses to consume what the hero does not have', () => {

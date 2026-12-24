@@ -2,7 +2,6 @@ import { EQUIP_SLOTS, type TEquipSlot } from '@hexoflat/engine/abstraction/hexob
 import { BAG_WILL_SLOT_KEY, bagIndexOfSlotKey } from '@hexoflat/engine/inventory/bag-layout';
 import type { TItemLocation } from '@hexoflat/engine/inventory/item-location';
 import type { TTransferError } from '@hexoflat/engine/inventory/item-transfer';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { dispatchInventory, type InventoryStores } from './inventory-store-io';
 
 export function locationOfSlotKey(slotKey: string): TItemLocation | null {
@@ -26,7 +25,7 @@ export function moveBySlot(
   targetSlotKey: string,
 ): TTransferError | null {
   const item = stores.inventory.items.find((candidate) => candidate.id === itemId);
-  if (!item || item.key === HEXOBJECT_KEYS.HAND) return null;
+  if (!item) return null;
   if (item.slotKey === targetSlotKey || targetSlotKey === BAG_WILL_SLOT_KEY) return null;
   const from = locationOfSlotKey(item.slotKey);
   const to = locationOfSlotKey(targetSlotKey);

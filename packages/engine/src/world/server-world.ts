@@ -17,6 +17,7 @@ import {
   type BoardDescriptor,
 } from '../boards/board-descriptors';
 import { mapTierSchema } from '../tokens/token-keys';
+import { HAND_SLOTS } from '../tools/hero-tools';
 import type { BoardGeneration } from '../board-setup/pipeline/generation-diagnostics';
 import { sha256Hex } from '../utils/hash/sha256';
 import { deriveStream } from '../utils/random-seeded';
@@ -122,7 +123,13 @@ export const clientWorldSnapshotSchema = z.strictObject({
   boardId: z.string().min(1),
   cells: z.array(clientCellViewSchema),
   tokens: z.array(clientTokenViewSchema),
-  tools: z.array(z.strictObject({ id: z.string().min(1), kind: z.string().min(1) })),
+  tools: z.array(
+    z.strictObject({
+      id: z.string().min(1),
+      kind: z.string().min(1),
+      slot: z.enum(HAND_SLOTS),
+    }),
+  ),
   reach: worldReachSchema,
   engagement: clientEngagementSchema.nullable(),
 });

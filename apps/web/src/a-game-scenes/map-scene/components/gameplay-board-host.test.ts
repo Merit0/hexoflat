@@ -27,7 +27,7 @@ const snapshotOf = (boardId: string) =>
     dropContext: DEFAULT_DROP_CONTEXT,
     tokens: [heroTokenAt({ columnIndex: 2, rowIndex: 1 })],
     cells: [],
-    tools: [{ id: 'hand', kind: 'hand' }],
+    tools: [{ id: 'hand', kind: 'hand', slot: 'weapon' }],
     reach: [],
     engagement: null,
   });

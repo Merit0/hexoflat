@@ -53,6 +53,19 @@ describe('REQ-TOOL-15 a tool that is switched off is back with its actor after a
   });
 });
 
+it('REQ-TOOL-28 with no enabled kind the tool list is empty and the hero walks', () => {
+  const kinds = enabledKinds.splice(0);
+  try {
+    const run = scene();
+    expect(heroToolActor(HERO).tools).toEqual([]);
+    expect(put(run, HAND, FIRST)).toMatchObject({ ok: false, code: 'TOOL_NOT_AVAILABLE' });
+    expect(stepWorld(run, FIRST)).toMatchObject({ ok: true });
+    expect(heroCellOf(run.world)).toEqual(FIRST);
+  } finally {
+    enabledKinds.push(...kinds);
+  }
+});
+
 describe('REQ-TOOL-16 a changed drawing keeps only a tool that still stands in the ring', () => {
   function reloadedOnNewDrawing(blocksHero: boolean) {
     const { run } = game();
@@ -157,7 +170,7 @@ describe('REQ-TOOL-22 any token of the actor may enter the ring', () => {
     enabledKinds.push(kind);
     try {
       const { run } = game();
-      const id = `${HERO}:${kind}`;
+      const id = `${HERO}:${kind}:weapon`;
       const [first, second] = boardNeighbours(run.world);
       expect(put(run, id, first)).toMatchObject({ ok: true });
       expect(ringOf(run.world.map)).toEqual([{ id, at: first }]);

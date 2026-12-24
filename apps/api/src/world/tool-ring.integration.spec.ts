@@ -55,7 +55,7 @@ describe.skipIf(!dbAvailable)('REQ-TOOL-13 a tool in the ring over the API (real
       onBoard.has(coordinateKey(cell)),
     );
     const step = reach.find(({ steps }) => steps === 1)!.at;
-    return { userId, heroId, hand: `${heroId}:hand`, send, progress, toolToken, ring, step };
+    return { userId, heroId, hand: `${heroId}:hand:weapon`, send, progress, toolToken, ring, step };
   }
 
   it('REQ-TOOL-13 places, turns, blocks a step, returns and walks again', async () => {

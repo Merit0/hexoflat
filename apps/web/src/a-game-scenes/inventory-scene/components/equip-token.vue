@@ -1,14 +1,15 @@
 <template>
   <div
     v-if="!isDragging"
-    class="equip-slot-token cursor-grab"
+    class="equip-slot-token"
+    :class="{ 'cursor-grab': !isDefaultHandToken }"
     :data-testid="`equip-token-${item.id}`"
     :style="tokenStyle"
     tabindex="0"
     @pointerdown="onPointerDown"
-    @mouseenter="showItemTooltip(item.id, $event.currentTarget as HTMLElement)"
+    @mouseenter="showTooltip($event.currentTarget as HTMLElement)"
     @mouseleave="hideItemTooltip()"
-    @focus="showItemTooltip(item.id, $event.currentTarget as HTMLElement)"
+    @focus="showTooltip($event.currentTarget as HTMLElement)"
     @blur="hideItemTooltip()"
   >
     <div class="icon" :style="iconStyle"></div>
@@ -76,6 +77,11 @@ const dragGhostStyle = computed<CSSProperties>(() => ({
   zIndex: 9999,
   pointerEvents: 'none',
 }));
+
+function showTooltip(element: HTMLElement) {
+  const extra = isDefaultHandToken.value ? { item: props.item } : {};
+  showItemTooltip(props.item.id, element, extra);
+}
 
 function onPointerDown(e: PointerEvent) {
   // дефолтну руку не драгати

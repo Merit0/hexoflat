@@ -5,7 +5,8 @@
 <!-- prettier-ignore-start -->
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
-| 23.12.2026 | TOOL-2b | Старий стан руки видалено з вебу, а ефекти `stopTool` і `clearResolvedActions` — з рушія; гра працює як раніше (REQ-TOOL-06, 07, 24). | Клік на досліджену клітину поза `reach` і далі йде на сервер (`NO_ROUTE`): REQ-TOOL-07 перевіряє приховану клітину. | Помічники руки в Playwright більше не чекають на її стан: TOOL-3b. |
+| 24.12.2026 | TOOL-2c | Герой завжди має дві руки, по одній на слот, зі своїми id; список дає рушій, а Inventory малює його зі знімка `tools` (REQ-TOOL-01, 28, 29, 30). | Варіант A (рішення Олега): зайняті слоти не враховано, REQ-TOOL-25..27 відкладено. | T4C-TARGET §13, «TOOL-2c, інструменти-предмети». |
+| 23.12.2026 | TOOL-2b | Старий стан руки видалено з вебу, а ефекти `stopTool` і `clearResolvedActions` — з рушія; гра працює як раніше (REQ-TOOL-06, 07, 24). | REQ-TOOL-07 каже «прихована клітина» замість «поза `reach`»: клік на досліджену клітину поза `reach` і далі йде на сервер (`NO_ROUTE`, рішення Олега). | Помічники руки в Playwright більше не чекають на її стан: TOOL-3b. |
 | 23.12.2026 | TOOL-2b, борг hero-tool-store | Вилучено `stores/hero-tool-store.ts`. | | last exists at 0aa2edd8; the behaviour returns in TOOL-3b, written new from T4C-TARGET §15. |
 | 23.12.2026 | TOOL-2b, борг use-stop-tool | Вилучено `composables/use-stop-tool-when-unequipped.ts`. | | last exists at 0aa2edd8; the behaviour returns in TOOL-3b, written new from T4C-TARGET §15. |
 | 23.12.2026 | TOOL-2b, борг тесту use-stop-tool | Вилучено `composables/use-stop-tool-when-unequipped.test.ts` (REQ-TOOL-WEAR-09). | | last exists at 0aa2edd8; the behaviour returns in TOOL-3b, written new from T4C-TARGET §15. |

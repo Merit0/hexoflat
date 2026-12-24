@@ -18,7 +18,6 @@ import {
   type InventoryStateItem,
 } from '@hexoflat/engine/inventory/inventory-state';
 import { STASH_CAPACITY } from '@hexoflat/engine/inventory/stash-constants';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { i18n } from '@/i18n';
 import { inventorySession, LOCAL_HERO_ID } from './inventory-session';
 import { mirrorLocalCommand } from './inventory-mirror';
@@ -69,7 +68,6 @@ export function readInventoryState(
   state.capacityKg = inventory.carryCapacityKg;
   state.revision = inventorySession.revision;
   for (const raw of inventory.items) {
-    if (raw.key === HEXOBJECT_KEYS.HAND) continue;
     const item = slim(raw);
     if (!item) continue;
     const worn = equipSlotOf(raw.slotKey);
@@ -152,7 +150,6 @@ export function writeInventoryState(stores: InventoryStores, state: InventorySta
     else inventory.ensureRotation(item.id);
   }
   if (inventory.selectedItemId && !kept.has(inventory.selectedItemId)) inventory.clearSelection();
-  inventory.fillEmptySlotsWithHands();
   inventorySession.revision = state.revision;
   inventorySession.idSeq = state.idSeq;
 }

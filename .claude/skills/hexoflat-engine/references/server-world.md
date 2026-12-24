@@ -52,7 +52,7 @@ WB-0a uses `clientWorldSnapshotSchema` for the HTTP board projection. `boardId` 
 
 WB-0b captures hidden coordinates before a command and uses `revealedCellsOf` on the same board after it. Full destination snapshots cover travel. `revealed` is validated with the same strict revealed-cell schema used by board snapshots.
 
-TOOL-1 adds the required `tools` list of `{ id, kind }` to the snapshot. `projectWorldForClient` fills it with `toolsOf(actorTokenId, ENABLED_TOOL_KINDS)` from `tools/hero-tools.ts` (empty on a board without a hero token); it is never saved. `tools/` imports only itself and `zod` (`closedCore` in `eslint.config.js`, REQ-TOOL-01..05).
+TOOL-1 adds the required `tools` list to the snapshot; since TOOL-2c an entry is `{ id, kind, slot }`, one hand per hand slot (`HAND_SLOTS`), whatever the hero wears. `projectWorldForClient` fills it with `toolsOf(actorTokenId, ENABLED_TOOL_KINDS)` from `tools/hero-tools.ts` (empty on a board without a hero token); it is never saved. `tools/` imports only itself and `zod` (`closedCore` in `eslint.config.js`, REQ-TOOL-01..05).
 
 SEED-1 keeps `worldSeed` and the recipe descriptor's `seed` in the server document. The strict client snapshot rejects both fields. The public recipe descriptor carries `recipeId`, `version`, `params` and `attempt` alongside its `kind`.
 

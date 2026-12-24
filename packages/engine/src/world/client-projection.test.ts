@@ -198,7 +198,10 @@ it('REQ-TOOL-02 accepts an empty tool list and refuses a snapshot without one', 
   const world = createServerWorld('camping', 'schema-tools', 'seed', 'hero', NO_GEAR, testGame());
   const { tools, ...withoutTools } = projectWorldSnapshot(world, 'PLAYER', []);
 
-  expect(tools).toEqual([{ id: 'hero:hand', kind: 'hand' }]);
+  expect(tools).toEqual([
+    { id: 'hero:hand:weapon', kind: 'hand', slot: 'weapon' },
+    { id: 'hero:hand:shield', kind: 'hand', slot: 'shield' },
+  ]);
   expect(clientWorldSnapshotSchema.parse({ ...withoutTools, tools: [] }).tools).toEqual([]);
   expect(clientWorldSnapshotSchema.safeParse(withoutTools)).toMatchObject({
     success: false,

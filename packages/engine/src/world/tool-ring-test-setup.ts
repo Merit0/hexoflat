@@ -14,8 +14,8 @@ import { savedBoardOf } from './saved-board-test-setup';
 import { tokensOnBoard } from './token-commands';
 import { actInWorld, type WorldAction, type WorldRun } from './world-commands';
 
-export const HAND = `${HERO}:hand`;
-export const AXE = `${HERO}:axe`;
+export const HAND = `${HERO}:hand:weapon`;
+export const AXE = `${HERO}:axe:weapon`;
 export const at = (columnIndex: number, rowIndex = 3) => ({ columnIndex, rowIndex });
 export const CENTRE = at(3);
 export const [FIRST, SECOND, THIRD] = getHexNeighbors(CENTRE);
