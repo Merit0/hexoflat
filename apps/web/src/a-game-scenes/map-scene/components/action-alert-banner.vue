@@ -3,20 +3,17 @@
     <div
       v-if="displayMessage"
       class="action-alert-banner"
-      :class="`is-${heroToolStore.actionMessageTone}`"
-      :data-tone="heroToolStore.actionMessageTone"
+      :class="`is-${bannerMessage.tone}`"
+      :data-tone="bannerMessage.tone"
       data-testid="action-alert-banner"
     >
       {{ displayMessage
-      }}<template v-if="heroToolStore.actionMessageWillCost !== null">
+      }}<template v-if="bannerMessage.willCost !== null">
         (<span class="action-alert-cost" data-testid="action-alert-will-cost">{{
-          heroToolStore.actionMessageWillCost
+          bannerMessage.willCost
         }}</span
         >)</template
-      ><span
-        v-if="heroToolStore.actionMessageTone === 'warn'"
-        class="action-alert-mark"
-        aria-hidden="true"
+      ><span v-if="bannerMessage.tone === 'warn'" class="action-alert-mark" aria-hidden="true"
         >!</span
       >
       <img
@@ -25,53 +22,28 @@
         :src="iconSrc"
         alt=""
         aria-hidden="true"
-        :data-testid="`action-alert-${heroToolStore.actionMessageIcon}-icon`"
+        :data-testid="`action-alert-${bannerMessage.icon}-icon`"
       />
     </div>
   </Transition>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, watch } from 'vue';
+import { computed } from 'vue';
 import { getPrototype } from '@hexoflat/engine';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 
-const ACTION_ALERT_HIDE_MS = 3000;
-
-const heroToolStore = useHeroToolStore();
+const bannerMessage = useBannerMessageStore();
 
 const ICON_SOURCES = {
   will: '/board-assets/will-icon-image.png',
   coins: getPrototype(HEXOBJECT_KEYS.COINS).spritePath ?? '',
 } as const;
 
-const iconSrc = computed(() =>
-  heroToolStore.actionMessageIcon ? ICON_SOURCES[heroToolStore.actionMessageIcon] : null,
-);
+const iconSrc = computed(() => (bannerMessage.icon ? ICON_SOURCES[bannerMessage.icon] : null));
 
-const displayMessage = computed(() => heroToolStore.actionMessage?.replace(/\.+$/, '') ?? null);
-
-let hideTimer: number | null = null;
-
-watch(
-  () => heroToolStore.actionMessage,
-  (message) => {
-    if (hideTimer) {
-      window.clearTimeout(hideTimer);
-      hideTimer = null;
-    }
-    if (!message) return;
-
-    hideTimer = window.setTimeout(() => {
-      heroToolStore.clearActionMessage();
-    }, ACTION_ALERT_HIDE_MS);
-  },
-);
-
-onBeforeUnmount(() => {
-  if (hideTimer) window.clearTimeout(hideTimer);
-});
+const displayMessage = computed(() => bannerMessage.text?.replace(/\.+$/, '') ?? null);
 </script>
 
 <style scoped>

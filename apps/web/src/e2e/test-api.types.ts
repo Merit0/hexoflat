@@ -193,11 +193,7 @@ export interface HexoflatTestApi {
 
   getGridSize(): TestGridSize;
 
-  isToolUsed(): boolean;
-
   logTestEvents(count: number): void;
-
-  getToolHoverCoordinates(): TestHexCoordinates | null;
 
   getCurrentLocationKey(): string;
 

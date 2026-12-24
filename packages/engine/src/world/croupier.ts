@@ -2,14 +2,14 @@ import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstr
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
-import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 import { actorMayStandOn } from './actor-stand';
 import { BoardNotLoadedError, TokenRegistry } from './token-registry';
 import type { TokenEventSink } from './token-events';
 
 export type TokenRefusal =
   | { readonly kind: 'REFUSED'; readonly code: 'TOKEN_CELL_TAKEN' | 'TOKEN_ID_TAKEN' }
-  | { readonly kind: 'REFUSED'; readonly tokenKind: EHexobjectGroup };
+  | { readonly kind: 'REFUSED'; readonly tokenKind: THexobjectKey };
 export type TokenPlacement = { readonly kind: 'PLACED' } | TokenRefusal;
 export type NewTokenPlacement<T extends THexobject> =
   { readonly kind: 'PLACED'; readonly token: T } | TokenRefusal;
@@ -80,11 +80,23 @@ function shareCell(held: THexobject, arriving: THexobject): boolean {
   return actorMayStandOn(heldIsHero ? arriving : held, 'PLAYER');
 }
 
+export function mayLieOn(
+  registry: TokenRegistry,
+  board: HexMapModel,
+  at: IHexCoordinates,
+  token: THexobject,
+): boolean {
+  return registry
+    .stackAt(board, at)
+    .filter(({ id }) => id !== token.id)
+    .every((held) => shareCell(held, token));
+}
+
 export class Croupier {
   private nextSerial = 1;
 
   constructor(
-    private readonly enabledTokenKinds: ReadonlySet<EHexobjectGroup>,
+    private readonly enabledTokenKinds: ReadonlySet<THexobjectKey>,
     private readonly events: TokenEventSink,
   ) {}
 
@@ -136,8 +148,8 @@ export class Croupier {
   }
 
   restoreToken(board: HexMapModel, at: IHexCoordinates, token: THexobject): TokenPlacement {
-    if (!this.enabledTokenKinds.has(token.groupType))
-      return { kind: 'REFUSED', tokenKind: token.groupType };
+    if (!this.enabledTokenKinds.has(token.hexobjectKey))
+      return { kind: 'REFUSED', tokenKind: token.hexobjectKey };
     if (registryOf(board).get(token.id)) return { kind: 'REFUSED', code: 'TOKEN_ID_TAKEN' };
     return this.putOn(board, at, token);
   }
@@ -173,9 +185,7 @@ export class Croupier {
 
   private putOn(board: HexMapModel, at: IHexCoordinates, token: THexobject): TokenPlacement {
     const registry = registryOf(board);
-    const others = registry.stackAt(board, at).filter(({ id }) => id !== token.id);
-    if (others.some((held) => !shareCell(held, token)))
-      return { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' };
+    if (!mayLieOn(registry, board, at, token)) return { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' };
     registry.put(token, { board, at });
     return PLACED;
   }

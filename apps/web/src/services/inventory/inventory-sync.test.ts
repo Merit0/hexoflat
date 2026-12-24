@@ -6,7 +6,7 @@ import { setAuthToken } from '@/api/auth-token';
 import { apiClient, ApiError } from '@/api/client';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import type { PlayerCommandResponse, PlayerEnvelope } from '@/services/player/player-socket';
 import { inventorySession, resetInventorySession } from './inventory-session';
 import { readInventoryState } from './inventory-store-io';
@@ -187,7 +187,7 @@ it('REQ-MOVE-45 rejects a player reach response when the session listener is unb
 it('REQ-MOVE-45 recovers inventory before handling invalid reach on a revision mismatch', async () => {
   const { inventory } = await live();
   const board = parseBoardSnapshot(fakeEnsureWorld('camping'));
-  const banner = vi.spyOn(useHeroToolStore(), 'setActionMessage');
+  const banner = vi.spyOn(useBannerMessageStore(), 'showMessage');
   const inventoryState = { ...emptyInventoryState(HERO), revision: 7 };
   const presence = {
     locationKey: board.locationKey,
@@ -421,7 +421,7 @@ describe('inventory sync with the server', () => {
     expect(inventory.countItem(K.SWORD)).toBe(0);
     expect(inventorySession.revision).toBe(7);
     expect(inventorySession.claimedRewards).toEqual(['camp-first-chest']);
-    expect(useHeroToolStore().actionMessage).toBeTruthy();
+    expect(useBannerMessageStore().text).toBeTruthy();
   });
 
   it('drops the commands that were waiting behind a refused one', async () => {
@@ -452,7 +452,7 @@ describe('inventory sync with the server', () => {
     inventory.putToInventory(K.SWORD, 1);
     await settleInventorySync();
     expect(inventorySession.status).toBe('taken-over');
-    expect(useHeroToolStore().actionMessage).toBeTruthy();
+    expect(useBannerMessageStore().text).toBeTruthy();
 
     sent.length = 0;
     sentWorld.length = 0;

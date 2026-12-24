@@ -12,7 +12,6 @@ import type { TestHeroPlace } from '@web-test-api';
 const HERO_MOVE_TIMEOUT_MS = 1_500;
 const HERO_WALK_TIMEOUT_MS = 15_000;
 const POLL_INTERVALS_MS = [100];
-const TOOL_STATE_TIMEOUT_MS = 2_000;
 const MAX_APPROACH_STEPS = 120;
 
 export interface SquadFight {
@@ -122,31 +121,8 @@ export class HexBoardComponent extends BaseComponent {
     await this.canvas.click({ position: await this.tilePosition(coordinates) });
   }
 
-  private async getToolHoverCoordinates(): Promise<TestHexCoordinates | null> {
-    return this.page.evaluate(() => window.__HEXOFLAT_TEST__!.getToolHoverCoordinates());
-  }
-
-  /**
-   * When a tool arms right next to its target, the interactions resolver's
-   * default hover pick (the hero's first neighbour) can already land on
-   * that same tile — the tool-hex-tile overlay's action button then sits
-   * exactly on the pixel this method needs to move the mouse to, and a real
-   * `.hover()` there gets stuck retrying against its own button forever.
-   * Skip the physical move when the target is already hovered; the poll
-   * below still confirms it.
-   */
   async hoverTile(coordinates: TestHexCoordinates): Promise<void> {
-    const current = await this.getToolHoverCoordinates();
-    if (!current || coordinateKey(current) !== coordinateKey(coordinates)) {
-      await this.canvas.hover({ position: await this.tilePosition(coordinates) });
-    }
-
-    await expect
-      .poll(() => this.getToolHoverCoordinates(), {
-        timeout: TOOL_STATE_TIMEOUT_MS,
-        intervals: POLL_INTERVALS_MS,
-      })
-      .toEqual(coordinates);
+    await this.canvas.hover({ position: await this.tilePosition(coordinates) });
   }
 
   async placeItemNextToHero(key: string): Promise<TestHexCoordinates> {
@@ -172,17 +148,6 @@ export class HexBoardComponent extends BaseComponent {
   async armHandTool(): Promise<void> {
     await this.canvas.hover();
     await this.page.mouse.wheel(0, 100);
-
-    await expect
-      .poll(() => this.page.evaluate(() => window.__HEXOFLAT_TEST__!.isToolUsed()), {
-        timeout: TOOL_STATE_TIMEOUT_MS,
-        intervals: POLL_INTERVALS_MS,
-      })
-      .toBe(true);
-  }
-
-  async verifyHandToolIdle(): Promise<void> {
-    expect(await this.page.evaluate(() => window.__HEXOFLAT_TEST__!.isToolUsed())).toBe(false);
   }
 
   private async waitForHeroCoordinates(

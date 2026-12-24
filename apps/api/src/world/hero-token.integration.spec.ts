@@ -1,8 +1,14 @@
 import { randomUUID } from 'node:crypto';
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { Presence } from '@hexoflat/engine/aggregates/progress-state';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
-import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
+import { expeditionBlobs } from '../db/schema';
+import {
+  ensureExpedition,
+  readServerDocument,
+  writeServerDocument,
+} from '../expedition/expedition-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
 import type { ClientWorldSnapshot } from '@hexoflat/engine/world/server-world';
 import {
@@ -123,6 +129,69 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     return { userId, heroId, hero };
   }
 
+  async function savedPlacementOf(userId: string, heroId: string) {
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    return {
+      read: async () => (await readServerDocument(kit.db, expeditionId, 'srv-placement'))!,
+      write: (raw: string) =>
+        kit.db.transaction((tx) => writeServerDocument(tx, expeditionId, 'srv-placement', raw)),
+    };
+  }
+
+  it('REQ-TOOL-59 a hero saved in placement-v1 before the ring loads and walks', async () => {
+    const { userId, heroId, hero } = await newHeroIn(CAMP);
+    const { mapId, coordinates } = hero as Presence;
+    const placement = await savedPlacementOf(userId, heroId);
+    const token = {
+      id: heroId,
+      hexobjectKey: 'hero',
+      groupType: 'hero',
+      isInteractable: false,
+      collision: 'none',
+    };
+    const old = JSON.stringify({
+      format: 'placement-v1',
+      boards: { [mapId]: { [coordinateKey(coordinates)]: [token] } },
+    });
+    await placement.write(old);
+
+    expect(heroOf((await world.snapshot(userId, heroId)) as Projection)).toEqual(hero);
+    const target = await freeStep(userId, heroId);
+    expect(await send(userId, heroId, 'WORLD_MOVE_TO', { target })).toMatchObject({
+      result: 'applied',
+      hero: { coordinates: target },
+    });
+    await expectHeroOnItsBoard(userId, heroId);
+  });
+
+  it('REQ-TOOL-59 a placement-v2 document is refused as an unsupported save and stays', async () => {
+    const { userId, heroId } = await newHeroIn(CAMP);
+    const placement = await savedPlacementOf(userId, heroId);
+    const { format, boards } = JSON.parse(await placement.read()) as {
+      format: string;
+      boards: Record<string, Record<string, object[]>>;
+    };
+    expect(format).toBe('placement-v1');
+    const leveled = Object.fromEntries(
+      Object.entries(boards).map(([mapId, cells]) => [
+        mapId,
+        Object.fromEntries(
+          Object.entries(cells).map(([at, stack]) => [
+            at,
+            stack.map((token) => ({ level: 'on', token })),
+          ]),
+        ),
+      ]),
+    );
+    const newer = JSON.stringify({ format: 'placement-v2', boards: leveled });
+    await placement.write(newer);
+
+    await expect(world.snapshot(userId, heroId)).rejects.toMatchObject({
+      code: 'SAVE_FORMAT_UNSUPPORTED',
+    });
+    expect(await placement.read()).toBe(newer);
+  });
+
   it('REQ-HERO-04 a fresh hero stands nowhere', async () => {
     const { userId, heroId } = await kit.newPlayer();
 
@@ -222,5 +291,35 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     await verify('relocate back to silesia', relocate(userId, heroId, 'silesia'));
     await verify('edge silesia > silesia-north', crossEdge('N'));
     await verify('relocate to the cave', relocate(userId, heroId, 'cave'));
+  });
+
+  it('REQ-TOOL-03 REQ-TOOL-04 every load serves both hands once and no saved document names it', async () => {
+    const { userId, heroId } = await newHeroIn(CAMP);
+    const toolsOnLoad = async () =>
+      ((await world.ensure(userId, heroId, CAMP)) as ClientWorldSnapshot).tools;
+    const hands = ['weapon', 'shield'].map((slot) => ({
+      id: `${heroId}:hand:${slot}`,
+      kind: 'hand',
+      slot,
+    }));
+
+    expect(await toolsOnLoad()).toEqual(hands);
+    const target = await freeStep(userId, heroId);
+    expect(await send(userId, heroId, 'WORLD_MOVE_TO', { target })).toMatchObject({
+      result: 'applied',
+    });
+    expect(await toolsOnLoad()).toEqual(hands);
+    expect(await toolsOnLoad()).toEqual(hands);
+
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    const documents = await kit.db
+      .select({ key: expeditionBlobs.key, data: expeditionBlobs.data })
+      .from(expeditionBlobs)
+      .where(eq(expeditionBlobs.expeditionId, expeditionId));
+    const { mapId } = (await presenceOf(userId, heroId))!;
+    expect(documents.map(({ key }) => key)).toContain(`srv-world:${mapId}`);
+    expect(documents.filter(({ data }) => /"tools"|"hand"/.test(data))).toEqual([]);
+    const { aggregates } = await kit.service.snapshot(userId, heroId);
+    expect(JSON.stringify(aggregates.progress!.state)).not.toMatch(/"tools"/);
   });
 });

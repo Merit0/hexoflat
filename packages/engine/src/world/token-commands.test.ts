@@ -82,7 +82,8 @@ describe('REQ-CMD-04 token notices use the visible endpoints of a command', () =
 
   it('REQ-CMD-04 a state change of a visible token leaves out the changed fields', () => {
     const { game, map, b } = board();
-    const token = { ...tree('b:2:1'), alwaysVisible: true };
+    const token = tree('b:2:1');
+    exploreCells(map, b.coordinates);
     croupierOf(map).placeToken(map, b.coordinates, token);
     game.tokenEvents.drain();
     const visible = new Map([['b', visibleTokenSpots(map, 'FOGGED')]]);
@@ -237,7 +238,7 @@ describe('REQ-CMD-01 placement ends as PLACED or REFUSED, never as an exception'
     const setup = board(new Set());
     expect(croupierOf(setup.map).restoreToken(setup.map, setup.a.coordinates, tree())).toEqual({
       kind: 'REFUSED',
-      tokenKind: EHexobjectGroup.RESOURCE,
+      tokenKind: HEXOBJECT_KEYS.TREE,
     });
     expect(setup.game.tokens.ids()).toEqual([]);
   });

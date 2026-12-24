@@ -18,7 +18,7 @@
             t.kind,
             t.kind === 'slot' ? 'equip-hex' : '',
             t.kind === 'slot' && isDropSlot(t.id) ? dragStateClass(t.id) : '',
-            t.kind === 'slot' && isDropSlot(t.id) && getEquippedItem(t.id) ? 'is-occupied' : '',
+            t.kind === 'slot' && isDropSlot(t.id) && slotToken(t.id) ? 'is-occupied' : '',
           ]"
           :data-eqslot="t.kind === 'slot' ? t.id : undefined"
           :role="t.kind === 'hero' ? 'button' : undefined"
@@ -32,8 +32,8 @@
             <div class="hero-core-image" :style="heroImageStyle"></div>
           </div>
           <equip-token
-            v-if="t.kind === 'slot' && isDropSlot(t.id) && getEquippedItem(t.id)"
-            :item="getEquippedItem(t.id)!"
+            v-if="t.kind === 'slot' && isDropSlot(t.id) && slotToken(t.id)"
+            :item="slotToken(t.id)!"
           />
         </div>
       </div>
@@ -44,7 +44,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { calcHexPixelPosition } from '@hexoflat/engine/utils/hex-utils';
-import { useHeroInventoryStore, type TEquipSlot } from '@/stores/hero-inventory-store';
+import {
+  equipSlotKey,
+  useHeroInventoryStore,
+  type InventoryItem,
+  type TEquipSlot,
+} from '@/stores/hero-inventory-store';
+import { useHandSlots } from '@/composables/use-hand-slots';
 import { inventoryDragState } from '@/composables/use-inventory-drag';
 import EquipToken from '@/a-game-scenes/inventory-scene/components/equip-token.vue';
 import { resolveEquipCompatibility } from '@hexoflat/engine/utils/inventory/equip-compatibility';
@@ -134,7 +140,7 @@ function isDropSlot(id: string): id is TEquipSlot {
 function slotLightStyle(t: PseudoTile): Record<string, string> {
   if (t.kind !== 'slot' || !isDropSlot(t.id)) return {};
 
-  const item = getEquippedItem(t.id);
+  const item = slotToken(t.id);
   if (!item || inventoryDragState.draggingId === item.id) return {};
 
   const light = itemLook(item).light;
@@ -162,8 +168,13 @@ function dragStateClass(id: TEquipSlot) {
 
 const equippedItems = computed(() => inventoryStore.equippedItems);
 
-function getEquippedItem(slot: TEquipSlot) {
-  return equippedItems.value[slot];
+const handSlots = useHandSlots();
+
+function slotToken(slot: TEquipSlot): InventoryItem | null {
+  return (
+    handSlots.value.find(({ slotKey }) => slotKey === equipSlotKey(slot)) ??
+    equippedItems.value[slot]
+  );
 }
 
 const bleed = 10;

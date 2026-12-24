@@ -46,11 +46,11 @@ import type { DelveAccess } from '@hexoflat/engine/delves/delve-access';
 import { delveEntranceId } from '@hexoflat/engine/delves/delve-record';
 import { applySavedDelveAccess } from '@/services/delves/delve-projection';
 import { requestDelveAccess } from '@/services/dev/delve-access-client';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 
 const { t } = useI18n();
-const tools = useHeroToolStore();
+const bannerMessage = useBannerMessageStore();
 const world = useWorldMapStore();
 const maps = LOCATION_KEYS.filter((map) => drawnDelveEntrances(map).length > 0);
 const locationKey = ref(maps.find((map) => map === world.currentLocationKey) ?? maps[0]);
@@ -76,7 +76,7 @@ watch(
     if (!current) return;
     access.value = result;
     if (result) applySavedDelveAccess(map, result);
-    else tools.setActionMessage(t('settings.delveAccessLoadFailed'));
+    else bannerMessage.showMessage(t('settings.delveAccessLoadFailed'));
   },
   { immediate: true },
 );
@@ -96,7 +96,7 @@ async function setBlocked(event: Event, entranceId?: string) {
       entranceId === undefined
         ? access.value.blocked
         : access.value.blockedEntrances.includes(entranceId);
-    tools.setActionMessage(t('settings.delveAccessSaveFailed'));
+    bannerMessage.showMessage(t('settings.delveAccessSaveFailed'));
   }
 }
 </script>

@@ -23,7 +23,7 @@
     "prepare": "husky",
     "start:server": "docker compose -f docker-compose.dev.yml up -d && pnpm --filter @hexoflat/api run start:dev",
     "start:client": "pnpm --filter @hexoflat/web run dev",
-    "start:all": "concurrently -n server,client -c blue,green \"pnpm run start:server\" \"pnpm run start:client\"",
+    "start:all": "pnpm --filter @hexoflat/engine build && concurrently -n server,client -c blue,green \"pnpm run start:server\" \"pnpm run start:client\"",
     "stop:all": "docker compose -f docker-compose.dev.yml stop; lsof -ti :3000 | xargs kill 2>/dev/null; lsof -ti :5173 | xargs kill 2>/dev/null; true"
   },
   "devDependencies": {

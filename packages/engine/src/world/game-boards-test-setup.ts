@@ -1,5 +1,6 @@
 import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstraction';
 import { HexObjectFactory } from '../factory/hex-object-factory';
+import { CONTENT } from '../content/content-map';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import HexMapModel, { type BoardSpec } from '../map/models/hex-map-model';
@@ -15,8 +16,13 @@ export const ALL_TOKEN_KINDS: ReadonlySet<EHexobjectGroup> = new Set(
   Object.values(EHexobjectGroup),
 );
 
-export function testGame(kinds: ReadonlySet<EHexobjectGroup> = ALL_TOKEN_KINDS): GameBoards {
-  return new GameBoards(kinds);
+export function testGameOfKinds(...kinds: THexobjectKey[]): GameBoards {
+  return new GameBoards(new Set(kinds));
+}
+
+export function testGame(groups: ReadonlySet<EHexobjectGroup> = ALL_TOKEN_KINDS): GameBoards {
+  const kinds = Object.values(CONTENT).filter(({ groupType }) => groups.has(groupType));
+  return testGameOfKinds(...kinds.map(({ hexobjectKey }) => hexobjectKey));
 }
 
 export function productionGame(): GameBoards {

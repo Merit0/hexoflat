@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { useWorldMapStore } from '@/stores/world-map-store';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { useGameEventsStore } from '@/stores/game-events-store';
 import { PlayerSocket, type PlayerEnvelope } from '@/services/player/player-socket';
 import { i18n } from '@/i18n';
@@ -134,7 +134,7 @@ it('REQ-BOARD-013 shows a coded walk refusal through the action banner', async (
 
   await useWorldCellClick(askEffortStep)(target);
 
-  expect(useHeroToolStore().actionMessage).toBe(
+  expect(useBannerMessageStore().text).toBe(
     i18n.global.t('moveBlocked.refusedWithCode', { code: 'TEST_REFUSAL' }),
   );
 });
@@ -144,7 +144,7 @@ it('REQ-BOARD-013 crossing a connector leaves the action banner empty', async ()
 
   await useWorldCellClick(askEffortStep)(target);
 
-  expect(useHeroToolStore().actionMessage).toBeNull();
+  expect(useBannerMessageStore().text).toBeNull();
 });
 
 function crossingWithEffects() {

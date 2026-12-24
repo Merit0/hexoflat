@@ -44,15 +44,14 @@ import { devBoardPanelEnabled } from '@/composables/dev-board-panel-flag';
 import { closeKnowledgePanel, knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import { useKnowledgeChallenge } from '@/composables/use-knowledge-challenge';
 import { useGameLayout } from '@/composables/use-game-layout';
-import { useStopToolWhenUnequipped } from '@/composables/use-stop-tool-when-unequipped';
 import { useWorldMapStore } from '@/stores/world-map-store';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useUiSettingsStore } from '@/stores/ui-settings-store';
 import { useUserStore } from '@/stores/user-store';
 import { useOverlayStore } from '@/stores/overlay-store';
 import { installTestHooks, uninstallTestHooks } from '@/e2e/test-hooks';
 import { createTestApi } from '@/e2e/create-test-api';
+import { useMapToolRing } from '@/composables/use-map-tool-ring';
 import { usePresenceRoute } from '@/composables/use-presence-route';
 import { IDENTITY_CAMERA } from '@/render/board-camera';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
@@ -65,7 +64,6 @@ const props = defineProps<{ locationKey?: LocationKey }>();
 const stageRef = ref<HTMLElement | null>(null);
 const boardHost = ref<InstanceType<typeof GameplayBoardHost> | null>(null);
 const worldStore = useWorldMapStore();
-const heroToolStore = useHeroToolStore();
 const userStore = useUserStore();
 const overlayStore = useOverlayStore();
 const router = useRouter();
@@ -77,6 +75,7 @@ const DevBoardPanel =
     : null;
 const { sceneLayoutStyle } = useGameLayout();
 useKnowledgeChallenge();
+useMapToolRing();
 usePresenceRoute(() => props.locationKey);
 onMounted(() => {
   worldStore.bootstrapWorld();
@@ -100,22 +99,13 @@ async function signOut() {
 function openSettings() {
   overlayStore.openOverlay('settings');
 }
-function onHide() {
-  heroToolStore.stopTool();
-}
 function onKeyDown(event: KeyboardEvent) {
   if (event.key !== 'Escape') return;
   if (knowledgePanelMode.value) {
     event.preventDefault();
     void closeKnowledgePanel(false);
-    return;
-  }
-  if (heroToolStore.isDragging) {
-    event.preventDefault();
-    onHide();
   }
 }
-useStopToolWhenUnequipped(onHide);
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeyDown);
   if (import.meta.env.VITE_E2E_HOOKS === 'true') uninstallTestHooks();

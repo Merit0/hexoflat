@@ -61,7 +61,7 @@ describe('stash transfers on the real stores', () => {
     expect(JSON.stringify([inventory.items, stash.cells])).toBe(before);
   });
 
-  it('takes a worn weapon off into the stash and shows a bare hand again', () => {
+  it('takes a worn weapon off into the stash and leaves its slot empty', () => {
     const { inventory, stash } = setup();
     stash.open();
     inventory.putToInventory(K.SWORD, 1);
@@ -74,7 +74,7 @@ describe('stash transfers on the real stores', () => {
     const result = autoPlaceItem({ container: 'equip', slot: 'weapon' }, 'stash');
 
     expect(result.ok).toBe(true);
-    expect(inventory.equippedItems.weapon?.key).toBe(K.HAND);
+    expect(inventory.equippedItems.weapon).toBeNull();
     expect(stash.cells.some((cell) => cell?.key === K.SWORD)).toBe(true);
   });
 

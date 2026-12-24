@@ -7,7 +7,7 @@ import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
 import { readInventoryAggregate } from '@/services/inventory/stash-transfer';
 import { resetStashDrag, stashDrag, stashFx } from './stash-drag-state';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { stashErrorText } from './stash-messages';
 import { closeStashBoard } from './use-stash-board';
 import { dragBegin, dragCancel, dragMoveTo, dragRelease, quickMove } from './use-stash-drag';
@@ -21,7 +21,7 @@ function setup() {
   setActivePinia(createPinia());
   localStorage.clear();
   resetStashDrag();
-  useHeroToolStore().clearActionMessage();
+  useBannerMessageStore().clearMessage();
   stashFx.landed = null;
   stashFx.shake = null;
   stashFx.blinkWeight = false;
@@ -76,7 +76,7 @@ describe('stash drag controller', () => {
     expect(useHeroStashStore().cells[4]?.id).toBe(item.id);
     expect(stashFx.landed).toBe('stash:4');
     expect(stashDrag.active).toBe(false);
-    expect(useHeroToolStore().actionMessage).toBeNull();
+    expect(useBannerMessageStore().text).toBeNull();
   });
 
   it('sends the item to the nearest free cell when released over the pane', () => {
@@ -93,7 +93,7 @@ describe('stash drag controller', () => {
     dragMoveTo(cellTarget(equip('armor')));
     expect(stashDrag.preview).toMatchObject({ ok: false, reason: 'WRONG_SLOT' });
     dragRelease();
-    expect(useHeroToolStore().actionMessage).toBeTruthy();
+    expect(useBannerMessageStore().text).toBeTruthy();
     expect(stashFx.shake).toBe('equip:armor');
     expect(readInventoryAggregate().bag[index]?.id).toBe(item.id);
   });
@@ -109,7 +109,7 @@ describe('stash drag controller', () => {
     dragMoveTo({ kind: 'zone', container: 'bag' });
     dragRelease();
     expect(stashFx.blinkWeight).toBe(true);
-    expect(useHeroToolStore().actionMessage).toBe(stashErrorText('OVERWEIGHT'));
+    expect(useBannerMessageStore().text).toBe(stashErrorText('OVERWEIGHT'));
     expect(useHeroStashStore().cells[0]?.key).toBe(K.SHIELD);
   });
 
@@ -128,7 +128,7 @@ describe('stash drag controller', () => {
     dragMoveTo(null);
     dragRelease();
     expect(useHeroStashStore().usedCount).toBe(0);
-    expect(useHeroToolStore().actionMessage).toBeNull();
+    expect(useBannerMessageStore().text).toBeNull();
   });
 
   it('splits half a stack when the split key was held', () => {
@@ -156,7 +156,7 @@ describe('quickMove (double click, right click, Enter)', () => {
     const { index } = put(K.COINS, 5);
     quickMove(bag(index));
     expect(useHeroStashStore().usedCount).toBe(1);
-    expect(useHeroToolStore().actionMessage).toBeNull();
+    expect(useBannerMessageStore().text).toBeNull();
   });
 
   it('takes a stash item back to the bag', () => {
@@ -187,7 +187,7 @@ describe('quickMove (double click, right click, Enter)', () => {
     stashStore.close();
     const { index } = put(K.SWORD);
     quickMove(bag(index));
-    expect(useHeroToolStore().actionMessage).toBeTruthy();
+    expect(useBannerMessageStore().text).toBeTruthy();
     expect(stashFx.shake).toBe(`bag:${index}`);
   });
 });

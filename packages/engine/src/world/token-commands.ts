@@ -9,8 +9,8 @@ import { tokenCellsOf, type TokenCells } from './token-cells';
 
 type TokenCell = Pick<HexTileModel, 'coordinates'>;
 
-function isObjectInSight({ concealed, groupType }: THexobject): boolean {
-  return !concealed && groupType !== EHexobjectGroup.HERO;
+function isObjectInSight(token: THexobject): boolean {
+  return !token.concealed && token.groupType !== EHexobjectGroup.HERO;
 }
 
 export function tokenOn(map: HexMapModel, tile: TokenCell): THexobject | null {

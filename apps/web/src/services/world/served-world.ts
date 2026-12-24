@@ -1,6 +1,5 @@
 import { routeToLocation } from '@/services/world/location-navigator';
 import { InvalidWorldResponseError } from '@/services/inventory/world-command-result';
-import { assertNever } from '@hexoflat/engine/utils/assert-never';
 import { DELVE_LOCATION } from '@hexoflat/engine/registry/location-key';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
@@ -12,11 +11,6 @@ import {
   type BoardSnapshot,
 } from './board-snapshot';
 import { fetchWorldDocument } from '@/services/player/world-cache';
-import type { THeroToolKey } from '@hexoflat/engine/content/equipment.content';
-import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
-import { heldItemForHint } from '@/composables/use-stop-tool-when-unequipped';
-import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
-import type { WorldClientHint } from '@hexoflat/engine/world/server-ports';
 import {
   ensurePresence,
   sendWorldCommand,
@@ -134,53 +128,14 @@ export async function walkOnServerWorld(
 }
 
 export interface ReplayDeps {
-  tool: {
-    stopTool(): void;
-    clearResolvedActions(): void;
-  };
   events: { push(source: string, text: string, type?: 'ACTION'): void };
   hero: { hero: { name: string } };
 }
 
 export function replayEffects(effects: WorldCommandResult['effects'], deps: ReplayDeps): void {
   for (const effect of effects) {
-    switch (effect.kind) {
-      case 'stopTool':
-        deps.tool.stopTool();
-        break;
-      case 'clearResolvedActions':
-        deps.tool.clearResolvedActions();
-        break;
-      case 'log':
-        deps.events.push(effect.source || deps.hero.hero.name || 'Hero', effect.text, 'ACTION');
-        break;
-      default:
-        assertNever(effect);
-    }
+    deps.events.push(effect.source || deps.hero.hero.name || 'Hero', effect.text, 'ACTION');
   }
-}
-
-export function buildClientHint(tool: {
-  isDragging: boolean;
-  hover: IHexCoordinates | null;
-  activeTool: THeroToolKey | null;
-  activeItemId?: string | null;
-}): WorldClientHint {
-  const { weapon, shield } = useHeroInventoryStore().equippedItems;
-  const held =
-    tool.activeTool && tool.activeTool !== HEXOBJECT_KEYS.HAND
-      ? heldItemForHint([weapon, shield], tool.activeTool, tool.activeItemId)
-      : undefined;
-  return {
-    tool: {
-      dragging: tool.isDragging,
-      hover: tool.hover
-        ? { columnIndex: tool.hover.columnIndex, rowIndex: tool.hover.rowIndex }
-        : null,
-      active: held || !tool.activeTool ? tool.activeTool : HEXOBJECT_KEYS.HAND,
-      ...(held ? { itemId: held.id } : {}),
-    },
-  };
 }
 
 export function installTravelledWorlds(

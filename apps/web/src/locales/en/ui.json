@@ -13,6 +13,7 @@
     "delveAccessSaveFailed": "Could not save delve access settings.",
     "devAddShield": "Dev: +1 shield",
     "freeShopRefresh": "Dev: free shop refresh",
+    "toolRing": "Dev: tool ring",
     "devAddCoins": "Dev: +500 coins",
     "tradeTab": "Enable the Trade tab (experimental)"
   },
@@ -30,7 +31,9 @@
     "inBattle": "A battle is on — finish it first"
   },
   "tool": {
-    "read": "Read"
+    "read": "Read",
+    "use": "Use",
+    "putBack": "Put the tool back"
   },
   "knowledge": {
     "title": "Book of Will",

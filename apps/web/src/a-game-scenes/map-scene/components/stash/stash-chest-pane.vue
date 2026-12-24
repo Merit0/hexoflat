@@ -84,14 +84,14 @@ import { useStashBoardData } from '@/composables/use-stash-board-data';
 import { useStashZoneClass } from '@/composables/use-stash-zone-class';
 import { sortStash, storeResources } from '@/services/inventory/stash-transfer';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import StashCell from './stash-cell.vue';
 import StashChestShop from './stash-chest-shop.vue';
 import StashChestTabs from './stash-chest-tabs.vue';
 
 const { t } = useI18n();
 const stash = useHeroStashStore();
-const heroToolStore = useHeroToolStore();
+const bannerMessage = useBannerMessageStore();
 const { activeCells, stashUsed, stashCapacity } = useStashBoardData();
 const zoneClass = useStashZoneClass('stash');
 const hasChest = computed(() => stash.activeChest < stash.chests);
@@ -107,7 +107,7 @@ function onStore() {
   const result = storeResources();
   if (!result.ok) warnHero(stashErrorText(result.reason));
   else if (result.kind === 'noop') {
-    heroToolStore.setActionMessage(stashNothingToStoreText(), null, null, 'info');
+    bannerMessage.showMessage(stashNothingToStoreText(), null, null, 'info');
   }
 }
 

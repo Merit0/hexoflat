@@ -1,28 +1,22 @@
-import { explorerOf } from './game-boards';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
 import type { DomainEvent } from '../commands/types';
 import { coordinateKey } from '../utils/hex-utils';
-import type { ProjectedBoard } from './client-projection';
-import { tokenOn } from './token-commands';
+import { visibleTokensOf, type ProjectedBoard } from './client-projection';
 import type { TokenEvent, TokenStateChanged } from './token-events';
 
 export type ClientTokenEvent =
   | Exclude<TokenEvent, TokenStateChanged>
   | { type: 'TOKEN_STATE_CHANGED'; payload: Omit<TokenStateChanged['payload'], 'changed'> };
 
+function spotOf(at: IHexCoordinates, tokenId: string): string {
+  return `${coordinateKey(at)} ${tokenId}`;
+}
+
 export function visibleTokenSpots(map: HexMapModel, visibility: ProjectedBoard) {
-  const spots = new Map<string, string>();
-  const explorer = explorerOf(map);
-  for (const tile of map.cells) {
-    const token = tokenOn(map, tile);
-    if (
-      token &&
-      (visibility === 'UNFOGGED' || explorer.isExplored(tile.coordinates) || token.alwaysVisible)
-    )
-      spots.set(coordinateKey(tile.coordinates), token.id);
-  }
-  return spots;
+  return new Map(
+    visibleTokensOf(map, visibility).map(({ id, coordinates }) => [spotOf(coordinates, id), id]),
+  );
 }
 
 export type VisibleTokenBoards = ReadonlyMap<string, ReadonlyMap<string, string>>;
@@ -60,9 +54,9 @@ export function projectTokenEvents(
   for (const event of events) {
     const { boardId, tokenId } = event.payload;
     const wasVisible = (at: IHexCoordinates) =>
-      before.get(boardId)?.get(coordinateKey(at)) === tokenId;
+      before.get(boardId)?.has(spotOf(at, tokenId)) === true;
     const isVisible = (at: IHexCoordinates) =>
-      after.get(boardId)?.get(coordinateKey(at)) === tokenId;
+      after.get(boardId)?.has(spotOf(at, tokenId)) === true;
     switch (event.type) {
       case 'TOKEN_PLACED':
         if (isVisible(event.payload.at)) projected.push(event);

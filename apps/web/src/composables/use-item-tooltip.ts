@@ -115,7 +115,7 @@ export function resolveInventoryItemTooltip(
 ): InventoryTooltipView {
   const equippedItems = inventory.equippedItems;
   const equipSlot = resolveInventoryView(item.key).equipSlot;
-  const equipped = Object.values(equippedItems).some((entry) => entry?.id === item.id);
+  const equipped = item.slotKey.startsWith('eq:');
   const compareWith =
     !equipped && equipSlot
       ? Object.values(equippedItems).find(

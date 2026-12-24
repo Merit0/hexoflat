@@ -194,6 +194,34 @@ it('REQ-MOVE-36 requires strict reach entries in a world snapshot', () => {
   ).toBe(false);
 });
 
+it('REQ-TOOL-02 accepts an empty tool list and refuses a snapshot without one', () => {
+  const world = createServerWorld('camping', 'schema-tools', 'seed', 'hero', NO_GEAR, testGame());
+  const { tools, ...withoutTools } = projectWorldSnapshot(world, 'PLAYER', []);
+
+  expect(tools).toEqual([
+    { id: 'hero:hand:weapon', kind: 'hand', slot: 'weapon' },
+    { id: 'hero:hand:shield', kind: 'hand', slot: 'shield' },
+  ]);
+  expect(clientWorldSnapshotSchema.parse({ ...withoutTools, tools: [] }).tools).toEqual([]);
+  expect(clientWorldSnapshotSchema.safeParse(withoutTools)).toMatchObject({
+    success: false,
+    error: { issues: [{ code: 'invalid_type', path: ['tools'] }] },
+  });
+});
+
+it('REQ-TOOL-61 the hands of one hero keep their ids in every snapshot', () => {
+  const handIdsOn = (location: 'camping' | 'silesia', heroId: string) => {
+    const world = createServerWorld(location, location, 'seed', heroId, NO_GEAR, testGame());
+    return projectWorldSnapshot(world, 'PLAYER', []).tools.map(({ id }) => id);
+  };
+  const first = handIdsOn('camping', 'hero-1');
+
+  expect(new Set(first).size).toBe(2);
+  expect(handIdsOn('camping', 'hero-1')).toEqual(first);
+  expect(handIdsOn('silesia', 'hero-1')).toEqual(first);
+  expect(handIdsOn('camping', 'hero-2')).not.toEqual(first);
+});
+
 describe('the token views of a snapshot', () => {
   const silesia = () =>
     createServerWorld('silesia', 'token-view', 'seed', 'hero-1', NO_GEAR, testGame());

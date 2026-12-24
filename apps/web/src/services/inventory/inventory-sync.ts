@@ -18,7 +18,7 @@ import { getAuthToken } from '@/api/auth-token';
 import { i18n } from '@/i18n';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import {
   PlayerSocket,
   PlayerSocketError,
@@ -75,7 +75,7 @@ function stores() {
 }
 
 function warn(text: string): void {
-  useHeroToolStore().setActionMessage(text, null, null, 'warn');
+  useBannerMessageStore().showMessage(text, null, null, 'warn');
 }
 
 function applyInventory(projection: ProjectedAggregate | undefined): void {

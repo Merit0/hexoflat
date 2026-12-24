@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { THexobject } from '../abstraction/hexobject-abstraction';
 import { hashStaticDrawing } from '../board-setup/drawing-hash';
 import { canEnter, HERO_ARRIVAL } from './cell-entry';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
@@ -18,7 +19,7 @@ import { BoardDocumentError } from '../boards/board-document';
 import { readBoardWorld, writeBoardWorld, type BoardWorldDocument } from './board-world-document';
 import { isHeroToken } from './hero-presence';
 import { assertCatalogueConnectors } from '../content/boards/board-connectors';
-import { restoreStacks } from './restore-placement';
+import { restoreStacks, type SavedStack } from './restore-placement';
 import { refuseMissingCell, restoreExplored, type SavedBoard } from './saved-board';
 import { boardCellsWithTokens } from './token-commands';
 
@@ -104,6 +105,15 @@ interface LoadOptions {
   game: GameBoards;
 }
 
+function stacksWith(
+  stacks: readonly SavedStack[],
+  keep: (token: THexobject) => boolean,
+): SavedStack[] {
+  return stacks
+    .map((stack) => ({ ...stack, tokens: stack.tokens.filter(keep) }))
+    .filter(({ tokens }) => tokens.length > 0);
+}
+
 function restoreOnNewDrawing(
   map: HexMapModel,
   { stacks, explored }: SavedBoard,
@@ -111,13 +121,9 @@ function restoreOnNewDrawing(
   drop: (reason: string) => void,
 ): void {
   restoreExplored(map, explored, drop);
-  const objects = stacks
-    .map(({ at, tokens }) => ({ at, tokens: tokens.filter((token) => !isHeroToken(token)) }))
-    .filter(({ tokens }) => tokens.length > 0);
+  const objects = stacksWith(stacks, (token) => !isHeroToken(token));
   restoreStacks(map, objects, drop);
-  for (const { at: savedAt, tokens } of stacks) {
-    const heroes = tokens.filter(isHeroToken);
-    if (!heroes.length) continue;
+  for (const { at: savedAt, tokens: heroes } of stacksWith(stacks, isHeroToken)) {
     const at = standingCell(map, savedAt);
     restoreStacks(map, [{ at, tokens: heroes }], drop);
     explorerOf(map).reveal(cellsInSight(map, at, sight), 'arrival');

@@ -126,5 +126,29 @@ describe('useUiSettingsStore', () => {
 
       expect(store.freeShopRefresh).toBe(true);
     });
+
+    it.each([false, true])(
+      'REQ-TOOL-55 keeps the tool ring choice %s across a reload',
+      (choice) => {
+        useUiSettingsStore().setToolRingEnabled(!choice);
+        useUiSettingsStore().setToolRingEnabled(choice);
+        setActivePinia(createPinia());
+
+        const store = useUiSettingsStore();
+        store.hydrateFromStorage();
+
+        expect(store.toolRingEnabled).toBe(choice);
+      },
+    );
+
+    it('REQ-TOOL-55 the tool ring is on by default and in an older persisted payload', () => {
+      const store = useUiSettingsStore();
+      expect(store.toolRingEnabled).toBe(true);
+      localStorage.setItem(UI_SETTINGS_KEY, JSON.stringify({ locale: 'uk' }));
+
+      store.hydrateFromStorage();
+
+      expect(store.toolRingEnabled).toBe(true);
+    });
   });
 });

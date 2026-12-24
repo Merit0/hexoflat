@@ -124,6 +124,11 @@ export class HeroInventoryComponent extends BaseComponent {
     await expect(this.equipSlot(slot).getByTestId(`equip-token-${itemId}`)).toBeVisible();
   }
 
+  async verifyHandInSlot(slot: EquipSlot): Promise<void> {
+    const hand = new RegExp(`^equip-token-(?!use-button).+:hand:${slot}$`);
+    await expect(this.equipSlot(slot).getByTestId(hand)).toBeVisible();
+  }
+
   private async getWillSlotKey(): Promise<string> {
     return this.page.evaluate(() => window.__HEXOFLAT_TEST__!.getWillSlotKey());
   }

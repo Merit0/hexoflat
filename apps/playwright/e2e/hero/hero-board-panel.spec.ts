@@ -256,13 +256,6 @@ test.describe('hero board panel', { tag: ['@hero'] }, () => {
 
     await wheel.overTheEventsLog();
     await verifyLog.verifyScrolledDown();
-    await verifyTool.verifyHandIsIdle();
-  });
-
-  test.skip('Verify the mouse wheel over the map arms the hand @needs-tokens:tool', async () => {
-    await new OpenCampingMapFeature().open();
-
-    await new ScrollWithWheelFeature().overTheBoard();
-    await new VerifyToolActionFeature().verifyToolHexVisible();
+    await verifyTool.verifyToolHexHidden();
   });
 });

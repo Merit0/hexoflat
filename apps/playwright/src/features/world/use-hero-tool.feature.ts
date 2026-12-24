@@ -7,12 +7,10 @@ import { Tool } from '@config/hero-tool';
  * contextual action the interactions resolver then offers on hover
  * (TAKE for a bare HAND, CUT for an AXE, ...).
  *
- * Only `Tool.HAND` is reachable today: a fresh hero's weapon/shield hand
- * slots both default to HAND, and the only in-suite way to cycle between
- * them is the scroll-wheel toggle (see hex-board.component.ts's
- * `armHandTool`, which is what this delegates to). Equipping AXE/PICKAXE/
- * SWORD/SHIELD would need the inventory's drag-and-drop equip flow, which
- * this suite doesn't drive yet — `use()` throws a clear error for those
+ * Only `Tool.HAND` is reachable today: the mouse wheel over the board takes
+ * the first hand of the hero and the hand hex appears beside the hero.
+ * AXE/PICKAXE/SWORD/SHIELD would need the inventory's drag-and-drop equip
+ * flow, which this suite doesn't drive yet — `use()` throws a clear error for those
  * instead of silently no-oping and leaving HAND armed.
  */
 export class UseHeroToolFeature extends BaseFeature {
@@ -32,6 +30,7 @@ export class UseHeroToolFeature extends BaseFeature {
       }
 
       await this.campingMap.hexBoard.armHandTool();
+      await this.campingMap.toolRing.verifyHandIsOut('weapon');
     });
   }
 }

@@ -36,6 +36,8 @@ A hero without presence stands on no board, so `startPlayerSession` sends `WORLD
 
 ## Actions and ticks through the server (D4b-A step 3, 2026-11-09)
 
+Since TOOL-2b the web holds no hand state and builds no client hint, and `replayEffects` handles only `log`. The hand on the map is the tool ring (TOOL-3b, `active-map.md`). The paragraph below describes the older path.
+
 `hero-store.startHexAction` goes `dispatchHexAction` -> `actOnServerWorld` (`WORLD_ACTION` with `buildClientHint`: drag state, tool, wear, health). Never run `START_HEX_ACTION` locally: the server spends the Will with the action. The answer is applied by `world.applyWorldResult` (`stores/server-world-actions.ts`): `applyTileDiffs`, then `replayEffects` onto the tool, events and hero stores (a new engine effect needs a case there), inventory from the response aggregate (no mirror). `ENTER` is charged by the server but the location change stays on the client (`closePortalIfOpen` GATE, `goToLocation`, navigate), and the sealed-location and in-battle checks run on the client before sending. Tests: `world-map-server.test.ts` drives an action against the fake server, which answers `WORLD_ACTION` with the real engine rules. Put new store logic in `stores/*-action.ts` files that take the store as a host: `world-map-store.ts` is at the `max-lines` limit.
 
 ## No temporary world paths left (D4b-5 / B6, 2026-11-10)

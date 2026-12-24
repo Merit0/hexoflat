@@ -16,6 +16,8 @@
 
 Every board is assembled without tokens. The board, Placement and Croupier model is in `map-destinations.md`. The hero is a token of kind `hero`; read its cell with `heroCellOf`. `projectWorldForClient` sends the tokens of revealed cells as `tokens` (`ClientTokenView`), never a concealed token. Entry falls back to `anyFreeCell` (seeded) when a board has no entry object, exit or marker (`world/empty-board-entry.test.ts`).
 
+**Tools on the map (TOOL-8).** The ring is web state; the engine and the API know nothing of it, and a hand is never placed on a board. The server ring last exists at `e0a50d4b`. The Croupier accepts a token by its kind (`ENABLED_TOKEN_KINDS` holds kinds, not groups, today only the hero, REQ-TOOL-42). `tokenEvents` and the snapshot share `visibleTokensOf`. `putHero` checks the target with `mayLieOn` before the hero leaves another board, so a refused move changes nothing (REQ-TOOL-20).
+
 ## The world on the server (`src/world/`, D4b-A, 2026-11-09)
 
 **MOVE-a.** `WORLD_MOVE_TO` takes the target hex and `expectedMapId`. `world-walk.ts` uses the shared `HERO_STEP` shortest-path tree and fixes the route before the first reveal. Each step uses the internal `stepWorld`. The API applies progress and game-day rules after each step and uses `travelWorld` when the hero reaches a connector as the target. An intermediate connector behaves as an ordinary cell. The first refused step leaves the world and progress intact. A later refusal preserves completed steps and reports `walk.stopReason = STEP_REFUSED` with `walk.code`. A crossing sends source fog only in `walk.steps`. The journal keeps the walk receipt and destination ID.
@@ -49,6 +51,8 @@ Health is in `progress.health` (`{ current, bonus, debt }`, base `HERO_BASE_HEAL
 WB-0a uses `clientWorldSnapshotSchema` for the HTTP board projection. `boardId` identifies the board and `cells` contains revealed board facts or hidden coordinates. `projectWorldForClient` writes the projection and the API parses it with a strict schema before sending. Recipe parameters expose only `tier`; the stored descriptor retains the generation parameters. Server test fixtures load state from stored board documents. The client engagement contains `ambush`, `heroAt`, `heroIds` and `startItems`. Stored world documents retain the internal engagement with the squad IDs. `projectEngagementForClient` supplies both the world projection and the command replies.
 
 WB-0b captures hidden coordinates before a command and uses `revealedCellsOf` on the same board after it. Full destination snapshots cover travel. `revealed` is validated with the same strict revealed-cell schema used by board snapshots.
+
+TOOL-1 adds the required `tools` list to the snapshot; since TOOL-2c an entry is `{ id, kind, slot }`, one hand per hand slot (`HAND_SLOTS`), whatever the hero wears. `projectWorldForClient` fills it with `toolsOf(actorTokenId)` from `tools/hero-tools.ts` (empty on a board without a hero token); it is never saved. `tools/` imports only itself and `zod` (`closedCore` in `eslint.config.js`, REQ-TOOL-01..05).
 
 SEED-1 keeps `worldSeed` and the recipe descriptor's `seed` in the server document. The strict client snapshot rejects both fields. The public recipe descriptor carries `recipeId`, `version`, `params` and `attempt` alongside its `kind`.
 

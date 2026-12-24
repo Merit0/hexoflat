@@ -1,6 +1,5 @@
 import { knowledgePanelMode, closeKnowledgePanel } from '@/composables/use-knowledge-panel';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
 import { useTraderStore } from '@/stores/trader-store';
 
 export function closeBoardsForWalk(): void {
@@ -11,5 +10,4 @@ export function closeBoardsForWalk(): void {
   stash.close();
   trader.close();
   if (questsOpen) void closeKnowledgePanel(false);
-  useHeroToolStore().stopTool();
 }

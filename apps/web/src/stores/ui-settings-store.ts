@@ -7,6 +7,7 @@ type UiSettingsState = {
   locale: TLocale;
   freeShopRefresh: boolean;
   tradeTabEnabled: boolean;
+  toolRingEnabled: boolean;
 };
 
 const UI_SETTINGS_KEY = 'hexoflat:ui-settings:v1';
@@ -17,6 +18,7 @@ function defaultState(): UiSettingsState {
     locale: detectBrowserLocale(),
     freeShopRefresh: false,
     tradeTabEnabled: false,
+    toolRingEnabled: true,
   };
 }
 
@@ -32,6 +34,7 @@ export const useUiSettingsStore = defineStore('ui-settings-store', {
       this.showHeroMoveTrail = parsed.showHeroMoveTrail ?? true;
       this.freeShopRefresh = parsed.freeShopRefresh === true;
       this.tradeTabEnabled = parsed.tradeTabEnabled === true;
+      this.toolRingEnabled = parsed.toolRingEnabled ?? true;
       this.locale = isSupportedLocale(parsed.locale) ? parsed.locale : detectBrowserLocale();
       i18n.global.locale.value = this.locale;
     },
@@ -44,6 +47,7 @@ export const useUiSettingsStore = defineStore('ui-settings-store', {
           locale: this.locale,
           freeShopRefresh: this.freeShopRefresh,
           tradeTabEnabled: this.tradeTabEnabled,
+          toolRingEnabled: this.toolRingEnabled,
         } satisfies UiSettingsState),
       );
     },
@@ -65,6 +69,11 @@ export const useUiSettingsStore = defineStore('ui-settings-store', {
 
     setFreeShopRefresh(value: boolean) {
       this.freeShopRefresh = value;
+      this.saveToStorage();
+    },
+
+    setToolRingEnabled(value: boolean) {
+      this.toolRingEnabled = value;
       this.saveToStorage();
     },
 

@@ -120,7 +120,10 @@ describe('REQ-HERO-01 a redrawn static board opened again carries the hero', () 
     const game = GameBoards.ofBoard(world.map);
     const hero = game.tokenById(HERO)!;
     expect(heroTileOn(world.map, HERO)).not.toBeNull();
-    const stored = { ...savedBoardOf(world), stacks: [{ at: BESIDE_TREE, tokens: [hero] }] };
+    const stored: SavedBoard = {
+      ...savedBoardOf(world),
+      stacks: [{ at: BESIDE_TREE, tokens: [hero] }],
+    };
     redrawSilesia([{ at: BESIDE_TREE, symbol: '^' }]);
 
     const opened = openBoard(
@@ -141,7 +144,7 @@ describe('REQ-SAVE-30 saved token stacks return to a static board through the cr
 
   it('REQ-SAVE-30 a stack keeps its order from the bottom token to the top one', () => {
     const lower = Object.assign(rock('lower'), { concealed: true as const });
-    const stacks = [{ at: SOUTH_EXIT, tokens: [lower, rock('upper')] }];
+    const stacks: SavedStack[] = [{ at: SOUTH_EXIT, tokens: [lower, rock('upper')] }];
     const game = testGame();
 
     const loaded = load(savedBoardOf(silesia()), { stacks, game });
@@ -153,7 +156,7 @@ describe('REQ-SAVE-30 saved token stacks return to a static board through the cr
   });
 
   it('REQ-SAVE-30 a stack on a cell the unchanged drawing lacks is a damaged save', () => {
-    const stacks = [{ at: NOWHERE, tokens: [rock('lost')] }];
+    const stacks: SavedStack[] = [{ at: NOWHERE, tokens: [rock('lost')] }];
 
     expect(() => load(savedBoardOf(silesia()), { stacks })).toThrow(SaveDocumentInvalidError);
   });
@@ -177,7 +180,7 @@ describe('REQ-SAVE-30 saved token stacks return to a static board through the cr
   });
 
   it('REQ-SAVE-30 a token of a disabled kind is a damaged save, never a silent loss', () => {
-    const stacks = [{ at: BESIDE_TREE, tokens: [rock('rock')] }];
+    const stacks: SavedStack[] = [{ at: BESIDE_TREE, tokens: [rock('rock')] }];
 
     expect(() => load(savedBoardOf(silesia()), { stacks, game: productionGame() })).toThrow(
       SaveDocumentInvalidError,
@@ -188,7 +191,9 @@ describe('REQ-SAVE-30 saved token stacks return to a static board through the cr
     const stored = savedBoardOf(silesia());
     redrawSilesia([{ at: SOUTH_EXIT, symbol: '^' }]);
 
-    const loaded = load(stored, { stacks: [{ at: BESIDE_TREE, tokens: [rock('rock')] }] });
+    const loaded = load(stored, {
+      stacks: [{ at: BESIDE_TREE, tokens: [rock('rock')] }],
+    });
 
     expect(hexDistance(heroCellOf(loaded)!, BESIDE_TREE)).toBe(1);
   });

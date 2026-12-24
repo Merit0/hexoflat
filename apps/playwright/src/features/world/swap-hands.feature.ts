@@ -37,10 +37,15 @@ export class SwapHandsFeature extends BaseFeature {
     await this.step(
       `Verify "${weapon}" is in the right hand and "${shield}" in the left`,
       async () => {
-        await this.inventory.verifyItemEquipped(weapon, EquipSlot.WEAPON);
-        await this.inventory.verifyItemEquipped(shield, EquipSlot.SHIELD);
+        await this.verifyHeld(weapon, EquipSlot.WEAPON);
+        await this.verifyHeld(shield, EquipSlot.SHIELD);
       },
     );
+  }
+
+  private async verifyHeld(itemKey: string, slot: EquipSlot): Promise<void> {
+    if (itemKey === 'hand') await this.map.inventory.verifyHandInSlot(slot);
+    else await this.inventory.verifyItemEquipped(itemKey, slot);
   }
 
   async reloadInventory(): Promise<void> {

@@ -1,9 +1,6 @@
 import { defineStore } from 'pinia';
-import { HEXOBJECT_KEYS, THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
-import {
-  EHexobjectGroup,
-  type TEquipSlot,
-} from '@hexoflat/engine/abstraction/hexobject-abstraction';
+import type { THexobjectKey } from '@hexoflat/engine/registry/hexobjects-registry';
+import type { TEquipSlot } from '@hexoflat/engine/abstraction/hexobject-abstraction';
 import type { InventoryItem } from '@hexoflat/engine/abstraction/inventory-abstraction';
 import { calculateCarriedWeightKg } from '@hexoflat/engine/utils/inventory/traits-resolver';
 import { randomTokenRotationDeg } from '@/render/token-utils';
@@ -122,7 +119,6 @@ export const useHeroInventoryStore = defineStore('heroInventory', {
   actions: {
     hydrate() {
       if (this.isHydrated) return;
-      this.fillEmptySlotsWithHands();
       this.selectedItemId = null;
       this.isHydrated = true;
     },
@@ -142,7 +138,7 @@ export const useHeroInventoryStore = defineStore('heroInventory', {
 
     unequipHand(slot: 'weapon' | 'shield'): boolean {
       const item = this.equippedItems[slot];
-      if (!item || item.key === HEXOBJECT_KEYS.HAND) return false;
+      if (!item) return false;
       const target = this.freeSlotKeys[0];
       if (!target) return false;
       this.moveItemToSlot(item.id, target);
@@ -187,37 +183,6 @@ export const useHeroInventoryStore = defineStore('heroInventory', {
 
     takeFromInventory(key: THexobjectKey, amount: number) {
       return consumeItem({ inventory: this, stash: useHeroStashStore() }, key, amount);
-    },
-
-    fillEmptySlotsWithHands() {
-      const hasWeaponItem = this.items.some((i) => i.slotKey === 'eq:weapon');
-      const hasShieldItem = this.items.some((i) => i.slotKey === 'eq:shield');
-
-      if (!hasWeaponItem) {
-        const id = crypto.randomUUID();
-        this.items.push({
-          id,
-          key: HEXOBJECT_KEYS.HAND,
-          type: EHexobjectGroup.TOOL,
-          amount: 1,
-          slotKey: 'eq:weapon',
-          isNew: false,
-        });
-        this.ensureRotation(id);
-      }
-
-      if (!hasShieldItem) {
-        const id = crypto.randomUUID();
-        this.items.push({
-          id,
-          key: HEXOBJECT_KEYS.HAND,
-          type: EHexobjectGroup.TOOL,
-          amount: 1,
-          slotKey: 'eq:shield',
-          isNew: false,
-        });
-        this.ensureRotation(id);
-      }
     },
   },
 });

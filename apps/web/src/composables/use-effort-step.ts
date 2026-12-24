@@ -9,7 +9,7 @@ import {
   showStepRefusal,
 } from '@/services/hero-movement/land-step';
 import { useHeroStore } from '@/stores/hero-store';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 
 const asked = ref(false);
@@ -66,7 +66,7 @@ export async function answerEffortStep(answer: number): Promise<void> {
       return;
     }
     if (!outcome.moved) {
-      useHeroToolStore().setActionMessage(i18n.global.t('effort.wrong'));
+      useBannerMessageStore().showMessage(i18n.global.t('effort.wrong'));
       return;
     }
     closeEffortStep();

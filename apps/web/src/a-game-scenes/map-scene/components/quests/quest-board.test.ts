@@ -14,7 +14,7 @@ import {
 } from '@/services/quests/quest-commands';
 import { useQuestActions } from '@/composables/use-quest-actions';
 import { useQuestDetails } from '@/composables/use-quest-details';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { tokenSpriteUrl } from '@/render/token-look';
 import { tokenName } from '@/services/tokens/token-text';
 import { generatedQuestBoard } from '@/test-support/generated-quest-board';
@@ -150,7 +150,7 @@ describe('quest board panel', () => {
       refreshPrice: 50,
     });
     await vi.waitFor(() => expect(button.getAttribute('aria-label')).toContain('75'));
-    expect(useHeroToolStore().actionMessageWillCost).toBe(50);
+    expect(useBannerMessageStore().willCost).toBe(50);
   });
 
   it('recovers a stale quote with free sync and never retries the paid command', async () => {
@@ -161,7 +161,7 @@ describe('quest board panel', () => {
     button.click();
     await vi.waitFor(() => expect(syncQuestBoard).toHaveBeenCalledTimes(2));
     expect(refreshQuestBoard).toHaveBeenCalledTimes(1);
-    expect(useHeroToolStore().actionMessage).toBe(i18n.global.t('quest.refusal.QUEST_BOARD_STALE'));
+    expect(useBannerMessageStore().text).toBe(i18n.global.t('quest.refusal.QUEST_BOARD_STALE'));
   });
 
   it('syncs an open board on rollover and shows the server reset price', async () => {

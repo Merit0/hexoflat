@@ -13,7 +13,7 @@ export class Placement {
 
   placeOf(id: string): TokenPlace | null {
     const place = this.places.get(id);
-    return place ? { board: place.board, at: { ...place.at } } : null;
+    return place ? { ...place, at: { ...place.at } } : null;
   }
 
   stackAt(board: HexMapModel, at: IHexCoordinates): readonly string[] {

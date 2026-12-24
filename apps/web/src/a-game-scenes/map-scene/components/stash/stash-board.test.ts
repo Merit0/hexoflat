@@ -8,7 +8,7 @@ import type { InventoryItem } from '@hexoflat/engine/abstraction/inventory-abstr
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { readInventoryAggregate } from '@/services/inventory/stash-transfer';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { stashErrorText, stashNothingToStoreText } from '@/composables/stash-messages';
 import StashBoard from './stash-board.vue';
 
@@ -31,7 +31,7 @@ async function mountBoard() {
   const pinia = createPinia();
   setActivePinia(pinia);
   localStorage.clear();
-  useHeroToolStore().clearActionMessage();
+  useBannerMessageStore().clearMessage();
   const inventory = useHeroInventoryStore();
   inventory.hydrate();
   inventory.carryCapacityKg = 10;
@@ -147,9 +147,9 @@ describe('stash board layout', () => {
     it('explains how to pay when the price is hovered, through the hero message', async () => {
       byId('stash-price')!.dispatchEvent(new MouseEvent('mouseenter'));
       await nextTick();
-      const tool = useHeroToolStore();
-      expect(tool.actionMessage).toContain('coins');
-      expect(tool.actionMessageTone).toBe('info');
+      const bannerMessage = useBannerMessageStore();
+      expect(bannerMessage.text).toContain('coins');
+      expect(bannerMessage.tone).toBe('info');
     });
 
     it('does not buy anything by clicking the price', async () => {
@@ -319,17 +319,17 @@ describe('stash filters, actions and the bag overflow button', () => {
     inventory.takeFromInventory(K.RETURN_SCROLL, inventory.countItem(K.RETURN_SCROLL));
     byId('stash-store-resources')!.click();
     await nextTick();
-    const tool = useHeroToolStore();
-    expect(tool.actionMessage).toBe(stashNothingToStoreText());
-    expect(tool.actionMessageTone).toBe('info');
+    const bannerMessage = useBannerMessageStore();
+    expect(bannerMessage.text).toBe(stashNothingToStoreText());
+    expect(bannerMessage.tone).toBe('info');
   });
 
   it('asks to unlock a chest first when there is none', () => {
     byId('stash-store-resources')!.click();
-    expect(useHeroToolStore().actionMessage).toBe(stashErrorText('NO_CHEST'));
-    useHeroToolStore().clearActionMessage();
+    expect(useBannerMessageStore().text).toBe(stashErrorText('NO_CHEST'));
+    useBannerMessageStore().clearMessage();
     byId('stash-sort')!.click();
-    expect(useHeroToolStore().actionMessage).toBe(stashErrorText('NO_CHEST'));
+    expect(useBannerMessageStore().text).toBe(stashErrorText('NO_CHEST'));
   });
 
   it('sorts the stash: merges stacks, gear first, resources last', async () => {

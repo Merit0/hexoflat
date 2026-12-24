@@ -1,3 +1,3 @@
-import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
+import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
 
-export const ENABLED_TOKEN_KINDS: ReadonlySet<EHexobjectGroup> = new Set([EHexobjectGroup.HERO]);
+export const ENABLED_TOKEN_KINDS: ReadonlySet<THexobjectKey> = new Set([HEXOBJECT_KEYS.HERO]);

@@ -6,8 +6,11 @@ import type { ClientCellView, ClientTokenView, ServerWorld, WorldReach } from '.
 import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { CONTENT_VERSION } from '../content/content-version';
+import { toolsOf } from '../tools/hero-tools';
 import { coordinateKey } from '../utils/hex-utils';
 import { explorerOf } from './game-boards';
+import { isHeroToken } from './hero-presence';
+import { tokensOnBoard } from './token-commands';
 import { TokenRegistry } from './token-registry';
 import { worldDropContext } from './server-world';
 
@@ -79,10 +82,14 @@ export function revealedCellsOf(
     .map((tile) => projectRevealedCell(map.id, tile, background));
 }
 
-function tokensOnRevealed(map: HexMapModel, cells: readonly ClientCellView[]): ClientTokenView[] {
+function isCellShown(map: HexMapModel, at: IHexCoordinates, board: ProjectedBoard): boolean {
+  return board === 'UNFOGGED' || explorerOf(map).isExplored(at);
+}
+
+export function visibleTokensOf(map: HexMapModel, board: ProjectedBoard): ClientTokenView[] {
   const registry = TokenRegistry.required(map);
-  return cells
-    .filter(({ kind }) => kind === 'revealed')
+  return map.cells
+    .filter(({ coordinates }) => isCellShown(map, coordinates, board))
     .flatMap(({ coordinates }) =>
       registry
         .stackAt(map, coordinates)
@@ -98,16 +105,17 @@ function tokensOnRevealed(map: HexMapModel, cells: readonly ClientCellView[]): C
 export function projectWorldForClient(world: ServerWorld, view: BoardView) {
   const { map, background, questEntrances } = world;
   const board = projectedBoardOf(world, view);
-  const explorer = explorerOf(map);
+  const actor = tokensOnBoard(map).find(isHeroToken);
   const cells = map.cells.map((tile): ClientCellView => {
-    if (board !== 'FOGGED' || explorer.isExplored(tile.coordinates))
+    if (isCellShown(map, tile.coordinates, board))
       return projectRevealedCell(map.id, tile, background);
     return { kind: 'hidden', coordinates: { ...tile.coordinates } };
   });
   return {
     boardId: map.id,
     cells,
-    tokens: tokensOnRevealed(map, cells),
+    tokens: visibleTokensOf(map, board),
+    tools: actor ? toolsOf(actor.id) : [],
     contentVersion: CONTENT_VERSION,
     locationKey: world.locationKey,
     descriptor: projectDescriptorForClient(world.descriptor),

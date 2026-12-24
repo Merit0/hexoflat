@@ -45,20 +45,4 @@ describe('useOpenInventoryOnPickup', () => {
 
     expect(onPickup).not.toHaveBeenCalled();
   });
-
-  it('ignores the bare hands that refill an emptied equipment slot', () => {
-    const inventory = useHeroInventoryStore();
-    inventory.hydrate();
-    const onPickup = vi.fn();
-    effectScope().run(() => useOpenInventoryOnPickup(onPickup));
-
-    inventory.items.push({
-      id: 'hand-extra',
-      key: HEXOBJECT_KEYS.HAND,
-      slotKey: 'r0c4',
-      amount: 1,
-    } as (typeof inventory.items)[number]);
-
-    expect(onPickup).not.toHaveBeenCalled();
-  });
 });

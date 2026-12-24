@@ -11,7 +11,6 @@ import { DEFAULT_DROP_CONTEXT } from '@hexoflat/engine/tokens/drop-context';
 import GameplayBoardHost from './gameplay-board-host.vue';
 
 const ports = vi.hoisted(() => ({
-  stopTool: vi.fn(),
   retryWorldLoad: vi.fn(),
 }));
 const world = shallowReactive({
@@ -28,13 +27,13 @@ const snapshotOf = (boardId: string) =>
     dropContext: DEFAULT_DROP_CONTEXT,
     tokens: [heroTokenAt({ columnIndex: 2, rowIndex: 1 })],
     cells: [],
+    tools: [{ id: 'hand', kind: 'hand', slot: 'weapon' }],
     reach: [],
     engagement: null,
   });
 vi.mock('@/stores/world-map-store', () => ({
   useWorldMapStore: () => world,
 }));
-vi.mock('@/stores/hero-tool-store', () => ({ useHeroToolStore: () => ports }));
 vi.mock('./world-map-board.vue', async () => {
   const { defineComponent, h } = await import('vue');
   return {
@@ -97,16 +96,5 @@ describe('one active gameplay board', () => {
     await nextTick();
 
     expect(host.querySelector('canvas')?.dataset.boardId).toBe('world-1');
-  });
-
-  it('clears the active tool when the board changes', async () => {
-    world.snapshot = snapshotOf('world-1');
-    await nextTick();
-    vi.clearAllMocks();
-
-    world.snapshot = snapshotOf('world-2');
-    await nextTick();
-
-    expect(ports.stopTool).toHaveBeenCalledOnce();
   });
 });

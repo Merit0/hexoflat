@@ -7,7 +7,7 @@ import {
   type QuestOutcome,
 } from '@/services/quests/quest-commands';
 import { questRefusalText } from '@/composables/quest-messages';
-import { useHeroToolStore } from '@/stores/hero-tool-store';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { isRecoveredRefusal } from '@/services/world/held-map';
 
 const message = ref<string | null>(null);
@@ -27,10 +27,10 @@ async function run(action: () => Promise<QuestOutcome>, done?: () => string): Pr
           outcome.reason,
         )
       ) {
-        useHeroToolStore().setActionMessage(questRefusalText(outcome.reason));
+        useBannerMessageStore().showMessage(questRefusalText(outcome.reason));
         await syncQuestBoard();
       } else if (outcome.reason === 'QUEST_SLOTS_FULL') {
-        useHeroToolStore().setActionMessage(questRefusalText(outcome.reason));
+        useBannerMessageStore().showMessage(questRefusalText(outcome.reason));
       } else {
         message.value = questRefusalText(outcome.reason);
       }

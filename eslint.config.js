@@ -114,19 +114,53 @@ function closedModule(entries, allowed, exceptions = []) {
   };
 }
 
+const PLACEMENT_ZONE = {
+  target: ['packages/engine/src', 'apps'],
+  from: 'packages/engine/{src,dist}/world/placement.*',
+  message: 'Only the croupier writes a placement: move tokens through a Croupier.',
+};
 const placementOnlyForCroupier = {
   files: [...APP_SRC_FILES, ...ENGINE_SRC_FILES, ...API_SRC_FILES],
   ignores: ['croupier', 'token-registry'].map((name) => `packages/engine/src/world/${name}.ts`),
+  rules: {
+    'import-x/no-restricted-paths': ['error', { basePath: repoRoot, zones: [PLACEMENT_ZONE] }],
+  },
+};
+
+const TOOL_RING_DIR = 'apps/web/src/tool-ring';
+const WALK_AND_RENDER = [
+  'render',
+  'services/hero-movement',
+  'services/world',
+  'composables/use-board-crossing.ts',
+  'composables/use-effort-step.ts',
+  'stores/hero-store.ts',
+  'stores/server-world-actions.ts',
+  'stores/world-map-store.ts',
+].map((entry) => `apps/web/src/${entry}`);
+const toolRingApart = {
+  files: [TOOL_RING_DIR, ...WALK_AND_RENDER].map((entry) =>
+    entry.endsWith('.ts') ? entry : `${entry}/**/*.{ts,vue}`,
+  ),
+  ignores: ['**/*.test.ts'],
   rules: {
     'import-x/no-restricted-paths': [
       'error',
       {
         basePath: repoRoot,
         zones: [
+          PLACEMENT_ZONE,
           {
-            target: ['packages/engine/src', 'apps'],
-            from: 'packages/engine/{src,dist}/world/placement.*',
-            message: 'Only the croupier writes a placement: move tokens through a Croupier.',
+            target: TOOL_RING_DIR,
+            from: 'apps/web/src',
+            except: ['./tool-ring'],
+            message:
+              'The tool ring knows no walk, inventory or renderer: the map screen connects them.',
+          },
+          {
+            target: WALK_AND_RENDER,
+            from: TOOL_RING_DIR,
+            message: 'The walk and the renderer know no tool ring: the map screen connects them.',
           },
         ],
       },
@@ -182,40 +216,39 @@ const tokenRulesFor = (file) =>
     message,
   }));
 
-const BOARD_CORE_MESSAGE = 'A board core file imports only other core files and zod.';
-const boardCoreOnly = {
-  files: enginePaths(BOARD_CORE),
-  rules: {
-    'import-x/no-restricted-paths': [
-      'error',
-      {
-        basePath: repoRoot,
-        zones: [
-          {
-            target: enginePaths(BOARD_CORE),
-            from: 'packages/engine/src',
-            except: BOARD_CORE.map((file) => `./${file}`),
-            message: BOARD_CORE_MESSAGE,
-          },
-          {
-            target: enginePaths(BOARD_CORE),
-            from: 'apps',
-            message: BOARD_CORE_MESSAGE,
-          },
-        ],
-      },
-    ],
-    'no-restricted-imports': [
-      'error',
-      { patterns: [{ regex: '^(?!\\.|zod$)|/dist/', message: BOARD_CORE_MESSAGE }] },
-    ],
-    'no-restricted-syntax': [
-      'error',
-      ...tokenRulesFor(null),
-      { selector: ':matches(ImportExpression, TSImportType)', message: BOARD_CORE_MESSAGE },
-    ],
-  },
-};
+function closedCore(entries, message) {
+  const target = enginePaths(entries);
+  return {
+    files: target.map((entry) => (entry.endsWith('.ts') ? entry : `${entry}/**/*.ts`)),
+    ignores: ['**/*.test.ts'],
+    rules: {
+      'import-x/no-restricted-paths': [
+        'error',
+        {
+          basePath: repoRoot,
+          zones: [
+            {
+              target,
+              from: 'packages/engine/src',
+              except: entries.map((entry) => `./${entry}`),
+              message,
+            },
+            { target, from: 'apps', message },
+          ],
+        },
+      ],
+      'no-restricted-imports': [
+        'error',
+        { patterns: [{ regex: '^(?!\\.|zod$)|/dist/', message }] },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        ...tokenRulesFor(null),
+        { selector: ':matches(ImportExpression, TSImportType)', message },
+      ],
+    },
+  };
+}
 
 export default tseslint.config(
   {
@@ -260,6 +293,7 @@ export default tseslint.config(
   },
 
   placementOnlyForCroupier,
+  toolRingApart,
   closedModule(BOARD_MODULE, BOARD_MODULE),
   closedModule(['board-creator'], BOARD_CREATOR_MODULE),
   closedModule(['board-setup'], BOARD_SETUP_MODULE, DRAWING_TOOL_FILES),
@@ -403,7 +437,8 @@ export default tseslint.config(
     files: [file],
     rules: { 'no-restricted-syntax': ['error', ...tokenRulesFor(file)] },
   })),
-  boardCoreOnly,
+  closedCore(BOARD_CORE, 'A board core file imports only other core files and zod.'),
+  closedCore(['tools'], 'A tool knows no other game code: tools/ imports only itself and zod.'),
 
   // apps/playwright, part 1: type-aware linting for the whole e2e package.
   // The one rule that matters most for Playwright is no-floating-promises —
