@@ -10,6 +10,7 @@ import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils
 import { isEnterableTile } from '@hexoflat/engine/hero-movement/move-planner';
 import { i18n } from '@/i18n';
 import { answerEffortStep, effortQuestion } from '@/composables/use-effort-step';
+import { useMapToolRing } from '@/composables/use-map-tool-ring';
 import { effortChallenge } from '@/services/effort/effort-projection';
 import { applyProgress, endPlayerSession } from '@/services/inventory/inventory-sync';
 import {
@@ -87,8 +88,11 @@ function standWithWill(will: number, locationKey: 'silesia' | 'camping' = 'siles
   const world = useWorldMapStore();
   world.goToLocation(locationKey);
   app = createApp({
-    render: () =>
-      h(WorldMapBoard, { stageElement: null, snapshot: world.snapshot, referenceFrame: null }),
+    setup() {
+      useMapToolRing();
+      return () =>
+        h(WorldMapBoard, { stageElement: null, snapshot: world.snapshot, referenceFrame: null });
+    },
   });
   app.use(pinia).use(i18n).mount(host);
   const from = heroCellOf(served)!;

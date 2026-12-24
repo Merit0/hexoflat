@@ -9,10 +9,4 @@ export class ScrollWithWheelFeature extends BaseFeature {
       this.campingMap.eventsLog.scrollWithTheWheel(),
     );
   }
-
-  async overTheBoard(): Promise<void> {
-    await this.step('Turn the mouse wheel over the board', () =>
-      this.campingMap.hexBoard.armHandTool(),
-    );
-  }
 }

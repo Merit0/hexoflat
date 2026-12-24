@@ -30,7 +30,9 @@
     "inBattle": "A battle is on — finish it first"
   },
   "tool": {
-    "read": "Read"
+    "read": "Read",
+    "use": "Use",
+    "putBack": "Put the tool back"
   },
   "knowledge": {
     "title": "Book of Will",

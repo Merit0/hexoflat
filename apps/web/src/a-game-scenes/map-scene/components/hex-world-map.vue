@@ -51,6 +51,7 @@ import { useUserStore } from '@/stores/user-store';
 import { useOverlayStore } from '@/stores/overlay-store';
 import { installTestHooks, uninstallTestHooks } from '@/e2e/test-hooks';
 import { createTestApi } from '@/e2e/create-test-api';
+import { useMapToolRing } from '@/composables/use-map-tool-ring';
 import { usePresenceRoute } from '@/composables/use-presence-route';
 import { IDENTITY_CAMERA } from '@/render/board-camera';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
@@ -74,6 +75,7 @@ const DevBoardPanel =
     : null;
 const { sceneLayoutStyle } = useGameLayout();
 useKnowledgeChallenge();
+useMapToolRing();
 usePresenceRoute(() => props.locationKey);
 onMounted(() => {
   worldStore.bootstrapWorld();

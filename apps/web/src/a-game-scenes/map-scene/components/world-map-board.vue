@@ -13,6 +13,14 @@
       </div>
 
       <board-overlay-layer data-testid="hex-map-inner" :camera="camera" :frame-rect="frameRect">
+        <tool-hex-tile
+          v-if="shownTool"
+          v-bind="shownTool"
+          :hero="heroCell"
+          :tile-width="screenTileSize.w"
+          :tile-height="screenTileSize.h"
+          @put-back="ring.putBack"
+        />
         <component
           :is="editor?.StaticBoardCoordinatesOverlay"
           v-if="editor?.store.isEditing && snapshot"
@@ -32,13 +40,17 @@ import { useI18n } from 'vue-i18n';
 import { useWorldCellClick } from '@/composables/use-board-crossing';
 import { askEffortStep } from '@/composables/use-effort-step';
 import { heroCellOn, type BoardSnapshot } from '@/services/world/board-snapshot';
-import type { BoardFrame } from '@/render/board-camera';
+import { tileWorldCenter, worldToScreen, type BoardFrame } from '@/render/board-camera';
 import { activeDelveLevel } from '@/services/delves/delve-projection';
 import { useHexBoard } from '@/render/use-hex-board';
 import { useBoardCamera } from '@/composables/use-board-camera';
 import { getActivePinia } from 'pinia';
 import { useHeroStore } from '@/stores/hero-store';
 import BoardOverlayLayer from '@/components/gui/board/board-overlay-layer.vue';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import { useToolRing } from '@/tool-ring/tool-ring';
+import { useToolRingInput } from '@/tool-ring/use-tool-ring-input';
+import ToolHexTile from '@/tool-ring/tool-hex-tile.vue';
 import EffortStepPanel from './effort-step-panel.vue';
 
 const props = defineProps<{
@@ -49,6 +61,20 @@ const props = defineProps<{
 const { t } = useI18n();
 const hero = useHeroStore();
 const requestStep = useWorldCellClick(askEffortStep);
+const ring = useToolRing();
+const { shown: shownTool } = ring;
+const heroCell = computed(() => heroCellOn(props.snapshot));
+
+async function walkAfterRing(at: IHexCoordinates) {
+  await ring.settled();
+  if (!shownTool.value) await requestStep(at);
+}
+
+function clickCell(at: IHexCoordinates) {
+  if (shownTool.value) ring.aim(at);
+  else void (ring.settled() ? walkAfterRing(at) : requestStep(at));
+}
+
 type EditorModule = typeof import('./dev-board-bridge');
 const editor = shallowRef<{
   StaticBoardEditorPanel: EditorModule['StaticBoardEditorPanel'];
@@ -78,9 +104,15 @@ const firstFramePresented = ref(false);
 const isBoardReady = computed(() => firstFramePresented.value && props.snapshot !== null);
 const { containerRef, canvasSize, frameRect, camera, screenTileSize } = useBoardCamera(
   computed(() => props.referenceFrame),
-  computed(() => heroCellOn(props.snapshot)),
+  heroCell,
   toRef(props, 'stageElement'),
 );
+
+useToolRingInput({
+  ring,
+  surface: containerRef,
+  centreOf: (cell) => worldToScreen(camera.value, tileWorldCenter(cell)),
+});
 
 useHexBoard({
   canvasRef: boardCanvasRef,
@@ -92,8 +124,9 @@ useHexBoard({
   onCellClick: (coordinates) => {
     const store = editor.value?.store;
     if (store?.isEditing) store.selectHex(coordinates);
-    else void requestStep(coordinates);
+    else clickCell(coordinates);
   },
+  onCellHover: ring.aim,
   onBoardReady: () => {
     firstFramePresented.value = true;
   },

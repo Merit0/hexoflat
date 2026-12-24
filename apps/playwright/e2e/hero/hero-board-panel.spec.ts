@@ -9,6 +9,9 @@ import { TakePlacedItemFeature } from '@features/world/take-placed-item.feature'
 import { DragInventoryItemFeature } from '@features/world/drag-inventory-item.feature';
 import { HexobjectKeys } from '@config/test-data';
 import { EquipSlot } from '@config/equip-slot';
+import { MoveHeroFeature } from '@features/world/move-hero.feature';
+import { VerifyHeroPositionFeature } from '@features/world/verify-hero-position.feature';
+import { ToolRingFeature } from '@features/world/tool-ring.feature';
 import { FillEventsLogFeature } from '@features/world/fill-events-log.feature';
 import { ScrollWithWheelFeature } from '@features/world/scroll-with-wheel.feature';
 import { VerifyEventsLogFeature } from '@features/world/verify-events-log.feature';
@@ -259,10 +262,49 @@ test.describe('hero board panel', { tag: ['@hero'] }, () => {
     await verifyTool.verifyToolHexHidden();
   });
 
-  test.skip('Verify the mouse wheel over the map arms the hand @needs-tokens:tool', async () => {
+  test('E2E-TOOL-01 the wheel takes the hand, the pointer moves it, Escape puts it back', async () => {
+    const ring = new ToolRingFeature();
+    const moveHero = new MoveHeroFeature();
+    const verifyPosition = new VerifyHeroPositionFeature();
     await new OpenCampingMapFeature().open();
+    const place = await moveHero.readPlace();
+    const [one, other] = await ring.chooseTwoSides();
 
-    await new ScrollWithWheelFeature().overTheBoard();
-    await new VerifyToolActionFeature().verifyToolHexVisible();
+    await ring.takeWithWheel(one);
+    await ring.pointAt(other);
+    await ring.clickAwayFromHero();
+    await ring.verifyStandsOn(other);
+    await verifyPosition.verifyStandsAt(place);
+
+    await ring.putBackWithEscape();
+    await moveHero.stepTo(one);
+  });
+
+  test('E2E-TOOL-02 USE in Inventory puts the hand on the map and "-" puts it back', async () => {
+    const ring = new ToolRingFeature();
+    const verifyInventory = new VerifyInventoryFeature();
+    await new OpenCampingMapFeature().open();
+    const [one, other] = await ring.chooseTwoSides();
+    await new SwitchHeroBoardTabFeature().switchTo('inventory');
+
+    await ring.useFromInventory('shield');
+    await verifyInventory.verifyPanelIsVisible();
+    await ring.pointAt(other);
+    await ring.putBackWithButton();
+
+    await verifyInventory.verifyPanelIsVisible();
+    await new MoveHeroFeature().stepTo(one);
+  });
+
+  test('E2E-TOOL-03 after a page reload the hand is back and the hero walks', async () => {
+    const ring = new ToolRingFeature();
+    await new OpenCampingMapFeature().open();
+    const [one, other] = await ring.chooseTwoSides();
+    await ring.takeWithWheel(one);
+
+    await ring.reloadWithHandOnMap();
+
+    await ring.verifyIsPutBack();
+    await new MoveHeroFeature().stepTo(other);
   });
 });

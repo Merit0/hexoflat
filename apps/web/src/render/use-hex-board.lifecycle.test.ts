@@ -301,6 +301,23 @@ describe('world snapshot renderer', () => {
     expect(hero.position).toMatchObject(expected);
   });
 
+  it('REQ-TOOL-37 the token layer leaves out the tools by id and keeps the token under them', async () => {
+    const sync = vi.fn();
+    const makeTokenLayer = tokenLayers.createTokenLayer;
+    vi.spyOn(tokenLayers, 'createTokenLayer').mockImplementation((container) => ({
+      ...makeTokenLayer(container),
+      syncTokens: sync,
+    }));
+    const initial = boardSnapshot('camping');
+    const [tool] = initial.tools;
+    const under = { id: 'same-kind-no-tool', kind: tool.kind, coordinates: HERO_AFTER_STEP };
+    const token = { id: tool.id, kind: tool.kind, coordinates: HERO_AFTER_STEP };
+
+    await mountBoard({ ...initial, tokens: [...initial.tokens, under, token] });
+
+    expect(sync.mock.lastCall?.[0]).toEqual([...initial.tokens, under]);
+  });
+
   it('REQ-MOVE-36 replays the hero steps in order and reveals fog at each arrival', async () => {
     vi.spyOn(performance, 'now').mockImplementation(() => now);
     const initial = boardSnapshot('silesia');

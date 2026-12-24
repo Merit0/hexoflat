@@ -7,8 +7,18 @@
 
 ## Quest tool input (WB-1c)
 
-- The world canvas uses `useHexBoard` for cells, fog, hero, movement, and path preview. Commit `13cc4c61` removed the tool ring from the world board. The ring returns with the tool token group.
+- The world canvas uses `useHexBoard` for cells, fog, hero, movement, and path preview. The tool hex is a DOM overlay over it (next section).
 - **The wheel listens on the board only (WHEEL-1, 2026-11-17).** `useHexBoardInput` requires `surface: Ref<HTMLElement | null>` (the board element that also holds its DOM overlays); the listener is added there on mount and removed on unmount, never on `window`, so the wheel over the right panel scrolls it and never cycles the hand. A new board passes its root.
+
+## Tool ring on the world board (TOOL-3b)
+
+- `tool-ring/tool-ring.ts` knows only a board (`hero`, `cells`, `tools`, `tokens`), a flag `inputAllowed` and `send`. It keeps the wanted place and shows it at once; the settle loop sends one command at a time and the latest wish wins. After a refusal the snapshot place shows again. It has four actions: `takeNext(near)`, `place(toolId)`, `aim(cell)`, `putBack()`.
+- `composables/use-map-tool-ring.ts` is the only connection to the game: snapshot, blockers, `sendWorldCommand`, banner refusals, Escape. ESLint forbids game imports in `tool-ring/` and ring imports in the walk and the renderer (REQ-TOOL-38).
+- A new tool kind needs no change in `tool-ring/`: it comes in the snapshot `tools`.
+- While a tool is out, `clickCell` in `world-map-board.vue` gives the click to the ring. After put back, a click waits for `ring.settled()`, so `TOOL_RETURN` reaches the server before `WORLD_MOVE_TO`.
+- Escape closes one thing: an open panel, overlay, effort question, item details or drag first, then the tool. An open Inventory does not own Escape.
+- `updateBoardSnapshot` applies `tokenEvents` only for ids in `tools`. `useHexBoard` leaves those ids out of the token layer, so the tool is drawn once.
+- USE is in `equip-token.vue` and shows on hover, focus or tap. It hides with `v-show`: when Chromium removes a hovered button it fires `mouseenter` on the parent again, and USE would reopen. A click on the hand itself sends nothing.
 
 ## Destination dispatch (2026-11-15)
 

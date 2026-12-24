@@ -7,10 +7,13 @@
     :style="tokenStyle"
     tabindex="0"
     @pointerdown="onPointerDown"
-    @mouseenter="showTooltip($event.currentTarget as HTMLElement)"
-    @mouseleave="hideItemTooltip()"
+    @mouseenter="onMouseEnter"
+    @mouseleave="onMouseLeave"
     @focus="showTooltip($event.currentTarget as HTMLElement)"
     @blur="hideItemTooltip()"
+    @focusin="isUseOpen = true"
+    @focusout="onFocusOut"
+    @click="isUseOpen = true"
   >
     <div class="icon" :style="iconStyle"></div>
 
@@ -21,6 +24,17 @@
       aria-hidden="true"
       >{{ item.amount }}</span
     >
+
+    <button
+      v-if="isTool"
+      v-show="isUseOpen"
+      class="use-button"
+      type="button"
+      :data-testid="`equip-token-use-button-${item.id}`"
+      @click.stop="useTool"
+    >
+      {{ t('tool.use') }}
+    </button>
   </div>
 
   <Teleport to="body">
@@ -36,7 +50,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, type CSSProperties } from 'vue';
+import { computed, inject, onBeforeUnmount, ref, type CSSProperties } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { TOOL_RING } from '@/tool-ring/tool-ring';
 import { showsCounter } from '@/composables/item-counter';
 import { useHeroInventoryStore, type InventoryItem } from '@/stores/hero-inventory-store';
 import { itemLook } from '@/render/token-look';
@@ -52,6 +68,11 @@ onBeforeUnmount(hideItemTooltip);
 
 const inventoryStore = useHeroInventoryStore();
 const dragHandle = useInventoryDragHandle(() => props.item.id);
+
+const { t } = useI18n();
+const ring = inject(TOOL_RING, null);
+const isTool = computed(() => ring?.tools.value.some(({ id }) => id === props.item.id) ?? false);
+const isUseOpen = ref(false);
 
 const isDragging = computed(() => inventoryDragState.draggingId === props.item.id);
 const rotation = computed(() => inventoryStore.ensureRotation(props.item.id));
@@ -81,6 +102,27 @@ const dragGhostStyle = computed<CSSProperties>(() => ({
 function showTooltip(element: HTMLElement) {
   const extra = isDefaultHandToken.value ? { item: props.item } : {};
   showItemTooltip(props.item.id, element, extra);
+}
+
+function onMouseEnter({ currentTarget }: MouseEvent) {
+  isUseOpen.value = true;
+  showTooltip(currentTarget as HTMLElement);
+}
+
+function onMouseLeave() {
+  isUseOpen.value = false;
+  hideItemTooltip();
+}
+
+function onFocusOut({ currentTarget, relatedTarget }: FocusEvent) {
+  const isInside =
+    relatedTarget instanceof Node && (currentTarget as HTMLElement).contains(relatedTarget);
+  if (!isInside) isUseOpen.value = false;
+}
+
+function useTool() {
+  isUseOpen.value = false;
+  ring?.place(props.item.id);
 }
 
 function onPointerDown(e: PointerEvent) {
@@ -143,5 +185,29 @@ function onPointerDown(e: PointerEvent) {
   font-weight: 900;
   font-size: 11px;
   pointer-events: none;
+}
+
+.use-button {
+  position: absolute;
+  z-index: 11;
+  bottom: 24%;
+  left: 50%;
+  min-width: 52px;
+  height: 22px;
+  padding: 0 10px;
+  transform: translateX(-50%) rotate(calc(var(--rot) * -1));
+  border: 1px solid rgba(255, 230, 170, 0.45);
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(36, 27, 17, 0.94), rgba(18, 12, 8, 0.96));
+  color: rgba(255, 236, 186, 0.96);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.equip-slot-token:hover .use-button {
+  transform: translateX(-50%);
 }
 </style>

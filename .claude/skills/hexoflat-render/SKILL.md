@@ -36,7 +36,7 @@ Do not reach into Pinia stores from inside a layer. Layers receive data; the sea
 
 ## World board snapshot
 
-`useHexBoard` reads `cells` from the active server snapshot. It tracks the displayed `boardId` for hover and walk playback. Playback consumes the server's per-step reveals, then syncs the layers from the active snapshot. `use-hex-board.ts` watches `snapshot.tokens` and calls `tokenLayer.syncTokens`, which places tokens at once. Only the walk steps of a server response animate a token (`playWalk`).
+`useHexBoard` reads `cells` from the active server snapshot. It tracks the displayed `boardId` for hover and walk playback. Playback consumes the server's per-step reveals, then syncs the layers from the active snapshot. `use-hex-board.ts` watches `snapshot.tokens` and calls `tokenLayer.syncTokens`, which places tokens at once. Only the walk steps of a server response animate a token (`playWalk`). Tokens whose ids are in `snapshot.tools` never reach this layer: the DOM tool hex draws them.
 
 ## Sizing: world units + a camera
 

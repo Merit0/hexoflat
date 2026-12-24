@@ -28,6 +28,7 @@ interface UseHexBoardOptions {
   availableWill: ComputedRef<number>;
   costLabel(cost: number): string;
   onCellClick: (coordinates: IHexCoordinates) => void;
+  onCellHover?: (coordinates: IHexCoordinates) => void;
   onBoardReady?: () => void;
 }
 
@@ -39,6 +40,12 @@ function movePreviewAt(board: BoardSnapshot | null, at: IHexCoordinates, will: n
     reachable: entry.cost <= will,
     cost: entry.cost,
   };
+}
+
+function boardTokensOf(board: BoardSnapshot | null): BoardSnapshot['tokens'] {
+  if (!board) return [];
+  const toolIds = new Set(board.tools.map(({ id }) => id));
+  return board.tokens.filter(({ id }) => !toolIds.has(id));
 }
 
 function waitForValidSize(size: ComputedRef<PaneSize>): Promise<PaneSize> {
@@ -82,6 +89,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       onCellHover: (cell) => {
         hover.value =
           cell?.kind === 'revealed' ? { at: cell.coordinates, boardId: displayedBoardId } : null;
+        if (cell?.kind === 'revealed') opts.onCellHover?.(cell.coordinates);
       },
     });
     const tokenLayer = createTokenLayer(board.worldContainer);
@@ -125,9 +133,9 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       { immediate: true },
     );
     const stopTokens = watch(
-      () => opts.snapshot.value?.tokens,
-      (tokens) => {
-        if (!playing.value) tokenLayer.syncTokens(tokens ?? []);
+      [() => opts.snapshot.value?.tokens, () => opts.snapshot.value?.tools],
+      () => {
+        if (!playing.value) tokenLayer.syncTokens(boardTokensOf(opts.snapshot.value));
       },
       { immediate: true },
     );
@@ -148,7 +156,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       } finally {
         if (!cancelled) {
           syncCells(opts.snapshot.value);
-          tokenLayer.syncTokens(opts.snapshot.value?.tokens ?? []);
+          tokenLayer.syncTokens(boardTokensOf(opts.snapshot.value));
         }
         playing.value = false;
       }

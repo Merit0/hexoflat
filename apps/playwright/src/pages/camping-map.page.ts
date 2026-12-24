@@ -8,6 +8,7 @@ import { MapSessionControlsComponent } from '@components/map-session-controls.co
 import { EventsLogComponent } from '@components/events-log.component';
 import { HexBoardComponent } from '@components/hex-board.component';
 import { SettingsOverlayComponent } from '@components/settings-overlay.component';
+import { ToolRingComponent } from '@components/tool-ring.component';
 import { ToolActionOverlayComponent } from '@components/tool-action-overlay.component';
 import { HeroInventoryComponent } from '@components/hero-inventory.component';
 import { ActionAlertBannerComponent } from '@components/action-alert-banner.component';
@@ -31,6 +32,7 @@ export class CampingMapPage extends BasePage {
   readonly eventsLog = new EventsLogComponent();
   readonly hexBoard = new HexBoardComponent();
   readonly settingsOverlay = new SettingsOverlayComponent();
+  readonly toolRing = new ToolRingComponent();
   readonly toolActionOverlay = new ToolActionOverlayComponent();
   readonly inventory = new HeroInventoryComponent();
   readonly actionAlertBanner = new ActionAlertBannerComponent();
