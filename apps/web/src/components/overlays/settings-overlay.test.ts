@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { i18n } from '@/i18n';
 import { HEXOBJECT_KEYS as K } from '@hexoflat/engine/registry/hexobjects-registry';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
+import { useUiSettingsStore } from '@/stores/ui-settings-store';
 import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { applyDelveProjection, delveProjection } from '@/services/delves/delve-projection';
 import { requestDelveAccess } from '@/services/dev/delve-access-client';
@@ -96,5 +97,47 @@ describe('settings overlay: dev actions', () => {
     button().click();
     expect(inventory.countItem(K.COINS)).toBe(0);
     expect(useBannerMessageStore().text).toBeTruthy();
+  });
+});
+
+describe('REQ-TOOL-55 the tool ring toggle', () => {
+  const toggle = () =>
+    host.querySelector<HTMLInputElement>('[data-testid="settings-tool-ring-checkbox"]');
+
+  function mountSettings() {
+    vi.mocked(requestDelveAccess).mockResolvedValue({ blocked: false, blockedEntrances: [] });
+    localStorage.clear();
+    const pinia = createPinia();
+    setActivePinia(pinia);
+    host = document.body.appendChild(document.createElement('div'));
+    app = createApp(SettingsOverlay).use(pinia).use(i18n);
+    app.mount(host);
+  }
+  afterEach(() => {
+    app.unmount();
+    host.remove();
+    vi.unstubAllEnvs();
+  });
+
+  it('is on by default, switches the stored choice and follows it back', async () => {
+    mountSettings();
+    const settings = useUiSettingsStore();
+    expect(toggle()!.checked).toBe(true);
+
+    toggle()!.click();
+    await nextTick();
+    expect(settings.toolRingEnabled).toBe(false);
+    expect(toggle()!.checked).toBe(false);
+
+    settings.setToolRingEnabled(true);
+    await nextTick();
+    expect(toggle()!.checked).toBe(true);
+  });
+
+  it('is not shown outside dev mode', () => {
+    vi.stubEnv('DEV', false);
+    mountSettings();
+
+    expect(toggle()).toBeNull();
   });
 });

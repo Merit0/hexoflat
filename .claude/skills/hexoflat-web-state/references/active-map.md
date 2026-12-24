@@ -14,6 +14,7 @@
 
 - `tool-ring/tool-ring.ts` knows only a board (`hero`, `cells`, `tools`, `tokens`), a flag `inputAllowed` and `send`. It keeps the wanted place and shows it at once; the settle loop sends one command at a time and the latest wish wins. After any refusal `send` awaits `world.refetchWorld()`, and the ring shows the fresh snapshot; there is no case per code. It has four actions: `takeNext(near)`, `place(toolId)`, `aim(cell)`, `putBack()`.
 - `composables/use-map-tool-ring.ts` is the only connection to the game: snapshot, blockers, `sendWorldCommand`, banner refusals, Escape. ESLint forbids game imports in `tool-ring/` and ring imports in the walk and the renderer (REQ-TOOL-38).
+- The dev toggle `toolRingEnabled` (ui-settings-store) is read only in `use-map-tool-ring.ts`. `useSwitchableRing` creates and removes the real ring; consumers always inject the same `ToolRing`, which is empty when the ring is off. Outside dev mode the ring is always on (REQ-TOOL-51..56).
 - A new tool kind needs no change in `tool-ring/`: it comes in the snapshot `tools`.
 - While a tool is out, `clickCell` in `world-map-board.vue` gives the click to the ring. After put back, a click waits for `ring.settled()`, so `TOOL_RETURN` reaches the server before `WORLD_MOVE_TO`.
 - Escape closes one thing: an open panel, overlay, item details or drag first, then the tool. An open Inventory does not own Escape. A taken tool closes an open effort question (`use-map-tool-ring.ts`, REQ-TOOL-44).

@@ -1,18 +1,87 @@
-import { computed, onBeforeUnmount, onMounted, provide, watch } from 'vue';
+import {
+  computed,
+  effectScope,
+  onBeforeUnmount,
+  onMounted,
+  provide,
+  shallowRef,
+  watch,
+  type EffectScope,
+  type Ref,
+} from 'vue';
+import { i18n } from '@/i18n';
 import { closeEffortStep, effortQuestion } from '@/composables/use-effort-step';
 import { inventoryDragState } from '@/composables/use-inventory-drag';
 import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import { showStepRefusal } from '@/services/hero-movement/land-step';
+import { inventorySession } from '@/services/inventory/inventory-session';
 import { ensurePresence, sendWorldCommand } from '@/services/inventory/inventory-sync';
 import { holdsMap } from '@/services/world/held-map';
 import { keepStaleAnswer } from '@/services/world/served-world';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
 import { useHeroStore } from '@/stores/hero-store';
 import { useOverlayStore } from '@/stores/overlay-store';
 import { useTraderStore } from '@/stores/trader-store';
+import { useUiSettingsStore } from '@/stores/ui-settings-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import { createToolRing, TOOL_RING, type ToolCommand, type ToolRing } from '@/tool-ring/tool-ring';
+
+interface SwitchableRing {
+  isOn: Readonly<Ref<boolean>>;
+  hasBoard: () => boolean;
+  create: () => ToolRing;
+  onStillOut: () => void;
+}
+
+function useSwitchableRing({ isOn, hasBoard, create, onStillOut }: SwitchableRing): ToolRing {
+  const current = shallowRef<ToolRing | null>(null);
+  let scope: EffectScope | null = null;
+
+  function open(): void {
+    if (current.value) return;
+    scope = effectScope(true);
+    current.value = scope.run(create)!;
+  }
+  function remove(): void {
+    scope?.stop();
+    current.value = null;
+  }
+  async function close(ring: ToolRing): Promise<void> {
+    ring.putBack();
+    try {
+      await ring.settled();
+    } finally {
+      if (!isOn.value && current.value === ring) {
+        if (ring.shown.value) onStillOut();
+        else remove();
+      }
+    }
+  }
+
+  open();
+  watch(
+    [isOn, hasBoard],
+    ([on, isBoardOpen]) => {
+      if (on) open();
+      else if (current.value && isBoardOpen) return close(current.value);
+    },
+    { immediate: true },
+  );
+  onBeforeUnmount(remove);
+
+  return {
+    tools: computed(() => current.value?.tools.value ?? []),
+    places: computed(() => current.value?.places.value ?? []),
+    shown: computed(() => current.value?.shown.value ?? null),
+    settled: () => current.value?.settled() ?? null,
+    takeNext: (near) => current.value?.takeNext(near),
+    place: (toolId) => current.value?.place(toolId),
+    aim: (cell) => current.value?.aim(cell),
+    putBack: () => current.value?.putBack(),
+  };
+}
 
 export function useMapToolRing(): ToolRing {
   const world = useWorldMapStore();
@@ -21,6 +90,8 @@ export function useMapToolRing(): ToolRing {
   const stash = useHeroStashStore();
   const trader = useTraderStore();
   const overlay = useOverlayStore();
+  const settings = useUiSettingsStore();
+  const isRingOn = computed(() => !import.meta.env.DEV || settings.toolRingEnabled);
 
   const isPanelOpen = computed(
     () =>
@@ -48,10 +119,23 @@ export function useMapToolRing(): ToolRing {
     await world.refetchWorld();
   }
 
-  const ring = createToolRing({
-    board: computed(() => world.snapshot && { ...world.snapshot, hero: world.heroCell }),
-    inputAllowed: computed(() => !hero.isHeroMoving && !isPanelOpen.value),
-    send,
+  function keepRing(): void {
+    settings.setToolRingEnabled(true);
+    if (inventorySession.status === 'live') return;
+    const reason = inventorySession.status === 'taken-over' ? 'takenOver' : 'offline';
+    useBannerMessageStore().showMessage(i18n.global.t(`player.sync.${reason}`));
+  }
+
+  const ring = useSwitchableRing({
+    isOn: isRingOn,
+    hasBoard: () => world.snapshot !== null,
+    create: () =>
+      createToolRing({
+        board: computed(() => world.snapshot && { ...world.snapshot, hero: world.heroCell }),
+        inputAllowed: computed(() => isRingOn.value && !hero.isHeroMoving && !isPanelOpen.value),
+        send,
+      }),
+    onStillOut: keepRing,
   });
   provide(TOOL_RING, ring);
   watch(

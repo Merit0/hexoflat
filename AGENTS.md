@@ -117,6 +117,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- TOOL-7: a dev toggle in Settings (`toolRingEnabled`) switches the ring, not the hands. Only `use-map-tool-ring.ts` reads it: it creates or removes the ring, returns a tool on the map first, and a refusal sets the toggle on again (REQ-TOOL-51..56).
 - TOOL-6: `Placement` says where a token lies, `on` or `above` its cell. The ring places tools `above`, and such a token never occupies its cell; `occupiesCell` is gone and no code reads the text of a tool id. On load an `above` token stays only in the ring of its actor on that board. Format: `placement-v2` (REQ-TOOL-46..50).
 - TOOL-5: the hand is switched by adding or deleting only `'hand'` in `ENABLED_TOOL_KINDS`. The Croupier accepts a token by its own kind (`ENABLED_TOKEN_KINDS`), never by its group; a saved tool without its centre on the board is back with its actor, and a taken tool closes an open step question (REQ-TOOL-41..45).
 - TOOL-3b: the wheel over the board or USE on a hand in Inventory puts the hand on the map; the pointer moves it, Esc or "-" puts it back. `apps/web/src/tool-ring/` holds only the wanted cell and sends one request at a time, the snapshot is the truth, and any refusal fetches a fresh one; `use-map-tool-ring` connects it to the map screen (REQ-TOOL-31..40).

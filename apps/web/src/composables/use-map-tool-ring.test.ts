@@ -8,8 +8,10 @@ import { apiClient } from '@/api/client';
 import { i18n } from '@/i18n';
 import WorldMapBoard from '@/a-game-scenes/map-scene/components/world-map-board.vue';
 import { effortQuestion } from '@/composables/use-effort-step';
+import HeroEquipBoard from '@/a-game-scenes/inventory-scene/components/hero-equip-board.vue';
 import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import * as inventorySync from '@/services/inventory/inventory-sync';
+import { inventorySession } from '@/services/inventory/inventory-session';
 import { refusedWorldCommand } from '@/services/inventory/world-command-result';
 import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
@@ -17,6 +19,7 @@ import { useHeroStashStore } from '@/stores/hero-stash-store';
 import { useHeroStore } from '@/stores/hero-store';
 import { useOverlayStore } from '@/stores/overlay-store';
 import { useTraderStore } from '@/stores/trader-store';
+import { useUiSettingsStore } from '@/stores/ui-settings-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
 import {
   fakeBoardSnapshot,
@@ -120,8 +123,10 @@ async function mount(
   app = createApp({
     setup() {
       ring = useMapToolRing();
-      return () =>
-        h(WorldMapBoard, { stageElement: null, snapshot: world.snapshot, referenceFrame: null });
+      return () => [
+        h(WorldMapBoard, { stageElement: null, snapshot: world.snapshot, referenceFrame: null }),
+        h(HeroEquipBoard),
+      ];
     },
   });
   app.use(pinia).use(i18n).mount(host);
@@ -149,6 +154,17 @@ const walkTarget = (world: ReturnType<typeof useWorldMapStore>) =>
   getHexNeighbors(world.heroCell!).find((at) =>
     world.snapshot!.reach.has(`${at.columnIndex}:${at.rowIndex}`),
   )!;
+
+function putToolInFirstSnapshot() {
+  const world = useWorldMapStore();
+  const snapshot = world.snapshot;
+  const [{ id, kind }] = snapshot!.tools;
+  const token = { id, kind, coordinates: getHexNeighbors(world.heroCell!)[0] };
+  world.swapMap({
+    kind: 'updated',
+    served: { ...snapshot!, tokens: [...snapshot!.tokens, token] },
+  });
+}
 
 describe('REQ-TOOL-33 the board while a tool is out', () => {
   it('turns the tool by pointer and click, the hero stays, and walks after put back', async () => {
@@ -308,17 +324,7 @@ it('REQ-TOOL-40 a refusal stands the hex on the cell where the server has the ha
 
 describe('REQ-TOOL-35 reload and board change', () => {
   it('returns the tool of the first snapshot and draws no hex', async () => {
-    const { world } = await mount(() => {
-      const world = useWorldMapStore();
-      const snapshot = world.snapshot;
-      const heroCell = world.heroCell;
-      const [{ id, kind }] = snapshot!.tools;
-      const token = { id, kind, coordinates: getHexNeighbors(heroCell!)[0] };
-      world.swapMap({
-        kind: 'updated',
-        served: { ...snapshot!, tokens: [...snapshot!.tokens, token] },
-      });
-    });
+    const { world } = await mount(putToolInFirstSnapshot);
 
     expect(toolHexes()).toHaveLength(0);
     await idle();
@@ -377,4 +383,148 @@ it('REQ-TOOL-37 the tool is drawn once, on the pointed cell', async () => {
   expect(toolHexes()).toHaveLength(1);
   expect(hex.dataset.toolId).toBe(hand);
   expect(hex.dataset.cell).toBe(`${near[2].columnIndex}:${near[2].rowIndex}`);
+});
+
+describe('the tool ring switched off in Settings', () => {
+  const switchRing = async (on: boolean) => {
+    useUiSettingsStore().setToolRingEnabled(on);
+    await nextTick();
+  };
+  const handsInSlots = () => host.querySelectorAll('[data-testid^="equip-token-hero-1:hand:"]');
+  const useButtons = () => host.querySelectorAll('[data-testid^="equip-token-use-button-"]');
+  const wheel = async () => {
+    const event = new WheelEvent('wheel', { deltaY: 1, cancelable: true });
+    host.querySelector('[data-testid="hex-map"]')!.dispatchEvent(event);
+    await nextTick();
+  };
+  const walk = async (world: ReturnType<typeof useWorldMapStore>) => {
+    const target = walkTarget(world);
+    board.onCellClick(target);
+    await vi.waitFor(() => expect(world.heroCell).toMatchObject(target));
+  };
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    localStorage.clear();
+  });
+
+  it('REQ-TOOL-51 no wheel, no USE, no hex; the hands stay in their slots and a click walks', async () => {
+    const { world, hand, near } = await mount();
+    expect(useButtons()).toHaveLength(2);
+
+    await switchRing(false);
+    await wheel();
+    ring.takeNext(near[0]);
+    ring.place(hand);
+    await nextTick();
+
+    expect(sent).toEqual([]);
+    expect(toolHexes()).toHaveLength(0);
+    expect(useButtons()).toHaveLength(0);
+    expect(handsInSlots()).toHaveLength(2);
+    await walk(world);
+    expect(typesSent()).toEqual(['WORLD_MOVE_TO']);
+  });
+
+  it('REQ-TOOL-52 on again without a reload: the wheel and USE work', async () => {
+    await mount();
+    await switchRing(false);
+    await switchRing(true);
+
+    await wheel();
+    await idle();
+    expect(toolHexes()).toHaveLength(1);
+    pressEscape();
+    await idle();
+    expect(useButtons()).toHaveLength(2);
+    (useButtons()[1] as HTMLElement).click();
+    await idle();
+
+    expect(toolHexes()).toHaveLength(1);
+    expect(typesSent()).toEqual(['TOOL_PLACE', 'TOOL_RETURN', 'TOOL_PLACE']);
+  });
+
+  it('REQ-TOOL-53 with a tool out: one TOOL_RETURN, then no ring, and the hero walks', async () => {
+    const { world, near } = await mount();
+    ring.takeNext(near[0]);
+    await idle();
+    const answer = Promise.withResolvers<void>();
+    gate = answer.promise;
+
+    useOverlayStore().openOverlay('settings');
+    await switchRing(false);
+    await vi.waitFor(() => expect(typesSent()).toEqual(['TOOL_PLACE', 'TOOL_RETURN']));
+    expect(useButtons()).toHaveLength(2);
+    answer.resolve();
+    await vi.waitFor(() => expect(useButtons()).toHaveLength(0));
+
+    expect(useUiSettingsStore().toolRingEnabled).toBe(false);
+    expect(toolHexes()).toHaveLength(0);
+    useOverlayStore().closeTop();
+    await walk(world);
+    expect(typesSent()).toEqual(['TOOL_PLACE', 'TOOL_RETURN', 'WORLD_MOVE_TO']);
+  });
+
+  it('REQ-TOOL-53 a refusal keeps the toggle on, the tool out and shows the banner', async () => {
+    const { near } = await mount();
+    ring.takeNext(near[0]);
+    await idle();
+    refuseWith = 'TOOL_NOT_AVAILABLE';
+
+    await switchRing(false);
+    await vi.waitFor(() => expect(useUiSettingsStore().toolRingEnabled).toBe(true));
+    await idle();
+
+    expect(toolHexes()).toHaveLength(1);
+    expect(useButtons()).toHaveLength(2);
+    expect(useBannerMessageStore().text).toContain('TOOL_NOT_AVAILABLE');
+  });
+
+  it.each([
+    ['offline', 'player.sync.offline'],
+    ['taken-over', 'player.sync.takenOver'],
+  ] as const)('REQ-TOOL-53 no answer while %s keeps the toggle on', async (status, text) => {
+    const { near } = await mount();
+    ring.takeNext(near[0]);
+    await idle();
+    inventorySession.status = status;
+    refuseWith = 'OFFLINE';
+
+    await switchRing(false);
+    await vi.waitFor(() => expect(useUiSettingsStore().toolRingEnabled).toBe(true));
+
+    expect(toolHexes()).toHaveLength(1);
+    expect(useBannerMessageStore().text).toBe(i18n.global.t(text));
+  });
+
+  it.each([
+    ['before the map screen', true],
+    ['after the map screen opens', false],
+  ])(
+    'REQ-TOOL-54 the choice read %s: the tool on the board is returned and the hero walks',
+    async (_name, isReadFirst) => {
+      const { world } = await mount(() => {
+        putToolInFirstSnapshot();
+        if (isReadFirst) useUiSettingsStore().setToolRingEnabled(false);
+      });
+      if (!isReadFirst) await switchRing(false);
+      await vi.waitFor(() => expect(useButtons()).toHaveLength(0));
+
+      expect(typesSent()).toEqual(['TOOL_RETURN']);
+      expect(toolHexes()).toHaveLength(0);
+      expect(useUiSettingsStore().toolRingEnabled).toBe(false);
+      await walk(world);
+      expect(typesSent()).toEqual(['TOOL_RETURN', 'WORLD_MOVE_TO']);
+    },
+  );
+
+  it('REQ-TOOL-55 outside dev mode the ring is on, whatever is stored', async () => {
+    vi.stubEnv('DEV', false);
+    await mount(() => useUiSettingsStore().setToolRingEnabled(false));
+
+    await wheel();
+    await idle();
+
+    expect(toolHexes()).toHaveLength(1);
+    expect(useButtons()).toHaveLength(2);
+  });
 });

@@ -152,7 +152,10 @@ async function submit(text: string) {
 
 beforeEach(() => {
   vi.restoreAllMocks();
-  vi.stubGlobal('navigator', { locks: { request: (_key: string, run: () => unknown) => run() } });
+  vi.stubGlobal('navigator', {
+    language: 'en',
+    locks: { request: (_key: string, run: () => unknown) => run() },
+  });
   vi.stubGlobal(
     'ResizeObserver',
     class {

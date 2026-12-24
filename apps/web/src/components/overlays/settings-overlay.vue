@@ -58,6 +58,16 @@
         <span>{{ t('settings.freeShopRefresh') }}</span>
       </label>
 
+      <label v-if="isDev" class="setting-row">
+        <input
+          data-testid="settings-tool-ring-checkbox"
+          :checked="uiSettings.toolRingEnabled"
+          type="checkbox"
+          @change="uiSettings.setToolRingEnabled(($event.target as HTMLInputElement).checked)"
+        />
+        <span>{{ t('settings.toolRing') }}</span>
+      </label>
+
       <button
         v-if="isDev"
         class="dev-btn"
