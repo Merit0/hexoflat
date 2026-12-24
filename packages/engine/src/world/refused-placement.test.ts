@@ -1,4 +1,4 @@
-import { heroCellOf } from './hero-presence';
+import { heroCellOf, HeroPlacementRefusedError, moveHero } from './hero-presence';
 import { describe, expect, it, vi } from 'vitest';
 import { EHexobjectGroup } from '../abstraction/hexobject-abstraction';
 import { emptyProgressState } from '../aggregates/progress-state';
@@ -10,7 +10,13 @@ import { installQuestEntrances } from '../quests/world-entrances';
 import { HEXOBJECT_KEYS } from '../registry/hexobjects-registry';
 import { coordinateKey, getHexNeighbors } from '../utils/hex-utils';
 import { GameBoards, croupierOf } from './game-boards';
-import { productionGame, testGame } from './game-boards-test-setup';
+import {
+  productionGame,
+  putTestToken,
+  testBoard,
+  testGame,
+  testGameOfKinds,
+} from './game-boards-test-setup';
 import { createServerWorld } from './hero-presence-test-setup';
 import type { ServerWorld } from './server-world';
 import { tokenIdOn, tokensOnBoard } from './token-commands';
@@ -88,18 +94,52 @@ describe('BE-0c a refused quest entrance records no placement', () => {
   });
 });
 
-it('REQ-TOOL-42 with the hand on the croupier places a hand and refuses an axe', () => {
-  const world = worldOn(productionGame(), 'silesia');
-  const cell = freeBeside(world);
-  const place = (key: 'HAND' | 'AXE') =>
-    croupierOf(world.map).placeNewToken(world.map, cell, (id) =>
+describe('REQ-TOOL-42 the croupier accepts a token by its own kind', () => {
+  const place = (world: ServerWorld, key: 'HAND' | 'AXE') =>
+    croupierOf(world.map).placeNewToken(world.map, freeBeside(world), (id) =>
       HexObjectFactory.create(id, HEXOBJECT_KEYS[key]),
     );
 
-  expect(place('AXE')).toMatchObject({ kind: 'REFUSED' });
-  expect(tokensOnBoard(world.map).map(({ id }) => id)).toEqual([HERO]);
-  expect(place('HAND')).toMatchObject({ kind: 'PLACED', token: { hexobjectKey: 'hand' } });
+  it('REQ-TOOL-42 an enabled axe is placed and a hand of the same group is refused', () => {
+    const world = worldOn(testGameOfKinds(HEXOBJECT_KEYS.HERO, HEXOBJECT_KEYS.AXE), 'silesia');
+
+    expect(place(world, 'HAND')).toEqual({ kind: 'REFUSED', tokenKind: HEXOBJECT_KEYS.HAND });
+    expect(tokensOnBoard(world.map).map(({ id }) => id)).toEqual([HERO]);
+    expect(place(world, 'AXE')).toMatchObject({
+      kind: 'PLACED',
+      token: { hexobjectKey: 'axe' },
+    });
+  });
+
+  it('REQ-TOOL-42 the game places neither a hand nor an axe on a board', () => {
+    const world = worldOn(productionGame(), 'silesia');
+
+    expect(place(world, 'HAND')).toEqual({ kind: 'REFUSED', tokenKind: HEXOBJECT_KEYS.HAND });
+    expect(place(world, 'AXE')).toEqual({ kind: 'REFUSED', tokenKind: HEXOBJECT_KEYS.AXE });
+    expect(tokensOnBoard(world.map).map(({ id }) => id)).toEqual([HERO]);
+  });
 });
+
+it.each(['the same board', 'another board'])(
+  'REQ-TOOL-20 a refused move of the hero onto a taken cell of %s leaves it in place',
+  (target) => {
+    const world = worldOn(testGame(), 'silesia');
+    const game = GameBoards.ofBoard(world.map);
+    const start = heroCellOf(world);
+    const isSame = target === 'the same board';
+    const map = isSame ? world.map : testBoard({ id: 'other', width: 3, height: 3 }, game);
+    const taken = isSame ? freeBeside(world) : { columnIndex: 1, rowIndex: 1 };
+    putTestToken(map, map.tileAt(taken)!, HexObjectFactory.create('rock', HEXOBJECT_KEYS.ROCK));
+    game.tokenEvents.drain();
+
+    expect(() => moveHero({ map }, { id: HERO, sight: NO_GEAR }, taken)).toThrow(
+      HeroPlacementRefusedError,
+    );
+
+    expect(heroCellOf(world)).toEqual(start);
+    expect(game.tokenEvents.drain()).toEqual([]);
+  },
+);
 
 describe('BE-0c a placed new token takes the next id', () => {
   it('REQ-CMD-01 refuses creation on an occupied cell without consuming an id', () => {

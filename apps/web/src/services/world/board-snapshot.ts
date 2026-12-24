@@ -5,7 +5,6 @@ import {
   type ClientWorldSnapshot,
   type WorldReach,
 } from '@hexoflat/engine/world/server-world';
-import { assertNever } from '@hexoflat/engine/utils/assert-never';
 import { coordinateKey } from '@hexoflat/engine/utils/hex-utils';
 import type { WorldCommandResult } from '@/services/inventory/world-command-result';
 import { readonly, type DeepReadonly } from 'vue';
@@ -93,7 +92,7 @@ export function parseBoardSnapshot(input: unknown): BoardSnapshot {
   return readonly({ ...board, reach: reachTreeOf(reach, heroCellOn(board)) });
 }
 
-type BoardUpdate = Pick<WorldCommandResult, 'hero' | 'revealed' | 'engagement' | 'tokenEvents'> & {
+type BoardUpdate = Pick<WorldCommandResult, 'hero' | 'revealed' | 'engagement'> & {
   reach: ReachTree;
 };
 export interface HeldBoardUpdate {
@@ -112,31 +111,6 @@ function tokensAfter(board: BoardSnapshot, hero: BoardUpdate['hero']): BoardSnap
   return [...others, { ...token, coordinates: { ...hero.coordinates } }];
 }
 
-function toolTokensAfter(
-  board: BoardSnapshot,
-  tokens: BoardSnapshot['tokens'],
-  events: BoardUpdate['tokenEvents'] = [],
-): BoardSnapshot['tokens'] {
-  return events.reduce((held, event) => {
-    const { boardId, tokenId } = event.payload;
-    const tool = board.tools.find(({ id }) => id === tokenId);
-    if (!tool || boardId !== board.boardId) return held;
-    const others = held.filter(({ id }) => id !== tokenId);
-    switch (event.type) {
-      case 'TOKEN_PLACED':
-        return [...others, { id: tool.id, kind: tool.kind, coordinates: event.payload.at }];
-      case 'TOKEN_MOVED':
-        return [...others, { id: tool.id, kind: tool.kind, coordinates: event.payload.to }];
-      case 'TOKEN_REMOVED':
-        return others;
-      case 'TOKEN_STATE_CHANGED':
-        return held;
-      default:
-        return assertNever(event);
-    }
-  }, tokens);
-}
-
 export function updateBoardSnapshot(board: BoardSnapshot, result: BoardUpdate): BoardSnapshot {
   const { hero, reach } = result;
   if (!reach) throw new InvalidReachError('Missing reach in board update', 'MISSING_REACH');
@@ -152,7 +126,7 @@ export function updateBoardSnapshot(board: BoardSnapshot, result: BoardUpdate): 
     cells: revealed.size
       ? board.cells.map((cell) => revealed.get(coordinateKey(cell.coordinates)) ?? cell)
       : board.cells,
-    tokens: toolTokensAfter(board, tokensAfter(board, hero), result.tokenEvents),
+    tokens: tokensAfter(board, hero),
     engagement:
       result.engagement === undefined ? board.engagement : structuredClone(result.engagement),
   });

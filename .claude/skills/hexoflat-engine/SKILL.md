@@ -73,7 +73,7 @@ Rule of thumb:
 | `squads/`, `combat/`                                 | squad tokens, hearts and shields            |
 | `hero-movement/`, `portal/`, `skills/`, `knowledge/` | steps, portals, Path skills, Will and Hall  |
 | `inventory/`, `containers/`, `chests/`, `loot/`      | items, opening, loot rolls                  |
-| `tools/`, `ring/`                                    | an actor's tools; places around a token     |
+| `tools/`                                             | the list of an actor's tools                |
 | `tokens/`, `trade/`                                  | minted tokens, equipment, traders           |
 | `quests/`                                            | quest board, offers, Seeker cards           |
 | `utils/`                                             | seeded RNG, hashing, `assert-never`         |

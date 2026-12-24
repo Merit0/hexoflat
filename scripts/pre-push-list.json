@@ -131,14 +131,8 @@
     },
     {
       "name": "tool",
-      "engine": [
-        "src/ring/ring.test.ts",
-        "src/tools/hero-tools.test.ts",
-        "src/world/tool-ring.test.ts",
-        "src/world/tool-ring-step-and-load.test.ts",
-        "src/world/no-enabled-tools.test.ts"
-      ],
-      "api": ["src/world/tool-ring.integration.spec.ts"],
+      "engine": ["src/tools/hero-tools.test.ts", "src/world/no-enabled-tools.test.ts"],
+      "api": [],
       "web": [
         "src/tool-ring/tool-ring.test.ts",
         "src/tool-ring/use-tool-ring-input.test.ts",

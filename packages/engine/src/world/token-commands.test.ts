@@ -99,27 +99,6 @@ describe('REQ-CMD-04 token notices use the visible endpoints of a command', () =
   });
 });
 
-describe('REQ-TOOL-48 only a token that lies on its cell occupies it', () => {
-  it.each([
-    ['on', 'on', CELL_TAKEN, 'first'],
-    ['on', 'above', { kind: 'PLACED' }, 'first'],
-    ['above', 'on', { kind: 'PLACED' }, 'second'],
-    ['above', 'above', { kind: 'PLACED' }, undefined],
-  ] as const)(
-    'REQ-TOOL-48 one kind: the first %s, the second %s',
-    (firstLevel, secondLevel, answer, occupant) => {
-      const { game, map, a, b } = board();
-      const croupier = croupierOf(map);
-      croupier.placeToken(map, a.coordinates, tree('first'), firstLevel);
-
-      expect(croupier.placeToken(map, a.coordinates, tree('second'), secondLevel)).toEqual(answer);
-      expect(tokenOn(map, a)?.id).toBe(occupant);
-      croupier.moveToken(map, 'first', b.coordinates);
-      expect(game.tokens.placeOf('first')).toMatchObject({ at: B, level: firstLevel });
-    },
-  );
-});
-
 describe('REQ-CMD-01 each token command emits exactly one matching event', () => {
   it('REQ-CMD-01 placeToken by the croupier emits TOKEN_PLACED', () => {
     const { game, map, a } = board();

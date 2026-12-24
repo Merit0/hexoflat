@@ -42,12 +42,6 @@ function movePreviewAt(board: BoardSnapshot | null, at: IHexCoordinates, will: n
   };
 }
 
-function boardTokensOf(board: BoardSnapshot | null): BoardSnapshot['tokens'] {
-  if (!board) return [];
-  const toolIds = new Set(board.tools.map(({ id }) => id));
-  return board.tokens.filter(({ id }) => !toolIds.has(id));
-}
-
 function waitForValidSize(size: ComputedRef<PaneSize>): Promise<PaneSize> {
   return new Promise((resolve) => {
     if (size.value.width > 0 && size.value.height > 0) {
@@ -133,9 +127,9 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       { immediate: true },
     );
     const stopTokens = watch(
-      [() => opts.snapshot.value?.tokens, () => opts.snapshot.value?.tools],
-      () => {
-        if (!playing.value) tokenLayer.syncTokens(boardTokensOf(opts.snapshot.value));
+      () => opts.snapshot.value?.tokens,
+      (tokens) => {
+        if (!playing.value) tokenLayer.syncTokens(tokens ?? []);
       },
       { immediate: true },
     );
@@ -156,7 +150,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
       } finally {
         if (!cancelled) {
           syncCells(opts.snapshot.value);
-          tokenLayer.syncTokens(boardTokensOf(opts.snapshot.value));
+          tokenLayer.syncTokens(opts.snapshot.value?.tokens ?? []);
         }
         playing.value = false;
       }

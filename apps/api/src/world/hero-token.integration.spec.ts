@@ -100,11 +100,11 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
   async function boardsHoldingHero(expeditionId: string, heroId: string): Promise<string[]> {
     const raw = await readServerDocument(kit.db, expeditionId, 'srv-placement');
     const { boards } = JSON.parse(raw!) as {
-      boards: Record<string, Record<string, { token: { id: string } }[]>>;
+      boards: Record<string, Record<string, { id: string }[]>>;
     };
     return Object.entries(boards).flatMap(([mapId, stacks]) =>
       Object.entries(stacks)
-        .filter(([, stack]) => stack.some(({ token }) => token.id === heroId))
+        .filter(([, stack]) => stack.some(({ id }) => id === heroId))
         .map(([at]) => `${mapId}@${at}`),
     );
   }
@@ -129,28 +129,67 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     return { userId, heroId, hero };
   }
 
-  it('REQ-TOOL-49 a placement saved in the old version is refused as an unsupported save', async () => {
-    const { userId, heroId } = await newHeroIn(CAMP);
+  async function savedPlacementOf(userId: string, heroId: string) {
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
-    const raw = await readServerDocument(kit.db, expeditionId, 'srv-placement');
-    const { format, boards } = JSON.parse(raw!) as {
-      format: string;
-      boards: Record<string, Record<string, { token: object }[]>>;
+    return {
+      read: async () => (await readServerDocument(kit.db, expeditionId, 'srv-placement'))!,
+      write: (raw: string) =>
+        kit.db.transaction((tx) => writeServerDocument(tx, expeditionId, 'srv-placement', raw)),
     };
-    expect(format).toBe('placement-v2');
-    const oldBoards: Record<string, Record<string, object[]>> = {};
-    for (const [mapId, cells] of Object.entries(boards)) {
-      oldBoards[mapId] = {};
-      for (const [at, stack] of Object.entries(cells))
-        oldBoards[mapId][at] = stack.map(({ token }) => token);
-    }
-    const old = JSON.stringify({ format: 'placement-v1', boards: oldBoards });
-    await kit.db.transaction((tx) => writeServerDocument(tx, expeditionId, 'srv-placement', old));
+  }
+
+  it('REQ-TOOL-59 a hero saved in placement-v1 before the ring loads and walks', async () => {
+    const { userId, heroId, hero } = await newHeroIn(CAMP);
+    const { mapId, coordinates } = hero as Presence;
+    const placement = await savedPlacementOf(userId, heroId);
+    const token = {
+      id: heroId,
+      hexobjectKey: 'hero',
+      groupType: 'hero',
+      isInteractable: false,
+      collision: 'none',
+    };
+    const old = JSON.stringify({
+      format: 'placement-v1',
+      boards: { [mapId]: { [coordinateKey(coordinates)]: [token] } },
+    });
+    await placement.write(old);
+
+    expect(heroOf((await world.snapshot(userId, heroId)) as Projection)).toEqual(hero);
+    const target = await freeStep(userId, heroId);
+    expect(await send(userId, heroId, 'WORLD_MOVE_TO', { target })).toMatchObject({
+      result: 'applied',
+      hero: { coordinates: target },
+    });
+    await expectHeroOnItsBoard(userId, heroId);
+  });
+
+  it('REQ-TOOL-59 a placement-v2 document is refused as an unsupported save and stays', async () => {
+    const { userId, heroId } = await newHeroIn(CAMP);
+    const placement = await savedPlacementOf(userId, heroId);
+    const { format, boards } = JSON.parse(await placement.read()) as {
+      format: string;
+      boards: Record<string, Record<string, object[]>>;
+    };
+    expect(format).toBe('placement-v1');
+    const leveled = Object.fromEntries(
+      Object.entries(boards).map(([mapId, cells]) => [
+        mapId,
+        Object.fromEntries(
+          Object.entries(cells).map(([at, stack]) => [
+            at,
+            stack.map((token) => ({ level: 'on', token })),
+          ]),
+        ),
+      ]),
+    );
+    const newer = JSON.stringify({ format: 'placement-v2', boards: leveled });
+    await placement.write(newer);
 
     await expect(world.snapshot(userId, heroId)).rejects.toMatchObject({
       code: 'SAVE_FORMAT_UNSUPPORTED',
     });
-    expect(await readServerDocument(kit.db, expeditionId, 'srv-placement')).toBe(old);
+    expect(await placement.read()).toBe(newer);
   });
 
   it('REQ-HERO-04 a fresh hero stands nowhere', async () => {

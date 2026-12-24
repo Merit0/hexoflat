@@ -2,8 +2,6 @@ import { EHexobjectGroup, type THexobject } from '../abstraction/hexobject-abstr
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
 import { coordinateKey } from '../utils/hex-utils';
-import { ENABLED_TOOL_KINDS, toolsOf } from '../tools/hero-tools';
-import { returnActorTool, toolInRingOf, type ToolActor } from './tool-ring';
 import { mayLieOn, type TokenPlacement } from './croupier';
 import { GameBoards } from './game-boards';
 import type { HeroSight } from './hero-sight';
@@ -36,27 +34,14 @@ export function isHeroToken(token: THexobject): boolean {
   return token.groupType === EHexobjectGroup.HERO;
 }
 
-function heroIdOn(map: HexMapModel): string | undefined {
-  const registry = TokenRegistry.required(map);
-  return registry.idsOn(map).find((id) => isHeroToken(registry.get(id)!));
-}
-
 export function heroCellOf({ map }: Pick<HeroBoard, 'map'>): IHexCoordinates | null {
-  const heroId = heroIdOn(map);
-  return heroId === undefined ? null : TokenRegistry.required(map).placeOf(heroId)!.at;
+  const registry = TokenRegistry.required(map);
+  const heroId = registry.idsOn(map).find((id) => isHeroToken(registry.get(id)!));
+  return heroId === undefined ? null : registry.placeOf(heroId)!.at;
 }
 
 export function returnHexOf(board: HeroBoard): IHexCoordinates | null {
   return heroCellOf(board) ?? (board.returnHex && { ...board.returnHex });
-}
-
-export function heroToolActor(heroId: string): ToolActor {
-  return { tokenId: heroId, tools: toolsOf(heroId, ENABLED_TOOL_KINDS) };
-}
-
-export function heroMayStep({ map }: Pick<HeroBoard, 'map'>): boolean {
-  const heroId = heroIdOn(map);
-  return heroId === undefined || toolInRingOf(map, heroToolActor(heroId)) === null;
 }
 
 function putHero(
@@ -67,11 +52,9 @@ function putHero(
 ): TokenPlacement {
   const place = tokens.placeOf(heroId);
   if (!place) return croupier.placeHero(map, at, heroId);
-  const hero = tokens.get(heroId)!;
-  if (!mayLieOn(tokens, map, at, hero)) return { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' };
-  const stays = place.board === map && coordinateKey(place.at) === coordinateKey(at);
-  if (!stays) returnActorTool(place.board, heroToolActor(heroId));
   if (place.board === map) return croupier.moveToken(map, heroId, at);
+  if (!mayLieOn(tokens, map, at, tokens.get(heroId)!))
+    return { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' };
   return croupier.placeToken(map, at, croupier.removeToken(place.board, heroId));
 }
 

@@ -76,10 +76,4 @@ export class ToolRingFeature extends BaseFeature {
       this.campingMap.toolRing.verifyIsPutBack(),
     );
   }
-
-  async verifyHandsOnServerBoard(count: number): Promise<void> {
-    await this.step(`Verify the server has ${count} hands on the board`, () =>
-      this.campingMap.hexBoard.verifyServerTileCountWithKey('hand', count),
-    );
-  }
 }

@@ -39,7 +39,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, toRef } from 'vu
 import { useI18n } from 'vue-i18n';
 import { useWorldCellClick } from '@/composables/use-board-crossing';
 import { askEffortStep } from '@/composables/use-effort-step';
-import { heroCellOn, type BoardSnapshot } from '@/services/world/board-snapshot';
+import { heroCellOn, type BoardSnapshot, type ReachTree } from '@/services/world/board-snapshot';
 import { tileWorldCenter, worldToScreen, type BoardFrame } from '@/render/board-camera';
 import { activeDelveLevel } from '@/services/delves/delve-projection';
 import { useHexBoard } from '@/render/use-hex-board';
@@ -64,15 +64,14 @@ const requestStep = useWorldCellClick(askEffortStep);
 const ring = useToolRing();
 const { shown: shownTool } = ring;
 const heroCell = computed(() => heroCellOn(props.snapshot));
-
-async function walkAfterRing(at: IHexCoordinates) {
-  await ring.settled();
-  if (!shownTool.value) await requestStep(at);
-}
+const NO_REACH: ReachTree = new Map();
+const drawnBoard = computed(() =>
+  props.snapshot && shownTool.value ? { ...props.snapshot, reach: NO_REACH } : props.snapshot,
+);
 
 function clickCell(at: IHexCoordinates) {
   if (shownTool.value) ring.aim(at);
-  else void (ring.settled() ? walkAfterRing(at) : requestStep(at));
+  else void requestStep(at);
 }
 
 type EditorModule = typeof import('./dev-board-bridge');
@@ -118,7 +117,7 @@ useHexBoard({
   canvasRef: boardCanvasRef,
   canvasSize,
   camera,
-  snapshot: computed(() => props.snapshot),
+  snapshot: drawnBoard,
   availableWill: computed(() => hero.knowledge?.current ?? 0),
   costLabel: (cost) => t('hexInfo.will', { n: cost }),
   onCellClick: (coordinates) => {

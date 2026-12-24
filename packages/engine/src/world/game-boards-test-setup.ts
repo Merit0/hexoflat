@@ -16,9 +16,13 @@ export const ALL_TOKEN_KINDS: ReadonlySet<EHexobjectGroup> = new Set(
   Object.values(EHexobjectGroup),
 );
 
+export function testGameOfKinds(...kinds: THexobjectKey[]): GameBoards {
+  return new GameBoards(new Set(kinds));
+}
+
 export function testGame(groups: ReadonlySet<EHexobjectGroup> = ALL_TOKEN_KINDS): GameBoards {
   const kinds = Object.values(CONTENT).filter(({ groupType }) => groups.has(groupType));
-  return new GameBoards(new Set(kinds.map(({ hexobjectKey }) => hexobjectKey)));
+  return testGameOfKinds(...kinds.map(({ hexobjectKey }) => hexobjectKey));
 }
 
 export function productionGame(): GameBoards {

@@ -47,11 +47,9 @@ test.describe('tool ring', { tag: ['@tool'] }, () => {
     await new OpenCampingMapFeature().open();
     const [one, other] = await ring.chooseTwoSides();
     await ring.takeWithWheel(one);
-    await ring.verifyHandsOnServerBoard(1);
 
     await new ReloadCampingMapFeature().reload();
 
-    await ring.verifyHandsOnServerBoard(0);
     await ring.verifyIsPutBack();
     await new MoveHeroFeature().stepTo(other);
   });

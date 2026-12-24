@@ -13,13 +13,9 @@ function isObjectInSight(token: THexobject): boolean {
   return !token.concealed && token.groupType !== EHexobjectGroup.HERO;
 }
 
-function occupantsOf(map: HexMapModel, at: IHexCoordinates): readonly THexobject[] {
-  const registry = TokenRegistry.required(map);
-  return registry.stackAt(map, at).filter(({ id }) => registry.placeOf(id)!.level === 'on');
-}
-
 export function tokenOn(map: HexMapModel, tile: TokenCell): THexobject | null {
-  return occupantsOf(map, tile.coordinates).findLast(isObjectInSight) ?? null;
+  const stack = TokenRegistry.required(map).stackAt(map, tile.coordinates);
+  return stack.findLast(isObjectInSight) ?? null;
 }
 
 export function concealedTokenOn(map: HexMapModel, tile: TokenCell): THexobject | null {
@@ -28,7 +24,7 @@ export function concealedTokenOn(map: HexMapModel, tile: TokenCell): THexobject 
 }
 
 export function bottomTokenOn(map: HexMapModel, tile: TokenCell): THexobject | null {
-  return occupantsOf(map, tile.coordinates)[0] ?? null;
+  return TokenRegistry.required(map).stackAt(map, tile.coordinates)[0] ?? null;
 }
 
 export function tokenIdOn(map: HexMapModel, tile: TokenCell): string | null {
@@ -57,8 +53,9 @@ export function exploredCellsOf(map: HexMapModel): ExploredCells<HexTileModel> {
 export function boardCellsWithTokens(
   map: HexMapModel,
 ): TokenCells<HexTileModel> & ExploredCells<HexTileModel> {
+  const registry = TokenRegistry.required(map);
   return {
-    ...tokenCellsOf(map.cells, (cell) => occupantsOf(map, cell.coordinates)),
+    ...tokenCellsOf(map.cells, (cell) => registry.stackAt(map, cell.coordinates)),
     ...exploredCellsOf(map),
   };
 }

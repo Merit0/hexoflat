@@ -1,4 +1,3 @@
-import type { BoardId } from '@hexoflat/engine/boards/board-id';
 import { describe, expect, it } from 'vitest';
 import { worldResultOf } from '@/services/inventory/world-command-result';
 import { pathOf, reachTreeOf, updateBoardSnapshot, type BoardSnapshot } from './board-snapshot';
@@ -81,41 +80,5 @@ describe('server reach path', () => {
     expect(() => worldResultOf(rejected)).toThrow(
       expect.objectContaining({ code: 'INVALID_REACH_CHAIN' }),
     );
-  });
-});
-
-describe('tool tokens of a command answer', () => {
-  const tool = { id: 'hero-1:hand:weapon', kind: 'hand', slot: 'weapon' } as const;
-  const under = { id: 'reach-map:5:2', kind: 'axe', coordinates: first };
-  const board = {
-    boardId: 'reach-map',
-    locationKey: 'silesia',
-    cells: [],
-    tools: [tool],
-    tokens: [under],
-    reach: reachTreeOf(reach, hero),
-  } as unknown as BoardSnapshot;
-  type Events = NonNullable<Parameters<typeof updateBoardSnapshot>[1]['tokenEvents']>;
-  const after = (held: BoardSnapshot, tokenEvents: Events) =>
-    updateBoardSnapshot(held, { hero: null, revealed: [], reach: held.reach, tokenEvents });
-  const at = { tokenId: tool.id, boardId: 'reach-map' as BoardId };
-  const placed = { type: 'TOKEN_PLACED', payload: { ...at, at: first } } as const;
-
-  it('REQ-TOOL-37 places, moves and removes the tool over the token of the cell', () => {
-    const out = after(board, [placed]);
-    expect(out.tokens).toEqual([under, { id: tool.id, kind: 'hand', coordinates: first }]);
-
-    const turned = after(out, [
-      { type: 'TOKEN_MOVED', payload: { ...at, from: first, to: second } },
-    ]);
-    expect(turned.tokens).toEqual([under, { id: tool.id, kind: 'hand', coordinates: second }]);
-
-    const back = after(turned, [{ type: 'TOKEN_REMOVED', payload: { ...at, at: second } }]);
-    expect(back.tokens).toEqual([under]);
-  });
-
-  it('REQ-TOOL-35 ignores a tool event of another board', () => {
-    const other = { ...placed, payload: { ...placed.payload, boardId: 'old-map' as BoardId } };
-    expect(after(board, [other]).tokens).toEqual([under]);
   });
 });

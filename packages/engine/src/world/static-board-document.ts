@@ -17,12 +17,11 @@ import { BOARD_WORLD_FORMAT, documentFormatOf, STATIC_WORLD_FORMAT } from './wor
 import { readSaveDocument, SaveFormatUnsupportedError } from './save-document-error';
 import { BoardDocumentError } from '../boards/board-document';
 import { readBoardWorld, writeBoardWorld, type BoardWorldDocument } from './board-world-document';
-import { heroToolActor, isHeroToken } from './hero-presence';
+import { isHeroToken } from './hero-presence';
 import { assertCatalogueConnectors } from '../content/boards/board-connectors';
 import { restoreStacks, type SavedStack } from './restore-placement';
 import { refuseMissingCell, restoreExplored, type SavedBoard } from './saved-board';
-import { boardCellsWithTokens, tokensOnBoard } from './token-commands';
-import { restoreActorTool } from './tool-ring';
+import { boardCellsWithTokens } from './token-commands';
 
 const coordinatesSchema = z.object({
   columnIndex: z.number().int(),
@@ -126,7 +125,7 @@ function restoreOnNewDrawing(
   restoreStacks(map, objects, drop);
   for (const { at: savedAt, tokens: heroes } of stacksWith(stacks, isHeroToken)) {
     const at = standingCell(map, savedAt);
-    restoreStacks(map, [{ at, level: 'on', tokens: heroes }], drop);
+    restoreStacks(map, [{ at, tokens: heroes }], drop);
     explorerOf(map).reveal(cellsInSight(map, at, sight), 'arrival');
   }
 }
@@ -170,12 +169,6 @@ function loadStaticWorld(
   };
 }
 
-function withActorTools(world: ServerWorld, tools: readonly SavedStack[]): ServerWorld {
-  for (const hero of tokensOnBoard(world.map).filter(isHeroToken))
-    restoreActorTool(world.map, heroToolActor(hero.id), tools);
-  return world;
-}
-
 function withKnownConnectors(world: ServerWorld): ServerWorld {
   assertCatalogueConnectors(world.map);
   return world;
@@ -184,14 +177,12 @@ function withKnownConnectors(world: ServerWorld): ServerWorld {
 export function deserializeWorldDocument(saved: SavedBoard, options: LoadOptions): ServerWorld {
   const { document } = saved;
   const format = requireWorldDocumentFormat(document);
-  const tools = saved.stacks.filter(({ level }) => level === 'above');
-  const board = { ...saved, stacks: saved.stacks.filter(({ level }) => level === 'on') };
   return readSaveDocument(format, () => {
     if (format === BOARD_WORLD_FORMAT)
-      return withActorTools(withKnownConnectors(readBoardWorld(board, options.game)), tools);
+      return withKnownConnectors(readBoardWorld(saved, options.game));
     const { mapId, locationKey } = document as { mapId?: unknown; locationKey?: unknown };
     const drop = (reason: string) =>
       options.warn?.(`World ${String(mapId)} (${String(locationKey)}) dropped ${reason}`);
-    return withActorTools(withKnownConnectors(loadStaticWorld(board, options, drop)), tools);
+    return withKnownConnectors(loadStaticWorld(saved, options, drop));
   });
 }

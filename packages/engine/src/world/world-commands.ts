@@ -25,11 +25,10 @@ import { hexDistance } from '../utils/hex-utils';
 import { createRecordingPorts, type WorldClientHint, type WorldEffect } from './server-ports';
 import { worldDropContext, type ServerWorld } from './server-world';
 import { tokenOn } from './token-commands';
-import { heroCellOf, heroMayStep, heroToolActor, moveHero } from './hero-presence';
+import { heroCellOf, moveHero } from './hero-presence';
 import { presenceOn } from './board-arrival';
 import { isPlayer, playerActor, type Actor, type ActorCommand } from '../actors/actor-command';
 import { assertNever } from '../utils/assert-never';
-import { placeActorTool, returnActorTool, type ToolRefusal } from './tool-ring';
 
 export interface WorldRun {
   world: ServerWorld;
@@ -171,8 +170,6 @@ export function worldBattleOpen(world: ServerWorld): boolean {
 
 export type WorldAction =
   | { kind: 'step'; target: IHexCoordinates }
-  | { kind: 'place-tool'; toolId: string; cell: IHexCoordinates }
-  | { kind: 'return-tool' }
   | { kind: 'act'; command: StartHexActionCommand['payload']; travelling: boolean };
 
 export function worldTurnRefusal(
@@ -190,21 +187,11 @@ export function actInWorld(run: WorldRun, command: ActorCommand<WorldAction>): W
   switch (action.kind) {
     case 'step':
       return stepPlayer(run, action.target);
-    case 'place-tool':
-      return afterToolMove(run, placeActorTool(run.world.map, heroToolActor(run.heroId), action));
-    case 'return-tool':
-      return afterToolMove(run, returnActorTool(run.world.map, heroToolActor(run.heroId)));
     case 'act':
       return actPlayer(run, action.command, action.travelling);
     default:
       return assertNever(action);
   }
-}
-
-function afterToolMove(run: WorldRun, refused: ToolRefusal | null): WorldOutcome {
-  if (refused) return refuse(refused);
-  const { world, progress, inventory } = run;
-  return { ok: true, world, progress, inventory, events: [], effects: [] };
 }
 
 export function stepWorld(run: WorldRun, target: IHexCoordinates): WorldOutcome {
@@ -246,7 +233,6 @@ export function stepWithPayment(
   pay: (progress: ProgressState) => ProgressOutcome | null,
 ): WorldOutcome {
   if (worldBattleOpen(run.world)) return refuse('BATTLE_OPEN');
-  if (!heroMayStep(run.world)) return refuse('TOOL_IN_RING');
   const blocked = stepRefusal(run.world, hero, target);
   if (blocked) return refuse(blocked);
   const move = moveOneHex(run, hero, target);

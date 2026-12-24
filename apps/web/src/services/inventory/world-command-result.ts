@@ -24,9 +24,7 @@ export type TWorldCommand =
   | 'REQUEST_EFFORT_STEP'
   | 'ANSWER_EFFORT_STEP'
   | 'WORLD_ACTION'
-  | 'WORLD_TRAVEL'
-  | 'TOOL_PLACE'
-  | 'TOOL_RETURN';
+  | 'WORLD_TRAVEL';
 
 interface WorldCommandProjection {
   code?: string;

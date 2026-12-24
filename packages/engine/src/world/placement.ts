@@ -2,13 +2,9 @@ import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interfac
 import type HexMapModel from '../map/models/hex-map-model';
 import { coordinateKey } from '../utils/hex-utils';
 
-export const TOKEN_LEVELS = ['on', 'above'] as const;
-export type TokenLevel = (typeof TOKEN_LEVELS)[number];
-
 export interface TokenPlace {
   readonly board: HexMapModel;
   readonly at: IHexCoordinates;
-  readonly level: TokenLevel;
 }
 
 export class Placement {
@@ -32,13 +28,13 @@ export class Placement {
     return [...this.places].filter(([, place]) => place.board === board).map(([id]) => id);
   }
 
-  put(id: string, { board, at, level }: TokenPlace): void {
+  put(id: string, { board, at }: TokenPlace): void {
     this.remove(id);
     const cells = this.boards.get(board) ?? new Map<string, readonly string[]>();
     const key = coordinateKey(at);
     cells.set(key, [...(cells.get(key) ?? []), id]);
     this.boards.set(board, cells);
-    this.places.set(id, { board, at: { ...at }, level });
+    this.places.set(id, { board, at: { ...at } });
   }
 
   remove(id: string): void {

@@ -122,7 +122,7 @@ describe('REQ-HERO-01 a redrawn static board opened again carries the hero', () 
     expect(heroTileOn(world.map, HERO)).not.toBeNull();
     const stored: SavedBoard = {
       ...savedBoardOf(world),
-      stacks: [{ at: BESIDE_TREE, level: 'on', tokens: [hero] }],
+      stacks: [{ at: BESIDE_TREE, tokens: [hero] }],
     };
     redrawSilesia([{ at: BESIDE_TREE, symbol: '^' }]);
 
@@ -144,7 +144,7 @@ describe('REQ-SAVE-30 saved token stacks return to a static board through the cr
 
   it('REQ-SAVE-30 a stack keeps its order from the bottom token to the top one', () => {
     const lower = Object.assign(rock('lower'), { concealed: true as const });
-    const stacks: SavedStack[] = [{ at: SOUTH_EXIT, level: 'on', tokens: [lower, rock('upper')] }];
+    const stacks: SavedStack[] = [{ at: SOUTH_EXIT, tokens: [lower, rock('upper')] }];
     const game = testGame();
 
     const loaded = load(savedBoardOf(silesia()), { stacks, game });
@@ -156,7 +156,7 @@ describe('REQ-SAVE-30 saved token stacks return to a static board through the cr
   });
 
   it('REQ-SAVE-30 a stack on a cell the unchanged drawing lacks is a damaged save', () => {
-    const stacks: SavedStack[] = [{ at: NOWHERE, level: 'on', tokens: [rock('lost')] }];
+    const stacks: SavedStack[] = [{ at: NOWHERE, tokens: [rock('lost')] }];
 
     expect(() => load(savedBoardOf(silesia()), { stacks })).toThrow(SaveDocumentInvalidError);
   });
@@ -172,7 +172,7 @@ describe('REQ-SAVE-30 saved token stacks return to a static board through the cr
     redrawSilesia([{ at: SOUTH_EXIT, symbol: '^' }]);
     const warnings: string[] = [];
 
-    load(stored, { stacks: [{ at: NOWHERE, level: 'on', tokens: [rock('lost')] }], warnings });
+    load(stored, { stacks: [{ at: NOWHERE, tokens: [rock('lost')] }], warnings });
 
     expect(warnings).toEqual([
       'World silesia-map (silesia) dropped tokens of cell 0:40: not drawn',
@@ -180,7 +180,7 @@ describe('REQ-SAVE-30 saved token stacks return to a static board through the cr
   });
 
   it('REQ-SAVE-30 a token of a disabled kind is a damaged save, never a silent loss', () => {
-    const stacks: SavedStack[] = [{ at: BESIDE_TREE, level: 'on', tokens: [rock('rock')] }];
+    const stacks: SavedStack[] = [{ at: BESIDE_TREE, tokens: [rock('rock')] }];
 
     expect(() => load(savedBoardOf(silesia()), { stacks, game: productionGame() })).toThrow(
       SaveDocumentInvalidError,
@@ -192,7 +192,7 @@ describe('REQ-SAVE-30 saved token stacks return to a static board through the cr
     redrawSilesia([{ at: SOUTH_EXIT, symbol: '^' }]);
 
     const loaded = load(stored, {
-      stacks: [{ at: BESIDE_TREE, level: 'on', tokens: [rock('rock')] }],
+      stacks: [{ at: BESIDE_TREE, tokens: [rock('rock')] }],
     });
 
     expect(hexDistance(heroCellOf(loaded)!, BESIDE_TREE)).toBe(1);

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, h, nextTick, type App } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
-import type { BoardId } from '@hexoflat/engine/boards/board-id';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { apiClient } from '@/api/client';
@@ -11,8 +10,6 @@ import { effortQuestion } from '@/composables/use-effort-step';
 import HeroEquipBoard from '@/a-game-scenes/inventory-scene/components/hero-equip-board.vue';
 import { knowledgePanelMode } from '@/composables/use-knowledge-panel';
 import * as inventorySync from '@/services/inventory/inventory-sync';
-import { inventorySession } from '@/services/inventory/inventory-session';
-import { refusedWorldCommand } from '@/services/inventory/world-command-result';
 import { useBannerMessageStore } from '@/stores/banner-message-store';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useHeroStashStore } from '@/stores/hero-stash-store';
@@ -21,12 +18,9 @@ import { useOverlayStore } from '@/stores/overlay-store';
 import { useTraderStore } from '@/stores/trader-store';
 import { useUiSettingsStore } from '@/stores/ui-settings-store';
 import { useWorldMapStore } from '@/stores/world-map-store';
-import {
-  fakeBoardSnapshot,
-  fakeStandAt,
-  fakeWorldSnapshot,
-  seedFakeSession,
-} from '@/test-support/fake-session';
+import { fakeBoardSnapshot, fakeStandAt, seedFakeSession } from '@/test-support/fake-session';
+import { sentCommands } from '@/test-support/fake-player-server';
+import type { BoardSnapshot } from '@/services/world/board-snapshot';
 import type { ToolRing } from '@/tool-ring/tool-ring';
 import { useMapToolRing } from './use-map-tool-ring';
 
@@ -35,57 +29,24 @@ vi.mock('@/services/player/player-socket', async () =>
 );
 vi.mock('@/services/world/location-navigator', () => ({ routeToLocation: vi.fn() }));
 type CellCallback = (at: IHexCoordinates) => void;
-const board = vi.hoisted(() => ({}) as { onCellClick: CellCallback; onCellHover: CellCallback });
+interface BoardInput {
+  onCellClick: CellCallback;
+  onCellHover: CellCallback;
+  snapshot: { readonly value: BoardSnapshot | null };
+}
+const board = vi.hoisted(() => ({}) as BoardInput);
 vi.mock('@/render/use-hex-board', () => ({
   useHexBoard: (options: typeof board) => Object.assign(board, options),
 }));
 
 const HERO_CELL = { columnIndex: 9, rowIndex: 7 };
 
-type Sent = { type: string; payload: Record<string, unknown> };
 let app: App;
 let host: HTMLElement;
 let ring: ToolRing;
-let sent: Sent[];
-let refuseWith: string | null;
-let gate: Promise<void>;
-let serverHand: { id: string; coordinates: IHexCoordinates } | null;
+let sent: string[];
 
 const toolHexes = () => host.querySelectorAll<HTMLElement>('[data-testid="tool-hex-tile"]');
-const typesSent = () => sent.map(({ type }) => type);
-const idle = async () => {
-  await vi.waitFor(() => expect(ring.settled()).toBeNull());
-  await nextTick();
-};
-
-function answerTool({ type, payload }: Sent): inventorySync.WorldCommandResult {
-  const { snapshot } = useWorldMapStore();
-  const mapId = payload.expectedMapId as BoardId;
-  if (refuseWith) return refusedWorldCommand(refuseWith, mapId);
-  const out = snapshot!.tokens.find(({ id }) => id.includes(':hand:'));
-  const removed = out && {
-    type: 'TOKEN_REMOVED' as const,
-    payload: { tokenId: out.id, boardId: mapId, at: out.coordinates },
-  };
-  serverHand =
-    type === 'TOOL_PLACE'
-      ? { id: payload.toolId as string, coordinates: payload.cell as IHexCoordinates }
-      : null;
-  const placed = type === 'TOOL_PLACE' && {
-    type: 'TOKEN_PLACED' as const,
-    payload: {
-      tokenId: payload.toolId as string,
-      boardId: mapId,
-      at: payload.cell as IHexCoordinates,
-    },
-  };
-  return {
-    ...refusedWorldCommand('', mapId),
-    ok: true,
-    reach: snapshot!.reach,
-    tokenEvents: [removed, placed].filter((event) => !!event),
-  };
-}
 
 const CAMP = { locationKey: 'camping', heroCell: HERO_CELL, will: 20 } as const;
 const ROAD_WITHOUT_WILL = {
@@ -104,18 +65,9 @@ async function mount(
   fakeStandAt(locationKey, heroCell);
   const world = useWorldMapStore();
   const send = inventorySync.sendWorldCommand;
-  vi.spyOn(inventorySync, 'sendWorldCommand').mockImplementation(async (type, payload) => {
-    sent.push({ type, payload });
-    if (!type.startsWith('TOOL_')) return send(type, payload);
-    await gate;
-    return answerTool({ type, payload });
-  });
-  vi.mocked(apiClient.get).mockImplementation(() => {
-    const served = fakeWorldSnapshot() as { tokens: unknown[]; reach: unknown[] };
-    const answer = serverHand
-      ? { ...served, reach: [], tokens: [...served.tokens, { ...serverHand, kind: 'hand' }] }
-      : served;
-    return Promise.resolve(answer as never);
+  vi.spyOn(inventorySync, 'sendWorldCommand').mockImplementation((type, payload) => {
+    sent.push(type);
+    return send(type, payload);
   });
   world.goToLocation(locationKey);
   prepare?.();
@@ -140,13 +92,11 @@ function pressEscape() {
 
 beforeEach(() => {
   sent = [];
-  refuseWith = null;
-  serverHand = null;
-  gate = Promise.resolve();
 });
 afterEach(() => {
   app.unmount();
   knowledgePanelMode.value = null;
+  localStorage.clear();
   vi.restoreAllMocks();
 });
 
@@ -155,29 +105,18 @@ const walkTarget = (world: ReturnType<typeof useWorldMapStore>) =>
     world.snapshot!.reach.has(`${at.columnIndex}:${at.rowIndex}`),
   )!;
 
-function putToolInFirstSnapshot() {
-  const world = useWorldMapStore();
-  const snapshot = world.snapshot;
-  const [{ id, kind }] = snapshot!.tools;
-  const token = { id, kind, coordinates: getHexNeighbors(world.heroCell!)[0] };
-  world.swapMap({
-    kind: 'updated',
-    served: { ...snapshot!, tokens: [...snapshot!.tokens, token] },
-  });
-}
-
 describe('REQ-TOOL-33 the board while a tool is out', () => {
   it('turns the tool by pointer and click, the hero stays, and walks after put back', async () => {
     const { world, near } = await mount();
     const target = walkTarget(world);
     ring.takeNext(near[0]);
-    await idle();
+    await nextTick();
 
     board.onCellHover(near[1]);
-    await idle();
+    await nextTick();
     board.onCellClick(target);
-    await idle();
-    expect(typesSent()).not.toContain('WORLD_MOVE_TO');
+    await nextTick();
+    expect(sent).not.toContain('WORLD_MOVE_TO');
     expect(useBannerMessageStore().text).toBeNull();
 
     pressEscape();
@@ -186,19 +125,18 @@ describe('REQ-TOOL-33 the board while a tool is out', () => {
     board.onCellClick(target);
     await vi.waitFor(() => expect(world.heroCell).toMatchObject(target));
 
-    expect(typesSent().slice(-2)).toEqual(['TOOL_RETURN', 'WORLD_MOVE_TO']);
+    expect(sent).toEqual(['WORLD_MOVE_TO']);
   });
 
   it('puts the tool back with the "-" button', async () => {
     const { near } = await mount();
     ring.takeNext(near[0]);
-    await idle();
+    await nextTick();
 
     host.querySelector<HTMLElement>('[data-testid="tool-hide-button"]')!.click();
-    await idle();
+    await nextTick();
 
     expect(toolHexes()).toHaveLength(0);
-    expect(typesSent().at(-1)).toBe('TOOL_RETURN');
   });
 
   it.each([
@@ -221,7 +159,7 @@ describe('REQ-TOOL-33 the board while a tool is out', () => {
   ])('Escape belongs to %s first, then to the tool', async (_name, open, close) => {
     const { near } = await mount();
     ring.takeNext(near[0]);
-    await idle();
+    await nextTick();
     open();
 
     pressEscape();
@@ -229,7 +167,7 @@ describe('REQ-TOOL-33 the board while a tool is out', () => {
     close();
     pressEscape();
     expect(ring.shown.value).toBeNull();
-    await idle();
+    await nextTick();
   });
 });
 
@@ -263,95 +201,87 @@ it.each([
   await vi.waitFor(() => expect(useHeroStore().isHeroMoving).toBe(false));
 
   take(near[0]);
-  await idle();
+  await nextTick();
   expect(toolHexes()).toHaveLength(1);
   expect(panel()).toBeNull();
   expect(effortQuestion.value).toBeNull();
 
   pressEscape();
-  await idle();
+  await nextTick();
   expect(toolHexes()).toHaveLength(0);
   board.onCellClick(second);
   await vi.waitFor(() => expect(effortQuestion.value?.target).toEqual(second));
   expect(panel()).not.toBeNull();
-  expect(typesSent()).not.toContain('ANSWER_EFFORT_STEP');
-});
-
-it('REQ-TOOL-32 a refusal shows the banner and returns the hex to the snapshot cell', async () => {
-  const { near } = await mount();
-  ring.takeNext(near[0]);
-  await idle();
-  refuseWith = 'TOOL_CELL_NOT_IN_RING';
-
-  ring.aim(near[1]);
-  await idle();
-
-  expect(ring.shown.value?.cell).toEqual(near[0]);
-  expect(useBannerMessageStore().text).toContain('TOOL_CELL_NOT_IN_RING');
-});
-
-it('REQ-TOOL-39 a refusal with an empty server ring removes the hex and a click walks', async () => {
-  const { world, near } = await mount();
-  const target = walkTarget(world);
-  ring.takeNext(near[0]);
-  await idle();
-  expect(toolHexes()).toHaveLength(1);
-  serverHand = null;
-  refuseWith = 'TOOL_RING_EMPTY';
-
-  pressEscape();
-  await idle();
-
-  expect(toolHexes()).toHaveLength(0);
-  board.onCellClick(target);
-  await vi.waitFor(() => expect(world.heroCell).toMatchObject(target));
-  expect(typesSent()).toEqual(['TOOL_PLACE', 'TOOL_RETURN', 'WORLD_MOVE_TO']);
-});
-
-it('REQ-TOOL-40 a refusal stands the hex on the cell where the server has the hand', async () => {
-  const { hand, near } = await mount();
-  ring.takeNext(near[0]);
-  await idle();
-  serverHand = { id: hand, coordinates: near[3] };
-  refuseWith = 'TOOL_CELL_NOT_IN_RING';
-
-  ring.aim(near[1]);
-  await idle();
-
-  expect(toolHexes()).toHaveLength(1);
-  expect(toolHexes()[0].dataset.cell).toBe(`${near[3].columnIndex}:${near[3].rowIndex}`);
+  expect(sent).not.toContain('ANSWER_EFFORT_STEP');
 });
 
 describe('REQ-TOOL-35 reload and board change', () => {
-  it('returns the tool of the first snapshot and draws no hex', async () => {
-    const { world } = await mount(putToolInFirstSnapshot);
+  it('a new map screen starts with an empty ring', async () => {
+    const { near } = await mount();
+    ring.takeNext(near[0]);
+    await nextTick();
+    expect(toolHexes()).toHaveLength(1);
+    app.unmount();
+
+    await mount();
 
     expect(toolHexes()).toHaveLength(0);
-    await idle();
-
-    expect(typesSent()).toEqual(['TOOL_RETURN']);
-    expect(world.snapshot!.tokens.some(({ kind }) => kind === 'hand')).toBe(false);
   });
 
-  it('draws nothing for a late answer of the old board', async () => {
-    const pending = Promise.withResolvers<void>();
-    gate = pending.promise;
+  it('the hex is gone as soon as another board opens', async () => {
     const { world, near } = await mount();
     ring.takeNext(near[0]);
-    await vi.waitFor(() => expect(typesSent()).toEqual(['TOOL_PLACE']));
-    refuseWith = 'TOOL_NOT_AVAILABLE';
-    const next = fakeBoardSnapshot('silesia');
 
-    world.swapMap({ kind: 'served', served: next });
+    world.swapMap({ kind: 'served', served: fakeBoardSnapshot('silesia') });
+    expect(ring.shown.value).toBeNull();
     await nextTick();
-    expect(toolHexes()).toHaveLength(0);
-    pending.resolve();
-    await idle();
 
     expect(toolHexes()).toHaveLength(0);
-    expect(world.snapshot).toEqual(next);
-    expect(useBannerMessageStore().text).toBeNull();
   });
+});
+
+it('REQ-TOOL-33 no walk preview is drawn while a tool is out', async () => {
+  const { world, near } = await mount();
+  const { reach } = world.snapshot!;
+  expect(reach.size).toBeGreaterThan(0);
+  expect(board.snapshot.value?.reach).toBe(reach);
+
+  ring.takeNext(near[0]);
+  expect(board.snapshot.value?.reach.size).toBe(0);
+  expect(board.snapshot.value?.tokens).toBe(world.snapshot!.tokens);
+  ring.putBack();
+
+  expect(board.snapshot.value?.reach).toBe(reach);
+});
+
+it('REQ-TOOL-57 take, move, switch, put back, USE and the toggle send no request', async () => {
+  const { near } = await mount();
+  const requests = vi.mocked(apiClient.get).mock.calls.length;
+  const settings = useUiSettingsStore();
+  const [weapon, shield] = ring.tools.value;
+  const outNow = async () => {
+    await nextTick();
+    return [...toolHexes()].map(({ dataset }) => [dataset.toolId, dataset.cell]);
+  };
+
+  ring.takeNext(near[0]);
+  expect(await outNow()).toEqual([[weapon.id, coordinateKey(near[0])]]);
+  board.onCellHover(near[1]);
+  expect(await outNow()).toEqual([[weapon.id, coordinateKey(near[1])]]);
+  ring.takeNext(near[0]);
+  expect(await outNow()).toEqual([[shield.id, coordinateKey(near[1])]]);
+  pressEscape();
+  expect(await outNow()).toEqual([]);
+  host.querySelector<HTMLElement>(`[data-testid="equip-token-use-button-${shield.id}"]`)!.click();
+  expect(await outNow()).toEqual([[shield.id, coordinateKey(near[0])]]);
+  settings.setToolRingEnabled(false);
+  expect(await outNow()).toEqual([]);
+  settings.setToolRingEnabled(true);
+  expect(await outNow()).toEqual([]);
+
+  expect(sent).toEqual([]);
+  expect(sentCommands).toEqual([]);
+  expect(vi.mocked(apiClient.get).mock.calls).toHaveLength(requests);
 });
 
 it('REQ-TOOL-36 without tools the wheel sends nothing and the hero walks', async () => {
@@ -368,7 +298,7 @@ it('REQ-TOOL-36 without tools the wheel sends nothing and the hero walks', async
   board.onCellClick(target);
   await vi.waitFor(() => expect(world.heroCell).toMatchObject(target));
 
-  expect(typesSent()).toEqual(['WORLD_MOVE_TO']);
+  expect(sent).toEqual(['WORLD_MOVE_TO']);
 });
 
 it('REQ-TOOL-37 the tool is drawn once, on the pointed cell', async () => {
@@ -377,7 +307,7 @@ it('REQ-TOOL-37 the tool is drawn once, on the pointed cell', async () => {
   ring.takeNext(near[2]);
   await nextTick();
   expect(toolHexes()).toHaveLength(1);
-  await idle();
+  await nextTick();
 
   const [hex] = toolHexes();
   expect(toolHexes()).toHaveLength(1);
@@ -404,7 +334,6 @@ describe('the tool ring switched off in Settings', () => {
   };
   afterEach(() => {
     vi.unstubAllEnvs();
-    localStorage.clear();
   });
 
   it('REQ-TOOL-51 no wheel, no USE, no hex; the hands stay in their slots and a click walks', async () => {
@@ -422,7 +351,7 @@ describe('the tool ring switched off in Settings', () => {
     expect(useButtons()).toHaveLength(0);
     expect(handsInSlots()).toHaveLength(2);
     await walk(world);
-    expect(typesSent()).toEqual(['WORLD_MOVE_TO']);
+    expect(sent).toEqual(['WORLD_MOVE_TO']);
   });
 
   it('REQ-TOOL-52 on again without a reload: the wheel and USE work', async () => {
@@ -431,98 +360,40 @@ describe('the tool ring switched off in Settings', () => {
     await switchRing(true);
 
     await wheel();
-    await idle();
+    await nextTick();
     expect(toolHexes()).toHaveLength(1);
     pressEscape();
-    await idle();
+    await nextTick();
     expect(useButtons()).toHaveLength(2);
     (useButtons()[1] as HTMLElement).click();
-    await idle();
+    await nextTick();
 
     expect(toolHexes()).toHaveLength(1);
-    expect(typesSent()).toEqual(['TOOL_PLACE', 'TOOL_RETURN', 'TOOL_PLACE']);
   });
 
-  it('REQ-TOOL-53 with a tool out: one TOOL_RETURN, then no ring, and the hero walks', async () => {
+  it('REQ-TOOL-53 with a tool out: the hex goes at once and the hero walks', async () => {
     const { world, near } = await mount();
     ring.takeNext(near[0]);
-    await idle();
-    const answer = Promise.withResolvers<void>();
-    gate = answer.promise;
+    await nextTick();
 
     useOverlayStore().openOverlay('settings');
     await switchRing(false);
-    await vi.waitFor(() => expect(typesSent()).toEqual(['TOOL_PLACE', 'TOOL_RETURN']));
-    expect(useButtons()).toHaveLength(2);
-    answer.resolve();
-    await vi.waitFor(() => expect(useButtons()).toHaveLength(0));
 
-    expect(useUiSettingsStore().toolRingEnabled).toBe(false);
     expect(toolHexes()).toHaveLength(0);
+    expect(useButtons()).toHaveLength(0);
     useOverlayStore().closeTop();
+    await switchRing(true);
+    expect(toolHexes()).toHaveLength(0);
     await walk(world);
-    expect(typesSent()).toEqual(['TOOL_PLACE', 'TOOL_RETURN', 'WORLD_MOVE_TO']);
+    expect(sent).toEqual(['WORLD_MOVE_TO']);
   });
-
-  it('REQ-TOOL-53 a refusal keeps the toggle on, the tool out and shows the banner', async () => {
-    const { near } = await mount();
-    ring.takeNext(near[0]);
-    await idle();
-    refuseWith = 'TOOL_NOT_AVAILABLE';
-
-    await switchRing(false);
-    await vi.waitFor(() => expect(useUiSettingsStore().toolRingEnabled).toBe(true));
-    await idle();
-
-    expect(toolHexes()).toHaveLength(1);
-    expect(useButtons()).toHaveLength(2);
-    expect(useBannerMessageStore().text).toContain('TOOL_NOT_AVAILABLE');
-  });
-
-  it.each([
-    ['offline', 'player.sync.offline'],
-    ['taken-over', 'player.sync.takenOver'],
-  ] as const)('REQ-TOOL-53 no answer while %s keeps the toggle on', async (status, text) => {
-    const { near } = await mount();
-    ring.takeNext(near[0]);
-    await idle();
-    inventorySession.status = status;
-    refuseWith = 'OFFLINE';
-
-    await switchRing(false);
-    await vi.waitFor(() => expect(useUiSettingsStore().toolRingEnabled).toBe(true));
-
-    expect(toolHexes()).toHaveLength(1);
-    expect(useBannerMessageStore().text).toBe(i18n.global.t(text));
-  });
-
-  it.each([
-    ['before the map screen', true],
-    ['after the map screen opens', false],
-  ])(
-    'REQ-TOOL-54 the choice read %s: the tool on the board is returned and the hero walks',
-    async (_name, isReadFirst) => {
-      const { world } = await mount(() => {
-        putToolInFirstSnapshot();
-        if (isReadFirst) useUiSettingsStore().setToolRingEnabled(false);
-      });
-      if (!isReadFirst) await switchRing(false);
-      await vi.waitFor(() => expect(useButtons()).toHaveLength(0));
-
-      expect(typesSent()).toEqual(['TOOL_RETURN']);
-      expect(toolHexes()).toHaveLength(0);
-      expect(useUiSettingsStore().toolRingEnabled).toBe(false);
-      await walk(world);
-      expect(typesSent()).toEqual(['TOOL_RETURN', 'WORLD_MOVE_TO']);
-    },
-  );
 
   it('REQ-TOOL-55 outside dev mode the ring is on, whatever is stored', async () => {
     vi.stubEnv('DEV', false);
     await mount(() => useUiSettingsStore().setToolRingEnabled(false));
 
     await wheel();
-    await idle();
+    await nextTick();
 
     expect(toolHexes()).toHaveLength(1);
     expect(useButtons()).toHaveLength(2);
