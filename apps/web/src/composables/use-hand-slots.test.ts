@@ -217,20 +217,41 @@ describe.each(MOVES)('REQ-TOOL-67 the slot changes %s', (_name, move) => {
     });
   });
 
-  it('swapped with the other slot: the same token stays out', async () => {
+  it('swapped: the ring closes and USE takes the token from its new slot', async () => {
     const shield = await grant('shield');
     await equip(shield, 'shield');
+    expect(shownId()).toBe(sword);
     await move(sword, 'eq:shield');
-    expect(ring.shown.value?.toolId).toBe(sword);
+    expect(ring.shown.value).toBeNull();
     await nextTick();
 
     await expectAfter(() => {
-      expect(shownId()).toBe(sword);
+      expect(toolHex()).toBeNull();
       expect([idIn('weapon'), idIn('shield')]).toEqual([shield, sword]);
     });
+    await pressUse('shield');
+    expect(shownId()).toBe(sword);
   });
 
-  it('an item laid over the hand that is out closes the ring', async () => {
+  it('only the other slot changed: the tool stays out on its cell', async () => {
+    const cell = ring.shown.value!.cell;
+    const shield = await grant('shield');
+
+    for (const [slotKey, inShield] of [
+      ['eq:shield', shield],
+      [FREE_BAG_SLOT, handOf('shield')],
+    ]) {
+      await move(shield, slotKey);
+      expect(ring.shown.value).toEqual({ toolId: sword, cell });
+      await nextTick();
+      await expectAfter(() => {
+        expect(shownId()).toBe(sword);
+        expect([idIn('weapon'), idIn('shield')]).toEqual([sword, inShield]);
+      });
+    }
+  });
+
+  it('covered: an item laid over the hand that is out closes the ring', async () => {
     const shield = await grant('shield');
     await pressUse('shield');
     expect(shownId()).toBe(handOf('shield'));
@@ -238,6 +259,10 @@ describe.each(MOVES)('REQ-TOOL-67 the slot changes %s', (_name, move) => {
     await move(shield, 'eq:shield');
     expect(ring.shown.value).toBeNull();
     await nextTick();
-    expect(idIn('shield')).toBe(shield);
+
+    await expectAfter(() => {
+      expect(toolHex()).toBeNull();
+      expect(idIn('shield')).toBe(shield);
+    });
   });
 });

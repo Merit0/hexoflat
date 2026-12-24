@@ -117,6 +117,7 @@ Roadmap
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- TOOL-12: the ring closes when the slot its token came from no longer holds that token, a swap included. The one rule is in `use-map-tool-ring.ts`; `tool-ring/` knows no slots (REQ-TOOL-67).
 - TOOL-11: the ring takes the token that lies in a hand slot. `composables/use-hand-slots.ts` alone says what lies there (the equipped item, else the hand from `tools`); Inventory, the ring and the picture of the hex read it (REQ-TOOL-64..67).
 - TOOL-10: `ENABLED_TOOL_KINDS` is deleted; an actor always has its two hands, and only the Settings toggle switches the ring.
 - TOOL-9: the ring keeps only the id and the cell of the tool that is out; its picture is read by that id from the two hand slots, and a tool that leaves them does not come back by itself (REQ-TOOL-60..62).

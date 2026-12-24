@@ -36,10 +36,7 @@ export function createToolRing({ board, inputAllowed }: ToolRingPorts) {
     const existing = new Set(held.cells.map(({ coordinates }) => coordinateKey(coordinates)));
     return getHexNeighbors(held.hero).filter((cell) => existing.has(coordinateKey(cell)));
   });
-  const shown = computed(() => {
-    const out = spot.value;
-    return tools.value.some(({ id }) => id === out?.toolId) ? out : null;
-  });
+  const shown = computed(() => spot.value);
 
   const isPlace = (cell: Cell) =>
     places.value.some((place) => coordinateKey(place) === coordinateKey(cell));
@@ -74,14 +71,6 @@ export function createToolRing({ board, inputAllowed }: ToolRingPorts) {
       return held?.hero ? `${held.boardId} ${coordinateKey(held.hero)}` : null;
     },
     putBack,
-    { flush: 'sync' },
-  );
-
-  watch(
-    shown,
-    (tool) => {
-      if (!tool) putBack();
-    },
     { flush: 'sync' },
   );
 

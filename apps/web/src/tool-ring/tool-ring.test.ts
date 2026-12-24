@@ -116,17 +116,6 @@ describe('REQ-TOOL-35 the ring empties when its centre changes', () => {
   });
 });
 
-it('REQ-TOOL-62 a tool that left the list does not come back to the ring with its id', () => {
-  const { board, ring } = setup();
-  ring.takeNext(AROUND[0]);
-
-  board.value = boardWith({ tools: TOOLS.slice(1) });
-  expect(ring.shown.value).toBeNull();
-  board.value = boardWith();
-
-  expect(ring.shown.value).toBeNull();
-});
-
 it('REQ-TOOL-36 an empty list of tools takes nothing', () => {
   const { ring } = setup(boardWith({ tools: [] }));
 

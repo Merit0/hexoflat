@@ -43,6 +43,14 @@ export function useMapToolRing(): ToolRing {
   });
   provide(TOOL_RING, ring);
   watch(
+    () => new Map(handSlots.value.map(({ id, slotKey }) => [id, slotKey])),
+    (slotOf, slotBefore) => {
+      const toolId = ring.shown.value?.toolId;
+      if (toolId && slotOf.get(toolId) !== slotBefore.get(toolId)) ring.putBack();
+    },
+    { flush: 'sync' },
+  );
+  watch(
     () => ring.shown.value !== null && effortQuestion.value !== null,
     (isToolOverQuestion) => {
       if (isToolOverQuestion) closeEffortStep();
