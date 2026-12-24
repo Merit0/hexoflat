@@ -16,7 +16,6 @@ import type { BoardCell } from '../boards/board-queries';
 import { gameDayAt } from '../game-day/game-day';
 import { asSquad, squadsSeeing } from '../squads/squad-state';
 import type { ServerWorld } from './server-world';
-import { occupiesCell } from './actor-stand';
 import { tokenIdOn, tokenOn } from './token-commands';
 import { TokenRegistry } from './token-registry';
 import { heroCellOf } from './hero-presence';
@@ -133,7 +132,7 @@ function findTokens(world: ServerWorld, key: string): WorldFixtureResult | null 
     const { coordinates } = tile;
     const hexobject = [
       tokenOn(world.map, tile),
-      ...stackOn(tile).filter((token) => !occupiesCell(token)),
+      ...stackOn(tile).filter(({ id }) => tokens.placeOf(id)!.level === 'above'),
     ].find((token) => token?.hexobjectKey === key);
     return hexobject
       ? [

@@ -8,6 +8,7 @@ import type { ActorTool } from '../tools/hero-tools';
 import { croupierOf } from './game-boards';
 import type { SavedStack } from './restore-placement';
 import { tokenCellOf } from './token-commands';
+import { TokenRegistry } from './token-registry';
 
 export interface ToolActor {
   readonly tokenId: string;
@@ -38,8 +39,13 @@ function ringPlacesOf(map: HexMapModel, { tokenId }: ToolActor): IHexCoordinates
   );
 }
 
+function toolCellOf(map: HexMapModel, toolId: string): IHexCoordinates | null {
+  const place = TokenRegistry.required(map).placeOf(toolId);
+  return place?.board === map && place.level === 'above' ? place.at : null;
+}
+
 export function toolInRingOf(map: HexMapModel, { tools }: Pick<ToolActor, 'tools'>): string | null {
-  return tools.find(({ id }) => tokenCellOf(map, id) !== null)?.id ?? null;
+  return tools.find(({ id }) => toolCellOf(map, id) !== null)?.id ?? null;
 }
 
 export function placeActorTool(
@@ -55,12 +61,12 @@ export function placeActorTool(
 
   const croupier = croupierOf(map);
   const current = toolInRingOf(map, actor);
-  const standing = tokenCellOf(map, toolId);
-  if (standing && !turnsInRing(places, standing.coordinates, cell)) return 'TOOL_ALREADY_THERE';
+  const standing = toolCellOf(map, toolId);
+  if (standing && !turnsInRing(places, standing, cell)) return 'TOOL_ALREADY_THERE';
   if (current !== null && !standing) croupier.removeToken(map, current);
   const placement = standing
     ? croupier.moveToken(map, toolId, cell)
-    : croupier.placeToken(map, cell, HexObjectFactory.create(tool.id, tool.kind));
+    : croupier.placeToken(map, cell, HexObjectFactory.create(tool.id, tool.kind), 'above');
   if (placement.kind === 'REFUSED') throw new ToolPlacementRefusedError(toolId, map.id);
   return null;
 }
@@ -82,6 +88,6 @@ export function restoreActorTool(
   const saved = stacks.find(({ at, tokens }) => tokens.some(isOwn) && standsInRing(places, at));
   if (!saved) return;
   const token = saved.tokens.find(isOwn)!;
-  if (croupierOf(map).restoreToken(map, saved.at, token).kind === 'REFUSED')
+  if (croupierOf(map).restoreToken(map, saved.at, token, saved.level).kind === 'REFUSED')
     throw new ToolPlacementRefusedError(token.id, map.id);
 }

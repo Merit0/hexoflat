@@ -23,7 +23,6 @@ import { restoreStacks, type SavedStack } from './restore-placement';
 import { refuseMissingCell, restoreExplored, type SavedBoard } from './saved-board';
 import { boardCellsWithTokens, tokensOnBoard } from './token-commands';
 import { restoreActorTool } from './tool-ring';
-import { isToolToken } from '../tools/hero-tools';
 
 const coordinatesSchema = z.object({
   columnIndex: z.number().int(),
@@ -112,7 +111,7 @@ function stacksWith(
   keep: (token: THexobject) => boolean,
 ): SavedStack[] {
   return stacks
-    .map(({ at, tokens }) => ({ at, tokens: tokens.filter(keep) }))
+    .map((stack) => ({ ...stack, tokens: stack.tokens.filter(keep) }))
     .filter(({ tokens }) => tokens.length > 0);
 }
 
@@ -127,7 +126,7 @@ function restoreOnNewDrawing(
   restoreStacks(map, objects, drop);
   for (const { at: savedAt, tokens: heroes } of stacksWith(stacks, isHeroToken)) {
     const at = standingCell(map, savedAt);
-    restoreStacks(map, [{ at, tokens: heroes }], drop);
+    restoreStacks(map, [{ at, level: 'on', tokens: heroes }], drop);
     explorerOf(map).reveal(cellsInSight(map, at, sight), 'arrival');
   }
 }
@@ -185,8 +184,8 @@ function withKnownConnectors(world: ServerWorld): ServerWorld {
 export function deserializeWorldDocument(saved: SavedBoard, options: LoadOptions): ServerWorld {
   const { document } = saved;
   const format = requireWorldDocumentFormat(document);
-  const tools = stacksWith(saved.stacks, isToolToken);
-  const board = { ...saved, stacks: stacksWith(saved.stacks, (token) => !isToolToken(token)) };
+  const tools = saved.stacks.filter(({ level }) => level === 'above');
+  const board = { ...saved, stacks: saved.stacks.filter(({ level }) => level === 'on') };
   return readSaveDocument(format, () => {
     if (format === BOARD_WORLD_FORMAT)
       return withActorTools(withKnownConnectors(readBoardWorld(board, options.game)), tools);

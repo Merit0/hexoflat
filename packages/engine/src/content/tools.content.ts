@@ -65,7 +65,6 @@ export const TOOL_CONTENT = {
     subtitle: 'Tool',
     description: 'This is the Hand! Use it to pick something.',
     collision: EHexCollision.NONE,
-    occupiesCell: false,
     spritePath: `/hex-assets/hex-tools/${HEXOBJECT_KEYS.HAND}-hex.png`,
     tool: {
       durability: 1000000,

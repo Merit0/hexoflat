@@ -3,13 +3,16 @@ import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import type HexMapModel from '../map/models/hex-map-model';
 import { HEXOBJECT_KEYS, type THexobjectKey } from '../registry/hexobjects-registry';
-import { actorMayStandOn, occupiesCell } from './actor-stand';
+import { actorMayStandOn } from './actor-stand';
 import { BoardNotLoadedError, TokenRegistry } from './token-registry';
+import type { TokenLevel, TokenPlace } from './placement';
 import type { TokenEventSink } from './token-events';
+
+export { TOKEN_LEVELS, type TokenLevel } from './placement';
 
 export type TokenRefusal =
   | { readonly kind: 'REFUSED'; readonly code: 'TOKEN_CELL_TAKEN' | 'TOKEN_ID_TAKEN' }
-  | { readonly kind: 'REFUSED'; readonly tokenKind: EHexobjectGroup };
+  | { readonly kind: 'REFUSED'; readonly tokenKind: THexobjectKey };
 export type TokenPlacement = { readonly kind: 'PLACED' } | TokenRefusal;
 export type NewTokenPlacement<T extends THexobject> =
   { readonly kind: 'PLACED'; readonly token: T } | TokenRefusal;
@@ -49,12 +52,12 @@ function registryOf(board: HexMapModel): CroupierRegistry {
   return registry;
 }
 
-function heldOn(board: HexMapModel, id: string): { token: THexobject; at: IHexCoordinates } {
+function heldOn(board: HexMapModel, id: string): { token: THexobject; place: TokenPlace } {
   const registry = registryOf(board);
   const place = registry.placeOf(id);
   const token = registry.get(id);
   if (!token || place?.board !== board) throw new TokenMissingError(id);
-  return { token, at: place.at };
+  return { token, place };
 }
 
 function changedFields(before: THexobject, after: THexobject): string[] {
@@ -73,11 +76,23 @@ function writeState(live: THexobject, next: THexobject): void {
   Object.assign(target, next);
 }
 
-export function shareCell(held: THexobject, arriving: THexobject): boolean {
-  if (held.concealed || !occupiesCell(held) || !occupiesCell(arriving)) return true;
+function shareCell(held: THexobject, arriving: THexobject): boolean {
+  if (held.concealed) return true;
   const heldIsHero = held.groupType === EHexobjectGroup.HERO;
   if (heldIsHero === (arriving.groupType === EHexobjectGroup.HERO)) return false;
   return actorMayStandOn(heldIsHero ? arriving : held, 'PLAYER');
+}
+
+export function mayLieOn(
+  registry: TokenRegistry,
+  board: HexMapModel,
+  at: IHexCoordinates,
+  token: THexobject,
+): boolean {
+  return registry
+    .stackAt(board, at)
+    .filter(({ id }) => id !== token.id && registry.placeOf(id)!.level === 'on')
+    .every((held) => shareCell(held, token));
 }
 
 export class Croupier {
@@ -125,8 +140,13 @@ export class Croupier {
     return this.placeToken(board, at, HexObjectFactory.create(heroId, HEXOBJECT_KEYS.HERO));
   }
 
-  placeToken(board: HexMapModel, at: IHexCoordinates, token: THexobject): TokenPlacement {
-    const placement = this.restoreToken(board, at, token);
+  placeToken(
+    board: HexMapModel,
+    at: IHexCoordinates,
+    token: THexobject,
+    level: TokenLevel = 'on',
+  ): TokenPlacement {
+    const placement = this.restoreToken(board, at, token, level);
     if (placement.kind === 'PLACED')
       this.events.push({
         type: 'TOKEN_PLACED',
@@ -135,48 +155,54 @@ export class Croupier {
     return placement;
   }
 
-  restoreToken(board: HexMapModel, at: IHexCoordinates, token: THexobject): TokenPlacement {
+  restoreToken(
+    board: HexMapModel,
+    at: IHexCoordinates,
+    token: THexobject,
+    level: TokenLevel = 'on',
+  ): TokenPlacement {
     if (!this.enabledTokenKinds.has(token.hexobjectKey))
-      return { kind: 'REFUSED', tokenKind: token.groupType };
+      return { kind: 'REFUSED', tokenKind: token.hexobjectKey };
     if (registryOf(board).get(token.id)) return { kind: 'REFUSED', code: 'TOKEN_ID_TAKEN' };
-    return this.putOn(board, at, token);
+    return this.put(token, { board, at, level });
   }
 
   removeToken(board: HexMapModel, id: string): THexobject {
-    const { token, at } = heldOn(board, id);
+    const { token, place } = heldOn(board, id);
+    const { at } = place;
     registryOf(board).take(id);
     this.events.push({ type: 'TOKEN_REMOVED', payload: { tokenId: id, boardId: board.id, at } });
     return token;
   }
 
   moveToken(board: HexMapModel, id: string, to: IHexCoordinates): TokenPlacement {
-    const { token, at } = heldOn(board, id);
-    const placement = this.putOn(board, to, token);
+    const { token, place } = heldOn(board, id);
+    const placement = this.put(token, { ...place, at: to });
     if (placement.kind === 'PLACED')
       this.events.push({
         type: 'TOKEN_MOVED',
-        payload: { tokenId: id, boardId: board.id, from: at, to: { ...to } },
+        payload: { tokenId: id, boardId: board.id, from: place.at, to: { ...to } },
       });
     return placement;
   }
 
   changeTokenState(board: HexMapModel, next: THexobject): void {
-    const { token, at } = heldOn(board, next.id);
+    const { token, place } = heldOn(board, next.id);
     const changed = changedFields(token, next);
     if (!changed.length) return;
     writeState(token, next);
     this.events.push({
       type: 'TOKEN_STATE_CHANGED',
-      payload: { tokenId: next.id, boardId: board.id, at, changed },
+      payload: { tokenId: next.id, boardId: board.id, at: place.at, changed },
     });
   }
 
-  private putOn(board: HexMapModel, at: IHexCoordinates, token: THexobject): TokenPlacement {
+  private put(token: THexobject, place: TokenPlace): TokenPlacement {
+    const { board, at, level } = place;
     const registry = registryOf(board);
-    const others = registry.stackAt(board, at).filter(({ id }) => id !== token.id);
-    if (others.some((held) => !shareCell(held, token)))
+    if (level === 'on' && !mayLieOn(registry, board, at, token))
       return { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' };
-    registry.put(token, { board, at });
+    registry.put(token, place);
     return PLACED;
   }
 }

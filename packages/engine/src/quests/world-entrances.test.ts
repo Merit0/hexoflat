@@ -11,7 +11,7 @@ import { questPlacementMaps } from './world-entrances';
 import { planAccept, planAbandon } from './quest-log';
 import { progressStateSchema } from '../aggregates/progress-state';
 import { NO_GEAR } from '../world/hero-sight-test-setup';
-import { testGame } from '../world/game-boards-test-setup';
+import { testGame, putTestToken } from '../world/game-boards-test-setup';
 import { tokenIdOn, tokenOn } from '../world/token-commands';
 import { createServerWorld, teleportHero } from '../world/hero-presence-test-setup';
 
@@ -169,7 +169,8 @@ describe('quest entrance saved ownership', () => {
     const marker = world.map.cells.find(
       (tile) => (tokenIdOn(world.map, tile) ?? undefined) === objectId,
     )!;
-    tokenOn(world.map, marker)!.id = 'stable-placement-id';
+    const placed = tokenOn(world.map, marker)!;
+    putTestToken(world.map, marker, { ...placed, id: 'stable-placement-id' });
     world.questEntrances!['seeker-1'] = 'stable-placement-id';
     const restored = reloadedWorld(world);
     installQuestEntrances(restored, progress);

@@ -61,7 +61,7 @@ it.each(['silesia', 'cave'] as const)(
       expect(placeActorTool(world.map, actor, { toolId: 'hero-1:hand:weapon', cell })).toBeNull();
       const saved = savedBoardOf(world);
       const stacks = saved.stacks
-        .map(({ at, tokens }) => ({ at, tokens: tokens.filter((token) => !isHeroToken(token)) }))
+        .map((stack) => ({ ...stack, tokens: stack.tokens.filter((token) => !isHeroToken(token)) }))
         .filter(({ tokens }) => tokens.length > 0);
       expect(stacks.map(({ at }) => at)).toEqual([cell]);
       const loadedTokens = (game: GameBoards) =>

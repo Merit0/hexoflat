@@ -136,7 +136,7 @@ describe('BE-0c a placed new token takes the next id', () => {
     if (placed.kind === 'REFUSED') throw new Error('REFUSED');
     const { id } = placed.token;
 
-    expect(refused).toEqual({ kind: 'REFUSED', tokenKind: EHexobjectGroup.CREATURE });
+    expect(refused).toEqual({ kind: 'REFUSED', tokenKind: HEXOBJECT_KEYS.SKELETON_PACK });
     expect(createSquad).toHaveBeenCalledExactlyOnceWith(id);
     expect(game.tokenById(id)?.id).toBe(id);
   });

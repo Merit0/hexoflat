@@ -11,6 +11,7 @@ import { GameBoards } from '@hexoflat/engine/world/game-boards';
 import type { ServerWorld } from '@hexoflat/engine';
 import { hydrateToken } from '@hexoflat/engine/world/hydrate-token';
 import { SaveDocumentInvalidError } from '@hexoflat/engine/world/save-document-error';
+import { TOKEN_LEVELS } from '@hexoflat/engine/world/croupier';
 import type { SavedStack } from '@hexoflat/engine/world/restore-placement';
 import type { Tx } from '../player/aggregate-store';
 import {
@@ -37,14 +38,15 @@ const placedToken = z.looseObject({
   collision: z.enum(EHexCollision),
   concealed: z.literal(true).optional(),
 });
+const savedToken = z.strictObject({ level: z.enum(TOKEN_LEVELS), token: placedToken });
 const placementSchema = z.strictObject({
-  format: z.literal('placement-v1'),
-  boards: z.record(mapIdSchema, z.record(cellKeySchema, z.array(placedToken).min(1))),
+  format: z.literal('placement-v2'),
+  boards: z.record(mapIdSchema, z.record(cellKeySchema, z.array(savedToken).min(1))),
 });
 type PlacementDocument = z.infer<typeof placementSchema>;
 const PLACEMENT: VersionedDocument<PlacementDocument> = {
   key: 'srv-placement',
-  format: 'placement-v1',
+  format: 'placement-v2',
   schema: placementSchema,
 };
 
@@ -82,10 +84,13 @@ export async function readSavedStacks(
   mapId: string,
 ): Promise<SavedStack[]> {
   const { boards } = await readPlacement(tx, expeditionId);
-  return Object.entries(boards[mapId] ?? {}).map(([key, stack]) => ({
-    at: parseCoordinateKey(key),
-    tokens: stack.map(tokenOf),
-  }));
+  return Object.entries(boards[mapId] ?? {}).flatMap(([key, stack]) =>
+    stack.map(({ level, token }) => ({
+      at: parseCoordinateKey(key),
+      level,
+      tokens: [tokenOf(token)],
+    })),
+  );
 }
 
 export async function writeSavedStacks(
@@ -95,7 +100,10 @@ export async function writeSavedStacks(
 ): Promise<void> {
   const { tokens } = GameBoards.ofBoard(map);
   const stacks = Object.fromEntries(
-    [...tokens.stacksOn(map)].map(([at, stack]) => [at, stack.map((token) => ({ ...token }))]),
+    [...tokens.stacksOn(map)].map(([at, stack]) => [
+      at,
+      stack.map((token) => ({ level: tokens.placeOf(token.id)!.level, token: { ...token } })),
+    ]),
   );
   const placement = await readPlacement(tx, expeditionId);
   const empty = !Object.keys(stacks).length;

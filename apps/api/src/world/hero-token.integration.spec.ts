@@ -4,7 +4,11 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import type { Presence } from '@hexoflat/engine/aggregates/progress-state';
 import { coordinateKey, getHexNeighbors } from '@hexoflat/engine/utils/hex-utils';
 import { expeditionBlobs } from '../db/schema';
-import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
+import {
+  ensureExpedition,
+  readServerDocument,
+  writeServerDocument,
+} from '../expedition/expedition-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
 import type { ClientWorldSnapshot } from '@hexoflat/engine/world/server-world';
 import {
@@ -96,11 +100,11 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
   async function boardsHoldingHero(expeditionId: string, heroId: string): Promise<string[]> {
     const raw = await readServerDocument(kit.db, expeditionId, 'srv-placement');
     const { boards } = JSON.parse(raw!) as {
-      boards: Record<string, Record<string, { id: string }[]>>;
+      boards: Record<string, Record<string, { token: { id: string } }[]>>;
     };
     return Object.entries(boards).flatMap(([mapId, stacks]) =>
       Object.entries(stacks)
-        .filter(([, stack]) => stack.some(({ id }) => id === heroId))
+        .filter(([, stack]) => stack.some(({ token }) => token.id === heroId))
         .map(([at]) => `${mapId}@${at}`),
     );
   }
@@ -124,6 +128,30 @@ describe.skipIf(!dbAvailable)('the hero position in API answers (real Postgres)'
     const { hero } = await relocate(userId, heroId, locationKey);
     return { userId, heroId, hero };
   }
+
+  it('REQ-TOOL-49 a placement saved in the old version is refused as an unsupported save', async () => {
+    const { userId, heroId } = await newHeroIn(CAMP);
+    const expeditionId = await ensureExpedition(kit.db, userId, heroId);
+    const raw = await readServerDocument(kit.db, expeditionId, 'srv-placement');
+    const { format, boards } = JSON.parse(raw!) as {
+      format: string;
+      boards: Record<string, Record<string, { token: object }[]>>;
+    };
+    expect(format).toBe('placement-v2');
+    const oldBoards: Record<string, Record<string, object[]>> = {};
+    for (const [mapId, cells] of Object.entries(boards)) {
+      oldBoards[mapId] = {};
+      for (const [at, stack] of Object.entries(cells))
+        oldBoards[mapId][at] = stack.map(({ token }) => token);
+    }
+    const old = JSON.stringify({ format: 'placement-v1', boards: oldBoards });
+    await kit.db.transaction((tx) => writeServerDocument(tx, expeditionId, 'srv-placement', old));
+
+    await expect(world.snapshot(userId, heroId)).rejects.toMatchObject({
+      code: 'SAVE_FORMAT_UNSUPPORTED',
+    });
+    expect(await readServerDocument(kit.db, expeditionId, 'srv-placement')).toBe(old);
+  });
 
   it('REQ-HERO-04 a fresh hero stands nowhere', async () => {
     const { userId, heroId } = await kit.newPlayer();

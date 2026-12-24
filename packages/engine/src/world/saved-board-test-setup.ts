@@ -1,4 +1,3 @@
-import type { THexobject } from '../abstraction/hexobject-abstraction';
 import { parseCoordinateKey } from '../utils/hex-utils';
 import { explorerOf, GameBoards } from './game-boards';
 import { testGame } from './game-boards-test-setup';
@@ -8,8 +7,13 @@ import type { ServerWorld } from './server-world';
 import { deserializeWorldDocument, serializeWorldDocument } from './static-board-document';
 
 export function savedBoardOf(world: ServerWorld): SavedBoard {
-  const stacks = [...GameBoards.ofBoard(world.map).tokens.stacksOn(world.map)].map(
-    ([at, tokens]) => ({ at: parseCoordinateKey(at), tokens: tokens as THexobject[] }),
+  const registry = GameBoards.ofBoard(world.map).tokens;
+  const stacks = [...registry.stacksOn(world.map)].flatMap(([at, tokens]) =>
+    tokens.map((token) => ({
+      at: parseCoordinateKey(at),
+      level: registry.placeOf(token.id)!.level,
+      tokens: [token],
+    })),
   );
   return structuredClone({
     document: serializeWorldDocument(world),

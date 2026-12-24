@@ -5,22 +5,21 @@ import { TokenRegistry } from './token-registry';
 import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
-import { occupiesCell } from './actor-stand';
 import { tokenCellsOf, type TokenCells } from './token-cells';
 
 type TokenCell = Pick<HexTileModel, 'coordinates'>;
 
 function isObjectInSight(token: THexobject): boolean {
-  return !token.concealed && token.groupType !== EHexobjectGroup.HERO && occupiesCell(token);
+  return !token.concealed && token.groupType !== EHexobjectGroup.HERO;
 }
 
 function occupantsOf(map: HexMapModel, at: IHexCoordinates): readonly THexobject[] {
-  return TokenRegistry.required(map).stackAt(map, at).filter(occupiesCell);
+  const registry = TokenRegistry.required(map);
+  return registry.stackAt(map, at).filter(({ id }) => registry.placeOf(id)!.level === 'on');
 }
 
 export function tokenOn(map: HexMapModel, tile: TokenCell): THexobject | null {
-  const stack = TokenRegistry.required(map).stackAt(map, tile.coordinates);
-  return stack.findLast(isObjectInSight) ?? null;
+  return occupantsOf(map, tile.coordinates).findLast(isObjectInSight) ?? null;
 }
 
 export function concealedTokenOn(map: HexMapModel, tile: TokenCell): THexobject | null {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { boundaryErrors } from '../boards/board-core-test-setup';
-import { ENABLED_TOOL_KINDS, isToolToken, toolsOf } from './hero-tools';
+import { ENABLED_TOOL_KINDS, toolsOf } from './hero-tools';
 
 const TOOLS_FILE = 'tools/hero-tools.ts';
 
@@ -10,14 +10,6 @@ describe('the tool list of an actor', () => {
       { id: 'hero-1:hand:weapon', kind: 'hand', slot: 'weapon' },
       { id: 'hero-1:hand:shield', kind: 'hand', slot: 'shield' },
     ]);
-  });
-
-  it('REQ-TOOL-01 a tool token has its own kind and a hand slot in its id', () => {
-    const isHand = (id: string) => isToolToken({ id, hexobjectKey: 'hand' });
-    for (const actor of ['hero-1', 'hero-2'])
-      expect(toolsOf(actor, ENABLED_TOOL_KINDS).map(({ id }) => isHand(id))).toEqual([true, true]);
-    expect(['hero-1:hand', 'silesia:3:4', 'play:t1'].map(isHand)).toEqual([false, false, false]);
-    expect(isToolToken({ id: 'hero-1:hand:weapon', hexobjectKey: 'axe' })).toBe(false);
   });
 
   it('REQ-TOOL-02 is empty when no kind is enabled', () => {

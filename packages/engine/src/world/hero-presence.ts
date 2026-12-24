@@ -4,7 +4,7 @@ import type HexMapModel from '../map/models/hex-map-model';
 import { coordinateKey } from '../utils/hex-utils';
 import { ENABLED_TOOL_KINDS, toolsOf } from '../tools/hero-tools';
 import { returnActorTool, toolInRingOf, type ToolActor } from './tool-ring';
-import { shareCell, type TokenPlacement } from './croupier';
+import { mayLieOn, type TokenPlacement } from './croupier';
 import { GameBoards } from './game-boards';
 import type { HeroSight } from './hero-sight';
 import { TokenRegistry } from './token-registry';
@@ -68,8 +68,7 @@ function putHero(
   const place = tokens.placeOf(heroId);
   if (!place) return croupier.placeHero(map, at, heroId);
   const hero = tokens.get(heroId)!;
-  if (tokens.stackAt(map, at).some((held) => held !== hero && !shareCell(held, hero)))
-    return { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' };
+  if (!mayLieOn(tokens, map, at, hero)) return { kind: 'REFUSED', code: 'TOKEN_CELL_TAKEN' };
   const stays = place.board === map && coordinateKey(place.at) === coordinateKey(at);
   if (!stays) returnActorTool(place.board, heroToolActor(heroId));
   if (place.board === map) return croupier.moveToken(map, heroId, at);
