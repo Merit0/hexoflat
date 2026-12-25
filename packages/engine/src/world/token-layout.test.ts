@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { runOf } from '../chests/chest-test-setup';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import { projectWorldForClient } from './client-projection';
-import { tokenLayoutOf, stacksToSave, layoutOfDrawing } from './token-layout';
+import { layoutOfDrawing, stacksToSave, withTokensLaidOut } from './token-layout';
 import { exploreCells, hideCells } from './exploration-test-setup';
 import { GameBoards } from './game-boards';
 import { productionGame, testGameOfKinds } from './game-boards-test-setup';
@@ -30,19 +30,13 @@ const DOORS = [
   },
 ] as const;
 
-function layTokens(world: ServerWorld): void {
-  const { croupier } = GameBoards.ofBoard(world.map);
-  for (const { at, token } of tokenLayoutOf(world)) croupier.restoreToken(world.map, at, token);
-}
-
 function boardBeside(
   { board, beside }: (typeof DOORS)[number],
   game = productionGame(),
 ): ServerWorld {
   const world = createServerWorld(board, `${board}-map`, 'seed', HERO, NO_GEAR, game);
   teleportHero(world, beside);
-  layTokens(world);
-  return world;
+  return withTokensLaidOut(world);
 }
 
 function doorsOn({ map }: ServerWorld) {
@@ -81,7 +75,7 @@ describe('REQ-GATE-038 the croupier lays the tokens that the drawing names', () 
     const before = doorsOn(world);
     tokenEvents.drain();
 
-    layTokens(world);
+    withTokensLaidOut(world);
 
     expect(doorsOn(world)).toEqual(before);
     expect(tokenEvents.drain()).toEqual([]);

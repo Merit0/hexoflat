@@ -72,6 +72,7 @@ import {
 } from '@hexoflat/engine/world/client-token-events';
 import { presenceOn, requireArrival } from '@hexoflat/engine/world/board-arrival';
 import { heroCellOf, moveHero } from '@hexoflat/engine/world/hero-presence';
+import { withTokensLaidOut } from '@hexoflat/engine/world/token-layout';
 import { readDevDelveAccess } from '../common/dev-delve-access';
 import { boardView, e2eFixturesEnabled } from '../common/e2e-fixtures';
 import { DB, type Db } from '../db/db.module';
@@ -86,7 +87,6 @@ import {
   heroSightOf,
   loadWorldDocument,
   saveWorldDocument,
-  withTokensLaidOut,
 } from './world-documents';
 import {
   mapIdsIn,

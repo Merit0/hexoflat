@@ -27,7 +27,8 @@ import { EHexActionType } from '../enums/hex-action-type';
 import { interact } from '../token-interaction/interact';
 import { toolsOf } from '../tools/hero-tools';
 import { exploreCells } from './exploration-test-setup';
-import { tokenLayoutOf } from './token-layout';
+import { PORTAL_KINDS } from './enabled-token-kinds';
+import { withTokensLaidOut } from './token-layout';
 
 export type JourneyVia = 'GATE' | 'ENTRANCE' | 'EDGE' | 'RELOAD';
 
@@ -262,18 +263,12 @@ function unlockedFor(
   return draft.current ?? table.run.inventory;
 }
 
-const PORTALS: readonly THexobjectKey[] = [
-  HEXOBJECT_KEYS.CAMPING_ENTRANCE,
-  HEXOBJECT_KEYS.HOMELAND_GATE,
-];
-
 export function layPortals(worlds: Iterable<ServerWorld>): void {
-  for (const world of worlds)
-    for (const { at: cell, token } of tokenLayoutOf(world))
-      if (PORTALS.includes(token.hexobjectKey)) {
-        GameBoards.ofBoard(world.map).croupier.restoreToken(world.map, cell, token);
-        exploreCells(world.map, cell);
-      }
+  for (const { map } of [...worlds].map(withTokensLaidOut))
+    for (const { coordinates } of map.cells) {
+      const token = tokenOn(map, { coordinates });
+      if (token && PORTAL_KINDS.includes(token.hexobjectKey)) exploreCells(map, coordinates);
+    }
 }
 
 export function enterPortalAt(run: TravelRun, portal: IHexCoordinates): TravelOutcome {
@@ -294,7 +289,7 @@ function throughPortal(table: JourneyTable, path: string, key: THexobjectKey): J
 }
 
 export function throughGate(table: JourneyTable, path: string, key: THexobjectKey): JourneyRow {
-  if (PORTALS.includes(key)) return throughPortal(table, path, key);
+  if (PORTAL_KINDS.includes(key)) return throughPortal(table, path, key);
   const gate = standBeside(table.run.world, key);
   table.run.inventory = unlockedFor(table, key, gate);
   const move = moveOf(table, path, 'GATE', key);

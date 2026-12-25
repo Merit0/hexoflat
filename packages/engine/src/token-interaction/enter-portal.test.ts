@@ -1,30 +1,38 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { putObject, runOf } from '../chests/chest-test-setup';
+import { contentKey } from '../content/content-keys';
+import type * as ContentMap from '../content/content-map';
 import { EHexActionType } from '../enums/hex-action-type';
 import { emptyInventoryState, mintItem } from '../inventory/inventory-state';
 import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
 import { getHexNeighbors, hexDistance } from '../utils/hex-utils';
 import { canEnter, HERO_ARRIVAL } from '../world/cell-entry';
 import { projectWorldForClient, projectWorldSnapshot } from '../world/client-projection';
+import { PORTAL_KINDS } from '../world/enabled-token-kinds';
 import { exploreCells, hideCells, isExplored } from '../world/exploration-test-setup';
 import { GameBoards } from '../world/game-boards';
-import { testGame } from '../world/game-boards-test-setup';
+import { testGameOfKinds } from '../world/game-boards-test-setup';
 import { heroCellOf } from '../world/hero-presence';
 import { createServerWorldWithoutHero, teleportHero } from '../world/hero-presence-test-setup';
 import { NO_GEAR } from '../world/hero-sight-test-setup';
 import type { ServerWorld } from '../world/server-world';
 import { boardCellsWithTokens, tokenIdOn } from '../world/token-commands';
-import { tokenLayoutOf } from '../world/token-layout';
+import { withTokensLaidOut } from '../world/token-layout';
 import { travelWorld } from '../world/travel';
 import type { TravelArrival, TravelOutcome, TravelRun } from '../world/travel-types';
 import { interact } from './interact';
+
+vi.mock('../content/content-map', async (importOriginal) => {
+  const { CONTENT, ...rest } = await importOriginal<typeof ContentMap>();
+  const testPortal = { ...CONTENT['homeland-gate'], hexobjectKey: 'test-portal' };
+  return { ...rest, CONTENT: { ...CONTENT, 'test-portal': testPortal } };
+});
 
 const HERO = 'hero-1';
 const HANDS = [`${HERO}:hand:weapon`, `${HERO}:hand:shield`] as const;
 const CAMP_PORTAL = { columnIndex: 7, rowIndex: 4 };
 const SILESIA_PORTAL = { columnIndex: 9, rowIndex: 5 };
 const BESIDE_SILESIA_PORTAL = { columnIndex: 8, rowIndex: 5 };
-const PORTAL_KINDS = ['homeland-gate', 'camping-entrance'];
 
 let game: GameBoards;
 let camp: ServerWorld;
@@ -32,14 +40,12 @@ let silesia: ServerWorld;
 
 function boardWithPortal(key: 'camping' | 'silesia', portal: IHexCoordinates): ServerWorld {
   const world = createServerWorldWithoutHero(key, key, 'seed', HERO, NO_GEAR, game);
-  for (const { at, token } of tokenLayoutOf(world))
-    if (PORTAL_KINDS.includes(token.hexobjectKey)) game.croupier.restoreToken(world.map, at, token);
   exploreCells(world.map, portal);
-  return world;
+  return withTokensLaidOut(world);
 }
 
 beforeEach(() => {
-  game = testGame();
+  game = testGameOfKinds('hero', ...PORTAL_KINDS, 'mountain', contentKey('test-portal'));
   camp = boardWithPortal('camping', CAMP_PORTAL);
   silesia = boardWithPortal('silesia', SILESIA_PORTAL);
   teleportHero(silesia, BESIDE_SILESIA_PORTAL);
@@ -191,6 +197,17 @@ describe('REQ-GATE-020 the hero goes through the portals and back', () => {
     expect(game.placedOn(HERO)).toBe(silesia.map.id);
     expect(game.tokenById(HERO)).toBe(hero);
     expect(heroCellOf(camp)).toBeNull();
+  });
+
+  it('REQ-GATE-033 a portal type that only test data knows takes the hero across', () => {
+    removePortal(camp, CAMP_PORTAL);
+    putObject(camp, CAMP_PORTAL, contentKey('test-portal'));
+    teleportHero(camp, { columnIndex: 7, rowIndex: 5 });
+
+    const { destination } = arrived(enter(travelRun(camp), CAMP_PORTAL));
+
+    expect(destination).toBe(silesia);
+    expect(game.placedOn(HERO)).toBe(silesia.map.id);
   });
 
   it('REQ-GATE-020 the old gate command does not enter the portal', () => {

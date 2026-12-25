@@ -29,7 +29,7 @@ import {
   storeHeroOn,
 } from './world-test-support';
 import * as worldDocuments from './world-documents';
-import { withTokensLaidOut } from './world-documents';
+import { withTokensLaidOut } from '@hexoflat/engine/world/token-layout';
 import { WorldService } from './world.service';
 
 vi.mock('@hexoflat/engine/world/enabled-token-kinds', async (importOriginal) => {

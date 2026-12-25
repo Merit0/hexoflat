@@ -8,12 +8,11 @@ import { applyEffectsCommand } from '@hexoflat/engine/effects/apply-effects';
 import type HexMapModel from '@hexoflat/engine/map/models/hex-map-model';
 import type { ISerializedHexTile } from '@hexoflat/engine/map/models/hex-map-model';
 import { boardFromJson, GameBoards } from '@hexoflat/engine/world/game-boards';
-import { tokenLayoutOf } from '@hexoflat/engine/world/token-layout';
-import { ENABLED_TOKEN_KINDS } from '@hexoflat/engine/world/enabled-token-kinds';
+import { withTokensLaidOut } from '@hexoflat/engine/world/token-layout';
 import { restoreStacks } from '@hexoflat/engine/world/restore-placement';
 import { refuseMissingCell, restoreExplored } from '@hexoflat/engine/world/saved-board';
 import { savedBoardOf } from '@hexoflat/engine/world/saved-board-test-setup';
-import { testGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { productionGame, testGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import { bottomTokenOn, concealedTokenOn, tokenIdOn } from '@hexoflat/engine/world/token-commands';
 import { presenceOn } from '@hexoflat/engine/world/board-arrival';
 import { exploreCells } from '@hexoflat/engine/world/exploration-test-setup';
@@ -70,15 +69,12 @@ export async function findStoredWorld(
     if (!header) return null;
     const stacks = await readSavedStacks(tx, expeditionId, mapId);
     const explored = await readExploredKeys(tx, expeditionId, mapId);
-    const game = testGame();
     const world = openBoard(
       { kind: 'STORED', document: header.document, stacks, explored },
-      { heroId: 'test-reader', sight: NO_GEAR, game },
+      { heroId: 'test-reader', sight: NO_GEAR, game: testGame() },
     );
-    for (const { at, token } of tokenLayoutOf(world))
-      if (ENABLED_TOKEN_KINDS.has(token.hexobjectKey))
-        game.croupier.restoreToken(world.map, at, token);
-    return world;
+    productionGame().load(world);
+    return withTokensLaidOut(world);
   });
 }
 

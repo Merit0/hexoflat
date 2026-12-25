@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { CONTENT, TRADERS, equipmentLocaleKeys, tokenLocaleKeys } from '@hexoflat/engine';
 import { SKILL_BRANCHES, SKILL_IDS } from '@hexoflat/engine/skills/skill-content';
 import { DIMENSION_RULES } from '@hexoflat/engine/content/dimension-rules.content';
+import { enterPortalTableRule } from '@hexoflat/engine/content/portal.content';
 import { worldWalkTableRule } from '@hexoflat/engine/content/world-movement.content';
 import { ALL_QUESTS } from '@hexoflat/engine/quests/all-quests';
 import { generatedQuestLocaleKeys } from '@hexoflat/engine/quests/quest-generation.content';
@@ -57,6 +58,7 @@ export function collectContentLocaleKeys(): string[] {
 
   for (const { tableRule } of Object.values(DIMENSION_RULES)) keys.add(tableRule);
   keys.add(worldWalkTableRule);
+  keys.add(enterPortalTableRule);
 
   for (const key of tokenLocaleKeys()) keys.add(key);
   for (const key of equipmentLocaleKeys()) keys.add(key);
