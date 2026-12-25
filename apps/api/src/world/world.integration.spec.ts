@@ -61,11 +61,14 @@ import {
 } from '@hexoflat/engine/world/exploration-test-setup';
 import { readExploredKeys } from './exploration-documents';
 import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
+import type * as EnabledTokenKinds from '@hexoflat/engine/world/enabled-token-kinds';
 
-vi.mock('@hexoflat/engine/world/enabled-token-kinds', () => ({
-  DRAWN_TOKEN_KINDS: new Set(['homeland-gate', 'camping-entrance']),
-  ENABLED_TOKEN_KINDS: new Set(['hero', 'homeland-gate', 'camping-entrance']),
-}));
+vi.mock('@hexoflat/engine/world/enabled-token-kinds', async (importOriginal) => {
+  const original = await importOriginal<typeof EnabledTokenKinds>();
+  const enabled = new Set(original.ENABLED_TOKEN_KINDS);
+  enabled.delete('mountain');
+  return { ...original, ENABLED_TOKEN_KINDS: enabled };
+});
 
 const dbAvailable = inject('dbAvailable');
 

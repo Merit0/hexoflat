@@ -4,6 +4,8 @@ import { createPinia, setActivePinia } from 'pinia';
 import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
 import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
 import type { LocationKey } from '@hexoflat/engine/registry/location-key';
+import * as interaction from '@hexoflat/engine/token-interaction/interact';
+import { refuse } from '@hexoflat/engine/world/change-board';
 import type { GameBoards } from '@hexoflat/engine/world/game-boards';
 import { productionGame } from '@hexoflat/engine/world/game-boards-test-setup';
 import { createServerWorldWithoutHero } from '@hexoflat/engine/world/hero-presence-test-setup';
@@ -23,6 +25,10 @@ import type { ToolRing } from '@/tool-ring/tool-ring';
 vi.mock('@/services/player/player-socket', async () =>
   (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
 );
+vi.mock('@hexoflat/engine/token-interaction/interact', async (importOriginal) => {
+  const original = await importOriginal<typeof interaction>();
+  return { ...original, interact: vi.fn(original.interact) };
+});
 vi.mock('@/services/world/location-navigator', () => ({ routeToLocation: vi.fn() }));
 const renderer = vi.hoisted(() => ({}) as { snapshot: { readonly value: BoardSnapshot | null } });
 vi.mock('@/render/use-hex-board', () => ({
@@ -233,6 +239,7 @@ describe('REQ-CAVE-005 the closed dungeon has its own message', () => {
     await nextTick();
     await pointHandAt(ENTRANCE);
     const before = world.snapshot;
+    vi.mocked(interaction.interact).mockReturnValueOnce(refuse('DUNGEON_CLOSED'));
 
     enterButton()!.click();
     await vi.waitFor(() => expect(useBannerMessageStore().text).not.toBeNull());
