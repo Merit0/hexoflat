@@ -29,7 +29,7 @@
         "src/map/fog-all-maps.test.ts",
         "src/map/object-placement.test.ts",
         "src/token-interaction/analyse-interaction.test.ts",
-        "src/token-interaction/enter-cave.test.ts",
+        "src/token-interaction/enter-delve.test.ts",
         "src/token-interaction/enter-portal.test.ts",
         "src/world/actor-stand.test.ts",
         "src/world/board-arrival.test.ts",

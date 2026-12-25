@@ -7,7 +7,7 @@ import { boardCellsWithTokens } from '../world/token-commands';
 import { passVisit } from '../world/travel';
 import type { TravelOutcome, TravelRun } from '../world/travel-types';
 
-export function leaveCave(
+export function leaveDelve(
   run: TravelRun,
   heroAt: IHexCoordinates,
   exit: HexTileModel,

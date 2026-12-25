@@ -23,14 +23,14 @@ function assertKnownScheme(entrance: THexobject | null): void {
   delveProfileOf(isConstruction ? entrance.construction.delveProfileId : undefined);
 }
 
-function caveOf(run: TravelRun, entered: EnteredDelve): ServerWorld | null {
+function delveWorldOf(run: TravelRun, entered: EnteredDelve): ServerWorld | null {
   if (!entered) return null;
   const { record, fresh } = entered;
   if (fresh) return createDelveWorld(record, run.heroId, run.inventory, run.game);
   return run.loadById(currentLevelOf(record).mapId);
 }
 
-export function enterCave(
+export function enterDelve(
   run: TravelRun,
   heroAt: IHexCoordinates,
   cell: HexTileModel,
@@ -46,7 +46,7 @@ export function enterCave(
   progress.knowledge.revision += 1;
   const visit = passVisit(run, cell, 'ENTER_DELVE');
   if (!visit.ok) return refuse(visit.code, visit.events);
-  const destination = caveOf(run, visit.entered);
+  const destination = delveWorldOf(run, visit.entered);
   if (!destination) return refuse('NO_WORLD');
   return changeBoard(run, {
     to: DELVE_LOCATION,

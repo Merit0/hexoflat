@@ -4,9 +4,9 @@ import type { HexTileModel } from '../map/models/hex-tile-model';
 import { tileTransitionContract } from '../map/transition-contract-of';
 import { refuse } from '../world/change-board';
 import type { TravelOutcome, TravelRun } from '../world/travel-types';
-import { enterCave } from './enter-cave';
+import { enterDelve } from './enter-delve';
 import { enterPortal } from './enter-portal';
-import { leaveCave } from './leave-cave';
+import { leaveDelve } from './leave-delve';
 
 type EnterEffect = (run: TravelRun, heroAt: IHexCoordinates, target: HexTileModel) => TravelOutcome;
 
@@ -14,8 +14,8 @@ const dungeonClosed: EnterEffect = () => refuse('DUNGEON_CLOSED');
 
 const ENTER_EFFECTS: Readonly<Record<TransitionContract['to']['source'], EnterEffect>> = {
   BOARD: enterPortal,
-  DELVE: enterCave,
-  LEVEL_UP: leaveCave,
+  DELVE: enterDelve,
+  LEVEL_UP: leaveDelve,
   LEVEL_DOWN: dungeonClosed,
   VISIT_EXIT: dungeonClosed,
 };
