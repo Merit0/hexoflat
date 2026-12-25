@@ -14,6 +14,7 @@ import { CAVE_MODEL } from './models/cave';
 import { CAVE_BOSS_MODEL } from './models/cave-boss';
 import { DELVE_ENTRY_MODEL } from './models/delve-entry';
 import { DELVE_CAVE_MODEL } from './models/delve-cave';
+import { DELVE_SMALL_CAVE_MODEL } from './models/delve-small-cave';
 
 export type BoardOrigin = 'static' | 'generated';
 export type BoardRole = 'camp' | 'surface' | 'delve' | 'quest';
@@ -107,6 +108,7 @@ export const BOARD_CATALOGUE = {
   'cave-boss': generatedBoard('delve', CAVE_BOSS_MODEL),
   'delve-entry': generatedBoard('delve', DELVE_ENTRY_MODEL),
   'delve-cave': generatedBoard('delve', DELVE_CAVE_MODEL),
+  'delve-small-cave': generatedBoard('delve', DELVE_SMALL_CAVE_MODEL),
 } satisfies Record<string, BoardCatalogueRow>;
 
 export const DIMENSION_MAIN_BOARD = {

@@ -61,15 +61,27 @@ test.describe('portal', { tag: ['@portal'] }, () => {
     await new VerifyHeroPositionFeature().verifyStandsAt({ locationKey: 'silesia' });
   });
 
-  test('E2E-PORTAL-03 the hand on the cave entrance reads that the dungeon is closed', async () => {
+  test('E2E-PORTAL-03 the hand takes the hero into a small cave and back to Silesia', async () => {
+    const board = new BoardExitFeature();
+    const enterPortal = new EnterPortalFeature();
     const moveHero = new MoveHeroFeature();
-    await new BoardExitFeature().standInSilesia();
+    const ring = new ToolRingFeature();
+    const verifyPosition = new VerifyHeroPositionFeature();
+    await board.standInSilesia();
     await moveHero.moveAdjacentTo('caveEntrance');
-    const beside = await moveHero.readPlace();
+    const silesia = await moveHero.readPlace();
 
-    await new ToolRingFeature().takeWithWheel(MapTokens.caveEntrance);
-    await new EnterPortalFeature().findDungeonClosed('caveEntrance');
+    await ring.takeWithWheel(MapTokens.caveEntrance);
+    await enterPortal.enterWithTool();
+    await board.verifyUrl('cave');
+    await verifyPosition.verifyStandsAt({ locationKey: 'cave' });
+    const exit = await enterPortal.findCaveExit();
+    await enterPortal.verifyStandsBeside(exit);
 
-    await new VerifyHeroPositionFeature().verifyStandsAt(beside);
+    await ring.takeWithWheel(exit);
+    await enterPortal.enterWithTool();
+    await board.verifyUrl('silesia');
+    await verifyPosition.verifyStandsAt({ locationKey: 'silesia', boardId: silesia.boardId });
+    await enterPortal.verifyStandsBeside(MapTokens.caveEntrance);
   });
 });

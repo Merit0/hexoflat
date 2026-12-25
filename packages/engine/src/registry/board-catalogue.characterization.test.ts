@@ -90,7 +90,13 @@ describe('board catalogue characterization', () => {
   );
 
   it('keeps the generated board models and the atlas', () => {
-    expect(Object.keys(BOARD_MODELS)).toEqual(['cave', 'cave-boss', 'delve-entry', 'delve-cave']);
+    expect(Object.keys(BOARD_MODELS)).toEqual([
+      'cave',
+      'cave-boss',
+      'delve-entry',
+      'delve-cave',
+      'delve-small-cave',
+    ]);
     expect(BOARD_ATLAS).toEqual({
       silesia: { x: 0, y: 0 },
       'silesia-north': { x: 0, y: -1 },

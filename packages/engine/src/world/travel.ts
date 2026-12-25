@@ -83,7 +83,7 @@ function crossEdge(run: TravelRun, position: IHexCoordinates): Route | TravelRef
   };
 }
 
-function passVisit(run: TravelRun, tile: HexTileModel, command: VisitCommand): DelveOutcome {
+export function passVisit(run: TravelRun, tile: HexTileModel, command: VisitCommand): DelveOutcome {
   const { world, heroId, now, progress } = run;
   const ctx: DelveContext = {
     dayId: gameDayAt(progress.day, now).day.id,

@@ -41,7 +41,7 @@ vi.mock('@hexoflat/engine/world/enabled-token-kinds', () => {
   const drawn = ['homeland-gate', 'camping-entrance', 'cave-entrance'];
   return {
     DRAWN_TOKEN_KINDS: new Set(drawn),
-    ENABLED_TOKEN_KINDS: new Set(['hero', 'tree', 'rock', ...drawn]),
+    ENABLED_TOKEN_KINDS: new Set(['hero', 'tree', 'rock', 'cave-exit', ...drawn]),
   };
 });
 
@@ -774,6 +774,111 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
     });
   });
 
+  describe('REQ-CAVE the hero enters a small cave and leaves it', () => {
+    const [CAVE] = CAVES;
+
+    async function willOf({ userId, heroId }: Player) {
+      return ((await progressOf(userId, heroId)).state as ProgressState).knowledge.current;
+    }
+
+    async function setWill({ heroId }: Player, current: number) {
+      await kit.db.transaction(async (tx) => {
+        const { progress } = await loadAggregatesForUpdate(tx, heroId, ['progress']);
+        const { revision, state } = progress!;
+        const knowledge = { ...state.knowledge, current };
+        await saveAggregate(tx, heroId, 'progress', revision, { ...state, knowledge });
+      });
+    }
+
+    const exitIn = ({ tokens }: Pick<ClientWorldSnapshot, 'tokens'>) =>
+      tokens.find(({ kind }) => kind === 'cave-exit')!;
+
+    async function insideCave(cave: Entrance = CAVE) {
+      const player = await heroBeside(cave);
+      const entered = await enter(player, optionOn(player, cave));
+      const snapshot = entered.travel!.world;
+      const { id: targetId } = exitIn(snapshot);
+      return { player, entered, snapshot, exit: { ...optionOn(player, cave), targetId } };
+    }
+
+    it.each(CAVES)('REQ-CAVE-012 the entrance of $board takes 2 Will', async (cave) => {
+      const player = await heroBeside(cave);
+      const before = await willOf(player);
+
+      const entered = await enter(player, optionOn(player, cave));
+
+      expect(entered).toMatchObject({ result: 'applied', travel: { locationKey: 'cave' } });
+      expect(await willOf(player)).toBe(before - 2);
+    });
+
+    it('REQ-CAVE-012 the same hero token stands in the cave beside the exit', async () => {
+      const { player, entered, snapshot } = await insideCave();
+
+      const placement = await readServerDocument(kit.db, player.expeditionId, 'srv-placement');
+
+      expect(snapshot.tokens.map(({ kind }) => kind).sort()).toEqual(['cave-exit', 'hero']);
+      expect(snapshot.tokens.map(({ id }) => id)).toContain(player.heroId);
+      expect(placement!.split(`"${player.heroId}"`)).toHaveLength(2);
+      expect(hexDistance(entered.hero!.coordinates!, exitIn(snapshot).coordinates)).toBe(1);
+    });
+
+    it('REQ-CAVE-013 too little Will changes nothing', async () => {
+      const player = await heroBeside(CAVE);
+      await setWill(player, 1);
+      const before = await storedState(player);
+
+      const refused = await enter(player, optionOn(player, CAVE));
+
+      expect(refused).toMatchObject({ result: 'rejected', code: 'INSUFFICIENT_WILL' });
+      expect(await storedState(player)).toEqual(before);
+    });
+
+    it.each(CAVES)('REQ-CAVE-014 the exit leads back to the entrance of $board', async (cave) => {
+      const { player, exit } = await insideCave(cave);
+      const before = await willOf(player);
+
+      const left = await enter(player, exit);
+
+      expect(left).toMatchObject({ result: 'applied', hero: { mapId: player.boardId } });
+      expect(hexDistance(left.hero!.coordinates!, cave.at)).toBe(1);
+      expect(await willOf(player)).toBe(before);
+    });
+
+    it('REQ-CAVE-014 the exit deletes the cave from the save', async () => {
+      const { player, snapshot, exit } = await insideCave();
+
+      await enter(player, exit);
+
+      const { blobs } = await storedState(player);
+      expect(JSON.stringify(blobs)).not.toContain(snapshot.boardId);
+    });
+
+    it('REQ-CAVE-016 a reload keeps the map, the exit and the hero', async () => {
+      const { player, snapshot } = await insideCave();
+
+      const reloaded = await new WorldService(kit.db, kit.heroes).snapshot(
+        player.userId,
+        player.heroId,
+      );
+
+      expect(reloaded).toMatchObject(snapshot);
+    });
+
+    it('REQ-CAVE-016 a repeated command does not enter or pay twice', async () => {
+      const player = await heroBeside(CAVE);
+      const { revision } = await progressOf(player.userId, player.heroId);
+      const commandId = randomUUID();
+      const option = { ...optionOn(player, CAVE), expectedMapId: player.boardId };
+      const first = await enter(player, option, commandId, revision);
+      const before = await storedState(player);
+
+      const replay = await enter(player, option, commandId, revision);
+
+      expect(replay).toMatchObject({ result: 'applied', replayed: true, hero: first.hero });
+      expect(await storedState(player)).toEqual(before);
+    });
+  });
+
   describe('REQ-GATE-026 a refusal changes nothing', () => {
     async function expectRefused(
       player: Player,
@@ -793,12 +898,6 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
         .where(eq(commandJournal.commandId, commandId));
       expect(entry).toMatchObject({ result: 'rejected', reason: code, newRevision: null });
     }
-
-    it.each(CAVES)('REQ-CAVE-003 DUNGEON_CLOSED for the entrance of $board', async (cave) => {
-      const player = await heroBeside(cave);
-
-      await expectRefused(player, optionOn(player, cave), 'DUNGEON_CLOSED');
-    });
 
     it('REQ-GATE-026 HIDDEN for a target that does not exist', async () => {
       const { player } = await besideSilesiaPortalWithCamp();

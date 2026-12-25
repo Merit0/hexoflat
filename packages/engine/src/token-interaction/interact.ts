@@ -9,7 +9,7 @@ import { heroCellOf } from '../world/hero-presence';
 import { tokenCellOf, tokenOnBoard } from '../world/token-commands';
 import type { TravelOutcome, TravelRun } from '../world/travel-types';
 import { worldBattleOpen } from '../world/world-commands';
-import { enterPortal } from './enter-portal';
+import { enterTarget } from './enter-effects';
 import { interactionOptions, slotTokensOf, type InteractionOption } from './interaction-options';
 
 export interface Interaction extends InteractionOption {
@@ -36,7 +36,7 @@ export function interact(run: TravelRun, { toolId, targetId, action }: Interacti
     return refuse('INVALID_ACTION');
   switch (action) {
     case EHexActionType.ENTER:
-      return enterPortal(run, heroAt, target.cell);
+      return enterTarget(run, heroAt, target.cell);
     default:
       return assertNever(action);
   }

@@ -59,7 +59,7 @@ Health comes from the server: `bindHealthListener` restores `hero` from every `p
 
 ## Effort step (D2c-2, 2026-11-25)
 
-- The dev Settings delve-access component reads and patches the authored rules through the Vite-only save handler. A normal content build publishes those rules for the server. Until the dungeon opens they change only the projection: the server blocks every delve. The public entrance projection drives the player tooltip.
+- The dev Settings delve-access component reads and patches the authored rules through the Vite-only save handler. A normal content build publishes those rules for the server. ENTER by hand follows them; the old `WORLD_TRAVEL` blocks every delve. The public entrance projection drives the player tooltip.
 - `use-tile-click.ts` asks `needsEffortStep(target)` (0 Will, paid zone, adjacent enterable hex, no free Smart Step) before `moveHeroTo`; then `askEffortStep` / `answerEffortStep` (`composables/use-effort-step.ts`) and `effort-step-panel.vue`. `effortChallenge` (`services/effort/effort-projection.ts`) is filled in `applyProgress` and never holds the answer. The panel is open only after a click (`asked`), so a reload shows it closed; a click on the target of the open challenge reuses it.
 - `world.walkOnServer(WalkCommand)` sends `WORLD_MOVE_TO`, `REQUEST_EFFORT_STEP` and `ANSWER_EFFORT_STEP` through `walkOnServerWorld`. A nonempty `walk.steps` confirms movement. A wrong answer succeeds with `moved: false`. For an accepted walk, the caller sends only a coded stop to `showStepRefusal`; connector, ambush and target completion need no refusal banner.
 - `landStep` / `logWalk` / `isBlockedStep` (`services/hero-movement/land-step.ts`) put the hero on a hex after any accepted step. Do not repeat that block in a store.

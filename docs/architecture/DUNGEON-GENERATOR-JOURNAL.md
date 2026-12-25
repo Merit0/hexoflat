@@ -5,6 +5,7 @@
 <!-- prettier-ignore-start -->
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 25.12.2026 | CAVE-2 | Рука заводить героя в малу печеру (одна кімната, 37 клітин) за 2 Волі й безкоштовно виводить до того самого входу (REQ-CAVE-009..018, E2E-PORTAL-03). Ефект ENTER обирає `enter-effects.ts` за `contract.to.source`. | Вихід кладе `createDelveWorld`; вид токена дає `entryObject` каталогу. | Поза фазою: старий шлях `WORLD_TRAVEL`, `DELVE_OPENED`, приховані входи. |
 | 25.12.2026 | HOVER-1 | Миша на будь-якому токені дошки показує картку: назва, опис, ціна дій у Волі. Дані дає `tokenCardOf` з контенту, вигляд старий з `167b9bfa` (REQ-HOVER-001..005, E2E-HOVER-01). | Без Chop/Mine, сердець, бою, квесту й забігу: їхній контент вимкнено. | Немає. |
 | 25.12.2026 | CAVE-1 | Вхід до підземелля стоїть на трьох дошках Silesia, рука дає ENTER, а сервер каже `DUNGEON_CLOSED` (REQ-CAVE-001..005, E2E-PORTAL-03). Крок повертає токени відкритих клітин у `revealedTokens` (REQ-CAVE-006). | `static-board-serializer.ts` переносить довгий запис легенди; тест входу REQ-BOARD-MAP-08 лишив тільки вихід. | Борг про далекий токен закрито. |
 | 25.12.2026 | PORTAL-AUDIT-FIX | Борги аудиту порталів закрито: `passGate` спершу перевіряє туман і на невидиму чи відсутню клітину завжди каже `HIDDEN` (REQ-GATE-032). Додано тести `WORLD_INTERACT`: чужий герой, дві команди разом, битва, прихована ціль, вимір. | 6 тестових файлів замість 5 (дозвіл Олега). | Один борг: «Деталі», PORTAL-AUDIT-FIX. |
@@ -299,6 +300,7 @@
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- PORTAL-1: `homeland-gate` and `camping-entrance` stand as tokens and block their cells. `world/token-layout.ts` lists the tokens of a drawing for any kind, `withTokensLaidOut` there gives the list to the Croupier each time the API opens a board, and drawn tokens are never saved. A portal revealed by a step shows after a reload (REQ-GATE-004, 032, 034, 038).
 - TOOL-12: the ring closes when the slot its token came from no longer holds that token, a swap included. The one rule is in `use-map-tool-ring.ts`; `tool-ring/` knows no slots (REQ-TOOL-67).
 - TOOL-11: the ring takes the token that lies in a hand slot. `composables/use-hand-slots.ts` alone says what lies there (the equipped item, else the hand from `tools`); Inventory, the ring and the picture of the hex read it (REQ-TOOL-64..67).
 - TOOL-10: `ENABLED_TOOL_KINDS` is deleted; an actor always has its two hands, and only the Settings toggle switches the ring.
