@@ -264,7 +264,7 @@ function unlockedFor(
 }
 
 export function layPortals(worlds: Iterable<ServerWorld>): void {
-  for (const { map } of [...worlds].map((world) => withTokensLaidOut(world)))
+  for (const { map } of [...worlds].map((world) => withTokensLaidOut(world, 'DRAWN')))
     for (const { coordinates } of map.cells) {
       const token = tokenOn(map, { coordinates });
       if (token && PORTAL_KINDS.includes(token.hexobjectKey)) exploreCells(map, coordinates);

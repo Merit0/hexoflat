@@ -53,7 +53,7 @@ function layTokensOn(locationKey: LocationKey, game: GameBoards): void {
     NO_GEAR,
     game,
   );
-  fakeStoreWorld(withTokensLaidOut(board));
+  fakeStoreWorld(withTokensLaidOut(board, 'DRAWN'));
 }
 
 async function pointHandAt(cell: IHexCoordinates): Promise<void> {

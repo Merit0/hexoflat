@@ -152,9 +152,12 @@
       "name": "portal",
       "engine": ["src/aggregates/switch-portals.test.ts", "src/world/token-layout.test.ts"],
       "api": [],
-      "web": ["src/token-interaction/use-token-interaction.test.ts"],
+      "web": [
+        "src/components/overlays/settings-overlay.test.ts",
+        "src/token-interaction/use-token-interaction.test.ts"
+      ],
       "e2e": {
-        "hook": ["E2E-PORTAL-01"],
+        "hook": ["E2E-PORTAL-01", "E2E-PORTAL-02"],
         "full": []
       }
     }

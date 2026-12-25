@@ -75,10 +75,7 @@ function layTokens(world: ServerWorld, choice: DrawnTokenChoice): void {
   }
 }
 
-export function withTokensLaidOut(
-  world: ServerWorld,
-  choice: DrawnTokenChoice = 'DRAWN',
-): ServerWorld {
+export function withTokensLaidOut(world: ServerWorld, choice: DrawnTokenChoice): ServerWorld {
   layTokens(world, choice);
   const { map, returnHex } = world;
   if (returnHex)

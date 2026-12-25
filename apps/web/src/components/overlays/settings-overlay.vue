@@ -68,6 +68,17 @@
         <span>{{ t('settings.toolRing') }}</span>
       </label>
 
+      <label class="setting-row">
+        <input
+          data-testid="settings-portals-checkbox"
+          :checked="portalProjection === 'ON'"
+          :disabled="arePortalsLocked"
+          type="checkbox"
+          @click.prevent="switchPortals"
+        />
+        <span>{{ t('settings.portals') }}</span>
+      </label>
+
       <button
         v-if="isDev"
         class="dev-btn"
@@ -104,13 +115,16 @@
 </template>
 
 <script setup lang="ts">
-import { defineAsyncComponent } from 'vue';
+import { computed, defineAsyncComponent } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useOverlayStore } from '@/stores/overlay-store';
 import { useUiSettingsStore } from '@/stores/ui-settings-store';
 import { useHeroStore } from '@/stores/hero-store';
 import { useHeroInventoryStore } from '@/stores/hero-inventory-store';
 import { useBannerMessageStore } from '@/stores/banner-message-store';
+import { useWorldMapStore } from '@/stores/world-map-store';
+import { sendProgress } from '@/services/inventory/inventory-sync';
+import { portalProjection } from '@/services/world/portal-projection';
 import { HEXOBJECT_KEYS } from '@hexoflat/engine/registry/hexobjects-registry';
 import { SUPPORTED_LOCALES, type TLocale } from '@/i18n/locale';
 
@@ -124,6 +138,8 @@ const overlayStore = useOverlayStore();
 const uiSettings = useUiSettingsStore();
 const heroStore = useHeroStore();
 const bannerMessage = useBannerMessageStore();
+const world = useWorldMapStore();
+const arePortalsLocked = computed(() => heroStore.isHeroMoving || !world.heroCell);
 
 const isDev = import.meta.env.DEV;
 const DevDelveAccess = import.meta.env.DEV
@@ -135,6 +151,28 @@ const DEV_COINS_GRANT = 500;
 function addCoins() {
   const result = useHeroInventoryStore().putToInventory(HEXOBJECT_KEYS.COINS, DEV_COINS_GRANT);
   if (!result.ok && result.message) bannerMessage.showMessage(result.message);
+}
+
+async function switchPortals() {
+  if (arePortalsLocked.value) return;
+  heroStore.isHeroMoving = true;
+  try {
+    const portals = portalProjection.value === 'ON' ? 'OFF' : 'ON';
+    const answer = await sendProgress(
+      'SWITCH_PORTALS',
+      { portals },
+      { withKnowledgeRevision: false },
+    );
+    if (!answer.ok) {
+      bannerMessage.showMessage(t('moveBlocked.refusedWithCode', { code: answer.code ?? '' }));
+      return;
+    }
+    const before = world.snapshot;
+    await world.refetchWorld();
+    if (world.snapshot === before) bannerMessage.showMessage(t('moveBlocked.refused'));
+  } finally {
+    heroStore.isHeroMoving = false;
+  }
 }
 
 function close() {

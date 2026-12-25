@@ -5,6 +5,7 @@
 <!-- prettier-ignore-start -->
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 25.12.2026 | PORTAL-TOGGLE-2 | Перемикач «Портали» в Settings шле одну `SWITCH_PORTALS` і бере свіжий знімок: дерево чи портал видно одразу (REQ-GATE-048..051, E2E-PORTAL-02). Значення дає лише сервер. | 10 тестових файлів і `'DRAWN'` у трьох закритих файлах (дозвіл Олега). | Один борг: «Деталі», PORTAL-TOGGLE-2. |
 | 25.12.2026 | PORTAL-TOGGLE-1 | Команда `SWITCH_PORTALS` зберігає вибір `portals` у progress; з OFF на клітинах обох порталів стоїть дерево з тим самим id (REQ-GATE-043..047). Замінник записано в легенді місця, поле `replacement`. | Хеш креслення змінився: старе збереження йде шляхом нового креслення, герой і клітини лишаються. | Немає; перемикача у вебі ще немає. |
 | 25.12.2026 | PORTAL-4 | Рука з кільця показує на дверях «Входити», один клік проводить героя в Сілезію й назад (REQ-GATE-012, 016..019, 022, E2E-PORTAL-01). Дію дають лише `options` сервера. | Кільце закриває його наявне правило зміни дошки, другого немає. | Один борг: «Деталі», PORTAL-4. |
 | 25.12.2026 | TOKEN-FIX | Рядок `...PORTAL_KINDS` в `ENABLED_TOKEN_KINDS` вмикає всі портали. Правило викладки разом зі стартовою клітиною героя живе один раз у рушії: `withTokensLaidOut` (`token-layout.ts`), його кличуть API і тести (REQ-GATE-034, 038). | У `SaveDocumentInvalidError` тепер id дошки без `srv-world:`. | Один борг: «Деталі», TOKEN-FIX. |
@@ -206,6 +207,8 @@
 
 Порядок той самий: новіші зверху.
 
+- **PORTAL-TOGGLE-2, борг: перемикачі для гравців.** До публічного доступу забрати в гравців перемикачі кільця й порталів; Олег перенесе їх на іншу панель.
+
 - **PORTAL-4, борг: рух кільця 120 мс записано двічі.** У `tool-hex-tile.vue:59` і в `--tool-glide` екрана мапи (`world-map-board.vue`). Об'єднати, коли кільце наступного разу відкриють для змін.
 
 - **TOKEN-FIX, борг: токен без місця.** До повернення першого предмета реєстр має вміти тримати токен, який не лежить на жодній дошці.
@@ -289,6 +292,7 @@
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- TOOL-9: the ring keeps only the id and the cell of the tool that is out; its picture is read by that id from the two hand slots, and a tool that leaves them does not come back by itself (REQ-TOOL-60..62).
 - TOOL-8: the ring is web state like the mouse pointer: no request, nothing saved. The server gives only `tools`; a hand is never on a board, a token has no level, and saves are `placement-v1` again (`placement-v2` is refused). The server ring last exists at `e0a50d4b` (REQ-TOOL-57..59).
 - TOOL-7: a dev toggle in Settings (`toolRingEnabled`) switches the ring, not the hands. Only `use-map-tool-ring.ts` reads it; a tool on the map goes at once (REQ-TOOL-51..53, 55).
 - TOOL-5: the Croupier accepts a token by its own kind (`ENABLED_TOKEN_KINDS`), never by its group; a taken tool closes an open step question (REQ-TOOL-42, 44, 45).

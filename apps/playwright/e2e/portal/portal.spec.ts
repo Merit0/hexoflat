@@ -1,11 +1,13 @@
 import { test } from '@fixtures';
 import { MapTokens } from '@config/test-data';
+import { SwitchPortalsFeature } from '@features/settings/switch-portals.feature';
 import { BoardExitFeature } from '@features/world/board-exit.feature';
 import { EnterPortalFeature } from '@features/world/enter-portal.feature';
 import { MoveHeroFeature } from '@features/world/move-hero.feature';
 import { OpenCampingMapFeature } from '@features/world/open-camping-map.feature';
 import { ToolRingFeature } from '@features/world/tool-ring.feature';
 import { VerifyHeroPositionFeature } from '@features/world/verify-hero-position.feature';
+import { VerifyToolActionFeature } from '@features/world/verify-tool-action.feature';
 
 test.describe('portal', { tag: ['@portal'] }, () => {
   test('E2E-PORTAL-01 the hand takes the hero from the camp to Silesia and back', async () => {
@@ -32,5 +34,30 @@ test.describe('portal', { tag: ['@portal'] }, () => {
     await enterPortal.enterWithTool();
     await board.verifyUrl('camping');
     await verifyPosition.verifyStandsAt({ locationKey: 'camping', boardId: camp.boardId });
+  });
+
+  test('E2E-PORTAL-02 the Settings toggle takes ENTER away and brings it back', async () => {
+    const board = new BoardExitFeature();
+    const ring = new ToolRingFeature();
+    const portals = new SwitchPortalsFeature();
+    const toolAction = new VerifyToolActionFeature();
+    await new OpenCampingMapFeature().open();
+    await new MoveHeroFeature().moveAdjacentTo('homelandGate');
+    await ring.takeWithWheel(MapTokens.homelandGate);
+    await portals.verifyToolOffersAction();
+
+    await portals.switchTo('OFF');
+    await ring.verifyStandsOn(MapTokens.homelandGate);
+    await toolAction.verifyActionNoLongerOffered();
+
+    await board.reload();
+    await portals.verifyPortals('OFF');
+    await ring.takeWithWheel(MapTokens.homelandGate);
+    await toolAction.verifyActionNoLongerOffered();
+
+    await portals.switchTo('ON');
+    await new EnterPortalFeature().enterWithTool();
+    await board.verifyUrl('silesia');
+    await new VerifyHeroPositionFeature().verifyStandsAt({ locationKey: 'silesia' });
   });
 });

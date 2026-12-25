@@ -74,7 +74,7 @@ export async function findStoredWorld(
       { heroId: 'test-reader', sight: NO_GEAR, game: testGame() },
     );
     productionGame().load(world);
-    return withTokensLaidOut(world);
+    return withTokensLaidOut(world, 'DRAWN');
   });
 }
 

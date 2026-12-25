@@ -11,6 +11,7 @@ import {
   resetQuestProjection,
   type QuestProgressProjection,
 } from '@/services/quests/quest-projection';
+import { applyPortalProjection } from '@/services/world/portal-projection';
 import type { HexEngineCommand } from '@hexoflat/engine/commands/hex-engine-commands';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
 import type { InventoryState } from '@hexoflat/engine/inventory/inventory-state';
@@ -131,6 +132,7 @@ export function applyProgress(projection: ProjectedAggregate | undefined): void 
   applyQuestProjection(progress);
   applyDelveProjection(progress);
   applyEffortProjection(progress);
+  applyPortalProjection(progress);
   inventorySession.claimedRewards = progress.claimedRewards ?? [];
   inventorySession.progressRevision = projection.revision;
   inventorySession.knowledge = progress.knowledge ?? null;
@@ -298,6 +300,7 @@ export function endPlayerSession(): void {
   resetQuestProjection();
   applyDelveProjection({});
   applyEffortProjection({});
+  applyPortalProjection({});
 }
 
 export function settleInventorySync(): Promise<void> {

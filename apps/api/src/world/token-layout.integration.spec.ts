@@ -76,7 +76,7 @@ describe('REQ-GATE-038 the start cell of a board', () => {
       game: productionGame(),
     });
 
-    const { returnHex } = withTokensLaidOut({ ...board, returnHex: CAMP_PORTAL });
+    const { returnHex } = withTokensLaidOut({ ...board, returnHex: CAMP_PORTAL }, 'DRAWN');
 
     expect(hexDistance(returnHex!, CAMP_PORTAL)).toBe(1);
   });

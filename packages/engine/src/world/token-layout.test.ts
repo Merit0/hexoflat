@@ -87,7 +87,7 @@ describe('REQ-GATE-038 the croupier lays the tokens that the drawing names', () 
     const before = doorsOn(world);
     tokenEvents.drain();
 
-    withTokensLaidOut(world);
+    withTokensLaidOut(world, 'DRAWN');
 
     expect(doorsOn(world)).toEqual(before);
     expect(tokenEvents.drain()).toEqual([]);

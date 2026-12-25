@@ -139,6 +139,7 @@ Roadmap
 
 Older phases with their docs: «Завершені фази» in `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`.
 
+- PORTAL-TOGGLE-2: the Settings overlay switches the portals for every player. It sends one `SWITCH_PORTALS`, then calls `refetchWorld()`; the value comes only from the server progress through `portalProjection` (`services/world/portal-projection.ts`), and `hero.isHeroMoving` is the lock. `withTokensLaidOut` requires the choice (REQ-GATE-048..051, E2E-PORTAL-02).
 - PORTAL-TOGGLE-1: the player command `SWITCH_PORTALS { heroId, portals: 'ON' | 'OFF' }` saves the choice as the optional `progress.portals` (missing = ON). `OFF` lays the `replacement` of the legend entry (a tree) on each portal cell with the same token id. `ENABLED_TOKEN_KINDS` says what may lie on a board, `DRAWN_TOKEN_KINDS` what is laid from a drawing. The API reads the choice only in `drawnTokenChoiceFor` (REQ-GATE-043..047).
 - PORTAL-4: the player enters portals. `apps/web/src/token-interaction/` turns the ring's `{ toolId, cell }` and the server `options` into one action, draws it on the tool hex and sends `WORLD_INTERACT`; only `world-map-board.vue` connects it with the ring. The web recognises a crossing by `travel`, with or without `walk` (REQ-GATE-012, 016..019, 022, E2E-PORTAL-01).
 - TOKEN-FIX: `DRAWN_TOKEN_KINDS` (`world/enabled-token-kinds.ts`) is the one line that switches all portals in code; the player's choice is `SWITCH_PORTALS`. The layout rule and the hero start cell rule live once, in `withTokensLaidOut` (`world/token-layout.ts`), and tests call it too (REQ-GATE-034, 038).
@@ -148,4 +149,3 @@ Older phases with their docs: «Завершені фази» in `docs/architect
 - TOOL-12: the ring closes when the slot its token came from no longer holds that token, a swap included. The one rule is in `use-map-tool-ring.ts`; `tool-ring/` knows no slots (REQ-TOOL-67).
 - TOOL-11: the ring takes the token that lies in a hand slot. `composables/use-hand-slots.ts` alone says what lies there (the equipped item, else the hand from `tools`); Inventory, the ring and the picture of the hex read it (REQ-TOOL-64..67).
 - TOOL-10: `ENABLED_TOOL_KINDS` is deleted; an actor always has its two hands, and only the Settings toggle switches the ring.
-- TOOL-9: the ring keeps only the id and the cell of the tool that is out; its picture is read by that id from the two hand slots, and a tool that leaves them does not come back by itself (REQ-TOOL-60..62).

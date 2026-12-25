@@ -41,7 +41,7 @@ let silesia: ServerWorld;
 function boardWithPortal(key: 'camping' | 'silesia', portal: IHexCoordinates): ServerWorld {
   const world = createServerWorldWithoutHero(key, key, 'seed', HERO, NO_GEAR, game);
   exploreCells(world.map, portal);
-  return withTokensLaidOut(world);
+  return withTokensLaidOut(world, 'DRAWN');
 }
 
 beforeEach(() => {
