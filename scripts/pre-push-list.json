@@ -150,7 +150,11 @@
     },
     {
       "name": "portal",
-      "engine": ["src/aggregates/switch-portals.test.ts", "src/world/token-layout.test.ts"],
+      "engine": [
+        "src/aggregates/switch-portals.test.ts",
+        "src/content/boards/laid-tokens.test.ts",
+        "src/world/token-layout.test.ts"
+      ],
       "api": [],
       "web": [
         "src/components/overlays/settings-overlay.test.ts",

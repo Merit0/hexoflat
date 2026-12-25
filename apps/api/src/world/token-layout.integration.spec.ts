@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import { catalogueBoardSource, openBoard } from '@hexoflat/engine';
 import type { PortalSwitch, ProgressState } from '@hexoflat/engine/aggregates/progress-state';
-import { getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
+import { coordinateKey, getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
 import { ENABLED_TOKEN_KINDS } from '@hexoflat/engine/world/enabled-token-kinds';
 import {
   productionGame,
@@ -37,9 +37,12 @@ import * as worldDocuments from './world-documents';
 import { withTokensLaidOut } from '@hexoflat/engine/world/token-layout';
 import { WorldService } from './world.service';
 
-vi.mock('@hexoflat/engine/world/enabled-token-kinds', async (importOriginal) => {
-  const original = await importOriginal<{ ENABLED_TOKEN_KINDS: ReadonlySet<string> }>();
-  return { ...original, ENABLED_TOKEN_KINDS: new Set(original.ENABLED_TOKEN_KINDS) };
+vi.mock('@hexoflat/engine/world/enabled-token-kinds', () => {
+  const drawn = ['homeland-gate', 'camping-entrance', 'cave-entrance'];
+  return {
+    DRAWN_TOKEN_KINDS: new Set(drawn),
+    ENABLED_TOKEN_KINDS: new Set(['hero', 'tree', 'rock', ...drawn]),
+  };
 });
 
 type Hex = { columnIndex: number; rowIndex: number };
@@ -134,8 +137,14 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
     return (await world.snapshot(userId, heroId)) as ClientWorldSnapshot;
   }
 
-  async function portalsServed(userId: string, heroId: string) {
-    return (await served(userId, heroId)).tokens.filter(({ kind }) => kind !== 'hero');
+  const tokensAt = (tokens: ClientWorldSnapshot['tokens'], { at }: Pick<Entrance, 'at'>) =>
+    tokens.filter(({ coordinates }) => coordinateKey(coordinates) === coordinateKey(at));
+
+  async function servedAt(
+    { userId, heroId }: { userId: string; heroId: string },
+    entrance: Pick<Entrance, 'at'>,
+  ) {
+    return tokensAt((await served(userId, heroId)).tokens, entrance);
   }
 
   async function progressOf(userId: string, heroId: string) {
@@ -164,9 +173,9 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
     'REQ-GATE-038 $board serves one $kind with one id on every load',
     async (portal) => {
       const { userId, heroId, boardId } = await heroBeside(portal);
-      const first = await portalsServed(userId, heroId);
+      const first = await servedAt({ userId, heroId }, portal);
 
-      const again = await portalsServed(userId, heroId);
+      const again = await servedAt({ userId, heroId }, portal);
 
       expect(first).toEqual([
         {
@@ -222,12 +231,12 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
     'REQ-GATE-034 a save of $board with portals opens without them',
     async (portal) => {
       const { userId, heroId } = await heroBeside(portal);
-      expect(await portalsServed(userId, heroId)).toHaveLength(1);
+      expect(await servedAt({ userId, heroId }, portal)).toHaveLength(1);
       await world.ensure(userId, heroId, portal.board);
 
       switchPortalsOff();
 
-      expect(await portalsServed(userId, heroId)).toEqual([]);
+      expect(await servedAt({ userId, heroId }, portal)).toEqual([]);
       expect(await walkTo(userId, heroId, portal.at)).toMatchObject({
         result: 'applied',
         hero: { coordinates: portal.at },
@@ -405,7 +414,7 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
   it('REQ-GATE-011 REQ-GATE-012 with both hands covered the portal offers nothing and refuses', async () => {
     const player = await heroBeside(CAMP);
     await equip(player, 'weapon', 'shield');
-    const [portal] = await portalsServed(player.userId, player.heroId);
+    const [portal] = await servedAt(player, CAMP);
 
     const refused = await enter(player, optionOn(player, CAMP));
 
@@ -416,7 +425,7 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
   it('REQ-GATE-032 the served portal does not name the target board', async () => {
     const player = await heroBeside(CAMP);
 
-    const [portal] = await portalsServed(player.userId, player.heroId);
+    const [portal] = await servedAt(player, CAMP);
 
     expect(JSON.stringify(portal)).not.toContain(SILESIA.board);
   });
@@ -508,7 +517,7 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
 
     await switchPortals(player, 'OFF');
 
-    expect(await portalsServed(player.userId, player.heroId)).toEqual([
+    expect(await servedAt(player, portal)).toEqual([
       {
         id: `${player.boardId}:${portal.at.columnIndex}:${portal.at.rowIndex}`,
         kind: 'tree',
@@ -529,10 +538,9 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
 
     const opened = save.mock.calls.map(([, , board]) => board);
     const silesia = opened.find(({ locationKey }) => locationKey === 'silesia')!;
-    expect(tokensOnBoard(silesia.map).map(({ hexobjectKey }) => hexobjectKey)).toEqual([
-      'rock',
-      'tree',
-    ]);
+    expect(tokensOnBoard(silesia.map)).toContainEqual(
+      expect.objectContaining({ id: `${silesia.map.id}:9:5`, hexobjectKey: 'tree' }),
+    );
   });
 
   it.each(PORTALS)(
@@ -567,7 +575,7 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
       player.heroId,
     )) as ClientWorldSnapshot;
 
-    expect(reloaded.tokens.map(({ kind }) => kind).sort()).toEqual(['hero', 'tree']);
+    expect(tokensAt(reloaded.tokens, CAMP).map(({ kind }) => kind)).toEqual(['tree']);
   });
 
   it('REQ-GATE-045 a save without the field opens with the portal', async () => {
@@ -576,19 +584,17 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
     const { state } = await progressOf(player.userId, player.heroId);
 
     expect(state).not.toHaveProperty('portals');
-    expect(await portalsServed(player.userId, player.heroId)).toMatchObject([
-      { kind: 'homeland-gate' },
-    ]);
+    expect(await servedAt(player, CAMP)).toMatchObject([{ kind: 'homeland-gate' }]);
   });
 
   it('REQ-GATE-045 ON, OFF, ON gives the same portal and ENTER works', async () => {
     const player = await heroBeside(CAMP);
-    const first = await portalsServed(player.userId, player.heroId);
+    const first = await servedAt(player, CAMP);
 
     await switchPortals(player, 'OFF');
     await switchPortals(player, 'ON');
 
-    expect(await portalsServed(player.userId, player.heroId)).toEqual(first);
+    expect(await servedAt(player, CAMP)).toEqual(first);
     expect(await enter(player, optionOn(player, CAMP))).toMatchObject({
       result: 'applied',
       travel: { locationKey: 'silesia' },
@@ -616,7 +622,7 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
   it.each(CAVES)('REQ-CAVE-001 $board serves the entrance on its drawn cell', async (cave) => {
     const player = await heroBeside(cave);
 
-    expect(await portalsServed(player.userId, player.heroId)).toEqual([
+    expect(await servedAt(player, cave)).toEqual([
       {
         id: `${player.boardId}:${cave.at.columnIndex}:${cave.at.rowIndex}`,
         kind: 'cave-entrance',
@@ -634,7 +640,7 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
 
     await switchPortals(player, 'OFF');
 
-    expect(await portalsServed(player.userId, player.heroId)).toEqual([
+    expect(await servedAt(player, cave)).toEqual([
       {
         id: `${player.boardId}:${cave.at.columnIndex}:${cave.at.rowIndex}`,
         kind: 'rock',
@@ -714,8 +720,7 @@ describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postg
     const [{ beside: BESIDE }] = CAVES;
     const heroAt = (beside: Hex) =>
       heroBeside({ board: 'silesia', beside } as Pick<Entrance, 'board' | 'beside'>);
-    const entranceServed = async ({ userId, heroId }: Player) =>
-      (await portalsServed(userId, heroId)).filter(({ kind }) => kind === 'cave-entrance');
+    const entranceServed = (player: Player) => servedAt(player, CAVES[0]);
 
     it('REQ-CAVE-006 WORLD_MOVE_TO returns the entrance as the next snapshot serves it', async () => {
       const player = await heroAt(NEAR);

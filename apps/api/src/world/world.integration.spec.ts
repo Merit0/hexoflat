@@ -62,6 +62,11 @@ import {
 import { readExploredKeys } from './exploration-documents';
 import { heroCellOf } from '@hexoflat/engine/world/hero-presence';
 
+vi.mock('@hexoflat/engine/world/enabled-token-kinds', () => ({
+  DRAWN_TOKEN_KINDS: new Set(['homeland-gate', 'camping-entrance']),
+  ENABLED_TOKEN_KINDS: new Set(['hero', 'homeland-gate', 'camping-entrance']),
+}));
+
 const dbAvailable = inject('dbAvailable');
 
 describe.skipIf(!dbAvailable)('the world the server holds (real Postgres)', () => {

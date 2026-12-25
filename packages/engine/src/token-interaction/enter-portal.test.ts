@@ -128,10 +128,12 @@ describe('REQ-GATE-010 ENTER works beside the portal', () => {
 
   it('REQ-GATE-010 a missing portal and a portal under fog give one answer', () => {
     const run = travelRun(silesia);
-    const missing = enter(run, { columnIndex: 8, rowIndex: 4 });
     hideCells(silesia.map, SILESIA_PORTAL);
-
     const hidden = enter(run, SILESIA_PORTAL);
+    exploreCells(silesia.map, SILESIA_PORTAL);
+    removePortal(silesia, SILESIA_PORTAL);
+
+    const missing = enter(run, SILESIA_PORTAL);
 
     expect(refusal(hidden)).toBe('HIDDEN');
     expect(missing).toEqual(hidden);

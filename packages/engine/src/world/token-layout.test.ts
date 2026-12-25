@@ -1,13 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { runOf } from '../chests/chest-test-setup';
 import { STATIC_DRAWINGS } from '../content/boards';
 import { contentKey } from '../content/content-keys';
 import { HexObjectFactory } from '../factory/hex-object-factory';
 import type { THexobjectKey } from '../registry/hexobjects-registry';
 import type { LocationKey } from '../registry/location-key';
+import type * as EnabledTokenKinds from './enabled-token-kinds';
 import { tokenTypeLetsActorStand } from './actor-stand';
 import { projectWorldForClient, projectWorldSnapshot } from './client-projection';
-import { ENABLED_TOKEN_KINDS, PORTAL_KINDS } from './enabled-token-kinds';
 import {
   layoutOfDrawing,
   stacksToSave,
@@ -26,6 +26,14 @@ import type { ServerWorld } from './server-world';
 import { tokensOnBoard } from './token-commands';
 import { walkWorld } from './world-walk';
 import { PLAIN_WALK } from './world-walk-test-setup';
+
+vi.mock('./enabled-token-kinds', () => {
+  const drawn = ['homeland-gate', 'camping-entrance', 'cave-entrance'];
+  return {
+    DRAWN_TOKEN_KINDS: new Set(drawn),
+    ENABLED_TOKEN_KINDS: new Set(['hero', 'tree', 'rock', ...drawn]),
+  };
+});
 
 const HERO = 'hero-1';
 interface DrawnEntrance {
@@ -88,7 +96,7 @@ function portalsOn({ map }: ServerWorld) {
     .map(({ id, hexobjectKey }) => ({ id, kind: hexobjectKey, at: tokens.placeOf(id)!.at }));
 }
 
-function drawnOn(world: ServerWorld, { at }: DrawnEntrance) {
+function drawnOn(world: ServerWorld, { at }: Pick<DrawnEntrance, 'at'>) {
   return portalsOn(world).filter((token) => coordinateKey(token.at) === coordinateKey(at));
 }
 
@@ -187,7 +195,8 @@ describe('REQ-GATE-032 the client learns of a portal only by sight', () => {
 
     const { tokens } = projectWorldForClient(world, 'PLAYER');
 
-    expect(tokens.map(({ kind }) => kind)).toEqual(['hero']);
+    expect(tokens.map(({ id }) => id)).toContain(HERO);
+    expect(tokens.map(({ id }) => id)).not.toContain('silesia-map:9:5');
   });
 
   it.each(PORTALS)('REQ-GATE-032 a visible $kind shows no target board', (portal) => {
@@ -257,31 +266,24 @@ describe('REQ-GATE-043 the replacement stands in the place of the portal', () =>
   });
 });
 
-describe('REQ-GATE-044 no other drawn token lies on a board', () => {
-  const BOARDS: readonly { board: LocationKey; places: string[] }[] = [
-    { board: 'camping', places: ['camping-map:7:4'] },
-    { board: 'silesia', places: ['silesia-map:10:3', 'silesia-map:9:5'] },
-    { board: 'silesia-north', places: ['silesia-north-map:13:11'] },
-    { board: 'silesia-west', places: [] },
-    { board: 'silesia-east', places: [] },
-    { board: 'silesia-south', places: ['silesia-south-map:11:3'] },
-  ];
-  const CASES = BOARDS.flatMap((row) => [
-    { ...row, choice: 'DRAWN' as const },
-    { ...row, choice: 'REPLACEMENT' as const },
-  ]);
+describe('REQ-GATE-044 a drawn token of another kind stays off the board', () => {
+  it.each([
+    { kind: 'tree', at: { columnIndex: 5, rowIndex: 5 }, choice: 'DRAWN' },
+    { kind: 'tree', at: { columnIndex: 5, rowIndex: 5 }, choice: 'REPLACEMENT' },
+    { kind: 'rock', at: { columnIndex: 10, rowIndex: 2 }, choice: 'DRAWN' },
+    { kind: 'rock', at: { columnIndex: 10, rowIndex: 2 }, choice: 'REPLACEMENT' },
+  ] as const)('REQ-GATE-044 with $choice the $kind that silesia draws does not lie', (row) => {
+    const [, silesia] = PORTALS;
 
-  it.each(CASES)('REQ-GATE-044 $board with $choice holds only $places', (row) => {
-    const { board, places, choice } = row;
-    const world = createServerWorld(board, `${board}-map`, 'seed', HERO, NO_GEAR, productionGame());
+    const world = boardBeside(silesia, productionGame(), row.choice);
 
-    withTokensLaidOut(world, choice);
-
-    expect(portalsOn(world).map(({ id }) => id)).toEqual(places);
+    expect(drawnOn(world, row)).toEqual([]);
   });
 });
 
-describe('REQ-GATE-046 the replacement of a portal', () => {
+describe('REQ-GATE-046 the replacement of a portal', async () => {
+  const { ENABLED_TOKEN_KINDS, PORTAL_KINDS } =
+    await vi.importActual<typeof EnabledTokenKinds>('./enabled-token-kinds');
   const PORTAL_ENTRIES = STATIC_DRAWINGS.flatMap(({ id, legend }) =>
     Object.values(legend)
       .filter(({ hexobjectKey }) => PORTAL_KINDS.includes(contentKey(hexobjectKey)))
