@@ -255,7 +255,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "ENTER": {
         "durationMs": 400,
         "label": "Enter",
-        "requiredTool": "hand",
         "willCost": 0,
       },
     },
@@ -1343,7 +1342,6 @@ exports[`REQ-TOK-03 the resolved catalogue of every existing token type > REQ-TO
       "ENTER": {
         "durationMs": 400,
         "label": "Enter",
-        "requiredTool": "hand",
         "willCost": 0,
       },
     },

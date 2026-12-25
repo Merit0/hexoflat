@@ -206,8 +206,11 @@ describe.skipIf(!dbAvailable)('PlayerGateway (socket.io + real Postgres)', () =>
     expect(typeof serverNowMs).toBe('number');
     expect(map.locationKey).toBe('camping');
     expect(map.tokens).toEqual([
-      campDoorOn(map.boardId),
-      { id: heroId, kind: 'hero', coordinates: answer.hero.coordinates },
+      {
+        ...campDoorOn(map.boardId),
+        options: map.tools.map(({ id }) => ({ toolId: id, action: 'ENTER' })),
+      },
+      { id: heroId, kind: 'hero', coordinates: answer.hero.coordinates, options: [] },
     ]);
   });
 

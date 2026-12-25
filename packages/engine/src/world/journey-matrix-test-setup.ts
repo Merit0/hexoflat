@@ -23,6 +23,11 @@ import { presenceOn } from './board-arrival';
 import type { Presence } from '../aggregates/progress-state';
 import type { THexobject } from '../abstraction/hexobject-abstraction';
 import { teleportHero } from './hero-presence-test-setup';
+import { EHexActionType } from '../enums/hex-action-type';
+import { interact } from '../token-interaction/interact';
+import { toolsOf } from '../tools/hero-tools';
+import { exploreCells } from './exploration-test-setup';
+import { tokenLayoutOf } from './token-layout';
 
 export type JourneyVia = 'GATE' | 'ENTRANCE' | 'EDGE' | 'RELOAD';
 
@@ -257,7 +262,39 @@ function unlockedFor(
   return draft.current ?? table.run.inventory;
 }
 
+const PORTALS: readonly THexobjectKey[] = [
+  HEXOBJECT_KEYS.CAMPING_ENTRANCE,
+  HEXOBJECT_KEYS.HOMELAND_GATE,
+];
+
+export function layPortals(worlds: Iterable<ServerWorld>): void {
+  for (const world of worlds)
+    for (const { at: cell, token } of tokenLayoutOf(world))
+      if (PORTALS.includes(token.hexobjectKey)) {
+        GameBoards.ofBoard(world.map).croupier.restoreToken(world.map, cell, token);
+        exploreCells(world.map, cell);
+      }
+}
+
+export function enterPortalAt(run: TravelRun, portal: IHexCoordinates): TravelOutcome {
+  const { map } = run.world;
+  const option = {
+    toolId: toolsOf(run.heroId)[0].id,
+    targetId: tokenIdOn(map, { coordinates: portal })!,
+    action: EHexActionType.ENTER,
+  } as const;
+  return interact(run, option);
+}
+
+function throughPortal(table: JourneyTable, path: string, key: THexobjectKey): JourneyRow {
+  layPortals(table.docs.values());
+  const portal = standBeside(table.run.world, key);
+  const move = moveOf(table, path, 'GATE', key);
+  return landed(table, move, enterPortalAt(table.run, portal));
+}
+
 export function throughGate(table: JourneyTable, path: string, key: THexobjectKey): JourneyRow {
+  if (PORTALS.includes(key)) return throughPortal(table, path, key);
   const gate = standBeside(table.run.world, key);
   table.run.inventory = unlockedFor(table, key, gate);
   const move = moveOf(table, path, 'GATE', key);

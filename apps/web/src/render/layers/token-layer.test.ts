@@ -14,7 +14,11 @@ vi.mock('@/render/texture-cache', async () => {
 const HERO = { columnIndex: 2, rowIndex: 2 };
 const NEXT_HEX = { columnIndex: 3, rowIndex: 2 };
 const hero = heroTokenAt(HERO);
-const tree = { id: 'tree-1', kind: 'tree', coordinates: { columnIndex: 5, rowIndex: 1 } };
+const tree = {
+  ...heroTokenAt({ columnIndex: 5, rowIndex: 1 }),
+  id: 'tree-1',
+  kind: 'tree',
+};
 
 let world: Container;
 let layer: TokenLayer;

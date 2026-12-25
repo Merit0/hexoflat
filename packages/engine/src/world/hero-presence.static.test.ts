@@ -19,9 +19,9 @@ const RETURN_READS: Record<string, string> = {
   'world/static-board-document.ts loadStaticWorld': 'where to return: read from the document',
 };
 const HERO_MOVES = [
+  'world/change-board.ts changeBoard',
   'world/hero-presence.ts putHero',
   'world/open-board.ts openBoard',
-  'world/travel.ts travelWorld',
   'world/world-commands.ts actPlayer',
   'world/world-commands.ts arriveAt',
 ];

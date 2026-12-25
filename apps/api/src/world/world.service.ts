@@ -37,11 +37,13 @@ import {
   enterRefusal,
   relocateFixtureSchema,
   travelWorld,
+  type TravelOutcome,
   createDelveWorld,
   currentLevelOf,
   enterDelveFixture,
   type WorldFinders,
 } from '@hexoflat/engine';
+import { interact } from '@hexoflat/engine/token-interaction/interact';
 import { trackGameDay } from '@hexoflat/engine/game-day/game-day';
 import {
   CAMP_LOCATION,
@@ -252,6 +254,23 @@ function movementOf(run: WorldRun, command: WorldPlayerCommand) {
       return answerEffortStep(run, command.payload, context);
     default:
       return { kind: 'other' } as const;
+  }
+}
+
+type CrossingCommand = Extract<WorldPlayerCommand, { type: 'WORLD_TRAVEL' | 'WORLD_INTERACT' }>;
+
+function isCrossingCommand(command: WorldPlayerCommand): command is CrossingCommand {
+  return command.type === 'WORLD_TRAVEL' || command.type === 'WORLD_INTERACT';
+}
+
+function crossingOutcome(run: TravelRun, command: CrossingCommand): TravelOutcome {
+  switch (command.type) {
+    case 'WORLD_TRAVEL':
+      return travelWorld({ ...run, delveAccess: readDevDelveAccess() }, command.payload.via);
+    case 'WORLD_INTERACT':
+      return interact(run, command.payload);
+    default:
+      return assertNever(command);
   }
 }
 
@@ -471,7 +490,7 @@ const noFinders = (game: GameBoards): WorldFinders => ({
 
 export function clientWorld(world: ServerWorld, mover: WorldMover) {
   return clientWorldSnapshotSchema.parse(
-    projectWorldSnapshot(world, boardView(), reachOnHeldWorld(world, mover)),
+    projectWorldSnapshot(world, boardView(), reachOnHeldWorld(world, mover), mover.inventory.equip),
   );
 }
 
@@ -750,16 +769,15 @@ export class WorldService {
           ? (command.payload.client as WorldClientHint | undefined)
           : undefined,
     };
-    const finders =
-      command.type === 'WORLD_TRAVEL'
-        ? await worldFinders(tx, { expeditionId, heroId, index, presence }, world)
-        : noFinders(gameBoardsOf(tx));
+    const finders = isCrossingCommand(command)
+      ? await worldFinders(tx, { expeditionId, heroId, index, presence }, world)
+      : noFinders(gameBoardsOf(tx));
     const spots = prepareTokenEvents(world);
     projection.visibleSquadIds = [...spots.values()];
     const { revealCount } = explorerOf(world.map);
     const movement = movementOf(run, command);
     const walked = movement.kind === 'walk' ? movement : undefined;
-    let crossed: ReturnType<typeof travelWorld> | undefined;
+    let crossed: TravelOutcome | undefined;
     if (walked?.walk.stopReason === 'MAP_CONNECTOR') {
       const crossingFinders = await worldFinders(
         tx,
@@ -775,23 +793,21 @@ export class WorldService {
       };
       crossed = trackWorldProgress(walked.progress, travelWorld(crossing, { kind: 'exit' }), now);
     }
-    if (command.type === 'WORLD_TRAVEL' || crossed?.ok) {
-      const travelRun: TravelRun = { ...run, ...finders };
-      const travelled =
-        crossed?.ok && walked
-          ? {
-              ...crossed,
-              events: [...walked.events, ...crossed.events],
-              effects: [...walked.effects, ...crossed.effects],
-            }
-          : trackWorldProgress(
+    const travelled =
+      crossed?.ok && walked
+        ? {
+            ...crossed,
+            events: [...walked.events, ...crossed.events],
+            effects: [...walked.effects, ...crossed.effects],
+          }
+        : isCrossingCommand(command)
+          ? trackWorldProgress(
               progress.state,
-              travelWorld(
-                { ...travelRun, delveAccess: readDevDelveAccess() },
-                (command as Extract<WorldPlayerCommand, { type: 'WORLD_TRAVEL' }>).payload.via,
-              ),
+              crossingOutcome({ ...run, ...finders }, command),
               now,
-            );
+            )
+          : undefined;
+    if (travelled) {
       if (!travelled.ok) {
         const response = respond(
           'rejected',
@@ -850,7 +866,7 @@ export class WorldService {
       };
       const walk = walked?.walk;
       const receipt =
-        walk || command.type === 'WORLD_TRAVEL'
+        walk || isCrossingCommand(command)
           ? {
               walk,
               hero: presenceOn(destination),

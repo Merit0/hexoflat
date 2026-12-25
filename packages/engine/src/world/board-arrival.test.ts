@@ -62,15 +62,18 @@ describe('REQ-JR-04 no step places the hero at (0,0) when it finds no cell', () 
 
   it('REQ-JR-04 travel to a board without an arrival cell fails with NO_ARRIVAL', () => {
     const table = surfaceTable();
-    takeHeroAway(campOf(table));
-    const { map } = table.run.world;
+    const silesia = table.run.world;
+    const cave = createServerWorld('cave', 'cave-1', SEED, HERO, NO_GEAR, table.run.game);
+    silesia.returnHex = null;
+    table.run = { ...table.run, world: cave };
+    const { map } = cave;
     const beside = getHexNeighbors(heroCellOf(table.run.world)!).find(
       (at) => map.tileAt(at)?.cellType === 'ground',
     )!;
-    placeNewTestToken(map, map.tileAt(beside)!, HEXOBJECT_KEYS.CAMPING_ENTRANCE);
+    placeNewTestToken(map, map.tileAt(beside)!, HEXOBJECT_KEYS.CAVE_EXIT);
     placement.lost = true;
     expectNoArrival(
-      () => throughGate(table, 'gate silesia > camp', HEXOBJECT_KEYS.CAMPING_ENTRANCE),
+      () => throughGate(table, 'orphan level up > silesia', HEXOBJECT_KEYS.CAVE_EXIT),
       'TRAVEL',
     );
   });

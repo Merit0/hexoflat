@@ -1,0 +1,251 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { putObject, runOf } from '../chests/chest-test-setup';
+import { EHexActionType } from '../enums/hex-action-type';
+import { emptyInventoryState, mintItem } from '../inventory/inventory-state';
+import type { IHexCoordinates } from '../map/interfaces/hex-tile-config-interface';
+import { getHexNeighbors, hexDistance } from '../utils/hex-utils';
+import { canEnter, HERO_ARRIVAL } from '../world/cell-entry';
+import { projectWorldForClient, projectWorldSnapshot } from '../world/client-projection';
+import { exploreCells, hideCells, isExplored } from '../world/exploration-test-setup';
+import { GameBoards } from '../world/game-boards';
+import { testGame } from '../world/game-boards-test-setup';
+import { heroCellOf } from '../world/hero-presence';
+import { createServerWorldWithoutHero, teleportHero } from '../world/hero-presence-test-setup';
+import { NO_GEAR } from '../world/hero-sight-test-setup';
+import type { ServerWorld } from '../world/server-world';
+import { boardCellsWithTokens, tokenIdOn } from '../world/token-commands';
+import { tokenLayoutOf } from '../world/token-layout';
+import { travelWorld } from '../world/travel';
+import type { TravelArrival, TravelOutcome, TravelRun } from '../world/travel-types';
+import { interact } from './interact';
+
+const HERO = 'hero-1';
+const HANDS = [`${HERO}:hand:weapon`, `${HERO}:hand:shield`] as const;
+const CAMP_PORTAL = { columnIndex: 7, rowIndex: 4 };
+const SILESIA_PORTAL = { columnIndex: 9, rowIndex: 5 };
+const BESIDE_SILESIA_PORTAL = { columnIndex: 8, rowIndex: 5 };
+const PORTAL_KINDS = ['homeland-gate', 'camping-entrance'];
+
+let game: GameBoards;
+let camp: ServerWorld;
+let silesia: ServerWorld;
+
+function boardWithPortal(key: 'camping' | 'silesia', portal: IHexCoordinates): ServerWorld {
+  const world = createServerWorldWithoutHero(key, key, 'seed', HERO, NO_GEAR, game);
+  for (const { at, token } of tokenLayoutOf(world))
+    if (PORTAL_KINDS.includes(token.hexobjectKey)) game.croupier.restoreToken(world.map, at, token);
+  exploreCells(world.map, portal);
+  return world;
+}
+
+beforeEach(() => {
+  game = testGame();
+  camp = boardWithPortal('camping', CAMP_PORTAL);
+  silesia = boardWithPortal('silesia', SILESIA_PORTAL);
+  teleportHero(silesia, BESIDE_SILESIA_PORTAL);
+});
+
+function travelRun(world: ServerWorld): TravelRun {
+  const boards = [camp, silesia];
+  return {
+    ...runOf(world),
+    game,
+    loadStored: (key) => boards.find(({ locationKey }) => locationKey === key) ?? null,
+    loadById: () => null,
+    create: () => {
+      throw new Error('no new board in this test');
+    },
+  };
+}
+
+function enter(run: TravelRun, portal: IHexCoordinates, toolId: string = HANDS[0]): TravelOutcome {
+  const { map } = run.world;
+  const targetId = tokenIdOn(map, { coordinates: portal }) ?? 'missing';
+  const action = EHexActionType.ENTER;
+  return interact(run, { toolId, targetId, action });
+}
+
+function arrived(outcome: TravelOutcome): TravelArrival {
+  if (!outcome.ok) throw new Error(outcome.code);
+  return outcome;
+}
+
+function removePortal({ map }: ServerWorld, portal: IHexCoordinates): void {
+  game.croupier.removeToken(map, tokenIdOn(map, { coordinates: portal })!);
+}
+
+function wallIn(world: ServerWorld, portal: IHexCoordinates): void {
+  for (const at of getHexNeighbors(portal))
+    if (world.map.tileAt(at)) putObject(world, at, 'mountain');
+}
+
+function inventoryWith(...slots: ('weapon' | 'shield')[]) {
+  const inventory = emptyInventoryState(HERO);
+  for (const slot of slots) inventory.equip[slot] = mintItem(inventory, 'axe', 1);
+  return inventory;
+}
+
+function refusal(outcome: TravelOutcome): string | null {
+  return outcome.ok ? null : outcome.code;
+}
+
+describe('REQ-GATE-010 ENTER works beside the portal', () => {
+  it('REQ-GATE-010 from every free neighbour cell', () => {
+    const board = boardCellsWithTokens(silesia.map);
+    const free = getHexNeighbors(SILESIA_PORTAL).filter((at) =>
+      canEnter(silesia.map.tileAt(at), HERO_ARRIVAL, board),
+    );
+
+    const landed = free.map((at) => {
+      teleportHero(silesia, at);
+      return enter(travelRun(silesia), SILESIA_PORTAL).ok;
+    });
+
+    expect(landed).toEqual([true, true, true, true, true, true]);
+  });
+
+  it('REQ-GATE-010 two cells away is refused', () => {
+    teleportHero(silesia, { columnIndex: 7, rowIndex: 5 });
+
+    expect(refusal(enter(travelRun(silesia), SILESIA_PORTAL))).toBe('NOT_ADJACENT');
+  });
+
+  it('REQ-GATE-010 a missing portal and a portal under fog give one answer', () => {
+    const run = travelRun(silesia);
+    const missing = enter(run, { columnIndex: 8, rowIndex: 4 });
+    hideCells(silesia.map, SILESIA_PORTAL);
+
+    const hidden = enter(run, SILESIA_PORTAL);
+
+    expect(refusal(hidden)).toBe('HIDDEN');
+    expect(missing).toEqual(hidden);
+  });
+});
+
+describe('REQ-GATE-011 the tool lies on top of a hand slot', () => {
+  it.each(HANDS)('REQ-GATE-011 the free %s enters', (toolId) => {
+    expect(enter(travelRun(silesia), SILESIA_PORTAL, toolId).ok).toBe(true);
+  });
+
+  it('REQ-GATE-011 one free hand is enough', () => {
+    const run = { ...travelRun(silesia), inventory: inventoryWith('weapon') };
+
+    expect(enter(run, SILESIA_PORTAL, HANDS[1]).ok).toBe(true);
+  });
+
+  it.each(HANDS)('REQ-GATE-011 with both hands covered %s is refused', (toolId) => {
+    const run = { ...travelRun(silesia), inventory: inventoryWith('weapon', 'shield') };
+
+    expect(refusal(enter(run, SILESIA_PORTAL, toolId))).toBe('INVALID_ACTION');
+  });
+
+  it('REQ-GATE-011 the item in a slot cannot enter', () => {
+    const inventory = inventoryWith('weapon');
+    const run = { ...travelRun(silesia), inventory };
+
+    const outcome = enter(run, SILESIA_PORTAL, inventory.equip.weapon!.id);
+
+    expect(refusal(outcome)).toBe('INVALID_ACTION');
+  });
+
+  it('REQ-GATE-011 a hand of another hero is refused', () => {
+    expect(refusal(enter(travelRun(silesia), SILESIA_PORTAL, 'hero-2:hand:weapon'))).toBe(
+      'INVALID_ACTION',
+    );
+  });
+});
+
+describe('REQ-GATE-015 the snapshot carries the options of each token', () => {
+  const optionsOfPortal = (handItems = emptyInventoryState(HERO).equip) =>
+    projectWorldSnapshot(silesia, 'PLAYER', [], handItems).tokens.find(
+      ({ kind }) => kind === 'camping-entrance',
+    )?.options;
+
+  it('REQ-GATE-015 a visible portal offers ENTER to both free hands', () => {
+    expect(optionsOfPortal()).toEqual(HANDS.map((toolId) => ({ toolId, action: 'ENTER' })));
+  });
+
+  it('REQ-GATE-015 a covered hand gets no option', () => {
+    expect(optionsOfPortal(inventoryWith('weapon').equip)).toEqual([
+      { toolId: HANDS[1], action: 'ENTER' },
+    ]);
+  });
+
+  it('REQ-GATE-012 the hero token has empty options', () => {
+    const { tokens } = projectWorldSnapshot(silesia, 'PLAYER', []);
+
+    expect(tokens.find(({ kind }) => kind === 'hero')?.options).toEqual([]);
+  });
+});
+
+describe('REQ-GATE-020 the hero goes through the portals and back', () => {
+  it('REQ-GATE-020 silesia, camp, silesia keeps one hero token on one board', () => {
+    const hero = game.tokenById(HERO);
+
+    const there = arrived(enter(travelRun(silesia), SILESIA_PORTAL));
+    const boardThere = game.placedOn(HERO);
+    const back = arrived(enter(travelRun(there.destination), CAMP_PORTAL));
+
+    expect(boardThere).toBe(camp.map.id);
+    expect(back.destination).toBe(silesia);
+    expect(game.placedOn(HERO)).toBe(silesia.map.id);
+    expect(game.tokenById(HERO)).toBe(hero);
+    expect(heroCellOf(camp)).toBeNull();
+  });
+
+  it('REQ-GATE-020 the old gate command does not enter the portal', () => {
+    const outcome = travelWorld(travelRun(silesia), { kind: 'gate', coordinates: SILESIA_PORTAL });
+
+    expect(refusal(outcome)).toBe('NOT_A_GATE');
+  });
+
+  it.each([0, 1, 2, 3, 4, 5, 6, 7])(
+    'REQ-GATE-021 after %i steps the hero stands beside the portal back',
+    (steps) => {
+      const run = travelRun(silesia);
+      run.progress.steps = steps;
+
+      const { destination } = arrived(enter(run, SILESIA_PORTAL));
+
+      expect(hexDistance(heroCellOf(destination)!, CAMP_PORTAL)).toBe(1);
+    },
+  );
+
+  it('REQ-GATE-027 the neighbours of the hero are revealed and the portal back is served', () => {
+    hideCells(silesia.map, SILESIA_PORTAL);
+    teleportHero(camp, { columnIndex: 7, rowIndex: 5 });
+
+    const { destination } = arrived(enter(travelRun(camp), CAMP_PORTAL));
+
+    const around = getHexNeighbors(heroCellOf(destination)!);
+    expect(around.every((at) => isExplored(destination.map, at))).toBe(true);
+    expect(projectWorldForClient(destination, 'PLAYER').tokens).toContainEqual(
+      expect.objectContaining({ kind: 'camping-entrance', coordinates: SILESIA_PORTAL }),
+    );
+  });
+});
+
+describe('REQ-GATE-025 the target board must have a place to arrive', () => {
+  it('REQ-GATE-025 no portal back is refused', () => {
+    removePortal(camp, CAMP_PORTAL);
+
+    expect(refusal(enter(travelRun(silesia), SILESIA_PORTAL))).toBe('NO_PORTAL_BACK');
+  });
+
+  it('REQ-GATE-025 no free cell beside the portal back is refused', () => {
+    wallIn(camp, CAMP_PORTAL);
+
+    expect(refusal(enter(travelRun(silesia), SILESIA_PORTAL))).toBe('NO_ARRIVAL');
+  });
+
+  it('REQ-GATE-025 a refused crossing leaves the hero and the progress as they were', () => {
+    removePortal(camp, CAMP_PORTAL);
+    const run = travelRun(silesia);
+    const before = structuredClone(run.progress);
+
+    enter(run, SILESIA_PORTAL);
+
+    expect(heroCellOf(silesia)).toEqual(BESIDE_SILESIA_PORTAL);
+    expect(run.progress).toEqual(before);
+  });
+});

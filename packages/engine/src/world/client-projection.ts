@@ -7,6 +7,11 @@ import type HexMapModel from '../map/models/hex-map-model';
 import type { HexTileModel } from '../map/models/hex-tile-model';
 import { CONTENT_VERSION } from '../content/content-version';
 import { toolsOf } from '../tools/hero-tools';
+import {
+  interactionOptions,
+  slotTokensOf,
+  type HandItems,
+} from '../token-interaction/interaction-options';
 import { coordinateKey } from '../utils/hex-utils';
 import { explorerOf } from './game-boards';
 import { isHeroToken } from './hero-presence';
@@ -86,7 +91,10 @@ function isCellShown(map: HexMapModel, at: IHexCoordinates, board: ProjectedBoar
   return board === 'UNFOGGED' || explorerOf(map).isExplored(at);
 }
 
-export function visibleTokensOf(map: HexMapModel, board: ProjectedBoard): ClientTokenView[] {
+export function visibleTokensOf(
+  map: HexMapModel,
+  board: ProjectedBoard,
+): Omit<ClientTokenView, 'options'>[] {
   const registry = TokenRegistry.required(map);
   return map.cells
     .filter(({ coordinates }) => isCellShown(map, coordinates, board))
@@ -127,6 +135,19 @@ export function projectWorldForClient(world: ServerWorld, view: BoardView) {
   };
 }
 
-export function projectWorldSnapshot(world: ServerWorld, view: BoardView, reach: WorldReach) {
-  return { ...projectWorldForClient(world, view), reach };
+const BARE_HANDS: HandItems = { weapon: null, shield: null };
+
+export function projectWorldSnapshot(
+  world: ServerWorld,
+  view: BoardView,
+  reach: WorldReach,
+  handItems: HandItems = BARE_HANDS,
+) {
+  const projected = projectWorldForClient(world, view);
+  const slotTokens = slotTokensOf(projected.tools, handItems);
+  const tokens = projected.tokens.map((token): ClientTokenView => ({
+    ...token,
+    options: interactionOptions(token.kind, slotTokens),
+  }));
+  return { ...projected, tokens, reach };
 }

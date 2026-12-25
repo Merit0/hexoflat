@@ -28,6 +28,8 @@
         "src/hero-movement/move-planner.test.ts",
         "src/map/fog-all-maps.test.ts",
         "src/map/object-placement.test.ts",
+        "src/token-interaction/analyse-interaction.test.ts",
+        "src/token-interaction/enter-portal.test.ts",
         "src/world/actor-stand.test.ts",
         "src/world/board-arrival.test.ts",
         "src/world/board-cells-format.test.ts",
@@ -90,6 +92,7 @@
         "src/world/no-arrival-log.spec.ts",
         "src/world/stored-board-owner.integration.spec.ts",
         "src/world/token-commands.integration.spec.ts",
+        "src/world/token-layout.integration.spec.ts",
         "src/world/transition-fixture.integration.spec.ts",
         "src/world/world.integration.spec.ts"
       ],

@@ -74,6 +74,7 @@ Rule of thumb:
 | `hero-movement/`, `portal/`, `skills/`, `knowledge/` | steps, portals, Path skills, Will and Hall  |
 | `inventory/`, `containers/`, `chests/`, `loot/`      | items, opening, loot rolls                  |
 | `tools/`                                             | the list of an actor's tools                |
+| `token-interaction/`                                 | two tokens → actions → command → portal     |
 | `tokens/`, `trade/`                                  | minted tokens, equipment, traders           |
 | `quests/`                                            | quest board, offers, Seeker cards           |
 | `utils/`                                             | seeded RNG, hashing, `assert-never`         |

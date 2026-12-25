@@ -3,15 +3,32 @@ import { eq } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, describe, expect, inject, it, vi } from 'vitest';
 import { catalogueBoardSource, openBoard } from '@hexoflat/engine';
 import type { ProgressState } from '@hexoflat/engine/aggregates/progress-state';
-import { hexDistance } from '@hexoflat/engine/utils/hex-utils';
+import { getHexNeighbors, hexDistance } from '@hexoflat/engine/utils/hex-utils';
 import { ENABLED_TOKEN_KINDS } from '@hexoflat/engine/world/enabled-token-kinds';
-import { productionGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import {
+  productionGame,
+  putTestToken,
+  testGame,
+} from '@hexoflat/engine/world/game-boards-test-setup';
+import { HexObjectFactory } from '@hexoflat/engine/factory/hex-object-factory';
+import { emptyInventoryState, mintItem } from '@hexoflat/engine/inventory/inventory-state';
+import { hideCells } from '@hexoflat/engine/world/exploration-test-setup';
+import type { ServerWorld } from '@hexoflat/engine';
 import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
 import type { ClientWorldSnapshot } from '@hexoflat/engine/world/server-world';
-import { commandJournal } from '../db/schema';
+import { commandJournal, expeditionBlobs } from '../db/schema';
+import { loadAggregatesForUpdate, saveAggregate } from '../player/aggregate-store';
 import { ensureExpedition, readServerDocument } from '../expedition/expedition-store';
 import { createTestKit, type TestKit } from '../player/player-test-kit';
-import { onHeldMap, placeHeroIn, readStoredWorld, storeHeroOn } from './world-test-support';
+import {
+  findStoredWorld,
+  onHeldMap,
+  placeHeroIn,
+  readStoredWorld,
+  servedHeroCell,
+  storeHeroOn,
+} from './world-test-support';
+import * as worldDocuments from './world-documents';
 import { withTokensLaidOut } from './world-documents';
 import { WorldService } from './world.service';
 
@@ -21,12 +38,12 @@ vi.mock('@hexoflat/engine/world/enabled-token-kinds', async (importOriginal) => 
 });
 
 type Hex = { columnIndex: number; rowIndex: number };
-const CAMP_DOOR: Hex = { columnIndex: 7, rowIndex: 4 };
-const DOORS = [
+const CAMP_PORTAL: Hex = { columnIndex: 7, rowIndex: 4 };
+const PORTALS = [
   {
     board: 'camping',
     kind: 'homeland-gate',
-    at: CAMP_DOOR,
+    at: CAMP_PORTAL,
     beside: { columnIndex: 7, rowIndex: 5 },
   },
   {
@@ -40,25 +57,25 @@ const DOORS = [
 const kinds = ENABLED_TOKEN_KINDS as Set<string>;
 const enabled = [...kinds];
 
-function switchDoorsOff(): void {
-  for (const { kind } of DOORS) kinds.delete(kind);
+function switchPortalsOff(): void {
+  for (const { kind } of PORTALS) kinds.delete(kind);
 }
 
 describe('REQ-GATE-038 the start cell of a board', () => {
-  it('REQ-GATE-038 a start cell under a drawn door moves to a cell beside it', () => {
+  it('REQ-GATE-038 a start cell under a drawn portal moves to a cell beside it', () => {
     const board = openBoard(catalogueBoardSource('camping', 'camp-map', 'seed'), {
       heroId: 'hero-1',
       sight: NO_GEAR,
       game: productionGame(),
     });
 
-    const { returnHex } = withTokensLaidOut({ ...board, returnHex: CAMP_DOOR });
+    const { returnHex } = withTokensLaidOut({ ...board, returnHex: CAMP_PORTAL });
 
-    expect(hexDistance(returnHex!, CAMP_DOOR)).toBe(1);
+    expect(hexDistance(returnHex!, CAMP_PORTAL)).toBe(1);
   });
 });
 
-describe.skipIf(!inject('dbAvailable'))('drawn doors on the server (real Postgres)', () => {
+describe.skipIf(!inject('dbAvailable'))('drawn portals on the server (real Postgres)', () => {
   let kit: TestKit;
   let world: WorldService;
 
@@ -67,13 +84,14 @@ describe.skipIf(!inject('dbAvailable'))('drawn doors on the server (real Postgre
     world = new WorldService(kit.db, kit.heroes);
   });
   afterEach(() => {
+    vi.restoreAllMocks();
     for (const kind of enabled) kinds.add(kind);
   });
   afterAll(async () => {
     await kit.close();
   });
 
-  async function heroBeside({ board, beside }: (typeof DOORS)[number]) {
+  async function heroBeside({ board, beside }: (typeof PORTALS)[number]) {
     const { userId, heroId } = await kit.newPlayer();
     await placeHeroIn(world, userId, heroId, board);
     const expeditionId = await ensureExpedition(kit.db, userId, heroId);
@@ -87,7 +105,7 @@ describe.skipIf(!inject('dbAvailable'))('drawn doors on the server (real Postgre
     return (await world.snapshot(userId, heroId)) as ClientWorldSnapshot;
   }
 
-  async function doorsServed(userId: string, heroId: string) {
+  async function portalsServed(userId: string, heroId: string) {
     return (await served(userId, heroId)).tokens.filter(({ kind }) => kind !== 'hero');
   }
 
@@ -109,35 +127,42 @@ describe.skipIf(!inject('dbAvailable'))('drawn doors on the server (real Postgre
     });
   }
 
-  it.each(DOORS)('REQ-GATE-038 $board serves one $kind with one id on every load', async (door) => {
-    const { userId, heroId, boardId } = await heroBeside(door);
-    const first = await doorsServed(userId, heroId);
+  it.each(PORTALS)(
+    'REQ-GATE-038 $board serves one $kind with one id on every load',
+    async (portal) => {
+      const { userId, heroId, boardId } = await heroBeside(portal);
+      const first = await portalsServed(userId, heroId);
 
-    const again = await doorsServed(userId, heroId);
+      const again = await portalsServed(userId, heroId);
 
-    expect(first).toEqual([
-      {
-        id: `${boardId}:${door.at.columnIndex}:${door.at.rowIndex}`,
-        kind: door.kind,
-        coordinates: door.at,
-      },
-    ]);
-    expect(again).toEqual(first);
-  });
+      expect(first).toEqual([
+        {
+          id: `${boardId}:${portal.at.columnIndex}:${portal.at.rowIndex}`,
+          kind: portal.kind,
+          coordinates: portal.at,
+          options: ['weapon', 'shield'].map((slot) => ({
+            toolId: `${heroId}:hand:${slot}`,
+            action: 'ENTER',
+          })),
+        },
+      ]);
+      expect(again).toEqual(first);
+    },
+  );
 
-  it.each(DOORS)('REQ-GATE-038 the documents of $board name no $kind', async (door) => {
-    const { expeditionId, boardId } = await heroBeside(door);
+  it.each(PORTALS)('REQ-GATE-038 the documents of $board name no $kind', async (portal) => {
+    const { expeditionId, boardId } = await heroBeside(portal);
 
     const placement = await readServerDocument(kit.db, expeditionId, 'srv-placement');
     const board = await readServerDocument(kit.db, expeditionId, `srv-world:${boardId}`);
 
     expect(placement).toContain('"hero"');
-    expect(placement).not.toContain(door.kind);
-    expect(board).not.toContain(door.kind);
+    expect(placement).not.toContain(portal.kind);
+    expect(board).not.toContain(portal.kind);
   });
 
-  it('REQ-GATE-038 a load with doors writes no journal entry and no revision', async () => {
-    const { userId, heroId } = await heroBeside(DOORS[0]);
+  it('REQ-GATE-038 a load with portals writes no journal entry and no revision', async () => {
+    const { userId, heroId } = await heroBeside(PORTALS[0]);
     const { revision } = await progressOf(userId, heroId);
 
     await world.ensure(userId, heroId, 'camping');
@@ -150,27 +175,275 @@ describe.skipIf(!inject('dbAvailable'))('drawn doors on the server (real Postgre
     expect((await progressOf(userId, heroId)).revision).toBe(revision);
   });
 
-  it.each(DOORS)('REQ-GATE-004 the server refuses a step onto $kind for free', async (door) => {
-    const { userId, heroId } = await heroBeside(door);
+  it.each(PORTALS)('REQ-GATE-004 the server refuses a step onto $kind for free', async (portal) => {
+    const { userId, heroId } = await heroBeside(portal);
     const before = (await progressOf(userId, heroId)).state as ProgressState;
 
-    const refused = await walkTo(userId, heroId, door.at);
+    const refused = await walkTo(userId, heroId, portal.at);
 
     expect(refused).toMatchObject({ result: 'rejected', code: 'NO_ROUTE' });
     expect((await progressOf(userId, heroId)).state).toEqual(before);
   });
 
-  it.each(DOORS)('REQ-GATE-034 a save of $board with doors opens without them', async (door) => {
-    const { userId, heroId } = await heroBeside(door);
-    expect(await doorsServed(userId, heroId)).toHaveLength(1);
-    await world.ensure(userId, heroId, door.board);
+  it.each(PORTALS)(
+    'REQ-GATE-034 a save of $board with portals opens without them',
+    async (portal) => {
+      const { userId, heroId } = await heroBeside(portal);
+      expect(await portalsServed(userId, heroId)).toHaveLength(1);
+      await world.ensure(userId, heroId, portal.board);
 
-    switchDoorsOff();
+      switchPortalsOff();
 
-    expect(await doorsServed(userId, heroId)).toEqual([]);
-    expect(await walkTo(userId, heroId, door.at)).toMatchObject({
+      expect(await portalsServed(userId, heroId)).toEqual([]);
+      expect(await walkTo(userId, heroId, portal.at)).toMatchObject({
+        result: 'applied',
+        hero: { coordinates: portal.at },
+      });
+    },
+  );
+
+  type Player = Awaited<ReturnType<typeof heroBeside>>;
+  type Portal = (typeof PORTALS)[number];
+  const [CAMP, SILESIA] = PORTALS;
+
+  const optionOn = ({ heroId, boardId }: Player, { at }: Portal) => ({
+    toolId: `${heroId}:hand:weapon`,
+    targetId: `${boardId}:${at.columnIndex}:${at.rowIndex}`,
+    action: 'ENTER',
+  });
+
+  async function enter(
+    { userId, heroId }: Player,
+    option: ReturnType<typeof optionOn>,
+    commandId: string = randomUUID(),
+    expectedRevision?: number,
+  ) {
+    const { revision, state } = await progressOf(userId, heroId);
+    return world.execute(userId, {
+      commandId,
+      heroId,
+      aggregate: 'progress',
+      expectedRevision: expectedRevision ?? revision,
+      command: {
+        type: 'WORLD_INTERACT',
+        payload: { heroId, ...onHeldMap('WORLD_INTERACT', option, state) },
+      },
+    });
+  }
+
+  async function equip({ heroId }: Player, ...slots: ('weapon' | 'shield')[]) {
+    const state = emptyInventoryState(heroId);
+    for (const slot of slots) state.equip[slot] = mintItem(state, 'axe', 1);
+    await kit.db.transaction(async (tx) => {
+      const { inventory } = await loadAggregatesForUpdate(tx, heroId, ['inventory']);
+      await saveAggregate(tx, heroId, 'inventory', inventory!.revision, state);
+    });
+    return state;
+  }
+
+  async function storedState({ userId, heroId, expeditionId }: Player) {
+    const blobs = await kit.db
+      .select({ key: expeditionBlobs.key, data: expeditionBlobs.data })
+      .from(expeditionBlobs)
+      .where(eq(expeditionBlobs.expeditionId, expeditionId));
+    const { aggregates } = await kit.service.snapshot(userId, heroId);
+    return { blobs: blobs.sort((a, b) => a.key.localeCompare(b.key)), aggregates };
+  }
+
+  function whenLoaded(mapId: string, change: (loaded: ServerWorld) => void) {
+    const load = worldDocuments.loadWorldDocument;
+    vi.spyOn(worldDocuments, 'loadWorldDocument').mockImplementation(async (tx, input) => {
+      const loaded = await load(tx, input);
+      if (loaded?.map.id === mapId) change(loaded);
+      return loaded;
+    });
+  }
+
+  function removeCampPortal(camp: ServerWorld): void {
+    putTestToken(camp.map, camp.map.tileAt(CAMP_PORTAL)!, null);
+  }
+
+  function wallCampPortalIn(camp: ServerWorld): void {
+    testGame().load(camp);
+    for (const at of getHexNeighbors(CAMP_PORTAL)) {
+      const cell = camp.map.tileAt(at);
+      if (!cell) continue;
+      const id = `wall:${at.columnIndex}:${at.rowIndex}`;
+      putTestToken(camp.map, cell, HexObjectFactory.create(id, 'mountain'));
+    }
+  }
+
+  async function besideSilesiaPortalWithCamp() {
+    const player = await heroBeside(SILESIA);
+    const camp = (await world.ensure(player.userId, player.heroId, 'camping')) as {
+      boardId: string;
+    };
+    return { player, campId: camp.boardId };
+  }
+
+  it('REQ-GATE-020 camping, silesia, camping keeps one hero token on one board', async () => {
+    const player = await heroBeside(CAMP);
+    const { userId, heroId, expeditionId, boardId: campId } = player;
+
+    const there = await enter(player, optionOn(player, CAMP));
+    const silesiaId = there.hero!.mapId;
+    const back = await enter(player, optionOn({ ...player, boardId: silesiaId }, SILESIA));
+
+    expect(there).toMatchObject({ result: 'applied', travel: { locationKey: 'silesia' } });
+    expect(back).toMatchObject({
       result: 'applied',
-      hero: { coordinates: door.at },
+      hero: { locationKey: 'camping', mapId: campId },
+    });
+    expect((await served(userId, heroId)).tokens.map(({ id }) => id)).toContain(heroId);
+    const left = await findStoredWorld(kit.db, expeditionId, silesiaId);
+    expect(left!.map.id).toBe(silesiaId);
+    const placement = await readServerDocument(kit.db, expeditionId, 'srv-placement');
+    expect(placement!.split(`"${heroId}"`)).toHaveLength(2);
+  });
+
+  it('REQ-GATE-015 REQ-GATE-027 a crossing serves the portal back with its options and open neighbours', async () => {
+    const player = await heroBeside(CAMP);
+
+    const { travel } = await enter(player, optionOn(player, CAMP));
+
+    const { tokens, cells, boardId } = travel!.world;
+    const hidden = cells.filter(({ kind }) => kind === 'hidden').map((cell) => cell.coordinates);
+    const around = getHexNeighbors(servedHeroCell({ tokens })!);
+    expect(tokens).toContainEqual({
+      id: `${boardId}:9:5`,
+      kind: 'camping-entrance',
+      coordinates: SILESIA.at,
+      options: ['weapon', 'shield'].map((slot) => ({
+        toolId: `${player.heroId}:hand:${slot}`,
+        action: 'ENTER',
+      })),
+    });
+    expect(hidden.filter((at) => around.some((near) => hexDistance(near, at) === 0))).toEqual([]);
+  });
+
+  it('REQ-GATE-023 a repeated command does not cross twice', async () => {
+    const player = await heroBeside(CAMP);
+    const { revision } = await progressOf(player.userId, player.heroId);
+    const commandId = randomUUID();
+    const option = { ...optionOn(player, CAMP), expectedMapId: player.boardId };
+    const first = await enter(player, option, commandId, revision);
+    const before = await storedState(player);
+
+    const replay = await enter(player, option, commandId, revision);
+
+    expect(first.result).toBe('applied');
+    expect(replay).toMatchObject({ result: 'applied', replayed: true, hero: first.hero });
+    expect(await storedState(player)).toEqual(before);
+  });
+
+  it('REQ-GATE-024 after a reload the hero is on the new board', async () => {
+    const player = await heroBeside(CAMP);
+    const crossed = await enter(player, optionOn(player, CAMP));
+
+    const reloaded = (await new WorldService(kit.db, kit.heroes).snapshot(
+      player.userId,
+      player.heroId,
+    )) as ClientWorldSnapshot;
+
+    expect(reloaded).toMatchObject(crossed.travel!.world);
+    expect(servedHeroCell(reloaded)).toEqual(crossed.hero!.coordinates);
+  });
+
+  it('REQ-GATE-011 one free hand is enough', async () => {
+    const player = await heroBeside(CAMP);
+    await equip(player, 'weapon');
+    const option = { ...optionOn(player, CAMP), toolId: `${player.heroId}:hand:shield` };
+
+    expect((await enter(player, option)).result).toBe('applied');
+  });
+
+  it('REQ-GATE-011 REQ-GATE-012 with both hands covered the portal offers nothing and refuses', async () => {
+    const player = await heroBeside(CAMP);
+    await equip(player, 'weapon', 'shield');
+    const [portal] = await portalsServed(player.userId, player.heroId);
+
+    const refused = await enter(player, optionOn(player, CAMP));
+
+    expect(portal.options).toEqual([]);
+    expect(refused).toMatchObject({ result: 'rejected', code: 'INVALID_ACTION' });
+  });
+
+  it('REQ-GATE-032 neither the served portal nor a refusal names the target board', async () => {
+    const player = await heroBeside(CAMP);
+    const [portal] = await portalsServed(player.userId, player.heroId);
+
+    const { code, events, effects, hero } = await enter(player, {
+      ...optionOn(player, CAMP),
+      toolId: 'no-tool',
+    });
+
+    expect(JSON.stringify(portal)).not.toContain('silesia');
+    expect(code).toBe('INVALID_ACTION');
+    expect(JSON.stringify({ events, effects, hero })).not.toContain('silesia');
+  });
+
+  describe('REQ-GATE-026 a refusal changes nothing', () => {
+    async function expectRefused(
+      player: Player,
+      option: ReturnType<typeof optionOn>,
+      code: string,
+    ) {
+      const before = await storedState(player);
+      const commandId = randomUUID();
+
+      const refused = await enter(player, option, commandId);
+
+      expect(refused).toMatchObject({ result: 'rejected', code, events: [], revealed: [] });
+      expect(await storedState(player)).toEqual(before);
+      const [entry] = await kit.db
+        .select()
+        .from(commandJournal)
+        .where(eq(commandJournal.commandId, commandId));
+      expect(entry).toMatchObject({ result: 'rejected', reason: code, newRevision: null });
+    }
+
+    it('REQ-GATE-026 HIDDEN for a target that does not exist', async () => {
+      const { player } = await besideSilesiaPortalWithCamp();
+
+      await expectRefused(player, { ...optionOn(player, SILESIA), targetId: 'nothing' }, 'HIDDEN');
+    });
+
+    it('REQ-GATE-026 HIDDEN for a portal under fog', async () => {
+      const { player } = await besideSilesiaPortalWithCamp();
+      whenLoaded(player.boardId, ({ map }) => hideCells(map, SILESIA.at));
+
+      await expectRefused(player, optionOn(player, SILESIA), 'HIDDEN');
+    });
+
+    it('REQ-GATE-026 NOT_ADJACENT for a far hero', async () => {
+      const { player } = await besideSilesiaPortalWithCamp();
+      const { expeditionId, boardId, heroId } = player;
+      const held = await readStoredWorld(kit.db, expeditionId, boardId);
+      const far = { columnIndex: 9, rowIndex: 8 };
+      await storeHeroOn(kit.db, { heroId, expeditionId }, held, far);
+
+      await expectRefused(player, optionOn(player, SILESIA), 'NOT_ADJACENT');
+    });
+
+    it('REQ-GATE-026 INVALID_ACTION for a tool that is not on top of a slot', async () => {
+      const { player } = await besideSilesiaPortalWithCamp();
+      await equip(player, 'weapon');
+
+      await expectRefused(player, optionOn(player, SILESIA), 'INVALID_ACTION');
+    });
+
+    it('REQ-GATE-025 REQ-GATE-026 NO_PORTAL_BACK without a portal back', async () => {
+      const { player, campId } = await besideSilesiaPortalWithCamp();
+      whenLoaded(campId, removeCampPortal);
+
+      await expectRefused(player, optionOn(player, SILESIA), 'NO_PORTAL_BACK');
+    });
+
+    it('REQ-GATE-025 REQ-GATE-026 NO_ARRIVAL without a free cell beside the portal back', async () => {
+      const { player, campId } = await besideSilesiaPortalWithCamp();
+      whenLoaded(campId, wallCampPortalIn);
+
+      await expectRefused(player, optionOn(player, SILESIA), 'NO_ARRIVAL');
     });
   });
 });

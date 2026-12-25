@@ -6,6 +6,7 @@ export const heroTokenAt = (coordinates: ClientTokenView['coordinates']): Client
   id: 'fixture-hero',
   kind: HEXOBJECT_KEYS.HERO,
   coordinates,
+  options: [],
 });
 
 export function withHeroAt(

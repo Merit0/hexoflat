@@ -65,7 +65,6 @@ export const CONSTRUCTION_CONTENT = {
       [EHexActionType.ENTER]: {
         label: 'Enter',
         durationMs: 400,
-        requiredTool: HEXOBJECT_KEYS.HAND,
         willCost: 0,
       },
     },
@@ -97,7 +96,6 @@ export const CONSTRUCTION_CONTENT = {
       [EHexActionType.ENTER]: {
         label: 'Enter',
         durationMs: 400,
-        requiredTool: HEXOBJECT_KEYS.HAND,
         willCost: 0,
       },
     },
