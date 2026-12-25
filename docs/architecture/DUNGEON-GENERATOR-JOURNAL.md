@@ -5,6 +5,7 @@
 <!-- prettier-ignore-start -->
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 25.12.2026 | PORTAL-4 | Рука з кільця показує на дверях «Входити», один клік проводить героя в Сілезію й назад (REQ-GATE-012, 016..019, 022, E2E-PORTAL-01). Дію дають лише `options` сервера. | Кільце закриває його наявне правило зміни дошки, другого немає. | Немає. |
 | 25.12.2026 | TOKEN-FIX | Рядок `...PORTAL_KINDS` в `ENABLED_TOKEN_KINDS` вмикає всі портали. Правило викладки разом зі стартовою клітиною героя живе один раз у рушії: `withTokensLaidOut` (`token-layout.ts`), його кличуть API і тести (REQ-GATE-034, 038). | У `SaveDocumentInvalidError` тепер id дошки без `srv-world:`. | Два борги: «Деталі», TOKEN-FIX. |
 | 25.12.2026 | PORTAL-3 | Шлях «два токени → дії → команда → портал» зібрано в `token-interaction/`, спільний кінець зміни дошки в `world/change-board.ts`. Правила ті самі, код відмови тепер `NO_PORTAL_BACK`. | `hero-tools.ts` і `hero-placement.ts` повернуто до стану перед PORTAL-2. | Старі дії й ворота підземель ще порівнює `resolveActions`. |
 | 25.12.2026 | PORTAL-2 | Команда `WORLD_INTERACT` проводить героя крізь двоє дверей на вільну клітину біля зворотних воріт; токени знімка несуть `options` (REQ-GATE-010..012, 015, 020..027, 032). | З `WORLD_ACTION` прибрано `ENTER`; API-тести дверей у `token-layout.integration.spec.ts`. | Крок не повертає далекий токен; `options` не оновлює екіпірування; веб команди не шле. |
@@ -287,6 +288,7 @@
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- TOOL-7: a dev toggle in Settings (`toolRingEnabled`) switches the ring, not the hands. Only `use-map-tool-ring.ts` reads it; a tool on the map goes at once (REQ-TOOL-51..53, 55).
 - TOOL-5: the Croupier accepts a token by its own kind (`ENABLED_TOKEN_KINDS`), never by its group; a taken tool closes an open step question (REQ-TOOL-42, 44, 45).
 - TOOL-3b: the wheel over the board or USE on a hand in Inventory puts the hand on the map; the pointer moves it, Esc or "-" puts it back. `apps/web/src/tool-ring/` holds the state, `use-map-tool-ring` connects it to the map screen (REQ-TOOL-31, 33..38).
 - TOOL-2c: the hero always has two hands, one per hand slot (`<actorTokenId>:hand:<slot>`, `HAND_SLOTS`), and `tools` lists them as `{ id, kind, slot }`. A hand is not an inventory item; its data comes from the snapshot (REQ-TOOL-01, 29, 30).

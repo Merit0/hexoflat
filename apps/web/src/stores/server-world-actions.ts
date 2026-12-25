@@ -12,6 +12,7 @@ import {
   refetchServedWorld,
   refusedStep,
   walkOnServerWorld,
+  type InteractCommand,
   type ReplayDeps,
   type ServerStepOutcome,
   type WalkCommand,
@@ -39,7 +40,7 @@ export function applyWorldResultAction(
 ): LocationKey | null {
   const board = host.snapshot;
   if (!board || !holdsMap(host, result.mapId)) return null;
-  const travelling = result.ok && result.travel && result.walk;
+  const travelling = result.ok && result.travel;
   if (result.replayed && !travelling) {
     void host.refetchWorld();
     return null;
@@ -76,7 +77,7 @@ export async function refetchWorldAction(host: ServerWorldHost) {
 export async function walkOnServerAction(
   host: ServerWorldHost,
   hero: ServerWorldHero,
-  command: WalkCommand,
+  command: WalkCommand | InteractCommand,
 ): Promise<ServerStepOutcome> {
   if (!host.currentMapId || !heroCellOn(host.snapshot)) return refusedStep('NO_WORLD');
   const mapId = host.currentMapId;

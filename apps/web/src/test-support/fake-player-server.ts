@@ -27,6 +27,8 @@ import {
   revealedSince,
 } from './fake-world-builders';
 import { enterRefusal } from '@hexoflat/engine/world/enter-rule';
+import { WORLD_COMMAND_SCHEMAS } from '@hexoflat/engine/aggregates/world-player-commands';
+import { interact } from '@hexoflat/engine/token-interaction/interact';
 import { mapRefusal } from '@hexoflat/engine/world/map-guard';
 import { presenceOn } from '@hexoflat/engine/world/board-arrival';
 import { withTestHeroBack, teleportHero } from '@hexoflat/engine/world/hero-presence-test-setup';
@@ -279,7 +281,12 @@ function handleWorld(envelope: PlayerEnvelope) {
   const { type } = command;
   const finders = fakeFinders(run.world);
   const travelRun = { ...run, ...finders };
-  const travel = type === 'WORLD_TRAVEL' ? travelWorld(travelRun, payload.via) : undefined;
+  const travel =
+    type === 'WORLD_TRAVEL'
+      ? travelWorld(travelRun, payload.via)
+      : type === 'WORLD_INTERACT'
+        ? interact(travelRun, WORLD_COMMAND_SCHEMAS.WORLD_INTERACT.parse(command).payload)
+        : undefined;
   if (travel) return travelFake(base, run.world, travel);
   const { revealCount } = explorerOf(run.world.map);
   const movement =

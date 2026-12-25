@@ -16,11 +16,21 @@
         <tool-hex-tile
           v-if="shownTool"
           v-bind="shownTool"
+          :class="{ 'has-action': offered }"
           :sprite="shownSprite"
           :hero="heroCell"
           :tile-width="screenTileSize.w"
           :tile-height="screenTileSize.h"
           @put-back="ring.putBack"
+        />
+        <token-action-button
+          v-if="shownTool && offered"
+          :key="offered.targetId"
+          :action="offered.action"
+          :cell="shownTool.cell"
+          :tile-width="screenTileSize.w"
+          :tile-height="screenTileSize.h"
+          @act="interact"
         />
         <component
           :is="editor?.StaticBoardCoordinatesOverlay"
@@ -54,6 +64,8 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import { useToolRing } from '@/tool-ring/tool-ring';
 import { useToolRingInput } from '@/tool-ring/use-tool-ring-input';
 import ToolHexTile from '@/tool-ring/tool-hex-tile.vue';
+import TokenActionButton from '@/token-interaction/token-action-button.vue';
+import { useTokenInteraction } from '@/token-interaction/use-token-interaction';
 import EffortStepPanel from './effort-step-panel.vue';
 
 const props = defineProps<{
@@ -66,6 +78,10 @@ const hero = useHeroStore();
 const requestStep = useWorldCellClick(askEffortStep);
 const ring = useToolRing();
 const { shown: shownTool } = ring;
+const { offered, interact } = useTokenInteraction({
+  tool: shownTool,
+  tokens: computed(() => props.snapshot?.tokens ?? []),
+});
 const handSlots = useHandSlots();
 const shownSprite = computed(() => {
   const token = handSlots.value.find(({ id }) => id === shownTool.value?.toolId);
@@ -147,6 +163,8 @@ defineExpose({ camera, canvasSize, isBoardReady });
   height: 100%;
 }
 .hex-map {
+  --tool-glide: 120ms;
+
   position: relative;
   width: 100%;
   height: 100%;
@@ -165,6 +183,10 @@ defineExpose({ camera, canvasSize, isBoardReady });
   top: 0;
   left: 0;
   display: block;
+}
+.has-action :deep([data-testid='tool-hide-button']) {
+  visibility: hidden;
+  transition: visibility 0s var(--tool-glide);
 }
 .delve-level {
   position: absolute;

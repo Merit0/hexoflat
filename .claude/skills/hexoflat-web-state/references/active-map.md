@@ -21,6 +21,15 @@
 - Escape closes one thing: an open panel, overlay, item details or drag first, then the tool. An open Inventory does not own Escape. A taken tool closes an open effort question (`use-map-tool-ring.ts`, REQ-TOOL-44).
 - USE is in `equip-token.vue` and shows on hover, focus or tap. It hides with `v-show`: when Chromium removes a hovered button it fires `mouseenter` on the parent again, and USE would reopen. A click on the token itself puts nothing on the map.
 
+## Tool on a token (PORTAL-4)
+
+- `token-interaction/use-token-interaction.ts` turns the ring's `{ toolId, cell }` and the snapshot `tokens` into one offered interaction and sends it. The only source is the server `options` with the same `toolId`; the web checks no distance and compares no tokens. No option draws nothing (REQ-GATE-012, 016).
+- `token-interaction/token-action-button.vue` draws the action in the centre of the tool hex, text only, in the style of "-"; the badge always fits inside the hex. The hex shows the action or "-", never both (Oleh, 2026-12-25): `world-map-board.vue` hides "-" with the class `has-action`. The swap waits `--tool-glide` (120 ms, the move of `.tool-hex`), so the tool covers the token first and the action shows after. A new action is one entry in `labels`.
+- Only `world-map-board.vue` connects the ring with `token-interaction/`; `tool-ring/` does not know it.
+- `hero.isHeroMoving` is the lock while the command waits: no second command, no walk and no ring input (REQ-GATE-017). A refusal goes to `showStepRefusal` and the ring stays (REQ-GATE-018).
+- An accepted crossing closes the ring through the ring's own rule: its `sync` watch empties it in the same step in which the snapshot changes, before the renderer gets the new board (REQ-GATE-022).
+- A test needs `withTokensLaidOut` on boards made by `createServerWorldWithoutHero`: `seedFakeSession` alone gives boards without portals.
+
 ## Destination dispatch (2026-11-15)
 
 Map action destinations flow through `knowledge-controller.ts`; do not add Treasure Map key checks. `object-transition-controller.ts` guards pending interactions per hero/map and adapts quest outcomes to normal hex-action results. `sendQuestCommand` captures session epoch and accepts a current-context predicate; guard before transport and before projection/loot application. `useQuestMapRoute` synchronizes active runs to `/world/treasure-seeker-map` without treating it as a registered ServerWorld location.

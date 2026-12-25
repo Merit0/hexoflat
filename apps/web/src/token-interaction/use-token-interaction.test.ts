@@ -1,0 +1,214 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApp, h, nextTick, watch, type App } from 'vue';
+import { createPinia, setActivePinia } from 'pinia';
+import { EHexActionType } from '@hexoflat/engine/enums/hex-action-type';
+import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-config-interface';
+import type { LocationKey } from '@hexoflat/engine/registry/location-key';
+import type { GameBoards } from '@hexoflat/engine/world/game-boards';
+import { productionGame } from '@hexoflat/engine/world/game-boards-test-setup';
+import { createServerWorldWithoutHero } from '@hexoflat/engine/world/hero-presence-test-setup';
+import { NO_GEAR } from '@hexoflat/engine/world/hero-sight-test-setup';
+import { withTokensLaidOut } from '@hexoflat/engine/world/token-layout';
+import { i18n } from '@/i18n';
+import WorldMapBoard from '@/a-game-scenes/map-scene/components/world-map-board.vue';
+import { useMapToolRing } from '@/composables/use-map-tool-ring';
+import { routeToLocation } from '@/services/world/location-navigator';
+import type { BoardSnapshot } from '@/services/world/board-snapshot';
+import { useBannerMessageStore } from '@/stores/banner-message-store';
+import { useWorldMapStore } from '@/stores/world-map-store';
+import { fakePlaceHero, fakeStoreWorld, sentCommands } from '@/test-support/fake-player-server';
+import { fakeStandAt, seedFakeSession } from '@/test-support/fake-session';
+import type { ToolRing } from '@/tool-ring/tool-ring';
+
+vi.mock('@/services/player/player-socket', async () =>
+  (await import('@/test-support/fake-player-server')).fakePlayerSocketModule(),
+);
+vi.mock('@/services/world/location-navigator', () => ({ routeToLocation: vi.fn() }));
+const renderer = vi.hoisted(() => ({}) as { snapshot: { readonly value: BoardSnapshot | null } });
+vi.mock('@/render/use-hex-board', () => ({
+  useHexBoard: (options: typeof renderer) => Object.assign(renderer, options),
+}));
+
+const HERO = 'hero-1';
+const HAND = `${HERO}:hand:weapon`;
+const CAMP_PORTAL = { columnIndex: 7, rowIndex: 4 };
+const BESIDE_PORTAL = { columnIndex: 7, rowIndex: 5 };
+const FREE_CELL = { columnIndex: 7, rowIndex: 6 };
+const FAR_FROM_PORTAL = { columnIndex: 9, rowIndex: 7 };
+
+let app: App;
+let host: HTMLElement;
+let ring: ToolRing;
+let world: ReturnType<typeof useWorldMapStore>;
+
+const enterButton = () => host.querySelector<HTMLElement>('[data-testid="tool-action-button"]');
+const toolHex = () => host.querySelector('[data-testid="tool-hex-tile"]');
+
+function layTokensOn(locationKey: LocationKey, game: GameBoards): void {
+  const board = createServerWorldWithoutHero(
+    locationKey,
+    `${locationKey}-board`,
+    'seed',
+    HERO,
+    NO_GEAR,
+    game,
+  );
+  fakeStoreWorld(withTokensLaidOut(board));
+}
+
+async function pointHandAt(cell: IHexCoordinates): Promise<void> {
+  ring.place(HAND);
+  ring.aim(cell);
+  await nextTick();
+}
+
+function withPortalOptions(options: BoardSnapshot['tokens'][number]['options']): void {
+  const snapshot = world.snapshot!;
+  const tokens = snapshot.tokens.map((token) =>
+    token.kind === 'homeland-gate' ? { ...token, options } : token,
+  );
+  world.swapMap({ kind: 'updated', served: { ...snapshot, tokens } });
+}
+
+beforeEach(async () => {
+  const pinia = createPinia();
+  setActivePinia(pinia);
+  seedFakeSession(HERO);
+  const game = productionGame();
+  layTokensOn('camping', game);
+  layTokensOn('silesia', game);
+  fakeStandAt('camping', BESIDE_PORTAL);
+  world = useWorldMapStore();
+  world.goToLocation('camping');
+  host = document.createElement('div');
+  app = createApp({
+    setup() {
+      ring = useMapToolRing();
+      return () =>
+        h(WorldMapBoard, { stageElement: null, snapshot: world.snapshot, referenceFrame: null });
+    },
+  });
+  app.use(pinia).use(i18n).mount(host);
+  await nextTick();
+});
+
+afterEach(() => {
+  app.unmount();
+  localStorage.clear();
+  vi.clearAllMocks();
+  vi.restoreAllMocks();
+});
+
+describe('REQ-GATE-016 ENTER shows only for the tool on the portal', () => {
+  it('REQ-GATE-016 the hand on the portal shows ENTER with the existing label', async () => {
+    await pointHandAt(CAMP_PORTAL);
+
+    expect(enterButton()?.dataset.action).toBe('ENTER');
+    expect(enterButton()?.textContent?.trim()).toBe(i18n.global.t('itemTooltip.capability.enter'));
+  });
+
+  it('REQ-GATE-016 ENTER takes the place of "-" and "-" comes back beside the portal', async () => {
+    await pointHandAt(CAMP_PORTAL);
+    const onPortal = toolHex()!.classList.contains('has-action');
+
+    await pointHandAt(FREE_CELL);
+
+    expect(onPortal).toBe(true);
+    expect(toolHex()!.classList.contains('has-action')).toBe(false);
+  });
+
+  it('REQ-GATE-016 no tool in the ring shows nothing', () => {
+    expect(enterButton()).toBeNull();
+  });
+
+  it('REQ-GATE-016 ENTER goes away when the hand leaves the portal', async () => {
+    await pointHandAt(CAMP_PORTAL);
+
+    await pointHandAt(FREE_CELL);
+
+    expect(toolHex()).not.toBeNull();
+    expect(enterButton()).toBeNull();
+  });
+
+  it('REQ-GATE-016 options of another tool show nothing', async () => {
+    withPortalOptions([{ toolId: `${HERO}:hand:shield`, action: EHexActionType.ENTER }]);
+
+    await pointHandAt(CAMP_PORTAL);
+
+    expect(toolHex()).not.toBeNull();
+    expect(enterButton()).toBeNull();
+  });
+});
+
+it('REQ-GATE-012 a portal without options draws nothing and shows no message', async () => {
+  withPortalOptions([]);
+
+  await pointHandAt(CAMP_PORTAL);
+
+  expect(toolHex()).not.toBeNull();
+  expect(enterButton()).toBeNull();
+  expect(useBannerMessageStore().text).toBeNull();
+});
+
+it('REQ-GATE-017 two clicks send one command with the tool, the target and the action', async () => {
+  const boardId = world.currentMapId;
+  await pointHandAt(CAMP_PORTAL);
+  const button = enterButton()!;
+
+  button.click();
+  button.click();
+  await vi.waitFor(() => expect(world.currentLocationKey).toBe('silesia'));
+
+  expect(sentCommands.map(({ command }) => command)).toEqual([
+    {
+      type: 'WORLD_INTERACT',
+      payload: {
+        heroId: HERO,
+        expectedMapId: boardId,
+        toolId: HAND,
+        targetId: `${boardId}:7:4`,
+        action: 'ENTER',
+      },
+    },
+  ]);
+});
+
+it('REQ-GATE-022 the ring is closed before the renderer gets the new board', async () => {
+  const ringAtNewBoard: unknown[] = [];
+  await pointHandAt(CAMP_PORTAL);
+  const stop = watch(
+    () => renderer.snapshot.value?.boardId,
+    () => ringAtNewBoard.push(ring.shown.value),
+    { flush: 'sync' },
+  );
+
+  enterButton()!.click();
+  await vi.waitFor(() => expect(world.currentLocationKey).toBe('silesia'));
+  stop();
+
+  expect(ringAtNewBoard).toEqual([null]);
+});
+
+it('REQ-GATE-018 a refusal shows the alert and keeps the hero, the board and the ring', async () => {
+  await pointHandAt(CAMP_PORTAL);
+  const before = world.snapshot;
+  fakePlaceHero(FAR_FROM_PORTAL);
+
+  enterButton()!.click();
+  await vi.waitFor(() => expect(useBannerMessageStore().text).not.toBeNull());
+
+  expect(useBannerMessageStore().text).toContain('NOT_ADJACENT');
+  expect(world.snapshot).toBe(before);
+  expect(ring.shown.value).toEqual({ toolId: HAND, cell: CAMP_PORTAL });
+});
+
+it('REQ-GATE-019 a crossing without a walk installs the new board and its route', async () => {
+  await pointHandAt(CAMP_PORTAL);
+
+  enterButton()!.click();
+  await vi.waitFor(() => expect(routeToLocation).toHaveBeenCalledWith('silesia'));
+
+  expect(world.snapshot?.locationKey).toBe('silesia');
+  expect(world.heroCell).not.toBeNull();
+  expect(useBannerMessageStore().text).toBeNull();
+});

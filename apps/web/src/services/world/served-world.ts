@@ -5,6 +5,7 @@ import type { IHexCoordinates } from '@hexoflat/engine/map/interfaces/hex-tile-c
 import type { ClientEngagement } from '@hexoflat/engine/squads/engagement';
 import type { LocationKey } from '@hexoflat/engine/registry/world-map-registry';
 import type { WorldWalk } from '@hexoflat/engine/world/server-world';
+import type { Interaction } from '@hexoflat/engine/token-interaction/interact';
 import {
   InvalidBoardSnapshotError,
   parseBoardSnapshot,
@@ -80,6 +81,7 @@ export function registerWalkPlayback(play: WalkPlayback): () => void {
 export type WalkCommand =
   | { type: 'WORLD_MOVE_TO' | 'REQUEST_EFFORT_STEP'; payload: { target: IHexCoordinates } }
   | { type: 'ANSWER_EFFORT_STEP'; payload: { challengeId: string; answer: number } };
+export type InteractCommand = { type: 'WORLD_INTERACT'; payload: Interaction };
 
 export function refusedStep(code: string | undefined): ServerStepOutcome {
   return { kind: 'rejected', ok: false, code, moved: false };
@@ -87,12 +89,12 @@ export function refusedStep(code: string | undefined): ServerStepOutcome {
 
 export async function walkOnServerWorld(
   at: { locationKey: LocationKey; mapId: string; heldBoard(): BoardSnapshot | null },
-  { type, payload }: WalkCommand,
+  { type, payload }: WalkCommand | InteractCommand,
   apply: (result: AppliedWorldCommandResult) => WalkDestination,
 ): Promise<ServerStepOutcome> {
   if (!(await ensurePresence(at))) return refusedStep(HERO_ELSEWHERE);
   const result = await sendWorldCommand(type, { expectedMapId: at.mapId, ...payload });
-  if (result.ok && (type === 'WORLD_MOVE_TO' || result.travel) && !result.walk) {
+  if (result.ok && type === 'WORLD_MOVE_TO' && !result.walk) {
     throw new InvalidWorldResponseError('Missing walk receipt');
   }
   if (!result.ok && !result.at && result.code !== MAP_MISMATCH) return refusedStep(result.code);
