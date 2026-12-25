@@ -9,7 +9,14 @@
 
 ## Hex hover card
 
-Deleted in H-2 with its view model (last at `04f48d0b`); it returns with its token group. Only `hexInfo.free` and `hexInfo.will` stay: the move cost label on the map uses them.
+`apps/web/src/token-card/` shows the details of any token under the mouse. The last full commit of the old card is `167b9bfa`.
+
+- `token-card.ts` `tokenCardOf(kind, texts)` builds the card from the content of the token kind: texts, group, token type, supply, seal, and the label and Will price of each action in `TOKEN_ACTIONS`. A new token type gets its card with no code.
+- `token-card-look.ts` is the only table of the look: kind or group to icon and colour, with a default. No game rule reads it.
+- `hex-info-popover.vue`, `hex-info-card.vue` and `hex-info-actions.vue` are the old templates and styles; only the lines that read the data differ. Do not redraw them.
+- `use-token-hover.ts` keeps the hovered cell and gives the top token (the last one in `tokens` on that cell). A board change, an open overlay and the open Book of Will (`knowledgePanelMode`) close the card.
+- `world-map-board.vue` connects it: `useHexBoard` reports the cell (`onCellHover`) and the exit (`onCellLeave`), and a click on the map closes the card. The cell that the ring token covers shows no card (REQ-HOVER-005): PixiJS listens to `pointermove` on `document`, so it still reports the cell under the tool hex, and only this component compares it with `ring.shown`. The hover and the ring do not know each other.
+- `hexInfo.will` also serves the move cost label on the map.
 
 ## Will and skills on the server (D2, 2026-11-09)
 

@@ -5,6 +5,7 @@
 <!-- prettier-ignore-start -->
 | Дата | Фаза | Результат | Відхилення | Борги |
 | --- | --- | --- | --- | --- |
+| 25.12.2026 | HOVER-1 | Миша на будь-якому токені дошки показує картку: назва, опис, ціна дій у Волі. Дані дає `tokenCardOf` з контенту, вигляд старий з `167b9bfa` (REQ-HOVER-001..005, E2E-HOVER-01). | Без Chop/Mine, сердець, бою, квесту й забігу: їхній контент вимкнено. | Немає. |
 | 25.12.2026 | CAVE-1 | Вхід до підземелля стоїть на трьох дошках Silesia, рука дає ENTER, а сервер каже `DUNGEON_CLOSED` (REQ-CAVE-001..005, E2E-PORTAL-03). Крок повертає токени відкритих клітин у `revealedTokens` (REQ-CAVE-006). | `static-board-serializer.ts` переносить довгий запис легенди; тест входу REQ-BOARD-MAP-08 лишив тільки вихід. | Борг про далекий токен закрито. |
 | 25.12.2026 | PORTAL-AUDIT-FIX | Борги аудиту порталів закрито: `passGate` спершу перевіряє туман і на невидиму чи відсутню клітину завжди каже `HIDDEN` (REQ-GATE-032). Додано тести `WORLD_INTERACT`: чужий герой, дві команди разом, битва, прихована ціль, вимір. | 6 тестових файлів замість 5 (дозвіл Олега). | Один борг: «Деталі», PORTAL-AUDIT-FIX. |
 | 25.12.2026 | PORTAL-TOGGLE-2 | Перемикач «Портали» в Settings шле одну `SWITCH_PORTALS` і бере свіжий знімок: дерево чи портал видно одразу (REQ-GATE-048..051, E2E-PORTAL-02). Значення дає лише сервер. | 10 тестових файлів і `'DRAWN'` у трьох закритих файлах (дозвіл Олега). | Один борг: «Деталі», PORTAL-TOGGLE-2. |
@@ -298,6 +299,7 @@
 
 `docs/architecture/DUNGEON-GENERATOR-JOURNAL.md`
 
+- TOOL-12: the ring closes when the slot its token came from no longer holds that token, a swap included. The one rule is in `use-map-tool-ring.ts`; `tool-ring/` knows no slots (REQ-TOOL-67).
 - TOOL-11: the ring takes the token that lies in a hand slot. `composables/use-hand-slots.ts` alone says what lies there (the equipped item, else the hand from `tools`); Inventory, the ring and the picture of the hex read it (REQ-TOOL-64..67).
 - TOOL-10: `ENABLED_TOOL_KINDS` is deleted; an actor always has its two hands, and only the Settings toggle switches the ring.
 - TOOL-9: the ring keeps only the id and the cell of the tool that is out; its picture is read by that id from the two hand slots, and a tool that leaves them does not come back by itself (REQ-TOOL-60..62).

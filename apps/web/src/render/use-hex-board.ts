@@ -29,6 +29,7 @@ interface UseHexBoardOptions {
   costLabel(cost: number): string;
   onCellClick: (coordinates: IHexCoordinates) => void;
   onCellHover?: (coordinates: IHexCoordinates) => void;
+  onCellLeave: () => void;
   onBoardReady?: () => void;
 }
 
@@ -84,6 +85,7 @@ export function useHexBoard(opts: UseHexBoardOptions) {
         hover.value =
           cell?.kind === 'revealed' ? { at: cell.coordinates, boardId: displayedBoardId } : null;
         if (cell?.kind === 'revealed') opts.onCellHover?.(cell.coordinates);
+        else opts.onCellLeave();
       },
     });
     const tokenLayer = createTokenLayer(board.worldContainer);

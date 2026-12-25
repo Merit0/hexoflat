@@ -125,10 +125,19 @@
         "src/stores/world-map-store.descriptor.test.ts",
         "src/stores/world-map-store.test.ts",
         "src/stores/world-map-swap-order.test.ts",
-        "src/stores/world-map-swap-paths.test.ts"
+        "src/stores/world-map-swap-paths.test.ts",
+        "src/token-card/token-card.test.ts",
+        "src/token-card/token-hover.test.ts"
       ],
       "e2e": {
-        "hook": ["E2E-AUTH-01", "E2E-BOARD-01", "E2E-BOARD-02", "E2E-BOARD-03", "E2E-BOARD-04"],
+        "hook": [
+          "E2E-AUTH-01",
+          "E2E-BOARD-01",
+          "E2E-BOARD-02",
+          "E2E-BOARD-03",
+          "E2E-BOARD-04",
+          "E2E-HOVER-01"
+        ],
         "full": ["E2E-BOARD-05"]
       }
     },

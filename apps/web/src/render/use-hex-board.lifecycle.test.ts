@@ -44,6 +44,7 @@ vi.mock('@/services/player/player-socket', async () =>
 const HERO_AFTER_STEP = { columnIndex: 3, rowIndex: 2 };
 const snapshot = shallowRef<BoardSnapshot | null>(null);
 const availableWill = ref(50);
+const onCellLeave = vi.fn();
 let now = 1_000;
 let app: App | null = null;
 let worldContainer: Container;
@@ -66,6 +67,7 @@ async function mountBoard(initial: BoardSnapshot, setup?: () => void) {
         availableWill: computed(() => availableWill.value),
         costLabel: (cost) => i18n.global.t('hexInfo.will', { n: cost }),
         onCellClick: () => {},
+        onCellLeave,
       });
       return () => h('div');
     },
@@ -115,6 +117,7 @@ function appliedStep(board: BoardSnapshot): inventorySync.WorldCommandResult {
 
 beforeEach(() => {
   availableWill.value = 50;
+  onCellLeave.mockClear();
   worldContainer = new Container();
   canvasApp.create.mockResolvedValue({
     worldContainer,
@@ -141,9 +144,17 @@ function previewBoard(cost = 2) {
   return { initial: { ...initial, reach: reachTreeOf(reach, via) }, unreachable, hidden, target };
 }
 
-function hoverCell(board: BoardSnapshot, cell: BoardSnapshot['cells'][number]) {
+function emitOnCell(
+  board: BoardSnapshot,
+  cell: BoardSnapshot['cells'][number],
+  type: 'pointerover' | 'pointerout',
+) {
   const event = new FederatedPointerEvent(new EventBoundary(worldContainer));
-  worldContainer.children[0].children[board.cells.indexOf(cell)].emit('pointerover', event);
+  worldContainer.children[0].children[board.cells.indexOf(cell)].emit(type, event);
+}
+
+function hoverCell(board: BoardSnapshot, cell: BoardSnapshot['cells'][number]) {
+  emitOnCell(board, cell, 'pointerover');
   return nextTick();
 }
 
@@ -258,6 +269,19 @@ describe('world reach preview', () => {
       i18n.global.locale.value = original;
     }
   });
+});
+
+it('REQ-HOVER-004 the renderer reports that the cursor left a cell', async () => {
+  const { initial, target } = previewBoard();
+  watchPreview();
+  await mountBoard(initial);
+  await hoverCell(initial, target);
+  const reportsOnCell = onCellLeave.mock.calls.length;
+
+  emitOnCell(initial, target, 'pointerout');
+
+  expect(reportsOnCell).toBe(0);
+  expect(onCellLeave).toHaveBeenCalledOnce();
 });
 
 describe('world snapshot renderer', () => {

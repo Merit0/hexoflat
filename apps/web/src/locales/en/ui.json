@@ -19,7 +19,23 @@
     "tradeTab": "Enable the Trade tab (experimental)"
   },
   "hexInfo": {
-    "will": "{n} Will"
+    "tags": {
+      "locked": "Locked",
+      "broken": "Broken",
+      "interactable": "Interactable",
+      "empty": "Empty"
+    },
+    "stats": {
+      "weight": "Weight",
+      "amount": "Amount"
+    },
+    "hints": {
+      "chestLoot": "Loot scatters onto the free places around it; in cramped surroundings some of it is lost."
+    },
+    "actions": "Actions",
+    "free": "Free",
+    "will": "{n} Will",
+    "kg": "kg"
   },
   "moveBlocked": {
     "refused": "Could not complete the action.",
